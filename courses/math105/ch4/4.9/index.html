@@ -302,41 +302,33 @@ details[open] summary::before{content:"－ "}
    Learn · 交互层（Reveal）
    卡片左移磁吸 → 书签从卡片底下露出来
 
-   几何（三端同一套）
+   几何
    ───────────────
-   书签常驻在卡片右下角，z-index 低于卡片，宽度 = 卡片左移的距离。
-   卡片不移动时：书签整条被卡片盖住，完全看不见。
+   书签常驻卡片右下，z-index 低于卡片，宽度 = 卡片左移的距离。
+   卡片不动时书签整条被卡片盖住，完全看不见。
    卡片左移 N px：右侧空出 N px，书签正好从这条缝里露出来。
 
    书签自己不动、不做动画 —— 是卡片让开，它才被看见。
-   这样「收纳时完全不可见」是几何事实，不依赖透明度。
    ============================================ */
 
 /* ── 包装层 ── */
 .block{position:relative;margin-bottom:24px}
-/* 卡片压在书签之上。tip 是 <div class="tip">，所以用 :first-child */
 .block > :first-child{
   position:relative;z-index:2;margin-bottom:0;
   transition:transform .22s cubic-bezier(.22,.9,.3,1.06);
 }
 
-/* ── 书签：常驻右下，被卡片盖住 ── */
-/* top:0 / bottom:0 让它和卡片等高，overflow:hidden 兜住
-   「卡片比两个书签还矮」的情况——短卡片（比如一句话）下沿不会漏出半截书签。 */
+/* ── 书签容器：常驻右下，被卡片盖住 ── */
 .tray{
   position:absolute;right:0;top:0;bottom:0;width:24px;
   display:flex;flex-direction:column;gap:6px;
   padding-top:14px;padding-bottom:10px;
-  overflow:hidden;
-  z-index:1;
-  pointer-events:none;
+  overflow:hidden;z-index:1;pointer-events:none;
 }
-.block.is-open > .tray{pointer-events:auto}
 
 /* ── 书签本体 ── */
-/* 底端 V 剪口是书签的辨识点。双层：button 铺描边色裁 V，
-   ::before 铺纸色（inset 2px）裁同样的 V，露出来就是 2px 描边 + 缺口。
-   文字包在 <span> 里：::before 是定位元素，会压住裸文本节点。 */
+/* 底端 V 剪口。双层：button 铺描边色裁 V，::before 铺纸色（inset 2px）裁同样的 V。
+   文字包在 <span> 里 —— ::before 是定位元素，会压住裸文本节点。 */
 .tray button{
   position:relative;isolation:isolate;
   width:24px;height:52px;padding:0 0 12px;
@@ -360,18 +352,39 @@ details[open] summary::before{content:"－ "}
 .tray button:hover::before{background:var(--primary-bg)}
 .tray button:active{transform:translateY(1px)}
 
-/* ── 展开态：卡片让开 24px ── */
+/* ── 展开态 ── */
 .block.is-open{z-index:20}
-.block.is-open > :first-child{transform:translateX(-24px)}
+.block.is-open > :first-child{transform:translateX(calc(var(--reveal-shift) * -1))}
+.block.is-open > .tray{pointer-events:auto}
 
-/* ── 键盘：Tab 走查时才展开 ── */
+/* ── 桌面/iPad 悬停热区 ── */
+/* 贴在卡片右缘内侧，宽度 = 卡片右侧内边距（26px），不压正文。
+   right 必须让开书签宽度：热区若盖在书签上，z-index 更高会把点击全吃掉。 */
+.hotzone{
+  position:absolute;top:0;right:var(--reveal-shift);width:26px;height:150px;
+  z-index:3;background:transparent;
+}
+.block:has(.hotzone:hover):not(.just-closed) > :first-child{
+  transform:translateX(calc(var(--reveal-shift) * -1));
+}
+.block:has(.hotzone:hover):not(.just-closed){z-index:20}
+/* 鼠标从卡内热区移到卡片外的书签上时，两条规则交替生效，不会闪回 */
+.block:has(.tray:hover) > :first-child{
+  transform:translateX(calc(var(--reveal-shift) * -1));
+}
+.block:has(.tray:hover){z-index:20}
+.block:has(.tray:hover) > .tray{pointer-events:auto}
+
+/* ── 键盘 ── */
 /* 不能用 :focus-within —— 鼠标点 <summary>「看答案」也会让它拿到焦点，
    那样点一次答案按钮书签就自己弹出来。用显式键盘态。 */
-html.kb-nav .block:has(:focus-visible) > :first-child{transform:translateX(-24px)}
-html.kb-nav .block:has(:focus-visible) > .tray{pointer-events:auto}
+html.kb-nav .block:has(:focus-visible) > :first-child{
+  transform:translateX(calc(var(--reveal-shift) * -1));
+}
 html.kb-nav .block:has(:focus-visible){z-index:20}
+html.kb-nav .block:has(:focus-visible) > .tray{pointer-events:auto}
 
-/* ── 复制反馈：底部，避开灵动岛 ── */
+/* ── 复制反馈 ── */
 .toast{
   position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
   transform:translate(-50%,16px);
@@ -407,21 +420,21 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
 .railset:hover{color:var(--accent);background:#fff}
 .mobset{display:none}
 @media (max-width:1180px){ .railset{display:none} }
-@media (max-width:860px){
-  .mobset{display:inline-block;font:800 13px var(--sans);color:var(--ink2);
-    text-decoration:none;padding:6px 0}
-}
 
-/* ── 手机：同一套，位移放大到 28 ── */
-/* 页面右内边距 28（见 base.css），卡片右缘 362；左移 28 后右侧空出 362–390。
-   卡片左缘 30 → 左移后到 2，不会出屏（左侧内边距 30 就是为了这个）。 */
+/* ── 手机 ── */
 @media (max-width:860px){
   :root{--reveal-shift:28px}
   .block > :first-child{touch-action:pan-y}
   .tray{width:28px;padding-top:12px}
   .tray button{width:28px;height:54px;padding:0 0 13px;font-size:11px;letter-spacing:.08em}
-  .block.is-open > :first-child,
-  html.kb-nav .block:has(:focus-visible) > :first-child{transform:translateX(-28px)}
+  /* 触屏没有悬停，热区必须关掉：
+     留着的话它会吃掉触摸，让卡片划不动。
+     加 !important 是因为上面那条 .hotzone 规则在媒体查询之外。 */
+  .hotzone{display:none!important}
+  .mobset{
+    display:inline-block;font:800 13px var(--sans);color:var(--ink2);
+    text-decoration:none;padding:6px 0;
+  }
 }
 </style>
 </head><body>
@@ -462,14 +475,16 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
       <span class="pill">6 道自测</span>
       <span class="pill">前置：3.x 求导法则</span>
     </div>
-<div class="block" data-idx="0"><div class="tip"><div class="lbl">一句话</div><p>这一节把前面三章的求导<strong>整个倒过来</strong>：以前给函数求导数，现在倒推原来那个函数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span>。答案永远不唯一——<strong>差一个常数</strong>，这就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> 全部的来历。</p></div><div class="tray" data-for="0">
+<div class="block" data-idx="0"><div class="tip"><div class="lbl">一句话</div><p>这一节把前面三章的求导<strong>整个倒过来</strong>：以前给函数求导数，现在倒推原来那个函数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span>。答案永远不唯一——<strong>差一个常数</strong>，这就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> 全部的来历。</p></div><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="0">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="1"><section class="card">
       <div class="lbl">为什么这节不一样</div>
       <p>求导有明确动作：幂法则、乘积法则、链式法则，照着套就行。<strong>反过来没有这样的步骤</strong>——只知道「有个函数的导数像 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>」，剩下靠猜。</p>
       <p class="sub">物理、工程、生物里到处是这类反问题：知道速度求位置，知道漏水速率求总漏水量，知道增长率求将来种群多大——<strong>给的是变化率，要的是原来的量</strong>。</p><p class="sub">所以这节不是学新算法，是<strong>攒表</strong>。</p>
-    </section><div class="tray" data-for="1">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="1">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="2"><section class="card">
@@ -479,14 +494,16 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
       <p class="sub">在一段<strong>区间</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span></span></span></span> 上，如果每个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 都满足 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0019em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>，就称 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 的一个原函数（antiderivative）。定理接着说：若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 是<strong>一个</strong>原函数，那么<strong>全部</strong>原函数恰好是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>。</p>
       
       <p class="warnline">「在一个区间上」不是废话。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> 在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">−</span><span class="mord">∞</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0</span><span class="mclose">)</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∞</span><span class="mclose">)</span></span></span></span> 上各有一套原函数，两边常数<strong>可以不一样</strong>。</p>
-    </section><div class="tray" data-for="2">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="2">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="3"><section class="card">
       <div class="lbl">为什么只差一个常数</div>
       <p>设 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span> 都满足 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span>。令 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span>，则 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>。而<strong>导数恒为 0 的函数只能是常数</strong>（中值定理的直接推论），所以 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">G</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>。</p>
       <p class="sub">几何上更好懂：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span> 说明两条曲线在<strong>同一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 处斜率相同</strong>，那只能是一条由另一条上下平移得到。平移多少，就是这个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>。</p>
-    </section><div class="tray" data-for="3">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="3">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="4"><section class="card">
@@ -522,20 +539,23 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         </table>
       </div>
       <p class="sub" style="margin-top:12px"><strong>答案永远能靠第三列自查</strong>：求一次导，变回题目给的式子就对了。差常数正常，差函数就错了。</p>
-    </section><div class="tray" data-for="4">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="4">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="5"><section class="card">
       <div class="lbl">本节目标</div>
       <ul class="goals"><li>能说出原函数的定义，并解释 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> 为什么不是可选项</li><li>会把 Table 2 每一行当成求导公式倒过来读，逐项求原函数</li><li>遇到分式、根式、乘积式，会先化简成幂的加减</li><li>会用初值条件把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> 定成一个数，解出微分方程的特解</li><li>能只看 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 的符号和零点，画出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 的升降与极值位置</li></ul>
-    </section><div class="tray" data-for="5">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="5">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="6"><section class="card">
       <div class="lbl">手把手</div>
       <h2>求原函数的五步</h2>
       <ol class="steps"><li><b>问清要什么：</b>是<strong>通解</strong>（带 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>）还是<strong>特解</strong>（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> 已定）？有初值就定常数，没初值就老实留 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>。</li><li><b>化成表里的形状：</b>拆项、把分式和根式写成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 的幂。<strong>先做代数，再反查表</strong>。</li><li><b>逐项反查：</b>一项对一个原函数。幂的指数升一次、再除以新指数，这是最常用的动作。</li><li><b>末尾加一个 C：</b>整道题只加<strong>一个</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>，不是每项一个。</li><li><b>求导验算：</b>对答案求导，看能不能变回题目给的式子。十秒钟，能抓掉八成错误。</li></ol>
-    </section><div class="tray" data-for="6">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="6">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="7"><section class="card">
@@ -548,7 +568,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <p>求导回去得 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">5</span></span></span></span>。<strong>最易错的是常数项</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">5</span></span></span></span> 的原函数是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">5</span><span class="mord mathnormal">x</span></span></span></span>，不是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">5</span></span></span></span>。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="7">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="7">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="8"><section class="card">
@@ -561,7 +582,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <p>不化简，你会死盯着「<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal">x</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> 的原函数是谁」发呆。<strong>能拆成幂的加减，就一定做得出来。</strong></p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="8">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="8">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="9"><section class="card">
@@ -574,7 +596,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <p>绝对值不是装饰：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord">2</span></span></span></span> 时 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span></span></span></span> 有意义，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mopen">(</span><span class="mord">−</span><span class="mord">2</span><span class="mclose">)</span></span></span></span> 没有。而且<strong>两边常数独立</strong>，不能用一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> 跨过 0。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="9">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="9">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="10"><section class="card">
@@ -587,7 +610,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <p><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mop">sin</span></span></span></span> 的原函数带负号，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mop">cos</span></span></span></span> 的不带。</strong>这是整张表最容易记反的一行，求导验算十秒就能查出来。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="10">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="10">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="11"><section class="card">
@@ -602,7 +626,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 顺带认名字：这种<strong>含导数的方程叫微分方程</strong>（differential equation），带常数的解叫通解，定死后叫特解。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="11">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="11">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="12"><section class="card">
@@ -615,7 +640,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <p>整道题只用一句话：<strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 的斜率</strong>。正负定升降，零点定 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 的极值<strong>位置</strong>（不是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 的零点），高低定陡不陡。把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 的高低当成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 的高低，是这类题唯一的死法。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="12">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="12">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="13"><section class="card">
@@ -630,7 +656,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 还有个信号：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span> 里有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>，答案里一定会冒出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mop">ln</span></span></span></span>。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="13">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="13">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="14"><section class="card pitcard">
@@ -666,7 +693,8 @@ s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
 c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
 M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2397em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 这种，先做代数拆成幂的加减。表里只有那几行，不化成那些形状就永远对不上号。</p>
       </div>
-    </section><div class="tray" data-for="14">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="14">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="15"><section class="card">
@@ -714,7 +742,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         <div class="stem"><b>6.</b> 已知 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">b</span><span class="mclose">)</span></span></span></span> 上恒为负。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 增还是减？若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 由负变正呢？</div>
         <details><summary>看答案</summary><div class="sol"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 表示斜率恒负，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> <strong>严格递减</strong>。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 处由负变正，斜率由负转正，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 有<strong>局部极小</strong>。</div></details>
       </div>
-    </section><div class="tray" data-for="15">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="15">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="16"><section class="card" style="background:var(--accent);border-color:var(--line)">
@@ -722,7 +751,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       <ul style="list-style:none;margin:0;padding:0">
         <li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>定义</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 就叫 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 的原函数，前提是<strong>在一个区间上</strong>成立。</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>通解</strong>：全部原函数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>。理由是导数恒为 0 只能是常数。</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>表要反着背</strong>：幂、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mord mathnormal">x</span><span class="mord">∣</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6644em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">x</span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">↔</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mop">cos</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mop"><span class="mop">sec</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mop">tan</span></span></span></span>、反三角两条。</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>幂公式唯一例外</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord">1</span></span></span></span> 不能用，那一格是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mord mathnormal">x</span><span class="mord">∣</span></span></span></span>。</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>图像题一句话</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 的斜率。正负定升降，零点定极值，大小定陡缓。</li>
       </ul>
-    </section><div class="tray" data-for="16">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="16">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="17"><section class="card">
@@ -736,7 +766,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         </table>
       </div>
       <p class="sub" style="margin-top:12px">最后那类题<strong>不用算出公式</strong>，符号和变号方向对，图就是对的。给分点全在「哪里极小、极大、拐」。</p>
-    </section><div class="tray" data-for="17">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="17">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
   </main>
@@ -792,7 +823,226 @@ document.addEventListener("DOMContentLoaded",function(){
 </script>
 <script>window.__LEARN_COPY=["【一句话】\n这一节把前面三章的求导整个倒过来：以前给函数求导数，现在倒推原来那个函数 $F$。答案永远不唯一——差一个常数，这就是 $+C$ 全部的来历。","【为什么】\n求导有明确动作：幂法则、乘积法则、链式法则，照着套就行。反过来没有这样的步骤——只知道「有个函数的导数像 $x^2$」，剩下靠猜。\n\n物理、工程、生物里到处是这类反问题：知道速度求位置，知道漏水速率求总漏水量，知道增长率求将来种群多大——给的是变化率，要的是原来的量。\n\n所以这节不是学新算法，是攒表。","【核心公式】原函数的定义，和那个 +C\n$$F'(x)=f(x),\\;\\; x\\in I \\qquad \\text{general antiderivative:}\\; F(x)+C$$\n在一段区间 $I$ 上，如果每个 $x$ 都满足 $F'(x)=f(x)$，就称 $F$ 是 $f$ 的一个原函数（antiderivative）。定理接着说：若 $F$ 是一个原函数，那么全部原函数恰好是 $F(x)+C$。\n注意  「在一个区间上」不是废话。$\\dfrac1x$ 在 $(-\\infty,0)$ 和 $(0,\\infty)$ 上各有一套原函数，两边常数可以不一样。","【为什么】\n设 $F$、$G$ 都满足 $F'=G'=f$。令 $H=F-G$，则 $H'=0$。而导数恒为 0 的函数只能是常数（中值定理的直接推论），所以 $F=G+C$。\n\n几何上更好懂：$F'=G'$ 说明两条曲线在同一个 $x$ 处斜率相同，那只能是一条由另一条上下平移得到。平移多少，就是这个 $C$。","【对照表】Table 2：把求导公式倒着读\n| 要积的函数 | 一个原函数 | 凭什么 |\n| --- | --- | --- |\n| $x^n$，$n\\neq-1$ | $\\dfrac{x^{n+1}}{n+1}$ | $\\left(\\dfrac{x^{n+1}}{n+1}\\right)'=x^n$ |\n| $\\dfrac1x$ | $\\ln|x|$ | $\\left(\\ln|x|\\right)'=\\dfrac1x$ |\n| $e^x$ | $e^x$ | $\\left(e^x\\right)'=e^x$ |\n| $\\cos x$ | $\\sin x$ | $\\left(\\sin x\\right)'=\\cos x$ |\n| $\\sin x$ | $-\\cos x$ | $\\left(-\\cos x\\right)'=\\sin x$ |\n| $\\sec^2 x$ | $\\tan x$ | $\\left(\\tan x\\right)'=\\sec^2x$ |\n| $\\sec x\\tan x$ | $\\sec x$ | $\\left(\\sec x\\right)'=\\sec x\\tan x$ |\n| $\\dfrac{1}{1+x^2}$ | $\\arctan x$ | $\\left(\\arctan x\\right)'=\\dfrac{1}{1+x^2}$ |\n| $\\dfrac{1}{\\sqrt{1-x^2}}$ | $\\arcsin x$ | $\\left(\\arcsin x\\right)'=\\dfrac{1}{\\sqrt{1-x^2}}$ |\n| 常数 $k$ | $kx$ | $\\left(kx\\right)'=k$ |\n答案永远能靠第三列自查：求一次导，变回题目给的式子就对了。差常数正常，差函数就错了。","【本节目标】\n1. 能说出原函数的定义，并解释 $+C$ 为什么不是可选项\n2. 会把 Table 2 每一行当成求导公式倒过来读，逐项求原函数\n3. 遇到分式、根式、乘积式，会先化简成幂的加减\n4. 会用初值条件把 $C$ 定成一个数，解出微分方程的特解\n5. 能只看 $f$ 的符号和零点，画出 $F$ 的升降与极值位置","【步骤】\n1. 问清要什么：  是通解（带 $C$）还是特解（$C$ 已定）？有初值就定常数，没初值就老实留 $C$。\n2. 化成表里的形状：  拆项、把分式和根式写成 $x$ 的幂。先做代数，再反查表。\n3. 逐项反查：  一项对一个原函数。幂的指数升一次、再除以新指数，这是最常用的动作。\n4. 末尾加一个 C：  整道题只加一个 $C$，不是每项一个。\n5. 求导验算：  对答案求导，看能不能变回题目给的式子。十秒钟，能抓掉八成错误。","【例题】例题 1 · ★ 逐项对表\n\n题干\n求 $f(x)=3x^2-4x+5$ 的全部原函数。\n\n解答\n1. 看结构：  三项都是 $x^n$，$n=2,1,0$，全落进表的第一行。\n2. 逐项升幂：  $3x^2\\to x^3$；$-4x\\to -2x^2$；$5\\to 5x$。\n3. 只加一个 C：  三项合起来加一个常数。\n\n$$F(x)=x^3-2x^2+5x+C$$\n\n验算\n求导回去得 $3x^2-4x+5$。最易错的是常数项：$5$ 的原函数是 $5x$，不是 $5$。","【例题】例题 2 · ★★ 先化简再反导\n\n题干\n求所有满足 $g'(x)=4\\sin x+\\dfrac{2x^5-x}{x}$ 的函数 $g$。\n\n解答\n1. 先做除法：  分式拆开：$\\dfrac{2x^5-x}{x}=2x^4-1$。这步不做，后面全卡住。\n2. 重写：  $g'(x)=4\\sin x+2x^4-1$。\n3. 逐项反查：  $4\\sin x\\to-4\\cos x$；$2x^4\\to\\dfrac25x^5$；$-1\\to-x$。\n\n$$g(x)=-4\\cos x+\\tfrac{2}{5}x^5-x+C$$\n\n验算\n不化简，你会死盯着「$\\dfrac{2x^5-x}{x}$ 的原函数是谁」发呆。能拆成幂的加减，就一定做得出来。","【例题】例题 3 · ★★ 1/x 的那个绝对值\n\n题干\n求 $f(x)=\\dfrac1x$ 在 $(-\\infty,0)$ 与 $(0,\\infty)$ 上的原函数。为什么公式写 $\\ln|x|$ 而不是 $\\ln x$？\n\n解答\n1. 先看 $x>0$：  $(\\ln x)'=\\dfrac1x$，所以这里通解是 $\\ln x+C$。\n2. 再看 $x<0$：  $\\ln x$ 根本没定义。但 $x0$，而 $(\\ln(-x))'=\\dfrac{1}{-x}\\cdot(-1)=\\dfrac1x$。所以这里通解是 $\\ln(-x)+C$。\n3. 合并：  两段写成同一个式子，就是 $\\ln|x|+C$。\n\n$$\\left(\\ln|x|\\right)'=\\frac1x \\qquad (x\\neq0)$$\n\n验算\n绝对值不是装饰：$x=-2$ 时 $\\ln2$ 有意义，$\\ln(-2)$ 没有。而且两边常数独立，不能用一个 $C$ 跨过 0。","【例题】例题 4 · ★★ 三角行和符号\n\n题干\n求 $f(x)=2\\sin x-3\\sec^2x+e^x$ 的全部原函数。\n\n解答\n1. $\\sin x$ 这项：  原函数是 $-\\cos x$，所以整项变成 $-2\\cos x$。\n2. $\\sec^2x$ 这项：  原函数是 $\\tan x$，所以是 $-3\\tan x$。\n3. $e^x$：  它是自己，原函数还是 $e^x$。\n\n$$F(x)=-2\\cos x-3\\tan x+e^x+C$$\n\n验算\n$\\sin$ 的原函数带负号，$\\cos$ 的不带。这是整张表最容易记反的一行，求导验算十秒就能查出来。","【例题】例题 5 · ★★★ 反导两次，配两个初值\n\n题干\n一质点沿直线运动，加速度 $a(t)=6t+4$（cm/s²），初速度 $v(0)=-6$ cm/s，初始位移 $s(0)=9$ cm。求位置函数 $s(t)$。\n\n解答\n1. 第一次反导：  $v'(t)=a(t)$，所以 $v(t)=3t^2+4t+C$。\n2. 定第一个常数：  $v(0)=C$，题给 $v(0)=-6$，所以 $C=-6$，$v(t)=3t^2+4t-6$。\n3. 第二次反导：  $s'(t)=v(t)$，所以 $s(t)=t^3+2t^2-6t+D$。\n4. 定第二个常数：  $s(0)=D$，题给 $s(0)=9$，所以 $D=9$。\n\n$$v(t)=3t^2+4t-6 \\qquad s(t)=t^3+2t^2-6t+9$$\n\n验算\n每反导一次配一个初值：两次反导、两个条件，缺一个就只能停在通解。\n\n顺带认名字：这种含导数的方程叫微分方程（differential equation），带常数的解叫通解，定死后叫特解。","【例题】例题 6 · ★★★ 只看 f 的图，画 F 的图\n\n题干\n设 $f$ 定义在 $[0,\\infty)$ 上：$f(1)=f(3)=0$；$00$，$x>3$ 时 $f<0$；且 $x\\to\\infty$ 时 $f(x)\\to0$。又已知 $F(0)=2$。粗略画出 $F$。\n\n解答\n1. 起步：  笔从 $(0,2)$ 落下。$0<x<1$ 上 $f<0$，斜率是负的，$F$ 一开始在下降。\n2. x=1 处：  $f(1)=0$，$F$ 有水平切线；斜率由负转正，这里是局部极小。\n3. 1<x<3：  $f>0$，$F$ 一路上升。到 $x=3$ 处斜率由正转负，这里是局部极大。\n4. x>3：  $f<0$，$F$ 下降；$f\\to0$ 说明斜率越来越接近 0，$F$ 越走越平。\n5. 弯曲方向：  看 $F''=f'$。$f'$ 在 $x=2$ 由正转负、$x=4$ 由负转正，所以 $F$ 在这两点有拐点。\n\n验算\n整道题只用一句话：$f$ 就是 $F$ 的斜率。正负定升降，零点定 $F$ 的极值位置（不是 $F$ 的零点），高低定陡不陡。把 $f$ 的高低当成 $F$ 的高低，是这类题唯一的死法。","【例题】例题 7 · ★★★ 三个动作一次考完\n\n题干\n已知 $F'(x)=2x+\\dfrac3x$（$x>0$），且 $F(1)=4$。求 $F(x)$。\n\n解答\n1. 逐项反查：  $2x\\to x^2$；$\\dfrac3x\\to 3\\ln x$。题目已限定 $x>0$，绝对值可以省。\n2. 加 C：  $F(x)=x^2+3\\ln x+C$。\n3. 用初值定 C：  $F(1)=1+3\\ln1+C=1+C=4$，所以 $C=3$。\n\n$$F(x)=x^2+3\\ln x+3$$\n\n验算\n反查表 + 加 $C$ + 初值定 $C$，三个动作一次考完。$\\ln1=0$ 让定常数这步特别干净。\n\n还有个信号：$F'$ 里有 $\\dfrac3x$，答案里一定会冒出 $\\ln$。","【坑】六个常见错误\n1. 忘了 +C\n   最常见也最冤。原函数是一整族，不是一条曲线。题目说「全部原函数」时漏 $C$ 就是答错；只有给了初值、把 $C$ 算成具体数字，答案里才不该有 $C$。\n2. $\\dfrac1x$ 写成 $\\ln x$，丢了绝对值\n   $x<0$ 时 $\\ln x$ 没定义，正确的是 $\\ln(-x)$，合并写 $\\ln|x|$。另外 $0$ 两边的常数互不相干。\n3. 幂公式照用到 $n=-1$\n   公式 $\\dfrac{x^{n+1}}{n+1}$ 在 $n=-1$ 时分母是 0，直接报废。这是整张表唯一的例外，答案单独记成 $\\ln|x|$。\n4. 以为求导和反导严格互为逆运算\n   先反导再求导，回到原式；先求导再反导，只回到「原式 $+C$」。差一个常数是正常的，差的若不是常数才是真错。\n5. 图像题把 $f$ 的符号当成 $F$ 的符号\n   $f>0$ 说的是 $F$ 在上升，不是 $F$ 为正。$f$ 的零点也不是 $F$ 的零点，而是 $F$ 的极值点。\n6. 不化简就硬套表\n   看到 $\\dfrac{2x^5-x}{x}$、$\\sqrt{x}\\cdot x$ 这种，先做代数拆成幂的加减。表里只有那几行，不化成那些形状就永远对不上号。","【自测】\n1. 求 $f(x)=x^5-2x^3+1$ 的全部原函数。\n   答  逐项升幂：$\\dfrac{x^6}{6}-\\dfrac{x^4}{2}+x+C$。验算：求导回来正好是 $x^5-2x^3+1$。\n2. 求 $f(x)=3\\cos x-2\\sec^2x$ 的全部原函数。\n   答  $\\cos x\\to\\sin x$，$\\sec^2x\\to\\tan x$，所以是 $3\\sin x-2\\tan x+C$。注意这里 $\\cos$ 的原函数不带负号。\n3. 求 $f(x)=\\dfrac{x^3+1}{x^2}$ 的全部原函数。\n   答  先拆：$\\dfrac{x^3+1}{x^2}=x+x^{-2}$。反导：$\\dfrac{x^2}{2}-\\dfrac1x+C$。不化简就没有出路。\n4. 求 $f(x)=\\sqrt{x}+\\dfrac1x$（$x>0$）的全部原函数。\n   答  $\\sqrt x=x^{1/2}\\to\\dfrac23x^{3/2}$；$\\dfrac1x\\to\\ln x$。答案 $\\dfrac23x^{3/2}+\\ln x+C$。\n5. 已知 $F'(x)=4x-3$，$F(2)=5$，求 $F(x)$。\n   答  反导：$F=2x^2-3x+C$。代入：$8-6+C=5$，$C=3$。答案 $F(x)=2x^2-3x+3$。先算 $F(2)$ 再解 $C$。\n6. 已知 $F'=f$，$f$ 在 $(a,b)$ 上恒为负。$F$ 增还是减？若 $f$ 在 $x_0$ 由负变正呢？\n   答  $f<0$ 表示斜率恒负，$F$ 严格递减。$x_0$ 处由负变正，斜率由负转正，$F$ 在 $x_0$ 有局部极小。","【一页速记】\n1. 定义：$F'=f$ 就叫 $F$ 是 $f$ 的原函数，前提是在一个区间上成立。\n2. 通解：全部原函数 $=F(x)+C$。理由是导数恒为 0 只能是常数。\n3. 表要反着背：幂、$\\dfrac1x\\to\\ln|x|$、$e^x$、$\\sin\\leftrightarrow\\cos$、$\\sec^2\\to\\tan$、反三角两条。\n4. 幂公式唯一例外：$n=-1$ 不能用，那一格是 $\\ln|x|$。\n5. 图像题一句话：$f$ 是 $F$ 的斜率。正负定升降，零点定极值，大小定陡缓。","【对照表】看到什么，先做什么\n| 你拿到的 | 属于哪类 | 第一步做什么 |\n| --- | --- | --- |\n| 一串多项式 | 直接套幂公式 | 逐项升一次幂、除以新指数，最后加一个常数 |\n| 分式、根式、乘积 | 先化简 | 拆成 $x$ 的幂的加减，再做 |\n| 出现 $\\dfrac1x$ | 幂公式的唯一例外 | 写 $\\ln|x|$，先想清楚 $x$ 能不能是负的 |\n| 一个导数和几个初值 | 微分方程初值问题 | 反导几次就配几个条件，逐个定常数 |\n| $f$ 的图象 | 定性作图 | 看 $f$ 的正负定升降，看 $f$ 的零点定极值 |\n最后那类题不用算出公式，符号和变号方向对，图就是对的。给分点全在「哪里极小、极大、拐」。"];window.__LEARN_META={"head":"我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 4 章 导数的应用，4.9 原函数（Antiderivatives）。","course":"微积分 II","section":"4.9 原函数"};</script>
 <script>
-  fs.readFileSync(path.join(SG, "reveal.js"), "utf8") +
-  
+/* ============================================
+   Learn · 卡片书签交互
+   构建时整段内嵌进页面，运行时不发额外请求。
+
+   三端统一：把卡片往左拖一点（磁吸），书签从卡片底下露出来。
+   点书签执行动作，卡片自动滑回原位。
+   ============================================ */
+(function () {
+  var COPY = window.__LEARN_COPY || [];
+  var META = window.__LEARN_META || {};
+  var CFG = loadCfg();
+
+  /* ── 设置 ── */
+  function loadCfg() {
+    var d = { includeHead: true, intro: "", footer: "我的问题" };
+    try {
+      var s = localStorage.getItem("learn.copyCfg");
+      if (s) {
+        var o = JSON.parse(s);
+        if (o && typeof o === "object") {
+          for (var k in d) if (typeof o[k] === typeof d[k]) d[k] = o[k];
+        }
+      }
+    } catch (e) {}
+    return d;
+  }
+  window.__learnSaveCfg = function (o) {
+    try { localStorage.setItem("learn.copyCfg", JSON.stringify(o)); } catch (e) {}
+    CFG = o;
+    flash("已保存");
+  };
+  window.__learnCfg = function () { return CFG; };
+
+  /* 复制出去的内容 = 抬头（可选）+ 提示语（可选）+ 正文 + 结尾（可选） */
+  function compose(idx) {
+    var parts = [];
+    if (CFG.includeHead && META.head) parts.push(META.head);
+    if (CFG.intro) { parts.push(""); parts.push(CFG.intro); }
+    if (parts.length) parts.push("");
+    parts.push(COPY[idx] || "");
+    if (CFG.footer) { parts.push(""); parts.push(CFG.footer); }
+    return parts.join(String.fromCharCode(10));
+  }
+
+  /* ── 反馈 ── */
+  function flash(msg) {
+    var t = document.querySelector(".toast");
+    if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.classList.remove("on"); }, 1800);
+  }
+
+  function fallbackBox(text) {
+    var d = document.createElement("div");
+    d.className = "copybox";
+    d.innerHTML = "<p>浏览器不允许直接写剪贴板。已全选，按 Ctrl+C 复制。</p>";
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.rows = 10;
+    var btn = document.createElement("button");
+    btn.textContent = "关闭";
+    btn.onclick = function () { d.remove(); };
+    d.appendChild(ta); d.appendChild(btn);
+    document.body.appendChild(d);
+    ta.focus(); ta.select();
+  }
+
+  function copyToClipboard(text, okText) {
+    if (!text) return;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text)
+        .then(function () { flash(okText); })
+        .catch(function () { legacy(text, okText); });
+      return;
+    }
+    legacy(text, okText);
+  }
+
+  function legacy(text, okText) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;top:-9999px;left:0;opacity:0";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+    if (ok) flash(okText); else fallbackBox(text);
+  }
+
+  /* ── 开合 ── */
+  var SHIFT = 0;   /* 当前平台的位移量，resize 时重算 */
+
+  function readShift() {
+    var raw = getComputedStyle(document.documentElement).getPropertyValue("--reveal-shift").trim();
+    SHIFT = parseInt(raw, 10) || (window.matchMedia("(max-width:860px)").matches ? 28 : 24);
+  }
+  readShift();
+
+  function closeAll(except) {
+    var bs = document.querySelectorAll(".block.is-open");
+    for (var i = 0; i < bs.length; i++) if (bs[i] !== except) bs[i].classList.remove("is-open");
+  }
+
+  function openBlock(w) {
+    closeAll(w);
+    w.classList.add("is-open");
+    openY = window.scrollY;
+  }
+
+  /* 动作按钮：先执行，再让卡片滑回去 */
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest(".tray button");
+    if (!btn) return;
+    var wrap = btn.closest(".block");
+    if (!wrap) return;
+    var idx = Number(wrap.getAttribute("data-idx"));
+    var act = btn.getAttribute("data-act");
+    if (act === "copy") copyToClipboard(compose(idx), "已复制");
+    else if (act === "ask") copyToClipboard(compose(idx), "已复制，去粘贴给 AI");
+    wrap.classList.remove("is-open");
+    /* 冷却 350ms：卡片滑回后指针还停在热区上，
+     * 不抑制的话 hover 会立刻把它又展开，看起来像「点不动」。 */
+    wrap.classList.add("just-closed");
+    setTimeout(function () { wrap.classList.remove("just-closed"); }, 350);
+  });
+
+  /* ── 核心：拖动卡片左移，磁吸露出书签 ──
+   * 三端同一套。只接管横向手势：
+   *   - 10px 内不判定方向（避免误触）
+   *   - 横向要大于纵向的 1.3 倍才认，否则当纵向滚动
+   *   - 判定为横向之后才 preventDefault，纵向滚动不受影响
+   */
+  var drag = null;
+  var openY = 0;
+
+  document.addEventListener("pointerdown", function (e) {
+    var block = e.target.closest && e.target.closest(".block");
+    if (!block) return;
+    if (e.target.closest("summary, a, button")) return;   /* 点交互元素不抢 */
+    if (window.getSelection && String(getSelection())) return;  /* 拖选文字不抢 */
+    drag = {
+      block: block,
+      card: block.firstElementChild,
+      x: e.clientX, y: e.clientY,
+      dx: 0, axis: null,
+      wasOpen: block.classList.contains("is-open")
+    };
+  }, { passive: true });
+
+  document.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    drag.dx = e.clientX - drag.x;
+    var dy = e.clientY - drag.y;
+    if (!drag.axis) {
+      if (Math.abs(drag.dx) > 10 && Math.abs(drag.dx) > Math.abs(dy) * 1.3) drag.axis = "x";
+      else if (Math.abs(dy) > 10) drag.axis = "y";
+    }
+    if (drag.axis !== "x") return;
+    if (e.cancelable) e.preventDefault();
+    /* 一旦确认是横滑，立刻关掉文本选择并清掉已经选中的内容。
+     * 不处理的话：鼠标按下就落在正文里，浏览器从 pointerdown 那一刻
+     * 已经在选字，后续 pointermove 拖的是选区而不是卡片——
+     * 表现就是「卡片拖不动」。 */
+    if (!drag.locked) {
+      drag.locked = true;
+      document.documentElement.style.userSelect = "none";
+      if (window.getSelection) window.getSelection().removeAllRanges();
+    }
+    var base = drag.wasOpen ? -SHIFT : 0;
+    var off = Math.max(-SHIFT, Math.min(0, base + drag.dx));
+    drag.card.style.transition = "none";
+    drag.card.style.transform = "translateX(" + off + "px)";
+  }, { passive: false });
+
+  function endDrag() {
+    if (!drag) return;
+    var d = drag;
+    drag = null;
+    document.documentElement.style.userSelect = "";
+    if (d.axis !== "x") return;
+    d.card.style.transition = "";
+    d.card.style.transform = "";
+    var moved = d.wasOpen ? d.dx : d.dx;
+    /* 左移超过一半 → 打开；已打开且右移超过一半 → 关闭 */
+    var open = d.wasOpen
+      ? (d.dx < SHIFT / 2)
+      : (d.dx < -SHIFT / 2);
+    if (open) openBlock(d.block);
+    else d.block.classList.remove("is-open");
+  }
+  document.addEventListener("pointerup", endDrag);
+  document.addEventListener("pointercancel", endDrag);
+
+  /* 点块外关闭；点书签本身不关（要按按钮） */
+  document.addEventListener("click", function (e) {
+    if (!(e.target.closest && e.target.closest(".block"))) closeAll(null);
+  }, true);
+
+  /* 滚开 160px 自动收：不然卡片会一直歪着 */
+  window.addEventListener("scroll", function () {
+    if (document.querySelector(".block.is-open") && Math.abs(window.scrollY - openY) > 160) closeAll(null);
+  }, { passive: true });
+
+  /* ── 键盘 ──
+   * 只有按 Tab 走查才展开。鼠标点 <summary>「看答案」也会让它拿到焦点，
+   * 若直接对 :focus 展开，点答案按钮书签就会自己弹出来——必须用显式状态。
+   */
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Tab") document.documentElement.classList.add("kb-nav");
+    if (e.key === "Escape") closeAll(null);
+  }, true);
+  ["pointerdown", "mousedown", "touchstart"].forEach(function (t) {
+    document.addEventListener(t, function () {
+      document.documentElement.classList.remove("kb-nav");
+    }, true);
+  });
+
+  window.addEventListener("resize", function () { readShift(); closeAll(null); });
+})();
 </script>
 </body></html>

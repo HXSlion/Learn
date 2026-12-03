@@ -2,41 +2,33 @@
    Learn · 交互层（Reveal）
    卡片左移磁吸 → 书签从卡片底下露出来
 
-   几何（三端同一套）
+   几何
    ───────────────
-   书签常驻在卡片右下角，z-index 低于卡片，宽度 = 卡片左移的距离。
-   卡片不移动时：书签整条被卡片盖住，完全看不见。
+   书签常驻卡片右下，z-index 低于卡片，宽度 = 卡片左移的距离。
+   卡片不动时书签整条被卡片盖住，完全看不见。
    卡片左移 N px：右侧空出 N px，书签正好从这条缝里露出来。
 
    书签自己不动、不做动画 —— 是卡片让开，它才被看见。
-   这样「收纳时完全不可见」是几何事实，不依赖透明度。
    ============================================ */
 
 /* ── 包装层 ── */
 .block{position:relative;margin-bottom:24px}
-/* 卡片压在书签之上。tip 是 <div class="tip">，所以用 :first-child */
 .block > :first-child{
   position:relative;z-index:2;margin-bottom:0;
   transition:transform .22s cubic-bezier(.22,.9,.3,1.06);
 }
 
-/* ── 书签：常驻右下，被卡片盖住 ── */
-/* top:0 / bottom:0 让它和卡片等高，overflow:hidden 兜住
-   「卡片比两个书签还矮」的情况——短卡片（比如一句话）下沿不会漏出半截书签。 */
+/* ── 书签容器：常驻右下，被卡片盖住 ── */
 .tray{
   position:absolute;right:0;top:0;bottom:0;width:24px;
   display:flex;flex-direction:column;gap:6px;
   padding-top:14px;padding-bottom:10px;
-  overflow:hidden;
-  z-index:1;
-  pointer-events:none;
+  overflow:hidden;z-index:1;pointer-events:none;
 }
-.block.is-open > .tray{pointer-events:auto}
 
 /* ── 书签本体 ── */
-/* 底端 V 剪口是书签的辨识点。双层：button 铺描边色裁 V，
-   ::before 铺纸色（inset 2px）裁同样的 V，露出来就是 2px 描边 + 缺口。
-   文字包在 <span> 里：::before 是定位元素，会压住裸文本节点。 */
+/* 底端 V 剪口。双层：button 铺描边色裁 V，::before 铺纸色（inset 2px）裁同样的 V。
+   文字包在 <span> 里 —— ::before 是定位元素，会压住裸文本节点。 */
 .tray button{
   position:relative;isolation:isolate;
   width:24px;height:52px;padding:0 0 12px;
@@ -60,18 +52,39 @@
 .tray button:hover::before{background:var(--primary-bg)}
 .tray button:active{transform:translateY(1px)}
 
-/* ── 展开态：卡片让开 24px ── */
+/* ── 展开态 ── */
 .block.is-open{z-index:20}
-.block.is-open > :first-child{transform:translateX(-24px)}
+.block.is-open > :first-child{transform:translateX(calc(var(--reveal-shift) * -1))}
+.block.is-open > .tray{pointer-events:auto}
 
-/* ── 键盘：Tab 走查时才展开 ── */
+/* ── 桌面/iPad 悬停热区 ── */
+/* 贴在卡片右缘内侧，宽度 = 卡片右侧内边距（26px），不压正文。
+   right 必须让开书签宽度：热区若盖在书签上，z-index 更高会把点击全吃掉。 */
+.hotzone{
+  position:absolute;top:0;right:var(--reveal-shift);width:26px;height:150px;
+  z-index:3;background:transparent;
+}
+.block:has(.hotzone:hover):not(.just-closed) > :first-child{
+  transform:translateX(calc(var(--reveal-shift) * -1));
+}
+.block:has(.hotzone:hover):not(.just-closed){z-index:20}
+/* 鼠标从卡内热区移到卡片外的书签上时，两条规则交替生效，不会闪回 */
+.block:has(.tray:hover) > :first-child{
+  transform:translateX(calc(var(--reveal-shift) * -1));
+}
+.block:has(.tray:hover){z-index:20}
+.block:has(.tray:hover) > .tray{pointer-events:auto}
+
+/* ── 键盘 ── */
 /* 不能用 :focus-within —— 鼠标点 <summary>「看答案」也会让它拿到焦点，
    那样点一次答案按钮书签就自己弹出来。用显式键盘态。 */
-html.kb-nav .block:has(:focus-visible) > :first-child{transform:translateX(-24px)}
-html.kb-nav .block:has(:focus-visible) > .tray{pointer-events:auto}
+html.kb-nav .block:has(:focus-visible) > :first-child{
+  transform:translateX(calc(var(--reveal-shift) * -1));
+}
 html.kb-nav .block:has(:focus-visible){z-index:20}
+html.kb-nav .block:has(:focus-visible) > .tray{pointer-events:auto}
 
-/* ── 复制反馈：底部，避开灵动岛 ── */
+/* ── 复制反馈 ── */
 .toast{
   position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
   transform:translate(-50%,16px);
@@ -107,19 +120,19 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
 .railset:hover{color:var(--accent);background:#fff}
 .mobset{display:none}
 @media (max-width:1180px){ .railset{display:none} }
-@media (max-width:860px){
-  .mobset{display:inline-block;font:800 13px var(--sans);color:var(--ink2);
-    text-decoration:none;padding:6px 0}
-}
 
-/* ── 手机：同一套，位移放大到 28 ── */
-/* 页面右内边距 28（见 base.css），卡片右缘 362；左移 28 后右侧空出 362–390。
-   卡片左缘 30 → 左移后到 2，不会出屏（左侧内边距 30 就是为了这个）。 */
+/* ── 手机 ── */
 @media (max-width:860px){
   :root{--reveal-shift:28px}
   .block > :first-child{touch-action:pan-y}
   .tray{width:28px;padding-top:12px}
   .tray button{width:28px;height:54px;padding:0 0 13px;font-size:11px;letter-spacing:.08em}
-  .block.is-open > :first-child,
-  html.kb-nav .block:has(:focus-visible) > :first-child{transform:translateX(-28px)}
+  /* 触屏没有悬停，热区必须关掉：
+     留着的话它会吃掉触摸，让卡片划不动。
+     加 !important 是因为上面那条 .hotzone 规则在媒体查询之外。 */
+  .hotzone{display:none!important}
+  .mobset{
+    display:inline-block;font:800 13px var(--sans);color:var(--ink2);
+    text-decoration:none;padding:6px 0;
+  }
 }

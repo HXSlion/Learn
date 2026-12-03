@@ -88,8 +88,7 @@ const DOC_OVERFLOW = "<script>\ndocument.addEventListener(\"DOMContentLoaded\",f
  */
 // 交互脚本单独成文件，构建时整段内嵌。
 // 之前写成 JS 字符串数组，改一行要处理三层转义，维护成本太高。
-const REVEAL_JS = `<script>\n  fs.readFileSync(path.join(SG, "reveal.js"), "utf8") +
-  \n</script>`;
+const REVEAL_JS = `<script>\n${fs.readFileSync(path.join(SG, "reveal.js"), "utf8")}\n</script>`;
 
 const KATEX_INLINE = path.join(SG, "katex-inline.css");
 const KATEX_CSS = fs.existsSync(KATEX_INLINE)
@@ -418,7 +417,17 @@ function rail(prev, next) {
  * 收起时露 12px，展开时滑出到 36px —— 是「从卡片底下滑出来」，
  * 不是「从右往左渐显」（后者是 clip-path 的问题）。
  */
-const tray = (idx, actions) => `<div class="tray" data-for="${idx}">
+/**
+ * 卡片里的两个附加件：
+ *   hotzone —— 桌面鼠标的命中区（贴在卡片右缘内侧）
+ *   tray    —— 书签（常驻右下，被卡片盖住）
+ *
+ * hotzone 必须在 .tray **外面**。放进 tray 里会被 tray 的
+ * `pointer-events:none` 和 `overflow:hidden` 一起废掉——
+ * 既收不到 hover，宽出来的 2px 也会被裁掉。
+ */
+const tray = (idx, actions) => `<span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="${idx}">
       ${(actions || []).filter((a) => a.enabled !== false).map((a) =>
         `<button type="button" data-act="${a.id}"><span>${a.label}</span></button>`).join("")}
     </div>`;

@@ -120,6 +120,10 @@
     if (act === "copy") copyToClipboard(compose(idx), "已复制");
     else if (act === "ask") copyToClipboard(compose(idx), "已复制，去粘贴给 AI");
     wrap.classList.remove("is-open");
+    /* 冷却 350ms：卡片滑回后指针还停在热区上，
+     * 不抑制的话 hover 会立刻把它又展开，看起来像「点不动」。 */
+    wrap.classList.add("just-closed");
+    setTimeout(function () { wrap.classList.remove("just-closed"); }, 350);
   });
 
   /* ── 核心：拖动卡片左移，磁吸露出书签 ──
@@ -155,6 +159,15 @@
     }
     if (drag.axis !== "x") return;
     if (e.cancelable) e.preventDefault();
+    /* 一旦确认是横滑，立刻关掉文本选择并清掉已经选中的内容。
+     * 不处理的话：鼠标按下就落在正文里，浏览器从 pointerdown 那一刻
+     * 已经在选字，后续 pointermove 拖的是选区而不是卡片——
+     * 表现就是「卡片拖不动」。 */
+    if (!drag.locked) {
+      drag.locked = true;
+      document.documentElement.style.userSelect = "none";
+      if (window.getSelection) window.getSelection().removeAllRanges();
+    }
     var base = drag.wasOpen ? -SHIFT : 0;
     var off = Math.max(-SHIFT, Math.min(0, base + drag.dx));
     drag.card.style.transition = "none";
@@ -165,6 +178,7 @@
     if (!drag) return;
     var d = drag;
     drag = null;
+    document.documentElement.style.userSelect = "";
     if (d.axis !== "x") return;
     d.card.style.transition = "";
     d.card.style.transform = "";

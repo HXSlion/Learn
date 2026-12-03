@@ -302,41 +302,33 @@ details[open] summary::before{content:"－ "}
    Learn · 交互层（Reveal）
    卡片左移磁吸 → 书签从卡片底下露出来
 
-   几何（三端同一套）
+   几何
    ───────────────
-   书签常驻在卡片右下角，z-index 低于卡片，宽度 = 卡片左移的距离。
-   卡片不移动时：书签整条被卡片盖住，完全看不见。
+   书签常驻卡片右下，z-index 低于卡片，宽度 = 卡片左移的距离。
+   卡片不动时书签整条被卡片盖住，完全看不见。
    卡片左移 N px：右侧空出 N px，书签正好从这条缝里露出来。
 
    书签自己不动、不做动画 —— 是卡片让开，它才被看见。
-   这样「收纳时完全不可见」是几何事实，不依赖透明度。
    ============================================ */
 
 /* ── 包装层 ── */
 .block{position:relative;margin-bottom:24px}
-/* 卡片压在书签之上。tip 是 <div class="tip">，所以用 :first-child */
 .block > :first-child{
   position:relative;z-index:2;margin-bottom:0;
   transition:transform .22s cubic-bezier(.22,.9,.3,1.06);
 }
 
-/* ── 书签：常驻右下，被卡片盖住 ── */
-/* top:0 / bottom:0 让它和卡片等高，overflow:hidden 兜住
-   「卡片比两个书签还矮」的情况——短卡片（比如一句话）下沿不会漏出半截书签。 */
+/* ── 书签容器：常驻右下，被卡片盖住 ── */
 .tray{
   position:absolute;right:0;top:0;bottom:0;width:24px;
   display:flex;flex-direction:column;gap:6px;
   padding-top:14px;padding-bottom:10px;
-  overflow:hidden;
-  z-index:1;
-  pointer-events:none;
+  overflow:hidden;z-index:1;pointer-events:none;
 }
-.block.is-open > .tray{pointer-events:auto}
 
 /* ── 书签本体 ── */
-/* 底端 V 剪口是书签的辨识点。双层：button 铺描边色裁 V，
-   ::before 铺纸色（inset 2px）裁同样的 V，露出来就是 2px 描边 + 缺口。
-   文字包在 <span> 里：::before 是定位元素，会压住裸文本节点。 */
+/* 底端 V 剪口。双层：button 铺描边色裁 V，::before 铺纸色（inset 2px）裁同样的 V。
+   文字包在 <span> 里 —— ::before 是定位元素，会压住裸文本节点。 */
 .tray button{
   position:relative;isolation:isolate;
   width:24px;height:52px;padding:0 0 12px;
@@ -360,18 +352,39 @@ details[open] summary::before{content:"－ "}
 .tray button:hover::before{background:var(--primary-bg)}
 .tray button:active{transform:translateY(1px)}
 
-/* ── 展开态：卡片让开 24px ── */
+/* ── 展开态 ── */
 .block.is-open{z-index:20}
-.block.is-open > :first-child{transform:translateX(-24px)}
+.block.is-open > :first-child{transform:translateX(calc(var(--reveal-shift) * -1))}
+.block.is-open > .tray{pointer-events:auto}
 
-/* ── 键盘：Tab 走查时才展开 ── */
+/* ── 桌面/iPad 悬停热区 ── */
+/* 贴在卡片右缘内侧，宽度 = 卡片右侧内边距（26px），不压正文。
+   right 必须让开书签宽度：热区若盖在书签上，z-index 更高会把点击全吃掉。 */
+.hotzone{
+  position:absolute;top:0;right:var(--reveal-shift);width:26px;height:150px;
+  z-index:3;background:transparent;
+}
+.block:has(.hotzone:hover):not(.just-closed) > :first-child{
+  transform:translateX(calc(var(--reveal-shift) * -1));
+}
+.block:has(.hotzone:hover):not(.just-closed){z-index:20}
+/* 鼠标从卡内热区移到卡片外的书签上时，两条规则交替生效，不会闪回 */
+.block:has(.tray:hover) > :first-child{
+  transform:translateX(calc(var(--reveal-shift) * -1));
+}
+.block:has(.tray:hover){z-index:20}
+.block:has(.tray:hover) > .tray{pointer-events:auto}
+
+/* ── 键盘 ── */
 /* 不能用 :focus-within —— 鼠标点 <summary>「看答案」也会让它拿到焦点，
    那样点一次答案按钮书签就自己弹出来。用显式键盘态。 */
-html.kb-nav .block:has(:focus-visible) > :first-child{transform:translateX(-24px)}
-html.kb-nav .block:has(:focus-visible) > .tray{pointer-events:auto}
+html.kb-nav .block:has(:focus-visible) > :first-child{
+  transform:translateX(calc(var(--reveal-shift) * -1));
+}
 html.kb-nav .block:has(:focus-visible){z-index:20}
+html.kb-nav .block:has(:focus-visible) > .tray{pointer-events:auto}
 
-/* ── 复制反馈：底部，避开灵动岛 ── */
+/* ── 复制反馈 ── */
 .toast{
   position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
   transform:translate(-50%,16px);
@@ -407,21 +420,21 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
 .railset:hover{color:var(--accent);background:#fff}
 .mobset{display:none}
 @media (max-width:1180px){ .railset{display:none} }
-@media (max-width:860px){
-  .mobset{display:inline-block;font:800 13px var(--sans);color:var(--ink2);
-    text-decoration:none;padding:6px 0}
-}
 
-/* ── 手机：同一套，位移放大到 28 ── */
-/* 页面右内边距 28（见 base.css），卡片右缘 362；左移 28 后右侧空出 362–390。
-   卡片左缘 30 → 左移后到 2，不会出屏（左侧内边距 30 就是为了这个）。 */
+/* ── 手机 ── */
 @media (max-width:860px){
   :root{--reveal-shift:28px}
   .block > :first-child{touch-action:pan-y}
   .tray{width:28px;padding-top:12px}
   .tray button{width:28px;height:54px;padding:0 0 13px;font-size:11px;letter-spacing:.08em}
-  .block.is-open > :first-child,
-  html.kb-nav .block:has(:focus-visible) > :first-child{transform:translateX(-28px)}
+  /* 触屏没有悬停，热区必须关掉：
+     留着的话它会吃掉触摸，让卡片划不动。
+     加 !important 是因为上面那条 .hotzone 规则在媒体查询之外。 */
+  .hotzone{display:none!important}
+  .mobset{
+    display:inline-block;font:800 13px var(--sans);color:var(--ink2);
+    text-decoration:none;padding:6px 0;
+  }
 }
 </style>
 </head><body>
@@ -462,14 +475,16 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
       <span class="pill">6 道自测</span>
       <span class="pill">前置：7.1 分部积分</span>
     </div>
-<div class="block" data-idx="0"><div class="tip"><div class="lbl">一句话</div><p>凑出「一个因子 × 它的导数」，然后换元。<strong>所有策略都在做同一件事：把三角积分变成幂函数积分。</strong></p></div><div class="tray" data-for="0">
+<div class="block" data-idx="0"><div class="tip"><div class="lbl">一句话</div><p>凑出「一个因子 × 它的导数」，然后换元。<strong>所有策略都在做同一件事：把三角积分变成幂函数积分。</strong></p></div><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="0">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="1"><section class="card">
       <div class="lbl">这一节在干什么</div>
       <p>这一节<strong>不教你新技巧</strong>。用的还是已经会的两样东西：<strong>换元</strong> + <strong>三角恒等式</strong>。真正要学的是「看到什么样的幂次，就走哪一条路」——一个判断流程。</p>
       <p class="sub">为什么这类积分值得单独一节？因为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.178em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8719em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">cos</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span> 这种式子直接积分是做不到的，但它<strong>恰好可以</strong>通过「分离一个因子 + 换成另一种函数」变成多项式的积分。这套动作固定，学会了就是机械执行。</p>
-    </section><div class="tray" data-for="1">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="1">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="2"><section class="card">
@@ -483,7 +498,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
         </table>
       </div>
       
-    </section><div class="tray" data-for="2">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="2">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="3"><section class="card">
@@ -493,20 +509,23 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
       <p class="sub">作用：把「二次」降成「一次的倍角」，于是积分退化成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span> 这种基本型。<strong>如果降一次还是偶数，就再降一次。</strong></p>
       <div class="fx"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mord mathnormal">x</span></span></span></span></span></div>
       <p class="warnline"><strong>最容易想错的一点</strong>：「<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 是奇数就拆 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mop">sin</span></span></span></span>」——注意拆的是<strong>那个奇数次幂的因子</strong>。如果两边都是奇数（比如 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.178em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8719em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">cos</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span>），<strong>两条路都通</strong>，选你觉得顺手的那个。结果会不一样长，但答案等价。</p>
-    </section><div class="tray" data-for="3">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="3">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="4"><section class="card">
       <div class="lbl">本节目标</div>
       <ul class="goals"><li>看到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7222em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7222em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">m</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">cos</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span></span> 能在三秒内判断该走哪条路</li><li>能熟练用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9552em;vertical-align:-0.0833em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8719em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">+</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">cos</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 做「拆一个、换全部」</li><li>记得都是偶数时必须用半角公式，且要降到底</li><li>能处理 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6694em;"></span><span class="mop"><span class="mop">tan</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6694em;"><span style="top:-3.068em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">m</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">sec</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span></span> 的两种情形，以及单独的正切幂</li><li>会用积化和差处理两个不同频率相乘</li></ul>
-    </section><div class="tray" data-for="4">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="4">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="5"><section class="card">
       <div class="lbl">手把手</div>
       <h2>四步判断法</h2>
       <ol class="steps"><li><b>数指数</b>写下 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span>（正弦的指数）和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>（余弦的指数），看哪个是奇数。</li><li><b>有奇数 → 拆</b>从奇数那一侧拆出一个因子，留作 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">u</span></span></span></span>。比如 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8719em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8719em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8719em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8719em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span></span>，保留 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span>。</li><li><b>换掉剩下的</b>用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8719em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8719em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mop"><span class="mop">cos</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span></span>（或反之）把剩下的全部换成另一个函数，此时 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">u</span></span></span></span> 已经是完整的微分。</li><li><b>都是偶数 → 降幂</b>用半角公式把次数减半，重复直到出现一次项。</li></ol>
-    </section><div class="tray" data-for="5">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="5">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="6"><section class="card">
@@ -527,7 +546,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
           <p>验算思路：三项都是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mop">cos</span></span></span></span> 的幂，求导后每项产生一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7512em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span></span> 因子，正好能提出公因式凑回原式。<strong>这种验证在草稿纸上做太慢，考试时用量级/符号粗查即可。</strong></p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="6">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="6">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="7"><section class="card">
@@ -544,7 +564,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
           <p><strong>如果换另一条路</strong>（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span></span>），会得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3629em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0179em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">4</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mop mtight"><span class="mtight">s</span><span class="mtight">i</span><span class="mtight">n</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.931em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">4</span></span></span></span></span></span></span></span><span class="mspace mtight" style="margin-right:0.1952em;"></span><span class="mord mathnormal mtight">x</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.3629em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0179em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">6</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mop mtight"><span class="mtight">s</span><span class="mtight">i</span><span class="mtight">n</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.931em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">6</span></span></span></span></span></span></span></span><span class="mspace mtight" style="margin-right:0.1952em;"></span><span class="mord mathnormal mtight">x</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>。两个答案<strong>差一个常数</strong>（用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mop"><span class="mop">cos</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8719em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8719em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span> 展开就能看出），都对。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="7">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="7">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="8"><section class="card">
@@ -561,7 +582,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
  ✓</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="8">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="8">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="9"><section class="card">
@@ -582,7 +604,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
 </p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="9">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="9">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="10"><section class="card">
@@ -603,7 +626,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
           <p><strong>规律</strong>：每降一次，角度翻倍（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span><span class="mord mathnormal">x</span></span></span></span>），次数减半。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8719em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8719em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span></span></span></span></span></span></span></span> 降到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">4</span><span class="mord mathnormal">x</span></span></span></span> 是正常的。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="10">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="10">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="11"><section class="card">
@@ -617,7 +641,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
         </table>
       </div>
       <p class="sub" style="margin-top:12px"><strong>两条必背的单独公式</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">tan</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sec</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sec</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sec</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">tan</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>。这两条不在基本积分表里，但 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8191em;"></span><span class="mop"><span class="mop">tan</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8191em;"><span style="top:-3.068em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mop"><span class="mop">sec</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span></span> 这类题会用到。第一个用换元 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span></span> 可得，第二个要分子分母同乘 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mop">sec</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mop">tan</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span></span>。</p>
-    </section><div class="tray" data-for="11">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="11">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="12"><section class="card">
@@ -634,7 +659,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
           
         </div></details>
       </div>
-    </section><div class="tray" data-for="12">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="12">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="13"><section class="card">
@@ -651,7 +677,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
           <p>（写成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mord">∣</span></span></span></span> 是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">−</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sec</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mord">∣</span></span></span></span> 的等价形式，两种都对。）<strong>关键动作</strong>：拆不出来时，用恒等式主动造一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mop"><span class="mop">sec</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span> 出来。这是正切类题的通用补丁。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="13">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="13">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="14"><section class="card">
@@ -661,7 +688,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
       <p class="sub">还有一类：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">m</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">m</span><span class="mord mathnormal">e</span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mord mathnormal">n</span></span></span></span> 且都不是幂。这时候既不能拆因子也不能降幂，要用<strong>积化和差</strong>把乘积变成和差。</p>
       <div class="fx"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord"><span class="delimsizing size1">[</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mopen">(</span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">cos</span><span class="mopen">(</span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mclose">)</span><span class="mord"><span class="delimsizing size1">]</span></span></span></span></span></span></div><div class="fx"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord"><span class="delimsizing size1">[</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mopen">(</span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">cos</span><span class="mopen">(</span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mclose">)</span><span class="mord"><span class="delimsizing size1">]</span></span></span></span></span></span></div>
       <p class="warnline"><strong>规律</strong>：积变和，系数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>，角度取 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span>。「积」配「和差」，这叫积化和差。</p>
-    </section><div class="tray" data-for="14">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="14">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="15"><section class="card">
@@ -682,7 +710,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
  ✓</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="15">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="15">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="16"><section class="card">
@@ -703,7 +732,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
           <p><strong>为什么是 0</strong>：在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="mclose">]</span></span></span></span> 上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">3</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mord mathnormal">x</span></span></span></span> 的正负部分正好抵消（这是正交性的体现）。<strong>遇到「整数倍角在整周期上积分」先怀疑答案是 0。</strong></p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="16">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="16">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="17"><section class="card">
@@ -716,7 +746,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
           <p><strong>这道题的教训：判断顺序很重要。</strong> 看到「一个偶一个奇」，先看有没有奇数次可以拆——有就拆，不要条件反射去降幂。因为拆一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mop">cos</span></span></span></span> 比降幂快得多。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="17">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="17">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="18"><section class="card">
@@ -733,7 +764,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
           <p><strong>注意答案里有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 项</strong>——被积函数在一个周期上不抵消，属于正常现象。如果算出「纯三角函数没有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>」，反而要怀疑算错。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="18">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="18">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="19"><section class="card pitcard">
@@ -762,7 +794,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
         <p style="margin:0 0 2px"><b>6. 积化和差的角度顺序反了</b></p>
         <p class="sub">顺序反了不会错，但要小心符号。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">sin</span><span class="mopen">(</span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mclose">)</span></span></span></span> 是奇函数，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">sin</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">A</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">−</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sin</span><span class="mopen">(</span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mclose">)</span></span></span></span>。安全做法：<strong>先把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> 按「大减小」算，再用奇偶性调整符号</strong>。</p>
       </div>
-    </section><div class="tray" data-for="19">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="19">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="20"><section class="card">
@@ -776,7 +809,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
         </table>
       </div>
       <p class="sub" style="margin-top:12px"><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8719em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8719em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mop"><span class="mop">cos</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span> 在一个整周期上的积分都是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> 倍周期长度。</strong> 这来自它们的平均值都是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。做椭圆面积、傅里叶系数时反复用到。</p>
-    </section><div class="tray" data-for="20">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="20">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="21"><section class="card">
@@ -810,7 +844,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
 
 （<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mop">cos</span></span></span></span> 是偶函数）。</div></details>
       </div>
-    </section><div class="tray" data-for="21">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="21">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="22"><section class="card" style="background:var(--accent);border-color:var(--line)">
@@ -818,7 +853,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
       <ul style="list-style:none;margin:0;padding:0">
         <li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7222em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7222em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">m</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">cos</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span></span></span></span></span></span></span></strong>：有一个奇就拆它（拆出的一次当 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">u</span></span></span></span>）；两个都偶就降幂</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>降幂三公式</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8719em;"></span><span class="mop"><span class="mop">sin</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8719em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">−</span><span class="mop mtight"><span class="mtight">c</span><span class="mtight">o</span><span class="mtight">s</span></span><span class="mspace mtight" style="margin-right:0.1952em;"></span><span class="mord mtight">2</span><span class="mord mathnormal mtight">x</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mop"><span class="mop">cos</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">+</span><span class="mop mtight"><span class="mtight">c</span><span class="mtight">o</span><span class="mtight">s</span></span><span class="mspace mtight" style="margin-right:0.1952em;"></span><span class="mord mtight">2</span><span class="mord mathnormal mtight">x</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2065em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8615em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">s</span><span class="mtight">i</span><span class="mtight">n</span></span><span class="mspace mtight" style="margin-right:0.1952em;"></span><span class="mord mtight">2</span><span class="mord mathnormal mtight">x</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6694em;"></span><span class="mop"><span class="mop">tan</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6694em;"><span style="top:-3.068em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">m</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">sec</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span></span></span></span></span></span></span></strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 偶拆 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mop"><span class="mop">sec</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>（换 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mop">tan</span></span></span></span>）；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 奇拆 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mop">sec</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">tan</span></span></span></span>（换 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mop">sec</span></span></span></span>）；都没有就用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8191em;"></span><span class="mop"><span class="mop">tan</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8191em;"><span style="top:-3.068em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mop"><span class="mop">sec</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">−</span><span class="mord">1</span></span></span></span> 造</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6679em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">m</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mord mathnormal">x</span></span></span></span></strong>（频率不同）：积化和差，系数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>，角度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">±</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span></li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>两个必记的单独积分</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">tan</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sec</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sec</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sec</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">tan</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span></li>
       </ul>
-    </section><div class="tray" data-for="22">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="22">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="23"><section class="card">
@@ -832,7 +868,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
         </table>
       </div>
       
-    </section><div class="tray" data-for="23">
+    </section><span class="hotzone" aria-hidden="true"></span>
+    <div class="tray" data-for="23">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
   </main>
@@ -888,7 +925,226 @@ document.addEventListener("DOMContentLoaded",function(){
 </script>
 <script>window.__LEARN_COPY=["【一句话】\n凑出「一个因子 × 它的导数」，然后换元。所有策略都在做同一件事：把三角积分变成幂函数积分。","【为什么】\n这一节不教你新技巧。用的还是已经会的两样东西：换元 + 三角恒等式。真正要学的是「看到什么样的幂次，就走哪一条路」——一个判断流程。\n\n为什么这类积分值得单独一节？因为 $\\int\\sin^5x\\cos^2x\\,dx$ 这种式子直接积分是做不到的，但它恰好可以通过「分离一个因子 + 换成另一种函数」变成多项式的积分。这套动作固定，学会了就是机械执行。","【对照表】三个分支\n| 情况 | 怎么做 | 为什么 |\n| --- | --- | --- |\n| $n$ 是奇数 cosine odd | 拆出一个 $\\cos x$，剩下的 $\\cos^2$ 换成 $1-\\sin^2$ | 拆出的 $\\cos x\\,dx$ 正好是 $du$（$u=\\sin x$） |\n| $m$ 是奇数 sine odd | 拆出一个 $\\sin x$，剩下的 $\\sin^2$ 换成 $1-\\cos^2$ | 拆出的 $\\sin x\\,dx$ 正好是 $-du$（$u=\\cos x$） |\n| 两个都是偶数 both even | 半角公式降幂 | 没有「多出来的」因子可拆，只能整体降次 |","【核心公式】三条半角公式\n$$\\sin^2x = \\frac{1-\\cos 2x}{2}, \\qquad \\cos^2x = \\frac{1+\\cos 2x}{2}$$\n作用：把「二次」降成「一次的倍角」，于是积分退化成 $\\int\\cos 2x\\,dx$ 这种基本型。如果降一次还是偶数，就再降一次。\n$$\\sin x\\cos x = \\frac{1}{2}\\sin 2x$$\n注意  最容易想错的一点：「$m$ 是奇数就拆 $\\sin$」——注意拆的是那个奇数次幂的因子。如果两边都是奇数（比如 $\\int\\sin^3x\\cos^3x\\,dx$），两条路都通，选你觉得顺手的那个。结果会不一样长，但答案等价。","【本节目标】\n1. 看到 $\\sin^m x\\cos^n x$ 能在三秒内判断该走哪条路\n2. 能熟练用 $\\sin^2+\\cos^2=1$ 做「拆一个、换全部」\n3. 记得都是偶数时必须用半角公式，且要降到底\n4. 能处理 $\\tan^m x\\sec^n x$ 的两种情形，以及单独的正切幂\n5. 会用积化和差处理两个不同频率相乘","【步骤】\n1. 数指数  写下 $m$（正弦的指数）和 $n$（余弦的指数），看哪个是奇数。\n2. 有奇数 → 拆  从奇数那一侧拆出一个因子，留作 $du$。比如 $\\sin^3x = \\sin^2x\\cdot\\sin x$，保留 $\\sin x\\,dx$。\n3. 换掉剩下的  用 $\\sin^2x = 1-\\cos^2x$（或反之）把剩下的全部换成另一个函数，此时 $du$ 已经是完整的微分。\n4. 都是偶数 → 降幂  用半角公式把次数减半，重复直到出现一次项。","【例题】例题 1 · ★★ 正弦奇次\n\n题干\n求 $\\int \\sin^5 x\\cos^2 x\\,dx$\n\n解答\n1. 判断：  $m = 5$ 奇，$n = 2$ 偶。正弦的指数是奇数 → 按规则「$m$ 奇拆 $\\sin$」。\n2. 拆：  留下一个 $\\sin x$ 做 $du$ 的来源，剩下的 $\\sin^4x$ 换成 $\\cos$：\n\n⟦D:\\sin^5x = (\\sin^2x)^2\\sin x = (1-\\cos^2x)^2\\sin x⟧\n\n\n3. 换元：  $u = \\cos x$，$du = -\\sin x\\,dx$，所以 $\\sin x\\,dx = -du$。得 $-\\int(1-u^2)^2u^2\\,du$。\n4. 展开：  $(1-u^2)^2 = 1-2u^2+u^4$，乘 $u^2$ 得 $u^2-2u^4+u^6$。积分得 \n\n⟦D:-\\left(\\frac{u^3}{3}-\\frac{2u^5}{5}+\\frac{u^7}{7}\\right)⟧\n\n\n\n$$= -\\frac{\\cos^3x}{3} + \\frac{2\\cos^5x}{5} - \\frac{\\cos^7x}{7} + C$$\n\n验算\n验算思路：三项都是 $\\cos$ 的幂，求导后每项产生一个 $-\\sin x$ 因子，正好能提出公因式凑回原式。这种验证在草稿纸上做太慢，考试时用量级/符号粗查即可。","【例题】例题 2 · ★★ 两边都奇\n\n题干\n求 $\\int \\sin^3 x\\cos^3 x\\,dx$\n\n解答\n1. 判断：  $m = 3$ 奇，$n = 3$ 奇。两条路都可行，这里走「$m$ 奇拆 $\\sin$」。\n2. 拆：  \n\n⟦D:\\sin^3x = \\sin^2x\\cdot\\sin x = (1-\\cos^2x)\\sin x⟧\n\n\n3. 换元：  $u = \\cos x$，$\\sin x\\,dx = -du$：得 $-\\int(1-u^2)u^3\\,du = -\\int(u^3-u^5)du$。\n\n$$= -\\frac{\\cos^4x}{4} + \\frac{\\cos^6x}{6} + C$$\n\n验算\n如果换另一条路（$u = \\sin x$），会得到 $\\frac{\\sin^4x}{4} - \\frac{\\sin^6x}{6} + C$。两个答案差一个常数（用 $\\cos^2 = 1-\\sin^2$ 展开就能看出），都对。","【例题】例题 3 · ★ 单独奇次\n\n题干\n求 $\\int \\sin^3 x\\,dx$\n\n解答\n1. 说明：  单独的正弦奇次幂，就是 $n = 0$ 的特殊情况，同样拆一个 $\\sin$。\n2. 拆换：  $\\int(1-\\cos^2x)\\sin x\\,dx$，令 $u = \\cos x$，$\\sin x\\,dx = -du$。\n\n$$= -\\int(1-u^2)du = -u + \\frac{u^3}{3} + C = -\\cos x + \\frac{\\cos^3x}{3} + C$$\n\n验算\n验算：\n\n⟦D:\\sin x - \\cos^2x\\sin x = \\sin x(1-\\cos^2x) = \\sin^3x⟧\n\n ✓","【例题】例题 4 · ★★ 经典偶数\n\n题干\n计算 $\\int_0^{\\pi} \\sin^2 x\\,dx$\n\n解答\n1. 为什么不能拆：  $\\sin^2x$ 没有「多出来的一次」可以拆，只能降幂。\n2. 降幂：  $\\sin^2x = \\frac{1-\\cos 2x}{2}$，得 $\\frac{1}{2}\\int_0^{\\pi}(1-\\cos 2x)dx$。\n3. 积分：  $\\int\\cos 2x\\,dx = \\frac{1}{2}\\sin 2x$（这个 $\\frac{1}{2}$ 是「心算换元 $u=2x$」来的，最容易漏）。得 \n\n⟦D:\\frac{1}{2}\\Big[x - \\frac{1}{2}\\sin 2x\\Big]_0^{\\pi}⟧\n\n\n\n$$= \\frac{1}{2}(\\pi - 0) = \\frac{\\pi}{2} \\approx 1.571$$\n\n验算\n几何意义：$\\sin^2x$ 在 $[0,\\pi]$ 上的平均值是 $\\frac{1}{2}$，宽度 $\\pi$，面积 $\\frac{\\pi}{2}$。这个结果值得记：\n\n⟦D:\\int_0^{\\pi}\\sin^2 = \\int_0^{\\pi}\\cos^2 = \\frac{\\pi}{2}⟧\n\n","【例题】例题 5 · ★★★ 降两次\n\n题干\n求 $\\int \\sin^4 x\\,dx$\n\n解答\n1. 第一次降幂：  \n\n⟦D:\\sin^4x = \\Big(\\frac{1-\\cos 2x}{2}\\Big)^2 = \\frac{1-2\\cos 2x+\\cos^2 2x}{4}⟧\n\n\n2. 第二次降幂：  $\\cos^2 2x$ 还是偶数，再降：$\\cos^2 2x = \\frac{1+\\cos 4x}{2}$。代回得 \n\n⟦D:\\frac{3}{8} - \\frac{1}{2}\\cos 2x + \\frac{1}{8}\\cos 4x⟧\n\n\n3. 逐项积分：  直接积。\n\n$$= \\frac{3}{8}x - \\frac{1}{4}\\sin 2x + \\frac{1}{32}\\sin 4x + C$$\n\n验算\n规律：每降一次，角度翻倍（$2x \\to 4x$），次数减半。$\\sin^4$ 降到 $\\cos 4x$ 是正常的。","【对照表】另一套规则\n| 情况 | 怎么做 | 为什么 |\n| --- | --- | --- |\n| $n$ 是偶数 | 拆出 $\\sec^2x$，剩下的 $\\sec^2$ 换成 $1+\\tan^2$ | $(\\tan x)' = \\sec^2x$，正好是 $du$（$u=\\tan x$） |\n| $m$ 是奇数 | 拆出 $\\sec x\\tan x$，剩下的 $\\tan^2$ 换成 $\\sec^2-1$ | $(\\sec x)' = \\sec x\\tan x$，正好是 $du$（$u=\\sec x$） |\n两条必背的单独公式：$\\int\\tan x\\,dx = \\ln|\\sec x| + C$，$\\int\\sec x\\,dx = \\ln|\\sec x+\\tan x| + C$。这两条不在基本积分表里，但 $\\tan^3x$、$\\sec^3x$ 这类题会用到。第一个用换元 $u=\\cos x$ 可得，第二个要分子分母同乘 $\\sec x+\\tan x$。","【例题】例题 6 · ★★ n 偶\n\n题干\n求 $\\int \\tan^3x\\sec^4x\\,dx$\n\n解答\n1. 判断：  $m=3$ 奇，$n=4$ 偶。$n$ 偶拆 $\\sec^2$。\n2. 拆：  \n\n⟦D:\\sec^4x = \\sec^2x\\cdot\\sec^2x = (1+\\tan^2x)\\sec^2x⟧\n\n\n3. 换元：  $u = \\tan x$，$du = \\sec^2x\\,dx$，得 $\\int u^3(1+u^2)du = \\int(u^3+u^5)du$。\n\n$$= \\frac{\\tan^4x}{4} + \\frac{\\tan^6x}{6} + C$$","【例题】例题 7 · ★★★ 只有正切\n\n题干\n求 $\\int \\tan^3 x\\,dx$\n\n解答\n1. 难点：  只有 $\\tan$，没有 $\\sec$ 的偶数因子可拆。用恒等式 $\\tan^2 = \\sec^2-1$ 造一个出来。\n2. 拆：  \n\n⟦D:\\tan^3x = \\tan x(\\sec^2x-1) = \\tan x\\sec^2x - \\tan x⟧\n\n\n3. 分别积：  第一个令 $u=\\tan x$ 得 $\\frac{\\tan^2x}{2}$；第二个是 $\\ln|\\sec x|$。\n\n$$= \\frac{\\tan^2x}{2} + \\ln|\\cos x| + C$$\n\n验算\n（写成 $\\ln|\\cos x|$ 是 $-\\ln|\\sec x|$ 的等价形式，两种都对。）关键动作：拆不出来时，用恒等式主动造一个 $\\sec^2$ 出来。这是正切类题的通用补丁。","【核心公式】积化和差\n$$\\sin A\\cos B = \\frac{1}{2}\\big[\\sin(A-B) + \\sin(A+B)\\big]$$\n还有一类：$\\int\\sin mx\\cos nx\\,dx$，$m\n\neq n$ 且都不是幂。这时候既不能拆因子也不能降幂，要用积化和差把乘积变成和差。\n$$\\sin A\\sin B = \\frac{1}{2}\\big[\\cos(A-B) - \\cos(A+B)\\big], \\qquad \\cos A\\cos B = \\frac{1}{2}\\big[\\cos(A-B) + \\cos(A+B)\\big]$$\n注意  规律：积变和，系数 $\\frac{1}{2}$，角度取 $A-B$ 和 $A+B$。「积」配「和差」，这叫积化和差。","【例题】例题 8 · ★★ 积化和差\n\n题干\n求 $\\int \\sin 4x\\cos 5x\\,dx$\n\n解答\n1. 第一条：  $A = 4x$，$B = 5x$。\n\n⟦D:\\sin 4x\\cos 5x = \\frac{1}{2}[\\sin(4x-5x) + \\sin(4x+5x)]⟧\n\n\n2. 用奇函数性质：  $\\sin(-x) = -\\sin x$，得 $\\frac{1}{2}(\\sin 9x - \\sin x)$。\n\n$$= -\\frac{\\cos 9x}{18} + \\frac{\\cos x}{2} + C$$\n\n验算\n验算：求导得 \n\n⟦D:\\frac{9\\sin 9x}{18} - \\frac{\\sin x}{2} = \\frac{\\sin 9x - \\sin x}{2}⟧\n\n ✓","【例题】例题 9 · ★★ 定积分归零\n\n题干\n计算 $\\int_0^{\\pi} \\sin 3x\\sin 2x\\,dx$\n\n解答\n1. 第二条：  \n\n⟦D:\\sin 3x\\sin 2x = \\frac{1}{2}[\\cos(3x-2x) - \\cos(3x+2x)] = \\frac{1}{2}(\\cos x - \\cos 5x)⟧\n\n\n2. 积分：  \n\n⟦D:\\frac{1}{2}\\Big[\\sin x - \\frac{\\sin 5x}{5}\\Big]_0^{\\pi}⟧\n\n代入 $\\pi$：$\\sin\\pi = 0$，$\\sin 5\\pi = 0$；代入 $0$ 也是 0。\n\n$$= 0$$\n\n验算\n为什么是 0：在 $[0,\\pi]$ 上 $\\sin 3x\\sin 2x$ 的正负部分正好抵消（这是正交性的体现）。遇到「整数倍角在整周期上积分」先怀疑答案是 0。","【例题】例题 10 · ★★★ 综合：先判断不降幂\n\n题干\n求 $\\int \\sin^2 x\\cos^3 x\\,dx$\n\n解答\n1. 判断：  $m = 2$ 偶，$n = 3$ 奇。有一个奇 → 拆 $\\cos$。不要先降幂！\n2. 拆：  $\\cos^3x = (1-\\sin^2x)\\cos x$，得 $\\int\\sin^2x(1-\\sin^2x)\\cos x\\,dx$。\n3. 换元：  $u = \\sin x$，$du = \\cos x\\,dx$（正号），得 $\\int(u^2-u^4)du$。\n\n$$= \\frac{\\sin^3x}{3} - \\frac{\\sin^5x}{5} + C$$\n\n验算\n这道题的教训：判断顺序很重要。 看到「一个偶一个奇」，先看有没有奇数次可以拆——有就拆，不要条件反射去降幂。因为拆一个 $\\cos$ 比降幂快得多。","【例题】例题 11 · ★★★ 综合：降幂 + 倍角\n\n题干\n求 $\\int \\sin^2 x\\cos 2x\\,dx$\n\n解答\n1. 为什么特殊：  $\\cos 2x$ 不是 $\\cos x$ 的幂，它是倍角。奇偶判断那一套套不上。\n2. 先降幂：  $\\sin^2x = \\frac{1-\\cos 2x}{2}$，得 \n\n⟦D:\\frac{1}{2}\\int\\cos 2x\\,dx - \\frac{1}{2}\\int\\cos^2 2x\\,dx⟧\n\n\n3. 分别算：  第一项 $\\frac{\\sin 2x}{4}$；第二项 $\\cos^2 2x = \\frac{1+\\cos 4x}{2}$，得 $\\frac{x}{4} + \\frac{\\sin 4x}{16}$。\n\n$$= \\frac{\\sin 2x}{4} - \\frac{x}{4} - \\frac{\\sin 4x}{16} + C$$\n\n验算\n注意答案里有 $x$ 项——被积函数在一个周期上不抵消，属于正常现象。如果算出「纯三角函数没有 $x$」，反而要怀疑算错。","【坑】六个常见错误\n1. 把 $\\int\\sin^2x\\,dx$ 当成幂函数，写成 $\\frac{\\sin^3x}{3}$\n   幂函数公式只适用于变量的幂，不适用于函数值的幂。\n\n⟦D:\\frac{d}{dx}\\frac{\\sin^3x}{3} = \\sin^2x\\cos x⟧\n\n多了一个 $\\cos x$。正确：$\\frac{x}{2} - \\frac{\\sin 2x}{4} + C$。判据：只有当被积式里正好有这个函数的导数时（如 $\\int\\sin^2x\\cos x\\,dx$），才能用幂公式。\n2. $\\int\\sin^5x\\,dx$ 换元后漏了负号\n   $u = \\cos x$ 时 $du = -\\sin x\\,dx$，所以 $\\sin x\\,dx = -du$，负号必须带到积分外面。如果选 $u = \\sin x$（$m$ 奇的情形），$du = +\\cos x\\,dx$，没有负号。口诀：换 $\\cos$ 带负号，换 $\\sin$ 不带。\n3. $\\int\\cos 2x\\,dx = \\sin 2x$（漏系数）\n   少了 $\\frac{1}{2}$。正确是 $\\frac{\\sin 2x}{2}$，因为 $(\\sin 2x)' = 2\\cos 2x$。凡是 $\\cos kx$、$\\sin kx$ 的积分，都要除以 $k$。 降幂题里这个系数最高频出错。\n4. 两个都是偶数时，还硬去拆因子\n   $\\int\\sin^2x\\cos^2x\\,dx$ 两边都是 2，没有「多出来的一次」可拆。正确：用 $\\sin x\\cos x = \\frac{1}{2}\\sin 2x$，于是 $\\sin^2x\\cos^2x = \\frac{1}{4}\\sin^2 2x$，再降一次幂。\n5. $\\int\\sec^2x\\,dx$ 写成 $\\frac{\\sec^3x}{3}$\n   错。$\\int\\sec^2x\\,dx = \\tan x + C$（基本公式）。幂公式不能用在 $\\sec$ 上，因为 $(\\sec x)' = \\sec x\\tan x$，不是 $\\sec x$。\n6. 积化和差的角度顺序反了\n   顺序反了不会错，但要小心符号。$\\sin(A-B)$ 是奇函数，$\\sin(B-A) = -\\sin(A-B)$。安全做法：先把 $A-B$ 按「大减小」算，再用奇偶性调整符号。","【对照表】三个值得直接记住的结果\n| 积分 | 结果 | 为什么 |\n| --- | --- | --- |\n| $\\int_0^{\\pi}\\sin^2x\\,dx$ | $\\frac{\\pi}{2}$ | 平均值 $\\frac{1}{2}$ × 宽度 $\\pi$ |\n| $\\int_0^{\\pi/2}\\sin^2x\\,dx$ | $\\frac{\\pi}{4}$ | 同上，宽度减半 |\n| $\\int_0^{2\\pi}\\sin^2x\\,dx$ | $\\pi$ | 整周期 |\n$\\sin^2$ 和 $\\cos^2$ 在一个整周期上的积分都是 $\\frac{1}{2}$ 倍周期长度。 这来自它们的平均值都是 $\\frac{1}{2}$。做椭圆面积、傅里叶系数时反复用到。","【自测】\n1. 求 $\\int \\sin^2x\\cos x\\,dx$\n   答  $\\frac{\\sin^3x}{3} + C$。这里 $\\cos x$ 正好是 $d(\\sin x)$，直接换元 $u = \\sin x$，不需要降幂！对照坑 1：这题能用幂公式，是因为导数因子在；$\\int\\sin^2x\\,dx$ 没有，就不能用。\n2. 求 $\\int \\cos^3x\\,dx$\n   答  $\\sin x - \\frac{\\sin^3x}{3} + C$。$n = 3$ 奇，拆一个 $\\cos$：$\\cos^3x = (1-\\sin^2x)\\cos x$，$u = \\sin x$，$du = \\cos x\\,dx$（正号）。\n3. 计算 $\\int_0^{\\pi/2}\\cos^2x\\,dx$\n   答  $\\frac{\\pi}{4}$。降幂：$\\cos^2x = \\frac{1+\\cos 2x}{2}$，得 \n\n⟦D:\\frac{1}{2}\\Big[x+\\frac{\\sin 2x}{2}\\Big]_0^{\\pi/2} = \\frac{\\pi}{4}⟧\n\n与 $\\int_0^{\\pi/2}\\sin^2 = \\frac{\\pi}{4}$ 相等。\n4. 求 $\\int \\sin^2x\\cos^4x\\,dx$ 的思路（不必算出最后答案）\n   答  $m=2$ 偶，$n=4$ 偶 → 两边都偶，走降幂。$\\sin^2x = \\frac{1-\\cos 2x}{2}$，$\\cos^4x = \\big(\\frac{1+\\cos 2x}{2}\\big)^2$，展开后出现 $\\cos 2x$、$\\cos^2 2x$、$\\cos^3 2x$，再逐个处理（$\\cos^2 2x$ 降幂，$\\cos^3 2x$ 拆因子）。这是「降幂 + 拆因子」混合型。\n5. 求 $\\int \\sec^4x\\,dx$\n   答  $\\tan x + \\frac{\\tan^3x}{3} + C$。$n=4$ 偶，拆 $\\sec^2$：$\\sec^4x = (1+\\tan^2x)\\sec^2x$，$u = \\tan x$。\n6. 求 $\\int \\cos 3x\\cos 5x\\,dx$\n   答  $\\frac{\\sin 2x}{4} + \\frac{\\sin 8x}{16} + C$。第三条：\n\n⟦D:\\cos 3x\\cos 5x = \\frac{1}{2}[\\cos(-2x)+\\cos 8x] = \\frac{1}{2}[\\cos 2x+\\cos 8x]⟧\n\n（$\\cos$ 是偶函数）。","【一页速记】\n1. $\\sin^m\\cos^n$：有一个奇就拆它（拆出的一次当 $du$）；两个都偶就降幂\n2. 降幂三公式：$\\sin^2 = \\frac{1-\\cos 2x}{2}$，$\\cos^2 = \\frac{1+\\cos 2x}{2}$，$\\sin x\\cos x = \\frac{\\sin 2x}{2}$\n3. $\\tan^m\\sec^n$：$n$ 偶拆 $\\sec^2$（换 $u=\\tan$）；$m$ 奇拆 $\\sec\\tan$（换 $u=\\sec$）；都没有就用 $\\tan^2 = \\sec^2-1$ 造\n4. $\\sin mx\\cos nx$（频率不同）：积化和差，系数 $\\frac{1}{2}$，角度 $A\\pm B$\n5. 两个必记的单独积分：$\\int\\tan x\\,dx = \\ln|\\sec x| + C$，$\\int\\sec x\\,dx = \\ln|\\sec x+\\tan x| + C$","【对照表】看到什么，走哪条路\n| 题目形状 | 判断 | 做法 |\n| --- | --- | --- |\n| $\\int\\sin^m x\\cos^n x\\,dx$ | 有奇数次 | 拆出那个奇数次的一个因子，剩下换成另一个函数 |\n| $\\int\\sin^m x\\cos^n x\\,dx$ | 两个都偶 | 半角降幂，降到没平方为止 |\n| $\\int\\tan^m x\\sec^n x\\,dx$ | $n$ 偶 | 拆 $\\sec^2$，令 $u=\\tan x$ |\n| $\\int\\tan^m x\\sec^n x\\,dx$ | $m$ 奇 | 拆 $\\sec x\\tan x$，令 $u=\\sec x$ |\n| $\\int\\tan^m x\\,dx$（只有正切） | 无 $\\sec$ 可拆 | 用 $\\tan^2 = \\sec^2-1$ 造一个出来 |\n| $\\int\\sin mx\\cos nx\\,dx$ | 频率不同 | 积化和差化成同角 |"];window.__LEARN_META={"head":"我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 7 章 积分技巧，7.2 三角积分（Trigonometric Integrals）。","course":"微积分 II","section":"7.2 三角积分"};</script>
 <script>
-  fs.readFileSync(path.join(SG, "reveal.js"), "utf8") +
-  
+/* ============================================
+   Learn · 卡片书签交互
+   构建时整段内嵌进页面，运行时不发额外请求。
+
+   三端统一：把卡片往左拖一点（磁吸），书签从卡片底下露出来。
+   点书签执行动作，卡片自动滑回原位。
+   ============================================ */
+(function () {
+  var COPY = window.__LEARN_COPY || [];
+  var META = window.__LEARN_META || {};
+  var CFG = loadCfg();
+
+  /* ── 设置 ── */
+  function loadCfg() {
+    var d = { includeHead: true, intro: "", footer: "我的问题" };
+    try {
+      var s = localStorage.getItem("learn.copyCfg");
+      if (s) {
+        var o = JSON.parse(s);
+        if (o && typeof o === "object") {
+          for (var k in d) if (typeof o[k] === typeof d[k]) d[k] = o[k];
+        }
+      }
+    } catch (e) {}
+    return d;
+  }
+  window.__learnSaveCfg = function (o) {
+    try { localStorage.setItem("learn.copyCfg", JSON.stringify(o)); } catch (e) {}
+    CFG = o;
+    flash("已保存");
+  };
+  window.__learnCfg = function () { return CFG; };
+
+  /* 复制出去的内容 = 抬头（可选）+ 提示语（可选）+ 正文 + 结尾（可选） */
+  function compose(idx) {
+    var parts = [];
+    if (CFG.includeHead && META.head) parts.push(META.head);
+    if (CFG.intro) { parts.push(""); parts.push(CFG.intro); }
+    if (parts.length) parts.push("");
+    parts.push(COPY[idx] || "");
+    if (CFG.footer) { parts.push(""); parts.push(CFG.footer); }
+    return parts.join(String.fromCharCode(10));
+  }
+
+  /* ── 反馈 ── */
+  function flash(msg) {
+    var t = document.querySelector(".toast");
+    if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.classList.remove("on"); }, 1800);
+  }
+
+  function fallbackBox(text) {
+    var d = document.createElement("div");
+    d.className = "copybox";
+    d.innerHTML = "<p>浏览器不允许直接写剪贴板。已全选，按 Ctrl+C 复制。</p>";
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.rows = 10;
+    var btn = document.createElement("button");
+    btn.textContent = "关闭";
+    btn.onclick = function () { d.remove(); };
+    d.appendChild(ta); d.appendChild(btn);
+    document.body.appendChild(d);
+    ta.focus(); ta.select();
+  }
+
+  function copyToClipboard(text, okText) {
+    if (!text) return;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text)
+        .then(function () { flash(okText); })
+        .catch(function () { legacy(text, okText); });
+      return;
+    }
+    legacy(text, okText);
+  }
+
+  function legacy(text, okText) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;top:-9999px;left:0;opacity:0";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+    if (ok) flash(okText); else fallbackBox(text);
+  }
+
+  /* ── 开合 ── */
+  var SHIFT = 0;   /* 当前平台的位移量，resize 时重算 */
+
+  function readShift() {
+    var raw = getComputedStyle(document.documentElement).getPropertyValue("--reveal-shift").trim();
+    SHIFT = parseInt(raw, 10) || (window.matchMedia("(max-width:860px)").matches ? 28 : 24);
+  }
+  readShift();
+
+  function closeAll(except) {
+    var bs = document.querySelectorAll(".block.is-open");
+    for (var i = 0; i < bs.length; i++) if (bs[i] !== except) bs[i].classList.remove("is-open");
+  }
+
+  function openBlock(w) {
+    closeAll(w);
+    w.classList.add("is-open");
+    openY = window.scrollY;
+  }
+
+  /* 动作按钮：先执行，再让卡片滑回去 */
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest(".tray button");
+    if (!btn) return;
+    var wrap = btn.closest(".block");
+    if (!wrap) return;
+    var idx = Number(wrap.getAttribute("data-idx"));
+    var act = btn.getAttribute("data-act");
+    if (act === "copy") copyToClipboard(compose(idx), "已复制");
+    else if (act === "ask") copyToClipboard(compose(idx), "已复制，去粘贴给 AI");
+    wrap.classList.remove("is-open");
+    /* 冷却 350ms：卡片滑回后指针还停在热区上，
+     * 不抑制的话 hover 会立刻把它又展开，看起来像「点不动」。 */
+    wrap.classList.add("just-closed");
+    setTimeout(function () { wrap.classList.remove("just-closed"); }, 350);
+  });
+
+  /* ── 核心：拖动卡片左移，磁吸露出书签 ──
+   * 三端同一套。只接管横向手势：
+   *   - 10px 内不判定方向（避免误触）
+   *   - 横向要大于纵向的 1.3 倍才认，否则当纵向滚动
+   *   - 判定为横向之后才 preventDefault，纵向滚动不受影响
+   */
+  var drag = null;
+  var openY = 0;
+
+  document.addEventListener("pointerdown", function (e) {
+    var block = e.target.closest && e.target.closest(".block");
+    if (!block) return;
+    if (e.target.closest("summary, a, button")) return;   /* 点交互元素不抢 */
+    if (window.getSelection && String(getSelection())) return;  /* 拖选文字不抢 */
+    drag = {
+      block: block,
+      card: block.firstElementChild,
+      x: e.clientX, y: e.clientY,
+      dx: 0, axis: null,
+      wasOpen: block.classList.contains("is-open")
+    };
+  }, { passive: true });
+
+  document.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    drag.dx = e.clientX - drag.x;
+    var dy = e.clientY - drag.y;
+    if (!drag.axis) {
+      if (Math.abs(drag.dx) > 10 && Math.abs(drag.dx) > Math.abs(dy) * 1.3) drag.axis = "x";
+      else if (Math.abs(dy) > 10) drag.axis = "y";
+    }
+    if (drag.axis !== "x") return;
+    if (e.cancelable) e.preventDefault();
+    /* 一旦确认是横滑，立刻关掉文本选择并清掉已经选中的内容。
+     * 不处理的话：鼠标按下就落在正文里，浏览器从 pointerdown 那一刻
+     * 已经在选字，后续 pointermove 拖的是选区而不是卡片——
+     * 表现就是「卡片拖不动」。 */
+    if (!drag.locked) {
+      drag.locked = true;
+      document.documentElement.style.userSelect = "none";
+      if (window.getSelection) window.getSelection().removeAllRanges();
+    }
+    var base = drag.wasOpen ? -SHIFT : 0;
+    var off = Math.max(-SHIFT, Math.min(0, base + drag.dx));
+    drag.card.style.transition = "none";
+    drag.card.style.transform = "translateX(" + off + "px)";
+  }, { passive: false });
+
+  function endDrag() {
+    if (!drag) return;
+    var d = drag;
+    drag = null;
+    document.documentElement.style.userSelect = "";
+    if (d.axis !== "x") return;
+    d.card.style.transition = "";
+    d.card.style.transform = "";
+    var moved = d.wasOpen ? d.dx : d.dx;
+    /* 左移超过一半 → 打开；已打开且右移超过一半 → 关闭 */
+    var open = d.wasOpen
+      ? (d.dx < SHIFT / 2)
+      : (d.dx < -SHIFT / 2);
+    if (open) openBlock(d.block);
+    else d.block.classList.remove("is-open");
+  }
+  document.addEventListener("pointerup", endDrag);
+  document.addEventListener("pointercancel", endDrag);
+
+  /* 点块外关闭；点书签本身不关（要按按钮） */
+  document.addEventListener("click", function (e) {
+    if (!(e.target.closest && e.target.closest(".block"))) closeAll(null);
+  }, true);
+
+  /* 滚开 160px 自动收：不然卡片会一直歪着 */
+  window.addEventListener("scroll", function () {
+    if (document.querySelector(".block.is-open") && Math.abs(window.scrollY - openY) > 160) closeAll(null);
+  }, { passive: true });
+
+  /* ── 键盘 ──
+   * 只有按 Tab 走查才展开。鼠标点 <summary>「看答案」也会让它拿到焦点，
+   * 若直接对 :focus 展开，点答案按钮书签就会自己弹出来——必须用显式状态。
+   */
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Tab") document.documentElement.classList.add("kb-nav");
+    if (e.key === "Escape") closeAll(null);
+  }, true);
+  ["pointerdown", "mousedown", "touchstart"].forEach(function (t) {
+    document.addEventListener(t, function () {
+      document.documentElement.classList.remove("kb-nav");
+    }, true);
+  });
+
+  window.addEventListener("resize", function () { readShift(); closeAll(null); });
+})();
 </script>
 </body></html>
