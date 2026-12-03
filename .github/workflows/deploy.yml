@@ -23,7 +23,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
 
       - name: Install
         run: npm ci
@@ -34,9 +33,19 @@ jobs:
       - name: Verify
         run: python src/verify.py
 
+      # 只把「真正要发布的文件」打进站点包。
+      # 不能直接传 .，否则 node_modules（7MB）和 .git 都会被打进去。
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r courses _site/
+          cp -r styleguide _site/
+          touch _site/.nojekyll
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
   deploy:
     needs: build
