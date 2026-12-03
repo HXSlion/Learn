@@ -1,0 +1,78 @@
+/* ============================================
+   Learn · 基础层（Base）
+   重置 + 版式 + 三栏布局 + 响应式断点
+   依赖 tokens.css
+   ============================================ */
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.9 var(--sans);-webkit-font-smoothing:antialiased;
+  /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
+  line-break:strict;
+  text-wrap:pretty;
+  hanging-punctuation:allow-end;
+  overflow-wrap:break-word}
+.katex{font-size:1.06em;line-height:1.35}
+/* 行内公式：含公式的段落多留一点行高，避免上下行贴太近 */
+p:has(.katex),li:has(.katex){line-height:2.05}
+
+/* ── 三栏骨架 ── */
+.app{display:grid;grid-template-columns:var(--w-side) minmax(0,1fr) var(--w-rail);
+  gap:var(--gap);max-width:var(--w-max);margin:0 auto;padding:0 30px 80px}
+
+/* ── 左栏 ── */
+.side{position:sticky;top:0;align-self:start;padding:44px 0 26px}
+.brand{font:800 20px/1 var(--round);display:flex;align-items:center;gap:8px;
+  margin-bottom:24px;min-height:44px}  /* 44px 触屏最小点击区 */
+.dot{width:14px;height:14px;border-radius:50%;background:var(--primary);border:2px solid var(--line)}
+.grp{font-size:12.5px;font-weight:800;letter-spacing:.06em;margin:16px 0 6px;padding-left:10px}
+.tree{list-style:none;margin:0;padding:0;font-size:14px}
+.tree a{display:block;padding:7px 10px;border-radius:10px;color:var(--ink2);
+  text-decoration:none;border:2px solid transparent}
+.tree a:hover{background:#fff;border-color:var(--line);color:var(--ink)}
+.tree .cur a{background:#fff;border-color:var(--line);color:var(--ink);
+  font-weight:700;box-shadow:var(--shadow)}
+.tree .cur a::before{content:"";display:inline-block;width:6px;height:15px;
+  background:var(--primary);border-radius:3px;margin-right:9px;vertical-align:-2px}
+
+/* ── 主栏 ── */
+main{padding-top:42px;min-width:0}
+.crumb{display:flex;gap:6px;font-size:13.5px;color:var(--ink2);margin-bottom:16px}
+.crumb b{color:var(--ink)}
+h1{font:800 clamp(32px,4.2vw,50px)/1.25 var(--round);letter-spacing:-.03em;margin:0 0 6px}
+.en{font:700 15px var(--sans);color:var(--accent);letter-spacing:.04em;margin-bottom:14px}
+.dek{font-size:17px;color:var(--ink2);max-width:38em;margin:0 0 22px;line-height:1.8}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px}
+.pill{border:2px solid var(--line);border-radius:999px;padding:4px 14px;
+  font-size:13.5px;font-weight:700;background:#fff}
+.pill.hi{background:var(--accent);color:#fff}
+
+/* ── 右栏 ── */
+.rail{position:sticky;top:0;align-self:start;padding:44px 0 26px}
+.rail .box{background:#fff;border:2px solid var(--line);border-radius:var(--r);
+  padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.rail h4{font:800 12.5px var(--sans);letter-spacing:.1em;margin:0 0 10px;color:var(--ink2)}
+.prog{height:12px;border:2px solid var(--line);border-radius:999px;background:#fff;overflow:hidden}
+.prog i{display:block;height:100%;width:38%;background:var(--accent)}
+.rail .row{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;color:var(--ink2)}
+.rail .row b{color:var(--ink)}
+
+/* ── 响应式 ── */
+@media (max-width:1180px){
+  .app{grid-template-columns:210px minmax(0,1fr)}
+  .rail{display:none}
+}
+@media (max-width:860px){
+  /* minmax(0,1fr) 而不是 1fr：1fr 的 min-width 是 auto，
+     内容比屏幕宽时网格会被撑破，整页横向溢出 */
+  .app{grid-template-columns:minmax(0,1fr);gap:0;padding:0 18px 60px}
+  main{min-width:0;max-width:100%}
+  /* 手机：左栏变顶栏，只留面包屑，用发丝线收口 */
+  .side{position:static;padding:26px 0 12px;
+    border-bottom:1px solid var(--line-hair);margin-bottom:14px}
+  .side .tree,.side .grp{display:none}
+  .brand{margin-bottom:0}
+  .crumb{margin-bottom:14px;font-size:13px}
+  main{padding-top:16px}
+  h1{font-size:clamp(28px,8vw,40px)}
+}

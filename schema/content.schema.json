@@ -1,0 +1,456 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Learn 内容 schema",
+  "version": "0.2",
+  "description": "一节内容 = 一个 content.json。构建器 src/build.mjs 读取后生成 HTML。所有文本字段支持 $行内公式$ 和 **加粗**；空行（两个换行）表示分段。",
+  "type": "object",
+  "required": [
+    "course",
+    "chapter",
+    "section",
+    "meta",
+    "blocks"
+  ],
+  "properties": {
+    "course": {
+      "type": "string",
+      "description": "课程 id，如 math105"
+    },
+    "chapter": {
+      "type": "string",
+      "description": "章 id，如 ch7"
+    },
+    "section": {
+      "type": "string",
+      "description": "节 id，如 7.1"
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "title",
+        "titleEn",
+        "dek"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "中文标题"
+        },
+        "titleEn": {
+          "type": "string",
+          "description": "英文标题"
+        },
+        "dek": {
+          "type": "string",
+          "description": "一句话概括，显示在标题下方"
+        },
+        "minutes": {
+          "type": "integer",
+          "description": "预计学习时长（分钟）"
+        },
+        "drills": {
+          "type": "integer",
+          "description": "自测题数量，要和 drill 区块里的实际条数一致"
+        },
+        "prereq": {
+          "type": "string",
+          "description": "前置节，如 §7.0 换元法则"
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "description": "内容区块，按渲染顺序。建议顺序：tip → why → formula/table → goals → steps → example×N → pitlist → drill → recap → table(题型)",
+      "items": {
+        "oneOf": [
+          {
+            "description": "开篇一句话：这一节最核心的一句话。全页只有 1 个，放在最前面。",
+            "properties": {
+              "type": {
+                "const": "tip"
+              },
+              "label": {
+                "type": "string",
+                "description": "卡片左上角小标签，默认「一句话」"
+              },
+              "text": {
+                "type": "string",
+                "description": "正文。支持 $行内公式$、**加粗**、空行分段"
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ]
+          },
+          {
+            "description": "核心公式。一个有多个公式时用 \\qquad 并排写，构建器会自动拆成竖排（手机友好）。",
+            "properties": {
+              "type": {
+                "const": "formula"
+              },
+              "label": {
+                "type": "string",
+                "description": "默认「核心公式」"
+              },
+              "title": {
+                "type": "string",
+                "description": "卡片标题"
+              },
+              "latex": {
+                "type": "string",
+                "description": "块级公式（KaTeX）。多个用 \\qquad 分隔"
+              },
+              "text": {
+                "type": "string",
+                "description": "公式说明。支持行内公式"
+              },
+              "latex2": {
+                "type": "string",
+                "description": "第二组公式，会在 text 之后单独成块"
+              },
+              "warn": {
+                "type": "string",
+                "description": "最容易错的一点，渲染成橘色提示条"
+              }
+            },
+            "required": [
+              "type",
+              "latex"
+            ]
+          },
+          {
+            "description": "解释「为什么要这样」。用于建立直觉，不是给结论。一个页面通常 1-4 个。",
+            "properties": {
+              "type": {
+                "const": "why"
+              },
+              "label": {
+                "type": "string",
+                "description": "默认「为什么要它」"
+              },
+              "title": {
+                "type": "string",
+                "description": "可选小标题"
+              },
+              "text": {
+                "type": "string",
+                "description": "主论述"
+              },
+              "sub": {
+                "type": "string",
+                "description": "补充段落，字号小一档、颜色浅一档。用空行分多段"
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ]
+          },
+          {
+            "description": "本节目标，3-5 条。用「能……」句式，可检验。",
+            "properties": {
+              "type": {
+                "const": "goals"
+              },
+              "label": {
+                "type": "string",
+                "description": "默认「本节目标」"
+              },
+              "items": {
+                "type": "array",
+                "description": "目标条目",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "items"
+            ]
+          },
+          {
+            "description": "手把手步骤。每步一个小标题 + 说明。用于给出固定操作流程。",
+            "properties": {
+              "type": {
+                "const": "steps"
+              },
+              "label": {
+                "type": "string",
+                "description": "默认「手把手」"
+              },
+              "title": {
+                "type": "string",
+                "description": "卡片标题"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "b": {
+                      "type": "string",
+                      "description": "步骤名，加粗显示"
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "步骤说明"
+                    }
+                  },
+                  "required": [
+                    "b",
+                    "text"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "type",
+              "steps"
+            ]
+          },
+          {
+            "description": "例题。题干在上、答案折叠在下。每节 6-8 道，按认知台阶排（基础→进阶→综合）。",
+            "properties": {
+              "type": {
+                "const": "example"
+              },
+              "label": {
+                "type": "string",
+                "description": "如「例题 1 · ★★」"
+              },
+              "stem": {
+                "type": "string",
+                "description": "题干"
+              },
+              "answer": {
+                "type": "array",
+                "description": "分步解答，每步一个 {b: 步骤名, text: 说明}",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "b": {
+                      "type": "string",
+                      "description": "步骤名"
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "该步说明"
+                    }
+                  },
+                  "required": [
+                    "b",
+                    "text"
+                  ]
+                }
+              },
+              "answerLatex": {
+                "type": "array",
+                "description": "独立成块的公式（结果行），会显示在分步之后",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "verify": {
+                "type": "string",
+                "description": "验算或要点。支持行内公式"
+              }
+            },
+            "required": [
+              "type",
+              "stem",
+              "answer"
+            ]
+          },
+          {
+            "description": "单个坑。多个坑并列时用 pitlist，不要堆多个 pit。",
+            "properties": {
+              "type": {
+                "const": "pit"
+              },
+              "label": {
+                "type": "string",
+                "description": "默认「坑」"
+              },
+              "title": {
+                "type": "string",
+                "description": "坑的名字"
+              },
+              "text": {
+                "type": "string",
+                "description": "错误是什么"
+              },
+              "sub": {
+                "type": "string",
+                "description": "为什么错、正确做法"
+              }
+            },
+            "required": [
+              "type",
+              "title",
+              "text"
+            ]
+          },
+          {
+            "description": "多个坑并列，编号显示。一节通常 6 个。",
+            "properties": {
+              "type": {
+                "const": "pitlist"
+              },
+              "label": {
+                "type": "string",
+                "description": "默认「坑」"
+              },
+              "title": {
+                "type": "string",
+                "description": "卡片标题，如「六个常见错误」"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "description": "坑的名字（会显示为「1. xxx」）"
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "解释"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "text"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "type",
+              "items"
+            ]
+          },
+          {
+            "description": "自测题 + 折叠答案。一节 6 道，覆盖全部题型。",
+            "properties": {
+              "type": {
+                "const": "drill"
+              },
+              "label": {
+                "type": "string",
+                "description": "默认「自测」"
+              },
+              "title": {
+                "type": "string",
+                "description": "卡片标题"
+              },
+              "text": {
+                "type": "string",
+                "description": "做题说明，可选"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "q": {
+                      "type": "string",
+                      "description": "题目"
+                    },
+                    "a": {
+                      "type": "string",
+                      "description": "答案与解析"
+                    }
+                  },
+                  "required": [
+                    "q",
+                    "a"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "type",
+              "items"
+            ]
+          },
+          {
+            "description": "一页速记：深青底清单，页末收口。一节 1 个，5 条左右。",
+            "properties": {
+              "type": {
+                "const": "recap"
+              },
+              "label": {
+                "type": "string",
+                "description": "默认「一页速记」"
+              },
+              "title": {
+                "type": "string",
+                "description": "如「带走这五条」"
+              },
+              "items": {
+                "type": "array",
+                "description": "速记条目，支持加粗和行内公式",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "items"
+            ]
+          },
+          {
+            "description": "对照表。手机端会自动转成卡片（表头变成字段名），所以表头要写清楚每个字段叫什么。",
+            "properties": {
+              "type": {
+                "const": "table"
+              },
+              "label": {
+                "type": "string",
+                "description": "默认「对照表」"
+              },
+              "title": {
+                "type": "string",
+                "description": "卡片标题"
+              },
+              "text": {
+                "type": "string",
+                "description": "表格前的说明"
+              },
+              "head": {
+                "type": "array",
+                "description": "表头。不要在里面写 $公式$——会进 data-label 属性，必须用纯文字",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rows": {
+                "type": "array",
+                "description": "每行一个数组，长度必须等于 head",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "note": {
+                "type": "string",
+                "description": "表格后的补充说明"
+              }
+            },
+            "required": [
+              "type",
+              "head",
+              "rows"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
