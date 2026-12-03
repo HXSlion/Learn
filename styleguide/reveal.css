@@ -1,0 +1,122 @@
+/* ============================================
+   Learn · 交互层（Reveal）
+   卡片动作入口：桌面边缘探出 / 移动拖拽磁吸
+
+   为什么单独一层：它改的是 .card 的定位与过渡，不是内容区块的样式。
+   必须排在 components.css 之后才能覆盖卡片的 margin 与定位。
+   ============================================ */
+
+/* ── 包装层：卡片和动作底板共用一个定位上下文 ── */
+/* 间距只留一处：包装层负责外距，卡片自己的 margin 归零，
+   否则两者叠加会出现 48px 的幽灵间距 */
+.block{position:relative;margin-bottom:24px}
+/* 卡片可能是 <section class="card">，也可能是 <div class="tip">，
+   所以用 :first-child 而不是 .card——否则 tip 类卡片拿不到定位上下文，
+   动作底板会盖在正文上 */
+.block > :first-child{margin-bottom:0;position:relative;z-index:1}
+
+/* ── 动作底板：桌面从卡片右边缘探出 ── */
+/* 按钮位置固定，只改可见区域（clip-path）。
+   不用 translateX 抽出来——那会在卡片内盖住正文，像贴纸糊上去。 */
+.tray{
+  position:absolute;top:24px;right:-22px;width:44px;
+  display:flex;flex-direction:column;gap:6px;z-index:2;
+  clip-path:inset(0 0 0 44px);
+  -webkit-clip-path:inset(0 0 0 44px);
+  transition:clip-path .14s cubic-bezier(.2,.9,.35,1.35);
+  pointer-events:none;
+}
+.block:hover > .tray,
+.block:focus-within > .tray{
+  clip-path:inset(0 0 0 22px);
+  -webkit-clip-path:inset(0 0 0 22px);
+  pointer-events:auto;
+}
+/* 同一时刻只开一张：后面那些一律收起 */
+.block:hover ~ .block > .tray,
+.block:focus-within ~ .block > .tray{
+  clip-path:inset(0 0 0 44px);
+  -webkit-clip-path:inset(0 0 0 44px);
+  pointer-events:none;
+}
+
+.tray button{
+  width:44px;height:40px;padding:0;
+  background:var(--card);border:2px solid var(--line);
+  border-radius:0 12px 12px 0;       /* 左侧直角：才像从卡片底下长出来 */
+  box-shadow:3px 3px 0 var(--line);
+  font:800 12px var(--sans);letter-spacing:.02em;color:var(--ink);
+  cursor:pointer;
+  transition:transform .1s,box-shadow .1s,background .1s;
+}
+.tray button:hover{background:var(--primary-bg)}
+.tray button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+
+/* ── 移动：底板压在卡片下面，卡片左移让位 ── */
+@media (max-width:860px){
+  /* clip 而不是 hidden：hidden 会让 .side 的 sticky 失效 */
+  main{overflow-x:clip}
+
+  .block > :first-child{
+    touch-action:pan-y;               /* 纵向滚动留给浏览器，横向归脚本 */
+    transition:transform .18s cubic-bezier(.2,.8,.3,1.1);
+  }
+  .block > :first-child.is-open{transform:translateX(-44px)}
+  /* 长公式要能自己横滑，否则拖拽把它锁死 */
+  .block .fx,.block .fxblock,.block .tablewrap{touch-action:pan-x}
+
+  .tray{
+    top:2px;bottom:2px;right:2px;width:44px;
+    padding-top:18px;                 /* 第一个按钮对齐正文第一行 */
+    align-items:center;justify-content:flex-start;gap:6px;
+    background:var(--primary-bg);     /* 推开露出的是一条暖橙窄带，不是白洞 */
+    border-radius:0 14px 14px 0;
+    z-index:0;                        /* 压在卡片下面 */
+  }
+  /* 移动端关着时整块不渲染。
+     只设 clip-path:none 的话，底板虽然被卡片盖住（z-index 低），
+     几何上仍压在正文上——测量会报"文字叠在一起"，而且卡片一旦
+     有透明区域就能点到。display 才是真的不占位。 */
+  .block > .tray{
+    display:none;
+    clip-path:none!important;-webkit-clip-path:none!important;
+  }
+  /* 推开时才出现：卡片左移让出右侧 44px，底板正好在那个位置 */
+  .block > :first-child.is-open + .tray{display:flex}
+
+  .tray button{
+    width:40px;height:40px;padding:0;
+    background:var(--card);border:2px solid var(--line);border-radius:10px;
+    box-shadow:2px 2px 0 var(--line);
+    font:800 12px var(--sans);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .tray button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--line)}
+}
+
+/* ── 复制反馈 ── */
+.toast{
+  position:fixed;left:50%;top:22px;transform:translate(-50%,-14px);
+  background:var(--accent);color:#fff;border:2px solid var(--line);
+  border-radius:999px;padding:9px 20px;font:800 13.5px var(--sans);
+  box-shadow:var(--shadow);z-index:99;opacity:0;
+  transition:opacity .18s,transform .18s;pointer-events:none;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* 复制失败时的兜底文本框：难看，但比无声失败好 */
+.copybox{
+  position:fixed;inset:0;margin:auto;width:min(560px,90vw);height:fit-content;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow);padding:22px;z-index:100;
+}
+.copybox p{margin:0 0 12px;font-size:14.5px;line-height:1.8;color:var(--ink2)}
+.copybox textarea{
+  width:100%;border:2px solid var(--line-soft);border-radius:var(--r-sm);
+  padding:10px 12px;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;
+  color:var(--ink);background:#fff;resize:vertical;
+}
+.copybox button{
+  margin-top:12px;background:#fff;border:2px solid var(--line);border-radius:12px;
+  padding:9px 20px;font:800 13.5px var(--sans);cursor:pointer;box-shadow:var(--shadow);
+}

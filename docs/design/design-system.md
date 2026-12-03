@@ -276,12 +276,14 @@ Learn/
 └── archive/               历史版本，只读
 ```
 
-**三层 CSS 的职责：**
+**四层 CSS 的职责：**
 - `tokens.css` —— 只有变量。改配色改这里，全站生效
 - `base.css` —— 重置、版式、三栏骨架、断点
 - `components.css` —— 所有内容区块
+- `reveal.css` —— 交互层：卡片动作入口（桌面边缘探出 / 移动拖拽磁吸）
 
-引用顺序不可颠倒：tokens → base → components。
+引用顺序不可颠倒：tokens → base → components → reveal。
+交互层必须最后：它要覆盖 `.card` 的定位与过渡。
 
 ---
 

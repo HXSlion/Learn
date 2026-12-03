@@ -27,8 +27,10 @@ const ROOT = path.resolve(HERE, "..");
 const SG = path.join(ROOT, "styleguide");
 const ONLY = process.argv[2] || null;
 
-// ── 三层 CSS + 内联字体 ──
-const CSS = ["tokens.css", "base.css", "components.css"]
+// ── 四层 CSS + 内联字体 ──
+// 顺序不能变：令牌 → 基础 → 组件 → 交互。
+// 交互层要覆盖 .card 的定位和过渡，必须排在组件层之后。
+const CSS = ["tokens.css", "base.css", "components.css", "reveal.css"]
   .map((f) => fs.readFileSync(path.join(SG, f), "utf8"))
   .join("\n");
 
@@ -68,6 +70,156 @@ const OVERFLOW_FIT = [
   '  }',
   '});',
   '</script>',
+].join("\n");
+
+/**
+ * 全页横向溢出探针（verify.py 第七项）。
+ *
+ * 原来的探针只查 .fx / .fxblock / .tablewrap，动作底板探出卡片外它查不到。
+ * 页面真出了横向滚动条，六项仍然全绿——所以在文档级再量一次。
+ */
+const DOC_OVERFLOW = "<script>\ndocument.addEventListener(\"DOMContentLoaded\",function(){\n  var d=document.documentElement.scrollWidth-window.innerWidth;\n  if(d>1)document.body.setAttribute(\"data-doc-overflow\",d);\n});\n</script>";
+
+/**
+ * 卡片动作：复制 / 去问 / 移动拖拽。
+ *
+ * 为什么全写在一个脚本里、不引任何库：这个站的主要用法是双击 file:// 打开，
+ * 不能假设有构建链、有网络、有模块加载器。原生 DOM + 事件委托就够。
+ */
+const REVEAL_JS = [
+  "<script>",
+  "(function(){",
+  "  var COPY = window.__LEARN_COPY || [];",
+  "  var ACTIONS = {",
+  "    copy: function(t){ return copyToClipboard(t, \"已复制\"); },",
+  "    ask:  function(t){ return copyToClipboard(t, \"已复制，去粘贴给 AI\"); }",
+  "  };",
+  "",
+  "  function flash(msg){",
+  "    var t=document.querySelector(\".toast\");",
+  "    if(!t){ t=document.createElement(\"div\"); t.className=\"toast\"; document.body.appendChild(t); }",
+  "    t.textContent=msg; t.classList.add(\"on\");",
+  "    clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove(\"on\"); },1800);",
+  "  }",
+  "",
+  "  // 兜底：安全上下文外（file://）navigator.clipboard 是 undefined，",
+  "  // 而双击打开正是这个项目的主要用法，所以降级不是可选项。",
+  "  function fallbackBox(text){",
+  "    var d=document.createElement(\"div\"); d.className=\"copybox\";",
+  "    d.innerHTML=\"<p>浏览器不允许直接写剪贴板。已全选，按 Ctrl+C 复制。</p>\";",
+  "    var ta=document.createElement(\"textarea\"); ta.value=text; ta.rows=10;",
+  "    var btn=document.createElement(\"button\"); btn.textContent=\"关闭\";",
+  "    btn.onclick=function(){ d.remove(); };",
+  "    d.appendChild(ta); d.appendChild(btn); document.body.appendChild(d);",
+  "    ta.focus(); ta.select();",
+  "  }",
+  "",
+  "  function copyToClipboard(text, okText){",
+  "    if(!text) return;",
+  "    if(navigator.clipboard && window.isSecureContext){",
+  "      navigator.clipboard.writeText(text).then(function(){ flash(okText); })",
+  "        .catch(function(){ legacy(text, okText); });",
+  "      return;",
+  "    }",
+  "    legacy(text, okText);",
+  "  }",
+  "",
+  "  function legacy(text, okText){",
+  "    var ta=document.createElement(\"textarea\");",
+  "    ta.value=text;",
+  "    ta.style.cssText=\"position:fixed;top:-9999px;left:0;opacity:0\";",
+  "    document.body.appendChild(ta); ta.focus(); ta.select();",
+  "    var ok=false;",
+  "    try{ ok=document.execCommand(\"copy\"); }catch(e){ ok=false; }",
+  "    ta.remove();",
+  "    if(ok){ flash(okText); } else { fallbackBox(text); }",
+  "  }",
+  "",
+  "  function closeAll(except){",
+  "    var cards=document.querySelectorAll(\".block > :first-child.is-open\");",
+  "    for(var i=0;i<cards.length;i++){",
+  "      if(cards[i]!==except) cards[i].classList.remove(\"is-open\");",
+  "    }",
+  "  }",
+  "",
+  "  // 动作按钮：事件委托，先执行动作再取消 class（剪贴板写入是同步发起的，",
+  "  // 不 await 也拿得到写入权，不会因为卡片先滑回去而丢焦点）",
+  "  document.addEventListener(\"click\", function(e){",
+  "    var btn=e.target.closest && e.target.closest(\".tray button\");",
+  "    if(!btn) return;",
+  "    var wrap=btn.closest(\".block\");",
+  "    if(!wrap) return;",
+  "    var idx=Number(wrap.getAttribute(\"data-idx\"));",
+  "    var fn=ACTIONS[btn.getAttribute(\"data-act\")];",
+  "    if(fn) fn(COPY[idx]||\"\");",
+  "    var card=wrap.firstElementChild;",
+  "    if(card) card.classList.remove(\"is-open\");",
+  "  });",
+  "",
+  "  // ── 移动拖拽磁吸（桌面不启用：那边靠 CSS 悬停） ──",
+  "  var SNAP=26, OPEN=44, drag=null;",
+  "  function isMobile(){ return window.matchMedia(\"(max-width:860px)\").matches; }",
+  "",
+  "  document.addEventListener(\"pointerdown\", function(e){",
+  "    if(!isMobile()) return;",
+  "    var card=e.target.closest && e.target.closest(\".block > :first-child\");",
+  "    if(!card) return;",
+  "    // 点交互元素、拖选文字时不要抢",
+  "    if(e.target.closest(\"summary, a, button\")) return;",
+  "    if(window.getSelection && String(getSelection())) return;",
+  "    drag={card:card, x:e.clientX, y:e.clientY, dx:0, axis:null};",
+  "  });",
+  "",
+  "  document.addEventListener(\"pointermove\", function(e){",
+  "    if(!drag) return;",
+  "    drag.dx=e.clientX-drag.x;",
+  "    var dy=e.clientY-drag.y;",
+  "    // 8px 内不判定方向，避免误触；横向要大于纵向 1.4 倍才算滑动",
+  "    if(!drag.axis){",
+  "      if(Math.abs(drag.dx)>8 && Math.abs(drag.dx)>Math.abs(dy)*1.4) drag.axis=\"x\";",
+  "      else if(Math.abs(dy)>8) drag.axis=\"y\";",
+  "    }",
+  "    if(drag.axis!==\"x\") return;",
+  "    if(e.cancelable) e.preventDefault();   // 判定方向之后才 preventDefault",
+  "    var off=Math.max(-OPEN, Math.min(0, drag.dx));",
+  "    drag.card.style.transition=\"none\";",
+  "    drag.card.style.transform=\"translateX(\"+off+\"px)\";",
+  "  }, {passive:false});",
+  "",
+  "  function endDrag(){",
+  "    if(!drag) return;",
+  "    var card=drag.card;",
+  "    var open = drag.axis===\"x\" && (drag.dx < -SNAP || card.classList.contains(\"is-open\") && drag.dx > SNAP);",
+  "    card.style.transition=\"\"; card.style.transform=\"\";",
+  "    closeAll(card);",
+  "    card.classList.toggle(\"is-open\", open);",
+  "    if(open) openY=window.scrollY;",
+  "    drag=null;",
+  "  }",
+  "  document.addEventListener(\"pointerup\", endDrag);",
+  "  document.addEventListener(\"pointercancel\", endDrag);",
+  "",
+  "  // 点卡片以外的地方关闭（推开之后不点按钮也算关）",
+  "  document.addEventListener(\"pointerdown\", function(e){",
+  "    if(!isMobile()) return;",
+  "    if(e.target.closest && (e.target.closest(\".tray\") || e.target.closest(\".block > :first-child\"))) return;",
+  "    closeAll(null);",
+  "  }, true);",
+  "",
+  "  // 推开后滚动超过 120px 自动关：不然卡片会一直歪着。",
+  "  // 基线取「打开那一刻」的 scrollY，不是上一次的 scrollY——",
+  "  // 后者在慢滚时每次增量都小于 120，永远不触发。",
+  "  var openY=0;",
+
+  "  document.addEventListener(\"scroll\", function(){",
+  "    if(!isMobile()) return;",
+  "    if(document.querySelector(\".block > :first-child.is-open\") &&",
+  "       Math.abs(window.scrollY-openY)>120){ closeAll(null); }",
+  "  }, {passive:true, capture:true});",
+  "",
+  "  window.addEventListener(\"resize\", function(){ closeAll(null); });",
+  "})();",
+  "</script>",
 ].join("\n");
 
 const KATEX_INLINE = path.join(SG, "katex-inline.css");
@@ -265,6 +417,88 @@ const RENDER = {
     </section>`,
 };
 
+// ══════════════════════════════════════════════
+// 复制源：把每个区块转成一段可以直接粘给外部 AI 的纯文本
+//
+// 为什么不用 innerText：KaTeX 每个公式生成 MathML + HTML 两份，
+// <details> 关闭时 innerText 为空，手机端表格被 display:block 打散。
+// 复制源只能是原文，不能是渲染结果。
+// ══════════════════════════════════════════════
+const plain = (s) =>
+  String(s || "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    // 表格单元格里的 <br> 是排版用的换行标记，粘给 AI 时要变成空格，
+    // 不能原样带过去——那会打断 Markdown 表格的行结构
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "");
+
+function blockText(b) {
+  switch (b.type) {
+    case "tip":
+      return "【一句话】\n" + plain(b.text);
+    case "why":
+      return "【为什么】\n" + plain(b.text) + (b.sub ? "\n\n" + plain(b.sub) : "");
+    case "formula":
+      return [
+        "【核心公式】" + plain(b.title || ""),
+        b.latex ? "$$" + b.latex + "$$" : "",
+        b.text ? plain(b.text) : "",
+        b.latex2 ? "$$" + b.latex2 + "$$" : "",
+        b.warn ? "注意  " + plain(b.warn) : "",
+      ].filter(Boolean).join("\n");
+    case "goals":
+      return "【本节目标】\n" + b.items.map((s, i) => (i + 1) + ". " + plain(s)).join("\n");
+    case "steps":
+      return "【步骤】\n" + b.steps.map((s, i) => (i + 1) + ". " + plain(s.b) + "  " + plain(s.text)).join("\n");
+    case "example":
+      return [
+        "【例题】" + plain(b.label || ""),
+        "题干\n" + plain(b.stem),
+        "解答\n" + b.answer.map((a, i) => (i + 1) + ". " + plain(a.b) + "  " + plain(a.text)).join("\n"),
+        (b.answerLatex || []).map((l) => "$$" + l + "$$").join("\n"),
+        b.verify ? "验算\n" + plain(b.verify) : "",
+      ].filter(Boolean).join("\n\n");
+    case "pit":
+    case "pitlist": {
+      const items = b.items || [{ title: b.title, text: b.text }];
+      return "【坑】" + plain(b.title || "") + "\n" +
+        items.map((it, i) => (i + 1) + ". " + plain(it.title) + "\n   " + plain(it.text)).join("\n");
+    }
+    case "drill":
+      return "【自测】\n" + b.items.map((it, i) =>
+        (i + 1) + ". " + plain(it.q) + "\n   答  " + plain(it.a)).join("\n");
+    case "recap":
+      return "【一页速记】\n" + b.items.map((s, i) => (i + 1) + ". " + plain(s)).join("\n");
+    case "table":
+      return [
+        "【对照表】" + plain(b.title || ""),
+        "| " + b.head.map(plain).join(" | ") + " |",
+        "| " + b.head.map(() => "---").join(" | ") + " |",
+        ...b.rows.map((r) => "| " + r.map(plain).join(" | ") + " |"),
+        b.note ? plain(b.note) : "",
+      ].filter(Boolean).join("\n");
+    default:
+      return "";
+  }
+}
+
+/**
+ * 一段完整的提问模板。
+ *
+ * 三处是刻意的：开头给教材和章节（术语对齐），中间给人物设定
+ * （把外部 AI 从答题器变成解释器），结尾留「我的问题」空行
+ * （粘贴后光标刚好落在那儿，把复制变成开始提问）。
+ */
+function copyText(course, chapter, section, content, b) {
+  const head =
+    "我在自学" + course.title + "（" + course.titleEn + "），教材 Stewart, Early Transcendentals 9e。\n" +
+    "当前是" + chapter.title + "，" + section.id + " " + section.title + "（" + (section.titleEn || "") + "）。\n\n" +
+    "下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，" +
+    "先指出我可能卡住的地方。\n\n────────\n";
+  const foot = "\n────────\n\n我的问题\n";
+  return head + blockText(b) + foot;
+}
+
 // ── 相对路径 ──
 // 页面位于 courses/<course>/<ch>/<sec>/index.html，到项目根是 3 级
 const REL = "../../../../";  // 节页面：7.1/ → ch7/ → math105/ → courses/ → 根，共 4 级
@@ -311,10 +545,32 @@ function rail(prev, next) {
   </aside>`;
 }
 
+/**
+ * 动作底板。
+ *
+ * 桌面：从卡片右边缘探出 22px（卡片让位，动作层显现）。
+ * 移动：卡片左移 44px，底板从卡片底下露出一条暖橙窄带。
+ * 两种都是「卡片让位」，不是「按钮浮在页面上」。
+ */
+const tray = (idx, actions) => `<div class="tray" data-for="${idx}">
+      ${(actions || []).filter((a) => a.enabled !== false).map((a) =>
+        `<button type="button" data-act="${a.id}">${a.label}</button>`).join("")}
+    </div>`;
+
 /** 一节的完整页面 */
 function sectionPage(course, chapter, section, content, prev, next) {
   const m = content.meta;
-  const body = content.blocks.map((b) => (RENDER[b.type] || (() => ""))(b)).join("\n");
+  // 每个渲染出来的卡片包一层 .block：外层管间距和定位上下文，
+  // 卡片自己的 margin 在 reveal.css 里归零——一个间距只留一个来源。
+  // data-idx 必须和 __LEARN_COPY 的下标一致，两边都用 content.blocks 的序号。
+  const body = content.blocks.map((b, i) => {
+    const html = (RENDER[b.type] || (() => ""))(b);
+    if (!html) return "";
+    return `<div class="block" data-idx="${i}">${html}${tray(i, course.cardActions)}</div>`;
+  }).filter(Boolean).join("\n");
+
+  // 复制源：构建期内嵌，浏览器端零格式化逻辑
+  const copySrc = JSON.stringify(content.blocks.map((b) => copyText(course, chapter, section, content, b)));
 
   return `${head(`${m.title} · ${course.title}`)}
 <div class="app">
@@ -335,6 +591,9 @@ ${body}
 </div>
 ${OVERFLOW_PROBE}
 ${OVERFLOW_FIT}
+${DOC_OVERFLOW}
+<script>window.__LEARN_COPY=${copySrc};</script>
+${REVEAL_JS}
 </body></html>`;
 }
 
@@ -354,6 +613,7 @@ function placeholderPage(course, chapter, section, prev, next) {
 </div>
 ${OVERFLOW_PROBE}
 ${OVERFLOW_FIT}
+${DOC_OVERFLOW}
 </body></html>`;
 }
 
@@ -421,6 +681,7 @@ function homePage(courses, all) {
 </div>
 ${OVERFLOW_PROBE}
 ${OVERFLOW_FIT}
+${DOC_OVERFLOW}
 </body></html>`;
 }
 

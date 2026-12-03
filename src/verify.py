@@ -5,20 +5,51 @@
 用法：
     node src/build.mjs && python src/verify.py
 
-检查六项（任何一项不为 0 就 FAIL）：
+检查七项（任何一项不为 0 就 FAIL）：
   1. 横向溢出   data-overflow-x 属性（构建时注入的探针会标出来）
   2. 裸 $       KaTeX 没渲染掉的美元符号
-  3. 裸命令     文本里残留的 \\int 这类 LaTeX 命令
+  3. 裸命令     文本里残留的 LaTeX 反斜杠命令
   4. 字体       内联 base64 字体数量（应为 20）
-  5. 外链字体   url(fonts/ 应为 0——相对路径在子目录里必坏
+  5. 外链字体   url(fonts/ 应为 0——相对路径在子目录里必坏）
   6. 死链       href 指向不存在的文件
+  7. 全页溢出   动作底板探出卡片外，1-6 项查不到，必须单独查
+
+关于第 7 项为什么拆成三小项：
+页面运行时才知道真实滚动宽度，静态文件里读不到那个数。所以查三件静态能查的事：
+  a) 探针必须在页面上（防止被删掉后静默失效）
+  b) 页面里不能残留 data-doc-overflow 属性（有值就是真溢出过）
+  c) 抽屉探出量必须小于栅格间距（几何约束，超了必然出滚动条）
+a 和 b 拦不住"改坏了 CSS"这类回归，c 才是真正有效的那一条。
 """
 import io, glob, re, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_COUNT = 20
+SG = os.path.join(ROOT, 'styleguide')
 
-def check(p):
+
+def doc_overflow_geometry():
+    """抽屉探出量 vs 栅格间距。超了的话桌面端一定出现横向滚动条。"""
+    gap = None
+    tokens = io.open(os.path.join(SG, 'tokens.css'), encoding='utf-8').read()
+    m = re.search(r'--gap:\s*(\d+)px', tokens)
+    if m:
+        gap = int(m.group(1))
+    reveal_p = os.path.join(SG, 'reveal.css')
+    if not os.path.exists(reveal_p):
+        return 0 if gap is None else 0
+    reveal = io.open(reveal_p, encoding='utf-8').read()
+    out = 0
+    if gap is None:
+        return 1
+    # 桌面抽屉：.tray{ right:-Npx }
+    for m in re.finditer(r'right:\s*-(\d+)px', reveal):
+        if int(m.group(1)) >= gap:
+            out += 1
+    return out
+
+
+def check(p, need_probe=True):
     h = io.open(p, encoding='utf-8').read()
     bad = []
 
@@ -45,9 +76,17 @@ def check(p):
         t = os.path.normpath(os.path.join(os.path.dirname(p), u.split('?')[0]))
         if not os.path.exists(t): dead += 1
     if dead: bad.append(f'死链={dead}')
+
+    # 第七项：全页溢出
+    if need_probe and 'data-doc-overflow' not in h:
+        bad.append('缺全页溢出探针')
+    hits = len(re.findall(r'data-doc-overflow="', h))
+    if hits: bad.append(f'全页溢出={hits}')
     return bad
 
+
 def main():
+    bad_geo = doc_overflow_geometry()
     pages = sorted(glob.glob(os.path.join(ROOT, 'courses/*/*/*/index.html')))
     pages.append(os.path.join(ROOT, 'index.html'))
     fail = 0
@@ -58,8 +97,14 @@ def main():
         print(('FAIL ' if bad else 'OK   ') + rel.ljust(46) + (', '.join(bad) if bad else 'pass'))
         fail += 1 if bad else 0
     print('=' * 66)
-    print('全部通过' if not fail else f'{fail} 个页面有问题')
+    if bad_geo:
+        print(f'FAIL 抽屉探出量 >= 栅格间距（{bad_geo} 处），桌面端会出横向滚动条')
+        fail += 1
+    else:
+        print('OK   抽屉探出量 < 栅格间距（不会撑出横向滚动条）')
+    print('全部通过' if not fail else f'{fail} 处有问题')
     return 1 if fail else 0
+
 
 if __name__ == '__main__':
     sys.exit(main())

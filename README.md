@@ -107,6 +107,7 @@ Learn/
 │   ├── tokens.css               ① 令牌：颜色、圆角、阴影、字体
 │   ├── base.css                 ② 基础：重置、版式、三栏骨架、断点
 │   ├── components.css           ③ 组件：所有内容区块
+│   ├── reveal.css               ④ 交互：卡片动作入口（复制 / 去问）
 │   ├── katex-inline.css         字体内联版 KaTeX（构建产物）
 │   └── fonts/                   KaTeX 字体源文件
 │
@@ -146,7 +147,7 @@ Learn/
 node src/build.mjs && python src/verify.py
 ```
 
-`verify.py` 检查六项，任何一项不为 0 就 FAIL：
+`verify.py` 检查七项，任何一项不为 0 就 FAIL：
 
 | 项 | 阈值 |
 |---|---|
@@ -156,6 +157,7 @@ node src/build.mjs && python src/verify.py
 | 字体内联 | 20 |
 | 外链字体 | 0 |
 | 死链 | 0 |
+| 全页溢出 + 抽屉探出量 < 栅格间距 | 0 |
 
 再用设计工具在 **390×844 和 1280×800** 各量一遍（**先展开所有 `<details>`**）：
 超出屏幕 = 0，文字叠在一起 = 0，对比度不够 = 0。
