@@ -49,7 +49,7 @@ def doc_overflow_geometry():
     return out
 
 
-def check(p, need_probe=True):
+def check(p, need_probe=True, light=False):
     h = io.open(p, encoding='utf-8').read()
     bad = []
 
@@ -65,9 +65,12 @@ def check(p, need_probe=True):
     cmd = len(re.findall(r'\\[a-zA-Z]{2,}', txt))
     if cmd: bad.append(f'泄漏命令={cmd}')
 
-    fc = h.count('data:font/woff2')
-    if fc != FONT_COUNT: bad.append(f'字体={fc}(应{FONT_COUNT})')
-    if re.search(r'url\(fonts/', h): bad.append('外链字体')
+    # 设置页是手写的独立页面，不是内容页：不内联 KaTeX 字体、不注探针。
+    # 只查死链和裸符号——它一样会链错。
+    if not light:
+        fc = h.count('data:font/woff2')
+        if fc != FONT_COUNT: bad.append(f'字体={fc}(应{FONT_COUNT})')
+        if re.search(r'url\(fonts/', h): bad.append('外链字体')
 
     dead = 0
     for m in re.finditer(r'href="([^"#][^"]*)"', h):
@@ -77,11 +80,12 @@ def check(p, need_probe=True):
         if not os.path.exists(t): dead += 1
     if dead: bad.append(f'死链={dead}')
 
-    # 第七项：全页溢出
-    if need_probe and 'data-doc-overflow' not in h:
-        bad.append('缺全页溢出探针')
-    hits = len(re.findall(r'data-doc-overflow="', h))
-    if hits: bad.append(f'全页溢出={hits}')
+    # 第七项：全页溢出（设置页没有探针，跳过）
+    if not light:
+        if need_probe and 'data-doc-overflow' not in h:
+            bad.append('缺全页溢出探针')
+        hits = len(re.findall(r'data-doc-overflow="', h))
+        if hits: bad.append(f'全页溢出={hits}')
     return bad
 
 
@@ -89,11 +93,16 @@ def main():
     bad_geo = doc_overflow_geometry()
     pages = sorted(glob.glob(os.path.join(ROOT, 'courses/*/*/*/index.html')))
     pages.append(os.path.join(ROOT, 'index.html'))
+    # 设置页是手写的独立页面，不是构建产物；但它也带链接，
+    # 不进这个列表的话，它的死链永远不会被发现
+    settings = os.path.join(ROOT, 'settings.html')
+    if os.path.exists(settings):
+        pages.append(settings)
     fail = 0
     print('=' * 66)
     for p in pages:
         rel = os.path.relpath(p, ROOT)
-        bad = check(p)
+        bad = check(p, light=rel.endswith('settings.html'))
         print(('FAIL ' if bad else 'OK   ') + rel.ljust(46) + (', '.join(bad) if bad else 'pass'))
         fail += 1 if bad else 0
     print('=' * 66)

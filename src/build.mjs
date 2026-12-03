@@ -90,10 +90,32 @@ const REVEAL_JS = [
   "<script>",
   "(function(){",
   "  var COPY = window.__LEARN_COPY || [];",
-  "  var ACTIONS = {",
-  "    copy: function(t){ return copyToClipboard(t, \"已复制\"); },",
-  "    ask:  function(t){ return copyToClipboard(t, \"已复制，去粘贴给 AI\"); }",
-  "  };",
+  "  var META = window.__LEARN_META || {};",
+  "  var CFG = loadCfg();",
+  "",
+  "  // ── 设置：存 localStorage。默认全部为空，不预设任何提示语 ──",
+  "  // includeHead 默认开：教材和章节是复制的上下文，多数时候要带。",
+  "  // prompt 默认空：『请先指出我可能卡住的地方』这类话属于用户偏好，不该内置。",
+  "  function loadCfg(){",
+  "    var d={includeHead:true,intro:\"\",footer:\"我的问题\"};",
+  "    try{ var s=localStorage.getItem(\"learn.copyCfg\"); if(s){ var o=JSON.parse(s); if(o&&typeof o===\"object\"){ for(var k in d){ if(typeof o[k]===typeof d[k]) d[k]=o[k]; } } } }catch(e){}",
+  "    return d;",
+  "  }",
+  "  window.__learnSaveCfg=function(o){ try{ localStorage.setItem(\"learn.copyCfg\", JSON.stringify(o)); }catch(e){} CFG=o; flash(\"已保存\"); };",
+  "  window.__learnCfg=function(){ return CFG; };",
+  "  window.__learnMeta=function(){ return META; };",
+  "",
+  "  // 拼接：抬头（可选）+ 提示语（可选）+ 正文 + 结尾（可选）",
+  "  function compose(idx){",
+  "    var body = COPY[idx] || \"\";",
+  "    var parts = [];",
+  "    if(CFG.includeHead && META.head) parts.push(META.head);",
+  "    if(CFG.intro){ parts.push(\"\"); parts.push(CFG.intro); }",
+  "    if(parts.length) parts.push(\"\");",
+  "    parts.push(body);",
+  "    if(CFG.footer){ parts.push(\"\"); parts.push(CFG.footer); }",
+  "    return parts.join(String.fromCharCode(10));",
+  "  }",
   "",
   "  function flash(msg){",
   "    var t=document.querySelector(\".toast\");",
@@ -102,8 +124,6 @@ const REVEAL_JS = [
   "    clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove(\"on\"); },1800);",
   "  }",
   "",
-  "  // 兜底：安全上下文外（file://）navigator.clipboard 是 undefined，",
-  "  // 而双击打开正是这个项目的主要用法，所以降级不是可选项。",
   "  function fallbackBox(text){",
   "    var d=document.createElement(\"div\"); d.className=\"copybox\";",
   "    d.innerHTML=\"<p>浏览器不允许直接写剪贴板。已全选，按 Ctrl+C 复制。</p>\";",
@@ -136,91 +156,59 @@ const REVEAL_JS = [
   "  }",
   "",
   "  function closeAll(except){",
-  "    var cards=document.querySelectorAll(\".block > :first-child.is-open\");",
-  "    for(var i=0;i<cards.length;i++){",
-  "      if(cards[i]!==except) cards[i].classList.remove(\"is-open\");",
-  "    }",
+  "    var bs=document.querySelectorAll(\".block.is-open\");",
+  "    for(var i=0;i<bs.length;i++){ if(bs[i]!==except) bs[i].classList.remove(\"is-open\"); }",
   "  }",
   "",
-  "  // 动作按钮：事件委托，先执行动作再取消 class（剪贴板写入是同步发起的，",
-  "  // 不 await 也拿得到写入权，不会因为卡片先滑回去而丢焦点）",
+  "  // 动作按钮：事件委托",
   "  document.addEventListener(\"click\", function(e){",
   "    var btn=e.target.closest && e.target.closest(\".tray button\");",
   "    if(!btn) return;",
   "    var wrap=btn.closest(\".block\");",
   "    if(!wrap) return;",
   "    var idx=Number(wrap.getAttribute(\"data-idx\"));",
-  "    var fn=ACTIONS[btn.getAttribute(\"data-act\")];",
-  "    if(fn) fn(COPY[idx]||\"\");",
-  "    var card=wrap.firstElementChild;",
-  "    if(card) card.classList.remove(\"is-open\");",
+  "    var act=btn.getAttribute(\"data-act\");",
+  "    if(act===\"copy\") copyToClipboard(compose(idx), \"已复制\");",
+  "    else if(act===\"ask\") copyToClipboard(compose(idx), \"已复制，去粘贴给 AI\");",
+  "    wrap.classList.remove(\"is-open\");",
   "  });",
   "",
-  "  // ── 移动拖拽磁吸（桌面不启用：那边靠 CSS 悬停） ──",
-  "  var SNAP=26, OPEN=44, drag=null;",
-  "  function isMobile(){ return window.matchMedia(\"(max-width:860px)\").matches; }",
-  "",
+  "  // 点块外关闭",
   "  document.addEventListener(\"pointerdown\", function(e){",
-  "    if(!isMobile()) return;",
-  "    var card=e.target.closest && e.target.closest(\".block > :first-child\");",
-  "    if(!card) return;",
-  "    // 点交互元素、拖选文字时不要抢",
-  "    if(e.target.closest(\"summary, a, button\")) return;",
-  "    if(window.getSelection && String(getSelection())) return;",
-  "    drag={card:card, x:e.clientX, y:e.clientY, dx:0, axis:null};",
-  "  });",
-  "",
-  "  document.addEventListener(\"pointermove\", function(e){",
-  "    if(!drag) return;",
-  "    drag.dx=e.clientX-drag.x;",
-  "    var dy=e.clientY-drag.y;",
-  "    // 8px 内不判定方向，避免误触；横向要大于纵向 1.4 倍才算滑动",
-  "    if(!drag.axis){",
-  "      if(Math.abs(drag.dx)>8 && Math.abs(drag.dx)>Math.abs(dy)*1.4) drag.axis=\"x\";",
-  "      else if(Math.abs(dy)>8) drag.axis=\"y\";",
-  "    }",
-  "    if(drag.axis!==\"x\") return;",
-  "    if(e.cancelable) e.preventDefault();   // 判定方向之后才 preventDefault",
-  "    var off=Math.max(-OPEN, Math.min(0, drag.dx));",
-  "    drag.card.style.transition=\"none\";",
-  "    drag.card.style.transform=\"translateX(\"+off+\"px)\";",
-  "  }, {passive:false});",
-  "",
-  "  function endDrag(){",
-  "    if(!drag) return;",
-  "    var card=drag.card;",
-  "    var open = drag.axis===\"x\" && (drag.dx < -SNAP || card.classList.contains(\"is-open\") && drag.dx > SNAP);",
-  "    card.style.transition=\"\"; card.style.transform=\"\";",
-  "    closeAll(card);",
-  "    card.classList.toggle(\"is-open\", open);",
-  "    if(open) openY=window.scrollY;",
-  "    drag=null;",
-  "  }",
-  "  document.addEventListener(\"pointerup\", endDrag);",
-  "  document.addEventListener(\"pointercancel\", endDrag);",
-  "",
-  "  // 点卡片以外的地方关闭（推开之后不点按钮也算关）",
-  "  document.addEventListener(\"pointerdown\", function(e){",
-  "    if(!isMobile()) return;",
-  "    if(e.target.closest && (e.target.closest(\".tray\") || e.target.closest(\".block > :first-child\"))) return;",
+  "    if(e.target.closest && e.target.closest(\".block\")) return;",
   "    closeAll(null);",
   "  }, true);",
   "",
-  "  // 推开后滚动超过 120px 自动关：不然卡片会一直歪着。",
-  "  // 基线取「打开那一刻」的 scrollY，不是上一次的 scrollY——",
-  "  // 后者在慢滚时每次增量都小于 120，永远不触发。",
+  "  // ── 开启：桌面靠右缘窄带悬停（纯 CSS），手机靠轻点右缘 ──",
+  "  function isMobile(){ return window.matchMedia(\"(max-width:860px)\").matches; }",
+  "",
+  "  // 手机：点右缘窄带 → 打开（再点一次关闭）",
+  "  document.addEventListener(\"click\", function(e){",
+  "    var edge=e.target.closest && e.target.closest(\".edge\");",
+  "    if(!edge){",
+  "      if(isMobile()) closeAll(null);",
+  "      return;",
+  "    }",
+  "    var wrap=edge.closest(\".block\");",
+  "    if(!isMobile()) return;   // 桌面交给 CSS :hover",
+  "    var was=wrap.classList.contains(\"is-open\");",
+  "    closeAll(null);",
+  "    if(!was) wrap.classList.add(\"is-open\");",
+  "  });",
+  "",
+  "  // 滚动超过 160px 自动关（基线取打开那一刻，否则慢滚时增量永远不够）",
   "  var openY=0;",
-
-  "  document.addEventListener(\"scroll\", function(){",
-  "    if(!isMobile()) return;",
-  "    if(document.querySelector(\".block > :first-child.is-open\") &&",
-  "       Math.abs(window.scrollY-openY)>120){ closeAll(null); }",
-  "  }, {passive:true, capture:true});",
+  "  document.addEventListener(\"click\", function(e){",
+  "    if(e.target.closest && e.target.closest(\".edge\")) openY=window.scrollY;",
+  "  }, true);",
+  "  window.addEventListener(\"scroll\", function(){",
+  "    if(document.querySelector(\".block.is-open\") && Math.abs(window.scrollY-openY)>160) closeAll(null);",
+  "  }, {passive:true});",
   "",
   "  window.addEventListener(\"resize\", function(){ closeAll(null); });",
   "})();",
   "</script>",
-].join("\n");
+].join(String.fromCharCode(10));
 
 const KATEX_INLINE = path.join(SG, "katex-inline.css");
 const KATEX_CSS = fs.existsSync(KATEX_INLINE)
@@ -483,20 +471,15 @@ function blockText(b) {
 }
 
 /**
- * 一段完整的提问模板。
+ * 逐字复制出去的内容 = 卡片正文的纯文本。
  *
- * 三处是刻意的：开头给教材和章节（术语对齐），中间给人物设定
- * （把外部 AI 从答题器变成解释器），结尾留「我的问题」空行
- * （粘贴后光标刚好落在那儿，把复制变成开始提问）。
+ * **只出正文**，不出抬头和提示语。为什么：
+ * 抬头（教材、章节）和「请先指出我可能卡住的地方」这类提示语是**用户的偏好**，
+ * 不该由构建器写死——用户会在设置页里自己写。所以那两段由浏览器端拼接，
+ * 构建期只负责把不可变的正文准备好。好处是改设置立即生效，不用重新构建。
  */
 function copyText(course, chapter, section, content, b) {
-  const head =
-    "我在自学" + course.title + "（" + course.titleEn + "），教材 Stewart, Early Transcendentals 9e。\n" +
-    "当前是" + chapter.title + "，" + section.id + " " + section.title + "（" + (section.titleEn || "") + "）。\n\n" +
-    "下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，" +
-    "先指出我可能卡住的地方。\n\n────────\n";
-  const foot = "\n────────\n\n我的问题\n";
-  return head + blockText(b) + foot;
+  return blockText(b);
 }
 
 // ── 相对路径 ──
@@ -529,6 +512,7 @@ function sidebar(course, curId) {
   return `<aside class="side">
     <a class="brand" href="${REL}index.html" style="text-decoration:none;color:inherit"><span class="dot"></span>Learn</a>
     <div class="grp" style="margin-top:18px">${course.title}</div>
+    <a class="mobset" href="${REL}settings.html">设置</a>
     ${groups}
   </aside>`;
 }
@@ -542,6 +526,7 @@ function rail(prev, next) {
       <div class="row"><span>上一节</span><b>${prev ? prev.id : "—"}</b></div>
       <div class="row"><span>下一节</span><b>${next ? next.id : "—"}</b></div></div>
     ${next ? `<a class="nextbtn" href="${REL}${next.href}">进入下一节 →</a>` : `<span class="nextbtn" style="opacity:.45;cursor:default">已是最后一节</span>`}
+    <a class="railset" href="${REL}settings.html">设置</a>
   </aside>`;
 }
 
@@ -552,7 +537,8 @@ function rail(prev, next) {
  * 移动：卡片左移 44px，底板从卡片底下露出一条暖橙窄带。
  * 两种都是「卡片让位」，不是「按钮浮在页面上」。
  */
-const tray = (idx, actions) => `<div class="tray" data-for="${idx}">
+const tray = (idx, actions) => `<span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="${idx}">
       ${(actions || []).filter((a) => a.enabled !== false).map((a) =>
         `<button type="button" data-act="${a.id}">${a.label}</button>`).join("")}
     </div>`;
@@ -571,6 +557,14 @@ function sectionPage(course, chapter, section, content, prev, next) {
 
   // 复制源：构建期内嵌，浏览器端零格式化逻辑
   const copySrc = JSON.stringify(content.blocks.map((b) => copyText(course, chapter, section, content, b)));
+  // 抬头信息：教材 + 章节。放到浏览器端是为了让「要不要带抬头」变成设置项，
+  // 而不是构建期写死——用户可能只想复制正文。
+  const metaSrc = JSON.stringify({
+    head: "我在自学" + course.title + "（" + course.titleEn + "），教材 Stewart, Early Transcendentals 9e。\n" +
+          "当前是" + chapter.title + "，" + section.id + " " + section.title + "（" + (section.titleEn || "") + "）。",
+    course: course.title,
+    section: section.id + " " + section.title,
+  });
 
   return `${head(`${m.title} · ${course.title}`)}
 <div class="app">
@@ -592,7 +586,7 @@ ${body}
 ${OVERFLOW_PROBE}
 ${OVERFLOW_FIT}
 ${DOC_OVERFLOW}
-<script>window.__LEARN_COPY=${copySrc};</script>
+<script>window.__LEARN_COPY=${copySrc};window.__LEARN_META=${metaSrc};</script>
 ${REVEAL_JS}
 </body></html>`;
 }

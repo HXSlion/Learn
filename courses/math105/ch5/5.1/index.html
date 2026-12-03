@@ -293,111 +293,80 @@ details[open] summary::before{content:"－ "}
 }
 /* ============================================
    Learn · 交互层（Reveal）
-   卡片动作入口：桌面边缘探出 / 移动拖拽磁吸
+   卡片动作入口：右缘窄带触发 → 抽屉从卡片下边缘滑出
 
    为什么单独一层：它改的是 .card 的定位与过渡，不是内容区块的样式。
    必须排在 components.css 之后才能覆盖卡片的 margin 与定位。
    ============================================ */
 
-/* ── 包装层：卡片和动作底板共用一个定位上下文 ── */
-/* 间距只留一处：包装层负责外距，卡片自己的 margin 归零，
-   否则两者叠加会出现 48px 的幽灵间距 */
-.block{position:relative;margin-bottom:24px}
+/* ── 包装层：卡片和抽屉共用一个定位上下文 ── */
+/* 间距只留一处：包装层负责外距，卡片自己的 margin 归零。
+   30px 不是随手取的——抽屉高 30，正好落进这段间隙，不多不少。 */
+.block{position:relative;margin-bottom:38px}
 /* 卡片可能是 <section class="card">，也可能是 <div class="tip">，
-   所以用 :first-child 而不是 .card——否则 tip 类卡片拿不到定位上下文，
-   动作底板会盖在正文上 */
+   所以用 :first-child 而不是 .card——否则 tip 类卡片拿不到定位上下文 */
 .block > :first-child{margin-bottom:0;position:relative;z-index:1}
 
-/* ── 动作底板：桌面从卡片右边缘探出 ── */
-/* 按钮位置固定，只改可见区域（clip-path）。
-   不用 translateX 抽出来——那会在卡片内盖住正文，像贴纸糊上去。 */
+/* ── 抽屉：藏在卡片下边缘之内，打开时向下滑出 ── */
+/* bottom:-30px 让抽屉的顶边正好贴在卡片底边、整体落在下方 30px；
+   translateY(-30px) 再把它整体推回卡片内，被不透明的卡片完全盖住。
+   z-index:0 低于卡片，所以"藏"是几何意义上的藏，不是 opacity 假藏。 */
 .tray{
-  position:absolute;top:24px;right:-22px;width:44px;
-  display:flex;flex-direction:column;gap:6px;z-index:2;
-  clip-path:inset(0 0 0 44px);
-  -webkit-clip-path:inset(0 0 0 44px);
-  transition:clip-path .14s cubic-bezier(.2,.9,.35,1.35);
-  pointer-events:none;
+  position:absolute;right:12px;bottom:-28px;z-index:0;
+  display:flex;gap:8px;align-items:center;
+  transform:translateY(-28px);
+  opacity:0;pointer-events:none;
+  transition:transform .22s cubic-bezier(.2,.9,.3,1.06),opacity .14s linear;
 }
-.block:hover > .tray,
-.block:focus-within > .tray{
-  clip-path:inset(0 0 0 22px);
-  -webkit-clip-path:inset(0 0 0 22px);
-  pointer-events:auto;
-}
-/* 同一时刻只开一张：后面那些一律收起 */
-.block:hover ~ .block > .tray,
-.block:focus-within ~ .block > .tray{
-  clip-path:inset(0 0 0 44px);
-  -webkit-clip-path:inset(0 0 0 44px);
-  pointer-events:none;
-}
+/* 打开的卡片要盖住邻居，否则滑出时会被下一张卡压住 */
+.block.is-open{z-index:20}
+.block.is-open > .tray{transform:translateY(0);opacity:1;pointer-events:auto}
 
 .tray button{
-  width:44px;height:40px;padding:0;
-  background:var(--card);border:2px solid var(--line);
-  border-radius:0 12px 12px 0;       /* 左侧直角：才像从卡片底下长出来 */
+  height:28px;padding:0 13px;
+  background:var(--card);border:2px solid var(--line);border-radius:10px;
   box-shadow:3px 3px 0 var(--line);
-  font:800 12px var(--sans);letter-spacing:.02em;color:var(--ink);
-  cursor:pointer;
+  font:800 13px var(--sans);letter-spacing:.02em;color:var(--ink);
+  cursor:pointer;white-space:nowrap;
   transition:transform .1s,box-shadow .1s,background .1s;
 }
 .tray button:hover{background:var(--primary-bg)}
 .tray button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
 
-/* ── 移动：底板压在卡片下面，卡片左移让位 ── */
-@media (max-width:860px){
-  /* clip 而不是 hidden：hidden 会让 .side 的 sticky 失效 */
-  main{overflow-x:clip}
-
-  .block > :first-child{
-    touch-action:pan-y;               /* 纵向滚动留给浏览器，横向归脚本 */
-    transition:transform .18s cubic-bezier(.2,.8,.3,1.1);
-  }
-  .block > :first-child.is-open{transform:translateX(-44px)}
-  /* 长公式要能自己横滑，否则拖拽把它锁死 */
-  .block .fx,.block .fxblock,.block .tablewrap{touch-action:pan-x}
-
-  .tray{
-    top:2px;bottom:2px;right:2px;width:44px;
-    padding-top:18px;                 /* 第一个按钮对齐正文第一行 */
-    align-items:center;justify-content:flex-start;gap:6px;
-    background:var(--primary-bg);     /* 推开露出的是一条暖橙窄带，不是白洞 */
-    border-radius:0 14px 14px 0;
-    z-index:0;                        /* 压在卡片下面 */
-  }
-  /* 移动端关着时整块不渲染。
-     只设 clip-path:none 的话，底板虽然被卡片盖住（z-index 低），
-     几何上仍压在正文上——测量会报"文字叠在一起"，而且卡片一旦
-     有透明区域就能点到。display 才是真的不占位。 */
-  .block > .tray{
-    display:none;
-    clip-path:none!important;-webkit-clip-path:none!important;
-  }
-  /* 推开时才出现：卡片左移让出右侧 44px，底板正好在那个位置 */
-  .block > :first-child.is-open + .tray{display:flex}
-
-  .tray button{
-    width:40px;height:40px;padding:0;
-    background:var(--card);border:2px solid var(--line);border-radius:10px;
-    box-shadow:2px 2px 0 var(--line);
-    font:800 12px var(--sans);color:var(--ink);
-    display:flex;align-items:center;justify-content:center;
-  }
-  .tray button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--line)}
+/* ── 触发区：卡片「右上方」的一块窄条 ── */
+/* 横向 34px = 卡片内 18px + 卡片外 16px。
+   卡片内那 18px 只吃到右侧内边距（26px）的一部分，不压正文；
+   卡片外那 16px 让鼠标停在卡片外侧右上方也能触发。
+   高度限 150px、贴着上沿：这是「右上方」，不是整条右边。
+   **不再用整张卡 :hover**——那样鼠标随便放都会弹。 */
+.edge{
+  position:absolute;top:8px;right:-16px;width:34px;height:150px;
+  z-index:3;background:transparent;cursor:default;
 }
+/* 只有指针进到这条窄带才展开。edge 在 DOM 里排在 tray 前面，用 ~ 选择器 */
+.edge:hover ~ .tray{transform:translateY(0);opacity:1;pointer-events:auto}
+.edge:hover ~ .tray{-webkit-user-select:none;user-select:none}
+/* 指针进窄带时把整块提到上层，避免被下一张卡盖住 */
+.block:has(.edge:hover){z-index:20}
+
+/* ── 键盘可达 ── */
+.block:focus-within{z-index:20}
+.block:focus-within > .tray{transform:translateY(0);opacity:1;pointer-events:auto}
 
 /* ── 复制反馈 ── */
+/* 放底部不放顶部：iPhone 的灵动岛 + 状态栏会盖住顶部 50–60px。
+   env(safe-area-inset-bottom) 让开 Home 指示条。 */
 .toast{
-  position:fixed;left:50%;top:22px;transform:translate(-50%,-14px);
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
+  transform:translate(-50%,16px);
   background:var(--accent);color:#fff;border:2px solid var(--line);
-  border-radius:999px;padding:9px 20px;font:800 13.5px var(--sans);
+  border-radius:999px;padding:10px 22px;font:800 13.5px var(--sans);
   box-shadow:var(--shadow);z-index:99;opacity:0;
   transition:opacity .18s,transform .18s;pointer-events:none;
 }
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
-/* 复制失败时的兜底文本框：难看，但比无声失败好 */
+/* ── 复制失败兜底 ── */
 .copybox{
   position:fixed;inset:0;margin:auto;width:min(560px,90vw);height:fit-content;
   background:var(--card);border:2px solid var(--line);border-radius:var(--r-lg);
@@ -412,12 +381,42 @@ details[open] summary::before{content:"－ "}
 .copybox button{
   margin-top:12px;background:#fff;border:2px solid var(--line);border-radius:12px;
   padding:9px 20px;font:800 13.5px var(--sans);cursor:pointer;box-shadow:var(--shadow);
-}</style>
+}
+
+/* ── 手机：按钮大一点，手指好点 ── */
+@media (max-width:860px){
+  .block{margin-bottom:42px}
+  .tray{right:8px;bottom:-32px;transform:translateY(-32px)}
+  .block.is-open > .tray{transform:translateY(0)}
+  .block:focus-within > .tray{transform:translateY(0)}
+  .tray button{height:32px;padding:0 15px;font-size:13.5px}
+  .edge{top:6px;right:-12px;width:30px;height:130px}
+}
+
+/* ── 设置入口 ── */
+/* 右栏底部一个低调的文字链；手机上顶栏放一个，右栏本来就隐藏 */
+.railset{
+  display:block;margin-top:14px;text-align:center;font:800 13px var(--sans);
+  color:var(--ink2);text-decoration:none;padding:8px;border-radius:10px;
+}
+.railset:hover{color:var(--accent);background:#fff}
+.mobset{display:none}
+@media (max-width:1180px){
+  .railset{display:none}
+}
+@media (max-width:860px){
+  .mobset{
+    display:inline-block;font:800 13px var(--sans);color:var(--ink2);
+    text-decoration:none;padding:6px 0;
+  }
+}
+</style>
 </head><body>
 <div class="app">
   <aside class="side">
     <a class="brand" href="../../../../index.html" style="text-decoration:none;color:inherit"><span class="dot"></span>Learn</a>
     <div class="grp" style="margin-top:18px">微积分 II</div>
+    <a class="mobset" href="../../../../settings.html">设置</a>
     <div class="grp">第 4 章 导数的应用</div>
       <ul class="tree">
         <li><a href="../../../../courses/math105/ch4/4.9/index.html">4.9 原函数</a></li>
@@ -450,21 +449,24 @@ details[open] summary::before{content:"－ "}
       <span class="pill">6 道自测</span>
       <span class="pill">前置：4.9 原函数</span>
     </div>
-<div class="block" data-idx="0"><div class="tip"><div class="lbl">一句话</div><p>这一节只干一件事：<strong>给「曲线下的面积」下定义</strong>。矩形、三角形都有面积公式，曲线围出来的没有。历史上真正的做法是——<strong>用矩形去逼近，然后把矩形的个数推到无穷</strong>。</p></div><div class="tray" data-for="0">
+<div class="block" data-idx="0"><div class="tip"><div class="lbl">一句话</div><p>这一节只干一件事：<strong>给「曲线下的面积」下定义</strong>。矩形、三角形都有面积公式，曲线围出来的没有。历史上真正的做法是——<strong>用矩形去逼近，然后把矩形的个数推到无穷</strong>。</p></div><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="0">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="1"><section class="card">
       <div class="lbl">为什么要重来一遍</div>
       <p>矩形面积 = 长 × 宽，三角形 = ½ × 底 × 高，多边形切成三角形加起来。这些都有现成公式。</p>
       <p class="sub">但 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span> 从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 下面那一块，没有公式可套。我们其实<strong>感觉得到</strong>它有多大——它整个夹在边长 1 的正方形里，所以肯定比 1 小。这个直觉是对的，但考试要的是精确值 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">3</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。</p><p class="sub">注意历史和上一章是同一个套路：求切线时，我们拿割线斜率去逼近，再取极限；求面积时，我们拿矩形面积去逼近，再取极限。<strong>先近似、后取极限</strong>，这是微积分唯一的手法。</p>
-    </section><div class="tray" data-for="1">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="1">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="2"><section class="card">
       <div class="lbl">先手算一遍</div>
       <p>把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mclose">]</span></span></span></span> 切成 4 段，每段宽 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">4</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。每段上立一个矩形，高度取该段<strong>右端点</strong>的函数值。</p>
       <p class="sub"><span class="fxblock"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0077em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.8em;vertical-align:-0.65em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">4</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size2">[</span></span><span class="minner"><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">4</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:1.054em;"><span style="top:-3.3029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="minner"><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:1.054em;"><span style="top:-3.3029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="minner"><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">4</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">3</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:1.054em;"><span style="top:-3.3029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord">1</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size2">]</span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">32</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">15</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.46875</span></span></span></span></span></p><p class="sub">改取<strong>左端点</strong>，得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">32</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">7</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.21875</span></span></span></span>。真实面积一定夹在两者之间：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6835em;vertical-align:-0.0391em;"></span><span class="mord">0.21875</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.46875</span></span></span></span>。</p><p class="sub">一直加到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1000</span></span></span></span>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1000</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.3328335</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0077em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1000</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.3338335</span></span></span></span>。上下界已经挤到小数点后四位一致了。<strong>那个数就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">3</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。</strong></p>
-    </section><div class="tray" data-for="2">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="2">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="3"><section class="card">
@@ -474,20 +476,23 @@ details[open] summary::before{content:"－ "}
       <p class="sub"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9474em;vertical-align:-0.2587em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">∗</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span></span></span></span> 是第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 段里<strong>随便取</strong>的一个点——左端点、右端点、中点、或者段内任何一点都行。定理保证：只要 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord mathnormal">a</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">b</span><span class="mclose">]</span></span></span></span> 上连续，这个极限就存在，而且<strong>和怎么取点无关</strong>。</p>
       
       <p class="warnline">前提是<strong>连续</strong>。有跳跃间断点时，左右两端取出来的极限可能不相等，那时面积就没有定义。</p>
-    </section><div class="tray" data-for="3">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="3">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="4"><section class="card">
       <div class="lbl">本节目标</div>
       <ul class="goals"><li>能说清为什么面积要「重新定义」，而不是查一条公式</li><li>会用右端点 / 左端点 / 中点分别写出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0077em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></li><li>能从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 的单调性判断哪个是上界、哪个是下界（不是死记）</li><li>会用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">i</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">i</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">i</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span></span></span></span> 把求和号化到只含 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span></li><li>能看出「路程 = 速度图下的面积」和「面积 = 高度图下的面积」是同一个和</li></ul>
-    </section><div class="tray" data-for="4">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="4">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="5"><section class="card">
       <div class="lbl">手把手</div>
       <h2>用定义算面积的五步</h2>
       <ol class="steps"><li><b>切</b>把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord mathnormal">a</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">b</span><span class="mclose">]</span></span></span></span> 等分成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 段，每段宽 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">n</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">b</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。段内分点 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">i</span><span class="mord">Δ</span><span class="mord mathnormal">x</span></span></span></span>。</li><li><b>取点</b>第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 段取一个样本点 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9474em;vertical-align:-0.2587em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">∗</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span></span></span></span>。默认取右端点 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；题目要求左端点就取 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span></span></span></span>；中点就取 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.9463em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.2603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。</li><li><b>立矩形</b>第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 个矩形面积 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0087em;vertical-align:-0.2587em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">∗</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord">Δ</span><span class="mord mathnormal">x</span></span></span></span>。宽都是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal">x</span></span></span></span>，高度才是变量。</li><li><b>求和</b>把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span></span></span></span> 里的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 全部用求和公式换掉，化简到<strong>只剩 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 和常数</strong>。这一步最容易出错。</li><li><b>取极限</b><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord">∞</span></span></span></span> 时把分母的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 逐个看：每一项的极限都要单独算，不能只留最高次项就完事。</li></ol>
-    </section><div class="tray" data-for="5">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="5">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="6"><section class="card">
@@ -500,7 +505,8 @@ details[open] summary::before{content:"－ "}
           <p><strong>这是全章的标准动作</strong>，后面所有「用定义算积分」的题都是这五步。把这道题的每一步写到手熟，比刷十道变式有用。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="6">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="6">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="7"><section class="card">
@@ -513,7 +519,8 @@ details[open] summary::before{content:"－ "}
           <p><strong>注意 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">b</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span></span></span></span> 的量纲</strong>：面积应该是长度的平方，但这里出现了三次方——因为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span> 的高度本身是长度的平方，面积 = 高度 × 宽度 = 平方 × 长度 = 三次方。单位是自洽的。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="7">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="7">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="8"><section class="card">
@@ -526,7 +533,8 @@ details[open] summary::before{content:"－ "}
           <p><strong>这是唯一一类「不用取极限」的题</strong>：常数函数的和里 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 会自己约掉。用它检验你的流程有没有写错——如果这道题算出来还带 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>，说明求和号展开时漏了常数。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="8">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="8">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="9"><section class="card">
@@ -541,7 +549,8 @@ c10,0,16.667,-5,20,-15 v-585 v-600 v-585 c-2.667,-10,-9.667,-15,-21,-15
 c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.65em;"><span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.354em;"><span style="top:-2.0003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span><span style="top:-3.6029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.6997em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">4</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">16</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>。对上了。以后学了 FTC 可以拿它反查定义算得对不对。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="9">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="9">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="10"><section class="card">
@@ -554,7 +563,8 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
           <p><strong>注意 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span></strong> 时求和就是直接把数字加起来。如果读数间隔是 5 秒，每项都要乘 5。<strong>单位也要统一</strong>：题给 mi/h 时必须先换成 ft/s，否则量纲错了。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="10">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="10">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="11"><section class="card">
@@ -567,7 +577,8 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
           <p><strong>规律不是「左端点就是下界」，而是「左端点在一段里取到了什么」</strong>。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 递增时左端点最小 → 下界；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 递减时左端点最大 → 上界。先看 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9463em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span> 的符号，再判断谁大谁小。</p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="11">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="11">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="12"><section class="card pitcard">
@@ -592,7 +603,8 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
         <p style="margin:0 0 2px"><b>6. 把「面积」和「定积分」划等号</b></p>
         <p class="sub">这一节只讨论 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 的情形，所以面积 = 积分值。但 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 有正有负时，积分给的是<strong>净面积</strong>，不是面积。这个区别在 5.2 会专门讲。</p>
       </div>
-    </section><div class="tray" data-for="12">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="12">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="13"><section class="card">
@@ -618,7 +630,8 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
         <div class="stem"><b>6.</b> 判断：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord mathnormal">a</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">b</span><span class="mclose">]</span></span></span></span> 上递减，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是上界还是下界？</div>
         <details><summary>看答案</summary><div class="sol"><strong>上界</strong>。递减时第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 段的最大值在左端点取到，所以左端点矩形整体盖在上面。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0077em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 才是下界。<strong>判据是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9463em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span> 的符号，不是左右。</strong></div></details>
       </div>
-    </section><div class="tray" data-for="13">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="13">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="14"><section class="card" style="background:var(--accent);border-color:var(--line)">
@@ -626,7 +639,8 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
       <ul style="list-style:none;margin:0;padding:0">
         <li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>面积没有公式，只有极限。</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0087em;vertical-align:-0.2587em;"></span><span class="mop">lim</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-2.4413em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">∗</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2587em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord">Δ</span><span class="mord mathnormal">x</span></span></span></span>，前提是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 连续。</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>五步：切 → 取点 → 立矩形 → 求和 → 取极限。</strong> 每一步都不能跳。</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">n</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">b</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></strong>，不是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">n</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>上下界看单调性</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 递增时左小右大，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 递减时左大右小。</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>同一个和，两种解释</strong>：高是函数值就是面积，高是速度就是路程。</li>
       </ul>
-    </section><div class="tray" data-for="14">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="14">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="15"><section class="card">
@@ -640,7 +654,8 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
         </table>
       </div>
       <p class="sub" style="margin-top:12px"><strong>中点法比两端都准</strong>，误差量级从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">n</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> 降到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7401em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。原因：左右两端的误差方向相反，中点把它们抵消掉了。</p>
-    </section><div class="tray" data-for="15">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="15">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
   </main>
@@ -651,6 +666,7 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
       <div class="row"><span>上一节</span><b>—</b></div>
       <div class="row"><span>下一节</span><b>5.2</b></div></div>
     <a class="nextbtn" href="../../../../courses/math105/ch5/5.2/index.html">进入下一节 →</a>
+    <a class="railset" href="../../../../settings.html">设置</a>
   </aside>
 </div>
 <script>
@@ -693,14 +709,36 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【一句话】\n这一节只干一件事：给「曲线下的面积」下定义。矩形、三角形都有面积公式，曲线围出来的没有。历史上真正的做法是——用矩形去逼近，然后把矩形的个数推到无穷。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【为什么】\n矩形面积 = 长 × 宽，三角形 = ½ × 底 × 高，多边形切成三角形加起来。这些都有现成公式。\n\n但 $y=x^2$ 从 $0$ 到 $1$ 下面那一块，没有公式可套。我们其实感觉得到它有多大——它整个夹在边长 1 的正方形里，所以肯定比 1 小。这个直觉是对的，但考试要的是精确值 $\\dfrac13$。\n\n注意历史和上一章是同一个套路：求切线时，我们拿割线斜率去逼近，再取极限；求面积时，我们拿矩形面积去逼近，再取极限。先近似、后取极限，这是微积分唯一的手法。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【为什么】\n把 $[0,1]$ 切成 4 段，每段宽 $\\dfrac14$。每段上立一个矩形，高度取该段右端点的函数值。\n\n$$R_4 = \\tfrac14\\left[\\left(\\tfrac14\\right)^2+\\left(\\tfrac12\\right)^2+\\left(\\tfrac34\\right)^2+1^2\\right] = \\tfrac{15}{32} = 0.46875$$\n\n改取左端点，得到 $L_4 = \\tfrac{7}{32} = 0.21875$。真实面积一定夹在两者之间：$0.21875 < A < 0.46875$。\n\n一直加到 $n=1000$：$L_{1000}=0.3328335$，$R_{1000}=0.3338335$。上下界已经挤到小数点后四位一致了。那个数就是 $\\dfrac13$。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【核心公式】面积的极限定义\n$$A = \\lim_{n\\to\\infty}\\sum_{i=1}^{n} f(x_i^{*})\\,\\Delta x, \\qquad \\Delta x=\\frac{b-a}{n}$$\n$x_i^{*}$ 是第 $i$ 段里随便取的一个点——左端点、右端点、中点、或者段内任何一点都行。定理保证：只要 $f$ 在 $[a,b]$ 上连续，这个极限就存在，而且和怎么取点无关。\n注意  前提是连续。有跳跃间断点时，左右两端取出来的极限可能不相等，那时面积就没有定义。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【本节目标】\n1. 能说清为什么面积要「重新定义」，而不是查一条公式\n2. 会用右端点 / 左端点 / 中点分别写出 $R_n$、$L_n$、$M_n$\n3. 能从 $f$ 的单调性判断哪个是上界、哪个是下界（不是死记）\n4. 会用 $\\sum i$、$\\sum i^2$、$\\sum i^3$ 把求和号化到只含 $n$\n5. 能看出「路程 = 速度图下的面积」和「面积 = 高度图下的面积」是同一个和\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【步骤】\n1. 切  把 $[a,b]$ 等分成 $n$ 段，每段宽 $\\Delta x=\\dfrac{b-a}{n}$。段内分点 $x_i=a+i\\Delta x$。\n2. 取点  第 $i$ 段取一个样本点 $x_i^{*}$。默认取右端点 $x_i$；题目要求左端点就取 $x_{i-1}$；中点就取 $\\dfrac{x_{i-1}+x_i}{2}$。\n3. 立矩形  第 $i$ 个矩形面积 $=f(x_i^{*})\\Delta x$。宽都是 $\\Delta x$，高度才是变量。\n4. 求和  把 $\\sum$ 里的 $i$ 全部用求和公式换掉，化简到只剩 $n$ 和常数。这一步最容易出错。\n5. 取极限  $n\\to\\infty$ 时把分母的 $n$ 逐个看：每一项的极限都要单独算，不能只留最高次项就完事。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 1 · ★ 标准流程\n\n题干\n用右端点，求 $y=x^2$ 在 $[0,1]$ 下方面积。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac{1}{n}$，右端点 $x_i=\\dfrac{i}{n}$。\n2. 立和：  $R_n=\\sum_{i=1}^{n}\\left(\\dfrac{i}{n}\\right)^2\\cdot\\dfrac1n=\\dfrac{1}{n^3}\\sum_{i=1}^{n}i^2$。\n3. 套公式：  $\\sum i^2=\\dfrac{n(n+1)(2n+1)}{6}$，所以 $R_n=\\dfrac{n(n+1)(2n+1)}{6n^3}$。\n4. 取极限：  分子展开是 $2n^3+3n^2+n$，除以 $6n^3$ 得 $\\dfrac13+\\dfrac{1}{2n}+\\dfrac{1}{6n^2}\\to\\dfrac13$。\n\n$$A = \\lim_{n\\to\\infty} R_n = \\frac{1}{3}$$\n\n验算\n这是全章的标准动作，后面所有「用定义算积分」的题都是这五步。把这道题的每一步写到手熟，比刷十道变式有用。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 2 · ★ 换区间\n\n题干\n用右端点，求 $y=x^2$ 在 $[0,b]$ 下方面积（$b>0$）。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac{b}{n}$，右端点 $x_i=\\dfrac{bi}{n}$。\n2. 立和：  $R_n=\\sum\\left(\\dfrac{bi}{n}\\right)^2\\dfrac{b}{n}=\\dfrac{b^3}{n^3}\\sum i^2$。\n3. 化简：  $=\\dfrac{b^3}{n^3}\\cdot\\dfrac{n(n+1)(2n+1)}{6}$。$b^3$ 是常数，提到极限外面。\n\n$$A = b^3\\cdot\\frac{1}{3} = \\frac{b^3}{3}$$\n\n验算\n注意 $b^3$ 的量纲：面积应该是长度的平方，但这里出现了三次方——因为 $y=x^2$ 的高度本身是长度的平方，面积 = 高度 × 宽度 = 平方 × 长度 = 三次方。单位是自洽的。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 3 · ★★ 只有常数项\n\n题干\n用右端点，求 $y = 3$ 在 $[1,4]$ 下方面积。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac{4-1}{n}=\\dfrac{3}{n}$。\n2. 立和：  $R_n=\\sum_{i=1}^{n}3\\cdot\\dfrac3n=\\dfrac9n\\sum_{i=1}^{n}1=\\dfrac9n\\cdot n=9$。\n3. 取极限：  $n$ 直接消掉了，$R_n$ 恒等于 9，不用取极限。\n\n$$A = 9$$\n\n验算\n这是唯一一类「不用取极限」的题：常数函数的和里 $n$ 会自己约掉。用它检验你的流程有没有写错——如果这道题算出来还带 $n$，说明求和号展开时漏了常数。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 4 · ★★ 三次方\n\n题干\n用右端点，求 $y=x^3$ 在 $[0,2]$ 下方面积。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac2n$，$x_i=\\dfrac{2i}{n}$。\n2. 立和：  $R_n=\\sum\\left(\\dfrac{2i}{n}\\right)^3\\dfrac2n=\\dfrac{16}{n^4}\\sum_{i=1}^{n}i^3$。\n3. 套公式：  $\\sum i^3=\\left[\\dfrac{n(n+1)}{2}\\right]^2=\\dfrac{n^2(n+1)^2}{4}$。所以 $R_n=\\dfrac{16}{n^4}\\cdot\\dfrac{n^2(n+1)^2}{4}=\\dfrac{4(n+1)^2}{n^2}$。\n4. 取极限：  $\\dfrac{4(n+1)^2}{n^2}=4\\left(1+\\dfrac1n\\right)^2\\to4$。\n\n$$A = 4$$\n\n验算\n验算：$y=x^3$ 在 $[0,2]$ 上的真实面积是 $\\dfrac{x^4}{4}\\Big|_0^2=\\dfrac{16}{4}=4$。对上了。以后学了 FTC 可以拿它反查定义算得对不对。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 5 · ★★ 从表格估路程\n\n题干\n某车速表读数如下（每秒读一次，共 8 秒）：$v=15,19,22,26,30,31,28,24$（单位 ft/s），求这段时间内走过的路程的两个估计。\n\n解答\n1. 左端点（用前 7 个）：  $L_7=(15+19+22+26+30+31+28)\\times1=171$ ft。\n2. 右端点（用后 7 个）：  $R_7=(19+22+26+30+31+28+24)\\times1=180$ ft。\n3. 结论：  真实路程在 $171$ 到 $180$ ft 之间。取平均 $175.5$ ft 是更好的估计。\n\n$$171 \\le s \\le 180 \\quad(\\text{ft})$$\n\n验算\n注意 $\\Delta t=1$ 时求和就是直接把数字加起来。如果读数间隔是 5 秒，每项都要乘 5。单位也要统一：题给 mi/h 时必须先换成 ft/s，否则量纲错了。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 6 · ★★★ 单调递减时方向反过来\n\n题干\n设 $f(x)=1-x$ 在 $[0,1]$ 上。判断 $L_n$ 和 $R_n$ 哪个是上界。\n\n解答\n1. 看单调性：  $f'(x)=-1<0$，所以 $f$ 在 $[0,1]$ 上递减。\n2. 看取点：  递减时，每段左端点的函数值反而是最大的。所以 $L_n$ 是上界，$R_n$ 是下界。\n3. 实算验证：  $R_n=\\sum\\left(1-\\dfrac{i}{n}\\right)\\dfrac1n=1-\\dfrac{n+1}{2n}=\\dfrac12-\\dfrac{1}{2n}<\\dfrac12$，确实在下边。\n\n$$R_n \\le \\tfrac12 \\le L_n, \\qquad A=\\tfrac12$$\n\n验算\n规律不是「左端点就是下界」，而是「左端点在一段里取到了什么」。$f$ 递增时左端点最小 → 下界；$f$ 递减时左端点最大 → 上界。先看 $f'$ 的符号，再判断谁大谁小。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【坑】六个常见错误\n1. 死记「左端点 = 下界」\n   只在 $f$ 递增时成立。$f$ 递减时方向完全反过来，$L_n$ 反而成了上界。先判断 $f'$ 的符号，再决定谁大谁小。\n2. $\\Delta x$ 忘了写或写错\n   $\\Delta x=\\dfrac{b-a}{n}$，不是 $\\dfrac1n$。只在 $[0,1]$ 上才是 $\\dfrac1n$——换个区间还写 $\\dfrac1n$ 就全错了。\n3. 求和公式记混\n   $\\sum i^2=\\dfrac{n(n+1)(2n+1)}{6}$，$\\sum i^3=\\left[\\dfrac{n(n+1)}{2}\\right]^2$。前者分母是 6，后者是平方。这两个最容易记反。\n4. 取极限时只留最高次项\n   $\\dfrac{2n^3+3n^2+n}{6n^3}$，最高次项给出 $\\dfrac13$，但如果你直接丢掉低次项就会漏掉中间过程。更危险的是：有些项的极限不是 0，比如 $\\dfrac{n}{n+1}\\to1$，不能当成 0。\n5. 答案里还留着 $n$\n   面积是一个数，不是 $n$ 的函数。如果最后结果里还有 $n$，说明极限没取完，或者求和号没化干净。\n6. 把「面积」和「定积分」划等号\n   这一节只讨论 $f\\ge0$ 的情形，所以面积 = 积分值。但 $f$ 有正有负时，积分给的是净面积，不是面积。这个区别在 5.2 会专门讲。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【自测】\n1. 用右端点求 $y=x$ 在 $[0,1]$ 下方面积。\n   答  $\\Delta x=\\dfrac1n$，$R_n=\\sum\\dfrac{i}{n}\\cdot\\dfrac1n=\\dfrac{1}{n^2}\\cdot\\dfrac{n(n+1)}{2}=\\dfrac12+\\dfrac{1}{2n}\\to\\dfrac12$。几何验证：三角形面积 $=\\dfrac12\\times1\\times1=\\dfrac12$。\n2. 用右端点求 $y=x^2$ 在 $[0,2]$ 下方面积。\n   答  $\\Delta x=\\dfrac2n$，$R_n=\\dfrac{8}{n^3}\\sum i^2=\\dfrac{8(n+1)(2n+1)}{6n^2}\\to\\dfrac{8}{3}$。注意 $b=2$ 时是 $\\dfrac{b^3}{3}=\\dfrac83$，和例题 2 的公式一致。\n3. 用左端点求 $y=1-x$ 在 $[0,1]$ 下方面积。\n   答  $L_n=\\sum\\left(1-\\dfrac{i-1}{n}\\right)\\dfrac1n=\\dfrac1n\\sum\\dfrac{n-i+1}{n}=\\dfrac12+\\dfrac{1}{2n}\\to\\dfrac12$。注意这里 $L_n$ 是上界，结果相同但方向反了。\n4. 求 $\\lim_{n\\to\\infty}\\frac{1}{n^3}\\left(1^2+2^2+\\cdots+n^2\\right)$。\n   答  $=\\lim\\dfrac{n(n+1)(2n+1)}{6n^3}=\\lim\\dfrac{2n^3+3n^2+n}{6n^3}=\\dfrac13$。这就是 $y=x^2$ 在 $[0,1]$ 上的面积，和例题 1 是同一个极限的两种写法。\n5. 某车速度每 2 秒读一次：$0,6,10,12$（ft/s），共 6 秒。用中点法估路程。\n   答  中点取 $t=1,3,5$，对应 $v$ 约 $3,8,11$。路程 $\\approx(3+8+11)\\times2=44$ ft。区间宽度是 2，别忘了乘。\n6. 判断：$f$ 在 $[a,b]$ 上递减，$L_n$ 是上界还是下界？\n   答  上界。递减时第 $i$ 段的最大值在左端点取到，所以左端点矩形整体盖在上面。$R_n$ 才是下界。判据是 $f'$ 的符号，不是左右。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【一页速记】\n1. 面积没有公式，只有极限。 $A=\\lim\\sum f(x_i^{*})\\Delta x$，前提是 $f$ 连续。\n2. 五步：切 → 取点 → 立矩形 → 求和 → 取极限。 每一步都不能跳。\n3. $\\Delta x=\\dfrac{b-a}{n}$，不是 $\\dfrac1n$。\n4. 上下界看单调性：$f$ 递增时左小右大，$f$ 递减时左大右小。\n5. 同一个和，两种解释：高是函数值就是面积，高是速度就是路程。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【对照表】三种取法对照\n| 取法 | 第 i 个点 | 递增时是 | 递减时是 |\n| --- | --- | --- | --- |\n| 右端点 | $a+i\\Delta x$ | 上界 | 下界 |\n| 左端点 | $a+(i-1)\\Delta x$ | 下界 | 上界 |\n| 中点 | $a+\\left(i-\\tfrac12\\right)\\Delta x$ | 更接近真值 | 更接近真值 |\n中点法比两端都准，误差量级从 $\\dfrac1n$ 降到 $\\dfrac{1}{n^2}$。原因：左右两端的误差方向相反，中点把它们抵消掉了。\n────────\n\n我的问题\n"];</script>
+<script>window.__LEARN_COPY=["【一句话】\n这一节只干一件事：给「曲线下的面积」下定义。矩形、三角形都有面积公式，曲线围出来的没有。历史上真正的做法是——用矩形去逼近，然后把矩形的个数推到无穷。","【为什么】\n矩形面积 = 长 × 宽，三角形 = ½ × 底 × 高，多边形切成三角形加起来。这些都有现成公式。\n\n但 $y=x^2$ 从 $0$ 到 $1$ 下面那一块，没有公式可套。我们其实感觉得到它有多大——它整个夹在边长 1 的正方形里，所以肯定比 1 小。这个直觉是对的，但考试要的是精确值 $\\dfrac13$。\n\n注意历史和上一章是同一个套路：求切线时，我们拿割线斜率去逼近，再取极限；求面积时，我们拿矩形面积去逼近，再取极限。先近似、后取极限，这是微积分唯一的手法。","【为什么】\n把 $[0,1]$ 切成 4 段，每段宽 $\\dfrac14$。每段上立一个矩形，高度取该段右端点的函数值。\n\n$$R_4 = \\tfrac14\\left[\\left(\\tfrac14\\right)^2+\\left(\\tfrac12\\right)^2+\\left(\\tfrac34\\right)^2+1^2\\right] = \\tfrac{15}{32} = 0.46875$$\n\n改取左端点，得到 $L_4 = \\tfrac{7}{32} = 0.21875$。真实面积一定夹在两者之间：$0.21875 < A < 0.46875$。\n\n一直加到 $n=1000$：$L_{1000}=0.3328335$，$R_{1000}=0.3338335$。上下界已经挤到小数点后四位一致了。那个数就是 $\\dfrac13$。","【核心公式】面积的极限定义\n$$A = \\lim_{n\\to\\infty}\\sum_{i=1}^{n} f(x_i^{*})\\,\\Delta x, \\qquad \\Delta x=\\frac{b-a}{n}$$\n$x_i^{*}$ 是第 $i$ 段里随便取的一个点——左端点、右端点、中点、或者段内任何一点都行。定理保证：只要 $f$ 在 $[a,b]$ 上连续，这个极限就存在，而且和怎么取点无关。\n注意  前提是连续。有跳跃间断点时，左右两端取出来的极限可能不相等，那时面积就没有定义。","【本节目标】\n1. 能说清为什么面积要「重新定义」，而不是查一条公式\n2. 会用右端点 / 左端点 / 中点分别写出 $R_n$、$L_n$、$M_n$\n3. 能从 $f$ 的单调性判断哪个是上界、哪个是下界（不是死记）\n4. 会用 $\\sum i$、$\\sum i^2$、$\\sum i^3$ 把求和号化到只含 $n$\n5. 能看出「路程 = 速度图下的面积」和「面积 = 高度图下的面积」是同一个和","【步骤】\n1. 切  把 $[a,b]$ 等分成 $n$ 段，每段宽 $\\Delta x=\\dfrac{b-a}{n}$。段内分点 $x_i=a+i\\Delta x$。\n2. 取点  第 $i$ 段取一个样本点 $x_i^{*}$。默认取右端点 $x_i$；题目要求左端点就取 $x_{i-1}$；中点就取 $\\dfrac{x_{i-1}+x_i}{2}$。\n3. 立矩形  第 $i$ 个矩形面积 $=f(x_i^{*})\\Delta x$。宽都是 $\\Delta x$，高度才是变量。\n4. 求和  把 $\\sum$ 里的 $i$ 全部用求和公式换掉，化简到只剩 $n$ 和常数。这一步最容易出错。\n5. 取极限  $n\\to\\infty$ 时把分母的 $n$ 逐个看：每一项的极限都要单独算，不能只留最高次项就完事。","【例题】例题 1 · ★ 标准流程\n\n题干\n用右端点，求 $y=x^2$ 在 $[0,1]$ 下方面积。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac{1}{n}$，右端点 $x_i=\\dfrac{i}{n}$。\n2. 立和：  $R_n=\\sum_{i=1}^{n}\\left(\\dfrac{i}{n}\\right)^2\\cdot\\dfrac1n=\\dfrac{1}{n^3}\\sum_{i=1}^{n}i^2$。\n3. 套公式：  $\\sum i^2=\\dfrac{n(n+1)(2n+1)}{6}$，所以 $R_n=\\dfrac{n(n+1)(2n+1)}{6n^3}$。\n4. 取极限：  分子展开是 $2n^3+3n^2+n$，除以 $6n^3$ 得 $\\dfrac13+\\dfrac{1}{2n}+\\dfrac{1}{6n^2}\\to\\dfrac13$。\n\n$$A = \\lim_{n\\to\\infty} R_n = \\frac{1}{3}$$\n\n验算\n这是全章的标准动作，后面所有「用定义算积分」的题都是这五步。把这道题的每一步写到手熟，比刷十道变式有用。","【例题】例题 2 · ★ 换区间\n\n题干\n用右端点，求 $y=x^2$ 在 $[0,b]$ 下方面积（$b>0$）。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac{b}{n}$，右端点 $x_i=\\dfrac{bi}{n}$。\n2. 立和：  $R_n=\\sum\\left(\\dfrac{bi}{n}\\right)^2\\dfrac{b}{n}=\\dfrac{b^3}{n^3}\\sum i^2$。\n3. 化简：  $=\\dfrac{b^3}{n^3}\\cdot\\dfrac{n(n+1)(2n+1)}{6}$。$b^3$ 是常数，提到极限外面。\n\n$$A = b^3\\cdot\\frac{1}{3} = \\frac{b^3}{3}$$\n\n验算\n注意 $b^3$ 的量纲：面积应该是长度的平方，但这里出现了三次方——因为 $y=x^2$ 的高度本身是长度的平方，面积 = 高度 × 宽度 = 平方 × 长度 = 三次方。单位是自洽的。","【例题】例题 3 · ★★ 只有常数项\n\n题干\n用右端点，求 $y = 3$ 在 $[1,4]$ 下方面积。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac{4-1}{n}=\\dfrac{3}{n}$。\n2. 立和：  $R_n=\\sum_{i=1}^{n}3\\cdot\\dfrac3n=\\dfrac9n\\sum_{i=1}^{n}1=\\dfrac9n\\cdot n=9$。\n3. 取极限：  $n$ 直接消掉了，$R_n$ 恒等于 9，不用取极限。\n\n$$A = 9$$\n\n验算\n这是唯一一类「不用取极限」的题：常数函数的和里 $n$ 会自己约掉。用它检验你的流程有没有写错——如果这道题算出来还带 $n$，说明求和号展开时漏了常数。","【例题】例题 4 · ★★ 三次方\n\n题干\n用右端点，求 $y=x^3$ 在 $[0,2]$ 下方面积。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac2n$，$x_i=\\dfrac{2i}{n}$。\n2. 立和：  $R_n=\\sum\\left(\\dfrac{2i}{n}\\right)^3\\dfrac2n=\\dfrac{16}{n^4}\\sum_{i=1}^{n}i^3$。\n3. 套公式：  $\\sum i^3=\\left[\\dfrac{n(n+1)}{2}\\right]^2=\\dfrac{n^2(n+1)^2}{4}$。所以 $R_n=\\dfrac{16}{n^4}\\cdot\\dfrac{n^2(n+1)^2}{4}=\\dfrac{4(n+1)^2}{n^2}$。\n4. 取极限：  $\\dfrac{4(n+1)^2}{n^2}=4\\left(1+\\dfrac1n\\right)^2\\to4$。\n\n$$A = 4$$\n\n验算\n验算：$y=x^3$ 在 $[0,2]$ 上的真实面积是 $\\dfrac{x^4}{4}\\Big|_0^2=\\dfrac{16}{4}=4$。对上了。以后学了 FTC 可以拿它反查定义算得对不对。","【例题】例题 5 · ★★ 从表格估路程\n\n题干\n某车速表读数如下（每秒读一次，共 8 秒）：$v=15,19,22,26,30,31,28,24$（单位 ft/s），求这段时间内走过的路程的两个估计。\n\n解答\n1. 左端点（用前 7 个）：  $L_7=(15+19+22+26+30+31+28)\\times1=171$ ft。\n2. 右端点（用后 7 个）：  $R_7=(19+22+26+30+31+28+24)\\times1=180$ ft。\n3. 结论：  真实路程在 $171$ 到 $180$ ft 之间。取平均 $175.5$ ft 是更好的估计。\n\n$$171 \\le s \\le 180 \\quad(\\text{ft})$$\n\n验算\n注意 $\\Delta t=1$ 时求和就是直接把数字加起来。如果读数间隔是 5 秒，每项都要乘 5。单位也要统一：题给 mi/h 时必须先换成 ft/s，否则量纲错了。","【例题】例题 6 · ★★★ 单调递减时方向反过来\n\n题干\n设 $f(x)=1-x$ 在 $[0,1]$ 上。判断 $L_n$ 和 $R_n$ 哪个是上界。\n\n解答\n1. 看单调性：  $f'(x)=-1<0$，所以 $f$ 在 $[0,1]$ 上递减。\n2. 看取点：  递减时，每段左端点的函数值反而是最大的。所以 $L_n$ 是上界，$R_n$ 是下界。\n3. 实算验证：  $R_n=\\sum\\left(1-\\dfrac{i}{n}\\right)\\dfrac1n=1-\\dfrac{n+1}{2n}=\\dfrac12-\\dfrac{1}{2n}<\\dfrac12$，确实在下边。\n\n$$R_n \\le \\tfrac12 \\le L_n, \\qquad A=\\tfrac12$$\n\n验算\n规律不是「左端点就是下界」，而是「左端点在一段里取到了什么」。$f$ 递增时左端点最小 → 下界；$f$ 递减时左端点最大 → 上界。先看 $f'$ 的符号，再判断谁大谁小。","【坑】六个常见错误\n1. 死记「左端点 = 下界」\n   只在 $f$ 递增时成立。$f$ 递减时方向完全反过来，$L_n$ 反而成了上界。先判断 $f'$ 的符号，再决定谁大谁小。\n2. $\\Delta x$ 忘了写或写错\n   $\\Delta x=\\dfrac{b-a}{n}$，不是 $\\dfrac1n$。只在 $[0,1]$ 上才是 $\\dfrac1n$——换个区间还写 $\\dfrac1n$ 就全错了。\n3. 求和公式记混\n   $\\sum i^2=\\dfrac{n(n+1)(2n+1)}{6}$，$\\sum i^3=\\left[\\dfrac{n(n+1)}{2}\\right]^2$。前者分母是 6，后者是平方。这两个最容易记反。\n4. 取极限时只留最高次项\n   $\\dfrac{2n^3+3n^2+n}{6n^3}$，最高次项给出 $\\dfrac13$，但如果你直接丢掉低次项就会漏掉中间过程。更危险的是：有些项的极限不是 0，比如 $\\dfrac{n}{n+1}\\to1$，不能当成 0。\n5. 答案里还留着 $n$\n   面积是一个数，不是 $n$ 的函数。如果最后结果里还有 $n$，说明极限没取完，或者求和号没化干净。\n6. 把「面积」和「定积分」划等号\n   这一节只讨论 $f\\ge0$ 的情形，所以面积 = 积分值。但 $f$ 有正有负时，积分给的是净面积，不是面积。这个区别在 5.2 会专门讲。","【自测】\n1. 用右端点求 $y=x$ 在 $[0,1]$ 下方面积。\n   答  $\\Delta x=\\dfrac1n$，$R_n=\\sum\\dfrac{i}{n}\\cdot\\dfrac1n=\\dfrac{1}{n^2}\\cdot\\dfrac{n(n+1)}{2}=\\dfrac12+\\dfrac{1}{2n}\\to\\dfrac12$。几何验证：三角形面积 $=\\dfrac12\\times1\\times1=\\dfrac12$。\n2. 用右端点求 $y=x^2$ 在 $[0,2]$ 下方面积。\n   答  $\\Delta x=\\dfrac2n$，$R_n=\\dfrac{8}{n^3}\\sum i^2=\\dfrac{8(n+1)(2n+1)}{6n^2}\\to\\dfrac{8}{3}$。注意 $b=2$ 时是 $\\dfrac{b^3}{3}=\\dfrac83$，和例题 2 的公式一致。\n3. 用左端点求 $y=1-x$ 在 $[0,1]$ 下方面积。\n   答  $L_n=\\sum\\left(1-\\dfrac{i-1}{n}\\right)\\dfrac1n=\\dfrac1n\\sum\\dfrac{n-i+1}{n}=\\dfrac12+\\dfrac{1}{2n}\\to\\dfrac12$。注意这里 $L_n$ 是上界，结果相同但方向反了。\n4. 求 $\\lim_{n\\to\\infty}\\frac{1}{n^3}\\left(1^2+2^2+\\cdots+n^2\\right)$。\n   答  $=\\lim\\dfrac{n(n+1)(2n+1)}{6n^3}=\\lim\\dfrac{2n^3+3n^2+n}{6n^3}=\\dfrac13$。这就是 $y=x^2$ 在 $[0,1]$ 上的面积，和例题 1 是同一个极限的两种写法。\n5. 某车速度每 2 秒读一次：$0,6,10,12$（ft/s），共 6 秒。用中点法估路程。\n   答  中点取 $t=1,3,5$，对应 $v$ 约 $3,8,11$。路程 $\\approx(3+8+11)\\times2=44$ ft。区间宽度是 2，别忘了乘。\n6. 判断：$f$ 在 $[a,b]$ 上递减，$L_n$ 是上界还是下界？\n   答  上界。递减时第 $i$ 段的最大值在左端点取到，所以左端点矩形整体盖在上面。$R_n$ 才是下界。判据是 $f'$ 的符号，不是左右。","【一页速记】\n1. 面积没有公式，只有极限。 $A=\\lim\\sum f(x_i^{*})\\Delta x$，前提是 $f$ 连续。\n2. 五步：切 → 取点 → 立矩形 → 求和 → 取极限。 每一步都不能跳。\n3. $\\Delta x=\\dfrac{b-a}{n}$，不是 $\\dfrac1n$。\n4. 上下界看单调性：$f$ 递增时左小右大，$f$ 递减时左大右小。\n5. 同一个和，两种解释：高是函数值就是面积，高是速度就是路程。","【对照表】三种取法对照\n| 取法 | 第 i 个点 | 递增时是 | 递减时是 |\n| --- | --- | --- | --- |\n| 右端点 | $a+i\\Delta x$ | 上界 | 下界 |\n| 左端点 | $a+(i-1)\\Delta x$ | 下界 | 上界 |\n| 中点 | $a+\\left(i-\\tfrac12\\right)\\Delta x$ | 更接近真值 | 更接近真值 |\n中点法比两端都准，误差量级从 $\\dfrac1n$ 降到 $\\dfrac{1}{n^2}$。原因：左右两端的误差方向相反，中点把它们抵消掉了。"];window.__LEARN_META={"head":"我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。","course":"微积分 II","section":"5.1 面积与距离问题"};</script>
 <script>
 (function(){
   var COPY = window.__LEARN_COPY || [];
-  var ACTIONS = {
-    copy: function(t){ return copyToClipboard(t, "已复制"); },
-    ask:  function(t){ return copyToClipboard(t, "已复制，去粘贴给 AI"); }
-  };
+  var META = window.__LEARN_META || {};
+  var CFG = loadCfg();
+
+  // ── 设置：存 localStorage。默认全部为空，不预设任何提示语 ──
+  // includeHead 默认开：教材和章节是复制的上下文，多数时候要带。
+  // prompt 默认空：『请先指出我可能卡住的地方』这类话属于用户偏好，不该内置。
+  function loadCfg(){
+    var d={includeHead:true,intro:"",footer:"我的问题"};
+    try{ var s=localStorage.getItem("learn.copyCfg"); if(s){ var o=JSON.parse(s); if(o&&typeof o==="object"){ for(var k in d){ if(typeof o[k]===typeof d[k]) d[k]=o[k]; } } } }catch(e){}
+    return d;
+  }
+  window.__learnSaveCfg=function(o){ try{ localStorage.setItem("learn.copyCfg", JSON.stringify(o)); }catch(e){} CFG=o; flash("已保存"); };
+  window.__learnCfg=function(){ return CFG; };
+  window.__learnMeta=function(){ return META; };
+
+  // 拼接：抬头（可选）+ 提示语（可选）+ 正文 + 结尾（可选）
+  function compose(idx){
+    var body = COPY[idx] || "";
+    var parts = [];
+    if(CFG.includeHead && META.head) parts.push(META.head);
+    if(CFG.intro){ parts.push(""); parts.push(CFG.intro); }
+    if(parts.length) parts.push("");
+    parts.push(body);
+    if(CFG.footer){ parts.push(""); parts.push(CFG.footer); }
+    return parts.join(String.fromCharCode(10));
+  }
 
   function flash(msg){
     var t=document.querySelector(".toast");
@@ -709,8 +747,6 @@ document.addEventListener("DOMContentLoaded",function(){
     clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove("on"); },1800);
   }
 
-  // 兜底：安全上下文外（file://）navigator.clipboard 是 undefined，
-  // 而双击打开正是这个项目的主要用法，所以降级不是可选项。
   function fallbackBox(text){
     var d=document.createElement("div"); d.className="copybox";
     d.innerHTML="<p>浏览器不允许直接写剪贴板。已全选，按 Ctrl+C 复制。</p>";
@@ -743,85 +779,54 @@ document.addEventListener("DOMContentLoaded",function(){
   }
 
   function closeAll(except){
-    var cards=document.querySelectorAll(".block > :first-child.is-open");
-    for(var i=0;i<cards.length;i++){
-      if(cards[i]!==except) cards[i].classList.remove("is-open");
-    }
+    var bs=document.querySelectorAll(".block.is-open");
+    for(var i=0;i<bs.length;i++){ if(bs[i]!==except) bs[i].classList.remove("is-open"); }
   }
 
-  // 动作按钮：事件委托，先执行动作再取消 class（剪贴板写入是同步发起的，
-  // 不 await 也拿得到写入权，不会因为卡片先滑回去而丢焦点）
+  // 动作按钮：事件委托
   document.addEventListener("click", function(e){
     var btn=e.target.closest && e.target.closest(".tray button");
     if(!btn) return;
     var wrap=btn.closest(".block");
     if(!wrap) return;
     var idx=Number(wrap.getAttribute("data-idx"));
-    var fn=ACTIONS[btn.getAttribute("data-act")];
-    if(fn) fn(COPY[idx]||"");
-    var card=wrap.firstElementChild;
-    if(card) card.classList.remove("is-open");
+    var act=btn.getAttribute("data-act");
+    if(act==="copy") copyToClipboard(compose(idx), "已复制");
+    else if(act==="ask") copyToClipboard(compose(idx), "已复制，去粘贴给 AI");
+    wrap.classList.remove("is-open");
   });
 
-  // ── 移动拖拽磁吸（桌面不启用：那边靠 CSS 悬停） ──
-  var SNAP=26, OPEN=44, drag=null;
-  function isMobile(){ return window.matchMedia("(max-width:860px)").matches; }
-
+  // 点块外关闭
   document.addEventListener("pointerdown", function(e){
-    if(!isMobile()) return;
-    var card=e.target.closest && e.target.closest(".block > :first-child");
-    if(!card) return;
-    // 点交互元素、拖选文字时不要抢
-    if(e.target.closest("summary, a, button")) return;
-    if(window.getSelection && String(getSelection())) return;
-    drag={card:card, x:e.clientX, y:e.clientY, dx:0, axis:null};
-  });
-
-  document.addEventListener("pointermove", function(e){
-    if(!drag) return;
-    drag.dx=e.clientX-drag.x;
-    var dy=e.clientY-drag.y;
-    // 8px 内不判定方向，避免误触；横向要大于纵向 1.4 倍才算滑动
-    if(!drag.axis){
-      if(Math.abs(drag.dx)>8 && Math.abs(drag.dx)>Math.abs(dy)*1.4) drag.axis="x";
-      else if(Math.abs(dy)>8) drag.axis="y";
-    }
-    if(drag.axis!=="x") return;
-    if(e.cancelable) e.preventDefault();   // 判定方向之后才 preventDefault
-    var off=Math.max(-OPEN, Math.min(0, drag.dx));
-    drag.card.style.transition="none";
-    drag.card.style.transform="translateX("+off+"px)";
-  }, {passive:false});
-
-  function endDrag(){
-    if(!drag) return;
-    var card=drag.card;
-    var open = drag.axis==="x" && (drag.dx < -SNAP || card.classList.contains("is-open") && drag.dx > SNAP);
-    card.style.transition=""; card.style.transform="";
-    closeAll(card);
-    card.classList.toggle("is-open", open);
-    if(open) openY=window.scrollY;
-    drag=null;
-  }
-  document.addEventListener("pointerup", endDrag);
-  document.addEventListener("pointercancel", endDrag);
-
-  // 点卡片以外的地方关闭（推开之后不点按钮也算关）
-  document.addEventListener("pointerdown", function(e){
-    if(!isMobile()) return;
-    if(e.target.closest && (e.target.closest(".tray") || e.target.closest(".block > :first-child"))) return;
+    if(e.target.closest && e.target.closest(".block")) return;
     closeAll(null);
   }, true);
 
-  // 推开后滚动超过 120px 自动关：不然卡片会一直歪着。
-  // 基线取「打开那一刻」的 scrollY，不是上一次的 scrollY——
-  // 后者在慢滚时每次增量都小于 120，永远不触发。
+  // ── 开启：桌面靠右缘窄带悬停（纯 CSS），手机靠轻点右缘 ──
+  function isMobile(){ return window.matchMedia("(max-width:860px)").matches; }
+
+  // 手机：点右缘窄带 → 打开（再点一次关闭）
+  document.addEventListener("click", function(e){
+    var edge=e.target.closest && e.target.closest(".edge");
+    if(!edge){
+      if(isMobile()) closeAll(null);
+      return;
+    }
+    var wrap=edge.closest(".block");
+    if(!isMobile()) return;   // 桌面交给 CSS :hover
+    var was=wrap.classList.contains("is-open");
+    closeAll(null);
+    if(!was) wrap.classList.add("is-open");
+  });
+
+  // 滚动超过 160px 自动关（基线取打开那一刻，否则慢滚时增量永远不够）
   var openY=0;
-  document.addEventListener("scroll", function(){
-    if(!isMobile()) return;
-    if(document.querySelector(".block > :first-child.is-open") &&
-       Math.abs(window.scrollY-openY)>120){ closeAll(null); }
-  }, {passive:true, capture:true});
+  document.addEventListener("click", function(e){
+    if(e.target.closest && e.target.closest(".edge")) openY=window.scrollY;
+  }, true);
+  window.addEventListener("scroll", function(){
+    if(document.querySelector(".block.is-open") && Math.abs(window.scrollY-openY)>160) closeAll(null);
+  }, {passive:true});
 
   window.addEventListener("resize", function(){ closeAll(null); });
 })();

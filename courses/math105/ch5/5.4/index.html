@@ -293,111 +293,80 @@ details[open] summary::before{content:"－ "}
 }
 /* ============================================
    Learn · 交互层（Reveal）
-   卡片动作入口：桌面边缘探出 / 移动拖拽磁吸
+   卡片动作入口：右缘窄带触发 → 抽屉从卡片下边缘滑出
 
    为什么单独一层：它改的是 .card 的定位与过渡，不是内容区块的样式。
    必须排在 components.css 之后才能覆盖卡片的 margin 与定位。
    ============================================ */
 
-/* ── 包装层：卡片和动作底板共用一个定位上下文 ── */
-/* 间距只留一处：包装层负责外距，卡片自己的 margin 归零，
-   否则两者叠加会出现 48px 的幽灵间距 */
-.block{position:relative;margin-bottom:24px}
+/* ── 包装层：卡片和抽屉共用一个定位上下文 ── */
+/* 间距只留一处：包装层负责外距，卡片自己的 margin 归零。
+   30px 不是随手取的——抽屉高 30，正好落进这段间隙，不多不少。 */
+.block{position:relative;margin-bottom:38px}
 /* 卡片可能是 <section class="card">，也可能是 <div class="tip">，
-   所以用 :first-child 而不是 .card——否则 tip 类卡片拿不到定位上下文，
-   动作底板会盖在正文上 */
+   所以用 :first-child 而不是 .card——否则 tip 类卡片拿不到定位上下文 */
 .block > :first-child{margin-bottom:0;position:relative;z-index:1}
 
-/* ── 动作底板：桌面从卡片右边缘探出 ── */
-/* 按钮位置固定，只改可见区域（clip-path）。
-   不用 translateX 抽出来——那会在卡片内盖住正文，像贴纸糊上去。 */
+/* ── 抽屉：藏在卡片下边缘之内，打开时向下滑出 ── */
+/* bottom:-30px 让抽屉的顶边正好贴在卡片底边、整体落在下方 30px；
+   translateY(-30px) 再把它整体推回卡片内，被不透明的卡片完全盖住。
+   z-index:0 低于卡片，所以"藏"是几何意义上的藏，不是 opacity 假藏。 */
 .tray{
-  position:absolute;top:24px;right:-22px;width:44px;
-  display:flex;flex-direction:column;gap:6px;z-index:2;
-  clip-path:inset(0 0 0 44px);
-  -webkit-clip-path:inset(0 0 0 44px);
-  transition:clip-path .14s cubic-bezier(.2,.9,.35,1.35);
-  pointer-events:none;
+  position:absolute;right:12px;bottom:-28px;z-index:0;
+  display:flex;gap:8px;align-items:center;
+  transform:translateY(-28px);
+  opacity:0;pointer-events:none;
+  transition:transform .22s cubic-bezier(.2,.9,.3,1.06),opacity .14s linear;
 }
-.block:hover > .tray,
-.block:focus-within > .tray{
-  clip-path:inset(0 0 0 22px);
-  -webkit-clip-path:inset(0 0 0 22px);
-  pointer-events:auto;
-}
-/* 同一时刻只开一张：后面那些一律收起 */
-.block:hover ~ .block > .tray,
-.block:focus-within ~ .block > .tray{
-  clip-path:inset(0 0 0 44px);
-  -webkit-clip-path:inset(0 0 0 44px);
-  pointer-events:none;
-}
+/* 打开的卡片要盖住邻居，否则滑出时会被下一张卡压住 */
+.block.is-open{z-index:20}
+.block.is-open > .tray{transform:translateY(0);opacity:1;pointer-events:auto}
 
 .tray button{
-  width:44px;height:40px;padding:0;
-  background:var(--card);border:2px solid var(--line);
-  border-radius:0 12px 12px 0;       /* 左侧直角：才像从卡片底下长出来 */
+  height:28px;padding:0 13px;
+  background:var(--card);border:2px solid var(--line);border-radius:10px;
   box-shadow:3px 3px 0 var(--line);
-  font:800 12px var(--sans);letter-spacing:.02em;color:var(--ink);
-  cursor:pointer;
+  font:800 13px var(--sans);letter-spacing:.02em;color:var(--ink);
+  cursor:pointer;white-space:nowrap;
   transition:transform .1s,box-shadow .1s,background .1s;
 }
 .tray button:hover{background:var(--primary-bg)}
 .tray button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
 
-/* ── 移动：底板压在卡片下面，卡片左移让位 ── */
-@media (max-width:860px){
-  /* clip 而不是 hidden：hidden 会让 .side 的 sticky 失效 */
-  main{overflow-x:clip}
-
-  .block > :first-child{
-    touch-action:pan-y;               /* 纵向滚动留给浏览器，横向归脚本 */
-    transition:transform .18s cubic-bezier(.2,.8,.3,1.1);
-  }
-  .block > :first-child.is-open{transform:translateX(-44px)}
-  /* 长公式要能自己横滑，否则拖拽把它锁死 */
-  .block .fx,.block .fxblock,.block .tablewrap{touch-action:pan-x}
-
-  .tray{
-    top:2px;bottom:2px;right:2px;width:44px;
-    padding-top:18px;                 /* 第一个按钮对齐正文第一行 */
-    align-items:center;justify-content:flex-start;gap:6px;
-    background:var(--primary-bg);     /* 推开露出的是一条暖橙窄带，不是白洞 */
-    border-radius:0 14px 14px 0;
-    z-index:0;                        /* 压在卡片下面 */
-  }
-  /* 移动端关着时整块不渲染。
-     只设 clip-path:none 的话，底板虽然被卡片盖住（z-index 低），
-     几何上仍压在正文上——测量会报"文字叠在一起"，而且卡片一旦
-     有透明区域就能点到。display 才是真的不占位。 */
-  .block > .tray{
-    display:none;
-    clip-path:none!important;-webkit-clip-path:none!important;
-  }
-  /* 推开时才出现：卡片左移让出右侧 44px，底板正好在那个位置 */
-  .block > :first-child.is-open + .tray{display:flex}
-
-  .tray button{
-    width:40px;height:40px;padding:0;
-    background:var(--card);border:2px solid var(--line);border-radius:10px;
-    box-shadow:2px 2px 0 var(--line);
-    font:800 12px var(--sans);color:var(--ink);
-    display:flex;align-items:center;justify-content:center;
-  }
-  .tray button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--line)}
+/* ── 触发区：卡片「右上方」的一块窄条 ── */
+/* 横向 34px = 卡片内 18px + 卡片外 16px。
+   卡片内那 18px 只吃到右侧内边距（26px）的一部分，不压正文；
+   卡片外那 16px 让鼠标停在卡片外侧右上方也能触发。
+   高度限 150px、贴着上沿：这是「右上方」，不是整条右边。
+   **不再用整张卡 :hover**——那样鼠标随便放都会弹。 */
+.edge{
+  position:absolute;top:8px;right:-16px;width:34px;height:150px;
+  z-index:3;background:transparent;cursor:default;
 }
+/* 只有指针进到这条窄带才展开。edge 在 DOM 里排在 tray 前面，用 ~ 选择器 */
+.edge:hover ~ .tray{transform:translateY(0);opacity:1;pointer-events:auto}
+.edge:hover ~ .tray{-webkit-user-select:none;user-select:none}
+/* 指针进窄带时把整块提到上层，避免被下一张卡盖住 */
+.block:has(.edge:hover){z-index:20}
+
+/* ── 键盘可达 ── */
+.block:focus-within{z-index:20}
+.block:focus-within > .tray{transform:translateY(0);opacity:1;pointer-events:auto}
 
 /* ── 复制反馈 ── */
+/* 放底部不放顶部：iPhone 的灵动岛 + 状态栏会盖住顶部 50–60px。
+   env(safe-area-inset-bottom) 让开 Home 指示条。 */
 .toast{
-  position:fixed;left:50%;top:22px;transform:translate(-50%,-14px);
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
+  transform:translate(-50%,16px);
   background:var(--accent);color:#fff;border:2px solid var(--line);
-  border-radius:999px;padding:9px 20px;font:800 13.5px var(--sans);
+  border-radius:999px;padding:10px 22px;font:800 13.5px var(--sans);
   box-shadow:var(--shadow);z-index:99;opacity:0;
   transition:opacity .18s,transform .18s;pointer-events:none;
 }
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
-/* 复制失败时的兜底文本框：难看，但比无声失败好 */
+/* ── 复制失败兜底 ── */
 .copybox{
   position:fixed;inset:0;margin:auto;width:min(560px,90vw);height:fit-content;
   background:var(--card);border:2px solid var(--line);border-radius:var(--r-lg);
@@ -412,12 +381,42 @@ details[open] summary::before{content:"－ "}
 .copybox button{
   margin-top:12px;background:#fff;border:2px solid var(--line);border-radius:12px;
   padding:9px 20px;font:800 13.5px var(--sans);cursor:pointer;box-shadow:var(--shadow);
-}</style>
+}
+
+/* ── 手机：按钮大一点，手指好点 ── */
+@media (max-width:860px){
+  .block{margin-bottom:42px}
+  .tray{right:8px;bottom:-32px;transform:translateY(-32px)}
+  .block.is-open > .tray{transform:translateY(0)}
+  .block:focus-within > .tray{transform:translateY(0)}
+  .tray button{height:32px;padding:0 15px;font-size:13.5px}
+  .edge{top:6px;right:-12px;width:30px;height:130px}
+}
+
+/* ── 设置入口 ── */
+/* 右栏底部一个低调的文字链；手机上顶栏放一个，右栏本来就隐藏 */
+.railset{
+  display:block;margin-top:14px;text-align:center;font:800 13px var(--sans);
+  color:var(--ink2);text-decoration:none;padding:8px;border-radius:10px;
+}
+.railset:hover{color:var(--accent);background:#fff}
+.mobset{display:none}
+@media (max-width:1180px){
+  .railset{display:none}
+}
+@media (max-width:860px){
+  .mobset{
+    display:inline-block;font:800 13px var(--sans);color:var(--ink2);
+    text-decoration:none;padding:6px 0;
+  }
+}
+</style>
 </head><body>
 <div class="app">
   <aside class="side">
     <a class="brand" href="../../../../index.html" style="text-decoration:none;color:inherit"><span class="dot"></span>Learn</a>
     <div class="grp" style="margin-top:18px">微积分 II</div>
+    <a class="mobset" href="../../../../settings.html">设置</a>
     <div class="grp">第 4 章 导数的应用</div>
       <ul class="tree">
         <li><a href="../../../../courses/math105/ch4/4.9/index.html">4.9 原函数</a></li>
@@ -450,14 +449,16 @@ details[open] summary::before{content:"－ "}
       <span class="pill">6 道自测</span>
       <span class="pill">前置：5.3 微积分基本定理</span>
     </div>
-<div class="block" data-idx="0"><div class="tip"><div class="lbl">一句话</div><p>这节补两块拼图：给<strong>原函数</strong>一个正式记号（不定积分 indefinite integral），再把 FTC2 翻过来念——<strong>变率的积分等于净变化</strong>（净变化定理 Net Change Theorem）。考点是分清你手上算的是哪一个。</p></div><div class="tray" data-for="0">
+<div class="block" data-idx="0"><div class="tip"><div class="lbl">一句话</div><p>这节补两块拼图：给<strong>原函数</strong>一个正式记号（不定积分 indefinite integral），再把 FTC2 翻过来念——<strong>变率的积分等于净变化</strong>（净变化定理 Net Change Theorem）。考点是分清你手上算的是哪一个。</p></div><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="0">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="1"><section class="card">
       <div class="lbl">为什么还要一个新记号</div>
       <p>上一节你已经会用 FTC2：找个原函数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span>，代上下限相减。但「找原函数」本身没有记号，写不成一行式子。</p>
       <p class="sub">反复出现的说法，标准动作就是给它一个符号。这里选 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span>——<strong>长得像定积分，但没有上下限</strong>。这不是巧合：FTC 说的本来就是同一件事的两面。</p><p class="sub">你会卡在哪：两个符号太像，该写 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> 的地方不写，该算出一个数的地方硬塞 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>。</p>
-    </section><div class="tray" data-for="1">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="1">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="2"><section class="card">
@@ -471,14 +472,16 @@ details[open] summary::before{content:"－ "}
       <p class="warnline">
 最要命的一条：<strong>必须带 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span></strong>。求导杀掉了常数，反推时要把位置留出来。漏掉不是小瑕疵，是整题错。
 </p>
-    </section><div class="tray" data-for="2">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="2">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="3"><section class="card">
       <div class="lbl">根本区别</div>
       <p><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3998em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.044em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span> 有上下限，算出来是<strong>一个数</strong>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span> 没有，算出来是<strong>一族函数</strong>。</p>
       <p class="sub">关系只有一条，就是 FTC2：</p><p class="sub"><span class="fxblock"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3998em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.044em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0887em;vertical-align:-0.6997em;"></span><span class="mord"><span class="delimsizing size2">[</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mord"><span class="mord"><span class="delimsizing size2">]</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.389em;"><span style="top:-2.0003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.6029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.6997em;"><span></span></span></span></span></span></span></span></span></span></span></p><p class="sub">方括号是「代上下限再相减」。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> 在这里<strong>自己消掉了</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">b</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mclose">)</span></span></span></span>。所以定积分里写 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> 是<strong>根本没地方放</strong>。</p><p class="sub">你会卡在哪：写出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3648em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.009em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">9</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>，左边却是确定的数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">9</span></span></span></span>。</p>
-    </section><div class="tray" data-for="3">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="3">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="4"><section class="card">
@@ -494,20 +497,23 @@ details[open] summary::before{content:"－ "}
       <p class="warnline">
 速度会变号，<strong>变号的地方必须切开</strong>。不切开拿到的是位移；当成路程——本节最高频的错误。
 </p>
-    </section><div class="tray" data-for="4">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="4">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="5"><section class="card">
       <div class="lbl">本节目标</div>
       <ul class="goals"><li>能说清两个符号的区别，动笔前判断该不该带 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span></li><li>能默写原函数表，并习惯性求导验算</li><li>会用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3998em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.044em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">b</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span> 直接算变化量</li><li>给定 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span>，能分别算出<strong>位移</strong>和<strong>路程</strong></li><li>能把净变化定理套到水库、人口、成本上，说清单位</li></ul>
-    </section><div class="tray" data-for="5">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="5">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="6"><section class="card">
       <div class="lbl">手把手</div>
       <h2>拿到一道积分题的五步</h2>
       <ol class="steps"><li><b>先看有没有上下限</b>有上下限是定积分，结果是<strong>一个数</strong>；没有就是不定积分，结尾<strong>必须 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span></strong>。先判断能省一半错误。</li><li><b>化简</b>被积函数常常不是表里的样子。先展开、做多项式除法、用三角恒等式改写——<strong>能拆成表里有的项就别硬凑</strong>。</li><li><b>逐项查表</b><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">c</span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mord mathnormal">c</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span></span></span></span>，然后一项一项对表。</li><li><b>收尾分支</b>不定积分末尾加一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>；定积分写出<strong>不带 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span></strong> 的原函数代 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">b</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span>；上下限反了先翻再加负号。</li><li><b>验算</b>不定积分求导回去看等不等于被积函数；定积分看符号（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 却积出负数，一定错了）。</li></ol>
-    </section><div class="tray" data-for="6">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="6">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="7"><section class="card">
@@ -522,7 +528,8 @@ details[open] summary::before{content:"－ "}
 </p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="7">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="7">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="8"><section class="card">
@@ -537,7 +544,8 @@ details[open] summary::before{content:"－ "}
 </p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="8">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="8">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="9"><section class="card">
@@ -552,7 +560,8 @@ details[open] summary::before{content:"－ "}
 </p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="9">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="9">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="10"><section class="card">
@@ -589,7 +598,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="10">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="10">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="11"><section class="card">
@@ -604,7 +614,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="11">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="11">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="12"><section class="card">
@@ -621,7 +632,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="12">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="12">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="13"><section class="card">
@@ -638,7 +650,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </p>
         </div></details>
       </div>
-    </section><div class="tray" data-for="13">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="13">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="14"><section class="card pitcard">
@@ -663,7 +676,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         <p style="margin:0 0 2px"><b>6. <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">in</span><span class="mord mathnormal">t</span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span> 当成了别的</b></p>
         <p class="sub">光秃秃一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span>，意思是<strong>被积函数是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span></strong>。所以 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>——不是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>、不是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>。同理 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">5</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">5</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>。</p>
       </div>
-    </section><div class="tray" data-for="14">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="14">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="15"><section class="card">
@@ -693,7 +707,8 @@ c10,0,16.667,-5,20,-15 v-585 v0 v-585 c-2.667,-10,-9.667,-15,-21,-15
 c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v0 v585 h43z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.35em;"><span></span></span></span></span></span></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mord">∣</span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span></span> 什么关系？</div>
         <details><summary>看答案</summary><div class="sol">位移 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0537em;vertical-align:-0.6997em;"></span><span class="mord">−</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size2">[</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1089em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">3</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.485em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight">t</span><span class="mbin mtight">−</span><span class="mord mtight">1</span><span class="mclose mtight"><span class="mclose mtight">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.931em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size2">]</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.354em;"><span style="top:-2.0003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span><span style="top:-3.6029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.6997em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord">−</span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">3</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> 米。全程 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7719em;vertical-align:-0.136em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 不变号，路程 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">3</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> 米。<strong>不变号时两者相等；一旦变号等号失效</strong>——这就是位移和路程分家的全部原因。</div></details>
       </div>
-    </section><div class="tray" data-for="15">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="15">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="16"><section class="card" style="background:var(--accent);border-color:var(--line)">
@@ -701,7 +716,8 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v0 v585 h43z"/></svg></span></span></
       <ul style="list-style:none;margin:0;padding:0">
         <li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> 是<strong>一族函数</strong>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3998em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.044em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span> 是<strong>一个数</strong>。</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>没上下限 → 必须 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>；有上下限 → 不许有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>。</strong></li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)">净变化定理：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3998em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.044em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">b</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span>。<strong>变率积起来就是变化量。</strong></li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>位移 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span></span>，路程 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span></span>。</strong> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span></span></span></span> 变号处必须切开分段。</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)">不像表里就先<strong>展开、除、改写</strong>再查表。这节工具只有表和线性性质。</li>
       </ul>
-    </section><div class="tray" data-for="16">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="16">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
 <div class="block" data-idx="17"><section class="card">
@@ -715,7 +731,8 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v0 v585 h43z"/></svg></span></span></
         </table>
       </div>
       <p class="sub" style="margin-top:12px"><strong>最该警惕的是前两行</strong>：只差一个绝对值，但一个带符号、一个恒非负。凡题目出现「掉头」「来回」，先去找 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>。</p>
-    </section><div class="tray" data-for="17">
+    </section><span class="edge" aria-hidden="true"></span>
+    <div class="tray" data-for="17">
       <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
     </div></div>
   </main>
@@ -726,6 +743,7 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v0 v585 h43z"/></svg></span></span></
       <div class="row"><span>上一节</span><b>5.3</b></div>
       <div class="row"><span>下一节</span><b>5.5</b></div></div>
     <a class="nextbtn" href="../../../../courses/math105/ch5/5.5/index.html">进入下一节 →</a>
+    <a class="railset" href="../../../../settings.html">设置</a>
   </aside>
 </div>
 <script>
@@ -768,14 +786,36 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【一句话】\n\n这节补两块拼图：给原函数一个正式记号（不定积分 indefinite integral），再把 FTC2 翻过来念——变率的积分等于净变化（净变化定理 Net Change Theorem）。考点是分清你手上算的是哪一个。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【为什么】\n\n上一节你已经会用 FTC2：找个原函数 $F$，代上下限相减。但「找原函数」本身没有记号，写不成一行式子。\n\n\n\n反复出现的说法，标准动作就是给它一个符号。这里选 $\\int f(x)\\,dx$——长得像定积分，但没有上下限。这不是巧合：FTC 说的本来就是同一件事的两面。\n\n你会卡在哪：两个符号太像，该写 $+C$ 的地方不写，该算出一个数的地方硬塞 $C$。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【核心公式】不定积分的定义\n$$\\int f(x)\\,dx = F(x) + C \\qquad F'(x) = f(x)$$\n\n$F$ 是 $f$ 的一个原函数 antiderivative，$C$ 是任意常数。右边不是函数，是一整族：$C$ 每取一值得到一条曲线，形状一样、只上下平移。\n\n注意  \n最要命的一条：必须带 $+C$。求导杀掉了常数，反推时要把位置留出来。漏掉不是小瑕疵，是整题错。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【为什么】\n\n$\\int_a^b f(x)\\,dx$ 有上下限，算出来是一个数；$\\int f(x)\\,dx$ 没有，算出来是一族函数。\n\n\n\n关系只有一条，就是 FTC2：\n\n$$\\int_a^b f(x)\\,dx = \\Big[\\int f(x)\\,dx\\Big]_a^b$$\n\n方括号是「代上下限再相减」。$C$ 在这里自己消掉了：$(F(b)+C)-(F(a)+C)$。所以定积分里写 $+C$ 是根本没地方放。\n\n你会卡在哪：写出 $\\int_0^3 x^2\\,dx = 9+C$，左边却是确定的数 $9$。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【核心公式】FTC2 的另一种读法\n$$\\int_a^b F'(x)\\,dx = F(b) - F(a)$$\n\n$F'(x)$ 是变化率 rate of change，$F(b)-F(a)$ 是净变化 net change。所以：变率积起来就是净变化。\n\n注意「净」字：$F$ 可能先涨再跌再涨，但 $F(b)-F(a)$ 只问首尾差多少，中间来回的全抵消。\n\n$$\\int_{t_1}^{t_2} v(t)\\,dt = s(t_2) - s(t_1) \\qquad \\int_{t_1}^{t_2} |v(t)|\\,dt = s_{\\text{total}}$$\n注意  \n速度会变号，变号的地方必须切开。不切开拿到的是位移；当成路程——本节最高频的错误。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【本节目标】\n1. 能说清两个符号的区别，动笔前判断该不该带 $+C$\n2. 能默写原函数表，并习惯性求导验算\n3. 会用 $\\int_a^b F'(x)\\,dx = F(b)-F(a)$ 直接算变化量\n4. 给定 $v(t)$，能分别算出位移和路程\n5. 能把净变化定理套到水库、人口、成本上，说清单位\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【步骤】\n1. 先看有没有上下限  有上下限是定积分，结果是一个数；没有就是不定积分，结尾必须 $+C$。先判断能省一半错误。\n2. 化简  被积函数常常不是表里的样子。先展开、做多项式除法、用三角恒等式改写——能拆成表里有的项就别硬凑。\n3. 逐项查表  $\\int cf=c\\int f$，$\\int(f+g)=\\int f+\\int g$，然后一项一项对表。\n4. 收尾分支  不定积分末尾加一个 $+C$；定积分写出不带 $C$ 的原函数代 $F(b)-F(a)$；上下限反了先翻再加负号。\n5. 验算  不定积分求导回去看等不等于被积函数；定积分看符号（$f>0$ 却积出负数，一定错了）。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 1 · ★ 直接查表\n\n题干\n求 $\\int (10x^4 - 2\\sec^2 x)\\,dx$。\n\n解答\n1. 拆项：  $=10\\int x^4 dx - 2\\int\\sec^2 x\\,dx$。\n2. 查表：  $\\int x^4 dx=\\frac{x^5}{5}$，$\\int\\sec^2 x\\,dx=\\tan x$。\n3. 合并：  $2x^5-2\\tan x+C$。\n4. 验算：  求导得 $10x^4-2\\sec^2 x$，一致。\n\n$$\\int (10x^4 - 2\\sec^2 x)\\,dx = 2x^5 - 2\\tan x + C$$\n\n验算\n\n一个 $C$ 就够，别写 $+C_1+C_2$——两个任意常数加起来还是一个任意常数。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 2 · ★ 先展开再积\n\n题干\n求 $\\int \\frac{(x^2+1)^2}{x^2}\\,dx$。\n\n解答\n1. 展开：  $(x^2+1)^2=x^4+2x^2+1$。\n2. 逐项除：  $=x^2+2+x^{-2}$，三项都是幂函数。\n3. 查表：  $\\int x^2=\\frac{x^3}{3}$，$\\int 2\\,dx=2x$，$\\int x^{-2}dx=-x^{-1}$。\n\n$$\\int \\frac{(x^2+1)^2}{x^2}\\,dx = \\frac{x^3}{3} + 2x - \\frac{1}{x} + C$$\n\n验算\n\n$\\frac{1}{x^2}$ 的原函数是 $-\\frac{1}{x}$，负号常被丢。不是硬记：$\\int x^n dx=\\frac{x^{n+1}}{n+1}$ 在 $n=-2$ 时给出 $\\frac{x^{-1}}{-1}$。$n=-1$ 时这条失效，要单独用 $\\ln|x|$。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 3 · ★★ 用恒等式改写\n\n题干\n求 $\\int \\frac{\\cos\\theta}{\\sin^2\\theta}\\,d\\theta$。\n\n解答\n1. 拆因子：  $=\\frac{1}{\\sin\\theta}\\cdot\\frac{\\cos\\theta}{\\sin\\theta}$。\n2. 换标准形：  $=\\csc\\theta\\cot\\theta$。\n3. 查表：  $\\int\\csc\\theta\\cot\\theta\\,d\\theta=-\\csc\\theta+C$。\n\n$$\\int \\frac{\\cos\\theta}{\\sin^2\\theta}\\,d\\theta = -\\csc\\theta + C$$\n\n验算\n\n验算：$(-\\csc\\theta)'=\\csc\\theta\\cot\\theta$。通用动作是先改写再查表——表只有十几条，恒等式把无穷多种长相归到那十几条上。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 4 · ★★ 混合三种类型\n\n题干\n求 $\\int \\left(\\frac{3}{x}-2e^x+\\sqrt{x}\\right)dx$。\n\n解答\n1. 拆三项：  每项对应表里一条。\n2. 逐项：  $\\int\\frac{3}{x}dx=3\\ln|x|$；$\\int 2e^x dx=2e^x$；$\\int x^{1/2}dx=\\frac{2}{3}x^{3/2}$。\n3. 收尾：  三项相加，末尾只写一个 $+C$。\n\n$$\\int \\left(\\frac{3}{x} - 2e^x + \\sqrt{x}\\right)dx = 3\\ln|x| - 2e^x + \\frac{2}{3}x^{3/2} + C$$\n\n验算\n\n绝对值不能丢：是 $\\ln|x|$ 不是 $\\ln x$。因为 $\\ln x$ 只在 $x>0$ 有定义，而 $\\frac{1}{x}$ 在 $x<0$ 上也好好的。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 5 · ★★ 定积分不带 C\n\n题干\n计算 $\\int_0^3 (x^3-6x)\\,dx$，并解释结果为什么是负的。\n\n解答\n1. 找原函数：  $F(x)=\\frac{x^4}{4}-3x^2$，不写 $C$。\n2. 代上限：  $F(3)=\\frac{81}{4}-27=-\\frac{27}{4}$。\n3. 代下限再减：  $F(0)=0$，得 $-6.75$。\n\n$$\\int_0^3 (x^3 - 6x)\\,dx = -\\frac{27}{4} = -6.75$$\n\n验算\n\n负数是正常的：$x^3-6x$ 在 $[0,3]$ 上大部分取负，定积分算的是净面积（正的减负的），不是面积。这也说明为什么定积分不带 $C$。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 6 · ★★★ 位移还是路程\n\n题干\n\n质点沿直线运动，$v(t)=t^2-t-6$（米/秒）。求 $1\\le t\\le 4$ 的 (a) 位移 displacement (b) 路程 distance。\n\n\n解答\n1. 找变号点：  $v=(t-3)(t+2)$，$[1,3]$ 上 $v\\le0$，$[3,4]$ 上 $v\\ge0$。掉头在 $t=3$。\n2. 位移直接积：  $\\int_1^4(t^2-t-6)dt=\\left[\\frac{t^3}{3}-\\frac{t^2}{2}-6t\\right]_1^4=-\\frac{32}{3}+\\frac{37}{6}=-\\frac{9}{2}$。\n3. 路程分段：  $\\int_1^3(-v)dt=\\frac{22}{3}$；$\\int_3^4 v\\,dt=\\frac{17}{6}$。\n4. 相加：  $\\frac{22}{3}+\\frac{17}{6}=\\frac{61}{6}\\approx10.17$ 米。\n\n$$\\int_1^4 v(t)\\,dt = -\\frac{9}{2} = -4.5\\ \\text{m}$$\n$$\\int_1^4 |v(t)|\\,dt = \\frac{61}{6} \\approx 10.17\\ \\text{m}$$\n\n验算\n\n差这么远，就因为中间掉了一次头：位移只问首尾（终点在起点左边 $4.5$ 米），路程问实际走了多少。判据不是「$v$ 看起来正不正」，而是「$v$ 有没有变号」。 全程同号时路程等于位移的绝对值，一变号就分家。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【例题】例题 7 · ★★★ 水库：净变化和最高点不是一回事\n\n题干\n\n水库水量的变化率 $V'(t)=200-40t$（立方米/小时）。(a) 求前 $6$ 小时的净变化；(b) 这 $6$ 小时里水量何时最多，比开始时多多少？\n\n\n解答\n1. 净变化：  $\\int_0^6(200-40t)dt=\\left[200t-20t^2\\right]_0^6=480$ 立方米。\n2. 找转折点：  $V'=0$ 给 $t=5$：$t5$ 在跌。\n3. 最高点：  $V(5)-V(0)=\\int_0^5(200-40t)dt=500$ 立方米。\n4. 对照：  第 5 到 6 小时回落：$\\int_5^6 V'\\,dt=480-500=-20$。\n\n$$\\int_0^6 V'(t)\\,dt = 480\\ \\text{m}^3 \\qquad \\int_0^5 V'(t)\\,dt = 500\\ \\text{m}^3$$\n\n验算\n\n480 和 500 不矛盾：净变化只看首尾两刻，最高点看整条曲线。「净」这个字就在提醒你——中间走的回头路不算。\n\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【坑】六个常见错误\n1. 不定积分忘了 $+C$\n   $\\int x^2 dx=\\frac{x^3}{3}$——错，是 $\\frac{x^3}{3}+C$。给的是一整族函数，不写 $C$ 等于只交出一个答案。\n2. 定积分里还带着 $+C$\n   $\\int_0^3 x^2 dx=9+C$——这个 $C$ 没有意义，$(F(b)+C)-(F(a)+C)$ 里它自己消掉了。看到上下限，结尾就不许有 $C$。\n3. 把位移当成了路程\n   $v$ 变号时 $\\int_a^b v\\,dt$ 给的是位移（可负可为 $0$）。路程要 $\\int|v|dt$，且必须先找 $v=0$ 的点分段。套个绝对值符号只是写法，不是算法。\n4. $int_a^a$ 算成了非零数\n   $\\int_a^a f\\,dx=0$，因为 $F(a)-F(a)=0$。有人和不定积分搞混写成一个 $C$——上下限一样，结果一定是 $0$。\n5. 上下限反过来忘了变号\n   $\\int_b^a f\\,dx=-\\int_a^b f\\,dx$。规则只有一句：换上下限，添负号。\n6. $int dx$ 当成了别的\n   光秃秃一个 $dx$，意思是被积函数是 $1$。所以 $\\int dx=x+C$——不是 $1$、不是 $0$。同理 $\\int 5\\,dx=5x+C$。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【自测】\n1. 求 $\\int\\left(4x^3-\\frac{3}{x}+2e^x\\right)dx$。\n   答  逐项：$\\int 4x^3=x^4$，$\\int\\frac{3}{x}=3\\ln|x|$，$\\int 2e^x=2e^x$。答案 $x^4-3\\ln|x|+2e^x+C$。三个扣分点：绝对值、$e^x$ 原函数不变、末尾的 $C$。\n2. 已知 $\\int_0^3 f(x)\\,dx=5$，求 $\\int_3^0 f\\,dx$ 和 $\\int_0^3 5f\\,dx$。\n   答  第一个 $-5$：换上下限添负号。第二个 $25$：常数提到号外。两题都不需要知道 $f$ 长什么样，只用到积分性质。\n3. 粒子速度 $v(t)=3t^2-12$（米/秒），求 $0\\le t\\le3$ 的位移和路程。\n   答  位移 $=\\left[t^3-12t\\right]_0^3=27-36=-9$ 米。$v=0$ 在 $t=2$；$\\int_0^2=-16$，$\\int_2^3=7$。路程 $=16+7=23$ 米。差别全在那次掉头。\n4. 某城市人口增长率 $n'(t)=1200-60t$（人/年）。求前 $10$ 年人口的净变化。\n   答  $\\int_0^{10}(1200-60t)dt=\\left[1200t-30t^2\\right]_0^{10}=9000$ 人。这十年增长率始终为正（$n'=0$ 要到 $t=20$），所以净变化就是涨了 9000。先确认变号点落没落在区间内。\n5. 边际成本 $C'(x)=0.06x+20$（元/件）。产量从 $100$ 件增到 $200$ 件，成本增加多少？\n   答  $\\int_{100}^{200}(0.06x+20)dx=\\left[0.03x^2+20x\\right]_{100}^{200}=5200-2300=2900$ 元。这里的「率」是对产量求导，不是对时间——净变化定理不挑自变量。\n6. 若 $v(t)=-(t-1)^2$，求 $0\\le t\\le2$ 的位移和路程。并问：$v$ 不变号时 $\\left|\\int v\\,dt\\right|$ 和 $\\int|v|dt$ 什么关系？\n   答  位移 $=-\\left[\\frac{(t-1)^3}{3}\\right]_0^2=-\\frac23$ 米。全程 $v\\le0$ 不变号，路程 $=\\frac23$ 米。不变号时两者相等；一旦变号等号失效——这就是位移和路程分家的全部原因。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【一页速记】\n1. $\\int f(x)\\,dx=F(x)+C$ 是一族函数；$\\int_a^b f(x)\\,dx$ 是一个数。\n2. 没上下限 → 必须 $+C$；有上下限 → 不许有 $C$。\n3. 净变化定理：$\\int_a^b F'(x)\\,dx=F(b)-F(a)$。变率积起来就是变化量。\n4. 位移 $=\\int v\\,dt$，路程 $=\\int|v|\\,dt$。 $v$ 变号处必须切开分段。\n5. 不像表里就先展开、除、改写再查表。这节工具只有表和线性性质。\n────────\n\n我的问题\n","我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。\n\n下面这张卡片来自我的导学案。请就它回答，不要直接给最终答案，先指出我可能卡住的地方。\n\n────────\n【对照表】同一个定理，六种说法\n| 题目给的是 | 积分出来是 | 符号要注意 |\n| --- | --- | --- |\n| 速度 v(t) | 位移 | 可以为负，也可以为 0 |\n| 速率 |v(t)| | 路程 | 恒非负，要先分段 |\n| 人口增长率 n'(t) | 人口的净变化 | 出生减死亡，两头都算 |\n| 水库流入率 V'(t) | 水量的变化 | 先涨后跌也照样是净变化 |\n| 边际成本 C'(x) | 成本的增加量 | 自变量是产量，不是时间 |\n| 功率 P(t) | 消耗的电能 | 功率乘时间，单位是千瓦时 |\n最该警惕的是前两行：只差一个绝对值，但一个带符号、一个恒非负。凡题目出现「掉头」「来回」，先去找 $v=0$。\n────────\n\n我的问题\n"];</script>
+<script>window.__LEARN_COPY=["【一句话】\n\n这节补两块拼图：给原函数一个正式记号（不定积分 indefinite integral），再把 FTC2 翻过来念——变率的积分等于净变化（净变化定理 Net Change Theorem）。考点是分清你手上算的是哪一个。\n","【为什么】\n\n上一节你已经会用 FTC2：找个原函数 $F$，代上下限相减。但「找原函数」本身没有记号，写不成一行式子。\n\n\n\n反复出现的说法，标准动作就是给它一个符号。这里选 $\\int f(x)\\,dx$——长得像定积分，但没有上下限。这不是巧合：FTC 说的本来就是同一件事的两面。\n\n你会卡在哪：两个符号太像，该写 $+C$ 的地方不写，该算出一个数的地方硬塞 $C$。\n","【核心公式】不定积分的定义\n$$\\int f(x)\\,dx = F(x) + C \\qquad F'(x) = f(x)$$\n\n$F$ 是 $f$ 的一个原函数 antiderivative，$C$ 是任意常数。右边不是函数，是一整族：$C$ 每取一值得到一条曲线，形状一样、只上下平移。\n\n注意  \n最要命的一条：必须带 $+C$。求导杀掉了常数，反推时要把位置留出来。漏掉不是小瑕疵，是整题错。\n","【为什么】\n\n$\\int_a^b f(x)\\,dx$ 有上下限，算出来是一个数；$\\int f(x)\\,dx$ 没有，算出来是一族函数。\n\n\n\n关系只有一条，就是 FTC2：\n\n$$\\int_a^b f(x)\\,dx = \\Big[\\int f(x)\\,dx\\Big]_a^b$$\n\n方括号是「代上下限再相减」。$C$ 在这里自己消掉了：$(F(b)+C)-(F(a)+C)$。所以定积分里写 $+C$ 是根本没地方放。\n\n你会卡在哪：写出 $\\int_0^3 x^2\\,dx = 9+C$，左边却是确定的数 $9$。\n","【核心公式】FTC2 的另一种读法\n$$\\int_a^b F'(x)\\,dx = F(b) - F(a)$$\n\n$F'(x)$ 是变化率 rate of change，$F(b)-F(a)$ 是净变化 net change。所以：变率积起来就是净变化。\n\n注意「净」字：$F$ 可能先涨再跌再涨，但 $F(b)-F(a)$ 只问首尾差多少，中间来回的全抵消。\n\n$$\\int_{t_1}^{t_2} v(t)\\,dt = s(t_2) - s(t_1) \\qquad \\int_{t_1}^{t_2} |v(t)|\\,dt = s_{\\text{total}}$$\n注意  \n速度会变号，变号的地方必须切开。不切开拿到的是位移；当成路程——本节最高频的错误。\n","【本节目标】\n1. 能说清两个符号的区别，动笔前判断该不该带 $+C$\n2. 能默写原函数表，并习惯性求导验算\n3. 会用 $\\int_a^b F'(x)\\,dx = F(b)-F(a)$ 直接算变化量\n4. 给定 $v(t)$，能分别算出位移和路程\n5. 能把净变化定理套到水库、人口、成本上，说清单位","【步骤】\n1. 先看有没有上下限  有上下限是定积分，结果是一个数；没有就是不定积分，结尾必须 $+C$。先判断能省一半错误。\n2. 化简  被积函数常常不是表里的样子。先展开、做多项式除法、用三角恒等式改写——能拆成表里有的项就别硬凑。\n3. 逐项查表  $\\int cf=c\\int f$，$\\int(f+g)=\\int f+\\int g$，然后一项一项对表。\n4. 收尾分支  不定积分末尾加一个 $+C$；定积分写出不带 $C$ 的原函数代 $F(b)-F(a)$；上下限反了先翻再加负号。\n5. 验算  不定积分求导回去看等不等于被积函数；定积分看符号（$f>0$ 却积出负数，一定错了）。","【例题】例题 1 · ★ 直接查表\n\n题干\n求 $\\int (10x^4 - 2\\sec^2 x)\\,dx$。\n\n解答\n1. 拆项：  $=10\\int x^4 dx - 2\\int\\sec^2 x\\,dx$。\n2. 查表：  $\\int x^4 dx=\\frac{x^5}{5}$，$\\int\\sec^2 x\\,dx=\\tan x$。\n3. 合并：  $2x^5-2\\tan x+C$。\n4. 验算：  求导得 $10x^4-2\\sec^2 x$，一致。\n\n$$\\int (10x^4 - 2\\sec^2 x)\\,dx = 2x^5 - 2\\tan x + C$$\n\n验算\n\n一个 $C$ 就够，别写 $+C_1+C_2$——两个任意常数加起来还是一个任意常数。\n","【例题】例题 2 · ★ 先展开再积\n\n题干\n求 $\\int \\frac{(x^2+1)^2}{x^2}\\,dx$。\n\n解答\n1. 展开：  $(x^2+1)^2=x^4+2x^2+1$。\n2. 逐项除：  $=x^2+2+x^{-2}$，三项都是幂函数。\n3. 查表：  $\\int x^2=\\frac{x^3}{3}$，$\\int 2\\,dx=2x$，$\\int x^{-2}dx=-x^{-1}$。\n\n$$\\int \\frac{(x^2+1)^2}{x^2}\\,dx = \\frac{x^3}{3} + 2x - \\frac{1}{x} + C$$\n\n验算\n\n$\\frac{1}{x^2}$ 的原函数是 $-\\frac{1}{x}$，负号常被丢。不是硬记：$\\int x^n dx=\\frac{x^{n+1}}{n+1}$ 在 $n=-2$ 时给出 $\\frac{x^{-1}}{-1}$。$n=-1$ 时这条失效，要单独用 $\\ln|x|$。\n","【例题】例题 3 · ★★ 用恒等式改写\n\n题干\n求 $\\int \\frac{\\cos\\theta}{\\sin^2\\theta}\\,d\\theta$。\n\n解答\n1. 拆因子：  $=\\frac{1}{\\sin\\theta}\\cdot\\frac{\\cos\\theta}{\\sin\\theta}$。\n2. 换标准形：  $=\\csc\\theta\\cot\\theta$。\n3. 查表：  $\\int\\csc\\theta\\cot\\theta\\,d\\theta=-\\csc\\theta+C$。\n\n$$\\int \\frac{\\cos\\theta}{\\sin^2\\theta}\\,d\\theta = -\\csc\\theta + C$$\n\n验算\n\n验算：$(-\\csc\\theta)'=\\csc\\theta\\cot\\theta$。通用动作是先改写再查表——表只有十几条，恒等式把无穷多种长相归到那十几条上。\n","【例题】例题 4 · ★★ 混合三种类型\n\n题干\n求 $\\int \\left(\\frac{3}{x}-2e^x+\\sqrt{x}\\right)dx$。\n\n解答\n1. 拆三项：  每项对应表里一条。\n2. 逐项：  $\\int\\frac{3}{x}dx=3\\ln|x|$；$\\int 2e^x dx=2e^x$；$\\int x^{1/2}dx=\\frac{2}{3}x^{3/2}$。\n3. 收尾：  三项相加，末尾只写一个 $+C$。\n\n$$\\int \\left(\\frac{3}{x} - 2e^x + \\sqrt{x}\\right)dx = 3\\ln|x| - 2e^x + \\frac{2}{3}x^{3/2} + C$$\n\n验算\n\n绝对值不能丢：是 $\\ln|x|$ 不是 $\\ln x$。因为 $\\ln x$ 只在 $x>0$ 有定义，而 $\\frac{1}{x}$ 在 $x<0$ 上也好好的。\n","【例题】例题 5 · ★★ 定积分不带 C\n\n题干\n计算 $\\int_0^3 (x^3-6x)\\,dx$，并解释结果为什么是负的。\n\n解答\n1. 找原函数：  $F(x)=\\frac{x^4}{4}-3x^2$，不写 $C$。\n2. 代上限：  $F(3)=\\frac{81}{4}-27=-\\frac{27}{4}$。\n3. 代下限再减：  $F(0)=0$，得 $-6.75$。\n\n$$\\int_0^3 (x^3 - 6x)\\,dx = -\\frac{27}{4} = -6.75$$\n\n验算\n\n负数是正常的：$x^3-6x$ 在 $[0,3]$ 上大部分取负，定积分算的是净面积（正的减负的），不是面积。这也说明为什么定积分不带 $C$。\n","【例题】例题 6 · ★★★ 位移还是路程\n\n题干\n\n质点沿直线运动，$v(t)=t^2-t-6$（米/秒）。求 $1\\le t\\le 4$ 的 (a) 位移 displacement (b) 路程 distance。\n\n\n解答\n1. 找变号点：  $v=(t-3)(t+2)$，$[1,3]$ 上 $v\\le0$，$[3,4]$ 上 $v\\ge0$。掉头在 $t=3$。\n2. 位移直接积：  $\\int_1^4(t^2-t-6)dt=\\left[\\frac{t^3}{3}-\\frac{t^2}{2}-6t\\right]_1^4=-\\frac{32}{3}+\\frac{37}{6}=-\\frac{9}{2}$。\n3. 路程分段：  $\\int_1^3(-v)dt=\\frac{22}{3}$；$\\int_3^4 v\\,dt=\\frac{17}{6}$。\n4. 相加：  $\\frac{22}{3}+\\frac{17}{6}=\\frac{61}{6}\\approx10.17$ 米。\n\n$$\\int_1^4 v(t)\\,dt = -\\frac{9}{2} = -4.5\\ \\text{m}$$\n$$\\int_1^4 |v(t)|\\,dt = \\frac{61}{6} \\approx 10.17\\ \\text{m}$$\n\n验算\n\n差这么远，就因为中间掉了一次头：位移只问首尾（终点在起点左边 $4.5$ 米），路程问实际走了多少。判据不是「$v$ 看起来正不正」，而是「$v$ 有没有变号」。 全程同号时路程等于位移的绝对值，一变号就分家。\n","【例题】例题 7 · ★★★ 水库：净变化和最高点不是一回事\n\n题干\n\n水库水量的变化率 $V'(t)=200-40t$（立方米/小时）。(a) 求前 $6$ 小时的净变化；(b) 这 $6$ 小时里水量何时最多，比开始时多多少？\n\n\n解答\n1. 净变化：  $\\int_0^6(200-40t)dt=\\left[200t-20t^2\\right]_0^6=480$ 立方米。\n2. 找转折点：  $V'=0$ 给 $t=5$：$t5$ 在跌。\n3. 最高点：  $V(5)-V(0)=\\int_0^5(200-40t)dt=500$ 立方米。\n4. 对照：  第 5 到 6 小时回落：$\\int_5^6 V'\\,dt=480-500=-20$。\n\n$$\\int_0^6 V'(t)\\,dt = 480\\ \\text{m}^3 \\qquad \\int_0^5 V'(t)\\,dt = 500\\ \\text{m}^3$$\n\n验算\n\n480 和 500 不矛盾：净变化只看首尾两刻，最高点看整条曲线。「净」这个字就在提醒你——中间走的回头路不算。\n","【坑】六个常见错误\n1. 不定积分忘了 $+C$\n   $\\int x^2 dx=\\frac{x^3}{3}$——错，是 $\\frac{x^3}{3}+C$。给的是一整族函数，不写 $C$ 等于只交出一个答案。\n2. 定积分里还带着 $+C$\n   $\\int_0^3 x^2 dx=9+C$——这个 $C$ 没有意义，$(F(b)+C)-(F(a)+C)$ 里它自己消掉了。看到上下限，结尾就不许有 $C$。\n3. 把位移当成了路程\n   $v$ 变号时 $\\int_a^b v\\,dt$ 给的是位移（可负可为 $0$）。路程要 $\\int|v|dt$，且必须先找 $v=0$ 的点分段。套个绝对值符号只是写法，不是算法。\n4. $int_a^a$ 算成了非零数\n   $\\int_a^a f\\,dx=0$，因为 $F(a)-F(a)=0$。有人和不定积分搞混写成一个 $C$——上下限一样，结果一定是 $0$。\n5. 上下限反过来忘了变号\n   $\\int_b^a f\\,dx=-\\int_a^b f\\,dx$。规则只有一句：换上下限，添负号。\n6. $int dx$ 当成了别的\n   光秃秃一个 $dx$，意思是被积函数是 $1$。所以 $\\int dx=x+C$——不是 $1$、不是 $0$。同理 $\\int 5\\,dx=5x+C$。","【自测】\n1. 求 $\\int\\left(4x^3-\\frac{3}{x}+2e^x\\right)dx$。\n   答  逐项：$\\int 4x^3=x^4$，$\\int\\frac{3}{x}=3\\ln|x|$，$\\int 2e^x=2e^x$。答案 $x^4-3\\ln|x|+2e^x+C$。三个扣分点：绝对值、$e^x$ 原函数不变、末尾的 $C$。\n2. 已知 $\\int_0^3 f(x)\\,dx=5$，求 $\\int_3^0 f\\,dx$ 和 $\\int_0^3 5f\\,dx$。\n   答  第一个 $-5$：换上下限添负号。第二个 $25$：常数提到号外。两题都不需要知道 $f$ 长什么样，只用到积分性质。\n3. 粒子速度 $v(t)=3t^2-12$（米/秒），求 $0\\le t\\le3$ 的位移和路程。\n   答  位移 $=\\left[t^3-12t\\right]_0^3=27-36=-9$ 米。$v=0$ 在 $t=2$；$\\int_0^2=-16$，$\\int_2^3=7$。路程 $=16+7=23$ 米。差别全在那次掉头。\n4. 某城市人口增长率 $n'(t)=1200-60t$（人/年）。求前 $10$ 年人口的净变化。\n   答  $\\int_0^{10}(1200-60t)dt=\\left[1200t-30t^2\\right]_0^{10}=9000$ 人。这十年增长率始终为正（$n'=0$ 要到 $t=20$），所以净变化就是涨了 9000。先确认变号点落没落在区间内。\n5. 边际成本 $C'(x)=0.06x+20$（元/件）。产量从 $100$ 件增到 $200$ 件，成本增加多少？\n   答  $\\int_{100}^{200}(0.06x+20)dx=\\left[0.03x^2+20x\\right]_{100}^{200}=5200-2300=2900$ 元。这里的「率」是对产量求导，不是对时间——净变化定理不挑自变量。\n6. 若 $v(t)=-(t-1)^2$，求 $0\\le t\\le2$ 的位移和路程。并问：$v$ 不变号时 $\\left|\\int v\\,dt\\right|$ 和 $\\int|v|dt$ 什么关系？\n   答  位移 $=-\\left[\\frac{(t-1)^3}{3}\\right]_0^2=-\\frac23$ 米。全程 $v\\le0$ 不变号，路程 $=\\frac23$ 米。不变号时两者相等；一旦变号等号失效——这就是位移和路程分家的全部原因。","【一页速记】\n1. $\\int f(x)\\,dx=F(x)+C$ 是一族函数；$\\int_a^b f(x)\\,dx$ 是一个数。\n2. 没上下限 → 必须 $+C$；有上下限 → 不许有 $C$。\n3. 净变化定理：$\\int_a^b F'(x)\\,dx=F(b)-F(a)$。变率积起来就是变化量。\n4. 位移 $=\\int v\\,dt$，路程 $=\\int|v|\\,dt$。 $v$ 变号处必须切开分段。\n5. 不像表里就先展开、除、改写再查表。这节工具只有表和线性性质。","【对照表】同一个定理，六种说法\n| 题目给的是 | 积分出来是 | 符号要注意 |\n| --- | --- | --- |\n| 速度 v(t) | 位移 | 可以为负，也可以为 0 |\n| 速率 |v(t)| | 路程 | 恒非负，要先分段 |\n| 人口增长率 n'(t) | 人口的净变化 | 出生减死亡，两头都算 |\n| 水库流入率 V'(t) | 水量的变化 | 先涨后跌也照样是净变化 |\n| 边际成本 C'(x) | 成本的增加量 | 自变量是产量，不是时间 |\n| 功率 P(t) | 消耗的电能 | 功率乘时间，单位是千瓦时 |\n最该警惕的是前两行：只差一个绝对值，但一个带符号、一个恒非负。凡题目出现「掉头」「来回」，先去找 $v=0$。"];window.__LEARN_META={"head":"我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。","course":"微积分 II","section":"5.4 不定积分与净变化定理"};</script>
 <script>
 (function(){
   var COPY = window.__LEARN_COPY || [];
-  var ACTIONS = {
-    copy: function(t){ return copyToClipboard(t, "已复制"); },
-    ask:  function(t){ return copyToClipboard(t, "已复制，去粘贴给 AI"); }
-  };
+  var META = window.__LEARN_META || {};
+  var CFG = loadCfg();
+
+  // ── 设置：存 localStorage。默认全部为空，不预设任何提示语 ──
+  // includeHead 默认开：教材和章节是复制的上下文，多数时候要带。
+  // prompt 默认空：『请先指出我可能卡住的地方』这类话属于用户偏好，不该内置。
+  function loadCfg(){
+    var d={includeHead:true,intro:"",footer:"我的问题"};
+    try{ var s=localStorage.getItem("learn.copyCfg"); if(s){ var o=JSON.parse(s); if(o&&typeof o==="object"){ for(var k in d){ if(typeof o[k]===typeof d[k]) d[k]=o[k]; } } } }catch(e){}
+    return d;
+  }
+  window.__learnSaveCfg=function(o){ try{ localStorage.setItem("learn.copyCfg", JSON.stringify(o)); }catch(e){} CFG=o; flash("已保存"); };
+  window.__learnCfg=function(){ return CFG; };
+  window.__learnMeta=function(){ return META; };
+
+  // 拼接：抬头（可选）+ 提示语（可选）+ 正文 + 结尾（可选）
+  function compose(idx){
+    var body = COPY[idx] || "";
+    var parts = [];
+    if(CFG.includeHead && META.head) parts.push(META.head);
+    if(CFG.intro){ parts.push(""); parts.push(CFG.intro); }
+    if(parts.length) parts.push("");
+    parts.push(body);
+    if(CFG.footer){ parts.push(""); parts.push(CFG.footer); }
+    return parts.join(String.fromCharCode(10));
+  }
 
   function flash(msg){
     var t=document.querySelector(".toast");
@@ -784,8 +824,6 @@ document.addEventListener("DOMContentLoaded",function(){
     clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove("on"); },1800);
   }
 
-  // 兜底：安全上下文外（file://）navigator.clipboard 是 undefined，
-  // 而双击打开正是这个项目的主要用法，所以降级不是可选项。
   function fallbackBox(text){
     var d=document.createElement("div"); d.className="copybox";
     d.innerHTML="<p>浏览器不允许直接写剪贴板。已全选，按 Ctrl+C 复制。</p>";
@@ -818,85 +856,54 @@ document.addEventListener("DOMContentLoaded",function(){
   }
 
   function closeAll(except){
-    var cards=document.querySelectorAll(".block > :first-child.is-open");
-    for(var i=0;i<cards.length;i++){
-      if(cards[i]!==except) cards[i].classList.remove("is-open");
-    }
+    var bs=document.querySelectorAll(".block.is-open");
+    for(var i=0;i<bs.length;i++){ if(bs[i]!==except) bs[i].classList.remove("is-open"); }
   }
 
-  // 动作按钮：事件委托，先执行动作再取消 class（剪贴板写入是同步发起的，
-  // 不 await 也拿得到写入权，不会因为卡片先滑回去而丢焦点）
+  // 动作按钮：事件委托
   document.addEventListener("click", function(e){
     var btn=e.target.closest && e.target.closest(".tray button");
     if(!btn) return;
     var wrap=btn.closest(".block");
     if(!wrap) return;
     var idx=Number(wrap.getAttribute("data-idx"));
-    var fn=ACTIONS[btn.getAttribute("data-act")];
-    if(fn) fn(COPY[idx]||"");
-    var card=wrap.firstElementChild;
-    if(card) card.classList.remove("is-open");
+    var act=btn.getAttribute("data-act");
+    if(act==="copy") copyToClipboard(compose(idx), "已复制");
+    else if(act==="ask") copyToClipboard(compose(idx), "已复制，去粘贴给 AI");
+    wrap.classList.remove("is-open");
   });
 
-  // ── 移动拖拽磁吸（桌面不启用：那边靠 CSS 悬停） ──
-  var SNAP=26, OPEN=44, drag=null;
-  function isMobile(){ return window.matchMedia("(max-width:860px)").matches; }
-
+  // 点块外关闭
   document.addEventListener("pointerdown", function(e){
-    if(!isMobile()) return;
-    var card=e.target.closest && e.target.closest(".block > :first-child");
-    if(!card) return;
-    // 点交互元素、拖选文字时不要抢
-    if(e.target.closest("summary, a, button")) return;
-    if(window.getSelection && String(getSelection())) return;
-    drag={card:card, x:e.clientX, y:e.clientY, dx:0, axis:null};
-  });
-
-  document.addEventListener("pointermove", function(e){
-    if(!drag) return;
-    drag.dx=e.clientX-drag.x;
-    var dy=e.clientY-drag.y;
-    // 8px 内不判定方向，避免误触；横向要大于纵向 1.4 倍才算滑动
-    if(!drag.axis){
-      if(Math.abs(drag.dx)>8 && Math.abs(drag.dx)>Math.abs(dy)*1.4) drag.axis="x";
-      else if(Math.abs(dy)>8) drag.axis="y";
-    }
-    if(drag.axis!=="x") return;
-    if(e.cancelable) e.preventDefault();   // 判定方向之后才 preventDefault
-    var off=Math.max(-OPEN, Math.min(0, drag.dx));
-    drag.card.style.transition="none";
-    drag.card.style.transform="translateX("+off+"px)";
-  }, {passive:false});
-
-  function endDrag(){
-    if(!drag) return;
-    var card=drag.card;
-    var open = drag.axis==="x" && (drag.dx < -SNAP || card.classList.contains("is-open") && drag.dx > SNAP);
-    card.style.transition=""; card.style.transform="";
-    closeAll(card);
-    card.classList.toggle("is-open", open);
-    if(open) openY=window.scrollY;
-    drag=null;
-  }
-  document.addEventListener("pointerup", endDrag);
-  document.addEventListener("pointercancel", endDrag);
-
-  // 点卡片以外的地方关闭（推开之后不点按钮也算关）
-  document.addEventListener("pointerdown", function(e){
-    if(!isMobile()) return;
-    if(e.target.closest && (e.target.closest(".tray") || e.target.closest(".block > :first-child"))) return;
+    if(e.target.closest && e.target.closest(".block")) return;
     closeAll(null);
   }, true);
 
-  // 推开后滚动超过 120px 自动关：不然卡片会一直歪着。
-  // 基线取「打开那一刻」的 scrollY，不是上一次的 scrollY——
-  // 后者在慢滚时每次增量都小于 120，永远不触发。
+  // ── 开启：桌面靠右缘窄带悬停（纯 CSS），手机靠轻点右缘 ──
+  function isMobile(){ return window.matchMedia("(max-width:860px)").matches; }
+
+  // 手机：点右缘窄带 → 打开（再点一次关闭）
+  document.addEventListener("click", function(e){
+    var edge=e.target.closest && e.target.closest(".edge");
+    if(!edge){
+      if(isMobile()) closeAll(null);
+      return;
+    }
+    var wrap=edge.closest(".block");
+    if(!isMobile()) return;   // 桌面交给 CSS :hover
+    var was=wrap.classList.contains("is-open");
+    closeAll(null);
+    if(!was) wrap.classList.add("is-open");
+  });
+
+  // 滚动超过 160px 自动关（基线取打开那一刻，否则慢滚时增量永远不够）
   var openY=0;
-  document.addEventListener("scroll", function(){
-    if(!isMobile()) return;
-    if(document.querySelector(".block > :first-child.is-open") &&
-       Math.abs(window.scrollY-openY)>120){ closeAll(null); }
-  }, {passive:true, capture:true});
+  document.addEventListener("click", function(e){
+    if(e.target.closest && e.target.closest(".edge")) openY=window.scrollY;
+  }, true);
+  window.addEventListener("scroll", function(){
+    if(document.querySelector(".block.is-open") && Math.abs(window.scrollY-openY)>160) closeAll(null);
+  }, {passive:true});
 
   window.addEventListener("resize", function(){ closeAll(null); });
 })();
