@@ -323,7 +323,15 @@ details[open] summary::before{content:"－ "}
   position:absolute;right:0;top:0;bottom:0;width:24px;
   display:flex;flex-direction:column;gap:6px;
   padding-top:14px;padding-bottom:10px;
-  overflow:hidden;z-index:1;pointer-events:none;
+  overflow:hidden;z-index:1;
+  /* 必须常驻 auto，不能只在 .is-open 下才 auto。
+   * 这是「鼠标移向书签、卡片就缩回」的根因：
+   * 纯 CSS 悬停路径不会给 block 加 .is-open，tray 若 pointer-events:none
+   * 就永远收不到 :hover。鼠标一离开热区、还没进到书签上，
+   * .block:has(.hotzone:hover) 失配 → 卡片缩回 → 书签退回卡片底下 → 更点不到。
+   * 常驻 auto 不会误触：书签 z-index 低于卡片，收起时整条都在卡片覆盖范围内，
+   * 点击落到的是卡片本身；只有露出卡片外的那一截才可点。 */
+  pointer-events:auto;
 }
 
 /* ── 书签本体 ── */
@@ -355,7 +363,6 @@ details[open] summary::before{content:"－ "}
 /* ── 展开态 ── */
 .block.is-open{z-index:20}
 .block.is-open > :first-child{transform:translateX(calc(var(--reveal-shift) * -1))}
-.block.is-open > .tray{pointer-events:auto}
 
 /* ── 桌面/iPad 悬停热区 ── */
 /* 贴在卡片右缘内侧，宽度 = 卡片右侧内边距（26px），不压正文。
@@ -373,7 +380,6 @@ details[open] summary::before{content:"－ "}
   transform:translateX(calc(var(--reveal-shift) * -1));
 }
 .block:has(.tray:hover){z-index:20}
-.block:has(.tray:hover) > .tray{pointer-events:auto}
 
 /* ── 键盘 ── */
 /* 不能用 :focus-within —— 鼠标点 <summary>「看答案」也会让它拿到焦点，
@@ -382,7 +388,6 @@ html.kb-nav .block:has(:focus-visible) > :first-child{
   transform:translateX(calc(var(--reveal-shift) * -1));
 }
 html.kb-nav .block:has(:focus-visible){z-index:20}
-html.kb-nav .block:has(:focus-visible) > .tray{pointer-events:auto}
 
 /* ── 复制反馈 ── */
 .toast{
