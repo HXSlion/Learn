@@ -13,7 +13,9 @@
 - [x] 首页（"今天学什么"）
 - [x] 导航自动生成（左栏课程树 + 顶部面包屑 + 右栏跳转）
 - [x] GitHub Pages 配置完成（工作流 + 部署文档）
-- [ ] GitHub Pages 实际部署  ← 等 gh 重新登录后推送
+- [x] GitHub Pages 实际部署 → <https://hxslion.github.io/Learn/>
+- [x] 内容品质整改：裸 `$` / 表格溢出 / 公式断行 / 孤儿标点全部清零
+- [x] 设计系统归档：`typography-and-engineering.md`（16 个坑 + 工业标准）
 
 **验收标准**：加一节新课只需要写内容文件 + 在 course.json 里加一行，不改任何 CSS/JS。
 
@@ -65,6 +67,16 @@
 
 ---
 
+## 里程碑
+
+| 版本 | 日期 | 内容 |
+|---|---|---|
+| alpha 0.0 | 2026-12-04 | MVP 完成：第 7 章六节 + 设计系统 + 线上部署 |
+
+详细记录见 [releases.md](releases.md)。
+
+---
+
 ## 待归档
 
 已完成（2026-12-03）：
@@ -72,3 +84,9 @@
 - [x] drafts/ 全部清理，有价值的归档到 archive/drafts-cleanup/
 - [x] 早期视觉稿在 archive/v1-v7/
 - [x] 临时脚本全部删除，正式的留 src/（build.mjs / inline-fonts.mjs / verify.py）
+
+已完成（2026-12-04）：
+
+- [x] 版本归档体系建立（`releases.md`），alpha 0.0 打 tag
+- [x] `cross-agent/` 外部方案留档（`rhythm-v1` / `rhine-index-v1`），只读参考，不并入构建
+- [x] 临时对比脚本清理，`src/` 仍只有 build.mjs / inline-fonts.mjs / verify.py

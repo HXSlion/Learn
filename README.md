@@ -1,5 +1,7 @@
 # Learn
 
+> **当前版本 alpha 0.0**（2026-12-04）· 版本记录见 [releases.md](docs/plan/releases.md)
+
 个人长期学习平台。把大学课程做成**能真正读进去**的网页：手机 / iPad / 电脑三端，
 每节一个页面，导学案 + 知识清单 + 考前复习。
 
@@ -12,7 +14,11 @@
 | 微积分 II（math105） | 第 7 章 7.1 分部积分 | ✅ 21 块 · 7 例题 · 1981 字 |
 | | 第 7 章 7.2 三角积分 | ✅ 24 块 · 11 例题 · 2108 字 |
 | | 第 7 章 7.3 三角换元 | ✅ 17 块 · 6 例题 · 1941 字 |
-| | 第 7 章 7.4 有理函数积分 | ⬜ 未开始 |
+| | 第 7 章 7.4 有理函数积分 | ✅ 17 块 · 7 例题 · 1651 字 |
+| | 第 7 章 7.5 积分策略 | ✅ 15 块 · 6 例题 · 1429 字 |
+| | 第 7 章 7.8 反常积分 | ✅ 16 块 · 5 例题 · 1629 字 |
+| | 第 7 章 7.6 / 7.7 数值积分 | ⬜ 无讲义，暂缓 |
+| | 第 1–4 章（期中二） | ⬜ 未开始 |
 
 ---
 
@@ -63,6 +69,7 @@ node src/inline-fonts.mjs # 只在改了字体/katex.css 后需要
 |---|---|
 | [product-spec.md](docs/plan/product-spec.md) | 功能清单与优先级 |
 | [roadmap.md](docs/plan/roadmap.md) | 四个阶段 |
+| **[releases.md](docs/plan/releases.md)** | **每个版本做了什么、修了什么坑、差什么** |
 | [cost-analysis.md](logs/cost-analysis.md) | 用量分析与省钱办法 |
 
 ---
@@ -79,7 +86,9 @@ Learn/
 │   │   └── typography-and-engineering.md  踩坑记录 + 工业标准
 │   ├── plan/
 │   │   ├── product-spec.md
-│   │   └── roadmap.md
+│   │   ├── roadmap.md
+│   │   ├── releases.md                版本归档 ★ 每版做完更新
+│   │   └── deploy.md                  部署说明 + 踩过的坑
 │   └── courses/math105/
 │       ├── syllabus.md                大纲与进度
 │       └── content-log.md             内容生产记录
