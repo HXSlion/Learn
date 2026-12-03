@@ -114,7 +114,10 @@ h1{font:800 clamp(32px,4.2vw,50px)/1.25 var(--round);letter-spacing:-.03em;margi
 @media (max-width:860px){
   /* minmax(0,1fr) 而不是 1fr：1fr 的 min-width 是 auto，
      内容比屏幕宽时网格会被撑破，整页横向溢出 */
-  .app{grid-template-columns:minmax(0,1fr);gap:0;padding:0 18px 60px}
+  /* 右边距比左边大 10：卡片右侧要给书签留位置（书签伸出卡片 28px，
+     卡片右缘在 390-28=362，362+28=390 正好到屏幕边，不出滚动条）。
+     代价是正文每行少 10px，值得——书签太窄字就读不全。 */
+  .app{grid-template-columns:minmax(0,1fr);gap:0;padding:0 28px 60px 18px}
   main{min-width:0;max-width:100%}
   /* 手机：左栏变顶栏，只留面包屑，用发丝线收口 */
   .side{position:static;padding:26px 0 12px;
@@ -293,108 +296,102 @@ details[open] summary::before{content:"－ "}
 }
 /* ============================================
    Learn · 交互层（Reveal）
-   卡片动作入口：右边缘靠上处，按钮从卡片底下探出
+   卡片书签：贴在卡片右缘靠上处，从卡片底下滑出来
 
-   核心几何：卡片 z-index 高于抽屉，抽屉一半在卡片外、一半在卡片内。
-   卡片内的那一半被不透明卡片挡住，所以只看见外面那一截——
-   视觉上就是「按钮从卡片右边底下滑出来」。
+   几何要点
+   ─────────
+   书签 z-index 低于卡片，卡片不透明地压住它。
+   收起时只露 12px（能看见、能点）；展开时滑到 36px 全露。
+   「滑出」是真的位移（transform），不是改可见区域——
+   clip-path 那种做法看起来是"从右往左渐显"，不是"从底下出来"。
    ============================================ */
 
 /* ── 包装层 ── */
 .block{position:relative;margin-bottom:24px}
-/* 卡片在抽屉之上：这是「探出」能成立的前提。
-   tip 卡片是 <div class="tip">，所以用 :first-child 而不是 .card */
+/* 卡片在书签之上。tip 是 <div>，所以用 :first-child 而不是 .card */
 .block > :first-child{margin-bottom:0;position:relative;z-index:1}
 
-/* ── 抽屉：一半藏在卡片里，一半露在外面 ── */
-/* right:-22px = 露出 22px，剩下一半压在卡片内（被卡片盖住）。
-   top:24px 对齐正文第一行（卡片 padding-top 正好 24）。
-   clip-path 从左边 100% 收到 0：可见区域从右往左长出来，
-   看起来就是纸片从卡边被抽出来。 */
+/* ── 书签 ── */
+/* 整条书签都在卡片右缘之外，只靠左边贴着卡边。
+   这样 V 缺口不会被卡片遮掉一半，露出来就是完整的一枚书签。
+   收起时缩回卡片底下（translateX(-14px)），只露 10px 当书签脊；
+   展开时滑到 translateX(0)，整条 24px 全露。 */
 .tray{
-  position:absolute;top:24px;right:-24px;width:34px;
-  display:flex;flex-direction:column;gap:7px;z-index:0;
-  clip-path:inset(0 0 0 100%);
-  -webkit-clip-path:inset(0 0 0 100%);
-  transition:clip-path .17s cubic-bezier(.2,.9,.35,1.22);
-  pointer-events:none;
+  position:absolute;top:20px;right:-24px;width:24px;
+  display:flex;flex-direction:column;gap:7px;
+  z-index:0;
+  transform:translateX(-14px);
+  transition:transform .2s cubic-bezier(.22,.9,.3,1.12);
 }
 .block.is-open > .tray,
-.edge:hover ~ .tray,
-.tray:hover{
-  clip-path:inset(0 0 0 0);
-  -webkit-clip-path:inset(0 0 0 0);
-  pointer-events:auto;
-}
-/* 展开时把整块提到上层，否则会被下一张卡盖住 */
+.tray:hover,
+.block:has(.tray:hover) > .tray{transform:translateX(0)}
 .block.is-open,
-.block:has(.edge:hover){z-index:20}
+.block:has(.tray:hover){z-index:20}
 
-/* 按钮 34 宽：24 露在卡片外，10 压在卡片内（被卡片盖住）。
-   露出量 24 < 右栏间距 26，所以不会撑出横向滚动条（verify 第七项会查）。
-   文字竖排并靠右：竖排时一个汉字占 11.5px 宽，两个字并排才放得下，
-   横排两个字要 23px，露出的 24px 里几乎顶死，没有余量。 */
+/* ── 书签本体 ── */
+/* 竖长条 + 底端 V 剪口 = 书签。
+   双层：button 铺描边色裁 V，::before 铺纸色（inset 2px）裁同样的 V。
+   文字包在 <span> 里提到最上层——::before 是定位元素，
+   会压住 z-index:auto 的裸文本节点，不包 span 的话字会消失。 */
 .tray button{
-  /* padding-left 把文字推进露出的那 24px 里。
-     居中会让文字左边缘压在卡片边上，看起来像被切了一半。 */
-  width:34px;min-height:36px;padding:5px 0 5px 9px;
-  text-align:center;
+  position:relative;isolation:isolate;
+  width:24px;height:54px;padding:0 0 12px;
+  border:0;border-radius:0 8px 0 0;
+  background:var(--line);
+  clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%);
+  -webkit-clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%);
+  font:800 12px var(--sans);color:var(--ink);
   writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.1em;
-  background:var(--card);border:2px solid var(--line);
-  border-radius:0 10px 10px 0;    /* 左侧直角：才像连着卡片长出来的 */
-  box-shadow:3px 2px 0 -1px var(--line);
-  font:800 11.5px var(--sans);color:var(--ink);
-  cursor:pointer;white-space:nowrap;
-  transition:transform .1s,box-shadow .1s,background .1s;
+  text-align:center;cursor:pointer;
+  transition:transform .1s;
 }
-.tray button:hover{background:var(--primary-bg)}
-.tray button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 -1px var(--line)}
+.tray button::before{
+  content:"";position:absolute;inset:2px;z-index:0;
+  background:var(--card);
+  clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+  -webkit-clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+  pointer-events:none;transition:background .12s;
+}
+.tray button span{position:relative;z-index:2}
+.tray button:hover::before{background:var(--primary-bg)}
+.tray button:active{transform:translateY(1px)}
 
-/* ── 触发区：右边缘靠上的一块窄条 ── */
-/* 横向 = 卡片内 16px + 卡片外 16px；纵向贴上沿 150px。
-   只认这块区域，鼠标放在卡片别处不会弹。 */
-.edge{
-  position:absolute;top:8px;right:-16px;width:32px;height:150px;
-  z-index:3;background:transparent;cursor:default;
-}
+/* ── 命中区 ── */
+/* 不另设 .edge、也不做向内的透明扩展。
+ *
+ * 教训：之前给 .tray 加了一条向左伸进卡片的透明扩展（left:-2px），
+ * 那东西虽然透明，但它在堆叠上压在卡片内容之上，
+ * 手机上的触摸会被它吃掉，整张卡片划不动——这就是那个 bug。
+ *
+ * 现在只靠书签自身：36×44 够大，看得见多少就能点多少，
+ * 命中范围与视觉范围完全一致。 */
+/* .tray 本身要能收 hover，所以不能 pointer-events:none。
+   压在卡片下的那 24px 不会挡住卡片——卡片 z-index 更高，命中判定先给卡片。 */
+.tray{pointer-events:auto}
 
-/* ── 键盘可达 ── */
-/* 只有「按 Tab 在页面里走」时才展开，鼠标点击一律不展开。
- *
- * 为什么不能用 :focus-within：鼠标点 <summary>「看答案」会让它获得焦点，
- * 整块因此展开——这就是「点开答案按钮自动弹出来」的 bug。
- * 为什么也不能用 :focus-visible：Chrome 对 <summary> 的点击会判成 focus-visible，
- * 症状一样。
- *
- * 所以用显式的键盘态：JS 在按下 Tab 时给 <html> 加 .kb-nav，
- * 一旦有鼠标按下就移除。只有这个类存在时，焦点才展开抽屉。 */
-html.kb-nav .block:has(:focus-visible) > .tray{
-  clip-path:inset(0 0 0 0);
-  -webkit-clip-path:inset(0 0 0 0);
-  pointer-events:auto;
-}
+/* 手机上让出纵向滚动：卡片纵向可滚，书签只响应点按 */
+.block > :first-child{touch-action:pan-y}
+.tray{touch-action:manipulation}
+
+/* ── 键盘 ── */
+/* 只有按 Tab 走查才展开。鼠标点 <summary>「看答案」也会让它拿到焦点，
+   直接对 :focus 展开的话，点答案按钮就会自己弹出来。 */
+html.kb-nav .block:has(:focus-visible) > .tray{transform:translateX(0)}
+.block.is-open > .tray{transform:translateX(0)}
 html.kb-nav .block:has(:focus-visible){z-index:20}
 
-/* ── 手机：同样的右缘探出 ── */
-/* 几何必须算准：页面左右各 18px，卡片右边缘在 372。
- * 露出 18px → 372+18 = 390，正好到屏幕边，不出横向滚动条（探针实测 390/390）。
- * 露出只有 18px，两个汉字横排要 23px，放不下——所以手机上文字竖排，
- * 每个汉字 11px 宽，18px 里放得下，读起来还是完整的两个字。 */
+/* ── 手机：同一套书签，露出量按屏幕边距算 ── */
+/* 页面左右边距 18，卡片右缘在 372；书签露 18 正好到 390，不出横向滚动条 */
 @media (max-width:860px){
-  /* 手机：露出 18px 正好到屏幕右缘，再多就会出横向滚动条。
-     18px 放不下一个汉字（11px）+ 内边距，所以按钮改成更窄的竖条、
-     字直接压在笔画上——实测 18px 里 11px 的字能读全，只是有点紧。 */
-  .tray{top:16px;right:-18px;width:18px;gap:7px}
+  /* 手机几何：页面右内边距 28（见 base.css），卡片右缘 362，屏幕 390。
+     书签 28 宽、right:-28 → 362+28=390，正好到边，不出横向滚动条。
+     收起露 10px 当脊，点一下整条 28px 滑出。 */
+  .tray{top:16px;right:-28px;width:28px;transform:translateX(-18px);gap:6px}
   .tray button{
-    width:18px;min-height:40px;padding:4px 0;
-    text-align:center;
-    writing-mode:vertical-rl;text-orientation:upright;letter-spacing:0;
-    font-size:11px;border-radius:0 7px 7px 0;
-    border-width:2px 0 2px 2px;
-    box-shadow:none;
+    width:28px;height:52px;padding:0 0 12px;
+    font-size:11px;letter-spacing:.08em;border-radius:0 8px 0 0;
   }
-  .edge{top:6px;right:-14px;width:26px;height:140px}
-  .block > :first-child{touch-action:pan-y}
 }
 
 /* ── 复制反馈：底部，避开灵动岛 ── */
@@ -436,8 +433,7 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
 @media (max-width:860px){
   .mobset{display:inline-block;font:800 13px var(--sans);color:var(--ink2);
     text-decoration:none;padding:6px 0}
-}
-</style>
+}</style>
 </head><body>
 <div class="app">
   <aside class="side">
@@ -476,25 +472,22 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
       <span class="pill">6 道自测</span>
       <span class="pill">前置：7.4 有理函数积分</span>
     </div>
-<div class="block" data-idx="0"><div class="tip"><div class="lbl">一句话</div><p>这一节<strong>没有新技巧</strong>。它教的是一件事：<strong>看到一道积分，怎么在 5 秒内决定用哪招。</strong></p></div><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="0">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+<div class="block" data-idx="0"><div class="tip"><div class="lbl">一句话</div><p>这一节<strong>没有新技巧</strong>。它教的是一件事：<strong>看到一道积分，怎么在 5 秒内决定用哪招。</strong></p></div><div class="tray" data-for="0">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="1"><section class="card">
       <div class="lbl">这一节在干什么</div>
       <p>前四节你已经学了换元、分部、三角积分、三角换元、部分分式。<strong>现在的困难不是不会做，是不知道用哪个。</strong></p>
       <p class="sub">教科书给了一堆乱七八糟的积分让你练，真正的挑战是<strong>识别</strong>。这一节就是那张识别流程图。</p><p class="sub"><strong>为什么它重要</strong>：考试里没人告诉你「这题用分部积分」。你得自己看出来。而这个判断，是可以练成条件反射的。</p>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="1">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="1">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="2"><section class="card">
       <div class="lbl">核心 · 四步法</div>
       <h2>拿到题先走这四步</h2>
       <ol class="steps"><li><b>① 能化简吗？</b><strong>先看能不能化简</strong>——代数变形、三角恒等式、约分、拆分分子。很多题化简完就变成基本积分了。</li><li><b>② 有现成的换元吗？</b>看被积式里有没有「某个函数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">×</span></span></span></span> 它的导数」。有 → 直接换元，不用想别的。</li><li><b>③ 按形式分类</b>三角的、有理的、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6644em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span></span></span></span></span></span></span> 乘超越函数的、带根式的——<strong>每一类对应一个固定方法</strong>（见下面的表）。</li><li><b>④ 实在不行：试换元、试分部</b>换元法和分部积分是<strong>仅有的两种</strong>基本方法。轮着试，或者两个一起用。</li></ol>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="2">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="2">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="3"><section class="card">
       <div class="lbl">分类表</div>
@@ -549,9 +542,8 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         </table>
       </div>
       <p class="sub" style="margin-top:12px"><strong>这张表要背到条件反射。</strong> 考试时没时间现场推理。</p>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="3">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="3">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="4"><section class="card">
       <div class="lbl">关键判断</div>
@@ -559,16 +551,14 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       <p class="sub">三个典型例子：</p><p class="sub">- <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7401em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">4</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span> → 约分得 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>，直接 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mop">ln</span></span></span></span>
 - <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1252em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">tan</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8191em;"><span style="top:-3.068em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span> → 换成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mop"><span class="mop">sec</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>，两项都能积
 - <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span> → 换成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mord mathnormal">x</span></span></span></span>，一步出结果</p><p class="sub"><strong>动手拆解之前，先花 3 秒问：这个式子能不能先变简单？</strong></p>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="4">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="4">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="5"><section class="card">
       <div class="lbl">本节目标</div>
       <ul class="goals"><li>拿到一道积分，能在 5 秒内说出用哪招</li><li>知道「先化简」永远排在第一个</li><li>记住七类形状对应的七种方法</li><li>能做需要<strong>两种方法配合</strong>的题</li></ul>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="5">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="5">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="6"><section class="card">
       <div class="lbl">例题 1 · ★ 先化简</div>
@@ -580,9 +570,8 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <p><strong>如果直接上部分分式会绕一大圈。</strong> 化简永远优先。</p>
         </div></details>
       </div>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="6">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="6">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="7"><section class="card">
       <div class="lbl">例题 2 · ★★ 明显换元</div>
@@ -605,9 +594,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <p><strong>「有导数因子就换元」是第二优先的判断</strong>，比分类更快。</p>
         </div></details>
       </div>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="7">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="7">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="8"><section class="card">
       <div class="lbl">例题 3 · ★★ 分类：有理函数</div>
@@ -619,9 +607,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <p><strong>分子有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 时的固定套路</strong>：先凑分母的导数凑出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mop">ln</span></span></span></span> 项，剩下的常数做 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mop">arctan</span></span></span></span>。</p>
         </div></details>
       </div>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="8">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="8">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="9"><section class="card">
       <div class="lbl">例题 4 · ★★★ 先化简再分类</div>
@@ -633,9 +620,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <p><strong>不要看到三角就去找 7.2 的奇偶规则。</strong> 先看有没有导数因子，有就直接换元。</p>
         </div></details>
       </div>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="9">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="9">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="10"><section class="card">
       <div class="lbl">例题 5 · ★★★ 需要两步</div>
@@ -702,9 +688,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <p><strong>「两步题」是考试的常态。</strong> 换元把式子变简单，再对简单式子用第二招。<strong>别指望一步到位。</strong></p>
         </div></details>
       </div>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="10">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="10">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="11"><section class="card">
       <div class="lbl">例题 6 · ★★★ 分部两次后循环</div>
@@ -716,9 +701,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <p><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6644em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span></span></span></span></span></span></span> 乘三角要分部 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 次。</strong> 这是 7.1 的规律，这里只是复习。</p>
         </div></details>
       </div>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="11">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="11">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="12"><section class="card pitcard">
       <div class="lbl">坑</div>
@@ -753,9 +737,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         <p style="margin:0 0 2px"><b>6. 分部积分时 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span></span></span></span> 选错方向</b></p>
         <p class="sub"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1202em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">x</span></span></span></span></span></span></span></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span> 如果让 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6644em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">x</span></span></span></span></span></span></span></span></span></span></span>，次数会越分部越高。<strong>按 LIATE 选，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span></span></span></span> 要选求导后变简单的。</strong></p>
       </div>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="12">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="12">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="13"><section class="card">
       <div class="lbl">自测</div>
@@ -802,18 +785,16 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         <div class="stem"><b>6.</b> 求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div>
         <details><summary>看答案</summary><div class="sol"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>。<strong>换元</strong>：令 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>，得 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">u</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">u</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。</div></details>
       </div>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="13">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="13">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
 <div class="block" data-idx="14"><section class="card" style="background:var(--accent);border-color:var(--line)">
       <div class="lbl" style="color:var(--accent-soft)">一页速记</div>
       <ul style="list-style:none;margin:0;padding:0">
         <li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>四步法</strong>：能化简吗 → 有导数因子吗 → 按形状分类 → 试换元/试分部</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>化简永远第一</strong>：约分、三角恒等式、拆分分子——很多题化完就是基本公式</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>有导数因子就换元</strong>，比分类更快，优先于一切方法选择</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>七类形状对应七种方法</strong>（见分类表），这张表要背到条件反射</li><li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)"><strong>换元和分部是仅有的两种基本方法</strong>，可以组合使用；不是所有函数都能积出来</li>
       </ul>
-    </section><span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="14">
-      <button type="button" data-act="copy">复制</button><button type="button" data-act="ask">去问</button>
+    </section><div class="tray" data-for="14">
+      <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
   </main>
   <aside class="rail">
@@ -868,140 +849,7 @@ document.addEventListener("DOMContentLoaded",function(){
 </script>
 <script>window.__LEARN_COPY=["【一句话】\n这一节没有新技巧。它教的是一件事：看到一道积分，怎么在 5 秒内决定用哪招。","【为什么】\n前四节你已经学了换元、分部、三角积分、三角换元、部分分式。现在的困难不是不会做，是不知道用哪个。\n\n教科书给了一堆乱七八糟的积分让你练，真正的挑战是识别。这一节就是那张识别流程图。\n\n为什么它重要：考试里没人告诉你「这题用分部积分」。你得自己看出来。而这个判断，是可以练成条件反射的。","【步骤】\n1. ① 能化简吗？  先看能不能化简——代数变形、三角恒等式、约分、拆分分子。很多题化简完就变成基本积分了。\n2. ② 有现成的换元吗？  看被积式里有没有「某个函数 $\\times$ 它的导数」。有 → 直接换元，不用想别的。\n3. ③ 按形式分类  三角的、有理的、$x^n$ 乘超越函数的、带根式的——每一类对应一个固定方法（见下面的表）。\n4. ④ 实在不行：试换元、试分部  换元法和分部积分是仅有的两种基本方法。轮着试，或者两个一起用。","【对照表】看到这个形状，用这个方法\n| 被积函数长什么样 | 用什么方法 | 去第几节 |\n| --- | --- | --- |\n| $\\sin^m x\\cos^n x$、$\\tan^m x\\sec^n x$ | 三角积分：奇次拆、偶次降幂 | 7.2 |\n| 含 $\\sqrt{a^2\\pm x^2}$ 或 $\\sqrt{x^2-a^2}$ | 三角换元 | 7.3 |\n| $\\dfrac{P(x)}{Q(x)}$（有理函数） | 部分分式 | 7.4 |\n| 多项式 $\\times$ 超越函数（$e^x$、$\\sin x$、$\\ln x$） | 分部积分，$u$ 按 LIATE 选 | 7.1 |\n| 单独一个 $\\ln x$ 或 $\\arctan x$ | 分部积分，补 $dv = dx$ | 7.1 |\n| 含 $\\sqrt[n]{g(x)}$ | 有理化代换 $u = \\sqrt[n]{g(x)}$ | 7.4 |\n| 两项相乘但角度不同（$\\sin 4x\\cos 5x$） | 积化和差 | 7.2 |\n这张表要背到条件反射。 考试时没时间现场推理。","【为什么】\n第 ① 步最容易被跳过，但它收益最高。 很多看起来吓人的积分，化简完就是基本公式。\n\n三个典型例子：\n\n- $\\int\\dfrac{x+2}{x^2-4}dx$ → 约分得 $\\dfrac{1}{x-2}$，直接 $\\ln$\n- $\\int\\tan^2x\\,dx$ → 换成 $\\sec^2x - 1$，两项都能积\n- $\\int\\sin x\\cos x\\,dx$ → 换成 $\\dfrac{1}{2}\\sin 2x$，一步出结果\n\n动手拆解之前，先花 3 秒问：这个式子能不能先变简单？","【本节目标】\n1. 拿到一道积分，能在 5 秒内说出用哪招\n2. 知道「先化简」永远排在第一个\n3. 记住七类形状对应的七种方法\n4. 能做需要两种方法配合的题","【例题】例题 1 · ★ 先化简\n\n题干\n求 $\\int \\dfrac{x^2-1}{x-1}\\,dx$\n\n解答\n1. 先化简：  分子 $x^2-1 = (x-1)(x+1)$，和分母约掉得 $x+1$。\n2. 直接积：  $\\int(x+1)dx$。\n\n$$= \\frac{x^2}{2} + x + C$$\n\n验算\n如果直接上部分分式会绕一大圈。 化简永远优先。","【例题】例题 2 · ★★ 明显换元\n\n题干\n求 $\\int x^2\\sqrt{x^3+1}\\,dx$\n\n解答\n1. 找导数因子：  根号里是 $x^3+1$，它的导数是 $3x^2$——式子里正好有 $x^2$。\n2. 换元：  令 $u = x^3+1$，$du = 3x^2dx$，所以 $x^2dx = \\dfrac{du}{3}$。\n3. 积分：  $\\dfrac{1}{3}\\int u^{1/2}du = \\dfrac{1}{3}\\cdot\\dfrac{2}{3}u^{3/2}$。\n\n$$= \\frac{2}{9}(x^3+1)^{3/2} + C$$\n\n验算\n「有导数因子就换元」是第二优先的判断，比分类更快。","【例题】例题 3 · ★★ 分类：有理函数\n\n题干\n求 $\\int \\dfrac{x}{x^2+4x+5}\\,dx$\n\n解答\n1. 分类：  有理函数，分母 $x^2+4x+5 = (x+2)^2+1$ 不可约 → 部分分式 + 配方。\n2. 凑导数：  分母导数 $2x+4$。分子 $x = \\dfrac{1}{2}(2x+4) - 2$。\n3. 拆两块：  $\\dfrac{1}{2}\\int\\dfrac{2x+4}{x^2+4x+5}dx - 2\\int\\dfrac{dx}{(x+2)^2+1}$。\n\n$$= \\frac{1}{2}\\ln(x^2+4x+5) - 2\\arctan(x+2) + C$$\n\n验算\n分子有 $x$ 时的固定套路：先凑分母的导数凑出 $\\ln$ 项，剩下的常数做 $\\arctan$。","【例题】例题 4 · ★★★ 先化简再分类\n\n题干\n求 $\\int \\dfrac{\\cos x}{\\sin^2 x}\\,dx$\n\n解答\n1. 先化简：  写成 $\\cos x\\cdot(\\sin x)^{-2}$——$\\cos x$ 正好是 $\\sin x$ 的导数。\n2. 换元：  令 $u = \\sin x$，$du = \\cos x\\,dx$，得 $\\int u^{-2}du$。\n\n$$= -\\frac{1}{\\sin x} + C = -\\csc x + C$$\n\n验算\n不要看到三角就去找 7.2 的奇偶规则。 先看有没有导数因子，有就直接换元。","【例题】例题 5 · ★★★ 需要两步\n\n题干\n求 $\\int e^{\\sqrt{x}}\\,dx$\n\n解答\n1. 先换元：  令 $u = \\sqrt{x}$，$x = u^2$，$dx = 2u\\,du$，得 $\\int 2ue^u\\,du$。\n2. 再分部：  $u$ 是代数，$e^u$ 是指数 → LIATE，$u$ 当 $u$（分部里的 $u$）。得 $2\\left[ue^u - e^u\\right]$。\n\n$$= 2\\sqrt{x}\\,e^{\\sqrt{x}} - 2e^{\\sqrt{x}} + C$$\n\n验算\n「两步题」是考试的常态。 换元把式子变简单，再对简单式子用第二招。别指望一步到位。","【例题】例题 6 · ★★★ 分部两次后循环\n\n题干\n求 $\\int x^2\\sin x\\,dx$\n\n解答\n1. 分类：  多项式 × 三角 → 分部积分，$u = x^2$（代数在前）。\n2. 第一次：  $= -x^2\\cos x + 2\\int x\\cos x\\,dx$。\n3. 第二次：  对 $\\int x\\cos x\\,dx$ 再分部，得 $x\\sin x + \\cos x$。\n\n$$= -x^2\\cos x + 2x\\sin x + 2\\cos x + C$$\n\n验算\n$x^n$ 乘三角要分部 $n$ 次。 这是 7.1 的规律，这里只是复习。","【坑】六个常见错误\n1. 不化简直接上方法\n   最贵的错误。 $\\int\\dfrac{x^2-1}{x-1}dx$ 拆部分分式要解方程组，约分只要一秒。动手前先看三秒。\n2. 看到三角就套 7.2 的奇偶规则\n   $\\int\\dfrac{\\cos x}{\\sin^2x}dx$ 不是 $\\sin^m\\cos^n$ 型，它是换元题。分类前先看有没有导数因子。\n3. 有理函数忘了先比次数\n   $\\dfrac{x^3}{x^2+1}$ 是假分式，要先长除。直接拆部分分式会解出矛盾。\n4. 只想到一种方法就放弃\n   换元和分部是仅有的两种基本方法，但可以组合。$\\int e^{\\sqrt x}dx$ 需要先换元再分部。\n5. 以为所有连续函数都能积出来\n   不能。 $\\int e^{-x^2}dx$、$\\int\\dfrac{\\sin x}{x}dx$ 没有初等原函数。考试不会考这类，但要知道「积不出来」是正常的。\n6. 分部积分时 $u$ 选错方向\n   $\\int x^2e^xdx$ 如果让 $u = e^x$，次数会越分部越高。按 LIATE 选，$u$ 要选求导后变简单的。","【自测】\n1. 求 $\\int \\dfrac{\\ln x}{x}\\,dx$\n   答  $\\dfrac{(\\ln x)^2}{2} + C$。换元：$\\dfrac{1}{x}$ 是 $\\ln x$ 的导数，令 $u = \\ln x$。\n2. 求 $\\int \\dfrac{x+1}{x^2+2x+3}\\,dx$\n   答  $\\dfrac{1}{2}\\ln(x^2+2x+3) + C$。凑导数：分母导数 $2x+2 = 2(x+1)$，分子正好是它的一半，纯 $\\ln$。\n3. 求 $\\int \\sin^3x\\cos^2x\\,dx$\n   答  $-\\dfrac{\\cos^3x}{3} + \\dfrac{\\cos^5x}{5} + C$。三角积分：正弦奇次，拆一个 $\\sin x$，令 $u = \\cos x$。\n4. 求 $\\int x\\arctan x\\,dx$\n   答  $\\dfrac{x^2}{2}\\arctan x - \\dfrac{x}{2} + \\dfrac{\\arctan x}{2} + C$。分部：$\\arctan x$ 当 $u$（反三角优先级高），$x\\,dx$ 当 $dv$。\n5. 求 $\\int \\dfrac{dx}{\\sqrt{9-x^2}}$\n   答  $\\arcsin\\dfrac{x}{3} + C$。查基本公式，不用三角换元——$\\int\\dfrac{dx}{\\sqrt{a^2-x^2}} = \\arcsin\\dfrac{x}{a}$。\n6. 求 $\\int \\dfrac{dx}{x\\ln x}$\n   答  $\\ln|\\ln x| + C$。换元：令 $u = \\ln x$，$du = \\dfrac{dx}{x}$，得 $\\int\\dfrac{du}{u}$。","【一页速记】\n1. 四步法：能化简吗 → 有导数因子吗 → 按形状分类 → 试换元/试分部\n2. 化简永远第一：约分、三角恒等式、拆分分子——很多题化完就是基本公式\n3. 有导数因子就换元，比分类更快，优先于一切方法选择\n4. 七类形状对应七种方法（见分类表），这张表要背到条件反射\n5. 换元和分部是仅有的两种基本方法，可以组合使用；不是所有函数都能积出来"];window.__LEARN_META={"head":"我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 7 章 积分技巧，7.5 积分策略（Strategy for Integration）。","course":"微积分 II","section":"7.5 积分策略"};</script>
 <script>
-(function(){
-  var COPY = window.__LEARN_COPY || [];
-  var META = window.__LEARN_META || {};
-  var CFG = loadCfg();
-
-  // ── 设置：存 localStorage。默认全部为空，不预设任何提示语 ──
-  // includeHead 默认开：教材和章节是复制的上下文，多数时候要带。
-  // prompt 默认空：『请先指出我可能卡住的地方』这类话属于用户偏好，不该内置。
-  function loadCfg(){
-    var d={includeHead:true,intro:"",footer:"我的问题"};
-    try{ var s=localStorage.getItem("learn.copyCfg"); if(s){ var o=JSON.parse(s); if(o&&typeof o==="object"){ for(var k in d){ if(typeof o[k]===typeof d[k]) d[k]=o[k]; } } } }catch(e){}
-    return d;
-  }
-  window.__learnSaveCfg=function(o){ try{ localStorage.setItem("learn.copyCfg", JSON.stringify(o)); }catch(e){} CFG=o; flash("已保存"); };
-  window.__learnCfg=function(){ return CFG; };
-  window.__learnMeta=function(){ return META; };
-
-  // 拼接：抬头（可选）+ 提示语（可选）+ 正文 + 结尾（可选）
-  function compose(idx){
-    var body = COPY[idx] || "";
-    var parts = [];
-    if(CFG.includeHead && META.head) parts.push(META.head);
-    if(CFG.intro){ parts.push(""); parts.push(CFG.intro); }
-    if(parts.length) parts.push("");
-    parts.push(body);
-    if(CFG.footer){ parts.push(""); parts.push(CFG.footer); }
-    return parts.join(String.fromCharCode(10));
-  }
-
-  function flash(msg){
-    var t=document.querySelector(".toast");
-    if(!t){ t=document.createElement("div"); t.className="toast"; document.body.appendChild(t); }
-    t.textContent=msg; t.classList.add("on");
-    clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove("on"); },1800);
-  }
-
-  function fallbackBox(text){
-    var d=document.createElement("div"); d.className="copybox";
-    d.innerHTML="<p>浏览器不允许直接写剪贴板。已全选，按 Ctrl+C 复制。</p>";
-    var ta=document.createElement("textarea"); ta.value=text; ta.rows=10;
-    var btn=document.createElement("button"); btn.textContent="关闭";
-    btn.onclick=function(){ d.remove(); };
-    d.appendChild(ta); d.appendChild(btn); document.body.appendChild(d);
-    ta.focus(); ta.select();
-  }
-
-  function copyToClipboard(text, okText){
-    if(!text) return;
-    if(navigator.clipboard && window.isSecureContext){
-      navigator.clipboard.writeText(text).then(function(){ flash(okText); })
-        .catch(function(){ legacy(text, okText); });
-      return;
-    }
-    legacy(text, okText);
-  }
-
-  function legacy(text, okText){
-    var ta=document.createElement("textarea");
-    ta.value=text;
-    ta.style.cssText="position:fixed;top:-9999px;left:0;opacity:0";
-    document.body.appendChild(ta); ta.focus(); ta.select();
-    var ok=false;
-    try{ ok=document.execCommand("copy"); }catch(e){ ok=false; }
-    ta.remove();
-    if(ok){ flash(okText); } else { fallbackBox(text); }
-  }
-
-  function closeAll(except){
-    var bs=document.querySelectorAll(".block.is-open");
-    for(var i=0;i<bs.length;i++){ if(bs[i]!==except) bs[i].classList.remove("is-open"); }
-  }
-
-  // 动作按钮：事件委托
-  document.addEventListener("click", function(e){
-    var btn=e.target.closest && e.target.closest(".tray button");
-    if(!btn) return;
-    var wrap=btn.closest(".block");
-    if(!wrap) return;
-    var idx=Number(wrap.getAttribute("data-idx"));
-    var act=btn.getAttribute("data-act");
-    if(act==="copy") copyToClipboard(compose(idx), "已复制");
-    else if(act==="ask") copyToClipboard(compose(idx), "已复制，去粘贴给 AI");
-    wrap.classList.remove("is-open");
-  });
-
-  // 点块外关闭
-  document.addEventListener("pointerdown", function(e){
-    if(e.target.closest && e.target.closest(".block")) return;
-    closeAll(null);
-  }, true);
-
-  // ── 开启：桌面靠右缘窄带悬停（纯 CSS），手机靠轻点右缘 ──
-  function isMobile(){ return window.matchMedia("(max-width:860px)").matches; }
-
-  // 手机没有 hover：点右缘那条窄带开合（再点一次关）
-  document.addEventListener("click", function(e){
-    var edge=e.target.closest && e.target.closest(".edge");
-    if(!edge){
-      // 点到块外才关；点块内其他地方不动
-      if(!(e.target.closest && e.target.closest(".block"))) closeAll(null);
-      return;
-    }
-    if(!isMobile()) return;   // 桌面交给 CSS 的 :hover
-    var wrap=edge.closest(".block");
-    var was=wrap.classList.contains("is-open");
-    closeAll(null);
-    if(!was) wrap.classList.add("is-open");
-  });
-
-  // 滚动超过 160px 自动关（基线取打开那一刻，否则慢滚时增量永远不够）
-  var openY=0;
-  document.addEventListener("click", function(e){
-    if(e.target.closest && e.target.closest(".edge")) openY=window.scrollY;
-  }, true);
-  window.addEventListener("scroll", function(){
-    if(document.querySelector(".block.is-open") && Math.abs(window.scrollY-openY)>160) closeAll(null);
-  }, {passive:true});
-
-  // 键盘：Tab 进卡片时靠 :focus-visible 展开（见 reveal.css）。
-  // 这里补一条：Esc 关闭。
-  document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeAll(null); });
-
-  // ── 键盘态：只有 Tab 走查才展开抽屉 ──
-  // 鼠标点击 <summary>「看答案」会让它拿到焦点，如果直接对 :focus 展开，
-  // 点一次答案按钮就会自己弹出来。所以用一个显式状态：
-  // 按 Tab → <html> 加 .kb-nav；任何鼠标按下 → 移除。
-  document.addEventListener("keydown", function(e){
-    if(e.key==="Tab") document.documentElement.classList.add("kb-nav");
-  }, true);
-  ["pointerdown","mousedown","touchstart"].forEach(function(t){
-    document.addEventListener(t, function(){ document.documentElement.classList.remove("kb-nav"); }, true);
-  });
-
-  window.addEventListener("resize", function(){ closeAll(null); });
-})();
+  fs.readFileSync(path.join(SG, "reveal.js"), "utf8") +
+  
 </script>
 </body></html>

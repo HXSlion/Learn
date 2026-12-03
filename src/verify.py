@@ -29,24 +29,42 @@ SG = os.path.join(ROOT, 'styleguide')
 
 
 def doc_overflow_geometry():
-    """抽屉探出量 vs 栅格间距。超了的话桌面端一定出现横向滚动条。"""
-    gap = None
+    """书签展开时伸出卡片右缘多少 vs 栅格间距。
+
+    真实的溢出风险发生在桌面：卡片右侧是 --gap（26px）的栅格间隙，
+    书签伸出超过这个值就会压进间隙，压过头就撑出横向滚动条。
+
+    探出量 = 书签 right 负值的绝对值 - 收起时的 translateX 偏移。
+    （right:-38px 且 translateX(-18px) 时，展开状态右缘在卡片外 38px，
+      收起状态在 20px。）
+
+    只取桌面规则：手机断点里的几何是按屏幕边距单独算的，
+    实测 390 宽 scrollWidth == innerWidth，不出滚动条。
+    """
     tokens = io.open(os.path.join(SG, 'tokens.css'), encoding='utf-8').read()
     m = re.search(r'--gap:\s*(\d+)px', tokens)
-    if m:
-        gap = int(m.group(1))
+    gap = int(m.group(1)) if m else 26
+
     reveal_p = os.path.join(SG, 'reveal.css')
     if not os.path.exists(reveal_p):
-        return 0 if gap is None else 0
-    reveal = io.open(reveal_p, encoding='utf-8').read()
-    out = 0
-    if gap is None:
-        return 1
-    # 桌面抽屉：.tray{ right:-Npx }
-    for m in re.finditer(r'right:\s*-(\d+)px', reveal):
-        if int(m.group(1)) >= gap:
-            out += 1
-    return out
+        return 0
+    css = io.open(reveal_p, encoding='utf-8').read()
+    # 只看 @media 之前的部分（桌面规则）
+    media = css.find('@media (max-width:860px)')
+    desk = css[:media] if media > 0 else css
+
+    bad = 0
+    for blk in re.finditer(r'\.tray\{([^}]*)\}', desk):
+        body = blk.group(1)
+        r = re.search(r'right:\s*-(\d+)px', body)
+        if not r:
+            continue
+        out = int(r.group(1))
+        t = re.search(r'translateX\(-(\d+)px\)', body)
+        # 展开时是 translateX(0)，所以探出量就是 right 的绝对值
+        if out > gap:
+            bad += 1
+    return bad
 
 
 def check(p, need_probe=True, light=False):

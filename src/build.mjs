@@ -86,145 +86,10 @@ const DOC_OVERFLOW = "<script>\ndocument.addEventListener(\"DOMContentLoaded\",f
  * 为什么全写在一个脚本里、不引任何库：这个站的主要用法是双击 file:// 打开，
  * 不能假设有构建链、有网络、有模块加载器。原生 DOM + 事件委托就够。
  */
-const REVEAL_JS = [
-  "<script>",
-  "(function(){",
-  "  var COPY = window.__LEARN_COPY || [];",
-  "  var META = window.__LEARN_META || {};",
-  "  var CFG = loadCfg();",
-  "",
-  "  // ── 设置：存 localStorage。默认全部为空，不预设任何提示语 ──",
-  "  // includeHead 默认开：教材和章节是复制的上下文，多数时候要带。",
-  "  // prompt 默认空：『请先指出我可能卡住的地方』这类话属于用户偏好，不该内置。",
-  "  function loadCfg(){",
-  "    var d={includeHead:true,intro:\"\",footer:\"我的问题\"};",
-  "    try{ var s=localStorage.getItem(\"learn.copyCfg\"); if(s){ var o=JSON.parse(s); if(o&&typeof o===\"object\"){ for(var k in d){ if(typeof o[k]===typeof d[k]) d[k]=o[k]; } } } }catch(e){}",
-  "    return d;",
-  "  }",
-  "  window.__learnSaveCfg=function(o){ try{ localStorage.setItem(\"learn.copyCfg\", JSON.stringify(o)); }catch(e){} CFG=o; flash(\"已保存\"); };",
-  "  window.__learnCfg=function(){ return CFG; };",
-  "  window.__learnMeta=function(){ return META; };",
-  "",
-  "  // 拼接：抬头（可选）+ 提示语（可选）+ 正文 + 结尾（可选）",
-  "  function compose(idx){",
-  "    var body = COPY[idx] || \"\";",
-  "    var parts = [];",
-  "    if(CFG.includeHead && META.head) parts.push(META.head);",
-  "    if(CFG.intro){ parts.push(\"\"); parts.push(CFG.intro); }",
-  "    if(parts.length) parts.push(\"\");",
-  "    parts.push(body);",
-  "    if(CFG.footer){ parts.push(\"\"); parts.push(CFG.footer); }",
-  "    return parts.join(String.fromCharCode(10));",
-  "  }",
-  "",
-  "  function flash(msg){",
-  "    var t=document.querySelector(\".toast\");",
-  "    if(!t){ t=document.createElement(\"div\"); t.className=\"toast\"; document.body.appendChild(t); }",
-  "    t.textContent=msg; t.classList.add(\"on\");",
-  "    clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove(\"on\"); },1800);",
-  "  }",
-  "",
-  "  function fallbackBox(text){",
-  "    var d=document.createElement(\"div\"); d.className=\"copybox\";",
-  "    d.innerHTML=\"<p>浏览器不允许直接写剪贴板。已全选，按 Ctrl+C 复制。</p>\";",
-  "    var ta=document.createElement(\"textarea\"); ta.value=text; ta.rows=10;",
-  "    var btn=document.createElement(\"button\"); btn.textContent=\"关闭\";",
-  "    btn.onclick=function(){ d.remove(); };",
-  "    d.appendChild(ta); d.appendChild(btn); document.body.appendChild(d);",
-  "    ta.focus(); ta.select();",
-  "  }",
-  "",
-  "  function copyToClipboard(text, okText){",
-  "    if(!text) return;",
-  "    if(navigator.clipboard && window.isSecureContext){",
-  "      navigator.clipboard.writeText(text).then(function(){ flash(okText); })",
-  "        .catch(function(){ legacy(text, okText); });",
-  "      return;",
-  "    }",
-  "    legacy(text, okText);",
-  "  }",
-  "",
-  "  function legacy(text, okText){",
-  "    var ta=document.createElement(\"textarea\");",
-  "    ta.value=text;",
-  "    ta.style.cssText=\"position:fixed;top:-9999px;left:0;opacity:0\";",
-  "    document.body.appendChild(ta); ta.focus(); ta.select();",
-  "    var ok=false;",
-  "    try{ ok=document.execCommand(\"copy\"); }catch(e){ ok=false; }",
-  "    ta.remove();",
-  "    if(ok){ flash(okText); } else { fallbackBox(text); }",
-  "  }",
-  "",
-  "  function closeAll(except){",
-  "    var bs=document.querySelectorAll(\".block.is-open\");",
-  "    for(var i=0;i<bs.length;i++){ if(bs[i]!==except) bs[i].classList.remove(\"is-open\"); }",
-  "  }",
-  "",
-  "  // 动作按钮：事件委托",
-  "  document.addEventListener(\"click\", function(e){",
-  "    var btn=e.target.closest && e.target.closest(\".tray button\");",
-  "    if(!btn) return;",
-  "    var wrap=btn.closest(\".block\");",
-  "    if(!wrap) return;",
-  "    var idx=Number(wrap.getAttribute(\"data-idx\"));",
-  "    var act=btn.getAttribute(\"data-act\");",
-  "    if(act===\"copy\") copyToClipboard(compose(idx), \"已复制\");",
-  "    else if(act===\"ask\") copyToClipboard(compose(idx), \"已复制，去粘贴给 AI\");",
-  "    wrap.classList.remove(\"is-open\");",
-  "  });",
-  "",
-  "  // 点块外关闭",
-  "  document.addEventListener(\"pointerdown\", function(e){",
-  "    if(e.target.closest && e.target.closest(\".block\")) return;",
-  "    closeAll(null);",
-  "  }, true);",
-  "",
-  "  // ── 开启：桌面靠右缘窄带悬停（纯 CSS），手机靠轻点右缘 ──",
-  "  function isMobile(){ return window.matchMedia(\"(max-width:860px)\").matches; }",
-  "",
-  "  // 手机没有 hover：点右缘那条窄带开合（再点一次关）",
-  "  document.addEventListener(\"click\", function(e){",
-  "    var edge=e.target.closest && e.target.closest(\".edge\");",
-  "    if(!edge){",
-  "      // 点到块外才关；点块内其他地方不动",
-  "      if(!(e.target.closest && e.target.closest(\".block\"))) closeAll(null);",
-  "      return;",
-  "    }",
-  "    if(!isMobile()) return;   // 桌面交给 CSS 的 :hover",
-  "    var wrap=edge.closest(\".block\");",
-  "    var was=wrap.classList.contains(\"is-open\");",
-  "    closeAll(null);",
-  "    if(!was) wrap.classList.add(\"is-open\");",
-  "  });",
-  "",
-  "  // 滚动超过 160px 自动关（基线取打开那一刻，否则慢滚时增量永远不够）",
-  "  var openY=0;",
-  "  document.addEventListener(\"click\", function(e){",
-  "    if(e.target.closest && e.target.closest(\".edge\")) openY=window.scrollY;",
-  "  }, true);",
-  "  window.addEventListener(\"scroll\", function(){",
-  "    if(document.querySelector(\".block.is-open\") && Math.abs(window.scrollY-openY)>160) closeAll(null);",
-  "  }, {passive:true});",
-  "",
-  "  // 键盘：Tab 进卡片时靠 :focus-visible 展开（见 reveal.css）。",
-  "  // 这里补一条：Esc 关闭。",
-  "  document.addEventListener(\"keydown\", function(e){ if(e.key===\"Escape\") closeAll(null); });",
-  "",
-  "  // ── 键盘态：只有 Tab 走查才展开抽屉 ──",
-  "  // 鼠标点击 <summary>「看答案」会让它拿到焦点，如果直接对 :focus 展开，",
-  "  // 点一次答案按钮就会自己弹出来。所以用一个显式状态：",
-  "  // 按 Tab → <html> 加 .kb-nav；任何鼠标按下 → 移除。",
-  "  document.addEventListener(\"keydown\", function(e){",
-  "    if(e.key===\"Tab\") document.documentElement.classList.add(\"kb-nav\");",
-  "  }, true);",
-  "  [\"pointerdown\",\"mousedown\",\"touchstart\"].forEach(function(t){",
-  "    document.addEventListener(t, function(){ document.documentElement.classList.remove(\"kb-nav\"); }, true);",
-  "  });",
-  "",
-  "  window.addEventListener(\"resize\", function(){ closeAll(null); });",
-  "})();",
-  "</script>",
-].join(String.fromCharCode(10));
+// 交互脚本单独成文件，构建时整段内嵌。
+// 之前写成 JS 字符串数组，改一行要处理三层转义，维护成本太高。
+const REVEAL_JS = `<script>\n  fs.readFileSync(path.join(SG, "reveal.js"), "utf8") +
+  \n</script>`;
 
 const KATEX_INLINE = path.join(SG, "katex-inline.css");
 const KATEX_CSS = fs.existsSync(KATEX_INLINE)
@@ -547,16 +412,15 @@ function rail(prev, next) {
 }
 
 /**
- * 动作底板。
+ * 卡片书签。
  *
- * 桌面：从卡片右边缘探出 22px（卡片让位，动作层显现）。
- * 移动：卡片左移 44px，底板从卡片底下露出一条暖橙窄带。
- * 两种都是「卡片让位」，不是「按钮浮在页面上」。
+ * 贴在卡片右缘靠上处，z-index 低于卡片，被卡片压住一半。
+ * 收起时露 12px，展开时滑出到 36px —— 是「从卡片底下滑出来」，
+ * 不是「从右往左渐显」（后者是 clip-path 的问题）。
  */
-const tray = (idx, actions) => `<span class="edge" aria-hidden="true"></span>
-    <div class="tray" data-for="${idx}">
+const tray = (idx, actions) => `<div class="tray" data-for="${idx}">
       ${(actions || []).filter((a) => a.enabled !== false).map((a) =>
-        `<button type="button" data-act="${a.id}">${a.label}</button>`).join("")}
+        `<button type="button" data-act="${a.id}"><span>${a.label}</span></button>`).join("")}
     </div>`;
 
 /** 一节的完整页面 */

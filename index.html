@@ -114,7 +114,10 @@ h1{font:800 clamp(32px,4.2vw,50px)/1.25 var(--round);letter-spacing:-.03em;margi
 @media (max-width:860px){
   /* minmax(0,1fr) 而不是 1fr：1fr 的 min-width 是 auto，
      内容比屏幕宽时网格会被撑破，整页横向溢出 */
-  .app{grid-template-columns:minmax(0,1fr);gap:0;padding:0 18px 60px}
+  /* 右边距比左边大 10：卡片右侧要给书签留位置（书签伸出卡片 28px，
+     卡片右缘在 390-28=362，362+28=390 正好到屏幕边，不出滚动条）。
+     代价是正文每行少 10px，值得——书签太窄字就读不全。 */
+  .app{grid-template-columns:minmax(0,1fr);gap:0;padding:0 28px 60px 18px}
   main{min-width:0;max-width:100%}
   /* 手机：左栏变顶栏，只留面包屑，用发丝线收口 */
   .side{position:static;padding:26px 0 12px;
@@ -293,108 +296,102 @@ details[open] summary::before{content:"－ "}
 }
 /* ============================================
    Learn · 交互层（Reveal）
-   卡片动作入口：右边缘靠上处，按钮从卡片底下探出
+   卡片书签：贴在卡片右缘靠上处，从卡片底下滑出来
 
-   核心几何：卡片 z-index 高于抽屉，抽屉一半在卡片外、一半在卡片内。
-   卡片内的那一半被不透明卡片挡住，所以只看见外面那一截——
-   视觉上就是「按钮从卡片右边底下滑出来」。
+   几何要点
+   ─────────
+   书签 z-index 低于卡片，卡片不透明地压住它。
+   收起时只露 12px（能看见、能点）；展开时滑到 36px 全露。
+   「滑出」是真的位移（transform），不是改可见区域——
+   clip-path 那种做法看起来是"从右往左渐显"，不是"从底下出来"。
    ============================================ */
 
 /* ── 包装层 ── */
 .block{position:relative;margin-bottom:24px}
-/* 卡片在抽屉之上：这是「探出」能成立的前提。
-   tip 卡片是 <div class="tip">，所以用 :first-child 而不是 .card */
+/* 卡片在书签之上。tip 是 <div>，所以用 :first-child 而不是 .card */
 .block > :first-child{margin-bottom:0;position:relative;z-index:1}
 
-/* ── 抽屉：一半藏在卡片里，一半露在外面 ── */
-/* right:-22px = 露出 22px，剩下一半压在卡片内（被卡片盖住）。
-   top:24px 对齐正文第一行（卡片 padding-top 正好 24）。
-   clip-path 从左边 100% 收到 0：可见区域从右往左长出来，
-   看起来就是纸片从卡边被抽出来。 */
+/* ── 书签 ── */
+/* 整条书签都在卡片右缘之外，只靠左边贴着卡边。
+   这样 V 缺口不会被卡片遮掉一半，露出来就是完整的一枚书签。
+   收起时缩回卡片底下（translateX(-14px)），只露 10px 当书签脊；
+   展开时滑到 translateX(0)，整条 24px 全露。 */
 .tray{
-  position:absolute;top:24px;right:-24px;width:34px;
-  display:flex;flex-direction:column;gap:7px;z-index:0;
-  clip-path:inset(0 0 0 100%);
-  -webkit-clip-path:inset(0 0 0 100%);
-  transition:clip-path .17s cubic-bezier(.2,.9,.35,1.22);
-  pointer-events:none;
+  position:absolute;top:20px;right:-24px;width:24px;
+  display:flex;flex-direction:column;gap:7px;
+  z-index:0;
+  transform:translateX(-14px);
+  transition:transform .2s cubic-bezier(.22,.9,.3,1.12);
 }
 .block.is-open > .tray,
-.edge:hover ~ .tray,
-.tray:hover{
-  clip-path:inset(0 0 0 0);
-  -webkit-clip-path:inset(0 0 0 0);
-  pointer-events:auto;
-}
-/* 展开时把整块提到上层，否则会被下一张卡盖住 */
+.tray:hover,
+.block:has(.tray:hover) > .tray{transform:translateX(0)}
 .block.is-open,
-.block:has(.edge:hover){z-index:20}
+.block:has(.tray:hover){z-index:20}
 
-/* 按钮 34 宽：24 露在卡片外，10 压在卡片内（被卡片盖住）。
-   露出量 24 < 右栏间距 26，所以不会撑出横向滚动条（verify 第七项会查）。
-   文字竖排并靠右：竖排时一个汉字占 11.5px 宽，两个字并排才放得下，
-   横排两个字要 23px，露出的 24px 里几乎顶死，没有余量。 */
+/* ── 书签本体 ── */
+/* 竖长条 + 底端 V 剪口 = 书签。
+   双层：button 铺描边色裁 V，::before 铺纸色（inset 2px）裁同样的 V。
+   文字包在 <span> 里提到最上层——::before 是定位元素，
+   会压住 z-index:auto 的裸文本节点，不包 span 的话字会消失。 */
 .tray button{
-  /* padding-left 把文字推进露出的那 24px 里。
-     居中会让文字左边缘压在卡片边上，看起来像被切了一半。 */
-  width:34px;min-height:36px;padding:5px 0 5px 9px;
-  text-align:center;
+  position:relative;isolation:isolate;
+  width:24px;height:54px;padding:0 0 12px;
+  border:0;border-radius:0 8px 0 0;
+  background:var(--line);
+  clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%);
+  -webkit-clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%);
+  font:800 12px var(--sans);color:var(--ink);
   writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.1em;
-  background:var(--card);border:2px solid var(--line);
-  border-radius:0 10px 10px 0;    /* 左侧直角：才像连着卡片长出来的 */
-  box-shadow:3px 2px 0 -1px var(--line);
-  font:800 11.5px var(--sans);color:var(--ink);
-  cursor:pointer;white-space:nowrap;
-  transition:transform .1s,box-shadow .1s,background .1s;
+  text-align:center;cursor:pointer;
+  transition:transform .1s;
 }
-.tray button:hover{background:var(--primary-bg)}
-.tray button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 -1px var(--line)}
+.tray button::before{
+  content:"";position:absolute;inset:2px;z-index:0;
+  background:var(--card);
+  clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+  -webkit-clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+  pointer-events:none;transition:background .12s;
+}
+.tray button span{position:relative;z-index:2}
+.tray button:hover::before{background:var(--primary-bg)}
+.tray button:active{transform:translateY(1px)}
 
-/* ── 触发区：右边缘靠上的一块窄条 ── */
-/* 横向 = 卡片内 16px + 卡片外 16px；纵向贴上沿 150px。
-   只认这块区域，鼠标放在卡片别处不会弹。 */
-.edge{
-  position:absolute;top:8px;right:-16px;width:32px;height:150px;
-  z-index:3;background:transparent;cursor:default;
-}
+/* ── 命中区 ── */
+/* 不另设 .edge、也不做向内的透明扩展。
+ *
+ * 教训：之前给 .tray 加了一条向左伸进卡片的透明扩展（left:-2px），
+ * 那东西虽然透明，但它在堆叠上压在卡片内容之上，
+ * 手机上的触摸会被它吃掉，整张卡片划不动——这就是那个 bug。
+ *
+ * 现在只靠书签自身：36×44 够大，看得见多少就能点多少，
+ * 命中范围与视觉范围完全一致。 */
+/* .tray 本身要能收 hover，所以不能 pointer-events:none。
+   压在卡片下的那 24px 不会挡住卡片——卡片 z-index 更高，命中判定先给卡片。 */
+.tray{pointer-events:auto}
 
-/* ── 键盘可达 ── */
-/* 只有「按 Tab 在页面里走」时才展开，鼠标点击一律不展开。
- *
- * 为什么不能用 :focus-within：鼠标点 <summary>「看答案」会让它获得焦点，
- * 整块因此展开——这就是「点开答案按钮自动弹出来」的 bug。
- * 为什么也不能用 :focus-visible：Chrome 对 <summary> 的点击会判成 focus-visible，
- * 症状一样。
- *
- * 所以用显式的键盘态：JS 在按下 Tab 时给 <html> 加 .kb-nav，
- * 一旦有鼠标按下就移除。只有这个类存在时，焦点才展开抽屉。 */
-html.kb-nav .block:has(:focus-visible) > .tray{
-  clip-path:inset(0 0 0 0);
-  -webkit-clip-path:inset(0 0 0 0);
-  pointer-events:auto;
-}
+/* 手机上让出纵向滚动：卡片纵向可滚，书签只响应点按 */
+.block > :first-child{touch-action:pan-y}
+.tray{touch-action:manipulation}
+
+/* ── 键盘 ── */
+/* 只有按 Tab 走查才展开。鼠标点 <summary>「看答案」也会让它拿到焦点，
+   直接对 :focus 展开的话，点答案按钮就会自己弹出来。 */
+html.kb-nav .block:has(:focus-visible) > .tray{transform:translateX(0)}
+.block.is-open > .tray{transform:translateX(0)}
 html.kb-nav .block:has(:focus-visible){z-index:20}
 
-/* ── 手机：同样的右缘探出 ── */
-/* 几何必须算准：页面左右各 18px，卡片右边缘在 372。
- * 露出 18px → 372+18 = 390，正好到屏幕边，不出横向滚动条（探针实测 390/390）。
- * 露出只有 18px，两个汉字横排要 23px，放不下——所以手机上文字竖排，
- * 每个汉字 11px 宽，18px 里放得下，读起来还是完整的两个字。 */
+/* ── 手机：同一套书签，露出量按屏幕边距算 ── */
+/* 页面左右边距 18，卡片右缘在 372；书签露 18 正好到 390，不出横向滚动条 */
 @media (max-width:860px){
-  /* 手机：露出 18px 正好到屏幕右缘，再多就会出横向滚动条。
-     18px 放不下一个汉字（11px）+ 内边距，所以按钮改成更窄的竖条、
-     字直接压在笔画上——实测 18px 里 11px 的字能读全，只是有点紧。 */
-  .tray{top:16px;right:-18px;width:18px;gap:7px}
+  /* 手机几何：页面右内边距 28（见 base.css），卡片右缘 362，屏幕 390。
+     书签 28 宽、right:-28 → 362+28=390，正好到边，不出横向滚动条。
+     收起露 10px 当脊，点一下整条 28px 滑出。 */
+  .tray{top:16px;right:-28px;width:28px;transform:translateX(-18px);gap:6px}
   .tray button{
-    width:18px;min-height:40px;padding:4px 0;
-    text-align:center;
-    writing-mode:vertical-rl;text-orientation:upright;letter-spacing:0;
-    font-size:11px;border-radius:0 7px 7px 0;
-    border-width:2px 0 2px 2px;
-    box-shadow:none;
+    width:28px;height:52px;padding:0 0 12px;
+    font-size:11px;letter-spacing:.08em;border-radius:0 8px 0 0;
   }
-  .edge{top:6px;right:-14px;width:26px;height:140px}
-  .block > :first-child{touch-action:pan-y}
 }
 
 /* ── 复制反馈：底部，避开灵动岛 ── */
@@ -436,8 +433,7 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
 @media (max-width:860px){
   .mobset{display:inline-block;font:800 13px var(--sans);color:var(--ink2);
     text-decoration:none;padding:6px 0}
-}
-</style>
+}</style>
 </head><body>
 <style>
 /* 首页专用：单列居中，不继承三栏网格 */
