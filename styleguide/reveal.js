@@ -1,6 +1,9 @@
 /* ============================================
    Learn · 卡片书签交互
    构建时整段内嵌进页面，运行时不发额外请求。
+
+   三端统一：把卡片往左拖一点（磁吸），书签从卡片底下露出来。
+   点书签执行动作，卡片自动滑回原位。
    ============================================ */
 (function () {
   var COPY = window.__LEARN_COPY || [];
@@ -87,6 +90,14 @@
   }
 
   /* ── 开合 ── */
+  var SHIFT = 0;   /* 当前平台的位移量，resize 时重算 */
+
+  function readShift() {
+    var raw = getComputedStyle(document.documentElement).getPropertyValue("--reveal-shift").trim();
+    SHIFT = parseInt(raw, 10) || (window.matchMedia("(max-width:860px)").matches ? 28 : 24);
+  }
+  readShift();
+
   function closeAll(except) {
     var bs = document.querySelectorAll(".block.is-open");
     for (var i = 0; i < bs.length; i++) if (bs[i] !== except) bs[i].classList.remove("is-open");
@@ -98,6 +109,7 @@
     openY = window.scrollY;
   }
 
+  /* 动作按钮：先执行，再让卡片滑回去 */
   document.addEventListener("click", function (e) {
     var btn = e.target.closest && e.target.closest(".tray button");
     if (!btn) return;
@@ -110,44 +122,76 @@
     wrap.classList.remove("is-open");
   });
 
-  /* ── 桌面/iPad：书签所在的那块区域悬停即展开（CSS 负责，见 reveal.css）── */
-
-  /* ── 手机：没有 hover，点书签开合 ──
-   * 不再做「左滑打开」：那需要在 pointermove 里 preventDefault，
-   * 而 pointermove 一旦拦截，卡片上的纵向滚动就断了——「卡片划不动」就是这个。
-   * 书签露在外面 14px，点它是明确的动作，比滑动手势可靠得多。
+  /* ── 核心：拖动卡片左移，磁吸露出书签 ──
+   * 三端同一套。只接管横向手势：
+   *   - 10px 内不判定方向（避免误触）
+   *   - 横向要大于纵向的 1.3 倍才认，否则当纵向滚动
+   *   - 判定为横向之后才 preventDefault，纵向滚动不受影响
    */
-  function isMobile() { return window.matchMedia("(max-width:860px)").matches; }
-
+  var drag = null;
   var openY = 0;
 
-  document.addEventListener("click", function (e) {
-    if (!isMobile()) return;
-    var tabHit = e.target.closest && e.target.closest(".tray, .tray button");
-    if (tabHit) {
-      // 点书签本体：开合（动作按钮下面有单独的处理，这里只处理开合）
-      if (e.target.closest(".tray button")) {
-        var w0 = tabHit.closest(".block");
-        if (w0 && !w0.classList.contains("is-open")) { openBlock(w0); return; }
-        return;
-      }
-      var w = tabHit.closest(".block");
-      if (!w) return;
-      if (w.classList.contains("is-open")) w.classList.remove("is-open");
-      else openBlock(w);
-      return;
-    }
-    if (!(e.target.closest && e.target.closest(".block"))) closeAll(null);
-  });
+  document.addEventListener("pointerdown", function (e) {
+    var block = e.target.closest && e.target.closest(".block");
+    if (!block) return;
+    if (e.target.closest("summary, a, button")) return;   /* 点交互元素不抢 */
+    if (window.getSelection && String(getSelection())) return;  /* 拖选文字不抢 */
+    drag = {
+      block: block,
+      card: block.firstElementChild,
+      x: e.clientX, y: e.clientY,
+      dx: 0, axis: null,
+      wasOpen: block.classList.contains("is-open")
+    };
+  }, { passive: true });
 
-  /* 滚开 160px 自动收：不然卡片会一直挂着书签 */
+  document.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    drag.dx = e.clientX - drag.x;
+    var dy = e.clientY - drag.y;
+    if (!drag.axis) {
+      if (Math.abs(drag.dx) > 10 && Math.abs(drag.dx) > Math.abs(dy) * 1.3) drag.axis = "x";
+      else if (Math.abs(dy) > 10) drag.axis = "y";
+    }
+    if (drag.axis !== "x") return;
+    if (e.cancelable) e.preventDefault();
+    var base = drag.wasOpen ? -SHIFT : 0;
+    var off = Math.max(-SHIFT, Math.min(0, base + drag.dx));
+    drag.card.style.transition = "none";
+    drag.card.style.transform = "translateX(" + off + "px)";
+  }, { passive: false });
+
+  function endDrag() {
+    if (!drag) return;
+    var d = drag;
+    drag = null;
+    if (d.axis !== "x") return;
+    d.card.style.transition = "";
+    d.card.style.transform = "";
+    var moved = d.wasOpen ? d.dx : d.dx;
+    /* 左移超过一半 → 打开；已打开且右移超过一半 → 关闭 */
+    var open = d.wasOpen
+      ? (d.dx < SHIFT / 2)
+      : (d.dx < -SHIFT / 2);
+    if (open) openBlock(d.block);
+    else d.block.classList.remove("is-open");
+  }
+  document.addEventListener("pointerup", endDrag);
+  document.addEventListener("pointercancel", endDrag);
+
+  /* 点块外关闭；点书签本身不关（要按按钮） */
+  document.addEventListener("click", function (e) {
+    if (!(e.target.closest && e.target.closest(".block"))) closeAll(null);
+  }, true);
+
+  /* 滚开 160px 自动收：不然卡片会一直歪着 */
   window.addEventListener("scroll", function () {
     if (document.querySelector(".block.is-open") && Math.abs(window.scrollY - openY) > 160) closeAll(null);
   }, { passive: true });
 
   /* ── 键盘 ──
    * 只有按 Tab 走查才展开。鼠标点 <summary>「看答案」也会让它拿到焦点，
-   * 若直接对 :focus 展开，点答案按钮就会自己弹出来——必须用显式状态。
+   * 若直接对 :focus 展开，点答案按钮书签就会自己弹出来——必须用显式状态。
    */
   document.addEventListener("keydown", function (e) {
     if (e.key === "Tab") document.documentElement.classList.add("kb-nav");
@@ -159,5 +203,5 @@
     }, true);
   });
 
-  window.addEventListener("resize", function () { closeAll(null); });
+  window.addEventListener("resize", function () { readShift(); closeAll(null); });
 })();
