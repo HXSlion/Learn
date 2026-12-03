@@ -99,3 +99,81 @@ cd /tmp/site && python -m http.server 8000
 ```
 
 **已做过这个验证**：8 个页面、全部相对链接，无死链。
+---
+
+## 实际部署时踩的三个坑
+
+### 1. Pages 没启用
+
+workflow 跑起来但 deploy 步骤 404：
+
+```
+Error: Failed to create deployment (status: 404)
+Ensure GitHub Pages has been enabled
+```
+
+**修法**（命令一行搞定，不用去网页点）：
+
+```bash
+gh api -X POST repos/<用户名>/<仓库>/pages -f build_type=workflow
+```
+
+然后重跑失败的 workflow：
+
+```bash
+gh run rerun <run-id>
+```
+
+### 2. 硬编码的 Windows 绝对路径
+
+`build.mjs` 里写了 `const ROOT = path.resolve("D:/dku/projects/Learn")`。
+CI 在 `/home/runner/work/Learn/Learn`，直接 ENOENT：
+
+```
+Error: ENOENT: no such file or directory,
+open '/home/runner/work/Learn/Learn/D:/dku/projects/Learn/styleguide/tokens.css'
+```
+
+**修法**：从脚本自身位置推导，两边都能跑。
+
+```js
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "..");
+```
+
+### 3. KaTeX 版本漂移（最隐蔽）
+
+`package.json` 写 `^0.16.9`，**本地 `node_modules` 里实际是 0.19.1**，
+CI 按 lock 装 0.16.47。两个版本生成的 HTML **类名不一样**：
+
+| 版本 | 类名 |
+|---|---|
+| 0.19 | `class="katex-base"` |
+| 0.16 | `class="base"` |
+
+而 `styleguide/katex.css` 是从 0.19 拷来的，选择器写死 `.katex-base`。
+**结果：线上公式全部没有样式**（类名对不上，CSS 一条都没生效）。
+
+**修法**：
+
+1. `package.json` 固定版本（`"katex": "0.16.47"`，去掉 `^`）
+2. `styleguide/katex.css` 换成 `node_modules/katex/dist/katex.min.css`
+3. 重新跑 `node src/inline-fonts.mjs` + `node src/build.mjs`
+
+**验证方法**：
+
+```bash
+curl -s https://<用户>.github.io/<仓库>/courses/.../index.html -o /tmp/live.html
+grep -o 'class="katex-base"' /tmp/live.html | wc -l   # 应为 0
+grep -o 'class="base"' /tmp/live.html | wc -l         # 应为 361 左右
+grep -o '\.katex \.base{' /tmp/live.html | head -1   # CSS 里有这条
+```
+
+### 教训
+
+**本地能跑 ≠ CI 能跑。** 三个坑分别是：配置缺失、路径不可移植、依赖版本漂移。
+
+前两个会**直接报错**，好查。第三个**静默失败**——构建成功、部署成功、页面 200，
+只有公式看着不对劲。**这种才最危险。**
+
+**防它**：`package.json` 里的版本不要用 `^`，锁死。
