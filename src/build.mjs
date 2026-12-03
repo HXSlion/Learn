@@ -13,9 +13,17 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import katex from "katex";
 
-const ROOT = path.resolve("D:/dku/projects/Learn");
+/**
+ * 项目根 = 本文件所在目录的上一级。
+ *
+ * 不能写死绝对路径：本地是 D:/dku/projects/Learn，GitHub Actions 上是
+ * /home/runner/work/Learn/Learn。写死的话 CI 上会 ENOENT 直接失败。
+ */
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "..");
 const SG = path.join(ROOT, "styleguide");
 const ONLY = process.argv[2] || null;
 

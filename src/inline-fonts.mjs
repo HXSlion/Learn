@@ -1,7 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const SG = "D:/dku/projects/Learn/styleguide";
+// 与 build.mjs 一致：从脚本位置推导，不写死绝对路径（否则 CI 上会失败）
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SG = path.join(path.resolve(HERE, ".."), "styleguide");
 
 // 读 katex.css，把 @font-face 里所有 url(...woff2) 换成 base64 data URI
 let css = fs.readFileSync(path.join(SG, "katex.css"), "utf8");
