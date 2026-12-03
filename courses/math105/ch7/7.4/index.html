@@ -293,69 +293,111 @@ details[open] summary::before{content:"－ "}
 }
 /* ============================================
    Learn · 交互层（Reveal）
-   卡片动作入口：右缘窄带触发 → 抽屉从卡片下边缘滑出
+   卡片动作入口：右边缘靠上处，按钮从卡片底下探出
 
-   为什么单独一层：它改的是 .card 的定位与过渡，不是内容区块的样式。
-   必须排在 components.css 之后才能覆盖卡片的 margin 与定位。
+   核心几何：卡片 z-index 高于抽屉，抽屉一半在卡片外、一半在卡片内。
+   卡片内的那一半被不透明卡片挡住，所以只看见外面那一截——
+   视觉上就是「按钮从卡片右边底下滑出来」。
    ============================================ */
 
-/* ── 包装层：卡片和抽屉共用一个定位上下文 ── */
-/* 间距只留一处：包装层负责外距，卡片自己的 margin 归零。
-   30px 不是随手取的——抽屉高 30，正好落进这段间隙，不多不少。 */
-.block{position:relative;margin-bottom:38px}
-/* 卡片可能是 <section class="card">，也可能是 <div class="tip">，
-   所以用 :first-child 而不是 .card——否则 tip 类卡片拿不到定位上下文 */
+/* ── 包装层 ── */
+.block{position:relative;margin-bottom:24px}
+/* 卡片在抽屉之上：这是「探出」能成立的前提。
+   tip 卡片是 <div class="tip">，所以用 :first-child 而不是 .card */
 .block > :first-child{margin-bottom:0;position:relative;z-index:1}
 
-/* ── 抽屉：藏在卡片下边缘之内，打开时向下滑出 ── */
-/* bottom:-30px 让抽屉的顶边正好贴在卡片底边、整体落在下方 30px；
-   translateY(-30px) 再把它整体推回卡片内，被不透明的卡片完全盖住。
-   z-index:0 低于卡片，所以"藏"是几何意义上的藏，不是 opacity 假藏。 */
+/* ── 抽屉：一半藏在卡片里，一半露在外面 ── */
+/* right:-22px = 露出 22px，剩下一半压在卡片内（被卡片盖住）。
+   top:24px 对齐正文第一行（卡片 padding-top 正好 24）。
+   clip-path 从左边 100% 收到 0：可见区域从右往左长出来，
+   看起来就是纸片从卡边被抽出来。 */
 .tray{
-  position:absolute;right:12px;bottom:-28px;z-index:0;
-  display:flex;gap:8px;align-items:center;
-  transform:translateY(-28px);
-  opacity:0;pointer-events:none;
-  transition:transform .22s cubic-bezier(.2,.9,.3,1.06),opacity .14s linear;
+  position:absolute;top:24px;right:-24px;width:34px;
+  display:flex;flex-direction:column;gap:7px;z-index:0;
+  clip-path:inset(0 0 0 100%);
+  -webkit-clip-path:inset(0 0 0 100%);
+  transition:clip-path .17s cubic-bezier(.2,.9,.35,1.22);
+  pointer-events:none;
 }
-/* 打开的卡片要盖住邻居，否则滑出时会被下一张卡压住 */
-.block.is-open{z-index:20}
-.block.is-open > .tray{transform:translateY(0);opacity:1;pointer-events:auto}
+.block.is-open > .tray,
+.edge:hover ~ .tray,
+.tray:hover{
+  clip-path:inset(0 0 0 0);
+  -webkit-clip-path:inset(0 0 0 0);
+  pointer-events:auto;
+}
+/* 展开时把整块提到上层，否则会被下一张卡盖住 */
+.block.is-open,
+.block:has(.edge:hover){z-index:20}
 
+/* 按钮 34 宽：24 露在卡片外，10 压在卡片内（被卡片盖住）。
+   露出量 24 < 右栏间距 26，所以不会撑出横向滚动条（verify 第七项会查）。
+   文字竖排并靠右：竖排时一个汉字占 11.5px 宽，两个字并排才放得下，
+   横排两个字要 23px，露出的 24px 里几乎顶死，没有余量。 */
 .tray button{
-  height:28px;padding:0 13px;
-  background:var(--card);border:2px solid var(--line);border-radius:10px;
-  box-shadow:3px 3px 0 var(--line);
-  font:800 13px var(--sans);letter-spacing:.02em;color:var(--ink);
+  /* padding-left 把文字推进露出的那 24px 里。
+     居中会让文字左边缘压在卡片边上，看起来像被切了一半。 */
+  width:34px;min-height:36px;padding:5px 0 5px 9px;
+  text-align:center;
+  writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.1em;
+  background:var(--card);border:2px solid var(--line);
+  border-radius:0 10px 10px 0;    /* 左侧直角：才像连着卡片长出来的 */
+  box-shadow:3px 2px 0 -1px var(--line);
+  font:800 11.5px var(--sans);color:var(--ink);
   cursor:pointer;white-space:nowrap;
   transition:transform .1s,box-shadow .1s,background .1s;
 }
 .tray button:hover{background:var(--primary-bg)}
-.tray button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.tray button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 -1px var(--line)}
 
-/* ── 触发区：卡片「右上方」的一块窄条 ── */
-/* 横向 34px = 卡片内 18px + 卡片外 16px。
-   卡片内那 18px 只吃到右侧内边距（26px）的一部分，不压正文；
-   卡片外那 16px 让鼠标停在卡片外侧右上方也能触发。
-   高度限 150px、贴着上沿：这是「右上方」，不是整条右边。
-   **不再用整张卡 :hover**——那样鼠标随便放都会弹。 */
+/* ── 触发区：右边缘靠上的一块窄条 ── */
+/* 横向 = 卡片内 16px + 卡片外 16px；纵向贴上沿 150px。
+   只认这块区域，鼠标放在卡片别处不会弹。 */
 .edge{
-  position:absolute;top:8px;right:-16px;width:34px;height:150px;
+  position:absolute;top:8px;right:-16px;width:32px;height:150px;
   z-index:3;background:transparent;cursor:default;
 }
-/* 只有指针进到这条窄带才展开。edge 在 DOM 里排在 tray 前面，用 ~ 选择器 */
-.edge:hover ~ .tray{transform:translateY(0);opacity:1;pointer-events:auto}
-.edge:hover ~ .tray{-webkit-user-select:none;user-select:none}
-/* 指针进窄带时把整块提到上层，避免被下一张卡盖住 */
-.block:has(.edge:hover){z-index:20}
 
 /* ── 键盘可达 ── */
-.block:focus-within{z-index:20}
-.block:focus-within > .tray{transform:translateY(0);opacity:1;pointer-events:auto}
+/* 只有「按 Tab 在页面里走」时才展开，鼠标点击一律不展开。
+ *
+ * 为什么不能用 :focus-within：鼠标点 <summary>「看答案」会让它获得焦点，
+ * 整块因此展开——这就是「点开答案按钮自动弹出来」的 bug。
+ * 为什么也不能用 :focus-visible：Chrome 对 <summary> 的点击会判成 focus-visible，
+ * 症状一样。
+ *
+ * 所以用显式的键盘态：JS 在按下 Tab 时给 <html> 加 .kb-nav，
+ * 一旦有鼠标按下就移除。只有这个类存在时，焦点才展开抽屉。 */
+html.kb-nav .block:has(:focus-visible) > .tray{
+  clip-path:inset(0 0 0 0);
+  -webkit-clip-path:inset(0 0 0 0);
+  pointer-events:auto;
+}
+html.kb-nav .block:has(:focus-visible){z-index:20}
 
-/* ── 复制反馈 ── */
-/* 放底部不放顶部：iPhone 的灵动岛 + 状态栏会盖住顶部 50–60px。
-   env(safe-area-inset-bottom) 让开 Home 指示条。 */
+/* ── 手机：同样的右缘探出 ── */
+/* 几何必须算准：页面左右各 18px，卡片右边缘在 372。
+ * 露出 18px → 372+18 = 390，正好到屏幕边，不出横向滚动条（探针实测 390/390）。
+ * 露出只有 18px，两个汉字横排要 23px，放不下——所以手机上文字竖排，
+ * 每个汉字 11px 宽，18px 里放得下，读起来还是完整的两个字。 */
+@media (max-width:860px){
+  /* 手机：露出 18px 正好到屏幕右缘，再多就会出横向滚动条。
+     18px 放不下一个汉字（11px）+ 内边距，所以按钮改成更窄的竖条、
+     字直接压在笔画上——实测 18px 里 11px 的字能读全，只是有点紧。 */
+  .tray{top:16px;right:-18px;width:18px;gap:7px}
+  .tray button{
+    width:18px;min-height:40px;padding:4px 0;
+    text-align:center;
+    writing-mode:vertical-rl;text-orientation:upright;letter-spacing:0;
+    font-size:11px;border-radius:0 7px 7px 0;
+    border-width:2px 0 2px 2px;
+    box-shadow:none;
+  }
+  .edge{top:6px;right:-14px;width:26px;height:140px}
+  .block > :first-child{touch-action:pan-y}
+}
+
+/* ── 复制反馈：底部，避开灵动岛 ── */
 .toast{
   position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
   transform:translate(-50%,16px);
@@ -383,32 +425,17 @@ details[open] summary::before{content:"－ "}
   padding:9px 20px;font:800 13.5px var(--sans);cursor:pointer;box-shadow:var(--shadow);
 }
 
-/* ── 手机：按钮大一点，手指好点 ── */
-@media (max-width:860px){
-  .block{margin-bottom:42px}
-  .tray{right:8px;bottom:-32px;transform:translateY(-32px)}
-  .block.is-open > .tray{transform:translateY(0)}
-  .block:focus-within > .tray{transform:translateY(0)}
-  .tray button{height:32px;padding:0 15px;font-size:13.5px}
-  .edge{top:6px;right:-12px;width:30px;height:130px}
-}
-
 /* ── 设置入口 ── */
-/* 右栏底部一个低调的文字链；手机上顶栏放一个，右栏本来就隐藏 */
 .railset{
   display:block;margin-top:14px;text-align:center;font:800 13px var(--sans);
   color:var(--ink2);text-decoration:none;padding:8px;border-radius:10px;
 }
 .railset:hover{color:var(--accent);background:#fff}
 .mobset{display:none}
-@media (max-width:1180px){
-  .railset{display:none}
-}
+@media (max-width:1180px){ .railset{display:none} }
 @media (max-width:860px){
-  .mobset{
-    display:inline-block;font:800 13px var(--sans);color:var(--ink2);
-    text-decoration:none;padding:6px 0;
-  }
+  .mobset{display:inline-block;font:800 13px var(--sans);color:var(--ink2);
+    text-decoration:none;padding:6px 0}
 }
 </style>
 </head><body>
@@ -943,15 +970,16 @@ document.addEventListener("DOMContentLoaded",function(){
   // ── 开启：桌面靠右缘窄带悬停（纯 CSS），手机靠轻点右缘 ──
   function isMobile(){ return window.matchMedia("(max-width:860px)").matches; }
 
-  // 手机：点右缘窄带 → 打开（再点一次关闭）
+  // 手机没有 hover：点右缘那条窄带开合（再点一次关）
   document.addEventListener("click", function(e){
     var edge=e.target.closest && e.target.closest(".edge");
     if(!edge){
-      if(isMobile()) closeAll(null);
+      // 点到块外才关；点块内其他地方不动
+      if(!(e.target.closest && e.target.closest(".block"))) closeAll(null);
       return;
     }
+    if(!isMobile()) return;   // 桌面交给 CSS 的 :hover
     var wrap=edge.closest(".block");
-    if(!isMobile()) return;   // 桌面交给 CSS :hover
     var was=wrap.classList.contains("is-open");
     closeAll(null);
     if(!was) wrap.classList.add("is-open");
@@ -965,6 +993,21 @@ document.addEventListener("DOMContentLoaded",function(){
   window.addEventListener("scroll", function(){
     if(document.querySelector(".block.is-open") && Math.abs(window.scrollY-openY)>160) closeAll(null);
   }, {passive:true});
+
+  // 键盘：Tab 进卡片时靠 :focus-visible 展开（见 reveal.css）。
+  // 这里补一条：Esc 关闭。
+  document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeAll(null); });
+
+  // ── 键盘态：只有 Tab 走查才展开抽屉 ──
+  // 鼠标点击 <summary>「看答案」会让它拿到焦点，如果直接对 :focus 展开，
+  // 点一次答案按钮就会自己弹出来。所以用一个显式状态：
+  // 按 Tab → <html> 加 .kb-nav；任何鼠标按下 → 移除。
+  document.addEventListener("keydown", function(e){
+    if(e.key==="Tab") document.documentElement.classList.add("kb-nav");
+  }, true);
+  ["pointerdown","mousedown","touchstart"].forEach(function(t){
+    document.addEventListener(t, function(){ document.documentElement.classList.remove("kb-nav"); }, true);
+  });
 
   window.addEventListener("resize", function(){ closeAll(null); });
 })();
