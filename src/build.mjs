@@ -187,11 +187,16 @@ const RENDER = {
         .split(/\\qquad|\\quad/)
         .map((s) => s.replace(/^[\s,]+|[\s,]+$/g, ""))
         .filter(Boolean);
+    // 「定理 / 定义 / 记号 / 结论」这类要单独记住，用定理条立住；
+    // 普通推导仍走卡片。两种都补编号，正文里才能写「见式 (2)」。
+    const label = String(b.label || "核心公式");
+    const isTheorem = /定理|定义|记号|结论|必须背/.test(label) && !/第 \d+ 步|推导/.test(label);
+    let eqNo = 0;
     const block = (tex) =>
       split(tex)
-        .map((one) => `<div class="fx">${K(one, true)}</div>`)
+        .map((one) => `<div class="fx xa-eq" data-no="(${++eqNo})">${K(one, true)}</div>`)
         .join("");
-    return `<section class="card">
+    return `<section class="${isTheorem ? "xa-theorem" : "card"}">
       <div class="lbl">${rich(b.label || "核心公式")}</div>
       <h2>${hrich(b.title)}</h2>
       ${b.latex ? block(b.latex) : ""}
@@ -218,7 +223,7 @@ const RENDER = {
       <ol class="steps">${b.steps.map((s) => `<li><b>${inline(s.b)}</b>${rich(s.text)}</li>`).join("")}</ol>
     </section>`,
 
-  example: (b) => `<section class="card">
+  example: (b) => `<section class="card xa-sheets">
       <div class="lbl">${b.label || "例题"}</div>
       <div class="q">
         <div class="stem">${rich(b.stem)}</div>
@@ -277,10 +282,10 @@ const RENDER = {
     </section>`,
 
   /** 一页速记：清单式回顾 */
-  recap: (b) => `<section class="card" style="background:var(--accent);border-color:var(--line)">
-      <div class="lbl" style="color:var(--accent-soft)">${b.label || "一页速记"}</div>
+  recap: (b) => `<section class="card xa-ink recap">
+      <div class="lbl">${b.label || "一页速记"}</div>
       <ul style="list-style:none;margin:0;padding:0">
-        ${b.items.map((it) => `<li style="color:#fff;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.18)">${rich(it)}</li>`).join("")}
+        ${b.items.map((it) => `<li style="color:#EFE7D7;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(239,231,215,.22)">${rich(it)}</li>`).join("")}
       </ul>
     </section>`,
 };
@@ -400,7 +405,7 @@ function sidebar(course, curId) {
 /** 右栏：进度 + 跳转 */
 function rail(prev, next) {
   return `<aside class="rail">
-    <div class="box"><h4>进度</h4><div class="prog"><i></i></div>
+    <div class="box"><h4>进度</h4><div class="xa-prog"><i style="width:0%"></i><i class="rest"></i></div>
       <div class="row"><span>本节</span><b>未开始</b></div></div>
     <div class="box"><h4>跳转</h4>
       <div class="row"><span>上一节</span><b>${prev ? prev.id : "—"}</b></div>
@@ -461,7 +466,7 @@ function sectionPage(course, chapter, section, content, prev, next) {
   <main>
     <div class="crumb"><b>${course.title}</b><span>/</span><span>${chapter.title}</span><span>/</span><b>${section.id}</b></div>
     <h1>${m.title}</h1>
-    <div class="en">${section.id} · ${m.titleEn}</div>
+    <div class="en xa-latin">${section.id} · ${m.titleEn}</div>
     <p class="dek">${rich(m.dek)}</p>
     <div class="meta">
       <span class="pill hi">${m.minutes} 分钟</span>
@@ -513,27 +518,29 @@ function homePage(courses, all) {
     all.find((s) => s.section.status === "published") ||
     all[0];
 
-  const courseCards = courses.map((c) => {
-    const secs = all.filter((s) => s.courseId === c.id);
-    const done = secs.filter((s) => s.hasContent).length;
-    const chapters = c.chapters.map((ch) => {
-      const items = ch.sections.map((s) => {
-        const ok = s.status === "published";
+  // 按章成卡：一章一张，章号做成右缘页签，进度条说「这一章写到哪了」。
+  // 以前三章挤在一张卡里的一串列表，扫读时找不到「我现在在哪一章」。
+  const chapterCards = courses.map((c) =>
+    c.chapters.map((ch) => {
+      const chSecs = all.filter((s) => s.courseId === c.id && s.chapter.id === ch.id);
+      const chDone = chSecs.filter((s) => s.hasContent).length;
+      const p = chSecs.length ? Math.round((chDone / chSecs.length) * 100) : 0;
+      const items = chSecs.map((s) => {
+        const ok = s.section.status === "published";
         return `<li style="display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed var(--line-soft);font-size:14.5px">
-          <a href="${HOME_REL}courses/${c.id}/${ch.id}/${s.id}/index.html" style="color:var(--ink);text-decoration:none">${s.id} ${s.title}</a>
+          <a href="${HOME_REL}courses/${c.id}/${ch.id}/${s.section.id}/index.html" style="color:var(--ink);text-decoration:none">${s.section.id} ${s.section.title}</a>
           <span style="color:${ok ? "var(--accent)" : "var(--ink2)"};font-size:12.5px;font-weight:700;white-space:nowrap">${ok ? "可学" : "待写"}</span>
         </li>`;
       }).join("");
-      return `<div class="grp" style="padding-left:0;margin:18px 0 6px">${ch.title}</div><ul style="list-style:none;margin:0;padding:0">${items}</ul>`;
-    }).join("");
-
-    return `<section class="card">
-      <div class="lbl">${c.term}</div>
-      <h2 style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">${c.title}<span style="font:600 13px var(--sans);color:var(--ink2)">${c.titleEn}</span></h2>
-      <p class="sub" style="margin-bottom:8px">${done} / ${secs.length} 节已就绪</p>
-      ${chapters}
-    </section>`;
-  }).join("\n");
+      return `<section class="card xa-tabbed" style="margin-top:26px">
+        <div class="xa-tab"><b>${String(ch.id).toUpperCase()}</b></div>
+        <div class="lbl">${c.title} · ${ch.title}</div>
+        <div class="xa-prog" style="margin:10px 0 4px"><i style="width:${p}%"></i><i class="rest"></i></div>
+        <p class="sub" style="margin:0 0 6px">${chDone} / ${chSecs.length} 节已就绪</p>
+        <ul style="list-style:none;margin:0;padding:0">${items}</ul>
+      </section>`;
+    }).join("\n")
+  ).join("\n");
 
   return `${head("Learn · 我的学习")}
 <style>
@@ -541,25 +548,24 @@ function homePage(courses, all) {
 .home{max-width:780px;margin:0 auto;padding:64px 28px 96px}
 .home .brand{font-size:24px;margin-bottom:36px}
 .home .card{display:block;text-decoration:none;color:inherit}
-.home .card.cont{background:var(--accent);border-color:var(--line);transition:transform .12s,box-shadow .12s}
-.home .card.cont:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
 @media (max-width:600px){.home{padding:40px 18px 72px}}
 </style>
 <div class="home">
   <main>
     <div class="brand" style="margin-bottom:34px;font-size:23px"><span class="dot"></span>Learn</div>
     <h1>今天学什么</h1>
-    <div class="en">${doneSections} / ${totalSections} 节已就绪 · ${pct}%</div>
+    <div class="en xa-latin">${doneSections} / ${totalSections} 节已就绪 · ${pct}%</div>
+    <div class="xa-prog" style="max-width:300px;margin:14px 0 18px"><i style="width:${pct}%"></i><i class="rest"></i></div>
     <p class="dek">不用想从哪开始。点下面这一节就行。</p>
 
-    <a class="card cont" href="${nextUp.href}">
-      <div class="lbl" style="color:var(--accent-soft)">继续学习</div>
-      <h2 style="color:#fff;margin-bottom:6px">${nextUp.section.id} ${nextUp.section.title}</h2>
-      <p style="margin:0;color:var(--accent-soft);font-size:14.5px">${nextUp.course.title} · ${nextUp.chapter.title}</p>
+    <a class="card xa-ink" href="${nextUp.href}" style="margin-top:18px">
+      <div class="lbl">继续学习</div>
+      <h2 style="margin-bottom:6px">${nextUp.section.id} ${nextUp.section.title}</h2>
+      <p class="sub" style="margin:0">${nextUp.course.title} · ${nextUp.chapter.title}</p>
     </a>
 
-    <div class="grp" style="padding-left:0;margin:34px 0 12px;font-size:13px">课程</div>
-    ${courseCards}
+    <div class="grp" style="padding-left:0;margin:40px 0 4px;font-size:13px">课程 · ${courses.map((c) => c.title).join(" / ")}</div>
+    ${chapterCards}
   </main>
 </div>
 ${OVERFLOW_PROBE}
