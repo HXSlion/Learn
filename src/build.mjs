@@ -104,12 +104,22 @@ const THEME_JS = `<script>
       b.textContent=on?"白昼":"夜读";
     });
   }
+  // 切换时打开 340ms 的过渡窗口，只在这段时间让颜色渐变，
+  // 平时不挂全局 transition —— 否则 hover、书签位移都会被拖慢。
+  var animTimer=null;
+  function setTheme(on){
+    var root=document.documentElement;
+    root.classList.add("theming");
+    document.body.classList.toggle("xa-night",on);
+    try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
+    paint();
+    clearTimeout(animTimer);
+    animTimer=setTimeout(function(){root.classList.remove("theming");},420);
+  }
   document.addEventListener("click",function(e){
     var b=e.target.closest?e.target.closest("[data-theme-toggle]"):null;
     if(!b)return;
-    var on=document.body.classList.toggle("xa-night");
-    try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
-    paint();
+    setTheme(!document.body.classList.contains("xa-night"));
   });
   paint();
 })();
@@ -307,11 +317,9 @@ const RENDER = {
     </section>`,
 
   /** 一页速记：清单式回顾 */
-  recap: (b) => `<section class="card xa-ink recap">
+  recap: (b) => `<section class="card recap">
       <div class="lbl">${b.label || "一页速记"}</div>
-      <ul style="list-style:none;margin:0;padding:0">
-        ${b.items.map((it) => `<li style="color:#EFE7D7;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(239,231,215,.22)">${rich(it)}</li>`).join("")}
-      </ul>
+      <ul>${b.items.map((it) => `<li>${rich(it)}</li>`).join("")}</ul>
     </section>`,
 };
 

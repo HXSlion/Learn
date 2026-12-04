@@ -972,6 +972,30 @@ details[open] summary::before{content:"－ "}
 .xa-night .tree a:hover{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
 .xa-night .tree .cur a{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
 
+/* 一页速记：白昼是深青满色块（不是反色卡），夜间压深一档。
+   之前用 .xa-ink 反色卡，白昼下看着像夜读态——用法错了。 */
+.card.recap{background:var(--accent);border-color:var(--line)}
+.recap .lbl{color:#E9FBF7}
+.recap ul{list-style:none;margin:0;padding:0}
+.recap li{color:#fff;font-size:15px;line-height:1.9;padding:6px 0;
+  border-bottom:1px solid rgba(255,255,255,.18)}
+.xa-night .card.recap{background:var(--accent-deep)}
+
+/* ── 明暗切换的过渡窗口 ──
+   只在 html.theming 存在的 340ms 里生效：颜色渐变、几何不动。
+   不常驻，是为了不让 hover 态和书签位移被 340ms 拖慢。 */
+html.theming *,
+html.theming *::before,
+html.theming *::after{
+  transition:background-color .34s ease,color .34s ease,
+    border-color .34s ease,box-shadow .34s ease,fill .34s ease,stroke .34s ease !important;
+}
+@media (prefers-reduced-motion:reduce){
+  html.theming *,
+  html.theming *::before,
+  html.theming *::after{transition:none!important}
+}
+
 /* ============================================
    Learn · 交互层（Reveal）
    卡片左移磁吸 → 书签从卡片底下露出来
@@ -1548,11 +1572,9 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     <div class="tray" data-for="13">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
     </div></div>
-<div class="block" data-idx="14"><section class="card xa-ink recap">
+<div class="block" data-idx="14"><section class="card recap">
       <div class="lbl">一页速记</div>
-      <ul style="list-style:none;margin:0;padding:0">
-        <li style="color:#EFE7D7;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(239,231,215,.22)"><strong>四步法</strong>：能化简吗 → 有导数因子吗 → 按形状分类 → 试换元/试分部</li><li style="color:#EFE7D7;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(239,231,215,.22)"><strong>化简永远第一</strong>：约分、三角恒等式、拆分分子——很多题化完就是基本公式</li><li style="color:#EFE7D7;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(239,231,215,.22)"><strong>有导数因子就换元</strong>，比分类更快，优先于一切方法选择</li><li style="color:#EFE7D7;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(239,231,215,.22)"><strong>七类形状对应七种方法</strong>（见分类表），这张表要背到条件反射</li><li style="color:#EFE7D7;font-size:15px;line-height:1.9;padding:6px 0;border-bottom:1px solid rgba(239,231,215,.22)"><strong>换元和分部是仅有的两种基本方法</strong>，可以组合使用；不是所有函数都能积出来</li>
-      </ul>
+      <ul><li><strong>四步法</strong>：能化简吗 → 有导数因子吗 → 按形状分类 → 试换元/试分部</li><li><strong>化简永远第一</strong>：约分、三角恒等式、拆分分子——很多题化完就是基本公式</li><li><strong>有导数因子就换元</strong>，比分类更快，优先于一切方法选择</li><li><strong>七类形状对应七种方法</strong>（见分类表），这张表要背到条件反射</li><li><strong>换元和分部是仅有的两种基本方法</strong>，可以组合使用；不是所有函数都能积出来</li></ul>
     </section><span class="hotzone" aria-hidden="true"></span>
     <div class="tray" data-for="14">
       <button type="button" data-act="copy"><span>复制</span></button><button type="button" data-act="ask"><span>去问</span></button>
@@ -1620,12 +1642,22 @@ document.addEventListener("DOMContentLoaded",function(){
       b.textContent=on?"白昼":"夜读";
     });
   }
+  // 切换时打开 340ms 的过渡窗口，只在这段时间让颜色渐变，
+  // 平时不挂全局 transition —— 否则 hover、书签位移都会被拖慢。
+  var animTimer=null;
+  function setTheme(on){
+    var root=document.documentElement;
+    root.classList.add("theming");
+    document.body.classList.toggle("xa-night",on);
+    try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
+    paint();
+    clearTimeout(animTimer);
+    animTimer=setTimeout(function(){root.classList.remove("theming");},420);
+  }
   document.addEventListener("click",function(e){
     var b=e.target.closest?e.target.closest("[data-theme-toggle]"):null;
     if(!b)return;
-    var on=document.body.classList.toggle("xa-night");
-    try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
-    paint();
+    setTheme(!document.body.classList.contains("xa-night"));
   });
   paint();
 })();
