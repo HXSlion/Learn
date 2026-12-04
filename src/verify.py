@@ -94,7 +94,8 @@ def check(p, need_probe=True, light=False):
     for m in re.finditer(r'href="([^"#][^"]*)"', h):
         u = m.group(1)
         if u.startswith(('http', 'mailto')): continue
-        t = os.path.normpath(os.path.join(os.path.dirname(p), u.split('?')[0]))
+        # 锚点（#palette）与查询串是页内定位，去掉后才是要检查的文件路径
+        t = os.path.normpath(os.path.join(os.path.dirname(p), u.split('?')[0].split('#')[0]))
         if not os.path.exists(t): dead += 1
     if dead: bad.append(f'死链={dead}')
 
