@@ -103,6 +103,20 @@
     for (var i = 0; i < bs.length; i++) if (bs[i] !== except) bs[i].classList.remove("is-open");
   }
 
+  /* 抑制 hover 展开，直到指针离开这张卡片。
+   *
+   * 为什么必须存在：展开/收起的触发源是 :hover，而「点按钮」「拖回去」
+   * 这两个动作结束时指针都还停在触发区里。不抑制就会「刚关上又弹开」。
+   *
+   * 为什么不用定时：定时 350ms 太短（手还停在那儿），太长（想再打开要点两次）。
+   * 用「指针离开」这个事件最准 —— 指针不走就一直关着。
+   * 3s 兜底只为防止指针移出窗口没触发 leave。 */
+  function suppress(w) {
+    w.classList.add("just-closed");
+    clearTimeout(w._jcTimer);
+    w._jcTimer = setTimeout(function () { w.classList.remove("just-closed"); }, 3000);
+  }
+
   function openBlock(w) {
     closeAll(w);
     w.classList.add("is-open");
@@ -121,17 +135,7 @@
     else if (act === "ask") copyToClipboard(compose(idx), "已复制，去粘贴给 AI");
     wrap.classList.remove("is-open");
     btn.blur();
-
-    /* 点完之后指针仍然停在书签上，hover 规则会立刻把卡片又推出去、
-     * 按钮又亮回淡橙色 —— 表现就是「点完不归位」。
-     *
-     * 所以加 .just-closed 抑制 hover，并且**不是**定时解除，
-     * 而是等指针真正离开这张卡片才解除（见下面的 mouseleave）。
-     * 指针不走就一直是收起态，这才符合「我点完了」的预期。
-     * 另加 3s 兜底，防止指针被移出窗口而没有触发 mouseleave。 */
-    wrap.classList.add("just-closed");
-    clearTimeout(wrap._jcTimer);
-    wrap._jcTimer = setTimeout(function () { wrap.classList.remove("just-closed"); }, 3000);
+    suppress(wrap);
   });
 
   /* ── 核心：拖动卡片左移，磁吸露出书签 ──
@@ -190,13 +194,20 @@
     if (d.axis !== "x") return;
     d.card.style.transition = "";
     d.card.style.transform = "";
-    var moved = d.wasOpen ? d.dx : d.dx;
     /* 左移超过一半 → 打开；已打开且右移超过一半 → 关闭 */
-    var open = d.wasOpen
-      ? (d.dx < SHIFT / 2)
-      : (d.dx < -SHIFT / 2);
-    if (open) openBlock(d.block);
-    else d.block.classList.remove("is-open");
+    var open = d.wasOpen ? (d.dx < SHIFT / 2) : (d.dx < -SHIFT / 2);
+    if (open) {
+      openBlock(d.block);
+    } else {
+      d.block.classList.remove("is-open");
+      /* 拖回去之后必须抑制 hover！
+       *
+       * 松手时指针还停在卡片右缘 —— 也就是热区里。
+       * 不加抑制的话，卡片刚滑回原位，热区 :hover 立刻把它又推出去，
+       * 表现就是「推到底它又自动弹回来」。
+       * 与「点完按钮」用的是同一套抑制，指针离开卡片才解除。 */
+      suppress(d.block);
+    }
   }
   document.addEventListener("pointerup", endDrag);
   document.addEventListener("pointercancel", endDrag);

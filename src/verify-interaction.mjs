@@ -64,6 +64,9 @@ for (const p of pages) {
     }
   }
 
+  // 剥掉 CSS 注释后再做规则级检查（注释里也写着 :has(...:hover) 等片段）
+  const cssOnly2 = h.replace(/\/\*[\s\S]*?\*\//g, "");
+
   // 3) 每张卡片都要有可用的书签按钮，且 data-idx 与复制源下标一一对应
   const blocks = [...h.matchAll(/<div class="block" data-idx="(\d+)">/g)].map((m) => Number(m[1]));
   const trays = (h.match(/class="tray" data-for="/g) || []).length;
@@ -87,6 +90,29 @@ for (const p of pages) {
     const r = tokens.match(/--r-lg:(\d+)px/);
     if (r && Number(pad[1]) < Number(r[1]) + 2) {
       bad(rel + " 书签 padding-top=" + pad[1] + " < 圆角 " + r[1] + "+2，会被切角");
+    }
+  }
+
+  // 4b) 用了 clip-path 的元素不能再有 border-radius —— 两者相乘会缺角
+  const clipRules = [...cssOnly2.matchAll(/\.tray button\{([^}]*)\}/g)].map((x) => x[1]);
+  for (const body of clipRules) {
+    const hasClip = /clip-path:\s*polygon/.test(body);
+    const radius = body.match(/border-radius:\s*([^;]+);/);
+    if (hasClip && radius && radius[1].trim() !== "0") {
+      bad(rel + " 书签同时有 clip-path 和 border-radius:" + radius[1].trim() + "（会缺角）");
+    }
+  }
+
+  // 4c) 热区右边界必须覆盖「书签滑出后所在的整条带」，
+  //     否则指针从右侧靠近时会有一段死区（不触发）。
+  const hzRule = cssOnly2.match(/\.hotzone\{([^}]*)\}/);
+  if (hzRule) {
+    const body = hzRule[1];
+    // 要求 right 是负值（伸到卡片外），宽度里含 --reveal-shift
+    const right = body.match(/right:\s*calc\(var\(--reveal-shift\)\s*\*\s*-1\)/);
+    const width = body.match(/width:\s*calc\([^)]*var\(--reveal-shift\)[^)]*\)/);
+    if (!right || !width) {
+      bad(rel + " 热区没有覆盖书签带（right/width 未按 --reveal-shift 外扩）");
     }
   }
 

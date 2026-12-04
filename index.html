@@ -344,7 +344,16 @@ details[open] summary::before{content:"－ "}
 .tray button{
   position:relative;isolation:isolate;
   width:24px;height:52px;padding:0 0 12px;
-  border:0;border-radius:0 8px 0 0;
+  /* border-radius 必须是 0。
+   *
+   * 之前写了 border-radius:0 8px 0 0，同时又有 clip-path 多边形 ——
+   * 两者是**相乘**关系：border-radius 让右上角 8×8 那块不被背景色涂到，
+   * clip-path 又把这块保留下来，于是角上缺了一块，
+   * 看起来就是「书签右上角被切成了圆角」。
+   *
+   * 形状只由 clip-path 这一个来源定义：顶角是方的（书签就该是方的），
+   * 底端是 V 剪口。两个来源画同一个东西，必然对不上。 */
+  border:0;border-radius:0;
   background:var(--line);
   clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%);
   -webkit-clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%);
@@ -369,12 +378,42 @@ details[open] summary::before{content:"－ "}
 /* ── 展开态 ── */
 .block.is-open{z-index:20}
 .block.is-open > :first-child{transform:translateX(calc(var(--reveal-shift) * -1))}
+/* 展开态：书签提到热区之上。
+ * 热区右边界压在书签上，若书签 z 更低，按钮就会被热区挡住点不到。
+ * 收起态书签仍低于卡片，所以照样藏得住。 */
+/* 展开态：书签提到热区之上。
+ *
+ * 热区右边界盖住了书签带，热区 z=3、书签 z=1 —— 若不提级，
+ * 指针在书签上时命中的是热区，按钮点不到。
+ *
+ * **三种展开来源都要提级**，漏一个就会出现「某一侧靠近时点不到按钮」：
+ *   1. JS 加的 .is-open（拖动/点击）
+ *   2. 热区悬停（鼠标从右边进来）
+ *   3. 书签本身悬停（鼠标从热区移到书签）
+ */
+.block.is-open > .tray,
+.block:has(.hotzone:hover):not(.just-closed) > .tray,
+.block:has(.tray:hover):not(.just-closed) > .tray{z-index:5}
 
 /* ── 桌面/iPad 悬停热区 ── */
-/* 贴在卡片右缘内侧，宽度 = 卡片右侧内边距（26px），不压正文。
-   right 必须让开书签宽度：热区若盖在书签上，z-index 更高会把点击全吃掉。 */
+/* 【关键几何】热区必须从卡内一直延伸到「书签滑出后所在的位置之外」。
+ *
+ * 上一版热区只有卡片内那 26px，右边界停在卡片右缘（1004），
+ * 而书签滑出后占据 980..1004 —— 指针从右边过来，先落在 1004..980 这段，
+ * 那里既不是热区（热区到 1004 就结束了？不，是热区右边界在卡片右缘内，
+ * 书签展开后反而在更右边），两条规则都不成立，所以「必须再往左推才弹」。
+ *
+ * 现在热区右边界 = 卡片右缘 + 书签宽度，完整覆盖「书签将要出现的那条带」，
+ * 指针从任何方向靠近，只要进入这条带就展开，没有空档。
+ *
+ * pointer-events：展开后热区位于书签之下（见下面 .block.is-open 的 z-index 提级），
+ * 所以不会挡住按钮点击。
+ */
 .hotzone{
-  position:absolute;top:0;right:var(--reveal-shift);width:26px;height:150px;
+  position:absolute;top:0;
+  right:calc(var(--reveal-shift) * -1);
+  width:calc(26px + var(--reveal-shift));
+  height:170px;
   z-index:3;background:transparent;
 }
 .block:has(.hotzone:hover):not(.just-closed) > :first-child{
