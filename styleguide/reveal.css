@@ -114,10 +114,17 @@
   height:170px;
   z-index:3;background:transparent;
 }
-/* 展开后热区收缩回卡片内侧。
- * 它 z=3 高于书签 z=1，若不收，书签露出的那条带仍被热区盖着，按钮点不到。
- * 收缩而不是 pointer-events:none：后者会让指针移向书签时立刻 mouseleave，卡片弹回。 */
-.block.is-open > .hotzone{right:0;width:26px}
+/* 展开态：热区必须彻底让开书签带。
+ *
+ * 书签托盘常驻 right:0、宽 24px；展开时卡片左移，露出来的正是这一条。
+ * 热区 z=3 高于书签 z=1，只要它还压在这条带上，点击命中的就是热区，
+ * 按钮一个都点不到 —— 这就是「所有书签都点不动」的直接原因。
+ *
+ * 之前那版 right:0;width:26px 收得不够：26px 比书签的 24px 还宽，仍然整条覆盖。
+ * 现在直接 pointer-events:none，命中透明，指针落到下面的书签上。
+ * 不会因此让卡片弹回：收起走 relatedTarget 判断，
+ * 指针从热区挪到书签仍在同一个 .block 内，不触发收起。 */
+.block.is-open > .hotzone{right:0;width:0;pointer-events:none}
 
 /* ── 键盘 ── */
 /* 不能用 :focus-within —— 鼠标点 <summary>「看答案」也会让它拿到焦点，
