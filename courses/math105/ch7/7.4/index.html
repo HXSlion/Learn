@@ -322,7 +322,11 @@ details[open] summary::before{content:"－ "}
 .tray{
   position:absolute;right:0;top:0;bottom:0;width:24px;
   display:flex;flex-direction:column;gap:6px;
-  padding-top:14px;padding-bottom:10px;
+  /* padding-top 必须 >= 卡片圆角(20) + 描边(2) = 22。
+   * 小于它的话，书签的顶边正好落在卡片圆角拐弯的那一段上，
+   * 视觉上就像「书签右上角被切了一刀」——其实不是被裁，
+   * 是两个圆角挨在一起看起来像切角。24 留 2px 余量。 */
+  padding-top:28px;padding-bottom:10px;
   overflow:hidden;z-index:1;
   /* 必须常驻 auto，不能只在 .is-open 下才 auto。
    * 这是「鼠标移向书签、卡片就缩回」的根因：
@@ -357,7 +361,9 @@ details[open] summary::before{content:"－ "}
   pointer-events:none;transition:background .12s;
 }
 .tray button span{position:relative;z-index:2}
-.tray button:hover::before{background:var(--primary-bg)}
+/* hover 高亮同样要受抑制：点完按钮指针还在上面，
+ * 不加这条就会一直停在淡橙的「选中」色上。 */
+.block:not(.just-closed) .tray button:hover::before{background:var(--primary-bg)}
 .tray button:active{transform:translateY(1px)}
 
 /* ── 展开态 ── */
@@ -376,10 +382,12 @@ details[open] summary::before{content:"－ "}
 }
 .block:has(.hotzone:hover):not(.just-closed){z-index:20}
 /* 鼠标从卡内热区移到卡片外的书签上时，两条规则交替生效，不会闪回 */
-.block:has(.tray:hover) > :first-child{
+/* :not(.just-closed) 不能漏 —— 点完按钮指针还停在书签上，
+ * 漏了这条：「点完不归位」就是它。 */
+.block:has(.tray:hover):not(.just-closed) > :first-child{
   transform:translateX(calc(var(--reveal-shift) * -1));
 }
-.block:has(.tray:hover){z-index:20}
+.block:has(.tray:hover):not(.just-closed){z-index:20}
 
 /* ── 键盘 ── */
 /* 不能用 :focus-within —— 鼠标点 <summary>「看答案」也会让它拿到焦点，
@@ -430,7 +438,7 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
 @media (max-width:860px){
   :root{--reveal-shift:28px}
   .block > :first-child{touch-action:pan-y}
-  .tray{width:28px;padding-top:12px}
+  .tray{width:28px;padding-top:26px}
   .tray button{width:28px;height:54px;padding:0 0 13px;font-size:11px;letter-spacing:.08em}
   /* 触屏没有悬停，热区必须关掉：
      留着的话它会吃掉触摸，让卡片划不动。
@@ -1002,10 +1010,18 @@ document.addEventListener("DOMContentLoaded",function(){
     if (act === "copy") copyToClipboard(compose(idx), "已复制");
     else if (act === "ask") copyToClipboard(compose(idx), "已复制，去粘贴给 AI");
     wrap.classList.remove("is-open");
-    /* 冷却 350ms：卡片滑回后指针还停在热区上，
-     * 不抑制的话 hover 会立刻把它又展开，看起来像「点不动」。 */
+    btn.blur();
+
+    /* 点完之后指针仍然停在书签上，hover 规则会立刻把卡片又推出去、
+     * 按钮又亮回淡橙色 —— 表现就是「点完不归位」。
+     *
+     * 所以加 .just-closed 抑制 hover，并且**不是**定时解除，
+     * 而是等指针真正离开这张卡片才解除（见下面的 mouseleave）。
+     * 指针不走就一直是收起态，这才符合「我点完了」的预期。
+     * 另加 3s 兜底，防止指针被移出窗口而没有触发 mouseleave。 */
     wrap.classList.add("just-closed");
-    setTimeout(function () { wrap.classList.remove("just-closed"); }, 350);
+    clearTimeout(wrap._jcTimer);
+    wrap._jcTimer = setTimeout(function () { wrap.classList.remove("just-closed"); }, 3000);
   });
 
   /* ── 核心：拖动卡片左移，磁吸露出书签 ──
@@ -1074,6 +1090,14 @@ document.addEventListener("DOMContentLoaded",function(){
   }
   document.addEventListener("pointerup", endDrag);
   document.addEventListener("pointercancel", endDrag);
+
+  /* 指针离开这张卡片 → 解除 just-closed，下次靠近可以正常展开 */
+  document.addEventListener("pointerleave", function (e) {
+    var w = e.target.closest && e.target.closest(".block");
+    if (!w) return;
+    clearTimeout(w._jcTimer);
+    w.classList.remove("just-closed");
+  }, true);
 
   /* 点块外关闭；点书签本身不关（要按按钮） */
   document.addEventListener("click", function (e) {

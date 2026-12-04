@@ -120,10 +120,18 @@
     if (act === "copy") copyToClipboard(compose(idx), "已复制");
     else if (act === "ask") copyToClipboard(compose(idx), "已复制，去粘贴给 AI");
     wrap.classList.remove("is-open");
-    /* 冷却 350ms：卡片滑回后指针还停在热区上，
-     * 不抑制的话 hover 会立刻把它又展开，看起来像「点不动」。 */
+    btn.blur();
+
+    /* 点完之后指针仍然停在书签上，hover 规则会立刻把卡片又推出去、
+     * 按钮又亮回淡橙色 —— 表现就是「点完不归位」。
+     *
+     * 所以加 .just-closed 抑制 hover，并且**不是**定时解除，
+     * 而是等指针真正离开这张卡片才解除（见下面的 mouseleave）。
+     * 指针不走就一直是收起态，这才符合「我点完了」的预期。
+     * 另加 3s 兜底，防止指针被移出窗口而没有触发 mouseleave。 */
     wrap.classList.add("just-closed");
-    setTimeout(function () { wrap.classList.remove("just-closed"); }, 350);
+    clearTimeout(wrap._jcTimer);
+    wrap._jcTimer = setTimeout(function () { wrap.classList.remove("just-closed"); }, 3000);
   });
 
   /* ── 核心：拖动卡片左移，磁吸露出书签 ──
@@ -192,6 +200,14 @@
   }
   document.addEventListener("pointerup", endDrag);
   document.addEventListener("pointercancel", endDrag);
+
+  /* 指针离开这张卡片 → 解除 just-closed，下次靠近可以正常展开 */
+  document.addEventListener("pointerleave", function (e) {
+    var w = e.target.closest && e.target.closest(".block");
+    if (!w) return;
+    clearTimeout(w._jcTimer);
+    w.classList.remove("just-closed");
+  }, true);
 
   /* 点块外关闭；点书签本身不关（要按按钮） */
   document.addEventListener("click", function (e) {
