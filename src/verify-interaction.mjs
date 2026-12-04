@@ -116,6 +116,21 @@ for (const p of pages) {
     }
   }
 
+  // 4d) 书签的 z-index 不能高于卡片 —— 高于就会盖在卡片内容上
+  for (const body of [...cssOnly2.matchAll(/\.block\.is-open > \.tray\{([^}]*)\}/g)].map((x) => x[1])) {
+    const z = body.match(/z-index:\s*(\d+)/);
+    if (!z) bad(rel + " .block.is-open > .tray 没有显式 z-index");
+    else if (Number(z[1]) > 2) bad(rel + " 书签 z-index=" + z[1] + " > 卡片 2，会盖住卡片");
+  }
+
+  // 4e) 矮卡片（.tip）必须有独立的书签尺寸，否则会被裁
+  //     判据：默认书签所需高度是 paddingTop + 两个按钮 + gap + paddingBottom；
+  //     .tip 只有 123px（窄屏），所以必须有一条针对 .tip 的压缩规则。
+  const hasTipOverride = /\.block > \.tip ~ \.tray/.test(cssOnly2);
+  if (h.includes('class="tip"') && !hasTipOverride) {
+    bad(rel + " 有 tip 卡片但没有对应的书签压缩规则（会被裁）");
+  }
+
   // 5) 任何「点击后应离开」的 hover 规则都必须受 just-closed 抑制
   //    先剥掉 CSS 注释 —— 注释里也写着 ":has(.hotzone:hover)"，会被误匹配
   const cssOnly = h.replace(/\/\*[\s\S]*?\*\//g, "");

@@ -210,6 +210,47 @@
     }
   }
   document.addEventListener("pointerup", endDrag);
+
+  /* ── 桌面/iPad：热区悬停展开（JS 驱动，不用 CSS :hover）──
+   *
+   * 为什么不用 CSS :hover：
+   *   CSS 的 z-index 切换是瞬时的，而 transform 要跑 220ms。
+   *   展开第一帧书签已经提到卡片之上、卡片还没开始让开 ——
+   *   看起来就是「书签浮在卡片上面」。这是 z-index 方案的结构性缺陷。
+   *
+   * 交给 JS 之后只有一条状态路径（.is-open），与拖动/点击/键盘共用，
+   * 不会出现「两套机制不同步」。
+   */
+  document.addEventListener("mouseover", function (e) {
+    var hz = e.target.closest && e.target.closest(".hotzone");
+    if (!hz) return;
+    var w = hz.closest(".block");
+    if (!w || w.classList.contains("just-closed")) return;
+    if (!w.classList.contains("is-open")) openBlock(w);
+  });
+
+  /* 指针离开整张卡片就收起。
+   * 漏了这条，hover 展开的卡片会一直挂着（实测「离开卡片 is-open 仍为 true」）。 */
+  document.addEventListener("mouseout", function (e) {
+    var w = e.target;
+    if (!w || !w.classList || !w.classList.contains("block")) return;
+    var to = e.relatedTarget;
+    if (to && to.closest && to.closest(".block") === w) return;
+    if (w.classList.contains("is-open")) w.classList.remove("is-open");
+  }, true);
+
+  /* 指针离开热区：只有真正离开整个 block 才收起。
+   * 用 relatedTarget 判断去向 —— 「热区 → 书签」和「热区 → 卡片」
+   * 都还在同一个 block 里，不能收。 */
+  document.addEventListener("mouseout", function (e) {
+    var hz = e.target.closest && e.target.closest(".hotzone");
+    if (!hz) return;
+    var w = hz.closest(".block");
+    if (!w || w.classList.contains("just-closed")) return;
+    var to = e.relatedTarget;
+    if (to && to.closest && to.closest(".block") === w) return;
+    w.classList.remove("is-open");
+  });
   document.addEventListener("pointercancel", endDrag);
 
   /* 指针真正离开这张卡片 → 解除 just-closed，下次靠近可以正常展开。

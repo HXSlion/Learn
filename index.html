@@ -381,33 +381,31 @@ details[open] summary::before{content:"－ "}
 /* 展开态：书签提到热区之上。
  * 热区右边界压在书签上，若书签 z 更低，按钮就会被热区挡住点不到。
  * 收起态书签仍低于卡片，所以照样藏得住。 */
-/* 展开态：书签提到热区之上。
+/* 展开态：书签与卡片同层，但仍低于卡片。
  *
- * 热区右边界盖住了书签带，热区 z=3、书签 z=1 —— 若不提级，
- * 指针在书签上时命中的是热区，按钮点不到。
+ * 【为什么不再提到 z-index:5】
+ * 上一版为了让按钮不被热区挡住，把书签提到 5（高于卡片 2）。
+ * 但 z-index 是瞬时生效、transform 要 220ms —— 于是展开的**第一帧**
+ * 书签已经浮到卡片之上、卡片还没开始让开，看起来就是「书签显示在卡片上面」。
  *
- * **三种展开来源都要提级**，漏一个就会出现「某一侧靠近时点不到按钮」：
- *   1. JS 加的 .is-open（拖动/点击）
- *   2. 热区悬停（鼠标从右边进来）
- *   3. 书签本身悬停（鼠标从热区移到书签）
- */
-.block.is-open > .tray,
-.block:has(.hotzone:hover):not(.just-closed) > .tray,
-.block:has(.tray:hover):not(.just-closed) > .tray{z-index:5}
+ * 根因不是 z 值选错，是**用 z-index 解决一个重叠问题**。
+ * 正解是让它们根本不重叠：展开时热区 pointer-events:none（见上），
+ * 指针命中的自然是书签，不需要靠 z 抢占。
+ * 书签保持 z:1（低于卡片 2），任何时候都不会盖住卡片内容。 */
+.block.is-open > .tray{z-index:1}
 
 /* ── 桌面/iPad 悬停热区 ── */
-/* 【关键几何】热区必须从卡内一直延伸到「书签滑出后所在的位置之外」。
+/* 【几何】热区从卡内一直延伸到「书签滑出后所在的整条带」，
+ * 右边界 = 卡片右缘 + 书签宽度。指针从任何方向靠近都无死区。
  *
- * 上一版热区只有卡片内那 26px，右边界停在卡片右缘（1004），
- * 而书签滑出后占据 980..1004 —— 指针从右边过来，先落在 1004..980 这段，
- * 那里既不是热区（热区到 1004 就结束了？不，是热区右边界在卡片右缘内，
- * 书签展开后反而在更右边），两条规则都不成立，所以「必须再往左推才弹」。
+ * 【为什么展开不用 :hover】
+ * 上一版靠三条 :hover 规则联动（热区 / 书签 / 提级）。但 z-index 瞬时生效、
+ * transform 要 220ms —— 展开第一帧书签已提到卡片之上、卡片还没让开，
+ * 表现就是「书签浮在卡片上面」。而且 hover 之间的空档、提级漏写、
+ * 点击后被 hover 抢回，都是这套机制的后遗症。
  *
- * 现在热区右边界 = 卡片右缘 + 书签宽度，完整覆盖「书签将要出现的那条带」，
- * 指针从任何方向靠近，只要进入这条带就展开，没有空档。
- *
- * pointer-events：展开后热区位于书签之下（见下面 .block.is-open 的 z-index 提级），
- * 所以不会挡住按钮点击。
+ * 现在热区只当「指针位置传感器」：JS 在 mouseenter 时加 .is-open，
+ * 与拖动、点击、键盘走同一个状态机 —— 只有一条路径，不会互相打架。
  */
 .hotzone{
   position:absolute;top:0;
@@ -416,17 +414,10 @@ details[open] summary::before{content:"－ "}
   height:170px;
   z-index:3;background:transparent;
 }
-.block:has(.hotzone:hover):not(.just-closed) > :first-child{
-  transform:translateX(calc(var(--reveal-shift) * -1));
-}
-.block:has(.hotzone:hover):not(.just-closed){z-index:20}
-/* 鼠标从卡内热区移到卡片外的书签上时，两条规则交替生效，不会闪回 */
-/* :not(.just-closed) 不能漏 —— 点完按钮指针还停在书签上，
- * 漏了这条：「点完不归位」就是它。 */
-.block:has(.tray:hover):not(.just-closed) > :first-child{
-  transform:translateX(calc(var(--reveal-shift) * -1));
-}
-.block:has(.tray:hover):not(.just-closed){z-index:20}
+/* 展开后热区收缩回卡片内侧。
+ * 它 z=3 高于书签 z=1，若不收，书签露出的那条带仍被热区盖着，按钮点不到。
+ * 收缩而不是 pointer-events:none：后者会让指针移向书签时立刻 mouseleave，卡片弹回。 */
+.block.is-open > .hotzone{right:0;width:26px}
 
 /* ── 键盘 ── */
 /* 不能用 :focus-within —— 鼠标点 <summary>「看答案」也会让它拿到焦点，
@@ -473,6 +464,26 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
 .mobset{display:none}
 @media (max-width:1180px){ .railset{display:none} }
 
+/* ── 矮卡片特例：一句话（.tip）── */
+/* 【根因】书签尺寸是给「正常卡片」定的（padding 28 + 两个 52 高 + 间隙 = 148px）。
+ * 「一句话」卡片在窄屏只有 123px 高，装不下 148 —— 直接裁掉一部分按钮。
+ *
+ * 【为什么不干脆取消它的书签】用户建议过，但那是治标：
+ * 任何以后出现的矮卡片（提示条、单行表格）都会再犯一次。
+ * 真正的问题是「书签高度是常量，卡片高度是变量」。
+ *
+ * 【解法】矮卡片的书签等比缩小：padding 收紧 + 按钮压到 40 高。
+ * 40 + 40 + 6 间隙 + 16 padding = 102 < 123，装得下，
+ * 而且竖排两个字在 40 高里仍然放得开（每个字 11px + 字距）。
+ * 这个尺寸仍然满足触屏 40px 最小点击区。 */
+.tip + .tray,
+.block > .tip ~ .tray{
+  padding-top:16px;padding-bottom:8px;gap:4px;
+}
+.block > .tip ~ .tray button{
+  height:40px;padding:0 0 8px;font-size:11px;
+}
+
 /* ── 手机 ── */
 @media (max-width:860px){
   :root{--reveal-shift:28px}
@@ -487,8 +498,7 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
     display:inline-block;font:800 13px var(--sans);color:var(--ink2);
     text-decoration:none;padding:6px 0;
   }
-}
-</style>
+}</style>
 </head><body>
 <style>
 /* 首页专用：单列居中，不继承三栏网格 */
