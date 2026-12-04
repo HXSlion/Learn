@@ -107,6 +107,28 @@ if (axis === "x" && e.cancelable) e.preventDefault();
 卡片左缘也是 28，左移 28 后到 0，正好不出屏。
 
 ---
+### 两个几何细节（alpha 0.9）
+
+**书签起始偏移 ≥ 卡片圆角 + 描边。** 卡片 `border-radius:20px` + 描边 `2px`，
+书签若从 `top:14px` 开始，顶边正好落在圆角拐弯处 —— 两个圆角挨着，
+看起来像「书签右上角被切了一刀」。改成 `padding-top:28px`（桌面）/ `26px`（手机）。
+
+**点完必须抑制 hover。** 点完按钮卡片滑回原位，但指针还停在书签上，
+hover 规则会立刻把它又推出去 —— 表现是「点完不归位」，且按钮一直是淡橙高亮。
+
+两个独立规则都要加 `:not(.just-closed)`：
+
+```css
+.block:has(.tray:hover):not(.just-closed) > :first-child{transform:...}
+.block:not(.just-closed) .tray button:hover::before{background:var(--primary-bg)}
+```
+
+`.just-closed` **不是定时解除**，而是等指针真正离开卡片（`pointerleave`）才解除，
+另加 3s 兜底防止指针移出窗口没触发。`pointerleave` 会在每个被离开的子元素上触发，
+所以必须只认「目标就是这个 block」那一次，并用 `relatedTarget` 判断去向。
+
+---
+
 ## 二之二、复制出去的模板由用户决定
 
 **不预置任何提示语。** 最初的方案写死了「请先指出我可能卡住的地方」，

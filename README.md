@@ -144,7 +144,7 @@ Learn/
 ## 验收清单
 
 ```bash
-node src/build.mjs && python src/verify.py
+node src/build.mjs && python src/verify.py && node src/verify-interaction.mjs
 ```
 
 `verify.py` 检查七项，任何一项不为 0 就 FAIL：

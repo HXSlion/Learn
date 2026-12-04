@@ -1091,10 +1091,18 @@ document.addEventListener("DOMContentLoaded",function(){
   document.addEventListener("pointerup", endDrag);
   document.addEventListener("pointercancel", endDrag);
 
-  /* 指针离开这张卡片 → 解除 just-closed，下次靠近可以正常展开 */
+  /* 指针真正离开这张卡片 → 解除 just-closed，下次靠近可以正常展开。
+   *
+   * 两个细节：
+   *  1. pointerleave 会在**每个**被离开的元素上触发（包括卡片内部的 p、div），
+   *     所以必须只认「目标就是这个 block」那一次，否则在卡片内部挪一下鼠标
+   *     就会把抑制解掉。
+   *  2. 用 relatedTarget 判断去向：还在同一个 block 里就不算离开。 */
   document.addEventListener("pointerleave", function (e) {
-    var w = e.target.closest && e.target.closest(".block");
-    if (!w) return;
+    var w = e.target;
+    if (!w || !w.classList || !w.classList.contains("block")) return;
+    var to = e.relatedTarget;
+    if (to && to.closest && to.closest(".block") === w) return;
     clearTimeout(w._jcTimer);
     w.classList.remove("just-closed");
   }, true);
