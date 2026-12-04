@@ -259,7 +259,9 @@ const RENDER = {
       <ol class="steps">${b.steps.map((s) => `<li><b>${inline(s.b)}</b>${rich(s.text)}</li>`).join("")}</ol>
     </section>`,
 
-  example: (b) => `<section class="card xa-sheets">
+  // 例题不再套多层纸（.xa-sheets）：那层堆叠阴影会盖住右侧书签区，
+  // 且例题本来就是单张内容，堆叠只是装饰，反而挡了动作入口。
+  example: (b) => `<section class="card">
       <div class="lbl">${b.label || "例题"}</div>
       <div class="q">
         <div class="stem">${rich(b.stem)}</div>
