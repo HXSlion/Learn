@@ -981,20 +981,16 @@ details[open] summary::before{content:"－ "}
   border-bottom:1px solid rgba(255,255,255,.18)}
 .xa-night .card.recap{background:var(--accent-deep)}
 
-/* ── 明暗切换的过渡窗口 ──
-   只在 html.theming 存在的 340ms 里生效：颜色渐变、几何不动。
-   不常驻，是为了不让 hover 态和书签位移被 340ms 拖慢。 */
-html.theming *,
-html.theming *::before,
-html.theming *::after{
-  transition:background-color .34s ease,color .34s ease,
-    border-color .34s ease,box-shadow .34s ease,fill .34s ease,stroke .34s ease !important;
-}
+/* ── 明暗切换 ──
+   走浏览器原生视图过渡（startViewTransition）：整页截图交叉淡入，
+   由合成器完成。不给元素挂 transition —— 一页 KaTeX 几万个 span，
+   逐元素过渡会让切换卡住半秒。不支持该 API 的浏览器直接跳变。 */
+::view-transition-old(root),
+::view-transition-new(root){animation-duration:.18s;animation-timing-function:ease}
 @media (prefers-reduced-motion:reduce){
-  html.theming *,
-  html.theming *::before,
-  html.theming *::after{transition:none!important}
-}
+  ::view-transition-old(root),
+  ::view-transition-new(root){animation:none!important}
+}}
 
 /* ============================================
    Learn · 交互层（Reveal）
@@ -1521,17 +1517,18 @@ document.addEventListener("DOMContentLoaded",function(){
       b.textContent=on?"白昼":"夜读";
     });
   }
-  // 切换时打开 340ms 的过渡窗口，只在这段时间让颜色渐变，
-  // 平时不挂全局 transition —— 否则 hover、书签位移都会被拖慢。
-  var animTimer=null;
+  // 切走动用浏览器原生「视图过渡」：整页做一次合成层交叉淡入。
+  // 之前是给所有元素挂 transition，一页 KaTeX 几万个 span 全部重算，
+  // 于是切换卡住半秒。视图过渡只截两张图，代价和元素数量无关。
   function setTheme(on){
-    var root=document.documentElement;
-    root.classList.add("theming");
-    document.body.classList.toggle("xa-night",on);
+    var apply=function(){document.body.classList.toggle("xa-night",on)};
+    if(document.startViewTransition){
+      try{document.startViewTransition(apply)}catch(e){apply()}
+    }else{
+      apply();
+    }
     try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
     paint();
-    clearTimeout(animTimer);
-    animTimer=setTimeout(function(){root.classList.remove("theming");},420);
   }
   document.addEventListener("click",function(e){
     var b=e.target.closest?e.target.closest("[data-theme-toggle]"):null;

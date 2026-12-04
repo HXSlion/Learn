@@ -104,17 +104,18 @@ const THEME_JS = `<script>
       b.textContent=on?"白昼":"夜读";
     });
   }
-  // 切换时打开 340ms 的过渡窗口，只在这段时间让颜色渐变，
-  // 平时不挂全局 transition —— 否则 hover、书签位移都会被拖慢。
-  var animTimer=null;
+  // 切走动用浏览器原生「视图过渡」：整页做一次合成层交叉淡入。
+  // 之前是给所有元素挂 transition，一页 KaTeX 几万个 span 全部重算，
+  // 于是切换卡住半秒。视图过渡只截两张图，代价和元素数量无关。
   function setTheme(on){
-    var root=document.documentElement;
-    root.classList.add("theming");
-    document.body.classList.toggle("xa-night",on);
+    var apply=function(){document.body.classList.toggle("xa-night",on)};
+    if(document.startViewTransition){
+      try{document.startViewTransition(apply)}catch(e){apply()}
+    }else{
+      apply();
+    }
     try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
     paint();
-    clearTimeout(animTimer);
-    animTimer=setTimeout(function(){root.classList.remove("theming");},420);
   }
   document.addEventListener("click",function(e){
     var b=e.target.closest?e.target.closest("[data-theme-toggle]"):null;
@@ -589,6 +590,14 @@ function homePage(courses, all) {
 .home .card.cont h2{color:#fff;margin-bottom:6px}
 .home .card.cont p{margin:0;color:var(--accent-soft);font-size:14.5px}
 .home .card.cont:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
+.home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.home-links .card{padding:16px 18px}
+.home-links .card h3{margin:2px 0 6px;font:800 15.5px var(--round)}
+.home-links .card p{margin:0;font-size:13px;line-height:1.7;color:var(--ink2)}
+.home-links .arr{float:right;font-weight:800;color:var(--accent);font-size:15px}
+.home-links .sws{display:flex;gap:5px;margin-top:10px}
+.home-links .sws i{width:18px;height:18px;border:2px solid var(--line);border-radius:5px;display:block}
+@media (max-width:600px){.home-links{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){.home{padding:40px 18px 72px}}
 </style>
 <div class="home">
@@ -608,6 +617,35 @@ function homePage(courses, all) {
 
     <div class="grp" style="padding-left:0;margin:40px 0 4px;font-size:13px">课程 · ${courses.map((c) => c.title).join(" / ")}</div>
     ${chapterCards}
+
+    <div class="grp" style="padding-left:0;margin:46px 0 4px;font-size:13px">设计拓样 · 二级页面</div>
+    <div class="home-links">
+      <a class="card" href="design/xa/index.html#palette">
+        <span class="arr">→</span>
+        <div class="lbl">色卡 · 令牌</div>
+        <h3>两套颜色对照</h3>
+        <p>白昼与暗夜逐条映射：底色、墨色、强调色，附对比度依据。</p>
+        <span class="sws"><i style="background:#FFF7E8"></i><i style="background:#1D1B3A"></i><i style="background:#15776F"></i><i style="background:#FF6A3D"></i><i style="background:#B5322A"></i><i style="background:#191724"></i></span>
+      </a>
+      <a class="card" href="design/xa/index.html#directions">
+        <span class="arr">→</span>
+        <div class="lbl">方向</div>
+        <h3>六个延展方向</h3>
+        <p>纸层、批改、方格、活页、便签、夜读，每个方向的实际样式。</p>
+      </a>
+      <a class="card" href="design/xa/index.html#components">
+        <span class="arr">→</span>
+        <div class="lbl">组件</div>
+        <h3>零件装成组件</h3>
+        <p>公式条、定理条、页签、进度、钢印这些部件的成品样子。</p>
+      </a>
+      <a class="card" href="design/xa/chapters.html">
+        <span class="arr">→</span>
+        <div class="lbl">工程页</div>
+        <h3>二级页样例</h3>
+        <p>章节选择器与逐节状态，带昼夜切换的完整页面实现。</p>
+      </a>
+    </div>
   </main>
 </div>
 ${OVERFLOW_PROBE}

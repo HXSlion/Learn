@@ -847,17 +847,13 @@ details[open] summary::before{content:"－ "}
   border-bottom:1px solid rgba(255,255,255,.18)}
 .xa-night .card.recap{background:var(--accent-deep)}
 
-/* ── 明暗切换的过渡窗口 ──
-   只在 html.theming 存在的 340ms 里生效：颜色渐变、几何不动。
-   不常驻，是为了不让 hover 态和书签位移被 340ms 拖慢。 */
-html.theming *,
-html.theming *::before,
-html.theming *::after{
-  transition:background-color .34s ease,color .34s ease,
-    border-color .34s ease,box-shadow .34s ease,fill .34s ease,stroke .34s ease !important;
-}
+/* ── 明暗切换 ──
+   走浏览器原生视图过渡（startViewTransition）：整页截图交叉淡入，
+   由合成器完成。不给元素挂 transition —— 一页 KaTeX 几万个 span，
+   逐元素过渡会让切换卡住半秒。不支持该 API 的浏览器直接跳变。 */
+::view-transition-old(root),
+::view-transition-new(root){animation-duration:.18s;animation-timing-function:ease}
 @media (prefers-reduced-motion:reduce){
-  html.theming *,
-  html.theming *::before,
-  html.theming *::after{transition:none!important}
-}
+  ::view-transition-old(root),
+  ::view-transition-new(root){animation:none!important}
+}}
