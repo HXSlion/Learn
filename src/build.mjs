@@ -374,7 +374,7 @@ const head = (title) => `<!DOCTYPE html>
 <title>${title}</title>
 <style>${KATEX_CSS}</style>
 <style>${CSS}</style>
-</head><body>`;
+</head><body class="xa">`;
 
 /** 左栏：整门课的章节目录 */
 function sidebar(course, curId) {
