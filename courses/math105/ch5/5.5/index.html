@@ -932,9 +932,45 @@ details[open] summary::before{content:"－ "}
   border:1px solid rgba(29,27,58,.35);vertical-align:-5px;margin-right:7px}
 .xa-night .xa-tk{border-color:rgba(242,235,220,.35)}
 
+/* ════════════════════════════════════════════════════════════
+   夜读 · 项目层补丁
+   xa 交付的 .xa-night 已覆盖卡片、正文、满色块与手写笔画，
+   但主项目自己的布局壳用的是写死的白（右栏盒子、设置入口、
+   表格行、行内公式底、坑卡片加粗），这些只能在 .xa-night
+   作用域里补。没有 .xa-night 类就不命中，白昼零影响。
+   ════════════════════════════════════════════════════════════ */
+.xa-night .rail .box{background:var(--card)}
+.xa-night .railset:hover{color:var(--accent);background:var(--xa-paper-2)}
+.xa-night .copybox button{background:var(--card)}
+/* 行内公式块与解答里的公式：白底在暗色里会亮成灯箱 */
+.xa-night .fxblock{background:var(--xa-paper-2)}
+.xa-night .sol .fx{border-left-color:var(--line-soft)}
+/* 坑卡片正文的加粗是暖黑，暗底上看不见 */
+.xa-night .pitcard .sub strong{color:var(--ink)}
+/* 窄屏表格转卡片后，每条的底色也是写死的 */
+@media (max-width:860px){
+  .xa-night .card tr{background:var(--xa-paper-2);border-color:var(--line-soft)}
+}
+/* 首页「继续学习」是深青满色块，夜里压深一档、块上文字改米白 */
+.xa-night .home .card.cont{background:var(--accent-deep)}
+.xa-night .home .card.cont h2{color:#FFF7E8}
+.xa-night .home .card.cont .lbl,
+.xa-night .home .card.cont p{color:rgba(237,230,214,.78)}
 
-
-
+/* ── 主题切换钮 ── */
+.themetoggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  margin-top:14px;padding:8px 15px;border:2px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--ink);font:800 13px var(--sans);
+  cursor:pointer;box-shadow:2px 2px 0 var(--line);
+}
+.themetoggle::before{content:"\263E";font-size:15px;line-height:1}
+.themetoggle:hover{background:var(--primary-bg)}
+.themetoggle:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--line)}
+.xa-night .themetoggle::before{content:"\2600"}
+/* 左栏目录：当前节与 hover 都是写死白底，夜里会变成「米白字配白底」 */
+.xa-night .tree a:hover{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
+.xa-night .tree .cur a{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
 
 /* ============================================
    Learn · 交互层（Reveal）
@@ -1144,7 +1180,7 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
     text-decoration:none;padding:6px 0;
   }
 }</style>
-</head><body class="xa">
+</head><body class="xa"><script>try{if(localStorage.getItem("learn-theme")==="night")document.body.classList.add("xa-night")}catch(e){}</script>
 <div class="app">
   <aside class="side">
     <a class="brand" href="../../../../index.html" style="text-decoration:none;color:inherit"><span class="dot"></span>Learn</a>
@@ -1538,6 +1574,7 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       <div class="row"><span>上一节</span><b>5.4</b></div>
       <div class="row"><span>下一节</span><b>—</b></div></div>
     <span class="nextbtn" style="opacity:.45;cursor:default">已是最后一节</span>
+    <button type="button" class="themetoggle" data-theme-toggle aria-pressed="false">夜读</button>
     <a class="railset" href="../../../../settings.html">设置</a>
   </aside>
 </div>
@@ -1582,6 +1619,26 @@ document.addEventListener("DOMContentLoaded",function(){
 });
 </script>
 <script>window.__LEARN_COPY=["【一句话】\n这一节只学一个动作：把链式法则倒过来用。求导是「外层乘内层导数」，积分就反过来——被积函数里藏着「内层」和它的导数（差常数倍也算）时，整块换成一个新字母 $u$，积分立刻变简单。换元是认出来的，不是想出来的。","【为什么】\n上一节我们背了一张原函数表：$\\int x^n dx$、$\\int e^x dx$、$\\int \\cos x\\,dx$……每一条都要求被积函数长得和表上一模一样。\n\n可 $\\int 2x\\sqrt{1+x^2}\\,dx$ 表上没有。它不是 $x^n$，也不是 $e^x$，硬套套不上。\n\n但你注意一下：$2x$ 正好是 $1+x^2$ 的导数。这不是巧合，是链式法则留下的指纹。上一章求 $\\sqrt{1+x^2}$ 的导数时，先对外层求导、再乘内层导数 $2x$；换元就是把这一步倒着走回去。","【为什么】\n设 $u=g(x)$，两边微分得 $du=g'(x)\\,dx$。于是原式里的 $g'(x)\\,dx$ 整块换成 $du$，剩下的 $f(g(x))$ 就是 $f(u)$：\n\n$$\\int f(g(x))\\,g'(x)\\,dx=\\int f(u)\\,du$$\n\n右边积分完是 $F(u)+C$，再代回 $u=g(x)$ 得 $F(g(x))+C$。拿它求导试试：外层乘内层导数，正好还原成 $f(g(x))g'(x)$，闭环了。\n\n注意 $du$ 不是装饰。 只换字母不换 $dx$，写出来的根本不是等式；$x$ 换成 $u$，$dx$ 就必须跟着换成 $du$。","【核心公式】换元法则的两个版本\n$$\\int f(g(x))\\,g'(x)\\,dx=\\int f(u)\\,du, \\qquad \\int_a^b f(g(x))\\,g'(x)\\,dx=\\int_{g(a)}^{g(b)} f(u)\\,du$$\n左边是不定积分（indefinite integral）：积完写成 $F(u)+C$ 之后，必须把 $u$ 换回 $g(x)$，答案得是 $x$ 的函数。\n\n右边是定积分（definite integral）：上下限也跟着从 $a,b$ 换成 $g(a),g(b)$，之后全程在 $u$ 里算，最后一步不回代。\n注意  这两句是本节全部的分歧点：不定积分要回代，定积分要换限且不回代。做混了答案必错，而且错得很隐蔽——数字还挺像样。","【本节目标】\n1. 能一眼看出「被积函数里藏着内层和它的导数」这种结构，而不是见题就换\n2. 会用 $u=g(x)$、$du=g'(x)\\,dx$ 把不定积分化成 $\\int f(u)\\,du$\n3. 系数凑不上时会「补常数」，也知道什么时候补不出来\n4. 做定积分换元时同时换上下限，并且知道换完限就不回代\n5. 会用奇偶性处理对称区间上的积分：偶函数翻倍、奇函数归零","【步骤】\n1. 选 u  选内层函数——复合函数里被包在里的那一层，或根号里、指数上、括号里那一坨。判据只有一条：它的导数（差常数倍）要在被积函数里露过面。\n2. 算 du  由 $u=g(x)$ 得 $du=g'(x)\\,dx$，再把剩下的 $dx$ 用 $du$ 表示。系数凑不上就除到积分号外面。\n3. 换干净  把每一个 $x$ 换成 $u$，$dx$ 换成 $du$。换完回头看一眼：还看得见 $x$ 吗？\n4. 积分  现在是对 $u$ 的基本积分，套上一节的原函数表。不定积分别忘了 $+C$。\n5. 收尾（两条路选一条，别串）  不定积分：把答案里的 $u$ 全部代回 $g(x)$，不许留 $u$。定积分：第 1 步就把限换成 $u$ 的值，积完直接代新限相减，不回代。","【例题】例题 1 · ★ 凑微分\n\n题干\n求 $\\int \\frac{x}{1+x^2}\\,dx$。\n\n解答\n1. 选 u：  分母 $1+x^2$ 是内层，导数是 $2x$，而分子上正好蹲着 $x$——差常数 2，够用。令 $u=1+x^2$。\n2. 算 du：  $du=2x\\,dx$，所以 $x\\,dx=\\dfrac12\\,du$。\n3. 换：  $\\int\\frac{x}{1+x^2}\\,dx=\\int\\frac1u\\cdot\\frac12\\,du=\\frac12\\int\\frac{du}{u}$。\n4. 积分：  $=\\dfrac12\\ln|u|+C$。\n5. 回代：  $u=1+x^2$ 代回去得 $\\dfrac12\\ln(1+x^2)+C$。这里 $1+x^2>0$，绝对值可以直接去掉。\n\n$$\\int \\frac{x}{1+x^2}\\,dx=\\frac12\\ln(1+x^2)+C$$\n\n验算\n这就是「凑微分」：分子那个 $x$ 不是白给的，它是分母导数的一半。看到「分子是分母的导数（差常数倍）」，第一反应就该是 $\\ln$。","【例题】例题 2 · ★ 补上缺的常数\n\n题干\n求 $\\int x^3\\cos(x^4+2)\\,dx$。\n\n解答\n1. 选 u：  内层是 $x^4+2$，它的导数 $4x^3$ 在式子里出现了，只差一个 4。令 $u=x^4+2$。\n2. 算 du：  $du=4x^3\\,dx$，所以 $x^3\\,dx=\\dfrac14\\,du$。\n3. 换：  $=\\dfrac14\\int\\cos u\\,du$。\n4. 积分并回代：  $=\\dfrac14\\sin u+C=\\dfrac14\\sin(x^4+2)+C$。\n\n$$\\int x^3\\cos(x^4+2)\\,dx=\\frac14\\sin(x^4+2)+C$$\n\n验算\n「差的常数能补，差的 $x$ 不能补。」 补常数是乘一个再除一个，值不变。若写成 $\\int x^2\\cos(x^4+2)\\,dx$，$x^2$ 凑不出 $x^3$，路就断了。","【例题】例题 3 · ★★ 根号里的内层\n\n题干\n求 $\\int\\sqrt{2x+1}\\,dx$。\n\n解答\n1. 选 u：  根号里面 $2x+1$。它的导数只是个常数 2，这也够——线性的内层永远能换。\n2. 算 du：  $du=2\\,dx$，所以 $dx=\\dfrac12\\,du$。\n3. 换：  $=\\dfrac12\\int u^{1/2}\\,du$。\n4. 积分：  $=\\dfrac12\\cdot\\dfrac23 u^{3/2}+C=\\dfrac13 u^{3/2}+C$。\n5. 回代：  $=\\dfrac13(2x+1)^{3/2}+C$。\n\n$$\\int\\sqrt{2x+1}\\,dx=\\frac13(2x+1)^{3/2}+C$$\n\n验算\n验算：求导得 $\\dfrac13\\cdot\\dfrac32(2x+1)^{1/2}\\cdot2=\\sqrt{2x+1}$。$\\dfrac12$ 和那个 2 正好抵消，所以 $\\int\\sqrt{ax+b}\\,dx$ 的系数永远是 $\\dfrac{2}{3a}$。","【例题】例题 4 · ★★ 定积分：换限\n\n题干\n求 $\\int_0^4\\sqrt{2x+1}\\,dx$。\n\n解答\n1. 选 u，顺手换限：  令 $u=2x+1$。$x=0$ 对应 $u=1$，$x=4$ 对应 $u=9$。这一步和选 $u$ 一起做完，别拖。\n2. 算 du：  $dx=\\dfrac12\\,du$。\n3. 换整条式子：  $=\\dfrac12\\int_1^9 u^{1/2}\\,du$。这里的 $1$ 和 $9$ 是 $u$ 的限，不是 $x$ 的限。\n4. 积分：  $=\\dfrac12\\cdot\\dfrac23 u^{3/2}\\Big|_1^9=\\dfrac13(27-1)=\\dfrac{26}{3}$。\n\n$$\\int_0^4\\sqrt{2x+1}\\,dx=\\frac{26}{3}$$\n\n验算\n这里一步都不回代。 把 $u$ 代回 $x$ 再代 $0$、$4$ 也能得 $\\dfrac{26}{3}$，那是「先求不定积分再用 FTC」。混着来就完了：换了限又代回 $x$，再往 $1$、$9$ 里代，必错。 ","【例题】例题 5 · ★★ 负号系数与反向的限\n\n题干\n求 $\\int_1^2\\frac{dx}{(3-5x)^2}$。\n\n解答\n1. 选 u：  分母内层 $3-5x$。先看成 $(3-5x)^{-2}$，幂形式更好处理。\n2. 算 du 并换限：  $du=-5\\,dx$，所以 $dx=-\\dfrac15\\,du$。$x=1$ 时 $u=-2$；$x=2$ 时 $u=-7$。\n3. 换：  $=-\\dfrac15\\int_{-2}^{-7}u^{-2}\\,du$。\n4. 把限调回正序：  上下限反了就提个负号换回来：$=\\dfrac15\\int_{-7}^{-2}u^{-2}\\,du$。\n5. 积分：  $=\\dfrac15\\left[-\\dfrac1u\\right]_{-7}^{-2}=\\dfrac15\\left(\\dfrac12-\\dfrac17\\right)=\\dfrac{1}{14}$。\n\n$$\\int_1^2\\frac{dx}{(3-5x)^2}=\\frac{1}{14}$$\n\n验算\n注意 $u$ 是递减的：$x$ 从 1 到 2，$u$ 反而从 $-2$ 掉到 $-7$，下限比上限还大，这完全正常。规则只有一条：上限对应 $x$ 的上限，哪怕它数值更小。","【例题】例题 6 · ★★★ 先变形，再换元\n\n题干\n求 $\\int \\tan x\\,dx$。\n\n解答\n1. 改写：  $\\tan x=\\dfrac{\\sin x}{\\cos x}$。\n2. 选 u：  分母 $\\cos x$ 的导数是 $-\\sin x$，分子正好是 $\\sin x$。令 $u=\\cos x$，内层就是整个分母。\n3. 算 du：  $du=-\\sin x\\,dx$，所以 $\\sin x\\,dx=-du$。\n4. 换：  $=\\int\\frac{-du}{u}=-\\ln|u|+C$。\n5. 回代并化简：  $=-\\ln|\\cos x|+C=\\ln|\\sec x|+C$，两种写法都对。\n\n$$\\int\\tan x\\,dx=-\\ln|\\cos x|+C=\\ln|\\sec x|+C$$\n\n验算\n价值全在「先变形」：原式看着没有乘积结构，写成 $\\dfrac{\\sin}{\\cos}$ 后 $du$ 自己就露出来了。看不出令谁时，先把 $\\tan$、$\\cot$ 拆开。绝对值别丢，$\\cos x$ 会变号。","【例题】例题 7 · ★★★ 对称区间\n\n题干\n求 $\\int_{-2}^{2}(x^6+1)\\,dx$，以及 $\\int_{-1}^{1}\\frac{\\tan x}{1+x^2+x^4}\\,dx$。\n\n解答\n1. 判奇偶：  $f(x)=x^6+1$，$f(-x)=x^6+1=f(x)$，偶函数。$g(x)=\\dfrac{\\tan x}{1+x^2+x^4}$，分子奇、分母偶，所以 $g(-x)=-g(x)$，奇函数。\n2. 偶函数翻倍：  $\\int_{-2}^{2}(x^6+1)\\,dx=2\\int_0^2(x^6+1)\\,dx=2\\left[\\dfrac{x^7}{7}+x\\right]_0^2$。\n3. 算出数值：  $=2\\left(\\dfrac{128}{7}+2\\right)=\\dfrac{284}{7}$。\n4. 奇函数直接归零：  $\\int_{-1}^{1}\\frac{\\tan x}{1+x^2+x^4}\\,dx=0$，一个原函数都不用找，左右两块正负面积正好抵消。\n\n$$\\int_{-2}^{2}(x^6+1)\\,dx=\\frac{284}{7}, \\qquad \\int_{-1}^{1}\\frac{\\tan x}{1+x^2+x^4}\\,dx=0$$\n\n验算\n前提是区间对称：从 $-a$ 到 $a$。$\\int_0^2$ 这种不对称区间，定理根本不适用。先看区间对称，再判奇偶。","【坑】六个常见错误\n1. 定积分换元，忘了换上下限\n   $x$ 换成了 $u$，积分号上的 $a$ 和 $b$ 却原样留着，积完直接把 $x$ 的值代进 $u$ 的表达式。这是本节第一大错，算出来的数字还挺好看。做法：换元的同一行把限换掉，旁边写清「$x=0\\Rightarrow u=1$」。\n2. 换了限又回代，两套坐标混着用\n   限也换了，一路在 $u$ 里算，最后手一抖把 $u$ 代回成 $x$，再往 $x$ 的限里代。定积分换元后不回代：$\\int_1^9$ 里的 $1$ 和 $9$ 是 $u$ 的值，把 $x$ 塞进去，那已是另一个积分。\n3. 只换字母，没换 $dx$\n   写了 $u=g(x)$，$dx$ 却原封不动留着。$dx$ 和 $du$ 必须一起换：$dx=\\dfrac{du}{g'(x)}$。漏掉 $g'(x)$ 的后果是答案差一个常数倍，求导验算时还不一定看得出来。\n4. 系数凑不上，硬凑\n   内层导数是 $4x^3$，题里只有 $x^3$——能补，除以 4 完事；只有 $x^2$ 就补不出来。差的只能是常数倍，不能是 $x$ 的幂次。\n5. $u$ 选成整个被积函数\n   有人把 $u$ 设成整个 $x^3\\cos(x^4+2)$。$u$ 要选内层——被包在里面的那一层，它的导数才会在式子里露面。选外层，$du$ 里冒出一堆 $x$，越换越乱。\n6. 回代时 $u$ 和 $x$ 混在一起\n   答案写成 $\\dfrac13(2x+1)^{3/2}\\cdot u$ 这种东西，或 $\\dfrac12\\ln u$ 压根忘了代回 $1+x^2$。不定积分的答案里不许出现 $u$，自检就扫一眼有没有 $u$。","【自测】\n1. 求 $\\int x^2(x^3+1)^5\\,dx$。\n   答  令 $u=x^3+1$，$du=3x^2dx$，$x^2dx=\\dfrac13 du$。原式 $=\\dfrac13\\int u^5du=\\dfrac{u^6}{18}+C=\\dfrac{(x^3+1)^6}{18}+C$。$\\dfrac13$ 和 $\\dfrac16$ 乘起来是 $\\dfrac1{18}$，这里最容易写漏。\n2. 求 $\\int e^{5x}\\,dx$。\n   答  令 $u=5x$，$du=5dx$，$dx=\\dfrac15du$。原式 $=\\dfrac15\\int e^udu=\\dfrac15e^{5x}+C$。线性内层最简单：$\\int e^{kx}dx=\\dfrac1k e^{kx}+C$，系数是 $k$ 的倒数。\n3. 求 $\\int_1^e\\frac{\\ln x}{x}\\,dx$。\n   答  令 $u=\\ln x$，$du=\\dfrac{dx}{x}$。换限：$x=1\\Rightarrow u=0$，$x=e\\Rightarrow u=1$。原式 $=\\int_0^1 u\\,du=\\dfrac12$。换完限不回代，直接把 $0$、$1$ 代进 $\\dfrac{u^2}{2}$。\n4. 求 $\\int_0^1 x\\sqrt{1+x^2}\\,dx$。\n   答  令 $u=1+x^2$，$du=2xdx$，$xdx=\\dfrac12du$。限：$x=0\\Rightarrow u=1$，$x=1\\Rightarrow u=2$。原式 $=\\dfrac12\\cdot\\dfrac23u^{3/2}\\Big|_1^2=\\dfrac13(2\\sqrt2-1)$。新限必须是 $u$ 的值，写 $0$ 和 $1$ 就错了。\n5. 求 $\\int x^5\\sqrt{1+x^2}\\,dx$。\n   答  令 $u=1+x^2$，$du=2xdx$，$x^2=u-1$。拆成 $x^5dx=x^4\\cdot x\\,dx=(u-1)^2\\cdot\\dfrac12du$。原式 $=\\dfrac12\\int(u^{5/2}-2u^{3/2}+u^{1/2})du=\\dfrac17u^{7/2}-\\dfrac25u^{5/2}+\\dfrac13u^{3/2}+C$，再代回 $u=1+x^2$。关键是把剩下的 $x$ 用 $u$ 表示。\n6. 求 $\\int_{-3}^{3}\\frac{x^3}{1+x^2}\\,dx$。\n   答  $f(-x)=-f(x)$，是奇函数，区间 $[-3,3]$ 对称，所以积分 $=0$。不用换元，也不用找原函数。 判据是「区间对称 + 奇函数」两条都满足。","【一页速记】\n1. 换元 = 链式法则倒过来：$\\int f(g(x))g'(x)\\,dx=\\int f(u)\\,du$，$u=g(x)$。\n2. $dx$ 和 $du$ 一起换。只换字母不换微分，写出来的根本不是等式。\n3. 不定积分必须回代，答案里不许留 $u$。\n4. 定积分必须换限：$x=a\\Rightarrow u=g(a)$，$x=b\\Rightarrow u=g(b)$；换完限不回代。\n5. 对称区间看奇偶：先看区间是否对称，再判奇偶——偶函数翻倍，奇函数归零。","【对照表】看到这种结构，就令这个 u\n| 被积函数长什么样 | 令 u 等于 | 积分结果长什么样 |\n| --- | --- | --- |\n| 分子是分母的导数（差常数倍） | 分母整体 | 对数，形如 $\\ln|u|$ |\n| 根号里是一次式，或幂的底数是一次式 | 根号里面 / 括号里面 | 幂函数，形如 $u^{n+1}$ |\n| 外层是 $\\cos$、$\\sin$、$e^{\\ }$，内层是一次式 | 内层（指数或括号里） | 反一个系数，$\\dfrac1k\\sin u$ 之类 |\n| $\\tan x$、$\\cot x$ 单独出现 | 先拆成 $\\dfrac{\\sin x}{\\cos x}$，再令分母 | $-\\ln|\\cos x|$ 或 $\\ln|\\sin x|$ |\n| 区间是 $-a$ 到 $a$ | 往往不用换元，先判奇偶 | 偶函数翻倍，奇函数为 0 |\n顺序永远是「先看结构、再选 $u$、最后决定回不回代」。选错 $u$ 换个重来就行；漏换限、漏回代才是真错，一步错后面全错。"];window.__LEARN_META={"head":"我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.5 换元法则（The Substitution Rule）。","course":"微积分 II","section":"5.5 换元法则"};</script>
+<script>
+(function(){
+  var KEY="learn-theme";
+  function paint(){
+    var on=document.body.classList.contains("xa-night");
+    [].forEach.call(document.querySelectorAll("[data-theme-toggle]"),function(b){
+      b.setAttribute("aria-pressed",on?"true":"false");
+      b.textContent=on?"白昼":"夜读";
+    });
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest?e.target.closest("[data-theme-toggle]"):null;
+    if(!b)return;
+    var on=document.body.classList.toggle("xa-night");
+    try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
+    paint();
+  });
+  paint();
+})();
+</script>
 <script>
 /* ============================================
    Learn · 卡片书签交互

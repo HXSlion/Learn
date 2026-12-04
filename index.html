@@ -932,9 +932,45 @@ details[open] summary::before{content:"－ "}
   border:1px solid rgba(29,27,58,.35);vertical-align:-5px;margin-right:7px}
 .xa-night .xa-tk{border-color:rgba(242,235,220,.35)}
 
+/* ════════════════════════════════════════════════════════════
+   夜读 · 项目层补丁
+   xa 交付的 .xa-night 已覆盖卡片、正文、满色块与手写笔画，
+   但主项目自己的布局壳用的是写死的白（右栏盒子、设置入口、
+   表格行、行内公式底、坑卡片加粗），这些只能在 .xa-night
+   作用域里补。没有 .xa-night 类就不命中，白昼零影响。
+   ════════════════════════════════════════════════════════════ */
+.xa-night .rail .box{background:var(--card)}
+.xa-night .railset:hover{color:var(--accent);background:var(--xa-paper-2)}
+.xa-night .copybox button{background:var(--card)}
+/* 行内公式块与解答里的公式：白底在暗色里会亮成灯箱 */
+.xa-night .fxblock{background:var(--xa-paper-2)}
+.xa-night .sol .fx{border-left-color:var(--line-soft)}
+/* 坑卡片正文的加粗是暖黑，暗底上看不见 */
+.xa-night .pitcard .sub strong{color:var(--ink)}
+/* 窄屏表格转卡片后，每条的底色也是写死的 */
+@media (max-width:860px){
+  .xa-night .card tr{background:var(--xa-paper-2);border-color:var(--line-soft)}
+}
+/* 首页「继续学习」是深青满色块，夜里压深一档、块上文字改米白 */
+.xa-night .home .card.cont{background:var(--accent-deep)}
+.xa-night .home .card.cont h2{color:#FFF7E8}
+.xa-night .home .card.cont .lbl,
+.xa-night .home .card.cont p{color:rgba(237,230,214,.78)}
 
-
-
+/* ── 主题切换钮 ── */
+.themetoggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  margin-top:14px;padding:8px 15px;border:2px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--ink);font:800 13px var(--sans);
+  cursor:pointer;box-shadow:2px 2px 0 var(--line);
+}
+.themetoggle::before{content:"\263E";font-size:15px;line-height:1}
+.themetoggle:hover{background:var(--primary-bg)}
+.themetoggle:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--line)}
+.xa-night .themetoggle::before{content:"\2600"}
+/* 左栏目录：当前节与 hover 都是写死白底，夜里会变成「米白字配白底」 */
+.xa-night .tree a:hover{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
+.xa-night .tree .cur a{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
 
 /* ============================================
    Learn · 交互层（Reveal）
@@ -1144,12 +1180,17 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
     text-decoration:none;padding:6px 0;
   }
 }</style>
-</head><body class="xa">
+</head><body class="xa"><script>try{if(localStorage.getItem("learn-theme")==="night")document.body.classList.add("xa-night")}catch(e){}</script>
 <style>
 /* 首页专用：单列居中，不继承三栏网格 */
 .home{max-width:780px;margin:0 auto;padding:64px 28px 96px}
 .home .brand{font-size:24px;margin-bottom:36px}
 .home .card{display:block;text-decoration:none;color:inherit}
+.home .card.cont{background:var(--accent);border-color:var(--line);transition:transform .12s,box-shadow .12s}
+.home .card.cont .lbl{color:var(--accent-soft)}
+.home .card.cont h2{color:#fff;margin-bottom:6px}
+.home .card.cont p{margin:0;color:var(--accent-soft);font-size:14.5px}
+.home .card.cont:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
 @media (max-width:600px){.home{padding:40px 18px 72px}}
 </style>
 <div class="home">
@@ -1159,11 +1200,12 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
     <div class="en xa-latin">12 / 12 节已就绪 · 100%</div>
     <div class="xa-prog" style="max-width:300px;margin:14px 0 18px"><i style="width:100%"></i><i class="rest"></i></div>
     <p class="dek">不用想从哪开始。点下面这一节就行。</p>
+    <button type="button" class="themetoggle" data-theme-toggle aria-pressed="false">夜读</button>
 
-    <a class="card xa-ink" href="courses/math105/ch4/4.9/index.html" style="margin-top:18px">
+    <a class="card cont" href="courses/math105/ch4/4.9/index.html" style="margin-top:18px">
       <div class="lbl">继续学习</div>
-      <h2 style="margin-bottom:6px">4.9 原函数</h2>
-      <p class="sub" style="margin:0">微积分 II · 第 4 章 导数的应用</p>
+      <h2>4.9 原函数</h2>
+      <p>微积分 II · 第 4 章 导数的应用</p>
     </a>
 
     <div class="grp" style="padding-left:0;margin:40px 0 4px;font-size:13px">课程 · 微积分 II</div>
@@ -1265,5 +1307,25 @@ document.addEventListener("DOMContentLoaded",function(){
   var d=document.documentElement.scrollWidth-window.innerWidth;
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
+</script>
+<script>
+(function(){
+  var KEY="learn-theme";
+  function paint(){
+    var on=document.body.classList.contains("xa-night");
+    [].forEach.call(document.querySelectorAll("[data-theme-toggle]"),function(b){
+      b.setAttribute("aria-pressed",on?"true":"false");
+      b.textContent=on?"白昼":"夜读";
+    });
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest?e.target.closest("[data-theme-toggle]"):null;
+    if(!b)return;
+    var on=document.body.classList.toggle("xa-night");
+    try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
+    paint();
+  });
+  paint();
+})();
 </script>
 </body></html>

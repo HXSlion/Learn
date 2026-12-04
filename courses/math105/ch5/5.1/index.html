@@ -932,9 +932,45 @@ details[open] summary::before{content:"－ "}
   border:1px solid rgba(29,27,58,.35);vertical-align:-5px;margin-right:7px}
 .xa-night .xa-tk{border-color:rgba(242,235,220,.35)}
 
+/* ════════════════════════════════════════════════════════════
+   夜读 · 项目层补丁
+   xa 交付的 .xa-night 已覆盖卡片、正文、满色块与手写笔画，
+   但主项目自己的布局壳用的是写死的白（右栏盒子、设置入口、
+   表格行、行内公式底、坑卡片加粗），这些只能在 .xa-night
+   作用域里补。没有 .xa-night 类就不命中，白昼零影响。
+   ════════════════════════════════════════════════════════════ */
+.xa-night .rail .box{background:var(--card)}
+.xa-night .railset:hover{color:var(--accent);background:var(--xa-paper-2)}
+.xa-night .copybox button{background:var(--card)}
+/* 行内公式块与解答里的公式：白底在暗色里会亮成灯箱 */
+.xa-night .fxblock{background:var(--xa-paper-2)}
+.xa-night .sol .fx{border-left-color:var(--line-soft)}
+/* 坑卡片正文的加粗是暖黑，暗底上看不见 */
+.xa-night .pitcard .sub strong{color:var(--ink)}
+/* 窄屏表格转卡片后，每条的底色也是写死的 */
+@media (max-width:860px){
+  .xa-night .card tr{background:var(--xa-paper-2);border-color:var(--line-soft)}
+}
+/* 首页「继续学习」是深青满色块，夜里压深一档、块上文字改米白 */
+.xa-night .home .card.cont{background:var(--accent-deep)}
+.xa-night .home .card.cont h2{color:#FFF7E8}
+.xa-night .home .card.cont .lbl,
+.xa-night .home .card.cont p{color:rgba(237,230,214,.78)}
 
-
-
+/* ── 主题切换钮 ── */
+.themetoggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  margin-top:14px;padding:8px 15px;border:2px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--ink);font:800 13px var(--sans);
+  cursor:pointer;box-shadow:2px 2px 0 var(--line);
+}
+.themetoggle::before{content:"\263E";font-size:15px;line-height:1}
+.themetoggle:hover{background:var(--primary-bg)}
+.themetoggle:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--line)}
+.xa-night .themetoggle::before{content:"\2600"}
+/* 左栏目录：当前节与 hover 都是写死白底，夜里会变成「米白字配白底」 */
+.xa-night .tree a:hover{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
+.xa-night .tree .cur a{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
 
 /* ============================================
    Learn · 交互层（Reveal）
@@ -1144,7 +1180,7 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
     text-decoration:none;padding:6px 0;
   }
 }</style>
-</head><body class="xa">
+</head><body class="xa"><script>try{if(localStorage.getItem("learn-theme")==="night")document.body.classList.add("xa-night")}catch(e){}</script>
 <div class="app">
   <aside class="side">
     <a class="brand" href="../../../../index.html" style="text-decoration:none;color:inherit"><span class="dot"></span>Learn</a>
@@ -1399,6 +1435,7 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
       <div class="row"><span>上一节</span><b>—</b></div>
       <div class="row"><span>下一节</span><b>5.2</b></div></div>
     <a class="nextbtn" href="../../../../courses/math105/ch5/5.2/index.html">进入下一节 →</a>
+    <button type="button" class="themetoggle" data-theme-toggle aria-pressed="false">夜读</button>
     <a class="railset" href="../../../../settings.html">设置</a>
   </aside>
 </div>
@@ -1443,6 +1480,26 @@ document.addEventListener("DOMContentLoaded",function(){
 });
 </script>
 <script>window.__LEARN_COPY=["【一句话】\n这一节只干一件事：给「曲线下的面积」下定义。矩形、三角形都有面积公式，曲线围出来的没有。历史上真正的做法是——用矩形去逼近，然后把矩形的个数推到无穷。","【为什么】\n矩形面积 = 长 × 宽，三角形 = ½ × 底 × 高，多边形切成三角形加起来。这些都有现成公式。\n\n但 $y=x^2$ 从 $0$ 到 $1$ 下面那一块，没有公式可套。我们其实感觉得到它有多大——它整个夹在边长 1 的正方形里，所以肯定比 1 小。这个直觉是对的，但考试要的是精确值 $\\dfrac13$。\n\n注意历史和上一章是同一个套路：求切线时，我们拿割线斜率去逼近，再取极限；求面积时，我们拿矩形面积去逼近，再取极限。先近似、后取极限，这是微积分唯一的手法。","【为什么】\n把 $[0,1]$ 切成 4 段，每段宽 $\\dfrac14$。每段上立一个矩形，高度取该段右端点的函数值。\n\n$$R_4 = \\tfrac14\\left[\\left(\\tfrac14\\right)^2+\\left(\\tfrac12\\right)^2+\\left(\\tfrac34\\right)^2+1^2\\right] = \\tfrac{15}{32} = 0.46875$$\n\n改取左端点，得到 $L_4 = \\tfrac{7}{32} = 0.21875$。真实面积一定夹在两者之间：$0.21875 < A < 0.46875$。\n\n一直加到 $n=1000$：$L_{1000}=0.3328335$，$R_{1000}=0.3338335$。上下界已经挤到小数点后四位一致了。那个数就是 $\\dfrac13$。","【核心公式】面积的极限定义\n$$A = \\lim_{n\\to\\infty}\\sum_{i=1}^{n} f(x_i^{*})\\,\\Delta x, \\qquad \\Delta x=\\frac{b-a}{n}$$\n$x_i^{*}$ 是第 $i$ 段里随便取的一个点——左端点、右端点、中点、或者段内任何一点都行。定理保证：只要 $f$ 在 $[a,b]$ 上连续，这个极限就存在，而且和怎么取点无关。\n注意  前提是连续。有跳跃间断点时，左右两端取出来的极限可能不相等，那时面积就没有定义。","【本节目标】\n1. 能说清为什么面积要「重新定义」，而不是查一条公式\n2. 会用右端点 / 左端点 / 中点分别写出 $R_n$、$L_n$、$M_n$\n3. 能从 $f$ 的单调性判断哪个是上界、哪个是下界（不是死记）\n4. 会用 $\\sum i$、$\\sum i^2$、$\\sum i^3$ 把求和号化到只含 $n$\n5. 能看出「路程 = 速度图下的面积」和「面积 = 高度图下的面积」是同一个和","【步骤】\n1. 切  把 $[a,b]$ 等分成 $n$ 段，每段宽 $\\Delta x=\\dfrac{b-a}{n}$。段内分点 $x_i=a+i\\Delta x$。\n2. 取点  第 $i$ 段取一个样本点 $x_i^{*}$。默认取右端点 $x_i$；题目要求左端点就取 $x_{i-1}$；中点就取 $\\dfrac{x_{i-1}+x_i}{2}$。\n3. 立矩形  第 $i$ 个矩形面积 $=f(x_i^{*})\\Delta x$。宽都是 $\\Delta x$，高度才是变量。\n4. 求和  把 $\\sum$ 里的 $i$ 全部用求和公式换掉，化简到只剩 $n$ 和常数。这一步最容易出错。\n5. 取极限  $n\\to\\infty$ 时把分母的 $n$ 逐个看：每一项的极限都要单独算，不能只留最高次项就完事。","【例题】例题 1 · ★ 标准流程\n\n题干\n用右端点，求 $y=x^2$ 在 $[0,1]$ 下方面积。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac{1}{n}$，右端点 $x_i=\\dfrac{i}{n}$。\n2. 立和：  $R_n=\\sum_{i=1}^{n}\\left(\\dfrac{i}{n}\\right)^2\\cdot\\dfrac1n=\\dfrac{1}{n^3}\\sum_{i=1}^{n}i^2$。\n3. 套公式：  $\\sum i^2=\\dfrac{n(n+1)(2n+1)}{6}$，所以 $R_n=\\dfrac{n(n+1)(2n+1)}{6n^3}$。\n4. 取极限：  分子展开是 $2n^3+3n^2+n$，除以 $6n^3$ 得 $\\dfrac13+\\dfrac{1}{2n}+\\dfrac{1}{6n^2}\\to\\dfrac13$。\n\n$$A = \\lim_{n\\to\\infty} R_n = \\frac{1}{3}$$\n\n验算\n这是全章的标准动作，后面所有「用定义算积分」的题都是这五步。把这道题的每一步写到手熟，比刷十道变式有用。","【例题】例题 2 · ★ 换区间\n\n题干\n用右端点，求 $y=x^2$ 在 $[0,b]$ 下方面积（$b>0$）。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac{b}{n}$，右端点 $x_i=\\dfrac{bi}{n}$。\n2. 立和：  $R_n=\\sum\\left(\\dfrac{bi}{n}\\right)^2\\dfrac{b}{n}=\\dfrac{b^3}{n^3}\\sum i^2$。\n3. 化简：  $=\\dfrac{b^3}{n^3}\\cdot\\dfrac{n(n+1)(2n+1)}{6}$。$b^3$ 是常数，提到极限外面。\n\n$$A = b^3\\cdot\\frac{1}{3} = \\frac{b^3}{3}$$\n\n验算\n注意 $b^3$ 的量纲：面积应该是长度的平方，但这里出现了三次方——因为 $y=x^2$ 的高度本身是长度的平方，面积 = 高度 × 宽度 = 平方 × 长度 = 三次方。单位是自洽的。","【例题】例题 3 · ★★ 只有常数项\n\n题干\n用右端点，求 $y = 3$ 在 $[1,4]$ 下方面积。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac{4-1}{n}=\\dfrac{3}{n}$。\n2. 立和：  $R_n=\\sum_{i=1}^{n}3\\cdot\\dfrac3n=\\dfrac9n\\sum_{i=1}^{n}1=\\dfrac9n\\cdot n=9$。\n3. 取极限：  $n$ 直接消掉了，$R_n$ 恒等于 9，不用取极限。\n\n$$A = 9$$\n\n验算\n这是唯一一类「不用取极限」的题：常数函数的和里 $n$ 会自己约掉。用它检验你的流程有没有写错——如果这道题算出来还带 $n$，说明求和号展开时漏了常数。","【例题】例题 4 · ★★ 三次方\n\n题干\n用右端点，求 $y=x^3$ 在 $[0,2]$ 下方面积。\n\n解答\n1. 切分：  $\\Delta x=\\dfrac2n$，$x_i=\\dfrac{2i}{n}$。\n2. 立和：  $R_n=\\sum\\left(\\dfrac{2i}{n}\\right)^3\\dfrac2n=\\dfrac{16}{n^4}\\sum_{i=1}^{n}i^3$。\n3. 套公式：  $\\sum i^3=\\left[\\dfrac{n(n+1)}{2}\\right]^2=\\dfrac{n^2(n+1)^2}{4}$。所以 $R_n=\\dfrac{16}{n^4}\\cdot\\dfrac{n^2(n+1)^2}{4}=\\dfrac{4(n+1)^2}{n^2}$。\n4. 取极限：  $\\dfrac{4(n+1)^2}{n^2}=4\\left(1+\\dfrac1n\\right)^2\\to4$。\n\n$$A = 4$$\n\n验算\n验算：$y=x^3$ 在 $[0,2]$ 上的真实面积是 $\\dfrac{x^4}{4}\\Big|_0^2=\\dfrac{16}{4}=4$。对上了。以后学了 FTC 可以拿它反查定义算得对不对。","【例题】例题 5 · ★★ 从表格估路程\n\n题干\n某车速表读数如下（每秒读一次，共 8 秒）：$v=15,19,22,26,30,31,28,24$（单位 ft/s），求这段时间内走过的路程的两个估计。\n\n解答\n1. 左端点（用前 7 个）：  $L_7=(15+19+22+26+30+31+28)\\times1=171$ ft。\n2. 右端点（用后 7 个）：  $R_7=(19+22+26+30+31+28+24)\\times1=180$ ft。\n3. 结论：  真实路程在 $171$ 到 $180$ ft 之间。取平均 $175.5$ ft 是更好的估计。\n\n$$171 \\le s \\le 180 \\quad(\\text{ft})$$\n\n验算\n注意 $\\Delta t=1$ 时求和就是直接把数字加起来。如果读数间隔是 5 秒，每项都要乘 5。单位也要统一：题给 mi/h 时必须先换成 ft/s，否则量纲错了。","【例题】例题 6 · ★★★ 单调递减时方向反过来\n\n题干\n设 $f(x)=1-x$ 在 $[0,1]$ 上。判断 $L_n$ 和 $R_n$ 哪个是上界。\n\n解答\n1. 看单调性：  $f'(x)=-1<0$，所以 $f$ 在 $[0,1]$ 上递减。\n2. 看取点：  递减时，每段左端点的函数值反而是最大的。所以 $L_n$ 是上界，$R_n$ 是下界。\n3. 实算验证：  $R_n=\\sum\\left(1-\\dfrac{i}{n}\\right)\\dfrac1n=1-\\dfrac{n+1}{2n}=\\dfrac12-\\dfrac{1}{2n}<\\dfrac12$，确实在下边。\n\n$$R_n \\le \\tfrac12 \\le L_n, \\qquad A=\\tfrac12$$\n\n验算\n规律不是「左端点就是下界」，而是「左端点在一段里取到了什么」。$f$ 递增时左端点最小 → 下界；$f$ 递减时左端点最大 → 上界。先看 $f'$ 的符号，再判断谁大谁小。","【坑】六个常见错误\n1. 死记「左端点 = 下界」\n   只在 $f$ 递增时成立。$f$ 递减时方向完全反过来，$L_n$ 反而成了上界。先判断 $f'$ 的符号，再决定谁大谁小。\n2. $\\Delta x$ 忘了写或写错\n   $\\Delta x=\\dfrac{b-a}{n}$，不是 $\\dfrac1n$。只在 $[0,1]$ 上才是 $\\dfrac1n$——换个区间还写 $\\dfrac1n$ 就全错了。\n3. 求和公式记混\n   $\\sum i^2=\\dfrac{n(n+1)(2n+1)}{6}$，$\\sum i^3=\\left[\\dfrac{n(n+1)}{2}\\right]^2$。前者分母是 6，后者是平方。这两个最容易记反。\n4. 取极限时只留最高次项\n   $\\dfrac{2n^3+3n^2+n}{6n^3}$，最高次项给出 $\\dfrac13$，但如果你直接丢掉低次项就会漏掉中间过程。更危险的是：有些项的极限不是 0，比如 $\\dfrac{n}{n+1}\\to1$，不能当成 0。\n5. 答案里还留着 $n$\n   面积是一个数，不是 $n$ 的函数。如果最后结果里还有 $n$，说明极限没取完，或者求和号没化干净。\n6. 把「面积」和「定积分」划等号\n   这一节只讨论 $f\\ge0$ 的情形，所以面积 = 积分值。但 $f$ 有正有负时，积分给的是净面积，不是面积。这个区别在 5.2 会专门讲。","【自测】\n1. 用右端点求 $y=x$ 在 $[0,1]$ 下方面积。\n   答  $\\Delta x=\\dfrac1n$，$R_n=\\sum\\dfrac{i}{n}\\cdot\\dfrac1n=\\dfrac{1}{n^2}\\cdot\\dfrac{n(n+1)}{2}=\\dfrac12+\\dfrac{1}{2n}\\to\\dfrac12$。几何验证：三角形面积 $=\\dfrac12\\times1\\times1=\\dfrac12$。\n2. 用右端点求 $y=x^2$ 在 $[0,2]$ 下方面积。\n   答  $\\Delta x=\\dfrac2n$，$R_n=\\dfrac{8}{n^3}\\sum i^2=\\dfrac{8(n+1)(2n+1)}{6n^2}\\to\\dfrac{8}{3}$。注意 $b=2$ 时是 $\\dfrac{b^3}{3}=\\dfrac83$，和例题 2 的公式一致。\n3. 用左端点求 $y=1-x$ 在 $[0,1]$ 下方面积。\n   答  $L_n=\\sum\\left(1-\\dfrac{i-1}{n}\\right)\\dfrac1n=\\dfrac1n\\sum\\dfrac{n-i+1}{n}=\\dfrac12+\\dfrac{1}{2n}\\to\\dfrac12$。注意这里 $L_n$ 是上界，结果相同但方向反了。\n4. 求 $\\lim_{n\\to\\infty}\\frac{1}{n^3}\\left(1^2+2^2+\\cdots+n^2\\right)$。\n   答  $=\\lim\\dfrac{n(n+1)(2n+1)}{6n^3}=\\lim\\dfrac{2n^3+3n^2+n}{6n^3}=\\dfrac13$。这就是 $y=x^2$ 在 $[0,1]$ 上的面积，和例题 1 是同一个极限的两种写法。\n5. 某车速度每 2 秒读一次：$0,6,10,12$（ft/s），共 6 秒。用中点法估路程。\n   答  中点取 $t=1,3,5$，对应 $v$ 约 $3,8,11$。路程 $\\approx(3+8+11)\\times2=44$ ft。区间宽度是 2，别忘了乘。\n6. 判断：$f$ 在 $[a,b]$ 上递减，$L_n$ 是上界还是下界？\n   答  上界。递减时第 $i$ 段的最大值在左端点取到，所以左端点矩形整体盖在上面。$R_n$ 才是下界。判据是 $f'$ 的符号，不是左右。","【一页速记】\n1. 面积没有公式，只有极限。 $A=\\lim\\sum f(x_i^{*})\\Delta x$，前提是 $f$ 连续。\n2. 五步：切 → 取点 → 立矩形 → 求和 → 取极限。 每一步都不能跳。\n3. $\\Delta x=\\dfrac{b-a}{n}$，不是 $\\dfrac1n$。\n4. 上下界看单调性：$f$ 递增时左小右大，$f$ 递减时左大右小。\n5. 同一个和，两种解释：高是函数值就是面积，高是速度就是路程。","【对照表】三种取法对照\n| 取法 | 第 i 个点 | 递增时是 | 递减时是 |\n| --- | --- | --- | --- |\n| 右端点 | $a+i\\Delta x$ | 上界 | 下界 |\n| 左端点 | $a+(i-1)\\Delta x$ | 下界 | 上界 |\n| 中点 | $a+\\left(i-\\tfrac12\\right)\\Delta x$ | 更接近真值 | 更接近真值 |\n中点法比两端都准，误差量级从 $\\dfrac1n$ 降到 $\\dfrac{1}{n^2}$。原因：左右两端的误差方向相反，中点把它们抵消掉了。"];window.__LEARN_META={"head":"我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.1 面积与距离问题（The Area and Distance Problems）。","course":"微积分 II","section":"5.1 面积与距离问题"};</script>
+<script>
+(function(){
+  var KEY="learn-theme";
+  function paint(){
+    var on=document.body.classList.contains("xa-night");
+    [].forEach.call(document.querySelectorAll("[data-theme-toggle]"),function(b){
+      b.setAttribute("aria-pressed",on?"true":"false");
+      b.textContent=on?"白昼":"夜读";
+    });
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest?e.target.closest("[data-theme-toggle]"):null;
+    if(!b)return;
+    var on=document.body.classList.toggle("xa-night");
+    try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
+    paint();
+  });
+  paint();
+})();
+</script>
 <script>
 /* ============================================
    Learn · 卡片书签交互

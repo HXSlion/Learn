@@ -90,6 +90,31 @@ const DOC_OVERFLOW = "<script>\ndocument.addEventListener(\"DOMContentLoaded\",f
 // 之前写成 JS 字符串数组，改一行要处理三层转义，维护成本太高。
 const REVEAL_JS = `<script>\n${fs.readFileSync(path.join(SG, "reveal.js"), "utf8")}\n</script>`;
 
+// ── 夜读切换 ──
+// 类名挂在 body 上，不是 html：夜间令牌定义在 .xa-night 上，
+// 而 .xa 又把纸色写回白昼值，两层必须同处一个元素，夜间块写在后面才能生效。
+// 防闪白靠 body 开头的内联脚本在首次绘制前把类加上，这里只负责切换与持久化。
+const THEME_JS = `<script>
+(function(){
+  var KEY="learn-theme";
+  function paint(){
+    var on=document.body.classList.contains("xa-night");
+    [].forEach.call(document.querySelectorAll("[data-theme-toggle]"),function(b){
+      b.setAttribute("aria-pressed",on?"true":"false");
+      b.textContent=on?"白昼":"夜读";
+    });
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest?e.target.closest("[data-theme-toggle]"):null;
+    if(!b)return;
+    var on=document.body.classList.toggle("xa-night");
+    try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
+    paint();
+  });
+  paint();
+})();
+</script>`;
+
 const KATEX_INLINE = path.join(SG, "katex-inline.css");
 const KATEX_CSS = fs.existsSync(KATEX_INLINE)
   ? fs.readFileSync(KATEX_INLINE, "utf8")
@@ -379,7 +404,7 @@ const head = (title) => `<!DOCTYPE html>
 <title>${title}</title>
 <style>${KATEX_CSS}</style>
 <style>${CSS}</style>
-</head><body class="xa">`;
+</head><body class="xa"><script>try{if(localStorage.getItem("learn-theme")==="night")document.body.classList.add("xa-night")}catch(e){}</script>`;
 
 /** 左栏：整门课的章节目录 */
 function sidebar(course, curId) {
@@ -411,6 +436,7 @@ function rail(prev, next) {
       <div class="row"><span>上一节</span><b>${prev ? prev.id : "—"}</b></div>
       <div class="row"><span>下一节</span><b>${next ? next.id : "—"}</b></div></div>
     ${next ? `<a class="nextbtn" href="${REL}${next.href}">进入下一节 →</a>` : `<span class="nextbtn" style="opacity:.45;cursor:default">已是最后一节</span>`}
+    <button type="button" class="themetoggle" data-theme-toggle aria-pressed="false">夜读</button>
     <a class="railset" href="${REL}settings.html">设置</a>
   </aside>`;
 }
@@ -481,6 +507,7 @@ ${OVERFLOW_PROBE}
 ${OVERFLOW_FIT}
 ${DOC_OVERFLOW}
 <script>window.__LEARN_COPY=${copySrc};window.__LEARN_META=${metaSrc};</script>
+${THEME_JS}
 ${REVEAL_JS}
 </body></html>`;
 }
@@ -502,6 +529,7 @@ function placeholderPage(course, chapter, section, prev, next) {
 ${OVERFLOW_PROBE}
 ${OVERFLOW_FIT}
 ${DOC_OVERFLOW}
+${THEME_JS}
 </body></html>`;
 }
 
@@ -548,6 +576,11 @@ function homePage(courses, all) {
 .home{max-width:780px;margin:0 auto;padding:64px 28px 96px}
 .home .brand{font-size:24px;margin-bottom:36px}
 .home .card{display:block;text-decoration:none;color:inherit}
+.home .card.cont{background:var(--accent);border-color:var(--line);transition:transform .12s,box-shadow .12s}
+.home .card.cont .lbl{color:var(--accent-soft)}
+.home .card.cont h2{color:#fff;margin-bottom:6px}
+.home .card.cont p{margin:0;color:var(--accent-soft);font-size:14.5px}
+.home .card.cont:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
 @media (max-width:600px){.home{padding:40px 18px 72px}}
 </style>
 <div class="home">
@@ -557,11 +590,12 @@ function homePage(courses, all) {
     <div class="en xa-latin">${doneSections} / ${totalSections} 节已就绪 · ${pct}%</div>
     <div class="xa-prog" style="max-width:300px;margin:14px 0 18px"><i style="width:${pct}%"></i><i class="rest"></i></div>
     <p class="dek">不用想从哪开始。点下面这一节就行。</p>
+    <button type="button" class="themetoggle" data-theme-toggle aria-pressed="false">夜读</button>
 
-    <a class="card xa-ink" href="${nextUp.href}" style="margin-top:18px">
+    <a class="card cont" href="${nextUp.href}" style="margin-top:18px">
       <div class="lbl">继续学习</div>
-      <h2 style="margin-bottom:6px">${nextUp.section.id} ${nextUp.section.title}</h2>
-      <p class="sub" style="margin:0">${nextUp.course.title} · ${nextUp.chapter.title}</p>
+      <h2>${nextUp.section.id} ${nextUp.section.title}</h2>
+      <p>${nextUp.course.title} · ${nextUp.chapter.title}</p>
     </a>
 
     <div class="grp" style="padding-left:0;margin:40px 0 4px;font-size:13px">课程 · ${courses.map((c) => c.title).join(" / ")}</div>
@@ -571,6 +605,7 @@ function homePage(courses, all) {
 ${OVERFLOW_PROBE}
 ${OVERFLOW_FIT}
 ${DOC_OVERFLOW}
+${THEME_JS}
 </body></html>`;
 }
 

@@ -932,9 +932,45 @@ details[open] summary::before{content:"－ "}
   border:1px solid rgba(29,27,58,.35);vertical-align:-5px;margin-right:7px}
 .xa-night .xa-tk{border-color:rgba(242,235,220,.35)}
 
+/* ════════════════════════════════════════════════════════════
+   夜读 · 项目层补丁
+   xa 交付的 .xa-night 已覆盖卡片、正文、满色块与手写笔画，
+   但主项目自己的布局壳用的是写死的白（右栏盒子、设置入口、
+   表格行、行内公式底、坑卡片加粗），这些只能在 .xa-night
+   作用域里补。没有 .xa-night 类就不命中，白昼零影响。
+   ════════════════════════════════════════════════════════════ */
+.xa-night .rail .box{background:var(--card)}
+.xa-night .railset:hover{color:var(--accent);background:var(--xa-paper-2)}
+.xa-night .copybox button{background:var(--card)}
+/* 行内公式块与解答里的公式：白底在暗色里会亮成灯箱 */
+.xa-night .fxblock{background:var(--xa-paper-2)}
+.xa-night .sol .fx{border-left-color:var(--line-soft)}
+/* 坑卡片正文的加粗是暖黑，暗底上看不见 */
+.xa-night .pitcard .sub strong{color:var(--ink)}
+/* 窄屏表格转卡片后，每条的底色也是写死的 */
+@media (max-width:860px){
+  .xa-night .card tr{background:var(--xa-paper-2);border-color:var(--line-soft)}
+}
+/* 首页「继续学习」是深青满色块，夜里压深一档、块上文字改米白 */
+.xa-night .home .card.cont{background:var(--accent-deep)}
+.xa-night .home .card.cont h2{color:#FFF7E8}
+.xa-night .home .card.cont .lbl,
+.xa-night .home .card.cont p{color:rgba(237,230,214,.78)}
 
-
-
+/* ── 主题切换钮 ── */
+.themetoggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  margin-top:14px;padding:8px 15px;border:2px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--ink);font:800 13px var(--sans);
+  cursor:pointer;box-shadow:2px 2px 0 var(--line);
+}
+.themetoggle::before{content:"\263E";font-size:15px;line-height:1}
+.themetoggle:hover{background:var(--primary-bg)}
+.themetoggle:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--line)}
+.xa-night .themetoggle::before{content:"\2600"}
+/* 左栏目录：当前节与 hover 都是写死白底，夜里会变成「米白字配白底」 */
+.xa-night .tree a:hover{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
+.xa-night .tree .cur a{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
 
 /* ============================================
    Learn · 交互层（Reveal）
@@ -1144,7 +1180,7 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
     text-decoration:none;padding:6px 0;
   }
 }</style>
-</head><body class="xa">
+</head><body class="xa"><script>try{if(localStorage.getItem("learn-theme")==="night")document.body.classList.add("xa-night")}catch(e){}</script>
 <div class="app">
   <aside class="side">
     <a class="brand" href="../../../../index.html" style="text-decoration:none;color:inherit"><span class="dot"></span>Learn</a>
@@ -1587,6 +1623,7 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
       <div class="row"><span>上一节</span><b>7.1</b></div>
       <div class="row"><span>下一节</span><b>7.3</b></div></div>
     <a class="nextbtn" href="../../../../courses/math105/ch7/7.3/index.html">进入下一节 →</a>
+    <button type="button" class="themetoggle" data-theme-toggle aria-pressed="false">夜读</button>
     <a class="railset" href="../../../../settings.html">设置</a>
   </aside>
 </div>
@@ -1631,6 +1668,26 @@ document.addEventListener("DOMContentLoaded",function(){
 });
 </script>
 <script>window.__LEARN_COPY=["【一句话】\n凑出「一个因子 × 它的导数」，然后换元。所有策略都在做同一件事：把三角积分变成幂函数积分。","【为什么】\n这一节不教你新技巧。用的还是已经会的两样东西：换元 + 三角恒等式。真正要学的是「看到什么样的幂次，就走哪一条路」——一个判断流程。\n\n为什么这类积分值得单独一节？因为 $\\int\\sin^5x\\cos^2x\\,dx$ 这种式子直接积分是做不到的，但它恰好可以通过「分离一个因子 + 换成另一种函数」变成多项式的积分。这套动作固定，学会了就是机械执行。","【对照表】三个分支\n| 情况 | 怎么做 | 为什么 |\n| --- | --- | --- |\n| $n$ 是奇数 cosine odd | 拆出一个 $\\cos x$，剩下的 $\\cos^2$ 换成 $1-\\sin^2$ | 拆出的 $\\cos x\\,dx$ 正好是 $du$（$u=\\sin x$） |\n| $m$ 是奇数 sine odd | 拆出一个 $\\sin x$，剩下的 $\\sin^2$ 换成 $1-\\cos^2$ | 拆出的 $\\sin x\\,dx$ 正好是 $-du$（$u=\\cos x$） |\n| 两个都是偶数 both even | 半角公式降幂 | 没有「多出来的」因子可拆，只能整体降次 |","【核心公式】三条半角公式\n$$\\sin^2x = \\frac{1-\\cos 2x}{2}, \\qquad \\cos^2x = \\frac{1+\\cos 2x}{2}$$\n作用：把「二次」降成「一次的倍角」，于是积分退化成 $\\int\\cos 2x\\,dx$ 这种基本型。如果降一次还是偶数，就再降一次。\n$$\\sin x\\cos x = \\frac{1}{2}\\sin 2x$$\n注意  最容易想错的一点：「$m$ 是奇数就拆 $\\sin$」——注意拆的是那个奇数次幂的因子。如果两边都是奇数（比如 $\\int\\sin^3x\\cos^3x\\,dx$），两条路都通，选你觉得顺手的那个。结果会不一样长，但答案等价。","【本节目标】\n1. 看到 $\\sin^m x\\cos^n x$ 能在三秒内判断该走哪条路\n2. 能熟练用 $\\sin^2+\\cos^2=1$ 做「拆一个、换全部」\n3. 记得都是偶数时必须用半角公式，且要降到底\n4. 能处理 $\\tan^m x\\sec^n x$ 的两种情形，以及单独的正切幂\n5. 会用积化和差处理两个不同频率相乘","【步骤】\n1. 数指数  写下 $m$（正弦的指数）和 $n$（余弦的指数），看哪个是奇数。\n2. 有奇数 → 拆  从奇数那一侧拆出一个因子，留作 $du$。比如 $\\sin^3x = \\sin^2x\\cdot\\sin x$，保留 $\\sin x\\,dx$。\n3. 换掉剩下的  用 $\\sin^2x = 1-\\cos^2x$（或反之）把剩下的全部换成另一个函数，此时 $du$ 已经是完整的微分。\n4. 都是偶数 → 降幂  用半角公式把次数减半，重复直到出现一次项。","【例题】例题 1 · ★★ 正弦奇次\n\n题干\n求 $\\int \\sin^5 x\\cos^2 x\\,dx$\n\n解答\n1. 判断：  $m = 5$ 奇，$n = 2$ 偶。正弦的指数是奇数 → 按规则「$m$ 奇拆 $\\sin$」。\n2. 拆：  留下一个 $\\sin x$ 做 $du$ 的来源，剩下的 $\\sin^4x$ 换成 $\\cos$：\n\n⟦D:\\sin^5x = (\\sin^2x)^2\\sin x = (1-\\cos^2x)^2\\sin x⟧\n\n\n3. 换元：  $u = \\cos x$，$du = -\\sin x\\,dx$，所以 $\\sin x\\,dx = -du$。得 $-\\int(1-u^2)^2u^2\\,du$。\n4. 展开：  $(1-u^2)^2 = 1-2u^2+u^4$，乘 $u^2$ 得 $u^2-2u^4+u^6$。积分得 \n\n⟦D:-\\left(\\frac{u^3}{3}-\\frac{2u^5}{5}+\\frac{u^7}{7}\\right)⟧\n\n\n\n$$= -\\frac{\\cos^3x}{3} + \\frac{2\\cos^5x}{5} - \\frac{\\cos^7x}{7} + C$$\n\n验算\n验算思路：三项都是 $\\cos$ 的幂，求导后每项产生一个 $-\\sin x$ 因子，正好能提出公因式凑回原式。这种验证在草稿纸上做太慢，考试时用量级/符号粗查即可。","【例题】例题 2 · ★★ 两边都奇\n\n题干\n求 $\\int \\sin^3 x\\cos^3 x\\,dx$\n\n解答\n1. 判断：  $m = 3$ 奇，$n = 3$ 奇。两条路都可行，这里走「$m$ 奇拆 $\\sin$」。\n2. 拆：  \n\n⟦D:\\sin^3x = \\sin^2x\\cdot\\sin x = (1-\\cos^2x)\\sin x⟧\n\n\n3. 换元：  $u = \\cos x$，$\\sin x\\,dx = -du$：得 $-\\int(1-u^2)u^3\\,du = -\\int(u^3-u^5)du$。\n\n$$= -\\frac{\\cos^4x}{4} + \\frac{\\cos^6x}{6} + C$$\n\n验算\n如果换另一条路（$u = \\sin x$），会得到 $\\frac{\\sin^4x}{4} - \\frac{\\sin^6x}{6} + C$。两个答案差一个常数（用 $\\cos^2 = 1-\\sin^2$ 展开就能看出），都对。","【例题】例题 3 · ★ 单独奇次\n\n题干\n求 $\\int \\sin^3 x\\,dx$\n\n解答\n1. 说明：  单独的正弦奇次幂，就是 $n = 0$ 的特殊情况，同样拆一个 $\\sin$。\n2. 拆换：  $\\int(1-\\cos^2x)\\sin x\\,dx$，令 $u = \\cos x$，$\\sin x\\,dx = -du$。\n\n$$= -\\int(1-u^2)du = -u + \\frac{u^3}{3} + C = -\\cos x + \\frac{\\cos^3x}{3} + C$$\n\n验算\n验算：\n\n⟦D:\\sin x - \\cos^2x\\sin x = \\sin x(1-\\cos^2x) = \\sin^3x⟧\n\n ✓","【例题】例题 4 · ★★ 经典偶数\n\n题干\n计算 $\\int_0^{\\pi} \\sin^2 x\\,dx$\n\n解答\n1. 为什么不能拆：  $\\sin^2x$ 没有「多出来的一次」可以拆，只能降幂。\n2. 降幂：  $\\sin^2x = \\frac{1-\\cos 2x}{2}$，得 $\\frac{1}{2}\\int_0^{\\pi}(1-\\cos 2x)dx$。\n3. 积分：  $\\int\\cos 2x\\,dx = \\frac{1}{2}\\sin 2x$（这个 $\\frac{1}{2}$ 是「心算换元 $u=2x$」来的，最容易漏）。得 \n\n⟦D:\\frac{1}{2}\\Big[x - \\frac{1}{2}\\sin 2x\\Big]_0^{\\pi}⟧\n\n\n\n$$= \\frac{1}{2}(\\pi - 0) = \\frac{\\pi}{2} \\approx 1.571$$\n\n验算\n几何意义：$\\sin^2x$ 在 $[0,\\pi]$ 上的平均值是 $\\frac{1}{2}$，宽度 $\\pi$，面积 $\\frac{\\pi}{2}$。这个结果值得记：\n\n⟦D:\\int_0^{\\pi}\\sin^2 = \\int_0^{\\pi}\\cos^2 = \\frac{\\pi}{2}⟧\n\n","【例题】例题 5 · ★★★ 降两次\n\n题干\n求 $\\int \\sin^4 x\\,dx$\n\n解答\n1. 第一次降幂：  \n\n⟦D:\\sin^4x = \\Big(\\frac{1-\\cos 2x}{2}\\Big)^2 = \\frac{1-2\\cos 2x+\\cos^2 2x}{4}⟧\n\n\n2. 第二次降幂：  $\\cos^2 2x$ 还是偶数，再降：$\\cos^2 2x = \\frac{1+\\cos 4x}{2}$。代回得 \n\n⟦D:\\frac{3}{8} - \\frac{1}{2}\\cos 2x + \\frac{1}{8}\\cos 4x⟧\n\n\n3. 逐项积分：  直接积。\n\n$$= \\frac{3}{8}x - \\frac{1}{4}\\sin 2x + \\frac{1}{32}\\sin 4x + C$$\n\n验算\n规律：每降一次，角度翻倍（$2x \\to 4x$），次数减半。$\\sin^4$ 降到 $\\cos 4x$ 是正常的。","【对照表】另一套规则\n| 情况 | 怎么做 | 为什么 |\n| --- | --- | --- |\n| $n$ 是偶数 | 拆出 $\\sec^2x$，剩下的 $\\sec^2$ 换成 $1+\\tan^2$ | $(\\tan x)' = \\sec^2x$，正好是 $du$（$u=\\tan x$） |\n| $m$ 是奇数 | 拆出 $\\sec x\\tan x$，剩下的 $\\tan^2$ 换成 $\\sec^2-1$ | $(\\sec x)' = \\sec x\\tan x$，正好是 $du$（$u=\\sec x$） |\n两条必背的单独公式：$\\int\\tan x\\,dx = \\ln|\\sec x| + C$，$\\int\\sec x\\,dx = \\ln|\\sec x+\\tan x| + C$。这两条不在基本积分表里，但 $\\tan^3x$、$\\sec^3x$ 这类题会用到。第一个用换元 $u=\\cos x$ 可得，第二个要分子分母同乘 $\\sec x+\\tan x$。","【例题】例题 6 · ★★ n 偶\n\n题干\n求 $\\int \\tan^3x\\sec^4x\\,dx$\n\n解答\n1. 判断：  $m=3$ 奇，$n=4$ 偶。$n$ 偶拆 $\\sec^2$。\n2. 拆：  \n\n⟦D:\\sec^4x = \\sec^2x\\cdot\\sec^2x = (1+\\tan^2x)\\sec^2x⟧\n\n\n3. 换元：  $u = \\tan x$，$du = \\sec^2x\\,dx$，得 $\\int u^3(1+u^2)du = \\int(u^3+u^5)du$。\n\n$$= \\frac{\\tan^4x}{4} + \\frac{\\tan^6x}{6} + C$$","【例题】例题 7 · ★★★ 只有正切\n\n题干\n求 $\\int \\tan^3 x\\,dx$\n\n解答\n1. 难点：  只有 $\\tan$，没有 $\\sec$ 的偶数因子可拆。用恒等式 $\\tan^2 = \\sec^2-1$ 造一个出来。\n2. 拆：  \n\n⟦D:\\tan^3x = \\tan x(\\sec^2x-1) = \\tan x\\sec^2x - \\tan x⟧\n\n\n3. 分别积：  第一个令 $u=\\tan x$ 得 $\\frac{\\tan^2x}{2}$；第二个是 $\\ln|\\sec x|$。\n\n$$= \\frac{\\tan^2x}{2} + \\ln|\\cos x| + C$$\n\n验算\n（写成 $\\ln|\\cos x|$ 是 $-\\ln|\\sec x|$ 的等价形式，两种都对。）关键动作：拆不出来时，用恒等式主动造一个 $\\sec^2$ 出来。这是正切类题的通用补丁。","【核心公式】积化和差\n$$\\sin A\\cos B = \\frac{1}{2}\\big[\\sin(A-B) + \\sin(A+B)\\big]$$\n还有一类：$\\int\\sin mx\\cos nx\\,dx$，$m\n\neq n$ 且都不是幂。这时候既不能拆因子也不能降幂，要用积化和差把乘积变成和差。\n$$\\sin A\\sin B = \\frac{1}{2}\\big[\\cos(A-B) - \\cos(A+B)\\big], \\qquad \\cos A\\cos B = \\frac{1}{2}\\big[\\cos(A-B) + \\cos(A+B)\\big]$$\n注意  规律：积变和，系数 $\\frac{1}{2}$，角度取 $A-B$ 和 $A+B$。「积」配「和差」，这叫积化和差。","【例题】例题 8 · ★★ 积化和差\n\n题干\n求 $\\int \\sin 4x\\cos 5x\\,dx$\n\n解答\n1. 第一条：  $A = 4x$，$B = 5x$。\n\n⟦D:\\sin 4x\\cos 5x = \\frac{1}{2}[\\sin(4x-5x) + \\sin(4x+5x)]⟧\n\n\n2. 用奇函数性质：  $\\sin(-x) = -\\sin x$，得 $\\frac{1}{2}(\\sin 9x - \\sin x)$。\n\n$$= -\\frac{\\cos 9x}{18} + \\frac{\\cos x}{2} + C$$\n\n验算\n验算：求导得 \n\n⟦D:\\frac{9\\sin 9x}{18} - \\frac{\\sin x}{2} = \\frac{\\sin 9x - \\sin x}{2}⟧\n\n ✓","【例题】例题 9 · ★★ 定积分归零\n\n题干\n计算 $\\int_0^{\\pi} \\sin 3x\\sin 2x\\,dx$\n\n解答\n1. 第二条：  \n\n⟦D:\\sin 3x\\sin 2x = \\frac{1}{2}[\\cos(3x-2x) - \\cos(3x+2x)] = \\frac{1}{2}(\\cos x - \\cos 5x)⟧\n\n\n2. 积分：  \n\n⟦D:\\frac{1}{2}\\Big[\\sin x - \\frac{\\sin 5x}{5}\\Big]_0^{\\pi}⟧\n\n代入 $\\pi$：$\\sin\\pi = 0$，$\\sin 5\\pi = 0$；代入 $0$ 也是 0。\n\n$$= 0$$\n\n验算\n为什么是 0：在 $[0,\\pi]$ 上 $\\sin 3x\\sin 2x$ 的正负部分正好抵消（这是正交性的体现）。遇到「整数倍角在整周期上积分」先怀疑答案是 0。","【例题】例题 10 · ★★★ 综合：先判断不降幂\n\n题干\n求 $\\int \\sin^2 x\\cos^3 x\\,dx$\n\n解答\n1. 判断：  $m = 2$ 偶，$n = 3$ 奇。有一个奇 → 拆 $\\cos$。不要先降幂！\n2. 拆：  $\\cos^3x = (1-\\sin^2x)\\cos x$，得 $\\int\\sin^2x(1-\\sin^2x)\\cos x\\,dx$。\n3. 换元：  $u = \\sin x$，$du = \\cos x\\,dx$（正号），得 $\\int(u^2-u^4)du$。\n\n$$= \\frac{\\sin^3x}{3} - \\frac{\\sin^5x}{5} + C$$\n\n验算\n这道题的教训：判断顺序很重要。 看到「一个偶一个奇」，先看有没有奇数次可以拆——有就拆，不要条件反射去降幂。因为拆一个 $\\cos$ 比降幂快得多。","【例题】例题 11 · ★★★ 综合：降幂 + 倍角\n\n题干\n求 $\\int \\sin^2 x\\cos 2x\\,dx$\n\n解答\n1. 为什么特殊：  $\\cos 2x$ 不是 $\\cos x$ 的幂，它是倍角。奇偶判断那一套套不上。\n2. 先降幂：  $\\sin^2x = \\frac{1-\\cos 2x}{2}$，得 \n\n⟦D:\\frac{1}{2}\\int\\cos 2x\\,dx - \\frac{1}{2}\\int\\cos^2 2x\\,dx⟧\n\n\n3. 分别算：  第一项 $\\frac{\\sin 2x}{4}$；第二项 $\\cos^2 2x = \\frac{1+\\cos 4x}{2}$，得 $\\frac{x}{4} + \\frac{\\sin 4x}{16}$。\n\n$$= \\frac{\\sin 2x}{4} - \\frac{x}{4} - \\frac{\\sin 4x}{16} + C$$\n\n验算\n注意答案里有 $x$ 项——被积函数在一个周期上不抵消，属于正常现象。如果算出「纯三角函数没有 $x$」，反而要怀疑算错。","【坑】六个常见错误\n1. 把 $\\int\\sin^2x\\,dx$ 当成幂函数，写成 $\\frac{\\sin^3x}{3}$\n   幂函数公式只适用于变量的幂，不适用于函数值的幂。\n\n⟦D:\\frac{d}{dx}\\frac{\\sin^3x}{3} = \\sin^2x\\cos x⟧\n\n多了一个 $\\cos x$。正确：$\\frac{x}{2} - \\frac{\\sin 2x}{4} + C$。判据：只有当被积式里正好有这个函数的导数时（如 $\\int\\sin^2x\\cos x\\,dx$），才能用幂公式。\n2. $\\int\\sin^5x\\,dx$ 换元后漏了负号\n   $u = \\cos x$ 时 $du = -\\sin x\\,dx$，所以 $\\sin x\\,dx = -du$，负号必须带到积分外面。如果选 $u = \\sin x$（$m$ 奇的情形），$du = +\\cos x\\,dx$，没有负号。口诀：换 $\\cos$ 带负号，换 $\\sin$ 不带。\n3. $\\int\\cos 2x\\,dx = \\sin 2x$（漏系数）\n   少了 $\\frac{1}{2}$。正确是 $\\frac{\\sin 2x}{2}$，因为 $(\\sin 2x)' = 2\\cos 2x$。凡是 $\\cos kx$、$\\sin kx$ 的积分，都要除以 $k$。 降幂题里这个系数最高频出错。\n4. 两个都是偶数时，还硬去拆因子\n   $\\int\\sin^2x\\cos^2x\\,dx$ 两边都是 2，没有「多出来的一次」可拆。正确：用 $\\sin x\\cos x = \\frac{1}{2}\\sin 2x$，于是 $\\sin^2x\\cos^2x = \\frac{1}{4}\\sin^2 2x$，再降一次幂。\n5. $\\int\\sec^2x\\,dx$ 写成 $\\frac{\\sec^3x}{3}$\n   错。$\\int\\sec^2x\\,dx = \\tan x + C$（基本公式）。幂公式不能用在 $\\sec$ 上，因为 $(\\sec x)' = \\sec x\\tan x$，不是 $\\sec x$。\n6. 积化和差的角度顺序反了\n   顺序反了不会错，但要小心符号。$\\sin(A-B)$ 是奇函数，$\\sin(B-A) = -\\sin(A-B)$。安全做法：先把 $A-B$ 按「大减小」算，再用奇偶性调整符号。","【对照表】三个值得直接记住的结果\n| 积分 | 结果 | 为什么 |\n| --- | --- | --- |\n| $\\int_0^{\\pi}\\sin^2x\\,dx$ | $\\frac{\\pi}{2}$ | 平均值 $\\frac{1}{2}$ × 宽度 $\\pi$ |\n| $\\int_0^{\\pi/2}\\sin^2x\\,dx$ | $\\frac{\\pi}{4}$ | 同上，宽度减半 |\n| $\\int_0^{2\\pi}\\sin^2x\\,dx$ | $\\pi$ | 整周期 |\n$\\sin^2$ 和 $\\cos^2$ 在一个整周期上的积分都是 $\\frac{1}{2}$ 倍周期长度。 这来自它们的平均值都是 $\\frac{1}{2}$。做椭圆面积、傅里叶系数时反复用到。","【自测】\n1. 求 $\\int \\sin^2x\\cos x\\,dx$\n   答  $\\frac{\\sin^3x}{3} + C$。这里 $\\cos x$ 正好是 $d(\\sin x)$，直接换元 $u = \\sin x$，不需要降幂！对照坑 1：这题能用幂公式，是因为导数因子在；$\\int\\sin^2x\\,dx$ 没有，就不能用。\n2. 求 $\\int \\cos^3x\\,dx$\n   答  $\\sin x - \\frac{\\sin^3x}{3} + C$。$n = 3$ 奇，拆一个 $\\cos$：$\\cos^3x = (1-\\sin^2x)\\cos x$，$u = \\sin x$，$du = \\cos x\\,dx$（正号）。\n3. 计算 $\\int_0^{\\pi/2}\\cos^2x\\,dx$\n   答  $\\frac{\\pi}{4}$。降幂：$\\cos^2x = \\frac{1+\\cos 2x}{2}$，得 \n\n⟦D:\\frac{1}{2}\\Big[x+\\frac{\\sin 2x}{2}\\Big]_0^{\\pi/2} = \\frac{\\pi}{4}⟧\n\n与 $\\int_0^{\\pi/2}\\sin^2 = \\frac{\\pi}{4}$ 相等。\n4. 求 $\\int \\sin^2x\\cos^4x\\,dx$ 的思路（不必算出最后答案）\n   答  $m=2$ 偶，$n=4$ 偶 → 两边都偶，走降幂。$\\sin^2x = \\frac{1-\\cos 2x}{2}$，$\\cos^4x = \\big(\\frac{1+\\cos 2x}{2}\\big)^2$，展开后出现 $\\cos 2x$、$\\cos^2 2x$、$\\cos^3 2x$，再逐个处理（$\\cos^2 2x$ 降幂，$\\cos^3 2x$ 拆因子）。这是「降幂 + 拆因子」混合型。\n5. 求 $\\int \\sec^4x\\,dx$\n   答  $\\tan x + \\frac{\\tan^3x}{3} + C$。$n=4$ 偶，拆 $\\sec^2$：$\\sec^4x = (1+\\tan^2x)\\sec^2x$，$u = \\tan x$。\n6. 求 $\\int \\cos 3x\\cos 5x\\,dx$\n   答  $\\frac{\\sin 2x}{4} + \\frac{\\sin 8x}{16} + C$。第三条：\n\n⟦D:\\cos 3x\\cos 5x = \\frac{1}{2}[\\cos(-2x)+\\cos 8x] = \\frac{1}{2}[\\cos 2x+\\cos 8x]⟧\n\n（$\\cos$ 是偶函数）。","【一页速记】\n1. $\\sin^m\\cos^n$：有一个奇就拆它（拆出的一次当 $du$）；两个都偶就降幂\n2. 降幂三公式：$\\sin^2 = \\frac{1-\\cos 2x}{2}$，$\\cos^2 = \\frac{1+\\cos 2x}{2}$，$\\sin x\\cos x = \\frac{\\sin 2x}{2}$\n3. $\\tan^m\\sec^n$：$n$ 偶拆 $\\sec^2$（换 $u=\\tan$）；$m$ 奇拆 $\\sec\\tan$（换 $u=\\sec$）；都没有就用 $\\tan^2 = \\sec^2-1$ 造\n4. $\\sin mx\\cos nx$（频率不同）：积化和差，系数 $\\frac{1}{2}$，角度 $A\\pm B$\n5. 两个必记的单独积分：$\\int\\tan x\\,dx = \\ln|\\sec x| + C$，$\\int\\sec x\\,dx = \\ln|\\sec x+\\tan x| + C$","【对照表】看到什么，走哪条路\n| 题目形状 | 判断 | 做法 |\n| --- | --- | --- |\n| $\\int\\sin^m x\\cos^n x\\,dx$ | 有奇数次 | 拆出那个奇数次的一个因子，剩下换成另一个函数 |\n| $\\int\\sin^m x\\cos^n x\\,dx$ | 两个都偶 | 半角降幂，降到没平方为止 |\n| $\\int\\tan^m x\\sec^n x\\,dx$ | $n$ 偶 | 拆 $\\sec^2$，令 $u=\\tan x$ |\n| $\\int\\tan^m x\\sec^n x\\,dx$ | $m$ 奇 | 拆 $\\sec x\\tan x$，令 $u=\\sec x$ |\n| $\\int\\tan^m x\\,dx$（只有正切） | 无 $\\sec$ 可拆 | 用 $\\tan^2 = \\sec^2-1$ 造一个出来 |\n| $\\int\\sin mx\\cos nx\\,dx$ | 频率不同 | 积化和差化成同角 |"];window.__LEARN_META={"head":"我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 7 章 积分技巧，7.2 三角积分（Trigonometric Integrals）。","course":"微积分 II","section":"7.2 三角积分"};</script>
+<script>
+(function(){
+  var KEY="learn-theme";
+  function paint(){
+    var on=document.body.classList.contains("xa-night");
+    [].forEach.call(document.querySelectorAll("[data-theme-toggle]"),function(b){
+      b.setAttribute("aria-pressed",on?"true":"false");
+      b.textContent=on?"白昼":"夜读";
+    });
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest?e.target.closest("[data-theme-toggle]"):null;
+    if(!b)return;
+    var on=document.body.classList.toggle("xa-night");
+    try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
+    paint();
+  });
+  paint();
+})();
+</script>
 <script>
 /* ============================================
    Learn · 卡片书签交互

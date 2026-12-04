@@ -932,9 +932,45 @@ details[open] summary::before{content:"－ "}
   border:1px solid rgba(29,27,58,.35);vertical-align:-5px;margin-right:7px}
 .xa-night .xa-tk{border-color:rgba(242,235,220,.35)}
 
+/* ════════════════════════════════════════════════════════════
+   夜读 · 项目层补丁
+   xa 交付的 .xa-night 已覆盖卡片、正文、满色块与手写笔画，
+   但主项目自己的布局壳用的是写死的白（右栏盒子、设置入口、
+   表格行、行内公式底、坑卡片加粗），这些只能在 .xa-night
+   作用域里补。没有 .xa-night 类就不命中，白昼零影响。
+   ════════════════════════════════════════════════════════════ */
+.xa-night .rail .box{background:var(--card)}
+.xa-night .railset:hover{color:var(--accent);background:var(--xa-paper-2)}
+.xa-night .copybox button{background:var(--card)}
+/* 行内公式块与解答里的公式：白底在暗色里会亮成灯箱 */
+.xa-night .fxblock{background:var(--xa-paper-2)}
+.xa-night .sol .fx{border-left-color:var(--line-soft)}
+/* 坑卡片正文的加粗是暖黑，暗底上看不见 */
+.xa-night .pitcard .sub strong{color:var(--ink)}
+/* 窄屏表格转卡片后，每条的底色也是写死的 */
+@media (max-width:860px){
+  .xa-night .card tr{background:var(--xa-paper-2);border-color:var(--line-soft)}
+}
+/* 首页「继续学习」是深青满色块，夜里压深一档、块上文字改米白 */
+.xa-night .home .card.cont{background:var(--accent-deep)}
+.xa-night .home .card.cont h2{color:#FFF7E8}
+.xa-night .home .card.cont .lbl,
+.xa-night .home .card.cont p{color:rgba(237,230,214,.78)}
 
-
-
+/* ── 主题切换钮 ── */
+.themetoggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  margin-top:14px;padding:8px 15px;border:2px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--ink);font:800 13px var(--sans);
+  cursor:pointer;box-shadow:2px 2px 0 var(--line);
+}
+.themetoggle::before{content:"\263E";font-size:15px;line-height:1}
+.themetoggle:hover{background:var(--primary-bg)}
+.themetoggle:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--line)}
+.xa-night .themetoggle::before{content:"\2600"}
+/* 左栏目录：当前节与 hover 都是写死白底，夜里会变成「米白字配白底」 */
+.xa-night .tree a:hover{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
+.xa-night .tree .cur a{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
 
 /* ============================================
    Learn · 交互层（Reveal）
@@ -1144,7 +1180,7 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
     text-decoration:none;padding:6px 0;
   }
 }</style>
-</head><body class="xa">
+</head><body class="xa"><script>try{if(localStorage.getItem("learn-theme")==="night")document.body.classList.add("xa-night")}catch(e){}</script>
 <div class="app">
   <aside class="side">
     <a class="brand" href="../../../../index.html" style="text-decoration:none;color:inherit"><span class="dot"></span>Learn</a>
@@ -1476,6 +1512,7 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v0 v585 h43z"/></svg></span></span></
       <div class="row"><span>上一节</span><b>5.3</b></div>
       <div class="row"><span>下一节</span><b>5.5</b></div></div>
     <a class="nextbtn" href="../../../../courses/math105/ch5/5.5/index.html">进入下一节 →</a>
+    <button type="button" class="themetoggle" data-theme-toggle aria-pressed="false">夜读</button>
     <a class="railset" href="../../../../settings.html">设置</a>
   </aside>
 </div>
@@ -1520,6 +1557,26 @@ document.addEventListener("DOMContentLoaded",function(){
 });
 </script>
 <script>window.__LEARN_COPY=["【一句话】\n\n这节补两块拼图：给原函数一个正式记号（不定积分 indefinite integral），再把 FTC2 翻过来念——变率的积分等于净变化（净变化定理 Net Change Theorem）。考点是分清你手上算的是哪一个。\n","【为什么】\n\n上一节你已经会用 FTC2：找个原函数 $F$，代上下限相减。但「找原函数」本身没有记号，写不成一行式子。\n\n\n\n反复出现的说法，标准动作就是给它一个符号。这里选 $\\int f(x)\\,dx$——长得像定积分，但没有上下限。这不是巧合：FTC 说的本来就是同一件事的两面。\n\n你会卡在哪：两个符号太像，该写 $+C$ 的地方不写，该算出一个数的地方硬塞 $C$。\n","【核心公式】不定积分的定义\n$$\\int f(x)\\,dx = F(x) + C \\qquad F'(x) = f(x)$$\n\n$F$ 是 $f$ 的一个原函数 antiderivative，$C$ 是任意常数。右边不是函数，是一整族：$C$ 每取一值得到一条曲线，形状一样、只上下平移。\n\n注意  \n最要命的一条：必须带 $+C$。求导杀掉了常数，反推时要把位置留出来。漏掉不是小瑕疵，是整题错。\n","【为什么】\n\n$\\int_a^b f(x)\\,dx$ 有上下限，算出来是一个数；$\\int f(x)\\,dx$ 没有，算出来是一族函数。\n\n\n\n关系只有一条，就是 FTC2：\n\n$$\\int_a^b f(x)\\,dx = \\Big[\\int f(x)\\,dx\\Big]_a^b$$\n\n方括号是「代上下限再相减」。$C$ 在这里自己消掉了：$(F(b)+C)-(F(a)+C)$。所以定积分里写 $+C$ 是根本没地方放。\n\n你会卡在哪：写出 $\\int_0^3 x^2\\,dx = 9+C$，左边却是确定的数 $9$。\n","【核心公式】FTC2 的另一种读法\n$$\\int_a^b F'(x)\\,dx = F(b) - F(a)$$\n\n$F'(x)$ 是变化率 rate of change，$F(b)-F(a)$ 是净变化 net change。所以：变率积起来就是净变化。\n\n注意「净」字：$F$ 可能先涨再跌再涨，但 $F(b)-F(a)$ 只问首尾差多少，中间来回的全抵消。\n\n$$\\int_{t_1}^{t_2} v(t)\\,dt = s(t_2) - s(t_1) \\qquad \\int_{t_1}^{t_2} |v(t)|\\,dt = s_{\\text{total}}$$\n注意  \n速度会变号，变号的地方必须切开。不切开拿到的是位移；当成路程——本节最高频的错误。\n","【本节目标】\n1. 能说清两个符号的区别，动笔前判断该不该带 $+C$\n2. 能默写原函数表，并习惯性求导验算\n3. 会用 $\\int_a^b F'(x)\\,dx = F(b)-F(a)$ 直接算变化量\n4. 给定 $v(t)$，能分别算出位移和路程\n5. 能把净变化定理套到水库、人口、成本上，说清单位","【步骤】\n1. 先看有没有上下限  有上下限是定积分，结果是一个数；没有就是不定积分，结尾必须 $+C$。先判断能省一半错误。\n2. 化简  被积函数常常不是表里的样子。先展开、做多项式除法、用三角恒等式改写——能拆成表里有的项就别硬凑。\n3. 逐项查表  $\\int cf=c\\int f$，$\\int(f+g)=\\int f+\\int g$，然后一项一项对表。\n4. 收尾分支  不定积分末尾加一个 $+C$；定积分写出不带 $C$ 的原函数代 $F(b)-F(a)$；上下限反了先翻再加负号。\n5. 验算  不定积分求导回去看等不等于被积函数；定积分看符号（$f>0$ 却积出负数，一定错了）。","【例题】例题 1 · ★ 直接查表\n\n题干\n求 $\\int (10x^4 - 2\\sec^2 x)\\,dx$。\n\n解答\n1. 拆项：  $=10\\int x^4 dx - 2\\int\\sec^2 x\\,dx$。\n2. 查表：  $\\int x^4 dx=\\frac{x^5}{5}$，$\\int\\sec^2 x\\,dx=\\tan x$。\n3. 合并：  $2x^5-2\\tan x+C$。\n4. 验算：  求导得 $10x^4-2\\sec^2 x$，一致。\n\n$$\\int (10x^4 - 2\\sec^2 x)\\,dx = 2x^5 - 2\\tan x + C$$\n\n验算\n\n一个 $C$ 就够，别写 $+C_1+C_2$——两个任意常数加起来还是一个任意常数。\n","【例题】例题 2 · ★ 先展开再积\n\n题干\n求 $\\int \\frac{(x^2+1)^2}{x^2}\\,dx$。\n\n解答\n1. 展开：  $(x^2+1)^2=x^4+2x^2+1$。\n2. 逐项除：  $=x^2+2+x^{-2}$，三项都是幂函数。\n3. 查表：  $\\int x^2=\\frac{x^3}{3}$，$\\int 2\\,dx=2x$，$\\int x^{-2}dx=-x^{-1}$。\n\n$$\\int \\frac{(x^2+1)^2}{x^2}\\,dx = \\frac{x^3}{3} + 2x - \\frac{1}{x} + C$$\n\n验算\n\n$\\frac{1}{x^2}$ 的原函数是 $-\\frac{1}{x}$，负号常被丢。不是硬记：$\\int x^n dx=\\frac{x^{n+1}}{n+1}$ 在 $n=-2$ 时给出 $\\frac{x^{-1}}{-1}$。$n=-1$ 时这条失效，要单独用 $\\ln|x|$。\n","【例题】例题 3 · ★★ 用恒等式改写\n\n题干\n求 $\\int \\frac{\\cos\\theta}{\\sin^2\\theta}\\,d\\theta$。\n\n解答\n1. 拆因子：  $=\\frac{1}{\\sin\\theta}\\cdot\\frac{\\cos\\theta}{\\sin\\theta}$。\n2. 换标准形：  $=\\csc\\theta\\cot\\theta$。\n3. 查表：  $\\int\\csc\\theta\\cot\\theta\\,d\\theta=-\\csc\\theta+C$。\n\n$$\\int \\frac{\\cos\\theta}{\\sin^2\\theta}\\,d\\theta = -\\csc\\theta + C$$\n\n验算\n\n验算：$(-\\csc\\theta)'=\\csc\\theta\\cot\\theta$。通用动作是先改写再查表——表只有十几条，恒等式把无穷多种长相归到那十几条上。\n","【例题】例题 4 · ★★ 混合三种类型\n\n题干\n求 $\\int \\left(\\frac{3}{x}-2e^x+\\sqrt{x}\\right)dx$。\n\n解答\n1. 拆三项：  每项对应表里一条。\n2. 逐项：  $\\int\\frac{3}{x}dx=3\\ln|x|$；$\\int 2e^x dx=2e^x$；$\\int x^{1/2}dx=\\frac{2}{3}x^{3/2}$。\n3. 收尾：  三项相加，末尾只写一个 $+C$。\n\n$$\\int \\left(\\frac{3}{x} - 2e^x + \\sqrt{x}\\right)dx = 3\\ln|x| - 2e^x + \\frac{2}{3}x^{3/2} + C$$\n\n验算\n\n绝对值不能丢：是 $\\ln|x|$ 不是 $\\ln x$。因为 $\\ln x$ 只在 $x>0$ 有定义，而 $\\frac{1}{x}$ 在 $x<0$ 上也好好的。\n","【例题】例题 5 · ★★ 定积分不带 C\n\n题干\n计算 $\\int_0^3 (x^3-6x)\\,dx$，并解释结果为什么是负的。\n\n解答\n1. 找原函数：  $F(x)=\\frac{x^4}{4}-3x^2$，不写 $C$。\n2. 代上限：  $F(3)=\\frac{81}{4}-27=-\\frac{27}{4}$。\n3. 代下限再减：  $F(0)=0$，得 $-6.75$。\n\n$$\\int_0^3 (x^3 - 6x)\\,dx = -\\frac{27}{4} = -6.75$$\n\n验算\n\n负数是正常的：$x^3-6x$ 在 $[0,3]$ 上大部分取负，定积分算的是净面积（正的减负的），不是面积。这也说明为什么定积分不带 $C$。\n","【例题】例题 6 · ★★★ 位移还是路程\n\n题干\n\n质点沿直线运动，$v(t)=t^2-t-6$（米/秒）。求 $1\\le t\\le 4$ 的 (a) 位移 displacement (b) 路程 distance。\n\n\n解答\n1. 找变号点：  $v=(t-3)(t+2)$，$[1,3]$ 上 $v\\le0$，$[3,4]$ 上 $v\\ge0$。掉头在 $t=3$。\n2. 位移直接积：  $\\int_1^4(t^2-t-6)dt=\\left[\\frac{t^3}{3}-\\frac{t^2}{2}-6t\\right]_1^4=-\\frac{32}{3}+\\frac{37}{6}=-\\frac{9}{2}$。\n3. 路程分段：  $\\int_1^3(-v)dt=\\frac{22}{3}$；$\\int_3^4 v\\,dt=\\frac{17}{6}$。\n4. 相加：  $\\frac{22}{3}+\\frac{17}{6}=\\frac{61}{6}\\approx10.17$ 米。\n\n$$\\int_1^4 v(t)\\,dt = -\\frac{9}{2} = -4.5\\ \\text{m}$$\n$$\\int_1^4 |v(t)|\\,dt = \\frac{61}{6} \\approx 10.17\\ \\text{m}$$\n\n验算\n\n差这么远，就因为中间掉了一次头：位移只问首尾（终点在起点左边 $4.5$ 米），路程问实际走了多少。判据不是「$v$ 看起来正不正」，而是「$v$ 有没有变号」。 全程同号时路程等于位移的绝对值，一变号就分家。\n","【例题】例题 7 · ★★★ 水库：净变化和最高点不是一回事\n\n题干\n\n水库水量的变化率 $V'(t)=200-40t$（立方米/小时）。(a) 求前 $6$ 小时的净变化；(b) 这 $6$ 小时里水量何时最多，比开始时多多少？\n\n\n解答\n1. 净变化：  $\\int_0^6(200-40t)dt=\\left[200t-20t^2\\right]_0^6=480$ 立方米。\n2. 找转折点：  $V'=0$ 给 $t=5$：$t5$ 在跌。\n3. 最高点：  $V(5)-V(0)=\\int_0^5(200-40t)dt=500$ 立方米。\n4. 对照：  第 5 到 6 小时回落：$\\int_5^6 V'\\,dt=480-500=-20$。\n\n$$\\int_0^6 V'(t)\\,dt = 480\\ \\text{m}^3 \\qquad \\int_0^5 V'(t)\\,dt = 500\\ \\text{m}^3$$\n\n验算\n\n480 和 500 不矛盾：净变化只看首尾两刻，最高点看整条曲线。「净」这个字就在提醒你——中间走的回头路不算。\n","【坑】六个常见错误\n1. 不定积分忘了 $+C$\n   $\\int x^2 dx=\\frac{x^3}{3}$——错，是 $\\frac{x^3}{3}+C$。给的是一整族函数，不写 $C$ 等于只交出一个答案。\n2. 定积分里还带着 $+C$\n   $\\int_0^3 x^2 dx=9+C$——这个 $C$ 没有意义，$(F(b)+C)-(F(a)+C)$ 里它自己消掉了。看到上下限，结尾就不许有 $C$。\n3. 把位移当成了路程\n   $v$ 变号时 $\\int_a^b v\\,dt$ 给的是位移（可负可为 $0$）。路程要 $\\int|v|dt$，且必须先找 $v=0$ 的点分段。套个绝对值符号只是写法，不是算法。\n4. $int_a^a$ 算成了非零数\n   $\\int_a^a f\\,dx=0$，因为 $F(a)-F(a)=0$。有人和不定积分搞混写成一个 $C$——上下限一样，结果一定是 $0$。\n5. 上下限反过来忘了变号\n   $\\int_b^a f\\,dx=-\\int_a^b f\\,dx$。规则只有一句：换上下限，添负号。\n6. $int dx$ 当成了别的\n   光秃秃一个 $dx$，意思是被积函数是 $1$。所以 $\\int dx=x+C$——不是 $1$、不是 $0$。同理 $\\int 5\\,dx=5x+C$。","【自测】\n1. 求 $\\int\\left(4x^3-\\frac{3}{x}+2e^x\\right)dx$。\n   答  逐项：$\\int 4x^3=x^4$，$\\int\\frac{3}{x}=3\\ln|x|$，$\\int 2e^x=2e^x$。答案 $x^4-3\\ln|x|+2e^x+C$。三个扣分点：绝对值、$e^x$ 原函数不变、末尾的 $C$。\n2. 已知 $\\int_0^3 f(x)\\,dx=5$，求 $\\int_3^0 f\\,dx$ 和 $\\int_0^3 5f\\,dx$。\n   答  第一个 $-5$：换上下限添负号。第二个 $25$：常数提到号外。两题都不需要知道 $f$ 长什么样，只用到积分性质。\n3. 粒子速度 $v(t)=3t^2-12$（米/秒），求 $0\\le t\\le3$ 的位移和路程。\n   答  位移 $=\\left[t^3-12t\\right]_0^3=27-36=-9$ 米。$v=0$ 在 $t=2$；$\\int_0^2=-16$，$\\int_2^3=7$。路程 $=16+7=23$ 米。差别全在那次掉头。\n4. 某城市人口增长率 $n'(t)=1200-60t$（人/年）。求前 $10$ 年人口的净变化。\n   答  $\\int_0^{10}(1200-60t)dt=\\left[1200t-30t^2\\right]_0^{10}=9000$ 人。这十年增长率始终为正（$n'=0$ 要到 $t=20$），所以净变化就是涨了 9000。先确认变号点落没落在区间内。\n5. 边际成本 $C'(x)=0.06x+20$（元/件）。产量从 $100$ 件增到 $200$ 件，成本增加多少？\n   答  $\\int_{100}^{200}(0.06x+20)dx=\\left[0.03x^2+20x\\right]_{100}^{200}=5200-2300=2900$ 元。这里的「率」是对产量求导，不是对时间——净变化定理不挑自变量。\n6. 若 $v(t)=-(t-1)^2$，求 $0\\le t\\le2$ 的位移和路程。并问：$v$ 不变号时 $\\left|\\int v\\,dt\\right|$ 和 $\\int|v|dt$ 什么关系？\n   答  位移 $=-\\left[\\frac{(t-1)^3}{3}\\right]_0^2=-\\frac23$ 米。全程 $v\\le0$ 不变号，路程 $=\\frac23$ 米。不变号时两者相等；一旦变号等号失效——这就是位移和路程分家的全部原因。","【一页速记】\n1. $\\int f(x)\\,dx=F(x)+C$ 是一族函数；$\\int_a^b f(x)\\,dx$ 是一个数。\n2. 没上下限 → 必须 $+C$；有上下限 → 不许有 $C$。\n3. 净变化定理：$\\int_a^b F'(x)\\,dx=F(b)-F(a)$。变率积起来就是变化量。\n4. 位移 $=\\int v\\,dt$，路程 $=\\int|v|\\,dt$。 $v$ 变号处必须切开分段。\n5. 不像表里就先展开、除、改写再查表。这节工具只有表和线性性质。","【对照表】同一个定理，六种说法\n| 题目给的是 | 积分出来是 | 符号要注意 |\n| --- | --- | --- |\n| 速度 v(t) | 位移 | 可以为负，也可以为 0 |\n| 速率 |v(t)| | 路程 | 恒非负，要先分段 |\n| 人口增长率 n'(t) | 人口的净变化 | 出生减死亡，两头都算 |\n| 水库流入率 V'(t) | 水量的变化 | 先涨后跌也照样是净变化 |\n| 边际成本 C'(x) | 成本的增加量 | 自变量是产量，不是时间 |\n| 功率 P(t) | 消耗的电能 | 功率乘时间，单位是千瓦时 |\n最该警惕的是前两行：只差一个绝对值，但一个带符号、一个恒非负。凡题目出现「掉头」「来回」，先去找 $v=0$。"];window.__LEARN_META={"head":"我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 5 章 积分，5.4 不定积分与净变化定理（Indefinite Integrals and the Net Change Theorem）。","course":"微积分 II","section":"5.4 不定积分与净变化定理"};</script>
+<script>
+(function(){
+  var KEY="learn-theme";
+  function paint(){
+    var on=document.body.classList.contains("xa-night");
+    [].forEach.call(document.querySelectorAll("[data-theme-toggle]"),function(b){
+      b.setAttribute("aria-pressed",on?"true":"false");
+      b.textContent=on?"白昼":"夜读";
+    });
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest?e.target.closest("[data-theme-toggle]"):null;
+    if(!b)return;
+    var on=document.body.classList.toggle("xa-night");
+    try{localStorage.setItem(KEY,on?"night":"day")}catch(err){}
+    paint();
+  });
+  paint();
+})();
+</script>
 <script>
 /* ============================================
    Learn · 卡片书签交互
