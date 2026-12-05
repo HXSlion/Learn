@@ -474,6 +474,59 @@ const tray = (idx, actions) => `<span class="hotzone" aria-hidden="true"></span>
         `<button type="button" data-act="${a.id}"><span>${a.label}</span></button>`).join("")}
     </div>`;
 
+// ── 追问会话索引 ──
+// 扫 ask/*.json，按 anchor（course/chapter/section/block）归组。
+// 一个卡片可能对应多个会话，所以值是数组。
+const ASK_DIR = path.join(ROOT, "ask");
+const ASK_INDEX = new Map();
+if (fs.existsSync(ASK_DIR)) {
+  for (const f of fs.readdirSync(ASK_DIR)) {
+    if (!f.endsWith(".json")) continue;
+    let d;
+    try { d = JSON.parse(fs.readFileSync(path.join(ASK_DIR, f), "utf8")); } catch (e) { continue; }
+    const a = d.anchor || {};
+    if (!a.course || !a.chapter || !a.section) continue;
+    const slug = f.replace(/\.json$/, "");
+    const sessions = Array.isArray(d.sessions) && d.sessions.length
+      ? d.sessions
+      : [{ title: d.title || slug }];
+    const key = a.course + "/" + a.chapter + "/" + a.section + "#" + (a.block == null ? "" : a.block);
+    if (!ASK_INDEX.has(key)) ASK_INDEX.set(key, []);
+    ASK_INDEX.get(key).push({
+      slug,
+      href: "ask/" + slug + ".html",
+      count: sessions.length,
+      titles: sessions.map((s, i) => s.title || ("会话 " + (i + 1))),
+    });
+  }
+}
+const askFor = (courseId, chId, secId, blockIdx) =>
+  ASK_INDEX.get(courseId + "/" + chId + "/" + secId + "#" + blockIdx) || [];
+
+// ── 卡片上的追问入口（BC 组合）──
+// B：页脚条，列出每个会话，可直接点具体那个。
+// C：右上角徽标，只在「卡片很长」时追加——保证不用滚到底也能够到。
+// 长卡判定用渲染后 HTML 的字符数，超过阈值才加角标，避免短卡重复出现两个入口。
+const LONG_CARD_CHARS = 620;
+const askFoot = (list) => {
+  if (!list.length) return "";
+  const chips = list.length === 1
+    ? '<span class="afb-chip">' + esc(list[0].titles[0]) + "</span>"
+    : list.map((a, i) => '<a class="afb-chip" href="' + a.href + '">' + esc(a.titles[0]) + "</a>").join("");
+  const href = list.length === 1 ? list[0].href : list[0].href;
+  return '<a class="ask-foot-bar" href="' + href + '">' +
+    '<span class="afb-ico">↳</span>' +
+    '<span class="afb-txt">追问会话</span>' +
+    '<span class="afb-chips">' + chips + "</span>" +
+    '<span class="afb-n">' + list.length + "</span>" +
+    '<span class="afb-more">›</span></a>';
+};
+const askBadge = (list) =>
+  '<a class="ask-badge" href="' + list[0].href + '" aria-label="追问会话 ' + list.length + ' 个">' +
+  "<b>" + list.length + "</b><span>追问</span></a>";
+const esc = (s) => String(s == null ? "" : s)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
 /** 一节的完整页面 */
 function sectionPage(course, chapter, section, content, prev, next) {
   const m = content.meta;
@@ -481,8 +534,20 @@ function sectionPage(course, chapter, section, content, prev, next) {
   // 卡片自己的 margin 在 reveal.css 里归零——一个间距只留一个来源。
   // data-idx 必须和 __LEARN_COPY 的下标一致，两边都用 content.blocks 的序号。
   const body = content.blocks.map((b, i) => {
-    const html = (RENDER[b.type] || (() => ""))(b);
+    let html = (RENDER[b.type] || (() => ""))(b);
     if (!html) return "";
+    const asks = askFor(course.id, chapter.id, section.id, i);
+    if (asks.length) {
+      // 页脚条塞进卡内末尾：包住卡片最后一层 section 的闭合标签前
+      // 这里用简单插入：把 </section> 前插入入口条，且只为最后一张卡做
+      const isLong = html.length > LONG_CARD_CHARS;
+      const badge = isLong ? askBadge(asks) : "";
+      html = html.replace(/<section class="([^"]*)">/, '<section class="$1 ask-card">');
+      html = badge ? badge + html : html;
+      const foot = askFoot(asks);
+      const last = html.lastIndexOf("</section>");
+      html = last >= 0 ? html.slice(0, last) + foot + html.slice(last) : html + foot;
+    }
     return `<div class="block" data-idx="${i}">${html}${tray(i, course.cardActions)}</div>`;
   }).filter(Boolean).join("\n");
 

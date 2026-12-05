@@ -131,6 +131,16 @@ for (const p of pages) {
     bad(rel + " 有 tip 卡片但没有对应的书签压缩规则（会被裁）");
   }
 
+  // 4f) 卡片上的追问入口：有 ask/ 数据就必须渲染页脚条，且链接要真实存在
+  const askCount = (h.match(/class="ask-foot-bar"/g) || []).length;
+  const badgeCount = (h.match(/class="ask-badge"/g) || []).length;
+  if (badgeCount > askCount) bad(rel + " 角标多于页脚条（短卡不该有角标）");
+  const footHrefs = [...h.matchAll(/class="ask-foot-bar" href="([^"]+)"/g)].map((m) => m[1]);
+  for (const href of footHrefs) {
+    const target = path.resolve(path.dirname(p), href);
+    if (!fs.existsSync(target)) bad(rel + " 追问入口指向不存在的页: " + href);
+  }
+
   // 5) 任何「点击后应离开」的 hover 规则都必须受 just-closed 抑制
   //    先剥掉 CSS 注释 —— 注释里也写着 ":has(.hotzone:hover)"，会被误匹配
   const cssOnly = h.replace(/\/\*[\s\S]*?\*\//g, "");

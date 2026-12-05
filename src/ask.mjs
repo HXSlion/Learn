@@ -199,6 +199,7 @@ function render(raw) {
         "</div>";
 
     return '<div class="conv-panel' + (i === 0 ? " is-on" : "") + '" data-conv="' + i + '" role="tabpanel">' +
+      '<main class="ask-main">' +
       head +
       (s.dek && i > 0 ? '<p class="dek conv-dek">' + inline(s.dek) + "</p>" : "") +
       '<section class="digest"><div class="digest-hd"><b>省流版</b><span>先看这里，不必重读会话</span></div>' +
@@ -207,6 +208,7 @@ function render(raw) {
       '<section class="turns">' + turns + "</section>" +
       '<div class="ask-foot"><button class="nextbtn" type="button" disabled>继续追问（待接入 API）</button>' +
         '<p class="foot-note">当前为静态记录页；接入 API 后此处变成输入框，回答直接追加在当前会话里。</p></div>' +
+      "</main>" +
       '<aside class="ask-idx" aria-label="本会话索引">' +
         '<div class="idx-hd">省流版</div><nav class="idx-nav">' + idx + "</nav>" +
         '<div class="idx-hd">本会话</div><nav class="idx-nav">' + tIdx + "</nav>" +
