@@ -379,3 +379,81 @@ background-size: 120px 9px, 96px 7px;
 - 预览库：同样效果 ✓
 - 静态验收：`✔ 交互层 12 页 + 追问页 1 页全部通过`
 - 分割线：1px 发丝线 ✓
+
+---
+
+# 红笔划线 · 定稿（alpha 0.20）
+
+**2026-12-05** · 用户第三次反馈划线，这次把做法彻底定下来。
+
+## 反馈
+
+1. 划一根就够，不要两根
+2. 没划满整个小分句（「递推」「方法」两端没划到）
+3. 划线侵入到字本身
+
+## 根因（第 4 层，之前没找到）
+
+前几轮一直在调 SVG 和图层，真正的元凶是 **`preserveAspectRatio`**：
+
+```html
+<svg width='120' height='9' viewBox='0 0 120 9'>   <!-- 默认 meet -->
+```
+
+默认值是 `meet`——**等比缩放**。元素宽 228px、SVG 只有 120px 宽时，
+浏览器按比例缩放后居中放置，**左右的 108px 根本没有画到线**。
+
+这就是「递推」「方法」两端空白的原因：
+不是 CSS 没铺满，是 SVG 自己只画了中间那块。
+
+## 第二层：inline-block 带来的压字
+
+为解决「铺满」而把 `.xa-under-d` 改成 `inline-block` + `::after` 绝对定位，
+结果**行盒被撑高**（inline-block 含内部高度），伪元素算在内容框下沿，
+视觉上就压到了下一行的字。
+
+## 定稿做法
+
+**一条路径 + `preserveAspectRatio='none'` + 内联元素 + background**：
+
+```css
+.xa .xa-under-d{
+  padding-bottom:8px;
+  background-image:var(--xa-under-2);
+  background-repeat:no-repeat;
+  background-position:left bottom;
+  background-size:100% 8px;      /* 横向拉伸铺满，纵向固定 */
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+}
+```
+
+```html
+<svg width='120' height='10' viewBox='0 0 120 10' preserveAspectRatio='none'>
+  <path d='...' stroke-width='2.6'/>   <!-- 只有一条 -->
+</svg>
+```
+
+三个要点：
+
+| 要点 | 为什么 |
+|---|---|
+| `preserveAspectRatio='none'` | 允许非等比拉伸，否则只画中间一块 |
+| `background-size:100% 8px` | 横向铺满元素、纵向固定 8px，不随文字长度变形 |
+| 保持 `display:inline` | 不撑行盒，线画在 padding 区里，不压字 |
+
+单笔画：`--xa-under-2` 里现在只有 **一个** `<path>`。
+
+## 同步组件预览库
+
+预览库这次还有一个坑：`.xa{}` 令牌块里**没有 `--xa-under-2`**，
+所以划线根本不显示（`getComputedStyle` 读到空值）。
+已把 `--xa-under-1/-2` 一并补进预览库令牌块。
+
+实测：`size=100% 8px tokLen=297`，正常渲染。
+
+## 验收
+
+- 追问页 390px 宽截图：单笔画贯穿「递推型」到「方法」，两端都划到，不压字
+- 预览库：令牌补全，划线正常
+- 静态验收：`✔ 交互层 12 页 + 追问页 1 页全部通过`

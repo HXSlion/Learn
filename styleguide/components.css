@@ -229,9 +229,9 @@ details[open] summary::before{content:"－ "}
   /* 手写笔画。a 是主笔，b 是第二笔，压重点时两道一起上 */
   --xa-wave-a:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9'><path d='M0 6 C 14 2.2, 26 2.2, 40 5.4 S 66 9.2, 80 6.2 S 106 2.4, 120 6' fill='none' stroke='%23B5322A' stroke-width='2.3' stroke-linecap='round'/></svg>");
   --xa-wave-b:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'><path d='M0 5 C 11 2.2, 21 2.4, 32 4.6 S 53 7.4, 64 5.2 S 85 2.6, 96 5' fill='none' stroke='%23B5322A' stroke-width='1.7' stroke-linecap='round'/></svg>");
-  --xa-under-1:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9' preserveAspectRatio='none'><path d='M0 6.2 C 14 2.1, 26 2.4, 40 5.4 S 66 9.2, 80 6.2 S 106 2.4, 120 5.6' fill='none' stroke='%23B5322A' stroke-width='2.3' stroke-linecap='round'/></svg>");
-  --xa-under-2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'><path d='M0 3.6 C 14 2.1, 26 2.1, 40 3.2 S 66 4.9, 80 3.6 S 106 2.2, 120 3.6' fill='none' stroke='%23B5322A' stroke-width='2.1' stroke-linecap='round'/><path d='M0 8.4 C 14 6.9, 26 6.9, 40 8 S 66 9.7, 80 8.4 S 106 7, 120 8.4' fill='none' stroke='%23B5322A' stroke-width='1.4' stroke-linecap='round' opacity='.8'/></svg>");
-  --xa-under-1:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9' preserveAspectRatio='none'><path d='M0 6.2 C 14 2.1, 26 2.4, 40 5.4 S 66 9.2, 80 6.2 S 106 2.4, 120 5.6' fill='none' stroke='%23F6C177' stroke-width='2.3' stroke-linecap='round'/></svg>");
+  --xa-under-1:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 4.6 C 14 1.8, 26 2, 40 3.9 S 66 7.1, 80 4.6 S 106 2, 120 4.2' fill='none' stroke='%23B5322A' stroke-width='2.6' stroke-linecap='round'/></svg>");
+  --xa-under-2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 4.6 C 14 1.8, 26 2, 40 3.9 S 66 7.1, 80 4.6 S 106 2, 120 4.2' fill='none' stroke='%23B5322A' stroke-width='2.6' stroke-linecap='round'/></svg>");
+  --xa-under-1:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 4.6 C 14 1.8, 26 2, 40 3.9 S 66 7.1, 80 4.6 S 106 2, 120 4.2' fill='none' stroke='%23F6C177' stroke-width='2.6' stroke-linecap='round'/></svg>");
 }
 
 /* ════════════════════════════════════════════
@@ -255,36 +255,32 @@ details[open] summary::before{content:"－ "}
 
 /* 手写下划线。SVG 只画一条，靠 repeat-x 铺开，接口处的抖动刚好接上 */
 .xa .xa-under{
-  /* 同 .xa-under-d：不平铺，用伪元素拉伸，任意长度只有一笔 */
-  position:relative;display:inline-block;
-  background:none;padding-bottom:0;
-}
-.xa .xa-under::after{
-  content:"";position:absolute;left:0;right:0;bottom:0;height:9px;
+  /* 【为什么不用 inline-block + ::after】
+     inline-block 会把行盒撑到内容高度，绝对定位的伪元素又容易顶到下一行字。
+     改回内联元素 + background：padding 只加 8px，线画在 padding 区内，
+     既不撑行盒也不压字。 */
+  padding-bottom:8px;
   background-image:var(--xa-under-1);
   background-repeat:no-repeat;
-  background-size:100% 100%;
-  pointer-events:none;
+  background-position:left bottom;
+  background-size:100% 8px;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
 }
 
 /* 重点标记。同样的弯曲，加第二道短笔，一笔压一笔，是本子上划重点的样子 */
 .xa .xa-under-d{
-  /* 【为什么不靠 background 平铺】
-     早先两层 background-image 各自 repeat-x，其中一层的 background-size
-     与 position 与另一层不同步，平铺后相位错开：一条在波峰、一条在波谷，
-     看起来就是「划了两遍」；接缝处还会错位成「断裂」。
-     现在两道笔画画在同一张 SVG 里（相位天生一致），且不再平铺——
-     用伪元素把整张图拉伸铺满元素宽度，任意长度都只有一组笔画。 */
-  position:relative;display:inline-block;
-  background:none;
-  padding-bottom:0;
-}
-.xa .xa-under-d::after{
-  content:"";position:absolute;left:0;right:0;bottom:-1px;height:12px;
+  /* 单笔画。早先是两层 background 各自 repeat-x，周期不同、相位错开，
+     所以看着像「划了两遍 + 中间断裂」；现在是**一条**路径，
+     靠 background-size:100% 横向拉伸铺满整段文字，任何长度都不会只画一半。
+     关键：SVG 必须带 preserveAspectRatio='none'，否则会等比缩放后只占中间一块。 */
+  padding-bottom:8px;
   background-image:var(--xa-under-2);
   background-repeat:no-repeat;
-  background-size:100% 100%;
-  pointer-events:none;
+  background-position:left bottom;
+  background-size:100% 8px;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
 }
 
 /* 圈注。椭圆刻意用不对称圆角，手画圆没有一个是正的 */
@@ -702,7 +698,7 @@ details[open] summary::before{content:"－ "}
      下面两道手写笔画原本写死批改红，这里换同一支金 */
   --xa-wave-a:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9'><path d='M0 6 C 14 2.2, 26 2.2, 40 5.4 S 66 9.2, 80 6.2 S 106 2.4, 120 6' fill='none' stroke='%23F6C177' stroke-width='2.3' stroke-linecap='round'/></svg>");
   --xa-wave-b:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'><path d='M0 5 C 11 2.2, 21 2.4, 32 4.6 S 53 7.4, 64 5.2 S 85 2.6, 96 5' fill='none' stroke='%23F6C177' stroke-width='1.7' stroke-linecap='round'/></svg>");
-  --xa-under-2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'><path d='M0 3.6 C 14 2.1, 26 2.1, 40 3.2 S 66 4.9, 80 3.6 S 106 2.2, 120 3.6' fill='none' stroke='%23F6C177' stroke-width='2.1' stroke-linecap='round'/><path d='M0 8.4 C 14 6.9, 26 6.9, 40 8 S 66 9.7, 80 8.4 S 106 7, 120 8.4' fill='none' stroke='%23F6C177' stroke-width='1.4' stroke-linecap='round' opacity='.8'/></svg>");
+  --xa-under-2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 4.6 C 14 1.8, 26 2, 40 3.9 S 66 7.1, 80 4.6 S 106 2, 120 4.2' fill='none' stroke='%23F6C177' stroke-width='2.6' stroke-linecap='round'/></svg>");
 
   --xa-deck-s:2px 4px 0 #08060F;
 
