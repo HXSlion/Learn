@@ -713,3 +713,56 @@ ask/ → ../ = 7.1/ → ../../ = ch7/  →  ch7/index.html  ← 这个文件不�
 - 暗夜（1180 / 390 两档）：**0 处对比度问题**
 - 白昼（1180 / 390）：**0 处对比度问题**
 - 静态验收：`✔ 12 页 + 追问页通过`
+
+---
+
+# 暗夜划线明度 + 协作与组件平台调研（alpha 0.25）
+
+**2026-12-06**
+
+## 1 暗夜下划线偏亮
+
+**现象**：白昼是红色 `#B5322A`，切暗夜后变成黄色，且明度太高、扎眼。
+
+**改法**：黄色 `#F6C177` → `#E2B068`。明度 0.591 → 0.482（**降 18%**），
+对暗卡片底 `#221E2E` 的对比度 9.91:1 → **8.23:1**。
+降一档但不降太多——仍然清楚，只是不再跳出来抢注意力。
+
+### 顺带修掉一个结构性问题
+
+排查时发现白天令牌块里**重复声明了 `--xa-under-1`**：
+
+```css
+--xa-under-1: ... B5322A   ← 正确（红）
+--xa-under-2: ... B5322A
+--xa-under-1: ... F6C177   ← 重复！后声明的赢，白天也变黄
+```
+
+这是早前改夜间样式时误插进白天块的，**导致白昼划线其实已经被污染成黄色**。
+现在清理成：白天块 2 条（红），夜间块 2 条（金），各管各的。
+
+预览库 `design/xa/index.html` 原本**夜间块没有划线令牌**，一并补齐。
+
+## 2 T3 Code 调研
+
+**是什么**：T3 Code **不是 harness**（harness 是把 LLM 变成 agent 的那层，
+如 Claude Code Agent SDK、Codex App Server）。它是**驱动多个 harness 的统一前端**：
+
+- 自带 agent：Claude Code、Codex、Grok Build、OpenCode、**Google Antigravity**、Kiro、Pi…
+- 远程优先：`t3 up` 起服务，从任何地方连
+- 原生移动端：iOS/Android 审批步骤、看 PR
+- MIT 开源，免费（只付模型/agent 订阅）
+
+**对本项目的判断**：见正文。
+
+## 3 Astryx 调研（用户写作 Astyra）
+
+Meta 开源的 React 设计系统，16.7k stars，Beta，React 19+ / StyleX，150+ 组件。
+核心卖点不是"又一个组件库"，而是**把设计系统变成 agent 能可靠读取的事实来源**：
+
+- CLI：`component Button` / `docs tokens` / `template dashboard` / `theme build` / `upgrade --apply`
+- `init` 会把组件索引写进 `AGENTS.md` / `CLAUDE.md`，agent 先发现能力再写 UI
+- 主题是 CSS 自定义属性，换肤不 fork 组件
+- 消费端不被 StyleX 绑定（发布预构建 CSS + 类型化 React 组件）
+
+**对本项目的判断**：见正文。
