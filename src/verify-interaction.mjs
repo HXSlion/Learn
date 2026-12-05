@@ -142,10 +142,102 @@ for (const p of pages) {
   }
 }
 
+// ══════════════════════════════════════════════════════════
+// 追问页（courses/*/*/*/ask/*.html）静态验收
+//
+// 这些页由 src/ask.mjs 生成，和课程页共用样式但走不同的渲染管线，
+// 所以上面的检查覆盖不到。这里补三类以前真出过的问题：
+//   1. 公式 / 加粗没渲染，页面里留着一堆 $...$ 和 **
+//   2. CSS 规则被插进别的规则块里，整条失效（链接退回默认蓝）
+//   3. 卡片编号脱离卡片（.kno 找不到定位祖先，飞到页面右上角）
+// ══════════════════════════════════════════════════════════
+const askPages = [];
+for (const course of fs.readdirSync(path.join(ROOT, "courses"))) {
+  if (course.startsWith("_")) continue;
+  const cdir = path.join(ROOT, "courses", course);
+  if (!fs.existsSync(path.join(cdir, "course.json"))) continue;
+  for (const ch of fs.readdirSync(cdir)) {
+    const chdir = path.join(cdir, ch);
+    if (!fs.statSync(chdir).isDirectory()) continue;
+    for (const sec of fs.readdirSync(chdir)) {
+      const adir = path.join(chdir, sec, "ask");
+      if (!fs.existsSync(adir)) continue;
+      for (const f of fs.readdirSync(adir)) {
+        if (f.endsWith(".html")) askPages.push(path.join(adir, f));
+      }
+    }
+  }
+}
+
+for (const p of askPages) {
+  const rel = path.relative(ROOT, p);
+  const h = fs.readFileSync(p, "utf8");
+
+  // 1) 公式必须真的渲染成 KaTeX，不能留裸 $
+  const katexCount = (h.match(/class="katex"/g) || []).length;
+  if (!katexCount) bad(rel + " 没有任何 KaTeX 公式");
+  if (h.includes("[公式错误]")) bad(rel + " 有公式渲染失败");
+  // 正文段落里的裸 $（排除已经渲染的 KaTeX 内部）
+  // 先剥掉 <style>/<script>（CSS 注释里也有星号），再剥渲染好的 KaTeX，
+  // 剩下的才是「用户可见文本」。
+  const bodyOnly = h
+    .replace(/<style>[\s\S]*?<\/style>/g, "")
+    .replace(/<script>[\s\S]*?<\/script>/g, "")
+    .replace(/<span class="katex-display"[\s\S]*?<\/span><\/span><\/span>/g, "")
+    .replace(/<span class="katex"[\s\S]*?<\/span><\/span>/g, "");
+  const bareDollar = bodyOnly.match(/<p[^>]*>[^<]*\$[^<]*<\/p>/g) || [];
+  if (bareDollar.length) bad(rel + " 有 " + bareDollar.length + " 段裸 $ 未渲染");
+
+  // 2) 加粗必须渲染，不能留 **
+  if (/\*\*[^*\n]{1,40}\*\*/.test(bodyOnly)) bad(rel + " 有未渲染的 **加粗**");
+
+  // 3) CSS 规则完整性：每条规则的 { 与 } 必须配对，且规则之间不能嵌套
+  const styleBlocks = [...h.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]);
+  for (const css of styleBlocks) {
+    const noComment = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    let depth = 0, ok = true;
+    for (const ch2 of noComment) {
+      if (ch2 === "{") depth++;
+      else if (ch2 === "}") { depth--; if (depth < 0) { ok = false; break; } }
+    }
+    if (!ok || depth !== 0) bad(rel + " CSS 花括号不平衡（规则被插进别的块里？）");
+  }
+  // 链接色规则必须存在且完整（曾被塞进别的规则导致失效）
+  if (h.includes('class="pill-link"') && !/\.pill-link\{[^}]*color:/.test(h)) {
+    bad(rel + " .pill-link 缺少完整的 color 规则（会退回默认蓝）");
+  }
+
+  // 4) 卡片编号必须有定位祖先：#k1 含 .kno，且有 .kcard/.kcard-quote{position:relative}
+  const knoCount = (h.match(/class="kno"/g) || []).length;
+  if (knoCount && !/\.kcard,\s*\.kcard-quote\{position:relative\}/.test(h)) {
+    bad(rel + " .kno 缺少定位祖先（编号会飞到页面右上角）");
+  }
+
+  // 5) 轮次计数：索引里的「第 N 轮回答」条数 == meta 里的 N 轮对话
+  const metaRound = h.match(/<span class="pill">(\d+) 轮对话<\/span>/);
+  const idxRounds = (h.match(/第 \d+ 轮回答/g) || []).length;
+  if (metaRound && Number(metaRound[1]) !== idxRounds) {
+    bad(rel + " 轮次不一致：meta 说 " + metaRound[1] + " 轮，索引有 " + idxRounds + " 条");
+  }
+
+  // 6) 索引跳转脚本必须在，且 script 标签闭合配对
+  if (!h.includes("glideTo")) bad(rel + " 缺少索引平滑滚动脚本");
+  const openS = (h.match(/<script>/g) || []).length;
+  const closeS = (h.match(/<\/script>/g) || []).length;
+  if (openS !== closeS) bad(rel + " script 标签未配对（" + openS + "/" + closeS + "）");
+
+  // 7) 红笔划线组件不能在 CSS 里缺 clone（跨行会硬断裂）
+  if (h.includes("xa-under-d") && !h.includes("box-decoration-break:clone")) {
+    bad(rel + " .xa-under-d 缺 box-decoration-break:clone（跨行会断）");
+  }
+}
+
+
+
 console.log("");
 if (fail) {
   console.log("✘ " + fail + " 处交互层问题");
   process.exitCode = 1;
 } else {
-  console.log("✔ 交互层 " + pages.length + " 页全部通过（无 Node 残留、脚本可解析、书签与卡片一一对应）");
+  console.log("✔ 交互层 " + pages.length + " 页 + 追问页 " + askPages.length + " 页全部通过（无 Node 残留、脚本可解析、书签与卡片一一对应）");
 }

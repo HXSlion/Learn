@@ -110,12 +110,17 @@ function render(data) {
   const a = data.anchor || {};
   const idx = (data.cards || []).map((c, i) =>
     '<a class="idx-i" href="#k' + (i + 1) + '"><i>' + (i + 1) + "</i><b>" + inline(c.t || c.k || "要点") + "</b></a>").join("");
-  const aiCount = (data.turns || []).filter((t) => t.who === "ai").length;
-  let seen = 0;
-  const tIdx = (data.turns || []).map((t, i) => {
-    if (t.who !== "ai") return "";
-    seen++;
-    return '<a class="idx-i sub" href="#t' + (i + 1) + '"><i>·</i><b>第 ' + seen + " 轮回答</b></a>";
+  // 轮次 = 用户提问次数，不是 AI 回复段数。
+  // 一次提问可能被拆成「定义 + 推导」两段回复，但用户只问了一次，仍算一轮。
+  const rounds = [];
+  (data.turns || []).forEach((t, i) => {
+    if (t.who === "me") rounds.push({ at: i, first: -1 });
+    else if (rounds.length && rounds[rounds.length - 1].first < 0) rounds[rounds.length - 1].first = i;
+  });
+  const roundCount = rounds.length;
+  const tIdx = rounds.map((r, n) => {
+    const anchor = r.first >= 0 ? r.first : r.at;
+    return '<a class="idx-i sub" href="#t' + (anchor + 1) + '"><i>·</i><b>第 ' + (n + 1) + " 轮回答</b></a>";
   }).join("");
 
   return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">' +
@@ -132,7 +137,7 @@ function render(data) {
       (data.dek ? '<p class="dek">' + inline(data.dek) + "</p>" : "") +
       '<div class="ask-meta">' +
         '<span class="pill hi">' + (data.cards || []).length + " 张知识卡</span>" +
-        '<span class="pill">' + aiCount + " 轮回答</span>" +
+        '<span class="pill">' + roundCount + " 轮对话</span>" +
         (data.origin ? '<a class="pill pill-link" href="' + esc(data.origin.href) + '" target="_blank" rel="noopener">原始对话 ↗</a>' : "") +
       "</div></header>" +
     '<section class="digest"><div class="digest-hd"><b>省流版</b><span>先看这里，不必重读对话</span></div>' +
@@ -143,15 +148,14 @@ function render(data) {
       '<p class="foot-note">当前为静态记录页；接入 API 后此处变成输入框，回答直接追加在下面。</p></div>' +
     "</main>" +
     '<aside class="ask-idx" aria-label="本页索引">' +
-      '<div class="idx-hd">本页</div><nav class="idx-nav">' + idx + "</nav>" +
+      '<div class="idx-hd">省流版</div><nav class="idx-nav">' + idx + "</nav>" +
       '<div class="idx-hd">对话</div><nav class="idx-nav">' + tIdx + "</nav>" +
       '<div class="idx-prog"><i style="width:100%"></i></div>' +
       '<div class="idx-tip">已读完全部内容</div>' +
     "</aside></div>" + SMOOTH_JS + "</body></html>";
 }
 
-const SMOOTH_JS = '<script>' + "(function(){\n  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n  var ease = function(t){ return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2; };\n  function glideTo(y){\n    var st = window.scrollY, d = y - st, t0 = null, D = 560;\n    if (Math.abs(d) < 4) return;\n    function step(ts){\n      if (t0 === null) t0 = ts;\n      var p = Math.min(1, (ts - t0) / D);\n      window.scrollTo(0, st + d * ease(p));\n      if (p < 1) requestAnimationFrame(step);\n    }\n    requestAnimationFrame(step);\n  }\n  document.addEventListener('click', function(e){\n    var a = e.target.closest && e.target.closest('a[href^=\"#\"]');\n    if (!a) return;\n    var id = a.getAttribute('href').slice(1);\n    var el = id && document.getElementById(id);\n    if (!el) return;\n    e.preventDefault();\n    var top = el.getBoundingClientRect().top + window.scrollY - 24;\n    glideTo(top);\n    if (history.replaceState) history.replaceState(null, '', '#' + id);\n  });\n})();" + '</' + 'script>';
-
+const SMOOTH_JS = '<' + 'script>' + "(function(){\n  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n  var ease = function(t){ return t < .5 ? 16*t*t*t*t*t : 1 - Math.pow(-2*t+2,5)/2; };\n  function glideTo(y){\n    var st = window.scrollY, d = y - st, t0 = null, D = 720;\n    if (Math.abs(d) < 4) return;\n    function step(ts){\n      if (t0 === null) t0 = ts;\n      var pr = Math.min(1, (ts - t0) / D);\n      window.scrollTo(0, st + d * ease(pr));\n      if (pr < 1) requestAnimationFrame(step);\n    }\n    requestAnimationFrame(step);\n  }\n  document.addEventListener('click', function(e){\n    var a = e.target.closest && e.target.closest('a[href^=\"#\"]');\n    if (!a) return;\n    var id = a.getAttribute('href').slice(1);\n    var el = id && document.getElementById(id);\n    if (!el) return;\n    e.preventDefault();\n    var top = el.getBoundingClientRect().top + window.scrollY - 24;\n    glideTo(top);\n    if (history.replaceState) history.replaceState(null, '', '#' + id);\n  });\n})();" + '</' + 'script>';
 const PAGE_CSS = [
   ".ask{display:grid;grid-template-columns:minmax(0,1fr) 212px;gap:34px;",
   "  max-width:1060px;margin:0 auto;padding:40px 26px 110px;align-items:start}",
@@ -166,7 +170,8 @@ const PAGE_CSS = [
   ".ask-crumb span{margin:0 6px;color:var(--ink2)}",
   ".ask-crumb b{color:var(--ink)}",
   ".ask-hd h1{font:800 clamp(22px,4.6vw,31px)/1.32 var(--round);margin:0 0 10px;letter-spacing:-.022em}",
-  ".ask-hd .dek{margin:0 0 16px;font-size:15.5px;line-height:1.9;color:var(--ink2);max-width:34em}",
+  ".ask-hd .dek{margin:0 0 18px;font-size:15.5px;line-height:1.9;color:var(--ink2);max-width:34em}",
+  ".ask-meta{display:flex;flex-wrap:wrap;gap:10px}",
   ".digest{margin-top:6px}",
   ".digest-hd{display:flex;align-items:baseline;gap:12px;margin-bottom:14px;",
   "  padding-bottom:10px;border-bottom:2px solid var(--line)}",
