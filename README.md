@@ -1,6 +1,6 @@
 # Learn
 
-> **当前版本 alpha 0.15**（2026-12-04）· 版本记录见 [releases.md](docs/plan/releases.md)
+> **当前版本 alpha 0.16**（2026-12-04）· 版本记录见 [releases.md](docs/plan/releases.md)
 
 个人长期学习平台。把大学课程做成**能真正读进去**的网页：手机 / iPad / 电脑三端，
 每节一个页面，导学案 + 知识清单 + 考前复习。
