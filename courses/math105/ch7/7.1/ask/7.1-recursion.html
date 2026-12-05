@@ -358,6 +358,9 @@ details[open] summary::before{content:"－ "}
   /* 手写笔画。a 是主笔，b 是第二笔，压重点时两道一起上 */
   --xa-wave-a:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9'><path d='M0 6 C 14 2.2, 26 2.2, 40 5.4 S 66 9.2, 80 6.2 S 106 2.4, 120 6' fill='none' stroke='%23B5322A' stroke-width='2.3' stroke-linecap='round'/></svg>");
   --xa-wave-b:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'><path d='M0 5 C 11 2.2, 21 2.4, 32 4.6 S 53 7.4, 64 5.2 S 85 2.6, 96 5' fill='none' stroke='%23B5322A' stroke-width='1.7' stroke-linecap='round'/></svg>");
+  --xa-under-1:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9' preserveAspectRatio='none'><path d='M0 6.2 C 14 2.1, 26 2.4, 40 5.4 S 66 9.2, 80 6.2 S 106 2.4, 120 5.6' fill='none' stroke='%23B5322A' stroke-width='2.3' stroke-linecap='round'/></svg>");
+  --xa-under-2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'><path d='M0 3.6 C 14 2.1, 26 2.1, 40 3.2 S 66 4.9, 80 3.6 S 106 2.2, 120 3.6' fill='none' stroke='%23B5322A' stroke-width='2.1' stroke-linecap='round'/><path d='M0 8.4 C 14 6.9, 26 6.9, 40 8 S 66 9.7, 80 8.4 S 106 7, 120 8.4' fill='none' stroke='%23B5322A' stroke-width='1.4' stroke-linecap='round' opacity='.8'/></svg>");
+  --xa-under-1:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9' preserveAspectRatio='none'><path d='M0 6.2 C 14 2.1, 26 2.4, 40 5.4 S 66 9.2, 80 6.2 S 106 2.4, 120 5.6' fill='none' stroke='%23F6C177' stroke-width='2.3' stroke-linecap='round'/></svg>");
 }
 
 /* ════════════════════════════════════════════
@@ -381,26 +384,36 @@ details[open] summary::before{content:"－ "}
 
 /* 手写下划线。SVG 只画一条，靠 repeat-x 铺开，接口处的抖动刚好接上 */
 .xa .xa-under{
-  padding-bottom:7px;
-  background-image:var(--xa-wave-a);
-  background-repeat:repeat-x;
-  background-position:left bottom;
-  background-size:120px 9px;
-  /* 换行处不能一刀切断：让每行各自铺满一条线，接口落在行尾而不是字中间 */
-  -webkit-box-decoration-break:clone;
-  box-decoration-break:clone;
+  /* 同 .xa-under-d：不平铺，用伪元素拉伸，任意长度只有一笔 */
+  position:relative;display:inline-block;
+  background:none;padding-bottom:0;
+}
+.xa .xa-under::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:9px;
+  background-image:var(--xa-under-1);
+  background-repeat:no-repeat;
+  background-size:100% 100%;
+  pointer-events:none;
 }
 
 /* 重点标记。同样的弯曲，加第二道短笔，一笔压一笔，是本子上划重点的样子 */
 .xa .xa-under-d{
-  padding-bottom:11px;
-  background-image:var(--xa-wave-a),var(--xa-wave-b);
-  background-repeat:repeat-x,repeat-x;
-  background-position:left bottom,left calc(100% - 4px);
-  background-size:120px 9px,96px 7px;
-  /* 同上。clone 让每行重新从笔画起点开始，收笔自然落在行尾 */
-  -webkit-box-decoration-break:clone;
-  box-decoration-break:clone;
+  /* 【为什么不靠 background 平铺】
+     早先两层 background-image 各自 repeat-x，其中一层的 background-size
+     与 position 与另一层不同步，平铺后相位错开：一条在波峰、一条在波谷，
+     看起来就是「划了两遍」；接缝处还会错位成「断裂」。
+     现在两道笔画画在同一张 SVG 里（相位天生一致），且不再平铺——
+     用伪元素把整张图拉伸铺满元素宽度，任意长度都只有一组笔画。 */
+  position:relative;display:inline-block;
+  background:none;
+  padding-bottom:0;
+}
+.xa .xa-under-d::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:12px;
+  background-image:var(--xa-under-2);
+  background-repeat:no-repeat;
+  background-size:100% 100%;
+  pointer-events:none;
 }
 
 /* 圈注。椭圆刻意用不对称圆角，手画圆没有一个是正的 */
@@ -818,6 +831,7 @@ details[open] summary::before{content:"－ "}
      下面两道手写笔画原本写死批改红，这里换同一支金 */
   --xa-wave-a:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9'><path d='M0 6 C 14 2.2, 26 2.2, 40 5.4 S 66 9.2, 80 6.2 S 106 2.4, 120 6' fill='none' stroke='%23F6C177' stroke-width='2.3' stroke-linecap='round'/></svg>");
   --xa-wave-b:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'><path d='M0 5 C 11 2.2, 21 2.4, 32 4.6 S 53 7.4, 64 5.2 S 85 2.6, 96 5' fill='none' stroke='%23F6C177' stroke-width='1.7' stroke-linecap='round'/></svg>");
+  --xa-under-2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'><path d='M0 3.6 C 14 2.1, 26 2.1, 40 3.2 S 66 4.9, 80 3.6 S 106 2.2, 120 3.6' fill='none' stroke='%23F6C177' stroke-width='2.1' stroke-linecap='round'/><path d='M0 8.4 C 14 6.9, 26 6.9, 40 8 S 66 9.7, 80 8.4 S 106 7, 120 8.4' fill='none' stroke='%23F6C177' stroke-width='1.4' stroke-linecap='round' opacity='.8'/></svg>");
 
   --xa-deck-s:2px 4px 0 #08060F;
 
@@ -1239,7 +1253,7 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
 .ask-meta{display:flex;flex-wrap:wrap;gap:10px}
 .digest{margin-top:6px}
 .digest-hd{display:flex;align-items:baseline;gap:12px;margin-bottom:14px;
-  padding-bottom:10px;border-bottom:2px solid var(--line)}
+  padding-bottom:10px;border-bottom:1px solid var(--line-hair)}
 .digest-hd b{font:800 17px var(--round)}
 .digest-hd span{font:700 12px var(--sans);color:var(--ink2);letter-spacing:.05em}
 .kcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;align-items:start}
@@ -1282,8 +1296,8 @@ html.kb-nav .block:has(:focus-visible){z-index:20}
   padding:16px 19px;font-size:15.2px;line-height:1.95;color:var(--ink)}
 .turn.me .bubble{background:var(--primary-bg)}
 .turn.ai .bubble{background:var(--card)}
-.bubble p{margin:0 0 10px}
-.bubble p:last-child{margin-bottom:0}
+.bubble p{margin:0 0 14px}
+.bubble p:last-child{margin-bottom:6px}
 .bubble code{font-family:var(--sans);background:rgba(21,119,111,.09);
   padding:1px 5px;border-radius:5px;font-size:.94em;color:var(--accent-deep)}
 .bubble .md-ul,.bubble .md-ol{margin:8px 0 10px;padding-left:22px}

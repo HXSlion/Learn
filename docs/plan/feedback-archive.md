@@ -302,3 +302,80 @@ ease = t => t < .5 ? 16*t^5 : 1 - (-2t+2)^5/2
 - 静态验收：`✔ 交互层 12 页 + 追问页 1 页全部通过`
 - 回归自证：注入 4 个历史 bug 全部抓到
 - 输出核对：轮次 3、索引 3 条、省流版、under-d 2 处、quintic 缓动、720ms
+
+---
+
+# 追问页 · 四次反馈处置（alpha 0.19）
+
+**2026-12-05** · 两条反馈，其中划线那条挖出了三层根因。
+
+## 1 省流版标题下的黑色分割线太重
+
+**现象**：`2px solid var(--line)` 的全墨线，在整页最醒目的位置横贯，压过了标题本身。
+
+**改法**：降到发丝线——`1px solid var(--line-hair)`，与索引分隔、左栏目录同源。
+
+## 2 红笔手写划线「划了两遍 + 中间断裂」
+
+这条查了三层，前两层都没修干净，记录下来。
+
+### 第一层：平铺接缝高度跳变
+
+初版用 `--xa-wave-a` 的 SVG 路径 `M1 6.2 ... 120 1`——**起点 y=6.2、终点 y=1**。
+`repeat-x` 平铺时，前一块的收笔在 y=1，下一块的起笔在 y=6.2，接缝处硬跳 5px。
+
+**已修**：重画首尾同高的路径。
+
+### 第二层：两层 background 相位不同步
+
+`.xa-under-d` 用了两层 background-image 各自 `repeat-x`：
+
+```css
+background-image: var(--xa-wave-a), var(--xa-wave-b);
+background-position: left bottom, left calc(100% - 4px);
+background-size: 120px 9px, 96px 7px;
+```
+
+两层**周期不同**（120 vs 96）、**偏移不同**（0 vs 4px）。
+平铺若干次后相位错开，一条在波峰、一条在波谷——视觉上就是「划了两遍」，
+错位处看着像断裂。
+
+**已修**：把两道笔画放进**同一张** SVG，相位天生一致。
+
+### 第三层（真正的根因）：笔画振幅重叠
+
+即便同一张图，第二道只 `translate(0,4)`——第一道振幅 y1.6~7.6，
+第二道 y5.6~11.6，**垂直重叠 2px**，两条线交叉。
+
+**已修**：拉开到不重叠（第一道中心 3.6、第二道中心 8.4，振幅 ±1.5，最小间距 4.8px）。
+
+### 顺带改掉的做法
+
+不再靠 `repeat-x` 平铺，改成 **`inline-block` + `::after` 伪元素拉伸铺满**：
+
+```css
+.xa .xa-under-d{position:relative;display:inline-block}
+.xa .xa-under-d::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:12px;
+  background-image:var(--xa-under-2);
+  background-size:100% 100%;   /* 整张图拉伸，不平铺 */
+}
+```
+
+好处：任意长度的文字都只有**一组**笔画，不存在接缝，也不可能出现相位漂移。
+
+### 同步组件预览库
+
+`design/xa/index.html` 内联了一份旧版 CSS（拓样演示页是自包含的），
+已把新的 `.xa-under` / `.xa-under-d` 规则与 `--xa-under-1/-2` 令牌同步过去。
+
+**教训**：这套项目里组件样式有两处副本——`styleguide/components.css`（主项目构建用）
+和 `design/xa/index.html` 的内联副本（预览库）。改组件必须两处一起改，
+否则预览库显示的还是旧样式。
+
+## 验收
+
+- 追问页：划线两道平行、连续、贴合文字 ✓
+- 预览库：同样效果 ✓
+- 静态验收：`✔ 交互层 12 页 + 追问页 1 页全部通过`
+- 分割线：1px 发丝线 ✓
