@@ -226,7 +226,17 @@ for (const p of askPages) {
   const closeS = (h.match(/<\/script>/g) || []).length;
   if (openS !== closeS) bad(rel + " script 标签未配对（" + openS + "/" + closeS + "）");
 
-  // 7) 红笔划线组件不能在 CSS 里缺 clone（跨行会硬断裂）
+  // 7) 会话结构：面板数 = 数据里的会话数；多会话时切换器与面板要一一对应
+  const panelCount = (h.match(/class="conv-panel/g) || []).length;
+  const tabCount = (h.match(/class="cs-tab(?: is-on)?"/g) || []).length;
+  if (panelCount === 0) bad(rel + " 没有会话面板");
+  if (panelCount > 1 && tabCount !== panelCount) {
+    bad(rel + " 会话切换器 " + tabCount + " 个标签 vs " + panelCount + " 个面板，对不上");
+  }
+  if (panelCount === 1 && tabCount > 0) bad(rel + " 单会话不该显示切换器");
+  if (panelCount > 1 && h.indexOf("cs-new") < 0) bad(rel + " 多会话缺少「新会话」入口");
+
+  // 8) 红笔划线组件不能在 CSS 里缺 clone（跨行会硬断裂）
   if (h.includes("xa-under-d") && !h.includes("box-decoration-break:clone")) {
     bad(rel + " .xa-under-d 缺 box-decoration-break:clone（跨行会断）");
   }

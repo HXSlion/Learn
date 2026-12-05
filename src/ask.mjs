@@ -104,64 +104,175 @@ function renderTurn(t, i) {
     '</div><div class="bubble">' + md(t.text) + "</div></article>";
 }
 
-function render(data) {
-  const cards = (data.cards || []).map(renderCard).join("\n");
-  const turns = (data.turns || []).map(renderTurn).join("\n");
-  const a = data.anchor || {};
-  const idx = (data.cards || []).map((c, i) =>
-    '<a class="idx-i" href="#k' + (i + 1) + '"><i>' + (i + 1) + "</i><b>" + inline(c.t || c.k || "要点") + "</b></a>").join("");
-  // 轮次 = 用户提问次数，不是 AI 回复段数。
-  // 一次提问可能被拆成「定义 + 推导」两段回复，但用户只问了一次，仍算一轮。
-  const rounds = [];
-  (data.turns || []).forEach((t, i) => {
-    if (t.who === "me") rounds.push({ at: i, first: -1 });
-    else if (rounds.length && rounds[rounds.length - 1].first < 0) rounds[rounds.length - 1].first = i;
-  });
-  const roundCount = rounds.length;
-  const tIdx = rounds.map((r, n) => {
-    const anchor = r.first >= 0 ? r.first : r.at;
-    return '<a class="idx-i sub" href="#t' + (anchor + 1) + '"><i>·</i><b>第 ' + (n + 1) + " 轮回答</b></a>";
-  }).join("");
+
+/* ── 归一化 ──
+   数据有两种形态：
+   1. 单会话（旧）：{ anchor, title, origin, cards, turns }
+   2. 多会话（新）：{ anchor, title, sessions: [ { title, origin, cards, turns } ] }
+   统一成 sessions 数组再渲染，渲染层不用关心来源。
+
+   术语：**会话（session）** = 和 AI 开的一个窗口；**轮（round）** = 一问一答。 */
+function normalize(data) {
+  const list = Array.isArray(data.sessions) && data.sessions.length
+    ? data.sessions
+    : [{ title: data.title, dek: data.dek, origin: data.origin, cards: data.cards, turns: data.turns }];
+  return {
+    anchor: data.anchor || {},
+    title: data.title,
+    dek: data.dek,
+    sessions: list.map((s, i) => ({
+      title: s.title || ("会话 " + (i + 1)),
+      dek: s.dek || "",
+      origin: s.origin || null,
+      cards: s.cards || [],
+      turns: s.turns || [],
+    })),
+  };
+}
+
+
+/* 一轮 = 一次提问 + 该提问后的回答（可能被拆成多段）。 */
+function countRounds(turns) {
+  let n = 0;
+  for (const t of turns || []) if (t.who === "me") n++;
+  return n;
+}
+
+const SMOOTH_JS = '<' + 'script>' + "(function(){\n  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n  var ease = function(t){ return t < .5 ? 16*t*t*t*t*t : 1 - Math.pow(-2*t+2,5)/2; };\n  function glideTo(y){\n    var st = window.scrollY, d = y - st, t0 = null, D = 720;\n    if (Math.abs(d) < 4) return;\n    function step(ts){\n      if (t0 === null) t0 = ts;\n      var pr = Math.min(1, (ts - t0) / D);\n      window.scrollTo(0, st + d * ease(pr));\n      if (pr < 1) requestAnimationFrame(step);\n    }\n    requestAnimationFrame(step);\n  }\n  document.addEventListener('click', function(e){\n    var a = e.target.closest && e.target.closest('a[href^=\"#\"]');\n    if (!a) return;\n    var id = a.getAttribute('href').slice(1);\n    var el = id && document.getElementById(id);\n    if (!el) return;\n    e.preventDefault();\n    var top = el.getBoundingClientRect().top + window.scrollY - 24;\n    glideTo(top);\n    if (history.replaceState) history.replaceState(null, '', '#' + id);\n  });\n})();" + '</' + 'script>';
+
+function render(raw) {
+  const data = normalize(raw);
+  const a = data.anchor;
+  const sessions = data.sessions;
+  const totalSessions = sessions.length;
+
+  /* 会话切换器：每个会话一枚药丸，序号 + 标题。
+     只有一个会话时不显示切换器 —— 那属于「卡片只追问过一次」，多一层 UI 是噪音。 */
+  const switcher = totalSessions > 1
+    ? '<div class="conv-switch" role="tablist" aria-label="追问会话">' +
+      '<span class="cs-lbl">会话</span>' +
+      sessions.map((s, i) =>
+        '<button class="cs-tab' + (i === 0 ? " is-on" : "") + '" type="button" role="tab"' +
+        ' data-conv="' + i + '" aria-selected="' + (i === 0) + '">' +
+        '<b>' + (i + 1) + "</b>" + inline(s.title) + "</button>").join("") +
+      '<button class="cs-new" type="button" disabled title="接入 API 后可用">＋ 新会话</button>' +
+      "</div>"
+    : "";
+
+  /* 每个会话渲染成一整块，靠 data-conv 显隐，切换在客户端做。 */
+  const panels = sessions.map((s, i) => {
+    const cards = s.cards.map(renderCard).join("\n");
+    const turns = s.turns.map(renderTurn).join("\n");
+    const roundCount = countRounds(s.turns);
+    const idx = s.cards.map((c, k) =>
+      '<a class="idx-i" href="#k' + i + "-" + (k + 1) + '"><i>' + (k + 1) + "</i><b>" +
+      inline(c.t || c.k || "要点") + "</b></a>").join("");
+
+    // 索引里的轮次条目
+    const rounds = [];
+    s.turns.forEach((tt, k) => {
+      if (tt.who === "me") rounds.push({ at: k, first: -1 });
+      else if (rounds.length && rounds[rounds.length - 1].first < 0) rounds[rounds.length - 1].first = k;
+    });
+    const tIdx = rounds.map((r, k) => {
+      const anchorAt = r.first >= 0 ? r.first : r.at;
+      return '<a class="idx-i sub" href="#t' + i + "-" + (anchorAt + 1) + '"><i>·</i><b>第 ' + (k + 1) + " 轮</b></a>";
+    }).join("");
+
+    const head = i === 0
+      ? '<header class="ask-hd">' +
+        '<div class="ask-crumb"><a href="../../index.html">' + esc(a.section || "") + "</a>" +
+        "<span>/</span><b>追问自「" + esc(a.label || "") + "」</b></div>" +
+        "<h1>" + inline(data.title) + "</h1>" +
+        (data.dek ? '<p class="dek">' + inline(data.dek) + "</p>" : "") +
+        '<div class="ask-meta">' +
+          '<span class="pill hi">' + esc(s.title) + "</span>" +
+          '<span class="pill">' + s.cards.length + " 张知识卡</span>" +
+          '<span class="pill">' + roundCount + " 轮</span>" +
+          (s.origin ? '<a class="pill pill-link" href="' + esc(s.origin.href) + '" target="_blank" rel="noopener">原始会话 ↗</a>' : "") +
+        "</div></header>"
+      : '<div class="ask-meta conv-meta">' +
+          '<span class="pill hi">' + esc(s.title) + "</span>" +
+          '<span class="pill">' + s.cards.length + " 张知识卡</span>" +
+          '<span class="pill">' + roundCount + " 轮</span>" +
+          (s.origin ? '<a class="pill pill-link" href="' + esc(s.origin.href) + '" target="_blank" rel="noopener">原始会话 ↗</a>' : "") +
+        "</div>";
+
+    return '<div class="conv-panel' + (i === 0 ? " is-on" : "") + '" data-conv="' + i + '" role="tabpanel">' +
+      head +
+      (s.dek && i > 0 ? '<p class="dek conv-dek">' + inline(s.dek) + "</p>" : "") +
+      '<section class="digest"><div class="digest-hd"><b>省流版</b><span>先看这里，不必重读会话</span></div>' +
+        '<div class="kcards">' + cards + "</div></section>" +
+      '<div class="qdivider"><span>完整会话 · ' + roundCount + " 轮</span></div>" +
+      '<section class="turns">' + turns + "</section>" +
+      '<div class="ask-foot"><button class="nextbtn" type="button" disabled>继续追问（待接入 API）</button>' +
+        '<p class="foot-note">当前为静态记录页；接入 API 后此处变成输入框，回答直接追加在当前会话里。</p></div>' +
+      '<aside class="ask-idx" aria-label="本会话索引">' +
+        '<div class="idx-hd">省流版</div><nav class="idx-nav">' + idx + "</nav>" +
+        '<div class="idx-hd">本会话</div><nav class="idx-nav">' + tIdx + "</nav>" +
+        '<div class="idx-prog"><i style="width:100%"></i></div>' +
+        '<div class="idx-tip">已读完全部内容</div>' +
+      "</aside></div>";
+  }).join("\n");
 
   return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     "<title>" + esc(data.title) + " · " + esc(a.section || "") + "</title>" +
     "<style>" + KATEX_CSS + "</style><style>" + CSS + "</style><style>" + PAGE_CSS + "</style>" +
     '</head><body class="xa">' +
-    '<script>try{if(localStorage.getItem("learn-theme")==="night")document.body.classList.add("xa-night")}catch(e){}</' + 'script>' +
-    '<div class="ask"><main class="ask-main">' +
-    '<header class="ask-hd">' +
-      '<div class="ask-crumb"><a href="../../index.html">' + esc(a.section || "") + "</a>" +
-      "<span>/</span><b>追问自「" + esc(a.label || "") + "」</b></div>" +
-      "<h1>" + inline(data.title) + "</h1>" +
-      (data.dek ? '<p class="dek">' + inline(data.dek) + "</p>" : "") +
-      '<div class="ask-meta">' +
-        '<span class="pill hi">' + (data.cards || []).length + " 张知识卡</span>" +
-        '<span class="pill">' + roundCount + " 轮对话</span>" +
-        (data.origin ? '<a class="pill pill-link" href="' + esc(data.origin.href) + '" target="_blank" rel="noopener">原始对话 ↗</a>' : "") +
-      "</div></header>" +
-    '<section class="digest"><div class="digest-hd"><b>省流版</b><span>先看这里，不必重读对话</span></div>' +
-      '<div class="kcards">' + cards + "</div></section>" +
-    '<div class="qdivider"><span>完整对话</span></div>' +
-    '<section class="turns">' + turns + "</section>" +
-    '<div class="ask-foot"><button class="nextbtn" type="button" disabled>继续追问（待接入 API）</button>' +
-      '<p class="foot-note">当前为静态记录页；接入 API 后此处变成输入框，回答直接追加在下面。</p></div>' +
-    "</main>" +
-    '<aside class="ask-idx" aria-label="本页索引">' +
-      '<div class="idx-hd">省流版</div><nav class="idx-nav">' + idx + "</nav>" +
-      '<div class="idx-hd">对话</div><nav class="idx-nav">' + tIdx + "</nav>" +
-      '<div class="idx-prog"><i style="width:100%"></i></div>' +
-      '<div class="idx-tip">已读完全部内容</div>' +
-    "</aside></div>" + SMOOTH_JS + "</body></html>";
+    '<script>try{if(localStorage.getItem("learn-theme")==="night")document.body.classList.add("xa-night")}catch(e){}</' + "script>" +
+    '<div class="ask-shell">' + switcher +
+    '<div class="ask">' + panels + "</div></div>" +
+    SMOOTH_JS + CONV_JS + "</body></html>";
 }
 
-const SMOOTH_JS = '<' + 'script>' + "(function(){\n  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n  var ease = function(t){ return t < .5 ? 16*t*t*t*t*t : 1 - Math.pow(-2*t+2,5)/2; };\n  function glideTo(y){\n    var st = window.scrollY, d = y - st, t0 = null, D = 720;\n    if (Math.abs(d) < 4) return;\n    function step(ts){\n      if (t0 === null) t0 = ts;\n      var pr = Math.min(1, (ts - t0) / D);\n      window.scrollTo(0, st + d * ease(pr));\n      if (pr < 1) requestAnimationFrame(step);\n    }\n    requestAnimationFrame(step);\n  }\n  document.addEventListener('click', function(e){\n    var a = e.target.closest && e.target.closest('a[href^=\"#\"]');\n    if (!a) return;\n    var id = a.getAttribute('href').slice(1);\n    var el = id && document.getElementById(id);\n    if (!el) return;\n    e.preventDefault();\n    var top = el.getBoundingClientRect().top + window.scrollY - 24;\n    glideTo(top);\n    if (history.replaceState) history.replaceState(null, '', '#' + id);\n  });\n})();" + '</' + 'script>';
+
+/* 会话切换：按钮切 panel，同时写 hash 便于分享/刷新保持。 */
+const CONV_JS = '<script>' + JSON.stringify(
+  "(function(){var tabs=[].slice.call(document.querySelectorAll('.cs-tab'));" +
+  "if(!tabs.length)return;" +
+  "var panels=[].slice.call(document.querySelectorAll('.conv-panel'));" +
+  "function show(i,skipHash){tabs.forEach(function(t,k){var on=k===i;" +
+  "t.classList.toggle('is-on',on);t.setAttribute('aria-selected',String(on));});" +
+  "panels.forEach(function(p,k){p.classList.toggle('is-on',k===i);});" +
+  "if(!skipHash&&history.replaceState)history.replaceState(null,'','#s'+(i+1));" +
+  "window.scrollTo(0,0);}" +
+  "tabs.forEach(function(t){t.addEventListener('click',function(){show(+t.dataset.conv);});});" +
+  "var m=(location.hash||'').match(/^#s(\\d+)$/);" +
+  "if(m){var i=+m[1]-1;if(i>=0&&i<panels.length)show(i,true);}" +
+  "})();"
+) + '</' + 'script>';
+
 const PAGE_CSS = [
-  ".ask{display:grid;grid-template-columns:minmax(0,1fr) 212px;gap:34px;",
-  "  max-width:1060px;margin:0 auto;padding:40px 26px 110px;align-items:start}",
-  "@media(max-width:900px){.ask{grid-template-columns:minmax(0,1fr);gap:0;padding:22px 14px 80px}",
+  ".ask-shell{max-width:1180px;margin:0 auto;padding:32px 26px 100px;overflow-x:hidden}",
+  ".ask{display:block}",
+  ".conv-panel{display:none;grid-template-columns:minmax(0,1fr) 212px;gap:34px;align-items:start;",
+  "  min-width:0;max-width:100%}",
+  ".conv-panel.is-on{display:grid}",
+  ".ask-shell .ask{padding:0}",
+  ".conv-switch{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0 0 26px;",
+  "  padding:14px 16px;border:2px solid var(--line);border-radius:var(--r);",
+  "  background:var(--card);box-shadow:var(--shadow)}",
+  ".cs-lbl{font:800 12px var(--sans);letter-spacing:.1em;color:var(--ink2);margin-right:3px}",
+  ".cs-tab{display:inline-flex;align-items:center;gap:8px;padding:7px 15px 7px 8px;",
+  "  border:2px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;",
+  "  color:var(--ink);font:700 13px var(--sans);box-shadow:2px 2px 0 var(--line);",
+  "  transition:transform .12s,background .12s}",
+  ".cs-tab b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;",
+  "  flex:0 0 auto;background:var(--xa-paper-2);font:800 12px var(--sans);color:var(--ink2)}",
+  ".cs-tab.is-on{background:var(--accent);color:#fff}",
+  ".cs-tab.is-on b{background:var(--accent-deep);color:#fff;border:1.5px solid #fff}",
+  ".cs-tab:hover{transform:translate(-1px,-1px)}",
+  ".cs-new{padding:7px 14px;border:2px dashed var(--line-hair);border-radius:999px;",
+  "  background:transparent;color:var(--ink2);font:700 12.5px var(--sans);cursor:not-allowed}",
+  ".conv-meta{margin:0 0 20px}",
+  ".conv-dek{margin:0 0 18px;font-size:15px;line-height:1.9;color:var(--ink2);max-width:34em}",
+  "@media(max-width:900px){.conv-panel.is-on{grid-template-columns:minmax(0,1fr);gap:0}",
+  ".ask-shell{padding:18px 14px 80px}",
+  ".conv-switch{padding:12px;gap:7px}",
+  ".cs-tab{padding:6px 12px 6px 7px;font-size:12.5px}",
   "  .ask-idx{display:none}}",
-  ".ask-hd{margin-bottom:26px}",
+  ".ask-hd{margin-bottom:26px;min-width:0}",
   ".ask-crumb{font:700 12.5px var(--sans);color:var(--ink2);letter-spacing:.04em;margin-bottom:10px}",
   ".pill-link{color:var(--primary-ink);border-color:var(--primary-ink);text-decoration:none}",
   ".pill-link:hover{background:var(--primary-bg)}",
