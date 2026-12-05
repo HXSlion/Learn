@@ -205,7 +205,7 @@ function render(raw) {
 
     const head = i === 0
       ? '<header class="ask-hd">' +
-        '<div class="ask-crumb"><a href="../../index.html">' + esc(a.section || "") + "</a>" +
+        '<div class="ask-crumb"><a href="../index.html">' + esc(a.section || "") + "</a>" +
         "<span>/</span><b>追问自「" + esc(a.label || "") + "」</b></div>" +
         "<h1>" + inline(data.title) + "</h1>" +
         (data.dek ? '<p class="dek">' + inline(data.dek) + "</p>" : "") +
@@ -338,6 +338,9 @@ const PAGE_CSS = [
   ".kcard .fx .katex-display{margin:0}",
   ".kcard-warn{background:var(--primary-bg);border-color:var(--line)}",
   ".kcard-warn .klbl{color:var(--primary-ink)}",
+  ".xa-night .kcard-warn{background:#2A2233;border-color:var(--line)}",
+  ".xa-night .kcard-warn .klbl{color:#D9AE76}",
+  ".xa-night .kcard-warn p{color:#E3DAC8}",
   ".kcard-warn p{color:var(--primary-ink-2)}",
   ".kcard-note{background:#FFF3C6;transform:rotate(-.5deg)}",
   ".kcard-note p{color:#4A3B14}",
@@ -385,9 +388,17 @@ const PAGE_CSS = [
   ".ask-foot{margin-top:34px;text-align:center}",
   ".ask-foot .nextbtn{display:inline-block;width:auto;padding:12px 26px;opacity:.55;cursor:not-allowed}",
   ".foot-note{margin:10px 0 0;font-size:12.5px;color:var(--ink2)}",
-  ".xa-night .kcard-note{background:#3A2F1E}",
-  ".xa-night .kcard-note p{color:#DFD3B4}",
+  ".xa-night .kcard-note{background:#2A2333;border-color:var(--line)}",
+  ".xa-night .kcard-note p{color:#E3DAC8}",
+  ".xa-night .kcard-note h3{color:#F0E9DC}",
+  ".xa-night .kcard-note .klbl{color:#C9A97E}",
   ".xa-night .idx-i:hover{background:var(--xa-paper-2)}",
+  ".xa-night .kno{color:var(--accent);opacity:.85}",
+  ".xa-night .klbl{color:var(--accent)}",
+  ".xa-night .kcard .md-ul,.xa-night .kcard .md-ol{color:#B9B1C4}",
+  ".xa-night .bubble .md-ul,.xa-night .bubble .md-ol{color:#B9B1C4}",
+  ".xa-night .kcard p{color:#B9B1C4}",
+  ".xa-night .kcard .md-h4{color:#EDE6D6}",
   "@media(max-width:760px){.kcard-note .xa-tape{left:12px;right:auto;width:64px}}",
   ".kcard-note{overflow:hidden}",
 ].join("\n");
