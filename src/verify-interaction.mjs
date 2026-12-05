@@ -199,7 +199,9 @@ for (const p of askPages) {
   if (bareDollar.length) bad(rel + " 有 " + bareDollar.length + " 段裸 $ 未渲染");
 
   // 2) 加粗必须渲染，不能留 **
-  if (/\*\*[^*\n]{1,40}\*\*/.test(bodyOnly)) bad(rel + " 有未渲染的 **加粗**");
+  // 只看文本节点：title="..." 等属性里保留原文的 ** 是正常的（那是给 hover 看的提问原文）
+  const textOnly = bodyOnly.replace(/<[^>]+>/g, " ");
+  if (/\*\*[^*\n]{1,40}\*\*/.test(textOnly)) bad(rel + " 有未渲染的 **加粗**");
 
   // 3) CSS 规则完整性：每条规则的 { 与 } 必须配对，且规则之间不能嵌套
   const styleBlocks = [...h.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]);

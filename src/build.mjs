@@ -508,22 +508,48 @@ const askFor = (courseId, chId, secId, blockIdx) =>
 // C：右上角徽标，只在「卡片很长」时追加——保证不用滚到底也能够到。
 // 长卡判定用渲染后 HTML 的字符数，超过阈值才加角标，避免短卡重复出现两个入口。
 const LONG_CARD_CHARS = 620;
-const askFoot = (list) => {
+
+// ASK_INDEX 里一项 = 一个 JSON 文件（可能含多个会话）。
+// 入口要按「会话」呈现，所以先展平。多会话共用一个 href
+// （跳到该页后由页面内的会话切换器选择），所以 chip 都指向同一个文件。
+const flattenAsks = (list) => {
+  const out = [];
+  for (const a of list) {
+    a.titles.forEach((tt, i) => out.push({ href: a.href + (i > 0 ? "#s" + (i + 1) : ""), title: tt }));
+  }
+  return out;
+};
+
+// 页脚条。会话可能很多，所以：
+//   ≤3 个 → 全部列名
+//   >3 个 → 只列前 2 个，其余折叠成「+N」，整条仍是一个链接（进第一个会话）
+// 这样无论用户开多少会话，页脚条永远只有一行，不会把卡片撑爆。
+const FOOT_MAX_CHIPS = 3;
+const askFoot = (rawList) => {
+  const list = flattenAsks(rawList);
   if (!list.length) return "";
-  const chips = list.length === 1
-    ? '<span class="afb-chip">' + esc(list[0].titles[0]) + "</span>"
-    : list.map((a, i) => '<a class="afb-chip" href="' + a.href + '">' + esc(a.titles[0]) + "</a>").join("");
-  const href = list.length === 1 ? list[0].href : list[0].href;
-  return '<a class="ask-foot-bar" href="' + href + '">' +
+  // 外层必须是 div：chip 本身是 <a>，HTML 不允许 a 嵌 a，
+  // 之前外层写成 <a> 导致浏览器把内层锚点撕开，点击和折叠都不可靠。
+  let chips;
+  if (list.length <= FOOT_MAX_CHIPS) {
+    chips = list.map((a) => '<a class="afb-chip" href="' + a.href + '">' + esc(a.title) + "</a>").join("");
+  } else {
+    const head = list.slice(0, 2).map((a) => '<a class="afb-chip" href="' + a.href + '">' + esc(a.title) + "</a>").join("");
+    chips = head + '<a class="afb-chip afb-more-chip" href="' + list[0].href + '">+' + (list.length - 2) + "</a>";
+  }
+  return '<div class="ask-foot-bar">' +
     '<span class="afb-ico">↳</span>' +
     '<span class="afb-txt">追问会话</span>' +
     '<span class="afb-chips">' + chips + "</span>" +
     '<span class="afb-n">' + list.length + "</span>" +
-    '<span class="afb-more">›</span></a>';
+    "</div>";
 };
-const askBadge = (list) =>
-  '<a class="ask-badge" href="' + list[0].href + '" aria-label="追问会话 ' + list.length + ' 个">' +
-  "<b>" + list.length + "</b><span>追问</span></a>";
+const askBadge = (rawList) => {
+  const n = flattenAsks(rawList).length;
+  const href = flattenAsks(rawList)[0].href;
+  return '<a class="ask-badge" href="' + href + '" aria-label="追问会话 ' + n + ' 个">' +
+    "<b>" + (n > 99 ? "99+" : n) + "</b><span>追问</span></a>";
+};
 const esc = (s) => String(s == null ? "" : s)
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 

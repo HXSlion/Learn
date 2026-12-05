@@ -67,13 +67,34 @@ function md(src) {
 }
 
 /* 知识卡：固定几种类型作基底，内容长短不限（长卡自动跨列） */
-function renderCard(c, i) {
+
+/* 索引里的轮次要给人看，不是给机器看。
+   「第 1 轮」看不出这轮在讲什么，所以从提问里取一段简述。
+   取法：去掉 **加粗** / $公式$ / 标点，取第一个分句，超过 12 字截断。 */
+function turnBrief(text) {
+  let s = String(text || "");
+  s = s.replace(/\$\$[\s\S]*?\$\$/g, " ")
+       .replace(/\$[^$]*\$/g, " ")
+       .replace(/\*\*(.+?)\*\*/g, "$1")
+       .replace(/==(.+?)==/gs, "$1")
+       .replace(/\^\^(.+?)\^\^/gs, "$1")
+       .replace(/[【】\[\]（）()「」《》]/g, "")
+       .replace(/[\s\n]+/g, " ")
+       .trim();
+  // 取第一个分句：优先按句号/问号/逗号切
+  const m = s.split(/[。？！?，,；;]/).map((x) => x.trim()).filter(Boolean);
+  s = m.length ? m[0] : s;
+  if (s.length > 12) s = s.slice(0, 12) + "…";
+  return s || "这一轮";
+}
+
+function renderCard(c, i, prefix) {
   const long = c.long ? " long" : "";
   const k = c.k ? '<div class="klbl">' + esc(c.k) + "</div>" : "";
   const t = c.t ? "<h3>" + inline(c.t) + "</h3>" : "";
   const body = c.d ? md(c.d) : "";
   const no = '<div class="kno">' + (i + 1) + "</div>";
-  const id = ' id="k' + (i + 1) + '"';
+  const id = ' id="k' + (prefix == null ? "" : prefix + "-") + (i + 1) + '"';
   switch (c.type) {
     case "formula":
       return '<article class="kcard kcard-fx' + long + '"' + id + ">" + no + k + t +
@@ -96,9 +117,9 @@ function renderCard(c, i) {
   }
 }
 
-function renderTurn(t, i) {
+function renderTurn(t, i, prefix) {
   const mine = t.who === "me";
-  return '<article class="turn ' + (mine ? "me" : "ai") + '" id="t' + (i + 1) + '">' +
+  return '<article class="turn ' + (mine ? "me" : "ai") + '" id="t' + (prefix == null ? "" : prefix + "-") + (i + 1) + '">' +
     '<div class="turn-h"><span class="who">' + (mine ? "我" : "AI") + "</span>" +
     (t.tag ? '<span class="xa-chip"><i></i>' + esc(t.tag) + "</span>" : "") +
     '</div><div class="bubble">' + md(t.text) + "</div></article>";
@@ -161,8 +182,8 @@ function render(raw) {
 
   /* 每个会话渲染成一整块，靠 data-conv 显隐，切换在客户端做。 */
   const panels = sessions.map((s, i) => {
-    const cards = s.cards.map(renderCard).join("\n");
-    const turns = s.turns.map(renderTurn).join("\n");
+    const cards = s.cards.map((c, k) => renderCard(c, k, i)).join("\n");
+    const turns = s.turns.map((tt, k) => renderTurn(tt, k, i)).join("\n");
     const roundCount = countRounds(s.turns);
     const idx = s.cards.map((c, k) =>
       '<a class="idx-i" href="#k' + i + "-" + (k + 1) + '"><i>' + (k + 1) + "</i><b>" +
@@ -176,7 +197,10 @@ function render(raw) {
     });
     const tIdx = rounds.map((r, k) => {
       const anchorAt = r.first >= 0 ? r.first : r.at;
-      return '<a class="idx-i sub" href="#t' + i + "-" + (anchorAt + 1) + '"><i>·</i><b>第 ' + (k + 1) + " 轮</b></a>";
+      const question = s.turns[r.at] ? s.turns[r.at].text : "";
+      const brief = turnBrief(question);
+      return '<a class="idx-i sub" href="#t' + i + "-" + (anchorAt + 1) + '" title="' + esc(String(question).slice(0, 120)) + '"><i>' +
+        (k + 1) + "</i><b>" + esc(brief) + "</b></a>";
     }).join("");
 
     const head = i === 0
@@ -351,8 +375,8 @@ const PAGE_CSS = [
   "  text-decoration:none;color:var(--ink);font-size:12.5px;line-height:1.45;transition:background .12s}",
   ".idx-i:hover{background:var(--primary-bg)}",
   ".idx-i i{flex:0 0 auto;width:13px;font:italic 800 11.5px var(--round);color:var(--accent)}",
-  ".idx-i b{font-weight:700}",
-  ".idx-i.sub{font-size:12px;color:var(--ink2)}",
+  ".idx-i b{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+  ".idx-i.sub{font-size:12px;color:var(--ink2);align-items:center}",
   ".idx-i.sub i{color:var(--ink2)}",
   ".idx-prog{margin-top:14px;height:8px;border:2px solid var(--line);border-radius:999px;",
   "  background:var(--card);overflow:hidden;display:flex}",
