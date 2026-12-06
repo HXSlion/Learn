@@ -361,8 +361,10 @@ details[open] summary::before{content:"－ "}
   --xa-serif:Georgia,"Times New Roman","Songti SC",serif;
 
   /* 手写笔画。a 是主笔，b 是第二笔，压重点时两道一起上 */
-  --xa-wave-a:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9'><path d='M1 6.2c12-2.1 22 2.4 34 .8 13-1.7 21-3.2 34-1.1 12 2 22-2.2 33-1.3 6 .5 10 1.1 17 1' fill='none' stroke='%23B5322A' stroke-width='2.3' stroke-linecap='round'/></svg>");
-  --xa-wave-b:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'><path d='M2 5.2c9-3 15 1.6 25 .2 11-1.5 17-2.8 28-.6 9 1.8 13 1.9 22 .6 6-.9 11-1 17-.2' fill='none' stroke='%23B5322A' stroke-width='1.7' stroke-linecap='round'/></svg>");
+  --xa-wave-a:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9'><path d='M0 6 C 14 2.2, 26 2.2, 40 5.4 S 66 9.2, 80 6.2 S 106 2.4, 120 6' fill='none' stroke='%23B5322A' stroke-width='2.3' stroke-linecap='round'/></svg>");
+  --xa-wave-b:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'><path d='M0 5 C 11 2.2, 21 2.4, 32 4.6 S 53 7.4, 64 5.2 S 85 2.6, 96 5' fill='none' stroke='%23B5322A' stroke-width='1.7' stroke-linecap='round'/></svg>");
+  --xa-under-1:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 4.6 C 14 1.8, 26 2, 40 3.9 S 66 7.1, 80 4.6 S 106 2, 120 4.2' fill='none' stroke='%23B5322A' stroke-width='2.6' stroke-linecap='round'/></svg>");
+  --xa-under-2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 4.6 C 14 1.8, 26 2, 40 3.9 S 66 7.1, 80 4.6 S 106 2, 120 4.2' fill='none' stroke='%23B5322A' stroke-width='2.6' stroke-linecap='round'/></svg>");
 }
 
 /* ════════════════════════════════════════════
@@ -386,20 +388,32 @@ details[open] summary::before{content:"－ "}
 
 /* 手写下划线。SVG 只画一条，靠 repeat-x 铺开，接口处的抖动刚好接上 */
 .xa .xa-under{
-  padding-bottom:7px;
-  background-image:var(--xa-wave-a);
-  background-repeat:repeat-x;
+  /* 【为什么不用 inline-block + ::after】
+     inline-block 会把行盒撑到内容高度，绝对定位的伪元素又容易顶到下一行字。
+     改回内联元素 + background：padding 只加 8px，线画在 padding 区内，
+     既不撑行盒也不压字。 */
+  padding-bottom:8px;
+  background-image:var(--xa-under-1);
+  background-repeat:no-repeat;
   background-position:left bottom;
-  background-size:120px 9px;
+  background-size:100% 8px;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
 }
 
 /* 重点标记。同样的弯曲，加第二道短笔，一笔压一笔，是本子上划重点的样子 */
 .xa .xa-under-d{
-  padding-bottom:11px;
-  background-image:var(--xa-wave-a),var(--xa-wave-b);
-  background-repeat:repeat-x,repeat-x;
-  background-position:left bottom,left calc(100% - 4px);
-  background-size:120px 9px,96px 7px;
+  /* 单笔画。早先是两层 background 各自 repeat-x，周期不同、相位错开，
+     所以看着像「划了两遍 + 中间断裂」；现在是**一条**路径，
+     靠 background-size:100% 横向拉伸铺满整段文字，任何长度都不会只画一半。
+     关键：SVG 必须带 preserveAspectRatio='none'，否则会等比缩放后只占中间一块。 */
+  padding-bottom:8px;
+  background-image:var(--xa-under-2);
+  background-repeat:no-repeat;
+  background-position:left bottom;
+  background-size:100% 8px;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
 }
 
 /* 圈注。椭圆刻意用不对称圆角，手画圆没有一个是正的 */
@@ -815,8 +829,10 @@ details[open] summary::before{content:"－ "}
 
   /* 夜里的笔只有两支：紫罗兰当墨，金当高亮和批改。
      下面两道手写笔画原本写死批改红，这里换同一支金 */
-  --xa-wave-a:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9'><path d='M1 6.2c12-2.1 22 2.4 34 .8 13-1.7 21-3.2 34-1.1 12 2 22-2.2 33-1.3 6 .5 10 1.1 17 1' fill='none' stroke='%23F6C177' stroke-width='2.3' stroke-linecap='round'/></svg>");
-  --xa-wave-b:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'><path d='M2 5.2c9-3 15 1.6 25 .2 11-1.5 17-2.8 28-.6 9 1.8 13 1.9 22 .6 6-.9 11-1 17-.2' fill='none' stroke='%23F6C177' stroke-width='1.7' stroke-linecap='round'/></svg>");
+  --xa-wave-a:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9'><path d='M0 6 C 14 2.2, 26 2.2, 40 5.4 S 66 9.2, 80 6.2 S 106 2.4, 120 6' fill='none' stroke='%23F6C177' stroke-width='2.3' stroke-linecap='round'/></svg>");
+  --xa-wave-b:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'><path d='M0 5 C 11 2.2, 21 2.4, 32 4.6 S 53 7.4, 64 5.2 S 85 2.6, 96 5' fill='none' stroke='%23F6C177' stroke-width='1.7' stroke-linecap='round'/></svg>");
+--xa-under-1:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 4.6 C 14 1.8, 26 2, 40 3.9 S 66 7.1, 80 4.6 S 106 2, 120 4.2' fill='none' stroke='%23E2B068' stroke-width='2.6' stroke-linecap='round'/></svg>");
+  --xa-under-2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 4.6 C 14 1.8, 26 2, 40 3.9 S 66 7.1, 80 4.6 S 106 2, 120 4.2' fill='none' stroke='%23E2B068' stroke-width='2.6' stroke-linecap='round'/></svg>");
 
   --xa-deck-s:2px 4px 0 #08060F;
 
@@ -1013,6 +1029,45 @@ details[open] summary::before{content:"－ "}
   ::view-transition-old(root),
   ::view-transition-new(root){animation:none!important}
 }
+/* ════════════════════════════════════════════════════════════
+   卡片上的追问入口
+   B 页脚条：主入口，列出每个追问会话，可直接点具体那个。
+   C 右上角徽标：只在长卡片追加，保证不用滚到底也能够到。
+   两个入口各管一件事，短卡片只出 B，避免重复。
+   ════════════════════════════════════════════════════════════ */
+.ask-card{position:relative}
+
+.ask-foot-bar{display:flex;align-items:center;gap:9px;margin-top:16px;padding-top:12px;
+  border-top:1px dashed var(--line-hair);text-decoration:none;color:var(--ink2);
+  font-size:12.5px;transition:border-color .12s}
+.ask-foot-bar:hover{border-top-color:var(--accent)}
+.afb-ico{color:var(--accent);font-weight:800;flex:0 0 auto}
+.afb-txt{font-weight:800;color:var(--ink);flex:0 0 auto}
+.afb-chips{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.afb-chip{display:inline-block;padding:2px 10px;border:1.5px solid var(--line-hair);
+  border-radius:999px;font-size:12px;color:var(--ink2);background:var(--bg);
+  text-decoration:none;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+a.afb-chip:hover{border-color:var(--accent);color:var(--accent)}
+.afb-n{flex:0 0 auto;font:800 11.5px var(--sans);color:var(--accent);
+  background:var(--accent-soft);border:1.5px solid var(--accent-soft);
+  border-radius:999px;padding:1px 7px}
+.afb-more-chip{border-style:dashed;color:var(--accent);font-weight:800;background:transparent}
+.afb-more{margin-left:auto;color:var(--ink2);font-weight:800;flex:0 0 auto}
+
+.ask-badge{position:absolute;right:14px;top:12px;display:inline-flex;align-items:center;gap:5px;
+  padding:3px 10px 3px 4px;border:2px solid var(--line);border-radius:999px;
+  background:var(--primary-bg);text-decoration:none;box-shadow:2px 2px 0 var(--line);z-index:3}
+.ask-badge:hover{background:var(--primary)}
+.ask-badge b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;
+  background:var(--primary-ink);color:#fff;font:800 12px var(--sans)}
+.ask-badge span{font:800 12px var(--sans);color:var(--primary-ink);letter-spacing:.03em}
+.ask-badge:hover span,.ask-badge:hover b{color:#fff}
+
+/* 夜间 */
+.xa-night .afb-chip{background:var(--xa-paper-2);border-color:var(--line)}
+.xa-night .ask-badge{background:var(--accent-deep);border-color:var(--line)}
+.xa-night .ask-badge span{color:var(--ink)}
+.xa-night .ask-badge b{background:var(--line)}
 
 /* ============================================
    Learn · 交互层（Reveal）

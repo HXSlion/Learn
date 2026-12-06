@@ -1,0 +1,1291 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方案 B · 对话流 + 折叠摘要</title>
+<style>/* ============================================
+   Learn · 设计令牌（Design Tokens）
+   唯一真源。改配色 / 圆角 / 阴影只改这里。
+   ============================================ */
+:root{
+  /* ── 底色与文字 ── */
+  --bg:#FFF7E8;          /* 页面底色：暖米白 */
+  --card:#fff;           /* 卡片底色 */
+  --ink:#1D1B3A;         /* 正文：近黑紫（暖调，不用纯黑） */
+  --ink2:#5D5A82;        /* 次要文字 */
+
+  /* ── 线条 ── */
+  --line:#1D1B3A;        /* 主描边：2px 硬线，整套风格的骨架 */
+  --line-soft:#E6E0D2;   /* 浅描边：内层卡片、分隔 */
+  --line-hair:#CFC8B6;   /* 发丝线：手机端分隔用 */
+
+  /* ── 主色：深青（观点、行动） ── */
+  --accent:#15776F;
+  --accent-deep:#0E5A54;
+  --accent-soft:#E9FBF7; /* 深青上的浅色文字 */
+
+  /* ── 强调色：橘（警示、标记，只在小面积用） ── */
+  --primary:#FF6A3D;     /* 纯橘：小色块、色条、目标勾选框 */
+  --primary-bg:#FFF0E8;  /* 浅橘底：坑卡片 */
+  --primary-ink:#A8451B; /* 深橘：浅橘底上的文字（5.35:1） */
+  --primary-ink-2:#2B211C; /* 浅橘底上的正文（暖黑） */
+
+  /* ── 形状 ── */
+  --r-lg:20px;           /* 大卡片 */
+  --r:16px;              /* 中卡片、提示块 */
+  --r-sm:12px;           /* 内层卡片 */
+  --shadow:4px 4px 0 var(--line);  /* 硬阴影，不用模糊 */
+
+  /* ── 字体 ── */
+  --sans:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --round:"SF Pro Rounded","PingFang SC",system-ui,sans-serif;
+
+  /* ── 布局 ── */
+  --w-side:228px;        /* 左栏宽 */
+  --w-rail:220px;        /* 右栏宽 */
+  --w-max:1380px;        /* 内容最大宽 */
+  --gap:26px;
+  /* 书签揭示：卡片左移多少，书签就露出多少。
+     和 reveal.css 里 .tray 的宽度必须一致，否则会露出空白或漏出书签。 */
+  --reveal-shift:24px;
+
+}
+/* ============================================
+   Learn · 基础层（Base）
+   重置 + 版式 + 三栏布局 + 响应式断点
+   依赖 tokens.css
+   ============================================ */
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.9 var(--sans);-webkit-font-smoothing:antialiased;
+  /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
+  line-break:strict;
+  text-wrap:pretty;
+  hanging-punctuation:allow-end;
+  overflow-wrap:break-word}
+.katex{font-size:1.06em;line-height:1.35}
+/* 行内公式：含公式的段落多留一点行高，避免上下行贴太近 */
+p:has(.katex),li:has(.katex){line-height:2.05}
+
+/* ── 三栏骨架 ── */
+.app{display:grid;grid-template-columns:var(--w-side) minmax(0,1fr) var(--w-rail);
+  gap:var(--gap);max-width:var(--w-max);margin:0 auto;padding:0 30px 80px}
+
+/* ── 左栏 ── */
+.side{position:sticky;top:0;align-self:start;padding:44px 0 26px}
+.brand{font:800 20px/1 var(--round);display:flex;align-items:center;gap:8px;
+  margin-bottom:24px;min-height:44px}  /* 44px 触屏最小点击区 */
+.dot{width:14px;height:14px;border-radius:50%;background:var(--primary);border:2px solid var(--line)}
+.grp{font-size:12.5px;font-weight:800;letter-spacing:.06em;margin:16px 0 6px;padding-left:10px}
+.tree{list-style:none;margin:0;padding:0;font-size:14px}
+.tree a{display:block;padding:7px 10px;border-radius:10px;color:var(--ink2);
+  text-decoration:none;border:2px solid transparent}
+.tree a:hover{background:#fff;border-color:var(--line);color:var(--ink)}
+.tree .cur a{background:#fff;border-color:var(--line);color:var(--ink);
+  font-weight:700;box-shadow:var(--shadow)}
+.tree .cur a::before{content:"";display:inline-block;width:6px;height:15px;
+  background:var(--primary);border-radius:3px;margin-right:9px;vertical-align:-2px}
+
+/* ── 主栏 ── */
+main{padding-top:42px;min-width:0}
+.crumb{display:flex;gap:6px;font-size:13.5px;color:var(--ink2);margin-bottom:16px}
+.crumb b{color:var(--ink)}
+h1{font:800 clamp(32px,4.2vw,50px)/1.25 var(--round);letter-spacing:-.03em;margin:0 0 6px}
+.en{font:700 15px var(--sans);color:var(--accent);letter-spacing:.04em;margin-bottom:14px}
+.dek{font-size:17px;color:var(--ink2);max-width:38em;margin:0 0 22px;line-height:1.8}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px}
+.pill{border:2px solid var(--line);border-radius:999px;padding:4px 14px;
+  font-size:13.5px;font-weight:700;background:#fff}
+.pill.hi{background:var(--accent);color:#fff}
+
+/* ── 右栏 ── */
+.rail{position:sticky;top:0;align-self:start;padding:44px 0 26px}
+.rail .box{background:#fff;border:2px solid var(--line);border-radius:var(--r);
+  padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.rail h4{font:800 12.5px var(--sans);letter-spacing:.1em;margin:0 0 10px;color:var(--ink2)}
+.prog{height:12px;border:2px solid var(--line);border-radius:999px;background:#fff;overflow:hidden}
+.prog i{display:block;height:100%;width:38%;background:var(--accent)}
+.rail .row{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;color:var(--ink2)}
+.rail .row b{color:var(--ink)}
+
+/* ── 响应式 ── */
+@media (max-width:1180px){
+  .app{grid-template-columns:210px minmax(0,1fr)}
+  .rail{display:none}
+}
+@media (max-width:860px){
+  /* minmax(0,1fr) 而不是 1fr：1fr 的 min-width 是 auto，
+     内容比屏幕宽时网格会被撑破，整页横向溢出 */
+  /* 左右都留 28：卡片右缘 390-28=362，右侧给书签 28 的位置；
+     卡片左缘也是 28，左移 28 之后到 0，正好不出屏。
+     左右对称比单边加宽更好看，代价是正文每行少 20px。 */
+  .app{grid-template-columns:minmax(0,1fr);gap:0;padding:0 28px 60px}
+  main{min-width:0;max-width:100%}
+  /* 手机：左栏变顶栏，只留面包屑，用发丝线收口 */
+  .side{position:static;padding:26px 0 12px;
+    border-bottom:1px solid var(--line-hair);margin-bottom:14px}
+  .side .tree,.side .grp{display:none}
+  .brand{margin-bottom:0}
+  .crumb{margin-bottom:14px;font-size:13px}
+  main{padding-top:16px}
+  h1{font-size:clamp(28px,8vw,40px)}
+}
+/* ============================================
+   Learn · 组件层（Components）
+   所有内容区块的样式。依赖 tokens.css。
+   ============================================ */
+
+/* ══ 卡片：整个页面的基本单元 ══ */
+.card{background:var(--card);border:2px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow);padding:24px 26px;margin-bottom:24px}
+.lbl{font:800 12.5px var(--sans);letter-spacing:.1em;color:var(--accent);margin-bottom:10px}
+h2{font:800 22px/1.7 var(--round);margin:0 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink2);font-size:15.5px;margin:0;line-height:1.95}
+
+/* ══ 公式：独立成块时用 .fx ══ */
+.fx{background:#fff;border:2px solid var(--line);border-radius:14px;
+  padding:20px 28px;text-align:center;margin:14px 0;overflow-x:auto}
+.fx .katex{font-size:1.3em;padding:0 4px}
+.fx.sm .katex{font-size:1.05em}
+/* 公式块在窄屏按宽度自动缩小：宁可小一点，也不要出屏/截断 */
+@media (max-width:860px){
+  .fx .katex{font-size:1.12em}
+  .fx.sm .katex{font-size:1em}
+}
+/* 公式比容器宽时，允许容器横滚；同时禁止浏览器把公式折行（公式不该换行） */
+.fx{overflow-x:auto}
+.fx .katex-display{white-space:nowrap}
+
+/* ══ 提示条（浅橘底，用于"最容易漏的一步"这类） ══ */
+.warnline{background:var(--primary-bg);border:2px solid var(--line);border-radius:12px;
+  padding:12px 14px;font-size:15px;margin:14px 0 0;line-height:1.9}
+
+/* ══ 一句话：深青实底，全页第一个视觉落点 ══ */
+.tip{background:var(--accent);border:2px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);padding:18px 22px;color:#fff;margin-bottom:24px}
+.tip .lbl{color:var(--accent-soft)}
+.tip p{margin:0 0 8px;font-size:17px;font-weight:700;line-height:1.7}
+.tip p:last-child{margin-bottom:0}
+
+/* ══ 本节目标 ══ */
+ul.goals{list-style:none;margin:0;padding:0}
+ul.goals li{position:relative;padding-left:30px;margin:10px 0;font-size:15.5px;line-height:2.2}
+ul.goals li::before{content:"";position:absolute;left:0;top:9px;width:16px;height:16px;
+  border:2px solid var(--line);border-radius:5px;background:var(--accent)}
+
+/* ══ 手把手步骤：自动编号 ══ */
+.steps{counter-reset:s;list-style:none;padding:0;margin:6px 0}
+.steps li{counter-increment:s;position:relative;padding-left:40px;margin:14px 0;
+  font-size:15.5px;line-height:2}
+.steps li::before{content:counter(s);position:absolute;left:0;top:4px;width:26px;height:26px;
+  border:2px solid var(--line);border-radius:50%;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;font:800 13px var(--round)}
+.steps b{display:block;margin-bottom:2px}
+
+/* ══ 例题：米底虚线块（外层） ══ */
+.q{border:2px dashed var(--line);border-radius:var(--r);padding:15px 18px 4px;background:#FFFBEF}
+/* 行高必须够：KaTeX 的上下标会让行盒比 line-height 高，
+   不够就会向上溢出压到上一个元素 */
+.stem{font-size:16px;margin-bottom:2px;line-height:2.5}
+
+/* ══ 答案折叠 ══ */
+details{border-top:0;padding-top:0;margin-top:2px}
+summary{position:relative;cursor:pointer;font-weight:800;font-size:13.5px;
+  color:var(--accent);list-style:none;padding:0;min-height:44px;
+  display:flex;align-items:center}
+/* 隐形扩展点击区到 44px，但不占布局高度 */
+summary::after{content:"";position:absolute;left:-12px;right:-12px;top:-11px;bottom:-11px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋ "}
+details[open] summary::before{content:"－ "}
+
+/* ── 答案内容：白底浮起（外层是米底，白底才有层次） ── */
+.sol{background:#fff;border:2px solid var(--line-soft);border-radius:var(--r-sm);
+  padding:12px 16px;margin:6px 0 8px;font-size:15px;line-height:1.9}
+.sol p{margin:4px 0;line-height:2.25}
+
+/* ── 答案里的步骤公式：推导行，不是结果框 ── */
+.sol .fx{background:transparent!important;border:0;
+  border-left:2px solid #D9D2C2;border-radius:0!important;
+  padding:6px 0 6px 16px;margin:2px 0;
+  text-align:left!important;overflow-x:auto;overflow-y:visible;box-shadow:none}
+/* KaTeX 默认居中对齐 + 1em 边距，必须 !important 覆盖 */
+.sol .fx .katex-display{margin:0!important;text-align:left!important}
+.sol .fx .katex-display>.katex{display:block!important;text-align:left!important}
+.sol .fx .katex{font-size:1.06em}
+.sol .fx + .fx{margin-top:2px}
+
+/* ══ 坑卡片：浅橘底，橘色只出现在标签上 ══ */
+.pitcard{background:var(--primary-bg)}
+.pitcard .lbl{color:var(--primary-ink);font-size:14px;font-weight:800;
+  letter-spacing:.1em;line-height:1.4;margin-bottom:8px}
+.pitcard h2{color:var(--ink)}
+.pitcard p,.pitcard .sub{color:var(--primary-ink-2)}
+.pitcard .sub strong{color:#1A120D}
+
+/* ══ 主按钮：默认白底，按下才出橘 ══ */
+.nextbtn{display:block;text-align:center;background:#fff;border:2px solid var(--line);
+  border-radius:14px;padding:13px;font-weight:800;color:var(--ink);
+  text-decoration:none;box-shadow:var(--shadow);
+  transition:background .12s,transform .12s,box-shadow .12s}
+.nextbtn:hover{background:var(--primary-bg)}
+.nextbtn:active{background:var(--primary);transform:translate(2px,2px);
+  box-shadow:2px 2px 0 var(--line)}
+
+/* ══ 长公式独立成行 ══
+   用 span + display:block 实现：span 在 p 内合法，div 会破坏 DOM */
+/* 推导型公式块：独占一行、左对齐、可横滚
+   用 span + display:block —— div 不能出现在 p 里，会拆散 DOM */
+.fxblock{display:block;background:#FAF7F0;border-left:3px solid var(--accent);
+  border-radius:0 8px 8px 0;padding:14px 20px;margin:10px 0;
+  text-align:center;overflow-x:auto;color:var(--ink);
+  line-height:2.3}
+/* 大括号 / 积分号带 asm 高度，需要额外内边距，否则贴边裁切 */
+.fxblock .katex{display:inline-block;padding:2px 6px}
+.fxblock .katex-display{margin:0!important}
+.fxblock .katex{font-size:1.02em;color:var(--ink)}
+/* 深色卡（.tip / 深青底 recap）里要反色 */
+.tip .fxblock,
+.card[style*="--accent"] .fxblock{background:rgba(255,255,255,.13);
+  border-left-color:rgba(255,255,255,.55)}
+.tip .fxblock,.tip .fxblock .katex,
+.card[style*="--accent"] .fxblock,
+.card[style*="--accent"] .fxblock .katex{color:#fff}
+
+/* ══ 正文段落：卡片内多段之间要有明显间距 ══ */
+.card > p{margin:0 0 14px;line-height:2.05}
+.card > p:last-child{margin-bottom:0}
+.card > p.sub{font-size:15px;color:var(--ink2);line-height:1.95}
+
+/* ══ 对照表 ══ */
+/* 表格外层包一个可横向滚动的壳，避免窄屏撑破页面 */
+.tablewrap{overflow-x:auto;margin:4px 0}
+.card table{width:100%;border-collapse:collapse;margin:0;font-size:14.5px;min-width:520px}
+.card th{text-align:left;font-weight:800;font-size:13px;letter-spacing:.04em;
+  color:var(--ink2);padding:9px 12px;border-bottom:2px solid var(--line);
+  background:#FCFAF5;white-space:nowrap}
+.card td{padding:9px 12px;border-bottom:1px solid var(--line-soft);
+  line-height:1.75;vertical-align:top}
+.card tr:last-child td{border-bottom:0}
+.card td:first-child{font-weight:700}
+@media (max-width:860px){
+  /* 窄屏把表格转成「每条一块」的卡片式，不再横滚
+     这是 Material / Ant Design 在移动端的标准做法：
+     横向滚动对用户不友好，纵向堆叠才符合阅读习惯 */
+  .tablewrap{overflow:visible}
+  .card table{min-width:0;display:block;font-size:14px}
+  .card thead{display:none}
+  .card tbody{display:block}
+  .card tr{display:block;border:1px solid var(--line-soft);border-radius:10px;
+    padding:10px 12px;margin-bottom:10px;background:#FCFAF5}
+  .card td{display:block;border:0;padding:3px 0;line-height:1.75}
+  .card td:first-child{font-weight:800;font-size:14.5px;color:var(--ink);
+    padding-bottom:6px;margin-bottom:4px;border-bottom:1px dashed var(--line-soft)}
+  /* 第二列起显示字段名（来自表头），否则用户不知道这行在说什么 */
+  .card td:not(:first-child)::before{
+    content:attr(data-label) "：";color:var(--accent);font-weight:800;font-size:13px}
+  /* 卡片模式下单元格占满整行，不需要为窄列妥协 */
+  .card td{white-space:normal;word-break:normal;overflow-wrap:anywhere}
+  .card td:not(:first-child){padding-left:0}
+  .sol .fx .katex{font-size:0.98em}
+}
+
+/* ══ 手机端内容收紧 ══ */
+@media (max-width:860px){
+  .card{padding:18px}
+  .fx{padding:16px 12px}
+  .fx .katex{font-size:1.1em}
+}
+
+/* ════════════════════════════════════════════════════════════
+   拓样层 xa · 来自 cross-agent 交付 v0.5（2026-12-04）
+   源文件 cross-agent/xa.css，MD5 82603717bc3d9bdc27e16d7745466c07
+   合并方式：整段追加，不拆不改。所有选择器以 .xa 开头，
+   所有变量以 --xa- 开头；不加 .xa 类名的页面零变化。
+   夜读规则在 .xa-night 作用域内，未挂该类不生效。
+   回退：删掉本段即可。
+   ════════════════════════════════════════════════════════════ */
+/* ============================================================
+   Learn · 拓样层（xa / extended attire）
+   ------------------------------------------------------------
+   在现有「硬边纸感讲义」的骨架上，做 6 个方向的延展。
+
+   合并方式
+     整份文件追加到 styleguide/components.css 末尾即可。
+     令牌段（.xa{--xa-*}）也可以剪到 tokens.css 末尾，更合项目规矩，
+     但整份留着同样能跑，因为它挂在 .xa 上，不污染 :root。
+
+   安全性
+     所有选择器以 .xa 开头，所有变量以 --xa- 开头。
+     没加 .xa 的老页面，样式零变化。
+   ============================================================ */
+
+/* ── 令牌 ── */
+.xa{
+  /* 纸的层次。一张纸只有一个白不够用，垫纸需要第二层、第三层纸色 */
+  --xa-paper-2:#FBF3DF;
+  --xa-paper-3:#F4EAD2;
+
+  /* 批改墨。第三支笔，只做标记，不做版面 */
+  --xa-mark:#B5322A;
+
+  /* 方格纸 */
+  --xa-grid:rgba(29,27,58,.07);
+  --xa-grid-major:rgba(29,27,58,.15);
+  --xa-cell:28px;      /* 一格的边长。正文行高必须等于它，字才落在格子里 */
+  /* 中文字在行盒里偏上一点，把格子整体上提 2px，字才真的落在格心。
+     换字体可能要改，公式是一格 28 配 1 到 2 像素。 */
+  --xa-ink-shift:2px;
+  --xa-fold:40px;      /* 折角的边长。小卡片上按需覆写 */
+
+  /* 胶带与荧光 */
+  --xa-tape:rgba(208,177,112,.40);
+  --xa-hi:rgba(255,199,71,.45);
+
+  /* 阴影谱系。s1 是原版，s2 两沓，s3 三沓 */
+  --xa-s1:4px 4px 0 var(--line);
+  --xa-s2:4px 4px 0 var(--line),9px 9px 0 var(--card),11px 11px 0 var(--line);
+  --xa-s3:4px 4px 0 var(--line),9px 9px 0 var(--card),11px 11px 0 var(--line),
+          14px 14px 0 var(--xa-paper-2),16px 16px 0 var(--line);
+
+  /* 深青底上该用什么字色。白昼是白，夜里得反过来用深色，不然读不清 */
+  --on-accent:#fff;
+
+  /* 牌堆专用的阴影。比卡片的 4px 更薄一档：牌堆的右缘已经有四层描边叠着，
+     再挂 4px 会凸出一小块，读起来像坏掉而不是影子 */
+  --xa-deck-s:2px 4px 0 var(--line);
+
+  /* 衬线。只用于西文数字和英文术语，中文一律用 --sans */
+  --xa-serif:Georgia,"Times New Roman","Songti SC",serif;
+
+  /* 手写笔画。a 是主笔，b 是第二笔，压重点时两道一起上 */
+  --xa-wave-a:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9'><path d='M1 6.2c12-2.1 22 2.4 34 .8 13-1.7 21-3.2 34-1.1 12 2 22-2.2 33-1.3 6 .5 10 1.1 17 1' fill='none' stroke='%23B5322A' stroke-width='2.3' stroke-linecap='round'/></svg>");
+  --xa-wave-b:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'><path d='M2 5.2c9-3 15 1.6 25 .2 11-1.5 17-2.8 28-.6 9 1.8 13 1.9 22 .6 6-.9 11-1 17-.2' fill='none' stroke='%23B5322A' stroke-width='1.7' stroke-linecap='round'/></svg>");
+}
+
+/* ════════════════════════════════════════════
+   方向一 · 纸层
+   放大硬阴影。一张卡变成一沓纸。
+   ════════════════════════════════════════════ */
+
+.xa .xa-sheets{box-shadow:var(--xa-s2)}
+.xa .xa-sheets-3{box-shadow:var(--xa-s3)}
+/* hover 时整沓纸抬起来。位移和阴影同步，物理感才对 */
+.xa .xa-sheets,.xa .xa-sheets-3{transition:box-shadow .16s,transform .16s}
+@media (hover:hover){
+  .xa .xa-sheets:hover{transform:translate(-2px,-2px);
+    box-shadow:6px 6px 0 var(--line),11px 11px 0 var(--card),13px 13px 0 var(--line)}
+}
+
+/* ════════════════════════════════════════════
+   方向二 · 批改
+   放大墨。红笔只出现在标记上，竖条不超过 9px，圆不超过 100px。
+   ════════════════════════════════════════════ */
+
+/* 手写下划线。SVG 只画一条，靠 repeat-x 铺开，接口处的抖动刚好接上 */
+.xa .xa-under{
+  padding-bottom:7px;
+  background-image:var(--xa-wave-a);
+  background-repeat:repeat-x;
+  background-position:left bottom;
+  background-size:120px 9px;
+}
+
+/* 重点标记。同样的弯曲，加第二道短笔，一笔压一笔，是本子上划重点的样子 */
+.xa .xa-under-d{
+  padding-bottom:11px;
+  background-image:var(--xa-wave-a),var(--xa-wave-b);
+  background-repeat:repeat-x,repeat-x;
+  background-position:left bottom,left calc(100% - 4px);
+  background-size:120px 9px,96px 7px;
+}
+
+/* 圈注。椭圆刻意用不对称圆角，手画圆没有一个是正的 */
+.xa .xa-circled{position:relative;display:inline-block;padding:0 4px}
+.xa .xa-circled::after{content:"";position:absolute;inset:-5px -9px;
+  border:2px solid var(--xa-mark);
+  border-radius:53% 47% 52% 48%/58% 54% 46% 42%;
+  transform:rotate(-1.6deg);
+  /* 用 multiply 让它像压在字上的一层墨，而不是浮在字上面 */
+  mix-blend-mode:multiply;
+  pointer-events:none;
+}
+
+/* 钢印。双环 + 虚线内圈 + 轻微倾斜，mix-blend 融进纸里 */
+.xa .xa-stamp{
+  position:relative;display:inline-grid;place-items:center;
+  width:100px;height:100px;flex:0 0 auto;
+  color:var(--xa-mark);border:2.5px solid currentColor;border-radius:50%;
+  font:800 13px/1.5 var(--sans);letter-spacing:.14em;text-align:center;
+  transform:rotate(-9deg);mix-blend-mode:multiply;
+}
+.xa .xa-stamp::before{content:"";position:absolute;inset:7px;
+  border:1px dashed currentColor;border-radius:50%;opacity:.6}
+.xa .xa-stamp small{display:block;font:600 8.5px/1.6 var(--sans);letter-spacing:.12em;opacity:.8}
+
+/* 批注块。贴在正文右侧的窄栏，顶部一条发丝线代替边框 */
+.xa .xa-split{display:grid;grid-template-columns:minmax(0,1fr) 214px;gap:30px;align-items:start}
+.xa .xa-margin{font-size:13.5px;line-height:1.9;color:var(--ink2);
+  border-top:1px solid var(--line-hair);padding-top:9px}
+.xa .xa-margin b{color:var(--xa-mark);display:block;font-size:11.5px;
+  letter-spacing:.14em;margin-bottom:5px}
+
+/* ════════════════════════════════════════════
+   方向三 · 方格纸
+   放大纸。给推导、草稿、图像题一个真的纸面。
+   ════════════════════════════════════════════ */
+
+.xa .xa-grid{
+  border:2px solid var(--line);border-radius:var(--r-sm);background-color:var(--card);
+  /* 四层叠：主格线在下，细格线在上，先写主格 */
+  background-image:
+    repeating-linear-gradient(to right,var(--xa-grid-major) 0 1px,transparent 1px calc(var(--xa-cell)*4)),
+    repeating-linear-gradient(to bottom,var(--xa-grid-major) 0 1px,transparent 1px calc(var(--xa-cell)*4)),
+    repeating-linear-gradient(to right,var(--xa-grid) 0 1px,transparent 1px var(--xa-cell)),
+    repeating-linear-gradient(to bottom,var(--xa-grid) 0 1px,transparent 1px var(--xa-cell));
+  box-shadow:var(--xa-s1);
+  overflow:hidden;position:relative;padding:0;
+}
+/* 内边距上下不是对称的两格，上多一格多一点，把字压到格心。
+   背景格子从描边内侧起算，所以第一条格线在 2，字从 2 + 32 起 */
+.xa .xa-grid-in{padding:calc(var(--xa-cell) + var(--xa-ink-shift)) var(--xa-cell)
+                         calc(var(--xa-cell) - var(--xa-ink-shift))}
+.xa .xa-grid-in>*{margin:0}
+/* 行高锁死等于格宽，字才会落在格子中间，而不是骑着线 */
+.xa .xa-grid p,.xa .xa-grid li{
+  line-height:var(--xa-cell);margin:0;font-size:15.5px;
+}
+/* 公式占两格高，否则下面所有字都会错半格 */
+.xa .xa-eqline{height:calc(var(--xa-cell)*2);display:flex;
+  align-items:center;justify-content:center}
+.xa .xa-grid .katex{font-size:1.12em}
+.xa .xa-grid .katex-display{margin:0}
+/* 格线在荧光底下要透出来，所以再压淡一点 */
+.xa .xa-grid .xa-hi{background:linear-gradient(transparent 40%,rgba(255,199,71,.40) 40% 96%,transparent 96%)}
+
+/* 斜纹。含义是「还没开始」，不是纯装饰 */
+.xa .xa-hatch{
+  background-image:repeating-linear-gradient(45deg,
+    var(--xa-paper-2) 0 6px,var(--card) 6px 12px);
+}
+
+/* ════════════════════════════════════════════
+   方向四 · 活页
+   放大「节」这个结构。打孔、页签、骑缝线。
+   ════════════════════════════════════════════ */
+
+/* 打孔。孔里透出页面底色，视觉上才是真的穿孔 */
+.xa .xa-punch{position:relative;padding-left:58px}
+.xa .xa-punch::before{content:"";position:absolute;left:22px;top:30px;bottom:30px;width:14px;
+  background:
+    radial-gradient(circle at 7px 7px,var(--bg) 0 4.6px,var(--line) 4.6px 6px,transparent 6px)
+    0 0/14px 60px repeat-y}
+/* 骑缝虚线，孔左侧 */
+.xa .xa-punch::after{content:"";position:absolute;left:44px;top:0;bottom:0;
+  border-left:1px dashed var(--line-hair)}
+
+/* 页签。向外探出，露在卡片右缘之外，靠容器的右内边距留位 */
+/* 页签。上下都拉满，高度由卡片决定。
+   文字不靠 writing-mode，而是 flex 居中后整体转 90 度，
+   旋转只管视觉，布局还是横排，多长都不会被盒子裁掉。 */
+.xa .xa-tabbed{position:relative}
+.xa .xa-tab{
+  position:absolute;right:-32px;top:20px;bottom:20px;width:32px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--accent);color:#fff;
+  border:2px solid var(--line);border-left:0;border-radius:0 9px 9px 0;
+  font:800 12.5px/1 var(--sans);letter-spacing:.12em;
+  box-shadow:2px 2px 0 var(--line);
+}
+.xa .xa-tab b{flex:0 0 auto;display:block;transform:rotate(90deg);white-space:nowrap}
+.xa .xa-tab.is-idle{background:var(--bg);color:var(--ink2)}
+
+/* 进度条。未填满的一段用斜纹，比纯灰更像「还没写的纸」 */
+.xa .xa-prog{height:14px;border:2px solid var(--line);border-radius:999px;
+  background:var(--card);overflow:hidden;display:flex}
+.xa .xa-prog i{display:block;height:100%;background:var(--accent)}
+.xa .xa-prog i.rest{background-image:repeating-linear-gradient(45deg,
+  var(--xa-paper-2) 0 5px,var(--card) 5px 10px);flex:1}
+
+/* 占位卡。还没开写的章节用它顶上位置。
+   真卡是一道 2px 墨线加硬阴影。占位卡只给一条发丝线，也没有影子，
+   等于一张还没描过的稿。斜纹底和斜纹进度条是「这里将来有内容」的第二重提示。
+   data-state 决定右上角那个小字，写 待写 / 暂缓 / 未开始 都行 */
+.xa .xa-hold{
+  position:relative;border:1.5px solid var(--line-hair);border-radius:var(--r);
+  background:
+    repeating-linear-gradient(45deg,rgba(29,27,58,.05) 0 7px,transparent 7px 14px),
+    var(--card);
+  padding:20px 22px;color:var(--ink2);
+}
+.xa .xa-hold .lbl{color:var(--ink2)}
+.xa .xa-hold h2,.xa .xa-hold h3{color:var(--ink);opacity:.74}
+.xa .xa-hold .sub{color:var(--ink2)}
+.xa .xa-hold .xa-prog{border-style:dashed}
+.xa .xa-hold::after{
+  content:attr(data-state);position:absolute;right:18px;top:15px;
+  font:800 11px/1 var(--sans);letter-spacing:.18em;color:var(--ink2);opacity:.72;
+}
+
+/* ════════════════════════════════════════════
+   方向五 · 便签
+   放大「贴上去」这件事。胶带、折角、轻微倾斜。
+   ════════════════════════════════════════════ */
+
+.xa .xa-sticky{
+  position:relative;background:#FFF3C6;border:2px solid var(--line);border-radius:7px;
+  padding:26px 20px 20px;box-shadow:var(--xa-s1);transform:rotate(-1.3deg);
+}
+.xa .xa-sticky.is-flat{transform:none}
+/* 折角
+   一块渐变画完三件事。被折走的那一角透出页面底色，折痕是一条墨线，
+   折下来的背面靠折痕一侧压一道窄阴影，再回到纸白。
+   背面不用染成米黄，纸就是纸，深浅全靠光。 */
+.xa .xa-corner{position:relative}
+.xa .xa-corner::after{
+  content:"";position:absolute;right:-2px;top:-2px;
+  width:var(--xa-fold);height:var(--xa-fold);
+  border-radius:0 var(--r-lg) 0 0;
+  background:
+    linear-gradient(225deg,
+      transparent 0 43%,
+      var(--line) 43% 45.2%,
+      #E7DBBE 45.2% 53%,
+      #FFFDF6 53% 100%),
+    var(--bg);
+  pointer-events:none;
+}
+.xa .xa-sticky.xa-corner::after{border-radius:0 7px 0 0}
+
+/* 胶带。半透明 + 一点纤维纹，用 multiply 压在纸上 */
+.xa .xa-tape{
+  position:absolute;width:104px;height:25px;
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 5px,transparent 5px 10px),
+    var(--xa-tape);
+  border-left:1px dashed rgba(122,96,36,.45);
+  border-right:1px dashed rgba(122,96,36,.45);
+  mix-blend-mode:multiply;pointer-events:none;
+}
+.xa .xa-tape--tl{left:-22px;top:-14px;transform:rotate(-7deg)}
+.xa .xa-tape--tr{right:-24px;top:-13px;transform:rotate(6deg)}
+.xa .xa-tape--c{left:50%;top:-14px;transform:translateX(-50%) rotate(-4deg)}
+
+/* ════════════════════════════════════════════
+   方向六 · 夜读
+   放大纸与墨的互换。反色卡的阴影改用纸色，硬边仍然保留。
+   ════════════════════════════════════════════ */
+
+.xa .xa-ink{
+  background:var(--ink);color:#FFF7E8;border-color:var(--ink);
+  box-shadow:4px 4px 0 var(--line-hair);
+}
+.xa .xa-ink .lbl{color:#79D6CB}
+.xa .xa-ink p,.xa .xa-ink .sub{color:#EFE7D7}
+.xa .xa-ink h2{color:#FFF7E8}
+.xa .xa-ink .xa-hi{background:linear-gradient(transparent 52%,rgba(255,199,71,.42) 52% 97%,transparent 97%)}
+.xa .xa-ink .katex{color:#FFF7E8}
+
+/* ════════════════════════════════════════════
+   装饰零件
+   全部无内容语义，只在需要一处手感时贴上去。
+   ════════════════════════════════════════════ */
+
+/* 荧光笔。压在字下半截，模拟真的划过去 */
+.xa .xa-hi{background:linear-gradient(transparent 34%,var(--xa-hi) 34% 96%,transparent 96%);
+  padding:0 3px;border-radius:2px;
+  /* 荧光是叠加的墨，不是背景块，用 multiply 让字透出来 */
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* 大号淡字水印。章节号、页码都用它 */
+.xa .xa-ghost{font:italic 600 1em/1 var(--xa-serif);color:var(--line);
+  opacity:.13;letter-spacing:-.04em;user-select:none}
+
+/* 西文术语。衬线斜体，跟中文黑体拉开一层 */
+.xa .xa-latin{font-family:var(--xa-serif);font-style:italic;font-weight:500;
+  letter-spacing:.01em;font-size:.94em}
+
+/* 点阵底 */
+.xa .xa-dotgrid{background-image:radial-gradient(circle,var(--xa-grid-major) 1px,transparent 1px);
+  background-size:14px 14px}
+
+/* 波浪分隔。比直线软，用在两个平行小节之间 */
+.xa .xa-rule{height:8px;border:0;margin:26px 0;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='8' viewBox='0 0 36 8'><path d='M0 4c4.5-4 9-4 13.5 0S22.5 8 27 4s9-4 13.5 0' fill='none' stroke='%23CFC8B6' stroke-width='1.6'/></svg>")
+    repeat-x left center}
+
+/* 引文竖条。定理、结论、引用共用 */
+.xa .xa-bar{border-left:4px solid var(--accent);padding:2px 0 2px 16px;
+  font-size:15.5px;line-height:2;color:var(--ink2)}
+
+/* ════════════════════════════════════════════
+   组合件
+   上面零件拼出来的、可以直接用的完整组件。
+   ════════════════════════════════════════════ */
+
+/* 编号公式。教材的公式号挂在右缘，不进正文流 */
+.xa .xa-eq{position:relative;padding-right:86px}
+.xa .xa-eq::after{content:attr(data-no);position:absolute;right:24px;top:50%;
+  transform:translateY(-50%);font:italic 600 13px var(--xa-serif);
+  color:var(--ink2);letter-spacing:.03em}
+
+/* 定理条。左边一条粗竖，右侧圆角，像教材的定义栏 */
+.xa .xa-theorem{border:2px solid var(--line);border-left:9px solid var(--accent);
+  border-radius:3px 16px 16px 3px;background:var(--card);padding:18px 24px;
+  box-shadow:var(--xa-s1)}
+.xa .xa-theorem .lbl{margin-bottom:6px}
+.xa .xa-theorem p{margin:0;font-size:15.5px;line-height:2}
+/* 定理里的公式不再套一层框，改成浅底，避免框套框 */
+.xa .xa-theorem .fx{border:0;background:var(--xa-paper-2);border-radius:10px;padding:14px 20px}
+
+/* 便签条。一行字，薄，不抢 */
+.xa .xa-chip{display:inline-flex;align-items:center;gap:7px;
+  border:2px solid var(--line);border-radius:999px;padding:3px 12px 3px 6px;
+  background:#fff;font:700 13px var(--sans);box-shadow:2px 2px 0 var(--line)}
+.xa .xa-chip i{width:16px;height:16px;border-radius:50%;background:var(--accent);
+  border:2px solid var(--line);display:block}
+
+/* ── 窄屏 ── */
+@media (max-width:900px){
+  .xa .xa-split{grid-template-columns:minmax(0,1fr);gap:14px}
+  .xa .xa-tab{position:static;width:auto;display:inline-flex;
+    padding:3px 12px;border:2px solid var(--line);
+    border-radius:999px;margin-bottom:12px;box-shadow:2px 2px 0 var(--line)}
+  .xa .xa-tab b{transform:none}
+  .xa .xa-punch{padding-left:44px}
+  .xa .xa-punch::before{left:14px}
+  .xa .xa-punch::after{display:none}
+  .xa .xa-eq{padding-right:24px}
+  .xa .xa-eq::after{position:static;transform:none;display:block;text-align:right;
+    margin-top:6px}
+  .xa .xa-stamp{width:78px;height:78px;font-size:11.5px}
+}
+
+/* ════════════════════════════════════════════
+   方向一 · 纸层可拨 / xa-deck
+   把「一沓纸」从一个静止的阴影技巧，变成一次一项的翻页容器。
+
+   三条硬规矩，来自现成的两个实现：
+   1. 一次只动一张，拨一格换一张。Android 的 Stack 容器就是这么定的，
+      它把堆叠卡当分页器，不是轮播。
+   2. 深度只靠位移和描边，不靠透明度。一透明纸就发灰，
+      而且暗底上根本看不出层级。
+   3. 后卡露边 8px 起，最多三层 24px。再往后偏移超过 24px，
+      读起来就不是一沓纸，是散在桌上的纸片。
+
+   结构：一个 div 里平铺若干 .xa-sheet，脚本只管两件事，
+   给每张写 data-d（0 在最上），以及把飞走的那张挪到队尾。
+   ════════════════════════════════════════════ */
+
+.xa .xa-deck{
+  display:grid;grid-template-columns:minmax(0,1fr);
+  position:relative;padding-bottom:28px;outline:none;
+  -webkit-user-select:none;user-select:none;
+}
+.xa .xa-deck>*{grid-area:1/1;min-width:0}
+
+.xa .xa-sheet{
+  position:relative;margin:0;cursor:grab;
+  transition:transform .26s cubic-bezier(.22,.9,.3,1.04),opacity .22s ease;
+  will-change:transform;
+  touch-action:pan-y;
+}
+.xa .xa-sheet:active{cursor:grabbing}
+.xa .xa-deck:focus-visible .xa-sheet[data-d="0"]{
+  outline:3px solid var(--accent);outline-offset:4px}
+
+/* 深度。一排纸的侧面长什么样，取决于三件事：
+   后卡要不要缩、往哪边错、还投不投影。
+   后卡一律不投影，因为四层硬阴影叠在一起，右缘会糊成一条黑带，
+   而且物理上也不对，光只该打在最先遇到的那张纸上。 */
+/* 牌堆里的纸是摞着的。最上面那张直接压在下一张上，中间没有空气，
+   所以它不该有那道 4px 硬阴影。阴影只属于整沓纸，落在最底下那一张。
+   拨出去的那张会离地，飞的时候把阴影还给它，落地再收回去。 */
+.xa .xa-sheet[data-d="0"]{transform:translateY(0);z-index:5;box-shadow:none}
+.xa .xa-sheet[data-d="1"]{transform:translateY(8px);z-index:4;box-shadow:none}
+.xa .xa-sheet[data-d="2"]{transform:translateY(16px);z-index:3;box-shadow:none}
+.xa .xa-sheet[data-d="3"]{transform:translateY(24px);z-index:2;box-shadow:none}
+.xa .xa-sheet[data-last]{box-shadow:var(--xa-deck-s)}
+/* 楼梯和抽页里，整沓纸的右下角属于最前面那张，阴影也归它。
+   齐边反过来，最前面那张压在别的纸上，影子只能落在纸背上，所以归最底那张 */
+.xa .xa-deck[data-style="stair"] .xa-sheet[data-d="0"],
+.xa .xa-deck[data-style="up"] .xa-sheet[data-d="0"]{box-shadow:var(--xa-deck-s)}
+.xa .xa-deck[data-style="stair"] .xa-sheet[data-last],
+.xa .xa-deck[data-style="up"] .xa-sheet[data-last]{box-shadow:none}
+.xa .xa-sheet.is-out{box-shadow:var(--xa-s1)}
+
+/* 变体 B · 楼梯。每张往左上错 6px，上缘和左缘同时露阶梯。
+   不转角度，因为一叠等宽的纸只要偏一点点，左缘的四条描边就会互相错开，
+   叠成一条发毛的黑边；错得足够整，才读成一叠被推歪的纸。
+   错位量从 9 收到 6，四张叠起来只占 18px，比原来省三分之一。
+   padding 是给错位留的余量，不加的话整沓会顶出容器的左上角 */
+.xa .xa-deck[data-style="stair"]{padding:20px 0 0 20px}
+.xa .xa-deck[data-style="stair"] .xa-sheet[data-d="1"]{transform:translate(-6px,-6px)}
+.xa .xa-deck[data-style="stair"] .xa-sheet[data-d="2"]{transform:translate(-12px,-12px)}
+.xa .xa-deck[data-style="stair"] .xa-sheet[data-d="3"]{transform:translate(-18px,-18px)}
+
+/* 变体 C · 抽页。后卡往上错，露的是上缘，像从文件夹里抽出来的一叠 */
+.xa .xa-deck[data-style="up"]{padding-bottom:18px;padding-top:26px}
+.xa .xa-deck[data-style="up"] .xa-sheet[data-d="1"]{transform:translateY(-8px)}
+.xa .xa-deck[data-style="up"] .xa-sheet[data-d="2"]{transform:translateY(-16px)}
+.xa .xa-deck[data-style="up"] .xa-sheet[data-d="3"]{transform:translateY(-24px)}
+
+/* 拨出去的三种走法。用属性选择器压过 data-d，所以写在后面 */
+.xa .xa-deck[data-motion="flip"] .xa-sheet.is-out{
+  transform:translate(-118%,-6px) rotate(-6.5deg);opacity:0}
+.xa .xa-deck[data-motion="toss"] .xa-sheet.is-out{
+  transform:translate(-116%,-42px) rotate(-9deg);opacity:0}
+.xa .xa-deck[data-motion="pull"] .xa-sheet.is-out{
+  transform:translateY(-126%) rotate(-2deg);opacity:0}
+
+/* 拖到一半的实时跟手位移，由脚本写 --drag */
+.xa .xa-sheet[data-d="0"][style*="--drag"]{
+  transform:translate(var(--drag),0);
+  transition:none;
+}
+
+/* 拨页的伴手件：点、计数、提示 */
+.xa .xa-deckbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  margin-top:2px;padding-top:14px;border-top:1px solid var(--line-hair)}
+.xa .xa-dots{display:flex;gap:7px;align-items:center}
+.xa .xa-dot{width:12px;height:12px;padding:0;border:2px solid var(--line);
+  border-radius:50%;background:var(--card);cursor:pointer;
+  transition:background .18s,transform .18s}
+.xa .xa-dot:hover{transform:translateY(-1px)}
+.xa .xa-dot.is-on{background:var(--accent)}
+.xa .xa-deckcount{font:600 12px var(--mono);color:var(--ink2);letter-spacing:.08em}
+.xa .xa-deckhint{margin-left:auto;font-size:12.5px;color:var(--ink2);
+  display:flex;align-items:center;gap:6px}
+.xa .xa-deckhint b{font-weight:800;color:var(--ink);
+  border:2px solid var(--line);border-radius:6px;padding:1px 6px;
+  background:var(--card);box-shadow:1px 1px 0 var(--line);font-size:11px}
+@media (hover:none){
+  .xa .xa-deckhint .k-wheel{display:none}
+}
+
+/* ════════════════════════════════════════════
+   方向六 · 夜读升级成整套底色 / xa-night
+   不是把亮色调暗，是把纸和墨整体对调。四条映射规则：
+
+   1. 底色用深紫，不用纯黑，也不用灰紫。参照 Rosé Pine 的 base
+      #191724，蓝紫压到最暗，只留一点点，眼睛才不会觉得屏幕没关干净。
+   2. 白昼的三支笔在夜里挤成一团，青配紫、红配紫都脏。
+      夜里只留两支，紫罗兰当墨，金当高亮和批改。金本来就偏暖，
+      压在紫上最稳，也是这套底子唯一撑得住的高饱和色。
+   3. 层级靠明度差异加描边，不靠阴影。卡比页底亮一档，
+      阴影改用比页底更暗的色，光从上面来。
+   4. 描边升到中间调 #6E6A86。用白线每张卡都像被框死，
+      用暗线又完全看不见。
+   ════════════════════════════════════════════ */
+
+.xa-night{
+  --bg:#12101A;
+  --card:#221E2E;
+
+  --ink:#C9C1AE;
+  --ink2:#8C8699;
+
+  --line:#625B78;
+  --line-soft:#2C2740;
+  --line-hair:#241F30;
+
+  /* 紫罗兰。当字用，暗底上 7.3:1 */
+  --accent:#B69BD9;
+  --accent-deep:#2B2342;
+  --accent-soft:#1B1730;
+
+  /* 金。当高亮、当批改、当注意 */
+  --primary:#E3A45E;
+  --primary-bg:#2C2338;
+  --primary-ink:#F6C177;
+  --primary-ink-2:#E9DCC8;
+
+  --shadow:4px 4px 0 #08060F;
+
+  --xa-paper-2:#252133;
+  --xa-paper-3:#2B2740;
+  --xa-mark:#F6C177;
+  --xa-grid:rgba(196,167,231,.10);
+  --xa-grid-major:rgba(196,167,231,.19);
+  --xa-tape:rgba(196,167,231,.15);
+  --xa-hi:rgba(246,193,119,.46);
+  --on-accent:#F4EEE0;
+
+  /* 夜里的笔只有两支：紫罗兰当墨，金当高亮和批改。
+     下面两道手写笔画原本写死批改红，这里换同一支金 */
+  --xa-wave-a:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='9' viewBox='0 0 120 9'><path d='M1 6.2c12-2.1 22 2.4 34 .8 13-1.7 21-3.2 34-1.1 12 2 22-2.2 33-1.3 6 .5 10 1.1 17 1' fill='none' stroke='%23F6C177' stroke-width='2.3' stroke-linecap='round'/></svg>");
+  --xa-wave-b:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'><path d='M2 5.2c9-3 15 1.6 25 .2 11-1.5 17-2.8 28-.6 9 1.8 13 1.9 22 .6 6-.9 11-1 17-.2' fill='none' stroke='%23F6C177' stroke-width='1.7' stroke-linecap='round'/></svg>");
+
+  --xa-deck-s:2px 4px 0 #08060F;
+
+  --xa-s1:4px 4px 0 #08060F;
+  --xa-s2:4px 4px 0 #08060F,9px 9px 0 var(--card),11px 11px 0 #08060F;
+  --xa-s3:4px 4px 0 #08060F,9px 9px 0 var(--card),11px 11px 0 #08060F,
+          14px 14px 0 var(--xa-paper-2),16px 16px 0 #08060F;
+
+  background:var(--bg);color:var(--ink);
+}
+
+/* 白面一律改卡片色。组件层里这些是硬编码的 #fff，只能在这儿接 */
+.xa-night .card,
+.xa-night .fx,
+.xa-night .pill,
+.xa-night .nextbtn,
+.xa-night .xa-chip,
+.xa-night .xa-prog,
+.xa-night .xa-dot,
+.xa-night .drill{background:var(--card)}
+
+/* 暖白偏黄的底换成偏紫的浅纸，否则在暗底上发脏 */
+.xa-night .q{background:var(--xa-paper-2)}
+.xa-night .sol{background:var(--xa-paper-2)}
+.xa-night .tablewrap th{background:var(--xa-paper-2);border-color:var(--line)}
+.xa-night .tablewrap td{border-color:var(--line-soft)}
+.xa-night .xa-theorem .fx{background:var(--xa-paper-2)}
+.xa-night .xa-grid-in .xa-eqline{background:rgba(196,167,231,.07)}
+
+/* 满色块在夜里压深，块上的字回到米白。
+   白昼那块深青配白字，直接搬进夜色会亮成灯箱，
+   所以块下压一档，紫罗兰只在字上出现 */
+.xa-night .tip,
+.xa-night .recap,
+.xa-night .gotochap{background:var(--accent-deep)}
+.xa-night .pill.hi{background:var(--accent-deep)}
+.xa-night .xa-tab{background:var(--accent-deep)}
+.xa-night .cbar__toggle[aria-pressed="true"]{background:var(--accent-deep);color:var(--on-accent)}
+/* 开关本身也要跟着换。它在 browser 的默认外观里带一层浅底，
+   不显式压一遍，夜里会留一颗白药丸 */
+.xa-night .cbar__toggle,
+.xa-night .cbar__back{background:var(--card);color:var(--ink);border-color:var(--line);
+  box-shadow:2px 2px 0 #08060F}
+.xa-night .tip,
+.xa-night .recap,
+.xa-night .pill.hi,
+.xa-night .xa-tab,
+.xa-night .gotochap{color:var(--on-accent)}
+.xa-night .tip .lbl,
+.xa-night .recap .lbl,
+.xa-night .gotochap .lbl{color:var(--on-accent);opacity:.72}
+.xa-night .gotochap h2,
+.xa-night .gotochap .sub{color:var(--on-accent)}
+
+/* 便签在夜里是一张深琥珀，不是发光的黄纸 */
+.xa-night .xa-sticky{background:#3A2F1E;color:var(--ink)}
+.xa-night .xa-sticky .sub{color:#DFD3B4}
+
+/* 占位卡的斜纹在暗底要换成亮线，深色斜纹在深紫上看不见。
+   亮线也要收细收淡，7px 宽的条在暗底上会读成斑马纹 */
+.xa-night .xa-hold{
+  border-color:var(--line-soft);
+  background:
+    repeating-linear-gradient(45deg,rgba(237,230,214,.028) 0 4px,transparent 4px 14px),
+    var(--card);
+}
+
+/* 钢印、圈注、胶带原来靠正片叠底压暗。暗底上一乘就没了，改成正常混合 */
+.xa-night .xa-stamp,
+.xa-night .xa-circled::after,
+.xa-night .xa-tape{mix-blend-mode:normal}
+.xa-night .xa-tape{opacity:.55}
+
+/* 折角：折走的角透出的是页底，不是纸白 */
+.xa-night .xa-corner::after{
+  background:linear-gradient(225deg,
+    transparent 0 43%,
+    var(--bg) 43% 47%,
+    #08060F 47% 52%,
+    var(--card) 52% 100%);
+}
+
+/* 反色卡在夜里要再反一次，回到一张亮纸，不然它和周围分不开 */
+.xa-night .xa-ink{
+  background:var(--ink);color:#241E33;border-color:var(--ink);
+  box-shadow:4px 4px 0 #08060F;
+}
+.xa-night .xa-ink h2,.xa-night .xa-ink .katex{color:#241E33}
+.xa-night .xa-ink p,.xa-night .xa-ink .sub{color:#4C4460}
+.xa-night .xa-ink .lbl{color:#5B4390}
+
+/* 多沓纸的阴影谱系在暗底要收一档，不然白线太跳 */
+.xa-night .xa-sheets,
+.xa-night .xa-sheets-3{box-shadow:var(--xa-s2)}
+
+/* ── 窄屏 ── */
+@media (max-width:900px){
+  .xa .xa-deck{padding-bottom:22px}
+  .xa .xa-sheet[data-d="1"]{transform:translateY(7px)}
+  .xa .xa-sheet[data-d="2"]{transform:translateY(14px)}
+  .xa .xa-sheet[data-d="3"]{transform:translateY(21px)}
+  .xa .xa-deck[data-style="up"]{padding-top:22px;padding-bottom:8px}
+  .xa .xa-deck[data-style="stair"]{padding:16px 0 0 16px}
+  .xa .xa-deck[data-style="stair"] .xa-sheet[data-d="1"]{transform:translate(-5px,-5px)}
+  .xa .xa-deck[data-style="stair"] .xa-sheet[data-d="2"]{transform:translate(-10px,-10px)}
+  .xa .xa-deck[data-style="stair"] .xa-sheet[data-d="3"]{transform:translate(-15px,-15px)}
+}
+
+/* ════════════════════════════════════════════
+   夜读演示用的色卡（只在本页用，不进组件层）
+   ════════════════════════════════════════════ */
+.xa .xa-tk{display:inline-block;width:20px;height:20px;border-radius:5px;
+  border:1px solid rgba(29,27,58,.35);vertical-align:-5px;margin-right:7px}
+.xa-night .xa-tk{border-color:rgba(242,235,220,.35)}
+
+/* ════════════════════════════════════════════════════════════
+   夜读 · 项目层补丁
+   xa 交付的 .xa-night 已覆盖卡片、正文、满色块与手写笔画，
+   但主项目自己的布局壳用的是写死的白（右栏盒子、设置入口、
+   表格行、行内公式底、坑卡片加粗），这些只能在 .xa-night
+   作用域里补。没有 .xa-night 类就不命中，白昼零影响。
+   ════════════════════════════════════════════════════════════ */
+.xa-night .rail .box{background:var(--card)}
+.xa-night .railset:hover{color:var(--accent);background:var(--xa-paper-2)}
+.xa-night .copybox button{background:var(--card)}
+/* 行内公式块与解答里的公式：白底在暗色里会亮成灯箱 */
+.xa-night .fxblock{background:var(--xa-paper-2)}
+.xa-night .sol .fx{border-left-color:var(--line-soft)}
+/* 坑卡片正文的加粗是暖黑，暗底上看不见 */
+.xa-night .pitcard .sub strong{color:var(--ink)}
+/* 窄屏表格转卡片后，每条的底色也是写死的 */
+@media (max-width:860px){
+  .xa-night .card tr{background:var(--xa-paper-2);border-color:var(--line-soft)}
+}
+/* 首页「继续学习」是深青满色块，夜里压深一档、块上文字改米白 */
+.xa-night .home .card.cont{background:var(--accent-deep)}
+.xa-night .home .card.cont h2{color:#FFF7E8}
+.xa-night .home .card.cont .lbl,
+.xa-night .home .card.cont p{color:rgba(237,230,214,.78)}
+
+/* ── 主题切换钮 ── */
+.themetoggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  margin-top:14px;padding:8px 15px;border:2px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--ink);font:800 13px var(--sans);
+  cursor:pointer;box-shadow:2px 2px 0 var(--line);
+}
+.themetoggle::before{content:"\263E";font-size:15px;line-height:1}
+.themetoggle:hover{background:var(--primary-bg)}
+.themetoggle:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--line)}
+.xa-night .themetoggle::before{content:"\2600"}
+/* 左栏目录：当前节与 hover 都是写死白底，夜里会变成「米白字配白底」 */
+.xa-night .tree a:hover{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
+.xa-night .tree .cur a{background:var(--xa-paper-2);border-color:var(--line);color:var(--ink)}
+/* ── 夜读 · 反馈弹窗与高亮修正 ──
+   toast 原本是深青满色配纯白字，夜里那个深青被 --accent（紫罗兰）
+   替换后变成一块发亮的紫，字还是纯白（对底 2.09:1，刺眼且看不清）。
+   改成：底用压深的 accent-deep，字用暖米白，对比 11.9:1。
+   同时把荧光笔的亮黄压暗一档，暗底上不再发光刺眼。 */
+.xa-night .toast{
+  background:var(--accent-deep);
+  color:#EDE6D6;
+  border-color:var(--line);
+}
+.xa-night .xa-hi{
+  background:linear-gradient(transparent 34%,rgba(217,165,95,.30) 34% 96%,transparent 96%);
+}
+.xa-night .xa-ink{
+  background:var(--card);
+  color:var(--ink);
+  border-color:var(--line);
+}
+.xa-night .xa-ink .lbl{color:var(--ink2)}
+.xa-night .xa-ink p,.xa-night .xa-ink .sub{color:var(--ink)}
+.xa-night .xa-ink h2,.xa-night .xa-ink .katex{color:var(--ink)}
+
+
+/* 一页速记：白昼是深青满色块（不是反色卡），夜间压深一档。
+   之前用 .xa-ink 反色卡，白昼下看着像夜读态——用法错了。 */
+.card.recap{background:var(--accent);border-color:var(--line)}
+.recap .lbl{color:#E9FBF7}
+.recap ul{list-style:none;margin:0;padding:0}
+.recap li{color:#fff;font-size:15px;line-height:1.9;padding:6px 0;
+  border-bottom:1px solid rgba(255,255,255,.18)}
+.xa-night .card.recap{background:var(--accent-deep)}
+
+/* ── 明暗切换 ──
+   走浏览器原生视图过渡（startViewTransition）：整页截图交叉淡入，
+   由合成器完成。不给元素挂 transition —— 一页 KaTeX 几万个 span，
+   逐元素过渡会让切换卡住半秒。不支持该 API 的浏览器直接跳变。 */
+::view-transition-old(root),
+::view-transition-new(root){animation-duration:.18s;animation-timing-function:ease}
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-old(root),
+  ::view-transition-new(root){animation:none!important}
+}
+
+/* ============================================
+   Learn · 交互层（Reveal）
+   卡片左移磁吸 → 书签从卡片底下露出来
+
+   几何
+   ───────────────
+   书签常驻卡片右下，z-index 低于卡片，宽度 = 卡片左移的距离。
+   卡片不动时书签整条被卡片盖住，完全看不见。
+   卡片左移 N px：右侧空出 N px，书签正好从这条缝里露出来。
+
+   书签自己不动、不做动画 —— 是卡片让开，它才被看见。
+   ============================================ */
+
+/* ── 包装层 ── */
+.block{position:relative;margin-bottom:24px}
+.block > :first-child{
+  position:relative;z-index:2;margin-bottom:0;
+  transition:transform .22s cubic-bezier(.22,.9,.3,1.06);
+}
+
+/* ── 书签容器：常驻右下，被卡片盖住 ── */
+.tray{
+  position:absolute;right:0;top:0;bottom:0;width:24px;
+  display:flex;flex-direction:column;gap:6px;
+  /* padding-top 必须 >= 卡片圆角(20) + 描边(2) = 22。
+   * 小于它的话，书签的顶边正好落在卡片圆角拐弯的那一段上，
+   * 视觉上就像「书签右上角被切了一刀」——其实不是被裁，
+   * 是两个圆角挨在一起看起来像切角。24 留 2px 余量。 */
+  padding-top:28px;padding-bottom:10px;
+  overflow:hidden;z-index:1;
+  /* 必须常驻 auto，不能只在 .is-open 下才 auto。
+   * 这是「鼠标移向书签、卡片就缩回」的根因：
+   * 纯 CSS 悬停路径不会给 block 加 .is-open，tray 若 pointer-events:none
+   * 就永远收不到 :hover。鼠标一离开热区、还没进到书签上，
+   * .block:has(.hotzone:hover) 失配 → 卡片缩回 → 书签退回卡片底下 → 更点不到。
+   * 常驻 auto 不会误触：书签 z-index 低于卡片，收起时整条都在卡片覆盖范围内，
+   * 点击落到的是卡片本身；只有露出卡片外的那一截才可点。 */
+  pointer-events:auto;
+}
+
+/* ── 书签本体 ── */
+/* 底端 V 剪口。双层：button 铺描边色裁 V，::before 铺纸色（inset 2px）裁同样的 V。
+   文字包在 <span> 里 —— ::before 是定位元素，会压住裸文本节点。 */
+.tray button{
+  position:relative;isolation:isolate;
+  width:24px;height:52px;padding:0 0 12px;
+  /* border-radius 必须是 0。
+   *
+   * 之前写了 border-radius:0 8px 0 0，同时又有 clip-path 多边形 ——
+   * 两者是**相乘**关系：border-radius 让右上角 8×8 那块不被背景色涂到，
+   * clip-path 又把这块保留下来，于是角上缺了一块，
+   * 看起来就是「书签右上角被切成了圆角」。
+   *
+   * 形状只由 clip-path 这一个来源定义：顶角是方的（书签就该是方的），
+   * 底端是 V 剪口。两个来源画同一个东西，必然对不上。 */
+  border:0;border-radius:0;
+  background:var(--line);
+  clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%);
+  -webkit-clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%);
+  font:800 12px var(--sans);color:var(--ink);
+  writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.1em;
+  text-align:center;cursor:pointer;
+  transition:transform .1s;
+}
+.tray button::before{
+  content:"";position:absolute;inset:2px;z-index:0;
+  background:var(--card);
+  clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+  -webkit-clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+  pointer-events:none;transition:background .12s;
+}
+.tray button span{position:relative;z-index:2}
+/* hover 高亮同样要受抑制：点完按钮指针还在上面，
+ * 不加这条就会一直停在淡橙的「选中」色上。 */
+.block:not(.just-closed) .tray button:hover::before{background:var(--primary-bg)}
+.tray button:active{transform:translateY(1px)}
+
+/* ── 展开态 ── */
+.block.is-open{z-index:20}
+.block.is-open > :first-child{transform:translateX(calc(var(--reveal-shift) * -1))}
+/* 展开态：书签提到热区之上。
+ * 热区右边界压在书签上，若书签 z 更低，按钮就会被热区挡住点不到。
+ * 收起态书签仍低于卡片，所以照样藏得住。 */
+/* 展开态：书签与卡片同层，但仍低于卡片。
+ *
+ * 【为什么不再提到 z-index:5】
+ * 上一版为了让按钮不被热区挡住，把书签提到 5（高于卡片 2）。
+ * 但 z-index 是瞬时生效、transform 要 220ms —— 于是展开的**第一帧**
+ * 书签已经浮到卡片之上、卡片还没开始让开，看起来就是「书签显示在卡片上面」。
+ *
+ * 根因不是 z 值选错，是**用 z-index 解决一个重叠问题**。
+ * 正解是让它们根本不重叠：展开时热区 pointer-events:none（见上），
+ * 指针命中的自然是书签，不需要靠 z 抢占。
+ * 书签保持 z:1（低于卡片 2），任何时候都不会盖住卡片内容。 */
+.block.is-open > .tray{z-index:1}
+
+/* ── 桌面/iPad 悬停热区 ── */
+/* 【几何】热区从卡内一直延伸到「书签滑出后所在的整条带」，
+ * 右边界 = 卡片右缘 + 书签宽度。指针从任何方向靠近都无死区。
+ *
+ * 【为什么展开不用 :hover】
+ * 上一版靠三条 :hover 规则联动（热区 / 书签 / 提级）。但 z-index 瞬时生效、
+ * transform 要 220ms —— 展开第一帧书签已提到卡片之上、卡片还没让开，
+ * 表现就是「书签浮在卡片上面」。而且 hover 之间的空档、提级漏写、
+ * 点击后被 hover 抢回，都是这套机制的后遗症。
+ *
+ * 现在热区只当「指针位置传感器」：JS 在 mouseenter 时加 .is-open，
+ * 与拖动、点击、键盘走同一个状态机 —— 只有一条路径，不会互相打架。
+ */
+.hotzone{
+  position:absolute;top:0;
+  right:calc(var(--reveal-shift) * -1);
+  width:calc(26px + var(--reveal-shift));
+  height:170px;
+  z-index:3;background:transparent;
+}
+/* 展开态：热区必须彻底让开书签带。
+ *
+ * 书签托盘常驻 right:0、宽 24px；展开时卡片左移，露出来的正是这一条。
+ * 热区 z=3 高于书签 z=1，只要它还压在这条带上，点击命中的就是热区，
+ * 按钮一个都点不到 —— 这就是「所有书签都点不动」的直接原因。
+ *
+ * 之前那版 right:0;width:26px 收得不够：26px 比书签的 24px 还宽，仍然整条覆盖。
+ * 现在直接 pointer-events:none，命中透明，指针落到下面的书签上。
+ * 不会因此让卡片弹回：收起走 relatedTarget 判断，
+ * 指针从热区挪到书签仍在同一个 .block 内，不触发收起。 */
+.block.is-open > .hotzone{right:0;width:0;pointer-events:none}
+
+/* ── 键盘 ── */
+/* 不能用 :focus-within —— 鼠标点 <summary>「看答案」也会让它拿到焦点，
+   那样点一次答案按钮书签就自己弹出来。用显式键盘态。 */
+html.kb-nav .block:has(:focus-visible) > :first-child{
+  transform:translateX(calc(var(--reveal-shift) * -1));
+}
+html.kb-nav .block:has(:focus-visible){z-index:20}
+
+/* ── 复制反馈 ── */
+.toast{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
+  transform:translate(-50%,16px);
+  background:var(--accent);color:#fff;border:2px solid var(--line);
+  border-radius:999px;padding:10px 22px;font:800 13.5px var(--sans);
+  box-shadow:var(--shadow);z-index:99;opacity:0;
+  transition:opacity .18s,transform .18s;pointer-events:none;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ── 复制失败兜底 ── */
+.copybox{
+  position:fixed;inset:0;margin:auto;width:min(560px,90vw);height:fit-content;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow);padding:22px;z-index:100;
+}
+.copybox p{margin:0 0 12px;font-size:14.5px;line-height:1.8;color:var(--ink2)}
+.copybox textarea{
+  width:100%;border:2px solid var(--line-soft);border-radius:var(--r-sm);
+  padding:10px 12px;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;
+  color:var(--ink);background:#fff;resize:vertical;
+}
+.copybox button{
+  margin-top:12px;background:#fff;border:2px solid var(--line);border-radius:12px;
+  padding:9px 20px;font:800 13.5px var(--sans);cursor:pointer;box-shadow:var(--shadow);
+}
+
+/* ── 设置入口 ── */
+.railset{
+  display:block;margin-top:14px;text-align:center;font:800 13px var(--sans);
+  color:var(--ink2);text-decoration:none;padding:8px;border-radius:10px;
+}
+.railset:hover{color:var(--accent);background:#fff}
+.mobset{display:none}
+@media (max-width:1180px){ .railset{display:none} }
+
+/* ── 矮卡片特例：一句话（.tip）── */
+/* 【根因】书签尺寸是给「正常卡片」定的（padding 28 + 两个 52 高 + 间隙 = 148px）。
+ * 「一句话」卡片在窄屏只有 123px 高，装不下 148 —— 直接裁掉一部分按钮。
+ *
+ * 【为什么不干脆取消它的书签】用户建议过，但那是治标：
+ * 任何以后出现的矮卡片（提示条、单行表格）都会再犯一次。
+ * 真正的问题是「书签高度是常量，卡片高度是变量」。
+ *
+ * 【解法】矮卡片的书签等比缩小：padding 收紧 + 按钮压到 40 高。
+ * 40 + 40 + 6 间隙 + 16 padding = 102 < 123，装得下，
+ * 而且竖排两个字在 40 高里仍然放得开（每个字 11px + 字距）。
+ * 这个尺寸仍然满足触屏 40px 最小点击区。 */
+.tip + .tray,
+.block > .tip ~ .tray{
+  padding-top:16px;padding-bottom:8px;gap:4px;
+}
+.block > .tip ~ .tray button{
+  height:40px;padding:0 0 8px;font-size:11px;
+}
+
+/* ── 手机 ── */
+@media (max-width:860px){
+  :root{--reveal-shift:28px}
+  .block > :first-child{touch-action:pan-y}
+  .tray{width:28px;padding-top:26px}
+  .tray button{width:28px;height:54px;padding:0 0 13px;font-size:11px;letter-spacing:.08em}
+  /* 触屏没有悬停，热区必须关掉：
+     留着的话它会吃掉触摸，让卡片划不动。
+     加 !important 是因为上面那条 .hotzone 规则在媒体查询之外。 */
+  .hotzone{display:none!important}
+  .mobset{
+    display:inline-block;font:800 13px var(--sans);color:var(--ink2);
+    text-decoration:none;padding:6px 0;
+  }
+}
+.digest{border:2px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);
+  background:var(--accent-soft);padding:0;margin:0 0 24px;overflow:hidden}
+.digest summary{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:14px 18px;cursor:pointer;list-style:none;font:800 14.5px var(--round)}
+.digest summary::-webkit-details-marker{display:none}
+.digest summary span{font:700 12px var(--sans);color:var(--ink2);letter-spacing:.06em}
+.digest ul{margin:0;padding:2px 18px 16px;list-style:none}
+.digest li{position:relative;padding:9px 0 9px 16px;border-top:1px solid rgba(21,119,111,.18);
+  font-size:14px;line-height:1.75}
+.digest li::before{content:"";position:absolute;left:0;top:16px;width:7px;height:7px;
+  border-radius:50%;background:var(--accent)}
+.digest li b{display:inline-block;font:800 12px var(--sans);letter-spacing:.1em;color:var(--accent-deep);
+  margin-right:8px}
+.digest li span{display:block;color:var(--ink2);font-size:13px;margin-top:3px}
+</style>
+</head><body class="xa">
+<div class="pg">
+<header class="qhead">
+  <div class="crumb2">7.1 分部积分 · 追问自「本节目标」</div>
+  <h1>选 u 到底怎么判断</h1>
+</header>
+
+<details class="digest" open>
+  <summary><b>省流版</b><span>4 条要点 · 点击收起</span></summary>
+  <ul>
+    <li><b>判据</b>看「求导后是否变简单」<span>选 $u$ 的唯一标准：$u$ 求导后次数下降/变简单，$dv$ 积分后不更复杂。LIATE 只是这条判据的常见近似。</span></li><li><b>反例</b>LIATE 会选错的一次<span>$\int x^3e^x dx$ 选 $u=x^3$ 要做三次。选 $u=e^x$ 更糟。正解是接受三次，或用递推公式一次算完。</span></li><li><b>口诀边界</b>LIATE 是「先试」，不是「必须」<span>对数、反三角优先是因为它们求导后变有理式——这才是 LIATE 背后的原因，记住原因比记口诀可靠。</span></li><li><b>递推捷径</b>$\int x^n e^x dx$ 有闭式<span>用 $I_n = x^ne^x - nI_{n-1}$ 递推，比硬分部三次快，且不容易错。</span></li>
+  </ul>
+</details>
+
+<section class="turns">
+  <div class="turn me">
+    <div class="who">我</div>
+    <div class="bubble">本节目标说「能判断该选谁做 u」。但 LIATE 只是口诀，遇到 <code>\int x^3e^xdx</code> 按 LIATE 要分部三次，有没有更快判断的办法？</div>
+  </div>
+  <div class="turn ai">
+    <div class="who">AI</div>
+    <div class="bubble">有。**LIATE 不是判据，它是一条经验近似。** 真正的判据只有一句：**让求导后变简单的那个因子当 <code>u</code>。**
+
+对 <code>\int x^3e^xdx</code>：<code>x^3</code> 求导降次（<code>3x^2 \to 6x \to 6 \to 0</code>），<code>e^x</code> 积分不变。所以 <code>u=x^3</code>、<code>dv=e^xdx</code> 是对的——只是要做三次。
+
+**LIATE 在这里没选错，它只是不能帮你省步骤。** 想省步骤要用递推。</div>
+  </div>
+  <div class="turn me">
+    <div class="who">我</div>
+    <div class="bubble">那递推公式怎么来的？</div>
+  </div>
+  <div class="turn ai">
+    <div class="who">AI</div>
+    <div class="bubble">从分部积分直接推。令 <code>I_n=\int x^ne^xdx</code>，取 <code>u=x^n</code>、<code>dv=e^xdx</code>：
+
+<div class="fxmini">I_n = x^ne^x - n\int x^{n-1}e^xdx = x^ne^x - nI_{n-1}</div>
+
+边界是 <code>I_0 = e^x + C</code>。所以 <code>I_3 = x^3e^x - 3x^2e^x + 6xe^x - 6e^x + C</code>。
+
+**这就是「n 次分部」被压成一次递推的过程**——代价是要先认出它属于递推型。</div>
+  </div>
+  <div class="turn me">
+    <div class="who">我</div>
+    <div class="bubble">那 LIATE 到底什么时候会真的选错？</div>
+  </div>
+  <div class="turn ai">
+    <div class="who">AI</div>
+    <div class="bubble">当两个因子的「求导收益」接近时，LIATE 的字母序就没有信息量了。典型是 <code>\int e^x\sin x\,dx</code>（循环型）：三角和指数在 LIATE 里 T 在 E 前，但**选谁都行**，关键是两次保持一致。
+
+还有一类：<code>\int x\ln x\,dx</code>——对数在 L 最高，选 <code>u=\ln x</code> 是对的，但如果你按「多项式优先」的直觉选 <code>u=x</code> 就错了。**LIATE 在这类地方保护你。**</div>
+  </div></section>
+<div class="qfoot"><a class="nextbtn" href="#">继续追问 →</a></div>
+</div>
+
+</body></html>
