@@ -205,6 +205,49 @@ const bold = (h) => h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
  */
 const paragraphs = (html) =>
   html.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
+
+/**
+ * 段内的 markdown 列表。
+ *
+ * 【为什么必须支持】内容里写 `- 条目` / `1. 条目` 是很自然的事，
+ * 但 paragraphs() 只按空行分段——一整组列表会挤进同一个 <p>，
+ * 渲染出来是「1. 图形方法：… 2. 数值方法：…」连成一行的一坨文字。
+ * 7.3 / 7.5 / 7.8 三页都有这个问题，只是没人报。
+ *
+ * 【为什么在渲染器修，而不是逐条改内容】同一类写法会反复出现。
+ * 在渲染器修一次，以后所有内容都受益；改内容只是这一次。
+ */
+const LIST_ITEM = /^\s{0,3}(?:[-*+]|(\d+)[.)])\s+(.+)$/;
+const asList = (para) => {
+  const lines = para.split("\n");
+  if (lines.length < 2) return null;                 // 单行不是列表
+  const items = [];
+  let ordered = null;
+  for (const line of lines) {
+    const m = line.match(LIST_ITEM);
+    if (!m) return null;                             // 有一行不是列表项 → 整段不是列表
+    const isOrdered = m[1] !== undefined;
+    if (ordered === null) ordered = isOrdered;
+    else if (ordered !== isOrdered) return null;      // 混用有序/无序 → 不当列表处理
+    items.push(m[2]);
+  }
+  const tag = ordered ? "ol" : "ul";
+  return `<${tag} class="mlist">${items.map((t) => `<li>${t}</li>`).join("")}</${tag}>`;
+};
+/** 段落化：先看整段是不是列表，不是再当普通段落 */
+const blockify = (para) => {
+  const list = asList(para);
+  return list ? list : para.replace(/\n/g, " ");
+};
+/** 区块里的正文：分段 + 识别列表。cls 给普通段落加类名（如 sub） */
+const paras = (html, cls) =>
+  paragraphs(html)
+    .map((p) => {
+      const c = blockify(p);
+      if (c.startsWith("<ul") || c.startsWith("<ol")) return c;
+      return `<p${cls ? ` class="${cls}"` : ""}>${c}</p>`;
+    })
+    .join("");
 const rich = (t) => bold(inline(t));
 /** 段落级渲染：把 \n\n 拆成多个 <p> */
 /** 标题里的公式：用真 KaTeX 渲染（h2 的行高已在 CSS 里放宽） */
@@ -212,7 +255,7 @@ const hrich = (t) => bold(inline(String(t || "")));
 
 // ── 区块渲染 ──
 const RENDER = {
-  tip: (b) => `<div class="tip"><div class="lbl">${rich(b.label || "一句话")}</div>${paragraphs(rich(b.text)).map((p) => `<p>${p}</p>`).join("")}</div>`,
+  tip: (b) => `<div class="tip"><div class="lbl">${rich(b.label || "一句话")}</div>${paras(rich(b.text))}</div>`,
 
   formula: (b) => {
     // 一个 latex 字段里用 \qquad / \quad 并排写多个公式，在 390px 屏上必然
@@ -244,8 +287,8 @@ const RENDER = {
 
   why: (b) => `<section class="card">
       <div class="lbl">${rich(b.label || "为什么要它")}</div>
-      ${paragraphs(rich(b.text)).map((p) => `<p>${p}</p>`).join("")}
-      ${b.sub ? paragraphs(rich(b.sub)).map((p) => `<p class="sub">${p}</p>`).join("") : ""}
+      ${paras(rich(b.text))}
+      ${b.sub ? paras(rich(b.sub), "sub") : ""}
     </section>`,
 
   goals: (b) => `<section class="card">

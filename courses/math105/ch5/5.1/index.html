@@ -74,7 +74,20 @@ p:has(.katex),li:has(.katex){line-height:2.05}
   gap:var(--gap);max-width:var(--w-max);margin:0 auto;padding:0 30px 80px}
 
 /* ── 左栏 ── */
-.side{position:sticky;top:0;align-self:start;padding:44px 0 26px}
+/* 侧栏自身可滚动。
+ *
+ * 为什么必须：sticky 只固定位置，不会让超高的内容自己滚。
+ * 章节多起来（4 章 14 节）在 1180×820 这类横屏平板上会超出视口，
+ * 下面的章节永远滚不到。
+ *
+ * overscroll-behavior:contain 是关键 —— 不加的话鼠标停在侧栏滚到底后，
+ * 滚轮会「传染」给主页面，表现为「在侧栏滚，结果正文在动」。 */
+.side{position:sticky;top:0;align-self:start;padding:44px 0 26px;
+  max-height:100vh;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--line-hair) transparent}
+.side::-webkit-scrollbar{width:6px}
+.side::-webkit-scrollbar-thumb{background:var(--line-hair);border-radius:3px}
+.side::-webkit-scrollbar-track{background:transparent}
 .brand{font:800 20px/1 var(--round);display:flex;align-items:center;gap:8px;
   margin-bottom:24px;min-height:44px}  /* 44px 触屏最小点击区 */
 .dot{width:14px;height:14px;border-radius:50%;background:var(--primary);border:2px solid var(--line)}
@@ -101,7 +114,9 @@ h1{font:800 clamp(32px,4.2vw,50px)/1.25 var(--round);letter-spacing:-.03em;margi
 .pill.hi{background:var(--accent);color:#fff}
 
 /* ── 右栏 ── */
-.rail{position:sticky;top:0;align-self:start;padding:44px 0 26px}
+.rail{position:sticky;top:0;align-self:start;padding:44px 0 26px;
+  max-height:100vh;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--line-hair) transparent}
 .rail .box{background:#fff;border:2px solid var(--line);border-radius:var(--r);
   padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
 .rail h4{font:800 12.5px var(--sans);letter-spacing:.1em;margin:0 0 10px;color:var(--ink2)}
@@ -233,6 +248,20 @@ details[open] summary::before{content:"－ "}
 .nextbtn:hover{background:var(--primary-bg)}
 .nextbtn:active{background:var(--primary);transform:translate(2px,2px);
   box-shadow:2px 2px 0 var(--line)}
+
+/* ══ 段内列表 ══
+   内容里写 `- 条目` / `1. 条目`，构建器会转成 mlist 列表。
+   不用默认 list-style：圆点要在缩进里、和正文左缘对齐，
+   默认的 40px padding 会让列表看起来比正文缩进一大截。 */
+.mlist{margin:10px 0 10px 2px;padding-left:22px;list-style:none}
+.mlist li{position:relative;margin:8px 0;line-height:1.85}
+.mlist li::before{position:absolute;left:-16px;color:var(--accent);font-weight:800}
+ul.mlist li::before{content:"·";font-size:1.3em;top:-2px}
+ol.mlist{counter-reset:ml}
+ol.mlist li{counter-increment:ml}
+ol.mlist li::before{content:counter(ml) ".";top:0;font-size:.92em}
+/* 深色模式继承正文色即可，只调圆点色 */
+.xa-night .mlist li::before{color:var(--accent)}
 
 /* ══ 长公式独立成行 ══
    用 span + display:block 实现：span 在 p 内合法，div 会破坏 DOM */
