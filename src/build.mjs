@@ -207,6 +207,51 @@ const paragraphs = (html) =>
   html.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
 
 /**
+ * 内容体检：两类「静默损坏」，页面不报错、只是难看，肉眼也容易漏。
+ *
+ * 【1. 被 JSON 吃掉的反斜杠】
+ * JSON 里 `\right` 少了反斜杠就退化成 `\r` + "ight"，
+ * 解析时 \r 变成回车符，KaTeX 拿到的是 `\rightight` 这种残骸。
+ * 表现是「公式解析失败」或更糟——悄悄渲染错。
+ *
+ * 【2. 单星号斜体】
+ * 渲染器只认 `**加粗**`，不认 `*斜体*`。
+ * 写成 `*一条*` 会原样显示星号。这类错误散落在长文里极难用眼睛找。
+ */
+const auditText = (course, chapter, section, content) => {
+  const problems = [];
+  const CTRL = /[\x00-\x08\x0b\x0c\x0e-\x1f]/;
+  const walk = (v, where) => {
+    if (typeof v === "string") {
+      // 纯数学字段整个都是公式，星号是合法的（$x_i^{*}$）
+      if (/\b(latex|latex2|answerLatex)$/.test(where)) return;
+      if (CTRL.test(v)) {
+        const m = v.match(/[\x00-\x08\x0b\x0c\x0e-\x1f]/);
+        const i = v.search(CTRL);
+        problems.push(`${where} 含控制字符 ${JSON.stringify(m[0])}（多半是 \\r/\\t 被当成转义吃掉了）: ...${v.slice(Math.max(0, i - 14), i + 14)}...`);
+      }
+      // 单星号：先剥掉 $...$ 数学段（$x_i^{*}$ 里的星号是合法的），
+      // 再剥掉 ** 加粗，还剩下 * 才是漏写的斜体。
+      const prose = v.replace(/\$\$[\s\S]*?\$\$/g, "").replace(/\$[^$]*\$/g, "").replace(/\*\*/g, "");
+      if (prose.includes("*")) {
+        const i = prose.indexOf("*");
+        problems.push(`${where} 里有单星号（渲染器只认 **加粗**）: ...${prose.slice(Math.max(0, i - 14), i + 14)}...`);
+      }
+      return;
+    }
+    if (Array.isArray(v)) return v.forEach((x, j) => walk(x, `${where}[${j}]`));
+    if (v && typeof v === "object") return Object.keys(v).forEach((k) => walk(v[k], `${where}.${k}`));
+  };
+  walk(content.blocks, "blocks");
+  if (problems.length) {
+    console.error(`✘ ${course.id}/${chapter.id}/${section.id} 内容体检失败：`);
+    problems.slice(0, 8).forEach((p) => console.error("   " + p));
+    process.exitCode = 1;
+  }
+  return problems.length;
+};
+
+/**
  * 段内的 markdown 列表。
  *
  * 【为什么必须支持】内容里写 `- 条目` / `1. 条目` 是很自然的事，
@@ -831,6 +876,7 @@ for (const course of courses) {
 
       if (fs.existsSync(cPath)) {
         const content = JSON.parse(fs.readFileSync(cPath, "utf8"));
+        auditText(course, ch, sec, content);
         fs.writeFileSync(path.join(dir, "index.html"), sectionPage(course, ch, sec, content, prev, next));
         const f = flat.find((x) => x.courseId === course.id && x.section.id === sec.id);
         if (f) f.hasContent = true;
