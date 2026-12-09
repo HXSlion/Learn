@@ -138,8 +138,12 @@ const KATEX_CSS = fs.existsSync(KATEX_INLINE)
 //   2. 内容里出现双反斜杠（JSON 转义写错，KaTeX 会当成换行，公式从中间断开）
 const badTex = [];
 const doubleBs = [];
+// 【为什么不能一律拦 \\】
+// LaTeX 里 \\ 是合法的「换行」，分段函数 `\begin{cases}...\\ ...\end{cases}` 就靠它。
+// 真正写错的是「本意是 \命令，多打了一个反斜杠」——表现是 \\ 后面紧跟英文字母
+// （\\right、\\frac 这类）。所以只拦「\\ + 字母」，不拦 \\ + 空格 / 符号 / 矩阵分隔符。
 const K = (s, display) => {
-  if (/\\\\/.test(String(s))) doubleBs.push(String(s).slice(0, 60));
+  if (/\\\\[a-zA-Z]/.test(String(s))) doubleBs.push(String(s).slice(0, 60));
   try {
     return katex.renderToString(s, { displayMode: !!display, throwOnError: true, output: "html", strict: false });
   } catch (e) {
@@ -263,26 +267,55 @@ const auditText = (course, chapter, section, content) => {
  * 在渲染器修一次，以后所有内容都受益；改内容只是这一次。
  */
 const LIST_ITEM = /^\s{0,3}(?:[-*+]|(\d+)[.)])\s+(.+)$/;
+/**
+ * 把一段拆成「引导句 + 列表」。
+ *
+ * 【为什么不能只认「整段都是列表项」】
+ * 内容里最自然的写法是：
+ *
+ *   这条定理适用于绝大多数组合：
+ *
+ *   - 多项式：…
+ *   - 有理式：…
+ *
+ * 但写成连续行时（中间没有空行），整段就成了「一句引导 + 三行条目」。
+ * 上一版要求「每一行都是列表项」，于是引导句一出现就整段放弃，
+ * 三个条目被空格连成一长条文字——**列表完全失效，而且不报错**。
+ *
+ * 现在改成：**从第一行列表项开始，把后面连续的同类列表项收成列表**，
+ * 前面的行作为普通段落保留。
+ */
 const asList = (para) => {
-  const lines = para.split("\n");
-  if (lines.length < 2) return null;                 // 单行不是列表
+  const lines = para.split("\n").filter((l) => l.trim() !== "");
+  const firstItem = lines.findIndex((l) => LIST_ITEM.test(l));
+  if (firstItem < 0) {
+    return { lead: para.replace(/\n/g, " "), list: null };
+  }
   const items = [];
   let ordered = null;
-  for (const line of lines) {
-    const m = line.match(LIST_ITEM);
-    if (!m) return null;                             // 有一行不是列表项 → 整段不是列表
+  let end = firstItem;
+  for (let i = firstItem; i < lines.length; i++) {
+    const m = lines[i].match(LIST_ITEM);
+    if (!m) break;                                   // 列表到此为止
     const isOrdered = m[1] !== undefined;
     if (ordered === null) ordered = isOrdered;
-    else if (ordered !== isOrdered) return null;      // 混用有序/无序 → 不当列表处理
+    else if (ordered !== isOrdered) break;           // 有序/无序混用 → 切分
     items.push(m[2]);
+    end = i;
   }
   const tag = ordered ? "ol" : "ul";
-  return `<${tag} class="mlist">${items.map((t) => `<li>${t}</li>`).join("")}</${tag}>`;
+  const lead = lines.slice(0, firstItem).join(" ").trim();
+  const rest = lines.slice(end + 1).join(" ").trim();
+  return {
+    lead,
+    list: `<${tag} class="mlist">${items.map((t) => `<li>${t}</li>`).join("")}</${tag}>${rest ? " " + rest : ""}`,
+  };
 };
-/** 段落化：先看整段是不是列表，不是再当普通段落 */
+/** 段落化：引导句（如有）+ 列表（如有） */
 const blockify = (para) => {
-  const list = asList(para);
-  return list ? list : para.replace(/\n/g, " ");
+  const { lead, list } = asList(para);
+  if (!list) return lead;                            // 整段没有列表项
+  return lead ? `${lead} ${list}` : list;
 };
 /** 区块里的正文：分段 + 识别列表。cls 给普通段落加类名（如 sub） */
 const paras = (html, cls) =>
