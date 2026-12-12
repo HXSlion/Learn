@@ -1,0 +1,230 @@
+/* ============================================================
+   Learn · 实时数学艺术画布引擎（纯原生 Canvas 2D · 零依赖 · 60fps）
+   - 供多课程首页（学科展台）与课程主页（Hero 封面）共享
+   - 自动响应 6 套白昼/夜读主题与三档动效开关（data-motion="off" 时静帧省电）
+   ============================================================ */
+
+export const LIVING_CANVAS_JS = `
+function createLivingMathCanvas(canvas, getState){
+  if(!canvas) return {redraw:function(){}};
+  var ctx=canvas.getContext("2d");
+  var mx=0.5, my=0.5, tx=0.5, ty=0.5;
+  var t=0, raf=null;
+
+  function palette(c){
+    var night=document.body.classList.contains("xa-night");
+    var cs=getComputedStyle(document.body);
+    var accent=cs.getPropertyValue("--accent").trim()||(night?"#B69BD9":"#15776F");
+    var primary=cs.getPropertyValue("--primary").trim()||(night?"#F6C177":"#FF6A3D");
+    return {
+      night:night,
+      main:night?(c.nightColor||accent):(c.color||accent),
+      accent:primary,
+      ink:cs.getPropertyValue("--ink").trim()||(night?"#E6DFCE":"#1D1B3A"),
+      ink2:cs.getPropertyValue("--ink2").trim()||(night?"#9C93AE":"#5D5A82"),
+      hi:accent
+    };
+  }
+
+  function resize(){
+    var host=canvas.parentElement;
+    if(!host) return {w:600,h:400};
+    var r=host.getBoundingClientRect();
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    var w=Math.max(10,Math.floor(r.width));
+    var h=Math.max(10,Math.floor(r.height));
+    if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){
+      canvas.width=Math.floor(w*dpr);
+      canvas.height=Math.floor(h*dpr);
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    return {w:w,h:h};
+  }
+
+  function drawCalculus(w,h,p,time){
+    var ox=w*0.44, aw=w*0.54, cy=h*0.54;
+    ctx.lineWidth=1.25;
+    for(var gx=ox;gx<w-16;gx+=28){
+      for(var gy=26;gy<h-26;gy+=28){
+        var nx=(gx-ox)/Math.max(1,aw)*4.2;
+        var ny=(cy-gy)/Math.max(1,h)*3.2;
+        var slope=Math.cos(nx+time*0.45)*0.95 - ny*0.32 + (mx-0.5)*0.4;
+        var ang=Math.atan(slope);
+        var len=7.5;
+        var dx=Math.cos(ang)*len, dy=-Math.sin(ang)*len;
+        ctx.strokeStyle=p.ink2;
+        ctx.globalAlpha=p.night?0.24:0.20;
+        ctx.beginPath();ctx.moveTo(gx-dx,gy-dy);ctx.lineTo(gx+dx,gy+dy);ctx.stroke();
+      }
+    }
+    var curveY=function(u){
+      return cy - Math.sin(u*3.6 + time*0.65)*h*0.19 - Math.cos(u*1.8 - time*0.3)*h*0.08;
+    };
+    var baseY=h*0.76;
+    var cols=16, cw=aw/cols;
+    for(var i=0;i<cols;i++){
+      var u=(i+0.5)/cols;
+      var yv=curveY(u);
+      var rx=ox+i*cw;
+      ctx.fillStyle=p.hi;ctx.globalAlpha=p.night?0.13:0.10;
+      ctx.fillRect(rx+2,Math.min(yv,baseY),cw-4,Math.abs(baseY-yv));
+      ctx.strokeStyle=p.hi;ctx.globalAlpha=p.night?0.34:0.26;ctx.lineWidth=1;
+      ctx.strokeRect(rx+2,Math.min(yv,baseY),cw-4,Math.abs(baseY-yv));
+    }
+    ctx.globalAlpha=0.92;ctx.strokeStyle=p.hi;ctx.lineWidth=3;
+    ctx.beginPath();
+    for(var s=0;s<=1.01;s+=0.015){
+      var px=ox+s*aw, py=curveY(s);
+      if(s===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    var tu=Math.max(0.12,Math.min(0.88,0.22+mx*0.58));
+    var tpx=ox+tu*aw, tpy=curveY(tu);
+    var du=0.01;
+    var dy=(curveY(tu+du)-curveY(tu-du))/(2*du*aw);
+    var tlen=68;
+    ctx.strokeStyle=p.accent;ctx.lineWidth=2.2;ctx.globalAlpha=0.9;
+    ctx.beginPath();ctx.moveTo(tpx-tlen,tpy-dy*tlen);ctx.lineTo(tpx+tlen,tpy+dy*tlen);ctx.stroke();
+    ctx.fillStyle=p.accent;ctx.strokeStyle=p.ink;ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(tpx,tpy,5.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+
+  function drawLinalg(w,h,p,time){
+    var cx=w*0.72, cy=h*0.52;
+    var shear=0.38*Math.sin(time*0.7)+(mx-0.5)*0.42;
+    var stretch=1.18+0.14*Math.cos(time*0.6)+(my-0.5)*0.2;
+    var unit=Math.min(w,h)*0.11;
+    var xf=function(x,y){
+      return {x:cx+(x*stretch+y*shear)*unit, y:cy-(x*shear*0.7+y*(1/stretch+0.15))*unit};
+    };
+    ctx.lineWidth=1.15;
+    for(var i=-4;i<=4;i++){
+      ctx.strokeStyle=i===0?p.ink:p.hi;
+      ctx.globalAlpha=i===0?(p.night?0.45:0.35):(p.night?0.22:0.18);
+      var a=xf(i,-4), b=xf(i,4);
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      var c1=xf(-4,i), d1=xf(4,i);
+      ctx.beginPath();ctx.moveTo(c1.x,c1.y);ctx.lineTo(d1.x,d1.y);ctx.stroke();
+    }
+    ctx.strokeStyle=p.hi;ctx.lineWidth=2.4;ctx.globalAlpha=0.85;
+    ctx.beginPath();
+    for(var ang=0;ang<=Math.PI*2+0.08;ang+=0.08){
+      var pt=xf(Math.cos(ang)*1.8,Math.sin(ang)*1.8);
+      if(ang===0) ctx.moveTo(pt.x,pt.y); else ctx.lineTo(pt.x,pt.y);
+    }
+    ctx.closePath();ctx.stroke();
+    var e1=xf(2.4,0.4), e2=xf(-0.4,2.2);
+    function vec(end,col){
+      ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=3;ctx.globalAlpha=0.95;
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(end.x,end.y);ctx.stroke();
+      ctx.beginPath();ctx.arc(end.x,end.y,5,0,Math.PI*2);ctx.fill();
+    }
+    vec(e1,p.accent);vec(e2,p.hi);
+    ctx.globalAlpha=1;
+  }
+
+  function drawProb(w,h,p,time){
+    var ox=w*0.42, aw=w*0.56, baseY=h*0.78;
+    var curves=[
+      {mu:0.36+Math.sin(time*0.5)*0.04, sig:0.13, amp:0.46, col:p.hi, fill:0.15},
+      {mu:0.56+(mx-0.5)*0.12, sig:0.16, amp:0.38, col:p.accent, fill:0.14},
+      {mu:0.72-Math.cos(time*0.4)*0.03, sig:0.11, amp:0.30, col:p.ink2, fill:0.08}
+    ];
+    ctx.strokeStyle=p.ink2;ctx.globalAlpha=0.3;ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(ox,baseY);ctx.lineTo(ox+aw,baseY);ctx.stroke();
+    curves.forEach(function(cv){
+      ctx.beginPath();ctx.moveTo(ox,baseY);
+      for(var s=0;s<=1.01;s+=0.012){
+        var z=(s-cv.mu)/cv.sig;
+        var y=baseY - Math.exp(-0.5*z*z)*h*cv.amp;
+        ctx.lineTo(ox+s*aw,y);
+      }
+      ctx.lineTo(ox+aw,baseY);ctx.closePath();
+      ctx.fillStyle=cv.col;ctx.globalAlpha=p.night?cv.fill*1.35:cv.fill;ctx.fill();
+      ctx.strokeStyle=cv.col;ctx.globalAlpha=0.88;ctx.lineWidth=2.5;ctx.stroke();
+    });
+    ctx.globalAlpha=1;
+  }
+
+  function drawAlgo(w,h,p,time){
+    var ox=w*0.44, aw=w*0.52;
+    var nodes=[
+      {x:0.50,y:0.18},{x:0.26,y:0.42},{x:0.74,y:0.40},
+      {x:0.14,y:0.72},{x:0.40,y:0.70},{x:0.62,y:0.74},{x:0.88,y:0.68},
+      {x:0.50,y:0.50}
+    ].map(function(n,i){
+      return {
+        x:ox+n.x*aw + Math.sin(time*0.7+i)*4 + (mx-0.5)*10*(i%2?1:-1),
+        y:h*n.y + Math.cos(time*0.6+i)*4 + (my-0.5)*8
+      };
+    });
+    var edges=[[0,1],[0,2],[1,3],[1,4],[2,5],[2,6],[1,7],[7,2],[7,4],[7,5],[4,5]];
+    var path=[0,1,7,5];
+    ctx.strokeStyle=p.ink2;ctx.lineWidth=1.6;ctx.globalAlpha=p.night?0.36:0.28;
+    edges.forEach(function(e){
+      ctx.beginPath();ctx.moveTo(nodes[e[0]].x,nodes[e[0]].y);ctx.lineTo(nodes[e[1]].x,nodes[e[1]].y);ctx.stroke();
+    });
+    ctx.strokeStyle=p.hi;ctx.lineWidth=2.8;ctx.globalAlpha=0.88;
+    for(var i=0;i<path.length-1;i++){
+      var a=nodes[path[i]], b=nodes[path[i+1]];
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }
+    var segCount=path.length-1;
+    var prog=(time*0.55)%segCount;
+    var si=Math.floor(prog), frac=prog-si;
+    var pa=nodes[path[si]], pb=nodes[path[si+1]];
+    var lx=pa.x+(pb.x-pa.x)*frac, ly=pa.y+(pb.y-pa.y)*frac;
+    ctx.fillStyle=p.accent;ctx.globalAlpha=0.95;
+    ctx.beginPath();ctx.arc(lx,ly,5.5,0,Math.PI*2);ctx.fill();
+    nodes.forEach(function(n,idx){
+      var onPath=path.indexOf(idx)>=0;
+      ctx.fillStyle=p.night?"#221E2E":"#FFF7E8";
+      ctx.strokeStyle=onPath?p.hi:p.ink2;
+      ctx.lineWidth=onPath?2.6:1.8;ctx.globalAlpha=1;
+      ctx.beginPath();ctx.arc(n.x,n.y,onPath?8:6,0,Math.PI*2);ctx.fill();ctx.stroke();
+    });
+  }
+
+  function frame(){
+    var st=getState();
+    var dim=resize();
+    ctx.clearRect(0,0,dim.w,dim.h);
+    mx+=(tx-mx)*0.08;my+=(ty-my)*0.08;
+    var p=palette(st.course||{});
+    var m=(st.course&&st.course.canvasMode)||"calculus";
+    if(m==="linalg") drawLinalg(dim.w,dim.h,p,t);
+    else if(m==="prob") drawProb(dim.w,dim.h,p,t);
+    else if(m==="algo") drawAlgo(dim.w,dim.h,p,t);
+    else drawCalculus(dim.w,dim.h,p,t);
+  }
+
+  function loop(){
+    if(document.hidden){raf=null;return;}
+    var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
+      (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+    if(!reduced) t+=0.016;
+    frame();
+    if(!reduced) raf=requestAnimationFrame(loop);
+    else raf=null;
+  }
+
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden && !raf) loop();
+  });
+
+  var host=canvas.parentElement;
+  if(host){
+    host.addEventListener("pointermove",function(e){
+      var r=host.getBoundingClientRect();
+      tx=Math.max(0,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width)));
+      ty=Math.max(0,Math.min(1,(e.clientY-r.top)/Math.max(1,r.height)));
+    });
+    host.addEventListener("pointerleave",function(){tx=0.5;ty=0.5;});
+  }
+  window.addEventListener("resize",frame);
+  document.addEventListener("lab:theme",frame);
+  loop();
+  return {redraw:function(){frame();if(!raf) loop();}};
+}
+`;

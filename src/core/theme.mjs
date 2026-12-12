@@ -1,0 +1,239 @@
+/* ============================================================
+   Learn · 昼夜与 6 护眼主题引擎（Theme Engine）
+   - 首屏防闪白早注脚本（EARLY_HYDRATE_SCRIPT）
+   - 白昼默认主题 + 夜读默认主题独立绑定
+   - 850ms 柔雾幕布 / 680ms 交叉溶解 View Transition
+   - 过渡期点击/滚轮/按键自动 skipTransition() + elementFromPoint 穿透放行
+   ============================================================ */
+
+import { IC_RUNTIME_JS } from "./icons.mjs";
+import { EYE_PALETTES, STORE_RUNTIME_JS } from "./store.mjs";
+
+export const EARLY_HYDRATE_SCRIPT = `<script>try{var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(p==="rose"||p==="nord"||p==="dusk"||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>`;
+
+export const THEME_RUNTIME_JS = `
+${IC_RUNTIME_JS}
+${STORE_RUNTIME_JS}
+(function(){
+  var KEY="learn-theme";
+  var PKEY="learn-palette";
+  var DAY_KEY="learn-last-day";
+  var NIGHT_KEY="learn-last-night";
+  var READ_KEY="learn-reading";
+  var PALS=${JSON.stringify(EYE_PALETTES)};
+
+  function findPal(id){return PALS.find(function(p){return p.id===id;})||PALS[0];}
+  function getDayPal(){
+    try{var s=localStorage.getItem(DAY_KEY);if(s && findPal(s).mode==="day") return s;}catch(e){}
+    return "paper";
+  }
+  function getNightPal(){
+    try{var s=localStorage.getItem(NIGHT_KEY);if(s && findPal(s).mode==="night") return s;}catch(e){}
+    return "rose";
+  }
+  function getMode(){
+    return document.body.classList.contains("xa-night")?"night":"day";
+  }
+  function currentPalette(){
+    var cur=document.body.getAttribute("data-palette");
+    if(cur) return findPal(cur);
+    return getMode()==="night"?findPal(getNightPal()):findPal(getDayPal());
+  }
+  function getReading(){
+    return window.LearnStore ? window.LearnStore.getReading() : {fs:"16px",w:"780px",lh:"1.85"};
+  }
+  function applyReading(r){
+    var root=document.documentElement;
+    root.style.setProperty("--read-fs",r.fs);
+    root.style.setProperty("--read-max",r.w);
+    root.style.setProperty("--read-lh",r.lh);
+  }
+  function paint(){
+    var pal=currentPalette();
+    var on=pal.mode==="night";
+    var dayPal=findPal(getDayPal());
+    var nightPal=findPal(getNightPal());
+    document.querySelectorAll("[data-lab-theme],[data-theme-toggle]").forEach(function(b){
+      b.setAttribute("aria-pressed",on?"true":"false");
+      b.innerHTML=(on?window.__learnIcon("sun")+"<span>白昼</span>":window.__learnIcon("moon")+"<span>夜读</span>");
+      b.setAttribute("aria-label",on?"切换到白昼默认主题："+dayPal.name:"切换到夜读默认主题："+nightPal.name);
+    });
+    document.querySelectorAll("[data-set-palette]").forEach(function(b){
+      var match=b.getAttribute("data-set-palette")===pal.id;
+      b.classList.toggle("is-on",match);
+      b.setAttribute("aria-pressed",match?"true":"false");
+    });
+    document.querySelectorAll("[data-bind-day]").forEach(function(b){
+      var match=b.getAttribute("data-bind-day")===dayPal.id;
+      b.classList.toggle("is-bound",match);
+      b.setAttribute("aria-pressed",match?"true":"false");
+    });
+    document.querySelectorAll("[data-bind-night]").forEach(function(b){
+      var match=b.getAttribute("data-bind-night")===nightPal.id;
+      b.classList.toggle("is-bound",match);
+      b.setAttribute("aria-pressed",match?"true":"false");
+    });
+  }
+  window.__learnToast=window.__labToast=function(msg){
+    var t=document.querySelector(".lab-toast");
+    if(!t){t=document.createElement("div");t.className="lab-toast";document.body.appendChild(t);}
+    t.textContent=msg;
+    t.classList.add("on");
+    clearTimeout(t._h);
+    t._h=setTimeout(function(){t.classList.remove("on");},1800);
+  };
+
+  var activeVt=null;
+  var vtAttr="";
+  function clearActiveVt(){
+    if(!activeVt) return false;
+    var vt=activeVt;
+    activeVt=null;
+    try{if(vt.skipTransition) vt.skipTransition();}catch(e){}
+    if(vtAttr){document.documentElement.removeAttribute(vtAttr);vtAttr="";}
+    document.documentElement.classList.remove("is-theme-snap");
+    return true;
+  }
+  /* 昼夜过渡期间允许随时点击/滚轮/按键，立即收尾动画并放行交互 */
+  window.addEventListener("pointerdown",function(e){
+    if(!activeVt) return;
+    var wasRoot=(e.target===document.documentElement || e.target===document.body);
+    clearActiveVt();
+    if(wasRoot && typeof e.clientX==="number"){
+      var under=document.elementFromPoint(e.clientX,e.clientY);
+      var hit=under && under.closest && under.closest("button,a,input,select,textarea,label,summary,[role='button'],[role='tab'],[role='switch']");
+      if(hit){
+        setTimeout(function(){
+          if(hit.tagName==="INPUT" || hit.tagName==="TEXTAREA" || hit.tagName==="SELECT"){
+            try{hit.focus();}catch(err){}
+          }
+          if(typeof hit.click==="function") hit.click();
+        },0);
+      }
+    }
+  },true);
+  window.addEventListener("wheel",function(){if(activeVt) clearActiveVt();},{passive:true,capture:true});
+  window.addEventListener("keydown",function(){if(activeVt) clearActiveVt();},true);
+
+  window.__learnSetPalette=window.__labSetPalette=function(palId, triggerBtn, ev, opts){
+    var pal=findPal(palId);
+    var isNight=pal.mode==="night";
+    var motion=window.__labMotionMode?window.__labMotionMode():"snappy";
+    var mPrefs=window.__labMotionPrefs?window.__labMotionPrefs():{radial:true};
+    var canVt=!!document.startViewTransition && motion!=="off" && !(opts&&opts.instant);
+    var useRadial=canVt && mPrefs.radial;
+    var useFade=canVt && !mPrefs.radial;
+    var root=document.documentElement;
+    if(clearActiveVt()){
+      useRadial=false;
+      useFade=false;
+    }
+    var apply=function(){
+      root.classList.add("is-theme-snap");
+      document.body.setAttribute("data-palette",pal.id);
+      document.body.classList.toggle("xa-night",isNight);
+      try{
+        localStorage.setItem(PKEY,pal.id);
+        localStorage.setItem(KEY,isNight?"night":"day");
+        if(!(opts && opts.keepBinding)){
+          localStorage.setItem(isNight?NIGHT_KEY:DAY_KEY,pal.id);
+        }
+      }catch(e){}
+      paint();
+      document.dispatchEvent(new CustomEvent("lab:theme",{detail:{night:isNight,palette:pal.id,dayDefault:getDayPal(),nightDefault:getNightPal()}}));
+      void root.offsetWidth;
+    };
+    function finishSnap(){
+      requestAnimationFrame(function(){root.classList.remove("is-theme-snap");});
+    }
+    function wireVt(vt, attr){
+      activeVt=vt;
+      vtAttr=attr;
+      if(vt && vt.ready && vt.ready.catch) vt.ready.catch(function(){});
+      if(vt && vt.finished){
+        vt.finished.catch(function(){}).finally(function(){
+          if(activeVt===vt){activeVt=null;vtAttr="";}
+          root.removeAttribute(attr);
+          finishSnap();
+        });
+      }else{
+        activeVt=null;vtAttr="";
+        root.removeAttribute(attr);
+        finishSnap();
+      }
+    }
+    if(useRadial){
+      root.removeAttribute("data-vt-fade");
+      root.setAttribute("data-vt-radial","on");
+      try{
+        wireVt(document.startViewTransition(apply),"data-vt-radial");
+      }catch(e){activeVt=null;root.removeAttribute("data-vt-radial");apply();finishSnap();}
+    }else if(useFade){
+      root.removeAttribute("data-vt-radial");
+      root.setAttribute("data-vt-fade","on");
+      try{
+        wireVt(document.startViewTransition(apply),"data-vt-fade");
+      }catch(e){activeVt=null;root.removeAttribute("data-vt-fade");apply();finishSnap();}
+    }else{
+      apply();
+      finishSnap();
+    }
+  };
+
+  function toggleDayNight(triggerBtn, ev){
+    var isNight=getMode()==="night";
+    var nextId=isNight?getDayPal():getNightPal();
+    window.__learnSetPalette(nextId,triggerBtn,ev,{keepBinding:true});
+  }
+
+  window.__learnThemeApi=window.__labThemeApi={
+    palettes:PALS,
+    find:findPal,
+    getMode:getMode,
+    currentPalette:currentPalette,
+    getDayDefault:getDayPal,
+    getNightDefault:getNightPal,
+    setDayDefault:function(id,btn,ev){
+      if(findPal(id).mode!=="day") return;
+      try{localStorage.setItem(DAY_KEY,id);}catch(e){}
+      if(getMode()==="day") window.__learnSetPalette(id,btn,ev);
+      else{paint();document.dispatchEvent(new CustomEvent("lab:theme",{detail:{night:true,palette:currentPalette().id,dayDefault:id,nightDefault:getNightPal()}}));}
+    },
+    setNightDefault:function(id,btn,ev){
+      if(findPal(id).mode!=="night") return;
+      try{localStorage.setItem(NIGHT_KEY,id);}catch(e){}
+      if(getMode()==="night") window.__learnSetPalette(id,btn,ev);
+      else{paint();document.dispatchEvent(new CustomEvent("lab:theme",{detail:{night:false,palette:currentPalette().id,dayDefault:getDayPal(),nightDefault:id}}));}
+    },
+    setMode:function(mode,btn,ev){
+      var target=mode==="night"?getNightPal():getDayPal();
+      window.__learnSetPalette(target,btn,ev,{keepBinding:true});
+    },
+    toggleDayNight:toggleDayNight,
+    getReading:getReading,
+    setReading:function(patch){
+      var next=window.LearnStore ? window.LearnStore.setReading(patch) : Object.assign(getReading(),patch||{});
+      applyReading(next);
+      document.dispatchEvent(new CustomEvent("lab:reading",{detail:next}));
+      return next;
+    }
+  };
+
+  applyReading(getReading());
+
+  document.addEventListener("click",function(e){
+    var setLink=e.target.closest&&e.target.closest("[data-open-settings]");
+    if(setLink && !/settings\.html$/i.test(location.pathname) && !/plugin-guide\.html$/i.test(location.pathname)){
+      try{sessionStorage.setItem("learn-settings-return",location.href);}catch(err){}
+    }
+    var sp=e.target.closest&&e.target.closest("[data-set-palette]");
+    if(sp){
+      window.__learnSetPalette(sp.getAttribute("data-set-palette"),sp,e);
+      return;
+    }
+    var b=e.target.closest&&e.target.closest("[data-lab-theme],[data-theme-toggle]");
+    if(b) toggleDayNight(b, e);
+  });
+  paint();
+})();
+`;

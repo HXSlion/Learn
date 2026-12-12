@@ -6,7 +6,7 @@
 
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
-  font:16px/1.9 var(--sans);-webkit-font-smoothing:antialiased;
+  font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
   line-break:strict;
   text-wrap:pretty;
@@ -29,9 +29,10 @@ p:has(.katex),li:has(.katex){line-height:2.05}
  *
  * overscroll-behavior:contain 是关键 —— 不加的话鼠标停在侧栏滚到底后，
  * 滚轮会「传染」给主页面，表现为「在侧栏滚，结果正文在动」。 */
-.side{position:sticky;top:0;align-self:start;padding:44px 0 26px;
-  max-height:100vh;overflow-y:auto;overscroll-behavior:contain;
+.side{position:sticky;top:0;align-self:start;padding:44px 12px 26px 2px;
+  max-height:100vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
   scrollbar-width:thin;scrollbar-color:var(--line-hair) transparent}
+body.has-topbar .side{top:var(--topbar-h,56px);max-height:calc(100vh - var(--topbar-h,56px));padding:26px 12px 26px 2px}
 .side::-webkit-scrollbar{width:6px}
 .side::-webkit-scrollbar-thumb{background:var(--line-hair);border-radius:3px}
 .side::-webkit-scrollbar-track{background:transparent}
@@ -42,32 +43,35 @@ p:has(.katex),li:has(.katex){line-height:2.05}
 .tree{list-style:none;margin:0;padding:0;font-size:14px}
 .tree a{display:block;padding:7px 10px;border-radius:10px;color:var(--ink2);
   text-decoration:none;border:2px solid transparent}
-.tree a:hover{background:#fff;border-color:var(--line);color:var(--ink)}
-.tree .cur a{background:#fff;border-color:var(--line);color:var(--ink);
+.tree a:hover{background:var(--card);border-color:var(--line);color:var(--ink)}
+.tree .cur a{background:var(--card);border-color:var(--line);color:var(--ink);
   font-weight:700;box-shadow:var(--shadow)}
 .tree .cur a::before{content:"";display:inline-block;width:6px;height:15px;
   background:var(--primary);border-radius:3px;margin-right:9px;vertical-align:-2px}
 
 /* ── 主栏 ── */
 main{padding-top:42px;min-width:0}
+body.has-topbar main{padding-top:26px}
+.app > main{width:100%;max-width:var(--read-max,780px);justify-self:center}
 .crumb{display:flex;gap:6px;font-size:13.5px;color:var(--ink2);margin-bottom:16px}
 .crumb b{color:var(--ink)}
 h1{font:800 clamp(32px,4.2vw,50px)/1.25 var(--round);letter-spacing:-.03em;margin:0 0 6px}
 .en{font:700 15px var(--sans);color:var(--accent);letter-spacing:.04em;margin-bottom:14px}
-.dek{font-size:17px;color:var(--ink2);max-width:38em;margin:0 0 22px;line-height:1.8}
+.dek{font-size:1.06em;color:var(--ink2);max-width:38em;margin:0 0 22px;line-height:var(--read-lh,1.8)}
 .meta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px}
 .pill{border:2px solid var(--line);border-radius:999px;padding:4px 14px;
-  font-size:13.5px;font-weight:700;background:#fff}
-.pill.hi{background:var(--accent);color:#fff}
+  font-size:13.5px;font-weight:700;background:var(--card);color:var(--ink)}
+.pill.hi{background:var(--accent);color:var(--on-accent)}
 
 /* ── 右栏 ── */
-.rail{position:sticky;top:0;align-self:start;padding:44px 0 26px;
-  max-height:100vh;overflow-y:auto;overscroll-behavior:contain;
+.rail{position:sticky;top:0;align-self:start;padding:44px 12px 26px 2px;
+  max-height:100vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
   scrollbar-width:thin;scrollbar-color:var(--line-hair) transparent}
-.rail .box{background:#fff;border:2px solid var(--line);border-radius:var(--r);
+body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--topbar-h,56px));padding:26px 12px 26px 2px}
+.rail .box{background:var(--card);border:2px solid var(--line);border-radius:var(--r);
   padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
 .rail h4{font:800 12.5px var(--sans);letter-spacing:.1em;margin:0 0 10px;color:var(--ink2)}
-.prog{height:12px;border:2px solid var(--line);border-radius:999px;background:#fff;overflow:hidden}
+.prog{height:12px;border:2px solid var(--line);border-radius:999px;background:var(--card);overflow:hidden}
 .prog i{display:block;height:100%;width:38%;background:var(--accent)}
 .rail .row{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;color:var(--ink2)}
 .rail .row b{color:var(--ink)}
@@ -80,12 +84,12 @@ h1{font:800 clamp(32px,4.2vw,50px)/1.25 var(--round);letter-spacing:-.03em;margi
 @media (max-width:860px){
   /* minmax(0,1fr) 而不是 1fr：1fr 的 min-width 是 auto，
      内容比屏幕宽时网格会被撑破，整页横向溢出 */
-  /* 左右都留 28：卡片右缘 390-28=362，右侧给书签 28 的位置；
-     卡片左缘也是 28，左移 28 之后到 0，正好不出屏。
-     左右对称比单边加宽更好看，代价是正文每行少 20px。 */
-  .app{grid-template-columns:minmax(0,1fr);gap:0;padding:0 28px 60px}
+  /* 左右留 20px：既给折页纸耳（right:-10px + 2px 阴影）留出充足余量，又让手机端正文更舒展 */
+  .app{grid-template-columns:minmax(0,1fr);gap:0;padding:0 20px 60px}
   main{min-width:0;max-width:100%}
-  /* 手机：左栏变顶栏，只留面包屑，用发丝线收口 */
+  .app > main{max-width:100%}
+  /* 手机：若已有全局顶栏，则隐藏重复的旧左栏外壳；否则保留极简品牌行 */
+  body.has-topbar .side{display:none}
   .side{position:static;padding:26px 0 12px;
     border-bottom:1px solid var(--line-hair);margin-bottom:14px}
   .side .tree,.side .grp{display:none}

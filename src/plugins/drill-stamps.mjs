@@ -1,0 +1,217 @@
+/* ============================================================
+   Learn Plugin · 自测三态印章 + FLIP 筛选（L2）
+   - 自动升级每个 drill 块：三态印章（已掌握 / 再刷 / 踩坑）+ 筛选滑动胶囊
+   - 持久化至 localStorage（learn.drills.v1），实时同步右栏自测掌握统计
+   ============================================================ */
+
+export const DRILL_STAMPS_CSS = `
+.drill-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-bottom:12px;
+}
+.drill-filters{
+  display:inline-flex;padding:3px;gap:2px;
+  border:2px solid var(--line);border-radius:11px;
+  background:var(--lab-surface);box-shadow:2px 2px 0 var(--line);
+  --thumb-bg:var(--accent);--thumb-r:8px;
+}
+.xa-night .drill-filters{--thumb-bg:var(--night-pill-bg,var(--accent-deep))}
+.drill-filters button{
+  border:0;background:transparent;border-radius:8px;
+  color:var(--ink2);font:800 12px var(--sans);padding:5px 11px;cursor:pointer;
+  transition:color var(--dur-fast);
+}
+.drill-filters button.is-on{color:var(--on-accent)}
+
+.drill-meter{
+  display:flex;height:12px;border:2px solid var(--line);border-radius:999px;
+  overflow:hidden;background:var(--lab-surface-2);margin-bottom:14px;
+}
+.dm-ok,.dm-fuzzy,.dm-pit{transition:width var(--dur-spring) var(--ease-spring)}
+.dm-ok{background:var(--accent)}
+.dm-fuzzy{background:var(--primary)}
+.dm-pit{background:var(--xa-mark)}
+
+.drill-item{
+  position:relative;border:2px solid var(--line);border-radius:14px;
+  background:var(--lab-surface-2);padding:14px 16px 12px;margin-bottom:12px;
+  transition:border-color var(--dur-mid),background var(--dur-mid);
+}
+.drill-item:last-child{margin-bottom:0}
+.drill-item[data-state="ok"]{border-color:var(--accent);background:var(--lab-surface)}
+.drill-item[data-state="fuzzy"]{border-color:var(--primary);background:var(--lab-surface)}
+.drill-item[data-state="pit"]{border-color:var(--xa-mark);background:var(--primary-bg)}
+.drill-item.is-hidden{display:none}
+.drill-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.drill-q{font-size:1em;line-height:2.15;flex:1;min-width:200px}
+.stamp-group{display:flex;gap:5px;flex:0 0 auto;flex-wrap:wrap}
+.stamp-btn{
+  padding:5px 9px;border:2px solid var(--line);border-radius:999px;
+  background:var(--lab-surface);color:var(--ink2);font:800 11.5px var(--sans);cursor:pointer;
+}
+.stamp-btn:hover{transform:translateY(-1.5px);color:var(--ink);box-shadow:0 2px 0 var(--line)}
+.stamp-btn[data-val="ok"].is-on{background:var(--accent);color:var(--on-accent)}
+.stamp-btn[data-val="fuzzy"].is-on{background:var(--primary);color:#fff}
+.stamp-btn[data-val="pit"].is-on{background:var(--xa-mark);color:#fff}
+.xa-night .stamp-btn[data-val="ok"].is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
+.xa-night .stamp-btn[data-val="pit"].is-on{background:#C87D28;color:#12101A}
+
+.drill-stamp-seal{
+  position:absolute;right:14px;bottom:9px;pointer-events:none;
+  font:800 10.5px/1 var(--sans);letter-spacing:.14em;padding:3px 7px;
+  border:2px solid currentColor;border-radius:6px;transform:rotate(-5deg);opacity:0;
+}
+.drill-item[data-state="ok"] .drill-stamp-seal{color:var(--accent);opacity:.9}
+.drill-item[data-state="fuzzy"] .drill-stamp-seal{color:var(--primary-ink);opacity:.92}
+.drill-item[data-state="pit"] .drill-stamp-seal{color:var(--xa-mark);opacity:.96}
+.drill-stamp-seal.is-slamming{animation:lab-stamp-pop 340ms var(--ease-out) both}
+.drill-empty{
+  padding:16px;text-align:center;font:700 13px var(--sans);color:var(--ink2);
+  border:1.5px dashed var(--lab-border-soft);border-radius:12px;display:none;
+}
+.drill-empty.is-show{display:block}
+`;
+
+export function renderDrillBlock(b, drillBlockIdx, { rich, hrich }) {
+  const items = Array.isArray(b.items) ? b.items : [];
+  return `<section class="card" data-drill-card="${drillBlockIdx}">
+      <div class="drill-head">
+        <div>
+          <div class="lbl" style="margin-bottom:4px">${rich(b.label || "自测")}</div>
+          ${b.title ? `<h2 style="margin:0">${hrich(b.title)}</h2>` : ""}
+        </div>
+        <div class="drill-filters" data-slide-group data-slide-inset="0" role="group" aria-label="筛选自测题">
+          <button type="button" class="is-on" data-dfilter="all">全部 (${items.length})</button>
+          <button type="button" data-dfilter="todo">待巩固</button>
+          <button type="button" data-dfilter="pit">仅踩坑</button>
+        </div>
+      </div>
+      ${b.text ? `<p class="sub" style="margin-bottom:12px">${rich(b.text)}</p>` : ""}
+      <div class="drill-meter" aria-label="自测掌握分布">
+        <div class="dm-ok" style="width:0%"></div>
+        <div class="dm-fuzzy" style="width:0%"></div>
+        <div class="dm-pit" style="width:0%"></div>
+      </div>
+      <div class="drill-list">
+        ${items
+          .map(
+            (it, i) => `<article class="drill-item" data-drill="d-${drillBlockIdx}-${i}" data-state="none">
+          <div class="drill-row">
+            <div class="drill-q"><b>${i + 1}.</b> ${rich(it.q)}</div>
+            <div class="stamp-group" role="group" aria-label="自评状态">
+              <button type="button" class="stamp-btn" data-val="ok">✓ 已掌握</button>
+              <button type="button" class="stamp-btn" data-val="fuzzy">? 再刷</button>
+              <button type="button" class="stamp-btn" data-val="pit">! 踩坑</button>
+            </div>
+          </div>
+          <details class="scaf-layer" style="margin-top:9px;border-style:dashed">
+            <summary style="min-height:40px;padding:8px 12px;font-size:13px">核对答案</summary>
+            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em">${rich(it.a)}</div>
+          </details>
+          <span class="drill-stamp-seal" aria-hidden="true"></span>
+        </article>`
+          )
+          .join("")}
+        <div class="drill-empty">当前筛选下没有题目，点「全部」查看全部自测。</div>
+      </div>
+    </section>`;
+}
+
+export const DRILL_STAMPS_JS = `
+(function(){
+  var DKEY="learn.drills.v1";
+  var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
+  var LABELS={ok:"已掌握",fuzzy:"再刷一次",pit:"踩坑标记"};
+  var all={};
+  try{all=JSON.parse(localStorage.getItem(DKEY)||"{}")||{};}catch(e){}
+  if(!all[LESSON_ID]) all[LESSON_ID]={};
+  var saved=all[LESSON_ID];
+
+  function persist(){try{localStorage.setItem(DKEY,JSON.stringify(all));}catch(e){}}
+
+  function syncRailSummary(){
+    var items=[].slice.call(document.querySelectorAll("[data-drill]"));
+    var ok=0, pit=0;
+    items.forEach(function(el){
+      var st=saved[el.getAttribute("data-drill")]||"none";
+      if(st==="ok") ok++;
+      if(st==="pit") pit++;
+    });
+    var okEl=document.getElementById("rail-drill-ok");
+    var pitEl=document.getElementById("rail-drill-pit");
+    if(okEl) okEl.textContent=ok+" / "+items.length;
+    if(pitEl) pitEl.textContent=String(pit);
+  }
+
+  document.querySelectorAll("[data-drill-card]").forEach(function(card){
+    var filter="all";
+    var items=[].slice.call(card.querySelectorAll("[data-drill]"));
+    var emptyEl=card.querySelector(".drill-empty");
+    var okBar=card.querySelector(".dm-ok");
+    var fzBar=card.querySelector(".dm-fuzzy");
+    var ptBar=card.querySelector(".dm-pit");
+
+    function render(useFlip, slamEl){
+      var apply=function(){
+        var c={ok:0,fuzzy:0,pit:0,none:0}, vis=0;
+        items.forEach(function(el){
+          var id=el.getAttribute("data-drill");
+          var st=saved[id]||"none";
+          c[st]++;
+          el.setAttribute("data-state",st);
+          var seal=el.querySelector(".drill-stamp-seal");
+          if(seal){
+            seal.textContent=LABELS[st]||"";
+            if(slamEl===el && st!=="none"){
+              seal.classList.remove("is-slamming");void seal.offsetWidth;seal.classList.add("is-slamming");
+            }
+          }
+          el.querySelectorAll(".stamp-btn").forEach(function(b){
+            b.classList.toggle("is-on",b.getAttribute("data-val")===st);
+          });
+          var hide=(filter==="todo" && st==="ok") || (filter==="pit" && st!=="pit");
+          el.classList.toggle("is-hidden",hide);
+          if(!hide) vis++;
+        });
+        var total=items.length||1;
+        if(okBar) okBar.style.width=(c.ok/total*100)+"%";
+        if(fzBar) fzBar.style.width=(c.fuzzy/total*100)+"%";
+        if(ptBar) ptBar.style.width=(c.pit/total*100)+"%";
+        if(emptyEl) emptyEl.classList.toggle("is-show",vis===0);
+        syncRailSummary();
+      };
+      if(useFlip && window.__labFlip) window.__labFlip(items,apply);
+      else apply();
+    }
+
+    items.forEach(function(el){
+      var id=el.getAttribute("data-drill");
+      el.querySelectorAll(".stamp-btn").forEach(function(b){
+        b.addEventListener("click",function(){
+          var rect=b.getBoundingClientRect();
+          var v=b.getAttribute("data-val");
+          saved[id]=(saved[id]===v)?"none":v;
+          persist();
+          render(filter!=="all",el);
+          if(saved[id]!=="none"){
+            if(window.__learnToast) window.__learnToast("已盖章："+LABELS[saved[id]]);
+            if(saved[id]==="ok" && window.__labBurst){
+              window.__labBurst(rect.left+rect.width/2,rect.top+rect.height/2);
+            }
+          }
+        });
+      });
+    });
+
+    card.querySelectorAll("[data-dfilter]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        filter=btn.getAttribute("data-dfilter");
+        card.querySelectorAll("[data-dfilter]").forEach(function(x){x.classList.toggle("is-on",x===btn);});
+        if(window.__labSyncSlider) window.__labSyncSlider(btn);
+        render(true,null);
+      });
+    });
+    render(false,null);
+  });
+})();
+`;

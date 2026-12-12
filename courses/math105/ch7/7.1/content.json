@@ -2,6 +2,71 @@
   "course": "math105",
   "chapter": "ch7",
   "section": "7.1",
+  "schemaVersion": 1,
+  "capabilities": [
+    { "id": "@learn/formula-anatomy", "schema": 1 },
+    { "id": "@learn/liate-lab", "schema": 1 }
+  ],
+  "formulaAnatomy": {
+    "insertAfterBlock": 4,
+    "label": "交互解剖 · 分部积分",
+    "heading": "分部积分到底交换了什么？",
+    "sub": "以 $\\int x\\sin x\\,dx$ 为例，公式项按「输入 / 变换 / 结果」三类语义着色，点击或悬停编号 ①–④ 看清分工：",
+    "tokens": [
+      { "type": "op", "latex": "\\int" },
+      { "type": "part", "id": "p1", "idx": 1, "sem": "in", "roleLabel": "输入", "latex": "u", "tag": "会被求导", "title": "因子 $u$（交给求导）", "desc": "挑「求导后变简单」的因子：多项式降次、对数变分式、反三角变有理式。", "ex": "本例：$u = x \\to du = dx$" },
+      { "type": "part", "id": "p2", "idx": 2, "sem": "op", "roleLabel": "变换", "latex": "dv", "tag": "会被积分", "title": "因子 $dv$（交给积分）", "desc": "前提只有一条：你必须能一眼积出原函数。积不出来，立刻重选。", "ex": "本例：$dv = \\sin x\\,dx \\to v = -\\cos x$" },
+      { "type": "op", "text": "=" },
+      { "type": "part", "id": "p3", "idx": 3, "sem": "out", "roleLabel": "结果", "latex": "uv", "tag": "边界补偿", "title": "边界补偿项 $uv$", "desc": "交换求导与积分不是免费的，它是乘积法则移项留下的补偿。定积分别忘代上下限！", "ex": "本例：$uv = -x\\cos x$" },
+      { "type": "op", "text": "−" },
+      { "type": "part", "id": "p4", "idx": 4, "sem": "out", "roleLabel": "结果", "latex": "\\int v\\,du", "tag": "换出新积分", "title": "新积分 $\\int v\\,du$", "desc": "唯一成功判据：必须比原积分更简单。变丑说明选反了，立刻掉头。", "ex": "本例：$-\\int(-\\cos x)\\,dx = +\\sin x + C$" }
+    ],
+    "peeks": [
+      { "label": "乘积法则", "kicker": "前置回忆 · 导数", "title": "乘积法则（Product Rule）", "latex": "(fg)' = f'g + fg'", "desc": "两边同时积分得 $fg = \\int f'g\\,dx + \\int fg'\\,dx$，移项就是分部积分。" },
+      { "label": "换元法则（§5.5）", "kicker": "前置对照 · MATH 105 §5.5", "title": "换元法则（Substitution Rule）", "latex": "\\int f(g(x))g'(x)\\,dx = \\int f(u)\\,du", "desc": "用来拆「复合结构」。定积分换元务必同时换上下限，换完不再回代 $x$。" },
+      { "label": "定积分边界项", "kicker": "高频考点", "title": "定积分分部公式", "latex": "\\int_a^b u\\,dv = \\big[uv\\big]_a^b - \\int_a^b v\\,du", "desc": "边界项 $uv$ 必须同步代入上下限 $a, b$，不可只算后半段积分。" }
+    ]
+  },
+  "liateLab": {
+    "insertAfterBlock": 6,
+    "label": "交互实验 · LIATE 选 u 试错",
+    "heading": "选错 $u$ 会怎样？故意点错一次试试看",
+    "sub": "切一道题，选你认为该拿去求导的因子，立刻对比换出的新积分是否变简单：",
+    "problems": [
+      {
+        "labelLatex": "\\int x\\sin x\\,dx",
+        "integralLatex": "\\int x\\cdot \\sin x\\,dx",
+        "opts": [
+          { "latex": "x", "tag": "A · 代数", "ok": true, "verdict": "✓ 选对了！x 求导变成 1，麻烦直接消失", "mathLatex": "\\begin{aligned}u=x,\\;dv&=\\sin x\\,dx\\\\ \\Rightarrow\\; &-x\\cos x + \\int \\cos x\\,dx\\end{aligned}", "explain": "新积分只剩基本积分，一步收工：$-x\\cos x + \\sin x + C$。" },
+          { "latex": "\\sin x", "tag": "T · 三角", "ok": false, "verdict": "✘ 越积越惨！多项式升次成 x²/2", "mathLatex": "\\begin{aligned}u=\\sin x,\\;dv&=x\\,dx\\\\ \\Rightarrow\\; \\tfrac{x^2}{2}\\sin x &- \\int \\tfrac{x^2}{2}\\cos x\\,dx\\end{aligned}", "explain": "原来是一次 $x$，换完变成二次 $x^2$——明显比原题更难，立刻掉头重选！" }
+        ]
+      },
+      {
+        "labelLatex": "\\int \\ln x\\,dx",
+        "integralLatex": "\\int (\\ln x)\\cdot 1\\,dx",
+        "opts": [
+          { "latex": "\\ln x", "tag": "L · 对数", "ok": true, "verdict": "✓ 经典神技！对数求导变 1/x，和 x 完美抵消", "mathLatex": "\\begin{aligned}u=\\ln x,\\;dv&=1\\,dx\\\\ \\Rightarrow\\; x\\ln x - \\int 1\\,dx &= x\\ln x - x + C\\end{aligned}", "explain": "孤零零一个对数或反三角时，补一个 $\\times 1$ 当 $dv$。" },
+          { "latex": "1", "tag": "常数", "ok": false, "verdict": "✘ 根本积不出 v = ∫ ln x dx", "mathLatex": "dv = \\ln x\\,dx \\;\\Rightarrow\\; v = \\text{原题本身}", "explain": "选 $dv$ 的铁律是「你能先积出来」。把原题本身塞进 $dv$ 会原地死循环。" }
+        ]
+      },
+      {
+        "labelLatex": "\\int x^2 e^x\\,dx",
+        "integralLatex": "\\int x^2\\cdot e^x\\,dx",
+        "opts": [
+          { "latex": "x^2", "tag": "A · 二次多项式", "ok": true, "verdict": "✓ 正确！降次两次就能把 x² 清零", "mathLatex": "\\begin{aligned}&x^2 e^x - 2\\int x e^x\\,dx\\\\ =&\\;(x^2-2x+2)e^x + C\\end{aligned}", "explain": "$n$ 次多项式配 $e^x$，始终选多项式当 $u$，分部 $n$ 次结束。" },
+          { "latex": "e^x", "tag": "E · 指数", "ok": false, "verdict": "✘ 次数从 x² 暴涨到 x³", "mathLatex": "\\frac{x^3}{3}e^x - \\int \\frac{x^3}{3}e^x\\,dx", "explain": "$e^x$ 求导不变，而 $x^2$ 积分升次成 $x^3/3$，越算越远。" }
+        ]
+      },
+      {
+        "labelLatex": "\\int e^x\\sin x\\,dx",
+        "integralLatex": "\\int e^x\\cdot\\sin x\\,dx",
+        "opts": [
+          { "latex": "e^x", "tag": "E · 指数", "ok": true, "verdict": "✓ 可以！循环型两次保持选 eˣ 当 u 即可", "mathLatex": "\\begin{aligned}I &= -e^x\\cos x + e^x\\sin x - I\\\\ I &= \\frac{e^x(\\sin x - \\cos x)}{2}+C\\end{aligned}", "explain": "循环型选谁都行，真正要命的是第二次中途换边。" },
+          { "latex": "\\sin x", "tag": "T · 三角", "ok": true, "verdict": "✓ 同样可行！第二次继续选 cos x 当 u", "mathLatex": "\\begin{aligned}I &= e^x\\sin x - e^x\\cos x - I\\\\ I &= \\frac{e^x(\\sin x - \\cos x)}{2}+C\\end{aligned}", "explain": "LIATE 在循环型里不是铁律，两条路殊途同归，只要两次一致。" }
+        ]
+      }
+    ]
+  },
   "meta": {
     "title": "分部积分",
     "titleEn": "Integration by Parts",

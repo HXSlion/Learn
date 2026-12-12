@@ -9,13 +9,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import katex from "katex";
+import { siteTopbar } from "./core/chrome.mjs";
+import { MOTION_CSS, MOTION_JS } from "./core/motion.mjs";
+import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "./core/theme.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const SG = path.join(ROOT, "styleguide");
 const BT = String.fromCharCode(96);
 
-const CSS = ["tokens.css", "base.css", "components.css", "reveal.css"]
+const CSS = ["tokens.css", "base.css", "components.css", "controls.css"]
   .map((f) => fs.readFileSync(path.join(SG, f), "utf8")).join("\n");
 const KATEX_INLINE = path.join(SG, "katex-inline.css");
 const KATEX_CSS = fs.existsSync(KATEX_INLINE)
@@ -176,7 +179,7 @@ function render(raw) {
         '<button class="cs-tab' + (i === 0 ? " is-on" : "") + '" type="button" role="tab"' +
         ' data-conv="' + i + '" aria-selected="' + (i === 0) + '">' +
         '<b>' + (i + 1) + "</b>" + inline(s.title) + "</button>").join("") +
-      '<button class="cs-new" type="button" disabled title="接入 API 后可用">＋ 新会话</button>' +
+      '<button class="cs-new" type="button" disabled>＋ 新会话</button>' +
       "</div>"
     : "";
 
@@ -199,7 +202,7 @@ function render(raw) {
       const anchorAt = r.first >= 0 ? r.first : r.at;
       const question = s.turns[r.at] ? s.turns[r.at].text : "";
       const brief = turnBrief(question);
-      return '<a class="idx-i sub" href="#t' + i + "-" + (anchorAt + 1) + '" title="' + esc(String(question).slice(0, 120)) + '"><i>' +
+      return '<a class="idx-i sub" href="#t' + i + "-" + (anchorAt + 1) + '"><i>' +
         (k + 1) + "</i><b>" + esc(brief) + "</b></a>";
     }).join("");
 
@@ -244,11 +247,13 @@ function render(raw) {
   return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     "<title>" + esc(data.title) + " · " + esc(a.section || "") + "</title>" +
-    "<style>" + KATEX_CSS + "</style><style>" + CSS + "</style><style>" + PAGE_CSS + "</style>" +
-    '</head><body class="xa">' +
-    '<script>try{if(localStorage.getItem("learn-theme")==="night")document.body.classList.add("xa-night")}catch(e){}</' + "script>" +
+    "<style>" + KATEX_CSS + "</style><style>" + CSS + "</style><style>" + MOTION_CSS + "</style><style>" + PAGE_CSS + "</style>" +
+    '</head><body class="xa has-topbar">' + EARLY_HYDRATE_SCRIPT +
+    siteTopbar({ rel: "../../../../../", ctx: "AI 伴读 · §" + (a.section || "") }) +
     '<div class="ask-shell">' + switcher +
     '<div class="ask">' + panels + "</div></div>" +
+    '<script>document.addEventListener("DOMContentLoaded",function(){var d=document.documentElement.scrollWidth-window.innerWidth;if(d>1)document.body.setAttribute("data-doc-overflow",d);});</script>' +
+    "<script>" + MOTION_JS + "</script><script>" + THEME_RUNTIME_JS + "</script>" +
     SMOOTH_JS + CONV_JS + "</body></html>";
 }
 

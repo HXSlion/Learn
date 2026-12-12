@@ -1,0 +1,179 @@
+/* ============================================================
+   Learn · 数学公式渲染、内容体检与纯文本提取（Math & Text Core）
+   - 构建期 KaTeX 渲染（压平 SVG 换行，彻底杜绝列表/段落被 \sqrt path 撕裂）
+   - 双反斜杠与解析失败自动收集；控制字符与单星号静默损坏体检
+   - 纯文本复制源提取（供折页纸耳「复制给 AI」使用）
+   ============================================================ */
+
+import katex from "katex";
+
+export function createMathRenderer() {
+  const badTex = [];
+  const doubleBs = [];
+
+  const K = (s, display) => {
+    if (/\\\\[a-zA-Z]/.test(String(s))) doubleBs.push(String(s).slice(0, 60));
+    try {
+      return katex
+        .renderToString(s, { displayMode: !!display, throwOnError: true, output: "html", strict: false })
+        .replace(/\r?\n/g, " ");
+    } catch (e) {
+      badTex.push(String(s).slice(0, 80));
+      return `<span style="color:#A32D2D;font-weight:700">[公式错误: ${String(s).slice(0, 40)}]</span>`;
+    }
+  };
+
+  const inline = (t = "") => {
+    let out = String(t);
+    const blocks = [];
+    out = out.replace(/\$\$([\s\S]*?)\$\$/g, (_, tex) => {
+      blocks.push(`<span class="fxblock">${K(String(tex).trim(), false)}</span>`);
+      return `\u0000B${blocks.length - 1}\u0000`;
+    });
+    out = out.replace(/⟦D:([\s\S]*?)⟧/g, (_, tex) => {
+      blocks.push(`<span class="fxblock">${K(String(tex).trim(), false)}</span>`);
+      return `\u0000B${blocks.length - 1}\u0000`;
+    });
+    out = out.replace(/\$([^$]+)\$/g, (_, tex) => K(String(tex).trim(), false));
+    out = out.replace(/\u0000B(\d+)\u0000/g, (_, i) => blocks[Number(i)]);
+    return out;
+  };
+
+  const bold = (h) => h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const paragraphs = (html) =>
+    html.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
+
+  const LIST_ITEM = /^\s{0,3}(?:[-*+]|(\d+)[.)])\s+(.+)$/;
+  const asList = (para) => {
+    const lines = para.split("\n").filter((l) => l.trim() !== "");
+    const firstItem = lines.findIndex((l) => LIST_ITEM.test(l));
+    if (firstItem < 0) {
+      return { lead: para.replace(/\n/g, " "), list: null };
+    }
+    const items = [];
+    let ordered = null;
+    let end = firstItem;
+    for (let i = firstItem; i < lines.length; i++) {
+      const m = lines[i].match(LIST_ITEM);
+      if (!m) break;
+      const isOrdered = m[1] !== undefined;
+      if (ordered === null) ordered = isOrdered;
+      else if (ordered !== isOrdered) break;
+      items.push(m[2]);
+      end = i;
+    }
+    const tag = ordered ? "ol" : "ul";
+    const lead = lines.slice(0, firstItem).join(" ").trim();
+    const rest = lines.slice(end + 1).join(" ").trim();
+    return {
+      lead,
+      list: `<${tag} class="mlist">${items.map((t) => `<li>${t}</li>`).join("")}</${tag}>${rest ? " " + rest : ""}`,
+    };
+  };
+
+  const blockify = (para) => {
+    const { lead, list } = asList(para);
+    if (!list) return lead;
+    return lead ? `${lead} ${list}` : list;
+  };
+
+  const paras = (html, cls) =>
+    paragraphs(html)
+      .map((p) => {
+        const c = blockify(p);
+        if (c.startsWith("<ul") || c.startsWith("<ol")) return c;
+        return `<p${cls ? ` class="${cls}"` : ""}>${c}</p>`;
+      })
+      .join("");
+
+  const rich = (t) => bold(inline(t));
+  const hrich = (t) => bold(inline(String(t || "")));
+
+  const plain = (s) =>
+    String(s || "")
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<[^>]+>/g, "");
+
+  function blockText(b) {
+    switch (b.type) {
+      case "tip":
+        return "【一句话】\n" + plain(b.text);
+      case "why":
+        return "【为什么】\n" + plain(b.text) + (b.sub ? "\n\n" + plain(b.sub) : "");
+      case "formula":
+        return [
+          "【核心公式】" + plain(b.title || ""),
+          b.latex ? "$$" + b.latex + "$$" : "",
+          b.text ? plain(b.text) : "",
+          b.latex2 ? "$$" + b.latex2 + "$$" : "",
+          b.warn ? "注意  " + plain(b.warn) : "",
+        ].filter(Boolean).join("\n");
+      case "goals":
+        return "【本节目标】\n" + b.items.map((s, i) => (i + 1) + ". " + plain(s)).join("\n");
+      case "steps":
+        return "【步骤】\n" + b.steps.map((s, i) => (i + 1) + ". " + plain(s.b) + "  " + plain(s.text)).join("\n");
+      case "example":
+        return [
+          "【例题】" + plain(b.label || ""),
+          "题干\n" + plain(b.stem),
+          "解答\n" + b.answer.map((a, i) => (i + 1) + ". " + plain(a.b) + "  " + plain(a.text)).join("\n"),
+          (b.answerLatex || []).map((l) => "$$" + l + "$$").join("\n"),
+          b.verify ? "验算\n" + plain(b.verify) : "",
+        ].filter(Boolean).join("\n\n");
+      case "pit":
+      case "pitlist": {
+        const items = b.items || [{ title: b.title, text: b.text }];
+        return "【坑】" + plain(b.title || "") + "\n" +
+          items.map((it, i) => (i + 1) + ". " + plain(it.title) + "\n   " + plain(it.text)).join("\n");
+      }
+      case "drill":
+        return "【自测】\n" + b.items.map((it, i) =>
+          (i + 1) + ". " + plain(it.q) + "\n   答  " + plain(it.a)).join("\n");
+      case "recap":
+        return "【一页速记】\n" + b.items.map((s, i) => (i + 1) + ". " + plain(s)).join("\n");
+      case "table":
+        return [
+          "【对照表】" + plain(b.title || ""),
+          "| " + b.head.map(plain).join(" | ") + " |",
+          "| " + b.head.map(() => "---").join(" | ") + " |",
+          ...b.rows.map((r) => "| " + r.map(plain).join(" | ") + " |"),
+          b.note ? plain(b.note) : "",
+        ].filter(Boolean).join("\n");
+      default:
+        return "";
+    }
+  }
+
+  function auditText(course, chapter, section, content) {
+    const problems = [];
+    const CTRL = /[\x00-\x08\x0b\x0c\x0e-\x1f]/;
+    const walk = (v, where) => {
+      if (typeof v === "string") {
+        if (/\b(latex|latex2|answerLatex)$/.test(where)) return;
+        if (CTRL.test(v)) {
+          const m = v.match(/[\x00-\x08\x0b\x0c\x0e-\x1f]/);
+          const i = v.search(CTRL);
+          problems.push(`${where} 含控制字符 ${JSON.stringify(m[0])}（多半是 \\r/\\t 被当成转义吃掉了）: ...${v.slice(Math.max(0, i - 14), i + 14)}...`);
+        }
+        const prose = v.replace(/\$\$[\s\S]*?\$\$/g, "").replace(/\$[^$]*\$/g, "").replace(/\*\*/g, "");
+        if (prose.includes("*")) {
+          const i = prose.indexOf("*");
+          problems.push(`${where} 里有单星号（渲染器只认 **加粗**）: ...${prose.slice(Math.max(0, i - 14), i + 14)}...`);
+        }
+        return;
+      }
+      if (Array.isArray(v)) return v.forEach((x, j) => walk(x, `${where}[${j}]`));
+      if (v && typeof v === "object") return Object.keys(v).forEach((k) => walk(v[k], `${where}.${k}`));
+    };
+    walk(content.blocks, "blocks");
+    if (problems.length) {
+      console.error(`✘ ${course.id}/${chapter.id}/${section.id} 内容体检失败：`);
+      problems.slice(0, 8).forEach((p) => console.error("   " + p));
+      process.exitCode = 1;
+    }
+    return problems.length;
+  }
+
+  return { K, inline, bold, rich, hrich, paras, plain, blockText, auditText, badTex, doubleBs };
+}

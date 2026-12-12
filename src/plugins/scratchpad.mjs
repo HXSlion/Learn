@@ -1,0 +1,348 @@
+/* ============================================================
+   Learn Plugin · 无阴影无限拖动方格草稿纸（L2 随时可用）
+   - 零外阴影防止边缘裁切；笔色预览与实际画笔均自动同步 6 套白昼/夜读主题
+   - 支持细/中/粗 + 荧光笔 + 整笔橡皮 + 空格/按钮无限拖动 + 弹簧回原点 + 加高
+   - 按「节 + 例题」轻量保存笔迹至 localStorage（learn.scratch.v1）
+   ============================================================ */
+
+import { IC } from "../core/icons.mjs";
+
+export const SCRATCHPAD_CSS = `
+.scratch-fold{margin-top:0}
+.scratch-fold.is-open{margin-top:14px}
+.scratch-fold > .smooth-fold-in{padding:0 1px 2px}
+.scratch-wrap{
+  border:2px solid var(--line);border-radius:14px;
+  overflow:hidden;box-shadow:none;background:var(--lab-surface);
+  transform:translateY(-5px) scale(.992);
+  transition:transform var(--dur-spring) var(--ease-spring);
+}
+.scratch-fold.is-open .scratch-wrap{transform:translateY(0) scale(1)}
+.scratch-wrap.is-sweeping{animation:lab-shake-no 300ms var(--ease-out)}
+.scratch-bar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:8px 10px;background:var(--lab-surface-2);border-bottom:2px solid var(--line);
+  font:800 12px var(--sans);color:var(--ink);
+}
+.scratch-grp{
+  display:inline-flex;align-items:center;gap:4px;
+  padding-right:7px;border-right:1.5px solid var(--lab-border-soft);
+}
+.scratch-grp:last-child{border-right:0;padding-right:0;margin-left:auto}
+/* 笔色预览严格绑定当前主题语义变量，6 套白昼/夜读主题全部 1:1 真实对应 */
+.pen-swatch{
+  --sw-c:var(--ink);
+  width:20px;height:20px;border-radius:50%;border:2px solid var(--line);
+  background:var(--sw-c);
+  cursor:pointer;padding:0;
+  transition:transform var(--dur-spring) var(--ease-bounce),outline-offset var(--dur-fast),background var(--dur-fast);
+}
+.pen-swatch[data-pen="ink"]{--sw-c:var(--ink)}
+.pen-swatch[data-pen="accent"]{--sw-c:var(--accent)}
+.pen-swatch[data-pen="mark"]{--sw-c:var(--xa-mark)}
+.pen-swatch:hover{transform:scale(1.14)}
+.pen-swatch.is-on{transform:scale(1.22);outline:2.5px solid var(--accent);outline-offset:2px}
+
+.tool-chip{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  height:27px;padding:0 7px;border:1.5px solid var(--lab-border-soft);border-radius:8px;
+  background:var(--lab-surface);color:var(--ink2);font:800 11.5px/1 var(--sans);white-space:nowrap;
+  cursor:pointer;transition:background var(--dur-fast),border-color var(--dur-fast),color var(--dur-fast);
+}
+.tool-chip:hover{border-color:var(--line);color:var(--ink)}
+.tool-chip.is-on{background:var(--accent);color:var(--on-accent);border-color:var(--line)}
+.xa-night .tool-chip.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
+.tool-chip .sz-dot{display:inline-block;border-radius:50%;background:currentColor}
+
+.scratch-canvas-box{
+  position:relative;height:248px;touch-action:none;cursor:crosshair;
+  background-color:var(--lab-surface);
+  background-image:
+    repeating-linear-gradient(to right,var(--xa-grid-major) 0 1px,transparent 1px 112px),
+    repeating-linear-gradient(to bottom,var(--xa-grid-major) 0 1px,transparent 1px 112px),
+    repeating-linear-gradient(to right,var(--xa-grid) 0 1px,transparent 1px 28px),
+    repeating-linear-gradient(to bottom,var(--xa-grid) 0 1px,transparent 1px 28px);
+  background-position:0 0;
+  transition:height var(--dur-spring) var(--ease-spring);
+}
+.scratch-canvas-box.is-tall{height:400px}
+.scratch-canvas-box.is-pan{cursor:grab}
+.scratch-canvas-box.is-pan.is-panning{cursor:grabbing}
+.scratch-canvas-box.is-erase{cursor:cell}
+.scratch-canvas-box canvas{display:block;width:100%;height:100%}
+.scratch-hud{
+  position:absolute;left:12px;right:12px;bottom:8px;pointer-events:none;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font:700 11.5px var(--sans);color:var(--ink2);opacity:.78;
+}
+.scratch-hud .pan-badge{
+  pointer-events:auto;border:1.5px solid var(--line);border-radius:999px;
+  padding:2px 9px;background:var(--lab-surface);color:var(--ink);
+  font:800 11px var(--sans);cursor:pointer;display:none;
+}
+.scratch-hud .pan-badge.is-show{display:inline-flex;align-items:center;gap:4px}
+
+@media (max-width:600px){
+  .scratch-bar{gap:6px 8px;padding:8px}
+  .scratch-grp{border-right:0;padding-right:0}
+  .scratch-grp:last-child{margin-left:0}
+}
+`;
+
+export function scratchpadHtml(id) {
+  return `<div class="smooth-fold scratch-fold" id="${id}-fold">
+        <div class="smooth-fold-in">
+          <div class="scratch-wrap" id="${id}">
+            <div class="scratch-bar">
+              <div class="scratch-grp" role="group" aria-label="墨色">
+                <button type="button" class="pen-swatch is-on" data-pen="ink" data-tip="主墨笔" aria-label="主墨笔"></button>
+                <button type="button" class="pen-swatch" data-pen="accent" data-tip="强调笔" aria-label="强调笔"></button>
+                <button type="button" class="pen-swatch" data-pen="mark" data-tip="批改笔" aria-label="批改笔"></button>
+              </div>
+              <div class="scratch-grp" role="group" aria-label="笔画粗细">
+                <button type="button" class="tool-chip" data-size="1.6"><span class="sz-dot" style="width:4px;height:4px"></span>细</button>
+                <button type="button" class="tool-chip is-on" data-size="2.8"><span class="sz-dot" style="width:7px;height:7px"></span>中</button>
+                <button type="button" class="tool-chip" data-size="5.2"><span class="sz-dot" style="width:10px;height:10px"></span>粗</button>
+                <button type="button" class="tool-chip" data-tool="hi">荧光</button>
+              </div>
+              <div class="scratch-grp" role="group" aria-label="交互工具">
+                <button type="button" class="tool-chip is-on" data-tool="draw">✎ 写</button>
+                <button type="button" class="tool-chip" data-tool="erase">⌫ 擦</button>
+                <button type="button" class="tool-chip" data-tool="pan" data-tip="拖动画布（按住空格也可拖）">${IC("hand")} 拖动</button>
+              </div>
+              <div class="scratch-grp">
+                <button type="button" class="tool-chip" data-scratch-tall="${id}">⇕ 加高</button>
+                <button type="button" class="tool-chip" data-scratch-undo="${id}">撤销</button>
+                <button type="button" class="tool-chip" data-scratch-clear="${id}">清空</button>
+              </div>
+            </div>
+            <div class="scratch-canvas-box">
+              <canvas></canvas>
+              <div class="scratch-hud">
+                <button type="button" class="pan-badge" data-scratch-home="${id}">⌖ 回到原点 (<span data-pan-xy>0, 0</span>)</button>
+                <span>直接演算 · 按住空格或点「拖动」平移画布</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+}
+
+export const SCRATCHPAD_JS = `
+(function(){
+  var SKEY="learn.scratch.v1";
+  var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
+
+  function loadPadStrokes(padId){
+    try{
+      var all=JSON.parse(localStorage.getItem(SKEY)||"{}")||{};
+      var arr=all[LESSON_ID+"::"+padId];
+      return Array.isArray(arr)?arr:[];
+    }catch(e){return [];}
+  }
+  function savePadStrokes(padId, strokes){
+    try{
+      var all=JSON.parse(localStorage.getItem(SKEY)||"{}")||{};
+      var k=LESSON_ID+"::"+padId;
+      if(!strokes.length) delete all[k];
+      else all[k]=strokes.slice(-80);
+      localStorage.setItem(SKEY,JSON.stringify(all));
+    }catch(e){}
+  }
+
+  function readLivePalette(){
+    var cs=getComputedStyle(document.body);
+    var night=document.body.classList.contains("xa-night");
+    return {
+      ink:(cs.getPropertyValue("--ink")||"").trim()||(night?"#EDE6D6":"#1D1B3A"),
+      accent:(cs.getPropertyValue("--accent")||"").trim()||(night?"#B69BD9":"#15776F"),
+      mark:(cs.getPropertyValue("--xa-mark")||"").trim()||(night?"#F6C177":"#B5322A"),
+      hi:night?"rgba(246,193,119,0.34)":"rgba(255,199,71,0.42)"
+    };
+  }
+
+  function initScratch(wrap){
+    if(!wrap) return;
+    if(wrap._inited){wrap._resize();return;}
+    wrap._inited=true;
+    var padId=wrap.id||"pad";
+    var box=wrap.querySelector(".scratch-canvas-box");
+    var canvas=box.querySelector("canvas");
+    var ctx=canvas.getContext("2d");
+    var homeBtn=wrap.querySelector("[data-scratch-home]");
+    var xyEl=wrap.querySelector("[data-pan-xy]");
+    var strokes=loadPadStrokes(padId);
+    var cur=null, pen="ink", penSize=2.8, mode="draw";
+    var panX=0, panY=0, panning=false, panStart=null, spaceDown=false;
+
+    function syncGridBg(){
+      var gx=((panX%112)+112)%112, gy=((panY%112)+112)%112;
+      var sx=((panX%28)+28)%28, sy=((panY%28)+28)%28;
+      box.style.backgroundPosition=gx+"px "+gy+"px,"+gx+"px "+gy+"px,"+sx+"px "+sy+"px,"+sx+"px "+sy+"px";
+      if(homeBtn) homeBtn.classList.toggle("is-show",Math.hypot(panX,panY)>6);
+      if(xyEl) xyEl.textContent=Math.round(-panX)+", "+Math.round(-panY);
+    }
+    function syncCursor(){
+      var isPan=mode==="pan" || spaceDown;
+      box.classList.toggle("is-pan",isPan);
+      box.classList.toggle("is-panning",isPan && panning);
+      box.classList.toggle("is-erase",!isPan && mode==="erase");
+    }
+    function resize(){
+      var r=box.getBoundingClientRect();
+      if(r.width<10) return;
+      var dpr=Math.min(window.devicePixelRatio||1,2);
+      canvas.width=Math.max(1,Math.floor(r.width*dpr));
+      canvas.height=Math.max(1,Math.floor(r.height*dpr));
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      redraw();
+    }
+    wrap._resize=resize;
+    function redraw(){
+      var r=box.getBoundingClientRect();
+      ctx.clearRect(0,0,r.width,r.height);
+      var pal=readLivePalette();
+      ctx.save();
+      ctx.translate(panX,panY);
+      ctx.lineCap="round";ctx.lineJoin="round";
+      strokes.forEach(function(s){
+        if(!s.pts || s.pts.length<1) return;
+        ctx.strokeStyle=s.hi?pal.hi:(pal[s.pen]||pal.ink);
+        ctx.lineWidth=s.size||2.8;
+        ctx.beginPath();
+        ctx.moveTo(s.pts[0][0],s.pts[0][1]);
+        if(s.pts.length===1){
+          ctx.lineTo(s.pts[0][0]+0.1,s.pts[0][1]+0.1);
+        }else{
+          for(var i=1;i<s.pts.length;i++) ctx.lineTo(s.pts[i][0],s.pts[i][1]);
+        }
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+    function worldPt(e){
+      var r=canvas.getBoundingClientRect();
+      return [Math.round((e.clientX-r.left-panX)*10)/10,Math.round((e.clientY-r.top-panY)*10)/10];
+    }
+    function eraseAt(wx,wy){
+      var hit=false;
+      for(var i=strokes.length-1;i>=0;i--){
+        var pts=strokes[i].pts;
+        var rad=Math.max(12,(strokes[i].size||3)*1.6);
+        for(var j=0;j<pts.length;j++){
+          if(Math.hypot(pts[j][0]-wx,pts[j][1]-wy)<=rad){
+            strokes.splice(i,1);hit=true;break;
+          }
+        }
+      }
+      if(hit){redraw();savePadStrokes(padId,strokes);}
+    }
+
+    canvas.addEventListener("pointerdown",function(e){
+      canvas.setPointerCapture(e.pointerId);
+      if(mode==="pan" || spaceDown || e.button===1){
+        panning=true;panStart={x:e.clientX-panX,y:e.clientY-panY};syncCursor();return;
+      }
+      var p=worldPt(e);
+      if(mode==="erase"){cur={erasing:true};eraseAt(p[0],p[1]);return;}
+      cur={pen:pen,hi:mode==="hi",size:mode==="hi"?14:penSize,pts:[p]};
+      strokes.push(cur);redraw();
+    });
+    canvas.addEventListener("pointermove",function(e){
+      if(panning && panStart){
+        panX=e.clientX-panStart.x;panY=e.clientY-panStart.y;syncGridBg();redraw();return;
+      }
+      if(!cur) return;
+      var p=worldPt(e);
+      if(cur.erasing){eraseAt(p[0],p[1]);return;}
+      var last=cur.pts[cur.pts.length-1];
+      if(!last || Math.hypot(p[0]-last[0],p[1]-last[1])>=1.5){
+        cur.pts.push(p);redraw();
+      }
+    });
+    function end(){
+      if(cur && !cur.erasing) savePadStrokes(padId,strokes);
+      cur=null;panning=false;panStart=null;syncCursor();
+    }
+    canvas.addEventListener("pointerup",end);
+    canvas.addEventListener("pointercancel",end);
+
+    function setTool(next){
+      mode=next;
+      wrap.querySelectorAll("[data-tool]").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-tool")===mode);});
+      syncCursor();
+    }
+    wrap.querySelectorAll("[data-pen]").forEach(function(b){
+      b.addEventListener("click",function(){
+        pen=b.getAttribute("data-pen");
+        wrap.querySelectorAll("[data-pen]").forEach(function(x){x.classList.toggle("is-on",x===b);});
+        if(mode!=="draw") setTool("draw");
+      });
+    });
+    wrap.querySelectorAll("[data-size]").forEach(function(b){
+      b.addEventListener("click",function(){
+        penSize=Number(b.getAttribute("data-size"));
+        wrap.querySelectorAll("[data-size]").forEach(function(x){x.classList.toggle("is-on",x===b);});
+        if(mode!=="draw") setTool("draw");
+      });
+    });
+    wrap.querySelectorAll("[data-tool]").forEach(function(b){
+      b.addEventListener("click",function(){setTool(b.getAttribute("data-tool"));});
+    });
+    wrap.querySelector("[data-scratch-tall]").addEventListener("click",function(e){
+      var on=box.classList.toggle("is-tall");
+      e.currentTarget.classList.toggle("is-on",on);
+      e.currentTarget.textContent=on?"⇕ 收矮":"⇕ 加高";
+      setTimeout(resize,60);setTimeout(resize,380);
+    });
+    if(homeBtn){
+      homeBtn.addEventListener("click",function(){
+        var sx=panX, sy=panY;
+        if(window.__labSpring){
+          window.__labSpring({
+            from:1,to:0,stiffness:320,damping:26,
+            onUpdate:function(k){panX=sx*k;panY=sy*k;syncGridBg();redraw();},
+            onComplete:function(){panX=0;panY=0;syncGridBg();redraw();}
+          });
+        }else{panX=0;panY=0;syncGridBg();redraw();}
+      });
+    }
+    wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
+      strokes.pop();redraw();savePadStrokes(padId,strokes);
+    });
+    wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
+      strokes=[];redraw();savePadStrokes(padId,strokes);
+      wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
+    });
+    var overCanvas=false;
+    box.addEventListener("pointerenter",function(){overCanvas=true;});
+    box.addEventListener("pointerleave",function(){overCanvas=false;});
+    window.addEventListener("keydown",function(e){
+      if(e.code==="Space" && overCanvas && wrap.closest(".is-open")){
+        e.preventDefault();spaceDown=true;syncCursor();
+      }
+    });
+    window.addEventListener("keyup",function(e){
+      if(e.code==="Space" && spaceDown){spaceDown=false;syncCursor();}
+    });
+    document.addEventListener("lab:theme",redraw);
+    window.addEventListener("resize",resize);
+    syncGridBg();
+    setTimeout(resize,60);
+    setTimeout(resize,380);
+  }
+
+  document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var id=btn.getAttribute("data-scratch-toggle");
+      var fold=document.getElementById(id+"-fold");
+      var wrap=document.getElementById(id);
+      if(!fold || !wrap) return;
+      var on=fold.classList.toggle("is-open");
+      btn.classList.toggle("is-accent",on);
+      btn.textContent=on?"✎ 收起草稿纸":"✎ 拉出草稿纸";
+      if(on) initScratch(wrap);
+    });
+  });
+})();
+`;

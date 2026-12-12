@@ -1,0 +1,152 @@
+/* ============================================
+   Learn · 纸感原生控件与全局顶栏（Controls & Chrome）
+   - 5 类浏览器原生控件纸感统一（滚动条 / 滑动条 / 复选框 / 下拉框 / 选中高亮）
+   - 2px 线性 SVG 图标基类 .li
+   - 简洁中性全局顶栏 .site-bar（白昼/夜读 + 设置，零色相冲突）
+   ============================================ */
+
+.li{
+  display:inline-block;
+  width:1.05em;height:1.05em;
+  vertical-align:-0.18em;
+  fill:none;stroke:currentColor;
+  stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;
+  flex:0 0 auto;
+}
+
+/* ══ 5 类原生浏览器控件纸感统一 ══ */
+*{scrollbar-width:thin;scrollbar-color:var(--line-hair) transparent}
+*::-webkit-scrollbar{width:7px;height:7px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{
+  background:var(--line-hair);border-radius:999px;
+  border:2px solid transparent;background-clip:content-box;
+}
+*::-webkit-scrollbar-thumb:hover{
+  background:var(--ink2);border:1.5px solid transparent;background-clip:content-box;
+}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-corner{background:transparent}
+
+::selection{background:var(--primary-bg);color:var(--ink)}
+.xa-night ::selection{background:var(--accent-deep);color:var(--on-accent)}
+
+input[type="range"]{
+  -webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;height:22px;
+}
+input[type="range"]::-webkit-slider-runnable-track{
+  height:7px;border-radius:999px;background:var(--lab-surface-3);border:1.5px solid var(--line);
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--lab-surface);border:2px solid var(--line);
+  box-shadow:1.5px 1.5px 0 var(--line);margin-top:-7px;
+  transition:transform var(--dur-fast,180ms) var(--ease-out,ease),background var(--dur-fast,180ms);
+}
+input[type="range"]:hover::-webkit-slider-thumb{background:var(--primary-bg);transform:scale(1.1)}
+input[type="range"]:active::-webkit-slider-thumb{background:var(--accent);transform:scale(1.04)}
+input[type="range"]::-moz-range-track{
+  height:7px;border-radius:999px;background:var(--lab-surface-3);border:1.5px solid var(--line);
+}
+input[type="range"]::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;background:var(--lab-surface);
+  border:2px solid var(--line);box-shadow:1.5px 1.5px 0 var(--line);
+}
+
+input[type="checkbox"]{
+  -webkit-appearance:none;appearance:none;width:18px;height:18px;flex:0 0 auto;
+  border:2px solid var(--line);border-radius:6px;background:var(--lab-surface);
+  cursor:pointer;display:inline-grid;place-items:center;margin:0;vertical-align:middle;
+  transition:background var(--dur-fast,180ms),border-color var(--dur-fast,180ms);
+}
+input[type="checkbox"]::after{
+  content:"";width:9px;height:5px;border-left:2.2px solid var(--on-accent);
+  border-bottom:2.2px solid var(--on-accent);transform:rotate(-45deg) scale(0);
+  margin-top:-2px;transition:transform 160ms var(--ease-out,ease);
+}
+input[type="checkbox"]:checked{background:var(--accent);border-color:var(--line)}
+.xa-night input[type="checkbox"]:checked{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
+input[type="checkbox"]:checked::after{transform:rotate(-45deg) scale(1)}
+
+select{
+  border:1.5px solid var(--line);border-radius:9px;
+  background-color:var(--lab-surface);color:var(--ink);
+}
+input[type="search"]::-webkit-search-cancel-button{
+  -webkit-appearance:none;appearance:none;width:14px;height:14px;cursor:pointer;opacity:.55;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235D5A82' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center/12px no-repeat;
+}
+
+/* ══ 全局简洁中性顶栏（仅保留日常高频操作：返回首页 + 位置上下文 + 白昼/夜读 + 设置） ══ */
+body.has-topbar{
+  padding-top:var(--topbar-h,56px);
+}
+.site-bar{
+  position:fixed;inset:0 0 auto 0;height:var(--topbar-h,56px);z-index:80;
+  background:var(--bg);
+  border-bottom:2px solid var(--line);
+  display:flex;align-items:center;
+}
+.site-bar-in{
+  width:100%;max-width:var(--w-max,1420px);margin:0 auto;padding:0 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+}
+.site-bar-l{
+  display:flex;align-items:center;gap:12px;min-width:0;
+}
+.site-brand{
+  display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;
+  font:800 18px/1 var(--round);color:var(--ink);text-decoration:none;
+  letter-spacing:-.02em;padding:6px 0;
+}
+.site-brand .dot{width:12px;height:12px;transition:transform var(--dur-spring,420ms) var(--ease-bounce,ease)}
+.site-brand:hover .dot{transform:scale(1.2)}
+.site-ctx{
+  font:700 13px/1.2 var(--sans);color:var(--ink2);
+  padding-left:12px;border-left:1.5px solid var(--line-hair);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
+.site-actions{
+  display:flex;align-items:center;gap:8px;flex:0 0 auto;
+}
+
+/* ══ 统一纸感按钮与 Toast ══ */
+.lab-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:7px 12px;border:2px solid var(--line);border-radius:10px;
+  background:var(--lab-surface);color:var(--ink);
+  font:800 12.5px/1 var(--sans);cursor:pointer;box-shadow:2px 2px 0 var(--line);
+  text-decoration:none;white-space:nowrap;
+}
+.lab-btn:hover{background:var(--primary-bg);transform:translateY(-1px)}
+.lab-btn.is-accent{background:var(--accent);color:var(--on-accent)}
+.xa-night .lab-btn.is-accent{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
+.lab-btn.is-ghost{box-shadow:none;background:transparent}
+.lab-btn.is-ghost:hover{background:var(--lab-surface-2)}
+/* 中性激活态：墨纸自持，绝不染主题强调色 */
+.lab-btn.is-cur-set{
+  background:var(--lab-surface);border-color:var(--line);color:var(--ink);
+  box-shadow:2px 2px 0 var(--line);
+}
+.lab-btn.is-cur-set:hover{background:var(--lab-surface-2)}
+
+.lab-toast{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
+  transform:translate(-50%,18px) scale(.94);
+  background:var(--accent);color:var(--on-accent);
+  border:2px solid var(--line);border-radius:999px;
+  padding:9px 20px;font:800 13.5px/1.2 var(--sans);
+  box-shadow:var(--shadow);z-index:120;opacity:0;pointer-events:none;
+}
+.xa-night .lab-toast{background:var(--accent-deep);color:var(--on-accent)}
+.lab-toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+
+@media (max-width:860px){
+  .site-bar-in{padding:0 14px;gap:8px}
+  .site-ctx{font-size:12px;padding-left:8px}
+  .lab-btn{padding:6px 10px;font-size:12px}
+  .site-set-lbl{display:none}
+}
+@media (max-width:440px){
+  .site-ctx{display:none}
+}

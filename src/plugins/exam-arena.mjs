@@ -1,0 +1,647 @@
+/* ============================================================
+   Learn · L3 页面引擎：考前冲刺与 5 秒判型中心（Exam Arena）
+   - 输入：courses/<id>/exam-*.json（纯语义数据，无 HTML/CSS/JS）
+   - 输出：courses/<id>/exam-*.html（离线自包含三阶段备考闭环）
+     1. 整章高频公式、易错坑与识别信号墙 + 易混三胞胎同屏拆雷
+     2. 两步交互式诊断树（渲染前先采样按钮坐标防粒子飞边）+ 5 秒闪电判型冲刺
+     3. 自动汇入薄弱题型清单 + 考前 60 秒自检表（localStorage 持久化）
+   ============================================================ */
+
+import { IC } from "../core/icons.mjs";
+import { siteTopbar } from "../core/chrome.mjs";
+import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
+import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
+
+const REL = "../../";
+
+const esc = (s) =>
+  String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+const EXAM_ARENA_CSS = `
+.ea-wrap{max-width:1100px;margin:0 auto;padding:24px 24px 88px}
+.ea-head{margin-bottom:20px}
+.ea-crumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font:800 12.5px var(--sans);color:var(--ink2)}
+.ea-crumb a{color:var(--accent);text-decoration:none}
+.ea-crumb a:hover{text-decoration:underline}
+.ea-head h1{margin:0 0 8px;font:800 clamp(24px,4vw,34px)/1.22 var(--round);color:var(--ink)}
+.ea-sub{margin:0;font-size:14.5px;line-height:1.8;color:var(--ink2);max-width:56em}
+
+.arena-nav-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:var(--lab-surface);border:2px solid var(--line);border-radius:16px;
+  padding:12px 16px;box-shadow:var(--shadow);margin-bottom:22px;
+}
+.arena-tabs{
+  display:inline-flex;padding:4px;gap:4px;flex-wrap:wrap;
+  border:2px solid var(--line);border-radius:14px;background:var(--lab-surface-2);
+  --thumb-bg:var(--accent);--thumb-r:10px;
+}
+.xa-night .arena-tabs{--thumb-bg:var(--night-pill-bg,var(--accent-deep))}
+.arena-tabs button{
+  border:0;border-radius:10px;background:transparent;
+  color:var(--ink2);font:800 13.5px/1.2 var(--sans);padding:9px 14px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;transition:color var(--dur-fast);
+}
+.arena-tabs button.is-on{color:var(--on-accent)}
+.arena-badge{
+  display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;
+  padding:0 5px;border-radius:999px;font:800 11px var(--sans);
+  background:var(--primary-bg);color:var(--primary-ink);border:1.5px solid var(--line);
+}
+.arena-tabs button.is-on .arena-badge{background:rgba(255,255,255,.22);color:var(--on-accent);border-color:rgba(255,255,255,.55)}
+
+.arena-pane{display:none}
+.arena-pane.is-on{display:block;animation:lab-pop-in 260ms var(--ease-spring) both}
+
+.ar-sec{
+  background:var(--lab-surface);border:2px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow);padding:22px 24px;margin-bottom:22px;
+}
+.ar-sec-hd{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin-bottom:16px;
+}
+.ar-sec-hd h2{margin:0;font:800 20px/1.3 var(--round);color:var(--ink)}
+
+.wall-seg{
+  display:inline-flex;padding:3px;gap:2px;flex-wrap:wrap;
+  border:2px solid var(--line);border-radius:12px;background:var(--lab-surface-2);
+  --thumb-bg:var(--accent);--thumb-r:8px;
+}
+.xa-night .wall-seg{--thumb-bg:var(--night-pill-bg,var(--accent-deep))}
+.wall-seg button{
+  border:0;border-radius:8px;background:transparent;color:var(--ink2);
+  font:800 12.5px var(--sans);padding:6px 12px;cursor:pointer;
+}
+.wall-seg button.is-on{color:var(--on-accent)}
+
+.wall-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.wall-card{
+  background:var(--lab-surface-2);border:2px solid var(--line);border-radius:14px;
+  padding:15px 16px;display:flex;flex-direction:column;gap:8px;
+  transition:transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast);
+}
+.wall-card:hover{transform:translate(-1px,-2px);box-shadow:3px 4px 0 var(--line)}
+.wall-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wall-sec{
+  font:800 11.5px var(--sans);padding:2px 8px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--lab-surface);color:var(--accent);text-decoration:none;
+}
+.wall-sec:hover{background:var(--primary-bg)}
+.wall-card h3{margin:0;font:800 16px/1.3 var(--round);color:var(--ink)}
+.wall-fx{background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);border-radius:10px;padding:7px 10px;overflow-x:auto}
+.wall-pit{font-size:13px;line-height:1.65;color:var(--xa-mark);background:var(--primary-bg);border-radius:8px;padding:7px 9px}
+.xa-night .wall-pit{background:rgba(246,193,119,.1);color:#F6C177}
+.wall-sig{font-size:13px;line-height:1.65;color:var(--ink2)}
+
+.buster-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.buster-col{
+  background:var(--lab-surface-2);border:2px solid var(--line);border-radius:14px;
+  padding:15px 16px;display:flex;flex-direction:column;gap:9px;
+}
+.buster-col h4{margin:0;font:800 15px var(--round);color:var(--accent)}
+.buster-fx{background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center;overflow-x:auto}
+.buster-col p{margin:0;font-size:13.5px;line-height:1.7;color:var(--ink2)}
+.buster-diff{margin-top:auto;padding-top:8px;border-top:1.5px dashed var(--lab-border-soft);font:800 12.5px/1.55 var(--sans);color:var(--ink)}
+
+.dt-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:stretch}
+.dt-box{background:var(--lab-surface-2);border:2px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.dt-q{font:800 15.5px/1.45 var(--round);color:var(--ink)}
+.dt-opts{display:flex;flex-direction:column;gap:8px}
+.dt-opt{
+  text-align:left;padding:10px 13px;border:2px solid var(--line);border-radius:11px;
+  background:var(--lab-surface);color:var(--ink);font:700 13.5px/1.45 var(--sans);
+  cursor:pointer;box-shadow:2px 2px 0 var(--line);
+  transition:transform var(--dur-fast),background var(--dur-fast);
+}
+.dt-opt:hover{background:var(--primary-bg);transform:translate(-1px,-1px)}
+.dt-result{background:var(--lab-surface);border:2px dashed var(--accent);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.dt-res-tag{display:inline-flex;align-self:flex-start;padding:3px 10px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:800 12px var(--sans)}
+.xa-night .dt-res-tag{background:var(--night-pill-bg,var(--accent-deep));border:1.5px solid var(--accent)}
+
+.sprint-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.sprint-stats{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font:800 13px var(--sans);color:var(--ink2)}
+.sprint-stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sprint-bar{height:9px;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:var(--lab-surface-2);margin-bottom:16px}
+.sprint-bar i{display:block;height:100%;width:100%;background:var(--accent);transition:width 100ms linear,background 200ms}
+.sprint-bar.is-hot i{background:var(--xa-mark)}
+.sprint-stage{
+  min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  border:2px dashed var(--lab-border-soft);border-radius:14px;background:var(--lab-surface-2);
+  padding:18px 16px;margin-bottom:16px;text-align:center;
+}
+.sprint-stage .katex-display{margin:0}
+.sprint-tag{font:800 12px var(--sans);color:var(--ink2);letter-spacing:.08em}
+.sprint-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sprint-btn{
+  padding:12px 14px;border:2px solid var(--line);border-radius:12px;
+  background:var(--lab-surface);color:var(--ink);font:800 14px/1.35 var(--sans);
+  cursor:pointer;box-shadow:3px 3px 0 var(--line);text-align:left;
+  transition:transform var(--dur-fast),background var(--dur-fast),border-color var(--dur-fast);
+}
+.sprint-btn:hover:not(:disabled){background:var(--primary-bg);transform:translate(-1px,-1px)}
+.sprint-btn.is-right{background:#E2F4EE;border-color:#15776F;color:#0E4A45}
+.xa-night .sprint-btn.is-right{background:#1F3A36;border-color:#5DC2B5;color:#CBEAE5}
+.sprint-btn.is-wrong{background:#FDEAE6;border-color:#B5322A;color:#7A1F1A;animation:lab-shake 340ms ease}
+.xa-night .sprint-btn.is-wrong{background:#3E232A;border-color:#EB6F92;color:#F8C5D3}
+.sprint-fb{
+  margin-top:14px;padding:12px 15px;border-radius:12px;
+  background:var(--lab-surface-2);border:1.5px solid var(--lab-border-soft);
+  font-size:14px;line-height:1.75;color:var(--ink2);display:none;
+}
+.sprint-fb.on{display:block;animation:lab-pop-in 240ms var(--ease-spring) both}
+.sprint-fb b{color:var(--ink)}
+
+.weak-list{display:flex;flex-direction:column;gap:10px;max-height:330px;overflow-y:auto;scrollbar-width:thin;padding:6px 8px 10px 6px}
+.weak-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 16px;border:2px solid var(--line);border-radius:13px;background:var(--lab-surface-2)}
+.weak-item.is-fresh{background:var(--primary-bg)}
+.weak-meta{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.weak-meta b{font:800 14.5px var(--round);color:var(--ink)}
+.weak-meta small{font-size:13px;color:var(--ink2);line-height:1.55}
+
+.ck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+.ck-item{
+  display:flex;align-items:flex-start;gap:10px;padding:12px 14px;
+  border:2px solid var(--line);border-radius:12px;background:var(--lab-surface-2);
+  cursor:pointer;transition:background var(--dur-fast);
+}
+.ck-item:hover{background:var(--primary-bg)}
+.ck-item input{width:18px;height:18px;margin-top:2px;accent-color:var(--accent);flex:0 0 auto;cursor:pointer}
+.ck-item.is-done{opacity:.58;background:var(--lab-surface);border-style:dashed}
+.ck-item.is-done span{color:var(--ink2)}
+.ck-prog{height:10px;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:var(--lab-surface-2);margin-bottom:14px}
+.ck-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width 320ms var(--ease-spring)}
+
+@media (max-width:860px){
+  .buster-grid,.dt-wrap,.sprint-choices{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .ea-wrap{padding:14px 14px 72px}
+  .ar-sec{padding:16px 14px}
+}
+`;
+
+export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, probesHtml }) {
+  const { K, rich } = math;
+
+  const wallHtml = (examData.wall || [])
+    .map(
+      (w) => `<article class="wall-card">
+        <div class="wall-head">
+          <h3>${esc(w.name)}</h3>
+          ${w.href ? `<a class="wall-sec" href="${esc(w.href)}">§${esc(w.sec)} →</a>` : `<span class="wall-sec">§${esc(w.sec)}</span>`}
+        </div>
+        <div class="wall-fx" data-part="formula">${K(w.fx || "")}</div>
+        <div class="wall-pit" data-part="pit"><b>易错坑：</b>${rich(w.pit || "")}</div>
+        <div class="wall-sig" data-part="sig"><b>识别信号：</b>${rich(w.sig || "")}</div>
+      </article>`
+    )
+    .join("");
+
+  const bustersCompiled = {};
+  for (const [bk, list] of Object.entries(examData.busters || {})) {
+    bustersCompiled[bk] = list.map((it) => ({
+      title: rich(it.title || ""),
+      fx: K(it.fx || "", true),
+      desc: rich(it.desc || ""),
+      diff: rich(it.diff || ""),
+    }));
+  }
+
+  const dtCompiled = {};
+  for (const [k, node] of Object.entries(examData.decisionTree || {})) {
+    dtCompiled[k] = {
+      q: rich(node.q || ""),
+      opts: (node.opts || []).map((o) => ({
+        label: rich(o.label || ""),
+        next: o.next || null,
+        res: o.res
+          ? { tag: rich(o.res.tag || ""), title: rich(o.res.title || ""), tip: rich(o.res.tip || "") }
+          : null,
+      })),
+    };
+  }
+
+  const sprintCompiled = (examData.sprint || []).map((q) => ({
+    id: q.id,
+    sec: q.sec,
+    ansIdx: q.ansIdx,
+    html: K(q.tex || "", true),
+    optsHtml: (q.opts || []).map((o) => rich(o)),
+    ansHtml: rich((q.opts || [])[q.ansIdx] || ""),
+    expHtml: rich(q.exp || ""),
+  }));
+
+  const weakSeedCompiled = (examData.defaultWeak || []).map((w) => ({
+    id: w.id,
+    sec: w.sec,
+    reason: rich(w.reason || ""),
+    ans: rich(w.ans || ""),
+    fresh: false,
+  }));
+
+  const checksHtml = (examData.checks || [])
+    .map(
+      (c) => `<label class="ck-item" data-ck="${esc(c.id)}">
+        <input type="checkbox" value="${esc(c.id)}">
+        <span style="font-size:13.5px;line-height:1.65;color:var(--ink)">${rich(c.text || "")}</span>
+      </label>`
+    )
+    .join("");
+
+  const busterTabs = (examData.busterTabs || [])
+    .map((t, i) => `<button type="button" class="${i === 0 ? "is-on" : ""}" data-bk="${esc(t.key)}">${esc(t.label)}</button>`)
+    .join("");
+
+  const examJs = `
+(function(){
+  var tabBar=document.getElementById("arena-tabs");
+  function switchPane(paneId){
+    tabBar.querySelectorAll("button").forEach(function(b){
+      var on=b.getAttribute("data-pane")===paneId;
+      b.classList.toggle("is-on",on);
+      b.setAttribute("aria-selected",on?"true":"false");
+      if(on && window.__labSyncSlider) window.__labSyncSlider(b);
+    });
+    document.querySelectorAll(".arena-pane").forEach(function(p){
+      p.classList.toggle("is-on",p.id===paneId);
+    });
+  }
+  tabBar.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button[data-pane]");
+    if(b) switchPane(b.getAttribute("data-pane"));
+  });
+
+  var wallSeg=document.getElementById("wall-seg");
+  var wallGrid=document.getElementById("wall-grid");
+  wallSeg.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button[data-wf]");
+    if(!b) return;
+    var mode=b.getAttribute("data-wf");
+    wallSeg.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+    if(window.__labSyncSlider) window.__labSyncSlider(b);
+    var apply=function(){
+      wallGrid.querySelectorAll(".wall-card").forEach(function(card){
+        ["formula","pit","sig"].forEach(function(part){
+          var el=card.querySelector('[data-part="'+part+'"]');
+          if(el) el.style.display=(mode==="all"||mode===part)?"":"none";
+        });
+      });
+    };
+    if(window.__labFlip) window.__labFlip(wallGrid.querySelectorAll(".wall-card"),apply);
+    else apply();
+  });
+
+  var BUSTERS=${JSON.stringify(bustersCompiled).replace(/</g, "\\u003c")};
+  var bGrid=document.getElementById("buster-grid");
+  var firstBk=Object.keys(BUSTERS)[0]||"frac";
+  function renderBuster(key){
+    var list=BUSTERS[key]||BUSTERS[firstBk]||[];
+    bGrid.innerHTML=list.map(function(it){
+      return '<article class="buster-col"><h4>'+it.title+'</h4><div class="buster-fx">'+it.fx+'</div><p>'+it.desc+'</p><div class="buster-diff">'+it.diff+'</div></article>';
+    }).join("");
+  }
+  document.getElementById("buster-seg").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button[data-bk]");
+    if(!b) return;
+    document.querySelectorAll("#buster-seg button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+    if(window.__labSyncSlider) window.__labSyncSlider(b);
+    renderBuster(b.getAttribute("data-bk"));
+  });
+  renderBuster(firstBk);
+
+  /* ── 2 步诊断树（严格在 DOM 变更前采集按钮坐标，杜绝粒子飞到左上角） ── */
+  var DT=${JSON.stringify(dtCompiled).replace(/</g, "\\u003c")};
+  function showDt(nodeKey){
+    var node=DT[nodeKey];
+    if(!node) return;
+    document.getElementById("dt-q").innerHTML=node.q;
+    var optsEl=document.getElementById("dt-opts");
+    optsEl.innerHTML=node.opts.map(function(o,idx){
+      return '<button type="button" class="dt-opt" data-di="'+idx+'">'+o.label+'</button>';
+    }).join("");
+    optsEl.onclick=function(e){
+      var b=e.target.closest&&e.target.closest("button[data-di]");
+      if(!b) return;
+      var rect=b.getBoundingClientRect();
+      var item=node.opts[Number(b.getAttribute("data-di"))];
+      if(!item) return;
+      if(item.next){
+        showDt(item.next);
+      }else if(item.res){
+        var r=item.res;
+        document.getElementById("dt-res").innerHTML=
+          '<span class="dt-res-tag">'+r.tag+'</span>'+
+          '<h3 style="margin:0;font:800 18px var(--round);color:var(--ink)">'+r.title+'</h3>'+
+          '<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)"><b>考场叮嘱：</b>'+r.tip+'</p>';
+        if(window.__labBurst && (rect.width||rect.height)){
+          window.__labBurst(rect.left+rect.width/2, rect.top+rect.height/2, 6);
+        }
+      }
+    };
+  }
+  document.getElementById("dt-reset").addEventListener("click",function(){
+    showDt("root");
+    document.getElementById("dt-res").innerHTML='<span class="dt-res-tag">等待选择</span><p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">在左侧点选看到的特征，系统按黄金顺序锁定解法与避坑提示。</p>';
+  });
+  showDt("root");
+
+  /* ── 薄弱清单 ── */
+  var WEAK_KEY="learn.exam.weak.${esc(examData.id || "ch7")}";
+  var defaultWeak=${JSON.stringify(weakSeedCompiled).replace(/</g, "\\u003c")};
+  var weakList=[];
+  try{
+    var savedW=JSON.parse(localStorage.getItem(WEAK_KEY)||"null");
+    weakList=Array.isArray(savedW)?savedW:defaultWeak.slice();
+  }catch(e){weakList=defaultWeak.slice();}
+  function saveWeak(){try{localStorage.setItem(WEAK_KEY,JSON.stringify(weakList));}catch(e){}}
+  function renderWeak(){
+    document.getElementById("weak-badge").textContent=String(weakList.length);
+    var box=document.getElementById("weak-list");
+    if(!weakList.length){
+      box.innerHTML='<div class="weak-item"><div class="weak-meta"><b>'+window.__labIcon("checkCircle")+' 当前薄弱清单已全部清零！</b><small>可以回第 2 步再刷一轮 5 秒判型检验手感。</small></div></div>';
+      return;
+    }
+    box.innerHTML=weakList.map(function(w,i){
+      return '<div class="weak-item'+(w.fresh?" is-fresh":"")+'">'+
+        '<div class="weak-meta">'+
+          '<b>'+w.sec+' · '+w.ans+(w.fresh?' <span style="color:var(--primary-ink);font-size:12px">（刚刚错题新增）</span>':'')+'</b>'+
+          '<small>'+w.reason+'</small>'+
+        '</div>'+
+        '<button type="button" class="lab-btn is-ghost" data-del-weak="'+i+'">✓ 已掌握移除</button>'+
+      '</div>';
+    }).join("");
+  }
+  document.getElementById("weak-list").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-del-weak]");
+    if(!b) return;
+    weakList.splice(Number(b.getAttribute("data-del-weak")),1);
+    saveWeak();renderWeak();
+    if(window.__labToast) window.__labToast("已移出薄弱清单 ✓");
+  });
+  document.getElementById("clear-weak").addEventListener("click",function(){
+    weakList=[];saveWeak();renderWeak();
+    if(window.__labToast) window.__labToast("薄弱清单已清空");
+  });
+  document.getElementById("go-redrill").addEventListener("click",function(){switchPane("p-sprint");startSprint();});
+  renderWeak();
+
+  /* ── 5 秒闪电判型冲刺 ── */
+  var Q=${JSON.stringify(sprintCompiled).replace(/</g, "\\u003c")};
+  var qIdx=0, streak=0, okCnt=0, timer=null, leftMs=5000, locked=true;
+  var stageEl=document.getElementById("sp-stage");
+  var chEl=document.getElementById("sp-choices");
+  var fbEl=document.getElementById("sp-fb");
+  var fillEl=document.getElementById("sp-fill");
+  var barEl=document.getElementById("sp-bar");
+
+  function addWeak(q, why){
+    if(!weakList.some(function(w){return w.id===q.id;})){
+      weakList.unshift({id:q.id,sec:q.sec,ans:q.ansHtml,reason:why+" — "+q.expHtml,fresh:true});
+      saveWeak();renderWeak();
+    }
+  }
+  function showQuestion(){
+    if(qIdx>=Q.length){
+      clearInterval(timer);locked=true;
+      stageEl.innerHTML='<div class="sprint-tag">本轮冲刺完成！</div><h3 style="margin:4px 0;font:800 22px var(--round)">答对 '+okCnt+' / '+Q.length+' 题</h3><div style="font-size:14px;color:var(--ink2)">所有错题已自动同步到「3. 考前安检与薄弱闭环」。</div>';
+      chEl.innerHTML="";fbEl.classList.remove("on");
+      fillEl.style.width="100%";barEl.classList.remove("is-hot");
+      document.getElementById("sp-start").textContent="↻ 再来一轮";
+      return;
+    }
+    var item=Q[qIdx];
+    locked=false;
+    document.getElementById("sp-idx").textContent=(qIdx+1)+" / "+Q.length;
+    stageEl.innerHTML='<div class="sprint-tag">识别第一招 · '+item.sec+' 考点</div>'+item.html;
+    fbEl.classList.remove("on");
+    chEl.innerHTML=item.optsHtml.map(function(o,idx){
+      return '<button type="button" class="sprint-btn" data-opt="'+idx+'">'+o+'</button>';
+    }).join("");
+    leftMs=5000;fillEl.style.width="100%";barEl.classList.remove("is-hot");
+    clearInterval(timer);
+    timer=setInterval(function(){
+      leftMs-=100;
+      fillEl.style.width=Math.max(0,leftMs/5000*100)+"%";
+      barEl.classList.toggle("is-hot",leftMs<=1800);
+      if(leftMs<=0){clearInterval(timer);if(!locked) finishQuestion(null,item,true);}
+    },100);
+  }
+  function finishQuestion(btn, item, timedOut){
+    locked=true;clearInterval(timer);
+    var br=btn&&btn.getBoundingClientRect?btn.getBoundingClientRect():null;
+    var pickedIdx=btn?Number(btn.getAttribute("data-opt")):-1;
+    var right=!timedOut && pickedIdx===item.ansIdx;
+    chEl.querySelectorAll("button").forEach(function(b){
+      b.disabled=true;
+      var oi=Number(b.getAttribute("data-opt"));
+      if(oi===item.ansIdx) b.classList.add("is-right");
+      else if(b===btn && !right) b.classList.add("is-wrong");
+    });
+    if(right){
+      streak++;okCnt++;
+      if(window.__labBurst && br && (br.width||br.height)) window.__labBurst(br.left+br.width/2, br.top+br.height/2, 8);
+      fbEl.innerHTML="<b>✓ 秒杀正确！</b> "+item.expHtml+' <button type="button" class="lab-btn is-accent" id="sp-next" style="margin-left:10px;padding:4px 12px">下一题 →</button>';
+    }else{
+      streak=0;
+      addWeak(item, timedOut?"5 秒超时未判出":"判型选错");
+      fbEl.innerHTML="<b>"+(timedOut?window.__labIcon("clock")+" 超时了！":"✕ 判型偏差！")+"</b> 正解：<b>"+item.ansHtml+"</b>。"+item.expHtml+' <button type="button" class="lab-btn" id="sp-next" style="margin-left:10px;padding:4px 12px">下一题 →</button>';
+    }
+    document.getElementById("sp-streak").textContent=String(streak);
+    document.getElementById("sp-ok").textContent=String(okCnt);
+    fbEl.classList.add("on");
+    var nx=document.getElementById("sp-next");
+    if(nx) nx.onclick=function(){qIdx++;showQuestion();};
+  }
+  function startSprint(){
+    qIdx=0;streak=0;okCnt=0;
+    document.getElementById("sp-streak").textContent="0";
+    document.getElementById("sp-ok").textContent="0";
+    document.getElementById("sp-start").textContent="↻ 重新开始";
+    showQuestion();
+  }
+  document.getElementById("sp-start").addEventListener("click",startSprint);
+  chEl.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button[data-opt]");
+    if(!b||locked) return;
+    finishQuestion(b,Q[qIdx],false);
+  });
+
+  /* ── 考前 60 秒自检表 ── */
+  var CK_KEY="learn.exam.ck.${esc(examData.id || "ch7")}";
+  var ckState={};
+  try{ckState=JSON.parse(localStorage.getItem(CK_KEY)||"{}")||{};}catch(e){}
+  function syncCk(triggerEl){
+    var items=document.querySelectorAll("#ck-grid .ck-item");
+    var done=0;
+    items.forEach(function(lbl){
+      var id=lbl.getAttribute("data-ck");
+      var inp=lbl.querySelector("input");
+      inp.checked=!!ckState[id];
+      lbl.classList.toggle("is-done",inp.checked);
+      if(inp.checked) done++;
+    });
+    document.getElementById("ck-stat").textContent="已完成 "+done+" / "+items.length;
+    document.getElementById("ck-bar").style.width=(done/Math.max(1,items.length)*100)+"%";
+    if(done===items.length && triggerEl && window.__labBurst){
+      var br=triggerEl.getBoundingClientRect();
+      window.__labBurst(br.left+br.width/2, br.top+br.height/2, 12);
+      if(window.__labToast) window.__labToast("全部考前自检项通过！考场稳赢 ✓");
+    }
+  }
+  document.getElementById("ck-grid").addEventListener("change",function(e){
+    var inp=e.target;
+    if(inp && inp.type==="checkbox"){
+      ckState[inp.value]=inp.checked;
+      try{localStorage.setItem(CK_KEY,JSON.stringify(ckState));}catch(err){}
+      syncCk(inp.parentElement);
+    }
+  });
+  syncCk(null);
+})();
+`;
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(examData.title)} · ${esc(course.title)} · Learn</title>
+<style>${katexCss}</style>
+<style>${baseCss}</style>
+<style>${MOTION_CSS}</style>
+<style>${EXAM_ARENA_CSS}</style>
+</head><body class="xa has-topbar">${EARLY_HYDRATE_SCRIPT}
+${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
+<div class="ea-wrap">
+  <header class="ea-head">
+    <div class="ea-crumb">
+      <a href="${REL}index.html">学习空间</a><span>/</span>
+      <a href="index.html">${esc(course.title)}</a><span>/</span>
+      <b>${esc(examData.shortTitle || "考前冲刺")}</b>
+    </div>
+    <h1>${esc(examData.title)}</h1>
+    <p class="ea-sub">${rich(examData.subtitle || "")}</p>
+  </header>
+
+  <div class="arena-nav-bar">
+    <div class="arena-tabs" id="arena-tabs" data-slide-group role="tablist" aria-label="考前冲刺三阶段">
+      <button type="button" class="is-on" data-pane="p-wall" role="tab" aria-selected="true">1. 整章速览与易混拆雷</button>
+      <button type="button" data-pane="p-sprint" role="tab" aria-selected="false">2. 决策树与 5 秒判型</button>
+      <button type="button" data-pane="p-check" role="tab" aria-selected="false">3. 考前安检与薄弱闭环 <span class="arena-badge" id="weak-badge">0</span></button>
+    </div>
+    <a class="lab-btn is-ghost" href="index.html" style="padding:6px 12px;font-size:12.5px">← 回课程主页</a>
+  </div>
+
+  <!-- PANE 1 -->
+  <div class="arena-pane is-on" id="p-wall">
+    <section class="ar-sec">
+      <div class="ar-sec-hd">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">${esc(examData.wallKicker || "整章一页通览")}</div>
+          <h2>${esc(examData.wallTitle || "整章高频公式、考场坑与识别信号墙")}</h2>
+        </div>
+        <div class="wall-seg" id="wall-seg" data-slide-group>
+          <button type="button" class="is-on" data-wf="all">全部维度</button>
+          <button type="button" data-wf="formula">只看核心公式</button>
+          <button type="button" data-wf="pit">只看高频坑</button>
+          <button type="button" data-wf="sig">只看识别信号</button>
+        </div>
+      </div>
+      <div class="wall-grid" id="wall-grid">${wallHtml}</div>
+    </section>
+
+    <section class="ar-sec">
+      <div class="ar-sec-hd">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">易混题型同屏对照</div>
+          <h2>最容易在考场看走眼的「三胞胎」同屏拆雷</h2>
+        </div>
+        <div class="wall-seg" id="buster-seg" data-slide-group>${busterTabs}</div>
+      </div>
+      <div class="buster-grid" id="buster-grid"></div>
+    </section>
+  </div>
+
+  <!-- PANE 2 -->
+  <div class="arena-pane" id="p-sprint">
+    <section class="ar-sec">
+      <div class="ar-sec-hd">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">两步交互式诊断树</div>
+          <h2>卡壳时先走 2 步诊断：我该拿这道积分怎么办？</h2>
+        </div>
+        <button type="button" class="lab-btn is-ghost" id="dt-reset">↺ 重新诊断</button>
+      </div>
+      <div class="dt-wrap">
+        <div class="dt-box">
+          <div class="dt-q" id="dt-q"></div>
+          <div class="dt-opts" id="dt-opts"></div>
+        </div>
+        <div class="dt-result" id="dt-res">
+          <span class="dt-res-tag">等待选择</span>
+          <p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">在左侧点选你看到的特征，系统按黄金顺序帮你锁定最优解法与避坑提示。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="ar-sec">
+      <div class="sprint-head">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">5 秒闪电判型 · 错题自动加入薄弱清单</div>
+          <h2 style="margin:0;font-size:20px">5 秒闪电判型冲刺（${sprintCompiled.length} 题混考）</h2>
+        </div>
+        <div class="sprint-stats">
+          <span>进度 <b id="sp-idx">1 / ${sprintCompiled.length}</b></span>
+          <span>连击 <b id="sp-streak">0</b></span>
+          <span>答对 <b id="sp-ok">0</b></span>
+          <button type="button" class="lab-btn is-accent" id="sp-start">▶ 开始计时</button>
+        </div>
+      </div>
+      <div class="sprint-bar" id="sp-bar"><i id="sp-fill"></i></div>
+      <div class="sprint-stage" id="sp-stage">
+        <div class="sprint-tag">准备就绪 · 点击「开始计时」进入 5 秒倒数判型</div>
+        <div style="font-size:14.5px;color:var(--ink2)">答错或超时的题目会自动写入「3. 考前安检与薄弱闭环」。</div>
+      </div>
+      <div class="sprint-choices" id="sp-choices"></div>
+      <div class="sprint-fb" id="sp-fb"></div>
+    </section>
+  </div>
+
+  <!-- PANE 3 -->
+  <div class="arena-pane" id="p-check">
+    <section class="ar-sec">
+      <div class="ar-sec-hd">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">来自第 2 步冲刺的自动追踪</div>
+          <h2>薄弱题型错题闭环清单</h2>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="lab-btn is-accent" id="go-redrill">${IC("zap")} 回到第 2 步继续冲刺</button>
+          <button type="button" class="lab-btn is-ghost" id="clear-weak">清空已掌握项</button>
+        </div>
+      </div>
+      <div class="weak-list" id="weak-list"></div>
+    </section>
+
+    <section class="ar-sec">
+      <div class="ar-sec-hd">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">考前清单 · 本地自动保存</div>
+          <h2>进考场前 60 秒自检表</h2>
+        </div>
+        <div style="font:800 13.5px var(--sans);color:var(--accent)" id="ck-stat">已完成 0 / ${(examData.checks || []).length}</div>
+      </div>
+      <div class="ck-prog"><i id="ck-bar"></i></div>
+      <div class="ck-grid" id="ck-grid">${checksHtml}</div>
+    </section>
+  </div>
+</div>
+${probesHtml}
+<script>${MOTION_JS}</script>
+<script>${THEME_RUNTIME_JS}</script>
+<script>${examJs}</script>
+</body></html>`;
+}

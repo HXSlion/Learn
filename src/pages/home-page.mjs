@@ -1,0 +1,1106 @@
+/* ============================================================
+   Learn · 多课程空间首页生成器（Root Home Page -> index.html）
+   - 严禁虚构占位课程：只扫描真实 courses/*\/course.json（跳过 _template）
+   - N = 1 单课自然舒展，N > 1 自动启用游标刻度与左右切课轨
+   - 视图 A（动态学科展台）↔ 视图 C（文件夹档案墙），支持自定义文件夹 + ⌘K 全局搜索
+   - 100% 离线相对路径，兼容 file:// 与任意子目录静态托管
+   ============================================================ */
+
+import { IC } from "../core/icons.mjs";
+import { siteTopbar } from "../core/chrome.mjs";
+import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
+import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
+import { LIVING_CANVAS_JS } from "../core/living-canvas.mjs";
+
+const SVG_MOTIFS = {
+  calculus: `<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 42h52M12 46V8"/><path d="M14 38c10-2 14-26 24-26s12 18 20 14"/><rect x="20" y="24" width="6" height="18" fill="currentColor" opacity=".16" stroke-width="1.4"/><rect x="27" y="16" width="6" height="26" fill="currentColor" opacity=".16" stroke-width="1.4"/><rect x="34" y="13" width="6" height="29" fill="currentColor" opacity=".16" stroke-width="1.4"/></svg>`,
+  linalg: `<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 42L26 12h26L38 42H12z" fill="currentColor" opacity=".1"/><path d="M12 42l22-18M12 42l26-6"/><circle cx="34" cy="24" r="2.8" fill="currentColor"/><circle cx="38" cy="36" r="2.8" fill="currentColor"/></svg>`,
+  prob: `<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 42h52"/><path d="M8 42c10 0 14-30 24-30s14 30 24 30" fill="currentColor" opacity=".14"/></svg>`,
+  algo: `<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 10L16 26l16 16 16-16-16-16zM16 26h32"/><circle cx="32" cy="10" r="3.5" fill="var(--bg)"/><circle cx="16" cy="26" r="3.5" fill="var(--bg)"/><circle cx="48" cy="26" r="3.5" fill="var(--bg)"/><circle cx="32" cy="42" r="3.5" fill="var(--bg)"/></svg>`,
+};
+
+function inferCanvasMode(course) {
+  if (course.canvasMode) return course.canvasMode;
+  const s = `${course.id} ${course.title} ${course.titleEn || ""}`.toLowerCase();
+  if (/linalg|linear|202|矩阵|线代/.test(s)) return "linalg";
+  if (/stat|prob|概率|统计/.test(s)) return "prob";
+  if (/cs|algo|data|计算机|算法/.test(s)) return "algo";
+  return "calculus";
+}
+
+function inferFolder(course) {
+  if (course.folder && course.folder.id) return course.folder;
+  const s = `${course.id} ${course.title} ${course.titleEn || ""}`.toLowerCase();
+  if (/cs|algo|comp|计算机/.test(s)) {
+    return { id: "cs", name: "计算机科学", en: "COMPUTER SCIENCE", color: "#5E439F", nightColor: "#54417A", desc: "编程、数据结构与系统底层课程" };
+  }
+  if (/phys|chem|bio|物理|化学/.test(s)) {
+    return { id: "sci", name: "自然科学", en: "NATURAL SCIENCE", color: "#A8451B", nightColor: "#6B4333", desc: "物理、化学与跨学科基础" };
+  }
+  return { id: "math", name: "数学核心", en: "MATHEMATICS", color: "#15776F", nightColor: "#3D325D", desc: "微积分、分析与核心数学课程" };
+}
+
+function buildCourseModel(courses, flat, examByCourse) {
+  const folderMap = new Map();
+  const courseList = courses.map((c, idx) => {
+    const secs = flat.filter((s) => s.courseId === c.id);
+    const readySecs = secs.filter((s) => s.hasContent);
+    const totalCount = secs.length;
+    const readyCount = readySecs.length;
+    const defaultResume =
+      readySecs.find((s) => s.section.id === "7.1") ||
+      readySecs[0] ||
+      secs[0];
+    const mode = inferCanvasMode(c);
+    const fld = inferFolder(c);
+    if (!folderMap.has(fld.id)) folderMap.set(fld.id, fld);
+
+    const chapNames = c.chapters
+      .map((ch) => String(ch.title || "").replace(/^第\s*\d+\s*章\s*/, "").replace(/（.*?）/g, "").trim())
+      .filter(Boolean);
+
+    return {
+      id: c.id,
+      idx: String(idx + 1).padStart(2, "0"),
+      code: String(c.code || c.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2"),
+      name: c.title,
+      en: String(c.titleEn || "").toUpperCase(),
+      term: c.term || "",
+      color: c.color || "#15776F",
+      nightColor: c.nightColor || "#3D325D",
+      canvasMode: mode,
+      svgMotif: SVG_MOTIFS[mode] || SVG_MOTIFS.calculus,
+      folderId: fld.id,
+      tagline: c.tagline || chapNames.join(" · "),
+      courseHref: `courses/${c.id}/index.html`,
+      examHref: examByCourse.get(c.id) || "",
+      defaultLastSec: defaultResume ? `§${defaultResume.section.id} ${defaultResume.section.title}` : "开始学习",
+      defaultLastHref: defaultResume ? defaultResume.href : `courses/${c.id}/index.html`,
+      totalCount,
+      readyCount,
+      chapterCount: c.chapters.length,
+    };
+  });
+
+  const searchPool = [];
+  for (const c of courseList) {
+    searchPool.push({
+      t: `${c.code} · ${c.name}（课程主页）`,
+      course: c.code,
+      kind: "课程",
+      href: c.courseHref,
+    });
+    if (c.examHref) {
+      searchPool.push({
+        t: `${c.name} · 考前冲刺与 5 秒判型`,
+        course: c.code,
+        kind: "备考",
+        href: c.examHref,
+      });
+    }
+  }
+  for (const s of flat) {
+    const code = String(s.course.code || s.courseId).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2");
+    searchPool.push({
+      t: `§${s.section.id} ${s.section.title}`,
+      sub: `${s.chapter.title} · ${s.section.titleEn || ""}`,
+      kw: s.kw || "",
+      course: code,
+      kind: "学案",
+      href: s.href,
+    });
+  }
+  searchPool.push(
+    { t: "统一设置中心（主题 · 排版 · 动效 · 插件）", course: "系统", kind: "设置", href: "settings.html" },
+    { t: "插件分类与注意事项（L1–L4 说明）", course: "系统", kind: "指南", href: "plugin-guide.html" }
+  );
+
+  return {
+    courseList,
+    defaultFolders: [...folderMap.values()],
+    searchPool,
+  };
+}
+
+const HOME_CSS = `
+.home-wrap{max-width:1160px;margin:0 auto;padding:24px 24px 88px}
+.home-frame{
+  background:var(--bg);border:2px solid var(--line);border-radius:24px;
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.hf-top{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:14px 22px;border-bottom:2px solid var(--line);
+  background:var(--lab-surface);
+}
+.hf-brand-group{display:flex;align-items:center;gap:12px;margin-right:auto}
+.hf-title{font:800 17.5px/1 var(--round);color:var(--ink)}
+.hf-coord{
+  font:800 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.1em;color:var(--ink2);padding:4px 8px;
+  border:1.5px solid var(--lab-border-soft);border-radius:6px;background:var(--lab-surface-2);
+}
+.hf-right-tools{display:inline-flex;align-items:center;gap:9px;flex:0 0 auto}
+
+.view-switch{
+  display:inline-flex;padding:3px;gap:2px;
+  border:2px solid var(--line);border-radius:12px;background:var(--lab-surface-2);
+  --thumb-bg:var(--accent);--thumb-r:8px;
+}
+.xa-night .view-switch{--thumb-bg:var(--night-pill-bg,var(--accent-deep))}
+.view-switch button{
+  border:0;border-radius:8px;background:transparent;color:var(--ink2);
+  font:800 12.5px/1.2 var(--sans);padding:6px 12px;cursor:pointer;white-space:nowrap;
+  transition:color var(--dur-fast);
+}
+.view-switch button.is-on{color:var(--on-accent)}
+
+.hf-search-btn{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;
+  border:2px solid var(--line);border-radius:999px;
+  background:var(--lab-surface-2);color:var(--ink2);font:700 12.5px var(--sans);
+  white-space:nowrap;cursor:pointer;transition:background var(--dur-fast),color var(--dur-fast);
+}
+.hf-search-btn:hover{background:var(--lab-surface);color:var(--ink)}
+.hf-search-btn kbd{font:800 10.5px var(--sans);padding:1px 5px;border:1.5px solid var(--lab-border-soft);border-radius:5px;background:var(--lab-surface)}
+.hf-search-btn .hf-s-short{display:none}
+
+.hf-view{display:none}
+.hf-view.is-on{display:block;animation:lab-pop-in 300ms var(--ease-spring) both}
+
+/* ── 视图 A：动态学科展台 ── */
+.stage-exhibit{position:relative;background:var(--bg)}
+.ex-canvas-stage{
+  position:relative;min-height:430px;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:24px 32px 26px;
+  background-image:
+    repeating-linear-gradient(to right,var(--xa-grid) 0 1px,transparent 1px 40px),
+    repeating-linear-gradient(to bottom,var(--xa-grid) 0 1px,transparent 1px 40px);
+}
+.ex-canvas-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.ex-scrim{
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(96deg, var(--bg) 0%, var(--bg) 38%, rgba(255,247,232,.72) 56%, transparent 82%);
+}
+.xa-night .ex-scrim{
+  background:linear-gradient(96deg, var(--bg) 0%, var(--bg) 38%, rgba(18,16,26,.76) 56%, transparent 82%);
+}
+.ex-hud-top{
+  position:relative;z-index:2;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  font:800 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;color:var(--ink2);
+}
+.ex-live-dot{
+  display:inline-flex;align-items:center;gap:7px;padding:4px 10px;
+  border-radius:999px;border:1.5px solid var(--line);background:var(--lab-surface);color:var(--ink);
+}
+.ex-live-dot i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
+
+.ex-main{
+  position:relative;z-index:2;
+  display:grid;grid-template-columns:minmax(0,1.2fr) auto;gap:24px;align-items:end;
+  margin:18px 0 8px;
+}
+.ex-ghost-no{
+  position:absolute;left:-6px;top:-40px;z-index:-1;
+  font:800 clamp(92px,12vw,146px)/1 var(--round);letter-spacing:-.05em;color:var(--ink);opacity:.06;pointer-events:none;
+}
+.xa-night .ex-ghost-no{opacity:.09}
+.ex-copy{display:flex;flex-direction:column;gap:9px;max-width:540px}
+.ex-kicker{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font:800 12px ui-monospace,monospace;color:var(--accent);letter-spacing:.08em}
+.ex-folder-tag{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:2px 8px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--lab-surface);color:var(--ink);font:800 11px var(--sans);
+}
+.ex-title-wrap{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.ex-title{margin:0;font:800 clamp(32px,4.3vw,50px)/1.08 var(--round);letter-spacing:-.035em;color:var(--ink)}
+.ex-en{font:800 12.5px/1 ui-monospace,monospace;letter-spacing:.15em;color:var(--ink2)}
+.ex-tagline{margin:0;font-size:15px;line-height:1.75;color:var(--ink2);max-width:36em}
+.ex-last-pill{
+  display:inline-flex;align-items:center;gap:8px;align-self:flex-start;
+  padding:6px 12px;border-radius:10px;border:1.5px dashed var(--line);
+  background:var(--lab-surface);font:700 13px var(--sans);color:var(--ink2);
+}
+.ex-last-pill b{color:var(--ink)}
+.ex-cta-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.ex-cta-primary{
+  display:inline-flex;align-items:center;gap:10px;padding:12px 21px;
+  border:2px solid var(--line);border-radius:14px;
+  background:var(--accent);color:var(--on-accent);
+  font:800 14.5px/1 var(--round);text-decoration:none;box-shadow:4px 4px 0 var(--line);
+  transition:transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast);
+}
+.xa-night .ex-cta-primary{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
+.ex-cta-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
+
+.ex-dial-card{
+  background:var(--lab-surface);border:2px solid var(--line);border-radius:18px;
+  box-shadow:4px 4px 0 var(--line);padding:14px 16px;
+  display:flex;align-items:center;gap:14px;
+}
+.ex-ring-wrap{position:relative;width:72px;height:72px;flex:0 0 auto}
+.ex-ring-wrap svg{width:72px;height:72px;transform:rotate(-90deg)}
+.ex-ring-bg{fill:none;stroke:var(--lab-border-soft);stroke-width:6}
+.ex-ring-fg{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 520ms var(--ease-spring)}
+.ex-ring-val{position:absolute;inset:0;display:grid;place-items:center;font:800 15px/1 ui-monospace,monospace;color:var(--ink)}
+.ex-dial-meta small{display:block;font:800 10.5px ui-monospace,monospace;letter-spacing:.08em;color:var(--ink2);margin-bottom:3px}
+.ex-dial-meta b{display:block;font:800 15px/1.3 var(--round);color:var(--ink)}
+.ex-dial-meta span{font:700 12px var(--sans);color:var(--accent)}
+
+/* ── 底部调谐舱 ── */
+.vernier-bay{
+  border-top:2px solid var(--line);
+  background:var(--lab-surface-2);
+  padding:12px 20px 18px;
+}
+.band-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-bottom:10px;padding-bottom:10px;border-bottom:1.5px dashed var(--lab-border-soft);
+}
+.band-pills-wrap{position:relative;flex:1;min-width:0}
+.band-pills{
+  display:flex;align-items:center;gap:6px;flex-wrap:nowrap;
+  overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  padding:3px 14px 6px 4px;
+}
+.band-pills::-webkit-scrollbar{display:none}
+.band-pill{
+  flex:0 0 auto;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:6px;padding:5px 11px;
+  border:1.5px solid var(--line);border-radius:999px;
+  background:var(--lab-surface);color:var(--ink2);font:800 12px var(--sans);cursor:pointer;
+  transition:all var(--dur-fast);
+}
+.band-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.band-pill i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.band-pill:hover{background:var(--primary-bg);color:var(--ink)}
+.band-pill.is-on{
+  background:var(--accent-soft);border:2px solid var(--accent);color:var(--accent-deep);
+  box-shadow:2px 2px 0 var(--accent);
+}
+.xa-night .band-pill.is-on{
+  background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent);
+  box-shadow:2px 2px 0 var(--line);
+}
+.band-pill.is-new{border-style:dashed;background:transparent}
+.band-pill.is-new:hover{border-style:solid;background:var(--primary-bg);color:var(--primary-ink)}
+
+.vernier-scale{
+  position:relative;height:28px;margin:0 44px 8px;cursor:pointer;
+  touch-action:none;user-select:none;
+  background:repeating-linear-gradient(90deg,var(--lab-border-soft) 0 1.5px,transparent 1.5px 12px);
+  background-size:100% 8px;background-repeat:no-repeat;background-position:bottom;
+  border-bottom:1.5px solid var(--lab-border-soft);
+}
+.vernier-scale.is-hidden{display:none}
+.vernier-scale:hover .vernier-needle::after,
+.vernier-scale.is-scrubbing .vernier-needle::after{
+  transform:translateX(-50%) scale(1.22);
+  box-shadow:0 0 0 4px rgba(255,106,61,.24);
+}
+.vernier-scale.is-scrubbing{cursor:grabbing}
+.vernier-needle{
+  position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:24px;height:24px;cursor:grab;
+  transition:left 320ms var(--ease-fold);
+}
+.vernier-scale.is-scrubbing .vernier-needle{transition:none;cursor:grabbing}
+.vernier-needle::before{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:2.5px;height:15px;background:var(--primary);border-radius:2px}
+.vernier-needle::after{
+  content:"";position:absolute;left:50%;top:2px;transform:translateX(-50%);
+  width:11px;height:11px;border-radius:50%;background:var(--primary);border:2px solid var(--line);
+  transition:transform 160ms var(--ease-out),box-shadow 160ms var(--ease-out);
+}
+
+.vernier-strip{display:flex;align-items:stretch;gap:9px}
+.v-step{
+  flex:0 0 36px;border:2px solid var(--line);border-radius:12px;
+  background:var(--lab-surface);color:var(--ink);font:800 16px/1 var(--round);
+  cursor:pointer;display:grid;place-items:center;box-shadow:2px 2px 0 var(--line);
+}
+.v-step:hover{background:var(--primary-bg)}
+.v-step.is-hidden{display:none}
+
+.v-pills-wrap{position:relative;flex:1;min-width:0}
+.v-pills{
+  display:flex;align-items:stretch;gap:9px;min-width:0;
+  overflow-x:auto;overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;
+  scroll-snap-type:x proximity;scroll-behavior:smooth;
+  scrollbar-width:none;padding:5px 10px 10px 4px;
+}
+.v-pills::-webkit-scrollbar{display:none}
+.v-pill{
+  flex:0 1 280px;min-width:170px;text-align:left;scroll-snap-align:center;
+  padding:10px 12px;border:2px solid var(--lab-border-soft);border-radius:14px;
+  background:var(--lab-surface);color:var(--ink2);cursor:pointer;
+  display:flex;align-items:center;gap:9px;text-decoration:none;
+  transition:border-color 200ms,background 200ms,box-shadow 200ms,transform 220ms var(--ease-spring);
+}
+.v-pill:hover{border-color:var(--line);color:var(--ink);transform:translateY(-2px)}
+.v-pill.is-on{
+  border-color:var(--line);background:var(--bg);color:var(--ink);
+  box-shadow:3px 3px 0 var(--line);transform:translateY(-2px);
+}
+.v-pill.is-slot{
+  flex:0 1 auto;min-width:0;
+  border-style:dashed;background:transparent;color:var(--ink2);cursor:default;
+}
+.v-pill.is-slot .v-pill-name{white-space:normal;overflow:visible;text-overflow:clip;font-weight:700;color:var(--ink2)}
+.v-pill.is-slot:hover{transform:none;border-color:var(--lab-border-soft);color:var(--ink2)}
+.v-mini-ring{position:relative;width:28px;height:28px;flex:0 0 auto}
+.v-mini-ring svg{width:28px;height:28px;transform:rotate(-90deg)}
+.v-mini-ring circle.bg{fill:none;stroke:var(--lab-border-soft);stroke-width:3}
+.v-mini-ring circle.fg{fill:none;stroke:var(--tc,var(--accent));stroke-width:3;stroke-linecap:round}
+.v-mini-ring span{position:absolute;inset:0;display:grid;place-items:center;font:800 9px/1 ui-monospace,monospace;color:var(--ink)}
+.v-pill-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.v-pill-code{font:800 10px/1 ui-monospace,monospace;letter-spacing:.08em;color:var(--ink2)}
+.v-pill.is-on .v-pill-code{color:var(--accent)}
+.v-pill-name{font:800 13.5px/1.2 var(--round);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-pill-extra{
+  display:inline-flex;flex:0 0 auto;font:800 11px ui-monospace,monospace;color:var(--accent);
+  padding:3px 8px;border-radius:999px;background:var(--lab-surface-2);border:1.5px solid var(--line);
+}
+
+/* ── 视图 C：文件夹墙 ── */
+.stage-binder{padding:26px 26px 36px;background:var(--bg)}
+.binder-head{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin-bottom:18px;
+}
+.binder-head h2{margin:0 0 3px;font:800 22px/1.2 var(--round);color:var(--ink)}
+.binder-head p{margin:0;font-size:13.5px;color:var(--ink2)}
+.binder-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.c-mode-seg{
+  display:inline-flex;padding:3px;gap:2px;border:2px solid var(--line);border-radius:11px;
+  background:var(--lab-surface);--thumb-bg:var(--accent);--thumb-r:7px;
+}
+.xa-night .c-mode-seg{--thumb-bg:var(--night-pill-bg,var(--accent-deep))}
+.c-mode-seg button{border:0;border-radius:7px;background:transparent;color:var(--ink2);font:800 12px var(--sans);padding:5px 10px;cursor:pointer}
+.c-mode-seg button.is-on{color:var(--on-accent)}
+
+.folder-crumb{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin-bottom:14px;padding:9px 14px;border-radius:12px;
+  background:var(--lab-surface);border:1.5px dashed var(--line);
+  font:800 13px var(--sans);color:var(--ink);
+}
+.folder-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(286px,1fr));
+  column-gap:22px;row-gap:38px;padding-top:22px;
+}
+.folder-box{
+  --fc:#15776F;
+  position:relative;text-align:left;cursor:pointer;
+  background:var(--lab-surface);border:2px solid var(--line);
+  border-radius:4px 18px 18px 18px;
+  box-shadow:5px 5px 0 var(--line);padding:20px 20px 16px;
+  display:flex;flex-direction:column;gap:12px;
+  transition:transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast);
+}
+.folder-box::before{
+  content:attr(data-ftab);
+  position:absolute;left:-2px;top:-24px;height:23px;padding:0 14px;
+  border:2px solid var(--line);border-bottom:0;border-radius:9px 9px 0 0;
+  background:var(--fc);color:#FFFDF8;
+  font:800 11px/21px ui-monospace,monospace;letter-spacing:.08em;
+}
+.folder-box::after{
+  content:"";position:absolute;left:10px;right:10px;top:-9px;height:8px;z-index:-1;
+  border:2px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;
+  background:var(--lab-surface-3);
+}
+.folder-box:hover{transform:translate(-2px,-4px);box-shadow:7px 9px 0 var(--line)}
+.fb-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.fb-top h3{margin:0 0 4px;font:800 20px/1.2 var(--round);color:var(--ink)}
+.fb-top p{margin:0;font-size:13px;line-height:1.6;color:var(--ink2)}
+.fb-cnt{
+  flex:0 0 auto;padding:4px 9px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--lab-surface-2);font:800 11.5px ui-monospace,monospace;color:var(--accent);
+}
+.fb-chips{display:flex;gap:6px;flex-wrap:wrap}
+.fb-chip{
+  font:700 11.5px var(--sans);padding:3px 8px;border-radius:7px;
+  background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.fb-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding-top:10px;border-top:1.5px solid var(--line-hair);
+  font:800 12.5px var(--sans);color:var(--accent);
+}
+.folder-box.is-new{
+  border-style:dashed;box-shadow:none;background:var(--lab-surface-2);
+  justify-content:center;align-items:center;text-align:center;min-height:192px;
+}
+.folder-box.is-new::before{background:var(--lab-surface-3);color:var(--ink2);border-style:dashed}
+.folder-box.is-new::after{display:none}
+.folder-box.is-new:hover{border-style:solid;background:var(--primary-bg);box-shadow:4px 5px 0 var(--line)}
+
+.binder-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(286px,1fr));
+  column-gap:22px;row-gap:52px;padding-top:32px;
+}
+.dossier{
+  --fc:#15776F;
+  position:relative;display:flex;flex-direction:column;gap:12px;
+  text-decoration:none;color:inherit;
+  background:var(--lab-surface);border:2px solid var(--line);
+  border-radius:0 16px 16px 16px;box-shadow:4px 4px 0 var(--line);
+  padding:19px 20px 16px;
+  transition:transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast);
+}
+.dossier::before{
+  content:attr(data-tab);
+  position:absolute;left:-2px;top:-25px;height:24px;padding:0 13px;
+  border:2px solid var(--line);border-bottom:0;border-radius:9px 9px 0 0;
+  background:var(--fc);color:#FFFDF8;
+  font:800 11px/22px ui-monospace,monospace;letter-spacing:.08em;
+}
+.dossier::after{
+  content:"";position:absolute;right:14px;top:14px;width:9px;height:9px;border-radius:50%;
+  border:1.5px solid var(--line);background:var(--lab-surface-3);
+}
+.dossier:hover{transform:translate(-1px,-3px);box-shadow:6px 7px 0 var(--line)}
+.dos-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-right:18px}
+.dos-en{font:800 10.5px/1 ui-monospace,monospace;letter-spacing:.12em;color:var(--ink2);margin-bottom:4px}
+.dos-name{margin:0;font:800 21px/1.2 var(--round);color:var(--ink)}
+.dos-motif{
+  width:62px;height:50px;flex:0 0 auto;border-radius:10px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--fc);display:grid;place-items:center;padding:4px;
+}
+.xa-night .dos-motif{color:var(--accent)}
+.dos-motif svg{width:100%;height:100%}
+.dos-last{
+  padding:8px 11px;border-radius:10px;background:var(--lab-surface-2);
+  border:1.5px dashed var(--lab-border-soft);font:700 12.5px/1.45 var(--sans);color:var(--ink2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.dos-last b{color:var(--ink)}
+.dos-prog-row{display:flex;align-items:center;gap:10px}
+.dos-bar{flex:1;height:8px;border:1.5px solid var(--line);border-radius:999px;background:var(--lab-surface-2);overflow:hidden}
+.dos-bar i{display:block;height:100%;background:var(--fc);border-radius:999px}
+.xa-night .dos-bar i{background:var(--accent)}
+.dos-pct{font:800 12px ui-monospace,monospace;color:var(--ink)}
+.dos-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1.5px solid var(--line-hair);font:800 12.5px var(--sans);color:var(--accent)}
+.dos-foot small{font-weight:700;color:var(--ink2)}
+
+/* ── 快捷入口行（直达考前冲刺 / 设置 / 插件指南） ── */
+.home-quick{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;
+  margin-top:20px;
+}
+.hq-card{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:15px 18px;border:2px solid var(--line);border-radius:16px;
+  background:var(--lab-surface);box-shadow:3px 3px 0 var(--line);
+  text-decoration:none;color:var(--ink);
+  transition:transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast),background var(--dur-fast);
+}
+.hq-card:hover{background:var(--primary-bg);transform:translate(-1px,-2px);box-shadow:5px 5px 0 var(--line)}
+.hq-meta{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hq-meta b{font:800 14.5px/1.3 var(--round);color:var(--ink);display:inline-flex;align-items:center;gap:7px}
+.hq-meta small{font:600 12.5px/1.5 var(--sans);color:var(--ink2)}
+.hq-arr{font:800 15px var(--round);color:var(--accent);flex:0 0 auto}
+
+/* ── ⌘K 全局搜索 & 新建文件夹弹层 ── */
+dialog.cmd-dlg, dialog.fld-dlg{
+  width:min(540px,92vw);padding:0;margin:11vh auto auto;
+  border:2px solid var(--line);border-radius:18px;
+  background:var(--lab-surface);color:var(--ink);box-shadow:6px 6px 0 var(--line);overflow:hidden;
+}
+dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)}
+.cmd-in{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:2px solid var(--line);background:var(--lab-surface-2)}
+.cmd-in input{flex:1;border:0;background:transparent;color:var(--ink);font:700 15px var(--sans);outline:none}
+.cmd-list{max-height:54vh;overflow-y:auto;padding:8px}
+.cmd-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;text-decoration:none;color:var(--ink);font:700 13.5px var(--sans)}
+.cmd-row:hover{background:var(--primary-bg)}
+.cmd-row-l{min-width:0;display:flex;flex-direction:column;gap:2px}
+.cmd-row-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-row-l em{font-style:normal;font-size:11.5px;color:var(--ink2);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-row small{font:800 11.5px var(--sans);color:var(--accent);flex:0 0 auto}
+
+.fld-hd{padding:14px 18px;border-bottom:2px solid var(--line);background:var(--lab-surface-2);display:flex;align-items:center;justify-content:space-between}
+.fld-hd h3{margin:0;font:800 17px var(--round);display:inline-flex;align-items:center;gap:7px}
+.fld-body{padding:16px 18px;display:flex;flex-direction:column;gap:13px}
+.fld-input{width:100%;padding:9px 12px;border:2px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);font:700 14px var(--sans)}
+.fld-cks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fld-ck{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--lab-surface-2);font:700 12.5px var(--sans);cursor:pointer}
+.fld-ck input{accent-color:var(--accent);width:15px;height:15px}
+
+@media (max-width:860px){
+  .ex-main{grid-template-columns:minmax(0,1fr)}
+  .ex-dial-card{align-self:flex-start;justify-self:start;width:auto}
+  .home-quick{grid-template-columns:minmax(0,1fr)}
+  .v-step{display:none}
+  .vernier-scale{margin:0 4px 8px}
+  .vernier-bay{padding:12px 12px 14px}
+  .v-pills{padding:5px 14px 8px 4px;gap:8px}
+}
+@media (max-width:640px){
+  .home-wrap{padding:14px 14px 72px}
+  .hf-top{padding:12px 14px;gap:10px}
+  .hf-brand-group{order:1;margin-right:auto}
+  .hf-right-tools{order:2;gap:7px}
+  .view-switch{order:3;width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .view-switch button{padding:7px 9px;font-size:12.5px;text-align:center}
+  .hf-coord,#band-stat,.hf-search-btn kbd{display:none}
+  .hf-search-btn{padding:6px 11px;font-size:12px}
+  .hf-search-btn .hf-s-full{display:none}
+  .hf-search-btn .hf-s-short{display:inline}
+  .band-bar{flex-wrap:wrap;gap:7px}
+  .band-pills-wrap{flex:1 0 100%}
+  .ex-canvas-stage{padding:18px 16px 22px;min-height:390px}
+  .ex-scrim{background:linear-gradient(180deg, rgba(255,247,232,.93) 0%, rgba(255,247,232,.80) 65%, rgba(255,247,232,.55) 100%)}
+  .xa-night .ex-scrim{background:linear-gradient(180deg, rgba(18,16,26,.93) 0%, rgba(18,16,26,.80) 65%, rgba(18,16,26,.55) 100%)}
+  .stage-binder{padding:18px 14px 28px}
+  .fld-cks{grid-template-columns:1fr}
+}
+`;
+
+export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, probesHtml }) {
+  const { courseList, defaultFolders, searchPool } = buildCourseModel(courses, flat, examByCourse);
+  const firstExam = courseList.find((c) => c.examHref)?.examHref || "";
+
+  const homeJs = `
+(function(){
+  ${LIVING_CANVAS_JS}
+  var BASE_COURSES=${JSON.stringify(courseList)};
+  var BASE_FOLDERS=${JSON.stringify(defaultFolders)};
+  var SEARCH=${JSON.stringify(searchPool)};
+  var VIEW_KEY="learn-home-view-ac";
+  var FLD_KEY="learn-custom-folders-v1";
+
+  var customFolders=[];
+  try{
+    var s=JSON.parse(localStorage.getItem(FLD_KEY)||"[]");
+    if(Array.isArray(s)) customFolders=s;
+  }catch(e){}
+
+  function allFolders(){return BASE_FOLDERS.concat(customFolders);}
+  function coursesInFolder(fid){
+    if(fid==="all") return BASE_COURSES;
+    var cf=customFolders.find(function(f){return f.id===fid;});
+    if(cf && Array.isArray(cf.courseIds)){
+      return BASE_COURSES.filter(function(c){return cf.courseIds.indexOf(c.id)>=0;});
+    }
+    return BASE_COURSES.filter(function(c){return c.folderId===fid;});
+  }
+  function folderOf(c){
+    return BASE_FOLDERS.find(function(f){return f.id===c.folderId;}) || {name:"未分组",color:c.color,nightColor:c.nightColor};
+  }
+
+  /* 读取每门课实时学习进度与上次停驻小节 */
+  function readCourseProgress(c){
+    var doneCount=0;
+    try{
+      var dm=JSON.parse(localStorage.getItem("learn.course.done."+c.id)||"null");
+      if(dm && typeof dm==="object"){
+        for(var k in dm){if(dm[k]) doneCount++;}
+      }
+    }catch(e){}
+    var lastSec=c.defaultLastSec, lastHref=c.defaultLastHref;
+    try{
+      var ls=JSON.parse(localStorage.getItem("learn.lastSection")||"null");
+      if(ls && ls.courseId===c.id && ls.href && ls.label){
+        lastSec=ls.label;
+        lastHref=ls.href;
+      }
+    }catch(e){}
+    var pct=c.totalCount?Math.round(doneCount/c.totalCount*100):0;
+    return {doneCount:doneCount,pct:pct,lastSec:lastSec,lastHref:lastHref};
+  }
+
+  var activeBand="all";
+  var activeCourseId=BASE_COURSES[0]?BASE_COURSES[0].id:"";
+  var cMode="folders";
+  var openFolderId=null;
+  var canvasCtrl=null;
+  var scrubbing=false;
+  var CIRC=2*Math.PI*29;
+
+  function isNight(){return document.body.classList.contains("xa-night");}
+  function cMain(c){return isNight()?c.nightColor:c.color;}
+  function fCol(f){return isNight()?(f.nightColor||"#3D325D"):(f.color||"#15776F");}
+  function currentList(){
+    var list=coursesInFolder(activeBand);
+    return list.length?list:BASE_COURSES;
+  }
+  function currentCourse(){
+    var list=currentList();
+    return list.find(function(c){return c.id===activeCourseId;}) || list[0];
+  }
+
+  /* ── A ↔ C 视图切换 ── */
+  var sw=document.getElementById("view-switch");
+  function setView(v, save){
+    var activeBtn=null;
+    sw.querySelectorAll("button").forEach(function(b){
+      var on=b.getAttribute("data-view")===v;
+      b.classList.toggle("is-on",on);
+      b.setAttribute("aria-selected",on?"true":"false");
+      if(on) activeBtn=b;
+    });
+    if(activeBtn && window.__labSyncSlider) window.__labSyncSlider(activeBtn);
+    document.getElementById("view-a").classList.toggle("is-on",v==="a");
+    document.getElementById("view-c").classList.toggle("is-on",v==="c");
+    if(v==="a" && canvasCtrl) setTimeout(function(){canvasCtrl.redraw();},40);
+    if(v==="c"){
+      requestAnimationFrame(function(){
+        var cm=document.querySelector("#c-mode-seg button.is-on");
+        if(cm && window.__labSyncSlider) window.__labSyncSlider(cm);
+      });
+    }
+    if(save){try{localStorage.setItem(VIEW_KEY,v);}catch(e){}}
+  }
+  sw.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button[data-view]");
+    if(b) setView(b.getAttribute("data-view"),true);
+  });
+
+  function renderExhibit(){
+    var folders=allFolders();
+    var coord=document.getElementById("hf-coord");
+    if(coord) coord.textContent=folders.length+" FOLDERS · "+BASE_COURSES.length+" COURSE"+(BASE_COURSES.length>1?"S":"");
+
+    var list=currentList();
+    var c=currentCourse();
+    if(!c) return;
+    activeCourseId=c.id;
+    var activeIdx=list.findIndex(function(x){return x.id===c.id;});
+    var fld=folderOf(c);
+    var prog=readCourseProgress(c);
+
+    var bandName=activeBand==="all"?"全部课程":((folders.find(function(f){return f.id===activeBand;})||{}).name||"分组");
+    document.getElementById("ex-hud-code").textContent=bandName+" · "+(activeIdx+1)+" / "+list.length+" · "+c.code;
+    document.getElementById("band-stat").textContent=bandName+" · "+list.length+" 门课";
+
+    document.getElementById("ex-copy").innerHTML=
+      '<div class="ex-ghost-no" aria-hidden="true">'+c.idx+'</div>'+
+      '<div class="ex-kicker"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+fld.name+'</span><span>'+c.code+'</span>'+(c.term?'<span>·</span><span>'+c.term+'</span>':'')+'</div>'+
+      '<div class="ex-title-wrap"><h1 class="ex-title">'+c.name+'</h1><span class="ex-en">'+c.en+'</span></div>'+
+      '<p class="ex-tagline">'+c.tagline+'</p>'+
+      '<div class="ex-last-pill"><span>上次停在：</span><b>'+prog.lastSec+'</b></div>'+
+      '<div class="ex-cta-row">'+
+        '<a class="ex-cta-primary" href="'+c.courseHref+'">进入课程空间 →</a>'+
+        '<a class="lab-btn" href="'+prog.lastHref+'" style="padding:11px 16px;font-size:13.5px">直接续读本节</a>'+
+      '</div>';
+
+    var ringPct=prog.doneCount>0?prog.pct:Math.round(c.readyCount/Math.max(1,c.totalCount)*100);
+    var offset=CIRC*(1-ringPct/100);
+    document.getElementById("ex-dial").innerHTML=
+      '<div class="ex-ring-wrap">'+
+        '<svg viewBox="0 0 72 72" aria-hidden="true">'+
+          '<circle class="ex-ring-bg" cx="36" cy="36" r="29"></circle>'+
+          '<circle class="ex-ring-fg" cx="36" cy="36" r="29" stroke-dasharray="'+CIRC.toFixed(1)+'" stroke-dashoffset="'+offset.toFixed(1)+'"></circle>'+
+        '</svg>'+
+        '<div class="ex-ring-val">'+(prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount))+'</div>'+
+      '</div>'+
+      '<div class="ex-dial-meta">'+
+        '<small>'+(prog.doneCount>0?"MASTERY PROGRESS":"PUBLISHED LESSONS")+'</small>'+
+        '<b>'+(prog.doneCount>0?("已精读 "+prog.doneCount+" / "+c.totalCount+" 节"):("已上线 "+c.readyCount+" / "+c.totalCount+" 节"))+'</b>'+
+        '<span>共 '+c.chapterCount+' 大章 · 点击左侧进入</span>'+
+      '</div>';
+
+    document.getElementById("band-pills").innerHTML=
+      '<button type="button" class="band-pill'+(activeBand==="all"?" is-on":"")+'" data-band="all">全部课程 ('+BASE_COURSES.length+')</button>'+
+      folders.map(function(f){
+        var cnt=coursesInFolder(f.id).length;
+        return '<button type="button" class="band-pill'+(activeBand===f.id?" is-on":"")+'" data-band="'+f.id+'"><i style="background:'+fCol(f)+'"></i>'+f.name+' ('+cnt+')</button>';
+      }).join("");
+
+    var multi=list.length>1;
+    var scale=document.getElementById("vernier-scale");
+    var prevB=document.getElementById("v-prev");
+    var nextB=document.getElementById("v-next");
+    if(scale) scale.classList.toggle("is-hidden",!multi);
+    if(prevB) prevB.classList.toggle("is-hidden",!multi);
+    if(nextB) nextB.classList.toggle("is-hidden",!multi);
+
+    var MINI_C=2*Math.PI*11;
+    var railEl=document.getElementById("ex-rail");
+    var pillsHtml=list.map(function(item){
+      var on=item.id===c.id;
+      var ip=readCourseProgress(item);
+      var rPct=ip.doneCount>0?ip.pct:100;
+      var mOff=MINI_C*(1-rPct/100);
+      return '<button type="button" class="v-pill'+(on?" is-on":"")+'" role="tab" aria-selected="'+(on?"true":"false")+'" data-cid="'+item.id+'" style="--tc:'+cMain(item)+'">'+
+        '<div class="v-mini-ring">'+
+          '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="bg" cx="14" cy="14" r="11"></circle><circle class="fg" cx="14" cy="14" r="11" stroke-dasharray="'+MINI_C.toFixed(1)+'" stroke-dashoffset="'+mOff.toFixed(1)+'"></circle></svg>'+
+          '<span>'+item.idx+'</span>'+
+        '</div>'+
+        '<div class="v-pill-txt">'+
+          '<span class="v-pill-code">'+item.code+'</span>'+
+          '<span class="v-pill-name">'+item.name+'</span>'+
+        '</div>'+
+        '<span class="v-pill-extra">'+(ip.doneCount>0?(ip.pct+"%"):(item.readyCount+" 节"))+'</span>'+
+      '</button>';
+    }).join("");
+    if(!multi){
+      pillsHtml+='<div class="v-pill is-slot" aria-label="多课程拓展位">'+
+        '<div class="v-pill-txt"><span class="v-pill-code">更多课程</span><span class="v-pill-name">预留拓展位 · 后续课程将自动显示在这里</span></div>'+
+      '</div>';
+    }
+    railEl.innerHTML=pillsHtml;
+
+    if(multi){
+      var activePill=railEl.querySelector(".v-pill.is-on");
+      if(activePill && activePill.scrollIntoView) activePill.scrollIntoView({behavior:scrubbing?"auto":"smooth",inline:"center",block:"nearest"});
+      var needle=document.getElementById("vernier-needle");
+      if(scale){
+        scale.setAttribute("aria-valuemax",String(list.length));
+        scale.setAttribute("aria-valuenow",String(activeIdx+1));
+        scale.setAttribute("aria-valuetext",c.code+" "+c.name);
+      }
+      if(needle && !scrubbing){
+        var pctPos=((activeIdx+0.5)/Math.max(1,list.length))*100;
+        needle.style.left=pctPos.toFixed(2)+"%";
+      }
+    }
+    if(canvasCtrl) canvasCtrl.redraw();
+  }
+
+  function renderDossierCards(list){
+    return '<div class="binder-grid">'+list.map(function(c){
+      var fld=folderOf(c);
+      var prog=readCourseProgress(c);
+      var barPct=prog.doneCount>0?prog.pct:Math.round(c.readyCount/Math.max(1,c.totalCount)*100);
+      return '<a class="dossier" href="'+c.courseHref+'" data-tab="'+c.idx+' · '+c.code+' · '+fld.name+'" style="--fc:'+cMain(c)+'">'+
+        '<div class="dos-top">'+
+          '<div><div class="dos-en">'+c.en+'</div><h3 class="dos-name">'+c.name+'</h3></div>'+
+          '<div class="dos-motif">'+c.svgMotif+'</div>'+
+        '</div>'+
+        '<div class="dos-last">上次：<b>'+prog.lastSec+'</b></div>'+
+        '<div class="dos-prog-row"><div class="dos-bar"><i style="width:'+barPct+'%"></i></div><span class="dos-pct">'+(prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount))+'</span></div>'+
+        '<div class="dos-foot"><small>'+c.readyCount+' / '+c.totalCount+' 节 · '+c.chapterCount+' 章</small><span>进入课程主页 →</span></div>'+
+      '</a>';
+    }).join("")+'</div>';
+  }
+
+  function renderBinderStage(){
+    var stEl=document.getElementById("binder-stage");
+    var folders=allFolders();
+    if(cMode==="flat"){
+      stEl.innerHTML=renderDossierCards(BASE_COURSES);
+      return;
+    }
+    if(openFolderId){
+      var f=folders.find(function(x){return x.id===openFolderId;});
+      if(!f){openFolderId=null;}
+      else{
+        var list=coursesInFolder(f.id);
+        var isCustom=f.id.indexOf("usr-")===0;
+        stEl.innerHTML=
+          '<div class="folder-crumb">'+
+            '<button type="button" class="lab-btn" id="btn-back-folders" style="padding:4px 10px">← 全部文件夹</button>'+
+            '<span>/</span><span>'+window.__labIcon("folder")+' '+f.name+'（'+list.length+' 门课）</span>'+
+            (isCustom?'<button type="button" class="lab-btn is-ghost" data-del-folder="'+f.id+'" style="margin-left:auto;padding:4px 10px;font-size:12px">删除此文件夹</button>':'')+
+          '</div>'+
+          (list.length ? renderDossierCards(list) : '<div style="padding:28px;text-align:center;color:var(--ink2)">这个文件夹暂时还没有课程。</div>');
+        return;
+      }
+    }
+    stEl.innerHTML='<div class="folder-grid">'+
+      folders.map(function(f,idx){
+        var list=coursesInFolder(f.id);
+        return '<button type="button" class="folder-box" data-open-folder="'+f.id+'" data-ftab="DIR 0'+(idx+1)+' // '+(f.en||"CUSTOM")+'" style="--fc:'+fCol(f)+'">'+
+          '<div class="fb-top">'+
+            '<div><h3>'+window.__labIcon("folder")+' '+f.name+'</h3><p>'+(f.desc||"自定义课程分组文件夹")+'</p></div>'+
+            '<span class="fb-cnt">'+list.length+' 门课</span>'+
+          '</div>'+
+          '<div class="fb-chips">'+list.map(function(c){return '<span class="fb-chip">'+c.code+' '+c.name+'</span>';}).join("")+'</div>'+
+          '<div class="fb-foot"><small style="color:var(--ink2)">共 '+list.reduce(function(a,c){return a+c.totalCount;},0)+' 节学案</small><span>打开档案盒 →</span></div>'+
+        '</button>';
+      }).join("")+
+      '<button type="button" class="folder-box is-new" id="btn-new-folder-box" data-ftab="NEW // FOLDER">'+
+        '<b style="font:800 18px var(--round);color:var(--ink)">＋ 新建课程文件夹</b>'+
+        '<span style="font-size:13px;color:var(--ink2)">按学科、学期或考试目标自由分组</span>'+
+      '</button>'+
+    '</div>';
+  }
+
+  /* ── 新建自定义文件夹 ── */
+  var fldDlg=document.getElementById("fld-dlg");
+  function openNewFolderModal(){
+    document.getElementById("fld-name").value="";
+    document.getElementById("fld-cks").innerHTML=BASE_COURSES.map(function(c){
+      return '<label class="fld-ck"><input type="checkbox" value="'+c.id+'" checked>'+c.code+' '+c.name+'</label>';
+    }).join("");
+    fldDlg.showModal();
+    setTimeout(function(){document.getElementById("fld-name").focus();},40);
+  }
+  document.getElementById("close-fld").addEventListener("click",function(){fldDlg.close();});
+  document.getElementById("cancel-fld").addEventListener("click",function(){fldDlg.close();});
+  fldDlg.addEventListener("click",function(e){if(e.target===fldDlg) fldDlg.close();});
+  document.getElementById("fld-form").addEventListener("submit",function(e){
+    e.preventDefault();
+    var name=document.getElementById("fld-name").value.trim();
+    if(!name) return;
+    var ids=[].slice.call(document.querySelectorAll("#fld-cks input:checked")).map(function(i){return i.value;});
+    if(!ids.length && BASE_COURSES[0]) ids=[BASE_COURSES[0].id];
+    var nf={id:"usr-"+Date.now(),name:name,en:"CUSTOM",color:"#B5322A",nightColor:"#6B3A4E",desc:"自定义归组 · "+ids.length+" 门课程",courseIds:ids};
+    customFolders.push(nf);
+    try{localStorage.setItem(FLD_KEY,JSON.stringify(customFolders));}catch(err){}
+    activeBand=nf.id;
+    if(ids[0]) activeCourseId=ids[0];
+    openFolderId=nf.id;
+    fldDlg.close();
+    renderAll();
+    if(window.__labToast) window.__labToast("已创建文件夹「"+name+"」并同步视图 ✓");
+  });
+
+  /* ── 游标拖拽（多课时激活） ── */
+  var scaleEl=document.getElementById("vernier-scale");
+  var needleEl=document.getElementById("vernier-needle");
+  function scrubVernier(clientX){
+    var list=currentList();
+    if(list.length<=1) return;
+    var r=scaleEl.getBoundingClientRect();
+    var frac=Math.max(0,Math.min(1,(clientX-r.left)/Math.max(1,r.width)));
+    if(needleEl) needleEl.style.left=(frac*100).toFixed(2)+"%";
+    var idx=Math.min(list.length-1,Math.floor(frac*list.length));
+    if(list[idx] && list[idx].id!==activeCourseId){
+      activeCourseId=list[idx].id;
+      renderExhibit();
+    }
+  }
+  scaleEl.addEventListener("pointerdown",function(e){
+    if(e.button!==0 && e.pointerType==="mouse") return;
+    scrubbing=true;
+    scaleEl.classList.add("is-scrubbing");
+    if(scaleEl.setPointerCapture) try{scaleEl.setPointerCapture(e.pointerId);}catch(err){}
+    scrubVernier(e.clientX);
+    e.preventDefault();
+  });
+  scaleEl.addEventListener("pointermove",function(e){
+    if(!scrubbing) return;
+    scrubVernier(e.clientX);
+    e.preventDefault();
+  });
+  function stopScrub(){
+    if(!scrubbing) return;
+    scrubbing=false;
+    scaleEl.classList.remove("is-scrubbing");
+    var list=currentList();
+    var idx=Math.max(0,list.findIndex(function(c){return c.id===activeCourseId;}));
+    if(needleEl) needleEl.style.left=(((idx+0.5)/Math.max(1,list.length))*100).toFixed(2)+"%";
+  }
+  scaleEl.addEventListener("pointerup",stopScrub);
+  scaleEl.addEventListener("pointercancel",stopScrub);
+
+  document.getElementById("btn-new-folder-a").addEventListener("click",openNewFolderModal);
+  document.getElementById("band-pills").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-band]");
+    if(!b) return;
+    activeBand=b.getAttribute("data-band");
+    var list=currentList();
+    if(list.length && !list.some(function(c){return c.id===activeCourseId;})) activeCourseId=list[0].id;
+    renderExhibit();
+  });
+  document.getElementById("ex-rail").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-cid]");
+    if(!b) return;
+    activeCourseId=b.getAttribute("data-cid");
+    renderExhibit();
+  });
+  document.getElementById("v-prev").addEventListener("click",function(){
+    var list=currentList();
+    var idx=list.findIndex(function(c){return c.id===activeCourseId;});
+    activeCourseId=list[(idx-1+list.length)%list.length].id;
+    renderExhibit();
+  });
+  document.getElementById("v-next").addEventListener("click",function(){
+    var list=currentList();
+    var idx=list.findIndex(function(c){return c.id===activeCourseId;});
+    activeCourseId=list[(idx+1)%list.length].id;
+    renderExhibit();
+  });
+  document.getElementById("c-mode-seg").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-cm]");
+    if(!b) return;
+    cMode=b.getAttribute("data-cm");
+    openFolderId=null;
+    document.querySelectorAll("#c-mode-seg button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+    if(window.__labSyncSlider) window.__labSyncSlider(b);
+    renderBinderStage();
+  });
+  document.getElementById("btn-new-folder-c").addEventListener("click",openNewFolderModal);
+  document.getElementById("binder-stage").addEventListener("click",function(e){
+    if(e.target.closest && e.target.closest("#btn-new-folder-box")){openNewFolderModal();return;}
+    if(e.target.closest && e.target.closest("#btn-back-folders")){openFolderId=null;renderBinderStage();return;}
+    var del=e.target.closest&&e.target.closest("[data-del-folder]");
+    if(del){
+      var did=del.getAttribute("data-del-folder");
+      customFolders=customFolders.filter(function(x){return x.id!==did;});
+      try{localStorage.setItem(FLD_KEY,JSON.stringify(customFolders));}catch(err){}
+      if(activeBand===did) activeBand="all";
+      if(openFolderId===did) openFolderId=null;
+      renderAll();
+      if(window.__labToast) window.__labToast("已删除自定义文件夹");
+      return;
+    }
+    var fb=e.target.closest&&e.target.closest("[data-open-folder]");
+    if(fb){openFolderId=fb.getAttribute("data-open-folder");renderBinderStage();}
+  });
+
+  function renderAll(){renderExhibit();renderBinderStage();}
+  canvasCtrl=createLivingMathCanvas(document.getElementById("ex-canvas"),function(){return {course:currentCourse()};});
+  renderAll();
+  document.addEventListener("lab:theme",renderAll);
+  try{if(localStorage.getItem(VIEW_KEY)==="c") setView("c",false);}catch(e){}
+
+  /* ── ⌘K 全局搜索弹层 ── */
+  var cmdDlg=document.getElementById("cmd-dlg");
+  var cmdIn=document.getElementById("cmd-input");
+  var cmdList=document.getElementById("cmd-list");
+  function paintCmd(q){
+    var s=String(q||"").trim().toLowerCase();
+    var hits=SEARCH.filter(function(x){
+      return !s || (x.t+" "+(x.sub||"")+" "+(x.kw||"")+" "+x.course+" "+(x.kind||"")).toLowerCase().indexOf(s)>=0;
+    });
+    cmdList.innerHTML=hits.slice(0,28).map(function(h){
+      return '<a class="cmd-row" href="'+h.href+'"><div class="cmd-row-l"><span>'+h.t+'</span>'+(h.sub?'<em>'+h.sub+'</em>':'')+'</div><small>'+h.course+'</small></a>';
+    }).join("") || '<div style="padding:18px;text-align:center;color:var(--ink2);font-size:13.5px">没有匹配结果</div>';
+  }
+  function openCmd(){cmdDlg.showModal();paintCmd(cmdIn.value);setTimeout(function(){cmdIn.focus();},40);}
+  document.getElementById("open-cmd").addEventListener("click",openCmd);
+  document.getElementById("close-cmd").addEventListener("click",function(){cmdDlg.close();});
+  cmdDlg.addEventListener("click",function(e){if(e.target===cmdDlg) cmdDlg.close();});
+  cmdIn.addEventListener("input",function(){paintCmd(cmdIn.value);});
+  cmdIn.addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();cmdDlg.close();}});
+  cmdDlg.addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();cmdDlg.close();}});
+  window.addEventListener("keydown",function(e){
+    if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==="k"){e.preventDefault();openCmd();}
+  });
+})();
+`;
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn · 我的学习空间</title>
+<style>${katexCss}</style>
+<style>${baseCss}</style>
+<style>${MOTION_CSS}</style>
+<style>${HOME_CSS}</style>
+</head><body class="xa has-topbar">${EARLY_HYDRATE_SCRIPT}
+${siteTopbar({ rel: "", ctx: "多课程空间" })}
+<div class="home-wrap">
+  <div class="home-frame">
+    <div class="hf-top">
+      <div class="hf-brand-group">
+        <span class="hf-title">课程工作台</span>
+        <span class="hf-coord" id="hf-coord">1 FOLDER · 1 COURSE</span>
+      </div>
+      <div class="view-switch" id="view-switch" data-slide-group role="tablist" aria-label="切换主页视图模式">
+        <button type="button" class="is-on" data-view="a" role="tab" aria-selected="true">✦ 学科展台</button>
+        <button type="button" data-view="c" role="tab" aria-selected="false">▤ 文件夹墙</button>
+      </div>
+      <div class="hf-right-tools">
+        <button type="button" class="hf-search-btn" id="open-cmd"><span class="hf-s-full">⌕ 全局搜索</span><span class="hf-s-short">⌕ 搜索</span><kbd>⌘K</kbd></button>
+      </div>
+    </div>
+
+    <!-- 视图 A：动态学科展台 -->
+    <section class="hf-view stage-exhibit is-on" id="view-a">
+      <div class="ex-canvas-stage">
+        <canvas id="ex-canvas" aria-hidden="true"></canvas>
+        <div class="ex-scrim" aria-hidden="true"></div>
+        <div class="ex-hud-top">
+          <span class="ex-live-dot"><i></i><span id="ex-hud-code">ALL</span></span>
+        </div>
+        <div class="ex-main">
+          <div class="ex-copy" id="ex-copy"></div>
+          <div class="ex-dial-card" id="ex-dial"></div>
+        </div>
+      </div>
+
+      <div class="vernier-bay" aria-label="文件夹与课程切换">
+        <div class="band-bar">
+          <div class="band-pills-wrap">
+            <div class="band-pills" id="band-pills" data-drag-scroll data-scroll-fade role="tablist" aria-label="课程文件夹"></div>
+          </div>
+          <div class="band-actions">
+            <button type="button" class="band-pill is-new" id="btn-new-folder-a">＋ 新建文件夹</button>
+            <span style="font:700 11.5px ui-monospace,monospace;color:var(--ink2)" id="band-stat"></span>
+          </div>
+        </div>
+        <div class="vernier-scale is-hidden" id="vernier-scale" role="slider" tabindex="0" aria-label="拖动刻度游标切换课程" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1"><div class="vernier-needle" id="vernier-needle"></div></div>
+        <div class="vernier-strip">
+          <button type="button" class="v-step is-hidden" id="v-prev" aria-label="上一门课程">‹</button>
+          <div class="v-pills-wrap">
+            <div class="v-pills" id="ex-rail" data-drag-scroll data-scroll-fade role="tablist" aria-label="当前文件夹内课程"></div>
+          </div>
+          <button type="button" class="v-step is-hidden" id="v-next" aria-label="下一门课程">›</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 C：文件夹墙 -->
+    <section class="hf-view stage-binder" id="view-c">
+      <div class="binder-head">
+        <div>
+          <h2>课程文件夹与活页档案墙</h2>
+          <p>与「学科展台」共享同一套文件夹分组；点击叠放档案盒即可打开该组课程。</p>
+        </div>
+        <div class="binder-tools">
+          <div class="c-mode-seg" id="c-mode-seg" data-slide-group>
+            <button type="button" class="is-on" data-cm="folders">${IC("folder")} 按文件夹</button>
+            <button type="button" data-cm="flat">▤ 全部平铺</button>
+          </div>
+          <button type="button" class="lab-btn is-accent" id="btn-new-folder-c">＋ 新建文件夹</button>
+        </div>
+      </div>
+      <div id="binder-stage"></div>
+    </section>
+  </div>
+
+  <!-- 快捷入口 -->
+  <div class="home-quick">
+    ${firstExam ? `<a class="hq-card" href="${firstExam}"><div class="hq-meta"><b>${IC("zap")} 第 7 章考前冲刺</b><small>公式拆雷 · 两步决策树 · 5 秒判型</small></div><span class="hq-arr">→</span></a>` : ""}
+    <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、排版与插件</b><small>6 套护眼配色、字号栏宽与 7 款学习插件</small></div><span class="hq-arr">→</span></a>
+    <a class="hq-card" href="plugin-guide.html"><div class="hq-meta"><b>${IC("puzzle")} 插件分级与说明</b><small>查看各层插件能力边界与离线说明</small></div><span class="hq-arr">→</span></a>
+  </div>
+</div>
+
+<!-- ⌘K 全局搜索 -->
+<dialog class="cmd-dlg" id="cmd-dlg" aria-label="全站通用搜索">
+  <div class="cmd-in">
+    <span style="font:800 17px var(--round);color:var(--accent)">⌕</span>
+    <input id="cmd-input" type="search" placeholder="搜课程、章节号（如 7.1 / 9.3）或关键词…" autocomplete="off">
+    <button type="button" class="lab-btn is-ghost" id="close-cmd" style="padding:4px 9px">Esc</button>
+  </div>
+  <div class="cmd-list" id="cmd-list"></div>
+</dialog>
+
+<!-- 新建自定义文件夹 -->
+<dialog class="fld-dlg" id="fld-dlg" aria-label="新建课程文件夹">
+  <div class="fld-hd">
+    <h3>${IC("folder")} 新建课程文件夹</h3>
+    <button type="button" class="lab-btn is-ghost" id="close-fld" style="padding:4px 9px">✕</button>
+  </div>
+  <form class="fld-body" id="fld-form">
+    <div>
+      <label style="display:block;font:800 12.5px var(--sans);margin-bottom:6px">文件夹名称</label>
+      <input class="fld-input" id="fld-name" placeholder="例如：期末突击组 / 2026 秋季必修" required maxlength="18">
+    </div>
+    <div>
+      <label style="display:block;font:800 12.5px var(--sans);margin-bottom:6px">勾选放入该文件夹的课程</label>
+      <div class="fld-cks" id="fld-cks"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button type="button" class="lab-btn is-ghost" id="cancel-fld">取消</button>
+      <button type="submit" class="lab-btn is-accent">创建并切换 ✓</button>
+    </div>
+  </form>
+</dialog>
+
+${probesHtml}
+<script>${MOTION_JS}</script>
+<script>${THEME_RUNTIME_JS}</script>
+<script>${homeJs}</script>
+</body></html>`;
+}

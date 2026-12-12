@@ -1,0 +1,1148 @@
+import { EYE_PALETTES, IC, K, rich, shell } from "./shared.mjs";
+
+/* ══════════════════════════════════════════════════════════════
+   设置中心（Preferences）
+   - 中性锚定导航与控件：选色时导航与控件不随主题乱跳
+   - 6 张主题卡片各自按真实配色独立渲染为微缩画窗
+   - 插件管理采用「左列表（3–4 字简名 + L1–L4 标签 + 开关）+ 右侧交互预览」
+   - 手机端自动改为行内折叠预览，全页简洁人话
+   ══════════════════════════════════════════════════════════════ */
+
+export const PLUGINS_REGISTRY = [
+  { id: "anatomy", layer: "L3", layerLabel: "需学案生成", name: "公式解剖", desc: "点击公式里的每个符号，高亮看清它在式子里的作用。" },
+  { id: "figure", layer: "L3", layerLabel: "需学案生成", name: "活几何图", desc: "可拖动参数的动态数学插图，直观理解曲线变化。" },
+  { id: "scaffold", layer: "L3", layerLabel: "需学案生成", name: "分步例题", desc: "按提示、步骤、详解逐层翻看，不提前剧透答案。" },
+  { id: "redsheet", layer: "L2", layerLabel: "随时可用", name: "红板盲背", desc: "盖上红膜遮住重点，点一下逐条翻开自测记忆。" },
+  { id: "scratch", layer: "L2", layerLabel: "随时可用", name: "草稿纸", desc: "在例题下方展开方格画布，随手手写演算。" },
+  { id: "ask", layer: "L4", layerLabel: "同步记录", name: "AI 伴读", desc: "侧边打开省流卡与标注原对话，随时继续追问。" },
+  { id: "triage", layer: "L3", layerLabel: "需学案生成", name: "判型速测", desc: "5 秒快速判断解题思路，错题自动记入薄弱清单。" },
+];
+
+export function buildCase12Settings() {
+  const dayPals = EYE_PALETTES.filter((p) => p.mode === "day");
+  const nightPals = EYE_PALETTES.filter((p) => p.mode === "night");
+
+  const extraCss = `
+/* ══ 设置中心：中性锚定框架（导航与控件不随主题强调色乱跳） ══ */
+.set-top{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin-bottom:20px;padding-bottom:16px;border-bottom:2px dashed var(--line-hair);
+}
+.set-top-l{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.set-top h1{margin:0;font:800 clamp(22px,3vw,30px)/1.2 var(--round);letter-spacing:-.02em;color:var(--ink)}
+.set-pair-pill{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 13px;
+  border:2px solid var(--line);border-radius:999px;background:var(--lab-surface);
+  font:800 12.5px/1.2 var(--sans);color:var(--ink);
+}
+.set-pair-pill i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line);display:inline-block}
+
+.set-shell{
+  display:grid;grid-template-columns:216px minmax(0,1fr);gap:22px;align-items:start;
+}
+.set-nav{
+  position:sticky;top:calc(var(--lab-bar-h) + 18px);
+  background:var(--lab-surface);border:2px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);padding:8px;
+}
+.set-nav-track{display:flex;flex-direction:column;gap:4px}
+/* 左侧导航严格使用中性墨纸高亮，不随主题色跳跃 */
+.set-nav-btn{
+  display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;
+  border:2px solid transparent;border-radius:11px;background:transparent;
+  color:var(--ink2);font:800 13.5px/1.2 var(--sans);cursor:pointer;text-align:left;
+  transition:background var(--dur-fast),color var(--dur-fast),border-color var(--dur-fast);
+}
+.set-nav-btn:hover{background:var(--lab-surface-2);color:var(--ink)}
+.set-nav-btn.is-on{
+  background:var(--lab-surface-2);border-color:var(--ink);color:var(--ink);
+  box-shadow:2px 2px 0 var(--ink);
+}
+.set-nav-ico{width:20px;display:inline-flex;justify-content:center;flex:0 0 auto}
+.set-nav-sub{margin-left:auto;font:700 11px ui-monospace,monospace;opacity:.68}
+
+.set-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.set-pane{display:none;flex-direction:column;gap:16px;animation:lab-pop-in 220ms var(--ease-out) both}
+.set-pane.is-on{display:flex}
+
+.set-card{
+  background:var(--lab-surface);border:2px solid var(--line);border-radius:20px;
+  box-shadow:var(--shadow);padding:20px 22px;display:flex;flex-direction:column;gap:14px;
+}
+.set-card-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.set-card-hd h2{margin:0 0 3px;font:800 18px/1.3 var(--round);color:var(--ink)}
+.set-card-hd p{margin:0;font-size:13.5px;line-height:1.65;color:var(--ink2)}
+
+/* ── 1. 主题配色：6 张独立真色小画窗（隔离宿主主题色） ── */
+.mode-switch-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:10px 14px;border:1.5px solid var(--lab-border-soft);border-radius:13px;background:var(--lab-surface-2);
+}
+.mode-seg{
+  display:inline-flex;padding:3px;gap:2px;border:2px solid var(--line);border-radius:11px;
+  background:var(--lab-surface);--thumb-bg:var(--accent);--thumb-r:8px;
+}
+.xa-night .mode-seg{--thumb-bg:var(--accent-deep)}
+.mode-seg button{
+  border:0;border-radius:8px;background:transparent;color:var(--ink2);
+  font:800 12.5px var(--sans);padding:6px 13px;cursor:pointer;
+}
+.mode-seg button.is-on{color:var(--on-accent)}
+
+.theme-pair-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.theme-col{display:flex;flex-direction:column;gap:10px}
+.theme-col-hd{display:flex;align-items:center;justify-content:space-between;font:800 13.5px var(--round);color:var(--ink)}
+.theme-col-hd small{font:700 11.5px var(--sans);color:var(--ink2)}
+
+/* 每张卡片严格用自身 --p-bg / --p-card / --p-ink / --p-ac，绝不受当前页面主题干扰 */
+.pal-card{
+  display:flex;flex-direction:column;gap:8px;padding:12px 13px;
+  border:2px solid var(--p-ink);border-radius:15px;
+  background:var(--p-bg);color:var(--p-ink);cursor:pointer;text-align:left;
+  transition:transform var(--dur-fast),box-shadow var(--dur-fast);
+  position:relative;
+}
+.pal-card:hover{transform:translateY(-2px);box-shadow:3px 4px 0 var(--p-ink)}
+.pal-card.is-bound{
+  box-shadow:0 0 0 2px var(--lab-surface), 0 0 0 4.5px var(--p-ac), 4px 4px 0 var(--p-ink);
+}
+.pal-mini-win{
+  background:var(--p-card);border:1.5px solid var(--p-ink);border-radius:10px;
+  padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.pal-mini-txt{font:800 12px/1.3 var(--round);color:var(--p-ink)}
+.pal-mini-bar{width:34px;height:9px;border-radius:999px;background:var(--p-ac);flex:0 0 auto}
+.pal-meta-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pal-meta-row b{font:800 14px var(--round);color:var(--p-ink)}
+.pal-badge{
+  font:800 11px/1 var(--sans);padding:4px 8px;border-radius:999px;
+  border:1.5px solid var(--p-ink);background:var(--p-card);color:var(--p-ink);
+}
+.pal-card.is-bound .pal-badge{
+  background:var(--p-ac);border-color:var(--p-ink);color:#fff;
+}
+.pal-desc{font-size:12px;line-height:1.5;color:var(--p-ink);opacity:.78}
+
+/* ── 2. 阅读排版 ── */
+.ctrl-rows{display:flex;flex-direction:column;gap:10px}
+.ctrl-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:11px 14px;border:1.5px solid var(--lab-border-soft);border-radius:13px;background:var(--lab-surface-2);
+}
+.ctrl-row-l b{display:block;font:800 13.5px var(--round);color:var(--ink)}
+.ctrl-row-l small{font-size:12px;color:var(--ink2)}
+.pill-group{display:flex;gap:6px;flex-wrap:wrap}
+.opt-pill{
+  padding:6px 12px;border:1.5px solid var(--line);border-radius:999px;
+  background:var(--lab-surface);color:var(--ink2);font:800 12px var(--sans);cursor:pointer;
+  transition:all var(--dur-fast);
+}
+.opt-pill:hover{background:var(--lab-surface-3);color:var(--ink)}
+.opt-pill.is-on{background:var(--accent);color:var(--on-accent);box-shadow:2px 2px 0 var(--line)}
+.xa-night .opt-pill.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
+
+.read-pv-stage{
+  border:2px dashed var(--line-hair);border-radius:16px;padding:16px;background:var(--bg);
+  overflow-x:auto;
+}
+.read-pv-card{
+  margin:0 auto;max-width:var(--read-max,780px);
+  background:var(--lab-surface);border:2px solid var(--line);border-radius:16px;
+  padding:18px 20px;box-shadow:3px 3px 0 var(--line);
+  font-size:var(--read-fs,16px);line-height:var(--read-lh,1.85);
+  transition:max-width 280ms var(--ease-fold),font-size 180ms var(--ease-out);
+}
+.read-pv-card h3{margin:0 0 8px;font:800 1.2em/1.35 var(--round);color:var(--ink)}
+.read-pv-card p{margin:0 0 10px;color:var(--ink)}
+.read-pv-card .fx{margin:8px 0 0;padding:10px 14px;overflow-x:auto}
+.read-pv-meta{margin-top:8px;font:700 11.5px ui-monospace,monospace;color:var(--ink2)}
+
+/* ── 3. 动效手感 ── */
+.motion-tier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.motion-tier{
+  display:flex;flex-direction:column;gap:4px;padding:12px 14px;
+  border:2px solid var(--lab-border-soft);border-radius:14px;background:var(--lab-surface-2);
+  color:var(--ink);cursor:pointer;text-align:left;transition:all var(--dur-fast);
+}
+.motion-tier:hover{border-color:var(--line)}
+.motion-tier.is-on{border-color:var(--ink);background:var(--lab-surface);box-shadow:3px 3px 0 var(--ink)}
+.motion-tier b{font:800 14px var(--round)}
+.motion-tier small{font-size:12px;line-height:1.5;color:var(--ink2)}
+
+.sw-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 14px;border:1.5px solid var(--lab-border-soft);border-radius:13px;background:var(--lab-surface-2);
+}
+.sw-row b{display:block;font:800 13.5px var(--round);color:var(--ink)}
+.sw-row small{font-size:12px;color:var(--ink2)}
+.sw-btn{
+  position:relative;flex:0 0 auto;width:42px;height:24px;border-radius:999px;
+  border:2px solid var(--line);background:var(--lab-surface-3);cursor:pointer;
+  transition:background 180ms;padding:0;
+}
+.sw-btn::after{
+  content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+  background:var(--lab-surface);border:1.5px solid var(--line);
+  transition:transform 220ms var(--ease-fold);
+}
+.sw-btn[aria-checked="true"]{background:var(--accent)}
+.xa-night .sw-btn[aria-checked="true"]{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
+.sw-btn[aria-checked="true"]::after{transform:translateX(18px);background:var(--on-accent)}
+
+.motion-sandbox{
+  border:2px dashed var(--line-hair);border-radius:16px;padding:15px;background:var(--bg);
+  display:flex;flex-direction:column;gap:12px;
+}
+.ms-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ms-fold-drawer{
+  display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;margin-top:8px;
+  background:var(--lab-surface);border:2px solid var(--line);border-radius:12px;
+}
+.ms-fold-drawer .ear-act{
+  padding:5px 11px;border:2px solid var(--line);border-radius:999px;
+  background:var(--lab-surface-2);color:var(--ink);font:800 12px var(--sans);
+  box-shadow:2px 2px 0 var(--line);cursor:pointer;
+  opacity:0;transform:translateY(-6px) scale(.92);
+}
+.smooth-fold.is-open .ms-fold-drawer .ear-act{opacity:1;transform:translateY(0) scale(1)}
+.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(2){transition-delay:45ms}
+.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(3){transition-delay:90ms}
+.ms-stamp-badge{
+  display:inline-flex;align-items:center;padding:5px 12px;border:2px solid var(--line);
+  border-radius:10px;background:var(--primary);color:#fff;font:800 12.5px var(--round);
+  box-shadow:2px 2px 0 var(--line);
+}
+.ms-stamp-badge.is-pop{animation:lab-stamp-press 340ms var(--ease-out) both}
+
+/* ── 4. 插件管理：主从分栏（左极简列表 + 右实时预览，手机端行内展开） ── */
+.pl-guide-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:11px 14px;border:1.5px dashed var(--line-hair);border-radius:13px;
+  background:var(--lab-surface-2);color:var(--ink);
+}
+.pl-guide-banner b{display:flex;align-items:center;gap:6px;font:800 13px var(--round)}
+.pl-guide-banner small{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
+
+.pl-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pl-search{
+  flex:1;min-width:170px;padding:7px 11px;border:2px solid var(--line);border-radius:10px;
+  background:var(--bg);color:var(--ink);font:700 13px var(--sans);
+}
+.pl-split{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.pl-list{display:flex;flex-direction:column;gap:8px}
+.pl-item{
+  border:2px solid var(--lab-border-soft);border-radius:14px;background:var(--lab-surface-2);
+  transition:border-color var(--dur-fast),background var(--dur-fast),box-shadow var(--dur-fast);
+  overflow:hidden;
+}
+.pl-item:hover{border-color:var(--line)}
+.pl-item.is-sel{border-color:var(--ink);background:var(--lab-surface);box-shadow:3px 3px 0 var(--ink)}
+.pl-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 13px;cursor:pointer;
+}
+.pl-row-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pl-row-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pl-row-top b{font:800 14.5px var(--round);color:var(--ink)}
+.pl-ltag{
+  font:800 10.5px/1 ui-monospace,monospace;padding:3px 6px;border-radius:6px;
+  border:1.5px solid var(--line);background:var(--lab-surface);color:var(--ink);
+}
+.pl-ltag.t-l1{background:var(--lab-surface-3);color:var(--ink2)}
+.pl-ltag.t-l2{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
+.xa-night .pl-ltag.t-l2{background:var(--accent-deep);color:var(--on-accent)}
+.pl-ltag.t-l3{background:var(--primary-bg);border-color:var(--primary);color:var(--primary-ink)}
+.pl-ltag.t-l4{background:var(--lab-surface-3);border-color:var(--line);color:var(--ink)}
+.pl-row-info small{font-size:12px;line-height:1.45;color:var(--ink2)}
+.pl-core-pill{
+  font:800 11px/1 var(--sans);padding:5px 9px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-3);color:var(--ink2);white-space:nowrap;
+}
+
+/* 右侧专属预览窗（桌面） */
+.pl-pv-stage{
+  position:sticky;top:calc(var(--lab-bar-h) + 18px);
+  border:2px solid var(--line);border-radius:16px;background:var(--bg);
+  box-shadow:3px 3px 0 var(--line);padding:15px 16px;
+  display:flex;flex-direction:column;gap:11px;
+}
+.pl-pv-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pl-pv-hd h3{margin:0;font:800 16px var(--round);color:var(--ink);display:inline-flex;align-items:center;gap:7px}
+.pl-pv-desc{margin:0;font-size:12.5px;line-height:1.6;color:var(--ink2)}
+.pl-pv-box{
+  border:1.5px solid var(--line);border-radius:12px;background:var(--lab-surface);
+  padding:12px;display:flex;flex-direction:column;gap:8px;
+}
+.pl-pv-note{
+  font-size:11.5px;line-height:1.55;color:var(--ink2);
+  padding-top:8px;border-top:1.5px dashed var(--lab-border-soft);
+}
+.pl-mob-pv{display:none;padding:0 13px 13px}
+
+/* 预览内小组件 */
+.mp-pills{display:flex;gap:6px;flex-wrap:wrap}
+.mp-pill{
+  padding:5px 9px;border:1.5px solid var(--line);border-radius:9px;background:var(--lab-surface-2);
+  font:800 11.5px var(--sans);color:var(--ink);cursor:pointer;transition:opacity 160ms,transform 160ms;
+}
+.mp-pill.is-hi{transform:translateY(-1px);box-shadow:2px 2px 0 var(--line)}
+.mp-pill.is-dim{opacity:.38}
+.mp-pill[data-r="in"]{border-bottom:3.5px solid #15776F}
+.mp-pill[data-r="op"]{border-bottom:3.5px solid #D97706}
+.mp-pill[data-r="out"]{border-bottom:3.5px solid #6D55B8}
+.mp-cloze{
+  display:inline-block;padding:0 6px;border-radius:5px;font-weight:800;cursor:pointer;
+  background:#B5322A;color:transparent;user-select:none;transition:all 160ms;
+}
+.xa-night .mp-cloze{background:#C9705C}
+.mp-cloze.is-open{background:var(--primary-bg);color:var(--primary-ink)}
+.mp-det{border:1.5px solid var(--lab-border-soft);border-radius:8px;padding:6px 9px;background:var(--lab-surface-2);font-size:12px}
+.mp-det summary{cursor:pointer;font-weight:800;color:var(--ink)}
+.mp-det p{margin:4px 0 0;color:var(--ink2)}
+.mp-grid-pad{
+  height:76px;border:1.5px dashed var(--line);border-radius:9px;position:relative;cursor:pointer;
+  background-color:var(--lab-surface-2);
+  background-image:repeating-linear-gradient(to right,var(--xa-grid) 0 1px,transparent 1px 16px),
+    repeating-linear-gradient(to bottom,var(--xa-grid) 0 1px,transparent 1px 16px);
+  display:grid;place-items:center;
+}
+.mp-mini-seg{display:inline-flex;gap:4px}
+.mp-mini-seg button{
+  padding:3px 9px;border:1.5px solid var(--line);border-radius:999px;background:var(--lab-surface-2);
+  color:var(--ink2);font:800 11px var(--sans);cursor:pointer;
+}
+.mp-mini-seg button.is-on{background:var(--accent);color:var(--on-accent)}
+.xa-night .mp-mini-seg button.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
+
+/* ── 5. AI 模板 ── */
+.ai-field{display:flex;flex-direction:column;gap:5px}
+.ai-field label{font:800 13px var(--round);color:var(--ink)}
+.ai-field input[type="text"],.ai-field textarea{
+  width:100%;padding:9px 11px;border:2px solid var(--lab-border-soft);border-radius:10px;
+  background:var(--bg);color:var(--ink);font:13.5px/1.65 var(--sans);resize:vertical;
+}
+.ai-field input:focus,.ai-field textarea:focus{outline:none;border-color:var(--ink)}
+.ai-pv-box{
+  background:var(--lab-surface-2);border:1.5px solid var(--lab-border-soft);border-radius:12px;
+  padding:11px 14px;font:12.5px/1.75 ui-monospace,Menlo,Consolas,monospace;color:var(--ink2);
+  white-space:pre-wrap;word-break:break-word;max-height:200px;overflow:auto;
+}
+
+/* ── 6. 数据备份 ── */
+.data-kv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.data-kv{padding:10px 12px;border:1.5px solid var(--lab-border-soft);border-radius:11px;background:var(--lab-surface-2)}
+.data-kv span{display:block;font:700 11.5px var(--sans);color:var(--ink2);margin-bottom:2px}
+.data-kv b{font:800 13px var(--round);color:var(--ink)}
+.json-box{
+  width:100%;min-height:106px;padding:9px 11px;border:2px solid var(--lab-border-soft);border-radius:11px;
+  background:var(--bg);color:var(--ink);font:12px/1.6 ui-monospace,monospace;resize:vertical;
+}
+
+@media (max-width:900px){
+  .pl-split{grid-template-columns:minmax(0,1fr)}
+  .pl-pv-stage{display:none}
+  .pl-item.is-sel .pl-mob-pv{display:block}
+}
+@media (max-width:860px){
+  .set-shell{grid-template-columns:minmax(0,1fr);gap:14px}
+  .set-nav{position:static;padding:4px 6px}
+  .set-nav-track{flex-direction:row;overflow-x:auto;scrollbar-width:none;padding:3px 10px 6px 6px}
+  .set-nav-track::-webkit-scrollbar{display:none}
+  .set-nav-btn{width:auto;flex:0 0 auto;white-space:nowrap;padding:7px 11px}
+  .set-nav-sub{display:none}
+  .theme-pair-grid,.motion-tier-grid,.data-kv-grid{grid-template-columns:minmax(0,1fr)}
+}
+`;
+
+  const renderPalCard = (p, role) => {
+    const attr = role === "day" ? `data-bind-day="${p.id}"` : `data-bind-night="${p.id}"`;
+    return `<button type="button" class="pal-card" ${attr} style="--p-bg:${p.bg};--p-card:${p.card};--p-ac:${p.accent};--p-ink:${p.ink}">
+      <div class="pal-mini-win">
+        <span class="pal-mini-txt">§7.1 分部积分</span>
+        <span class="pal-mini-bar"></span>
+      </div>
+      <div class="pal-meta-row">
+        <b>${p.name}</b>
+        <span class="pal-badge">${role === "day" ? "设为白昼" : "设为夜读"}</span>
+      </div>
+      <span class="pal-desc">${p.desc}</span>
+    </button>`;
+  };
+
+  const body = `
+<section class="set-top m-reveal">
+  <div class="set-top-l">
+    <a class="lab-btn" href="v2-index.html" id="set-back-btn">← 返回</a>
+    <h1>设置</h1>
+  </div>
+  <div class="set-pair-pill" id="set-pair-pill"></div>
+</section>
+
+<div class="set-shell">
+  <aside class="set-nav" aria-label="设置分组">
+    <div class="set-nav-track" id="set-nav" data-drag-scroll data-scroll-fade role="tablist">
+      <button type="button" class="set-nav-btn is-on" data-tab="theme" role="tab" aria-selected="true"><span class="set-nav-ico">${IC("palette")}</span><span>主题配色</span></button>
+      <button type="button" class="set-nav-btn" data-tab="reading" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("type")}</span><span>阅读排版</span></button>
+      <button type="button" class="set-nav-btn" data-tab="motion" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("sparkles")}</span><span>动效手感</span></button>
+      <button type="button" class="set-nav-btn" data-tab="plugins" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("puzzle")}</span><span>插件管理</span><span class="set-nav-sub" id="nav-pl-cnt">3/7</span></button>
+      <button type="button" class="set-nav-btn" data-tab="ai" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("message")}</span><span>AI 模板</span></button>
+      <button type="button" class="set-nav-btn" data-tab="data" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("database")}</span><span>数据备份</span></button>
+    </div>
+  </aside>
+
+  <main class="set-main">
+    <!-- ═══ 1. 主题配色 ═══ -->
+    <section class="set-pane is-on" id="pane-theme">
+      <article class="set-card">
+        <div class="set-card-hd">
+          <div>
+            <h2>白昼与夜读默认主题</h2>
+            <p>各选一套即可，平时用顶栏的「白昼 / 夜读」按钮一键切换。</p>
+          </div>
+          <div class="mode-seg" id="set-mode-seg" data-slide-group>
+            <button type="button" data-sm="day">${IC("sun")} 白昼</button>
+            <button type="button" data-sm="night">${IC("moon")} 夜读</button>
+          </div>
+        </div>
+
+        <div class="theme-pair-grid">
+          <div class="theme-col">
+            <div class="theme-col-hd"><span>${IC("sun")} 白昼默认</span><small>3 套护眼浅色</small></div>
+            ${dayPals.map((p) => renderPalCard(p, "day")).join("")}
+          </div>
+          <div class="theme-col">
+            <div class="theme-col-hd"><span>${IC("moon")} 夜读默认</span><small>3 套低蓝光暗色</small></div>
+            ${nightPals.map((p) => renderPalCard(p, "night")).join("")}
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ═══ 2. 阅读排版 ═══ -->
+    <section class="set-pane" id="pane-reading">
+      <article class="set-card">
+        <div class="set-card-hd">
+          <div>
+            <h2>阅读排版</h2>
+            <p>调整字号、栏宽与行距，下方实时预览效果。</p>
+          </div>
+          <button type="button" class="lab-btn is-ghost" id="btn-read-reset">恢复默认</button>
+        </div>
+
+        <div class="ctrl-rows">
+          <div class="ctrl-row">
+            <div class="ctrl-row-l"><b>字号</b></div>
+            <div class="pill-group" id="rg-fs">
+              <button type="button" class="opt-pill" data-fs="14.5px">14.5px 紧凑</button>
+              <button type="button" class="opt-pill" data-fs="16px">16px 标准</button>
+              <button type="button" class="opt-pill" data-fs="17.5px">17.5px 舒目</button>
+              <button type="button" class="opt-pill" data-fs="19px">19px 大字</button>
+            </div>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-row-l"><b>栏宽</b></div>
+            <div class="pill-group" id="rg-w">
+              <button type="button" class="opt-pill" data-w="640px">640px 窄栏</button>
+              <button type="button" class="opt-pill" data-w="780px">780px 标准</button>
+              <button type="button" class="opt-pill" data-w="940px">940px 宽幅</button>
+            </div>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-row-l"><b>行距</b></div>
+            <div class="pill-group" id="rg-lh">
+              <button type="button" class="opt-pill" data-lh="1.65">1.65 紧凑</button>
+              <button type="button" class="opt-pill" data-lh="1.85">1.85 标准</button>
+              <button type="button" class="opt-pill" data-lh="2.05">2.05 舒展</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="read-pv-stage">
+          <div class="read-pv-card" id="read-pv-card">
+            <h3>分部积分的直觉</h3>
+            <p>${rich("遇到 $\\int x e^x\\,dx$ 或 $\\int \\ln x\\,dx$ 时，把求导后会变简单的一项选作 $u$，剩余部分吸收为 $dv$，积分难度就会立刻降低。")}</p>
+            <div class="fx">${K("\\int u\\,dv = uv - \\int v\\,du", true)}</div>
+            <div class="read-pv-meta" id="read-pv-meta"></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ═══ 3. 动效手感 ═══ -->
+    <section class="set-pane" id="pane-motion">
+      <article class="set-card">
+        <div class="set-card-hd">
+          <div>
+            <h2>动效手感</h2>
+            <p>选择全局动画强度，下方可直接点击试用。</p>
+          </div>
+        </div>
+
+        <div class="motion-tier-grid" id="motion-tiers">
+          <button type="button" class="motion-tier" data-mt="snappy">
+            <b>✦ 灵动</b>
+            <small>轻快弹簧回弹与细腻微反馈</small>
+          </button>
+          <button type="button" class="motion-tier" data-mt="gentle">
+            <b>○ 柔和</b>
+            <small>短时长平滑过渡，无弹跳</small>
+          </button>
+          <button type="button" class="motion-tier" data-mt="off">
+            <b>— 无动效</b>
+            <small>关闭全部动画，瞬时响应</small>
+          </button>
+        </div>
+
+        <div class="ctrl-rows">
+          <div class="sw-row">
+            <div><b>昼夜切换幕布过渡</b><small>自上而下柔和浸润，关闭后改为全屏柔缓渐变</small></div>
+            <button type="button" class="sw-btn" role="switch" data-mp="radial" aria-checked="true"></button>
+          </div>
+          <div class="sw-row">
+            <div><b>滚动入场浮现</b><small>向下浏览卡片时温和淡入</small></div>
+            <button type="button" class="sw-btn" role="switch" data-mp="reveal" aria-checked="true"></button>
+          </div>
+          <div class="sw-row">
+            <div><b>顶部阅读进度条</b><small>在长学案顶部显示细线进度</small></div>
+            <button type="button" class="sw-btn" role="switch" data-mp="ribbon" aria-checked="true"></button>
+          </div>
+        </div>
+
+        <div class="motion-sandbox">
+          <div class="ms-row">
+            <button type="button" class="lab-btn" id="ms-fold-btn">${IC("folderOpen")} 测试工具栏展开</button>
+            <button type="button" class="lab-btn" id="ms-stamp-btn">${IC("bookmark")} 测试印章回弹</button>
+            <span class="ms-stamp-badge" id="ms-stamp">✓ 已掌握</span>
+          </div>
+          <div class="smooth-fold" id="ms-fold">
+            <div class="smooth-fold-in">
+              <div class="ms-fold-drawer">
+                <button type="button" class="ear-act">${IC("clipboard")} 复制给 AI</button>
+                <button type="button" class="ear-act">✎ 写批注</button>
+                <button type="button" class="ear-act">☆ 标疑难</button>
+              </div>
+            </div>
+          </div>
+          <div class="ms-row">
+            <span style="font:800 12px var(--sans);color:var(--ink2)">分段滑块：</span>
+            <div class="mode-seg" id="ms-demo-seg" data-slide-group>
+              <button type="button" class="is-on" data-ds="1">直觉</button>
+              <button type="button" data-ds="2">解剖</button>
+              <button type="button" data-ds="3">练习</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ═══ 4. 插件管理（左精简列表 + 右实时交互预览） ═══ -->
+    <section class="set-pane" id="pane-plugins">
+      <article class="set-card">
+        <div class="set-card-hd">
+          <div>
+            <h2>插件管理</h2>
+            <p>点选任意插件查看功能介绍与实景预览，按需开关。</p>
+          </div>
+          <a class="lab-btn is-ghost" href="plugin-guide.html">${IC("info")} 分类与注意事项 →</a>
+        </div>
+
+        <div class="pl-toolbar">
+          <input type="search" class="pl-search" id="set-pl-q" placeholder="⌕ 搜索插件或层级（如 L2 / 公式）…">
+          <div class="pill-group" id="set-pl-presets">
+            <button type="button" class="opt-pill" data-pp="baseline">纯净模式</button>
+            <button type="button" class="opt-pill" data-pp="study">推荐 (3)</button>
+            <button type="button" class="opt-pill" data-pp="full">全开 (7)</button>
+          </div>
+        </div>
+
+        <div class="pl-split">
+          <div class="pl-list" id="set-pl-list">
+            <div class="pl-item" data-pid="core">
+              <div class="pl-row">
+                <div class="pl-row-info">
+                  <div class="pl-row-top">
+                    <b>基础阅读</b>
+                    <span class="pl-ltag t-l1">L1</span>
+                  </div>
+                  <small>正文、公式、主题与阅读进度，始终开启。</small>
+                </div>
+                <span class="pl-core-pill">${IC("lock")} 常驻</span>
+              </div>
+              <div class="pl-mob-pv"></div>
+            </div>
+            ${PLUGINS_REGISTRY.map(
+              (p) => `<div class="pl-item" data-pid="${p.id}">
+                <div class="pl-row">
+                  <div class="pl-row-info">
+                    <div class="pl-row-top">
+                      <b>${p.name}</b>
+                      <span class="pl-ltag t-${p.layer.toLowerCase()}">${p.layer}</span>
+                    </div>
+                    <small>${p.desc}</small>
+                  </div>
+                  <button type="button" class="sw-btn" role="switch" data-pl-toggle="${p.id}" aria-checked="false" aria-label="切换 ${p.name}"></button>
+                </div>
+                <div class="pl-mob-pv"></div>
+              </div>`
+            ).join("")}
+          </div>
+
+          <aside class="pl-pv-stage" id="pl-pv-stage" aria-label="插件效果预览"></aside>
+        </div>
+      </article>
+    </section>
+
+    <!-- ═══ 5. AI 模板 ═══ -->
+    <section class="set-pane" id="pane-ai">
+      <article class="set-card">
+        <div class="set-card-hd">
+          <div>
+            <h2>AI 伴读与复制模板</h2>
+            <p>设定默认追问模型，以及「复制卡片给 AI」时附带的文字。</p>
+          </div>
+          <button type="button" class="lab-btn is-ghost" id="btn-ai-reset">恢复默认</button>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-row-l"><b>默认模型</b></div>
+          <div class="pill-group" id="ai-model-pills">
+            <button type="button" class="opt-pill" data-am="Gemini 2.5 Pro">Gemini 2.5 Pro</button>
+            <button type="button" class="opt-pill" data-am="DeepSeek-R1">DeepSeek-R1</button>
+            <button type="button" class="opt-pill" data-am="Claude 3.7 Sonnet">Claude 3.7 Sonnet</button>
+          </div>
+        </div>
+
+        <div class="sw-row">
+          <div><b>复制时带上教材与章节</b><small>让外部 AI 知道你在用哪本书、哪一节</small></div>
+          <button type="button" class="sw-btn" role="switch" id="ai-inc-head" aria-checked="true"></button>
+        </div>
+
+        <div class="ai-field">
+          <label for="ai-intro">粘在正文前面的话（留空不加）</label>
+          <textarea id="ai-intro" rows="2" placeholder="例如：请先提示思路，不要直接给答案。"></textarea>
+        </div>
+
+        <div class="ai-field">
+          <label for="ai-footer">粘在正文后面的引导词（留空不加）</label>
+          <input type="text" id="ai-footer" placeholder="我的问题">
+        </div>
+
+        <div class="ai-pv-box" id="ai-pv-box"></div>
+      </article>
+    </section>
+
+    <!-- ═══ 6. 数据备份 ═══ -->
+    <section class="set-pane" id="pane-data">
+      <article class="set-card">
+        <div class="set-card-hd">
+          <div>
+            <h2>数据备份</h2>
+            <p>将当前全部偏好导出为 JSON，随时在其他设备恢复。</p>
+          </div>
+        </div>
+
+        <div class="data-kv-grid" id="data-kv-grid"></div>
+
+        <div style="display:flex;gap:9px;flex-wrap:wrap">
+          <button type="button" class="lab-btn is-accent" id="btn-json-export">${IC("download")} 生成并复制 JSON</button>
+          <button type="button" class="lab-btn" id="btn-json-import">${IC("upload")} 从下方 JSON 恢复</button>
+          <button type="button" class="lab-btn is-ghost" id="btn-factory-reset">↺ 恢复出厂默认</button>
+        </div>
+        <textarea class="json-box" id="set-json-io" placeholder="点击「生成并复制 JSON」导出配置，或粘贴备份后点击恢复…"></textarea>
+      </article>
+    </section>
+  </main>
+</div>
+`;
+
+  const extraJs = `
+(function(){
+  var api=window.__labThemeApi;
+  var PL_KEY="learn-plugins-v1";
+  var COPY_KEY="learn.copyCfg";
+  var MODEL_KEY="learn-ai-model";
+  var DEFAULT_PLUGINS={anatomy:true,figure:true,scaffold:true,redsheet:false,scratch:false,ask:false,triage:false};
+  var DEFAULT_COPY={includeHead:true,intro:"",footer:"我的问题"};
+  var SAMPLE_CARD="【例题】例题 1 · 净面积（有正有负）\\n题干：求定积分 int_0^3 (x^3 - 6x) dx。\\n…";
+  var FORMULA_HTML=${JSON.stringify(K("\\int u\\,dv = uv - \\int v\\,du", false))};
+  var TRIAGE_Q=${JSON.stringify(K("\\int x e^x\\,dx", false))};
+
+  /* ── 返回上一页 ── */
+  var backBtn=document.getElementById("set-back-btn");
+  try{
+    var ret=sessionStorage.getItem("learn-settings-return");
+    if(ret && ret.indexOf("case-12-settings")<0 && ret.indexOf("plugin-guide")<0) backBtn.href=ret;
+  }catch(e){}
+
+  /* ── 分组 Tab ── */
+  var nav=document.getElementById("set-nav");
+  function switchTab(tabId){
+    nav.querySelectorAll(".set-nav-btn").forEach(function(b){
+      var on=b.getAttribute("data-tab")===tabId;
+      b.classList.toggle("is-on",on);
+      b.setAttribute("aria-selected",on?"true":"false");
+    });
+    document.querySelectorAll(".set-pane").forEach(function(p){
+      p.classList.toggle("is-on",p.id==="pane-"+tabId);
+    });
+    if(tabId==="motion" || tabId==="theme"){
+      requestAnimationFrame(function(){
+        var pane=document.getElementById("pane-"+tabId);
+        if(pane && window.__labInitSliders) window.__labInitSliders(pane);
+        pane.querySelectorAll("[data-slide-group]").forEach(function(g){
+          if(g.__syncSlider) g.__syncSlider(true);
+        });
+      });
+    }
+    if(tabId==="data") renderDataSnapshot();
+  }
+  nav.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest(".set-nav-btn");
+    if(b){
+      var t=b.getAttribute("data-tab");
+      switchTab(t);
+      try{history.replaceState(null,"","#"+t);}catch(err){}
+    }
+  });
+  var initHash=(location.hash||"").replace("#","");
+  if(["theme","reading","motion","plugins","ai","data"].indexOf(initHash)>=0){
+    switchTab(initHash);
+  }
+
+  /* ── 1. 主题配色 ── */
+  var themeInited=false;
+  function renderThemeUI(){
+    var mode=api.getMode();
+    var dayP=api.find(api.getDayDefault());
+    var nightP=api.find(api.getNightDefault());
+
+    document.getElementById("set-pair-pill").innerHTML=
+      '<i style="background:'+dayP.bg+'"></i><span>'+window.__labIcon("sun")+' '+dayP.name+'</span>'+
+      '<span style="opacity:.4">/</span>'+
+      '<i style="background:'+nightP.bg+'"></i><span>'+window.__labIcon("moon")+' '+nightP.name+'</span>';
+
+    document.querySelectorAll("#set-mode-seg button").forEach(function(b){
+      b.classList.toggle("is-on",b.getAttribute("data-sm")===mode);
+    });
+    var segEl=document.getElementById("set-mode-seg");
+    if(segEl && segEl.__syncSlider) segEl.__syncSlider(!themeInited);
+    themeInited=true;
+
+    document.querySelectorAll("[data-bind-day]").forEach(function(card){
+      var isB=card.getAttribute("data-bind-day")===dayP.id;
+      card.classList.toggle("is-bound",isB);
+      var b=card.querySelector(".pal-badge");
+      if(b) b.textContent=isB?"✓ 白昼默认":"设为白昼";
+    });
+    document.querySelectorAll("[data-bind-night]").forEach(function(card){
+      var isB=card.getAttribute("data-bind-night")===nightP.id;
+      card.classList.toggle("is-bound",isB);
+      var b=card.querySelector(".pal-badge");
+      if(b) b.textContent=isB?"✓ 夜读默认":"设为夜读";
+    });
+  }
+
+  document.getElementById("set-mode-seg").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-sm]");
+    if(b) api.setMode(b.getAttribute("data-sm"),b,e);
+  });
+  document.getElementById("pane-theme").addEventListener("click",function(e){
+    var d=e.target.closest&&e.target.closest("[data-bind-day]");
+    if(d){
+      var id=d.getAttribute("data-bind-day");
+      api.setDayDefault(id,d,e);
+      if(window.__labToast) window.__labToast("白昼默认已设为："+api.find(id).name);
+      return;
+    }
+    var n=e.target.closest&&e.target.closest("[data-bind-night]");
+    if(n){
+      var nid=n.getAttribute("data-bind-night");
+      api.setNightDefault(nid,n,e);
+      if(window.__labToast) window.__labToast("夜读默认已设为："+api.find(nid).name);
+    }
+  });
+  document.addEventListener("lab:theme",renderThemeUI);
+
+  /* ── 2. 阅读排版 ── */
+  function renderReadingUI(){
+    var r=api.getReading();
+    document.querySelectorAll("#rg-fs button").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-fs")===r.fs);});
+    document.querySelectorAll("#rg-w button").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-w")===r.w);});
+    document.querySelectorAll("#rg-lh button").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-lh")===r.lh);});
+    document.getElementById("read-pv-meta").textContent="当前："+r.fs+" · 栏宽 "+r.w+" · 行距 "+r.lh;
+  }
+  document.getElementById("rg-fs").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-fs]");if(b){api.setReading({fs:b.getAttribute("data-fs")});renderReadingUI();}});
+  document.getElementById("rg-w").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-w]");if(b){api.setReading({w:b.getAttribute("data-w")});renderReadingUI();}});
+  document.getElementById("rg-lh").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-lh]");if(b){api.setReading({lh:b.getAttribute("data-lh")});renderReadingUI();}});
+  document.getElementById("btn-read-reset").addEventListener("click",function(){
+    api.setReading({fs:"16px",w:"780px",lh:"1.85"});renderReadingUI();
+    if(window.__labToast) window.__labToast("已恢复默认排版");
+  });
+
+  /* ── 3. 动效手感 ── */
+  function renderMotionUI(){
+    var m=window.__labMotionMode?window.__labMotionMode():"snappy";
+    var p=window.__labMotionPrefs?window.__labMotionPrefs():{radial:true,reveal:true,ribbon:true};
+    document.querySelectorAll("#motion-tiers button").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-mt")===m);});
+    document.querySelectorAll("[data-mp]").forEach(function(sw){sw.setAttribute("aria-checked",p[sw.getAttribute("data-mp")]?"true":"false");});
+  }
+  document.getElementById("motion-tiers").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-mt]");
+    if(b && window.__labSetMotion){window.__labSetMotion(b.getAttribute("data-mt"));renderMotionUI();}
+  });
+  document.getElementById("pane-motion").addEventListener("click",function(e){
+    var sw=e.target.closest&&e.target.closest("[data-mp]");
+    if(sw && window.__labSetMotionPref){
+      window.__labSetMotionPref(sw.getAttribute("data-mp"),sw.getAttribute("aria-checked")!=="true");
+      renderMotionUI();
+    }
+  });
+  document.getElementById("ms-fold-btn").addEventListener("click",function(){document.getElementById("ms-fold").classList.toggle("is-open");});
+  document.getElementById("ms-stamp-btn").addEventListener("click",function(){
+    var st=document.getElementById("ms-stamp");
+    st.classList.remove("is-pop");void st.offsetWidth;st.classList.add("is-pop");
+    var r=st.getBoundingClientRect();
+    if(window.__labBurst) window.__labBurst(r.left+r.width/2,r.top+r.height/2);
+  });
+  document.getElementById("ms-demo-seg").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-ds]");
+    if(!b) return;
+    document.querySelectorAll("#ms-demo-seg button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+    if(window.__labSyncSlider) window.__labSyncSlider(b);
+  });
+
+  /* ── 4. 插件管理（左列表 + 右实时预览 / 手机行内预览） ── */
+  var selPlugin="anatomy";
+  var PV_META={
+    core:{
+      name:"基础阅读",layer:"L1",badge:"始终开启",
+      desc:"包含清晰纸感排版、离线公式渲染、昼夜主题与章节阅读进度，关闭全部插件也能顺畅学习。",
+      note:"L1 为核心阅读功能，无需配置且不可关闭。",
+      demo:function(){
+        return '<div style="font:800 13px var(--round);margin-bottom:4px">§7.1 分部积分</div>'+
+          '<div style="font-size:12.5px;color:var(--ink2)">选好求导的因子作 u，化繁为简：</div>'+
+          '<div style="padding:6px 8px;border-radius:8px;background:var(--lab-surface-2);text-align:center;margin-top:4px">'+FORMULA_HTML+'</div>';
+      }
+    },
+    anatomy:{
+      name:"公式解剖",layer:"L3",badge:"需学案生成",
+      desc:"把长公式按「输入 / 运算 / 结果」拆成色块，点击任意一块即可聚焦查看含义。",
+      note:"L3 内容生成类：若某节学案未生成公式拆解，该节会自动跳过，不影响其他节。",
+      demo:function(){
+        return '<div style="font-size:11.5px;color:var(--ink2);margin-bottom:4px">点击下方部件试看聚焦：</div>'+
+          '<div class="mp-pills" data-mp-anat>'+
+            '<button type="button" class="mp-pill" data-r="in">① 选作 u</button>'+
+            '<button type="button" class="mp-pill" data-r="op">② 吸收为 dv</button>'+
+            '<button type="button" class="mp-pill" data-r="out">③ 余项 ∫v du</button>'+
+          '</div>';
+      }
+    },
+    figure:{
+      name:"活几何图",layer:"L3",badge:"需学案生成",
+      desc:"直接在学案里拖动滑块观察曲线、方向场或面积逼近，无需跳出页面。",
+      note:"L3 内容生成类：仅在包含几何图参数的学案中显示，无图章节自动隐藏。",
+      demo:function(){
+        return '<svg viewBox="0 0 220 76" style="width:100%;height:72px;border-radius:8px;background:var(--lab-surface-2);border:1px solid var(--lab-border-soft)">'+
+          '<path d="M12 60 Q 65 14, 118 38 T 208 24" fill="none" stroke="var(--accent)" stroke-width="2.5"/>'+
+          '<circle class="mp-dot" cx="118" cy="38" r="5" fill="var(--primary)" stroke="var(--line)" stroke-width="1.8"/>'+
+          '<line class="mp-tan" x1="86" y1="26" x2="150" y2="50" stroke="var(--primary)" stroke-width="1.8" stroke-dasharray="4 3"/>'+
+        '</svg>'+
+        '<div style="font-size:11.5px;color:var(--ink2)">曲线与切线自动跟随当前白昼/夜读主题配色。</div>';
+      }
+    },
+    scaffold:{
+      name:"分步例题",layer:"L3",badge:"需学案生成",
+      desc:"将例题解答拆成「方向提示 → 核心步骤 → 完整解答」三层，保护独立思考过程。",
+      note:"L3 内容生成类：若旧学案未分步，会自动退回普通折叠解析，不会报错。",
+      demo:function(){
+        return '<details class="mp-det"><summary>第 1 步 · 思路提示</summary><p>把 ln x 看成 (ln x)·1，令 u = ln x。</p></details>'+
+          '<details class="mp-det"><summary>第 2 步 · 核心推导</summary><p>x ln x − ∫ x·(1/x) dx = x ln x − x + C。</p></details>';
+      }
+    },
+    redsheet:{
+      name:"红板盲背",layer:"L2",badge:"随时可用",
+      desc:"一键盖上红膜挡住关键词，点击单条即可揭开检验记忆，适合考前速背。",
+      note:"L2 纯前端工具：不依赖学案生成数据，全站新旧学案随时可用。",
+      demo:function(){
+        return '<div style="font-size:12.5px;line-height:1.85;color:var(--ink)">点击红块试看撕膜：分部积分口诀为 <span class="mp-cloze" data-mp-cloze>反对幂指三</span>，越靠前越适合选作 <span class="mp-cloze" data-mp-cloze>u</span>。</div>';
+      }
+    },
+    scratch:{
+      name:"草稿纸",layer:"L2",badge:"随时可用",
+      desc:"在例题下方随时展开方格草稿纸，支持多笔触、橡皮与无限拖动画布。",
+      note:"L2 纯前端工具：任意学案随时展开，笔迹保存在本地。",
+      demo:function(){
+        return '<div class="mp-grid-pad" data-mp-pad><svg viewBox="0 0 200 60" style="width:92%;height:56px"><path class="mp-stroke" d="M18 42 Q 48 12, 78 36 T 138 22 T 182 34" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" opacity=".82"/></svg></div>'+
+          '<div style="font-size:11.5px;color:var(--ink2)">自动适配白昼/夜读墨色，演算不刺眼。</div>';
+      }
+    },
+    ask:{
+      name:"AI 伴读",layer:"L4",badge:"同步记录",
+      desc:"在当前卡片侧边打开 AI 伴读，支持「省流卡」快速复习与「完整对话」原标注回看。",
+      note:"L4 同步记录类：历史卡片离线可读，联网后支持继续追问与云端同步。",
+      demo:function(){
+        return '<div class="mp-mini-seg" data-mp-ask><button type="button" class="is-on" data-t="c">省流卡</button><button type="button" data-t="t">完整对话</button></div>'+
+          '<div class="mp-ask-out" style="font-size:12px;line-height:1.65;color:var(--ink)"><b>递推型积分：</b>做两次分部后原式重现，移项合并即可求解。</div>';
+      }
+    },
+    triage:{
+      name:"判型速测",layer:"L3",badge:"需学案生成",
+      desc:"5 秒内判断题目该用哪种方法，练出考场第一反应，答错自动归入薄弱清单。",
+      note:"L3 内容生成类：若本节未生成判型题，自动隐藏测验入口。",
+      demo:function(){
+        return '<div style="font-size:12.5px;color:var(--ink);margin-bottom:5px">试测：遇到 '+TRIAGE_Q+' 第一反应选？</div>'+
+          '<div style="display:flex;gap:6px;flex-wrap:wrap" data-mp-quiz>'+
+            '<button type="button" class="opt-pill" data-ok="1" style="padding:4px 10px">分部积分</button>'+
+            '<button type="button" class="opt-pill" data-ok="0" style="padding:4px 10px">直接换元</button>'+
+          '</div>'+
+          '<div class="mp-q-fb" style="font-size:11.5px;color:var(--ink2);margin-top:4px"></div>';
+      }
+    }
+  };
+
+  function buildPreviewHtml(pid){
+    var m=PV_META[pid]||PV_META.anatomy;
+    return '<div class="pl-pv-hd"><h3>'+m.name+' <span class="pl-ltag t-'+m.layer.toLowerCase()+'">'+m.layer+'</span></h3><span style="font:700 11.5px var(--sans);color:var(--ink2)">'+m.badge+'</span></div>'+
+      '<p class="pl-pv-desc">'+m.desc+'</p>'+
+      '<div class="pl-pv-box">'+m.demo()+'</div>'+
+      '<div class="pl-pv-note">'+m.note+'</div>';
+  }
+
+  function loadPlugins(){
+    var out=Object.assign({},DEFAULT_PLUGINS);
+    try{var s=JSON.parse(localStorage.getItem(PL_KEY)||"null");if(s && typeof s==="object") Object.assign(out,s);}catch(e){}
+    return out;
+  }
+  function savePlugins(st){try{localStorage.setItem(PL_KEY,JSON.stringify(st));}catch(e){}}
+
+  function renderPluginsUI(){
+    var st=loadPlugins();
+    var onCnt=0, total=0;
+    document.querySelectorAll("#set-pl-list .pl-item").forEach(function(item){
+      var id=item.getAttribute("data-pid");
+      var isSel=id===selPlugin;
+      item.classList.toggle("is-sel",isSel);
+      var mob=item.querySelector(".pl-mob-pv");
+      if(mob) mob.innerHTML=isSel?buildPreviewHtml(id):"";
+      if(id==="core") return;
+      total++;
+      var on=!!st[id];
+      if(on) onCnt++;
+      var sw=item.querySelector("[data-pl-toggle]");
+      if(sw) sw.setAttribute("aria-checked",on?"true":"false");
+    });
+    document.getElementById("nav-pl-cnt").textContent=onCnt+"/"+total;
+    document.getElementById("pl-pv-stage").innerHTML=buildPreviewHtml(selPlugin);
+  }
+
+  function wirePreviewInteractions(root){
+    root.addEventListener("click",function(e){
+      var ap=e.target.closest&&e.target.closest("[data-mp-anat] .mp-pill");
+      if(ap){
+        var wrap=ap.closest("[data-mp-anat]");
+        var was=ap.classList.contains("is-hi");
+        wrap.querySelectorAll(".mp-pill").forEach(function(x){
+          x.classList.toggle("is-hi",!was && x===ap);
+          x.classList.toggle("is-dim",!was && x!==ap);
+        });
+        return;
+      }
+      var cl=e.target.closest&&e.target.closest("[data-mp-cloze]");
+      if(cl){cl.classList.toggle("is-open");return;}
+      var ab=e.target.closest&&e.target.closest("[data-mp-ask] button");
+      if(ab){
+        var seg=ab.closest("[data-mp-ask]");
+        seg.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===ab);});
+        var out=seg.nextElementSibling;
+        if(out) out.innerHTML=ab.getAttribute("data-t")==="c"
+          ? "<b>递推型积分：</b>做两次分部后原式重现，移项合并即可求解。"
+          : 'AI：<span class="xa-hi">遇到 e^x·sin x 时</span>，<span class="xa-under-d">两次分部会把积分变回自己</span>，解方程就行。';
+        return;
+      }
+      var qb=e.target.closest&&e.target.closest("[data-mp-quiz] button");
+      if(qb){
+        var ok=qb.getAttribute("data-ok")==="1";
+        var fb=qb.closest(".pl-pv-box").querySelector(".mp-q-fb");
+        if(fb) fb.innerHTML=ok?'<b style="color:var(--accent)">✓ 正确！</b> 幂函数 × 指数函数首选分部积分。':'<b style="color:var(--xa-mark)">✕ 选分部积分</b>：令 u = x 一次即可降幂消掉。';
+      }
+    });
+  }
+  wirePreviewInteractions(document.getElementById("pl-pv-stage"));
+  wirePreviewInteractions(document.getElementById("set-pl-list"));
+
+  document.getElementById("set-pl-list").addEventListener("click",function(e){
+    var sw=e.target.closest&&e.target.closest("[data-pl-toggle]");
+    if(sw){
+      e.stopPropagation();
+      var id=sw.getAttribute("data-pl-toggle");
+      var st=loadPlugins();
+      st[id]=!st[id];
+      savePlugins(st);
+      selPlugin=id;
+      renderPluginsUI();
+      return;
+    }
+    var row=e.target.closest&&e.target.closest(".pl-row");
+    if(row){
+      selPlugin=row.closest(".pl-item").getAttribute("data-pid");
+      renderPluginsUI();
+    }
+  });
+  document.getElementById("set-pl-presets").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-pp]");
+    if(!b) return;
+    var p=b.getAttribute("data-pp");
+    var st=p==="baseline"
+      ? {anatomy:false,figure:false,scaffold:false,redsheet:false,scratch:false,ask:false,triage:false}
+      : (p==="study"
+        ? {anatomy:true,figure:true,scaffold:true,redsheet:false,scratch:false,ask:false,triage:false}
+        : {anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:true});
+    savePlugins(st);
+    renderPluginsUI();
+    if(window.__labToast) window.__labToast("已切换插件方案");
+  });
+  document.getElementById("set-pl-q").addEventListener("input",function(e){
+    var q=(e.target.value||"").trim().toLowerCase();
+    document.querySelectorAll("#set-pl-list .pl-item").forEach(function(r){
+      r.style.display=(!q || r.textContent.toLowerCase().indexOf(q)>=0)?"":"none";
+    });
+  });
+
+  /* ── 5. AI 模板（兼容主站 learn.copyCfg） ── */
+  function loadCopy(){
+    var out=Object.assign({},DEFAULT_COPY);
+    try{
+      var s=JSON.parse(localStorage.getItem(COPY_KEY)||"null");
+      if(s && typeof s==="object"){
+        if(typeof s.includeHead==="boolean") out.includeHead=s.includeHead;
+        if(typeof s.intro==="string") out.intro=s.intro;
+        if(typeof s.footer==="string") out.footer=s.footer;
+      }
+    }catch(e){}
+    return out;
+  }
+  function saveCopy(c){try{localStorage.setItem(COPY_KEY,JSON.stringify(c));}catch(e){}}
+  function loadModel(){try{return localStorage.getItem(MODEL_KEY)||"Gemini 2.5 Pro";}catch(e){return "Gemini 2.5 Pro";}}
+  function renderAiPreview(c){
+    var parts=[];
+    if(c.includeHead) parts.push("我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\\n当前是第 5 章 积分，5.2 定积分（The Definite Integral）。");
+    if(c.intro){parts.push("");parts.push(c.intro);}
+    if(parts.length) parts.push("");
+    parts.push(SAMPLE_CARD);
+    if(c.footer){parts.push("");parts.push(c.footer);}
+    document.getElementById("ai-pv-box").textContent=parts.join("\\n");
+  }
+  function renderAiUI(){
+    var m=loadModel();
+    document.querySelectorAll("#ai-model-pills button").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-am")===m);});
+    var c=loadCopy();
+    document.getElementById("ai-inc-head").setAttribute("aria-checked",c.includeHead?"true":"false");
+    document.getElementById("ai-intro").value=c.intro;
+    document.getElementById("ai-footer").value=c.footer;
+    renderAiPreview(c);
+  }
+  document.getElementById("ai-model-pills").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-am]");
+    if(!b) return;
+    try{localStorage.setItem(MODEL_KEY,b.getAttribute("data-am"));}catch(err){}
+    renderAiUI();
+    if(window.__labToast) window.__labToast("默认模型："+b.getAttribute("data-am"));
+  });
+  document.getElementById("ai-inc-head").addEventListener("click",function(){var c=loadCopy();c.includeHead=!c.includeHead;saveCopy(c);renderAiUI();});
+  ["ai-intro","ai-footer"].forEach(function(id){
+    document.getElementById(id).addEventListener("input",function(){
+      var c=loadCopy();c.intro=document.getElementById("ai-intro").value;c.footer=document.getElementById("ai-footer").value;saveCopy(c);renderAiPreview(c);
+    });
+  });
+  document.getElementById("btn-ai-reset").addEventListener("click",function(){
+    saveCopy(DEFAULT_COPY);try{localStorage.setItem(MODEL_KEY,"Gemini 2.5 Pro");}catch(e){}
+    renderAiUI();if(window.__labToast) window.__labToast("已恢复默认模板");
+  });
+
+  /* ── 6. 数据备份 ── */
+  function buildSnapshot(){
+    return {
+      schema:"learn.preferences.v1",
+      exportedAt:new Date().toISOString(),
+      theme:{mode:api.getMode(),dayDefault:api.getDayDefault(),nightDefault:api.getNightDefault()},
+      reading:api.getReading(),
+      motion:{mode:window.__labMotionMode(),prefs:window.__labMotionPrefs()},
+      plugins:loadPlugins(),
+      ai:{model:loadModel(),copyCfg:loadCopy()}
+    };
+  }
+  function renderDataSnapshot(){
+    var s=buildSnapshot();
+    var onPl=Object.keys(s.plugins).filter(function(k){return s.plugins[k];}).length;
+    var items=[
+      ["白昼主题",api.find(s.theme.dayDefault).name],
+      ["夜读主题",api.find(s.theme.nightDefault).name],
+      ["阅读排版",s.reading.fs+" / "+s.reading.w+" / "+s.reading.lh],
+      ["动效强度",s.motion.mode==="snappy"?"灵动":(s.motion.mode==="gentle"?"柔和":"无动效")],
+      ["已开插件",onPl+" / 7 款"],
+      ["默认模型",s.ai.model]
+    ];
+    document.getElementById("data-kv-grid").innerHTML=items.map(function(kv){
+      return '<div class="data-kv"><span>'+kv[0]+'</span><b>'+kv[1]+'</b></div>';
+    }).join("");
+  }
+  document.getElementById("btn-json-export").addEventListener("click",function(){
+    var txt=JSON.stringify(buildSnapshot(),null,2);
+    document.getElementById("set-json-io").value=txt;
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(function(){});
+    if(window.__labToast) window.__labToast("已生成并复制 JSON");
+  });
+  document.getElementById("btn-json-import").addEventListener("click",function(){
+    try{
+      var o=JSON.parse(document.getElementById("set-json-io").value||"{}");
+      if(o.theme){if(o.theme.dayDefault) api.setDayDefault(o.theme.dayDefault);if(o.theme.nightDefault) api.setNightDefault(o.theme.nightDefault);if(o.theme.mode) api.setMode(o.theme.mode);}
+      if(o.reading) api.setReading(o.reading);
+      if(o.motion){
+        if(o.motion.mode && window.__labSetMotion) window.__labSetMotion(o.motion.mode);
+        if(o.motion.prefs && window.__labSetMotionPref){["radial","reveal","ribbon"].forEach(function(k){if(typeof o.motion.prefs[k]==="boolean") window.__labSetMotionPref(k,o.motion.prefs[k]);});}
+      }
+      if(o.plugins) savePlugins(o.plugins);
+      if(o.ai){if(o.ai.model) try{localStorage.setItem(MODEL_KEY,o.ai.model);}catch(e){}if(o.ai.copyCfg) saveCopy(o.ai.copyCfg);}
+      renderAll();
+      if(window.__labToast) window.__labToast("已恢复全部配置");
+    }catch(err){if(window.__labToast) window.__labToast("JSON 格式有误");}
+  });
+  var resetArmed=false, resetTimer=null;
+  document.getElementById("btn-factory-reset").addEventListener("click",function(e){
+    var b=e.currentTarget;
+    if(!resetArmed){
+      resetArmed=true;
+      b.innerHTML=window.__labIcon("alert")+" 再次点击确认恢复";
+      clearTimeout(resetTimer);
+      resetTimer=setTimeout(function(){resetArmed=false;b.textContent="↺ 恢复出厂默认";},3200);
+      return;
+    }
+    resetArmed=false;b.textContent="↺ 恢复出厂默认";
+    api.setDayDefault("paper");api.setNightDefault("rose");api.setMode("day");
+    api.setReading({fs:"16px",w:"780px",lh:"1.85"});
+    if(window.__labSetMotion) window.__labSetMotion("snappy");
+    if(window.__labSetMotionPref){window.__labSetMotionPref("radial",true);window.__labSetMotionPref("reveal",true);window.__labSetMotionPref("ribbon",true);}
+    savePlugins(DEFAULT_PLUGINS);saveCopy(DEFAULT_COPY);
+    try{localStorage.setItem(MODEL_KEY,"Gemini 2.5 Pro");}catch(err){}
+    renderAll();
+    if(window.__labToast) window.__labToast("已恢复出厂默认");
+  });
+
+  function renderAll(){
+    renderThemeUI();renderReadingUI();renderMotionUI();renderPluginsUI();renderAiUI();renderDataSnapshot();
+  }
+  renderAll();
+})();
+`;
+
+  return shell({
+    title: "设置",
+    active: "settings",
+    series: 2,
+    body,
+    extraCss,
+    extraJs,
+  });
+}
