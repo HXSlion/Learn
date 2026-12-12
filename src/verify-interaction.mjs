@@ -53,24 +53,21 @@ for (const p of pages) {
     if (h.includes(leak)) bad(rel + " 残留 Node 源码: " + leak);
   }
 
-  // 2) 交互脚本必须真的存在且能解析
-  const scripts = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-  const inline = scripts.filter((s) => s.includes("__LEARN_COPY") || s.includes("is-open"));
-  if (!inline.length) {
-    bad(rel + " 找不到交互脚本");
+  // 2) 全部内联脚本必须能被 JS 引擎无错解析
+  const scripts = [...h.matchAll(/<script(?![^>]*application\/json)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  if (!scripts.length) {
+    bad(rel + " 找不到任何内联脚本");
   } else {
-    for (const s of inline) {
+    for (const s of scripts) {
       try { new Function(s); } catch (e) { bad(rel + " 脚本语法错误: " + e.message); }
     }
   }
 
-  // 剥掉 CSS 注释后再做规则级检查（注释里也写着 :has(...:hover) 等片段）
-  const cssOnly2 = h.replace(/\/\*[\s\S]*?\*\//g, "");
-
-  // 3) 每张卡片都要有可用的书签按钮，且 data-idx 与复制源下标一一对应
-  const blocks = [...h.matchAll(/<div class="block" data-idx="(\d+)">/g)].map((m) => Number(m[1]));
-  const trays = (h.match(/class="tray" data-for="/g) || []).length;
-  if (blocks.length !== trays) bad(rel + " 卡片 " + blocks.length + " 个但书签 " + trays + " 个");
+  // 3) 每张卡片都要有可用的显性折页纸耳（.edge-unit[data-idx] + .ear-trigger），且与复制源一一对应
+  const blocks = [...h.matchAll(/<div class="edge-unit" data-idx="(\d+)"/g)].map((m) => Number(m[1]));
+  const ears = (h.match(/class="ear-trigger"/g) || []).length;
+  if (!blocks.length) bad(rel + " 找不到任何 .edge-unit 卡片");
+  if (blocks.length !== ears) bad(rel + " 卡片 " + blocks.length + " 个但折页纸耳 " + ears + " 个");
 
   const m = h.match(/window\.__LEARN_COPY=(\[[\s\S]*?\]);/);
   if (!m) {
@@ -82,73 +79,43 @@ for (const p of pages) {
     if (empty) bad(rel + " 复制源有 " + empty + " 条为空或过短");
   }
 
-  // 4) 书签顶部必须让开卡片圆角，否则会被「切一刀」
-  const pad = h.match(/\.tray\{[\s\S]*?padding-top:(\d+)px/);
-  const radius = h.match(/\.card\{[\s\S]*?border-radius:var\(--r-lg\)/);
-  if (pad && radius) {
-    const tokens = fs.readFileSync(path.join(ROOT, "styleguide", "tokens.css"), "utf8");
-    const r = tokens.match(/--r-lg:(\d+)px/);
-    if (r && Number(pad[1]) < Number(r[1]) + 2) {
-      bad(rel + " 书签 padding-top=" + pad[1] + " < 圆角 " + r[1] + "+2，会被切角");
-    }
-  }
-
-  // 4b) 用了 clip-path 的元素不能再有 border-radius —— 两者相乘会缺角
-  const clipRules = [...cssOnly2.matchAll(/\.tray button\{([^}]*)\}/g)].map((x) => x[1]);
-  for (const body of clipRules) {
-    const hasClip = /clip-path:\s*polygon/.test(body);
-    const radius = body.match(/border-radius:\s*([^;]+);/);
-    if (hasClip && radius && radius[1].trim() !== "0") {
-      bad(rel + " 书签同时有 clip-path 和 border-radius:" + radius[1].trim() + "（会缺角）");
-    }
-  }
-
-  // 4c) 热区右边界必须覆盖「书签滑出后所在的整条带」，
-  //     否则指针从右侧靠近时会有一段死区（不触发）。
-  const hzRule = cssOnly2.match(/\.hotzone\{([^}]*)\}/);
-  if (hzRule) {
-    const body = hzRule[1];
-    // 要求 right 是负值（伸到卡片外），宽度里含 --reveal-shift
-    const right = body.match(/right:\s*calc\(var\(--reveal-shift\)\s*\*\s*-1\)/);
-    const width = body.match(/width:\s*calc\([^)]*var\(--reveal-shift\)[^)]*\)/);
-    if (!right || !width) {
-      bad(rel + " 热区没有覆盖书签带（right/width 未按 --reveal-shift 外扩）");
-    }
-  }
-
-  // 4d) 书签的 z-index 不能高于卡片 —— 高于就会盖在卡片内容上
-  for (const body of [...cssOnly2.matchAll(/\.block\.is-open > \.tray\{([^}]*)\}/g)].map((x) => x[1])) {
-    const z = body.match(/z-index:\s*(\d+)/);
-    if (!z) bad(rel + " .block.is-open > .tray 没有显式 z-index");
-    else if (Number(z[1]) > 2) bad(rel + " 书签 z-index=" + z[1] + " > 卡片 2，会盖住卡片");
-  }
-
-  // 4e) 矮卡片（.tip）必须有独立的书签尺寸，否则会被裁
-  //     判据：默认书签所需高度是 paddingTop + 两个按钮 + gap + paddingBottom；
-  //     .tip 只有 123px（窄屏），所以必须有一条针对 .tip 的压缩规则。
-  const hasTipOverride = /\.block > \.tip ~ \.tray/.test(cssOnly2);
-  if (h.includes('class="tip"') && !hasTipOverride) {
-    bad(rel + " 有 tip 卡片但没有对应的书签压缩规则（会被裁）");
-  }
-
-  // 4f) 卡片上的追问入口：有 ask/ 数据就必须渲染页脚条，且链接要真实存在
+  // 4) 卡片上的追问入口：有 ask/ 数据就必须渲染页脚条，且链接要真实存在
   const askCount = (h.match(/class="ask-foot-bar"/g) || []).length;
   const badgeCount = (h.match(/class="ask-badge"/g) || []).length;
   if (badgeCount > askCount) bad(rel + " 角标多于页脚条（短卡不该有角标）");
-  const footHrefs = [...h.matchAll(/class="ask-foot-bar" href="([^"]+)"/g)].map((m) => m[1]);
+  const footHrefs = [...h.matchAll(/class="afb-chip" href="([^"]+)"/g)].map((m2) => m2[1]);
   for (const href of footHrefs) {
-    const target = path.resolve(path.dirname(p), href);
+    const target = path.resolve(path.dirname(p), href.split("#")[0]);
     if (!fs.existsSync(target)) bad(rel + " 追问入口指向不存在的页: " + href);
   }
+}
 
-  // 5) 任何「点击后应离开」的 hover 规则都必须受 just-closed 抑制
-  //    先剥掉 CSS 注释 —— 注释里也写着 ":has(.hotzone:hover)"，会被误匹配
-  const cssOnly = h.replace(/\/\*[\s\S]*?\*\//g, "");
-  const hoverRules = [...cssOnly.matchAll(/:has\([^)]*:hover\)[^{]*\{/g)].map((x) => x[0]);
-  for (const rule of hoverRules) {
-    if (!rule.includes("just-closed") && !rule.includes("kb-nav")) {
-      bad(rel + " 未被抑制的 hover 展开规则: " + rule.trim().slice(0, 60));
-    }
+// 顶层页面（首页、课程主页、考前冲刺、设置、插件说明、活沙盒）同样做脚本解析与 Node 残留检查
+const extraPages = [
+  path.join(ROOT, "index.html"),
+  path.join(ROOT, "settings.html"),
+  path.join(ROOT, "plugin-guide.html"),
+  path.join(ROOT, "design", "playground", "index.html"),
+];
+for (const course of fs.readdirSync(path.join(ROOT, "courses"))) {
+  if (course.startsWith("_")) continue;
+  const cdir = path.join(ROOT, "courses", course);
+  if (!fs.existsSync(path.join(cdir, "course.json"))) continue;
+  extraPages.push(path.join(cdir, "index.html"));
+  for (const f of fs.readdirSync(cdir)) {
+    if (/^exam-.*\.html$/i.test(f)) extraPages.push(path.join(cdir, f));
+  }
+}
+for (const p of extraPages) {
+  if (!fs.existsSync(p)) continue;
+  const rel = path.relative(ROOT, p);
+  const h = fs.readFileSync(p, "utf8");
+  for (const leak of NODE_LEAK) {
+    if (h.includes(leak)) bad(rel + " 残留 Node 源码: " + leak);
+  }
+  const scripts = [...h.matchAll(/<script(?![^>]*application\/json)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  for (const s of scripts) {
+    try { new Function(s); } catch (e) { bad(rel + " 脚本语法错误: " + e.message); }
   }
 }
 
@@ -261,5 +228,5 @@ if (fail) {
   console.log("✘ " + fail + " 处交互层问题");
   process.exitCode = 1;
 } else {
-  console.log("✔ 交互层 " + pages.length + " 页 + 追问页 " + askPages.length + " 页全部通过（无 Node 残留、脚本可解析、书签与卡片一一对应）");
+  console.log("✔ 交互层 " + pages.length + " 节学案 + " + extraPages.length + " 个主站页 + 追问页 " + askPages.length + " 页全部通过");
 }
