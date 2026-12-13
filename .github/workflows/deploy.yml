@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -45,17 +45,21 @@ jobs:
         run: node src/verify-formal.mjs
 
       # Playwright Chromium + WebKit 双引擎真机冒烟（缓存浏览器，不污染生产依赖，不过不部署）。
+      - name: Install Playwright package
+        id: pw-pkg
+        run: |
+          npm install --no-save playwright@latest
+          echo "ver=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
         id: pw-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-1.52.0-${{ runner.os }}
+          key: playwright-${{ steps.pw-pkg.outputs.ver }}-ubuntu24
 
-      - name: Install Playwright (Chromium + WebKit)
-        run: |
-          npm install --no-save playwright@1.52.0
-          npx playwright install --with-deps chromium webkit
+      - name: Install Playwright browsers (Chromium + WebKit)
+        run: npx playwright install --with-deps chromium webkit
 
       - name: Verify dual-engine E2E (Chromium + WebKit)
         run: node src/verify-e2e.mjs
