@@ -313,8 +313,9 @@ async function runEngineSuite(engineName) {
       check(engineName, ok, `手机端 390px 横向溢出: ${p}`);
     }
 
-    // 设置页 12 套新主题切换校验（白昼晴空雾蓝 + 夜读松林苔夜）
-    const themesOk = await page.evaluate(() => {
+    // 设置页 12 套新主题切换校验（白昼晴空雾蓝 + 夜读松林苔夜，等待 View Transition 异步落位）
+    const themesOk = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const cards = document.querySelectorAll(".pal-card");
       if (cards.length !== 12) return false;
       const mist = document.querySelector('[data-bind-day="mist"]');
@@ -322,9 +323,12 @@ async function runEngineSuite(engineName) {
       const nightBtn = document.querySelector('[data-sm="night"]');
       if (!mist || !ef || !nightBtn) return false;
       mist.click();
+      await wait(120);
       const ok1 = document.body.getAttribute("data-palette") === "mist" && !document.body.classList.contains("xa-night");
       nightBtn.click();
+      await wait(120);
       ef.click();
+      await wait(120);
       const ok2 = document.body.getAttribute("data-palette") === "everforest" && document.body.classList.contains("xa-night");
       return ok1 && ok2;
     });
