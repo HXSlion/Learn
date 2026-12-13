@@ -256,7 +256,7 @@ export const READING_FLOW_JS = `
     var noMotion=window.__labMotionMode && window.__labMotionMode()==="off";
     var maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
     var offset=window.innerWidth<=1180?124:80;
-    var targetY=idx===0?0:(idx===anchors.length-1?maxScroll:Math.min(maxScroll,Math.max(0,sec.getBoundingClientRect().top+window.scrollY-offset)));
+    var targetY=idx===0?0:Math.min(maxScroll,Math.max(0,sec.getBoundingClientRect().top+window.scrollY-offset));
     var scrollDur=0;
     if(noMotion) window.scrollTo(0,targetY);
     else if(window.__labScrollTo) scrollDur=window.__labScrollTo(targetY)||0;

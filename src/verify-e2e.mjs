@@ -233,6 +233,35 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, themeOk, "昼夜连点重入后残留 is-theme-snap 锁");
 
+    // 粘性左侧栏滚到底零上蹿、零底部 80px 隐形遮挡 + A4 打印态 1:1 双栏零滚动条校验
+    const stickyBottomOk = await page.evaluate(async () => {
+      window.scrollTo(0, 0);
+      await new Promise((r) => setTimeout(r, 40));
+      const side = document.querySelector(".side");
+      if (!side) return true;
+      const top0 = Math.round(side.getBoundingClientRect().top);
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      window.scrollTo(0, maxY);
+      await new Promise((r) => setTimeout(r, 40));
+      const rEnd = side.getBoundingClientRect();
+      return Math.abs(Math.round(rEnd.top) - top0) <= 2 && rEnd.bottom >= window.innerHeight - 2;
+    });
+    check(engineName, stickyBottomOk, "滚到底部时左侧栏发生上移或底部遭隐形色块遮挡");
+
+    // 模拟 A4 竖向可打印宽度 (710px) 下的 print 媒体态：必须保持 2 栏且公式框 overflow: visible
+    await page.setViewportSize({ width: 710, height: 1000 });
+    await page.emulateMedia({ media: "print" });
+    const printParityOk = await page.evaluate(() => {
+      const cols = document.querySelector(".a4-cols");
+      const fx = document.querySelector(".a4-block .a4-fx");
+      const csCols = cols ? getComputedStyle(cols) : null;
+      const csFx = fx ? getComputedStyle(fx) : null;
+      return !!csCols && csCols.columnCount === "2" && (!csFx || csFx.overflowX === "visible");
+    });
+    await page.emulateMedia({ media: "screen" });
+    await page.setViewportSize({ width: 1180, height: 820 });
+    check(engineName, printParityOk, "A4 打印态未保持 2 栏排版或公式框残留滚动条");
+
     /* 2. 活几何图 §9.3 与插件 L3 开关联动 */
     await page.goto(`${baseUrl}/courses/math105/ch9/9.3/index.html`, { waitUntil: "load" });
     const figRes = await page.evaluate(() => {

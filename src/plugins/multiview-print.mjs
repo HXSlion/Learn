@@ -93,15 +93,43 @@ export const MULTIVIEW_CSS = `
   font:700 11.5px var(--sans);color:#555555;
 }
 
-@media print{
-  body.has-topbar{padding-top:0!important;background:#fff!important;color:#000!important}
-  .site-bar,.scroll-ribbon-wrap,.side,.rail,.mob-stage-bar,.lesson-dock,.crumb,.meta,h1,.en,.dek,#mv-scroll,#mv-deck{display:none!important}
-  .app{display:block!important;padding:0!important;max-width:none!important}
-  .app > main{max-width:none!important;padding:0!important}
-  #mv-print{display:block!important;animation:none!important}
-  .a4-sheet{border:0;box-shadow:none;padding:0;max-width:100%}
+@page{
+  size:A4 portrait;
+  margin:10mm;
 }
-@media (max-width:740px){
+@media print{
+  html,body,body.has-topbar{
+    padding:0!important;margin:0!important;
+    background:#fff!important;color:#111!important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  .site-bar,.scroll-ribbon-wrap,.side,.rail,.mob-stage-bar,.lesson-dock,.crumb,.meta,h1,.en,.dek,#mv-scroll,#mv-deck,.ai-fab,.ai-drawer,.ai-backdrop,.lab-toast,.lab-tip{display:none!important}
+  .app{display:block!important;padding:0!important;margin:0!important;max-width:none!important}
+  .app > main{max-width:none!important;padding:0!important;margin:0!important}
+  #mv-print{display:block!important;animation:none!important}
+  .a4-sheet{
+    border:0!important;box-shadow:none!important;padding:0!important;
+    margin:0!important;max-width:none!important;width:100%!important;
+    background:#fff!important;color:#111!important;
+  }
+  .a4-hd{padding-bottom:8px;margin-bottom:12px}
+  .a4-hd h2{font-size:17px}
+  .a4-cols{
+    column-count:2!important;column-gap:16px!important;
+    column-rule:1px dashed #B5B5B5!important;
+  }
+  .a4-block{
+    break-inside:avoid!important;page-break-inside:avoid!important;
+    margin-bottom:10px;padding:8px 10px;overflow:visible!important;
+  }
+  .a4-block p,.a4-block li{font-size:11.5px;line-height:1.58}
+  .a4-block .a4-fx,.a4-block .katex-display{
+    overflow:visible!important;max-width:100%!important;
+  }
+  .a4-block .a4-fx .katex{font-size:.9em!important}
+  .a4-foot{margin-top:10px;padding-top:7px;font-size:10.5px}
+}
+@media screen and (max-width:740px){
   .a4-cols{column-count:1}
   .a4-sheet{padding:18px 16px}
 }
@@ -176,7 +204,7 @@ export function renderA4Sheet(course, chapter, section, content, { K, rich, hric
     } else if (b.type === "pitlist") {
       blocks.push(
         `<div class="a4-block"><b>${hrich(b.title || "常见易错点")}</b><ul>` +
-          (b.items || []).map((it) => `<li><b>${hrich(it.title)}</b>：${rich(it.text)}</li>`).join("") +
+          (b.items || []).map((it) => `<li><b>${hrich(it.title)}</b>${rich(it.text)}</li>`).join("") +
           `</ul></div>`
       );
     } else if (b.type === "pit") {

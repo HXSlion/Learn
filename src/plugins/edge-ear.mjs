@@ -71,9 +71,31 @@ export const EDGE_EAR_CSS = `
   padding:9px 11px;
   background:var(--lab-surface-2);border:2px solid var(--line);border-radius:12px;
 }
+/* 深色实底主题卡（一句话 .tip / 一页速记 .card.recap）内采用同色系半透明深墨托盘 + 玻璃白字胶囊 */
 .tip .ear-drawer,
 .card.recap .ear-drawer{
-  color:var(--ink);
+  background:rgba(0,0,0,.18);
+  border-color:rgba(255,255,255,.32);
+  color:var(--on-accent);
+}
+.tip .ear-drawer .ear-act,
+.card.recap .ear-drawer .ear-act{
+  background:rgba(255,255,255,.14);
+  border-color:rgba(255,255,255,.36);
+  color:var(--on-accent);
+  box-shadow:0 1.5px 0 rgba(0,0,0,.22);
+}
+.tip .ear-drawer .ear-act:hover,
+.card.recap .ear-drawer .ear-act:hover{
+  background:rgba(255,255,255,.26);
+  border-color:rgba(255,255,255,.65);
+  color:var(--on-accent);
+}
+.tip .ear-drawer .ear-act.is-on,
+.card.recap .ear-drawer .ear-act.is-on{
+  background:var(--primary);
+  border-color:rgba(255,255,255,.55);
+  color:#fff;
 }
 .ear-drawer .ear-act{
   display:inline-flex;align-items:center;gap:5px;padding:6px 11px;

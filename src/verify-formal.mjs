@@ -227,6 +227,11 @@ const palmWMatch = scratchSrc.match(/e\.width\s*>\s*(\d+)/);
 assert(palmWMatch && Number(palmWMatch[1]) >= 90, `INV-6: scratchpad.mjs 手掌宽度阈值过小 (${palmWMatch ? palmWMatch[1] : "missing"})，会误杀 40-65px iPad 真实指尖`);
 const rfSrc = fs.readFileSync(path.join(ROOT, "src/plugins/reading-flow.mjs"), "utf8");
 assert(!rfSrc.includes(".scrollIntoView("), "reading-flow.mjs 禁止使用 scrollIntoView（iPad Safari 会拉扯外层垂直滚动导致闪烁）");
+const baseCss = fs.readFileSync(path.join(ROOT, "styleguide/base.css"), "utf8");
+assert(!/\.app\{[^}]*padding\s*:\s*0\s+30px\s+[1-9]/.test(baseCss), "base.css .app 禁止加 padding-bottom（会顶起粘性左右栏并形成底部隐形遮挡带）");
+const mvSrc = fs.readFileSync(path.join(ROOT, "src/plugins/multiview-print.mjs"), "utf8");
+assert(!/@media\s*\(max-width:740px\)/.test(mvSrc), "multiview-print.mjs 移动端断点必须限定 @media screen and，避免压扁 A4 打印双栏");
+assert(mvSrc.includes("@page{") && mvSrc.includes("overflow:visible!important"), "multiview-print.mjs @media print 必须声明 @page A4 与 overflow:visible 防印出滚动条");
 
 /* ── 2. Spec 2: 昼夜切换 View Transition 并发竞态状态机 ── */
 runModelCheck({
