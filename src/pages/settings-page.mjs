@@ -83,8 +83,8 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .theme-col-hd small{font:700 11.5px var(--sans);color:var(--ink2)}
 
 .pal-card{
-  display:flex;flex-direction:column;gap:8px;padding:12px 13px;
-  border:2px solid var(--p-ink);border-radius:15px;
+  display:flex;flex-direction:column;gap:6px;padding:10px 12px;
+  border:2px solid var(--p-ink);border-radius:14px;
   background:var(--p-bg);color:var(--p-ink);cursor:pointer;text-align:left;
   transition:transform var(--dur-fast),box-shadow var(--dur-fast);
   position:relative;
@@ -106,7 +106,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   border:1.5px solid var(--p-ink);background:var(--p-card);color:var(--p-ink);
 }
 .pal-card.is-bound .pal-badge{
-  background:var(--p-ac);border-color:var(--p-ink);color:#fff;
+  background:var(--p-pill,var(--p-ac));border-color:var(--p-ink);color:#fff;
 }
 .pal-desc{font-size:12px;line-height:1.5;color:var(--p-ink);opacity:.78}
 
@@ -334,7 +334,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 
   const renderPalCard = (p, role) => {
     const attr = role === "day" ? `data-bind-day="${p.id}"` : `data-bind-night="${p.id}"`;
-    return `<button type="button" class="pal-card" ${attr} style="--p-bg:${p.bg};--p-card:${p.card};--p-ac:${p.accent};--p-ink:${p.ink}">
+    return `<button type="button" class="pal-card" ${attr} style="--p-bg:${p.bg};--p-card:${p.card};--p-ac:${p.accent};--p-pill:${p.pillBg || p.accent};--p-ink:${p.ink}">
       <div class="pal-mini-win">
         <span class="pal-mini-txt">§7.1 分部积分</span>
         <span class="pal-mini-bar"></span>
@@ -386,11 +386,11 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 
           <div class="theme-pair-grid">
             <div class="theme-col">
-              <div class="theme-col-hd"><span>${IC("sun")} 白昼默认</span><small>3 套护眼浅色</small></div>
+              <div class="theme-col-hd"><span>${IC("sun")} 白昼默认</span><small>${dayPals.length} 套护眼浅色</small></div>
               ${dayPals.map((p) => renderPalCard(p, "day")).join("")}
             </div>
             <div class="theme-col">
-              <div class="theme-col-hd"><span>${IC("moon")} 夜读默认</span><small>3 套低蓝光暗色</small></div>
+              <div class="theme-col-hd"><span>${IC("moon")} 夜读默认</span><small>${nightPals.length} 套低蓝光暗色</small></div>
               ${nightPals.map((p) => renderPalCard(p, "night")).join("")}
             </div>
           </div>

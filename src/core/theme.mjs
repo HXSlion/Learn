@@ -9,7 +9,9 @@
 import { IC_RUNTIME_JS } from "./icons.mjs";
 import { EYE_PALETTES, STORE_RUNTIME_JS } from "./store.mjs";
 
-export const EARLY_HYDRATE_SCRIPT = `<script>try{var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(p==="rose"||p==="nord"||p==="dusk"||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>`;
+const NIGHT_IDS = EYE_PALETTES.filter((p) => p.mode === "night").map((p) => p.id);
+
+export const EARLY_HYDRATE_SCRIPT = `<script>try{var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=${JSON.stringify(NIGHT_IDS)};if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>`;
 
 export const THEME_RUNTIME_JS = `
 ${IC_RUNTIME_JS}

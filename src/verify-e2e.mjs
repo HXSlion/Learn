@@ -255,7 +255,8 @@ async function runEngineSuite(engineName) {
       const colL = document.querySelector(".a4-col-l");
       const colR = document.querySelector(".a4-col-r");
       const fx = document.querySelector(".a4-block .a4-fx");
-      if (!colL || !colR) return false;
+      const hasFoot = !!document.querySelector(".a4-foot");
+      if (!colL || !colR || hasFoot) return false;
       const rL = colL.getBoundingClientRect();
       const rR = colR.getBoundingClientRect();
       const csFx = fx ? getComputedStyle(fx) : null;
@@ -311,6 +312,23 @@ async function runEngineSuite(engineName) {
       const ok = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       check(engineName, ok, `手机端 390px 横向溢出: ${p}`);
     }
+
+    // 设置页 12 套新主题切换校验（白昼晴空雾蓝 + 夜读松林苔夜）
+    const themesOk = await page.evaluate(() => {
+      const cards = document.querySelectorAll(".pal-card");
+      if (cards.length !== 12) return false;
+      const mist = document.querySelector('[data-bind-day="mist"]');
+      const ef = document.querySelector('[data-bind-night="everforest"]');
+      const nightBtn = document.querySelector('[data-sm="night"]');
+      if (!mist || !ef || !nightBtn) return false;
+      mist.click();
+      const ok1 = document.body.getAttribute("data-palette") === "mist" && !document.body.classList.contains("xa-night");
+      nightBtn.click();
+      ef.click();
+      const ok2 = document.body.getAttribute("data-palette") === "everforest" && document.body.classList.contains("xa-night");
+      return ok1 && ok2;
+    });
+    check(engineName, themesOk, "设置页 12 套主题渲染或新主题切换异常");
 
     check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);

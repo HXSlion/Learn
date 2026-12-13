@@ -1,17 +1,23 @@
 /* ============================================================
    Learn · 统一状态与注册表（LearnStore）
-   - 6 套 WCAG AA 护眼主题色盘（3 白昼 + 3 夜读）
+   - 12 套 WCAG AA 护眼主题色盘（6 白昼 + 6 夜读）
    - 7 款可开关插件注册表（L1–L4 四层边界）
    - 运行时 window.LearnStore：统一读写偏好，100% 兼容旧版 learn.copyCfg / learn-theme
    ============================================================ */
 
 export const EYE_PALETTES = [
-  { id: "paper", name: "暖米宣纸", mode: "day", bg: "#FFF7E8", card: "#FFFFFF", accent: "#15776F", ink: "#1D1B3A", desc: "Learn 默认温润宣纸，高对比度日常精读" },
-  { id: "sage", name: "豆沙护眼绿", mode: "day", bg: "#ECF4EC", card: "#F7FBF6", accent: "#1B6B53", ink: "#162B22", desc: "低蓝光 Kindle 护眼豆绿，久看推导最松弛" },
-  { id: "sepia", name: "羊皮暖褐", mode: "day", bg: "#F4EAD5", card: "#FBF6EA", accent: "#8A4F1E", ink: "#332517", desc: "Apple Books / Solarized 暖纸，强光防眩光" },
-  { id: "rose", name: "暮紫夜读", mode: "night", bg: "#12101A", card: "#221E2E", accent: "#B69BD9", ink: "#D8D1C0", desc: "Rosé Pine 柔紫暗夜，主站经典夜读方案" },
-  { id: "nord", name: "极地蓝灰", mode: "night", bg: "#1A202B", card: "#242B39", accent: "#7EC3D6", ink: "#DCE2EE", desc: "Nord / Catppuccin 冷静石板蓝，理工夜间最舒适" },
-  { id: "dusk", name: "暖炭琥珀", mode: "night", bg: "#181512", card: "#241F1B", accent: "#E0A463", ink: "#E2D8C8", desc: "极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享" },
+  { id: "paper", name: "暖米宣纸", mode: "day", bg: "#FFF7E8", card: "#FFFFFF", accent: "#15776F", pillBg: "#15776F", ink: "#1D1B3A", desc: "Learn 默认温润宣纸，高对比度日常精读" },
+  { id: "sage", name: "豆沙护眼绿", mode: "day", bg: "#ECF4EC", card: "#F7FBF6", accent: "#1B6B53", pillBg: "#1B6B53", ink: "#162B22", desc: "低蓝光 Kindle 护眼豆绿，久看推导最松弛" },
+  { id: "sepia", name: "羊皮暖褐", mode: "day", bg: "#F4EAD5", card: "#FBF6EA", accent: "#8A4F1E", pillBg: "#8A4F1E", ink: "#332517", desc: "Apple Books / Solarized 暖纸，强光防眩光" },
+  { id: "mist", name: "晴空雾蓝", mode: "day", bg: "#EEF3F8", card: "#FAFCFF", accent: "#2457A6", pillBg: "#2457A6", ink: "#172538", desc: "瑞士平面清爽雾蓝纸面，理工推导利落通透" },
+  { id: "blossom", name: "樱雾和纸", mode: "day", bg: "#FAF1F3", card: "#FFFAFB", accent: "#963856", pillBg: "#963856", ink: "#341D26", desc: "低饱和日系和纸淡樱配梅子墨色，温柔不刺眼" },
+  { id: "slate", name: "墨水银灰", mode: "day", bg: "#F0F2F4", card: "#FFFFFF", accent: "#334E68", pillBg: "#334E68", ink: "#1C232B", desc: "极简 E-Ink 无色偏中性银灰，沉浸刷题专享" },
+  { id: "rose", name: "暮紫夜读", mode: "night", bg: "#12101A", card: "#221E2E", accent: "#B69BD9", pillBg: "#4A3A70", ink: "#D8D1C0", desc: "Rosé Pine 柔紫暗夜，主站经典夜读方案" },
+  { id: "nord", name: "极地蓝灰", mode: "night", bg: "#1A202B", card: "#242B39", accent: "#7EC3D6", pillBg: "#2C5C72", ink: "#DCE2EE", desc: "Nord / Catppuccin 冷静石板蓝，理工夜间最舒适" },
+  { id: "dusk", name: "暖炭琥珀", mode: "night", bg: "#181512", card: "#241F1B", accent: "#E0A463", pillBg: "#66421E", ink: "#E2D8C8", desc: "极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享" },
+  { id: "everforest", name: "松林苔夜", mode: "night", bg: "#1A211D", card: "#232C27", accent: "#83C092", pillBg: "#2B5940", ink: "#DFDAC8", desc: "Everforest 柔和苔藓深绿暗夜，久读温和零疲劳" },
+  { id: "tokyo", name: "东京深靛", mode: "night", bg: "#161A28", card: "#1F2538", accent: "#7AA2F7", pillBg: "#2C4882", ink: "#DCE3F5", desc: "Tokyo Night Storm 清透深海靛蓝，公式层次分明" },
+  { id: "plum", name: "绯樱暮夜", mode: "night", bg: "#1C1418", card: "#271C22", accent: "#E096A8", pillBg: "#6E2F46", ink: "#EAE0E3", desc: "复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对" },
 ];
 
 export const PLUGINS_REGISTRY = [

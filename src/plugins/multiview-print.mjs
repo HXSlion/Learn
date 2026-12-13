@@ -93,11 +93,6 @@ export const MULTIVIEW_CSS = `
 .a4-block ul{margin:4px 0 0;padding-left:16px}
 .a4-block .a4-fx{margin:6px 0;text-align:center;overflow-x:auto}
 .a4-sheet .katex{color:#111111!important}
-.a4-foot{
-  margin-top:16px;padding-top:9px;border-top:1px solid #111111;
-  display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
-  font:700 11.5px var(--sans);color:#555555;
-}
 
 /* 离屏 820px × 2x (=1640px) 标准双栏高清图导出锁定样式 */
 .a4-export-stage{
@@ -146,25 +141,27 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
 
 @page{
   size:A4 portrait;
-  margin:9mm;
+  margin:8mm;
 }
 @media print{
   html,body,body.has-topbar{
     padding:0!important;margin:0!important;
+    height:auto!important;min-height:0!important;
     background:#fff!important;color:#111!important;
     -webkit-print-color-adjust:exact;print-color-adjust:exact;
   }
   .site-bar,.scroll-ribbon-wrap,.side,.rail,.mob-stage-bar,.lesson-dock,.crumb,.meta,h1,.en,.dek,#mv-scroll,#mv-deck,.ai-fab,.ai-drawer,.ai-backdrop,.lab-toast,.lab-tip,.a4-export-stage,dialog.a4-img-dlg{display:none!important}
-  .app{display:block!important;padding:0!important;margin:0!important;max-width:none!important}
-  .app > main{max-width:none!important;padding:0!important;margin:0!important}
-  #mv-print{display:block!important;animation:none!important}
+  .app{display:block!important;padding:0!important;margin:0!important;max-width:none!important;min-height:0!important}
+  .app > main{max-width:none!important;padding:0!important;margin:0!important;min-height:0!important}
+  #mv-print{display:block!important;animation:none!important;margin:0!important;padding:0!important}
   .a4-sheet{
     border:0!important;box-shadow:none!important;padding:0!important;
     margin:0!important;max-width:none!important;width:100%!important;
     background:#fff!important;color:#111!important;
+    break-after:avoid!important;page-break-after:avoid!important;
   }
-  .a4-hd{padding-bottom:7px;margin-bottom:10px}
-  .a4-hd h2{font-size:16.5px}
+  .a4-hd{padding-bottom:6px;margin-bottom:9px}
+  .a4-hd h2{font-size:16px}
   /* 显式 table-cell 双列布局：iPadOS / macOS Safari AirPrint 100% 永不塌缩成单栏 */
   .a4-cols{
     display:table!important;table-layout:fixed!important;
@@ -177,15 +174,15 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   .a4-col-r{padding-left:10px!important;border-left:1px dashed #B5B5B5!important}
   .a4-block{
     break-inside:avoid!important;page-break-inside:avoid!important;
-    margin-bottom:8px;padding:7px 9px;overflow:visible!important;
+    margin-bottom:7px;padding:6px 8px;overflow:visible!important;
   }
-  .a4-block b{font-size:12px;margin-bottom:3px}
-  .a4-block p,.a4-block li{font-size:11px;line-height:1.52}
+  .a4-col .a4-block:last-child{margin-bottom:0!important}
+  .a4-block b{font-size:11.5px;margin-bottom:2px}
+  .a4-block p,.a4-block li{font-size:10.8px;line-height:1.48}
   .a4-block .a4-fx,.a4-block .katex-display{
-    overflow:visible!important;max-width:100%!important;
+    overflow:visible!important;max-width:100%!important;margin:4px 0!important;
   }
-  .a4-block .a4-fx .katex{font-size:.88em!important}
-  .a4-foot{margin-top:9px;padding-top:6px;font-size:10px}
+  .a4-block .a4-fx .katex{font-size:.86em!important}
 }
 @media screen and (max-width:740px){
   .a4-cols{display:block}
@@ -318,10 +315,6 @@ export function renderA4Sheet(course, chapter, section, content, { K, rich, hric
       <div class="a4-col a4-col-l">${leftHtml}</div>
       <div class="a4-col a4-col-r">${rightHtml}</div>
     </div>
-    <div class="a4-foot">
-      <span>Learn 离线学案 · 打印与导出均自动保持双栏版式</span>
-      <span>支持系统打印 PDF 或一键导出 1640px 高清图</span>
-    </div>
   </div>`;
 }
 
@@ -366,6 +359,7 @@ export const MULTIVIEW_JS = `
     var ua=navigator.userAgent||"";
     return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
   }
+  var lastBlobUrl="";
   function openImagePreviewModal(dataUrl, blob, fileName){
     var dlg=document.getElementById("a4-img-dlg");
     if(!dlg){
@@ -376,13 +370,13 @@ export const MULTIVIEW_JS = `
         '<div class="a4-img-hd">'+
           '<b>高清 A4 速记图（1640px 双栏）</b>'+
           '<div class="a4-img-acts">'+
-            '<button type="button" class="lab-btn is-accent" id="a4-img-share" style="display:none;padding:5px 11px;font-size:12.5px">存入相册 / 分享</button>'+
+            '<button type="button" class="lab-btn is-accent" id="a4-img-share" style="display:none;padding:5px 11px;font-size:12.5px">存入相册 / 分享 / 存文件</button>'+
             '<a class="lab-btn" id="a4-img-dl" style="padding:5px 11px;font-size:12.5px;text-decoration:none">下载 PNG</a>'+
             '<button type="button" class="lab-btn is-ghost" id="a4-img-close" style="padding:5px 10px;font-size:12.5px">关闭</button>'+
           '</div>'+
         '</div>'+
         '<div class="a4-img-body">'+
-          '<p class="a4-img-tip">iPad / 手机可点上方「存入相册 / 分享」发到照片或 GoodNotes，也可直接长按图片存储。</p>'+
+          '<p class="a4-img-tip">点上方按钮即可存入相册、存到「文件」或发往 GoodNotes；也可直接长按下方图片存储。</p>'+
           '<img id="a4-img-preview" alt="A4 双栏速记高清图">'+
         '</div>';
       document.body.appendChild(dlg);
@@ -393,11 +387,19 @@ export const MULTIVIEW_JS = `
     var dl=dlg.querySelector("#a4-img-dl");
     var sh=dlg.querySelector("#a4-img-share");
     img.src=dataUrl;
-    dl.href=dataUrl;
+    if(lastBlobUrl){try{URL.revokeObjectURL(lastBlobUrl);}catch(e){} lastBlobUrl="";}
+    if(blob && typeof URL!=="undefined" && URL.createObjectURL){
+      lastBlobUrl=URL.createObjectURL(blob);
+      dl.href=lastBlobUrl;
+    }else{
+      dl.href=dataUrl;
+    }
     dl.setAttribute("download",fileName);
     var shareFile=(blob && typeof File==="function")?new File([blob],fileName,{type:"image/png"}):null;
     var canNativeShare=!!(shareFile && navigator.share && navigator.canShare && navigator.canShare({files:[shareFile]}));
     sh.style.display=canNativeShare?"inline-flex":"none";
+    /* iPadOS Safari 会静默拦截 a[download]，原生分享菜单同时支持存相册/存文件，避免留无响应按钮 */
+    dl.style.display=(isAppleTouchDevice() && canNativeShare)?"none":"inline-flex";
     sh.onclick=function(){
       if(!shareFile) return;
       navigator.share({files:[shareFile],title:fileName.replace(/\.png$/i,"")}).catch(function(){});
@@ -447,12 +449,14 @@ export const MULTIVIEW_JS = `
             openImagePreviewModal(dataUrl,blob,fileName);
             if(window.__learnToast) window.__learnToast("已生成 1640px 高清图，可存入相册或分享至 GoodNotes");
           }else{
+            var dlUrl=(blob && typeof URL!=="undefined" && URL.createObjectURL)?URL.createObjectURL(blob):dataUrl;
             var a=document.createElement("a");
-            a.href=dataUrl;
+            a.href=dlUrl;
             a.download=fileName;
             document.body.appendChild(a);
             a.click();
             a.remove();
+            if(dlUrl!==dataUrl) setTimeout(function(){try{URL.revokeObjectURL(dlUrl);}catch(e){}},2000);
             if(window.__learnToast) window.__learnToast("已下载高清 A4 速记图（"+canvas.width+"×"+canvas.height+" PNG）✓");
           }
         };

@@ -1088,7 +1088,7 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
   <!-- 快捷入口 -->
   <div class="home-quick">
     ${firstExam ? `<a class="hq-card" href="${firstExam}"><div class="hq-meta"><b>${IC("zap")} 第 7 章考前冲刺</b><small>公式拆雷 · 两步决策树 · 5 秒判型</small></div><span class="hq-arr">→</span></a>` : ""}
-    <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、排版与插件</b><small>6 套护眼配色、字号栏宽与 7 款学习插件</small></div><span class="hq-arr">→</span></a>
+    <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、排版与插件</b><small>12 套护眼配色、字号栏宽与 7 款学习插件</small></div><span class="hq-arr">→</span></a>
     <a class="hq-card" href="plugin-guide.html"><div class="hq-meta"><b>${IC("puzzle")} 插件分级与说明</b><small>查看各层插件能力边界与离线说明</small></div><span class="hq-arr">→</span></a>
   </div>
 </div>

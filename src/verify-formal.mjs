@@ -234,6 +234,7 @@ assert(!/@media\s*\(max-width:740px\)/.test(mvSrc), "multiview-print.mjs 移动�
 assert(!/column-count\s*:/.test(mvSrc), "multiview-print.mjs 禁止使用 column-count（iPadOS Safari AirPrint 分页器会强制塌缩为单栏）");
 assert(mvSrc.includes("display:table!important") && mvSrc.includes("display:table-cell!important"), "multiview-print.mjs @media print 必须使用显式 table/table-cell 双列布局确保苹果打印不塌缩");
 assert(mvSrc.includes("@page{") && mvSrc.includes("overflow:visible!important"), "multiview-print.mjs @media print 必须声明 @page A4 与 overflow:visible 防印出滚动条");
+assert(!mvSrc.includes('class="a4-foot"'), "multiview-print.mjs 不得输出无意义 .a4-foot 页脚（会造成单页 A4 溢出空第 2 页）");
 assert(fs.existsSync(path.join(ROOT, "styleguide/vendor/html2canvas.min.js")), "缺少离线图片导出依赖 styleguide/vendor/html2canvas.min.js");
 
 /* ── 2. Spec 2: 昼夜切换 View Transition 并发竞态状态机 ── */
@@ -468,10 +469,34 @@ runModelCheck({
   },
 });
 
-// 实检真实 store.mjs 插件元数据与色盘契约
+// 实检真实 store.mjs 插件元数据与 12 套主题 WCAG 对比度数学校验
+function hexLum(hex) {
+  const h = hex.replace("#", "");
+  const rgb = [0, 2, 4].map((i) => {
+    const v = parseInt(h.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+function contrastRatio(c1, c2) {
+  const l1 = hexLum(c1), l2 = hexLum(c2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
 const dayPals = EYE_PALETTES.filter((p) => p.mode === "day");
 const nightPals = EYE_PALETTES.filter((p) => p.mode === "night");
-assert(dayPals.length === 3 && nightPals.length === 3, "store.mjs EYE_PALETTES 必须保持 3 白昼 + 3 夜读");
+assert(dayPals.length === 6 && nightPals.length === 6, `store.mjs EYE_PALETTES 应保持 6 白昼 + 6 夜读，当前 ${dayPals.length}+${nightPals.length}`);
+const tokensCss = fs.readFileSync(path.join(ROOT, "styleguide/tokens.css"), "utf8");
+for (const p of EYE_PALETTES) {
+  const crBg = contrastRatio(p.ink, p.bg);
+  const crCard = contrastRatio(p.ink, p.card);
+  const crPill = contrastRatio("#FFFFFF", p.pillBg || p.accent);
+  assert(crBg >= 7.0, `主题 ${p.id} 文字/背景对比度不足 AAA (${crBg.toFixed(2)})`);
+  assert(crCard >= 7.0, `主题 ${p.id} 文字/卡片对比度不足 AAA (${crCard.toFixed(2)})`);
+  assert(crPill >= 4.5, `主题 ${p.id} 胶囊白字对比度不足 WCAG AA (${crPill.toFixed(2)})`);
+  if (p.id !== "paper" && p.id !== "rose") {
+    assert(tokensCss.includes(`data-palette="${p.id}"`), `tokens.css 缺少主题样式块: ${p.id}`);
+  }
+}
 assert(Array.isArray(PLUGINS_REGISTRY) && PLUGINS_REGISTRY.length >= 6, "store.mjs PLUGINS_REGISTRY 缺失或条目不足");
 assert(!PLUGINS_REGISTRY.some((p) => p.layer === "L1"), "INV-1: L1 基础阅读不得放入可关闭的 PLUGINS_REGISTRY");
 for (const p of PLUGINS_REGISTRY) {
