@@ -1,6 +1,6 @@
 /* ============================================================
    Learn · 纸感弹簧动效引擎（Motion System）
-   - 多点 linear() 弹簧曲线 + 临界阻尼 --ease-fold（0% 下冲裁切）
+   - 跨内核统一 cubic-bezier 弹簧与临界阻尼 --ease-fold（Chrome / Safari 1:1 一致，0% 下冲裁切）
    - 全局三档动效强度（snappy 灵动 / gentle 柔和 / off 无动效）
    - 850ms 自上而下柔雾幕布 / 680ms 护眼呼吸交叉溶解昼夜 View Transition
    - iOS 级滑动指示胶囊 / FLIP 布局滑翔 / 纸墨微粒 / 视口入场（带滚到底兜底）
@@ -8,24 +8,17 @@
    ============================================================ */
 
 export const MOTION_CSS = `
-/* ══ 1. 弹簧缓动与时长令牌 ══ */
+/* ══ 1. 跨内核统一弹簧缓动与时长令牌（Chrome / Safari 1:1 合成层一致） ══ */
 :root{
   --ease-out:cubic-bezier(.22,1,.36,1);
   --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1.18,.36,1);
-  --ease-bounce:cubic-bezier(.18,1.32,.34,1);
-  --dur-fast:180ms;
+  --ease-spring:cubic-bezier(.22,1.14,.36,1);
+  --ease-bounce:cubic-bezier(.18,1.26,.34,1);
+  --dur-fast:190ms;
   --dur-mid:340ms;
-  --dur-fold:340ms;
-  --dur-spring:460ms;
-  --dur-slow:560ms;
-}
-@supports (transition-timing-function:linear(0,1)){
-  :root{
-    --ease-fold:linear(0,0.014 1.6%,0.056 3.5%,0.188 7.5%,0.482 15.2%,0.742 25.5%,0.892 38%,0.962 52%,0.99 68%,0.999 84%,1);
-    --ease-spring:linear(0,0.009,0.035 2.1%,0.141,0.281 6.7%,0.723 12.9%,0.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,0.991,0.977 51%,0.974 53.8%,0.975 57.1%,0.997 69.8%,1.003 76.9%,1.004 83.8%,1);
-    --ease-bounce:linear(0,0.007,0.029 2.2%,0.118 4.7%,0.625 14.4%,0.826 19%,0.902,0.962,1.008 26.1%,1.041 28.7%,1.064 32.1%,1.07 36%,1.061 40.5%,1.015 53.4%,0.999 61.6%,0.995 71.2%,1);
-  }
+  --dur-fold:380ms;
+  --dur-spring:440ms;
+  --dur-slow:540ms;
 }
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
@@ -33,11 +26,11 @@ html[data-motion="gentle"]{
   --ease-fold:cubic-bezier(.22,1,.36,1);
   --ease-spring:cubic-bezier(.22,1,.36,1);
   --ease-bounce:cubic-bezier(.22,1,.36,1);
-  --dur-fast:140ms;
-  --dur-mid:240ms;
-  --dur-fold:240ms;
-  --dur-spring:280ms;
-  --dur-slow:340ms;
+  --dur-fast:150ms;
+  --dur-mid:260ms;
+  --dur-fold:280ms;
+  --dur-spring:300ms;
+  --dur-slow:360ms;
 }
 html[data-reveal="off"] .m-reveal,
 html[data-motion="off"] .m-reveal{
@@ -58,12 +51,7 @@ html[data-motion="off"] *::after{
   scroll-behavior:auto!important;
 }
 
-/* ══ 2. 850ms 自上而下柔雾幕布 / 680ms 护眼呼吸交叉溶解昼夜切换（不拦截交互） ══ */
-@property --vt-p{
-  syntax:"<percentage>";
-  inherits:true;
-  initial-value:0%;
-}
+/* ══ 2. 850ms 自上而下柔雾幕布 / 680ms 护眼呼吸交叉溶解昼夜切换（不拦截交互，零 @property 兼容 Safari） ══ */
 ::view-transition,
 ::view-transition-group(*),
 ::view-transition-image-pair(*),
@@ -79,9 +67,14 @@ html[data-motion="off"] *::after{
 ::view-transition-old(root){z-index:1}
 ::view-transition-new(root){z-index:2}
 html[data-vt-radial="on"]::view-transition-new(root){
-  --vt-p:-24%;
-  -webkit-mask-image:linear-gradient(to bottom,#000 calc(var(--vt-p) - 22%),transparent calc(var(--vt-p) + 22%));
-  mask-image:linear-gradient(to bottom,#000 calc(var(--vt-p) - 22%),transparent calc(var(--vt-p) + 22%));
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 42%,transparent 58%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 42%,transparent 58%,transparent 100%);
+  -webkit-mask-size:100% 260%;
+  mask-size:100% 260%;
+  -webkit-mask-repeat:no-repeat;
+  mask-repeat:no-repeat;
+  -webkit-mask-position:0% 100%;
+  mask-position:0% 100%;
   animation:lab-curtain-wash 850ms cubic-bezier(.32,0,.2,1) both;
 }
 html[data-vt-fade="on"]::view-transition-old(root){
@@ -96,8 +89,8 @@ html.is-theme-snap *::after{
   transition:none!important;
 }
 @keyframes lab-curtain-wash{
-  from{--vt-p:-24%}
-  to{--vt-p:124%}
+  from{-webkit-mask-position:0% 100%;mask-position:0% 100%}
+  to{-webkit-mask-position:0% 0%;mask-position:0% 0%}
 }
 @keyframes lab-vt-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes lab-vt-fade-in{from{opacity:0}to{opacity:1}}
@@ -249,7 +242,7 @@ html.is-theme-snap *::after{
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
 [data-drag-scroll]{cursor:grab}
 [data-drag-scroll].is-dragging{
-  cursor:grabbing;user-select:none;
+  cursor:grabbing;-webkit-user-select:none;user-select:none;
   scroll-snap-type:none!important;scroll-behavior:auto!important;
 }
 [data-drag-scroll].is-dragging *{cursor:grabbing!important}
@@ -409,8 +402,15 @@ export const MOTION_JS = `
     }
     group.__syncSlider=move;
     requestAnimationFrame(function(){move(true);});
+    var lastW=group.clientWidth, lastH=group.clientHeight;
     if(window.ResizeObserver){
-      new ResizeObserver(function(){move(true);}).observe(group);
+      new ResizeObserver(function(){
+        var nw=group.clientWidth, nh=group.clientHeight;
+        if(Math.abs(nw-lastW)>=2 || Math.abs(nh-lastH)>=2){
+          lastW=nw; lastH=nh;
+          move(true);
+        }
+      }).observe(group);
     }else{
       window.addEventListener("resize",function(){move(true);});
     }
@@ -525,6 +525,42 @@ export const MOTION_JS = `
     }
     requestAnimationFrame(tick);
     return {stop:function(){stopped=true;}};
+  };
+
+  /* ── 4.5 跨内核统一时间驱动平滑滚动（Safari / Chrome 1:1 节奏，随时可被打断） ── */
+  var scrollRaf=0;
+  function cancelLabScroll(){
+    if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0;}
+  }
+  window.addEventListener("wheel",cancelLabScroll,{passive:true});
+  window.addEventListener("touchstart",cancelLabScroll,{passive:true});
+  window.addEventListener("keydown",function(e){
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"||e.key==="PageUp"||e.key==="PageDown"||e.key==="Home"||e.key==="End"||e.key===" ") cancelLabScroll();
+  });
+  window.__labScrollTo=function(targetY, opts){
+    cancelLabScroll();
+    var maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+    var dest=Math.max(0,Math.min(maxY,Number(targetY)||0));
+    var mode=getMode();
+    if(mode==="off" || prefersReduced()){
+      window.scrollTo(0,dest);
+      return;
+    }
+    var startY=window.scrollY||window.pageYOffset||0;
+    var delta=dest-startY;
+    if(Math.abs(delta)<2){window.scrollTo(0,dest);return;}
+    var baseDur=(opts&&opts.duration)||(mode==="gentle"?340:500);
+    var dur=Math.max(240,Math.min(680,baseDur));
+    var t0=0;
+    function ease(p){return p<0.5?16*p*p*p*p*p:1-Math.pow(-2*p+2,5)/2;}
+    function step(now){
+      if(!t0) t0=now;
+      var p=Math.min(1,(now-t0)/dur);
+      window.scrollTo(0,startY+delta*ease(p));
+      if(p<1) scrollRaf=requestAnimationFrame(step);
+      else scrollRaf=0;
+    }
+    scrollRaf=requestAnimationFrame(step);
   };
 
   /* ── 5. 视口入场微浮现（快速滚底兜底不漏显） ── */

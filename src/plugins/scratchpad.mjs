@@ -14,8 +14,15 @@ export const SCRATCHPAD_CSS = `
 .scratch-wrap{
   border:2px solid var(--line);border-radius:14px;
   overflow:hidden;box-shadow:none;background:var(--lab-surface);
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  -webkit-user-drag:none;
   transform:translateY(-5px) scale(.992);
-  transition:transform var(--dur-spring) var(--ease-spring);
+  transition:transform var(--dur-fold) var(--ease-fold);
+}
+.scratch-wrap *{
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
 }
 .scratch-fold.is-open .scratch-wrap{transform:translateY(0) scale(1)}
 .scratch-wrap.is-sweeping{animation:lab-shake-no 300ms var(--ease-out)}
@@ -34,7 +41,7 @@ export const SCRATCHPAD_CSS = `
   --sw-c:var(--ink);
   width:20px;height:20px;border-radius:50%;border:2px solid var(--line);
   background:var(--sw-c);
-  cursor:pointer;padding:0;
+  cursor:pointer;padding:0;touch-action:manipulation;
   transition:transform var(--dur-spring) var(--ease-bounce),outline-offset var(--dur-fast),background var(--dur-fast);
 }
 .pen-swatch[data-pen="ink"]{--sw-c:var(--ink)}
@@ -47,7 +54,8 @@ export const SCRATCHPAD_CSS = `
   display:inline-flex;align-items:center;justify-content:center;gap:4px;
   height:27px;padding:0 7px;border:1.5px solid var(--lab-border-soft);border-radius:8px;
   background:var(--lab-surface);color:var(--ink2);font:800 11.5px/1 var(--sans);white-space:nowrap;
-  cursor:pointer;transition:background var(--dur-fast),border-color var(--dur-fast),color var(--dur-fast);
+  cursor:pointer;touch-action:manipulation;
+  transition:background var(--dur-fast),border-color var(--dur-fast),color var(--dur-fast);
 }
 .tool-chip:hover{border-color:var(--line);color:var(--ink)}
 .tool-chip.is-on{background:var(--accent);color:var(--on-accent);border-color:var(--line)}
@@ -56,6 +64,7 @@ export const SCRATCHPAD_CSS = `
 
 .scratch-canvas-box{
   position:relative;height:248px;touch-action:none;cursor:crosshair;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   background-color:var(--lab-surface);
   background-image:
     repeating-linear-gradient(to right,var(--xa-grid-major) 0 1px,transparent 1px 112px),
@@ -63,13 +72,13 @@ export const SCRATCHPAD_CSS = `
     repeating-linear-gradient(to right,var(--xa-grid) 0 1px,transparent 1px 28px),
     repeating-linear-gradient(to bottom,var(--xa-grid) 0 1px,transparent 1px 28px);
   background-position:0 0;
-  transition:height var(--dur-spring) var(--ease-spring);
+  transition:height var(--dur-fold) var(--ease-fold);
 }
 .scratch-canvas-box.is-tall{height:400px}
 .scratch-canvas-box.is-pan{cursor:grab}
 .scratch-canvas-box.is-pan.is-panning{cursor:grabbing}
 .scratch-canvas-box.is-erase{cursor:cell}
-.scratch-canvas-box canvas{display:block;width:100%;height:100%}
+.scratch-canvas-box canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .scratch-hud{
   position:absolute;left:12px;right:12px;bottom:8px;pointer-events:none;
   display:flex;justify-content:space-between;align-items:center;gap:8px;
@@ -78,7 +87,7 @@ export const SCRATCHPAD_CSS = `
 .scratch-hud .pan-badge{
   pointer-events:auto;border:1.5px solid var(--line);border-radius:999px;
   padding:2px 9px;background:var(--lab-surface);color:var(--ink);
-  font:800 11px var(--sans);cursor:pointer;display:none;
+  font:800 11px var(--sans);cursor:pointer;display:none;touch-action:manipulation;
 }
 .scratch-hud .pan-badge.is-show{display:inline-flex;align-items:center;gap:4px}
 
@@ -109,6 +118,7 @@ export function scratchpadHtml(id) {
                 <button type="button" class="tool-chip is-on" data-tool="draw">✎ 写</button>
                 <button type="button" class="tool-chip" data-tool="erase">⌫ 擦</button>
                 <button type="button" class="tool-chip" data-tool="pan" data-tip="拖动画布（按住空格也可拖）">${IC("hand")} 拖动</button>
+                <button type="button" class="tool-chip" data-pencil-only aria-pressed="false" data-tip="开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触">${IC("pen")} 仅笔写</button>
               </div>
               <div class="scratch-grp">
                 <button type="button" class="tool-chip" data-scratch-tall="${id}">⇕ 加高</button>
@@ -120,7 +130,7 @@ export function scratchpadHtml(id) {
               <canvas></canvas>
               <div class="scratch-hud">
                 <button type="button" class="pan-badge" data-scratch-home="${id}">⌖ 回到原点 (<span data-pan-xy>0, 0</span>)</button>
-                <span>直接演算 · 按住空格或点「拖动」平移画布</span>
+                <span data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布</span>
               </div>
             </div>
           </div>
@@ -131,7 +141,14 @@ export function scratchpadHtml(id) {
 export const SCRATCHPAD_JS = `
 (function(){
   var SKEY="learn.scratch.v1";
+  var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
+  function readPencilPref(){
+    try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
+  }
+  function savePencilPref(val){
+    try{localStorage.setItem(PENCIL_KEY,val);}catch(e){}
+  }
 
   function loadPadStrokes(padId){
     try{
@@ -171,9 +188,33 @@ export const SCRATCHPAD_JS = `
     var ctx=canvas.getContext("2d");
     var homeBtn=wrap.querySelector("[data-scratch-home]");
     var xyEl=wrap.querySelector("[data-pan-xy]");
+    var hintEl=wrap.querySelector("[data-scratch-hint]");
+    var pencilBtn=wrap.querySelector("[data-pencil-only]");
     var strokes=loadPadStrokes(padId);
     var cur=null, pen="ink", penSize=2.8, mode="draw";
     var panX=0, panY=0, panning=false, panStart=null, spaceDown=false;
+    var activePid=null, penDown=false, lastPenUp=0, pencilToastShown=false;
+    var pencilOnly=readPencilPref()==="on";
+
+    function syncPencilUi(){
+      if(pencilBtn){
+        pencilBtn.classList.toggle("is-on",pencilOnly);
+        pencilBtn.setAttribute("aria-pressed",pencilOnly?"true":"false");
+      }
+      if(hintEl){
+        hintEl.textContent=pencilOnly?"仅笔写 · 手写笔演算，单指拖画布（自动防掌触）":"直接演算 · 按住空格或点「拖动」平移画布";
+      }
+    }
+    syncPencilUi();
+
+    /* 四层 WebKit/iPadOS 防误选护盾：仅拦 canvas 的 touch/gesture，工具栏按钮保持原生点击 */
+    function blockDefault(e){e.preventDefault();}
+    canvas.addEventListener("touchstart",blockDefault,{passive:false});
+    canvas.addEventListener("touchmove",blockDefault,{passive:false});
+    canvas.addEventListener("gesturestart",blockDefault,{passive:false});
+    canvas.addEventListener("gesturechange",blockDefault,{passive:false});
+    wrap.addEventListener("selectstart",blockDefault);
+    wrap.addEventListener("contextmenu",blockDefault);
 
     function syncGridBg(){
       var gx=((panX%112)+112)%112, gy=((panY%112)+112)%112;
@@ -238,34 +279,102 @@ export const SCRATCHPAD_JS = `
       if(hit){redraw();savePadStrokes(padId,strokes);}
     }
 
+    function clearStraySelection(){
+      try{
+        var sel=window.getSelection && window.getSelection();
+        if(sel && sel.rangeCount) sel.removeAllRanges();
+      }catch(err){}
+    }
+    function isPalmTouch(e){
+      if(e.pointerType!=="touch") return false;
+      if(penDown || (performance.now()-lastPenUp)<350) return true;
+      if(e.isPrimary===false) return true;
+      if((e.width && e.width>34) || (e.height && e.height>34)) return true;
+      return false;
+    }
+    function appendPoint(e){
+      var p=worldPt(e);
+      if(cur.erasing){eraseAt(p[0],p[1]);return;}
+      var last=cur.pts[cur.pts.length-1];
+      if(!last || Math.hypot(p[0]-last[0],p[1]-last[1])>=1.2){
+        cur.pts.push(p);
+      }
+    }
+
     canvas.addEventListener("pointerdown",function(e){
-      canvas.setPointerCapture(e.pointerId);
-      if(mode==="pan" || spaceDown || e.button===1){
+      e.preventDefault();
+      clearStraySelection();
+      if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
+
+      /* Apple Pencil 优先：首次落笔自动开启「仅笔写」并压制并发掌触 */
+      if(e.pointerType==="pen"){
+        penDown=true;
+        if(!pencilOnly && readPencilPref()!=="off"){
+          pencilOnly=true;
+          savePencilPref("on");
+          syncPencilUi();
+          if(!pencilToastShown && window.__learnToast){
+            pencilToastShown=true;
+            window.__learnToast("已切为「仅笔写」：手写笔作画，单指平移画布");
+          }
+        }
+        /* 若此时有手指正在平移，让手写笔立刻接管 */
+        if(panning){panning=false;panStart=null;activePid=null;}
+      }else if(e.pointerType==="touch"){
+        if(isPalmTouch(e)) return;
+        if(activePid!==null && activePid!==e.pointerId) return;
+      }else{
+        if(activePid!==null && activePid!==e.pointerId) return;
+      }
+
+      activePid=e.pointerId;
+      if(canvas.setPointerCapture) try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+
+      var fingerPan=(e.pointerType==="touch" && pencilOnly);
+      if(fingerPan || mode==="pan" || spaceDown || e.button===1){
         panning=true;panStart={x:e.clientX-panX,y:e.clientY-panY};syncCursor();return;
       }
       var p=worldPt(e);
       if(mode==="erase"){cur={erasing:true};eraseAt(p[0],p[1]);return;}
       cur={pen:pen,hi:mode==="hi",size:mode==="hi"?14:penSize,pts:[p]};
       strokes.push(cur);redraw();
-    });
+    },{passive:false});
+
     canvas.addEventListener("pointermove",function(e){
+      if(e.pointerId!==activePid) return;
+      e.preventDefault();
       if(panning && panStart){
         panX=e.clientX-panStart.x;panY=e.clientY-panStart.y;syncGridBg();redraw();return;
       }
       if(!cur) return;
-      var p=worldPt(e);
-      if(cur.erasing){eraseAt(p[0],p[1]);return;}
-      var last=cur.pts[cur.pts.length-1];
-      if(!last || Math.hypot(p[0]-last[0],p[1]-last[1])>=1.5){
-        cur.pts.push(p);redraw();
+      var evs=(typeof e.getCoalescedEvents==="function" && e.getCoalescedEvents())||null;
+      if(evs && evs.length){
+        for(var i=0;i<evs.length;i++) appendPoint(evs[i]);
+      }else{
+        appendPoint(e);
       }
-    });
-    function end(){
-      if(cur && !cur.erasing) savePadStrokes(padId,strokes);
-      cur=null;panning=false;panStart=null;syncCursor();
+      redraw();
+    },{passive:false});
+
+    function end(e){
+      if(e && e.pointerType==="pen"){penDown=false;lastPenUp=performance.now();}
+      if(e && activePid!==null && e.pointerId!==activePid) return;
+      if(cur && !cur.erasing && cur.pts && cur.pts.length) savePadStrokes(padId,strokes);
+      cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
     canvas.addEventListener("pointerup",end);
     canvas.addEventListener("pointercancel",end);
+
+    if(pencilBtn){
+      pencilBtn.addEventListener("click",function(){
+        pencilOnly=!pencilOnly;
+        savePencilPref(pencilOnly?"on":"off");
+        syncPencilUi();
+        if(window.__learnToast){
+          window.__learnToast(pencilOnly?"已开启「仅笔写」：单指平移，自动防掌触":"已允许手指直接书写");
+        }
+      });
+    }
 
     function setTool(next){
       mode=next;

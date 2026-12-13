@@ -268,7 +268,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .mp-pill[data-r="out"]{border-bottom:3.5px solid #6D55B8}
 .mp-cloze{
   display:inline-block;padding:0 6px;border-radius:5px;font-weight:800;cursor:pointer;
-  background:#B5322A;color:transparent;user-select:none;transition:all 160ms;
+  background:#B5322A;color:transparent;-webkit-user-select:none;user-select:none;transition:all 160ms;
 }
 .xa-night .mp-cloze{background:#C9705C}
 .mp-cloze.is-open{background:var(--primary-bg);color:var(--primary-ink)}

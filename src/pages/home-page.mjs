@@ -289,7 +289,7 @@ const HOME_CSS = `
 
 .vernier-scale{
   position:relative;height:28px;margin:0 44px 8px;cursor:pointer;
-  touch-action:none;user-select:none;
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
   background:repeating-linear-gradient(90deg,var(--lab-border-soft) 0 1.5px,transparent 1.5px 12px);
   background-size:100% 8px;background-repeat:no-repeat;background-position:bottom;
   border-bottom:1.5px solid var(--lab-border-soft);
@@ -867,6 +867,9 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       renderExhibit();
     }
   }
+  scaleEl.addEventListener("touchstart",function(e){e.preventDefault();},{passive:false});
+  scaleEl.addEventListener("touchmove",function(e){e.preventDefault();},{passive:false});
+  scaleEl.addEventListener("selectstart",function(e){e.preventDefault();});
   scaleEl.addEventListener("pointerdown",function(e){
     if(e.button!==0 && e.pointerType==="mouse") return;
     scrubbing=true;

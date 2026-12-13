@@ -99,3 +99,18 @@
 2. **KaTeX `\sqrt` 多行 SVG `path` 撕裂段落/列表**：`katex.renderToString()` 输出的 SVG `<path d="...">` 内含 `\n`，若外层渲染器按 `\n` 切列表会破坏 SVG DOM。已在 `src/core/render-math.mjs` 统一 `.replace(/\r?\n/g, " ")` 根治。
 3. **搜索索引必须覆盖正文小节标题与关键词**：仅索引 `course.json` 小节名会漏搜「正交轨道」「欧拉法」「Wallis」等核心子概念；构建期从 `content.json` 抽取 `meta.dek` + `blocks[].{label,title}` 注入搜索池后彻底解决。
 4. **实验工坊演进纪律（避免双份代码分叉）**：探索期原型并入主站后归档至 `archive/component-lab-2026-12/`，日常只保留直连主站 `src/core/` 与 `styleguide/` 的轻量活沙盒 `design/playground/`，绝不再维护第二套独立样式壳。
+
+---
+
+## 八、iPadOS Safari / WebKit 兼容铁律（Apple Pencil 与跨内核动效实录）
+
+> 源于 iPad Safari 真机 Apple Pencil 实测暴露的两类典型跨内核问题：草稿纸高频写字触发系统蓝框选区/断笔，以及多处页面动效在 Safari 下比桌面 Chrome 快出数倍。
+
+| 真实故障 | WebKit / iPadOS 底层根因 | 已落地的治本方案 | 自动化门禁（`verify.py` 第 11 关） |
+| :--- | :--- | :--- | :--- |
+| **Apple Pencil 高频写字把草稿纸或「清空」按钮框选成蓝框并弹出黑条、笔画碎成点** | ① 缺 `-webkit-user-select:none` 与 `-webkit-touch-callout:none`（Safari 忽略无前缀 `user-select` 且会沿 DOM 向上抓邻近按钮文字）；② iPadOS 的长按选区/放大镜/Scribble 绑定在 Touch Events 上，仅靠 `touch-action:none` 与 `pointerdown` 拦不住；③ 缺 `activePointerId` 锁定与掌托过滤，手掌边缘轻触会抢占画笔指针触发 `pointercancel` | 四层护盾：① 整块草稿纸与工具栏加全套 `-webkit-user-select`/`-webkit-touch-callout`/`-webkit-tap-highlight-color:transparent`，按钮加 `touch-action:manipulation`；② 仅在 `<canvas>` 上用 `{passive:false}` 拦截 `touchstart`/`touchmove`/`gesturestart`，容器拦 `selectstart`/`contextmenu` 并清理残留选区；③ 锁定单 `activePointerId` + `getCoalescedEvents()` 高频采样 + **智能笔/指分工**（检测到 Apple Pencil 自动切入「仅笔写 + 单指平移画布」，提笔 350ms 掌托静默窗 + 宽接触面过滤，工具栏可一键切换）；④ 同步覆盖活几何图、拖拽闪卡、首页游标轨 | 扫描所有 CSS 规则块：凡 `user-select:none` 必须配对 `-webkit-user-select:none`；凡 `touch-action:none` 必须配对 `-webkit-touch-callout:none` |
+| **例题 3 阶展开在 Safari 下 0ms 瞬开瞬关** | 依赖 Chromium 独占特性 `interpolate-size:allow-keywords` 与 `::details-content`，Safari 无法对 `block-size: auto` 插值 | 移除 `interpolate-size` 与 `::details-content`，在 `scaffold-example.mjs` 统一实现支持中途打断的跨内核 WAAPI 高度折展器 `window.__labToggleDetails`（覆盖例题分步、传统解析与自测核对答案） | 禁止 CSS 出现 `interpolate-size:allow-keywords` 与 `::details-content` |
+| **折页工具栏、草稿纸拉出、胶囊滑块在 Safari 体感过快或瞬移** | ① `--ease-fold` 原先用 11 段 `linear()` 在前 38%（129ms）就走完 89% 位移，且 WebKit 对 `grid-template-rows` + 多点 `linear()` 易丢帧；② `installSlider` 的 `ResizeObserver` 监听子元素微小字重抖动，触发 `move(true)` 强制 `transition:none` 掐断滑块动画 | ① 统一改用 Chrome/Safari 1:1 合成层 `cubic-bezier(.22,1,.36,1)`（`--dur-fold: 380ms`）；② `ResizeObserver` 仅在容器 `clientWidth/clientHeight` 真实变化 `>=2px` 时才瞬移对齐 | 持续归档 + 浏览器交互验证 |
+| **认知航图点击跳转在 Safari 滚得比桌面快 2–3 倍** | Safari 原生 `window.scrollTo({behavior:'smooth'})` 时长固定 ~180–240ms，远快于 Chrome | 在 `motion.mjs` 新增基于 `performance.now()` 真实时间驱动的 `window.__labScrollTo(y)`（500ms 五次缓动，用户触控/滚轮/按键即刻让出控制权），接入 `reading-flow.mjs` 与 `course-page.mjs` | — |
+| **数学背景画布在 120Hz ProMotion 屏双倍速** | `living-canvas.mjs` 硬编码每帧 `t += 0.016` 且阻尼系数固定 `0.08`，无真实时间 `dt` | 改为 `requestAnimationFrame` 时间戳真实 `dt`（封顶 `0.05s`）+ 指数衰减 `1 - Math.exp(-5 * dt)` | 拦截脚本内硬编码 `t += 0.016` |
+| **昼夜 850ms 柔雾幕布在 Safari View Transition 内易跳终态** | WebKit 对 `::view-transition-new(root)` 内 `@property --vt-p` 自定义属性插值支持不稳定 | 改用零 `@property` 的 `mask-size: 100% 260%` + `mask-position: 0% 100% → 0% 0%` 合成层羽化扫过动画 | 禁止 CSS 出现 `@property --vt-` |

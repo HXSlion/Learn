@@ -773,7 +773,11 @@ export function buildCoursePage({
     collapsedChaps[chId]=false;
     renderVerticalMap(getDoneMap());
     var el=document.getElementById("vch-"+chId);
-    if(el) el.scrollIntoView({behavior:"smooth",block:"center"});
+    if(el){
+      var ty=Math.max(0,el.getBoundingClientRect().top+window.scrollY-84);
+      if(window.__labScrollTo) window.__labScrollTo(ty);
+      else el.scrollIntoView({behavior:"smooth",block:"center"});
+    }
   });
   document.getElementById("btn-fold-done").addEventListener("click",function(){
     var dm=getDoneMap();

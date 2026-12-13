@@ -36,33 +36,30 @@ export const SCAFFOLD_CSS = `
   background:var(--lab-surface);overflow:hidden;
   transition:border-color var(--dur-mid) var(--ease-out),box-shadow var(--dur-mid) var(--ease-out);
 }
-.scaf-layer[open]{border-color:var(--line);box-shadow:2px 2px 0 var(--line)}
+.scaf-layer[open]:not(.is-closing),
+.scaf-layer.is-open{border-color:var(--line);box-shadow:2px 2px 0 var(--line)}
 .scaf-layer summary{
   padding:10px 14px;min-height:44px;font:800 13.5px/1.4 var(--sans);
   color:var(--ink);display:flex;align-items:center;gap:9px;cursor:pointer;
-  list-style:none;user-select:none;transition:background var(--dur-fast);
+  list-style:none;-webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  transition:background var(--dur-fast);
 }
+.scaf-layer summary::-webkit-details-marker{display:none}
 .scaf-layer summary:hover{background:var(--lab-surface-2)}
 .scaf-layer summary::after{display:none}
 .scaf-layer summary::before{
   content:"▸";display:inline-flex;align-items:center;justify-content:center;
   width:21px;height:21px;border:2px solid var(--line);border-radius:6px;
   background:var(--bg);color:var(--ink);font-size:11.5px;flex:0 0 auto;
-  transition:transform var(--dur-spring) var(--ease-spring),background var(--dur-fast),color var(--dur-fast);
+  transition:transform var(--dur-fold) var(--ease-fold),background var(--dur-fast),color var(--dur-fast);
 }
-.scaf-layer[open] summary::before{
+.scaf-layer[open]:not(.is-closing) summary::before,
+.scaf-layer.is-open summary::before{
   transform:rotate(90deg) scale(1.05);background:var(--accent);color:var(--on-accent);
 }
-.xa-night .scaf-layer[open] summary::before{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
-.scaf-layer::details-content{overflow:clip;contain:layout}
-.scaf-layer:not([open])::details-content{block-size:0;opacity:0}
-.scaf-layer[open]::details-content{opacity:1}
-@media (prefers-reduced-motion:no-preference){
-  .scaf-layer::details-content{
-    transition:block-size var(--dur-fold) var(--ease-fold),opacity var(--dur-mid) var(--ease-out),content-visibility var(--dur-fold);
-    transition-behavior:allow-discrete;
-  }
-}
+.xa-night .scaf-layer[open]:not(.is-closing) summary::before,
+.xa-night .scaf-layer.is-open summary::before{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
 .scaf-body{padding:4px 16px 14px 44px;font-size:.95em;line-height:var(--read-lh,1.95);color:var(--ink)}
 .scaf-body p{margin:6px 0}
 .scaf-body .deriv{
@@ -199,6 +196,86 @@ export const SCAFFOLD_JS = `
   document.body.classList.toggle("pl-no-scaffold",!pl.scaffold);
   document.body.classList.toggle("pl-no-scratch",!pl.scratch);
 
+  /* 跨内核 1:1 临界阻尼 <details> 折展器（彻底替代 Safari 不支持的 ::details-content / interpolate-size） */
+  function isDetLogicalOpen(det){
+    return !!(det && det.open && !det._closing);
+  }
+  function toggleDetailsSmooth(det, wantOpen, onState){
+    if(!det) return;
+    var sum=det.querySelector(":scope > summary");
+    var body=det.querySelector(":scope > .scaf-body");
+    var noMotion=(window.__labMotionMode && window.__labMotionMode()==="off") ||
+      (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches) ||
+      typeof det.animate!=="function";
+    if(det._anim){det._anim.cancel();det._anim=null;}
+    if(det._bodyAnim){det._bodyAnim.cancel();det._bodyAnim=null;}
+    if(!sum || !body || noMotion){
+      det._closing=false;
+      det.classList.remove("is-closing");
+      det.style.height="";det.style.overflow="";
+      det.open=!!wantOpen;
+      det.classList.toggle("is-open",!!wantOpen);
+      if(onState) onState();
+      return;
+    }
+    var dur=(window.__labMotionMode && window.__labMotionMode()==="gentle")?280:380;
+    var ease="cubic-bezier(.22,1,.36,1)";
+    var borderV=Math.max(0,det.offsetHeight-det.clientHeight);
+    if(wantOpen){
+      if(isDetLogicalOpen(det)) return;
+      var startH=det.getBoundingClientRect().height || (sum.offsetHeight+borderV);
+      det._closing=false;
+      det.classList.remove("is-closing");
+      det.style.height="";
+      det.open=true;
+      det.classList.add("is-open");
+      if(onState) onState();
+      var endH=det.getBoundingClientRect().height;
+      det.style.overflow="hidden";
+      var anim=det.animate([{height:startH+"px"},{height:endH+"px"}],{duration:dur,easing:ease});
+      var bAnim=body.animate([{opacity:0,transform:"translateY(-4px)"},{opacity:1,transform:"translateY(0)"}],{duration:Math.min(280,dur),easing:ease});
+      det._anim=anim;det._bodyAnim=bAnim;
+      var clear=function(){det.style.height="";det.style.overflow="";if(det._anim===anim)det._anim=null;if(det._bodyAnim===bAnim)det._bodyAnim=null;};
+      anim.onfinish=clear;anim.oncancel=clear;
+    }else{
+      if(!isDetLogicalOpen(det)) return;
+      var startH2=det.getBoundingClientRect().height;
+      var endH2=sum.offsetHeight+borderV;
+      det._closing=true;
+      det.classList.add("is-closing");
+      det.classList.remove("is-open");
+      if(onState) onState();
+      det.style.overflow="hidden";
+      var anim2=det.animate([{height:startH2+"px"},{height:endH2+"px"}],{duration:dur,easing:ease});
+      var bAnim2=body.animate([{opacity:1},{opacity:0}],{duration:Math.min(200,dur),easing:ease});
+      det._anim=anim2;det._bodyAnim=bAnim2;
+      anim2.onfinish=function(){
+        det.open=false;det._closing=false;
+        det.classList.remove("is-closing");
+        det.style.height="";det.style.overflow="";
+        if(det._anim===anim2) det._anim=null;
+        if(det._bodyAnim===bAnim2) det._bodyAnim=null;
+      };
+      anim2.oncancel=function(){
+        det._closing=false;det.classList.remove("is-closing");
+        det.style.height="";det.style.overflow="";
+        if(det._anim===anim2) det._anim=null;
+        if(det._bodyAnim===bAnim2) det._bodyAnim=null;
+      };
+    }
+  }
+  window.__labToggleDetails=toggleDetailsSmooth;
+
+  document.querySelectorAll("details.scaf-layer").forEach(function(det){
+    var sum=det.querySelector(":scope > summary");
+    if(!sum || det._smoothWired) return;
+    det._smoothWired=true;
+    sum.addEventListener("click",function(e){
+      e.preventDefault();
+      toggleDetailsSmooth(det,!isDetLogicalOpen(det),det._syncOwner);
+    });
+  });
+
   document.querySelectorAll("[data-scaf]").forEach(function(card){
     var layers=[].slice.call(card.querySelectorAll(".scaf-layer[data-layer]"));
     var btns=[].slice.call(card.querySelectorAll("[data-step-jump]"));
@@ -206,27 +283,28 @@ export const SCAFFOLD_JS = `
       layers.forEach(function(d,i){
         var b=btns[i];
         if(!b) return;
-        b.classList.toggle("is-done",d.open);
+        var open=isDetLogicalOpen(d);
+        b.classList.toggle("is-done",open);
         var f=b.querySelector(".st-flag");
-        if(f) f.textContent=d.open?"已揭开":"未揭";
+        if(f) f.textContent=open?"已揭开":"未揭";
       });
     }
-    layers.forEach(function(d){d.addEventListener("toggle",sync);});
+    layers.forEach(function(d){d._syncOwner=sync;d.addEventListener("toggle",sync);});
     btns.forEach(function(b){
       b.addEventListener("click",function(){
         var idx=Number(b.getAttribute("data-step-jump"));
         var target=layers[idx];
         if(!target) return;
-        var nextOpen=!target.open;
-        if(nextOpen){for(var i=0;i<=idx;i++) layers[i].open=true;}
-        else{for(var j=idx;j<layers.length;j++) layers[j].open=false;}
+        var nextOpen=!isDetLogicalOpen(target);
+        if(nextOpen){for(var i=0;i<=idx;i++) toggleDetailsSmooth(layers[i],true,sync);}
+        else{for(var j=idx;j<layers.length;j++) toggleDetailsSmooth(layers[j],false,sync);}
         sync();
       });
     });
     var rst=card.querySelector("[data-scaf-reset]");
     if(rst){
       rst.addEventListener("click",function(){
-        layers.forEach(function(d){d.open=false;});
+        layers.forEach(function(d){toggleDetailsSmooth(d,false,sync);});
         sync();
         if(window.__learnToast) window.__learnToast("已重置，重新思考一遍");
       });

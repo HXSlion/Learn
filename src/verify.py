@@ -5,7 +5,7 @@
 用法：
     node src/build.mjs && python src/verify.py
 
-检查十项（任何一项不为 0 就 FAIL）：
+检查十一项（任何一项不为 0 就 FAIL）：
   1. 横向溢出   data-overflow-x 属性（构建时注入的探针会标出来）
   2. 裸 $       KaTeX 没渲染掉的美元符号
   3. 裸命令     文本里残留的 LaTeX 反斜杠命令
@@ -16,6 +16,7 @@
   8. 反色胶囊   严禁在控件/分段器里写死 --thumb-bg/background: var(--ink)
   9. 原生提示   正文内严禁出现丑陋的原生 OS title="..." 弹窗属性
  10. 彩色表情   正文内严禁混入彩色 Emoji（统一用 2px 线性 SVG 图标）
+ 11. WebKit护盾 严禁 Chromium 独占折叠/裸 user-select/裸 touch-action/硬编码 0.016 步进
 """
 import io, glob, re, os, sys
 
@@ -79,6 +80,30 @@ def check(p, need_probe=True, light=False):
     # 第十项：禁止正文内彩色 Emoji
     emojis = re.findall(r'[\U0001F300-\U0001FAFF]', txt_plain)
     if emojis: bad.append(f'彩色Emoji={len(emojis)}')
+
+    # 第十一项：WebKit / iPadOS Safari 兼容护盾
+    wk_issues = []
+    for st in re.finditer(r'<style>([\s\S]*?)</style>', h):
+        css_clean = re.sub(r'/\*[\s\S]*?\*/', '', st.group(1))
+        if re.search(r'interpolate-size\s*:\s*allow-keywords|::details-content', css_clean):
+            wk_issues.append('Chromium独占折叠')
+        if re.search(r'@property\s+--vt-', css_clean):
+            wk_issues.append('VT自定义属性插值')
+        # 逐条声明块检查：user-select:none 必配 -webkit-user-select:none；touch-action:none 必配 -webkit-touch-callout:none
+        bare_us = 0
+        bare_ta = 0
+        for blk in re.findall(r'\{([^{}]+)\}', css_clean):
+            if re.search(r'(?<!-)user-select\s*:\s*none', blk) and not re.search(r'-webkit-user-select\s*:\s*none', blk):
+                bare_us += 1
+            if re.search(r'touch-action\s*:\s*none', blk) and not re.search(r'-webkit-touch-callout\s*:\s*none', blk):
+                bare_ta += 1
+        if bare_us: wk_issues.append(f'裸user-select={bare_us}')
+        if bare_ta: wk_issues.append(f'裸touch-action={bare_ta}')
+    for sc in re.finditer(r'<script(?![^>]*application/json)[^>]*>([\s\S]*?)</script>', h):
+        if re.search(r'\bt\s*\+=\s*0\.016\b', sc.group(1)):
+            wk_issues.append('硬编码0.016步进')
+    if wk_issues:
+        bad.append('WebKit:' + '+'.join(sorted(set(wk_issues))))
     return bad
 
 

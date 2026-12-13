@@ -9,7 +9,7 @@ function createLivingMathCanvas(canvas, getState){
   if(!canvas) return {redraw:function(){}};
   var ctx=canvas.getContext("2d");
   var mx=0.5, my=0.5, tx=0.5, ty=0.5;
-  var t=0, raf=null;
+  var t=0, raf=null, lastTs=0;
 
   function palette(c){
     var night=document.body.classList.contains("xa-night");
@@ -186,11 +186,12 @@ function createLivingMathCanvas(canvas, getState){
     });
   }
 
-  function frame(){
+  function frame(dt){
     var st=getState();
     var dim=resize();
     ctx.clearRect(0,0,dim.w,dim.h);
-    mx+=(tx-mx)*0.08;my+=(ty-my)*0.08;
+    var k=1-Math.exp(-5*(dt||0.016));
+    mx+=(tx-mx)*k;my+=(ty-my)*k;
     var p=palette(st.course||{});
     var m=(st.course&&st.course.canvasMode)||"calculus";
     if(m==="linalg") drawLinalg(dim.w,dim.h,p,t);
@@ -199,18 +200,23 @@ function createLivingMathCanvas(canvas, getState){
     else drawCalculus(dim.w,dim.h,p,t);
   }
 
-  function loop(){
-    if(document.hidden){raf=null;return;}
+  function loop(now){
+    if(document.hidden){raf=null;lastTs=0;return;}
     var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
       (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
-    if(!reduced) t+=0.016;
-    frame();
+    var dt=0.016;
+    if(typeof now==="number"){
+      if(lastTs>0) dt=Math.min(0.05,Math.max(0,(now-lastTs)/1000));
+      lastTs=now;
+    }
+    if(!reduced) t+=dt;
+    frame(dt);
     if(!reduced) raf=requestAnimationFrame(loop);
-    else raf=null;
+    else{raf=null;lastTs=0;}
   }
 
   document.addEventListener("visibilitychange",function(){
-    if(!document.hidden && !raf) loop();
+    if(!document.hidden && !raf){lastTs=0;raf=requestAnimationFrame(loop);}
   });
 
   var host=canvas.parentElement;
@@ -222,9 +228,9 @@ function createLivingMathCanvas(canvas, getState){
     });
     host.addEventListener("pointerleave",function(){tx=0.5;ty=0.5;});
   }
-  window.addEventListener("resize",frame);
-  document.addEventListener("lab:theme",frame);
-  loop();
-  return {redraw:function(){frame();if(!raf) loop();}};
+  window.addEventListener("resize",function(){frame(0);});
+  document.addEventListener("lab:theme",function(){frame(0);});
+  raf=requestAnimationFrame(loop);
+  return {redraw:function(){frame(0);if(!raf){lastTs=0;raf=requestAnimationFrame(loop);}}};
 }
 `;

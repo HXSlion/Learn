@@ -35,7 +35,8 @@ export const MULTIVIEW_CSS = `
   background:var(--lab-surface);border:2px solid var(--line);border-radius:20px;
   padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between;
   transition:transform var(--dur-spring) var(--ease-spring),opacity 220ms var(--ease-out),box-shadow var(--dur-fast);
-  user-select:none;will-change:transform;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  will-change:transform;
 }
 .fc-card[data-d="0"]{position:relative;min-height:290px;transform:translate3d(0,0,0) scale(1);z-index:5;box-shadow:var(--shadow);cursor:grab}
 .fc-card[data-d="0"].is-dragging{cursor:grabbing;transition:none!important;box-shadow:7px 9px 0 var(--line)}
@@ -303,11 +304,12 @@ export const MULTIVIEW_JS = `
     }
     function resetBehind(){behind.forEach(function(c){c.style.transition="";c.style.transform="";});}
 
+    topCard.addEventListener("selectstart",function(e){e.preventDefault();});
     topCard.addEventListener("pointerdown",function(e){
       if(e.target.closest("button")) return;
       if(activeSpring){activeSpring.stop();activeSpring=null;}
       dragging=true;sx=e.clientX;sy=e.clientY;dx=0;dy=0;vx=0;lastX=sx;lastT=performance.now();
-      topCard.setPointerCapture(e.pointerId);
+      if(topCard.setPointerCapture) try{topCard.setPointerCapture(e.pointerId);}catch(err){}
       topCard.classList.add("is-dragging");
     });
     topCard.addEventListener("pointermove",function(e){

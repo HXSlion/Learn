@@ -50,7 +50,6 @@
   --read-fs:16px;
   --read-max:780px;
   --read-lh:1.85;
-  interpolate-size:allow-keywords;
 
   /* ── 布局 ── */
   --topbar-h:56px;       /* 全局简洁顶栏高度 */
@@ -784,7 +783,7 @@ ol.mlist li::before{content:counter(ml) ".";top:0;font-size:.92em}
 
 /* 大号淡字水印。章节号、页码都用它 */
 .xa .xa-ghost{font:italic 600 1em/1 var(--xa-serif);color:var(--line);
-  opacity:.13;letter-spacing:-.04em;user-select:none}
+  opacity:.13;letter-spacing:-.04em;-webkit-user-select:none;user-select:none}
 
 /* 西文术语。衬线斜体，跟中文黑体拉开一层 */
 .xa .xa-latin{font-family:var(--xa-serif);font-style:italic;font-weight:500;
@@ -1383,24 +1382,17 @@ body.has-topbar{
 }
 </style>
 <style>
-/* ══ 1. 弹簧缓动与时长令牌 ══ */
+/* ══ 1. 跨内核统一弹簧缓动与时长令牌（Chrome / Safari 1:1 合成层一致） ══ */
 :root{
   --ease-out:cubic-bezier(.22,1,.36,1);
   --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1.18,.36,1);
-  --ease-bounce:cubic-bezier(.18,1.32,.34,1);
-  --dur-fast:180ms;
+  --ease-spring:cubic-bezier(.22,1.14,.36,1);
+  --ease-bounce:cubic-bezier(.18,1.26,.34,1);
+  --dur-fast:190ms;
   --dur-mid:340ms;
-  --dur-fold:340ms;
-  --dur-spring:460ms;
-  --dur-slow:560ms;
-}
-@supports (transition-timing-function:linear(0,1)){
-  :root{
-    --ease-fold:linear(0,0.014 1.6%,0.056 3.5%,0.188 7.5%,0.482 15.2%,0.742 25.5%,0.892 38%,0.962 52%,0.99 68%,0.999 84%,1);
-    --ease-spring:linear(0,0.009,0.035 2.1%,0.141,0.281 6.7%,0.723 12.9%,0.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,0.991,0.977 51%,0.974 53.8%,0.975 57.1%,0.997 69.8%,1.003 76.9%,1.004 83.8%,1);
-    --ease-bounce:linear(0,0.007,0.029 2.2%,0.118 4.7%,0.625 14.4%,0.826 19%,0.902,0.962,1.008 26.1%,1.041 28.7%,1.064 32.1%,1.07 36%,1.061 40.5%,1.015 53.4%,0.999 61.6%,0.995 71.2%,1);
-  }
+  --dur-fold:380ms;
+  --dur-spring:440ms;
+  --dur-slow:540ms;
 }
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
@@ -1408,11 +1400,11 @@ html[data-motion="gentle"]{
   --ease-fold:cubic-bezier(.22,1,.36,1);
   --ease-spring:cubic-bezier(.22,1,.36,1);
   --ease-bounce:cubic-bezier(.22,1,.36,1);
-  --dur-fast:140ms;
-  --dur-mid:240ms;
-  --dur-fold:240ms;
-  --dur-spring:280ms;
-  --dur-slow:340ms;
+  --dur-fast:150ms;
+  --dur-mid:260ms;
+  --dur-fold:280ms;
+  --dur-spring:300ms;
+  --dur-slow:360ms;
 }
 html[data-reveal="off"] .m-reveal,
 html[data-motion="off"] .m-reveal{
@@ -1433,12 +1425,7 @@ html[data-motion="off"] *::after{
   scroll-behavior:auto!important;
 }
 
-/* ══ 2. 850ms 自上而下柔雾幕布 / 680ms 护眼呼吸交叉溶解昼夜切换（不拦截交互） ══ */
-@property --vt-p{
-  syntax:"<percentage>";
-  inherits:true;
-  initial-value:0%;
-}
+/* ══ 2. 850ms 自上而下柔雾幕布 / 680ms 护眼呼吸交叉溶解昼夜切换（不拦截交互，零 @property 兼容 Safari） ══ */
 ::view-transition,
 ::view-transition-group(*),
 ::view-transition-image-pair(*),
@@ -1454,9 +1441,14 @@ html[data-motion="off"] *::after{
 ::view-transition-old(root){z-index:1}
 ::view-transition-new(root){z-index:2}
 html[data-vt-radial="on"]::view-transition-new(root){
-  --vt-p:-24%;
-  -webkit-mask-image:linear-gradient(to bottom,#000 calc(var(--vt-p) - 22%),transparent calc(var(--vt-p) + 22%));
-  mask-image:linear-gradient(to bottom,#000 calc(var(--vt-p) - 22%),transparent calc(var(--vt-p) + 22%));
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 42%,transparent 58%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 42%,transparent 58%,transparent 100%);
+  -webkit-mask-size:100% 260%;
+  mask-size:100% 260%;
+  -webkit-mask-repeat:no-repeat;
+  mask-repeat:no-repeat;
+  -webkit-mask-position:0% 100%;
+  mask-position:0% 100%;
   animation:lab-curtain-wash 850ms cubic-bezier(.32,0,.2,1) both;
 }
 html[data-vt-fade="on"]::view-transition-old(root){
@@ -1471,8 +1463,8 @@ html.is-theme-snap *::after{
   transition:none!important;
 }
 @keyframes lab-curtain-wash{
-  from{--vt-p:-24%}
-  to{--vt-p:124%}
+  from{-webkit-mask-position:0% 100%;mask-position:0% 100%}
+  to{-webkit-mask-position:0% 0%;mask-position:0% 0%}
 }
 @keyframes lab-vt-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes lab-vt-fade-in{from{opacity:0}to{opacity:1}}
@@ -1624,7 +1616,7 @@ html.is-theme-snap *::after{
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
 [data-drag-scroll]{cursor:grab}
 [data-drag-scroll].is-dragging{
-  cursor:grabbing;user-select:none;
+  cursor:grabbing;-webkit-user-select:none;user-select:none;
   scroll-snap-type:none!important;scroll-behavior:auto!important;
 }
 [data-drag-scroll].is-dragging *{cursor:grabbing!important}
@@ -2221,8 +2213,15 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     group.__syncSlider=move;
     requestAnimationFrame(function(){move(true);});
+    var lastW=group.clientWidth, lastH=group.clientHeight;
     if(window.ResizeObserver){
-      new ResizeObserver(function(){move(true);}).observe(group);
+      new ResizeObserver(function(){
+        var nw=group.clientWidth, nh=group.clientHeight;
+        if(Math.abs(nw-lastW)>=2 || Math.abs(nh-lastH)>=2){
+          lastW=nw; lastH=nh;
+          move(true);
+        }
+      }).observe(group);
     }else{
       window.addEventListener("resize",function(){move(true);});
     }
@@ -2337,6 +2336,42 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     requestAnimationFrame(tick);
     return {stop:function(){stopped=true;}};
+  };
+
+  /* ── 4.5 跨内核统一时间驱动平滑滚动（Safari / Chrome 1:1 节奏，随时可被打断） ── */
+  var scrollRaf=0;
+  function cancelLabScroll(){
+    if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0;}
+  }
+  window.addEventListener("wheel",cancelLabScroll,{passive:true});
+  window.addEventListener("touchstart",cancelLabScroll,{passive:true});
+  window.addEventListener("keydown",function(e){
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"||e.key==="PageUp"||e.key==="PageDown"||e.key==="Home"||e.key==="End"||e.key===" ") cancelLabScroll();
+  });
+  window.__labScrollTo=function(targetY, opts){
+    cancelLabScroll();
+    var maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+    var dest=Math.max(0,Math.min(maxY,Number(targetY)||0));
+    var mode=getMode();
+    if(mode==="off" || prefersReduced()){
+      window.scrollTo(0,dest);
+      return;
+    }
+    var startY=window.scrollY||window.pageYOffset||0;
+    var delta=dest-startY;
+    if(Math.abs(delta)<2){window.scrollTo(0,dest);return;}
+    var baseDur=(opts&&opts.duration)||(mode==="gentle"?340:500);
+    var dur=Math.max(240,Math.min(680,baseDur));
+    var t0=0;
+    function ease(p){return p<0.5?16*p*p*p*p*p:1-Math.pow(-2*p+2,5)/2;}
+    function step(now){
+      if(!t0) t0=now;
+      var p=Math.min(1,(now-t0)/dur);
+      window.scrollTo(0,startY+delta*ease(p));
+      if(p<1) scrollRaf=requestAnimationFrame(step);
+      else scrollRaf=0;
+    }
+    scrollRaf=requestAnimationFrame(step);
   };
 
   /* ── 5. 视口入场微浮现（快速滚底兜底不漏显） ── */
@@ -2511,7 +2546,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -2815,7 +2850,7 @@ function createLivingMathCanvas(canvas, getState){
   if(!canvas) return {redraw:function(){}};
   var ctx=canvas.getContext("2d");
   var mx=0.5, my=0.5, tx=0.5, ty=0.5;
-  var t=0, raf=null;
+  var t=0, raf=null, lastTs=0;
 
   function palette(c){
     var night=document.body.classList.contains("xa-night");
@@ -2992,11 +3027,12 @@ function createLivingMathCanvas(canvas, getState){
     });
   }
 
-  function frame(){
+  function frame(dt){
     var st=getState();
     var dim=resize();
     ctx.clearRect(0,0,dim.w,dim.h);
-    mx+=(tx-mx)*0.08;my+=(ty-my)*0.08;
+    var k=1-Math.exp(-5*(dt||0.016));
+    mx+=(tx-mx)*k;my+=(ty-my)*k;
     var p=palette(st.course||{});
     var m=(st.course&&st.course.canvasMode)||"calculus";
     if(m==="linalg") drawLinalg(dim.w,dim.h,p,t);
@@ -3005,18 +3041,23 @@ function createLivingMathCanvas(canvas, getState){
     else drawCalculus(dim.w,dim.h,p,t);
   }
 
-  function loop(){
-    if(document.hidden){raf=null;return;}
+  function loop(now){
+    if(document.hidden){raf=null;lastTs=0;return;}
     var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
       (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
-    if(!reduced) t+=0.016;
-    frame();
+    var dt=0.016;
+    if(typeof now==="number"){
+      if(lastTs>0) dt=Math.min(0.05,Math.max(0,(now-lastTs)/1000));
+      lastTs=now;
+    }
+    if(!reduced) t+=dt;
+    frame(dt);
     if(!reduced) raf=requestAnimationFrame(loop);
-    else raf=null;
+    else{raf=null;lastTs=0;}
   }
 
   document.addEventListener("visibilitychange",function(){
-    if(!document.hidden && !raf) loop();
+    if(!document.hidden && !raf){lastTs=0;raf=requestAnimationFrame(loop);}
   });
 
   var host=canvas.parentElement;
@@ -3028,10 +3069,10 @@ function createLivingMathCanvas(canvas, getState){
     });
     host.addEventListener("pointerleave",function(){tx=0.5;ty=0.5;});
   }
-  window.addEventListener("resize",frame);
-  document.addEventListener("lab:theme",frame);
-  loop();
-  return {redraw:function(){frame();if(!raf) loop();}};
+  window.addEventListener("resize",function(){frame(0);});
+  document.addEventListener("lab:theme",function(){frame(0);});
+  raf=requestAnimationFrame(loop);
+  return {redraw:function(){frame(0);if(!raf){lastTs=0;raf=requestAnimationFrame(loop);}}};
 }
 
   var COURSE={"id":"math105","code":"MATH 105","name":"微积分 II","en":"CALCULUS II","term":"2026 秋","color":"#15776F","nightColor":"#3D325D","canvasMode":"calculus","blurb":"共 5 大章、22 节离线精读学案；支持漫游图谱与极简清单双视图切换，并可按需开关 7 款学习插件。","defaultLastSec":"§7.1 分部积分","defaultLastHref":"ch7/7.1/index.html","chapters":[{"id":"ch2","no":"CH 02","title":"极限（期末复习）","sections":[{"sec":"2.1","title":"极限的四个工具","href":"ch2/2.1/index.html","badge":"","kw":"期末考极限题，九成是「先代入，代入失败再变形」。变形的一切目的，就是把「不能代入」变成「能代入」。 一句话 为什么「代入」几乎总是对的 多项式、有理式、三角、指数、对数，全都能代入 代入为什么会失败 不是「无意义」，是「还没算完」 核心工具 极限法则七条 两个特殊极限 复习目标 手把手 拿到一道极限题的决策流程 例题 1 · ★ 直接代入 例题 2 · ★★ 因式分解破 例题 3 · ★★ 有理化破根号 例题 4 · ★★★ 通分破「分式减分式」 例题 5 · ★★★ 分段点必须分左右 坑 八个高频错误 自测 八道题，覆盖四种变形 一页速记 带走这七条 对照表 按「型」选手法","minutes":90,"status":"published"},{"sec":"2.2","title":"夹逼定理与两个重要极限","href":"ch2/2.2/index.html","badge":"","kw":"有些极限拆不开、约不掉，比如 sin 除以 x。这时候不能硬算，要把它们「夹住」。 一句话 为什么需要它 有些函数天生不许你算 核心定理 夹逼定理（Squeeze Theorem） 核心结论 第一个重要极限 它为什么是 1 用单位圆和面积夹出来 第二个重要极限 例题 1 · ★ 标准夹逼 例题 2 · ★★ 凑成 例题 3 · ★★   型 例题 4 · ★★★ 换元凑形 例题 5 · ★★★ 复合角度 坑 七个常见错误 自测 七道题，覆盖夹逼与三角极限 一页速记 带走这七条 对照表 三角极限速查","minutes":75,"status":"published"},{"sec":"2.3","title":"无穷远处的极限","href":"ch2/2.3/index.html","badge":"","kw":"和   是两个完全不同的世界。极限值可以是有限的，而这里的   本身跑向无穷。 一句话 概念先理清 说的是什么 对照表 两种极限的区别 核心工具 基本事实 核心方法 有理式的三种结局 三种结局为什么 得 0，  得系数比，  发散 复习目标 手把手 求无穷远极限的四步 例题 1 · ★ 例题 2 · ★ 例题 3 · ★★ 例题 4 · ★★★ 带根号，必须分左右 例题 5 · ★★★ 求水平渐近线 例题 6 · ★★★ 有理化破根号型 坑 七个常见错误 自测 七道题，覆盖三种结局与根号 一页速记 带走这七条 三种结局速查","minutes":80,"status":"published"},{"sec":"2.4","title":"连续性与介值定理","href":"ch2/2.4/index.html","badge":"","kw":"极限问「靠近时去哪」，连续问「去的地方和站的地方是不是同一个」。这一节把极限和函数值绑在一起。 一句话 核心定义 在一点连续 理解它 为什么这个定义对应「不断」 单侧连续 怎么判 不用每次都套定义，有现成的结论 间断点分类 四种断裂方式 核心定理 介值定理（IVT） 复习目标 手把手 判定分段函数连续性的三步 例题 1 · ★ 三个条件逐条检查 例题 2 · ★★ 定参数使它连续 例题 3 · ★★ 双参数 例题 4 · ★★★ 用 IVT 证明有解 例题 5 · ★★★ IVT 找近似解 坑 七个常见错误 自测 七道题，覆盖判定、定参数、IVT 一页速记 带走这八条 对照表 四种间断点速查","minutes":80,"status":"published"},{"sec":"2.5","title":"混合题型与提高","href":"ch2/2.5/index.html","badge":"","kw":"前四节把工具分开练。这一节全部混在一起，按考试的样子出——关键是「先判型、再选招」，而不是拿到题就开始算。 一句话 先分清 七种未定式，只有这七种 总表 七种未定式与主要手法 核心技巧 把   化成 幂指型统一取对数 核心结论 增长速度排行榜 复习目标 手把手 综合题的解题顺序 例题 1 · ★★ 例题 2 · ★★★   需两次变形 例题 3 · ★★★ 幂指型 例题 4 · ★★★ 幂指型 例题 5 · ★★★ 综合：三角 + 根号 例题 6 · ★★★ 综合：根号差 + 无穷远 坑 八个综合题特有错误 自测 十道综合题，按考试难度 一页速记 带走这八条 对照表 期末考试速查表","minutes":100,"status":"published"}]},{"id":"ch4","no":"CH 04","title":"导数的应用","sections":[{"sec":"4.9","title":"原函数","href":"ch4/4.9/index.html","badge":"","kw":"求导的反方向：给你导数  ，倒推原来那个函数  。答案不是一条曲线，是一整族——靠一个   串起来，靠一个初值定下来。 一句话 为什么这节不一样 反着走没有机械步骤，得靠一张表 核心定义 原函数的定义，和那个 +C 为什么只差一个常数 凭什么敢说「再没有别的原函数了」 原函数表 Table 2：把求导公式倒着读 本节目标 手把手 求原函数的五步 例题 1 · ★ 逐项对表 例题 2 · ★★ 先化简再反导 例题 3 · ★★ 1/x 的那个绝对值 例题 4 · ★★ 三角行和符号 例题 5 · ★★★ 反导两次，配两个初值 例题 6 · ★★★ 只看 f 的图，画 F 的图 例题 7 · ★★★ 三个动作一次考完 坑 六个常见错误 自测 六道题，覆盖六种情形 一页速记 带走这五条 题型速查 看到什么，先做什么","minutes":75,"status":"published"}]},{"id":"ch5","no":"CH 05","title":"积分","sections":[{"sec":"5.1","title":"面积与距离问题","href":"ch5/5.1/index.html","badge":"活几何图","kw":"曲线围出来的面积没有公式。只能拿矩形去逼，再让矩形无限多——这个极限就是下一节的定积分。 活几何图 · 黎曼和动态面积逼近 ：切得越细，上下界如何夹逼真值？ 一句话 为什么要重来一遍 「面积」这个词，在曲线面前失效了 先手算一遍 四步太粗，一千步就几乎对上了 核心定义 面积的极限定义 本节目标 手把手 用定义算面积的五步 例题 1 · ★ 标准流程 例题 2 · ★ 换区间 例题 3 · ★★ 只有常数项 例题 4 · ★★ 三次方 例题 5 · ★★ 从表格估路程 例题 6 · ★★★ 单调递减时方向反过来 坑 六个常见错误 自测 六道题，覆盖四种情形 一页速记 带走这五条 题型速查 三种取法对照","minutes":90,"status":"published"},{"sec":"5.2","title":"定积分","href":"ch5/5.2/index.html","badge":"","kw":"上一节那个「矩形和取极限」太长了，给它一个名字和一个符号：∫。有了符号，才有八条性质可以拿来拆题。 一句话 为什么要发明这个符号 每次写 lim Σ 太啰嗦了 核心定义 定积分的定义 记号拆开看 、 、  各管什么 本节目标 手把手 用定义算定积分的四步 例题 1 · ★ 净面积（有正有负） 例题 2 · ★★ 从和反推积分 例题 3 · ★★ 用性质拆 例题 4 · ★★ 拼接区间 例题 5 · ★★★ 中点法估积分 例题 6 · ★★ 用比较性质夹 坑 六个常见错误 自测 六道题，覆盖定义、性质、估算 一页速记 带走这六条 题型速查 八条性质什么时候用","minutes":90,"status":"published"},{"sec":"5.3","title":"微积分基本定理","href":"ch5/5.3/index.html","badge":"","kw":"整门课最重要的一页。它说：求导和积分是互逆的。于是「算面积」这件苦活，变成了「找一个原函数」。 一句话 为什么叫「基本」 它把两门不同的学问接上了 核心定理 两个部分 第一部分凭什么成立 用「面积增量」解释 本节目标 手把手 用 FTC2 算定积分的四步 例题 1 · ★ 直接套 例题 2 · ★★ 上限是函数 例题 3 · ★★★ 上下限都是函数 例题 4 · ★★ FTC2 基本求值 例题 5 · ★★ 需要先化简 例题 6 · ★★★ 有间断点必须分段 坑 七个常见错误 自测 六道题，两半定理各一半 一页速记 带走这六条 题型速查 拿到题先看它是哪一类","minutes":90,"status":"published"},{"sec":"5.4","title":"不定积分与净变化定理","href":"ch5/5.4/index.html","badge":"","kw":"不定积分是**一族函数**，定积分是**一个数**。把 FTC2 反过来念——变率的积分等于净变化。 一句话 为什么还要一个新记号 「找一个原函数」写不成式子 核心记号 不定积分的定义 根本区别 一个是数，一个是函数族 净变化定理 FTC2 的另一种读法 本节目标 手把手 拿到一道积分题的五步 例题 1 · ★ 直接查表 例题 2 · ★ 先展开再积 例题 3 · ★★ 用恒等式改写 例题 4 · ★★ 混合三种类型 例题 5 · ★★ 定积分不带 C 例题 6 · ★★★ 位移还是路程 例题 7 · ★★★ 水库：净变化和最高点不是一回事 坑 六个常见错误 自测 六道题，三种题型 一页速记 带走这五条 题型速查 同一个定理，六种说法","minutes":90,"status":"published"},{"sec":"5.5","title":"换元法则","href":"ch5/5.5/index.html","badge":"","kw":"链式法则反过来用，就是换元。不定积分换完要回代，定积分换完要换限——这两件事千万别做反。 一句话 为什么要它 上一节的公式表，遇到这种题直接哑火 为什么成立 把   当成真的微分来用 核心公式 换元法则的两个版本 本节目标 手把手 换元的五步 例题 1 · ★ 凑微分 例题 2 · ★ 补上缺的常数 例题 3 · ★★ 根号里的内层 例题 4 · ★★ 定积分：换限 例题 5 · ★★ 负号系数与反向的限 例题 6 · ★★★ 先变形，再换元 例题 7 · ★★★ 对称区间 坑 六个常见错误 自测 六道题，把换元的四种情形都过一遍 一页速记 带走这五条 题型速查 看到这种结构，就令这个 u","minutes":90,"status":"published"}]},{"id":"ch7","no":"CH 07","title":"积分技巧","sections":[{"sec":"7.1","title":"分部积分","href":"ch7/7.1/index.html","badge":"公式解剖·AI 伴读","kw":"给乘积法则配一个积分版。它不把积分算出来，而是把积分换成一个你能算的。 分部积分到底交换了什么？ 一句话 这一节在干什么 给乘积法则配一个积分版 公式是怎么来的 · 第 1 步 从乘积法则出发 公式是怎么来的 · 第 2 步 移项得到公式 记号 、  版本：更好记 核心技能 · 选 谁求导后变简单，就选谁 LIATE 不是铁律 两种要打破它的情况 标准动作 四步，照抄 写题时的自检 每做完一道，问自己三个问题 本节目标 例题 1 · ★ 例题 2 · ★★ 例题 3 · ★★ 只有一个因子 例题 4 · ★★★ 循环型 例题 5 · ★★ 定积分 例题 6 · ★★★ 负号陷阱 例题 7 · ★★★ 递推公式 坑 六个常见错误 自测 六道题，覆盖全部题型 一页速记 带走这五条 四类必会题型 看到就照这个做 啥是「递推型」积分","minutes":90,"status":"published"},{"sec":"7.2","title":"三角积分","href":"ch7/7.2/index.html","badge":"","kw":"没有新方法，只有三条策略。凑出「一个因子 × 它的导数」，然后换元。 一句话 这一节在干什么 没有新方法，只有三条策略 先判断 三个分支 偶数情形必须背 三条半角公式 本节目标 手把手 四步判断法 例题 1 · ★★ 正弦奇次 例题 2 · ★★ 两边都奇 例题 3 · ★ 单独奇次 例题 4 · ★★ 经典偶数 例题 5 · ★★★ 降两次 正切与正割 另一套规则 例题 6 · ★★ n 偶 例题 7 · ★★★ 只有正切 两个不同频率 积化和差 例题 8 · ★★ 积化和差 例题 9 · ★★ 定积分归零 例题 10 · ★★★ 综合：先判断不降幂 例题 11 · ★★★ 综合：降幂 + 倍角 坑 六个常见错误 高频结论 三个值得直接记住的结果 自测 六道题，覆盖全部策略 一页速记 带走这五条 判断表 看到什么，走哪条路","minutes":90,"status":"published"},{"sec":"7.3","title":"三角换元","href":"ch7/7.3/index.html","badge":"","kw":"把根号「变没了」。三种形式，三种换元，一一对应。 一句话 这一节在干什么 把根号「变没了」 核心 · 三种形式 这张表必须背下来 为什么要有范围限制 唯一的实际价值：去掉绝对值 本节目标 手把手 五步，照抄 核心技能 换完要能「画回来」 例题 1 · ★★ a²−x² 型 例题 2 · ★★ a²+x² 型 例题 3 · ★★★ x²−a² 型 例题 4 · ★★★ 求椭圆面积 例题 5 · ★★★ 完整流程 例题 6 · ★★★ 需要清理系数 另一条路 双曲换元：可以但没必要 坑 六个常见错误 自测 六道题，先判断该不该用三角换元 一页速记 带走这五条","minutes":90,"status":"published"},{"sec":"7.4","title":"有理函数积分","href":"ch7/7.4/index.html","badge":"","kw":"把一个大分式拆成几个小分式，每一块都变成 ln 和 arctan。 一句话 这一节在干什么 把「不好积的」拆成「会积的」 先判断 四种情形，四种拆法 动手前先做的一件事 假分式要先做长除法 本节目标 手把手 五步，照抄 例题 1 · ★★ 不同的一次因式 例题 2 · ★★★ 假分式先长除 例题 3 · ★★★ 重复一次因式 例题 4 · ★★★ 三重因式 例题 5 · ★★★ 不可约二次（要配方） 例题 6 · ★★★ 二次因式带一次项 例题 7 · ★★★ 有理化换元 坑 六个常见错误 自测 六道题，覆盖四种情形 一页速记 带走这五条 判断表 看到什么，走哪条路","minutes":90,"status":"published"},{"sec":"7.5","title":"积分策略","href":"ch7/7.5/index.html","badge":"","kw":"没有新技巧，只有一张识别流程图。看到题，5 秒内决定用哪招。 一句话 这一节在干什么 从「学招式」到「选招式」 核心 · 四步法 拿到题先走这四步 分类表 看到这个形状，用这个方法 关键判断 「能化简」比什么都优先 本节目标 例题 1 · ★ 先化简 例题 2 · ★★ 明显换元 例题 3 · ★★ 分类：有理函数 例题 4 · ★★★ 先化简再分类 例题 5 · ★★★ 需要两步 例题 6 · ★★★ 分部两次后循环 坑 六个常见错误 自测 六道题，先说出用哪招 一页速记 带走这五条","minutes":75,"status":"published"},{"sec":"7.8","title":"反常积分","href":"ch7/7.8/index.html","badge":"","kw":"把「无限」塞进定积分：先用极限把无限变有限，再算普通的定积分。 一句话 这一节在干什么 两种「不正常」 核心定义 用极限来定义 两种类型 看清楚坏在哪 必须背的结论 -积分 本节目标 手把手 五步，照抄 例题 1 · ★★ 收敛的 Type 1 例题 2 · ★★ 发散的 Type 1 例题 3 · ★★★ Type 2（端点无界） 例题 4 · ★★★ Type 2 发散 例题 5 · ★★★ 两个坏点都有 比较判别法 算不出来时，就比大小 坑 六个常见错误 自测 六道题，先判断类型 一页速记 带走这五条","minutes":90,"status":"published"}]},{"id":"ch9","no":"CH 09","title":"微分方程","sections":[{"sec":"9.1","title":"微分方程建模","href":"ch9/9.1/index.html","badge":"","kw":"现实世界给的不是函数，是变化率。微分方程说的就是「你此刻增长得多快」，解出来才是「你现在有多少」。 一句话 为什么要学它 科学家手上的第一条式子，几乎都是微分方程 第一个模型 人口增长：增长率正比于人口本身 核心公式 指数增长模型 模型失效了 现实环境有承载上限 Logistic 模型（阻滞增长） 读懂 logistic 的形状 从 0 和 M 之间的任何初值出发，都被 M 吸过去 本节目标 手把手 从文字到方程的四步 例题 1 · ★ 验证解 例题 2 · ★★ 从描述写方程 例题 3 · ★★ logistic 的两个平衡解 例题 4 · ★★ 弹簧：二阶方程长什么样 例题 5 · ★★★ 通解 vs 特解 例题 6 · ★★★ RL 电路 坑 六个常见错误 自测 六道题，覆盖验证、建模、平衡解 一页速记 带走这六条 对照表 三个模型并排看","minutes":90,"status":"published"},{"sec":"9.2","title":"方向场与欧拉法","href":"ch9/9.2/index.html","badge":"活几何图","kw":"绝大多数微分方程解不出公式。但「解不出来」不等于「什么都不知道」——画一张方向场，能看见解的形状；跑一遍欧拉法，能算出解的数值。 活几何图 · 方向场与欧拉数值法 ：步长减半，误差为什么真的减半？ 一句话 为什么要绕开公式 「解不出来」是常态，不是例外 核心概念 方向场（direction field） 怎么画 先算一张斜率表，再照着描 斜率表 照着这张表画线段 核心公式 欧拉法（Euler's method） 欧拉法在干什么 它就是「沿切线走一小步，再修正方向」 本节目标 手把手 用欧拉法算三步 例题 1 · ★ 算斜率表 例题 2 · ★★ 欧拉法走一步 例题 3 · ★★ 走两步，方向要改 例题 4 · ★★★ 步长减半，精度提升 例题 5 · ★★ 自治方程可平移 例题 6 · ★★★ 从方向场读信息 坑 六个常见错误 自测 六道题，覆盖方向场与欧拉法 一页速记 带走这六条 对照表 三种手段对比","minutes":90,"status":"published"},{"sec":"9.3","title":"可分离方程","href":"ch9/9.3/index.html","badge":"活几何图","kw":"上一节只能画图猜形状，这一节终于能算出公式了——但只对一类方程有效：右边能拆成「只含 x」乘「只含 y」。 活几何图 · 正交轨道 90° 透视 点击或拖动画布任意点（松手即固定），实时验证双切线夹角 = 90° 一句话 为什么叫「可分离」 右边能拆成两半，一半只管 x，一半只管 y 核心方法 分离变量再积分 凭什么能这么干 链式法则给的合法性 本节目标 手把手 解可分离方程的四步 例题 1 · ★ 标准流程 例题 2 · ★★ 分离时要除，除之前先看 正交轨道 · 是什么 两条曲线「正交」= 交点处的切线互相垂直 核心公式 正交的斜率条件 求正交轨道的三步 例题 3 · ★ 先验证你会读图（圆与直线） 例题 4 · ★★★ 抛物线族的正交轨道（标准流程） 例题 5 · ★★★ 再来一次：双曲线族 混合问题 · 是什么 水箱里盐的增减，就是「流入减流出」 混合问题的通用方程 例题 6 · ★★★ 盐水箱（课本原例） 坑 八个常见错误 自测 八道题，覆盖判断、求解、正交轨道、混合问题 一页速记 带走这八条 对照表 四类一阶方程能不能用这一招 两类应用题怎么落地成可分离方程","minutes":120,"status":"published"},{"sec":"9.4","title":"人口增长模型","href":"ch9/9.4/index.html","badge":"","kw":"9.1 只是把方程列出来，这一节真正把它解出来。指数增长和 logistic 各有一个闭式解，而且都能拿真实数据检验。 一句话 和 9.1 什么关系 9.1 是「怎么写方程」，这里是「怎么解方程」 核心公式 自然增长律及其解 另一种写法 「相对增长率恒定」才是这个模型的真面目 logistic 方程及其解 手把手 解 logistic 的推导链 例题 1 · ★ 求 A 和 P(t) 例题 2 · ★★ 求特定时刻 例题 3 · ★★★ 反解时刻 例题 4 · ★★★ 用真实数据判断模型 坑 六个常见错误 自测 六道题，覆盖两个模型 S 形曲线的形状 为什么拐点恰好在 另外两个模型 课本最后还提了两个 logistic 的变体 一页速记 带走这六条 对照表 两个模型并排看","minutes":90,"status":"published"},{"sec":"9.5","title":"线性方程","href":"ch9/9.5/index.html","badge":"公式解剖","kw":"可分离方程不够用——很多方程右边拆不成乘积。但它们可能属于另一类「线性」，而线性方程有通用的解法：乘一个积分因子，左边自动变成乘积的导数。 一阶线性方程乘上积分因子后，左边如何严丝合缝合体？ 一句话 为什么还需要新方法 可分离是特例，线性才是常态 核心公式 积分因子 它为什么恰好凑成 不是巧合，是照着目标反推出来的 为什么不含 +C 积分因子的「任意常数」为什么可以随便扔 什么保证一定能解 解总是存在的——只要  、  连续 本节目标 手把手 解线性方程的五步 例题 1 · ★ 最干净的一道 例题 2 · ★★ 不是标准形 例题 3 · ★★★ RL 电路 例题 4 · ★★★   不是多项式 坑 六个常见错误 自测 六道题，覆盖标准形、积分因子、应用 一页速记 带走这六条 对照表 三种一阶方程的方法对照","minutes":90,"status":"published"}]}]};
@@ -3421,7 +3462,11 @@ function createLivingMathCanvas(canvas, getState){
     collapsedChaps[chId]=false;
     renderVerticalMap(getDoneMap());
     var el=document.getElementById("vch-"+chId);
-    if(el) el.scrollIntoView({behavior:"smooth",block:"center"});
+    if(el){
+      var ty=Math.max(0,el.getBoundingClientRect().top+window.scrollY-84);
+      if(window.__labScrollTo) window.__labScrollTo(ty);
+      else el.scrollIntoView({behavior:"smooth",block:"center"});
+    }
   });
   document.getElementById("btn-fold-done").addEventListener("click",function(){
     var dm=getDoneMap();

@@ -255,6 +255,7 @@ export const READING_FLOW_JS = `
     var offset=window.innerWidth<=1180?124:80;
     var targetY=idx===0?0:(idx===anchors.length-1?maxScroll:Math.min(maxScroll,Math.max(0,sec.getBoundingClientRect().top+window.scrollY-offset)));
     if(noMotion) window.scrollTo(0,targetY);
+    else if(window.__labScrollTo) window.__labScrollTo(targetY);
     else window.scrollTo({top:targetY,behavior:"smooth"});
   }
   if(deskList) deskList.addEventListener("click",onStageClick);
