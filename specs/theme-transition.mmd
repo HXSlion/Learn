@@ -1,0 +1,22 @@
+%% Spec: theme-transition.mmd
+%% Subsystem: src/core/theme.mjs + src/core/motion.mjs
+%% Formal Invariants (checked exhaustively by src/verify-formal.mjs):
+%%   INV-1: At most 1 activeVt exists at any time; rapid re-trigger MUST skipTransition() prior VT first (zero TimeoutError).
+%%   INV-2: Any pointerdown / wheel / keydown while VT is running MUST immediately clear activeVt, vtAttr, and is-theme-snap.
+%%   INV-3: When motion=="off" or !supportsVT, toggle NEVER enters CurtainRunning or FadeRunning (sync apply only).
+%%   INV-4: In Idle state, activeVt==null && vtAttr=="" && themeSnap==false (zero leaked lock classes).
+
+stateDiagram-v2
+    [*] --> Idle
+
+    Idle --> CurtainRunning : toggle_theme [supportsVT && motion!=off && radial==on] / startVT(data-vt-radial)
+    Idle --> FadeRunning : toggle_theme [supportsVT && motion!=off && radial==off] / startVT(data-vt-fade)
+    Idle --> Idle : toggle_theme [motion==off || !supportsVT] / syncApply, clearSnap
+
+    CurtainRunning --> Idle : vt_finished / clearActiveVt, removeAttr, clearSnap
+    CurtainRunning --> Idle : user_interact [pointerdown|wheel|keydown] / skipTransition, clearActiveVt, forwardClick
+    CurtainRunning --> Idle : toggle_theme [re-entrant] / skipTransition, syncApply (no nested VT)
+
+    FadeRunning --> Idle : vt_finished / clearActiveVt, removeAttr, clearSnap
+    FadeRunning --> Idle : user_interact [pointerdown|wheel|keydown] / skipTransition, clearActiveVt, forwardClick
+    FadeRunning --> Idle : toggle_theme [re-entrant] / skipTransition, syncApply (no nested VT)

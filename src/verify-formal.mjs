@@ -1,0 +1,808 @@
+/**
+ * Learn · 第 3 层形式化状态机穷举 & 属性回归验证引擎（零外部依赖）
+ *
+ * 对标 Lauren Tan (@poteto) Trust Stack Layer 3：
+ *   - 针对 specs/*.mmd 的 6 份子系统契约，执行确定性 BFS 全状态空间穷举（Mini-TLC）
+ *     与 1,500+ 组数学属性测试，覆盖并发竞态、中途打断、离线冲突与奇点边界。
+ *   - 同时核对真实源码关键不变量钩子，防止 Spec 与实现漂移。
+ *
+ * 用法：node src/verify-formal.mjs
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { EYE_PALETTES, PLUGINS_REGISTRY, PLUGIN_DETAILS, STORE_RUNTIME_JS } from "./core/store.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "..");
+const SPECS_DIR = path.join(ROOT, "specs");
+
+let failures = 0;
+function assert(cond, msg) {
+  if (!cond) {
+    console.error("  ✘ FAIL:", msg);
+    failures++;
+  }
+}
+
+/** 通用确定性 BFS 状态空间穷举器（Mini-TLC） */
+function runModelCheck({ name, initialStates, step, checkState, checkTransition, checkLiveness }) {
+  const visited = new Map(); // key -> state
+  const edges = new Map();   // key -> Array<{ action, nextKey }>
+  const queue = [];
+
+  for (const s of initialStates) {
+    const k = JSON.stringify(s);
+    if (!visited.has(k)) {
+      visited.set(k, s);
+      edges.set(k, []);
+      queue.push(s);
+    }
+  }
+
+  let transitions = 0;
+  let invErrors = 0;
+  const failInv = (msg) => {
+    if (invErrors < 5) console.error(`  ✘ [${name}] ${msg}`);
+    invErrors++;
+    failures++;
+  };
+
+  while (queue.length) {
+    const cur = queue.shift();
+    const curKey = JSON.stringify(cur);
+    const err = checkState(cur);
+    if (err) failInv(`State invariant violated at ${curKey}: ${err}`);
+
+    const nexts = step(cur);
+    for (const { action, next } of nexts) {
+      transitions++;
+      if (checkTransition) {
+        const terr = checkTransition(cur, action, next);
+        if (terr) failInv(`Transition [${action}] violated from ${curKey} -> ${JSON.stringify(next)}: ${terr}`);
+      }
+      const nk = JSON.stringify(next);
+      edges.get(curKey).push({ action, nextKey: nk });
+      if (!visited.has(nk)) {
+        visited.set(nk, next);
+        edges.set(nk, []);
+        queue.push(next);
+      }
+    }
+  }
+
+  if (checkLiveness) {
+    const lerr = checkLiveness(visited, edges);
+    if (lerr) failInv(`Liveness invariant violated: ${lerr}`);
+  }
+
+  if (!invErrors) {
+    console.log(`  ✔ ${name.padEnd(28)} ${String(visited.size).padStart(5)} states · ${String(transitions).padStart(6)} transitions verified`);
+  }
+}
+
+console.log("==================================================================");
+console.log("Learn · Layer 3 Formal Model Checker & Property Verification");
+console.log("==================================================================");
+
+/* ── 0. Spec 文件存在性与语法头部核对 ── */
+const EXPECTED_SPECS = [
+  "scratchpad-pointer.mmd",
+  "theme-transition.mmd",
+  "scaffold-fold.mmd",
+  "plugin-gating.mmd",
+  "living-figures-math.mmd",
+  "sync-offline-first.mmd",
+];
+for (const f of EXPECTED_SPECS) {
+  const full = path.join(SPECS_DIR, f);
+  const exists = fs.existsSync(full);
+  assert(exists, `缺少 Spec 文件: specs/${f}`);
+  if (exists) {
+    const txt = fs.readFileSync(full, "utf8");
+    assert(txt.includes("stateDiagram-v2"), `specs/${f} 缺少 stateDiagram-v2 声明`);
+    assert(txt.includes("INV-1"), `specs/${f} 缺少形式化不变量注释`);
+  }
+}
+
+/* ── 1. Spec 1: 草稿纸 Apple Pencil / 手指 / 掌托指针状态机 ── */
+runModelCheck({
+  name: "1. scratchpad-pointer",
+  initialStates: [
+    { phase: "Idle", pencilOnly: false, explicitOff: false, penDown: false, activePid: null, grace: false, strokes: 0, panMoved: false },
+    { phase: "Idle", pencilOnly: true, explicitOff: false, penDown: false, activePid: null, grace: false, strokes: 0, panMoved: false },
+  ],
+  step(s) {
+    const out = [];
+    const clampS = (n) => Math.min(2, n);
+
+    // pen_down（最高优先级：可抢占 Idle / PalmGrace / FingerPanning / TouchDrawing）
+    if (!s.penDown) {
+      out.push({
+        action: "pen_down",
+        next: {
+          ...s,
+          phase: "PenDrawing",
+          pencilOnly: s.explicitOff ? s.pencilOnly : true,
+          penDown: true,
+          activePid: "pen",
+          grace: false,
+          strokes: clampS(s.strokes + 1),
+        },
+      });
+    }
+
+    // pen_up / pen_cancel
+    if (s.phase === "PenDrawing") {
+      out.push({
+        action: "pen_up",
+        next: { ...s, phase: "PalmGrace", penDown: false, activePid: null, grace: true },
+      });
+      out.push({
+        action: "pen_cancel",
+        next: { ...s, phase: "PalmGrace", penDown: false, activePid: null, grace: true },
+      });
+    }
+
+    // grace_timeout
+    if (s.phase === "PalmGrace") {
+      out.push({
+        action: "grace_timeout",
+        next: { ...s, phase: "Idle", grace: false },
+      });
+    }
+
+    // palm_touch_down（宽接触面或次指针 -> 永远被忽略）
+    out.push({ action: "palm_touch_down", next: { ...s } });
+
+    // valid_finger_touch_down（单指非掌触）
+    if (s.penDown || s.grace || s.activePid !== null) {
+      // INV-1 & INV-2：笔活跃 / 掌托静默窗 / 已有活跃指针 -> 全部忽略
+      out.push({ action: "finger_touch_down", next: { ...s } });
+    } else if (s.pencilOnly) {
+      // INV-5：仅笔写模式下单指只平移画布，不增加笔迹
+      out.push({
+        action: "finger_touch_down",
+        next: { ...s, phase: "FingerPanning", activePid: "touch", panMoved: true },
+      });
+    } else {
+      out.push({
+        action: "finger_touch_down",
+        next: { ...s, phase: "TouchDrawing", activePid: "touch", strokes: clampS(s.strokes + 1) },
+      });
+    }
+
+    // touch_up_or_cancel
+    if (s.phase === "FingerPanning" || s.phase === "TouchDrawing") {
+      out.push({
+        action: "touch_up_or_cancel",
+        next: { ...s, phase: "Idle", activePid: null },
+      });
+    }
+
+    // 用户手动点击工具栏「仅笔写」开关（仅空闲态切换）
+    if (s.phase === "Idle") {
+      out.push({
+        action: "toggle_pencil_only",
+        next: { ...s, pencilOnly: !s.pencilOnly, explicitOff: s.pencilOnly ? true : false },
+      });
+    }
+
+    return out;
+  },
+  checkState(s) {
+    if (s.phase === "PenDrawing" && (!s.penDown || s.activePid !== "pen")) return "INV-1: PenDrawing 必须锁定 pen";
+    if (s.phase === "Idle" && (s.activePid !== null || s.penDown)) return "INV-4: Idle 存在残留指针锁";
+    if (s.phase === "PalmGrace" && (s.activePid !== null || s.penDown || !s.grace)) return "INV-2/4: PalmGrace 状态异常";
+    if (s.phase === "TouchDrawing" && s.pencilOnly) return "INV-5: 仅笔写模式绝不允许手指进入 TouchDrawing";
+    return null;
+  },
+  checkTransition(prev, action, next) {
+    if (prev.penDown && (action === "finger_touch_down" || action === "palm_touch_down")) {
+      if (next.activePid !== prev.activePid || next.strokes !== prev.strokes) {
+        return "INV-1: 手写笔活跃期被触控篡改指针或笔迹";
+      }
+    }
+    if (prev.grace && (action === "finger_touch_down" || action === "palm_touch_down")) {
+      if (next.phase !== prev.phase || next.strokes !== prev.strokes || next.panMoved !== prev.panMoved) {
+        return "INV-2: 掌托静默窗未拦截触控";
+      }
+    }
+    if (prev.phase === "FingerPanning" && action === "pen_down" && next.phase !== "PenDrawing") {
+      return "INV-3: 手写笔未能抢占单指平移";
+    }
+    if (prev.pencilOnly && action === "finger_touch_down" && next.strokes !== prev.strokes) {
+      return "INV-5: 仅笔写模式下手指意外画出了笔迹";
+    }
+    return null;
+  },
+});
+
+// 源码锚点校验：确保 scratchpad.mjs 实现了 Spec 要求的全部防误触钩子
+const scratchSrc = fs.readFileSync(path.join(ROOT, "src/plugins/scratchpad.mjs"), "utf8");
+for (const token of ["touchstart", "touchmove", "gesturestart", "selectstart", "contextmenu", "isPalmTouch", "getCoalescedEvents", "clearStraySelection", "lastPenUp", "activePid"]) {
+  assert(scratchSrc.includes(token), `scratchpad.mjs 缺少 Spec 必需实现锚点: ${token}`);
+}
+
+/* ── 2. Spec 2: 昼夜切换 View Transition 并发竞态状态机 ── */
+runModelCheck({
+  name: "2. theme-transition",
+  initialStates: [
+    { phase: "Idle", motion: "snappy", radial: true, supportsVT: true, activeVt: 0, vtAttr: "", snap: false, night: false },
+    { phase: "Idle", motion: "off", radial: true, supportsVT: true, activeVt: 0, vtAttr: "", snap: false, night: false },
+    { phase: "Idle", motion: "snappy", radial: false, supportsVT: false, activeVt: 0, vtAttr: "", snap: false, night: false },
+  ],
+  step(s) {
+    const out = [];
+    const flip = !s.night;
+
+    // toggle_theme
+    if (s.phase !== "Idle") {
+      // 重入切换：立即 skipTransition 并同步落位，不产生嵌套 VT
+      out.push({
+        action: "toggle_theme_reentrant",
+        next: { ...s, phase: "Idle", activeVt: 0, vtAttr: "", snap: false, night: flip },
+      });
+    } else if (s.supportsVT && s.motion !== "off") {
+      const nextPhase = s.radial ? "CurtainRunning" : "FadeRunning";
+      const nextAttr = s.radial ? "data-vt-radial" : "data-vt-fade";
+      out.push({
+        action: "toggle_theme",
+        next: { ...s, phase: nextPhase, activeVt: 1, vtAttr: nextAttr, snap: true, night: flip },
+      });
+    } else {
+      out.push({
+        action: "toggle_theme_sync",
+        next: { ...s, phase: "Idle", activeVt: 0, vtAttr: "", snap: false, night: flip },
+      });
+    }
+
+    if (s.phase !== "Idle") {
+      out.push({
+        action: "vt_finished",
+        next: { ...s, phase: "Idle", activeVt: 0, vtAttr: "", snap: false },
+      });
+      out.push({
+        action: "user_interact",
+        next: { ...s, phase: "Idle", activeVt: 0, vtAttr: "", snap: false },
+      });
+    } else {
+      out.push({ action: "toggle_radial", next: { ...s, radial: !s.radial } });
+      out.push({
+        action: "cycle_motion",
+        next: { ...s, motion: s.motion === "snappy" ? "gentle" : s.motion === "gentle" ? "off" : "snappy" },
+      });
+    }
+    return out;
+  },
+  checkState(s) {
+    if (s.activeVt > 1) return "INV-1: 并发存在多个 activeVt";
+    if (s.motion === "off" && s.phase !== "Idle") return "INV-3: 无动效模式下进入了 VT 过渡态";
+    if (!s.supportsVT && s.phase !== "Idle") return "INV-3: 不支持 VT 的浏览器进入了过渡态";
+    if (s.phase === "Idle" && (s.activeVt !== 0 || s.vtAttr !== "" || s.snap)) {
+      return "INV-4: Idle 残留 VT 状态或 is-theme-snap 锁";
+    }
+    return null;
+  },
+  checkTransition(prev, action, next) {
+    if (prev.phase !== "Idle" && action === "user_interact" && next.phase !== "Idle") {
+      return "INV-2: 用户交互未能立即打断 VT 放行点击";
+    }
+    return null;
+  },
+});
+
+const themeSrc = fs.readFileSync(path.join(ROOT, "src/core/theme.mjs"), "utf8");
+for (const token of ["skipTransition", "clearActiveVt", "elementFromPoint", "is-theme-snap"]) {
+  assert(themeSrc.includes(token), `theme.mjs 缺少 Spec 必需实现锚点: ${token}`);
+}
+
+/* ── 3. Spec 3: 分步例题 3 阶 WAAPI 折展与步进单调性状态机 ── */
+function foldTransition(layer, wantOpen, motionOff) {
+  const logical = layer.domOpen && !layer.closing;
+  if (motionOff) {
+    return { phase: wantOpen ? "Open" : "Closed", domOpen: wantOpen, closing: false, isOpenCls: wantOpen, anim: false, inlineLocked: false };
+  }
+  if (wantOpen) {
+    if (logical) return layer;
+    return { phase: "Opening", domOpen: true, closing: false, isOpenCls: true, anim: true, inlineLocked: true };
+  } else {
+    if (!logical) return layer;
+    return { phase: "Closing", domOpen: true, closing: true, isOpenCls: false, anim: true, inlineLocked: true };
+  }
+}
+
+runModelCheck({
+  name: "3. scaffold-fold (3-step)",
+  initialStates: [
+    {
+      motionOff: false,
+      layers: [
+        { phase: "Closed", domOpen: false, closing: false, isOpenCls: false, anim: false, inlineLocked: false },
+        { phase: "Closed", domOpen: false, closing: false, isOpenCls: false, anim: false, inlineLocked: false },
+        { phase: "Closed", domOpen: false, closing: false, isOpenCls: false, anim: false, inlineLocked: false },
+      ],
+    },
+    {
+      motionOff: true,
+      layers: [
+        { phase: "Closed", domOpen: false, closing: false, isOpenCls: false, anim: false, inlineLocked: false },
+        { phase: "Closed", domOpen: false, closing: false, isOpenCls: false, anim: false, inlineLocked: false },
+        { phase: "Closed", domOpen: false, closing: false, isOpenCls: false, anim: false, inlineLocked: false },
+      ],
+    },
+  ],
+  step(s) {
+    const out = [];
+    // 点击顶部第 k 阶步进按钮（单调前缀开 / 后缀关）
+    for (let k = 0; k < 3; k++) {
+      const targetLogical = s.layers[k].domOpen && !s.layers[k].closing;
+      const wantOpen = !targetLogical;
+      const nextLayers = s.layers.map((ly, i) => {
+        if (wantOpen && i <= k) return foldTransition(ly, true, s.motionOff);
+        if (!wantOpen && i >= k) return foldTransition(ly, false, s.motionOff);
+        return ly;
+      });
+      out.push({ action: `step_jump_${k}_${wantOpen ? "open" : "close"}`, next: { ...s, layers: nextLayers } });
+    }
+    // 直接点击单个 <summary>（允许中途打断反转）
+    for (let k = 0; k < 3; k++) {
+      const logical = s.layers[k].domOpen && !s.layers[k].closing;
+      const nextLayers = s.layers.map((ly, i) => (i === k ? foldTransition(ly, !logical, s.motionOff) : ly));
+      out.push({ action: `summary_click_${k}`, next: { ...s, layers: nextLayers } });
+    }
+    // 动画自然完成
+    for (let k = 0; k < 3; k++) {
+      const ly = s.layers[k];
+      if (ly.phase === "Opening") {
+        const nextLayers = s.layers.map((x, i) =>
+          i === k ? { phase: "Open", domOpen: true, closing: false, isOpenCls: true, anim: false, inlineLocked: false } : x
+        );
+        out.push({ action: `anim_finish_${k}`, next: { ...s, layers: nextLayers } });
+      } else if (ly.phase === "Closing") {
+        const nextLayers = s.layers.map((x, i) =>
+          i === k ? { phase: "Closed", domOpen: false, closing: false, isOpenCls: false, anim: false, inlineLocked: false } : x
+        );
+        out.push({ action: `anim_finish_${k}`, next: { ...s, layers: nextLayers } });
+      }
+    }
+    // 重置揭页
+    out.push({
+      action: "reset_all",
+      next: { ...s, layers: s.layers.map((ly) => foldTransition(ly, false, s.motionOff)) },
+    });
+    return out;
+  },
+  checkState(s) {
+    for (let i = 0; i < s.layers.length; i++) {
+      const ly = s.layers[i];
+      const logical = ly.domOpen && !ly.closing;
+      if (logical !== ly.isOpenCls) return `INV-1: layer ${i} logicalOpen(${logical}) != isOpenCls(${ly.isOpenCls})`;
+      if ((ly.phase === "Open" || ly.phase === "Closed") && (ly.anim || ly.inlineLocked)) {
+        return `INV-2: layer ${i} 静止态残留未清理动画或内联 height/overflow`;
+      }
+      if (s.motionOff && (ly.anim || ly.phase === "Opening" || ly.phase === "Closing")) {
+        return `INV-4: 无动效模式下 layer ${i} 仍停留在动画态`;
+      }
+    }
+    return null;
+  },
+  checkTransition(prev, action, next) {
+    const m = /^step_jump_(\d+)_(open|close)$/.exec(action);
+    if (m) {
+      const k = Number(m[1]);
+      const open = m[2] === "open";
+      for (let i = 0; i < 3; i++) {
+        const log = next.layers[i].domOpen && !next.layers[i].closing;
+        if (open && i <= k && !log) return `INV-3: step_jump(${k}) 未打开前置层 ${i}`;
+        if (!open && i >= k && log) return `INV-3: step_jump(${k}) 未收起后续层 ${i}`;
+      }
+    }
+    return null;
+  },
+});
+
+const scafSrc = fs.readFileSync(path.join(ROOT, "src/plugins/scaffold-example.mjs"), "utf8");
+const scafNoComments = scafSrc.replace(/\/\*[\s\S]*?\*\//g, "");
+assert(scafNoComments.includes("__labToggleDetails"), "scaffold-example.mjs 缺少跨内核 WAAPI 折展器 __labToggleDetails");
+assert(!scafNoComments.includes("::details-content"), "scaffold-example.mjs 禁止回退到 Safari 不支持的 ::details-content");
+
+/* ── 4. Spec 4: 插件 L1–L4 开关与缺数据降级状态机 + store.mjs 实检 ── */
+runModelCheck({
+  name: "4. plugin-gating (L1-L4)",
+  initialStates: [
+    { tier: "L1", globalToggle: true, hasData: true, effectiveVisible: true },
+    { tier: "L2", globalToggle: true, hasData: true, effectiveVisible: true },
+    { tier: "L3", globalToggle: true, hasData: true, effectiveVisible: true },
+    { tier: "L4", globalToggle: true, hasData: true, effectiveVisible: true },
+  ],
+  step(s) {
+    const out = [];
+    const resolve = (tier, globalToggle, hasData) => {
+      if (tier === "L1") return true;
+      if (!globalToggle) return false;
+      if (tier === "L3" && !hasData) return false;
+      return true;
+    };
+    // 切换本节有无 L3 数据（切节导航）
+    for (const hasData of [true, false]) {
+      out.push({
+        action: `navigate_hasData_${hasData}`,
+        next: { ...s, hasData, effectiveVisible: resolve(s.tier, s.globalToggle, hasData) },
+      });
+    }
+    // 用户在设置中心切换全局开关（L1 锁定不可关）
+    if (s.tier !== "L1") {
+      const nextGlobal = !s.globalToggle;
+      out.push({
+        action: `user_toggle_${nextGlobal}`,
+        next: { ...s, globalToggle: nextGlobal, effectiveVisible: resolve(s.tier, nextGlobal, s.hasData) },
+      });
+    }
+    return out;
+  },
+  checkState(s) {
+    if (s.tier === "L1" && !s.effectiveVisible) return "INV-1: L1 基础阅读被错误关闭";
+    if (s.tier === "L3" && !s.hasData && s.effectiveVisible) return "INV-2: L3 缺数据未自动隐藏";
+    if (s.tier !== "L1" && !s.globalToggle && s.effectiveVisible) return "INV-4: 全局关闭后仍可见";
+    if (s.tier === "L3" && s.hasData && s.globalToggle && !s.effectiveVisible) return "INV-3: 切回有数据节未能恢复显示";
+    return null;
+  },
+  checkTransition(prev, action, next) {
+    if (action.startsWith("navigate_") && prev.globalToggle !== next.globalToggle) {
+      return "INV-2: 切换学案导航意外篡改了用户的全局插件开关";
+    }
+    return null;
+  },
+});
+
+// 实检真实 store.mjs 插件元数据与色盘契约
+const dayPals = EYE_PALETTES.filter((p) => p.mode === "day");
+const nightPals = EYE_PALETTES.filter((p) => p.mode === "night");
+assert(dayPals.length === 3 && nightPals.length === 3, "store.mjs EYE_PALETTES 必须保持 3 白昼 + 3 夜读");
+assert(Array.isArray(PLUGINS_REGISTRY) && PLUGINS_REGISTRY.length >= 6, "store.mjs PLUGINS_REGISTRY 缺失或条目不足");
+assert(!PLUGINS_REGISTRY.some((p) => p.layer === "L1"), "INV-1: L1 基础阅读不得放入可关闭的 PLUGINS_REGISTRY");
+for (const p of PLUGINS_REGISTRY) {
+  const det = PLUGIN_DETAILS[p.id];
+  assert(!!det, `store.mjs PLUGIN_DETAILS 缺少插件说明: ${p.id}`);
+  if (det) {
+    if (p.layer === "L3") assert(det.needsGen === true, `L3 插件 ${p.id} 必须声明 needsGen: true`);
+    if (p.layer === "L2") assert(det.needsGen === false, `L2 插件 ${p.id} 必须声明 needsGen: false`);
+  }
+  assert(STORE_RUNTIME_JS.includes(p.id + ":"), `STORE_RUNTIME_JS DEFAULTS.plugins 缺少默认键: ${p.id}`);
+}
+
+/* ── 5. Spec 5: 活几何图数学不变量（1,500+ 属性测试）+ 交互状态机 ── */
+function computeOrthTangents(fam, opx, opy) {
+  let x = opx, y = opy, dist = Math.hypot(x, y);
+  if (dist < 0.28) {
+    const ang = Math.atan2(y, x || 0.001);
+    x = Math.cos(ang) * 0.28;
+    y = Math.sin(ang) * 0.28;
+    dist = 0.28;
+  }
+  let u1x = 1, u1y = 0, u2x = 0, u2y = 1;
+  if (fam === "circle") {
+    u1x = -y / dist; u1y = x / dist; u2x = x / dist; u2y = y / dist;
+  } else if (fam === "parab") {
+    if (Math.abs(x) < 0.018) { u1x = 0; u1y = 1; u2x = 1; u2y = 0; }
+    else {
+      const l1 = Math.hypot(x, 2 * y);
+      u1x = x / l1; u1y = (2 * y) / l1; u2x = (-2 * y) / l1; u2y = x / l1;
+    }
+  } else {
+    u1x = x / dist; u1y = -y / dist; u2x = y / dist; u2y = x / dist;
+  }
+  return { u1x, u1y, u2x, u2y };
+}
+
+// 确定性 LCG 伪随机生成器（保证 CI 每次结果 100% 可复现）
+let seed = 20261213;
+const rand = () => {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967296;
+};
+
+const edgePts = [
+  [0, 0], [0, 1], [1, 0], [0, -2.5], [-2.5, 0],
+  [0.0001, 0.0001], [0.017, 1.4], [-0.017, -1.4], [0.019, 1.4],
+  [0.279, 0], [0, 0.279], [5, 5], [-5, 5], [-5, -5],
+];
+const testPts = [...edgePts];
+for (let i = 0; i < 500; i++) testPts.push([(rand() - 0.5) * 10, (rand() - 0.5) * 10]);
+
+let mathChecks = 0;
+for (const fam of ["circle", "parab", "hyper"]) {
+  for (const [px, py] of testPts) {
+    const { u1x, u1y, u2x, u2y } = computeOrthTangents(fam, px, py);
+    const dot = u1x * u2x + u1y * u2y;
+    const n1 = Math.hypot(u1x, u1y);
+    const n2 = Math.hypot(u2x, u2y);
+    assert(Number.isFinite(dot) && Math.abs(dot) < 1e-9, `INV-1 正交违背: ${fam}(${px},${py}) dot=${dot}`);
+    assert(Math.abs(n1 - 1) < 1e-9 && Math.abs(n2 - 1) < 1e-9, `INV-2 单位切向违背: ${fam}(${px},${py})`);
+    mathChecks++;
+  }
+}
+
+// INV-3 动态视野边界覆盖 40 种纵横比（含手机竖屏到 32:9 超宽屏）
+for (let i = 0; i < 40; i++) {
+  const aspect = 0.4 + i * 0.09;
+  const h = 310, w = h * aspect;
+  const scale = Math.min(w, h) / 5.6;
+  const xLim = w / (2 * scale) + 0.6;
+  const yLim = h / (2 * scale) + 0.6;
+  const rLim = Math.hypot(xLim, yLim) + 0.5;
+  const cornerX = w / (2 * scale), cornerY = h / (2 * scale);
+  assert(xLim > cornerX && yLim > cornerY && rLim > Math.hypot(cornerX, cornerY), `INV-3 动态视野未覆盖四角 aspect=${aspect}`);
+  mathChecks++;
+}
+
+// INV-4 欧拉法步长减半误差严格单调收敛（20 组初值）
+function eulerErrAtPlus1(x0, y0, h) {
+  let ex = x0, ey = y0, approx = null;
+  const n = Math.ceil(1.5 / h) + 2;
+  for (let k = 0; k < n; k++) {
+    const nx = ex + h, ny = ey + h * (ex + ey);
+    if (approx === null && nx >= x0 + 1 - 1e-9) {
+      const t = (x0 + 1 - ex) / h;
+      approx = ey + t * (ny - ey);
+      break;
+    }
+    ex = nx; ey = ny;
+  }
+  const exact = (y0 + x0 + 1) * Math.exp(1) - (x0 + 1) - 1;
+  return Math.abs(exact - approx);
+}
+for (let i = 0; i < 20; i++) {
+  const x0 = -0.5 + i * 0.07;
+  const y0 = 0.4 + (i % 5) * 0.45;
+  const hs = [1.0, 0.5, 0.25, 0.125, 0.0625];
+  let prev = Infinity;
+  for (const h of hs) {
+    const e = eulerErrAtPlus1(x0, y0, h);
+    assert(e < prev, `INV-4 欧拉法收敛异常: (${x0},${y0}) h=${h} err=${e} >= prev=${prev}`);
+    prev = e;
+    mathChecks++;
+  }
+}
+
+runModelCheck({
+  name: "5. living-figures-drag",
+  initialStates: [{ phase: "PinnedIdle", drag: false, activePid: null, coordsMoved: false }],
+  step(s) {
+    if (s.phase === "PinnedIdle") {
+      return [
+        { action: "hover_move", next: { ...s } },
+        { action: "pointerdown", next: { phase: "Dragging", drag: true, activePid: 1, coordsMoved: true } },
+      ];
+    }
+    return [
+      { action: "drag_move", next: { ...s, coordsMoved: true } },
+      { action: "other_pointerdown", next: { ...s } },
+      { action: "pointerup", next: { phase: "PinnedIdle", drag: false, activePid: null, coordsMoved: s.coordsMoved } },
+      { action: "pointercancel", next: { phase: "PinnedIdle", drag: false, activePid: null, coordsMoved: s.coordsMoved } },
+    ];
+  },
+  checkState(s) {
+    if (s.phase === "PinnedIdle" && (s.drag || s.activePid !== null)) return "INV-5: 松手后未释放拖动锁";
+    return null;
+  },
+  checkTransition(prev, action, next) {
+    if (prev.phase === "PinnedIdle" && action === "hover_move" && next.coordsMoved !== prev.coordsMoved) {
+      return "INV-5: 悬停误改了坐标";
+    }
+    return null;
+  },
+});
+console.log(`  ✔ 5b. living-figures-math    ${String(mathChecks).padStart(5)} property checks passed (0 NaN / 0 singularity)`);
+
+/* ── 6. Spec 6: 未来 Supabase 离线优先同步与冲突合并分布式模型检验 ── */
+const MAX_REV = 2;
+runModelCheck({
+  name: "6. sync-offline-first",
+  initialStates: [
+    {
+      phase: "Synced",
+      online: true,
+      localRev: 0,
+      inFlightRev: null,
+      syncedRev: 0,
+      localNotes: 1,  // bitmask: bit0=本地笔记A, bit1=本地笔记B, bit2=远端笔记C
+      remoteNotes: 1,
+      pendingMerge: false,
+    },
+  ],
+  step(s) {
+    const out = [];
+    const edit = (st) => {
+      if (st.localRev >= MAX_REV) return null;
+      const nextRev = st.localRev + 1;
+      const nextNotes = st.localNotes | 2; // 新增本地笔记B
+      if (st.phase === "Syncing") {
+        // 关键并发路径：同步在途时用户继续编辑，localRev 超过 inFlightRev！
+        return { ...st, localRev: nextRev, localNotes: nextNotes };
+      }
+      if (st.phase === "ConflictMerging") {
+        return { ...st, localRev: nextRev, localNotes: nextNotes };
+      }
+      return {
+        ...st,
+        phase: st.online ? "DirtyOnline" : "DirtyOffline",
+        localRev: nextRev,
+        localNotes: nextNotes,
+      };
+    };
+
+    const eNext = edit(s);
+    if (eNext) out.push({ action: "user_edit", next: eNext });
+
+    // 网络离线 / 上线
+    if (s.online) {
+      const offPhase =
+        s.phase === "Synced"
+          ? "Synced"
+          : s.phase === "Syncing"
+          ? "DirtyOffline"
+          : s.phase === "ConflictMerging"
+          ? "DirtyOffline"
+          : "DirtyOffline";
+      out.push({
+        action: "go_offline",
+        next: {
+          ...s,
+          online: false,
+          phase: offPhase,
+          inFlightRev: null,
+          pendingMerge: s.pendingMerge || s.phase === "ConflictMerging",
+        },
+      });
+    } else {
+      const onPhase =
+        s.phase === "Synced"
+          ? "Synced"
+          : s.pendingMerge
+          ? "ConflictMerging"
+          : "DirtyOnline";
+      out.push({ action: "go_online", next: { ...s, online: true, phase: onPhase } });
+    }
+
+    // 发起同步
+    if (s.phase === "DirtyOnline" && s.online) {
+      out.push({
+        action: "start_sync",
+        next: { ...s, phase: "Syncing", inFlightRev: s.localRev },
+      });
+    }
+
+    // 在途同步结果
+    if (s.phase === "Syncing") {
+      // remote_ack：若在途期间发生了并发编辑（localRev > inFlightRev），绝不能标为 Synced！
+      if (s.localRev === s.inFlightRev) {
+        out.push({
+          action: "remote_ack_clean",
+          next: {
+            ...s,
+            phase: "Synced",
+            syncedRev: s.inFlightRev,
+            inFlightRev: null,
+            remoteNotes: s.remoteNotes | s.localNotes,
+            pendingMerge: false,
+          },
+        });
+      } else {
+        out.push({
+          action: "remote_ack_stale_resync",
+          next: {
+            ...s,
+            phase: "DirtyOnline",
+            syncedRev: s.inFlightRev,
+            inFlightRev: null,
+          },
+        });
+      }
+      // 远端版本冲突（另一台设备写入了笔记C: bit2）
+      out.push({
+        action: "remote_conflict",
+        next: {
+          ...s,
+          phase: "ConflictMerging",
+          inFlightRev: null,
+          remoteNotes: s.remoteNotes | 4,
+          pendingMerge: true,
+        },
+      });
+      // 临时 5xx 失败，退回 DirtyOnline 重试
+      out.push({
+        action: "remote_5xx",
+        next: { ...s, phase: "DirtyOnline", inFlightRev: null },
+      });
+    }
+
+    // 冲突合并：CRDT/并集保留本地+远端全部笔记（零静默覆盖）
+    if (s.phase === "ConflictMerging" && s.online) {
+      const merged = s.localNotes | s.remoteNotes;
+      out.push({
+        action: "merge_done",
+        next: {
+          ...s,
+          phase: "DirtyOnline",
+          localNotes: merged,
+          pendingMerge: false,
+        },
+      });
+    }
+
+    return out;
+  },
+  checkState(s) {
+    if (s.phase === "Synced" && s.localRev !== s.syncedRev) {
+      return `INV-1: 标为 Synced 但仍有未同步修订 localRev(${s.localRev}) != syncedRev(${s.syncedRev})`;
+    }
+    if (s.phase === "Synced" && s.pendingMerge) {
+      return "INV-3: 存在未合并冲突却进入 Synced";
+    }
+    if (s.localRev < s.syncedRev) {
+      return "INV-2: 本地修订号倒退";
+    }
+    if ((s.localNotes & 1) === 0) {
+      return "INV-3: 原始本地笔记丢失";
+    }
+    return null;
+  },
+  checkTransition(prev, action, next) {
+    if (prev.phase === "Syncing" && prev.localRev > prev.inFlightRev && action.startsWith("remote_ack")) {
+      if (next.phase === "Synced") {
+        return "INV-1: 并发编辑期间收到旧 ACK 却错误进入 Synced（静默丢编辑！）";
+      }
+    }
+    if (action === "merge_done") {
+      const expected = prev.localNotes | prev.remoteNotes;
+      if ((next.localNotes & expected) !== expected) {
+        return "INV-3: 冲突合并丢失了本地或远端笔记";
+      }
+    }
+    return null;
+  },
+  checkLiveness(visited, edges) {
+    // INV-4 活性证明（反向可达性）：从任意可达状态出发，只要网络恢复且不再产生新编辑，必能在有限步收敛回 Synced
+    const revEdges = new Map();
+    for (const k of visited.keys()) revEdges.set(k, []);
+    const quiescentActions = new Set(["go_online", "start_sync", "remote_ack_clean", "remote_ack_stale_resync", "merge_done"]);
+    for (const [k, list] of edges.entries()) {
+      for (const e of list) {
+        if (quiescentActions.has(e.action)) {
+          revEdges.get(e.nextKey).push(k);
+        }
+      }
+    }
+    const canConverge = new Set();
+    const q = [];
+    for (const [k, st] of visited.entries()) {
+      if (st.phase === "Synced") {
+        canConverge.add(k);
+        q.push(k);
+      }
+    }
+    while (q.length) {
+      const cur = q.shift();
+      for (const prev of revEdges.get(cur) || []) {
+        if (!canConverge.has(prev)) {
+          canConverge.add(prev);
+          q.push(prev);
+        }
+      }
+    }
+    if (canConverge.size !== visited.size) {
+      return `INV-4: 发现 ${visited.size - canConverge.size} 个无法收敛到 Synced 的死锁状态`;
+    }
+    return null;
+  },
+});
+
+console.log("==================================================================");
+if (failures) {
+  console.error(`✘ 形式化与属性验证发现 ${failures} 处违背`);
+  process.exitCode = 1;
+} else {
+  console.log("✔ 全部 6 份子系统 Spec 状态空间穷举与数学属性验证通过（0 违背 / 0 死锁）");
+}

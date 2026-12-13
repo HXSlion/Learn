@@ -1,0 +1,34 @@
+%% Spec: scratchpad-pointer.mmd
+%% Subsystem: src/plugins/scratchpad.mjs
+%% Formal Invariants (checked exhaustively by src/verify-formal.mjs):
+%%   INV-1: While penDown == true (PenDrawing), NO touch event may overwrite activePid or mutate strokes.
+%%   INV-2: During PalmGrace (< 350ms after pen_up) OR palm-sized touch (w>34 || h>34 || !isPrimary), touch_down MUST be ignored.
+%%   INV-3: pen_down ALWAYS preempts FingerPanning cleanly (panStart cleared, activePid switches to pen).
+%%   INV-4: pen_up / pointercancel ALWAYS releases activePid=null and persists non-empty strokes (zero stuck lock).
+%%   INV-5: When pencilOnly==true, valid single-finger touch ONLY pans and NEVER creates/mutates strokes.
+
+stateDiagram-v2
+    [*] --> Idle
+
+    Idle --> PenDrawing : pen_down [auto pencilOnly=on unless explicitly off]
+    Idle --> FingerPanning : touch_down [valid non-palm && (pencilOnly || mode==pan)]
+    Idle --> TouchDrawing : touch_down [valid non-palm && !pencilOnly && mode==draw]
+    Idle --> Idle : touch_down [palm or secondary touch -> IGNORE]
+
+    PenDrawing --> PenDrawing : pen_move [pid==activePid] / appendCoalescedPoints
+    PenDrawing --> PenDrawing : touch_down [ANY touch -> IGNORE, INV-1]
+    PenDrawing --> PalmGrace : pen_up / saveStrokes, activePid=null, penDown=false
+    PenDrawing --> PalmGrace : pointercancel [pid==activePid] / saveNonEmptyStrokes, activePid=null
+
+    PalmGrace --> PenDrawing : pen_down / preempt grace
+    PalmGrace --> PalmGrace : touch_down [< 350ms -> IGNORE, INV-2]
+    PalmGrace --> Idle : grace_timeout [>= 350ms]
+
+    FingerPanning --> FingerPanning : touch_move [pid==activePid] / updatePan
+    FingerPanning --> PenDrawing : pen_down [PREEMPT pan, INV-3]
+    FingerPanning --> Idle : touch_up_or_cancel [pid==activePid] / activePid=null
+
+    TouchDrawing --> TouchDrawing : touch_move [pid==activePid] / appendPoints
+    TouchDrawing --> TouchDrawing : touch_down [other pid -> IGNORE]
+    TouchDrawing --> PenDrawing : pen_down [PREEMPT, auto pencilOnly]
+    TouchDrawing --> Idle : touch_up_or_cancel [pid==activePid] / saveStrokes, activePid=null

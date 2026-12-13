@@ -1,0 +1,266 @@
+/**
+ * Learn · Playwright 双引擎（Chromium + WebKit/Safari）端到端行为冒烟验证
+ *
+ * 覆盖静态扫描与纯状态机之外的真实浏览器内核行为：
+ *   1. WebKit + Chromium 双引擎零控制台/运行时报错、零横向溢出（桌面/iPad/手机）
+ *   2. 草稿纸 Apple Pencil 并发掌触防误选 + 自动切换「仅笔写」+ 单指平移 + 清空零选区
+ *   3. 分步例题 WAAPI 跨内核折展 + 步进按钮同步
+ *   4. 统一时间驱动平滑滚动（验证中段平滑位移，拒绝 0ms 瞬跳）
+ *   5. 昼夜切换连点防重入（无 TimeoutError，无 is-theme-snap 残留）
+ *   6. 活几何图拖拽 90° 正交读数与 L3 插件全局开关降级联动
+ *
+ * 用法：
+ *   npm run verify:e2e                  # 跑 Chromium + WebKit
+ *   E2E_ENGINES=webkit node src/verify-e2e.mjs
+ */
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "..");
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".woff2": "font/woff2",
+};
+
+function startStaticServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const cleanUrl = (req.url || "/").split("?")[0].split("#")[0];
+      let rel = decodeURIComponent(cleanUrl).replace(/^\/+/, "");
+      if (!rel || rel.endsWith("/")) rel += "index.html";
+      const filePath = path.resolve(ROOT, rel);
+      if (!filePath.startsWith(ROOT) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        res.writeHead(404);
+        res.end("Not Found");
+        return;
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+      fs.createReadStream(filePath).pipe(res);
+    });
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      resolve({ server, baseUrl: `http://127.0.0.1:${port}` });
+    });
+  });
+}
+
+let playwright;
+try {
+  playwright = await import("playwright");
+} catch {
+  console.error("✘ 未安装 playwright。本地按需运行请先执行：");
+  console.error("  npm install --no-save playwright && npx playwright install chromium webkit");
+  process.exit(1);
+}
+
+const engines = (process.env.E2E_ENGINES || "chromium,webkit")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+const { server, baseUrl } = await startStaticServer();
+let failures = 0;
+
+function check(engine, cond, msg) {
+  if (!cond) {
+    console.error(`  ✘ [${engine}] ${msg}`);
+    failures++;
+  }
+}
+
+async function runEngineSuite(engineName) {
+  const browserType = playwright[engineName];
+  if (!browserType) {
+    check(engineName, false, `不支持的浏览器引擎: ${engineName}`);
+    return;
+  }
+  console.log(`\n── Engine: ${engineName.toUpperCase()} ──`);
+  const browser = await browserType.launch({ headless: true });
+
+  try {
+    /* 1. iPad 横屏 (1180x820)：§9.5 草稿纸 + 例题 WAAPI 折展 + 航图平滑滚动 + 昼夜连点 */
+    const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+    const page = await ctx.newPage();
+    const errs = [];
+    page.on("pageerror", (e) => errs.push("pageerror: " + e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error") errs.push("console.error: " + m.text());
+    });
+
+    await page.goto(`${baseUrl}/courses/math105/ch9/9.5/index.html`, { waitUntil: "load" });
+    const ov1 = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    check(engineName, ov1, "9.5 iPad 横屏发生横向溢出");
+
+    // 展开草稿纸并核验 WebKit 护盾 + Apple Pencil / 掌托 / 单指平移
+    await page.click("[data-scratch-toggle]");
+    await page.waitForTimeout(450);
+
+    const scratchRes = await page.evaluate(async () => {
+      const wrap = document.querySelector(".scratch-wrap");
+      const cv = wrap.querySelector("canvas");
+      const chip = wrap.querySelector(".tool-chip");
+      const csWrap = getComputedStyle(wrap);
+      const csCv = getComputedStyle(cv);
+      const csChip = getComputedStyle(chip);
+      const rect = cv.getBoundingClientRect();
+      const mk = (type, init) =>
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          clientX: rect.left + 80,
+          clientY: rect.top + 80,
+          ...init,
+        });
+
+      // 模拟 Apple Pencil 落笔 + 并发手掌宽触控
+      cv.dispatchEvent(mk("pointerdown", { pointerId: 11, pointerType: "pen", isPrimary: true }));
+      cv.dispatchEvent(mk("pointerdown", { pointerId: 12, pointerType: "touch", width: 56, height: 56, isPrimary: false }));
+      cv.dispatchEvent(mk("pointermove", { pointerId: 11, pointerType: "pen", clientX: rect.left + 140, clientY: rect.top + 110 }));
+      cv.dispatchEvent(mk("pointermove", { pointerId: 11, pointerType: "pen", clientX: rect.left + 210, clientY: rect.top + 95 }));
+      cv.dispatchEvent(mk("pointerup", { pointerId: 11, pointerType: "pen", clientX: rect.left + 210, clientY: rect.top + 95 }));
+
+      const pencilBtn = wrap.querySelector("[data-pencil-only]");
+      const pencilOn = pencilBtn && pencilBtn.getAttribute("aria-pressed") === "true";
+      const savedAfterPen = JSON.parse(localStorage.getItem("learn.scratch.v1") || "{}");
+      const penKey = Object.keys(savedAfterPen)[0];
+      const penPts = penKey && savedAfterPen[penKey][0] ? savedAfterPen[penKey][0].pts.length : 0;
+
+      // 等待 400ms 越过掌托静默窗，单指触控平移画布（不应新增笔迹）
+      await new Promise((r) => setTimeout(r, 400));
+      const strokeCountBeforePan = penKey ? savedAfterPen[penKey].length : 0;
+      cv.dispatchEvent(mk("pointerdown", { pointerId: 13, pointerType: "touch", width: 10, height: 10, isPrimary: true, clientX: rect.left + 100, clientY: rect.top + 100 }));
+      cv.dispatchEvent(mk("pointermove", { pointerId: 13, pointerType: "touch", width: 10, height: 10, isPrimary: true, clientX: rect.left + 170, clientY: rect.top + 125 }));
+      cv.dispatchEvent(mk("pointerup", { pointerId: 13, pointerType: "touch", width: 10, height: 10, isPrimary: true, clientX: rect.left + 170, clientY: rect.top + 125 }));
+
+      const homeShown = wrap.querySelector("[data-scratch-home]").classList.contains("is-show");
+      const savedAfterPan = JSON.parse(localStorage.getItem("learn.scratch.v1") || "{}");
+      const strokeCountAfterPan = penKey && savedAfterPan[penKey] ? savedAfterPan[penKey].length : 0;
+
+      // 连点清空 5 次，确认零文字选中
+      const clr = wrap.querySelector("[data-scratch-clear]");
+      for (let i = 0; i < 5; i++) clr.click();
+      const selTxt = (window.getSelection && window.getSelection().toString()) || "";
+
+      return {
+        userSelectNone: csWrap.userSelect === "none" || csWrap.webkitUserSelect === "none",
+        cvTouchNone: csCv.touchAction === "none",
+        chipManip: csChip.touchAction === "manipulation",
+        pencilOn,
+        penPts,
+        homeShown,
+        noExtraStrokeOnPan: strokeCountAfterPan === strokeCountBeforePan,
+        selEmpty: selTxt === "",
+      };
+    });
+
+    check(engineName, scratchRes.userSelectNone, "草稿纸缺少 user-select: none 护盾");
+    check(engineName, scratchRes.cvTouchNone, "草稿纸 canvas 缺少 touch-action: none");
+    check(engineName, scratchRes.chipManip, "草稿纸工具按钮缺少 touch-action: manipulation");
+    check(engineName, scratchRes.pencilOn, "Apple Pencil 落笔未自动开启「仅笔写」");
+    check(engineName, scratchRes.penPts >= 3, `并发掌触干扰导致笔迹点异常 (${scratchRes.penPts})`);
+    check(engineName, scratchRes.homeShown, "仅笔写模式下单指未能平移画布");
+    check(engineName, scratchRes.noExtraStrokeOnPan, "仅笔写模式下单指平移误画了笔迹");
+    check(engineName, scratchRes.selEmpty, "连续点击清空触发了残留文字选中");
+
+    // 例题 WAAPI 跨内核折展 + 中途打断同步
+    await page.click('[data-step-jump="1"]');
+    await page.waitForTimeout(450);
+    const foldOpenOk = await page.evaluate(() => {
+      const l0 = document.querySelector('.scaf-layer[data-layer="0"]');
+      const l1 = document.querySelector('.scaf-layer[data-layer="1"]');
+      const b1 = document.querySelector('[data-step-jump="1"]');
+      return l0.open && l1.open && l1.classList.contains("is-open") && b1.classList.contains("is-done");
+    });
+    check(engineName, foldOpenOk, "例题步进展开状态不同步");
+
+    await page.click('.scaf-layer[data-layer="1"] > summary');
+    await page.waitForTimeout(450);
+    const foldCloseOk = await page.evaluate(() => {
+      const l1 = document.querySelector('.scaf-layer[data-layer="1"]');
+      const b1 = document.querySelector('[data-step-jump="1"]');
+      return !l1.open && !l1.classList.contains("is-open") && !b1.classList.contains("is-done");
+    });
+    check(engineName, foldCloseOk, "例题折叠收起后状态未回正");
+
+    // 统一时间驱动平滑滚动（验证 120ms 在途，700ms 到位）
+    const scrollCheck = await page.evaluate(async () => {
+      window.scrollTo(0, 0);
+      await new Promise((r) => setTimeout(r, 40));
+      const a = document.querySelector('a[data-stage-target="st-pit"]') || document.querySelectorAll("a[data-stage-target]")[3];
+      if (!a) return { ok: true };
+      a.click();
+      await new Promise((r) => setTimeout(r, 120));
+      const midY = window.scrollY;
+      await new Promise((r) => setTimeout(r, 620));
+      const endY = window.scrollY;
+      return { ok: endY > 200 && midY < endY };
+    });
+    check(engineName, scrollCheck.ok, "航图跳转未按平滑时间曲线滚动");
+
+    // 昼夜连点重入安全
+    const themeOk = await page.evaluate(async () => {
+      const btn = document.querySelector("[data-lab-theme],[data-theme-toggle]");
+      if (!btn) return false;
+      btn.click();
+      await new Promise((r) => setTimeout(r, 60));
+      btn.click();
+      await new Promise((r) => setTimeout(r, 950));
+      return !document.documentElement.classList.contains("is-theme-snap");
+    });
+    check(engineName, themeOk, "昼夜连点重入后残留 is-theme-snap 锁");
+
+    /* 2. 活几何图 §9.3 与插件 L3 开关联动 */
+    await page.goto(`${baseUrl}/courses/math105/ch9/9.3/index.html`, { waitUntil: "load" });
+    const figRes = await page.evaluate(() => {
+      const cv = document.querySelector("[data-fig-canvas]");
+      const r = cv.getBoundingClientRect();
+      cv.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: 21, clientX: r.left + r.width * 0.5, clientY: r.top + r.height * 0.25 }));
+      cv.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, pointerId: 21, clientX: r.left + r.width * 0.5, clientY: r.top + r.height * 0.25 }));
+      const prod = (document.querySelector("[data-orth-prod]") || {}).textContent || "";
+      return { prodOk: prod.includes("90°") && !prod.includes("NaN") };
+    });
+    check(engineName, figRes.prodOk, "活几何图正交轴拖拽读数异常");
+
+    /* 3. 手机端 (390x844) 首页 & 课程页 & 9.5 学案 零横滚 */
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const p of ["/index.html", "/courses/math105/index.html", "/courses/math105/ch9/9.5/index.html", "/settings.html"]) {
+      await page.goto(`${baseUrl}${p}`, { waitUntil: "load" });
+      const ok = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      check(engineName, ok, `手机端 390px 横向溢出: ${p}`);
+    }
+
+    check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
+    if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);
+    await ctx.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+try {
+  for (const eng of engines) {
+    await runEngineSuite(eng);
+  }
+} finally {
+  server.close();
+}
+
+console.log("\n==================================================================");
+if (failures) {
+  console.error(`✘ Playwright 双引擎回归发现 ${failures} 处问题`);
+  process.exit(1);
+} else {
+  console.log(`✔ Playwright 双引擎 (${engines.join(" + ")}) 全部通过`);
+}

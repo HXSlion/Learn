@@ -1,0 +1,19 @@
+%% Spec: plugin-gating.mmd
+%% Subsystem: src/core/store.mjs + src/pages/section-page.mjs + L2/L3 plugins
+%% Formal Invariants (checked exhaustively by src/verify-formal.mjs):
+%%   INV-1: L1 (baseline) is ALWAYS effectiveVisible=true and cannot be toggled off.
+%%   INV-2: For L3 plugins, entering a lesson with hasData==false sets effectiveVisible=false WITHOUT mutating persisted globalToggle.
+%%   INV-3: Navigating from hasData==false back to hasData==true restores effectiveVisible == globalToggle.
+%%   INV-4: When globalToggle==false (for L2/L3/L4), effectiveVisible is ALWAYS false regardless of hasData.
+
+stateDiagram-v2
+    [*] --> ActiveVisible
+
+    state "L3 Plugin Resolution" as L3 {
+        ActiveVisible --> AutoHiddenNoData : navigate_lesson [hasData==false] / keep globalToggle=true
+        AutoHiddenNoData --> ActiveVisible : navigate_lesson [hasData==true && globalToggle==true]
+        ActiveVisible --> GloballyOff : user_disable / globalToggle=false
+        AutoHiddenNoData --> GloballyOff : user_disable / globalToggle=false
+        GloballyOff --> ActiveVisible : user_enable [hasData==true] / globalToggle=true
+        GloballyOff --> AutoHiddenNoData : user_enable [hasData==false] / globalToggle=true
+    }

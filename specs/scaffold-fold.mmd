@@ -1,0 +1,24 @@
+%% Spec: scaffold-fold.mmd
+%% Subsystem: src/plugins/scaffold-example.mjs
+%% Formal Invariants (checked exhaustively by src/verify-formal.mjs):
+%%   INV-1: logicalOpen (det.open && !closing) ALWAYS equals isOpenClass AND stepBtn.isDone.
+%%   INV-2: Mid-flight reversal (Opening->Closing or Closing->Opening) cancels prior WAAPI animation and leaves zero stuck inline styles at rest.
+%%   INV-3: Step-jump open(k) sets logicalOpen=true for all i<=k; step-jump close(k) sets logicalOpen=false for all j>=k (prefix monotonicity).
+%%   INV-4: Under motion=="off", transitions resolve synchronously to Open/Closed with anim==null.
+
+stateDiagram-v2
+    [*] --> Closed
+
+    Closed --> Opening : toggle_open [motion!=off] / det.open=true, is-open=on, startAnim
+    Closed --> Open : toggle_open [motion==off] / det.open=true, is-open=on
+
+    Opening --> Open : anim_finish / clearInlineStyles, anim=null
+    Opening --> Closing : toggle_close [interrupt] / cancelAnim, closing=true, is-open=off, startReverseAnim
+    Opening --> Closed : toggle_close [motion==off] / cancelAnim, det.open=false, is-open=off
+
+    Open --> Closing : toggle_close [motion!=off] / closing=true, is-open=off, startAnim
+    Open --> Closed : toggle_close [motion==off] / det.open=false, is-open=off
+
+    Closing --> Closed : anim_finish / det.open=false, closing=false, clearInlineStyles
+    Closing --> Opening : toggle_open [interrupt] / cancelAnim, closing=false, is-open=on, startForwardAnim
+    Closing --> Open : toggle_open [motion==off] / cancelAnim, closing=false, det.open=true, is-open=on

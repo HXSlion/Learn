@@ -1,0 +1,34 @@
+%% Spec: sync-offline-first.mmd
+%% Subsystem: Future Supabase Offline-First Notes / Progress / Scratchpad Sync Contract
+%% Formal Distributed Invariants (exhaustively BFS model-checked in src/verify-formal.mjs BEFORE backend implementation):
+%%   INV-1 (No Lost Concurrent Edit): If user_edit arrives during Syncing (localRev > inFlightRev),
+%%          remote_ack for inFlightRev MUST NOT mark localClean (localRev > syncedRev must remain true and trigger re-sync).
+%%   INV-2 (Offline Durability): go_offline from ANY state NEVER drops un-synced local revisions (localRev >= syncedRev).
+%%   INV-3 (Monotonic Revision & Merge Safety): conflict_merging preserves union of local+remote notes (zero silent overwrite).
+%%   INV-4 (Eventual Consistency): From ANY reachable state, once online and quiescent, finite steps reach Synced.
+%%   INV-5 (Safe Sign-Out): sign_out detaches cloud cursor without deleting local un-synced edits.
+
+stateDiagram-v2
+    [*] --> Synced
+
+    Synced --> DirtyOffline : go_offline_then_edit / localRev++
+    Synced --> DirtyOnline : user_edit [online] / localRev++
+    Synced --> Synced : go_offline / online=false
+    Synced --> Synced : go_online / online=true
+
+    DirtyOffline --> DirtyOffline : user_edit / localRev++
+    DirtyOffline --> DirtyOnline : go_online / online=true
+
+    DirtyOnline --> DirtyOnline : user_edit / localRev++
+    DirtyOnline --> DirtyOffline : go_offline / online=false
+    DirtyOnline --> Syncing : start_sync / inFlightRev=localRev
+
+    Syncing --> Syncing : user_edit / localRev++ (now localRev > inFlightRev!)
+    Syncing --> Synced : remote_ack [localRev == inFlightRev] / syncedRev=inFlightRev
+    Syncing --> DirtyOnline : remote_ack [localRev > inFlightRev, INV-1] / syncedRev=inFlightRev (MUST re-sync!)
+    Syncing --> ConflictMerging : remote_conflict / loadRemoteDelta
+    Syncing --> DirtyOffline : go_offline_or_network_fail / abortInFlight, keep localRev
+    Syncing --> DirtyOnline : remote_5xx / backoff, keep localRev
+
+    ConflictMerging --> DirtyOnline : merge_done / localNotes=union(local,remote), localRev++, baseRev=remoteRev
+    ConflictMerging --> DirtyOffline : go_offline / keep localRev + pendingMerge

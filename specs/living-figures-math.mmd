@@ -1,0 +1,18 @@
+%% Spec: living-figures-math.mmd
+%% Subsystem: src/plugins/living-figures.mjs
+%% Formal Mathematical & Interaction Invariants (property-tested in src/verify-formal.mjs):
+%%   INV-1 (Orthogonality): For all (x,y) in [-5,5]^2 and all 3 families (circle, parab, hyper),
+%%          unit tangents satisfy |u1·u2| < 1e-9, |norm(u1)-1| < 1e-9, |norm(u2)-1| < 1e-9.
+%%   INV-2 (Zero Singularity): On x=0, y=0, and r<0.28, zero NaN/Infinity in tangents or slope strings.
+%%   INV-3 (Dynamic Viewport): For any aspect ratio w/h in [0.5, 4.0], xLim/yLim/rLim strictly enclose all 4 corners.
+%%   INV-4 (Euler Convergence): For y'=x+y, h2 = h1/2 strictly decreases |E(x0+1)|.
+%%   INV-5 (Drag-to-Pin): pointermove while Idle NEVER mutates coordinates; pointerup/cancel ALWAYS clears drag & activePid.
+
+stateDiagram-v2
+    [*] --> PinnedIdle
+
+    PinnedIdle --> PinnedIdle : pointermove [hover -> IGNORE, INV-5]
+    PinnedIdle --> Dragging : pointerdown / activePid=pid, drag=true, updateCoords
+    Dragging --> Dragging : pointermove [pid==activePid] / updateCoords
+    Dragging --> Dragging : pointerdown [pid!=activePid -> IGNORE]
+    Dragging --> PinnedIdle : pointerup_or_cancel [pid==activePid] / drag=false, activePid=null (pin coords)

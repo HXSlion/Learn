@@ -1,6 +1,17 @@
 # Learn 前端打磨复盘与防坑指南（Retrospective）
 
-> 本文件归档 `design/component-lab/` 从 01–06（第一辑）到 07–12 与二级手册页（共 16 页）在多轮实测与打磨中暴露的真实 Bug、根因分析、已验证解法与设计铁律，供后续主站合入（Phase 0–3）及未来 AI 协作时直接查表避坑。
+> 本文件归档 `design/component-lab/` 到 `beta0.1.1` 多轮实测的真实 Bug 与设计铁律。
+> **遵循 Trust Stack（架构 > 静态门禁 > 形式化验证 > 文字规则）**：下方大多数高频坑已下沉为机器自动核验，日常改动无需通读长文，直接按子系统跑工具与工作区技能即可。
+
+## 零、机器门禁与验证资产速查（优先执行）
+
+| 验证层 | 入口 / 文件 | 覆盖内容（已下沉，无需人眼背诵） |
+| :--- | :--- | :--- |
+| **Skill 执行层** | `.agents/skills/verify-input-canvas/` · `verify-motion-theme/` · `verify-plugins-sync/` | 按子系统触发的核验工作流 |
+| **Spec 契约层** | `specs/*.mmd`（6 份状态图与不变量） | 草稿纸指针、昼夜 VT、分步折展、插件降级、活几何数学、未来 Supabase 离线同步 |
+| **Tool 静态 11 关** | `python src/verify.py` | 溢出、裸 `$`/命令、字体、死链、反色黑胶囊、原生 `title`、彩色 Emoji、第 11 关 WebKit 护盾 |
+| **Tool 交互与形式化** | `npm run verify`（`<3s` 零依赖） | 静态 11 关 + 脚本语法/纸耳映射 + `src/verify-formal.mjs`（213 状态穷举 + 1,682 数学属性断言） |
+| **Tool 双引擎真机** | `npm run verify:e2e`（CI 发布前强制门禁） | `src/verify-e2e.mjs`（Playwright Chromium + WebKit 双内核冒烟） |
 
 ---
 

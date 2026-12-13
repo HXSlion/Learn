@@ -40,6 +40,26 @@ jobs:
       - name: Verify interaction
         run: node src/verify-interaction.mjs
 
+      # 第 3 层形式化与属性验证：6 份子系统 Spec 全状态空间穷举 + 活几何图数学不变量。
+      - name: Verify formal specs & invariants
+        run: node src/verify-formal.mjs
+
+      # Playwright Chromium + WebKit 双引擎真机冒烟（缓存浏览器，不污染生产依赖，不过不部署）。
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.52.0-${{ runner.os }}
+
+      - name: Install Playwright (Chromium + WebKit)
+        run: |
+          npm install --no-save playwright@1.52.0
+          npx playwright install --with-deps chromium webkit
+
+      - name: Verify dual-engine E2E (Chromium + WebKit)
+        run: node src/verify-e2e.mjs
+
       # 只把「真正要发布的文件」打进站点包。
       # 不能直接传 .，否则 node_modules（7MB）和 .git 都会被打进去。
       - name: Prepare site
