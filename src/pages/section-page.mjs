@@ -391,6 +391,7 @@ export function renderSectionPage({
           <button type="button" data-mv-view="print">A4 打印</button>
         </div>
         <button type="button" class="lab-btn" id="btn-do-print" style="display:none">${IC("printer")} 立即打印 A4</button>
+        <button type="button" class="lab-btn is-accent" id="btn-do-export-img" style="display:none" data-h2c-src="${REL}styleguide/vendor/html2canvas.min.js" data-a4-file="${esc(`${course.title}-§${section.id}-${content.meta.title}-A4速记单.png`)}">${IC("image")} 导出高清图片</button>
       </div>
       <div class="lesson-dock-r">
         <button type="button" class="switch-pill redsheet-ctrl" id="btn-cloze" aria-pressed="false">${IC("eyeOff")} 红板盲背</button>

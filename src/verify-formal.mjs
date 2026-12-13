@@ -231,7 +231,10 @@ const baseCss = fs.readFileSync(path.join(ROOT, "styleguide/base.css"), "utf8");
 assert(!/\.app\{[^}]*padding\s*:\s*0\s+30px\s+[1-9]/.test(baseCss), "base.css .app 禁止加 padding-bottom（会顶起粘性左右栏并形成底部隐形遮挡带）");
 const mvSrc = fs.readFileSync(path.join(ROOT, "src/plugins/multiview-print.mjs"), "utf8");
 assert(!/@media\s*\(max-width:740px\)/.test(mvSrc), "multiview-print.mjs 移动端断点必须限定 @media screen and，避免压扁 A4 打印双栏");
+assert(!/column-count\s*:/.test(mvSrc), "multiview-print.mjs 禁止使用 column-count（iPadOS Safari AirPrint 分页器会强制塌缩为单栏）");
+assert(mvSrc.includes("display:table!important") && mvSrc.includes("display:table-cell!important"), "multiview-print.mjs @media print 必须使用显式 table/table-cell 双列布局确保苹果打印不塌缩");
 assert(mvSrc.includes("@page{") && mvSrc.includes("overflow:visible!important"), "multiview-print.mjs @media print 必须声明 @page A4 与 overflow:visible 防印出滚动条");
+assert(fs.existsSync(path.join(ROOT, "styleguide/vendor/html2canvas.min.js")), "缺少离线图片导出依赖 styleguide/vendor/html2canvas.min.js");
 
 /* ── 2. Spec 2: 昼夜切换 View Transition 并发竞态状态机 ── */
 runModelCheck({

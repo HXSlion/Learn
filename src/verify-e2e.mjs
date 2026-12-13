@@ -248,19 +248,33 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, stickyBottomOk, "滚到底部时左侧栏发生上移或底部遭隐形色块遮挡");
 
-    // 模拟 A4 竖向可打印宽度 (710px) 下的 print 媒体态：必须保持 2 栏且公式框 overflow: visible
+    // 模拟 A4 竖向可打印宽度 (710px) 下的 print 媒体态：实测真实几何左右两栏坐标（绝非只读声明值）+ 公式框零滚动条
     await page.setViewportSize({ width: 710, height: 1000 });
     await page.emulateMedia({ media: "print" });
     const printParityOk = await page.evaluate(() => {
-      const cols = document.querySelector(".a4-cols");
+      const colL = document.querySelector(".a4-col-l");
+      const colR = document.querySelector(".a4-col-r");
       const fx = document.querySelector(".a4-block .a4-fx");
-      const csCols = cols ? getComputedStyle(cols) : null;
+      if (!colL || !colR) return false;
+      const rL = colL.getBoundingClientRect();
+      const rR = colR.getBoundingClientRect();
       const csFx = fx ? getComputedStyle(fx) : null;
-      return !!csCols && csCols.columnCount === "2" && (!csFx || csFx.overflowX === "visible");
+      const twoSideBySide = rL.width > 200 && rR.width > 200 && rL.right <= rR.left + 4 && Math.abs(rL.top - rR.top) < 10;
+      return twoSideBySide && (!csFx || csFx.overflowX === "visible");
     });
     await page.emulateMedia({ media: "screen" });
     await page.setViewportSize({ width: 1180, height: 820 });
-    check(engineName, printParityOk, "A4 打印态未保持 2 栏排版或公式框残留滚动条");
+    check(engineName, printParityOk, "A4 打印态几何实测未成并排双栏或公式框残留滚动条");
+
+    // 切到 A4 打印视图并实测「导出高清图片」：验证 1640px 标准双栏高清 PNG 成功生成
+    await page.click('[data-mv-view="print"]');
+    await page.waitForTimeout(180);
+    await page.click("#btn-do-export-img");
+    await page.waitForFunction(() => !!window.__learnLastExportCanvas, null, { timeout: 15000 });
+    const exportRes = await page.evaluate(() => window.__learnLastExportCanvas);
+    check(engineName, exportRes && exportRes.width === 1640 && exportRes.height > 800 && exportRes.dataUrlLen > 15000, `A4 高清图导出尺寸或内容异常: ${JSON.stringify(exportRes)}`);
+    await page.click('[data-mv-view="scroll"]');
+    await page.waitForTimeout(120);
 
     /* 2. 活几何图 §9.3 与插件 L3 开关联动 */
     await page.goto(`${baseUrl}/courses/math105/ch9/9.3/index.html`, { waitUntil: "load" });
