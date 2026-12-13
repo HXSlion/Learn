@@ -218,11 +218,15 @@ runModelCheck({
   },
 });
 
-// 源码锚点校验：确保 scratchpad.mjs 实现了 Spec 要求的全部防误触钩子
+// 源码锚点校验：确保 scratchpad.mjs 实现了 Spec 要求的全部防误触钩子 + 真实指尖阈值不误杀
 const scratchSrc = fs.readFileSync(path.join(ROOT, "src/plugins/scratchpad.mjs"), "utf8");
 for (const token of ["touchstart", "touchmove", "gesturestart", "selectstart", "contextmenu", "isPalmTouch", "getCoalescedEvents", "clearStraySelection", "lastPenUp", "activePid"]) {
   assert(scratchSrc.includes(token), `scratchpad.mjs 缺少 Spec 必需实现锚点: ${token}`);
 }
+const palmWMatch = scratchSrc.match(/e\.width\s*>\s*(\d+)/);
+assert(palmWMatch && Number(palmWMatch[1]) >= 90, `INV-6: scratchpad.mjs 手掌宽度阈值过小 (${palmWMatch ? palmWMatch[1] : "missing"})，会误杀 40-65px iPad 真实指尖`);
+const rfSrc = fs.readFileSync(path.join(ROOT, "src/plugins/reading-flow.mjs"), "utf8");
+assert(!rfSrc.includes(".scrollIntoView("), "reading-flow.mjs 禁止使用 scrollIntoView（iPad Safari 会拉扯外层垂直滚动导致闪烁）");
 
 /* ── 2. Spec 2: 昼夜切换 View Transition 并发竞态状态机 ── */
 runModelCheck({

@@ -388,6 +388,21 @@ const HOME_CSS = `
   background:var(--lab-surface);border:1.5px dashed var(--line);
   font:800 13px var(--sans);color:var(--ink);
 }
+@keyframes binder-enter-crumb{
+  from{opacity:0;transform:translateY(-8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes binder-enter-card{
+  from{opacity:0;transform:translateY(14px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes binder-back-grid{
+  from{opacity:0;transform:translateY(-10px) scale(.99)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.binder-anim-enter .folder-crumb{animation:binder-enter-crumb 320ms var(--ease-fold) both}
+.binder-anim-enter .dossier{animation:binder-enter-card 380ms var(--ease-fold) both;animation-delay:calc(var(--bi,0) * 45ms + 50ms)}
+.binder-anim-back .folder-box{animation:binder-back-grid 340ms var(--ease-fold) both;animation-delay:calc(var(--bi,0) * 35ms)}
 .folder-grid{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(286px,1fr));
   column-gap:22px;row-gap:38px;padding-top:22px;
@@ -748,7 +763,11 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
 
     if(multi){
       var activePill=railEl.querySelector(".v-pill.is-on");
-      if(activePill && activePill.scrollIntoView) activePill.scrollIntoView({behavior:scrubbing?"auto":"smooth",inline:"center",block:"nearest"});
+      if(activePill){
+        var destL=Math.max(0,activePill.offsetLeft-(railEl.clientWidth-activePill.offsetWidth)/2);
+        if(window.__labScrollLeft) window.__labScrollLeft(railEl,destL,scrubbing?0:320);
+        else railEl.scrollLeft=destL;
+      }
       var needle=document.getElementById("vernier-needle");
       if(scale){
         scale.setAttribute("aria-valuemax",String(list.length));
@@ -764,11 +783,11 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
   }
 
   function renderDossierCards(list){
-    return '<div class="binder-grid">'+list.map(function(c){
+    return '<div class="binder-grid">'+list.map(function(c,ci){
       var fld=folderOf(c);
       var prog=readCourseProgress(c);
       var barPct=prog.doneCount>0?prog.pct:Math.round(c.readyCount/Math.max(1,c.totalCount)*100);
-      return '<a class="dossier" href="'+c.courseHref+'" data-tab="'+c.idx+' · '+c.code+' · '+fld.name+'" style="--fc:'+cMain(c)+'">'+
+      return '<a class="dossier" href="'+c.courseHref+'" data-tab="'+c.idx+' · '+c.code+' · '+fld.name+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
         '<div class="dos-top">'+
           '<div><div class="dos-en">'+c.en+'</div><h3 class="dos-name">'+c.name+'</h3></div>'+
           '<div class="dos-motif">'+c.svgMotif+'</div>'+
@@ -780,8 +799,13 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     }).join("")+'</div>';
   }
 
-  function renderBinderStage(){
+  function renderBinderStage(animDir){
     var stEl=document.getElementById("binder-stage");
+    stEl.classList.remove("binder-anim-enter","binder-anim-back");
+    if(animDir==="enter" || animDir==="back"){
+      void stEl.offsetWidth;
+      stEl.classList.add(animDir==="enter"?"binder-anim-enter":"binder-anim-back");
+    }
     var folders=allFolders();
     if(cMode==="flat"){
       stEl.innerHTML=renderDossierCards(BASE_COURSES);
@@ -806,7 +830,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     stEl.innerHTML='<div class="folder-grid">'+
       folders.map(function(f,idx){
         var list=coursesInFolder(f.id);
-        return '<button type="button" class="folder-box" data-open-folder="'+f.id+'" data-ftab="DIR 0'+(idx+1)+' // '+(f.en||"CUSTOM")+'" style="--fc:'+fCol(f)+'">'+
+        return '<button type="button" class="folder-box" data-open-folder="'+f.id+'" data-ftab="DIR 0'+(idx+1)+' // '+(f.en||"CUSTOM")+'" style="--fc:'+fCol(f)+';--bi:'+idx+'">'+
           '<div class="fb-top">'+
             '<div><h3>'+window.__labIcon("folder")+' '+f.name+'</h3><p>'+(f.desc||"自定义课程分组文件夹")+'</p></div>'+
             '<span class="fb-cnt">'+list.length+' 门课</span>'+
@@ -933,7 +957,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
   document.getElementById("btn-new-folder-c").addEventListener("click",openNewFolderModal);
   document.getElementById("binder-stage").addEventListener("click",function(e){
     if(e.target.closest && e.target.closest("#btn-new-folder-box")){openNewFolderModal();return;}
-    if(e.target.closest && e.target.closest("#btn-back-folders")){openFolderId=null;renderBinderStage();return;}
+    if(e.target.closest && e.target.closest("#btn-back-folders")){openFolderId=null;renderBinderStage("back");return;}
     var del=e.target.closest&&e.target.closest("[data-del-folder]");
     if(del){
       var did=del.getAttribute("data-del-folder");
@@ -946,7 +970,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       return;
     }
     var fb=e.target.closest&&e.target.closest("[data-open-folder]");
-    if(fb){openFolderId=fb.getAttribute("data-open-folder");renderBinderStage();}
+    if(fb){openFolderId=fb.getAttribute("data-open-folder");renderBinderStage("enter");}
   });
 
   function renderAll(){renderExhibit();renderBinderStage();}

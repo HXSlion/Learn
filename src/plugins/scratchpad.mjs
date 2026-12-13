@@ -287,9 +287,12 @@ export const SCRATCHPAD_JS = `
     }
     function isPalmTouch(e){
       if(e.pointerType!=="touch") return false;
+      /* 1. 手写笔正在落笔或提笔后 350ms 掌托静默窗内，屏蔽全部触控 */
       if(penDown || (performance.now()-lastPenUp)<350) return true;
+      /* 2. 非主触点（多指/手掌次接触点）屏蔽 */
       if(e.isPrimary===false) return true;
-      if((e.width && e.width>34) || (e.height && e.height>34)) return true;
+      /* 3. iPadOS 正常成人指尖接触直径为 40–65px，仅过滤真实大面积手掌 (>110px) */
+      if((e.width && e.width>110) || (e.height && e.height>110)) return true;
       return false;
     }
     function appendPoint(e){

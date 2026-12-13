@@ -124,9 +124,9 @@ async function runEngineSuite(engineName) {
           ...init,
         });
 
-      // 模拟 Apple Pencil 落笔 + 并发手掌宽触控
+      // 模拟 Apple Pencil 落笔 + 并发大面积手掌触控 (130px)
       cv.dispatchEvent(mk("pointerdown", { pointerId: 11, pointerType: "pen", isPrimary: true }));
-      cv.dispatchEvent(mk("pointerdown", { pointerId: 12, pointerType: "touch", width: 56, height: 56, isPrimary: false }));
+      cv.dispatchEvent(mk("pointerdown", { pointerId: 12, pointerType: "touch", width: 130, height: 130, isPrimary: false }));
       cv.dispatchEvent(mk("pointermove", { pointerId: 11, pointerType: "pen", clientX: rect.left + 140, clientY: rect.top + 110 }));
       cv.dispatchEvent(mk("pointermove", { pointerId: 11, pointerType: "pen", clientX: rect.left + 210, clientY: rect.top + 95 }));
       cv.dispatchEvent(mk("pointerup", { pointerId: 11, pointerType: "pen", clientX: rect.left + 210, clientY: rect.top + 95 }));
@@ -137,16 +137,26 @@ async function runEngineSuite(engineName) {
       const penKey = Object.keys(savedAfterPen)[0];
       const penPts = penKey && savedAfterPen[penKey][0] ? savedAfterPen[penKey][0].pts.length : 0;
 
-      // 等待 400ms 越过掌托静默窗，单指触控平移画布（不应新增笔迹）
+      // 等待 400ms 越过掌托静默窗，用真实 iPad 指尖直径 (48px) 单指平移画布（不应新增笔迹）
       await new Promise((r) => setTimeout(r, 400));
       const strokeCountBeforePan = penKey ? savedAfterPen[penKey].length : 0;
-      cv.dispatchEvent(mk("pointerdown", { pointerId: 13, pointerType: "touch", width: 10, height: 10, isPrimary: true, clientX: rect.left + 100, clientY: rect.top + 100 }));
-      cv.dispatchEvent(mk("pointermove", { pointerId: 13, pointerType: "touch", width: 10, height: 10, isPrimary: true, clientX: rect.left + 170, clientY: rect.top + 125 }));
-      cv.dispatchEvent(mk("pointerup", { pointerId: 13, pointerType: "touch", width: 10, height: 10, isPrimary: true, clientX: rect.left + 170, clientY: rect.top + 125 }));
+      cv.dispatchEvent(mk("pointerdown", { pointerId: 13, pointerType: "touch", width: 48, height: 48, isPrimary: true, clientX: rect.left + 100, clientY: rect.top + 100 }));
+      cv.dispatchEvent(mk("pointermove", { pointerId: 13, pointerType: "touch", width: 48, height: 48, isPrimary: true, clientX: rect.left + 170, clientY: rect.top + 125 }));
+      cv.dispatchEvent(mk("pointerup", { pointerId: 13, pointerType: "touch", width: 48, height: 48, isPrimary: true, clientX: rect.left + 170, clientY: rect.top + 125 }));
 
       const homeShown = wrap.querySelector("[data-scratch-home]").classList.contains("is-show");
       const savedAfterPan = JSON.parse(localStorage.getItem("learn.scratch.v1") || "{}");
       const strokeCountAfterPan = penKey && savedAfterPan[penKey] ? savedAfterPan[penKey].length : 0;
+
+      // INV-6 回归：关闭「仅笔写」后，真实 iPad 指尖 (48px) 必须能正常落墨成线！
+      pencilBtn.click();
+      cv.dispatchEvent(mk("pointerdown", { pointerId: 14, pointerType: "touch", width: 48, height: 48, isPrimary: true, clientX: rect.left + 90, clientY: rect.top + 150 }));
+      cv.dispatchEvent(mk("pointermove", { pointerId: 14, pointerType: "touch", width: 48, height: 48, isPrimary: true, clientX: rect.left + 155, clientY: rect.top + 165 }));
+      cv.dispatchEvent(mk("pointermove", { pointerId: 14, pointerType: "touch", width: 48, height: 48, isPrimary: true, clientX: rect.left + 215, clientY: rect.top + 155 }));
+      cv.dispatchEvent(mk("pointerup", { pointerId: 14, pointerType: "touch", width: 48, height: 48, isPrimary: true, clientX: rect.left + 215, clientY: rect.top + 155 }));
+      const savedAfterFingerDraw = JSON.parse(localStorage.getItem("learn.scratch.v1") || "{}");
+      const strokesAfterFinger = penKey && savedAfterFingerDraw[penKey] ? savedAfterFingerDraw[penKey] : [];
+      const fingerDrawOk = strokesAfterFinger.length === strokeCountAfterPan + 1 && strokesAfterFinger[strokesAfterFinger.length - 1].pts.length >= 3;
 
       // 连点清空 5 次，确认零文字选中
       const clr = wrap.querySelector("[data-scratch-clear]");
@@ -161,6 +171,7 @@ async function runEngineSuite(engineName) {
         penPts,
         homeShown,
         noExtraStrokeOnPan: strokeCountAfterPan === strokeCountBeforePan,
+        fingerDrawOk,
         selEmpty: selTxt === "",
       };
     });
@@ -170,8 +181,9 @@ async function runEngineSuite(engineName) {
     check(engineName, scratchRes.chipManip, "草稿纸工具按钮缺少 touch-action: manipulation");
     check(engineName, scratchRes.pencilOn, "Apple Pencil 落笔未自动开启「仅笔写」");
     check(engineName, scratchRes.penPts >= 3, `并发掌触干扰导致笔迹点异常 (${scratchRes.penPts})`);
-    check(engineName, scratchRes.homeShown, "仅笔写模式下单指未能平移画布");
+    check(engineName, scratchRes.homeShown, "仅笔写模式下真实指尖(48px)未能平移画布");
     check(engineName, scratchRes.noExtraStrokeOnPan, "仅笔写模式下单指平移误画了笔迹");
+    check(engineName, scratchRes.fingerDrawOk, "INV-6: 关闭「仅笔写」后真实指尖(48px)无法书写");
     check(engineName, scratchRes.selEmpty, "连续点击清空触发了残留文字选中");
 
     // 例题 WAAPI 跨内核折展 + 中途打断同步
@@ -194,20 +206,20 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, foldCloseOk, "例题折叠收起后状态未回正");
 
-    // 统一时间驱动平滑滚动（验证 120ms 在途，700ms 到位）
+    // 统一时间驱动平滑滚动（验证 220ms 在途不瞬移，1150ms 稳稳到位）
     const scrollCheck = await page.evaluate(async () => {
       window.scrollTo(0, 0);
       await new Promise((r) => setTimeout(r, 40));
       const a = document.querySelector('a[data-stage-target="st-pit"]') || document.querySelectorAll("a[data-stage-target]")[3];
       if (!a) return { ok: true };
       a.click();
-      await new Promise((r) => setTimeout(r, 120));
+      await new Promise((r) => setTimeout(r, 220));
       const midY = window.scrollY;
-      await new Promise((r) => setTimeout(r, 620));
+      await new Promise((r) => setTimeout(r, 980));
       const endY = window.scrollY;
-      return { ok: endY > 200 && midY < endY };
+      return { ok: endY > 200 && midY > 10 && midY < endY * 0.85 };
     });
-    check(engineName, scrollCheck.ok, "航图跳转未按平滑时间曲线滚动");
+    check(engineName, scrollCheck.ok, "航图跳转未按距离自适应柔和曲线滚动");
 
     // 昼夜连点重入安全
     const themeOk = await page.evaluate(async () => {
@@ -233,7 +245,23 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, figRes.prodOk, "活几何图正交轴拖拽读数异常");
 
-    /* 3. 手机端 (390x844) 首页 & 课程页 & 9.5 学案 零横滚 */
+    /* 3. 首页文件夹墙层级展开过渡校验 + 手机端 (390x844) 零横滚 */
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: "load" });
+    const binderAnimOk = await page.evaluate(() => {
+      const sw = document.querySelector('[data-home-view="binder"]');
+      if (sw) sw.click();
+      const openBtn = document.querySelector("[data-open-folder]");
+      if (!openBtn) return false;
+      openBtn.click();
+      const st = document.getElementById("binder-stage");
+      const entered = st && st.classList.contains("binder-anim-enter") && !!st.querySelector(".folder-crumb");
+      const backBtn = document.getElementById("btn-back-folders");
+      if (backBtn) backBtn.click();
+      const backed = st && st.classList.contains("binder-anim-back");
+      return !!(entered && backed);
+    });
+    check(engineName, binderAnimOk, "首页文件夹墙打开/返回档案盒过渡动画未生效");
+
     await page.setViewportSize({ width: 390, height: 844 });
     for (const p of ["/index.html", "/courses/math105/index.html", "/courses/math105/ch9/9.5/index.html", "/settings.html"]) {
       await page.goto(`${baseUrl}${p}`, { waitUntil: "load" });

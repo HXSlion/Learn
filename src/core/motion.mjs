@@ -527,7 +527,7 @@ export const MOTION_JS = `
     return {stop:function(){stopped=true;}};
   };
 
-  /* ── 4.5 跨内核统一时间驱动平滑滚动（Safari / Chrome 1:1 节奏，随时可被打断） ── */
+  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 640–1040ms + 柔和三次缓动，零 Safari scrollIntoView 闪烁） ── */
   var scrollRaf=0;
   function cancelLabScroll(){
     if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0;}
@@ -544,15 +544,19 @@ export const MOTION_JS = `
     var mode=getMode();
     if(mode==="off" || prefersReduced()){
       window.scrollTo(0,dest);
-      return;
+      return 0;
     }
     var startY=window.scrollY||window.pageYOffset||0;
     var delta=dest-startY;
-    if(Math.abs(delta)<2){window.scrollTo(0,dest);return;}
-    var baseDur=(opts&&opts.duration)||(mode==="gentle"?340:500);
-    var dur=Math.max(240,Math.min(680,baseDur));
+    var dist=Math.abs(delta);
+    if(dist<2){window.scrollTo(0,dest);return 0;}
+    var autoDur=mode==="gentle"
+      ? Math.round(Math.max(520,Math.min(820,420+Math.sqrt(dist)*8)))
+      : Math.round(Math.max(640,Math.min(1040,520+Math.sqrt(dist)*11)));
+    var dur=(opts&&opts.duration)?Math.max(240,Math.min(1200,opts.duration)):autoDur;
     var t0=0;
-    function ease(p){return p<0.5?16*p*p*p*p*p:1-Math.pow(-2*p+2,5)/2;}
+    /* 柔和三次缓动（峰值速度仅为五次方的 48%，起止圆润、中段不瞬移） */
+    function ease(p){return p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;}
     function step(now){
       if(!t0) t0=now;
       var p=Math.min(1,(now-t0)/dur);
@@ -561,6 +565,30 @@ export const MOTION_JS = `
       else scrollRaf=0;
     }
     scrollRaf=requestAnimationFrame(step);
+    return dur;
+  };
+  /* 仅水平滚动横轨容器（绝不调用 scrollIntoView，杜绝 iPad Safari 拉扯外层垂直滚动导致闪烁） */
+  window.__labScrollLeft=function(el, targetLeft, durMs){
+    if(!el) return;
+    var maxL=Math.max(0,el.scrollWidth-el.clientWidth);
+    var dest=Math.max(0,Math.min(maxL,Number(targetLeft)||0));
+    if(el._hScrollRaf){cancelAnimationFrame(el._hScrollRaf);el._hScrollRaf=0;}
+    if(!durMs || getMode()==="off" || prefersReduced()){
+      el.scrollLeft=dest;
+      return;
+    }
+    var startL=el.scrollLeft, delta=dest-startL;
+    if(Math.abs(delta)<2){el.scrollLeft=dest;return;}
+    var t0=0;
+    function ease(p){return 1-Math.pow(1-p,3);}
+    function tick(now){
+      if(!t0) t0=now;
+      var p=Math.min(1,(now-t0)/durMs);
+      el.scrollLeft=startL+delta*ease(p);
+      if(p<1) el._hScrollRaf=requestAnimationFrame(tick);
+      else el._hScrollRaf=0;
+    }
+    el._hScrollRaf=requestAnimationFrame(tick);
   };
 
   /* ── 5. 视口入场微浮现（快速滚底兜底不漏显） ── */

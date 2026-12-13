@@ -71,7 +71,7 @@ body.is-focus .rail{display:none!important}
 .stage-list a{
   display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;
   border:2px solid transparent;text-decoration:none;color:var(--ink2);
-  font:700 13px/1.3 var(--sans);
+  font:700 13px/1.3 var(--sans);-webkit-tap-highlight-color:transparent;touch-action:manipulation;
   transition:color var(--dur-fast),transform var(--dur-fast);
 }
 .stage-list a i{
@@ -108,6 +108,7 @@ body.is-focus .rail{display:none!important}
   display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:9px;
   border:2px solid transparent;text-decoration:none;color:var(--ink2);
   font:700 12.5px/1.2 var(--sans);white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
 }
 .mob-stage-track a i{
   width:8px;height:8px;border-radius:50%;border:2px solid var(--line);background:var(--bg);flex:0 0 auto;
@@ -208,9 +209,12 @@ export const READING_FLOW_JS = `
       });
     });
     if(deskList && deskList.__syncSlider) deskList.__syncSlider(!animateThumb);
-    if(window.innerWidth<=1180 && mobLis[idx] && mobLis[idx].scrollIntoView){
-      try{mobLis[idx].scrollIntoView({inline:"center",block:"nearest",behavior:animateThumb?"smooth":"auto"});}catch(e){}
-      if(mobList && mobList.__syncScrollFade) requestAnimationFrame(mobList.__syncScrollFade);
+    if(window.innerWidth<=1180 && mobList && mobLis[idx]){
+      var li=mobLis[idx];
+      var destL=Math.max(0,li.offsetLeft-(mobList.clientWidth-li.offsetWidth)/2);
+      if(window.__labScrollLeft) window.__labScrollLeft(mobList,destL,animateThumb?340:0);
+      else mobList.scrollLeft=destL;
+      if(mobList.__syncScrollFade) requestAnimationFrame(mobList.__syncScrollFade);
     }
   }
 
@@ -250,13 +254,14 @@ export const READING_FLOW_JS = `
     var sec=anchors[idx];
     setStage(idx,true);
     var noMotion=window.__labMotionMode && window.__labMotionMode()==="off";
-    lockUntil=performance.now()+(noMotion?120:820);
     var maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
     var offset=window.innerWidth<=1180?124:80;
     var targetY=idx===0?0:(idx===anchors.length-1?maxScroll:Math.min(maxScroll,Math.max(0,sec.getBoundingClientRect().top+window.scrollY-offset)));
+    var scrollDur=0;
     if(noMotion) window.scrollTo(0,targetY);
-    else if(window.__labScrollTo) window.__labScrollTo(targetY);
+    else if(window.__labScrollTo) scrollDur=window.__labScrollTo(targetY)||0;
     else window.scrollTo({top:targetY,behavior:"smooth"});
+    lockUntil=performance.now()+(noMotion?120:Math.max(760,scrollDur+180));
   }
   if(deskList) deskList.addEventListener("click",onStageClick);
   if(mobList) mobList.addEventListener("click",onStageClick);

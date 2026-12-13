@@ -2097,7 +2097,7 @@ body.is-focus .rail{display:none!important}
 .stage-list a{
   display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;
   border:2px solid transparent;text-decoration:none;color:var(--ink2);
-  font:700 13px/1.3 var(--sans);
+  font:700 13px/1.3 var(--sans);-webkit-tap-highlight-color:transparent;touch-action:manipulation;
   transition:color var(--dur-fast),transform var(--dur-fast);
 }
 .stage-list a i{
@@ -2134,6 +2134,7 @@ body.is-focus .rail{display:none!important}
   display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:9px;
   border:2px solid transparent;text-decoration:none;color:var(--ink2);
   font:700 12.5px/1.2 var(--sans);white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
 }
 .mob-stage-track a i{
   width:8px;height:8px;border-radius:50%;border:2px solid var(--line);background:var(--bg);flex:0 0 auto;
@@ -3761,7 +3762,7 @@ document.addEventListener("DOMContentLoaded",function(){
     return {stop:function(){stopped=true;}};
   };
 
-  /* ── 4.5 跨内核统一时间驱动平滑滚动（Safari / Chrome 1:1 节奏，随时可被打断） ── */
+  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 640–1040ms + 柔和三次缓动，零 Safari scrollIntoView 闪烁） ── */
   var scrollRaf=0;
   function cancelLabScroll(){
     if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0;}
@@ -3778,15 +3779,19 @@ document.addEventListener("DOMContentLoaded",function(){
     var mode=getMode();
     if(mode==="off" || prefersReduced()){
       window.scrollTo(0,dest);
-      return;
+      return 0;
     }
     var startY=window.scrollY||window.pageYOffset||0;
     var delta=dest-startY;
-    if(Math.abs(delta)<2){window.scrollTo(0,dest);return;}
-    var baseDur=(opts&&opts.duration)||(mode==="gentle"?340:500);
-    var dur=Math.max(240,Math.min(680,baseDur));
+    var dist=Math.abs(delta);
+    if(dist<2){window.scrollTo(0,dest);return 0;}
+    var autoDur=mode==="gentle"
+      ? Math.round(Math.max(520,Math.min(820,420+Math.sqrt(dist)*8)))
+      : Math.round(Math.max(640,Math.min(1040,520+Math.sqrt(dist)*11)));
+    var dur=(opts&&opts.duration)?Math.max(240,Math.min(1200,opts.duration)):autoDur;
     var t0=0;
-    function ease(p){return p<0.5?16*p*p*p*p*p:1-Math.pow(-2*p+2,5)/2;}
+    /* 柔和三次缓动（峰值速度仅为五次方的 48%，起止圆润、中段不瞬移） */
+    function ease(p){return p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;}
     function step(now){
       if(!t0) t0=now;
       var p=Math.min(1,(now-t0)/dur);
@@ -3795,6 +3800,30 @@ document.addEventListener("DOMContentLoaded",function(){
       else scrollRaf=0;
     }
     scrollRaf=requestAnimationFrame(step);
+    return dur;
+  };
+  /* 仅水平滚动横轨容器（绝不调用 scrollIntoView，杜绝 iPad Safari 拉扯外层垂直滚动导致闪烁） */
+  window.__labScrollLeft=function(el, targetLeft, durMs){
+    if(!el) return;
+    var maxL=Math.max(0,el.scrollWidth-el.clientWidth);
+    var dest=Math.max(0,Math.min(maxL,Number(targetLeft)||0));
+    if(el._hScrollRaf){cancelAnimationFrame(el._hScrollRaf);el._hScrollRaf=0;}
+    if(!durMs || getMode()==="off" || prefersReduced()){
+      el.scrollLeft=dest;
+      return;
+    }
+    var startL=el.scrollLeft, delta=dest-startL;
+    if(Math.abs(delta)<2){el.scrollLeft=dest;return;}
+    var t0=0;
+    function ease(p){return 1-Math.pow(1-p,3);}
+    function tick(now){
+      if(!t0) t0=now;
+      var p=Math.min(1,(now-t0)/durMs);
+      el.scrollLeft=startL+delta*ease(p);
+      if(p<1) el._hScrollRaf=requestAnimationFrame(tick);
+      else el._hScrollRaf=0;
+    }
+    el._hScrollRaf=requestAnimationFrame(tick);
   };
 
   /* ── 5. 视口入场微浮现（快速滚底兜底不漏显） ── */
@@ -4727,9 +4756,12 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     function isPalmTouch(e){
       if(e.pointerType!=="touch") return false;
+      /* 1. 手写笔正在落笔或提笔后 350ms 掌托静默窗内，屏蔽全部触控 */
       if(penDown || (performance.now()-lastPenUp)<350) return true;
+      /* 2. 非主触点（多指/手掌次接触点）屏蔽 */
       if(e.isPrimary===false) return true;
-      if((e.width && e.width>34) || (e.height && e.height>34)) return true;
+      /* 3. iPadOS 正常成人指尖接触直径为 40–65px，仅过滤真实大面积手掌 (>110px) */
+      if((e.width && e.width>110) || (e.height && e.height>110)) return true;
       return false;
     }
     function appendPoint(e){
@@ -5026,9 +5058,12 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     });
     if(deskList && deskList.__syncSlider) deskList.__syncSlider(!animateThumb);
-    if(window.innerWidth<=1180 && mobLis[idx] && mobLis[idx].scrollIntoView){
-      try{mobLis[idx].scrollIntoView({inline:"center",block:"nearest",behavior:animateThumb?"smooth":"auto"});}catch(e){}
-      if(mobList && mobList.__syncScrollFade) requestAnimationFrame(mobList.__syncScrollFade);
+    if(window.innerWidth<=1180 && mobList && mobLis[idx]){
+      var li=mobLis[idx];
+      var destL=Math.max(0,li.offsetLeft-(mobList.clientWidth-li.offsetWidth)/2);
+      if(window.__labScrollLeft) window.__labScrollLeft(mobList,destL,animateThumb?340:0);
+      else mobList.scrollLeft=destL;
+      if(mobList.__syncScrollFade) requestAnimationFrame(mobList.__syncScrollFade);
     }
   }
 
@@ -5068,13 +5103,14 @@ window.__learnIcon=window.__labIcon=(function(){
     var sec=anchors[idx];
     setStage(idx,true);
     var noMotion=window.__labMotionMode && window.__labMotionMode()==="off";
-    lockUntil=performance.now()+(noMotion?120:820);
     var maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
     var offset=window.innerWidth<=1180?124:80;
     var targetY=idx===0?0:(idx===anchors.length-1?maxScroll:Math.min(maxScroll,Math.max(0,sec.getBoundingClientRect().top+window.scrollY-offset)));
+    var scrollDur=0;
     if(noMotion) window.scrollTo(0,targetY);
-    else if(window.__labScrollTo) window.__labScrollTo(targetY);
+    else if(window.__labScrollTo) scrollDur=window.__labScrollTo(targetY)||0;
     else window.scrollTo({top:targetY,behavior:"smooth"});
+    lockUntil=performance.now()+(noMotion?120:Math.max(760,scrollDur+180));
   }
   if(deskList) deskList.addEventListener("click",onStageClick);
   if(mobList) mobList.addEventListener("click",onStageClick);
