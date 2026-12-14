@@ -344,9 +344,16 @@ async function runEngineSuite(engineName) {
       check(engineName, ok, `手机端 390px 横向溢出: ${p}`);
     }
 
-    // 设置页 12 套新主题切换校验（白昼晴空雾蓝 + 夜读松林苔夜，等待 View Transition 异步落位）
+    // 设置页 12 套新主题切换校验（白昼晴空雾蓝 + 夜读松林苔夜，轮询等待 View Transition 异步落位防慢机抖动）
     const themesOk = await page.evaluate(async () => {
-      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const waitUntil = async (fn, maxMs) => {
+        const end = performance.now() + maxMs;
+        while (performance.now() < end) {
+          if (fn()) return true;
+          await new Promise((r) => setTimeout(r, 30));
+        }
+        return fn();
+      };
       const cards = document.querySelectorAll(".pal-card");
       if (cards.length !== 12) return false;
       const mist = document.querySelector('[data-bind-day="mist"]');
@@ -354,13 +361,11 @@ async function runEngineSuite(engineName) {
       const nightBtn = document.querySelector('[data-sm="night"]');
       if (!mist || !ef || !nightBtn) return false;
       mist.click();
-      await wait(120);
-      const ok1 = document.body.getAttribute("data-palette") === "mist" && !document.body.classList.contains("xa-night");
+      const ok1 = await waitUntil(() => document.body.getAttribute("data-palette") === "mist" && !document.body.classList.contains("xa-night"), 1000);
       nightBtn.click();
-      await wait(120);
+      await waitUntil(() => document.body.classList.contains("xa-night"), 1000);
       ef.click();
-      await wait(120);
-      const ok2 = document.body.getAttribute("data-palette") === "everforest" && document.body.classList.contains("xa-night");
+      const ok2 = await waitUntil(() => document.body.getAttribute("data-palette") === "everforest" && document.body.classList.contains("xa-night"), 1000);
       return ok1 && ok2;
     });
     check(engineName, themesOk, "设置页 12 套主题渲染或新主题切换异常");
