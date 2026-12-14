@@ -530,7 +530,7 @@ dialog.cmd-dlg, dialog.fld-dlg{
 dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)}
 .cmd-in{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:2px solid var(--line);background:var(--lab-surface-2)}
 .cmd-in input{flex:1;border:0;background:transparent;color:var(--ink);font:700 15px var(--sans);outline:none}
-.cmd-list{max-height:54vh;overflow-y:auto;padding:8px}
+.cmd-list{max-height:54vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px}
 .cmd-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;text-decoration:none;color:var(--ink);font:700 13.5px var(--sans)}
 .cmd-row:hover{background:var(--primary-bg)}
 .cmd-row-l{min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -853,12 +853,14 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     document.getElementById("fld-cks").innerHTML=BASE_COURSES.map(function(c){
       return '<label class="fld-ck"><input type="checkbox" value="'+c.id+'" checked>'+c.code+' '+c.name+'</label>';
     }).join("");
-    fldDlg.showModal();
-    setTimeout(function(){document.getElementById("fld-name").focus();},40);
+    if(window.__labOpenDialog) window.__labOpenDialog(fldDlg);
+    else fldDlg.showModal();
+    setTimeout(function(){document.getElementById("fld-name").focus();},60);
   }
-  document.getElementById("close-fld").addEventListener("click",function(){fldDlg.close();});
-  document.getElementById("cancel-fld").addEventListener("click",function(){fldDlg.close();});
-  fldDlg.addEventListener("click",function(e){if(e.target===fldDlg) fldDlg.close();});
+  function closeFld(){if(window.__labCloseDialog) window.__labCloseDialog(fldDlg); else fldDlg.close();}
+  document.getElementById("close-fld").addEventListener("click",closeFld);
+  document.getElementById("cancel-fld").addEventListener("click",closeFld);
+  fldDlg.addEventListener("click",function(e){if(e.target===fldDlg) closeFld();});
   document.getElementById("fld-form").addEventListener("submit",function(e){
     e.preventDefault();
     var name=document.getElementById("fld-name").value.trim();
@@ -871,7 +873,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     activeBand=nf.id;
     if(ids[0]) activeCourseId=ids[0];
     openFolderId=nf.id;
-    fldDlg.close();
+    closeFld();
     renderAll();
     if(window.__labToast) window.__labToast("已创建文件夹「"+name+"」并同步视图 ✓");
   });
@@ -992,10 +994,16 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       return '<a class="cmd-row" href="'+h.href+'"><div class="cmd-row-l"><span>'+h.t+'</span>'+(h.sub?'<em>'+h.sub+'</em>':'')+'</div><small>'+h.course+'</small></a>';
     }).join("") || '<div style="padding:18px;text-align:center;color:var(--ink2);font-size:13.5px">没有匹配结果</div>';
   }
-  function openCmd(){cmdDlg.showModal();paintCmd(cmdIn.value);setTimeout(function(){cmdIn.focus();},40);}
+  function openCmd(){
+    if(window.__labOpenDialog) window.__labOpenDialog(cmdDlg);
+    else cmdDlg.showModal();
+    paintCmd(cmdIn.value);
+    setTimeout(function(){cmdIn.focus();},60);
+  }
+  function closeCmd(){if(window.__labCloseDialog) window.__labCloseDialog(cmdDlg); else cmdDlg.close();}
   document.getElementById("open-cmd").addEventListener("click",openCmd);
-  document.getElementById("close-cmd").addEventListener("click",function(){cmdDlg.close();});
-  cmdDlg.addEventListener("click",function(e){if(e.target===cmdDlg) cmdDlg.close();});
+  document.getElementById("close-cmd").addEventListener("click",closeCmd);
+  cmdDlg.addEventListener("click",function(e){if(e.target===cmdDlg) closeCmd();});
   cmdIn.addEventListener("input",function(){paintCmd(cmdIn.value);});
   cmdIn.addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();cmdDlg.close();}});
   cmdDlg.addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();cmdDlg.close();}});
@@ -1094,7 +1102,7 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
 </div>
 
 <!-- ⌘K 全局搜索 -->
-<dialog class="cmd-dlg" id="cmd-dlg" aria-label="全站通用搜索">
+<dialog class="cmd-dlg lab-dlg" id="cmd-dlg" aria-label="全站通用搜索">
   <div class="cmd-in">
     <span style="font:800 17px var(--round);color:var(--accent)">⌕</span>
     <input id="cmd-input" type="search" placeholder="搜课程、章节号（如 7.1 / 9.3）或关键词…" autocomplete="off">
@@ -1104,7 +1112,7 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
 </dialog>
 
 <!-- 新建自定义文件夹 -->
-<dialog class="fld-dlg" id="fld-dlg" aria-label="新建课程文件夹">
+<dialog class="fld-dlg lab-dlg" id="fld-dlg" aria-label="新建课程文件夹">
   <div class="fld-hd">
     <h3>${IC("folder")} 新建课程文件夹</h3>
     <button type="button" class="lab-btn is-ghost" id="close-fld" style="padding:4px 9px">✕</button>

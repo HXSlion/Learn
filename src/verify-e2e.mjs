@@ -277,6 +277,21 @@ async function runEngineSuite(engineName) {
     await page.click('[data-mv-view="scroll"]');
     await page.waitForTimeout(120);
 
+    // 折页工具栏底部边框防裁切校验：展开后 .ear-drawer 底边必须严格留在 .smooth-fold-in 内（≥1px 缓冲）
+    await page.click(".ear-trigger");
+    await page.waitForTimeout(420);
+    const earClipOk = await page.evaluate(() => {
+      const fold = document.querySelector(".ear-drawer-fold.is-open");
+      if (!fold) return false;
+      const inner = fold.querySelector(".smooth-fold-in");
+      const drawer = fold.querySelector(".ear-drawer");
+      if (!inner || !drawer) return false;
+      const ri = inner.getBoundingClientRect();
+      const rd = drawer.getBoundingClientRect();
+      return rd.bottom <= ri.bottom - 1 && rd.top >= ri.top;
+    });
+    check(engineName, earClipOk, "折页工具栏底边被 .smooth-fold-in 裁切");
+
     /* 2. 活几何图 §9.3 与插件 L3 开关联动 */
     await page.goto(`${baseUrl}/courses/math105/ch9/9.3/index.html`, { waitUntil: "load" });
     const figRes = await page.evaluate(() => {
@@ -305,6 +320,22 @@ async function runEngineSuite(engineName) {
       return !!(entered && backed);
     });
     check(engineName, binderAnimOk, "首页文件夹墙打开/返回档案盒过渡动画未生效");
+
+    // 首页弹窗（⌘K 全局搜索）统一动画与背景滚屏锁校验
+    const dlgLockOk = await page.evaluate(async () => {
+      const openBtn = document.getElementById("open-cmd");
+      const closeBtn = document.getElementById("close-cmd");
+      const dlg = document.getElementById("cmd-dlg");
+      if (!openBtn || !closeBtn || !dlg) return false;
+      openBtn.click();
+      await new Promise((r) => setTimeout(r, 80));
+      const locked = dlg.open && dlg.classList.contains("lab-dlg") && document.body.classList.contains("is-modal-open") && getComputedStyle(document.body).position === "fixed";
+      closeBtn.click();
+      await new Promise((r) => setTimeout(r, 280));
+      const unlocked = !dlg.open && !document.body.classList.contains("is-modal-open") && getComputedStyle(document.body).position !== "fixed";
+      return locked && unlocked;
+    });
+    check(engineName, dlgLockOk, "弹窗打开未锁定背景滚动或关闭后未干净解锁");
 
     await page.setViewportSize({ width: 390, height: 844 });
     for (const p of ["/index.html", "/courses/math105/index.html", "/courses/math105/ch9/9.5/index.html", "/settings.html"]) {

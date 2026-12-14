@@ -150,11 +150,18 @@ export const EDGE_EAR_CSS = `
 .m-composer textarea:focus{outline:none;border-color:var(--accent)}
 .m-composer-foot{display:flex;justify-content:flex-end;gap:8px}
 
-/* 剪贴板降级弹窗（离线 file:// 兜底） */
+/* 剪贴板降级弹窗（离线 file:// 兜底，带遮罩锁屏与轻浮入场） */
+.copybox-bd{
+  position:fixed;inset:0;z-index:209;background:rgba(18,16,26,.46);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  display:grid;place-items:center;padding:16px;touch-action:none;-webkit-touch-callout:none;
+  animation:lab-bd-in 240ms var(--ease-out) both;
+}
 .copybox{
-  position:fixed;inset:0;margin:auto;width:min(540px,92vw);height:fit-content;
+  width:min(540px,92vw);max-height:86vh;overflow:auto;overscroll-behavior:contain;
   background:var(--lab-surface);border:2px solid var(--line);border-radius:var(--r-lg);
-  box-shadow:var(--shadow);padding:20px;z-index:210;
+  box-shadow:var(--shadow);padding:20px;
+  animation:lab-dlg-in 280ms var(--ease-fold) both;
 }
 .copybox p{margin:0 0 10px;font-size:14px;line-height:1.75;color:var(--ink2)}
 .copybox textarea{
@@ -237,8 +244,10 @@ export const EDGE_EAR_JS = `
   }
 
   function fallbackCopyBox(text){
-    var old=document.querySelector(".copybox");
-    if(old) old.remove();
+    var old=document.querySelector(".copybox-bd");
+    if(old){old.remove();if(window.__labLockScroll) window.__labLockScroll(false);}
+    var bd=document.createElement("div");
+    bd.className="copybox-bd";
     var d=document.createElement("div");
     d.className="copybox";
     d.innerHTML='<p>浏览器限制了自动写入剪贴板，已为你全选，按 Ctrl+C 复制即可。</p>';
@@ -248,10 +257,15 @@ export const EDGE_EAR_JS = `
     foot.style.cssText="display:flex;justify-content:flex-end;margin-top:10px";
     var btn=document.createElement("button");
     btn.type="button";btn.className="lab-btn";btn.textContent="关闭";
-    btn.onclick=function(){d.remove();};
+    var closeBox=function(){bd.remove();if(window.__labLockScroll) window.__labLockScroll(false);};
+    btn.onclick=closeBox;
+    bd.addEventListener("click",function(e){if(e.target===bd) closeBox();});
+    bd.addEventListener("touchmove",function(e){if(e.target===bd) e.preventDefault();},{passive:false});
     foot.appendChild(btn);
     d.appendChild(ta);d.appendChild(foot);
-    document.body.appendChild(d);
+    bd.appendChild(d);
+    document.body.appendChild(bd);
+    if(window.__labLockScroll) window.__labLockScroll(true);
     ta.focus();ta.select();
   }
 

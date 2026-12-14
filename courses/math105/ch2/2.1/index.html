@@ -1711,8 +1711,11 @@ html.is-theme-snap *::after{
 .smooth-fold > .smooth-fold-in{
   overflow:hidden;
   min-height:0;
+  padding:0 2px;
   transform:translateZ(0);
 }
+.smooth-fold > .smooth-fold-in > :first-child{margin-top:1px}
+.smooth-fold > .smooth-fold-in > :last-child{margin-bottom:3px}
 .smooth-fold.is-open{
   grid-template-rows:1fr;
   opacity:1;
@@ -1822,6 +1825,46 @@ html.is-theme-snap *::after{
 
 .lab-toast{
   transition:opacity 200ms var(--ease-out),transform var(--dur-spring) var(--ease-spring)!important;
+}
+
+/* ══ 11. 全局弹层滚屏锁 + 纸片轻浮微磨砂进出场动画（统一覆盖全部 dialog） ══ */
+html.is-modal-open,
+body.is-modal-open{
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+}
+@keyframes lab-dlg-in{
+  from{opacity:0;transform:translateY(14px) scale(.965)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes lab-dlg-out{
+  from{opacity:1;transform:translateY(0) scale(1)}
+  to{opacity:0;transform:translateY(8px) scale(.975)}
+}
+@keyframes lab-bd-in{
+  from{background:rgba(18,16,26,0);-webkit-backdrop-filter:blur(0px);backdrop-filter:blur(0px)}
+  to{background:rgba(18,16,26,.50);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+}
+@keyframes lab-bd-out{
+  from{background:rgba(18,16,26,.50);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  to{background:rgba(18,16,26,0);-webkit-backdrop-filter:blur(0px);backdrop-filter:blur(0px)}
+}
+dialog.lab-dlg[open]{
+  animation:lab-dlg-in 300ms var(--ease-fold) both;
+  overscroll-behavior:contain;
+}
+dialog.lab-dlg[open]::backdrop{
+  background:rgba(18,16,26,.50);
+  -webkit-backdrop-filter:blur(3px);
+  backdrop-filter:blur(3px);
+  animation:lab-bd-in 260ms var(--ease-out) both;
+}
+dialog.lab-dlg.is-closing{
+  animation:lab-dlg-out 200ms var(--ease-out) both!important;
+  pointer-events:none;
+}
+dialog.lab-dlg.is-closing::backdrop{
+  animation:lab-bd-out 200ms var(--ease-out) both!important;
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -1973,11 +2016,18 @@ html.is-theme-snap *::after{
 .m-composer textarea:focus{outline:none;border-color:var(--accent)}
 .m-composer-foot{display:flex;justify-content:flex-end;gap:8px}
 
-/* 剪贴板降级弹窗（离线 file:// 兜底） */
+/* 剪贴板降级弹窗（离线 file:// 兜底，带遮罩锁屏与轻浮入场） */
+.copybox-bd{
+  position:fixed;inset:0;z-index:209;background:rgba(18,16,26,.46);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  display:grid;place-items:center;padding:16px;touch-action:none;-webkit-touch-callout:none;
+  animation:lab-bd-in 240ms var(--ease-out) both;
+}
 .copybox{
-  position:fixed;inset:0;margin:auto;width:min(540px,92vw);height:fit-content;
+  width:min(540px,92vw);max-height:86vh;overflow:auto;overscroll-behavior:contain;
   background:var(--lab-surface);border:2px solid var(--line);border-radius:var(--r-lg);
-  box-shadow:var(--shadow);padding:20px;z-index:210;
+  box-shadow:var(--shadow);padding:20px;
+  animation:lab-dlg-in 280ms var(--ease-fold) both;
 }
 .copybox p{margin:0 0 10px;font-size:14px;line-height:1.75;color:var(--ink2)}
 .copybox textarea{
@@ -2073,7 +2123,6 @@ body.pl-no-scratch .scratch-fold{display:none!important}
 
 .scratch-fold{margin-top:0}
 .scratch-fold.is-open{margin-top:14px}
-.scratch-fold > .smooth-fold-in{padding:0 1px 2px}
 .scratch-wrap{
   border:2px solid var(--line);border-radius:14px;
   overflow:hidden;box-shadow:none;background:var(--lab-surface);
@@ -2541,6 +2590,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
 .a4-img-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .a4-img-body{
   padding:14px 16px 18px;max-height:calc(90vh - 64px);overflow:auto;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   text-align:center;background:var(--bg);
 }
 .a4-img-tip{margin:0 0 10px;font:700 12.5px/1.5 var(--sans);color:var(--ink2)}
@@ -4289,6 +4339,96 @@ document.addEventListener("DOMContentLoaded",function(){
   document.addEventListener("focusout",hideTip);
   document.addEventListener("pointerdown",hideTip);
   window.addEventListener("scroll",hideTip,{passive:true,capture:true});
+
+  /* ── 9. 全局引用计数滚屏锁 + 纸感 Dialog 丝滑开关控制器（防 iPad 背景滑动穿透） ── */
+  var scrollLockCount=0, savedScrollY=0, savedPadR="";
+  window.__labLockScroll=function(lock){
+    if(lock){
+      scrollLockCount++;
+      if(scrollLockCount>1) return;
+      savedScrollY=window.scrollY||window.pageYOffset||0;
+      var sbw=Math.max(0,window.innerWidth-document.documentElement.clientWidth);
+      savedPadR=document.body.style.paddingRight||"";
+      if(sbw>0) document.body.style.paddingRight=sbw+"px";
+      document.documentElement.classList.add("is-modal-open");
+      document.body.classList.add("is-modal-open");
+      document.body.style.position="fixed";
+      document.body.style.top=(-savedScrollY)+"px";
+      document.body.style.left="0";
+      document.body.style.right="0";
+      document.body.style.width="100%";
+    }else{
+      if(scrollLockCount<=0) return;
+      scrollLockCount--;
+      if(scrollLockCount>0) return;
+      document.documentElement.classList.remove("is-modal-open");
+      document.body.classList.remove("is-modal-open");
+      document.body.style.position="";
+      document.body.style.top="";
+      document.body.style.left="";
+      document.body.style.right="";
+      document.body.style.width="";
+      document.body.style.paddingRight=savedPadR;
+      window.scrollTo(0,savedScrollY);
+    }
+  };
+
+  function wireDialogGuards(dlg){
+    if(!dlg || dlg._labDlgWired) return;
+    dlg._labDlgWired=true;
+    dlg.classList.add("lab-dlg");
+    dlg.addEventListener("cancel",function(e){
+      e.preventDefault();
+      window.__labCloseDialog(dlg);
+    });
+    dlg.addEventListener("close",function(){
+      if(dlg._labLocked){
+        dlg._labLocked=false;
+        window.__labLockScroll(false);
+      }
+      dlg._labClosing=false;
+      dlg.classList.remove("is-closing");
+    });
+    /* 阻止在遮罩空白处滑动穿透到背景学案 */
+    dlg.addEventListener("touchmove",function(e){
+      if(e.target===dlg) e.preventDefault();
+    },{passive:false});
+  }
+  window.__labOpenDialog=function(dlg){
+    if(!dlg) return;
+    wireDialogGuards(dlg);
+    dlg._labClosing=false;
+    dlg.classList.remove("is-closing");
+    if(!dlg._labLocked){
+      dlg._labLocked=true;
+      window.__labLockScroll(true);
+    }
+    if(!dlg.open){
+      if(typeof dlg.showModal==="function") dlg.showModal();
+      else dlg.setAttribute("open","");
+    }
+  };
+  window.__labCloseDialog=function(dlg){
+    if(!dlg || !dlg.open || dlg._labClosing) return;
+    var noMotion=getMode()==="off" || prefersReduced();
+    if(noMotion){
+      if(typeof dlg.close==="function") dlg.close();
+      else dlg.removeAttribute("open");
+      if(dlg._labLocked){dlg._labLocked=false;window.__labLockScroll(false);}
+      return;
+    }
+    dlg._labClosing=true;
+    dlg.classList.add("is-closing");
+    setTimeout(function(){
+      dlg.classList.remove("is-closing");
+      dlg._labClosing=false;
+      if(dlg.open){
+        if(typeof dlg.close==="function") dlg.close();
+        else dlg.removeAttribute("open");
+      }
+      if(dlg._labLocked){dlg._labLocked=false;window.__labLockScroll(false);}
+    },200);
+  };
 })();
 </script>
 <script>
@@ -4617,8 +4757,10 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   function fallbackCopyBox(text){
-    var old=document.querySelector(".copybox");
-    if(old) old.remove();
+    var old=document.querySelector(".copybox-bd");
+    if(old){old.remove();if(window.__labLockScroll) window.__labLockScroll(false);}
+    var bd=document.createElement("div");
+    bd.className="copybox-bd";
     var d=document.createElement("div");
     d.className="copybox";
     d.innerHTML='<p>浏览器限制了自动写入剪贴板，已为你全选，按 Ctrl+C 复制即可。</p>';
@@ -4628,10 +4770,15 @@ window.__learnIcon=window.__labIcon=(function(){
     foot.style.cssText="display:flex;justify-content:flex-end;margin-top:10px";
     var btn=document.createElement("button");
     btn.type="button";btn.className="lab-btn";btn.textContent="关闭";
-    btn.onclick=function(){d.remove();};
+    var closeBox=function(){bd.remove();if(window.__labLockScroll) window.__labLockScroll(false);};
+    btn.onclick=closeBox;
+    bd.addEventListener("click",function(e){if(e.target===bd) closeBox();});
+    bd.addEventListener("touchmove",function(e){if(e.target===bd) e.preventDefault();},{passive:false});
     foot.appendChild(btn);
     d.appendChild(ta);d.appendChild(foot);
-    document.body.appendChild(d);
+    bd.appendChild(d);
+    document.body.appendChild(bd);
+    if(window.__labLockScroll) window.__labLockScroll(true);
     ta.focus();ta.select();
   }
 
@@ -5564,7 +5711,7 @@ window.__learnIcon=window.__labIcon=(function(){
     if(!dlg){
       dlg=document.createElement("dialog");
       dlg.id="a4-img-dlg";
-      dlg.className="a4-img-dlg";
+      dlg.className="a4-img-dlg lab-dlg";
       dlg.innerHTML=
         '<div class="a4-img-hd">'+
           '<b>高清 A4 速记图（1640px 双栏）</b>'+
@@ -5579,8 +5726,14 @@ window.__learnIcon=window.__labIcon=(function(){
           '<img id="a4-img-preview" alt="A4 双栏速记高清图">'+
         '</div>';
       document.body.appendChild(dlg);
-      dlg.querySelector("#a4-img-close").addEventListener("click",function(){dlg.close();});
-      dlg.addEventListener("click",function(e){if(e.target===dlg) dlg.close();});
+      dlg.querySelector("#a4-img-close").addEventListener("click",function(){
+        if(window.__labCloseDialog) window.__labCloseDialog(dlg); else dlg.close();
+      });
+      dlg.addEventListener("click",function(e){
+        if(e.target===dlg){
+          if(window.__labCloseDialog) window.__labCloseDialog(dlg); else dlg.close();
+        }
+      });
     }
     var img=dlg.querySelector("#a4-img-preview");
     var dl=dlg.querySelector("#a4-img-dl");
@@ -5603,8 +5756,13 @@ window.__learnIcon=window.__labIcon=(function(){
       if(!shareFile) return;
       navigator.share({files:[shareFile],title:fileName.replace(/.png$/i,"")}).catch(function(){});
     };
-    if(typeof dlg.showModal==="function") dlg.showModal();
-    else dlg.setAttribute("open","");
+    var present=function(){
+      if(window.__labOpenDialog) window.__labOpenDialog(dlg);
+      else if(typeof dlg.showModal==="function") dlg.showModal();
+      else dlg.setAttribute("open","");
+    };
+    if(typeof img.decode==="function") img.decode().then(present).catch(present);
+    else present();
   }
 
   if(exportImgBtn){

@@ -10,7 +10,6 @@ import { IC } from "../core/icons.mjs";
 export const SCRATCHPAD_CSS = `
 .scratch-fold{margin-top:0}
 .scratch-fold.is-open{margin-top:14px}
-.scratch-fold > .smooth-fold-in{padding:0 1px 2px}
 .scratch-wrap{
   border:2px solid var(--line);border-radius:14px;
   overflow:hidden;box-shadow:none;background:var(--lab-surface);

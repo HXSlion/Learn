@@ -94,8 +94,10 @@ export const AI_COMPANION_CSS = `
 
 /* ── 无粗黑边·干净纸缘滑出抽屉 ── */
 .ask-backdrop{
-  position:fixed;inset:0;background:rgba(18,16,26,.36);z-index:110;
-  opacity:0;pointer-events:none;transition:opacity 220ms var(--ease-out);
+  position:fixed;inset:0;background:rgba(18,16,26,.40);z-index:110;
+  -webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);
+  opacity:0;pointer-events:none;transition:opacity 240ms var(--ease-out);
+  touch-action:none;-webkit-touch-callout:none;
 }
 .ask-backdrop.is-open{opacity:1;pointer-events:auto}
 
@@ -103,9 +105,9 @@ export const AI_COMPANION_CSS = `
   position:fixed;top:0;right:0;bottom:0;width:min(540px,95vw);z-index:115;
   background:var(--bg);color:var(--ink);
   border-left:2px solid var(--line);box-shadow:none;
-  display:flex;flex-direction:column;
+  display:flex;flex-direction:column;overscroll-behavior:contain;
   transform:translateX(102%);
-  transition:transform var(--dur-spring) var(--ease-spring);
+  transition:transform var(--dur-fold) var(--ease-fold);
 }
 .ask-drawer.is-open{transform:translateX(0)}
 .ask-sheet-handle{display:none}
@@ -458,12 +460,17 @@ export const AI_COMPANION_JS = `
     }
   }
 
+  var isDrawerOpen=false;
   function openAsk(slug, sessIdx){
     if(slug){
       var found=ITEMS.findIndex(function(x){return x.slug===slug;});
       if(found>=0) curItemIdx=found;
     }
     curSessIdx=sessIdx||0;
+    if(!isDrawerOpen){
+      isDrawerOpen=true;
+      if(window.__labLockScroll) window.__labLockScroll(true);
+    }
     drawer.classList.add("is-open");
     backdrop.classList.add("is-open");
     renderDrawer();
@@ -473,13 +480,17 @@ export const AI_COMPANION_JS = `
     },50);
   }
   function closeAsk(){
+    if(!isDrawerOpen) return;
+    isDrawerOpen=false;
     drawer.classList.remove("is-open");
     backdrop.classList.remove("is-open");
+    if(window.__labLockScroll) window.__labLockScroll(false);
   }
 
   document.getElementById("close-ask").addEventListener("click",closeAsk);
   backdrop.addEventListener("click",closeAsk);
-  document.addEventListener("keydown",function(e){if(e.key==="Escape") closeAsk();});
+  backdrop.addEventListener("touchmove",function(e){e.preventDefault();},{passive:false});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape" && isDrawerOpen) closeAsk();});
 
   sessBar.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-si]");

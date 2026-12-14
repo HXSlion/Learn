@@ -130,6 +130,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
 .a4-img-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .a4-img-body{
   padding:14px 16px 18px;max-height:calc(90vh - 64px);overflow:auto;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   text-align:center;background:var(--bg);
 }
 .a4-img-tip{margin:0 0 10px;font:700 12.5px/1.5 var(--sans);color:var(--ink2)}
@@ -365,7 +366,7 @@ export const MULTIVIEW_JS = `
     if(!dlg){
       dlg=document.createElement("dialog");
       dlg.id="a4-img-dlg";
-      dlg.className="a4-img-dlg";
+      dlg.className="a4-img-dlg lab-dlg";
       dlg.innerHTML=
         '<div class="a4-img-hd">'+
           '<b>高清 A4 速记图（1640px 双栏）</b>'+
@@ -380,8 +381,14 @@ export const MULTIVIEW_JS = `
           '<img id="a4-img-preview" alt="A4 双栏速记高清图">'+
         '</div>';
       document.body.appendChild(dlg);
-      dlg.querySelector("#a4-img-close").addEventListener("click",function(){dlg.close();});
-      dlg.addEventListener("click",function(e){if(e.target===dlg) dlg.close();});
+      dlg.querySelector("#a4-img-close").addEventListener("click",function(){
+        if(window.__labCloseDialog) window.__labCloseDialog(dlg); else dlg.close();
+      });
+      dlg.addEventListener("click",function(e){
+        if(e.target===dlg){
+          if(window.__labCloseDialog) window.__labCloseDialog(dlg); else dlg.close();
+        }
+      });
     }
     var img=dlg.querySelector("#a4-img-preview");
     var dl=dlg.querySelector("#a4-img-dl");
@@ -404,8 +411,13 @@ export const MULTIVIEW_JS = `
       if(!shareFile) return;
       navigator.share({files:[shareFile],title:fileName.replace(/\.png$/i,"")}).catch(function(){});
     };
-    if(typeof dlg.showModal==="function") dlg.showModal();
-    else dlg.setAttribute("open","");
+    var present=function(){
+      if(window.__labOpenDialog) window.__labOpenDialog(dlg);
+      else if(typeof dlg.showModal==="function") dlg.showModal();
+      else dlg.setAttribute("open","");
+    };
+    if(typeof img.decode==="function") img.decode().then(present).catch(present);
+    else present();
   }
 
   if(exportImgBtn){
