@@ -1721,6 +1721,43 @@ html.is-theme-snap *::after{
   opacity:1;
 }
 
+/* 5.2 紧凑小面板：原地零裁切弹浮 + 同步平滑让位（绝不用 overflow:hidden 腰斩工具栏） */
+.smooth-fold.is-pop{
+  opacity:1;
+  pointer-events:none;
+  visibility:hidden;
+  transition:grid-template-rows var(--dur-fold) var(--ease-fold),
+             margin var(--dur-fold) var(--ease-fold),
+             visibility 0ms linear var(--dur-fold);
+}
+.smooth-fold.is-pop.is-open{
+  pointer-events:auto;
+  visibility:visible;
+  transition:grid-template-rows var(--dur-fold) var(--ease-fold),
+             margin var(--dur-fold) var(--ease-fold),
+             visibility 0ms linear 0ms;
+}
+.smooth-fold.is-pop > .smooth-fold-in{
+  overflow:visible;
+  position:relative;
+  z-index:3;
+  transform:none;
+}
+.smooth-fold.is-pop > .smooth-fold-in > *{
+  opacity:0;
+  transform:translate3d(0,-8px,0) scale(.94);
+  transform-origin:top center;
+  will-change:transform,opacity;
+  transition:opacity 150ms var(--ease-out),
+             transform 190ms var(--ease-out);
+}
+.smooth-fold.is-pop.is-open > .smooth-fold-in > *{
+  opacity:1;
+  transform:translate3d(0,0,0) scale(1);
+  transition:opacity 200ms var(--ease-out) 25ms,
+             transform var(--dur-spring) var(--ease-spring) 15ms;
+}
+
 /* ══ 6. 视口入场微浮现（首屏直出，滚底兜底不漏显） ══ */
 .m-reveal{
   opacity:0;
@@ -1929,9 +1966,16 @@ dialog.lab-dlg.is-closing::backdrop{
   background:var(--primary);border-color:var(--line);color:#fff;transform:translateX(2px) scaleY(1.03);
 }
 
-/* 卡内平滑折展动作条（走 --ease-fold 临界阻尼，绝不下冲闪烁） */
+/* 卡内零裁切弹浮动作条（空间平滑让位，本体从纸耳方向完整弹出，绝不腰斩） */
 .ear-drawer-fold{margin:0}
 .ear-drawer-fold.is-open{margin:-2px 0 14px}
+.ear-drawer-fold.is-pop > .smooth-fold-in > .ear-drawer{
+  transform-origin:right top;
+  transform:translate3d(14px,-6px,0) scale(.92);
+}
+.ear-drawer-fold.is-pop.is-open > .smooth-fold-in > .ear-drawer{
+  transform:translate3d(0,0,0) scale(1);
+}
 .ear-drawer{
   display:flex;flex-wrap:wrap;align-items:center;gap:8px;
   padding:9px 11px;
@@ -1968,12 +2012,14 @@ dialog.lab-dlg.is-closing::backdrop{
   border:2px solid var(--line);border-radius:999px;
   background:var(--lab-surface);color:var(--ink);font:800 12.5px/1.1 var(--sans);
   cursor:pointer;box-shadow:2px 2px 0 var(--line);
-  opacity:0;transform:translateY(-5px) scale(.94);
+  opacity:0;transform:translateX(6px) scale(.95);
+  transition:opacity 170ms var(--ease-out),transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
+  transition-delay:0ms;
 }
-.ear-drawer-fold.is-open .ear-act{opacity:1;transform:translateY(0) scale(1)}
-.ear-drawer-fold.is-open .ear-act:nth-child(2){transition-delay:40ms}
-.ear-drawer-fold.is-open .ear-act:nth-child(3){transition-delay:80ms}
-.ear-drawer .ear-act:hover{background:var(--primary-bg);transform:translateY(-1.5px)}
+.ear-drawer-fold.is-open .ear-act{opacity:1;transform:translateX(0) scale(1)}
+.ear-drawer-fold.is-open .ear-act:nth-child(2){transition-delay:28ms}
+.ear-drawer-fold.is-open .ear-act:nth-child(3){transition-delay:56ms}
+.ear-drawer .ear-act:hover{background:var(--primary-bg);transform:translateY(-1.5px);transition-delay:0ms}
 .ear-drawer .ear-act.is-on{background:var(--primary);color:#fff}
 
 /* 页边批注栏：无批注且未打开输入框时完全折叠不占宽度 */
@@ -2748,7 +2794,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -2759,7 +2805,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </div><div class="lbl">一句话</div><p>定积分 = <strong>一个数</strong>。它是上一节那个矩形和的极限，只是 Leibniz 给它发明了一个缩写符号 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3998em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.044em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span>。<strong>符号变了，计算没变</strong>。</p></div>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -2779,7 +2825,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -2795,7 +2841,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -2815,7 +2861,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -2833,7 +2879,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -2853,7 +2899,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -2869,7 +2915,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -2889,7 +2935,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -2903,7 +2949,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -2923,7 +2969,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -2938,7 +2984,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -2958,7 +3004,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -3034,7 +3080,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -3054,7 +3100,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -3130,7 +3176,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -3150,7 +3196,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -3226,7 +3272,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -3246,7 +3292,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -3322,7 +3368,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -3342,7 +3388,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -3418,7 +3464,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -3438,7 +3484,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -3514,7 +3560,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -3534,7 +3580,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -3567,7 +3613,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -3587,7 +3633,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -3704,7 +3750,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -3724,7 +3770,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -3739,7 +3785,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -3759,7 +3805,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
@@ -3781,7 +3827,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
@@ -5882,7 +5928,7 @@ window.__learnIcon=window.__labIcon=(function(){
         '<span class="fc-stamp is-ok">✓ 记住了</span>'+
         '<span class="fc-stamp is-again">↺ 再练一次</span>'+
         '<div><div class="lbl">'+c.tag+'</div><div class="fc-q">'+c.title+'</div>'+
-          '<div class="smooth-fold fc-ans-fold"><div class="smooth-fold-in"><div class="fc-ans">'+c.ans+'</div></div></div>'+
+          '<div class="smooth-fold is-pop fc-ans-fold"><div class="smooth-fold-in"><div class="fc-ans">'+c.ans+'</div></div></div>'+
         '</div>'+
         '<div class="fc-actions">'+
           '<button type="button" class="lab-btn" data-fc="flip">翻看正解</button>'+

@@ -180,19 +180,30 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   display:flex;flex-direction:column;gap:12px;
 }
 .ms-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#ms-fold.is-pop.is-open{margin-top:2px}
+#ms-fold.is-pop > .smooth-fold-in > .ms-fold-drawer{
+  transform-origin:left top;
+  transform:translate3d(-10px,-6px,0) scale(.93);
+}
+#ms-fold.is-pop.is-open > .smooth-fold-in > .ms-fold-drawer{
+  transform:translate3d(0,0,0) scale(1);
+}
 .ms-fold-drawer{
-  display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;margin-top:8px;
+  display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;
   background:var(--lab-surface);border:2px solid var(--line);border-radius:12px;
 }
 .ms-fold-drawer .ear-act{
   padding:5px 11px;border:2px solid var(--line);border-radius:999px;
   background:var(--lab-surface-2);color:var(--ink);font:800 12px var(--sans);
   box-shadow:2px 2px 0 var(--line);cursor:pointer;
-  opacity:0;transform:translateY(-6px) scale(.92);
+  opacity:0;transform:translateX(-6px) scale(.95);
+  transition:opacity 170ms var(--ease-out),transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
+  transition-delay:0ms;
 }
-.smooth-fold.is-open .ms-fold-drawer .ear-act{opacity:1;transform:translateY(0) scale(1)}
-.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(2){transition-delay:45ms}
-.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(3){transition-delay:90ms}
+.smooth-fold.is-open .ms-fold-drawer .ear-act{opacity:1;transform:translateX(0) scale(1)}
+.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(2){transition-delay:28ms}
+.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(3){transition-delay:56ms}
+.ms-fold-drawer .ear-act:hover{transition-delay:0ms}
 .ms-stamp-badge{
   display:inline-flex;align-items:center;padding:5px 12px;border:2px solid var(--line);
   border-radius:10px;background:var(--primary);color:#fff;font:800 12.5px var(--round);
@@ -495,7 +506,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
               <button type="button" class="lab-btn" id="ms-stamp-btn">${IC("bookmark")} 测试印章回弹</button>
               <span class="ms-stamp-badge" id="ms-stamp">✓ 已掌握</span>
             </div>
-            <div class="smooth-fold" id="ms-fold">
+            <div class="smooth-fold is-pop" id="ms-fold">
               <div class="smooth-fold-in">
                 <div class="ms-fold-drawer">
                   <button type="button" class="ear-act">${IC("clipboard")} 复制给 AI</button>

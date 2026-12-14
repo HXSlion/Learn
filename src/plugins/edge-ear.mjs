@@ -63,9 +63,16 @@ export const EDGE_EAR_CSS = `
   background:var(--primary);border-color:var(--line);color:#fff;transform:translateX(2px) scaleY(1.03);
 }
 
-/* 卡内平滑折展动作条（走 --ease-fold 临界阻尼，绝不下冲闪烁） */
+/* 卡内零裁切弹浮动作条（空间平滑让位，本体从纸耳方向完整弹出，绝不腰斩） */
 .ear-drawer-fold{margin:0}
 .ear-drawer-fold.is-open{margin:-2px 0 14px}
+.ear-drawer-fold.is-pop > .smooth-fold-in > .ear-drawer{
+  transform-origin:right top;
+  transform:translate3d(14px,-6px,0) scale(.92);
+}
+.ear-drawer-fold.is-pop.is-open > .smooth-fold-in > .ear-drawer{
+  transform:translate3d(0,0,0) scale(1);
+}
 .ear-drawer{
   display:flex;flex-wrap:wrap;align-items:center;gap:8px;
   padding:9px 11px;
@@ -102,12 +109,14 @@ export const EDGE_EAR_CSS = `
   border:2px solid var(--line);border-radius:999px;
   background:var(--lab-surface);color:var(--ink);font:800 12.5px/1.1 var(--sans);
   cursor:pointer;box-shadow:2px 2px 0 var(--line);
-  opacity:0;transform:translateY(-5px) scale(.94);
+  opacity:0;transform:translateX(6px) scale(.95);
+  transition:opacity 170ms var(--ease-out),transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
+  transition-delay:0ms;
 }
-.ear-drawer-fold.is-open .ear-act{opacity:1;transform:translateY(0) scale(1)}
-.ear-drawer-fold.is-open .ear-act:nth-child(2){transition-delay:40ms}
-.ear-drawer-fold.is-open .ear-act:nth-child(3){transition-delay:80ms}
-.ear-drawer .ear-act:hover{background:var(--primary-bg);transform:translateY(-1.5px)}
+.ear-drawer-fold.is-open .ear-act{opacity:1;transform:translateX(0) scale(1)}
+.ear-drawer-fold.is-open .ear-act:nth-child(2){transition-delay:28ms}
+.ear-drawer-fold.is-open .ear-act:nth-child(3){transition-delay:56ms}
+.ear-drawer .ear-act:hover{background:var(--primary-bg);transform:translateY(-1.5px);transition-delay:0ms}
 .ear-drawer .ear-act.is-on{background:var(--primary);color:#fff}
 
 /* 页边批注栏：无批注且未打开输入框时完全折叠不占宽度 */
@@ -181,7 +190,7 @@ export function wrapWithEdgeEar(cardHtml, idx, stageAttr = "") {
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
-      <div class="smooth-fold ear-drawer-fold">
+      <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
             <button type="button" class="ear-act" data-ear-act="copy">${IC("clipboard")} 复制给 AI</button>
@@ -202,7 +211,7 @@ export function wrapWithEdgeEar(cardHtml, idx, stageAttr = "") {
     ${patched}
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
-      <div class="smooth-fold m-composer-fold">
+      <div class="smooth-fold is-pop m-composer-fold">
         <div class="smooth-fold-in">
           <form class="m-composer">
             <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>

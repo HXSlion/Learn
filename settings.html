@@ -1723,6 +1723,43 @@ html.is-theme-snap *::after{
   opacity:1;
 }
 
+/* 5.2 紧凑小面板：原地零裁切弹浮 + 同步平滑让位（绝不用 overflow:hidden 腰斩工具栏） */
+.smooth-fold.is-pop{
+  opacity:1;
+  pointer-events:none;
+  visibility:hidden;
+  transition:grid-template-rows var(--dur-fold) var(--ease-fold),
+             margin var(--dur-fold) var(--ease-fold),
+             visibility 0ms linear var(--dur-fold);
+}
+.smooth-fold.is-pop.is-open{
+  pointer-events:auto;
+  visibility:visible;
+  transition:grid-template-rows var(--dur-fold) var(--ease-fold),
+             margin var(--dur-fold) var(--ease-fold),
+             visibility 0ms linear 0ms;
+}
+.smooth-fold.is-pop > .smooth-fold-in{
+  overflow:visible;
+  position:relative;
+  z-index:3;
+  transform:none;
+}
+.smooth-fold.is-pop > .smooth-fold-in > *{
+  opacity:0;
+  transform:translate3d(0,-8px,0) scale(.94);
+  transform-origin:top center;
+  will-change:transform,opacity;
+  transition:opacity 150ms var(--ease-out),
+             transform 190ms var(--ease-out);
+}
+.smooth-fold.is-pop.is-open > .smooth-fold-in > *{
+  opacity:1;
+  transform:translate3d(0,0,0) scale(1);
+  transition:opacity 200ms var(--ease-out) 25ms,
+             transform var(--dur-spring) var(--ease-spring) 15ms;
+}
+
 /* ══ 6. 视口入场微浮现（首屏直出，滚底兜底不漏显） ══ */
 .m-reveal{
   opacity:0;
@@ -2040,19 +2077,30 @@ dialog.lab-dlg.is-closing::backdrop{
   display:flex;flex-direction:column;gap:12px;
 }
 .ms-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#ms-fold.is-pop.is-open{margin-top:2px}
+#ms-fold.is-pop > .smooth-fold-in > .ms-fold-drawer{
+  transform-origin:left top;
+  transform:translate3d(-10px,-6px,0) scale(.93);
+}
+#ms-fold.is-pop.is-open > .smooth-fold-in > .ms-fold-drawer{
+  transform:translate3d(0,0,0) scale(1);
+}
 .ms-fold-drawer{
-  display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;margin-top:8px;
+  display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;
   background:var(--lab-surface);border:2px solid var(--line);border-radius:12px;
 }
 .ms-fold-drawer .ear-act{
   padding:5px 11px;border:2px solid var(--line);border-radius:999px;
   background:var(--lab-surface-2);color:var(--ink);font:800 12px var(--sans);
   box-shadow:2px 2px 0 var(--line);cursor:pointer;
-  opacity:0;transform:translateY(-6px) scale(.92);
+  opacity:0;transform:translateX(-6px) scale(.95);
+  transition:opacity 170ms var(--ease-out),transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
+  transition-delay:0ms;
 }
-.smooth-fold.is-open .ms-fold-drawer .ear-act{opacity:1;transform:translateY(0) scale(1)}
-.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(2){transition-delay:45ms}
-.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(3){transition-delay:90ms}
+.smooth-fold.is-open .ms-fold-drawer .ear-act{opacity:1;transform:translateX(0) scale(1)}
+.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(2){transition-delay:28ms}
+.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(3){transition-delay:56ms}
+.ms-fold-drawer .ear-act:hover{transition-delay:0ms}
 .ms-stamp-badge{
   display:inline-flex;align-items:center;padding:5px 12px;border:2px solid var(--line);
   border-radius:10px;background:var(--primary);color:#fff;font:800 12.5px var(--round);
@@ -2474,7 +2522,7 @@ dialog.lab-dlg.is-closing::backdrop{
               <button type="button" class="lab-btn" id="ms-stamp-btn"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/></svg> 测试印章回弹</button>
               <span class="ms-stamp-badge" id="ms-stamp">✓ 已掌握</span>
             </div>
-            <div class="smooth-fold" id="ms-fold">
+            <div class="smooth-fold is-pop" id="ms-fold">
               <div class="smooth-fold-in">
                 <div class="ms-fold-drawer">
                   <button type="button" class="ear-act"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>

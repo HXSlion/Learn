@@ -515,7 +515,7 @@ export const MULTIVIEW_JS = `
         '<span class="fc-stamp is-ok">✓ 记住了</span>'+
         '<span class="fc-stamp is-again">↺ 再练一次</span>'+
         '<div><div class="lbl">'+c.tag+'</div><div class="fc-q">'+c.title+'</div>'+
-          '<div class="smooth-fold fc-ans-fold"><div class="smooth-fold-in"><div class="fc-ans">'+c.ans+'</div></div></div>'+
+          '<div class="smooth-fold is-pop fc-ans-fold"><div class="smooth-fold-in"><div class="fc-ans">'+c.ans+'</div></div></div>'+
         '</div>'+
         '<div class="fc-actions">'+
           '<button type="button" class="lab-btn" data-fc="flip">翻看正解</button>'+

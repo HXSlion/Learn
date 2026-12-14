@@ -237,9 +237,15 @@ assert(mvSrc.includes("@page{") && mvSrc.includes("overflow:visible!important"),
 assert(!mvSrc.includes('class="a4-foot"'), "multiview-print.mjs 不得输出无意义 .a4-foot 页脚（会造成单页 A4 溢出空第 2 页）");
 assert(fs.existsSync(path.join(ROOT, "styleguide/vendor/html2canvas.min.js")), "缺少离线图片导出依赖 styleguide/vendor/html2canvas.min.js");
 const motionSrc = fs.readFileSync(path.join(ROOT, "src/core/motion.mjs"), "utf8");
-for (const tok of ["__labLockScroll", "__labOpenDialog", "__labCloseDialog", "lab-dlg-in", "lab-dlg-out", ".smooth-fold > .smooth-fold-in > :last-child"]) {
+for (const tok of ["__labLockScroll", "__labOpenDialog", "__labCloseDialog", "lab-dlg-in", "lab-dlg-out", ".smooth-fold > .smooth-fold-in > :last-child", ".smooth-fold.is-pop > .smooth-fold-in"]) {
   assert(motionSrc.includes(tok), `motion.mjs 缺少全局弹层锁屏/动效或折展防裁切锚点: ${tok}`);
 }
+const earSrc = fs.readFileSync(path.join(ROOT, "src/plugins/edge-ear.mjs"), "utf8");
+const setSrc = fs.readFileSync(path.join(ROOT, "src/pages/settings-page.mjs"), "utf8");
+assert(earSrc.includes("smooth-fold is-pop ear-drawer-fold") && earSrc.includes("smooth-fold is-pop m-composer-fold"), "edge-ear.mjs 紧凑面板必须使用 .smooth-fold.is-pop 防弹出裁切");
+assert(setSrc.includes('class="smooth-fold is-pop" id="ms-fold"'), "settings-page.mjs 动效预览工具栏必须与主站一致使用 .smooth-fold.is-pop");
+assert(mvSrc.includes("smooth-fold is-pop fc-ans-fold"), "multiview-print.mjs 闪卡答案区必须使用 .smooth-fold.is-pop");
+assert(!scratchSrc.includes("is-pop scratch-fold"), "scratchpad.mjs 高画板不得启用 is-pop，防止展开瞬时压住下方正文");
 assert(mvSrc.includes("__labOpenDialog") && mvSrc.includes("__labCloseDialog"), "multiview-print.mjs 高清预览弹层必须走 __labOpenDialog / __labCloseDialog");
 const homeSrc = fs.readFileSync(path.join(ROOT, "src/pages/home-page.mjs"), "utf8");
 assert(homeSrc.includes("__labOpenDialog") && homeSrc.includes("__labCloseDialog"), "home-page.mjs 弹层必须走 __labOpenDialog / __labCloseDialog");

@@ -277,10 +277,24 @@ async function runEngineSuite(engineName) {
     await page.click('[data-mv-view="scroll"]');
     await page.waitForTimeout(120);
 
-    // 折页工具栏底部边框防裁切校验：展开后 .ear-drawer 底边必须严格留在 .smooth-fold-in 内（≥1px 缓冲）
+    // 折页工具栏零裁切弹浮与闭合塌缩校验（覆盖闭态 0px、展开中段零腰斩、静息态完整、再次收起归零）
+    const earClosed0 = await page.evaluate(() => {
+      const f = document.querySelector(".ear-drawer-fold");
+      return !!f && f.getBoundingClientRect().height < 1 && getComputedStyle(f).visibility === "hidden";
+    });
     await page.click(".ear-trigger");
+    await page.waitForTimeout(70);
+    const earMidOk = await page.evaluate(() => {
+      const fold = document.querySelector(".ear-drawer-fold.is-open");
+      const inner = fold && fold.querySelector(".smooth-fold-in");
+      const drawer = fold && fold.querySelector(".ear-drawer");
+      if (!inner || !drawer) return false;
+      const ov = getComputedStyle(inner).overflowY;
+      const rd = drawer.getBoundingClientRect();
+      return ov === "visible" && rd.height >= 36;
+    });
     await page.waitForTimeout(420);
-    const earClipOk = await page.evaluate(() => {
+    const earRestOk = await page.evaluate(() => {
       const fold = document.querySelector(".ear-drawer-fold.is-open");
       if (!fold) return false;
       const inner = fold.querySelector(".smooth-fold-in");
@@ -288,9 +302,15 @@ async function runEngineSuite(engineName) {
       if (!inner || !drawer) return false;
       const ri = inner.getBoundingClientRect();
       const rd = drawer.getBoundingClientRect();
-      return rd.bottom <= ri.bottom - 1 && rd.top >= ri.top;
+      return rd.bottom <= ri.bottom - 1 && rd.top >= ri.top && parseFloat(getComputedStyle(drawer).opacity) > 0.99;
     });
-    check(engineName, earClipOk, "折页工具栏底边被 .smooth-fold-in 裁切");
+    await page.click(".ear-trigger");
+    await page.waitForTimeout(440);
+    const earReclosedOk = await page.evaluate(() => {
+      const f = document.querySelector(".ear-drawer-fold");
+      return !!f && !f.classList.contains("is-open") && f.getBoundingClientRect().height < 1 && getComputedStyle(f).visibility === "hidden";
+    });
+    check(engineName, earClosed0 && earMidOk && earRestOk && earReclosedOk, `折页工具栏零裁切弹浮校验失败: closed0=${earClosed0}, mid=${earMidOk}, rest=${earRestOk}, reclosed=${earReclosedOk}`);
 
     /* 2. 活几何图 §9.3 与插件 L3 开关联动 */
     await page.goto(`${baseUrl}/courses/math105/ch9/9.3/index.html`, { waitUntil: "load" });

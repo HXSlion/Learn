@@ -173,6 +173,43 @@ html.is-theme-snap *::after{
   opacity:1;
 }
 
+/* 5.2 紧凑小面板：原地零裁切弹浮 + 同步平滑让位（绝不用 overflow:hidden 腰斩工具栏） */
+.smooth-fold.is-pop{
+  opacity:1;
+  pointer-events:none;
+  visibility:hidden;
+  transition:grid-template-rows var(--dur-fold) var(--ease-fold),
+             margin var(--dur-fold) var(--ease-fold),
+             visibility 0ms linear var(--dur-fold);
+}
+.smooth-fold.is-pop.is-open{
+  pointer-events:auto;
+  visibility:visible;
+  transition:grid-template-rows var(--dur-fold) var(--ease-fold),
+             margin var(--dur-fold) var(--ease-fold),
+             visibility 0ms linear 0ms;
+}
+.smooth-fold.is-pop > .smooth-fold-in{
+  overflow:visible;
+  position:relative;
+  z-index:3;
+  transform:none;
+}
+.smooth-fold.is-pop > .smooth-fold-in > *{
+  opacity:0;
+  transform:translate3d(0,-8px,0) scale(.94);
+  transform-origin:top center;
+  will-change:transform,opacity;
+  transition:opacity 150ms var(--ease-out),
+             transform 190ms var(--ease-out);
+}
+.smooth-fold.is-pop.is-open > .smooth-fold-in > *{
+  opacity:1;
+  transform:translate3d(0,0,0) scale(1);
+  transition:opacity 200ms var(--ease-out) 25ms,
+             transform var(--dur-spring) var(--ease-spring) 15ms;
+}
+
 /* ══ 6. 视口入场微浮现（首屏直出，滚底兜底不漏显） ══ */
 .m-reveal{
   opacity:0;
