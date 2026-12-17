@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import katex from "katex";
 import { siteTopbar } from "./core/chrome.mjs";
+import { GLOBAL_SEARCH_CSS, siteSearchMount } from "./core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "./core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "./core/theme.mjs";
 
@@ -247,11 +248,12 @@ function render(raw) {
   return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     "<title>" + esc(data.title) + " · " + esc(a.section || "") + "</title>" +
-    "<style>" + KATEX_CSS + "</style><style>" + CSS + "</style><style>" + MOTION_CSS + "</style><style>" + PAGE_CSS + "</style>" +
-    '</head><body class="xa has-topbar">' + EARLY_HYDRATE_SCRIPT +
+    "<style>" + KATEX_CSS + "</style><style>" + CSS + "</style><style>" + MOTION_CSS + "</style><style>" + GLOBAL_SEARCH_CSS + "</style><style>" + PAGE_CSS + "</style>" +
+    '</head><body class="xa has-topbar" data-rel="../../../../../">' + EARLY_HYDRATE_SCRIPT +
     siteTopbar({ rel: "../../../../../", ctx: "AI 伴读 · §" + (a.section || "") }) +
     '<div class="ask-shell">' + switcher +
     '<div class="ask">' + panels + "</div></div>" +
+    siteSearchMount("../../../../../") +
     '<script>document.addEventListener("DOMContentLoaded",function(){var d=document.documentElement.scrollWidth-window.innerWidth;if(d>1)document.body.setAttribute("data-doc-overflow",d);});</script>' +
     "<script>" + MOTION_JS + "</script><script>" + THEME_RUNTIME_JS + "</script>" +
     SMOOTH_JS + CONV_JS + "</body></html>";

@@ -8,6 +8,7 @@
 
 import { IC } from "../core/icons.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
+import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { LIVING_CANVAS_JS } from "../core/living-canvas.mjs";
@@ -503,7 +504,18 @@ const HOME_CSS = `
 .dos-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1.5px solid var(--line-hair);font:800 12.5px var(--sans);color:var(--accent)}
 .dos-foot small{font-weight:700;color:var(--ink2)}
 
-/* ── 快捷入口行（直达考前冲刺 / 设置 / 插件指南） ── */
+/* ── 跨课到期复盘条 + 快捷入口行 ── */
+.home-review-bar{
+  display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-top:18px;padding:13px 18px;border:2px solid var(--line);border-radius:16px;
+  background:var(--lab-surface);box-shadow:3px 3px 0 var(--line);
+}
+.home-review-bar.is-show{display:flex}
+.hrb-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:700 13.5px var(--sans);color:var(--ink)}
+.hrb-badge{
+  font:800 11.5px/1 var(--sans);padding:5px 9px;border-radius:999px;
+  background:var(--primary);color:#fff;border:1.5px solid var(--line);
+}
 .home-quick{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;
   margin-top:20px;
@@ -981,35 +993,23 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
   document.addEventListener("lab:theme",renderAll);
   try{if(localStorage.getItem(VIEW_KEY)==="c") setView("c",false);}catch(e){}
 
-  /* ── ⌘K 全局搜索弹层 ── */
-  var cmdDlg=document.getElementById("cmd-dlg");
-  var cmdIn=document.getElementById("cmd-input");
-  var cmdList=document.getElementById("cmd-list");
-  function paintCmd(q){
-    var s=String(q||"").trim().toLowerCase();
-    var hits=SEARCH.filter(function(x){
-      return !s || (x.t+" "+(x.sub||"")+" "+(x.kw||"")+" "+x.course+" "+(x.kind||"")).toLowerCase().indexOf(s)>=0;
-    });
-    cmdList.innerHTML=hits.slice(0,28).map(function(h){
-      return '<a class="cmd-row" href="'+h.href+'"><div class="cmd-row-l"><span>'+h.t+'</span>'+(h.sub?'<em>'+h.sub+'</em>':'')+'</div><small>'+h.course+'</small></a>';
-    }).join("") || '<div style="padding:18px;text-align:center;color:var(--ink2);font-size:13.5px">没有匹配结果</div>';
+  /* ── 跨课 FSRS 到期复盘提醒条 ── */
+  function syncHomeReviewBar(){
+    var bar=document.getElementById("home-review-bar");
+    var txt=document.getElementById("hrb-txt");
+    var badge=document.getElementById("hrb-badge");
+    if(!bar || !window.LearnStore || !window.LearnStore.getLedgerStats) return;
+    var st=window.LearnStore.getLedgerStats();
+    if(st.dueNow>0 || st.pit>0 || st.fuzzy>0){
+      bar.classList.add("is-show");
+      if(badge) badge.textContent=st.dueNow>0?("到期 "+st.dueNow+" 题"):("待巩固 "+(st.pit+st.fuzzy)+" 题");
+      if(txt) txt.textContent="跨课薄弱点账本：踩坑 "+st.pit+" 题 · 再刷 "+st.fuzzy+" 题 · 已掌握 "+st.ok+" 题";
+    }else{
+      bar.classList.remove("is-show");
+    }
   }
-  function openCmd(){
-    if(window.__labOpenDialog) window.__labOpenDialog(cmdDlg);
-    else cmdDlg.showModal();
-    paintCmd(cmdIn.value);
-    setTimeout(function(){cmdIn.focus();},60);
-  }
-  function closeCmd(){if(window.__labCloseDialog) window.__labCloseDialog(cmdDlg); else cmdDlg.close();}
-  document.getElementById("open-cmd").addEventListener("click",openCmd);
-  document.getElementById("close-cmd").addEventListener("click",closeCmd);
-  cmdDlg.addEventListener("click",function(e){if(e.target===cmdDlg) closeCmd();});
-  cmdIn.addEventListener("input",function(){paintCmd(cmdIn.value);});
-  cmdIn.addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();cmdDlg.close();}});
-  cmdDlg.addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();cmdDlg.close();}});
-  window.addEventListener("keydown",function(e){
-    if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==="k"){e.preventDefault();openCmd();}
-  });
+  syncHomeReviewBar();
+  document.addEventListener("learn:ledger",syncHomeReviewBar);
 })();
 `;
 
@@ -1020,8 +1020,9 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
+<style>${GLOBAL_SEARCH_CSS}</style>
 <style>${HOME_CSS}</style>
-</head><body class="xa has-topbar">${EARLY_HYDRATE_SCRIPT}
+</head><body class="xa has-topbar" data-rel="">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: "", ctx: "多课程空间" })}
 <div class="home-wrap">
   <div class="home-frame">
@@ -1035,7 +1036,7 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
         <button type="button" data-view="c" role="tab" aria-selected="false">▤ 文件夹墙</button>
       </div>
       <div class="hf-right-tools">
-        <button type="button" class="hf-search-btn" id="open-cmd"><span class="hf-s-full">⌕ 全局搜索</span><span class="hf-s-short">⌕ 搜索</span><kbd>⌘K</kbd></button>
+        <button type="button" class="hf-search-btn" id="open-cmd" data-open-search><span class="hf-s-full">${IC("search")} 全局深搜</span><span class="hf-s-short">${IC("search")} 搜索</span><kbd>⌘K</kbd></button>
       </div>
     </div>
 
@@ -1093,23 +1094,22 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
     </section>
   </div>
 
+  <!-- 到期复盘提醒条（有待复盘题时自动显示） -->
+  <div class="home-review-bar" id="home-review-bar" role="region" aria-label="今日到期复盘提醒">
+    <div class="hrb-l">
+      <span class="hrb-badge" id="hrb-badge">到期 0 题</span>
+      <span id="hrb-txt">跨课薄弱点账本已同步</span>
+    </div>
+    <a class="lab-btn is-accent" href="review.html" style="padding:6px 13px;font-size:12.5px">立即进入复盘台 →</a>
+  </div>
+
   <!-- 快捷入口 -->
   <div class="home-quick">
+    <a class="hq-card" href="review.html"><div class="hq-meta"><b>${IC("target")} 薄弱点与间隔复盘台</b><small>跨课错因诊断 · 间隔重刷队列 · A4 错题急救单</small></div><span class="hq-arr">→</span></a>
     ${firstExam ? `<a class="hq-card" href="${firstExam}"><div class="hq-meta"><b>${IC("zap")} 第 7 章考前冲刺</b><small>公式拆雷 · 两步决策树 · 5 秒判型</small></div><span class="hq-arr">→</span></a>` : ""}
-    <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、排版与插件</b><small>12 套护眼配色、字号栏宽与 7 款学习插件</small></div><span class="hq-arr">→</span></a>
-    <a class="hq-card" href="plugin-guide.html"><div class="hq-meta"><b>${IC("puzzle")} 插件分级与说明</b><small>查看各层插件能力边界与离线说明</small></div><span class="hq-arr">→</span></a>
+    <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、排版与插件</b><small>12 套护眼配色、BYOK 模型直连与 7 款学习插件</small></div><span class="hq-arr">→</span></a>
   </div>
 </div>
-
-<!-- ⌘K 全局搜索 -->
-<dialog class="cmd-dlg lab-dlg" id="cmd-dlg" aria-label="全站通用搜索">
-  <div class="cmd-in">
-    <span style="font:800 17px var(--round);color:var(--accent)">⌕</span>
-    <input id="cmd-input" type="search" placeholder="搜课程、章节号（如 7.1 / 9.3）或关键词…" autocomplete="off">
-    <button type="button" class="lab-btn is-ghost" id="close-cmd" style="padding:4px 9px">Esc</button>
-  </div>
-  <div class="cmd-list" id="cmd-list"></div>
-</dialog>
 
 <!-- 新建自定义文件夹 -->
 <dialog class="fld-dlg lab-dlg" id="fld-dlg" aria-label="新建课程文件夹">
@@ -1133,6 +1133,7 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
   </form>
 </dialog>
 
+${siteSearchMount("")}
 ${probesHtml}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>

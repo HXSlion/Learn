@@ -6,8 +6,10 @@
    ============================================================ */
 
 import { IC } from "../core/icons.mjs";
-import { EYE_PALETTES, PLUGINS_REGISTRY } from "../core/store.mjs";
+import { EYE_PALETTES, PLUGINS_REGISTRY, AI_BYOK_PRESETS } from "../core/store.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
+import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
+import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 
@@ -621,6 +623,48 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 
           <div class="ai-pv-box" id="ai-pv-box"></div>
         </article>
+
+        <article class="set-card">
+          <div class="set-card-hd">
+            <div>
+              <h2>${IC("key")} 本地直连模型（BYOK · 可选）</h2>
+              <p>供未来 CS 代码走查、推导批改与实时变式题使用；不填也能 100% 离线使用全部基础功能。</p>
+            </div>
+            <button type="button" class="lab-btn is-accent" id="btn-byok-test">${IC("zap")} 测试连通性</button>
+          </div>
+
+          <div class="sw-row">
+            <div><b>启用本地直连 AI</b><small>关闭时全部判题与伴读自动走离线自检与复制模式</small></div>
+            <button type="button" class="sw-btn" role="switch" id="byok-enabled" aria-checked="false"></button>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-row-l"><b>服务商预设</b></div>
+            <div class="pill-group" id="byok-presets">
+              ${AI_BYOK_PRESETS.map((p) => `<button type="button" class="opt-pill" data-bp="${p.id}">${p.name}</button>`).join("")}
+            </div>
+          </div>
+
+          <div class="ai-field">
+            <label for="byok-url">接口地址（OpenAI 兼容 Base URL）</label>
+            <input type="url" id="byok-url" placeholder="https://api.deepseek.com/v1" autocomplete="off">
+          </div>
+
+          <div class="ai-field">
+            <label for="byok-model">模型名称</label>
+            <input type="text" id="byok-model" placeholder="deepseek-chat" autocomplete="off">
+          </div>
+
+          <div class="ai-field">
+            <label for="byok-key">API Key（仅存本机浏览器 localStorage，绝不上传，备份时自动脱敏）</label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="password" id="byok-key" style="flex:1" placeholder="sk-..." autocomplete="off">
+              <button type="button" class="lab-btn is-ghost" id="btn-byok-eye" style="padding:7px 11px;font-size:12px">显示</button>
+            </div>
+          </div>
+
+          <div id="byok-status" style="font:700 12.5px var(--sans);color:var(--ink2)">状态：未测试（未启用时保持纯离线）</div>
+        </article>
       </section>
 
       <!-- 6. 数据备份 -->
@@ -1028,28 +1072,96 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     if(window.__learnToast) window.__learnToast("已恢复默认模板");
   });
 
+  var BYOK_PRESETS=${JSON.stringify(AI_BYOK_PRESETS)};
+  function renderByokUI(){
+    var b=store.getAiByok();
+    var enBtn=document.getElementById("byok-enabled");
+    if(enBtn) enBtn.setAttribute("aria-checked",b.enabled?"true":"false");
+    document.querySelectorAll("#byok-presets [data-bp]").forEach(function(btn){
+      btn.classList.toggle("is-on",btn.getAttribute("data-bp")===b.provider);
+    });
+    var u=document.getElementById("byok-url"), m=document.getElementById("byok-model"), k=document.getElementById("byok-key");
+    if(u && document.activeElement!==u) u.value=b.baseUrl||"";
+    if(m && document.activeElement!==m) m.value=b.model||"";
+    if(k && document.activeElement!==k) k.value=b.apiKey||"";
+  }
+  document.getElementById("byok-enabled").addEventListener("click",function(){
+    var b=store.getAiByok();
+    store.setAiByok({enabled:!b.enabled});
+    renderByokUI();
+  });
+  document.getElementById("byok-presets").addEventListener("click",function(e){
+    var btn=e.target.closest&&e.target.closest("[data-bp]");
+    if(!btn) return;
+    var pid=btn.getAttribute("data-bp");
+    var p=BYOK_PRESETS.find(function(x){return x.id===pid;});
+    if(!p) return;
+    var patch={provider:pid};
+    if(p.baseUrl) patch.baseUrl=p.baseUrl;
+    if(p.model) patch.model=p.model;
+    store.setAiByok(patch);
+    renderByokUI();
+    if(window.__learnToast) window.__learnToast("已切换接口预设："+p.name);
+  });
+  ["byok-url","byok-model","byok-key"].forEach(function(id){
+    document.getElementById(id).addEventListener("input",function(){
+      store.setAiByok({
+        baseUrl:document.getElementById("byok-url").value.trim(),
+        model:document.getElementById("byok-model").value.trim(),
+        apiKey:document.getElementById("byok-key").value.trim()
+      });
+    });
+  });
+  document.getElementById("btn-byok-eye").addEventListener("click",function(e){
+    var k=document.getElementById("byok-key");
+    var isPw=k.type==="password";
+    k.type=isPw?"text":"password";
+    e.currentTarget.textContent=isPw?"隐藏":"显示";
+  });
+  document.getElementById("btn-byok-test").addEventListener("click",function(){
+    var stEl=document.getElementById("byok-status");
+    if(!window.LearnAI){stEl.textContent="状态：客户端模块未加载";return;}
+    var cfg={
+      baseUrl:document.getElementById("byok-url").value.trim(),
+      model:document.getElementById("byok-model").value.trim(),
+      apiKey:document.getElementById("byok-key").value.trim()
+    };
+    stEl.textContent="状态：正在向 "+cfg.model+" 发送连通测试…";
+    stEl.style.color="var(--ink2)";
+    window.LearnAI.testConnection(cfg).then(function(r){
+      stEl.textContent="状态：连通成功（"+r.model+" · "+r.ms+" ms）";
+      stEl.style.color="var(--accent)";
+      if(window.__learnToast) window.__learnToast("BYOK 接口连通成功");
+    }).catch(function(err){
+      stEl.textContent="状态：连接失败（"+(err&&err.message?err.message:"请检查网络、CORS 或 Key")+"）";
+      stEl.style.color="var(--xa-mark)";
+    });
+  });
+
   /* 6. 数据备份 */
   function buildSnapshot(){
     return {
-      schema:"learn.preferences.v1",
+      schema:"learn.preferences.v2",
       exportedAt:new Date().toISOString(),
       theme:{mode:api.getMode(),dayDefault:api.getDayDefault(),nightDefault:api.getNightDefault()},
       reading:api.getReading(),
       motion:{mode:window.__labMotionMode(),prefs:window.__labMotionPrefs()},
       plugins:store.getPlugins(),
-      ai:{model:store.getAiModel(),copyCfg:store.getCopyCfg()}
+      ai:{model:store.getAiModel(),copyCfg:store.getCopyCfg(),byok:store.getAiByokSafe()},
+      ledger:store.getLedger()
     };
   }
   function renderDataSnapshot(){
     var s=buildSnapshot();
     var onPl=Object.keys(s.plugins).filter(function(k){return s.plugins[k];}).length;
+    var ls=store.getLedgerStats();
     var items=[
       ["白昼主题",api.find(s.theme.dayDefault).name],
       ["夜读主题",api.find(s.theme.nightDefault).name],
       ["阅读排版",s.reading.fs+" / "+s.reading.w+" / "+s.reading.lh],
       ["动效强度",s.motion.mode==="snappy"?"灵动":(s.motion.mode==="gentle"?"柔和":"无动效")],
       ["已开插件",onPl+" / 7 款"],
-      ["默认模型",s.ai.model]
+      ["薄弱点账本",ls.total+" 题（到期 "+ls.dueNow+"）"]
     ];
     document.getElementById("data-kv-grid").innerHTML=items.map(function(kv){
       return '<div class="data-kv"><span>'+kv[0]+'</span><b>'+kv[1]+'</b></div>';
@@ -1071,7 +1183,12 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         if(o.motion.prefs && window.__labSetMotionPref){["radial","reveal","ribbon"].forEach(function(k){if(typeof o.motion.prefs[k]==="boolean") window.__labSetMotionPref(k,o.motion.prefs[k]);});}
       }
       if(o.plugins) store.setPlugins(o.plugins);
-      if(o.ai){if(o.ai.model) store.setAiModel(o.ai.model);if(o.ai.copyCfg) store.setCopyCfg(o.ai.copyCfg);}
+      if(o.ai){
+        if(o.ai.model) store.setAiModel(o.ai.model);
+        if(o.ai.copyCfg) store.setCopyCfg(o.ai.copyCfg);
+        if(o.ai.byok) store.setAiByok({enabled:!!o.ai.byok.enabled,provider:o.ai.byok.provider||"deepseek",baseUrl:o.ai.byok.baseUrl||"",model:o.ai.byok.model||""});
+      }
+      if(o.ledger && store.importLedger) store.importLedger(o.ledger);
       renderAll();
       if(window.__learnToast) window.__learnToast("已恢复全部配置");
     }catch(err){if(window.__learnToast) window.__learnToast("JSON 格式有误");}
@@ -1100,7 +1217,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   });
 
   function renderAll(){
-    renderThemeUI();renderReadingUI();renderMotionUI();renderPluginsUI();renderAiUI();renderDataSnapshot();
+    renderThemeUI();renderReadingUI();renderMotionUI();renderPluginsUI();renderAiUI();renderByokUI();renderDataSnapshot();
   }
   renderAll();
 })();
@@ -1115,15 +1232,18 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
+<style>${GLOBAL_SEARCH_CSS}</style>
 <style>${pageCss}</style>
 </head>
-<body class="xa has-topbar">
+<body class="xa has-topbar" data-rel="">
 ${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: "", ctx: "设置中心", active: "settings" })}
 ${body}
+${siteSearchMount("")}
 ${docOverflowScript}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>
+<script>${AI_CLIENT_RUNTIME_JS}</script>
 <script>${pageJs}</script>
 </body>
 </html>`;

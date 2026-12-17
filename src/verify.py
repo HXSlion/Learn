@@ -113,7 +113,7 @@ def main():
     pages.extend(sorted(glob.glob(os.path.join(ROOT, 'courses/*/exam-*.html'))))
     pages.extend(sorted(glob.glob(os.path.join(ROOT, 'courses/*/*/*/ask/*.html'))))
     pages.append(os.path.join(ROOT, 'index.html'))
-    for extra in ('settings.html', 'plugin-guide.html', os.path.join('design', 'playground', 'index.html')):
+    for extra in ('review.html', 'settings.html', 'plugin-guide.html', os.path.join('design', 'playground', 'index.html')):
         ep = os.path.join(ROOT, extra)
         if os.path.exists(ep):
             pages.append(ep)

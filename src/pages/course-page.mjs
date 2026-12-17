@@ -8,6 +8,7 @@
 
 import { IC } from "../core/icons.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
+import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { PLUGINS_REGISTRY } from "../core/store.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
@@ -821,6 +822,12 @@ export function buildCoursePage({
   window.addEventListener("resize",function(){renderVerticalMap(getDoneMap());});
   canvasCtrl=createLivingMathCanvas(document.getElementById("ah-canvas"),function(){return {course:COURSE};});
   renderAll();
+  (function syncCourseReviewBadge(){
+    var b=document.getElementById("cp-rev-badge");
+    if(!b || !window.LearnStore || !window.LearnStore.getLedgerStats) return;
+    var st=window.LearnStore.getLedgerStats(COURSE.id);
+    b.textContent=st.dueNow>0?("到期 "+st.dueNow+" →"):(st.total>0?(st.total+" 题 →"):"→");
+  })();
 })();
 `;
 
@@ -831,8 +838,9 @@ export function buildCoursePage({
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
+<style>${GLOBAL_SEARCH_CSS}</style>
 <style>${COURSE_PAGE_CSS}</style>
-</head><body class="xa has-topbar">${EARLY_HYDRATE_SCRIPT}
+</head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: course.title })}
 <div class="cp-wrap">
   <section class="atlas-hero">
@@ -901,6 +909,7 @@ ${siteTopbar({ rel: REL, ctx: course.title })}
       <div class="rail-card">
         <h3>关联学习入口</h3>
         <div class="rail-links">
+          <a class="rail-link" href="${REL}review.html?course=${course.id}"><span>${IC("target")} 本课薄弱点与间隔复盘</span><span id="cp-rev-badge">→</span></a>
           ${examFilename ? `<a class="rail-link" href="${examFilename}"><span>${IC("zap")} 第 7 章考前冲刺与 5 秒判型</span><span>→</span></a>` : ""}
           <a class="rail-link" href="${REL}plugin-guide.html"><span>${IC("puzzle")} 插件分级与注意事项</span><span>→</span></a>
           <a class="rail-link" href="${REL}settings.html" data-open-settings><span>${IC("settings")} 主题、字号与动效设置</span><span>→</span></a>
@@ -909,6 +918,7 @@ ${siteTopbar({ rel: REL, ctx: course.title })}
     </aside>
   </div>
 </div>
+${siteSearchMount(REL)}
 ${probesHtml}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>

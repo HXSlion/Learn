@@ -68,8 +68,16 @@ export const PLUGIN_DETAILS = {
   },
 };
 
+export const AI_BYOK_PRESETS = [
+  { id: "deepseek", name: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", note: "性价比极高，适合日常判题与变式生成" },
+  { id: "gemini", name: "Gemini (OpenAI 兼容)", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash", note: "速度快、长上下文，支持多学科解析" },
+  { id: "openrouter", name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "deepseek/deepseek-chat", note: "统一路由多家前沿与低价模型" },
+  { id: "custom", name: "自定义端点", baseUrl: "", model: "", note: "兼容任何 OpenAI Chat Completions 接口（含本地 Ollama）" },
+];
+
 export const STORE_RUNTIME_JS = `
 (function(){
+  var DAY_MS=86400000;
   var KEYS={
     theme:"learn-theme",
     palette:"learn-palette",
@@ -80,13 +88,16 @@ export const STORE_RUNTIME_JS = `
     motionPrefs:"learn-motion-prefs",
     plugins:"learn-plugins-v1",
     copyCfg:"learn.copyCfg",
-    aiModel:"learn-ai-model"
+    aiModel:"learn-ai-model",
+    aiByok:"learn-ai-byok-v1",
+    ledger:"learn.ledger.v1"
   };
   var DEFAULTS={
     reading:{fs:"16px",w:"780px",lh:"1.85"},
     plugins:{anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:false},
     copyCfg:{includeHead:true,intro:"",footer:"我的问题"},
-    aiModel:"Gemini 2.5 Pro"
+    aiModel:"Gemini 2.5 Pro",
+    aiByok:{enabled:false,provider:"deepseek",baseUrl:"https://api.deepseek.com/v1",model:"deepseek-chat",apiKey:""}
   };
   function readJson(key,fallback){
     var out=Object.assign({},fallback);
@@ -105,6 +116,45 @@ export const STORE_RUNTIME_JS = `
   }
   function writeJson(key,val){
     try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}
+  }
+  function readLedgerMap(){
+    try{
+      var raw=localStorage.getItem(KEYS.ledger);
+      if(raw){
+        var o=JSON.parse(raw);
+        if(o && typeof o==="object" && !Array.isArray(o)) return o;
+      }
+    }catch(e){}
+    return {};
+  }
+  function writeLedgerMap(map){
+    writeJson(KEYS.ledger,map);
+    try{document.dispatchEvent(new CustomEvent("learn:ledger"));}catch(e){}
+  }
+  function scheduleNext(prev, state, now){
+    var reps=Number(prev&&prev.reps||0);
+    var ease=Number(prev&&prev.ease||2.3);
+    var intervalDays=0;
+    if(state==="pit"){
+      reps=0;
+      ease=Math.max(1.4,ease-0.25);
+      intervalDays=0;
+    }else if(state==="fuzzy"){
+      reps=Math.max(1,reps);
+      ease=Math.max(1.6,ease-0.1);
+      intervalDays=1;
+    }else if(state==="ok"){
+      reps=reps+1;
+      ease=Math.min(2.8,ease+0.08);
+      var steps=[0,1,3,7,16,35];
+      intervalDays=reps<steps.length?steps[reps]:Math.round((Number(prev&&prev.intervalDays||16))*ease);
+    }
+    return {
+      reps:reps,
+      ease:Number(ease.toFixed(2)),
+      intervalDays:intervalDays,
+      dueAt:state==="pit"?now:(now+intervalDays*DAY_MS)
+    };
   }
   window.LearnStore={
     KEYS:KEYS,
@@ -132,6 +182,85 @@ export const STORE_RUNTIME_JS = `
     },
     setAiModel:function(m){
       try{localStorage.setItem(KEYS.aiModel,String(m||DEFAULTS.aiModel));}catch(e){}
+    },
+    getAiByok:function(){return readJson(KEYS.aiByok,DEFAULTS.aiByok);},
+    setAiByok:function(patch){
+      var next=Object.assign(this.getAiByok(),patch||{});
+      writeJson(KEYS.aiByok,next);
+      return next;
+    },
+    getAiByokSafe:function(){
+      var b=this.getAiByok();
+      return {enabled:!!b.enabled,provider:b.provider,baseUrl:b.baseUrl,model:b.model,hasKey:!!(b.apiKey&&b.apiKey.trim())};
+    },
+    getLedger:function(){return readLedgerMap();},
+    upsertLedger:function(entry){
+      if(!entry || !entry.key) return null;
+      var map=readLedgerMap();
+      var prev=map[entry.key]||null;
+      var now=Date.now();
+      var state=entry.state||(prev&&prev.state)||"none";
+      var keepSchedule=entry.keepSchedule===true && prev && prev.state===state;
+      var sched=keepSchedule
+        ? {reps:prev.reps||0,ease:prev.ease||2.3,intervalDays:prev.intervalDays||0,dueAt:prev.dueAt||now}
+        : scheduleNext(prev,state,now);
+      var merged=Object.assign({},prev||{},{
+        key:entry.key,
+        courseId:entry.courseId||(prev&&prev.courseId)||"",
+        courseTitle:entry.courseTitle||(prev&&prev.courseTitle)||"",
+        lessonId:entry.lessonId||(prev&&prev.lessonId)||"",
+        drillId:entry.drillId||(prev&&prev.drillId)||"",
+        secId:entry.secId||(prev&&prev.secId)||"",
+        secTitle:entry.secTitle||(prev&&prev.secTitle)||"",
+        href:entry.href||(prev&&prev.href)||"",
+        kind:entry.kind||(prev&&prev.kind)||"drill",
+        qPlain:entry.qPlain||(prev&&prev.qPlain)||"",
+        state:state,
+        errorTag:entry.errorTag!==undefined?entry.errorTag:((state==="ok")?"":((prev&&prev.errorTag)||"")),
+        reps:sched.reps,
+        ease:sched.ease,
+        intervalDays:sched.intervalDays,
+        dueAt:sched.dueAt,
+        updatedAt:now
+      });
+      map[entry.key]=merged;
+      writeLedgerMap(map);
+      return merged;
+    },
+    removeLedger:function(key){
+      if(!key) return;
+      var map=readLedgerMap();
+      if(map[key]){
+        delete map[key];
+        writeLedgerMap(map);
+      }
+    },
+    importLedger:function(incoming){
+      if(!incoming || typeof incoming!=="object") return;
+      var cur=readLedgerMap();
+      Object.keys(incoming).forEach(function(k){
+        var inc=incoming[k];
+        if(!inc || !inc.key) return;
+        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      });
+      writeLedgerMap(cur);
+    },
+    getLedgerStats:function(courseId){
+      var map=readLedgerMap();
+      var now=Date.now();
+      var out={total:0,dueNow:0,pit:0,fuzzy:0,ok:0,byTag:{triage:0,concept:0,boundary:0,slip:0}};
+      Object.keys(map).forEach(function(k){
+        var it=map[k];
+        if(!it || !it.state || it.state==="none") return;
+        if(courseId && it.courseId!==courseId) return;
+        out.total++;
+        if(it.state==="pit") out.pit++;
+        else if(it.state==="fuzzy") out.fuzzy++;
+        else if(it.state==="ok") out.ok++;
+        if(it.state==="pit" || (it.dueAt && it.dueAt<=now)) out.dueNow++;
+        if(it.errorTag && out.byTag[it.errorTag]!==undefined && it.state!=="ok") out.byTag[it.errorTag]++;
+      });
+      return out;
     }
   };
 })();

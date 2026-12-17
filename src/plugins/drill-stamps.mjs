@@ -4,6 +4,25 @@
    - 持久化至 localStorage（learn.drills.v1），实时同步右栏自测掌握统计
    ============================================================ */
 
+import { ERROR_TAGS } from "../core/archetypes.mjs";
+
+const esc = (s) =>
+  String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+const plainSnippet = (s) =>
+  String(s || "")
+    .replace(/\$\$[\s\S]*?\$\$/g, " ")
+    .replace(/\$([^$]+)\$/g, "$1")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 110);
+
 export const DRILL_STAMPS_CSS = `
 .drill-head{
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
@@ -70,6 +89,23 @@ export const DRILL_STAMPS_CSS = `
   border:1.5px dashed var(--lab-border-soft);border-radius:12px;display:none;
 }
 .drill-empty.is-show{display:block}
+.err-tag-fold{margin-top:0}
+.err-tag-fold.is-open{margin-top:8px}
+.err-tag-bar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:7px 10px;border:1.5px dashed var(--lab-border-soft);border-radius:10px;
+  background:var(--lab-surface);
+}
+.err-tag-lbl{font:800 11px var(--sans);color:var(--ink2);margin-right:2px}
+.err-tag-btn{
+  padding:4px 9px;border:1.5px solid var(--line);border-radius:999px;
+  background:var(--lab-surface-2);color:var(--ink2);font:800 11px/1.1 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:background var(--dur-fast),color var(--dur-fast),transform var(--dur-fast);
+}
+.err-tag-btn:hover{background:var(--primary-bg);color:var(--ink)}
+.err-tag-btn.is-on{background:var(--xa-mark);border-color:var(--line);color:#fff}
+.xa-night .err-tag-btn.is-on{background:#C87D28;border-color:var(--line);color:#12101A}
 `;
 
 export function renderDrillBlock(b, drillBlockIdx, { rich, hrich }) {
@@ -95,13 +131,21 @@ export function renderDrillBlock(b, drillBlockIdx, { rich, hrich }) {
       <div class="drill-list">
         ${items
           .map(
-            (it, i) => `<article class="drill-item" data-drill="d-${drillBlockIdx}-${i}" data-state="none">
+            (it, i) => `<article class="drill-item" data-drill="d-${drillBlockIdx}-${i}" data-qplain="${esc(plainSnippet(it.q))}" data-state="none">
           <div class="drill-row">
             <div class="drill-q"><b>${i + 1}.</b> ${rich(it.q)}</div>
             <div class="stamp-group" role="group" aria-label="自评状态">
               <button type="button" class="stamp-btn" data-val="ok">✓ 已掌握</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">? 再刷</button>
               <button type="button" class="stamp-btn" data-val="pit">! 踩坑</button>
+            </div>
+          </div>
+          <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
+            <div class="smooth-fold-in">
+              <div class="err-tag-bar" role="group" aria-label="记录错因标签">
+                <span class="err-tag-lbl">错因归类：</span>
+                ${ERROR_TAGS.map((tg) => `<button type="button" class="err-tag-btn" data-etag="${tg.id}">${tg.label}</button>`).join("")}
+              </div>
             </div>
           </div>
           <details class="scaf-layer" style="margin-top:9px;border-style:dashed">
@@ -120,14 +164,61 @@ export function renderDrillBlock(b, drillBlockIdx, { rich, hrich }) {
 export const DRILL_STAMPS_JS = `
 (function(){
   var DKEY="learn.drills.v1";
-  var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
+  var META=window.__LEARN_META||{};
+  var LESSON_ID=META.lessonId||location.pathname;
   var LABELS={ok:"已掌握",fuzzy:"再刷一次",pit:"踩坑标记"};
   var all={};
   try{all=JSON.parse(localStorage.getItem(DKEY)||"{}")||{};}catch(e){}
   if(!all[LESSON_ID]) all[LESSON_ID]={};
   var saved=all[LESSON_ID];
 
+  function ledgerKey(drillId){return LESSON_ID+"::"+drillId;}
   function persist(){try{localStorage.setItem(DKEY,JSON.stringify(all));}catch(e){}}
+  function syncToLedger(el, drillId, st, etag, keepSchedule){
+    if(!window.LearnStore || !window.LearnStore.upsertLedger) return;
+    var key=ledgerKey(drillId);
+    if(!st || st==="none"){
+      window.LearnStore.removeLedger(key);
+      return;
+    }
+    var payload={
+      key:key,
+      courseId:META.courseId||"",
+      courseTitle:META.course||"",
+      lessonId:LESSON_ID,
+      drillId:drillId,
+      secId:META.secId||"",
+      secTitle:META.section||"",
+      href:META.href||"",
+      kind:"drill",
+      qPlain:el.getAttribute("data-qplain")||"",
+      state:st,
+      keepSchedule:!!keepSchedule
+    };
+    if(etag!==undefined) payload.errorTag=etag;
+    window.LearnStore.upsertLedger(payload);
+  }
+  function getTagFor(drillId){
+    if(!window.LearnStore || !window.LearnStore.getLedger) return "";
+    var rec=window.LearnStore.getLedger()[ledgerKey(drillId)];
+    return (rec && rec.errorTag)||"";
+  }
+
+  /* 首次打开时把旧版 learn.drills.v1 历史盖章无缝补录进统一薄弱点账本 */
+  (function hydrateLegacy(){
+    if(!window.LearnStore || !window.LearnStore.getLedger) return;
+    var curMap=window.LearnStore.getLedger();
+    document.querySelectorAll("[data-drill]").forEach(function(el){
+      var id=el.getAttribute("data-drill");
+      var k=ledgerKey(id);
+      if(curMap[k] && curMap[k].state && curMap[k].state!=="none"){
+        saved[id]=curMap[k].state;
+      }else if(saved[id] && saved[id]!=="none"){
+        syncToLedger(el,id,saved[id],"",true);
+      }
+    });
+    persist();
+  })();
 
   function syncRailSummary(){
     var items=[].slice.call(document.querySelectorAll("[data-drill]"));
@@ -169,6 +260,15 @@ export const DRILL_STAMPS_JS = `
           el.querySelectorAll(".stamp-btn").forEach(function(b){
             b.classList.toggle("is-on",b.getAttribute("data-val")===st);
           });
+          var ef=el.querySelector("[data-err-fold]");
+          if(ef){
+            var showTags=(st==="pit" || st==="fuzzy");
+            ef.classList.toggle("is-open",showTags);
+            var curTag=getTagFor(id);
+            ef.querySelectorAll(".err-tag-btn").forEach(function(tb){
+              tb.classList.toggle("is-on",tb.getAttribute("data-etag")===curTag);
+            });
+          }
           var hide=(filter==="todo" && st==="ok") || (filter==="pit" && st!=="pit");
           el.classList.toggle("is-hidden",hide);
           if(!hide) vis++;
@@ -192,6 +292,7 @@ export const DRILL_STAMPS_JS = `
           var v=b.getAttribute("data-val");
           saved[id]=(saved[id]===v)?"none":v;
           persist();
+          syncToLedger(el,id,saved[id],saved[id]==="ok"?"":undefined,false);
           render(filter!=="all",el);
           if(saved[id]!=="none"){
             if(window.__learnToast) window.__learnToast("已盖章："+LABELS[saved[id]]);
@@ -199,6 +300,16 @@ export const DRILL_STAMPS_JS = `
               window.__labBurst(rect.left+rect.width/2,rect.top+rect.height/2);
             }
           }
+        });
+      });
+      el.querySelectorAll(".err-tag-btn").forEach(function(tb){
+        tb.addEventListener("click",function(){
+          var tg=tb.getAttribute("data-etag");
+          var cur=getTagFor(id);
+          var next=(cur===tg)?"":tg;
+          syncToLedger(el,id,saved[id]||"pit",next,true);
+          render(false,null);
+          if(window.__learnToast) window.__learnToast(next?("已记录错因："+tb.textContent):"已取消错因标签");
         });
       });
     });

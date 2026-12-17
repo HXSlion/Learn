@@ -8,6 +8,7 @@
 import { IC } from "../core/icons.mjs";
 import { PLUGINS_REGISTRY, PLUGIN_DETAILS } from "../core/store.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
+import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 
@@ -343,12 +344,14 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
 <title>插件分类与注意事项 · Learn</title>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
+<style>${GLOBAL_SEARCH_CSS}</style>
 <style>${pageCss}</style>
 </head>
-<body class="xa has-topbar">
+<body class="xa has-topbar" data-rel="">
 ${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: "", ctx: "插件说明", active: "settings" })}
 ${body}
+${siteSearchMount("")}
 ${docOverflowScript}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>

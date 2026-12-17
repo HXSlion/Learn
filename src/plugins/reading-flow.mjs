@@ -133,19 +133,15 @@ body.is-focus .rail{display:none!important}
 }
 `;
 
-const STAGE_DEFS = [
-  { key: "intuition", label: "核心直觉", types: new Set(["tip", "why", "goals"]) },
-  { key: "method", label: "公式与方法", types: new Set(["formula", "steps", "table"]) },
-  { key: "example", label: "典型例题", types: new Set(["example"]) },
-  { key: "pit", label: "高频避坑", types: new Set(["pit", "pitlist"]) },
-  { key: "drill", label: "自测与速记", types: new Set(["drill", "recap"]) },
-];
+import { getArchetype } from "../core/archetypes.mjs";
 
-/** 根据本节实际存在的 blocks 自动归纳认知阶段（0 改 content.json） */
-export function deriveStages(blocks = []) {
+/** 根据本节实际存在的 blocks 与课程学科原型自动归纳认知阶段（0 改旧 content.json） */
+export function deriveStages(blocks = [], archetype = "math") {
+  const arch = getArchetype(archetype);
+  const stageDefs = arch.stages.map((s) => ({ key: s.key, label: s.label, types: new Set(s.types) }));
   const firstIdxByKey = new Map();
   blocks.forEach((b, i) => {
-    const def = STAGE_DEFS.find((d) => d.types.has(b.type));
+    const def = stageDefs.find((d) => d.types.has(b.type));
     if (def && !firstIdxByKey.has(def.key)) {
       firstIdxByKey.set(def.key, i);
     }
@@ -154,7 +150,7 @@ export function deriveStages(blocks = []) {
   const ordered = [...firstIdxByKey.entries()]
     .sort((a, b) => a[1] - b[1])
     .map(([key, firstIdx], order) => {
-      const def = STAGE_DEFS.find((d) => d.key === key);
+      const def = stageDefs.find((d) => d.key === key);
       return {
         id: `st-${key}`,
         num: order + 1,

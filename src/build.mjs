@@ -25,6 +25,7 @@ import { buildHomePage } from "./pages/home-page.mjs";
 import { buildCoursePage } from "./pages/course-page.mjs";
 import { buildSettingsPage } from "./pages/settings-page.mjs";
 import { buildPluginGuidePage } from "./pages/plugin-guide-page.mjs";
+import { buildReviewPage } from "./pages/review-page.mjs";
 import { buildExamArenaPage } from "./plugins/exam-arena.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -155,9 +156,31 @@ for (const cid of courseIds) {
 
 const sectionMetaByCourse = new Map();
 const examByCourse = new Map();
+const searchIndex = [];
+const drillBank = [];
 let examCount = 0;
 
+const cleanSnippet = (s, max = 96) =>
+  String(s || "")
+    .replace(/\$\$[\s\S]*?\$\$/g, " ")
+    .replace(/\$([^$]+)\$/g, "$1")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
 for (const course of courses) {
+  const courseCode = String(course.code || course.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2");
+  searchIndex.push({
+    t: `${courseCode} · ${course.title}（课程主页）`,
+    sub: course.titleEn || "",
+    kw: course.textbook || "",
+    c: courseCode,
+    k: "课程",
+    cat: "section",
+    h: `courses/${course.id}/index.html`,
+  });
   const secMeta = new Map();
   sectionMetaByCourse.set(course.id, secMeta);
 
@@ -188,6 +211,96 @@ for (const course of courses) {
         ];
         const kw = [...new Set(kwParts.map((x) => String(x).replace(/\$[^$]*\$/g, " ").trim()).filter(Boolean))].join(" ");
         secMeta.set(sec.id, { badge: badges.slice(0, 2).join("·"), kw });
+
+        const secHref = `courses/${course.id}/${ch.id}/${sec.id}/index.html`;
+        searchIndex.push({
+          t: `§${sec.id} ${sec.title}`,
+          sub: `${ch.title} · ${sec.titleEn || ""}`,
+          kw: cleanSnippet(kw, 240),
+          c: courseCode,
+          k: "学案",
+          cat: "section",
+          h: secHref,
+        });
+
+        let dBlkIdx = 0;
+        (content.blocks || []).forEach((b, bIdx) => {
+          const cardHref = `${secHref}#card-${bIdx}`;
+          if (b.type === "formula" || b.type === "steps" || b.type === "table" || b.type === "recap") {
+            const title = cleanSnippet(b.title || b.label || "", 72);
+            if (title) {
+              searchIndex.push({
+                t: title,
+                sub: `${course.title} · §${sec.id} ${sec.title}`,
+                kw: cleanSnippet(b.text || b.warn || (Array.isArray(b.items) ? b.items.join(" ") : ""), 140),
+                c: courseCode,
+                k: b.type === "formula" ? "公式" : (b.type === "table" ? "对照表" : (b.type === "recap" ? "速记" : "步骤")),
+                cat: "concept",
+                h: cardHref,
+              });
+            }
+          } else if (b.type === "pit" || b.type === "pitlist") {
+            const pits = Array.isArray(b.items) ? b.items : [{ title: b.title, text: b.text }];
+            pits.forEach((pit) => {
+              const pt = cleanSnippet(pit.title || "", 72);
+              if (pt) {
+                searchIndex.push({
+                  t: pt,
+                  sub: `${course.title} · §${sec.id} ${sec.title}`,
+                  kw: cleanSnippet(pit.text || "", 120),
+                  c: courseCode,
+                  k: "避坑",
+                  cat: "pit",
+                  h: cardHref,
+                });
+              }
+            });
+          } else if (b.type === "example") {
+            const exT = cleanSnippet(b.label || b.stem || "", 72);
+            if (exT) {
+              searchIndex.push({
+                t: exT,
+                sub: `${course.title} · §${sec.id} ${sec.title}`,
+                kw: cleanSnippet(b.stem || "", 130),
+                c: courseCode,
+                k: "例题",
+                cat: "practice",
+                h: cardHref,
+              });
+            }
+          } else if (b.type === "drill") {
+            dBlkIdx++;
+            (b.items || []).forEach((it, di) => {
+              const qPlain = cleanSnippet(it.q || "", 100);
+              const lessonId = `${course.id}/${ch.id}/${sec.id}`;
+              const drillId = `d-${dBlkIdx}-${di}`;
+              drillBank.push({
+                key: `${lessonId}::${drillId}`,
+                courseId: course.id,
+                courseTitle: course.title,
+                lessonId,
+                drillId,
+                secId: sec.id,
+                secTitle: `${sec.id} ${sec.title}`,
+                href: cardHref,
+                qPlain,
+                qHtml: math.rich(it.q || ""),
+                aHtml: math.rich(it.a || ""),
+              });
+              if (qPlain) {
+                searchIndex.push({
+                  t: qPlain,
+                  sub: `${course.title} · §${sec.id} ${sec.title}`,
+                  kw: cleanSnippet(it.a || "", 90),
+                  c: courseCode,
+                  k: "自测",
+                  cat: "practice",
+                  h: cardHref,
+                });
+              }
+            });
+          }
+        });
 
         const html = renderSectionPage({
           course,
@@ -246,7 +359,18 @@ for (const course of courses) {
     fs.writeFileSync(path.join(cDir, outName), html);
     examCount++;
   }
-  if (firstExamFile) examByCourse.set(course.id, `courses/${course.id}/${firstExamFile}`);
+  if (firstExamFile) {
+    examByCourse.set(course.id, `courses/${course.id}/${firstExamFile}`);
+    searchIndex.push({
+      t: `${course.title} · 考前冲刺与 5 秒判型`,
+      sub: `${courseCode} 限时判型与考前自检`,
+      kw: "考前 冲刺 判型 错题 决策树",
+      c: courseCode,
+      k: "备考",
+      cat: "practice",
+      h: `courses/${course.id}/${firstExamFile}`,
+    });
+  }
 
   /* 构建静态课程主页（courses/<id>/index.html） */
   fs.writeFileSync(
@@ -267,6 +391,20 @@ const sampleHref =
   (flat.find((s) => s.section.id === "7.1" && s.hasContent) || flat.find((s) => s.hasContent) || flat[0])?.href ||
   "index.html";
 
+searchIndex.push(
+  { t: "薄弱点与间隔复盘台（错因诊断 · A4 急救单）", sub: "跨课汇总踩坑与到期重刷队列", kw: "错题 复盘 间隔重复 FSRS 薄弱点 急救单", c: "系统", k: "复盘", cat: "system", h: "review.html" },
+  { t: "统一设置中心（主题 · 排版 · 动效 · 插件 · BYOK）", sub: "12 套护眼色盘、直连模型配置与 JSON 备份", kw: "主题 夜读 护眼 动效 插件 BYOK DeepSeek API 备份", c: "系统", k: "设置", cat: "system", h: "settings.html" },
+  { t: "插件分类与注意事项（L1–L4 说明）", sub: "查看各层插件能力边界与离线降级规则", kw: "插件 L1 L2 L3 L4 离线 协议", c: "系统", k: "指南", cat: "system", h: "plugin-guide.html" }
+);
+
+fs.writeFileSync(
+  path.join(ROOT, "search-index.js"),
+  `window.__LEARN_SEARCH_INDEX=${JSON.stringify(searchIndex)};\n`
+);
+fs.writeFileSync(
+  path.join(ROOT, "review.html"),
+  buildReviewPage({ courses, drillBank, katexCss: KATEX_CSS, baseCss: BASE_CSS, docOverflowScript: DOC_OVERFLOW })
+);
 fs.writeFileSync(
   path.join(ROOT, "index.html"),
   buildHomePage({ courses, flat, examByCourse, katexCss: KATEX_CSS, baseCss: BASE_CSS, probesHtml: PROBES_HTML })
@@ -299,5 +437,7 @@ console.log(`✔ 占位页 ${placeholders} 个`);
 console.log(`✔ 课程主页 ${courses.length} 个`);
 console.log(`✔ 考前冲刺页 ${examCount} 个`);
 console.log(`✔ 首页 index.html`);
+console.log(`✔ 复盘台 review.html（题库 ${drillBank.length} 题）`);
+console.log(`✔ 全站深搜索引 search-index.js（${searchIndex.length} 条）`);
 console.log(`✔ 设置中心 settings.html`);
 console.log(`✔ 插件说明 plugin-guide.html`);

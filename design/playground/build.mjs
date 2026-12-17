@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { IC } from "../../src/core/icons.mjs";
 import { siteTopbar } from "../../src/core/chrome.mjs";
+import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../../src/core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "../../src/core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../../src/core/theme.mjs";
 import { createMathRenderer } from "../../src/core/render-math.mjs";
@@ -101,8 +102,9 @@ const html = `<!DOCTYPE html>
 <style>${KATEX_CSS}</style>
 <style>${BASE_CSS}</style>
 <style>${MOTION_CSS}</style>
+<style>${GLOBAL_SEARCH_CSS}</style>
 <style>${PLAYGROUND_CSS}</style>
-</head><body class="xa has-topbar">${EARLY_HYDRATE_SCRIPT}
+</head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: "组件活沙盒" })}
 <div class="pg-wrap">
   <header class="pg-hd">
@@ -161,6 +163,7 @@ ${siteTopbar({ rel: REL, ctx: "组件活沙盒" })}
     </div>
   </section>
 </div>
+${siteSearchMount(REL)}
 <script>document.addEventListener("DOMContentLoaded",function(){var d=document.documentElement.scrollWidth-window.innerWidth;if(d>1)document.body.setAttribute("data-doc-overflow",d);});</script>
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>

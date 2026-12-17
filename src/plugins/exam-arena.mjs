@@ -9,6 +9,7 @@
 
 import { IC } from "../core/icons.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
+import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 
@@ -512,8 +513,9 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
+<style>${GLOBAL_SEARCH_CSS}</style>
 <style>${EXAM_ARENA_CSS}</style>
-</head><body class="xa has-topbar">${EARLY_HYDRATE_SCRIPT}
+</head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
 <div class="ea-wrap">
   <header class="ea-head">
@@ -639,6 +641,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
     </section>
   </div>
 </div>
+${siteSearchMount(REL)}
 ${probesHtml}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>

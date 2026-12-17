@@ -12,6 +12,8 @@
 
 import { IC } from "../core/icons.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
+import { inferArchetype } from "../core/archetypes.mjs";
+import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { EDGE_EAR_CSS, EDGE_EAR_JS, wrapWithEdgeEar } from "../plugins/edge-ear.mjs";
@@ -108,7 +110,7 @@ function sidebar(course, curId) {
   </aside>`;
 }
 
-function rail(prev, next, stages, totalDrills) {
+function rail(course, prev, next, stages, totalDrills) {
   const stageBox = stages.length
     ? `<div class="box">
       <h4>认知阶段航图</h4>
@@ -118,7 +120,10 @@ function rail(prev, next, stages, totalDrills) {
 
   const drillBox = totalDrills > 0
     ? `<div class="box">
-      <h4>本节自测</h4>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px">
+        <h4 style="margin:0">本节自测</h4>
+        <a href="${REL}review.html?course=${course.id}" style="font:800 11.5px var(--sans);color:var(--accent);text-decoration:none">复盘台 →</a>
+      </div>
       <div class="row"><span>✓ 已掌握</span><b id="rail-drill-ok" style="color:var(--accent)">0 / ${totalDrills}</b></div>
       <div class="row"><span>! 踩坑待复盘</span><b id="rail-drill-pit" style="color:var(--xa-mark)">0</b></div>
     </div>`
@@ -178,7 +183,7 @@ export function renderSectionPage({
 }) {
   const { K, inline, rich, hrich, paras, blockText } = math;
   const m = content.meta;
-  const { stages, anchorByBlockIdx } = deriveStages(content.blocks || []);
+  const { stages, anchorByBlockIdx } = deriveStages(content.blocks || [], inferArchetype(course));
 
   const hasAnatomy = Boolean(content.formulaAnatomy || content.liateLab);
   const hasFigure = Boolean(content.livingFigure && content.livingFigure.preset);
@@ -356,21 +361,23 @@ export function renderSectionPage({
   const copySrc = JSON.stringify((content.blocks || []).map((b) => blockText(b)));
   const metaSrc = JSON.stringify({
     lessonId: `${course.id}/${chapter.id}/${section.id}`,
+    courseId: course.id,
+    secId: section.id,
+    href: `courses/${course.id}/${chapter.id}/${section.id}/index.html`,
     head:
       "我在自学" +
       course.title +
-      "（" +
-      course.titleEn +
-      "），教材 Stewart, Early Transcendentals 9e。\n" +
+      (course.titleEn ? "（" + course.titleEn + "）" : "") +
+      (course.textbook ? "，教材 " + course.textbook : "") +
+      "。\n" +
       "当前是" +
       chapter.title +
       "，" +
       section.id +
       " " +
       section.title +
-      "（" +
-      (section.titleEn || "") +
-      "）。",
+      (section.titleEn ? "（" + section.titleEn + "）" : "") +
+      "。",
     course: course.title,
     section: section.id + " " + section.title,
     minutes: Number(m.minutes || 30),
@@ -423,9 +430,10 @@ export function renderSectionPage({
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
+<style>${GLOBAL_SEARCH_CSS}</style>
 <style>${SECTION_PLUGINS_CSS}</style>
 ${l3CssParts.length ? `<style>${l3CssParts.join("\n")}</style>` : ""}
-</head><body class="xa has-topbar">${EARLY_HYDRATE_SCRIPT}
+</head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}` })}
 <div class="app">
@@ -450,9 +458,10 @@ ${body}
     ${deckPane}
     <section class="mv-pane" id="mv-print">${a4Html}</section>
   </main>
-  ${rail(prev, next, stages, totalDrills)}
+  ${rail(course, prev, next, stages, totalDrills)}
 </div>
 ${askDrawerHtml}
+${siteSearchMount(REL)}
 ${probesHtml}
 <script>window.__LEARN_COPY=${copySrc};window.__LEARN_META=${metaSrc};window.__LEARN_FLASHCARDS=${JSON.stringify(flashcards)};${lastVisitJs}</script>
 <script>${MOTION_JS}</script>
@@ -470,7 +479,8 @@ export function renderPlaceholderPage({ course, chapter, section, prev, next, ka
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
-</head><body class="xa has-topbar">${EARLY_HYDRATE_SCRIPT}
+<style>${GLOBAL_SEARCH_CSS}</style>
+</head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}` })}
 <div class="app">
   ${sidebar(course, section.id)}
@@ -481,8 +491,9 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}` })}
     <p class="dek">这一节还在制作中。</p>
     <div class="tip"><div class="lbl">状态</div><p>结构已就位，补上 content.json 后重新构建即可。</p></div>
   </main>
-  ${rail(prev, next, [], 0)}
+  ${rail(course, prev, next, [], 0)}
 </div>
+${siteSearchMount(REL)}
 ${probesHtml}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>

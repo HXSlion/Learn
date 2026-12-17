@@ -93,10 +93,18 @@ for (const p of pages) {
 // 顶层页面（首页、课程主页、考前冲刺、设置、插件说明、活沙盒）同样做脚本解析与 Node 残留检查
 const extraPages = [
   path.join(ROOT, "index.html"),
+  path.join(ROOT, "review.html"),
   path.join(ROOT, "settings.html"),
   path.join(ROOT, "plugin-guide.html"),
   path.join(ROOT, "design", "playground", "index.html"),
 ];
+const searchIdxPath = path.join(ROOT, "search-index.js");
+if (!fs.existsSync(searchIdxPath)) {
+  bad("缺少离线全站深搜索引 search-index.js");
+} else {
+  try { new Function(fs.readFileSync(searchIdxPath, "utf8")); }
+  catch (e) { bad("search-index.js 语法错误: " + e.message); }
+}
 for (const course of fs.readdirSync(path.join(ROOT, "courses"))) {
   if (course.startsWith("_")) continue;
   const cdir = path.join(ROOT, "courses", course);
@@ -159,7 +167,7 @@ for (const p of askPages) {
   // 剩下的才是「用户可见文本」。
   const bodyOnly = h
     .replace(/<style>[\s\S]*?<\/style>/g, "")
-    .replace(/<script>[\s\S]*?<\/script>/g, "")
+    .replace(/<script(?:\s[^>]*)?>[\s\S]*?<\/script>/g, "")
     .replace(/<span class="katex-display"[\s\S]*?<\/span><\/span><\/span>/g, "")
     .replace(/<span class="katex"[\s\S]*?<\/span><\/span>/g, "");
   const bareDollar = bodyOnly.match(/<p[^>]*>[^<]*\$[^<]*<\/p>/g) || [];
@@ -201,7 +209,7 @@ for (const p of askPages) {
 
   // 6) 索引跳转脚本必须在，且 script 标签闭合配对
   if (!h.includes("glideTo")) bad(rel + " 缺少索引平滑滚动脚本");
-  const openS = (h.match(/<script>/g) || []).length;
+  const openS = (h.match(/<script(?:\s[^>]*)?>/g) || []).length;
   const closeS = (h.match(/<\/script>/g) || []).length;
   if (openS !== closeS) bad(rel + " script 标签未配对（" + openS + "/" + closeS + "）");
 

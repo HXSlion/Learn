@@ -341,24 +341,51 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, binderAnimOk, "首页文件夹墙打开/返回档案盒过渡动画未生效");
 
-    // 首页弹窗（⌘K 全局搜索）统一动画与背景滚屏锁校验
+    // 首页弹窗（⌘K 全站深搜）统一动画、背景滚屏锁与深搜命中校验
     const dlgLockOk = await page.evaluate(async () => {
       const openBtn = document.getElementById("open-cmd");
-      const closeBtn = document.getElementById("close-cmd");
-      const dlg = document.getElementById("cmd-dlg");
-      if (!openBtn || !closeBtn || !dlg) return false;
+      const closeBtn = document.getElementById("learn-gsearch-close");
+      const dlg = document.getElementById("learn-gsearch-dlg");
+      const inp = document.getElementById("learn-gsearch-in");
+      if (!openBtn || !closeBtn || !dlg || !inp) return false;
       openBtn.click();
       await new Promise((r) => setTimeout(r, 80));
+      inp.value = "分部";
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      const hasHits = document.querySelectorAll("#learn-gsearch-list .gs-row").length > 0;
       const locked = dlg.open && dlg.classList.contains("lab-dlg") && document.body.classList.contains("is-modal-open") && getComputedStyle(document.body).position === "fixed";
       closeBtn.click();
       await new Promise((r) => setTimeout(r, 280));
       const unlocked = !dlg.open && !document.body.classList.contains("is-modal-open") && getComputedStyle(document.body).position !== "fixed";
-      return locked && unlocked;
+      return hasHits && locked && unlocked;
     });
-    check(engineName, dlgLockOk, "弹窗打开未锁定背景滚动或关闭后未干净解锁");
+    check(engineName, dlgLockOk, "全局深搜弹窗命中、背景滚屏锁或关闭解锁异常");
+
+    // 跨课薄弱点与 FSRS 复盘台（盖章+错因 -> review.html 实时联动）
+    await page.goto(`${baseUrl}/courses/math105/ch7/7.1/index.html`, { waitUntil: "load" });
+    const ledgerSyncOk = await page.evaluate(() => {
+      const pitBtn = document.querySelector('.drill-item .stamp-btn[data-val="pit"]');
+      if (!pitBtn) return false;
+      pitBtn.click();
+      const etagBtn = document.querySelector('.drill-item .err-tag-btn[data-etag="triage"]');
+      if (!etagBtn) return false;
+      etagBtn.click();
+      const st = window.LearnStore && window.LearnStore.getLedgerStats ? window.LearnStore.getLedgerStats("math105") : null;
+      return !!(st && st.pit >= 1 && st.byTag && st.byTag.triage >= 1);
+    });
+    check(engineName, ledgerSyncOk, "学案自测盖章或错因标签未写入统一薄弱点账本");
+
+    await page.goto(`${baseUrl}/review.html`, { waitUntil: "load" });
+    const reviewHubOk = await page.evaluate(() => {
+      const pitNum = Number((document.getElementById("kpi-pit") || {}).textContent || "0");
+      const dueNum = Number((document.getElementById("kpi-due") || {}).textContent || "0");
+      const hasStage = !!document.querySelector(".rv-stage");
+      return pitNum >= 1 && dueNum >= 1 && hasStage;
+    });
+    check(engineName, reviewHubOk, "review.html 复盘台未能读取账本并展示到期重刷卡片");
 
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const p of ["/index.html", "/courses/math105/index.html", "/courses/math105/ch9/9.5/index.html", "/settings.html"]) {
+    for (const p of ["/index.html", "/review.html", "/courses/math105/index.html", "/courses/math105/ch9/9.5/index.html", "/settings.html"]) {
       await page.goto(`${baseUrl}${p}`, { waitUntil: "load" });
       const ok = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       check(engineName, ok, `手机端 390px 横向溢出: ${p}`);
