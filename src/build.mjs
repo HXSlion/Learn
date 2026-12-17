@@ -157,7 +157,8 @@ for (const cid of courseIds) {
 const sectionMetaByCourse = new Map();
 const examByCourse = new Map();
 const searchIndex = [];
-const drillBank = [];
+const practiceBank = [];
+const memoryBank = [];
 let examCount = 0;
 
 const cleanSnippet = (s, max = 96) =>
@@ -224,10 +225,26 @@ for (const course of courses) {
         });
 
         let dBlkIdx = 0;
+        let fBlkIdx = 0;
         (content.blocks || []).forEach((b, bIdx) => {
           const cardHref = `${secHref}#card-${bIdx}`;
           if (b.type === "formula" || b.type === "steps" || b.type === "table" || b.type === "recap") {
             const title = cleanSnippet(b.title || b.label || "", 72);
+            if (b.type === "formula" && title && (b.latex || b.warn || b.text)) {
+              fBlkIdx++;
+              memoryBank.push({
+                key: `${course.id}/${ch.id}/${sec.id}::mem-${fBlkIdx}`,
+                courseId: course.id,
+                courseTitle: course.title,
+                secId: sec.id,
+                label: cleanSnippet(b.label || "核心公式与前提", 32),
+                titleHtml: math.hrich(b.title || b.label || ""),
+                formulaHtml: [b.latex ? math.K(b.latex, true) : "", b.latex2 ? math.K(b.latex2, true) : ""].filter(Boolean).join(""),
+                bodyHtml: b.text ? math.rich(b.text) : "",
+                warnHtml: b.warn ? math.rich(b.warn) : "",
+                href: cardHref,
+              });
+            }
             if (title) {
               searchIndex.push({
                 t: title,
@@ -274,7 +291,7 @@ for (const course of courses) {
               const qPlain = cleanSnippet(it.q || "", 100);
               const lessonId = `${course.id}/${ch.id}/${sec.id}`;
               const drillId = `d-${dBlkIdx}-${di}`;
-              drillBank.push({
+              practiceBank.push({
                 key: `${lessonId}::${drillId}`,
                 courseId: course.id,
                 courseTitle: course.title,
@@ -282,6 +299,9 @@ for (const course of courses) {
                 drillId,
                 secId: sec.id,
                 secTitle: `${sec.id} ${sec.title}`,
+                skillId: `${course.id}/${sec.id}`,
+                skillTitle: `§${sec.id} ${sec.title}`,
+                kind: "drill",
                 href: cardHref,
                 qPlain,
                 qHtml: math.rich(it.q || ""),
@@ -348,6 +368,27 @@ for (const course of courses) {
     const outName = ef.replace(/\.json$/i, ".html");
     if (!firstExamFile) firstExamFile = outName;
     const examData = JSON.parse(fs.readFileSync(path.join(cDir, ef), "utf8"));
+    const examId = examData.id || outName.replace(/^exam-|\.html$/gi, "");
+    (examData.sprint || []).forEach((sp, si) => {
+      const qid = sp.id || `sp-${si + 1}`;
+      const secNum = String(sp.sec || "").replace(/^§/, "").trim() || examId;
+      practiceBank.push({
+        key: `${course.id}/exam-${examId}::${qid}`,
+        courseId: course.id,
+        courseTitle: course.title,
+        lessonId: "",
+        drillId: "",
+        secId: secNum,
+        secTitle: `${sp.sec || examId} 闪电判型`,
+        skillId: `${course.id}/${secNum}`,
+        skillTitle: `${sp.sec || examId} · 判型信号`,
+        kind: "triage",
+        href: `courses/${course.id}/${outName}`,
+        qPlain: `5 秒判型：${cleanSnippet(sp.latex || sp.stem || "", 80)}`,
+        qHtml: `<div><b>【5 秒判型】看到下面式子，第一步选哪一招？</b></div>${sp.latex ? math.K(sp.latex, true) : math.rich(sp.stem || "")}`,
+        aHtml: `<div><b>正解：</b>${math.rich(sp.ans || "")}</div><div style="margin-top:6px">${math.rich(sp.exp || "")}</div>`,
+      });
+    });
     const html = buildExamArenaPage({
       course,
       examData,
@@ -403,7 +444,7 @@ fs.writeFileSync(
 );
 fs.writeFileSync(
   path.join(ROOT, "review.html"),
-  buildReviewPage({ courses, drillBank, katexCss: KATEX_CSS, baseCss: BASE_CSS, docOverflowScript: DOC_OVERFLOW })
+  buildReviewPage({ courses, practiceBank, memoryBank, katexCss: KATEX_CSS, baseCss: BASE_CSS, docOverflowScript: DOC_OVERFLOW })
 );
 fs.writeFileSync(
   path.join(ROOT, "index.html"),
@@ -437,7 +478,7 @@ console.log(`✔ 占位页 ${placeholders} 个`);
 console.log(`✔ 课程主页 ${courses.length} 个`);
 console.log(`✔ 考前冲刺页 ${examCount} 个`);
 console.log(`✔ 首页 index.html`);
-console.log(`✔ 复盘台 review.html（题库 ${drillBank.length} 题）`);
+console.log(`✔ 复盘台 review.html（解题库 ${practiceBank.length} 题 · 记忆卡 ${memoryBank.length} 张）`);
 console.log(`✔ 全站深搜索引 search-index.js（${searchIndex.length} 条）`);
 console.log(`✔ 设置中心 settings.html`);
 console.log(`✔ 插件说明 plugin-guide.html`);

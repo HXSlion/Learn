@@ -1148,7 +1148,9 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       motion:{mode:window.__labMotionMode(),prefs:window.__labMotionPrefs()},
       plugins:store.getPlugins(),
       ai:{model:store.getAiModel(),copyCfg:store.getCopyCfg(),byok:store.getAiByokSafe()},
-      ledger:store.getLedger()
+      ledger:store.getLedger(),
+      memory:store.getMemoryMap?store.getMemoryMap():{},
+      examDates:store.getExamDates?store.getExamDates():{}
     };
   }
   function renderDataSnapshot(){
@@ -1189,6 +1191,10 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         if(o.ai.byok) store.setAiByok({enabled:!!o.ai.byok.enabled,provider:o.ai.byok.provider||"deepseek",baseUrl:o.ai.byok.baseUrl||"",model:o.ai.byok.model||""});
       }
       if(o.ledger && store.importLedger) store.importLedger(o.ledger);
+      if(o.memory && store.importMemory) store.importMemory(o.memory);
+      if(o.examDates && store.setExamDate){
+        Object.keys(o.examDates).forEach(function(cid){store.setExamDate(cid,o.examDates[cid]);});
+      }
       renderAll();
       if(window.__learnToast) window.__learnToast("已恢复全部配置");
     }catch(err){if(window.__learnToast) window.__learnToast("JSON 格式有误");}

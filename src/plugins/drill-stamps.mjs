@@ -106,6 +106,11 @@ export const DRILL_STAMPS_CSS = `
 .err-tag-btn:hover{background:var(--primary-bg);color:var(--ink)}
 .err-tag-btn.is-on{background:var(--xa-mark);border-color:var(--line);color:#fff}
 .xa-night .err-tag-btn.is-on{background:#C87D28;border-color:var(--line);color:#12101A}
+.err-note-in{
+  flex:1 1 200px;min-width:160px;padding:4px 9px;border:1.5px solid var(--lab-border-soft);
+  border-radius:8px;background:var(--bg);color:var(--ink);font:600 12px var(--sans);
+}
+.err-note-in:focus{outline:none;border-color:var(--accent)}
 `;
 
 export function renderDrillBlock(b, drillBlockIdx, { rich, hrich }) {
@@ -118,8 +123,8 @@ export function renderDrillBlock(b, drillBlockIdx, { rich, hrich }) {
         </div>
         <div class="drill-filters" data-slide-group data-slide-inset="0" role="group" aria-label="筛选自测题">
           <button type="button" class="is-on" data-dfilter="all">全部 (${items.length})</button>
-          <button type="button" data-dfilter="todo">待巩固</button>
-          <button type="button" data-dfilter="pit">仅踩坑</button>
+          <button type="button" data-dfilter="todo">未独立做通</button>
+          <button type="button" data-dfilter="pit">仅卡死/错解</button>
         </div>
       </div>
       ${b.text ? `<p class="sub" style="margin-bottom:12px">${rich(b.text)}</p>` : ""}
@@ -134,17 +139,18 @@ export function renderDrillBlock(b, drillBlockIdx, { rich, hrich }) {
             (it, i) => `<article class="drill-item" data-drill="d-${drillBlockIdx}-${i}" data-qplain="${esc(plainSnippet(it.q))}" data-state="none">
           <div class="drill-row">
             <div class="drill-q"><b>${i + 1}.</b> ${rich(it.q)}</div>
-            <div class="stamp-group" role="group" aria-label="自评状态">
-              <button type="button" class="stamp-btn" data-val="ok">✓ 已掌握</button>
-              <button type="button" class="stamp-btn" data-val="fuzzy">? 再刷</button>
-              <button type="button" class="stamp-btn" data-val="pit">! 踩坑</button>
+            <div class="stamp-group" role="group" aria-label="解题过程判定">
+              <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
+              <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
+              <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
-              <div class="err-tag-bar" role="group" aria-label="记录错因标签">
-                <span class="err-tag-lbl">错因归类：</span>
+              <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
+                <span class="err-tag-lbl">错因：</span>
                 ${ERROR_TAGS.map((tg) => `<button type="button" class="err-tag-btn" data-etag="${tg.id}">${tg.label}</button>`).join("")}
+                <input type="text" class="err-note-in" data-err-note placeholder="选填一句话教训（如：看到某信号先查某前提）…" maxlength="120">
               </div>
             </div>
           </div>
@@ -166,7 +172,7 @@ export const DRILL_STAMPS_JS = `
   var DKEY="learn.drills.v1";
   var META=window.__LEARN_META||{};
   var LESSON_ID=META.lessonId||location.pathname;
-  var LABELS={ok:"已掌握",fuzzy:"再刷一次",pit:"踩坑标记"};
+  var LABELS={ok:"独立做通",fuzzy:"看提示/卡步",pit:"卡死/错解"};
   var all={};
   try{all=JSON.parse(localStorage.getItem(DKEY)||"{}")||{};}catch(e){}
   if(!all[LESSON_ID]) all[LESSON_ID]={};
@@ -174,7 +180,7 @@ export const DRILL_STAMPS_JS = `
 
   function ledgerKey(drillId){return LESSON_ID+"::"+drillId;}
   function persist(){try{localStorage.setItem(DKEY,JSON.stringify(all));}catch(e){}}
-  function syncToLedger(el, drillId, st, etag, keepSchedule){
+  function syncToLedger(el, drillId, st, etag, keepSchedule, takeaway){
     if(!window.LearnStore || !window.LearnStore.upsertLedger) return;
     var key=ledgerKey(drillId);
     if(!st || st==="none"){
@@ -189,6 +195,8 @@ export const DRILL_STAMPS_JS = `
       drillId:drillId,
       secId:META.secId||"",
       secTitle:META.section||"",
+      skillId:(META.courseId||"")+"/"+(META.secId||""),
+      skillTitle:META.section?("§"+META.section):"综合考点",
       href:META.href||"",
       kind:"drill",
       qPlain:el.getAttribute("data-qplain")||"",
@@ -196,12 +204,12 @@ export const DRILL_STAMPS_JS = `
       keepSchedule:!!keepSchedule
     };
     if(etag!==undefined) payload.errorTag=etag;
+    if(takeaway!==undefined) payload.takeaway=takeaway;
     window.LearnStore.upsertLedger(payload);
   }
-  function getTagFor(drillId){
-    if(!window.LearnStore || !window.LearnStore.getLedger) return "";
-    var rec=window.LearnStore.getLedger()[ledgerKey(drillId)];
-    return (rec && rec.errorTag)||"";
+  function getRecFor(drillId){
+    if(!window.LearnStore || !window.LearnStore.getLedger) return null;
+    return window.LearnStore.getLedger()[ledgerKey(drillId)]||null;
   }
 
   /* 首次打开时把旧版 learn.drills.v1 历史盖章无缝补录进统一薄弱点账本 */
@@ -264,10 +272,13 @@ export const DRILL_STAMPS_JS = `
           if(ef){
             var showTags=(st==="pit" || st==="fuzzy");
             ef.classList.toggle("is-open",showTags);
-            var curTag=getTagFor(id);
+            var rec=getRecFor(id);
+            var curTag=(rec&&rec.errorTag)||"";
             ef.querySelectorAll(".err-tag-btn").forEach(function(tb){
               tb.classList.toggle("is-on",tb.getAttribute("data-etag")===curTag);
             });
+            var ni=ef.querySelector("[data-err-note]");
+            if(ni && document.activeElement!==ni) ni.value=(rec&&rec.takeaway)||"";
           }
           var hide=(filter==="todo" && st==="ok") || (filter==="pit" && st!=="pit");
           el.classList.toggle("is-hidden",hide);
@@ -305,13 +316,21 @@ export const DRILL_STAMPS_JS = `
       el.querySelectorAll(".err-tag-btn").forEach(function(tb){
         tb.addEventListener("click",function(){
           var tg=tb.getAttribute("data-etag");
-          var cur=getTagFor(id);
+          var rec=getRecFor(id);
+          var cur=(rec&&rec.errorTag)||"";
           var next=(cur===tg)?"":tg;
           syncToLedger(el,id,saved[id]||"pit",next,true);
           render(false,null);
           if(window.__learnToast) window.__learnToast(next?("已记录错因："+tb.textContent):"已取消错因标签");
         });
       });
+      var noteIn=el.querySelector("[data-err-note]");
+      if(noteIn){
+        noteIn.addEventListener("change",function(){
+          syncToLedger(el,id,saved[id]||"pit",undefined,true,noteIn.value.trim());
+          if(noteIn.value.trim() && window.__learnToast) window.__learnToast("已保存一句话教训");
+        });
+      }
     });
 
     card.querySelectorAll("[data-dfilter]").forEach(function(btn){

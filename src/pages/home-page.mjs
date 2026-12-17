@@ -987,8 +987,8 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var st=window.LearnStore.getLedgerStats();
     if(st.dueNow>0 || st.pit>0 || st.fuzzy>0){
       bar.classList.add("is-show");
-      if(badge) badge.textContent=st.dueNow>0?("到期 "+st.dueNow+" 题"):("待巩固 "+(st.pit+st.fuzzy)+" 题");
-      if(txt) txt.textContent="跨课薄弱点账本：踩坑 "+st.pit+" 题 · 再刷 "+st.fuzzy+" 题 · 已掌握 "+st.ok+" 题";
+      if(badge) badge.textContent=st.dueNow>0?("待重测 "+st.dueNow+" 题"):("未通关 "+(st.pit+st.fuzzy)+" 题");
+      if(txt) txt.textContent="解题错题账本：卡死 "+st.pit+" 题 · 卡步 "+st.fuzzy+" 题 · 惯犯考点 "+(st.repeatSkills||0)+" 个";
     }else{
       bar.classList.remove("is-show");
     }
@@ -1087,7 +1087,7 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
 
   <!-- 快捷入口 -->
   <div class="home-quick">
-    <a class="hq-card" href="review.html"><div class="hq-meta"><b>${IC("target")} 薄弱点与间隔复盘台</b><small>跨课错因诊断 · 间隔重刷队列 · A4 错题急救单</small></div><span class="hq-arr">→</span></a>
+    <a class="hq-card" href="review.html"><div class="hq-meta"><b>${IC("target")} 考点错题与双轨复盘台</b><small>考点盲测与换壳变式 · 三类错因诊断 · 术语定理快闪</small></div><span class="hq-arr">→</span></a>
     ${firstExam ? `<a class="hq-card" href="${firstExam}"><div class="hq-meta"><b>${IC("zap")} 第 7 章考前冲刺</b><small>公式拆雷 · 两步决策树 · 5 秒判型</small></div><span class="hq-arr">→</span></a>` : ""}
     <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、排版与插件</b><small>12 套护眼配色、BYOK 模型直连与 7 款学习插件</small></div><span class="hq-arr">→</span></a>
   </div>

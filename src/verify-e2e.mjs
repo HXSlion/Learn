@@ -363,28 +363,33 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, dlgLockOk, "全局深搜弹窗命中、背景滚屏锁或关闭解锁异常");
 
-    // 跨课薄弱点与 FSRS 复盘台（盖章+错因 -> review.html 实时联动）
+    // 双轨复盘台（客观三态 + 三类错因 -> review.html 考点盲测重测与独立记忆轨联动）
     await page.goto(`${baseUrl}/courses/math105/ch7/7.1/index.html`, { waitUntil: "load" });
     const ledgerSyncOk = await page.evaluate(() => {
       const pitBtn = document.querySelector('.drill-item .stamp-btn[data-val="pit"]');
       if (!pitBtn) return false;
       pitBtn.click();
-      const etagBtn = document.querySelector('.drill-item .err-tag-btn[data-etag="triage"]');
+      const etagBtn = document.querySelector('.drill-item .err-tag-btn[data-etag="gap"]');
       if (!etagBtn) return false;
       etagBtn.click();
       const st = window.LearnStore && window.LearnStore.getLedgerStats ? window.LearnStore.getLedgerStats("math105") : null;
-      return !!(st && st.pit >= 1 && st.byTag && st.byTag.triage >= 1);
+      return !!(st && st.pit >= 1 && st.byTag && st.byTag.gap >= 1);
     });
-    check(engineName, ledgerSyncOk, "学案自测盖章或错因标签未写入统一薄弱点账本");
+    check(engineName, ledgerSyncOk, "学案自测客观盖章或错因标签未写入统一薄弱点账本");
 
     await page.goto(`${baseUrl}/review.html`, { waitUntil: "load" });
     const reviewHubOk = await page.evaluate(() => {
-      const pitNum = Number((document.getElementById("kpi-pit") || {}).textContent || "0");
+      const noAnkiFluff = !document.body.textContent.includes("有印象");
       const dueNum = Number((document.getElementById("kpi-due") || {}).textContent || "0");
+      const memNum = Number((document.getElementById("kpi-mem") || {}).textContent || "0");
       const hasStage = !!document.querySelector(".rv-stage");
-      return pitNum >= 1 && dueNum >= 1 && hasStage;
+      const hasWorkBox = !!document.getElementById("rv-work-in");
+      const memTab = document.querySelector('[data-rv-mode="memory"]');
+      if (memTab) memTab.click();
+      const hasMemStage = !!document.querySelector(".mem-stage");
+      return noAnkiFluff && dueNum >= 1 && memNum >= 1 && hasStage && hasWorkBox && hasMemStage;
     });
-    check(engineName, reviewHubOk, "review.html 复盘台未能读取账本并展示到期重刷卡片");
+    check(engineName, reviewHubOk, "review.html 双轨复盘台渲染、盲测重测或独立记忆轨异常");
 
     await page.setViewportSize({ width: 390, height: 844 });
     for (const p of ["/index.html", "/review.html", "/courses/math105/index.html", "/courses/math105/ch9/9.5/index.html", "/settings.html"]) {

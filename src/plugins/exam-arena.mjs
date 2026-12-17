@@ -380,9 +380,17 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   document.getElementById("weak-list").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-del-weak]");
     if(!b) return;
-    weakList.splice(Number(b.getAttribute("data-del-weak")),1);
+    var removed=weakList.splice(Number(b.getAttribute("data-del-weak")),1)[0];
     saveWeak();renderWeak();
-    if(window.__labToast) window.__labToast("已移出薄弱清单 ✓");
+    if(removed && window.LearnStore && window.LearnStore.upsertLedger){
+      window.LearnStore.upsertLedger({
+        key:${JSON.stringify(`${course.id}/exam-${examData.id || "ch7"}::`)}+removed.id,
+        courseId:${JSON.stringify(course.id)},
+        state:"ok",
+        keepSchedule:false
+      });
+    }
+    if(window.__labToast) window.__labToast("已标记解决并同步至复盘台 ✓");
   });
   document.getElementById("clear-weak").addEventListener("click",function(){
     weakList=[];saveWeak();renderWeak();
@@ -404,6 +412,24 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     if(!weakList.some(function(w){return w.id===q.id;})){
       weakList.unshift({id:q.id,sec:q.sec,ans:q.ansHtml,reason:why+" — "+q.expHtml,fresh:true});
       saveWeak();renderWeak();
+    }
+    if(window.LearnStore && window.LearnStore.upsertLedger){
+      var secNum=String(q.sec||"").replace(/^§/,"").trim();
+      window.LearnStore.upsertLedger({
+        key:${JSON.stringify(`${course.id}/exam-${examData.id || "ch7"}::`)}+q.id,
+        courseId:${JSON.stringify(course.id)},
+        courseTitle:${JSON.stringify(course.title)},
+        secId:secNum||${JSON.stringify(examData.id || "ch7")},
+        secTitle:(q.sec||"考前判型")+" 闪电判型",
+        skillId:${JSON.stringify(course.id)}+"/"+(secNum||"exam"),
+        skillTitle:(q.sec||"考前判型")+" · 判型信号",
+        href:${JSON.stringify(`courses/${course.id}/exam-${examData.id || "ch7"}.html`)},
+        kind:"triage",
+        qPlain:why+" · "+(q.sec||""),
+        state:"pit",
+        errorTag:"gap",
+        keepSchedule:false
+      });
     }
   }
   function showQuestion(){

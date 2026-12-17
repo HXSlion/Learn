@@ -1,36 +1,44 @@
 /* ============================================================
-   Learn · 跨课薄弱点与 FSRS 复盘台（review.html）
-   - 统一读取 LearnStore 账本（learn.ledger.v1）并双向兼容 learn.drills.v1
-   - 三模式切换：FSRS 专注重刷 / 错因诊断清单 / A4 错题急救单
-   - 100% 离线 KaTeX 渲染，支持随机盲抽热身、错因统计与单课直达（?course=<id>）
+   Learn · 双轨复盘台（review.html · v0.2.2）
+   彻底拆分解题能力与原子记忆两套完全不同的认知机制：
+     轨 1（解题错题本 · UWorld + Math Academy + LeetCode 融合）：
+       - 考点技能聚合（惯犯考点 >=2 次自动预警，需连续 2 次独立做通才消红）
+       - 盲测防剧透（隐藏章节标题）+ 动手区（写第一步思路）
+       - 客观三态判定（卡死/思路错 · 看提示/过程卡壳 · 独立做通），零「有印象」
+       - 3 类客观根因 + 一句话「触发信号 → 我的教训」自记规则
+       - 优先抽同考点未做兄弟题 + BYOK 一键生成同考点换壳变式题（离线退化为复制提示词）
+       - 可选每课「目标考试日」，自动把重测间隔压缩进考前窗口（不绑死学期长度）
+     轨 2（术语与定理快闪 · 纯原子记忆 FSRS）：
+       - 独立第 4 标签页，覆盖公式前提/定理条件（及未来 BIO 术语 / EAP 搭配）
    ============================================================ */
 
 import { IC } from "../core/icons.mjs";
 import { ERROR_TAGS } from "../core/archetypes.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
+import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 
 const REVIEW_CSS = `
-.rv-wrap{max-width:1100px;margin:0 auto;padding:28px 24px 88px}
+.rv-wrap{max-width:1120px;margin:0 auto;padding:28px 24px 88px}
 .rv-head{
   display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;
-  margin-bottom:20px;padding-bottom:16px;border-bottom:2px dashed var(--line-hair);
+  margin-bottom:18px;padding-bottom:16px;border-bottom:2px dashed var(--line-hair);
 }
 .rv-head-l h1{margin:0 0 6px;font:800 clamp(24px,3.2vw,34px)/1.18 var(--round);color:var(--ink)}
-.rv-head-l p{margin:0;font-size:14px;line-height:1.65;color:var(--ink2)}
+.rv-head-l p{margin:0;font-size:14px;line-height:1.68;color:var(--ink2);max-width:52em}
 .rv-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 .rv-kpis{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px;
 }
 .rv-kpi{
   background:var(--lab-surface);border:2px solid var(--line);border-radius:16px;
-  box-shadow:3px 3px 0 var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:4px;
+  box-shadow:3px 3px 0 var(--line);padding:13px 16px;display:flex;flex-direction:column;gap:4px;
 }
 .rv-kpi small{font:800 12px var(--sans);color:var(--ink2)}
-.rv-kpi b{font:800 28px/1.1 var(--round);color:var(--ink);font-variant-numeric:tabular-nums}
+.rv-kpi b{font:800 26px/1.15 var(--round);color:var(--ink);font-variant-numeric:tabular-nums}
 .rv-kpi.is-due b{color:var(--primary)}
 .rv-kpi.is-pit b{color:var(--xa-mark)}
 .rv-kpi.is-ok b{color:var(--accent)}
@@ -38,11 +46,11 @@ const REVIEW_CSS = `
 .rv-bar{
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
   background:var(--lab-surface);border:2px solid var(--line);border-radius:16px;
-  box-shadow:var(--shadow);padding:11px 14px;margin-bottom:16px;
+  box-shadow:var(--shadow);padding:10px 14px;margin-bottom:14px;
 }
 .rv-seg{
   display:inline-flex;padding:3px;gap:2px;border:2px solid var(--line);border-radius:11px;
-  background:var(--lab-surface-2);--thumb-bg:var(--accent);--thumb-r:8px;
+  background:var(--lab-surface-2);--thumb-bg:var(--accent);--thumb-r:8px;flex-wrap:wrap;
 }
 .xa-night .rv-seg{--thumb-bg:var(--night-pill-bg,var(--accent-deep))}
 .rv-seg button{
@@ -51,9 +59,13 @@ const REVIEW_CSS = `
 }
 .rv-seg button.is-on{color:var(--on-accent)}
 
-.rv-filters{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.rv-filters{
+  display:flex;flex-direction:column;gap:9px;margin-bottom:16px;
+  padding:12px 15px;border:1.5px dashed var(--lab-border-soft);border-radius:15px;
+  background:var(--lab-surface-2);
+}
 .rv-frow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.rv-flbl{font:800 12px var(--sans);color:var(--ink2);margin-right:4px}
+.rv-flbl{font:800 12px var(--sans);color:var(--ink2);margin-right:3px;white-space:nowrap}
 .rv-chip{
   padding:5px 11px;border:1.5px solid var(--line);border-radius:999px;
   background:var(--lab-surface);color:var(--ink2);font:800 12px/1.15 var(--sans);
@@ -64,14 +76,38 @@ const REVIEW_CSS = `
 .rv-chip.is-on{background:var(--accent);color:var(--on-accent);box-shadow:2px 2px 0 var(--line)}
 .xa-night .rv-chip.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
 
+.rv-exam-ctl{
+  display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;margin-left:auto;
+  font:700 12px var(--sans);color:var(--ink2);
+}
+.rv-exam-ctl input[type="date"]{
+  padding:4px 8px;border:1.5px solid var(--line);border-radius:8px;
+  background:var(--lab-surface);color:var(--ink);font:700 12px ui-monospace,monospace;
+}
+
 .rv-pane{display:none}
 .rv-pane.is-on{display:block;animation:lab-pop-in 220ms var(--ease-out) both}
 
-/* ── 1. FSRS 专注重刷舞台 ── */
+/* ── 考点技能预警带 ── */
+.rv-skill-strip{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:14px;
+}
+.rv-sk-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;
+  border:1.5px solid var(--line);border-radius:10px;background:var(--lab-surface);
+  color:var(--ink);font:800 12px var(--sans);cursor:pointer;
+}
+.rv-sk-pill:hover{background:var(--primary-bg)}
+.rv-sk-pill.is-repeat{border-color:var(--xa-mark);background:var(--primary-bg)}
+.rv-sk-pill.is-on{background:var(--accent);color:var(--on-accent);box-shadow:2px 2px 0 var(--line)}
+.xa-night .rv-sk-pill.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
+.rv-sk-pill em{font-style:normal;font:800 10.5px ui-monospace,monospace;opacity:.85}
+
+/* ── 1. 考点重测台 ── */
 .rv-stage{
-  max-width:780px;margin:0 auto;
+  max-width:820px;margin:0 auto;
   background:var(--lab-surface);border:2px solid var(--line);border-radius:20px;
-  box-shadow:5px 5px 0 var(--line);padding:22px 24px;
+  box-shadow:5px 5px 0 var(--line);padding:20px 24px;
 }
 .rv-card-top{
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
@@ -86,15 +122,41 @@ const REVIEW_CSS = `
 .rv-badge.is-due{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
 .xa-night .rv-badge.is-due{background:var(--night-pill-bg,var(--accent-deep));color:var(--on-accent)}
 .rv-q{font-size:1.06em;line-height:2.1;color:var(--ink);margin-bottom:14px}
+
+.rv-work-area{
+  margin-bottom:14px;padding:11px 13px;border:1.5px dashed var(--lab-border-soft);
+  border-radius:12px;background:var(--lab-surface-2);
+}
+.rv-work-area label{display:block;font:800 12px var(--sans);color:var(--ink2);margin-bottom:6px}
+.rv-work-area textarea{
+  width:100%;box-sizing:border-box;min-height:66px;resize:vertical;
+  padding:8px 10px;border:1.5px solid var(--line);border-radius:9px;
+  background:var(--bg);color:var(--ink);font:600 13.5px/1.6 var(--sans);
+}
+.rv-work-area textarea:focus{outline:none;border-color:var(--accent)}
+
+.rv-act-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rv-ans-box{
   border:2px dashed var(--lab-border-soft);border-radius:14px;
-  background:var(--lab-surface-2);padding:14px 16px;margin-top:12px;
+  background:var(--lab-surface-2);padding:14px 16px;margin-top:14px;
   font-size:.96em;line-height:2;color:var(--ink);
 }
-.rv-tags-row{
-  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:14px;
+.rv-source-bar{
+  margin-top:10px;padding-top:8px;border-top:1px dashed var(--lab-border-soft);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  font:700 12px var(--sans);color:var(--ink2);
+}
+.rv-variant-box{
+  margin-top:14px;padding:14px 16px;border:2px solid var(--accent);border-radius:14px;
+  background:var(--bg);font-size:.95em;line-height:1.85;color:var(--ink);
+}
+.rv-variant-box h4{margin:0 0 8px;font:800 13.5px var(--round);color:var(--accent)}
+
+.rv-diag-strip{
+  display:flex;flex-direction:column;gap:9px;margin-top:14px;
   padding-top:12px;border-top:1.5px dashed var(--lab-border-soft);
 }
+.rv-tags-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .rv-tbtn{
   padding:4px 10px;border:1.5px solid var(--line);border-radius:999px;
   background:var(--lab-surface-2);color:var(--ink2);font:800 11.5px var(--sans);cursor:pointer;
@@ -102,6 +164,13 @@ const REVIEW_CSS = `
 .rv-tbtn:hover{background:var(--primary-bg);color:var(--ink)}
 .rv-tbtn.is-on{background:var(--xa-mark);color:#fff}
 .xa-night .rv-tbtn.is-on{background:#C87D28;color:#12101A}
+
+.rv-takeaway-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rv-takeaway-row input{
+  flex:1;min-width:200px;padding:7px 11px;border:1.5px solid var(--line);border-radius:9px;
+  background:var(--bg);color:var(--ink);font:600 13px var(--sans);
+}
+.rv-takeaway-row input:focus{outline:none;border-color:var(--accent)}
 
 .rv-grade-row{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;
@@ -114,8 +183,8 @@ const REVIEW_CSS = `
   transition:transform var(--dur-fast),background var(--dur-fast);
 }
 .rv-gbtn:hover{transform:translateY(-2px);background:var(--primary-bg)}
-.rv-gbtn b{font:800 14px var(--round)}
-.rv-gbtn small{font:700 11.5px var(--sans);color:var(--ink2)}
+.rv-gbtn b{font:800 13.5px var(--round)}
+.rv-gbtn small{font:700 11px var(--sans);color:var(--ink2);text-align:center}
 .rv-gbtn.g-pit{border-color:var(--xa-mark)}
 .rv-gbtn.g-ok{background:var(--accent);color:var(--on-accent)}
 .rv-gbtn.g-ok small{color:var(--on-accent);opacity:.88}
@@ -126,20 +195,21 @@ const REVIEW_CSS = `
   border-radius:18px;background:var(--lab-surface);
 }
 .rv-empty h3{margin:0 0 8px;font:800 18px var(--round);color:var(--ink)}
-.rv-empty p{margin:0 auto 16px;max-width:440px;font-size:13.5px;line-height:1.7;color:var(--ink2)}
+.rv-empty p{margin:0 auto 16px;max-width:480px;font-size:13.5px;line-height:1.7;color:var(--ink2)}
 
-/* ── 2. 错因诊断清单 ── */
-.rv-diag-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+/* ── 2. 错因诊断与微教训清单 ── */
+.rv-diag-grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}
 .rv-diag-box{
   background:var(--lab-surface);border:2px solid var(--line);border-radius:18px;
-  box-shadow:var(--shadow);padding:16px 18px;
+  box-shadow:var(--shadow);padding:16px 18px;display:flex;flex-direction:column;gap:14px;
 }
-.rv-diag-box h3{margin:0 0 12px;font:800 15px var(--round);color:var(--ink)}
-.rv-dbar-row{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+.rv-diag-box h3{margin:0;font:800 15px var(--round);color:var(--ink)}
+.rv-dbar-row{display:flex;flex-direction:column;gap:4px}
 .rv-dbar-top{display:flex;justify-content:space-between;font:700 12.5px var(--sans);color:var(--ink)}
 .rv-dbar-top b{font-family:ui-monospace,monospace;color:var(--xa-mark)}
 .rv-dbar-track{height:8px;border:1.5px solid var(--line);border-radius:999px;background:var(--lab-surface-2);overflow:hidden}
 .rv-dbar-track i{display:block;height:100%;background:var(--xa-mark);border-radius:999px}
+.rv-dbar-tip{font:600 11.5px/1.5 var(--sans);color:var(--ink2)}
 
 .rv-list{display:flex;flex-direction:column;gap:10px}
 .rv-item{
@@ -150,6 +220,11 @@ const REVIEW_CSS = `
 .rv-item.st-ok{border-color:var(--accent)}
 .rv-item-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .rv-item-q{font-size:.96em;line-height:1.9;color:var(--ink)}
+.rv-item-rule{
+  margin-top:8px;padding:7px 11px;border-radius:9px;
+  background:var(--primary-bg);border:1.5px solid var(--lab-border-soft);
+  font:700 12.5px/1.55 var(--sans);color:var(--ink);
+}
 .rv-item-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;font:700 12px var(--sans);color:var(--ink2)}
 
 /* ── 3. A4 错题急救单 ── */
@@ -170,20 +245,42 @@ const REVIEW_CSS = `
   padding:10px 12px;margin-bottom:12px;background:#fff;color:#111;font-size:12.5px;line-height:1.7;
 }
 .rv-a4-card .a4-m{font:800 11px var(--sans);color:#555;margin-bottom:4px;display:flex;justify-content:space-between;gap:6px}
+.rv-a4-card .a4-rule{
+  margin:5px 0 6px;padding:4px 8px;border:1px solid #1D1B3A;border-radius:6px;
+  background:#f7f7f7;font:700 11.5px/1.5 var(--sans);color:#111;
+}
 .rv-a4-card .a4-a{margin-top:6px;padding-top:5px;border-top:1px dashed #bbb;color:#222}
+
+/* ── 4. 术语与定理快闪（独立记忆轨 FSRS） ── */
+.mem-stage{
+  max-width:740px;margin:0 auto;
+  background:var(--lab-surface);border:2px solid var(--line);border-radius:20px;
+  box-shadow:5px 5px 0 var(--line);padding:24px 26px;
+}
+.mem-front-title{font:800 22px/1.35 var(--round);color:var(--ink);margin:10px 0 8px}
+.mem-front-prompt{font:600 14px/1.7 var(--sans);color:var(--ink2);margin:0 0 16px}
+.mem-back{
+  margin-top:14px;padding:16px 18px;border:2px dashed var(--accent);border-radius:14px;
+  background:var(--lab-surface-2);
+}
+.mem-back-warn{
+  margin-top:10px;padding:8px 11px;border-radius:9px;background:var(--primary-bg);
+  font:700 13px/1.6 var(--sans);color:var(--ink);
+}
 
 @media (max-width:860px){
   .rv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rv-diag-grid{grid-template-columns:minmax(0,1fr)}
   .rv-a4-cols{column-count:1}
+  .rv-exam-ctl{margin-left:0}
 }
 @media (max-width:560px){
   .rv-wrap{padding:16px 14px 72px}
-  .rv-stage{padding:16px 14px}
+  .rv-stage,.mem-stage{padding:16px 14px}
   .rv-grade-row{grid-template-columns:1fr}
 }
 @media print{
-  .site-bar,.rv-head,.rv-kpis,.rv-bar,.rv-filters,.rv-a4-bar,#rv-pane-queue,#rv-pane-list{display:none!important}
+  .site-bar,.rv-head,.rv-kpis,.rv-bar,.rv-filters,.rv-a4-bar,#rv-pane-queue,#rv-pane-list,#rv-pane-memory{display:none!important}
   #rv-pane-a4{display:block!important}
   .rv-wrap{max-width:none;padding:0;margin:0}
   .rv-a4-sheet{border:0;box-shadow:none;padding:0;border-radius:0}
@@ -191,7 +288,7 @@ const REVIEW_CSS = `
 }
 `;
 
-export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOverflowScript }) {
+export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, baseCss, docOverflowScript }) {
   const courseList = courses.map((c) => ({
     id: c.id,
     code: String(c.code || c.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2"),
@@ -201,29 +298,30 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
   const body = `<div class="rv-wrap">
   <header class="rv-head">
     <div class="rv-head-l">
-      <h1>薄弱点与间隔复盘台</h1>
-      <p>自动汇总全站自测的「再刷 / 踩坑」与错因标签，按轻量间隔重复节奏安排考前精准重刷。</p>
+      <h1>考点错题与双轨复盘台</h1>
+      <p>解题轨按考点追踪「卡死 / 看提示才通 / 独立做通」，优先兄弟题与换壳变式重测；记忆轨独立做公式前提、术语与定义的原子间隔快闪。</p>
     </div>
     <div class="rv-head-acts">
-      <button type="button" class="lab-btn" id="rv-random-5">${IC("zap")} 随机盲抽 5 题热身</button>
+      <button type="button" class="lab-btn" id="rv-random-5">${IC("zap")} 盲抽 5 题综合摸底</button>
       <a class="lab-btn is-ghost" href="index.html">← 返回首页</a>
     </div>
   </header>
 
-  <section class="rv-kpis" aria-label="薄弱点概览">
-    <div class="rv-kpi is-due"><small>今日到期必刷</small><b id="kpi-due">0</b></div>
-    <div class="rv-kpi is-pit"><small>踩坑待复盘</small><b id="kpi-pit">0</b></div>
-    <div class="rv-kpi"><small>再刷巩固中</small><b id="kpi-fuzzy">0</b></div>
-    <div class="rv-kpi is-ok"><small>已稳固掌握</small><b id="kpi-ok">0</b></div>
+  <section class="rv-kpis" aria-label="双轨复盘概览">
+    <div class="rv-kpi is-due"><small>待重测错题</small><b id="kpi-due">0</b></div>
+    <div class="rv-kpi is-pit"><small>惯犯考点（踩坑 ≥2）</small><b id="kpi-repeat">0</b></div>
+    <div class="rv-kpi is-ok"><small>已独立做通</small><b id="kpi-ok">0</b></div>
+    <div class="rv-kpi"><small>术语/定理快闪（到期）</small><b id="kpi-mem">0</b></div>
   </section>
 
   <div class="rv-bar">
-    <div class="rv-seg" id="rv-mode-seg" data-slide-group role="tablist" aria-label="复盘模式">
-      <button type="button" class="is-on" data-rv-mode="queue">间隔重刷队列</button>
-      <button type="button" data-rv-mode="list">错因诊断清单</button>
+    <div class="rv-seg" id="rv-mode-seg" data-slide-group role="tablist" aria-label="切换复盘轨道">
+      <button type="button" class="is-on" data-rv-mode="queue">考点重测台</button>
+      <button type="button" data-rv-mode="list">错因与微教训</button>
       <button type="button" data-rv-mode="a4">A4 错题急救单</button>
+      <button type="button" data-rv-mode="memory">术语/定理快闪 (${memoryBank.length})</button>
     </div>
-    <span id="rv-status-txt" style="font:700 12.5px var(--sans);color:var(--ink2)">正在同步本地账本…</span>
+    <span id="rv-status-txt" style="font:700 12.5px var(--sans);color:var(--ink2)">正在载入本地状态…</span>
   </div>
 
   <div class="rv-filters">
@@ -231,22 +329,31 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
       <span class="rv-flbl">课程：</span>
       <button type="button" class="rv-chip is-on" data-rv-course="all">全部课程</button>
       ${courseList.map((c) => `<button type="button" class="rv-chip" data-rv-course="${c.id}">${c.code} · ${c.title}</button>`).join("")}
+      <div class="rv-exam-ctl">
+        <label for="rv-exam-date">${IC("clock")} 目标考试日（可选）：</label>
+        <input type="date" id="rv-exam-date" aria-label="设置所选课程的目标考试日期">
+        <span id="rv-exam-hint"></span>
+      </div>
     </div>
     <div class="rv-frow" id="rv-tag-filters">
-      <span class="rv-flbl">错因：</span>
-      <button type="button" class="rv-chip is-on" data-rv-tag="all">全部错因</button>
+      <span class="rv-flbl">根因筛选：</span>
+      <button type="button" class="rv-chip is-on" data-rv-tag="all">全部根因</button>
       ${ERROR_TAGS.map((tg) => `<button type="button" class="rv-chip" data-rv-tag="${tg.id}">${tg.label}</button>`).join("")}
+      <button type="button" class="rv-chip" id="rv-blind-toggle" aria-pressed="true" style="margin-left:auto">${IC("eyeOff")} 盲测隐藏章节：开</button>
     </div>
   </div>
 
   <section class="rv-pane is-on" id="rv-pane-queue"></section>
   <section class="rv-pane" id="rv-pane-list"></section>
   <section class="rv-pane" id="rv-pane-a4"></section>
+  <section class="rv-pane" id="rv-pane-memory"></section>
 </div>`;
 
   const pageJs = `
 (function(){
-  var BANK=${JSON.stringify(drillBank)};
+  var BANK=${JSON.stringify(practiceBank).replace(/</g, "\\u003c")};
+  var MEM_BANK=${JSON.stringify(memoryBank).replace(/</g, "\\u003c")};
+  var COURSES=${JSON.stringify(courseList)};
   var TAGS=${JSON.stringify(ERROR_TAGS)};
   var BANK_BY_KEY={};
   BANK.forEach(function(b){BANK_BY_KEY[b.key]=b;});
@@ -256,15 +363,26 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
   var mode="queue";
   var courseFilter="all";
   var tagFilter="all";
+  var skillFilter="all";
+  var blindMode=true;
   var randomPool=null;
   var curKey=null;
   var ansOpen=false;
+  var workDraft="";
+  var variantState={key:"",loading:false,text:"",err:""};
+
+  var memKey=null;
+  var memFlipped=false;
 
   try{
     var sp=new URLSearchParams(location.search);
     var qc=sp.get("course");
     if(qc) courseFilter=qc;
   }catch(e){}
+
+  function escHtml(s){
+    return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
 
   /* 启动时兼容旧版 learn.drills.v1，自动把尚未入账的历史盖章补录进统一账本 */
   function hydrateFromDrills(){
@@ -283,8 +401,8 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
           var b=BANK_BY_KEY[k];
           window.LearnStore.upsertLedger({
             key:k,courseId:b.courseId,courseTitle:b.courseTitle,lessonId:lessonId,
-            drillId:drillId,secId:b.secId,secTitle:b.secTitle,href:b.href,
-            kind:"drill",qPlain:b.qPlain,state:st,errorTag:"",keepSchedule:true
+            drillId:drillId,secId:b.secId,secTitle:b.secTitle,skillId:b.skillId,skillTitle:b.skillTitle,
+            href:b.href,kind:b.kind||"drill",qPlain:b.qPlain,state:st,errorTag:"",keepSchedule:true
           });
         }
       });
@@ -301,7 +419,28 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
     }catch(e){}
   }
 
-  function getTrackedRecords(){
+  function activeExamCourseId(){
+    if(courseFilter!=="all") return courseFilter;
+    return COURSES[0]?COURSES[0].id:"";
+  }
+
+  function syncExamDateUI(){
+    var inp=document.getElementById("rv-exam-date");
+    var hint=document.getElementById("rv-exam-hint");
+    if(!inp || !hint || !window.LearnStore || !window.LearnStore.getExamDates) return;
+    var cid=activeExamCourseId();
+    var dates=window.LearnStore.getExamDates();
+    var iso=(cid&&dates[cid])||"";
+    if(document.activeElement!==inp) inp.value=iso;
+    if(!iso){
+      hint.textContent="未设日期（常规节奏）";
+      return;
+    }
+    var days=Math.ceil((Date.parse(iso+"T09:00:00")-Date.now())/86400000);
+    hint.textContent=days>0?("距考 "+days+" 天 · 已压缩重测间隔"):"目标日已到";
+  }
+
+  function getTrackedRecords(ignoreSkill){
     var map=(window.LearnStore&&window.LearnStore.getLedger)?window.LearnStore.getLedger():{};
     var out=[];
     Object.keys(map).forEach(function(k){
@@ -309,9 +448,25 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
       if(!r || !r.state || r.state==="none") return;
       if(courseFilter!=="all" && r.courseId!==courseFilter) return;
       if(tagFilter!=="all" && r.errorTag!==tagFilter) return;
-      out.push(Object.assign({},BANK_BY_KEY[k]||{},r));
+      var merged=Object.assign({},BANK_BY_KEY[k]||{},r);
+      if(!ignoreSkill && skillFilter!=="all" && merged.skillId!==skillFilter) return;
+      out.push(merged);
     });
     return out;
+  }
+
+  function getWeakSkills(){
+    var recs=getTrackedRecords(true).filter(function(r){
+      return r.state!=="ok" || (Number(r.missCount||0)>=2 && Number(r.cleanStreak||0)<2);
+    });
+    var bySk={};
+    recs.forEach(function(r){
+      var sk=r.skillId||"general";
+      if(!bySk[sk]) bySk[sk]={id:sk,title:r.skillTitle||sk,count:0,misses:0};
+      bySk[sk].count++;
+      bySk[sk].misses+=Math.max(1,Number(r.missCount||1));
+    });
+    return Object.keys(bySk).map(function(k){return bySk[k];}).sort(function(a,b){return b.misses-a.misses;});
   }
 
   function buildQueue(){
@@ -322,10 +477,13 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
       });
     }
     var now=Date.now();
-    var recs=getTrackedRecords().filter(function(r){
-      return r.state==="pit" || r.state==="fuzzy" || (r.dueAt && r.dueAt<=now);
+    var recs=getTrackedRecords(false).filter(function(r){
+      return r.state==="pit" || r.state==="fuzzy" || (r.dueAt && r.dueAt<=now) || (Number(r.missCount||0)>=2 && Number(r.cleanStreak||0)<2);
     });
     recs.sort(function(a,b){
+      var ra=Number(a.missCount||0)>=2?0:1;
+      var rb=Number(b.missCount||0)>=2?0:1;
+      if(ra!==rb) return ra-rb;
       var pa=a.state==="pit"?0:(a.state==="fuzzy"?1:2);
       var pb=b.state==="pit"?0:(b.state==="fuzzy"?1:2);
       if(pa!==pb) return pa-pb;
@@ -334,128 +492,248 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
     return recs;
   }
 
+  function getMemoryDueList(){
+    var mMap=(window.LearnStore&&window.LearnStore.getMemoryMap)?window.LearnStore.getMemoryMap():{};
+    var now=Date.now();
+    var pool=MEM_BANK.filter(function(m){return courseFilter==="all" || m.courseId===courseFilter;});
+    var due=pool.filter(function(m){
+      var rec=mMap[m.key];
+      return !rec || !rec.dueAt || rec.dueAt<=now || rec.grade==="again";
+    });
+    due.sort(function(a,b){
+      var ra=mMap[a.key], rb=mMap[b.key];
+      var pa=!ra?1:(ra.grade==="again"?0:2);
+      var pb=!rb?1:(rb.grade==="again"?0:2);
+      if(pa!==pb) return pa-pb;
+      return Number(ra&&ra.dueAt||0)-Number(rb&&rb.dueAt||0);
+    });
+    return {all:pool,due:due,map:mMap};
+  }
+
   function fmtDue(r){
-    if(r.state==="pit") return "立即重刷";
+    if(r.state==="pit") return "待立即重测";
+    if(Number(r.missCount||0)>=2 && Number(r.cleanStreak||0)<2) return "惯犯考点 · 需二次独立做通";
     if(!r.dueAt) return "待安排";
     var diff=r.dueAt-Date.now();
-    if(diff<=0) return "已到期";
+    if(diff<=0) return "已到期可重测";
     var d=Math.ceil(diff/86400000);
-    return d+" 天后复查";
+    return d+" 天后复测";
+  }
+
+  function stateLabel(st){
+    if(st==="pit") return "卡死/错解";
+    if(st==="fuzzy") return "看提示/卡步";
+    if(st==="ok") return "独立做通";
+    return "摸底盲测";
   }
 
   function updateKPIs(){
     var st=window.LearnStore&&window.LearnStore.getLedgerStats
       ? window.LearnStore.getLedgerStats(courseFilter==="all"?"":courseFilter)
-      : {total:0,dueNow:0,pit:0,fuzzy:0,ok:0};
+      : {total:0,dueNow:0,pit:0,fuzzy:0,ok:0,repeatSkills:0};
+    var memInfo=getMemoryDueList();
     document.getElementById("kpi-due").textContent=String(st.dueNow);
-    document.getElementById("kpi-pit").textContent=String(st.pit);
-    document.getElementById("kpi-fuzzy").textContent=String(st.fuzzy);
+    document.getElementById("kpi-repeat").textContent=String(st.repeatSkills||0);
     document.getElementById("kpi-ok").textContent=String(st.ok);
+    document.getElementById("kpi-mem").textContent=String(memInfo.due.length);
     document.getElementById("rv-status-txt").textContent=randomPool
-      ? ("随机盲抽热身中 · 剩余 "+randomPool.length+" 题")
-      : ("账本共追踪 "+st.total+" 题 · 今日到期 "+st.dueNow+" 题");
+      ? ("盲抽综合摸底中 · 剩余 "+randomPool.length+" 题")
+      : ("解题轨追踪 "+st.total+" 题（待重测 "+st.dueNow+"）· 记忆轨到期 "+memInfo.due.length+" 张");
+    syncExamDateUI();
+  }
+
+  function findSiblingFor(item){
+    if(!item || !item.skillId) return null;
+    var sibs=BANK.filter(function(b){return b.skillId===item.skillId && b.key!==item.key;});
+    if(!sibs.length) return null;
+    var map=(window.LearnStore&&window.LearnStore.getLedger)?window.LearnStore.getLedger():{};
+    var unseen=sibs.filter(function(b){return !map[b.key];});
+    var pick=unseen.length?unseen:sibs;
+    return pick[Math.floor(Math.random()*pick.length)];
+  }
+
+  function buildVariantPrompt(item){
+    var tg=TAG_MAP[item.errorTag];
+    return [
+      "请为我出一道「同考点、换壳变形」的大学练习题，用于检验我是否真正掌握方法而非背原题数字：",
+      "- 课程与考点：" + (item.courseTitle||"") + " · " + (item.skillTitle||item.secTitle||""),
+      "- 原题参考：" + (item.qPlain||""),
+      tg ? ("- 我的易错根因：" + tg.label + "（请针对这个薄弱点设计适度陷阱或边界条件）") : "",
+      item.takeaway ? ("- 我的历史教训：" + item.takeaway) : "",
+      "输出要求：先只给新题干与 1 条方向提示，最后折叠/分段给出完整标准步骤与关键易错点。"
+    ].filter(Boolean).join("\\n");
   }
 
   function renderQueuePane(){
     var el=document.getElementById("rv-pane-queue");
+    var skills=getWeakSkills();
+    var skillStrip=skills.length
+      ? '<div class="rv-skill-strip"><span class="rv-flbl">薄弱考点聚焦：</span>'+
+        '<button type="button" class="rv-sk-pill'+(skillFilter==="all"?" is-on":"")+'" data-rv-skill="all">全部薄弱考点</button>'+
+        skills.slice(0,8).map(function(sk){
+          var rep=sk.misses>=2;
+          return '<button type="button" class="rv-sk-pill'+(rep?" is-repeat":"")+(skillFilter===sk.id?" is-on":"")+'" data-rv-skill="'+escHtml(sk.id)+'">'+
+            (rep?"! ":"")+escHtml(sk.title)+' <em>'+sk.count+'题</em>'+
+          '</button>';
+        }).join("")+'</div>'
+      : "";
+
     var q=buildQueue();
     if(!q.length){
       curKey=null;
-      el.innerHTML='<div class="rv-empty">'+
-        '<h3>当前筛选下没有待复盘题目</h3>'+
-        '<p>你在任意学案自测区点过「再刷」或「踩坑」的题目都会自动汇聚到这里，并按间隔重复节奏安排考前重刷。也可以先点下方按钮直接盲抽 5 题热身。</p>'+
+      el.innerHTML=skillStrip+'<div class="rv-empty">'+
+        '<h3>当前没有待重测的薄弱题</h3>'+
+        '<p>你在学案自测（点击「看提示/卡步」或「卡死/错解」）以及考前 5 秒判型里做错的题，都会自动按考点汇总到这里。也可以立刻盲抽 5 题做一次不看章节名的综合摸底。</p>'+
         '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'+
-          '<button type="button" class="lab-btn is-accent" data-rv-start-rand>'+window.__learnIcon("zap")+' 随机盲抽 5 题实战</button>'+
-          '<a class="lab-btn is-ghost" href="index.html">去逛学案</a>'+
+          '<button type="button" class="lab-btn is-accent" data-rv-start-rand>'+window.__learnIcon("zap")+' 盲抽 5 题综合摸底</button>'+
+          '<a class="lab-btn is-ghost" href="index.html">返回课程工作台</a>'+
         '</div>'+
       '</div>';
       return;
     }
+
     var item=q.find(function(x){return x.key===curKey;})||q[0];
-    curKey=item.key;
-    var stLabel=item.state==="pit"?"踩坑复盘":(item.state==="fuzzy"?"再刷巩固":(item.state==="ok"?"到期复查":"盲抽热身"));
-    el.innerHTML='<article class="rv-stage">'+
+    if(curKey!==item.key){
+      curKey=item.key;
+      ansOpen=false;
+      workDraft="";
+      if(variantState.key!==item.key) variantState={key:item.key,loading:false,text:"",err:""};
+    }
+    var isRepeat=Number(item.missCount||0)>=2 && Number(item.cleanStreak||0)<2;
+    var sib=findSiblingFor(item);
+    var srcLabel=item.kind==="triage"?"考前判型":(item.kind==="problem"?"后训练题":"学案自测");
+    var byokReady=!!(window.LearnAI && window.LearnAI.isReady && window.LearnAI.isReady());
+
+    var variantHtml="";
+    if(variantState.key===item.key && (variantState.loading || variantState.text || variantState.err)){
+      variantHtml='<div class="rv-variant-box">'+
+        '<h4>'+window.__learnIcon("sparkles")+' 同考点换壳变式题（BYOK 生成）</h4>'+
+        (variantState.loading
+          ? '<p style="margin:0;color:var(--ink2)">正在按你的薄弱根因生成一道全新换壳题…</p>'
+          : (variantState.err
+            ? '<p style="margin:0;color:var(--xa-mark)">生成失败：'+escHtml(variantState.err)+'</p>'
+            : '<div style="white-space:pre-wrap">'+escHtml(variantState.text)+'</div>'))+
+      '</div>';
+    }
+
+    el.innerHTML=skillStrip+'<article class="rv-stage">'+
       '<div class="rv-card-top">'+
         '<div class="rv-card-meta">'+
-          '<span class="rv-badge '+(item.state==="pit"?"is-pit":"is-due")+'">'+stLabel+'</span>'+
-          '<span class="rv-badge">'+(item.courseTitle||"课程")+' · §'+(item.secId||"")+'</span>'+
+          '<span class="rv-badge '+(isRepeat||item.state==="pit"?"is-pit":"is-due")+'">'+(isRepeat?"惯犯考点 · 需 2 次独立做通":stateLabel(item.state))+'</span>'+
+          '<span class="rv-badge">'+srcLabel+'</span>'+
+          (blindMode && !ansOpen
+            ? '<span class="rv-badge">盲测中（章节已隐藏）</span>'
+            : '<span class="rv-badge">'+(item.courseTitle||"")+' · '+escHtml(item.skillTitle||("§"+(item.secId||"")))+'</span>')+
           '<span style="font:700 12px var(--sans);color:var(--ink2)">队列剩余 '+q.length+' 题</span>'+
         '</div>'+
-        (item.href?'<a class="lab-btn is-ghost" href="'+item.href+'" style="padding:5px 10px;font-size:12px">回到原学案 →</a>':'')+
+        (!blindMode || ansOpen
+          ? (item.href?'<a class="lab-btn is-ghost" href="'+item.href+'" style="padding:5px 10px;font-size:12px">回原学案 →</a>':'')
+          : '')+
       '</div>'+
-      '<div class="rv-q">'+(item.qHtml||item.qPlain||"（题干缺失）")+'</div>'+
-      '<div><button type="button" class="lab-btn" data-rv-toggle-ans>'+(ansOpen?"收起参考答案":"核对参考答案")+'</button></div>'+
-      (ansOpen?'<div class="rv-ans-box">'+(item.aHtml||"请点击右上角回到原学案核对完整解析。")+'</div>':'')+
-      '<div class="rv-tags-row">'+
-        '<span class="rv-flbl">错因归类：</span>'+
-        TAGS.map(function(tg){
-          return '<button type="button" class="rv-tbtn'+(item.errorTag===tg.id?" is-on":"")+'" data-rv-set-tag="'+tg.id+'">'+tg.label+'</button>';
-        }).join("")+
+      '<div class="rv-q">'+(item.qHtml||escHtml(item.qPlain)||"（题干缺失）")+'</div>'+
+      '<div class="rv-work-area">'+
+        '<label for="rv-work-in">先动手再对答案：写下你的第一步判型思路或关键中间步（不保存，防眼高手低）</label>'+
+        '<textarea id="rv-work-in" placeholder="例如：看到分母二次不可约 → 先配方 → 令 u = x + 1 再三角换元…">'+escHtml(workDraft)+'</textarea>'+
+      '</div>'+
+      '<div class="rv-act-row">'+
+        '<button type="button" class="lab-btn is-accent" data-rv-toggle-ans>'+(ansOpen?"收起解析与出处":"核对标准解析")+'</button>'+
+        (sib?'<button type="button" class="lab-btn is-ghost" data-rv-sibling="'+escHtml(sib.key)+'">'+window.__learnIcon("refresh")+' 换一道同考点兄弟题</button>':'')+
+        '<button type="button" class="lab-btn is-ghost" data-rv-gen-variant>'+window.__learnIcon("sparkles")+(byokReady?' 生成换壳变式题':' 复制变式出题提示词')+'</button>'+
+      '</div>'+
+      (ansOpen
+        ? '<div class="rv-ans-box">'+
+            '<div>'+(item.aHtml||"请点击下方链接回到原学案查看完整解析。")+'</div>'+
+            '<div class="rv-source-bar">'+
+              '<span>出处：'+escHtml((item.courseTitle||"")+" · "+(item.skillTitle||item.secTitle||""))+'</span>'+
+              (item.href?'<a href="'+item.href+'" style="color:var(--accent);font-weight:800;text-decoration:none">回到原学案精读 →</a>':'')+
+            '</div>'+
+          '</div>'
+        : '')+
+      variantHtml+
+      '<div class="rv-diag-strip">'+
+        '<div class="rv-tags-row">'+
+          '<span class="rv-flbl">客观根因：</span>'+
+          TAGS.map(function(tg){
+            return '<button type="button" class="rv-tbtn'+(item.errorTag===tg.id?" is-on":"")+'" data-rv-set-tag="'+tg.id+'">'+tg.label+'</button>';
+          }).join("")+
+        '</div>'+
+        '<div class="rv-takeaway-row">'+
+          '<span class="rv-flbl">一句话教训：</span>'+
+          '<input type="text" id="rv-takeaway-in" value="'+escHtml(item.takeaway||"")+'" placeholder="写一条考前能直接救命的规则（触发信号 → 动作），回车或失焦自动保存" maxlength="140">'+
+        '</div>'+
       '</div>'+
       '<div class="rv-grade-row">'+
-        '<button type="button" class="rv-gbtn g-pit" data-rv-grade="pit"><b>! 仍踩坑</b><small>留在队尾 · 立即重刷</small></button>'+
-        '<button type="button" class="rv-gbtn" data-rv-grade="fuzzy"><b>? 有印象</b><small>1 天后再复查</small></button>'+
-        '<button type="button" class="rv-gbtn g-ok" data-rv-grade="ok"><b>✓ 已拿下</b><small>拉长间隔 · 移出今日队列</small></button>'+
+        '<button type="button" class="rv-gbtn g-pit" data-rv-grade="pit"><b>✕ 卡死 / 思路错</b><small>留在队列 · 累计惯犯标记</small></button>'+
+        '<button type="button" class="rv-gbtn" data-rv-grade="fuzzy"><b>△ 看提示 / 过程卡壳</b><small>部分会但未通关 · 短期重测</small></button>'+
+        '<button type="button" class="rv-gbtn g-ok" data-rv-grade="ok"><b>✓ 独立做通</b><small>'+(isRepeat?"连对第 2 次即彻底消红":"零提示独立解出 · 拉长间隔")+'</small></button>'+
       '</div>'+
     '</article>';
   }
 
   function renderListPane(){
     var el=document.getElementById("rv-pane-list");
-    var allCourseRecs=(window.LearnStore&&window.LearnStore.getLedgerStats)
+    var st=(window.LearnStore&&window.LearnStore.getLedgerStats)
       ? window.LearnStore.getLedgerStats(courseFilter==="all"?"":courseFilter)
-      : {byTag:{triage:0,concept:0,boundary:0,slip:0}};
+      : {byTag:{gap:0,logic:0,slip:0}};
     var maxTag=1;
-    TAGS.forEach(function(tg){maxTag=Math.max(maxTag,allCourseRecs.byTag[tg.id]||0);});
-    var diagHtml='<aside class="rv-diag-box"><h3>未掌握题错因分布</h3>'+
+    TAGS.forEach(function(tg){maxTag=Math.max(maxTag,st.byTag[tg.id]||0);});
+    var advice={
+      gap:"高发「套路缺口」：说明看到题干没能触发方法，优先刷考前 5 秒判型与盲测重做。",
+      logic:"高发「推理/边界」：方法对但条件漏，给每题补一条「落笔前必查前提」微教训。",
+      slip:"高发「手滑/审题」：不要反复重看教材，改练做完后强制 10 秒代特值/边界验算。"
+    };
+    var diagHtml='<aside class="rv-diag-box"><h3>三类客观根因分布</h3>'+
       TAGS.map(function(tg){
-        var n=allCourseRecs.byTag[tg.id]||0;
+        var n=st.byTag[tg.id]||0;
         var pct=Math.round(n/maxTag*100);
         return '<div class="rv-dbar-row">'+
           '<div class="rv-dbar-top"><span>'+tg.label+'</span><b>'+n+'</b></div>'+
           '<div class="rv-dbar-track"><i style="width:'+pct+'%"></i></div>'+
+          '<div class="rv-dbar-tip">'+advice[tg.id]+'</div>'+
         '</div>';
       }).join("")+
-      '<p style="margin:12px 0 0;font-size:12px;line-height:1.6;color:var(--ink2)">高频错因集中在「判型错」时，建议优先刷考前 5 秒判型；集中在「边界漏」时，重点复查避坑清单。</p>'+
     '</aside>';
 
-    var recs=getTrackedRecords();
+    var recs=getTrackedRecords(false);
     recs.sort(function(a,b){return Number(b.updatedAt||0)-Number(a.updatedAt||0);});
     var listHtml=recs.length
       ? '<div class="rv-list">'+recs.map(function(r){
           var tg=TAG_MAP[r.errorTag];
-          var stTxt=r.state==="pit"?"踩坑":(r.state==="fuzzy"?"再刷":"已掌握");
+          var isRep=Number(r.missCount||0)>=2 && Number(r.cleanStreak||0)<2;
           return '<article class="rv-item st-'+r.state+'">'+
             '<div class="rv-item-hd">'+
               '<div class="rv-card-meta">'+
-                '<span class="rv-badge'+(r.state==="pit"?" is-pit":"")+'">'+stTxt+'</span>'+
-                '<span class="rv-badge">'+(r.courseTitle||"")+' · §'+(r.secId||"")+'</span>'+
+                '<span class="rv-badge'+(r.state==="pit"||isRep?" is-pit":"")+'">'+(isRep?"惯犯 · ":"")+stateLabel(r.state)+'</span>'+
+                '<span class="rv-badge">'+(r.courseTitle||"")+' · '+escHtml(r.skillTitle||("§"+(r.secId||"")))+'</span>'+
                 (tg?'<span class="rv-badge is-pit">'+tg.label+'</span>':'')+
               '</div>'+
               (r.href?'<a class="lab-btn is-ghost" href="'+r.href+'" style="padding:4px 9px;font-size:12px">原学案 →</a>':'')+
             '</div>'+
-            '<div class="rv-item-q">'+(r.qHtml||r.qPlain||"")+'</div>'+
+            '<div class="rv-item-q">'+(r.qHtml||escHtml(r.qPlain)||"")+'</div>'+
+            (r.takeaway?'<div class="rv-item-rule">我的教训：'+escHtml(r.takeaway)+'</div>':'')+
             '<div class="rv-item-foot">'+
-              '<span>下次复查：'+fmtDue(r)+' · 已连对 '+(r.reps||0)+' 次</span>'+
-              '<button type="button" class="lab-btn is-ghost" data-rv-remove="'+r.key+'" style="padding:3px 8px;font-size:11.5px">移出账本</button>'+
+              '<span>'+fmtDue(r)+' · 累计踩坑 '+(r.missCount||0)+' 次 · 连续独立做通 '+(r.cleanStreak||0)+' 次</span>'+
+              '<button type="button" class="lab-btn is-ghost" data-rv-remove="'+escHtml(r.key)+'" style="padding:3px 8px;font-size:11.5px">移出记录</button>'+
             '</div>'+
           '</article>';
         }).join("")+'</div>'
-      : '<div class="rv-empty"><h3>暂无追踪记录</h3><p>在任意学案的自测题点击「已掌握 / 再刷 / 踩坑」后，这里会自动形成完整的错因诊断档案。</p></div>';
+      : '<div class="rv-empty"><h3>暂无解题追踪记录</h3><p>在任意学案自测或考前 5 秒判型里产生记录后，这里会自动按考点与三类客观根因汇总。</p></div>';
 
     el.innerHTML='<div class="rv-diag-grid">'+diagHtml+listHtml+'</div>';
   }
 
   function renderA4Pane(){
     var el=document.getElementById("rv-pane-a4");
-    var weak=getTrackedRecords().filter(function(r){return r.state!=="ok";});
+    var weak=getTrackedRecords(false).filter(function(r){
+      return r.state!=="ok" || (Number(r.missCount||0)>=2 && Number(r.cleanStreak||0)<2);
+    });
     if(!weak.length){
-      el.innerHTML='<div class="rv-empty"><h3>当前筛选下没有未掌握错题</h3><p>只有标记为「再刷」或「踩坑」的题目会自动编入 A4 考前错题急救单。</p></div>';
+      el.innerHTML='<div class="rv-empty"><h3>当前筛选下没有未通关错题</h3><p>凡是「卡死/错解」「看提示/卡步」以及尚未二次消红的惯犯题，会自动编入双栏 A4 考前急救单。</p></div>';
       return;
     }
     var today=new Date().toISOString().slice(0,10);
     el.innerHTML='<div class="rv-a4-bar">'+
-      '<span style="font:700 13px var(--sans);color:var(--ink2)">已自动整理 '+weak.length+' 道未掌握薄弱题，打印时自动隐藏网页工具栏并保持双栏省墨排版。</span>'+
+      '<span style="font:700 13px var(--sans);color:var(--ink2)">已整理 '+weak.length+' 道未通关错题（附你的个人一句话教训），打印自动保持双栏省墨版式。</span>'+
       '<button type="button" class="lab-btn is-accent" id="rv-do-print">'+window.__learnIcon("printer")+' 立即打印 A4 急救单</button>'+
     '</div>'+
     '<div class="rv-a4-sheet">'+
@@ -463,12 +741,60 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
       '<div class="rv-a4-cols">'+weak.map(function(r,idx){
         var tg=TAG_MAP[r.errorTag];
         return '<div class="rv-a4-card">'+
-          '<div class="a4-m"><span>#'+(idx+1)+' · '+(r.courseTitle||"")+' §'+(r.secId||"")+'</span><span>'+(tg?tg.short:(r.state==="pit"?"踩坑":"再刷"))+'</span></div>'+
-          '<div>'+(r.qHtml||r.qPlain||"")+'</div>'+
-          (r.aHtml?'<div class="a4-a"><b>解析：</b>'+r.aHtml+'</div>':'')+
+          '<div class="a4-m"><span>#'+(idx+1)+' · '+escHtml((r.courseTitle||"")+" "+(r.skillTitle||("§"+(r.secId||""))))+'</span><span>'+(tg?tg.short:stateLabel(r.state))+'</span></div>'+
+          (r.takeaway?'<div class="a4-rule">教训：'+escHtml(r.takeaway)+'</div>':'')+
+          '<div>'+(r.qHtml||escHtml(r.qPlain)||"")+'</div>'+
+          (r.aHtml?'<div class="a4-a"><b>要点解析：</b>'+r.aHtml+'</div>':'')+
         '</div>';
       }).join("")+'</div>'+
     '</div>';
+  }
+
+  function renderMemoryPane(){
+    var el=document.getElementById("rv-pane-memory");
+    var info=getMemoryDueList();
+    if(!info.all.length){
+      el.innerHTML='<div class="rv-empty"><h3>当前课程暂无术语或定理前提卡</h3><p>后续接入 BIO 110 专业术语与 EAP 学术搭配后，所有原子记忆卡都会自动汇聚在这条独立 FSRS 轨道中。</p></div>';
+      return;
+    }
+    if(!info.due.length){
+      memKey=null;
+      el.innerHTML='<div class="rv-empty">'+
+        '<h3>今日到期的术语/定理快闪已全部刷完</h3>'+
+        '<p>共 '+info.all.length+' 张公式前提与定理条件卡已排入间隔复习计划。</p>'+
+        '<button type="button" class="lab-btn is-accent" id="mem-review-all">'+window.__learnIcon("refresh")+' 提前随机复习 1 张</button>'+
+      '</div>';
+      return;
+    }
+    var card=info.due.find(function(x){return x.key===memKey;})||info.due[0];
+    if(memKey!==card.key){memKey=card.key;memFlipped=false;}
+    var rec=info.map[card.key];
+    el.innerHTML='<article class="mem-stage">'+
+      '<div class="rv-card-top">'+
+        '<div class="rv-card-meta">'+
+          '<span class="rv-badge is-due">原子记忆轨 · FSRS</span>'+
+          '<span class="rv-badge">'+escHtml(card.courseTitle+" · §"+card.secId)+'</span>'+
+          '<span style="font:700 12px var(--sans);color:var(--ink2)">待刷 '+info.due.length+' / '+info.all.length+' 张</span>'+
+        '</div>'+
+        '<a class="lab-btn is-ghost" href="'+card.href+'" style="padding:5px 10px;font-size:12px">原学案 →</a>'+
+      '</div>'+
+      '<div class="lbl" style="margin-bottom:2px">'+escHtml(card.label||"定理与前提条件")+'</div>'+
+      '<h2 class="mem-front-title">'+card.titleHtml+'</h2>'+
+      '<p class="mem-front-prompt">合上书，先在脑中默背它的<strong>核心式子、适用前提与易漏条件</strong>，再翻面核对。</p>'+
+      '<div><button type="button" class="lab-btn is-accent" id="mem-flip-btn">'+(memFlipped?"收起背面":"翻看公式与前提条件")+'</button></div>'+
+      (memFlipped
+        ? '<div class="mem-back">'+
+            (card.formulaHtml?'<div style="overflow-x:auto">'+card.formulaHtml+'</div>':'')+
+            (card.bodyHtml?'<div style="margin-top:8px;font-size:.95em;line-height:1.85">'+card.bodyHtml+'</div>':'')+
+            (card.warnHtml?'<div class="mem-back-warn">前提 / 易坑：'+card.warnHtml+'</div>':'')+
+          '</div>'+
+          '<div class="rv-grade-row">'+
+            '<button type="button" class="rv-gbtn g-pit" data-mem-grade="again"><b>没想起 / 背错前提</b><small>留在本轮立刻重现</small></button>'+
+            '<button type="button" class="rv-gbtn" data-mem-grade="hard"><b>想了很久才挤出</b><small>1 天后再次巩固</small></button>'+
+            '<button type="button" class="rv-gbtn g-ok" data-mem-grade="good"><b>脱口而出</b><small>'+(rec&&rec.reps?"间隔拉长":"3 天后复查")+'</small></button>'+
+          '</div>'
+        : '')+
+    '</article>';
   }
 
   function renderAll(){
@@ -479,22 +805,29 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
     document.querySelectorAll("#rv-tag-filters [data-rv-tag]").forEach(function(b){
       b.classList.toggle("is-on",b.getAttribute("data-rv-tag")===tagFilter);
     });
+    var bBtn=document.getElementById("rv-blind-toggle");
+    if(bBtn){
+      bBtn.setAttribute("aria-pressed",blindMode?"true":"false");
+      bBtn.classList.toggle("is-on",blindMode);
+      bBtn.innerHTML=window.__learnIcon("eyeOff")+(blindMode?" 盲测隐藏章节：开":" 盲测隐藏章节：关");
+    }
     document.querySelectorAll("#rv-mode-seg [data-rv-mode]").forEach(function(b){
       b.classList.toggle("is-on",b.getAttribute("data-rv-mode")===mode);
     });
-    ["queue","list","a4"].forEach(function(m){
+    ["queue","list","a4","memory"].forEach(function(m){
       var p=document.getElementById("rv-pane-"+m);
       if(p) p.classList.toggle("is-on",m===mode);
     });
     if(mode==="queue") renderQueuePane();
     else if(mode==="list") renderListPane();
-    else renderA4Pane();
+    else if(mode==="a4") renderA4Pane();
+    else renderMemoryPane();
   }
 
   function startRandom5(){
     var pool=BANK.filter(function(b){return courseFilter==="all" || b.courseId===courseFilter;});
     if(!pool.length){
-      if(window.__learnToast) window.__learnToast("当前筛选下暂无可抽取的自测题");
+      if(window.__learnToast) window.__learnToast("当前筛选下暂无可抽取题目");
       return;
     }
     var copy=pool.slice();
@@ -504,15 +837,29 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
     }
     randomPool=copy.slice(0,5).map(function(x){return x.key;});
     mode="queue";
+    skillFilter="all";
     curKey=randomPool[0];
     ansOpen=false;
+    workDraft="";
     renderAll();
     var seg=document.getElementById("rv-mode-seg");
     if(seg && seg.__syncSlider) seg.__syncSlider(false);
-    if(window.__learnToast) window.__learnToast("已抽取 "+randomPool.length+" 题进入盲测热身");
+    if(window.__learnToast) window.__learnToast("已盲抽 "+randomPool.length+" 题进入综合摸底");
   }
 
   document.getElementById("rv-random-5").addEventListener("click",startRandom5);
+  document.getElementById("rv-exam-date").addEventListener("change",function(e){
+    var cid=activeExamCourseId();
+    if(cid && window.LearnStore && window.LearnStore.setExamDate){
+      window.LearnStore.setExamDate(cid,e.target.value||"");
+      syncExamDateUI();
+      if(window.__learnToast) window.__learnToast(e.target.value?"已设定目标考试日，重测节奏将自动适配":"已清除目标考试日，恢复常规节奏");
+    }
+  });
+  document.getElementById("rv-blind-toggle").addEventListener("click",function(){
+    blindMode=!blindMode;
+    renderAll();
+  });
   document.getElementById("rv-mode-seg").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-rv-mode]");
     if(!b) return;
@@ -524,24 +871,84 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
     var b=e.target.closest&&e.target.closest("[data-rv-course]");
     if(!b) return;
     courseFilter=b.getAttribute("data-rv-course");
-    randomPool=null;
-    curKey=null;ansOpen=false;
+    skillFilter="all";randomPool=null;curKey=null;ansOpen=false;
     renderAll();
   });
   document.getElementById("rv-tag-filters").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-rv-tag]");
     if(!b) return;
     tagFilter=b.getAttribute("data-rv-tag");
-    randomPool=null;
-    curKey=null;ansOpen=false;
+    randomPool=null;curKey=null;ansOpen=false;
     renderAll();
+  });
+
+  document.addEventListener("input",function(e){
+    if(e.target && e.target.id==="rv-work-in") workDraft=e.target.value;
+  });
+  document.addEventListener("change",function(e){
+    if(e.target && e.target.id==="rv-takeaway-in" && curKey && window.LearnStore){
+      var map=window.LearnStore.getLedger();
+      var prev=map[curKey];
+      var b=BANK_BY_KEY[curKey]||{};
+      window.LearnStore.upsertLedger(Object.assign({},b,{
+        key:curKey,
+        state:(prev&&prev.state&&prev.state!=="none")?prev.state:"fuzzy",
+        takeaway:e.target.value.trim(),
+        keepSchedule:true
+      }));
+      if(window.__learnToast) window.__learnToast("已保存一句话教训");
+    }
   });
 
   document.addEventListener("click",function(e){
     if(e.target.closest&&e.target.closest("[data-rv-start-rand]")){startRandom5();return;}
     if(e.target.closest&&e.target.closest("#rv-do-print")){window.print();return;}
+    var skBtn=e.target.closest&&e.target.closest("[data-rv-skill]");
+    if(skBtn){
+      skillFilter=skBtn.getAttribute("data-rv-skill")||"all";
+      randomPool=null;curKey=null;ansOpen=false;
+      renderAll();
+      return;
+    }
     var ta=e.target.closest&&e.target.closest("[data-rv-toggle-ans]");
     if(ta){ansOpen=!ansOpen;renderQueuePane();return;}
+
+    var sibBtn=e.target.closest&&e.target.closest("[data-rv-sibling]");
+    if(sibBtn){
+      var sk=sibBtn.getAttribute("data-rv-sibling");
+      if(sk && BANK_BY_KEY[sk]){
+        randomPool=[sk];
+        curKey=sk;ansOpen=false;workDraft="";
+        renderAll();
+        if(window.__learnToast) window.__learnToast("已切至同考点兄弟题");
+      }
+      return;
+    }
+
+    var varBtn=e.target.closest&&e.target.closest("[data-rv-gen-variant]");
+    if(varBtn && curKey){
+      var map=(window.LearnStore&&window.LearnStore.getLedger)?window.LearnStore.getLedger():{};
+      var item=Object.assign({},BANK_BY_KEY[curKey]||{},map[curKey]||{});
+      var promptTxt=buildVariantPrompt(item);
+      if(window.LearnAI && window.LearnAI.isReady && window.LearnAI.isReady()){
+        variantState={key:curKey,loading:true,text:"",err:""};
+        renderQueuePane();
+        window.LearnAI.chat([
+          {role:"system",content:"你是严谨的大学理科与编程助教，擅长根据学生的错因出同考点换壳变式题。"},
+          {role:"user",content:promptTxt}
+        ],{maxTokens:720,temperature:0.35}).then(function(r){
+          variantState={key:curKey,loading:false,text:r.text,err:""};
+          renderQueuePane();
+        }).catch(function(err){
+          variantState={key:curKey,loading:false,text:"",err:(err&&err.message)||"请求失败"};
+          renderQueuePane();
+        });
+      }else{
+        if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(promptTxt).catch(function(){});
+        if(window.__learnToast) window.__learnToast("未开启 BYOK：已复制「同考点换壳出题提示词」，粘贴给任意 AI 即可");
+      }
+      return;
+    }
 
     var stBtn=e.target.closest&&e.target.closest("[data-rv-set-tag]");
     if(stBtn && curKey && window.LearnStore){
@@ -565,10 +972,11 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
       var v=gb.getAttribute("data-rv-grade");
       var rect=gb.getBoundingClientRect();
       var b=BANK_BY_KEY[curKey]||{};
+      var tkEl=document.getElementById("rv-takeaway-in");
       window.LearnStore.upsertLedger(Object.assign({},b,{
         key:curKey,
         state:v,
-        errorTag:v==="ok"?"":undefined,
+        takeaway:tkEl?tkEl.value.trim():undefined,
         keepSchedule:false
       }));
       syncLegacyDrill(b.lessonId,b.drillId,v);
@@ -578,11 +986,10 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
         if(v==="pit") randomPool.push(curKey);
         if(!randomPool.length){
           randomPool=null;
-          if(window.__learnToast) window.__learnToast("本轮 5 题盲测已完成！");
+          if(window.__learnToast) window.__learnToast("本轮盲测已完成！");
         }
       }
-      curKey=null;
-      ansOpen=false;
+      curKey=null;ansOpen=false;workDraft="";
       renderAll();
       return;
     }
@@ -594,7 +1001,31 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
       window.LearnStore.removeLedger(k);
       if(b) syncLegacyDrill(b.lessonId,b.drillId,"none");
       renderAll();
-      if(window.__learnToast) window.__learnToast("已移出薄弱点账本");
+      if(window.__learnToast) window.__learnToast("已移出解题记录");
+      return;
+    }
+
+    if(e.target.closest&&e.target.closest("#mem-flip-btn")){
+      memFlipped=!memFlipped;renderMemoryPane();return;
+    }
+    if(e.target.closest&&e.target.closest("#mem-review-all")){
+      var pool=MEM_BANK.filter(function(m){return courseFilter==="all"||m.courseId===courseFilter;});
+      if(pool.length){
+        var pick=pool[Math.floor(Math.random()*pool.length)];
+        if(window.LearnStore && window.LearnStore.gradeMemory) window.LearnStore.gradeMemory(pick,"again");
+        memKey=pick.key;memFlipped=false;renderAll();
+      }
+      return;
+    }
+    var mg=e.target.closest&&e.target.closest("[data-mem-grade]");
+    if(mg && memKey && window.LearnStore && window.LearnStore.gradeMemory){
+      var g=mg.getAttribute("data-mem-grade");
+      var mCard=MEM_BANK.find(function(x){return x.key===memKey;});
+      var rect=mg.getBoundingClientRect();
+      if(mCard) window.LearnStore.gradeMemory(mCard,g);
+      if(g==="good" && window.__labBurst) window.__labBurst(rect.left+rect.width/2,rect.top+rect.height/2);
+      memKey=null;memFlipped=false;
+      renderAll();
     }
   });
 
@@ -608,7 +1039,7 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>薄弱点与复盘台 · Learn</title>
+<title>考点错题与双轨复盘台 · Learn</title>
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
@@ -617,12 +1048,13 @@ export function buildReviewPage({ courses, drillBank, katexCss, baseCss, docOver
 </head>
 <body class="xa has-topbar" data-rel="">
 ${EARLY_HYDRATE_SCRIPT}
-${siteTopbar({ rel: "", ctx: "薄弱点复盘台" })}
+${siteTopbar({ rel: "", ctx: "双轨复盘台" })}
 ${body}
 ${siteSearchMount("")}
 ${docOverflowScript}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>
+<script>${AI_CLIENT_RUNTIME_JS}</script>
 <script>${pageJs}</script>
 </body>
 </html>`;

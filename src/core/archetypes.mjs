@@ -8,10 +8,9 @@
    ============================================================ */
 
 export const ERROR_TAGS = [
-  { id: "triage", label: "判型/思路错", short: "判型错", desc: "没认出该用哪套定理、模型或数据结构" },
-  { id: "concept", label: "概念混淆", short: "概念混", desc: "定义、机制或相似概念记串了" },
-  { id: "boundary", label: "边界/前提漏", short: "边界漏", desc: "忽略了收敛条件、空指针、独立性假设或边界情形" },
-  { id: "slip", label: "计算/细节手滑", short: "细节滑", desc: "思路对了，但符号、代数变形或语法写错" },
+  { id: "gap", label: "知识/套路缺口", short: "套路缺", desc: "没认出该用哪套定理、模型或方法，或核心机制没吃透" },
+  { id: "logic", label: "推理/边界走岔", short: "推理/边界", desc: "大方向对了，但中途推导走岔，或漏掉收敛/空指针/前提条件" },
+  { id: "slip", label: "执行手滑/审题漏", short: "手滑/审题", desc: "思路完全会，但读漏条件、代数变号或语法写滑（需练自检而非多背书）" },
 ];
 
 export const COURSE_ARCHETYPES = {
