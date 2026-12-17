@@ -141,7 +141,6 @@ const HOME_CSS = `
   letter-spacing:.1em;color:var(--ink2);padding:4px 8px;
   border:1.5px solid var(--lab-border-soft);border-radius:6px;background:var(--lab-surface-2);
 }
-.hf-right-tools{display:inline-flex;align-items:center;gap:9px;flex:0 0 auto}
 
 .view-switch{
   display:inline-flex;padding:3px;gap:2px;
@@ -155,16 +154,6 @@ const HOME_CSS = `
   transition:color var(--dur-fast);
 }
 .view-switch button.is-on{color:var(--on-accent)}
-
-.hf-search-btn{
-  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;
-  border:2px solid var(--line);border-radius:999px;
-  background:var(--lab-surface-2);color:var(--ink2);font:700 12.5px var(--sans);
-  white-space:nowrap;cursor:pointer;transition:background var(--dur-fast),color var(--dur-fast);
-}
-.hf-search-btn:hover{background:var(--lab-surface);color:var(--ink)}
-.hf-search-btn kbd{font:800 10.5px var(--sans);padding:1px 5px;border:1.5px solid var(--lab-border-soft);border-radius:5px;background:var(--lab-surface)}
-.hf-search-btn .hf-s-short{display:none}
 
 .hf-view{display:none}
 .hf-view.is-on{display:block;animation:lab-pop-in 300ms var(--ease-spring) both}
@@ -571,13 +560,9 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .home-wrap{padding:14px 14px 72px}
   .hf-top{padding:12px 14px;gap:10px}
   .hf-brand-group{order:1;margin-right:auto}
-  .hf-right-tools{order:2;gap:7px}
-  .view-switch{order:3;width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .view-switch{order:2;width:100%;display:grid;grid-template-columns:1fr 1fr}
   .view-switch button{padding:7px 9px;font-size:12.5px;text-align:center}
-  .hf-coord,#band-stat,.hf-search-btn kbd{display:none}
-  .hf-search-btn{padding:6px 11px;font-size:12px}
-  .hf-search-btn .hf-s-full{display:none}
-  .hf-search-btn .hf-s-short{display:inline}
+  .hf-coord,#band-stat{display:none}
   .band-bar{flex-wrap:wrap;gap:7px}
   .band-pills-wrap{flex:1 0 100%}
   .ex-canvas-stage{padding:18px 16px 22px;min-height:390px}
@@ -1034,9 +1019,6 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
       <div class="view-switch" id="view-switch" data-slide-group role="tablist" aria-label="切换主页视图模式">
         <button type="button" class="is-on" data-view="a" role="tab" aria-selected="true">✦ 学科展台</button>
         <button type="button" data-view="c" role="tab" aria-selected="false">▤ 文件夹墙</button>
-      </div>
-      <div class="hf-right-tools">
-        <button type="button" class="hf-search-btn" id="open-cmd" data-open-search><span class="hf-s-full">${IC("search")} 全局深搜</span><span class="hf-s-short">${IC("search")} 搜索</span><kbd>⌘K</kbd></button>
       </div>
     </div>
 

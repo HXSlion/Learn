@@ -44,7 +44,17 @@ jobs:
       - name: Verify formal specs & invariants
         run: node src/verify-formal.mjs
 
-      # Playwright Chromium + WebKit 双引擎真机冒烟（缓存浏览器，不污染生产依赖，不过不部署）。
+      # 先组装「真正要发布的 _site/ 站点包」，再直接针对 _site/ 跑双引擎 E2E（彻底杜绝线上 404 漏拷）
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp index.html review.html settings.html plugin-guide.html search-index.js _site/
+          cp -r courses _site/
+          cp -r styleguide _site/
+          cp -r design _site/
+          touch _site/.nojekyll
+
+      # Playwright Chromium + WebKit 双引擎真机冒烟（直接面向 _site/ 发布包验收，不过不部署）。
       - name: Install Playwright package
         id: pw-pkg
         run: |
@@ -61,21 +71,10 @@ jobs:
       - name: Install Playwright browsers (Chromium + WebKit)
         run: npx playwright install --with-deps chromium webkit
 
-      - name: Verify dual-engine E2E (Chromium + WebKit)
+      - name: Verify dual-engine E2E (Chromium + WebKit on _site)
+        env:
+          E2E_ROOT: _site
         run: node src/verify-e2e.mjs
-
-      # 只把「真正要发布的文件」打进站点包。
-      # 不能直接传 .，否则 node_modules（7MB）和 .git 都会被打进去。
-      - name: Prepare site
-        run: |
-          mkdir -p _site
-          cp index.html _site/
-          cp settings.html _site/
-          cp plugin-guide.html _site/
-          cp -r courses _site/
-          cp -r styleguide _site/
-          cp -r design _site/
-          touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
         with:

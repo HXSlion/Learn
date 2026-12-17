@@ -399,7 +399,7 @@ searchIndex.push(
 
 fs.writeFileSync(
   path.join(ROOT, "search-index.js"),
-  `window.__LEARN_SEARCH_INDEX=${JSON.stringify(searchIndex)};\n`
+  `window.__LEARN_SEARCH_INDEX=${JSON.stringify(searchIndex)};try{document.dispatchEvent(new CustomEvent("learn:search-ready"));}catch(e){}\n`
 );
 fs.writeFileSync(
   path.join(ROOT, "review.html"),

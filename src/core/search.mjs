@@ -128,7 +128,7 @@ export function renderGlobalSearchModal() {
 
 export function siteSearchMount(rel = "") {
   return `${renderGlobalSearchModal()}
-<script defer src="${rel}search-index.js"></script>
+<script defer src="${rel}search-index.js" id="learn-search-script"></script>
 <script>${GLOBAL_SEARCH_JS}</script>`;
 }
 
@@ -145,6 +145,14 @@ export const GLOBAL_SEARCH_JS = `
   var activeCat="all";
   var activeIdx=0;
   var lastRows=[];
+  var loadFailed=false;
+
+  var idxScript=document.getElementById("learn-search-script");
+  if(idxScript){
+    idxScript.addEventListener("load",function(){loadFailed=false;if(dlg.open) render();});
+    idxScript.addEventListener("error",function(){loadFailed=true;if(dlg.open) render();});
+  }
+  document.addEventListener("learn:search-ready",function(){loadFailed=false;if(dlg.open) render();});
 
   function escHtml(s){
     return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -212,8 +220,11 @@ export const GLOBAL_SEARCH_JS = `
     if(activeIdx>=hits.length) activeIdx=0;
 
     if(!hits.length){
-      listEl.innerHTML='<div class="gs-empty">'+(pool.length?"未找到匹配的知识点，换个关键词或切换上方分类试试。":"正在载入离线索引…")+'</div>';
-      if(statEl) statEl.textContent="共 0 条匹配";
+      var emptyMsg=pool.length
+        ? "未找到匹配的知识点，换个关键词或切换上方分类试试。"
+        : (loadFailed ? "离线索引加载失败，请刷新页面重试。" : "正在载入离线索引…");
+      listEl.innerHTML='<div class="gs-empty">'+emptyMsg+'</div>';
+      if(statEl) statEl.textContent=loadFailed?"索引加载异常":"共 0 条匹配";
       return;
     }
     listEl.innerHTML=hits.map(function(it,idx){

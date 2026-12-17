@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
+const SERVE_ROOT = process.env.E2E_ROOT ? path.resolve(ROOT, process.env.E2E_ROOT) : ROOT;
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -39,8 +40,8 @@ function startStaticServer() {
       const cleanUrl = (req.url || "/").split("?")[0].split("#")[0];
       let rel = decodeURIComponent(cleanUrl).replace(/^\/+/, "");
       if (!rel || rel.endsWith("/")) rel += "index.html";
-      const filePath = path.resolve(ROOT, rel);
-      if (!filePath.startsWith(ROOT) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      const filePath = path.resolve(SERVE_ROOT, rel);
+      if (!filePath.startsWith(SERVE_ROOT) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
         res.writeHead(404);
         res.end("Not Found");
         return;
@@ -341,15 +342,16 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, binderAnimOk, "首页文件夹墙打开/返回档案盒过渡动画未生效");
 
-    // 首页弹窗（⌘K 全站深搜）统一动画、背景滚屏锁与深搜命中校验
+    // 首页弹窗（顶栏 ⌘K 全站深搜）统一动画、背景滚屏锁与深搜命中校验（确认无重复工作台搜索按钮）
     const dlgLockOk = await page.evaluate(async () => {
-      const openBtn = document.getElementById("open-cmd");
+      if (document.getElementById("open-cmd")) return false;
+      const openBtn = document.querySelector("[data-open-search]");
       const closeBtn = document.getElementById("learn-gsearch-close");
       const dlg = document.getElementById("learn-gsearch-dlg");
       const inp = document.getElementById("learn-gsearch-in");
       if (!openBtn || !closeBtn || !dlg || !inp) return false;
       openBtn.click();
-      await new Promise((r) => setTimeout(r, 80));
+      await new Promise((r) => setTimeout(r, 100));
       inp.value = "分部";
       inp.dispatchEvent(new Event("input", { bubbles: true }));
       const hasHits = document.querySelectorAll("#learn-gsearch-list .gs-row").length > 0;
