@@ -140,6 +140,11 @@ export function createMathRenderer() {
           ...b.rows.map((r) => "| " + r.map(plain).join(" | ") + " |"),
           b.note ? plain(b.note) : "",
         ].filter(Boolean).join("\n");
+      case "glossary":
+        return [
+          "【术语与定义】" + plain(b.title || ""),
+          ...(b.items || []).map((it, i) => (i + 1) + ". " + plain(it.term) + "：" + plain(it.def) + (it.warn ? "（注意：" + plain(it.warn) + "）" : "")),
+        ].filter(Boolean).join("\n");
       default:
         return "";
     }

@@ -311,6 +311,22 @@ export function renderSectionPage({
       ${b.title ? `<h2 style="color:var(--on-accent)">${hrich(b.title)}</h2>` : ""}
       <ul>${b.items.map((it) => `<li>${rich(it)}</li>`).join("")}</ul>
     </section>`,
+
+    glossary: (b) => `<section class="card">
+      <div class="lbl">${rich(b.label || "核心术语与前提")}</div>
+      ${b.title ? `<h2>${hrich(b.title)}</h2>` : ""}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px">
+        ${(b.items || [])
+          .map(
+            (it) => `<div style="padding:11px 13px;border:1.5px solid var(--lab-border-soft);border-radius:12px;background:var(--lab-surface-2)">
+          <div style="font:800 14px/1.35 var(--round);color:var(--ink);margin-bottom:4px">${hrich(it.term)}</div>
+          <div style="font-size:.92em;line-height:1.7;color:var(--ink2)">${rich(it.def)}</div>
+          ${it.warn ? `<div style="margin-top:5px;font:700 12px/1.5 var(--sans);color:var(--xa-mark)">前提/易坑：${rich(it.warn)}</div>` : ""}
+        </div>`
+          )
+          .join("")}
+      </div>
+    </section>`,
   };
 
   const body = (content.blocks || [])

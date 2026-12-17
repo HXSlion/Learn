@@ -429,7 +429,7 @@ export const SCRATCHPAD_JS = `
     box.addEventListener("pointerenter",function(){overCanvas=true;});
     box.addEventListener("pointerleave",function(){overCanvas=false;});
     window.addEventListener("keydown",function(e){
-      if(e.code==="Space" && overCanvas && wrap.closest(".is-open")){
+      if(e.code==="Space" && overCanvas && (wrap.closest(".is-open") || wrap.hasAttribute("data-scratch-live"))){
         e.preventDefault();spaceDown=true;syncCursor();
       }
     });
@@ -442,6 +442,7 @@ export const SCRATCHPAD_JS = `
     setTimeout(resize,60);
     setTimeout(resize,380);
   }
+  window.__learnInitScratch=initScratch;
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){

@@ -225,26 +225,60 @@ for (const course of courses) {
         });
 
         let dBlkIdx = 0;
-        let fBlkIdx = 0;
+        let mCardIdx = 0;
         (content.blocks || []).forEach((b, bIdx) => {
           const cardHref = `${secHref}#card-${bIdx}`;
-          if (b.type === "formula" || b.type === "steps" || b.type === "table" || b.type === "recap") {
-            const title = cleanSnippet(b.title || b.label || "", 72);
-            if (b.type === "formula" && title && (b.latex || b.warn || b.text)) {
-              fBlkIdx++;
+          /* 单一真相源记忆接口：通道 1 — 任意块显式声明 memory.prompt */
+          if (b.memory && typeof b.memory.prompt === "string" && b.memory.prompt.trim().length >= 6) {
+            mCardIdx++;
+            const fHtml = [b.latex ? math.K(b.latex, true) : "", b.latex2 ? math.K(b.latex2, true) : ""].filter(Boolean).join("");
+            const bodyParts = [
+              b.memory.answer ? math.rich(b.memory.answer) : "",
+              !b.memory.answer && b.text ? math.rich(b.text) : "",
+            ].filter(Boolean).join("");
+            memoryBank.push({
+              key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
+              courseId: course.id,
+              courseTitle: course.title,
+              secId: sec.id,
+              label: cleanSnippet(b.memory.tag || b.label || "定理与必背前提", 28),
+              titleHtml: math.rich(b.memory.prompt.trim()),
+              formulaHtml: fHtml,
+              bodyHtml: bodyParts,
+              warnHtml: b.memory.warn ? math.rich(b.memory.warn) : (b.warn ? math.rich(b.warn) : ""),
+              href: cardHref,
+            });
+          }
+          /* 单一真相源记忆接口：通道 2 — 专类术语块 type: "glossary" */
+          if (b.type === "glossary" && Array.isArray(b.items)) {
+            b.items.forEach((it) => {
+              if (!it || !it.term || !it.def) return;
+              mCardIdx++;
               memoryBank.push({
-                key: `${course.id}/${ch.id}/${sec.id}::mem-${fBlkIdx}`,
+                key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
                 courseId: course.id,
                 courseTitle: course.title,
                 secId: sec.id,
-                label: cleanSnippet(b.label || "核心公式与前提", 32),
-                titleHtml: math.hrich(b.title || b.label || ""),
-                formulaHtml: [b.latex ? math.K(b.latex, true) : "", b.latex2 ? math.K(b.latex2, true) : ""].filter(Boolean).join(""),
-                bodyHtml: b.text ? math.rich(b.text) : "",
-                warnHtml: b.warn ? math.rich(b.warn) : "",
+                label: cleanSnippet(b.label || "核心术语与定义", 28),
+                titleHtml: math.rich(it.prompt || `术语「${it.term}」的准确定义与适用前提是什么？`),
+                formulaHtml: it.latex ? math.K(it.latex, true) : "",
+                bodyHtml: math.rich(it.def),
+                warnHtml: it.warn ? math.rich(it.warn) : "",
                 href: cardHref,
               });
-            }
+              searchIndex.push({
+                t: cleanSnippet(it.term, 72),
+                sub: `${course.title} · §${sec.id} ${sec.title}`,
+                kw: cleanSnippet(it.def, 120),
+                c: courseCode,
+                k: "术语",
+                cat: "concept",
+                h: cardHref,
+              });
+            });
+          }
+          if (b.type === "formula" || b.type === "steps" || b.type === "table" || b.type === "recap") {
+            const title = cleanSnippet(b.title || b.label || "", 72);
             if (title) {
               searchIndex.push({
                 t: title,

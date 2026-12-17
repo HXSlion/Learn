@@ -20,7 +20,7 @@ export const COURSE_ARCHETYPES = {
     canvasMode: "calculus",
     stages: [
       { key: "intuition", label: "核心直觉", types: ["tip", "why", "goals"] },
-      { key: "method", label: "公式与方法", types: ["formula", "steps", "table"] },
+      { key: "method", label: "公式与方法", types: ["formula", "steps", "table", "glossary"] },
       { key: "example", label: "典型例题", types: ["example"] },
       { key: "pit", label: "高频避坑", types: ["pit", "pitlist"] },
       { key: "drill", label: "自测与速记", types: ["drill", "recap"] },
@@ -32,7 +32,7 @@ export const COURSE_ARCHETYPES = {
     canvasMode: "algo",
     stages: [
       { key: "intuition", label: "问题与直觉", types: ["tip", "why", "goals"] },
-      { key: "method", label: "结构与机制", types: ["formula", "steps", "table", "diagram"] },
+      { key: "method", label: "结构与机制", types: ["formula", "steps", "table", "diagram", "glossary"] },
       { key: "example", label: "代码与推演", types: ["code", "trace", "example"] },
       { key: "pit", label: "边界与避坑", types: ["pit", "pitlist"] },
       { key: "drill", label: "实战与速记", types: ["drill", "recap"] },
@@ -44,7 +44,7 @@ export const COURSE_ARCHETYPES = {
     canvasMode: "calculus",
     stages: [
       { key: "intuition", label: "核心概念", types: ["tip", "why", "goals"] },
-      { key: "method", label: "通路与机制", types: ["formula", "steps", "table", "diagram"] },
+      { key: "method", label: "通路与机制", types: ["formula", "steps", "table", "diagram", "glossary"] },
       { key: "example", label: "实验与案例", types: ["example", "trace"] },
       { key: "pit", label: "易混与避坑", types: ["pit", "pitlist"] },
       { key: "drill", label: "术语与自测", types: ["drill", "recap"] },
@@ -56,7 +56,7 @@ export const COURSE_ARCHETYPES = {
     canvasMode: "linalg",
     stages: [
       { key: "intuition", label: "核心论点", types: ["tip", "why", "goals"] },
-      { key: "method", label: "语篇与结构", types: ["formula", "steps", "table", "diagram"] },
+      { key: "method", label: "语篇与结构", types: ["formula", "steps", "table", "diagram", "glossary"] },
       { key: "example", label: "范例与诊改", types: ["example"] },
       { key: "pit", label: "逻辑与避坑", types: ["pit", "pitlist"] },
       { key: "drill", label: "表达与自测", types: ["drill", "recap"] },

@@ -378,18 +378,37 @@ async function runEngineSuite(engineName) {
     check(engineName, ledgerSyncOk, "学案自测客观盖章或错因标签未写入统一薄弱点账本");
 
     await page.goto(`${baseUrl}/review.html`, { waitUntil: "load" });
-    const reviewHubOk = await page.evaluate(() => {
+    const reviewHubOk = await page.evaluate(async () => {
       const noAnkiFluff = !document.body.textContent.includes("有印象");
       const dueNum = Number((document.getElementById("kpi-due") || {}).textContent || "0");
       const memNum = Number((document.getElementById("kpi-mem") || {}).textContent || "0");
       const hasStage = !!document.querySelector(".rv-stage");
       const hasWorkBox = !!document.getElementById("rv-work-in");
+      // 切换草稿纸组件并验证 canvas 初始化
+      const padSw = document.querySelector('[data-rv-wmode="pad"]');
+      if (padSw) padSw.click();
+      await new Promise((r) => setTimeout(r, 120));
+      const padCanvas = document.querySelector(".rv-work-area .scratch-wrap canvas");
+      const padOk = !!(padCanvas && padCanvas.width > 0);
+      // 盲抽 5 题后点「换一道同考点兄弟题」，验证队列仍保持 5 题不缩成 1 题
+      const randBtn = document.getElementById("rv-random-5");
+      if (randBtn) randBtn.click();
+      const remBefore = (document.getElementById("rv-q-rem") || {}).textContent || "";
+      const sibBtn = document.querySelector("[data-rv-sibling]");
+      let sibKeepsQueue = true;
+      if (sibBtn) {
+        sibBtn.click();
+        const remAfter = (document.getElementById("rv-q-rem") || {}).textContent || "";
+        sibKeepsQueue = remAfter === remBefore && remAfter.includes("5");
+      }
+      // 记忆轨验证（绝不能再出现无上下文的「基本事实」）
       const memTab = document.querySelector('[data-rv-mode="memory"]');
       if (memTab) memTab.click();
       const hasMemStage = !!document.querySelector(".mem-stage");
-      return noAnkiFluff && dueNum >= 1 && memNum >= 1 && hasStage && hasWorkBox && hasMemStage;
+      const noVagueFront = !document.body.textContent.includes("基本事实");
+      return noAnkiFluff && dueNum >= 1 && memNum === 21 && hasStage && hasWorkBox && padOk && sibKeepsQueue && hasMemStage && noVagueFront;
     });
-    check(engineName, reviewHubOk, "review.html 双轨复盘台渲染、盲测重测或独立记忆轨异常");
+    check(engineName, reviewHubOk, "review.html 双轨复盘台、草稿纸切换、兄弟题队列保持或记忆卡质量异常");
 
     await page.setViewportSize({ width: 390, height: 844 });
     for (const p of ["/index.html", "/review.html", "/courses/math105/index.html", "/courses/math105/ch9/9.5/index.html", "/settings.html"]) {

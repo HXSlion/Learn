@@ -17,6 +17,7 @@ import { ERROR_TAGS } from "../core/archetypes.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
+import { SCRATCHPAD_CSS, SCRATCHPAD_JS } from "../plugins/scratchpad.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 
@@ -125,15 +126,31 @@ const REVIEW_CSS = `
 
 .rv-work-area{
   margin-bottom:14px;padding:11px 13px;border:1.5px dashed var(--lab-border-soft);
-  border-radius:12px;background:var(--lab-surface-2);
+  border-radius:14px;background:var(--lab-surface-2);
 }
-.rv-work-area label{display:block;font:800 12px var(--sans);color:var(--ink2);margin-bottom:6px}
+.rv-work-hd{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin-bottom:8px;
+}
+.rv-work-hd label{margin:0;font:800 12px var(--sans);color:var(--ink2)}
+.rv-work-sw{
+  display:inline-flex;padding:2px;gap:2px;border:1.5px solid var(--line);border-radius:9px;
+  background:var(--lab-surface);
+}
+.rv-work-sw button{
+  border:0;border-radius:6px;background:transparent;color:var(--ink2);
+  font:800 11.5px/1.2 var(--sans);padding:4px 9px;cursor:pointer;white-space:nowrap;
+  -webkit-user-select:none;user-select:none;
+}
+.rv-work-sw button.is-on{background:var(--accent);color:var(--on-accent)}
+.xa-night .rv-work-sw button.is-on{background:var(--night-pill-bg,var(--accent-deep));color:var(--on-accent)}
 .rv-work-area textarea{
   width:100%;box-sizing:border-box;min-height:66px;resize:vertical;
   padding:8px 10px;border:1.5px solid var(--line);border-radius:9px;
   background:var(--bg);color:var(--ink);font:600 13.5px/1.6 var(--sans);
 }
 .rv-work-area textarea:focus{outline:none;border-color:var(--accent)}
+.rv-work-area .scratch-wrap{transform:none}
 
 .rv-act-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rv-ans-box{
@@ -366,10 +383,49 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   var skillFilter="all";
   var blindMode=true;
   var randomPool=null;
-  var curKey=null;
+  var curSlotKey=null;
+  var siblingSwaps={};
   var ansOpen=false;
+  var workMode="text";
+  try{if(localStorage.getItem("learn.review.workMode")==="pad") workMode="pad";}catch(e){}
   var workDraft="";
   var variantState={key:"",loading:false,text:"",err:""};
+
+  function padMarkup(id){
+    return '<div class="scratch-wrap" id="'+id+'" data-scratch-live>'+
+      '<div class="scratch-bar">'+
+        '<div class="scratch-grp" role="group" aria-label="墨色">'+
+          '<button type="button" class="pen-swatch is-on" data-pen="ink" data-tip="主墨笔" aria-label="主墨笔"></button>'+
+          '<button type="button" class="pen-swatch" data-pen="accent" data-tip="强调笔" aria-label="强调笔"></button>'+
+          '<button type="button" class="pen-swatch" data-pen="mark" data-tip="批改笔" aria-label="批改笔"></button>'+
+        '</div>'+
+        '<div class="scratch-grp" role="group" aria-label="笔画粗细">'+
+          '<button type="button" class="tool-chip" data-size="1.6"><span class="sz-dot" style="width:4px;height:4px"></span>细</button>'+
+          '<button type="button" class="tool-chip is-on" data-size="2.8"><span class="sz-dot" style="width:7px;height:7px"></span>中</button>'+
+          '<button type="button" class="tool-chip" data-size="5.2"><span class="sz-dot" style="width:10px;height:10px"></span>粗</button>'+
+          '<button type="button" class="tool-chip" data-tool="hi">荧光</button>'+
+        '</div>'+
+        '<div class="scratch-grp" role="group" aria-label="交互工具">'+
+          '<button type="button" class="tool-chip is-on" data-tool="draw">✎ 写</button>'+
+          '<button type="button" class="tool-chip" data-tool="erase">⌫ 擦</button>'+
+          '<button type="button" class="tool-chip" data-tool="pan" data-tip="拖动画布（按住空格也可拖）">'+window.__learnIcon("hand")+' 拖动</button>'+
+          '<button type="button" class="tool-chip" data-pencil-only aria-pressed="false" data-tip="开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触">'+window.__learnIcon("pen")+' 仅笔写</button>'+
+        '</div>'+
+        '<div class="scratch-grp">'+
+          '<button type="button" class="tool-chip" data-scratch-tall="'+id+'">⇕ 加高</button>'+
+          '<button type="button" class="tool-chip" data-scratch-undo="'+id+'">撤销</button>'+
+          '<button type="button" class="tool-chip" data-scratch-clear="'+id+'">清空</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="scratch-canvas-box">'+
+        '<canvas></canvas>'+
+        '<div class="scratch-hud">'+
+          '<button type="button" class="pan-badge" data-scratch-home="'+id+'">⌖ 回到原点 (<span data-pan-xy>0, 0</span>)</button>'+
+          '<span data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布</span>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }
 
   var memKey=null;
   var memFlipped=false;
@@ -542,9 +598,10 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     syncExamDateUI();
   }
 
-  function findSiblingFor(item){
+  function findSiblingFor(item, excludeKey){
     if(!item || !item.skillId) return null;
-    var sibs=BANK.filter(function(b){return b.skillId===item.skillId && b.key!==item.key;});
+    var sibs=BANK.filter(function(b){return b.skillId===item.skillId && b.key!==item.key && b.key!==excludeKey;});
+    if(!sibs.length) sibs=BANK.filter(function(b){return b.skillId===item.skillId && b.key!==item.key;});
     if(!sibs.length) return null;
     var map=(window.LearnStore&&window.LearnStore.getLedger)?window.LearnStore.getLedger():{};
     var unseen=sibs.filter(function(b){return !map[b.key];});
@@ -580,7 +637,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
 
     var q=buildQueue();
     if(!q.length){
-      curKey=null;
+      curSlotKey=null;
       el.innerHTML=skillStrip+'<div class="rv-empty">'+
         '<h3>当前没有待重测的薄弱题</h3>'+
         '<p>你在学案自测（点击「看提示/卡步」或「卡死/错解」）以及考前 5 秒判型里做错的题，都会自动按考点汇总到这里。也可以立刻盲抽 5 题做一次不看章节名的综合摸底。</p>'+
@@ -592,17 +649,24 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       return;
     }
 
-    var item=q.find(function(x){return x.key===curKey;})||q[0];
-    if(curKey!==item.key){
-      curKey=item.key;
+    var slotItem=q.find(function(x){return x.key===curSlotKey;})||q[0];
+    if(curSlotKey!==slotItem.key){
+      curSlotKey=slotItem.key;
       ansOpen=false;
       workDraft="";
-      if(variantState.key!==item.key) variantState={key:item.key,loading:false,text:"",err:""};
     }
-    var isRepeat=Number(item.missCount||0)>=2 && Number(item.cleanStreak||0)<2;
-    var sib=findSiblingFor(item);
+    var swappedKey=siblingSwaps[slotItem.key]||"";
+    var isSwapped=!!(swappedKey && BANK_BY_KEY[swappedKey]);
+    var ledgerMap=(window.LearnStore&&window.LearnStore.getLedger)?window.LearnStore.getLedger():{};
+    var item=isSwapped
+      ? Object.assign({},BANK_BY_KEY[swappedKey],ledgerMap[swappedKey]||{state:slotItem.state,errorTag:slotItem.errorTag,takeaway:slotItem.takeaway,missCount:slotItem.missCount,cleanStreak:slotItem.cleanStreak})
+      : slotItem;
+    if(variantState.key!==item.key) variantState={key:item.key,loading:false,text:"",err:""};
+    var isRepeat=Number(slotItem.missCount||0)>=2 && Number(slotItem.cleanStreak||0)<2;
+    var sib=findSiblingFor(item,slotItem.key);
     var srcLabel=item.kind==="triage"?"考前判型":(item.kind==="problem"?"后训练题":"学案自测");
     var byokReady=!!(window.LearnAI && window.LearnAI.isReady && window.LearnAI.isReady());
+    var padId="rv-pad-"+item.key.replace(/[^a-zA-Z0-9_-]/g,"_");
 
     var variantHtml="";
     if(variantState.key===item.key && (variantState.loading || variantState.text || variantState.err)){
@@ -619,12 +683,12 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     el.innerHTML=skillStrip+'<article class="rv-stage">'+
       '<div class="rv-card-top">'+
         '<div class="rv-card-meta">'+
-          '<span class="rv-badge '+(isRepeat||item.state==="pit"?"is-pit":"is-due")+'">'+(isRepeat?"惯犯考点 · 需 2 次独立做通":stateLabel(item.state))+'</span>'+
-          '<span class="rv-badge">'+srcLabel+'</span>'+
+          '<span class="rv-badge '+(isRepeat||slotItem.state==="pit"?"is-pit":"is-due")+'">'+(isRepeat?"惯犯考点 · 需 2 次独立做通":stateLabel(slotItem.state))+'</span>'+
+          (isSwapped?'<span class="rv-badge is-due">同考点兄弟题</span>':'<span class="rv-badge">'+srcLabel+'</span>')+
           (blindMode && !ansOpen
             ? '<span class="rv-badge">盲测中（章节已隐藏）</span>'
             : '<span class="rv-badge">'+(item.courseTitle||"")+' · '+escHtml(item.skillTitle||("§"+(item.secId||"")))+'</span>')+
-          '<span style="font:700 12px var(--sans);color:var(--ink2)">队列剩余 '+q.length+' 题</span>'+
+          '<span style="font:700 12px var(--sans);color:var(--ink2)" id="rv-q-rem">队列剩余 '+q.length+' 题</span>'+
         '</div>'+
         (!blindMode || ansOpen
           ? (item.href?'<a class="lab-btn is-ghost" href="'+item.href+'" style="padding:5px 10px;font-size:12px">回原学案 →</a>':'')
@@ -632,12 +696,21 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       '</div>'+
       '<div class="rv-q">'+(item.qHtml||escHtml(item.qPlain)||"（题干缺失）")+'</div>'+
       '<div class="rv-work-area">'+
-        '<label for="rv-work-in">先动手再对答案：写下你的第一步判型思路或关键中间步（不保存，防眼高手低）</label>'+
-        '<textarea id="rv-work-in" placeholder="例如：看到分母二次不可约 → 先配方 → 令 u = x + 1 再三角换元…">'+escHtml(workDraft)+'</textarea>'+
+        '<div class="rv-work-hd">'+
+          '<label for="rv-work-in">'+(workMode==="pad"?"手写演算草稿纸（支持 Apple Pencil 防误触与无限拖动）":"写下你的第一步判型思路或关键中间步（防眼高手低）")+'</label>'+
+          '<div class="rv-work-sw" role="group" aria-label="切换文字思路或草稿纸">'+
+            '<button type="button" class="'+(workMode==="text"?"is-on":"")+'" data-rv-wmode="text">✎ 文字思路</button>'+
+            '<button type="button" class="'+(workMode==="pad"?"is-on":"")+'" data-rv-wmode="pad">'+window.__learnIcon("pen")+' 草稿纸</button>'+
+          '</div>'+
+        '</div>'+
+        (workMode==="pad"
+          ? padMarkup(padId)
+          : '<textarea id="rv-work-in" placeholder="例如：看到分母二次不可约 → 先配方 → 令 u = x + 1 再三角换元…">'+escHtml(workDraft)+'</textarea>')+
       '</div>'+
       '<div class="rv-act-row">'+
         '<button type="button" class="lab-btn is-accent" data-rv-toggle-ans>'+(ansOpen?"收起解析与出处":"核对标准解析")+'</button>'+
         (sib?'<button type="button" class="lab-btn is-ghost" data-rv-sibling="'+escHtml(sib.key)+'">'+window.__learnIcon("refresh")+' 换一道同考点兄弟题</button>':'')+
+        (isSwapped?'<button type="button" class="lab-btn is-ghost" data-rv-unswap>↩ 切回原错题</button>':'')+
         '<button type="button" class="lab-btn is-ghost" data-rv-gen-variant>'+window.__learnIcon("sparkles")+(byokReady?' 生成换壳变式题':' 复制变式出题提示词')+'</button>'+
       '</div>'+
       (ansOpen
@@ -654,12 +727,12 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
         '<div class="rv-tags-row">'+
           '<span class="rv-flbl">客观根因：</span>'+
           TAGS.map(function(tg){
-            return '<button type="button" class="rv-tbtn'+(item.errorTag===tg.id?" is-on":"")+'" data-rv-set-tag="'+tg.id+'">'+tg.label+'</button>';
+            return '<button type="button" class="rv-tbtn'+(slotItem.errorTag===tg.id?" is-on":"")+'" data-rv-set-tag="'+tg.id+'">'+tg.label+'</button>';
           }).join("")+
         '</div>'+
         '<div class="rv-takeaway-row">'+
           '<span class="rv-flbl">一句话教训：</span>'+
-          '<input type="text" id="rv-takeaway-in" value="'+escHtml(item.takeaway||"")+'" placeholder="写一条考前能直接救命的规则（触发信号 → 动作），回车或失焦自动保存" maxlength="140">'+
+          '<input type="text" id="rv-takeaway-in" value="'+escHtml(slotItem.takeaway||"")+'" placeholder="写一条考前能直接救命的规则（触发信号 → 动作），回车或失焦自动保存" maxlength="140">'+
         '</div>'+
       '</div>'+
       '<div class="rv-grade-row">'+
@@ -668,6 +741,10 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
         '<button type="button" class="rv-gbtn g-ok" data-rv-grade="ok"><b>✓ 独立做通</b><small>'+(isRepeat?"连对第 2 次即彻底消红":"零提示独立解出 · 拉长间隔")+'</small></button>'+
       '</div>'+
     '</article>';
+    if(workMode==="pad" && window.__learnInitScratch){
+      var pw=document.getElementById(padId);
+      if(pw) window.__learnInitScratch(pw);
+    }
   }
 
   function renderListPane(){
@@ -836,9 +913,10 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       var tmp=copy[i];copy[i]=copy[j];copy[j]=tmp;
     }
     randomPool=copy.slice(0,5).map(function(x){return x.key;});
+    siblingSwaps={};
     mode="queue";
     skillFilter="all";
-    curKey=randomPool[0];
+    curSlotKey=randomPool[0];
     ansOpen=false;
     workDraft="";
     renderAll();
@@ -871,14 +949,14 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     var b=e.target.closest&&e.target.closest("[data-rv-course]");
     if(!b) return;
     courseFilter=b.getAttribute("data-rv-course");
-    skillFilter="all";randomPool=null;curKey=null;ansOpen=false;
+    skillFilter="all";randomPool=null;siblingSwaps={};curSlotKey=null;ansOpen=false;
     renderAll();
   });
   document.getElementById("rv-tag-filters").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-rv-tag]");
     if(!b) return;
     tagFilter=b.getAttribute("data-rv-tag");
-    randomPool=null;curKey=null;ansOpen=false;
+    randomPool=null;siblingSwaps={};curSlotKey=null;ansOpen=false;
     renderAll();
   });
 
@@ -886,12 +964,12 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     if(e.target && e.target.id==="rv-work-in") workDraft=e.target.value;
   });
   document.addEventListener("change",function(e){
-    if(e.target && e.target.id==="rv-takeaway-in" && curKey && window.LearnStore){
+    if(e.target && e.target.id==="rv-takeaway-in" && curSlotKey && window.LearnStore){
       var map=window.LearnStore.getLedger();
-      var prev=map[curKey];
-      var b=BANK_BY_KEY[curKey]||{};
+      var prev=map[curSlotKey];
+      var b=BANK_BY_KEY[curSlotKey]||{};
       window.LearnStore.upsertLedger(Object.assign({},b,{
-        key:curKey,
+        key:curSlotKey,
         state:(prev&&prev.state&&prev.state!=="none")?prev.state:"fuzzy",
         takeaway:e.target.value.trim(),
         keepSchedule:true
@@ -903,10 +981,17 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   document.addEventListener("click",function(e){
     if(e.target.closest&&e.target.closest("[data-rv-start-rand]")){startRandom5();return;}
     if(e.target.closest&&e.target.closest("#rv-do-print")){window.print();return;}
+    var wmBtn=e.target.closest&&e.target.closest("[data-rv-wmode]");
+    if(wmBtn){
+      workMode=wmBtn.getAttribute("data-rv-wmode")==="pad"?"pad":"text";
+      try{localStorage.setItem("learn.review.workMode",workMode);}catch(err){}
+      renderQueuePane();
+      return;
+    }
     var skBtn=e.target.closest&&e.target.closest("[data-rv-skill]");
     if(skBtn){
       skillFilter=skBtn.getAttribute("data-rv-skill")||"all";
-      randomPool=null;curKey=null;ansOpen=false;
+      randomPool=null;siblingSwaps={};curSlotKey=null;ansOpen=false;
       renderAll();
       return;
     }
@@ -914,33 +999,40 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     if(ta){ansOpen=!ansOpen;renderQueuePane();return;}
 
     var sibBtn=e.target.closest&&e.target.closest("[data-rv-sibling]");
-    if(sibBtn){
+    if(sibBtn && curSlotKey){
       var sk=sibBtn.getAttribute("data-rv-sibling");
       if(sk && BANK_BY_KEY[sk]){
-        randomPool=[sk];
-        curKey=sk;ansOpen=false;workDraft="";
-        renderAll();
-        if(window.__learnToast) window.__learnToast("已切至同考点兄弟题");
+        siblingSwaps[curSlotKey]=sk;
+        ansOpen=false;workDraft="";
+        renderQueuePane();
+        if(window.__learnToast) window.__learnToast("已原地切至同考点兄弟题（其余队列不变）");
       }
+      return;
+    }
+    if(e.target.closest&&e.target.closest("[data-rv-unswap]") && curSlotKey){
+      delete siblingSwaps[curSlotKey];
+      ansOpen=false;workDraft="";
+      renderQueuePane();
       return;
     }
 
     var varBtn=e.target.closest&&e.target.closest("[data-rv-gen-variant]");
-    if(varBtn && curKey){
+    if(varBtn && curSlotKey){
+      var activeKey=siblingSwaps[curSlotKey]||curSlotKey;
       var map=(window.LearnStore&&window.LearnStore.getLedger)?window.LearnStore.getLedger():{};
-      var item=Object.assign({},BANK_BY_KEY[curKey]||{},map[curKey]||{});
+      var item=Object.assign({},BANK_BY_KEY[activeKey]||{},map[curSlotKey]||{});
       var promptTxt=buildVariantPrompt(item);
       if(window.LearnAI && window.LearnAI.isReady && window.LearnAI.isReady()){
-        variantState={key:curKey,loading:true,text:"",err:""};
+        variantState={key:activeKey,loading:true,text:"",err:""};
         renderQueuePane();
         window.LearnAI.chat([
           {role:"system",content:"你是严谨的大学理科与编程助教，擅长根据学生的错因出同考点换壳变式题。"},
           {role:"user",content:promptTxt}
         ],{maxTokens:720,temperature:0.35}).then(function(r){
-          variantState={key:curKey,loading:false,text:r.text,err:""};
+          variantState={key:activeKey,loading:false,text:r.text,err:""};
           renderQueuePane();
         }).catch(function(err){
-          variantState={key:curKey,loading:false,text:"",err:(err&&err.message)||"请求失败"};
+          variantState={key:activeKey,loading:false,text:"",err:(err&&err.message)||"请求失败"};
           renderQueuePane();
         });
       }else{
@@ -951,14 +1043,14 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     }
 
     var stBtn=e.target.closest&&e.target.closest("[data-rv-set-tag]");
-    if(stBtn && curKey && window.LearnStore){
+    if(stBtn && curSlotKey && window.LearnStore){
       var tg=stBtn.getAttribute("data-rv-set-tag");
       var map=window.LearnStore.getLedger();
-      var prev=map[curKey];
-      var b=BANK_BY_KEY[curKey]||{};
+      var prev=map[curSlotKey];
+      var b=BANK_BY_KEY[curSlotKey]||{};
       var nextTag=(prev && prev.errorTag===tg)?"":tg;
       window.LearnStore.upsertLedger(Object.assign({},b,{
-        key:curKey,
+        key:curSlotKey,
         state:(prev&&prev.state&&prev.state!=="none")?prev.state:"pit",
         errorTag:nextTag,
         keepSchedule:true
@@ -968,28 +1060,29 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     }
 
     var gb=e.target.closest&&e.target.closest("[data-rv-grade]");
-    if(gb && curKey && window.LearnStore){
+    if(gb && curSlotKey && window.LearnStore){
       var v=gb.getAttribute("data-rv-grade");
       var rect=gb.getBoundingClientRect();
-      var b=BANK_BY_KEY[curKey]||{};
+      var b=BANK_BY_KEY[curSlotKey]||{};
       var tkEl=document.getElementById("rv-takeaway-in");
       window.LearnStore.upsertLedger(Object.assign({},b,{
-        key:curKey,
+        key:curSlotKey,
         state:v,
         takeaway:tkEl?tkEl.value.trim():undefined,
         keepSchedule:false
       }));
       syncLegacyDrill(b.lessonId,b.drillId,v);
+      delete siblingSwaps[curSlotKey];
       if(v==="ok" && window.__labBurst) window.__labBurst(rect.left+rect.width/2,rect.top+rect.height/2);
       if(Array.isArray(randomPool)){
-        randomPool=randomPool.filter(function(k){return k!==curKey;});
-        if(v==="pit") randomPool.push(curKey);
+        randomPool=randomPool.filter(function(k){return k!==curSlotKey;});
+        if(v==="pit") randomPool.push(curSlotKey);
         if(!randomPool.length){
           randomPool=null;
           if(window.__learnToast) window.__learnToast("本轮盲测已完成！");
         }
       }
-      curKey=null;ansOpen=false;workDraft="";
+      curSlotKey=null;ansOpen=false;workDraft="";
       renderAll();
       return;
     }
@@ -1044,6 +1137,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
+<style>${SCRATCHPAD_CSS}</style>
 <style>${REVIEW_CSS}</style>
 </head>
 <body class="xa has-topbar" data-rel="">
@@ -1055,6 +1149,7 @@ ${docOverflowScript}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>
 <script>${AI_CLIENT_RUNTIME_JS}</script>
+<script>${SCRATCHPAD_JS}</script>
 <script>${pageJs}</script>
 </body>
 </html>`;
