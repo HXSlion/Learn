@@ -92,22 +92,6 @@ const REVIEW_CSS = `
 .rv-chip.is-on{background:var(--accent);color:var(--on-accent);box-shadow:2px 2px 0 var(--line)}
 .xa-night .rv-chip.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
 
-.rv-exam-ctl{
-  display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;margin-left:auto;
-  font:700 12px var(--sans);color:var(--ink2);
-}
-.rv-exam-ctl label{display:inline-flex;align-items:center;gap:4px;cursor:default}
-.rv-exam-ctl input[type="date"]{
-  padding:4px 8px;border:1.5px solid var(--line);border-radius:8px;
-  background:var(--lab-surface);color:var(--ink);font:700 12px ui-monospace,monospace;
-}
-.rv-exam-pill{
-  display:none;padding:3px 8px;border-radius:999px;border:1.5px solid var(--accent);
-  background:var(--accent-soft);color:var(--accent-deep);font:800 11.5px var(--sans);
-}
-.xa-night .rv-exam-pill{background:var(--night-pill-bg,var(--accent-deep));color:var(--on-accent)}
-.rv-exam-pill.is-show{display:inline-flex}
-
 .rv-pane{display:none}
 .rv-pane.is-on{display:block;animation:lab-swap-in 240ms var(--ease-fold) both}
 
@@ -333,7 +317,6 @@ const REVIEW_CSS = `
   .rv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rv-diag-grid{grid-template-columns:minmax(0,1fr)}
   .rv-a4-cols{column-count:1}
-  .rv-exam-ctl{margin-left:0}
 }
 @media (max-width:560px){
   .rv-wrap{padding:16px 14px 72px}
@@ -395,11 +378,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
         <button type="button" class="is-on" data-rv-course="all">全部课程</button>
         ${courseList.map((c) => `<button type="button" data-rv-course="${c.id}">${c.code} · ${c.title}</button>`).join("")}
       </div>
-      <div class="rv-exam-ctl">
-        <label for="rv-exam-date" data-tip="设后自动把重测间隔压进考前窗口">${IC("clock")} 目标考试日</label>
-        <input type="date" id="rv-exam-date" aria-label="设置所选课程的目标考试日期">
-        <span class="rv-exam-pill" id="rv-exam-hint"></span>
-      </div>
+      <button type="button" class="rv-chip is-on" id="rv-blind-toggle" data-press aria-pressed="true" data-tip="遮住章节标题，模拟考场独立判型" style="margin-left:auto">${IC("eyeOff")} 隐藏章节名</button>
     </div>
     <div class="rv-frow" id="rv-tag-filters">
       <span class="rv-flbl">根因</span>
@@ -407,7 +386,6 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
         <button type="button" class="is-on" data-rv-tag="all">全部</button>
         ${ERROR_TAGS.map((tg) => `<button type="button" data-rv-tag="${tg.id}">${tg.label}</button>`).join("")}
       </div>
-      <button type="button" class="rv-chip is-on" id="rv-blind-toggle" data-press aria-pressed="true" data-tip="遮住章节标题，模拟考场独立判型" style="margin-left:auto">${IC("eyeOff")} 隐藏章节名</button>
     </div>
   </div>
 
@@ -492,29 +470,6 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       all[lessonId][drillId]=st;
       localStorage.setItem("learn.drills.v1",JSON.stringify(all));
     }catch(e){}
-  }
-
-  function activeExamCourseId(){
-    if(courseFilter!=="all") return courseFilter;
-    return COURSES[0]?COURSES[0].id:"";
-  }
-
-  function syncExamDateUI(){
-    var inp=document.getElementById("rv-exam-date");
-    var hint=document.getElementById("rv-exam-hint");
-    if(!inp || !hint || !window.LearnStore || !window.LearnStore.getExamDates) return;
-    var cid=activeExamCourseId();
-    var dates=window.LearnStore.getExamDates();
-    var iso=(cid&&dates[cid])||"";
-    if(document.activeElement!==inp) inp.value=iso;
-    if(!iso){
-      hint.textContent="";
-      hint.classList.remove("is-show");
-      return;
-    }
-    var days=Math.ceil((Date.parse(iso+"T09:00:00")-Date.now())/86400000);
-    hint.textContent=days>0?("距考 "+days+" 天"):"目标日已到";
-    hint.classList.add("is-show");
   }
 
   function getTrackedRecords(ignoreSkill){
@@ -622,7 +577,6 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
         rp.classList.remove("is-show");
       }
     }
-    syncExamDateUI();
   }
 
   function findSiblingFor(item, excludeKey){
@@ -1070,14 +1024,6 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   document.getElementById("rv-rand-exit").addEventListener("click",function(){
     randomPool=null;siblingSwaps={};curSlotKey=null;ansOpen=false;workDraft="";renderedQueueKey="";
     renderAll({forceRebuild:true});
-  });
-  document.getElementById("rv-exam-date").addEventListener("change",function(e){
-    var cid=activeExamCourseId();
-    if(cid && window.LearnStore && window.LearnStore.setExamDate){
-      window.LearnStore.setExamDate(cid,e.target.value||"");
-      syncExamDateUI();
-      if(window.__learnToast) window.__learnToast(e.target.value?"已设定目标考试日":"已清除目标考试日");
-    }
   });
   document.getElementById("rv-blind-toggle").addEventListener("click",function(){
     blindMode=!blindMode;

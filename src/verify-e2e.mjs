@@ -380,6 +380,9 @@ async function runEngineSuite(engineName) {
     await page.goto(`${baseUrl}/review.html`, { waitUntil: "load" });
     const reviewHubOk = await page.evaluate(async () => {
       const noAnkiFluff = !document.body.textContent.includes("有印象");
+      const noNativeDate = !document.querySelector('input[type="date"]');
+      const wrapEl = document.querySelector(".rv-wrap");
+      const leftBefore = wrapEl ? wrapEl.getBoundingClientRect().left : 0;
       const dueNum = Number((document.getElementById("kpi-due") || {}).textContent || "0");
       const memNum = Number((document.getElementById("kpi-mem") || {}).textContent || "0");
       const stageBefore = document.querySelector(".rv-stage");
@@ -395,11 +398,14 @@ async function runEngineSuite(engineName) {
       await new Promise((r) => setTimeout(r, 120));
       const canvasBefore = document.querySelector(".rv-work-area .scratch-wrap canvas");
       const padOk = !!(canvasBefore && canvasBefore.width > 0);
-      // 3. 非破坏性交互守卫：展开标准解析 + 点选错因标签，必须走 .smooth-fold 且绝不能销毁重建 stage/canvas！
+      // 3. 非破坏性交互守卫：展开标准解析 + 点选错因标签，必须走 .smooth-fold 且绝不能销毁重建 stage/canvas，且页面不左右跳动！
       const ansBtn = document.querySelector("[data-rv-toggle-ans]");
       if (ansBtn) ansBtn.click();
       const tagBtn = document.querySelector('[data-rv-set-tag="logic"]');
       if (tagBtn) tagBtn.click();
+      await new Promise((r) => setTimeout(r, 120));
+      const leftAfterAns = wrapEl ? wrapEl.getBoundingClientRect().left : 0;
+      const noShiftOnExpand = Math.abs(leftAfterAns - leftBefore) < 0.5;
       const ansFoldOpen = !!document.querySelector("#rv-ans-fold.smooth-fold.is-open");
       const nonDestructiveOk =
         ansFoldOpen &&
@@ -416,9 +422,11 @@ async function runEngineSuite(engineName) {
         const remAfter = (document.getElementById("rv-q-rem") || {}).textContent || "";
         sibKeepsQueue = remAfter === remBefore && remAfter.includes("5");
       }
-      // 5. 记忆轨验证（绝无「基本事实」+ 翻面走 .smooth-fold 不销毁 .mem-stage）
+      // 5. 记忆轨验证（绝无「基本事实」+ 翻面走 .smooth-fold 不销毁 .mem-stage + 切换零左右偏移）
       const memTab = document.querySelector('[data-rv-mode="memory"]');
       if (memTab) memTab.click();
+      const leftOnMem = wrapEl ? wrapEl.getBoundingClientRect().left : 0;
+      const noShiftOnTab = Math.abs(leftOnMem - leftBefore) < 0.5;
       const memStageBefore = document.querySelector(".mem-stage");
       const flipBtn = document.getElementById("mem-flip-btn");
       if (flipBtn) flipBtn.click();
@@ -429,6 +437,9 @@ async function runEngineSuite(engineName) {
       const noVagueFront = !document.body.textContent.includes("基本事实");
       return (
         noAnkiFluff &&
+        noNativeDate &&
+        noShiftOnExpand &&
+        noShiftOnTab &&
         dueNum >= 1 &&
         memNum === 21 &&
         !!stageBefore &&
@@ -441,7 +452,7 @@ async function runEngineSuite(engineName) {
         noVagueFront
       );
     });
-    check(engineName, reviewHubOk, "review.html 动效原语复用、非破坏折展、草稿纸保活、兄弟题队列或记忆卡质量异常");
+    check(engineName, reviewHubOk, "review.html 零滚动条跳动、动效原语复用、非破坏折展、草稿纸保活或记忆卡质量异常");
 
     await page.setViewportSize({ width: 390, height: 844 });
     for (const p of ["/index.html", "/review.html", "/courses/math105/index.html", "/courses/math105/ch9/9.5/index.html", "/settings.html"]) {

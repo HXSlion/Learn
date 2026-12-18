@@ -1420,7 +1420,9 @@ a.afb-chip:hover{border-color:var(--accent);color:var(--accent)}
   flex:0 0 auto;
 }
 
-/* ══ 5 类原生浏览器控件纸感统一 ══ */
+/* ══ 5 类原生浏览器控件纸感统一（根文档常驻预留滚动条沟槽，杜绝切换页/展开时整页左右跳动） ══ */
+html{scrollbar-gutter:stable}
+@media print{html{scrollbar-gutter:auto}}
 *{scrollbar-width:thin;scrollbar-color:var(--line-hair) transparent}
 *::-webkit-scrollbar{width:7px;height:7px}
 *::-webkit-scrollbar-track{background:transparent}
@@ -2176,22 +2178,6 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 .rv-chip.is-on{background:var(--accent);color:var(--on-accent);box-shadow:2px 2px 0 var(--line)}
 .xa-night .rv-chip.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
 
-.rv-exam-ctl{
-  display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;margin-left:auto;
-  font:700 12px var(--sans);color:var(--ink2);
-}
-.rv-exam-ctl label{display:inline-flex;align-items:center;gap:4px;cursor:default}
-.rv-exam-ctl input[type="date"]{
-  padding:4px 8px;border:1.5px solid var(--line);border-radius:8px;
-  background:var(--lab-surface);color:var(--ink);font:700 12px ui-monospace,monospace;
-}
-.rv-exam-pill{
-  display:none;padding:3px 8px;border-radius:999px;border:1.5px solid var(--accent);
-  background:var(--accent-soft);color:var(--accent-deep);font:800 11.5px var(--sans);
-}
-.xa-night .rv-exam-pill{background:var(--night-pill-bg,var(--accent-deep));color:var(--on-accent)}
-.rv-exam-pill.is-show{display:inline-flex}
-
 .rv-pane{display:none}
 .rv-pane.is-on{display:block;animation:lab-swap-in 240ms var(--ease-fold) both}
 
@@ -2417,7 +2403,6 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
   .rv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rv-diag-grid{grid-template-columns:minmax(0,1fr)}
   .rv-a4-cols{column-count:1}
-  .rv-exam-ctl{margin-left:0}
 }
 @media (max-width:560px){
   .rv-wrap{padding:16px 14px 72px}
@@ -2487,11 +2472,7 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
         <button type="button" class="is-on" data-rv-course="all">全部课程</button>
         <button type="button" data-rv-course="math105">MATH 105 · 微积分 II</button>
       </div>
-      <div class="rv-exam-ctl">
-        <label for="rv-exam-date" data-tip="设后自动把重测间隔压进考前窗口"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 目标考试日</label>
-        <input type="date" id="rv-exam-date" aria-label="设置所选课程的目标考试日期">
-        <span class="rv-exam-pill" id="rv-exam-hint"></span>
-      </div>
+      <button type="button" class="rv-chip is-on" id="rv-blind-toggle" data-press aria-pressed="true" data-tip="遮住章节标题，模拟考场独立判型" style="margin-left:auto"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8"/></svg> 隐藏章节名</button>
     </div>
     <div class="rv-frow" id="rv-tag-filters">
       <span class="rv-flbl">根因</span>
@@ -2499,7 +2480,6 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
         <button type="button" class="is-on" data-rv-tag="all">全部</button>
         <button type="button" data-rv-tag="gap">知识/套路缺口</button><button type="button" data-rv-tag="logic">推理/边界走岔</button><button type="button" data-rv-tag="slip">执行手滑/审题漏</button>
       </div>
-      <button type="button" class="rv-chip is-on" id="rv-blind-toggle" data-press aria-pressed="true" data-tip="遮住章节标题，模拟考场独立判型" style="margin-left:auto"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8"/></svg> 隐藏章节名</button>
     </div>
   </div>
 
@@ -3230,11 +3210,13 @@ document.addEventListener("DOMContentLoaded",function(){
       scrollLockCount++;
       if(scrollLockCount>1) return;
       savedScrollY=window.scrollY||window.pageYOffset||0;
-      var sbw=Math.max(0,window.innerWidth-document.documentElement.clientWidth);
+      var wBefore=document.documentElement.clientWidth;
       savedPadR=document.body.style.paddingRight||"";
-      if(sbw>0) document.body.style.paddingRight=sbw+"px";
       document.documentElement.classList.add("is-modal-open");
       document.body.classList.add("is-modal-open");
+      var wAfter=document.documentElement.clientWidth;
+      var delta=Math.max(0,wAfter-wBefore);
+      if(delta>0) document.body.style.paddingRight=delta+"px";
       document.body.style.position="fixed";
       document.body.style.top=(-savedScrollY)+"px";
       document.body.style.left="0";
@@ -4321,29 +4303,6 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
   }
 
-  function activeExamCourseId(){
-    if(courseFilter!=="all") return courseFilter;
-    return COURSES[0]?COURSES[0].id:"";
-  }
-
-  function syncExamDateUI(){
-    var inp=document.getElementById("rv-exam-date");
-    var hint=document.getElementById("rv-exam-hint");
-    if(!inp || !hint || !window.LearnStore || !window.LearnStore.getExamDates) return;
-    var cid=activeExamCourseId();
-    var dates=window.LearnStore.getExamDates();
-    var iso=(cid&&dates[cid])||"";
-    if(document.activeElement!==inp) inp.value=iso;
-    if(!iso){
-      hint.textContent="";
-      hint.classList.remove("is-show");
-      return;
-    }
-    var days=Math.ceil((Date.parse(iso+"T09:00:00")-Date.now())/86400000);
-    hint.textContent=days>0?("距考 "+days+" 天"):"目标日已到";
-    hint.classList.add("is-show");
-  }
-
   function getTrackedRecords(ignoreSkill){
     var map=(window.LearnStore&&window.LearnStore.getLedger)?window.LearnStore.getLedger():{};
     var out=[];
@@ -4449,7 +4408,6 @@ window.__learnIcon=window.__labIcon=(function(){
         rp.classList.remove("is-show");
       }
     }
-    syncExamDateUI();
   }
 
   function findSiblingFor(item, excludeKey){
@@ -4897,14 +4855,6 @@ window.__learnIcon=window.__labIcon=(function(){
   document.getElementById("rv-rand-exit").addEventListener("click",function(){
     randomPool=null;siblingSwaps={};curSlotKey=null;ansOpen=false;workDraft="";renderedQueueKey="";
     renderAll({forceRebuild:true});
-  });
-  document.getElementById("rv-exam-date").addEventListener("change",function(e){
-    var cid=activeExamCourseId();
-    if(cid && window.LearnStore && window.LearnStore.setExamDate){
-      window.LearnStore.setExamDate(cid,e.target.value||"");
-      syncExamDateUI();
-      if(window.__learnToast) window.__learnToast(e.target.value?"已设定目标考试日":"已清除目标考试日");
-    }
   });
   document.getElementById("rv-blind-toggle").addEventListener("click",function(){
     blindMode=!blindMode;

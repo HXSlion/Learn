@@ -851,11 +851,13 @@ export const MOTION_JS = `
       scrollLockCount++;
       if(scrollLockCount>1) return;
       savedScrollY=window.scrollY||window.pageYOffset||0;
-      var sbw=Math.max(0,window.innerWidth-document.documentElement.clientWidth);
+      var wBefore=document.documentElement.clientWidth;
       savedPadR=document.body.style.paddingRight||"";
-      if(sbw>0) document.body.style.paddingRight=sbw+"px";
       document.documentElement.classList.add("is-modal-open");
       document.body.classList.add("is-modal-open");
+      var wAfter=document.documentElement.clientWidth;
+      var delta=Math.max(0,wAfter-wBefore);
+      if(delta>0) document.body.style.paddingRight=delta+"px";
       document.body.style.position="fixed";
       document.body.style.top=(-savedScrollY)+"px";
       document.body.style.left="0";
