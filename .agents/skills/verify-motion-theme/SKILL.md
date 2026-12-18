@@ -15,6 +15,7 @@ description: >-
 - `src/plugins/scaffold-example.mjs` + `src/plugins/drill-stamps.mjs` → `specs/scaffold-fold.mmd`（INV-1..INV-4：逻辑开合与按钮 1:1 同步、中途反转零残留内联样式、前缀单调、零 `::details-content`）
 - `src/core/living-canvas.mjs` → 必须使用 `performance.now()` 真实时间增量 `dt`（禁硬编码 `+= 0.016`）
 - `src/plugins/reading-flow.mjs` / `src/pages/course-page.mjs` → 纵向跳转走统一 `window.__labScrollTo`
+- 所有新增交互页面（如 `review-page.mjs` 及后续学科引擎）→ 必须复用 `motion.mjs` 物理原语（`data-press` / `data-slide-group data-slide-clip` / `.smooth-fold` / `.lab-swap-in` / `__labFlip`），且局部交互严禁 `innerHTML` 全量重建破坏动画或清空画布（详见 `docs/design/frontend-retrospective.md` 第九节）
 
 ## 2. 必须执行的机器验证（Tool 层）
 1. 重新构建：`npm run build`

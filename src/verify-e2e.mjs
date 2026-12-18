@@ -382,15 +382,30 @@ async function runEngineSuite(engineName) {
       const noAnkiFluff = !document.body.textContent.includes("有印象");
       const dueNum = Number((document.getElementById("kpi-due") || {}).textContent || "0");
       const memNum = Number((document.getElementById("kpi-mem") || {}).textContent || "0");
-      const hasStage = !!document.querySelector(".rv-stage");
+      const stageBefore = document.querySelector(".rv-stage");
       const hasWorkBox = !!document.getElementById("rv-work-in");
-      // 切换草稿纸组件并验证 canvas 初始化
+      // 1. 校验顶部与卡片内滑动胶囊均已复用 motion.mjs 挂出 .lab-slider-thumb
+      const slidersReady = ["#rv-mode-seg", "#rv-course-seg", "#rv-tag-seg", ".rv-work-sw"].every((sel) => {
+        const g = document.querySelector(sel);
+        return !!(g && g.classList.contains("has-thumb") && g.querySelector(":scope > .lab-slider-thumb"));
+      });
+      // 2. 切换草稿纸组件并验证 canvas 初始化（走 __learnMountScratch 单一事实来源）
       const padSw = document.querySelector('[data-rv-wmode="pad"]');
       if (padSw) padSw.click();
       await new Promise((r) => setTimeout(r, 120));
-      const padCanvas = document.querySelector(".rv-work-area .scratch-wrap canvas");
-      const padOk = !!(padCanvas && padCanvas.width > 0);
-      // 盲抽 5 题后点「换一道同考点兄弟题」，验证队列仍保持 5 题不缩成 1 题
+      const canvasBefore = document.querySelector(".rv-work-area .scratch-wrap canvas");
+      const padOk = !!(canvasBefore && canvasBefore.width > 0);
+      // 3. 非破坏性交互守卫：展开标准解析 + 点选错因标签，必须走 .smooth-fold 且绝不能销毁重建 stage/canvas！
+      const ansBtn = document.querySelector("[data-rv-toggle-ans]");
+      if (ansBtn) ansBtn.click();
+      const tagBtn = document.querySelector('[data-rv-set-tag="logic"]');
+      if (tagBtn) tagBtn.click();
+      const ansFoldOpen = !!document.querySelector("#rv-ans-fold.smooth-fold.is-open");
+      const nonDestructiveOk =
+        ansFoldOpen &&
+        document.querySelector(".rv-stage") === stageBefore &&
+        document.querySelector(".rv-work-area .scratch-wrap canvas") === canvasBefore;
+      // 4. 盲抽 5 题后点「换一道同考点兄弟题」，验证队列仍保持 5 题不缩成 1 题
       const randBtn = document.getElementById("rv-random-5");
       if (randBtn) randBtn.click();
       const remBefore = (document.getElementById("rv-q-rem") || {}).textContent || "";
@@ -401,14 +416,32 @@ async function runEngineSuite(engineName) {
         const remAfter = (document.getElementById("rv-q-rem") || {}).textContent || "";
         sibKeepsQueue = remAfter === remBefore && remAfter.includes("5");
       }
-      // 记忆轨验证（绝不能再出现无上下文的「基本事实」）
+      // 5. 记忆轨验证（绝无「基本事实」+ 翻面走 .smooth-fold 不销毁 .mem-stage）
       const memTab = document.querySelector('[data-rv-mode="memory"]');
       if (memTab) memTab.click();
-      const hasMemStage = !!document.querySelector(".mem-stage");
+      const memStageBefore = document.querySelector(".mem-stage");
+      const flipBtn = document.getElementById("mem-flip-btn");
+      if (flipBtn) flipBtn.click();
+      const memFlipNonDestructive =
+        !!memStageBefore &&
+        !!document.querySelector("#mem-back-fold.smooth-fold.is-open") &&
+        document.querySelector(".mem-stage") === memStageBefore;
       const noVagueFront = !document.body.textContent.includes("基本事实");
-      return noAnkiFluff && dueNum >= 1 && memNum === 21 && hasStage && hasWorkBox && padOk && sibKeepsQueue && hasMemStage && noVagueFront;
+      return (
+        noAnkiFluff &&
+        dueNum >= 1 &&
+        memNum === 21 &&
+        !!stageBefore &&
+        hasWorkBox &&
+        slidersReady &&
+        padOk &&
+        nonDestructiveOk &&
+        sibKeepsQueue &&
+        memFlipNonDestructive &&
+        noVagueFront
+      );
     });
-    check(engineName, reviewHubOk, "review.html 双轨复盘台、草稿纸切换、兄弟题队列保持或记忆卡质量异常");
+    check(engineName, reviewHubOk, "review.html 动效原语复用、非破坏折展、草稿纸保活、兄弟题队列或记忆卡质量异常");
 
     await page.setViewportSize({ width: 390, height: 844 });
     for (const p of ["/index.html", "/review.html", "/courses/math105/index.html", "/courses/math105/ch9/9.5/index.html", "/settings.html"]) {

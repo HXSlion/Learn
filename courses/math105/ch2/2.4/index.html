@@ -1644,7 +1644,7 @@ html.is-theme-snap *::after{
 @keyframes lab-vt-fade-in{from{opacity:0}to{opacity:1}}
 
 /* ══ 3. 全局触感压感与焦点环 ══ */
-:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act,.anat-part){
+:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act,.anat-part,[data-press]){
   transition:transform var(--dur-spring) var(--ease-spring),
              box-shadow var(--dur-fast) var(--ease-out),
              background-color var(--dur-fast) var(--ease-out),
@@ -1652,7 +1652,7 @@ html.is-theme-snap *::after{
              color var(--dur-fast) var(--ease-out);
   will-change:transform;
 }
-:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act):active{
+:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act,[data-press]):active{
   transform:translate(1.5px,1.5px) scale(.975)!important;
   transition-duration:90ms!important;
 }
@@ -1666,7 +1666,7 @@ html.is-theme-snap *::after{
   position:relative;
   isolation:isolate;
 }
-:where(.mode-seg,.h-sample-seg,.atlas-mode,.ask-d-seg,.mv-seg,.drill-filters,.seg-bar,.c-mode-seg,.hf-view-seg)[data-slide-group]{
+:where(.mode-seg,.h-sample-seg,.atlas-mode,.ask-d-seg,.mv-seg,.drill-filters,.seg-bar,.c-mode-seg,.hf-view-seg,[data-slide-clip])[data-slide-group]{
   overflow:hidden;
 }
 [data-slide-group] > .lab-slider-thumb{
@@ -1825,6 +1825,11 @@ html.is-theme-snap *::after{
   from{opacity:0;transform:translateY(8px) scale(.96)}
   to{opacity:1;transform:translateY(0) scale(1)}
 }
+@keyframes lab-swap-in{
+  from{opacity:0;transform:translate3d(0,7px,0) scale(.992)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+.lab-swap-in{animation:lab-swap-in 260ms var(--ease-fold) both}
 .is-shaking{animation:lab-shake-no 380ms var(--ease-out)}
 
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
@@ -6111,6 +6116,19 @@ window.__learnIcon=window.__labIcon=(function(){
     setTimeout(resize,380);
   }
   window.__learnInitScratch=initScratch;
+  window.__learnMountScratch=function(host, padId){
+    if(!host) return null;
+    var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
+    var existing=host.querySelector(".scratch-wrap");
+    if(existing && existing.id===safeId){
+      initScratch(existing);
+      return existing;
+    }
+    host.innerHTML=("\u003cdiv class=\"scratch-wrap\" id=\"__PAD_ID__\" data-scratch-live>\n            \u003cdiv class=\"scratch-bar\">\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"墨色\">\n                \u003cbutton type=\"button\" class=\"pen-swatch is-on\" data-pen=\"ink\" data-tip=\"主墨笔\" aria-label=\"主墨笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"accent\" data-tip=\"强调笔\" aria-label=\"强调笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"mark\" data-tip=\"批改笔\" aria-label=\"批改笔\">\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"笔画粗细\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"1.6\">\u003cspan class=\"sz-dot\" style=\"width:4px;height:4px\">\u003c/span>细\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-size=\"2.8\">\u003cspan class=\"sz-dot\" style=\"width:7px;height:7px\">\u003c/span>中\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"5.2\">\u003cspan class=\"sz-dot\" style=\"width:10px;height:10px\">\u003c/span>粗\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"hi\">荧光\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"交互工具\">\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-tool=\"draw\">✎ 写\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"erase\">⌫ 擦\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"pan\" data-tip=\"拖动画布（按住空格也可拖）\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>\u003c/svg> 拖动\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-pencil-only aria-pressed=\"false\" data-tip=\"开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>\u003c/svg> 仅笔写\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-tall=\"__PAD_ID__\">⇕ 加高\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-undo=\"__PAD_ID__\">撤销\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-clear=\"__PAD_ID__\">清空\u003c/button>\n              \u003c/div>\n            \u003c/div>\n            \u003cdiv class=\"scratch-canvas-box\">\n              \u003ccanvas>\u003c/canvas>\n              \u003cdiv class=\"scratch-hud\">\n                \u003cbutton type=\"button\" class=\"pan-badge\" data-scratch-home=\"__PAD_ID__\">⌖ 回到原点 (\u003cspan data-pan-xy>0, 0\u003c/span>)\u003c/button>\n                \u003cspan data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布\u003c/span>\n              \u003c/div>\n            \u003c/div>\n          \u003c/div>").replace(/__PAD_ID__/g,safeId);
+    var wrap=host.querySelector(".scratch-wrap");
+    if(wrap) initScratch(wrap);
+    return wrap;
+  };
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){

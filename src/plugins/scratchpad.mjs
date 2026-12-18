@@ -97,10 +97,8 @@ export const SCRATCHPAD_CSS = `
 }
 `;
 
-export function scratchpadHtml(id) {
-  return `<div class="smooth-fold scratch-fold" id="${id}-fold">
-        <div class="smooth-fold-in">
-          <div class="scratch-wrap" id="${id}">
+export function scratchpadCoreHtml(id, { live = false } = {}) {
+  return `<div class="scratch-wrap" id="${id}"${live ? " data-scratch-live" : ""}>
             <div class="scratch-bar">
               <div class="scratch-grp" role="group" aria-label="墨色">
                 <button type="button" class="pen-swatch is-on" data-pen="ink" data-tip="主墨笔" aria-label="主墨笔"></button>
@@ -132,10 +130,18 @@ export function scratchpadHtml(id) {
                 <span data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布</span>
               </div>
             </div>
-          </div>
+          </div>`;
+}
+
+export function scratchpadHtml(id) {
+  return `<div class="smooth-fold scratch-fold" id="${id}-fold">
+        <div class="smooth-fold-in">
+          ${scratchpadCoreHtml(id)}
         </div>
       </div>`;
 }
+
+const SCRATCH_LIVE_TPL = JSON.stringify(scratchpadCoreHtml("__PAD_ID__", { live: true })).replace(/</g, "\\u003c");
 
 export const SCRATCHPAD_JS = `
 (function(){
@@ -443,6 +449,19 @@ export const SCRATCHPAD_JS = `
     setTimeout(resize,380);
   }
   window.__learnInitScratch=initScratch;
+  window.__learnMountScratch=function(host, padId){
+    if(!host) return null;
+    var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
+    var existing=host.querySelector(".scratch-wrap");
+    if(existing && existing.id===safeId){
+      initScratch(existing);
+      return existing;
+    }
+    host.innerHTML=(${SCRATCH_LIVE_TPL}).replace(/__PAD_ID__/g,safeId);
+    var wrap=host.querySelector(".scratch-wrap");
+    if(wrap) initScratch(wrap);
+    return wrap;
+  };
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){

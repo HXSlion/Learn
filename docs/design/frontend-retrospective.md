@@ -125,3 +125,27 @@
 | **认知航图点击跳转在 Safari 滚得比桌面快 2–3 倍** | Safari 原生 `window.scrollTo({behavior:'smooth'})` 时长固定 ~180–240ms，远快于 Chrome | 在 `motion.mjs` 新增基于 `performance.now()` 真实时间驱动的 `window.__labScrollTo(y)`（500ms 五次缓动，用户触控/滚轮/按键即刻让出控制权），接入 `reading-flow.mjs` 与 `course-page.mjs` | — |
 | **数学背景画布在 120Hz ProMotion 屏双倍速** | `living-canvas.mjs` 硬编码每帧 `t += 0.016` 且阻尼系数固定 `0.08`，无真实时间 `dt` | 改为 `requestAnimationFrame` 时间戳真实 `dt`（封顶 `0.05s`）+ 指数衰减 `1 - Math.exp(-5 * dt)` | 拦截脚本内硬编码 `t += 0.016` |
 | **昼夜 850ms 柔雾幕布在 Safari View Transition 内易跳终态** | WebKit 对 `::view-transition-new(root)` 内 `@property --vt-p` 自定义属性插值支持不稳定 | 改用零 `@property` 的 `mask-size: 100% 260%` + `mask-position: 0% 100% → 0% 0%` 合成层羽化扫过动画 | 禁止 CSS 出现 `@property --vt-` |
+
+---
+
+## 九、组件复用与「何时另起炉灶」决策边界（v0.2.4 复盘台重构实录）
+
+> 源于 `review.html` 早期版本实测暴露的问题：众多按钮与卡片切换零动画、展开解析时草稿纸被销毁清空、手抄了第二份草稿纸 DOM。根因不是漏写一两条 CSS，而是赶新页面时退回「全量 `innerHTML` 重建 + 另造局部类名」，绕开了 `motion.mjs` 与 `scratchpad.mjs` 的现成底座。
+
+### 1. 复盘台三大根因与防复发改造
+1. **破坏性全量 `innerHTML` 杀动画**：把「局部展开（解析/背面/错因/文字↔草稿纸）」和「切换实体对象（下一题/换兄弟题）」混成同一个 `innerHTML` 重绘函数，直接摧毁所有 CSS 过渡并清空画布。
+   - **治本**：拆成「切换实体对象时挂载骨架 + `.lab-swap-in` 换场」与「同题局部交互走 `syncInPlace` 原地切 `.is-open` / `.is-on`」，并在 `src/verify-e2e.mjs` 增加**DOM 对象同一性断言**（`canvasAfter === canvasBefore && stageAfter === stageBefore`）。
+2. **新造类名逃逸全局触感与滑动胶囊**：`motion.mjs` 原先只按类名白名单挂按压反馈，新页面的 `.rv-chip` / `.rv-gbtn` / `.rv-work-sw` 全部漏接。
+   - **治本**：在 `motion.mjs` 下沉通用属性原语 `data-press`（全局弹簧按压）与 `data-slide-clip`（配合 `data-slide-group` 自动裁切滑轨），新页面无需改 `motion.mjs` 即可一键接入；草稿纸由 `scratchpad.mjs` 导出唯一运行时挂载器 `window.__learnMountScratch(host, id)`，彻底消灭复制粘贴 HTML。
+3. **文案反说教与按需引导**：删除与 KPI 100% 重复的副状态栏、空日期尾字、每张快闪卡重复复读的引导句以及「0 题仍输出高发建议」的违和文案；只保留空态路径说明与判定按钮的超短排程反馈。
+
+### 2. 什么时候必须复用？什么时候应当另起炉灶？
+
+| 维度 | 必须复用（Zero-Tolerance Reuse） | 应当另起炉灶（Legitimate New Build） |
+| :--- | :--- | :--- |
+| **物理交互底座** | `motion.mjs` 全套原语：`data-press`、`data-slide-group`、`data-slide-clip`、`.smooth-fold` / `.is-pop`、`.lab-swap-in`、`__labFlip`、`__labScrollTo`、`data-drag-scroll`、`data-scroll-fade`、`data-tip`、`__labBurst`。各写各的一定会导致 Chrome/Safari 手感分裂和 `data-motion="off"` 失灵。 | 仅在 `design/playground/` 探索期试错新物理范式时允许另写；定型入主站必须收编回 `motion.mjs`。 |
+| **同能力独立插件** | 草稿纸（`scratchpad.mjs` 的 `scratchpadHtml` / `__learnMountScratch`）、线性图标（`icons.mjs`）、数据账本（`store.mjs`）、BYOK 客户端（`ai-client.mjs`）。同能力严禁复制粘贴第二份 DOM 或逻辑。 | 仅当现有插件的交互模型与目标场景本质冲突（而非缺一两个参数）时，才建新插件。 |
+| **领域认知引擎** | 学科外壳与共性交互（折展、进度、印章）依然挂接统一原语。 | **不同学科的认知结构必须另起炉灶**：例如 CS 201 的代码步进追踪器、MATH 206 的概率分布参控画布，绝不硬塞进微积分公式解剖模板里凑合——**底座复用，业务分家**。 |
+| **页面专属布局** | 布局内部的按钮、分段器、折展面板照常挂原语属性。 | 复盘台 KPI 4 格、A4 错题急救单、首页档案墙这类单页专属排版，直接写清晰可控的页面 CSS，**不为了“复用”而过度抽象成僵硬的万能组件库**。 |
+
+> **一条红线**：任何包含用户输入（`textarea` / `input`）或有状态子插件（`canvas` 草稿纸 / 活几何图）的卡片，其内部局部交互（展开解析、切工作模式、打标签）**严禁对父卡片执行 `innerHTML` 全量重建**。
