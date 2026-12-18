@@ -1,0 +1,232 @@
+{
+  "meta": {
+    "title": "Java 异常体系：Checked vs Unchecked 与自定义异常",
+    "titleEn": "Exception Hierarchy, try-catch-finally & Custom Exceptions",
+    "minutes": 85,
+    "dek": "对齐 CS 201 Week 3 中段：彻底分清 Throwable 家族树（Error / Checked Exception / RuntimeException）、try-catch-finally 执行顺序与多 catch 排序铁律、throw vs throws 差异，并从零手写自定义异常与健壮数据结构边界守卫。"
+  },
+  "blocks": [
+    {
+      "type": "tip",
+      "label": "一句话",
+      "text": "Java 把「坏事」按严重程度和责任分成了三层：**`Error`** 是 JVM 绝症（别硬接），**`RuntimeException`（Unchecked）** 是程序员自己写出的 Bug（靠防御代码避免），**Checked `Exception`** 是外部环境风险（文件不存在/断网），编译器强迫你**要么 `try-catch` 兜住，要么 `throws` 往上声明**！"
+    },
+    {
+      "type": "goals",
+      "label": "本节学完你能独立做到",
+      "items": [
+        "默画出 Java `Throwable` 继承家族树，1 秒判断任意常见异常（`NPE`, `IOException`, `IllegalArgumentException`, `StackOverflowError`）是 Checked 还是 Unchecked",
+        "精准追踪包含 `return` 和异常抛出的 `try-catch-finally` 执行流，以及多个 `catch` 块「子类在前、父类在后」的编译规则",
+        "彻底区分动词 `throw`（方法体内真的扔出一个异常对象）与声明 `throws`（方法头告知调用方可能抛出）",
+        "能从零写出自定义异常类，并在手写 `MyArrayList` / `Stack` 时规范抛出 `IndexOutOfBoundsException` 与 `NoSuchElementException`"
+      ]
+    },
+    {
+      "type": "diagram",
+      "label": "Java 异常继承家族树",
+      "title": "Throwable 三大分支：谁必须编译期声明，谁不用？（点击节点）",
+      "nodes": [
+        {
+          "id": "thr",
+          "title": "Throwable",
+          "sub": "所有可抛出对象的根类",
+          "col": 1,
+          "row": 0,
+          "tone": "plain",
+          "detail": "只有继承自 `Throwable` 的类才能用在 `throw` 和 `catch` 里；常用方法有 `e.getMessage()` 与 `e.printStackTrace()`。"
+        },
+        {
+          "id": "err",
+          "title": "Error（Unchecked）",
+          "sub": "StackOverflowError · OOM",
+          "col": 0,
+          "row": 1,
+          "tone": "warn",
+          "detail": "JVM 底层严重故障（栈溢出、内存耗尽）。程序通常无法恢复，**不要求也不建议 `catch`**。"
+        },
+        {
+          "id": "exc",
+          "title": "Exception（Checked）",
+          "sub": "IOException · FileNotFoundException",
+          "col": 2,
+          "row": 1,
+          "tone": "accent",
+          "detail": "**受检异常（Checked）**（除 `RuntimeException` 及其子类外）：外部环境可预见故障。**编译期强制处理**——不 `try-catch` 也不写 `throws` 直接编译失败！"
+        },
+        {
+          "id": "rte",
+          "title": "RuntimeException（Unchecked）",
+          "sub": "NPE · IndexOutOfBounds · IllegalArg",
+          "col": 2,
+          "row": 2,
+          "tone": "warn",
+          "detail": "**非受检异常（Unchecked）**：代码逻辑错误（空指针、越界、除零、非法参数）。编译器**不强制**写 `try-catch` 或 `throws`，应通过严谨逻辑与参数校验预防。"
+        }
+      ],
+      "edges": [
+        { "from": "err", "to": "thr", "label": "extends" },
+        { "from": "exc", "to": "thr", "label": "extends" },
+        { "from": "rte", "to": "exc", "label": "extends" }
+      ]
+    },
+    {
+      "type": "why",
+      "label": "为什么不返回 -1 或 null，而要抛异常？",
+      "title": "当合法返回值本身就可能是 -1 或 null 时，异常是唯一干净的报错通道",
+      "text": "假设你在写一个 `ArrayList<Integer>` 的 `get(int index)` 方法，用户传入了非法下标 `index = -5`：\n- 返回 `-1`？不行，数组里可能真存着 `-1`！\n- 返回 `null`？用户可能根本没判空，等到 100 行之后才爆出一个莫名其妙的 `NullPointerException`！\n\n**异常机制把「正常业务逻辑」与「错误处理通道」彻底拆开**：一旦发现越界或空栈弹出，直接 `throw new IndexOutOfBoundsException(...)` 沿着调用栈一路向上冒泡，直到遇到能妥善处理它的 `catch` 块（这就是堆栈展开 Stack Unwinding）。",
+      "sub": "从第 4 周手写数据结构开始，所有 `get / remove / pop / peek` 遇到越界或空容器都应主动抛出标准异常！"
+    },
+    {
+      "type": "code",
+      "label": "try-catch-finally 与 try-with-resources · 双语对照",
+      "title": "文件读取（Checked）与参数校验（Unchecked）标准写法",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [7, 9, 11, 19, 23],
+      "code": "import java.io.File;\nimport java.io.FileNotFoundException;\nimport java.util.Scanner;\n\npublic class ExceptionDemo {\n  // Checked Exception 必须声明 throws 或内部 try-catch\n  public static String readFirstLine(String path) throws FileNotFoundException {\n    if (path == null || path.isEmpty()) {\n      throw new IllegalArgumentException(\"path cannot be empty\"); // Unchecked\n    }\n    try (Scanner sc = new Scanner(new File(path))) { // 自动关闭资源！\n      return sc.hasNextLine() ? sc.nextLine() : \"\";\n    }\n  }\n\n  public static void main(String[] args) {\n    try {\n      System.out.println(readFirstLine(\"missing.txt\"));\n    } catch (FileNotFoundException e) {\n      System.out.println(\"文件未找到: \" + e.getMessage());\n    } catch (Exception e) {\n      System.out.println(\"兜底捕获: \" + e);\n    } finally {\n      System.out.println(\"finally 无论是否异常必执行！\");\n    }\n  }\n}",
+      "compare": {
+        "lang": "python",
+        "label": "Python 对照",
+        "code": "# Python 没有 Checked/Unchecked 编译检查，全部异常均为运行期\ndef read_first_line(path):\n    if not path:\n        raise ValueError(\"path cannot be empty\")\n    with open(path) as f:   # 类似 Java 的 try-with-resources\n        return f.readline().strip()\n\ntry:\n    print(read_first_line(\"missing.txt\"))\nexcept FileNotFoundError:\n    print(\"文件未找到\")\nfinally:\n    print(\"必执行\")"
+      },
+      "note": "对比：`throw`（无 s）是执行语句，后面跟**单个异常对象实例**；`throws`（带 s）写在方法签名上，后面跟**一个或多个异常类名**。"
+    },
+    {
+      "type": "table",
+      "label": "高频标准异常速查表",
+      "title": "CS 201 作业与考试必认的 7 个标准异常",
+      "head": ["异常类名", "分类", "触发场景 / 何时主动抛出"],
+      "rows": [
+        ["`NullPointerException`", "Unchecked", "对 `null` 引用调用方法、读字段或取数组下标"],
+        ["`IndexOutOfBoundsException`", "Unchecked", "数组/字符串/`List` 下标 `< 0` 或 `>= size`（手写集合必抛！）"],
+        ["`IllegalArgumentException`", "Unchecked", "方法收到不合法实参（如负容量、负数取款金额）"],
+        ["`IllegalStateException`", "Unchecked", "对象当前状态不允许该操作（如已关闭或未初始化）"],
+        ["`NoSuchElementException`", "Unchecked", "对空栈 `pop()`、空队列 `dequeue()` 或迭代器已到末尾调 `next()`"],
+        ["`ClassCastException`", "Unchecked", "父类型引用强制向下转型为不匹配的真实子类型"],
+        ["`IOException` / `FileNotFoundException`", "**Checked**", "读写文件/网络失败；不捕获也不 `throws` 直接编译报错"]
+      ]
+    },
+    {
+      "type": "example",
+      "label": "例题 1（执行流追踪必考）· try-catch-finally 与 return 的精确顺序",
+      "stem": "追踪下面代码的执行路径，写出 `demo(0)` 与 `demo(2)` 分别打印什么、以及返回什么整数：",
+      "lang": "java",
+      "code": "public static int demo(int x) {\n  try {\n    System.out.print(\"A \");\n    int r = 10 / x;\n    System.out.print(\"B \");\n    return r;\n  } catch (ArithmeticException e) {\n    System.out.print(\"C \");\n    return -1;\n  } finally {\n    System.out.print(\"D \");\n  }\n}",
+      "answer": [
+        { "b": "追踪 `demo(0)`（触发除零异常）：", "text": "打印 `A ` → `10 / 0` 抛 `ArithmeticException`，**跳过 `B `** 直接落入 `catch` → 打印 `C ` → 准备 `return -1;` 前先执行 `finally` 打印 `D ` → 最终返回 **`-1`**！打印 **`A C D `**。" },
+        { "b": "追踪 `demo(2)`（正常无异常）：", "text": "打印 `A ` → `r = 5` → 打印 `B ` → 跳过 `catch` → 准备 `return 5;` 前依然必须执行 `finally` 打印 `D ` → 最终返回 **`5`**！打印 **`A B D `**。" },
+        { "b": "隐藏考点（如果 `finally` 里也写 `return` 呢？）：", "text": "永远不要在 `finally` 里写 `return`！它会直接覆盖 `try` 或 `catch` 里的返回值，甚至把本该抛出的异常静默吞掉！" }
+      ],
+      "verify": "记住铁律：无论 `try` 是正常 `return` 还是中途抛异常，`finally` 都会在方法真正退出前执行一次！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（Debug 排雷）· 多 catch 顺序编译错与未声明 Checked 异常",
+      "stem": "下面两段代码都会在 **`javac` 编译阶段直接报错**，请指出具体出错行与原因，并给出最小修复：",
+      "lang": "java",
+      "code": "// 片段 A\ntry {\n  int[] a = new int[2];\n  System.out.println(a[5]);\n} catch (Exception e) {\n  System.out.println(\"general\");\n} catch (ArrayIndexOutOfBoundsException e) {\n  System.out.println(\"oob\");\n}\n\n// 片段 B\npublic static void load() {\n  throw new java.io.IOException(\"disk error\");\n}",
+      "answer": [
+        { "b": "片段 A（多 catch 顺序写反）：", "text": "`Exception` 是 `ArrayIndexOutOfBoundsException` 的父类，放在前面会把所有异常一口吞光，导致第二个 `catch` 成为不可达代码（`exception ... has already been caught`），**直接编译失败**！修复：把具体的子类 `catch (ArrayIndexOutOfBoundsException e)` 放到 `catch (Exception e)` **前面**！" },
+        { "b": "片段 B（Checked Exception 未处理或声明）：", "text": "`IOException` 是受检异常，既没包在 `try-catch` 里也没在方法头写 `throws IOException`，编译报 `unreported exception IOException; must be caught or declared to be thrown`！修复：方法签名改为 `public static void load() throws IOException`。" },
+        { "b": "对比追问：", "text": "如果片段 B 改成 `throw new IllegalArgumentException(\"bad\");`，需要写 `throws` 吗？答：**不需要**，因为它是 `RuntimeException`（Unchecked）！" }
+      ],
+      "verify": "多 `catch` 排序口诀：**小异常（子类）在前，大异常（父类）兜底在后**！"
+    },
+    {
+      "type": "example",
+      "label": "例题 3（从零手写 1）· 自定义业务异常类与 BankAccount 升级",
+      "stem": "为一个银行账户系统设计一个**自定义受检异常** `InsufficientFundsException`（携带缺口金额字段 `private double deficit` 与 `getDeficit()`），并写出使用它的 `withdraw(double amt)` 方法：金额 `<= 0` 抛 Unchecked `IllegalArgumentException`，余额不足抛 `InsufficientFundsException`。",
+      "answer": [
+        { "b": "选对父类决定 Checked vs Unchecked：", "text": "继承 `Exception` 就是 **Checked**（调用方必须显式处理余额不足）；继承 `RuntimeException` 则是 **Unchecked**。构造器通过 `super(msg)` 把提示文案传给父类保存。" },
+        { "b": "完整 Java 实现：", "text": "```java\n// InsufficientFundsException.java\npublic class InsufficientFundsException extends Exception {\n  private final double deficit;\n\n  public InsufficientFundsException(double deficit) {\n    super(\"Insufficient funds, short by: \" + deficit);\n    this.deficit = deficit;\n  }\n\n  public double getDeficit() { return deficit; }\n}\n\n// BankAccount.java 中的方法：\npublic void withdraw(double amt) throws InsufficientFundsException {\n  if (amt <= 0) {\n    throw new IllegalArgumentException(\"Amount must be positive: \" + amt);\n  }\n  if (amt > balance) {\n    throw new InsufficientFundsException(amt - balance);\n  }\n  balance -= amt;\n}\n```" },
+        { "b": "设计亮点：", "text": "程序员传错参数（`amt <= 0`）抛 Unchecked；外部账户余额不足（业务可恢复情况）抛 Checked 并附带 `deficit` 供调用方精准提示用户！" }
+      ],
+      "verify": "注意：方法头只需写 `throws InsufficientFundsException`，不必声明 Unchecked 的 `IllegalArgumentException`。"
+    },
+    {
+      "type": "example",
+      "label": "例题 4（从零手写 2 · 预热数据结构）· 安全解析字符串整数数组（异常容错）",
+      "stem": "写一个静态方法 `public static int sumValidInts(String[] tokens)`：遍历字符串数组，把能合法解析为 `int` 的元素（用 `Integer.parseInt(s)`）累加返回；遇到 `null` 或非数字串（会抛 `NumberFormatException`）时不要崩溃，而是跳过该项继续处理后续元素。",
+      "answer": [
+        { "b": "把 `try-catch` 放在循环内部（只跳过单条脏数据！）：", "text": "新手常把 `try` 写在 `for` 循环外层——那样一遇到第 1 个坏字符串整个循环就提前中断了！把 `try-catch` 放进循环体里，才能优雅容错并继续扫描后面所有合法整数。" },
+        { "b": "完整 Java 实现：", "text": "```java\npublic static int sumValidInts(String[] tokens) {\n  if (tokens == null) return 0;\n  int sum = 0;\n  for (String s : tokens) {\n    if (s == null) continue;\n    try {\n      sum += Integer.parseInt(s.trim());\n    } catch (NumberFormatException e) {\n      // 非合法整数，跳过该元素继续\n    }\n  }\n  return sum;\n}\n```" },
+        { "b": "干跑验证：", "text": "输入 `{\"10\", \"abc\", null, \" -3 \", \"2.5\"}` → 解析 `10` 与 `-3`，跳过 `\"abc\"`、`null`、`\"2.5\"`，稳稳返回 **`7`**！" }
+      ],
+      "verify": "注意精准捕获 `NumberFormatException` 而不要随便 `catch (Exception e)` 吞掉意料之外的严重错误。"
+    },
+    {
+      "type": "pitlist",
+      "label": "Week 3.2 高频失分坑",
+      "title": "异常处理最常扣分的 4 个错误",
+      "items": [
+        {
+          "title": "混淆 `throw` 与 `throws`",
+          "text": "`throw` 在方法体里扔一个 `new` 出来的异常对象；`throws` 在方法头声明可能抛出的异常类名。"
+        },
+        {
+          "title": "把 `catch (Exception e)` 写在具体子类 `catch` 的前面",
+          "text": "父类会拦截一切子类异常，导致后面的具体 `catch` 不可达直接编译报错。"
+        },
+        {
+          "title": "误以为 `RuntimeException` 也是 Checked Exception",
+          "text": "虽然 `RuntimeException extends Exception`，但 Java 规范特意把 `RuntimeException` 及其全部子类划为 **Unchecked**！"
+        },
+        {
+          "title": "写空的 `catch (Exception e) {}` 把所有 Bug 静默吞掉",
+          "text": "除了明确预期并注释的局部容错（如例题 4 的 `NumberFormatException`），吞掉通用异常会让程序出错时毫无痕迹，极难调试。"
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "本节闭卷自测（8 题）",
+      "title": "检验异常体系分类、try-catch-finally 与 throw/throws",
+      "items": [
+        {
+          "q": "以下 4 个类中哪些是 **Checked**，哪些是 **Unchecked**？`IOException`, `NullPointerException`, `StackOverflowError`, `IllegalArgumentException`。",
+          "a": "只有 **`IOException`** 是 Checked；其余三个（`NPE`、`IllegalArgumentException` 属 `RuntimeException`，`StackOverflowError` 属 `Error`）均为 **Unchecked**。"
+        },
+        {
+          "q": "如果方法体里写了 `throw new FileNotFoundException();` 却没有 `try-catch` 也没有在方法签名写 `throws`，编译能过吗？",
+          "a": "**不能编译**。`FileNotFoundException` 是 `IOException` 的子类（Checked），编译期强制捕获或声明 `throws`。"
+        },
+        {
+          "q": "在 `try { return 1; } finally { System.out.print(\"F\"); }` 中，字母 `F` 会被打印吗？",
+          "a": "**会打印**！`finally` 在 `return 1` 真正把控制权交回调用方之前必执行。"
+        },
+        {
+          "q": "以下多 catch 写法能通过编译吗？`catch (RuntimeException e) {...} catch (NullPointerException e) {...}`",
+          "a": "**不能编译**！`RuntimeException` 是 `NullPointerException` 的父类，子类 `catch` 必须写在前面。"
+        },
+        {
+          "q": "如何创建一个**非受检（Unchecked）**自定义异常类 `EmptyStackException`？",
+          "a": "让它继承 **`RuntimeException`**（`public class EmptyStackException extends RuntimeException`），而非直接继承 `Exception`。"
+        },
+        {
+          "q": "在 `try` 块中同时打开一个 `Scanner` 读文件，Java 7+ 最推荐的自动关闭写法是什么？",
+          "a": "**try-with-resources**：`try (Scanner sc = new Scanner(file)) { ... }`，无论是否抛异常退出块时都会自动调用 `sc.close()`。"
+        },
+        {
+          "q": "重写父类方法时，父类方法签名没有声明 `throws IOException`，子类重写该方法时能新增 `throws IOException` 吗？",
+          "a": "**不能编译**！子类重写方法抛出的 Checked 异常只能比父类**更窄或不抛**（维护多态替换原则）；但可以自由抛出 Unchecked 异常。"
+        },
+        {
+          "q": "在手写数据结构 `MyArrayList.get(int i)` 时遇到 `i < 0 || i >= size`，应该抛出哪个标准异常？",
+          "a": "**`throw new IndexOutOfBoundsException(\"Index: \" + i + \", Size: \" + size);`**。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "一页速记",
+      "title": "带走 Week 3.2 五条异常铁律",
+      "items": [
+        "`Throwable` 分三脉：`Error`（系统绝症）与 `RuntimeException`（代码 Bug）为 Unchecked；其余 `Exception` 为 Checked。",
+        "Checked 异常编译期强迫「要么 `try-catch`，要么 `throws` 向上声明」；资源关闭优先用 try-with-resources。",
+        "`throw` 在方法内抛异常实例；`throws` 在方法头声明异常类名；多 `catch` 永远子类在前、父类在后。",
+        "`finally` 无论正常返回还是异常退出都会执行（切忌在 `finally` 里写 `return`）。",
+        "手写数据结构遇到非法参数/越界/空容器，主动抛 `IllegalArgumentException` / `IndexOutOfBoundsException` / `NoSuchElementException`。"
+      ]
+    }
+  ]
+}

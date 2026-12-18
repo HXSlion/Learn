@@ -192,7 +192,10 @@ export function renderSectionPage({
   const hasFigure = Boolean(content.livingFigure && content.livingFigure.preset);
   const hasAsk = Array.isArray(sectionAsks) && sectionAsks.length > 0;
   const blocksArr = content.blocks || [];
-  const hasCode = blocksArr.some((b) => b.type === "code" || (b.type === "example" && b.code));
+  const hasCode = blocksArr.some((b) =>
+    b.type === "code" ||
+    (b.type === "example" && (b.code || (b.answer || []).some((a) => String(a.text || "").includes("```"))))
+  );
   const hasTrace = blocksArr.some((b) => b.type === "trace");
   const hasDiagram = blocksArr.some((b) => b.type === "diagram");
 
@@ -225,11 +228,43 @@ export function renderSectionPage({
     tip: (b) => `<div class="tip"><div class="lbl">${rich(b.label || "一句话")}</div>${paras(rich(b.text))}</div>`,
 
     formula: (b) => {
-      const split = (tex) =>
-        String(tex)
-          .split(/\\qquad|\\quad/)
-          .map((s) => s.replace(/^[\s,]+|[\s,]+$/g, ""))
-          .filter(Boolean);
+      const split = (tex) => {
+        const s = String(tex);
+        const out = [];
+        let buf = "";
+        let envDepth = 0;
+        for (let i = 0; i < s.length; ) {
+          if (s.startsWith("\\begin{", i)) {
+            envDepth++;
+            buf += "\\begin{";
+            i += 7;
+            continue;
+          }
+          if (s.startsWith("\\end{", i)) {
+            envDepth = Math.max(0, envDepth - 1);
+            buf += "\\end{";
+            i += 5;
+            continue;
+          }
+          if (envDepth === 0) {
+            if (s.startsWith("\\qquad", i) && !/[a-zA-Z]/.test(s[i + 6] || "")) {
+              out.push(buf);
+              buf = "";
+              i += 6;
+              continue;
+            }
+            if (s.startsWith("\\quad", i) && !/[a-zA-Z]/.test(s[i + 5] || "")) {
+              out.push(buf);
+              buf = "";
+              i += 5;
+              continue;
+            }
+          }
+          buf += s[i++];
+        }
+        out.push(buf);
+        return out.map((x) => x.replace(/^[\s,]+|[\s,]+$/g, "")).filter(Boolean);
+      };
       const label = String(b.label || "核心公式");
       const isTheorem = /定理|定义|记号|结论|必须背/.test(label) && !/第 \d+ 步|推导/.test(label);
       let eqNo = 0;

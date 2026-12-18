@@ -1,0 +1,237 @@
+{
+  "meta": {
+    "title": "连续随机变量、PDF/CDF、指数分布与正态分布",
+    "titleEn": "Continuous RVs, PDF/CDF, Exponential & Normal Distributions",
+    "minutes": 95,
+    "dek": "对齐 Week 3 后半讲（ER §2.4–2.5）与 Week 4 期中真题：彻底分清密度 f(x) 不是概率、掌握示性函数密度与 CDF 互逆推导、证明指数分布无记忆性，并用交互式正态仿射活画布吃透标准化标尺与分位数。"
+  },
+  "livingFigure": {
+    "preset": "prob-normal",
+    "insertAfterBlock": 8,
+    "label": "概率几何活画布 · 正态分布平移与缩放守恒",
+    "title": "亲手拖均值 μ 与标准差 σ：在固定坐标系里看钟形曲线如何保总面积 = 1"
+  },
+  "blocks": [
+    {
+      "type": "tip",
+      "label": "一句话",
+      "text": "连续随机变量的密度函数 $f_X(x)$ **不是概率（它完全可以大于 1！）**，而是数轴上的**「黏土厚度」**：把总重 1 kg 的黏土抹在数轴上，任意区间 $[a, b]$ 的面积 $\\int_a^b f_X(x)\\,dx$ 才是概率。"
+    },
+    {
+      "type": "goals",
+      "label": "本节学完你能独立做到",
+      "items": [
+        "看懂示性函数连续密度（如 $\\alpha x^4 I_{[0,2]}(x)$、$\\beta|x|^3 I_{[-2,2]}(x)$），熟练求归一化常数、区间概率、条件概率与完整 CDF",
+        "熟练写出分段与示性函数两套 CDF 表达，并运用微积分基本定理 $f_X(x) = F_X'(x)$ 在 PDF 与 CDF 之间双向切换",
+        "完整证明**指数分布 $\\text{Exp}(\\lambda)$ 的无记忆性**，解决连续等待时间问题",
+        "精通**正态分布 $N(\\mu, \\sigma^2)$ 标准化** $Z = (X-\\mu)/\\sigma$、68-95-99.7 经验法则与常用分位数反查"
+      ]
+    },
+    {
+      "type": "why",
+      "label": "为什么连续变量单点概率恒为 0",
+      "title": "一刀切在宽度为 0 的数学点上，切下来的黏土质量必为 0",
+      "text": "如果身高、等待时间可以在实数区间连续取无穷多个值，那么落在某个精确到小数点后无穷位的单个点（比如恰好 `170.000000...` cm）的概率只能是 **$0$**——否则把不可数个正数加起来总和早就爆炸超过 $1$ 了。\n\n因此连续变量有两个极其省心的推论：\n1. **端点开闭完全无所谓**：$P(a \\le X \\le b) = P(a < X < b) = P(a \\le X < b) = \\int_a^b f_X(x)\\,dx$；\n2. **密度 $f(x)$ 只须非负且总面积 $= 1$，完全可以大于 $1$**：比如把 1 kg 黏土均匀铺在 $[0, 0.5]$ 上，厚度就高达 $f(x) = 2$！",
+      "sub": "只要记住「面积才是概率，$f(x)$ 只是高度」，就再也不会被 $f(x)>1$ 吓到了。"
+    },
+    {
+      "type": "formula",
+      "label": "核心定义 · PDF 与通用 CDF（ER §2.4–2.5）",
+      "title": "密度函数两条件、累积分布函数 CDF 与微积分互逆",
+      "latex": "\\begin{gathered} f_X(x) \\ge 0 \\ (\\forall x\\in\\mathbb{R}), \\qquad \\int_{-\\infty}^{\\infty} f_X(x)\\,dx = 1 \\\\ P(a \\le X \\le b) = \\int_a^b f_X(x)\\,dx \\end{gathered}",
+      "latex2": "\\begin{gathered} F_X(y) = P(X \\le y) = \\int_{-\\infty}^{y} f_X(t)\\,dt \\\\ \\iff f_X(y) = F_X'(y) \\quad (\\text{几乎处处成立}) \\end{gathered}",
+      "warn": "写 CDF $F_X(y)$ 的两大铁律：① **必须覆盖整个实数轴 $(-\\infty, +\\infty)$**——支撑域左侧补 `0`，右侧补 `1`！② 任何合法 CDF 必满足单调非减、$\\lim_{y\\to -\\infty} F_X(y) = 0$、$\\lim_{y\\to +\\infty} F_X(y) = 1$。",
+      "memory": {
+        "tag": "PDF 与 CDF 的互逆关系",
+        "prompt": "连续随机变量的密度 $f_X$ 必须满足哪两条性质？$F_X(y)$ 与 $f_X(y)$ 如何互相转换？",
+        "answer": "$f_X(x)\\ge 0$ 且 $\\int_{-\\infty}^\\infty f_X(x)\\,dx=1$；积分得 CDF：$F_X(y)=\\int_{-\\infty}^y f_X(t)\\,dt$，求导回 PDF：$f_X(y)=F_X'(y)$",
+        "warn": "写 CDF 时切忌忘记支撑域左边的 0 和右边的 1！"
+      }
+    },
+    {
+      "type": "example",
+      "label": "例题 1（DKU 2026 春 Midterm Q4 同构）· 示性函数密度归一化与完整 CDF",
+      "stem": "连续随机变量 $Y$ 的密度函数为 $f_Y(x) = \\alpha x^4 I_{[0, 2]}(x)$。① 求常数 $\\alpha$；② 写出定义在全实数轴上的完整 CDF $F_Y(x)$（分别用分段大括号与示性函数两种形式写出）；③ 计算 $P(1 < Y \\le 3)$。",
+      "answer": [
+        { "b": "① 用总面积 $= 1$ 定出 $\\alpha$：", "text": "开关 $I_{[0,2]}(x)$ 把积分收紧到 $[0, 2]$：$$1 = \\int_0^2 \\alpha x^4\\,dx = \\alpha \\left[\\frac{x^5}{5}\\right]_0^2 = \\frac{32}{5}\\alpha \\implies \\alpha = \\mathbf{\\frac{5}{32}}$$" },
+        { "b": "② 分三段求完整 CDF（注意左补 0、右补 1！）：", "text": "- 当 $x < 0$ 时，$F_Y(x) = 0$；\n- 当 $0 \\le x \\le 2$ 时，$F_Y(x) = \\int_0^x \\frac{5}{32}t^4\\,dt = \\frac{x^5}{32}$；\n- 当 $x > 2$ 时，全部面积已累积完毕，$F_Y(x) = 1$。\n\n分段写法与示性函数写法（注意端点不重复包含）：$$F_Y(x) = \\begin{cases} 0, & x < 0 \\\\ x^5/32, & 0 \\le x \\le 2 \\\\ 1, & x > 2 \\end{cases} = \\frac{x^5}{32} I_{[0, 2]}(x) + I_{(2, +\\infty)}(x)$$" },
+        { "b": "③ 用 CDF 相减秒算区间概率（注意上界 3 超出支撑域 2！）：", "text": "$$P(1 < Y \\le 3) = F_Y(3) - F_Y(1) = 1 - \\frac{1^5}{32} = \\mathbf{\\frac{31}{32}}$$" }
+      ],
+      "verify": "写完 CDF 必做连续性边界验算：$F_Y(0) = 0^5/32 = 0$（接上左段），$F_Y(2) = 2^5/32 = 1$（接上右段）——无缝衔接！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（DKU 2025 秋 Midterm Q3 同构）· 绝对值对称密度与连续条件概率",
+      "stem": "连续随机变量 $X$ 的密度函数为 $f_X(x) = \\beta |x|^3 I_{[-2, 2]}(x)$。① 求常数 $\\beta$；② 求条件概率 $P(X \\le 1 \\mid X > 0)$（答案不得含 $\\beta$）。",
+      "answer": [
+        { "b": "① 利用偶函数对称性快速定 $\\beta$：", "text": "$|x|^3$ 是偶函数，在 $[-2, 2]$ 上积分等于 $[0, 2]$ 积分的 2 倍：$$\\begin{aligned} 1 &= \\int_{-2}^{2} \\beta |x|^3\\,dx = 2\\beta \\int_0^2 x^3\\,dx \\\\ &= 2\\beta \\left[\\frac{x^4}{4}\\right]_0^2 = 8\\beta \\implies \\beta = \\mathbf{\\frac{1}{8}} \\end{aligned}$$" },
+        { "b": "② 套条件概率定义，把交集改写为区间：", "text": "事件 $\\{X \\le 1\\} \\cap \\{X > 0\\} = \\{0 < X \\le 1\\}$，因此：$$P(X \\le 1 \\mid X > 0) = \\frac{P(0 < X \\le 1)}{P(X > 0)}$$ 由对称性，分母 $P(X > 0) = \\frac{1}{2}$；分子 $P(0 < X \\le 1) = \\int_0^1 \\frac{1}{8} x^3\\,dx = \\frac{1}{8}\\cdot\\frac{1}{4} = \\frac{1}{32}$。" },
+        { "b": "相除得答案：", "text": "$$P(X \\le 1 \\mid X > 0) = \\frac{1/32}{1/2} = \\mathbf{\\frac{1}{16}}$$" }
+      ],
+      "verify": "更省心的观察：因为分子分母都带着同一个常数 $\\beta$，算比值时 $\\beta$ 直接约掉了：$\\frac{\\int_0^1 x^3\\,dx}{\\int_0^2 x^3\\,dx} = \\frac{1/4}{4} = \\frac{1}{16}$！"
+    },
+    {
+      "type": "formula",
+      "label": "指数分布 Exponential(λ)（ER §2.4 · W3 课件重点）",
+      "title": "连续等待时间之王：生存函数 $e^{-\\lambda x}$ 与唯一连续无记忆性",
+      "latex": "f_X(x) = \\lambda e^{-\\lambda x} I_{(0, +\\infty)}(x) \\; (\\lambda > 0)",
+      "latex2": "\\begin{gathered} F_X(x) = (1 - e^{-\\lambda x}) I_{(0, +\\infty)}(x), \\qquad P(X > x) = e^{-\\lambda x} \\ (x \\ge 0) \\\\ E[X] = \\frac{1}{\\lambda}, \\qquad \\operatorname{Var}(X) = \\frac{1}{\\lambda^2} \\end{gathered}",
+      "warn": "第一高频混淆：参数 $\\lambda$ 是**单位时间到达速率（Rate）**，不是平均等待时间！平均等待时间是倒数 **$1/\\lambda$**（例：平均每小时来 4 位顾客 → $\\lambda = 4$，平均间隔 $1/4$ 小时 = 15 分钟）。",
+      "memory": {
+        "tag": "指数分布核心公式",
+        "prompt": "写出 $X \\sim \\text{Exponential}(\\lambda)$ 的 PDF、生存概率 $P(X > x)$、均值 $E[X]$ 和方差 $\\operatorname{Var}(X)$。",
+        "answer": "$f(x)=\\lambda e^{-\\lambda x}\\ (x>0)$，$P(X>x)=e^{-\\lambda x}$，$E[X]=1/\\lambda$，$\\operatorname{Var}(X)=1/\\lambda^2$",
+        "warn": "千万别把速率 $\\lambda$ 和平均等待时间 $1/\\lambda$ 写反！"
+      }
+    },
+    {
+      "type": "example",
+      "label": "例题 3（Week 3 课件必考推导）· 指数分布的无记忆性证明与应用",
+      "stem": "设服务器下次崩溃的等待时间 $X \\sim \\text{Exponential}(\\lambda)$（$\\lambda > 0$）。① 对任意 $t > 0, s > 0$，证明无记忆性 $P(X > t + s \\mid X > t) = P(X > s)$；② 若平均无故障时间为 10 小时，且服务器已经稳定运行了 6 小时，求它**至少还能再运行 5 小时**的概率。",
+      "answer": [
+        { "b": "① 两行优雅证明（用生存函数 $P(X>x) = e^{-\\lambda x}$）：", "text": "因为 $\\{X > t + s\\} \\subseteq \\{X > t\\}$，两者交集就是 $\\{X > t + s\\}$：$$\\begin{aligned} P(X > t + s \\mid X > t) &= \\frac{P(X > t + s)}{P(X > t)} \\\\ &= \\frac{e^{-\\lambda(t+s)}}{e^{-\\lambda t}} = e^{-\\lambda s} = P(X > s) \\end{aligned}$$" },
+        { "b": "② 先把「平均时间 10 小时」翻译成速率 $\\lambda$：", "text": "平均时间 $E[X] = \\frac{1}{\\lambda} = 10 \\implies \\lambda = \\frac{1}{10} = 0.1\\text{ /小时}$。" },
+        { "b": "直接用无记忆性扔掉已经过去的 6 小时：", "text": "$$P(X > 6 + 5 \\mid X > 6) = P(X > 5) = e^{-0.1 \\times 5} = e^{-0.5} \\approx \\mathbf{0.6065}$$" }
+      ],
+      "verify": "对比 Week 2 的几何分布：Geometric 是「离散步数里的无记忆」，Exponential 是「连续时间里的无记忆」——两兄弟一脉相承！"
+    },
+    {
+      "type": "why",
+      "label": "正态分布 N(μ, σ²) 的几何本质",
+      "title": "全宇宙所有正态分布，都只是把标准正态 $N(0, 1)$ 做一次「平移 + 水平拉伸」",
+      "text": "正态分布（高斯分布）$X \\sim N(\\mu, \\sigma^2)$ 的密度长得吓人，但它的几何操作简单到极致：\n- 改均值 $\\mu$ = 把整座钟形山丘**刚体左右平移**，高矮胖瘦一丝不变；\n- 改标准差 $\\sigma$ = 把山丘水平拉宽到 $\\sigma$ 倍；为了让总面积严格守恒等于 $1$，山峰高度必须同步压低到 $1/\\sigma$ 倍！\n\n正因为这种仿射等价性，你永远不需要为每对 $(\\mu, \\sigma)$ 单独印正态表——只要做一次**标准化 $Z = \\frac{X - \\mu}{\\sigma} \\sim N(0, 1)$**，全天下所有正态概率都变成查同一张标准正态表 $\\Phi(z)$！",
+      "sub": "直接拖动下面活画布里的 $\\mu$ 和 $\\sigma$，亲自验证「平移时 $[a,b]$ 跟随平移」和「拉宽 $\\sigma$ 时峰高自动压低保总面积 $=1$」。"
+    },
+    {
+      "type": "formula",
+      "label": "正态分布与标准化标尺（ER §2.4）",
+      "title": "密度公式、标准化 $Z$-Score 与对称性",
+      "latex": "\\begin{gathered} f_X(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}} \\exp\\!\\left(-\\frac{(x - \\mu)^2}{2\\sigma^2}\\right) \\\\ Z = \\frac{X - \\mu}{\\sigma} \\sim N(0, 1) \\end{gathered}",
+      "latex2": "P(a \\le X \\le b) = \\Phi\\!\\left(\\frac{b-\\mu}{\\sigma}\\right) - \\Phi\\!\\left(\\frac{a-\\mu}{\\sigma}\\right), \\qquad \\Phi(-z) = 1 - \\Phi(z)",
+      "warn": "头号手滑雷区：记号 $N(\\mu, \\sigma^2)$ 括号里的**第二个参数是方差 $\\sigma^2$，不是标准差 $\\sigma$**！看到 $X \\sim N(70, 25)$ 时，标准差 $\\sigma = \\sqrt{25} = 5$，千万别拿 25 直接去除！",
+      "memory": {
+        "tag": "正态标准化与 68-95-99.7 锚点",
+        "prompt": "已知 $X \\sim N(\\mu, \\sigma^2)$，如何标准化为 $Z \\sim N(0,1)$？$|Z| \\le 1, 2, 3$ 以及 $z = 1.645, 1.96$ 对应的概率是多少？",
+        "answer": "$Z = (X-\\mu)/\\sigma$；$P(|Z|\\le 1)\\approx 68.3\\%$、$P(|Z|\\le 2)\\approx 95.4\\%$、$P(|Z|\\le 3)\\approx 99.7\\%$；$\\Phi(1.645)=0.95$、$\\Phi(1.96)=0.975$（故 $P(|Z|\\le 1.96)=95\\%$）",
+        "warn": "确认 $N(\\mu, \\sigma^2)$ 第二项是方差，标准化分母务必开根号取 $\\sigma$"
+      }
+    },
+    {
+      "type": "table",
+      "label": "标准正态核心分位数与连续分布速查",
+      "title": "闭卷做题与 Week 6 置信区间都要背熟的 5 个 $z$ 锚点",
+      "head": ["$z$ 值", "单侧累积 $\\Phi(z) = P(Z \\le z)$", "单侧右尾 $P(Z > z)$", "双侧中心 $P(|Z| \\le z)$", "高频用途"],
+      "rows": [
+        ["$0$", "$0.5000$", "$0.5000$", "$0\\%$", "对称中心（中位数 = 均值）"],
+        ["$1.00$", "$0.8413$", "$0.1587$", "$68.27\\%$", "$1\\sigma$ 经验法则"],
+        ["$1.645$", "$0.9500$", "$0.0500$", "$90.00\\%$", "90% 双侧置信区间 / 5% 单侧检验"],
+        ["$1.96$", "$0.9750$", "$0.0250$", "$95.00\\%$", "**95% 置信区间黄金常数！**"],
+        ["$2.576$", "$0.9950$", "$0.0050$", "$99.00\\%$", "99% 双侧置信区间"]
+      ]
+    },
+    {
+      "type": "example",
+      "label": "例题 4（正态标准化 + 反向分位数）· 考试分数段与前 5% 录取线",
+      "stem": "某课程期末成绩 $X \\sim N(72, 64)$。① 求成绩落在 $[64, 88]$ 内的概率；② 若老师决定给成绩排在**前 $5\\%$** 的同学评 A+，求 A+ 的最低分数线 $c$（已知 $\\Phi(1) \\approx 0.8413$、$\\Phi(2) \\approx 0.9772$、$\\Phi(1.645) \\approx 0.95$）。",
+      "answer": [
+        { "b": "第一步：第一时间把方差 64 开根号得标准差 $\\sigma = 8$！", "text": "$\\mu = 72$，$\\sigma = \\sqrt{64} = 8$。" },
+        { "b": "解 ①（标准化为 $Z$ 后查表）：", "text": "$$\\begin{aligned} P(64 \\le X \\le 88) &= P\\!\\left(\\frac{64-72}{8} \\le Z \\le \\frac{88-72}{8}\\right) \\\\ &= P(-1 \\le Z \\le 2) = \\Phi(2) - \\Phi(-1) \\end{aligned}$$ 由对称性 $\\Phi(-1) = 1 - \\Phi(1) = 1 - 0.8413 = 0.1587$，故：$$P(64 \\le X \\le 88) = 0.9772 - 0.1587 = \\mathbf{0.8185}$$" },
+        { "b": "解 ②（反查分位数：前 5% = 左侧累积 95%）：", "text": "$P(X > c) = 0.05 \\iff P(X \\le c) = 0.95 \\iff \\Phi\\!\\left(\\frac{c - 72}{8}\\right) = 0.95$。查锚点表得 $\\frac{c - 72}{8} = 1.645$，解出：$$c = 72 + 8 \\times 1.645 = \\mathbf{85.16\\text{ 分}}$$" }
+      ],
+      "verify": "检验合理性：均值 72、1 个标准差是 80（前 16%）、2 个标准差是 88（前 2.3%），前 5% 落在 85.16 正好卡在 80 与 88 之间！"
+    },
+    {
+      "type": "example",
+      "label": "例题 5（Week 3 课件 & Tutorial · 特殊连续分布）· Logistic 密度、Cauchy CDF 与标准正态 $\\operatorname{erf}(x)$",
+      "stem": "①（ER 2.4.18）证明 Logistic 函数 $f(x) = \\frac{e^{-x}}{(1 + e^{-x})^2}$（$x \\in \\mathbb{R}$）是合法概率密度，并求其 CDF；② 为什么标准正态 $N(0,1)$ 的 CDF 写不出初等函数，它和误差函数 $\\operatorname{erf}(x) = \\frac{2}{\\sqrt{\\pi}}\\int_0^x e^{-t^2}\\,dt$ 有什么换元关系？（Week 3 Tutorial Ex 2）",
+      "answer": [
+        { "b": "① 用换元 $u = 1 + e^{-x}$ 优雅积分：", "text": "显然 $f(x) > 0$ 对所有实数成立。令 $u = 1 + e^{-x}$，则 $du = -e^{-x}\\,dx$，且 $x\\to -\\infty$ 时 $u\\to +\\infty$，$x\\to +\\infty$ 时 $u\\to 1$：$$\\int_{-\\infty}^{\\infty} \\frac{e^{-x}}{(1+e^{-x})^2}\\,dx = \\int_{+\\infty}^{1} \\frac{-du}{u^2} = \\left[\\frac{1}{u}\\right]_{+\\infty}^{1} = 1 - 0 = 1$$ 同样对任意实数 $y$，CDF 就是 $F(y) = \\int_{-\\infty}^y f(x)\\,dx = \\mathbf{\\frac{1}{1 + e^{-y}}}$（就是机器学习里大名鼎鼎的 Sigmoid 函数！）。" },
+        { "b": "② 用换元 $t = u/\\sqrt{2}$ 打通 $\\Phi(x)$ 与 $\\operatorname{erf}(x)$：", "text": "$e^{-u^2/2}$ 没有初等原函数。拆开 $\\Phi(x) = \\frac{1}{2} + \\frac{1}{\\sqrt{2\\pi}}\\int_0^x e^{-u^2/2}\\,du$，令 $t = \\frac{u}{\\sqrt{2}}$（$du = \\sqrt{2}\\,dt$），立得：$$\\Phi(x) = \\frac{1}{2} + \\frac{1}{\\sqrt{\\pi}} \\int_0^{x/\\sqrt{2}} e^{-t^2}\\,dt = \\mathbf{\\frac{1}{2}\\left(1 + \\operatorname{erf}\\!\\left(\\frac{x}{\\sqrt{2}}\\right)\\right)}$$" },
+        { "b": "顺手记下 Cauchy 分布（$f(x)=\\frac{1}{\\pi(1+x^2)}$）：", "text": "它的 CDF 有初等公式 $F(x) = \\frac{1}{2} + \\frac{1}{\\pi}\\arctan(x)$，但它是个著名的「重尾怪物」——下节你会看到它的期望根本不存在！" }
+      ],
+      "verify": "检查 $\\Phi(0) = \\frac{1}{2}(1 + \\operatorname{erf}(0)) = 0.5$，$\\Phi(+\\infty) = \\frac{1}{2}(1 + 1) = 1$，天衣无缝！"
+    },
+    {
+      "type": "pitlist",
+      "label": "Week 3.2 高频失分坑",
+      "title": "连续分布与正态题最常犯的 4 个错误",
+      "items": [
+        {
+          "title": "把 $N(\\mu, \\sigma^2)$ 里的方差直接当标准差 $\\sigma$ 除",
+          "text": "看到 $N(10, 16)$ 立刻在草稿纸上写下 $\\mu=10, \\sigma=4$，绝不拿 16 当分母。"
+        },
+        {
+          "title": "写 CDF 时只写支撑域中间那一段，漏掉左边的 $0$ 和右边的 $1$",
+          "text": "CDF 必须对**全体实数**有定义，漏掉两端在 DKU 阅卷里必扣分。"
+        },
+        {
+          "title": "看到密度 $f(x) = 3$ 发生在 $[0, 1/3]$ 上，误以为「概率不能大于 1 所以算错了」",
+          "text": "$f(x)$ 是概率密度（高度），完全可以大于 1，只要总面积 $\\int f(x)\\,dx = 1$ 就完全合法！"
+        },
+        {
+          "title": "把指数分布的「平均等待时间 5 分钟」误代成 $\\lambda = 5$",
+          "text": "均值 $E[X] = 1/\\lambda = 5 \\implies \\lambda = 1/5 = 0.2$。"
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "本节闭卷自测（10 题）",
+      "title": "检验连续 PDF/CDF、指数无记忆与正态标准化",
+      "items": [
+        {
+          "q": "设 $X \\sim \\text{Uniform}(2, 7)$，写出其密度 $f_X(x)$，并求 $P(3 \\le X < 5)$ 与 $P(X = 4)$。",
+          "a": "$f_X(x) = \\frac{1}{5} I_{[2, 7]}(x)$；$P(3\\le X<5) = \\frac{5-3}{5} = \\mathbf{2/5}$；$P(X=4) = \\mathbf{0}$。"
+        },
+        {
+          "q": "连续随机变量密度 $f(x) = c x^2 I_{[0, 3]}(x)$，求常数 $c$ 与 $P(X \\le 1)$。",
+          "a": "$c \\int_0^3 x^2\\,dx = 9c = 1 \\implies c = \\mathbf{1/9}$；$P(X\\le 1) = \\frac{1}{9}\\cdot\\frac{1}{3} = \\mathbf{1/27}$。"
+        },
+        {
+          "q": "已知连续随机变量 CDF 为 $F_X(x) = (1 - e^{-2x}) I_{(0, +\\infty)}(x)$，求密度 $f_X(x)$ 并说出这是什么分布。",
+          "a": "求导得 $f_X(x) = 2e^{-2x} I_{(0, +\\infty)}(x)$，即 **$\\text{Exponential}(2)$**。"
+        },
+        {
+          "q": "某客服电话等待时间 $X \\sim \\text{Exp}(0.5)$（单位：分钟），求平均等待时间及 $P(X > 4)$。",
+          "a": "平均等待时间 $1/0.5 = \\mathbf{2}$ 分钟；$P(X > 4) = e^{-0.5\\times 4} = \\mathbf{e^{-2}} \\approx 0.1353$。"
+        },
+        {
+          "q": "承上题，已知顾客已经等了 3 分钟还没接通，求他总共等待时间超过 7 分钟的条件概率。",
+          "a": "无记忆性：$P(X > 7 \\mid X > 3) = P(X > 4) = \\mathbf{e^{-2}}$。"
+        },
+        {
+          "q": "已知 $X \\sim N(50, 9)$，求 $P(47 \\le X \\le 56)$（用 $\\Phi(1)\\approx 0.8413, \\Phi(2)\\approx 0.9772$）。",
+          "a": "$\\sigma = 3$，$P(-1 \\le Z \\le 2) = 0.9772 - (1 - 0.8413) = \\mathbf{0.8185}$。"
+        },
+        {
+          "q": "若 $Z \\sim N(0, 1)$，求 $P(|Z| > 1.96)$ 与 $P(Z < -1.645)$。",
+          "a": "$P(|Z|>1.96) = 1 - 0.95 = \\mathbf{0.05}$；$P(Z < -1.645) = 1 - \\Phi(1.645) = \\mathbf{0.05}$。"
+        },
+        {
+          "q": "如果 $X \\sim N(\\mu, \\sigma^2)$，那么 $Y = 2X + 5$ 服从什么正态分布？",
+          "a": "$Y \\sim \\mathbf{N(2\\mu + 5, \\ 4\\sigma^2)}$（方差乘系数平方 $2^2=4$！）。"
+        },
+        {
+          "q": "判断：$f(x) = 4 I_{[0, 0.25]}(x)$ 在区间内取值为 $4 > 1$，它是一个合法的概率密度函数吗？",
+          "a": "**完全合法**！非负且面积 $\\int_0^{0.25} 4\\,dx = 1$。"
+        },
+        {
+          "q": "已知连续随机变量 $X$ 满足 $f_X(x) = 3x^{-4} I_{[1, +\\infty)}(x)$，求 $P(X > 2)$。",
+          "a": "$\\int_2^{\\infty} 3x^{-4}\\,dx = [-x^{-3}]_2^{\\infty} = \\mathbf{1/8}$。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "一页速记",
+      "title": "带走 Week 3.2 五条铁律",
+      "items": [
+        "连续密度 $f(x)$ 是黏土厚度（可大于 1），面积 $\\int_a^b f(x)\\,dx$ 才是概率；单点概率恒为 0，端点开闭无影响。",
+        "PDF 积分得 CDF，CDF 求导回 PDF；写完整 CDF 必须覆盖全体实数（左补 0、右补 1）。",
+        "指数分布 $\\text{Exp}(\\lambda)$：生存函数 $P(X>x)=e^{-\\lambda x}$，均值 $1/\\lambda$，独享连续无记忆性。",
+        "正态分布 $N(\\mu, \\sigma^2)$ 第二项是方差！标准化 $Z=(X-\\mu)/\\sigma$，背熟 $z=1, 1.645, 1.96, 2.576$ 锚点。",
+        "遇到对称绝对值密度善用偶函数倍增，算条件概率时公共归一化常数可直接约去。"
+      ]
+    }
+  ]
+}

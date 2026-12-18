@@ -1,0 +1,223 @@
+{
+  "meta": {
+    "title": "二叉树遍历（前中后序/层序）与 BST 查找/插入/删除",
+    "titleEn": "Binary Tree Traversals & BST Search/Insert/Delete",
+    "minutes": 95,
+    "dek": "对齐 CS 201 Week 6 开篇重头戏：用递归定义彻底吃透二叉树四种遍历（前序/中序/后序/层序 BFS）与高度/节点数递归模板，精通二叉搜索树（BST）全局有序不变量、递归插删（含双子节点用中序后继替换！），并直面 BST 退化成链表的致命弱点！"
+  },
+  "blocks": [
+    {
+      "type": "tip",
+      "label": "一句话",
+      "text": "**二叉搜索树（BST）**把二分查找搬进了动态树结构里——每个节点满足**「左子树全部严格小于自己，右子树全部严格大于自己」**；因此对 BST 做**中序遍历（左→根→右）**必然吐出一条严格升序序列，平均查找/插删只要 $O(\\log n)$，但插入有序数据会退化成 $O(n)$ 斜链表！"
+    },
+    {
+      "type": "goals",
+      "label": "本节学完你能独立做到",
+      "items": [
+        "10 秒手写出任意二叉树的 **前序（Preorder）、中序（Inorder）、后序（Postorder）** 与 **层序（Level-Order / BFS）** 遍历序列",
+        "熟练写出递归求树高度 `height(node)`、节点总数 `count(node)` 与严格验证合法 BST `isValidBST`（避开「只查直接左右孩子」的经典假验证坑！）",
+        "闭卷从零手写 BST 的 `contains`、`insert` 与 **3 种情形的 `delete`**（叶子、单孩子、以及**双孩子用右子树最小节点即中序后继替换**！）",
+        "深刻理解 BST 高度 $h$ 决定全部操作复杂度 $O(h)$：平衡时 $O(\\log n)$，最坏退化为斜树时 $O(n)$"
+      ]
+    },
+    {
+      "type": "diagram",
+      "label": "BST 核心结构与三大操作",
+      "title": "以节点 8 为根的合法 BST：左子树全 < 8，右子树全 > 8（点击节点）",
+      "nodes": [
+        {
+          "id": "n8",
+          "title": "根 8",
+          "sub": "左全 < 8 · 右全 > 8",
+          "col": 1,
+          "row": 0,
+          "tone": "accent",
+          "detail": "中序遍历顺序：`1 → 3 → 6 → 8 → 10 → 14`（严格升序！）。删除双孩子节点 `8` 时，找它右子树的最小节点 `10`（中序后继）顶替过来，再递归删掉原 `10`！"
+        },
+        {
+          "id": "n3",
+          "title": "左子 3",
+          "sub": "左 1 · 右 6",
+          "col": 0,
+          "row": 1,
+          "tone": "plain",
+          "detail": "以 3 为根的子树自身也是一棵合法 BST：不仅 `6 > 3`，而且 `6` 还必须满足 `< 8`（位于祖先 `8` 的左子树）！"
+        },
+        {
+          "id": "n10",
+          "title": "右子 10",
+          "sub": "左空 · 右 14",
+          "col": 2,
+          "row": 1,
+          "tone": "plain",
+          "detail": "`10` 没有左孩子，它正是根 `8` 的**中序后继（Inorder Successor = 右子树一路往左走到底）**！"
+        },
+        {
+          "id": "n1",
+          "title": "叶 1 / 叶 6",
+          "sub": "3 的左右叶子",
+          "col": 0,
+          "row": 2,
+          "tone": "plain",
+          "detail": "删除叶子节点最简单：直接返回 `null` 让父节点指针断开即可。"
+        },
+        {
+          "id": "n14",
+          "title": "叶 14",
+          "sub": "10 的右孩子",
+          "col": 2,
+          "row": 2,
+          "tone": "warn",
+          "detail": "如果按 `1, 3, 6, 8, 10, 14` 升序依次插入空 BST，会拉成一条全向右歪的 6 层斜链表，查找退化为 $O(n)$！"
+        }
+      ],
+      "edges": [
+        { "from": "n8", "to": "n3", "label": "left (<8)" },
+        { "from": "n8", "to": "n10", "label": "right (>8)" },
+        { "from": "n3", "to": "n1", "label": "1 / 6" },
+        { "from": "n10", "to": "n14", "label": "right" }
+      ]
+    },
+    {
+      "type": "table",
+      "label": "二叉树 4 大遍历方式总对照",
+      "title": "记清「根什么时候出场」，3 句话秒杀前中后序与层序",
+      "head": ["遍历方式", "访问顺序", "底层工具", "核心应用场景"],
+      "rows": [
+        ["**前序（Preorder）**", "**根** → 左 → 右", "递归 / 显式栈（DFS）", "序列化/复制整棵树结构、前缀表达式"],
+        ["**中序（Inorder）**", "左 → **根** → 右", "递归 / 显式栈（DFS）", "**对 BST 输出严格升序排序结果！**"],
+        ["**后序（Postorder）**", "左 → 右 → **根**", "递归 / 显式栈（DFS）", "先算子树再汇总（求树高、文件夹大小、释放节点）"],
+        ["**层序（Level-Order）**", "第 0 层 → 第 1 层 → ...", "**队列 Queue（BFS）**", "按深度逐层打印、求最短路径/最小深度"]
+      ],
+      "note": "所有 4 种遍历都恰好访问每个节点 1 次，时间复杂度均为 **$O(n)$**；DFS 递归栈空间为 $O(h)$（树高），BFS 队列空间最坏为 $O(w)$（最大层宽，满树底层约 $n/2 = O(n)$）。"
+    },
+    {
+      "type": "code",
+      "label": "BST 完整递归骨架（搜索 / 插入 / 删除）",
+      "title": "记住「x.left = insert(x.left, val)」回写范式，消灭所有父指针烦恼！",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [12, 18, 26, 31, 32, 33],
+      "code": "public class IntBST {\n  private static class Node {\n    int val; Node left, right;\n    Node(int val) { this.val = val; }\n  }\n  private Node root;\n\n  public boolean contains(int key) { return contains(root, key); }\n  private boolean contains(Node n, int key) {\n    if (n == null) return false;\n    if (key == n.val) return true;\n    return (key < n.val) ? contains(n.left, key) : contains(n.right, key);\n  }\n\n  public void insert(int key) { root = insert(root, key); }\n  private Node insert(Node n, int key) {\n    if (n == null) return new Node(key);\n    if (key < n.val) n.left = insert(n.left, key);\n    else if (key > n.val) n.right = insert(n.right, key);\n    return n; // 重复 key 忽略，返回原节点维持链接\n  }\n\n  public void delete(int key) { root = delete(root, key); }\n  private Node delete(Node n, int key) {\n    if (n == null) return null;\n    if (key < n.val) n.left = delete(n.left, key);\n    else if (key > n.val) n.right = delete(n.right, key);\n    else {\n      if (n.left == null) return n.right;  // 情形 1 & 2：叶子或只有右孩子\n      if (n.right == null) return n.left;  // 情形 2：只有左孩子\n      Node succ = minNode(n.right);        // 情形 3：双孩子 -> 找右子树最小后继！\n      n.val = succ.val;\n      n.right = delete(n.right, succ.val); // 删掉原后继（它最多只有右孩子！）\n    }\n    return n;\n  }\n  private Node minNode(Node n) { while (n.left != null) n = n.left; return n; }\n}",
+      "note": "体会 `root = insert(root, key)` 这种「返回更新后的子树根并接回父指针」的超级优雅范式：连根节点本身被插入或删除都自动更新，完全不需要维护复杂的 `parent` 指针！"
+    },
+    {
+      "type": "example",
+      "label": "例题 1（手画遍历与 BST 构建追踪）· 插入序列构造 BST + 4 种遍历 + 删除节点",
+      "stem": "向一棵空 BST 依次插入 `50, 30, 70, 20, 40, 60, 80, 35`。① 写出它的前序、中序、后序与层序遍历结果；② 接着依次删除节点 `30`（双孩子，用中序后继替换）与节点 `20`（叶子），画出删完后 `50` 的左子树结构！",
+      "answer": [
+        { "b": "① 先按规则定好整棵树结构：", "text": "根 `50`；左子树：`30`（左 `20`，右 `40`，`40` 的左孩子是 `35`）；右子树：`70`（左 `60`，右 `80`）。\n- **前序（根左右）**：`50, 30, 20, 40, 35, 70, 60, 80`；\n- **中序（左根右）**：`20, 30, 35, 40, 50, 60, 70, 80`（严格升序！）；\n- **后序（左右根）**：`20, 35, 40, 30, 60, 80, 70, 50`；\n- **层序（逐层）**：`50, 30, 70, 20, 40, 60, 80, 35`。" },
+        { "b": "② 先删双孩子节点 `30`（情形 3：中序后继替换）：", "text": "`30` 同时有左子 `20` 与右子 `40`。去右子树（以 `40` 为根）一路往左找最小后继——恰好是 **`35`**！把 `35` 的值抄进 `30` 的位置，再递归删掉原来的叶子 `35`！此时 `50.left` 是 `35`（`35.left = 20`, `35.right = 40`）。" },
+        { "b": "③ 再删叶子节点 `20`（情形 1）并核验 BST 性质：", "text": "直接把 `35.left` 置 `null`！最终 `50` 的左子树是 `35`（左 `null`，右 `40`），整棵树中序变为 `35, 40, 50, 60, 70, 80`——依然严格升序！" }
+      ],
+      "verify": "技巧提醒：做双孩子删除时，用「右子树最小（中序后继）」或「左子树最大（中序前驱）」都完全合法，考试常默认用**右子树最小（Inorder Successor）**。"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（超级经典 Debug 坑！）· 验证合法 BST：为什么只查 `left < val < right` 是错的？",
+      "stem": "下面代码试图判断一棵二叉树是不是合法 BST，请给出一个**最小的反例树**让它误判返回 `true`，并写出携带 `(min, max)` 区间约束的正确递归实现！",
+      "lang": "java",
+      "code": "// 错误写法！只检查了直接左右孩子\npublic static boolean badIsBST(Node n) {\n  if (n == null) return true;\n  if (n.left != null && n.left.val >= n.val) return false;\n  if (n.right != null && n.right.val <= n.val) return false;\n  return badIsBST(n.left) && badIsBST(n.right);\n}",
+      "answer": [
+        { "b": "最小反例（4 个节点秒杀）：", "text": "根 `10`，左子 `5`，`5` 的右子是 **`12`**！虽然 `5 < 10` 且 `12 > 5`（每个节点都满足直接父子不等式），但 **`12` 位于根 `10` 的左子树却大于 `10`**——如果去查找 `12`，从根 `10` 会向右走，永远找不到它！" },
+        { "b": "正解：往下递归时传递允许的开区间 `(min, max)`！", "text": "往左走，上界收紧为 `n.val`（`min, n.val`）；往右走，下界收紧为 `n.val`（`n.val, max`）。用 `long` 或 `Integer`（`null` 表示无界）防 `Integer.MIN_VALUE/MAX_VALUE` 边界坑：" },
+        { "b": "完整 Java 实现：", "text": "```java\npublic static boolean isValidBST(Node root) {\n  return validate(root, null, null);\n}\n\nprivate static boolean validate(Node n, Integer min, Integer max) {\n  if (n == null) return true;\n  if (min != null && n.val <= min) return false;\n  if (max != null && n.val >= max) return false;\n  return validate(n.left, min, n.val) && validate(n.right, n.val, max);\n}\n```" }
+      ],
+      "verify": "另一个等巧的验证法：中序遍历整棵树，检查吐出的序列是否**严格递增**！"
+    },
+    {
+      "type": "example",
+      "label": "例题 3（从零手写 1）· 递归求树高度 `height` 与层序遍历 BFS `levelOrder`",
+      "stem": "写出两个二叉树核心工具方法：① `public static int height(Node root)`（按教材惯例：空树高度 `-1`，单节点叶子高度 `0`）；② `public static List<Integer> levelOrder(Node root)` 用队列按层从左到右返回全部节点值。",
+      "answer": [
+        { "b": "① 后序汇总求树高（空树 -1 约定）：", "text": "每个节点的高度 = `1 + Math.max(height(n.left), height(n.right))`。当 `n == null` 返回 `-1` 时，单节点叶子自然算出 `1 + max(-1, -1) = 0`，完全自洽！（若某题约定空树高度为 `0`，只需把基准改成 `return 0;`！）" },
+        { "b": "② 队列 BFS 层序遍历（出队访问 → 左右非空孩子依次入队）：", "text": "```java\nimport java.util.*;\n\npublic static int height(Node n) {\n  if (n == null) return -1;\n  return 1 + Math.max(height(n.left), height(n.right));\n}\n\npublic static List<Integer> levelOrder(Node root) {\n  List<Integer> res = new ArrayList<>();\n  if (root == null) return res;\n  Queue<Node> q = new ArrayDeque<>();\n  q.offer(root);\n  while (!q.isEmpty()) {\n    Node cur = q.poll();\n    res.add(cur.val);\n    if (cur.left != null) q.offer(cur.left);\n    if (cur.right != null) q.offer(cur.right);\n  }\n  return res;\n}\n```" },
+        { "b": "复杂度：", "text": "两者均每个节点恰好访问一次，时间 **$O(n)$**；`height` 栈空间 $O(h)$，`levelOrder` 队列空间最坏 $O(n)$。" }
+      ],
+      "verify": "在 BFS 里千万别漏判 `if (cur.left != null)` 就把 `null` 塞进 `ArrayDeque`——否则立刻抛 `NullPointerException`！"
+    },
+    {
+      "type": "pitlist",
+      "label": "Week 6.1 高频失分坑",
+      "title": "二叉树与 BST 最常失分的 4 个雷区",
+      "items": [
+        {
+          "title": "以为 BST 的 `contains / insert / delete` 永远是 $O(\\log n)$",
+          "text": "**错！** 普通 BST 没有自平衡机制，复杂度是 **$O(h)$**（树高）；按升序/降序插入 $n$ 个数会退化成单链斜树，$h = n - 1$，全部操作退化为 **$O(n)$**！"
+        },
+        {
+          "title": "验证 BST 只检查 `n.left.val < n.val < n.right.val`",
+          "text": "忽略了整棵左子树必须小于所有右转祖先的全局边界，必须用 `(min, max)` 区间递归或中序严格递增验证！"
+        },
+        {
+          "title": "写递归 `insert(Node n, int key)` 忘了把返回值接回 `n.left = ...`",
+          "text": "Java 按值传递引用！只调 `insert(n.left, key);` 不写 `n.left = insert(n.left, key);`，新 `new` 出的叶子节点根本挂不到父节点上！"
+        },
+        {
+          "title": "没先看清题目对「空树高度」的定义是 `-1` 还是 `0`",
+          "text": "CS 教材（如 Weiss / 经典 AVL 旋转）多定义**空树高度 `-1`、单节点叶子高度 `0`**（边数），而部分刷题平台定义节点数为高度（空树 `0`）——做题前先确认口径！"
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "本节闭卷自测（10 题）",
+      "title": "巩固四种遍历、BST 插删规则与高度/复杂度",
+      "items": [
+        {
+          "q": "一棵含 $n$ 个节点的非空二叉树，其所有空指针（`null` 链接）一共有多少个？",
+          "a": "共有 **$n + 1$** 个！（$n$ 个节点总共有 $2n$ 个孩子指针位，其中 $n - 1$ 个被用来连接除根以外的节点，故剩余 $2n - (n - 1) = n + 1$ 个 `null`。）"
+        },
+        {
+          "q": "对一棵合法 BST 做哪一种遍历，得到的序列必然是严格从小到大排好序的？",
+          "a": "**中序遍历（Inorder: 左 → 根 → 右）**。"
+        },
+        {
+          "q": "若把已经排好序的数组 `{1, 2, 3, ..., n}` 依次插入一棵空 BST，生成的树高度是多少？查找 `n` 需要什么复杂度？",
+          "a": "退化成向右倾斜的链表，高度 $h = n - 1$，查找复杂度退化为 **$O(n)$**。"
+        },
+        {
+          "q": "在 BST 中删除一个**同时拥有左右孩子**的节点 `n` 时，可以用哪两个节点来顶替 `n` 的值？",
+          "a": "① **右子树的最小节点（中序后继）**，或 ② **左子树的最大节点（中序前驱）**——两者都最多只有一个孩子，极易删除！"
+        },
+        {
+          "q": "一棵满二叉树（每层都填满），高度为 $h$（根高度 $0$），它最多能容纳多少个节点？",
+          "a": "**$2^{h+1} - 1$** 个节点（如 $h=0$ 有 1 个，$h=2$ 有 $1+2+4=7$ 个）。"
+        },
+        {
+          "q": "反过来，一棵含 $n$ 个节点的二叉树，最小可能高度（最平衡时）是多少？最大可能高度（最歪时）是多少？",
+          "a": "最小高度 $\\lfloor \\log_2 n \\rfloor = \\mathbf{\\Theta(\\log n)}$；最大高度 $n - 1 = \\mathbf{\\Theta(n)}$。"
+        },
+        {
+          "q": "按序列 `10, 5, 15, 2, 7, 12` 依次插入空 BST，写出该树的前序遍历与后序遍历。",
+          "a": "前序：**`10, 5, 2, 7, 15, 12`**；后序：**`2, 7, 5, 12, 15, 10`**。"
+        },
+        {
+          "q": "实现二叉树层序遍历（Level-Order）必须借助队列还是栈？",
+          "a": "**队列（Queue，FIFO）**；改用栈则会变成深度优先（DFS）而非按层遍历。"
+        },
+        {
+          "q": "如何在 BST 中以 $O(h)$ 时间找到最大值节点？需要遍历整棵树吗？",
+          "a": "不需要！从根出发一路走右孩子 `while (cur.right != null) cur = cur.right;`，最右下角的节点就是最大值。"
+        },
+        {
+          "q": "判断：只知道一棵普通二叉树的前序遍历和后序遍历，能否唯一还原整棵树？如果给的是「中序 + 前序」呢？",
+          "a": "「前序 + 后序」**不能**唯一确定（区分不了单个孩子是左还是右）；「**中序 + 前序**」（或「中序 + 后序」，元素互异时）可以**唯一还原**整棵二叉树！"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "一页速记",
+      "title": "带走 Week 6.1 五条二叉树与 BST 铁律",
+      "items": [
+        "四种遍历均 $O(n)$：前序（根左右）、中序（左根右，BST 必升序）、后序（左右根，汇总树高）、层序（Queue BFS）。",
+        "BST 全局不变量：左子树**全部**小于根，右子树**全部**大于根（验证须传 `(min, max)` 边界）。",
+        "递归插删必用 `n.left = op(n.left, key)` 回写接回父链接；删除双孩子节点用**右子树最小（中序后继）**顶替。",
+        "普通 BST 操作复杂度均为 $O(h)$：平衡时 $O(\\log n)$，输入有序时退化成 $O(n)$ 斜树。",
+        "怎么根治 BST 退化？——见 §6.3 **AVL 自平衡旋转树**！"
+      ]
+    }
+  ]
+}

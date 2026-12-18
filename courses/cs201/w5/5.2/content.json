@@ -1,0 +1,172 @@
+{
+  "meta": {
+    "title": "栈（Stack）的实现与括号匹配 / 表达式求值",
+    "titleEn": "Stack Implementations, Balanced Parentheses & Postfix Evaluation",
+    "minutes": 85,
+    "dek": "对齐 CS 201 Week 5 中段：理解「受限即安全」的 LIFO（后进先出）ADT 哲学，分别用动态数组与单链表头部手写全 $O(1)$ 的 MyStack<E>，并彻底掌握栈的两大期末必考实战：多括号匹配与逆波兰（后缀）表达式求值！"
+  },
+  "blocks": [
+    {
+      "type": "tip",
+      "label": "一句话",
+      "text": "**栈（Stack）**是一叠只能从最顶端拿放的盘子——**后进先出（LIFO: Last-In, First-Out）**；无论是动态数组尾端还是单链表头端，实现 `push / pop / peek / isEmpty` 全部都能稳稳做到 **$O(1)$**！"
+    },
+    {
+      "type": "goals",
+      "label": "本节学完你能独立做到",
+      "items": [
+        "说出 Stack ADT 4 个核心操作（`push`, `pop`, `peek`, `isEmpty`）的契约语义，以及为什么推荐用 **`Deque<E> s = new ArrayDeque<>()`** 而非过时的 `java.util.Stack`",
+        "用动态数组尾端（`top`）和单链表头端（`head`）分别从零实现全 $O(1)$ 的泛型栈（注意：**单链表绝不能把栈顶放在链表尾部！**）",
+        "闭卷从零手写**多类型括号匹配 `isBalanced(String s)`**（覆盖 `()`, `[]`, `{}` 及全部 3 种不匹配边界！）",
+        "手算并手写**后缀表达式（逆波兰 RPN）求值器**，特别避开减法与除法的**操作数弹出顺序反写坑**！"
+      ]
+    },
+    {
+      "type": "why",
+      "label": "为什么要在 List 上做「减法」造出 Stack",
+      "title": "刻意拿掉随机插入和下标修改，换来的是零 bug 契约与三大核心应用场景",
+      "text": "同学常问：「`ArrayList` 已经什么都能干了，干嘛还要限制出一个只准操作一端的 `Stack`？」\n\n答案和封装一样：**限制接口就是保护不变量！** 而且现实计算机世界里，凡是「**最近打开的必须最先关闭**」的场景，天然都是栈：\n1. **JVM 方法调用栈（Call Stack）**：第 1、3 周画的栈帧就是栈——最后调用的子方法最先 `return` 弹栈！\n2. **编辑器撤销（Undo）与浏览器后退**：最近一步操作压在栈顶，按 `Ctrl+Z` 弹出复原；\n3. **编译器语法解析**：括号嵌套匹配、中缀转后缀表达式求值、深度优先搜索（DFS）！",
+      "sub": "工程提示：Java 旧类 `java.util.Stack` 历史遗留继承了 `Vector`（允许按索引乱插且带锁开销），现代 Java 官方明确推荐使用 **`Deque<E> stack = new ArrayDeque<>();`**（`Deque` 读作 \"deck\"，对应 Python 的 `collections.deque` 双端队列，做栈和队列都是首选）！"
+    },
+    {
+      "type": "table",
+      "label": "Stack 两种底层实现终极对比",
+      "title": "数组栈放尾部 vs 链表栈放头部——选错端直接从 $O(1)$ 退化成 $O(n)$！",
+      "head": ["对比维度", "数组栈（栈顶在 `data[size - 1]`）", "单链表栈（栈顶在 `head`）", "千万别踩的反面教材"],
+      "rows": [
+        ["`push(e)` 入栈", "均摊 **$O(1)$**（尾插，满时 2 倍扩容）", "严格最坏 **$O(1)$**（头插）", "把数组栈顶放 `index 0` → 每次移位 $O(n)$！"],
+        ["`pop()` 出栈", "**$O(1)$**（取尾并置 `null` 防 GC 泄漏）", "**$O(1)$**（`head = head.next`）", "把单链表栈顶放 `tail` → 每次删尾 $O(n)$！"],
+        ["`peek()` 看顶", "**$O(1)$**（读 `data[size - 1]`）", "**$O(1)$**（读 `head.val`）", "空栈调 `pop/peek` 必抛 `NoSuchElementException`"],
+        ["内存特点", "连续数组缓存命中率极高（略留闲置槽）", "按需分配节点（多指针开销，无扩容卡顿）", "高频实时系统优先无扩容抖动的链表栈或预分配 `ArrayDeque`"]
+      ]
+    },
+    {
+      "type": "code",
+      "label": "单链表泛型栈 MyLinkedStack<E> 标准实现",
+      "title": "全部操作严格最坏 O(1)，不到 30 行无任何扩容烦恼",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [8, 12, 16, 18, 23],
+      "code": "import java.util.NoSuchElementException;\n\npublic class MyLinkedStack<E> {\n  private static class Node<E> {\n    E val; Node<E> next;\n    Node(E val, Node<E> next) { this.val = val; this.next = next; }\n  }\n  private Node<E> top = null; // 链表头部就是栈顶！\n  private int size = 0;\n\n  public void push(E e) {\n    top = new Node<>(e, top); // 新节点 next 指旧 top，再更新 top：一行 O(1)！\n    size++;\n  }\n  public E pop() {\n    if (isEmpty()) throw new NoSuchElementException(\"Stack is empty\");\n    E val = top.val;\n    top = top.next;\n    size--;\n    return val;\n  }\n  public E peek() {\n    if (isEmpty()) throw new NoSuchElementException(\"Stack is empty\");\n    return top.val;\n  }\n  public boolean isEmpty() { return size == 0; }\n  public int size() { return size; }\n}",
+      "note": "品味第 12 行 `top = new Node<>(e, top);`：构造器先让新节点的 `next` 指向旧 `top`，再把新节点赋给 `top`——天然满足「先连后断」，空栈与非空栈完全统一！"
+    },
+    {
+      "type": "example",
+      "label": "例题 1（基础追踪）· 栈操作序列与出栈合法性判定",
+      "stem": "① 依次对空栈执行 `push(1), push(2), pop(), push(3), push(4), peek(), pop(), pop()`，写出每次 `pop/peek` 返回的值以及最终栈内剩余元素；② 若数字 `1, 2, 3, 4` 按顺序依次入栈（中间可随时出栈），出栈序列 `4, 2, 3, 1` 可能产生吗？为什么？",
+      "answer": [
+        { "b": "① 逐步追踪栈内容（左底右顶）：", "text": "`[1]` → `[1, 2]` → `pop()` 返回 **`2`**（剩 `[1]`）→ `[1, 3]` → `[1, 3, 4]` → `peek()` 返回 **`4`**（不弹出！）→ `pop()` 返回 **`4`** → `pop()` 返回 **`3`**。最终栈内仅剩 **`[1]`**。" },
+        { "b": "② 判定出栈序列 `4, 2, 3, 1`：", "text": "**不可能！** 第一个出来的是 `4`，说明在弹出 `4` 之前，`1, 2, 3, 4` 已经全部依次压入栈中，此时栈从底到顶是 `[1, 2, 3]`。`3` 压在 `2` 的头顶上，绝不可能绕过 `3` 先把 `2` 弹出来！" },
+        { "b": "秒杀规律：", "text": "在任何合法的入栈序列 `1..n` 的出栈结果中，**大数后面所有比它小的数，必须严格按降序出现**（`4` 后面的 `2, 3` 是升序，必非法！）。" }
+      ],
+      "verify": "记住：`peek()` 只偷看栈顶不改变 `size`，`pop()` 既返回栈顶又把它移除。"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（从零手写 1 · 期末必考王牌）· 多类型括号匹配 isBalanced(String s)",
+      "stem": "手写 `public static boolean isBalanced(String s)`，判断字符串 `s` 中的圆括号 `()`、方括号 `[]`、花括号 `{}` 是否合法闭合（忽略其他普通字符）。要求覆盖全部 3 种非法边界：① 右括号过多 `\"())\"`；② 类型错位 `\"([)]\"`；③ 左括号未闭 `\"(([\"`。",
+      "answer": [
+        { "b": "栈匹配核心逻辑（遇左压栈，遇右弹栈配对）：", "text": "扫描每个字符 `ch`：\n- 若是左括号 `( [ {`，直接压栈（进阶优雅小技巧：直接把**期望匹配的右括号** `) ] }` 压进栈，后面弹出来只需一步 `ch == stack.pop()` 比对！）；\n- 若是右括号 `) ] }`：先查 **`if (stack.isEmpty()) return false;`**（挡住右括号过多！），再弹栈比对是否匹配；\n- 循环结束后**千万别直接 `return true;`**——必须返回 **`stack.isEmpty()`**（挡住左括号未闭！）。" },
+        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic static boolean isBalanced(String s) {\n  if (s == null) return true;\n  Deque<Character> stack = new ArrayDeque<>();\n  for (int i = 0; i < s.length(); i++) {\n    char ch = s.charAt(i);\n    if (ch == '(') stack.push(')');\n    else if (ch == '[') stack.push(']');\n    else if (ch == '{') stack.push('}');\n    else if (ch == ')' || ch == ']' || ch == '}') {\n      if (stack.isEmpty() || stack.pop() != ch) return false;\n    }\n  }\n  return stack.isEmpty();\n}\n```" },
+        { "b": "干跑 3 个毒瘤输入：", "text": "`\"())\"` 扫到第 2 个 `)` 时栈已空，秒返 `false`；`\"([)]\"` 栈顶是 `]` 却遇到 `)`，秒返 `false`；`\"(([\"` 扫完栈里还剩 `] ) )`，`stack.isEmpty()` 返回 `false`！" }
+      ],
+      "verify": "时间 $O(n)$，空间 $O(n)$。「压入期望的右括号」比写一堆嵌套 `if-else` 干净两倍，闭卷手写零笔误！"
+    },
+    {
+      "type": "example",
+      "label": "例题 3（从零手写 2 · 必考表达式求值）· 后缀表达式（逆波兰 RPN）求值器",
+      "stem": "后缀表达式（Postfix / RPN）把运算符写在两个操作数之后，完全不需要括号（例如中缀 `(10 - 3) * 2` 写成后缀 `\"10 3 - 2 *\"`）。手写 `public static int evalPostfix(String[] tokens)` 计算包含整数和 `+ - * /` 的合法后缀表达式结果。",
+      "answer": [
+        { "b": "头号致命陷阱（减法与除法的弹出顺序！）：", "text": "对于 `\"10 3 -\"`，先压入 `10`，再压入 `3`（`3` 在栈顶！）。遇到 `-` 时：\n- **第一次 `pop()` 出来的是右操作数 `b = 3`**；\n- **第二次 `pop()` 出来的是左操作数 `a = 10`**！\n- 必须算 **`a - b = 10 - 3 = 7`**！如果顺手写成 `stack.pop() - stack.pop()` 会反算成 `3 - 10 = -7`！" },
+        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic static int evalPostfix(String[] tokens) {\n  Deque<Integer> st = new ArrayDeque<>();\n  for (String tok : tokens) {\n    if (tok.equals(\"+\") || tok.equals(\"-\") || tok.equals(\"*\") || tok.equals(\"/\")) {\n      int b = st.pop(); // 先弹出的是右操作数！\n      int a = st.pop(); // 后弹出的是左操作数！\n      if (tok.equals(\"+\")) st.push(a + b);\n      else if (tok.equals(\"-\")) st.push(a - b);\n      else if (tok.equals(\"*\")) st.push(a * b);\n      else st.push(a / b);\n    } else {\n      st.push(Integer.parseInt(tok));\n    }\n  }\n  return st.pop();\n}\n```" },
+        { "b": "手工追踪 `{\"5\", \"1\", \"2\", \"+\", \"4\", \"*\", \"+\", \"3\", \"-\"}`：", "text": "`[5,1,2]` → `+` 变 `[5,3]` → 压 `4` 得 `[5,3,4]` → `*` 变 `[5,12]` → `+` 变 `[17]` → 压 `3` 得 `[17,3]` → `-` 算 `17 - 3 = 14`！" }
+      ],
+      "verify": "写任何减法/除法后缀求值，先显式写两行 `int b = st.pop(); int a = st.pop();` 再算 `a - b` / `a / b`，100% 免疫顺序错！"
+    },
+    {
+      "type": "example",
+      "label": "例题 4（经典进阶设计）· 用栈把递归改写为显式迭代 / 设计 O(1) MinStack",
+      "stem": "如何设计一个支持 `push(int x)`、`pop()`、`top()` 和 **`getMin()`（返回当前栈中最小值）** 的栈 `MinStack`，要求**所有 4 个操作的时间复杂度全部严格 $O(1)$**？",
+      "answer": [
+        { "b": "只用一个 `int min` 变量为什么会失败？", "text": "如果只存当前最小值 `min`，当这个最小值被 `pop()` 弹出后，你根本不知道剩下的元素里谁是第二小的（只能 $O(n)$ 重扫！）。" },
+        { "b": "双栈同步快照神技（数据栈 + 同步最小值栈）：", "text": "维护两个栈：`data` 存真实值，`mins` 栈顶同步记录「截至当前层的历史最小值」：\n- `push(x)`：`data.push(x)`；同时 `mins.push(mins.isEmpty() ? x : Math.min(x, mins.peek()))`；\n- `pop()`：两个栈同时 `pop()`！\n- `getMin()`：直接返回 `mins.peek()`——永远 $O(1)$！" },
+        { "b": "完整核心代码：", "text": "```java\nimport java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class MinStack {\n  private final Deque<Integer> data = new ArrayDeque<>();\n  private final Deque<Integer> mins = new ArrayDeque<>();\n\n  public void push(int x) {\n    data.push(x);\n    int curMin = mins.isEmpty() ? x : Math.min(x, mins.peek());\n    mins.push(curMin);\n  }\n  public int pop() { mins.pop(); return data.pop(); }\n  public int top() { return data.element(); }    // 空栈抛 NoSuchElementException 而非 NPE\n  public int getMin() { return mins.element(); }\n}\n```" }
+      ],
+      "verify": "用额外 $O(n)$ 空间换取每次 `getMin()` 从 $O(n)$ 降至 $O(1)$，是「空间换时间」教科书级范例！"
+    },
+    {
+      "type": "pitlist",
+      "label": "Week 5.2 高频失分坑",
+      "title": "写栈代码最常扣分的 4 个错误",
+      "items": [
+        {
+          "title": "单链表实现栈时把栈顶放在链表尾部 `tail`",
+          "text": "单链表删尾节点必须从头遍历找倒数第二个节点，`pop()` 瞬间退化成 $O(n)$！链表栈永远操作**头部 `head`**！"
+        },
+        {
+          "title": "后缀求值把减法/除法的两个 `pop()` 顺序写反",
+          "text": "先 `pop()` 是右操作数 `b`，后 `pop()` 是左操作数 `a`，务必先存进变量再算 `a - b` 和 `a / b`！"
+        },
+        {
+          "title": "括号匹配循环结束后直接 `return true;`",
+          "text": "遇到 `\"(((\"` 这种全是左括号的输入会误判通过！结尾必须 `return stack.isEmpty();`！"
+        },
+        {
+          "title": "调用 `pop()` 或 `peek()` 前没判 `isEmpty()`",
+          "text": "遇到空栈立刻抛 `NoSuchElementException`（或 `EmptyStackException`）崩溃。"
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "本节闭卷自测（8 题）",
+      "title": "检验 LIFO 追踪、括号匹配、后缀求值与栈实现",
+      "items": [
+        {
+          "q": "计算后缀表达式 `8 2 / 3 - 4 *` 的结果。",
+          "a": "`8 / 2 = 4` → `4 - 3 = 1` → `1 * 4 = ` **`4`**。"
+        },
+        {
+          "q": "把中缀表达式 `(3 + 4) * (5 - 2)` 改写成后缀表达式（RPN）。",
+          "a": "**`3 4 + 5 2 - *`**。"
+        },
+        {
+          "q": "用 `isBalanced` 检测 `\"{[()]}\"`、`\"{[}]\"` 和 `\"(()\"`，分别返回什么？",
+          "a": "依次为 **`true`**、**`false`**（类型错位）、**`false`**（结束时栈非空）。"
+        },
+        {
+          "q": "为什么 Java 官方文档建议写 `Deque<Integer> st = new ArrayDeque<>();` 而不是 `Stack<Integer> st = new Stack<>();`？",
+          "a": "老类 `Stack` 继承自过时的线程同步类 `Vector`，不仅有不必要的锁性能开销，还破坏了栈的抽象（允许任意下标 `get/insert`）；`ArrayDeque` 更快且接口更干净。"
+        },
+        {
+          "q": "数字 `1, 2, 3` 按顺序入栈，列出全部 **5 种**合法的出栈序列，并指出唯一不可能的那 1 种排列。",
+          "a": "合法：`123, 132, 213, 231, 321`；唯一非法：**`312`**（`3` 先出时栈内必为 `[1, 2]`，`2` 在 `1` 上方，不可能先出 `1` 再出 `2`！）。"
+        },
+        {
+          "q": "用数组实现栈 `MyArrayStack<E>` 时，为什么 `pop()` 必须把原栈顶槽 `data[--size] = null`？",
+          "a": "防止过期对象引用残留（Loitering）导致垃圾回收器 GC 无法释放已弹出的对象。"
+        },
+        {
+          "q": "只用 2 个栈 `inStack` 和 `outStack` 能不能模拟一个先进先出队列（Queue）？均摊复杂度是多少？",
+          "a": "**可以！** 入队全压 `inStack`；出队时若 `outStack` 为空，把 `inStack` 全部倒进 `outStack`（倒两次负负得正变 FIFO！）再弹 `outStack`。每个元素最多进出两栈各 1 次，均摊 **$O(1)$**！"
+        },
+        {
+          "q": "把「中缀表达式转后缀表达式（Shunting-Yard 算法）」时，栈里存放的是数字操作数还是运算符/左括号？",
+          "a": "**运算符和左括号**（操作数直接按原顺序输出，运算符按优先级在栈中暂存并弹出）。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "一页速记",
+      "title": "带走 Week 5.2 五条栈铁律",
+      "items": [
+        "栈遵循后进先出（LIFO）；现代 Java 优先用 `Deque<E> st = new ArrayDeque<>()`。",
+        "数组栈放尾端（均摊 $O(1)$，弹栈清 `null`），单链表栈放头端（严格 $O(1)$，绝不放尾端！）。",
+        "括号匹配铁律：遇左压期望右括号，遇右先判空再弹比对，循环完必查 `stack.isEmpty()`。",
+        "后缀（RPN）求值铁律：先弹出的是右操作数 `b`，后弹出的是左操作数 `a`，算 `a - b` 与 `a / b`。",
+        "辅助同步栈（如 `MinStack`）与双栈模拟队列是经典的「空间/均摊换 $O(1)$」架构。"
+      ]
+    }
+  ]
+}

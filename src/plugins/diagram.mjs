@@ -164,7 +164,7 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
 
   const detailsMap = {};
   nodes.forEach((n) => {
-    detailsMap[n.id] = { title: n.title, html: rich(n.detail || n.sub || "") };
+    detailsMap[n.id] = { title: esc(n.title), html: rich(n.detail || n.sub || "") };
   });
 
   return `<section class="dg-card" data-diagram-card>

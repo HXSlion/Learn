@@ -43,6 +43,87 @@ const VALID_FIGURE_PRESETS = new Set([
   "prob-normal",
 ]);
 const VALID_GRADED_LEVELS = new Set(["L1", "L2", "L3"]);
+const VALID_ANAT_SEMS = new Set(["in", "op", "out"]);
+const MAX_DISPLAY_EQ_LINE_VW = 68;
+
+function estimateDisplayLineWidth(line) {
+  const s = String(line || "")
+    .replace(/\\begin\{[^}]+\}/g, "")
+    .replace(/\\end\{[^}]+\}/g, "")
+    .replace(/\\left|\\right|\\big|\\Big|\\bigg|\\Bigg/g, "")
+    .replace(/\\text\{([^}]*)\}/g, (_, t) => "W".repeat(Math.ceil(t.length * 1.4)))
+    .replace(/\\(?:mathbf|mathrm|mathcal|mathbb|operatorname)\{([^}]*)\}/g, "$1")
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, (_, a, b) => "X".repeat(Math.max(a.length, b.length)))
+    .replace(/\\(?:sum|int|prod)_\{[^}]*\}\^\{[^}]*\}/g, "SUM")
+    .replace(/\\qquad/g, "    ")
+    .replace(/\\quad/g, "   ")
+    .replace(/\\iff/g, " <=> ")
+    .replace(/\\implies|\\Longrightarrow/g, " => ")
+    .replace(/\\mid/g, " | ")
+    .replace(/\\(?:cap|cup|cdot|times|neq|leq|geq|le|ge|approx|infty|dots|cdots|ldots|pm|sim|perp|subset|subseteq|in|notin|emptyset)/g, " O ")
+    .replace(/\\[a-zA-Z]+/g, "X")
+    .replace(/[{}^_&\\]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  let w = 0;
+  for (const ch of s) w += /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? 1.8 : 1;
+  return Math.round(w);
+}
+
+function splitTopLevelFormulaBoxes(tex) {
+  const s = String(tex || "");
+  const out = [];
+  let buf = "";
+  let envDepth = 0;
+  for (let i = 0; i < s.length; ) {
+    if (s.startsWith("\\begin{", i)) {
+      envDepth++;
+      buf += "\\begin{";
+      i += 7;
+      continue;
+    }
+    if (s.startsWith("\\end{", i)) {
+      envDepth = Math.max(0, envDepth - 1);
+      buf += "\\end{";
+      i += 5;
+      continue;
+    }
+    if (envDepth === 0) {
+      if (s.startsWith("\\qquad", i) && !/[a-zA-Z]/.test(s[i + 6] || "")) {
+        out.push(buf);
+        buf = "";
+        i += 6;
+        continue;
+      }
+      if (s.startsWith("\\quad", i) && !/[a-zA-Z]/.test(s[i + 5] || "")) {
+        out.push(buf);
+        buf = "";
+        i += 5;
+        continue;
+      }
+    }
+    buf += s[i++];
+  }
+  out.push(buf);
+  return out.map((x) => x.replace(/^[\s,]+|[\s,]+$/g, "")).filter(Boolean);
+}
+
+function checkDisplayEquationWidth(relPath, tag, latex) {
+  if (!isNonEmptyStr(latex)) return;
+  const boxes = splitTopLevelFormulaBoxes(latex);
+  boxes.forEach((box, bi) => {
+    const lines = box.split(/\\\\/);
+    lines.forEach((ln, li) => {
+      const vw = estimateDisplayLineWidth(ln);
+      if (vw > MAX_DISPLAY_EQ_LINE_VW) {
+        fail(
+          relPath,
+          `${tag} 第 ${bi + 1} 框第 ${li + 1} 行展示公式过宽 (vw=${vw} > ${MAX_DISPLAY_EQ_LINE_VW})，请用 \\begin{gathered}/\\begin{aligned} 分行或顶层 \\qquad 拆框防桌面横滚`
+        );
+      }
+    });
+  });
+}
 
 let errors = 0;
 let checkedCourses = 0;
@@ -85,8 +166,35 @@ function validateContent(relPath, data) {
   }
   if (data.formulaAnatomy) {
     const fa = data.formulaAnatomy;
-    if (!isNonEmptyStr(fa.formula) && !Array.isArray(fa.parts) && !Array.isArray(fa.tokens)) {
-      fail(relPath, "formulaAnatomy 缺少 formula 或 tokens/parts");
+    if (!Array.isArray(fa.tokens) || fa.tokens.length === 0) {
+      fail(relPath, "formulaAnatomy 缺少非空 tokens[]");
+    } else {
+      const partIds = new Set();
+      let partCount = 0;
+      fa.tokens.forEach((t, ti) => {
+        if (!t || (t.type !== "part" && t.type !== "op")) {
+          fail(relPath, `formulaAnatomy.tokens[${ti}] 缺少合法 type ("part" | "op")`);
+          return;
+        }
+        if (t.type === "op") {
+          if (!isNonEmptyStr(t.text) && !isNonEmptyStr(t.latex)) {
+            fail(relPath, `formulaAnatomy.tokens[${ti}] (op) 缺少 text 或 latex`);
+          }
+          return;
+        }
+        partCount++;
+        if (!isNonEmptyStr(t.id) || t.idx == null || !isNonEmptyStr(t.latex) || !isNonEmptyStr(t.tag) || !isNonEmptyStr(t.title) || !isNonEmptyStr(t.desc)) {
+          fail(relPath, `formulaAnatomy.tokens[${ti}] (part) 缺少 id/idx/latex/tag/title/desc`);
+        }
+        if (t.sem && !VALID_ANAT_SEMS.has(t.sem)) {
+          fail(relPath, `formulaAnatomy.tokens[${ti}].sem 非法: "${t.sem}"（须为 in/op/out）`);
+        }
+        if (t.id && partIds.has(t.id)) fail(relPath, `formulaAnatomy.tokens 重复 id "${t.id}"`);
+        if (t.id) partIds.add(t.id);
+      });
+      if (partCount < 2) {
+        fail(relPath, `formulaAnatomy 至少需要 2 个 type:"part" 零件（当前 ${partCount} 个）`);
+      }
     }
   }
   if (!Array.isArray(data.blocks) || data.blocks.length === 0) {
@@ -117,6 +225,8 @@ function validateContent(relPath, data) {
       case "formula":
         if (!isNonEmptyStr(b.title)) fail(relPath, `${tag} (formula) 缺少 title`);
         if (!isNonEmptyStr(b.latex) && !isNonEmptyStr(b.text)) fail(relPath, `${tag} (formula) 至少需包含 latex 或 text`);
+        checkDisplayEquationWidth(relPath, `${tag}.latex`, b.latex);
+        checkDisplayEquationWidth(relPath, `${tag}.latex2`, b.latex2);
         break;
       case "steps":
         if (!Array.isArray(b.steps) || b.steps.length === 0) {

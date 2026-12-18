@@ -1,0 +1,227 @@
+{
+  "meta": {
+    "title": "抽象数据类型（ADT）与 List 接口设计",
+    "titleEn": "Abstract Data Types (ADT) & Java Collections List Interface",
+    "minutes": 85,
+    "dek": "对齐 CS 201 Week 4 前段：打通「ADT 契约（做什么）vs 数据结构实现（怎么做）」的核心工程分层，梳理 Java Collections Framework 家族图谱（Collection / List / Set / Queue / Map）、Iterator 迭代器与 fail-fast 坑，并配 4 道阶梯例题。"
+  },
+  "blocks": [
+    {
+      "type": "tip",
+      "label": "一句话",
+      "text": "**ADT（抽象数据类型）**是一份只规定「有哪些操作、满足什么行为」的**纯接口菜单**（例如 `List`、`Stack`、`Map`）；而**数据结构**是后厨实现这份菜单的具体内存方案（数组 vs 链表 vs 树 vs 哈希表）——同一份菜单换不同后厨，时间复杂度天差地别！"
+    },
+    {
+      "type": "goals",
+      "label": "本节学完你能独立做到",
+      "items": [
+        "清晰区分 **ADT（What）** 与 **底层数据结构（How）**，理解为什么 Java 鼓励写 `List<String> list = new ArrayList<>();`",
+        "熟记 Java Collections 家族 5 大核心接口（`List`、`Set`、`Queue`、`Deque`、`Map`）的职责边界与是否允许重复/有序",
+        "避开 `ArrayList<Integer>` 最著名的两大经典坑：**`remove(int index)` vs `remove(Object o)` 重载陷阱**，以及 **for-each 遍历中删除元素引发的 `ConcurrentModificationException`**",
+        "熟练使用 `Iterator<E>` 安全边遍历边删除，并从零手写自定义 `MyList<E>` 接口与基于 `List<E>` 的高频操作方法"
+      ]
+    },
+    {
+      "type": "diagram",
+      "label": "Java 集合框架全景图",
+      "title": "Collections 两大阵营：Collection（单值容器）vs Map（键值对）（点击节点）",
+      "nodes": [
+        {
+          "id": "iter",
+          "title": "«interface» Collection<E>",
+          "sub": "extends Iterable<E> · 支持 for-each",
+          "col": 1,
+          "row": 0,
+          "tone": "plain",
+          "detail": "`Collection<E>` 是所有单值集合的统一父接口，它继承自 `Iterable<E>`，因此任何 `List / Set / Queue` 都可以直接写增强循环 `for (E x : container)`（底层由编译器自动翻译成 `Iterator` 循环！）。"
+        },
+        {
+          "id": "list",
+          "title": "«interface» List<E>",
+          "sub": "有序 · 可重复 · 按下标访问",
+          "col": 0,
+          "row": 1,
+          "tone": "accent",
+          "detail": "代表实现：`ArrayList<E>`（连续数组，随机访问 $O(1)$）与 `LinkedList<E>`（双向链表，头尾增删 $O(1)$）。"
+        },
+        {
+          "id": "set",
+          "title": "«interface» Set<E>",
+          "sub": "数学集合 · 严格去重",
+          "col": 1,
+          "row": 1,
+          "tone": "plain",
+          "detail": "代表实现：`HashSet<E>`（哈希表，均摊 $O(1)$）与 `TreeSet<E>`（平衡搜索树，有序 $O(\\log n)$）。"
+        },
+        {
+          "id": "queue",
+          "title": "«interface» Queue / Deque",
+          "sub": "先进先出 / 双端队列 / 优先队列",
+          "col": 2,
+          "row": 1,
+          "tone": "plain",
+          "detail": "代表实现：`ArrayDeque<E>`（推荐作栈/队列）、`LinkedList<E>`、`PriorityQueue<E>`（二叉堆，W5–W6 详讲）。"
+        },
+        {
+          "id": "map",
+          "title": "«interface» Map<K, V>",
+          "sub": "独立阵营 · 键唯一 → 映射值",
+          "col": 1,
+          "row": 2,
+          "tone": "warn",
+          "detail": "**注意：`Map` 不继承 `Collection`！** 代表实现：`HashMap<K, V>`（均摊 $O(1)$）与 `TreeMap<K, V>`（按 Key 有序 $O(\\log n)$）。"
+        }
+      ],
+      "edges": [
+        { "from": "list", "to": "iter", "label": "extends" },
+        { "from": "set", "to": "iter", "label": "extends" },
+        { "from": "queue", "to": "iter", "label": "extends" }
+      ]
+    },
+    {
+      "type": "why",
+      "label": "面向接口编程的威力",
+      "title": "把「我要做什么」和「内存怎么摆」解耦，是大型软件与数据结构课的灵魂",
+      "text": "当你在业务代码里写：\n```java\nList<String> names = new ArrayList<>();\n```\n左侧 `List<String>` 就是 **ADT 契约**——只要下游方法只依赖 `add / get / remove / size / iterator`，哪天你发现业务全是头部插入、需要把底层换成 `new LinkedList<>()`，整个工程**只改 `new` 那 1 行**，其余 500 行代码纹丝不动！\n\n从本节往后的 4 周，我们将亲手把这张图里的核心 ADT（`List`、`Stack`、`Queue`、`BST`、`Heap`、`AVL`、`HashMap`）一个接一个从零造出来！",
+      "sub": "先把标准 `List<E>` 的高频方法与 `Iterator` 契约吃透，下一节马上从零手写 `MyArrayList<E>`！"
+    },
+    {
+      "type": "table",
+      "label": "List<E> ADT 核心契约方法",
+      "title": "必须烂熟的 8 个 List<E> 方法与返回值细节",
+      "head": ["方法签名", "功能描述", "返回值", "高频坑"],
+      "rows": [
+        ["`boolean add(E e)`", "尾部追加元素", "`true`", "若要插在指定下标，用 `void add(int i, E e)`"],
+        ["`E get(int index)`", "读取下标处元素", "对应元素 `E`", "越界（`<0` 或 `>=size`）抛 `IndexOutOfBoundsException`"],
+        ["`E set(int index, E e)`", "替换下标处元素", "**被替掉的旧元素**", "不能用 `set` 给空列表扩长度！必须先 `add`"],
+        ["`E remove(int index)`", "按**下标**删除", "**被删掉的元素**", "对 `List<Integer>` 传 `int` 优先匹配这个版本！"],
+        ["`boolean remove(Object o)`", "按**值**删首次出现", "是否找到并删除", "删整数 `5` 本身须写 `list.remove(Integer.valueOf(5))`！"],
+        ["`int size()` / `boolean isEmpty()`", "当前有效元素个数", "`int` / `boolean`", "区别于数组 `a.length` 与字符串 `s.length()`！"],
+        ["`boolean contains(Object o)`", "线性查找是否包含", "`boolean`", "底层靠 `.equals()` 比对，时间 $O(n)$！"],
+        ["`Iterator<E> iterator()`", "获取迭代器", "`Iterator<E>`", "支持边遍历边调用 `it.remove()` 绝不崩"]
+      ]
+    },
+    {
+      "type": "example",
+      "label": "例题 1（必考经典大坑）· ArrayList<Integer> 的 remove 重载陷阱",
+      "stem": "追踪下面 5 行代码，写出最终打印的列表内容（90% 初学者会答错第 4 行！）：",
+      "lang": "java",
+      "code": "List<Integer> nums = new ArrayList<>();\nnums.add(10); nums.add(20); nums.add(30); nums.add(1);\nnums.remove(1);\nnums.remove(Integer.valueOf(1));\nSystem.out.println(nums);",
+      "answer": [
+        { "b": "先看第 3 行 `nums.remove(1);`：", "text": "实参 `1` 是基本类型 `int`！`List<Integer>` 同时有两个重载：`remove(int index)` 和 `remove(Object o)`。Java 重载匹配**精确类型优先于自动装箱**，所以它调的是按**下标**删除！删掉了下标 1 的 **`20`**，列表变成 `[10, 30, 1]`！" },
+        { "b": "再看第 4 行 `nums.remove(Integer.valueOf(1));`：", "text": "此时实参显式是对象 `Integer`，匹配 `remove(Object o)`，按值找到并删掉了元素 **`1`**，列表变成 `[10, 30]`！" },
+        { "b": "最终输出：", "text": "输出 **`[10, 30]`**。" }
+      ],
+      "verify": "死死记住：对 `List<Integer>` 删指定数值 `x`，永远写 **`list.remove(Integer.valueOf(x))`**！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（Debug 排雷）· 遍历删除元素的 2 种翻车写法与 Iterator 正解",
+      "stem": "下面两段代码都想删除 `List<Integer> list` 中的所有偶数，各自会出什么致命问题（崩溃或漏删）？写出用 `Iterator` 安全删除的正确实现！",
+      "lang": "java",
+      "code": "// 翻车写法 A：for-each 里直接删\nfor (Integer x : list) {\n  if (x % 2 == 0) list.remove(x);\n}\n// 翻车写法 B：普通 for 正序删\nfor (int i = 0; i < list.size(); i++) {\n  if (list.get(i) % 2 == 0) list.remove(i);\n}",
+      "answer": [
+        { "b": "拆解翻车 A（fail-fast 异常）：", "text": "for-each 底层隐式创建了一个 `Iterator`。你在循环里绕开迭代器直接调用 `list.remove(x)` 修改了结构版本号 `modCount`，下轮迭代立刻抛出 **`ConcurrentModificationException`**！" },
+        { "b": "拆解翻车 B（相邻偶数漏删！）：", "text": "代入 `[2, 4, 5]` 干跑：`i = 0` 删掉 `2` 后，后面的 `4` 立刻左移到下标 `0`！紧接着循环执行 `i++` 跳到 `i = 1`（`5`），**彻底跳过了 `4`**，最后残留 `[4, 5]`！" },
+        { "b": "工业级正解（用 `Iterator.remove()`，或倒序遍历 `i = size-1` 到 `0`）：", "text": "```java\nimport java.util.Iterator;\nimport java.util.List;\n\npublic static void removeEvens(List<Integer> list) {\n  if (list == null) return;\n  Iterator<Integer> it = list.iterator();\n  while (it.hasNext()) {\n    Integer val = it.next();\n    if (val != null && val % 2 == 0) {\n      it.remove(); // 合法删除刚刚 next() 吐出的元素！\n    }\n  }\n}\n```" }
+      ],
+      "verify": "注意 `ArrayList` 上边遍历边 `it.remove()` 仍会触发左移（最坏 $O(n^2)$），而在 `LinkedList` 上每次 `it.remove()` 是 $O(1)$，整体只需 $O(n)$！"
+    },
+    {
+      "type": "example",
+      "label": "例题 3（从零设计 ADT 接口）· 定义精简版 MyList<E> 契约",
+      "stem": "设计一份简洁完整的泛型接口 `MyList<E> extends Iterable<E>`，为下节手写 `MyArrayList<E>` 和第 5 周手写 `MyLinkedList<E>` 统一对外契约（包含 `size`, `isEmpty`, `get`, `set`, `add(E)`, `add(int, E)`, `remove(int)`, `indexOf`, `clear`）。",
+      "answer": [
+        { "b": "ADT 接口设计要点：", "text": "接口只写方法签名与语义契约（不含任何数组或节点字段！），同时继承 `Iterable<E>` 让所有实现类天然支持 `for-each` 循环。注意接口里的方法默认 `public abstract`。" },
+        { "b": "完整 Java 接口定义：", "text": "```java\npublic interface MyList<E> extends Iterable<E> {\n  int size();\n  boolean isEmpty();\n  E get(int index);\n  E set(int index, E element);\n  void add(E element);\n  void add(int index, E element);\n  E remove(int index);\n  int indexOf(Object target);\n  void clear();\n}\n```" },
+        { "b": "契约之美：", "text": "有了 `MyList<E>`，你写好的所有单元测试和业务算法都可以写成 `void process(MyList<String> list)`，无缝在动态数组版与链表版之间一键切换！" }
+      ],
+      "verify": "注意 `indexOf(Object target)` 参数是 `Object` 而非 `E`，且内部比较必须用 `Objects.equals(a, target)` 兼容 `null` 元素！"
+    },
+    {
+      "type": "example",
+      "label": "例题 4（从零手写实战）· 合并两个有序 List<Integer>（双指针 $O(n+m)$）",
+      "stem": "给定两个已升序排列的 `List<Integer>`（`a` 和 `b`，假设不含 `null`），手写 `public static List<Integer> mergeSorted(List<Integer> a, List<Integer> b)` 返回一个全新升序 `List<Integer>`，要求不破坏输入列表且时间 $O(n + m)$。",
+      "answer": [
+        { "b": "经典归并双指针（Merge 步）：", "text": "维护下标 `i = 0`（扫 `a`）与 `j = 0`（扫 `b`）。每轮把 `a.get(i)` 和 `b.get(j)` 较小者 `add` 进 `res` 并推进对应指针；一个扫完后把另一个剩余全部追加进 `res`。" },
+        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic static List<Integer> mergeSorted(List<Integer> a, List<Integer> b) {\n  List<Integer> res = new ArrayList<>();\n  int i = 0, j = 0;\n  while (i < a.size() && j < b.size()) {\n    if (a.get(i) <= b.get(j)) {\n      res.add(a.get(i++));\n    } else {\n      res.add(b.get(j++));\n    }\n  }\n  while (i < a.size()) res.add(a.get(i++));\n  while (j < b.size()) res.add(b.get(j++));\n  return res;\n}\n```" },
+        { "b": "隐藏性能思考：", "text": "如果传入的 `a` 或 `b` 是 `LinkedList`，每次 `a.get(i)` 要从头走 $O(i)$ 步，这段代码会偷偷退化成 **$O(n^2)$**！对任意 `List` 都稳保 $O(n+m)$ 的进阶写法是用 `Iterator` 推进！" }
+      ],
+      "verify": "这正是理解 ADT 背后实现差异的意义：同样叫 `list.get(i)`，在 `ArrayList` 是 $O(1)$，在 `LinkedList` 是 $O(n)$！"
+    },
+    {
+      "type": "pitlist",
+      "label": "Week 4.1 高频失分坑",
+      "title": "使用 Java Collections 最易踩的 4 个坑",
+      "items": [
+        {
+          "title": "对 `List<Integer>` 写 `list.remove(5)` 想删数字 5",
+          "text": "会精准匹配 `remove(int index)` 删掉下标 5 的元素（甚至越界报错）！必须写 `list.remove(Integer.valueOf(5))`。"
+        },
+        {
+          "title": "在 `for (E x : list)` 循环里调用 `list.remove(x)` 或 `list.add(...)`",
+          "text": "立刻抛出 `ConcurrentModificationException`！边遍历边删必须用 `Iterator.remove()`（或 `list.removeIf(...)`）。"
+        },
+        {
+          "title": "把 `Map<K, V>` 当作 `Collection` 的子接口",
+          "text": "`Map` 是独立接口体系，没有 `.add()`（用 `.put(k, v)`），也不能直接放进 `for (x : map)`，必须遍历 `map.keySet()` 或 `map.entrySet()`。"
+        },
+        {
+          "title": "用普通 `for (int i = 0; i < list.size(); i++) list.get(i)` 遍历 `LinkedList`",
+          "text": "`LinkedList.get(i)` 是 $O(n)$，套上外层循环瞬间变成 $O(n^2)$！通用遍历任意 `List` 请用 for-each / `Iterator`。"
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "本节闭卷自测（8 题）",
+      "title": "检验 ADT 分层、List 接口细节与迭代器规范",
+      "items": [
+        {
+          "q": "一句话区分 **ADT（抽象数据类型）** 与 **数据结构（Data Structure）**。",
+          "a": "ADT 规定「对外支持什么操作和语义契约（What）」；数据结构是底层的「内存组织与算法实现（How）」。"
+        },
+        {
+          "q": "`List<Integer> a = new ArrayList<>(List.of(4, 2, 0)); a.remove(0);` 执行后 `a` 里剩下什么？",
+          "a": "剩下 **`[2, 0]`**（`0` 是 `int`，调用 `remove(int index)` 删掉下标 0 的 `4`！）。"
+        },
+        {
+          "q": "调用 `list.set(1, \"hi\")` 的返回值是什么？如果 `list` 当前为空（`size == 0`），调 `list.set(0, \"hi\")` 会怎样？",
+          "a": "返回被替换掉的**旧元素**；对空列表调 `set(0, ...)` 直接抛出 **`IndexOutOfBoundsException`**（新增元素必须用 `add`）。"
+        },
+        {
+          "q": "`Map<K, V>` 继承自 `Collection<E>` 接口吗？为什么？",
+          "a": "**不继承**。`Collection` 存单个元素，而 `Map` 存的是双元键值对 `(K, V)`，核心操作签名（`put/get/containsKey`）完全不同。"
+        },
+        {
+          "q": "一个自定义容器类只要实现了哪个接口，就能在 Java 里直接使用 `for (E item : myBox)` 语法？",
+          "a": "**`Iterable<E>`**（要求实现 `Iterator<E> iterator()` 方法）。"
+        },
+        {
+          "q": "调用 `Iterator` 的 `it.remove()` 之前，必须先调用什么方法？连续调用两次 `it.remove()` 会怎样？",
+          "a": "必须先调用一次 **`it.next()`**；连续调用两次 `it.remove()`（中间没调 `next()`）会抛出 **`IllegalStateException`**。"
+        },
+        {
+          "q": "如果 `List<Student>` 调用 `list.contains(target)`，底层靠 `Student` 的哪个方法判断相等？若未重写它会出现什么现象？",
+          "a": "靠 `Object.equals(Object o)`；若没正确重写（或错写成 `equals(Student)`），只会按内存地址 `==` 比较，新 `new` 的同名同分学生永远查不到！"
+        },
+        {
+          "q": "对比 `List`、`Set`、`Queue` 三大接口在「是否允许重复」与「访问方式」上的区别。",
+          "a": "`List` 有序可重复、按索引访问；`Set` 严格去重、无索引；`Queue` 允许重复、受限按队尾入队/队头出队（FIFO 或按优先级）。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "一页速记",
+      "title": "带走 Week 4.1 五条 ADT 与集合铁律",
+      "items": [
+        "ADT 定义契约（`List`/`Set`/`Queue`/`Map`），数据结构定义内存实现；声明变量尽量面向接口。",
+        "`Collection` 含 `List`/`Set`/`Queue`（均继承 `Iterable`）；`Map<K,V>` 是独立键值对体系。",
+        "`List<Integer>` 删数值必用 `remove(Integer.valueOf(x))`，否则 `int` 触发按索引删除。",
+        "严禁在 for-each 循环里直接 `list.remove()`（抛 `ConcurrentModificationException`），改用 `Iterator.remove()`。",
+        "不同底层实现的同一 ADT 方法复杂度天差地别（如 `get(i)`：`ArrayList` $O(1)$ vs `LinkedList` $O(n)$）。"
+      ]
+    }
+  ]
+}

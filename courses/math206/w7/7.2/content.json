@@ -1,0 +1,180 @@
+{
+  "meta": {
+    "title": "时间离散化极限、Poisson 分布/过程与综合应用",
+    "titleEn": "Binomial-to-Poisson Limit, Poisson Process & Final Synthesis",
+    "minutes": 95,
+    "dek": "对齐 Week 7 收官讲（Week7SlidesPoisson & ER §2.3, §11.1）与两套 2025 Final 必考压轴：从神经元脉冲发放的时间切片极限严格推导出 Poisson(λT) 分布，两行打通「计数是 Poisson ↔ 首次等待时间是 Exponential(λ)」的对偶奇迹，并精解社交断网消息数与湖边钓鱼分段收益两道期末真题！"
+  },
+  "blocks": [
+    {
+      "type": "tip",
+      "label": "一句话",
+      "text": "**Poisson($\\lambda T$)** 是「把连续时间 $[0, T]$ 切碎成无穷多独立微元，每微元事件以极小概率 $\\lambda\\,dt$ 发生」的 Binomial 极限——它与第 3 周的指数分布互为孪生双面：**固定时间数次数服从 $\\text{Poisson}(\\lambda T)$，等下一次发生的时间间隔服从 $\\text{Exponential}(\\lambda)$**！"
+    },
+    {
+      "type": "goals",
+      "label": "本节学完你能独立做到",
+      "items": [
+        "完整默写「把 $[0, T]$ 切成 $K$ 份，令 $K \\to \\infty$」将 $\\text{Binomial}(K, \\lambda T/K)$ 推成 $\\text{Poisson}(\\lambda T)$ 的标准极限证明（Week 7 课件核心！）",
+        "熟记 $N \\sim \\text{Poisson}(\\mu)$ 的 PMF、归一化（$e^\\mu$ 泰勒级数）、均值 $E[N]=\\mu$、方差 $\\operatorname{Var}(N)=\\mu$（**均值等于方差！**）与独立和可加性",
+        "两行用生存事件等价 $\\{\\tau > t\\} = \\{N(t) = 0\\}$ 证明 Poisson 过程的首次等待时间 $\\tau \\sim \\text{Exponential}(\\lambda)$",
+        "独立攻克 2025 春/秋两套 Final 真题：**断网 90 秒收消息（$1 - 13e^{-3}$）**与**湖边钓鱼分段收益期望（$3 - \\frac{27}{4}e^{-3}$）**"
+      ]
+    },
+    {
+      "type": "why",
+      "label": "物理与神经科学建模直觉",
+      "title": "为什么神经元脉冲、放射性衰变、客服来电和钓鱼咬钩全都服从 Poisson？",
+      "text": "想象大脑里一颗神经元正在以平均速率 $\\lambda$（次/秒）随机发放脉冲。我们想知道在 $[0, T]$ 这段时间里，它一共发放了 $N = x$ 次脉冲的概率是多少？\n\n把 $[0, T]$ 切成 $K$ 个极短的独立时间切片（每片长度 $\\Delta t = T/K$）：\n- 当切片足够细，每个切片里最多发生 1 次脉冲，且发生概率 $p = \\lambda \\Delta t = \\frac{\\lambda T}{K}$；\n- 于是总次数 $N$ 就是一个再熟悉不过的 $\\text{Binomial}\\!\\left(K, \\frac{\\lambda T}{K}\\right)$！\n- 让切片无限细分（$K \\to \\infty$，同时保持总平均次数 $Kp = \\lambda T$ 恒定），二项分布瞬间蜕变为优美的 **$\\text{Poisson}(\\lambda T)$**！",
+      "sub": "只要现实事件满足「稀有独立发生 + 恒定平均速率 $\\lambda$」，不用猜，计数就是 Poisson，间隔就是 Exponential！"
+    },
+    {
+      "type": "formula",
+      "label": "核心定理 · Poisson 分布与指数等待对偶（W7 Slides Poisson）",
+      "title": "PMF、数字特征、MGF 以及与 Exponential($\\lambda$) 的孪生桥梁",
+      "latex": "\\begin{gathered} P(N = k) = e^{-\\mu}\\frac{\\mu^k}{k!} \\quad (k = 0, 1, 2, \\dots; \\; \\mu = \\lambda T > 0) \\\\ E[N] = \\mu, \\qquad \\operatorname{Var}(N) = \\mu, \\qquad m_N(s) = \\exp\\!\\big(\\mu(e^s - 1)\\big) \\end{gathered}",
+      "latex2": "\\begin{gathered} \\text{首次事件等待时间 } \\tau \\text{ 的对偶奇迹：} \\\\ P(\\tau > t) = P(N(t) = 0) = e^{-\\lambda t}\\frac{(\\lambda t)^0}{0!} = e^{-\\lambda t} \\implies \\tau \\sim \\text{Exp}(\\lambda) \\end{gathered}",
+      "text": "顺手记下 Poisson 的两大超强性质：① 归一化靠指数泰勒展开：$\\sum_{k=0}^\\infty e^{-\\mu}\\frac{\\mu^k}{k!} = e^{-\\mu}\\cdot e^{\\mu} = 1$；② **独立可加性**：若 $N_1 \\sim \\text{Poisson}(\\mu_1)$ 与 $N_2 \\sim \\text{Poisson}(\\mu_2)$ 独立，则 $N_1 + N_2 \\sim \\mathbf{\\text{Poisson}(\\mu_1 + \\mu_2)}$！",
+      "warn": "第一高频单位换算坑：题目给速率 $\\lambda$ 是「每分钟 2 条」，问的是「**90 秒**内」——**第一秒先把时间单位统一！** $T = 90\\text{ s} = 1.5\\text{ min} \\implies \\mu = \\lambda T = 2 \\times 1.5 = 3$！单位没统一，后面算得再漂亮全军覆没！",
+      "memory": {
+        "tag": "Poisson 分布核心公式与指数对偶",
+        "prompt": "写出 $N\\sim\\text{Poisson}(\\mu)$ 的 PMF、均值与方差，并用一行推导说明为什么 Poisson 过程（速率 $\\lambda$）的首次等待时间 $\\tau\\sim\\text{Exp}(\\lambda)$。",
+        "answer": "$P(N=k)=e^{-\\mu}\\mu^k/k!\\ (k\\ge 0)$，$E[N]=\\operatorname{Var}(N)=\\mu$；因 $\\{\\tau>t\\}=\\{N(t)=0\\}$，故 $P(\\tau>t)=e^{-\\lambda t}$，即 $\\tau\\sim\\text{Exp}(\\lambda)$",
+        "warn": "算 $\\mu = \\lambda T$ 前务必统一 $\\lambda$ 与 $T$ 的时间单位；$k$ 从 $0$ 开始且 $0!=1$"
+      }
+    },
+    {
+      "type": "example",
+      "label": "例题 1（Week 7 课件核心证明）· 严谨推导 Binomial$(K, \\lambda T / K) \\to$ Poisson$(\\lambda T)$",
+      "stem": "将时间区间 $[0, T]$ 等分为 $K$ 段独立微元，每段发生一次事件的概率为 $p = \\frac{\\mu}{K}$（其中 $\\mu = \\lambda T > 0$ 为固定常数）。对任意固定非负整数 $x \\in \\{0, 1, 2, \\dots\\}$，严谨证明当 $K \\to \\infty$ 时，$\\binom{K}{x}\\left(\\frac{\\mu}{K}\\right)^x\\left(1 - \\frac{\\mu}{K}\\right)^{K-x} \\longrightarrow e^{-\\mu}\\frac{\\mu^x}{x!}$。",
+      "answer": [
+        { "b": "第一步：展开组合数并拆出 $K^x$ 与每个因子配对：", "text": "$$\\begin{aligned} \\binom{K}{x}\\left(\\frac{\\mu}{K}\\right)^x\\left(1-\\frac{\\mu}{K}\\right)^{K-x} &= \\frac{K(K-1)\\cdots(K-x+1)}{x!} \\cdot \\frac{\\mu^x}{K^x} \\cdot \\left(1-\\frac{\\mu}{K}\\right)^K \\left(1-\\frac{\\mu}{K}\\right)^{-x} \\\\ &= \\frac{\\mu^x}{x!} \\cdot \\underbrace{\\prod_{j=0}^{x-1}\\left(1 - \\frac{j}{K}\\right)}_{\\text{因子 1}} \\cdot \\underbrace{\\left(1 - \\frac{\\mu}{K}\\right)^K}_{\\text{因子 2}} \\cdot \\underbrace{\\left(1 - \\frac{\\mu}{K}\\right)^{-x}}_{\\text{因子 3}} \\end{aligned}$$" },
+        { "b": "第二步：固定 $x$，让 $K \\to \\infty$ 逐一取极限：", "text": "- **因子 1**：有限个（共 $x$ 项）趋向 $1$ 的因子相乘 $\\to \\mathbf{1}$；\n- **因子 2**：微积分经典极限 $\\lim_{K\\to\\infty}\\left(1 - \\frac{\\mu}{K}\\right)^K = \\mathbf{e^{-\\mu}}$；\n- **因子 3**：固定指数 $-x$，底数趋向 $1$，极限为 $1^{-x} = \\mathbf{1}$。" },
+        { "b": "第三步：合体收尾：", "text": "三者极限相乘立得：$$\\lim_{K\\to\\infty} P(N_K = x) = \\mathbf{e^{-\\mu}\\frac{\\mu^x}{x!}}$$" }
+      ],
+      "verify": "这 3 步极限证明同时也解释了什么时候可以用 Poisson 近似二项分布：当 **$n$ 很大、$p$ 很小、且乘积 $\\mu = np$ 适中**（如 $n \\ge 50, p \\le 0.05$）时，$\\text{Binomial}(n, p) \\approx \\text{Poisson}(np)$！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（DKU 2025 春 Final Q6 原味）· 社交网络断网 90 秒收到新消息概率",
+      "stem": "一名活跃用户在社交软件上平均每分钟收到 $2$ 条独立消息（服从速率恒定的 Poisson 过程）。手机突然断网了 **$90$ 秒**。求恢复联网后，他看到**至少 $4$ 条**新消息的概率（保留含 $e$ 的精确最简式）。",
+      "answer": [
+        { "b": "第一步：统一时间单位定出参数 $\\mu = \\lambda T$！", "text": "速率 $\\lambda = 2\\text{ 条/分钟}$，时长 $T = 90\\text{ 秒} = 1.5\\text{ 分钟}$。故断网期间收到的消息数 $N \\sim \\text{Poisson}(\\mu)$，其中：$$\\mu = \\lambda T = 2 \\times 1.5 = \\mathbf{3}$$" },
+        { "b": "第二步：用补集把「无穷多尾部 $N \\ge 4$」变成只算 4 项！", "text": "$$\\begin{aligned} P(N \\ge 4) &= 1 - P(N \\le 3) = 1 - \\sum_{k=0}^{3} e^{-3}\\frac{3^k}{k!} \\\\ &= 1 - e^{-3}\\left(\\frac{3^0}{0!} + \\frac{3^1}{1!} + \\frac{3^2}{2!} + \\frac{3^3}{3!}\\right) \\end{aligned}$$" },
+        { "b": "第三步：精算括号内分数（注意 $3^3/3! = 27/6 = 9/2$！）：", "text": "$$1 + 3 + \\frac{9}{2} + \\frac{9}{2} = 4 + 9 = 13 \\implies P(N \\ge 4) = \\mathbf{1 - 13 e^{-3}} \\approx 0.3528$$" }
+      ],
+      "verify": "反核对：$e^{-3} \\approx 0.04979$，$13 e^{-3} \\approx 0.6472$，$1 - 0.6472 = 0.3528$，落在合理区间 $(0, 1)$ 内！"
+    },
+    {
+      "type": "example",
+      "label": "例题 3（DKU 2025 秋 Final Q10 压轴原味）· 湖边钓鱼分段收益的精确期望",
+      "stem": "你在湖边钓鱼 $3$ 小时，鱼咬钩服从速率 $\\lambda = 1\\text{ 条/小时}$ 的 Poisson 过程，设总钓获条数为 $N$。渔场收购价采用阶梯规则：前 3 条每条付 $1$ 美元，**超过 3 条的部分每条只付 $0.5$ 美元**（即 $N \\le 3$ 时收益 $Y = N$；$N \\ge 4$ 时收益 $Y = 3 + 0.5(N - 3)$）。求你的期望总收益 $E[Y]$（化简为含 $e^{-3}$ 的精确式）。",
+      "answer": [
+        { "b": "第一步：定分布并把分段函数写成一个全局基线 + 局部修正！", "text": "钓获数 $N \\sim \\text{Poisson}(\\mu = 1 \\times 3 = 3)$，故 $E[N] = 3$。注意当 $N \\ge 4$ 时 $Y = 1.5 + 0.5N$；事实上当 $N = 3$ 时 $1.5 + 0.5(3) = 3$ 也刚好吻合！\n巧妙拆分：对所有 $k \\ge 0$，把 $Y(k)$ 写成「全场通式 $1.5 + 0.5k$」加上仅在 **$k = 0, 1, 2$** 处非零的修正差值 $\\Delta(k) = Y(k) - (1.5 + 0.5k)$：\n- $k = 0$：$\\Delta(0) = 0 - 1.5 = \\mathbf{-1.5}$；\n- $k = 1$：$\\Delta(1) = 1 - 2.0 = \\mathbf{-1.0}$；\n- $k = 2$：$\\Delta(2) = 2 - 2.5 = \\mathbf{-0.5}$；\n- $k \\ge 3$：$\\Delta(k) = \\mathbf{0}$！" },
+        { "b": "第二步：利用期望线性性把无穷级数一秒变成 3 项有限和！", "text": "$$\\begin{aligned} E[Y] &= E[1.5 + 0.5 N] - 1.5 P(N=0) - 1.0 P(N=1) - 0.5 P(N=2) \\\\ &= (1.5 + 0.5 \\times 3) - e^{-3}\\left(1.5\\cdot 1 + 1.0\\cdot 3 + 0.5\\cdot \\frac{9}{2}\\right) \\end{aligned}$$" },
+        { "b": "第三步：小心精算系数（绝对不能算错 $k=2$ 的符号！）：", "text": "$$1.5 + 3 + 2.25 = 6.75 = \\frac{27}{4} \\implies E[Y] = \\mathbf{3 - \\frac{27}{4}e^{-3}} \\approx 2.6639\\text{ 美元}$$" }
+      ],
+      "verify": "上下界铁律自检：因为每条鱼最多卖 $1$ 元，所以 $E[Y] < E[N] = 3$；又因为每条鱼至少卖 $0.5$ 元且前 3 条卖 $1$ 元，期望理应略低于 $3$ 美元——$2.664$ 美元完美自洽！（注：拆分「全局线性基线 + 有限点修正」是解一切分段无穷期望的核武器！）"
+    },
+    {
+      "type": "example",
+      "label": "例题 4（Poisson 过程全套串联）· 合并过程、指数等待与独立增量",
+      "stem": "某急诊室白天按速率 $\\lambda_1 = 3\\text{ 人/小时}$ 独立接收内科病人，按速率 $\\lambda_2 = 2\\text{ 人/小时}$ 独立接收外科病人（两者为独立 Poisson 过程）。① 求 2 小时内急诊室总共接收的病人数 $N$ 服从什么分布，并算 $P(N = 0)$；② 求下 1 位病人（无论内外）在 12 分钟内到达的概率；③ 求「第 1 小时来 4 人且第 2 小时来 6 人」的概率。",
+      "answer": [
+        { "b": "① 独立 Poisson 过程合并（速率直接相加！）：", "text": "总到达速率 $\\lambda = \\lambda_1 + \\lambda_2 = 3 + 2 = 5\\text{ 人/小时}$。在 $T = 2$ 小时内，总人数 $N \\sim \\mathbf{\\text{Poisson}(5 \\times 2 = 10)}$！零人到达概率 $P(N = 0) = \\mathbf{e^{-10}}$。" },
+        { "b": "② 首次等待时间走指数分布 $\\text{Exp}(\\lambda = 5)$：", "text": "先把 $12\\text{ 分钟}$ 换算成小时：$t = 12/60 = 0.2\\text{ 小时}$。则：$$P(\\tau \\le 0.2) = 1 - e^{-5 \\times 0.2} = \\mathbf{1 - e^{-1}} \\approx 63.2\\%$$" },
+        { "b": "③ 不重叠时间段独立增量：", "text": "第 1 小时人数 $N_1 \\sim \\text{Poisson}(5)$ 与第 2 小时人数 $N_2 \\sim \\text{Poisson}(5)$ 严格独立，直接相乘：$$P(N_1=4, N_2=6) = \\left(e^{-5}\\frac{5^4}{4!}\\right)\\left(e^{-5}\\frac{5^6}{6!}\\right) = \\mathbf{e^{-10}\\frac{5^{10}}{4!\\,6!}}$$" }
+      ],
+      "verify": "这三问一次性串起了 Poisson 过程全部三大特征：合并速率相加、间隔服从 $\\text{Exp}(\\lambda)$、不重叠区间独立！"
+    },
+    {
+      "type": "table",
+      "label": "MATH 206 全学期七大分布终极全家福",
+      "title": "期末闭卷必背：7 周全部核心离散与连续分布一表收官",
+      "head": ["分布", "PMF / PDF", "均值 E[X]", "方差 Var(X)", "典型建模场景"],
+      "rows": [
+        ["$\\text{Bernoulli}(\\theta)$", "$\\theta^k(1-\\theta)^{1-k}\\ (k\\in\\{0,1\\})$", "$\\theta$", "$\\theta(1-\\theta)$", "单次成败"],
+        ["$\\text{Binomial}(n,\\theta)$", "$\\binom{n}{k}\\theta^k(1-\\theta)^{n-k}$", "$n\\theta$", "$n\\theta(1-\\theta)$", "固定 $n$ 次独立成功数"],
+        ["$\\text{Geometric}(\\theta)$ ($k\\ge 0$)", "$(1-\\theta)^k\\theta$", "$\\frac{1-\\theta}{\\theta}$", "$\\frac{1-\\theta}{\\theta^2}$", "首次成功前失败数（总试次 $Y\\ge 1$ 均值 $1/\\theta$）"],
+        ["$\\text{Poisson}(\\mu)$", "$e^{-\\mu}\\mu^k / k!\\ (k\\ge 0)$", "$\\mu$", "$\\mu$", "固定时间/空间稀有独立事件计数"],
+        ["$\\text{Uniform}(a, b)$", "$\\frac{1}{b-a} I_{[a,b]}(x)$", "$\\frac{a+b}{2}$", "$\\frac{(b-a)^2}{12}$", "区间内完全等可能"],
+        ["$\\text{Exponential}(\\lambda)$", "$\\lambda e^{-\\lambda x} I_{(0,\\infty)}(x)$", "$\\frac{1}{\\lambda}$", "$\\frac{1}{\\lambda^2}$", "Poisson 过程等待间隔（唯一连续无记忆）"],
+        ["$\\text{Normal}(\\mu, \\sigma^2)$", "$\\frac{1}{\\sigma\\sqrt{2\\pi}}e^{-(x-\\mu)^2/(2\\sigma^2)}$", "$\\mu$", "$\\sigma^2$", "独立随机和的 CLT 普适极限"]
+      ]
+    },
+    {
+      "type": "pitlist",
+      "label": "Week 7.2 高频失分坑",
+      "title": "Poisson 过程期末考最容易白丢分的 4 个细节",
+      "items": [
+        {
+          "title": "没统一 $\\lambda$ 和 $T$ 的时间单位就直接相乘",
+          "text": "看到「每分钟 2 条」「90 秒」「每小时 5 个」「12 分钟」，第一笔先写清 $\\mu = \\lambda T$ 的单位消元！"
+        },
+        {
+          "title": "算补集 $1 - P(N \\le 3)$ 时漏掉 $k = 0$ 那一项 $e^{-\\mu}$",
+          "text": "Poisson 值域从 **$k = 0$** 起步！$P(N=0) = e^{-\\mu} \\cdot \\frac{\\mu^0}{0!} = e^{-\\mu}$ 绝对不能漏掉！"
+        },
+        {
+          "title": "把两个独立 Poisson 之和误以为方差变 $\\mu_1^2 + \\mu_2^2$",
+          "text": "若 $N_1 \\sim \\text{Pois}(\\mu_1), N_2 \\sim \\text{Pois}(\\mu_2)$ 独立，则 $N_1 + N_2 \\sim \\text{Pois}(\\mu_1 + \\mu_2)$，均值和方差都是 **$\\mu_1 + \\mu_2$**！"
+        },
+        {
+          "title": "把 $2N$（单个 Poisson 乘 2）误以为还服从 $\\text{Poisson}(2\\mu)$",
+          "text": "$2N$ 只能取偶数且方差是 $4\\mu \\neq 2\\mu$，**绝不是 Poisson 分布**！只有两个独立 Poisson 相加才保持 Poisson！"
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "本节闭卷自测（8 题）",
+      "title": "巩固 Poisson 极限、等待时间对偶、合并可加与期末综合",
+      "items": [
+        {
+          "q": "某网站平均每分钟收到 $4$ 次点击（Poisson 过程），求 30 秒内恰好收到 $2$ 次点击的概率。",
+          "a": "$\\mu = 4 \\times 0.5 = 2$，$P(N=2) = e^{-2}\\frac{2^2}{2!} = \\mathbf{2e^{-2}}$。"
+        },
+        {
+          "q": "若 $N \\sim \\text{Poisson}(5)$，直接写出 $E[N]$、$\\operatorname{Var}(N)$ 和二阶矩 $E[N^2]$。",
+          "a": "$E[N] = \\mathbf{5}$，$\\operatorname{Var}(N) = \\mathbf{5}$，$E[N^2] = \\operatorname{Var}(N) + (E[N])^2 = 5 + 25 = \\mathbf{30}$。"
+        },
+        {
+          "q": "某客服热线平均每小时来 $6$ 通电话（Poisson 过程），求刚接完一通电话后，至少要再等 **20 分钟**才有下一通电话的概率。",
+          "a": "等待时间 $\\tau \\sim \\text{Exp}(6)$（小时），$20\\text{ min} = 1/3\\text{ h}$，故 $P(\\tau > 1/3) = e^{-6\\times(1/3)} = \\mathbf{e^{-2}}$。"
+        },
+        {
+          "q": "某书全册 500 页，每页独立出现错别字的概率为 $0.004$，用 Poisson 近似求全书至少出现 1 个错别字的概率。",
+          "a": "$\\mu = np = 500 \\times 0.004 = 2$，$P(N \\ge 1) = 1 - P(N=0) = \\mathbf{1 - e^{-2}} \\approx 86.5\\%$。"
+        },
+        {
+          "q": "已知 $X \\sim \\text{Poisson}(2)$ 与 $Y \\sim \\text{Poisson}(3)$ 相互独立，求 $P(X + Y = 1)$。",
+          "a": "$X + Y \\sim \\text{Poisson}(5)$，故 $P(X+Y=1) = e^{-5}\\frac{5^1}{1!} = \\mathbf{5e^{-5}}$。"
+        },
+        {
+          "q": "用矩母函数 $m_N(s) = \\exp(\\mu(e^s - 1))$ 求一阶导与二阶导，验证 $E[N] = \\mu$ 与 $\\operatorname{Var}(N) = \\mu$。",
+          "a": "$m_N'(s) = \\mu e^s m_N(s) \\implies E[N] = m_N'(0) = \\mu$；$m_N''(s) = \\mu e^s m_N(s) + (\\mu e^s)^2 m_N(s) \\implies E[N^2] = \\mu + \\mu^2$，故 $\\operatorname{Var}(N) = \\mu + \\mu^2 - \\mu^2 = \\mathbf{\\mu}$！"
+        },
+        {
+          "q": "某路口平均每 10 分钟通过 3 辆公交车（Poisson 过程）。若你已知在 $[0, 10]$ 分钟内有 5 辆车经过，求在 $[10, 20]$ 分钟内恰好有 0 辆车经过的概率。",
+          "a": "不重叠时间段严格独立！只看 $[10, 20]$ 这一段（$\\mu = 3$），概率 $= \\mathbf{e^{-3}}$。"
+        },
+        {
+          "q": "判断：若 $N \\sim \\text{Poisson}(3)$，则 $2N \\sim \\text{Poisson}(6)$ 对吗？为什么？",
+          "a": "**错误**！$2N$ 只能取偶数且 $\\operatorname{Var}(2N) = 4\\times 3 = 12 \\neq E[2N] = 6$，不符合 Poisson 均值等于方差的特征。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "一页速记",
+      "title": "带走 Week 7.2 与全学期收官五条铁律",
+      "items": [
+        "时间切片极限：$\\text{Binomial}(K, \\lambda T/K) \\xrightarrow{K\\to\\infty} \\text{Poisson}(\\lambda T)$，记牢 $P(N=k)=e^{-\\mu}\\mu^k/k!$（$k\\ge 0$）。",
+        "Poisson 独有标志：$E[N] = \\operatorname{Var}(N) = \\mu$；独立相加仍为 Poisson（参数相加），但数乘 $2N$ 不是 Poisson！",
+        "时空对偶桥梁：$\\{\\tau > t\\} = \\{N(t) = 0\\} \\implies$ Poisson 过程事件间隔严格服从 $\\text{Exponential}(\\lambda)$。",
+        "算 Poisson 应用题第一秒统一 $\\lambda$ 与 $T$ 的时间单位，算 $P(N\\ge m)$ 优先用补集且别漏 $k=0$！",
+        "分段期望（如钓鱼题）把收益拆成「全局线性基线 + 有限点修正」，瞬间消灭无穷级数！"
+      ]
+    }
+  ]
+}

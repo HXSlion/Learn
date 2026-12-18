@@ -1,0 +1,176 @@
+{
+  "meta": {
+    "title": "手写动态数组 MyArrayList：扩容策略、移位与均摊 O(1)",
+    "titleEn": "Implementing MyArrayList<E>: Resizing, Shifting & Amortized O(1)",
+    "minutes": 95,
+    "dek": "对齐 CS 201 Week 4 核心手写重头戏：拆透 Java ArrayList 底层如何用定长数组 Object[] + size 造出无限动态列表，亲手实现增删改查、中间插删移位、2 倍扩容与防 GC 泄漏清零，并彻底证明「为什么加倍扩容均摊 O(1)，而每次 +1/+10 扩容会惨烈退化为 O(n²)」！"
+  },
+  "blocks": [
+    {
+      "type": "tip",
+      "label": "一句话",
+      "text": "`ArrayList<E>` 根本不是什么新内存魔法——它肚子里装的只是一条**普通定长数组 `Object[] data`** 和一个有效长度 **`int size`**；装满时**新开 2 倍大数组把旧数据整体搬过去**，把单次 $O(n)$ 搬家费平摊到前面 $n$ 次 $O(1)$ 插入上，换来**尾部追加均摊 $O(1)$**！"
+    },
+    {
+      "type": "goals",
+      "label": "本节学完你能独立做到",
+      "items": [
+        "分清 `data.length`（底层数组总容量 Capacity）与 `size`（有效逻辑长度 Size），并精准写出 `get/set/remove` 与 `add(index, e)` 不同的合法下标区间",
+        "闭卷从零手写泛型 `MyArrayList<E>` 全部核心方法：`ensureCapacity`、`add(E)`、`add(int, E)`、`remove(int)`、`get/set`",
+        "说清删除末尾元素后为什么要写 **`data[--size] = null;`**（防止对象引用游离导致垃圾回收器 GC 无法释放内存！）",
+        "用聚合分析（Aggregate Analysis）严谨对比「每次容量 × 2（$n$ 次总拷贝 $< 2n$，均摊 $O(1)$）」与「每次容量 $+10$（$n$ 次总拷贝 $O(n^2)$，均摊 $O(n)$）」"
+      ]
+    },
+    {
+      "type": "why",
+      "label": "核心不变量 · Capacity vs Size 与 2 倍扩容的数学奇迹",
+      "title": "如果每次装满只多扩 10 个格子，插入 $n$ 个元素竟要搬运 $O(n^2)$ 次！",
+      "text": "Java 数组一经 `new` 出来长度就焊死了。要让 `MyArrayList` 能无限 `add(x)`，装满（`size == data.length`）时只能新开更大的数组把元素全抄过去。但**新数组该开多大？**\n- **蠢方案（固定增量，比如每次 `+1` 或 `+10`）**：连续追加 $n$ 次，每满 10 个搬一次家，总拷贝量 $= 10 + 20 + 30 + \\dots + n = \\frac{n(n+10)}{20} = \\mathbf{O(n^2)}$！平摊每次插入竟高达 $O(n)$！\n- **神方案（几何倍增，每次 `× 2`）**：容量按 `1 → 2 → 4 → 8 → ...` 翻倍，连续追加 $n$ 次的总搬家拷贝量 $= 1 + 2 + 4 + \\dots < \\mathbf{2n}$！加上 $n$ 次写入本身，总操作 $< 3n$——**平摊到每次 `add(e)` 只要常数步，即均摊 $O(1)$（Amortized $O(1)$）**！",
+      "sub": "记住一个工程细节：Java 标准库 `ArrayList` 实际用的是 `1.5` 倍扩容（`oldCap + (oldCap >> 1)`），任何常数倍率 $c > 1$ 都同样满足均摊 $O(1)$！"
+    },
+    {
+      "type": "code",
+      "label": "MyArrayList<E> 完整核心骨架（闭卷必会）",
+      "title": "字段不变量、泛型数组创建、倍增扩容与移位增删",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [10, 16, 21, 23, 29, 32],
+      "code": "import java.util.Arrays;\n\npublic class MyArrayList<E> implements Iterable<E> {\n  private E[] data;      // 底层定长存储桶（capacity = data.length）\n  private int size;      // 当前有效元素数：合法数据恒在 data[0 .. size-1]\n  private static final int DEFAULT_CAP = 10;\n\n  @SuppressWarnings(\"unchecked\")\n  public MyArrayList() {\n    this.data = (E[]) new Object[DEFAULT_CAP]; // Java 禁止 new E[10]!\n    this.size = 0;\n  }\n\n  private void ensureCapacity(int minCap) {\n    if (minCap <= data.length) return;\n    int newCap = Math.max(minCap, data.length * 2);\n    data = Arrays.copyOf(data, newCap);\n  }\n\n  public void add(int index, E e) {\n    if (index < 0 || index > size) throw new IndexOutOfBoundsException(\"index=\" + index);\n    ensureCapacity(size + 1);\n    for (int i = size; i > index; i--) data[i] = data[i - 1]; // 右移：从右往左！\n    data[index] = e;\n    size++;\n  }\n\n  public E remove(int index) {\n    if (index < 0 || index >= size) throw new IndexOutOfBoundsException(\"index=\" + index);\n    E old = data[index];\n    for (int i = index; i < size - 1; i++) data[i] = data[i + 1]; // 左移：从左往右！\n    data[--size] = null; // 必清零！防止 GC 内存泄漏（Loitering）\n    return old;\n  }\n}",
+      "note": "盯紧两处极其微妙的边界差异：① `add(index, e)` 允许 `index == size`（尾插），故越界判断是 **`index < 0 || index > size`**；② `get / set / remove` 只能访问已有元素，故越界判断是 **`index < 0 || index >= size`**！（注：第 8 行 `@SuppressWarnings(\"unchecked\")` 仅用于告诉编译器「我确认 `(E[]) new Object[]` 强转安全，请静音警告」，不像 Python `@decorator` 那样在运行期修改函数行为。）"
+    },
+    {
+      "type": "table",
+      "label": "MyArrayList<E> 操作复杂度全景表",
+      "title": "每一个操作为什么快、为什么慢，一表刻进脑子",
+      "head": ["操作", "最好情况", "最坏情况", "均摊 / 备注"],
+      "rows": [
+        ["`get(i)` / `set(i, e)`", "$O(1)$", "$O(1)$", "连续内存按地址 `base + i * 4` 一步直达"],
+        ["`add(e)`（尾插）", "$O(1)$", "$O(n)$（刚好触发扩容）", "**均摊 $O(1)$**（倍增扩容把搬家费平摊掉）"],
+        ["`add(0, e)`（头插）", "$O(n)$", "$O(n)$", "必须把全部 `size` 个元素整体右移 1 格"],
+        ["`remove(size - 1)`（尾删）", "$O(1)$", "$O(1)$", "无需移位，直接 `data[--size] = null`"],
+        ["`remove(0)`（头删）", "$O(n)$", "$O(n)$", "必须把后面 `size - 1` 个元素整体左移 1 格"],
+        ["`indexOf(x)` / `contains(x)`", "$O(1)$（在下标 0）", "$O(n)$", "无序数组只能从头线性扫描比 `.equals()`"]
+      ]
+    },
+    {
+      "type": "example",
+      "label": "例题 1（手写追踪）· 2 倍扩容过程与总拷贝次数精算",
+      "stem": "假设 `MyArrayList` 初始容量 `data.length = 2`，`size = 0`，装满时容量翻倍（`× 2`）。连续调用 `add(x)` 插入 **9 个元素**。① 写出每次插入后的 `(size, capacity)` 以及哪几次插入触发了扩容？② 全过程总共发生了多少次「扩容搬家拷贝」？③ 如果改用「每次容量 `+2`」插入 9 个元素，需要搬家拷贝几次？",
+      "answer": [
+        { "b": "① 逐次追踪倍增扩容：", "text": "- 第 1、2 次：直接放入，`size=1,2`，`cap=2`（0 次搬家）；\n- **第 3 次**：满！扩到 `cap=4`，搬家 **2** 个旧元素；放第 3 个后 `size=3, cap=4`；\n- 第 4 次：直接放入，`size=4, cap=4`；\n- **第 5 次**：满！扩到 `cap=8`，搬家 **4** 个旧元素；\n- 第 6、7、8 次：直接放入，`size=8, cap=8`；\n- **第 9 次**：满！扩到 `cap=16`，搬家 **8** 个旧元素；最终 `size=9, cap=16`。" },
+        { "b": "② 统计总搬家拷贝次数：", "text": "仅在第 3、5、9 次触发扩容，总拷贝 $= 2 + 4 + 8 = \\mathbf{14}$ 次（符合公式 $< 2 \\times 9$）。" },
+        { "b": "③ 对比固定增量 `+2` 方案：", "text": "在第 3、5、7、9 次分别搬运 $2 + 4 + 6 + 8 = \\mathbf{20}$ 次；当 $n = 1000$ 时，倍增总搬家仅约 $1000$ 次（精确 $2+4+\\dots+512 = 1022$ 次，严格 $< 2n$），而 `+2` 竟高达 $250{,}000$ 次——差距 240 多倍！" }
+      ],
+      "verify": "倍增扩容的黄金代价：最多浪费不到一半的闲置数组空间，换取时间从 $O(n^2)$ 降维到 $O(n)$（均摊 $O(1)$）！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（Debug 排雷）· 手写 MyArrayList 最经典的 3 个隐蔽 Bug",
+      "stem": "下面是一段学生手写的 `MyArrayList` 片段，里面藏着 **3 处严重 Bug**（含数据覆写、边界漏判与内存泄漏），逐一揪出并修复：",
+      "lang": "java",
+      "code": "public void add(int index, E e) {\n  if (index < 0 || index >= size) throw new IndexOutOfBoundsException();\n  ensureCapacity(size + 1);\n  for (int i = index; i < size; i++) {\n    data[i + 1] = data[i];\n  }\n  data[index] = e;\n  size++;\n}\npublic E removeLast() {\n  if (size == 0) throw new NoSuchElementException();\n  size--;\n  return data[size];\n}",
+      "answer": [
+        { "b": "Bug 1（`index >= size` 杀死了合法的尾插！）：", "text": "当列表为空（`size == 0`）调用 `add(0, x)` 或往末尾调用 `add(size, x)` 时，居然抛异常了！`add(int, E)` 的合法上界是 `size`，越界条件必须是 **`index < 0 || index > size`**！" },
+        { "b": "Bug 2（右移循环写成了正序，整个右半段全被覆盖成 `data[index]`！）：", "text": "`i = index` 时把 `data[index]` 抄到 `data[index+1]`，把原本的 `data[index+1]` 抹掉了！右移必须倒着来：**`for (int i = size; i > index; i--) data[i] = data[i - 1];`**！" },
+        { "b": "Bug 3（`removeLast` 造成 GC 游离内存泄漏 Loitering）：", "text": "`size--` 后虽然逻辑上删掉了末尾元素，但底层数组 `data[size]` 里还攥着指向堆对象的引用！如果这是个几百 MB 的对象，垃圾回收器永远无法回收它！修复：\n```java\nE old = data[size - 1];\ndata[--size] = null;\nreturn old;\n```" }
+      ],
+      "verify": "这 3 处（`index > size`、右移倒序、删后置 `null`）几乎是 CS 201 阅卷 Rubric 必查的三大扣分项！"
+    },
+    {
+      "type": "example",
+      "label": "例题 3（从零手写 1）· 为 MyArrayList<E> 手写 removeAll(E target)（单遍 $O(n)$！）",
+      "stem": "给 `MyArrayList<E>` 添加方法 `public int removeAll(E target)`，删除列表中所有与 `target` 相等的元素（兼容 `target == null`），返回共删掉了几个元素。**严格要求时间复杂度 $O(n)$、额外空间 $O(1)$**（绝不能在循环里反复调 `remove(i)` 导致 $O(n^2)$！）。",
+      "answer": [
+        { "b": "用快慢双指针一步压缩 + 尾部清 `null`：", "text": "维护写入指针 `write = 0`。扫描 `read` 从 `0` 到 `size - 1`：凡是**不等于 `target`**（用 `!Objects.equals(data[read], target)` 防空指针！）的元素就搬到 `data[write++]`。扫完后，把 `[write .. size-1]` 的旧尾部槽全部置 `null` 防 GC 泄漏，更新 `size = write`！" },
+        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.Objects;\n\npublic int removeAll(E target) {\n  int write = 0;\n  for (int read = 0; read < size; read++) {\n    if (!Objects.equals(data[read], target)) {\n      data[write] = data[read];\n      write++;\n    }\n  }\n  int removed = size - write;\n  for (int i = write; i < size; i++) {\n    data[i] = null; // 清理残留引用，防止内存泄漏\n  }\n  size = write;\n  return removed;\n}\n```" },
+        { "b": "复杂度对比：", "text": "单遍扫描时间严格 **$O(n)$**，原地修改空间 $O(1)$；而循环调用 `remove(i)` 最坏每次搬运 $O(n)$ 退化为 $O(n^2)$！" }
+      ],
+      "verify": "试想列表有 10 万个元素且全等于 `target`：快慢指针只跑 10 万步，反复 `remove(0)` 要跑 50 亿步！"
+    },
+    {
+      "type": "example",
+      "label": "例题 4（从零手写 2）· 实现内部迭代器 Iterator<E>（支持 for-each 与安全 remove）",
+      "stem": "给 `MyArrayList<E>` 实现 `public Iterator<E> iterator()` 方法（使用私有内部类 `ArrayIterator`），要求支持 `hasNext()`、`next()`（越界抛 `NoSuchElementException`）以及安全 `remove()`（未先调 `next()` 或重复调抛 `IllegalStateException`）。",
+      "answer": [
+        { "b": "设计内部状态字段：", "text": "`cursor` 指向下一个将被 `next()` 返回的下标（初值 `0`）；`canRemove` 布尔标志记录是否刚刚调过 `next()` 且尚未删除！删除时注意 `cursor` 要同步回退一位 `cursor--`，因为后面的元素全部左移了一格！" },
+        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.Iterator;\nimport java.util.NoSuchElementException;\n\n@Override\npublic Iterator<E> iterator() {\n  return new ArrayIterator();\n}\n\nprivate class ArrayIterator implements Iterator<E> {\n  private int cursor = 0;\n  private boolean canRemove = false;\n\n  @Override\n  public boolean hasNext() {\n    return cursor < size;\n  }\n\n  @Override\n  public E next() {\n    if (!hasNext()) throw new NoSuchElementException();\n    canRemove = true;\n    return data[cursor++];\n  }\n\n  @Override\n  public void remove() {\n    if (!canRemove) throw new IllegalStateException();\n    MyArrayList.this.remove(--cursor); // 复用了外层 remove，且 cursor 回退 1 位！\n    canRemove = false;\n  }\n}\n```" },
+        { "b": "绝妙细节：", "text": "非静态内部类 `ArrayIterator` 天然可以访问外层对象 `MyArrayList.this` 的私有字段 `data` 与 `size`！并且调 `MyArrayList.this.remove(--cursor)` 自动完成左移与尾槽清 `null`！" }
+      ],
+      "verify": "这就是标准库 `ArrayList` 迭代器的核心原理——你会写这个，Java 集合的内部黑箱就彻底透明了。"
+    },
+    {
+      "type": "pitlist",
+      "label": "Week 4.2 高频失分坑",
+      "title": "手写 MyArrayList 最易踩的 4 个雷区",
+      "items": [
+        {
+          "title": "直接写 `new E[10]` 导致编译报错",
+          "text": "Java 因泛型类型擦除禁止 `new E[]`，必须写 `(E[]) new Object[capacity]` 并加 `@SuppressWarnings(\"unchecked\")`。"
+        },
+        {
+          "title": "删除元素后忘了把尾部空槽 `data[--size] = null`",
+          "text": "不置 `null` 虽然 `get` 读不到，但引用依然挂在数组里阻止 GC 回收大对象（Loitering 内存泄漏）。"
+        },
+        {
+          "title": "如果支持缩容，在 `size == cap / 2` 时立刻把容量砍半",
+          "text": "**严重抖动陷阱（Thrashing）！** 在一半满的边界反复交替 `add` 和 `remove`，每次都触发 $O(n)$ 扩容/缩容！正确策略是**满时 `× 2`，缩到 `size <= cap / 4` 时才减半**，留出安全滞回缓冲带！"
+        },
+        {
+          "title": "把 `add(e)` 的最坏复杂度和均摊复杂度混为一谈",
+          "text": "单次最坏情况（撞上扩容）确实是 **$O(n)$**；但连续 $n$ 次的平均单次开销（均摊复杂度）是 **$O(1)$**！"
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "本节闭卷自测（8 题）",
+      "title": "巩固动态数组扩容数学、移位方向与边界异常",
+      "items": [
+        {
+          "q": "如果 `MyArrayList` 初始容量为 `1`，每次装满容量加倍，连续执行 $n = 16$ 次 `add(x)`，总共发生几次扩容？搬运拷贝了多少个旧元素？",
+          "a": "发生 **4 次**扩容（1→2→4→8→16），共拷贝 $1 + 2 + 4 + 8 = \\mathbf{15}$ 个元素（恒等于 $n - 1$）。"
+        },
+        {
+          "q": "在 `MyArrayList` 中，`add(int index, E e)` 与 `get(int index)` 的合法 `index` 范围分别是什么？",
+          "a": "`add` 允许 **`0 <= index <= size`**（可尾插）；`get`（及 `set`/`remove`）要求 **`0 <= index < size`**。"
+        },
+        {
+          "q": "把 `data` 扩容从「每次 `× 2`」改成「每次 `+ 100`」，连续插入 $n$ 个元素的总时间复杂度会从 $O(n)$ 变成什么？",
+          "a": "恶化为 **$O(n^2)$**（等差级数 $100 + 200 + \\dots + n = \\Theta(n^2)$，常数增量永远不是均摊 $O(1)$！）。"
+        },
+        {
+          "q": "为什么 `MyArrayList.remove(index)` 必须把移位后的尾部多出来的格子设为 `null`？",
+          "a": "消除过期对象引用（Loitering），让垃圾回收器（GC）能够及时回收不再使用的堆对象，防止内存泄漏。"
+        },
+        {
+          "q": "在 `MyArrayList` 中，按索引读取 `get(i)`、尾部删除 `remove(size - 1)`、头部插入 `add(0, x)` 的最坏时间复杂度依次是什么？",
+          "a": "依次为 **$O(1)$**、**$O(1)$**、**$O(n)$**。"
+        },
+        {
+          "q": "为什么做动态数组缩容时要在 `size <= capacity / 4` 时才减半，而不能在 `size == capacity / 2` 时就减半？",
+          "a": "防止在 `capacity / 2` 边界反复交替执行 `add` / `remove` 引发每次都 $O(n)$ 扩缩容抖动（Thrashing）。"
+        },
+        {
+          "q": "如果手写 `MyArrayList.clear()`，为什么不能只写 `size = 0;` 了事？",
+          "a": "只写 `size = 0` 会让 `data[0..oldSize-1]` 全部残留旧对象引用导致内存泄漏；应循环置 `null`（或 `Arrays.fill(data, 0, size, null); size = 0;`）。"
+        },
+        {
+          "q": "如果已知接下来要往 `ArrayList` 里一次性装入 `100,000` 个元素，用什么构造器能避免中途反复扩容搬家？",
+          "a": "指定初始容量构造器 **`new ArrayList<>(100_000)`**，一次性到位分配底层数组，零扩容拷贝！"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "一页速记",
+      "title": "带走 Week 4.2 五条 ArrayList 铁律",
+      "items": [
+        "`MyArrayList<E>` = 底层定长数组 `(E[]) new Object[cap]` + 有效长度 `size`（严分 `data.length` 与 `size`）。",
+        "越界红线：`add(i, e)` 是 `i < 0 || i > size`；`get/set/remove` 是 `i < 0 || i >= size`。",
+        "移位方向：中间插入右移**从右往左**；中间删除左移**从左往右**，删完必写 `data[--size] = null` 防 GC 泄漏。",
+        "几何倍增扩容（`× 2`）使 $n$ 次尾插总拷贝 $< 2n$（均摊 $O(1)$）；固定增量扩容（`+c`）必退化为 $O(n^2)$。",
+        "缩容须在 `size <= cap / 4` 时才减半防抖动；批量删除用快慢指针保 $O(n)$。"
+      ]
+    }
+  ]
+}

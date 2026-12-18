@@ -399,26 +399,29 @@ for (const course of courses) {
 
   /* 构建本课程下全部考前冲刺页（courses/<id>/exam-*.json -> exam-*.html） */
   const cDir = path.join(coursesDir, course.id);
-  const examFiles = fs.readdirSync(cDir).filter((f) => /^exam-.*\.json$/i.test(f));
-  let firstExamMeta = null;
+  const examRank = (f) => (/final/i.test(f) ? 1 : 0);
+  const examFiles = fs
+    .readdirSync(cDir)
+    .filter((f) => /^exam-.*\.json$/i.test(f))
+    .sort((a, b) => examRank(a) - examRank(b) || a.localeCompare(b));
+  const examsList = [];
   for (const ef of examFiles) {
     const outName = ef.replace(/\.json$/i, ".html");
     const examData = JSON.parse(fs.readFileSync(path.join(cDir, ef), "utf8"));
-    if (!firstExamMeta) {
-      const gradedCount = Array.isArray(examData.graded) ? examData.graded.length : 0;
-      const codingCount = Array.isArray(examData.coding) ? examData.coding.length : 0;
-      firstExamMeta = {
-        file: outName,
-        href: `courses/${course.id}/${outName}`,
-        title: examData.title || "考前冲刺中心",
-        shortTitle: examData.shortTitle || examData.title || "考前冲刺",
-        sprintSec: Number(examData.sprintSec || 5),
-        hasGraded: gradedCount > 0,
-        gradedCount,
-        hasCoding: codingCount > 0,
-        codingCount,
-      };
-    }
+    const gradedCount = Array.isArray(examData.graded) ? examData.graded.length : 0;
+    const codingCount = Array.isArray(examData.coding) ? examData.coding.length : 0;
+    const exMeta = {
+      file: outName,
+      href: `courses/${course.id}/${outName}`,
+      title: examData.title || "考前冲刺中心",
+      shortTitle: examData.shortTitle || examData.title || "考前冲刺",
+      sprintSec: Number(examData.sprintSec || 5),
+      hasGraded: gradedCount > 0,
+      gradedCount,
+      hasCoding: codingCount > 0,
+      codingCount,
+    };
+    examsList.push(exMeta);
     const examId = examData.id || outName.replace(/^exam-|\.html$/gi, "");
     (examData.sprint || []).forEach((sp, si) => {
       const qid = sp.id || `sp-${si + 1}`;
@@ -497,16 +500,19 @@ for (const course of courses) {
     fs.writeFileSync(path.join(cDir, outName), html);
     examCount++;
   }
+  const firstExamMeta = examsList[0] || null;
   if (firstExamMeta) {
     examByCourse.set(course.id, firstExamMeta);
+  }
+  for (const exMeta of examsList) {
     searchIndex.push({
-      t: `${course.title} · ${firstExamMeta.shortTitle}`,
-      sub: `${courseCode} ${firstExamMeta.hasGraded ? "L1–L3 分级盲测与考前冲刺" : firstExamMeta.hasCoding ? "站内写码与判型冲刺" : "限时判型与考前自检"}`,
-      kw: "考前 冲刺 判型 错题 决策树 分级 盲测 L1 L2 L3",
+      t: `${course.title} · ${exMeta.shortTitle}`,
+      sub: `${courseCode} ${exMeta.hasGraded ? "L1–L3 分级盲测与考前冲刺" : exMeta.hasCoding ? "站内写码与判型冲刺" : "限时判型与考前自检"}`,
+      kw: "考前 冲刺 判型 错题 决策树 分级 盲测 L1 L2 L3 期末 期中",
       c: courseCode,
       k: "备考",
       cat: "practice",
-      h: firstExamMeta.href,
+      h: exMeta.href,
     });
   }
 
@@ -518,6 +524,7 @@ for (const course of courses) {
       allCourses: courses,
       sectionMetaById: secMeta,
       examMeta: firstExamMeta,
+      examsList,
       katexCss: KATEX_CSS,
       baseCss: BASE_CSS,
       probesHtml: PROBES_HTML,

@@ -100,7 +100,12 @@ export function renderScaffoldExample(b, exIdx, { K, rich }) {
   const hasFinalExtras = latexs.length > 0 || !!b.verify;
 
   const renderAnsRows = (rows) =>
-    rows.map((a) => `<p><b>${rich(a.b)}</b>${rich(a.text)}</p>`).join("");
+    rows.map((a) => {
+      const body = rich(a.text);
+      return body.includes("<pre ")
+        ? `<div class="scaf-row"><b>${rich(a.b)}</b>${body}</div>`
+        : `<p><b>${rich(a.b)}</b>${body}</p>`;
+    }).join("");
   const renderExtras = () =>
     latexs.map((l) => `<div class="deriv fx sm">${K(l, true)}</div>`).join("") +
     (b.verify ? `<div class="verify-box">${rich(b.verify)}</div>` : "");

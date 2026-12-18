@@ -1,0 +1,191 @@
+{
+  "meta": {
+    "title": "独立随机变量和、方差可加性与 Markov/Chebyshev 不等式",
+    "titleEn": "Sums of Independent RVs, Variance Additivity, Markov & Chebyshev",
+    "minutes": 95,
+    "dek": "对齐 Week 4 前半讲（ER §3.2–3.3, §4.1）与 Week 6 期中 II 真题：打通独立变量乘积期望、方差可加性与反例、卷积直觉，并彻底吃透只需均值/方差就能锁死尾概率上界的 Markov 与 Chebyshev 不等式。"
+  },
+  "blocks": [
+    {
+      "type": "tip",
+      "label": "一句话",
+      "text": "期望相加**永远成立**，但方差相加必须握紧**「独立（或至少不相关）」**这张通行证；当你压根不知道完整分布、手里只有均值和方差时，Markov 与 Chebyshev 不等式就是替你强行锁死尾部风险上界的万能护栏。"
+    },
+    {
+      "type": "goals",
+      "label": "本节学完你能独立做到",
+      "items": [
+        "区分期望线性性（无需独立）与方差可加性（需要独立），秒算 i.i.d. 样本和 $S_n$ 与样本均值 $M_n$ 的均值与方差（特别是 $\\operatorname{Var}(M_n)=\\sigma^2/n$）",
+        "能写出「不独立时方差不可加」的经典反例（相同变量求和 vs 协方差为 0 但不独立）",
+        "会用独立连续变量的**卷积积分**推导两个 $\\text{Uniform}(0,1)$ 之和（三角分布），并掌握独立正态之和仍为正态的再生性",
+        "独立解出 DKU Week 6 期中与期末必考的 **Markov 与 Chebyshev 上界题与样本量 $N$ 反推题**"
+      ]
+    },
+    {
+      "type": "why",
+      "label": "为什么样本均值 $M_n$ 的方差会按 $1/n$ 迅速缩水",
+      "title": "多次独立重复测量互相抵消随机涨落，是整个统计学成立的物理基础",
+      "text": "把 $n$ 次独立同分布（i.i.d.）的实验结果加起来记为 $S_n = X_1 + \\dots + X_n$，再求平均 $M_n = S_n / n$：\n- **如果 $n$ 次全复制同一次结果**（$X_1 = X_2 = \\dots = X_n$，完全依赖），那 $M_n = X_1$，方差纹丝不动仍是 $\\sigma^2$，重复 $n$ 遍毫无意义；\n- **如果 $n$ 次严格独立**，某次偏高常被另一次偏低抵消，总方差只线性增长为 $n\\sigma^2$；除以 $n$ 后按缩放平方律 $\\operatorname{Var}(S_n/n) = \\frac{1}{n^2}\\cdot n\\sigma^2 = \\mathbf{\\frac{\\sigma^2}{n}}$！\n\n这就是为什么抽样越多均值越稳——标准差按 $1/\\sqrt{n}$ 收窄，马上将直接催生下节的大数定律！",
+      "sub": "记住一个高频符号：i.i.d. = independent and identically distributed（独立同分布）。"
+    },
+    {
+      "type": "formula",
+      "label": "核心定理 · 独立和与方差可加性（ER §3.2–3.3）",
+      "title": "独立乘积期望、方差可加性与 i.i.d. 样本均值缩放律",
+      "latex": "\\begin{gathered} X \\perp Y \\implies E[XY] = E[X]E[Y] \\\\ \\operatorname{Var}(X + Y) = \\operatorname{Var}(X) + \\operatorname{Var}(Y) + 2\\operatorname{Cov}(X, Y) \\end{gathered}",
+      "latex2": "\\begin{gathered} \\text{若 } X_1,\\dots,X_n \\text{ i.i.d. } (\\mu, \\sigma^2), \\; S_n = \\sum_{k=1}^n X_k, \\; M_n = \\frac{S_n}{n}: \\\\ E[S_n] = n\\mu, \\; \\operatorname{Var}(S_n) = n\\sigma^2, \\quad E[M_n] = \\mu, \\; \\operatorname{Var}(M_n) = \\frac{\\sigma^2}{n} \\end{gathered}",
+      "text": "其中协方差定义 $\\operatorname{Cov}(X, Y) = E[(X-\\mu_X)(Y-\\mu_Y)] = E[XY] - E[X]E[Y]$。当 $X, Y$ 独立时，交叉项 $\\operatorname{Cov}(X, Y) = 0$，于是 $\\operatorname{Var}(X \\pm Y) = \\operatorname{Var}(X) + \\operatorname{Var}(Y)$（**注意减号也变加号！**）。",
+      "warn": "两大必避雷区：① **独立 $\\implies \\operatorname{Cov}(X,Y)=0$，但反过来不成立！**（例题 2 见反例 $Y=X^2$）；② 独立变量相减时方差也是**相加**：$\\operatorname{Var}(X - Y) = \\operatorname{Var}(X) + (-1)^2\\operatorname{Var}(Y) = \\operatorname{Var}(X) + \\operatorname{Var}(Y)$！",
+      "memory": {
+        "tag": "i.i.d. 样本和与样本均值的期望方差",
+        "prompt": "若 $X_1,\\dots,X_n$ i.i.d. 均值 $\\mu$、方差 $\\sigma^2$，写出 $S_n=\\sum X_k$ 与 $M_n=S_n/n$ 的期望和方差；若 $X, Y$ 独立，$\\operatorname{Var}(X-Y)$ 等于什么？",
+        "answer": "$E[S_n]=n\\mu$，$\\operatorname{Var}(S_n)=n\\sigma^2$；$E[M_n]=\\mu$，$\\operatorname{Var}(M_n)=\\sigma^2/n$；$\\operatorname{Var}(X-Y)=\\operatorname{Var}(X)+\\operatorname{Var}(Y)$",
+        "warn": "独立随机变量之差的方差依然是相加，绝不能相减！"
+      }
+    },
+    {
+      "type": "example",
+      "label": "例题 1（DKU 2025 春 Final Q4 原味）· 100 次掷骰子收益 vs 复制前 25 次 4 倍",
+      "stem": "掷一颗均匀 6 面骰子 100 次，每次掷出点数 `6` 赢得 $2$ 美元（其余点数得 $0$ 美元）。设总收益为 $W = 2S_{100}$，而 $L$ 表示前 25 次的收益（$L = 2S_{25}$）。求：① 游戏的公平入场票价 $E[W]$；② 总收益方差 $\\operatorname{Var}(W)$；③ 比较 $\\operatorname{Var}(W)$ 与 $\\operatorname{Var}(4L)$，用一句话解释两者为何差了 4 倍。",
+      "answer": [
+        { "b": "① 建立单次 Bernoulli 指标并求和：", "text": "令 $X_k = 1$（第 $k$ 次出 6，概率 $p = 1/6$）或 $0$（概率 $5/6$）。则 $E[X_k] = 1/6$，$\\operatorname{Var}(X_k) = \\frac{1}{6}\\cdot\\frac{5}{6} = \\frac{5}{36}$。于是：$$E[W] = 2 \\cdot 100 \\cdot \\frac{1}{6} = \\mathbf{\\frac{100}{3}} \\approx 33.33\\text{ 美元}$$" },
+        { "b": "② 利用独立性算 $\\operatorname{Var}(W)$（别忘系数 2 要平方成 4！）：", "text": "$$\\operatorname{Var}(W) = \\operatorname{Var}(2S_{100}) = 4 \\cdot 100 \\cdot \\frac{5}{36} = \\mathbf{\\frac{500}{9}}$$" },
+        { "b": "③ 对比 $\\operatorname{Var}(4L)$（把 25 次放大 4 倍 ≠ 独立做 100 次！）：", "text": "$L = 2S_{25}$ 的方差为 $4 \\cdot 25 \\cdot \\frac{5}{36} = \\frac{125}{9}$。放大 4 倍后方差乘 $4^2 = 16$：$$\\operatorname{Var}(4L) = 16 \\cdot \\frac{125}{9} = \\mathbf{\\frac{2000}{9}} = 4 \\operatorname{Var}(W)$$\n物理直觉：把 25 次赌局重注 4 倍（完全绑定）和独立分散赌 100 次期望完全一样，但分散独立投资把方差直接压低到了 $1/4$！" }
+      ],
+      "verify": "这正是金融学「不要把鸡蛋放进同一个篮子」的严格数学版本。"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（DKU 2025 春 Final Q5 + 2025 秋 Midterm W6 Q4）· 协方差为 0 不等于独立 & 非独立和巧拆",
+      "stem": "①（Final Q5）设 $X$ 均匀取 $\\{-2, -1, 0, 1, 2\\}$（各 $1/5$），令 $Y = X^2$。计算 $\\operatorname{Cov}(X, Y)$，并说明 $X$ 与 $Y$ 是否独立；②（Midterm W6 Q4 压轴）设 $X_1, X_2, X_3, X_4$ i.i.d. 均值 $\\mu$、方差 $\\sigma^2$，令 $Y = X_1X_2 + X_2X_3 + X_3X_4 + X_4X_1$，求 $E[Y]$ 与 $\\operatorname{Var}(Y)$。",
+      "answer": [
+        { "b": "解 ①（最轻巧的「零协方差但强依赖」反例）：", "text": "由对称性 $E[X] = 0$，且 $XY = X^3$ 也是奇函数，故 $E[XY] = E[X^3] = 0$。于是 $\\operatorname{Cov}(X, Y) = E[XY] - E[X]E[Y] = \\mathbf{0}$！\n但 $X$ 与 $Y$ **绝不独立**：因为一旦知道 $X = 0$，就 100% 确定 $Y = 0$（$P(X=0, Y=4)=0 \\neq P(X=0)P(Y=4) = \\frac{1}{5}\\cdot\\frac{2}{5}$）！协方差只检测「线性相关」，检测不到抛物线这种非线性关系。" },
+        { "b": "解 ②（直接因式分解避开 16 项噩梦交叉项！）：", "text": "盯着四个交叉项立刻看出公因式：$$Y = (X_1 + X_3)(X_2 + X_4) = U \\cdot V$$ 其中 $U = X_1 + X_3$ 与 $V = X_2 + X_4$ **完全独立同分布**！马上得 $E[U]=E[V]=2\\mu$，$\\operatorname{Var}(U)=\\operatorname{Var}(V)=2\\sigma^2$，且 $E[U^2]=E[V^2]=2\\sigma^2 + 4\\mu^2$。" },
+        { "b": "一步收官 $E[Y]$ 与 $\\operatorname{Var}(Y)$：", "text": "- $E[Y] = E[U]E[V] = \\mathbf{4\\mu^2}$；\n- $E[Y^2] = E[U^2]E[V^2] = (2\\sigma^2 + 4\\mu^2)^2 = 4(\\sigma^2 + 2\\mu^2)^2$；\n- $\\operatorname{Var}(Y) = 4(\\sigma^4 + 4\\sigma^2\\mu^2 + 4\\mu^4) - 16\\mu^4 = \\mathbf{4\\sigma^2(\\sigma^2 + 4\\mu^2)}$！" }
+      ],
+      "verify": "量纲与特例检验：当 $\\sigma = 0$（退化为常数 $\\mu$）时，方差 $= 0$；当 $\\mu = 0$ 时，$\\operatorname{Var}(Y) = 4\\sigma^4$，完全正确！"
+    },
+    {
+      "type": "formula",
+      "label": "两大尾部护栏 · Markov 与 Chebyshev 不等式（ER §4.1）",
+      "title": "不知道分布长什么样，照样锁死极端偏离的概率上界",
+      "latex": "\\begin{gathered} \\text{Markov 不等式（要求 } X \\ge 0, \\; a > 0 \\text{）：} \\\\ P(X \\ge a) \\le \\frac{E[X]}{a} \\end{gathered}",
+      "latex2": "\\begin{gathered} \\text{Chebyshev 不等式（要求有限 } \\mu, \\sigma^2, \\; \\varepsilon > 0 \\text{）：} \\\\ P(|Y - \\mu| \\ge \\varepsilon) \\le \\frac{\\operatorname{Var}(Y)}{\\varepsilon^2}, \\qquad P(|M_n - \\mu| \\ge \\varepsilon) \\le \\frac{\\sigma^2}{n\\varepsilon^2} \\end{gathered}",
+      "text": "两行证明就能记一辈子：① 对非负 $X$，恒有 $a\\,I_{[a,\\infty)}(X) \\le X$，两边取期望即得 $a\\,P(X\\ge a) \\le E[X]$（Markov）；② 把非负变量取成 $X = (Y - \\mu)^2$、门槛取 $a = \\varepsilon^2$ 代进 Markov，立刻长出 Chebyshev！",
+      "warn": "三大高频失分点：① 用 Markov 必须先检查 **$X \\ge 0$**（带负值的变量不能直接套 Markov！）；② 用 Chebyshev 算单侧事件（如 $P(M_n \\ge \\mu + \\varepsilon)$）时，先写一句**包含关系** $\\{M_n - \\mu \\ge \\varepsilon\\} \\subseteq \\{|M_n - \\mu| \\ge \\varepsilon\\}$，再用 Chebyshev 给出上界；③ **必须把中心对齐到真实均值 $\\mu$**，题目若问 $M_n - 0.9 \\ge 0.01$ 而均值是 $2/3$，务必先移项凑出 $M_n - \\mu$！",
+      "memory": {
+        "tag": "Markov 与 Chebyshev 不等式",
+        "prompt": "写出 Markov 不等式（及前提）与 Chebyshev 不等式，以及把 Chebyshev 用在样本均值 $M_n$ 上的形式。",
+        "answer": "Markov（需 $X\\ge 0, a>0$）：$P(X\\ge a)\\le E[X]/a$；Chebyshev（需有限方差 $\\sigma^2$）：$P(|Y-\\mu|\\ge\\varepsilon)\\le \\sigma^2/\\varepsilon^2$；对样本均值：$P(|M_n-\\mu|\\ge\\varepsilon)\\le \\sigma^2/(n\\varepsilon^2)$",
+        "warn": "Markov 强制要求 $X\\ge 0$；Chebyshev 括号里必须减的是真实均值 $\\mu$"
+      }
+    },
+    {
+      "type": "example",
+      "label": "例题 3（DKU 2025 秋 Midterm W6 Q2 原味）· 样本均值偏差平移 + Chebyshev 上界",
+      "stem": "设 $X_1, \\dots, X_N$ i.i.d.，密度函数为 $g(x) = 2x\\,I_{[0, 1]}(x)$，记样本均值 $M_N = \\frac{1}{N}\\sum_{k=1}^N X_k$。① 求 $E[M_N]$ 与 $\\operatorname{Var}(M_N)$；② 用 Chebyshev 不等式给出 $P\\!\\left(M_N - \\frac{9}{10} \\ge \\frac{1}{100}\\right)$ 的一个显式上界（用 $N$ 表示）。",
+      "answer": [
+        { "b": "① 先算单变量的均值与方差，再套样本均值公式：", "text": "- $E[X_1] = \\int_0^1 2x^2\\,dx = \\mathbf{\\frac{2}{3}} \\implies E[M_N] = \\mathbf{\\frac{2}{3}}$；\n- $E[X_1^2] = \\int_0^1 2x^3\\,dx = \\frac{1}{2} \\implies \\operatorname{Var}(X_1) = \\frac{1}{2} - \\frac{4}{9} = \\frac{1}{18}$；\n- 由独立性：$\\operatorname{Var}(M_N) = \\mathbf{\\frac{1}{18N}}$。" },
+        { "b": "② 核心陷阱：把左边的 $9/10$ 换成真实均值 $2/3$！", "text": "千万别傻傻把 $\\varepsilon = 1/100$ 直接代进 Chebyshev（因为 $9/10$ 不是均值 $2/3$！）。先等式改写事件：$$M_N - \\frac{9}{10} \\ge \\frac{1}{100} \\iff M_N - \\frac{2}{3} \\ge \\frac{1}{100} + \\frac{9}{10} - \\frac{2}{3} = \\frac{3 + 270 - 200}{300} = \\frac{73}{300}$$" },
+        { "b": "③ 写清单侧包含关系并套 Chebyshev：", "text": "因 $\\left\\{M_N - \\frac{2}{3} \\ge \\frac{73}{300}\\right\\} \\subseteq \\left\\{\\left|M_N - \\frac{2}{3}\\right| \\ge \\frac{73}{300}\\right\\}$，由 Chebyshev：$$\\begin{aligned} P\\!\\left(M_N - \\frac{9}{10} \\ge \\frac{1}{100}\\right) &\\le \\frac{\\operatorname{Var}(M_N)}{(73/300)^2} = \\frac{1/(18N)}{5329 / 90000} \\\\ &= \\mathbf{\\frac{5000}{5329 N}} \\end{aligned}$$" }
+      ],
+      "verify": "这题最值钱的一步就是「对齐真实均值 $\\mu = 2/3$」——若直接拿 $\\varepsilon=1/100$ 套公式会整题判零！"
+    },
+    {
+      "type": "example",
+      "label": "例题 4（DKU 2025 春 Midterm W6 Q4 同构）· 咖啡店排队等待时间的样本量反推",
+      "stem": "你每天早上买咖啡的等待时间 $J_1, \\dots, J_N$ 相互独立且均服从 $\\text{Exponential}(\\lambda)$，平均等待时间为 $60$ 秒（即 $1/\\lambda = 60$）。记 $N$ 天总等待时间为 $C_N = \\sum_{k=1}^N J_k$。求一个明确的整数 $N$，保证平均等待时间超过 $70$ 秒的概率 $P(C_N / N \\ge 70) \\le 0.1$。",
+      "answer": [
+        { "b": "第一步：算出单天与 $N$ 天均值的期望和方差：", "text": "对 $\\text{Exp}(\\lambda)$，$E[J_1] = 1/\\lambda = 60$，$\\operatorname{Var}(J_1) = 1/\\lambda^2 = 3600\\text{ s}^2$。记 $M_N = C_N / N$，则 $E[M_N] = 60$，$\\operatorname{Var}(M_N) = \\frac{3600}{N}$。" },
+        { "b": "第二步：对齐均值并套 Chebyshev 不等式：", "text": "事件 $\\{M_N \\ge 70\\} = \\{M_N - 60 \\ge 10\\} \\subseteq \\{|M_N - 60| \\ge 10\\}$，于是：$$P(M_N \\ge 70) \\le \\frac{\\operatorname{Var}(M_N)}{10^2} = \\frac{3600}{100 N} = \\frac{36}{N}$$" },
+        { "b": "第三步：令上界 $\\le 0.1$ 反解最小 $N$：", "text": "$$\\frac{36}{N} \\le 0.1 \\iff N \\ge \\mathbf{360}$$ 故只要取 $N = 360$ 天（或任何 $\\ge 360$ 的整数），即可严格保证 $P(M_N \\ge 70) \\le 0.1$！" }
+      ],
+      "verify": "记住「求满足风险 $\\le \\alpha$ 的样本量 $N$」的固定套路：先找 $\\mu, \\sigma^2$ → 算 $\\varepsilon$ → 令 $\\frac{\\sigma^2}{N\\varepsilon^2} \\le \\alpha$ → 向上取整！"
+    },
+    {
+      "type": "example",
+      "label": "例题 5（W4 习题课拓展）· 独立连续变量之和的卷积（Uniform + Uniform 得三角分布）",
+      "stem": "设 $U_1, U_2 \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Uniform}(0, 1)$，求 $Z = U_1 + U_2$ 的概率密度函数 $f_Z(z)$。",
+      "answer": [
+        { "b": "写出独立和的卷积公式（ER §2.9 / W4 习题课）：", "text": "因为 $U_1 \\perp U_2$，联合密度 $f_{U_1,U_2}(x, y) = I_{[0,1]}(x)I_{[0,1]}(y)$，故：$$f_Z(z) = \\int_{-\\infty}^{\\infty} f_{U_1}(x) f_{U_2}(z - x)\\,dx = \\int_{-\\infty}^{\\infty} I_{[0,1]}(x) I_{[0,1]}(z - x)\\,dx$$" },
+        { "b": "解出两个示性函数同时为 1 的 $x$ 区间：", "text": "需要同时满足 $0 \\le x \\le 1$ 与 $0 \\le z - x \\le 1$（即 $z - 1 \\le x \\le z$），交集区间是 $[\\max(0, z-1), \\min(1, z)]$：\n- 当 $0 \\le z \\le 1$ 时，$x \\in [0, z]$，长度 $= z$；\n- 当 $1 < z \\le 2$ 时，$x \\in [z - 1, 1]$，长度 $= 2 - z$；\n- 其余 $z$ 处交集为空，密度为 $0$。" },
+        { "b": "写清最终三角密度并验算：", "text": "$$f_Z(z) = z\\,I_{[0, 1]}(z) + (2 - z)\\,I_{(1, 2]}(z)$$ 图像是底边 $[0, 2]$、顶峰 $(1, 1)$ 的等腰三角形，总面积 $= \\frac{1}{2} \\times 2 \\times 1 = 1$！" }
+      ],
+      "verify": "直觉彩蛋：两个平平无奇的矩形均匀分布一相加，就拱出了中间高两边低的三角形；3 个相加变抛物线，相加越多越像下节的主角——正态钟形曲线！"
+    },
+    {
+      "type": "pitlist",
+      "label": "Week 4.1 高频失分坑",
+      "title": "方差可加性与两大不等式最常见的 4 种错法",
+      "items": [
+        {
+          "title": "把独立变量相减的方差写成 $\\operatorname{Var}(X - Y) = \\operatorname{Var}(X) - \\operatorname{Var}(Y)$",
+          "text": "减号系数 $(-1)^2 = +1$！两个独立随机量相减，不确定性互相叠加而非抵消，方差永远相加。"
+        },
+        {
+          "title": "对可能取负值的随机变量 $X$ 直接套 Markov 不等式",
+          "text": "Markov 必须要求 $X \\ge 0$！如果 $X$ 可能为负，先加平移常数使其非负，或改用 Chebyshev。"
+        },
+        {
+          "title": "用 Chebyshev 时没把括号中心对齐到真实均值 $\\mu$",
+          "text": "必须先把事件改写成 $|Y - \\mu| \\ge \\varepsilon$ 的形式，再拿 $\\sigma^2 / \\varepsilon^2$ 做上界。"
+        },
+        {
+          "title": "认为 $\\operatorname{Cov}(X, Y) = 0$ 就一定推出 $X$ 与 $Y$ 独立",
+          "text": "反例 $X \\sim \\text{Unif}\\{-2,-1,0,1,2\\}, Y = X^2$ 牢记于心：零协方差只说明没有**线性**相关。"
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "本节闭卷自测（8 题）",
+      "title": "巩固独立和、方差可加性、Markov 与 Chebyshev 不等式",
+      "items": [
+        {
+          "q": "已知独立随机变量 $X, Y$ 满足 $E[X]=2, \\operatorname{Var}(X)=3$，$E[Y]=5, \\operatorname{Var}(Y)=4$。求 $E[2X - 3Y]$ 与 $\\operatorname{Var}(2X - 3Y)$。",
+          "a": "$E[2X-3Y] = 4 - 15 = \\mathbf{-11}$；$\\operatorname{Var}(2X-3Y) = 4(3) + 9(4) = 12 + 36 = \\mathbf{48}$。"
+        },
+        {
+          "q": "若 $X_1, \\dots, X_{25}$ i.i.d. 均值 $10$、方差 $16$，求样本均值 $M_{25}$ 的均值、方差与标准差。",
+          "a": "$E[M_{25}] = \\mathbf{10}$；$\\operatorname{Var}(M_{25}) = 16/25 = \\mathbf{0.64}$；$\\sigma_{M_{25}} = \\mathbf{0.8}$。"
+        },
+        {
+          "q": "非负随机变量 $X \\ge 0$ 满足 $E[X] = 12$，用 Markov 不等式给 $P(X \\ge 36)$ 一个上界。",
+          "a": "$P(X \\ge 36) \\le \\frac{12}{36} = \\mathbf{1/3}$。"
+        },
+        {
+          "q": "已知 $Y$ 均值 $\\mu = 50$、标准差 $\\sigma = 4$，用 Chebyshev 不等式给 $P(|Y - 50| \\ge 12)$ 一个上界，并给 $P(38 < Y < 62)$ 一个下界。",
+          "a": "$P(|Y-50|\\ge 12) \\le \\frac{16}{144} = \\mathbf{1/9}$；补集得 $P(38 < Y < 62) \\ge 1 - 1/9 = \\mathbf{8/9}$。"
+        },
+        {
+          "q": "某随机变量 $X$ 满足 $E[X]=5, \\operatorname{Var}(X)=4$，若用 Chebyshev 要求 $P(|M_n - 5| \\ge 0.5) \\le 0.04$，至少需要多少独立样本 $n$？",
+          "a": "$\\frac{4}{n \\cdot 0.25} \\le 0.04 \\implies \\frac{16}{n} \\le 0.04 \\implies n \\ge \\mathbf{400}$。"
+        },
+        {
+          "q": "若 $X_1 \\sim N(2, 9)$ 与 $X_2 \\sim N(-1, 16)$ 独立，那么 $X_1 - X_2$ 服从什么分布？",
+          "a": "独立正态线性组合仍为正态：均值 $2 - (-1) = 3$，方差 $9 + 16 = 25$，故 $X_1 - X_2 \\sim \\mathbf{N(3, 25)}$。"
+        },
+        {
+          "q": "设 $X_1 = X_2 = \\dots = X_n$（完全相同，均值 $\\mu$、方差 $\\sigma^2$），问 $\\operatorname{Var}(X_1 + \\dots + X_n)$ 等于 $n\\sigma^2$ 还是 $n^2\\sigma^2$？",
+          "a": "**$n^2\\sigma^2$**（因为和就是 $n X_1$，不再满足独立方差可加！）。"
+        },
+        {
+          "q": "如果随机变量 $X$ 已知满足 $P(X \\ge 0) = 1$ 且 $E[X] = 5$，能用 Markov 推出 $P(X \\ge 3) \\le 5/3$ 吗？这个界有用吗？",
+          "a": "不等式在数学上**成立**（概率 $\\le 1 \\le 5/3$），但超过 $1$ 的上界毫无实用信息（平凡界）。Markov 仅在 $a > E[X]$ 时给出小于 $1$ 的有效上界。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "一页速记",
+      "title": "带走 Week 4.1 五条铁律",
+      "items": [
+        "期望永远可加；方差可加必须依赖独立（或零协方差），且 $\\operatorname{Var}(X - Y) = \\operatorname{Var}(X) + \\operatorname{Var}(Y)$。",
+        "i.i.d. 样本均值 $M_n$ 保持期望 $\\mu$，方差缩水为 $\\sigma^2 / n$（标准差按 $1/\\sqrt{n}$ 收缩）。",
+        "独立 $\\implies \\operatorname{Cov}=0$，但反之不成立（牢记 $Y=X^2$ 反例）。",
+        "Markov（$X\\ge 0$）：$P(X\\ge a)\\le E[X]/a$；Chebyshev：$P(|Y-\\mu|\\ge\\varepsilon)\\le \\sigma^2/\\varepsilon^2$。",
+        "Chebyshev 做单侧题先对齐真实均值 $\\mu$ 并写清包含关系，反推样本量一律向上取整。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "meta": {
+    "title": "连续期望/方差、反常积分与联合/边际/条件基础",
+    "titleEn": "Continuous Moments, Pareto Integrals & Joint/Marginal Distributions",
+    "minutes": 95,
+    "dek": "对齐 Week 3 收官讲（ER §3.1–3.3, §2.7–2.8）与 Week 4 期中压轴题：把期望与方差推广到连续积分（含对称性秒杀、Pareto 幂律反常积分 α > 2 条件、Cauchy 期望不存在），再平滑过渡到二维联合/边际/条件分布与独立性判据。"
+  },
+  "blocks": [
+    {
+      "type": "tip",
+      "label": "一句话",
+      "text": "连续期望只是把离散的 $\\sum x\\,p(x)$ 换成了 $\\int x\\,f(x)\\,dx$；而二维联合分布只是把一维黏土堆成二维山丘——**压扁投影得边际，竖刀切片归一得条件，矩形底座可拆乘积才独立**。"
+    },
+    {
+      "type": "goals",
+      "label": "本节学完你能独立做到",
+      "items": [
+        "熟练计算连续随机变量的 $E[X]$、$E[X^2]$、$\\operatorname{Var}(X)$ 与连续 MGF，并能用**奇函数对称性**瞬间秒杀 $E[X]=0$",
+        "独立搞定 DKU 2025 秋 Midterm Q4 压轴同构题：**Pareto 幂律反常积分**（定常数 $A$、算均值与方差，并说清为什么方差存在要求 $\\alpha > 2$）",
+        "熟练从离散 $2\\times 2$ 联合表与连续联合密度求**边际分布、条件分布与独立性检验**",
+        "一眼识破「公式看似可分离、但三角形支撑域 $0<x<y<1$ 必不独立」的经典期中陷阱"
+      ]
+    },
+    {
+      "type": "formula",
+      "label": "连续期望、高阶矩与 MGF（ER §3.1–3.4）",
+      "title": "把求和号换成积分号，其余全部性质原封不动继承！",
+      "latex": "E[X] = \\int_{-\\infty}^{\\infty} x f_X(x)\\,dx, \\qquad E[h(X)] = \\int_{-\\infty}^{\\infty} h(x) f_X(x)\\,dx",
+      "latex2": "\\operatorname{Var}(X) = E[X^2] - (E[X])^2, \\qquad m_X(s) = E[e^{sX}] = \\int_{-\\infty}^{\\infty} e^{sx} f_X(x)\\,dx",
+      "warn": "特别警示：反常积分算期望必须满足**绝对收敛** $\\int_{-\\infty}^{\\infty} |x| f_X(x)\\,dx < \\infty$！比如 Cauchy 分布 $f(x)=\\frac{1}{\\pi(1+x^2)}$ 虽然关于 $0$ 对称，但 $\\int_0^{\\infty} \\frac{x}{1+x^2}\\,dx = +\\infty$，所以 **Cauchy 分布的期望不存在（绝不能因为对称就说它等于 0！）**。",
+      "memory": {
+        "tag": "连续期望绝对收敛红线",
+        "prompt": "Cauchy 分布 $f(x)=\\frac{1}{\\pi(1+x^2)}$ 关于原点严格对称，为什么不能说它的期望 $E[X]=0$？",
+        "answer": "连续期望要求绝对收敛 $\\int_{-\\infty}^\\infty |x|f(x)\\,dx < \\infty$；对 Cauchy 分布该积分发散到 $+\\infty$，出现 $\\infty - \\infty$ 不定式，故期望不存在",
+        "warn": "只有先确认积分绝对收敛（比如有限区间 $[-a,a]$ 上连续），才能用奇偶对称性秒得 $E[X]=0$！"
+      }
+    },
+    {
+      "type": "example",
+      "label": "例题 1（多项式密度 & 对称性秒杀）· 接续 2026 春 & 2025 秋期中密度求均值方差",
+      "stem": "① 设 $Y$ 的密度为 $f_Y(x) = \\frac{5}{32} x^4 I_{[0, 2]}(x)$（2026 春 Midterm Q4），求 $E[Y]$ 与 $\\operatorname{Var}(Y)$；② 设 $X$ 的密度为 $f_X(x) = \\frac{1}{8}|x|^3 I_{[-2, 2]}(x)$（2025 秋 Midterm Q3），求 $E[X]$ 与 $\\operatorname{Var}(X)$。",
+      "answer": [
+        { "b": "解 ①（幂函数积分直接算一阶矩与二阶矩）：", "text": "$$E[Y] = \\int_0^2 x \\cdot \\frac{5}{32} x^4\\,dx = \\frac{5}{32}\\left[\\frac{x^6}{6}\\right]_0^2 = \\frac{5}{32} \\cdot \\frac{64}{6} = \\mathbf{\\frac{5}{3}}$$ $$E[Y^2] = \\int_0^2 x^2 \\cdot \\frac{5}{32} x^4\\,dx = \\frac{5}{32}\\left[\\frac{x^7}{7}\\right]_0^2 = \\frac{5}{32} \\cdot \\frac{128}{7} = \\frac{20}{7}$$ $$\\operatorname{Var}(Y) = \\frac{20}{7} - \\left(\\frac{5}{3}\\right)^2 = \\frac{180 - 175}{63} = \\mathbf{\\frac{5}{63}}$$" },
+        { "b": "解 ②（有限对称区间先检查绝对收敛 → 奇函数秒杀 $E[X]=0$！）：", "text": "支撑域 $[-2, 2]$ 有界，被积函数 $x \\cdot \\frac{1}{8}|x|^3$ 是连续**奇函数**，在对称区间上积分立得 **$E[X] = 0$**！接着算方差只需算偶函数 $E[X^2]$：$$\\operatorname{Var}(X) = E[X^2] = 2 \\int_0^2 x^2 \\cdot \\frac{1}{8} x^3\\,dx = \\frac{1}{4}\\left[\\frac{x^6}{6}\\right]_0^2 = \\frac{1}{4} \\cdot \\frac{64}{6} = \\mathbf{\\frac{8}{3}}$$" },
+        { "b": "合理性体检：", "text": "① 里密度 $x^4$ 严重偏向右端 $2$，所以重心 $E[Y] = 5/3 \\approx 1.67$ 紧贴右端且方差极小（$5/63 \\approx 0.08$），直觉完美！" }
+      ],
+      "verify": "算完方差第一时间看它是不是 **$> 0$**——如果算出负方差，一定是 $E[X^2]$ 或 $(E[X])^2$ 算错了！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（DKU 2025 秋 Midterm Q4 压轴原味）· Pareto 幂律分布与 $\\alpha > 2$ 收敛条件",
+      "stem": "设固定常数 $M > 0$ 且 $\\alpha > 2$。连续随机变量 $Y$ 的密度为 $g(x) = A \\frac{M^{\\alpha}}{x^{\\alpha+1}} I_{[M, +\\infty)}(x)$。① 求归一化常数 $A$；② 计算 $E[Y]$ 与 $\\operatorname{Var}(Y)$（结果用 $M, \\alpha$ 表示，不含 $A$）；③ 解释题目为什么特意强调 $\\alpha > 2$。",
+      "answer": [
+        { "b": "① 归一化定常数 $A$（调用反常积分 $\\int_M^\\infty x^{-p}\\,dx = \\frac{M^{1-p}}{p-1}$）：", "text": "Pareto 分布是经济学里描述「二八定律」财富与收入重尾分布的经典模型。这里幂次 $p = \\alpha + 1 > 3 > 1$ 收敛：$$\\begin{aligned} 1 &= A M^\\alpha \\int_M^{\\infty} x^{-(\\alpha+1)}\\,dx = A M^\\alpha \\left[\\frac{x^{-\\alpha}}{-\\alpha}\\right]_M^{\\infty} \\\\ &= A M^\\alpha \\cdot \\frac{M^{-\\alpha}}{\\alpha} = \\frac{A}{\\alpha} \\implies A = \\mathbf{\\alpha} \\end{aligned}$$" },
+        { "b": "② 算 $E[Y]$ 与 $E[Y^2]$（把 $A = \\alpha$ 代入）：", "text": "- 一阶矩（幂次 $\\alpha > 2 > 1$ 收敛）：$$E[Y] = \\alpha M^\\alpha \\int_M^{\\infty} x^{-\\alpha}\\,dx = \\alpha M^\\alpha \\cdot \\frac{M^{1-\\alpha}}{\\alpha - 1} = \\mathbf{\\frac{\\alpha M}{\\alpha - 1}}$$\n- 二阶矩（幂次 $\\alpha - 1 > 1 \\iff \\alpha > 2$ 收敛！）：$$E[Y^2] = \\alpha M^\\alpha \\int_M^{\\infty} x^{1-\\alpha}\\,dx = \\alpha M^\\alpha \\cdot \\frac{M^{2-\\alpha}}{\\alpha - 2} = \\frac{\\alpha M^2}{\\alpha - 2}$$\n- 通分化简方差（分子 $\\alpha(\\alpha-1)^2 - \\alpha^2(\\alpha-2) = \\alpha(\\alpha^2-2\\alpha+1-\\alpha^2+2\\alpha) = \\alpha$ 超级干净！）：$$\\operatorname{Var}(Y) = \\frac{\\alpha M^2}{\\alpha - 2} - \\frac{\\alpha^2 M^2}{(\\alpha - 1)^2} = \\mathbf{\\frac{\\alpha M^2}{(\\alpha - 1)^2(\\alpha - 2)}}$$" },
+        { "b": "③ 揭晓 $\\alpha > 2$ 的深意：", "text": "若 $1 < \\alpha \\le 2$，一阶矩 $E[Y]$ 收敛，但二阶矩里 $\\int_M^\\infty x^{-(\\alpha-1)}\\,dx$ 因为幂次 $\\alpha - 1 \\le 1$ 而**发散到 $+\\infty$**，方差根本不存在！只有 $\\alpha > 2$ 才能保证方差有限且严格为正。" }
+      ],
+      "verify": "高分检查习惯：看最终方差分子 $\\alpha M^2 > 0$、分母 $(\\alpha-1)^2(\\alpha-2) > 0$（靠 $\\alpha > 2$ 保证！），且量纲是 $M^2$（长度的平方），100% 物理自洽！"
+    },
+    {
+      "type": "why",
+      "label": "从一维走进二维 · 联合分布山丘",
+      "title": "同时盯两个随机变量 $(X, Y)$：三个几何动作一图打通",
+      "text": "现实问题常常同时观测两个量（比如两颗骰子 $(X, Y)$、身高与体重）。二维联合密度 $f_{X,Y}(x, y)$ 就是长在 $xy$ 平面上、**总体积严格等于 1** 的一座三维山丘。\n\n所有二维公式都不必死背，只需记住对这座山丘做的三个物理动作：**压扁投影（边际）→ 竖刀切片再归一（条件）→ 查底座是不是与坐标轴平行的矩形（独立性）**。",
+      "sub": "点击下面架构图的每个节点，核对对应公式与必避大坑。"
+    },
+    {
+      "type": "diagram",
+      "label": "三维几何操作流",
+      "title": "从联合分布到边际、条件与独立性检验（点击节点看公式与避坑）",
+      "nodes": [
+        {
+          "id": "joint",
+          "title": "联合山丘 f(x,y)",
+          "sub": "总体积 = 1",
+          "col": 0,
+          "row": 0,
+          "tone": "accent",
+          "detail": "二维联合密度满足 $f_{X,Y}(x,y)\\ge 0$ 且 $\\iint f_{X,Y}(x,y)\\,dx\\,dy = 1$；离散联合 PMF 则是二维矩阵，所有格之和 $= 1$。"
+        },
+        {
+          "id": "marg",
+          "title": "压扁投影：边际",
+          "sub": "消掉另一维变量",
+          "col": 1,
+          "row": 0,
+          "tone": "plain",
+          "detail": "求 $X$ 的边际分布就把所有 $y$ 压扁求和/积分：$f_X(x) = \\int_{-\\infty}^{\\infty} f_{X,Y}(x,y)\\,dy$（离散：$p_X(x)=\\sum_y p_{X,Y}(x,y)$，即按行求和！）。"
+        },
+        {
+          "id": "cond",
+          "title": "垂直切片：条件",
+          "sub": "除以截面面积 f_X(x)",
+          "col": 2,
+          "row": 0,
+          "tone": "plain",
+          "detail": "在 $X=x$ 处竖切一刀，切片面积是 $f_X(x)$，除以它重新归一化成总面积 1：$f_{Y\\mid X}(y\\mid x) = \\frac{f_{X,Y}(x,y)}{f_X(x)}$。"
+        },
+        {
+          "id": "indep",
+          "title": "独立性检验",
+          "sub": "矩形底座 + 函数可分离",
+          "col": 1,
+          "row": 1,
+          "tone": "warn",
+          "detail": "$X \\perp Y \\iff f_{X,Y}(x,y) = f_X(x)f_Y(y)$ 对所有 $(x,y)$ 成立。若支撑域是斜线三角形 $0<x<y<1$，绝不可能独立！"
+        }
+      ],
+      "edges": [
+        { "from": "joint", "to": "marg", "label": "沿 y 积分" },
+        { "from": "marg", "to": "cond", "label": "切片归一" },
+        { "from": "marg", "to": "indep", "label": "乘积比对", "style": "dashed" }
+      ]
+    },
+    {
+      "type": "formula",
+      "label": "二维联合、边际与独立性三联（ER §2.7–2.8）",
+      "title": "连续与离散统一对照公式",
+      "latex": "\\begin{gathered} f_X(x) = \\int_{-\\infty}^{\\infty} f_{X,Y}(x,y)\\,dy \\\\ f_{Y\\mid X}(y \\mid x) = \\frac{f_{X,Y}(x,y)}{f_X(x)} \\quad (f_X(x)>0) \\end{gathered}",
+      "latex2": "\\begin{gathered} X \\perp Y \\iff f_{X,Y}(x,y) = f_X(x) f_Y(y) \\\\ (\\text{离散：} p_{X,Y}(x,y) = p_X(x) p_Y(y) \\ \\forall x, y) \\end{gathered}",
+      "warn": "超级高频陷阱：就算公式长成常数 $f(x,y) = 2$（看似能拆成 $2 \\cdot 1$），只要它的支撑域是三角形 $0 < x < y < 1$（$y$ 的下界依赖 $x$），$X$ 与 $Y$ **绝不独立**！",
+      "memory": {
+        "tag": "二维独立性因式分解判据",
+        "prompt": "连续随机变量 $(X, Y)$ 独立的充要条件是什么？为什么三角形支撑域 $0<x<y<1$ 上的常数密度 $f(x,y)=2$ 不独立？",
+        "answer": "$f_{X,Y}(x,y)=f_X(x)f_Y(y)$ 对所有 $(x,y)$ 成立（等价于支撑域为与坐标轴平行的矩形且密度可分离为 $g(x)h(y)$）；三角形区域中 $x$ 取值直接限制了 $y$ 的范围，故绝不独立",
+        "warn": "判定独立永远「先看支撑域是不是矩形，再看公式能不能拆」"
+      }
+    },
+    {
+      "type": "example",
+      "label": "例题 3（离散二维表入门）· 2×2 联合表求边际、条件与独立性",
+      "stem": "设离散联合分布表如下：$p(0,0)=0.12$，$p(0,1)=0.28$，$p(1,0)=0.18$，$p(1,1)=0.42$（其中 $X\\in\\{0,1\\}, Y\\in\\{0,1\\}$）。① 求边际分布 $p_X$ 与 $p_Y$；② 判断 $X$ 与 $Y$ 是否独立；③ 求条件概率 $P(Y=1 \\mid X=1)$。",
+      "answer": [
+        { "b": "① 行求和得 $p_X$，列求和得 $p_Y$：", "text": "- $p_X(0) = 0.12 + 0.28 = \\mathbf{0.40}$，$p_X(1) = 0.18 + 0.42 = \\mathbf{0.60}$（行和 $= 1$）；\n- $p_Y(0) = 0.12 + 0.18 = \\mathbf{0.30}$，$p_Y(1) = 0.28 + 0.42 = \\mathbf{0.70}$（列和 $= 1$）。" },
+        { "b": "② 逐格核对乘积 $p_X(x) p_Y(y)$ 是否等于 $p(x,y)$：", "text": "$0.4\\times 0.3=0.12$、$0.4\\times 0.7=0.28$、$0.6\\times 0.3=0.18$、$0.6\\times 0.7=0.42$——四格全部精准命中！因此 $X$ 与 $Y$ **严格独立**！" },
+        { "b": "③ 求条件概率：", "text": "$P(Y=1 \\mid X=1) = \\frac{0.42}{0.60} = \\mathbf{0.70} = P(Y=1)$（再次印证独立：知道 $X=1$ 毫不改变 $Y$ 的分布）。" }
+      ],
+      "verify": "反例警醒：哪怕 $2\\times 2$ 表里有 3 格对上、只要有 **1 格**满足 $p(x,y) \\neq p_X(x)p_Y(y)$，就不独立！"
+    },
+    {
+      "type": "example",
+      "label": "例题 4（连续二维进阶 · 选读拔高）· 三角形支撑域求边际与独立性证伪",
+      "stem": "设 $(X, Y)$ 在三角形区域 $0 < x < y < 1$ 上均匀分布，联合密度为 $f_{X,Y}(x, y) = 2 I_{\\{0 < x < y < 1\\}}(x, y)$。① 验证总体积 $= 1$；② 求边际密度 $f_X(x)$ 与 $f_Y(y)$；③ 判断 $X, Y$ 是否独立。",
+      "answer": [
+        { "b": "① 几何验证总体积：", "text": "底面三角形是单位正方形对角线 $y=x$ 的左上半块，底面积 $= 1/2$，高度恒为 $2$，总体积 $= 2 \\times (1/2) = 1$。" },
+        { "b": "② 压扁投影（**核心难点：盯紧积分上下限！**）：", "text": "固定 $x \\in (0, 1)$ 时，$y$ 只能从斜线 $x$ 跑到顶边 $1$：$$f_X(x) = \\int_x^1 2\\,dy = 2(1 - x) \\quad (0 < x < 1)$$ 固定 $y \\in (0, 1)$ 时，$x$ 只能从左边 $0$ 跑到斜线 $y$：$$f_Y(y) = \\int_0^y 2\\,dx = 2y \\quad (0 < y < 1)$$" },
+        { "b": "③ 独立性证伪：", "text": "$f_X(x)f_Y(y) = 4y(1-x) \\neq 2$，且支撑域是三角形非矩形，故 **$X, Y$ 绝不独立**！" }
+      ],
+      "verify": "复核边际归一化：$\\int_0^1 2(1-x)\\,dx = 1$，$\\int_0^1 2y\\,dy = 1$，完全正确！"
+    },
+    {
+      "type": "example",
+      "label": "例题 5（一维连续函数变换速通）· 万能 CDF 法求 $Y = X^2$",
+      "stem": "设 $X \\sim \\text{Uniform}(0, 2)$（密度 $f_X(x) = \\frac{1}{2} I_{[0,2]}(x)$），令 $Y = X^2$。用**万能 CDF 法**（先求 $F_Y(y)=P(Y\\le y)$ 再求导）求出 $Y$ 的密度函数 $f_Y(y)$。",
+      "answer": [
+        { "b": "第一步：定新值域 $R_Y$：", "text": "当 $X \\in [0, 2]$ 时，$Y = X^2 \\in [0, 4]$。故 $y < 0$ 时 $F_Y(y) = 0$，$y > 4$ 时 $F_Y(y) = 1$。" },
+        { "b": "第二步：对 $y \\in [0, 4]$ 写 CDF 并反解 $X$：", "text": "因为 $X \\ge 0$，$X^2 \\le y \\iff 0 \\le X \\le \\sqrt{y}$：$$F_Y(y) = P(X^2 \\le y) = P(0 \\le X \\le \\sqrt{y}) = \\int_0^{\\sqrt{y}} \\frac{1}{2}\\,dx = \\frac{\\sqrt{y}}{2}$$" },
+        { "b": "第三步：对 $y$ 求导得密度（一秒出结果！）：", "text": "$$f_Y(y) = F_Y'(y) = \\frac{1}{4\\sqrt{y}} I_{(0, 4)}(y)$$" }
+      ],
+      "verify": "验算总面积：$\\int_0^4 \\frac{1}{4\\sqrt{y}}\\,dy = \\left[\\frac{\\sqrt{y}}{2}\\right]_0^4 = 1$！万能 CDF 法既不需要背 Jacobian 符号也不怕分段，遇到任意变换都能稳过！"
+    },
+    {
+      "type": "pitlist",
+      "label": "Week 3.3 高频失分坑",
+      "title": "连续期望与二维联合最易踩的 4 个坑",
+      "items": [
+        {
+          "title": "对 Cauchy 分布 $f(x)=\\frac{1}{\\pi(1+x^2)}$ 靠对称性宣称 $E[X]=0$",
+          "text": "对称性只能用在**绝对收敛**（如有限区间或指数衰减尾）的积分上；Cauchy 分布期望不存在！"
+        },
+        {
+          "title": "求 Pareto 分布方差时忘写或忘用收敛前提 $\\alpha > 2$",
+          "text": "反常积分在 $x \\to \\infty$ 时让 $x^{2-\\alpha} \\to 0$ 必须用到 $2 - \\alpha < 0$ 即 $\\alpha > 2$，卷面注明这一点直接体现严谨性。"
+        },
+        {
+          "title": "算三角形区域的边际密度时把积分限盲写成 $0$ 到 $1$",
+          "text": "必画 $xy$ 平面草图！固定 $x$ 画一条竖线，看它从哪条曲线进（下限）、从哪条曲线出（上限）。"
+        },
+        {
+          "title": "误把连续随机变量的变量变换写成直接代入 $f_Y(y) = f_X(\\sqrt{y})$",
+          "text": "漏了橡皮筋拉伸倍率 $|dx/dy| = \\frac{1}{2\\sqrt{y}}$！老老实实用**万能 CDF 法（先算 $P(Y\\le y)$ 再求导）**自动带上拉伸因子，永不漏项。"
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "本节闭卷自测（10 题）",
+      "title": "检验连续期望/方差、反常积分、联合分布与 CDF 变换",
+      "items": [
+        {
+          "q": "设 $X \\sim \\text{Uniform}(0, 6)$（密度 $f(x)=\\frac{1}{6}I_{[0,6]}(x)$），用积分算出 $E[X]$ 和 $\\operatorname{Var}(X)$，并记下一般公式 $\\text{Uniform}(a, b)$ 的均值与方差。",
+          "a": "$E[X]=\\int_0^6 \\frac{x}{6}\\,dx=\\mathbf{3}$；$E[X^2]=\\int_0^6 \\frac{x^2}{6}\\,dx=12 \\implies \\operatorname{Var}(X)=12-9=\\mathbf{3}$。一般结论：$E[X] = \\frac{a+b}{2}$，$\\operatorname{Var}(X) = \\frac{(b-a)^2}{12}$。"
+        },
+        {
+          "q": "设 $f_X(x) = 3x^2 I_{[0, 1]}(x)$，求 $E[X]$、$E[X^2]$ 和 $\\operatorname{Var}(X)$。",
+          "a": "$E[X]=\\int_0^1 3x^3\\,dx=\\mathbf{3/4}$；$E[X^2]=\\int_0^1 3x^4\\,dx=3/5$；$\\operatorname{Var}(X)=\\frac{3}{5}-\\frac{9}{16}=\\mathbf{3/80}$。"
+        },
+        {
+          "q": "设 $f_X(x) = \\frac{3}{2} x^2 I_{[-1, 1]}(x)$，不写积分直接说出 $E[X]$，再算 $\\operatorname{Var}(X)$。",
+          "a": "有限对称区间偶密度 $\\implies E[X] = \\mathbf{0}$；$\\operatorname{Var}(X) = E[X^2] = 2\\int_0^1 \\frac{3}{2}x^4\\,dx = \\mathbf{3/5}$。"
+        },
+        {
+          "q": "已知 $X \\sim \\text{Exp}(\\lambda)$，直接按定义积分写出其矩母函数 $m_X(s)$（及收敛条件 $s < \\lambda$）。",
+          "a": "$m_X(s) = \\int_0^\\infty \\lambda e^{-(\\lambda - s)x}\\,dx = \\mathbf{\\frac{\\lambda}{\\lambda - s}}$（要求 $s < \\lambda$）。"
+        },
+        {
+          "q": "设 Pareto 密度 $f(x) = 3 x^{-4} I_{[1, +\\infty)}(x)$（即 $M=1, \\alpha=3$），求 $E[X]$ 与 $\\operatorname{Var}(X)$。",
+          "a": "$E[X] = \\frac{3\\times 1}{3-1} = \\mathbf{3/2}$；$\\operatorname{Var}(X) = \\frac{3\\times 1^2}{(3-1)^2(3-2)} = \\mathbf{3/4}$。"
+        },
+        {
+          "q": "设 $f(x) = \\frac{1.5}{x^{2.5}} I_{[1, +\\infty)}(x)$（$\\alpha = 1.5$），问 $E[X]$ 存在吗？$\\operatorname{Var}(X)$ 存在吗？",
+          "a": "$E[X]$ **存在**（$\\alpha = 1.5 > 1$，值为 $3$）；$\\operatorname{Var}(X)$ **不存在**（因为 $\\alpha = 1.5 \\le 2$，二阶矩发散）。"
+        },
+        {
+          "q": "离散联合表 $p(0,0)=0.2, p(0,1)=0.3, p(1,0)=0.3, p(1,1)=0.2$，问 $X$ 与 $Y$ 独立吗？",
+          "a": "边际 $p_X(0)=0.5, p_Y(0)=0.5$，乘积 $0.25 \\neq p(0,0)=0.2$，故**不独立**！"
+        },
+        {
+          "q": "设联合密度 $f_{X,Y}(x,y) = 4xy I_{[0,1]\\times[0,1]}(x,y)$，问 $X, Y$ 是否独立？写出 $f_X(x)$。",
+          "a": "**独立**！矩形支撑域 $[0,1]^2$ 且 $4xy = (2x)(2y)$ 可分离，$f_X(x) = 2x I_{[0,1]}(x)$。"
+        },
+        {
+          "q": "若 $X \\sim \\text{Exp}(2)$，用万能 CDF 法求 $Y = 3X$ 的密度函数，它服从什么分布？",
+          "a": "$F_Y(y)=P(X\\le y/3)=1-e^{-2y/3}$，求导得 $f_Y(y)=\\frac{2}{3}e^{-\\frac{2}{3}y}I_{(0,+\\infty)}(y)$，即 **$\\text{Exp}(2/3)$**。"
+        },
+        {
+          "q": "已知独立随机变量 $X, Y$ 满足 $E[X]=3, E[Y]=-1$，求 $E[2X - 5Y + 4]$。",
+          "a": "由期望线性性：$2(3) - 5(-1) + 4 = 6 + 5 + 4 = \\mathbf{15}$。（注：期望线性性甚至不需要独立！）"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "一页速记",
+      "title": "带走 Week 3.3 五条铁律（期中前全套收官！）",
+      "items": [
+        "连续期望 $E[X]=\\int x f(x)\\,dx$ 必须先满足绝对收敛；有限对称偶密度可秒得 $E[X]=0$，Cauchy 分布期望不存在。",
+        "Pareto 幂律 $A M^\\alpha / x^{\\alpha+1}$：$A=\\alpha$，$\\alpha>1$ 期望存在，$\\alpha>2$ 方差存在且等于 $\\frac{\\alpha M^2}{(\\alpha-1)^2(\\alpha-2)}$。",
+        "二维联合三动作：压扁积分/求和得边际、竖切除以边际得条件、矩形支撑域+可分离判独立。",
+        "三角形支撑域 $0<x<y<1$ 上无论密度多简单都绝不独立，且边际积分限必画图定上下限。",
+        "连续随机变量函数变换牢记**万能 CDF 法**：先求 $F_Y(y)=P(g(X)\\le y)$ 再对 $y$ 求导，永不漏拉伸因子。"
+      ]
+    }
+  ]
+}

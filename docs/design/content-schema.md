@@ -23,7 +23,7 @@
 - `meta`（必填）：`{ title, titleEn?, dek?, minutes?, drills?, prereq? }`
 - `livingFigure`（可选 L3 插件）：`{ preset, insertAfterBlock?, label?, title?, ...params }`
   - 合法 `preset` 白名单：`euler` \| `orthogonal` \| `riemann` \| `prob-bayes` \| `prob-binom` \| `prob-normal`
-- `formulaAnatomy`（可选 L3 插件）：`{ insertAfterBlock?, label?, heading?, formula, tokens: [{ sym, name, role }] }`
+- `formulaAnatomy`（可选 L3 插件）：`{ insertAfterBlock?, label?, heading?, sub?, tokens: [{ type: "part", id, idx, sem: "in"|"op"|"out", roleLabel, latex, tag, title, desc, ex? } | { type: "op", text? | latex? }], peeks?: [{ label, kicker?, title, latex?, desc }] }`（至少 2 个 `type: "part"` 零件）
 - `blocks[]`（必填，非空数组）：仅允许以下 **15 种** `type`：
 
 | `type` | 必填字段 | 可选字段与教学用途 |
@@ -48,6 +48,7 @@
 1. **穿插低密度节奏**：每讲完 1–2 个核心块，立刻穿插一道 3 阶防剧透 `example`；每节配 8 道闭卷 `drill` 与精选 `glossary` / `memory`。
 2. **LaTeX 规范**：行内公式用 `$...$`（JSON 内反斜杠双写 `\\frac`）；正文里严禁出现孤立单个 `*`（乘号用 `\\times` 或 `×`），行内代码用反引号 `` `code` ``。
 3. **零廉价 Emoji**：所有文案禁止使用彩色 emoji（平台由统一 2px 线性 SVG 图标库接管）。
+4. **展示公式单行防横滚红线**：`formula.latex` / `latex2` 每条单行视觉宽度上限 **68 字符**（由 `verify-schema.mjs` 强制门禁）。凡包含 ≥2 个并列等式或条件大括号的长式，必须用 `\begin{gathered}` 或 `\begin{aligned}` 配合 `\\ ` 断成 2–3 行居中叠放，确保桌面端零公式横向滚动条。
 
 ---
 

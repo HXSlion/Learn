@@ -1,0 +1,391 @@
+{
+  "id": "final",
+  "title": "CS 201 · W3–W7 数据结构与期末手写实战冲刺",
+  "shortTitle": "W3–W7 期末手写冲刺",
+  "subtitle": "全覆盖 W3–W7 十三节核心数据结构与算法（递归/异常/Big-O/ArrayList/链表/栈队列/BST/堆/AVL/哈希表）：8 大核心考点墙、3 组高频易混三胞胎、10 道 10 秒速判、6 道站内从零手写 Java 代码 + Rubric 批改，错题直入双轨复盘台。",
+  "wallKicker": "W3–W7 期末核心数据结构考点墙（覆盖 3.1–7.2）",
+  "wallTitle": "递归与 Big-O → 动态数组与链表 → 栈队列 → BST/堆/AVL → 哈希表与选型：8 大必考核心",
+  "wallFormulaLabel": "只看关键代码",
+  "busterTitle": "期末最爱考混的「数据结构三胞胎」同屏拆雷",
+  "dtTitle": "看到一道数据结构选型/手写题卡壳？先走 2 步诊断",
+  "sprintSec": 10,
+  "wall": [
+    {
+      "sec": "3.1",
+      "name": "递归基例、防溢出二分与回溯 Unchoose",
+      "href": "w3/3.1/index.html",
+      "code": "if (lo > hi) return -1;\nint mid = lo + (hi - lo) / 2;\npath.add(x); explore(); path.remove(path.size()-1);",
+      "pit": "传 `n--` 爆栈；丢掉递归返回值；回溯忘了撤销 `remove`；重复调用 `fastPow(n/2)*fastPow(n/2)` 退化 $O(n)$。",
+      "sig": "写递归先写 Base Case + 确保规模严格缩小；共享路径必用 Choose → Explore → Unchoose。"
+    },
+    {
+      "sec": "3.2",
+      "name": "Checked vs Unchecked 异常与多 catch 顺序",
+      "href": "w3/3.2/index.html",
+      "code": "try (Scanner sc = new Scanner(f)) { ... }\ncatch (FileNotFoundException e) { ... }\ncatch (Exception e) { ... } finally { ... }",
+      "pit": "把 `catch (Exception)` 放在具体子类前面编译错；混淆 `throw` 与 `throws`；`RuntimeException` 当成 Checked。",
+      "sig": "子类 `catch` 在前、父类兜底在后；`finally` 必执行且绝不写 `return`。"
+    },
+    {
+      "sec": "3.3",
+      "name": "Big-O 嵌套求和与 4 大递归递推式",
+      "href": "w3/3.3/index.html",
+      "code": "// i=1,2,4..n 内层 j<i  -> O(n) 等比求和!\n// T(n)=T(n/2)+1         -> O(log n)\n// T(n)=2T(n/2)+n        -> O(n log n)",
+      "pit": "见两层循环无脑答 $O(n^2)$；忽略循环里 `s += ch` 或 `remove(0)` 隐藏的 $O(n)$；忘算递归调用栈空间。",
+      "sig": "等差 $O(n^2)$、倍增配 `j<i` 是 $O(n)$、调和步长 $O(n\\log n)$；不同输入规模留 $O(n+m)$。"
+    },
+    {
+      "sec": "4.2",
+      "name": "MyArrayList 2 倍扩容均摊 O(1) 与防 GC 泄漏",
+      "href": "w4/4.2/index.html",
+      "code": "if (size == data.length) data = Arrays.copyOf(data, size * 2);\nfor (int i = size; i > idx; i--) data[i] = data[i - 1];\ndata[--size] = null; // 防 Loitering 泄漏",
+      "pit": "固定增量 `+10` 扩容退化 $O(n^2)$；右移正序覆写；删元素忘清 `null`；`List<Integer>` 调 `remove(5)` 误按索引删。",
+      "sig": "插入边界 `idx > size`，删改边界 `idx >= size`；几何倍增换均摊 $O(1)$。"
+    },
+    {
+      "sec": "5.1",
+      "name": "链表「先连后断」、哨兵节点与三指针反转",
+      "href": "w5/5.1/index.html",
+      "code": "x.next = p.next; p.next = x; // 先连后断!\nNode next = cur.next; cur.next = prev;\nprev = cur; cur = next;",
+      "pit": "先改 `p.next` 丢掉后半链；单链表误以为尾删 $O(1)$；遍历写 `cur.next != null` 漏掉最后一个节点。",
+      "sig": "双哨兵消灭全部 `head == null` 特判；单链表删尾必升级双向链表才 $O(1)$。"
+    },
+    {
+      "sec": "5.3",
+      "name": "栈括号/后缀求值与循环数组队列展平扩容",
+      "href": "w5/5.3/index.html",
+      "code": "int b = st.pop(), a = st.pop(); st.push(a - b);\nint rear = (front + size) % data.length;\nnext[i] = data[(front + i) % data.length];",
+      "pit": "后缀减法/除法两个 `pop()` 顺序写反；循环队列扩容误用 `Arrays.copyOf` 劈断环绕数据；链表栈顶误放尾部。",
+      "sig": "循环队列扩容必按 `(front + i) % cap` 展平并置 `front = 0`；链表栈放头、队列尾入头出。"
+    },
+    {
+      "sec": "6.3",
+      "name": "BST 双子删后继、二叉堆 O(n) 建堆与 AVL 四旋",
+      "href": "w6/6.3/index.html",
+      "code": "// 0-based 堆: left=2i+1, right=2i+2, parent=(i-1)/2\n// AVL 右旋: x=y.left; y.left=x.right; x.right=y;\n//           updateH(y); updateH(x); // 先旧后新!",
+      "pit": "只查直接左右孩子误判 BST；堆 `siftDown` 忘判 `right < size` 或挑大孩子；AVL 旋转先更了新根高度。",
+      "sig": "AVL 四型口诀「三节点排序，中间值升顶」；原地升序堆排序先 Floyd $O(n)$ 建最大堆。"
+    },
+    {
+      "sec": "7.1",
+      "name": "哈希表防负取模、墓碑删除与 Rehash 重算",
+      "href": "w7/7.1/index.html",
+      "code": "int i = (key.hashCode() & 0x7fffffff) % buckets.length;\n// 线性探测删元素放 DELETED 墓碑\n// Rehash 逐个按 newCap 重算桶下标!",
+      "pit": "用 `Math.abs(hashCode())` 在 `Integer.MIN_VALUE` 仍为负；Rehash 错用 `Arrays.copyOf`；只重写 `equals` 忘 `hashCode`。",
+      "sig": "查重映射用 `HashMap`（均摊 $O(1)$），要有序/范围查询立刻换 `TreeMap`（$O(\\log n)$）。"
+    }
+  ],
+  "busterTabs": [
+    { "key": "lin", "label": "ArrayList / 双向链表 / 循环队列" },
+    { "key": "tree", "label": "普通 BST / 二叉堆 / AVL 树" },
+    { "key": "map", "label": "HashMap / TreeMap / PriorityQueue" }
+  ],
+  "busters": {
+    "lin": [
+      {
+        "title": "1. ArrayList（动态数组）",
+        "code": "get(i)       -> O(1)\nadd(e)       -> 均摊 O(1)\nadd/rem(0)   -> O(n) 整体移位",
+        "desc": "连续内存随机直达、CPU 缓存命中最高；尾部增删极快，头/中部增删代价高。",
+        "diff": "破局：随机索引读取 + 尾部追加为主的默认首选。"
+      },
+      {
+        "title": "2. 双向哨兵 LinkedList",
+        "code": "get(i)       -> O(n)\naddFirst/Last -> 严格 O(1)\nunlink(node) -> 严格 O(1)",
+        "desc": "靠 `prev/next` 节点散放堆上，零扩容抖动；已知节点指针时 $O(1)$ 摘除（如 LRU）。",
+        "diff": "破局：绝不用普通 `for (i) list.get(i)` 遍历它（会退化 $O(n^2)$）！"
+      },
+      {
+        "title": "3. 循环数组队列（ArrayDeque）",
+        "code": "enqueue -> (front+size)%cap 均摊 O(1)\ndequeue -> front=(front+1)%cap O(1)\nresize  -> 按逻辑顺序展平 front=0",
+        "desc": "把连续数组弯成圆环，兼具连续内存缓存优势与两端 $O(1)$ 增删！",
+        "diff": "破局：Java 做栈（LIFO）或队列（FIFO）时的官方头号推荐！"
+      }
+    ],
+    "tree": [
+      {
+        "title": "1. 普通 BST（二叉搜索树）",
+        "code": "左子树全 < 根 < 右子树全\n中序遍历 -> 严格升序\n最坏（有序插入）-> O(n) 斜链表!",
+        "desc": "动态维护全局左右大小序，代码最简，但没有任何防歪机制。",
+        "diff": "破局：删除双孩子节点必找右子树最小（中序后继）顶替。"
+      },
+      {
+        "title": "2. 二叉堆（Binary Heap）",
+        "code": "完全二叉树压入 0-based 数组\n父 <= 子（左右兄弟无大小序）\npeek O(1) · offer/poll O(log n) · 建堆 O(n)",
+        "desc": "只保证堆顶是全局极值，查任意值要 $O(n)$，但零指针且 Floyd 原地建堆只需 $O(n)$！",
+        "diff": "破局：只关心「动态拿当前最大/最小」时完胜平衡树。"
+      },
+      {
+        "title": "3. AVL 自平衡树",
+        "code": "|h(L) - h(R)| <= 1\nLL/RR 单旋 · LR/RL 双旋 (均为 O(1))\n查 / 插 / 删最坏严格 O(log n)!",
+        "desc": "给 BST 加高度平衡约束，斐波那契下界锁死树高恒为 $O(\\log n)$，彻底免疫退化。",
+        "diff": "破局：旋转后先更新旧根高度再更新新根高度；插入最多旋 1 次！"
+      }
+    ],
+    "map": [
+      {
+        "title": "1. HashMap<K, V>",
+        "code": "get/put/remove -> 均摊 O(1)\n最坏全冲突 -> O(n)\n无序 · 不支持范围查询",
+        "desc": "按 `hashCode()` 直达桶下标，精确键值查找与频次统计的绝对速度王者。",
+        "diff": "破局：自定义 Key 必成对重写 `equals` 与 `hashCode` 且字段不可变。"
+      },
+      {
+        "title": "2. TreeMap<K, V>",
+        "code": "get/put/remove -> 最坏 O(log n)\n按 Key 有序 · 支持 subMap([lo,hi])\nKey 须实现 Comparable/Comparator",
+        "desc": "底层自平衡搜索树（红黑树），天然有序且支持前驱后继与区间范围查询。",
+        "diff": "破局：需求只要出现「排序输出 / 区间查询 / 找最接近的键」立刻选它！"
+      },
+      {
+        "title": "3. PriorityQueue<E>",
+        "code": "peek()       -> O(1)\noffer/poll() -> O(log n)\ncontains(x)  -> O(n)",
+        "desc": "基于二叉最小堆实现，专攻 Top-K、事件调度、任务优先级队列（禁存 `null`）。",
+        "diff": "破局：切忌用 for-each 期望有序输出，必须反复 `poll()`！"
+      }
+    ]
+  },
+  "decisionTree": {
+    "root": {
+      "q": "第一步：这道期末考题的核心操作或瓶颈属于哪一类？",
+      "opts": [
+        { "label": "线性序列、首尾增删、括号/表达式、BFS 层序或 LRU 缓存", "next": "lin" },
+        { "label": "动态查找、去重、频次统计、排序/区间查询或 Top-K 极值", "next": "search" },
+        { "label": "分析一段循环/递归的 Big-O，或追踪异常 / 指针 / 旋转手画题", "next": "trace" }
+      ]
+    },
+    "lin": {
+      "q": "第二步：需要随机下标、受限两端，还是按 Key + 新旧顺序双 $O(1)$？",
+      "opts": [
+        { "label": "随机 `get(i)` + 尾插为主 → 选 `ArrayList`；LIFO/FIFO → 选 `ArrayDeque`", "res": { "tag": "线性数组与循环队列", "title": "连续内存均摊 O(1)，扩容记住几何倍增与循环展平", "tip": "数组删尾必置 `null` 防泄漏；括号匹配结尾查 `isEmpty()`；后缀先弹右操作数 `b`！" } },
+        { "label": "按 Key $O(1)$ 查 + 频繁挪头删尾（LRU 缓存）", "res": { "tag": "HashMap + 双向哨兵链表", "title": "HashMap 存 Key → Node 引用，双向链表 O(1) unlink + addFirst", "tip": "链表节点里必须同时存 `key` 和 `val`，否则淘汰尾节点时无法从 `HashMap` 移除！" } }
+      ]
+    },
+    "search": {
+      "q": "第二步：只需要精确查单点，还是需要动态极值 / 范围排序？",
+      "opts": [
+        { "label": "精确查重、两数之和、词频统计（不关心顺序）", "res": { "tag": "HashMap / HashSet", "title": "均摊 O(1) 速度之王（防负哈希用 & 0x7fffffff）", "tip": "Rehash 必须按新表长逐个重算桶下标；线性探测删元素放墓碑 DELETED！" } },
+        { "label": "只拿动态最大/最小值（Top-K、中位数、调度）", "res": { "tag": "PriorityQueue（二叉堆）", "title": "peek O(1)、offer/poll O(log n)、Floyd 建堆 O(n)", "tip": "找最大 Top-K 用大小 $k$ 的最小堆（$O(n\\log k)$）；流中位数用最大堆+最小堆！" } },
+        { "label": "要求最坏严格 $O(\\log n)$ + 按 Key 有序遍历或范围查询 `[lo, hi]`", "res": { "tag": "AVL / TreeMap / TreeSet", "title": "自平衡搜索树：中序严格有序，最坏稳保 O(log n)", "tip": "手画 AVL 旋转记死「三节点排序，中间值升顶」，写代码先更旧根再更新根高度！" } }
+      ]
+    },
+    "trace": {
+      "q": "第二步：是算复杂度还是查运行期/编译期 Bug？",
+      "opts": [
+        { "label": "算循环/递归 Big-O", "res": { "tag": "W3.3 Big-O 速算", "title": "穿透库函数看真实操作总和，别被两层循环外表欺骗", "tip": "倍增外层+`j<i` 是 $O(n)$；$2T(n/2)+n$ 是 $O(n\\log n)$；别忘算递归栈空间！" } },
+        { "label": "查异常处理或树/链表/哈希代码 Bug", "res": { "tag": "高频 5 大排雷清单", "title": "先查 Checked 声明/多 catch 序 → 指针先连后断 → 边界与置 null", "tip": "90% 隐藏 Bug 都落在：空表/越界、右移正序、丢返回值、忘写 `hashCode`。" } }
+      ]
+    }
+  },
+  "sprint": [
+    {
+      "id": "cs-f-sp-1",
+      "sec": "§3.3",
+      "prompt": "下面嵌套循环的最坏时间复杂度是？",
+      "code": "for (int i = 1; i < n; i *= 2) {\n  for (int j = 0; j < i; j++) {\n    sum++;\n  }\n}",
+      "opts": ["O(n log n)", "O(log n)", "O(n)", "O(n²)"],
+      "ansIdx": 2,
+      "exp": "内层执行次数为等比级数 $1 + 2 + 4 + \\dots + n < 2n$，总时间严格为 **$O(n)$**！"
+    },
+    {
+      "id": "cs-f-sp-2",
+      "sec": "§3.2",
+      "prompt": "下面 try-catch-finally 执行完毕后打印什么且返回几？",
+      "code": "try { System.out.print(\"A\"); return 1; }\nfinally { System.out.print(\"B\"); }",
+      "opts": ["打印 AB，返回 1", "打印 A，返回 1", "打印 BA，返回 1", "编译报错"],
+      "ansIdx": 0,
+      "exp": "`finally` 必在 `return 1` 真正离开方法之前执行，故依次打印 `AB` 并返回 `1`。"
+    },
+    {
+      "id": "cs-f-sp-3",
+      "sec": "§4.1",
+      "prompt": "执行下面代码后，`list` 的内容是？",
+      "code": "List<Integer> list = new ArrayList<>(List.of(10, 20, 30, 2));\nlist.remove(2);",
+      "opts": ["[10, 20, 30]", "[10, 30, 2]", "IndexOutOfBoundsException", "[10, 20, 2]"],
+      "ansIdx": 3,
+      "exp": "实参 `2` 是基本类型 `int`，匹配按索引删除 `remove(int index)`，删掉了下标 2 的 `30`，剩 `[10, 20, 2]`！"
+    },
+    {
+      "id": "cs-f-sp-4",
+      "sec": "§4.2",
+      "prompt": "动态数组满时采用「每次容量 +10」而非「× 2」，连续尾插 $n$ 个元素的总时间复杂度是？",
+      "code": "if (size == data.length) data = Arrays.copyOf(data, size + 10);",
+      "opts": ["O(n)", "O(n²)", "O(log n)", "O(n log n)"],
+      "ansIdx": 1,
+      "exp": "固定常量增量扩容的总搬家拷贝为等差级数 $10 + 20 + \\dots + n = \\Theta(n^2)$，均摊退化为 $O(n)$！"
+    },
+    {
+      "id": "cs-f-sp-5",
+      "sec": "§5.1",
+      "prompt": "带 `head` 和 `tail` 的**单向**链表，下面哪个操作最坏需要 $O(n)$？",
+      "code": "// 单链表节点只有 val 和 next，没有 prev",
+      "opts": ["removeLast() 尾删", "addFirst() 头插", "addLast() 尾插", "removeFirst() 头删"],
+      "ansIdx": 0,
+      "exp": "单链表删除尾节点必须找到倒数第二个节点改其 `next = null`，无法倒退只能从头扫 $O(n)$！"
+    },
+    {
+      "id": "cs-f-sp-6",
+      "sec": "§5.2",
+      "prompt": "后缀表达式（RPN）`10 4 2 / - 3 *` 的求值结果是？",
+      "code": "// 栈从左到右扫描：10, 4, 2, /, -, 3, *",
+      "opts": ["18", "-24", "24", "9"],
+      "ansIdx": 2,
+      "exp": "`4 / 2 = 2` → `10 - 2 = 8`（先弹右操作数 2，后弹左操作数 10！）→ `8 * 3 = 24`。"
+    },
+    {
+      "id": "cs-f-sp-7",
+      "sec": "§6.1",
+      "prompt": "对任意合法的二叉搜索树（BST）执行哪种遍历，输出序列必然严格升序？",
+      "code": "// 前序(根左右) / 中序(左根右) / 后序(左右根) / 层序(BFS)",
+      "opts": ["前序遍历", "中序遍历", "后序遍历", "层序遍历"],
+      "ansIdx": 1,
+      "exp": "BST 满足「左全 < 根 < 右全」，故中序遍历（左→根→右）必然吐出严格升序序列。"
+    },
+    {
+      "id": "cs-f-sp-8",
+      "sec": "§6.2",
+      "prompt": "用 Floyd 自底向上 `siftDown` 把含 $n$ 个元素的无序数组原地建成二叉堆，时间复杂度是？",
+      "code": "for (int i = n / 2 - 1; i >= 0; i--) siftDown(a, i, n);",
+      "opts": ["O(log n)", "O(n log n)", "O(n²)", "O(n)"],
+      "ansIdx": 3,
+      "exp": "半数底层节点为叶子下沉 0 步，总工作量 $\\sum \\frac{n}{2^{k+1}} k = O(n)$！"
+    },
+    {
+      "id": "cs-f-sp-9",
+      "sec": "§6.3",
+      "prompt": "向空 AVL 树依次插入 `10, 30, 20`，触发哪种旋转且旋完谁当新根？",
+      "code": "// 10 -> right:30 -> left:20（折线失衡）",
+      "opts": ["RL 双旋，新根 20", "RR 单左旋，新根 30", "LR 双旋，新根 20", "LL 单右旋，新根 10"],
+      "ansIdx": 0,
+      "exp": "形成右-左折线（RL 型）：先对 `30` 右旋拉直，再对 `10` 左旋，中间值 `20` 升顶当新根！"
+    },
+    {
+      "id": "cs-f-sp-10",
+      "sec": "§7.1",
+      "prompt": "开放定址线性探测哈希表删除元素时，为何不能直接把该槽置为 `null`？",
+      "code": "// table[4] = DELETED; // 而非 table[4] = null;",
+      "opts": ["会触发 NullPointerException", "会截断探测链导致后续冲突键查不到", "会让负载因子超过 1", "会破坏数组长度"],
+      "ansIdx": 1,
+      "exp": "线性探测查找遇 `null` 即提前终止，若把中间已删槽置 `null` 会导致顺移到后面的冲突键全部漏查，必须留墓碑 `DELETED`！"
+    }
+  ],
+  "coding": [
+    {
+      "id": "cs-f-code-1",
+      "sec": "§3.1",
+      "title": "递归二分查找（binarySearch · Helper + 防溢出中点）",
+      "prompt": "手写 `public static int binarySearch(int[] a, int target)`，在已升序排列的 `a` 中用**递归**查找 `target`（找到返回任意匹配下标，找不到返回 `-1`）。要求使用私有辅助方法、时间 $O(\\log n)$、防 `lo + hi` 溢出并处理 `null` / 空数组。",
+      "rubric": [
+        "公开方法先判 a == null || a.length == 0，再委托给 private helper(a, target, 0, a.length - 1)",
+        "Base Case 为 if (lo > hi) return -1;",
+        "中点用 lo + (hi - lo) / 2 防溢出，递归传 mid - 1 或 mid + 1 保证规模严格缩小",
+        "时间 O(log n) · 递归栈空间 O(log n)"
+      ],
+      "starter": "public static int binarySearch(int[] a, int target) {\n  // 1. 边界防御并调用 private helper\n\n}\n\nprivate static int helper(int[] a, int target, int lo, int hi) {\n  // 2. Base Case + 防溢出 mid + 严格缩界递归\n\n}",
+      "solution": "public static int binarySearch(int[] a, int target) {\n  if (a == null || a.length == 0) return -1;\n  return helper(a, target, 0, a.length - 1);\n}\n\nprivate static int helper(int[] a, int target, int lo, int hi) {\n  if (lo > hi) return -1;\n  int mid = lo + (hi - lo) / 2;\n  if (a[mid] == target) return mid;\n  if (target < a[mid]) return helper(a, target, lo, mid - 1);\n  return helper(a, target, mid + 1, hi);\n}",
+      "complexity": "时间 $O(\\log n)$，递归调用栈空间 $O(\\log n)$。"
+    },
+    {
+      "id": "cs-f-code-2",
+      "sec": "§4.2",
+      "title": "手写 MyArrayList.add(int index, E e) 与 remove(int index)",
+      "prompt": "已知类内有 `private E[] data;` 与 `private int size;`。补全 `add(int index, E e)`（满容量时 2 倍扩容）与 `remove(int index)`（返回被删元素并防 GC 内存泄漏），越界均抛 `IndexOutOfBoundsException`。",
+      "rubric": [
+        "区分两处越界条件：add 为 index < 0 || index > size，remove 为 index < 0 || index >= size",
+        "add 满容量时用 Arrays.copyOf(data, data.length * 2) 扩容，右移循环从右往左倒着搬",
+        "remove 左移循环从左往右顺着搬，先暂存旧值 old = data[index]",
+        "remove 末尾必写 data[--size] = null 防 GC 游离泄漏并返回 old"
+      ],
+      "starter": "public void add(int index, E e) {\n  // 1. 越界检查 (0..size) -> 扩容 -> 倒序右移 -> 写入与 size++\n\n}\n\npublic E remove(int index) {\n  // 2. 越界检查 (0..size-1) -> 暂存 old -> 正序左移 -> 尾槽置 null\n\n}",
+      "solution": "public void add(int index, E e) {\n  if (index < 0 || index > size) throw new IndexOutOfBoundsException(\"index=\" + index);\n  if (size == data.length) data = Arrays.copyOf(data, Math.max(1, data.length * 2));\n  for (int i = size; i > index; i--) {\n    data[i] = data[i - 1];\n  }\n  data[index] = e;\n  size++;\n}\n\npublic E remove(int index) {\n  if (index < 0 || index >= size) throw new IndexOutOfBoundsException(\"index=\" + index);\n  E old = data[index];\n  for (int i = index; i < size - 1; i++) {\n    data[i] = data[i + 1];\n  }\n  data[--size] = null;\n  return old;\n}",
+      "complexity": "中间插删最坏 $O(n)$；尾插 `index == size` 均摊 $O(1)$；尾删 `index == size - 1` 严格 $O(1)$。"
+    },
+    {
+      "id": "cs-f-code-3",
+      "sec": "§5.1",
+      "title": "原地反转单链表（reverse · 三指针 O(1) 空间）",
+      "prompt": "给定不带哨兵的单链表头节点 `Node<E> head`（含 `E val; Node<E> next;`），写出 `public static <E> Node<E> reverse(Node<E> head)` **原地**反转链表并返回新头节点。要求时间 $O(n)$、额外空间 $O(1)$。",
+      "rubric": [
+        "初始化 prev = null, cur = head，循环条件 while (cur != null)",
+        "严格遵守四步接力：先保存 next = cur.next，再 cur.next = prev，再推进 prev 和 cur",
+        "循环结束返回 prev（天然兼容空链表 null 与单节点链表）",
+        "时间 O(n) · 额外空间 O(1)"
+      ],
+      "starter": "public static <E> Node<E> reverse(Node<E> head) {\n  // 三指针 prev / cur / next 原地调转方向\n\n}",
+      "solution": "public static <E> Node<E> reverse(Node<E> head) {\n  Node<E> prev = null;\n  Node<E> cur = head;\n  while (cur != null) {\n    Node<E> next = cur.next;\n    cur.next = prev;\n    prev = cur;\n    cur = next;\n  }\n  return prev;\n}",
+      "complexity": "时间 $O(n)$，额外空间 $O(1)$。切忌漏存 `next` 导致断链！"
+    },
+    {
+      "id": "cs-f-code-4",
+      "sec": "§5.2",
+      "title": "栈实战：多类型括号匹配（isBalanced）",
+      "prompt": "用 `Deque<Character> stack = new ArrayDeque<>()` 手写 `public static boolean isBalanced(String s)`，校验 `()`, `[]`, `{}` 是否合法闭合（忽略其他字符）。正确拦截右括号过多、类型错位与左括号未闭 3 类非法输入。",
+      "rubric": [
+        "使用 ArrayDeque 作栈，遇左括号压栈（直接压期望右括号更简洁）",
+        "遇右括号先判 stack.isEmpty() 防空栈抛异常，再 pop() 比对类型",
+        "循环结束后必须返回 stack.isEmpty() 而非直接 return true",
+        "时间 O(n) · 空间 O(n)"
+      ],
+      "starter": "import java.util.*;\n\npublic static boolean isBalanced(String s) {\n  // 使用 Deque<Character> 完成多类型括号校验\n\n}",
+      "solution": "import java.util.*;\n\npublic static boolean isBalanced(String s) {\n  if (s == null) return true;\n  Deque<Character> st = new ArrayDeque<>();\n  for (int i = 0; i < s.length(); i++) {\n    char ch = s.charAt(i);\n    if (ch == '(') st.push(')');\n    else if (ch == '[') st.push(']');\n    else if (ch == '{') st.push('}');\n    else if (ch == ')' || ch == ']' || ch == '}') {\n      if (st.isEmpty() || st.pop() != ch) return false;\n    }\n  }\n  return st.isEmpty();\n}",
+      "complexity": "时间 $O(n)$，最坏空间 $O(n)$（全左括号时）。"
+    },
+    {
+      "id": "cs-f-code-5",
+      "sec": "§6.1",
+      "title": "BST 递归插入与合法性验证（insert + isValidBST）",
+      "prompt": "给定 `class Node { int val; Node left, right; Node(int v) { val = v; } }`，写出两个递归方法：① `Node insert(Node root, int key)`（重复键忽略，返回更新后的根）；② `boolean isValidBST(Node root)`（用 `(min, max)` 区间严格检验整棵树，不能只查直接左右孩子！）。",
+      "rubric": [
+        "insert 命中 null 时返回 new Node(key)，并将子调用结果写回 n.left / n.right，末行返回 n",
+        "isValidBST 委托给 private validate(Node n, Integer min, Integer max)",
+        "往左传 (min, n.val)，往右传 (n.val, max)，并用 <= min 或 >= max 判非法",
+        "时间复杂度：insert 为 O(h)，isValidBST 为 O(n)"
+      ],
+      "starter": "public static Node insert(Node n, int key) {\n  // 递归插入并回写子指针\n\n}\n\npublic static boolean isValidBST(Node root) {\n  // 携带 (min, max) 区间约束严格校验 BST\n\n}",
+      "solution": "public static Node insert(Node n, int key) {\n  if (n == null) return new Node(key);\n  if (key < n.val) n.left = insert(n.left, key);\n  else if (key > n.val) n.right = insert(n.right, key);\n  return n;\n}\n\npublic static boolean isValidBST(Node root) {\n  return validate(root, null, null);\n}\n\nprivate static boolean validate(Node n, Integer min, Integer max) {\n  if (n == null) return true;\n  if (min != null && n.val <= min) return false;\n  if (max != null && n.val >= max) return false;\n  return validate(n.left, min, n.val) && validate(n.right, n.val, max);\n}",
+      "complexity": "`insert` 时间 $O(h)$（平衡 $O(\\log n)$，斜树 $O(n)$）；`isValidBST` 精确访问每个节点一次，$O(n)$。"
+    },
+    {
+      "id": "cs-f-code-6",
+      "sec": "§7.1",
+      "title": "HashMap 提速实战：一遍扫描两数之和（twoSum · O(n)）",
+      "prompt": "给定 `int[] nums` 与 `int target`，用 `HashMap<Integer, Integer>` 实现**一遍扫描均摊 $O(n)$** 的 `twoSum(int[] nums, int target)`，返回两个不同下标 `new int[]{i, j}`（无解返回 `null`）。要求兼容重复元素如 `{3, 3}, target = 6` 且不把自己和自己配对。",
+      "rubric": [
+        "先判 nums == null，构造 Map<Integer, Integer> seen 存「数值 -> 下标」",
+        "遍历时先算 need = target - nums[i] 并查 seen.containsKey(need)",
+        "命中直接返回 new int[]{seen.get(need), i}；未命中才 put(nums[i], i) 防自配对",
+        "时间均摊 O(n) · 空间 O(n)"
+      ],
+      "starter": "import java.util.*;\n\npublic static int[] twoSum(int[] nums, int target) {\n  // 一遍扫描：先查补数再存入当前元素\n\n}",
+      "solution": "import java.util.*;\n\npublic static int[] twoSum(int[] nums, int target) {\n  if (nums == null) return null;\n  Map<Integer, Integer> seen = new HashMap<>();\n  for (int i = 0; i < nums.length; i++) {\n    int need = target - nums[i];\n    if (seen.containsKey(need)) {\n      return new int[]{ seen.get(need), i };\n    }\n    seen.put(nums[i], i);\n  }\n  return null;\n}",
+      "complexity": "时间均摊 **$O(n)$**，空间 $O(n)$，彻底消灭暴力双循环的 $O(n^2)$！"
+    }
+  ],
+  "defaultWeak": [
+    {
+      "id": "seed-cs-f1",
+      "sec": "§5.1",
+      "ans": "链表先连后断与三指针反转",
+      "reason": "高频失分点：插入先接后继再改前驱；反转牢记 next→cur.next→prev→cur。"
+    },
+    {
+      "id": "seed-cs-f2",
+      "sec": "§6.3",
+      "ans": "AVL 四型旋转与二叉堆下沉",
+      "reason": "树结构核心难点：AVL 旋转先更旧根高度再更新根；堆下沉必挑更小孩子且查 right < size。"
+    },
+    {
+      "id": "seed-cs-f3",
+      "sec": "§7.1",
+      "ans": "哈希防负压缩、墓碑删除与 Rehash",
+      "reason": "哈希表核心考点：用 & 0x7fffffff 防负下标，Rehash 必按新表长重算桶位。"
+    }
+  ],
+  "checks": [
+    { "id": "ck1", "text": "写递归已确认 Base Case 托底、规模严格缩小、不丢返回值且不写 `n--`" },
+    { "id": "ck2", "text": "多 `catch` 子类在前父类在后；`RuntimeException` 与 `Error` 属 Unchecked，其余 `Exception` 属 Checked" },
+    { "id": "ck3", "text": "分析 Big-O 已穿透库方法（`s += ch`、`remove(0)`），并记得递归调用栈空间" },
+    { "id": "ck4", "text": "`MyArrayList` 插入右移倒序、删除左移正序，且末尾必写 `data[--size] = null` 防泄漏" },
+    { "id": "ck5", "text": "链表插删「先连后断」；循环数组队列扩容按 `(front + i) % cap` 展平并置 `front = 0`" },
+    { "id": "ck6", "text": "后缀求值先弹右操作数 `b` 再弹左操作数 `a`；括号匹配结尾查 `stack.isEmpty()`" },
+    { "id": "ck7", "text": "BST 双子删除找右子树最小后继；0-based 二叉堆 `left=2i+1` 且 `siftDown` 必查 `right < size`" },
+    { "id": "ck8", "text": "AVL 旋转先更旧根再更新根高度；HashMap 压缩用 `& 0x7fffffff`，Rehash 逐个重算新桶下标" }
+  ]
+}

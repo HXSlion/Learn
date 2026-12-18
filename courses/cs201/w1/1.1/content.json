@@ -1,9 +1,9 @@
 {
   "meta": {
-    "title": "从 Python 到 Java：编译、类型系统与控制流",
-    "titleEn": "From Python to Java: Compilation, Types & Control Flow",
-    "minutes": 75,
-    "dek": "零 Java 基础起跑，用 Python 直觉做桥梁：拆解编译运行链路、静态类型与强转规则、控制流与方法签名。每讲完一小块立刻配一道防剧透代码例题消化。"
+    "title": "从 Python 到 Java：编译链路、静态类型与循环模式",
+    "titleEn": "From Python to Java: Compilation, Types, Control Flow & Loops",
+    "minutes": 95,
+    "dek": "零 Java 基础起跑，完整覆盖第一周前两讲核心：编译与运行分界、8 种基本类型与强转规则、控制流与嵌套循环模式、Scanner 输入陷阱，并配 5 道阶梯例题（含 2 道从零手写完整方法）。"
   },
   "blocks": [
     {
@@ -12,11 +12,21 @@
       "text": "Python 是「边读边跑、变量随手换壳」的动态语言；Java 是「先全盘体检编译、每个变量终身绑死类型、所有代码必须装进 `class`」的静态强类型语言。"
     },
     {
+      "type": "goals",
+      "label": "本节学完你能独立做到",
+      "items": [
+        "一眼分清 **编译期报错（`javac`）** 与 **运行期异常（JVM）**，不再把语法错和除零/越界混为一谈",
+        "心算任意混合表达式的结果：`int / int` 截断、`(int)` 强转、`char` 算术提升与 `+` 字符串左结合拼接",
+        "熟练写出 `for` / `while` / `do-while`、嵌套循环、`break` / `continue` 与 `Scanner` 交互读取代码",
+        "能脱离 Python 思维，**从零手写** `isPrime(int n)` 与数位反转等完整 Java 静态方法"
+      ]
+    },
+    {
       "type": "why",
       "label": "为什么 Java 写起来比 Python 啰嗦",
-      "title": "多写的那几行，换来的是编译期抓错与可控内存布局",
-      "text": "在 Python 里写 `x = 3`，下一行可以改成 `x = \"hi\"`，代价是类型错要等到运行到那一行才崩溃。Java 把体检搬到运行之前：先用 `javac` 编译成字节码（`.class`），只要类型对不上、少分号或漏返回值，**连跑都跑不起来**。\n\n也正因为编译器提前知道每个变量占几个字节、每个数组有多长，后面的链表、堆与哈希表才能讲清楚底层性能开销。",
-      "sub": "下面我们按「运行链路 → 第一行代码 → 立刻练一题 → 控制流与避坑 → 再练一题」的节奏推进，读完立刻动手。"
+      "title": "多写的那几行类型声明，换来的是编译期抓错与底层性能可控",
+      "text": "在 Python 里写 `x = 3`，下一行可以改成 `x = \"hi\"`，代价是类型错要等到运行到那一行才崩溃。Java 把体检搬到运行之前：先用 `javac` 编译成字节码（`.class`），只要类型对不上、少分号或非 `void` 方法漏返回值，**连跑都跑不起来**。\n\n也正因为编译器提前知道每个 `int` 占 4 字节、每个 `double` 占 8 字节，后面的数组、链表、堆与哈希表才能精确分析时间与内存开销。",
+      "sub": "本节按「编译链路 → 类型与表达式 → 控制流与循环模式 → Scanner 与 Math → 从零手写方法」五阶推进。"
     },
     {
       "type": "diagram",
@@ -39,7 +49,7 @@
           "col": 1,
           "row": 0,
           "tone": "accent",
-          "detail": "检查分号、括号、变量声明类型、方法返回类型。**不执行循环，也不检查数组越界或除零。**"
+          "detail": "检查分号、括号、变量声明类型、作用域与方法返回路径。**不执行循环，也不检查数组越界或整数除零。**"
         },
         {
           "id": "cls",
@@ -57,7 +67,7 @@
           "col": 3,
           "row": 0,
           "tone": "warn",
-          "detail": "寻找 `public static void main(String[] args)` 启动。除零、`NullPointerException`、下标越界都在这一步爆发。"
+          "detail": "寻找 `public static void main(String[] args)` 启动。整数除零（`ArithmeticException`）、空指针、下标越界都在这一步爆发。"
         }
       ],
       "edges": [
@@ -70,7 +80,7 @@
       "type": "code",
       "label": "第一行 Java · 双语对照",
       "title": "最小可运行程序 + 基本类型 + 方法声明",
-      "text": "点右上角切换 **Java ↔ Python 对照**，先建立体感：分号 `;`、花括号 `{}`、以及每个变量与方法前显式写明的类型。",
+      "text": "点右上角切换 **Java ↔ Python 对照**，先建立肌肉记忆：分号 `;`、花括号 `{}`、以及变量与方法前显式写明的类型。",
       "lang": "java",
       "langLabel": "Java",
       "highlightLines": [1, 2, 4, 11],
@@ -79,107 +89,182 @@
         "lang": "python",
         "label": "Python 对照",
         "code": "def add(a, b):\n    return a + b\n\nscore = 92\nratio = score / 100   # Python 的 / 永远返回 float\npassed = score >= 60\ngrade = 'A'           # Python 没有独立 char 类型\nprint(f\"{grade}: {ratio}, {passed}\")\nprint(\"sum =\", add(3, 5))",
-        "note": "4 个核心差别：① 语句结尾必带 `;`，代码块用 `{}`；② `int / int` 直接截断小数；③ 字符 `'A'` 单引号、字符串 `\"hi\"` 双引号；④ 方法形参与返回值必须写明类型（无返回写 `void`）。"
+        "note": "4 个核心差别：① 语句结尾必带 `;`，代码块用 `{}`；② `int / int` 直接向零截断；③ 字符 `'A'` 单引号、字符串 `\"hi\"` 双引号；④ 方法形参与返回值必须写明类型（无返回写 `void`）。"
       },
       "note": "拆解入口签名 `public static void main(String[] args)`：`public` 对外可见、`static` 不建对象也能启动、`void` 无返回值、`String[] args` 命令行参数数组。"
     },
     {
       "type": "glossary",
-      "label": "类型系统 4 条铁律",
-      "title": "写第一周代码前必须吃透的 4 条规则",
+      "label": "类型系统 5 条铁律",
+      "title": "写第一周代码前必须吃透的基础规则（同步至快闪）",
       "items": [
         {
           "term": "8 种基本类型（Primitive）",
           "prompt": "Java 的 8 种基本类型（Primitive）有哪些？核心 4 种分别存什么？",
-          "def": "整型 `byte / short / int / long`，浮点 `float / double`，布尔 `boolean`，字符 `char`。日常 95% 用 **`int / double / boolean / char`**。",
+          "def": "整型 `byte(1B) / short(2B) / int(4B) / long(8B)`，浮点 `float(4B) / double(8B)`，布尔 `boolean`，字符 `char(2B)`。日常 95% 用 **`int / double / boolean / char`**。",
           "warn": "`String` 是引用类而非基本类型；`boolean` 只认 `true / false`，不能拿 `0 / 1` 当真假。"
         },
         {
-          "term": "整数除法截断",
-          "prompt": "Java 里 `7 / 2` 和 `double x = 7 / 2;` 的结果分别是什么？",
-          "def": "两 `int` 相除直接**向零截断**：`7 / 2 == 3`。`double x = 7 / 2;` 先算出 `int` 的 `3`，再赋给 `double` 得 `3.0`。",
-          "warn": "想得小数，至少一边先转 `double`：`7 / 2.0` 或 `(double) 7 / 2`。"
+          "term": "整数除法截断与取模 `%`",
+          "prompt": "Java 里 `7 / 2`、`-7 / 2` 和 `double x = 7 / 2;` 的结果分别是什么？",
+          "def": "两 `int` 相除一律**向零截断**：`7 / 2 == 3`，`-7 / 2 == -3`（与 Python 向下取整成 `-4` 不同！）。`double x = 7 / 2;` 先算出 `int` 的 `3`，再赋给 `double` 得 `3.0`。",
+          "warn": "想得小数，至少一边先转 `double`：`7 / 2.0` 或 `(double) 7 / 2`；负数取模 `-7 % 2 == -1`（符号跟被除数走）。"
         },
         {
-          "term": "显式强转（Casting）",
+          "term": "自动提升与显式强转（Casting）",
           "prompt": "Java 里 `int → double` 和 `double → int` 哪个需要显式强转？强转会四舍五入吗？",
-          "def": "小转大自动（`int → double`）；大转小必须显式强转：`int k = (int) 3.9;`。",
-          "warn": "`(int) 3.9` 直接**砍掉小数**得 `3`，不四舍五入；不写强转直接编译报错。"
+          "def": "宽化自动（`char/int → long → double`）；窄化必须显式强转：`int k = (int) 3.9;`。",
+          "warn": "`(int) 3.9` 直接**砍掉小数**得 `3`，不四舍五入；`(int)` 优先级高于 `+`/`-`，`(int) 3.9 + 2.8` 只强转了 `3.9`！"
         },
         {
           "term": "短路求值（`&&` / `||`）",
           "prompt": "Java 里的逻辑与 `&&` 和逻辑或 `||` 为什么能防止除零或空指针？",
           "def": "`A && B` 遇 `A == false` 立刻跳过 `B`；`A || B` 遇 `A == true` 立刻跳过 `B`。",
-          "warn": "`if (n != 0 && sum / n > 60)` 安全；反过来写会在 `n == 0` 时抛运行期除零异常。"
+          "warn": "`if (n != 0 && sum / n > 60)` 安全；反过来写会在 `n == 0` 时抛运行期 `ArithmeticException`。"
+        },
+        {
+          "term": "`char` 与 ASCII/Unicode 运算",
+          "prompt": "Java 里 `'a' + 1` 和 `'5' - '0'` 分别返回什么类型和数值？",
+          "def": "`char` 参与算术运算时自动提升为 `int`：`'a'` 是 97，故 `'a' + 1 == 98`（`int`）；`'5' - '0' == 5`（字符转数字神技）。",
+          "warn": "想把 `98` 变回 `'b'` 必须显式强转 `(char)('a' + 1)`；`'A'` 是 65，大小写相差 32。"
         }
       ]
     },
     {
       "type": "example",
-      "label": "随堂消化例题 1 · 类型与拼接陷阱",
-      "stem": "下面 3 行 Java 代码分别输出什么？先在草稿纸上写下你的答案，再逐阶核对：",
+      "label": "例题 1（基础追踪）· 类型提升、截断与拼接陷阱",
+      "stem": "不运行编译器，在草稿纸上逐行推演下面 4 行代码分别输出什么：",
       "lang": "java",
-      "code": "double a = 9 / 2;\nSystem.out.println(\"A=\" + a + 1);\nSystem.out.println(1 + 2 + \"=\" + (1 + 2));\nSystem.out.println('a' + 1);",
+      "code": "double a = 9 / 2;\nSystem.out.println(\"A=\" + a + 1);\nSystem.out.println(1 + 2 + \"=\" + (1 + 2));\nSystem.out.println('a' + 1 + \"=\" + (char)('a' + 1));",
       "answer": [
-        { "b": "先盯住操作数类型与 `+` 的结合方向：", "text": "记住两条规则：`int / int` 先算整数再转 `double`；`+` 从左往右算，一旦碰到双引号字符串，后面全变拼接；单引号 `'a'` 是 `char`（整数 97）。" },
-        { "b": "逐行拆算：", "text": "第 1 行 `9 / 2` 先整除得 `4`，赋给 `double` 得 `4.0`，接着 `\"A=\" + 4.0` 得 `\"A=4.0\"`，再 `+ 1` 拼成 `\"A=4.01\"`；第 2 行左端 `1 + 2` 先算整数 `3`，拼 `\"=\"`，右端括号 `(1 + 2)` 先算 `3`；第 3 行 `'a'` 自动提升为 `int` 97 再加 1。" },
-        { "b": "完整输出：", "text": "依次输出 **`A=4.01`**、**`3=3`**、**`98`**。" }
+        { "b": "先盯住操作数类型与 `+` 的左结合方向：", "text": "`9 / 2` 两边都是 `int`；`+` 从左往右算，一旦碰到双引号字符串，后面全部变成字符串拼接；`'a'` 是 `char`（整数 97）。" },
+        { "b": "逐行拆算：", "text": "第 1 行 `9 / 2` 先整除得 `4`，赋给 `double` 得 `4.0`；第 2 行 `\"A=\" + 4.0` 得 `\"A=4.0\"`，再 `+ 1` 拼成 `\"A=4.01\"`；第 3 行左端 `1 + 2` 先算整数 `3`，拼 `\"=\"`，右端括号 `(1 + 2)` 先算 `3`；第 4 行 `'a' + 1` 先算 `int` 98，再拼 `\"=\"`，最后 `(char) 98` 是 `'b'`。" },
+        { "b": "完整输出：", "text": "依次输出 **`A=4.01`**、**`3=3`**、**`98=b`**。" }
       ],
-      "verify": "自检口诀：见到 `+` 就从左往右划括号；单引号 `'a'` 算数字、双引号 `\"a\"` 才是字符串。"
+      "verify": "自检口诀：见到 `+` 从左往右划括号；单引号 `'a'` 算数字、双引号 `\"a\"` 才是字符串。"
     },
     {
       "type": "table",
       "label": "Python → Java 速查表",
-      "title": "控制流与输入输出的 6 处核心差异",
+      "title": "控制流、循环与输入输出的 8 处核心差异",
       "head": ["场景", "Python 写法", "Java 写法", "闭卷高频坑"],
       "rows": [
-        ["逻辑运算", "`and` / `or` / `not`", "`&&` / `||` / `!`", "`if (...)` 必须小括号，条件必须是 `boolean`"],
-        ["幂运算", "`2 ** 3`", "`Math.pow(2, 3)`（返回 `double`）", "Java 无 `**`，`^` 是按位异或！"],
-        ["计数循环", "`for i in range(n):`", "`for (int i = 0; i < n; i++)`", "`i++` 先取值后加 1，`++i` 先加 1 后取值"],
-        ["多分支", "`if / elif / else`", "`if / else if / else` 或 `switch`", "`switch` 漏 `break;` 会一路穿透（fall-through）"],
-        ["输出", "`print(x)`", "`System.out.println(x);`", "`print` 不换行，`println` 换行"],
-        ["键盘读取", "`input()`", "`Scanner sc = new Scanner(System.in);`", "`nextInt()` 后接 `nextLine()` 需多读一次清掉换行符"]
+        ["逻辑运算", "`and` / `or` / `not`", "`&&` / `||` / `!`", "`if (...)` 必须小括号，条件严格是 `boolean`"],
+        ["幂与数学库", "`2 ** 3`, `abs(x)`", "`Math.pow(2, 3)`, `Math.abs(x)`", "Java 无 `**`，`^` 是按位异或！`Math.pow` 返回 `double`"],
+        ["计数循环", "`for i in range(n):`", "`for (int i = 0; i < n; i++)`", "`i` 的作用域只在循环体内；自增区分 `a++`（先取值后加 1）与 `++a`（先加 1 后取值）"],
+        ["条件循环", "`while cond:`", "`while (cond) { ... }`", "未知循环次数（如数位拆解/读入哨兵值）优先用 `while`"],
+        ["至少跑一次", "无原生语法", "`do { ... } while (cond);`", "末尾 `while (cond);` 必须带分号！常用于菜单/输入校验"],
+        ["多分支选择", "`if / elif / else`", "`if / else if / else` 或 `switch`", "`switch` 漏 `break;` 会一路穿透（fall-through）"],
+        ["循环跳转", "`break` / `continue`", "`break;` / `continue;`", "在嵌套循环里，`break` 只跳出**最内层**循环"],
+        ["键盘读取", "`input()`", "`Scanner sc = new Scanner(System.in);`", "`nextInt()` 不吃回车，后接 `nextLine()` 必须多读一次清缓冲"]
+      ]
+    },
+    {
+      "type": "why",
+      "label": "循环选型与嵌套模式",
+      "title": "什么时候用 for、什么时候用 while？嵌套循环怎么不写乱？",
+      "text": "写代码前先问自己一个问题：**循环开始前，我知道确切要跑几轮吗？**\n- **知道次数或按索引扫描** → 用 `for (int i = 0; i < n; i++)`（把初始化、边界、步进锁在一行，最不易死循环）。\n- **靠状态终止**（例如「一直除以 10 直到 `n == 0`」「一直读输入直到用户输入 `-1`」）→ 用 `while (cond)`。\n- **二维图案或两两配对** → 外层控制「行 `r`」或「第一个元素 `i`」，内层控制「列 `c`」或「第二个元素 `j`」。若两两无序配对（不重复），内层从 `j = i + 1` 起步！",
+      "sub": "顺便记住一个高频小技巧：`for` 里 `continue` 会照常执行步进 `i++`，而 `while` 里如果把 `i++` 写在 `continue` 后面就会立刻**死循环**！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（控制流追踪）· switch 穿透与嵌套循环计数",
+      "stem": "在草稿纸上追踪下面两段代码，写出精确输出值：",
+      "lang": "java",
+      "code": "// 片段 A\nint x = 2, total = 0;\nswitch (x) {\n  case 1: total += 10;\n  case 2: total += 20;\n  case 3: total += 30; break;\n  default: total += 40;\n}\nSystem.out.println(\"A=\" + total);\n\n// 片段 B\nint count = 0;\nfor (int i = 1; i <= 4; i++) {\n  for (int j = i + 1; j <= 4; j++) {\n    if ((i + j) % 2 == 0) continue;\n    count++;\n  }\n}\nSystem.out.println(\"B=\" + count);",
+      "answer": [
+        { "b": "先追踪片段 A（switch 穿透）：", "text": "`x = 2` 命中 `case 2`，`total` 变为 `20`；因没有 `break;`，继续穿透执行 `case 3`（`total` 变为 `50`），遇到 `break;` 跳出，跳过 `default`。" },
+        { "b": "再列表追踪片段 B（无序配对 `1 <= i < j <= 4`）：", "text": "所有满足 `i < j` 的配对共有 6 对：`(1,2), (1,3), (1,4), (2,3), (2,4), (3,4)`。其中和为偶数的被 `continue` 跳过：`(1,3)` 和 4、`(2,4)` 和 6；剩下 4 对 `(1,2), (1,4), (2,3), (3,4)` 和均为奇数，每次执行 `count++`。" },
+        { "b": "最终输出：", "text": "依次输出 **`A=50`** 与 **`B=4`**。" }
+      ],
+      "verify": "遇到嵌套循环追踪题，绝不要靠大脑硬背——在草稿纸上画一张 `(i, j)` 列表，30 秒零失误。"
+    },
+    {
+      "type": "code",
+      "label": "标准模板 · Scanner 输入与 Math 工具",
+      "title": "读入整数后紧接读整行字符串的安全模板",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [6, 7, 10],
+      "code": "import java.util.Scanner;\n\npublic class InputDemo {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    int age = sc.nextInt();     // 只读走数字，把回车 '\\n' 留在缓冲区！\n    sc.nextLine();              // 必加：吞掉残留回车\n    String name = sc.nextLine();\n\n    int dice = (int)(Math.random() * 6) + 1; // 生成 [1, 6] 随机整数\n    System.out.println(name + \" (\" + age + \") rolled \" + dice);\n  }\n}",
+      "note": "`Math.random()` 返回 `[0.0, 1.0)` 的 `double`。通用公式：生成 `[min, max]` 闭区间随机整数 = **`(int)(Math.random() * (max - min + 1)) + min`**（外层括号绝不能漏！）。"
+    },
+    {
+      "type": "example",
+      "label": "例题 3（Debug 排雷）· 编译期路径检查与 while 死循环",
+      "stem": "下面两段代码各自藏着一个经典隐患：① 片段 A 能否通过 `javac` 编译？② 片段 B 运行时会发生什么？如何修复？",
+      "lang": "java",
+      "code": "// 片段 A\npublic static int absVal(int n) {\n  if (n >= 0) return n;\n  else if (n < 0) return -n;\n}\n\n// 片段 B：想打印 1..5 中除 3 以外的数\nint i = 1;\nwhile (i <= 5) {\n  if (i == 3) continue;\n  System.out.print(i + \" \");\n  i++;\n}",
+      "answer": [
+        { "b": "用编译器视角审片段 A：", "text": "`javac` 只做语法控制流分析，**不会做数学证明**。它看到 `if ... else if ...` 缺少兜底 `else`，认为存在「两个条件都为假」的语法分支没有 `return`。" },
+        { "b": "逐行追踪片段 B：", "text": "`i = 1` 打印 `1` 后 `i` 变 `2`；`i = 2` 打印 `2` 后 `i` 变 `3`；当 `i = 3` 时命中 `continue;` 直接跳回 `while (i <= 5)`，跳过了底部的 `i++`！`i` 永远卡在 `3`，陷入**死循环（Infinite Loop）**！" },
+        { "b": "精确修复：", "text": "片段 A 编译报错（`missing return statement`），把 `else if (n < 0)` 改为 **`else`**；片段 B 打印 `1 2 ` 后死循环，在 `continue` 前加 `i++;` 或改用 **`for (int i = 1; i <= 5; i++)`**。" }
+      ],
+      "verify": "铁律：非 `void` 方法结尾永远有兜底 `else` 或末行 `return`；带步进变量的循环优先用 `for`，防止 `continue` 跳过更新。"
+    },
+    {
+      "type": "steps",
+      "label": "从零手写 Java 方法四步法",
+      "title": "Lab 与 Quiz 手写编程题的标准起手式",
+      "steps": [
+        { "b": "1. 钉死方法签名：", "text": "先确认修饰符（`public static`）、返回类型（`int`/`boolean`/`void`）、形参类型与名字。" },
+        { "b": "2. 先写边界防御（Guard Clause）：", "text": "输入为 `0`、负数、空串或最小值时应返回什么？在方法最开头先 `if (...) return ...;` 挡住。" },
+        { "b": "3. 选定循环不变量：", "text": "明确每跑完一轮循环，累加器 `sum`/`count`/`rev` 代表什么含义，确定终止条件与步进。" },
+        { "b": "4. 拿 3 个小样本手工干跑（Dry Run）：", "text": "挑「最小边界」「常规值」「反例」各代入走一遍，检查有无整除截断或差一错误（Off-by-one）。" }
       ]
     },
     {
       "type": "example",
-      "label": "随堂消化例题 2 · switch 穿透与编译期检查",
-      "stem": "判断下面两段代码：① 第一段输出什么？② 第二段能否通过 `javac` 编译？为什么？",
-      "lang": "java",
-      "code": "// 片段 A\nint x = 2, total = 0;\nswitch (x) {\n  case 1: total += 10;\n  case 2: total += 20;\n  case 3: total += 30; break;\n  default: total += 40;\n}\nSystem.out.println(total);\n\n// 片段 B\npublic static int absVal(int n) {\n  if (n >= 0) return n;\n  else if (n < 0) return -n;\n}",
+      "label": "例题 4（从零手写 1）· 质数判定 isPrime(int n)",
+      "stem": "按要求从零写出静态方法 `public static boolean isPrime(int n)`：当且仅当正整数 `n` 是质数时返回 `true`。要求正确处理 `n <= 1`、`n == 2`，并且循环只需试除到 $\\sqrt{n}$。",
       "answer": [
-        { "b": "先用两条铁律审题：", "text": "片段 A 盯 `switch` 命中后的每一行有没有 `break;`；片段 B 用 `javac` 静态视角看——编译器会不会自己算 `n >= 0` 和 `n < 0` 已经穷尽所有整数？" },
-        { "b": "逐步推演：", "text": "片段 A 从 `case 2` 命中进入，`total` 加 `20`，因无 `break` 穿透到 `case 3` 再加 `30`，遇 `break` 跳出得 `50`。片段 B 中 `javac` 看到 `if ... else if ...` 缺少兜底 `else`，认为存在「两个条件都为假」的语法分支没有 `return`！" },
-        { "b": "最终结论：", "text": "片段 A 输出 **`50`**；片段 B **编译失败（`missing return statement`）**，把 `else if (n < 0)` 改为 `else` 即可通过。" }
+        { "b": "先理边界与循环条件：", "text": "① `n <= 1`（含 0、1、负数）一律不是质数，直接 `return false;`；② 试除因子 `d` 从 `2` 开始，用 `d <= n / d`（等价于 `d * d <= n` 且能避免 `n` 接近 `Integer.MAX_VALUE` 时 `d * d` 溢出变负！）；③ 只要找到任意 `n % d == 0`，立刻 `return false;`；④ 循环结束都没找到因子，说明是质数，`return true;`。" },
+        { "b": "完整 Java 实现：", "text": "```java\npublic static boolean isPrime(int n) {\n  if (n <= 1) return false;\n  for (int d = 2; d <= n / d; d++) {\n    if (n % d == 0) return false;\n  }\n  return true;\n}\n```" },
+        { "b": "手工干跑验证 4 个关键点：", "text": "`n = 1` → 进边界返回 `false`；`n = 2` → `2 <= 2/2`（即 `2 <= 1`）为假，跳过循环返回 `true`；`n = 9` → `d = 3` 时 `3 <= 3` 命中 `9 % 3 == 0` 返回 `false`（如果错写成 `<` 就会把 9 误判为质数！）；`n = 17` → 检查 `d = 2, 3, 4` 均不整除，返回 `true`。" }
       ],
-      "verify": "记住：`javac` 只做语法路径分析，不做数学穷举证明。非 `void` 方法结尾最好始终有兜底 `else` 或末行 `return`。"
+      "verify": "高频坑：千万别把 `return true;` 写进 `for` 循环的 `else` 里！那样 `n = 9` 在 `d = 2` 时就会提前返回 `true`。"
+    },
+    {
+      "type": "example",
+      "label": "例题 5（从零手写 2）· 数位拆解：反转非负整数 reverseDigits(int n)",
+      "stem": "写一个静态方法 `public static int reverseDigits(int n)`（假设 `n >= 0`），把十进制数 `n` 的各位数字反转并返回（例如 `1205` 返回 `5021`，`1200` 返回 `21`，`0` 返回 `0`）。不允许转换成 `String`！",
+      "answer": [
+        { "b": "拆解 while 循环不变量：", "text": "不知道 `n` 有几位，用 `while (n > 0)`。每一轮：① 用 `int digit = n % 10;` 剥下最右一位；② 把它拼到结果末尾：`rev = rev * 10 + digit;`；③ 用 `n = n / 10;` 砍掉已处理的个位。" },
+        { "b": "完整 Java 实现：", "text": "```java\npublic static int reverseDigits(int n) {\n  int rev = 0;\n  while (n > 0) {\n    int digit = n % 10;\n    rev = rev * 10 + digit;\n    n /= 10;\n  }\n  return rev;\n}\n```" },
+        { "b": "代入 `n = 1205` 与 `n = 0` 干跑：", "text": "`1205` → 轮 1 `rev=5, n=120` → 轮 2 `rev=50, n=12` → 轮 3 `rev=502, n=1` → 轮 4 `rev=5021, n=0` 结束返回 `5021`；`n = 0` 不进循环直接返回 `0`，天然正确！" }
+      ],
+      "verify": "`% 10` 取个位 + `/ 10` 去个位 + `rev = rev * 10 + digit` 是 CS 201 面试与 Quiz 最经典的纯整数数位模板。"
     },
     {
       "type": "pitlist",
       "label": "高频避坑清单",
-      "title": "第一周最容易悄悄丢分的 4 个坑",
+      "title": "第一周最容易悄悄丢分的 5 个坑",
       "items": [
         {
           "title": "`int` 溢出不报错（不像 Python 无限精度整数）",
-          "text": "Java 的 `int` 上限约 $2.14 \\times 10^9$，再加 1 会静默回绕成负数 `-2147483648`。大整数必须用 `long` 并加后缀 `L`（如 `3000000000L`）。"
+          "text": "Java 的 `int` 上限约 $2.14 \\times 10^9$（`Integer.MAX_VALUE`），再加 1 会静默回绕成负数 `-2147483648`。大整数必须用 `long` 并加后缀 `L`（如 `3000000000L`）。"
         },
         {
-          "title": "把 `if (n)` 拿整数当布尔，或把 `==` 写成赋值 `=`",
-          "text": "Java 的 `if` 只接受 `boolean`，写 `if (n)` 直接编译失败，必须写 `if (n != 0)`。"
+          "title": "把 `if (n)` 拿整数当布尔，或把 `=` 写成比较",
+          "text": "Java 的 `if` 只接受 `boolean`，写 `if (n)` 或 `if (x = 5)` 直接编译失败；但若 `flag` 本身是 `boolean`，手滑写 `if (flag = true)` 会悄悄编译通过且恒为真，极其隐蔽！"
         },
         {
-          "title": "`for` 循环变量作用域只在循环体内",
-          "text": "`for (int i = 0; i < 5; i++) { ... }` 结束后，在循环外面访问 `i` 会编译报错 `cannot find symbol`。"
+          "title": "`for` 循环变量作用域只在循环体内，且切勿在 `for (...)` 后手滑加分号",
+          "text": "`for (int i = 0; i < 5; i++); { sum += i; }` 多了一个分号，循环体变成空语句，不仅逻辑全错，后面访问 `i` 还会编译报错！"
         },
         {
-          "title": "方法返回类型写了 `int` 却在某条分支漏写 `return`",
-          "text": "所有非 `void` 方法必须保证语法上每条路径都有 `return`。"
+          "title": "比较浮点数直接写 `0.1 + 0.2 == 0.3`",
+          "text": "`double` 采用二进制浮点近似，`0.1 + 0.2` 实际约为 `0.30000000000000004`。判断相等应写 `Math.abs(a - b) < 1e-9`。"
+        },
+        {
+          "title": "`(int) Math.random() * 6` 漏括号永远得 `0`",
+          "text": "强转 `(int)` 优先级高于乘号，会先把 `[0, 1)` 截断成 `0`，再乘 6 恒为 `0`。必须写 `(int)(Math.random() * 6)`。"
         }
       ]
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（8 题）",
+      "label": "本节闭卷自测（10 题）",
       "title": "先心算再翻答案，把不稳的直接盖章送进复盘台",
       "items": [
         {
@@ -189,6 +274,10 @@
         {
           "q": "执行 `double avg = (5 + 6) / 2;` 后 `avg` 是多少？如何改写才能得 `5.5`？",
           "a": "`avg` 是 **`5.0`**（先整除得 `5` 再转 `double`）。改为 `(5 + 6) / 2.0` 或 `(double)(5 + 6) / 2`。"
+        },
+        {
+          "q": "Java 里 `-7 / 2` 和 `-7 % 2` 分别等于多少？（注意与 Python 区别）",
+          "a": "`-7 / 2 == -3`（向零截断），`-7 % 2 == -1`（余数符号与被除数相同）。"
         },
         {
           "q": "输出什么？`int k = 2; switch (k) { case 1: System.out.print(1); case 2: System.out.print(2); case 3: System.out.print(3); break; default: System.out.print(4); }`",
@@ -203,16 +292,20 @@
           "a": "前者靠 `&&` 短路求值跳过右侧；后者在**运行期**抛出 `ArithmeticException`（编译能过）。"
         },
         {
-          "q": "表达式 `'A' + 1` 的类型和值是什么？（`'A'` 的 ASCII 码为 65）",
-          "a": "类型 **`int`**，值 **`66`**。想变回字符 `'B'` 需强转 `(char)('A' + 1)`。"
+          "q": "表达式 `'A' + 1` 和 `'7' - '0'` 的类型和值分别是什么？（`'A'` 的 ASCII 为 65）",
+          "a": "类型均为 **`int`**，值分别为 **`66`** 和 **`7`**。想变回 `'B'` 需强转 `(char)('A' + 1)`。"
         },
         {
           "q": "`int x = (int) 3.9 + (int) 2.8;` 与 `int y = (int) (3.9 + 2.8);` 分别等于多少？",
-          "a": "`x = 3 + 2 = 5`，`y = (int) 6.7 = 6`。强转直接向零截断，先强转再相加和先相加再强转结果不同！"
+          "a": "`x = 3 + 2 = 5`，`y = (int) 6.7 = 6`。强转直接向零截断，先强转再相加和先相加再强转结果不同。"
         },
         {
-          "q": "下列代码能否编译？`for (int i = 0; i < 3; i++) { } System.out.println(i);`",
-          "a": "**不能编译**。循环头里声明的 `i` 作用域仅限 `for` 循环体内，出循环即不可见。"
+          "q": "用 `Math.random()` 生成 `[10, 20]` 闭区间内的随机整数，完整表达式怎么写？",
+          "a": "**`(int)(Math.random() * 11) + 10`**（共 `20 - 10 + 1 = 11` 个整数，外层括号必不可少）。"
+        },
+        {
+          "q": "下列嵌套循环总共打印了多少个 `*`？`for (int i = 0; i < 4; i++) { for (int j = 0; j < 4; j++) { if (j == 2) break; System.out.print(\"*\"); } }`",
+          "a": "共 **`8` 个**。`break` 只跳出内层 `j` 循环（每轮外层 `i` 打印 `j = 0, 1` 共 2 个），外层 4 轮共 `4 × 2 = 8`。"
         }
       ]
     },
@@ -221,11 +314,11 @@
       "label": "一页速记",
       "title": "带走这五条 Java 起步铁律",
       "items": [
-        "编译（`javac` 查类型/语法/返回路径）与运行（JVM 查除零/空指针/越界）严格分家。",
-        "核心基本类型：`int / double / boolean / char`；`String` 是引用类，单引号字符、双引号字符串。",
-        "`int / int` 截断小数，`(int) 3.9` 直接砍小数；`int` 32 位静默溢出。",
-        "`+` 左结合遇字符串转拼接；`switch` 漏 `break` 会穿透；`if` 条件严格要求 `boolean`。",
-        "所有代码放进 `class`，方法写明返回类型并保证每条路径有 `return`。"
+        "编译（`javac` 查类型/语法/作用域/返回路径）与运行（JVM 查除零/空指针/越界）严格分家。",
+        "`int / int` 向零截断，`(int)` 直接砍小数；`+` 左结合遇字符串变拼接；`char` 算术自动提升为 `int`。",
+        "已知次数用 `for`，状态终止用 `while`，至少一次用 `do-while;`；嵌套循环 `break` 只跳最内层。",
+        "`Scanner` 的 `nextInt()` 后接 `nextLine()` 必吞回车；浮点比较用 `Math.abs(a - b) < 1e-9`。",
+        "手写方法四步：签名 → 边界 Guard → 循环不变量 → 3 组小数据干跑。"
       ]
     }
   ]

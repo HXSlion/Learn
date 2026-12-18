@@ -6,6 +6,7 @@
    ============================================================ */
 
 import katex from "katex";
+import { renderCodeLines } from "../plugins/code-block.mjs";
 
 export function createMathRenderer() {
   const badTex = [];
@@ -29,6 +30,10 @@ export function createMathRenderer() {
   const inline = (t = "") => {
     let out = String(t);
     const blocks = [];
+    out = out.replace(/```([a-zA-Z0-9_-]*)\r?\n([\s\S]*?)```/g, (_, lang, code) => {
+      blocks.push(`<pre class="cb-pre scaf-code"><code>${renderCodeLines(String(code).replace(/\r?\n$/, ""), lang || "java")}</code></pre>`);
+      return `\u0000B${blocks.length - 1}\u0000`;
+    });
     out = out.replace(/`([^`\n]+)`/g, (_, code) => {
       blocks.push(`<code class="ic">${escCode(code)}</code>`);
       return `\u0000B${blocks.length - 1}\u0000`;
@@ -188,6 +193,7 @@ export function createMathRenderer() {
           problems.push(`${where} 含控制字符 ${JSON.stringify(m[0])}（多半是 \\r/\\t 被当成转义吃掉了）: ...${v.slice(Math.max(0, i - 14), i + 14)}...`);
         }
         const prose = v
+          .replace(/```[\s\S]*?```/g, "")
           .replace(/`[^`\n]+`/g, "")
           .replace(/\$\$[\s\S]*?\$\$/g, "")
           .replace(/\$[^$]*\$/g, "")

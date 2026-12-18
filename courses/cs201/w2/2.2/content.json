@@ -1,204 +1,202 @@
 {
   "meta": {
-    "title": "继承、多态与接口：编译期类型 vs 运行期绑定",
-    "titleEn": "Inheritance, Polymorphism, Interfaces & Dynamic Dispatch",
-    "minutes": 90,
-    "dek": "CS 201 期中考试分水岭。通过无交叉继承架构图、动态绑定盲推器与两道防剧透代码例题，把「编译看左边，运行看右边」刻成条件反射。"
+    "title": "继承、构造链、多态与动态绑定深度实战",
+    "titleEn": "Inheritance, Constructor Chaining, Polymorphism & Dynamic Dispatch",
+    "minutes": 95,
+    "dek": "CS 201 期中考试绝对分水岭。彻底吃透 is-a vs has-a 选型、多层 super(...) 构造链、多态十字真言「编译看左，运行看右」、字段/static 隐藏反例与安全向下转型，并配 5 道阶梯例题（含 2 道从零手写完整多态体系）。"
   },
   "blocks": [
     {
       "type": "tip",
       "label": "一句话",
-      "text": "多态只记十字真言：**「编译看左边，运行看右边」**——`Animal a = new Dog();` 能否过编译看 `Animal` 有没有该方法，真正跑哪段代码看堆里 `new` 出来的 `Dog`。"
+      "text": "多态只记十字真言：**「编译看左边，运行看右边」**——`Animal a = new Dog();` 能否过编译看左侧声明类型 `Animal`，真正跑哪段实例方法看右侧堆里 `new` 出来的 `Dog`。"
+    },
+    {
+      "type": "goals",
+      "label": "本节学完你能独立做到",
+      "items": [
+        "准确追踪 3 层继承树（祖→父→子）的 **`super(...)` 构造链执行顺序**，不再漏写显式 `super` 报编译错",
+        "面对任意多态混编代码，10 秒内分清「编译期报错」「运行期动态派发」与「运行期 `ClassCastException`」",
+        "一眼识破期中两大反例陷阱：**同名实例字段不多态**、**`static` 方法不多态**",
+        "能从零手写完整继承多态体系（`Shape` 面积汇总、`Employee` 薪资复用 `super`）"
+      ]
     },
     {
       "type": "why",
-      "label": "为什么数据结构课非常看重接口与多态",
-      "title": "统一契约（Interface），才敢把不同底层实现无缝互换",
-      "text": "后面学到第 4–7 周，你会反复写 `List<String> list = new ArrayList<>();` 和 `List<String> list = new LinkedList<>();`——左边写统一接口，右边随时换底层实现，调用方代码一行不改。\n\n而闭卷考题最爱给几行继承代码问你三件事：**能不能过编译？跑父类还是子类？向下转型会不会抛 `ClassCastException`？**",
-      "sub": "先点下面的架构图理清 `extends` 与 `implements`，再用推演器和两道例题把判断流程练成肌肉记忆。"
-    },
-    {
-      "type": "diagram",
-      "label": "继承与接口架构图",
-      "title": "Java 单继承（extends）+ 多实现接口（implements）（点击节点看规则）",
-      "nodes": [
-        {
-          "id": "base",
-          "title": "abstract class Animal",
-          "sub": "protected name · speak()",
-          "col": 0,
-          "row": 0,
-          "tone": "plain",
-          "detail": "抽象类可含共享字段、已实现方法和 `abstract` 抽象方法，**不能直接 `new Animal()`**。Java 类只允许**单继承**（最多 `extends` 一个父类）。"
-        },
-        {
-          "id": "iface",
-          "title": "«interface» Trainable",
-          "sub": "void perform();",
-          "col": 2,
-          "row": 0,
-          "tone": "accent",
-          "detail": "接口定义「能做什么」的契约（方法默认 `public abstract`，不能被 `new`）。一个类可同时 `implements` **多个接口**。"
-        },
-        {
-          "id": "cat",
-          "title": "class Cat",
-          "sub": "@Override speak()",
-          "col": 0,
-          "row": 1,
-          "tone": "warn",
-          "detail": "只继承 `Animal` 未实现 `Trainable`。把实际指向 `Cat` 的 `Animal` 引用强转成 `(Dog)`，运行期必抛 `ClassCastException`！"
-        },
-        {
-          "id": "dog",
-          "title": "class Dog",
-          "sub": "@Override speak() · fetch()",
-          "col": 1,
-          "row": 1,
-          "tone": "plain",
-          "detail": "同时 `extends Animal` 且 `implements Trainable`：必须实现双方全部抽象方法，并可新增专属方法 `fetch()`。"
-        }
-      ],
-      "edges": [
-        { "from": "cat", "to": "base", "label": "extends" },
-        { "from": "dog", "to": "base", "label": "extends" },
-        { "from": "dog", "to": "iface", "label": "implements", "style": "dashed" }
-      ]
+      "label": "什么时候该继承，什么时候千万别继承？",
+      "title": "先用「is-a 替换测试」防乱继承，再用多态消灭成堆的 if-else",
+      "text": "很多新手看到 `Car` 需要 `Engine` 的功能，就想写 `class Car extends Engine`——这是灾难设计！判断继承的唯一标准是 **is-a（里氏替换）**：任何需要父类对象的地方，塞进一个子类对象是否完全合理？`Dog is-a Animal` 成立，`Car has-a Engine` 只能用组合。\n\n一旦 `is-a` 成立，多态的威力就爆发了：你可以把 `Circle`、`Rectangle`、`Triangle` 全放进一个 `Shape[]` 数组里，用一行 `for (Shape s : shapes) total += s.area();` 统一调度——以后新增 `Hexagon` 时，汇总代码**一行都不用改**！",
+      "sub": "闭卷考试最爱把「构造链 + 多态派发 + 强转异常 + 字段隐藏」混在一起考，下面逐一拆透。"
     },
     {
       "type": "code",
       "label": "继承与 super 构造链 · 双语对照",
-      "title": "子类构造器首行必须先调 super(...) 初始化父类",
+      "title": "子类构造器首行必先初始化父类，重写方法必加 @Override",
       "lang": "java",
       "langLabel": "Java",
-      "highlightLines": [4, 11, 14, 15],
-      "code": "public abstract class Animal {\n  protected String name;\n  public Animal(String name) {\n    this.name = name;\n  }\n  public abstract String speak();\n}\n\npublic class Dog extends Animal {\n  public Dog(String name) {\n    super(name);          // 必须是子类构造器的第一行！\n  }\n\n  @Override\n  public String speak() {\n    return name + \": Woof\";\n  }\n  public void fetch() { System.out.println(\"fetch!\"); }\n}",
+      "highlightLines": [3, 11, 12, 15, 22],
+      "code": "public class Animal {\n  protected String name;\n  public Animal(String name) {\n    this.name = name;\n  }\n  public String speak() { return name + \": ...\"; }\n}\n\npublic class Dog extends Animal {\n  private String breed;\n  public Dog(String name, String breed) {\n    super(name);          // 必须是第一行！父类无无参构造器时不可省略\n    this.breed = breed;\n  }\n  @Override\n  public String speak() {\n    return name + \" (\" + breed + \"): Woof\";\n  }\n  public void fetch() { System.out.println(\"fetch!\"); }\n}\n// 多态数组统一调度：\nAnimal[] zoo = { new Dog(\"Max\", \"Corgi\"), new Animal(\"Ghost\") };",
       "compare": {
         "lang": "python",
         "label": "Python 对照",
-        "code": "class Animal:\n    def __init__(self, name):\n        self.name = name\n    def speak(self):\n        raise NotImplementedError\n\nclass Dog(Animal):\n    def __init__(self, name):\n        super().__init__(name)\n    def speak(self):\n        return f\"{self.name}: Woof\"\n    def fetch(self):\n        print(\"fetch!\")"
+        "code": "class Animal:\n    def __init__(self, name):\n        self.name = name\n    def speak(self):\n        return f\"{self.name}: ...\"\n\nclass Dog(Animal):\n    def __init__(self, name, breed):\n        super().__init__(name)\n        self.breed = breed\n    def speak(self):\n        return f\"{self.name} ({self.breed}): Woof\""
       },
-      "note": "重写父类方法务必加 **`@Override`**：一旦拼错方法名或写错参数类型，编译器立刻报红提醒。"
+      "note": "Java 规则：子类构造器首行若既没写 `super(...)` 也没写 `this(...)`，编译器自动塞入 `super();`。若父类只写了带参构造器（无无参版本），直接编译失败！"
+    },
+    {
+      "type": "example",
+      "label": "例题 1（构造链追踪）· 三层继承树的构造器执行顺序",
+      "stem": "追踪下面代码，写出 `new C(5);` 执行后在控制台打印的**完整 3 行输出**（从上到下顺序）：",
+      "lang": "java",
+      "code": "class A {\n  A() { System.out.println(\"A0\"); }\n  A(int x) { System.out.println(\"A:\" + x); }\n}\nclass B extends A {\n  B(int x) {\n    super(x * 2);\n    System.out.println(\"B:\" + x);\n  }\n}\nclass C extends B {\n  C(int x) {\n    super(x + 1);\n    System.out.println(\"C:\" + x);\n  }\n}\n// 调用：new C(5);",
+      "answer": [
+        { "b": "按「先上行找祖宗，再自顶向下打印」追踪：", "text": "`new C(5)` 先执行首行 `super(6)` 进入 `B(6)`；`B(6)` 先执行首行 `super(12)` 进入 `A(12)`；`A(12)` 打印 **`A:12`** 并返回！" },
+        { "b": "逐层回退执行剩余语句：", "text": "回到 `B(6)` 打印 **`B:6`** 并返回；最后回到 `C(5)` 打印 **`C:5`**。" },
+        { "b": "完整输出：", "text": "依次打印 **`A:12`** → **`B:6`** → **`C:5`**（永远是父类骨架先建好，子类扩展后建好！）。" }
+      ],
+      "verify": "试想：如果把 `B(int x)` 里的 `super(x * 2);` 删掉，会输出什么？答：编译器自动补 `super();` 调用 `A()`，第一行变成 `A0`！"
     },
     {
       "type": "trace",
       "label": "多态动态绑定推演 · 期中必考",
       "title": "编译看左边、运行看右边：向上转型、动态派发与安全向下转型",
       "lang": "java",
-      "code": "Animal a = new Dog(\"Max\");\nSystem.out.println(a.speak());\n// a.fetch();  <-- 编译报错！Animal 里没定义 fetch\nif (a instanceof Dog) {\n  Dog d = (Dog) a;\n  d.fetch();\n}",
+      "code": "Animal a = new Dog(\"Max\", \"Corgi\");\nSystem.out.println(a.speak());\n// a.fetch();  <-- 编译报错！Animal 里没定义 fetch\nif (a instanceof Dog) {\n  Dog d = (Dog) a;\n  d.fetch();\n}",
       "steps": [
         {
           "line": 1,
-          "explain": "**向上转型**自动合法：`a` 的编译期声明类型是 `Animal`，但堆上对象 `#01` 的运行期真实类型是 `Dog`。",
+          "explain": "**向上转型**自动合法：`a` 的编译期声明类型是 `Animal`，堆上对象 `#01` 的运行期真实类型是 `Dog`。",
           "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01", "changed": true }] }],
-          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\"", "changed": true }],
+          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"", "changed": true }],
           "output": ""
         },
         {
           "line": 2,
-          "explain": "① 编译看左：`Animal` 声明了 `speak()`，过编译！② 运行看右：`#01` 真实是 `Dog`，执行 `Dog.speak()`，输出 `Max: Woof`。",
+          "explain": "① 编译看左：`Animal` 声明了 `speak()`，过编译！② 运行看右：`#01` 真实是 `Dog`，动态派发到 `Dog.speak()`。",
           "predict": "`a` 声明为 `Animal`，堆里是 `Dog`。`a.speak()` 编译能过吗？运行谁的版本？",
           "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }] }],
-          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\"" }],
-          "output": "Max: Woof"
+          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
+          "output": "Max (Corgi): Woof"
         },
         {
           "line": 3,
           "explain": "取消注释 `a.fetch()` 会**直接编译失败**：编译器只看左边 `Animal`，`Animal` 没有 `fetch()`。",
-          "predict": "堆里 `#01` 明明就是一只 `Dog`，为什么直接调 `a.fetch()` 却连编译都过不了？",
+          "predict": "堆里 `#01` 明明就是 `Dog`，为什么 `a.fetch()` 却连编译都过不了？",
           "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }] }],
-          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\"" }],
-          "output": "Max: Woof"
+          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
+          "output": "Max (Corgi): Woof"
         },
         {
           "line": 5,
           "explain": "先用 `instanceof` 确认 `#01` 真是 `Dog`，再显式向下转型 `Dog d = (Dog) a;`（不新建对象，`d` 与 `a` 指向同一 `#01`）。",
           "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }, { "name": "d (声明: Dog)", "val": "ref → #01", "changed": true }] }],
-          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\"" }],
-          "output": "Max: Woof"
+          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
+          "output": "Max (Corgi): Woof"
         },
         {
           "line": 6,
           "explain": "`d` 的声明类型是 `Dog`，编译放行 `d.fetch()`，输出 `fetch!`。",
           "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }, { "name": "d (声明: Dog)", "val": "ref → #01" }] }],
-          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\"" }],
-          "output": "Max: Woof\nfetch!"
+          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
+          "output": "Max (Corgi): Woof\nfetch!"
         }
       ]
     },
     {
       "type": "example",
-      "label": "随堂消化例题 1 · 编译报错 vs 运行异常 vs 动态派发",
-      "stem": "假设 `Dog`、`Cat` 均继承 `Animal` 且各自重写了 `speak()`，仅 `Dog` 有 `fetch()`。逐行判断以下 4 行代码的结果（正常输出 / 编译错 / 运行期异常）：",
+      "label": "例题 2（期中必考四连判）· 编译报错 vs 动态派发 vs ClassCastException",
+      "stem": "假设 `Dog`、`Cat` 均继承 `Animal` 且各自重写了 `speak()`，仅 `Dog` 有 `fetch()`。逐行判定以下 5 行代码的结果（正常输出 / 编译错 / 运行期异常）：",
       "lang": "java",
-      "code": "Animal[] zoo = { new Dog(\"Max\"), new Cat(\"Mimi\") };\nSystem.out.println(zoo[1].speak()); // 行 1\n// zoo[0].fetch();                  // 行 2\nDog d1 = (Dog) zoo[0];              // 行 3\nDog d2 = (Dog) zoo[1];              // 行 4",
+      "code": "Animal[] zoo = { new Dog(\"Max\", \"Corgi\"), new Cat(\"Mimi\") };\nSystem.out.println(zoo[1].speak()); // 行 1\n// zoo[0].fetch();                  // 行 2\nDog d1 = (Dog) zoo[0];              // 行 3\nDog d2 = (Dog) zoo[1];              // 行 4\n// Cat c = (Cat) new Dog(\"A\",\"B\");  // 行 5",
       "answer": [
-        { "b": "用两步口诀过滤每一行：", "text": "先看左边静态类型（`zoo[i]` 声明为 `Animal`）决定能不能过 `javac`；过编译后再看堆里真实对象（`zoo[0]` 是 `Dog`，`zoo[1]` 是 `Cat`）。" },
-        { "b": "逐行判定：", "text": "**行 1**：`Animal` 有 `speak()` 过编译，运行看右边 `Cat` 输出猫叫。**行 2**：左边 `Animal` 没 `fetch()`，**编译报错**！**行 3**：强制把 `Animal` 转 `Dog` 过编译，且运行期 `zoo[0]` 真是 `Dog`，安全通过。**行 4**：强转语法过编译，但运行期 `zoo[1]` 实际是 `Cat`，抛出 **`ClassCastException`**！" },
-        { "b": "安全写法：", "text": "行 3、4 向下转型前永远包一层 `if (zoo[i] instanceof Dog)`。" }
+        { "b": "按「先查编译期静态类型，再查运行期堆对象」判定：", "text": "**行 1**：`zoo[1]` 声明为 `Animal`（有 `speak()` 过编译），堆里是 `Cat` → 正常输出猫叫。**行 2**：`zoo[0]` 声明为 `Animal`（无 `fetch()`）→ **编译报错**！" },
+        { "b": "区分三种强转（行 3 / 行 4 / 行 5）：", "text": "**行 3**：`Animal` 到 `Dog` 有继承关系过编译，堆里真是 `Dog` → 安全通过。**行 4**：`Animal` 到 `Dog` 过编译，但运行期 `zoo[1]` 是 `Cat` → 抛 **`ClassCastException`**！**行 5**：`Dog` 和 `Cat` 毫无父子继承关系，编译器当场就能判定绝无可能 → 直接**编译报错**！" },
+        { "b": "安全惯用法：", "text": "行 3、4 向下转型前永远包一层 `if (zoo[i] instanceof Dog)`（注意：`null instanceof Dog` 安全返回 `false`，不抛异常）。" }
       ],
-      "verify": "这就是期中考试最经典的多态四连问：把「编译错」和「ClassCastException」区分清楚，直接稳拿满分。"
+      "verify": "超级干货：行 4（父转子，运行期崩）与行 5（兄弟互转，编译期崩）的区别，是区分 A 和 A+ 的经典考点！"
     },
     {
       "type": "table",
-      "label": "易混概念终极对照",
-      "title": "重写 vs 重载 · 抽象类 vs 接口",
-      "head": ["对比项", "前者", "后者", "闭卷秒判要点"],
+      "label": "三大易混机制总对照",
+      "title": "重写（Override）vs 重载（Overload）vs 隐藏（Hiding）",
+      "head": ["对比维度", "方法重写 Override", "方法重载 Overload", "字段 / static 隐藏 Hiding"],
       "rows": [
-        ["**重写 Override vs 重载 Overload**", "父子类之间，**方法名与参数列表完全相同**（运行期动态绑定）", "同一类内，**方法名相同但参数列表不同**（编译期静态决定）", "只改返回类型、参数列表不变 → **非法，直接编译报错**"],
-        ["**抽象类 abstract class vs 接口 interface**", "表达「**is-a**」，可存实例字段与构造器，单继承 `extends`", "表达「**can-do**」，无实例字段无构造器，可多实现 `implements`", "两者都不能直接 `new`，但都可做左边多态引用类型"],
-        ["**字段 / static vs 普通实例方法**", "字段与 `static` 方法**不走多态**，编译期直接按左边声明类型绑定", "普通非静态实例方法走**运行期动态派发**", "看到 `Parent p = new Child();` 先分清访问的是字段还是实例方法"]
+        ["发生位置", "父子类之间", "同一类内（或父子类参数不同）", "父子类出现同名字段或同名 `static` 方法"],
+        ["方法签名", "**方法名与参数列表完全相同**", "方法名相同，**参数列表必须不同**", "同名字段或同签名 `static` 方法"],
+        ["绑定时机", "**运行期动态绑定**（看右边真实对象）", "**编译期静态绑定**（看实参声明类型）", "**编译期静态绑定**（看左边声明类型）"],
+        ["高频雷区", "访问权限不能比父类更窄（如 `public` 不可改 `private`）", "仅改返回类型直接编译报错", "`Parent p = new Child(); p.x` 读的是 `Parent.x`！"]
       ]
     },
     {
       "type": "example",
-      "label": "随堂消化例题 2 · 字段不走多态 & equals 签名大坑",
-      "stem": "看下面两段经典期中陷阱代码，预测输出结果：",
+      "label": "例题 3（反例 Debug）· 字段不走多态、static 隐藏与重载伪装",
+      "stem": "看下面这段极易全军覆没的期中压轴追踪题，写出 4 项输出：",
       "lang": "java",
-      "code": "// 片段 A：同名字段 + 重写方法\nclass P { int x = 1; int getX() { return x; } }\nclass C extends P { int x = 2; @Override int getX() { return x; } }\nP obj = new C();\nSystem.out.println(obj.x + \" \" + obj.getX());\n\n// 片段 B：写错签名的 equals\nclass Tag {\n  int id;\n  Tag(int id) { this.id = id; }\n  public boolean equals(Tag other) { return this.id == other.id; }\n}\nObject a = new Tag(7), b = new Tag(7);\nSystem.out.println(a.equals(b));",
+      "code": "class P {\n  int x = 1;\n  static String tag() { return \"P-static\"; }\n  int getX() { return x; }\n  void ping(P other) { System.out.print(\"P(P) \"); }\n}\nclass C extends P {\n  int x = 2;\n  static String tag() { return \"C-static\"; }\n  @Override int getX() { return x; }\n  void ping(C other) { System.out.print(\"C(C) \"); } // 注意参数类型!\n}\n// main 中：\nP obj = new C();\nSystem.out.println(obj.x + \" \" + obj.getX() + \" \" + obj.tag());\nobj.ping(obj);",
       "answer": [
-        { "b": "先用两条反例铁律检查：", "text": "片段 A 中 `obj.x` 是字段、`obj.getX()` 是实例方法；片段 B 中 `equals(Tag)` 参数写的是 `Tag` 还是 `Object`？" },
-        { "b": "逐步拆解：", "text": "片段 A：`obj.x` 是字段**不多态**，看左边 `P` 得 `1`；`obj.getX()` 是实例方法走动态绑定，运行右边 `C.getX()` 返回 `C` 自己的 `x` 即 `2`！片段 B：`equals(Tag)` 只是**重载**，没有重写 `Object.equals(Object)`，因此通过 `Object` 引用调用 `a.equals(b)` 走的仍是 `Object` 默认的地址比较 `==`，返回 `false`！" },
-        { "b": "最终输出：", "text": "片段 A 输出 **`1 2`**；片段 B 输出 **`false`**（把签名改为 `@Override public boolean equals(Object o)` 才会返回 `true`）。" }
+        { "b": "逐项套用对照表：", "text": "① `obj.x` 是**实例字段**，不走多态看左边 `P` → **`1`**；② `obj.getX()` 是**重写实例方法**，运行看右边 `C`，`C.getX()` 返回 `C` 自己的 `x` → **`2`**；③ `obj.tag()` 是 **`static` 方法**，不走多态看左边 `P` → **`P-static`**！" },
+        { "b": "最隐蔽的第 4 项 `obj.ping(obj)`：", "text": "`C` 里的 `ping(C)` 与 `P` 里的 `ping(P)` **参数类型不同，只是重载不是重写**！且 `obj` 编译期类型是 `P`，所以匹配并运行 `P.ping(P)`，打印 **`P(P)`**！" },
+        { "b": "最终输出：", "text": "第一行 **`1 2 P-static`**，第二行 **`P(P) `**。" }
       ],
-      "verify": "养成肌肉记忆：凡打算重写父类或 `Object` 方法，必须顺手写上 `@Override` 让编译器帮你抓错！"
+      "verify": "这就是为什么重写父类方法 100% 要加 `@Override`——如果给 `void ping(C other)` 加了 `@Override`，编译器会立刻报红救你一命！"
+    },
+    {
+      "type": "example",
+      "label": "例题 4（从零手写体系 1）· 几何图形多态体系（Shape / Circle / Rectangle）",
+      "stem": "从零设计一套支持多态求总面积的图形体系（预告下节 §2.3 详讲的 `abstract`：标为 `abstract` 的方法只写签名不写方法体，强迫每个具体子类自己实现，且含抽象方法的类须标 `abstract class` 不能直接 `new`）：① 抽象父类 `Shape`（含 `private String color`、构造器、`getColor()` 与 `public abstract double area()`）；② 子类 `Circle`（半径 `r`）与 `Rectangle`（宽 `w`、高 `h`）；③ 静态多态汇总方法 `public static double totalArea(Shape[] shapes)`（忽略 `null` 槽）。",
+      "answer": [
+        { "b": "设计要点：", "text": "`Shape` 不知道通用图形的面积怎么算，故把 `area()` 标为 `abstract`（迫使每个具体子类必须提供实现），同时把共享的 `color` 字段和构造器放在父类复用。" },
+        { "b": "完整 Java 实现：", "text": "```java\npublic abstract class Shape {\n  private String color;\n  public Shape(String color) { this.color = color; }\n  public String getColor() { return color; }\n  public abstract double area();\n}\n\npublic class Circle extends Shape {\n  private double r;\n  public Circle(String color, double r) {\n    super(color);\n    this.r = Math.max(0, r);\n  }\n  @Override public double area() { return Math.PI * r * r; }\n}\n\npublic class Rectangle extends Shape {\n  private double w, h;\n  public Rectangle(String color, double w, double h) {\n    super(color);\n    this.w = Math.max(0, w);\n    this.h = Math.max(0, h);\n  }\n  @Override public double area() { return w * h; }\n}\n\npublic static double totalArea(Shape[] shapes) {\n  if (shapes == null) return 0.0;\n  double sum = 0.0;\n  for (Shape s : shapes) {\n    if (s != null) sum += s.area(); // 动态绑定到 Circle 或 Rectangle\n  }\n  return sum;\n}\n```" },
+        { "b": "开闭原则检验：", "text": "调用 `totalArea(new Shape[]{ new Circle(\"red\", 2), new Rectangle(\"blue\", 3, 4) })`，循环内完全不需要任何 `if (s instanceof Circle)`，这就是多态的真正价值！" }
+      ],
+      "verify": "记住：父类写成 `abstract` 后不能 `new Shape(\"red\")`，但完全可以写 `Shape[] shapes` 和 `Shape s = new Circle(...)`！"
+    },
+    {
+      "type": "example",
+      "label": "例题 5（从零手写体系 2）· 用 super 复用父类逻辑：Employee → CommissionEmployee",
+      "stem": "已有父类 `Employee`（含 `private String name`, `private double baseSalary`, 构造器 `Employee(String name, double baseSalary)`, `public double computePay()` 返回 `baseSalary`, `public String toString()` 返回 `name + \": $\" + computePay()`）。从零写出子类 `CommissionEmployee extends Employee`：新增 `sales` 与 `rate`（0..1），重写 `computePay()` 为「底薪 + 提成」，并重写 `toString()` 在父类结果后追加 `\" (commission)\"`。",
+      "answer": [
+        { "b": "避免复制粘贴父类逻辑的技巧：`super.method()`", "text": "因为 `baseSalary` 在父类里是 `private`，子类不能直接写 `baseSalary + sales * rate`！正确姿势是通过 **`super.computePay()`** 拿到父类底薪，并在 `toString()` 里调用 **`super.toString()`**（注意：千万别在重写方法里直接调 `computePay()` 不加 `super.`，否则会无限递归爆 `StackOverflowError`！）。" },
+        { "b": "完整 Java 实现：", "text": "```java\npublic class CommissionEmployee extends Employee {\n  private double sales;\n  private double rate;\n\n  public CommissionEmployee(String name, double baseSalary, double sales, double rate) {\n    super(name, baseSalary);\n    this.sales = Math.max(0, sales);\n    this.rate = Math.max(0, Math.min(1, rate));\n  }\n\n  @Override\n  public double computePay() {\n    return super.computePay() + sales * rate;\n  }\n\n  @Override\n  public String toString() {\n    return super.toString() + \" (commission)\";\n  }\n}\n```" },
+        { "b": "隐藏考点追踪：", "text": "注意父类 `Employee.toString()` 里调用了 `computePay()`——当子类通过 `super.toString()` 进去时，`this` 仍是 `CommissionEmployee`，所以里面调到的 `computePay()` 依然走动态绑定，自动算出含提成的总薪资！" }
+      ],
+      "verify": "记住两处 `super` 用法：`super(...)` 必须在子类构造器首行；`super.foo()` 可在子类普通方法中任意位置调用父类原实现。"
     },
     {
       "type": "glossary",
-      "label": "继承与多态必背铁律",
-      "title": "第 2 周后段 4 条闭卷核心概念（自动同步至记忆快闪）",
+      "label": "继承与多态 4 条闭卷铁律",
+      "title": "第 2 周中段核心规则（自动同步至快闪）",
       "items": [
         {
           "term": "多态派发铁律（编译看左，运行看右）",
           "prompt": "面对 `Parent p = new Child(); p.foo();`，编译期检查谁？运行期执行谁的实例方法？",
           "def": "**编译期**看左边声明类型 `Parent` 是否有 `foo()`；**运行期**按堆里真实对象 `Child` 动态派发。",
-          "warn": "反例：字段与 `static` 方法不参与多态，编译期直接按左边绑定。"
-        },
-        {
-          "term": "重写（Overriding）vs 重载（Overloading）",
-          "prompt": "Java 中方法重写（Override）与方法重载（Overload）的判定条件和绑定时机有何不同？",
-          "def": "重写发生在父子类、**同名同参**、运行期动态绑定；重载发生在同类、**同名异参**、编译期静态绑定。",
-          "warn": "只改返回类型不改参数列表直接编译报错。"
+          "warn": "反例：实例字段与 `static` 方法不参与多态，编译期直接按左边声明类型绑定。"
         },
         {
           "term": "`super(...)` 构造链规则",
           "prompt": "Java 子类构造器里没写 `super(...)` 时编译器会自动补什么？什么情况会导致编译失败？",
           "def": "编译器在子类构造器首行隐式插 `super();`。若**父类只有带参构造器**而子类不显式写 `super(实参)`，直接编译失败。",
-          "warn": "`super(...)` 与 `this(...)` 都须占第一行，不能同处一个构造器。"
+          "warn": "`super(...)` 与 `this(...)` 都须占首行，不能同时出现在同一个构造器里。"
         },
         {
-          "term": "`Object` 根类与 `.equals(Object)` 签名",
-          "prompt": "Java 所有类默认继承哪个根类？正确重写 `.equals` 的方法签名必须怎么写？",
-          "def": "所有类默认 `extends Object`。正确重写相等性的签名必须是 **`public boolean equals(Object o)`**。",
-          "warn": "写成 `equals(Student o)` 是重载而非重写，放进 `ArrayList.contains()` 时失效。"
+          "term": "`instanceof` 与向下转型",
+          "prompt": "何时发生 `ClassCastException`？`null instanceof Dog` 返回什么？",
+          "def": "父类型引用强转为子类型在编译期放行；若运行期堆对象不是该子类型（或其子类），抛 `ClassCastException`。`null instanceof 任意类型` 安全返回 `false`。",
+          "warn": "无继承关系的两个兄弟类（如 `Cat` 与 `Dog`）直接强转是**编译报错**，走不到运行期。"
+        },
+        {
+          "term": "重写访问权限与 `final` 方法/类",
+          "prompt": "子类重写父类方法时可以把 `public` 改成 `private` 吗？`final class` 和 `final` 方法的作用是什么？",
+          "def": "重写只能保持或**放宽**访问权限（不能变窄，如 `protected → public` 合法，`public → private` 编译报错）。`final` 方法禁止子类重写，`final class`（如 `String`）禁止被继承。",
+          "warn": "子类无法直接读写父类的 `private` 字段，须经父类 `protected`/`public` 方法或构造器间接操作。"
         }
       ]
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（8 题）",
-      "title": "继承、多态、接口与构造链综合追踪",
+      "label": "本节闭卷自测（10 题）",
+      "title": "构造链、多态派发、字段隐藏与转型综合训练",
       "items": [
         {
           "q": "`class A { void f() { print(\"A\"); } }`，`class B extends A { @Override void f() { print(\"B\"); } void g() { print(\"G\"); } }`。`A x = new B(); x.f();` 输出什么？`x.g();` 呢？",
@@ -206,31 +204,39 @@
         },
         {
           "q": "承上题，`A y = new A(); B z = (B) y;` 是编译错还是运行期异常？什么异常？",
-          "a": "运行期异常 **`ClassCastException`**（语法允许强转，运行期实际对象是 `A` 不是 `B`）。"
+          "a": "运行期异常 **`ClassCastException`**（语法允许向下强转，运行期实际对象是 `A` 非 `B`）。"
         },
         {
           "q": "父类 `Person` 只定义了 `public Person(String name)`。子类 `Student extends Person` 写 `public Student(int id) { this.id = id; }` 能否编译？",
           "a": "**不能编译**。隐式插入的 `super();` 找不到父类无参构造器，首行必须显式 `super(...)`。"
         },
         {
-          "q": "`class Point` 写了 `public boolean equals(Point p)`（非 `Object`），则 `Object o1 = new Point(1,2); Object o2 = new Point(1,2); o1.equals(o2)` 返回什么？",
-          "a": "返回 **`false`**。那是重载而非重写 `Object.equals(Object)`，仍走了地址比较。"
-        },
-        {
-          "q": "以下哪两句**不能**编译？① `Animal a = new Dog();` ② `Trainable t = new Dog();` ③ `Animal a = new Animal();`（`abstract`） ④ `Trainable t = new Trainable();`",
-          "a": "**③ 和 ④ 不能编译**。抽象类与接口不能直接 `new`，但可作为多态引用类型。"
-        },
-        {
-          "q": "同一类里写 `int sum(int a, int b)` 和 `double sum(int a, int b)` 合法吗？",
-          "a": "**不合法，编译报错**。重载必须参数列表不同，仅改返回类型非法。"
-        },
-        {
           "q": "父类有 `static void hi() { print(\"P\"); }`，子类也有 `static void hi() { print(\"C\"); }`。执行 `Parent p = new Child(); p.hi();` 输出什么？",
           "a": "输出 **`P`**！`static` 方法不参与多态，编译期直接按左边声明类型 `Parent` 绑定。"
         },
         {
-          "q": "一个具体类 `SmartDog` 能不能同时 `extends Animal, Robot`？能不能同时 `implements Trainable, Comparable<SmartDog>`？",
-          "a": "**不能同时 `extends` 两个类**（Java 单继承）；**可以同时 `implements` 多个接口**。"
+          "q": "父类有 `int k = 10;`，子类声明同名 `int k = 20;`。执行 `Parent p = new Child(); System.out.println(p.k);` 输出什么？",
+          "a": "输出 **`10`**！字段隐藏不走多态，编译期按左侧声明类型 `Parent` 访问。"
+        },
+        {
+          "q": "假设 `Dog` 和 `Cat` 都继承 `Animal`。`Animal a = null;` 时，`a instanceof Dog` 返回什么？会抛 NPE 吗？",
+          "a": "返回 **`false`**，**绝不抛 NPE**。"
+        },
+        {
+          "q": "如果子类在重写方法 `computePay()` 里把 `super.computePay()` 错写成 `computePay()`，运行会发生什么？",
+          "a": "方法无限递归调用自身，栈帧撑爆抛出 **`StackOverflowError`**！"
+        },
+        {
+          "q": "父类有 `public void run()`，子类想重写成 `private void run()`，能否通过编译？",
+          "a": "**不能编译**。重写方法不能缩小访问权限（破坏里氏替换原则）。"
+        },
+        {
+          "q": "能写 `class MyString extends String` 来扩展 Java 的 `String` 类吗？为什么？",
+          "a": "**不能，编译报错**。`java.lang.String` 被声明为 `final class`，禁止任何类继承。"
+        },
+        {
+          "q": "设计「`Stack` 栈内部用一个 `ArrayList` 存元素」，应该让 `Stack extends ArrayList` 还是把 `ArrayList` 作为 `private` 字段组合进去？为什么？",
+          "a": "**组合（`has-a`）**！如果继承 `ArrayList`，外部就能调用 `add(0, x)` 或 `remove(middle)` 破坏栈「后进先出」的不变量。"
         }
       ]
     },
@@ -239,11 +245,11 @@
       "label": "一页速记",
       "title": "带走这五条继承与多态铁律",
       "items": [
-        "多态十字真言：**编译看左边（声明类型），运行看右边（真实对象）**；字段与 `static` 不多态。",
-        "子类构造器首行必走父类构造链：父类无无参构造器时，必须显式 `super(...)`。",
-        "重写同名同参动态绑定，必加 `@Override`；重载同名异参编译决定，只改返回类型非法。",
-        "类单继承 `extends`、接口可多实现 `implements`；抽象类与接口不能 `new`，可作多态父类型。",
-        "向下转型前先判 `instanceof` 防 `ClassCastException`；重写相等性签名必须 `equals(Object o)`。"
+        "仅在严格满足 `is-a` 时使用继承；否则一律优先组合（`has-a`）。",
+        "构造链永远自顶向下：子类首行必走 `super(...)`，父类无无参构造器时不可省略。",
+        "多态十字真言：**编译看左、运行看右**；唯独字段与 `static` 方法永远看左！",
+        "兄弟类互转编译错，父转子错真实类型抛 `ClassCastException`，强转前必判 `instanceof`。",
+        "重写方法必加 `@Override`、不可缩小权限；复用父类实现必加 `super.` 防递归爆栈。"
       ]
     }
   ]
