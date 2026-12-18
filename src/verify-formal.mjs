@@ -618,6 +618,68 @@ for (let i = 0; i < 20; i++) {
   }
 }
 
+// INV-6 概率分布画布数学守恒律（Binomial PMF 归一 + Normal CDF 对称/单调 + Bayes 独立性不变量）
+function lgammaCheck(z) {
+  const g = 7;
+  const p = [
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+    771.32342877765313, -176.61502916214059, 12.507343278686905,
+    -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
+  ];
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgammaCheck(1 - z);
+  z -= 1;
+  let x = p[0];
+  for (let i = 1; i < g + 2; i++) x += p[i] / (z + i);
+  const t = z + g + 0.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+function binomPMFCheck(n, p, k) {
+  if (k < 0 || k > n) return 0;
+  if (p <= 0) return k === 0 ? 1 : 0;
+  if (p >= 1) return k === n ? 1 : 0;
+  return Math.exp(lgammaCheck(n + 1) - lgammaCheck(k + 1) - lgammaCheck(n - k + 1) + k * Math.log(p) + (n - k) * Math.log(1 - p));
+}
+function normCDFCheck(z) {
+  const sgn = z < 0 ? -1 : 1;
+  const x = Math.abs(z) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * x);
+  const erf = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-x * x);
+  return 0.5 * (1 + sgn * erf);
+}
+for (const n of [1, 2, 5, 10, 20, 40, 60]) {
+  for (const p of [0.01, 0.05, 0.2, 0.5, 0.85, 0.99]) {
+    let sum = 0;
+    let mean = 0;
+    for (let k = 0; k <= n; k++) {
+      const v = binomPMFCheck(n, p, k);
+      assert(Number.isFinite(v) && v >= 0 && v <= 1, `INV-6 BinomPMF 越界: n=${n},p=${p},k=${k},v=${v}`);
+      sum += v;
+      mean += k * v;
+    }
+    assert(Math.abs(sum - 1) < 1e-9, `INV-6 BinomPMF 归一违背: n=${n},p=${p},sum=${sum}`);
+    assert(Math.abs(mean - n * p) < 1e-7, `INV-6 Binom 期望偏离 np: n=${n},p=${p},mean=${mean}`);
+    mathChecks++;
+  }
+}
+let prevPhi = -1;
+for (let z = -4.0; z <= 4.001; z += 0.1) {
+  const phi = normCDFCheck(z);
+  const sym = normCDFCheck(-z) + phi;
+  assert(Number.isFinite(phi) && phi >= 0 && phi <= 1, `INV-6 NormalCDF 越界: z=${z},phi=${phi}`);
+  assert(phi >= prevPhi - 1e-12, `INV-6 NormalCDF 违背单调性: z=${z}`);
+  assert(Math.abs(sym - 1) < 1e-9, `INV-6 NormalCDF 对称违背: z=${z},sum=${sym}`);
+  prevPhi = phi;
+  mathChecks++;
+}
+assert(Math.abs(normCDFCheck(1.96) - normCDFCheck(-1.96) - 0.95) < 5e-4, "INV-6 ±1.96σ 置信面积偏离 95%");
+for (const pH of [0.01, 0.1, 0.4, 0.8]) {
+  for (const l of [0.1, 0.5, 0.9]) {
+    const postIndep = (pH * l) / (pH * l + (1 - pH) * l);
+    assert(Math.abs(postIndep - pH) < 1e-12, `INV-6 Bayes 独立性不变量违背: pH=${pH},l=${l}`);
+    mathChecks++;
+  }
+}
+
 runModelCheck({
   name: "5. living-figures-drag",
   initialStates: [{ phase: "PinnedIdle", drag: false, activePid: null, coordsMoved: false }],

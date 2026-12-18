@@ -525,6 +525,80 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, csExamOk, "CS 201 站内写码参考解折展或账本同步异常");
 
+    /* 5. MATH 206 概率统计：同文件夹切课 + 3 个概率几何活画布 + L1-L3 分级盲测场 */
+    await page.goto(`${baseUrl}/courses/math206/index.html`, { waitUntil: "load" });
+    const m206CourseOk = await page.evaluate(() => {
+      const swTxt = (document.getElementById("ah-switch") || {}).textContent || "";
+      const folderOk = swTxt.includes("数学核心") && swTxt.includes("MATH 206") && swTxt.includes("MATH 105") && !swTxt.includes("CS 201");
+      const board = document.getElementById("vmap-board");
+      if (!board) return false;
+      const br = board.getBoundingClientRect();
+      const tags = [].slice.call(board.querySelectorAll(".vm-tag"));
+      const allInside = tags.length > 0 && tags.every((t) => {
+        const tr = t.getBoundingClientRect();
+        return tr.left >= br.left - 1 && tr.right <= br.right + 1;
+      });
+      return folderOk && allInside;
+    });
+    check(engineName, m206CourseOk, "MATH 206 课程主页同文件夹切换（MATH 105↔206）或图谱标签越界异常");
+
+    await page.goto(`${baseUrl}/courses/math206/ch1/1.3/index.html`, { waitUntil: "load" });
+    const bayesFigOk = await page.evaluate(() => {
+      const indepBtn = document.querySelector('[data-pb-preset] button[data-p="0.40"]');
+      if (indepBtn) indepBtn.click();
+      const postTxt = (document.querySelector("[data-pb-post]") || {}).textContent || "";
+      return postTxt.includes("40.0%") && !postTxt.includes("NaN");
+    });
+    check(engineName, bayesFigOk, "MATH 206 §1.3 Bayes 单位正方形画布独立性读数异常");
+
+    await page.goto(`${baseUrl}/courses/math206/ch2/2.1/index.html`, { waitUntil: "load" });
+    const binomFigOk = await page.evaluate(() => {
+      const poisBtn = document.querySelector('[data-pbin-mode] button[data-mode="pois"]');
+      const cdfBtn = document.querySelector('[data-pbin-mode] button[data-mode="cdf"]');
+      if (poisBtn) poisBtn.click();
+      if (cdfBtn) cdfBtn.click();
+      const muTxt = (document.querySelector("[data-pbin-mu]") || {}).textContent || "";
+      const cdfTxt = (document.querySelector("[data-pbin-cdf]") || {}).textContent || "";
+      return muTxt.includes("7.00") && cdfTxt.includes("%") && !cdfTxt.includes("NaN");
+    });
+    check(engineName, binomFigOk, "MATH 206 §2.1 二项配重与逼近画布渲染异常");
+
+    await page.goto(`${baseUrl}/courses/math206/ch2/2.3/index.html`, { waitUntil: "load" });
+    const normFigOk = await page.evaluate(() => {
+      const btn95 = document.querySelector('[data-pn-z="1.96"]');
+      if (btn95) btn95.click();
+      const area1 = (document.querySelector("[data-pn-area]") || {}).textContent || "";
+      const tailBtn = document.querySelector('[data-pnorm-mode] button[data-mode="tails"]');
+      if (tailBtn) tailBtn.click();
+      const area2 = (document.querySelector("[data-pn-area]") || {}).textContent || "";
+      return area1.includes("95.00%") && area2.includes("5.00%");
+    });
+    check(engineName, normFigOk, "MATH 206 §2.3 正态双刻度标尺 ±1.96σ 或双尾面积计算异常");
+
+    await page.goto(`${baseUrl}/courses/math206/exam-ch1-2.html`, { waitUntil: "load" });
+    const m206GradedOk = await page.evaluate(async () => {
+      const gTab = document.querySelector('[data-pane="p-graded"]');
+      if (!gTab) return false;
+      gTab.click();
+      const drawBtn = document.getElementById("grd-draw");
+      if (drawBtn) drawBtn.click();
+      const visCards = [].slice.call(document.querySelectorAll("#grd-list .grd-card:not(.is-hidden)"));
+      if (visCards.length !== 4) return false;
+      const firstId = visCards[0].getAttribute("data-gcard");
+      const padSw = visCards[0].querySelector('[data-wmode="pad"]');
+      if (padSw) padSw.click();
+      await new Promise((r) => setTimeout(r, 120));
+      const padCv = visCards[0].querySelector(".grd-scratch-host canvas");
+      const solBtn = visCards[0].querySelector('[data-gfold-btn$=":sol"]');
+      if (solBtn) solBtn.click();
+      const solOpen = visCards[0].classList.contains("is-revealed") && !!visCards[0].querySelector('[data-gfold$=":sol"].smooth-fold.is-open');
+      const okBtn = visCards[0].querySelector('[data-ggrade="ok"]');
+      if (okBtn) okBtn.click();
+      const ledger = window.LearnStore && window.LearnStore.getLedger ? window.LearnStore.getLedger() : {};
+      return !!(padCv && padCv.width > 0 && solOpen && ledger[`math206/exam-ch1-2::${firstId}`] && ledger[`math206/exam-ch1-2::${firstId}`].state === "ok");
+    });
+    check(engineName, m206GradedOk, "MATH 206 L1-L3 分级盲测抽题、草稿纸挂载、防剧透折展或账本同步异常");
+
     await page.setViewportSize({ width: 390, height: 844 });
     for (const p of [
       "/index.html",
@@ -535,6 +609,12 @@ async function runEngineSuite(engineName) {
       "/courses/cs201/w1/1.2/index.html",
       "/courses/cs201/w2/2.2/index.html",
       "/courses/cs201/exam-w1w2.html",
+      "/courses/math206/index.html",
+      "/courses/math206/ch1/1.3/index.html",
+      "/courses/math206/ch2/2.1/index.html",
+      "/courses/math206/ch2/2.3/index.html",
+      "/courses/math206/ch2/2.4/index.html",
+      "/courses/math206/exam-ch1-2.html",
       "/settings.html",
     ]) {
       await page.goto(`${baseUrl}${p}`, { waitUntil: "load" });

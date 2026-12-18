@@ -43,9 +43,18 @@ export const LIVING_FIGURES_CSS = `
   background:var(--lab-surface-2);border:2px solid var(--lab-border-soft);border-radius:14px;
   padding:15px 16px;display:flex;flex-direction:column;gap:12px;justify-content:space-between;
 }
-.fig-ctl label{display:flex;justify-content:space-between;font:800 13px var(--sans);color:var(--ink);margin-bottom:6px}
+.fig-ctl{margin-bottom:4px}
+.fig-ctl label{display:flex;justify-content:space-between;font:800 13px var(--sans);color:var(--ink);margin-bottom:5px}
 .fig-ctl label b{color:var(--accent);font-variant-numeric:tabular-nums}
 .fig-ctl input[type="range"]{width:100%;accent-color:var(--accent);cursor:pointer}
+.fig-preset-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.fig-chip-btn{
+  border:1.5px solid var(--line);border-radius:999px;background:var(--lab-surface);
+  color:var(--ink2);font:800 11.5px var(--sans);padding:4px 10px;cursor:pointer;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  transition:background var(--dur-fast),color var(--dur-fast);
+}
+.fig-chip-btn:hover{background:var(--primary-bg);color:var(--ink)}
 
 .fig-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fig-kpi-box{background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
@@ -187,6 +196,155 @@ export function renderLivingFigure(cfg, { K, rich }) {
             <div class="fig-kpi-box is-ok"><small>定积分真值 16/3</small><b>5.3333</b></div>
             <div class="fig-kpi-box"><small>当前黎曼和</small><b data-rie-sum>0</b></div>
             <div class="fig-kpi-box is-err" style="grid-column:1/-1"><small>与真值偏差</small><b data-rie-err>0</b></div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  if (preset === "prob-bayes") {
+    const pH = cfg.defaultPrior ?? 0.01;
+    const pTP = cfg.defaultSens ?? 0.95;
+    const pFP = cfg.defaultFp ?? 0.05;
+    return `<section class="fig-card" data-plugin-slot="figure" data-fig-preset="prob-bayes">
+      <div class="fig-head">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">${esc(cfg.label || "概率几何活画布 · 单位正方形 Bayes 面积切分")}</div>
+          <h2>${rich(cfg.title || "把样本空间当成 $1\\times 1$ 方纸：一眼看懂假阳性为什么能淹没真阳性")}</h2>
+        </div>
+        <div class="fig-seg" data-pb-preset data-slide-group data-slide-clip role="group" aria-label="切换 Bayes 场景">
+          <button type="button" class="is-on" data-press data-p="0.01" data-tp="0.95" data-fp="0.05">罕见病筛查</button>
+          <button type="button" data-press data-p="0.30" data-tp="0.85" data-fp="0.10">垃圾邮件过滤</button>
+          <button type="button" data-press data-p="0.40" data-tp="0.50" data-fp="0.50">严格独立对照</button>
+        </div>
+      </div>
+      <div class="fig-grid">
+        <div>
+          <div class="fig-canvas-wrap"><canvas data-fig-canvas></canvas></div>
+          <div class="fig-legend">
+            <span><i style="background:var(--accent)"></i>真阳性面积 ${K("P(H\\cap E)")}</span>
+            <span><i style="background:var(--primary)"></i>假阳性面积 ${K("P(H^c\\cap E)")}</span>
+            <span>拖动方纸内竖线/染色顶边或右侧滑块，松手即固定</span>
+          </div>
+        </div>
+        <div class="fig-panel">
+          <div>
+            <div class="fig-ctl">
+              <label>先验概率 P(H) <b data-pb-h-val>${(pH * 100).toFixed(1)}%</b></label>
+              <input data-pb-h type="range" min="0.01" max="0.90" step="0.01" value="${esc(pH)}">
+            </div>
+            <div class="fig-ctl">
+              <label>灵敏度 P(E|H) <b data-pb-tp-val>${(pTP * 100).toFixed(0)}%</b></label>
+              <input data-pb-tp type="range" min="0.05" max="0.99" step="0.01" value="${esc(pTP)}">
+            </div>
+            <div class="fig-ctl">
+              <label>假阳性率 P(E|Hᶜ) <b data-pb-fp-val>${(pFP * 100).toFixed(0)}%</b></label>
+              <input data-pb-fp type="range" min="0.01" max="0.80" step="0.01" value="${esc(pFP)}">
+            </div>
+          </div>
+          <div class="fig-kpi">
+            <div class="fig-kpi-box is-ok" style="grid-column:1/-1"><small>后验概率 P(H | E) = 真阳性 ÷ 全部阳性</small><b data-pb-post>16.1%</b></div>
+            <div class="fig-kpi-box"><small>真阳性面积 P(H∩E)</small><b data-pb-a1>0.0095</b></div>
+            <div class="fig-kpi-box is-err"><small>假阳性面积 P(Hᶜ∩E)</small><b data-pb-a2>0.0495</b></div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  if (preset === "prob-binom") {
+    const defN = cfg.defaultN ?? 20;
+    const defP = cfg.defaultP ?? 0.35;
+    return `<section class="fig-card" data-plugin-slot="figure" data-fig-preset="prob-binom">
+      <div class="fig-head">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">${esc(cfg.label || "概率几何活画布 · 1 kg 黏土配重与分布逼近")}</div>
+          <h2>${rich(cfg.title || "$B(n,p)$ 砝码与重心支点 $\\mu=np$：观察二项如何融化成正态或 Poisson")}</h2>
+        </div>
+        <div class="fig-seg" data-pbin-mode data-slide-group data-slide-clip role="group" aria-label="切换叠加图层">
+          <button type="button" class="is-on" data-press data-mode="normal">叠加正态逼近</button>
+          <button type="button" data-press data-mode="pois">叠加 Poisson</button>
+          <button type="button" data-press data-mode="cdf">累积阶梯 CDF</button>
+        </div>
+      </div>
+      <div class="fig-grid">
+        <div>
+          <div class="fig-canvas-wrap"><canvas data-fig-canvas></canvas></div>
+          <div class="fig-legend">
+            <span><i style="background:var(--accent)"></i>二项质量柱 ${K("P(X=k)")}（点击或拖动数轴锁定 ${K("k_0")}）</span>
+            <span><i style="background:var(--primary)"></i>逼近曲线 / 累积阶梯</span>
+            <span><i style="background:var(--xa-mark)"></i>重心支点 ${K("\\mu = np")}</span>
+          </div>
+        </div>
+        <div class="fig-panel">
+          <div>
+            <div class="fig-ctl">
+              <label>试验次数 n <b data-pbin-n-val>${esc(defN)}</b></label>
+              <input data-pbin-n type="range" min="2" max="60" step="1" value="${esc(defN)}">
+            </div>
+            <div class="fig-ctl">
+              <label>单次成功概率 p <b data-pbin-p-val>${Number(defP).toFixed(2)}</b></label>
+              <input data-pbin-p type="range" min="0.02" max="0.98" step="0.01" value="${esc(defP)}">
+            </div>
+            <div class="fig-preset-row">
+              <button type="button" class="fig-chip-btn" data-press data-pbin-jump="40,0.50">大 n 正态钟形</button>
+              <button type="button" class="fig-chip-btn" data-press data-pbin-jump="50,0.06">大 n 小 p → Poisson</button>
+              <button type="button" class="fig-chip-btn" data-press data-pbin-jump="10,0.20">小样本偏态</button>
+            </div>
+          </div>
+          <div class="fig-kpi">
+            <div class="fig-kpi-box is-ok"><small>重心 μ = np</small><b data-pbin-mu>7.00</b></div>
+            <div class="fig-kpi-box"><small>离散半径 σ</small><b data-pbin-sd>2.13</b></div>
+            <div class="fig-kpi-box"><small>单点 P(X = k₀)</small><b data-pbin-pmf>0</b></div>
+            <div class="fig-kpi-box"><small>累积 P(X ≤ k₀)</small><b data-pbin-cdf>0</b></div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  if (preset === "prob-normal") {
+    const defMu = cfg.defaultMu ?? 0;
+    const defSig = cfg.defaultSigma ?? 1;
+    return `<section class="fig-card" data-plugin-slot="figure" data-fig-preset="prob-normal">
+      <div class="fig-head">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">${esc(cfg.label || "概率几何活画布 · 双刻度标尺与面积积分")}</div>
+          <h2>${rich(cfg.title || "正态分布 $N(\\mu,\\sigma^2)$：直接拖动区间边界，看懂 $Z$ 标准化与 68-95-99.7")}</h2>
+        </div>
+        <div class="fig-seg" data-pnorm-mode data-slide-group data-slide-clip role="group" aria-label="切换积分区域模式">
+          <button type="button" class="is-on" data-press data-mode="interval">区间面积 P(a ≤ X ≤ b)</button>
+          <button type="button" data-press data-mode="tails">双尾拒绝域 P(|Z| &gt; z)</button>
+        </div>
+      </div>
+      <div class="fig-grid">
+        <div>
+          <div class="fig-canvas-wrap"><canvas data-fig-canvas></canvas></div>
+          <div class="fig-legend">
+            <span><i style="background:var(--accent)"></i>正态密度曲线与积分面积（按住拖动竖线手柄，松手固定）</span>
+            <span><i style="background:var(--primary)"></i>双尾临界区 / 端点手柄</span>
+          </div>
+        </div>
+        <div class="fig-panel">
+          <div>
+            <div class="fig-ctl">
+              <label>均值 μ（重心位置） <b data-pn-mu-val>${Number(defMu).toFixed(1)}</b></label>
+              <input data-pn-mu type="range" min="-5" max="5" step="0.5" value="${esc(defMu)}">
+            </div>
+            <div class="fig-ctl">
+              <label>标准差 σ（标尺格距） <b data-pn-sd-val>${Number(defSig).toFixed(1)}</b></label>
+              <input data-pn-sd type="range" min="0.5" max="3.0" step="0.1" value="${esc(defSig)}">
+            </div>
+            <div class="fig-preset-row">
+              <button type="button" class="fig-chip-btn" data-press data-pn-z="1.00">±1σ (68.3%)</button>
+              <button type="button" class="fig-chip-btn" data-press data-pn-z="1.96">±1.96σ (95%)</button>
+              <button type="button" class="fig-chip-btn" data-press data-pn-z="2.576">±2.58σ (99%)</button>
+            </div>
+          </div>
+          <div class="fig-kpi">
+            <div class="fig-kpi-box is-ok" style="grid-column:1/-1"><small data-pn-area-lbl>区间概率 P(a ≤ X ≤ b)</small><b data-pn-area>68.27%</b></div>
+            <div class="fig-kpi-box"><small>原始边界 X</small><b data-pn-xrange>[-1.00, 1.00]</b></div>
+            <div class="fig-kpi-box"><small>标准化边界 Z</small><b data-pn-zrange>[-1.00, 1.00]</b></div>
           </div>
         </div>
       </div>
@@ -563,6 +721,486 @@ export const LIVING_FIGURES_JS = `
         draw();
       });
     }
+    redrawers.push(draw);
+  });
+
+  /* ── 概率数值内核（对数伽马 + Abramowitz-Stegun 正态 CDF，全参数零溢出/零 NaN） ── */
+  function lgamma(z){
+    var g=7, p=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    if(z<0.5) return Math.log(Math.PI/Math.sin(Math.PI*z))-lgamma(1-z);
+    z-=1;
+    var x=p[0];
+    for(var i=1;i<g+2;i++) x+=p[i]/(z+i);
+    var t=z+g+0.5;
+    return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);
+  }
+  function binomPMF(n,p,k){
+    if(k<0||k>n) return 0;
+    if(p<=0) return k===0?1:0;
+    if(p>=1) return k===n?1:0;
+    var lp=lgamma(n+1)-lgamma(k+1)-lgamma(n-k+1)+k*Math.log(p)+(n-k)*Math.log(1-p);
+    return Math.exp(lp);
+  }
+  function poisPMF(lam,k){
+    if(k<0) return 0;
+    if(lam<=0) return k===0?1:0;
+    return Math.exp(-lam+k*Math.log(lam)-lgamma(k+1));
+  }
+  function normPDF(z){
+    return Math.exp(-0.5*z*z)/Math.sqrt(2*Math.PI);
+  }
+  function normCDF(z){
+    var sgn=z<0?-1:1;
+    var x=Math.abs(z)/Math.SQRT2;
+    var t=1/(1+0.3275911*x);
+    var erf=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);
+    return 0.5*(1+sgn*erf);
+  }
+
+  /* ── 4. Prob-Bayes 单位正方形 Bayes 面积切分 ── */
+  document.querySelectorAll('[data-fig-preset="prob-bayes"]').forEach(function(root){
+    var cv=root.querySelector("[data-fig-canvas]");
+    var sH=root.querySelector("[data-pb-h]");
+    var sTP=root.querySelector("[data-pb-tp]");
+    var sFP=root.querySelector("[data-pb-fp]");
+    var dragMode=null, activePid=null;
+
+    function boxGeom(w,h){
+      var padL=54, padR=24, padT=34, padB=36;
+      var bw=Math.max(80,w-padL-padR), bh=Math.max(80,h-padT-padB);
+      return {x:padL,y:padT,w:bw,h:bh};
+    }
+    function draw(){
+      if(root.classList.contains("is-plugin-off")) return;
+      var g=fitCanvas(cv), ctx=g.ctx, w=g.w, h=g.h, c=colors();
+      var pH=Number(sH.value), pTP=Number(sTP.value), pFP=Number(sFP.value);
+      var a1=pH*pTP, a2=(1-pH)*pFP, tot=a1+a2;
+      var post=tot>1e-12?a1/tot:0;
+
+      root.querySelector("[data-pb-h-val]").textContent=(pH*100).toFixed(1)+"%";
+      root.querySelector("[data-pb-tp-val]").textContent=(pTP*100).toFixed(0)+"%";
+      root.querySelector("[data-pb-fp-val]").textContent=(pFP*100).toFixed(0)+"%";
+      root.querySelector("[data-pb-post]").textContent=(post*100).toFixed(1)+"%  ("+(pH>0?(post/pH).toFixed(1):"—")+"× 先验)";
+      root.querySelector("[data-pb-a1]").textContent=a1.toFixed(4);
+      root.querySelector("[data-pb-a2]").textContent=a2.toFixed(4);
+
+      var b=boxGeom(w,h);
+      var splitX=b.x+pH*b.w;
+      var tpY=b.y+b.h*(1-pTP);
+      var fpY=b.y+b.h*(1-pFP);
+
+      ctx.fillStyle=c.night?"rgba(255,255,255,0.03)":"rgba(29,27,58,0.03)";
+      ctx.fillRect(b.x,b.y,b.w,b.h);
+
+      ctx.fillStyle=c.accent;ctx.globalAlpha=c.night?0.42:0.32;
+      ctx.fillRect(b.x,tpY,splitX-b.x,b.y+b.h-tpY);
+      ctx.fillStyle=c.primary;ctx.globalAlpha=c.night?0.42:0.32;
+      ctx.fillRect(splitX,fpY,b.x+b.w-splitX,b.y+b.h-fpY);
+      ctx.globalAlpha=1;
+
+      ctx.strokeStyle=c.ink;ctx.lineWidth=2;
+      ctx.strokeRect(b.x,b.y,b.w,b.h);
+      ctx.beginPath();ctx.moveTo(splitX,b.y);ctx.lineTo(splitX,b.y+b.h);ctx.stroke();
+
+      ctx.strokeStyle=c.accent;ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.moveTo(b.x,tpY);ctx.lineTo(splitX,tpY);ctx.stroke();
+      ctx.strokeStyle=c.primary;ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.moveTo(splitX,fpY);ctx.lineTo(b.x+b.w,fpY);ctx.stroke();
+
+      ctx.fillStyle=c.ink;ctx.beginPath();ctx.arc(splitX,b.y+b.h*0.18,4.5,0,Math.PI*2);ctx.fill();
+      if(splitX-b.x>14){ctx.fillStyle=c.accent;ctx.beginPath();ctx.arc((b.x+splitX)/2,tpY,4.5,0,Math.PI*2);ctx.fill();}
+      if(b.x+b.w-splitX>14){ctx.fillStyle=c.primary;ctx.beginPath();ctx.arc((splitX+b.x+b.w)/2,fpY,4.5,0,Math.PI*2);ctx.fill();}
+
+      ctx.font="700 11.5px system-ui,sans-serif";ctx.fillStyle=c.ink;ctx.textAlign="center";
+      ctx.fillText("H ("+(pH*100).toFixed(0)+"%)",Math.max(b.x+26,(b.x+splitX)/2),b.y-10);
+      ctx.fillStyle=c.ink2;
+      ctx.fillText("Hᶜ ("+((1-pH)*100).toFixed(0)+"%)",Math.min(b.x+b.w-26,(splitX+b.x+b.w)/2),b.y-10);
+
+      ctx.textAlign="right";ctx.fillStyle=c.ink2;
+      ctx.fillText("1.0",b.x-8,b.y+8);
+      ctx.fillText("0.5",b.x-8,b.y+b.h/2+4);
+      ctx.fillText("0.0",b.x-8,b.y+b.h);
+
+      var barY=b.y+b.h+12, barH=12;
+      ctx.fillStyle=c.accent;ctx.globalAlpha=0.85;
+      ctx.fillRect(b.x,barY,b.w*post,barH);
+      ctx.fillStyle=c.primary;ctx.globalAlpha=0.78;
+      ctx.fillRect(b.x+b.w*post,barY,b.w*(1-post),barH);
+      ctx.globalAlpha=1;
+      ctx.strokeStyle=c.ink;ctx.lineWidth=1.4;ctx.strokeRect(b.x,barY,b.w,barH);
+    }
+
+    function applyDrag(e){
+      var r=cv.getBoundingClientRect();
+      var px=e.clientX-r.left, py=e.clientY-r.top;
+      var b=boxGeom(r.width,r.height);
+      if(dragMode==="split"){
+        var v=Math.max(0.01,Math.min(0.90,(px-b.x)/b.w));
+        sH.value=v.toFixed(2);
+      }else if(dragMode==="tp"){
+        var vtp=Math.max(0.05,Math.min(0.99,1-(py-b.y)/b.h));
+        sTP.value=vtp.toFixed(2);
+      }else if(dragMode==="fp"){
+        var vfp=Math.max(0.01,Math.min(0.80,1-(py-b.y)/b.h));
+        sFP.value=vfp.toFixed(2);
+      }
+      draw();
+    }
+    function prevent(e){e.preventDefault();}
+    cv.addEventListener("touchstart",prevent,{passive:false});
+    cv.addEventListener("touchmove",prevent,{passive:false});
+    cv.addEventListener("selectstart",prevent);
+    cv.addEventListener("contextmenu",prevent);
+    cv.addEventListener("pointerdown",function(e){
+      e.preventDefault();
+      if(activePid!==null && activePid!==e.pointerId) return;
+      activePid=e.pointerId;
+      var r=cv.getBoundingClientRect();
+      var px=e.clientX-r.left;
+      var b=boxGeom(r.width,r.height);
+      var splitX=b.x+Number(sH.value)*b.w;
+      if(Math.abs(px-splitX)<=16) dragMode="split";
+      else dragMode=px<splitX?"tp":"fp";
+      cv.style.cursor="grabbing";
+      if(cv.setPointerCapture) try{cv.setPointerCapture(e.pointerId);}catch(err){}
+      applyDrag(e);
+    },{passive:false});
+    cv.addEventListener("pointermove",function(e){if(dragMode && e.pointerId===activePid){e.preventDefault();applyDrag(e);}},{passive:false});
+    function stop(e){if(e && activePid!==null && e.pointerId!==activePid) return;dragMode=null;activePid=null;cv.style.cursor="grab";}
+    cv.addEventListener("pointerup",stop);cv.addEventListener("pointercancel",stop);
+
+    [sH,sTP,sFP].forEach(function(inp){inp.addEventListener("input",draw);});
+    var pSeg=root.querySelector("[data-pb-preset]");
+    if(pSeg){
+      pSeg.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("button[data-p]");
+        if(!b) return;
+        sH.value=b.getAttribute("data-p");
+        sTP.value=b.getAttribute("data-tp");
+        sFP.value=b.getAttribute("data-fp");
+        pSeg.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+        if(window.__labSyncSlider) window.__labSyncSlider(b);
+        draw();
+      });
+    }
+    redrawers.push(draw);
+  });
+
+  /* ── 5. Prob-Binom 二项配重标尺与正态/Poisson 逼近 ── */
+  document.querySelectorAll('[data-fig-preset="prob-binom"]').forEach(function(root){
+    var cv=root.querySelector("[data-fig-canvas]");
+    var sN=root.querySelector("[data-pbin-n]");
+    var sP=root.querySelector("[data-pbin-p]");
+    var mode="normal";
+    var kPin=Math.round(Number(sN.value)*Number(sP.value));
+    var drag=false, activePid=null;
+
+    function viewRange(n,p){
+      if(n<=24) return {kMin:0,kMax:n};
+      var mu=n*p, sd=Math.max(1.2,Math.sqrt(n*p*(1-p)));
+      var lo=Math.max(0,Math.floor(mu-4.2*sd));
+      var hi=Math.min(n,Math.ceil(mu+4.2*sd));
+      if(hi-lo<12){hi=Math.min(n,lo+12);lo=Math.max(0,hi-12);}
+      return {kMin:lo,kMax:hi};
+    }
+
+    function draw(){
+      if(root.classList.contains("is-plugin-off")) return;
+      var g=fitCanvas(cv), ctx=g.ctx, w=g.w, h=g.h, c=colors();
+      var n=Number(sN.value), p=Number(sP.value);
+      var mu=n*p, sd=Math.sqrt(n*p*(1-p));
+      kPin=Math.max(0,Math.min(n,kPin));
+      root.querySelector("[data-pbin-n-val]").textContent=String(n);
+      root.querySelector("[data-pbin-p-val]").textContent=p.toFixed(2);
+      root.querySelector("[data-pbin-mu]").textContent=mu.toFixed(2);
+      root.querySelector("[data-pbin-sd]").textContent=sd.toFixed(2);
+
+      var pmfs=[];
+      var cdfPin=0;
+      for(var k=0;k<=n;k++){
+        var v=binomPMF(n,p,k);
+        pmfs.push(v);
+        if(k<=kPin) cdfPin+=v;
+      }
+      root.querySelector("[data-pbin-pmf]").textContent="k₀="+kPin+" → "+(pmfs[kPin]*100).toFixed(2)+"%";
+      root.querySelector("[data-pbin-cdf]").textContent=(Math.min(1,cdfPin)*100).toFixed(2)+"%";
+
+      var padL=44, padR=20, padT=24, padB=42;
+      var pw=w-padL-padR, ph=h-padT-padB;
+      var rg=viewRange(n,p);
+      var span=Math.max(1,rg.kMax-rg.kMin+1);
+      var maxY=mode==="cdf"?1.05:0.05;
+      if(mode!=="cdf"){
+        for(var j=rg.kMin;j<=rg.kMax;j++) if(pmfs[j]>maxY) maxY=pmfs[j];
+        maxY=Math.min(1.05,maxY*1.22);
+      }
+      var tx=function(val){return padL+((val-rg.kMin+0.5)/span)*pw;};
+      var ty=function(yv){return padT+ph-(yv/maxY)*ph;};
+      var baseY=ty(0);
+
+      ctx.strokeStyle=c.ink;ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(padL,baseY);ctx.lineTo(w-padR,baseY);ctx.moveTo(padL,padT);ctx.lineTo(padL,baseY);ctx.stroke();
+
+      if(mode==="cdf"){
+        var acc=0;
+        for(var k0=0;k0<rg.kMin;k0++) acc+=pmfs[k0];
+        ctx.strokeStyle=c.primary;ctx.lineWidth=2.6;
+        ctx.beginPath();
+        for(var kc=rg.kMin;kc<=rg.kMax;kc++){
+          var prevAcc=acc;acc=Math.min(1,acc+pmfs[kc]);
+          var x1=tx(kc-0.5), x2=tx(kc+0.5);
+          if(kc===rg.kMin) ctx.moveTo(x1,ty(acc));
+          else{ctx.lineTo(x1,ty(prevAcc));ctx.lineTo(x1,ty(acc));}
+          ctx.lineTo(x2,ty(acc));
+        }
+        ctx.stroke();
+        ctx.fillStyle=c.accent;ctx.beginPath();ctx.arc(tx(kPin),ty(Math.min(1,cdfPin)),5.5,0,Math.PI*2);ctx.fill();
+      }else{
+        var barW=Math.max(3,Math.min(26,(pw/span)*0.72));
+        for(var kb=rg.kMin;kb<=rg.kMax;kb++){
+          var bx=tx(kb)-barW/2, by=ty(pmfs[kb]), bh=baseY-by;
+          var inLeft=kb<=kPin;
+          ctx.fillStyle=inLeft?c.accent:c.ink2;
+          ctx.globalAlpha=kb===kPin?(c.night?0.78:0.72):(inLeft?(c.night?0.34:0.26):(c.night?0.16:0.12));
+          ctx.fillRect(bx,by,barW,bh);
+          ctx.globalAlpha=1;
+          ctx.strokeStyle=inLeft?c.accent:c.ink2;ctx.lineWidth=kb===kPin?2.2:1.2;
+          ctx.strokeRect(bx,by,barW,bh);
+        }
+        if(mode==="normal" && sd>0.15){
+          ctx.strokeStyle=c.primary;ctx.lineWidth=2.8;
+          ctx.beginPath();
+          var first=true;
+          for(var s=0;s<=120;s++){
+            var xv=rg.kMin-0.5+(s/120)*span;
+            var yv=normPDF((xv-mu)/sd)/sd;
+            if(first){ctx.moveTo(tx(xv),ty(yv));first=false;}else ctx.lineTo(tx(xv),ty(yv));
+          }
+          ctx.stroke();
+        }else if(mode==="pois"){
+          ctx.strokeStyle=c.primary;ctx.fillStyle=c.primary;ctx.lineWidth=2;
+          ctx.beginPath();
+          for(var kp=rg.kMin;kp<=rg.kMax;kp++){
+            var pv=poisPMF(mu,kp);
+            if(kp===rg.kMin) ctx.moveTo(tx(kp),ty(pv)); else ctx.lineTo(tx(kp),ty(pv));
+          }
+          ctx.stroke();
+          for(var kd=rg.kMin;kd<=rg.kMax;kd++){
+            var pvd=poisPMF(mu,kd);
+            ctx.beginPath();ctx.arc(tx(kd),ty(pvd),3.4,0,Math.PI*2);ctx.fill();
+          }
+        }
+      }
+
+      var fx=tx(mu);
+      if(fx>=padL && fx<=w-padR){
+        ctx.fillStyle=c.mark;
+        ctx.beginPath();ctx.moveTo(fx,baseY+1);ctx.lineTo(fx-6,baseY+11);ctx.lineTo(fx+6,baseY+11);ctx.closePath();ctx.fill();
+      }
+      ctx.font="700 11px system-ui,sans-serif";ctx.fillStyle=c.ink2;ctx.textAlign="center";
+      var stepT=Math.max(1,Math.ceil(span/10));
+      for(var kt=rg.kMin;kt<=rg.kMax;kt+=stepT){
+        ctx.fillText(String(kt),tx(kt),baseY+24);
+      }
+      ctx.textAlign="right";
+      ctx.fillText(maxY.toFixed(2),padL-6,padT+8);
+      ctx.fillText("0",padL-6,baseY);
+    }
+
+    function pickK(e){
+      var r=cv.getBoundingClientRect();
+      var n=Number(sN.value), p=Number(sP.value);
+      var rg=viewRange(n,p);
+      var span=Math.max(1,rg.kMax-rg.kMin+1);
+      var padL=44, padR=20, pw=Math.max(20,r.width-padL-padR);
+      var u=(e.clientX-r.left-padL)/pw;
+      kPin=Math.max(0,Math.min(n,Math.round(rg.kMin-0.5+u*span)));
+      draw();
+    }
+    function prevent(e){e.preventDefault();}
+    cv.addEventListener("touchstart",prevent,{passive:false});
+    cv.addEventListener("touchmove",prevent,{passive:false});
+    cv.addEventListener("selectstart",prevent);
+    cv.addEventListener("contextmenu",prevent);
+    cv.addEventListener("pointerdown",function(e){
+      e.preventDefault();
+      if(activePid!==null && activePid!==e.pointerId) return;
+      activePid=e.pointerId;drag=true;cv.style.cursor="grabbing";
+      if(cv.setPointerCapture) try{cv.setPointerCapture(e.pointerId);}catch(err){}
+      pickK(e);
+    },{passive:false});
+    cv.addEventListener("pointermove",function(e){if(drag && e.pointerId===activePid){e.preventDefault();pickK(e);}},{passive:false});
+    function stop(e){if(e && activePid!==null && e.pointerId!==activePid) return;drag=false;activePid=null;cv.style.cursor="grab";}
+    cv.addEventListener("pointerup",stop);cv.addEventListener("pointercancel",stop);
+
+    sN.addEventListener("input",function(){kPin=Math.round(Number(sN.value)*Number(sP.value));draw();});
+    sP.addEventListener("input",function(){kPin=Math.round(Number(sN.value)*Number(sP.value));draw();});
+    var mSeg=root.querySelector("[data-pbin-mode]");
+    if(mSeg){
+      mSeg.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-mode]");
+        if(!b) return;
+        mode=b.getAttribute("data-mode");
+        mSeg.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+        if(window.__labSyncSlider) window.__labSyncSlider(b);
+        draw();
+      });
+    }
+    root.querySelectorAll("[data-pbin-jump]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var parts=btn.getAttribute("data-pbin-jump").split(",");
+        sN.value=parts[0];sP.value=parts[1];
+        kPin=Math.round(Number(parts[0])*Number(parts[1]));
+        draw();
+      });
+    });
+    redrawers.push(draw);
+  });
+
+  /* ── 6. Prob-Normal 正态双刻度标尺与拖拽区间面积 ── */
+  document.querySelectorAll('[data-fig-preset="prob-normal"]').forEach(function(root){
+    var cv=root.querySelector("[data-fig-canvas]");
+    var sMu=root.querySelector("[data-pn-mu]");
+    var sSd=root.querySelector("[data-pn-sd]");
+    var mode="interval";
+    var zA=-1.0, zB=1.0, zCrit=1.96;
+    var dragWhich=null, activePid=null;
+
+    function draw(){
+      if(root.classList.contains("is-plugin-off")) return;
+      var g=fitCanvas(cv), ctx=g.ctx, w=g.w, h=g.h, c=colors();
+      var mu=Number(sMu.value), sd=Number(sSd.value);
+      root.querySelector("[data-pn-mu-val]").textContent=mu.toFixed(1);
+      root.querySelector("[data-pn-sd-val]").textContent=sd.toFixed(1);
+
+      var padL=24, padR=24, padT=24, padB=52;
+      var pw=w-padL-padR, ph=h-padT-padB;
+      var zMin=-3.6, zMax=3.6;
+      var tz=function(z){return padL+((z-zMin)/(zMax-zMin))*pw;};
+      var ty=function(d){return padT+ph-(d/0.44)*ph;};
+      var baseY=ty(0);
+
+      function fillSlice(z1,z2,col,alpha){
+        var lo=Math.max(zMin,Math.min(z1,z2)), hi=Math.min(zMax,Math.max(z1,z2));
+        if(hi<=lo) return;
+        ctx.beginPath();ctx.moveTo(tz(lo),baseY);
+        var steps=60;
+        for(var i=0;i<=steps;i++){
+          var zv=lo+(i/steps)*(hi-lo);
+          ctx.lineTo(tz(zv),ty(normPDF(zv)));
+        }
+        ctx.lineTo(tz(hi),baseY);ctx.closePath();
+        ctx.fillStyle=col;ctx.globalAlpha=alpha;ctx.fill();ctx.globalAlpha=1;
+      }
+
+      if(mode==="interval"){
+        var loZ=Math.min(zA,zB), hiZ=Math.max(zA,zB);
+        fillSlice(loZ,hiZ,c.accent,c.night?0.36:0.26);
+        var prob=Math.max(0,Math.min(1,normCDF(hiZ)-normCDF(loZ)));
+        root.querySelector("[data-pn-area-lbl]").textContent="区间面积 P(a ≤ X ≤ b)";
+        root.querySelector("[data-pn-area]").textContent=(prob*100).toFixed(2)+"%";
+        root.querySelector("[data-pn-xrange]").textContent="["+(mu+loZ*sd).toFixed(2)+", "+(mu+hiZ*sd).toFixed(2)+"]";
+        root.querySelector("[data-pn-zrange]").textContent="["+loZ.toFixed(2)+", "+hiZ.toFixed(2)+"]";
+      }else{
+        fillSlice(zMin,-zCrit,c.primary,c.night?0.42:0.32);
+        fillSlice(zCrit,zMax,c.primary,c.night?0.42:0.32);
+        var alphaTail=Math.max(0,Math.min(1,2*(1-normCDF(zCrit))));
+        root.querySelector("[data-pn-area-lbl]").textContent="双尾面积 α = P(|Z| > z)";
+        root.querySelector("[data-pn-area]").textContent=(alphaTail*100).toFixed(2)+"%  (中间 "+((1-alphaTail)*100).toFixed(2)+"%)";
+        root.querySelector("[data-pn-xrange]").textContent=(mu-zCrit*sd).toFixed(2)+" / "+(mu+zCrit*sd).toFixed(2);
+        root.querySelector("[data-pn-zrange]").textContent="±"+zCrit.toFixed(2);
+      }
+
+      ctx.strokeStyle=c.ink;ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(padL,baseY);ctx.lineTo(w-padR,baseY);ctx.stroke();
+
+      ctx.strokeStyle=c.accent;ctx.lineWidth=2.8;
+      ctx.beginPath();
+      for(var k=0;k<=140;k++){
+        var zv=zMin+(k/140)*(zMax-zMin);
+        var px=tz(zv), py=ty(normPDF(zv));
+        if(k===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+
+      var handles=mode==="interval"?[zA,zB]:[-zCrit,zCrit];
+      handles.forEach(function(zh){
+        var hx=tz(zh), hy=ty(normPDF(zh));
+        ctx.strokeStyle=c.primary;ctx.lineWidth=2.2;
+        ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx,baseY);ctx.stroke();
+        ctx.fillStyle=c.primary;ctx.strokeStyle=c.ink;ctx.lineWidth=1.6;
+        ctx.beginPath();ctx.arc(hx,hy,5.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+      });
+
+      var mx0=tz(0);
+      ctx.fillStyle=c.mark;
+      ctx.beginPath();ctx.moveTo(mx0,baseY+1);ctx.lineTo(mx0-5.5,baseY+10);ctx.lineTo(mx0+5.5,baseY+10);ctx.closePath();ctx.fill();
+
+      ctx.font="700 11px system-ui,sans-serif";ctx.textAlign="center";
+      for(var zt=-3;zt<=3;zt++){
+        var xt=tz(zt);
+        ctx.strokeStyle=c.ink2;ctx.globalAlpha=0.4;ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(xt,baseY-3);ctx.lineTo(xt,baseY+4);ctx.stroke();
+        ctx.globalAlpha=1;
+        ctx.fillStyle=c.ink;ctx.fillText((mu+zt*sd).toFixed(1),xt,baseY+21);
+        ctx.fillStyle=c.accent;ctx.fillText("Z="+(zt>0?"+"+zt:zt),xt,baseY+36);
+      }
+    }
+
+    function ptrToZ(e){
+      var r=cv.getBoundingClientRect();
+      var padL=24, padR=24, pw=Math.max(20,r.width-padL-padR);
+      var z=-3.6+((e.clientX-r.left-padL)/pw)*7.2;
+      return Math.max(-3.5,Math.min(3.5,z));
+    }
+    function applyZ(z){
+      if(mode==="interval"){
+        if(dragWhich==="a") zA=z; else zB=z;
+      }else{
+        zCrit=Math.max(0.15,Math.min(3.4,Math.abs(z)));
+      }
+      draw();
+    }
+    function prevent(e){e.preventDefault();}
+    cv.addEventListener("touchstart",prevent,{passive:false});
+    cv.addEventListener("touchmove",prevent,{passive:false});
+    cv.addEventListener("selectstart",prevent);
+    cv.addEventListener("contextmenu",prevent);
+    cv.addEventListener("pointerdown",function(e){
+      e.preventDefault();
+      if(activePid!==null && activePid!==e.pointerId) return;
+      activePid=e.pointerId;
+      var z=ptrToZ(e);
+      if(mode==="interval") dragWhich=Math.abs(z-zA)<=Math.abs(z-zB)?"a":"b";
+      else dragWhich="crit";
+      cv.style.cursor="grabbing";
+      if(cv.setPointerCapture) try{cv.setPointerCapture(e.pointerId);}catch(err){}
+      applyZ(z);
+    },{passive:false});
+    cv.addEventListener("pointermove",function(e){if(dragWhich && e.pointerId===activePid){e.preventDefault();applyZ(ptrToZ(e));}},{passive:false});
+    function stop(e){if(e && activePid!==null && e.pointerId!==activePid) return;dragWhich=null;activePid=null;cv.style.cursor="grab";}
+    cv.addEventListener("pointerup",stop);cv.addEventListener("pointercancel",stop);
+
+    sMu.addEventListener("input",draw);
+    sSd.addEventListener("input",draw);
+    var mSeg=root.querySelector("[data-pnorm-mode]");
+    if(mSeg){
+      mSeg.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-mode]");
+        if(!b) return;
+        mode=b.getAttribute("data-mode");
+        mSeg.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+        if(window.__labSyncSlider) window.__labSyncSlider(b);
+        draw();
+      });
+    }
+    root.querySelectorAll("[data-pn-z]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var zv=Number(btn.getAttribute("data-pn-z"));
+        zA=-zv;zB=zv;zCrit=zv;
+        draw();
+      });
+    });
     redrawers.push(draw);
   });
 

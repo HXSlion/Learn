@@ -14,6 +14,7 @@ import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { CODE_BLOCK_CSS, renderCodeLines } from "./code-block.mjs";
+import { SCRATCHPAD_CSS, SCRATCHPAD_JS } from "./scratchpad.mjs";
 
 const REL = "../../";
 
@@ -221,6 +222,82 @@ const EXAM_ARENA_CSS = `
 }
 .code-fold-box.is-ai{border-style:solid;border-color:var(--accent)}
 
+/* ── 5. L1–L3 分级盲测实战台 ── */
+.grd-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-bottom:16px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;
+  background:var(--lab-surface-2);
+}
+.grd-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grd-timer{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1.5px solid var(--line);
+  border-radius:999px;background:var(--lab-surface);color:var(--ink);
+  font:800 12.5px var(--sans);font-variant-numeric:tabular-nums;
+}
+.grd-timer button{
+  border:1.5px solid var(--lab-border-soft);border-radius:999px;background:var(--lab-surface-2);
+  color:var(--ink);font:800 11.5px var(--sans);padding:2px 8px;cursor:pointer;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+.grd-timer button:hover{background:var(--primary-bg);border-color:var(--line)}
+.grd-list{display:flex;flex-direction:column;gap:16px}
+.grd-card{
+  border:2px solid var(--line);border-radius:16px;background:var(--lab-surface-2);
+  padding:17px 19px;display:flex;flex-direction:column;gap:12px;
+}
+.grd-card.is-hidden{display:none}
+.grd-card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.grd-card-hd h3{margin:0;font:800 16.5px/1.35 var(--round);color:var(--ink)}
+.grd-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.grd-lvl{
+  display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;
+  border:1.5px solid var(--line);font:800 11.5px var(--sans);
+}
+.grd-lvl.is-L1{background:var(--lab-surface);color:var(--accent)}
+.grd-lvl.is-L2{background:var(--primary-bg);color:var(--primary-ink)}
+.grd-lvl.is-L3{background:var(--accent);color:var(--on-accent)}
+.xa-night .grd-lvl.is-L3{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
+.grd-sec-tag{transition:opacity var(--dur-fast)}
+.grd-list.is-blind .grd-card:not(.is-revealed) .grd-sec-tag{opacity:0;pointer-events:none}
+.grd-stem{font-size:14.5px;line-height:1.85;color:var(--ink)}
+.grd-work-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.grd-work-sw{
+  display:inline-flex;padding:3px;gap:2px;border:1.5px solid var(--line);border-radius:10px;
+  background:var(--lab-surface);--thumb-bg:var(--accent);--thumb-r:7px;
+}
+.xa-night .grd-work-sw{--thumb-bg:var(--night-pill-bg,var(--accent-deep))}
+.grd-work-sw button{
+  border:0;border-radius:7px;background:transparent;color:var(--ink2);
+  font:800 11.5px var(--sans);padding:5px 10px;cursor:pointer;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+.grd-work-sw button.is-on{color:var(--on-accent)}
+.grd-ta{
+  width:100%;box-sizing:border-box;min-height:84px;resize:vertical;
+  padding:10px 12px;border:1.5px solid var(--line);border-radius:11px;
+  background:var(--lab-surface);color:var(--ink);font:500 13.5px/1.65 var(--sans);
+}
+.grd-ta:focus{outline:none;border-color:var(--accent)}
+.grd-scratch-host{display:none}
+.grd-scratch-host.is-on{display:block}
+.grd-ta.is-off{display:none}
+.grd-hint-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grd-hint-btn{
+  padding:6px 11px;border:1.5px solid var(--line);border-radius:10px;
+  background:var(--lab-surface);color:var(--ink);font:800 12.5px var(--sans);cursor:pointer;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  transition:background var(--dur-fast),color var(--dur-fast);
+}
+.grd-hint-btn:hover{background:var(--primary-bg)}
+.grd-hint-btn.is-on{background:var(--accent);color:var(--on-accent)}
+.xa-night .grd-hint-btn.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
+.grd-fold-box{
+  margin-top:8px;padding:12px 14px;border:1.5px dashed var(--lab-border-soft);border-radius:11px;
+  background:var(--lab-surface);font-size:13.8px;line-height:1.8;color:var(--ink);
+}
+.grd-fold-box.is-sol{border-style:solid;border-color:var(--accent)}
+.grd-fold-box b{color:var(--accent)}
+
 @media (max-width:860px){
   .buster-grid,.dt-wrap,.sprint-choices{grid-template-columns:minmax(0,1fr)}
 }
@@ -287,6 +364,64 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
 
   const codingList = Array.isArray(examData.coding) ? examData.coding : [];
   const hasCoding = codingList.length > 0;
+  const gradedList = Array.isArray(examData.graded) ? examData.graded : [];
+  const hasGraded = gradedList.length > 0;
+  const gradedMeta = gradedList.map((g, idx) => ({
+    id: g.id || `grd-${idx + 1}`,
+    level: g.level || "L1",
+    title: g.title || `实战题 ${idx + 1}`,
+    sec: g.sec || "",
+    skill: g.skill || g.title || "",
+    stem: g.stem || "",
+    hint1: g.hint1 || "",
+    hint2: g.hint2 || "",
+    ans: g.ans || "",
+    pit: g.pit || "",
+  }));
+  const lvlLabel = { L1: "L1 基础套路", L2: "L2 综合变形", L3: "L3 考场压轴" };
+  const gradedHtml = gradedMeta
+    .map(
+      (g, idx) => `<article class="grd-card" data-gcard="${esc(g.id)}" data-glevel="${esc(g.level)}">
+        <div class="grd-card-hd">
+          <div class="grd-meta">
+            <span class="grd-lvl is-${esc(g.level)}">${esc(lvlLabel[g.level] || g.level)}</span>
+            <h3>${idx + 1}. ${esc(g.title)}</h3>
+          </div>
+          ${g.sec ? `<span class="wall-sec grd-sec-tag">${esc(g.sec)}</span>` : ""}
+        </div>
+        <div class="grd-stem">${rich(g.stem)}</div>
+        <div class="grd-work-hd">
+          <div class="grd-work-sw" data-slide-group data-slide-clip data-gwork="${esc(g.id)}" role="group" aria-label="切换作答区">
+            <button type="button" class="is-on" data-press data-wmode="text">文字草稿</button>
+            <button type="button" data-press data-wmode="pad">手写草稿纸</button>
+          </div>
+          <div class="code-grade-bar" role="group" aria-label="记录本题掌握状态">
+            <button type="button" class="code-st-btn" data-press data-gid="${esc(g.id)}" data-ggrade="pit">✕ 卡死</button>
+            <button type="button" class="code-st-btn" data-press data-gid="${esc(g.id)}" data-ggrade="fuzzy">△ 看提示才通</button>
+            <button type="button" class="code-st-btn" data-press data-gid="${esc(g.id)}" data-ggrade="ok">✓ 独立做通</button>
+          </div>
+        </div>
+        <textarea class="grd-ta" data-gta="${esc(g.id)}" placeholder="先写模型判型与列式起手（自动本地暂存），卡壳再逐阶点提示…"></textarea>
+        <div class="grd-scratch-host" data-gpad="${esc(g.id)}"></div>
+        <div class="grd-hint-bar">
+          ${g.hint1 ? `<button type="button" class="grd-hint-btn" data-press data-gfold-btn="${esc(g.id)}:h1">提示 1：模型判型</button>` : ""}
+          ${g.hint2 ? `<button type="button" class="grd-hint-btn" data-press data-gfold-btn="${esc(g.id)}:h2">提示 2：列式起手</button>` : ""}
+          <button type="button" class="grd-hint-btn" data-press data-gfold-btn="${esc(g.id)}:sol">核对完整解</button>
+        </div>
+        ${
+          g.hint1
+            ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h1"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 1 · 模型判型：</b>${rich(g.hint1)}</div></div></div>`
+            : ""
+        }
+        ${
+          g.hint2
+            ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h2"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 2 · 列式起手：</b>${rich(g.hint2)}</div></div></div>`
+            : ""
+        }
+        <div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:sol"><div class="smooth-fold-in"><div class="grd-fold-box is-sol"><div><b>完整解析：</b>${rich(g.ans)}</div>${g.pit ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--lab-border-soft);color:var(--xa-mark)"><b>防坑叮嘱：</b>${rich(g.pit)}</div>` : ""}</div></div></div>
+      </article>`
+    )
+    .join("");
   const codingMeta = codingList.map((c, idx) => ({
     id: c.id || `code-${idx + 1}`,
     title: c.title || `实战题 ${idx + 1}`,
@@ -759,6 +894,196 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     });
   }
   if(location.hash==="#p-coding" && codingPane) switchPane("p-coding");
+
+  /* ── L1–L3 分级盲测实战台 ── */
+  var GRADED=${JSON.stringify(gradedMeta).replace(/</g, "\\u003c")};
+  var GRADED_BY_ID={};
+  GRADED.forEach(function(g){GRADED_BY_ID[g.id]=g;});
+  var gradedPane=document.getElementById("p-graded");
+  if(gradedPane && GRADED.length){
+    var gListEl=document.getElementById("grd-list");
+    var gLvl="ALL";
+    var gBlindSet=null;
+    var gDraftKey="learn.exam.grd.${esc(examData.id || "ch1")}";
+    var gDrafts={};
+    try{gDrafts=JSON.parse(localStorage.getItem(gDraftKey)||"{}")||{};}catch(e){}
+    function saveGDrafts(){try{localStorage.setItem(gDraftKey,JSON.stringify(gDrafts));}catch(e){}}
+
+    gradedPane.querySelectorAll("[data-gta]").forEach(function(ta){
+      var gid=ta.getAttribute("data-gta");
+      if(typeof gDrafts[gid]==="string") ta.value=gDrafts[gid];
+      ta.addEventListener("input",function(){gDrafts[gid]=ta.value;saveGDrafts();});
+    });
+
+    function applyGradedFilter(){
+      var cards=gListEl.querySelectorAll(".grd-card");
+      var vis=0;
+      var run=function(){
+        cards.forEach(function(card){
+          var id=card.getAttribute("data-gcard");
+          var lv=card.getAttribute("data-glevel");
+          var okLvl=(gLvl==="ALL"||lv===gLvl);
+          var okSet=(!gBlindSet||gBlindSet.indexOf(id)>=0);
+          var show=okLvl&&okSet;
+          card.classList.toggle("is-hidden",!show);
+          if(show) vis++;
+        });
+      };
+      if(window.__labFlip) window.__labFlip(cards,run); else run();
+      var cntEl=document.getElementById("grd-count");
+      if(cntEl) cntEl.textContent="当前显示 "+vis+" / "+GRADED.length+" 题";
+    }
+
+    var gSeg=document.getElementById("grd-lvl-seg");
+    if(gSeg){
+      gSeg.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("button[data-glvl]");
+        if(!b) return;
+        gLvl=b.getAttribute("data-glvl");
+        gBlindSet=null;
+        gSeg.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+        if(window.__labSyncSlider) window.__labSyncSlider(b);
+        applyGradedFilter();
+      });
+    }
+
+    var blindBtn=document.getElementById("grd-blind-toggle");
+    if(blindBtn){
+      blindBtn.addEventListener("click",function(){
+        var on=gListEl.classList.toggle("is-blind");
+        blindBtn.textContent=on?"盲测隐藏章节：开":"盲测隐藏章节：关";
+      });
+    }
+
+    var drawBtn=document.getElementById("grd-draw");
+    if(drawBtn){
+      drawBtn.addEventListener("click",function(){
+        var byL={L1:[],L2:[],L3:[]};
+        GRADED.forEach(function(g){if(byL[g.level]) byL[g.level].push(g.id);});
+        function pick(arr,k){
+          var a=arr.slice();
+          for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+          return a.slice(0,k);
+        }
+        gBlindSet=pick(byL.L1,1).concat(pick(byL.L2,2),pick(byL.L3,1));
+        if(!gBlindSet.length) gBlindSet=GRADED.slice(0,4).map(function(x){return x.id;});
+        gLvl="ALL";
+        if(gSeg){
+          var firstB=gSeg.querySelector('button[data-glvl="ALL"]');
+          gSeg.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===firstB);});
+          if(firstB && window.__labSyncSlider) window.__labSyncSlider(firstB);
+        }
+        gListEl.classList.add("is-blind");
+        if(blindBtn) blindBtn.textContent="盲测隐藏章节：开";
+        applyGradedFilter();
+        if(window.__labToast) window.__labToast("已盲抽 4 题跨章套卷（L1+2×L2+L3）");
+      });
+    }
+
+    var gTimerBtn=document.getElementById("grd-timer-btn");
+    var gTimerNum=document.getElementById("grd-timer-num");
+    var gSec=0, gTick=null;
+    function fmtTime(s){
+      var m=Math.floor(s/60), r=s%60;
+      return (m<10?"0":"")+m+":"+(r<10?"0":"")+r;
+    }
+    if(gTimerBtn){
+      gTimerBtn.addEventListener("click",function(){
+        if(gTick){
+          clearInterval(gTick);gTick=null;
+          gTimerBtn.textContent="▶ 继续计时";
+        }else{
+          gTick=setInterval(function(){gSec++;if(gTimerNum) gTimerNum.textContent=fmtTime(gSec);},1000);
+          gTimerBtn.textContent="⏸ 暂停";
+        }
+      });
+    }
+    var gTimerRst=document.getElementById("grd-timer-rst");
+    if(gTimerRst){
+      gTimerRst.addEventListener("click",function(){
+        if(gTick){clearInterval(gTick);gTick=null;}
+        gSec=0;if(gTimerNum) gTimerNum.textContent="00:00";
+        if(gTimerBtn) gTimerBtn.textContent="▶ 专注计时";
+      });
+    }
+
+    function syncGradedStamps(){
+      if(!window.LearnStore || !window.LearnStore.getLedger) return;
+      var map=window.LearnStore.getLedger();
+      GRADED.forEach(function(g){
+        var k=${JSON.stringify(`${course.id}/exam-${examData.id || "ch1"}::`)}+g.id;
+        var st=(map[k]&&map[k].state)||"none";
+        gradedPane.querySelectorAll('[data-gid="'+g.id+'"]').forEach(function(b){
+          b.classList.toggle("is-on",b.getAttribute("data-ggrade")===st);
+        });
+      });
+    }
+    syncGradedStamps();
+
+    gradedPane.addEventListener("click",function(e){
+      var sw=e.target.closest&&e.target.closest("[data-wmode]");
+      if(sw){
+        var grp=sw.closest("[data-gwork]");
+        var gid=grp&&grp.getAttribute("data-gwork");
+        var wm=sw.getAttribute("data-wmode");
+        grp.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===sw);});
+        if(window.__labSyncSlider) window.__labSyncSlider(sw);
+        var ta=gradedPane.querySelector('[data-gta="'+gid+'"]');
+        var host=gradedPane.querySelector('[data-gpad="'+gid+'"]');
+        if(ta) ta.classList.toggle("is-off",wm==="pad");
+        if(host){
+          host.classList.toggle("is-on",wm==="pad");
+          if(wm==="pad" && window.__learnMountScratch){
+            window.__learnMountScratch(host,"exam-${esc(examData.id || "ch1")}-"+gid);
+          }
+        }
+        return;
+      }
+      var fBtn=e.target.closest&&e.target.closest("[data-gfold-btn]");
+      if(fBtn){
+        var fk=fBtn.getAttribute("data-gfold-btn");
+        var fold=gradedPane.querySelector('[data-gfold="'+fk+'"]');
+        if(fold){
+          var on=fold.classList.toggle("is-open");
+          fBtn.classList.toggle("is-on",on);
+          if(on && fk.slice(-4)===":sol"){
+            var card=fBtn.closest(".grd-card");
+            if(card) card.classList.add("is-revealed");
+          }
+        }
+        return;
+      }
+      var gBtn=e.target.closest&&e.target.closest("[data-ggrade]");
+      if(gBtn && window.LearnStore && window.LearnStore.upsertLedger){
+        var gid=gBtn.getAttribute("data-gid");
+        var st=gBtn.getAttribute("data-ggrade");
+        var meta=GRADED_BY_ID[gid];
+        var rect=gBtn.getBoundingClientRect();
+        if(meta){
+          var secNum=String(meta.sec||"").replace(/^§/,"").trim();
+          window.LearnStore.upsertLedger({
+            key:${JSON.stringify(`${course.id}/exam-${examData.id || "ch1"}::`)}+gid,
+            courseId:${JSON.stringify(course.id)},
+            courseTitle:${JSON.stringify(course.title)},
+            secId:secNum||${JSON.stringify(examData.id || "ch1")},
+            secTitle:(meta.sec?meta.sec+" ":"")+meta.title,
+            skillId:${JSON.stringify(course.id)}+"/"+(secNum||"exam"),
+            skillTitle:(meta.sec||meta.level)+" · "+meta.skill,
+            href:${JSON.stringify(`courses/${course.id}/exam-${examData.id || "ch1"}.html#p-graded`)},
+            kind:"problem",
+            qPlain:"["+meta.level+"] "+meta.title+"："+meta.stem,
+            state:st,
+            errorTag:st==="ok"?"":(meta.level==="L3"?"logic":"gap"),
+            keepSchedule:false
+          });
+          syncGradedStamps();
+          if(st==="ok" && window.__labBurst) window.__labBurst(rect.left+rect.width/2,rect.top+rect.height/2);
+          if(window.__labToast) window.__labToast("已同步至双轨复盘台 ✓");
+        }
+      }
+    });
+    if(location.hash==="#p-graded") switchPane("p-graded");
+  }
 })();
 `;
 
@@ -771,6 +1096,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
 <style>${CODE_BLOCK_CSS}</style>
+${hasGraded ? `<style>${SCRATCHPAD_CSS}</style>` : ""}
 <style>${EXAM_ARENA_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
@@ -790,7 +1116,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       <button type="button" class="is-on" data-pane="p-wall" role="tab" aria-selected="true">1. 速览与易混拆雷</button>
       <button type="button" data-pane="p-sprint" role="tab" aria-selected="false">2. 诊断树与 ${sprintSec} 秒判型</button>
       ${hasCoding ? `<button type="button" data-pane="p-coding" role="tab" aria-selected="false">3. 站内写码与批改 (${codingMeta.length})</button>` : ""}
-      <button type="button" data-pane="p-check" role="tab" aria-selected="false">${hasCoding ? "4" : "3"}. 考前安检与薄弱闭环 <span class="arena-badge" id="weak-badge">0</span></button>
+      ${hasGraded ? `<button type="button" data-pane="p-graded" role="tab" aria-selected="false">${hasCoding ? "4" : "3"}. L1–L3 分级盲测 (${gradedMeta.length})</button>` : ""}
+      <button type="button" data-pane="p-check" role="tab" aria-selected="false">${3 + (hasCoding ? 1 : 0) + (hasGraded ? 1 : 0)}. 考前安检与薄弱闭环 <span class="arena-badge" id="weak-badge">0</span></button>
     </div>
     <a class="lab-btn is-ghost" href="index.html" style="padding:6px 12px;font-size:12.5px">← 回课程主页</a>
   </div>
@@ -888,6 +1215,37 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       : ""
   }
 
+  ${
+    hasGraded
+      ? `<!-- PANE GRADED -->
+  <div class="arena-pane" id="p-graded">
+    <section class="ar-sec">
+      <div class="ar-sec-hd">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">L1 基础 · L2 综合 · L3 考场压轴 · 错题直入复盘台</div>
+          <h2>分级盲测实战训练场</h2>
+        </div>
+        <span style="font:800 13px var(--sans);color:var(--ink2)" id="grd-count">当前显示 ${gradedMeta.length} / ${gradedMeta.length} 题</span>
+      </div>
+      <div class="grd-bar">
+        <div class="wall-seg" id="grd-lvl-seg" data-slide-group data-slide-clip role="group" aria-label="按难度筛选">
+          <button type="button" class="is-on" data-press data-glvl="ALL">全部 (${gradedMeta.length})</button>
+          <button type="button" data-press data-glvl="L1">L1 基础</button>
+          <button type="button" data-press data-glvl="L2">L2 综合</button>
+          <button type="button" data-press data-glvl="L3">L3 压轴</button>
+        </div>
+        <div class="grd-tools">
+          <button type="button" class="lab-btn is-accent" data-press id="grd-draw">${IC("zap")} 随机盲抽 4 题</button>
+          <button type="button" class="lab-btn is-ghost" data-press id="grd-blind-toggle">盲测隐藏章节：开</button>
+          <span class="grd-timer"><b id="grd-timer-num">00:00</b><button type="button" class="fig-chip-btn" id="grd-timer-btn" style="padding:2px 7px">▶ 专注计时</button><button type="button" class="fig-chip-btn" id="grd-timer-rst" style="padding:2px 6px">↺</button></span>
+        </div>
+      </div>
+      <div class="grd-list is-blind" id="grd-list">${gradedHtml}</div>
+    </section>
+  </div>`
+      : ""
+  }
+
   <!-- PANE 3 -->
   <div class="arena-pane" id="p-check">
     <section class="ar-sec">
@@ -922,6 +1280,7 @@ ${probesHtml}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>
 <script>${AI_CLIENT_RUNTIME_JS}</script>
+${hasGraded ? `<script>${SCRATCHPAD_JS}</script>` : ""}
 <script>${examJs}</script>
 </body></html>`;
 }

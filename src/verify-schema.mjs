@@ -1,0 +1,362 @@
+/**
+ * Learn · Harness JSON Schema 确定性静态校验器（零外部依赖）
+ *
+ * 面向未来 DeepSeek / Flash 等高性价比模型自动生成学案时的硬门禁：
+ *   1. courses/<id>/course.json   —— 课纲元数据、章节/节 ID 唯一性、状态与内容文件一致性
+ *   2. courses/<id>/<ch>/<sec>/content.json —— 15 种合法块类型结构、列对齐、节点连线闭环、livingFigure 预设白名单
+ *   3. courses/<id>/exam-*.json   —— 诊断树跳转可达性、闪电判型 ansIdx 合法性、L1-L3 分级盲测题契约
+ *
+ * 用法：node src/verify-schema.mjs
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "..");
+const COURSES_DIR = path.join(ROOT, "courses");
+
+const VALID_CANVAS_MODES = new Set(["calculus", "linalg", "prob", "algo"]);
+const VALID_BLOCK_TYPES = new Set([
+  "tip",
+  "why",
+  "goals",
+  "formula",
+  "steps",
+  "example",
+  "pit",
+  "pitlist",
+  "drill",
+  "table",
+  "recap",
+  "glossary",
+  "code",
+  "trace",
+  "diagram",
+]);
+const VALID_FIGURE_PRESETS = new Set([
+  "euler",
+  "orthogonal",
+  "riemann",
+  "prob-bayes",
+  "prob-binom",
+  "prob-normal",
+]);
+const VALID_GRADED_LEVELS = new Set(["L1", "L2", "L3"]);
+
+let errors = 0;
+let checkedCourses = 0;
+let checkedContents = 0;
+let checkedExams = 0;
+let checkedBlocks = 0;
+
+function fail(fileRel, msg) {
+  console.error(`  ✘ [${fileRel}] ${msg}`);
+  errors++;
+}
+
+function isNonEmptyStr(v) {
+  return typeof v === "string" && v.trim().length > 0;
+}
+
+function readJson(absPath, relPath) {
+  try {
+    return JSON.parse(fs.readFileSync(absPath, "utf8"));
+  } catch (e) {
+    fail(relPath, `JSON 解析失败: ${e.message}`);
+    return null;
+  }
+}
+
+function validateContent(relPath, data) {
+  checkedContents++;
+  if (!data || typeof data !== "object") {
+    fail(relPath, "根节点必须是 JSON 对象");
+    return;
+  }
+  if (!data.meta || !isNonEmptyStr(data.meta.title)) {
+    fail(relPath, "缺少必填字段 meta.title");
+  }
+  if (data.livingFigure) {
+    const preset = data.livingFigure.preset;
+    if (!VALID_FIGURE_PRESETS.has(preset)) {
+      fail(relPath, `livingFigure.preset 非法: "${preset}"（允许值: ${[...VALID_FIGURE_PRESETS].join(", ")}）`);
+    }
+  }
+  if (data.formulaAnatomy) {
+    const fa = data.formulaAnatomy;
+    if (!isNonEmptyStr(fa.formula) && !Array.isArray(fa.parts) && !Array.isArray(fa.tokens)) {
+      fail(relPath, "formulaAnatomy 缺少 formula 或 tokens/parts");
+    }
+  }
+  if (!Array.isArray(data.blocks) || data.blocks.length === 0) {
+    fail(relPath, "blocks 必须是非空数组");
+    return;
+  }
+
+  data.blocks.forEach((b, idx) => {
+    checkedBlocks++;
+    const tag = `blocks[${idx}]`;
+    if (!b || typeof b !== "object" || !isNonEmptyStr(b.type)) {
+      fail(relPath, `${tag} 缺少有效 type`);
+      return;
+    }
+    if (!VALID_BLOCK_TYPES.has(b.type)) {
+      fail(relPath, `${tag} 未知块类型 "${b.type}"`);
+      return;
+    }
+    switch (b.type) {
+      case "tip":
+      case "why":
+        if (!isNonEmptyStr(b.text)) fail(relPath, `${tag} (${b.type}) 缺少 text`);
+        break;
+      case "goals":
+      case "recap":
+        if (!Array.isArray(b.items) || b.items.length === 0) fail(relPath, `${tag} (${b.type}) 缺少非空 items[]`);
+        break;
+      case "formula":
+        if (!isNonEmptyStr(b.title)) fail(relPath, `${tag} (formula) 缺少 title`);
+        if (!isNonEmptyStr(b.latex) && !isNonEmptyStr(b.text)) fail(relPath, `${tag} (formula) 至少需包含 latex 或 text`);
+        break;
+      case "steps":
+        if (!Array.isArray(b.steps) || b.steps.length === 0) {
+          fail(relPath, `${tag} (steps) 缺少非空 steps[]`);
+        } else {
+          b.steps.forEach((s, si) => {
+            if (!s || (!isNonEmptyStr(s.b) && !isNonEmptyStr(s.text))) {
+              fail(relPath, `${tag}.steps[${si}] 缺少 b/text`);
+            }
+          });
+        }
+        break;
+      case "example":
+        if (!isNonEmptyStr(b.stem) && !isNonEmptyStr(b.latex) && !isNonEmptyStr(b.code)) {
+          fail(relPath, `${tag} (example) 缺少题干 stem/latex/code`);
+        }
+        if (!Array.isArray(b.answer) || b.answer.length === 0) {
+          fail(relPath, `${tag} (example) 缺少非空 answer[]`);
+        }
+        break;
+      case "pit":
+        if (!isNonEmptyStr(b.title) || !isNonEmptyStr(b.text)) fail(relPath, `${tag} (pit) 缺少 title 或 text`);
+        break;
+      case "pitlist":
+        if (!Array.isArray(b.items) || b.items.length === 0) {
+          fail(relPath, `${tag} (pitlist) 缺少非空 items[]`);
+        } else {
+          b.items.forEach((it, ii) => {
+            if (!it || !isNonEmptyStr(it.title) || !isNonEmptyStr(it.text)) {
+              fail(relPath, `${tag}.items[${ii}] 缺少 title/text`);
+            }
+          });
+        }
+        break;
+      case "drill":
+        if (!Array.isArray(b.items) || b.items.length === 0) {
+          fail(relPath, `${tag} (drill) 缺少非空 items[]`);
+        } else {
+          b.items.forEach((it, ii) => {
+            if (!it || !isNonEmptyStr(it.q) || !isNonEmptyStr(it.a)) {
+              fail(relPath, `${tag}.items[${ii}] 缺少 q/a`);
+            }
+          });
+        }
+        break;
+      case "table":
+        if (!Array.isArray(b.head) || b.head.length === 0 || !Array.isArray(b.rows) || b.rows.length === 0) {
+          fail(relPath, `${tag} (table) 缺少非空 head[] 或 rows[][]`);
+        } else {
+          b.rows.forEach((r, ri) => {
+            if (!Array.isArray(r) || r.length !== b.head.length) {
+              fail(relPath, `${tag}.rows[${ri}] 列数(${Array.isArray(r) ? r.length : "non-array"}) 与 head(${b.head.length}) 不一致`);
+            }
+          });
+        }
+        break;
+      case "glossary":
+        if (!Array.isArray(b.items) || b.items.length === 0) {
+          fail(relPath, `${tag} (glossary) 缺少非空 items[]`);
+        } else {
+          b.items.forEach((it, ii) => {
+            if (!it || !isNonEmptyStr(it.term) || !isNonEmptyStr(it.def)) {
+              fail(relPath, `${tag}.items[${ii}] 缺少 term/def`);
+            }
+          });
+        }
+        break;
+      case "code":
+        if (!isNonEmptyStr(b.code)) fail(relPath, `${tag} (code) 缺少 code`);
+        break;
+      case "trace": {
+        if (!isNonEmptyStr(b.code) || !Array.isArray(b.steps) || b.steps.length === 0) {
+          fail(relPath, `${tag} (trace) 缺少 code 或 steps[]`);
+        } else {
+          const lineCount = b.code.split(/\r?\n/).length;
+          b.steps.forEach((st, si) => {
+            if (!st || typeof st.line !== "number" || st.line < 1 || st.line > lineCount) {
+              fail(relPath, `${tag}.steps[${si}].line (${st?.line}) 超出代码行数 1..${lineCount}`);
+            }
+          });
+        }
+        break;
+      }
+      case "diagram": {
+        if (!Array.isArray(b.nodes) || b.nodes.length === 0) {
+          fail(relPath, `${tag} (diagram) 缺少非空 nodes[]`);
+        } else {
+          const nodeIds = new Set();
+          b.nodes.forEach((n, ni) => {
+            if (!n || !isNonEmptyStr(n.id) || !isNonEmptyStr(n.title)) {
+              fail(relPath, `${tag}.nodes[${ni}] 缺少 id/title`);
+              return;
+            }
+            if (nodeIds.has(n.id)) fail(relPath, `${tag}.nodes 重复 id "${n.id}"`);
+            nodeIds.add(n.id);
+            if (typeof n.col !== "number" || typeof n.row !== "number") {
+              fail(relPath, `${tag}.nodes[${ni}] 缺少数值坐标 col/row`);
+            }
+          });
+          (b.edges || []).forEach((ed, ei) => {
+            if (!ed || !nodeIds.has(ed.from) || !nodeIds.has(ed.to)) {
+              fail(relPath, `${tag}.edges[${ei}] 引用了不存在的节点 (${ed?.from} -> ${ed?.to})`);
+            }
+          });
+        }
+        break;
+      }
+    }
+  });
+}
+
+function validateExam(relPath, data) {
+  checkedExams++;
+  if (!data || typeof data !== "object") {
+    fail(relPath, "根节点必须是 JSON 对象");
+    return;
+  }
+  if (!isNonEmptyStr(data.id) || !isNonEmptyStr(data.title)) {
+    fail(relPath, "缺少 id 或 title");
+  }
+  if (!Array.isArray(data.wall) || data.wall.length === 0) {
+    fail(relPath, "wall 必须是非空数组");
+  }
+  if (!data.decisionTree || !data.decisionTree.root) {
+    fail(relPath, "decisionTree 缺少 root 节点");
+  } else {
+    for (const [nk, node] of Object.entries(data.decisionTree)) {
+      if (!node || !Array.isArray(node.opts) || node.opts.length === 0) {
+        fail(relPath, `decisionTree.${nk} 缺少非空 opts[]`);
+        continue;
+      }
+      node.opts.forEach((o, oi) => {
+        if (o.next && !data.decisionTree[o.next]) {
+          fail(relPath, `decisionTree.${nk}.opts[${oi}].next 指向不存在节点 "${o.next}"`);
+        }
+        if (!o.next && !o.res) {
+          fail(relPath, `decisionTree.${nk}.opts[${oi}] 既无 next 也无 res`);
+        }
+      });
+    }
+  }
+  if (!Array.isArray(data.sprint) || data.sprint.length === 0) {
+    fail(relPath, "sprint 必须是非空数组");
+  } else {
+    data.sprint.forEach((sp, si) => {
+      if (!Array.isArray(sp.opts) || sp.opts.length < 2) {
+        fail(relPath, `sprint[${si}] 选项不足 2 个`);
+      } else if (typeof sp.ansIdx !== "number" || sp.ansIdx < 0 || sp.ansIdx >= sp.opts.length) {
+        fail(relPath, `sprint[${si}].ansIdx (${sp.ansIdx}) 越界 0..${sp.opts.length - 1}`);
+      }
+    });
+  }
+  if (Array.isArray(data.coding)) {
+    const ids = new Set();
+    data.coding.forEach((c, ci) => {
+      if (!isNonEmptyStr(c.id) || !isNonEmptyStr(c.title) || !isNonEmptyStr(c.prompt) || !isNonEmptyStr(c.solution)) {
+        fail(relPath, `coding[${ci}] 缺少 id/title/prompt/solution`);
+      }
+      if (c.id && ids.has(c.id)) fail(relPath, `coding 重复 id "${c.id}"`);
+      if (c.id) ids.add(c.id);
+    });
+  }
+  if (Array.isArray(data.graded)) {
+    const ids = new Set();
+    data.graded.forEach((g, gi) => {
+      if (!isNonEmptyStr(g.id) || !isNonEmptyStr(g.title) || !isNonEmptyStr(g.stem) || !isNonEmptyStr(g.ans)) {
+        fail(relPath, `graded[${gi}] 缺少 id/title/stem/ans`);
+      }
+      if (!VALID_GRADED_LEVELS.has(g.level)) {
+        fail(relPath, `graded[${gi}].level 非法: "${g.level}"（须为 L1 / L2 / L3）`);
+      }
+      if (g.id && ids.has(g.id)) fail(relPath, `graded 重复 id "${g.id}"`);
+      if (g.id) ids.add(g.id);
+    });
+  }
+}
+
+console.log("==================================================================");
+console.log("Learn · Harness JSON Schema Static Gatekeeper");
+console.log("==================================================================");
+
+const courseDirs = fs
+  .readdirSync(COURSES_DIR)
+  .filter((d) => !d.startsWith("_") && fs.existsSync(path.join(COURSES_DIR, d, "course.json")));
+
+for (const cid of courseDirs) {
+  checkedCourses++;
+  const cRel = `courses/${cid}/course.json`;
+  const course = readJson(path.join(COURSES_DIR, cid, "course.json"), cRel);
+  if (!course) continue;
+  if (course.id !== cid) fail(cRel, `course.id ("${course.id}") 与目录名 "${cid}" 不一致`);
+  if (!isNonEmptyStr(course.title)) fail(cRel, "缺少 title");
+  if (course.canvasMode && !VALID_CANVAS_MODES.has(course.canvasMode)) {
+    fail(cRel, `canvasMode 非法: "${course.canvasMode}"`);
+  }
+  if (!Array.isArray(course.chapters) || course.chapters.length === 0) {
+    fail(cRel, "chapters 必须是非空数组");
+    continue;
+  }
+
+  const chIds = new Set();
+  const secIds = new Set();
+  for (const ch of course.chapters) {
+    if (!isNonEmptyStr(ch.id) || !isNonEmptyStr(ch.title)) {
+      fail(cRel, "存在缺少 id/title 的 chapter");
+      continue;
+    }
+    if (chIds.has(ch.id)) fail(cRel, `重复 chapter.id "${ch.id}"`);
+    chIds.add(ch.id);
+    for (const sec of ch.sections || []) {
+      if (!isNonEmptyStr(sec.id) || !isNonEmptyStr(sec.title)) {
+        fail(cRel, `${ch.id} 存在缺少 id/title 的 section`);
+        continue;
+      }
+      if (secIds.has(sec.id)) fail(cRel, `重复 section.id "${sec.id}"`);
+      secIds.add(sec.id);
+      const contentAbs = path.join(COURSES_DIR, cid, ch.id, sec.id, "content.json");
+      const contentRel = `courses/${cid}/${ch.id}/${sec.id}/content.json`;
+      if (sec.status === "published" && !fs.existsSync(contentAbs)) {
+        fail(cRel, `已发布节 ${sec.id} 缺少 ${contentRel}`);
+      }
+      if (fs.existsSync(contentAbs)) {
+        const contentData = readJson(contentAbs, contentRel);
+        if (contentData) validateContent(contentRel, contentData);
+      }
+    }
+  }
+
+  const examFiles = fs.readdirSync(path.join(COURSES_DIR, cid)).filter((f) => /^exam-.*\.json$/i.test(f));
+  for (const ef of examFiles) {
+    const eRel = `courses/${cid}/${ef}`;
+    const examData = readJson(path.join(COURSES_DIR, cid, ef), eRel);
+    if (examData) validateExam(eRel, examData);
+  }
+}
+
+if (errors > 0) {
+  console.error(`\n✘ Schema Gatekeeper FAILED (${errors} errors)`);
+  process.exit(1);
+}
+console.log(
+  `  ✔ ${checkedCourses} courses · ${checkedContents} lessons (${checkedBlocks} blocks) · ${checkedExams} exams — 100% schema valid`
+);

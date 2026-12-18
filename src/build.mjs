@@ -452,6 +452,26 @@ for (const course of courses) {
         aHtml: `<pre style="margin:0;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font:600 12.5px/1.6 ui-monospace,monospace;overflow-x:auto">${safeSol}</pre>${cp.complexity ? `<div style="margin-top:6px"><b>复杂度：</b>${math.rich(cp.complexity)}</div>` : ""}`,
       });
     });
+    (examData.graded || []).forEach((gp, gi) => {
+      const gid = gp.id || `grd-${gi + 1}`;
+      const secNum = String(gp.sec || "").replace(/^§/, "").trim() || examId;
+      practiceBank.push({
+        key: `${course.id}/exam-${examId}::${gid}`,
+        courseId: course.id,
+        courseTitle: course.title,
+        lessonId: "",
+        drillId: "",
+        secId: secNum,
+        secTitle: `${gp.sec || gp.level || examId} 分级实战`,
+        skillId: `${course.id}/${secNum}`,
+        skillTitle: `${gp.sec || gp.level || examId} · ${gp.skill || gp.title || "综合实战"}`,
+        kind: "problem",
+        href: `courses/${course.id}/${outName}#p-graded`,
+        qPlain: cleanSnippet(`[${gp.level || "L1"}] ${gp.title || ""}：${gp.stem || ""}`, 100),
+        qHtml: `<div><b>【${gp.level || "L1"} 盲测实战】${math.hrich(gp.title || "")}</b></div><div style="margin-top:6px">${math.rich(gp.stem || "")}</div>`,
+        aHtml: `<div><b>完整解析：</b>${math.rich(gp.ans || "")}</div>${gp.pit ? `<div style="margin-top:6px;color:var(--xa-mark)"><b>防坑叮嘱：</b>${math.rich(gp.pit)}</div>` : ""}`,
+      });
+    });
     const html = buildExamArenaPage({
       course,
       examData,
