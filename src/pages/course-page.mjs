@@ -363,9 +363,14 @@ export function buildCoursePage({
 
   const inferFolderInfo = (c) => {
     if (c && c.folder && c.folder.id) return c.folder;
+    if (c && c.archetype === "math") return { id: "math", name: "数学核心" };
     const s = `${c?.id || ""} ${c?.title || ""} ${c?.titleEn || ""}`.toLowerCase();
-    if (/cs|algo|comp|计算机|java/.test(s)) return { id: "cs", name: "计算机科学" };
-    if (/phys|chem|bio|物理|化学|生物/.test(s)) return { id: "sci", name: "自然科学" };
+    if ((c && c.archetype === "cs") || /\b(cs\d*|compsci|computer|algo|algorithm|java)\b|计算机|数据结构/.test(s)) {
+      return { id: "cs", name: "计算机科学" };
+    }
+    if (/\b(phys|physics|chem|chemistry|bio|biology)\b|物理|化学|生物/.test(s)) {
+      return { id: "sci", name: "自然科学" };
+    }
     return { id: "math", name: "数学核心" };
   };
   const myFolder = inferFolderInfo(course);

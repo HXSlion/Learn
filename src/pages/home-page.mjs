@@ -25,20 +25,23 @@ function inferCanvasMode(course) {
   const s = `${course.id} ${course.title} ${course.titleEn || ""}`.toLowerCase();
   if (/linalg|linear|202|矩阵|线代/.test(s)) return "linalg";
   if (/stat|prob|概率|统计/.test(s)) return "prob";
-  if (/cs|algo|data|计算机|算法/.test(s)) return "algo";
+  if (/\bcs\d*\b|\balgo|\bdata\b|计算机|算法/.test(s)) return "algo";
   return "calculus";
 }
 
 function inferFolder(course) {
   if (course.folder && course.folder.id) return course.folder;
+  if (course.archetype === "math") {
+    return { id: "math", name: "数学核心", en: "MATHEMATICS", color: "#15776F", nightColor: "#3D325D", desc: "微积分、概率统计与核心数学课程" };
+  }
   const s = `${course.id} ${course.title} ${course.titleEn || ""}`.toLowerCase();
-  if (/cs|algo|comp|计算机/.test(s)) {
+  if (course.archetype === "cs" || /\b(cs\d*|compsci|computer|algo|algorithm|java)\b|计算机|数据结构/.test(s)) {
     return { id: "cs", name: "计算机科学", en: "COMPUTER SCIENCE", color: "#5E439F", nightColor: "#54417A", desc: "编程、数据结构与系统底层课程" };
   }
-  if (/phys|chem|bio|物理|化学/.test(s)) {
+  if (/\b(phys|physics|chem|chemistry|bio|biology)\b|物理|化学|生物/.test(s)) {
     return { id: "sci", name: "自然科学", en: "NATURAL SCIENCE", color: "#A8451B", nightColor: "#6B4333", desc: "物理、化学与跨学科基础" };
   }
-  return { id: "math", name: "数学核心", en: "MATHEMATICS", color: "#15776F", nightColor: "#3D325D", desc: "微积分、分析与核心数学课程" };
+  return { id: "math", name: "数学核心", en: "MATHEMATICS", color: "#15776F", nightColor: "#3D325D", desc: "微积分、概率统计与核心数学课程" };
 }
 
 function buildCourseModel(courses, flat, examByCourse) {
