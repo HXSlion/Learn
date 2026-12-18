@@ -76,14 +76,29 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
   const edges = Array.isArray(b.edges) ? b.edges : [];
   if (!nodes.length) return "";
 
+  const measureLabelW = (txt) => {
+    const s = String(txt || "");
+    let w = 18;
+    for (const ch of s) w += /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? 12.2 : 7.2;
+    return Math.max(54, Math.ceil(w));
+  };
+  const posQuick = new Map(nodes.map((n) => [n.id, { col: Number(n.col || 0), row: Number(n.row || 0) }]));
+  let maxHorizPill = 0;
+  edges.forEach((e) => {
+    if (!e.label) return;
+    const a = posQuick.get(e.from), c = posQuick.get(e.to);
+    if (a && c && a.row === c.row && a.col !== c.col) {
+      maxHorizPill = Math.max(maxHorizPill, measureLabelW(e.label));
+    }
+  });
   const maxCol = Math.max(...nodes.map((n) => Number(n.col || 0)));
   const maxRow = Math.max(...nodes.map((n) => Number(n.row || 0)));
   const cols = maxCol + 1;
   const rows = maxRow + 1;
-  const boxW = cols >= 4 ? 172 : 216;
+  const boxW = cols >= 4 ? 172 : 210;
   const boxH = 62;
-  const gapX = cols >= 4 ? 30 : 54;
-  const gapY = 62;
+  const gapX = Math.max(cols >= 4 ? 46 : 74, maxHorizPill ? maxHorizPill + 24 : 0);
+  const gapY = 74;
   const padX = 22;
   const padY = 20;
   const svgW = padX * 2 + cols * boxW + Math.max(0, cols - 1) * gapX;
@@ -97,35 +112,42 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
   });
 
   const midId = `dg-arr-${idx}`;
-  const edgeSvg = edges
-    .map((e, ei) => {
-      const a = pos.get(e.from);
-      const c = pos.get(e.to);
-      if (!a || !c) return "";
-      const dx = c.cx - a.cx;
-      const dy = c.cy - a.cy;
-      let x1 = a.cx, y1 = a.cy, x2 = c.cx, y2 = c.cy;
-      if (Math.abs(dy) >= Math.abs(dx)) {
-        const dir = dy >= 0 ? 1 : -1;
-        y1 = a.cy + dir * (boxH / 2);
-        y2 = c.cy - dir * (boxH / 2 + 3);
-      } else {
-        const dir = dx >= 0 ? 1 : -1;
-        x1 = a.cx + dir * (boxW / 2);
-        x2 = c.cx - dir * (boxW / 2 + 3);
-      }
-      const mx = (x1 + x2) / 2;
-      const my = (y1 + y2) / 2;
-      const d =
-        Math.abs(dy) >= Math.abs(dx)
-          ? `M${x1} ${y1} C${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`
-          : `M${x1} ${y1} C${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
-      const lbl = e.label
-        ? `<g data-dg-elbl="${ei}"><rect class="dg-elbl-bg" x="${mx - Math.max(30, e.label.length * 4.4)}" y="${my - 10}" width="${Math.max(60, e.label.length * 8.8)}" height="20" rx="10"/><text class="dg-elbl" x="${mx}" y="${my}">${esc(e.label)}</text></g>`
-        : "";
-      return `<path class="dg-edge${e.style === "dashed" ? " is-dashed" : ""}" d="${d}" marker-end="url(#${midId})" data-dg-edge="${ei}" data-from="${esc(e.from)}" data-to="${esc(e.to)}"/>${lbl}`;
-    })
-    .join("");
+  const edgePaths = [];
+  const edgeLabels = [];
+  edges.forEach((e, ei) => {
+    const a = pos.get(e.from);
+    const c = pos.get(e.to);
+    if (!a || !c) return;
+    const dx = c.cx - a.cx;
+    const dy = c.cy - a.cy;
+    let x1 = a.cx, y1 = a.cy, x2 = c.cx, y2 = c.cy;
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      const dir = dy >= 0 ? 1 : -1;
+      y1 = a.cy + dir * (boxH / 2);
+      y2 = c.cy - dir * (boxH / 2 + 3);
+    } else {
+      const dir = dx >= 0 ? 1 : -1;
+      x1 = a.cx + dir * (boxW / 2);
+      x2 = c.cx - dir * (boxW / 2 + 3);
+    }
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const d =
+      Math.abs(dy) >= Math.abs(dx)
+        ? `M${x1} ${y1} C${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`
+        : `M${x1} ${y1} C${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+    edgePaths.push(
+      `<path class="dg-edge${e.style === "dashed" ? " is-dashed" : ""}" d="${d}" marker-end="url(#${midId})" data-dg-edge="${ei}" data-from="${esc(e.from)}" data-to="${esc(e.to)}"/>`
+    );
+    if (e.label) {
+      const pw = measureLabelW(e.label);
+      edgeLabels.push(
+        `<g data-dg-elbl="${ei}"><rect class="dg-elbl-bg" x="${mx - pw / 2}" y="${my - 11}" width="${pw}" height="22" rx="11"/><text class="dg-elbl" x="${mx}" y="${my}">${esc(e.label)}</text></g>`
+      );
+    }
+  });
+  const edgeSvg = edgePaths.join("");
+  const edgeLblSvg = edgeLabels.join("");
 
   const nodeSvg = nodes
     .map((n) => {
@@ -164,6 +186,7 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
         </defs>
         ${edgeSvg}
         ${nodeSvg}
+        ${edgeLblSvg}
       </svg>
     </div>
     <div class="smooth-fold dg-detail-fold" data-dg-fold>

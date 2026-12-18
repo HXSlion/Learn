@@ -1107,6 +1107,7 @@ export const LIVING_FIGURES_JS = `
     var sSd=root.querySelector("[data-pn-sd]");
     var mode="interval";
     var xA=-1.0, xB=1.0, zCrit=1.96;
+    var prevMu=Number(sMu.value);
     var dragWhich=null, activePid=null;
     var X_MIN=-10, X_MAX=10, Y_MAX=0.86;
 
@@ -1256,7 +1257,16 @@ export const LIVING_FIGURES_JS = `
     function stop(e){if(e && activePid!==null && e.pointerId!==activePid) return;dragWhich=null;activePid=null;cv.style.cursor="grab";}
     cv.addEventListener("pointerup",stop);cv.addEventListener("pointercancel",stop);
 
-    sMu.addEventListener("input",draw);
+    sMu.addEventListener("input",function(){
+      var curMu=Number(sMu.value);
+      var dMu=curMu-prevMu;
+      prevMu=curMu;
+      if(mode==="interval" && Math.abs(dMu)>1e-9){
+        xA=Math.max(X_MIN+0.2,Math.min(X_MAX-0.2,xA+dMu));
+        xB=Math.max(X_MIN+0.2,Math.min(X_MAX-0.2,xB+dMu));
+      }
+      draw();
+    });
     sSd.addEventListener("input",draw);
     var mSeg=root.querySelector("[data-pnorm-mode]");
     if(mSeg){

@@ -592,19 +592,37 @@ async function runEngineSuite(engineName) {
 
     await page.goto(`${baseUrl}/courses/math206/ch2/2.3/index.html`, { waitUntil: "load" });
     const normFigOk = await page.evaluate(() => {
+      const xBefore = (document.querySelector("[data-pn-xrange]") || {}).textContent || "";
       const areaBefore = (document.querySelector("[data-pn-area]") || {}).textContent || "";
       const sMu = document.querySelector("[data-pn-mu]");
       if (sMu) { sMu.value = "3.0"; sMu.dispatchEvent(new Event("input", { bubbles: true })); }
-      const areaShifted = (document.querySelector("[data-pn-area]") || {}).textContent || "";
+      const xAfterMu = (document.querySelector("[data-pn-xrange]") || {}).textContent || "";
+      const areaAfterMu = (document.querySelector("[data-pn-area]") || {}).textContent || "";
+      const sSd = document.querySelector("[data-pn-sd]");
+      if (sSd) { sSd.value = "2.5"; sSd.dispatchEvent(new Event("input", { bubbles: true })); }
+      const areaAfterSd = (document.querySelector("[data-pn-area]") || {}).textContent || "";
       const btn95 = document.querySelector('[data-pn-z="1.96"]');
       if (btn95) btn95.click();
       const area1 = (document.querySelector("[data-pn-area]") || {}).textContent || "";
       const tailBtn = document.querySelector('[data-pnorm-mode] button[data-mode="tails"]');
       if (tailBtn) tailBtn.click();
       const area2 = (document.querySelector("[data-pn-area]") || {}).textContent || "";
-      return areaBefore !== areaShifted && area1.includes("95.00%") && area2.includes("5.00%");
+      return xAfterMu.includes("2.00") && xAfterMu !== xBefore && areaAfterMu === areaBefore && areaAfterSd !== areaAfterMu && area1.includes("95.00%") && area2.includes("5.00%");
     });
-    check(engineName, normFigOk, "MATH 206 §2.3 正态固定数轴真实平移、±1.96σ 或双尾面积计算异常");
+    check(engineName, normFigOk, "MATH 206 §2.3 正态区间随 μ 平移、随 σ 伸缩、±1.96σ 或双尾面积异常");
+
+    await page.goto(`${baseUrl}/courses/math206/ch2/2.4/index.html`, { waitUntil: "load" });
+    const m206DiagEqOk = await page.evaluate(() => {
+      const lbls = [].slice.call(document.querySelectorAll(".dg-elbl-bg")).map((el) => el.getBoundingClientRect());
+      const boxes = [].slice.call(document.querySelectorAll(".dg-node-box")).map((el) => el.getBoundingClientRect());
+      const noLblOverlapBox = lbls.length >= 3 && lbls.every((l) =>
+        boxes.every((b) => l.right <= b.left + 1 || l.left >= b.right - 1 || l.bottom <= b.top + 1 || l.top >= b.bottom - 1)
+      );
+      const eqs = [].slice.call(document.querySelectorAll(".fx.xa-eq"));
+      const eqGridOk = eqs.length >= 3 && eqs.every((eq) => getComputedStyle(eq).display === "grid");
+      return noLblOverlapBox && eqGridOk;
+    });
+    check(engineName, m206DiagEqOk, "MATH 206 §2.4 结构图边标签与节点重叠或 .xa-eq 公式编号未隔离");
 
     await page.goto(`${baseUrl}/courses/math206/exam-ch1-2.html`, { waitUntil: "load" });
     const m206GradedOk = await page.evaluate(async () => {
@@ -646,6 +664,7 @@ async function runEngineSuite(engineName) {
       "/courses/math206/ch2/2.1/index.html",
       "/courses/math206/ch2/2.3/index.html",
       "/courses/math206/ch2/2.4/index.html",
+      "/courses/math206/ch2/2.5/index.html",
       "/courses/math206/exam-ch1-2.html",
       "/settings.html",
     ]) {
