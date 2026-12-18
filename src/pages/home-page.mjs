@@ -63,6 +63,16 @@ function buildCourseModel(courses, flat, examByCourse) {
       .map((ch) => String(ch.title || "").replace(/^第\s*\d+\s*章\s*/, "").replace(/（.*?）/g, "").trim())
       .filter(Boolean);
 
+    const rawEx = examByCourse.get(c.id);
+    const exObj = typeof rawEx === "string" ? { href: rawEx, shortTitle: "考前冲刺", title: "考前冲刺" } : (rawEx || null);
+    const examSub = exObj
+      ? (exObj.hasGraded
+          ? `公式拆雷 · ${exObj.sprintSec || 5} 秒判型 · L1–L3 分级盲测 (${exObj.gradedCount} 题)`
+          : exObj.hasCoding
+          ? `高频坑拆雷 · ${exObj.sprintSec || 10} 秒判型 · 站内写码 (${exObj.codingCount} 题)`
+          : `公式拆雷 · 两步决策树 · ${exObj.sprintSec || 5} 秒判型`)
+      : "";
+
     return {
       id: c.id,
       idx: String(idx + 1).padStart(2, "0"),
@@ -77,7 +87,9 @@ function buildCourseModel(courses, flat, examByCourse) {
       folderId: fld.id,
       tagline: c.tagline || chapNames.join(" · "),
       courseHref: `courses/${c.id}/index.html`,
-      examHref: examByCourse.get(c.id) || "",
+      examHref: exObj ? exObj.href : "",
+      examTitle: exObj ? `${String(c.code || c.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2")} · ${exObj.shortTitle}` : "",
+      examSub,
       defaultLastSec: defaultResume ? `§${defaultResume.section.id} ${defaultResume.section.title}` : "开始学习",
       defaultLastHref: defaultResume ? defaultResume.href : `courses/${c.id}/index.html`,
       totalCount,
@@ -578,7 +590,7 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
 
 export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, probesHtml }) {
   const { courseList, defaultFolders, searchPool } = buildCourseModel(courses, flat, examByCourse);
-  const firstExam = courseList.find((c) => c.examHref)?.examHref || "";
+  const firstExamCourse = courseList.find((c) => c.examHref) || null;
 
   const homeJs = `
 (function(){
@@ -688,6 +700,18 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var activeIdx=list.findIndex(function(x){return x.id===c.id;});
     var fld=folderOf(c);
     var prog=readCourseProgress(c);
+
+    var hqEx=document.getElementById("hq-exam");
+    if(hqEx){
+      var exTarget=c.examHref?c:(BASE_COURSES.find(function(x){return x.examHref;})||null);
+      if(exTarget){
+        hqEx.href=exTarget.examHref;
+        var bEl=hqEx.querySelector("[data-hq-exam-title]");
+        var sEl=hqEx.querySelector("[data-hq-exam-sub]");
+        if(bEl) bEl.innerHTML=window.__labIcon("zap")+" "+exTarget.examTitle;
+        if(sEl) sEl.textContent=exTarget.examSub;
+      }
+    }
 
     var bandName=activeBand==="all"?"全部课程":((folders.find(function(f){return f.id===activeBand;})||{}).name||"分组");
     document.getElementById("ex-hud-code").textContent=bandName+" · "+(activeIdx+1)+" / "+list.length+" · "+c.code;
@@ -1091,7 +1115,7 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
   <!-- 快捷入口 -->
   <div class="home-quick">
     <a class="hq-card" href="review.html"><div class="hq-meta"><b>${IC("target")} 考点错题与双轨复盘台</b><small>考点盲测与换壳变式 · 三类错因诊断 · 术语定理快闪</small></div><span class="hq-arr">→</span></a>
-    ${firstExam ? `<a class="hq-card" href="${firstExam}"><div class="hq-meta"><b>${IC("zap")} 第 7 章考前冲刺</b><small>公式拆雷 · 两步决策树 · 5 秒判型</small></div><span class="hq-arr">→</span></a>` : ""}
+    ${firstExamCourse ? `<a class="hq-card" id="hq-exam" href="${firstExamCourse.examHref}"><div class="hq-meta"><b data-hq-exam-title>${IC("zap")} ${firstExamCourse.examTitle}</b><small data-hq-exam-sub>${firstExamCourse.examSub}</small></div><span class="hq-arr">→</span></a>` : ""}
     <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、排版与插件</b><small>12 套护眼配色、BYOK 模型直连与 7 款学习插件</small></div><span class="hq-arr">→</span></a>
   </div>
 </div>

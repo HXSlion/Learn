@@ -400,11 +400,25 @@ for (const course of courses) {
   /* 构建本课程下全部考前冲刺页（courses/<id>/exam-*.json -> exam-*.html） */
   const cDir = path.join(coursesDir, course.id);
   const examFiles = fs.readdirSync(cDir).filter((f) => /^exam-.*\.json$/i.test(f));
-  let firstExamFile = "";
+  let firstExamMeta = null;
   for (const ef of examFiles) {
     const outName = ef.replace(/\.json$/i, ".html");
-    if (!firstExamFile) firstExamFile = outName;
     const examData = JSON.parse(fs.readFileSync(path.join(cDir, ef), "utf8"));
+    if (!firstExamMeta) {
+      const gradedCount = Array.isArray(examData.graded) ? examData.graded.length : 0;
+      const codingCount = Array.isArray(examData.coding) ? examData.coding.length : 0;
+      firstExamMeta = {
+        file: outName,
+        href: `courses/${course.id}/${outName}`,
+        title: examData.title || "考前冲刺中心",
+        shortTitle: examData.shortTitle || examData.title || "考前冲刺",
+        sprintSec: Number(examData.sprintSec || 5),
+        hasGraded: gradedCount > 0,
+        gradedCount,
+        hasCoding: codingCount > 0,
+        codingCount,
+      };
+    }
     const examId = examData.id || outName.replace(/^exam-|\.html$/gi, "");
     (examData.sprint || []).forEach((sp, si) => {
       const qid = sp.id || `sp-${si + 1}`;
@@ -483,16 +497,16 @@ for (const course of courses) {
     fs.writeFileSync(path.join(cDir, outName), html);
     examCount++;
   }
-  if (firstExamFile) {
-    examByCourse.set(course.id, `courses/${course.id}/${firstExamFile}`);
+  if (firstExamMeta) {
+    examByCourse.set(course.id, firstExamMeta);
     searchIndex.push({
-      t: `${course.title} · 考前冲刺与 5 秒判型`,
-      sub: `${courseCode} 限时判型与考前自检`,
-      kw: "考前 冲刺 判型 错题 决策树",
+      t: `${course.title} · ${firstExamMeta.shortTitle}`,
+      sub: `${courseCode} ${firstExamMeta.hasGraded ? "L1–L3 分级盲测与考前冲刺" : firstExamMeta.hasCoding ? "站内写码与判型冲刺" : "限时判型与考前自检"}`,
+      kw: "考前 冲刺 判型 错题 决策树 分级 盲测 L1 L2 L3",
       c: courseCode,
       k: "备考",
       cat: "practice",
-      h: `courses/${course.id}/${firstExamFile}`,
+      h: firstExamMeta.href,
     });
   }
 
@@ -503,7 +517,7 @@ for (const course of courses) {
       course,
       allCourses: courses,
       sectionMetaById: secMeta,
-      examFilename: firstExamFile,
+      examMeta: firstExamMeta,
       katexCss: KATEX_CSS,
       baseCss: BASE_CSS,
       probesHtml: PROBES_HTML,

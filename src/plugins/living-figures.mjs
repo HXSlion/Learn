@@ -55,6 +55,15 @@ export const LIVING_FIGURES_CSS = `
   transition:background var(--dur-fast),color var(--dur-fast);
 }
 .fig-chip-btn:hover{background:var(--primary-bg);color:var(--ink)}
+.fig-chip-btn.is-on{background:var(--accent);color:var(--on-accent);border-color:var(--line)}
+.xa-night .fig-chip-btn.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
+.fig-warn-note{
+  margin-top:8px;padding:7px 10px;border-radius:9px;
+  font:700 12px/1.55 var(--sans);border:1.5px dashed var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);
+}
+.fig-warn-note.is-hot{border-color:var(--xa-mark);background:var(--primary-bg);color:var(--xa-mark)}
+.xa-night .fig-warn-note.is-hot{background:rgba(246,193,119,.12);color:#F6C177}
 
 .fig-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fig-kpi-box{background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
@@ -287,10 +296,12 @@ export function renderLivingFigure(cfg, { K, rich }) {
               <input data-pbin-p type="range" min="0.02" max="0.98" step="0.01" value="${esc(defP)}">
             </div>
             <div class="fig-preset-row">
+              <button type="button" class="fig-chip-btn is-on" data-press data-pbin-view="full">全局标尺 0..n</button>
+              <button type="button" class="fig-chip-btn" data-press data-pbin-view="zoom">放大峰值区</button>
               <button type="button" class="fig-chip-btn" data-press data-pbin-jump="40,0.50">大 n 正态钟形</button>
               <button type="button" class="fig-chip-btn" data-press data-pbin-jump="50,0.06">大 n 小 p → Poisson</button>
-              <button type="button" class="fig-chip-btn" data-press data-pbin-jump="10,0.20">小样本偏态</button>
             </div>
+            <div class="fig-warn-note" data-pbin-warn>✓ 当前视图覆盖全部 0..n 刻度</div>
           </div>
           <div class="fig-kpi">
             <div class="fig-kpi-box is-ok"><small>重心 μ = np</small><b data-pbin-mu>7.00</b></div>
@@ -321,8 +332,9 @@ export function renderLivingFigure(cfg, { K, rich }) {
         <div>
           <div class="fig-canvas-wrap"><canvas data-fig-canvas></canvas></div>
           <div class="fig-legend">
-            <span><i style="background:var(--accent)"></i>正态密度曲线与积分面积（按住拖动竖线手柄，松手固定）</span>
-            <span><i style="background:var(--primary)"></i>双尾临界区 / 端点手柄</span>
+            <span><i style="background:var(--accent)"></i>当前正态曲线 ${K("N(\\mu,\\sigma^2)")}（固定数轴，拖 μ 平移、拖 σ 伸缩）</span>
+            <span><i style="background:var(--ink2);opacity:.45"></i>虚影参照：标准正态 ${K("N(0,1)")}</span>
+            <span><i style="background:var(--primary)"></i>可拖边界手柄 / 双尾临界区</span>
           </div>
         </div>
         <div class="fig-panel">
@@ -886,21 +898,23 @@ export const LIVING_FIGURES_JS = `
     redrawers.push(draw);
   });
 
-  /* ── 5. Prob-Binom 二项配重标尺与正态/Poisson 逼近 ── */
+  /* ── 5. Prob-Binom 二项配重标尺与正态/Poisson 逼近（默认全局 0..n，支持切换放大峰值 + 偏态预警） ── */
   document.querySelectorAll('[data-fig-preset="prob-binom"]').forEach(function(root){
     var cv=root.querySelector("[data-fig-canvas]");
     var sN=root.querySelector("[data-pbin-n]");
     var sP=root.querySelector("[data-pbin-p]");
+    var warnEl=root.querySelector("[data-pbin-warn]");
     var mode="normal";
+    var viewMode="full";
     var kPin=Math.round(Number(sN.value)*Number(sP.value));
     var drag=false, activePid=null;
 
     function viewRange(n,p){
-      if(n<=24) return {kMin:0,kMax:n};
+      if(viewMode==="full" || n<=16) return {kMin:0,kMax:n};
       var mu=n*p, sd=Math.max(1.2,Math.sqrt(n*p*(1-p)));
       var lo=Math.max(0,Math.floor(mu-4.2*sd));
       var hi=Math.min(n,Math.ceil(mu+4.2*sd));
-      if(hi-lo<12){hi=Math.min(n,lo+12);lo=Math.max(0,hi-12);}
+      if(hi-lo<10){hi=Math.min(n,lo+10);lo=Math.max(0,hi-10);}
       return {kMin:lo,kMax:hi};
     }
 
@@ -908,12 +922,29 @@ export const LIVING_FIGURES_JS = `
       if(root.classList.contains("is-plugin-off")) return;
       var g=fitCanvas(cv), ctx=g.ctx, w=g.w, h=g.h, c=colors();
       var n=Number(sN.value), p=Number(sP.value);
-      var mu=n*p, sd=Math.sqrt(n*p*(1-p));
+      var mu=n*p, nq=n*(1-p), sd=Math.sqrt(n*p*(1-p));
       kPin=Math.max(0,Math.min(n,kPin));
       root.querySelector("[data-pbin-n-val]").textContent=String(n);
       root.querySelector("[data-pbin-p-val]").textContent=p.toFixed(2);
       root.querySelector("[data-pbin-mu]").textContent=mu.toFixed(2);
       root.querySelector("[data-pbin-sd]").textContent=sd.toFixed(2);
+
+      if(warnEl){
+        if(mode==="normal" && (mu<10 || nq<10)){
+          warnEl.className="fig-warn-note is-hot";
+          warnEl.textContent="偏态预警：np="+mu.toFixed(1)+", n(1−p)="+nq.toFixed(1)+"（一侧 < 10），柱形贴边挤压，正态曲线会溢出边界失真";
+        }else if(mode==="pois" && (p>0.12 || n<20)){
+          warnEl.className="fig-warn-note";
+          warnEl.textContent="提示：Poisson 逼近在「大 n (≥20) 且小 p (≤0.10)」时最精准，可点上方快捷按钮对比";
+        }else if(viewMode==="zoom" && n>16){
+          var rgTmp=viewRange(n,p);
+          warnEl.className="fig-warn-note";
+          warnEl.textContent="当前局部放大峰值区间 k ∈ ["+rgTmp.kMin+", "+rgTmp.kMax+"]（其余刻度概率接近 0）";
+        }else{
+          warnEl.className="fig-warn-note";
+          warnEl.textContent="全局标尺 0.."+n+"：拖 p 观察 1 kg 黏土沿数轴滑移；偏态极端时大部分概率会挤在角落";
+        }
+      }
 
       var pmfs=[];
       var cdfPin=0;
@@ -956,23 +987,24 @@ export const LIVING_FIGURES_JS = `
         ctx.stroke();
         ctx.fillStyle=c.accent;ctx.beginPath();ctx.arc(tx(kPin),ty(Math.min(1,cdfPin)),5.5,0,Math.PI*2);ctx.fill();
       }else{
-        var barW=Math.max(3,Math.min(26,(pw/span)*0.72));
+        var barW=Math.max(2,Math.min(26,(pw/span)*0.76));
         for(var kb=rg.kMin;kb<=rg.kMax;kb++){
           var bx=tx(kb)-barW/2, by=ty(pmfs[kb]), bh=baseY-by;
+          if(bh<0.4 && kb!==kPin) continue;
           var inLeft=kb<=kPin;
           ctx.fillStyle=inLeft?c.accent:c.ink2;
           ctx.globalAlpha=kb===kPin?(c.night?0.78:0.72):(inLeft?(c.night?0.34:0.26):(c.night?0.16:0.12));
-          ctx.fillRect(bx,by,barW,bh);
+          ctx.fillRect(bx,by,barW,Math.max(1,bh));
           ctx.globalAlpha=1;
-          ctx.strokeStyle=inLeft?c.accent:c.ink2;ctx.lineWidth=kb===kPin?2.2:1.2;
-          ctx.strokeRect(bx,by,barW,bh);
+          ctx.strokeStyle=inLeft?c.accent:c.ink2;ctx.lineWidth=kb===kPin?2.2:(span>35?0.8:1.2);
+          ctx.strokeRect(bx,by,barW,Math.max(1,bh));
         }
         if(mode==="normal" && sd>0.15){
-          ctx.strokeStyle=c.primary;ctx.lineWidth=2.8;
+          ctx.strokeStyle=c.primary;ctx.lineWidth=2.6;
           ctx.beginPath();
           var first=true;
-          for(var s=0;s<=120;s++){
-            var xv=rg.kMin-0.5+(s/120)*span;
+          for(var s=0;s<=140;s++){
+            var xv=rg.kMin-0.5+(s/140)*span;
             var yv=normPDF((xv-mu)/sd)/sd;
             if(first){ctx.moveTo(tx(xv),ty(yv));first=false;}else ctx.lineTo(tx(xv),ty(yv));
           }
@@ -987,7 +1019,8 @@ export const LIVING_FIGURES_JS = `
           ctx.stroke();
           for(var kd=rg.kMin;kd<=rg.kMax;kd++){
             var pvd=poisPMF(mu,kd);
-            ctx.beginPath();ctx.arc(tx(kd),ty(pvd),3.4,0,Math.PI*2);ctx.fill();
+            if(pvd<0.002 && span>30) continue;
+            ctx.beginPath();ctx.arc(tx(kd),ty(pvd),span>35?2.5:3.4,0,Math.PI*2);ctx.fill();
           }
         }
       }
@@ -1001,6 +1034,9 @@ export const LIVING_FIGURES_JS = `
       var stepT=Math.max(1,Math.ceil(span/10));
       for(var kt=rg.kMin;kt<=rg.kMax;kt+=stepT){
         ctx.fillText(String(kt),tx(kt),baseY+24);
+      }
+      if((rg.kMax-rg.kMin)%stepT!==0 && rg.kMax-rg.kMin>2){
+        ctx.fillText(String(rg.kMax),tx(rg.kMax),baseY+24);
       }
       ctx.textAlign="right";
       ctx.fillText(maxY.toFixed(2),padL-6,padT+8);
@@ -1046,6 +1082,13 @@ export const LIVING_FIGURES_JS = `
         draw();
       });
     }
+    root.querySelectorAll("[data-pbin-view]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        viewMode=btn.getAttribute("data-pbin-view");
+        root.querySelectorAll("[data-pbin-view]").forEach(function(x){x.classList.toggle("is-on",x===btn);});
+        draw();
+      });
+    });
     root.querySelectorAll("[data-pbin-jump]").forEach(function(btn){
       btn.addEventListener("click",function(){
         var parts=btn.getAttribute("data-pbin-jump").split(",");
@@ -1057,14 +1100,15 @@ export const LIVING_FIGURES_JS = `
     redrawers.push(draw);
   });
 
-  /* ── 6. Prob-Normal 正态双刻度标尺与拖拽区间面积 ── */
+  /* ── 6. Prob-Normal 固定数轴仿射变换画布（拖 μ 真平移，拖 σ 真伸缩，叠加 N(0,1) 虚影参照） ── */
   document.querySelectorAll('[data-fig-preset="prob-normal"]').forEach(function(root){
     var cv=root.querySelector("[data-fig-canvas]");
     var sMu=root.querySelector("[data-pn-mu]");
     var sSd=root.querySelector("[data-pn-sd]");
     var mode="interval";
-    var zA=-1.0, zB=1.0, zCrit=1.96;
+    var xA=-1.0, xB=1.0, zCrit=1.96;
     var dragWhich=null, activePid=null;
+    var X_MIN=-10, X_MAX=10, Y_MAX=0.86;
 
     function draw(){
       if(root.classList.contains("is-plugin-off")) return;
@@ -1073,91 +1117,122 @@ export const LIVING_FIGURES_JS = `
       root.querySelector("[data-pn-mu-val]").textContent=mu.toFixed(1);
       root.querySelector("[data-pn-sd-val]").textContent=sd.toFixed(1);
 
-      var padL=24, padR=24, padT=24, padB=52;
+      var padL=36, padR=20, padT=22, padB=46;
       var pw=w-padL-padR, ph=h-padT-padB;
-      var zMin=-3.6, zMax=3.6;
-      var tz=function(z){return padL+((z-zMin)/(zMax-zMin))*pw;};
-      var ty=function(d){return padT+ph-(d/0.44)*ph;};
+      var tx=function(x){return padL+((x-X_MIN)/(X_MAX-X_MIN))*pw;};
+      var ty=function(d){return padT+ph-(d/Y_MAX)*ph;};
       var baseY=ty(0);
+      var pdfAt=function(x){return normPDF((x-mu)/sd)/sd;};
 
-      function fillSlice(z1,z2,col,alpha){
-        var lo=Math.max(zMin,Math.min(z1,z2)), hi=Math.min(zMax,Math.max(z1,z2));
+      function fillSliceX(x1,x2,col,alpha){
+        var lo=Math.max(X_MIN,Math.min(x1,x2)), hi=Math.min(X_MAX,Math.max(x1,x2));
         if(hi<=lo) return;
-        ctx.beginPath();ctx.moveTo(tz(lo),baseY);
-        var steps=60;
+        ctx.beginPath();ctx.moveTo(tx(lo),baseY);
+        var steps=72;
         for(var i=0;i<=steps;i++){
-          var zv=lo+(i/steps)*(hi-lo);
-          ctx.lineTo(tz(zv),ty(normPDF(zv)));
+          var xv=lo+(i/steps)*(hi-lo);
+          ctx.lineTo(tx(xv),ty(pdfAt(xv)));
         }
-        ctx.lineTo(tz(hi),baseY);ctx.closePath();
+        ctx.lineTo(tx(hi),baseY);ctx.closePath();
         ctx.fillStyle=col;ctx.globalAlpha=alpha;ctx.fill();ctx.globalAlpha=1;
       }
 
       if(mode==="interval"){
-        var loZ=Math.min(zA,zB), hiZ=Math.max(zA,zB);
-        fillSlice(loZ,hiZ,c.accent,c.night?0.36:0.26);
+        var loX=Math.min(xA,xB), hiX=Math.max(xA,xB);
+        var loZ=(loX-mu)/sd, hiZ=(hiX-mu)/sd;
+        fillSliceX(loX,hiX,c.accent,c.night?0.36:0.26);
         var prob=Math.max(0,Math.min(1,normCDF(hiZ)-normCDF(loZ)));
         root.querySelector("[data-pn-area-lbl]").textContent="区间面积 P(a ≤ X ≤ b)";
         root.querySelector("[data-pn-area]").textContent=(prob*100).toFixed(2)+"%";
-        root.querySelector("[data-pn-xrange]").textContent="["+(mu+loZ*sd).toFixed(2)+", "+(mu+hiZ*sd).toFixed(2)+"]";
+        root.querySelector("[data-pn-xrange]").textContent="["+loX.toFixed(2)+", "+hiX.toFixed(2)+"]";
         root.querySelector("[data-pn-zrange]").textContent="["+loZ.toFixed(2)+", "+hiZ.toFixed(2)+"]";
       }else{
-        fillSlice(zMin,-zCrit,c.primary,c.night?0.42:0.32);
-        fillSlice(zCrit,zMax,c.primary,c.night?0.42:0.32);
+        var cutL=mu-zCrit*sd, cutR=mu+zCrit*sd;
+        fillSliceX(X_MIN,cutL,c.primary,c.night?0.42:0.32);
+        fillSliceX(cutR,X_MAX,c.primary,c.night?0.42:0.32);
         var alphaTail=Math.max(0,Math.min(1,2*(1-normCDF(zCrit))));
         root.querySelector("[data-pn-area-lbl]").textContent="双尾面积 α = P(|Z| > z)";
         root.querySelector("[data-pn-area]").textContent=(alphaTail*100).toFixed(2)+"%  (中间 "+((1-alphaTail)*100).toFixed(2)+"%)";
-        root.querySelector("[data-pn-xrange]").textContent=(mu-zCrit*sd).toFixed(2)+" / "+(mu+zCrit*sd).toFixed(2);
+        root.querySelector("[data-pn-xrange]").textContent=cutL.toFixed(2)+" / "+cutR.toFixed(2);
         root.querySelector("[data-pn-zrange]").textContent="±"+zCrit.toFixed(2);
       }
 
+      // 坐标轴（固定物理标尺 [-10, 10] 与固定纵轴 [0, 0.86]）
       ctx.strokeStyle=c.ink;ctx.lineWidth=1.6;
-      ctx.beginPath();ctx.moveTo(padL,baseY);ctx.lineTo(w-padR,baseY);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(padL,baseY);ctx.lineTo(w-padR,baseY);ctx.moveTo(padL,padT);ctx.lineTo(padL,baseY);ctx.stroke();
 
+      // 虚影参照：固定标准正态 N(0, 1)，直观对比平移 μ 与伸缩 σ 的仿射变换！
+      ctx.save();
+      ctx.strokeStyle=c.ink2;ctx.globalAlpha=c.night?0.42:0.35;ctx.lineWidth=1.8;ctx.setLineDash([5,4]);
+      ctx.beginPath();
+      for(var g0=0;g0<=140;g0++){
+        var gx=X_MIN+(g0/140)*(X_MAX-X_MIN);
+        var gy=normPDF(gx);
+        if(g0===0) ctx.moveTo(tx(gx),ty(gy)); else ctx.lineTo(tx(gx),ty(gy));
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 当前 N(μ, σ²) 实体钟形曲线
       ctx.strokeStyle=c.accent;ctx.lineWidth=2.8;
       ctx.beginPath();
-      for(var k=0;k<=140;k++){
-        var zv=zMin+(k/140)*(zMax-zMin);
-        var px=tz(zv), py=ty(normPDF(zv));
+      for(var k=0;k<=160;k++){
+        var xv=X_MIN+(k/160)*(X_MAX-X_MIN);
+        var px=tx(xv), py=ty(pdfAt(xv));
         if(k===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
       }
       ctx.stroke();
 
-      var handles=mode==="interval"?[zA,zB]:[-zCrit,zCrit];
-      handles.forEach(function(zh){
-        var hx=tz(zh), hy=ty(normPDF(zh));
+      // 可拖手柄竖线
+      var handles=mode==="interval"?[xA,xB]:[mu-zCrit*sd,mu+zCrit*sd];
+      handles.forEach(function(xh){
+        var cl=Math.max(X_MIN,Math.min(X_MAX,xh));
+        var hx=tx(cl), hy=ty(pdfAt(cl));
         ctx.strokeStyle=c.primary;ctx.lineWidth=2.2;
         ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx,baseY);ctx.stroke();
         ctx.fillStyle=c.primary;ctx.strokeStyle=c.ink;ctx.lineWidth=1.6;
         ctx.beginPath();ctx.arc(hx,hy,5.5,0,Math.PI*2);ctx.fill();ctx.stroke();
       });
 
-      var mx0=tz(0);
+      // 重心支点 △ 跟随 μ 真实左右移动 + 峰值连线
+      var mx=tx(mu);
+      ctx.strokeStyle=c.mark;ctx.globalAlpha=0.35;ctx.lineWidth=1.2;ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.moveTo(mx,ty(pdfAt(mu)));ctx.lineTo(mx,baseY);ctx.stroke();
+      ctx.setLineDash([]);ctx.globalAlpha=1;
       ctx.fillStyle=c.mark;
-      ctx.beginPath();ctx.moveTo(mx0,baseY+1);ctx.lineTo(mx0-5.5,baseY+10);ctx.lineTo(mx0+5.5,baseY+10);ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(mx,baseY+1);ctx.lineTo(mx-5.5,baseY+10);ctx.lineTo(mx+5.5,baseY+10);ctx.closePath();ctx.fill();
 
+      // 固定物理 X 刻度 (-10 .. +10) + 纵轴密度刻度 (0 .. 0.80)
       ctx.font="700 11px system-ui,sans-serif";ctx.textAlign="center";
-      for(var zt=-3;zt<=3;zt++){
-        var xt=tz(zt);
+      for(var xt=-10;xt<=10;xt+=2){
+        var pxT=tx(xt);
         ctx.strokeStyle=c.ink2;ctx.globalAlpha=0.4;ctx.lineWidth=1;
-        ctx.beginPath();ctx.moveTo(xt,baseY-3);ctx.lineTo(xt,baseY+4);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(pxT,baseY-3);ctx.lineTo(pxT,baseY+4);ctx.stroke();
         ctx.globalAlpha=1;
-        ctx.fillStyle=c.ink;ctx.fillText((mu+zt*sd).toFixed(1),xt,baseY+21);
-        ctx.fillStyle=c.accent;ctx.fillText("Z="+(zt>0?"+"+zt:zt),xt,baseY+36);
+        ctx.fillStyle=xt===0?c.accent:c.ink2;
+        ctx.fillText(String(xt),pxT,baseY+22);
       }
+      ctx.fillStyle=c.mark;
+      ctx.fillText("μ="+mu.toFixed(1),mx,baseY+37);
+
+      ctx.textAlign="right";ctx.fillStyle=c.ink2;
+      ctx.fillText("0.80",padL-6,ty(0.80)+4);
+      ctx.fillText("0.40",padL-6,ty(0.40)+4);
+      ctx.fillText("0",padL-6,baseY);
     }
 
-    function ptrToZ(e){
+    function ptrToX(e){
       var r=cv.getBoundingClientRect();
-      var padL=24, padR=24, pw=Math.max(20,r.width-padL-padR);
-      var z=-3.6+((e.clientX-r.left-padL)/pw)*7.2;
-      return Math.max(-3.5,Math.min(3.5,z));
+      var padL=36, padR=20, pw=Math.max(20,r.width-padL-padR);
+      var x=X_MIN+((e.clientX-r.left-padL)/pw)*(X_MAX-X_MIN);
+      return Math.max(X_MIN+0.2,Math.min(X_MAX-0.2,x));
     }
-    function applyZ(z){
+    function applyX(x){
+      var mu=Number(sMu.value), sd=Number(sSd.value);
       if(mode==="interval"){
-        if(dragWhich==="a") zA=z; else zB=z;
+        if(dragWhich==="a") xA=x; else xB=x;
       }else{
-        zCrit=Math.max(0.15,Math.min(3.4,Math.abs(z)));
+        zCrit=Math.max(0.15,Math.min(3.5,Math.abs(x-mu)/Math.max(0.1,sd)));
       }
       draw();
     }
@@ -1170,14 +1245,14 @@ export const LIVING_FIGURES_JS = `
       e.preventDefault();
       if(activePid!==null && activePid!==e.pointerId) return;
       activePid=e.pointerId;
-      var z=ptrToZ(e);
-      if(mode==="interval") dragWhich=Math.abs(z-zA)<=Math.abs(z-zB)?"a":"b";
+      var x=ptrToX(e);
+      if(mode==="interval") dragWhich=Math.abs(x-xA)<=Math.abs(x-xB)?"a":"b";
       else dragWhich="crit";
       cv.style.cursor="grabbing";
       if(cv.setPointerCapture) try{cv.setPointerCapture(e.pointerId);}catch(err){}
-      applyZ(z);
+      applyX(x);
     },{passive:false});
-    cv.addEventListener("pointermove",function(e){if(dragWhich && e.pointerId===activePid){e.preventDefault();applyZ(ptrToZ(e));}},{passive:false});
+    cv.addEventListener("pointermove",function(e){if(dragWhich && e.pointerId===activePid){e.preventDefault();applyX(ptrToX(e));}},{passive:false});
     function stop(e){if(e && activePid!==null && e.pointerId!==activePid) return;dragWhich=null;activePid=null;cv.style.cursor="grab";}
     cv.addEventListener("pointerup",stop);cv.addEventListener("pointercancel",stop);
 
@@ -1196,8 +1271,9 @@ export const LIVING_FIGURES_JS = `
     }
     root.querySelectorAll("[data-pn-z]").forEach(function(btn){
       btn.addEventListener("click",function(){
+        var mu=Number(sMu.value), sd=Number(sSd.value);
         var zv=Number(btn.getAttribute("data-pn-z"));
-        zA=-zv;zB=zv;zCrit=zv;
+        xA=mu-zv*sd;xB=mu+zv*sd;zCrit=zv;
         draw();
       });
     });

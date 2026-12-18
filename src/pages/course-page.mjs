@@ -61,12 +61,22 @@ const COURSE_PAGE_CSS = `
 .ah-title-line h1{margin:0;font:800 clamp(30px,4vw,46px)/1.1 var(--round);letter-spacing:-.035em;color:var(--ink)}
 .ah-title-line span{font:800 12px ui-monospace,monospace;letter-spacing:.15em;color:var(--ink2)}
 .ah-blurb{margin:10px 0 16px;font-size:14.5px;line-height:1.8;color:var(--ink2);max-width:44em}
+.ah-cta-row{display:flex;align-items:stretch;gap:12px;flex-wrap:wrap}
 .ah-resume-card{
   display:inline-flex;align-items:center;gap:15px;flex-wrap:wrap;
   padding:12px 17px;border:2px solid var(--line);border-radius:15px;
   background:var(--accent);color:var(--on-accent);text-decoration:none;box-shadow:4px 4px 0 var(--line);
   transition:transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast);
 }
+.ah-exam-card{
+  display:inline-flex;align-items:center;gap:12px;
+  padding:12px 16px;border:2px solid var(--line);border-radius:15px;
+  background:var(--lab-surface-2);color:var(--ink);text-decoration:none;box-shadow:4px 4px 0 var(--line);
+  transition:transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast),background var(--dur-fast);
+}
+.ah-exam-card:hover{background:var(--primary-bg);transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
+.ah-exam-card small{display:block;font:800 11px var(--sans);color:var(--accent)}
+.ah-exam-card b{display:block;font:800 14.5px/1.3 var(--round);color:var(--ink)}
 .xa-night .ah-resume-card{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
 .ah-resume-card:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
 .ah-resume-card small{display:block;font:800 11px var(--sans);opacity:.85}
@@ -333,10 +343,12 @@ export function buildCoursePage({
   allCourses,
   sectionMetaById,
   examFilename,
+  examMeta,
   katexCss,
   baseCss,
   probesHtml,
 }) {
+  const ex = examMeta || (examFilename ? { file: examFilename, shortTitle: "考前冲刺与判型", title: "考前冲刺与判型" } : null);
   const code = String(course.code || course.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2");
   const chapters = course.chapters.map((ch) => ({
     id: ch.id,
@@ -388,8 +400,10 @@ export function buildCoursePage({
     blurb:
       course.blurb ||
       `共 ${chapters.length} 大章、${chapters.reduce((a, ch) => a + ch.sections.length, 0)} 节离线精读学案；支持漫游图谱与极简清单双视图切换，并可按需开关 7 款学习插件。`,
+    defaultLastSecId: defaultResume.sec,
     defaultLastSec: `§${defaultResume.sec} ${defaultResume.title}`,
     defaultLastHref: defaultResume.href,
+    exam: ex,
     chapters,
   };
 
@@ -432,7 +446,7 @@ export function buildCoursePage({
         return {sec:ls.sec,label:ls.label,href:ls.courseRelHref||COURSE.defaultLastHref};
       }
     }catch(e){}
-    return {sec:"7.1",label:COURSE.defaultLastSec,href:COURSE.defaultLastHref};
+    return {sec:COURSE.defaultLastSecId||"1.1",label:COURSE.defaultLastSec,href:COURSE.defaultLastHref};
   }
 
   function computeStats(doneMap){
@@ -685,10 +699,18 @@ export function buildCoursePage({
         '<div class="ah-kicker"><span>'+COURSE.code+'</span>'+(COURSE.term?'<span>·</span><span>'+COURSE.term+'</span>':'')+'</div>'+
         '<div class="ah-title-line"><h1>'+COURSE.name+'</h1><span>'+COURSE.en+'</span></div>'+
         '<p class="ah-blurb">'+COURSE.blurb+'</p>'+
-        '<a class="ah-resume-card" href="'+last.href+'">'+
-          '<div><small>上次学习书签 · 1 秒继续</small><b>'+last.label+'</b></div>'+
-          '<span class="ah-resume-go">→</span>'+
-        '</a>'+
+        '<div class="ah-cta-row">'+
+          '<a class="ah-resume-card" href="'+last.href+'">'+
+            '<div><small>上次学习书签 · 1 秒继续</small><b>'+last.label+'</b></div>'+
+            '<span class="ah-resume-go">→</span>'+
+          '</a>'+
+          (COURSE.exam
+            ? '<a class="ah-exam-card" href="'+(COURSE.exam.hasGraded?(COURSE.exam.file+"#p-graded"):(COURSE.exam.hasCoding?(COURSE.exam.file+"#p-coding"):COURSE.exam.file))+'">'+
+                '<div><small>'+window.__labIcon("zap")+' '+(COURSE.exam.hasGraded?"L1–L3 分级盲测实战 ("+COURSE.exam.gradedCount+" 题)":(COURSE.exam.hasCoding?"站内写码与判型 ("+COURSE.exam.codingCount+" 题)":"考前冲刺中心"))+'</small><b>'+COURSE.exam.shortTitle+'</b></div>'+
+                '<span style="font:800 15px var(--round);color:var(--accent)">→</span>'+
+              '</a>'
+            : '')+
+        '</div>'+
       '</div>'+
       '<div class="ah-gauge">'+
         '<div class="ah-ring">'+
@@ -927,7 +949,8 @@ ${siteTopbar({ rel: REL, ctx: course.title })}
         <h3>关联学习入口</h3>
         <div class="rail-links">
           <a class="rail-link" href="${REL}review.html?course=${course.id}"><span>${IC("target")} 本课薄弱点与间隔复盘</span><span id="cp-rev-badge">→</span></a>
-          ${examFilename ? `<a class="rail-link" href="${examFilename}"><span>${IC("zap")} 第 7 章考前冲刺与 5 秒判型</span><span>→</span></a>` : ""}
+          ${ex ? `<a class="rail-link" href="${ex.file}"><span>${IC("zap")} ${ex.shortTitle}</span><span>→</span></a>` : ""}
+          ${ex && ex.hasGraded ? `<a class="rail-link" href="${ex.file}#p-graded"><span>${IC("layers")} L1–L3 分级盲测实战 (${ex.gradedCount} 题)</span><span>→</span></a>` : ""}
           <a class="rail-link" href="${REL}plugin-guide.html"><span>${IC("puzzle")} 插件分级与注意事项</span><span>→</span></a>
           <a class="rail-link" href="${REL}settings.html" data-open-settings><span>${IC("settings")} 主题、字号与动效设置</span><span>→</span></a>
         </div>
