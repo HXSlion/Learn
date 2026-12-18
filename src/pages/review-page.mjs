@@ -312,6 +312,19 @@ const REVIEW_CSS = `
   margin-top:10px;padding:8px 11px;border-radius:9px;background:var(--primary-bg);
   font:700 13px/1.6 var(--sans);color:var(--ink);
 }
+@keyframes rv-card-out-right{
+  to{opacity:0;transform:translate3d(44px,-4px,0) rotate(1.4deg) scale(.97)}
+}
+@keyframes rv-card-out-left{
+  to{opacity:0;transform:translate3d(-44px,-4px,0) rotate(-1.4deg) scale(.97)}
+}
+@keyframes rv-card-enter{
+  from{opacity:0;transform:translate3d(28px,6px,0) scale(.975)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+.rv-card-exit-right{animation:rv-card-out-right 185ms var(--ease-out) forwards;pointer-events:none}
+.rv-card-exit-left{animation:rv-card-out-left 185ms var(--ease-out) forwards;pointer-events:none}
+.rv-card-enter{animation:rv-card-enter 290ms var(--ease-fold) both}
 
 @media (max-width:860px){
   .rv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -426,6 +439,24 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   var renderedMemKey="";
   var memKey=null;
   var memFlipped=false;
+  var memDeferOrder={};
+  var memDeferSeq=0;
+  var queueDeferOrder={};
+  var queueDeferSeq=0;
+  var nextStageAnim="lab-swap-in";
+  var nextMemAnim="lab-swap-in";
+
+  function animateCardExit(cardEl, dir, done){
+    var noMotion=(window.__labMotionMode && window.__labMotionMode()==="off") ||
+      (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+    if(!cardEl || noMotion){
+      done();
+      return;
+    }
+    cardEl.classList.remove("lab-swap-in","rv-card-enter");
+    cardEl.classList.add(dir==="left"?"rv-card-exit-left":"rv-card-exit-right");
+    setTimeout(done,185);
+  }
 
   try{
     var sp=new URLSearchParams(location.search);
@@ -513,6 +544,9 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       return r.state==="pit" || r.state==="fuzzy" || (r.dueAt && r.dueAt<=now) || (Number(r.missCount||0)>=2 && Number(r.cleanStreak||0)<2);
     });
     recs.sort(function(a,b){
+      var da=queueDeferOrder[a.key]||0;
+      var db=queueDeferOrder[b.key]||0;
+      if(da!==db) return da-db;
       var ra=Number(a.missCount||0)>=2?0:1;
       var rb=Number(b.missCount||0)>=2?0:1;
       if(ra!==rb) return ra-rb;
@@ -533,6 +567,9 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       return !rec || !rec.dueAt || rec.dueAt<=now || rec.grade==="again";
     });
     due.sort(function(a,b){
+      var da=memDeferOrder[a.key]||0;
+      var db=memDeferOrder[b.key]||0;
+      if(da!==db) return da-db;
       var ra=mMap[a.key], rb=mMap[b.key];
       var pa=!ra?1:(ra.grade==="again"?0:2);
       var pb=!rb?1:(rb.grade==="again"?0:2);
@@ -739,7 +776,9 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     var srcLabel=item.kind==="triage"?"考前判型":(item.kind==="problem"?"后训练题":"学案自测");
     var byokReady=!!(window.LearnAI && window.LearnAI.isReady && window.LearnAI.isReady());
 
-    host.innerHTML='<article class="rv-stage lab-swap-in">'+
+    var qAnim=nextStageAnim||"lab-swap-in";
+    nextStageAnim="lab-swap-in";
+    host.innerHTML='<article class="rv-stage '+qAnim+'">'+
       '<div class="rv-card-top">'+
         '<div class="rv-card-meta">'+
           '<span class="rv-badge '+(isRepeat||slotItem.state==="pit"?"is-pit":"is-due")+'">'+(isRepeat?"惯犯考点":stateLabel(slotItem.state))+'</span>'+
@@ -932,7 +971,9 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     }
     renderedMemKey=card.key;
     var rec=info.map[card.key];
-    el.innerHTML='<article class="mem-stage lab-swap-in">'+
+    var mAnim=nextMemAnim||"lab-swap-in";
+    nextMemAnim="lab-swap-in";
+    el.innerHTML='<article class="mem-stage '+mAnim+'">'+
       '<div class="rv-card-top">'+
         '<div class="rv-card-meta">'+
           '<span class="rv-badge is-due">原子记忆轨</span>'+
@@ -1180,16 +1221,23 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       syncLegacyDrill(b.lessonId,b.drillId,v);
       delete siblingSwaps[curSlotKey];
       if(v==="ok" && window.__labBurst) window.__labBurst(rect.left+rect.width/2,rect.top+rect.height/2);
+      var curCard=document.querySelector("#rv-stage-host .rv-stage");
+      var gradedKey=curSlotKey;
+      if(v==="pit" || v==="fuzzy") queueDeferOrder[gradedKey]=++queueDeferSeq;
+      else delete queueDeferOrder[gradedKey];
       if(Array.isArray(randomPool)){
-        randomPool=randomPool.filter(function(k){return k!==curSlotKey;});
-        if(v==="pit") randomPool.push(curSlotKey);
+        randomPool=randomPool.filter(function(k){return k!==gradedKey;});
+        if(v==="pit") randomPool.push(gradedKey);
         if(!randomPool.length){
           randomPool=null;
           if(window.__learnToast) window.__learnToast("本轮盲测已完成！");
         }
       }
       curSlotKey=null;ansOpen=false;workDraft="";renderedQueueKey="";
-      renderAll({forceRebuild:true});
+      animateCardExit(curCard,v==="pit"?"left":"right",function(){
+        nextStageAnim="rv-card-enter";
+        renderAll({forceRebuild:true});
+      });
       return;
     }
 
@@ -1242,10 +1290,26 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       var g=mg.getAttribute("data-mem-grade");
       var mCard=MEM_BANK.find(function(x){return x.key===memKey;});
       var rect=mg.getBoundingClientRect();
+      var curMemEl=document.querySelector("#rv-pane-memory .mem-stage");
       if(mCard) window.LearnStore.gradeMemory(mCard,g);
+      if(g==="again"){
+        memDeferOrder[memKey]=++memDeferSeq;
+      }else{
+        delete memDeferOrder[memKey];
+      }
       if(g==="good" && window.__labBurst) window.__labBurst(rect.left+rect.width/2,rect.top+rect.height/2);
+      var prevMemKey=memKey;
       memKey=null;memFlipped=false;renderedMemKey="";
-      renderAll({forceRebuild:true});
+      animateCardExit(curMemEl,g==="again"?"left":"right",function(){
+        nextMemAnim="rv-card-enter";
+        renderAll({forceRebuild:true});
+        var afterInfo=getMemoryDueList();
+        if(g==="again" && afterInfo.due.length===1 && afterInfo.due[0].key===prevMemKey && window.__learnToast){
+          window.__learnToast("仅剩最后 1 张未记牢，再巩固一遍");
+        }else if(g==="again" && window.__learnToast){
+          window.__learnToast("已排到本轮队尾，稍后重现");
+        }
+      });
     }
   });
 

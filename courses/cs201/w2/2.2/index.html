@@ -1423,7 +1423,9 @@ code.ic{
   background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);
   color:var(--ink);white-space:break-spaces;word-break:break-word;
 }
-.recap code.ic{
+.recap code.ic,
+.tip code.ic,
+.xa-ink code.ic{
   background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.32);color:var(--on-accent);
 }
 
@@ -2204,6 +2206,10 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 .scaf-stem{
   background:var(--lab-surface-2);border:2px dashed var(--line);border-radius:var(--r);
   padding:15px 18px;font-size:1.02em;line-height:2.25;margin-bottom:14px;
+}
+.scaf-code{
+  margin:10px 0 0;border:1.5px solid var(--line);border-radius:10px;
+  background:var(--lab-surface);overflow-x:auto;
 }
 
 .scaf-meter{display:grid;grid-template-columns:repeat(var(--scaf-cols,3),minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -3058,9 +3064,16 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
 }
 .dg-node{
   cursor:pointer;transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out);
-  -webkit-user-select:none;user-select:none;
+  -webkit-user-select:none;user-select:none;outline:none;
 }
+.dg-node:focus,.dg-node:focus-visible{outline:none!important}
 .dg-node.is-dim{opacity:.35}
+.dg-node-ring{
+  fill:none;stroke:var(--accent);stroke-width:2.6;opacity:0;pointer-events:none;
+  transition:opacity var(--dur-fast) var(--ease-out);
+}
+.dg-node.is-on .dg-node-ring,
+.dg-node:focus-visible .dg-node-ring{opacity:1}
 .dg-node-box{
   fill:var(--lab-surface);stroke:var(--line);stroke-width:2.2;
   transition:fill var(--dur-fast),stroke var(--dur-fast);
@@ -3068,7 +3081,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
 .dg-node[data-dg-tone="accent"] .dg-node-box{fill:var(--accent-soft);stroke:var(--accent)}
 .xa-night .dg-node[data-dg-tone="accent"] .dg-node-box{fill:var(--night-pill-bg,var(--accent-deep));stroke:var(--accent)}
 .dg-node[data-dg-tone="warn"] .dg-node-box{fill:var(--primary-bg);stroke:var(--xa-mark)}
-.dg-node.is-on .dg-node-box{stroke:var(--accent);stroke-width:3}
+.dg-node.is-on .dg-node-box{stroke:var(--accent);stroke-width:2.5}
 .dg-ntitle{font:800 13.5px var(--round);fill:var(--ink);text-anchor:middle}
 .xa-night .dg-node[data-dg-tone="accent"] .dg-ntitle{fill:var(--on-accent)}
 .dg-nsub{font:700 11px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--ink2);text-anchor:middle}
@@ -3140,7 +3153,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">编程与数据结构（Java）</a><span>/</span><span>第 2 周 面向对象设计与 Java OOP</span><span>/</span><b>2.2</b></div>
     <h1>继承、多态与接口：编译期类型 vs 运行期绑定</h1>
     <div class="en xa-latin">2.2 · Inheritance, Polymorphism, Interfaces & Dynamic Dispatch</div>
-    <p class="dek">CS 201 期中考试分水岭。彻底分清「左边声明类型（编译期决定能不能点出方法）」与「右边实际对象类型（运行期决定真正跑谁的实现）」，以及继承、重写、重载与接口契约。</p>
+    <p class="dek">CS 201 期中考试分水岭。通过无交叉继承架构图、动态绑定盲推器与两道防剧透代码例题，把「编译看左边，运行看右边」刻成条件反射。</p>
     <div class="meta">
       <span class="pill hi">90 分钟</span>
       <span class="pill">undefined 道自测</span>
@@ -3148,13 +3161,13 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </div>
     <nav class="mob-stage-bar" aria-label="本节阶段航图">
       <span class="mob-stage-pct" id="mob-pct-num">0%</span>
-      <ul class="mob-stage-track" id="stage-list-mob" data-drag-scroll data-scroll-fade><li class="is-cur"><a href="#st-intuition" data-stage-target="st-intuition" aria-current="location"><i></i><span>1. 问题与直觉</span></a></li><li><a href="#st-method" data-stage-target="st-method"><i></i><span>2. 结构与机制</span></a></li><li><a href="#st-example" data-stage-target="st-example"><i></i><span>3. 代码与推演</span></a></li><li><a href="#st-pit" data-stage-target="st-pit"><i></i><span>4. 边界与避坑</span></a></li><li><a href="#st-drill" data-stage-target="st-drill"><i></i><span>5. 实战与速记</span></a></li></ul>
+      <ul class="mob-stage-track" id="stage-list-mob" data-drag-scroll data-scroll-fade><li class="is-cur"><a href="#st-intuition" data-stage-target="st-intuition" aria-current="location"><i></i><span>1. 问题与直觉</span></a></li><li><a href="#st-method" data-stage-target="st-method"><i></i><span>2. 结构与机制</span></a></li><li><a href="#st-example" data-stage-target="st-example"><i></i><span>3. 代码与推演</span></a></li><li><a href="#st-drill" data-stage-target="st-drill"><i></i><span>4. 实战与速记</span></a></li></ul>
     </nav>
     <div class="lesson-dock">
       <div class="lesson-dock-l">
         <div class="mv-seg" data-slide-group role="group" aria-label="切换学习视图">
           <button type="button" class="is-on" data-mv-view="scroll">精读长卷</button>
-          <button type="button" data-mv-view="deck">闪卡 (13)</button>
+          <button type="button" data-mv-view="deck">闪卡 (9)</button>
           <button type="button" data-mv-view="print">A4 打印</button>
         </div>
         <button type="button" class="lab-btn" id="btn-do-print" style="display:none"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7" rx="1"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg> 立即打印 A4</button>
@@ -3185,7 +3198,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
             <button type="button" class="ear-act" data-ear-act="star">☆ 标为疑难</button>
           </div>
         </div>
-      </div><div class="lbl">一句话</div><p>多态只记十个字：<strong>「编译看左边，运行看右边」</strong>——<code class="ic">Animal a = new Dog();</code> 能否编译通过看 <code class="ic">Animal</code> 有没有这个方法，真正跑哪段代码看堆里实际 <code class="ic">new</code> 出来的 <code class="ic">Dog</code>。</p></div>
+      </div><div class="lbl">一句话</div><p>多态只记十字真言：<strong>「编译看左边，运行看右边」</strong>——<code class="ic">Animal a = new Dog();</code> 能否过编译看 <code class="ic">Animal</code> 有没有该方法，真正跑哪段代码看堆里 <code class="ic">new</code> 出来的 <code class="ic">Dog</code>。</p></div>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
       <div class="smooth-fold is-pop m-composer-fold">
@@ -3219,8 +3232,8 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </div>
       <div class="lbl">为什么数据结构课非常看重接口与多态</div>
       <h2>统一契约（Interface），才敢把不同底层实现无缝互换</h2>
-      <p>后面学到第 4–7 周，你会看到 <code class="ic">List&lt;String&gt; list = new ArrayList&lt;&gt;();</code> 和 <code class="ic">List&lt;String&gt; list = new LinkedList&lt;&gt;();</code>——左边写的是统一的接口 <code class="ic">List</code>，右边随时可以换成数组版或链表版实现，而调用方代码一行都不用改。</p><p>这就是<strong>多态（Polymorphism）与接口（Interface）</strong>存在的全部意义。而闭卷考题最爱用几行继承代码考你：<strong>这行能不能过编译？如果能过，输出父类还是子类的方法？向下转型会不会炸 <code class="ic">ClassCastException</code>？</strong></p>
-      <p class="sub">先把下面的继承与接口关系图点一遍，再用单步推演器把「编译看左、运行看右」刻进反射神经。</p>
+      <p>后面学到第 4–7 周，你会反复写 <code class="ic">List&lt;String&gt; list = new ArrayList&lt;&gt;();</code> 和 <code class="ic">List&lt;String&gt; list = new LinkedList&lt;&gt;();</code>——左边写统一接口，右边随时换底层实现，调用方代码一行不改。</p><p>而闭卷考题最爱给几行继承代码问你三件事：<strong>能不能过编译？跑父类还是子类？向下转型会不会抛 <code class="ic">ClassCastException</code>？</strong></p>
+      <p class="sub">先点下面的架构图理清 <code class="ic">extends</code> 与 <code class="ic">implements</code>，再用推演器和两道例题把判断流程练成肌肉记忆。</p>
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
@@ -3253,7 +3266,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
           </div>
         </div>
       </div>
-    <script type="application/json" data-dg-details>{"iface":{"title":"«interface» Trainable","html":"接口定义「能做什么」的纯契约（方法默认 \u003ccode class=\"ic\">public abstract\u003c/code>，不能被 \u003ccode class=\"ic\">new\u003c/code>）。一个类可以同时 \u003ccode class=\"ic\">implements\u003c/code> \u003cstrong>多个接口\u003c/strong>。"},"base":{"title":"abstract class Animal","html":"抽象类可以包含共享字段、已实现方法和 \u003ccode class=\"ic\">abstract\u003c/code> 抽象方法，\u003cstrong>不能直接 \u003ccode class=\"ic\">new Animal()\u003c/code>\u003c/strong>。Java 类只允许\u003cstrong>单继承\u003c/strong>（最多 \u003ccode class=\"ic\">extends\u003c/code> 一个父类）。"},"dog":{"title":"class Dog","html":"既 \u003ccode class=\"ic\">extends Animal\u003c/code> 又 \u003ccode class=\"ic\">implements Trainable\u003c/code>。必须实现父类和接口里所有未实现的抽象方法，还可新增专属方法 \u003ccode class=\"ic\">fetch()\u003c/code>。"},"cat":{"title":"class Cat","html":"只继承 \u003ccode class=\"ic\">Animal\u003c/code> 未实现 \u003ccode class=\"ic\">Trainable\u003c/code>。如果强行把实际为 \u003ccode class=\"ic\">Cat\u003c/code> 的 \u003ccode class=\"ic\">Animal\u003c/code> 引用强转成 \u003ccode class=\"ic\">(Dog)\u003c/code>，会在运行期抛出 \u003ccode class=\"ic\">ClassCastException\u003c/code>！"}}</script>
+    <script type="application/json" data-dg-details>{"base":{"title":"abstract class Animal","html":"抽象类可含共享字段、已实现方法和 \u003ccode class=\"ic\">abstract\u003c/code> 抽象方法，\u003cstrong>不能直接 \u003ccode class=\"ic\">new Animal()\u003c/code>\u003c/strong>。Java 类只允许\u003cstrong>单继承\u003c/strong>（最多 \u003ccode class=\"ic\">extends\u003c/code> 一个父类）。"},"iface":{"title":"«interface» Trainable","html":"接口定义「能做什么」的契约（方法默认 \u003ccode class=\"ic\">public abstract\u003c/code>，不能被 \u003ccode class=\"ic\">new\u003c/code>）。一个类可同时 \u003ccode class=\"ic\">implements\u003c/code> \u003cstrong>多个接口\u003c/strong>。"},"cat":{"title":"class Cat","html":"只继承 \u003ccode class=\"ic\">Animal\u003c/code> 未实现 \u003ccode class=\"ic\">Trainable\u003c/code>。把实际指向 \u003ccode class=\"ic\">Cat\u003c/code> 的 \u003ccode class=\"ic\">Animal\u003c/code> 引用强转成 \u003ccode class=\"ic\">(Dog)\u003c/code>，运行期必抛 \u003ccode class=\"ic\">ClassCastException\u003c/code>！"},"dog":{"title":"class Dog","html":"同时 \u003ccode class=\"ic\">extends Animal\u003c/code> 且 \u003ccode class=\"ic\">implements Trainable\u003c/code>：必须实现双方全部抽象方法，并可新增专属方法 \u003ccode class=\"ic\">fetch()\u003c/code>。"}}</script>
     <div class="dg-head">
       <div>
         <div class="lbl" style="margin-bottom:2px">继承与接口架构图</div>
@@ -3263,29 +3276,33 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     </div>
     
     <div class="dg-stage">
-      <svg class="dg-svg" viewBox="0 0 694 210" role="img" aria-label="Java 单继承（extends）+ 多实现接口（implements）（点击节点看规则）">
+      <svg class="dg-svg" viewBox="0 0 800 226" role="img" aria-label="Java 单继承（extends）+ 多实现接口（implements）（点击节点看规则）">
         <defs>
           <marker id="dg-arr-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
             <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="currentColor" style="color:var(--line)"/>
           </marker>
         </defs>
-        <path class="dg-edge" d="M113 134 C113 106.5, 113 106.5, 113 79" marker-end="url(#dg-arr-1)" data-dg-edge="0" data-from="dog" data-to="base"/><g data-dg-elbl="0"><rect class="dg-elbl-bg" x="82.19999999999999" y="96.5" width="61.60000000000001" height="20" rx="10"/><text class="dg-elbl" x="113" y="106.5">extends</text></g><path class="dg-edge" d="M488 163 C348.5 163, 348.5 47, 209 47" marker-end="url(#dg-arr-1)" data-dg-edge="1" data-from="cat" data-to="base"/><g data-dg-elbl="1"><rect class="dg-elbl-bg" x="317.7" y="95" width="61.60000000000001" height="20" rx="10"/><text class="dg-elbl" x="348.5" y="105">extends</text></g><path class="dg-edge is-dashed" d="M206 163 C345.5 163, 345.5 47, 485 47" marker-end="url(#dg-arr-1)" data-dg-edge="2" data-from="dog" data-to="iface"/><g data-dg-elbl="2"><rect class="dg-elbl-bg" x="301.5" y="95" width="88" height="20" rx="10"/><text class="dg-elbl" x="345.5" y="105">implements</text></g>
-        <g class="dg-node" data-dg-node="iface" data-dg-tone="accent" tabindex="0" role="button" aria-label="«interface» Trainable">
-        <rect class="dg-node-box" x="488" y="18" width="186" height="58" rx="12"/>
-        <text class="dg-ntitle" x="581" y="41">«interface» Trainable</text>
-        <text class="dg-nsub" x="581" y="62">void perform();</text>
-      </g><g class="dg-node" data-dg-node="base" data-dg-tone="plain" tabindex="0" role="button" aria-label="abstract class Animal">
-        <rect class="dg-node-box" x="20" y="18" width="186" height="58" rx="12"/>
-        <text class="dg-ntitle" x="113" y="41">abstract class Animal</text>
-        <text class="dg-nsub" x="113" y="62">protected String name; speak()</text>
-      </g><g class="dg-node" data-dg-node="dog" data-dg-tone="plain" tabindex="0" role="button" aria-label="class Dog">
-        <rect class="dg-node-box" x="20" y="134" width="186" height="58" rx="12"/>
-        <text class="dg-ntitle" x="113" y="157">class Dog</text>
-        <text class="dg-nsub" x="113" y="178">@Override speak() · fetch()</text>
+        <path class="dg-edge" d="M130 144 C130 114.5, 130 114.5, 130 85" marker-end="url(#dg-arr-1)" data-dg-edge="0" data-from="cat" data-to="base"/><g data-dg-elbl="0"><rect class="dg-elbl-bg" x="99.19999999999999" y="104.5" width="61.60000000000001" height="20" rx="10"/><text class="dg-elbl" x="130" y="114.5">extends</text></g><path class="dg-edge" d="M292 175 C266.5 175, 266.5 51, 241 51" marker-end="url(#dg-arr-1)" data-dg-edge="1" data-from="dog" data-to="base"/><g data-dg-elbl="1"><rect class="dg-elbl-bg" x="235.7" y="103" width="61.60000000000001" height="20" rx="10"/><text class="dg-elbl" x="266.5" y="113">extends</text></g><path class="dg-edge is-dashed" d="M508 175 C533.5 175, 533.5 51, 559 51" marker-end="url(#dg-arr-1)" data-dg-edge="2" data-from="dog" data-to="iface"/><g data-dg-elbl="2"><rect class="dg-elbl-bg" x="489.5" y="103" width="88" height="20" rx="10"/><text class="dg-elbl" x="533.5" y="113">implements</text></g>
+        <g class="dg-node" data-dg-node="base" data-dg-tone="plain" tabindex="0" role="button" aria-label="abstract class Animal">
+        <rect class="dg-node-ring" x="18" y="16" width="224" height="70" rx="15"/>
+        <rect class="dg-node-box" x="22" y="20" width="216" height="62" rx="12"/>
+        <text class="dg-ntitle" x="130" y="45">abstract class Animal</text>
+        <text class="dg-nsub" x="130" y="67">protected name · speak()</text>
+      </g><g class="dg-node" data-dg-node="iface" data-dg-tone="accent" tabindex="0" role="button" aria-label="«interface» Trainable">
+        <rect class="dg-node-ring" x="558" y="16" width="224" height="70" rx="15"/>
+        <rect class="dg-node-box" x="562" y="20" width="216" height="62" rx="12"/>
+        <text class="dg-ntitle" x="670" y="45">«interface» Trainable</text>
+        <text class="dg-nsub" x="670" y="67">void perform();</text>
       </g><g class="dg-node" data-dg-node="cat" data-dg-tone="warn" tabindex="0" role="button" aria-label="class Cat">
-        <rect class="dg-node-box" x="488" y="134" width="186" height="58" rx="12"/>
-        <text class="dg-ntitle" x="581" y="157">class Cat</text>
-        <text class="dg-nsub" x="581" y="178">@Override speak()</text>
+        <rect class="dg-node-ring" x="18" y="140" width="224" height="70" rx="15"/>
+        <rect class="dg-node-box" x="22" y="144" width="216" height="62" rx="12"/>
+        <text class="dg-ntitle" x="130" y="169">class Cat</text>
+        <text class="dg-nsub" x="130" y="191">@Override speak()</text>
+      </g><g class="dg-node" data-dg-node="dog" data-dg-tone="plain" tabindex="0" role="button" aria-label="class Dog">
+        <rect class="dg-node-ring" x="288" y="140" width="224" height="70" rx="15"/>
+        <rect class="dg-node-box" x="292" y="144" width="216" height="62" rx="12"/>
+        <text class="dg-ntitle" x="400" y="169">class Dog</text>
+        <text class="dg-nsub" x="400" y="191">@Override speak() · fetch()</text>
       </g>
       </svg>
     </div>
@@ -3327,7 +3344,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
         </div>
       </div>
     <div class="lbl">继承与 super 构造链 · 双语对照</div>
-    <h2>子类构造器第一行必须先调用 super(...) 初始化父类</h2>
+    <h2>子类构造器首行必须先调 super(...) 初始化父类</h2>
     
     <div class="cb-shell">
       <div class="cb-bar">
@@ -3356,7 +3373,7 @@ public class Dog extends Animal {
   }
   public void fetch() { System.out.println(&quot;fetch!&quot;); }
 }">
-        <pre class="cb-pre"><code><div class="cb-line" data-line="1"><span class="cb-no">1</span><span class="cb-tx"><span class="tk-kw">public</span> <span class="tk-kw">abstract</span> <span class="tk-kw">class</span> <span class="tk-ty">Animal</span> {</span></div><div class="cb-line" data-line="2"><span class="cb-no">2</span><span class="cb-tx">  <span class="tk-kw">protected</span> <span class="tk-ty">String</span> name;</span></div><div class="cb-line" data-line="3"><span class="cb-no">3</span><span class="cb-tx">  <span class="tk-kw">public</span> <span class="tk-ty">Animal</span>(<span class="tk-ty">String</span> name) {</span></div><div class="cb-line is-hi" data-line="4"><span class="cb-no">4</span><span class="cb-tx">    <span class="tk-kw">this</span>.name = name;</span></div><div class="cb-line" data-line="5"><span class="cb-no">5</span><span class="cb-tx">  }</span></div><div class="cb-line" data-line="6"><span class="cb-no">6</span><span class="cb-tx">  <span class="tk-kw">public</span> <span class="tk-kw">abstract</span> <span class="tk-ty">String</span> speak();</span></div><div class="cb-line" data-line="7"><span class="cb-no">7</span><span class="cb-tx">}</span></div><div class="cb-line" data-line="8"><span class="cb-no">8</span><span class="cb-tx"> </span></div><div class="cb-line" data-line="9"><span class="cb-no">9</span><span class="cb-tx"><span class="tk-kw">public</span> <span class="tk-kw">class</span> <span class="tk-ty">Dog</span> <span class="tk-kw">extends</span> <span class="tk-ty">Animal</span> {</span></div><div class="cb-line" data-line="10"><span class="cb-no">10</span><span class="cb-tx">  <span class="tk-kw">public</span> <span class="tk-ty">Dog</span>(<span class="tk-ty">String</span> name) {</span></div><div class="cb-line" data-line="11"><span class="cb-no">11</span><span class="cb-tx">    <span class="tk-kw">super</span>(name);          <span class="tk-cm">// 必须是子类构造器的第一行！</span></span></div><div class="cb-line is-hi" data-line="12"><span class="cb-no">12</span><span class="cb-tx">  }</span></div><div class="cb-line" data-line="13"><span class="cb-no">13</span><span class="cb-tx"> </span></div><div class="cb-line" data-line="14"><span class="cb-no">14</span><span class="cb-tx">  <span class="tk-ann">@Override</span></span></div><div class="cb-line" data-line="15"><span class="cb-no">15</span><span class="cb-tx">  <span class="tk-kw">public</span> <span class="tk-ty">String</span> speak() {</span></div><div class="cb-line is-hi" data-line="16"><span class="cb-no">16</span><span class="cb-tx">    <span class="tk-kw">return</span> name + <span class="tk-str">&quot;: Woof&quot;</span>;</span></div><div class="cb-line is-hi" data-line="17"><span class="cb-no">17</span><span class="cb-tx">  }</span></div><div class="cb-line" data-line="18"><span class="cb-no">18</span><span class="cb-tx">  <span class="tk-kw">public</span> <span class="tk-kw">void</span> fetch() { <span class="tk-ty">System</span>.out.println(<span class="tk-str">&quot;fetch!&quot;</span>); }</span></div><div class="cb-line" data-line="19"><span class="cb-no">19</span><span class="cb-tx">}</span></div></code></pre>
+        <pre class="cb-pre"><code><div class="cb-line" data-line="1"><span class="cb-no">1</span><span class="cb-tx"><span class="tk-kw">public</span> <span class="tk-kw">abstract</span> <span class="tk-kw">class</span> <span class="tk-ty">Animal</span> {</span></div><div class="cb-line" data-line="2"><span class="cb-no">2</span><span class="cb-tx">  <span class="tk-kw">protected</span> <span class="tk-ty">String</span> name;</span></div><div class="cb-line" data-line="3"><span class="cb-no">3</span><span class="cb-tx">  <span class="tk-kw">public</span> <span class="tk-ty">Animal</span>(<span class="tk-ty">String</span> name) {</span></div><div class="cb-line is-hi" data-line="4"><span class="cb-no">4</span><span class="cb-tx">    <span class="tk-kw">this</span>.name = name;</span></div><div class="cb-line" data-line="5"><span class="cb-no">5</span><span class="cb-tx">  }</span></div><div class="cb-line" data-line="6"><span class="cb-no">6</span><span class="cb-tx">  <span class="tk-kw">public</span> <span class="tk-kw">abstract</span> <span class="tk-ty">String</span> speak();</span></div><div class="cb-line" data-line="7"><span class="cb-no">7</span><span class="cb-tx">}</span></div><div class="cb-line" data-line="8"><span class="cb-no">8</span><span class="cb-tx"> </span></div><div class="cb-line" data-line="9"><span class="cb-no">9</span><span class="cb-tx"><span class="tk-kw">public</span> <span class="tk-kw">class</span> <span class="tk-ty">Dog</span> <span class="tk-kw">extends</span> <span class="tk-ty">Animal</span> {</span></div><div class="cb-line" data-line="10"><span class="cb-no">10</span><span class="cb-tx">  <span class="tk-kw">public</span> <span class="tk-ty">Dog</span>(<span class="tk-ty">String</span> name) {</span></div><div class="cb-line is-hi" data-line="11"><span class="cb-no">11</span><span class="cb-tx">    <span class="tk-kw">super</span>(name);          <span class="tk-cm">// 必须是子类构造器的第一行！</span></span></div><div class="cb-line" data-line="12"><span class="cb-no">12</span><span class="cb-tx">  }</span></div><div class="cb-line" data-line="13"><span class="cb-no">13</span><span class="cb-tx"> </span></div><div class="cb-line is-hi" data-line="14"><span class="cb-no">14</span><span class="cb-tx">  <span class="tk-ann">@Override</span></span></div><div class="cb-line is-hi" data-line="15"><span class="cb-no">15</span><span class="cb-tx">  <span class="tk-kw">public</span> <span class="tk-ty">String</span> speak() {</span></div><div class="cb-line" data-line="16"><span class="cb-no">16</span><span class="cb-tx">    <span class="tk-kw">return</span> name + <span class="tk-str">&quot;: Woof&quot;</span>;</span></div><div class="cb-line" data-line="17"><span class="cb-no">17</span><span class="cb-tx">  }</span></div><div class="cb-line" data-line="18"><span class="cb-no">18</span><span class="cb-tx">  <span class="tk-kw">public</span> <span class="tk-kw">void</span> fetch() { <span class="tk-ty">System</span>.out.println(<span class="tk-str">&quot;fetch!&quot;</span>); }</span></div><div class="cb-line" data-line="19"><span class="cb-no">19</span><span class="cb-tx">}</span></div></code></pre>
       </div>
       <div class="cb-pane" data-cb-pane="cmp" data-raw="class Animal:
     def __init__(self, name):
@@ -3374,7 +3391,7 @@ class Dog(Animal):
               <pre class="cb-pre"><code><div class="cb-line" data-line="1"><span class="cb-no">1</span><span class="cb-tx"><span class="tk-kw">class</span> <span class="tk-ty">Animal</span>:</span></div><div class="cb-line" data-line="2"><span class="cb-no">2</span><span class="cb-tx">    <span class="tk-kw">def</span> __init__(<span class="tk-kw">self</span>, name):</span></div><div class="cb-line" data-line="3"><span class="cb-no">3</span><span class="cb-tx">        <span class="tk-kw">self</span>.name = name</span></div><div class="cb-line" data-line="4"><span class="cb-no">4</span><span class="cb-tx">    <span class="tk-kw">def</span> speak(<span class="tk-kw">self</span>):</span></div><div class="cb-line" data-line="5"><span class="cb-no">5</span><span class="cb-tx">        <span class="tk-kw">raise</span> <span class="tk-ty">NotImplementedError</span></span></div><div class="cb-line" data-line="6"><span class="cb-no">6</span><span class="cb-tx"> </span></div><div class="cb-line" data-line="7"><span class="cb-no">7</span><span class="cb-tx"><span class="tk-kw">class</span> <span class="tk-ty">Dog</span>(<span class="tk-ty">Animal</span>):</span></div><div class="cb-line" data-line="8"><span class="cb-no">8</span><span class="cb-tx">    <span class="tk-kw">def</span> __init__(<span class="tk-kw">self</span>, name):</span></div><div class="cb-line" data-line="9"><span class="cb-no">9</span><span class="cb-tx">        <span class="tk-kw">super</span>().__init__(name)</span></div><div class="cb-line" data-line="10"><span class="cb-no">10</span><span class="cb-tx">    <span class="tk-kw">def</span> speak(<span class="tk-kw">self</span>):</span></div><div class="cb-line" data-line="11"><span class="cb-no">11</span><span class="cb-tx">        <span class="tk-kw">return</span> f<span class="tk-str">&quot;{self.name}: Woof&quot;</span></span></div><div class="cb-line" data-line="12"><span class="cb-no">12</span><span class="cb-tx">    <span class="tk-kw">def</span> fetch(<span class="tk-kw">self</span>):</span></div><div class="cb-line" data-line="13"><span class="cb-no">13</span><span class="cb-tx">        <span class="tk-kw">print</span>(<span class="tk-str">&quot;fetch!&quot;</span>)</span></div></code></pre>
             </div>
     </div>
-    <div class="cb-note">强烈建议每次重写父类方法都写上 <strong><code class="ic">@Override</code></strong> 注解：如果你手滑拼错方法名或写错参数类型，编译器会立刻报红提醒，避免你以为重写了其实悄悄写成了另一个新方法！</div>
+    <div class="cb-note">重写父类方法务必加 <strong><code class="ic">@Override</code></strong>：一旦拼错方法名或写错参数类型，编译器立刻报红提醒。</div>
     
   </section>
     <aside class="margin-col" aria-label="页边批注">
@@ -3408,7 +3425,7 @@ class Dog(Animal):
           </div>
         </div>
       </div>
-    <script type="application/json" data-trace-data>[{"line":1,"explainHtml":"\u003cstrong>向上转型（Upcasting）\u003c/strong>自动合法：栈上引用 \u003ccode class=\"ic\">a\u003c/code> 的\u003cstrong>编译期声明类型\u003c/strong>是 \u003ccode class=\"ic\">Animal\u003c/code>，但堆里实际 \u003ccode class=\"ic\">new\u003c/code> 出的对象 \u003ccode class=\"ic\">#01\u003c/code> 的\u003cstrong>运行期真实类型\u003c/strong>是 \u003ccode class=\"ic\">Dog\u003c/code>。","predictHtml":"","stack":[{"frame":"main()","vars":[{"name":"a (声明: Animal)","val":"ref → #01","changed":true}]}],"heap":[{"id":"#01","type":"Dog (extends Animal)","fields":"name=\"Max\"","changed":true}],"output":""},{"line":2,"explainHtml":"① \u003cstrong>编译期看左边\u003c/strong>：\u003ccode class=\"ic\">Animal\u003c/code> 类确实声明了 \u003ccode class=\"ic\">speak()\u003c/code>，编译通过！② \u003cstrong>运行期看右边\u003c/strong>：JVM 查到 \u003ccode class=\"ic\">#01\u003c/code> 真实类型是 \u003ccode class=\"ic\">Dog\u003c/code>，动态派发（Dynamic Dispatch）执行 \u003ccode class=\"ic\">Dog.speak()\u003c/code>，输出 \u003ccode class=\"ic\">Max: Woof\u003c/code>。","predictHtml":"\u003ccode class=\"ic\">a\u003c/code> 的声明类型是 \u003ccode class=\"ic\">Animal\u003c/code>，堆里对象是 \u003ccode class=\"ic\">Dog\u003c/code>。执行 \u003ccode class=\"ic\">a.speak()\u003c/code> 时，编译能过吗？运行的是 \u003ccode class=\"ic\">Animal\u003c/code> 还是 \u003ccode class=\"ic\">Dog\u003c/code> 的版本？","stack":[{"frame":"main()","vars":[{"name":"a (声明: Animal)","val":"ref → #01"}]}],"heap":[{"id":"#01","type":"Dog (extends Animal)","fields":"name=\"Max\""}],"output":"Max: Woof"},{"line":3,"explainHtml":"如果取消注释 \u003ccode class=\"ic\">a.fetch()\u003c/code>：\u003cstrong>直接编译失败！\u003c/strong> 因为编译器只看左边声明类型 \u003ccode class=\"ic\">Animal\u003c/code>，而 \u003ccode class=\"ic\">Animal\u003c/code> 没有 \u003ccode class=\"ic\">fetch()\u003c/code> 方法——编译器不会去猜运行期堆里装的是不是 \u003ccode class=\"ic\">Dog\u003c/code>。","predictHtml":"既然 \u003ccode class=\"ic\">#01\u003c/code> 确实是一只 \u003ccode class=\"ic\">Dog\u003c/code>，为什么直接写 \u003ccode class=\"ic\">a.fetch()\u003c/code> 却连编译都过不了？","stack":[{"frame":"main()","vars":[{"name":"a (声明: Animal)","val":"ref → #01"}]}],"heap":[{"id":"#01","type":"Dog (extends Animal)","fields":"name=\"Max\""}],"output":"Max: Woof"},{"line":5,"explainHtml":"先用 \u003ccode class=\"ic\">a instanceof Dog\u003c/code> 确认 \u003ccode class=\"ic\">#01\u003c/code> 真是 \u003ccode class=\"ic\">Dog\u003c/code>（返回 \u003ccode class=\"ic\">true\u003c/code>），再显式\u003cstrong>向下转型\u003c/strong> \u003ccode class=\"ic\">Dog d = (Dog) a;\u003c/code>。注意堆里并没有建新对象，\u003ccode class=\"ic\">d\u003c/code> 只是指向同一块 \u003ccode class=\"ic\">#01\u003c/code> 的 \u003ccode class=\"ic\">Dog\u003c/code> 视角引用！","predictHtml":"","stack":[{"frame":"main()","vars":[{"name":"a (声明: Animal)","val":"ref → #01"},{"name":"d (声明: Dog)","val":"ref → #01","changed":true}]}],"heap":[{"id":"#01","type":"Dog (extends Animal)","fields":"name=\"Max\""}],"output":"Max: Woof"},{"line":6,"explainHtml":"现在 \u003ccode class=\"ic\">d\u003c/code> 的声明类型是 \u003ccode class=\"ic\">Dog\u003c/code>，编译期允许调用 \u003ccode class=\"ic\">d.fetch()\u003c/code>，输出 \u003ccode class=\"ic\">fetch!\u003c/code>。如果当初 \u003ccode class=\"ic\">a\u003c/code> 实际指向 \u003ccode class=\"ic\">new Cat()\u003c/code>，第 5 行强制 \u003ccode class=\"ic\">(Dog) a\u003c/code> 就会在运行期抛 \u003ccode class=\"ic\">ClassCastException\u003c/code>。","predictHtml":"","stack":[{"frame":"main()","vars":[{"name":"a (声明: Animal)","val":"ref → #01"},{"name":"d (声明: Dog)","val":"ref → #01"}]}],"heap":[{"id":"#01","type":"Dog (extends Animal)","fields":"name=\"Max\""}],"output":"Max: Woof\nfetch!"}]</script>
+    <script type="application/json" data-trace-data>[{"line":1,"explainHtml":"\u003cstrong>向上转型\u003c/strong>自动合法：\u003ccode class=\"ic\">a\u003c/code> 的编译期声明类型是 \u003ccode class=\"ic\">Animal\u003c/code>，但堆上对象 \u003ccode class=\"ic\">#01\u003c/code> 的运行期真实类型是 \u003ccode class=\"ic\">Dog\u003c/code>。","predictHtml":"","stack":[{"frame":"main()","vars":[{"name":"a (声明: Animal)","val":"ref → #01","changed":true}]}],"heap":[{"id":"#01","type":"Dog (extends Animal)","fields":"name=\"Max\"","changed":true}],"output":""},{"line":2,"explainHtml":"① 编译看左：\u003ccode class=\"ic\">Animal\u003c/code> 声明了 \u003ccode class=\"ic\">speak()\u003c/code>，过编译！② 运行看右：\u003ccode class=\"ic\">#01\u003c/code> 真实是 \u003ccode class=\"ic\">Dog\u003c/code>，执行 \u003ccode class=\"ic\">Dog.speak()\u003c/code>，输出 \u003ccode class=\"ic\">Max: Woof\u003c/code>。","predictHtml":"\u003ccode class=\"ic\">a\u003c/code> 声明为 \u003ccode class=\"ic\">Animal\u003c/code>，堆里是 \u003ccode class=\"ic\">Dog\u003c/code>。\u003ccode class=\"ic\">a.speak()\u003c/code> 编译能过吗？运行谁的版本？","stack":[{"frame":"main()","vars":[{"name":"a (声明: Animal)","val":"ref → #01"}]}],"heap":[{"id":"#01","type":"Dog (extends Animal)","fields":"name=\"Max\""}],"output":"Max: Woof"},{"line":3,"explainHtml":"取消注释 \u003ccode class=\"ic\">a.fetch()\u003c/code> 会\u003cstrong>直接编译失败\u003c/strong>：编译器只看左边 \u003ccode class=\"ic\">Animal\u003c/code>，\u003ccode class=\"ic\">Animal\u003c/code> 没有 \u003ccode class=\"ic\">fetch()\u003c/code>。","predictHtml":"堆里 \u003ccode class=\"ic\">#01\u003c/code> 明明就是一只 \u003ccode class=\"ic\">Dog\u003c/code>，为什么直接调 \u003ccode class=\"ic\">a.fetch()\u003c/code> 却连编译都过不了？","stack":[{"frame":"main()","vars":[{"name":"a (声明: Animal)","val":"ref → #01"}]}],"heap":[{"id":"#01","type":"Dog (extends Animal)","fields":"name=\"Max\""}],"output":"Max: Woof"},{"line":5,"explainHtml":"先用 \u003ccode class=\"ic\">instanceof\u003c/code> 确认 \u003ccode class=\"ic\">#01\u003c/code> 真是 \u003ccode class=\"ic\">Dog\u003c/code>，再显式向下转型 \u003ccode class=\"ic\">Dog d = (Dog) a;\u003c/code>（不新建对象，\u003ccode class=\"ic\">d\u003c/code> 与 \u003ccode class=\"ic\">a\u003c/code> 指向同一 \u003ccode class=\"ic\">#01\u003c/code>）。","predictHtml":"","stack":[{"frame":"main()","vars":[{"name":"a (声明: Animal)","val":"ref → #01"},{"name":"d (声明: Dog)","val":"ref → #01","changed":true}]}],"heap":[{"id":"#01","type":"Dog (extends Animal)","fields":"name=\"Max\""}],"output":"Max: Woof"},{"line":6,"explainHtml":"\u003ccode class=\"ic\">d\u003c/code> 的声明类型是 \u003ccode class=\"ic\">Dog\u003c/code>，编译放行 \u003ccode class=\"ic\">d.fetch()\u003c/code>，输出 \u003ccode class=\"ic\">fetch!\u003c/code>。","predictHtml":"","stack":[{"frame":"main()","vars":[{"name":"a (声明: Animal)","val":"ref → #01"},{"name":"d (声明: Dog)","val":"ref → #01"}]}],"heap":[{"id":"#01","type":"Dog (extends Animal)","fields":"name=\"Max\""}],"output":"Max: Woof\nfetch!"}]</script>
     <div class="tr-head">
       <div>
         <div class="lbl" style="margin-bottom:2px">多态动态绑定推演 · 期中必考</div>
@@ -3418,7 +3435,7 @@ class Dog(Animal):
         <button type="button" class="tr-blind-btn" data-press data-tr-blind aria-pressed="false" data-tip="开启后，关键陷阱行先遮住内存变化，想完再揭晓"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8"/></svg> 盲推自测</button>
       </div>
     </div>
-    <p class="sub" style="margin:0 0 12px">开启「盲推自测」逐行检验：哪一行能过编译、哪一行走子类实现、为什么第 4 行必须先检查 <code class="ic">instanceof</code>。</p>
+    
     <div class="tr-grid">
       <div class="tr-code-box">
         <pre class="tr-code-pre"><code><div class="tr-cline" data-tr-line="1"><span class="tr-cptr" aria-hidden="true">▸</span><span class="tr-cno">1</span><span class="tr-ctx"><span class="tk-ty">Animal</span> a = <span class="tk-kw">new</span> <span class="tk-ty">Dog</span>(<span class="tk-str">&quot;Max&quot;</span>);</span></div><div class="tr-cline" data-tr-line="2"><span class="tr-cptr" aria-hidden="true">▸</span><span class="tr-cno">2</span><span class="tr-ctx"><span class="tk-ty">System</span>.out.println(a.speak());</span></div><div class="tr-cline" data-tr-line="3"><span class="tr-cptr" aria-hidden="true">▸</span><span class="tr-cno">3</span><span class="tr-ctx"><span class="tk-cm">// a.fetch();  &lt;-- 编译报错！Animal 里没定义 fetch</span></span></div><div class="tr-cline" data-tr-line="4"><span class="tr-cptr" aria-hidden="true">▸</span><span class="tr-cno">4</span><span class="tr-ctx"><span class="tk-kw">if</span> (a <span class="tk-kw">instanceof</span> <span class="tk-ty">Dog</span>) {</span></div><div class="tr-cline" data-tr-line="5"><span class="tr-cptr" aria-hidden="true">▸</span><span class="tr-cno">5</span><span class="tr-ctx">  <span class="tk-ty">Dog</span> d = (<span class="tk-ty">Dog</span>) a;</span></div><div class="tr-cline" data-tr-line="6"><span class="tr-cptr" aria-hidden="true">▸</span><span class="tr-cno">6</span><span class="tr-ctx">  d.fetch();</span></div><div class="tr-cline" data-tr-line="7"><span class="tr-cptr" aria-hidden="true">▸</span><span class="tr-cno">7</span><span class="tr-ctx">}</span></div></code></pre>
@@ -3482,7 +3499,7 @@ class Dog(Animal):
 </div>
 <div class="edge-unit" data-idx="5">
   <div class="edge-grid">
-    <section class="card ear-host"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
+    <section class="card ear-host" data-scaf="ex-1"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
@@ -3495,16 +3512,70 @@ class Dog(Animal):
           </div>
         </div>
       </div>
-      <div class="lbl">易混概念终极对照</div>
-      <h2>重写（Override）vs 重载（Overload）· 抽象类 vs 接口</h2>
-      
-      <div class="tablewrap">
-        <table>
-          <thead><tr><th>对比项</th><th>前者</th><th>后者</th><th>闭卷秒判要点</th></tr></thead>
-          <tbody><tr><td data-label="对比项"><strong>重写 Override vs 重载 Overload</strong></td><td data-label="前者">父子类之间，<strong>方法名与参数列表完全相同</strong>（运行期动态绑定）</td><td data-label="后者">同一类内，<strong>方法名相同但参数列表不同</strong>（编译期静态决定）</td><td data-label="闭卷秒判要点">只改返回类型、参数列表不变 → <strong>不是重载，直接编译报错！</strong></td></tr><tr><td data-label="对比项"><strong>抽象类 abstract class vs 接口 interface</strong></td><td data-label="前者">表达「<strong>is-a</strong>（是一种）」，可存实例字段与构造器，单继承 <code class="ic">extends</code></td><td data-label="后者">表达「<strong>can-do</strong>（具备某能力）」，无实例字段无构造器，可多实现 <code class="ic">implements</code></td><td data-label="闭卷秒判要点">两者都<strong>不能直接 <code class="ic">new</code></strong>，但都可以当左边的多态引用类型！</td></tr><tr><td data-label="对比项"><strong>向上转型 vs 向下转型</strong></td><td data-label="前者">子类 → 父类（<code class="ic">Animal a = new Dog();</code>），自动隐式且永远安全</td><td data-label="后者">父类 → 子类（<code class="ic">Dog d = (Dog) a;</code>），必须显式强转</td><td data-label="闭卷秒判要点">向下转型前永远先查 <code class="ic">if (a instanceof Dog)</code> 防 <code class="ic">ClassCastException</code></td></tr></tbody>
-        </table>
+      <div class="scaf-head">
+        <div class="lbl">随堂消化例题 1 · 编译报错 vs 运行异常 vs 动态派发</div>
+        <div class="scaf-tools">
+          <button type="button" class="lab-btn" data-scratch-toggle="sc-ex-1">✎ 拉出草稿纸</button>
+          <button type="button" class="lab-btn is-ghost" data-scaf-reset="ex-1">重置揭页</button>
+        </div>
       </div>
-      
+      <div class="scaf-stem">假设 <code class="ic">Dog</code>、<code class="ic">Cat</code> 均继承 <code class="ic">Animal</code> 且各自重写了 <code class="ic">speak()</code>，仅 <code class="ic">Dog</code> 有 <code class="ic">fetch()</code>。逐行判断以下 4 行代码的结果（正常输出 / 编译错 / 运行期异常）：<pre class="cb-pre scaf-code"><code><div class="cb-line" data-line="1"><span class="cb-no">1</span><span class="cb-tx"><span class="tk-ty">Animal</span>[] zoo = { <span class="tk-kw">new</span> <span class="tk-ty">Dog</span>(<span class="tk-str">&quot;Max&quot;</span>), <span class="tk-kw">new</span> <span class="tk-ty">Cat</span>(<span class="tk-str">&quot;Mimi&quot;</span>) };</span></div><div class="cb-line" data-line="2"><span class="cb-no">2</span><span class="cb-tx"><span class="tk-ty">System</span>.out.println(zoo[<span class="tk-num">1</span>].speak()); <span class="tk-cm">// 行 1</span></span></div><div class="cb-line" data-line="3"><span class="cb-no">3</span><span class="cb-tx"><span class="tk-cm">// zoo[0].fetch();                  // 行 2</span></span></div><div class="cb-line" data-line="4"><span class="cb-no">4</span><span class="cb-tx"><span class="tk-ty">Dog</span> d1 = (<span class="tk-ty">Dog</span>) zoo[<span class="tk-num">0</span>];              <span class="tk-cm">// 行 3</span></span></div><div class="cb-line" data-line="5"><span class="cb-no">5</span><span class="cb-tx"><span class="tk-ty">Dog</span> d2 = (<span class="tk-ty">Dog</span>) zoo[<span class="tk-num">1</span>];              <span class="tk-cm">// 行 4</span></span></div></code></pre></div>
+      <div class="scaf-meter" style="--scaf-cols:3" role="group" aria-label="按阶揭开解答">
+        <button type="button" class="scaf-step-btn" data-step-jump="0"><span>1. 方向起手</span><span class="st-flag">未揭</span></button><button type="button" class="scaf-step-btn" data-step-jump="1"><span>2. 关键推导</span><span class="st-flag">未揭</span></button><button type="button" class="scaf-step-btn" data-step-jump="2"><span>3. 完整结论</span><span class="st-flag">未揭</span></button>
+      </div>
+      <div class="scaf-layers">
+        <details class="scaf-layer" data-layer="0">
+          <summary>第 1 阶 · 只要一个方向提示</summary>
+          <div class="scaf-body"><p><b>用两步口诀过滤每一行：</b>先看左边静态类型（<code class="ic">zoo[i]</code> 声明为 <code class="ic">Animal</code>）决定能不能过 <code class="ic">javac</code>；过编译后再看堆里真实对象（<code class="ic">zoo[0]</code> 是 <code class="ic">Dog</code>，<code class="ic">zoo[1]</code> 是 <code class="ic">Cat</code>）。</p></div>
+        </details><details class="scaf-layer" data-layer="1">
+          <summary>第 2 阶 · 展开核心变形</summary>
+          <div class="scaf-body"><p><b>逐行判定：</b><strong>行 1</strong>：<code class="ic">Animal</code> 有 <code class="ic">speak()</code> 过编译，运行看右边 <code class="ic">Cat</code> 输出猫叫。<strong>行 2</strong>：左边 <code class="ic">Animal</code> 没 <code class="ic">fetch()</code>，<strong>编译报错</strong>！<strong>行 3</strong>：强制把 <code class="ic">Animal</code> 转 <code class="ic">Dog</code> 过编译，且运行期 <code class="ic">zoo[0]</code> 真是 <code class="ic">Dog</code>，安全通过。<strong>行 4</strong>：强转语法过编译，但运行期 <code class="ic">zoo[1]</code> 实际是 <code class="ic">Cat</code>，抛出 <strong><code class="ic">ClassCastException</code></strong>！</p></div>
+        </details><details class="scaf-layer" data-layer="2">
+          <summary>第 3 阶 · 最终结果与验算</summary>
+          <div class="scaf-body"><p><b>安全写法：</b>行 3、4 向下转型前永远包一层 <code class="ic">if (zoo[i] instanceof Dog)</code>。</p><div class="verify-box">这就是期中考试最经典的多态四连问：把「编译错」和「ClassCastException」区分清楚，直接稳拿满分。</div></div>
+        </details>
+      </div>
+      <details class="scaf-layer scaf-classic">
+        <summary>展开完整解答</summary>
+        <div class="scaf-body"><p><b>用两步口诀过滤每一行：</b>先看左边静态类型（<code class="ic">zoo[i]</code> 声明为 <code class="ic">Animal</code>）决定能不能过 <code class="ic">javac</code>；过编译后再看堆里真实对象（<code class="ic">zoo[0]</code> 是 <code class="ic">Dog</code>，<code class="ic">zoo[1]</code> 是 <code class="ic">Cat</code>）。</p><p><b>逐行判定：</b><strong>行 1</strong>：<code class="ic">Animal</code> 有 <code class="ic">speak()</code> 过编译，运行看右边 <code class="ic">Cat</code> 输出猫叫。<strong>行 2</strong>：左边 <code class="ic">Animal</code> 没 <code class="ic">fetch()</code>，<strong>编译报错</strong>！<strong>行 3</strong>：强制把 <code class="ic">Animal</code> 转 <code class="ic">Dog</code> 过编译，且运行期 <code class="ic">zoo[0]</code> 真是 <code class="ic">Dog</code>，安全通过。<strong>行 4</strong>：强转语法过编译，但运行期 <code class="ic">zoo[1]</code> 实际是 <code class="ic">Cat</code>，抛出 <strong><code class="ic">ClassCastException</code></strong>！</p><p><b>安全写法：</b>行 3、4 向下转型前永远包一层 <code class="ic">if (zoo[i] instanceof Dog)</code>。</p><div class="verify-box">这就是期中考试最经典的多态四连问：把「编译错」和「ClassCastException」区分清楚，直接稳拿满分。</div></div>
+      </details>
+      <div class="smooth-fold scratch-fold" id="sc-ex-1-fold">
+        <div class="smooth-fold-in">
+          <div class="scratch-wrap" id="sc-ex-1">
+            <div class="scratch-bar">
+              <div class="scratch-grp" role="group" aria-label="墨色">
+                <button type="button" class="pen-swatch is-on" data-pen="ink" data-tip="主墨笔" aria-label="主墨笔"></button>
+                <button type="button" class="pen-swatch" data-pen="accent" data-tip="强调笔" aria-label="强调笔"></button>
+                <button type="button" class="pen-swatch" data-pen="mark" data-tip="批改笔" aria-label="批改笔"></button>
+              </div>
+              <div class="scratch-grp" role="group" aria-label="笔画粗细">
+                <button type="button" class="tool-chip" data-size="1.6"><span class="sz-dot" style="width:4px;height:4px"></span>细</button>
+                <button type="button" class="tool-chip is-on" data-size="2.8"><span class="sz-dot" style="width:7px;height:7px"></span>中</button>
+                <button type="button" class="tool-chip" data-size="5.2"><span class="sz-dot" style="width:10px;height:10px"></span>粗</button>
+                <button type="button" class="tool-chip" data-tool="hi">荧光</button>
+              </div>
+              <div class="scratch-grp" role="group" aria-label="交互工具">
+                <button type="button" class="tool-chip is-on" data-tool="draw">✎ 写</button>
+                <button type="button" class="tool-chip" data-tool="erase">⌫ 擦</button>
+                <button type="button" class="tool-chip" data-tool="pan" data-tip="拖动画布（按住空格也可拖）"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z"/></svg> 拖动</button>
+                <button type="button" class="tool-chip" data-pencil-only aria-pressed="false" data-tip="开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg> 仅笔写</button>
+              </div>
+              <div class="scratch-grp">
+                <button type="button" class="tool-chip" data-scratch-tall="sc-ex-1">⇕ 加高</button>
+                <button type="button" class="tool-chip" data-scratch-undo="sc-ex-1">撤销</button>
+                <button type="button" class="tool-chip" data-scratch-clear="sc-ex-1">清空</button>
+              </div>
+            </div>
+            <div class="scratch-canvas-box">
+              <canvas></canvas>
+              <div class="scratch-hud">
+                <button type="button" class="pan-badge" data-scratch-home="sc-ex-1">⌖ 回到原点 (<span data-pan-xy>0, 0</span>)</button>
+                <span data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
@@ -3537,27 +3608,16 @@ class Dog(Animal):
           </div>
         </div>
       </div>
-      <div class="lbl">继承与多态必背铁律</div>
-      <h2>第 2 周后段 4 条闭卷核心概念（自动同步至记忆快闪）</h2>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px">
-        <div style="padding:11px 13px;border:1.5px solid var(--lab-border-soft);border-radius:12px;background:var(--lab-surface-2)">
-          <div style="font:800 14px/1.35 var(--round);color:var(--ink);margin-bottom:4px">多态派发铁律（编译看左，运行看右）</div>
-          <div style="font-size:.92em;line-height:1.7;color:var(--ink2)"><strong>编译期</strong>看左边声明类型 <code class="ic">Parent</code> 是否有 <code class="ic">foo()</code> 签名；<strong>运行期</strong>按右边堆里实际对象 <code class="ic">Child</code> 动态绑定（Dynamic Dispatch）执行重写后的 <code class="ic">Child.foo()</code>。</div>
-          <div style="margin-top:5px;font:700 12px/1.5 var(--sans);color:var(--xa-mark)">前提/易坑：反例：<strong>字段（field）与 <code class="ic">static</code> 方法不参与多态！</strong> 它们在编译期直接按左边声明类型绑定。</div>
-        </div><div style="padding:11px 13px;border:1.5px solid var(--lab-border-soft);border-radius:12px;background:var(--lab-surface-2)">
-          <div style="font:800 14px/1.35 var(--round);color:var(--ink);margin-bottom:4px">重写（Overriding）vs 重载（Overloading）</div>
-          <div style="font-size:.92em;line-height:1.7;color:var(--ink2)"><strong>重写</strong>发生在继承体系中，方法名、参数列表完全一致，在<strong>运行期</strong>动态绑定；<strong>重载</strong>发生在同类（或子类新增），方法名同但参数个数/类型不同，在<strong>编译期</strong>静态绑定。</div>
-          <div style="margin-top:5px;font:700 12px/1.5 var(--sans);color:var(--xa-mark)">前提/易坑：如果子类写了一个同名但参数不同的方法（如 <code class="ic">equals(Dog d)</code> 而不是 <code class="ic">equals(Object o)</code>），那是<strong>重载而非重写</strong>，多态调用 <code class="ic">Object.equals</code> 时根本不会走它！</div>
-        </div><div style="padding:11px 13px;border:1.5px solid var(--lab-border-soft);border-radius:12px;background:var(--lab-surface-2)">
-          <div style="font:800 14px/1.35 var(--round);color:var(--ink);margin-bottom:4px"><code class="ic">super(...)</code> 构造链规则</div>
-          <div style="font-size:.92em;line-height:1.7;color:var(--ink2)">编译器会自动在子类构造器第一行悄悄插入无参 <code class="ic">super();</code>。如果<strong>父类只定义了带参构造器而没有无参构造器</strong>，子类又不显式写 <code class="ic">super(实参)</code>，就会直接编译失败！</div>
-          <div style="margin-top:5px;font:700 12px/1.5 var(--sans);color:var(--xa-mark)">前提/易坑：<code class="ic">super(...)</code> 和 <code class="ic">this(...)</code> 都必须写在构造器<strong>第一行</strong>，因此同一个构造器里二者不能同时出现。</div>
-        </div><div style="padding:11px 13px;border:1.5px solid var(--lab-border-soft);border-radius:12px;background:var(--lab-surface-2)">
-          <div style="font:800 14px/1.35 var(--round);color:var(--ink);margin-bottom:4px"><code class="ic">Object</code> 万类之祖与 <code class="ic">.equals(Object)</code> 签名</div>
-          <div style="font-size:.92em;line-height:1.7;color:var(--ink2)">所有未写 <code class="ic">extends</code> 的类默认 <code class="ic">extends Object</code>。正确重写相等性的签名必须是 <strong><code class="ic">public boolean equals(Object o)</code></strong>（参数必须写 <code class="ic">Object</code>，再在内部用 <code class="ic">instanceof</code> 强转比较字段）。</div>
-          <div style="margin-top:5px;font:700 12px/1.5 var(--sans);color:var(--xa-mark)">前提/易坑：写成 <code class="ic">public boolean equals(Student other)</code> 是经典大坑——参数类型变了变成重载，放进 <code class="ic">ArrayList.contains()</code> 时完全失效！</div>
-        </div>
+      <div class="lbl">易混概念终极对照</div>
+      <h2>重写 vs 重载 · 抽象类 vs 接口</h2>
+      
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>对比项</th><th>前者</th><th>后者</th><th>闭卷秒判要点</th></tr></thead>
+          <tbody><tr><td data-label="对比项"><strong>重写 Override vs 重载 Overload</strong></td><td data-label="前者">父子类之间，<strong>方法名与参数列表完全相同</strong>（运行期动态绑定）</td><td data-label="后者">同一类内，<strong>方法名相同但参数列表不同</strong>（编译期静态决定）</td><td data-label="闭卷秒判要点">只改返回类型、参数列表不变 → <strong>非法，直接编译报错</strong></td></tr><tr><td data-label="对比项"><strong>抽象类 abstract class vs 接口 interface</strong></td><td data-label="前者">表达「<strong>is-a</strong>」，可存实例字段与构造器，单继承 <code class="ic">extends</code></td><td data-label="后者">表达「<strong>can-do</strong>」，无实例字段无构造器，可多实现 <code class="ic">implements</code></td><td data-label="闭卷秒判要点">两者都不能直接 <code class="ic">new</code>，但都可做左边多态引用类型</td></tr><tr><td data-label="对比项"><strong>字段 / static vs 普通实例方法</strong></td><td data-label="前者">字段与 <code class="ic">static</code> 方法<strong>不走多态</strong>，编译期直接按左边声明类型绑定</td><td data-label="后者">普通非静态实例方法走<strong>运行期动态派发</strong></td><td data-label="闭卷秒判要点">看到 <code class="ic">Parent p = new Child();</code> 先分清访问的是字段还是实例方法</td></tr></tbody>
+        </table>
       </div>
+      
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
@@ -3575,9 +3635,9 @@ class Dog(Animal):
     </aside>
   </div>
 </div>
-<div class="edge-unit" data-idx="7" id="st-pit" data-stage-anchor="st-pit">
+<div class="edge-unit" data-idx="7">
   <div class="edge-grid">
-    <section class="card pitcard ear-host"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
+    <section class="card ear-host" data-scaf="ex-2"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
       </button>
@@ -3590,20 +3650,69 @@ class Dog(Animal):
           </div>
         </div>
       </div>
-      <div class="lbl">期中 OOP 杀手坑</div>
-      <h2>多态追踪题最容易掉进去的 4 个陷阱</h2>
-      <div style="margin:14px 0;margin-top:6px">
-        <p style="margin:0 0 2px"><b>1. 父类没有无参构造器，子类忘了写 <code class="ic">super(...)</code></b></p>
-        <p class="sub">编译器默认插 <code class="ic">super();</code> 找不到父类无参构造器，直接报错。只要父类只有带参构造器，每个子类构造器第一行必须显式 <code class="ic">super(...)</code>。</p>
-      </div><div style="margin:14px 0">
-        <p style="margin:0 0 2px"><b>2. 把 <code class="ic">equals(MyClass o)</code> 当成了重写 <code class="ic">Object.equals(Object o)</code></b></p>
-        <p class="sub">加上 <code class="ic">@Override</code> 就能立刻在编译期暴露这个错误！凡打算重写父类方法，养成 100% 加 <code class="ic">@Override</code> 的习惯。</p>
-      </div><div style="margin:14px 0">
-        <p style="margin:0 0 2px"><b>3. 以为字段访问和 <code class="ic">static</code> 方法也会走多态</b></p>
-        <p class="sub">如果父类和子类定义了同名字段 <code class="ic">int x</code> 或同名 <code class="ic">static</code> 方法，通过 <code class="ic">Parent p = new Child();</code> 访问 <code class="ic">p.x</code> 读到的是<strong>父类 <code class="ic">Parent</code> 的值</strong>（仅普通实例方法走运行期动态绑定）。</p>
-      </div><div style="margin:14px 0">
-        <p style="margin:0 0 2px"><b>4. 父类引用直接调用子类独有方法，或强转错类型</b></p>
-        <p class="sub"><code class="ic">Animal a = new Cat(); a.fetch();</code> 是<strong>编译错误</strong>；<code class="ic">Dog d = (Dog) a;</code> 编译能过，但在<strong>运行期</strong>抛出 <code class="ic">ClassCastException</code>。</p>
+      <div class="scaf-head">
+        <div class="lbl">随堂消化例题 2 · 字段不走多态 & equals 签名大坑</div>
+        <div class="scaf-tools">
+          <button type="button" class="lab-btn" data-scratch-toggle="sc-ex-2">✎ 拉出草稿纸</button>
+          <button type="button" class="lab-btn is-ghost" data-scaf-reset="ex-2">重置揭页</button>
+        </div>
+      </div>
+      <div class="scaf-stem">看下面两段经典期中陷阱代码，预测输出结果：<pre class="cb-pre scaf-code"><code><div class="cb-line" data-line="1"><span class="cb-no">1</span><span class="cb-tx"><span class="tk-cm">// 片段 A：同名字段 + 重写方法</span></span></div><div class="cb-line" data-line="2"><span class="cb-no">2</span><span class="cb-tx"><span class="tk-kw">class</span> <span class="tk-ty">P</span> { <span class="tk-kw">int</span> x = <span class="tk-num">1</span>; <span class="tk-kw">int</span> getX() { <span class="tk-kw">return</span> x; } }</span></div><div class="cb-line" data-line="3"><span class="cb-no">3</span><span class="cb-tx"><span class="tk-kw">class</span> <span class="tk-ty">C</span> <span class="tk-kw">extends</span> <span class="tk-ty">P</span> { <span class="tk-kw">int</span> x = <span class="tk-num">2</span>; <span class="tk-ann">@Override</span> <span class="tk-kw">int</span> getX() { <span class="tk-kw">return</span> x; } }</span></div><div class="cb-line" data-line="4"><span class="cb-no">4</span><span class="cb-tx"><span class="tk-ty">P</span> obj = <span class="tk-kw">new</span> <span class="tk-ty">C</span>();</span></div><div class="cb-line" data-line="5"><span class="cb-no">5</span><span class="cb-tx"><span class="tk-ty">System</span>.out.println(obj.x + <span class="tk-str">&quot; &quot;</span> + obj.getX());</span></div><div class="cb-line" data-line="6"><span class="cb-no">6</span><span class="cb-tx"> </span></div><div class="cb-line" data-line="7"><span class="cb-no">7</span><span class="cb-tx"><span class="tk-cm">// 片段 B：写错签名的 equals</span></span></div><div class="cb-line" data-line="8"><span class="cb-no">8</span><span class="cb-tx"><span class="tk-kw">class</span> <span class="tk-ty">Tag</span> {</span></div><div class="cb-line" data-line="9"><span class="cb-no">9</span><span class="cb-tx">  <span class="tk-kw">int</span> id;</span></div><div class="cb-line" data-line="10"><span class="cb-no">10</span><span class="cb-tx">  <span class="tk-ty">Tag</span>(<span class="tk-kw">int</span> id) { <span class="tk-kw">this</span>.id = id; }</span></div><div class="cb-line" data-line="11"><span class="cb-no">11</span><span class="cb-tx">  <span class="tk-kw">public</span> <span class="tk-kw">boolean</span> equals(<span class="tk-ty">Tag</span> other) { <span class="tk-kw">return</span> <span class="tk-kw">this</span>.id == other.id; }</span></div><div class="cb-line" data-line="12"><span class="cb-no">12</span><span class="cb-tx">}</span></div><div class="cb-line" data-line="13"><span class="cb-no">13</span><span class="cb-tx"><span class="tk-ty">Object</span> a = <span class="tk-kw">new</span> <span class="tk-ty">Tag</span>(<span class="tk-num">7</span>), b = <span class="tk-kw">new</span> <span class="tk-ty">Tag</span>(<span class="tk-num">7</span>);</span></div><div class="cb-line" data-line="14"><span class="cb-no">14</span><span class="cb-tx"><span class="tk-ty">System</span>.out.println(a.equals(b));</span></div></code></pre></div>
+      <div class="scaf-meter" style="--scaf-cols:3" role="group" aria-label="按阶揭开解答">
+        <button type="button" class="scaf-step-btn" data-step-jump="0"><span>1. 方向起手</span><span class="st-flag">未揭</span></button><button type="button" class="scaf-step-btn" data-step-jump="1"><span>2. 关键推导</span><span class="st-flag">未揭</span></button><button type="button" class="scaf-step-btn" data-step-jump="2"><span>3. 完整结论</span><span class="st-flag">未揭</span></button>
+      </div>
+      <div class="scaf-layers">
+        <details class="scaf-layer" data-layer="0">
+          <summary>第 1 阶 · 只要一个方向提示</summary>
+          <div class="scaf-body"><p><b>先用两条反例铁律检查：</b>片段 A 中 <code class="ic">obj.x</code> 是字段、<code class="ic">obj.getX()</code> 是实例方法；片段 B 中 <code class="ic">equals(Tag)</code> 参数写的是 <code class="ic">Tag</code> 还是 <code class="ic">Object</code>？</p></div>
+        </details><details class="scaf-layer" data-layer="1">
+          <summary>第 2 阶 · 展开核心变形</summary>
+          <div class="scaf-body"><p><b>逐步拆解：</b>片段 A：<code class="ic">obj.x</code> 是字段<strong>不多态</strong>，看左边 <code class="ic">P</code> 得 <code class="ic">1</code>；<code class="ic">obj.getX()</code> 是实例方法走动态绑定，运行右边 <code class="ic">C.getX()</code> 返回 <code class="ic">C</code> 自己的 <code class="ic">x</code> 即 <code class="ic">2</code>！片段 B：<code class="ic">equals(Tag)</code> 只是<strong>重载</strong>，没有重写 <code class="ic">Object.equals(Object)</code>，因此通过 <code class="ic">Object</code> 引用调用 <code class="ic">a.equals(b)</code> 走的仍是 <code class="ic">Object</code> 默认的地址比较 <code class="ic">==</code>，返回 <code class="ic">false</code>！</p></div>
+        </details><details class="scaf-layer" data-layer="2">
+          <summary>第 3 阶 · 最终结果与验算</summary>
+          <div class="scaf-body"><p><b>最终输出：</b>片段 A 输出 <strong><code class="ic">1 2</code></strong>；片段 B 输出 <strong><code class="ic">false</code></strong>（把签名改为 <code class="ic">@Override public boolean equals(Object o)</code> 才会返回 <code class="ic">true</code>）。</p><div class="verify-box">养成肌肉记忆：凡打算重写父类或 <code class="ic">Object</code> 方法，必须顺手写上 <code class="ic">@Override</code> 让编译器帮你抓错！</div></div>
+        </details>
+      </div>
+      <details class="scaf-layer scaf-classic">
+        <summary>展开完整解答</summary>
+        <div class="scaf-body"><p><b>先用两条反例铁律检查：</b>片段 A 中 <code class="ic">obj.x</code> 是字段、<code class="ic">obj.getX()</code> 是实例方法；片段 B 中 <code class="ic">equals(Tag)</code> 参数写的是 <code class="ic">Tag</code> 还是 <code class="ic">Object</code>？</p><p><b>逐步拆解：</b>片段 A：<code class="ic">obj.x</code> 是字段<strong>不多态</strong>，看左边 <code class="ic">P</code> 得 <code class="ic">1</code>；<code class="ic">obj.getX()</code> 是实例方法走动态绑定，运行右边 <code class="ic">C.getX()</code> 返回 <code class="ic">C</code> 自己的 <code class="ic">x</code> 即 <code class="ic">2</code>！片段 B：<code class="ic">equals(Tag)</code> 只是<strong>重载</strong>，没有重写 <code class="ic">Object.equals(Object)</code>，因此通过 <code class="ic">Object</code> 引用调用 <code class="ic">a.equals(b)</code> 走的仍是 <code class="ic">Object</code> 默认的地址比较 <code class="ic">==</code>，返回 <code class="ic">false</code>！</p><p><b>最终输出：</b>片段 A 输出 <strong><code class="ic">1 2</code></strong>；片段 B 输出 <strong><code class="ic">false</code></strong>（把签名改为 <code class="ic">@Override public boolean equals(Object o)</code> 才会返回 <code class="ic">true</code>）。</p><div class="verify-box">养成肌肉记忆：凡打算重写父类或 <code class="ic">Object</code> 方法，必须顺手写上 <code class="ic">@Override</code> 让编译器帮你抓错！</div></div>
+      </details>
+      <div class="smooth-fold scratch-fold" id="sc-ex-2-fold">
+        <div class="smooth-fold-in">
+          <div class="scratch-wrap" id="sc-ex-2">
+            <div class="scratch-bar">
+              <div class="scratch-grp" role="group" aria-label="墨色">
+                <button type="button" class="pen-swatch is-on" data-pen="ink" data-tip="主墨笔" aria-label="主墨笔"></button>
+                <button type="button" class="pen-swatch" data-pen="accent" data-tip="强调笔" aria-label="强调笔"></button>
+                <button type="button" class="pen-swatch" data-pen="mark" data-tip="批改笔" aria-label="批改笔"></button>
+              </div>
+              <div class="scratch-grp" role="group" aria-label="笔画粗细">
+                <button type="button" class="tool-chip" data-size="1.6"><span class="sz-dot" style="width:4px;height:4px"></span>细</button>
+                <button type="button" class="tool-chip is-on" data-size="2.8"><span class="sz-dot" style="width:7px;height:7px"></span>中</button>
+                <button type="button" class="tool-chip" data-size="5.2"><span class="sz-dot" style="width:10px;height:10px"></span>粗</button>
+                <button type="button" class="tool-chip" data-tool="hi">荧光</button>
+              </div>
+              <div class="scratch-grp" role="group" aria-label="交互工具">
+                <button type="button" class="tool-chip is-on" data-tool="draw">✎ 写</button>
+                <button type="button" class="tool-chip" data-tool="erase">⌫ 擦</button>
+                <button type="button" class="tool-chip" data-tool="pan" data-tip="拖动画布（按住空格也可拖）"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z"/></svg> 拖动</button>
+                <button type="button" class="tool-chip" data-pencil-only aria-pressed="false" data-tip="开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg> 仅笔写</button>
+              </div>
+              <div class="scratch-grp">
+                <button type="button" class="tool-chip" data-scratch-tall="sc-ex-2">⇕ 加高</button>
+                <button type="button" class="tool-chip" data-scratch-undo="sc-ex-2">撤销</button>
+                <button type="button" class="tool-chip" data-scratch-clear="sc-ex-2">清空</button>
+              </div>
+            </div>
+            <div class="scratch-canvas-box">
+              <canvas></canvas>
+              <div class="scratch-hud">
+                <button type="button" class="pan-badge" data-scratch-home="sc-ex-2">⌖ 回到原点 (<span data-pan-xy>0, 0</span>)</button>
+                <span data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
     <aside class="margin-col" aria-label="页边批注">
@@ -3622,7 +3731,60 @@ class Dog(Animal):
     </aside>
   </div>
 </div>
-<div class="edge-unit" data-idx="8" id="st-drill" data-stage-anchor="st-drill">
+<div class="edge-unit" data-idx="8">
+  <div class="edge-grid">
+    <section class="card ear-host"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
+      <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
+        <span>工</span><span>具</span>
+      </button>
+      <div class="smooth-fold is-pop ear-drawer-fold">
+        <div class="smooth-fold-in">
+          <div class="ear-drawer">
+            <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
+            <button type="button" class="ear-act" data-ear-act="note">✎ 记页边批注</button>
+            <button type="button" class="ear-act" data-ear-act="star">☆ 标为疑难</button>
+          </div>
+        </div>
+      </div>
+      <div class="lbl">继承与多态必背铁律</div>
+      <h2>第 2 周后段 4 条闭卷核心概念（自动同步至记忆快闪）</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px">
+        <div style="padding:11px 13px;border:1.5px solid var(--lab-border-soft);border-radius:12px;background:var(--lab-surface-2)">
+          <div style="font:800 14px/1.35 var(--round);color:var(--ink);margin-bottom:4px">多态派发铁律（编译看左，运行看右）</div>
+          <div style="font-size:.92em;line-height:1.7;color:var(--ink2)"><strong>编译期</strong>看左边声明类型 <code class="ic">Parent</code> 是否有 <code class="ic">foo()</code>；<strong>运行期</strong>按堆里真实对象 <code class="ic">Child</code> 动态派发。</div>
+          <div style="margin-top:5px;font:700 12px/1.5 var(--sans);color:var(--xa-mark)">前提/易坑：反例：字段与 <code class="ic">static</code> 方法不参与多态，编译期直接按左边绑定。</div>
+        </div><div style="padding:11px 13px;border:1.5px solid var(--lab-border-soft);border-radius:12px;background:var(--lab-surface-2)">
+          <div style="font:800 14px/1.35 var(--round);color:var(--ink);margin-bottom:4px">重写（Overriding）vs 重载（Overloading）</div>
+          <div style="font-size:.92em;line-height:1.7;color:var(--ink2)">重写发生在父子类、<strong>同名同参</strong>、运行期动态绑定；重载发生在同类、<strong>同名异参</strong>、编译期静态绑定。</div>
+          <div style="margin-top:5px;font:700 12px/1.5 var(--sans);color:var(--xa-mark)">前提/易坑：只改返回类型不改参数列表直接编译报错。</div>
+        </div><div style="padding:11px 13px;border:1.5px solid var(--lab-border-soft);border-radius:12px;background:var(--lab-surface-2)">
+          <div style="font:800 14px/1.35 var(--round);color:var(--ink);margin-bottom:4px"><code class="ic">super(...)</code> 构造链规则</div>
+          <div style="font-size:.92em;line-height:1.7;color:var(--ink2)">编译器在子类构造器首行隐式插 <code class="ic">super();</code>。若<strong>父类只有带参构造器</strong>而子类不显式写 <code class="ic">super(实参)</code>，直接编译失败。</div>
+          <div style="margin-top:5px;font:700 12px/1.5 var(--sans);color:var(--xa-mark)">前提/易坑：<code class="ic">super(...)</code> 与 <code class="ic">this(...)</code> 都须占第一行，不能同处一个构造器。</div>
+        </div><div style="padding:11px 13px;border:1.5px solid var(--lab-border-soft);border-radius:12px;background:var(--lab-surface-2)">
+          <div style="font:800 14px/1.35 var(--round);color:var(--ink);margin-bottom:4px"><code class="ic">Object</code> 根类与 <code class="ic">.equals(Object)</code> 签名</div>
+          <div style="font-size:.92em;line-height:1.7;color:var(--ink2)">所有类默认 <code class="ic">extends Object</code>。正确重写相等性的签名必须是 <strong><code class="ic">public boolean equals(Object o)</code></strong>。</div>
+          <div style="margin-top:5px;font:700 12px/1.5 var(--sans);color:var(--xa-mark)">前提/易坑：写成 <code class="ic">equals(Student o)</code> 是重载而非重写，放进 <code class="ic">ArrayList.contains()</code> 时失效。</div>
+        </div>
+      </div>
+    </section>
+    <aside class="margin-col" aria-label="页边批注">
+      <div class="m-note-list"></div>
+      <div class="smooth-fold is-pop m-composer-fold">
+        <div class="smooth-fold-in">
+          <form class="m-composer">
+            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
+            <div class="m-composer-foot">
+              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="edge-unit" data-idx="9" id="st-drill" data-stage-anchor="st-drill">
   <div class="edge-grid">
     <section class="card ear-host" data-drill-card="1"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
@@ -3639,11 +3801,11 @@ class Dog(Animal):
       </div>
       <div class="drill-head">
         <div>
-          <div class="lbl" style="margin-bottom:4px">本节闭卷自测</div>
-          <h2 style="margin:0">6 道继承、多态与接口追踪题</h2>
+          <div class="lbl" style="margin-bottom:4px">本节闭卷自测（8 题）</div>
+          <h2 style="margin:0">继承、多态、接口与构造链综合追踪</h2>
         </div>
         <div class="drill-filters" data-slide-group data-slide-inset="0" role="group" aria-label="筛选自测题">
-          <button type="button" class="is-on" data-dfilter="all">全部 (6)</button>
+          <button type="button" class="is-on" data-dfilter="all">全部 (8)</button>
           <button type="button" data-dfilter="todo">未独立做通</button>
           <button type="button" data-dfilter="pit">仅卡死/错解</button>
         </div>
@@ -3655,9 +3817,9 @@ class Dog(Animal):
         <div class="dm-pit" style="width:0%"></div>
       </div>
       <div class="drill-list">
-        <article class="drill-item" data-drill="d-1-0" data-qplain="已知 `class A { void f() { System.out.print(&quot;A&quot;); } }`，`class B extends A { @Override void f() { System.out.prin" data-state="none">
+        <article class="drill-item" data-drill="d-1-0" data-qplain="`class A { void f() { print(&quot;A&quot;); } }`，`class B extends A { @Override void f() { print(&quot;B&quot;); } void g() { prin" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>1.</b> 已知 <code class="ic">class A { void f() { System.out.print("A"); } }</code>，<code class="ic">class B extends A { @Override void f() { System.out.print("B"); } void g() { System.out.print("G"); } }</code>。执行 <code class="ic">A x = new B(); x.f();</code> 输出什么？写 <code class="ic">x.g();</code> 呢？</div>
+            <div class="drill-q"><b>1.</b> <code class="ic">class A { void f() { print("A"); } }</code>，<code class="ic">class B extends A { @Override void f() { print("B"); } void g() { print("G"); } }</code>。<code class="ic">A x = new B(); x.f();</code> 输出什么？<code class="ic">x.g();</code> 呢？</div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
@@ -3675,12 +3837,12 @@ class Dog(Animal):
           </div>
           <details class="scaf-layer" style="margin-top:9px;border-style:dashed">
             <summary style="min-height:40px;padding:8px 12px;font-size:13px">核对答案</summary>
-            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em"><code class="ic">x.f();</code> 输出 <strong><code class="ic">B</code></strong>（运行期动态绑定到真实对象 <code class="ic">B</code>）；<code class="ic">x.g();</code> 直接<strong>编译报错</strong>（编译期看左边 <code class="ic">A</code>，<code class="ic">A</code> 没有 <code class="ic">g()</code>）。</div>
+            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em"><code class="ic">x.f();</code> 输出 <strong><code class="ic">B</code></strong>；<code class="ic">x.g();</code> <strong>编译报错</strong>（左边 <code class="ic">A</code> 无 <code class="ic">g()</code>）。</div>
           </details>
           <span class="drill-stamp-seal" aria-hidden="true"></span>
-        </article><article class="drill-item" data-drill="d-1-1" data-qplain="承上题，如果写 `A y = new A(); B z = (B) y;`，这是编译报错还是运行期异常？什么异常？" data-state="none">
+        </article><article class="drill-item" data-drill="d-1-1" data-qplain="承上题，`A y = new A(); B z = (B) y;` 是编译错还是运行期异常？什么异常？" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>2.</b> 承上题，如果写 <code class="ic">A y = new A(); B z = (B) y;</code>，这是编译报错还是运行期异常？什么异常？</div>
+            <div class="drill-q"><b>2.</b> 承上题，<code class="ic">A y = new A(); B z = (B) y;</code> 是编译错还是运行期异常？什么异常？</div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
@@ -3698,12 +3860,12 @@ class Dog(Animal):
           </div>
           <details class="scaf-layer" style="margin-top:9px;border-style:dashed">
             <summary style="min-height:40px;padding:8px 12px;font-size:13px">核对答案</summary>
-            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em"><strong>运行期异常 <code class="ic">ClassCastException</code></strong>。编译器认为 <code class="ic">A</code> 和 <code class="ic">B</code> 有继承关系允许强转语法通过，但运行期发现堆里真实对象是 <code class="ic">A</code> 而不是 <code class="ic">B</code>，强转崩溃。</div>
+            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em">运行期异常 <strong><code class="ic">ClassCastException</code></strong>（语法允许强转，运行期实际对象是 <code class="ic">A</code> 不是 <code class="ic">B</code>）。</div>
           </details>
           <span class="drill-stamp-seal" aria-hidden="true"></span>
-        </article><article class="drill-item" data-drill="d-1-2" data-qplain="父类 `Person` 只写了 `public Person(String name)`。子类 `Student extends Person` 写 `public Student(int id) { this.id =" data-state="none">
+        </article><article class="drill-item" data-drill="d-1-2" data-qplain="父类 `Person` 只定义了 `public Person(String name)`。子类 `Student extends Person` 写 `public Student(int id) { this.id " data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>3.</b> 父类 <code class="ic">Person</code> 只写了 <code class="ic">public Person(String name)</code>。子类 <code class="ic">Student extends Person</code> 写 <code class="ic">public Student(int id) { this.id = id; }</code> 能否编译通过？</div>
+            <div class="drill-q"><b>3.</b> 父类 <code class="ic">Person</code> 只定义了 <code class="ic">public Person(String name)</code>。子类 <code class="ic">Student extends Person</code> 写 <code class="ic">public Student(int id) { this.id = id; }</code> 能否编译？</div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
@@ -3721,12 +3883,12 @@ class Dog(Animal):
           </div>
           <details class="scaf-layer" style="margin-top:9px;border-style:dashed">
             <summary style="min-height:40px;padding:8px 12px;font-size:13px">核对答案</summary>
-            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em"><strong>不能编译</strong>。子类构造器第一行隐式插入了 <code class="ic">super();</code>，但父类 <code class="ic">Person</code> 没有无参构造器。必须在第一行显式调用 <code class="ic">super("unknown");</code> 或传入 <code class="ic">name</code>。</div>
+            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em"><strong>不能编译</strong>。隐式插入的 <code class="ic">super();</code> 找不到父类无参构造器，首行必须显式 <code class="ic">super(...)</code>。</div>
           </details>
           <span class="drill-stamp-seal" aria-hidden="true"></span>
-        </article><article class="drill-item" data-drill="d-1-3" data-qplain="在 `class Point` 里写了 `public boolean equals(Point p)`（没写 `@Override`），然后把两个坐标相同的 `Point` 放进 `Object o1 = new Po" data-state="none">
+        </article><article class="drill-item" data-drill="d-1-3" data-qplain="`class Point` 写了 `public boolean equals(Point p)`（非 `Object`），则 `Object o1 = new Point(1,2); Object o2 = new P" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>4.</b> 在 <code class="ic">class Point</code> 里写了 <code class="ic">public boolean equals(Point p)</code>（没写 <code class="ic">@Override</code>），然后把两个坐标相同的 <code class="ic">Point</code> 放进 <code class="ic">Object o1 = new Point(1,2); Object o2 = new Point(1,2);</code> 调用 <code class="ic">o1.equals(o2)</code> 返回 <code class="ic">true</code> 还是 <code class="ic">false</code>？</div>
+            <div class="drill-q"><b>4.</b> <code class="ic">class Point</code> 写了 <code class="ic">public boolean equals(Point p)</code>（非 <code class="ic">Object</code>），则 <code class="ic">Object o1 = new Point(1,2); Object o2 = new Point(1,2); o1.equals(o2)</code> 返回什么？</div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
@@ -3744,12 +3906,12 @@ class Dog(Animal):
           </div>
           <details class="scaf-layer" style="margin-top:9px;border-style:dashed">
             <summary style="min-height:40px;padding:8px 12px;font-size:13px">核对答案</summary>
-            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em">返回 <strong><code class="ic">false</code></strong>！<code class="ic">equals(Point)</code> 只是重载而非重写 <code class="ic">Object.equals(Object)</code>，所以 <code class="ic">o1.equals(o2)</code> 走的是 <code class="ic">Object</code> 默认的地址比较。</div>
+            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em">返回 <strong><code class="ic">false</code></strong>。那是重载而非重写 <code class="ic">Object.equals(Object)</code>，仍走了地址比较。</div>
           </details>
           <span class="drill-stamp-seal" aria-hidden="true"></span>
-        </article><article class="drill-item" data-drill="d-1-4" data-qplain="下面哪句代码不能编译？① `Animal a = new Dog();` ② `Trainable t = new Dog();` ③ `Animal a = new Animal();`（`Animal` 为 `abs" data-state="none">
+        </article><article class="drill-item" data-drill="d-1-4" data-qplain="以下哪两句不能编译？① `Animal a = new Dog();` ② `Trainable t = new Dog();` ③ `Animal a = new Animal();`（`abstract`） ④ `T" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>5.</b> 下面哪句代码<strong>不能</strong>编译？① <code class="ic">Animal a = new Dog();</code> ② <code class="ic">Trainable t = new Dog();</code> ③ <code class="ic">Animal a = new Animal();</code>（<code class="ic">Animal</code> 为 <code class="ic">abstract</code>） ④ <code class="ic">Trainable t = new Trainable();</code></div>
+            <div class="drill-q"><b>5.</b> 以下哪两句<strong>不能</strong>编译？① <code class="ic">Animal a = new Dog();</code> ② <code class="ic">Trainable t = new Dog();</code> ③ <code class="ic">Animal a = new Animal();</code>（<code class="ic">abstract</code>） ④ <code class="ic">Trainable t = new Trainable();</code></div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
@@ -3767,12 +3929,12 @@ class Dog(Animal):
           </div>
           <details class="scaf-layer" style="margin-top:9px;border-style:dashed">
             <summary style="min-height:40px;padding:8px 12px;font-size:13px">核对答案</summary>
-            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em"><strong>③ 和 ④ 不能编译</strong>。抽象类和接口都不能直接用 <code class="ic">new</code> 实例化；但 ① ② 把它们放在左边当多态引用类型指向具体子类 <code class="ic">new Dog()</code> 是完全合法的。</div>
+            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em"><strong>③ 和 ④ 不能编译</strong>。抽象类与接口不能直接 <code class="ic">new</code>，但可作为多态引用类型。</div>
           </details>
           <span class="drill-stamp-seal" aria-hidden="true"></span>
-        </article><article class="drill-item" data-drill="d-1-5" data-qplain="同一类里定义 `int sum(int a, int b)` 和 `double sum(int a, int b)`，这算合法的方法重载（Overload）吗？" data-state="none">
+        </article><article class="drill-item" data-drill="d-1-5" data-qplain="同一类里写 `int sum(int a, int b)` 和 `double sum(int a, int b)` 合法吗？" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>6.</b> 同一类里定义 <code class="ic">int sum(int a, int b)</code> 和 <code class="ic">double sum(int a, int b)</code>，这算合法的方法重载（Overload）吗？</div>
+            <div class="drill-q"><b>6.</b> 同一类里写 <code class="ic">int sum(int a, int b)</code> 和 <code class="ic">double sum(int a, int b)</code> 合法吗？</div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
@@ -3790,7 +3952,53 @@ class Dog(Animal):
           </div>
           <details class="scaf-layer" style="margin-top:9px;border-style:dashed">
             <summary style="min-height:40px;padding:8px 12px;font-size:13px">核对答案</summary>
-            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em"><strong>不合法，直接编译报错</strong>。方法重载要求<strong>参数列表</strong>（个数、类型或顺序）必须不同，仅靠返回类型不同无法在调用点区分。</div>
+            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em"><strong>不合法，编译报错</strong>。重载必须参数列表不同，仅改返回类型非法。</div>
+          </details>
+          <span class="drill-stamp-seal" aria-hidden="true"></span>
+        </article><article class="drill-item" data-drill="d-1-6" data-qplain="父类有 `static void hi() { print(&quot;P&quot;); }`，子类也有 `static void hi() { print(&quot;C&quot;); }`。执行 `Parent p = new Child(); p.h" data-state="none">
+          <div class="drill-row">
+            <div class="drill-q"><b>7.</b> 父类有 <code class="ic">static void hi() { print("P"); }</code>，子类也有 <code class="ic">static void hi() { print("C"); }</code>。执行 <code class="ic">Parent p = new Child(); p.hi();</code> 输出什么？</div>
+            <div class="stamp-group" role="group" aria-label="解题过程判定">
+              <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
+              <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
+              <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
+            </div>
+          </div>
+          <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
+            <div class="smooth-fold-in">
+              <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
+                <span class="err-tag-lbl">错因：</span>
+                <button type="button" class="err-tag-btn" data-etag="gap">知识/套路缺口</button><button type="button" class="err-tag-btn" data-etag="logic">推理/边界走岔</button><button type="button" class="err-tag-btn" data-etag="slip">执行手滑/审题漏</button>
+                <input type="text" class="err-note-in" data-err-note placeholder="选填一句话教训（如：看到某信号先查某前提）…" maxlength="120">
+              </div>
+            </div>
+          </div>
+          <details class="scaf-layer" style="margin-top:9px;border-style:dashed">
+            <summary style="min-height:40px;padding:8px 12px;font-size:13px">核对答案</summary>
+            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em">输出 <strong><code class="ic">P</code></strong>！<code class="ic">static</code> 方法不参与多态，编译期直接按左边声明类型 <code class="ic">Parent</code> 绑定。</div>
+          </details>
+          <span class="drill-stamp-seal" aria-hidden="true"></span>
+        </article><article class="drill-item" data-drill="d-1-7" data-qplain="一个具体类 `SmartDog` 能不能同时 `extends Animal, Robot`？能不能同时 `implements Trainable, Comparable `？" data-state="none">
+          <div class="drill-row">
+            <div class="drill-q"><b>8.</b> 一个具体类 <code class="ic">SmartDog</code> 能不能同时 <code class="ic">extends Animal, Robot</code>？能不能同时 <code class="ic">implements Trainable, Comparable&lt;SmartDog&gt;</code>？</div>
+            <div class="stamp-group" role="group" aria-label="解题过程判定">
+              <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
+              <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
+              <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
+            </div>
+          </div>
+          <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
+            <div class="smooth-fold-in">
+              <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
+                <span class="err-tag-lbl">错因：</span>
+                <button type="button" class="err-tag-btn" data-etag="gap">知识/套路缺口</button><button type="button" class="err-tag-btn" data-etag="logic">推理/边界走岔</button><button type="button" class="err-tag-btn" data-etag="slip">执行手滑/审题漏</button>
+                <input type="text" class="err-note-in" data-err-note placeholder="选填一句话教训（如：看到某信号先查某前提）…" maxlength="120">
+              </div>
+            </div>
+          </div>
+          <details class="scaf-layer" style="margin-top:9px;border-style:dashed">
+            <summary style="min-height:40px;padding:8px 12px;font-size:13px">核对答案</summary>
+            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em"><strong>不能同时 <code class="ic">extends</code> 两个类</strong>（Java 单继承）；<strong>可以同时 <code class="ic">implements</code> 多个接口</strong>。</div>
           </details>
           <span class="drill-stamp-seal" aria-hidden="true"></span>
         </article>
@@ -3813,7 +4021,7 @@ class Dog(Animal):
     </aside>
   </div>
 </div>
-<div class="edge-unit" data-idx="9">
+<div class="edge-unit" data-idx="10">
   <div class="edge-grid">
     <section class="card recap ear-host"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
@@ -3830,7 +4038,7 @@ class Dog(Animal):
       </div>
       <div class="lbl">一页速记</div>
       <h2 style="color:var(--on-accent)">带走这五条继承与多态铁律</h2>
-      <ul><li>多态十宇真言：<strong>编译看左边（声明类型），运行看右边（真实对象）</strong>；字段与 <code class="ic">static</code> 不多态。</li><li>子类构造器首行必走父类构造链：父类无无参构造器时，必须显式写 <code class="ic">super(...)</code>。</li><li>重写（Override）同名同参动态绑定，务必加 <code class="ic">@Override</code>；重载（Overload）同名异参编译决定，只改返回类型非法。</li><li>Java 类单继承 <code class="ic">extends</code>、接口可多实现 <code class="ic">implements</code>；抽象类与接口均不能直接 <code class="ic">new</code>，但可做多态父类型。</li><li>向下转型前先判 <code class="ic">instanceof</code> 防 <code class="ic">ClassCastException</code>；重写相等性签名必须是 <code class="ic">public boolean equals(Object o)</code>。</li></ul>
+      <ul><li>多态十字真言：<strong>编译看左边（声明类型），运行看右边（真实对象）</strong>；字段与 <code class="ic">static</code> 不多态。</li><li>子类构造器首行必走父类构造链：父类无无参构造器时，必须显式 <code class="ic">super(...)</code>。</li><li>重写同名同参动态绑定，必加 <code class="ic">@Override</code>；重载同名异参编译决定，只改返回类型非法。</li><li>类单继承 <code class="ic">extends</code>、接口可多实现 <code class="ic">implements</code>；抽象类与接口不能 <code class="ic">new</code>，可作多态父类型。</li><li>向下转型前先判 <code class="ic">instanceof</code> 防 <code class="ic">ClassCastException</code>；重写相等性签名必须 <code class="ic">equals(Object o)</code>。</li></ul>
     </section>
     <aside class="margin-col" aria-label="页边批注">
       <div class="m-note-list"></div>
@@ -3855,7 +4063,7 @@ class Dog(Animal):
         <div class="deck-tip"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z"/></svg> 左右拖拽卡片即可刷卡（右滑记住了，左滑放回重练），轻拉松手弹性回正</div>
         <div class="fc-stack" id="fc-stack"></div>
         <div class="fc-meta">
-          <span id="fc-progress">待复习 13 张 · 已掌握 0 张</span>
+          <span id="fc-progress">待复习 9 张 · 已掌握 0 张</span>
           <button type="button" class="lab-btn is-ghost" id="fc-reset" style="padding:5px 11px">重洗牌堆</button>
         </div>
       </div>
@@ -3869,7 +4077,7 @@ class Dog(Animal):
       <span>A4 双栏速记单</span>
     </div>
     <div class="a4-cols">
-      <div class="a4-col a4-col-l"><div class="a4-block"><b>核心一句话</b><p>多态只记十个字：<strong>「编译看左边，运行看右边」</strong>——<code class="ic">Animal a = new Dog();</code> 能否编译通过看 <code class="ic">Animal</code> 有没有这个方法，真正跑哪段代码看堆里实际 <code class="ic">new</code> 出来的 <code class="ic">Dog</code>。</p></div><div class="a4-block"><b>子类构造器第一行必须先调用 super(...) 初始化父类</b><pre style="margin:4px 0 0;padding:5px 7px;border:1px solid #bbb;border-radius:5px;font:600 10px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;background:#fafafa;color:#111">public abstract class Animal {
+      <div class="a4-col a4-col-l"><div class="a4-block"><b>核心一句话</b><p>多态只记十字真言：<strong>「编译看左边，运行看右边」</strong>——<code class="ic">Animal a = new Dog();</code> 能否过编译看 <code class="ic">Animal</code> 有没有该方法，真正跑哪段代码看堆里 <code class="ic">new</code> 出来的 <code class="ic">Dog</code>。</p></div><div class="a4-block"><b>子类构造器首行必须先调 super(...) 初始化父类</b><pre style="margin:4px 0 0;padding:5px 7px;border:1px solid #bbb;border-radius:5px;font:600 10px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;background:#fafafa;color:#111">public abstract class Animal {
   protected String name;
   public Animal(String name) {
     this.name = name;
@@ -3887,8 +4095,8 @@ public class Dog extends Animal {
     return name + ": Woof";
   }
   public void fetch() { System.out.println("fetch!"); }
-}</pre></div><div class="a4-block"><b>第 2 周后段 4 条闭卷核心概念（自动同步至记忆快闪）</b><ul><li><b>多态派发铁律（编译看左，运行看右）</b>：<strong>编译期</strong>看左边声明类型 <code class="ic">Parent</code> 是否有 <code class="ic">foo()</code> 签名；<strong>运行期</strong>按右边堆里实际对象 <code class="ic">Child</code> 动态绑定（Dynamic Dispatch）执行重写后的 <code class="ic">Child.foo()</code>。</li><li><b>重写（Overriding）vs 重载（Overloading）</b>：<strong>重写</strong>发生在继承体系中，方法名、参数列表完全一致，在<strong>运行期</strong>动态绑定；<strong>重载</strong>发生在同类（或子类新增），方法名同但参数个数/类型不同，在<strong>编译期</strong>静态绑定。</li><li><b><code class="ic">super(...)</code> 构造链规则</b>：编译器会自动在子类构造器第一行悄悄插入无参 <code class="ic">super();</code>。如果<strong>父类只定义了带参构造器而没有无参构造器</strong>，子类又不显式写 <code class="ic">super(实参)</code>，就会直接编译失败！</li><li><b><code class="ic">Object</code> 万类之祖与 <code class="ic">.equals(Object)</code> 签名</b>：所有未写 <code class="ic">extends</code> 的类默认 <code class="ic">extends Object</code>。正确重写相等性的签名必须是 <strong><code class="ic">public boolean equals(Object o)</code></strong>（参数必须写 <code class="ic">Object</code>，再在内部用 <code class="ic">instanceof</code> 强转比较字段）。</li></ul></div></div>
-      <div class="a4-col a4-col-r"><div class="a4-block"><b>多态追踪题最容易掉进去的 4 个陷阱</b><ul><li><b>父类没有无参构造器，子类忘了写 <code class="ic">super(...)</code></b>编译器默认插 <code class="ic">super();</code> 找不到父类无参构造器，直接报错。只要父类只有带参构造器，每个子类构造器第一行必须显式 <code class="ic">super(...)</code>。</li><li><b>把 <code class="ic">equals(MyClass o)</code> 当成了重写 <code class="ic">Object.equals(Object o)</code></b>加上 <code class="ic">@Override</code> 就能立刻在编译期暴露这个错误！凡打算重写父类方法，养成 100% 加 <code class="ic">@Override</code> 的习惯。</li><li><b>以为字段访问和 <code class="ic">static</code> 方法也会走多态</b>如果父类和子类定义了同名字段 <code class="ic">int x</code> 或同名 <code class="ic">static</code> 方法，通过 <code class="ic">Parent p = new Child();</code> 访问 <code class="ic">p.x</code> 读到的是<strong>父类 <code class="ic">Parent</code> 的值</strong>（仅普通实例方法走运行期动态绑定）。</li><li><b>父类引用直接调用子类独有方法，或强转错类型</b><code class="ic">Animal a = new Cat(); a.fetch();</code> 是<strong>编译错误</strong>；<code class="ic">Dog d = (Dog) a;</code> 编译能过，但在<strong>运行期</strong>抛出 <code class="ic">ClassCastException</code>。</li></ul></div><div class="a4-block"><b>带走这五条继承与多态铁律</b><ul><li>多态十宇真言：<strong>编译看左边（声明类型），运行看右边（真实对象）</strong>；字段与 <code class="ic">static</code> 不多态。</li><li>子类构造器首行必走父类构造链：父类无无参构造器时，必须显式写 <code class="ic">super(...)</code>。</li><li>重写（Override）同名同参动态绑定，务必加 <code class="ic">@Override</code>；重载（Overload）同名异参编译决定，只改返回类型非法。</li><li>Java 类单继承 <code class="ic">extends</code>、接口可多实现 <code class="ic">implements</code>；抽象类与接口均不能直接 <code class="ic">new</code>，但可做多态父类型。</li><li>向下转型前先判 <code class="ic">instanceof</code> 防 <code class="ic">ClassCastException</code>；重写相等性签名必须是 <code class="ic">public boolean equals(Object o)</code>。</li></ul></div></div>
+}</pre></div><div class="a4-block"><b>第 2 周后段 4 条闭卷核心概念（自动同步至记忆快闪）</b><ul><li><b>多态派发铁律（编译看左，运行看右）</b>：<strong>编译期</strong>看左边声明类型 <code class="ic">Parent</code> 是否有 <code class="ic">foo()</code>；<strong>运行期</strong>按堆里真实对象 <code class="ic">Child</code> 动态派发。</li><li><b>重写（Overriding）vs 重载（Overloading）</b>：重写发生在父子类、<strong>同名同参</strong>、运行期动态绑定；重载发生在同类、<strong>同名异参</strong>、编译期静态绑定。</li><li><b><code class="ic">super(...)</code> 构造链规则</b>：编译器在子类构造器首行隐式插 <code class="ic">super();</code>。若<strong>父类只有带参构造器</strong>而子类不显式写 <code class="ic">super(实参)</code>，直接编译失败。</li><li><b><code class="ic">Object</code> 根类与 <code class="ic">.equals(Object)</code> 签名</b>：所有类默认 <code class="ic">extends Object</code>。正确重写相等性的签名必须是 <strong><code class="ic">public boolean equals(Object o)</code></strong>。</li></ul></div></div>
+      <div class="a4-col a4-col-r"><div class="a4-block"><b>带走这五条继承与多态铁律</b><ul><li>多态十字真言：<strong>编译看左边（声明类型），运行看右边（真实对象）</strong>；字段与 <code class="ic">static</code> 不多态。</li><li>子类构造器首行必走父类构造链：父类无无参构造器时，必须显式 <code class="ic">super(...)</code>。</li><li>重写同名同参动态绑定，必加 <code class="ic">@Override</code>；重载同名异参编译决定，只改返回类型非法。</li><li>类单继承 <code class="ic">extends</code>、接口可多实现 <code class="ic">implements</code>；抽象类与接口不能 <code class="ic">new</code>，可作多态父类型。</li><li>向下转型前先判 <code class="ic">instanceof</code> 防 <code class="ic">ClassCastException</code>；重写相等性签名必须 <code class="ic">equals(Object o)</code>。</li></ul></div></div>
     </div>
   </div></section>
   </main>
@@ -3903,14 +4111,14 @@ public class Dog extends Animal {
     </div>
     <div class="box">
       <h4>认知阶段航图</h4>
-      <ul class="stage-list" id="stage-list-desk" data-slide-group><li class="is-cur"><a href="#st-intuition" data-stage-target="st-intuition" aria-current="location"><i></i><span>1. 问题与直觉</span></a></li><li><a href="#st-method" data-stage-target="st-method"><i></i><span>2. 结构与机制</span></a></li><li><a href="#st-example" data-stage-target="st-example"><i></i><span>3. 代码与推演</span></a></li><li><a href="#st-pit" data-stage-target="st-pit"><i></i><span>4. 边界与避坑</span></a></li><li><a href="#st-drill" data-stage-target="st-drill"><i></i><span>5. 实战与速记</span></a></li></ul>
+      <ul class="stage-list" id="stage-list-desk" data-slide-group><li class="is-cur"><a href="#st-intuition" data-stage-target="st-intuition" aria-current="location"><i></i><span>1. 问题与直觉</span></a></li><li><a href="#st-method" data-stage-target="st-method"><i></i><span>2. 结构与机制</span></a></li><li><a href="#st-example" data-stage-target="st-example"><i></i><span>3. 代码与推演</span></a></li><li><a href="#st-drill" data-stage-target="st-drill"><i></i><span>4. 实战与速记</span></a></li></ul>
     </div>
     <div class="box">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px">
         <h4 style="margin:0">本节自测</h4>
         <a href="../../../../review.html?course=cs201" style="font:800 11.5px var(--sans);color:var(--accent);text-decoration:none">复盘台 →</a>
       </div>
-      <div class="row"><span>✓ 已掌握</span><b id="rail-drill-ok" style="color:var(--accent)">0 / 6</b></div>
+      <div class="row"><span>✓ 已掌握</span><b id="rail-drill-ok" style="color:var(--accent)">0 / 8</b></div>
       <div class="row"><span>! 踩坑待复盘</span><b id="rail-drill-pit" style="color:var(--xa-mark)">0</b></div>
     </div>
     <div class="box"><h4>章节跳转</h4>
@@ -4189,7 +4397,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【一句话】\n多态只记十个字：「编译看左边，运行看右边」——`Animal a = new Dog();` 能否编译通过看 `Animal` 有没有这个方法，真正跑哪段代码看堆里实际 `new` 出来的 `Dog`。","【为什么】\n后面学到第 4–7 周，你会看到 `List list = new ArrayList<>();` 和 `List list = new LinkedList<>();`——左边写的是统一的接口 `List`，右边随时可以换成数组版或链表版实现，而调用方代码一行都不用改。\n\n这就是多态（Polymorphism）与接口（Interface）存在的全部意义。而闭卷考题最爱用几行继承代码考你：这行能不能过编译？如果能过，输出父类还是子类的方法？向下转型会不会炸 `ClassCastException`？\n\n先把下面的继承与接口关系图点一遍，再用单步推演器把「编译看左、运行看右」刻进反射神经。","【结构关系图】Java 单继承（extends）+ 多实现接口（implements）（点击节点看规则）\n- «interface» Trainable (void perform();)：接口定义「能做什么」的纯契约（方法默认 `public abstract`，不能被 `new`）。一个类可以同时 `implements` 多个接口。\n- abstract class Animal (protected String name; speak())：抽象类可以包含共享字段、已实现方法和 `abstract` 抽象方法，不能直接 `new Animal()`。Java 类只允许单继承（最多 `extends` 一个父类）。\n- class Dog (@Override speak() · fetch())：既 `extends Animal` 又 `implements Trainable`。必须实现父类和接口里所有未实现的抽象方法，还可新增专属方法 `fetch()`。\n- class Cat (@Override speak())：只继承 `Animal` 未实现 `Trainable`。如果强行把实际为 `Cat` 的 `Animal` 引用强转成 `(Dog)`，会在运行期抛出 `ClassCastException`！","【代码示例】子类构造器第一行必须先调用 super(...) 初始化父类\n```java\npublic abstract class Animal {\n  protected String name;\n  public Animal(String name) {\n    this.name = name;\n  }\n  public abstract String speak();\n}\n\npublic class Dog extends Animal {\n  public Dog(String name) {\n    super(name);          // 必须是子类构造器的第一行！\n  }\n\n  @Override\n  public String speak() {\n    return name + \": Woof\";\n  }\n  public void fetch() { System.out.println(\"fetch!\"); }\n}\n```\n【对照代码】\n```python\nclass Animal:\n    def __init__(self, name):\n        self.name = name\n    def speak(self):\n        raise NotImplementedError\n\nclass Dog(Animal):\n    def __init__(self, name):\n        super().__init__(name)\n    def speak(self):\n        return f\"{self.name}: Woof\"\n    def fetch(self):\n        print(\"fetch!\")\n```\n强烈建议每次重写父类方法都写上 `@Override` 注解：如果你手滑拼错方法名或写错参数类型，编译器会立刻报红提醒，避免你以为重写了其实悄悄写成了另一个新方法！","【单步推演】编译看左边、运行看右边：向上转型、动态派发与安全向下转型\n```java\nAnimal a = new Dog(\"Max\");\nSystem.out.println(a.speak());\n// a.fetch();  <-- 编译报错！Animal 里没定义 fetch\nif (a instanceof Dog) {\n  Dog d = (Dog) a;\n  d.fetch();\n}\n```\n步骤 1（第 1 行）：向上转型（Upcasting）自动合法：栈上引用 `a` 的编译期声明类型是 `Animal`，但堆里实际 `new` 出的对象 `#01` 的运行期真实类型是 `Dog`。\n步骤 2（第 2 行）：① 编译期看左边：`Animal` 类确实声明了 `speak()`，编译通过！② 运行期看右边：JVM 查到 `#01` 真实类型是 `Dog`，动态派发（Dynamic Dispatch）执行 `Dog.speak()`，输出 `Max: Woof`。\n步骤 3（第 3 行）：如果取消注释 `a.fetch()`：直接编译失败！ 因为编译器只看左边声明类型 `Animal`，而 `Animal` 没有 `fetch()` 方法——编译器不会去猜运行期堆里装的是不是 `Dog`。\n步骤 4（第 5 行）：先用 `a instanceof Dog` 确认 `#01` 真是 `Dog`（返回 `true`），再显式向下转型 `Dog d = (Dog) a;`。注意堆里并没有建新对象，`d` 只是指向同一块 `#01` 的 `Dog` 视角引用！\n步骤 5（第 6 行）：现在 `d` 的声明类型是 `Dog`，编译期允许调用 `d.fetch()`，输出 `fetch!`。如果当初 `a` 实际指向 `new Cat()`，第 5 行强制 `(Dog) a` 就会在运行期抛 `ClassCastException`。","【对照表】重写（Override）vs 重载（Overload）· 抽象类 vs 接口\n| 对比项 | 前者 | 后者 | 闭卷秒判要点 |\n| --- | --- | --- | --- |\n| 重写 Override vs 重载 Overload | 父子类之间，方法名与参数列表完全相同（运行期动态绑定） | 同一类内，方法名相同但参数列表不同（编译期静态决定） | 只改返回类型、参数列表不变 → 不是重载，直接编译报错！ |\n| 抽象类 abstract class vs 接口 interface | 表达「is-a（是一种）」，可存实例字段与构造器，单继承 `extends` | 表达「can-do（具备某能力）」，无实例字段无构造器，可多实现 `implements` | 两者都不能直接 `new`，但都可以当左边的多态引用类型！ |\n| 向上转型 vs 向下转型 | 子类 → 父类（`Animal a = new Dog();`），自动隐式且永远安全 | 父类 → 子类（`Dog d = (Dog) a;`），必须显式强转 | 向下转型前永远先查 `if (a instanceof Dog)` 防 `ClassCastException` |","【术语与定义】第 2 周后段 4 条闭卷核心概念（自动同步至记忆快闪）\n1. 多态派发铁律（编译看左，运行看右）：编译期看左边声明类型 `Parent` 是否有 `foo()` 签名；运行期按右边堆里实际对象 `Child` 动态绑定（Dynamic Dispatch）执行重写后的 `Child.foo()`。（注意：反例：字段（field）与 `static` 方法不参与多态！ 它们在编译期直接按左边声明类型绑定。）\n2. 重写（Overriding）vs 重载（Overloading）：重写发生在继承体系中，方法名、参数列表完全一致，在运行期动态绑定；重载发生在同类（或子类新增），方法名同但参数个数/类型不同，在编译期静态绑定。（注意：如果子类写了一个同名但参数不同的方法（如 `equals(Dog d)` 而不是 `equals(Object o)`），那是重载而非重写，多态调用 `Object.equals` 时根本不会走它！）\n3. `super(...)` 构造链规则：编译器会自动在子类构造器第一行悄悄插入无参 `super();`。如果父类只定义了带参构造器而没有无参构造器，子类又不显式写 `super(实参)`，就会直接编译失败！（注意：`super(...)` 和 `this(...)` 都必须写在构造器第一行，因此同一个构造器里二者不能同时出现。）\n4. `Object` 万类之祖与 `.equals(Object)` 签名：所有未写 `extends` 的类默认 `extends Object`。正确重写相等性的签名必须是 `public boolean equals(Object o)`（参数必须写 `Object`，再在内部用 `instanceof` 强转比较字段）。（注意：写成 `public boolean equals(Student other)` 是经典大坑——参数类型变了变成重载，放进 `ArrayList.contains()` 时完全失效！）","【坑】多态追踪题最容易掉进去的 4 个陷阱\n1. 父类没有无参构造器，子类忘了写 `super(...)`\n   编译器默认插 `super();` 找不到父类无参构造器，直接报错。只要父类只有带参构造器，每个子类构造器第一行必须显式 `super(...)`。\n2. 把 `equals(MyClass o)` 当成了重写 `Object.equals(Object o)`\n   加上 `@Override` 就能立刻在编译期暴露这个错误！凡打算重写父类方法，养成 100% 加 `@Override` 的习惯。\n3. 以为字段访问和 `static` 方法也会走多态\n   如果父类和子类定义了同名字段 `int x` 或同名 `static` 方法，通过 `Parent p = new Child();` 访问 `p.x` 读到的是父类 `Parent` 的值（仅普通实例方法走运行期动态绑定）。\n4. 父类引用直接调用子类独有方法，或强转错类型\n   `Animal a = new Cat(); a.fetch();` 是编译错误；`Dog d = (Dog) a;` 编译能过，但在运行期抛出 `ClassCastException`。","【自测】\n1. 已知 `class A { void f() { System.out.print(\"A\"); } }`，`class B extends A { @Override void f() { System.out.print(\"B\"); } void g() { System.out.print(\"G\"); } }`。执行 `A x = new B(); x.f();` 输出什么？写 `x.g();` 呢？\n   答  `x.f();` 输出 `B`（运行期动态绑定到真实对象 `B`）；`x.g();` 直接编译报错（编译期看左边 `A`，`A` 没有 `g()`）。\n2. 承上题，如果写 `A y = new A(); B z = (B) y;`，这是编译报错还是运行期异常？什么异常？\n   答  运行期异常 `ClassCastException`。编译器认为 `A` 和 `B` 有继承关系允许强转语法通过，但运行期发现堆里真实对象是 `A` 而不是 `B`，强转崩溃。\n3. 父类 `Person` 只写了 `public Person(String name)`。子类 `Student extends Person` 写 `public Student(int id) { this.id = id; }` 能否编译通过？\n   答  不能编译。子类构造器第一行隐式插入了 `super();`，但父类 `Person` 没有无参构造器。必须在第一行显式调用 `super(\"unknown\");` 或传入 `name`。\n4. 在 `class Point` 里写了 `public boolean equals(Point p)`（没写 `@Override`），然后把两个坐标相同的 `Point` 放进 `Object o1 = new Point(1,2); Object o2 = new Point(1,2);` 调用 `o1.equals(o2)` 返回 `true` 还是 `false`？\n   答  返回 `false`！`equals(Point)` 只是重载而非重写 `Object.equals(Object)`，所以 `o1.equals(o2)` 走的是 `Object` 默认的地址比较。\n5. 下面哪句代码不能编译？① `Animal a = new Dog();` ② `Trainable t = new Dog();` ③ `Animal a = new Animal();`（`Animal` 为 `abstract`） ④ `Trainable t = new Trainable();`\n   答  ③ 和 ④ 不能编译。抽象类和接口都不能直接用 `new` 实例化；但 ① ② 把它们放在左边当多态引用类型指向具体子类 `new Dog()` 是完全合法的。\n6. 同一类里定义 `int sum(int a, int b)` 和 `double sum(int a, int b)`，这算合法的方法重载（Overload）吗？\n   答  不合法，直接编译报错。方法重载要求参数列表（个数、类型或顺序）必须不同，仅靠返回类型不同无法在调用点区分。","【一页速记】\n1. 多态十宇真言：编译看左边（声明类型），运行看右边（真实对象）；字段与 `static` 不多态。\n2. 子类构造器首行必走父类构造链：父类无无参构造器时，必须显式写 `super(...)`。\n3. 重写（Override）同名同参动态绑定，务必加 `@Override`；重载（Overload）同名异参编译决定，只改返回类型非法。\n4. Java 类单继承 `extends`、接口可多实现 `implements`；抽象类与接口均不能直接 `new`，但可做多态父类型。\n5. 向下转型前先判 `instanceof` 防 `ClassCastException`；重写相等性签名必须是 `public boolean equals(Object o)`。"];window.__LEARN_META={"lessonId":"cs201/w2/2.2","courseId":"cs201","secId":"2.2","href":"courses/cs201/w2/2.2/index.html","head":"我在自学编程与数据结构（Java）（Introduction to Programming and Data Structure），教材 Prof. Feng Tian Slides · Java SE。\n当前是第 2 周 面向对象设计与 Java OOP，2.2 继承、多态与接口：编译期类型 vs 运行期绑定（Inheritance, Polymorphism, Interfaces & Dynamic Dispatch）。","course":"编程与数据结构（Java）","section":"2.2 继承、多态与接口：编译期类型 vs 运行期绑定","minutes":90};window.__LEARN_FLASHCARDS=[{"tag":"一句话核心","title":"用一句话概括「继承、多态与接口：编译期类型 vs 运行期绑定」的本质","ans":"多态只记十个字：<strong>「编译看左边，运行看右边」</strong>——<code class=\"ic\">Animal a = new Dog();</code> 能否编译通过看 <code class=\"ic\">Animal</code> 有没有这个方法，真正跑哪段代码看堆里实际 <code class=\"ic\">new</code> 出来的 <code class=\"ic\">Dog</code>。"},{"tag":"术语与前提","title":"面对 <code class=\"ic\">Parent p = new Child(); p.foo();</code>，编译期检查谁？运行期执行谁的实例方法？","ans":"<strong>编译期</strong>看左边声明类型 <code class=\"ic\">Parent</code> 是否有 <code class=\"ic\">foo()</code> 签名；<strong>运行期</strong>按右边堆里实际对象 <code class=\"ic\">Child</code> 动态绑定（Dynamic Dispatch）执行重写后的 <code class=\"ic\">Child.foo()</code>。<p style=\"margin:6px 0 0;color:var(--xa-mark)\">前提/易坑：反例：<strong>字段（field）与 <code class=\"ic\">static</code> 方法不参与多态！</strong> 它们在编译期直接按左边声明类型绑定。</p>"},{"tag":"术语与前提","title":"Java 中方法重写（Override）与方法重载（Overload）的判定条件和绑定时机有何不同？","ans":"<strong>重写</strong>发生在继承体系中，方法名、参数列表完全一致，在<strong>运行期</strong>动态绑定；<strong>重载</strong>发生在同类（或子类新增），方法名同但参数个数/类型不同，在<strong>编译期</strong>静态绑定。<p style=\"margin:6px 0 0;color:var(--xa-mark)\">前提/易坑：如果子类写了一个同名但参数不同的方法（如 <code class=\"ic\">equals(Dog d)</code> 而不是 <code class=\"ic\">equals(Object o)</code>），那是<strong>重载而非重写</strong>，多态调用 <code class=\"ic\">Object.equals</code> 时根本不会走它！</p>"},{"tag":"术语与前提","title":"Java 子类构造器里没写 <code class=\"ic\">super(...)</code> 时编译器会自动补什么？什么情况会导致编译失败？","ans":"编译器会自动在子类构造器第一行悄悄插入无参 <code class=\"ic\">super();</code>。如果<strong>父类只定义了带参构造器而没有无参构造器</strong>，子类又不显式写 <code class=\"ic\">super(实参)</code>，就会直接编译失败！<p style=\"margin:6px 0 0;color:var(--xa-mark)\">前提/易坑：<code class=\"ic\">super(...)</code> 和 <code class=\"ic\">this(...)</code> 都必须写在构造器<strong>第一行</strong>，因此同一个构造器里二者不能同时出现。</p>"},{"tag":"术语与前提","title":"Java 所有类默认继承哪个根类？正确重写 <code class=\"ic\">.equals</code> 的方法签名必须怎么写？","ans":"所有未写 <code class=\"ic\">extends</code> 的类默认 <code class=\"ic\">extends Object</code>。正确重写相等性的签名必须是 <strong><code class=\"ic\">public boolean equals(Object o)</code></strong>（参数必须写 <code class=\"ic\">Object</code>，再在内部用 <code class=\"ic\">instanceof</code> 强转比较字段）。<p style=\"margin:6px 0 0;color:var(--xa-mark)\">前提/易坑：写成 <code class=\"ic\">public boolean equals(Student other)</code> 是经典大坑——参数类型变了变成重载，放进 <code class=\"ic\">ArrayList.contains()</code> 时完全失效！</p>"},{"tag":"高频坑 01","title":"父类没有无参构造器，子类忘了写 <code class=\"ic\">super(...)</code>","ans":"编译器默认插 <code class=\"ic\">super();</code> 找不到父类无参构造器，直接报错。只要父类只有带参构造器，每个子类构造器第一行必须显式 <code class=\"ic\">super(...)</code>。"},{"tag":"高频坑 02","title":"把 <code class=\"ic\">equals(MyClass o)</code> 当成了重写 <code class=\"ic\">Object.equals(Object o)</code>","ans":"加上 <code class=\"ic\">@Override</code> 就能立刻在编译期暴露这个错误！凡打算重写父类方法，养成 100% 加 <code class=\"ic\">@Override</code> 的习惯。"},{"tag":"高频坑 03","title":"以为字段访问和 <code class=\"ic\">static</code> 方法也会走多态","ans":"如果父类和子类定义了同名字段 <code class=\"ic\">int x</code> 或同名 <code class=\"ic\">static</code> 方法，通过 <code class=\"ic\">Parent p = new Child();</code> 访问 <code class=\"ic\">p.x</code> 读到的是<strong>父类 <code class=\"ic\">Parent</code> 的值</strong>（仅普通实例方法走运行期动态绑定）。"},{"tag":"高频坑 04","title":"父类引用直接调用子类独有方法，或强转错类型","ans":"<code class=\"ic\">Animal a = new Cat(); a.fetch();</code> 是<strong>编译错误</strong>；<code class=\"ic\">Dog d = (Dog) a;</code> 编译能过，但在<strong>运行期</strong>抛出 <code class=\"ic\">ClassCastException</code>。"},{"tag":"快问快答 1","title":"已知 <code class=\"ic\">class A { void f() { System.out.print(\"A\"); } }</code>，<code class=\"ic\">class B extends A { @Override void f() { System.out.print(\"B\"); } void g() { System.out.print(\"G\"); } }</code>。执行 <code class=\"ic\">A x = new B(); x.f();</code> 输出什么？写 <code class=\"ic\">x.g();</code> 呢？","ans":"<code class=\"ic\">x.f();</code> 输出 <strong><code class=\"ic\">B</code></strong>（运行期动态绑定到真实对象 <code class=\"ic\">B</code>）；<code class=\"ic\">x.g();</code> 直接<strong>编译报错</strong>（编译期看左边 <code class=\"ic\">A</code>，<code class=\"ic\">A</code> 没有 <code class=\"ic\">g()</code>）。"},{"tag":"快问快答 2","title":"承上题，如果写 <code class=\"ic\">A y = new A(); B z = (B) y;</code>，这是编译报错还是运行期异常？什么异常？","ans":"<strong>运行期异常 <code class=\"ic\">ClassCastException</code></strong>。编译器认为 <code class=\"ic\">A</code> 和 <code class=\"ic\">B</code> 有继承关系允许强转语法通过，但运行期发现堆里真实对象是 <code class=\"ic\">A</code> 而不是 <code class=\"ic\">B</code>，强转崩溃。"},{"tag":"快问快答 3","title":"父类 <code class=\"ic\">Person</code> 只写了 <code class=\"ic\">public Person(String name)</code>。子类 <code class=\"ic\">Student extends Person</code> 写 <code class=\"ic\">public Student(int id) { this.id = id; }</code> 能否编译通过？","ans":"<strong>不能编译</strong>。子类构造器第一行隐式插入了 <code class=\"ic\">super();</code>，但父类 <code class=\"ic\">Person</code> 没有无参构造器。必须在第一行显式调用 <code class=\"ic\">super(\"unknown\");</code> 或传入 <code class=\"ic\">name</code>。"},{"tag":"快问快答 4","title":"在 <code class=\"ic\">class Point</code> 里写了 <code class=\"ic\">public boolean equals(Point p)</code>（没写 <code class=\"ic\">@Override</code>），然后把两个坐标相同的 <code class=\"ic\">Point</code> 放进 <code class=\"ic\">Object o1 = new Point(1,2); Object o2 = new Point(1,2);</code> 调用 <code class=\"ic\">o1.equals(o2)</code> 返回 <code class=\"ic\">true</code> 还是 <code class=\"ic\">false</code>？","ans":"返回 <strong><code class=\"ic\">false</code></strong>！<code class=\"ic\">equals(Point)</code> 只是重载而非重写 <code class=\"ic\">Object.equals(Object)</code>，所以 <code class=\"ic\">o1.equals(o2)</code> 走的是 <code class=\"ic\">Object</code> 默认的地址比较。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"cs201",sec:"2.2",label:"§2.2 继承、多态与接口：编译期类型 vs 运行期绑定",href:"courses/cs201/w2/2.2/index.html",courseRelHref:"w2/2.2/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【一句话】\n多态只记十字真言：「编译看左边，运行看右边」——`Animal a = new Dog();` 能否过编译看 `Animal` 有没有该方法，真正跑哪段代码看堆里 `new` 出来的 `Dog`。","【为什么】\n后面学到第 4–7 周，你会反复写 `List list = new ArrayList<>();` 和 `List list = new LinkedList<>();`——左边写统一接口，右边随时换底层实现，调用方代码一行不改。\n\n而闭卷考题最爱给几行继承代码问你三件事：能不能过编译？跑父类还是子类？向下转型会不会抛 `ClassCastException`？\n\n先点下面的架构图理清 `extends` 与 `implements`，再用推演器和两道例题把判断流程练成肌肉记忆。","【结构关系图】Java 单继承（extends）+ 多实现接口（implements）（点击节点看规则）\n- abstract class Animal (protected name · speak())：抽象类可含共享字段、已实现方法和 `abstract` 抽象方法，不能直接 `new Animal()`。Java 类只允许单继承（最多 `extends` 一个父类）。\n- «interface» Trainable (void perform();)：接口定义「能做什么」的契约（方法默认 `public abstract`，不能被 `new`）。一个类可同时 `implements` 多个接口。\n- class Cat (@Override speak())：只继承 `Animal` 未实现 `Trainable`。把实际指向 `Cat` 的 `Animal` 引用强转成 `(Dog)`，运行期必抛 `ClassCastException`！\n- class Dog (@Override speak() · fetch())：同时 `extends Animal` 且 `implements Trainable`：必须实现双方全部抽象方法，并可新增专属方法 `fetch()`。","【代码示例】子类构造器首行必须先调 super(...) 初始化父类\n```java\npublic abstract class Animal {\n  protected String name;\n  public Animal(String name) {\n    this.name = name;\n  }\n  public abstract String speak();\n}\n\npublic class Dog extends Animal {\n  public Dog(String name) {\n    super(name);          // 必须是子类构造器的第一行！\n  }\n\n  @Override\n  public String speak() {\n    return name + \": Woof\";\n  }\n  public void fetch() { System.out.println(\"fetch!\"); }\n}\n```\n【对照代码】\n```python\nclass Animal:\n    def __init__(self, name):\n        self.name = name\n    def speak(self):\n        raise NotImplementedError\n\nclass Dog(Animal):\n    def __init__(self, name):\n        super().__init__(name)\n    def speak(self):\n        return f\"{self.name}: Woof\"\n    def fetch(self):\n        print(\"fetch!\")\n```\n重写父类方法务必加 `@Override`：一旦拼错方法名或写错参数类型，编译器立刻报红提醒。","【单步推演】编译看左边、运行看右边：向上转型、动态派发与安全向下转型\n```java\nAnimal a = new Dog(\"Max\");\nSystem.out.println(a.speak());\n// a.fetch();  <-- 编译报错！Animal 里没定义 fetch\nif (a instanceof Dog) {\n  Dog d = (Dog) a;\n  d.fetch();\n}\n```\n步骤 1（第 1 行）：向上转型自动合法：`a` 的编译期声明类型是 `Animal`，但堆上对象 `#01` 的运行期真实类型是 `Dog`。\n步骤 2（第 2 行）：① 编译看左：`Animal` 声明了 `speak()`，过编译！② 运行看右：`#01` 真实是 `Dog`，执行 `Dog.speak()`，输出 `Max: Woof`。\n步骤 3（第 3 行）：取消注释 `a.fetch()` 会直接编译失败：编译器只看左边 `Animal`，`Animal` 没有 `fetch()`。\n步骤 4（第 5 行）：先用 `instanceof` 确认 `#01` 真是 `Dog`，再显式向下转型 `Dog d = (Dog) a;`（不新建对象，`d` 与 `a` 指向同一 `#01`）。\n步骤 5（第 6 行）：`d` 的声明类型是 `Dog`，编译放行 `d.fetch()`，输出 `fetch!`。","【例题】随堂消化例题 1 · 编译报错 vs 运行异常 vs 动态派发\n\n题干\n假设 `Dog`、`Cat` 均继承 `Animal` 且各自重写了 `speak()`，仅 `Dog` 有 `fetch()`。逐行判断以下 4 行代码的结果（正常输出 / 编译错 / 运行期异常）：\n\n```java\nAnimal[] zoo = { new Dog(\"Max\"), new Cat(\"Mimi\") };\nSystem.out.println(zoo[1].speak()); // 行 1\n// zoo[0].fetch();                  // 行 2\nDog d1 = (Dog) zoo[0];              // 行 3\nDog d2 = (Dog) zoo[1];              // 行 4\n```\n\n解答\n1. 用两步口诀过滤每一行：  先看左边静态类型（`zoo[i]` 声明为 `Animal`）决定能不能过 `javac`；过编译后再看堆里真实对象（`zoo[0]` 是 `Dog`，`zoo[1]` 是 `Cat`）。\n2. 逐行判定：  行 1：`Animal` 有 `speak()` 过编译，运行看右边 `Cat` 输出猫叫。行 2：左边 `Animal` 没 `fetch()`，编译报错！行 3：强制把 `Animal` 转 `Dog` 过编译，且运行期 `zoo[0]` 真是 `Dog`，安全通过。行 4：强转语法过编译，但运行期 `zoo[1]` 实际是 `Cat`，抛出 `ClassCastException`！\n3. 安全写法：  行 3、4 向下转型前永远包一层 `if (zoo[i] instanceof Dog)`。\n\n验算\n这就是期中考试最经典的多态四连问：把「编译错」和「ClassCastException」区分清楚，直接稳拿满分。","【对照表】重写 vs 重载 · 抽象类 vs 接口\n| 对比项 | 前者 | 后者 | 闭卷秒判要点 |\n| --- | --- | --- | --- |\n| 重写 Override vs 重载 Overload | 父子类之间，方法名与参数列表完全相同（运行期动态绑定） | 同一类内，方法名相同但参数列表不同（编译期静态决定） | 只改返回类型、参数列表不变 → 非法，直接编译报错 |\n| 抽象类 abstract class vs 接口 interface | 表达「is-a」，可存实例字段与构造器，单继承 `extends` | 表达「can-do」，无实例字段无构造器，可多实现 `implements` | 两者都不能直接 `new`，但都可做左边多态引用类型 |\n| 字段 / static vs 普通实例方法 | 字段与 `static` 方法不走多态，编译期直接按左边声明类型绑定 | 普通非静态实例方法走运行期动态派发 | 看到 `Parent p = new Child();` 先分清访问的是字段还是实例方法 |","【例题】随堂消化例题 2 · 字段不走多态 & equals 签名大坑\n\n题干\n看下面两段经典期中陷阱代码，预测输出结果：\n\n```java\n// 片段 A：同名字段 + 重写方法\nclass P { int x = 1; int getX() { return x; } }\nclass C extends P { int x = 2; @Override int getX() { return x; } }\nP obj = new C();\nSystem.out.println(obj.x + \" \" + obj.getX());\n\n// 片段 B：写错签名的 equals\nclass Tag {\n  int id;\n  Tag(int id) { this.id = id; }\n  public boolean equals(Tag other) { return this.id == other.id; }\n}\nObject a = new Tag(7), b = new Tag(7);\nSystem.out.println(a.equals(b));\n```\n\n解答\n1. 先用两条反例铁律检查：  片段 A 中 `obj.x` 是字段、`obj.getX()` 是实例方法；片段 B 中 `equals(Tag)` 参数写的是 `Tag` 还是 `Object`？\n2. 逐步拆解：  片段 A：`obj.x` 是字段不多态，看左边 `P` 得 `1`；`obj.getX()` 是实例方法走动态绑定，运行右边 `C.getX()` 返回 `C` 自己的 `x` 即 `2`！片段 B：`equals(Tag)` 只是重载，没有重写 `Object.equals(Object)`，因此通过 `Object` 引用调用 `a.equals(b)` 走的仍是 `Object` 默认的地址比较 `==`，返回 `false`！\n3. 最终输出：  片段 A 输出 `1 2`；片段 B 输出 `false`（把签名改为 `@Override public boolean equals(Object o)` 才会返回 `true`）。\n\n验算\n养成肌肉记忆：凡打算重写父类或 `Object` 方法，必须顺手写上 `@Override` 让编译器帮你抓错！","【术语与定义】第 2 周后段 4 条闭卷核心概念（自动同步至记忆快闪）\n1. 多态派发铁律（编译看左，运行看右）：编译期看左边声明类型 `Parent` 是否有 `foo()`；运行期按堆里真实对象 `Child` 动态派发。（注意：反例：字段与 `static` 方法不参与多态，编译期直接按左边绑定。）\n2. 重写（Overriding）vs 重载（Overloading）：重写发生在父子类、同名同参、运行期动态绑定；重载发生在同类、同名异参、编译期静态绑定。（注意：只改返回类型不改参数列表直接编译报错。）\n3. `super(...)` 构造链规则：编译器在子类构造器首行隐式插 `super();`。若父类只有带参构造器而子类不显式写 `super(实参)`，直接编译失败。（注意：`super(...)` 与 `this(...)` 都须占第一行，不能同处一个构造器。）\n4. `Object` 根类与 `.equals(Object)` 签名：所有类默认 `extends Object`。正确重写相等性的签名必须是 `public boolean equals(Object o)`。（注意：写成 `equals(Student o)` 是重载而非重写，放进 `ArrayList.contains()` 时失效。）","【自测】\n1. `class A { void f() { print(\"A\"); } }`，`class B extends A { @Override void f() { print(\"B\"); } void g() { print(\"G\"); } }`。`A x = new B(); x.f();` 输出什么？`x.g();` 呢？\n   答  `x.f();` 输出 `B`；`x.g();` 编译报错（左边 `A` 无 `g()`）。\n2. 承上题，`A y = new A(); B z = (B) y;` 是编译错还是运行期异常？什么异常？\n   答  运行期异常 `ClassCastException`（语法允许强转，运行期实际对象是 `A` 不是 `B`）。\n3. 父类 `Person` 只定义了 `public Person(String name)`。子类 `Student extends Person` 写 `public Student(int id) { this.id = id; }` 能否编译？\n   答  不能编译。隐式插入的 `super();` 找不到父类无参构造器，首行必须显式 `super(...)`。\n4. `class Point` 写了 `public boolean equals(Point p)`（非 `Object`），则 `Object o1 = new Point(1,2); Object o2 = new Point(1,2); o1.equals(o2)` 返回什么？\n   答  返回 `false`。那是重载而非重写 `Object.equals(Object)`，仍走了地址比较。\n5. 以下哪两句不能编译？① `Animal a = new Dog();` ② `Trainable t = new Dog();` ③ `Animal a = new Animal();`（`abstract`） ④ `Trainable t = new Trainable();`\n   答  ③ 和 ④ 不能编译。抽象类与接口不能直接 `new`，但可作为多态引用类型。\n6. 同一类里写 `int sum(int a, int b)` 和 `double sum(int a, int b)` 合法吗？\n   答  不合法，编译报错。重载必须参数列表不同，仅改返回类型非法。\n7. 父类有 `static void hi() { print(\"P\"); }`，子类也有 `static void hi() { print(\"C\"); }`。执行 `Parent p = new Child(); p.hi();` 输出什么？\n   答  输出 `P`！`static` 方法不参与多态，编译期直接按左边声明类型 `Parent` 绑定。\n8. 一个具体类 `SmartDog` 能不能同时 `extends Animal, Robot`？能不能同时 `implements Trainable, Comparable`？\n   答  不能同时 `extends` 两个类（Java 单继承）；可以同时 `implements` 多个接口。","【一页速记】\n1. 多态十字真言：编译看左边（声明类型），运行看右边（真实对象）；字段与 `static` 不多态。\n2. 子类构造器首行必走父类构造链：父类无无参构造器时，必须显式 `super(...)`。\n3. 重写同名同参动态绑定，必加 `@Override`；重载同名异参编译决定，只改返回类型非法。\n4. 类单继承 `extends`、接口可多实现 `implements`；抽象类与接口不能 `new`，可作多态父类型。\n5. 向下转型前先判 `instanceof` 防 `ClassCastException`；重写相等性签名必须 `equals(Object o)`。"];window.__LEARN_META={"lessonId":"cs201/w2/2.2","courseId":"cs201","secId":"2.2","href":"courses/cs201/w2/2.2/index.html","head":"我在自学编程与数据结构（Java）（Introduction to Programming and Data Structure），教材 Prof. Feng Tian Slides · Java SE。\n当前是第 2 周 面向对象设计与 Java OOP，2.2 继承、多态与接口：编译期类型 vs 运行期绑定（Inheritance, Polymorphism, Interfaces & Dynamic Dispatch）。","course":"编程与数据结构（Java）","section":"2.2 继承、多态与接口：编译期类型 vs 运行期绑定","minutes":90};window.__LEARN_FLASHCARDS=[{"tag":"一句话核心","title":"用一句话概括「继承、多态与接口：编译期类型 vs 运行期绑定」的本质","ans":"多态只记十字真言：<strong>「编译看左边，运行看右边」</strong>——<code class=\"ic\">Animal a = new Dog();</code> 能否过编译看 <code class=\"ic\">Animal</code> 有没有该方法，真正跑哪段代码看堆里 <code class=\"ic\">new</code> 出来的 <code class=\"ic\">Dog</code>。"},{"tag":"术语与前提","title":"面对 <code class=\"ic\">Parent p = new Child(); p.foo();</code>，编译期检查谁？运行期执行谁的实例方法？","ans":"<strong>编译期</strong>看左边声明类型 <code class=\"ic\">Parent</code> 是否有 <code class=\"ic\">foo()</code>；<strong>运行期</strong>按堆里真实对象 <code class=\"ic\">Child</code> 动态派发。<p style=\"margin:6px 0 0;color:var(--xa-mark)\">前提/易坑：反例：字段与 <code class=\"ic\">static</code> 方法不参与多态，编译期直接按左边绑定。</p>"},{"tag":"术语与前提","title":"Java 中方法重写（Override）与方法重载（Overload）的判定条件和绑定时机有何不同？","ans":"重写发生在父子类、<strong>同名同参</strong>、运行期动态绑定；重载发生在同类、<strong>同名异参</strong>、编译期静态绑定。<p style=\"margin:6px 0 0;color:var(--xa-mark)\">前提/易坑：只改返回类型不改参数列表直接编译报错。</p>"},{"tag":"术语与前提","title":"Java 子类构造器里没写 <code class=\"ic\">super(...)</code> 时编译器会自动补什么？什么情况会导致编译失败？","ans":"编译器在子类构造器首行隐式插 <code class=\"ic\">super();</code>。若<strong>父类只有带参构造器</strong>而子类不显式写 <code class=\"ic\">super(实参)</code>，直接编译失败。<p style=\"margin:6px 0 0;color:var(--xa-mark)\">前提/易坑：<code class=\"ic\">super(...)</code> 与 <code class=\"ic\">this(...)</code> 都须占第一行，不能同处一个构造器。</p>"},{"tag":"术语与前提","title":"Java 所有类默认继承哪个根类？正确重写 <code class=\"ic\">.equals</code> 的方法签名必须怎么写？","ans":"所有类默认 <code class=\"ic\">extends Object</code>。正确重写相等性的签名必须是 <strong><code class=\"ic\">public boolean equals(Object o)</code></strong>。<p style=\"margin:6px 0 0;color:var(--xa-mark)\">前提/易坑：写成 <code class=\"ic\">equals(Student o)</code> 是重载而非重写，放进 <code class=\"ic\">ArrayList.contains()</code> 时失效。</p>"},{"tag":"快问快答 1","title":"<code class=\"ic\">class A { void f() { print(\"A\"); } }</code>，<code class=\"ic\">class B extends A { @Override void f() { print(\"B\"); } void g() { print(\"G\"); } }</code>。<code class=\"ic\">A x = new B(); x.f();</code> 输出什么？<code class=\"ic\">x.g();</code> 呢？","ans":"<code class=\"ic\">x.f();</code> 输出 <strong><code class=\"ic\">B</code></strong>；<code class=\"ic\">x.g();</code> <strong>编译报错</strong>（左边 <code class=\"ic\">A</code> 无 <code class=\"ic\">g()</code>）。"},{"tag":"快问快答 2","title":"承上题，<code class=\"ic\">A y = new A(); B z = (B) y;</code> 是编译错还是运行期异常？什么异常？","ans":"运行期异常 <strong><code class=\"ic\">ClassCastException</code></strong>（语法允许强转，运行期实际对象是 <code class=\"ic\">A</code> 不是 <code class=\"ic\">B</code>）。"},{"tag":"快问快答 3","title":"父类 <code class=\"ic\">Person</code> 只定义了 <code class=\"ic\">public Person(String name)</code>。子类 <code class=\"ic\">Student extends Person</code> 写 <code class=\"ic\">public Student(int id) { this.id = id; }</code> 能否编译？","ans":"<strong>不能编译</strong>。隐式插入的 <code class=\"ic\">super();</code> 找不到父类无参构造器，首行必须显式 <code class=\"ic\">super(...)</code>。"},{"tag":"快问快答 4","title":"<code class=\"ic\">class Point</code> 写了 <code class=\"ic\">public boolean equals(Point p)</code>（非 <code class=\"ic\">Object</code>），则 <code class=\"ic\">Object o1 = new Point(1,2); Object o2 = new Point(1,2); o1.equals(o2)</code> 返回什么？","ans":"返回 <strong><code class=\"ic\">false</code></strong>。那是重载而非重写 <code class=\"ic\">Object.equals(Object)</code>，仍走了地址比较。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"cs201",sec:"2.2",label:"§2.2 继承、多态与接口：编译期类型 vs 运行期绑定",href:"courses/cs201/w2/2.2/index.html",courseRelHref:"w2/2.2/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";

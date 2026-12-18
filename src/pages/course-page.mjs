@@ -124,7 +124,7 @@ const COURSE_PAGE_CSS = `
 .xa-night .vmap-j.is-cur{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
 
 .vmap-board{
-  position:relative;width:100%;
+  position:relative;width:100%;overflow:hidden;
   background-color:var(--bg);
   background-image:
     repeating-linear-gradient(to right,var(--xa-grid-major) 0 1px,transparent 1px 112px),
@@ -206,7 +206,7 @@ const COURSE_PAGE_CSS = `
 .vm-tag{
   font:800 11.5px/1.25 var(--sans);color:var(--ink);
   background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);
-  padding:3px 8px;border-radius:7px;white-space:nowrap;max-width:168px;
+  padding:3px 8px;border-radius:7px;white-space:nowrap;max-width:152px;
   overflow:hidden;text-overflow:ellipsis;
 }
 .vm-node.is-sel .vm-tag{border-color:var(--line);background:var(--primary-bg);color:var(--primary-ink)}
@@ -361,9 +361,19 @@ export function buildCoursePage({
     chapters[0]?.sections[0] ||
     { sec: "1.1", title: "开始学习", href: "#" };
 
+  const inferFolderInfo = (c) => {
+    if (c && c.folder && c.folder.id) return c.folder;
+    const s = `${c?.id || ""} ${c?.title || ""} ${c?.titleEn || ""}`.toLowerCase();
+    if (/cs|algo|comp|计算机|java/.test(s)) return { id: "cs", name: "计算机科学" };
+    if (/phys|chem|bio|物理|化学|生物/.test(s)) return { id: "sci", name: "自然科学" };
+    return { id: "math", name: "数学核心" };
+  };
+  const myFolder = inferFolderInfo(course);
+
   const courseData = {
     id: course.id,
     code,
+    folderName: myFolder.name,
     name: course.title,
     en: String(course.titleEn || "").toUpperCase(),
     term: course.term || "",
@@ -378,11 +388,13 @@ export function buildCoursePage({
     chapters,
   };
 
-  const siblings = (allCourses || [course]).map((c) => ({
-    id: c.id,
-    code: String(c.code || c.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2"),
-    href: `../${c.id}/index.html`,
-  }));
+  const siblings = (allCourses || [course])
+    .filter((c) => inferFolderInfo(c).id === myFolder.id)
+    .map((c) => ({
+      id: c.id,
+      code: String(c.code || c.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2"),
+      href: `../${c.id}/index.html`,
+    }));
 
   const courseJs = `
 (function(){
@@ -500,8 +512,8 @@ export function buildCoursePage({
       }else{
         var perRow=3;
         var rows=Math.ceil(secs.length/perRow);
-        var padX=Math.max(82, W*0.13);
-        var spanX=W-padX*2;
+        var padX=Math.max(108, W*0.17);
+        var spanX=Math.max(40, W-padX*2);
         var rowGap=100;
 
         secs.forEach(function(s,si){
@@ -511,7 +523,7 @@ export function buildCoursePage({
           var posInRow=si%perRow;
           var rtl=(rIdx%2)===1;
           var colSlot=rtl ? (inRowCount-1-posInRow) : posInRow;
-          var frac=inRowCount===1 ? 0.5 : (colSlot/(inRowCount-1));
+          var frac=inRowCount===1 ? 0.5 : (inRowCount===2 ? (colSlot===0 ? 0.16 : 0.84) : (colSlot/(inRowCount-1)));
           var nx=padX + frac*spanX;
           var waveY=(inRowCount===3 && colSlot===1) ? -12 : 6;
           var ny=startY + rIdx*rowGap + waveY + 14;
@@ -657,7 +669,7 @@ export function buildCoursePage({
     var last=getLastSection();
 
     document.getElementById("ah-switch").innerHTML=
-      '<span class="ah-folder-lbl">'+window.__labIcon("folder")+' 数学核心</span>'+
+      '<span class="ah-folder-lbl">'+window.__labIcon("folder")+' '+COURSE.folderName+'</span>'+
       SIBLINGS.map(function(x){
         return '<a class="ah-sw'+(x.id===COURSE.id?" is-on":"")+'" href="'+x.href+'">'+x.code+'</a>';
       }).join("");

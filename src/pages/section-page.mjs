@@ -192,7 +192,7 @@ export function renderSectionPage({
   const hasFigure = Boolean(content.livingFigure && content.livingFigure.preset);
   const hasAsk = Array.isArray(sectionAsks) && sectionAsks.length > 0;
   const blocksArr = content.blocks || [];
-  const hasCode = blocksArr.some((b) => b.type === "code");
+  const hasCode = blocksArr.some((b) => b.type === "code" || (b.type === "example" && b.code));
   const hasTrace = blocksArr.some((b) => b.type === "trace");
   const hasDiagram = blocksArr.some((b) => b.type === "diagram");
 

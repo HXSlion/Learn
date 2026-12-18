@@ -124,6 +124,7 @@ export function createMathRenderer() {
         return [
           "【例题】" + plain(b.label || ""),
           "题干\n" + plain(b.stem),
+          b.code ? "```" + (b.lang || "java") + "\n" + String(b.code) + "\n```" : "",
           "解答\n" + b.answer.map((a, i) => (i + 1) + ". " + plain(a.b) + "  " + plain(a.text)).join("\n"),
           (b.answerLatex || []).map((l) => "$$" + l + "$$").join("\n"),
           b.verify ? "验算\n" + plain(b.verify) : "",

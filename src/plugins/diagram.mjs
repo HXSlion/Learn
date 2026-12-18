@@ -38,9 +38,16 @@ export const DIAGRAM_CSS = `
 }
 .dg-node{
   cursor:pointer;transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out);
-  -webkit-user-select:none;user-select:none;
+  -webkit-user-select:none;user-select:none;outline:none;
 }
+.dg-node:focus,.dg-node:focus-visible{outline:none!important}
 .dg-node.is-dim{opacity:.35}
+.dg-node-ring{
+  fill:none;stroke:var(--accent);stroke-width:2.6;opacity:0;pointer-events:none;
+  transition:opacity var(--dur-fast) var(--ease-out);
+}
+.dg-node.is-on .dg-node-ring,
+.dg-node:focus-visible .dg-node-ring{opacity:1}
 .dg-node-box{
   fill:var(--lab-surface);stroke:var(--line);stroke-width:2.2;
   transition:fill var(--dur-fast),stroke var(--dur-fast);
@@ -48,7 +55,7 @@ export const DIAGRAM_CSS = `
 .dg-node[data-dg-tone="accent"] .dg-node-box{fill:var(--accent-soft);stroke:var(--accent)}
 .xa-night .dg-node[data-dg-tone="accent"] .dg-node-box{fill:var(--night-pill-bg,var(--accent-deep));stroke:var(--accent)}
 .dg-node[data-dg-tone="warn"] .dg-node-box{fill:var(--primary-bg);stroke:var(--xa-mark)}
-.dg-node.is-on .dg-node-box{stroke:var(--accent);stroke-width:3}
+.dg-node.is-on .dg-node-box{stroke:var(--accent);stroke-width:2.5}
 .dg-ntitle{font:800 13.5px var(--round);fill:var(--ink);text-anchor:middle}
 .xa-night .dg-node[data-dg-tone="accent"] .dg-ntitle{fill:var(--on-accent)}
 .dg-nsub{font:700 11px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--ink2);text-anchor:middle}
@@ -73,12 +80,12 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
   const maxRow = Math.max(...nodes.map((n) => Number(n.row || 0)));
   const cols = maxCol + 1;
   const rows = maxRow + 1;
-  const boxW = cols >= 4 ? 156 : 186;
-  const boxH = 58;
-  const gapX = cols >= 4 ? 30 : 48;
-  const gapY = 58;
-  const padX = 20;
-  const padY = 18;
+  const boxW = cols >= 4 ? 172 : 216;
+  const boxH = 62;
+  const gapX = cols >= 4 ? 30 : 54;
+  const gapY = 62;
+  const padX = 22;
+  const padY = 20;
   const svgW = padX * 2 + cols * boxW + Math.max(0, cols - 1) * gapX;
   const svgH = padY * 2 + rows * boxH + Math.max(0, rows - 1) * gapY;
 
@@ -125,9 +132,10 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
       const p = pos.get(n.id);
       const tone = n.tone || "plain";
       return `<g class="dg-node" data-dg-node="${esc(n.id)}" data-dg-tone="${esc(tone)}" tabindex="0" role="button" aria-label="${esc(n.title)}">
+        <rect class="dg-node-ring" x="${p.x - 4}" y="${p.y - 4}" width="${boxW + 8}" height="${boxH + 8}" rx="15"/>
         <rect class="dg-node-box" x="${p.x}" y="${p.y}" width="${boxW}" height="${boxH}" rx="12"/>
         <text class="dg-ntitle" x="${p.cx}" y="${n.sub ? p.cy - 6 : p.cy + 4}">${esc(n.title)}</text>
-        ${n.sub ? `<text class="dg-nsub" x="${p.cx}" y="${p.cy + 15}">${esc(n.sub)}</text>` : ""}
+        ${n.sub ? `<text class="dg-nsub" x="${p.cx}" y="${p.cy + 16}">${esc(n.sub)}</text>` : ""}
       </g>`;
     })
     .join("");

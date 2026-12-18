@@ -6,6 +6,7 @@
    ============================================================ */
 
 import { scratchpadHtml } from "./scratchpad.mjs";
+import { renderCodeLines } from "./code-block.mjs";
 
 export const SCAFFOLD_CSS = `
 .scaf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -15,6 +16,10 @@ export const SCAFFOLD_CSS = `
 .scaf-stem{
   background:var(--lab-surface-2);border:2px dashed var(--line);border-radius:var(--r);
   padding:15px 18px;font-size:1.02em;line-height:2.25;margin-bottom:14px;
+}
+.scaf-code{
+  margin:10px 0 0;border:1.5px solid var(--line);border-radius:10px;
+  background:var(--lab-surface);overflow-x:auto;
 }
 
 .scaf-meter{display:grid;grid-template-columns:repeat(var(--scaf-cols,3),minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -166,7 +171,7 @@ export function renderScaffoldExample(b, exIdx, { K, rich }) {
           <button type="button" class="lab-btn is-ghost" data-scaf-reset="ex-${exIdx}">重置揭页</button>
         </div>
       </div>
-      <div class="scaf-stem">${rich(b.stem)}</div>
+      <div class="scaf-stem">${rich(b.stem)}${b.code ? `<pre class="cb-pre scaf-code"><code>${renderCodeLines(b.code, b.lang || "java", b.highlightLines)}</code></pre>` : ""}</div>
       <div class="scaf-meter" style="--scaf-cols:${layers.length}" role="group" aria-label="按阶揭开解答">
         ${layers
           .map(

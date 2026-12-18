@@ -422,18 +422,24 @@ async function runEngineSuite(engineName) {
         const remAfter = (document.getElementById("rv-q-rem") || {}).textContent || "";
         sibKeepsQueue = remAfter === remBefore && remAfter.includes("5");
       }
-      // 5. 记忆轨验证（绝无「基本事实」+ 翻面走 .smooth-fold 不销毁 .mem-stage + 切换零左右偏移）
+      // 5. 记忆轨验证（绝无「基本事实」+ 翻面走 .smooth-fold 不销毁 .mem-stage + 点「没想起」必切到下一张且带退/入场过渡 + 零左右偏移）
       const memTab = document.querySelector('[data-rv-mode="memory"]');
       if (memTab) memTab.click();
       const leftOnMem = wrapEl ? wrapEl.getBoundingClientRect().left : 0;
       const noShiftOnTab = Math.abs(leftOnMem - leftBefore) < 0.5;
       const memStageBefore = document.querySelector(".mem-stage");
+      const firstMemTitle = (document.querySelector(".mem-front-title") || {}).textContent || "";
       const flipBtn = document.getElementById("mem-flip-btn");
       if (flipBtn) flipBtn.click();
       const memFlipNonDestructive =
         !!memStageBefore &&
         !!document.querySelector("#mem-back-fold.smooth-fold.is-open") &&
         document.querySelector(".mem-stage") === memStageBefore;
+      const againBtn = document.querySelector('[data-mem-grade="again"]');
+      if (againBtn) againBtn.click();
+      await new Promise((r) => setTimeout(r, 260));
+      const secondMemTitle = (document.querySelector(".mem-front-title") || {}).textContent || "";
+      const memAgainAdvances = !!firstMemTitle && !!secondMemTitle && secondMemTitle !== firstMemTitle && !!document.querySelector(".mem-stage.rv-card-enter");
       const noVagueFront = !document.body.textContent.includes("基本事实");
       return (
         noAnkiFluff &&
@@ -449,12 +455,29 @@ async function runEngineSuite(engineName) {
         nonDestructiveOk &&
         sibKeepsQueue &&
         memFlipNonDestructive &&
+        memAgainAdvances &&
         noVagueFront
       );
     });
-    check(engineName, reviewHubOk, "review.html 零滚动条跳动、动效原语复用、非破坏折展、草稿纸保活或记忆卡质量异常");
+    check(engineName, reviewHubOk, "review.html 零滚动条跳动、快闪没想起切卡动画、动效原语复用或非破坏折展异常");
 
-    /* 4. CS 201 新跨学科引擎验证（code 双语滑动对照 / trace 栈堆盲推 / diagram 焦点折展 / 站内写码与 Rubric 批改） */
+    /* 4. CS 201 课程主页图谱零越界与文件夹归属 + 新跨学科引擎验证 */
+    await page.goto(`${baseUrl}/courses/cs201/index.html`, { waitUntil: "load" });
+    const csCourseOk = await page.evaluate(() => {
+      const swTxt = (document.getElementById("ah-switch") || {}).textContent || "";
+      const folderOk = swTxt.includes("计算机科学") && !swTxt.includes("MATH 105");
+      const board = document.getElementById("vmap-board");
+      if (!board) return false;
+      const br = board.getBoundingClientRect();
+      const tags = [].slice.call(board.querySelectorAll(".vm-tag"));
+      const allInside = tags.length > 0 && tags.every((t) => {
+        const tr = t.getBoundingClientRect();
+        return tr.left >= br.left - 1 && tr.right <= br.right + 1;
+      });
+      return folderOk && allInside;
+    });
+    check(engineName, csCourseOk, "CS 201 课程主页文件夹归属错误或漫游图谱节点标签超出边框");
+
     await page.goto(`${baseUrl}/courses/cs201/w1/1.2/index.html`, { waitUntil: "load" });
     const csTraceCodeOk = await page.evaluate(() => {
       const ov = document.documentElement.scrollWidth <= window.innerWidth;
@@ -470,18 +493,22 @@ async function runEngineSuite(engineName) {
       const revBtn = document.querySelector("[data-tr-reveal]");
       if (revBtn) revBtn.click();
       const stateShown = !!document.querySelector("[data-tr-state-fold].smooth-fold.is-open") && document.querySelectorAll(".tr-hobj").length > 0;
-      return ov && codeSwOk && predHeld && stateShown;
+      const hasScafCode = !!document.querySelector(".scaf-stem .scaf-code");
+      return ov && codeSwOk && predHeld && stateShown && hasScafCode;
     });
-    check(engineName, csTraceCodeOk, "CS 201 §1.2 代码双语切换或单步内存盲推引擎异常");
+    check(engineName, csTraceCodeOk, "CS 201 §1.2 代码双语切换、单步内存盲推或代码例题异常");
 
     await page.goto(`${baseUrl}/courses/cs201/w2/2.2/index.html`, { waitUntil: "load" });
     const csDiagOk = await page.evaluate(() => {
       const node = document.querySelector('[data-dg-node="dog"]');
       if (!node) return false;
+      node.focus();
       node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-      return node.classList.contains("is-on") && !!document.querySelector("[data-dg-fold].smooth-fold.is-open");
+      const hasRoundRing = !!node.querySelector(".dg-node-ring");
+      const noSquareOutline = getComputedStyle(node).outlineStyle === "none";
+      return hasRoundRing && noSquareOutline && node.classList.contains("is-on") && !!document.querySelector("[data-dg-fold].smooth-fold.is-open");
     });
-    check(engineName, csDiagOk, "CS 201 §2.2 声明式结构关系图节点聚焦或折展异常");
+    check(engineName, csDiagOk, "CS 201 §2.2 声明式结构关系图圆角聚焦环或折展异常");
 
     await page.goto(`${baseUrl}/courses/cs201/exam-w1w2.html`, { waitUntil: "load" });
     const csExamOk = await page.evaluate(() => {
