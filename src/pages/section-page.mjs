@@ -49,6 +49,9 @@ import {
   AI_COMPANION_JS,
   renderAiCompanionDrawer,
 } from "../plugins/ai-companion.mjs";
+import { CODE_BLOCK_CSS, CODE_BLOCK_JS, renderCodeBlock } from "../plugins/code-block.mjs";
+import { TRACE_STEPPER_CSS, TRACE_STEPPER_JS, renderTraceStepper } from "../plugins/trace-stepper.mjs";
+import { DIAGRAM_CSS, DIAGRAM_JS, renderDiagramBlock } from "../plugins/diagram.mjs";
 
 const REL = "../../../../";
 const LONG_CARD_CHARS = 620;
@@ -188,6 +191,10 @@ export function renderSectionPage({
   const hasAnatomy = Boolean(content.formulaAnatomy || content.liateLab);
   const hasFigure = Boolean(content.livingFigure && content.livingFigure.preset);
   const hasAsk = Array.isArray(sectionAsks) && sectionAsks.length > 0;
+  const blocksArr = content.blocks || [];
+  const hasCode = blocksArr.some((b) => b.type === "code");
+  const hasTrace = blocksArr.some((b) => b.type === "trace");
+  const hasDiagram = blocksArr.some((b) => b.type === "diagram");
 
   const afterSlot = new Map();
   const pushAfter = (idx, html) => {
@@ -210,6 +217,8 @@ export function renderSectionPage({
 
   let exCounter = 0;
   let drillCounter = 0;
+  let traceCounter = 0;
+  let diagramCounter = 0;
   let totalDrills = 0;
 
   const RENDER = {
@@ -327,6 +336,10 @@ export function renderSectionPage({
           .join("")}
       </div>
     </section>`,
+
+    code: (b) => renderCodeBlock(b, { rich, hrich }),
+    trace: (b) => renderTraceStepper(b, ++traceCounter, { rich, hrich }),
+    diagram: (b) => renderDiagramBlock(b, ++diagramCounter, { rich, hrich }),
   };
 
   const body = (content.blocks || [])
@@ -368,6 +381,20 @@ export function renderSectionPage({
   if (hasAsk) {
     l3CssParts.push(AI_COMPANION_CSS);
     l3JsParts.push(AI_COMPANION_JS);
+  }
+  if (hasCode || hasTrace) {
+    l3CssParts.push(CODE_BLOCK_CSS);
+  }
+  if (hasCode) {
+    l3JsParts.push(CODE_BLOCK_JS);
+  }
+  if (hasTrace) {
+    l3CssParts.push(TRACE_STEPPER_CSS);
+    l3JsParts.push(TRACE_STEPPER_JS);
+  }
+  if (hasDiagram) {
+    l3CssParts.push(DIAGRAM_CSS);
+    l3JsParts.push(DIAGRAM_JS);
   }
   const askDrawerHtml = hasAsk ? renderAiCompanionDrawer(sectionAsks, { K }) : "";
   const lastVisitJs = `(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:${JSON.stringify(course.id)},sec:${JSON.stringify(section.id)},label:${JSON.stringify("§" + section.id + " " + section.title)},href:${JSON.stringify(`courses/${course.id}/${chapter.id}/${section.id}/index.html`)},courseRelHref:${JSON.stringify(`${chapter.id}/${section.id}/index.html`)}}));}catch(e){}})();`;

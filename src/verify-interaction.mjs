@@ -63,20 +63,23 @@ for (const p of pages) {
     }
   }
 
-  // 3) 每张卡片都要有可用的显性折页纸耳（.edge-unit[data-idx] + .ear-trigger），且与复制源一一对应
-  const blocks = [...h.matchAll(/<div class="edge-unit" data-idx="(\d+)"/g)].map((m) => Number(m[1]));
-  const ears = (h.match(/class="ear-trigger"/g) || []).length;
-  if (!blocks.length) bad(rel + " 找不到任何 .edge-unit 卡片");
-  if (blocks.length !== ears) bad(rel + " 卡片 " + blocks.length + " 个但折页纸耳 " + ears + " 个");
+  // 3) 仅已发布学案（含 content.json）校验 .edge-unit 纸耳与 __LEARN_COPY；占位页只验脚本与零泄漏
+  const isPublished = fs.existsSync(path.join(path.dirname(p), "content.json"));
+  if (isPublished) {
+    const blocks = [...h.matchAll(/<div class="edge-unit" data-idx="(\d+)"/g)].map((m) => Number(m[1]));
+    const ears = (h.match(/class="ear-trigger"/g) || []).length;
+    if (!blocks.length) bad(rel + " 找不到任何 .edge-unit 卡片");
+    if (blocks.length !== ears) bad(rel + " 卡片 " + blocks.length + " 个但折页纸耳 " + ears + " 个");
 
-  const m = h.match(/window\.__LEARN_COPY=(\[[\s\S]*?\]);/);
-  if (!m) {
-    bad(rel + " 缺 __LEARN_COPY");
-  } else {
-    const arr = JSON.parse(m[1]);
-    if (arr.length !== blocks.length) bad(rel + " 复制源 " + arr.length + " 条但卡片 " + blocks.length + " 个");
-    const empty = arr.filter((x) => !x || x.length < 40).length;
-    if (empty) bad(rel + " 复制源有 " + empty + " 条为空或过短");
+    const m = h.match(/window\.__LEARN_COPY=(\[[\s\S]*?\]);\s*window\.__LEARN_META=/);
+    if (!m) {
+      bad(rel + " 缺 __LEARN_COPY");
+    } else {
+      const arr = JSON.parse(m[1]);
+      if (arr.length !== blocks.length) bad(rel + " 复制源 " + arr.length + " 条但卡片 " + blocks.length + " 个");
+      const empty = arr.filter((x) => !x || x.length < 40).length;
+      if (empty) bad(rel + " 复制源有 " + empty + " 条为空或过短");
+    }
   }
 
   // 4) 卡片上的追问入口：有 ask/ 数据就必须渲染页脚条，且链接要真实存在

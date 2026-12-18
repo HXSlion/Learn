@@ -225,6 +225,15 @@ export function extractFlashcards(content, { K, rich, hrich }) {
           ans: rich(it.text),
         });
       });
+    } else if (b.type === "glossary") {
+      (b.items || []).slice(0, 6).forEach((it) => {
+        if (!it || !it.term || !it.def) return;
+        cards.push({
+          tag: "术语与前提",
+          title: hrich(it.prompt || it.term),
+          ans: rich(it.def) + (it.warn ? `<p style="margin:6px 0 0;color:var(--xa-mark)">前提/易坑：${rich(it.warn)}</p>` : ""),
+        });
+      });
     } else if (b.type === "drill") {
       (b.items || []).slice(0, 4).forEach((it, idx) => {
         cards.push({
@@ -275,6 +284,20 @@ export function renderA4Sheet(course, chapter, section, content, { K, rich, hric
       );
     } else if (b.type === "pit") {
       pushBlock(`<div class="a4-block"><b>${hrich(b.title || "易错坑")}</b><p>${rich(b.text)}</p></div>`, 65 + textLen(b.text));
+    } else if (b.type === "glossary") {
+      const rows = b.items || [];
+      pushBlock(
+        `<div class="a4-block"><b>${hrich(b.title || b.label || "核心术语与前提")}</b><ul>` +
+          rows.map((it) => `<li><b>${hrich(it.term)}</b>：${rich(it.def)}</li>`).join("") +
+          `</ul></div>`,
+        65 + rows.reduce((a, it) => a + 32 + textLen(it.term) + textLen(it.def), 0)
+      );
+    } else if (b.type === "code" && b.code) {
+      const safeCode = String(b.code).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      pushBlock(
+        `<div class="a4-block"><b>${hrich(b.title || b.label || "关键代码模板")}</b><pre style="margin:4px 0 0;padding:5px 7px;border:1px solid #bbb;border-radius:5px;font:600 10px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;background:#fafafa;color:#111">${safeCode}</pre></div>`,
+        80 + Math.min(240, safeCode.length * 0.6)
+      );
     } else if (b.type === "recap") {
       const rows = b.items || [];
       pushBlock(

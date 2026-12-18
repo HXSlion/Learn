@@ -1,0 +1,283 @@
+{
+  "id": "w1w2",
+  "title": "CS 201 · W1–W2 闭卷 Quiz 与手写代码实战",
+  "shortTitle": "W1–W2 闭卷实战",
+  "subtitle": "对齐 CS 201 闭卷 Quiz / 期中考法（75% 闭卷权重）：代码陷阱速览、10 秒读码判错、站内手写 Java 代码 + Rubric 批改，错题自动进入双轨复盘台。",
+  "wallKicker": "W1–W2 闭卷高频考点墙",
+  "wallTitle": "Java 零基础起跑 → OOP 多态：6 大必考语法与内存雷区",
+  "wallFormulaLabel": "只看关键代码",
+  "busterTitle": "闭卷最爱考混的「代码三胞胎」同屏拆雷",
+  "dtTitle": "看到一道 Java 报错/输出题卡壳？先走 2 步诊断",
+  "sprintSec": 10,
+  "wall": [
+    {
+      "sec": "1.1",
+      "name": "整数除法与字符串左结合拼接",
+      "href": "w1/1.1/index.html",
+      "code": "double r = 7 / 2;         // 3.0!\nString s = \"x=\" + 1 + 2; // \"x=12\"",
+      "pit": "`int / int` 先截断再转 `double`；`+` 从左到右遇到字符串后全部变拼接。",
+      "sig": "算平均分/比例时看操作数有没有 `.0` 或 `(double)`；看到 `+` 连着引号就从左往右划括号。"
+    },
+    {
+      "sec": "1.2",
+      "name": "Java 永远按值传递（拷贝地址）",
+      "href": "w1/1.2/index.html",
+      "code": "void f(int[] a) {\n  a[0] = 9;          // 外面可见\n  a = new int[]{0};  // 外面无感\n}",
+      "pit": "误以为重指形参 `a = new ...` 能替换掉调用方的原数组。",
+      "sig": "画 Stack/Heap 图：改堆内元素（`.` 或 `[]`）影响外部，给形参重新 `=` 赋值只改局部副本。"
+    },
+    {
+      "sec": "1.2",
+      "name": "`==` 比地址 vs `.equals()` 比内容",
+      "href": "w1/1.2/index.html",
+      "code": "String a = new String(\"hi\");\na == \"hi\"        // false\na.equals(\"hi\")   // true",
+      "pit": "用 `==` 比字符串，或用 `arr1.equals(arr2)` 比数组（数组必须用 `Arrays.equals`）。",
+      "sig": "凡是首字母大写的引用类型比较内容，第一反应永远不是 `==`。"
+    },
+    {
+      "sec": "2.1",
+      "name": "默认构造器消失 & `this` 遮蔽",
+      "href": "w2/2.1/index.html",
+      "code": "public Box(int w) {\n  w = w; // 错! 字段仍为 0\n}",
+      "pit": "写了带参构造器后还调用 `new Box()` 导致编译报错；或形参遮蔽字段漏写 `this.`。",
+      "sig": "看到类里有构造器先查参数个数；看到 `x = x;` 立刻检查左右有没有 `this.`。"
+    },
+    {
+      "sec": "2.1",
+      "name": "`static` 共享成员与上下文隔离",
+      "href": "w2/2.1/index.html",
+      "code": "static int n = 0;\nstatic void show() {\n  // 不能直接访问非 static 字段!\n}",
+      "pit": "在 `main` 或 `static` 方法里直接访问实例变量或 `this`，触发编译错。",
+      "sig": "所有实例共享同一份 `static`；静态方法里没有 `this`。"
+    },
+    {
+      "sec": "2.2",
+      "name": "多态十宇诀：编译看左、运行看右",
+      "href": "w2/2.2/index.html",
+      "code": "Animal a = new Dog();\na.speak(); // 跑 Dog\n// a.fetch(); 编译错!",
+      "pit": "分不清编译报错（左边没声明）和运行期 `ClassCastException`（强转错真实类型）。",
+      "sig": "拆两步判：先查左边声明类有没有该方法，再查右边 `new` 的真实类有没有 `@Override`。"
+    }
+  ],
+  "busterTabs": [
+    { "key": "eq", "label": "相等比较三胞胎" },
+    { "key": "oop", "label": "重写 / 重载 / 隐藏" }
+  ],
+  "busters": {
+    "eq": [
+      {
+        "title": "1. `a == b`",
+        "code": "int x = 3, y = 3; // x==y true\nString s1 = new String(\"a\");\nString s2 = new String(\"a\");\ns1 == s2          // false!",
+        "desc": "基本类型比数值；任何引用类型（含 `String` 与数组）只比较栈里的**内存地址**是否指向同一对象。",
+        "diff": "破局：只用来比 `int / double / boolean / char` 或判 `x == null`。"
+      },
+      {
+        "title": "2. `a.equals(b)`",
+        "code": "s1.equals(s2)          // true\n\"ok\".equals(userInput) // 防 NPE\narr1.equals(arr2)      // false!",
+        "desc": "`String` 等类重写了 `equals(Object)` 逐字符比内容；但**数组与未重写的自定义类**默认继承 `Object.equals`，等价于 `==`。",
+        "diff": "破局：字符串与已重写类用 `.equals()`；手写类重写时参数必须是 `Object`。"
+      },
+      {
+        "title": "3. `Arrays.equals(a, b)`",
+        "code": "int[] a = {1, 2};\nint[] b = {1, 2};\nArrays.equals(a, b) // true!",
+        "desc": "工具类静态方法，专门逐个下标比两个一维数组的长度与元素内容（多维数组用 `Arrays.deepEquals`）。",
+        "diff": "破局：看到数组比内容，直接点名 `Arrays.equals(a, b)`。"
+      }
+    ],
+    "oop": [
+      {
+        "title": "1. 方法重写 Override",
+        "code": "class Dog extends Animal {\n  @Override\n  public String speak() { ... }\n}",
+        "desc": "发生在父子类之间，**方法名与参数列表完全一致**，运行期按真实对象动态派发。",
+        "diff": "破局：养成 100% 写 `@Override` 习惯，让编译器把关签名。"
+      },
+      {
+        "title": "2. 方法重载 Overload",
+        "code": "int add(int a, int b)\ndouble add(double a, double b)\nint add(int a, int b, int c)",
+        "desc": "同一类内**方法名相同、参数列表不同**，编译期根据实参静态类型直接锁定。",
+        "diff": "破局：仅改返回类型不算重载，直接编译报错！"
+      },
+      {
+        "title": "3. 字段/static 隐藏",
+        "code": "Parent p = new Child();\nSystem.out.println(p.val);\n// 读 Parent.val，不走多态!",
+        "desc": "同名实例字段与 `static` 方法不参与运行期动态绑定，编译期直接按左边声明类型解析。",
+        "diff": "破局：只有普通非静态实例方法走「运行看右」。"
+      }
+    ]
+  },
+  "decisionTree": {
+    "root": {
+      "q": "第一步：这道 Java 考题让你判断的是哪类问题？",
+      "opts": [
+        { "label": "含 `extends` / 父类引用指向子类 / 强制类型转换 `(Sub) x`", "next": "poly" },
+        { "label": "含数组、String、或方法传参修改变量后问输出", "next": "mem" },
+        { "label": "含 `static` / 构造器 `new Foo()` / `private` 报错定位", "next": "oop" }
+      ]
+    },
+    "poly": {
+      "q": "第二步：先看左边声明类型有没有调用的方法，再看有没有强转？",
+      "opts": [
+        { "label": "左边声明类里根本没有这个方法（哪怕右边子类有）", "res": { "tag": "编译期报错", "title": "Compile-Time Error（过不了 javac）", "tip": "编译只看左边声明类型！想调子类独有方法，必须先 `instanceof` 再强转。" } },
+        { "label": "左边有该方法，且子类用 `@Override` 重写了它", "res": { "tag": "运行期动态绑定", "title": "执行右边实际对象（Subclass）的实现", "tip": "普通实例方法运行看右边；若是字段或 `static` 方法则仍看左边！" } },
+        { "label": "写了 `(Dog) a`，但堆里真实对象是 `Cat` 或 `Animal`", "res": { "tag": "运行期异常", "title": "ClassCastException（编译能过，运行崩）", "tip": "只要左右有继承关系编译器就放行强转，运行时 JVM 核对真实类型不符才抛异常。" } }
+      ]
+    },
+    "mem": {
+      "q": "第二步：方法里对参数做了什么操作？",
+      "opts": [
+        { "label": "改基本类型 `x = 9`、改 for-each 变量、或把引用重指 `arr = new ...`", "res": { "tag": "外部不变", "title": "仅修改栈帧局部变量副本，外部原变量纹丝不动", "tip": "Java 永远按值传递！重指形参只是换了自己手里那张地址抄本。" } },
+        { "label": "通过 `arr[i] = ...` 或 `obj.setX(...)` 修改堆内内容", "res": { "tag": "外部可见", "title": "堆上共享对象被改写，外部同步看到新值", "tip": "注意 `String` 是不可变的，所有字符串方法都返回新对象而非原地改。" } }
+      ]
+    },
+    "oop": {
+      "q": "第二步：报错出现在哪一类语法？",
+      "opts": [
+        { "label": "`static` 方法内访问非静态变量/方法，或使用 `this`", "res": { "tag": "编译期报错", "title": "静态上下文没有对象实例 `this`", "tip": "要么把成员也改 `static`，要么先 `new` 出对象再通过对象调用。" } },
+        { "label": "写了带参构造器后调用 `new Foo()`，或子类未调 `super(...)`", "res": { "tag": "构造器链断裂", "title": "默认无参构造器已消失", "tip": "只要手写了任意构造器，无参构造器就不再赠送；子类首行必须匹配父类构造器。" } }
+      ]
+    }
+  },
+  "sprint": [
+    {
+      "id": "cs-sp-1",
+      "sec": "§1.1",
+      "prompt": "下面代码的最终输出是什么？",
+      "code": "double x = 5 / 2;\nSystem.out.println(x + \" \" + 1 + 2);",
+      "opts": ["2.5 3", "2.0 12", "2.5 12", "2.0 3"],
+      "ansIdx": 1,
+      "exp": "`5 / 2` 先做整数除法得 `2`，赋给 `double` 变 `2.0`；后面遇 `\" \"` 后 `+ 1`、`+ 2` 全变字符串拼接，输出 `2.0 12`。"
+    },
+    {
+      "id": "cs-sp-2",
+      "sec": "§1.2",
+      "prompt": "下面代码输出什么？",
+      "code": "int[] a = {10, 20};\nfor (int v : a) { v = 99; }\nSystem.out.println(a[0]);",
+      "opts": ["99", "10", "编译报错", "ArrayIndexOutOfBounds"],
+      "ansIdx": 1,
+      "exp": "for-each 的 `v` 是数组元素的局部拷贝，给 `v` 赋值绝不会修改原数组 `a`，所以仍输出 `10`。"
+    },
+    {
+      "id": "cs-sp-3",
+      "sec": "§1.2",
+      "prompt": "下面代码输出什么？",
+      "code": "String s = \"dku\";\ns.toUpperCase();\nSystem.out.println(s);",
+      "opts": ["DKU", "dku", "null", "编译报错"],
+      "ansIdx": 1,
+      "exp": "`String` 不可变，`s.toUpperCase()` 返回新字符串但未接住，原 `s` 仍是 `\"dku\"`。"
+    },
+    {
+      "id": "cs-sp-4",
+      "sec": "§1.2",
+      "prompt": "判断两个数组表达式的结果：",
+      "code": "int[] a = {1, 2}; int[] b = {1, 2};\nSystem.out.println(a.equals(b) + \" \" + Arrays.equals(a, b));",
+      "opts": ["true true", "false true", "false false", "编译报错"],
+      "ansIdx": 1,
+      "exp": "数组未重写 `.equals()`，故 `a.equals(b)` 只比地址为 `false`；`Arrays.equals(a, b)` 逐元素比较为 `true`。"
+    },
+    {
+      "id": "cs-sp-5",
+      "sec": "§2.1",
+      "prompt": "下列 `Box` 构造器有什么问题？",
+      "code": "class Box {\n  int w;\n  Box(int w) { w = w; }\n}\n// new Box(8).w 的值是？",
+      "opts": ["8", "0", "编译报错", "NullPointerException"],
+      "ansIdx": 1,
+      "exp": "形参 `w` 遮蔽了字段 `this.w`，`w = w;` 没改到实例字段，对象字段保持默认值 `0`。"
+    },
+    {
+      "id": "cs-sp-6",
+      "sec": "§2.2",
+      "prompt": "`Dog extends Animal`，`Dog` 重写了 `speak()` 并新增 `fetch()`。下列哪行编译失败？",
+      "code": "Animal a = new Dog();\na.speak();  // 行 A\na.fetch();  // 行 B",
+      "opts": ["行 A 编译失败", "行 B 编译失败", "两行都编译通过", "行 B 运行期抛异常"],
+      "ansIdx": 1,
+      "exp": "编译看左边声明类型 `Animal`：`Animal` 有 `speak()` 故行 A 过编译并运行 `Dog.speak()`；`Animal` 没有 `fetch()` 故行 B 直接编译失败。"
+    },
+    {
+      "id": "cs-sp-7",
+      "sec": "§2.2",
+      "prompt": "`Dog` 与 `Cat` 均继承 `Animal`。下面代码会发生什么？",
+      "code": "Animal a = new Cat();\nDog d = (Dog) a;",
+      "opts": ["编译报错", "运行期抛 ClassCastException", "正常运行且 d 为 null", "运行期抛 NullPointerException"],
+      "ansIdx": 1,
+      "exp": "`Animal` 与 `Dog` 有继承关系，编译器放行显式强转；但运行期堆对象是 `Cat` 非 `Dog`，抛出 `ClassCastException`。"
+    },
+    {
+      "id": "cs-sp-8",
+      "sec": "§1.1",
+      "prompt": "下面 `switch` 输出什么？",
+      "code": "int k = 1;\nswitch (k) {\n  case 1: System.out.print(\"X\");\n  case 2: System.out.print(\"Y\"); break;\n  default: System.out.print(\"Z\");\n}",
+      "opts": ["X", "XY", "XYZ", "编译报错"],
+      "ansIdx": 1,
+      "exp": "`case 1` 缺少 `break;`，打印 `X` 后穿透到 `case 2` 打印 `Y`，遇到 `break` 才结束，输出 `XY`。"
+    }
+  ],
+  "coding": [
+    {
+      "id": "cs-code-1",
+      "sec": "§1.2",
+      "title": "原地反转整数数组（reverseInPlace）",
+      "prompt": "写一个静态方法 `public static void reverseInPlace(int[] arr)`，**不使用额外数组**把 `arr` 原地首尾翻转。要求正确处理 `arr == null` 或长度 `<= 1` 的边界情况。",
+      "rubric": [
+        "空值与短数组防崩（arr == null || arr.length <= 1）",
+        "双指针或循环只走到 arr.length / 2（走到底会翻两次变回原样！）",
+        "三步临时变量交换（int tmp = arr[l]; ...）",
+        "时间 O(n) · 额外空间 O(1)"
+      ],
+      "starter": "public static void reverseInPlace(int[] arr) {\n  // 1. 先检查 null 与短数组边界\n  // 2. 用双指针 l / r 原地交换\n\n}",
+      "solution": "public static void reverseInPlace(int[] arr) {\n  if (arr == null || arr.length <= 1) return;\n  int l = 0, r = arr.length - 1;\n  while (l < r) {\n    int tmp = arr[l];\n    arr[l] = arr[r];\n    arr[r] = tmp;\n    l++;\n    r--;\n  }\n}",
+      "complexity": "时间复杂度 $O(n)$（交换 $\\lfloor n/2 \\rfloor$ 次），额外空间复杂度 $O(1)$。若误用 `for (int i = 0; i < arr.length; i++)` 会交换两遍还原成原数组！"
+    },
+    {
+      "id": "cs-code-2",
+      "sec": "§1.2",
+      "title": "统计字符串元音个数（countVowels）",
+      "prompt": "写一个静态方法 `public static int countVowels(String s)`，返回字符串 `s` 中英文字母元音（`a, e, i, o, u`，**不区分大小写**）的总个数。若 `s == null` 返回 `0`。",
+      "rubric": [
+        "先判 s == null 返回 0（防 NullPointerException）",
+        "正确使用 s.length()（带括号）与 s.charAt(i)（不用 s[i]）",
+        "统一转小写（Character.toLowerCase 或 s.toLowerCase()）",
+        "时间 O(n) · 逻辑简洁无冗余"
+      ],
+      "starter": "public static int countVowels(String s) {\n  // 注意：防 null、区分 length() 与 length、用 charAt(i)\n\n}",
+      "solution": "public static int countVowels(String s) {\n  if (s == null) return 0;\n  int count = 0;\n  for (int i = 0; i < s.length(); i++) {\n    char ch = Character.toLowerCase(s.charAt(i));\n    if (ch == 'a' || ch == 'e' || ch == 'i' || ch == 'o' || ch == 'u') {\n      count++;\n    }\n  }\n  return count;\n}",
+      "complexity": "时间复杂度 $O(n)$，空间复杂度 $O(1)$（用 `Character.toLowerCase` 避免创建整串小写副本）。"
+    },
+    {
+      "id": "cs-code-3",
+      "sec": "§2.1",
+      "title": "设计封装良好的 StudentGrade 类（封装 + static）",
+      "prompt": "写出 `StudentGrade` 类：① `private` 字段 `name`（String）与 `score`（int，合法范围 `0–100`，越界自动钳制到 `0` 或 `100`）；② `private static int totalStudents` 统计已创建学生数；③ 构造器与 `public boolean isPassed()`（`>= 60` 返回 `true`）及 `public static int getTotalStudents()`。",
+      "rubric": [
+        "字段全部 private 且构造器用 this. 避免遮蔽",
+        "score 钳制在 [0, 100] 维护类不变量",
+        "totalStudents 声明为 static 并在构造器内自增",
+        "getTotalStudents() 声明为 static 方法"
+      ],
+      "starter": "public class StudentGrade {\n  // 1. private 实例字段 + static 计数器\n\n  // 2. 构造器（校验 0..100 并累加计数器）\n\n  // 3. isPassed() 与 static getTotalStudents()\n\n}",
+      "solution": "public class StudentGrade {\n  private String name;\n  private int score;\n  private static int totalStudents = 0;\n\n  public StudentGrade(String name, int score) {\n    this.name = (name == null) ? \"Unknown\" : name;\n    this.score = Math.max(0, Math.min(100, score));\n    totalStudents++;\n  }\n\n  public String getName() { return name; }\n  public int getScore() { return score; }\n  public boolean isPassed() { return score >= 60; }\n  public static int getTotalStudents() { return totalStudents; }\n}",
+      "complexity": "所有操作均 $O(1)$。重点检查构造器绝不能写 `void`，且静态方法里不可引用 `this.score`。"
+    }
+  ],
+  "defaultWeak": [
+    {
+      "id": "seed-cs-1",
+      "sec": "§1.2",
+      "ans": "值传递与引用别名",
+      "reason": "高频失分点：分清「改堆对象内容」与「重指局部形参」。"
+    },
+    {
+      "id": "seed-cs-2",
+      "sec": "§2.2",
+      "ans": "编译看左边，运行看右边",
+      "reason": "多态高频失分点：先查左侧声明类型，再看右侧真实对象。"
+    }
+  ],
+  "checks": [
+    { "id": "ck1", "text": "算比例/平均分时已养成习惯检查是否误用 `int / int` 截断" },
+    { "id": "ck2", "text": "字符串比内容永远用 `.equals()`，数组比内容用 `Arrays.equals(a, b)`" },
+    { "id": "ck3", "text": "数组用 `arr.length`（无括号），字符串用 `s.length()`（有括号）与 `s.charAt(i)`" },
+    { "id": "ck4", "text": "需要原地修改数组时用下标 `for` 循环，绝不用 for-each 改局部副本" },
+    { "id": "ck5", "text": "手写类时构造器不写 `void`、字段 `private`、同名参数加 `this.`" },
+    { "id": "ck6", "text": "重写父类方法必加 `@Override`，向下转型前必查 `instanceof`" }
+  ]
+}

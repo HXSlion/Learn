@@ -38,6 +38,8 @@ def check(p, need_probe=True, light=False):
     txt = re.sub(r'<script[\s\S]*?</script>', '', txt)
     txt = re.sub(r'<style[\s\S]*?</style>', '', txt)
     txt = re.sub(r'<svg[\s\S]*?</svg>', '', txt)
+    txt = re.sub(r'<pre[^>]*>[\s\S]*?</pre>', '', txt)
+    txt = re.sub(r'<code[^>]*>[\s\S]*?</code>', '', txt)
     txt_plain = re.sub(r'<[^>]+>', '', txt)
     if txt_plain.count('$'): bad.append(f'泄漏$={txt_plain.count(chr(36))}')
     cmd = len(re.findall(r'\\[a-zA-Z]{2,}', txt_plain))

@@ -23,9 +23,16 @@ export function createMathRenderer() {
     }
   };
 
+  const escCode = (s) =>
+    String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
   const inline = (t = "") => {
     let out = String(t);
     const blocks = [];
+    out = out.replace(/`([^`\n]+)`/g, (_, code) => {
+      blocks.push(`<code class="ic">${escCode(code)}</code>`);
+      return `\u0000B${blocks.length - 1}\u0000`;
+    });
     out = out.replace(/\$\$([\s\S]*?)\$\$/g, (_, tex) => {
       blocks.push(`<span class="fxblock">${K(String(tex).trim(), false)}</span>`);
       return `\u0000B${blocks.length - 1}\u0000`;
@@ -145,6 +152,24 @@ export function createMathRenderer() {
           "【术语与定义】" + plain(b.title || ""),
           ...(b.items || []).map((it, i) => (i + 1) + ". " + plain(it.term) + "：" + plain(it.def) + (it.warn ? "（注意：" + plain(it.warn) + "）" : "")),
         ].filter(Boolean).join("\n");
+      case "code":
+        return [
+          "【代码示例】" + plain(b.title || ""),
+          "```" + (b.lang || "java") + "\n" + String(b.code || "") + "\n```",
+          b.compare && b.compare.code ? "【对照代码】\n```" + (b.compare.lang || "python") + "\n" + String(b.compare.code) + "\n```" : "",
+          b.note ? plain(b.note) : "",
+        ].filter(Boolean).join("\n");
+      case "trace":
+        return [
+          "【单步推演】" + plain(b.title || ""),
+          "```" + (b.lang || "java") + "\n" + String(b.code || "") + "\n```",
+          ...(b.steps || []).map((st, i) => `步骤 ${i + 1}（第 ${st.line} 行）：${plain(st.explain || "")}`),
+        ].filter(Boolean).join("\n");
+      case "diagram":
+        return [
+          "【结构关系图】" + plain(b.title || ""),
+          ...(b.nodes || []).map((n) => `- ${plain(n.title)}${n.sub ? " (" + plain(n.sub) + ")" : ""}：${plain(n.detail || "")}`),
+        ].filter(Boolean).join("\n");
       default:
         return "";
     }
@@ -155,13 +180,17 @@ export function createMathRenderer() {
     const CTRL = /[\x00-\x08\x0b\x0c\x0e-\x1f]/;
     const walk = (v, where) => {
       if (typeof v === "string") {
-        if (/\b(latex|latex2|answerLatex)$/.test(where)) return;
+        if (/\b(latex|latex2|answerLatex|code|starter|solution|output|fields|val|sub)$/.test(where)) return;
         if (CTRL.test(v)) {
           const m = v.match(/[\x00-\x08\x0b\x0c\x0e-\x1f]/);
           const i = v.search(CTRL);
           problems.push(`${where} 含控制字符 ${JSON.stringify(m[0])}（多半是 \\r/\\t 被当成转义吃掉了）: ...${v.slice(Math.max(0, i - 14), i + 14)}...`);
         }
-        const prose = v.replace(/\$\$[\s\S]*?\$\$/g, "").replace(/\$[^$]*\$/g, "").replace(/\*\*/g, "");
+        const prose = v
+          .replace(/`[^`\n]+`/g, "")
+          .replace(/\$\$[\s\S]*?\$\$/g, "")
+          .replace(/\$[^$]*\$/g, "")
+          .replace(/\*\*/g, "");
         if (prose.includes("*")) {
           const i = prose.indexOf("*");
           problems.push(`${where} 里有单星号（渲染器只认 **加粗**）: ...${prose.slice(Math.max(0, i - 14), i + 14)}...`);

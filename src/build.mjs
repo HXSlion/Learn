@@ -201,6 +201,8 @@ for (const course of courses) {
         const badges = [];
         if (content.formulaAnatomy || content.liateLab) badges.push("公式解剖");
         if (content.livingFigure) badges.push("活几何图");
+        if ((content.blocks || []).some((b) => b.type === "trace")) badges.push("单步推演");
+        if ((content.blocks || []).some((b) => b.type === "diagram")) badges.push("结构图");
         if (sectionAsks.length) badges.push("AI 伴读");
         const kwParts = [
           content.meta?.dek || "",
@@ -277,15 +279,16 @@ for (const course of courses) {
               });
             });
           }
-          if (b.type === "formula" || b.type === "steps" || b.type === "table" || b.type === "recap") {
+          if (b.type === "formula" || b.type === "steps" || b.type === "table" || b.type === "recap" || b.type === "code" || b.type === "trace" || b.type === "diagram") {
             const title = cleanSnippet(b.title || b.label || "", 72);
             if (title) {
+              const kindMap = { formula: "公式", table: "对照表", recap: "速记", steps: "步骤", code: "代码", trace: "推演", diagram: "结构图" };
               searchIndex.push({
                 t: title,
                 sub: `${course.title} · §${sec.id} ${sec.title}`,
-                kw: cleanSnippet(b.text || b.warn || (Array.isArray(b.items) ? b.items.join(" ") : ""), 140),
+                kw: cleanSnippet(b.text || b.warn || b.note || (Array.isArray(b.items) ? b.items.join(" ") : ""), 140),
                 c: courseCode,
-                k: b.type === "formula" ? "公式" : (b.type === "table" ? "对照表" : (b.type === "recap" ? "速记" : "步骤")),
+                k: kindMap[b.type] || "概念",
                 cat: "concept",
                 h: cardHref,
               });
@@ -406,6 +409,11 @@ for (const course of courses) {
     (examData.sprint || []).forEach((sp, si) => {
       const qid = sp.id || `sp-${si + 1}`;
       const secNum = String(sp.sec || "").replace(/^§/, "").trim() || examId;
+      const safeCode = sp.code ? String(sp.code).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : "";
+      const qBody = sp.code
+        ? `<pre style="margin:8px 0 0;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--lab-surface-2);font:600 13px/1.6 ui-monospace,monospace;overflow-x:auto">${safeCode}</pre>`
+        : (sp.tex || sp.latex ? math.K(sp.tex || sp.latex, true) : math.rich(sp.stem || ""));
+      const ansText = sp.ans || ((sp.opts || [])[sp.ansIdx] || "");
       practiceBank.push({
         key: `${course.id}/exam-${examId}::${qid}`,
         courseId: course.id,
@@ -415,12 +423,33 @@ for (const course of courses) {
         secId: secNum,
         secTitle: `${sp.sec || examId} 闪电判型`,
         skillId: `${course.id}/${secNum}`,
-        skillTitle: `${sp.sec || examId} · 判型信号`,
+        skillTitle: `${sp.sec || examId} · 考场判型`,
         kind: "triage",
         href: `courses/${course.id}/${outName}`,
-        qPlain: `5 秒判型：${cleanSnippet(sp.latex || sp.stem || "", 80)}`,
-        qHtml: `<div><b>【5 秒判型】看到下面式子，第一步选哪一招？</b></div>${sp.latex ? math.K(sp.latex, true) : math.rich(sp.stem || "")}`,
-        aHtml: `<div><b>正解：</b>${math.rich(sp.ans || "")}</div><div style="margin-top:6px">${math.rich(sp.exp || "")}</div>`,
+        qPlain: `快速判型：${cleanSnippet(sp.code || sp.tex || sp.latex || sp.stem || "", 80)}`,
+        qHtml: `<div><b>【考场判型】${math.rich(sp.prompt || "看到下面题目，第一步或结论是什么？")}</b></div>${qBody}`,
+        aHtml: `<div><b>正解：</b>${math.rich(ansText)}</div><div style="margin-top:6px">${math.rich(sp.exp || "")}</div>`,
+      });
+    });
+    (examData.coding || []).forEach((cp, ci) => {
+      const cid2 = cp.id || `code-${ci + 1}`;
+      const secNum = String(cp.sec || "").replace(/^§/, "").trim() || examId;
+      const safeSol = String(cp.solution || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      practiceBank.push({
+        key: `${course.id}/exam-${examId}::${cid2}`,
+        courseId: course.id,
+        courseTitle: course.title,
+        lessonId: "",
+        drillId: "",
+        secId: secNum,
+        secTitle: `${cp.sec || examId} 写码实战`,
+        skillId: `${course.id}/${secNum}`,
+        skillTitle: `${cp.sec || examId} · ${cp.title || "手写代码"}`,
+        kind: "problem",
+        href: `courses/${course.id}/${outName}#p-coding`,
+        qPlain: cleanSnippet(`${cp.title || ""}：${cp.prompt || ""}`, 100),
+        qHtml: `<div><b>【写码实战】${math.hrich(cp.title || "")}</b></div><div style="margin-top:6px">${math.rich(cp.prompt || "")}</div>`,
+        aHtml: `<pre style="margin:0;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font:600 12.5px/1.6 ui-monospace,monospace;overflow-x:auto">${safeSol}</pre>${cp.complexity ? `<div style="margin-top:6px"><b>复杂度：</b>${math.rich(cp.complexity)}</div>` : ""}`,
       });
     });
     const html = buildExamArenaPage({

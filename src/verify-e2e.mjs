@@ -441,7 +441,7 @@ async function runEngineSuite(engineName) {
         noShiftOnExpand &&
         noShiftOnTab &&
         dueNum >= 1 &&
-        memNum === 21 &&
+        memNum >= 37 &&
         !!stageBefore &&
         hasWorkBox &&
         slidersReady &&
@@ -454,8 +454,62 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, reviewHubOk, "review.html 零滚动条跳动、动效原语复用、非破坏折展、草稿纸保活或记忆卡质量异常");
 
+    /* 4. CS 201 新跨学科引擎验证（code 双语滑动对照 / trace 栈堆盲推 / diagram 焦点折展 / 站内写码与 Rubric 批改） */
+    await page.goto(`${baseUrl}/courses/cs201/w1/1.2/index.html`, { waitUntil: "load" });
+    const csTraceCodeOk = await page.evaluate(() => {
+      const ov = document.documentElement.scrollWidth <= window.innerWidth;
+      const pyTab = document.querySelector('[data-cb-tab="cmp"]');
+      const seg = document.querySelector(".cb-seg");
+      if (pyTab) pyTab.click();
+      const codeSwOk = !!(seg && seg.classList.contains("has-thumb") && document.querySelector('[data-cb-pane="cmp"].is-on'));
+      const blindBtn = document.querySelector("[data-tr-blind]");
+      const nextBtn = document.querySelector("[data-tr-next]");
+      if (blindBtn) blindBtn.click();
+      if (nextBtn) { nextBtn.click(); nextBtn.click(); } // 跳到带 predict 的第 3 步
+      const predHeld = !!document.querySelector("[data-tr-pred-fold].smooth-fold.is-open");
+      const revBtn = document.querySelector("[data-tr-reveal]");
+      if (revBtn) revBtn.click();
+      const stateShown = !!document.querySelector("[data-tr-state-fold].smooth-fold.is-open") && document.querySelectorAll(".tr-hobj").length > 0;
+      return ov && codeSwOk && predHeld && stateShown;
+    });
+    check(engineName, csTraceCodeOk, "CS 201 §1.2 代码双语切换或单步内存盲推引擎异常");
+
+    await page.goto(`${baseUrl}/courses/cs201/w2/2.2/index.html`, { waitUntil: "load" });
+    const csDiagOk = await page.evaluate(() => {
+      const node = document.querySelector('[data-dg-node="dog"]');
+      if (!node) return false;
+      node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      return node.classList.contains("is-on") && !!document.querySelector("[data-dg-fold].smooth-fold.is-open");
+    });
+    check(engineName, csDiagOk, "CS 201 §2.2 声明式结构关系图节点聚焦或折展异常");
+
+    await page.goto(`${baseUrl}/courses/cs201/exam-w1w2.html`, { waitUntil: "load" });
+    const csExamOk = await page.evaluate(() => {
+      const codingTab = document.querySelector('[data-pane="p-coding"]');
+      if (!codingTab) return false;
+      codingTab.click();
+      const solBtn = document.querySelector('[data-c-sol-toggle="cs-code-1"]');
+      if (solBtn) solBtn.click();
+      const solOpen = !!document.querySelector('[data-c-sol-fold="cs-code-1"].smooth-fold.is-open');
+      const okBtn = document.querySelector('[data-cid="cs-code-1"][data-cgrade="ok"]');
+      if (okBtn) okBtn.click();
+      const ledger = window.LearnStore && window.LearnStore.getLedger ? window.LearnStore.getLedger() : {};
+      return solOpen && !!(ledger["cs201/exam-w1w2::cs-code-1"] && ledger["cs201/exam-w1w2::cs-code-1"].state === "ok");
+    });
+    check(engineName, csExamOk, "CS 201 站内写码参考解折展或账本同步异常");
+
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const p of ["/index.html", "/review.html", "/courses/math105/index.html", "/courses/math105/ch9/9.5/index.html", "/settings.html"]) {
+    for (const p of [
+      "/index.html",
+      "/review.html",
+      "/courses/math105/index.html",
+      "/courses/math105/ch9/9.5/index.html",
+      "/courses/cs201/index.html",
+      "/courses/cs201/w1/1.2/index.html",
+      "/courses/cs201/w2/2.2/index.html",
+      "/courses/cs201/exam-w1w2.html",
+      "/settings.html",
+    ]) {
       await page.goto(`${baseUrl}${p}`, { waitUntil: "load" });
       const ok = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       check(engineName, ok, `手机端 390px 横向溢出: ${p}`);

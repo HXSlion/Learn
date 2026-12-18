@@ -10,8 +10,10 @@
 import { IC } from "../core/icons.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
+import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
+import { CODE_BLOCK_CSS, renderCodeLines } from "./code-block.mjs";
 
 const REL = "../../";
 
@@ -177,6 +179,48 @@ const EXAM_ARENA_CSS = `
 .ck-prog{height:10px;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:var(--lab-surface-2);margin-bottom:14px}
 .ck-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width 320ms var(--ease-spring)}
 
+/* ── 4. 站内手写代码与 Rubric 批改 ── */
+.ea-code-pre{
+  margin:0;padding:8px 0;text-align:left;overflow-x:auto;
+  font:600 12.5px/1.62 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);
+}
+.code-prob-list{display:flex;flex-direction:column;gap:18px}
+.code-prob{
+  border:2px solid var(--line);border-radius:16px;background:var(--lab-surface-2);
+  padding:16px 18px;display:flex;flex-direction:column;gap:12px;
+}
+.code-prob-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.code-prob-hd h3{margin:0;font:800 17px/1.3 var(--round);color:var(--ink)}
+.code-rubric{display:flex;gap:6px;flex-wrap:wrap}
+.code-rchip{
+  padding:3px 9px;border:1.5px solid var(--lab-border-soft);border-radius:999px;
+  background:var(--lab-surface);color:var(--ink2);font:700 11.5px var(--sans);
+}
+.code-ed{
+  width:100%;box-sizing:border-box;min-height:156px;resize:vertical;
+  padding:11px 13px;border:2px solid var(--line);border-radius:12px;
+  background:var(--bg);color:var(--ink);
+  font:600 13.5px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;
+}
+.code-ed:focus{outline:none;border-color:var(--accent)}
+.code-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.code-grade-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.code-st-btn{
+  padding:5px 10px;border:1.5px solid var(--line);border-radius:999px;
+  background:var(--lab-surface);color:var(--ink2);font:800 11.5px var(--sans);cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+}
+.code-st-btn:hover{background:var(--primary-bg);color:var(--ink)}
+.code-st-btn[data-cgrade="pit"].is-on{background:var(--xa-mark);color:#fff}
+.code-st-btn[data-cgrade="fuzzy"].is-on{background:var(--primary);color:#fff}
+.code-st-btn[data-cgrade="ok"].is-on{background:var(--accent);color:var(--on-accent)}
+.xa-night .code-st-btn[data-cgrade="ok"].is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
+.code-fold-box{
+  border:2px dashed var(--lab-border-soft);border-radius:12px;background:var(--lab-surface);
+  padding:12px 14px;font-size:13.5px;line-height:1.75;color:var(--ink);
+}
+.code-fold-box.is-ai{border-style:solid;border-color:var(--accent)}
+
 @media (max-width:860px){
   .buster-grid,.dt-wrap,.sprint-choices{grid-template-columns:minmax(0,1fr)}
 }
@@ -196,7 +240,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
           <h3>${esc(w.name)}</h3>
           ${w.href ? `<a class="wall-sec" href="${esc(w.href)}">§${esc(w.sec)} →</a>` : `<span class="wall-sec">§${esc(w.sec)}</span>`}
         </div>
-        <div class="wall-fx" data-part="formula">${K(w.fx || "")}</div>
+        <div class="wall-fx" data-part="formula">${w.code ? `<pre class="ea-code-pre"><code>${renderCodeLines(w.code, w.lang || "java")}</code></pre>` : K(w.fx || "")}</div>
         <div class="wall-pit" data-part="pit"><b>易错坑：</b>${rich(w.pit || "")}</div>
         <div class="wall-sig" data-part="sig"><b>识别信号：</b>${rich(w.sig || "")}</div>
       </article>`
@@ -207,7 +251,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   for (const [bk, list] of Object.entries(examData.busters || {})) {
     bustersCompiled[bk] = list.map((it) => ({
       title: rich(it.title || ""),
-      fx: K(it.fx || "", true),
+      fx: it.code ? `<pre class="ea-code-pre"><code>${renderCodeLines(it.code, it.lang || "java")}</code></pre>` : K(it.fx || "", true),
       desc: rich(it.desc || ""),
       diff: rich(it.diff || ""),
     }));
@@ -227,15 +271,72 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     };
   }
 
+  const sprintSec = Number(examData.sprintSec || 5);
   const sprintCompiled = (examData.sprint || []).map((q) => ({
     id: q.id,
     sec: q.sec,
     ansIdx: q.ansIdx,
-    html: K(q.tex || "", true),
+    promptHtml: q.prompt ? rich(q.prompt) : "",
+    html: q.code
+      ? `<pre class="ea-code-pre" style="max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0"><code>${renderCodeLines(q.code, q.lang || "java")}</code></pre>`
+      : K(q.tex || "", true),
     optsHtml: (q.opts || []).map((o) => rich(o)),
     ansHtml: rich((q.opts || [])[q.ansIdx] || ""),
     expHtml: rich(q.exp || ""),
   }));
+
+  const codingList = Array.isArray(examData.coding) ? examData.coding : [];
+  const hasCoding = codingList.length > 0;
+  const codingMeta = codingList.map((c, idx) => ({
+    id: c.id || `code-${idx + 1}`,
+    title: c.title || `实战题 ${idx + 1}`,
+    sec: c.sec || examData.id || "",
+    prompt: c.prompt || "",
+    starter: c.starter || "",
+    rubric: Array.isArray(c.rubric) ? c.rubric : [],
+    solution: c.solution || "",
+    complexity: c.complexity || "",
+  }));
+  const codingHtml = codingMeta
+    .map(
+      (c, idx) => `<article class="code-prob" data-cprob="${esc(c.id)}">
+        <div class="code-prob-hd">
+          <h3>${idx + 1}. ${esc(c.title)}</h3>
+          <span class="wall-sec">${esc(c.sec)}</span>
+        </div>
+        <div style="font-size:14px;line-height:1.8;color:var(--ink)">${rich(c.prompt)}</div>
+        ${
+          c.rubric.length
+            ? `<div class="code-rubric">${c.rubric.map((r) => `<span class="code-rchip">评分点：${esc(r)}</span>`).join("")}</div>`
+            : ""
+        }
+        <textarea class="code-ed" data-ced="${esc(c.id)}" spellcheck="false" aria-label="${esc(c.title)} 代码编辑框">${esc(c.starter)}</textarea>
+        <div class="code-acts">
+          <button type="button" class="lab-btn is-accent" data-c-judge="${esc(c.id)}">${IC("sparkles")} AI 按 Rubric 批改</button>
+          <button type="button" class="lab-btn is-ghost" data-c-sol-toggle="${esc(c.id)}">核对参考代码</button>
+          <button type="button" class="lab-btn is-ghost" data-c-reset="${esc(c.id)}">重置模板</button>
+          <div class="code-grade-bar" role="group" aria-label="记录本题掌握状态">
+            <button type="button" class="code-st-btn" data-press data-cid="${esc(c.id)}" data-cgrade="pit">✕ 卡死</button>
+            <button type="button" class="code-st-btn" data-press data-cid="${esc(c.id)}" data-cgrade="fuzzy">△ 看提示</button>
+            <button type="button" class="code-st-btn" data-press data-cid="${esc(c.id)}" data-cgrade="ok">✓ 独立写通</button>
+          </div>
+        </div>
+        <div class="smooth-fold" data-c-ai-fold="${esc(c.id)}">
+          <div class="smooth-fold-in">
+            <div class="code-fold-box is-ai" data-c-ai-body="${esc(c.id)}"></div>
+          </div>
+        </div>
+        <div class="smooth-fold" data-c-sol-fold="${esc(c.id)}">
+          <div class="smooth-fold-in">
+            <div class="code-fold-box">
+              <pre class="ea-code-pre"><code>${renderCodeLines(c.solution, "java")}</code></pre>
+              ${c.complexity ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--lab-border-soft);font-size:13px;color:var(--ink2)"><b>复杂度与要点：</b>${rich(c.complexity)}</div>` : ""}
+            </div>
+          </div>
+        </div>
+      </article>`
+    )
+    .join("");
 
   const weakSeedCompiled = (examData.defaultWeak || []).map((w) => ({
     id: w.id,
@@ -399,9 +500,10 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   document.getElementById("go-redrill").addEventListener("click",function(){switchPane("p-sprint");startSprint();});
   renderWeak();
 
-  /* ── 5 秒闪电判型冲刺 ── */
+  /* ── 闪电判型冲刺 ── */
   var Q=${JSON.stringify(sprintCompiled).replace(/</g, "\\u003c")};
-  var qIdx=0, streak=0, okCnt=0, timer=null, leftMs=5000, locked=true;
+  var SPRINT_MS=${sprintSec * 1000};
+  var qIdx=0, streak=0, okCnt=0, timer=null, leftMs=SPRINT_MS, locked=true;
   var stageEl=document.getElementById("sp-stage");
   var chEl=document.getElementById("sp-choices");
   var fbEl=document.getElementById("sp-fb");
@@ -444,17 +546,17 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     var item=Q[qIdx];
     locked=false;
     document.getElementById("sp-idx").textContent=(qIdx+1)+" / "+Q.length;
-    stageEl.innerHTML='<div class="sprint-tag">识别第一招 · '+item.sec+' 考点</div>'+item.html;
+    stageEl.innerHTML='<div class="sprint-tag">'+(item.promptHtml || ('识别第一招 · '+item.sec+' 考点'))+'</div>'+item.html;
     fbEl.classList.remove("on");
     chEl.innerHTML=item.optsHtml.map(function(o,idx){
-      return '<button type="button" class="sprint-btn" data-opt="'+idx+'">'+o+'</button>';
+      return '<button type="button" class="sprint-btn" data-press data-opt="'+idx+'">'+o+'</button>';
     }).join("");
-    leftMs=5000;fillEl.style.width="100%";barEl.classList.remove("is-hot");
+    leftMs=SPRINT_MS;fillEl.style.width="100%";barEl.classList.remove("is-hot");
     clearInterval(timer);
     timer=setInterval(function(){
       leftMs-=100;
-      fillEl.style.width=Math.max(0,leftMs/5000*100)+"%";
-      barEl.classList.toggle("is-hot",leftMs<=1800);
+      fillEl.style.width=Math.max(0,leftMs/SPRINT_MS*100)+"%";
+      barEl.classList.toggle("is-hot",leftMs<=Math.max(1800,SPRINT_MS*0.3));
       if(leftMs<=0){clearInterval(timer);if(!locked) finishQuestion(null,item,true);}
     },100);
   }
@@ -529,6 +631,134 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     }
   });
   syncCk(null);
+
+  /* ── 站内写码与 BYOK Rubric 批改 ── */
+  var CODING=${JSON.stringify(codingMeta).replace(/</g, "\\u003c")};
+  var CODING_BY_ID={};
+  CODING.forEach(function(c){CODING_BY_ID[c.id]=c;});
+  var CODE_DRAFT_KEY="learn.exam.code.${esc(examData.id || "ch7")}";
+  var codeDrafts={};
+  try{codeDrafts=JSON.parse(localStorage.getItem(CODE_DRAFT_KEY)||"{}")||{};}catch(e){}
+  function saveDrafts(){try{localStorage.setItem(CODE_DRAFT_KEY,JSON.stringify(codeDrafts));}catch(e){}}
+  function escTxt(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+  document.querySelectorAll("[data-ced]").forEach(function(ta){
+    var cid=ta.getAttribute("data-ced");
+    if(typeof codeDrafts[cid]==="string") ta.value=codeDrafts[cid];
+    ta.addEventListener("input",function(){codeDrafts[cid]=ta.value;saveDrafts();});
+    ta.addEventListener("keydown",function(e){
+      if(e.key==="Tab"){
+        e.preventDefault();
+        var s=ta.selectionStart, end=ta.selectionEnd;
+        ta.value=ta.value.slice(0,s)+"  "+ta.value.slice(end);
+        ta.selectionStart=ta.selectionEnd=s+2;
+        codeDrafts[cid]=ta.value;saveDrafts();
+      }
+    });
+  });
+
+  function syncCodingStamps(){
+    if(!window.LearnStore || !window.LearnStore.getLedger) return;
+    var map=window.LearnStore.getLedger();
+    CODING.forEach(function(c){
+      var k=${JSON.stringify(`${course.id}/exam-${examData.id || "ch7"}::`)}+c.id;
+      var st=(map[k]&&map[k].state)||"none";
+      document.querySelectorAll('[data-cid="'+c.id+'"]').forEach(function(b){
+        b.classList.toggle("is-on",b.getAttribute("data-cgrade")===st);
+      });
+    });
+  }
+  syncCodingStamps();
+
+  var codingPane=document.getElementById("p-coding");
+  if(codingPane){
+    codingPane.addEventListener("click",function(e){
+      var solBtn=e.target.closest&&e.target.closest("[data-c-sol-toggle]");
+      if(solBtn){
+        var cid=solBtn.getAttribute("data-c-sol-toggle");
+        var fold=document.querySelector('[data-c-sol-fold="'+cid+'"]');
+        if(fold){
+          var on=fold.classList.toggle("is-open");
+          solBtn.textContent=on?"收起参考代码":"核对参考代码";
+        }
+        return;
+      }
+      var rstBtn=e.target.closest&&e.target.closest("[data-c-reset]");
+      if(rstBtn){
+        var cid=rstBtn.getAttribute("data-c-reset");
+        var ta=document.querySelector('[data-ced="'+cid+'"]');
+        var meta=CODING_BY_ID[cid];
+        if(ta && meta){
+          ta.value=meta.starter||"";
+          delete codeDrafts[cid];saveDrafts();
+          if(window.__learnToast) window.__learnToast("已重置为起始模板");
+        }
+        return;
+      }
+      var gBtn=e.target.closest&&e.target.closest("[data-cgrade]");
+      if(gBtn && window.LearnStore && window.LearnStore.upsertLedger){
+        var cid=gBtn.getAttribute("data-cid");
+        var st=gBtn.getAttribute("data-cgrade");
+        var meta=CODING_BY_ID[cid];
+        var rect=gBtn.getBoundingClientRect();
+        if(meta){
+          var secNum=String(meta.sec||"").replace(/^§/,"").trim();
+          window.LearnStore.upsertLedger({
+            key:${JSON.stringify(`${course.id}/exam-${examData.id || "ch7"}::`)}+cid,
+            courseId:${JSON.stringify(course.id)},
+            courseTitle:${JSON.stringify(course.title)},
+            secId:secNum||${JSON.stringify(examData.id || "ch7")},
+            secTitle:meta.sec+" "+meta.title,
+            skillId:${JSON.stringify(course.id)}+"/"+(secNum||"exam"),
+            skillTitle:meta.sec+" · "+meta.title,
+            href:${JSON.stringify(`courses/${course.id}/exam-${examData.id || "ch7"}.html#p-coding`)},
+            kind:"problem",
+            qPlain:meta.title+"："+meta.prompt,
+            state:st,
+            errorTag:st==="ok"?"":"logic",
+            keepSchedule:false
+          });
+          syncCodingStamps();
+          if(st==="ok" && window.__labBurst) window.__labBurst(rect.left+rect.width/2,rect.top+rect.height/2);
+          if(window.__learnToast) window.__learnToast("已同步至双轨复盘台");
+        }
+        return;
+      }
+      var jBtn=e.target.closest&&e.target.closest("[data-c-judge]");
+      if(jBtn){
+        var cid=jBtn.getAttribute("data-c-judge");
+        var meta=CODING_BY_ID[cid];
+        var ta=document.querySelector('[data-ced="'+cid+'"]');
+        var fold=document.querySelector('[data-c-ai-fold="'+cid+'"]');
+        var body=document.querySelector('[data-c-ai-body="'+cid+'"]');
+        if(!meta || !ta) return;
+        var userCode=ta.value||"";
+        var prompt=[
+          "请按以下大学 CS 闭卷 Rubric 严格批改我的 Java 代码：",
+          "- 题目："+meta.title+"\\n"+meta.prompt,
+          "- 评分点："+(meta.rubric||[]).join("；"),
+          "- 我的代码：\\n\\u0060\\u0060\\u0060java\\n"+userCode+"\\n\\u0060\\u0060\\u0060",
+          "- 请按「1. 正确性与语法问题 2. 边界/空值/引用陷阱 3. 时间与空间复杂度 4. 最小修改建议」四点简明点评，满分 10 分给分。"
+        ].join("\\n");
+        if(window.LearnAI && window.LearnAI.isReady && window.LearnAI.isReady()){
+          if(body) body.innerHTML='<span style="color:var(--ink2)">正在按 Rubric 逐项核查边界与复杂度…</span>';
+          if(fold) fold.classList.add("is-open");
+          window.LearnAI.chat([
+            {role:"system",content:"你是严谨的 Java 与数据结构课程助教，专门帮学生发现语法、空指针、引用与边界 Bug。"},
+            {role:"user",content:prompt}
+          ],{maxTokens:680,temperature:0.2}).then(function(r){
+            if(body) body.innerHTML='<div style="white-space:pre-wrap">'+escTxt(r.text)+'</div>';
+          }).catch(function(err){
+            if(body) body.innerHTML='<span style="color:var(--xa-mark)">批改失败：'+escTxt((err&&err.message)||"请求异常")+'</span>';
+          });
+        }else{
+          if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(prompt).catch(function(){});
+          if(window.__learnToast) window.__learnToast("未开启 BYOK：已复制 Rubric 批改提示词，粘贴给任意 AI 即可");
+        }
+      }
+    });
+  }
+  if(location.hash==="#p-coding" && codingPane) switchPane("p-coding");
 })();
 `;
 
@@ -540,6 +770,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
+<style>${CODE_BLOCK_CSS}</style>
 <style>${EXAM_ARENA_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
@@ -555,10 +786,11 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
   </header>
 
   <div class="arena-nav-bar">
-    <div class="arena-tabs" id="arena-tabs" data-slide-group role="tablist" aria-label="考前冲刺三阶段">
-      <button type="button" class="is-on" data-pane="p-wall" role="tab" aria-selected="true">1. 整章速览与易混拆雷</button>
-      <button type="button" data-pane="p-sprint" role="tab" aria-selected="false">2. 决策树与 5 秒判型</button>
-      <button type="button" data-pane="p-check" role="tab" aria-selected="false">3. 考前安检与薄弱闭环 <span class="arena-badge" id="weak-badge">0</span></button>
+    <div class="arena-tabs" id="arena-tabs" data-slide-group data-slide-clip role="tablist" aria-label="考前冲刺阶段">
+      <button type="button" class="is-on" data-pane="p-wall" role="tab" aria-selected="true">1. 速览与易混拆雷</button>
+      <button type="button" data-pane="p-sprint" role="tab" aria-selected="false">2. 诊断树与 ${sprintSec} 秒判型</button>
+      ${hasCoding ? `<button type="button" data-pane="p-coding" role="tab" aria-selected="false">3. 站内写码与批改 (${codingMeta.length})</button>` : ""}
+      <button type="button" data-pane="p-check" role="tab" aria-selected="false">${hasCoding ? "4" : "3"}. 考前安检与薄弱闭环 <span class="arena-badge" id="weak-badge">0</span></button>
     </div>
     <a class="lab-btn is-ghost" href="index.html" style="padding:6px 12px;font-size:12.5px">← 回课程主页</a>
   </div>
@@ -571,9 +803,9 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
           <div class="lbl" style="margin-bottom:2px">${esc(examData.wallKicker || "整章一页通览")}</div>
           <h2>${esc(examData.wallTitle || "整章高频公式、考场坑与识别信号墙")}</h2>
         </div>
-        <div class="wall-seg" id="wall-seg" data-slide-group>
+        <div class="wall-seg" id="wall-seg" data-slide-group data-slide-clip>
           <button type="button" class="is-on" data-wf="all">全部维度</button>
-          <button type="button" data-wf="formula">只看核心公式</button>
+          <button type="button" data-wf="formula">${esc(examData.wallFormulaLabel || "只看核心公式")}</button>
           <button type="button" data-wf="pit">只看高频坑</button>
           <button type="button" data-wf="sig">只看识别信号</button>
         </div>
@@ -585,9 +817,9 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       <div class="ar-sec-hd">
         <div>
           <div class="lbl" style="margin-bottom:2px">易混题型同屏对照</div>
-          <h2>最容易在考场看走眼的「三胞胎」同屏拆雷</h2>
+          <h2>${esc(examData.busterTitle || "最容易在考场看走眼的「三胞胎」同屏拆雷")}</h2>
         </div>
-        <div class="wall-seg" id="buster-seg" data-slide-group>${busterTabs}</div>
+        <div class="wall-seg" id="buster-seg" data-slide-group data-slide-clip>${busterTabs}</div>
       </div>
       <div class="buster-grid" id="buster-grid"></div>
     </section>
@@ -599,7 +831,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       <div class="ar-sec-hd">
         <div>
           <div class="lbl" style="margin-bottom:2px">两步交互式诊断树</div>
-          <h2>卡壳时先走 2 步诊断：我该拿这道积分怎么办？</h2>
+          <h2>${esc(examData.dtTitle || "卡壳时先走 2 步诊断：我该拿这道积分怎么办？")}</h2>
         </div>
         <button type="button" class="lab-btn is-ghost" id="dt-reset">↺ 重新诊断</button>
       </div>
@@ -618,8 +850,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
     <section class="ar-sec">
       <div class="sprint-head">
         <div>
-          <div class="lbl" style="margin-bottom:2px">5 秒闪电判型 · 错题自动加入薄弱清单</div>
-          <h2 style="margin:0;font-size:20px">5 秒闪电判型冲刺（${sprintCompiled.length} 题混考）</h2>
+          <div class="lbl" style="margin-bottom:2px">${sprintSec} 秒闪电判型 · 错题自动加入薄弱清单</div>
+          <h2 style="margin:0;font-size:20px">${sprintSec} 秒闪电判型冲刺（${sprintCompiled.length} 题混考）</h2>
         </div>
         <div class="sprint-stats">
           <span>进度 <b id="sp-idx">1 / ${sprintCompiled.length}</b></span>
@@ -630,13 +862,31 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       </div>
       <div class="sprint-bar" id="sp-bar"><i id="sp-fill"></i></div>
       <div class="sprint-stage" id="sp-stage">
-        <div class="sprint-tag">准备就绪 · 点击「开始计时」进入 5 秒倒数判型</div>
-        <div style="font-size:14.5px;color:var(--ink2)">答错或超时的题目会自动写入「3. 考前安检与薄弱闭环」。</div>
+        <div class="sprint-tag">准备就绪 · 点击「开始计时」进入 ${sprintSec} 秒倒数判型</div>
+        <div style="font-size:14.5px;color:var(--ink2)">答错或超时的题目会自动写入薄弱闭环与双轨复盘台。</div>
       </div>
       <div class="sprint-choices" id="sp-choices"></div>
       <div class="sprint-fb" id="sp-fb"></div>
     </section>
   </div>
+
+  ${
+    hasCoding
+      ? `<!-- PANE CODING -->
+  <div class="arena-pane" id="p-coding">
+    <section class="ar-sec">
+      <div class="ar-sec-hd">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">闭卷手写代码训练 · 自动本地保存草稿</div>
+          <h2>站内写码实战与 Rubric 批改</h2>
+        </div>
+        <a class="lab-btn is-ghost" href="${REL}settings.html#ai" style="padding:5px 11px;font-size:12px">配置 BYOK 直连判分 →</a>
+      </div>
+      <div class="code-prob-list">${codingHtml}</div>
+    </section>
+  </div>`
+      : ""
+  }
 
   <!-- PANE 3 -->
   <div class="arena-pane" id="p-check">
@@ -671,6 +921,7 @@ ${siteSearchMount(REL)}
 ${probesHtml}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>
+<script>${AI_CLIENT_RUNTIME_JS}</script>
 <script>${examJs}</script>
 </body></html>`;
 }
