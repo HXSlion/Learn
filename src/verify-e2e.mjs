@@ -498,7 +498,7 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, csTraceCodeOk, "CS 201 §1.2 代码双语切换、单步内存盲推或代码例题异常");
 
-    await page.goto(`${baseUrl}/courses/cs201/w2/2.2/index.html`, { waitUntil: "load" });
+    await page.goto(`${baseUrl}/courses/cs201/w2/2.3/index.html`, { waitUntil: "load" });
     const csDiagOk = await page.evaluate(() => {
       const node = document.querySelector('[data-dg-node="dog"]');
       if (!node) return false;
@@ -508,7 +508,7 @@ async function runEngineSuite(engineName) {
       const noSquareOutline = getComputedStyle(node).outlineStyle === "none";
       return hasRoundRing && noSquareOutline && node.classList.contains("is-on") && !!document.querySelector("[data-dg-fold].smooth-fold.is-open");
     });
-    check(engineName, csDiagOk, "CS 201 §2.2 声明式结构关系图圆角聚焦环或折展异常");
+    check(engineName, csDiagOk, "CS 201 §2.3 声明式结构关系图圆角聚焦环或折展异常");
 
     await page.goto(`${baseUrl}/courses/cs201/exam-w1w2.html`, { waitUntil: "load" });
     const csExamOk = await page.evaluate(() => {
@@ -775,8 +775,20 @@ async function runEngineSuite(engineName) {
       "/settings.html",
     ]) {
       await page.goto(`${baseUrl}${p}`, { waitUntil: "load" });
-      const ok = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-      check(engineName, ok, `手机端 390px 横向溢出: ${p}`);
+      const ov = await page.evaluate(() => {
+        const sw = document.documentElement.scrollWidth;
+        const iw = window.innerWidth;
+        if (sw <= iw) return { ok: true };
+        const culprits = [];
+        document.querySelectorAll("body *").forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && r.right > iw + 1) {
+            culprits.push(`${el.tagName.toLowerCase()}.${String(el.className || "").trim().replace(/\s+/g, ".")}[r=${Math.round(r.right)}]`);
+          }
+        });
+        return { ok: false, info: `sw=${sw}>iw=${iw} ${culprits.slice(0, 4).join(", ")}` };
+      });
+      check(engineName, ov.ok, `手机端 390px 横向溢出: ${p}${ov.info ? " (" + ov.info + ")" : ""}`);
     }
 
     // 设置页 12 套新主题切换校验（白昼晴空雾蓝 + 夜读松林苔夜，轮询等待 View Transition 异步落位防慢机抖动）

@@ -65,15 +65,15 @@ export const LIVING_FIGURES_CSS = `
 .fig-warn-note.is-hot{border-color:var(--xa-mark);background:var(--primary-bg);color:var(--xa-mark)}
 .xa-night .fig-warn-note.is-hot{background:rgba(246,193,119,.12);color:#F6C177}
 
-.fig-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.fig-kpi-box{background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
+.fig-kpi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.fig-kpi-box{min-width:0;overflow-wrap:anywhere;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
 .fig-kpi-box small{display:block;font:700 11px var(--sans);color:var(--ink2);margin-bottom:2px}
 .fig-kpi-box b{font:800 15px/1.2 var(--round);color:var(--ink);font-variant-numeric:tabular-nums}
 .fig-kpi-box.is-err b{color:var(--xa-mark)}
 .fig-kpi-box.is-ok b{color:var(--accent)}
 
 .fig-seg{
-  display:inline-flex;padding:3px;gap:2px;flex-wrap:wrap;overflow:hidden;
+  display:inline-flex;padding:3px;gap:2px;flex-wrap:wrap;overflow:hidden;max-width:100%;
   border:2px solid var(--line);border-radius:12px;
   background:var(--lab-surface-2);box-shadow:2px 2px 0 var(--line);
   --thumb-bg:var(--accent);--thumb-r:8px;

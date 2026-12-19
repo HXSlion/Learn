@@ -16,6 +16,7 @@ export const SCAFFOLD_CSS = `
 .scaf-stem{
   background:var(--lab-surface-2);border:2px dashed var(--line);border-radius:var(--r);
   padding:15px 18px;font-size:1.02em;line-height:2.25;margin-bottom:14px;
+  max-width:100%;overflow-x:auto;
 }
 .scaf-code{
   margin:10px 0 0;border:1.5px solid var(--line);border-radius:10px;
