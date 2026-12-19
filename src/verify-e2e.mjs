@@ -792,8 +792,12 @@ async function runEngineSuite(engineName) {
         };
         document.querySelectorAll("body *").forEach((el) => {
           const r = el.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0 && r.right > iw + 1 && !isClipped(el)) {
-            culprits.push(`${el.tagName.toLowerCase()}.${String(el.className || "").trim().replace(/\s+/g, ".")}[r=${Math.round(r.right)}]`);
+          if (r.width > 0 && r.height > 0 && !isClipped(el)) {
+            if (r.right > iw + 1) {
+              culprits.push(`${el.tagName.toLowerCase()}.${String(el.className || "").trim().replace(/\s+/g, ".")}[r=${Math.round(r.right)}]`);
+            } else if (el.scrollWidth > el.clientWidth + 2 && r.left + el.scrollWidth > iw + 1) {
+              culprits.push(`${el.tagName.toLowerCase()}.${String(el.className || "").trim().replace(/\s+/g, ".")}[sw=${el.scrollWidth}>cw=${el.clientWidth}]`);
+            }
           }
         });
         return { ok: false, info: `sw=${sw}>iw=${iw} ${culprits.slice(0, 6).join(", ")}` };
