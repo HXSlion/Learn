@@ -522,8 +522,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}` })}
     <div class="en xa-latin">${section.id} · ${m.titleEn}</div>
     <p class="dek">${rich(m.dek)}</p>
     <div class="meta">
-      <span class="pill hi">${m.minutes} 分钟</span>
-      <span class="pill">${m.drills} 道自测</span>
+      <span class="pill hi">${m.minutes ?? section.minutes ?? 60} 分钟</span>
+      <span class="pill">${m.drills ?? section.drills ?? totalDrills} 道自测</span>
       ${m.prereq ? `<span class="pill">前置：${m.prereq.replace("§", "")}</span>` : ""}
     </div>
     ${mobStageBar}

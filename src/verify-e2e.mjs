@@ -702,7 +702,8 @@ async function runEngineSuite(engineName) {
       const toggled = !!(parts[2] && parts[2].classList.contains("is-on") && notes[2] && notes[2].classList.contains("is-on"));
       const eqDisplays = [].slice.call(document.querySelectorAll(".fx.xa-eq > .katex-display"));
       const noScroll = eqDisplays.length >= 2 && eqDisplays.every((el) => el.scrollWidth <= el.clientWidth + 2);
-      return filled && toggled && noScroll;
+      const noUndefMeta = !(document.querySelector(".meta") && document.querySelector(".meta").textContent.includes("undefined"));
+      return filled && toggled && noScroll && noUndefMeta;
     });
     check(engineName, m206CltAnatOk, "MATH 206 §4.2 CLT 公式解剖零件或桌面公式零横滚校验失败");
 
@@ -780,13 +781,22 @@ async function runEngineSuite(engineName) {
         const iw = window.innerWidth;
         if (sw <= iw) return { ok: true };
         const culprits = [];
+        const isClipped = (el) => {
+          let cur = el.parentElement;
+          while (cur && cur !== document.body && cur !== document.documentElement) {
+            const ox = getComputedStyle(cur).overflowX;
+            if (ox === "auto" || ox === "scroll" || ox === "hidden" || ox === "clip") return true;
+            cur = cur.parentElement;
+          }
+          return false;
+        };
         document.querySelectorAll("body *").forEach((el) => {
           const r = el.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0 && r.right > iw + 1) {
+          if (r.width > 0 && r.height > 0 && r.right > iw + 1 && !isClipped(el)) {
             culprits.push(`${el.tagName.toLowerCase()}.${String(el.className || "").trim().replace(/\s+/g, ".")}[r=${Math.round(r.right)}]`);
           }
         });
-        return { ok: false, info: `sw=${sw}>iw=${iw} ${culprits.slice(0, 4).join(", ")}` };
+        return { ok: false, info: `sw=${sw}>iw=${iw} ${culprits.slice(0, 6).join(", ")}` };
       });
       check(engineName, ov.ok, `手机端 390px 横向溢出: ${p}${ov.info ? " (" + ov.info + ")" : ""}`);
     }
