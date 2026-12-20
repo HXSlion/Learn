@@ -234,6 +234,36 @@ export function extractFlashcards(content, { K, rich, hrich }) {
           ans: rich(it.def) + (it.warn ? `<p style="margin:6px 0 0;color:var(--xa-mark)">前提/易坑：${rich(it.warn)}</p>` : ""),
         });
       });
+    } else if (b.type === "narrative") {
+      (b.paragraphs || []).forEach((p) => {
+        (p.glosses || []).forEach((g) => {
+          if (!g || !g.label || !g.body) return;
+          cards.push({
+            tag: "关键概念",
+            title: hrich(g.prompt || `解释：${g.label}`),
+            ans: rich(g.body),
+          });
+        });
+      });
+    } else if (b.type === "premiseTest" && Array.isArray(b.axioms)) {
+      b.axioms.forEach((ax) => {
+        cards.push({
+          tag: "公理与前提",
+          title: hrich(`${ax.en}（${ax.zh}）的内容是什么？`),
+          ans: (ax.math ? `<div style="margin:6px 0;text-align:center">${K(ax.math, true)}</div>` : "") + rich(ax.desc || ""),
+        });
+      });
+    } else if (b.type === "redPen") {
+      (b.lines || [])
+        .filter((l) => l && l.bug)
+        .slice(0, 4)
+        .forEach((l, idx) => {
+          cards.push({
+            tag: `易错批改 ${idx + 1}`,
+            title: rich(l.bug.prompt),
+            ans: `<p style="margin:0 0 6px"><strong>订正：</strong>${rich(l.bug.fix)}</p><p style="margin:0">${rich(l.bug.note || "")}</p>`,
+          });
+        });
     } else if (b.type === "drill") {
       (b.items || []).slice(0, 4).forEach((it, idx) => {
         cards.push({
@@ -298,6 +328,44 @@ export function renderA4Sheet(course, chapter, section, content, { K, rich, hric
         `<div class="a4-block"><b>${hrich(b.title || b.label || "关键代码模板")}</b><pre style="margin:4px 0 0;padding:5px 7px;border:1px solid #bbb;border-radius:5px;font:600 10px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;background:#fafafa;color:#111">${safeCode}</pre></div>`,
         80 + Math.min(240, safeCode.length * 0.6)
       );
+    } else if (b.type === "narrative") {
+      const glosses = (b.paragraphs || []).flatMap((p) => p.glosses || []);
+      if (glosses.length) {
+        pushBlock(
+          `<div class="a4-block"><b>${hrich(b.title || b.label || "核心概念")}</b><ul>` +
+            glosses.map((g) => `<li><b>${hrich(g.label)}</b>：${rich(g.body)}</li>`).join("") +
+            `</ul></div>`,
+          65 + glosses.reduce((a, g) => a + 36 + textLen(g.label) + textLen(g.body), 0)
+        );
+      }
+    } else if (b.type === "premiseTest") {
+      const rows = (b.axioms || []).map((ax) => `<li><b>${hrich(ax.en)}（${hrich(ax.zh)}）</b>：${ax.math ? K(ax.math, false) + " · " : ""}${rich(ax.desc || "")}</li>`);
+      if (rows.length) {
+        pushBlock(
+          `<div class="a4-block"><b>${hrich(b.title || b.label || "核心公理与前提")}</b><ul>${rows.join("")}</ul></div>`,
+          70 + rows.length * 60
+        );
+      }
+    } else if (b.type === "proofSteps") {
+      const rows = b.steps || [];
+      if (rows.length) {
+        pushBlock(
+          `<div class="a4-block"><b>${hrich(b.title || "英文证明示范")}</b><ul>` +
+            rows.map((st) => `<li><b>${hrich(st.step)}</b>：${rich(st.text)} <i>[${hrich(st.tag)}]</i></li>`).join("") +
+            `</ul></div>`,
+          70 + rows.length * 55
+        );
+      }
+    } else if (b.type === "redPen") {
+      const bugs = (b.lines || []).filter((l) => l && l.bug);
+      if (bugs.length) {
+        pushBlock(
+          `<div class="a4-block"><b>批改找错对照 · ${hrich(b.docTitle || "")}</b><ul>` +
+            bugs.map((l) => `<li><b>错：</b>${rich(l.code)} → <b>改：</b>${rich(l.bug.fix)}（${rich(l.bug.note || "")}）</li>`).join("") +
+            `</ul></div>`,
+          75 + bugs.reduce((a, l) => a + 45 + textLen(l.code) + textLen(l.bug.fix), 0)
+        );
+      }
     } else if (b.type === "recap") {
       const rows = b.items || [];
       pushBlock(

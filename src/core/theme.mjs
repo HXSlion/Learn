@@ -24,7 +24,10 @@ ${STORE_RUNTIME_JS}
   var READ_KEY="learn-reading";
   var PALS=${JSON.stringify(EYE_PALETTES)};
 
-  function findPal(id){return PALS.find(function(p){return p.id===id;})||PALS[0];}
+  function findPal(id){
+    var aliased=id==="ayu-mirage"?"oled-obsidian":(id==="one-dark"?"github-dark":id);
+    return PALS.find(function(p){return p.id===aliased;})||PALS[0];
+  }
   function getDayPal(){
     try{var s=localStorage.getItem(DAY_KEY);if(s && findPal(s).mode==="day") return s;}catch(e){}
     return "paper";

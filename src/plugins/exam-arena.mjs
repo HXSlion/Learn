@@ -213,7 +213,7 @@ const EXAM_ARENA_CSS = `
 }
 .code-st-btn:hover{background:var(--primary-bg);color:var(--ink)}
 .code-st-btn[data-cgrade="pit"].is-on{background:var(--xa-mark);color:#fff}
-.code-st-btn[data-cgrade="fuzzy"].is-on{background:var(--primary);color:#fff}
+.code-st-btn[data-cgrade="fuzzy"].is-on{background:var(--primary);color:var(--on-primary,#fff)}
 .code-st-btn[data-cgrade="ok"].is-on{background:var(--accent);color:var(--on-accent)}
 .xa-night .code-st-btn[data-cgrade="ok"].is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
 .code-fold-box{

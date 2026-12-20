@@ -70,7 +70,7 @@ export const DRILL_STAMPS_CSS = `
 }
 .stamp-btn:hover{transform:translateY(-1.5px);color:var(--ink);box-shadow:0 2px 0 var(--line)}
 .stamp-btn[data-val="ok"].is-on{background:var(--accent);color:var(--on-accent)}
-.stamp-btn[data-val="fuzzy"].is-on{background:var(--primary);color:#fff}
+.stamp-btn[data-val="fuzzy"].is-on{background:var(--primary);color:var(--on-primary,#fff)}
 .stamp-btn[data-val="pit"].is-on{background:var(--xa-mark);color:#fff}
 .xa-night .stamp-btn[data-val="ok"].is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
 .xa-night .stamp-btn[data-val="pit"].is-on{background:#C87D28;color:#12101A}

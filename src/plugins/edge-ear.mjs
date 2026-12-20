@@ -39,7 +39,7 @@ export const EDGE_EAR_CSS = `
 .ear-star-pill{
   position:absolute;left:22px;top:-13px;z-index:4;
   padding:2px 10px;border:2px solid var(--line);border-radius:999px;
-  background:var(--primary);color:#fff;font:800 11.5px/1.3 var(--sans);
+  background:var(--primary);color:var(--on-primary,#fff);font:800 11.5px/1.3 var(--sans);
   box-shadow:2px 2px 0 var(--line);
   opacity:0;transform:scale(.6) translateY(6px);pointer-events:none;
   transition:opacity 180ms var(--ease-out),transform var(--dur-spring) var(--ease-bounce);
@@ -60,8 +60,69 @@ export const EDGE_EAR_CSS = `
 .xa-night .ear-trigger{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
 .ear-trigger:hover{transform:translateX(3px);box-shadow:4px 2.5px 0 var(--line)}
 .ear-trigger[aria-expanded="true"]{
-  background:var(--primary);border-color:var(--line);color:#fff;transform:translateX(2px) scaleY(1.03);
+  background:var(--primary);border-color:var(--line);color:var(--on-primary,#fff);transform:translateX(2px) scaleY(1.03);
 }
+
+/* 开放叙事专用：极轻「⋯」圆点触发器（平时隐身低打扰，悬停/点击顺滑展开，绝不外挂凸耳） */
+.ear-trigger.is-quiet-dot{
+  right:12px;top:12px;width:28px;height:28px;border-radius:999px;
+  flex-direction:row;gap:0;box-shadow:none;
+  border:1px solid transparent;background:transparent;color:var(--ink2);
+  font:800 15px/1 var(--sans);letter-spacing:.04em;
+  opacity:.36;
+  transition:opacity var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out),transform var(--dur-spring) var(--ease-spring);
+}
+.ear-host:hover > .ear-trigger.is-quiet-dot,
+.ear-host:focus-within > .ear-trigger.is-quiet-dot,
+.ear-trigger.is-quiet-dot:hover,
+.ear-trigger.is-quiet-dot[aria-expanded="true"],
+.ear-trigger.is-quiet-dot.has-state{opacity:1}
+.ear-trigger.is-quiet-dot:hover{
+  transform:scale(1.06);background:var(--lab-surface-2);border-color:var(--lab-border-soft);color:var(--ink);box-shadow:none;
+}
+.ear-trigger.is-quiet-dot[aria-expanded="true"]{
+  transform:scale(1.02);background:var(--accent-soft);border-color:var(--accent);color:var(--accent);box-shadow:none;
+}
+.xa-night .ear-trigger.is-quiet-dot[aria-expanded="true"]{
+  background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent);
+}
+.ear-dot-ind{
+  position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;
+  background:var(--primary);opacity:0;transform:scale(.4);pointer-events:none;
+  transition:opacity var(--dur-fast),transform var(--dur-spring) var(--ease-bounce);
+}
+.ear-trigger.is-quiet-dot.has-state .ear-dot-ind{opacity:1;transform:scale(1)}
+.on-sec.ear-host > .ear-trigger.is-quiet-dot{top:2px;right:0}
+.on-premise-wrap.ear-host{padding-top:30px}
+.on-premise-wrap.ear-host > .ear-trigger.is-quiet-dot{top:0;right:2px}
+.card.recap .ear-trigger.is-quiet-dot,
+.tip .ear-trigger.is-quiet-dot{color:rgba(255,255,255,.78)}
+.card.recap .ear-trigger.is-quiet-dot:hover,
+.tip .ear-trigger.is-quiet-dot:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff}
+.card.recap .ear-trigger.is-quiet-dot[aria-expanded="true"],
+.tip .ear-trigger.is-quiet-dot[aria-expanded="true"]{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.6);color:#fff}
+.ear-host.is-quiet-host > .ear-star-pill{
+  position:static;display:none;margin-bottom:8px;width:fit-content;
+  box-shadow:none;border-width:1.5px;font-size:11px;padding:2px 9px;opacity:1;transform:none;
+}
+.ear-host.is-quiet-host.is-starred > .ear-star-pill{display:inline-flex}
+.ear-host.is-quiet-host > .ear-drawer-fold{padding-right:38px}
+.ear-host.is-quiet-host > .ear-drawer-fold.is-open{margin:0 0 10px}
+.on-sec.ear-host > .ear-drawer-fold.is-open{margin:0 0 10px}
+.on-premise-wrap.ear-host > .ear-drawer-fold.is-open{margin:0 0 10px}
+.ear-host.is-quiet-host .ear-drawer{
+  background:transparent;border:0;padding:2px 0;gap:7px;
+}
+.ear-host.is-quiet-host .ear-drawer .ear-act{
+  border-width:1.5px;border-color:var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--ink);box-shadow:none;padding:5px 11px;font-size:12px;
+}
+.ear-host.is-quiet-host .ear-drawer .ear-act:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.xa-night .ear-host.is-quiet-host .ear-drawer .ear-act:hover{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
+.card.recap.is-quiet-host .ear-drawer,
+.tip.is-quiet-host .ear-drawer{background:transparent;border:0;padding:2px 0}
+.card.recap.is-quiet-host .ear-drawer .ear-act,
+.tip.is-quiet-host .ear-drawer .ear-act{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:var(--on-accent)}
 
 /* 卡内零裁切弹浮动作条（空间平滑让位，本体从纸耳方向完整弹出，绝不腰斩） */
 .ear-drawer-fold{margin:0}
@@ -102,7 +163,7 @@ export const EDGE_EAR_CSS = `
 .card.recap .ear-drawer .ear-act.is-on{
   background:var(--primary);
   border-color:rgba(255,255,255,.55);
-  color:#fff;
+  color:var(--on-primary,#fff);
 }
 .ear-drawer .ear-act{
   display:inline-flex;align-items:center;gap:5px;padding:6px 11px;
@@ -117,7 +178,7 @@ export const EDGE_EAR_CSS = `
 .ear-drawer-fold.is-open .ear-act:nth-child(2){transition-delay:28ms}
 .ear-drawer-fold.is-open .ear-act:nth-child(3){transition-delay:56ms}
 .ear-drawer .ear-act:hover{background:var(--primary-bg);transform:translateY(-1.5px);transition-delay:0ms}
-.ear-drawer .ear-act.is-on{background:var(--primary);color:#fff}
+.ear-drawer .ear-act.is-on{background:var(--primary);color:var(--on-primary,#fff)}
 
 /* 页边批注栏：无批注且未打开输入框时完全折叠不占宽度 */
 .margin-col{display:none;flex-direction:column;gap:10px}
@@ -180,16 +241,22 @@ export const EDGE_EAR_CSS = `
 }
 
 @media (max-width:860px){
-  .ear-trigger{right:-10px;width:22px;height:52px;font-size:10.5px;box-shadow:2px 2px 0 var(--line)}
+  .ear-trigger:not(.is-quiet-dot){right:-10px;width:22px;height:52px;font-size:10.5px;box-shadow:2px 2px 0 var(--line)}
+  .ear-trigger.is-quiet-dot{opacity:.62}
 }
 `;
 
-/** 将任意卡片 HTML 包裹为带显性折页纸耳与自适应页边批注的单元 */
-export function wrapWithEdgeEar(cardHtml, idx, stageAttr = "") {
-  const toolbar = `<span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
-      <button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
+/** 将任意卡片 HTML 包裹为带显性折页纸耳（或开放叙事极轻圆点触发器）与自适应页边批注的单元 */
+export function wrapWithEdgeEar(cardHtml, idx, stageAttr = "", opts = {}) {
+  const quiet = !!(opts && opts.quiet);
+  const triggerHtml = quiet
+    ? `<button type="button" class="ear-trigger is-quiet-dot" aria-expanded="false" aria-label="本节工具（复制给 AI / 记批注 / 标疑难）"><span aria-hidden="true">⋯</span><i class="ear-dot-ind" aria-hidden="true"></i></button>`
+    : `<button type="button" class="ear-trigger" aria-expanded="false" aria-label="展开卡片工具栏">
         <span>工</span><span>具</span>
-      </button>
+      </button>`;
+
+  const toolbar = `<span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
+      ${triggerHtml}
       <div class="smooth-fold is-pop ear-drawer-fold">
         <div class="smooth-fold-in">
           <div class="ear-drawer">
@@ -200,10 +267,11 @@ export function wrapWithEdgeEar(cardHtml, idx, stageAttr = "") {
         </div>
       </div>`;
 
-  // 把 .ear-host 类和折页纸耳注入最外层卡片起始标签内
+  const hostCls = quiet ? "ear-host is-quiet-host" : "ear-host";
+  // 把 .ear-host 类和触发器注入最外层区块起始标签内（允许前置空白/换行）
   const patched = cardHtml.replace(
-    /^<(section|div)\s+class="([^"]*)"([^>]*)>/,
-    `<$1 class="$2 ear-host"$3>${toolbar}`
+    /^\s*<(section|div)\s+class="([^"]*)"([^>]*)>/,
+    `<$1 class="$2 ${hostCls}"$3>${toolbar}`
   );
 
   return `<div class="edge-unit" data-idx="${idx}"${stageAttr}>
@@ -325,6 +393,7 @@ export const EDGE_EAR_JS = `
       var hasNotes=rec && Array.isArray(rec.notes) && rec.notes.length>0;
       var openComp=compFold && compFold.classList.contains("is-open");
       unit.classList.toggle("has-margin",!!(hasNotes || openComp));
+      if(ear) ear.classList.toggle("has-state",!!((rec && rec.starred) || hasNotes));
     }
     function createNoteNode(txt, ni){
       var div=document.createElement("div");

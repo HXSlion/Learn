@@ -63,20 +63,20 @@ for (const p of pages) {
     }
   }
 
-  // 3) 仅已发布学案（含 content.json）校验 .edge-unit 纸耳与 __LEARN_COPY；占位页只验脚本与零泄漏
+  // 3) 仅已发布学案（含 content.json）校验 .edge-unit 触发器与 __LEARN_COPY；占位页只验脚本与零泄漏
   const isPublished = fs.existsSync(path.join(path.dirname(p), "content.json"));
   if (isPublished) {
     const blocks = [...h.matchAll(/<div class="edge-unit" data-idx="(\d+)"/g)].map((m) => Number(m[1]));
-    const ears = (h.match(/class="ear-trigger"/g) || []).length;
-    if (!blocks.length) bad(rel + " 找不到任何 .edge-unit 卡片");
-    if (blocks.length !== ears) bad(rel + " 卡片 " + blocks.length + " 个但折页纸耳 " + ears + " 个");
+    const ears = (h.match(/class="ear-trigger(?:\s+is-quiet-dot)?"/g) || []).length;
+    if (!blocks.length) bad(rel + " 找不到任何 .edge-unit 区块");
+    if (blocks.length !== ears) bad(rel + " 卡片 " + blocks.length + " 个但工具触发器 " + ears + " 个");
 
     const m = h.match(/window\.__LEARN_COPY=(\[[\s\S]*?\]);\s*window\.__LEARN_META=/);
     if (!m) {
       bad(rel + " 缺 __LEARN_COPY");
     } else {
       const arr = JSON.parse(m[1]);
-      if (arr.length !== blocks.length) bad(rel + " 复制源 " + arr.length + " 条但卡片 " + blocks.length + " 个");
+      if (arr.length !== blocks.length) bad(rel + " 复制源 " + arr.length + " 条但区块 " + blocks.length + " 个");
       const empty = arr.filter((x) => !x || x.length < 40).length;
       if (empty) bad(rel + " 复制源有 " + empty + " 条为空或过短");
     }

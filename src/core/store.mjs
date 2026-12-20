@@ -6,18 +6,22 @@
    ============================================================ */
 
 export const EYE_PALETTES = [
-  { id: "paper", name: "暖米宣纸", mode: "day", bg: "#FFF7E8", card: "#FFFFFF", accent: "#15776F", pillBg: "#15776F", ink: "#1D1B3A", desc: "Learn 默认温润宣纸，高对比度日常精读" },
-  { id: "sage", name: "豆沙护眼绿", mode: "day", bg: "#ECF4EC", card: "#F7FBF6", accent: "#1B6B53", pillBg: "#1B6B53", ink: "#162B22", desc: "低蓝光 Kindle 护眼豆绿，久看推导最松弛" },
-  { id: "sepia", name: "羊皮暖褐", mode: "day", bg: "#F4EAD5", card: "#FBF6EA", accent: "#8A4F1E", pillBg: "#8A4F1E", ink: "#332517", desc: "Apple Books / Solarized 暖纸，强光防眩光" },
-  { id: "mist", name: "晴空雾蓝", mode: "day", bg: "#EEF3F8", card: "#FAFCFF", accent: "#2457A6", pillBg: "#2457A6", ink: "#172538", desc: "瑞士平面清爽雾蓝纸面，理工推导利落通透" },
-  { id: "blossom", name: "樱雾和纸", mode: "day", bg: "#FAF1F3", card: "#FFFAFB", accent: "#963856", pillBg: "#963856", ink: "#341D26", desc: "低饱和日系和纸淡樱配梅子墨色，温柔不刺眼" },
-  { id: "slate", name: "墨水银灰", mode: "day", bg: "#F0F2F4", card: "#FFFFFF", accent: "#334E68", pillBg: "#334E68", ink: "#1C232B", desc: "极简 E-Ink 无色偏中性银灰，沉浸刷题专享" },
-  { id: "rose", name: "暮紫夜读", mode: "night", bg: "#12101A", card: "#221E2E", accent: "#B69BD9", pillBg: "#4A3A70", ink: "#D8D1C0", desc: "Rosé Pine 柔紫暗夜，主站经典夜读方案" },
-  { id: "nord", name: "极地蓝灰", mode: "night", bg: "#1A202B", card: "#242B39", accent: "#7EC3D6", pillBg: "#2C5C72", ink: "#DCE2EE", desc: "Nord / Catppuccin 冷静石板蓝，理工夜间最舒适" },
-  { id: "dusk", name: "暖炭琥珀", mode: "night", bg: "#181512", card: "#241F1B", accent: "#E0A463", pillBg: "#66421E", ink: "#E2D8C8", desc: "极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享" },
-  { id: "everforest", name: "松林苔夜", mode: "night", bg: "#1A211D", card: "#232C27", accent: "#83C092", pillBg: "#2B5940", ink: "#DFDAC8", desc: "Everforest 柔和苔藓深绿暗夜，久读温和零疲劳" },
-  { id: "tokyo", name: "东京深靛", mode: "night", bg: "#161A28", card: "#1F2538", accent: "#7AA2F7", pillBg: "#2C4882", ink: "#DCE3F5", desc: "Tokyo Night Storm 清透深海靛蓝，公式层次分明" },
-  { id: "plum", name: "绯樱暮夜", mode: "night", bg: "#1C1418", card: "#271C22", accent: "#E096A8", pillBg: "#6E2F46", ink: "#EAE0E3", desc: "复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对" },
+  { id: "paper", name: "暖米宣纸", mode: "day", cat: "reading", bg: "#FFF7E8", card: "#FFFFFF", accent: "#15776F", pillBg: "#15776F", primary: "#C8461E", onPrimary: "#FFFFFF", ink: "#1D1B3A", desc: "Learn 默认温润宣纸，高对比度日常精读" },
+  { id: "sage", name: "豆沙护眼绿", mode: "day", cat: "reading", bg: "#ECF4EC", card: "#F7FBF6", accent: "#1B6B53", pillBg: "#1B6B53", primary: "#B95416", onPrimary: "#FFFFFF", ink: "#162B22", desc: "低蓝光 Kindle 护眼豆绿，久看推导最松弛" },
+  { id: "sepia", name: "羊皮暖褐", mode: "day", cat: "reading", bg: "#F4EAD5", card: "#FBF6EA", accent: "#8A4F1E", pillBg: "#8A4F1E", primary: "#B24A1A", onPrimary: "#FFFFFF", ink: "#332517", desc: "Apple Books / Solarized 暖纸，强光防眩光" },
+  { id: "mist", name: "晴空雾蓝", mode: "day", cat: "reading", bg: "#EEF3F8", card: "#FAFCFF", accent: "#2457A6", pillBg: "#2457A6", primary: "#BD4626", onPrimary: "#FFFFFF", ink: "#172538", desc: "瑞士平面清爽雾蓝纸面，理工推导利落通透" },
+  { id: "blossom", name: "樱雾和纸", mode: "day", cat: "reading", bg: "#FAF1F3", card: "#FFFAFB", accent: "#963856", pillBg: "#963856", primary: "#B0522A", onPrimary: "#FFFFFF", ink: "#341D26", desc: "低饱和日系和纸淡樱配梅子墨色，温柔不刺眼" },
+  { id: "slate", name: "墨水银灰", mode: "day", cat: "reading", bg: "#F0F2F4", card: "#FFFFFF", accent: "#334E68", pillBg: "#334E68", primary: "#B54326", onPrimary: "#FFFFFF", ink: "#1C232B", desc: "极简 E-Ink 无色偏中性银灰，沉浸刷题专享" },
+  { id: "ayu-light", name: "Ayu 清爽白", mode: "day", cat: "code", bg: "#F7F8FA", card: "#FFFFFF", accent: "#2268A6", pillBg: "#2268A6", primary: "#B85212", onPrimary: "#FFFFFF", ink: "#1F242A", syn: ["#D1641A", "#2268A6", "#5E8A00", "#8250DF"], desc: "GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落" },
+  { id: "catppuccin-latte", name: "Catppuccin 拿铁", mode: "day", cat: "code", bg: "#EFF1F5", card: "#FCFDFE", accent: "#1E66F5", pillBg: "#1E66F5", primary: "#C44909", onPrimary: "#FFFFFF", ink: "#303446", syn: ["#8839EF", "#1E66F5", "#40A02B", "#DF8E1D"], desc: "温和浅灰蓝拿铁开发色盘，中性行内代码久看不累" },
+  { id: "rose", name: "暮紫夜读", mode: "night", cat: "reading", bg: "#12101A", card: "#221E2E", accent: "#B69BD9", pillBg: "#4A3A70", primary: "#E3A45E", onPrimary: "#181320", ink: "#D8D1C0", desc: "Rosé Pine 柔紫暗夜，主站经典夜读方案" },
+  { id: "nord", name: "极地蓝灰", mode: "night", cat: "reading", bg: "#1A202B", card: "#242B39", accent: "#7EC3D6", pillBg: "#2C5C72", primary: "#E08B63", onPrimary: "#141821", ink: "#DCE2EE", desc: "Nord / Catppuccin 冷静石板蓝，理工夜间最舒适" },
+  { id: "dusk", name: "暖炭琥珀", mode: "night", cat: "reading", bg: "#181512", card: "#241F1B", accent: "#E0A463", pillBg: "#66421E", primary: "#E0875E", onPrimary: "#181310", ink: "#E2D8C8", desc: "极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享" },
+  { id: "everforest", name: "松林苔夜", mode: "night", cat: "reading", bg: "#1A211D", card: "#232C27", accent: "#83C092", pillBg: "#2B5940", primary: "#E69875", onPrimary: "#161D19", ink: "#DFDAC8", desc: "Everforest 柔和苔藓深绿暗夜，久读温和零疲劳" },
+  { id: "tokyo", name: "东京深靛", mode: "night", cat: "reading", bg: "#161A28", card: "#1F2538", accent: "#7AA2F7", pillBg: "#2C4882", primary: "#F08A7B", onPrimary: "#141724", ink: "#DCE3F5", desc: "Tokyo Night Storm 清透深海靛蓝，公式层次分明" },
+  { id: "plum", name: "绯樱暮夜", mode: "night", cat: "reading", bg: "#1C1418", card: "#271C22", accent: "#E096A8", pillBg: "#6E2F46", primary: "#E5B567", onPrimary: "#1C1418", ink: "#EAE0E3", desc: "复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对" },
+  { id: "oled-obsidian", name: "OLED 曜石纯黑", mode: "night", cat: "code", bg: "#07080B", card: "#111319", accent: "#7EB6FF", pillBg: "#224B85", primary: "#F09362", onPrimary: "#0D0F14", ink: "#ECEFF4", syn: ["#C792EA", "#82AAFF", "#C3E88D", "#7FDBCA"], desc: "近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码" },
+  { id: "github-dark", name: "GitHub 深黑极客", mode: "night", cat: "code", bg: "#0D1117", card: "#161B22", accent: "#58A6FF", pillBg: "#1F5599", primary: "#F78166", onPrimary: "#0D1117", ink: "#E6EDF3", syn: ["#FF7B72", "#79C0FF", "#A5D6FF", "#D2A8FF"], desc: "GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透" },
 ];
 
 export const PLUGINS_REGISTRY = [

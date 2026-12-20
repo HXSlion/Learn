@@ -1,324 +1,345 @@
 {
   "meta": {
-    "title": "从 Python 到 Java：编译链路、静态类型与循环模式",
-    "titleEn": "From Python to Java: Compilation, Types, Control Flow & Loops",
-    "minutes": 95,
-    "dek": "零 Java 基础起跑，完整覆盖第一周前两讲核心：编译与运行分界、8 种基本类型与强转规则、控制流与嵌套循环模式、Scanner 输入陷阱，并配 5 道阶梯例题（含 2 道从零手写完整方法）。"
+    "layout": "open",
+    "title": "第一个 Java 程序：public class Main 与 main(String[] args)",
+    "titleEn": "Your First Java Program: Compilation, class & main(String[] args)",
+    "minutes": 22,
+    "drills": 4,
+    "dek": "不让你死背样板代码：从 Python 过渡到 Java，把编译与运行的分界，以及 public class Main 与 public static void main(String[] args) 里的每一个词彻底拆清。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "Python 是「边读边跑、变量随手换壳」的动态语言；Java 是「先全盘体检编译、每个变量终身绑死类型、所有代码必须装进 `class`」的静态强类型语言。"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "一眼分清 **编译期报错（`javac`）** 与 **运行期异常（JVM）**，不再把语法错和除零/越界混为一谈",
-        "心算任意混合表达式的结果：`int / int` 截断、`(int)` 强转、`char` 算术提升与 `+` 字符串左结合拼接",
-        "熟练写出 `for` / `while` / `do-while`、嵌套循环、`break` / `continue` 与 `Scanner` 交互读取代码",
-        "能脱离 Python 思维，**从零手写** `isPrime(int n)` 与数位反转等完整 Java 静态方法"
-      ]
-    },
-    {
-      "type": "why",
-      "label": "为什么 Java 写起来比 Python 啰嗦",
-      "title": "多写的那几行类型声明，换来的是编译期抓错与底层性能可控",
-      "text": "在 Python 里写 `x = 3`，下一行可以改成 `x = \"hi\"`，代价是类型错要等到运行到那一行才崩溃。Java 把体检搬到运行之前：先用 `javac` 编译成字节码（`.class`），只要类型对不上、少分号或非 `void` 方法漏返回值，**连跑都跑不起来**。\n\n也正因为编译器提前知道每个 `int` 占 4 字节、每个 `double` 占 8 字节，后面的数组、链表、堆与哈希表才能精确分析时间与内存开销。",
-      "sub": "本节按「编译链路 → 类型与表达式 → 控制流与循环模式 → Scanner 与 Math → 从零手写方法」五阶推进。"
-    },
-    {
-      "type": "diagram",
-      "label": "运行链路图",
-      "title": "Java 代码是怎么跑起来的？（点击节点看闭卷考点）",
-      "nodes": [
+      "type": "narrative",
+      "label": "01 · 先懂动机",
+      "title": "从 Python 过来，为什么打印一行字要套五层外壳？",
+      "paragraphs": [
         {
-          "id": "src",
-          "title": "Hello.java",
-          "sub": "文件名须同 public 类名",
-          "col": 0,
-          "row": 0,
-          "tone": "plain",
-          "detail": "如果文件里有 `public class Hello`，文件名必须严格叫 `Hello.java`（大小写敏感），否则直接编译失败。"
+          "text": "在 Python 里，想让电脑说出第一句话，只要新建一个文件，第 1 行敲下 `print(\"Hello\")` 点运行就行。但当你第一次打开 Java 编辑器，老师发下来的最简示例却足足有 5 行陌生英文——外面套着 `public class Main`，里面还套着一整串 `public static void main(String[] args)`，然后才轮到真正的打印语句。",
+          "glosses": []
         },
         {
-          "id": "javac",
-          "title": "javac 编译器",
-          "sub": "静态类型与语法检查",
-          "col": 1,
-          "row": 0,
-          "tone": "accent",
-          "detail": "检查分号、括号、变量声明类型、作用域与方法返回路径。**不执行循环，也不检查数组越界或整数除零。**"
+          "text": "很多刚学 Java 的同学看到这里都会有点烦躁：如果老师只说「别问，先照抄，以后就懂了」，那你写每一份作业都像在默写一段毫无意义的咒语。其实这 5 行里的**每一个单词都有非常实在的工程理由**，并不是 Java 故意为难初学者。",
+          "glosses": []
         },
         {
-          "id": "cls",
-          "title": "Hello.class",
-          "sub": "跨平台字节码 Bytecode",
-          "col": 2,
-          "row": 0,
-          "tone": "plain",
-          "detail": "不是特定 CPU 的机器码，而是给 JVM 读的中间指令（Write Once, Run Anywhere）。"
+          "text": "想看懂它们，得先回到 Java 诞生时的场景。1995 年 Sun 公司设计 Java 时，瞄准的不是十几行的随手小脚本，而是几十甚至上百人一起维护的大型软件工程。在多人协作的大项目里，最容易出两类事故：一是大家随手写的变量和函数互相重名打架，二是代码写错了类型却直到上线跑到某条冷门分支才突然崩溃。为了从源头压住这两类事故，Java 定了两条底层规矩：一切代码都必须装进 {{cls}} 里，而且代码真正跑起来之前必须先接受 {{staticType}} 体检。",
+          "glosses": [
+            {
+              "key": "cls",
+              "inline": "类（class）",
+              "label": "class（类）：把代码按主题装进独立隔间",
+              "body": "在 Python 里，你可以像把零散便签摊在书桌上一样，直接在文件第 1 行写语句。但如果一个工程有几万行代码，散落在外的变量和函数很快就会撞名。Java 干脆取消了「散装代码」：你必须先建一个带名字的独立隔间——也就是 `class`（例如 `class Main { ... }`），把相关的数据和函数统统装进它的花括号里。第 1 周你只需把 `class` 当成「装一组相关函数的代码文件夹」；到第 2 周讲面向对象时，它会进一步变成「用来批量创建对象的图纸」。"
+            },
+            {
+              "key": "staticType",
+              "inline": "静态类型检查（javac 编译）",
+              "label": "编译期（javac）vs 运行期（JVM）",
+              "body": "Python 是边读边跑，很多错误要等到真正执行到那一行才暴露。Java 把过程拆成了清晰的两步：第一步由编译器 `javac` 把你写的 `.java` 源码通读一遍，检查分号、花括号、变量类型与类名，体检通过后翻译成 `.class` 字节码文件；第二步才由 Java 虚拟机（JVM）真正执行这份 `.class` 字节码。少分号、漏写返回类型属于「编译期报错」，连跑都跑不起来；而整数除以 0、数组下标越界这种要真正算起来才知道的错误，属于「运行期异常」。"
+            }
+          ]
         },
         {
-          "id": "jvm",
-          "title": "JVM 虚拟机",
-          "sub": "从 main 入口逐行执行",
-          "col": 3,
-          "row": 0,
-          "tone": "warn",
-          "detail": "寻找 `public static void main(String[] args)` 启动。整数除零（`ArithmeticException`）、空指针、下标越界都在这一步爆发。"
+          "text": "换句话说，Python 追求的是「写 3 行脚本时越轻快越好」，所以把程序入口、类型检查这些工程边界都藏在了幕后；Java 追求的是「写 30 万行大工程时越稳当越好」，所以从你写下第 1 个 Hello World 的那一刻起，就要求你把这些边界明明白白地写在纸面上。",
+          "glosses": []
         }
       ],
-      "edges": [
-        { "from": "src", "to": "javac", "label": "编译" },
-        { "from": "javac", "to": "cls", "label": "生成" },
-        { "from": "cls", "to": "jvm", "label": "运行" }
+      "curiosities": [
+        {
+          "q": "多问一句：为什么只要写了 public class Main，文件名就必须一字不差叫 Main.java？",
+          "a": "把一个大型 Java 项目想象成一座放着 50 个代码文件的图书馆。假设你在 `Order.java` 里写了一句代码，需要调用另一个文件里公开的 `Student` 类。编译器 `javac` 读到这里时，必须立刻找到 `Student` 的源码定义。如果允许大家随便给文件起名（比如把 `Student` 藏在 `Test2.java` 里），编译器每遇到一个新类名就得把全项目 50 个文件从头翻一遍，既慢又难维护。于是 Java 定了一条简单明了的编目规矩：**凡是声明为 `public`（打算给外部文件使用）的类，所在文件名必须与类名严格一致（区分大小写）**。这样只要看到类名 `Main`，编译器和程序员都能直接一步翻到 `Main.java`。"
+        }
       ]
     },
     {
-      "type": "code",
-      "label": "第一行 Java · 双语对照",
-      "title": "最小可运行程序 + 基本类型 + 方法声明",
-      "text": "点右上角切换 **Java ↔ Python 对照**，先建立肌肉记忆：分号 `;`、花括号 `{}`、以及变量与方法前显式写明的类型。",
-      "lang": "java",
-      "langLabel": "Java",
-      "highlightLines": [1, 2, 4, 11],
-      "code": "public class Main {\n  public static void main(String[] args) {\n    int score = 92;\n    double ratio = score / 100.0; // 写 100.0 才不会整除成 0\n    boolean passed = (score >= 60);\n    char grade = 'A';             // 单个字符必须用单引号\n    System.out.println(grade + \": \" + ratio + \", \" + passed);\n    System.out.println(\"sum = \" + add(3, 5));\n  }\n\n  public static int add(int a, int b) {\n    return a + b;\n  }\n}",
+      "type": "narrative",
+      "label": "02 · 拆清入口签名",
+      "title": "认识入口方法：为什么 JVM 启动时一定要找 main？",
+      "paragraphs": [
+        {
+          "text": "理解了外层的 `public class Main` 是代码容器后，我们再看容器里面最让人发怵的那一行：`public static void main(String[] args)`。在 Java 里，我们把这个方法叫做**入口方法（Entry Point Method）**——它相当于整栋大楼里唯一标着「由此进入」的正门。",
+          "glosses": []
+        },
+        {
+          "text": "在 Python 里，电脑默认从脚本第 1 行一路往下执行；但一个 Java 项目里往往有几十个类、几百个函数，电脑启动时不可能靠「谁排在文件最上面」来决定从哪开始跑——否则哪天同事整理代码、把两个辅助函数挪到了文件开头，整个程序的起点就会被悄悄调包。因此 Java 虚拟机（JVM）和全世界程序员约定了一个固定暗号：只要你运行 `java Main`，JVM 就会专门去 `Main` 类里找名字叫 `main`、且签名完全匹配的那扇门。",
+          "glosses": []
+        },
+        {
+          "text": "这行签名里的五个部分各有各的职责，其中最容易让初学者卡壳的是 {{staticKw}}，其次是括号里的 {{argsKw}}。先看清这两个，再点进下面交互区把整段 5 行代码逐词拆开、对照 Python，甚至亲手删掉某个词看看真实报错。",
+          "glosses": [
+            {
+              "key": "staticKw",
+              "inline": "static",
+              "isCode": true,
+              "label": "static（静态）：不用先造对象，直接挂在图纸上运行",
+              "body": "在面向对象编程里，普通方法属于某一个具体对象（比如你得先 `new Dog()` 造出一只具体的狗，才能让这只狗叫）。但程序刚刚启动的那一微秒，**内存里一个对象都还没来得及造出来**！如果强行让 JVM 自己帮你 `new Main()`，万一你给 `Main` 写了需要传参数的构造函数，JVM 根本猜不到该传什么。所以入口方法必须标上 `static`，告诉 JVM：「这个方法直接挂在 `Main` 类本身上，不需要 `new` 对象，直接就能运行」。"
+            },
+            {
+              "key": "argsKw",
+              "inline": "String[] args",
+              "isCode": true,
+              "label": "String[] args（命令行参数数组）",
+              "body": "这是一个用来装一串文字的字符串数组（`String[]`），负责接住你在终端启动程序时顺手跟在后面的参数——例如敲 `java Main alice 2026`，JVM 就会把 `\"alice\"` 和 `\"2026\"` 塞进 `args` 里交给你（完全对应 Python 的 `sys.argv[1:]`）。就算你这次什么也没传，`args` 也只是个长度为 0 的空数组，但括号里必须留出这个 `String[]` 接口位，JVM 才认得出来这是标准入口。顺便一提，`args` 只是参数变量名，你改叫 `input` 也能跑，但类型 `String[]` 不能改。"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：如果我在 class Main 里写了两个方法，把入口方法 main 挪到文件最底端，Java 会先跑谁？",
+          "a": "依然先跑 `main`！哪怕你把一个叫 `greet()` 的辅助方法写在文件第 2 行、把 `public static void main(String[] args)` 写在文件第 50 行，JVM 启动时根本不看行号顺序，而是直接跳到第 50 行的 `main` 开始执行；只有 `main` 里面主动调用了 `greet()`，上面那段代码才会被执行。"
+        },
+        {
+          "q": "多问一句：第 1 周到底哪些词必须彻底吃透，哪些可以放心留到第 2 周？",
+          "a": "给你划一条轻松的界线：**现在就该完全明白的**：`class` 是代码容器且与文件名一致；`void` 表示不返回值；`System.out.println` 负责打印并换行；每条普通语句结尾必须写分号 `;`。\n\n**现在知道大意、第 2 周会彻底打通的**：`public / private` 权限访问控制，以及 `static` 类成员与 `new` 实例对象在内存里的完整区别——你现在已经知道「启动瞬间还没有对象所以要加 `static`」，就已经告别死记硬背了。"
+        }
+      ]
+    },
+    {
+      "type": "codeDissect",
+      "label": "拆解这段代码",
+      "title": "点一点 5 行 Main.java 的每个词，对照 Python，再亲手删词看报错",
+      "hint": "推荐先切到「删词看报错」，体验删掉不同单词时 javac（编译期）与 JVM（运行期）各自怎么反应。",
+      "lines": [
+        "{{t-pub1}} {{t-cls}} <span class=\"on-punc\">{</span>",
+        "  {{t-pub2}} {{t-static}} {{t-void}} {{t-main}}<span class=\"on-punc\">(</span>{{t-args}}<span class=\"on-punc\">) {</span>",
+        "    {{t-print}}<span class=\"on-punc\">;</span>",
+        "  <span class=\"on-punc\">}</span>",
+        "<span class=\"on-punc\">}</span>"
+      ],
+      "tokens": [
+        {
+          "id": "t-pub1",
+          "code": "public",
+          "role": "访问权限 · Access Modifier",
+          "short": "对外公开这个类，允许外部的 JVM 启动器访问它。",
+          "why": "启动你的程序的是外部的 Java 虚拟机，而不是这个文件自己。加上 `public` 表示向外部敞开大门。",
+          "python": "Python 默认所有模块顶层代码都是公开的，不需要显式写 `public`。",
+          "depth": "第 2 周讲封装（Encapsulation）时，你会系统对比 `public` 与 `private`。"
+        },
+        {
+          "id": "t-cls",
+          "code": "class Main",
+          "role": "类容器 · Class Declaration",
+          "short": "定义一个名叫 Main 的代码容器，且文件名必须叫 Main.java。",
+          "why": "Java 不允许代码散写在文件外面，必须装进 `class` 花括号里；类名与文件名严格同名（区分大小写），方便编译器快速定位。",
+          "python": "Python 允许直接把语句写在文件顶层，不强制装进类里。"
+        },
+        {
+          "id": "t-pub2",
+          "code": "public",
+          "role": "方法可见性 · Public Entry",
+          "short": "允许类外部的 JVM 调用这个入口方法。",
+          "why": "即使外层类是 `public`，里面的方法也可以单独设权限。如果 `main` 不公开，JVM 站在类外面敲不开门，启动时会直接报错。",
+          "python": "Python 函数默认外部可调用，无需声明 `public`。"
+        },
+        {
+          "id": "t-static",
+          "code": "static",
+          "defaultOn": true,
+          "role": "静态修饰 · Belongs to the Class",
+          "short": "挂在类图纸本身上，不用先 new 出对象就能直接调用。",
+          "why": "程序启动那一微秒，内存里一个对象都还没造出来。标上 `static`，JVM 就可以直接调用 `Main.main(...)`，彻底绕开「先有对象还是先有入口」的死循环。",
+          "python": "相当于 Python 的模块级函数，或者类里的 `@staticmethod`。",
+          "depth": "第 1 周你在 `Main` 里写的所有辅助函数都要加 `static`，这样 `main` 里才能直接喊它们干活。"
+        },
+        {
+          "id": "t-void",
+          "code": "void",
+          "role": "返回类型 · Return Type",
+          "short": "向编译器声明：这个方法执行完毕后不返回任何数值。",
+          "why": "Java 是静态类型语言，每个方法名前都必须写清返回值类型（例如返回整数写 `int`）。`main` 跑完程序就结束了，不往外吐计算结果，所以用 `void`（无返回）占位。",
+          "python": "Python 不写 `return` 时默认悄悄返回 `None`，不必在函数头写出。"
+        },
+        {
+          "id": "t-main",
+          "code": "main",
+          "role": "约定入口名 · Entry Point Name",
+          "short": "JVM 写死认准的起点暗号（并非 Java 语言保留关键字）。",
+          "why": "大项目里有成百上千个方法，JVM 不看代码排在第几行，而是固定认准 `main` 这个名字和完整签名作为程序起点。",
+          "python": "对应 Python 大项目里的 `if __name__ == \"__main__\":` 入口惯例。"
+        },
+        {
+          "id": "t-args",
+          "code": "String[] args",
+          "role": "命令行参数 · Command-Line Arguments",
+          "short": "字符串数组，用来接住终端启动程序时顺手传进来的文字。",
+          "why": "即使这次什么参数也不传，括号里也必须留出 `String[]` 接口位，JVM 才能识别它是标准入口。",
+          "python": "对应 Python 的 `sys.argv[1:]`。变量名 `args` 可以改成别的合法名字，但类型 `String[]` 不能改。"
+        },
+        {
+          "id": "t-print",
+          "code": "System.out.println(\"Hello, DKU!\")",
+          "role": "标准输出 · Standard Output",
+          "short": "调用「系统类 → 控制台输出流 → 打印并换行」。",
+          "why": "拆成三段就很好记：`System` 是内置系统工具类，`out` 是指向屏幕的输出通道，`println`（print line）负责打印文字并在末尾换行（不想换行就换用 `System.out.print`）。别忘末尾分号 `;`。",
+          "python": "对应 Python 的 `print(\"Hello, DKU!\")`。"
+        }
+      ],
       "compare": {
-        "lang": "python",
-        "label": "Python 对照",
-        "code": "def add(a, b):\n    return a + b\n\nscore = 92\nratio = score / 100   # Python 的 / 永远返回 float\npassed = score >= 60\ngrade = 'A'           # Python 没有独立 char 类型\nprint(f\"{grade}: {ratio}, {passed}\")\nprint(\"sum =\", add(3, 5))",
-        "note": "4 个核心差别：① 语句结尾必带 `;`，代码块用 `{}`；② `int / int` 直接向零截断；③ 字符 `'A'` 单引号、字符串 `\"hi\"` 双引号；④ 方法形参与返回值必须写明类型（无返回写 `void`）。"
+        "pyLabel": "Python（平时藏起来的等价结构）",
+        "javaLabel": "Java（全部显式写出）",
+        "py": "# Python：脚本期隐藏的完整结构\nimport sys\n\ndef main():\n  print(\"Hello, DKU!\")\n\nif __name__ == \"__main__\":\n  main()",
+        "java": "// Java：所有工程边界直接写出\npublic class Main {\n  public static void main(String[] args) {\n    System.out.println(\"Hello, DKU!\");\n  }\n}",
+        "bridge": "其实 Python 写工程项目时也有完全对应的 `if __name__ == \"__main__\":` 与 `sys.argv`，只是脚本期允许你省掉；Java 则是把一切都摊在明面上，换取编译期提前体检。"
       },
-      "note": "拆解入口签名 `public static void main(String[] args)`：`public` 对外可见、`static` 不建对象也能启动、`void` 无返回值、`String[] args` 命令行参数数组。"
-    },
-    {
-      "type": "glossary",
-      "label": "类型系统 5 条铁律",
-      "title": "写第一周代码前必须吃透的基础规则（同步至快闪）",
-      "items": [
+      "breakerLead": "public class Main {",
+      "breakerTail": "main(...) { ... } }",
+      "breaker": [
         {
-          "term": "8 种基本类型（Primitive）",
-          "prompt": "Java 的 8 种基本类型（Primitive）有哪些？核心 4 种分别存什么？",
-          "def": "整型 `byte(1B) / short(2B) / int(4B) / long(8B)`，浮点 `float(4B) / double(8B)`，布尔 `boolean`，字符 `char(2B)`。日常 95% 用 **`int / double / boolean / char`**。",
-          "warn": "`String` 是引用类而非基本类型；`boolean` 只认 `true / false`，不能拿 `0 / 1` 当真假。"
+          "code": "public",
+          "stage": "运行期报错（JVM）",
+          "err": "Error: Main method not found in class Main",
+          "explain": "去掉方法上的 `public`（或改成 `private`）后，JVM 站在类外部看不到这个入口，启动直接失败。"
         },
         {
-          "term": "整数除法截断与取模 `%`",
-          "prompt": "Java 里 `7 / 2`、`-7 / 2` 和 `double x = 7 / 2;` 的结果分别是什么？",
-          "def": "两 `int` 相除一律**向零截断**：`7 / 2 == 3`，`-7 / 2 == -3`（与 Python 向下取整成 `-4` 不同！）。`double x = 7 / 2;` 先算出 `int` 的 `3`，再赋给 `double` 得 `3.0`。",
-          "warn": "想得小数，至少一边先转 `double`：`7 / 2.0` 或 `(double) 7 / 2`；负数取模 `-7 % 2 == -1`（符号跟被除数走）。"
+          "code": "static",
+          "stage": "运行期报错（JVM）",
+          "err": "Error: Main method is not static in class Main",
+          "explain": "语法上它只是一个普通实例方法，所以 `javac` 能编译通过；但运行 `java Main` 时内存里还没有对象，JVM 立刻拒绝启动。"
         },
         {
-          "term": "自动提升与显式强转（Casting）",
-          "prompt": "Java 里 `int → double` 和 `double → int` 哪个需要显式强转？强转会四舍五入吗？",
-          "def": "宽化自动（`char/int → long → double`）；窄化必须显式强转：`int k = (int) 3.9;`。",
-          "warn": "`(int) 3.9` 直接**砍掉小数**得 `3`，不四舍五入；`(int)` 优先级高于 `+`/`-`，`(int) 3.9 + 2.8` 只强转了 `3.9`！"
+          "code": "void",
+          "stage": "编译期报错（javac）",
+          "err": "error: invalid method declaration; return type required",
+          "explain": "Java 要求每个方法都必须明确交代返回类型，漏掉 `void` 连编译阶段都过不去。"
         },
         {
-          "term": "短路求值（`&&` / `||`）",
-          "prompt": "Java 里的逻辑与 `&&` 和逻辑或 `||` 为什么能防止除零或空指针？",
-          "def": "`A && B` 遇 `A == false` 立刻跳过 `B`；`A || B` 遇 `A == true` 立刻跳过 `B`。",
-          "warn": "`if (n != 0 && sum / n > 60)` 安全；反过来写会在 `n == 0` 时抛运行期 `ArithmeticException`。"
-        },
-        {
-          "term": "`char` 与 ASCII/Unicode 运算",
-          "prompt": "Java 里 `'a' + 1` 和 `'5' - '0'` 分别返回什么类型和数值？",
-          "def": "`char` 参与算术运算时自动提升为 `int`：`'a'` 是 97，故 `'a' + 1 == 98`（`int`）；`'5' - '0' == 5`（字符转数字神技）。",
-          "warn": "想把 `98` 变回 `'b'` 必须显式强转 `(char)('a' + 1)`；`'A'` 是 65，大小写相差 32。"
+          "code": "String[] args",
+          "stage": "运行期找不到入口（JVM）",
+          "err": "Error: Main method not found, please define as: public static void main(String[] args)",
+          "explain": "把参数列表清空写成 `main()` 时，它只是一个普通重载方法，JVM 不会把它当成程序入口。"
         }
       ]
     },
     {
-      "type": "example",
-      "label": "例题 1（基础追踪）· 类型提升、截断与拼接陷阱",
-      "stem": "不运行编译器，在草稿纸上逐行推演下面 4 行代码分别输出什么：",
-      "lang": "java",
-      "code": "double a = 9 / 2;\nSystem.out.println(\"A=\" + a + 1);\nSystem.out.println(1 + 2 + \"=\" + (1 + 2));\nSystem.out.println('a' + 1 + \"=\" + (char)('a' + 1));",
-      "answer": [
-        { "b": "先盯住操作数类型与 `+` 的左结合方向：", "text": "`9 / 2` 两边都是 `int`；`+` 从左往右算，一旦碰到双引号字符串，后面全部变成字符串拼接；`'a'` 是 `char`（整数 97）。" },
-        { "b": "逐行拆算：", "text": "第 1 行 `9 / 2` 先整除得 `4`，赋给 `double` 得 `4.0`；第 2 行 `\"A=\" + 4.0` 得 `\"A=4.0\"`，再 `+ 1` 拼成 `\"A=4.01\"`；第 3 行左端 `1 + 2` 先算整数 `3`，拼 `\"=\"`，右端括号 `(1 + 2)` 先算 `3`；第 4 行 `'a' + 1` 先算 `int` 98，再拼 `\"=\"`，最后 `(char) 98` 是 `'b'`。" },
-        { "b": "完整输出：", "text": "依次输出 **`A=4.01`**、**`3=3`**、**`98=b`**。" }
-      ],
-      "verify": "自检口诀：见到 `+` 从左往右划括号；单引号 `'a'` 算数字、双引号 `\"a\"` 才是字符串。"
-    },
-    {
-      "type": "table",
-      "label": "Python → Java 速查表",
-      "title": "控制流、循环与输入输出的 8 处核心差异",
-      "head": ["场景", "Python 写法", "Java 写法", "闭卷高频坑"],
-      "rows": [
-        ["逻辑运算", "`and` / `or` / `not`", "`&&` / `||` / `!`", "`if (...)` 必须小括号，条件严格是 `boolean`"],
-        ["幂与数学库", "`2 ** 3`, `abs(x)`", "`Math.pow(2, 3)`, `Math.abs(x)`", "Java 无 `**`，`^` 是按位异或！`Math.pow` 返回 `double`"],
-        ["计数循环", "`for i in range(n):`", "`for (int i = 0; i < n; i++)`", "`i` 的作用域只在循环体内；自增区分 `a++`（先取值后加 1）与 `++a`（先加 1 后取值）"],
-        ["条件循环", "`while cond:`", "`while (cond) { ... }`", "未知循环次数（如数位拆解/读入哨兵值）优先用 `while`"],
-        ["至少跑一次", "无原生语法", "`do { ... } while (cond);`", "末尾 `while (cond);` 必须带分号！常用于菜单/输入校验"],
-        ["多分支选择", "`if / elif / else`", "`if / else if / else` 或 `switch`", "`switch` 漏 `break;` 会一路穿透（fall-through）"],
-        ["循环跳转", "`break` / `continue`", "`break;` / `continue;`", "在嵌套循环里，`break` 只跳出**最内层**循环"],
-        ["键盘读取", "`input()`", "`Scanner sc = new Scanner(System.in);`", "`nextInt()` 不吃回车，后接 `nextLine()` 必须多读一次清缓冲"]
-      ]
-    },
-    {
-      "type": "why",
-      "label": "循环选型与嵌套模式",
-      "title": "什么时候用 for、什么时候用 while？嵌套循环怎么不写乱？",
-      "text": "写代码前先问自己一个问题：**循环开始前，我知道确切要跑几轮吗？**\n- **知道次数或按索引扫描** → 用 `for (int i = 0; i < n; i++)`（把初始化、边界、步进锁在一行，最不易死循环）。\n- **靠状态终止**（例如「一直除以 10 直到 `n == 0`」「一直读输入直到用户输入 `-1`」）→ 用 `while (cond)`。\n- **二维图案或两两配对** → 外层控制「行 `r`」或「第一个元素 `i`」，内层控制「列 `c`」或「第二个元素 `j`」。若两两无序配对（不重复），内层从 `j = i + 1` 起步！",
-      "sub": "顺便记住一个高频小技巧：`for` 里 `continue` 会照常执行步进 `i++`，而 `while` 里如果把 `i++` 写在 `continue` 后面就会立刻**死循环**！"
-    },
-    {
-      "type": "example",
-      "label": "例题 2（控制流追踪）· switch 穿透与嵌套循环计数",
-      "stem": "在草稿纸上追踪下面两段代码，写出精确输出值：",
-      "lang": "java",
-      "code": "// 片段 A\nint x = 2, total = 0;\nswitch (x) {\n  case 1: total += 10;\n  case 2: total += 20;\n  case 3: total += 30; break;\n  default: total += 40;\n}\nSystem.out.println(\"A=\" + total);\n\n// 片段 B\nint count = 0;\nfor (int i = 1; i <= 4; i++) {\n  for (int j = i + 1; j <= 4; j++) {\n    if ((i + j) % 2 == 0) continue;\n    count++;\n  }\n}\nSystem.out.println(\"B=\" + count);",
-      "answer": [
-        { "b": "先追踪片段 A（switch 穿透）：", "text": "`x = 2` 命中 `case 2`，`total` 变为 `20`；因没有 `break;`，继续穿透执行 `case 3`（`total` 变为 `50`），遇到 `break;` 跳出，跳过 `default`。" },
-        { "b": "再列表追踪片段 B（无序配对 `1 <= i < j <= 4`）：", "text": "所有满足 `i < j` 的配对共有 6 对：`(1,2), (1,3), (1,4), (2,3), (2,4), (3,4)`。其中和为偶数的被 `continue` 跳过：`(1,3)` 和 4、`(2,4)` 和 6；剩下 4 对 `(1,2), (1,4), (2,3), (3,4)` 和均为奇数，每次执行 `count++`。" },
-        { "b": "最终输出：", "text": "依次输出 **`A=50`** 与 **`B=4`**。" }
-      ],
-      "verify": "遇到嵌套循环追踪题，绝不要靠大脑硬背——在草稿纸上画一张 `(i, j)` 列表，30 秒零失误。"
-    },
-    {
-      "type": "code",
-      "label": "标准模板 · Scanner 输入与 Math 工具",
-      "title": "读入整数后紧接读整行字符串的安全模板",
-      "lang": "java",
-      "langLabel": "Java",
-      "highlightLines": [6, 7, 10],
-      "code": "import java.util.Scanner;\n\npublic class InputDemo {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    int age = sc.nextInt();     // 只读走数字，把回车 '\\n' 留在缓冲区！\n    sc.nextLine();              // 必加：吞掉残留回车\n    String name = sc.nextLine();\n\n    int dice = (int)(Math.random() * 6) + 1; // 生成 [1, 6] 随机整数\n    System.out.println(name + \" (\" + age + \") rolled \" + dice);\n  }\n}",
-      "note": "`Math.random()` 返回 `[0.0, 1.0)` 的 `double`。通用公式：生成 `[min, max]` 闭区间随机整数 = **`(int)(Math.random() * (max - min + 1)) + min`**（外层括号绝不能漏！）。"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（Debug 排雷）· 编译期路径检查与 while 死循环",
-      "stem": "下面两段代码各自藏着一个经典隐患：① 片段 A 能否通过 `javac` 编译？② 片段 B 运行时会发生什么？如何修复？",
-      "lang": "java",
-      "code": "// 片段 A\npublic static int absVal(int n) {\n  if (n >= 0) return n;\n  else if (n < 0) return -n;\n}\n\n// 片段 B：想打印 1..5 中除 3 以外的数\nint i = 1;\nwhile (i <= 5) {\n  if (i == 3) continue;\n  System.out.print(i + \" \");\n  i++;\n}",
-      "answer": [
-        { "b": "用编译器视角审片段 A：", "text": "`javac` 只做语法控制流分析，**不会做数学证明**。它看到 `if ... else if ...` 缺少兜底 `else`，认为存在「两个条件都为假」的语法分支没有 `return`。" },
-        { "b": "逐行追踪片段 B：", "text": "`i = 1` 打印 `1` 后 `i` 变 `2`；`i = 2` 打印 `2` 后 `i` 变 `3`；当 `i = 3` 时命中 `continue;` 直接跳回 `while (i <= 5)`，跳过了底部的 `i++`！`i` 永远卡在 `3`，陷入**死循环（Infinite Loop）**！" },
-        { "b": "精确修复：", "text": "片段 A 编译报错（`missing return statement`），把 `else if (n < 0)` 改为 **`else`**；片段 B 打印 `1 2 ` 后死循环，在 `continue` 前加 `i++;` 或改用 **`for (int i = 1; i <= 5; i++)`**。" }
-      ],
-      "verify": "铁律：非 `void` 方法结尾永远有兜底 `else` 或末行 `return`；带步进变量的循环优先用 `for`，防止 `continue` 跳过更新。"
-    },
-    {
-      "type": "steps",
-      "label": "从零手写 Java 方法四步法",
-      "title": "Lab 与 Quiz 手写编程题的标准起手式",
-      "steps": [
-        { "b": "1. 钉死方法签名：", "text": "先确认修饰符（`public static`）、返回类型（`int`/`boolean`/`void`）、形参类型与名字。" },
-        { "b": "2. 先写边界防御（Guard Clause）：", "text": "输入为 `0`、负数、空串或最小值时应返回什么？在方法最开头先 `if (...) return ...;` 挡住。" },
-        { "b": "3. 选定循环不变量：", "text": "明确每跑完一轮循环，累加器 `sum`/`count`/`rev` 代表什么含义，确定终止条件与步进。" },
-        { "b": "4. 拿 3 个小样本手工干跑（Dry Run）：", "text": "挑「最小边界」「常规值」「反例」各代入走一遍，检查有无整除截断或差一错误（Off-by-one）。" }
-      ]
-    },
-    {
-      "type": "example",
-      "label": "例题 4（从零手写 1）· 质数判定 isPrime(int n)",
-      "stem": "按要求从零写出静态方法 `public static boolean isPrime(int n)`：当且仅当正整数 `n` 是质数时返回 `true`。要求正确处理 `n <= 1`、`n == 2`，并且循环只需试除到 $\\sqrt{n}$。",
-      "answer": [
-        { "b": "先理边界与循环条件：", "text": "① `n <= 1`（含 0、1、负数）一律不是质数，直接 `return false;`；② 试除因子 `d` 从 `2` 开始，用 `d <= n / d`（等价于 `d * d <= n` 且能避免 `n` 接近 `Integer.MAX_VALUE` 时 `d * d` 溢出变负！）；③ 只要找到任意 `n % d == 0`，立刻 `return false;`；④ 循环结束都没找到因子，说明是质数，`return true;`。" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic static boolean isPrime(int n) {\n  if (n <= 1) return false;\n  for (int d = 2; d <= n / d; d++) {\n    if (n % d == 0) return false;\n  }\n  return true;\n}\n```" },
-        { "b": "手工干跑验证 4 个关键点：", "text": "`n = 1` → 进边界返回 `false`；`n = 2` → `2 <= 2/2`（即 `2 <= 1`）为假，跳过循环返回 `true`；`n = 9` → `d = 3` 时 `3 <= 3` 命中 `9 % 3 == 0` 返回 `false`（如果错写成 `<` 就会把 9 误判为质数！）；`n = 17` → 检查 `d = 2, 3, 4` 均不整除，返回 `true`。" }
-      ],
-      "verify": "高频坑：千万别把 `return true;` 写进 `for` 循环的 `else` 里！那样 `n = 9` 在 `d = 2` 时就会提前返回 `true`。"
-    },
-    {
-      "type": "example",
-      "label": "例题 5（从零手写 2）· 数位拆解：反转非负整数 reverseDigits(int n)",
-      "stem": "写一个静态方法 `public static int reverseDigits(int n)`（假设 `n >= 0`），把十进制数 `n` 的各位数字反转并返回（例如 `1205` 返回 `5021`，`1200` 返回 `21`，`0` 返回 `0`）。不允许转换成 `String`！",
-      "answer": [
-        { "b": "拆解 while 循环不变量：", "text": "不知道 `n` 有几位，用 `while (n > 0)`。每一轮：① 用 `int digit = n % 10;` 剥下最右一位；② 把它拼到结果末尾：`rev = rev * 10 + digit;`；③ 用 `n = n / 10;` 砍掉已处理的个位。" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic static int reverseDigits(int n) {\n  int rev = 0;\n  while (n > 0) {\n    int digit = n % 10;\n    rev = rev * 10 + digit;\n    n /= 10;\n  }\n  return rev;\n}\n```" },
-        { "b": "代入 `n = 1205` 与 `n = 0` 干跑：", "text": "`1205` → 轮 1 `rev=5, n=120` → 轮 2 `rev=50, n=12` → 轮 3 `rev=502, n=1` → 轮 4 `rev=5021, n=0` 结束返回 `5021`；`n = 0` 不进循环直接返回 `0`，天然正确！" }
-      ],
-      "verify": "`% 10` 取个位 + `/ 10` 去个位 + `rev = rev * 10 + digit` 是 CS 201 面试与 Quiz 最经典的纯整数数位模板。"
-    },
-    {
-      "type": "pitlist",
-      "label": "高频避坑清单",
-      "title": "第一周最容易悄悄丢分的 5 个坑",
-      "items": [
+      "type": "narrative",
+      "label": "03 · 当一回助教收尾检验",
+      "title": "批改找错：检查一份刚从 Python 转过来的 Lab01.java",
+      "paragraphs": [
         {
-          "title": "`int` 溢出不报错（不像 Python 无限精度整数）",
-          "text": "Java 的 `int` 上限约 $2.14 \\times 10^9$（`Integer.MAX_VALUE`），再加 1 会静默回绕成负数 `-2147483648`。大整数必须用 `long` 并加后缀 `L`（如 `3000000000L`）。"
-        },
-        {
-          "title": "把 `if (n)` 拿整数当布尔，或把 `=` 写成比较",
-          "text": "Java 的 `if` 只接受 `boolean`，写 `if (n)` 或 `if (x = 5)` 直接编译失败；但若 `flag` 本身是 `boolean`，手滑写 `if (flag = true)` 会悄悄编译通过且恒为真，极其隐蔽！"
-        },
-        {
-          "title": "`for` 循环变量作用域只在循环体内，且切勿在 `for (...)` 后手滑加分号",
-          "text": "`for (int i = 0; i < 5; i++); { sum += i; }` 多了一个分号，循环体变成空语句，不仅逻辑全错，后面访问 `i` 还会编译报错！"
-        },
-        {
-          "title": "比较浮点数直接写 `0.1 + 0.2 == 0.3`",
-          "text": "`double` 采用二进制浮点近似，`0.1 + 0.2` 实际约为 `0.30000000000000004`。判断相等应写 `Math.abs(a - b) < 1e-9`。"
-        },
-        {
-          "title": "`(int) Math.random() * 6` 漏括号永远得 `0`",
-          "text": "强转 `(int)` 优先级高于乘号，会先把 `[0, 1)` 截断成 `0`，再乘 6 恒为 `0`。必须写 `(int)(Math.random() * 6)`。"
+          "text": "检验自己是不是真的懂了，最好的办法不是默写，而是帮别人抓错。下面是一位刚从 Python 转学 Java 的同学提交的 `Lab01.java`，里面混着正常代码和 **3 处会导致编译或运行失败的真实毛病**。直接点击代码里的每一行落笔判断，找齐后可以切换「纯净满分版」或「重置批改」重新练一次。",
+          "glosses": []
         }
       ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "Lab01.java",
+      "docMeta": "CS 201 · 第 1 周初次提交 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "public class Hello {",
+          "bug": {
+            "prompt": "磁盘上的文件名叫 Lab01.java，但第 1 行写了 public class Hello，会发生什么？",
+            "opts": [
+              {
+                "text": "没问题，类名和文件名可以各起各的",
+                "ok": false,
+                "why": "非 public 类可以不同，但只要加了 `public`，Java 强制要求类名与文件名严格同名。"
+              },
+              {
+                "text": "javac 编译报错：public 类的名字必须和文件名 Lab01.java 一字不差",
+                "ok": true,
+                "why": "判断准确！`javac` 会直接报 `class Hello is public, should be declared in a file named Hello.java`。"
+              }
+            ],
+            "fix": "public class Lab01 {",
+            "note": "文件名必须等于 `public` 类名加上 `.java`，且严格区分大小写。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "    public void main(String[] input) {",
+          "bug": {
+            "prompt": "第 2 行看起来很像标准入口，真正让程序跑不起来的缺漏在哪里？（留意 input 与 static）",
+            "opts": [
+              {
+                "text": "参数名写成了 input，必须严格写成 args 才能启动",
+                "ok": false,
+                "why": "其实 `input` 完全合法！`args` 只是习惯变量名，JVM 真正核对的是参数类型 `String[]`。"
+              },
+              {
+                "text": "漏掉了 static！启动瞬间内存里还没有对象实例，JVM 无法调用非静态入口",
+                "ok": true,
+                "why": "非常敏锐！这行代码能骗过 `javac` 编译，但运行时 JVM 会立刻报 `Main method is not static` 拒绝启动。"
+              }
+            ],
+            "fix": "    public static void main(String[] input) {",
+            "note": "参数名叫 `input` 或 `args` 都可以，但 `public static void main(String[] ...)` 里的修饰词一个不能少。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "        int count = 3;",
+          "okNote": "规范无误：声明了整数变量 count，并以分号收尾。"
+        },
+        {
+          "no": 4,
+          "code": "        System.out.println(\"Hello, DKU! \" + count)",
+          "bug": {
+            "prompt": "从 Python 转过来的同学最容易在第 4 行踩中什么语法坑？",
+            "opts": [
+              {
+                "text": "Java 不能用 + 把字符串和整数拼在一起",
+                "ok": false,
+                "why": "恰恰相反！Python 里 `\"Hi \" + 3` 会报 TypeError，而 Java 里字符串配 `+` 会自动把数字转成文字拼起来。"
+              },
+              {
+                "text": "行尾漏掉了分号 ;，Java 不靠换行断句，javac 会直接报语法错误",
+                "ok": true,
+                "why": "一眼看穿！Java 用分号 `;` 结束普通语句，漏掉它会触发 `error: ';' expected`。"
+              }
+            ],
+            "fix": "        System.out.println(\"Hello, DKU! \" + count);",
+            "note": "花括号 `{ }` 后面不加分号，普通执行语句结尾必须带 `;`。"
+          }
+        },
+        {
+          "no": 5,
+          "code": "    }",
+          "okNote": "正确闭合了 main 方法体的右花括号。"
+        },
+        {
+          "no": 6,
+          "code": "}",
+          "okNote": "正确闭合了整个类的右花括号，代码结构完整。"
+        }
+      ],
+      "goldTitle": "订正后的完整 Lab01.java",
+      "goldCode": "public class Lab01 {\n    public static void main(String[] args) {\n        int count = 3;\n        System.out.println(\"Hello, DKU! \" + count);\n    }\n}"
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "先心算再翻答案，把不稳的直接盖章送进复盘台",
+      "label": "课后快检",
+      "title": "合上解析，1 分钟测一测概念是否真的进脑子了",
       "items": [
         {
-          "q": "表达式 `1 + 2 + \"3\" + 4 + 5` 的求值结果是什么？",
-          "a": "字符串 **`\"3345\"`**。左端 `1 + 2` 先算整数 `3`，遇 `\"3\"` 后全部按字符串拼接。"
+          "q": "把 `Main.java` 里的入口写成 `public void main(String[] args)`（漏掉 `static`），是在编译期（`javac`）报错，还是运行期（JVM）报错？为什么？",
+          "a": "**运行期（JVM）报错**。因为类里允许存在一个名叫 `main` 的普通实例方法，语法完全合法，所以 `javac` 会放行；但运行 `java Main` 时，内存里还没创建 `Main` 对象，JVM 拒绝调用非静态入口。"
         },
         {
-          "q": "执行 `double avg = (5 + 6) / 2;` 后 `avg` 是多少？如何改写才能得 `5.5`？",
-          "a": "`avg` 是 **`5.0`**（先整除得 `5` 再转 `double`）。改为 `(5 + 6) / 2.0` 或 `(double)(5 + 6) / 2`。"
+          "q": "如果把 `public static void main(String[] args)` 改成 `public static void main(String[] params)`，程序还能正常编译运行吗？",
+          "a": "**完全可以**。`args` 只是参数变量名（arguments 的缩写），JVM 核对入口签名只认类型 `String[]`，不限定变量名字。"
         },
         {
-          "q": "Java 里 `-7 / 2` 和 `-7 % 2` 分别等于多少？（注意与 Python 区别）",
-          "a": "`-7 / 2 == -3`（向零截断），`-7 % 2 == -1`（余数符号与被除数相同）。"
+          "q": "`System.out.print(\"A\"); System.out.println(\"B\"); System.out.print(\"C\");` 最终在屏幕输出几行？每行是什么？",
+          "a": "输出 **2 行**：第 1 行是 `AB`（`print(\"A\")` 不换行，紧接着 `println(\"B\")` 打印 B 后换行），第 2 行是 `C`。"
         },
         {
-          "q": "输出什么？`int k = 2; switch (k) { case 1: System.out.print(1); case 2: System.out.print(2); case 3: System.out.print(3); break; default: System.out.print(4); }`",
-          "a": "输出 **`23`**。命中 `case 2` 后因无 `break` 穿透到 `case 3`，遇 `break` 停止。"
-        },
-        {
-          "q": "`int a = 5; int b = a++; int c = 5; int d = ++c;` 执行完后 `a, b, c, d` 分别是多少？",
-          "a": "`a = 6, b = 5, c = 6, d = 6`。后置 `a++` 先取值后自增，前置 `++c` 先自增后取值。"
-        },
-        {
-          "q": "为什么 `if (x != 0 && 10 / x > 2)` 在 `x = 0` 时安全，而交换两边顺序会崩？是编译错还是运行异常？",
-          "a": "前者靠 `&&` 短路求值跳过右侧；后者在**运行期**抛出 `ArithmeticException`（编译能过）。"
-        },
-        {
-          "q": "表达式 `'A' + 1` 和 `'7' - '0'` 的类型和值分别是什么？（`'A'` 的 ASCII 为 65）",
-          "a": "类型均为 **`int`**，值分别为 **`66`** 和 **`7`**。想变回 `'B'` 需强转 `(char)('A' + 1)`。"
-        },
-        {
-          "q": "`int x = (int) 3.9 + (int) 2.8;` 与 `int y = (int) (3.9 + 2.8);` 分别等于多少？",
-          "a": "`x = 3 + 2 = 5`，`y = (int) 6.7 = 6`。强转直接向零截断，先强转再相加和先相加再强转结果不同。"
-        },
-        {
-          "q": "用 `Math.random()` 生成 `[10, 20]` 闭区间内的随机整数，完整表达式怎么写？",
-          "a": "**`(int)(Math.random() * 11) + 10`**（共 `20 - 10 + 1 = 11` 个整数，外层括号必不可少）。"
-        },
-        {
-          "q": "下列嵌套循环总共打印了多少个 `*`？`for (int i = 0; i < 4; i++) { for (int j = 0; j < 4; j++) { if (j == 2) break; System.out.print(\"*\"); } }`",
-          "a": "共 **`8` 个**。`break` 只跳出内层 `j` 循环（每轮外层 `i` 打印 `j = 0, 1` 共 2 个），外层 4 轮共 `4 × 2 = 8`。"
+          "q": "程序里写了 `int x = 10 / 0;`，这是编译期报错还是运行期异常？",
+          "a": "**运行期异常**（`ArithmeticException`）。`javac` 只检查 `10` 和 `0` 都是 `int`、类型合法，并不会真的替你算除法；真正跑到这一行时才由 JVM 抛出异常。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走这五条 Java 起步铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "编译（`javac` 查类型/语法/作用域/返回路径）与运行（JVM 查除零/空指针/越界）严格分家。",
-        "`int / int` 向零截断，`(int)` 直接砍小数；`+` 左结合遇字符串变拼接；`char` 算术自动提升为 `int`。",
-        "已知次数用 `for`，状态终止用 `while`，至少一次用 `do-while;`；嵌套循环 `break` 只跳最内层。",
-        "`Scanner` 的 `nextInt()` 后接 `nextLine()` 必吞回车；浮点比较用 `Math.abs(a - b) < 1e-9`。",
-        "手写方法四步：签名 → 边界 Guard → 循环不变量 → 3 组小数据干跑。"
+        "`public class Main` 给代码建独立隔间，且磁盘文件名必须一字不差叫 `Main.java`。",
+        "`public static void main(String[] args)` 五个词分别代表：外部可见、无需先造对象、无返回值、JVM 约定入口名、命令行字符串参数数组。",
+        "`javac` 负责运行前的语法与类型体检（编译期），JVM 负责真正执行字节码（运行期）。"
       ]
     }
   ]

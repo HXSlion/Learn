@@ -1,0 +1,210 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "一维与二维数组及常用手写套路",
+    "titleEn": "1D & 2D Arrays, Memory Layout & Core Hand-Coding Patterns",
+    "minutes": 25,
+    "drills": 4,
+    "dek": "打通第 1 周编程作业与闭卷手写题的真正主战场：数组定长与默认值、二维数组「数组的数组」内存结构，以及双指针、频次统计桶、矩阵遍历三大高频手写套路。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 一维数组与定长边界",
+      "title": "Java 数组和 Python 列表最大的不同：出生就定死长度",
+      "paragraphs": [
+        {
+          "text": "在 Python 里，列表 `list` 可以随时 `.append()` 变长、随时 `.pop()` 变短，甚至同一个列表里可以混装整数和字符串。但 Java 原生数组（如 `int[] a = new int[5];`）是内存里一块**连续划出来的固定格柜**：第一，整块格柜只能装**同一种类型**；第二，一旦 `new` 出来，它的长度 `a.length` 就终生固定，不能直接追加或删除格子（需要动态伸缩时，第 4 周我们会学 `ArrayList`）。",
+          "glosses": []
+        },
+        {
+          "text": "好处也是显而易见的：因为每个 `int` 占 4 字节且挨着排，想拿第 `i` 个元素时，CPU 直接用「首地址 + `i × 4`」一步算出来，读取速度是真正的常数时间 $O(1)$。当你用 `new int[5]` 申请空间但还没填值时，Java 会自动把每个格子初始化成 {{defaults}}，绝不会像 C 语言那样留着乱七八糟的随机垃圾值。",
+          "glosses": [
+            {
+              "key": "defaults",
+              "inline": "数组默认值（Default Values）",
+              "label": "new 出来的数组格子自动清零初始化",
+              "body": "整数数组（`int[]`、`long[]`）默认全填 `0`；小数数组（`double[]`）默认全填 `0.0`；布尔数组（`boolean[]`）默认全填 `false`；字符数组（`char[]`）默认填 `'\\u0000'`；而所有引用类型数组（如 `String[]`）默认全填 **`null`**——所以在遍历刚建好的 `String[]` 时，记得先确认元素不是 `null` 再调用 `.length()`。"
+            }
+          ]
+        },
+        {
+          "text": "遍历数组有两种常见写法：当你需要知道**当前下标 `i`**（或者要原地修改格子 `a[i] = ...`、对比相邻两项 `a[i]` 与 `a[i + 1]`）时，用传统 `for (int i = 0; i < a.length; i++)`；如果只是**从头到尾只读每个元素**，可以用清爽的增强循环 `for (int val : a)`（对应 Python 的 `for val in a:`）。注意增强循环里的 `val` 是格子值的复印件，改 `val = 0` 并不会改掉原数组里的数。",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 二维数组本质",
+      "title": "int[][] 不是一块大矩形，而是「装着门牌号的外层数组」",
+      "paragraphs": [
+        {
+          "text": "看到 `int[][] grid = new int[3][4];`，很多人脑子里画的是一整块 3 行 4 列的连体方砖。但在 Java 的堆内存里，二维数组其实是**数组的数组（Array of Arrays）**：外层 `grid` 是一个长度为 3 的数组，里面存的不是数字，而是 **3 张门牌地址**，分别指向堆里 3 个各自独立的长度为 4 的一维数组！",
+          "glosses": []
+        },
+        {
+          "text": "看透这个结构后，二维数组的两个核心写法就完全不需要死背了：\n- **行数**是外层数组的长度：`grid.length`；\n- **第 `r` 行的列数**是那一行一维数组的长度：`grid[r].length`。\n也正因为每一行都是独立的一维数组，Java 甚至允许不同行有不同长度（叫做 {{jagged}}）。所以写双层循环时，内层边界一律写 `c < grid[r].length` 而不是偷懒写 `grid[0].length`，这样既标准又防越界。",
+          "glosses": [
+            {
+              "key": "jagged",
+              "inline": "不规则数组（Jagged Array）",
+              "label": "Jagged Array：每一行长度可以互不相同",
+              "body": "例如 `int[][] tri = {{1}, {1, 2}, {1, 2, 3}};`（杨辉三角）在 Java 里完全合法。外层 `tri.length` 是 `3`，而 `tri[0].length`、`tri[1].length`、`tri[2].length` 分别是 `1, 2, 3`。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "03 · 三大高频手写套路",
+      "title": "面对空白编辑器怎么下手？把问题拆成三个经典零件",
+      "paragraphs": [
+        {
+          "text": "很多同学学完语法后，一碰到作业或小测的手写编程题还是发懵——其实第 1 周绝大多数数组与字符串手写题，拆到最后都是这三个朴素零件的组合：",
+          "glosses": []
+        },
+        {
+          "text": "**零件 1 · 双指针夹逼（Two Pointers）**：设左指针 `l = 0`、右指针 `r = len - 1`，每轮比较或交换两端元素，然后 `l++`、`r--`，直到 `l >= r` 碰头。反转数组、判断回文串都用它，不用额外建新数组，空间 $O(1)$。\n**零件 2 · 频次统计桶（Frequency Bucket `int[26]`）**：面对「只含小写字母 `'a'..'z'`，统计出现次数或判断字母异位词（Anagram）」，直接建一个长度为 26 的整数数组 `int[] cnt = new int[26];`。用前面学过的 `char` 编号减法 `ch - 'a'`，把 `'a'` 映射到下标 `0`、`'z'` 映射到下标 `25`，扫描一遍就能在 $O(n)$ 搞定！\n**零件 3 · 矩阵行列扫描**：按行汇总就把 `r` 放外层、`c` 放内层；按列汇总就把 `c` 放外层、`r` 放内层，每轮别忘在对应层清零累加器。",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "example",
+      "label": "经典手写例题 1 · 双指针回文判定",
+      "title": "手写 isPalindrome(String s)：用双指针判断字符串是否正反读完全一样",
+      "stem": "给定非空字符串 `s`（例如 `\"level\"` 返回 `true`，`\"java\"` 返回 `false`），不使用 `StringBuilder.reverse()`，请用 $O(1)$ 额外空间的双指针写法实现。",
+      "hint1": "初始化 `int l = 0, r = s.length() - 1;`，在 `while (l < r)` 中逐对比较 `s.charAt(l)` 与 `s.charAt(r)`。",
+      "hint2": "只要发现任意一对字符不相等，立刻 `return false`；只有循环平安跑完，才在循环外 `return true`。",
+      "answer": [
+        {
+          "b": "标准代码实现",
+          "text": "```java\npublic static boolean isPalindrome(String s) {\n  int l = 0, r = s.length() - 1;\n  while (l < r) {\n    if (s.charAt(l) != s.charAt(r)) {\n      return false;\n    }\n    l++;\n    r--;\n  }\n  return true;\n}\n```"
+        }
+      ],
+      "verify": "代入 `\"a\"`：`l = 0, r = 0` 不进循环直接返回 `true`；代入 `\"abba\"`：比 `(0,3)` 和 `(1,2)` 均相等后 `l = 2, r = 1` 退出返回 `true`。"
+    },
+    {
+      "type": "example",
+      "label": "经典手写例题 2 · 频次桶判字母异位词",
+      "title": "手写 isAnagram(String s, String t)：用 int[26] 频次桶判断是否由相同字母重排而成",
+      "stem": "给定两个只包含小写英文字母 `'a'..'z'` 的字符串 `s` 和 `t`（如 `\"listen\"` 与 `\"silent\"`），判断它们是否互为字母异位词。",
+      "hint1": "第一步先看长度：`if (s.length() != t.length()) return false;`。",
+      "hint2": "建一个 `int[] cnt = new int[26];`：遍历 `s` 时把对应桶加一 `cnt[s.charAt(i) - 'a']++`，遍历 `t` 时把对应桶减一 `cnt[t.charAt(i) - 'a']--`。最后只要所有 26 个桶都恰好回到 `0`，就说明每个字母出现次数完全一致！",
+      "answer": [
+        {
+          "b": "标准代码实现",
+          "text": "```java\npublic static boolean isAnagram(String s, String t) {\n  if (s.length() != t.length()) return false;\n  int[] cnt = new int[26];\n  for (int i = 0; i < s.length(); i++) {\n    cnt[s.charAt(i) - 'a']++;\n    cnt[t.charAt(i) - 'a']--;\n  }\n  for (int c : cnt) {\n    if (c != 0) return false;\n  }\n  return true;\n}\n```"
+        }
+      ],
+      "verify": "时间复杂度 $O(n)$，空间仅固定 26 个 `int`（$O(1)$），是 CS 201 最经典的数组桶写法。"
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "ArrayTasks.java",
+      "docMeta": "CS 201 · 数组遍历与二维数组常见失分 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "for (int val : nums) { val = val * 2; } // 想把数组每个数原地翻倍",
+          "bug": {
+            "prompt": "跑完这行增强 for 循环后，为什么 nums 里的数字一个都没翻倍？",
+            "opts": [
+              {
+                "text": "增强循环里的 val 只是数组元素的局部变量副本，改 val 不会写回数组，必须用带下标的普通 for 改 nums[i]",
+                "ok": true,
+                "why": "判断准确！增强 for 循环适合只读遍历；凡是要原地修改数组格子，一律用下标 `nums[i] *= 2;`。"
+              },
+              {
+                "text": "Java 数组里的数字不能乘以 2",
+                "ok": false,
+                "why": "当然可以算术运算，问题在于增强循环不提供写回原格子的通道。"
+              }
+            ],
+            "fix": "for (int i = 0; i < nums.length; i++) { nums[i] *= 2; }",
+            "note": "只读用 `for (int v : a)`，原地修改或需要下标用 `for (int i = 0; i < a.length; i++)`。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "for (int i = 0; i < nums.length; i++) { if (nums[i] > nums[i + 1]) count++; }",
+          "bug": {
+            "prompt": "运行这段统计相邻逆序的代码，为什么立刻抛出 ArrayIndexOutOfBoundsException？",
+            "opts": [
+              {
+                "text": "当 i 走到最后一项 nums.length - 1 时，nums[i + 1] 访问了越界下标 nums.length，循环上界必须写成 i < nums.length - 1",
+                "ok": true,
+                "why": "抓得真准！凡是在循环体里访问 `nums[i + 1]`，循环上界立刻收紧 1 格到 `nums.length - 1`。"
+              },
+              {
+                "text": "应该把 i = 0 改成 i = 1",
+                "ok": false,
+                "why": "改成 `i = 1` 既漏掉了第 0 对，而且末尾 `i = nums.length - 1` 依然越界。"
+              }
+            ],
+            "fix": "for (int i = 0; i < nums.length - 1; i++) { if (nums[i] > nums[i + 1]) count++; }",
+            "note": "查越界诀窍：把循环条件里 `i` 能取到的最大值代入所有下标表达式心算一遍。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "for (int r = 0; r < grid.length; r++) { for (int c = 0; c < grid.length; c++) { sum += grid[r][c]; } }",
+          "bug": {
+            "prompt": "当二维数组 grid 是 3 行 5 列（非方阵）时，这段求全表总和的代码错在哪里？",
+            "opts": [
+              {
+                "text": "内层列循环把列数错写成了行数 grid.length（只扫了前 3 列），应写成 c < grid[r].length",
+                "ok": true,
+                "why": "一眼抓包！`grid.length` 是行数，`grid[r].length` 才是第 `r` 行的列数；若是 5 行 3 列，写 `grid.length` 还会直接越界崩溃。"
+              },
+              {
+                "text": "二维数组必须用一维单层循环求和",
+                "ok": false,
+                "why": "二维数组标准就是双层循环，只是内外层边界要分别对应行数与该行列数。"
+              }
+            ],
+            "fix": "for (int r = 0; r < grid.length; r++) { for (int c = 0; c < grid[r].length; c++) { sum += grid[r][c]; } }",
+            "note": "外层用 `grid.length`（行数），内层用 `grid[r].length`（当前行列数）。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的 3 段标准数组遍历",
+      "goldCode": "for (int i = 0; i < nums.length; i++) { nums[i] *= 2; }\nfor (int i = 0; i < nums.length - 1; i++) {\n  if (nums[i] > nums[i + 1]) count++;\n}\nfor (int r = 0; r < grid.length; r++) {\n  for (int c = 0; c < grid[r].length; c++) sum += grid[r][c];\n}"
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "4 道数组结构快检题",
+      "items": [
+        {
+          "q": "`boolean[] flags = new boolean[4];` 刚创建好时，`flags[2]` 的值是什么？",
+          "a": "**`false`**（布尔数组默认全填 `false`）。"
+        },
+        {
+          "q": "`int[][] m = new int[3][5];` 那么 `m.length` 和 `m[0].length` 分别是多少？",
+          "a": "`m.length` 是 **`3`**（行数），`m[0].length` 是 **`5`**（第 0 行的列数）。"
+        },
+        {
+          "q": "直接打印 `System.out.println(nums);` 为什么会输出类似 `[I@6d06d69c` 的乱码？怎么正常打印数组内容？",
+          "a": "因为数组没有重写 `toString()`，直接打印会输出类型与哈希地址；正确打印应调用 **`Arrays.toString(nums)`**（二维数组用 `Arrays.deepToString(grid)`）。"
+        },
+        {
+          "q": "要原地反转一个 `int[] a`，双指针循环的继续条件写 `l < r` 和 `l <= r` 有区别吗？",
+          "a": "结果完全一样，但 `l < r` 更简洁（奇数长度时最中间那个元素不用和自己交换）。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "items": [
+        "原生数组出生即定长、自动填零默认值；只读可用增强 `for`，原地修改或访问相邻元素用下标 `for` 并严防 `i + 1` 越界。",
+        "二维数组 `grid` 是「数组的数组」：外层用 `grid.length`（行数），内层用 `grid[r].length`（列数）。",
+        "双指针（`l < r`）与小写字母频次桶（`int[26]` + `ch - 'a'`）是第 1 周手写算法题最高频的两把利器。"
+      ]
+    }
+  ]
+}

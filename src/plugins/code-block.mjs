@@ -16,16 +16,23 @@ const esc = (s) =>
 
 const JAVA_KW = new Set([
   "public", "private", "protected", "class", "interface", "abstract", "extends", "implements",
-  "static", "final", "void", "return", "new", "this", "super", "if", "else", "for", "while",
+  "static", "final", "return", "new", "this", "super", "if", "else", "for", "while",
   "do", "switch", "case", "default", "break", "continue", "try", "catch", "finally", "throw",
-  "throws", "import", "package", "instanceof", "true", "false", "null", "int", "double",
-  "float", "long", "short", "byte", "char", "boolean",
+  "throws", "import", "package", "instanceof", "true", "false", "null",
+]);
+
+const JAVA_PRIMITIVE = new Set([
+  "void", "int", "double", "float", "long", "short", "byte", "char", "boolean",
 ]);
 
 const PY_KW = new Set([
   "def", "class", "return", "if", "elif", "else", "for", "while", "in", "not", "and", "or",
   "is", "None", "True", "False", "import", "from", "as", "try", "except", "finally", "raise",
-  "pass", "break", "continue", "with", "lambda", "self", "super", "print", "len", "range",
+  "pass", "break", "continue", "with", "lambda", "self", "super",
+]);
+
+const PY_BUILTIN = new Set([
+  "print", "len", "range", "int", "float", "str", "bool", "list", "dict", "set", "tuple",
 ]);
 
 /** 零依赖轻量逐行词法着色（返回安全 HTML） */
@@ -79,10 +86,13 @@ export function highlightLine(rawLine, lang = "java") {
       let j = i;
       while (j < s.length && /[A-Za-z0-9_]/.test(s[j])) j++;
       const word = s.slice(i, j);
+      const nextCh = s[j] || "";
       if (kwSet.has(word)) {
         out += `<span class="tk-kw">${esc(word)}</span>`;
-      } else if (/^[A-Z][A-Za-z0-9_]*$/.test(word)) {
+      } else if ((!isPy && JAVA_PRIMITIVE.has(word)) || /^[A-Z][A-Za-z0-9_]*$/.test(word)) {
         out += `<span class="tk-ty">${esc(word)}</span>`;
+      } else if ((isPy && PY_BUILTIN.has(word)) || nextCh === "(") {
+        out += `<span class="tk-fn">${esc(word)}</span>`;
       } else {
         out += esc(word);
       }
@@ -93,6 +103,14 @@ export function highlightLine(rawLine, lang = "java") {
     i++;
   }
   return out || " ";
+}
+
+export function highlightCodeBlock(code, lang = "java") {
+  return String(code || "")
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((ln) => highlightLine(ln, lang))
+    .join("\n");
 }
 
 export function renderCodeLines(code, lang = "java", highlightLines = []) {
@@ -159,16 +177,14 @@ export const CODE_BLOCK_CSS = `
 }
 .cb-tx{white-space:pre;flex:1}
 
-/* 12 套主题自适应语义语法色 */
-.tk-kw{color:var(--accent-deep,var(--accent));font-weight:800}
-.xa-night .tk-kw{color:var(--accent)}
-.tk-ty{color:var(--primary-ink,var(--primary));font-weight:800}
-.xa-night .tk-ty{color:#F6C177}
-.tk-str{color:#2E6F40}
-.xa-night .tk-str{color:#9CCFD8}
-.tk-num{color:var(--xa-mark);font-weight:700}
-.tk-ann{color:var(--xa-mark);font-style:italic}
-.tk-cm{color:var(--ink2);opacity:.72;font-style:italic}
+/* 16 套主题自适应 IDE 多色语义语法高亮 */
+.tk-kw{color:var(--syn-kw,var(--accent-deep,var(--accent)));font-weight:800}
+.tk-ty{color:var(--syn-ty,var(--primary-ink,var(--primary)));font-weight:800}
+.tk-fn{color:var(--syn-fn,var(--accent));font-weight:700}
+.tk-str{color:var(--syn-str,#2E7D32)}
+.tk-num{color:var(--syn-num,var(--xa-mark));font-weight:700}
+.tk-ann{color:var(--syn-ann,var(--xa-mark));font-style:italic}
+.tk-cm{color:var(--syn-cm,var(--ink2));opacity:.78;font-style:italic}
 
 .cb-note{
   margin:10px 0 0;padding:9px 12px;border-radius:10px;

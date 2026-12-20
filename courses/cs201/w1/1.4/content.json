@@ -1,0 +1,251 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "方法定义、调用栈与「按值传递」内存模型",
+    "titleEn": "Methods, Call Stack, Stack vs Heap & Pass-by-Value",
+    "minutes": 26,
+    "drills": 4,
+    "dek": "用「栈帧兜里的纸条」与「堆里的真房间」彻底讲透 Java 内存模型：为什么 swap(a, b) 改不动外面的变量，为什么改数组元素 arr[0] = 99 外面看得见、而把 arr 重新指向新数组外面却毫无变化。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 方法签名与重载",
+      "title": "写好一个 Java 方法：返回类型、参数表与重载（Overloading）",
+      "paragraphs": [
+        {
+          "text": "写大程序时，把所有代码堆在 `main` 里很快会乱成一锅粥。就像 Python 用 `def` 把一块可复用逻辑封装成函数一样，Java 用**方法（Method）**把功能拆成独立小单元。第 1 周还没开始造对象，所以我们在同一个 `class` 里写的辅助方法前面统一加上 `public static`（这样 `main` 里就能直接按名字调用它）。",
+          "glosses": []
+        },
+        {
+          "text": "和 Python 相比，Java 方法头有两个硬性区别：第一，**必须写清返回类型**——如果方法算完会交回一个整数，就写 `int`；如果只负责打印或原地改数组、不交回结果，就写 `void`。第二，凡是声明了非 `void` 返回类型的方法，编译器 `javac` 会严格检查**每一条可能的 `if / else` 分支是否最终都执行了 `return`**，哪怕漏掉一条冷门分支，编译都会直接报 `missing return statement`。",
+          "glosses": []
+        },
+        {
+          "text": "此外，Java 还允许在同一个类里写几个**同名但参数列表不同**的方法，这叫做 {{overload}}。编译器在调用那一行，会根据你传进去的参数个数和类型，自动挑选最匹配的那一版。",
+          "glosses": [
+            {
+              "key": "overload",
+              "inline": "方法重载（Method Overloading）",
+              "label": "Overloading：同名不同参，但不能只靠返回类型区分",
+              "body": "例如 `max(int a, int b)`、`max(double a, double b)` 和 `max(int a, int b, int c)` 可以在同一个类里和平共处——因为它们的**参数个数或参数类型**不同。但如果你写两个 `int f(int x)` 和 `double f(int x)`，参数表完全一样、只换了返回类型，编译器会立刻报错，因为写下 `f(5);` 时编译器根本猜不出你要调哪一个。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · Stack 与 Heap 的分工",
+      "title": "一张内存图打通全局：兜里的纸条 vs 房间里的家具",
+      "paragraphs": [
+        {
+          "text": "CS 201 闭卷考试里最容易丢分的一类题，是给你一段带方法调用和数组修改的代码，问最后打印出什么。很多同学靠零碎口诀去背：「基本类型传值，数组传引用？」——**其实这句话本身就是错的**！如果数组真是「传引用」，那在子方法里写一句 `arr = new int[]{1, 2};` 应该把外面那个数组也整个换掉，可实际运行起来，外面的数组纹丝不动。",
+          "glosses": []
+        },
+        {
+          "text": "想彻底告别猜谜，只要把 Java 虚拟机（JVM）的内存想象成两块分工明确的空间：一块叫 {{stack}}，另一块叫 {{heap}}。",
+          "glosses": [
+            {
+              "key": "stack",
+              "inline": "调用栈（Stack）",
+              "label": "Stack（调用栈）：每个正在运行的方法各领一只独立小托盘",
+              "body": "每当你调用一个方法，JVM 就在栈顶压入一只属于该方法的独立「栈帧（Stack Frame）」，专门存放这个方法的参数和局部变量。`main()` 位于最底层；调用 `foo()` 时，`foo()` 的托盘叠在上面；一旦 `foo()` 执行完毕返回，它的整个托盘连同里面的局部变量**瞬间销毁**。不同托盘里的变量即使同名（比如都叫 `x`），彼此也完全隔离。"
+            },
+            {
+              "key": "heap",
+              "inline": "堆内存（Heap）",
+              "label": "Heap（堆）：专门存放 new 出来的数组和对象真身",
+              "body": "基本类型（`int`、`double`、`boolean`、`char`）个头小，直接把数值本身揣在栈帧托盘里。但数组（如 `int[]`）和对象体积大、生命周期可能跨越多层方法，所以它们的真身统一住在堆（Heap）的大房间里；栈帧托盘里的变量只存一张写着房间号的**门牌地址（Reference）**。"
+            }
+          ]
+        },
+        {
+          "text": "有了「栈帧托盘 + 堆房间」的画面，Java 传参就只剩下一条无比干净的统一规矩：**Java 永远按值传递（Pass-by-Value）——调用方法时，永远只是把调用者托盘里那份内容原样复印一份，放进子方法的托盘里。**",
+          "glosses": []
+        },
+        {
+          "text": "我们来套这条规矩看三种现象，你会发现瞬间全通了：\n1. **传 `int` 做 `swap(a, b)`**：子方法拿到的是数字 `10` 和 `20` 的复印件。你在子方法里怎么把复印件互换，子方法结束托盘一烧，外面原托盘里的 `a` 和 `b` 毫发无损。\n2. **传数组并在子方法里写 `arr[0] = 99`**：子方法拿到的是门牌地址 `#01` 的复印件。顺着复印的门牌找到堆里的 `#01` 号房间，把里面第 0 把椅子漆成 `99`——因为外面的变量指向的是**同一间 `#01` 号房**，外面立刻看见变化！\n3. **传数组并在子方法里写 `arr = new int[]{7, 8}`**：`new` 在堆里盖了一间新房 `#02`，你只是把自己托盘里那张门牌复印件擦掉、改写成了 `#02`。外面原托盘里捏着的那张 `#01` 纸条根本没动，所以外面依然看见老数组！",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：如果堆里某个数组再也没有任何栈帧变量指向它（比如上面新盖的 #02 房），它会一直占着内存吗？",
+          "a": "不会！Java 内置了**垃圾回收器（Garbage Collector, GC）**。一旦堆里某个对象或数组失去了所有可达的门牌引用，GC 会在合适时机自动把它占用的空间回收清理，这也是 Java 不像 C/C++ 那样需要程序员手动 `free` 内存的原因。"
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "label": "内存分区图",
+      "title": "调用 mutate(n, a) 时 Stack 与 Heap 的真实分工（点击节点看细节）",
+      "nodes": [
+        {
+          "id": "mainf",
+          "title": "Stack: main() 栈帧",
+          "sub": "n = 5 · a → #01",
+          "col": 0,
+          "row": 0,
+          "tone": "plain",
+          "detail": "`main()` 的局部变量 `n` 直接存数字 `5`；数组变量 `a` 只存门牌地址 `#01`。"
+        },
+        {
+          "id": "subf",
+          "title": "Stack: mutate() 栈帧",
+          "sub": "x = 5 · arr → #01",
+          "col": 0,
+          "row": 1,
+          "tone": "accent",
+          "detail": "调用 `mutate(n, a)` 时复印了 `5` 和 `#01`。方法返回瞬间，这整只栈帧连同 `x`、`arr` 一起销毁。"
+        },
+        {
+          "id": "heap1",
+          "title": "Heap: 数组 #01",
+          "sub": "[10, 20, 30]",
+          "col": 1,
+          "row": 0,
+          "tone": "warn",
+          "detail": "顺着 `#01` 写 `arr[0] = 99` 会直接改掉这间房里的内容，所以 `main()` 里的 `a[0]` 同步变成 `99`。"
+        },
+        {
+          "id": "heap2",
+          "title": "Heap: 新数组 #02",
+          "sub": "[7, 8]（重指后）",
+          "col": 1,
+          "row": 1,
+          "tone": "plain",
+          "detail": "若子方法写 `arr = new int[]{7, 8}`，只是把子方法手里的 `arr` 改写为 `#02`，`main()` 里的 `a` 依然指着 `#01`。"
+        }
+      ],
+      "edges": [
+        { "from": "mainf", "to": "subf", "label": "拷贝值与地址" },
+        { "from": "mainf", "to": "heap1", "label": "a 指向 #01" },
+        { "from": "subf", "to": "heap1", "label": "初始同指 #01" },
+        { "from": "subf", "to": "heap2", "label": "arr = new 后改指" }
+      ]
+    },
+    {
+      "type": "trace",
+      "label": "单步内存推演",
+      "title": "逐行追踪：为什么 a[0] 变了，n 和 a[1] 却没变？",
+      "lang": "java",
+      "code": "public static void mutate(int x, int[] arr) {\n  x = 99;\n  arr[0] = 99;\n  arr = new int[]{7, 8};\n  arr[1] = 88;\n}\npublic static void main(String[] args) {\n  int n = 5;\n  int[] a = {10, 20};\n  mutate(n, a);\n  System.out.println(n + \",\" + a[0] + \",\" + a[1]);\n}",
+      "steps": [
+        { "line": 8, "vars": { "main.n": "5" }, "explain": "`main()` 栈帧在栈底建立，基本类型 `n` 直接存值 `5`。" },
+        { "line": 9, "vars": { "main.n": "5", "main.a": "ref→#01 [10,20]" }, "explain": "在堆里建数组 `#01 = [10, 20]`，`a` 拿到门牌 `#01`。" },
+        { "line": 10, "vars": { "mutate.x": "5", "mutate.arr": "ref→#01" }, "explain": "压入 `mutate` 栈帧：把 `5` 和 `#01` 各复印一份交给 `x` 和 `arr`。" },
+        { "line": 2, "vars": { "mutate.x": "99", "main.n": "5" }, "explain": "改的是复印件 `x`，`main` 里的 `n` 纹丝不动。" },
+        { "line": 3, "vars": { "Heap#01": "[99, 20]" }, "explain": "顺着 `#01` 改房间里的第 0 个元素，堆数组 `#01` 变成 `[99, 20]`！" },
+        { "line": 4, "vars": { "mutate.arr": "ref→#02 [7,8]", "main.a": "ref→#01" }, "explain": "关键一步：`arr` 改指向了新数组 `#02`，但 `main.a` 依然指向 `#01`。" },
+        { "line": 5, "vars": { "Heap#02": "[7, 88]", "Heap#01": "[99, 20]" }, "explain": "`arr[1] = 88` 改的是新房间 `#02`，老房间 `#01` 的第 1 位仍是 `20`。" },
+        { "line": 11, "vars": { "输出": "5,99,20" }, "explain": "`mutate` 栈帧销毁，打印 `main` 里的值：`n = 5`，`a[0] = 99`，`a[1] = 20`。" }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "MethodMemory.java",
+      "docMeta": "CS 201 · 方法返回与引用语义常见错误 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "public static int absVal(int x) { if (x >= 0) return x; if (x < 0) return -x; }",
+          "bug": {
+            "prompt": "从数学上看 x 要么 >= 0 要么 < 0，为什么 javac 依然拒绝编译这段代码？",
+            "opts": [
+              {
+                "text": "javac 只做静态路径分析，把两个独立 if 看成「可能都不进」，认为末尾缺少 return 语句",
+                "ok": true,
+                "why": "非常精准！把第二个 `if` 改成 `else { return -x; }`，编译器才能确认所有分支必有返回值。"
+              },
+              {
+                "text": "一个方法里只能出现一次 return 语句",
+                "ok": false,
+                "why": "方法里可以有多个 `return`，只要保证所有可能执行路径都有归宿即可。"
+              }
+            ],
+            "fix": "public static int absVal(int x) { if (x >= 0) return x; else return -x; }",
+            "note": "非 `void` 方法里，最后一条兜底分支用 `else` 或直接放末尾 `return`。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "public static void swap(int a, int b) { int t = a; a = b; b = t; }",
+          "bug": {
+            "prompt": "调用 swap(x, y) 后，为什么外面的 x 和 y 的值完全没有交换？",
+            "opts": [
+              {
+                "text": "Java 基本类型按值传递，swap 交换的只是栈帧里拷贝出来的局部变量 a 和 b，返回后立即销毁",
+                "ok": true,
+                "why": "完全通透！想交换两个位置的值，通常需要把它们放进数组里，传入 `swap(int[] arr, int i, int j)` 去改堆里的元素。"
+              },
+              {
+                "text": "因为变量 t 没有声明成 static",
+                "ok": false,
+                "why": "方法内部的局部变量本来就不能加 `static`，真正原因是按值传递。"
+              }
+            ],
+            "fix": "public static void swap(int[] arr, int i, int j) { int t = arr[i]; arr[i] = arr[j]; arr[j] = t; }",
+            "note": "不能靠子方法直接改外面的基本类型变量，但可以改堆里数组的元素。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "int[] copy = orig; copy[0] = 0; // 想在不改动 orig 的前提下改副本",
+          "bug": {
+            "prompt": "执行完这两句后，为什么原数组 orig[0] 也被改成了 0？",
+            "opts": [
+              {
+                "text": "int[] copy = orig 只复制了门牌地址（别名 Aliasing），两个变量指着堆里同一块数组，必须用 Arrays.copyOf 或循环拷贝元素",
+                "ok": true,
+                "why": "抓住核心了！想要真正独立的数组副本，得 `new` 一块新空间把每个元素逐个拷过去，或直接调 `Arrays.copyOf(orig, orig.length)`。"
+              },
+              {
+                "text": "数组变量一旦创建就不允许被赋值",
+                "ok": false,
+                "why": "数组变量可以重新赋值，问题在于 `copy = orig` 并没有新建数组，只是多了一个指向同一数组的别名。"
+              }
+            ],
+            "fix": "int[] copy = java.util.Arrays.copyOf(orig, orig.length); copy[0] = 0;",
+            "note": "区分「复制门牌（`b = a`）」与「建新房搬家具（`Arrays.copyOf`）」。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的核心方法片段",
+      "goldCode": "public static int absVal(int x) {\n  if (x >= 0) return x;\n  else return -x;\n}\npublic static void swap(int[] arr, int i, int j) {\n  int t = arr[i]; arr[i] = arr[j]; arr[j] = t;\n}\nint[] copy = java.util.Arrays.copyOf(orig, orig.length);\ncopy[0] = 0;"
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "4 道内存模型必考小题",
+      "items": [
+        {
+          "q": "同一个类里能否同时定义 `int calc(int a)` 和 `double calc(int a)`？",
+          "a": "**不能**，编译报错。方法重载（Overloading）要求参数个数或参数类型不同，不能仅靠返回类型区分。"
+        },
+        {
+          "q": "`int[] a = {1, 2}; int[] b = {1, 2};` 表达式 `a == b` 的结果是 `true` 还是 `false`？",
+          "a": "**`false`**！`==` 比较的是栈帧里的门牌地址，`a` 和 `b` 指向堆里两间不同的房间。比较数组内容是否相等应使用 `Arrays.equals(a, b)`。"
+        },
+        {
+          "q": "如果一个数组变量的值是 `null`，执行 `arr.length` 会发生什么？",
+          "a": "编译能通过，但运行期会抛出 **`NullPointerException`**（空指针异常）——因为手里是一张空白门牌，根本找不到堆里的数组房间。"
+        },
+        {
+          "q": "一句话区分 `arr[0] = 5` 与 `arr = new int[3]` 对调用方的影响。",
+          "a": "`arr[0] = 5` 是顺着共享门牌改堆里的元素，调用方**看得见**；`arr = new int[3]` 是把子方法手里的门牌复印件换成了新地址，调用方**看不见**。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "items": [
+        "基本类型把值存在 Stack 栈帧里；数组与对象真身住在 Heap 堆里，栈帧只存门牌地址（Reference）。",
+        "Java 永远按值传递（Pass-by-Value）：传基本类型拷贝数值，传数组/对象拷贝门牌地址。",
+        "`b = a` 只是复制门牌（别名 Aliasing），比内容用 `Arrays.equals`，做独立副本用 `Arrays.copyOf`。"
+      ]
+    }
+  ]
+}

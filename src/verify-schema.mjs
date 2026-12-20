@@ -33,7 +33,14 @@ const VALID_BLOCK_TYPES = new Set([
   "code",
   "trace",
   "diagram",
+  "narrative",
+  "codeDissect",
+  "premiseTest",
+  "proofSteps",
+  "redPen",
 ]);
+const BANNED_CRAM_WORDS = ["锁死", "铁律", "秒杀", "神技", "核武器", "毒瘤", "封神", "一表通杀", "压轴"];
+const BANNED_HOLLOW_NAMES = ["诊疗室", "工作台", "试演", "深挖", "基线", "三层抽屉"];
 const VALID_FIGURE_PRESETS = new Set([
   "euler",
   "orthogonal",
@@ -202,6 +209,21 @@ function validateContent(relPath, data) {
     return;
   }
 
+  /* ── 新一代开放叙事学案（meta.layout === "open"）写作宪法硬门禁 ── */
+  const isOpenLayout = data.meta && data.meta.layout === "open";
+  if (isOpenLayout) {
+    if (typeof data.meta.minutes === "number" && data.meta.minutes > 40) {
+      fail(relPath, `开放叙事单概念学案时长 ${data.meta.minutes} 分钟 > 40 分钟上限，请拆细`);
+    }
+    const rawText = JSON.stringify({ meta: data.meta, blocks: data.blocks });
+    for (const w of BANNED_CRAM_WORDS) {
+      if (rawText.includes(w)) fail(relPath, `违反写作宪法：包含禁用教辅腔词汇「${w}」`);
+    }
+    for (const w of BANNED_HOLLOW_NAMES) {
+      if (rawText.includes(w)) fail(relPath, `违反命名规范：包含禁用空泛花哨词「${w}」`);
+    }
+  }
+
   data.blocks.forEach((b, idx) => {
     checkedBlocks++;
     const tag = `blocks[${idx}]`;
@@ -329,6 +351,81 @@ function validateContent(relPath, data) {
           (b.edges || []).forEach((ed, ei) => {
             if (!ed || !nodeIds.has(ed.from) || !nodeIds.has(ed.to)) {
               fail(relPath, `${tag}.edges[${ei}] 引用了不存在的节点 (${ed?.from} -> ${ed?.to})`);
+            }
+          });
+        }
+        break;
+      }
+      case "narrative": {
+        if (!Array.isArray(b.paragraphs) || b.paragraphs.length === 0) {
+          fail(relPath, `${tag} (narrative) 缺少非空 paragraphs[]`);
+        } else {
+          b.paragraphs.forEach((p, pi) => {
+            if (!p || !isNonEmptyStr(p.text)) {
+              fail(relPath, `${tag}.paragraphs[${pi}] 缺少 text`);
+              return;
+            }
+            const glosses = Array.isArray(p.glosses) ? p.glosses : [];
+            if (glosses.length > 2) {
+              fail(relPath, `${tag}.paragraphs[${pi}] 行内夹注超过 2 处（当前 ${glosses.length} 处），请保持纸面清透`);
+            }
+            const codeSpans = p.text.match(/`[^`\n]+`/g) || [];
+            if (codeSpans.some((cs) => /\{\{\w+\}\}/.test(cs))) {
+              fail(relPath, `${tag}.paragraphs[${pi}] 行内词块 {{key}} 禁止嵌套在反引号代码内`);
+            }
+            glosses.forEach((g, gi) => {
+              if (!g || !isNonEmptyStr(g.key) || !isNonEmptyStr(g.label) || !isNonEmptyStr(g.body)) {
+                fail(relPath, `${tag}.paragraphs[${pi}].glosses[${gi}] 缺少 key/label/body`);
+              }
+            });
+          });
+        }
+        break;
+      }
+      case "codeDissect": {
+        if (!Array.isArray(b.lines) || b.lines.length === 0 || !Array.isArray(b.tokens) || b.tokens.length === 0) {
+          fail(relPath, `${tag} (codeDissect) 缺少非空 lines[] 或 tokens[]`);
+        } else {
+          b.tokens.forEach((t, ti) => {
+            if (!t || !isNonEmptyStr(t.id) || !isNonEmptyStr(t.code) || !isNonEmptyStr(t.short) || !isNonEmptyStr(t.why)) {
+              fail(relPath, `${tag}.tokens[${ti}] 缺少 id/code/short/why`);
+            }
+          });
+        }
+        break;
+      }
+      case "premiseTest": {
+        if ((!Array.isArray(b.axioms) || b.axioms.length === 0) && (!Array.isArray(b.trials) || b.trials.length === 0)) {
+          fail(relPath, `${tag} (premiseTest) 至少需包含 axioms[] 或 trials[]`);
+        }
+        break;
+      }
+      case "proofSteps": {
+        if (!Array.isArray(b.steps) || b.steps.length === 0) {
+          fail(relPath, `${tag} (proofSteps) 缺少非空 steps[]`);
+        } else {
+          b.steps.forEach((st, si) => {
+            if (!st || !isNonEmptyStr(st.step) || !isNonEmptyStr(st.text) || !isNonEmptyStr(st.tag) || !isNonEmptyStr(st.key)) {
+              fail(relPath, `${tag}.steps[${si}] 缺少 step/text/tag/key`);
+            }
+          });
+        }
+        break;
+      }
+      case "redPen": {
+        if (!Array.isArray(b.lines) || b.lines.length === 0) {
+          fail(relPath, `${tag} (redPen) 缺少非空 lines[]`);
+        } else {
+          const bugCount = b.lines.filter((l) => l && l.bug).length;
+          if (bugCount === 0) fail(relPath, `${tag} (redPen) 至少需包含 1 处 bug 找错行`);
+          b.lines.forEach((l, li) => {
+            if (!l || !isNonEmptyStr(l.code)) fail(relPath, `${tag}.lines[${li}] 缺少 code`);
+            if (l && l.bug) {
+              if (!isNonEmptyStr(l.bug.prompt) || !Array.isArray(l.bug.opts) || l.bug.opts.length < 2 || !isNonEmptyStr(l.bug.fix)) {
+                fail(relPath, `${tag}.lines[${li}].bug 缺少 prompt/opts(>=2)/fix`);
+              } else if (!l.bug.opts.some((o) => o && o.ok === true)) {
+                fail(relPath, `${tag}.lines[${li}].bug.opts 缺少至少 1 个 ok:true 正确答案`);
+              }
             }
           });
         }

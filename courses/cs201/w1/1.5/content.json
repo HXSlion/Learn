@@ -1,0 +1,221 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "String 不可变性与 StringBuilder",
+    "titleEn": "String Immutability, Core APIs & StringBuilder",
+    "minutes": 20,
+    "drills": 4,
+    "dek": "彻底搞懂 Java 字符串的三件大事：为什么绝对不要用 == 比较字符串内容、闭卷手写必熟的 7 个常用方法，以及为什么循环里拼接字符串必须换用 StringBuilder。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 字符串到底住在内存哪儿",
+      "title": "String 不是基本类型，而是一张「不能涂改的字条」",
+      "paragraphs": [
+        {
+          "text": "细心观察的话，你会发现 `int`、`double`、`char`、`boolean` 首字母都是小写，唯独 `String` 首字母是大写 `S`。这不是巧合：在 Java 里，`String` 是一个真正的**类（引用类型）**——每一段字符串真身都住在堆（Heap）里，栈帧里的变量只存着指向它的门牌地址。",
+          "glosses": []
+        },
+        {
+          "text": "明白了 `String` 是引用类型，立刻就能想通初学者栽得最惨的一个坑：**为什么比较两个字符串内容相等，绝不能写 `s1 == s2`，必须写 `s1.equals(s2)`？** 因为 `==` 永远只比栈帧里的两张门牌地址是不是同一间房！当你从 `Scanner` 读入一个 `\"yes\"`，它会在堆里新建一个对象，门牌号和代码字面量 `\"yes\"` 的门牌号并不相同，结果 `input == \"yes\"` 竟然返回 `false`，整个 `if` 分支就静悄悄失效了。",
+          "glosses": []
+        },
+        {
+          "text": "更特别的是，`String` 对象一旦在堆里创建出来，里面的每一个字符就**永远不能被原地修改**——这叫做 {{immut}}。你调 `s.toUpperCase()` 或 `s.substring(0, 3)` 时，原字符串 `s` 纹丝不动，方法只是在堆里另外新造了一张字条返回给你；如果你不拿变量接住返回值（例如只孤零零写一句 `s.toUpperCase();`），新造的字条当场就扔掉了，`s` 还是老样子。",
+          "glosses": [
+            {
+              "key": "immut",
+              "inline": "不可变性（Immutability）",
+              "label": "String Immutability：为什么 Java 故意不让改 String？",
+              "body": "既然不能改，为什么还要这样设计？两个非常实在的好处：① **安全共享**：因为没人能偷偷改掉字条内容，JVM 可以放心地把相同的字符串字面量放进「字符串常量池（String Pool）」里让多个变量共用同一份内存；② **哈希稳定**：第 7 周学 `HashMap` 时，字符串常被当成钥匙（Key），如果钥匙内容能被随时篡改，哈希表里的位置就会全乱套。"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：为什么有时写 String a = \"hi\"; String b = \"hi\"; 测 a == b 竟然返回 true？",
+          "a": "这就是刚才提到的「字符串常量池（String Pool）」的复用优化：两个直接写在源码里的字面量 `\"hi\"` 被编译器合并指向了常量池里的同一份对象，凑巧门牌号相同。但只要其中一个是 `new String(\"hi\")`、`Scanner` 读进来的、或者运行期拼出来的，门牌号就会不同。所以**永远不要赌 `==` 凑巧为真，比内容一律写 `.equals()`**。"
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 常用方法与 Python 对照",
+      "title": "忘掉 s[0] 和 s[l:r]：闭卷必熟的 7 个 String 方法",
+      "paragraphs": [
+        {
+          "text": "Python 里取单个字符写 `s[0]`、切子串写 `s[1:4]`、算长度写 `len(s)`。但在 Java 里，字符串不能直接用方括号 `[]` 下标访问，所有操作都通过对象方法来完成——好消息是，整个 CS 201 常用的核心方法其实就下面这 7 个，全部遵循统一的「左闭右开、0 下标起步」习惯：",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "label": "高频速查",
+      "title": "闭卷手写最常用的 7 个 String 方法（设 s = \"Java201\"）",
+      "head": ["方法调用", "返回类型与作用", "结果示例", "容易写错的细节"],
+      "rows": [
+        ["`s.length()`", "`int`：字符个数", "`7`", "必须带圆括号 `()`！与数组 `arr.length`（无括号）区分"],
+        ["`s.charAt(i)`", "`char`：第 `i` 个字符", "`s.charAt(0)` → `'J'`", "不能写 `s[0]`；`i` 超出 `0..length()-1` 会报越界异常"],
+        ["`s.substring(l, r)`", "`String`：截取 `[l, r)`", "`s.substring(0, 4)` → `\"Java\"`", "包含 `l` 不包含 `r`，长度恒为 `r - l`；单参数 `substring(4)` 截到末尾"],
+        ["`s.indexOf(t)`", "`int`：首次出现位置", "`s.indexOf(\"20\")` → `4`", "找不到时返回 **`-1`**（不是抛异常），常用来判是否包含"],
+        ["`s.equals(t)`", "`boolean`：逐字符比内容", "`\"Java201\".equals(s)` → `true`", "把确定的字面量放左边可防 `s == null` 报错；忽略大小写用 `equalsIgnoreCase`"],
+        ["`s.compareTo(t)`", "`int`：字典序比较", "`\"apple\".compareTo(\"banana\") < 0`", "只判 `< 0`、`== 0` 或 `> 0`，不要硬判 `== -1`"],
+        ["`s.toCharArray()`", "`char[]`：转成新字符数组", "`char[] cs = s.toCharArray();`", "返回独立数组副本，修改 `cs[0]` 不会影响原字符串 `s`"]
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "03 · 为什么循环拼串要用 StringBuilder",
+      "title": "把 1 万个字符拼进 String：为什么 s += ch 会突然慢成蜗牛？",
+      "paragraphs": [
+        {
+          "text": "前面说过，`String` 是不可变的字条。现在想象你要写一个循环，把 `n = 10000` 个字符逐个拼成一条长字符串。如果你随手写下 `res = res + ch;`：",
+          "glosses": []
+        },
+        {
+          "text": "第 1 圈，JVM 新建一张长 1 的纸条；第 2 圈，新建长 2 的纸条，把旧的 1 个字符拷过来再加 1 个；第 3 圈，新建长 3 的纸条，拷 2 个再加 1 个……到了第 $n$ 圈，累计搬运的字符总数竟然高达 $1 + 2 + \\dots + n = \\frac{n(n+1)}{2}$，也就是平方级 **$O(n^2)$** 的时间与海量临时垃圾对象！当 `n = 100000` 时，原本几毫秒能跑完的程序会直接卡住好几秒。",
+          "glosses": []
+        },
+        {
+          "text": "解法就是换用 Java 专门为「反复修改文字」准备的可变草稿纸——{{sb}}。它内部维护一块可以原地追加字符的可变数组，每次 `sb.append(ch)` 直接往末尾顺着写，不用每圈重抄整篇旧内容，总耗时直接降回线性 **$O(n)$**，全部拼完最后调一次 `sb.toString()` 封存成最终的 `String` 交出去即可。",
+          "glosses": [
+            {
+              "key": "sb",
+              "inline": "StringBuilder",
+              "isCode": true,
+              "label": "StringBuilder：可原地追加的可变字符缓冲区",
+              "body": "常用方法一共 5 个：`sb.append(x)`（末尾追加字符/数字/字符串）、`sb.length()`（当前长度）、`sb.charAt(i)`（读字符）、`sb.setCharAt(i, c)`（原地改第 `i` 个字符）、`sb.reverse()`（原地翻转）、`sb.toString()`（转为最终 `String`）。对应 Python 里先把片段 `list.append(...)` 最后 `''.join(parts)` 的高效写法。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "label": "性能对照",
+      "title": "循环构造字符串：String 拼接 O(n²) vs StringBuilder O(n)",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [5, 12, 14, 16],
+      "code": "// 慢写法：每圈新建 String 并把前面所有字符重抄一遍 -> O(n^2)\npublic static String repeatSlow(char ch, int n) {\n  String res = \"\";\n  for (int i = 0; i < n; i++) {\n    res = res + ch;\n  }\n  return res;\n}\n\n// 快写法：StringBuilder 原地追加，最后一次性转 String -> O(n)\npublic static String repeatFast(char ch, int n) {\n  StringBuilder sb = new StringBuilder();\n  for (int i = 0; i < n; i++) {\n    sb.append(ch);\n  }\n  return sb.toString();\n}",
+      "compare": {
+        "lang": "python",
+        "label": "Python 等价高效写法",
+        "code": "# Python 字符串同样不可变，循环里用 list + join\ndef repeat_fast(ch, n):\n  parts = []\n  for _ in range(n):\n    parts.append(ch)\n  return ''.join(parts)"
+      }
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "StringCheck.java",
+      "docMeta": "CS 201 · String 高频失分点 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "String word = sc.next();",
+          "okNote": "正确读取一个不含空格的单词。"
+        },
+        {
+          "no": 2,
+          "code": "word.toLowerCase(); // 期望把 word 改成全小写",
+          "bug": {
+            "prompt": "执行完第 2 行后，为什么 word 里面仍然是大写字母？",
+            "opts": [
+              {
+                "text": "String 是不可变的，toLowerCase() 返回的是新字符串，必须写 word = word.toLowerCase(); 接住返回值",
+                "ok": true,
+                "why": "判断精准！不接返回值的话，新生成的小写字符串立刻就丢掉了，原 `word` 纹丝不动。"
+              },
+              {
+                "text": "toLowerCase() 只能用于 char，不能用于 String",
+                "ok": false,
+                "why": "`toLowerCase()` 正是 `String` 的实例方法，问题在于漏了赋值接回。"
+              }
+            ],
+            "fix": "word = word.toLowerCase();",
+            "note": "所有修改类 String 方法（`trim`、`replace`、`substring`、`toLowerCase`）都会返回新对象。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "if (word == \"quit\") { return; }",
+          "bug": {
+            "prompt": "就算用户在终端里明明白白输入了 quit，为什么这个 if 条件依然是 false？",
+            "opts": [
+              {
+                "text": "== 比较的是两个对象的堆内存门牌地址，Scanner 读入的新对象与字面量地址不同，必须用 \"quit\".equals(word)",
+                "ok": true,
+                "why": "抓住要害了！比较字符串内容相等，永远用 `.equals()` 而不是 `==`。"
+              },
+              {
+                "text": "应该用 = 而不是 ==",
+                "ok": false,
+                "why": "`=` 是赋值运算符，写在 `if` 里会直接编译报错。"
+              }
+            ],
+            "fix": "if (\"quit\".equals(word)) { return; }",
+            "note": "把常量 `\"quit\"` 放左边调用 `.equals(word)`，就算 `word` 是 `null` 也不会抛空指针异常。"
+          }
+        },
+        {
+          "no": 4,
+          "code": "char last = word[word.length - 1]; // 想取最后一个字符",
+          "bug": {
+            "prompt": "这一行混进了两个从 Python 和数组带过来的错误写法，是哪两个？",
+            "opts": [
+              {
+                "text": "String 取字符必须用 .charAt(i)（不能用方括号 []），且长度是方法 .length()（必须带括号）",
+                "ok": true,
+                "why": "两处错误一眼看穿！数组用 `a[i]` 与 `a.length`，字符串用 `s.charAt(i)` 与 `s.length()`。"
+              },
+              {
+                "text": "最后一个字符的下标应该是 word.length 而不是减 1",
+                "ok": false,
+                "why": "Java 下标从 0 开始，合法末尾下标确实是 `length() - 1`。"
+              }
+            ],
+            "fix": "char last = word.charAt(word.length() - 1);",
+            "note": "对比记忆：数组 `a.length` + `a[i]`；字符串 `s.length()` + `s.charAt(i)`。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的完整片段",
+      "goldCode": "String word = sc.next();\nword = word.toLowerCase();\nif (\"quit\".equals(word)) {\n  return;\n}\nchar last = word.charAt(word.length() - 1);"
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "4 道字符串必查小题",
+      "items": [
+        {
+          "q": "`\"DukeKunshan\".substring(4, 8)` 的结果是什么？长度是多少？",
+          "a": "`\"Kuns\"`，长度是 `8 - 4 = 4`（下标 4 是 `'K'`，下标 7 是 `'s'`，不包含下标 8）。"
+        },
+        {
+          "q": "执行 `\"abc\".indexOf(\"z\")` 会报错吗？返回什么？",
+          "a": "不会报错，返回 **`-1`**。"
+        },
+        {
+          "q": "要判断字符串 `s` 里是否只含小写字母，或者把一个字符串反转过来，用 `StringBuilder` 怎么一行翻转？",
+          "a": "`new StringBuilder(s).reverse().toString()`。"
+        },
+        {
+          "q": "为什么推荐写 `\"admin\".equals(role)` 而不是 `role.equals(\"admin\")`？",
+          "a": "如果 `role` 恰好是 `null`，`role.equals(...)` 会当场抛出 `NullPointerException`；而 `\"admin\".equals(null)` 会安全返回 `false`。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "items": [
+        "`String` 是不可变引用类型：比内容用 `.equals()` 不用 `==`，调用修改类方法记得拿变量接住返回值。",
+        "数组用 `a.length` 与 `a[i]`，字符串用 `s.length()` 与 `s.charAt(i)`，`substring(l, r)` 左闭右开。",
+        "只要在循环里反复拼接字符，一律换用 `StringBuilder`（`append` + `toString`）避开 $O(n^2)$ 拷贝开销。"
+      ]
+    }
+  ]
+}

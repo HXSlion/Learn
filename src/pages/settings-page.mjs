@@ -14,8 +14,12 @@ import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 
 export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScript }) {
-  const dayPals = EYE_PALETTES.filter((p) => p.mode === "day");
-  const nightPals = EYE_PALETTES.filter((p) => p.mode === "night");
+  const dayReadPals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat !== "code");
+  const dayCodePals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "code");
+  const nightReadPals = EYE_PALETTES.filter((p) => p.mode === "night" && p.cat !== "code");
+  const nightCodePals = EYE_PALETTES.filter((p) => p.mode === "night" && p.cat === "code");
+  const dayPals = [...dayReadPals, ...dayCodePals];
+  const nightPals = [...nightReadPals, ...nightCodePals];
 
   const pageCss = `
 .set-wrap{max-width:1160px;margin:0 auto;padding:30px 24px 88px}
@@ -83,6 +87,16 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .theme-col{display:flex;flex-direction:column;gap:10px}
 .theme-col-hd{display:flex;align-items:center;justify-content:space-between;font:800 13.5px var(--round);color:var(--ink)}
 .theme-col-hd small{font:700 11.5px var(--sans);color:var(--ink2)}
+.theme-sub-lbl{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:6px;padding:3px 2px;border-bottom:1px dashed var(--lab-border-soft);
+  font:800 11.5px var(--sans);letter-spacing:.05em;color:var(--ink2);
+}
+.theme-sub-lbl.is-code{color:var(--accent)}
+.pal-mini-code{
+  display:flex;align-items:center;gap:6px;font:700 11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 
 .pal-card{
   display:flex;flex-direction:column;gap:6px;padding:10px 12px;
@@ -208,7 +222,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .ms-fold-drawer .ear-act:hover{transition-delay:0ms}
 .ms-stamp-badge{
   display:inline-flex;align-items:center;padding:5px 12px;border:2px solid var(--line);
-  border-radius:10px;background:var(--primary);color:#fff;font:800 12.5px var(--round);
+  border-radius:10px;background:var(--primary);color:var(--on-primary,#fff);font:800 12.5px var(--round);
   box-shadow:2px 2px 0 var(--line);
 }
 .ms-stamp-badge.is-pop{animation:lab-stamp-press 340ms var(--ease-out) both}
@@ -347,10 +361,13 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 
   const renderPalCard = (p, role) => {
     const attr = role === "day" ? `data-bind-day="${p.id}"` : `data-bind-night="${p.id}"`;
+    const isCode = p.cat === "code" && Array.isArray(p.syn);
+    const miniInner = isCode
+      ? `<span class="pal-mini-code"><i style="font-style:normal;color:${p.syn[0]}">static</i> <i style="font-style:normal;color:${p.syn[1]}">int</i> <i style="font-style:normal;color:${p.syn[3]}">sum</i>(<i style="font-style:normal;color:${p.syn[2]}">"ok"</i>)</span><span class="pal-mini-bar"></span>`
+      : `<span class="pal-mini-txt">§7.1 分部积分</span><span class="pal-mini-bar"></span>`;
     return `<button type="button" class="pal-card" ${attr} style="--p-bg:${p.bg};--p-card:${p.card};--p-ac:${p.accent};--p-pill:${p.pillBg || p.accent};--p-ink:${p.ink}">
       <div class="pal-mini-win">
-        <span class="pal-mini-txt">§7.1 分部积分</span>
-        <span class="pal-mini-bar"></span>
+        ${miniInner}
       </div>
       <div class="pal-meta-row">
         <b>${p.name}</b>
@@ -399,12 +416,18 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 
           <div class="theme-pair-grid">
             <div class="theme-col">
-              <div class="theme-col-hd"><span>${IC("sun")} 白昼默认</span><small>${dayPals.length} 套护眼浅色</small></div>
-              ${dayPals.map((p) => renderPalCard(p, "day")).join("")}
+              <div class="theme-col-hd"><span>${IC("sun")} 白昼默认</span><small>${dayPals.length} 套浅色</small></div>
+              <div class="theme-sub-lbl"><span>纸面护眼</span><span>${dayReadPals.length} 套</span></div>
+              ${dayReadPals.map((p) => renderPalCard(p, "day")).join("")}
+              <div class="theme-sub-lbl is-code"><span>编程代码 · IDE 风格</span><span>${dayCodePals.length} 套</span></div>
+              ${dayCodePals.map((p) => renderPalCard(p, "day")).join("")}
             </div>
             <div class="theme-col">
-              <div class="theme-col-hd"><span>${IC("moon")} 夜读默认</span><small>${nightPals.length} 套低蓝光暗色</small></div>
-              ${nightPals.map((p) => renderPalCard(p, "night")).join("")}
+              <div class="theme-col-hd"><span>${IC("moon")} 夜读默认</span><small>${nightPals.length} 套暗色</small></div>
+              <div class="theme-sub-lbl"><span>纸面护眼</span><span>${nightReadPals.length} 套</span></div>
+              ${nightReadPals.map((p) => renderPalCard(p, "night")).join("")}
+              <div class="theme-sub-lbl is-code"><span>编程代码 · IDE 风格</span><span>${nightCodePals.length} 套</span></div>
+              ${nightCodePals.map((p) => renderPalCard(p, "night")).join("")}
             </div>
           </div>
         </article>

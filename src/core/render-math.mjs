@@ -176,6 +176,41 @@ export function createMathRenderer() {
           "【结构关系图】" + plain(b.title || ""),
           ...(b.nodes || []).map((n) => `- ${plain(n.title)}${n.sub ? " (" + plain(n.sub) + ")" : ""}：${plain(n.detail || "")}`),
         ].filter(Boolean).join("\n");
+      case "narrative":
+        return [
+          (b.label ? `【${plain(b.label)}】` : "") + plain(b.title || ""),
+          ...(b.paragraphs || []).map((p) => {
+            const gMap = Object.fromEntries((p.glosses || []).map((g) => [g.key, g.inline || g.label]));
+            const text = plain(String(p.text || "").replace(/\{\{(\w+)\}\}/g, (_, k) => gMap[k] || k));
+            const glossNotes = (p.glosses || []).map((g) => `  - ${plain(g.label)}：${plain(g.body)}`).join("\n");
+            return glossNotes ? text + "\n" + glossNotes : text;
+          }),
+          ...(b.curiosities || []).map((c) => `【多问一句】${plain(c.q)}\n${plain(c.a)}`),
+        ].filter(Boolean).join("\n\n");
+      case "codeDissect":
+        return [
+          "【代码拆解】" + plain(b.title || ""),
+          ...(b.tokens || []).map((t) => `- ${t.code}（${plain(t.role || "")}）：${plain(t.short || "")} ${plain(t.why || "")}`),
+        ].filter(Boolean).join("\n");
+      case "premiseTest":
+        return [
+          "【公理与前提】" + plain(b.title || ""),
+          ...(b.axioms || []).map((ax) => `- ${ax.en}（${ax.zh}）：${ax.math ? "$" + ax.math + "$ " : ""}${plain(ax.desc || "")}`),
+          ...(b.trials || []).map((tr) => `- 去掉前提：${plain(tr.label)} → ${plain(tr.crash)}（${plain(tr.lesson)}）`),
+        ].filter(Boolean).join("\n");
+      case "proofSteps":
+        return [
+          "【英文证明示范】" + plain(b.title || ""),
+          b.problem ? plain(b.problem) : "",
+          ...(b.steps || []).map((st) => `${st.step}: ${plain(st.text)} [${st.tag}]`),
+        ].filter(Boolean).join("\n");
+      case "redPen":
+        return [
+          "【批改找错】" + plain(b.docTitle || ""),
+          ...(b.lines || [])
+            .filter((l) => l.bug)
+            .map((l) => `- 原句：${plain(l.code)}\n  订正：${plain(l.bug.fix)}（${plain(l.bug.note || "")}）`),
+        ].filter(Boolean).join("\n");
       default:
         return "";
     }
@@ -186,7 +221,7 @@ export function createMathRenderer() {
     const CTRL = /[\x00-\x08\x0b\x0c\x0e-\x1f]/;
     const walk = (v, where) => {
       if (typeof v === "string") {
-        if (/\b(latex|latex2|answerLatex|code|starter|solution|output|fields|val|sub)$/.test(where)) return;
+        if (/\b(latex|latex2|answerLatex|code|starter|solution|output|fields|val|sub|fix|goldCode|py|java|err)$/.test(where)) return;
         if (CTRL.test(v)) {
           const m = v.match(/[\x00-\x08\x0b\x0c\x0e-\x1f]/);
           const i = v.search(CTRL);

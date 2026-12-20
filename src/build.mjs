@@ -203,6 +203,8 @@ for (const course of courses) {
         if (content.livingFigure) badges.push("活几何图");
         if ((content.blocks || []).some((b) => b.type === "trace")) badges.push("单步推演");
         if ((content.blocks || []).some((b) => b.type === "diagram")) badges.push("结构图");
+        if ((content.blocks || []).some((b) => b.type === "codeDissect")) badges.push("代码拆解");
+        if ((content.blocks || []).some((b) => b.type === "redPen")) badges.push("批改找错");
         if (sectionAsks.length) badges.push("AI 伴读");
         const kwParts = [
           content.meta?.dek || "",
@@ -279,7 +281,60 @@ for (const course of courses) {
               });
             });
           }
-          if (b.type === "formula" || b.type === "steps" || b.type === "table" || b.type === "recap" || b.type === "code" || b.type === "trace" || b.type === "diagram") {
+          if (b.type === "narrative" && Array.isArray(b.paragraphs)) {
+            const nTitle = cleanSnippet(b.title || b.label || "", 72);
+            if (nTitle) {
+              searchIndex.push({
+                t: nTitle,
+                sub: `${course.title} · §${sec.id} ${sec.title}`,
+                kw: cleanSnippet(b.paragraphs.map((p) => p.text || "").join(" "), 140),
+                c: courseCode,
+                k: "精讲",
+                cat: "concept",
+                h: cardHref,
+              });
+            }
+            b.paragraphs.forEach((p) => {
+              (p.glosses || []).forEach((g) => {
+                if (!g || !g.label || !g.body) return;
+                mCardIdx++;
+                memoryBank.push({
+                  key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
+                  courseId: course.id,
+                  courseTitle: course.title,
+                  secId: sec.id,
+                  label: "关键术语与概念",
+                  titleHtml: math.rich(g.prompt || `解释「${g.label}」的核心含义与适用前提`),
+                  formulaHtml: "",
+                  bodyHtml: math.rich(g.body),
+                  warnHtml: g.warn ? math.rich(g.warn) : "",
+                  href: cardHref,
+                });
+                searchIndex.push({
+                  t: cleanSnippet(g.label, 72),
+                  sub: `${course.title} · §${sec.id} ${sec.title}`,
+                  kw: cleanSnippet(g.body, 120),
+                  c: courseCode,
+                  k: "术语",
+                  cat: "concept",
+                  h: cardHref,
+                });
+              });
+            });
+          } else if (b.type === "redPen" && Array.isArray(b.lines)) {
+            b.lines.forEach((ln) => {
+              if (!ln || !ln.bug) return;
+              searchIndex.push({
+                t: cleanSnippet(ln.bug.prompt || ln.code, 72),
+                sub: `${course.title} · §${sec.id} 批改找错`,
+                kw: cleanSnippet((ln.bug.fix || "") + " " + (ln.bug.note || ""), 130),
+                c: courseCode,
+                k: "避坑",
+                cat: "pit",
+                h: cardHref,
+              });
+            });
+          } else if (b.type === "formula" || b.type === "steps" || b.type === "table" || b.type === "recap" || b.type === "code" || b.type === "trace" || b.type === "diagram" || b.type === "codeDissect" || b.type === "premiseTest" || b.type === "proofSteps") {
             const title = cleanSnippet(b.title || b.label || "", 72);
             if (title) {
               const kindMap = { formula: "公式", table: "对照表", recap: "速记", steps: "步骤", code: "代码", trace: "推演", diagram: "结构图" };

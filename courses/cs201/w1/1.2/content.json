@@ -1,346 +1,248 @@
 {
   "meta": {
-    "title": "方法设计、调用栈与内存模型（Stack vs Heap）",
-    "titleEn": "Methods, Call Stack, Stack vs Heap & Pass-by-Value",
-    "minutes": 95,
-    "dek": "CS 201 闭卷手写追踪题头号杀手。系统打通方法签名与重载、调用栈帧生命周期、Stack vs Heap 内存布局与 Java 永远按值传递铁律，并配 5 道阶梯例题（含 2 道数组原地/新数组手写方法）。"
+    "layout": "open",
+    "title": "数值类型、整数除法与「倒水式」类型转换",
+    "titleEn": "Primitive Numeric Types, Integer Division & Explicit Casting",
+    "minutes": 22,
+    "drills": 4,
+    "dek": "用不同大小的水杯讲透 Java 的基本数据类型：为什么 7 / 2 得 3 而不是 3.5，自动宽化转换（Widening Conversion）与显式强转（Explicit Casting）的准确区别，以及 char 的底层编号。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "基本类型把**值**揣在栈帧（Stack Frame）兜里；引用类型（数组、`String`、所有对象）在栈帧里只存一张**门牌地址**，真身住在堆（Heap）里——且 Java 传参**永远只拷贝栈里的那份值**。"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "画出任意多层方法调用时的 **Stack 栈帧压栈/弹栈图**，秒判局部变量隔离与作用域边界",
-        "用「拷贝门牌地址」一次讲透为什么 `swap(int a, int b)` 无效、为什么 `arr[0] = 99` 外面可见而 `arr = new int[]{...}` 外面无感",
-        "准确区分 **方法重载（Overload）** 的合法与非法签名，掌握数组创建、默认值、别名与安全拷贝",
-        "能从零手写「新建返回数组」与「原地数组移位」两类必考方法，且不踩越界与覆写坑"
-      ]
-    },
-    {
-      "type": "why",
-      "label": "为什么必须画 Stack + Heap 内存图",
-      "title": "一张内存图，把「方法调用、数组别名、传参重指、null」全部打通",
-      "text": "初学 Java 最容易靠“死记硬背”记一堆零碎结论：「基本类型传值，数组传引用？」——**这句话其实是错的！** 如果数组是“传引用”，那在方法里写 `arr = new int[]{1, 2}` 外面的数组也应该变成 `{1, 2}`，可实际上外面纹丝不动。\n\n真相只有一句：**Java 永远按值传递（Pass-by-Value）**——传基本类型拷贝数值，传引用类型拷贝那张「门牌地址」。顺着复制的地址去改屋里的家具（`arr[0] = 99`），外面同步看见；把你自己手里的地址抄本换一张新纸（`arr = new ...`），外面的原抄本毫发无损。",
-      "sub": "先把下面的调用栈与内存推演器走透，后面的递归（W3）和链表指针（W5）都会瞬间降维。"
-    },
-    {
-      "type": "diagram",
-      "label": "内存分区全景图",
-      "title": "方法调用时 Stack（栈帧）与 Heap（堆对象）如何分工？（点击节点）",
-      "nodes": [
+      "type": "narrative",
+      "label": "01 · 先建画面",
+      "title": "Python 的数字是橡皮泥，Java 的数字是固定容量的水杯",
+      "paragraphs": [
         {
-          "id": "mainf",
-          "title": "Stack: main() 栈帧",
-          "sub": "n = 5 · a = ref→#01",
-          "col": 0,
-          "row": 0,
-          "tone": "plain",
-          "detail": "每次调用方法，JVM 都在栈顶压入一个独立栈帧，存放该方法的形参与局部变量。`main()` 位于栈底，程序结束才销毁。"
+          "text": "写惯了 Python，你大概从没操心过「一个整数在内存里占几个字节」：在 Python 里，`7 / 2` 自动算出 `3.5`，哪怕算出 100 位天文数字也能无缝装下。但刚写 Java，你可能第一天就会撞上一件离奇的事——写下 `double ratio = 7 / 2;`，打印出来竟然是 `3.0` 而不是 `3.5`；或者写下 `int k = 3.9;`，编译器直接红字报错拒绝通过。",
+          "glosses": []
         },
         {
-          "id": "subf",
-          "title": "Stack: mutate() 栈帧",
-          "sub": "x = 5 · arr = ref→#01",
-          "col": 1,
-          "row": 0,
-          "tone": "accent",
-          "detail": "形参 `x` 和 `arr` 是独立的局部变量，只是初始值从 `main()` 拷贝而来。**方法返回瞬间，整个栈帧连同局部变量立即销毁！**"
+          "text": "这背后的道理其实很朴素。Python 把每个数字都包装成一个会自动伸缩的“橡皮泥对象”，用起来自由，但每次运算都要在背后多花时间和内存去动态调整大小。Java 为了接近硬件底层的运行效率，提供了一套直接贴着内存格子存放数值的类型，叫做 {{prim}}。",
+          "glosses": [
+            {
+              "key": "prim",
+              "inline": "基本数据类型（Primitive Types）",
+              "label": "Primitive Types：8 种固定容量的内存水杯",
+              "body": "Java 一共有 8 种基本类型，CS 201 最常用的是其中 5 种：`int`（4 字节日常整数，范围约正负 21 亿）、`long`（8 字节超大整数，写字面量末尾加 `L` 如 `3000000000L`）、`double`（8 字节双精度小数）、`char`（2 字节单个字符，用单引号如 `'a'`）、`boolean`（只有 `true` 和 `false`，不能当 1 和 0 拿来做加减）。"
+            }
+          ]
         },
         {
-          "id": "heap1",
-          "title": "Heap: 对象 #01",
-          "sub": "int[3] = [10, 20, 30]",
-          "col": 2,
-          "row": 0,
-          "tone": "warn",
-          "detail": "所有 `new` 出来的数组与对象都住在堆里，生命周期不随某个方法返回而立刻结束；只要还有栈变量指向它，数据就一直活着。"
+          "text": "一旦你把 Java 里的常用数值类型想象成**四只容量从小到大排列的水杯**——`char`（2 字节）→ `int`（4 字节）→ `long`（8 字节）→ `double`（8 字节小数）——那些看起来让人头晕的类型转换规则，其实用常识 1 分钟就能全部推出来。",
+          "glosses": []
         }
       ],
-      "edges": [
-        { "from": "mainf", "to": "subf", "label": "拷贝值传参" },
-        { "from": "mainf", "to": "heap1", "label": "a 指向 #01" },
-        { "from": "subf", "to": "heap1", "label": "arr 也指向 #01", "style": "dashed" }
-      ]
-    },
-    {
-      "type": "trace",
-      "label": "单步内存推演 · 核心必看",
-      "title": "数组传参：修改堆里元素 vs 重指参数引用",
-      "lang": "java",
-      "code": "public static void main(String[] args) {\n  int[] a = {10, 20, 30};\n  mutate(a);\n  System.out.println(a[0]);\n}\n\npublic static void mutate(int[] arr) {\n  arr[0] = 99;\n  arr = new int[]{7, 8};\n  arr[0] = 55;\n}",
-      "steps": [
+      "curiosities": [
         {
-          "line": 2,
-          "explain": "在堆（Heap）上创建数组对象 `#01` 存 `[10, 20, 30]`；`main` 栈帧里的 `a` 只存指向 `#01` 的地址。",
-          "stack": [{ "frame": "main()", "vars": [{ "name": "a", "val": "ref → #01", "changed": true }] }],
-          "heap": [{ "id": "#01", "type": "int[3]", "fields": "[10, 20, 30]", "changed": true }],
-          "output": ""
-        },
-        {
-          "line": 3,
-          "explain": "调用 `mutate(a)`：压入新栈帧，把 `a` 的地址值 `ref → #01` **拷贝一份**给形参 `arr`。`a` 和 `arr` 成为同一堆数组的别名。",
-          "stack": [
-            { "frame": "main()", "vars": [{ "name": "a", "val": "ref → #01" }] },
-            { "frame": "mutate()", "vars": [{ "name": "arr", "val": "ref → #01", "changed": true }] }
-          ],
-          "heap": [{ "id": "#01", "type": "int[3]", "fields": "[10, 20, 30]" }],
-          "output": ""
-        },
-        {
-          "line": 8,
-          "explain": "`arr[0] = 99` 顺着 `#01` 修改堆里的第 0 格，因为 `a` 也指向 `#01`，这一改动外面看得见！",
-          "predict": "第 8 行执行 `arr[0] = 99;` 后，`main()` 中的 `a[0]` 看到的是 10 还是 99？",
-          "stack": [
-            { "frame": "main()", "vars": [{ "name": "a", "val": "ref → #01" }] },
-            { "frame": "mutate()", "vars": [{ "name": "arr", "val": "ref → #01" }] }
-          ],
-          "heap": [{ "id": "#01", "type": "int[3]", "fields": "[99, 20, 30]", "changed": true }],
-          "output": ""
-        },
-        {
-          "line": 9,
-          "explain": "`arr = new int[]{7, 8}` 在堆上新建 `#02`，**只改写了局部变量 `arr` 的指向**。`main` 的 `a` 仍稳稳指向 `#01`！",
-          "predict": "第 9 行把 `arr` 重指向新数组 `{7, 8}` 后，`main()` 里的 `a` 会跟着改指向 `#02` 吗？",
-          "stack": [
-            { "frame": "main()", "vars": [{ "name": "a", "val": "ref → #01" }] },
-            { "frame": "mutate()", "vars": [{ "name": "arr", "val": "ref → #02", "changed": true }] }
-          ],
-          "heap": [
-            { "id": "#01", "type": "int[3]", "fields": "[99, 20, 30]" },
-            { "id": "#02", "type": "int[2]", "fields": "[7, 8]", "changed": true }
-          ],
-          "output": ""
-        },
-        {
-          "line": 10,
-          "explain": "`arr[0] = 55` 改的是 `#02`，与 `#01` 毫无关系。",
-          "stack": [
-            { "frame": "main()", "vars": [{ "name": "a", "val": "ref → #01" }] },
-            { "frame": "mutate()", "vars": [{ "name": "arr", "val": "ref → #02" }] }
-          ],
-          "heap": [
-            { "id": "#01", "type": "int[3]", "fields": "[99, 20, 30]" },
-            { "id": "#02", "type": "int[2]", "fields": "[55, 8]", "changed": true }
-          ],
-          "output": ""
-        },
-        {
-          "line": 4,
-          "explain": "`mutate()` 栈帧弹栈销毁，`#02` 无人引用等待垃圾回收（GC）。回到 `main()` 打印 `a[0]`，读 `#01` 第 0 格，输出 **`99`**！",
-          "predict": "方法返回后，`System.out.println(a[0])` 最终输出 10、99 还是 55？",
-          "stack": [{ "frame": "main()", "vars": [{ "name": "a", "val": "ref → #01" }] }],
-          "heap": [{ "id": "#01", "type": "int[3]", "fields": "[99, 20, 30]" }],
-          "output": "99"
+          "q": "多问一句：既然 int 只能装到大约 21 亿，那如果两个 int 相加超过 21 亿会报错吗？",
+          "a": "不会报错，但会发生更危险的**整数溢出（Integer Overflow）**！它就像老式汽车里程表跑满 `999999` 之后突然滚回 `000000` 一样，`2147483647 + 1` 会悄悄绕回负数 `-2147483648`。所以在算法题里累计大数求和、或者计算大数相乘时，习惯早早用 `long` 来接住结果。"
         }
       ]
     },
     {
-      "type": "example",
-      "label": "例题 1（栈帧追踪）· 同名变量隔离与 swap 为什么失效",
-      "stem": "追踪下面代码，写出最终输出的 3 个整数，并说明为什么 `swap(x, y)` 没能交换 `main` 里的 `x` 和 `y`：",
-      "lang": "java",
-      "code": "public static void main(String[] args) {\n  int x = 3, y = 8;\n  swap(x, y);\n  int z = bump(x);\n  System.out.println(x + \" \" + y + \" \" + z);\n}\npublic static void swap(int x, int y) {\n  int tmp = x; x = y; y = tmp;\n}\npublic static int bump(int x) {\n  x = x + 10;\n  return x;\n}",
-      "answer": [
-        { "b": "按栈帧隔离拆解：", "text": "`main` 栈帧有自己的 `x = 3, y = 8`。调用 `swap(x, y)` 时压入新栈帧，里面的 `x, y` 虽然**同名**，但只是两份独立拷贝；交换完弹栈即销毁，`main` 的 `x, y` 仍是 `3, 8`！" },
-        { "b": "再看 `bump(x)` 的返回值：", "text": "`bump` 把副本 `x` 改成 `13` 并通过 `return x;` 交回给 `main` 的 `z`；`main` 自己的 `x` 依然是 `3`。" },
-        { "b": "最终输出：", "text": "输出 **`3 8 13`**。想让调用方拿到基本类型的新值，唯一正途是 **`return` 回来并重新赋值**（如 `x = bump(x);`）。" }
+      "type": "narrative",
+      "label": "02 · 倒水规则与准确英文原词",
+      "title": "小杯倒大杯自动放行，大杯倒小杯必须亲手签字",
+      "paragraphs": [
+        {
+          "text": "1996 年，欧洲阿丽亚娜 5 型运载火箭升空仅 37 秒就剧烈偏航自毁，3.7 亿美元化为乌有。事后调查发现，罪魁祸首不是发动机，而是飞控代码里一次「大杯硬倒小杯」的数值转换——把一个 64 位浮点数硬塞进 16 位有符号整数，数值超限导致导航系统当场宕机。",
+          "glosses": []
+        },
+        {
+          "text": "正因为悄悄丢掉精度或高位在工程里极其危险，Java 在类型转换上划出了一条极其清楚的红线，而且英文教材里把两个方向严格分成了两个不同的词——千万不要把它们混在一起统称为 Casting：",
+          "glosses": []
+        },
+        {
+          "text": "第一种是**小杯倒大杯**，比如把 `int`（4 字节整数）放进 `double`（8 字节小数），水绝对不会洒出来，Java 会默默替你自动完成，不需要写括号，这叫做 {{widening}}。第二种是**大杯倒小杯**，比如把 `double`（3.9）塞进 `int`，小数部分 `.9` 肯定会洒掉，这叫做 {{narrowing}}；此时编译器 `javac` 会直接拦下报错，除非你亲手写上括号 `(int) 3.9` 签下免责声明，告诉编译器「我知道小数会被砍掉，后果我自负」。",
+          "glosses": [
+            {
+              "key": "widening",
+              "inline": "Widening Conversion（自动宽化转换）",
+              "label": "Widening Conversion：小杯倒大杯，自动放行",
+              "body": "沿着 `char → int → long → double` 顺着往大杯子倒，不需要任何括号。例如 `int x = 7; double d = x;` 会自动得到 `7.0`。连 `char` 倒进 `int` 也是自动宽化——因为电脑底层并没有「字母 a」这种物理东西，所有字符存的都是 0 到 65535 之间的数字编号（Unicode / ASCII 码，例如 `'A'` 是 `65`，`'a'` 是 `97`，`'0'` 是 `48`），2 字节小杯倒进 4 字节 `int` 大杯完全装得下。"
+            },
+            {
+              "key": "narrowing",
+              "inline": "Narrowing Conversion 与 Explicit Casting（显式强转）",
+              "label": "Narrowing Conversion + Explicit Casting：大杯倒小杯，必须签字",
+              "body": "逆着水杯大小往回倒（如 `double → int`、`long → int`、`int → char`），属于窄化转换（Narrowing Conversion），必须写**显式强制类型转换（Explicit Casting）**，例如 `int k = (int) 3.9;`。\n\n务必记住两个细节：① 强转**绝不四舍五入**，而是直接向零砍掉小数（`(int) 3.9` 得 `3`，`(int) -3.9` 得 `-3`）；想四舍五入请用 `Math.round(3.9)`。② `(int)` 的运算优先级高于 `+ - * /`，它只紧紧贴着右边那一项——`(int) 3.9 + 2.8` 会先算出 `3 + 2.8 = 5.8`（仍然是 `double`），想整体截断必须加括号 `(int)(3.9 + 2.8)`。"
+            }
+          ]
+        }
       ],
-      "verify": "方法间同名变量完全互不干扰——每个方法调用都有自己的栈帧房间。"
-    },
-    {
-      "type": "glossary",
-      "label": "方法与数组内存 5 条铁律",
-      "title": "第 1 周后半高频概念（同步至记忆快闪）",
-      "items": [
+      "curiosities": [
         {
-          "term": "方法重载（Method Overloading）",
-          "prompt": "同一类里两个方法什么时候构成合法重载？只改返回类型算重载吗？",
-          "def": "同一类内**方法名相同、参数列表不同**（参数个数或参数类型不同），编译期根据实参静态类型自动匹配。",
-          "warn": "仅改变返回类型（如 `int f(int x)` 与 `double f(int x)`）**非法，直接编译报错**！"
-        },
-        {
-          "term": "Java 定长数组三大特征与创建写法",
-          "prompt": "Java 数组的三大特征（长度、默认值、越界行为）是什么？`{1, 2}` 简写何时合法？",
-          "def": "① 创建后长度不可变（`a.length` 无括号）；② `new int[3]` 自动填默认值（`0 / 0.0 / false / '\\u0000' / null`），简写 `int[] a = {1, 2}` **仅限声明同行**，重新赋值或传参须写 `new int[]{1, 2}`；③ 越界在运行期抛 `ArrayIndexOutOfBoundsException`。",
-          "warn": "不支持负下标 `a[-1]`；比两数组内容用 **`Arrays.equals(a, b)`**，绝不能用 `a == b` 或 `a.equals(b)`！"
-        },
-        {
-          "term": "数组别名（Aliasing）与拷贝",
-          "prompt": "`int[] b = a;` 是拷贝数组吗？如何真正复制一个一维整数数组？",
-          "def": "`int[] b = a;` 只复制引用地址，`a` 和 `b` 指向同一块堆内存（别名）。复制一维基本类型数组用 `Arrays.copyOf(a, a.length)` 或 `a.clone()`（注意：若元素是对象或二维数组，这只是浅拷贝，内层仍共享引用）。",
-          "warn": "如果方法不该破坏调用方传入的数组，切记先拷贝再修改，或新建数组返回。"
-        },
-        {
-          "term": "`null` 与 `NullPointerException`（NPE）",
-          "prompt": "什么情况下会触发 `NullPointerException`？基本类型可以是 `null` 吗？",
-          "def": "只有引用类型能存 `null`（空地址，不指向任何堆对象）。对 `null` 访问 `.length`、下标 `[0]` 或调用方法，运行期立刻抛 `NullPointerException`。",
-          "warn": "手写数组方法的第一行防护永远是 `if (arr == null || arr.length == 0) ...`。"
-        },
-        {
-          "term": "for-each 增强循环的只读陷阱",
-          "prompt": "为什么 `for (int x : arr) { x = 0; }` 不能把数组清零？",
-          "def": "for-each 每次把元素值**拷贝**进局部变量 `x`，修改 `x` 不写回堆数组。",
-          "warn": "凡是需要**原地改写数组元素**、或需要**下标 `i`**（如倒序、比较相邻元素），必须用普通 `for (int i = 0; i < arr.length; i++)`。"
+          "q": "多问一句：既然 char 在底层就是数字编号，那 '5' - '0' 算出来为什么正好是整数 5？",
+          "a": "因为数字字符 `'0'` 到 `'9'` 在 ASCII / Unicode 表里的编号是连续排列的：`'0'` 是 `48`，`'1'` 是 `49`，……，`'5'` 是 `53`。做减法 `'5' - '0'` 时，两个 `char` 自动宽化成 `int`，算出 `53 - 48 = 5`。这是把单个数字字符转成对应整数值的经典技巧，第 1 周后半处理字符串时经常用到。"
         }
       ]
     },
     {
-      "type": "example",
-      "label": "例题 2（引用别名追踪）· 别名、for-each 与混合传参",
-      "stem": "追踪下面代码，写出最终输出的两个数字，并指出每一步堆上到底有几个数组：",
-      "lang": "java",
-      "code": "public static void main(String[] args) {\n  int[] a = {2, 4, 6};\n  int[] b = a;\n  for (int x : b) {\n    x += 10;\n  }\n  trick(a, b);\n  System.out.println(a[0] + \" \" + b[1]);\n}\npublic static void trick(int[] p, int[] q) {\n  p[1] = 99;\n  q = new int[]{100, 200, 300};\n  q[0] = 88;\n}",
-      "answer": [
-        { "b": "先画 `main` 初始指向：", "text": "`a` 和 `b` 指向同一个堆数组 `#01 = [2, 4, 6]`。for-each 里 `x += 10` 只改局部副本，堆数组 `#01` 纹丝不动。" },
-        { "b": "追踪 `trick(a, b)`：", "text": "`p` 和 `q` 拿到 `#01` 的地址拷贝。`p[1] = 99` 把 `#01` 改成 `[2, 99, 6]`（此时 `a[1]` 和 `b[1]` 都是 `99`！）。随后 `q = new int[]{100, 200, 300}` 新建 `#02`，仅改了局部变量 `q` 的指向；`q[0] = 88` 改的是 `#02`，对 `#01` 零影响。" },
-        { "b": "最终输出：", "text": "返回 `main` 后 `a` 和 `b` 仍指向 `#01 = [2, 99, 6]`，因此输出 **`2 99`**。" }
-      ],
-      "verify": "全过程堆上先后出现 2 个数组（`#01` 和 `#02`），但返回后只有 `#01` 仍被 `a, b` 引用。"
+      "type": "narrative",
+      "label": "03 · 破案：7 / 2 为什么等于 3.0",
+      "title": "等号右边看不见左边：整数除法的「向零截断」",
+      "paragraphs": [
+        {
+          "text": "现在回头看开篇那个让 Python 同学最困惑的例子：`double ratio = 7 / 2;`。很多人以为左边已经声明成了 `double`，右边应该会自动按小数来除，结果打印出来却是 `3.0`。",
+          "glosses": []
+        },
+        {
+          "text": "原因只有一条极其简单的求值顺序：**Java 永远先把等号右边的表达式算成一个最终结果，然后再往左边的变量水杯里倒。** 在算右边 `7 / 2` 的那一刻，等号右边根本看不见左边是 `double`！它只看到斜杠 `/` 左右两边都是 `int`（整数）。在 Java 里，两个整数相除不会像 Python 那样自动变小数，而是直接执行 {{trunc}}，先把 `3.5` 的小数砍掉算出整数 `3`；等算完以后，才把这个已经丢掉小数的 `3` 自动宽化成 `3.0`，倒进左边的 `double ratio`。",
+          "glosses": [
+            {
+              "key": "trunc",
+              "inline": "向零截断（Truncation toward zero）",
+              "label": "整数除法向零截断：Java 与 Python 的细微差别",
+              "body": "正数 `7 / 2` 砍小数得 `3`，和 Python 的 `7 // 2` 一致；但遇到负数时两门语言不同：Java 的 `-7 / 2` 直接把 `-3.5` 的小数部分砍掉，向 0 靠拢得到 `-3`；而 Python 的 `-7 // 2` 是向负无穷取整得到 `-4`。"
+            }
+          ]
+        },
+        {
+          "text": "明白了运算顺序，解法就一目了然：想保住小数，必须在**除法发生之前**就把至少一边变成 `double`，比如写成 `7 / 2.0`、`7.0 / 2` 或者 `(double) 7 / 2`——这样 Java 看到两边一个是 `double`、一个是 `int`，就会自动把 `int` 宽化成 `double`，按小数除法算出精确的 `3.5`。反过来，如果你手滑写成 `(double)(7 / 2)`，括号会强迫 `7 / 2` 先按整数算出 `3`，再转成 `3.0`，依然白忙一场。",
+          "glosses": []
+        }
+      ]
     },
     {
       "type": "code",
-      "label": "方法重载与数组工具 · 双语对照",
-      "title": "重载匹配、数组拷贝、打印与比较标准写法",
+      "label": "对照速览",
+      "title": "6 行代码看清整除、宽化、显式强转与 char 编码",
       "lang": "java",
       "langLabel": "Java",
-      "highlightLines": [4, 5, 12, 13, 14],
-      "code": "import java.util.Arrays;\n\npublic class MethodArrayDemo {\n  public static int max(int a, int b) { return a > b ? a : b; }\n  public static double max(double a, double b) { return a > b ? a : b; }\n\n  public static void main(String[] args) {\n    System.out.println(max(3, 7));       // 调 int 版本\n    System.out.println(max(3, 7.5));     // int 自动宽化为 double，调 double 版本\n\n    int[] src = {3, 1, 4};\n    int[] copy = Arrays.copyOf(src, src.length);\n    System.out.println(Arrays.toString(copy)); // \"[3, 1, 4]\"\n    System.out.println(Arrays.equals(src, copy)); // true\n  }\n}",
+      "highlightLines": [2, 3, 5, 7],
+      "code": "int score = 7;\ndouble wrong = score / 2;          // 先算 int 除法得 3，再宽化为 3.0\ndouble right = (double) score / 2; // 先把 score 变 7.0，再除得 3.5\ndouble price = 3.9;\nint dollars = (int) price;         // Narrowing 必须显式强转：3（砍小数）\nint code = 'a' + 1;                // char 自动宽化为 int：97 + 1 = 98\nchar next = (char) code;           // int 强转回 char：'b'",
       "compare": {
         "lang": "python",
         "label": "Python 对照",
-        "code": "# Python 不支持按参数类型重载，而是靠动态类型一份函数通吃\ndef my_max(a, b):\n    return a if a > b else b\n\nsrc = [3, 1, 4]\ncopy = src.copy()\nprint(copy)         # Python 可直接 print(list)\nprint(src == copy)  # Python == 直接比列表内容"
+        "code": "score = 7\nright = score / 2        # Python 的 / 永远返回浮点 3.5\nwhole = score // 2       # 整除要专门写 //\ndollars = int(3.9)       # 截断为 3\ncode = ord('a') + 1      # Python 需显式调 ord() / chr()\nnext_ch = chr(code)      # 'b'"
       },
-      "note": "① `cond ? A : B` 是 Java 三元表达式，等价于 Python 的 `A if cond else B`；② 直接 `System.out.println(src)` 只会印出类似 `[I@5ca881b5` 的内存哈希标识，打印一维数组内容永远用 **`Arrays.toString(src)`**！"
+      "note": "小提醒：字符串拼接遇到 `+` 时是从左到右依次计算的。`\"Score: \" + 3 + 4` 先把 `3` 拼成 `\"Score: 3\"`，再拼 `4` 得到 `\"Score: 34\"`；而 `3 + 4 + \" pts\"` 先做整数加法得到 `\"7 pts\"`。"
     },
     {
-      "type": "example",
-      "label": "例题 3（Debug 排雷）· 重载歧义、空数组与越界三连坑",
-      "stem": "下面这段求数组平均值的代码和调用藏着 **3 处 Bug**（含 1 处编译错和 2 处运行期崩/逻辑错），逐个揪出来：",
-      "lang": "java",
-      "code": "public static double avg(int[] a) {\n  int sum = 0;\n  for (int i = 0; i <= a.length; i++) {\n    sum += a[i];\n  }\n  return sum / a.length;\n}\n// 若再加一句：public static int avg(int[] a) { ... }",
-      "answer": [
-        { "b": "定位 Bug 1（编译错）：", "text": "如果同类中同时写 `double avg(int[] a)` 和 `int avg(int[] a)`，参数列表完全相同仅改返回类型，**直接编译报错**（非法重载）。" },
-        { "b": "定位 Bug 2（运行期越界 + 空数组除零）：", "text": "循环条件 `i <= a.length` 当 `i == a.length` 时访问 `a[a.length]`，必抛 **`ArrayIndexOutOfBoundsException`**！此外未检查 `a == null || a.length == 0`，传入空数组会除零或 NPE。" },
-        { "b": "定位 Bug 3（逻辑截断）：", "text": "`sum / a.length` 是 `int / int` 整数除法！必须写成 **`(double) sum / a.length`**。" }
-      ],
-      "verify": "写任何数组遍历循环，闭着眼都要检查：`i < a.length`（绝不是 `<=`）+ 首行防 `null`/空数组。"
-    },
-    {
-      "type": "steps",
-      "label": "数组手写题两大流派",
-      "title": "写数组方法前先看清：要「原地修改」还是「返回新数组」？",
-      "steps": [
-        { "b": "流派 A：返回新数组（不破坏原数据）", "text": "先算清目标长度 `newLen`，执行 `int[] res = new int[newLen];`，维护写入指针 `int pos = 0;` 逐个填入，最后 `return res;`。" },
-        { "b": "流派 B：原地修改（`void`，额外空间 $O(1)$）", "text": "绝不新建等长数组；交换用双指针 `l / r` 配 `tmp`；**向右移位必须从右往左倒着遍历**，**向左移位必须从左往右顺着遍历**，否则后面元素会被提前覆盖！" }
-      ]
-    },
-    {
-      "type": "example",
-      "label": "例题 4（从零手写 1）· 合并两个整数数组 concat(int[] a, int[] b)",
-      "stem": "写出静态方法 `public static int[] concat(int[] a, int[] b)`，返回一个全新数组，依次包含 `a` 的全部元素和 `b` 的全部元素。要求不能修改原数组 `a` 和 `b`，且任意一方为 `null` 时按空数组处理。",
-      "answer": [
-        { "b": "先定长度与边界：", "text": "用 `int lenA = (a == null) ? 0 : a.length;` 与 `int lenB = (b == null) ? 0 : b.length;` 统一吞掉 `null` 风险，再分配 `int[] res = new int[lenA + lenB];`。" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic static int[] concat(int[] a, int[] b) {\n  int lenA = (a == null) ? 0 : a.length;\n  int lenB = (b == null) ? 0 : b.length;\n  int[] res = new int[lenA + lenB];\n  for (int i = 0; i < lenA; i++) {\n    res[i] = a[i];\n  }\n  for (int j = 0; j < lenB; j++) {\n    res[lenA + j] = b[j];\n  }\n  return res;\n}\n```" },
-        { "b": "边界干跑：", "text": "`a = {1, 2}, b = {9}` → `res` 长度 3，填入 `[1, 2, 9]`；`a = null, b = {5}` → `lenA = 0`，第一循环不跑，第二循环写入 `res[0] = 5`，绝不抛 NPE。" }
-      ],
-      "verify": "时间 $O(n+m)$，空间 $O(n+m)$。修改 `res[0]` 完全不影响调用方的 `a[0]`。"
-    },
-    {
-      "type": "example",
-      "label": "例题 5（从零手写 2）· 原地循环右移一位 shiftRight(int[] arr)",
-      "stem": "写出 `public static void shiftRight(int[] arr)`，将数组原地向右循环移动 1 位（例如 `{10, 20, 30, 40}` 变成 `{40, 10, 20, 30}`）。要求额外空间 $O(1)$，并安全处理 `null` 与长度 `<= 1`。",
-      "answer": [
-        { "b": "关键陷阱分析（方向选错全盘覆写）：", "text": "如果顺着写 `arr[i + 1] = arr[i]`，先把 `arr[0]` 写进 `arr[1]`，原来的 `arr[1]` 就丢了，整条数组全变成 `10`！正确做法：**先用 `int last = arr[arr.length - 1];` 存走队尾，再从右往左倒着搬运 `arr[i] = arr[i - 1]`，最后把 `last` 放回 `arr[0]`！**" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic static void shiftRight(int[] arr) {\n  if (arr == null || arr.length <= 1) return;\n  int last = arr[arr.length - 1];\n  for (int i = arr.length - 1; i > 0; i--) {\n    arr[i] = arr[i - 1];\n  }\n  arr[0] = last;\n}\n```" },
-        { "b": "干跑 `{10, 20, 30, 40}`：", "text": "`last = 40` → `i=3: arr[3]=30` → `i=2: arr[2]=20` → `i=1: arr[1]=10` → 结束循环 `arr[0]=40`，得到 `{40, 10, 20, 30}`！这是第 4 周 `ArrayList.add(index, x)` 的直接前身。" }
-      ],
-      "verify": "记住黄金方向口诀：往右腾格子从右往左搬；往左删格子从左往右搬！"
-    },
-    {
-      "type": "pitlist",
-      "label": "高频扣分点速览",
-      "title": "方法与内存追踪最容易踩的 4 处细节",
-      "items": [
+      "type": "narrative",
+      "label": "04 · 批改找错",
+      "title": "批改一份成绩计算小程序 GradeCalc.java",
+      "paragraphs": [
         {
-          "title": "把 `a.length` 写成 `a.length()`（或把字符串 `s.length()` 写成 `s.length`）",
-          "text": "数组 `length` 是只读字段无括号；`String.length()` 是方法必带括号。"
-        },
-        {
-          "title": "用 `a.equals(b)` 比较两个数组内容",
-          "text": "数组没重写 `.equals()`，等价于 `a == b`。比一维数组内容必须用 `Arrays.equals(a, b)`。"
-        },
-        {
-          "title": "在 `void` 方法里误以为 `arr = new int[]{...}` 能改变外部数组",
-          "text": "想替换外部引用，方法必须改为返回 `int[]` 并由调用方写 `arr = resize(arr);`。"
-        },
-        {
-          "title": "忘记未赋值对象数组元素的默认值是 `null`",
-          "text": "`String[] names = new String[3];` 只是造了 3 个装着 `null` 的槽，还没造出任何 `String` 对象。"
+          "text": "下面是一段用来计算平时成绩和字母等级的小程序，里面藏着 **3 处真实的类型转换与优先级错误**。点击每一行查出病根，看看自己能不能一次全揪出来。",
+          "glosses": []
         }
       ]
     },
     {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "GradeCalc.java",
+      "docMeta": "CS 201 · 数值类型与强转练习 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "int earned = 7, total = 2;",
+          "okNote": "同时声明并初始化两个 int 变量，语法完全正确。"
+        },
+        {
+          "no": 2,
+          "code": "double avg = earned / total;       // 期望得到 3.5",
+          "bug": {
+            "prompt": "左边已经是 double avg 了，为什么这行依然拿不到 3.5？",
+            "opts": [
+              {
+                "text": "Java 的 / 运算符只能算整数，永远算不出小数",
+                "ok": false,
+                "why": "只要左右两边至少有一边是 `double`，`/` 就能精确算出小数。"
+              },
+              {
+                "text": "右边 earned / total 是两个 int 相除，先截断成了整数 3，再放进 double 变成 3.0",
+                "ok": true,
+                "why": "判断精准！必须先把一边转成 `double` 再做除法，写成 `(double) earned / total`。"
+              }
+            ],
+            "fix": "double avg = (double) earned / total; // 现在得到 3.5",
+            "note": "千万别写成 `(double)(earned / total)`——括号会让整数除法先执行，结果还是 `3.0`。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "int bonus = (int) 3.9 + 2.8;       // 想把总分 6.7 截断成 6",
+          "bug": {
+            "prompt": "这行代码甚至过不了 javac 编译，问题出在哪个细节上？",
+            "opts": [
+              {
+                "text": "(int) 优先级高于 +，只把 3.9 截成了 3；接着 3 + 2.8 变成 double 5.8，无法自动塞进 int bonus",
+                "ok": true,
+                "why": "非常敏锐！强转符只紧紧作用于右侧的 `3.9`，后面的 `+ 2.8` 又把整个表达式升回了 `double`，导致窄化赋值编译报错。"
+              },
+              {
+                "text": "3.9 会被四舍五入成 4，导致结果偏大",
+                "ok": false,
+                "why": "Java 的 `(int)` 从不四舍五入，而且这行代码因为右侧最终类型是 `double`，连编译都过不了。"
+              }
+            ],
+            "fix": "int bonus = (int) (3.9 + 2.8);        // 先算 6.7，再整体截断为 6",
+            "note": "对整个表达式强转时必须加括号；如果要四舍五入，用 `(int) Math.round(3.9 + 2.8)`。"
+          }
+        },
+        {
+          "no": 4,
+          "code": "int code = 'A' + 1;                // 得到 66",
+          "okNote": "完全正确！char（2 字节）参与加法自动宽化成 int（4 字节），65 + 1 = 66。"
+        },
+        {
+          "no": 5,
+          "code": "char nextGrade = code;             // 想把 66 变回字符 'B'",
+          "bug": {
+            "prompt": "刚才 'A' 可以自动变成 int，为什么反过来把 int 放进 char 会编译报错？",
+            "opts": [
+              {
+                "text": "因为 char 不能存数字，只能写单引号字母",
+                "ok": false,
+                "why": "`char` 底层存的就是 0 到 65535 的整数编号，只要显式强转就能转回 `'B'`。"
+              },
+              {
+                "text": "int（4 字节）比 char（2 字节）容量大，属于 Narrowing Conversion，必须写 (char) 显式强转",
+                "ok": true,
+                "why": "完全准确！小杯 `char → int` 自动宽化放行，大杯 `int → char` 必须亲手写 `(char) code` 签字确认。"
+              }
+            ],
+            "fix": "char nextGrade = (char) code;      // 显式强转回字符 'B'",
+            "note": "记住单向水杯顺序：`char → int → long → double` 顺着自动过，逆着必须显式强转。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的完整 GradeCalc.java",
+      "goldCode": "int earned = 7, total = 2;\ndouble avg = (double) earned / total; // 3.5\nint bonus = (int) (3.9 + 2.8);        // 6\nint code = 'A' + 1;                   // 66\nchar nextGrade = (char) code;         // 'B'"
+    },
+    {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "逐题画栈帧/堆图追踪，卡壳即盖章进复盘台",
+      "label": "心算快检",
+      "title": "4 道高频表达式求值（闭卷常考）",
       "items": [
         {
-          "q": "`void f(int x, int[] a) { x = 9; a[0] = 9; a = new int[]{0}; }`。调用前 `int n = 1; int[] arr = {1, 2}; f(n, arr);`，返回后 `n` 和 `arr[0]` 是多少？",
-          "a": "`n = 1`，`arr[0] = 9`。基本类型副本不变；堆数组被改写；重指形参 `a` 不影响外部 `arr`。"
+          "q": "表达式 `(double)(5 / 2) + 5 / 2.0` 的最终结果与类型是什么？",
+          "a": "`4.5`（`double`）。左边 `5 / 2` 先按整数截断得 `2`，再强转为 `2.0`；右边 `5 / 2.0` 得 `2.5`；相加得 `4.5`。"
         },
         {
-          "q": "执行 `int[] a = {1, 2, 3}; for (int x : a) { x += 10; } System.out.println(a[0]);` 输出什么？",
-          "a": "输出 **`1`**。for-each 的 `x` 是局部拷贝，不改原数组。"
+          "q": "在 Java 里，`-9 / 2` 与 `-9 % 2` 分别等于多少？",
+          "a": "`-9 / 2` 等于 **`-4`**（向零截断，不是 `-5`）；`-9 % 2` 等于 **`-1`**（Java 中余数符号与被除数保持一致，满足 `(-4) * 2 + (-1) == -9`）。"
         },
         {
-          "q": "执行 `int[] a = {1, 2}; int[] b = {1, 2};` 后，`a == b`、`a.equals(b)`、`Arrays.equals(a, b)` 分别是？",
-          "a": "依次 **`false`、`false`、`true`**。只有 `Arrays.equals(a, b)` 逐元素比内容。"
+          "q": "执行 `System.out.println(1 + 2 + \"=\" + 1 + 2);` 会打印什么？",
+          "a": "打印 **`3=12`**。`+` 从左到右结合：先算 `1 + 2` 得整数 `3`，遇到 `\"=\"` 后变成字符串 `\"3=\"`，后面的 `1` 和 `2` 都按字符串依次拼接。"
         },
         {
-          "q": "同一类里写 `int foo(int x)` 和 `double foo(int x)` 合法吗？写 `int foo(int x)` 和 `int foo(double x)` 呢？",
-          "a": "前者**编译报错**（仅改返回类型非法）；后者**合法重载**（参数类型不同）。"
-        },
-        {
-          "q": "`double[] d = new double[4]; boolean[] f = new boolean[2]; String[] s = new String[2];` 后，`d[0]`、`f[0]`、`s[0]` 的默认值分别是？",
-          "a": "依次 **`0.0`**、**`false`**、**`null`**。"
-        },
-        {
-          "q": "直接执行 `int[] a = {1, 2, 3}; System.out.println(a);` 会打印 `[1, 2, 3]` 吗？应怎么写？",
-          "a": "**不会**，会打印类型与哈希码（如 `[I@1b6d3586`）。应写 `System.out.println(Arrays.toString(a));`。"
-        },
-        {
-          "q": "执行 `int[] a = {5, 6}; int[] b = a; b[0] = 99; a = null;` 后，`b[0]` 是多少？会抛 NPE 吗？",
-          "a": "`b[0]` 为 **`99`**，**不会抛 NPE**。把 `a` 置 `null` 只断开 `a` 的箭头，`b` 仍指向堆数组 `[99, 6]`。"
-        },
-        {
-          "q": "要把数组 `{1, 2, 3, 4}` 原地**左移**一位变成 `{2, 3, 4, 1}`，搬运循环应该从左往右还是从右往左？",
-          "a": "**从左往右**：先存 `first = arr[0]`，再 `for (int i = 0; i < arr.length - 1; i++) arr[i] = arr[i + 1];`，最后 `arr[arr.length - 1] = first;`。"
-        },
-        {
-          "q": "执行 `int[] a = new int[3]; System.out.println(a[3]);` 是在编译期报错还是运行期抛异常？具体什么异常？",
-          "a": "**运行期**抛出 **`ArrayIndexOutOfBoundsException`**（合法下标仅 `0, 1, 2`）。"
-        },
-        {
-          "q": "`void clear(int[] a) { a = new int[a.length]; }` 能否把调用方的数组清零？为什么？",
-          "a": "**不能**。`a = new ...` 只重指了局部形参 `a`，原数组堆内存毫发无损。原地清零须用 `for` 循环逐格赋 `0`（或 `Arrays.fill(a, 0)`）。"
+          "q": "下面哪一句会编译报错？A. `long n = 42;`  B. `double d = 'c';`  C. `int x = 3.0;`",
+          "a": "**C 编译报错**。A（`int → long`）和 B（`char → double`）都是自动宽化转换（Widening Conversion）；C 是 `double → int` 窄化转换，就算小数部分是 `.0`，编译器依然拒绝自动截断，必须写 `(int) 3.0`。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走这五条调用栈与内存铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "每次方法调用都压入独立栈帧，返回即销毁；Java 永远按值传递（引用传的是地址拷贝）。",
-        "改堆内容（`arr[i] = ...`）外部可见；改局部引用指向（`arr = new ...`）外部无感。",
-        "数组定长、自动填默认值（`0 / false / null`）；打印用 `Arrays.toString`，比内容用 `Arrays.equals`，复制用 `Arrays.copyOf`。",
-        "方法重载看「参数列表不同」，只改返回类型编译报错；for-each 只读不改原数组。",
-        "原地数组移位盯方向：右移从右往左搬，左移从左往右搬，首行永远先防 `null` 与短数组。"
+        "水杯容量由小到大：`char → int → long → double`。顺着倒叫 **Widening Conversion**（自动完成），逆着倒叫 **Narrowing Conversion**（必须写 **Explicit Casting**）。",
+        "Java 先算等号右边再赋值；两个 `int` 相除直接向零砍小数，想保小数必须在除之前把至少一边变成 `double`。",
+        "`(int)` 优先级高于 `+ - * /` 且从不四舍五入；字符串 `+` 从左到右拼接。"
       ]
     }
   ]

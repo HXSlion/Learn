@@ -205,7 +205,7 @@ const COURSE_PAGE_CSS = `
 .vm-node.st-done .vm-orb{background:var(--accent);color:var(--on-accent)}
 .xa-night .vm-node.st-done .vm-orb{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
 .vm-node.st-cur .vm-orb{
-  background:var(--primary);color:#fff;width:40px;height:40px;font-size:11.5px;
+  background:var(--primary);color:var(--on-primary,#fff);width:40px;height:40px;font-size:11.5px;
   box-shadow:0 0 0 5px rgba(255,106,61,.26), 2px 2px 0 var(--line);
   animation:orb-pulse 2.2s ease-in-out infinite;
 }
@@ -223,7 +223,7 @@ const COURSE_PAGE_CSS = `
 .vm-sat{
   position:absolute;top:-8px;left:calc(50% + 14px);
   font:800 9.5px/1 var(--sans);padding:2px 6px;border-radius:999px;
-  background:var(--primary);color:#fff;border:1.5px solid var(--line);white-space:nowrap;
+  background:var(--primary);color:var(--on-primary,#fff);border:1.5px solid var(--line);white-space:nowrap;
 }
 
 .const-inspector{

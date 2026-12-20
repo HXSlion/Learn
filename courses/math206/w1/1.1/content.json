@@ -1,208 +1,282 @@
 {
   "meta": {
-    "title": "样本空间、概率公理与经典/几何/无穷样本模型",
-    "titleEn": "Sample Spaces, Axioms, Uniform & Countably Infinite Models",
-    "minutes": 95,
-    "dek": "对齐 Week 1 前半讲与 Evans & Rosenthal §1.1–1.4：从 Kolmogorov 概率三公理推导出全套集合运算法则，用「总面积 = 1 kg 黏土」直觉统合有限网格、不公平参数骰子、连续几何概型与无穷可数等比样本空间。"
+    "layout": "open",
+    "title": "样本空间与 Kolmogorov 三条公理",
+    "titleEn": "Sample Space & Kolmogorov's Three Axioms of Probability",
+    "minutes": 25,
+    "drills": 4,
+    "dek": "这一节不把四种模型硬塞在一起，只专心把「样本空间、事件与基本结果的区别、Kolmogorov 三条公理」讲透，并手把手带你写出第一道满分 DKU 全英文公理证明。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "概率模型只有两个零件：**样本空间 $S$**（所有互斥且穷尽的结果清单）+ **质量分配 $P$**（把总重恒为 $1$ 的概率质量，按非负、归一、可数可加三条公理分给 $S$ 的子集）。"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "面对任意随机试验，规范写出样本空间 $S$，并严格区分「基本结果 $s \\in S$」与「事件 $A \\subseteq S$」",
-        "只用概率三条公理，完整写出 $P(A^c)=1-P(A)$、单调性 $A\\subseteq B\\Rightarrow P(A)\\le P(B)$ 与容斥公式的严谨文字证明（DKU 考卷明确扣分项！）",
-        "熟练解出 Week 2 Class Test 三大高频题型：双骰网格计数、含未知参数的不公平骰子归一化、连续正方形几何概型",
-        "掌握无穷可数样本空间（如抛硬币直到首次正面 $P(n)=2^{-n}$）的等比级数归一化与子事件求和"
-      ]
-    },
-    {
-      "type": "why",
-      "label": "几何第一性原理",
-      "title": "把样本空间 $S$ 想象成一块总重恰好 1 kg 的泥板",
-      "text": "无论你在算掷两颗骰子、飞镖扎进 $[0,1]^2$ 正方形，还是反复抛硬币直到正面，底层物理图像都一模一样：\n- 整块泥板就是样本空间 $S$，总质量永远是 **$1$**（归一化）；\n- 任意事件 $A \\subseteq S$ 就是从泥板上切下来的一块形状，质量 $P(A) \\ge 0$（非负性）；\n- 把互不重叠的碎块拼起来，总质量等于各块质量之和（可数可加性）。\n\n一旦你脑子里有这块 1 kg 泥板，单调性、容斥定理（重叠处算了两遍要减一遍）和「连续飞镖扎中单个数学点的面积为 $0$」全都不需要死背！",
-      "sub": "提醒：DKU 数学考卷严禁只甩一个裸数字，推导时必须用一句简短英文或中文写明依据的公理（如“由互斥可加性 / by additivity”）。"
-    },
-    {
-      "type": "formula",
-      "label": "Kolmogorov 概率三公理（ER Def 1.2.1）",
-      "title": "全部概率论大厦的唯一地基",
-      "latex": "\\text{(1) 非负性：} P(A) \\ge 0 \\qquad \\text{(2) 归一化：} P(S) = 1",
-      "latex2": "\\begin{gathered} \\text{(3) 可数可加性：若 } A_1, A_2, \\dots \\text{ 两两互斥（} A_i \\cap A_j = \\emptyset \\text{），则} \\\\ P\\!\\left(\\bigcup_{i=1}^{\\infty} A_i\\right) = \\sum_{i=1}^{\\infty} P(A_i) \\end{gathered}",
-      "warn": "注意第 (3) 条要求的是**可数无穷多个**两两互斥事件（比如 $n=1,2,3,\\dots$），而不只是有限个；且 $P(\\emptyset)=0$ 并非独立公理，可由 $S \\cap \\emptyset = \\emptyset$ 推出！",
-      "memory": {
-        "tag": "概率三公理",
-        "prompt": "Kolmogorov 概率律必须满足哪三条公理？如何从中推出 $P(A^c)=1-P(A)$ 与 $P(\\emptyset)=0$？",
-        "answer": "非负 $P(A)\\ge 0$、归一 $P(S)=1$、两两互斥可数可加 $P(\\bigcup A_i)=\\sum P(A_i)$；由 $A \\cup A^c = S$ 且互斥得 $1 = P(A)+P(A^c)$，取 $A=S$ 得 $P(\\emptyset)=0$",
-        "warn": "可加性前提必须是两两互斥（disjoint）"
-      }
-    },
-    {
-      "type": "formula",
-      "label": "公理直接推论（ER §1.3）",
-      "title": "容斥、单调性与并集上界（Boole 不等式）",
-      "latex": "P(A^c) = 1 - P(A), \\qquad A \\subseteq B \\implies P(A) \\le P(B)",
-      "latex2": "P(A \\cup B) = P(A) + P(B) - P(A \\cap B) \\le P(A) + P(B)",
-      "warn": "考场易错：千万别在没有验证「互斥」时直接写 $P(A\\cup B)=P(A)+P(B)$！只要 $A$ 与 $B$ 可能同时发生，就必须减去 $P(A\\cap B)$。",
-      "memory": {
-        "tag": "二元容斥公式",
-        "prompt": "任意两事件 $A, B$ 的并集概率 $P(A\\cup B)$ 等于什么？何时才等于 $P(A)+P(B)$？",
-        "answer": "$P(A\\cup B)=P(A)+P(B)-P(A\\cap B)$；仅当 $P(A\\cap B)=0$（特别是 $A\\cap B=\\emptyset$ 互斥）时等于 $P(A)+P(B)$",
-        "warn": "「互斥」和「独立」完全不同，绝不能混用"
-      }
-    },
-    {
-      "type": "example",
-      "label": "例题 1（公理证明范本）· 只用三公理严谨证明单调性与容斥公式",
-      "stem": "只允许使用概率三条公理与集合拆解，证明：① 若 $A \\subseteq B$，则 $P(A) \\le P(B)$；② 对任意事件 $A, B$，$P(A \\cup B) = P(A) + P(B) - P(A \\cap B)$。",
-      "answer": [
-        { "b": "证 ①（把大集合拆成两块不重叠的泥块）：", "text": "因为 $A \\subseteq B$，可以把 $B$ 写成不相交的并集 $B = A \\cup (B \\setminus A)$，且 $A \\cap (B \\setminus A) = \\emptyset$。由**可加性**得 $P(B) = P(A) + P(B \\setminus A)$；再由**非负性** $P(B \\setminus A) \\ge 0$，立即得 $P(B) - P(A) \\ge 0$，即 $P(A) \\le P(B)$。" },
-        { "b": "证 ②（把并集拆成互斥两块，再拆 $A$）：", "text": "把 $A \\cup B$ 拆成互斥两块：$A \\cup B = B \\cup (A \\setminus (A \\cap B))$，由可加性得 $$P(A \\cup B) = P(B) + P(A \\setminus (A \\cap B))$$ 同时 $A$ 也是互斥两块 $A = (A \\cap B) \\cup (A \\setminus (A \\cap B))$，由可加性得 $P(A \\setminus (A \\cap B)) = P(A) - P(A \\cap B)$。" },
-        { "b": "回代收尾：", "text": "将后者代入前式，立得 $P(A \\cup B) = P(A) + P(B) - P(A \\cap B)$。再结合非负性 $P(A\\cap B)\\ge 0$，顺手还得 Boole 上界 $P(A\\cup B)\\le P(A)+P(B)$。" }
-      ],
-      "verify": "这就是 DKU 卷面满分写法：每一步「拆成互斥并集 → 调可加性 → 调非负性」逻辑无懈可击。"
-    },
-    {
-      "type": "table",
-      "label": "四大概率模型选型表",
-      "title": "拿到题先判样本空间属于哪一类，立刻确定算术工具",
-      "head": ["模型类型", "样本空间 S 特征", "概率计算核心法则", "高频考题信号"],
-      "rows": [
-        ["**有限等可能模型**", "有限集且每个点等概率 $1/|S|$", "$P(A) = |A| / |S|$（网格枚举或 $\\binom{n}{k}$）", "fair die/coin、at random 抽球/抽牌"],
-        ["**有限非均匀模型**", "有限集但各点权重不等", "先用 $\\sum_{s\\in S} P(\\{s\\}) = 1$ 解未知参数，再逐项相加", "biased die、某面概率 $0.5$ 其余均为 $\\alpha$"],
-        ["**连续几何概型**", "区间 $[0,1]$ 或平面区域 $[0,1]^2$", "$P(A) = \\text{长度/面积}(A) \\div \\text{总长度/面积}(S)$", "random dart、$[0,1]^2$ 上 $x+y \\le c$"],
-        ["**无穷可数模型**", "$S = \\mathbb{N}^* = \\{1, 2, 3, \\dots\\}$", "等比级数检验 $\\sum_{n\\ge 1} P(n)=1$ 与子集级数求和", "flip until first Heads、偶数次停下"]
-      ]
-    },
-    {
-      "type": "example",
-      "label": "例题 2（有限网格 + 最小值）· 两颗骰子的网格建模",
-      "stem": "同时掷两颗均匀 6 面骰子，设结果有序对为 $(X_1, X_2)$，记两者的最小值为 $Z = \\min(X_1, X_2)$。① 写出样本空间 $S$ 与 $|S|$；② 求 $P(Z = 4)$ 与 $P(Z > 4)$；③ 若改掷一颗 6 面均匀骰子与一颗 4 面均匀骰子，求 $P(X_1 + X_2 = 7)$。",
-      "answer": [
-        { "b": "先定有序样本空间（千万别把 $(4,5)$ 和 $(5,4)$ 合并成 1 个！）：", "text": "两颗 6 面骰子形成 $6 \\times 6$ 网格：$S = \\{1,\\dots,6\\} \\times \\{1,\\dots,6\\}$，$|S| = 36$，等可能律每格概率 $1/36$。" },
-        { "b": "列出事件集合并计数：", "text": "最小值恰好为 $4$，意味着「至少一颗是 4，另一颗 $\\ge 4$」，对应 5 个网格点：$$\\{Z = 4\\} = \\{(4,4), (4,5), (4,6), (5,4), (6,4)\\} \\implies P(Z=4) = \\frac{5}{36}$$ $Z > 4$ 即两颗都 $\\in \\{5, 6\\}$，有 $2 \\times 2 = 4$ 个点 $\\{(5,5),(5,6),(6,5),(6,6)\\}$，故 $P(Z > 4) = 4/36 = 1/9$。" },
-        { "b": "异面双骰（$6 \\times 4$ 网格，Class Test 真题骨架）：", "text": "$|S| = 6 \\times 4 = 24$。满足 $X_1 + X_2 = 7$（注意 $X_2 \\in \\{1,2,3,4\\}$！）的有序对只有 $(6,1), (5,2), (4,3), (3,4)$ 共 4 个，故 $P(X_1+X_2=7) = 4/24 = 1/6$。" }
-      ],
-      "verify": "黄金检查：验证 $\\sum_{k=1}^6 P(Z=k) = (11+9+7+5+3+1)/36 = 36/36 = 1$，完美自洽！"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（DKU Class Test 1 真题同构）· 含未知参数的不公平骰子",
-      "stem": "你有两颗 4 面骰子（编号 1 到 4），独立投掷得 $(R_1, R_2)$：骰子 1 是均匀的；骰子 2 是不公平的——掷出 $4$ 的概率为 $0.5$，掷出 $1, 2, 3$ 的概率均为未知常数 $\\beta$。① 求 $\\beta$；② 求 $P(R_1 = R_2)$ 与 $P(R_1 < R_2)$（结果化为最简分数，不得含 $\\beta$）。",
-      "answer": [
-        { "b": "第①步：用归一化公理锁死 $\\beta$：", "text": "对骰子 2 的 4 个互斥结果应用归一化：$$1 = P(R_2=1)+P(R_2=2)+P(R_2=3)+P(R_2=4) = 3\\beta + \\frac{1}{2} \\implies \\beta = \\frac{1}{6}$$" },
-        { "b": "第②步：按 $R_2$ 取值分类算 $P(R_1 = R_2)$：", "text": "两骰互不影响（独立，下节 §1.2 严格定义），故组合概率相乘 $P(R_1=k, R_2=k) = \\frac{1}{4} P(R_2=k)$。把 $k=1,2,3,4$ 四个互斥情况相加：$$P(R_1=R_2) = \\frac{1}{4}\\left(\\beta + \\beta + \\beta + \\frac{1}{2}\\right) = \\frac{1}{4} \\times 1 = \\frac{1}{4}$$（惊喜直觉：不管骰子 2 怎么偏，均匀骰子 1 刚好撞上它的概率永远是 $1/4$！）" },
-        { "b": "再算 $P(R_1 < R_2)$（按 $R_2 = j$ 逐列计数）：", "text": "当 $R_2=1$ 时无解（0 个）；$R_2=2$ 时 $R_1=1$（1 个）；$R_2=3$ 时 $R_1\\in\\{1,2\\}$（2 个）；$R_2=4$ 时 $R_1\\in\\{1,2,3\\}$（3 个）。于是：$$\\begin{aligned} P(R_1 < R_2) &= \\frac{1}{4}\\left(1\\cdot\\beta + 2\\cdot\\beta + 3\\cdot\\frac{1}{2}\\right) \\\\ &= \\frac{1}{4}\\left(3\\cdot\\frac{1}{6} + \\frac{3}{2}\\right) = \\frac{1}{4} \\times 2 = \\frac{1}{2} \\end{aligned}$$" }
-      ],
-      "verify": "顺手算 $P(R_1 > R_2) = \\frac{1}{4}(3\\beta + 2\\beta + 1\\beta) = \\frac{6}{4}\\cdot\\frac{1}{6} = \\frac{1}{4}$。验算三者之和：$\\frac{1}{4} + \\frac{1}{2} + \\frac{1}{4} = 1$，零误差！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（连续几何概型）· 单位正方形靶盘与「概率为 0 不等于不可能」",
-      "stem": "向单位正方形靶盘 $S = [0, 1]^2$ 均匀随机投掷一枚飞镖，落点坐标为 $(x, y)$（任意区域的概率等于其面积）。① 求 $P(x + y \\le 1/4)$；② 求 $P(|x - y| \\le 1/2)$；③ 求飞镖恰好扎中中心点 $(1/2, 1/2)$ 的概率，这说明 $(1/2, 1/2)$ 是不可能事件吗？",
-      "answer": [
-        { "b": "画正方形切割面积算 ①：", "text": "满足 $x \\ge 0, y \\ge 0, x + y \\le 1/4$ 的区域是左下角一个直角边为 $1/4$ 的等腰直角三角形，面积 $= \\frac{1}{2} \\times \\frac{1}{4} \\times \\frac{1}{4} = \\frac{1}{32}$，故 $P(x+y \\le 1/4) = \\frac{1}{32}$。" },
-        { "b": "用补集切两角算 ②：", "text": "$|x - y| \\le 1/2$ 的补集是「$y - x > 1/2$（左上角直角边 $1/2$ 的三角形）」与「$x - y > 1/2$（右下角对称三角形）」。两块小三角形面积之和 $= 2 \\times \\left(\\frac{1}{2} \\times \\frac{1}{2} \\times \\frac{1}{2}\\right) = \\frac{1}{4}$，因此 $P(|x - y| \\le 1/2) = 1 - \\frac{1}{4} = \\frac{3}{4}$。" },
-        { "b": "破除 ③ 的经典概念误区：", "text": "单个数学点 $(1/2, 1/2)$ 的二维面积为 **$0$**，故 $P(\\{(1/2, 1/2)\\}) = 0$。但它是 $S$ 里实实在在的一个可能落点，**不是不可能事件 $\\emptyset$**！——这是连续模型最核心的反直觉事实。" }
-      ],
-      "verify": "记住双向区别：不可能事件 $\\emptyset$ 必有 $P(\\emptyset)=0$；但反过来 $P(A)=0$ **绝不意味着** $A = \\emptyset$！"
-    },
-    {
-      "type": "example",
-      "label": "例题 5（无穷可数样本空间 · W1 课件压轴）· 抛硬币直到首次正面",
-      "stem": "不断抛一枚均匀硬币，直到**第一次出现正面（H）**游戏停止，记录总抛掷次数 $n \\in \\mathbb{N}^* = \\{1, 2, 3, \\dots\\}$。已知模型给出 $P(\\{n\\}) = \\frac{1}{2^n}$。① 验证它满足归一化公理；② 计算「游戏在偶数次停止」的概率 $P(\\{2, 4, 6, \\dots\\})$。",
-      "answer": [
-        { "b": "① 验证归一化（调用热身节的等比级数）：", "text": "各单点事件互斥且公比 $r = 1/2 \\in (-1,1)$，由可数可加性：$$P(\\mathbb{N}^*) = \\sum_{n=1}^{\\infty} \\frac{1}{2^n} = \\frac{1/2}{1 - 1/2} = 1$$ 归一化成立！" },
-        { "b": "② 计算偶数次停止的概率：", "text": "将偶数写成 $n = 2k$（$k = 1, 2, 3, \\dots$），由可数可加性：$$P(\\text{偶数}) = \\sum_{k=1}^{\\infty} \\frac{1}{2^{2k}} = \\sum_{k=1}^{\\infty} \\left(\\frac{1}{4}\\right)^k = \\frac{1/4}{1 - 1/4} = \\frac{1}{3}$$" },
-        { "b": "绝妙直觉复核：", "text": "每次奇数次（第 $2k-1$ 次）的概率恰好是紧接着的偶数次（第 $2k$ 次）的 **2 倍**！所以 $P(\\text{奇数}) = 2 P(\\text{偶数})$，两者加起来等于 $1$，秒得 $P(\\text{偶数}) = 1/3$、$P(\\text{奇数}) = 2/3$！" }
-      ],
-      "verify": "把可数可加性与等比级数结合，是 Week 1 到 Week 3 的核心高频桥段。"
-    },
-    {
-      "type": "pitlist",
-      "label": "Week 1 前半高频踩坑清单",
-      "title": "Class Test 1 最容易白白丢分的 4 个雷区",
-      "items": [
+      "type": "narrative",
+      "label": "01 · 为什么中学定义在大学失灵了",
+      "title": "从「数个数」到 1933 年的 1 kg 泥板",
+      "paragraphs": [
         {
-          "title": "把两颗相同骰子的 $(1, 2)$ 和 $(2, 1)$ 算成同一个样本点",
-          "text": "物理上两颗骰子各自落定，$(1,2)$ 和 $(2,1)$ 发生的机会合起来是 $(1,1)$ 的 2 倍！构造等可能模型时，**永远把骰子/硬币按次序编号成有序对**，使每点等权 $1/36$。"
+          "text": "中学学概率时，脑子里最直观的算法几乎都是「想要的个数 ÷ 总个数」——掷一颗均匀骰子，偶数有 3 个，总共 6 个，所以概率是 $3/6 = 1/2$。这套朴素算法在简单赌博和摸球题里很好用，所以从 17 世纪 Pascal 和 Fermat 通信研究赌局开始，大家靠它算了两百多年概率。",
+          "glosses": []
         },
         {
-          "title": "把「互斥」当成「概率相加无需减交集」的唯一检查，却忘了题目没说互斥",
-          "text": "遇到「$A$ 或 $B$」（$A \\cup B$），第一时间画维恩图查 $A \\cap B$ 是否为空。"
+          "text": "可到了 19 世纪末，数学家和物理学家遇上了三个「数个数」彻底失灵的场景：第一，如果硬币被做过手脚、正反面不均匀，总结果数还是 2，但概率不再是 $1/2$；第二，如果一直抛硬币直到第一次出现正面，可能第 1 次停、第 2 次停……总结果有无穷多个；第三，如果往一个圆盘或 $[0, 1]$ 线段上随机投飞镖，落点连数都数不过来，甚至历史上还出现过同一道几何题用三种不同画法算出三个互相打架的答案（著名的 **Bertrand's Paradox**）。概率论眼看要变成一门地基不稳的玄学。",
+          "glosses": []
         },
         {
-          "title": "无穷级数求和漏掉「首项」",
-          "text": "写成 $\\sum_{k=1}^\\infty (1/4)^k = \\frac{1}{1-1/4} = 4/3$（超过 1 了都还没警觉！）。从 $k=1$ 起步分子必须是首项 $1/4$。"
+          "text": "1933 年，数学家 Kolmogorov 出版《概率论基础》，用一种像欧几里得搭几何学一样极简的办法重新立起了地基。他干脆先不管具体怎么算数字，只把整件事拆成两样最基础的对象：先列出随机试验所有可能结果的清单构成 {{sample}}，把你关心的任意一个子集叫做 {{event}}。",
+          "glosses": [
+            {
+              "key": "sample",
+              "inline": "Sample Space（样本空间 S）",
+              "label": "Sample Space：穷尽所有可能结果的全集",
+              "body": "样本空间 $S$ 是随机试验全部可能结果排成的集合。它可以是有限的（掷一颗骰子 $S = \\{1, 2, 3, 4, 5, 6\\}$），也可以是可数无穷的（一直抛硬币直到正面出现的次数 $S = \\{1, 2, 3, \\dots\\}$），甚至可以是连续区间（飞镖落点 $S = [0, 1]$）。"
+            },
+            {
+              "key": "event",
+              "inline": "Event（事件）与 Outcome 的区别",
+              "label": "Event（子集）vs Outcome（基本结果）",
+              "body": "清单里的单个结果（例如点数 $2 \\in S$）叫做 **Outcome（基本结果）**；而你关心的任意一个子集——例如「掷出偶数」$A = \\{2, 4, 6\\} \\subseteq S$，或者哪怕只包含点数 2，也必须打上花括号写成 $\\{2\\} \\subseteq S$——才叫做 **Event（事件）**。之所以这么较真，是因为后面我们要对事件做并集（$\\cup$）、交集（$\\cap$）和补集（$A^c$，即在 $S$ 里但不在 $A$ 里的其余部分），集合运算只能作用在集合上，不能对光秃秃的数字做并集。因此概率函数 $P$ 的输入永远是事件（子集）。"
+            }
+          ]
         },
         {
-          "title": "证明题只写等号链，不注明引用了哪条公理",
-          "text": "DKU 数学批改标准明确要求写清 `by additivity / nonnegativity / normalization` 及为何两事件互斥。"
+          "text": "接下来，请你把样本空间 $S$ 想象成一块**总重恰好 1 kg 的泥板**，每个事件 $A \\subseteq S$ 就是从中切下来的一块形状，它的概率 $P(A)$ 就是这块泥板的重量。Kolmogorov 证明了一件令人惊叹的事：无论面对掷骰、不公平硬币还是连续飞镖，只要你的称重规则 $P$ 守住下面**三条底线公理**，整座现代概率论大厦里的所有性质都能由此严丝合缝地推演出来。",
+          "glosses": []
         }
       ]
     },
     {
+      "type": "narrative",
+      "label": "02 · 三条公理与前提边界",
+      "title": "Kolmogorov's Three Axioms：少写半个前提会怎么崩塌？",
+      "paragraphs": [
+        {
+          "text": "这三条公理写出来短得惊人，但在 DKU 的 MATH 206 试卷里，它们的**英文原名**和**适用前提**都是直接给分点——尤其是第三条里那个经常被大家一扫而过的 {{disjoint}}。先看清下方三张卡片里的英文名字与公式，再点一点「去掉前提试试」，亲眼看看如果当年少写半句话，整个数学体系会怎么瞬间崩塌。",
+          "glosses": [
+            {
+              "key": "disjoint",
+              "inline": "pairwise disjoint（两两互不相交）",
+              "label": "Pairwise Disjoint / Mutually Exclusive（两两互斥）",
+              "body": "意思是一列事件 $A_1, A_2, \\dots$ 里，任意挑出两个都没有任何公共结果：$A_i \\cap A_j = \\emptyset \\ (i \\neq j)$。用 1 kg 泥板想最直白：只有互不重叠的碎泥块拼在一起，总重量才等于各块重量之和；只要有重叠，直接相加就会把重叠区域重复算两遍。"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：为什么 P(∅) = 0 没有被单独列成第 4 条公理？",
+          "a": "数学公理体系讲究极简——凡是能从前三条推出来的，就不必放进公理！只用两行英文就能推出 $P(\\emptyset) = 0$：Since $S = S \\cup \\emptyset$ and $S \\cap \\emptyset = \\emptyset$ (disjoint), **by Additivity**, $P(S) = P(S) + P(\\emptyset)$. Subtracting $P(S)$ from both sides yields $P(\\emptyset) = 0$."
+        },
+        {
+          "q": "多问一句：往 [0, 1] 线段投飞镖，落在某个精确单点（如 0.5）的概率是 0，这违反可加性吗？",
+          "a": "完全不违反！线段 $[0, 1]$ 上有**不可数无穷（uncountably many）**个点，而第 3 条公理特意写的是 **Countable** Additivity（只保证**可数无穷**个互斥事件相加成立），并没有说不可数多个 0 加起来还等于 0。这就是 Kolmogorov 精准写下 Countable 而不是 Arbitrary 的高明之处。"
+        }
+      ]
+    },
+    {
+      "type": "premiseTest",
+      "label": "去掉前提试试",
+      "title": "点击下面任意一种「偷懒省略」方案，看公理体系怎么翻车",
+      "axioms": [
+        {
+          "en": "Axiom 1 · Nonnegativity",
+          "zh": "非负性",
+          "math": "P(A) \\ge 0",
+          "desc": "任何事件的概率都不能是负数（泥块可以重 0 kg，绝不可能称出负重）。"
+        },
+        {
+          "en": "Axiom 2 · Normalization",
+          "zh": "归一化",
+          "math": "P(S) = 1",
+          "desc": "把全部可能结果合在一起，整块样本空间总重恒为 1（100%）。"
+        },
+        {
+          "en": "Axiom 3 · Countable Additivity",
+          "zh": "可数可加性",
+          "math": "P\\!\\left(\\bigcup_{i=1}^{\\infty} A_i\\right) = \\sum_{i=1}^{\\infty} P(A_i)",
+          "desc": "前提：$A_1, A_2, \\dots$ 两两互不相交（**pairwise disjoint**）。"
+        }
+      ],
+      "trials": [
+        {
+          "label": "如果把第 3 条改成「只管有限个事件相加」（去掉 Countable 无穷和）",
+          "crash": "遇到「一直抛硬币直到第一次出现正面，求停在偶数次的概率」时，你需要把第 2 次、第 4 次、第 6 次……这可数无穷多个互斥事件合在一起求和。如果第 3 条只管有限个相加，无穷级数求和直接失去合法公理依据！",
+          "lesson": "必须升级为 **Countable Additivity**，后面的几何分布、泊松分布与极限理论才站得住脚。"
+        },
+        {
+          "label": "如果去掉「pairwise disjoint」前提，允许任意事件直接相加",
+          "crash": "掷一颗均匀骰子，取 $A = \\{2,4,6\\}$、$B = \\{4,5,6\\}$、$C = \\{1,2,4\\}$，各自概率都是 $0.5$。如果不检查互斥直接相加，会算出 $P(A \\cup B \\cup C) = 1.5 > 1$，当场撞破总概率为 1 的底线！",
+          "lesson": "每次准备写 `by Additivity` 之前，先停一秒自问：这几块集合真的 **disjoint** 了吗？"
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "03 · DKU 英文证明实战",
+      "title": "只靠三条公理，怎么写出满分英文证明？",
+      "paragraphs": [
+        {
+          "text": "学完三条公理后，DKU MATH 206 第一次作业和小测几乎必考一类题：**只用三条公理，用全英文证明某条概率性质**——比如补集公式 $P(A^c) = 1 - P(A)$、单调性 $A \\subseteq B \\Rightarrow P(A) \\le P(B)$（Monotonicity），或者容斥公式 $P(A \\cup B) = P(A) + P(B) - P(A \\cap B)$。",
+          "glosses": []
+        },
+        {
+          "text": "很多同学拿到证明题卡住，是因为想用口头直觉写「因为 $B$ 包含 $A$，所以 $B$ 的元素更多，故 $P(A) \\le P(B)$」——这在考试里会直接扣光分，因为 $S$ 可能是连续区间没法数元素个数。公理证明的唯一核心动作只有一招：**先把有包含或重叠关系的集合，用集合差（$B \\setminus A$，读作 B minus A，表示在 $B$ 里但不在 $A$ 里的那一块）剪成互不重叠（disjoint）的拼图，再一步步用英文标出引用的公理名**（`by Additivity`、`by Nonnegativity`、`by Normalization`）。",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "proofSteps",
+      "label": "英文证明示范",
+      "title": "点击右侧英文依据标签，看单调性证明每一步的得分点",
+      "problem": "Prove that if $A \\subseteq B$, then $P(A) \\le P(B)$ (Monotonicity).",
+      "steps": [
+        {
+          "step": "Step 1",
+          "text": "Since $A \\subseteq B$, we decompose $B = A \\cup (B \\setminus A)$, where $A \\cap (B \\setminus A) = \\emptyset$.",
+          "tag": "disjoint decomposition",
+          "key": "disjoint",
+          "note": "**第一步为什么必须写明 disjoint？** Additivity 只对互不相交的集合成立。把 $B$ 剪成 $A$ 与「$B$ 去掉 $A$ 剩下的月牙块」$B \\setminus A$，两块天然零重叠，这一句是下一步调用公理的通行证。"
+        },
+        {
+          "step": "Step 2",
+          "text": "Therefore, $P(B) = P(A) + P(B \\setminus A)$.",
+          "tag": "by Additivity",
+          "key": "add",
+          "note": "**为什么写 by Additivity？** 上一步已明确写出 $A$ 与 $B \\setminus A$ 互不相交（disjoint），这里直接调用 Axiom 3（可数可加的有限特例），把并集概率拆成两项之和。"
+        },
+        {
+          "step": "Step 3",
+          "text": "Since $P(B \\setminus A) \\ge 0$, we obtain $P(B) - P(A) \\ge 0$, i.e. $P(A) \\le P(B)$.",
+          "tag": "by Nonnegativity",
+          "key": "nonneg",
+          "note": "**为什么最后写 by Nonnegativity？** 由 Axiom 1，任何事件 $B \\setminus A$ 的概率都大于等于 0。把 $P(B \\setminus A) \\ge 0$ 显式写出来并标注英文依据，逻辑闭环、一分不扣。"
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "04 · 批改找错",
+      "title": "批改一份 DKU MATH 206 英文证明草稿",
+      "paragraphs": [
+        {
+          "text": "记住 DKU 数学考卷评卷老师盯得最紧的三件事：① 分清基本结果（Outcome）与事件子集（Event）；② 用 `Additivity` 前必须先确认 `disjoint`；③ 全程用规范英文写出依据，不夹杂中文也不跳步。点击下面考卷草稿里的每一步，找出 **3 处会被扣分的错误**：",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "MATH 206 · Quiz 1 Proof Draft",
+      "docMeta": "DKU 全英文公理证明草稿 · 共 3 处扣分点",
+      "lines": [
+        {
+          "no": 1,
+          "code": "Let $S = \\{1, 2, 3, 4, 5, 6\\}$ be the sample space of a fair die.",
+          "okNote": "样本空间定义清晰规范，英文表达地道。"
+        },
+        {
+          "no": 2,
+          "code": "Consider the outcome $2 \\in S$ as an event, so $P(2) = 1/6$.",
+          "bug": {
+            "prompt": "第 2 步数值是对的，为什么严谨的概率证明里会被画红圈？",
+            "opts": [
+              {
+                "text": "公平骰子掷出 2 的概率不是 1/6",
+                "ok": false,
+                "why": "数值没问题，问题出在混淆了元素（Outcome）和子集（Event）。"
+              },
+              {
+                "text": "2 是基本结果（Outcome），事件（Event）必须是 S 的子集，应写成 {2} ⊆ S 与 P({2}) = 1/6",
+                "ok": true,
+                "why": "判断非常专业！概率函数 $P$ 只作用在事件（子集）上，打上花括号写成 $\\{2\\}$ 才严谨。"
+              }
+            ],
+            "fix": "Consider the singleton event $\\{2\\} \\subseteq S$, with $P(\\{2\\}) = 1/6$.",
+            "note": "区分符号：$2 \\in S$ 是 Outcome，$\\{2\\} \\subseteq S$ 才是 Event。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "Claim: For any events $A, B \\subseteq S$, $P(A \\cup B) = P(A) + P(B)$ by Additivity.",
+          "bug": {
+            "prompt": "这一步几乎是第一次小测最惨烈的失分点——错在哪里？",
+            "opts": [
+              {
+                "text": "题目说的是「任意（any）」事件 A, B，并未保证它们互斥（disjoint），直接相加会把交集算两遍",
+                "ok": true,
+                "why": "一针见血！一般情况必须先拆成互不相交的 $B$ 与 $A \\setminus (A \\cap B)$，导出容斥公式 $P(A \\cup B) = P(A) + P(B) - P(A \\cap B)$。"
+              },
+              {
+                "text": "Additivity 只能用来加无穷多个事件，不能加两个事件",
+                "ok": false,
+                "why": "取 $A_3 = A_4 = \\dots = \\emptyset$ 即可得到有限可加，两个互斥事件完全适用 Additivity。"
+              }
+            ],
+            "fix": "Write $A \\cup B = B \\cup (A \\setminus (A \\cap B))$ (disjoint); by Additivity, $P(A \\cup B) = P(A) + P(B) - P(A \\cap B)$.",
+            "note": "动笔写 `by Additivity` 前，务必检查或构造出 `disjoint`。"
+          }
+        },
+        {
+          "no": 4,
+          "code": "For Monotonicity ($A \\subseteq B$): write $B = A \\cup (B \\setminus A)$, which are disjoint.",
+          "okNote": "非常标准的 disjoint 拆分，给下一步套用 Additivity 铺平了道路。"
+        },
+        {
+          "no": 5,
+          "code": "Thus $P(B) = P(A) + P(B \\setminus A)$ by Additivity. 因为非负性，所以 $P(A) \\le P(B)$.",
+          "bug": {
+            "prompt": "第 5 步的数学方向是对的，为什么在 DKU 正式考卷里会被扣分？",
+            "opts": [
+              {
+                "text": "这里应该引用 Normalization 而不是 Nonnegativity",
+                "ok": false,
+                "why": "$P(B \\setminus A) \\ge 0$ 确实是用 Nonnegativity，不是 Normalization。"
+              },
+              {
+                "text": "DKU 全英文课程考试不得夹杂中文理由，且应显式写出 P(B \\ A) ≥ 0 (by Nonnegativity)",
+                "ok": true,
+                "why": "非常细心！显式补上 $P(B \\setminus A) \\ge 0$ 并标注英文 `by Nonnegativity`，既完整又符合全英文阅卷标准。"
+              }
+            ],
+            "fix": "Thus $P(B) = P(A) + P(B \\setminus A)$ by Additivity. Since $P(B \\setminus A) \\ge 0$ by Nonnegativity, we conclude $P(A) \\le P(B)$. Q.E.D.",
+            "note": "高频英文得分依据：`since disjoint` / `by Additivity` / `by Nonnegativity` / `by Normalization`。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的 DKU 满分英文证明（Monotonicity）",
+      "goldCode": "Theorem: If A ⊆ B, then P(A) ≤ P(B).\n\nProof:\n1. Since A ⊆ B, decompose B = A ∪ (B \\ A), where A ∩ (B \\ A) = ∅ (disjoint).\n2. By Additivity, P(B) = P(A) + P(B \\ A).\n3. By Nonnegativity, P(B \\ A) ≥ 0.\n4. Hence P(B) - P(A) = P(B \\ A) ≥ 0, which gives P(A) ≤ P(B).  Q.E.D."
+    },
+    {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "覆盖公理证明、双骰网格、组合计数、几何概型与无穷级数",
+      "label": "课后快检",
+      "title": "4 道公理证明与性质快检",
       "items": [
         {
-          "q": "已知 $P(A) = 0.5, P(B) = 0.4, P(A \\cap B) = 0.15$，求 $P(A \\cup B)$ 和 $P(A \\setminus B)$。",
-          "a": "$P(A\\cup B) = 0.5 + 0.4 - 0.15 = \\mathbf{0.75}$；$P(A\\setminus B) = P(A) - P(A\\cap B) = \\mathbf{0.35}$。"
+          "q": "请用 3 步英文证明补集公式：$P(A^c) = 1 - P(A)$。",
+          "a": "① Note that $S = A \\cup A^c$ with $A \\cap A^c = \\emptyset$ (disjoint). ② **By Additivity**, $P(S) = P(A) + P(A^c)$. ③ **By Normalization**, $P(S) = 1$, so $P(A^c) = 1 - P(A)$."
         },
         {
-          "q": "已知 $P(A) = 0.7, P(B) = 0.6$，则 $P(A \\cap B)$ 最小可能是多少？最大可能是多少？",
-          "a": "最小：**$0.3$**（由 $P(A\\cup B)=P(A)+P(B)-P(A\\cap B)\\le 1$ 得 $P(A\\cap B)\\ge 0.7+0.6-1=0.3$）；最大：**$0.6$**（当 $B\\subseteq A$ 时取 $\\min(0.7,0.6)$）。"
+          "q": "已知 $P(A) = 0.6$，$P(B) = 0.5$，$P(A \\cap B) = 0.2$，求 $P(A \\cup B)$ 以及 $P(A^c \\cap B^c)$。",
+          "a": "由容斥公式 $P(A \\cup B) = 0.6 + 0.5 - 0.2 = 0.9$；由德摩根律（De Morgan's Law）$A^c \\cap B^c = (A \\cup B)^c$，故 $P(A^c \\cap B^c) = 1 - 0.9 = 0.1$。"
         },
         {
-          "q": "从 1 到 20 中均匀随机抽一个整数，$A$ 为「5 的倍数」，$B$ 为「3 的倍数」，求 $P(A \\cup B)$。",
-          "a": "$|A|=4$（5,10,15,20），$|B|=6$（3,6,9,12,15,18），$|A\\cap B|=1$（15）。故 $P(A\\cup B) = (4+6-1)/20 = \\mathbf{9/20}$。"
+          "q": "为什么任意事件 $A$ 必定满足 $P(A) \\le 1$？（说出依据的两条公理）",
+          "a": "因为 $A \\subseteq S$，由单调性（用到 **Additivity** 与 **Nonnegativity**）得 $P(A) \\le P(S)$，再由 **Normalization** 知 $P(S) = 1$，故 $P(A) \\le 1$。"
         },
         {
-          "q": "掷一颗均匀 6 面骰子并抛三枚均匀硬币，样本空间大小 $|S|$ 是多少？求「正面总数恰好等于骰子点数」的概率。",
-          "a": "$|S| = 6 \\times 2^3 = 48$。正面数只能是 1, 2, 3（骰子点不为 0），对应硬币方案数 $\\binom{3}{1}+\\binom{3}{2}+\\binom{3}{3}=3+3+1=7$，故概率 $= \\mathbf{7/48}$。"
-        },
-        {
-          "q": "从 5 红球 4 白球中一次无放回摸出 3 球，求「至少摸到 1 个红球」的概率。",
-          "a": "用补集：$1 - P(\\text{全白}) = 1 - \\frac{\\binom{4}{3}}{\\binom{9}{3}} = 1 - \\frac{4}{84} = \\mathbf{20/21}$。"
-        },
-        {
-          "q": "两颗均匀 6 面骰子，事件「$X_2 = X_2 + 1$」（没错，两边都是 $X_2$！）的概率是多少？依据是什么？",
-          "a": "**$0$**。对任何实数 $X_2$ 该等式都不可能成立，事件为空集 $\\emptyset$，故 $P(\\emptyset)=0$。"
-        },
-        {
-          "q": "在 $[0, 1]^2$ 均匀选点 $(x, y)$，求 $P(y \\le x^2)$。",
-          "a": "面积即定积分 $\\int_0^1 x^2\\,dx = \\mathbf{1/3}$。"
-        },
-        {
-          "q": "在样本空间 $\\mathbb{N}^* = \\{1, 2, \\dots\\}$ 上设定 $P(\\{n\\}) = c \\cdot (1/3)^n$，求归一化常数 $c$。",
-          "a": "$\\sum_{n=1}^{\\infty} (1/3)^n = \\frac{1/3}{1-1/3} = \\frac{1}{2}$，故 $c \\cdot \\frac{1}{2} = 1 \\implies c = \\mathbf{2}$。"
-        },
-        {
-          "q": "承上题（$P(\\{n\\}) = 2 \\cdot 3^{-n}$），求 $P(\\{n \\ge 3\\})$。",
-          "a": "用补集最快：$1 - P(1) - P(2) = 1 - \\frac{2}{3} - \\frac{2}{9} = \\mathbf{1/9}$（也可直接算首项 $2/27$ 除以 $1-1/3$ 得 $1/9$）。"
-        },
-        {
-          "q": "判断正误：「若事件 $A$ 满足 $P(A) = 0$，则 $A$ 一定是空集 $\\emptyset$。」",
-          "a": "**错误**！在连续模型（如 $[0,1]$ 选点）中，单个点 $\\{0.5\\}$ 不是空集，但其长度为 $0$，概率 $P(\\{0.5\\})=0$。"
+          "q": "判断正误：只要 $P(A \\cup B) = P(A) + P(B)$，就一定有 $A \\cap B = \\emptyset$。",
+          "a": "**不一定（细微考点）**！容斥公式只推出 $P(A \\cap B) = 0$。在连续几何概型里，两个区域可以在一条线或一个点上相交（$A \\cap B \\neq \\emptyset$），但交集的面积/概率为 $0$。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 1 前半五条铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "三公理（非负、归一、互斥可数可加）是一切证明的起点，卷面务必写清拆互斥并集的过程。",
-        "容斥公式 $P(A\\cup B)=P(A)+P(B)-P(A\\cap B)$ 永远检查交集；「至少一个」永远优先想补集。",
-        "多骰/多硬币构造等可能模型一律按有序对编号，不公平参数先用总和 $= 1$ 解出再分情况加。",
-        "连续几何概型把概率翻译成面积/长度占比，牢记 $P(A)=0$ 不代表 $A=\\emptyset$。",
-        "无穷可数空间靠等比级数归一化与求子事件和，永远套「首项 $\\div (1-r)$」。"
+        "样本空间 $S$ 是全部可能结果的全集，单个结果 $s \\in S$ 叫 Outcome，子集 $A \\subseteq S$ 才叫 Event。",
+        "记住三条公理英文原名：**Nonnegativity**（$P(A) \\ge 0$）、**Normalization**（$P(S) = 1$）、**Countable Additivity**（两两互斥时可数并等于求和）。",
+        "DKU 英文证明全靠两步：先把集合拆成 **disjoint** 并集，再逐步用英文写明公理依据。"
       ]
     }
   ]

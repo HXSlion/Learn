@@ -518,7 +518,7 @@ const HOME_CSS = `
 .hrb-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:700 13.5px var(--sans);color:var(--ink)}
 .hrb-badge{
   font:800 11.5px/1 var(--sans);padding:5px 9px;border-radius:999px;
-  background:var(--primary);color:#fff;border:1.5px solid var(--line);
+  background:var(--primary);color:var(--on-primary,#fff);border:1.5px solid var(--line);
 }
 .home-quick{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;

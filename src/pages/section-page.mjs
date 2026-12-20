@@ -52,6 +52,15 @@ import {
 import { CODE_BLOCK_CSS, CODE_BLOCK_JS, renderCodeBlock } from "../plugins/code-block.mjs";
 import { TRACE_STEPPER_CSS, TRACE_STEPPER_JS, renderTraceStepper } from "../plugins/trace-stepper.mjs";
 import { DIAGRAM_CSS, DIAGRAM_JS, renderDiagramBlock } from "../plugins/diagram.mjs";
+import {
+  OPEN_NARRATIVE_CSS,
+  OPEN_NARRATIVE_JS,
+  renderNarrativeBlock,
+  renderCodeDissectBlock,
+  renderPremiseTestBlock,
+  renderProofStepsBlock,
+  renderRedPenBlock,
+} from "../plugins/open-narrative.mjs";
 
 const REL = "../../../../";
 const LONG_CARD_CHARS = 620;
@@ -107,7 +116,9 @@ function sidebar(course, curId) {
     })
     .join("\n      ");
 
-  return `<aside class="side">
+  return `<aside class="side" id="course-side-drawer">
+    <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
+    <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">${course.title} ↗</a></div>
     ${groups}
   </aside>`;
@@ -198,6 +209,15 @@ export function renderSectionPage({
   );
   const hasTrace = blocksArr.some((b) => b.type === "trace");
   const hasDiagram = blocksArr.some((b) => b.type === "diagram");
+  const isOpenLayout = Boolean(m && m.layout === "open");
+  const hasOpenNarrative = isOpenLayout || blocksArr.some((b) =>
+    b.type === "narrative" || b.type === "codeDissect" || b.type === "premiseTest" || b.type === "proofSteps" || b.type === "redPen"
+  );
+  const hasDeepNotes = blocksArr.some(
+    (b) =>
+      b.type === "narrative" &&
+      ((b.curiosities || []).length > 0 || (b.paragraphs || []).some((p) => (p.glosses || []).length > 0))
+  );
 
   const afterSlot = new Map();
   const pushAfter = (idx, html) => {
@@ -375,11 +395,16 @@ export function renderSectionPage({
     code: (b) => renderCodeBlock(b, { rich, hrich }),
     trace: (b) => renderTraceStepper(b, ++traceCounter, { rich, hrich }),
     diagram: (b) => renderDiagramBlock(b, ++diagramCounter, { rich, hrich }),
+    narrative: (b, idx) => renderNarrativeBlock(b, idx, { rich, hrich }),
+    codeDissect: (b) => renderCodeDissectBlock(b, { rich, hrich }),
+    premiseTest: (b) => renderPremiseTestBlock(b, { K, rich, hrich }),
+    proofSteps: (b) => renderProofStepsBlock(b, { rich, hrich }),
+    redPen: (b) => renderRedPenBlock(b, { rich }),
   };
 
   const body = (content.blocks || [])
     .map((b, i) => {
-      let html = (RENDER[b.type] || (() => ""))(b);
+      let html = (RENDER[b.type] || (() => ""))(b, i);
       if (!html) return "";
       const asks = askFor(course.id, chapter.id, section.id, i);
       if (asks.length) {
@@ -396,7 +421,7 @@ export function renderSectionPage({
       }
       const stId = anchorByBlockIdx.get(i);
       const stageAttr = stId ? ` id="${stId}" data-stage-anchor="${stId}"` : "";
-      const wrapped = wrapWithEdgeEar(html, i, stageAttr);
+      const wrapped = wrapWithEdgeEar(html, i, stageAttr, { quiet: isOpenLayout });
       const extras = afterSlot.get(i);
       return extras ? wrapped + "\n" + extras.join("\n") : wrapped;
     })
@@ -417,7 +442,7 @@ export function renderSectionPage({
     l3CssParts.push(AI_COMPANION_CSS);
     l3JsParts.push(AI_COMPANION_JS);
   }
-  if (hasCode || hasTrace) {
+  if (hasCode || hasTrace || hasOpenNarrative) {
     l3CssParts.push(CODE_BLOCK_CSS);
   }
   if (hasCode) {
@@ -430,6 +455,10 @@ export function renderSectionPage({
   if (hasDiagram) {
     l3CssParts.push(DIAGRAM_CSS);
     l3JsParts.push(DIAGRAM_JS);
+  }
+  if (hasOpenNarrative) {
+    l3CssParts.push(OPEN_NARRATIVE_CSS);
+    l3JsParts.push(OPEN_NARRATIVE_JS);
   }
   const askDrawerHtml = hasAsk ? renderAiCompanionDrawer(sectionAsks, { K }) : "";
   const lastVisitJs = `(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:${JSON.stringify(course.id)},sec:${JSON.stringify(section.id)},label:${JSON.stringify("§" + section.id + " " + section.title)},href:${JSON.stringify(`courses/${course.id}/${chapter.id}/${section.id}/index.html`)},courseRelHref:${JSON.stringify(`${chapter.id}/${section.id}/index.html`)}}));}catch(e){}})();`;
@@ -479,6 +508,7 @@ export function renderSectionPage({
         <button type="button" class="lab-btn is-accent" id="btn-do-export-img" style="display:none" data-h2c-src="${REL}styleguide/vendor/html2canvas.min.js" data-a4-file="${esc(`${course.title}-§${section.id}-${content.meta.title}-A4速记单.png`)}">${IC("image")} 导出高清图片</button>
       </div>
       <div class="lesson-dock-r">
+        ${hasDeepNotes ? `<button type="button" class="switch-pill" id="btn-open-all-notes" aria-pressed="false" data-press>展开全部补充</button>` : ""}
         <button type="button" class="switch-pill redsheet-ctrl" id="btn-cloze" aria-pressed="false">${IC("eyeOff")} 红板盲背</button>
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-peek-all" style="display:none;padding:6px 9px">全部掀开</button>
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
@@ -511,9 +541,21 @@ export function renderSectionPage({
 <style>${GLOBAL_SEARCH_CSS}</style>
 <style>${SECTION_PLUGINS_CSS}</style>
 ${l3CssParts.length ? `<style>${l3CssParts.join("\n")}</style>` : ""}
-</head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
+</head><body class="xa has-topbar${isOpenLayout ? " is-open-layout" : ""}" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
-${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}` })}
+${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `§${section.id} 目录`, ctxButton: isOpenLayout })}
+${
+  isOpenLayout
+    ? `<div class="side-edge-zone" id="side-edge-zone">
+  <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
+    <span class="side-handle-bar" aria-hidden="true"></span>
+    <span class="side-handle-lbl">目录</span>
+    <span class="side-handle-ico" aria-hidden="true">›</span>
+  </button>
+</div>
+<div class="side-drawer-bd" id="side-drawer-bd" aria-hidden="true"></div>`
+    : ""
+}
 <div class="app">
   ${sidebar(course, section.id)}
   <main>

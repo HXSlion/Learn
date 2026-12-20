@@ -499,15 +499,17 @@ function contrastRatio(c1, c2) {
 }
 const dayPals = EYE_PALETTES.filter((p) => p.mode === "day");
 const nightPals = EYE_PALETTES.filter((p) => p.mode === "night");
-assert(dayPals.length === 6 && nightPals.length === 6, `store.mjs EYE_PALETTES 应保持 6 白昼 + 6 夜读，当前 ${dayPals.length}+${nightPals.length}`);
+assert(dayPals.length === 8 && nightPals.length === 8, `store.mjs EYE_PALETTES 应保持 8 白昼 + 8 夜读（6 护眼 + 2 编程），当前 ${dayPals.length}+${nightPals.length}`);
 const tokensCss = fs.readFileSync(path.join(ROOT, "styleguide/tokens.css"), "utf8");
 for (const p of EYE_PALETTES) {
   const crBg = contrastRatio(p.ink, p.bg);
   const crCard = contrastRatio(p.ink, p.card);
   const crPill = contrastRatio("#FFFFFF", p.pillBg || p.accent);
+  const crPri = p.primary ? contrastRatio(p.onPrimary || "#FFFFFF", p.primary) : 7;
   assert(crBg >= 7.0, `主题 ${p.id} 文字/背景对比度不足 AAA (${crBg.toFixed(2)})`);
   assert(crCard >= 7.0, `主题 ${p.id} 文字/卡片对比度不足 AAA (${crCard.toFixed(2)})`);
-  assert(crPill >= 4.5, `主题 ${p.id} 胶囊白字对比度不足 WCAG AA (${crPill.toFixed(2)})`);
+  assert(crPill >= 4.5, `主题 ${p.id} 强调胶囊白字对比度不足 WCAG AA (${crPill.toFixed(2)})`);
+  assert(crPri >= 4.5, `主题 ${p.id} 主色徽章 (${p.onPrimary || "#FFFFFF"} on ${p.primary}) 对比度不足 WCAG AA (${crPri.toFixed(2)})`);
   if (p.id !== "paper" && p.id !== "rose") {
     assert(tokensCss.includes(`data-palette="${p.id}"`), `tokens.css 缺少主题样式块: ${p.id}`);
   }

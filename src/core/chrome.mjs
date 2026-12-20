@@ -6,16 +6,21 @@
 
 import { IC } from "./icons.mjs";
 
-export function siteTopbar({ rel = "", ctx = "", active = "", showSearch = true } = {}) {
+export function siteTopbar({ rel = "", ctx = "", ctxShort = "", ctxButton = false, active = "", showSearch = true } = {}) {
   const isSettings = active === "settings";
   const searchBtn = showSearch
     ? `<button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索">${IC("search")}<span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>`
+    : "";
+  const ctxHtml = ctx
+    ? ctxButton
+      ? `<button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">${ctx}</span><span class="site-ctx-short">${ctxShort || ctx}</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>`
+      : `<span class="site-ctx">${ctx}</span>`
     : "";
   return `<header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
       <a class="site-brand" href="${rel}index.html"><span class="dot"></span><span>Learn</span></a>
-      ${ctx ? `<span class="site-ctx">${ctx}</span>` : ""}
+      ${ctxHtml}
     </div>
     <div class="site-actions">
       ${searchBtn}

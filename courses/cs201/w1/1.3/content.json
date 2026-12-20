@@ -1,262 +1,240 @@
 {
   "meta": {
-    "title": "String、StringBuilder 与一维/二维数组核心算法",
-    "titleEn": "Strings, StringBuilder & 1D/2D Array Algorithms",
-    "minutes": 95,
-    "dek": "打通第 1 周 Lab 与 Homework 的真正主战场：String 不可变性与常用 API、StringBuilder 性能优化、一维数组四大手写模式（双指针/频次桶/最值/查找），以及二维数组（数组的数组）内存布局与矩阵手写题。"
+    "layout": "open",
+    "title": "分支、循环与 Scanner 交互输入",
+    "titleEn": "Conditionals, Loops & Scanner Input Patterns",
+    "minutes": 25,
+    "drills": 4,
+    "dek": "把 Python 的 if/for/while 思维平滑翻译到 Java：讲清短路逻辑、三种循环怎么选、Scanner 读取整数后紧接 nextLine() 为什么会读到空行，以及两道经典手写循环例题。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "`String` 是锁死的字符快照（循环拼串必用 `StringBuilder`）；二维数组 `int[][]` 本质是「装满一维数组引用的外层数组」，每行长度甚至可以各不相同。"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "零失误使用 `String` 7 大高频方法（`length()`, `charAt`, `substring`, `indexOf`, `equals`, `compareTo`, `toCharArray`）并解释为什么 `==` 不可靠",
-        "看懂循环里 `s += ch` 为什么是 $O(n^2)$ 性能灾难，熟练用 `StringBuilder` 在 $O(n)$ 内构造字符串",
-        "画出 `int[][]` 与不规则数组（Jagged Array）的堆内存结构，熟练写出行遍历、列遍历与对角线遍历",
-        "从零手写回文判定（双指针）、字母异位词判定（`int[26]` 频次桶）与二维矩阵行列统计"
-      ]
-    },
-    {
-      "type": "why",
-      "label": "为什么 String 与数组算法是 CS 201 第一道真门槛",
-      "title": "懂语法 ≠ 会写程序：Lab 和考试考的是把问题翻译成循环与下标",
-      "text": "第一周听完语法，很多同学面对空白编辑器仍然写不出一行代码——卡住的不是 `if` 和 `for`，而是**高频编程套路还没沉淀下来**。\n\n几乎所有第一周编程作业与 Quiz 手写题，都逃不出 4 个底层零件：**① `String` 逐字符扫描 + `StringBuilder` 拼结果；② 双指针（`l` 和 `r` 夹逼）；③ 频次统计桶 `int[26]`；④ 二维网格双层循环 `grid[r][c]`**。",
-      "sub": "吃透本节的 5 道例题，第一周的 Homework、Lab 和 Quiz 代码题基本就能一眼拆解。"
-    },
-    {
-      "type": "table",
-      "label": "String 核心 API 速查",
-      "title": "闭卷手写必须烂熟的 7 个 String 方法",
-      "head": ["方法调用", "返回值与含义", "示例（设 `s = \"Java201\"`）", "闭卷高频坑"],
-      "rows": [
-        ["`s.length()`", "`int`：字符总数", "`s.length()` → `7`", "必须带括号！与数组 `a.length` 区分"],
-        ["`s.charAt(i)`", "`char`：下标 `i` 处字符", "`s.charAt(0)` → `'J'`", "不能写 `s[0]`！越界抛 `StringIndexOutOfBoundsException`"],
-        ["`s.substring(l, r)`", "`String`：子串 `[l, r)`", "`s.substring(0, 4)` → `\"Java\"`", "左闭右开，长度恒为 `r - l`；单参数 `substring(4)` 取到末尾"],
-        ["`s.indexOf(t)`", "`int`：首次出现下标", "`s.indexOf(\"20\")` → `4`", "找不到返回 **`-1`**（不是抛异常！）"],
-        ["`s.equals(t)`", "`boolean`：逐字符比内容", "`\"Java201\".equals(s)` → `true`", "字面量放左边防 `s == null` 崩；忽略大小写用 `equalsIgnoreCase`"],
-        ["`s.compareTo(t)`", "`int`：字典序比较", "`\"apple\".compareTo(\"banana\") < 0`", "返回 `< 0`、`0` 或 `> 0`（不要硬判 `== -1`，只判 `< 0`！）"],
-        ["`s.toCharArray()`", "`char[]`：独立字符数组副本", "`char[] cs = s.toCharArray();`", "修改 `cs[0]` 不会改动原不可变字符串 `s`"]
-      ]
-    },
-    {
-      "type": "code",
-      "label": "性能分水岭 · String vs StringBuilder",
-      "title": "为什么循环里千万别写 `res = res + ch;`？",
-      "lang": "java",
-      "langLabel": "Java",
-      "highlightLines": [5, 12, 14, 16],
-      "code": "// 慢写法：每次 + 都分配全新 String 并复制旧字符，总拷贝 1+2+...+n = O(n^2)！\npublic static String repeatSlow(char ch, int n) {\n  String res = \"\";\n  for (int i = 0; i < n; i++) {\n    res = res + ch;\n  }\n  return res;\n}\n\n// 快写法：StringBuilder 内部维护可变字符缓冲，总耗时 O(n)\npublic static String repeatFast(char ch, int n) {\n  StringBuilder sb = new StringBuilder();\n  for (int i = 0; i < n; i++) {\n    sb.append(ch);\n  }\n  return sb.toString();\n}",
-      "compare": {
-        "lang": "python",
-        "label": "Python 对照",
-        "code": "# Python 字符串同样不可变，高频拼接推荐 list.append + ''.join\nparts = []\nfor _ in range(n):\n    parts.append(ch)\nres = ''.join(parts)"
-      },
-      "note": "`StringBuilder` 常用方法：`sb.append(x)`、`sb.length()`、`sb.charAt(i)`、`sb.setCharAt(i, c)`、`sb.reverse()`、`sb.toString()`。"
-    },
-    {
-      "type": "example",
-      "label": "例题 1（基础追踪）· String 常量池、不可变性与 substring",
-      "stem": "追踪下面 7 行代码，写出精确的两行打印结果：",
-      "lang": "java",
-      "code": "String a = \"dku\";\nString b = \"dku\";\nString c = new String(\"dku\");\nString d = a.substring(1) + a.charAt(0);\na.toUpperCase();\nSystem.out.println((a == b) + \" \" + (a == c) + \" \" + a.equals(c));\nSystem.out.println(a + \" -> \" + d);",
-      "answer": [
-        { "b": "先判引用地址（常量池 vs new）：", "text": "`a` 和 `b` 都是字面量 `\"dku\"`，JVM 让它们共享字符串常量池里的同一对象，故 `a == b` 为 `true`；但 `c` 用 `new` 强行在堆里建了新对象，故 `a == c` 为 `false`，`a.equals(c)` 比内容为 `true`。" },
-        { "b": "再看 `substring` 与不可变性：", "text": "`a.substring(1)` 从下标 1 截到末尾得 `\"ku\"`，加上 `a.charAt(0)` 即 `'d'` 得 `d = \"kud\"`。第 5 行 `a.toUpperCase();` 丢掉了返回值，`a` 依然是 `\"dku\"`！" },
-        { "b": "最终输出：", "text": "第一行 **`true false true`**，第二行 **`dku -> kud`**。" }
-      ],
-      "verify": "切记：绝不要依赖常量池的 `a == b` 巧合——业务代码和考试中，比较 `String` 内容 100% 用 `.equals()`！"
-    },
-    {
-      "type": "diagram",
-      "label": "二维数组内存真相",
-      "title": "int[][] 不是整块大矩形，而是「外层数组指向每一行一维数组」（点击节点）",
-      "nodes": [
+      "type": "narrative",
+      "label": "01 · 条件分支与逻辑运算符",
+      "title": "Java 的 if/else：花括号、布尔条件与短路保护",
+      "paragraphs": [
         {
-          "id": "outer",
-          "title": "外层数组 m (int[][])",
-          "sub": "m.length == 3（行数）",
-          "col": 0,
-          "row": 1,
-          "tone": "accent",
-          "detail": "`m` 在堆里是一个长度为 3 的引用数组，存着 3 张门牌：`m[0]`、`m[1]`、`m[2]`，分别指向每一行。"
+          "text": "在 Python 里，写条件判断可以写 `if n:`（把非零整数或非空列表当成真），也可以写 `if 0 <= x <= 10:` 这样的连写不等式。来到 Java 以后，这两个习惯都会立刻被编译器拦下来：第一，`if (...)` 括号里的表达式结果**必须是严格的 `boolean`（`true` 或 `false`）**，写 `if (n)` 或 `if (x = 5)`（少写一个等号）会直接编译报错；第二，范围判断必须拆成两个条件用逻辑与连起来：`x >= 0 && x <= 10`。",
+          "glosses": []
         },
         {
-          "id": "r0",
-          "title": "第 0 行 m[0]",
-          "sub": "[1, 2, 3] · len = 3",
-          "col": 1,
-          "row": 0,
-          "tone": "plain",
-          "detail": "访问元素 `m[0][2]`：先沿 `m[0]` 找到第 0 行数组，再取它的下标 2 得到 `3`。"
+          "text": "Java 的三个逻辑运算符长得和 Python 英文单词不同：`&&` 表示「且（and）」，`||` 表示「或（or）」，`!` 表示「非（not）」。写条件判断时，最重要的工程习惯是善用 {{shortCircuit}}——把「检查是否安全」的条件写在左边，把「真正取值或除法」的条件写在右边。",
+          "glosses": [
+            {
+              "key": "shortCircuit",
+              "inline": "短路求值（Short-Circuit Evaluation）",
+              "label": "Short-Circuit：左边已定胜负，右边根本不会执行",
+              "body": "对于 `A && B`，如果左边的 `A` 已经是 `false`，整个表达式绝不可能为真，Java 会**立刻停手，根本不去算右边的 `B`**。对于 `A || B`，如果左边已经是 `true`，右边同样跳过。\n\n所以写 `if (count != 0 && sum / count > 60)` 时，当 `count == 0`，右边不会触发除零崩溃；以后写数组和字符串时，`if (s != null && s.length() > 0)` 也是靠同一条机制躲开空指针异常（`NullPointerException`）。如果反过来把 `s.length() > 0` 写在左边，程序当场就会崩。"
+            }
+          ]
         },
         {
-          "id": "r1",
-          "title": "第 1 行 m[1]",
-          "sub": "[4, 5] · len = 2",
-          "col": 1,
-          "row": 1,
-          "tone": "warn",
-          "detail": "不规则数组（Jagged Array）允许各行长度不同！所以内层循环上界永远写 **`m[r].length`**，绝不盲写 `m[0].length`！"
-        },
-        {
-          "id": "r2",
-          "title": "第 2 行 m[2]",
-          "sub": "[6, 7, 8, 9] · len = 4",
-          "col": 1,
-          "row": 2,
-          "tone": "plain",
-          "detail": "整行交换只需 O(1) 交换引用：`int[] tmp = m[0]; m[0] = m[2]; m[2] = tmp;`——无需逐元素拷贝！"
-        }
-      ],
-      "edges": [
-        { "from": "outer", "to": "r0", "label": "m[0]" },
-        { "from": "outer", "to": "r1", "label": "m[1]" },
-        { "from": "outer", "to": "r2", "label": "m[2]" }
-      ]
-    },
-    {
-      "type": "example",
-      "label": "例题 2（二维数组追踪）· 不规则矩阵遍历与整行引用交换",
-      "stem": "追踪下面代码，写出最终输出的两个整数：",
-      "lang": "java",
-      "code": "int[][] m = { {1, 2, 3}, {4, 5}, {6} };\nint[] tmp = m[0];\nm[0] = m[2];\nm[2] = tmp;\nm[2][1] = 20;\nint total = 0;\nfor (int r = 0; r < m.length; r++) {\n  for (int c = 0; c < m[r].length; c++) {\n    total += m[r][c];\n  }\n}\nSystem.out.println(m[0].length + \" \" + total);",
-      "answer": [
-        { "b": "先画行引用交换后的结构：", "text": "交换 `m[0]` 和 `m[2]` 后：`m[0]` 指向 `{6}`（长度 1），`m[1]` 仍指向 `{4, 5}`（长度 2），`m[2]` 指向 `{1, 2, 3}`（长度 3）。" },
-        { "b": "再执行修改与累加：", "text": "`m[2][1] = 20` 把 `{1, 2, 3}` 改成 `{1, 20, 3}`。双层循环因为内层用 `m[r].length`，安全扫过全部 6 个元素：`6 + (4 + 5) + (1 + 20 + 3) = 39`。" },
-        { "b": "最终输出：", "text": "`m[0].length` 为 `1`，`total` 为 `39`，输出 **`1 39`**。" }
-      ],
-      "verify": "注意：打印二维数组内容用 `Arrays.deepToString(m)`，比较二维数组内容用 `Arrays.deepEquals(m1, m2)`。"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（Debug 排雷）· 对象数组 NPE 与数组越界双重排查",
-      "stem": "下面代码想统计字符串数组 `words` 里所有以 `'A'` 开头的非空单词数，里面藏着 **2 处运行期崩点 + 修复时的短路顺序陷阱**，请逐一指出并修复：",
-      "lang": "java",
-      "code": "String[] words = new String[4];\nwords[0] = \"Apple\";\nwords[1] = \"\";\nwords[2] = \"Apricot\";\nint count = 0;\nfor (int i = 0; i < words.length; i++) {\n  if (words[i].charAt(0) == 'A') {\n    count++;\n  }\n}",
-      "answer": [
-        { "b": "逐个槽位代入检查（`i = 0, 1, 2, 3`）：", "text": "`i = 0`（`\"Apple\"`）正常；**`i = 1`（`\"\"` 空串）**长度为 0，调 `charAt(0)` 直接抛 **`StringIndexOutOfBoundsException`**！**`i = 3`（未赋值槽）**为 `null`，调 `words[3].charAt(0)` 直接抛 **`NullPointerException`**！" },
-        { "b": "第 3 处隐患（短路顺序）：", "text": "如果写 `if (!words[i].isEmpty() && words[i] != null)` 把顺序写反，遇到 `null` 一样先崩！必须把 `words[i] != null` 放最左边利用 `&&` 短路。" },
-        { "b": "最稳妥修复：", "text": "改写为 **`if (words[i] != null && words[i].startsWith(\"A\"))`**（或 `words[i] != null && words[i].length() > 0 && words[i].charAt(0) == 'A'`）。" }
-      ],
-      "verify": "处理 `String[]` 黄金三检：`s != null` → `s.length() > 0` → 再取 `charAt(0)`。"
-    },
-    {
-      "type": "steps",
-      "label": "一维与字符串算法 3 大核心模板",
-      "title": "见到这些题目信号，直接套对应骨架",
-      "steps": [
-        { "b": "双指针夹逼（回文 / 原地反转）：", "text": "`int l = 0, r = n - 1; while (l < r) { ... l++; r--; }`，空间 $O(1)$，绝不多走一半。" },
-        { "b": "频次统计桶（异位词 / 出现次数）：", "text": "只含小写字母 `'a'..'z'` 时开 `int[] freq = new int[26];`，用 **`freq[ch - 'a']++`** 把字符秒映射到 `0..25` 下标！" },
-        { "b": "矩阵按行 vs 按列扫描：", "text": "按行：`for r` 在外、`for c` 在内；矩形矩阵按列求和：`for (int c = 0; c < cols; c++)` 在外、`for (int r = 0; r < rows; r++)` 在内，累加 `m[r][c]`。" }
-      ]
-    },
-    {
-      "type": "example",
-      "label": "例题 4（从零手写 1）· 双指针清洗回文判定 isPalindrome(String s)",
-      "stem": "写一个静态方法 `public static boolean isPalindrome(String s)`：只考虑英文字母和数字、**忽略大小写与空格标点**（例如 `\"A man, a plan, a canal: Panama\"` 返回 `true`）。要求额外空间 $O(1)$，并处理 `s == null`。",
-      "answer": [
-        { "b": "用双指针跳过非字母数字：", "text": "左指针 `l` 从 `0` 往右走，右指针 `r` 从 `s.length() - 1` 往左走。若 `s.charAt(l)` 不是字母/数字（`!Character.isLetterOrDigit(...)`），只动 `l++`；同理跳过 `r--`；两边都有效时统一转小写比较，不等立刻 `return false;`。" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic static boolean isPalindrome(String s) {\n  if (s == null) return false;\n  int l = 0, r = s.length() - 1;\n  while (l < r) {\n    while (l < r && !Character.isLetterOrDigit(s.charAt(l))) l++;\n    while (l < r && !Character.isLetterOrDigit(s.charAt(r))) r--;\n    if (Character.toLowerCase(s.charAt(l)) != Character.toLowerCase(s.charAt(r))) {\n      return false;\n    }\n    l++;\n    r--;\n  }\n  return true;\n}\n```" },
-        { "b": "边界检查：", "text": "内层 `while` 必须带 **`l < r`**，否则全标点字符串（如 `\"!!!\"`）会让 `l` 越界崩溃！空串 `\"\"` 直接跳过循环返回 `true`。" }
-      ],
-      "verify": "时间 $O(n)$（每个字符最多访问一次），额外空间 $O(1)$，比先用正则过滤再新建反转串更受面试和考试青睐。"
-    },
-    {
-      "type": "example",
-      "label": "例题 5（从零手写 2）· 频次桶判异位词 & 矩阵最大行和",
-      "stem": "完成下面两道 Lab 经典手写题：① `isAnagram(String s, String t)`：判断两个全小写英文串是否互为字母异位词（如 `\"listen\"` 与 `\"silent\"`）；② `maxRowSum(int[][] mat)`：返回非空二维整数矩阵各行元素之和的最大值（注意元素可全为负数！）。",
-      "answer": [
-        { "b": "题① 思路与代码（`int[26]` 频次抵消）：", "text": "先判长度不等直接 `false`。开 `int[] count = new int[26];`，遍历一遍同时 `count[s.charAt(i) - 'a']++` 与 `count[t.charAt(i) - 'a']--`；最后全桶归零即为异位词：\n```java\npublic static boolean isAnagram(String s, String t) {\n  if (s == null || t == null || s.length() != t.length()) return false;\n  int[] count = new int[26];\n  for (int i = 0; i < s.length(); i++) {\n    count[s.charAt(i) - 'a']++;\n    count[t.charAt(i) - 'a']--;\n  }\n  for (int c : count) {\n    if (c != 0) return false;\n  }\n  return true;\n}\n```" },
-        { "b": "题② 核心坑与代码（全负数初始化陷阱）：", "text": "**千万别把 `best` 初始化为 `0`！** 若矩阵全是负数，最大行和也是负数，初始化 `0` 会返回错误答案！正确写法是用 `Integer.MIN_VALUE`（或先算第 0 行和作初值）：\n```java\npublic static int maxRowSum(int[][] mat) {\n  int best = Integer.MIN_VALUE;\n  for (int r = 0; r < mat.length; r++) {\n    int rowSum = 0;\n    for (int c = 0; c < mat[r].length; c++) {\n      rowSum += mat[r][c];\n    }\n    if (rowSum > best) best = rowSum;\n  }\n  return best;\n}\n```" },
-        { "b": "复杂度：", "text": "题① 时间 $O(n)$、空间 $O(1)$（固定 26 格）；题② 时间 $O(R \\cdot C)$、空间 $O(1)$。" }
-      ],
-      "verify": "两处万能避坑：字符桶永远用 `ch - 'a'`；求数组/矩阵最大值永远用 `arr[0]` 或 `Integer.MIN_VALUE` 初始化！"
-    },
-    {
-      "type": "pitlist",
-      "label": "高频避坑清单",
-      "title": "字符串与二维数组最常扣分的 4 个细节",
-      "items": [
-        {
-          "title": "把 `s.compareTo(t) == -1` 当作小于判断",
-          "text": "`compareTo` 只保证小于时返回**任意负数**（往往是字符差值，比如 `'a' - 'd' == -3`），必须写 `s.compareTo(t) < 0`！"
-        },
-        {
-          "title": "对二维数组直接写 `Arrays.toString(mat)` 或 `Arrays.equals(m1, m2)`",
-          "text": "一维版本只会打印/比较内层行地址！二维必须用 `Arrays.deepToString(mat)` 与 `Arrays.deepEquals(m1, m2)`。"
-        },
-        {
-          "title": "求最值时把 `max` 初始化为 `0`",
-          "text": "一旦测试数据全为负数立刻全军覆没。一律初始化为首元素或 `Integer.MIN_VALUE`。"
-        },
-        {
-          "title": "对不规则二维数组内层硬写 `mat[0].length`",
-          "text": "当第 `r` 行比第 0 行短时会越界、比第 0 行长时会漏算。按行遍历内层永远写 `mat[r].length`。"
+          "text": "另一个极易踩的小坑是省掉花括号：如果 `if` 后面只有一句代码，Java 语法允许不写 `{ }`，但一旦你后来顺手在下面补了第二行缩进代码，Java 不像 Python 那样认缩进，第二行其实已经跑出 `if` 外面了！所以从第一周就养成**任何 `if / else / for / while` 一律写花括号 `{ }`** 的习惯，能省掉无数莫名其妙的调试时间。",
+          "glosses": []
         }
       ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 三种循环怎么选",
+      "title": "for、while 与 do-while：本质是「知不知道要跑几圈」",
+      "paragraphs": [
+        {
+          "text": "初学 Java 时，最让 Python 同学不适应的是 `for` 循环。Python 的 `for i in range(n):` 简洁直观，而 Java 的传统 `for` 循环长这样：`for (int i = 0; i < n; i++)`。别被分号吓到，括号里其实就是把循环的三件事排成一排：**① 起点**（`int i = 0`，只在进循环前跑一次）；**② 放行条件**（`i < n`，每一圈开始前检查）；**③ 步进更新**（`i++`，每一圈花括号跑完后执行）。",
+          "glosses": []
+        },
+        {
+          "text": "这三种循环在能力上其实完全等价，选用哪一种只看你的思维习惯：**明确知道循环次数或下标范围**（比如遍历 `0` 到 `n - 1`），用 `for` 最清晰；**不知道要跑多少圈、只知道什么时候停**（比如「一直除以 10 直到数字变成 0」或「一直读用户输入直到敲入 quit」），用 `while` 最自然；而 {{dowhile}} 专门用来处理「不管条件满不满足，至少要先执行一轮」的场景（比如菜单提示或先输入再校验）。",
+          "glosses": [
+            {
+              "key": "dowhile",
+              "inline": "do-while 循环",
+              "label": "do-while：先干一轮活，再到末尾查条件",
+              "body": "`while` 是先查门禁再进屋（条件一开始为假时，循环体执行 **0 次**）；`do { ... } while (cond);` 是先进屋干完一轮，再到门口查条件决定要不要再来一轮（循环体至少执行 **1 次**）。注意末尾圆括号后面必须带分号 `;`。"
+            }
+          ]
+        },
+        {
+          "text": "循环里有两个流控关键字经常成对出现：`break` 是「立刻彻底跳出当前这层循环」，而 `continue` 是「跳过本轮剩下的语句，直接开始下一圈」。注意在 `while` 循环里写 `continue` 时，要确认变量更新（如 `i++`）已经在 `continue` 之前做过了，否则很容易原地卡成死循环。",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：for 循环里声明的 int i，循环结束后还能在外面接着用吗？",
+          "a": "不能！在 `for (int i = 0; i < n; i++)` 里声明的 `i`，它的**作用域（Scope）**只活在这个 `for` 循环的花括号内部；循环一结束，`i` 就销毁了。如果你确实需要在循环外面查看最终停在了哪个位置，把 `int i;` 提前声明在 `for` 循环外面即可。"
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "03 · 交互读取最大暗坑",
+      "title": "Scanner 读取输入：为什么 nextInt() 后面跟 nextLine() 会吞掉一整行？",
+      "paragraphs": [
+        {
+          "text": "Python 里读键盘输入只要一个 `input()`；在 Java 里，我们需要先在文件最顶部引入工具 `import java.util.Scanner;`，再创建一个读取器 `Scanner sc = new Scanner(System.in);`。它提供了按类型读取的方法：`sc.nextInt()` 读一个整数，`sc.nextDouble()` 读一个小数，`sc.next()` 读一个不含空格的单词，而 `sc.nextLine()` 读走一整行文字（直到回车符为止）。",
+          "glosses": []
+        },
+        {
+          "text": "几乎每一个写 Java 第 1 周作业的同学，都会在这个地方栽一次跟头：先用 `sc.nextInt()` 读年龄，紧接着用 `sc.nextLine()` 读姓名，结果程序根本不等你打字，直接就把姓名读成了一个空字符串 `\"\"`！",
+          "glosses": []
+        },
+        {
+          "text": "把键盘输入想象成一条传送带，真相 10 秒就水落石出。当你敲下 `20` 再按下回车键（Enter）时，传送带上实际送进来的字符是 `2`、`0`、再加上一个看不见的换行符 `\\n`。`sc.nextInt()` 非常“挑食”：它只把前面的 `20` 拿走，**把那个换行符 `\\n` 原封不动留在了传送带最前面**！紧接着 `sc.nextLine()` 上场，它的规则是「读到第一个换行符就立刻收工」，于是它一眼看到传送带头上孤零零躺着的 `\\n`，当场吞掉它交回一个空字符串 `\"\"`，根本轮不到你输入姓名。",
+          "glosses": []
+        },
+        {
+          "text": "解决办法很简单：**只要在 `nextInt()` / `nextDouble()` / `next()` 之后准备调用 `nextLine()`，中间多写一句 `sc.nextLine();` 把残留的换行符清掉**（或者干脆全用 `sc.nextLine()` 读整行，再用 `Integer.parseInt(line)` 转整数，彻底一劳永逸）。",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "example",
+      "label": "经典手写例题 1 · 质数判定",
+      "title": "写一个静态方法 isPrime(int n)，判断整数 n 是否为质数",
+      "stem": "给定任意整数 `n`，若 `n` 是质数返回 `true`，否则返回 `false`（注意 `n <= 1` 都不是质数）。试着想清楚循环上界为什么只需要查到 $\\sqrt{n}$。",
+      "hint1": "先处理边界：`n <= 1` 直接返回 `false`；接着只要找到任何一个 `d`（从 `2` 开始）能整除 `n`（即 `n % d == 0`），就能立刻 `return false`。",
+      "hint2": "如果 `n = a × b` 是合数，那么两个因数里必有一个 $\\le \\sqrt{n}$。所以循环条件写 `d * d <= n`（避免浮点误差）即可；如果循环平安跑完还没找到因数，才在循环外面 `return true`。",
+      "answer": [
+        {
+          "b": "为什么不能在循环里写 else return true？",
+          "text": "这是初学者最高频逻辑错！如果你一看到 `n % 2 != 0` 就进 `else` 返回 `true`，那像 `9` 这种奇数在第 1 圈就被错判成质数了。必须把所有候选因数全部查完，才能在循环结束之后下结论 `return true`。"
+        },
+        {
+          "b": "标准代码实现",
+          "text": "```java\npublic static boolean isPrime(int n) {\n  if (n <= 1) {\n    return false;\n  }\n  for (int d = 2; d * d <= n; d++) {\n    if (n % d == 0) {\n      return false;\n    }\n  }\n  return true;\n}\n```"
+        }
+      ],
+      "verify": "手代入边界：`isPrime(1) -> false`；`isPrime(2)` 时 `2*2 <= 2` 为假直接跳过循环返回 `true`；`isPrime(9)` 在 `d = 3` 命中 `9 % 3 == 0` 返回 `false`。"
+    },
+    {
+      "type": "example",
+      "label": "经典手写例题 2 · 数位拆解（while 典范）",
+      "title": "用 while 循环把正整数 n 按十进制各位倒序拼出新整数",
+      "stem": "输入正整数 `n = 1205`，返回倒序整数 `5021`（不转字符串，纯靠 `% 10` 和 `/ 10` 完成）。",
+      "hint1": "因为不知道 `n` 到底有几位，最适合用 `while (n > 0)`。",
+      "hint2": "每圈取末位 `int digit = n % 10;`，把已有结果左移一位并接上末位 `rev = rev * 10 + digit;`，再把 `n` 砍掉末位 `n /= 10;`。",
+      "answer": [
+        {
+          "b": "一步步追踪 n = 1205",
+          "text": "第 1 圈：`digit = 5`, `rev = 5`, `n = 120`；第 2 圈：`digit = 0`, `rev = 50`, `n = 12`；第 3 圈：`digit = 2`, `rev = 502`, `n = 1`；第 4 圈：`digit = 1`, `rev = 5021`, `n = 0`，循环终止。"
+        },
+        {
+          "b": "标准代码实现",
+          "text": "```java\npublic static int reverseDigits(int n) {\n  int rev = 0;\n  while (n > 0) {\n    int digit = n % 10;\n    rev = rev * 10 + digit;\n    n /= 10;\n  }\n  return rev;\n}\n```"
+        }
+      ],
+      "verify": "当 `n = 1200` 时，前导零在整数里自动消去得到 `21`，符合整数数学定义。"
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "LoopAndInput.java",
+      "docMeta": "CS 201 · 循环与输入常见失分 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "Scanner sc = new Scanner(System.in);",
+          "okNote": "正确创建了标准输入 Scanner 对象（假设文件顶部已 import java.util.Scanner;）。"
+        },
+        {
+          "no": 2,
+          "code": "int age = sc.nextInt(); String name = sc.nextLine();",
+          "bug": {
+            "prompt": "运行后输入 19 按回车，为什么 name 变成了空字符串 \"\"？",
+            "opts": [
+              {
+                "text": "nextInt() 只读走了数字 19，把回车换行符留在缓冲区，紧接着的 nextLine() 直接吞掉这个空回车收工了",
+                "ok": true,
+                "why": "一针见血！中间必须多写一句 `sc.nextLine();` 清掉残留的换行符，再去读姓名。"
+              },
+              {
+                "text": "Java 不允许把两句代码写在同一行",
+                "ok": false,
+                "why": "只要用分号 `;` 隔开，语法上完全允许写在同一行（虽然风格上建议换行）；真正问题是换行符残留。"
+              }
+            ],
+            "fix": "int age = sc.nextInt(); sc.nextLine(); String name = sc.nextLine();",
+            "note": "凡是 `nextInt() / nextDouble() / next()` 之后要调 `nextLine()`，务必先清掉换行符。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "if (0 <= age <= 120) { System.out.println(name); }",
+          "bug": {
+            "prompt": "这句在 Python 里完全合法的连写不等式，为什么在 Java 里编译报错？",
+            "opts": [
+              {
+                "text": "Java 不支持连写不等式：0 <= age 会先算出一个 boolean，不能再和 120 比较 <=，必须用 && 拆成两个条件",
+                "ok": true,
+                "why": "非常透彻！Java 的关系运算符二元左结合，`boolean <= int` 属于类型不匹配，直接编译报错。"
+              },
+              {
+                "text": "age 是整数，不能和 0 比较大小",
+                "ok": false,
+                "why": "`0 <= age` 本身合法，问题出在紧接着拿这个布尔结果去 `<= 120`。"
+              }
+            ],
+            "fix": "if (age >= 0 && age <= 120) { System.out.println(name); }",
+            "note": "区间判断在 Java 里一律写成 `low <= x && x <= high`。"
+          }
+        },
+        {
+          "no": 4,
+          "code": "for (int i = 0; i < 5; i++); { System.out.println(i); }",
+          "bug": {
+            "prompt": "第 4 行在圆括号后面多敲了一个分号，造成了什么灾难？",
+            "opts": [
+              {
+                "text": "多出的分号变成了空循环体，for 循环原地空转 5 圈什么都没做，而且后面花括号里访问 i 还会超出作用域报错",
+                "ok": true,
+                "why": "太细心了！`for (...);` 等价于 `for (...) { }`，后面的花括号成了独立普通代码块，不仅不在循环内，连 `i` 都已经销毁了。"
+              },
+              {
+                "text": "for 循环本来就应该在圆括号后面加分号",
+                "ok": false,
+                "why": "只有 `do { ... } while (cond);` 末尾要分号，普通 `for` 和 `while` 圆括号后面绝不能加分号。"
+              }
+            ],
+            "fix": "for (int i = 0; i < 5; i++) { System.out.println(i); }",
+            "note": "写完 `if / for / while` 后检查圆括号后别手滑敲出分号。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的关键语句",
+      "goldCode": "Scanner sc = new Scanner(System.in);\nint age = sc.nextInt();\nsc.nextLine(); // 清掉残留换行符\nString name = sc.nextLine();\nif (age >= 0 && age <= 120) {\n  System.out.println(name);\n}\nfor (int i = 0; i < 5; i++) {\n  System.out.println(i);\n}"
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "综合检验 String、StringBuilder 与 1D/2D 数组",
+      "label": "课后快检",
+      "title": "4 道分支与循环必查小题",
       "items": [
         {
-          "q": "表达式 `\"abcdef\".substring(1, 4)` 的内容和长度分别是多少？`\"abcdef\".substring(4)` 呢？",
-          "a": "前者 **`\"bcd\"`**（长度 `4 - 1 = 3`）；后者 **`\"ef\"`**（从下标 4 到末尾）。"
+          "q": "`if (x != 0 && 100 / x > 5)` 和 `if (100 / x > 5 && x != 0)` 当 `x = 0` 时行为一样吗？",
+          "a": "**完全不同**。前者靠 `&&` 短路求值，看到 `x != 0` 为假直接跳过右侧，安全返回 `false`；后者先算 `100 / 0`，直接抛出 `ArithmeticException` 崩溃。"
         },
         {
-          "q": "`\"banana\".indexOf(\"na\")` 和 `\"banana\".indexOf(\"xy\")` 分别返回什么？",
-          "a": "分别返回 **`2`**（首次匹配起始下标）和 **`-1`**（未找到）。"
+          "q": "下面循环一共打印几次？`for (int i = 1; i <= 10; i += 3) { System.out.println(i); }`",
+          "a": "打印 **4 次**，`i` 依次取值 `1, 4, 7, 10`；下一次更新为 `13 > 10` 退出。"
         },
         {
-          "q": "循环 `n` 次执行 `s += \"a\";` 与 `sb.append(\"a\");` 的时间复杂度分别是什么？为什么？",
-          "a": "前者 **$O(n^2)$**（`String` 不可变，每次都新建数组复制之前全部字符）；后者均摊 **$O(n)$**（`StringBuilder` 原地追加）。"
+          "q": "当条件一开始就是 `false` 时，`while` 和 `do-while` 的循环体分别执行几次？",
+          "a": "`while` 执行 **0 次**，`do-while` 执行 **1 次**。"
         },
         {
-          "q": "执行 `String s = \"cat\"; s.replace('c', 'b'); System.out.println(s);` 输出什么？",
-          "a": "输出 **`cat`**。`String` 不可变，`replace` 返回的新字符串未赋回给 `s`。"
-        },
-        {
-          "q": "执行 `StringBuilder sb = new StringBuilder(\"abc\"); sb.reverse().append(\"1\"); System.out.println(sb);` 输出什么？",
-          "a": "输出 **`cba1`**。`StringBuilder` 是可变的，`reverse()` 原地翻转并返回自身支持链式调用。"
-        },
-        {
-          "q": "`int[][] g = new int[3][5];` 后，`g.length` 和 `g[0].length` 分别是多少？",
-          "a": "`g.length == 3`（行数），`g[0].length == 5`（第 0 行的列数）。"
-        },
-        {
-          "q": "对于 `int[][] g = new int[3][];`（没写第二维），此时 `g[0]` 的值是什么？直接访问 `g[0][0]` 会怎样？",
-          "a": "`g[0]` 默认为 **`null`**；访问 `g[0][0]` 会在运行期抛出 **`NullPointerException`**。"
-        },
-        {
-          "q": "已知 `ch` 是小写字母 `'a'..'z'`，如何用一行表达式把它映射到 `0..25`？如何把 `'e'` 转成大写 `'E'`？",
-          "a": "映射下标：**`ch - 'a'`**；转大写：**`(char)(ch - 'a' + 'A')`**（或 `Character.toUpperCase(ch)`）。"
-        },
-        {
-          "q": "为什么判断两个字符串字典序先后时，应写 `a.compareTo(b) < 0` 而不是 `a.compareTo(b) == -1`？",
-          "a": "`compareTo` 在小于时返回任意负整数（不一定等于 `-1`），写 `== -1` 会在差值非 1 时判错。"
-        },
-        {
-          "q": "在 `n × n` 方阵 `m` 中，主对角线元素下标满足什么关系？副对角线呢？",
-          "a": "主对角线：**`m[i][i]`**（行号等于列号）；副对角线：**`m[i][n - 1 - i]`**（行号加列号等于 `n - 1`）。"
+          "q": "在双层嵌套循环里，内层执行 `break;` 会跳出外层循环吗？",
+          "a": "**不会**。`break` 只会跳出离它最近的那一层（内层）循环，外层循环继续执行下一轮。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走这五条 String 与数组实战铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "`String` 不可变需接返回值；循环拼串一律用 `StringBuilder` 避免 $O(n^2)$ 拷贝。",
-        "`s.length()`、`s.charAt(i)`、`s.substring(l, r)` 左闭右开、`s.equals()` 比内容、`compareTo < 0` 比字典序。",
-        "处理 `String[]` 按短路顺序先判 `s != null && s.length() > 0`；求最值用 `Integer.MIN_VALUE` 或首元素初始化。",
-        "两大高频 O(n) 套路：双指针 `l < r`（回文/反转）与 `int[26]` 频次桶（`ch - 'a'`）。",
-        "二维数组是「数组的数组」，外层 `m.length` 是行数，内层 `m[r].length` 兼容不规则矩阵；深打印/比较用 `Arrays.deep*`。"
+        "Java 条件括号内必须是 `boolean`，区间判断写 `a <= x && x <= b`，安全校验放 `&&` 左边利用短路保护。",
+        "知道次数用 `for`，知道停机条件用 `while`，至少执行一次用 `do-while`；不要在 `for(...)` 后多敲分号。",
+        "`Scanner` 的 `nextInt()` 会把回车换行留在缓冲区，紧接 `nextLine()` 前先补一句 `sc.nextLine();` 清行。"
       ]
     }
   ]

@@ -30,6 +30,32 @@
 | [alpha 0.22](#alpha-022) | 2026-12-08 | 第 7 周后半：9.3 可分离方程 + 9.4 人口增长 + 9.5 线性方程 |
 | [alpha 0.23](#alpha-023) | 2026-12-08 | 9.3 正交轨道补强 + 构建期内容体检（控制字符 / 单星号） |
 | [alpha 0.24](#alpha-024) | 2026-12-09 | 第 2 章极限期末复习专题（5 节 / 85 块 / 27 例题） |
+| [v0.6.0](#v060) | 2026-12-20 | 新一代开放叙事阅读引擎上线 + CS 201 / MATH 206 第一周单概念全量重写 + OLED/GitHub 编程主题与 16 套主题 WCAG 对比度门禁 |
+
+## v0.6.0
+
+**2026-12-20** · 新一代「开放叙事」阅读范式落地（主站第一阶段：完整 Week 1）
+
+经过多轮阅读范式实验（`design/reading-lab/`）与真实自学者体感复盘，正式告别高密度卡片墙与教培话术，把主站阅读体验升级为 **Stripe Docs × Craft 无外框对称精读 + 学科原生轻交互**：
+
+### 1. 写作宪法与前端防坑沉淀
+- 定稿 [pedagogy-and-craft-constitution.md](../design/pedagogy-and-craft-constitution.md)：单概念拆节（20–26 分钟）、从容开放叙事、零前置跳跃、朴素直白人话命名、DKU 英文原词锚定，并接入 `verify-schema.mjs` 静态门禁。
+- 更新 [frontend-retrospective.md](../design/frontend-retrospective.md) 第 10 节（10.1–10.11）：归档外框随动折展防腰斩、零重影瀑布动效、跨列拱桥路由、`[data-press]` 与 `translateY(-50%)` 冲突、`:root` CSS 变量提前求值串色、`scrollbar-gutter: stable` 锁屏零横跳、以及 16 套主题全表面 WCAG 对比度门禁。
+
+### 2. 主站引擎与排版体验升级（100% 向后兼容旧学案）
+- 新增 [open-narrative.mjs](../../src/plugins/open-narrative.mjs)：支持 `narrative`（无框正文 + 每段 ≤ 2 处行内夹注 + `多问一句` + 编号要点自动拆行）、`codeDissect`（逐词拆解 / 对照 Python / 删词看报错）、`premiseTest`（去掉前提试试）、`proofSteps`（英文证明依据）与 `redPen`（批改找错：原地红笔划改 + 绿色订正 + 纯净满分版 + 重置批改）。
+- **对称居中阅读 + 智能课程目录**：桌面端严格三轨视口居中（`700px` 对称中轴）+ 左缘滑出小提手拉出轻悬浮圆角目录（开关目录 `0.00px` 水平位移）；移动端/平板通过顶栏 `§1.x 目录 ▾` 弹出 Apple Books 式底部圆角面板，零 iOS 左缘返回手势冲突。
+- **极轻 `⋯` 工具入口**：开放叙事页统一以低调圆点触发器替代外挂竖耳，零背景冲突、零遮挡。
+- **结构图升级**：[diagram.mjs](../../src/plugins/diagram.mjs) 新增跨列自动拱桥避让算法，杜绝跨列连线穿透中间节点。
+
+### 3. 16 套主题体系（含 OLED 纯黑 & GitHub 深黑）与 IDE 语法高亮
+- 保留 12 套纸面护眼主题，新增 4 套编程代码主题（白昼：`Ayu 清爽白`、`Catppuccin 拿铁`；夜读：`OLED 曜石纯黑 #07080B`、`GitHub 深黑极客 #0D1117`），正文行内代码统一 GitHub/Linear 极简中性风格，代码块升级 6 色 IDE 语义语法高亮。
+- 引入全站 `--on-primary` 语义反色令牌，并在 [verify-formal.mjs](../../src/verify-formal.mjs) 落地全部 16 套主题 `ink/bg`、`ink/card`、`white/pillBg`、`onPrimary/primary` 四项 WCAG 对比度自动检验。
+
+### 4. Week 1 全量单概念拆节重写（共 11 节）
+- **CS 201 W1（3 节 → 6 节）**：`1.1` `public class` 与 `main()`、`1.2` 数值类型与强转、`1.3` 字符串与 `StringBuilder`、`1.4` 静态方法与 Stack/Heap 内存模型、`1.5` 静态数组与越界错因、`1.6` 第一个自定义类与封装。
+- **MATH 206 W1（2 节 → 5 节）**：`1.1` 样本空间与三条公理、`1.2` 公理推论与容斥原理、`1.3` 条件概率与全概率公式、`1.4` 贝叶斯定理（保留 `prob-bayes` 活几何图与公式解剖）、`1.5` 事件独立性。
+- `MATH 105`（26 节）及 `CS 201` / `MATH 206` 的 W2–W7 原样保留，待 W1 真实使用沉淀体感后再决定后续周次推广节奏。
 
 ## alpha 0.24
 

@@ -173,6 +173,35 @@ html.is-theme-snap *::after{
   opacity:1;
 }
 
+/* 5.1 外框随动卡片折展（圆角底色与 inset 描边挂在生长外壳上，杜绝展开中途底边被腰斩） */
+.smooth-fold.is-card-fold{
+  border-radius:var(--cf-r,13px);
+  background:var(--cf-bg,var(--lab-surface-2));
+  box-shadow:inset 0 0 0 1.5px var(--cf-border,var(--lab-border-soft));
+  transition:grid-template-rows var(--dur-fold) var(--ease-fold),
+             opacity var(--dur-mid) var(--ease-out),
+             margin var(--dur-fold) var(--ease-fold),
+             background-color var(--dur-mid) var(--ease-out),
+             box-shadow var(--dur-mid) var(--ease-out);
+}
+.smooth-fold.is-card-fold > .smooth-fold-in{
+  padding:0;
+  border-radius:inherit;
+}
+.smooth-fold.is-card-fold > .smooth-fold-in > *{
+  margin:0;
+  opacity:0;
+  transform:translate3d(0,-4px,0);
+  transition:opacity 200ms var(--ease-out),
+             transform var(--dur-mid) var(--ease-fold);
+}
+.smooth-fold.is-card-fold.is-open > .smooth-fold-in > *{
+  opacity:1;
+  transform:translate3d(0,0,0);
+  transition:opacity 240ms var(--ease-out) 45ms,
+             transform var(--dur-fold) var(--ease-fold) 20ms;
+}
+
 /* 5.2 紧凑小面板：原地零裁切弹浮 + 同步平滑让位（绝不用 overflow:hidden 腰斩工具栏） */
 .smooth-fold.is-pop{
   opacity:1;
@@ -282,6 +311,19 @@ html.is-theme-snap *::after{
   to{opacity:1;transform:translate3d(0,0,0) scale(1)}
 }
 .lab-swap-in{animation:lab-swap-in 260ms var(--ease-fold) both}
+/* 8.1 零重影瀑布落纸编排（135ms 退场 / 135ms + 40ms 错峰入场，零时间重叠） */
+@keyframes lab-cas-out{
+  from{opacity:1;filter:blur(0px);transform:translate3d(0,0,0)}
+  to{opacity:0;filter:blur(2px);transform:translate3d(0,-6px,0)}
+}
+@keyframes lab-cas-in{
+  from{opacity:0;transform:translate3d(0,14px,0) scale(.994)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+.lab-cas-item{
+  opacity:0;
+  animation:lab-cas-in 380ms var(--ease-fold) calc(var(--ci,0) * 40ms) both;
+}
 .is-shaking{animation:lab-shake-no 380ms var(--ease-out)}
 
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
@@ -851,18 +893,15 @@ export const MOTION_JS = `
       scrollLockCount++;
       if(scrollLockCount>1) return;
       savedScrollY=window.scrollY||window.pageYOffset||0;
-      var wBefore=document.documentElement.clientWidth;
+      var bodyW=document.body.getBoundingClientRect().width;
       savedPadR=document.body.style.paddingRight||"";
       document.documentElement.classList.add("is-modal-open");
       document.body.classList.add("is-modal-open");
-      var wAfter=document.documentElement.clientWidth;
-      var delta=Math.max(0,wAfter-wBefore);
-      if(delta>0) document.body.style.paddingRight=delta+"px";
       document.body.style.position="fixed";
       document.body.style.top=(-savedScrollY)+"px";
       document.body.style.left="0";
-      document.body.style.right="0";
-      document.body.style.width="100%";
+      document.body.style.right="";
+      document.body.style.width=bodyW+"px";
     }else{
       if(scrollLockCount<=0) return;
       scrollLockCount--;

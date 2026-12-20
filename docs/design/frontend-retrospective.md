@@ -153,3 +153,46 @@
 ### 3. 全站零跳动滚动条与原生日期框避坑（v0.2.5）
 - **根文档常驻预留滚动条沟槽**：仅在侧栏加 `scrollbar-gutter: stable` 无法阻止 Windows 桌面端切换长短页面/展开解析时整页因 7px 滚动条显隐而左右闪跳。已在 `styleguide/controls.css` 给根文档补齐 `html { scrollbar-gutter: stable }`（`@media print` 还原 `auto`），并把 `motion.mjs` 弹窗滚屏锁 `__labLockScroll` 改为前后 `clientWidth` 差值补偿，杜绝双倍右留白。
 - **禁裸用 `<input type="date">` 与无体感半成品**：系统原生日期弹窗与纸墨风严重割裂，且低频/缺乏即时反馈的设置项不得常驻主操作区；未来做完整考前冲刺计划时再使用纸感自绘日期或快捷节奏组件放进设置/课程页。
+
+---
+
+## 十、新一代开放叙事阅读范式与动效深水区避坑（v0.2.6）
+
+> 源自独立阅读范式实验室（`design/reading-lab/`）经 5 种范式（A/B/D/F/G）与 5 种切页物理多轮真机实测收敛后的核心教训（完整写作与命名规范见 `docs/design/pedagogy-and-craft-constitution.md`）。
+
+1. **外框随动折展法则（杜绝折展中途“底边被腰斩”）**：
+   - 把带 `border` 的卡片放进 `.smooth-fold > .smooth-fold-in`（含 `overflow: hidden`）内部时，展开 0%→99% 期间容器底边会把卡片下部和底边框直接切掉，视觉极显生硬。
+   - **根治**：在 `motion.mjs` 提供 `.smooth-fold.is-card-fold` 原语——把圆角、底色与 `box-shadow: inset 0 0 0 1.5px var(--cf-border)` 直接挂在跟着生长的 `.smooth-fold` 外壳上，内层 `.smooth-fold-in` 内容去边框并做轻淡入；收起时 `grid-template-rows: 0fr` 占高 `0px`，展开每一帧四条圆角边完整随高度滑移。
+2. **全局切换统一采用「零重影瀑布落纸」+ 防顶裁 + 长切短托底**：
+   - 退场 `135ms` 与入场首块 `135ms`（后续大节按 `40ms` 错峰）严格零重叠，彻底消除光学亮度谷与文字重影；
+   - 切换容器仅使用 `overflow-x: clip; overflow-y: visible;`，杜绝顶部课程标签上浮 `-6px` 时被裁切；
+   - 长页深处切短页时，过渡期锁定 `minHeight = Math.max(oldH, newH)` 并同步调用 `__labScrollTo` 平滑回顶，杜绝浏览器 0ms 强行截断滚动条导致闪跳。
+3. **零 `cloneNode` 残影查询污染**：
+   - 严禁通过克隆整套视图面板并插入真容器前置位来实现离场动画——高频连点时全局 `document.querySelector` 会误命中待销毁残影，导致清理后真内容凭空消失。
+4. **中文阅读栏宽锁定 `760px`（慎用 `72ch`）与行内词块防双层套壳**：
+   - 中文字体下 `72ch` 仅约 `595px`，会使双栏代码对照（Python vs Java）冒出 `0.6px`~`35px` 桌面横滚条；统一对齐主站 `760px`（`--read-max`）即可对称无横滚。
+   - 行内可点原词按钮（`.gl-anchor.is-code`）严禁嵌套在 `<code>...</code>` 内部，避免出现双层底色与虚线边框重叠。
+5. **去伪需求与去空泛命名**：
+   - 三档深浅焦距尺（`1x / 2x / 3x`）违背真实单遍顺读习惯，易造成选择焦虑——改为单一舒服默认顺读态 + 克制行内夹注 + 角落轻量化「展开全部补充」。
+   - 禁用「诊疗室」「工作台」「试演」「深挖」等空泛花哨词，统一改为「批改找错」「拆解代码」「去掉前提试试」「多问一句」。
+
+
+### 10.7 `[data-press]:active` 覆盖 `translateY(-50%)` 导致边缘按钮向下瞬移吞点击（2026-12-20）
+- **现象**：桌面左缘目录小提手 `#btn-side-handle` 挂了 `data-press`，且用 `transform: translate3d(0, -50%, 0)` 垂直居中；鼠标按下去触发 `[data-press]:active { transform: translate(1.5px,1.5px) scale(.975)!important }` 时，`-50%` 瞬间被抹掉，按钮向下瞬移约 45px 逃离鼠标下方，`click` 事件彻底丢失。
+- **防坑铁律**：任何带定位 `translate` 的浮动/边缘按钮，**严禁**混用 `data-press`；垂直居中一律交给父容器 Flex（`display:flex; align-items:center`），按钮自身的 `transform` 只负责单一轴进出场。同时抽屉开关时必须清空 `.is-peek` 并 `blur()`，杜绝关闭后粘滞。
+
+### 10.8 CSS 自定义属性 `:root` 别名「提前求值」导致多主题串色（2026-12-20）
+- **现象**：在 `:root` 中写 `--ui-code-ink: var(--accent-deep)` 后，即使 `body[data-palette="sepia"]` 覆写了 `--accent-deep: #653712`，子孙节点继承到的 `--ui-code-ink` 仍是 `:root` 处早已求值固化的默认深青 `#0E5A54`，导致羊皮暖褐等护眼主题里的行内代码与节号全部串成冷青蓝。
+- **防坑铁律**：依赖其他主题变量的语义别名（如 `--ui-eyebrow` / `--ui-code-ink` / `--ui-badge-ink`），**绝不在 `:root` 用 `var(...)` 预先声明**；改为仅在需要多色点缀的特定主题（如 4 套编程主题）中显式赋值，其余主题保持未定义，在消费端用 `var(--ui-code-ink, var(--accent-deep, var(--accent)))` 现场动态回退求值。
+
+### 10.9 `scrollbar-gutter: stable` 遇上 `body { position: fixed; width: 100% }` 引发开关抽屉横跳（2026-12-20）
+- **现象**：全站根元素已启用 `html { scrollbar-gutter: stable }`，但弹层锁屏 `__labLockScroll` 将 `body` 设为 `position: fixed; left: 0; right: 0; width: 100%` 时，`body` 脱离了根滚动条沟槽约束并撑满整条视口宽度（含 15px 滚动条槽），导致开/关抽屉瞬间整页左右横跳 ~7.5px。
+- **防坑铁律**：锁屏前用 `document.body.getBoundingClientRect().width` 锁死 `body.style.width = bodyW + "px"`（不设 `right: 0` / `width: 100%`），实测开关目录水平位移恒为 `0.00px`。
+
+### 10.10 全站主色徽章 `--on-primary` 语义反色与 16 套主题全表面 WCAG 形式化门禁（2026-12-20）
+- **现象**：暗色主题（含原默认 `rose` 及编程暗色）的亮橙/暖金 `--primary` 上写死 `color: #fff` 时对比度跌至 `1.6–2.2:1`，课程图谱徽章发糊；同时 `.card.recap .lbl` 若被外层 `.lbl` 覆盖会变成蓝底橘字。
+- **防坑铁律**：所有 `background: var(--primary)` 元素必须配 `color: var(--on-primary, #fff)`（8 套白昼用饱和暖橘配白字 ≥ 4.5:1，8 套暗色用亮暖金/橘配深墨 `#12141A` ≥ 7.0:1）；[verify-formal.mjs](file:///d:/dku/projects/Learn/src/verify-formal.mjs) 已强制校验全部 16 套主题的 `ink/bg`、`ink/card`、`white/pillBg` 与 `onPrimary/primary` 四项对比度，未过关禁止构建。
+
+### 10.11 零内边距色块顶栏卡片（`.cl-paper`）内的极轻工具条融合（2026-12-20）
+- **现象**：`.cl-paper` 本身 `padding: 0`，由内部 `.cl-paper-hd` 提供浅灰顶栏背景与顶部圆角；原先 `.cl-paper > .ear-drawer-fold.is-open` 带 `margin: 10px 18px`，展开后在白底卡片最上方顶出一条孤立白缝，灰底顶栏被硬生生推到下方。
+- **防坑铁律**：零内边距且自带着色顶栏的卡片容器，其 `.is-quiet-host > .ear-drawer-fold` 必须复用同一顶栏底色（`background: var(--lab-surface-2); border-radius: 16px 16px 0 0; margin: 0`），展开时自动取消下方 `.cl-paper-hd` 的顶部圆角并以细虚线衔接，使展开的工具胶囊成为顶栏的自然延展。
