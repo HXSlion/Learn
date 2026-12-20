@@ -784,6 +784,8 @@ async function runEngineSuite(engineName) {
       "/courses/cs201/exam-final.html",
       "/courses/math206/index.html",
       "/courses/math206/w0/0.0/index.html",
+      "/courses/math206/w0/0.1/index.html",
+      "/courses/math206/w0/0.2/index.html",
       "/courses/math206/w1/1.1/index.html",
       "/courses/math206/w1/1.4/index.html",
       "/courses/math206/w2/2.2/index.html",
