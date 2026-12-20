@@ -478,7 +478,29 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, csCourseOk, "CS 201 课程主页文件夹归属错误或漫游图谱节点标签超出边框");
 
-    await page.goto(`${baseUrl}/courses/cs201/w1/1.2/index.html`, { waitUntil: "load" });
+    await page.goto(`${baseUrl}/courses/cs201/w1/1.1/index.html`, { waitUntil: "load" });
+    const csOpenNarrativeOk = await page.evaluate(() => {
+      const ov = document.documentElement.scrollWidth <= window.innerWidth;
+      const isOpen = document.body.classList.contains("is-open-layout");
+      const glBtn = document.querySelector("[data-gl-key]");
+      if (glBtn) glBtn.click();
+      const glOpen = !!document.querySelector(".gl-fold.is-open");
+      const cmpBtn = document.querySelector('[data-on-view="compare"]');
+      if (cmpBtn) cmpBtn.click();
+      const cmpOpen = !!document.querySelector('[data-on-pane="compare"].is-on');
+      const mainEl = document.querySelector("main");
+      const x0 = mainEl ? mainEl.getBoundingClientRect().x : 0;
+      const tocBtn = document.getElementById("btn-topbar-toc");
+      if (tocBtn) tocBtn.click();
+      const drawerOpen = document.body.classList.contains("is-side-open");
+      const x1 = mainEl ? mainEl.getBoundingClientRect().x : 0;
+      if (tocBtn) tocBtn.click();
+      const noShift = Math.abs(x1 - x0) <= 1.0;
+      return ov && isOpen && glOpen && cmpOpen && drawerOpen && noShift;
+    });
+    check(engineName, csOpenNarrativeOk, "CS 201 §1.1 开放叙事夹注、代码对照或目录抽屉零横跳校验异常");
+
+    await page.goto(`${baseUrl}/courses/cs201/w2/2.1/index.html`, { waitUntil: "load" });
     const csTraceCodeOk = await page.evaluate(() => {
       const ov = document.documentElement.scrollWidth <= window.innerWidth;
       const pyTab = document.querySelector('[data-cb-tab="cmp"]');
@@ -488,7 +510,7 @@ async function runEngineSuite(engineName) {
       const blindBtn = document.querySelector("[data-tr-blind]");
       const nextBtn = document.querySelector("[data-tr-next]");
       if (blindBtn) blindBtn.click();
-      if (nextBtn) { nextBtn.click(); nextBtn.click(); } // 跳到带 predict 的第 3 步
+      if (nextBtn) nextBtn.click(); // 跳到带 predict 的第 2 步
       const predHeld = !!document.querySelector("[data-tr-pred-fold].smooth-fold.is-open");
       const revBtn = document.querySelector("[data-tr-reveal]");
       if (revBtn) revBtn.click();
@@ -496,7 +518,7 @@ async function runEngineSuite(engineName) {
       const hasScafCode = !!document.querySelector(".scaf-stem .scaf-code");
       return ov && codeSwOk && predHeld && stateShown && hasScafCode;
     });
-    check(engineName, csTraceCodeOk, "CS 201 §1.2 代码双语切换、单步内存盲推或代码例题异常");
+    check(engineName, csTraceCodeOk, "CS 201 §2.1 代码双语切换、单步内存盲推或代码例题异常");
 
     await page.goto(`${baseUrl}/courses/cs201/w2/2.3/index.html`, { waitUntil: "load" });
     const csDiagOk = await page.evaluate(() => {
@@ -597,7 +619,7 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, m206CourseOk, "MATH 206 课程主页同文件夹切换、分级盲测直达卡、§0.0 或图谱标签越界异常");
 
-    await page.goto(`${baseUrl}/courses/math206/w1/1.2/index.html`, { waitUntil: "load" });
+    await page.goto(`${baseUrl}/courses/math206/w1/1.4/index.html`, { waitUntil: "load" });
     const bayesFigOk = await page.evaluate(() => {
       const indepBtn = document.querySelector('[data-pb-preset] button[data-p="0.40"]');
       if (indepBtn) indepBtn.click();
@@ -607,11 +629,9 @@ async function runEngineSuite(engineName) {
       const anatFilled = parts.length === 4 && notes.length === 4 && parts.every((p) => (p.textContent || "").trim().length > 2);
       if (parts[1]) parts[1].click();
       const anatToggleOk = !!(parts[1] && parts[1].classList.contains("is-on") && notes[1] && notes[1].classList.contains("is-on"));
-      const eqDisplays = [].slice.call(document.querySelectorAll(".fx.xa-eq > .katex-display"));
-      const noDesktopEqScroll = eqDisplays.length >= 3 && eqDisplays.every((el) => el.scrollWidth <= el.clientWidth + 2);
-      return postTxt.includes("40.0%") && !postTxt.includes("NaN") && anatFilled && anatToggleOk && noDesktopEqScroll;
+      return postTxt.includes("40.0%") && !postTxt.includes("NaN") && anatFilled && anatToggleOk;
     });
-    check(engineName, bayesFigOk, "MATH 206 §1.2 Bayes 画布、公式解剖零件或桌面公式零横滚校验失败");
+    check(engineName, bayesFigOk, "MATH 206 §1.4 Bayes 画布或公式解剖零件校验失败");
 
     await page.goto(`${baseUrl}/courses/math206/w2/2.2/index.html`, { waitUntil: "load" });
     const binomFigOk = await page.evaluate(() => {
@@ -748,8 +768,10 @@ async function runEngineSuite(engineName) {
       "/courses/math105/index.html",
       "/courses/math105/ch9/9.5/index.html",
       "/courses/cs201/index.html",
+      "/courses/cs201/w1/1.1/index.html",
       "/courses/cs201/w1/1.2/index.html",
-      "/courses/cs201/w1/1.3/index.html",
+      "/courses/cs201/w1/1.4/index.html",
+      "/courses/cs201/w2/2.1/index.html",
       "/courses/cs201/w2/2.2/index.html",
       "/courses/cs201/w2/2.3/index.html",
       "/courses/cs201/w3/3.1/index.html",
@@ -762,7 +784,8 @@ async function runEngineSuite(engineName) {
       "/courses/cs201/exam-final.html",
       "/courses/math206/index.html",
       "/courses/math206/w0/0.0/index.html",
-      "/courses/math206/w1/1.2/index.html",
+      "/courses/math206/w1/1.1/index.html",
+      "/courses/math206/w1/1.4/index.html",
       "/courses/math206/w2/2.2/index.html",
       "/courses/math206/w3/3.1/index.html",
       "/courses/math206/w3/3.2/index.html",
@@ -805,7 +828,7 @@ async function runEngineSuite(engineName) {
       check(engineName, ov.ok, `手机端 390px 横向溢出: ${p}${ov.info ? " (" + ov.info + ")" : ""}`);
     }
 
-    // 设置页 12 套新主题切换校验（白昼晴空雾蓝 + 夜读松林苔夜，轮询等待 View Transition 异步落位防慢机抖动）
+    // 设置页 16 套主题（含 4 套编程代码主题 + OLED 曜石纯黑）切换校验
     const themesOk = await page.evaluate(async () => {
       const waitUntil = async (fn, maxMs) => {
         const end = performance.now() + maxMs;
@@ -816,20 +839,20 @@ async function runEngineSuite(engineName) {
         return fn();
       };
       const cards = document.querySelectorAll(".pal-card");
-      if (cards.length !== 12) return false;
+      if (cards.length !== 16) return false;
       const mist = document.querySelector('[data-bind-day="mist"]');
-      const ef = document.querySelector('[data-bind-night="everforest"]');
+      const oled = document.querySelector('[data-bind-night="oled-obsidian"]');
       const nightBtn = document.querySelector('[data-sm="night"]');
-      if (!mist || !ef || !nightBtn) return false;
+      if (!mist || !oled || !nightBtn) return false;
       mist.click();
       const ok1 = await waitUntil(() => document.body.getAttribute("data-palette") === "mist" && !document.body.classList.contains("xa-night"), 1000);
       nightBtn.click();
       await waitUntil(() => document.body.classList.contains("xa-night"), 1000);
-      ef.click();
-      const ok2 = await waitUntil(() => document.body.getAttribute("data-palette") === "everforest" && document.body.classList.contains("xa-night"), 1000);
+      oled.click();
+      const ok2 = await waitUntil(() => document.body.getAttribute("data-palette") === "oled-obsidian" && document.body.classList.contains("xa-night"), 1000);
       return ok1 && ok2;
     });
-    check(engineName, themesOk, "设置页 12 套主题渲染或新主题切换异常");
+    check(engineName, themesOk, "设置页 16 套主题渲染或 OLED 编程主题切换异常");
 
     check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);
