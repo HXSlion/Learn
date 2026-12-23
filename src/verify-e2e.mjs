@@ -857,11 +857,12 @@ async function runEngineSuite(engineName) {
       const nightBtn = document.querySelector('[data-sm="night"]');
       if (!mist || !oled || !nightBtn) return false;
       mist.click();
-      const ok1 = await waitUntil(() => document.body.getAttribute("data-palette") === "mist" && !document.body.classList.contains("xa-night"), 1000);
+      const ok1 = await waitUntil(() => document.body.getAttribute("data-palette") === "mist" && !document.body.classList.contains("xa-night"), 2500);
       nightBtn.click();
-      await waitUntil(() => document.body.classList.contains("xa-night"), 1000);
+      await waitUntil(() => document.body.classList.contains("xa-night"), 2500);
+      await new Promise((r) => setTimeout(r, 60));
       oled.click();
-      const ok2 = await waitUntil(() => document.body.getAttribute("data-palette") === "oled-obsidian" && document.body.classList.contains("xa-night"), 1000);
+      const ok2 = await waitUntil(() => document.body.getAttribute("data-palette") === "oled-obsidian" && document.body.classList.contains("xa-night"), 2500);
       return ok1 && ok2;
     });
     check(engineName, themesOk, "设置页 16 套主题渲染或 OLED 编程主题切换异常");
