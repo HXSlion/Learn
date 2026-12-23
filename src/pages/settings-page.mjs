@@ -6,7 +6,7 @@
    ============================================================ */
 
 import { IC } from "../core/icons.mjs";
-import { EYE_PALETTES, PLUGINS_REGISTRY, AI_BYOK_PRESETS } from "../core/store.mjs";
+import { EYE_PALETTES, STYLE_PRESETS, PLUGINS_REGISTRY, AI_BYOK_PRESETS } from "../core/store.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
@@ -124,6 +124,70 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .pal-card.is-bound .pal-badge{
   background:var(--p-pill,var(--p-ac));border-color:var(--p-ink);color:#fff;
 }
+
+/* ── 1.0 界面风格选择卡（各自保留真实质感微缩窗，不随全局切换丢失辨识度） ── */
+.style-pair-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.style-card{
+  display:flex;flex-direction:column;gap:10px;padding:14px 16px;
+  border-radius:16px;background:var(--bg);color:var(--ink);
+  cursor:pointer;text-align:left;
+  transition:transform var(--dur-fast),box-shadow var(--dur-fast),border-color var(--dur-fast);
+}
+.style-card.is-editorial{
+  border:1.5px solid var(--lab-border-soft);
+  box-shadow:0 4px 16px rgba(18,16,32,.06);
+}
+.xa-night .style-card.is-editorial{box-shadow:0 8px 22px rgba(0,0,0,.32)}
+.style-card.is-editorial:hover{transform:translateY(-2px);border-color:var(--accent)}
+.style-card.is-brutalist{
+  border:2px solid var(--line);
+  box-shadow:4px 4px 0 var(--line);
+}
+.style-card.is-brutalist:hover{transform:translate(-1px,-2px);box-shadow:5px 6px 0 var(--line)}
+.style-card.is-on{
+  border-color:var(--accent)!important;
+  box-shadow:0 0 0 2px var(--lab-surface),0 0 0 4px var(--accent)!important;
+}
+.style-card.is-brutalist.is-on{
+  box-shadow:0 0 0 2px var(--lab-surface),0 0 0 4px var(--accent),5px 5px 0 var(--line)!important;
+}
+.st-mini{
+  padding:11px 12px;border-radius:12px;background:var(--lab-surface);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.style-card.is-editorial .st-mini{
+  border:1.5px solid var(--lab-border-soft);
+  box-shadow:0 3px 12px rgba(18,16,32,.05);
+}
+.style-card.is-brutalist .st-mini{
+  border:2px solid var(--line);
+  box-shadow:3px 3px 0 var(--line);
+}
+.st-mini-l{display:flex;flex-direction:column;gap:4px;min-width:0}
+.st-mini-l b{font:800 12.5px/1.2 var(--round);color:var(--ink)}
+.st-mini-l span{font:600 11px/1.3 var(--sans);color:var(--ink2)}
+.st-mini-btn{
+  flex:0 0 auto;padding:5px 10px;border-radius:8px;
+  background:var(--accent);color:var(--on-accent);font:800 11px/1 var(--sans);
+}
+.xa-night .st-mini-btn{background:var(--night-pill-bg,var(--accent-deep))}
+.style-card.is-editorial .st-mini-btn{
+  border:1px solid transparent;box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 24%,transparent);
+}
+.style-card.is-brutalist .st-mini-btn{
+  border:2px solid var(--line);box-shadow:2px 2px 0 var(--line);
+}
+.st-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.st-meta b{font:800 15px var(--round);color:var(--ink)}
+.st-badge{
+  font:800 11px/1 var(--sans);padding:4px 9px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface);color:var(--ink2);
+}
+.style-card.is-on .st-badge{
+  background:var(--accent);border-color:var(--accent);color:var(--on-accent);
+}
+.xa-night .style-card.is-on .st-badge{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
+.st-desc{font-size:12.5px;line-height:1.55;color:var(--ink2)}
 .pal-desc{font-size:12px;line-height:1.5;color:var(--p-ink);opacity:.78}
 
 /* ── 2. 阅读排版 ── */
@@ -355,7 +419,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   .set-nav-track::-webkit-scrollbar{display:none}
   .set-nav-btn{width:auto;flex:0 0 auto;white-space:nowrap;padding:7px 11px}
   .set-nav-sub{display:none}
-  .theme-pair-grid,.motion-tier-grid,.data-kv-grid{grid-template-columns:minmax(0,1fr)}
+  .theme-pair-grid,.style-pair-grid,.motion-tier-grid,.data-kv-grid{grid-template-columns:minmax(0,1fr)}
 }
 `;
 
@@ -390,7 +454,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   <div class="set-shell">
     <aside class="set-nav" aria-label="设置分组">
       <div class="set-nav-track" id="set-nav" data-drag-scroll data-scroll-fade role="tablist">
-        <button type="button" class="set-nav-btn is-on" data-tab="theme" role="tab" aria-selected="true"><span class="set-nav-ico">${IC("palette")}</span><span>主题配色</span></button>
+        <button type="button" class="set-nav-btn is-on" data-tab="theme" role="tab" aria-selected="true"><span class="set-nav-ico">${IC("palette")}</span><span>主题与风格</span></button>
         <button type="button" class="set-nav-btn" data-tab="reading" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("type")}</span><span>阅读排版</span></button>
         <button type="button" class="set-nav-btn" data-tab="motion" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("sparkles")}</span><span>动效手感</span></button>
         <button type="button" class="set-nav-btn" data-tab="plugins" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("puzzle")}</span><span>插件管理</span><span class="set-nav-sub" id="nav-pl-cnt">3/7</span></button>
@@ -400,8 +464,33 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     </aside>
 
     <main class="set-main">
-      <!-- 1. 主题配色 -->
+      <!-- 1. 主题与风格 -->
       <section class="set-pane is-on" id="pane-theme">
+        <article class="set-card">
+          <div class="set-card-hd">
+            <div>
+              <h2>界面风格</h2>
+              <p>全站外观质感独立于 16 套主题色盘，可与任意白昼或夜读配色自由组合。</p>
+            </div>
+          </div>
+
+          <div class="style-pair-grid" id="style-pair-grid" role="group" aria-label="选择界面风格">
+            ${STYLE_PRESETS.map(
+              (st) => `<button type="button" class="style-card is-${st.id}" data-set-style="${st.id}" aria-pressed="false">
+                <div class="st-mini" aria-hidden="true">
+                  <div class="st-mini-l"><b>${st.id === "editorial" ? "§1.1 柔和书卷" : "§1.1 印刷手账"}</b><span>${st.id === "editorial" ? "1.5px 柔边 · 轻弥散影" : "2px 实墨线 · 实体硬投影"}</span></div>
+                  <span class="st-mini-btn">继续学 →</span>
+                </div>
+                <div class="st-meta">
+                  <b>${st.name}</b>
+                  <span class="st-badge" data-style-badge>切换</span>
+                </div>
+                <span class="st-desc">${st.desc}</span>
+              </button>`
+            ).join("")}
+          </div>
+        </article>
+
         <article class="set-card">
           <div class="set-card-hd">
             <div>
@@ -762,17 +851,32 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     switchTab(initHash);
   }
 
-  /* 1. 主题配色 */
+  /* 1. 主题与风格 */
   var themeInited=false;
+  function renderStyleUI(){
+    var cur=api.getStyle?api.getStyle():"editorial";
+    document.querySelectorAll("[data-set-style]").forEach(function(card){
+      var on=card.getAttribute("data-set-style")===cur;
+      card.classList.toggle("is-on",on);
+      card.setAttribute("aria-pressed",on?"true":"false");
+      var bd=card.querySelector("[data-style-badge]");
+      if(bd) bd.textContent=on?"✓ 当前使用":"切换";
+    });
+  }
   function renderThemeUI(){
     var mode=api.getMode();
     var dayP=api.find(api.getDayDefault());
     var nightP=api.find(api.getNightDefault());
+    var curSt=api.findStyle?api.findStyle(api.getStyle()):{name:"柔和出版"};
 
     document.getElementById("set-pair-pill").innerHTML=
+      '<span>'+curSt.name+'</span>'+
+      '<span style="opacity:.35">·</span>'+
       '<i style="background:'+dayP.bg+'"></i><span>'+window.__learnIcon("sun")+' '+dayP.name+'</span>'+
       '<span style="opacity:.4">/</span>'+
       '<i style="background:'+nightP.bg+'"></i><span>'+window.__learnIcon("moon")+' '+nightP.name+'</span>';
+
+    renderStyleUI();
 
     document.querySelectorAll("#set-mode-seg button").forEach(function(b){
       b.classList.toggle("is-on",b.getAttribute("data-sm")===mode);
@@ -814,6 +918,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     }
   });
   document.addEventListener("lab:theme",renderThemeUI);
+  document.addEventListener("lab:style",renderThemeUI);
 
   /* 2. 阅读排版 */
   function renderReadingUI(){
@@ -1166,7 +1271,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     return {
       schema:"learn.preferences.v2",
       exportedAt:new Date().toISOString(),
-      theme:{mode:api.getMode(),dayDefault:api.getDayDefault(),nightDefault:api.getNightDefault()},
+      theme:{mode:api.getMode(),dayDefault:api.getDayDefault(),nightDefault:api.getNightDefault(),style:api.getStyle?api.getStyle():"editorial"},
       reading:api.getReading(),
       motion:{mode:window.__labMotionMode(),prefs:window.__labMotionPrefs()},
       plugins:store.getPlugins(),
@@ -1181,6 +1286,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     var onPl=Object.keys(s.plugins).filter(function(k){return s.plugins[k];}).length;
     var ls=store.getLedgerStats();
     var items=[
+      ["界面风格",api.findStyle?api.findStyle(s.theme.style||"editorial").name:"柔和出版"],
       ["白昼主题",api.find(s.theme.dayDefault).name],
       ["夜读主题",api.find(s.theme.nightDefault).name],
       ["阅读排版",s.reading.fs+" / "+s.reading.w+" / "+s.reading.lh],
@@ -1201,7 +1307,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   document.getElementById("btn-json-import").addEventListener("click",function(){
     try{
       var o=JSON.parse(document.getElementById("set-json-io").value||"{}");
-      if(o.theme){if(o.theme.dayDefault) api.setDayDefault(o.theme.dayDefault);if(o.theme.nightDefault) api.setNightDefault(o.theme.nightDefault);if(o.theme.mode) api.setMode(o.theme.mode);}
+      if(o.theme){if(o.theme.style && api.setStyle) api.setStyle(o.theme.style);if(o.theme.dayDefault) api.setDayDefault(o.theme.dayDefault);if(o.theme.nightDefault) api.setNightDefault(o.theme.nightDefault);if(o.theme.mode) api.setMode(o.theme.mode);}
       if(o.reading) api.setReading(o.reading);
       if(o.motion){
         if(o.motion.mode && window.__labSetMotion) window.__labSetMotion(o.motion.mode);
@@ -1234,6 +1340,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     }
     resetArmed=false;b.textContent="↺ 恢复出厂默认";
     api.setDayDefault("paper");api.setNightDefault("rose");api.setMode("day");
+    if(api.setStyle) api.setStyle("editorial");
     api.setReading(store.DEFAULTS.reading);
     if(window.__labSetMotion) window.__labSetMotion("snappy");
     if(window.__labSetMotionPref){window.__labSetMotionPref("radial",true);window.__labSetMotionPref("reveal",true);window.__labSetMotionPref("ribbon",true);}

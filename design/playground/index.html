@@ -2303,7 +2303,7 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
   .pg-course-shell,.pg-settings-shell{grid-template-columns:minmax(0,1fr)}
 }
 </style>
-</head><body class="xa has-topbar" data-rel="../../"><script>try{var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+</head><body class="xa has-topbar" data-rel="../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
 <header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
@@ -3186,6 +3186,7 @@ window.__learnIcon=window.__labIcon=(function(){
   var KEYS={
     theme:"learn-theme",
     palette:"learn-palette",
+    style:"learn-style",
     lastDay:"learn-last-day",
     lastNight:"learn-last-night",
     reading:"learn-reading",
@@ -3200,6 +3201,7 @@ window.__learnIcon=window.__labIcon=(function(){
     examDates:"learn.examDates.v1"
   };
   var DEFAULTS={
+    style:"editorial",
     reading:{fs:"16px",w:"780px",lh:"1.85"},
     plugins:{anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:false},
     copyCfg:{includeHead:true,intro:"",footer:"我的问题"},
@@ -3323,6 +3325,17 @@ window.__learnIcon=window.__labIcon=(function(){
   window.LearnStore={
     KEYS:KEYS,
     DEFAULTS:DEFAULTS,
+    getStyle:function(){
+      try{
+        var s=localStorage.getItem(KEYS.style);
+        return s==="brutalist"?"brutalist":"editorial";
+      }catch(e){return DEFAULTS.style;}
+    },
+    setStyle:function(id){
+      var v=id==="brutalist"?"brutalist":"editorial";
+      try{localStorage.setItem(KEYS.style,v);}catch(e){}
+      return v;
+    },
     getReading:function(){return readJson(KEYS.reading,DEFAULTS.reading);},
     setReading:function(patch){
       var next=Object.assign(this.getReading(),patch||{});
@@ -3495,7 +3508,35 @@ window.__learnIcon=window.__labIcon=(function(){
   var DAY_KEY="learn-last-day";
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
+  var STYLE_KEY="learn-style";
   var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"}];
+  var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
+
+  function getStyle(){
+    var attr=document.documentElement.getAttribute("data-style");
+    if(attr==="brutalist"||attr==="editorial") return attr;
+    return window.LearnStore ? window.LearnStore.getStyle() : "editorial";
+  }
+  function findStyle(id){
+    return STYLES.find(function(s){return s.id===id;})||STYLES[0];
+  }
+  function applyStyle(id){
+    var v=id==="brutalist"?"brutalist":"editorial";
+    document.documentElement.setAttribute("data-style",v);
+    try{localStorage.setItem(STYLE_KEY,v);}catch(e){}
+    document.querySelectorAll("[data-set-style]").forEach(function(b){
+      var on=b.getAttribute("data-set-style")===v;
+      b.classList.toggle("is-on",on);
+      b.setAttribute("aria-pressed",on?"true":"false");
+    });
+    requestAnimationFrame(function(){
+      document.querySelectorAll("[data-slide-group]").forEach(function(g){
+        if(g.__syncSlider) g.__syncSlider(true);
+      });
+    });
+    document.dispatchEvent(new CustomEvent("lab:style",{detail:{style:v}}));
+    return v;
+  }
 
   function findPal(id){
     var aliased=id==="ayu-mirage"?"oled-obsidian":(id==="one-dark"?"github-dark":id);
@@ -3688,6 +3729,10 @@ window.__learnIcon=window.__labIcon=(function(){
       window.__learnSetPalette(target,btn,ev,{keepBinding:true});
     },
     toggleDayNight:toggleDayNight,
+    styles:STYLES,
+    getStyle:getStyle,
+    findStyle:findStyle,
+    setStyle:applyStyle,
     getReading:getReading,
     setReading:function(patch){
       var next=window.LearnStore ? window.LearnStore.setReading(patch) : Object.assign(getReading(),patch||{});
@@ -3698,11 +3743,18 @@ window.__learnIcon=window.__labIcon=(function(){
   };
 
   applyReading(getReading());
+  document.documentElement.setAttribute("data-style",getStyle());
 
   document.addEventListener("click",function(e){
     var setLink=e.target.closest&&e.target.closest("[data-open-settings]");
     if(setLink && !/settings.html$/i.test(location.pathname) && !/plugin-guide.html$/i.test(location.pathname)){
       try{sessionStorage.setItem("learn-settings-return",location.href);}catch(err){}
+    }
+    var stBtn=e.target.closest&&e.target.closest("[data-set-style]");
+    if(stBtn){
+      var nv=applyStyle(stBtn.getAttribute("data-set-style"));
+      if(window.__learnToast) window.__learnToast("界面风格已切换为："+findStyle(nv).name);
+      return;
     }
     var sp=e.target.closest&&e.target.closest("[data-set-palette]");
     if(sp){

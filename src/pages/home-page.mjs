@@ -219,16 +219,21 @@ const HOME_CSS = `
   padding:2px 8px;border-radius:999px;border:1.5px solid var(--line);
   background:var(--lab-surface);color:var(--ink);font:800 11px var(--sans);
 }
-.ex-title-wrap{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-.ex-title{margin:0;font:800 clamp(32px,4.3vw,50px)/1.08 var(--round);letter-spacing:-.035em;color:var(--ink)}
-.ex-en{font:800 12.5px/1 ui-monospace,monospace;letter-spacing:.15em;color:var(--ink2)}
-.ex-tagline{margin:0;font-size:15px;line-height:1.75;color:var(--ink2);max-width:36em}
-.ex-last-pill{
-  display:inline-flex;align-items:center;gap:8px;align-self:flex-start;
-  padding:6px 12px;border-radius:10px;border:1.5px dashed var(--line);
-  background:var(--lab-surface);font:700 13px var(--sans);color:var(--ink2);
+.ex-title-wrap{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;min-width:0}
+.ex-title{margin:0;font:800 clamp(32px,4.3vw,50px)/1.12 var(--round);letter-spacing:-.035em;color:var(--ink)}
+.ex-en{font:800 12.5px/1.2 ui-monospace,monospace;letter-spacing:.15em;color:var(--ink2)}
+.ex-tagline{
+  margin:0;font-size:15px;line-height:1.72;color:var(--ink2);max-width:36em;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  min-height:calc(1.72em * 2);
 }
-.ex-last-pill b{color:var(--ink)}
+.ex-last-pill{
+  display:inline-flex;align-items:center;gap:8px;align-self:flex-start;max-width:100%;
+  padding:6px 12px;border-radius:10px;border:1.5px dashed var(--line);
+  background:var(--lab-surface);font:700 13px/1.35 var(--sans);color:var(--ink2);
+}
+.ex-last-pill span{flex:0 0 auto;white-space:nowrap}
+.ex-last-pill b{color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ex-cta-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
 .ex-cta-primary{
   display:inline-flex;align-items:center;gap:10px;padding:12px 21px;
@@ -581,6 +586,15 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .band-bar{flex-wrap:wrap;gap:7px}
   .band-pills-wrap{flex:1 0 100%}
   .ex-canvas-stage{padding:18px 16px 22px;min-height:390px}
+  .ex-copy{width:100%;max-width:100%;min-width:0}
+  .ex-kicker{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+  .ex-title-wrap{flex-direction:column;align-items:flex-start;gap:4px;width:100%}
+  .ex-title{font-size:clamp(24px,6.4vw,30px);line-height:1.18;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ex-en{font-size:11px;letter-spacing:.12em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ex-tagline{font-size:14px;line-height:1.68;min-height:calc(1.68em * 2)}
+  .ex-cta-row{flex-wrap:nowrap;gap:8px}
+  .ex-cta-primary{padding:11px 15px;font-size:13.5px;white-space:nowrap}
+  .ex-cta-row .lab-btn{padding:10px 13px!important;font-size:13px!important;white-space:nowrap}
   .ex-scrim{background:linear-gradient(180deg, rgba(255,247,232,.93) 0%, rgba(255,247,232,.80) 65%, rgba(255,247,232,.55) 100%)}
   .xa-night .ex-scrim{background:linear-gradient(180deg, rgba(18,16,26,.93) 0%, rgba(18,16,26,.80) 65%, rgba(18,16,26,.55) 100%)}
   .stage-binder{padding:18px 14px 28px}
@@ -647,6 +661,8 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
   var openFolderId=null;
   var canvasCtrl=null;
   var scrubbing=false;
+  var lastBandKey="";
+  var lastRailKey="";
   var CIRC=2*Math.PI*29;
 
   function isNight(){return document.body.classList.contains("xa-night");}
@@ -688,7 +704,9 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     if(b) setView(b.getAttribute("data-view"),true);
   });
 
-  function renderExhibit(){
+  function renderExhibit(preserveBay){
+    var bayEl=preserveBay?document.querySelector(".vernier-bay"):null;
+    var bayTopBefore=bayEl?bayEl.getBoundingClientRect().top:null;
     var folders=allFolders();
     var coord=document.getElementById("hf-coord");
     if(coord) coord.textContent=folders.length+" FOLDERS · "+BASE_COURSES.length+" COURSE"+(BASE_COURSES.length>1?"S":"");
@@ -744,12 +762,21 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
         '<span>共 '+c.chapterCount+' 大章 · 点击左侧进入</span>'+
       '</div>';
 
-    document.getElementById("band-pills").innerHTML=
-      '<button type="button" class="band-pill'+(activeBand==="all"?" is-on":"")+'" data-band="all">全部课程 ('+BASE_COURSES.length+')</button>'+
-      folders.map(function(f){
-        var cnt=coursesInFolder(f.id).length;
-        return '<button type="button" class="band-pill'+(activeBand===f.id?" is-on":"")+'" data-band="'+f.id+'"><i style="background:'+fCol(f)+'"></i>'+f.name+' ('+cnt+')</button>';
-      }).join("");
+    var bandEl=document.getElementById("band-pills");
+    var nextBandKey=folders.map(function(f){return f.id+":"+coursesInFolder(f.id).length;}).join("|")+"|"+(isNight()?"n":"d");
+    if(nextBandKey!==lastBandKey){
+      lastBandKey=nextBandKey;
+      bandEl.innerHTML=
+        '<button type="button" class="band-pill'+(activeBand==="all"?" is-on":"")+'" data-band="all">全部课程 ('+BASE_COURSES.length+')</button>'+
+        folders.map(function(f){
+          var cnt=coursesInFolder(f.id).length;
+          return '<button type="button" class="band-pill'+(activeBand===f.id?" is-on":"")+'" data-band="'+f.id+'"><i style="background:'+fCol(f)+'"></i>'+f.name+' ('+cnt+')</button>';
+        }).join("");
+    }else{
+      bandEl.querySelectorAll("[data-band]").forEach(function(b){
+        b.classList.toggle("is-on",b.getAttribute("data-band")===activeBand);
+      });
+    }
 
     var multi=list.length>1;
     var scale=document.getElementById("vernier-scale");
@@ -761,29 +788,46 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
 
     var MINI_C=2*Math.PI*11;
     var railEl=document.getElementById("ex-rail");
-    var pillsHtml=list.map(function(item){
-      var on=item.id===c.id;
-      var ip=readCourseProgress(item);
-      var rPct=ip.doneCount>0?ip.pct:100;
-      var mOff=MINI_C*(1-rPct/100);
-      return '<button type="button" class="v-pill'+(on?" is-on":"")+'" role="tab" aria-selected="'+(on?"true":"false")+'" data-cid="'+item.id+'" style="--tc:'+cMain(item)+'">'+
-        '<div class="v-mini-ring">'+
-          '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="bg" cx="14" cy="14" r="11"></circle><circle class="fg" cx="14" cy="14" r="11" stroke-dasharray="'+MINI_C.toFixed(1)+'" stroke-dashoffset="'+mOff.toFixed(1)+'"></circle></svg>'+
-          '<span>'+item.idx+'</span>'+
-        '</div>'+
-        '<div class="v-pill-txt">'+
-          '<span class="v-pill-code">'+item.code+'</span>'+
-          '<span class="v-pill-name">'+item.name+'</span>'+
-        '</div>'+
-        '<span class="v-pill-extra">'+(ip.doneCount>0?(ip.pct+"%"):(item.readyCount+" 节"))+'</span>'+
-      '</button>';
-    }).join("");
-    if(!multi){
-      pillsHtml+='<div class="v-pill is-slot" aria-label="多课程拓展位">'+
-        '<div class="v-pill-txt"><span class="v-pill-code">更多课程</span><span class="v-pill-name">预留拓展位 · 后续课程将自动显示在这里</span></div>'+
-      '</div>';
+    var nextRailKey=list.map(function(item){return item.id;}).join("|")+"|"+(isNight()?"n":"d");
+    if(nextRailKey!==lastRailKey){
+      lastRailKey=nextRailKey;
+      var pillsHtml=list.map(function(item){
+        var on=item.id===c.id;
+        var ip=readCourseProgress(item);
+        var rPct=ip.doneCount>0?ip.pct:100;
+        var mOff=MINI_C*(1-rPct/100);
+        return '<button type="button" class="v-pill'+(on?" is-on":"")+'" role="tab" aria-selected="'+(on?"true":"false")+'" data-cid="'+item.id+'" style="--tc:'+cMain(item)+'">'+
+          '<div class="v-mini-ring">'+
+            '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="bg" cx="14" cy="14" r="11"></circle><circle class="fg" cx="14" cy="14" r="11" stroke-dasharray="'+MINI_C.toFixed(1)+'" stroke-dashoffset="'+mOff.toFixed(1)+'"></circle></svg>'+
+            '<span>'+item.idx+'</span>'+
+          '</div>'+
+          '<div class="v-pill-txt">'+
+            '<span class="v-pill-code">'+item.code+'</span>'+
+            '<span class="v-pill-name">'+item.name+'</span>'+
+          '</div>'+
+          '<span class="v-pill-extra">'+(ip.doneCount>0?(ip.pct+"%"):(item.readyCount+" 节"))+'</span>'+
+        '</button>';
+      }).join("");
+      if(!multi){
+        pillsHtml+='<div class="v-pill is-slot" aria-label="多课程拓展位">'+
+          '<div class="v-pill-txt"><span class="v-pill-code">更多课程</span><span class="v-pill-name">预留拓展位 · 后续课程将自动显示在这里</span></div>'+
+        '</div>';
+      }
+      railEl.innerHTML=pillsHtml;
+    }else{
+      railEl.querySelectorAll("[data-cid]").forEach(function(btn){
+        var on=btn.getAttribute("data-cid")===c.id;
+        btn.classList.toggle("is-on",on);
+        btn.setAttribute("aria-selected",on?"true":"false");
+      });
     }
-    railEl.innerHTML=pillsHtml;
+
+    if(bayEl && bayTopBefore!==null){
+      var dy=bayEl.getBoundingClientRect().top-bayTopBefore;
+      if(Math.abs(dy)>0.5 && window.scrollY>0){
+        window.scrollBy(0,dy);
+      }
+    }
 
     if(multi){
       var activePill=railEl.querySelector(".v-pill.is-on");
@@ -914,7 +958,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var idx=Math.min(list.length-1,Math.floor(frac*list.length));
     if(list[idx] && list[idx].id!==activeCourseId){
       activeCourseId=list[idx].id;
-      renderExhibit();
+      renderExhibit(true);
     }
   }
   scaleEl.addEventListener("touchstart",function(e){e.preventDefault();},{passive:false});
@@ -951,25 +995,25 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     activeBand=b.getAttribute("data-band");
     var list=currentList();
     if(list.length && !list.some(function(c){return c.id===activeCourseId;})) activeCourseId=list[0].id;
-    renderExhibit();
+    renderExhibit(true);
   });
   document.getElementById("ex-rail").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-cid]");
     if(!b) return;
     activeCourseId=b.getAttribute("data-cid");
-    renderExhibit();
+    renderExhibit(true);
   });
   document.getElementById("v-prev").addEventListener("click",function(){
     var list=currentList();
     var idx=list.findIndex(function(c){return c.id===activeCourseId;});
     activeCourseId=list[(idx-1+list.length)%list.length].id;
-    renderExhibit();
+    renderExhibit(true);
   });
   document.getElementById("v-next").addEventListener("click",function(){
     var list=currentList();
     var idx=list.findIndex(function(c){return c.id===activeCourseId;});
     activeCourseId=list[(idx+1)%list.length].id;
-    renderExhibit();
+    renderExhibit(true);
   });
   document.getElementById("c-mode-seg").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-cm]");
@@ -1116,7 +1160,7 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
   <div class="home-quick">
     <a class="hq-card" href="review.html"><div class="hq-meta"><b>${IC("target")} 考点错题与双轨复盘台</b><small>考点盲测与换壳变式 · 三类错因诊断 · 术语定理快闪</small></div><span class="hq-arr">→</span></a>
     ${firstExamCourse ? `<a class="hq-card" id="hq-exam" href="${firstExamCourse.examHref}"><div class="hq-meta"><b data-hq-exam-title>${IC("zap")} ${firstExamCourse.examTitle}</b><small data-hq-exam-sub>${firstExamCourse.examSub}</small></div><span class="hq-arr">→</span></a>` : ""}
-    <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、排版与插件</b><small>12 套护眼配色、BYOK 模型直连与 7 款学习插件</small></div><span class="hq-arr">→</span></a>
+    <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、风格与插件</b><small>16 套配色主题、2 套界面风格与 7 款学习插件</small></div><span class="hq-arr">→</span></a>
   </div>
 </div>
 

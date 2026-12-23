@@ -33,8 +33,8 @@ const ROOT = path.resolve(HERE, "..");
 const SG = path.join(ROOT, "styleguide");
 const ONLY = process.argv[2] || null;
 
-// ── 样式分层 + 内联字体（已移除旧版 reveal.css，由显性折页纸耳接管） ──
-const BASE_CSS = ["tokens.css", "base.css", "components.css", "controls.css"]
+// ── 样式分层 + 内联字体（含全站双风格预设引擎 style-presets.css） ──
+const BASE_CSS = ["tokens.css", "base.css", "components.css", "controls.css", "style-presets.css"]
   .map((f) => fs.readFileSync(path.join(SG, f), "utf8"))
   .join("\n");
 

@@ -196,3 +196,26 @@
 ### 10.11 零内边距色块顶栏卡片（`.cl-paper`）内的极轻工具条融合（2026-12-20）
 - **现象**：`.cl-paper` 本身 `padding: 0`，由内部 `.cl-paper-hd` 提供浅灰顶栏背景与顶部圆角；原先 `.cl-paper > .ear-drawer-fold.is-open` 带 `margin: 10px 18px`，展开后在白底卡片最上方顶出一条孤立白缝，灰底顶栏被硬生生推到下方。
 - **防坑铁律**：零内边距且自带着色顶栏的卡片容器，其 `.is-quiet-host > .ear-drawer-fold` 必须复用同一顶栏底色（`background: var(--lab-surface-2); border-radius: 16px 16px 0 0; margin: 0`），展开时自动取消下方 `.cl-paper-hd` 的顶部圆角并以细虚线衔接，使展开的工具胶囊成为顶栏的自然延展。
+
+### 10.12 移动端首页切课纵向跳动：上方可变高舞台 + `innerHTML` 销毁焦点双杀
+- **现象**：手机端（`390×844`）在首页底部的游标切课轨点击另一门课程时，整页上下跳动 40–100px。
+- **根因**：
+  1. 上方 `.ex-canvas-stage` 中不同课程的标题、副标、简介和「上次停在」换行行数不一，切换课程瞬间把下方 `.vernier-bay` 向上拉或向下顶。
+  2. `renderExhibit()` 每次切课都重写整个 `railEl.innerHTML`，把用户刚点中、处于焦点状态的 `<button>` 从 DOM 中销毁重建，触发浏览器滚动锚定重算。
+- **防坑铁律**：
+  1. 移动端舞台文案槽位做定高约束（单行标题/副标/上次停在溢出省略 + `min-height` 两行截断简介 + 不换行的紧凑 CTA 行），确保切课舞台高度差恒为 `0.00px`。
+  2. 同分组内切课严禁销毁重建 `railEl.innerHTML` / `band-pills.innerHTML`，仅切换 `.is-on` 与 `aria-selected`；同时在更新前记录 `.vernier-bay` 的 `getBoundingClientRect().top`，若已滚动且有位移差则同步 `window.scrollBy(0, dy)` 兜底。
+
+### 10.13 开放叙事「幽灵左轨」与无嵌套 `:has()` 节奏层叠
+- **现象**：
+  1. 尽管 `.side` 已改为 `position: fixed` 悬浮抽屉，`body.is-open-layout .app` 仍保留了 `minmax(24px, 1fr)` 的第 1 轨，桌面端空出约 `212px` 幽灵左轨并把正文压死在 `700px`。
+  2. 原先用 `:has(.on-sec):has(+ .edge-unit:not(:has(.on-sec)))` 区分「文→卡」间距，但 CSS Selectors Level 4 **禁止嵌套 `:has()`**，浏览器静默丢弃了整条规则；同时 `.on-widget` / `.cl-paper` 残留 `margin-top: 22px` 导致与 `.edge-unit` 的 `margin-bottom` 叠加成 `42px`。
+- **防坑铁律**：
+  1. 抽屉化左栏后 `.app` 必须直接收为双列居中网格（`grid-template-columns: minmax(0, var(--read-max, 760px)) var(--w-rail); justify-content: center;`），彻底归零左轨占位，让正文自然舒展至 `740–780px` 并忠实响应设置页栏宽选项。
+  2. 区块间纵向节奏由外层 `.edge-unit` 单点掌控（子 `.ear-host` 归零上下 `margin`），并用**零嵌套的三行层叠规则**精确分层：默认卡↔卡（`22px`）→ `:has(.on-sec)` 文→卡（`26px`）→ `:has(+ .edge-unit .on-sec)` 任意→新小节（`38px`）。
+
+### 10.14 站内展开控件视觉收敛与全站双风格正交引擎（`style-presets.css`）
+- **现象**：`.on-fold`（多问一句）展开后切换为 `border-color: var(--line)` 硬黑实框，与同页行内术语夹注 `.gl-fold` 风格冲突；同时早期全站组件硬编码了 `2px solid var(--line)` + `4px 4px 0` 新粗野投影，与新版柔和出版页面并存产生割裂。
+- **防坑铁律**：
+  1. `.on-fold` 直接复用 `.gl-fold` 的柔面（`var(--lab-surface-2)`）、`inset 1.5px` 柔描边、`.gl-dot` 圆点与 `.gl-plus` 展开收起微控件，杜绝同类披露组件各造一套皮肤。
+  2. 将界面风格抽象为独立于 16 套配色主题的正交维度 `html[data-style="editorial" | "brutalist"]`，由 `EARLY_HYDRATE_SCRIPT` 在首帧前注入（0ms 闪烁），全站视觉皮肤收敛于唯一真源 [style-presets.css](../../styleguide/style-presets.css) 并限定在 `@media screen` 内（100% 零干扰 A4 省墨打印）；设置页里的风格预览卡各自独立锁定自身物理质感，避免切换后失去对比辨识度。

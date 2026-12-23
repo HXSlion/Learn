@@ -7,11 +7,11 @@
    ============================================================ */
 
 import { IC_RUNTIME_JS } from "./icons.mjs";
-import { EYE_PALETTES, STORE_RUNTIME_JS } from "./store.mjs";
+import { EYE_PALETTES, STYLE_PRESETS, STORE_RUNTIME_JS } from "./store.mjs";
 
 const NIGHT_IDS = EYE_PALETTES.filter((p) => p.mode === "night").map((p) => p.id);
 
-export const EARLY_HYDRATE_SCRIPT = `<script>try{var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=${JSON.stringify(NIGHT_IDS)};if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>`;
+export const EARLY_HYDRATE_SCRIPT = `<script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=${JSON.stringify(NIGHT_IDS)};if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>`;
 
 export const THEME_RUNTIME_JS = `
 ${IC_RUNTIME_JS}
@@ -22,7 +22,35 @@ ${STORE_RUNTIME_JS}
   var DAY_KEY="learn-last-day";
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
+  var STYLE_KEY="learn-style";
   var PALS=${JSON.stringify(EYE_PALETTES)};
+  var STYLES=${JSON.stringify(STYLE_PRESETS)};
+
+  function getStyle(){
+    var attr=document.documentElement.getAttribute("data-style");
+    if(attr==="brutalist"||attr==="editorial") return attr;
+    return window.LearnStore ? window.LearnStore.getStyle() : "editorial";
+  }
+  function findStyle(id){
+    return STYLES.find(function(s){return s.id===id;})||STYLES[0];
+  }
+  function applyStyle(id){
+    var v=id==="brutalist"?"brutalist":"editorial";
+    document.documentElement.setAttribute("data-style",v);
+    try{localStorage.setItem(STYLE_KEY,v);}catch(e){}
+    document.querySelectorAll("[data-set-style]").forEach(function(b){
+      var on=b.getAttribute("data-set-style")===v;
+      b.classList.toggle("is-on",on);
+      b.setAttribute("aria-pressed",on?"true":"false");
+    });
+    requestAnimationFrame(function(){
+      document.querySelectorAll("[data-slide-group]").forEach(function(g){
+        if(g.__syncSlider) g.__syncSlider(true);
+      });
+    });
+    document.dispatchEvent(new CustomEvent("lab:style",{detail:{style:v}}));
+    return v;
+  }
 
   function findPal(id){
     var aliased=id==="ayu-mirage"?"oled-obsidian":(id==="one-dark"?"github-dark":id);
@@ -215,6 +243,10 @@ ${STORE_RUNTIME_JS}
       window.__learnSetPalette(target,btn,ev,{keepBinding:true});
     },
     toggleDayNight:toggleDayNight,
+    styles:STYLES,
+    getStyle:getStyle,
+    findStyle:findStyle,
+    setStyle:applyStyle,
     getReading:getReading,
     setReading:function(patch){
       var next=window.LearnStore ? window.LearnStore.setReading(patch) : Object.assign(getReading(),patch||{});
@@ -225,11 +257,18 @@ ${STORE_RUNTIME_JS}
   };
 
   applyReading(getReading());
+  document.documentElement.setAttribute("data-style",getStyle());
 
   document.addEventListener("click",function(e){
     var setLink=e.target.closest&&e.target.closest("[data-open-settings]");
     if(setLink && !/settings\.html$/i.test(location.pathname) && !/plugin-guide\.html$/i.test(location.pathname)){
       try{sessionStorage.setItem("learn-settings-return",location.href);}catch(err){}
+    }
+    var stBtn=e.target.closest&&e.target.closest("[data-set-style]");
+    if(stBtn){
+      var nv=applyStyle(stBtn.getAttribute("data-set-style"));
+      if(window.__learnToast) window.__learnToast("界面风格已切换为："+findStyle(nv).name);
+      return;
     }
     var sp=e.target.closest&&e.target.closest("[data-set-palette]");
     if(sp){

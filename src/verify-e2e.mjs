@@ -856,6 +856,58 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, themesOk, "设置页 16 套主题渲染或 OLED 编程主题切换异常");
 
+    // 设置页双界面风格（柔和出版 ↔ 新粗野纸感）切换与跨页持久化校验
+    const styleSwitchOk = await page.evaluate(() => {
+      const edBtn = document.querySelector('[data-set-style="editorial"]');
+      const brBtn = document.querySelector('[data-set-style="brutalist"]');
+      if (!edBtn || !brBtn) return false;
+      const initAttr = document.documentElement.getAttribute("data-style");
+      brBtn.click();
+      const isBr = document.documentElement.getAttribute("data-style") === "brutalist" && localStorage.getItem("learn-style") === "brutalist";
+      const brBw = parseFloat(getComputedStyle(document.querySelector(".set-card")).borderTopWidth || "0");
+      edBtn.click();
+      const isEd = document.documentElement.getAttribute("data-style") === "editorial" && localStorage.getItem("learn-style") === "editorial";
+      const edBw = parseFloat(getComputedStyle(document.querySelector(".set-card")).borderTopWidth || "0");
+      return initAttr === "editorial" && isBr && brBw >= 1.9 && isEd && edBw <= 1.6;
+    });
+    check(engineName, styleSwitchOk, "设置页双界面风格（柔和出版 ↔ 新粗野纸感）切换或描边生效异常");
+
+    // 手机端 390px 首页切课零纵向跳动校验
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: "load" });
+    const homeNoJumpOk = await page.evaluate(() => {
+      const bay = document.querySelector(".vernier-bay");
+      const pills = [].slice.call(document.querySelectorAll("#ex-rail [data-cid]"));
+      if (!bay || pills.length < 2) return true;
+      const top0 = bay.getBoundingClientRect().top;
+      let maxDelta = 0;
+      for (const p of pills) {
+        p.click();
+        maxDelta = Math.max(maxDelta, Math.abs(bay.getBoundingClientRect().top - top0));
+      }
+      pills[0].click();
+      maxDelta = Math.max(maxDelta, Math.abs(bay.getBoundingClientRect().top - top0));
+      return maxDelta <= 1.5;
+    });
+    check(engineName, homeNoJumpOk, "手机端 390px 首页切课时 .vernier-bay 出现纵向跳动");
+
+    // 桌面端 1280px 开放叙事零左轨幽灵占位 + 舒展栏宽（740–780px）+ 多问一句柔面折展校验
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto(`${baseUrl}/courses/cs201/w1/1.1/index.html`, { waitUntil: "load" });
+    const openLayoutOk = await page.evaluate(() => {
+      const app = document.querySelector("div.app");
+      const main = document.querySelector("main");
+      const tracks = getComputedStyle(app).gridTemplateColumns.trim().split(/\s+/).filter(Boolean);
+      const mainW = Math.round(main.getBoundingClientRect().width);
+      const fold = document.querySelector("[data-on-fold]");
+      const foldBtn = fold && fold.querySelector("[data-on-fold-btn]");
+      if (foldBtn) foldBtn.click();
+      const foldOpen = !!(fold && fold.classList.contains("is-open"));
+      const foldLbl = fold && fold.querySelector("[data-on-fold-lbl]");
+      const lblOk = !!(foldLbl && foldLbl.textContent.trim() === "收起");
+      return tracks.length === 2 && mainW >= 740 && mainW <= 785 && foldOpen && lblOk;
+    });
+    check(engineName, openLayoutOk, "开放叙事桌面端左轨占位未归零、正文宽度不在 740–780px 或多问一句折展异常");
+
     check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);
     await ctx.close();

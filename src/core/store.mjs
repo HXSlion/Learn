@@ -24,6 +24,11 @@ export const EYE_PALETTES = [
   { id: "github-dark", name: "GitHub 深黑极客", mode: "night", cat: "code", bg: "#0D1117", card: "#161B22", accent: "#58A6FF", pillBg: "#1F5599", primary: "#F78166", onPrimary: "#0D1117", ink: "#E6EDF3", syn: ["#FF7B72", "#79C0FF", "#A5D6FF", "#D2A8FF"], desc: "GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透" },
 ];
 
+export const STYLE_PRESETS = [
+  { id: "editorial", name: "柔和出版", en: "EDITORIAL", desc: "1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼" },
+  { id: "brutalist", name: "新粗野纸感", en: "NEO-BRUTALIST", desc: "2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感" },
+];
+
 export const PLUGINS_REGISTRY = [
   { id: "anatomy", layer: "L3", layerLabel: "需学案生成", name: "公式解剖", desc: "点击公式里的每个符号，高亮看清它在式子里的作用。" },
   { id: "figure", layer: "L3", layerLabel: "需学案生成", name: "活几何图", desc: "可拖动参数的动态数学插图，直观理解曲线变化。" },
@@ -85,6 +90,7 @@ export const STORE_RUNTIME_JS = `
   var KEYS={
     theme:"learn-theme",
     palette:"learn-palette",
+    style:"learn-style",
     lastDay:"learn-last-day",
     lastNight:"learn-last-night",
     reading:"learn-reading",
@@ -99,6 +105,7 @@ export const STORE_RUNTIME_JS = `
     examDates:"learn.examDates.v1"
   };
   var DEFAULTS={
+    style:"editorial",
     reading:{fs:"16px",w:"780px",lh:"1.85"},
     plugins:{anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:false},
     copyCfg:{includeHead:true,intro:"",footer:"我的问题"},
@@ -222,6 +229,17 @@ export const STORE_RUNTIME_JS = `
   window.LearnStore={
     KEYS:KEYS,
     DEFAULTS:DEFAULTS,
+    getStyle:function(){
+      try{
+        var s=localStorage.getItem(KEYS.style);
+        return s==="brutalist"?"brutalist":"editorial";
+      }catch(e){return DEFAULTS.style;}
+    },
+    setStyle:function(id){
+      var v=id==="brutalist"?"brutalist":"editorial";
+      try{localStorage.setItem(KEYS.style,v);}catch(e){}
+      return v;
+    },
     getReading:function(){return readJson(KEYS.reading,DEFAULTS.reading);},
     setReading:function(patch){
       var next=Object.assign(this.getReading(),patch||{});

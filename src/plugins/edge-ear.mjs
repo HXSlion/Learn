@@ -108,7 +108,7 @@ export const EDGE_EAR_CSS = `
 .ear-host.is-quiet-host.is-starred > .ear-star-pill{display:inline-flex}
 .ear-host.is-quiet-host > .ear-drawer-fold{padding-right:38px}
 .ear-host.is-quiet-host > .ear-drawer-fold.is-open{margin:0 0 10px}
-.on-sec.ear-host > .ear-drawer-fold.is-open{margin:0 0 10px}
+.on-sec.ear-host > .ear-drawer-fold.is-open{margin:0 0 14px}
 .on-premise-wrap.ear-host > .ear-drawer-fold.is-open{margin:0 0 10px}
 .ear-host.is-quiet-host .ear-drawer{
   background:transparent;border:0;padding:2px 0;gap:7px;

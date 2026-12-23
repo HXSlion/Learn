@@ -19,7 +19,7 @@ const ROOT = path.resolve(HERE, "..");
 const SG = path.join(ROOT, "styleguide");
 const BT = String.fromCharCode(96);
 
-const CSS = ["tokens.css", "base.css", "components.css", "controls.css"]
+const CSS = ["tokens.css", "base.css", "components.css", "controls.css", "style-presets.css"]
   .map((f) => fs.readFileSync(path.join(SG, f), "utf8")).join("\n");
 const KATEX_INLINE = path.join(SG, "katex-inline.css");
 const KATEX_CSS = fs.existsSync(KATEX_INLINE)

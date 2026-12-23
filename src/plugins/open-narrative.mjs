@@ -17,22 +17,23 @@ const esc = (s) =>
     .replace(/"/g, "&quot;");
 
 export const OPEN_NARRATIVE_CSS = `
-/* ── 开放叙事页面级编排：严格视口居中三轨骨架 + 无外框自由画布 + 左缘小提手 / 移动底抽屉 ── */
+/* ── 开放叙事页面级编排：零左轨幽灵占位 + 居中舒展主栏（740–780px）+ 右栏协调配对 + 左缘小提手 / 移动底抽屉 ── */
 body.is-open-layout .app{
-  grid-template-columns:minmax(24px,1fr) minmax(0,min(var(--read-max,780px),700px)) minmax(var(--w-rail),1fr);
-  max-width:1360px;gap:36px;padding:0 24px;
+  grid-template-columns:minmax(0,var(--read-max,760px)) var(--w-rail);
+  justify-content:center;
+  max-width:1260px;gap:40px;padding:0 28px;
 }
 body.is-open-layout .app > main{
-  grid-column:2;
+  grid-column:1;
   max-width:100%;width:100%;
-  margin:0 auto;padding:34px 0 88px;
+  margin:0;padding:34px 0 88px;
   background:transparent;border:0;border-radius:0;
 }
 body.is-open-layout .app > .rail{
-  grid-column:3;justify-self:start;width:var(--w-rail);
+  grid-column:2;justify-self:start;width:var(--w-rail);
 }
 body.is-open-layout.is-focus .app{
-  grid-template-columns:minmax(0,min(var(--read-max,780px),700px))!important;
+  grid-template-columns:minmax(0,var(--read-max,760px))!important;
   justify-content:center;
 }
 body.is-open-layout.is-focus .app > main{grid-column:1}
@@ -165,7 +166,12 @@ body.is-open-layout.xa-night .ex-card,
 body.is-open-layout.xa-night .drill{
   box-shadow:0 8px 24px rgba(0,0,0,.24);
 }
-body.is-open-layout .edge-unit{margin-bottom:20px}
+/* 统一节奏层：消除子卡片残留 margin-top 叠加，按「卡↔卡(22) / 文→卡(26) / 任意→新小节(38)」分层留白（零嵌套 :has()） */
+body.is-open-layout .edge-unit .ear-host{margin-top:0!important;margin-bottom:0!important}
+body.is-open-layout .edge-unit{margin-bottom:22px}
+body.is-open-layout .edge-unit:has(.on-sec){margin-bottom:26px}
+body.is-open-layout .edge-unit:has(+ .edge-unit .on-sec){margin-bottom:38px}
+body.is-open-layout .edge-unit:last-of-type{margin-bottom:24px}
 body.is-open-layout .card:not(.recap) > .lbl,
 body.is-open-layout .dg-head .lbl,
 body.is-open-layout .ex-card > .lbl{color:var(--ui-eyebrow,var(--accent))}
@@ -173,13 +179,16 @@ body.is-open-layout .card.recap .lbl,
 body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 
 @media (max-width:1180px){
-  body.is-open-layout .app{grid-template-columns:minmax(0,min(var(--read-max,780px),700px));justify-content:center;padding:0 24px}
+  body.is-open-layout .app{grid-template-columns:minmax(0,var(--read-max,760px));justify-content:center;padding:0 24px}
   body.is-open-layout .app > main{grid-column:1}
 }
 @media (max-width:860px){
   .side-edge-zone{display:none!important}
   body.is-open-layout .app{padding:0 18px}
   body.is-open-layout .app > main{padding:18px 0 64px}
+  body.is-open-layout .edge-unit{margin-bottom:18px}
+  body.is-open-layout .edge-unit:has(.on-sec){margin-bottom:22px}
+  body.is-open-layout .edge-unit:has(+ .edge-unit .on-sec){margin-bottom:30px}
   /* 移动端 / 触屏：Apple Books 式底部圆角目录面板，绝不与 iOS 左缘返回冲突 */
   body.is-open-layout .side{
     display:block!important;
@@ -199,25 +208,24 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   .side-edge-zone{display:none!important}
 }
 
-/* ── Stripe Docs × Craft 开放叙事正文排版（零外框直铺 + 对称居中 700px 栏宽 + GitHub/Linear 中性行内代码） ── */
+/* ── Stripe Docs × Craft 开放叙事正文排版（零外框直铺 + 舒展栏宽 + 清晰亲疏节奏） ── */
 .on-sec{
-  max-width:100%;margin:0;padding:2px 0 0;
+  max-width:100%;margin:0;padding:0;
 }
-.edge-unit + .edge-unit .on-sec{padding-top:4px}
 .on-sec-top{
   display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  margin-bottom:13px;padding-right:36px;
+  margin-bottom:14px;padding-right:36px;
 }
 .on-sec-no{
   font:800 11.5px var(--sans);letter-spacing:.09em;color:var(--ui-eyebrow,var(--accent));
   text-transform:uppercase;margin-bottom:5px;opacity:.95;
 }
 .on-sec h2{
-  margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.38 var(--round)!important;color:var(--ink);
+  margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
 .on-p{
-  margin:0 0 16px;font-size:var(--read-fs,16px);line-height:1.95;letter-spacing:.014em;
+  margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
 .on-p:last-child,
@@ -238,9 +246,10 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 
 /* 无框清爽编号要点（直接落在画布上，以序号圆徽与留白分层，杜绝框套框） */
 .on-list,.on-ulist{
-  list-style:none;margin:12px 0 16px;padding:0;
-  display:flex;flex-direction:column;gap:11px;
+  list-style:none;margin:14px 0 16px;padding:0;
+  display:flex;flex-direction:column;gap:10px;
 }
+.on-list:last-child,.on-ulist:last-child{margin-bottom:0}
 .on-list li{
   display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:baseline;
   padding:2px 0;
@@ -309,27 +318,53 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-close:hover{color:var(--ink);background:var(--lab-surface)}
 .gl-card-inner p{margin:0;font-size:14.5px;line-height:1.88;color:var(--ink)}
 
-/* ── 多问一句（跨内核平滑折展） ── */
-.on-curios{margin-top:16px}
+/* ── 多问一句（直接复用关键术语展开栏 .gl-fold 的柔面、圆点与外框随动折展语法） ── */
+.on-curios{margin-top:18px;display:flex;flex-direction:column;gap:10px}
 .on-fold{
-  margin:10px 0;border-radius:13px;border:1.5px dashed var(--lab-border-soft);
+  margin:0;border-radius:var(--cf-r,13px);
   background:var(--lab-surface-2);
-  transition:border-color var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out);
+  box-shadow:inset 0 0 0 1.5px var(--lab-border-soft);
+  transition:box-shadow var(--dur-mid) var(--ease-out),background-color var(--dur-mid) var(--ease-out);
 }
-.on-fold.is-open{border-style:solid;border-color:var(--line);background:var(--lab-surface)}
+.on-fold:hover{
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 44%,var(--lab-border-soft));
+}
+.on-fold.is-open{
+  background:var(--lab-surface-2);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+}
 .on-fold-btn{
   width:100%;text-align:left;border:0;background:transparent;cursor:pointer;
-  display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:42px;
+  display:flex;align-items:center;gap:10px;padding:11px 16px;min-height:44px;
   font:700 14px/1.55 var(--sans);color:var(--ink);
 }
-.on-fold-chev{
-  flex:0 0 auto;width:8px;height:8px;
-  border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
-  transform:rotate(-45deg);transition:transform var(--dur-spring) var(--ease-spring);
+.on-fold-btn .gl-dot{
+  opacity:.78;
+  transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-spring) var(--ease-spring);
 }
-.on-fold.is-open > .on-fold-btn .on-fold-chev{transform:rotate(45deg) translateY(-1px)}
-.on-fold-pad{padding:2px 16px 14px 32px}
-.on-fold-pad p{margin:0;font-size:14.5px;line-height:1.88;color:var(--ink2)}
+.on-fold.is-open > .on-fold-btn .gl-dot{opacity:1;transform:scale(1.18)}
+.on-fold-q{flex:1;min-width:0}
+.on-fold-state{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;
+  font:700 12px/1 var(--sans);color:var(--ink2);
+  padding:2px 6px;border-radius:6px;
+  transition:color var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out);
+}
+.on-fold:hover > .on-fold-btn .on-fold-state{color:var(--ink);background:var(--lab-surface)}
+.on-fold.is-open > .on-fold-btn .on-fold-state{color:var(--ink2);background:transparent}
+.on-fold.is-open:hover > .on-fold-btn .on-fold-state{color:var(--ink);background:var(--lab-surface)}
+.on-fold.is-open > .on-fold-btn .gl-plus::after{transform:rotate(0deg);opacity:0}
+.on-fold-body > .smooth-fold-in{padding:0}
+.on-fold-pad{
+  padding:2px 16px 14px 33px;
+  opacity:0;transform:translate3d(0,-4px,0);
+  transition:opacity 200ms var(--ease-out),transform var(--dur-mid) var(--ease-fold);
+}
+.on-fold.is-open > .on-fold-body > .smooth-fold-in > .on-fold-pad{
+  opacity:1;transform:translate3d(0,0,0);
+  transition:opacity 240ms var(--ease-out) 45ms,transform var(--dur-fold) var(--ease-fold) 20ms;
+}
+.on-fold-pad p{margin:0;font-size:14.5px;line-height:1.88;color:var(--ink)}
 
 /* ── 交互舞台通用壳（只给真正可交互的模块用纸面舞台） ── */
 .on-widget{
@@ -414,14 +449,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 }
 
 /* ── 去掉前提试试（三公理/核心法则 + 外框随动折展结果） ── */
-.on-ax-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 18px}
+.on-ax-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
 .on-ax-card{padding:15px 16px;border-radius:14px;background:var(--lab-surface);border:1.5px solid var(--lab-border-soft)}
 .on-ax-en{font:800 12px ui-monospace,monospace;color:var(--accent)}
 .on-ax-zh{font:800 16px var(--round);color:var(--ink);margin:3px 0 8px}
 .on-ax-math{padding:8px 6px;text-align:center;background:var(--lab-surface-2);border-radius:9px;margin-bottom:8px;overflow-x:auto}
 .on-ax-card p{margin:0;font-size:13.5px;line-height:1.68;color:var(--ink2)}
 
-.on-nv-card{margin:14px 0 22px;padding:16px 18px;border-radius:16px;background:var(--lab-surface);border:1.5px solid var(--line)}
+.on-nv-card{margin:0;padding:16px 18px;border-radius:16px;background:var(--lab-surface);border:1.5px solid var(--lab-border-soft)}
 .on-nv-btns{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .on-nv-btn{
   display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;
@@ -694,11 +729,12 @@ export function renderNarrativeBlock(b, blockIdx, { rich, hrich }) {
         .map(
           (c) => `
           <div class="on-fold" data-on-fold data-deep-fold>
-            <button type="button" class="on-fold-btn" data-on-fold-btn data-press aria-expanded="false">
-              <span class="on-fold-chev" aria-hidden="true"></span>
-              <span>${hrich(c.q)}</span>
+            <button type="button" class="on-fold-btn" data-on-fold-btn aria-expanded="false">
+              <span class="gl-dot" aria-hidden="true"></span>
+              <span class="on-fold-q">${hrich(c.q)}</span>
+              <span class="on-fold-state"><span data-on-fold-lbl>展开</span><i class="gl-plus" aria-hidden="true"></i></span>
             </button>
-            <div class="smooth-fold" data-on-fold-body>
+            <div class="smooth-fold on-fold-body" data-on-fold-body>
               <div class="smooth-fold-in">
                 <div class="on-fold-pad"><p>${rich(c.a)}</p></div>
               </div>
@@ -1000,16 +1036,21 @@ export const OPEN_NARRATIVE_JS = `
   }
 
   /* ── 1. 多问一句折叠代理 ── */
+  function syncOnFold(wrap, open){
+    var body = wrap.querySelector(":scope > [data-on-fold-body]");
+    var btn = wrap.querySelector(":scope > [data-on-fold-btn]");
+    var lbl = wrap.querySelector(":scope > [data-on-fold-btn] [data-on-fold-lbl]");
+    wrap.classList.toggle("is-open", open);
+    if(body) body.classList.toggle("is-open", open);
+    if(btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if(lbl) lbl.textContent = open ? "收起" : "展开";
+  }
   document.addEventListener("click", function(e){
     var btn = e.target.closest && e.target.closest("[data-on-fold-btn]");
     if(!btn) return;
     var wrap = btn.closest("[data-on-fold]");
     if(!wrap) return;
-    var body = wrap.querySelector(":scope > [data-on-fold-body]");
-    var next = !wrap.classList.contains("is-open");
-    wrap.classList.toggle("is-open", next);
-    if(body) body.classList.toggle("is-open", next);
-    btn.setAttribute("aria-expanded", next ? "true" : "false");
+    syncOnFold(wrap, !wrap.classList.contains("is-open"));
   });
 
   /* ── 2. 行内克制原词夹注开关（外框随动折展） ── */
@@ -1051,11 +1092,7 @@ export const OPEN_NARRATIVE_JS = `
         setGloss(a.getAttribute("data-gl-key"), allOpen, false);
       });
       document.querySelectorAll("[data-deep-fold]").forEach(function(f){
-        f.classList.toggle("is-open", allOpen);
-        var body = f.querySelector(":scope > [data-on-fold-body]");
-        var btn = f.querySelector(":scope > [data-on-fold-btn]");
-        if(body) body.classList.toggle("is-open", allOpen);
-        if(btn) btn.setAttribute("aria-expanded", allOpen ? "true" : "false");
+        syncOnFold(f, allOpen);
       });
     });
   }
