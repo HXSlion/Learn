@@ -189,7 +189,10 @@ async function runEngineSuite(engineName) {
 
     // 例题 WAAPI 跨内核折展 + 中途打断同步
     await page.click('[data-step-jump="1"]');
-    await page.waitForTimeout(450);
+    await page.waitForFunction(() => {
+      const l1 = document.querySelector('.scaf-layer[data-layer="1"]');
+      return !!(l1 && l1.open && l1.classList.contains("is-open"));
+    }, null, { timeout: 1500 }).catch(() => {});
     const foldOpenOk = await page.evaluate(() => {
       const l0 = document.querySelector('.scaf-layer[data-layer="0"]');
       const l1 = document.querySelector('.scaf-layer[data-layer="1"]');
@@ -199,7 +202,10 @@ async function runEngineSuite(engineName) {
     check(engineName, foldOpenOk, "例题步进展开状态不同步");
 
     await page.click('.scaf-layer[data-layer="1"] > summary');
-    await page.waitForTimeout(450);
+    await page.waitForFunction(() => {
+      const l1 = document.querySelector('.scaf-layer[data-layer="1"]');
+      return !!(l1 && !l1.open && !l1.classList.contains("is-open"));
+    }, null, { timeout: 1500 }).catch(() => {});
     const foldCloseOk = await page.evaluate(() => {
       const l1 = document.querySelector('.scaf-layer[data-layer="1"]');
       const b1 = document.querySelector('[data-step-jump="1"]');
