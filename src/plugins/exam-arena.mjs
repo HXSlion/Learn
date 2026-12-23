@@ -83,21 +83,26 @@ const EXAM_ARENA_CSS = `
 }
 .wall-seg button.is-on{color:var(--on-accent)}
 
-.wall-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.wall-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .wall-card{
   background:var(--lab-surface-2);border:2px solid var(--line);border-radius:14px;
-  padding:15px 16px;display:flex;flex-direction:column;gap:8px;
+  padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0;
   transition:transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast);
 }
 .wall-card:hover{transform:translate(-1px,-2px);box-shadow:3px 4px 0 var(--line)}
 .wall-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .wall-sec{
   font:800 11.5px var(--sans);padding:2px 8px;border-radius:999px;border:1.5px solid var(--line);
-  background:var(--lab-surface);color:var(--accent);text-decoration:none;
+  background:var(--lab-surface);color:var(--accent);text-decoration:none;white-space:nowrap;flex:none;
 }
 .wall-sec:hover{background:var(--primary-bg)}
 .wall-card h3{margin:0;font:800 16px/1.3 var(--round);color:var(--ink)}
-.wall-fx{background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);border-radius:10px;padding:7px 10px;overflow-x:auto}
+.wall-fx{
+  background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);border-radius:10px;
+  padding:11px 14px;overflow-x:auto;text-align:center;
+}
+.wall-fx .katex-display{margin:0;padding:1px 0;font-size:.96em}
+.wall-fx .ea-code-pre{text-align:left}
 .wall-pit{font-size:13px;line-height:1.65;color:var(--xa-mark);background:var(--primary-bg);border-radius:8px;padding:7px 9px}
 .xa-night .wall-pit{background:rgba(246,193,119,.1);color:#F6C177}
 .wall-sig{font-size:13px;line-height:1.65;color:var(--ink2)}
@@ -105,10 +110,11 @@ const EXAM_ARENA_CSS = `
 .buster-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .buster-col{
   background:var(--lab-surface-2);border:2px solid var(--line);border-radius:14px;
-  padding:15px 16px;display:flex;flex-direction:column;gap:9px;
+  padding:15px 16px;display:flex;flex-direction:column;gap:9px;min-width:0;
 }
 .buster-col h4{margin:0;font:800 15px var(--round);color:var(--accent)}
-.buster-fx{background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center;overflow-x:auto}
+.buster-fx{background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:10px 10px;text-align:center;overflow-x:auto}
+.buster-fx .katex-display{margin:0;font-size:.92em}
 .buster-col p{margin:0;font-size:13.5px;line-height:1.7;color:var(--ink2)}
 .buster-diff{margin-top:auto;padding-top:8px;border-top:1.5px dashed var(--lab-border-soft);font:800 12.5px/1.55 var(--sans);color:var(--ink)}
 
@@ -183,7 +189,7 @@ const EXAM_ARENA_CSS = `
 /* ── 4. 站内手写代码与 Rubric 批改 ── */
 .ea-code-pre{
   margin:0;padding:8px 0;text-align:left;overflow-x:auto;
-  font:600 12.5px/1.62 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);
+  font:600 11.8px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);
 }
 .code-prob-list{display:flex;flex-direction:column;gap:18px}
 .code-prob{
@@ -293,32 +299,45 @@ const EXAM_ARENA_CSS = `
 .grd-hint-btn.is-on{background:var(--accent);color:var(--on-accent)}
 .xa-night .grd-hint-btn.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
 .grd-fold-box{
-  margin-top:8px;padding:12px 14px;border:1.5px dashed var(--lab-border-soft);border-radius:11px;
-  background:var(--lab-surface);font-size:13.8px;line-height:1.8;color:var(--ink);
+  margin-top:8px;padding:14px 16px;border:1.5px dashed var(--lab-border-soft);border-radius:11px;
+  background:var(--lab-surface);font-size:14px;line-height:1.82;color:var(--ink);
 }
 .grd-fold-box.is-sol{border-style:solid;border-color:var(--accent)}
-.grd-fold-box b{color:var(--accent)}
+.grd-fold-box b,.grd-fold-box strong{color:var(--ink)}
+.grd-fold-lbl{display:inline-block;margin-bottom:6px;font:800 13.5px var(--round);color:var(--accent)}
+.grd-sol-body p{margin:0 0 9px}
+.grd-sol-body p:last-child{margin-bottom:0}
+.grd-sol-body .mlist{margin:6px 0 10px;padding-left:20px}
+.grd-sol-body .mlist li{margin-bottom:5px}
+.grd-sol-body .fxblock{margin:9px 0}
+.grd-stem p{margin:0 0 8px}
+.grd-stem p:last-child{margin-bottom:0}
 
 @media (max-width:860px){
   .buster-grid,.dt-wrap,.sprint-choices{grid-template-columns:minmax(0,1fr)}
 }
+@media (max-width:760px){
+  .wall-grid{grid-template-columns:minmax(0,1fr)}
+}
 @media (max-width:640px){
   .ea-wrap{padding:14px 14px 72px}
   .ar-sec{padding:16px 14px}
+  .wall-fx{padding:9px 10px}
+  .wall-fx .katex-display{font-size:.86em}
 }
 `;
 
 export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, probesHtml }) {
-  const { K, rich } = math;
+  const { K, rich, hrich, paras } = math;
 
   const wallHtml = (examData.wall || [])
     .map(
       (w) => `<article class="wall-card">
         <div class="wall-head">
-          <h3>${esc(w.name)}</h3>
+          <h3>${hrich(w.name)}</h3>
           ${w.href ? `<a class="wall-sec" href="${esc(w.href)}">§${esc(w.sec)} →</a>` : `<span class="wall-sec">§${esc(w.sec)}</span>`}
         </div>
-        <div class="wall-fx" data-part="formula">${w.code ? `<pre class="ea-code-pre"><code>${renderCodeLines(w.code, w.lang || "java")}</code></pre>` : K(w.fx || "")}</div>
+        <div class="wall-fx" data-part="formula">${w.code ? `<pre class="ea-code-pre"><code>${renderCodeLines(w.code, w.lang || "java")}</code></pre>` : K(w.fx || "", true)}</div>
         <div class="wall-pit" data-part="pit"><b>易错坑：</b>${rich(w.pit || "")}</div>
         <div class="wall-sig" data-part="sig"><b>识别信号：</b>${rich(w.sig || "")}</div>
       </article>`
@@ -379,7 +398,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     ans: g.ans || "",
     pit: g.pit || "",
   }));
-  const lvlLabel = { L1: "L1 基础套路", L2: "L2 综合变形", L3: "L3 考场压轴" };
+  const lvlLabel = { L1: "L1 基础套路", L2: "L2 综合变形", L3: "L3 综合拔高" };
   const gradedHtml = gradedMeta
     .map(
       (g, idx) => `<article class="grd-card" data-gcard="${esc(g.id)}" data-glevel="${esc(g.level)}">
@@ -390,7 +409,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
           </div>
           ${g.sec ? `<span class="wall-sec grd-sec-tag">${esc(g.sec)}</span>` : ""}
         </div>
-        <div class="grd-stem">${rich(g.stem)}</div>
+        <div class="grd-stem">${paras(rich(g.stem))}</div>
         <div class="grd-work-hd">
           <div class="grd-work-sw" data-slide-group data-slide-clip data-gwork="${esc(g.id)}" role="group" aria-label="切换作答区">
             <button type="button" class="is-on" data-press data-wmode="text">文字草稿</button>
@@ -419,7 +438,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
             ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h2"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 2 · 列式起手：</b>${rich(g.hint2)}</div></div></div>`
             : ""
         }
-        <div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:sol"><div class="smooth-fold-in"><div class="grd-fold-box is-sol"><div><b>完整解析：</b>${rich(g.ans)}</div>${g.pit ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--lab-border-soft);color:var(--xa-mark)"><b>防坑叮嘱：</b>${rich(g.pit)}</div>` : ""}</div></div></div>
+        <div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:sol"><div class="smooth-fold-in"><div class="grd-fold-box is-sol"><div class="grd-fold-lbl">完整分步解析</div><div class="grd-sol-body">${paras(rich(g.ans))}</div>${g.pit ? `<div style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--lab-border-soft);color:var(--xa-mark)"><b>防坑叮嘱：</b>${rich(g.pit)}</div>` : ""}</div></div></div>
       </article>`
     )
     .join("");
@@ -721,10 +740,10 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     if(right){
       streak++;okCnt++;
       if(window.__labBurst && br && (br.width||br.height)) window.__labBurst(br.left+br.width/2, br.top+br.height/2, 8);
-      fbEl.innerHTML="<b>✓ 秒杀正确！</b> "+item.expHtml+' <button type="button" class="lab-btn is-accent" id="sp-next" style="margin-left:10px;padding:4px 12px">下一题 →</button>';
+      fbEl.innerHTML="<b>✓ 判型正确！</b> "+item.expHtml+' <button type="button" class="lab-btn is-accent" id="sp-next" style="margin-left:10px;padding:4px 12px">下一题 →</button>';
     }else{
       streak=0;
-      addWeak(item, timedOut?"5 秒超时未判出":"判型选错");
+      addWeak(item, timedOut?"${sprintSec} 秒超时未判出":"判型选错");
       fbEl.innerHTML="<b>"+(timedOut?window.__labIcon("clock")+" 超时了！":"✕ 判型偏差！")+"</b> 正解：<b>"+item.ansHtml+"</b>。"+item.expHtml+' <button type="button" class="lab-btn" id="sp-next" style="margin-left:10px;padding:4px 12px">下一题 →</button>';
     }
     document.getElementById("sp-streak").textContent=String(streak);
@@ -1234,7 +1253,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">L1 基础 · L2 综合 · L3 考场压轴 · 错题直入复盘台</div>
+          <div class="lbl" style="margin-bottom:2px">L1 基础 · L2 综合 · L3 拔高 · 错题直入复盘台</div>
           <h2>分级盲测实战训练场</h2>
         </div>
         <span style="font:800 13px var(--sans);color:var(--ink2)" id="grd-count">当前显示 ${gradedMeta.length} / ${gradedMeta.length} 题</span>
@@ -1244,7 +1263,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
           <button type="button" class="is-on" data-press data-glvl="ALL">全部 (${gradedMeta.length})</button>
           <button type="button" data-press data-glvl="L1">L1 基础</button>
           <button type="button" data-press data-glvl="L2">L2 综合</button>
-          <button type="button" data-press data-glvl="L3">L3 压轴</button>
+          <button type="button" data-press data-glvl="L3">L3 拔高</button>
         </div>
         <div class="grd-tools">
           <button type="button" class="lab-btn is-accent" data-press id="grd-draw">${IC("zap")} 随机盲抽 4 题</button>

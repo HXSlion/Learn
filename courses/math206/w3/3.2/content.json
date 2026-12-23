@@ -1,236 +1,264 @@
 {
   "meta": {
-    "title": "连续随机变量、PDF/CDF、指数分布与正态分布",
-    "titleEn": "Continuous RVs, PDF/CDF, Exponential & Normal Distributions",
-    "minutes": 95,
-    "dek": "对齐 Week 3 后半讲（ER §2.4–2.5）与 Week 4 期中真题：彻底分清密度 f(x) 不是概率、掌握示性函数密度与 CDF 互逆推导、证明指数分布无记忆性，并用交互式正态仿射活画布吃透标准化标尺与分位数。"
-  },
-  "livingFigure": {
-    "preset": "prob-normal",
-    "insertAfterBlock": 8,
-    "label": "概率几何活画布 · 正态分布平移与缩放守恒",
-    "title": "亲手拖均值 μ 与标准差 σ：在固定坐标系里看钟形曲线如何保总面积 = 1"
+    "layout": "open",
+    "title": "无穷级数期望收敛与矩母函数（MGF）",
+    "titleEn": "Infinite-Series Expectation Convergence & Moment-Generating Functions",
+    "minutes": 26,
+    "drills": 4,
+    "dek": "承接 §3.1 的离散期望：先用具体反例和积分比较法讲透「为什么合法概率分布的期望居然会发散到无穷大」，攻克 DKU 真题必考的指数衰减期望 E(c⁻ᵞ)，再把所有高阶矩打包进一条函数——矩母函数（MGF）。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "连续随机变量的密度函数 $f_X(x)$ **不是概率（它完全可以大于 1！）**，而是数轴上的**「黏土厚度」**：把总重 1 kg 的黏土抹在数轴上，任意区间 $[a, b]$ 的面积 $\\int_a^b f_X(x)\\,dx$ 才是概率。"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "看懂示性函数连续密度（如 $\\alpha x^4 I_{[0,2]}(x)$、$\\beta|x|^3 I_{[-2,2]}(x)$），熟练求归一化常数、区间概率、条件概率与完整 CDF",
-        "熟练写出分段与示性函数两套 CDF 表达，并运用微积分基本定理 $f_X(x) = F_X'(x)$ 在 PDF 与 CDF 之间双向切换",
-        "完整证明**指数分布 $\\text{Exp}(\\lambda)$ 的无记忆性**，解决连续等待时间问题",
-        "精通**正态分布 $N(\\mu, \\sigma^2)$ 标准化** $Z = (X-\\mu)/\\sigma$、68-95-99.7 经验法则与常用分位数反查"
-      ]
-    },
-    {
-      "type": "why",
-      "label": "为什么连续变量单点概率恒为 0",
-      "title": "一刀切在宽度为 0 的数学点上，切下来的黏土质量必为 0",
-      "text": "如果身高、等待时间可以在实数区间连续取无穷多个值，那么落在某个精确到小数点后无穷位的单个点（比如恰好 `170.000000...` cm）的概率只能是 **$0$**——否则把不可数个正数加起来总和早就爆炸超过 $1$ 了。\n\n因此连续变量有两个极其省心的推论：\n1. **端点开闭完全无所谓**：$P(a \\le X \\le b) = P(a < X < b) = P(a \\le X < b) = \\int_a^b f_X(x)\\,dx$；\n2. **密度 $f(x)$ 只须非负且总面积 $= 1$，完全可以大于 $1$**：比如把 1 kg 黏土均匀铺在 $[0, 0.5]$ 上，厚度就高达 $f(x) = 2$！",
-      "sub": "只要记住「面积才是概率，$f(x)$ 只是高度」，就再也不会被 $f(x)>1$ 吓到了。"
-    },
-    {
-      "type": "formula",
-      "label": "核心定义 · PDF 与通用 CDF（ER §2.4–2.5）",
-      "title": "密度函数两条件、累积分布函数 CDF 与微积分互逆",
-      "latex": "\\begin{gathered} f_X(x) \\ge 0 \\ (\\forall x\\in\\mathbb{R}), \\qquad \\int_{-\\infty}^{\\infty} f_X(x)\\,dx = 1 \\\\ P(a \\le X \\le b) = \\int_a^b f_X(x)\\,dx \\end{gathered}",
-      "latex2": "\\begin{gathered} F_X(y) = P(X \\le y) = \\int_{-\\infty}^{y} f_X(t)\\,dt \\\\ \\iff f_X(y) = F_X'(y) \\quad (\\text{几乎处处成立}) \\end{gathered}",
-      "warn": "写 CDF $F_X(y)$ 的两大铁律：① **必须覆盖整个实数轴 $(-\\infty, +\\infty)$**——支撑域左侧补 `0`，右侧补 `1`！② 任何合法 CDF 必满足单调非减、$\\lim_{y\\to -\\infty} F_X(y) = 0$、$\\lim_{y\\to +\\infty} F_X(y) = 1$。",
-      "memory": {
-        "tag": "PDF 与 CDF 的互逆关系",
-        "prompt": "连续随机变量的密度 $f_X$ 必须满足哪两条性质？$F_X(y)$ 与 $f_X(y)$ 如何互相转换？",
-        "answer": "$f_X(x)\\ge 0$ 且 $\\int_{-\\infty}^\\infty f_X(x)\\,dx=1$；积分得 CDF：$F_X(y)=\\int_{-\\infty}^y f_X(t)\\,dt$，求导回 PDF：$f_X(y)=F_X'(y)$",
-        "warn": "写 CDF 时切忌忘记支撑域左边的 0 和右边的 1！"
-      }
-    },
-    {
-      "type": "example",
-      "label": "例题 1（DKU 2026 春 Midterm Q4 同构）· 示性函数密度归一化与完整 CDF",
-      "stem": "连续随机变量 $Y$ 的密度函数为 $f_Y(x) = \\alpha x^4 I_{[0, 2]}(x)$。① 求常数 $\\alpha$；② 写出定义在全实数轴上的完整 CDF $F_Y(x)$（分别用分段大括号与示性函数两种形式写出）；③ 计算 $P(1 < Y \\le 3)$。",
-      "answer": [
-        { "b": "① 用总面积 $= 1$ 定出 $\\alpha$：", "text": "开关 $I_{[0,2]}(x)$ 把积分收紧到 $[0, 2]$：$$1 = \\int_0^2 \\alpha x^4\\,dx = \\alpha \\left[\\frac{x^5}{5}\\right]_0^2 = \\frac{32}{5}\\alpha \\implies \\alpha = \\mathbf{\\frac{5}{32}}$$" },
-        { "b": "② 分三段求完整 CDF（注意左补 0、右补 1！）：", "text": "- 当 $x < 0$ 时，$F_Y(x) = 0$；\n- 当 $0 \\le x \\le 2$ 时，$F_Y(x) = \\int_0^x \\frac{5}{32}t^4\\,dt = \\frac{x^5}{32}$；\n- 当 $x > 2$ 时，全部面积已累积完毕，$F_Y(x) = 1$。\n\n分段写法与示性函数写法（注意端点不重复包含）：$$F_Y(x) = \\begin{cases} 0, & x < 0 \\\\ x^5/32, & 0 \\le x \\le 2 \\\\ 1, & x > 2 \\end{cases} = \\frac{x^5}{32} I_{[0, 2]}(x) + I_{(2, +\\infty)}(x)$$" },
-        { "b": "③ 用 CDF 相减秒算区间概率（注意上界 3 超出支撑域 2！）：", "text": "$$P(1 < Y \\le 3) = F_Y(3) - F_Y(1) = 1 - \\frac{1^5}{32} = \\mathbf{\\frac{31}{32}}$$" }
-      ],
-      "verify": "写完 CDF 必做连续性边界验算：$F_Y(0) = 0^5/32 = 0$（接上左段），$F_Y(2) = 2^5/32 = 1$（接上右段）——无缝衔接！"
-    },
-    {
-      "type": "example",
-      "label": "例题 2（DKU 2025 秋 Midterm Q3 同构）· 绝对值对称密度与连续条件概率",
-      "stem": "连续随机变量 $X$ 的密度函数为 $f_X(x) = \\beta |x|^3 I_{[-2, 2]}(x)$。① 求常数 $\\beta$；② 求条件概率 $P(X \\le 1 \\mid X > 0)$（答案不得含 $\\beta$）。",
-      "answer": [
-        { "b": "① 利用偶函数对称性快速定 $\\beta$：", "text": "$|x|^3$ 是偶函数，在 $[-2, 2]$ 上积分等于 $[0, 2]$ 积分的 2 倍：$$\\begin{aligned} 1 &= \\int_{-2}^{2} \\beta |x|^3\\,dx = 2\\beta \\int_0^2 x^3\\,dx \\\\ &= 2\\beta \\left[\\frac{x^4}{4}\\right]_0^2 = 8\\beta \\implies \\beta = \\mathbf{\\frac{1}{8}} \\end{aligned}$$" },
-        { "b": "② 套条件概率定义，把交集改写为区间：", "text": "事件 $\\{X \\le 1\\} \\cap \\{X > 0\\} = \\{0 < X \\le 1\\}$，因此：$$P(X \\le 1 \\mid X > 0) = \\frac{P(0 < X \\le 1)}{P(X > 0)}$$ 由对称性，分母 $P(X > 0) = \\frac{1}{2}$；分子 $P(0 < X \\le 1) = \\int_0^1 \\frac{1}{8} x^3\\,dx = \\frac{1}{8}\\cdot\\frac{1}{4} = \\frac{1}{32}$。" },
-        { "b": "相除得答案：", "text": "$$P(X \\le 1 \\mid X > 0) = \\frac{1/32}{1/2} = \\mathbf{\\frac{1}{16}}$$" }
-      ],
-      "verify": "更省心的观察：因为分子分母都带着同一个常数 $\\beta$，算比值时 $\\beta$ 直接约掉了：$\\frac{\\int_0^1 x^3\\,dx}{\\int_0^2 x^3\\,dx} = \\frac{1/4}{4} = \\frac{1}{16}$！"
-    },
-    {
-      "type": "formula",
-      "label": "指数分布 Exponential(λ)（ER §2.4 · W3 课件重点）",
-      "title": "连续等待时间之王：生存函数 $e^{-\\lambda x}$ 与唯一连续无记忆性",
-      "latex": "f_X(x) = \\lambda e^{-\\lambda x} I_{(0, +\\infty)}(x) \\; (\\lambda > 0)",
-      "latex2": "\\begin{gathered} F_X(x) = (1 - e^{-\\lambda x}) I_{(0, +\\infty)}(x), \\qquad P(X > x) = e^{-\\lambda x} \\ (x \\ge 0) \\\\ E[X] = \\frac{1}{\\lambda}, \\qquad \\operatorname{Var}(X) = \\frac{1}{\\lambda^2} \\end{gathered}",
-      "warn": "第一高频混淆：参数 $\\lambda$ 是**单位时间到达速率（Rate）**，不是平均等待时间！平均等待时间是倒数 **$1/\\lambda$**（例：平均每小时来 4 位顾客 → $\\lambda = 4$，平均间隔 $1/4$ 小时 = 15 分钟）。",
-      "memory": {
-        "tag": "指数分布核心公式",
-        "prompt": "写出 $X \\sim \\text{Exponential}(\\lambda)$ 的 PDF、生存概率 $P(X > x)$、均值 $E[X]$ 和方差 $\\operatorname{Var}(X)$。",
-        "answer": "$f(x)=\\lambda e^{-\\lambda x}\\ (x>0)$，$P(X>x)=e^{-\\lambda x}$，$E[X]=1/\\lambda$，$\\operatorname{Var}(X)=1/\\lambda^2$",
-        "warn": "千万别把速率 $\\lambda$ 和平均等待时间 $1/\\lambda$ 写反！"
-      }
-    },
-    {
-      "type": "example",
-      "label": "例题 3（Week 3 课件必考推导）· 指数分布的无记忆性证明与应用",
-      "stem": "设服务器下次崩溃的等待时间 $X \\sim \\text{Exponential}(\\lambda)$（$\\lambda > 0$）。① 对任意 $t > 0, s > 0$，证明无记忆性 $P(X > t + s \\mid X > t) = P(X > s)$；② 若平均无故障时间为 10 小时，且服务器已经稳定运行了 6 小时，求它**至少还能再运行 5 小时**的概率。",
-      "answer": [
-        { "b": "① 两行优雅证明（用生存函数 $P(X>x) = e^{-\\lambda x}$）：", "text": "因为 $\\{X > t + s\\} \\subseteq \\{X > t\\}$，两者交集就是 $\\{X > t + s\\}$：$$\\begin{aligned} P(X > t + s \\mid X > t) &= \\frac{P(X > t + s)}{P(X > t)} \\\\ &= \\frac{e^{-\\lambda(t+s)}}{e^{-\\lambda t}} = e^{-\\lambda s} = P(X > s) \\end{aligned}$$" },
-        { "b": "② 先把「平均时间 10 小时」翻译成速率 $\\lambda$：", "text": "平均时间 $E[X] = \\frac{1}{\\lambda} = 10 \\implies \\lambda = \\frac{1}{10} = 0.1\\text{ /小时}$。" },
-        { "b": "直接用无记忆性扔掉已经过去的 6 小时：", "text": "$$P(X > 6 + 5 \\mid X > 6) = P(X > 5) = e^{-0.1 \\times 5} = e^{-0.5} \\approx \\mathbf{0.6065}$$" }
-      ],
-      "verify": "对比 Week 2 的几何分布：Geometric 是「离散步数里的无记忆」，Exponential 是「连续时间里的无记忆」——两兄弟一脉相承！"
-    },
-    {
-      "type": "why",
-      "label": "正态分布 N(μ, σ²) 的几何本质",
-      "title": "全宇宙所有正态分布，都只是把标准正态 $N(0, 1)$ 做一次「平移 + 水平拉伸」",
-      "text": "正态分布（高斯分布）$X \\sim N(\\mu, \\sigma^2)$ 的密度长得吓人，但它的几何操作简单到极致：\n- 改均值 $\\mu$ = 把整座钟形山丘**刚体左右平移**，高矮胖瘦一丝不变；\n- 改标准差 $\\sigma$ = 把山丘水平拉宽到 $\\sigma$ 倍；为了让总面积严格守恒等于 $1$，山峰高度必须同步压低到 $1/\\sigma$ 倍！\n\n正因为这种仿射等价性，你永远不需要为每对 $(\\mu, \\sigma)$ 单独印正态表——只要做一次**标准化 $Z = \\frac{X - \\mu}{\\sigma} \\sim N(0, 1)$**，全天下所有正态概率都变成查同一张标准正态表 $\\Phi(z)$！",
-      "sub": "直接拖动下面活画布里的 $\\mu$ 和 $\\sigma$，亲自验证「平移时 $[a,b]$ 跟随平移」和「拉宽 $\\sigma$ 时峰高自动压低保总面积 $=1$」。"
-    },
-    {
-      "type": "formula",
-      "label": "正态分布与标准化标尺（ER §2.4）",
-      "title": "密度公式、标准化 $Z$-Score 与对称性",
-      "latex": "\\begin{gathered} f_X(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}} \\exp\\!\\left(-\\frac{(x - \\mu)^2}{2\\sigma^2}\\right) \\\\ Z = \\frac{X - \\mu}{\\sigma} \\sim N(0, 1) \\end{gathered}",
-      "latex2": "P(a \\le X \\le b) = \\Phi\\!\\left(\\frac{b-\\mu}{\\sigma}\\right) - \\Phi\\!\\left(\\frac{a-\\mu}{\\sigma}\\right), \\qquad \\Phi(-z) = 1 - \\Phi(z)",
-      "warn": "头号手滑雷区：记号 $N(\\mu, \\sigma^2)$ 括号里的**第二个参数是方差 $\\sigma^2$，不是标准差 $\\sigma$**！看到 $X \\sim N(70, 25)$ 时，标准差 $\\sigma = \\sqrt{25} = 5$，千万别拿 25 直接去除！",
-      "memory": {
-        "tag": "正态标准化与 68-95-99.7 锚点",
-        "prompt": "已知 $X \\sim N(\\mu, \\sigma^2)$，如何标准化为 $Z \\sim N(0,1)$？$|Z| \\le 1, 2, 3$ 以及 $z = 1.645, 1.96$ 对应的概率是多少？",
-        "answer": "$Z = (X-\\mu)/\\sigma$；$P(|Z|\\le 1)\\approx 68.3\\%$、$P(|Z|\\le 2)\\approx 95.4\\%$、$P(|Z|\\le 3)\\approx 99.7\\%$；$\\Phi(1.645)=0.95$、$\\Phi(1.96)=0.975$（故 $P(|Z|\\le 1.96)=95\\%$）",
-        "warn": "确认 $N(\\mu, \\sigma^2)$ 第二项是方差，标准化分母务必开根号取 $\\sigma$"
-      }
-    },
-    {
-      "type": "table",
-      "label": "标准正态核心分位数与连续分布速查",
-      "title": "闭卷做题与 Week 6 置信区间都要背熟的 5 个 $z$ 锚点",
-      "head": ["z 值", "单侧累积 Φ(z) = P(Z ≤ z)", "单侧右尾 P(Z > z)", "双侧中心 P(|Z| ≤ z)", "高频用途"],
-      "rows": [
-        ["$0$", "$0.5000$", "$0.5000$", "$0\\%$", "对称中心（中位数 = 均值）"],
-        ["$1.00$", "$0.8413$", "$0.1587$", "$68.27\\%$", "$1\\sigma$ 经验法则"],
-        ["$1.645$", "$0.9500$", "$0.0500$", "$90.00\\%$", "90% 双侧置信区间 / 5% 单侧检验"],
-        ["$1.96$", "$0.9750$", "$0.0250$", "$95.00\\%$", "**95% 置信区间黄金常数！**"],
-        ["$2.576$", "$0.9950$", "$0.0050$", "$99.00\\%$", "99% 双侧置信区间"]
-      ]
-    },
-    {
-      "type": "example",
-      "label": "例题 4（正态标准化 + 反向分位数）· 考试分数段与前 5% 录取线",
-      "stem": "某课程期末成绩 $X \\sim N(72, 64)$。① 求成绩落在 $[64, 88]$ 内的概率；② 若老师决定给成绩排在**前 $5\\%$** 的同学评 A+，求 A+ 的最低分数线 $c$（已知 $\\Phi(1) \\approx 0.8413$、$\\Phi(2) \\approx 0.9772$、$\\Phi(1.645) \\approx 0.95$）。",
-      "answer": [
-        { "b": "第一步：第一时间把方差 64 开根号得标准差 $\\sigma = 8$！", "text": "$\\mu = 72$，$\\sigma = \\sqrt{64} = 8$。" },
-        { "b": "解 ①（标准化为 $Z$ 后查表）：", "text": "$$\\begin{aligned} P(64 \\le X \\le 88) &= P\\!\\left(\\frac{64-72}{8} \\le Z \\le \\frac{88-72}{8}\\right) \\\\ &= P(-1 \\le Z \\le 2) = \\Phi(2) - \\Phi(-1) \\end{aligned}$$ 由对称性 $\\Phi(-1) = 1 - \\Phi(1) = 1 - 0.8413 = 0.1587$，故：$$P(64 \\le X \\le 88) = 0.9772 - 0.1587 = \\mathbf{0.8185}$$" },
-        { "b": "解 ②（反查分位数：前 5% = 左侧累积 95%）：", "text": "$P(X > c) = 0.05 \\iff P(X \\le c) = 0.95 \\iff \\Phi\\!\\left(\\frac{c - 72}{8}\\right) = 0.95$。查锚点表得 $\\frac{c - 72}{8} = 1.645$，解出：$$c = 72 + 8 \\times 1.645 = \\mathbf{85.16\\text{ 分}}$$" }
-      ],
-      "verify": "检验合理性：均值 72、1 个标准差是 80（前 16%）、2 个标准差是 88（前 2.3%），前 5% 落在 85.16 正好卡在 80 与 88 之间！"
-    },
-    {
-      "type": "example",
-      "label": "例题 5（Week 3 课件 & Tutorial · 特殊连续分布）· Logistic 密度、Cauchy CDF 与标准正态 $\\operatorname{erf}(x)$",
-      "stem": "①（ER 2.4.18）证明 Logistic 函数 $f(x) = \\frac{e^{-x}}{(1 + e^{-x})^2}$（$x \\in \\mathbb{R}$）是合法概率密度，并求其 CDF；② 为什么标准正态 $N(0,1)$ 的 CDF 写不出初等函数，它和误差函数 $\\operatorname{erf}(x) = \\frac{2}{\\sqrt{\\pi}}\\int_0^x e^{-t^2}\\,dt$ 有什么换元关系？（Week 3 Tutorial Ex 2）",
-      "answer": [
-        { "b": "① 用换元 $u = 1 + e^{-x}$ 优雅积分：", "text": "显然 $f(x) > 0$ 对所有实数成立。令 $u = 1 + e^{-x}$，则 $du = -e^{-x}\\,dx$，且 $x\\to -\\infty$ 时 $u\\to +\\infty$，$x\\to +\\infty$ 时 $u\\to 1$：$$\\int_{-\\infty}^{\\infty} \\frac{e^{-x}}{(1+e^{-x})^2}\\,dx = \\int_{+\\infty}^{1} \\frac{-du}{u^2} = \\left[\\frac{1}{u}\\right]_{+\\infty}^{1} = 1 - 0 = 1$$ 同样对任意实数 $y$，CDF 就是 $F(y) = \\int_{-\\infty}^y f(x)\\,dx = \\mathbf{\\frac{1}{1 + e^{-y}}}$（就是机器学习里大名鼎鼎的 Sigmoid 函数！）。" },
-        { "b": "② 用换元 $t = u/\\sqrt{2}$ 打通 $\\Phi(x)$ 与 $\\operatorname{erf}(x)$：", "text": "$e^{-u^2/2}$ 没有初等原函数。拆开 $\\Phi(x) = \\frac{1}{2} + \\frac{1}{\\sqrt{2\\pi}}\\int_0^x e^{-u^2/2}\\,du$，令 $t = \\frac{u}{\\sqrt{2}}$（$du = \\sqrt{2}\\,dt$），立得：$$\\Phi(x) = \\frac{1}{2} + \\frac{1}{\\sqrt{\\pi}} \\int_0^{x/\\sqrt{2}} e^{-t^2}\\,dt = \\mathbf{\\frac{1}{2}\\left(1 + \\operatorname{erf}\\!\\left(\\frac{x}{\\sqrt{2}}\\right)\\right)}$$" },
-        { "b": "顺手记下 Cauchy 分布（$f(x)=\\frac{1}{\\pi(1+x^2)}$）：", "text": "它的 CDF 有初等公式 $F(x) = \\frac{1}{2} + \\frac{1}{\\pi}\\arctan(x)$，但它是个著名的「重尾怪物」——下节你会看到它的期望根本不存在！" }
-      ],
-      "verify": "检查 $\\Phi(0) = \\frac{1}{2}(1 + \\operatorname{erf}(0)) = 0.5$，$\\Phi(+\\infty) = \\frac{1}{2}(1 + 1) = 1$，天衣无缝！"
-    },
-    {
-      "type": "pitlist",
-      "label": "Week 3.2 高频失分坑",
-      "title": "连续分布与正态题最常犯的 4 个错误",
-      "items": [
+      "type": "narrative",
+      "label": "01 · 期望一定会存在吗？",
+      "title": "一个完全合法的离散分布，期望居然能算成 +∞？",
+      "paragraphs": [
         {
-          "title": "把 $N(\\mu, \\sigma^2)$ 里的方差直接当标准差 $\\sigma$ 除",
-          "text": "看到 $N(10, 16)$ 立刻在草稿纸上写下 $\\mu=10, \\sigma=4$，绝不拿 16 当分母。"
+          "text": "在上一节里，只要离散随机变量只有有限个取值，把有限个数加起来总能算出一个实数 $E[X]$。可一旦值域变成可数无穷（比如正整数 $\\mathbb{N}^* = \\{1, 2, 3, \\dots\\}$），期望 $E[X] = \\sum_{k=1}^{\\infty} k \\, P(X = k)$ 就变成了一条**无穷级数**。这就引出了一个初学者常常想不到的问题：**既然所有概率加起来已经乖乖收敛到 $1$ 了，乘上 $k$ 之后的期望级数，有没有可能发散到 $+\\infty$？**",
+          "glosses": []
         },
         {
-          "title": "写 CDF 时只写支撑域中间那一段，漏掉左边的 $0$ 和右边的 $1$",
-          "text": "CDF 必须对**全体实数**有定义，漏掉两端在 DKU 阅卷里必扣分。"
-        },
-        {
-          "title": "看到密度 $f(x) = 3$ 发生在 $[0, 1/3]$ 上，误以为「概率不能大于 1 所以算错了」",
-          "text": "$f(x)$ 是概率密度（高度），完全可以大于 1，只要总面积 $\\int f(x)\\,dx = 1$ 就完全合法！"
-        },
-        {
-          "title": "把指数分布的「平均等待时间 5 分钟」误代成 $\\lambda = 5$",
-          "text": "均值 $E[X] = 1/\\lambda = 5 \\implies \\lambda = 1/5 = 0.2$。"
+          "text": "答案是：**完全可能！** 原因是 $p_X(k)$ 衰减得虽然足够快，让 $\\sum p_X(k) = 1$ 收敛；可算期望时每一项都要额外乘上一个越来越大的权重 $k$，把原本衰减的尾巴强行抬高了一阶！举个 W3 习题课最经典的例子（也是 2025 秋期中的核心思想）：令 $P(X = k) = \\frac{1}{S k^2}$（$k \\ge 1$）。因为 $\\sum_{k=1}^\\infty \\frac{1}{k^2} = S$ 是有限数（约 $1.645$），这个分布 100% 合法；可一算期望，分子上的 $k$ 把分母上的 $k^2$ 消掉了一个次方，瞬间变成臭名昭著的发散调和级数：\n$$E[X] = \\sum_{k=1}^{\\infty} k \\cdot \\frac{1}{S k^2} = \\frac{1}{S} \\sum_{k=1}^{\\infty} \\frac{1}{k} = +\\infty$$\n即使概率通项 $p_X(k) \\to 0$，也不代表期望有限！这就是 Prof. Grange 在 W3 课件里特意强调的：算无穷级数期望，永远要盯着**收敛条件**（比如等比级数必须先验明公比 $|r| < 1$，或者用微积分的 {{intComp}} 判断发散）。",
+          "glosses": [
+            {
+              "key": "intComp",
+              "inline": "积分比较法（Integral Comparison）",
+              "label": "用光滑曲线下的面积夹住离散阶梯面积",
+              "body": "对正项递减函数 $f(x)$（比如 $1/x^2$ 或 $1/x$），把每个高度为 $f(k)$、底宽为 $1$ 的矩形排在曲线下方或上方：$\\int_k^{k+1} f(x)\\,dx \\le f(k) \\le \\int_{k-1}^k f(x)\\,dx$。于是要证明 $\\sum_{k=1}^\\infty \\frac{1}{k^2}$ 收敛，只需看右侧积分 $\\int_1^\\infty x^{-2}\\,dx = 1 < \\infty$；要证明调和级数 $\\sum_{k=1}^\\infty \\frac{1}{k}$ 发散，只需看左侧下界 $\\int_1^{N+1} \\frac{1}{x}\\,dx = \\ln(N+1) \\to +\\infty$！"
+            }
+          ]
         }
       ]
     },
     {
+      "type": "example",
+      "label": "例题 1（DKU 2026 春 Midterm Q3 & 2025 秋 Final Q1 原题骨架）· 等比级数算 E(3^{-Y}) 与收敛条件",
+      "title": "把两个指数底数合二为一，用 LOTUS 与等比级数拿满 10 分",
+      "stem": "① 设 $q \\in (0, 1)$，离散随机变量 $Y$ 取值于正整数 $\\mathbb{N}^* = \\{1, 2, 3, \\dots\\}$，PMF 为 $p_Y(k) = q(1 - q)^{k - 1}$。严谨计算 $E(3^{-Y})$，并说明级数为何收敛。\n② 某游戏在第 $n$ 轮结束（概率为 $P(N = n) = \\mu(1 - \\mu)^n$，$n \\ge 0$，$\\mu \\in (0, 1)$）时赔付 $3^n$ 美元。问 $\\mu$ 满足什么条件时，这个游戏存在有限的公平入场票价？",
+      "hint1": "第 ① 问套 LOTUS：$E(3^{-Y}) = \\sum_{k=1}^{\\infty} 3^{-k} q(1-q)^{k-1}$。把 $3^{-k}$ 拆成 $\\frac{1}{3} \\cdot 3^{-(k-1)}$，就能和 $(1-q)^{k-1}$ 合并成同一个公比的 $(k-1)$ 次方！",
+      "hint2": "第 ② 问赔付期望是 $\\mu \\sum_{n=0}^{\\infty} [3(1 - \\mu)]^n$，等比级数收敛的充要条件是公比 $r = 3(1 - \\mu) < 1$。",
+      "answer": [
+        {
+          "b": "Part ①: Merge exponential bases and verify $|r| < 1$",
+          "text": "By LOTUS, since $R_Y = \\mathbb{N}^*$:\n$$\\begin{aligned} E(3^{-Y}) &= \\sum_{k=1}^{\\infty} 3^{-k} \\, q(1 - q)^{k - 1} = \\frac{q}{3} \\sum_{k=1}^{\\infty} \\left(\\frac{1 - q}{3}\\right)^{k - 1} \\\\ &= \\frac{q}{3} \\sum_{m=0}^{\\infty} \\left(\\frac{1 - q}{3}\\right)^m \\end{aligned}$$\n(changing index $m = k - 1$). Since $q \\in (0, 1)$, we have $0 < 1 - q < 1$, so the common ratio satisfies $0 < \\frac{1 - q}{3} < \\frac{1}{3} < 1$. Hence the geometric series converges:\n$$E(3^{-Y}) = \\frac{q}{3} \\cdot \\frac{1}{1 - \\frac{1 - q}{3}} = \\frac{q}{3 - (1 - q)} = \\mathbf{\\frac{q}{2 + q}}$$"
+        },
+        {
+          "b": "Part ②: Convergence boundary for the $3^n$-payoff game",
+          "text": "The expected payoff is:\n$$E[3^N] = \\sum_{n=0}^{\\infty} 3^n \\cdot \\mu(1 - \\mu)^n = \\mu \\sum_{n=0}^{\\infty} [3(1 - \\mu)]^n$$\nThis geometric series has nonnegative common ratio $r = 3(1 - \\mu)$. It converges if and only if $r < 1$:\n$$3(1 - \\mu) < 1 \\iff 1 - \\mu < \\frac{1}{3} \\iff \\mathbf{\\mu > \\frac{2}{3}}$$\nWhen $\\mu > 2/3$, the finite fair price is $\\frac{\\mu}{1 - 3(1 - \\mu)} = \\frac{\\mu}{3\\mu - 2}$. When $\\mu \\le 2/3$, $E[3^N] = +\\infty$ and no finite fair ticket price exists!"
+        }
+      ],
+      "verify": "第 ① 问的极限自检超实用（也是 2025 秋 Final 官解特意写的 Remark）：当 $q \\to 1$ 时，$Y$ 几乎必然等于 $1$，所以 $3^{-Y}$ 几乎必然等于 $1/3$；把 $q = 1$ 代入公式 $\\frac{q}{2+q} = \\frac{1}{3}$，完全吻合！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（W3 Tut 1 Ex 5 完整证明）· 合法 PMF 却没有有限期望",
+      "title": "用积分比较法严谨证明：P(X = k) = 1/(Sk²) 归一化成立，但 E[X] 发散",
+      "stem": "定义在正整数 $\\mathbb{N}^* = \\{1, 2, 3, \\dots\\}$ 上的随机变量 $X$ 满足 $P(X = k) = \\frac{1}{S k^2}$，其中 $S = \\sum_{k=1}^{\\infty} \\frac{1}{k^2}$。不用直接背结论，利用积分比较法证明：① 归一化常数 $S$ 是有限正数（所以这是合法分布）；② 期望 $E[X]$ 不存在（发散到 $+\\infty$）。",
+      "hint1": "对第 ① 问：$x \\mapsto x^{-2}$ 在 $(0, +\\infty)$ 上严格递减，所以对 $k \\ge 2$ 有 $\\frac{1}{k^2} \\le \\int_{k-1}^k x^{-2}\\,dx$，把 $k=2..N$ 加起来看部分和 $S_N$ 是否有上界。",
+      "hint2": "对第 ② 问：$x \\mapsto 1/x$ 严格递减，改用下界 $\\frac{1}{k} \\ge \\int_k^{k+1} \\frac{1}{x}\\,dx$，把 $k=1..N$ 加起来看下界趋向什么。",
+      "answer": [
+        {
+          "b": "Step 1: Prove $S = \\sum_{k=1}^{\\infty} 1/k^2 < \\infty$ (upper integral bound)",
+          "text": "Let $S_N = \\sum_{k=1}^{N} \\frac{1}{k^2}$. Since $x \\mapsto x^{-2}$ is strictly decreasing on $(0, +\\infty)$, for every integer $k \\ge 2$ we have $\\frac{1}{k^2} \\le \\int_{k-1}^{k} x^{-2}\\,dx$. Summing from $k = 2$ to $N$:\n$$S_N = 1 + \\sum_{k=2}^{N} \\frac{1}{k^2} \\le 1 + \\int_{1}^{N} x^{-2}\\,dx = 1 + \\left(1 - \\frac{1}{N}\\right) = 2 - \\frac{1}{N} < 2$$\nBecause $(S_N)$ is an increasing sequence starting at $S_1 = 1$ (with positive terms) and bounded above by $2$, it converges to a finite positive limit $S \\in (1, 2]$ (in fact $\\pi^2/6 \\approx 1.645$). Thus $p_X(k) = \\frac{1}{Sk^2}$ is a valid PMF."
+        },
+        {
+          "b": "Step 2: Prove $E[X] = +\\infty$ (lower integral bound)",
+          "text": "For the expectation, $E[X] = \\frac{1}{S} \\sum_{k=1}^{\\infty} k \\cdot \\frac{1}{k^2} = \\frac{1}{S} \\sum_{k=1}^{\\infty} \\frac{1}{k}$. Since $x \\mapsto \\frac{1}{x}$ is strictly decreasing on $(0, +\\infty)$, for every $k \\ge 1$ we have $\\frac{1}{k} \\ge \\int_{k}^{k+1} \\frac{1}{x}\\,dx$. Summing from $k = 1$ to $N$:\n$$\\sum_{k=1}^{N} \\frac{1}{k} \\ge \\int_{1}^{N+1} \\frac{1}{x}\\,dx = \\ln(N + 1) \\xrightarrow{N \\to \\infty} +\\infty$$\nHence the harmonic series diverges and **$E[X]$ does not exist** (is infinite)."
+        }
+      ],
+      "verify": "记住这对「上界证收敛、下界证发散」的微积分夹逼招式！W3 Tut 1 Ex 7（$M/(n^2+1)$ 配 $\\arctan$ 与 $\\ln(n^2+1)$）用的是完全一模一样的套路。"
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 矩母函数（MGF）：把各阶矩打包进一条函数",
+      "title": "算一次 E[X] 要做一次级数求导，算 E[X²] 要做二次求导……有没有一劳永逸的「自动售货机」？",
+      "paragraphs": [
+        {
+          "text": "在 §3.1 算方差 $\\operatorname{Var}(X) = E[X^2] - (E[X])^2$ 时，你已经体会到：每次要求高阶矩 $E[X^k]$（第 $k$ 阶矩叫做 **$k$-th Moment**），都得重新对组合数或级数做一番巧妙变形。有没有办法把 $E[X], E[X^2], E[X^3], \\dots$ 全部提前打包进**同一条函数**里，以后想取哪一阶矩，按一下求导键它就自动吐出来？",
+          "glosses": []
+        },
+        {
+          "text": "这正是数学家发明 {{mgf}} 的绝妙动机！它的定义看上去非常神秘：$m_X(s) = E[e^{sX}]$。但只要回想一下微积分里 $e^{sX}$ 的求导规则，神秘感瞬间消失得一干二净：把 $X$ 看成常数，对哑变量 **$s$** 求一次导，链式法则恰好掉出一个 $X$（$\\frac{d}{ds} e^{sX} = X e^{sX}$）；求两次导，掉出 $X^2 e^{sX}$；求 $k$ 次导，掉出 $X^k e^{sX}$！最后只要把 **$s = 0$** 代进去，讨厌的指数因子 $e^{0 \\cdot X} = 1$ 统统隐身，剩下的干干净净正好就是 $E[X^k]$！",
+          "glosses": [
+            {
+              "key": "mgf",
+              "inline": "Moment-Generating Function（矩母函数 m_X(s)）",
+              "label": "MGF：m_X(s) = E[e^{sX}]，把所有阶矩编码在 s = 0 处的各阶导数里",
+              "body": "在英语里 Moment 是「矩」，Generating Function 是「生成函数/母函数」。从泰勒展开也能一眼看穿：$e^{sX} = 1 + sX + \\frac{s^2}{2!}X^2 + \\frac{s^3}{3!}X^3 + \\dots$，两边取期望得 $m_X(s) = 1 + E[X]s + E[X^2]\\frac{s^2}{2!} + \\dots$。只要 $m_X(s)$ 在包含 $s = 0$ 的某个开区间内有限收敛，就能放心在 $s = 0$ 逐项求导取矩！另外记住免费验算点：**$m_X(0) = E[e^0] = 1$ 永远成立**。"
+            }
+          ]
+        },
+        {
+          "text": "而且 MGF 还有一个隐藏的超级价值（我们在第 4 周证明中心极限定理时会再次见到它）：在一定条件下，**矩母函数唯一决定了分布的「指纹」**！比如如果两个随机变量的 MGF 一模一样，它们就服从完全相同的分布。",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：为什么求 MGF 时必须说明「s 落在包含 0 的开区间内收敛」，不能只看 s = 0 那一个点？",
+          "a": "因为我们要在 $s = 0$ 处**求导数** $m_X'(0), m_X''(0)$！微积分里函数在一点可导，必须在该点的左右一个小邻域 $(-\\delta, \\delta)$ 内都有有限定义才行。像 Geometric 分布的 $m_G(s) = \\frac{\\theta}{1 - (1-\\theta)e^s}$，收敛域是 $s < -\\ln(1-\\theta)$；因为 $0 < 1 - \\theta < 1$，所以 $-\\ln(1-\\theta) > 0$，于是 $s = 0$ 稳稳落在收敛开区间内部，放心求任意阶导数！"
+        }
+      ]
+    },
+    {
+      "type": "formula",
+      "label": "矩母函数核心法则（ER Def 3.4.3 & W3 Slides 1）",
+      "title": "MGF 定义、求导取矩与免费自检点 m_X(0) = 1",
+      "latex": "m_X(s) = E[e^{sX}] = \\sum_{x \\in R_X} e^{sx} p_X(x), \\qquad m_X(0) = 1",
+      "latex2": "E[X] = m_X'(0), \\qquad E[X^2] = m_X''(0), \\qquad E[X^k] = \\left.\\frac{d^k}{ds^k} m_X(s)\\right|_{s=0}",
+      "warn": "两大高频手滑：① 求导对象是 **$s$** 不是 $x$；② 必须**先对 $s$ 求完导，最后一步再把 $s = 0$ 代进去**（千万别先代 $s=0$ 变成常数 $1$，求导全变 $0$！）。",
+      "memory": {
+        "tag": "MGF 求均值与方差",
+        "prompt": "已知矩母函数 $m_X(s) = E[e^{sX}]$，如何求出 $E[X]$、$E[X^2]$ 与 $\\operatorname{Var}(X)$？",
+        "answer": "$E[X] = m_X'(0)$，$E[X^2] = m_X''(0)$，$\\operatorname{Var}(X) = m_X''(0) - (m_X'(0))^2$（前提：$m_X(s)$ 在含 $0$ 开区间有限）",
+        "warn": "务必先求导、再代 $s=0$；算完立刻检验 $m_X(0) = 1$"
+      }
+    },
+    {
+      "type": "example",
+      "label": "例题 3（W3 课件 & Tut 1 Ex 3–4）· 用 MGF 一举算出 Binomial 与 Geometric 的均值方差",
+      "title": "亲手推导两大经典离散分布的 MGF，把复杂组合求和化作两行求导",
+      "stem": "① 设 $X \\sim \\text{Binomial}(n, \\theta)$，求出 $m_X(s)$，并用求导法严谨推出 $E[X] = n\\theta$ 与 $\\operatorname{Var}(X) = n\\theta(1-\\theta)$。\n② 设 $G \\sim \\text{Geometric}(\\theta)$（失败次数 $k \\ge 0$，$p_G(k) = (1-\\theta)^k \\theta$），求出 $m_G(s)$、收敛范围以及 $\\operatorname{Var}(G)$。",
+      "hint1": "第 ① 问把 $e^{sk} \\theta^k$ 合并成 $(\\theta e^s)^k$，立刻套用二项式定理 $(a + b)^n$ 合拢成一项！",
+      "hint2": "第 ② 问把 $e^{sk}(1-\\theta)^k$ 合并成公比 $r = (1-\\theta)e^s$，记 $q = 1 - \\theta$ 方便求二阶导。",
+      "answer": [
+        {
+          "b": "Part ①: Binomial(n, θ) MGF & moments",
+          "text": "By definition and the Binomial Theorem (valid for all $s \\in \\mathbb{R}$, since the sum is finite):\n$$\\begin{aligned} m_X(s) &= \\sum_{k=0}^{n} e^{sk} \\binom{n}{k} \\theta^k (1 - \\theta)^{n - k} \\\\ &= \\sum_{k=0}^{n} \\binom{n}{k} (\\theta e^s)^k (1 - \\theta)^{n - k} = (1 - \\theta + \\theta e^s)^n \\end{aligned}$$\nCheck: $m_X(0) = (1 - \\theta + \\theta)^n = 1$. Differentiating with respect to $s$:\n- $m_X'(s) = n(1 - \\theta + \\theta e^s)^{n-1} \\theta e^s \\implies E[X] = m_X'(0) = \\mathbf{n\\theta}$.\n- By product rule, $m_X''(s) = n(n-1)(1-\\theta+\\theta e^s)^{n-2}(\\theta e^s)^2 + n(1-\\theta+\\theta e^s)^{n-1}\\theta e^s$.\n- Plugging in $s = 0$: $E[X^2] = m_X''(0) = n(n-1)\\theta^2 + n\\theta$.\n- Therefore, $\\operatorname{Var}(X) = n(n-1)\\theta^2 + n\\theta - n^2\\theta^2 = n\\theta - n\\theta^2 = \\mathbf{n\\theta(1 - \\theta)}$."
+        },
+        {
+          "b": "Part ②: Geometric(θ) (k ≥ 0) MGF, domain & variance",
+          "text": "Let $q = 1 - \\theta \\in (0, 1)$. Then:\n$$m_G(s) = \\sum_{k=0}^{\\infty} e^{sk} q^k \\theta = \\theta \\sum_{k=0}^{\\infty} (q e^s)^k = \\mathbf{\\frac{\\theta}{1 - q e^s}}$$\nConvergence requires $q e^s < 1 \\iff s < -\\ln(1 - \\theta)$ (since $-\\ln(1-\\theta) > 0$, $s = 0$ lies strictly inside the open convergence domain!).\nDifferentiating $m_G(s) = \\theta(1 - q e^s)^{-1}$ twice (noting $1 - q = \\theta$):\n- First derivative (chain rule): $m_G'(s) = \\frac{\\theta q e^s}{(1 - q e^s)^2} \\implies E[G] = m_G'(0) = \\frac{\\theta q}{\\theta^2} = \\frac{1 - \\theta}{\\theta}$.\n- Second derivative (quotient rule on $\\frac{e^s}{(1 - q e^s)^2}$):\n  $$m_G''(s) = \\theta q \\cdot \\frac{e^s(1 - q e^s)^2 - e^s \\cdot 2(1 - q e^s)(-q e^s)}{(1 - q e^s)^4} = \\theta q e^s \\cdot \\frac{(1 - q e^s) + 2 q e^s}{(1 - q e^s)^3} = \\frac{\\theta q e^s (1 + q e^s)}{(1 - q e^s)^3}$$\n- Evaluating at $s = 0$: $E[G^2] = m_G''(0) = \\frac{\\theta q(1 + q)}{\\theta^3} = \\frac{q(1 + q)}{\\theta^2}$.\n- Therefore, $\\operatorname{Var}(G) = \\frac{q(1 + q) - q^2}{\\theta^2} = \\frac{q}{\\theta^2} = \\mathbf{\\frac{1 - \\theta}{\\theta^2}}$."
+        }
+      ],
+      "verify": "顺手记下 W3 Tut 1 Ex 4 的优雅彩蛋：对于第 7 周要详讲的 $\\text{Poisson}(\\lambda)$，利用指数泰勒级数 $\\sum_{k=0}^{\\infty} \\frac{u^k}{k!} = e^u$（取 $u = \\lambda e^s$）立刻得出 $m_X(s) = e^{-\\lambda}\\exp(\\lambda e^s) = \\exp(\\lambda(e^s - 1))$，求导即可验证 $E[X] = \\operatorname{Var}(X) = \\lambda$！"
+    },
+    {
+      "type": "table",
+      "label": "核心离散分布数字特征速查",
+      "title": "期中前牢记的 3 组离散均值、方差与 MGF",
+      "head": ["分布", "均值 E[X]", "方差 Var(X)", "矩母函数 m_X(s)"],
+      "rows": [
+        ["$\\text{Bernoulli}(\\theta)$", "$\\theta$", "$\\theta(1 - \\theta)$", "$1 - \\theta + \\theta e^s$"],
+        ["$\\text{Binomial}(n, \\theta)$", "$n\\theta$", "$n\\theta(1 - \\theta)$", "$(1 - \\theta + \\theta e^s)^n$"],
+        ["$\\text{Geometric}(\\theta)$（失败数 $k \\ge 0$）", "$\\frac{1 - \\theta}{\\theta}$", "$\\frac{1 - \\theta}{\\theta^2}$", "$\\frac{\\theta}{1 - (1 - \\theta)e^s}$"],
+        ["$\\text{Geometric}^*(\\theta)$（总试次 $k \\ge 1$）", "$\\frac{1}{\\theta}$", "$\\frac{1 - \\theta}{\\theta^2}$", "$\\frac{\\theta e^s}{1 - (1 - \\theta)e^s}$"]
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "03 · 批改找错",
+      "title": "批改一份 MGF 与无穷级数期望的期中草稿",
+      "paragraphs": [
+        {
+          "text": "下面草稿里藏着 **3 处考场高频失分错**，点击每一行揪出病根：",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "MATH 206 · Series & MGF Draft",
+      "docMeta": "级数收敛与矩母函数草稿 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "(a) For $P(X = k) = c / k^2$ ($k \\ge 1$), since $\\lim_{k \\to \\infty} k P(X = k) = \\lim_{k \\to \\infty} c/k = 0$, the series $E[X]$ must converge.",
+          "bug": {
+            "prompt": "第 1 行犯了微积分与概率论里最经典的逻辑谬误——错在哪？",
+            "opts": [
+              {
+                "text": "通项趋于 0 只是级数收敛的必要条件，不是充分条件！调和级数 ∑(1/k) 通项趋于 0 却发散到 +∞",
+                "ok": true,
+                "why": "非常扎实！这正是 W3 Tut 1 Ex 5 专门要敲打的误区——必须用积分比较法下界 $\\ln(N+1) \\to +\\infty$ 说明它发散。"
+              },
+              {
+                "text": "因为 k / k² 的极限应该是 1 而不是 0",
+                "ok": false,
+                "why": "$c/k$ 的极限确实是 $0$，错在误以为「通项趋于 $0$ 就一定收敛」。"
+              }
+            ],
+            "fix": "Although $c/k \\to 0$, the harmonic series $\\sum_{k=1}^{\\infty} 1/k$ diverges (by integral comparison $\\ge \\ln(N+1)$), so $E[X]$ does not exist.",
+            "note": "「通项趋于 0」绝不保证级数收敛，遇到 $1/k^p$ 记住 $p > 1$ 才收敛！"
+          }
+        },
+        {
+          "no": 2,
+          "code": "(b) Given $m_X(s) = (0.3 + 0.7 e^s)^5$, plug in $s = 0$ first: $m_X(0) = 1$, then differentiate to get $E[X] = (1)' = 0$.",
+          "bug": {
+            "prompt": "第 2 行算出一个正随机变量的均值是 $0$！顺序哪里搞反了？",
+            "opts": [
+              {
+                "text": "必须先对变量 s 求导得到 m_X'(s) = 5(0.3 + 0.7e^s)⁴ · 0.7e^s，最后再代入 s = 0 得到 E[X] = 3.5",
+                "ok": true,
+                "why": "牢牢记住动作顺序：「先求导，再代 0」！先代 $s=0$ 会把整条函数坍缩成常数 $1$。"
+              },
+              {
+                "text": "应该代入 s = 1 而不是 s = 0",
+                "ok": false,
+                "why": "代入点确实是 $s = 0$（这样 $e^0 = 1$ 才会消失），只是必须**求完导再代入**。"
+              }
+            ],
+            "fix": "Differentiate first: $m_X'(s) = 5(0.3 + 0.7 e^s)^4 (0.7 e^s)$, then evaluate at $s = 0$ to get $E[X] = 5 \\times 0.7 = 3.5$.",
+            "note": "其实一眼认出这是 $\\text{Binomial}(5, 0.7)$ 的 MGF，马上就知道 $E[X] = 5 \\times 0.7 = 3.5$！"
+          }
+        },
+        {
+          "no": 3,
+          "code": "(c) For $X \\sim \\text{Geometric}(\\theta)$ ($k \\ge 0$), $m_X(s) = \\frac{\\theta}{1 - (1 - \\theta)e^s}$ holds for every real number $s \\in \\mathbb{R}$.",
+          "bug": {
+            "prompt": "第 3 行说这个等比级数对「所有实数 $s$」都成立——漏了什么关键前提？",
+            "opts": [
+              {
+                "text": "等比级数 ∑((1-θ)e^s)^k 只有在公比 (1-θ)e^s < 1（即 s < -ln(1-θ)）时才收敛！s 太大时分母会变负、级数发散",
+                "ok": true,
+                "why": "极其严谨！当 $s \\ge -\\ln(1-\\theta)$ 时公比 $\\ge 1$，原级数发散到 $+\\infty$，不能再用封闭分式。"
+              },
+              {
+                "text": "只要 s > 0 级数就会发散",
+                "ok": false,
+                "why": "因为 $1 - \\theta < 1$，所以 $-\\ln(1-\\theta) > 0$，在 $(0, -\\ln(1-\\theta))$ 这段正区间内级数依然收敛，所以 $s=0$ 两侧都有收敛空间。"
+              }
+            ],
+            "fix": "The geometric series converges iff $(1-\\theta)e^s < 1$, i.e., for $s < -\\ln(1 - \\theta)$ (which contains an open neighborhood of $s = 0$).",
+            "note": "凡是从无穷等比级数推出来的 MGF，随手注明公比 $< 1$ 的收敛域，绝不丢严谨分。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的 3 条严谨结论",
+      "goldCode": "(a) By integral comparison, sum(1/k) >= ln(N+1) -> +infinity, so E[X] does not exist.\n(b) Differentiate wrt s FIRST: m_X'(s) = 3.5 e^s (0.3 + 0.7 e^s)^4, then plug s = 0 => E[X] = 3.5.\n(c) m_X(s) = theta / (1 - (1-theta)e^s) is valid for s < -ln(1 - theta)."
+    },
+    {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "检验连续 PDF/CDF、指数无记忆与正态标准化",
+      "label": "课后快检",
+      "title": "4 道级数期望与 MGF 快检",
       "items": [
         {
-          "q": "设 $X \\sim \\text{Uniform}(2, 7)$，写出其密度 $f_X(x)$，并求 $P(3 \\le X < 5)$ 与 $P(X = 4)$。",
-          "a": "$f_X(x) = \\frac{1}{5} I_{[2, 7]}(x)$；$P(3\\le X<5) = \\frac{5-3}{5} = \\mathbf{2/5}$；$P(X=4) = \\mathbf{0}$。"
+          "q": "设 $Y \\in \\mathbb{N}^*$ 满足 $p_Y(k) = q(1-q)^{k-1}$（$q \\in (0,1)$），计算 $E(4^{-Y})$（DKU 2025 秋 Final Q1 原题）。",
+          "a": "$E(4^{-Y}) = \\frac{q}{4} \\sum_{m=0}^{\\infty} \\left(\\frac{1-q}{4}\\right)^m$，因公比 $\\frac{1-q}{4} \\in (0, 1/4)$ 收敛，得 $\\frac{q}{4} \\cdot \\frac{1}{1 - (1-q)/4} = \\mathbf{\\frac{q}{3 + q}}$。"
         },
         {
-          "q": "连续随机变量密度 $f(x) = c x^2 I_{[0, 3]}(x)$，求常数 $c$ 与 $P(X \\le 1)$。",
-          "a": "$c \\int_0^3 x^2\\,dx = 9c = 1 \\implies c = \\mathbf{1/9}$；$P(X\\le 1) = \\frac{1}{9}\\cdot\\frac{1}{3} = \\mathbf{1/27}$。"
+          "q": "若某随机变量的矩母函数为 $m_X(s) = (0.4 + 0.6 e^s)^{10}$，不展开直接说出它服从什么分布，以及 $E[X]$ 和 $\\operatorname{Var}(X)$。",
+          "a": "对照标准 MGF，立刻认出 $X \\sim \\mathbf{\\text{Binomial}(10, 0.6)}$，$E[X] = 10 \\times 0.6 = \\mathbf{6}$，$\\operatorname{Var}(X) = 10 \\times 0.6 \\times 0.4 = \\mathbf{2.4}$。"
         },
         {
-          "q": "已知连续随机变量 CDF 为 $F_X(x) = (1 - e^{-2x}) I_{(0, +\\infty)}(x)$，求密度 $f_X(x)$ 并说出这是什么分布。",
-          "a": "求导得 $f_X(x) = 2e^{-2x} I_{(0, +\\infty)}(x)$，即 **$\\text{Exponential}(2)$**。"
+          "q": "已知离散随机变量的矩母函数为 $m_X(s) = 0.2 + 0.5 e^{2s} + 0.3 e^{-s}$，求 $E[X]$、$E[X^2]$ 和 $\\operatorname{Var}(X)$。",
+          "a": "先验算 $m_X(0) = 0.2+0.5+0.3 = 1$。$m_X'(s) = e^{2s} - 0.3e^{-s} \\implies E[X] = m_X'(0) = \\mathbf{0.7}$；$m_X''(s) = 2e^{2s} + 0.3e^{-s} \\implies E[X^2] = m_X''(0) = \\mathbf{2.3}$；$\\operatorname{Var}(X) = 2.3 - 0.49 = \\mathbf{1.81}$。"
         },
         {
-          "q": "某客服电话等待时间 $X \\sim \\text{Exp}(0.5)$（单位：分钟），求平均等待时间及 $P(X > 4)$。",
-          "a": "平均等待时间 $1/0.5 = \\mathbf{2}$ 分钟；$P(X > 4) = e^{-0.5\\times 4} = \\mathbf{e^{-2}} \\approx 0.1353$。"
-        },
-        {
-          "q": "承上题，已知顾客已经等了 3 分钟还没接通，求他总共等待时间超过 7 分钟的条件概率。",
-          "a": "无记忆性：$P(X > 7 \\mid X > 3) = P(X > 4) = \\mathbf{e^{-2}}$。"
-        },
-        {
-          "q": "已知 $X \\sim N(50, 9)$，求 $P(47 \\le X \\le 56)$（用 $\\Phi(1)\\approx 0.8413, \\Phi(2)\\approx 0.9772$）。",
-          "a": "$\\sigma = 3$，$P(-1 \\le Z \\le 2) = 0.9772 - (1 - 0.8413) = \\mathbf{0.8185}$。"
-        },
-        {
-          "q": "若 $Z \\sim N(0, 1)$，求 $P(|Z| > 1.96)$ 与 $P(Z < -1.645)$。",
-          "a": "$P(|Z|>1.96) = 1 - 0.95 = \\mathbf{0.05}$；$P(Z < -1.645) = 1 - \\Phi(1.645) = \\mathbf{0.05}$。"
-        },
-        {
-          "q": "如果 $X \\sim N(\\mu, \\sigma^2)$，那么 $Y = 2X + 5$ 服从什么正态分布？",
-          "a": "$Y \\sim \\mathbf{N(2\\mu + 5, \\ 4\\sigma^2)}$（方差乘系数平方 $2^2=4$！）。"
-        },
-        {
-          "q": "判断：$f(x) = 4 I_{[0, 0.25]}(x)$ 在区间内取值为 $4 > 1$，它是一个合法的概率密度函数吗？",
-          "a": "**完全合法**！非负且面积 $\\int_0^{0.25} 4\\,dx = 1$。"
-        },
-        {
-          "q": "已知连续随机变量 $X$ 满足 $f_X(x) = 3x^{-4} I_{[1, +\\infty)}(x)$，求 $P(X > 2)$。",
-          "a": "$\\int_2^{\\infty} 3x^{-4}\\,dx = [-x^{-3}]_2^{\\infty} = \\mathbf{1/8}$。"
+          "q": "若 $Y = X + 1$，试利用定义 $m_Y(s) = E[e^{s(X+1)}]$ 说明为什么总试次几何分布的 MGF 只比失败次数几何分布多乘一个 $e^s$。",
+          "a": "$m_Y(s) = E[e^{sX + s}] = E[e^s \\cdot e^{sX}] = e^s E[e^{sX}] = e^s m_X(s)$！一般线性变换 $aX + b$ 也有通用性质 $m_{aX+b}(s) = e^{bs} m_X(as)$。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 3.2 五条铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "连续密度 $f(x)$ 是黏土厚度（可大于 1），面积 $\\int_a^b f(x)\\,dx$ 才是概率；单点概率恒为 0，端点开闭无影响。",
-        "PDF 积分得 CDF，CDF 求导回 PDF；写完整 CDF 必须覆盖全体实数（左补 0、右补 1）。",
-        "指数分布 $\\text{Exp}(\\lambda)$：生存函数 $P(X>x)=e^{-\\lambda x}$，均值 $1/\\lambda$，独享连续无记忆性。",
-        "正态分布 $N(\\mu, \\sigma^2)$ 第二项是方差！标准化 $Z=(X-\\mu)/\\sigma$，背熟 $z=1, 1.645, 1.96, 2.576$ 锚点。",
-        "遇到对称绝对值密度善用偶函数倍增，算条件概率时公共归一化常数可直接约去。"
+        "离散分布的值域一旦无穷，期望未必有限：算等比期望 $E(c^{-Y})$ 必先验公比 $|r| < 1$，遇 $1/k^p$ 善用积分比较法判收敛。",
+        "矩母函数 $m_X(s) = E[e^{sX}]$ 是各阶矩的打包工具：永远先对 $s$ 求导再代 $s = 0$，并顺手检验 $m_X(0) = 1$ 与收敛开区间。",
+        "到此离散世界的主线圆满走完！下一节（§3.3）我们正式跨入连续随机变量：用「黏土密度曲线下的面积」取代离散砝码。"
       ]
     }
   ]

@@ -1,270 +1,237 @@
 {
   "meta": {
-    "title": "依概率收敛、弱大数定律（WLLN）与中心极限定理（CLT）",
-    "titleEn": "Convergence in Probability, WLLN & Central Limit Theorem",
-    "minutes": 95,
-    "dek": "对齐 Week 4 后半讲（ER §4.2–4.4）与期末高频大题：打通依概率收敛定义与反例、弱大数定律（WLLN）与 Monte Carlo 样本量设计，并用中心极限定理（CLT）攻克 DKU 真题必考的骰子判别、商店舍入误差与大样本正态近似。"
-  },
-  "formulaAnatomy": {
-    "insertAfterBlock": 4,
-    "label": "公式解剖 · 中心极限定理（CLT）标准化",
-    "heading": "把 CLT 标准化骨架拆成 4 个零件（点击看每个字母管什么）",
-    "sub": "不管单个 $X_k$ 长得多丑（抛硬币、掷骰子、指数等待或舍入误差），只要有限均值方差且 i.i.d.，凑出这 4 个零件的组合就逼近 $N(0, 1)$：",
-    "tokens": [
-      {
-        "type": "op",
-        "text": "("
-      },
-      {
-        "type": "part",
-        "id": "clt1",
-        "idx": 1,
-        "sem": "in",
-        "roleLabel": "输入",
-        "latex": "S_n",
-        "tag": "独立样本和",
-        "title": "总和 $S_n = X_1 + \\dots + X_n$",
-        "desc": "$n$ 个独立同分布随机变量之和（等价写成样本均值 $M_n = S_n / n$ 版本）。",
-        "ex": "例：10000 件商品的总舍入误差 $\\sum R_k$"
-      },
-      {
-        "type": "op",
-        "text": "−"
-      },
-      {
-        "type": "part",
-        "id": "clt2",
-        "idx": 2,
-        "sem": "op",
-        "roleLabel": "平移",
-        "latex": "n\\mu",
-        "tag": "扣去总均值",
-        "title": "中心平移项 $E[S_n] = n\\mu$",
-        "desc": "减去总期望把分布重心搬回原点 $0$，保证标准化后均值为 $0$。",
-        "ex": "均值版写成 $M_n - \\mu$"
-      },
-      {
-        "type": "op",
-        "text": ")"
-      },
-      {
-        "type": "op",
-        "latex": "\\div"
-      },
-      {
-        "type": "part",
-        "id": "clt3",
-        "idx": 3,
-        "sem": "op",
-        "roleLabel": "缩放",
-        "latex": "\\sigma\\sqrt{n}",
-        "tag": "除以总标准差",
-        "title": "尺度缩放项 $\\sqrt{\\operatorname{Var}(S_n)} = \\sigma\\sqrt{n}$",
-        "desc": "注意是 **$\\sqrt{n}$** 不是 $n$！除以总标准差使方差严格归一为 $1$。",
-        "ex": "均值版对应分母 $\\sigma / \\sqrt{n}$"
-      },
-      {
-        "type": "op",
-        "latex": "\\xrightarrow{d}"
-      },
-      {
-        "type": "part",
-        "id": "clt4",
-        "idx": 4,
-        "sem": "out",
-        "roleLabel": "结果",
-        "latex": "N(0, 1)",
-        "tag": "标准正态极限",
-        "title": "依分布收敛至标准正态 $Z \\sim N(0, 1)$",
-        "desc": "对任意实数 $x$，累积概率 $P(Z_n \\le x) \\to \\Phi(x)$，大样本概率全变成写 $\\Phi(\\cdot)$！",
-        "ex": "DKU 考试通常直接保留 $\\Phi(\\cdot)$ 精确表达"
-      }
-    ],
-    "peeks": [
-      {
-        "label": "样本均值版 CLT",
-        "kicker": "等价改写",
-        "title": "上下同除以 n 得样本均值版",
-        "latex": "Z_n = \\frac{M_n - \\mu}{\\sigma / \\sqrt{n}} = \\frac{\\sqrt{n}(M_n - \\mu)}{\\sigma} \\xrightarrow{d} N(0, 1)",
-        "desc": "题目给的是总和 $S_n$ 就用 $n\\mu, \\sigma\\sqrt{n}$；给的是平均数 $M_n$ 就用 $\\mu, \\sigma/\\sqrt{n}$，两者分子分母差一个因子 $n$ 完全等价！"
-      },
-      {
-        "label": "为什么叫依分布收敛",
-        "kicker": "与 WLLN 区别",
-        "title": "WLLN 缩成一点 vs CLT 放大看形状",
-        "latex": "M_n \\xrightarrow{P} \\mu \\quad\\text{vs}\\quad \\sqrt{n}(M_n - \\mu) \\xrightarrow{d} N(0, \\sigma^2)",
-        "desc": "WLLN 告诉你 $M_n$ 越缩越紧贴近常数 $\\mu$；CLT 拿放大镜把偏差放大 $\\sqrt{n}$ 倍，看清涨落的钟形轮廓！"
-      }
-    ]
+    "layout": "open",
+    "title": "Markov 与 Chebyshev 不等式：无分布假设下的尾部上界",
+    "titleEn": "Markov & Chebyshev Inequalities: Distribution-Free Tail Bounds",
+    "minutes": 26,
+    "drills": 4,
+    "dek": "承接 §4.1 的样本均值方差 σ²/n：当你根本不知道随机变量的完整分布、手里只有均值和方差这两个数字时，如何用 Markov 与 Chebyshev 两条不等式给出绝对严谨的尾部概率上界与样本量下界。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "**弱大数定律（WLLN）**保证「样本越多，样本均值 $M_n$ 越死死咬住真均值 $\\mu$」；**中心极限定理（CLT）**更进一步，把 $M_n - \\mu$ 的微小涨落放大 $\\sqrt{n}$ 倍，证明无论原始分布长啥样，它的误差轮廓最终都统一塌缩成标准正态钟形曲线！"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "严格掌握**依概率收敛 $X_n \\xrightarrow{P} Y$** 的 $\\varepsilon$-定义，并能检验经典反例（如 $E[X_n] \\to \\infty$ 但依然 $X_n \\xrightarrow{P} 0$）",
-        "两行用 Chebyshev + 夹逼定理证明弱大数定律（WLLN），并用它算清 Monte Carlo 估 $\\pi$ 或抛硬币的精确样本量下界",
-        "熟练套用中心极限定理（CLT）处理「总和 $S_n$」与「均值 $M_n$」两套标准化公式，写出严谨的 $\\Phi(\\cdot)$ 表达式",
-        "会处理离散整数严格不等式（如 $|S_N| > 200$ 拆成 $S_N \\le -201$ 与 $S_N > 200$）以及「公平 vs 偏心骰子」两类误判概率"
+      "type": "narrative",
+      "label": "01 · 为什么不知道完整分布，也能给极端事件画红线？",
+      "title": "如果全班平均分是 60 分（满分 100，无负分），考 90 分以上的人数比例能超过 2/3 吗？",
+      "paragraphs": [
+        {
+          "text": "上一节我们证明了：对独立同分布的样本均值 $M_n$，方差等于 $\\sigma^2 / n$。随着样本量 $n$ 越来越大，方差越来越贴近 $0$，直觉上 $M_n$ 应当紧紧围绕在真均值 $\\mu$ 周围。但真正在工程和考试里，我们需要回答一个定量的硬问题：**「我甚至不知道单个样本具体服从正态、均匀还是别的什么奇怪分布，只知道它的均值 $\\mu$ 和方差 $\\sigma^2$，能不能严格保证 $M_n$ 偏离 $\\mu$ 超过 $\\varepsilon$ 的概率不超过 $5\\%$？」**",
+          "glosses": []
+        },
+        {
+          "text": "先用一个生活常识把最底层的逻辑讲透。假设某次考试没有负分（成绩 $X \\ge 0$），你完全没看过成绩单长什么样，只听说**全班平均分是 $60$ 分**。现在有人吹牛说：「全班有 $80\\%$ 的同学都考了 $90$ 分以上！」你一秒就能拆穿他：哪怕剩下 $20\\%$ 的同学全都考 $0$ 分，光是这 $80\\%$ 考 $\\ge 90$ 分的人，就已经把全班平均分拽到了至少 $0.8 \\times 90 = 72$ 分，绝不可能把平均分压回 $60$ 分！所以，考 $\\ge 90$ 分的人数比例最多不超过 $60 / 90 = 2/3$。",
+          "glosses": []
+        },
+        {
+          "text": "把上面这句大白话翻译成数学符号，就是概率论里最朴素也最强大的第一道尾部防线——{{markov}}：对任意**非负**随机变量 $X \\ge 0$ 和任意正门槛 $a > 0$，都有 $P(X \\ge a) \\le \\frac{E[X]}{a}$。它不需要知道 $X$ 是离散还是连续，不需要任何钟形曲线假设，只需要「$X$ 非负」和「均值已知」这两条信息，就给出了一个放之四海而皆准的严格上界！",
+          "glosses": [
+            {
+              "key": "markov",
+              "inline": "Markov 不等式（Markov's Inequality）",
+              "label": "要求 X ≥ 0 与 a > 0 的最基础尾部上界",
+              "body": "数学形式为 $P(X \\ge a) \\le \\frac{E[X]}{a}$。它的成立前提是 $X$ 只取非负值（$X \\ge 0$，更一般地允许概率为 $0$ 的例外）——如果 $X$ 可以取很大的负数，那很多正的高分就能被巨大的负分拉低平均数，上面的直觉就失效了！"
+            }
+          ]
+        },
+        {
+          "text": "接着再往前迈一步：如果随机变量 $Y$ **可能取负值**，或者我们还知道它的方差 $\\sigma^2 = E[(Y - \\mu)^2]$（衡量它围绕均值 $\\mu$ 的发散程度），怎么办？把 **$(Y - \\mu)^2$** 当作一个新的非负随机变量塞进 Markov 不等式，门槛取成 $\\varepsilon^2$——立刻就诞生了大名鼎鼎的 {{chebyshev}}：$P(|Y - \\mu| \\ge \\varepsilon) \\le \\frac{\\operatorname{Var}(Y)}{\\varepsilon^2}$！特别把它套在样本均值 $M_n$ 上，因为 $\\operatorname{Var}(M_n) = \\sigma^2 / n$，就得到贯穿整门课的黄金上界：\n$$P(|M_n - \\mu| \\ge \\varepsilon) \\le \\frac{\\sigma^2}{n\\varepsilon^2}$$",
+          "glosses": [
+            {
+              "key": "chebyshev",
+              "inline": "Chebyshev 不等式（Chebyshev's Inequality）",
+              "label": "只靠均值 μ 与方差 σ² 控住双侧偏离概率",
+              "body": "不需要 $Y \\ge 0$，只需要 $Y$ 有有限均值 $\\mu$ 与有限方差 $\\sigma^2$。因为平方 $(Y - \\mu)^2$ 天然非负，且 $|Y - \\mu| \\ge \\varepsilon \\iff (Y - \\mu)^2 \\ge \\varepsilon^2$，所以 Chebyshev 本质上就是把 Markov 用在了「偏离均值的平方」上。"
+            }
+          ]
+        }
       ]
     },
     {
-      "type": "why",
-      "label": "两大极限定理的无缝接力",
-      "title": "从「知道会收敛到 $\\mu$」到「精准量化误差有多大」",
-      "text": "上一节我们用 Chebyshev 拿到了一条极其简洁的不等式：$P(|M_n - \\mu| \\ge \\varepsilon) \\le \\frac{\\sigma^2}{n\\varepsilon^2}$。只要让样本量 $n \\to \\infty$，右端稳稳掉向 $0$——这就是**弱大数定律（WLLN）**。\n\n但 Chebyshev 有个痛点：**太保守了！** 同样要保证抛硬币频率落在 $[0.49, 0.51]$ 的概率 $\\ge 95\\%$，Chebyshev 要你抛 **$50{,}000$ 次**，而用**中心极限定理（CLT）**只需要约 **$9{,}604$ 次**——样本成本直接砍掉 80%！为什么？因为 CLT 揭示了大样本之和的精细形状就是高斯钟形曲线。",
-      "sub": "提醒：Prof. Grange 考试题里常同时考这两套工具——题目写「give a precise bound / without approximation」用 **Chebyshev**，写「use the Central Limit Theorem / express in terms of $\\Phi$」用 **CLT**！"
+      "type": "proofSteps",
+      "label": "英文证明示范 · 4 步一气呵成证明 Markov 与 Chebyshev（ER §3.6）",
+      "title": "点击右侧依据标签，掌握 DKU 考试满分写法",
+      "problem": "(a) Let $X \\ge 0$ and $a > 0$. Prove Markov's inequality $P(X \\ge a) \\le E[X]/a$. (b) Let $Y$ have finite mean $\\mu$ and finite variance $\\sigma^2$. Deduce Chebyshev's inequality $P(|Y - \\mu| \\ge \\varepsilon) \\le \\sigma^2 / \\varepsilon^2$ for any $\\varepsilon > 0$.",
+      "steps": [
+        {
+          "step": "Step 1",
+          "text": "Define the scaled indicator random variable $Z = a\\,I_{[a, +\\infty)}(X)$ (which takes value $a$ if $X \\ge a$, and $0$ otherwise). Since $X \\ge 0$, we have $Z(\\omega) \\le X(\\omega)$ for every outcome $\\omega$.",
+          "tag": "pointwise bound (uses X ≥ 0)",
+          "key": "pw",
+          "note": "验证逐点不等式：若 $X(\\omega) \\ge a$，则 $Z(\\omega) = a \\le X(\\omega)$；若 $0 \\le X(\\omega) < a$，则 $Z(\\omega) = 0 \\le X(\\omega)$。这里关键用到了 $X \\ge 0$！"
+        },
+        {
+          "step": "Step 2",
+          "text": "By monotonicity of expectation, $E[Z] \\le E[X]$. Because $E[I_{[a,+\\infty)}(X)] = P(X \\ge a)$, we obtain $a\\,P(X \\ge a) \\le E[X]$.",
+          "tag": "by monotonicity of expectation",
+          "key": "mono",
+          "note": "期望单调性：只要逐点有 $Z \\le X$，两边取期望必有 $E[Z] \\le E[X]$。"
+        },
+        {
+          "step": "Step 3",
+          "text": "Dividing both sides by $a > 0$ yields Markov's inequality: $P(X \\ge a) \\le \\dfrac{E[X]}{a}$.",
+          "tag": "divide by a > 0",
+          "key": "div",
+          "note": "务必标明 $a > 0$，保证除以 $a$ 时不等号方向不变。"
+        },
+        {
+          "step": "Step 4",
+          "text": "Now set $X = (Y - \\mu)^2 \\ge 0$ and $a = \\varepsilon^2 > 0$. Because $\\{|Y - \\mu| \\ge \\varepsilon\\} = \\{(Y - \\mu)^2 \\ge \\varepsilon^2\\}$, applying Markov's inequality gives $P(|Y - \\mu| \\ge \\varepsilon) \\le \\dfrac{E[(Y - \\mu)^2]}{\\varepsilon^2} = \\dfrac{\\operatorname{Var}(Y)}{\\varepsilon^2}$.",
+          "tag": "apply Markov to (Y − μ)²",
+          "key": "cheb",
+          "note": "短短一行就由 Markov 推出了 Chebyshev，考场上两定理常绑定一起出证明题。"
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 考场实战最常翻车的三个变形",
+      "title": "单侧事件怎么套双侧公式？括号里不是真均值 μ 怎么办？求下界怎么反着来？",
+      "paragraphs": [
+        {
+          "text": "很多同学背熟了 Chebyshev 公式，一拿到 DKU 期中或期末真题还是卡壳，原因几乎全集中在这三个变形动作上。我们提前把它们一个个拆透：",
+          "glosses": []
+        },
+        {
+          "text": "**变形一：单侧事件套双侧 Chebyshev（包含关系）**。Chebyshev 左边带绝对值 $|Y - \\mu| \\ge \\varepsilon$，管的是左右两侧；如果题目只问单侧，比如 $P(M_N \\ge \\mu + \\varepsilon)$，怎么办？因为「向右偏离至少 $\\varepsilon$」只是「向任意方向偏离至少 $\\varepsilon$」的子集，即 $\\{M_N - \\mu \\ge \\varepsilon\\} \\subseteq \\{|M_N - \\mu| \\ge \\varepsilon\\}$，由概率单调性立刻有：\n$$P(M_N - \\mu \\ge \\varepsilon) \\le P(|M_N - \\mu| \\ge \\varepsilon) \\le \\frac{\\sigma^2}{N\\varepsilon^2}$$\n考试时务必把这一句包含关系明明白白写出来，阅卷老师一看就给满分。",
+          "glosses": []
+        },
+        {
+          "text": "**变形二：中心没对齐真实均值 $\\mu$（Fall 2025 Midterm W6 经典陷阱！）**。假如真均值是 $\\mu = 2/3$，题目故意问你 $P(M_N - \\frac{9}{10} \\ge \\frac{1}{100})$，千万别顺手把 $\\varepsilon = \\frac{1}{100}$ 塞进分母！你必须先把左边的常数改写成真实均值 $\\mu$：两边同时加上 $\\frac{9}{10} - \\frac{2}{3}$，把事件等价重写成 $M_N - \\frac{2}{3} \\ge \\frac{1}{100} + \\frac{9}{10} - \\frac{2}{3} = \\frac{73}{300}$，这时的 $\\frac{73}{300}$ 才是真正相对均值 $\\mu$ 的偏移量 $\\varepsilon$！",
+          "glosses": []
+        },
+        {
+          "text": "**变形三：求「落在安全区内的下界」（补集反转）**。Chebyshev 天然给出的是「跑出安全区的上界」。如果题目要求保证 $P(|M_N - \\mu| < \\varepsilon) \\ge 0.95$，只需要取补集：$P(|M_N - \\mu| < \\varepsilon) = 1 - P(|M_N - \\mu| \\ge \\varepsilon) \\ge 1 - \\frac{\\sigma^2}{N\\varepsilon^2}$。令 $1 - \\frac{\\sigma^2}{N\\varepsilon^2} \\ge 0.95$（等价于 $\\frac{\\sigma^2}{N\\varepsilon^2} \\le 0.05$）反解最小整数 $N$ 即可——切记如果是**严格大于** $> 0.99$，解出 $N > 100$ 后最小整数必须是 **$101$** 而不是 $100$！",
+          "glosses": []
+        }
+      ]
     },
     {
       "type": "formula",
-      "label": "核心定义与定理 · 依概率收敛与 WLLN（ER §4.2）",
-      "title": "随机变量序列如何收敛？两行证明弱大数定律",
-      "latex": "X_n \\xrightarrow{P} Y \\iff \\forall \\varepsilon > 0, \\; \\lim_{n\\to\\infty} P(|X_n - Y| \\ge \\varepsilon) = 0",
-      "latex2": "\\begin{gathered} \\text{弱大数定律（WLLN）：} X_1,\\dots,X_n \\text{ i.i.d. } (\\mu, \\sigma^2 < \\infty) \\\\ 0 \\le P(|M_n - \\mu| \\ge \\varepsilon) \\le \\frac{\\sigma^2}{n\\varepsilon^2} \\xrightarrow{n\\to\\infty} 0 \\implies M_n \\xrightarrow{P} \\mu \\end{gathered}",
-      "warn": "超级概念防呆：**依概率收敛 $\\neq$ 期望收敛！** 一个变量可以有极其罕见（概率 $1/n$）但极其巨大的跳变（值 $\\pi n^2$），导致 $E[X_n] = \\pi n \\to \\infty$，但它依然严格满足 $X_n \\xrightarrow{P} 0$！（见例题 1，2025 春 Final Q11 原题！）",
+      "label": "核心公式 · Markov 与 Chebyshev 不等式（ER §3.6）",
+      "title": "无需知道分布细节的两条严格尾部上界",
+      "latex": "\\begin{gathered} \\text{Markov（} X \\ge 0, \\; a > 0 \\text{）：} \\; P(X \\ge a) \\le \\frac{E[X]}{a} \\\\ \\text{Chebyshev（} \\varepsilon > 0 \\text{）：} \\; P(|Y - \\mu| \\ge \\varepsilon) \\le \\frac{\\operatorname{Var}(Y)}{\\varepsilon^2} \\end{gathered}",
+      "latex2": "\\text{样本均值版：} \\; P(|M_n - \\mu| \\ge \\varepsilon) \\le \\frac{\\sigma^2}{n\\varepsilon^2}, \\qquad P(|M_n - \\mu| < \\varepsilon) \\ge 1 - \\frac{\\sigma^2}{n\\varepsilon^2}",
+      "warn": "三个必须先核对的前提：① 用 Markov 前一定先确认 $X \\ge 0$；② 用 Chebyshev 前一定先把事件中心平移对齐到真实均值 $\\mu$；③ 当 $a \\le E[X]$ 时 Markov 给出的上界 $\\ge 1$（数学上没错但毫无用处），只有 $a > E[X]$ 时才有效。",
       "memory": {
-        "tag": "依概率收敛与 WLLN 证明",
-        "prompt": "写出依概率收敛 $X_n \\xrightarrow{P} Y$ 的严格定义，并用 Chebyshev 不等式两行证明 WLLN。",
-        "answer": "$\\forall\\varepsilon>0,\\ \\lim_{n\\to\\infty} P(|X_n-Y|\\ge\\varepsilon)=0$；对 $M_n$ 用 Chebyshev 得 $0\\le P(|M_n-\\mu|\\ge\\varepsilon)\\le \\sigma^2/(n\\varepsilon^2)\\to 0$，由夹逼定理即证 $M_n\\xrightarrow{P}\\mu$",
-        "warn": "别忘了写左边下界 $0 \\le$ 以严谨调用夹逼定理（Squeeze Theorem）"
-      }
-    },
-    {
-      "type": "formula",
-      "label": "概率论皇冠 · 中心极限定理 CLT（ER §4.4）",
-      "title": "标准化和与标准化均值依分布收敛于标准正态 $N(0, 1)$",
-      "latex": "Z_n = \\frac{S_n - n\\mu}{\\sigma\\sqrt{n}} = \\frac{\\sqrt{n}(M_n - \\mu)}{\\sigma}",
-      "latex2": "\\forall x \\in \\mathbb{R}, \\; \\lim_{n\\to\\infty} P(Z_n \\le x) = \\Phi(x) = \\int_{-\\infty}^{x} \\frac{1}{\\sqrt{2\\pi}} e^{-t^2/2}\\,dt",
-      "text": "在 Week 4 课件中，Prof. Grange 用矩母函数（MGF）展现了 CLT 的核心魔法：对标准化后的单步变量 $Y_1 = (X_1-\\mu)/\\sigma$，展开 $m_{Z_n}(s) = \\left[m_{Y_1}(s/\\sqrt{n})\\right]^n = \\left(1 + \\frac{s^2}{2n} + o(1/n)\\right)^n \\xrightarrow{n\\to\\infty} e^{s^2/2}$（其中 $o(1/n)$ 表示比 $1/n$ 更快趋于 $0$ 的高阶无穷小），而 $e^{s^2/2}$ 正是标准正态 $N(0, 1)$ 的 MGF！",
-      "warn": "考场两大注意：① 务必检查分母是 **$\\sigma\\sqrt{n}$** 而不是 $\\sigma^2\\sqrt{n}$ 或 $\\sigma n$；② DKU 考试通常**直接保留 $\\Phi(\\cdot)$**（如 $1 - \\Phi(\\sqrt{2})$），不要乱估算小数，但务必把分式化到最简！",
-      "memory": {
-        "tag": "中心极限定理 CLT 标准形式",
-        "prompt": "写出 i.i.d. 随机变量和 $S_n$ 与样本均值 $M_n$ 的 CLT 标准化公式及极限分布。",
-        "answer": "$Z_n = \\frac{S_n - n\\mu}{\\sigma\\sqrt{n}} = \\frac{\\sqrt{n}(M_n - \\mu)}{\\sigma} \\xrightarrow{d} N(0, 1)$，即 $\\lim_{n\\to\\infty} P(Z_n\\le x) = \\Phi(x)$",
-        "warn": "分母一定是标准差 $\\sigma$（方差开根号！）乘以 $\\sqrt{n}$"
+        "tag": "Markov 与 Chebyshev 样本均值不等式",
+        "prompt": "写出 Markov 不等式（含前提）、Chebyshev 不等式，以及单侧事件 $P(M_n \\ge \\mu + \\varepsilon)$ 如何套用 Chebyshev。",
+        "answer": "Markov（$X\\ge 0, a>0$）：$P(X\\ge a)\\le E[X]/a$；Chebyshev：$P(|Y-\\mu|\\ge\\varepsilon)\\le \\operatorname{Var}(Y)/\\varepsilon^2$；单侧先写包含关系 $\\{M_n-\\mu\\ge\\varepsilon\\}\\subseteq\\{|M_n-\\mu|\\ge\\varepsilon\\}$，故上界仍为 $\\sigma^2/(n\\varepsilon^2)$",
+        "warn": "括号里减的一定是真实均值 $\\mu$，绝不能把题目里随便给的常数当 $\\mu$"
       }
     },
     {
       "type": "example",
-      "label": "例题 1（DKU 2025 春 Final Q11 原味）· 检验依概率收敛（罕见爆炸反例）",
-      "stem": "对每个正整数 $n \\ge 1$，定义离散随机变量 $X_n$：以概率 $1/n$ 取值 $\\pi n^2$，以概率 $1 - 1/n$ 取值 $0$。① 计算 $E[X_n]$ 并求其极限；② 判断序列 $(X_n)$ 是否依概率收敛？若是，求出极限并严谨证明。",
+      "label": "例题 1（DKU 2025 春 Midterm W6 Q4 原味）· 咖啡店排队等待时间的样本量反推",
+      "stem": "你每天早上买咖啡的等待时间 $J_1, \\dots, J_N$ 相互独立且服从 $\\text{Exponential}(\\lambda)$，平均等待时间为 $60$ 秒（即 $1/\\lambda = 60\\text{ s}$）。记 $N$ 天总等待时间为 $C_N = \\sum_{k=1}^N J_k$。求一个明确的整数 $N$，严格保证平均等待时间超过 $70$ 秒的概率 $P(C_N / N \\ge 70) \\le 0.1$。",
       "answer": [
-        { "b": "① 计算期望（看它如何发散）：", "text": "$$E[X_n] = \\pi n^2 \\cdot \\frac{1}{n} + 0 \\cdot \\left(1 - \\frac{1}{n}\\right) = \\pi n \\xrightarrow{n\\to\\infty} +\\infty$$" },
-        { "b": "② 按定义检验 $X_n \\xrightarrow{P} 0$（别被 $E[X_n]\\to\\infty$ 吓住！）：", "text": "任取固定 $\\varepsilon > 0$。当 $n$ 足够大时满足 $\\pi n^2 \\ge \\varepsilon$，此时事件 $\\{|X_n - 0| \\ge \\varepsilon\\}$ 恰好只包含 $\\{X_n = \\pi n^2\\}$（即概率 $\\le 1/n$）：$$0 \\le P(|X_n - 0| \\ge \\varepsilon) \\le \\frac{1}{n} \\xrightarrow{n\\to\\infty} 0$$" },
-        { "b": "结论：", "text": "由夹逼定理，$\\lim_{n\\to\\infty} P(|X_n - 0| \\ge \\varepsilon) = 0$ 对任意 $\\varepsilon > 0$ 成立，故 **$X_n \\xrightarrow{P} 0$**！" }
+        {
+          "b": "第一步：算出单天及 $N$ 天平均等待时间的均值与方差：",
+          "text": "回忆 §3.5 对 $\\text{Exp}(\\lambda)$ 推出的结果（考试若需自证，可做换元 $u = \\lambda x$ 配合分部积分写出）：$$E[J_1] = \\frac{1}{\\lambda} = 60\\text{ s}, \\qquad \\operatorname{Var}(J_1) = \\frac{1}{\\lambda^2} = 3600\\text{ s}^2$$\n记样本均值 $M_N = C_N / N$。由期望线性性与独立方差可加性：$$E[M_N] = 60, \\qquad \\operatorname{Var}(M_N) = \\frac{\\operatorname{Var}(J_1)}{N} = \\frac{3600}{N}$$"
+        },
+        {
+          "b": "第二步：写清单侧包含关系，对齐真实均值 60 后套 Chebyshev：",
+          "text": "偏移量 $\\varepsilon = 70 - 60 = 10$。因为 $\\{M_N \\ge 70\\} = \\{M_N - 60 \\ge 10\\} \\subseteq \\{|M_N - 60| \\ge 10\\}$，由概率单调性与 Chebyshev 不等式：$$P(M_N \\ge 70) \\le P(|M_N - 60| \\ge 10) \\le \\frac{\\operatorname{Var}(M_N)}{10^2} = \\frac{3600}{100 N} = \\frac{36}{N}$$"
+        },
+        {
+          "b": "第三步：令上界 $\\le 0.1$ 解出最小整数 $N$：",
+          "text": "$$\\frac{36}{N} \\le 0.1 \\iff N \\ge \\mathbf{360}$$\n因此只需取 $N = 360$（或任意满足 $N \\ge 360$ 的整数），即可在零近似误差下严格保证 $P(C_N / N \\ge 70) \\le 0.1$。"
+        }
       ],
-      "verify": "这题直击本质：依概率收敛只看「偏离 0 的概率总面积趋不趋于 0」，不在乎那块极窄的尾巴尖端跳得有多高！"
+      "verify": "顺手做量纲自检：$\\operatorname{Var}(J_1)$ 单位是 $\\text{s}^2$，$\\varepsilon^2 = (10\\text{ s})^2$ 单位也是 $\\text{s}^2$，相除后 $36/N$ 无量纲，完全正确！"
     },
     {
       "type": "example",
-      "label": "例题 2（DKU 2025 春 Final Q8 & 2025 秋 Final Q7 原味）· 精确样本量下界（Chebyshev vs 消参数技巧）",
-      "stem": "①（Final 春 Q8）连续独立抛一枚均匀硬币 $n$ 次，记正面次数为 $S_n$。求一个明确的整数下界 $n$，严格保证 $P(0.49 \\le S_n/n \\le 0.51) \\ge 0.95$；②（Final 秋 Q7）设 $W_1, \\dots, W_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Exp}(4)$，求明确的 $n$ 使 $P(W_1 + \\dots + W_n < n/2) > 0.99$。",
+      "label": "例题 2（DKU 2025 秋 Midterm W6 Q2 原味）· 中心未对齐陷阱与 Chebyshev 上界",
+      "stem": "设 $X_1, \\dots, X_N$ 独立同分布，概率密度为 $g(x) = 2x\\,I_{[0, 1]}(x)$，记样本均值 $M_N = \\frac{1}{N}\\sum_{k=1}^N X_k$。① 求 $E[M_N]$ 与 $\\operatorname{Var}(M_N)$；② 用 Chebyshev 不等式给出 $P\\!\\left(M_N - \\frac{9}{10} \\ge \\frac{1}{100}\\right)$ 的一个显式上界（用 $N$ 表示）。",
       "answer": [
-        { "b": "解 ①（均匀硬币 Bernoulli(0.5)，$\\mu=0.5, \\sigma^2=1/4$）：", "text": "取对立事件并套样本均值 Chebyshev（$\\varepsilon = 0.01$）：$$P\\!\\left(\\left|\\frac{S_n}{n} - 0.5\\right| > 0.01\\right) \\le P\\!\\left(\\left|\\frac{S_n}{n} - 0.5\\right| \\ge 0.01\\right) \\le \\frac{1/4}{n \\cdot (0.01)^2} = \\frac{2500}{n}$$ 要让原事件概率 $\\ge 0.95$，只需对立上界 $\\le 0.05$：$$\\frac{2500}{n} \\le 0.05 \\iff n \\ge \\mathbf{50{,}000}$$" },
-        { "b": "解 ②（$\\text{Exp}(4)$ 的 $\\mu = 1/4, \\sigma^2 = 1/16$）：", "text": "事件 $\\{S_n < n/2\\} = \\{M_n < 1/2\\}$ 的补集是 $\\{M_n - 1/4 \\ge 1/4\\} \\subseteq \\{|M_n - 1/4| \\ge 1/4\\}$。套 Chebyshev（$\\varepsilon = 1/4$）：$$P(M_n \\ge 1/2) \\le \\frac{1/16}{n \\cdot (1/4)^2} = \\frac{1}{n}$$ 于是 $P(S_n < n/2) \\ge 1 - \\frac{1}{n}$。令 $1 - \\frac{1}{n} > 0.99 \\iff \\frac{1}{n} < 0.01 \\iff n > 100$，故取 **$n = 101$**（或任意 $n \\ge 101$）！" },
-        { "b": "拓展神技（Monte Carlo 估 $\\pi$ 消未知方差）：", "text": "如果未知成功率 $p$（如落入单位圆概率 $p = \\pi/4$），因为函数 $p(1-p)$ 在 $[0, 1]$ 上的最大值恒为 **$1/4$**（在 $p=1/2$ 取到），用 $\\sigma^2 = p(1-p) \\le 1/4$ 就能直接消掉未知数给出无参数样本量！" }
+        {
+          "b": "① 先积分算单样本均值和方差，再推 $M_N$：",
+          "text": "- $E[X_1] = \\int_0^1 x \\cdot 2x\\,dx = \\left[\\frac{2}{3}x^3\\right]_0^1 = \\frac{2}{3} \\implies E[M_N] = \\mathbf{\\frac{2}{3}}$；\n- $E[X_1^2] = \\int_0^1 x^2 \\cdot 2x\\,dx = \\left[\\frac{1}{2}x^4\\right]_0^1 = \\frac{1}{2}$；\n- $\\operatorname{Var}(X_1) = \\frac{1}{2} - \\left(\\frac{2}{3}\\right)^2 = \\frac{9 - 8}{18} = \\frac{1}{18} \\implies \\operatorname{Var}(M_N) = \\mathbf{\\frac{1}{18N}}$。"
+        },
+        {
+          "b": "② 拆雷关键一步：把 $9/10$ 换成真实均值 $2/3$！",
+          "text": "切忌把 $\\varepsilon = 1/100$ 直接代进 Chebyshev，因为 $9/10 \\neq E[M_N]$！先把不等式等价改写成相对真均值 $2/3$ 的偏离：$$M_N - \\frac{9}{10} \\ge \\frac{1}{100} \\iff M_N - \\frac{2}{3} \\ge \\frac{1}{100} + \\frac{9}{10} - \\frac{2}{3} = \\frac{3 + 270 - 200}{300} = \\frac{73}{300}$$"
+        },
+        {
+          "b": "③ 写包含关系并套 Chebyshev 化简分数：",
+          "text": "由 $\\left\\{M_N - \\frac{2}{3} \\ge \\frac{73}{300}\\right\\} \\subseteq \\left\\{\\left|M_N - \\frac{2}{3}\\right| \\ge \\frac{73}{300}\\right\\}$ 得：$$\\begin{aligned} P\\!\\left(M_N - \\frac{9}{10} \\ge \\frac{1}{100}\\right) &\\le \\frac{1/(18N)}{(73/300)^2} = \\frac{90000}{18 \\cdot 73^2 N} \\\\ &= \\mathbf{\\frac{5000}{5329 N}} \\end{aligned}$$"
+        }
       ],
-      "verify": "对比：第②题因为是严格不等号 $> 0.99$，所以 $n = 100$ 只保证 $\\ge 0.99$，必须取 $n = 101$ 才严格 $> 0.99$！"
+      "verify": "算术验算：$90000 / 18 = 5000$，$73^2 = (70+3)^2 = 4900 + 420 + 9 = 5329$，且分子分母互质，无懈可击。"
     },
     {
       "type": "example",
-      "label": "例题 3（DKU 2025 秋 Final Q8 原味）· 商店 5 美分舍入误差的 CLT 精确列式",
-      "stem": "某商店卖出 $N = 10{,}000$ 件商品，每件标价末尾分位独立且均匀分布于 $\\{0, 1, \\dots, 9\\}$ 美分，结账时自动四舍五入到最近的 $5$ 美分倍数，因此单件舍入误差 $R_k$ 均匀取值于 $\\{-2, -1, 0, 1, 2\\}$（美分）。用中心极限定理（CLT）近似计算「总舍入误差的绝对值严格大于 $2$ 美元（即 $200$ 美分）」的概率，用 $\\Phi(\\cdot)$ 表示。",
+      "label": "例题 3（DKU 2025 秋 Final Q7 原味）· 补集反转与严格不等号样本量",
+      "stem": "设 $W_1, \\dots, W_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Exponential}(4)$。求一个明确的整数 $n$，严格保证 $P(W_1 + \\dots + W_n < n / 2) > 0.99$。",
       "answer": [
-        { "b": "第一步：算出单件误差 $R_k$ 的均值与方差：", "text": "由对称性 $\\mu = E[R_k] = 0$。方差：$$\\sigma^2 = E[R_k^2] = \\frac{(-2)^2 + (-1)^2 + 0^2 + 1^2 + 2^2}{5} = \\frac{10}{5} = 2 \\implies \\sigma = \\sqrt{2}$$ 故总和 $S_N = \\sum_{k=1}^{10000} R_k$ 的总标准差为 $\\sigma\\sqrt{N} = \\sqrt{2} \\times 100 = 100\\sqrt{2}$。" },
-        { "b": "第二步：注意离散整数的严格不等式边界！", "text": "因为 $S_N$ 只能取整数美分，事件 $\\{|S_N| > 200\\}$ 拆成互斥两尾：$$\\{|S_N| > 200\\} = \\{S_N \\le -201\\} \\cup \\{S_N > 200\\}$$ 故 $P(|S_N| > 200) = P(S_N \\le -201) + 1 - P(S_N \\le 200)$。" },
-        { "b": "第三步：标准化并套 CLT 得最终 $\\Phi$ 表达：", "text": "$$\\begin{aligned} P(|S_N| > 200) &\\approx \\Phi\\!\\left(\\frac{-201}{100\\sqrt{2}}\\right) + 1 - \\Phi\\!\\left(\\frac{200}{100\\sqrt{2}}\\right) \\\\ &= \\mathbf{\\Phi\\!\\left(-\\frac{2.01}{\\sqrt{2}}\\right) + 1 - \\Phi(\\sqrt{2})} \\approx 0.156 \\end{aligned}$$" }
+        {
+          "b": "① 将总和事件改写为样本均值事件，算出单步均值与方差：",
+          "text": "事件 $\\{W_1 + \\dots + W_n < n/2\\}$ 等价于样本均值事件 $\\{M_n < 1/2\\}$。对 $\\text{Exp}(4)$，$\\mu = \\frac{1}{4}$，$\\sigma^2 = \\frac{1}{16}$，故 $E[M_n] = \\frac{1}{4}$，$\\operatorname{Var}(M_n) = \\frac{1}{16n}$。"
+        },
+        {
+          "b": "② 取补集对齐均值，用 Chebyshev 控住坏事件上界：",
+          "text": "好事件 $\\{M_n < 1/2\\}$ 的补集是 $\\{M_n \\ge 1/2\\} = \\{M_n - \\frac{1}{4} \\ge \\frac{1}{4}\\} \\subseteq \\{|M_n - \\frac{1}{4}| \\ge \\frac{1}{4}\\}$。套 Chebyshev（$\\varepsilon = 1/4$）：$$P(M_n \\ge 1/2) \\le \\frac{1/(16n)}{(1/4)^2} = \\frac{1}{n}$$"
+        },
+        {
+          "b": "③ 反转回好事件并留意严格不等号 $> 0.99$：",
+          "text": "由补集法则，$P(M_n < 1/2) = 1 - P(M_n \\ge 1/2) \\ge 1 - \\frac{1}{n}$。要严格保证该概率 $> 0.99$，只需令下界满足：$$1 - \\frac{1}{n} > 0.99 \\iff \\frac{1}{n} < 0.01 \\iff n > 100$$\n故最小合格整数为 **$n = 101$**（注意 $n = 100$ 只保证 $\\ge 0.99$，不能保证严格大于！）。"
+        }
       ],
-      "verify": "高分细节：因为 $S_N$ 是整数，$S_N < -200$ 等价于 $S_N \\le -201$，写成 $-2.01/\\sqrt{2}$ 与 Prof. Grange 标答分毫不差！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（Week 4 习题课 Ex 2 · 提前衔接假设检验）· 公平骰子 vs 偏心骰子的两类错判率",
-      "stem": "手里有一颗骰子，不知它是公平的（掷出 `6` 概率 $p_F = 1/6$）还是偏心的（掷出 `6` 概率 $p_B = 1/5$）。你决定独立掷 $N = 1000$ 次，记出现 `6` 的总次数为 $S_N$，并制定判别规则：若 $S_N \\ge 184$ 则判它为偏心，否则判为公平。用 CLT 计算：① 真公平却误判为偏心的概率；② 真偏心却误判为公平的概率。",
-      "answer": [
-        { "b": "① 若真为公平骰子（$p_F = 1/6$）：", "text": "单次 $\\mu_F = 1/6$，$\\sigma_F^2 = \\frac{1}{6}\\cdot\\frac{5}{6} = \\frac{5}{36}$，故总均值 $1000/6 \\approx 166.67$，总标准差 $\\sqrt{1000 \\times 5/36} \\approx 11.785$。误判事件为 $S_N \\ge 184 \\iff S_N > 183$：$$P_F(S_N > 183) \\approx 1 - \\Phi\\!\\left(\\frac{183 - 1000/6}{\\sqrt{5000/36}}\\right) \\approx 1 - \\Phi(1.39) \\approx \\mathbf{8.2\\%}$$" },
-        { "b": "② 若真为偏心骰子（$p_B = 1/5$）：", "text": "单次 $\\mu_B = 1/5$，$\\sigma_B^2 = \\frac{1}{5}\\cdot\\frac{4}{5} = \\frac{4}{25}$，总均值 $200$，总标准差 $\\sqrt{1000 \\times 4/25} = \\sqrt{160} \\approx 12.649$。误判事件为 $S_N \\le 183$：$$P_B(S_N \\le 183) \\approx \\Phi\\!\\left(\\frac{183 - 200}{\\sqrt{160}}\\right) \\approx \\Phi(-1.34) \\approx \\mathbf{9.0\\%}$$" },
-        { "b": "统计思维彩蛋：", "text": "你刚刚亲手算出的两个错误概率，正是下周统计假设检验里的**第一类错误（假阳性 $\\alpha$）**与**第二类错误（假阴性 $\\beta$）**！想同时把两种错判率压到 $1\\%$ 以下，只需增大投掷次数 $N$！" }
-      ],
-      "verify": "为什么门槛选 184？因为它大致卡在两个分布均值 $166.7$ 与 $200$ 的正中间，让两边错判率势均力敌！"
+      "verify": "同款母题在 W4 习题课里是 $\\text{Exp}(3)$（$\\mu=1/3, \\sigma^2=1/9$）配合事件 $P(M_n < 1/2) > 0.999$（此时 $\\varepsilon = 1/6$），算得 $1 - 4/n > 0.999 \\implies n > 4000$（取 $n = 4001$），套路完全一致。"
     },
     {
       "type": "pitlist",
-      "label": "Week 4.2 高频失分坑",
-      "title": "WLLN 与 CLT 最容易踩的 4 个雷区",
+      "label": "本节常见易错点",
+      "title": "套用 Markov 与 Chebyshev 时最常见的 4 种失分",
       "items": [
         {
-          "title": "算 CLT 时把分母 $\\sigma\\sqrt{n}$ 错写成 $\\sigma^2\\sqrt{n}$ 或 $\\sigma n$",
-          "text": "第一秒把单变量方差开根号拿到 $\\sigma$，总和版分母是 $\\sigma\\sqrt{n}$，样本均值版分母是 $\\sigma / \\sqrt{n}$！"
+          "title": "对可能取负数的随机变量直接用 Markov 不等式",
+          "text": "例如均值是 $0$ 的正态变量 $Z$，绝不能套 Markov；只要有负值风险，优先换用 Chebyshev 或先做非负变换。"
         },
         {
-          "title": "分不清题目该用 Chebyshev 还是 CLT",
-          "text": "要求「严格确定上界 / exact bound」→ 用 **Chebyshev**；要求「大样本近似 / express in terms of $\\Phi$」→ 用 **CLT**。"
+          "title": "算单侧概率时忘记交代包含关系，或误把上界除以 2",
+          "text": "除非已知分布对称，否则 Chebyshev 不能随意把单侧上界除以 2！标准写法永远是先写 $\\{Y - \\mu \\ge \\varepsilon\\} \\subseteq \\{|Y - \\mu| \\ge \\varepsilon\\}$。"
         },
         {
-          "title": "误以为 $X_n \\xrightarrow{P} 0$ 必然推出 $E[X_n] \\to 0$",
-          "text": "牢记例题 1 反例：$X_n = \\pi n^2$（概率 $1/n$）或 $0$，期望发散到 $+\\infty$ 却依然依概率收敛于 $0$！"
+          "title": "没把事件中心对齐到真实均值 $\\mu$",
+          "text": "务必先计算并核对 $E[M_n] = \\mu$，再把不等式改写成 $M_n - \\mu$ 与新阈值 $\\varepsilon$ 的比较。"
         },
         {
-          "title": "把右尾概率 $P(Z_n > z)$ 错写成 $\\Phi(z)$",
-          "text": "$\\Phi(z) = P(Z \\le z)$ 是**左侧累积面积**，右尾永远是 **$1 - \\Phi(z)$**！"
+          "title": "反推最小样本量时忘记向上取整，或忽略严格大于号",
+          "text": "解出 $n \\ge 153.2$ 取 $154$；解出严格不等式 $n > 100$ 必须取 $101$。"
         }
       ]
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（8 题）",
-      "title": "检验依概率收敛、WLLN 样本量与 CLT 标准化",
+      "label": "本节自测（4 题）",
+      "title": "巩固 Markov、Chebyshev 与样本量下界推导",
       "items": [
         {
-          "q": "设 $X_n \\sim \\text{Exponential}(n)$（$\\lambda = n$），证明 $X_n \\xrightarrow{P} 0$。",
-          "a": "对任意 $\\varepsilon > 0$，$P(|X_n - 0| \\ge \\varepsilon) = P(X_n \\ge \\varepsilon) = e^{-n\\varepsilon} \\xrightarrow{n\\to\\infty} 0$，证毕。"
+          "q": "已知非负随机变量 $X \\ge 0$ 满足 $E[X] = 12$，用 Markov 不等式给出 $P(X \\ge 36)$ 的上界；如果题目改问 $P(X \\ge 10)$，套 Markov 得到什么数字，这个上界有用吗？",
+          "a": "$P(X \\ge 36) \\le \\frac{12}{36} = \\mathbf{1/3}$。若套在 $a = 10$ 上得到 $12/10 = 1.2$，虽然不等式本身没错（任何概率本来就 $\\le 1 < 1.2$），但属于毫无信息量的平凡界。"
         },
         {
-          "q": "1000 只鸡的体重 i.i.d. 均值 $\\mu = 1000\\text{ g}$、标准差 $\\sigma = 150\\text{ g}$（2025 春 Final Q7）。用 CLT 写出「平均体重超过 $1150\\text{ g}$」的概率（$\\Phi$ 形式）。",
-          "a": "$\\frac{1150 - 1000}{150 / \\sqrt{1000}} = \\sqrt{1000} = 10\\sqrt{10}$，故概率 $\\approx \\mathbf{1 - \\Phi(10\\sqrt{10})}$（几乎为 $0$！）。"
+          "q": "已知随机变量 $Y$ 均值为 $\\mu = 50$、标准差为 $\\sigma = 4$，用 Chebyshev 不等式求 $P(|Y - 50| \\ge 12)$ 的上界，以及 $P(38 < Y < 62)$ 的下界。",
+          "a": "方差 $\\sigma^2 = 16$，$\\varepsilon = 12$，故 $P(|Y - 50| \\ge 12) \\le \\frac{16}{144} = \\mathbf{1/9}$；取补集得 $P(38 < Y < 62) = 1 - P(|Y - 50| \\ge 12) \\ge \\mathbf{8/9}$。"
         },
         {
-          "q": "连续抛 400 次均匀硬币，正面总次数 $S_{400}$，用 CLT 估算 $P(190 \\le S_{400} \\le 210)$（已知 $\\Phi(1) \\approx 0.8413$）。",
-          "a": "$n\\mu = 200$，$\\sigma\\sqrt{n} = 0.5 \\times 20 = 10$，故 $P(-1 \\le Z \\le 1) = 2\\Phi(1) - 1 \\approx \\mathbf{0.6826}$。"
+          "q": "某随机变量 $X$ 满足 $E[X] = 5, \\operatorname{Var}(X) = 4$。现独立抽样 $n$ 次取均值 $M_n$，要求用 Chebyshev 严格保证 $P(|M_n - 5| < 0.5) \\ge 0.96$，至少需要多少个样本？",
+          "a": "对立事件上界为 $\\frac{4}{n \\cdot (0.5)^2} = \\frac{16}{n}$。令 $\\frac{16}{n} \\le 1 - 0.96 = 0.04$，解得 $n \\ge \\mathbf{400}$。"
         },
         {
-          "q": "设 $X_i \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Uniform}(0, 12)$（$\\mu=6, \\sigma^2=12$），对 $n=300$ 个样本，用 CLT 写出 $P(M_{300} \\le 6.2)$。",
-          "a": "$\\sigma / \\sqrt{n} = \\sqrt{12 / 300} = \\sqrt{0.04} = 0.2$，$z = (6.2 - 6)/0.2 = 1$，故概率 $\\approx \\mathbf{\\Phi(1) \\approx 0.8413}$。"
-        },
-        {
-          "q": "判断：若 i.i.d. 序列服从 **Cauchy 分布**（期望方差不存在），WLLN 和 CLT 还成立吗？",
-          "a": "**都不成立**！WLLN 至少要求期望存在，CLT 要求方差有限 $\\sigma^2 < \\infty$；对 Cauchy 分布，样本均值 $M_n$ 的分布和单个 $X_1$ 完全一样，永不收窄！"
-        },
-        {
-          "q": "用 Chebyshev 估未知比例 $p \\in (0, 1)$ 时，如何消除方差 $p(1-p)$ 里的未知数 $p$？",
-          "a": "利用配方法 $p(1-p) = \\frac{1}{4} - (p - \\frac{1}{2})^2 \\le \\mathbf{\\frac{1}{4}}$，直接用上界 $1/4$ 替换 $p(1-p)$。"
-        },
-        {
-          "q": "若 $X_1, \\dots, X_n$ i.i.d. 满足 $\\mu = 3, \\sigma^2 = 4$，试求 $P(|M_n - 3| < 0.1) \\ge 0.9$ 所需的 Chebyshev 最小整数样本量 $n$。",
-          "a": "对立上界 $\\frac{4}{n \\cdot 0.01} \\le 0.1 \\implies \\frac{400}{n} \\le 0.1 \\implies n \\ge \\mathbf{4000}$。"
-        },
-        {
-          "q": "一句话说清 WLLN 和 CLT 分别回答了什么问题？",
-          "a": "WLLN 回答「样本均值 $M_n$ 会不会依概率收敛到真均值 $\\mu$」；CLT 回答「$M_n$ 围绕 $\\mu$ 的误差分布形状是什么（缩放 $\\sqrt{n}$ 后为 $N(0, \\sigma^2)$）」。"
+          "q": "电梯等待时间 $T_1, \\dots, T_N$ 独立同分布于 $\\text{Exp}(\\lambda)$，平均等待 $30$ 秒（W5 Sol 1 Ex 2）。求最小整数 $N$，用 Chebyshev 保证 $N$ 天平均等待时间 $\\ge 40$ 秒的概率不超过 $0.05$。",
+          "a": "$\\mu = 30, \\sigma^2 = 900, \\varepsilon = 10$。由单侧包含关系与 Chebyshev：$P(M_N \\ge 40) \\le \\frac{900}{N \\cdot 10^2} = \\frac{9}{N} \\le 0.05 \\implies N \\ge \\mathbf{180}$。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 4.2 五条铁律",
+      "label": "本节带走 3 句话",
+      "title": "Markov 与 Chebyshev 的核心脉络",
       "items": [
-        "依概率收敛：$X_n \\xrightarrow{P} Y \\iff \\forall\\varepsilon>0,\\ P(|X_n-Y|\\ge\\varepsilon)\\to 0$（注意不要求 $E[X_n]$ 收敛）。",
-        "WLLN：对有限方差 i.i.d. 样本，Chebyshev + 夹逼两行即证 $M_n \\xrightarrow{P} \\mu$。",
-        "未知比例方差用保守上界 $p(1-p) \\le 1/4$ 消元，是 Monte Carlo 与民调样本量设计的通用法宝。",
-        "CLT 标准化两版等价：总和版 $(S_n - n\\mu)/(\\sigma\\sqrt{n})$、均值版 $\\sqrt{n}(M_n - \\mu)/\\sigma \\xrightarrow{d} N(0, 1)$。",
-        "算 CLT 概率盯紧左右尾（右尾是 $1 - \\Phi(z)$）与离散严格不等式的整数边界，卷面清晰保留 $\\Phi(\\cdot)$。"
+        "Markov（要求 $X \\ge 0$）：$P(X \\ge a) \\le E[X]/a$；把非负平方 $(Y - \\mu)^2$ 塞进 Markov，两行就长出 Chebyshev：$P(|Y - \\mu| \\ge \\varepsilon) \\le \\operatorname{Var}(Y)/\\varepsilon^2$。",
+        "用 Chebyshev 解考题紧盯三步动作：先对齐真实均值 $\\mu$、单侧事件写清包含关系、求好事件下界走补集并向上取整。",
+        "现在盯着样本均值上界 $\\frac{\\sigma^2}{n\\varepsilon^2}$ 看：只要让 $n \\to \\infty$，这个上界自动归零——下一节我们就用它两行证出整个概率论的第一座丰碑：弱大数定律（WLLN）！"
       ]
     }
   ]

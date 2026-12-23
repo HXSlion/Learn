@@ -1,0 +1,302 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "经典连续分布：Uniform、Exponential 无记忆性与 Normal 标准化",
+    "titleEn": "Classic Continuous Distributions: Uniform, Exponential & Normal",
+    "minutes": 30,
+    "drills": 5,
+    "dek": "承接 §3.3 的 PDF 与 CDF：一口气把连续世界最常用的三大分布家族讲透——均匀铺平的 Uniform、独享连续无记忆性的等待时间之王 Exponential、以及靠「平移 + 水平缩放」统领全宇宙钟形曲线的 Normal 标准化与误差函数 erf。"
+  },
+  "livingFigure": {
+    "preset": "prob-normal",
+    "insertAfterBlock": 2,
+    "label": "概率几何活画布 · 正态分布平移与缩放守恒",
+    "title": "亲手拖均值 μ 与标准差 σ：在固定坐标系里看钟形曲线如何始终守住总面积 = 1"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · Uniform 与 Exponential：从均匀黏土到连续等待时间",
+      "title": "把第 2 周的 Geometric 搬进连续时间轴，就长出了指数分布 Exponential(λ)",
+      "paragraphs": [
+        {
+          "text": "上一节我们学会了对任意给定的连续密度函数求面积、算 CDF 和做变量变换。就像离散世界里大部分问题都绕不开 Binomial 和 Geometric 一样，连续世界里也有三大出镜率最高的经典模型：**均匀分布（Uniform）**、**指数分布（Exponential）**和**正态分布（Normal / Gaussian）**。",
+          "glosses": []
+        },
+        {
+          "text": "最简单的是 **$\\text{Uniform}[a, b]$**（$a < b$）：把 $1\\text{ kg}$ 黏土绝对均匀地抹在区间 $[a, b]$ 上，密度高度恒为常数 $f_X(x) = \\frac{1}{b - a} I_{[a, b]}(x)$。区间内任意一小段的概率就等于「小段长度 ÷ 总长度 $b - a$」。它用来模拟毫无偏好的随机落点或舍入误差（第 4 周中心极限定理的商店 5 美分舍入误差题就会用到它）。",
+          "glosses": []
+        },
+        {
+          "text": "接下来是在物理、可靠性工程和排队论里无处不在的 {{expDist}}。第 2 周的 Geometric 分布刻画的是「离散步数下，等第 1 次成功需要多少次试次」；现在把时间切成无穷细的连续流——比如「客服热线还要等几分钟才打进下一个电话」「服务器还能稳定运行几小时才发生下次故障」——这个连续等待时间 $X > 0$ 就服从 $\\text{Exponential}(\\lambda)$（其中 $\\lambda > 0$ 是单位时间内事件发生的**速率 Rate**）。",
+          "glosses": [
+            {
+              "key": "expDist",
+              "inline": "Exponential(λ)（指数分布）",
+              "label": "连续等待时间模型：密度 λe^{-λx}，生存概率 e^{-λx}",
+              "body": "对 $x > 0$，密度为 $f_X(x) = \\lambda e^{-\\lambda x}$（$x \\le 0$ 时为 $0$）。积分立刻得到 CDF：$F_X(x) = (1 - e^{-\\lambda x}) I_{(0, +\\infty)}(x)$，从而右尾生存概率（等待时间超过 $x$ 的概率）极其清爽：$P(X > x) = e^{-\\lambda x}$（$x \\ge 0$）。下一节 §3.5 我们会用分部积分严格算出它的均值是 **$1/\\lambda$**、方差是 **$1/\\lambda^2$**——切记 $\\lambda$ 是速率，平均等待时间是它的倒数 $1/\\lambda$！"
+            }
+          ]
+        },
+        {
+          "text": "和离散世界里的 Geometric 一样，Exponential 分布同样拥有**唯一连续无记忆性（Memoryless Property）**：假如服务器已经连续稳定跑了 $t$ 小时还没坏，它接下来至少还能再撑 $s$ 小时的条件概率，与一台刚拆封的新服务器撑过 $s$ 小时的概率一模一样！点开下方两行英文证明，感受一下它和 §2.3 几何无记忆性之间惊人的对称美。",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "proofSteps",
+      "label": "英文证明示范 · 连续无记忆性（W3 Slides 2 重点）",
+      "title": "点击右侧依据标签，看如何用 3 步严谨证明 Exponential(λ) 的无记忆性",
+      "problem": "Let $X \\sim \\text{Exponential}(\\lambda)$ ($\\lambda > 0$). Prove that for all $t > 0$ and $s > 0$, $P(X > t + s \\mid X > t) = P(X > s)$.",
+      "steps": [
+        {
+          "step": "Step 1",
+          "text": "For any $u > 0$, $P(X > u) = \\int_u^{\\infty} \\lambda e^{-\\lambda x}\\,dx = \\left[-e^{-\\lambda x}\\right]_u^{\\infty} = e^{-\\lambda u}$.",
+          "tag": "survival integral",
+          "key": "surv",
+          "note": "先用定义积分推导出右尾生存概率 $P(X > u) = e^{-\\lambda u}$（因为 $\\lambda > 0$，上限 $x \\to +\\infty$ 时 $e^{-\\lambda x} \\to 0$）。"
+        },
+        {
+          "step": "Step 2",
+          "text": "Since $s > 0$, the event $B = \\{X > t + s\\}$ is a subset of $A = \\{X > t\\}$, so $A \\cap B = \\{X > t + s\\}$.",
+          "tag": "subset intersection",
+          "key": "sub",
+          "note": "等待总时长超过 $t + s$，必然已经超过了 $t$，因此交集直接化简为 $\\{X > t + s\\}$。"
+        },
+        {
+          "step": "Step 3",
+          "text": "Hence $P(X > t + s \\mid X > t) = \\dfrac{P(X > t + s)}{P(X > t)} = \\dfrac{e^{-\\lambda(t + s)}}{e^{-\\lambda t}} = e^{-\\lambda s} = P(X > s)$.",
+          "tag": "exponent law",
+          "key": "exp",
+          "note": "指数函数 $e^{-\\lambda(t+s)} = e^{-\\lambda t} e^{-\\lambda s}$ 把历史时长 $t$ 干脆利落地约掉了。"
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 正态分布（Normal / Gaussian）：平移、缩放与统一标尺",
+      "title": "全宇宙所有的正态分布，都只是把标准正态 N(0, 1) 做了一次「平移 + 水平拉伸」",
+      "paragraphs": [
+        {
+          "text": "现在登场的是整个概率论与统计学绝对的灵魂人物——{{normal}}，记作 $X \\sim N(\\mu, \\sigma^2)$（其中均值 $\\mu \\in \\mathbb{R}$，标准差 $\\sigma > 0$）。在自然界与工程中，只要一个随机量是由许多微小、独立的扰动叠加出来的（比如人的身高、测量噪声、大量交易的累计误差），它的分布就会神奇地长成这座对称的钟形山丘——第 4 周的中心极限定理会从数学上揭示这背后的深层原因。",
+          "glosses": [
+            {
+              "key": "normal",
+              "inline": "Normal / Gaussian Distribution（正态分布 N(μ, σ²)）",
+              "label": "注意第二参数是方差 σ²，不是标准差 σ！",
+              "body": "密度公式为 $f_X(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}}\\exp\\!\\left(-\\frac{(x-\\mu)^2}{2\\sigma^2}\\right)$。特别当 $\\mu = 0, \\sigma = 1$ 时称为**标准正态分布（Standard Normal）** $Z \\sim N(0, 1)$，其 CDF 记作 $\\Phi(z) = P(Z \\le z)$。千万盯紧记号约定：括号里第二个数字是**方差 $\\sigma^2$**！看到 $N(72, 64)$，第一秒在草稿纸上写下 $\\mu = 72, \\sigma = \\sqrt{64} = 8$。"
+            }
+          ]
+        },
+        {
+          "text": "正态密度的公式虽然看上去有点吓人，但它的几何变换却简单到让人拍案叫绝：\n- **改变均值 $\\mu$**：相当于把整座钟形山丘当作一块刚体沿着数轴**左右平移**，山丘的高矮胖瘦一丝不变；\n- **改变标准差 $\\sigma$**：相当于把山丘横向拉伸到 $\\sigma$ 倍宽；为了让这 $1\\text{ kg}$ 黏土的总面积严格守恒等于 $1$，山峰高度必须同步压低到 $1/\\sigma$ 倍（这就是密度前面那个 $\\frac{1}{\\sigma\\sqrt{2\\pi}}$ 因子的几何来源！）。",
+          "glosses": []
+        },
+        {
+          "text": "正因为任意 $X \\sim N(\\mu, \\sigma^2)$ 都可以还原回 $Z \\sim N(0, 1)$，我们根本不需要为成千上万对不同的 $(\\mu, \\sigma)$ 分别印积分表——只要做一次**标准化（Standardization）**：\n$$Z = \\frac{X - \\mu}{\\sigma} \\sim N(0, 1)$$\n先把均值 $\\mu$ 减掉（移回原点 $0$），再除以标准差 $\\sigma$（缩回宽度 $1$），全天下所有的正态概率计算就统统变成查同一张标准正态表 $\\Phi(z)$！顺手记下两条极好用的推论：① 由对称性可得 $\\Phi(-z) = 1 - \\Phi(z)$；② **正态分布对任意非零线性变换封闭**：若 $X \\sim N(\\mu, \\sigma^2)$ 且 $a \\neq 0$，则 $Y = aX + b$ 依然是正态分布，且 $Y \\sim N(a\\mu + b, \\, a^2\\sigma^2)$（因为线性变换无非是再做一次平移和水平缩放！）。",
+          "glosses": []
+        },
+        {
+          "text": "先拖动下面活画布里的 $\\mu$ 和 $\\sigma$ 滑块，再点一点 `±1.96σ` 和双尾切换按钮，亲眼验证「拉宽 $\\sigma$ 时峰高同步下降保面积恒为 1」，以及中心 $95\\%$ 与双尾 $5\\%$ 的互补关系。",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：为什么标准正态 N(0, 1) 的密度积不出初等函数，课件里又为什么要引入误差函数 erf(x)？",
+          "a": "数学上已经严格证明，$e^{-t^2/2}$ 的原函数无法用多项式、指数、对数或三角函数拼出来。为了能在公式和计算机里方便地表达它，物理学家和数学家专门给积分 $\\operatorname{erf}(x) = \\frac{2}{\\sqrt{\\pi}}\\int_0^x e^{-t^2}\\,dt$ 起了名字叫「误差函数（Error Function）」。下面例题 2 会用 3 行换元/求导推导出 $\\Phi(x) = \\frac{1}{2}\\left(1 + \\operatorname{erf}\\!\\left(\\frac{x}{\\sqrt{2}}\\right)\\right)$——这正是 W3 Tut 2 Ex 2 的原题！"
+        }
+      ]
+    },
+    {
+      "type": "formula",
+      "label": "核心公式 · Exponential 与 Normal 标准化（ER §2.4）",
+      "title": "指数生存函数与正态标准化标尺",
+      "latex": "\\begin{gathered} X \\sim \\text{Exp}(\\lambda): \\; f_X(x) = \\lambda e^{-\\lambda x} I_{(0,+\\infty)}(x) \\\\ P(X > x) = e^{-\\lambda x}, \\qquad E[X] = \\frac{1}{\\lambda}, \\quad \\operatorname{Var}(X) = \\frac{1}{\\lambda^2} \\end{gathered}",
+      "latex2": "\\begin{gathered} X \\sim N(\\mu, \\sigma^2) \\implies Z = \\frac{X - \\mu}{\\sigma} \\sim N(0, 1) \\\\ P(a \\le X \\le b) = \\Phi\\!\\left(\\frac{b-\\mu}{\\sigma}\\right) - \\Phi\\!\\left(\\frac{a-\\mu}{\\sigma}\\right), \\quad \\Phi(-z) = 1 - \\Phi(z) \\end{gathered}",
+      "warn": "两大头号手滑：① $N(\\mu, \\sigma^2)$ 第二项是**方差**，标准化分母必须开根号取 $\\sigma$；② $\\text{Exp}(\\lambda)$ 中 $\\lambda$ 是速率，平均等待时间是倒数 $1/\\lambda$！",
+      "memory": {
+        "tag": "正态标准化与 5 个高频 z 锚点",
+        "prompt": "若 $X \\sim N(\\mu, \\sigma^2)$，如何标准化？$z = 1, 1.645, 1.96, 2.576$ 对应的双侧中心概率分别是多少？",
+        "answer": "$Z = (X - \\mu)/\\sigma$；$P(|Z|\\le 1) \\approx 68.3\\%$、$P(|Z|\\le 1.645) = 90\\%$、$P(|Z|\\le 1.96) = 95\\%$、$P(|Z|\\le 2.576) = 99\\%$",
+        "warn": "看到 $N(\\mu, \\sigma^2)$ 先开根号写 $\\sigma$；单侧右尾 $5\\%$ 对应 $z = 1.645$，双侧合占 $5\\%$（每尾 $2.5\\%$）才对应 $z = 1.96$"
+      }
+    },
+    {
+      "type": "table",
+      "label": "标准正态高频分位数锚点",
+      "title": "期中计算与第 6 周置信区间都要烂熟于心的 5 个 z 值",
+      "head": ["z 值", "左侧累积 Φ(z) = P(Z ≤ z)", "单侧右尾 P(Z > z)", "双侧中心 P(|Z| ≤ z)", "常见用途"],
+      "rows": [
+        ["$0$", "$0.5000$", "$0.5000$", "$0\\%$", "对称中心（均值 = 中位数）"],
+        ["$1.00$", "$0.8413$", "$0.1587$", "$68.27\\%$", "$1\\sigma$ 经验法则"],
+        ["$1.645$", "$0.9500$", "$0.0500$", "$90.00\\%$", "90% 双侧置信区间 / 5% 单侧分位"],
+        ["$1.96$", "$0.9750$", "$0.0250$", "$95.00\\%$", "**95% 双侧置信区间核心常数**"],
+        ["$2.576$", "$0.9950$", "$0.0050$", "$99.00\\%$", "99% 双侧置信区间"]
+      ]
+    },
+    {
+      "type": "example",
+      "label": "例题 1（经典实战双拼）· 指数无记忆等待 + 正态区间与前 5% 分数线反查",
+      "title": "同时演练速率翻译、无记忆性消历史、以及正态正向/反向查表",
+      "stem": "① 某台服务器的无故障运行时间 $T \\sim \\text{Exponential}(\\lambda)$，已知平均无故障时间为 $10$ 小时。若它已经稳定运行了 $6$ 小时，求它**至少还能再运行 $5$ 小时**的概率。\n② 某课程期末成绩 $X \\sim N(72, 64)$。求：(a) 成绩落在 $[64, 88]$ 内的概率；(b) 若成绩排在**前 $5\\%$** 的同学评 A+，求 A+ 最低分数线 $c$（已知 $\\Phi(1) \\approx 0.8413$、$\\Phi(2) \\approx 0.9772$、$\\Phi(1.645) \\approx 0.95$）。",
+      "hint1": "第 ① 问先别把 $10$ 当成 $\\lambda$！平均等待时间 $1/\\lambda = 10 \\implies \\lambda = 0.1$，再用无记忆性直接扔掉已过去的 $6$ 小时。",
+      "hint2": "第 ② 问第一秒写 $\\sigma = \\sqrt{64} = 8$；前 $5\\%$ 意味着左侧累积 $95\\%$（$\\Phi(z) = 0.95 \\implies z = 1.645$）。",
+      "answer": [
+        {
+          "b": "Part ①: Translate mean to rate & apply memorylessness",
+          "text": "The mean waiting time is $E[T] = 1/\\lambda = 10$ hours, so the failure rate is $\\lambda = 1/10 = 0.1\\text{ hr}^{-1}$. By the memoryless property of the Exponential distribution:\n$$P(T > 6 + 5 \\mid T > 6) = P(T > 5) = e^{-0.1 \\times 5} = e^{-0.5} \\approx \\mathbf{0.6065}$$"
+        },
+        {
+          "b": "Part ②(a): Standardize $[64, 88]$ for $N(72, 64)$",
+          "text": "Here $\\mu = 72$ and $\\sigma = \\sqrt{64} = 8$. Standardizing to $Z = (X - 72)/8 \\sim N(0, 1)$:\n$$\\begin{aligned} P(64 \\le X \\le 88) &= P\\!\\left(\\frac{64 - 72}{8} \\le Z \\le \\frac{88 - 72}{8}\\right) = P(-1 \\le Z \\le 2) \\\\ &= \\Phi(2) - \\Phi(-1) = \\Phi(2) - (1 - \\Phi(1)) \\\\ &\\approx 0.9772 - (1 - 0.8413) = \\mathbf{0.8185} \\end{aligned}$$"
+        },
+        {
+          "b": "Part ②(b): Inverse quantile for top 5%",
+          "text": "We need $P(X > c) = 0.05 \\iff P(X \\le c) = 0.95 \\iff \\Phi\\!\\left(\\frac{c - 72}{8}\\right) = 0.95$. From the anchor table, $\\frac{c - 72}{8} = 1.645$, yielding:\n$$c = 72 + 8 \\times 1.645 = \\mathbf{85.16}$$"
+        }
+      ],
+      "verify": "直觉核验：均值 72、加 1 个标准差是 80（前 16%）、加 2 个标准差是 88（前 2.3%），前 5% 落在 85.16 刚好稳稳夹在 80 和 88 之间！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（W3 Tut 2 Ex 1 & Ex 2 原题）· Logistic 密度与标准正态 erf(x) 恒等式",
+      "title": "DKU 习题课两道经典微积分推导：凑原函数与「求导相等差常数」",
+      "stem": "①（ER 2.4.18）验证 Logistic 函数 $f(x) = \\frac{e^{-x}}{(1 + e^{-x})^2}$（$x \\in \\mathbb{R}$）是合法概率密度，并写出它的 CDF。\n②（W3 Tut 2 Ex 2）已知误差函数 $\\operatorname{erf}(x) = \\frac{2}{\\sqrt{\\pi}} \\int_0^x e^{-t^2}\\,dt$，用 Prof. Grange 的「求导定常数法」证明标准正态 CDF 满足：$$\\Phi(x) = \\frac{1}{2}\\left(1 + \\operatorname{erf}\\!\\left(\\frac{x}{\\sqrt{2}}\\right)\\right)$$",
+      "hint1": "第 ① 问认出 $\\frac{d}{dx}\\left(\\frac{1}{1 + e^{-x}}\\right) = \\frac{e^{-x}}{(1 + e^{-x})^2}$，不用换元也能一眼写出原函数！",
+      "hint2": "第 ② 问构造差函数 $h(x) = \\Phi(x) - \\frac{1}{2}\\operatorname{erf}(x/\\sqrt{2})$，求导证明 $h'(x) = 0$（从而 $h(x)$ 是常数 $c$），最后代入 $x = 0$ 定出 $c = 1/2$！",
+      "answer": [
+        {
+          "b": "Part ①: Logistic PDF & Sigmoid CDF",
+          "text": "Clearly $f(x) > 0$ for all $x \\in \\mathbb{R}$. Notice that $f(x) = \\frac{d}{dx}\\left(\\frac{1}{1 + e^{-x}}\\right)$. Taking the improper integral via symmetric limits:\n$$\\int_{-\\infty}^{\\infty} f(x)\\,dx = \\lim_{A \\to +\\infty} \\left[\\frac{1}{1 + e^{-x}}\\right]_{-A}^{A} = \\lim_{A \\to +\\infty} \\left(\\frac{1}{1 + e^{-A}} - \\frac{1}{1 + e^A}\\right) = 1 - 0 = 1$$\nHence $f$ is a valid PDF, and its CDF for every $y \\in \\mathbb{R}$ is $F(y) = \\mathbf{\\frac{1}{1 + e^{-y}}}$ (the famous Sigmoid function in machine learning!)."
+        },
+        {
+          "b": "Part ②: Relating $\\Phi(x)$ and $\\operatorname{erf}(x)$ via derivative + constant at $x = 0$",
+          "text": "By the Fundamental Theorem of Calculus and the Chain Rule:\n$$\\frac{d}{dx}\\left[\\frac{1}{2}\\operatorname{erf}\\!\\left(\\frac{x}{\\sqrt{2}}\\right)\\right] = \\frac{1}{2} \\cdot \\frac{2}{\\sqrt{\\pi}} e^{-(x/\\sqrt{2})^2} \\cdot \\frac{1}{\\sqrt{2}} = \\frac{1}{\\sqrt{2\\pi}} e^{-x^2/2} = \\Phi'(x)$$\nTherefore, $\\frac{d}{dx}\\left[\\Phi(x) - \\frac{1}{2}\\operatorname{erf}\\!\\left(\\frac{x}{\\sqrt{2}}\\right)\\right] = 0$ for all $x \\in \\mathbb{R}$, so the difference equals a constant $c$.\nEvaluating at $x = 0$: by symmetry of $N(0, 1)$, $\\Phi(0) = 1/2$, while $\\operatorname{erf}(0) = \\frac{2}{\\sqrt{\\pi}}\\int_0^0 e^{-t^2}\\,dt = 0$. Hence $c = 1/2$, giving:\n$$\\Phi(x) = \\frac{1}{2}\\left(1 + \\operatorname{erf}\\!\\left(\\frac{x}{\\sqrt{2}}\\right)\\right)$$"
+        }
+      ],
+      "verify": "用极限再查一遍：$\\lim_{x\\to +\\infty} \\operatorname{erf}(x) = 1 \\implies \\Phi(+\\infty) = 1$；$\\lim_{x\\to -\\infty} \\operatorname{erf}(x) = -1 \\implies \\Phi(-\\infty) = 0$，天衣无缝！"
+    },
+    {
+      "type": "narrative",
+      "label": "03 · 批改找错",
+      "title": "批改一份指数与正态分布的期中草稿",
+      "paragraphs": [
+        {
+          "text": "下面草稿集中了指数分布和正态分布最容易白白丢分的 **3 处错误**，点击每一行把它们揪出来：",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "MATH 206 · Exp & Normal Draft",
+      "docMeta": "指数与正态分布计算草稿 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "(a) Wait time $T \\sim \\text{Exp}(\\lambda)$ has average wait $5$ minutes, so $\\lambda = 5$ and $P(T > 5) = e^{-25}$.",
+          "bug": {
+            "prompt": "第 1 行算出来等超过平均等待时间的概率只有 $e^{-25} \\approx 10^{-11}$！哪里把参数代反了？",
+            "opts": [
+              {
+                "text": "平均等待时间是 1/λ = 5 分钟，所以速率 λ = 1/5 = 0.2，正确概率是 P(T > 5) = e^{-0.2 × 5} = e⁻¹ ≈ 0.368",
+                "ok": true,
+                "why": "直觉检验立大功！等超过平均时间怎么可能是百亿分之一？记住 $\\text{Exp}(\\lambda)$ 里 $P(T > E[T]) = e^{-\\lambda(1/\\lambda)} = e^{-1} \\approx 36.8\\%$ 恒定不变！"
+              },
+              {
+                "text": "生存概率公式应该是 1 - e^{-λx} 而不是 e^{-λx}",
+                "ok": false,
+                "why": "$1 - e^{-\\lambda x}$ 是 $P(T \\le x)$（小于等于），大于 $x$ 确实是 $e^{-\\lambda x}$，错在把均值当成了速率 $\\lambda$。"
+              }
+            ],
+            "fix": "Mean $1/\\lambda = 5 \\implies \\lambda = 1/5 = 0.2$, so $P(T > 5) = e^{-0.2 \\times 5} = e^{-1} \\approx 0.368$.",
+            "note": "速率 $\\lambda$ 的量纲是「次 / 分钟」，平均时间 $1/\\lambda$ 的量纲才是「分钟」——量纲一看就不可能搞反！"
+          }
+        },
+        {
+          "no": 2,
+          "code": "(b) Let $X \\sim N(50, 9)$. Then $P(X \\le 59) = \\Phi\\!\\left(\\frac{59 - 50}{9}\\right) = \\Phi(1) \\approx 0.8413$.",
+          "bug": {
+            "prompt": "第 2 行标准化分母填了 `9`，为什么错得离谱？",
+            "opts": [
+              {
+                "text": "N(50, 9) 括号里第二个数 9 是方差 σ²，标准差 σ = √9 = 3！所以 Z = (59 - 50)/3 = 3，答案应为 Φ(3) ≈ 0.9987",
+                "ok": true,
+                "why": "抓住正态头号手滑雷！写标准化分子之前，一定先把 $\\sigma = \\sqrt{\\sigma^2}$ 显式标在旁边。"
+              },
+              {
+                "text": "分子应该是 50 - 59 而不是 59 - 50",
+                "ok": false,
+                "why": "标准化是 $(x - \\mu)/\\sigma$，分子 $59 - 50 = +9$ 完全正确，错在分母没对 $9$ 开根号。"
+              }
+            ],
+            "fix": "Here $\\sigma = \\sqrt{9} = 3$, so $P(X \\le 59) = \\Phi\\!\\left(\\frac{59 - 50}{3}\\right) = \\Phi(3) \\approx 0.9987$.",
+            "note": "条件反射：见 $N(\\mu, \\sigma^2)$，立刻写 $\\sigma = \\sqrt{\\text{第二项}}$。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "(c) For $X \\sim N(100, 144)$, find $c$ such that $P(X > c) = 0.975$: set $\\frac{c - 100}{12} = 1.96 \\implies c = 123.52$.",
+          "bug": {
+            "prompt": "第 3 问要 $97.5\\%$ 的样本都**大于** $c$，可算出的 $c = 123.52$ 比均值 $100$ 还大！符号哪里反了？",
+            "opts": [
+              {
+                "text": "P(X > c) = 0.975 等价于左侧累积 P(X ≤ c) = 0.025 = Φ(-1.96)，分位点在负半轴，故 c = 100 - 12 × 1.96 = 76.48",
+                "ok": true,
+                "why": "画草图 1 秒验算！$97.5\\%$ 都在 $c$ 右边，说明 $c$ 必须远远落在均值 $100$ 的**左边**，绝不可能大于 $100$。"
+              },
+              {
+                "text": "这里应该查 z = 1.645 而不是 1.96",
+                "ok": false,
+                "why": "单侧尾部是 $0.025$（不是 $0.05$），对应绝对值确实是 $1.96$，只是漏掉了负号！"
+              }
+            ],
+            "fix": "$P(X > c) = 0.975 \\iff P(X \\le c) = 0.025 = \\Phi(-1.96) \\implies c = 100 - 12(1.96) = 76.48$.",
+            "note": "反查正态分位数，算完先问自己：这个门槛应该在均值左边还是右边？"
+          }
+        }
+      ],
+      "goldTitle": "订正后的 3 条标准计算",
+      "goldCode": "(a) E[T] = 1/lambda = 5 => lambda = 0.2, so P(T > 5) = e^(-0.2 * 5) = e^(-1) ~= 0.368.\n(b) X ~ N(50, 9) has sigma = 3, so P(X <= 59) = Phi((59 - 50)/3) = Phi(3) ~= 0.9987.\n(c) P(X > c) = 0.975 <=> P(X <= c) = 0.025 = Phi(-1.96) => c = 100 - 12(1.96) = 76.48."
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "5 道 Uniform、Exponential 与 Normal 快检",
+      "items": [
+        {
+          "q": "客服电话等待时间 $X \\sim \\text{Exp}(0.5)$（单位：分钟）。求平均等待时间，以及「已等 3 分钟还没通，总等待超过 7 分钟」的条件概率。",
+          "a": "平均等待时间 $1/0.5 = \\mathbf{2}$ 分钟；由无记忆性，$P(X > 7 \\mid X > 3) = P(X > 4) = e^{-0.5 \\times 4} = \\mathbf{e^{-2}} \\approx 0.1353$。"
+        },
+        {
+          "q": "已知 $X \\sim N(60, 16)$，求 $P(56 \\le X \\le 68)$（使用 $\\Phi(1) \\approx 0.8413, \\Phi(2) \\approx 0.9772$）。",
+          "a": "$\\sigma = \\sqrt{16} = 4$，$P(-1 \\le Z \\le 2) = \\Phi(2) - (1 - \\Phi(1)) = 0.9772 - 0.1587 = \\mathbf{0.8185}$。"
+        },
+        {
+          "q": "若 $Z \\sim N(0, 1)$，求 $P(|Z| > 1.96)$ 和 $P(Z < -1.645)$。",
+          "a": "$P(|Z| > 1.96) = 1 - 0.95 = \\mathbf{0.05}$；$P(Z < -1.645) = 1 - \\Phi(1.645) = \\mathbf{0.05}$。"
+        },
+        {
+          "q": "如果 $X \\sim N(\\mu, \\sigma^2)$，那么仿射变换 $Y = 2X + 5$ 服从什么分布？",
+          "a": "$Y \\sim \\mathbf{N(2\\mu + 5, \\ 4\\sigma^2)}$（均值线性变换，方差乘系数平方 $2^2 = 4$）。"
+        },
+        {
+          "q": "比较 $X \\sim N(0, 1)$ 与 $Y \\sim N(1, 1)$：不用查表，直接判断 $P(Y < 3)$ 和 $P(X < 3)$ 哪个更大（W3 Tut 2 Ex 5）。",
+          "a": "$Y$ 等价于把 $X$ 向右平移 $1$ 格，所以 $P(Y < 3) = P(X + 1 < 3) = P(X < 2) = \\Phi(2)$。因为 $\\Phi$ 严格递增，故 $P(Y < 3) = \\Phi(2) < \\Phi(3) = P(X < 3)$，**$P(X < 3)$ 更大**！"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "items": [
+        "Exponential($\\lambda$) 的生存概率是 $e^{-\\lambda x}$、平均等待时间是倒数 $1/\\lambda$，它是连续世界唯一具有无记忆性的分布。",
+        "看到 $N(\\mu, \\sigma^2)$ 第一秒开根号写出 $\\sigma$，标准化 $Z = (X - \\mu)/\\sigma$ 把任意正态问题统一拉回标准正态 $\\Phi(z)$，背熟 $z = 1, 1.645, 1.96, 2.576$ 锚点。",
+        "下一节（§3.5）我们专门攻克连续随机变量的期望、方差与反常积分收敛——揭晓为什么 $N(\\mu, \\sigma^2)$ 的参数恰好就是均值与方差，以及为什么重尾分布（Cauchy / Pareto）的期望和方差会突然发散！"
+      ]
+    }
+  ]
+}

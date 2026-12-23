@@ -1,0 +1,287 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "联合分布、边际分布、条件分布与随机变量独立性",
+    "titleEn": "Joint, Marginal & Conditional Distributions and Independence of RVs",
+    "minutes": 30,
+    "drills": 5,
+    "dek": "Week 3 收官讲（ER §2.7–2.8）：把一维黏土曲线升维成 xy 平面上的二维山丘，用「压扁投影得边际、竖刀切片得条件、矩形底座+公式可分离判独立」三大几何动作打通离散与连续二维分布，并用三角形支撑域跨节综合大题串联整周知识。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 从一维数轴抬升到二维平面",
+      "title": "同时观测两个随机变量 (X, Y)：把总体积恒为 1 的黏土堆成一座三维山丘",
+      "paragraphs": [
+        {
+          "text": "前面五节我们一直只盯着**一个**随机变量 $X$。可真实世界里，变量几乎总是成双成对出现的——身高与体重、两颗骰子的点数、芯片的工作温度与寿命、考试的平时分与期末分。只知道 $X$ 各自长什么样、$Y$ 各自长什么样，根本看不出「$X$ 变大时 $Y$ 会不会跟着变大」。要抓住两个变量之间的纠缠关系，必须把它们绑成一对 $(X, Y)$ 一起看，这就是 {{joint}}。",
+          "glosses": [
+            {
+              "key": "joint",
+              "inline": "Joint Distribution（联合分布）",
+              "label": "同时刻画 (X, Y) 联合行为的二维分布",
+              "body": "在离散世界里，联合分布是一张二维概率表（Joint PMF）$p_{X,Y}(x, y) = P(X = x, Y = y)$，整张表里所有格子的概率加起来恒为 $1$。在连续世界里，联合密度（Joint PDF）$f_{X,Y}(x, y) \\ge 0$ 就是长在 $xy$ 平面上的一座三维小山丘，山丘下方的**总体积**严格等于 $1$：$\\iint_{\\mathbb{R}^2} f_{X,Y}(x, y)\\,dx\\,dy = 1$；$(X, Y)$ 落进平面某块区域 $D$ 的概率就是区域 $D$ 上方的山体体积。"
+            }
+          ]
+        },
+        {
+          "text": "二维公式看起来多了一堆积分号和下标，其实全都不必死背——你只要在脑子里记住对这座三维黏土山丘做的**三个极直白的几何动作**：\n1. **压扁投影 → 边际分布（Marginal Distribution）**：假设手里已有 $(X, Y)$ 的联合分布，现在突然只想单独看 $X$、不在乎 $Y$ 取了多少，就把整座山丘沿着 $y$ 方向**彻底压扁到 $x$ 轴上**（离散按行把所有 $y$ 相加，连续沿 $y$ 从 $-\\infty$ 积到 $+\\infty$）；\n2. **竖刀切片再归一 → 条件分布（Conditional Distribution）**：假设已经观测到 $X = x$，就在 $x$ 处垂直切一刀，切面是一条一维轮廓线 $y \\mapsto f_{X,Y}(x, y)$，但这条切面的面积只是 $f_X(x)$ 而不是 $1$；把它整体除以截面面积 $f_X(x)$ 重新归一化成 $1$，就得到了条件密度 $f_{Y\\mid X}(y \\mid x)$。（细心的你可能会问：§3.3 刚说连续单点概率 $P(X = x) = 0$，为什么还能以 $X = x$ 为条件？严格来说，它是先对极窄细条 $X \\in [x, x + \\varepsilon]$ 做条件概率，分子约 $f_{X,Y}(x, y)\\varepsilon\\,dy$、分母约 $f_X(x)\\varepsilon$，再让 $\\varepsilon \\to 0$ 把分子分母的 $\\varepsilon$ 约掉得到的极限密度！）\n3. **查底座与分解 → 独立性（Independence）**：如果知道 $X$ 的取值丝毫不影响 $Y$ 的分布，就称 $X$ 与 $Y$ 独立（记作 $X \\perp Y$）——不仅联合公式能拆成 $f_X(x) f_Y(y)$，**底座（支撑域）还必须是一块与坐标轴平行的矩形**！",
+          "glosses": []
+        },
+        {
+          "text": "点击下方架构图的每一个节点，核对这三个几何动作与公式之间的精准对应关系：",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "label": "02 · 二维几何操作全景图",
+      "title": "从联合分布到边际、条件与独立性检验（点击节点看公式与避错要点）",
+      "nodes": [
+        {
+          "id": "joint",
+          "title": "联合山丘 f(x, y)",
+          "sub": "总体积 / 全表和 = 1",
+          "col": 0,
+          "row": 0,
+          "tone": "accent",
+          "detail": "连续联合密度满足 $f_{X,Y}(x,y) \\ge 0$ 且 $\\iint f_{X,Y}(x,y)\\,dx\\,dy = 1$；离散联合 PMF 是一张二维矩阵，所有格之和 $= 1$。"
+        },
+        {
+          "id": "marg",
+          "title": "压扁投影：边际",
+          "sub": "消掉另一维变量",
+          "col": 1,
+          "row": 0,
+          "tone": "plain",
+          "detail": "求 $X$ 的边际分布就把所有 $y$ 压扁消掉：$f_X(x) = \\int_{-\\infty}^{\\infty} f_{X,Y}(x,y)\\,dy$（离散：$p_X(x) = \\sum_y p_{X,Y}(x,y)$，即按行求和写在表格边际！）。"
+        },
+        {
+          "id": "cond",
+          "title": "垂直切片：条件",
+          "sub": "除以截面边际面积",
+          "col": 2,
+          "row": 0,
+          "tone": "plain",
+          "detail": "固定 $X = x$ 竖切一刀，切片面积恰为 $f_X(x)$，除以它归一化成总面积 $1$：$f_{Y\\mid X}(y \\mid x) = \\frac{f_{X,Y}(x,y)}{f_X(x)}$（务必标清该切片上 $y$ 的有效范围！）。"
+        },
+        {
+          "id": "indep",
+          "title": "独立性检验",
+          "sub": "矩形底座 + 公式可分离",
+          "col": 1,
+          "row": 1,
+          "tone": "warn",
+          "detail": "$X \\perp Y \\iff f_{X,Y}(x,y) = f_X(x)f_Y(y)$ 对所有 $(x,y) \\in \\mathbb{R}^2$ 成立。只要支撑域是斜线三角形 $0 < x < y < 1$（$x$ 限制了 $y$ 的范围），绝不可能独立！"
+        }
+      ],
+      "edges": [
+        { "from": "joint", "to": "marg", "label": "沿 y 积分" },
+        { "from": "marg", "to": "cond", "label": "切片归一" },
+        { "from": "marg", "to": "indep", "label": "乘积比对", "style": "dashed" }
+      ]
+    },
+    {
+      "type": "formula",
+      "label": "核心公式一 · 离散联合、边际与条件（ER §2.7.3 & §2.8.1）",
+      "title": "二维概率表的行和、列和与条件行切分",
+      "latex": "p_X(x) = \\sum_{y \\in R_Y} p_{X,Y}(x, y), \\qquad p_Y(y) = \\sum_{x \\in R_X} p_{X,Y}(x, y)",
+      "latex2": "p_{Y \\mid X}(y \\mid x) = \\frac{p_{X,Y}(x, y)}{p_X(x)} \\; (p_X(x) > 0)",
+      "text": "之所以叫做「边际（Marginal）」分布，最初就是因为统计学家把二维联合表画在纸上时，顺手把每一行的和写在表格右边的空白边缘（Margin）、每一列的和写在表格底部的边缘！"
+    },
+    {
+      "type": "formula",
+      "label": "核心公式二 · 连续联合、边际与条件（ER §2.7.4 & §2.8.2）",
+      "title": "连续山丘的积分投影与截面归一化",
+      "latex": "f_X(x) = \\int_{-\\infty}^{\\infty} f_{X,Y}(x, y)\\,dy, \\qquad f_Y(y) = \\int_{-\\infty}^{\\infty} f_{X,Y}(x, y)\\,dx",
+      "latex2": "f_{Y \\mid X}(y \\mid x) = \\frac{f_{X,Y}(x, y)}{f_X(x)} \\; (f_X(x) > 0)",
+      "warn": "做非矩形支撑域（如三角形 $0 < x < y < 1$）的边际积分时，**绝不能盲写 $\\int_0^1$**！先在草稿纸画 $xy$ 平面草图，固定 $x$ 画一条竖线，看竖线从哪条边界进、哪条边界出。"
+    },
+    {
+      "type": "formula",
+      "label": "核心公式三 · 随机变量独立性判据（ER §2.8.3）",
+      "title": "联合分布处处等于边际乘积（支撑域必为与坐标轴平行的矩形）",
+      "latex": "X \\perp Y \\iff P(X \\in A, \\, Y \\in B) = P(X \\in A) P(Y \\in B) \\; (\\forall A, B \\subseteq \\mathbb{R})",
+      "latex2": "\\begin{gathered} \\text{离散：} p_{X,Y}(x,y) = p_X(x) p_Y(y) \\\\ \\text{连续：} f_{X,Y}(x,y) = f_X(x) f_Y(y) \\quad (\\forall x, y \\in \\mathbb{R}) \\end{gathered}",
+      "text": "符号 $X \\perp Y$ 读作「$X$ 与 $Y$ 相互独立」（$\\perp$ 表示独立）。",
+      "warn": "头号期中陷阱：就算公式本身是个光秃秃的常数 $f(x, y) = 2$（看上去能拆成 $2 \\cdot 1$），只要它的支撑域是三角形 $0 < x < y < 1$（写成示性函数 $I_{\\{0 < x < y < 1\\}}$ 里 $x$ 和 $y$ 缠在一起），$X$ 与 $Y$ **绝不独立**！",
+      "memory": {
+        "tag": "二维独立性双关检验",
+        "prompt": "如何一眼判断连续随机变量 $(X, Y)$ 是否独立？为什么三角形 $0 < x < y < 1$ 上的均匀分布不独立？",
+        "answer": "充要条件是 $f_{X,Y}(x,y) = f_X(x)f_Y(y)$ 对所有 $(x,y)$ 成立（等价于支撑域是与坐标轴平行的矩形且密度函数可分离为 $g(x)h(y)$）；三角形支撑域中 $x$ 的取值直接限制了 $y$ 的下界，故绝不独立",
+        "warn": "判独立永远先查「支撑域是不是与坐标轴平行的矩形」，再查「公式能不能拆成 $g(x)h(y)$」"
+      }
+    },
+    {
+      "type": "example",
+      "label": "例题 1（离散二维表入门）· 2×2 联合表求边际、条件与独立性检验",
+      "title": "一表看懂行和、列和、逐格乘积验独立与条件分布",
+      "stem": "设离散随机变量 $(X, Y)$ 取值于 $\\{0, 1\\} \\times \\{0, 1\\}$，联合概率表为：$p(0, 0) = 0.12$，$p(0, 1) = 0.28$，$p(1, 0) = 0.18$，$p(1, 1) = 0.42$。\n① 求边际分布 $p_X$ 与 $p_Y$；\n② 判断 $X$ 与 $Y$ 是否独立；\n③ 计算条件概率 $P(Y = 1 \\mid X = 1)$，并用一句话解释结果为何恰好等于 $P(Y = 1)$。",
+      "hint1": "按行加总得 $p_X(0)$ 与 $p_X(1)$；按列加总得 $p_Y(0)$ 与 $p_Y(1)$。",
+      "hint2": "独立性要求表格中**全部 4 个格子**都严格满足 $p(x, y) = p_X(x) p_Y(y)$，少 1 格对不上就不独立！",
+      "answer": [
+        {
+          "b": "Step 1: Marginal distributions (row sums & column sums)",
+          "text": "- $p_X(0) = p(0,0) + p(0,1) = 0.12 + 0.28 = \\mathbf{0.40}$；$p_X(1) = p(1,0) + p(1,1) = 0.18 + 0.42 = \\mathbf{0.60}$（和 $= 1$）。\n- $p_Y(0) = p(0,0) + p(1,0) = 0.12 + 0.18 = \\mathbf{0.30}$；$p_Y(1) = p(0,1) + p(1,1) = 0.28 + 0.42 = \\mathbf{0.70}$（和 $= 1$）。"
+        },
+        {
+          "b": "Step 2: Check independence cell by cell",
+          "text": "Compare $p_X(x) p_Y(y)$ against $p(x, y)$ for all four pairs:\n- $(0, 0)$: $0.40 \\times 0.30 = 0.12 = p(0, 0)$ ✓\n- $(0, 1)$: $0.40 \\times 0.70 = 0.28 = p(0, 1)$ ✓\n- $(1, 0)$: $0.60 \\times 0.30 = 0.18 = p(1, 0)$ ✓\n- $(1, 1)$: $0.60 \\times 0.70 = 0.42 = p(1, 1)$ ✓\nSince $p_{X,Y}(x, y) = p_X(x) p_Y(y)$ holds for every $(x, y)$, **$X$ and $Y$ are independent**."
+        },
+        {
+          "b": "Step 3: Conditional probability",
+          "text": "$$P(Y = 1 \\mid X = 1) = \\frac{p(1, 1)}{p_X(1)} = \\frac{0.42}{0.60} = \\mathbf{0.70} = P(Y = 1)$$\n因为 $X$ 和 $Y$ 独立，得知 $X = 1$ 毫不提供关于 $Y$ 的额外信息，所以 $Y$ 的条件分布原封不动等于边际分布。"
+        }
+      ],
+      "verify": "反例对比：如果把表格改成 $p(0,0)=0.2, p(0,1)=0.3, p(1,0)=0.3, p(1,1)=0.2$，边际都是 $0.5$ 和 $0.5$，但 $0.5 \\times 0.5 = 0.25 \\neq 0.2$，哪怕只要有 **1 格**对不上，就立刻判不独立！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（Week 3 收官跨节综合 · 串联 §3.3 + §3.4 + §3.5 + §3.6）",
+      "title": "三角形支撑域全套剖析：边际、条件分布认出 Uniform(x, 1)、独立性证伪与连续期望",
+      "stem": "设二维连续随机变量 $(X, Y)$ 在三角形区域 $D = \\{(x, y) : 0 < x < y < 1\\}$ 上均匀分布，联合密度为 $f_{X,Y}(x, y) = 2 I_{\\{0 < x < y < 1\\}}(x, y)$。\n① 用几何面积验证总体积 $= 1$；\n② 求边际密度 $f_X(x)$ 与 $f_Y(y)$，并判断 $X, Y$ 是否独立；\n③ 对固定 $x \\in (0, 1)$，求条件密度 $f_{Y \\mid X}(y \\mid x)$，并一眼认出它服从 §3.4 的哪种经典分布；\n④ 接续 §3.5：计算 $E[X]$ 和 $E[Y]$，并用直觉解释为什么 $E[Y] = 2/3$ 恰好是 $E[X] = 1/3$ 的两倍！",
+      "hint1": "画出 $[0, 1] \\times [0, 1]$ 正方形及对角线 $y = x$，区域 $D$ 是对角线左上半块三角形。固定 $x$ 画竖线，$y$ 从对角线 $x$ 跑到顶边 $1$；固定 $y$ 画横线，$x$ 从左边 $0$ 跑到对角线 $y$！",
+      "hint2": "第 ③ 问竖切后，切面里 $y$ 只落在区间 $(x, 1)$ 内，把常数 $2$ 除以 $f_X(x) = 2(1 - x)$ 得到 $\\frac{1}{1 - x}$——这正是区间 $(x, 1)$ 上的均匀密度！",
+      "answer": [
+        {
+          "b": "Step 1: Verify normalization",
+          "text": "The triangle $0 < x < y < 1$ is the upper-left half of the unit square $[0, 1]^2$, so its area is $1/2$. With constant height $2$, the total volume is $2 \\times \\frac{1}{2} = 1$."
+        },
+        {
+          "b": "Step 2: Marginal densities & disprove independence",
+          "text": "- Fix $x \\in (0, 1)$: $y$ ranges from the diagonal $y = x$ up to $y = 1$:\n  $$f_X(x) = \\int_x^1 2\\,dy = \\mathbf{2(1 - x) I_{(0, 1)}(x)}$$\n- Fix $y \\in (0, 1)$: $x$ ranges from $x = 0$ across to the diagonal $x = y$:\n  $$f_Y(y) = \\int_0^y 2\\,dx = \\mathbf{2y I_{(0, 1)}(y)}$$\nQuick check: $\\int_0^1 2(1-x)\\,dx = 1$ and $\\int_0^1 2y\\,dy = 1$. Since $f_X(x)f_Y(y) = 4y(1-x) \\neq 2$ (and the support is a triangle, not a rectangle), **$X$ and $Y$ are NOT independent**."
+        },
+        {
+          "b": "Step 3: Conditional density $f_{Y \\mid X}(y \\mid x)$",
+          "text": "For fixed $x \\in (0, 1)$, $f_X(x) = 2(1 - x) > 0$, and the vertical slice covers $y \\in (x, 1)$:\n$$f_{Y \\mid X}(y \\mid x) = \\frac{f_{X,Y}(x, y)}{f_X(x)} = \\frac{2}{2(1 - x)} I_{(x, 1)}(y) = \\mathbf{\\frac{1}{1 - x} I_{(x, 1)}(y)}$$\nThis is precisely **$\\text{Uniform}(x, 1)$**! Geometric intuition: once we know $X = x$ and $Y$ must lie above $x$ in $(0, 1)$, the flat roof of height $2$ sliced vertically is still flat, so $Y \\mid (X = x)$ is simply uniform on the remaining interval $(x, 1)$!"
+        },
+        {
+          "b": "Step 4: Expectations $E[X]$ and $E[Y]$ (connecting §3.5)",
+          "text": "$$E[X] = \\int_0^1 x \\cdot 2(1 - x)\\,dx = 2\\left[\\frac{x^2}{2} - \\frac{x^3}{3}\\right]_0^1 = \\mathbf{\\frac{1}{3}}$$\n$$E[Y] = \\int_0^1 y \\cdot 2y\\,dy = \\left[\\frac{2y^3}{3}\\right]_0^1 = \\mathbf{\\frac{2}{3}}$$\nIntuition: picking two **independent and identically distributed（独立同分布，i.i.d.）** $\\text{Uniform}(0, 1)$ points and labeling the smaller one $X$ and the larger one $Y$ folds the unit square $[0, 1]^2$ along $y = x$ so the two halves overlap (doubling the density from $1$ to $2$ on $0 < x < y < 1$). Those two points cut $[0, 1]$ into **3 symmetric segments** of average length $1/3$ each—so the smaller point averages at $1/3$ and the larger averages at $2/3$!"
+        }
+      ],
+      "verify": "这道综合题把整个第 3 周的积分归一化（§3.3）、Uniform 识别（§3.4）、连续期望（§3.5）和二维边际/条件/独立（§3.6）拧成了一股绳，读通它，期中前所有连续与二维题都不在话下！"
+    },
+    {
+      "type": "narrative",
+      "label": "03 · 批改找错",
+      "title": "批改一份二维联合与独立性的期中草稿",
+      "paragraphs": [
+        {
+          "text": "下面草稿藏着 **3 处二维分布题里最常掉进去的坑**，逐行把它们纠偏：",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "MATH 206 · Joint Distribution Draft",
+      "docMeta": "二维联合、边际与独立性草稿 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "(a) Since $f_{X,Y}(x, y) = 2$ on $0 < x < y < 1$ can be factored as $2 \\cdot 1$, $X$ and $Y$ are independent.",
+          "bug": {
+            "prompt": "第 1 行只盯着常数 `2` 忘了看后面的支撑域，哪里错了？",
+            "opts": [
+              {
+                "text": "支撑域是三角形 0 < x < y < 1，不是与坐标轴平行的矩形！完整的密度含示性函数 I_{0 < x < y < 1}，无法拆成 g(x)h(y)，故不独立",
+                "ok": true,
+                "why": "完美避坑！判独立必须把公式和支撑域示性函数绑在一起看。"
+              },
+              {
+                "text": "常数 2 大于 1，所以这个联合密度本身不合法",
+                "ok": false,
+                "why": "二维密度是山丘高度，完全可以大于 $1$；底面积 $1/2 \\times$ 高 $2 = 1$，完全合法。"
+              }
+            ],
+            "fix": "The support $\\{0 < x < y < 1\\}$ is triangular (not a rectangle), so $I_{\\{0 < x < y < 1\\}}$ cannot factor into $g(x)h(y)$; hence $X$ and $Y$ are NOT independent.",
+            "note": "支撑域不是矩形（如三角形、圆盘 $x^2+y^2 \\le 1$），不用算积分就能直接判不独立！"
+          }
+        },
+        {
+          "no": 2,
+          "code": "(b) On $0 < x < y < 1$, the marginal density of $X$ is $f_X(x) = \\int_0^1 2\\,dy = 2$ for $x \\in (0, 1)$.",
+          "bug": {
+            "prompt": "第 2 行算出的边际密度总面积 $\\int_0^1 2\\,dx = 2 \\neq 1$！积分上下限哪里写错了？",
+            "opts": [
+              {
+                "text": "在区域 0 < x < y < 1 中，固定 x 时 y 的下限是 x 而不是 0！正确积分是 ∫_x^1 2 dy = 2(1 - x)",
+                "ok": true,
+                "why": "精准揪错！算完边际密度顺手积一下看总面积是不是等于 $1$，能瞬间抓出积分限写错。"
+              },
+              {
+                "text": "求 f_X(x) 应该对 x 积分而不是对 y 积分",
+                "ok": false,
+                "why": "求谁的边际就**保留谁、消掉另一个变量**——求 $f_X(x)$ 确实是对 $y$ 积分，错在下限写成了 $0$ 而不是 $x$。"
+              }
+            ],
+            "fix": "For fixed $x \\in (0, 1)$, $y$ runs from $x$ to $1$: $f_X(x) = \\int_x^1 2\\,dy = 2(1 - x) I_{(0, 1)}(x)$.",
+            "note": "求 $f_X(x)$ 积掉 $y$，求 $f_Y(y)$ 积掉 $x$；上下限一律看草图！"
+          }
+        },
+        {
+          "no": 3,
+          "code": "(c) On $0 < x < y < 1$, the conditional density is $f_{Y \\mid X}(y \\mid x) = \\frac{1}{1 - x}$ (for all $y \\in (0, 1)$).",
+          "bug": {
+            "prompt": "第 3 行条件密度的公式 $\\frac{1}{1 - x}$ 是对的，但括号里的定义域错在哪？",
+            "opts": [
+              {
+                "text": "给定 X = x 后，Y 必须严格大于 x！所以 y 的支撑区间是 (x, 1) 而不是 (0, 1)（若积 (0, 1) 面积变成 1/(1-x) > 1！）",
+                "ok": true,
+                "why": "极其细致！把支撑区间写成 $I_{(x, 1)}(y)$，总面积 $\\int_x^1 \\frac{1}{1-x}\\,dy = 1$ 才严格成立。"
+              },
+              {
+                "text": "条件密度不应该除以 2(1 - x)，应该除以 2y",
+                "ok": false,
+                "why": "条件在竖线右边是 $X = x$，所以分母确实是 $f_X(x) = 2(1 - x)$，错在 $y$ 的支撑域范围。"
+              }
+            ],
+            "fix": "For fixed $x \\in (0, 1)$, $f_{Y \\mid X}(y \\mid x) = \\frac{1}{1 - x} I_{(x, 1)}(y)$ (i.e., $Y \\mid (X = x) \\sim \\text{Uniform}(x, 1)$).",
+            "note": "写条件密度必须带上依赖 $x$ 的 $y$ 支撑区间，否则总面积不为 1。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的 3 条二维分布规范解答",
+      "goldCode": "(a) Triangular support {0 < x < y < 1} is not a rectangle => X and Y are NOT independent.\n(b) Marginal f_X(x) = integral from x to 1 of 2 dy = 2(1 - x) I_{(0,1)}(x) (area = 1).\n(c) Conditional f_{Y|X}(y|x) = (1/(1-x)) I_{(x,1)}(y) (Uniform(x, 1), area = 1)."
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "5 道二维联合、边际、条件与独立性快检",
+      "items": [
+        {
+          "q": "离散联合表为 $p(0,0)=0.2, p(0,1)=0.3, p(1,0)=0.3, p(1,1)=0.2$，求 $p_X(0), p_Y(0)$ 并判断 $X$ 与 $Y$ 是否独立。",
+          "a": "$p_X(0) = 0.5, p_Y(0) = 0.5$，乘积 $0.5 \\times 0.5 = 0.25 \\neq p(0,0) = 0.2$，故 **$X$ 与 $Y$ 不独立**。"
+        },
+        {
+          "q": "设联合密度 $f_{X,Y}(x, y) = 4xy I_{[0, 1] \\times [0, 1]}(x, y)$，判断 $X$ 与 $Y$ 是否独立，并写出 $f_X(x)$。",
+          "a": "**独立**！支撑域是矩形 $[0, 1] \\times [0, 1]$ 且密度可拆成 $(2x I_{[0,1]}(x))(2y I_{[0,1]}(y))$，边际密度 $f_X(x) = \\mathbf{2x I_{[0, 1]}(x)}$。"
+        },
+        {
+          "q": "设 $(X, Y)$ 在单位圆盘 $x^2 + y^2 \\le 1$ 上均匀分布（$f_{X,Y}(x, y) = \\frac{1}{\\pi}$），不写积分直接判断 $X$ 与 $Y$ 是否独立并说明理由。",
+          "a": "**不独立**！圆盘不是与坐标轴平行的矩形（例如一旦知道 $X = 0.9$，$Y$ 就被限制在 $[-\\sqrt{0.19}, \\sqrt{0.19}]$ 内，不可能取到 $0.9$）。"
+        },
+        {
+          "q": "在例题 2 的三角形区域 $0 < x < y < 1$（$f_{X,Y}(x,y) = 2$）中，仿照第 ③ 问求出条件密度 $f_{X \\mid Y}(x \\mid y)$（$y \\in (0, 1)$），它服从什么分布？",
+          "a": "$f_{X \\mid Y}(x \\mid y) = \\frac{2}{2y} I_{(0, y)}(x) = \\mathbf{\\frac{1}{y} I_{(0, y)}(x)}$，即 **$\\text{Uniform}(0, y)$**！"
+        },
+        {
+          "q": "若 $X$ 和 $Y$ 是任意两个随机变量（不一定独立），满足 $E[X] = 3, E[Y] = -1$，求 $E[2X - 5Y + 4]$。",
+          "a": "由期望线性性（不要求独立！）：$2(3) - 5(-1) + 4 = 6 + 5 + 4 = \\mathbf{15}$。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "items": [
+        "二维联合分布三动作：消掉另一维（行/列求和或积分）得边际，固定一维竖切除以边际得条件，写条件密度必带对应支撑区间。",
+        "判定两个连续随机变量独立永远过两关：底座必须是与坐标轴平行的矩形 + 密度函数可分离为 $g(x)h(y)$；三角形与圆盘支撑域一律不独立。",
+        "至此期中前（W1–W3）全部概率核心完结！进入第 4 周（§4.1），我们要研究「把大量独立随机变量加起来」会发生什么奇迹——从方差可加性、协方差直觉一路走向大数定律与中心极限定理。"
+      ]
+    }
+  ]
+}

@@ -1,188 +1,215 @@
 {
   "meta": {
-    "title": "似然函数、极大似然估计（MLE）与假设检验框架",
-    "titleEn": "Likelihood, Maximum Likelihood Estimation (MLE) & Testing Bridge",
-    "minutes": 95,
-    "dek": "对齐 Week 5 后半讲（ER §6.2–6.3）与期末必考 MLE 大题：用「找最能解释眼前数据的参数」直觉吃透似然函数与对数似然求导四步法，逐一拿下 Bernoulli/Binomial、Exponential（2025 秋 Final Q12）、Normal 与非求导边界型 Uniform[0,θ] 五大 MLE 模型，并打通假设检验与两类错误直觉。"
+    "layout": "open",
+    "title": "似然函数与极大似然估计（MLE 与边界反例）",
+    "titleEn": "Likelihood Function & Maximum Likelihood Estimation (MLE)",
+    "minutes": 28,
+    "drills": 4,
+    "dek": "承接 §5.1 的估计量评估：从「哪个参数让眼前这批数据最容易发生」的朴素直觉出发，系统推导似然函数、对数似然求导四步法，逐一拿下摸球、Binomial、Exponential、Normal 以及不能求导的边界反例 Uniform[0, θ]。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "极大似然估计（MLE）的哲学朴素到极致：**「数据已经摆在桌面上了，哪个参数 $\\theta$ 让眼前这批数据最容易发生（联合概率/密度最大），我就把票投给哪个 $\\theta$！」**"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "严格区分「固定参数看数据」的概率 $f_\\theta(x)$ 与「固定数据看参数」的似然函数 $L(\\theta \\mid s)$，并熟练丢掉与 $\\theta$ 无关的常数因子",
-        "熟练走完 **取对数 $\\ln L(\\theta)$ → 求导令为 0 → 验二阶导/边界确认全局最大** 的标准 MLE 四步流水线",
-        "闭卷独立推出五大经典模型的 MLE 闭式解：有限离散摸球、$\\text{Binomial}(m,\\theta)$、$\\text{Exponential}(\\theta)$（2025 秋 Final Q12）、$\\text{Normal}(\\mu, \\sigma^2)$ 以及**不能求导的边界型 $\\text{Uniform}[0, \\theta]$**",
-        "看懂「公平 vs 偏心骰子判别」如何升级为现代统计假设检验框架（原假设 $H_0$、第一/二类错误 $\\alpha, \\beta$ 与 $p$-value 直觉）"
+      "type": "narrative",
+      "label": "01 · 如果手里只有观测数据，该把信任票投给哪个参数 θ？",
+      "title": "不透明罐子里有 3 个球，抽 4 次看到「蓝红蓝蓝」，你凭什么敢猜里面有 2 个蓝球？",
+      "paragraphs": [
+        {
+          "text": "上一节我们学会了用偏差、方差和 MSE 去评价一个已经摆在桌上的估计量。可如果今天你面对一个全新的物理或工程模型（比如某种芯片的寿命分布、某次民调的二项模型），手头没有任何现成公式，**我们怎么从零构造出一个靠谱的参数估计量？**",
+          "glosses": []
+        },
+        {
+          "text": "先看 Week 5 习题课里一道极有画面感的摸球题：一个黑罐子里装着 $3$ 个球，已知其中蓝球个数 $B \\in \\{0, 1, 2, 3\\}$（其余是红球）。你有放回地独立抽了 4 次，亲眼看到序列 `蓝、红、蓝、蓝`。现在让你猜 $B$ 等于几：\n- 如果 $B = 0$（全红）或 $B = 3$（全蓝），根本不可能同时摸出蓝球和红球，发生概率为 **$0$**，一秒淘汰；\n- 如果 $B = 1$（1 蓝 2 红），摸出 `蓝红蓝蓝` 的概率是 $(1/3)^3 (2/3) = \\mathbf{2/81}$；\n- 如果 $B = 2$（2 蓝 1 红），摸出 `蓝红蓝蓝` 的概率是 $(2/3)^3 (1/3) = \\mathbf{8/81}$——整整是 $B = 1$ 的 **4 倍**！",
+          "glosses": []
+        },
+        {
+          "text": "你会毫不犹豫地把票投给 $\\hat B = 2$。你刚才凭直觉发明的方法，就是现代统计学与人工智能最核心的参数估计引擎——{{mle}}。它先把已经观测到的数据 $s = (x_1, \\dots, x_n)$ 牢牢钉死，把联合概率（或连续联合密度）改看作未知参数 $\\theta$ 的函数，称为 {{likelihood}}；然后去寻找让这个似然函数爬到最高峰的那个 $\\hat\\theta$！",
+          "glosses": [
+            {
+              "key": "mle",
+              "inline": "极大似然估计（Maximum Likelihood Estimation, MLE）",
+              "label": "寻找让当前观测数据「最容易发生」的参数 θ̂",
+              "body": "数学定义为 $\\hat\\theta_{\\text{MLE}}(s) = \\arg\\max_{\\theta \\in \\Omega} L(\\theta \\mid s)$（其中 $\\arg\\max$ 表示**「让函数取到最大值时的自变量 $\\theta$ 本身」**，而非最大值高度本身）。无论是经典的统计参数估计，还是深度学习里训练大模型时最小化的交叉熵损失，底层全部源自 MLE。"
+            },
+            {
+              "key": "likelihood",
+              "inline": "似然函数 L(θ | s)（Likelihood Function）",
+              "label": "固定数据 s，把联合 PMF / PDF 看作 θ 的函数",
+              "body": "离散型下 $L(\\theta \\mid s) = \\prod_{k=1}^n p_\\theta(x_k)$；连续型下 $L(\\theta \\mid s) = \\prod_{k=1}^n f_\\theta(x_k)$。注意连续密度 $f_\\theta(x_k)$ 不必落在 $[0, 1]$ 内，它刻画的是观测落在极小邻域 $[x_k, x_k + \\varepsilon]$ 内的相对概率密度——因为 $\\varepsilon^n$ 不含 $\\theta$，比值中会自动约掉！"
+            }
+          ]
+        },
+        {
+          "text": "实战中还有两条省一半计算量的黄金习惯：第一，**丢弃无关正常数因子**：一切不含 $\\theta$ 的正常数乘法因子（例如二项系数 $\\binom{m}{x_k}$、高斯常数 $(2\\pi)^{-n/2}$）丝毫不改变最大值点的位置（也符合统计学里的似然原理：只看不同 $\\theta$ 的似然比值），可以果断省去；第二，因为自然对数 $\\ln u$ 严格单调递增，最大化连乘 $L(\\theta) = \\prod f_\\theta(x_k)$ 完全等价于最大化连加**对数似然** $\\ell(\\theta) = \\ln L(\\theta) = \\sum \\ln f_\\theta(x_k)$——乘法变加法，求导瞬间清爽！",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：既然 MLE 这么强大，算出来的 MLE 估计量一定是无偏的吗？",
+          "a": "不一定！我们刚在 §5.1 见过两个响当当的反例：① $\\text{Uniform}[0, \\theta]$ 的 MLE 是样本最大值 $\\max(X_1, \\dots, X_n)$，它的偏差是 $-\\theta/(n+1)$；② 正态分布方差的 MLE 是除以 $n$ 的经验方差 $\\frac{1}{n}\\sum(X_i - \\bar X)^2$，它的偏差是 $-\\sigma^2/n$。MLE 真正厉害的地方在于大样本下的优良一致性与极小渐近方差，而不是保证小样本一定无偏。"
+        }
       ]
     },
     {
-      "type": "why",
-      "label": "为什么统计学家和 AI 都在用 MLE",
-      "title": "从摸球猜罐子里的蓝球数，到深度学习里的交叉熵损失，底层全是 MLE",
-      "text": "假设一个不透明瓮里装着 3 个球，已知可能是 0、1、2 或 3 个蓝球（其余红球）。你**有放回地抽 4 次**，看到「蓝、红、蓝、蓝」。你猜瓮里最可能有几个蓝球？\n- 如果 $B=0$ 或 $B=3$：绝不可能同时看到蓝球和红球，发生概率 $= 0$，立刻淘汰！\n- 如果 $B=1$：发生概率 $= (1/3)^3(2/3) = 2/81$；\n- 如果 $B=2$：发生概率 $= (2/3)^3(1/3) = \\mathbf{8/81}$（足足是 $B=1$ 的 **4 倍**！）。\n\n于是你毫不犹豫选 $\\hat B_{\\text{MLE}} = 2$！把有限个候选值换成连续参数 $\\theta$，求「让联合概率/密度最大的 $\\theta$」，就是大名鼎鼎的**极大似然估计（Maximum Likelihood Estimation, MLE）**。",
-      "sub": "小技巧：因为 $\\ln x$ 严格单调递增，最大化乘积 $L(\\theta) = \\prod f_\\theta(x_k)$ 完全等价于最大化**求和** $\\ell(\\theta) = \\ln L(\\theta) = \\sum \\ln f_\\theta(x_k)$——乘法变加法，求导瞬间降维！"
+      "type": "narrative",
+      "label": "02 · 两大流派：光滑可导型（四步流水线）vs 边界约束型（看单调性）",
+      "title": "为什么拿到一道 MLE 题，动手求导前必须先看一眼「示性函数里有没有 θ」？",
+      "paragraphs": [
+        {
+          "text": "考试里遇到的 MLE 推导题严格分成两大阵营，判断标准只有一句话——**随机变量的取值范围（支撑域）边界里，有没有出现未知参数 $\\theta$？**",
+          "glosses": []
+        },
+        {
+          "text": "**阵营 A：光滑可导型（支撑域不含 $\\theta$）**，如 Bernoulli、Binomial、Geometric、Poisson、Exponential、Normal。这类题稳稳走四步：① 写联合似然 $L(\\theta)$ 并丢弃不含 $\\theta$ 的常数因子；② 取对数化乘为加得 $\\ell(\\theta)$；③ 对 $\\theta$ 求导令 $\\ell'(\\theta) = 0$ 解出驻点 $\\hat\\theta$；④ **检验全局极大值**（写一句二阶导 $\\ell''(\\theta) < 0$，或说明在驻点左侧 $\\ell' > 0$、右侧 $\\ell' < 0$ 且区间两端 $L(\\theta) \\to 0$）。切记：第 4 步千万别省，DKU 数学阅卷会专门检查你有没有证明它是极大值而非极小值！",
+          "glosses": []
+        },
+        {
+          "text": "**阵营 B：边界约束型（支撑域边界含 $\\theta$）**，头号代表就是 $\\text{Uniform}[0, \\theta]$。此时每个样本的密度是 $\\frac{1}{\\theta} I_{[0, \\theta]}(x_k)$，全部 $n$ 个示性函数同时等于 $1$，等价于要求 $\\theta$ 必须大于等于所有观测值，即 **$\\theta \\ge \\max(x_1, \\dots, x_n)$**！如果把示性函数写漏了、直接拿 $\\ell(\\theta) = -n\\ln\\theta$ 去求导，你会算出 $\\ell'(\\theta) = -n/\\theta$ 永远严格为负、根本找不到等于 $0$ 的驻点！正确做法是直接看单调性：既然 $L(\\theta) = \\theta^{-n}$ 在合法区间 $[\\max x_k, +\\infty)$ 上严格递减，那最大值自然稳稳落在最左边的合法边界 $\\hat\\theta_{\\text{MLE}} = \\max(x_1, \\dots, x_n)$！",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "premiseTest",
+      "label": "去掉前提试试",
+      "title": "对 Uniform[0, θ] 忘写示性函数直接求导，会发生什么？",
+      "trials": [
+        {
+          "label": "如果丢掉示性函数，直接对 ln L(θ) = −n ln θ 求导令为 0",
+          "crash": "算出导数 $\\ell'(\\theta) = -n/\\theta$ 永远严格为负，在 $(0, +\\infty)$ 上根本找不到驻点！如果硬让 $\\theta \\to +\\infty$，似然 $L(\\theta) = \\theta^{-n} \\to 0$，反而跑到了最小值。",
+          "lesson": "只要支撑域边界含未知参数 $\\theta$，第一时间把示性函数写全（$\\theta \\ge \\max x_k$），然后直接按单调性取合法区间端点 $\\hat\\theta_{\\text{MLE}} = \\max x_k$。"
+        },
+        {
+          "label": "如果拿光滑型求导算出驻点 ℓ'(θ̂) = 0 后，懒得验证二阶导或边界",
+          "crash": "导数为 $0$ 可能是极小值、鞍点，甚至跑出合法参数空间 $\\Omega$！例如在复杂模型里，仅靠一阶导为 $0$ 无法区分峰顶还是谷底，DKU 阅卷会直接扣除验证步骤分。",
+          "lesson": "永远顺手补写一句 $\\ell''(\\theta) < 0$（或说明驻点左侧 $\\ell' > 0$、右侧 $\\ell' < 0$ 且两端 $L \\to 0$），10 秒锁定满分！"
+        }
+      ]
     },
     {
       "type": "formula",
-      "label": "核心定义 · 似然函数与对数似然（ER §6.2 · W5 课件）",
-      "title": "i.i.d. 样本的似然函数、对数似然与 MLE 方程",
-      "latex": "L(\\theta \\mid x_1,\\dots,x_n) = \\prod_{k=1}^{n} f_\\theta(x_k), \\qquad \\ell(\\theta) = \\ln L(\\theta) = \\sum_{k=1}^{n} \\ln f_\\theta(x_k)",
-      "latex2": "\\hat\\theta_{\\text{MLE}} = \\arg\\max_{\\theta \\in \\Omega} L(\\theta \\mid x) = \\arg\\max_{\\theta \\in \\Omega} \\ell(\\theta)",
-      "text": "似然原理（Likelihood Principle）：如果 $L_1(\\theta) = c(x) \\cdot L_2(\\theta)$（其中 $c(x) > 0$ 不含 $\\theta$），两者在完全相同的 $\\theta$ 处取得最大值——所以像二项系数 $\\binom{m}{x_k}$ 或 $(2\\pi)^{-n/2}$ 这类不含 $\\theta$ 的常数因子可以果断扔掉！",
-      "warn": "两大必避雷区：① **千万别只令导数为 0 就收工！** 必须确认它是极大值而非极小值（检查二阶导 $\\ell'' < 0$ 或左右单调性）；② **若支撑域边界依赖 $\\theta$（如 $\\text{Uniform}[0, \\theta]$），对 $\\theta$ 求导根本没有驻点，必须直接画单调曲线取边界！**",
+      "label": "核心定义与流程 · 似然函数、对数似然与经典 MLE 闭式解（ER §6.2）",
+      "title": "i.i.d. 样本的对数似然方程与五大家族常见结果",
+      "latex": "\\begin{gathered} L(\\theta \\mid x_1, \\dots, x_n) = \\prod_{k=1}^{n} f_\\theta(x_k), \\qquad \\ell(\\theta) = \\sum_{k=1}^{n} \\ln f_\\theta(x_k) \\\\ \\hat\\theta_{\\text{MLE}} = \\arg\\max_{\\theta \\in \\Omega} L(\\theta \\mid x) = \\arg\\max_{\\theta \\in \\Omega} \\ell(\\theta) \\end{gathered}",
+      "latex2": "\\begin{gathered} \\text{Bern / Pois / Normal 均值：} \\; \\hat\\theta = \\bar x \\\\ \\text{Exp}(\\theta): \\; \\hat\\theta = \\frac{1}{\\bar x}, \\qquad \\text{Unif}[0, \\theta]: \\; \\hat\\theta = \\max_{1\\le k\\le n} x_k \\\\ \\text{Normal 方差：} \\; \\widehat{\\sigma^2} = \\frac{1}{n}\\sum_{k=1}^n (x_k - \\bar x)^2 \\end{gathered}",
+      "warn": "考场两大注意：① 光滑型解出 $\\ell'(\\hat\\theta) = 0$ 后**必须补充一句极大值验证**（如 $\\ell''(\\theta) < 0$ 或两端 $L \\to 0$）；② 求正态方差 MLE 时，把整个 $\\sigma^2$ 设成一个变量 $v$ 直接对 $v$ 求偏导，比对 $\\sigma$ 求导省一半代数且不易出错！",
       "memory": {
-        "tag": "MLE 四步标准流程",
-        "prompt": "求连续参数 $\\theta$ 的极大似然估计 $\\hat\\theta_{\\text{MLE}}$ 的标准四步是什么？什么情况下不能用求导令 0？",
-        "answer": "① 写联合似然 $L(\\theta)=\\prod f_\\theta(x_k)$；② 取对数化乘为加得 $\\ell(\\theta)$；③ 对 $\\theta$ 求导令 $\\ell'(\\theta)=0$ 解驻点；④ 检验二阶导/单调性确认全局极大。当密度支撑域边界含 $\\theta$（如 $\\text{Unif}[0,\\theta]$）时不可盲目求导，须看单调性取边界",
-        "warn": "永远检查驻点是极大值而非极小值，且落入合法参数空间 $\\Omega$"
+        "tag": "MLE 推导四步与五大家族闭式解",
+        "prompt": "求光滑型 MLE 的标准四步是什么？写出 $\\text{Binomial}(m, \\theta)$、$\\text{Exp}(\\theta)$、$\\text{Unif}[0, \\theta]$ 的 $\\hat\\theta_{\\text{MLE}}$。",
+        "answer": "四步：写联合似然 $L(\\theta)$ → 取对数 $\\ell(\\theta)$ 丢无关常数 → 求导令 $0$ 解驻点 → 验 $\\ell''<0$ 或边界单调性确认全局最大。答案：$\\frac{1}{mn}\\sum x_k$；$\\frac{1}{\\bar x}$；$\\max x_k$",
+        "warn": "支撑域边界含 $\\theta$ 时绝不盲目求导，必须先写示性函数再看单调性取边界"
       }
     },
     {
-      "type": "steps",
-      "label": "MLE 解题四步流水线",
-      "title": "考试拿到任何分布求 MLE，照这 4 步拿满分",
-      "steps": [
-        { "b": "1. 写联合似然 $L(\\theta)$：", "text": "利用样本 i.i.d.，把 $n$ 个单样本 PMF/PDF 乘起来（注意把示性函数约束也写清！）。" },
-        { "b": "2. 判断求导 vs 看边界：", "text": "若支撑域不依赖 $\\theta$（光滑型），取对数 $\\ell(\\theta) = \\ln L(\\theta)$ 化乘为加并丢掉常数项；若支撑域含 $\\theta$（如 $x_k \\le \\theta$），直接看 $L(\\theta)$ 单调性取边界！" },
-        { "b": "3. 对 $\\theta$ 求导解驻点：", "text": "令 $\\frac{d\\ell}{d\\theta} = 0$（多参数时令全部偏导为 $0$），解出候选 $\\hat\\theta$。" },
-        { "b": "4. 验极大值（满分收口！）：", "text": "写一句 $\\ell''(\\hat\\theta) < 0$，或说明 $\\theta < \\hat\\theta$ 时 $\\ell' > 0$、$\\theta > \\hat\\theta$ 时 $\\ell' < 0$（且两端边界 $L\\to 0$），严谨锁定全局最大。" }
-      ]
+      "type": "example",
+      "label": "例题 1（W5 Sol 2 Ex 5 & 2024 秋 Final Q11）· Binomial(m, θ) 的 MLE 完整推导",
+      "stem": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Binomial}(m, \\theta)$，其中试验次数 $m$ 已知，成功概率 $\\theta \\in (0, 1)$ 未知，观测到数据 $x_1, \\dots, x_n$（假定总成功数 $S = \\sum_{k=1}^n x_k$ 满足 $0 < S < mn$）。推导 $\\hat\\theta_{\\text{MLE}}$ 并严谨证明它是全局极大值。",
+      "answer": [
+        {
+          "b": "第一步：写联合似然并丢弃不含 $\\theta$ 的组合数常数：",
+          "text": "$$L(\\theta) = \\prod_{k=1}^{n} \\binom{m}{x_k} \\theta^{x_k} (1 - \\theta)^{m - x_k} = C(x) \\cdot \\theta^{S} (1 - \\theta)^{mn - S}$$\n其中 $C(x) = \\prod_{k=1}^n \\binom{m}{x_k} > 0$ 不依赖 $\\theta$，可略去不影响极大点。"
+        },
+        {
+          "b": "第二步：取自然对数并求一阶导令为 0：",
+          "text": "$$\\ell(\\theta) = \\text{const} + S \\ln\\theta + (mn - S)\\ln(1 - \\theta)$$\n$$\\ell'(\\theta) = \\frac{S}{\\theta} - \\frac{mn - S}{1 - \\theta} = 0 \\iff S(1 - \\theta) = (mn - S)\\theta \\iff S = mn\\theta$$\n解得唯一驻点：$$\\hat\\theta_{\\text{MLE}} = \\mathbf{\\frac{S}{mn} = \\frac{1}{mn}\\sum_{k=1}^{n} x_k}$$"
+        },
+        {
+          "b": "第三步：验证全局极大值（两种等价验法任选其一）：",
+          "text": "算二阶导：$\\ell''(\\theta) = -\\frac{S}{\\theta^2} - \\frac{mn - S}{(1 - \\theta)^2} < 0$ 在整个 $(0, 1)$ 上严格成立（严格凹函数），且两端 $L(0) = L(1) = 0$，故 $\\hat\\theta_{\\text{MLE}} = \\frac{S}{mn}$ 必为唯一全局极大值！（当 $m = 1$ 时即退化为 Bernoulli 样本比例 $\\bar x$。）"
+        }
+      ],
+      "verify": "物理解释无比自然：$n$ 轮试验每轮做 $m$ 次，一共做了 $mn$ 次独立伯努利试验、累计成功 $S$ 次，MLE 给出的就是总成功频率 $S / (mn)$！"
     },
     {
       "type": "example",
-      "label": "例题 1（Week 5 习题课 Ex 5）· Binomial$(m, \\theta)$ 与 Bernoulli$(\\theta)$ 的 MLE",
-      "stem": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Binomial}(m, \\theta)$，观测到数据 $x_1, \\dots, x_n$（参数空间 $\\theta \\in (0, 1)$）。推导未知成功概率 $\\theta$ 的极大似然估计 $\\hat\\theta_{\\text{MLE}}$，并指出 $m = 1$ 时的特例。",
+      "label": "例题 2（DKU 2025 秋 Final Q12 & W5 Sol 2 Ex 6 原味）· Exponential(θ) 的 MLE 推导与数值计算",
+      "stem": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Exponential}(\\theta)$（密度 $f_\\theta(x) = \\theta e^{-\\theta x} I_{(0, +\\infty)}(x)$，$\\theta > 0$）。① 严谨推导 $\\hat\\theta_{\\text{MLE}}$ 的闭式公式并验证全局极大；② 观测到 5 组等待时间 $(2, 2.5, 3.5, 2, 2)$，计算具体的极大似然估计值。",
       "answer": [
-        { "b": "① 写联合似然并去掉无关常数因子：", "text": "$$L(\\theta) = \\prod_{k=1}^{n} \\binom{m}{x_k} \\theta^{x_k} (1-\\theta)^{m - x_k} = C(x) \\cdot \\theta^{S} (1-\\theta)^{mn - S}$$ 其中 $S = \\sum_{k=1}^n x_k$ 为总成功次数，$C(x)$ 不含 $\\theta$。" },
-        { "b": "② 取对数似然并对 $\\theta$ 求导令为 0：", "text": "$$\\ell(\\theta) = \\text{const} + S \\ln\\theta + (mn - S)\\ln(1-\\theta)$$ $$\\ell'(\\theta) = \\frac{S}{\\theta} - \\frac{mn - S}{1-\\theta} = 0 \\iff S(1-\\theta) = (mn - S)\\theta \\iff S = mn\\theta$$ 解得唯一驻点：$$\\hat\\theta_{\\text{MLE}} = \\mathbf{\\frac{S}{mn} = \\frac{1}{mn}\\sum_{k=1}^{n} x_k}$$" },
-        { "b": "③ 验极大值并看 $m=1$ 特例：", "text": "$\\ell''(\\theta) = -\\frac{S}{\\theta^2} - \\frac{mn-S}{(1-\\theta)^2} < 0$（严格凹函数），故唯一驻点必为全局极大！当 $m = 1$（Bernoulli 抛硬币）时，$\\hat\\theta_{\\text{MLE}} = \\bar x$（就是正面频率！）。" }
+        {
+          "b": "① 写联合似然与对数似然：",
+          "text": "$$L(\\theta) = \\prod_{k=1}^{n} \\theta e^{-\\theta x_k} = \\theta^n \\exp\\!\\left(-\\theta \\sum_{k=1}^{n} x_k\\right) \\implies \\ell(\\theta) = n \\ln\\theta - \\theta \\sum_{k=1}^{n} x_k$$"
+        },
+        {
+          "b": "② 求导解驻点并验证全局极大：",
+          "text": "$$\\ell'(\\theta) = \\frac{n}{\\theta} - \\sum_{k=1}^{n} x_k = 0 \\implies \\hat\\theta_{\\text{MLE}} = \\mathbf{\\frac{n}{\\sum_{k=1}^{n} x_k} = \\frac{1}{\\bar x}}$$\n验证极大：$\\ell''(\\theta) = -\\frac{n}{\\theta^2} < 0$ 对所有 $\\theta > 0$ 恒成立（并且当 $\\theta \\to 0^+$ 或 $\\theta \\to +\\infty$ 时均有 $L(\\theta) \\to 0$），因此 $\\hat\\theta_{\\text{MLE}} = 1/\\bar x$ 为严格全局极大值。"
+        },
+        {
+          "b": "③ 代入 5 组样本求精确分数：",
+          "text": "$n = 5$，样本和 $\\sum x_k = 2 + 2.5 + 3.5 + 2 + 2 = 12$，故：$$\\hat\\theta_{\\text{MLE}} = \\mathbf{\\frac{5}{12}} \\approx 0.4167$$"
+        }
       ],
-      "verify": "物理直觉太美了：一共做了 $mn$ 次伯努利试验、成功了 $S$ 次，MLE 给出的估计正好是总成功比例 $S / (mn)$！"
+      "verify": "直觉自检：指数分布的理论期望是 $1/\\theta$；这 5 组数据的平均等待时间是 $\\bar x = 12/5 = 2.4$，取倒数正好得到平均到达速率 $5/12$，量纲与直觉完全自洽！"
     },
     {
       "type": "example",
-      "label": "例题 2（DKU 2025 秋 Final Q12 原味必考）· Exponential$(\\theta)$ 的 MLE 推导与数值计算",
-      "stem": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Exponential}(\\theta)$（密度 $f_\\theta(x) = \\theta e^{-\\theta x} I_{(0,+\\infty)}(x)$，$\\theta > 0$）。① 严谨推导 $\\hat\\theta_{\\text{MLE}}$ 的通用公式；② 已知观测到 5 组等待时间 $(2, 2.5, 3.5, 2, 2)$，计算具体的极大似然估计值。",
+      "label": "例题 3（W5 Sol 2 Ex 7 & Ex 8）· 正态双参数 MLE 与边界型 Uniform[0, θ] 同台对照",
+      "stem": "① 设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu, \\sigma^2)$，分别求已知 $\\sigma^2$ 时 $\\mu$ 的 MLE、已知 $\\mu$ 时方差 $v = \\sigma^2$ 的 MLE，以及两者皆未知时的联合 MLE；② 设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Uniform}[0, \\theta]$，严谨推导 $\\hat\\theta_{\\text{MLE}}$。",
       "answer": [
-        { "b": "① 写联合似然与对数似然：", "text": "$$L(\\theta) = \\prod_{k=1}^{n} \\theta e^{-\\theta x_k} = \\theta^n \\exp\\!\\left(-\\theta \\sum_{k=1}^{n} x_k\\right)$$ 取自然对数：$$\\ell(\\theta) = n \\ln\\theta - \\theta \\sum_{k=1}^{n} x_k$$" },
-        { "b": "② 求导解驻点并验全局极大：", "text": "$$\\ell'(\\theta) = \\frac{n}{\\theta} - \\sum_{k=1}^{n} x_k = 0 \\implies \\hat\\theta_{\\text{MLE}} = \\mathbf{\\frac{n}{\\sum_{k=1}^{n} x_k} = \\frac{1}{\\bar x}}$$ 验二阶导：$\\ell''(\\theta) = -\\frac{n}{\\theta^2} < 0$（且 $\\theta\\to 0^+$ 或 $\\theta\\to +\\infty$ 时 $L(\\theta)\\to 0$），故 $1/\\bar x$ 为严格全局极大！" },
-        { "b": "③ 代入 5 组观测数据算具体值：", "text": "$n = 5$，$\\sum x_k = 2 + 2.5 + 3.5 + 2 + 2 = 12$，因此：$$\\hat\\theta_{\\text{MLE}} = \\mathbf{\\frac{5}{12}} \\approx 0.4167$$" }
+        {
+          "b": "解 ①（用 $v = \\sigma^2$ 做自变量，正态对数似然一眼清透）：",
+          "text": "$$\\ell(\\mu, v) = -\\frac{n}{2}\\ln(2\\pi) - \\frac{n}{2}\\ln v - \\frac{1}{2v}\\sum_{k=1}^{n}(x_k - \\mu)^2$$\n- 对 $\\mu$ 求偏导：$\\frac{\\partial \\ell}{\\partial \\mu} = \\frac{1}{v}\\sum_{k=1}^n (x_k - \\mu) = 0 \\implies \\hat\\mu_{\\text{MLE}} = \\mathbf{\\bar x}$（且 $\\frac{\\partial^2\\ell}{\\partial\\mu^2} = -\\frac{n}{v} < 0$，确为极大）；\n- 对 $v = \\sigma^2$ 求偏导：$\\frac{\\partial \\ell}{\\partial v} = -\\frac{n}{2v} + \\frac{1}{2v^2}\\sum_{k=1}^n (x_k - \\mu)^2 = 0 \\implies \\hat v_{\\text{MLE}} = \\mathbf{\\frac{1}{n}\\sum_{k=1}^n (x_k - \\mu)^2}$（当 $v \\to 0^+$ 或 $v \\to +\\infty$ 时 $\\ell \\to -\\infty$，唯一驻点必为全局极大）；\n- 若两者皆未知，联立将 $\\hat\\mu = \\bar x$ 代入第二式得 $\\widehat{\\sigma^2}_{\\text{MLE}} = \\mathbf{\\frac{1}{n}\\sum_{k=1}^n (x_k - \\bar x)^2}$。"
+        },
+        {
+          "b": "解 ②（边界型 $\\text{Uniform}[0, \\theta]$：先写示性函数，再按单调性收官）：",
+          "text": "每个样本要求 $0 \\le x_k \\le \\theta$，全部 $n$ 个示性函数同时为 $1$ 等价于 $\\theta \\ge M = \\max(x_1, \\dots, x_n)$。因此联合似然为：$$L(\\theta) = \\frac{1}{\\theta^n} I_{[M, +\\infty)}(\\theta)$$\n在有效范围 $\\theta \\ge M$ 上，$\\theta^{-n}$ 严格单调递减，无内部驻点，故在左端点取唯一全局极大：$$\\hat\\theta_{\\text{MLE}} = \\mathbf{\\max(x_1, \\dots, x_n)}$$"
+        }
       ],
-      "verify": "直觉校验：指数分布的理论均值是 $1/\\theta$，用样本均值 $\\bar x$ 对上 $1/\\theta$ 反解出来正是 $\\hat\\theta = 1/\\bar x$！"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（Week 5 习题课 Ex 7 必考反例）· 不能求导的边界型 MLE：Uniform$[0, \\theta]$",
-      "stem": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Uniform}[0, \\theta]$（未知参数 $\\theta > 0$），观测样本为 $x_1, \\dots, x_n$（均 $> 0$）。为什么不能对 $\\ln L(\\theta)$ 求导令 0？请正确求出 $\\hat\\theta_{\\text{MLE}}$。",
-      "answer": [
-        { "b": "第一步：死死盯住示性函数里的约束条件！", "text": "每个样本密度 $f_\\theta(x_k) = \\frac{1}{\\theta} I_{[0, \\theta]}(x_k)$。全部 $n$ 个开关同时为 $1$，等价于 $x_k \\le \\theta$ 对所有 $k=1..n$ 成立，即 **$\\theta \\ge \\max(x_1, \\dots, x_n)$**！因此：$$L(\\theta) = \\frac{1}{\\theta^n} \\, I_{[\\max x_k, \\, +\\infty)}(\\theta)$$" },
-        { "b": "第二步：解释为什么求导失效：", "text": "在有效区间 $\\theta \\ge \\max(x_1,\\dots,x_n)$ 上，导数 $\\frac{d}{d\\theta}(\\theta^{-n}) = -n\\theta^{-n-1} < 0$ **永远严格为负，根本不存在等于 0 的驻点**！" },
-        { "b": "第三步：按严格单调递减直接取左边界！", "text": "因为 $\\theta^{-n}$ 随 $\\theta$ 增大而严格下降，想让 $L(\\theta)$ 越大越好，就要把 $\\theta$ 压到**允许范围内的最小值**：$$\\hat\\theta_{\\text{MLE}} = \\mathbf{\\max(x_1, \\dots, x_n)}$$" }
-      ],
-      "verify": "绝佳联动：上节我们算过 $\\hat\\theta_{\\text{MLE}} = \\max X_k$ 的偏差是 $-\\frac{\\theta}{n+1}$——说明 **MLE 并不一定无偏**（正态方差的 MLE 也是分母为 $n$ 的有偏估计量！）。"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（Week 5 习题课 Ex 8）· 正态分布 $N(\\mu, \\sigma^2)$ 的均值与方差 MLE",
-      "stem": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu, \\sigma^2)$。① 已知 $\\sigma^2$ 时，求 $\\mu$ 的 MLE；② 已知 $\\mu$ 时，记 $\\theta = \\sigma^2 > 0$，求 $\\theta$ 的 MLE；③ 若两者都未知，联立偏导方程的解是什么？",
-      "answer": [
-        { "b": "写全对数似然（以 $\\mu$ 和 $v = \\sigma^2$ 为自变量最清爽！）：", "text": "$$L(\\mu, v) = (2\\pi v)^{-n/2} \\exp\\!\\left(-\\frac{1}{2v}\\sum_{k=1}^n (x_k - \\mu)^2\\right)$$ $$\\ell(\\mu, v) = -\\frac{n}{2}\\ln(2\\pi) - \\frac{n}{2}\\ln v - \\frac{1}{2v}\\sum_{k=1}^{n}(x_k - \\mu)^2$$" },
-        { "b": "① 对 $\\mu$ 求偏导令 0：", "text": "$$\\frac{\\partial \\ell}{\\partial \\mu} = \\frac{1}{v}\\sum_{k=1}^{n}(x_k - \\mu) = 0 \\implies \\hat\\mu_{\\text{MLE}} = \\mathbf{\\frac{1}{n}\\sum_{k=1}^{n} x_k = \\bar x}$$" },
-        { "b": "② 对 $v = \\sigma^2$ 求偏导令 0：", "text": "$$\\frac{\\partial \\ell}{\\partial v} = -\\frac{n}{2v} + \\frac{1}{2v^2}\\sum_{k=1}^{n}(x_k - \\mu)^2 = 0 \\implies \\hat v_{\\text{MLE}} = \\mathbf{\\frac{1}{n}\\sum_{k=1}^{n}(x_k - \\mu)^2}$$ ③ 若 $\\mu, \\sigma^2$ 均未知，把 $\\hat\\mu = \\bar x$ 代入第二式得 $\\widehat{\\sigma^2}_{\\text{MLE}} = \\mathbf{\\frac{1}{n}\\sum_{k=1}^n (x_k - \\bar x)^2}$（注意分母是 $n$ 不是 $n-1$！）。" }
-      ],
-      "verify": "技巧提醒：求正态方差 MLE 时，直接把整个 $\\sigma^2$ 设成单个字母 $v$ 求导，比对 $\\sigma$ 求导省一半代数步骤！（且易验 $\\partial^2\\ell/\\partial\\mu^2 = -n/v < 0$，以及 $v \\to 0^+$ 或 $v \\to +\\infty$ 时 $\\ell \\to -\\infty$，故唯一驻点必为全局极大！）"
-    },
-    {
-      "type": "table",
-      "label": "拓展衔接 · 从骰子判别走进假设检验（ER §6.3）",
-      "title": "把 Week 4 的「公平 vs 偏心骰子」翻译成标准假设检验术语",
-      "head": ["统计概念", "核心含义", "对应到 Week 4 骰子判别案例"],
-      "rows": [
-        ["**原假设 $H_0$ vs 备择假设 $H_1$**", "$H_0$ 是默认的「无效应/公平」基准；$H_1$ 是你想举证推翻它的新主张", "$H_0: p = 1/6$（公平骰）；$H_1: p = 1/5$（偏心骰）"],
-        ["**检验统计量与拒绝域**", "把样本压缩成一个标准化数字 $Z$，落在极端区域就拒绝 $H_0$", "$S_{1000} \\ge 184$（落入右尾拒绝域则判为偏心）"],
-        ["**第一类错误（Type I, $\\alpha$）**", "$H_0$ 明明为真却误判拒绝（**假阳性 / 冤枉好人**）", "真公平骰却掷出 $\\ge 184$ 次 `6` 的概率 $\\alpha \\approx 8.2\\%$"],
-        ["**第二类错误（Type II, $\\beta$）**", "$H_1$ 明明为真却没能拒绝 $H_0$（**假阴性 / 放走坏人**）", "真偏心骰却掷出 $\\le 183$ 次 `6` 的概率 $\\beta \\approx 9.0\\%$"],
-        ["**$p$-value（$p$ 值）**", "假设 $H_0$ 为真，观测到「像当前数据一样极端或更极端」的概率", "$p\\text{-value} < \\alpha$（通常 $0.05$）时，说明纯靠运气太离谱，拒绝 $H_0$！"]
-      ]
+      "verify": "两道经典题摆在一起记住两条规律：正态分布给的方差 MLE 分母是 $n$（有偏但一致，且因对任意固定 $v > 0$ 恒有 $\\ell(\\mu, v) \\le \\ell(\\bar x, v) \\le \\ell(\\bar x, \\hat v)$，故确为二元联合极大值），而均匀上限的 MLE $\\max(x_k)$ 同样有偏却拥有按 $1/n^2$ 极速收缩的均方误差！"
     },
     {
       "type": "pitlist",
-      "label": "Week 5.2 高频失分坑",
-      "title": "求 MLE 与读假设检验最容易踩的 4 个坑",
+      "label": "本节常见易错点",
+      "title": "推导 MLE 时最容易丢分的 4 处细节",
       "items": [
         {
-          "title": "对 $\\text{Uniform}[0, \\theta]$ 或平移指数分布 $f_\\theta(x)=e^{-(x-\\theta)}I_{[\\theta,\\infty)}(x)$ 盲目对 $\\ln L$ 求导",
-          "text": "只要随机变量的取值范围边界出现了未知参数 $\\theta$，第一秒把示性函数写出来，靠单调性取边界！"
+          "title": "对支撑域依赖 θ 的分布（如 Uniform[0, θ] 或平移指数分布）盲目求导",
+          "text": "只要示性函数的区间端点含有 $\\theta$，第一件事把 $\\theta$ 的合法范围不等式解出来，再判断 $L(\\theta)$ 在该范围上的单调性。"
         },
         {
-          "title": "以为 MLE 永远是无偏估计量",
-          "text": "大错特错！正态方差 MLE 分母是 $n$（偏差 $-\\sigma^2/n$），$\\text{Unif}[0,\\theta]$ 的 MLE 是 $\\max X_k$（偏差 $-\\theta/(n+1)$）——MLE 的强项是**大样本一致性**与渐近效率，并非保证小样本无偏。"
+          "title": "算出 ℓ'(θ̂) = 0 后不验证它是极大值",
+          "text": "养成 10 秒收口习惯：写一句 $\\ell''(\\theta) < 0$（或检查驻点左右一阶导由正变负），杜绝阅卷扣步骤分。"
         },
         {
-          "title": "求完 $\\ell'(\\hat\\theta) = 0$ 后不验二阶导或边界",
-          "text": "DKU 数学阅卷要求验证驻点确为全局极大（写一句 $\\ell'' < 0$ 或检查左右符号变化只需 10 秒）。"
+          "title": "指数分布算完 θ̂ 写成样本均值 x̄ 而忘了取倒数",
+          "text": "永远用物理含义检验：$\\theta$ 是到达速率（单位 $\\text{时间}^{-1}$），平均等待时间 $\\bar x$ 的单位是时间，所以 $\\hat\\theta$ 必须是 $1/\\bar x$！"
         },
         {
-          "title": "把「$p$-value $= 0.03$」误解为「原假设 $H_0$ 为真的概率是 $3\\%$」",
-          "text": "错！$p$-value 是在**假定 $H_0$ 为真**的前提下，出现当前这么极端样本的概率 $P(\\text{数据更极端} \\mid H_0)$，不是 $P(H_0 \\mid \\text{数据})$！"
+          "title": "求正态方差 MLE 时直接对 σ 求导导致代数冗长算错",
+          "text": "令 $v = \\sigma^2$ 对 $v$ 求导，一步就出 $\\frac{1}{n}\\sum(x_k - \\mu)^2$，清爽且不易漏系数 $2$。"
         }
       ]
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（8 题）",
-      "title": "检验五大 MLE 推导与假设检验概念辨析",
+      "label": "本节自测（4 题）",
+      "title": "检验四大家族 MLE 推导与边界型技巧",
       "items": [
         {
-          "q": "抛一枚未知硬币 20 次出现 14 次正面，求正面概率 $\\theta$ 的极大似然估计 $\\hat\\theta_{\\text{MLE}}$。",
-          "a": "$\\hat\\theta_{\\text{MLE}} = 14 / 20 = \\mathbf{0.7}$。"
+          "q": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Poisson}(\\lambda)$（$P(X = k) = e^{-\\lambda}\\lambda^k / k!$，$\\lambda > 0$）。推导 $\\hat\\lambda_{\\text{MLE}}$ 并验证全局极大。",
+          "a": "丢掉 $1/x_k!$ 得 $\\ell(\\lambda) = -n\\lambda + (\\sum x_k)\\ln\\lambda$。当 $\\sum x_k > 0$ 时，令 $\\ell'(\\lambda) = -n + \\frac{\\sum x_k}{\\lambda} = 0 \\implies \\hat\\lambda_{\\text{MLE}} = \\mathbf{\\bar x}$；又 $\\ell''(\\lambda) = -\\frac{\\sum x_k}{\\lambda^2} < 0$，故为全局极大（若所有观测全为 $0$，则 $L(\\lambda)=e^{-n\\lambda}$ 递减，在边界 $\\lambda = 0$ 取极大，仍与 $\\bar x = 0$ 一致）。"
         },
         {
-          "q": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Poisson}(\\lambda)$（$p(k)=e^{-\\lambda}\\lambda^k/k!$），推导 $\\hat\\lambda_{\\text{MLE}}$。",
-          "a": "$\\ell(\\lambda) = -n\\lambda + (\\sum x_k)\\ln\\lambda + \\text{const}$，令 $\\ell'(\\lambda) = -n + \\frac{\\sum x_k}{\\lambda} = 0 \\implies \\hat\\lambda_{\\text{MLE}} = \\mathbf{\\bar x}$。"
+          "q": "连续掷一颗疑似偏心骰子，记录每次掷出 `6` 所需的总投掷次数（2024 春 Final Q9，Geometric 分布 $P(X = k) = (1-\\theta)^{k-1}\\theta,\\ k\\ge 1$），5 轮观测结果为 $(9, 8, 7, 7, 10)$。求掷出 `6` 概率 $\\theta$ 的 MLE。",
+          "a": "5 轮总共掷了 $9 + 8 + 7 + 7 + 10 = 41$ 次，其中 5 次成功、$41 - 5 = 36$ 次失败，似然 $L(\\theta) = (1-\\theta)^{36}\\theta^5$。取对数求导得 $\\frac{5}{\\theta} - \\frac{36}{1-\\theta} = 0 \\implies \\hat\\theta_{\\text{MLE}} = \\mathbf{5 / 41}$。"
         },
         {
-          "q": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Geometric}(\\theta)$（$p(k) = (1-\\theta)^{k-1}\\theta, \\ k\\ge 1$），推导 $\\hat\\theta_{\\text{MLE}}$。",
-          "a": "$\\ell(\\theta) = n\\ln\\theta + (\\sum x_k - n)\\ln(1-\\theta)$，求导令 0 得 $\\frac{n}{\\theta} = \\frac{\\sum x_k - n}{1-\\theta} \\implies \\hat\\theta_{\\text{MLE}} = \\mathbf{\\frac{n}{\\sum x_k} = \\frac{1}{\\bar x}}$。"
+          "q": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} f_\\theta(x) = \\theta x^{\\theta - 1} I_{(0, 1)}(x)$（$\\theta > 0$），推导 $\\hat\\theta_{\\text{MLE}}$。",
+          "a": "支撑域 $(0, 1)$ 不含 $\\theta$，取对数得 $\\ell(\\theta) = n\\ln\\theta + (\\theta - 1)\\sum_{k=1}^n \\ln x_k$。令 $\\ell'(\\theta) = \\frac{n}{\\theta} + \\sum \\ln x_k = 0 \\implies \\hat\\theta_{\\text{MLE}} = \\mathbf{-\\frac{n}{\\sum_{k=1}^n \\ln x_k}}$（因 $x_k \\in (0, 1)$ 故 $\\ln x_k < 0$，结果为正，且 $\\ell''(\\theta) = -n/\\theta^2 < 0$）。"
         },
         {
-          "q": "从 $\\text{Uniform}[0, \\theta]$ 独立抽得 4 个观测值 $(1.2, 4.7, 3.1, 2.8)$，求 $\\hat\\theta_{\\text{MLE}}$。",
-          "a": "$\\hat\\theta_{\\text{MLE}} = \\max(1.2, 4.7, 3.1, 2.8) = \\mathbf{4.7}$。"
-        },
-        {
-          "q": "从 $\\text{Exponential}(\\theta)$ 抽得观测值 $(1, 3, 2, 4)$，求 $\\hat\\theta_{\\text{MLE}}$。",
-          "a": "$n=4, \\sum x_k = 10 \\implies \\hat\\theta_{\\text{MLE}} = 4/10 = \\mathbf{0.4}$。"
-        },
-        {
-          "q": "已知 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} f_\\theta(x) = \\theta x^{\\theta - 1} I_{(0, 1)}(x)$（$\\theta > 0$），推导 $\\hat\\theta_{\\text{MLE}}$。",
-          "a": "$\\ell(\\theta) = n\\ln\\theta + (\\theta - 1)\\sum \\ln x_k$，令 $\\ell'(\\theta) = \\frac{n}{\\theta} + \\sum\\ln x_k = 0 \\implies \\hat\\theta_{\\text{MLE}} = \\mathbf{-\\frac{n}{\\sum_{k=1}^n \\ln x_k}}$（因 $x_k\\in(0,1)$ 故 $\\ln x_k < 0$，结果为正！）。"
-        },
-        {
-          "q": "某假设检验的显著性水平定为 $\\alpha = 0.05$，算得 $p$-value $= 0.012$，应做出什么统计决策？",
-          "a": "因为 $p\\text{-value} = 0.012 < \\alpha = 0.05$，**拒绝原假设 $H_0$**（在 5% 显著性水平下结果具有统计显著性）。"
-        },
-        {
-          "q": "在医疗筛查中，$H_0$ 为「受检者健康」。请问「健康人被误诊为阳性」属于第一类错误还是第二类错误？",
-          "a": "**第一类错误（Type I Error / 假阳性）**——原假设 $H_0$ 为真却被错误拒绝。"
+          "q": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} f_\\theta(x) = e^{-(x - \\theta)} I_{[\\theta, +\\infty)}(x)$（右平移指数分布，未知起点 $\\theta \\in \\mathbb{R}$）。观测到 $(3.2, 5.1, 2.8, 4.4)$，求 $\\hat\\theta_{\\text{MLE}}$。",
+          "a": "所有观测必须满足 $x_k \\ge \\theta$，即 $\\theta \\le \\min(x_1, \\dots, x_n) = 2.8$。联合似然 $L(\\theta) = e^{n\\theta - \\sum x_k} I_{(-\\infty, 2.8]}(\\theta)$ 随 $\\theta$ 严格递增，故在右边界取最大：$\\hat\\theta_{\\text{MLE}} = \\min(x_k) = \\mathbf{2.8}$！"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 5.2 五条铁律",
+      "label": "本节带走 3 句话",
+      "title": "似然函数与 MLE 的核心方法论",
       "items": [
-        "似然函数 $L(\\theta\\mid x) = \\prod f_\\theta(x_k)$ 把观测数据钉死、把 $\\theta$ 当自变量；无关常数因子可丢弃。",
-        "光滑型 MLE 四步：写 $L(\\theta)$ → 取对数 $\\ell(\\theta)$ 化乘为加 → 求导令 0 → 验 $\\ell'' < 0$ 或单调性确认全局最大。",
-        "必背 MLE 闭式解：Bernoulli/Normal 均值/Poisson 均为 $\\bar x$；Exponential 与总试次 Geometric 为 $1/\\bar x$；正态方差为 $\\frac{1}{n}\\sum(x_k-\\bar x)^2$。",
-        "支撑域边界依赖 $\\theta$ 时（如 $\\text{Uniform}[0,\\theta]$）绝不盲目求导，盯紧示性函数按单调性取边界 $\\max x_k$。",
-        "假设检验中 Type I ($\\alpha$) 是假阳性，Type II ($\\beta$) 是假阴性，$p$-value $< \\alpha$ 时拒绝 $H_0$。"
+        "似然函数 $L(\\theta \\mid s)$ 固定观测数据、把 $\\theta$ 当自变量；丢掉不含 $\\theta$ 的常数因子、取对数化乘为加，是推导一切 MLE 的起点。",
+        "动手前先看示性函数：支撑域不含 $\\theta$ 就走「取对数 → 求导令 0 → 验 $\\ell'' < 0$」；支撑域边界含 $\\theta$（如 $\\text{Uniform}[0, \\theta]$）则直接看单调性取边界。",
+        "前两节我们用点估计回答了「$\\theta$ 大概等于多少」；下一节 §5.3，我们进入统计推断的第二大支柱：面对两个针锋相对的假设（比如公平骰子 vs 偏心骰子），怎样做严谨的二元决策并控制两类误判风险？"
       ]
     }
   ]

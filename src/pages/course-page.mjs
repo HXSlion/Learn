@@ -172,6 +172,31 @@ const COURSE_PAGE_CSS = `
 .vm-ch-title{font:800 14px/1.25 var(--round);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vm-ch-r{display:flex;align-items:center;gap:8px;flex:0 0 auto;font:800 11.5px ui-monospace,monospace;color:var(--ink2)}
 
+.vm-exam-bar{
+  position:absolute;left:18px;right:18px;height:56px;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px 14px;border-radius:14px;border:2px solid var(--accent);
+  background:var(--accent-soft);color:var(--ink);text-decoration:none;
+  box-shadow:3px 3px 0 var(--line);z-index:6;
+  transition:transform var(--dur-fast),box-shadow var(--dur-fast),background var(--dur-fast);
+}
+.vm-exam-bar:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--line);background:var(--primary-bg)}
+.xa-night .vm-exam-bar{background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));border-color:var(--accent)}
+.xa-night .vm-exam-bar:hover{background:color-mix(in srgb,var(--accent) 26%,var(--lab-surface))}
+.vm-ex-l{display:flex;align-items:center;gap:10px;min-width:0}
+.vm-ex-tag{
+  display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;white-space:nowrap;
+  font:800 11px/1 var(--sans);padding:5px 8px;border-radius:8px;
+  background:var(--accent);color:var(--on-accent);
+}
+.xa-night .vm-ex-tag{background:var(--night-pill-bg,var(--accent-deep));border:1px solid var(--accent)}
+.vm-ex-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vm-ex-txt b{font:800 14px/1.25 var(--round);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vm-ex-txt small{font:700 11.5px/1.2 var(--sans);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vm-ex-go{font:800 12.5px var(--sans);color:var(--accent);white-space:nowrap;flex:0 0 auto}
+.vmap-j.is-exam{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.xa-night .vmap-j.is-exam{background:color-mix(in srgb,var(--accent) 18%,var(--lab-surface))}
+
 .vm-node{
   position:absolute;transform:translate(-50%,-50%);
   border:0;background:transparent;padding:0;cursor:pointer;
@@ -269,6 +294,25 @@ const COURSE_PAGE_CSS = `
 .l-title{font:700 14px/1.35 var(--sans);color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .l-badge{font:800 10.5px var(--sans);padding:2px 7px;border-radius:999px;border:1.5px solid var(--line);background:var(--lab-surface-2);color:var(--primary-ink)}
 .l-go{font:800 12px var(--sans);color:var(--accent);text-decoration:none;padding:4px 9px;border-radius:8px;white-space:nowrap}
+.l-exam-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 18px;border-bottom:1.5px solid var(--lab-border-soft);
+  background:var(--accent-soft);text-decoration:none;color:var(--ink);
+  transition:background var(--dur-fast);
+}
+.l-exam-row:last-child{border-bottom:0}
+.l-exam-row:hover{background:var(--primary-bg)}
+.xa-night .l-exam-row{background:color-mix(in srgb,var(--accent) 14%,var(--lab-surface))}
+.xa-night .l-exam-row:hover{background:color-mix(in srgb,var(--accent) 24%,var(--lab-surface))}
+.l-exam-l{display:flex;align-items:center;gap:10px;min-width:0}
+.l-exam-pill{
+  display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;white-space:nowrap;
+  padding:3px 8px;border-radius:7px;background:var(--accent);color:var(--on-accent);
+  font:800 11px/1.1 var(--sans);
+}
+.xa-night .l-exam-pill{background:var(--night-pill-bg,var(--accent-deep));border:1px solid var(--accent)}
+.l-exam-title{font:800 14px/1.35 var(--round);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l-exam-meta{font:700 12px var(--sans);color:var(--ink2);white-space:nowrap;flex:0 0 auto}
 .l-empty{padding:28px;text-align:center;color:var(--ink2);font-size:13.5px}
 
 /* ── 右侧悬浮伴读工作台（留足右/底阴影安全距） ── */
@@ -330,6 +374,9 @@ const COURSE_PAGE_CSS = `
   .ci-acts .lab-btn{padding:5px 9px;font-size:11.5px}
   .l-row{grid-template-columns:26px 48px minmax(0,1fr) auto;padding:9px 12px}
   .l-badge,.l-badge-empty{display:none}
+  .l-exam-row{padding:11px 12px}
+  .l-exam-meta,.vm-ex-txt small{display:none}
+  .vm-exam-bar{left:12px;right:12px;padding:8px 11px}
   .atlas-scrim{background:linear-gradient(180deg, color-mix(in srgb,var(--lab-surface) 94%,transparent) 0%, color-mix(in srgb,var(--lab-surface) 80%,transparent) 70%, color-mix(in srgb,var(--lab-surface) 58%,transparent) 100%)}
 }
 `;
@@ -482,8 +529,32 @@ export function buildCoursePage({
     while(walk){ancSet[walk.key]=true;ancChain.unshift("§"+walk.sec);walk=walk.prev?byKey[walk.prev]:null;}
 
     var y=18;
-    var zones=[], headers=[], visibleNodes=[], edges=[], bridges=[];
+    var zones=[], headers=[], examBars=[], visibleNodes=[], edges=[], bridges=[];
     var prevChapMeta=null;
+    var examsByAfter={};
+    var lastChId=(COURSE.chapters[COURSE.chapters.length-1]||{}).id||"";
+    (COURSE.exams||[]).forEach(function(exItem){
+      var k=(exItem.afterChapter && COURSE.chapters.some(function(c){return c.id===exItem.afterChapter;})) ? exItem.afterChapter : lastChId;
+      if(!examsByAfter[k]) examsByAfter[k]=[];
+      examsByAfter[k].push(exItem);
+    });
+    function examMetaLine(exItem){
+      if(exItem.hasGraded) return "公式墙 · "+exItem.sprintSec+" 秒判型 · L1–L3 分级盲测 ("+exItem.gradedCount+" 题)";
+      if(exItem.hasCoding) return "考点墙 · "+exItem.sprintSec+" 秒判型 · 站内写码 ("+exItem.codingCount+" 题)";
+      return "高频公式墙 · 易混拆雷 · "+exItem.sprintSec+" 秒判型";
+    }
+    function appendChapterExams(chId, chAllDone, chInPath){
+      var list=examsByAfter[chId]||[];
+      list.forEach(function(exItem){
+        if(prevChapMeta){
+          bridges.push({x:W/2,y1:prevChapMeta.bottomY,y2:y,onPath:prevChapMeta.inPath && chInPath,done:prevChapMeta.allDone && chAllDone});
+        }
+        var ey=y;
+        examBars.push({ex:exItem,y:ey,meta:examMetaLine(exItem)});
+        prevChapMeta={bottomY:ey+56,allDone:chAllDone,inPath:chInPath};
+        y=ey+56+32;
+      });
+    }
 
     COURSE.chapters.forEach(function(ch){
       var chDone=ch.sections.filter(function(s){return !!doneMap[s.sec];}).length;
@@ -500,6 +571,7 @@ export function buildCoursePage({
         headers.push({ch:ch,y:fy,done:chDone,allDone:allDone,folded:true});
         prevChapMeta={bottomY:fy+44,allDone:allDone,inPath:chInPath};
         y=fy+44+30;
+        appendChapterExams(ch.id, allDone, chInPath);
         return;
       }
 
@@ -557,6 +629,7 @@ export function buildCoursePage({
         prevChapMeta={bottomY:zTop+zH,allDone:allDone,inPath:chInPath};
         y=zTop+zH+34;
       }
+      appendChapterExams(ch.id, allDone, chInPath);
     });
 
     var totalH=Math.max(240, y-8);
@@ -615,12 +688,28 @@ export function buildCoursePage({
       '</button>';
     }).join("");
 
-    board.innerHTML='<svg class="vmap-svg" viewBox="0 0 '+W+' '+totalH+'" aria-hidden="true">'+svgParts.join("")+'</svg>'+hdrHtml+nodesHtml;
-
-    document.getElementById("vmap-jumps").innerHTML=COURSE.chapters.map(function(ch){
-      var hasSel=ch.sections.some(function(s){return s.sec===selectedNodeKey;});
-      return '<button type="button" class="vmap-j'+(hasSel?" is-cur":"")+'" data-jump-ch="'+ch.id+'">'+ch.no+'</button>';
+    var examBarsHtml=examBars.map(function(eb){
+      return '<a class="vm-exam-bar" id="vex-'+eb.ex.id+'" href="'+eb.ex.file+'" style="top:'+eb.y+'px">'+
+        '<div class="vm-ex-l">'+
+          '<span class="vm-ex-tag">'+window.__labIcon("zap")+' 阶段冲刺</span>'+
+          '<div class="vm-ex-txt"><b>'+eb.ex.shortTitle+'</b><small>'+eb.meta+'</small></div>'+
+        '</div>'+
+        '<span class="vm-ex-go">进入冲刺 →</span>'+
+      '</a>';
     }).join("");
+
+    board.innerHTML='<svg class="vmap-svg" viewBox="0 0 '+W+' '+totalH+'" aria-hidden="true">'+svgParts.join("")+'</svg>'+hdrHtml+examBarsHtml+nodesHtml;
+
+    var jumpParts=[];
+    COURSE.chapters.forEach(function(ch){
+      var hasSel=ch.sections.some(function(s){return s.sec===selectedNodeKey;});
+      jumpParts.push('<button type="button" class="vmap-j'+(hasSel?" is-cur":"")+'" data-jump-ch="'+ch.id+'">'+ch.no+'</button>');
+      (examsByAfter[ch.id]||[]).forEach(function(exItem){
+        var shortTag=/final|期末/i.test(exItem.id+exItem.shortTitle) ? "期末冲刺" : (/midterm|期中/i.test(exItem.id+exItem.shortTitle) ? "期中冲刺" : "冲刺");
+        jumpParts.push('<button type="button" class="vmap-j is-exam" data-jump-ex="'+exItem.id+'">'+shortTag+'</button>');
+      });
+    });
+    document.getElementById("vmap-jumps").innerHTML=jumpParts.join("");
 
     var doneChaps=COURSE.chapters.filter(function(ch){return ch.sections.every(function(s){return !!doneMap[s.sec];});});
     var allDoneFolded=doneChaps.length>0 && doneChaps.every(function(ch){return !!collapsedChaps[ch.id];});
@@ -647,38 +736,67 @@ export function buildCoursePage({
 
   function renderLedger(doneMap){
     var q=ledgerQuery.trim().toLowerCase();
-    var groupsHtml=COURSE.chapters.map(function(ch){
-      var chDone=ch.sections.filter(function(s){return !!doneMap[s.sec];}).length;
-      var chPct=Math.round(chDone/Math.max(1,ch.sections.length)*100);
-      var rows=ch.sections.filter(function(s){
-        var isDone=!!doneMap[s.sec];
-        if(ledgerFilter==="done" && !isDone) return false;
-        if(ledgerFilter==="todo" && isDone) return false;
-        if(ledgerFilter==="focus" && !s.badge) return false;
-        if(q && (s.sec+" "+s.title+" "+(s.badge||"")+" "+(s.kw||"")).toLowerCase().indexOf(q)<0) return false;
-        return true;
-      });
-      if(!rows.length) return "";
-      return '<details class="l-group" open>'+
-        '<summary>'+
-          '<div class="lg-l"><span class="lg-no">'+ch.no+'</span><span class="lg-t">'+ch.title+'</span></div>'+
-          '<div class="lg-r"><span>'+chDone+'/'+ch.sections.length+'</span><span class="lg-mini-bar"><i style="width:'+chPct+'%"></i></span></div>'+
-        '</summary>'+
-        '<div class="l-rows">'+
-          rows.map(function(s){
-            var isDone=!!doneMap[s.sec];
-            return '<div class="l-row'+(isDone?" is-done":"")+'">'+
-              '<button type="button" class="l-chk'+(isDone?" is-done":"")+'" data-toggle-sec="'+s.sec+'" aria-pressed="'+(isDone?"true":"false")+'">'+(isDone?"✓":"")+'</button>'+
-              '<span class="l-sec">§'+s.sec+'</span>'+
-              '<a class="l-title" href="'+s.href+'">'+s.title+'</a>'+
-              (s.badge?'<span class="l-badge">'+s.badge+'</span>':'<span class="l-badge-empty"></span>')+
-              '<a class="l-go" href="'+s.href+'">打开 →</a>'+
-            '</div>';
-          }).join("")+
-        '</div>'+
-      '</details>';
-    }).filter(Boolean).join("");
-    document.getElementById("ledger-groups").innerHTML=groupsHtml || '<div class="l-empty">当前筛选下暂无匹配小节。</div>';
+    var examsByAfter={};
+    var lastChId=(COURSE.chapters[COURSE.chapters.length-1]||{}).id||"";
+    (COURSE.exams||[]).forEach(function(exItem){
+      var k=(exItem.afterChapter && COURSE.chapters.some(function(c){return c.id===exItem.afterChapter;})) ? exItem.afterChapter : lastChId;
+      if(!examsByAfter[k]) examsByAfter[k]=[];
+      examsByAfter[k].push(exItem);
+    });
+    var parts=[];
+    COURSE.chapters.forEach(function(ch){
+      if(ledgerFilter!=="exam"){
+        var chDone=ch.sections.filter(function(s){return !!doneMap[s.sec];}).length;
+        var chPct=Math.round(chDone/Math.max(1,ch.sections.length)*100);
+        var rows=ch.sections.filter(function(s){
+          var isDone=!!doneMap[s.sec];
+          if(ledgerFilter==="done" && !isDone) return false;
+          if(ledgerFilter==="todo" && isDone) return false;
+          if(ledgerFilter==="focus" && !s.badge) return false;
+          if(q && (s.sec+" "+s.title+" "+(s.badge||"")+" "+(s.kw||"")).toLowerCase().indexOf(q)<0) return false;
+          return true;
+        });
+        if(rows.length){
+          parts.push('<details class="l-group" open>'+
+            '<summary>'+
+              '<div class="lg-l"><span class="lg-no">'+ch.no+'</span><span class="lg-t">'+ch.title+'</span></div>'+
+              '<div class="lg-r"><span>'+chDone+'/'+ch.sections.length+'</span><span class="lg-mini-bar"><i style="width:'+chPct+'%"></i></span></div>'+
+            '</summary>'+
+            '<div class="l-rows">'+
+              rows.map(function(s){
+                var isDone=!!doneMap[s.sec];
+                return '<div class="l-row'+(isDone?" is-done":"")+'">'+
+                  '<button type="button" class="l-chk'+(isDone?" is-done":"")+'" data-toggle-sec="'+s.sec+'" aria-pressed="'+(isDone?"true":"false")+'">'+(isDone?"✓":"")+'</button>'+
+                  '<span class="l-sec">§'+s.sec+'</span>'+
+                  '<a class="l-title" href="'+s.href+'">'+s.title+'</a>'+
+                  (s.badge?'<span class="l-badge">'+s.badge+'</span>':'<span class="l-badge-empty"></span>')+
+                  '<a class="l-go" href="'+s.href+'">打开 →</a>'+
+                '</div>';
+              }).join("")+
+            '</div>'+
+          '</details>');
+        }
+      }
+      if(ledgerFilter==="all" || ledgerFilter==="exam"){
+        (examsByAfter[ch.id]||[]).forEach(function(exItem){
+          if(q && (exItem.shortTitle+" "+exItem.title+" 考前冲刺 期中 期末").toLowerCase().indexOf(q)<0) return;
+          var metaTxt=exItem.hasGraded
+            ? ("公式墙 · "+exItem.sprintSec+"s 判型 · "+exItem.gradedCount+" 题分级盲测")
+            : (exItem.hasCoding ? ("考点墙 · "+exItem.sprintSec+"s 判型 · "+exItem.codingCount+" 题写码") : ("高频公式墙 · "+exItem.sprintSec+"s 判型"));
+          parts.push('<a class="l-exam-row" href="'+exItem.file+'">'+
+            '<div class="l-exam-l">'+
+              '<span class="l-exam-pill">'+window.__labIcon("zap")+' 阶段冲刺</span>'+
+              '<span class="l-exam-title">'+exItem.shortTitle+'</span>'+
+            '</div>'+
+            '<div style="display:flex;align-items:center;gap:10px;flex:0 0 auto">'+
+              '<span class="l-exam-meta">'+metaTxt+'</span>'+
+              '<span class="l-go">进入冲刺 →</span>'+
+            '</div>'+
+          '</a>');
+        });
+      }
+    });
+    document.getElementById("ledger-groups").innerHTML=parts.join("") || '<div class="l-empty">当前筛选下暂无匹配小节。</div>';
   }
 
   function renderAll(){
@@ -704,12 +822,6 @@ export function buildCoursePage({
             '<div><small>上次学习书签 · 1 秒继续</small><b>'+last.label+'</b></div>'+
             '<span class="ah-resume-go">→</span>'+
           '</a>'+
-          ((COURSE.exams && COURSE.exams.length ? COURSE.exams : (COURSE.exam ? [COURSE.exam] : [])).map(function(exItem){
-            return '<a class="ah-exam-card" href="'+(exItem.hasGraded?(exItem.file+"#p-graded"):(exItem.hasCoding?(exItem.file+"#p-coding"):exItem.file))+'">'+
-              '<div><small>'+window.__labIcon("zap")+' '+(exItem.hasGraded?"L1–L3 分级盲测实战 ("+exItem.gradedCount+" 题)":(exItem.hasCoding?"站内写码与判型 ("+exItem.codingCount+" 题)":"考前冲刺中心"))+'</small><b>'+exItem.shortTitle+'</b></div>'+
-              '<span style="font:800 15px var(--round);color:var(--accent)">→</span>'+
-            '</a>';
-          }).join(""))+
         '</div>'+
       '</div>'+
       '<div class="ah-gauge">'+
@@ -818,6 +930,16 @@ export function buildCoursePage({
     }
   });
   document.getElementById("vmap-jumps").addEventListener("click",function(e){
+    var exBtn=e.target.closest&&e.target.closest("[data-jump-ex]");
+    if(exBtn){
+      var exEl=document.getElementById("vex-"+exBtn.getAttribute("data-jump-ex"));
+      if(exEl){
+        var tyEx=Math.max(0,exEl.getBoundingClientRect().top+window.scrollY-96);
+        if(window.__labScrollTo) window.__labScrollTo(tyEx);
+        else exEl.scrollIntoView({behavior:"smooth",block:"center"});
+      }
+      return;
+    }
     var b=e.target.closest&&e.target.closest("[data-jump-ch]");
     if(!b) return;
     var chId=b.getAttribute("data-jump-ch");
@@ -938,6 +1060,7 @@ ${siteTopbar({ rel: REL, ctx: course.title })}
               <button type="button" class="l-pill is-on" data-lf="all">全部</button>
               <button type="button" class="l-pill" data-lf="todo">未完成</button>
               <button type="button" class="l-pill" data-lf="focus">含互动·伴读</button>
+              <button type="button" class="l-pill" data-lf="exam">考前冲刺</button>
               <button type="button" class="l-pill" data-lf="done">已精读</button>
             </div>
             <div class="ledger-search">
@@ -967,8 +1090,7 @@ ${siteTopbar({ rel: REL, ctx: course.title })}
         <h3>关联学习入口</h3>
         <div class="rail-links">
           <a class="rail-link" href="${REL}review.html?course=${course.id}"><span>${IC("target")} 本课薄弱点与间隔复盘</span><span id="cp-rev-badge">→</span></a>
-          ${ex ? `<a class="rail-link" href="${ex.file}"><span>${IC("zap")} ${ex.shortTitle}</span><span>→</span></a>` : ""}
-          ${ex && ex.hasGraded ? `<a class="rail-link" href="${ex.file}#p-graded"><span>${IC("layers")} L1–L3 分级盲测实战 (${ex.gradedCount} 题)</span><span>→</span></a>` : ""}
+          ${exams.map((exItem) => `<a class="rail-link" href="${exItem.file}"><span>${IC("zap")} ${exItem.shortTitle}</span><span>→</span></a>`).join("\n          ")}
           <a class="rail-link" href="${REL}plugin-guide.html"><span>${IC("puzzle")} 插件分级与注意事项</span><span>→</span></a>
           <a class="rail-link" href="${REL}settings.html" data-open-settings><span>${IC("settings")} 主题、字号与动效设置</span><span>→</span></a>
         </div>

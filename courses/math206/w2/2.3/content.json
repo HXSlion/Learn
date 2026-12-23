@@ -1,0 +1,288 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "同源离散分布族：Bernoulli、Binomial、Geometric 与负二项",
+    "titleEn": "Bernoulli, Binomial, Geometric & Waiting-for-r-Successes",
+    "minutes": 30,
+    "drills": 5,
+    "dek": "把四大经典离散分布放回同一枚偏心硬币的四种问法里正面对比：彻底理清 Geometric 两种教材下标差 1 的根源、证明离散无记忆性、掌握「第 n 轮恰好第 r 次成功」的末轮固定法，并用 Week 2 收官综合题串联整周知识。"
+  },
+  "livingFigure": {
+    "preset": "prob-binom",
+    "insertAfterBlock": 0,
+    "label": "概率几何活画布 · 1 kg 砝码分布与极限观察",
+    "title": "拖动 n 和 p 观察 Binomial(n, p) 质量柱：何时左右对称、何时偏斜、何时逼近正态与 Poisson"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 同一枚硬币的四种问法",
+      "title": "别把四大离散分布背成四张孤立卡片——它们全长在同一套独立重复试验上",
+      "paragraphs": [
+        {
+          "text": "前两节我们都是拿到一个具体游戏（双骰之差、绝对值折叠）现算分布。可现实中成百上千个问题——罚球命中、流水线抽检、有放回摸球、网络丢包、药物有效人数——底层骨架居然完全一样：**反复独立地做同一件只有「成功（概率 $\\theta$）」与「失败（概率 $1 - \\theta$）」两种结果的试验**。数学家把这种最基础的原子试验叫做 {{bern}}。",
+          "glosses": [
+            {
+              "key": "bern",
+              "inline": "Bernoulli(θ)（伯努利试验）",
+              "label": "Bernoulli(θ)：单次 0-1 成败试验",
+              "body": "成功记 $X = 1$（概率 $\\theta \\in [0, 1]$），失败记 $X = 0$（概率 $1 - \\theta$）。值域只有 $\\{0, 1\\}$。它是整座离散分布大厦的最小砖块——后面几乎所有经典离散分布，都是把若干枚相互独立的 $\\text{Bernoulli}(\\theta)$ 硬币按不同规则拼出来的。"
+            }
+          ]
+        },
+        {
+          "text": "现在请你手里拿着这枚正面概率为 $\\theta$ 的偏心硬币，独立重复地往下抛。面对这同一套机器，**你提的问题不同，就会自然长出四种经典分布**：\n1. **只抛 1 次，问是正还是反？** → $\\text{Bernoulli}(\\theta)$；\n2. **提前定死一共抛 $n$ 次，问总共出现几次正面？** → **Binomial($n, \\theta$)**（二项分布）；\n3. **不限总次数，一直抛到第 1 次正面就停手，问一共等了多久？** → **Geometric($\\theta$)**（几何分布）；\n4. **一直抛到第 $r$ 次正面才停手，问恰好停在第 $n$ 轮的概率是多少？** → **Negative Binomial（负二项分布 / Waiting for $r$-th Success）**（注：和 Geometric 一样，教材里也有把负二项记成「第 $r$ 次成功前的总失败次数 $k = n - r \\ge 0$」的版本，只差固定平移 $r$）。",
+          "glosses": []
+        },
+        {
+          "text": "先拖动下方活画布里的 $n$ 和 $p$，亲眼看看这 $1\\text{ kg}$ 概率砝码柱如何随着参数移动重心与形状（也可以试着把 $n$ 拉大、$p$ 拉到 $0.98$，提前感受为什么极端偏斜时不能拿对称钟形曲线硬套二项分布）。",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "label": "02 · 四大同源离散模型正面对照（ER §2.3 & W2 Slides 2）",
+      "title": "同一枚硬币四种问法的值域、PMF 与读题关键词一眼分清",
+      "head": ["分布名称", "试验停止规则", "值域 R_X", "PMF p_X(k)", "一眼避错提醒"],
+      "rows": [
+        ["**$\\text{Bernoulli}(\\theta)$**", "只做 1 次成败试验", "$\\{0, 1\\}$", "$p(1)=\\theta,\\ p(0)=1-\\theta$", "就是 $n = 1$ 的 Binomial"],
+        ["**$\\text{Binomial}(n, \\theta)$**", "固定做 $n$ 次，数总成功数", "$\\{0, 1, \\dots, n\\}$", "$\\binom{n}{k}\\theta^k(1-\\theta)^{n-k}$", "必须独立（有放回）；无放回抽样不能直接套"],
+        ["**$\\text{Geometric}(\\theta)$（ER 课本）**", "首次成功**之前失败的次数**", "$\\{0, 1, 2, \\dots\\}$", "$(1-\\theta)^k \\theta$", "从 **$k = 0$** 起步（第 1 次就中记 $0$）"],
+        ["**$\\text{Geometric}^*(\\theta)$（总试次）**", "直到首次成功**总共试的次数**", "$\\{1, 2, 3, \\dots\\}$", "$(1-\\theta)^{k-1} \\theta$", "从 **$k = 1$** 起步，满足 $Y = X + 1$"],
+        ["**Negative Binomial（负二项 / 等第 $r$ 次成功）**", "第 $n$ 轮恰好完成第 $r$ 次成功", "$\\{r, r+1, \\dots\\}$", "$\\binom{n-1}{r-1}\\theta^r(1-\\theta)^{n-r}$", "**第 $n$ 轮已固定成功**，组合数上标是 $n-1$"]
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "03 · 理清两处最容易栽跟头的细节",
+      "title": "为什么 Geometric 有两套差 1 的公式？为什么等第 r 次成功不能写 C(n, r)？",
+      "paragraphs": [
+        {
+          "text": "先说第一个全网学生都吐槽过的坑：**Geometric 分布居然有两套差 1 的定义**！Evans & Rosenthal 教材和 Prof. Grange 的 W2 Slides 2 把 $X \\sim \\text{Geometric}(\\theta)$ 定义为「首次成功**之前失败了多少次**」——如果第 1 次就成功，失败次数是 $0$，所以值域从 $k = 0$ 起步，PMF 是 $(1-\\theta)^k \\theta$。可到了 W2 习题课（投篮/摸球）和 2026 春期中 Q3 里，题目常常直接问「**总共投了多少次**才首次成功」——如果第 1 次就成功，总次数是 $1$，所以值域从 $k = 1$ 起步，PMF 是 $(1-\\theta)^{k-1} \\theta$。",
+          "glosses": []
+        },
+        {
+          "text": "其实这两套定义只是同一件事的两种记账法：**总试次 $Y$ 永远等于「失败次数 $X$」再加上「最后成功的那 1 次」**（$Y = X + 1$）。做题时绝不要死记哪套才是“官方标准”，而是第一秒自问一句：**「如果第一次就成功，题目定义的变量等于 $0$ 还是等于 $1$？」** 等于 $0$ 就用 $(1-\\theta)^k\\theta$，等于 $1$ 就用 $(1-\\theta)^{k-1}\\theta$，一秒杜绝差 1 错误。",
+          "glosses": []
+        },
+        {
+          "text": "再说第二个期中高频区分点：**「10 投中 2 球」和「第 10 球才投中第 2 球」到底差在哪？** 前者是 $\\text{Binomial}(10, \\theta)$，那 2 球可以出现在 10 次里的任意两个位置（哪怕前 2 球就全中、后面 8 球全失手也算），所以排列组合数是 $\\binom{10}{2}$。而后者要求游戏**恰好在第 10 球结束**——这意味着第 10 球**必须是命中**（没有选择余地，概率固定乘 $\\theta$），你只能在**前 9 球**里挑 1 个位置放第 1 球（$\\binom{9}{1}$ 种），其余 8 球全不中！所以系数一定是 $\\binom{9}{1}$ 而不是 $\\binom{10}{2}$。",
+          "glosses": []
+        },
+        {
+          "text": "最后，几何分布还藏着一条全概率论最反直觉却极好用的独门性质——{{memoryless}}。很多人抽卡连抽 50 次没出货，总觉得“下一次肯定该轮到我了”（这就是赌徒谬误）。点开下方的英文两行证明，你会看到只要每次独立且概率不变，硬币和抽卡池根本不记得过去发生了什么。",
+          "glosses": [
+            {
+              "key": "memoryless",
+              "inline": "Memoryless Property（离散无记忆性）",
+              "label": "无记忆性：P(Y > n + m | Y > n) = P(Y > m)",
+              "body": "设 $Y \\ge 1$ 为首次成功所需的总试次。事件 $\\{Y > n\\}$ 翻译成人话就是「前 $n$ 次全失败」，概率直接是 $(1-\\theta)^n$。已知前 $n$ 次全失败后，还要再失败超过 $m$ 次的条件概率，与从零开始的新手完全一样！Geometric 是**唯一**具有无记忆性的离散分布；到第 3 周 §3.4 我们会遇见它在连续时间里的孪生兄弟——Exponential 分布。"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：为什么 Binomial 和 Geometric 的 PMF 全部加起来一定严格等于 1？",
+          "a": "各有各的经典恒等式兜底！对 Binomial：由二项式定理 $\\sum_{k=0}^{n} \\binom{n}{k} \\theta^k (1-\\theta)^{n-k} = (\\theta + (1-\\theta))^n = 1^n = 1$。对 Geometric（$k \\ge 0$）：由 §0.2 的无穷等比级数（公比 $r = 1 - \\theta \\in (0, 1)$），$\\sum_{k=0}^{\\infty} (1-\\theta)^k \\theta = \\theta \\cdot \\frac{1}{1 - (1-\\theta)} = \\frac{\\theta}{\\theta} = 1$。"
+        }
+      ]
+    },
+    {
+      "type": "proofSteps",
+      "label": "英文证明示范 · 离散无记忆性",
+      "title": "点击右侧依据标签，看如何用 3 步证明 Geometric 的无记忆性",
+      "problem": "Let $Y \\in \\mathbb{N}^*$ be the total number of independent $\\text{Bernoulli}(\\theta)$ trials until the first success. Prove that for all integers $n, m \\ge 1$, $P(Y > n + m \\mid Y > n) = P(Y > m)$.",
+      "steps": [
+        {
+          "step": "Step 1",
+          "text": "The event $\\{Y > k\\}$ means the first $k$ trials are all failures. Hence $P(Y > k) = (1 - \\theta)^k$.",
+          "tag": "by Independence",
+          "key": "tail",
+          "note": "千万别去死算无穷级数 $\\sum_{j=k+1}^\\infty (1-\\theta)^{j-1}\\theta$！把「总试次大于 $k$」翻译成「前 $k$ 次全失败」，由独立性一步写出 $(1-\\theta)^k$。"
+        },
+        {
+          "step": "Step 2",
+          "text": "Since $m \\ge 1$, $\\{Y > n + m\\} \\subseteq \\{Y > n\\}$, so their intersection is $\\{Y > n + m\\}$.",
+          "tag": "subset intersection",
+          "key": "sub",
+          "note": "「大于 $n+m$」自然包含在「大于 $n$」里面，两者交集直接简化成更严格的那一个事件 $\\{Y > n + m\\}$。"
+        },
+        {
+          "step": "Step 3",
+          "text": "Therefore, $P(Y > n + m \\mid Y > n) = \\dfrac{P(Y > n + m)}{P(Y > n)} = \\dfrac{(1-\\theta)^{n+m}}{(1-\\theta)^n} = (1-\\theta)^m = P(Y > m)$.",
+          "tag": "definition of conditional probability",
+          "key": "cond",
+          "note": "分子分母的 $(1-\\theta)^n$ 干净约掉，说明已经失败的 $n$ 次对未来毫无影响。"
+        }
+      ]
+    },
+    {
+      "type": "example",
+      "label": "例题 1（W2 课件 & Tut 2 Ex 1–2）· 投篮与有放回摸球三连对比",
+      "title": "同一场景三连问：把 Binomial、Geometric 与等第 r 次成功一次打通",
+      "stem": "① 一名篮球运动员每次罚球独立命中率为 $\\theta = 0.35$。求：(a) 投 10 次恰好中 3 球的概率；(b) 第 10 球才投中第 1 球的概率；(c) 第 10 球才投中第 2 球的概率。\n② 罐子里有 4 个黑球和 5 个白球，每次**有放回**地随机摸 1 球。求：(a) 摸 15 次恰好见 5 次黑球；(b) 第 15 次才见到第 5 个黑球。如果把「有放回」改成「不放回」，还能直接套 Binomial 吗？",
+      "hint1": "每问先判断：总次数固定数成功（Binomial），还是末轮固定为第 $r$ 次成功（前 $n-1$ 轮中 $r-1$ 次）？",
+      "hint2": "有放回摸球每次黑球概率恒为 $\\theta = 4/9$ 且相互独立；一旦不放回，每次摸完后罐中比例都在变。",
+      "answer": [
+        {
+          "b": "Part ①: Basketball ($\\theta = 0.35$, $1-\\theta = 0.65$)",
+          "text": "- **(a) 3 baskets in 10 throws** ($\\text{Binomial}(10, 0.35)$): $\\binom{10}{3} (0.35)^3 (0.65)^7 = 120 \\times 0.35^3 \\times 0.65^7 \\approx \\mathbf{0.2522}$.\n- **(b) 1st basket on the 10th throw**: 9 misses followed by 1 make, no choices to pick: $(0.65)^9 (0.35) \\approx \\mathbf{0.00725}$.\n- **(c) 2nd basket on the 10th throw**: exactly 1 basket in the first 9 throws AND a basket on the 10th throw: $\\binom{9}{1} (0.35)^2 (0.65)^8 = 9 \\times 0.35^2 \\times 0.65^8 \\approx \\mathbf{0.0351}$."
+        },
+        {
+          "b": "Part ②: Urn with replacement ($\\theta = 4/9$, $1-\\theta = 5/9$)",
+          "text": "Because draws are **with replacement**, trials are **independent and identically distributed（独立同分布，简写 i.i.d.）** $\\text{Bernoulli}(4/9)$:\n- **(a) 5 blacks in 15 draws**: $\\binom{15}{5} \\left(\\frac{4}{9}\\right)^5 \\left(\\frac{5}{9}\\right)^{10}$.\n- **(b) 5th black on the 15th draw**: define $Y \\sim \\text{Binomial}(14, 4/9)$ for the first 14 draws; we need $Y = 4$ and draw 15 is black, giving $\\binom{14}{4} \\left(\\frac{4}{9}\\right)^5 \\left(\\frac{5}{9}\\right)^{10}$."
+        },
+        {
+          "b": "What if without replacement?",
+          "text": "Without replacement, the probability of drawing a black ball changes after every draw, so trials are **no longer independent** and Binomial does **not** apply! Moreover, since the urn only contains 4 black balls, it is impossible to draw 5 black balls without replacement."
+        }
+      ],
+      "verify": "把 ②(a) 和 ②(b) 并排看：两者的幂次 $\\left(\\frac{4}{9}\\right)^5 \\left(\\frac{5}{9}\\right)^{10}$ 一模一样，唯一差别在于组合数 $\\binom{15}{5}$ vs $\\binom{14}{4}$——因为 (b) 把第 15 次固定成了黑球。"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（Week 2 收官跨节综合 · 2026 春 Midterm Q2 前置 + §2.1 示性函数串联）",
+      "title": "掷 4 面骰直到「1」出现两次：串起值域、负二项 PMF 与示性函数查询",
+      "stem": "反复独立掷一颗均匀 4 面骰子，直到点数 `1` 累计出现**两次**游戏停止，记总投掷次数为 $X$（例如序列 `2, 4, 1, 2, 1` 对应 $X = 5$；`3, 1, 1` 对应 $X = 3$）。\n① 写出值域 $R_X$ 与对所有实数 $x$ 的 PMF $p_X(x)$；\n② 计算 $P(X \\in [0, 4])$（把 §2.1 的值域/示性函数查询与本节等待分布串在一起）；\n③ 思考铺垫：如果游戏给的奖金是 $X + 2$ 美元，为什么下一节（§3.1）学完期望后，把 $X$ 拆成两段独立等待之和，3 秒钟就能算出它的公平入场票价？",
+      "hint1": "至少要掷 2 次才可能出现两次 `1`，所以 $R_X = \\{2, 3, 4, \\dots\\}$。单次出 `1` 概率 $\\theta = 1/4$。",
+      "hint2": "事件 $\\{X = k\\}$ 意味着第 $k$ 次必出 `1`，前 $k - 1$ 次里恰好出 1 次 `1`（$\\binom{k-1}{1} = k - 1$ 种位置）。",
+      "answer": [
+        {
+          "b": "Step 1: Range & PMF of $X$",
+          "text": "The minimum number of rolls is $2$ (getting `1, 1`), and there is no upper bound, so $R_X = \\mathbb{N} \\setminus \\{0, 1\\} = \\{2, 3, 4, \\dots\\}$. Let $\\theta = 1/4$. For $k \\ge 2$, the $k$-th roll must be `1`, and exactly one of the previous $k - 1$ rolls must be `1` ($k - 1$ disjoint placements). **By Additivity and Independence**:\n$$p_X(k) = (k - 1)\\left(\\frac{1}{4}\\right)^2 \\left(\\frac{3}{4}\\right)^{k-2} = \\frac{k - 1}{16}\\left(\\frac{3}{4}\\right)^{k-2} \\quad (k \\ge 2)$$\nAnd $p_X(x) = 0$ for all $x \\notin \\{2, 3, 4, \\dots\\}$."
+        },
+        {
+          "b": "Step 2: Compute $P(X \\in [0, 4])$",
+          "text": "Only $k \\in \\{2, 3, 4\\}$ lie in $R_X \\cap [0, 4]$ ($0$ and $1$ have probability $0$):\n- $p_X(2) = \\frac{1}{16} \\cdot 1 = \\frac{16}{256}$\n- $p_X(3) = \\frac{2}{16} \\cdot \\frac{3}{4} = \\frac{24}{256}$\n- $p_X(4) = \\frac{3}{16} \\cdot \\frac{9}{16} = \\frac{27}{256}$\n**By Additivity**, $P(X \\in [0, 4]) = \\frac{16 + 24 + 27}{256} = \\mathbf{\\frac{67}{256}}$."
+        },
+        {
+          "b": "Step 3: Structural preview (splitting into two independent waiting periods)",
+          "text": "Decompose $X = Y_1 + Y_2$, where $Y_1$ is the number of rolls until the 1st `1`, and $Y_2$ is the additional number of rolls until the 2nd `1`. By memorylessness, $Y_1$ and $Y_2$ follow the same 1-based Geometric($1/4$) distribution (each averaging $1/(1/4) = 4$ rolls in §3.1)."
+        }
+      ],
+      "verify": "这题同时检验了 W2 全部三节：先列值域 $R_X$ 与域外补零（§2.1），再按末轮固定写出等待分布（§2.3），最后用集合交集挑出 $k=2,3,4$ 求和。下一节（§3.1）学完期望线性性后，直接由 $X = Y_1 + Y_2$ 立刻得出 $E[X] = 4 + 4 = 8$、公平票价 $E[X + 2] = 10$ 美元——正是 2026 春 Midterm Q2 完整解法！"
+    },
+    {
+      "type": "narrative",
+      "label": "04 · 批改找错",
+      "title": "批改一份 Week 2 离散建模测验草稿",
+      "paragraphs": [
+        {
+          "text": "下面这份草稿连续做了 3 道经典的离散分布建模小题，请逐行找出里面的 **3 处高频误用**：",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "MATH 206 · W2 Discrete Models Draft",
+      "docMeta": "离散分布族建模草稿 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "(a) A box has 3 defective and 7 good chips. Pick 4 chips without replacement; let $X$ be defective count, so $X \\sim \\text{Binomial}(4, 0.3)$.",
+          "bug": {
+            "prompt": "第 1 行建模为什么直接翻车了？",
+            "opts": [
+              {
+                "text": "题目是「不放回（without replacement）」抽样，每次抽检的次品率在变、各次不独立，不能套 Binomial！",
+                "ok": true,
+                "why": "一针见血！不放回抽样必须用组合数比率（超几何分布）$P(X=k) = \\frac{\\binom{3}{k}\\binom{7}{4-k}}{\\binom{10}{4}}$，且 $X$ 最多只能取 $3$，不可能取 $4$。"
+              },
+              {
+                "text": "成功概率 3/10 应该写成 0.7 而不是 0.3",
+                "ok": false,
+                "why": "次品占比确实是 $3/10 = 0.3$，真正违反 Binomial 前提的是「不放回导致不独立」。"
+              }
+            ],
+            "fix": "Without replacement, trials are dependent (not Binomial); use $P(X = k) = \\binom{3}{k}\\binom{7}{4-k}/\\binom{10}{4}$ for $k \\in \\{0,1,2,3\\}$.",
+            "note": "套 Binomial 前必查三要素：固定次数 $n$、相互独立（有放回）、单次概率 $\\theta$ 恒定。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "(b) Flip a coin ($\\theta = 0.2$) until the first Head; let $X$ be the number of Tails before the first Head. Then $P(X = 1) = 0.2$.",
+          "bug": {
+            "prompt": "第 2 行犯了 Geometric 最经典的「差 1 错位」——错在哪？",
+            "opts": [
+              {
+                "text": "X 定义为「首次正面前的反面数（从 0 起步）」，X = 1 表示先反后正，概率应为 (1 - 0.2)¹ × 0.2 = 0.16",
+                "ok": true,
+                "why": "看清定义了！第 1 次就出正面对应 $X = 0$（概率 $0.2$）；$X = 1$ 意味着先出了 1 次反面、第 2 次才出正面，概率 $0.8 \\times 0.2 = 0.16$。"
+              },
+              {
+                "text": "Geometric 分布的概率公式里不需要乘 0.2",
+                "ok": false,
+                "why": "必须乘上最后首次成功的那次概率 $\\theta = 0.2$，错在把 $X=0$ 和 $X=1$ 搞混了。"
+              }
+            ],
+            "fix": "Since $X \\ge 0$ counts failures before the first success, $P(X = 0) = 0.2$ and $P(X = 1) = (0.8)^1 (0.2) = 0.16$.",
+            "note": "见 Geometric 第一秒先测 $k=0$ 还是 $k=1$ 对应「首次即成功」。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "(c) Independent shots ($\\theta = 0.4$): the probability of getting the 2nd make on the 6th shot is $\\binom{6}{2}(0.4)^2(0.6)^4$.",
+          "bug": {
+            "prompt": "第 3 行多算了哪些不合法的路径？",
+            "opts": [
+              {
+                "text": "C(6,2) 包含了「前 5 球就已中 2 球、第 6 球没中」的路径！第 6 球必须固定命中，应写作 C(5,1)(0.4)²(0.6)⁴",
+                "ok": true,
+                "why": "彻底吃透了！末轮已定，只能在前 $6 - 1 = 5$ 轮里选 $2 - 1 = 1$ 个位置放第 1 球。"
+              },
+              {
+                "text": "幂次 0.6⁴ 应该改成 0.6⁵",
+                "ok": false,
+                "why": "6 投里中 2 球，必然失手 4 球，幂次 $(0.4)^2(0.6)^4$ 是对的，错在前面的组合系数。"
+              }
+            ],
+            "fix": "Fix the 6th shot as a make and pick 1 make among the first 5 shots: $\\binom{5}{1}(0.4)^2(0.6)^4$.",
+            "note": "「第 $n$ 轮恰好完成第 $r$ 次成功」永远用 $\\binom{n-1}{r-1}\\theta^r(1-\\theta)^{n-r}$。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的 3 道标准建模列式",
+      "goldCode": "(a) Without replacement -> Hypergeometric: P(X=k) = C(3,k) C(7,4-k) / C(10,4), k in {0,1,2,3}.\n(b) Failures before 1st Head (k >= 0): P(X=1) = (0.8)^1 (0.2) = 0.16.\n(c) 2nd make on 6th shot: C(5,1) (0.4)^2 (0.6)^4."
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "5 道离散分布族辨别与计算快检",
+      "items": [
+        {
+          "q": "9 位委员各自以 $1/2$ 独立概率出席会议，至少 8 位出席才算有效（W2 Tut 2 Ex 3）。用最简分数写出有效概率。",
+          "a": "出席人数 $C \\sim \\text{Binomial}(9, 1/2)$，$P(C \\ge 8) = P(C=8)+P(C=9) = \\frac{\\binom{9}{8}+\\binom{9}{9}}{2^9} = \\frac{9+1}{512} = \\mathbf{5/256}$。"
+        },
+        {
+          "q": "某游戏单抽中奖概率 $0.1$（每次独立），你已经连抽 20 次全未中。求「接下来 5 抽仍然全未中」的条件概率。",
+          "a": "由 Geometric 的离散无记忆性，过去 20 次失败毫无影响，概率直接为 $0.9^5 = \\mathbf{0.59049}$。"
+        },
+        {
+          "q": "若 $X \\sim \\text{Geometric}(0.25)$ 按 ER 课本定义为「首次成功前失败的次数（$k \\ge 0$）」，求 $P(X = 0)$ 和 $P(X \\ge 3)$。",
+          "a": "$P(X = 0) = 0.75^0 \\times 0.25 = \\mathbf{0.25}$；「至少失败 3 次」等价于「前 3 次全失败」，故 $P(X \\ge 3) = 0.75^3 = \\mathbf{27/64}$。"
+        },
+        {
+          "q": "独立抛一枚正面概率 $1/3$ 的硬币，求「第 6 次抛掷恰好出现第 2 次正面」的概率。",
+          "a": "前 5 次中 1 正且第 6 次必正：$\\binom{5}{1}\\left(\\frac{1}{3}\\right)^2\\left(\\frac{2}{3}\\right)^4 = \\frac{5 \\times 16}{729} = \\mathbf{80/729}$。"
+        },
+        {
+          "q": "如果 $X \\sim \\text{Binomial}(n, \\theta)$，且 $n$ 很大、$\\theta$ 很小而乘积 $\\lambda = n\\theta$ 保持固定（如 W2 Tut 2 Ex 4），它在 $n \\to \\infty$ 时会逼近什么分布？（预告第 7 周！）",
+          "a": "逼近参数为 $\\lambda$ 的 **Poisson 分布**：$P(N = x) = e^{-\\lambda}\\frac{\\lambda^x}{x!}$（$x \\in \\mathbb{N}$）。我们在 §7.2 会完整重走一遍这个极限定理推导，并在上方活画布的 Poisson 切换里已经能提前看到它们严丝合缝地重合！"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "items": [
+        "同一枚偏心硬币按不同停止规则长出四大模型：做 1 次是 Bernoulli，定 $n$ 次计数是 Binomial，等第 1 次是 Geometric，等第 $r$ 次固定末轮用 $\\binom{n-1}{r-1}$。",
+        "遇到 Geometric 第一秒看清「首次即成功」记 $0$ 还是记 $1$；记住它的独门无记忆性 $P(Y > n + m \\mid Y > n) = P(Y > m)$。",
+        "至此第 2 周离散分布全部齐备！进入第 3 周（§3.1）后，我们要给这些砝码找「物理重心」和「波动幅度」——也就是期望与方差。"
+      ]
+    }
+  ]
+}

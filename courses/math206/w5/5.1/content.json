@@ -1,24 +1,43 @@
 {
   "meta": {
+    "layout": "open",
     "title": "统计模型与点估计量：无偏性（Bias）、MSE 与一致性",
     "titleEn": "Statistical Models, Point Estimators, Bias, MSE & Consistency",
-    "minutes": 95,
-    "dek": "对齐 Week 5 前半讲（ER §5.1, §6.1）与期末压轴真题：正式从概率论跨入统计推断，用靶盘命中直觉吃透偏差 Bias、偏差-方差分解（MSE = Var + Bias²）与一致性，并完整推导样本方差分母为何是 n−1、均匀最大值估计量及自定义密度估计量。"
+    "minutes": 28,
+    "drills": 4,
+    "dek": "承接 §4.4 正式从概率论跨入统计推断：把「已知参数推数据」掉头成「拿着数据反推未知参数 θ」，用打靶直觉讲透偏差 Bias、方差与均方误差分解 MSE = Var + Bias²，完整推导样本方差分母为何是 n−1 以及均匀最大值估计量。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "概率论是**「已知参数 $\\theta$，预测数据长什么样」**；统计学把箭头彻底掉头——**「手里只有观测数据 $X_1,\\dots,X_n$，反推未知参数 $\\theta$」**，并用偏差（打偏没）、方差（手抖不抖）与均方误差 MSE 给每个估计量打分！"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "分清未知真参数 $\\theta$（确定常数）、点估计量 $\\hat\\theta(X_1,\\dots,X_n)$（随机变量）与估计值（代入具体数据后的数字）",
-        "两行完整证明统计学第一分解公式 **$\\operatorname{MSE}(\\hat\\theta) = \\operatorname{Var}(\\hat\\theta) + (\\operatorname{Bias}(\\hat\\theta))^2$**（Week 5 习题课必考证明）",
-        "熟练证明样本方差除以 $n$ 会系统偏低（偏差 $-\\sigma^2/n$），并说清无偏样本方差 $s^2$ 分母为什么是 **$n - 1$**（2025 春 Final Q10 原题）",
-        "掌握 $\\text{Uniform}[0, \\theta]$ 最大值估计量 $\\hat\\theta_n = \\max(X_1,\\dots,X_n)$ 的密度/Bias/MSE 推导（2025 秋 Final Q11）及一致性判据 $\\operatorname{MSE} \\to 0$"
+      "type": "narrative",
+      "label": "01 · 视角大翻转：前 4 周学概率，后 3 周学统计",
+      "title": "当参数 θ 变成黑箱里的未知数，我们凭什么说「这个估计公式比那个更好」？",
+      "paragraphs": [
+        {
+          "text": "回顾前 4 周，我们做的所有题目都有一个共同前提：**上帝把模型的参数明明白白告诉了你**——比如硬币正面概率是 $p = 1/2$、等待速率是 $\\lambda = 4$、商品误差均匀取 $\\{-2,-1,0,1,2\\}$——你的任务是预测抽出来的数据大概会落在哪里。但在真实的科研、工程与商业世界里，方向恰恰是反过来的：上帝只丢给你一批观测数据 $x_1, x_2, \\dots, x_n$，至于背后的真实参数 $\\theta$ 到底是多少，没人告诉你！",
+          "glosses": []
+        },
+        {
+          "text": "为了用数学研究这种「逆向反推」，统计学首先建立一个 {{statModel}}：假设数据来自某个参数族 $\\{P_\\theta : \\theta \\in \\Omega\\}$（其中 $\\Omega$ 叫做**参数空间 Parameter Space**，也就是 $\\theta$ 所有合法取值的集合，例如硬币概率的 $\\Omega = [0, 1]$，指数速率的 $\\Omega = (0, +\\infty)$）。接着，我们设计一个只依赖样本的函数 $\\hat\\theta = h(X_1, \\dots, X_n)$ 去猜未知常数 $\\theta$——它就叫 {{estimator}}。",
+          "glosses": [
+            {
+              "key": "statModel",
+              "inline": "统计模型（Statistical Model）",
+              "label": "由未知参数 θ 索引的一族候选概率分布",
+              "body": "在经典频率学派（第 5–6 周）的框架里，真实参数 $\\theta$ 是一个**固定的未知常数**（绝不是随机变量！），我们不知道它等于多少，只知道它藏在参数空间 $\\Omega$ 里。"
+            },
+            {
+              "key": "estimator",
+              "inline": "点估计量（Point Estimator）",
+              "label": "样本的函数 θ̂ = h(X₁,…,Xₙ)，本身是随机变量",
+              "body": "区分两个容易混的词：**估计量（Estimator）**是代入随机样本 $X_1,\\dots,X_n$ 之前的公式，它本身是随机变量，所以可以谈它的期望 $E[\\hat\\theta]$ 和方差 $\\operatorname{Var}(\\hat\\theta)$；**估计值（Estimate）**是把今天具体测到的数字 $x_1,\\dots,x_n$ 代进去算出来的那个具体实数。"
+            }
+          ]
+        },
+        {
+          "text": "现在问题来了：同一个真均值 $\\mu$，有人提出只拿第一个样本 $X_1$ 当估计量，有人提出拿全部样本平均 $\\bar X_n = \\frac{1}{n}\\sum X_k$ 当估计量；同一个 $\\text{Uniform}[0, \\theta]$ 的上限 $\\theta$，有人提出用 $2\\bar X_n$（因为理论均值是 $\\theta/2$），也有人提出直接取样本最大值 $\\max(X_1, \\dots, X_n)$。谁更优秀？点击下面关系图中的节点，建立整套统计评分体系。",
+          "glosses": []
+        }
       ]
     },
     {
@@ -33,7 +52,7 @@
           "col": 0,
           "row": 0,
           "tone": "plain",
-          "detail": "例如：已知硬币正面概率 $\\theta = 0.6$，抛 100 次，计算出现 65 次正面的概率。"
+          "detail": "例如：已知硬币正面概率 $\\theta = 0.6$，抛 100 次，计算出现 65 次正面的概率或近似区间。"
         },
         {
           "id": "stat",
@@ -42,16 +61,16 @@
           "col": 1,
           "row": 0,
           "tone": "accent",
-          "detail": "建立统计模型族 $\\{P_\\theta : \\theta \\in \\Omega\\}$（$\\Omega$ 为参数空间）。手里拿到 100 次结果有 65 次正面，反推未知参数 $\\theta$ 是多少、可信度多高！"
+          "detail": "建立统计模型族 $\\{P_\\theta : \\theta \\in \\Omega\\}$。手里拿到 100 次试验有 65 次正面，反推未知参数 $\\theta$ 是多少、误差有多大！"
         },
         {
           "id": "score",
-          "title": "估计量评分三大标尺",
+          "title": "估计量三大标尺",
           "sub": "Bias · MSE · Consistency",
           "col": 2,
           "row": 0,
           "tone": "warn",
-          "detail": "同一个 $\\theta$ 可以设计出很多估计量（比如只用 $X_1$ vs 用样本均值 $\\bar X$）：靠无偏性、MSE 大小与大样本一致性高下立判！"
+          "detail": "同一个 $\\theta$ 可以构造很多估计量（例如只用 $X_1$ vs 用样本均值 $\\bar X$）：靠偏差、均方误差 MSE 与大样本一致性高下立判！"
         }
       ],
       "edges": [
@@ -60,143 +79,187 @@
       ]
     },
     {
-      "type": "why",
-      "label": "打靶直觉 · 偏差 vs 方差权衡",
-      "title": "为什么好估计量既不能「老打偏」，也不能「满靶乱飞」？",
-      "text": "把真实参数 $\\theta$ 想象成靶心，把你重复抽样算出的估计量 $\\hat\\theta$ 想成打在靶盘上的弹孔：\n- **偏差 $\\operatorname{Bias}(\\hat\\theta) = E[\\hat\\theta] - \\theta$** = 弹孔群的重心离靶心有多远（无偏 = 平均瞄准靶心）；\n- **方差 $\\operatorname{Var}(\\hat\\theta)$** = 弹孔群本身散开得有多宽（手稳不稳）；\n- **均方误差 $\\operatorname{MSE}(\\hat\\theta) = E[(\\hat\\theta - \\theta)^2]$** = 每颗子弹到靶心的平均距离平方，神奇的是它精确拆成：**$\\operatorname{Var} + \\operatorname{Bias}^2$**！\n\n这解释了为什么「只看无偏还不够」：单样本 $X_1$ 也是 $\\mu$ 的无偏估计，但它的方差永远卡在 $\\sigma^2$ 不降；而样本均值 $\\bar X$（即第 4 周的 $M_n$）既无偏，方差又按 $\\sigma^2/n \\to 0$ 收缩，完胜 $X_1$！",
-      "sub": "顺手记住：有时一个「略有极小偏差、但方差骤降」的估计量，总 MSE 反而比无偏估计量更小（这叫 Bias-Variance Tradeoff）！"
+      "type": "narrative",
+      "label": "02 · 打靶直觉：偏差、方差、均方误差（MSE）与一致性",
+      "title": "一个好估计量，既要瞄得准（低偏差）、手要稳（低方差），还得随样本增多收敛到靶心",
+      "paragraphs": [
+        {
+          "text": "把未知真参数 $\\theta$ 想象成靶子正中央的红心，把你每次独立重新抽样算出的 $\\hat\\theta$ 想成射在靶盘上的一颗弹孔。评价一把枪（一个估计量公式）准不准，有三个最核心的标尺：",
+          "glosses": []
+        },
+        {
+          "text": "1. **偏差（Bias）**：$B(\\hat\\theta) = E[\\hat\\theta] - \\theta$，刻画所有弹孔的重心偏离红心有多远。如果 $B(\\hat\\theta) = 0$（即 $E[\\hat\\theta] = \\theta$ 对所有 $\\theta \\in \\Omega$ 成立），称 $\\hat\\theta$ 是**无偏估计量（Unbiased Estimator）**。\n2. **均方误差（Mean Squared Error, MSE）**：$\\operatorname{MSE}(\\hat\\theta) = E\\big[(\\hat\\theta - \\theta)^2\\big]$，直接衡量每一枪到红心的平均距离平方。下面我们会用 3 行代数证出统计与机器学习领域最著名的**偏差-方差分解（Bias–Variance Decomposition）**：\n$$\\operatorname{MSE}(\\hat\\theta) = \\operatorname{Var}(\\hat\\theta) + \\big(B(\\hat\\theta)\\big)^2$$\n这行公式道出了极深的智慧：总误差由「手抖程度（方差）」和「瞄偏程度（偏差平方）」两部分叠加而成。因此**光无偏远远不够**——单样本 $X_1$ 是 $\\mu$ 的无偏估计，可它的 MSE 永远卡在 $\\sigma^2$ 动弹不得；样本均值 $\\bar X_n$ 同样无偏，但 $\\operatorname{MSE}(\\bar X_n) = \\sigma^2 / n$，随样本增多迅速趋近于 $0$！",
+          "glosses": []
+        },
+        {
+          "text": "3. **一致性（Consistency）**：如果当样本量 $n \\to \\infty$ 时，估计量序列满足依概率收敛 $\\hat\\theta_n \\xrightarrow{P} \\theta$（对所有 $\\theta \\in \\Omega$），就说它是一致的——意思只要给够数据，它最终必会锁住真参数。怎么快速证明一致性？把上一周学过的 Markov 不等式用在非负随机变量 $(\\hat\\theta_n - \\theta)^2$ 上，一行立得**充分判据**：\n$$0 \\le P(|\\hat\\theta_n - \\theta| \\ge \\varepsilon) = P\\!\\left((\\hat\\theta_n - \\theta)^2 \\ge \\varepsilon^2\\right) \\le \\frac{\\operatorname{MSE}(\\hat\\theta_n)}{\\varepsilon^2}$$\n只要算出 $\\lim_{n\\to\\infty} \\operatorname{MSE}(\\hat\\theta_n) = 0$（等价于偏差与方差同时趋于 $0$），立刻保证 $\\hat\\theta_n$ 严格一致！",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：无偏（Unbiased）和一致（Consistent）之间到底谁能推出谁？",
+          "a": "谁也推不出谁！记牢一对最精炼的反例：① 只用第一个样本 $\\hat\\theta_n = X_1$ 永远**无偏**（$E[X_1]=\\mu$），但方差恒为 $\\sigma^2$ 不下降，**不一致**；② 除以 $n$ 的样本方差 $\\hat\\sigma^2 = \\frac{1}{n}\\sum(X_i - \\bar X)^2$ 有偏差 $-\\sigma^2/n$（**有偏**），但当 $n\\to\\infty$ 时偏差和方差都趋于 $0$，所以它**一致**！"
+        }
+      ]
+    },
+    {
+      "type": "proofSteps",
+      "label": "英文证明示范 · 偏差-方差分解（W5 Sol 2 Ex 2 必考证明）",
+      "title": "点击右侧依据标签，掌握「添减 E[θ̂] 消交叉项」的 3 步标准证明",
+      "problem": "Let $\\hat\\theta$ be an estimator of $\\theta$ with finite variance, and let $B(\\hat\\theta) = E[\\hat\\theta] - \\theta$. Prove that $\\operatorname{MSE}(\\hat\\theta) = \\operatorname{Var}(\\hat\\theta) + (B(\\hat\\theta))^2$.",
+      "steps": [
+        {
+          "step": "Step 1",
+          "text": "Add and subtract $E[\\hat\\theta]$ inside the square: $(\\hat\\theta - \\theta)^2 = \\big((\\hat\\theta - E[\\hat\\theta]) + (E[\\hat\\theta] - \\theta)\\big)^2 = (\\hat\\theta - E[\\hat\\theta])^2 + 2 B(\\hat\\theta)(\\hat\\theta - E[\\hat\\theta]) + (B(\\hat\\theta))^2$.",
+          "tag": "add & subtract E[θ̂]",
+          "key": "add",
+          "note": "核心构造：把误差 $(\\hat\\theta - \\theta)$ 拆成「相对自身均值的随机波动」加上「自身均值到真值的确定偏差 $B(\\hat\\theta)$」。"
+        },
+        {
+          "step": "Step 2",
+          "text": "Take expectations on both sides. By linearity of expectation and because $B(\\hat\\theta)$ is a deterministic constant, $E[(\\hat\\theta - \\theta)^2] = E[(\\hat\\theta - E[\\hat\\theta])^2] + 2 B(\\hat\\theta) E[\\hat\\theta - E[\\hat\\theta]] + (B(\\hat\\theta))^2$.",
+          "tag": "by linearity of expectation",
+          "key": "lin",
+          "note": "因为 $B(\\hat\\theta) = E[\\hat\\theta] - \\theta$ 是确定常数，可以直接提到期望号外面。"
+        },
+        {
+          "step": "Step 3",
+          "text": "Since $E[\\hat\\theta - E[\\hat\\theta]] = E[\\hat\\theta] - E[\\hat\\theta] = 0$, the cross term vanishes. Therefore, $\\operatorname{MSE}(\\hat\\theta) = \\operatorname{Var}(\\hat\\theta) + (B(\\hat\\theta))^2$.",
+          "tag": "cross term vanishes",
+          "key": "vanish",
+          "note": "特别推论：当估计量无偏（$B(\\hat\\theta) = 0$）时，算 MSE 直接就等于算方差 $\\operatorname{Var}(\\hat\\theta)$！"
+        }
+      ]
     },
     {
       "type": "formula",
-      "label": "点估计量三大核心标尺（ER §6.1 · W5 课件）",
-      "title": "偏差、MSE 偏差-方差分解与一致性充分判据",
+      "label": "核心公式 · 偏差、MSE 分解与一致性充分判据（ER §6.1）",
+      "title": "评估点估计量优劣的三条核心数学关系",
       "latex": "\\begin{gathered} B(\\hat\\theta) = E[\\hat\\theta] - \\theta, \\qquad \\operatorname{MSE}(\\hat\\theta) = E\\!\\left[(\\hat\\theta - \\theta)^2\\right] \\\\ \\operatorname{MSE}(\\hat\\theta) = \\operatorname{Var}(\\hat\\theta) + \\big(B(\\hat\\theta)\\big)^2 \\end{gathered}",
-      "latex2": "\\begin{gathered} \\text{一致性：} \\hat\\theta_n \\xrightarrow{P} \\theta \\quad (\\forall \\theta \\in \\Omega) \\\\ \\text{充分判据：若 } \\lim_{n\\to\\infty} \\operatorname{MSE}(\\hat\\theta_n) = 0, \\text{ 则 } \\hat\\theta_n \\text{ 一致！} \\end{gathered}",
-      "text": "为什么 $\\operatorname{MSE}(\\hat\\theta_n) \\to 0$ 自动保证一致性？直接对非负变量 $(\\hat\\theta_n - \\theta)^2$ 套 Markov 不等式，一行秒证：$$P(|\\hat\\theta_n - \\theta| \\ge \\varepsilon) = P\\!\\left((\\hat\\theta_n - \\theta)^2 \\ge \\varepsilon^2\\right) \\le \\frac{\\operatorname{MSE}(\\hat\\theta_n)}{\\varepsilon^2} \\xrightarrow{n\\to\\infty} 0$$",
-      "warn": "考场高频误区：**一致（Consistent）与无偏（Unbiased）互不蕴含！** ① $X_1$ 严格无偏，但 $\\operatorname{Var}(X_1)=\\sigma^2$ 不趋于 $0$，**不一致**；② 样本方差 $\\hat\\sigma^2 = \\frac{1}{n}\\sum(X_i-\\bar X)^2$ 有偏差 $-\\sigma^2/n$，但 $n\\to\\infty$ 时偏差与方差都趋于 $0$，**一致**！",
+      "latex2": "\\lim_{n\\to\\infty} \\operatorname{MSE}(\\hat\\theta_n) = 0 \\implies \\hat\\theta_n \\xrightarrow{P} \\theta \\; (\\text{Consistent})",
+      "warn": "两大高频失分点：① 有偏估计量算 MSE 千万别忘了加 $B(\\hat\\theta)^2$；② 求样本最大值 $\\max(X_1, \\dots, X_n)$ 的分布时，先求 CDF $F_n(y) = [F(y)]^n$ 再求导得密度，绝不能直接把单样本密度取 $n$ 次方！",
       "memory": {
-        "tag": "MSE 偏差-方差分解与一致性",
-        "prompt": "写出 $\\operatorname{MSE}(\\hat\\theta)$ 的偏差-方差分解公式，并用 Markov 不等式说明为什么 $\\operatorname{MSE}(\\hat\\theta_n)\\to 0$ 可推出一致性。",
-        "answer": "$\\operatorname{MSE}(\\hat\\theta)=\\operatorname{Var}(\\hat\\theta)+(E[\\hat\\theta]-\\theta)^2$；由 Markov 不等式 $P(|\\hat\\theta_n-\\theta|\\ge\\varepsilon)=P((\\hat\\theta_n-\\theta)^2\\ge\\varepsilon^2)\\le \\operatorname{MSE}(\\hat\\theta_n)/\\varepsilon^2 \\to 0$",
-        "warn": "无偏不一定一致（如 $X_1$），一致不一定无偏（如 $\\frac{n-1}{n}s^2$）"
+        "tag": "MSE 偏差-方差分解与一致性判据",
+        "prompt": "写出 $\\operatorname{MSE}(\\hat\\theta)$ 的偏差-方差分解公式，以及如何用 Markov 不等式说明 $\\operatorname{MSE}(\\hat\\theta_n)\\to 0$ 可保证一致性。",
+        "answer": "$\\operatorname{MSE}(\\hat\\theta) = \\operatorname{Var}(\\hat\\theta) + (E[\\hat\\theta] - \\theta)^2$；由 Markov，$P(|\\hat\\theta_n-\\theta|\\ge\\varepsilon) = P((\\hat\\theta_n-\\theta)^2\\ge\\varepsilon^2) \\le \\operatorname{MSE}(\\hat\\theta_n)/\\varepsilon^2 \\to 0$",
+        "warn": "无偏与一致互不蕴含；求最大值密度必须先写 CDF 再求导"
       }
     },
     {
       "type": "example",
-      "label": "例题 1（Week 5 习题课 Ex 2 必考证明）· 偏差-方差分解两步严谨证明",
-      "stem": "设 $\\hat\\theta$ 是参数 $\\theta$ 的任意有限方差估计量，证明：$\\operatorname{MSE}(\\hat\\theta) = \\operatorname{Var}(\\hat\\theta) + \\big(B(\\hat\\theta)\\big)^2$。",
+      "label": "例题 1（DKU 2025 春 Final Q10 & W5 Sol 2 Ex 3）· 为什么无偏样本方差的分母必须是 n − 1？",
+      "stem": "设 $X_1, \\dots, X_n$ 是均值 $\\mu$、有限方差 $\\sigma^2$ 的 i.i.d. 随机样本，定义经验方差 $\\hat\\sigma^2 = \\frac{1}{n}\\sum_{i=1}^n (X_i - \\bar X)^2$。① 证明恒等式 $\\hat\\sigma^2 = \\frac{1}{n}\\sum_{i=1}^n X_i^2 - \\bar X^2$；② 求 $E[\\hat\\sigma^2]$ 与偏差 $B(\\hat\\sigma^2)$；③ 由此构造 $\\sigma^2$ 的无偏估计量 $s^2$。",
       "answer": [
-        { "b": "第一步：经典技巧「在平方里添减 $E[\\hat\\theta]$」：", "text": "记 $\\mu_{\\hat\\theta} = E[\\hat\\theta]$，拆开平方：$$\\begin{aligned} (\\hat\\theta - \\theta)^2 &= \\big((\\hat\\theta - \\mu_{\\hat\\theta}) + (\\mu_{\\hat\\theta} - \\theta)\\big)^2 \\\\ &= (\\hat\\theta - \\mu_{\\hat\\theta})^2 + 2(\\mu_{\\hat\\theta} - \\theta)(\\hat\\theta - \\mu_{\\hat\\theta}) + (\\mu_{\\hat\\theta} - \\theta)^2 \\end{aligned}$$" },
-        { "b": "第二步：两边取期望，交叉项精准归零！", "text": "注意 $(\\mu_{\\hat\\theta} - \\theta) = B(\\hat\\theta)$ 是**确定常数**，可以直接提出期望号外：$$\\begin{aligned} E[(\\hat\\theta - \\theta)^2] &= E[(\\hat\\theta - \\mu_{\\hat\\theta})^2] + 2B(\\hat\\theta)\\underbrace{E[\\hat\\theta - \\mu_{\\hat\\theta}]}_{=\\,0} + \\big(B(\\hat\\theta)\\big)^2 \\\\ &= \\mathbf{\\operatorname{Var}(\\hat\\theta) + \\big(B(\\hat\\theta)\\big)^2} \\end{aligned}$$" },
-        { "b": "秒杀推论：", "text": "当 $\\hat\\theta$ 是无偏估计量（$B=0$）时，算 MSE 根本不用展开平方，直接等于 **$\\operatorname{Var}(\\hat\\theta)$**！" }
+        {
+          "b": "① 展开平方，把 $\\sum X_i$ 替换成 $n\\bar X$：",
+          "text": "$$\\begin{aligned} \\hat\\sigma^2 &= \\frac{1}{n}\\sum_{i=1}^n \\big(X_i^2 - 2\\bar X X_i + \\bar X^2\\big) \\\\ &= \\frac{1}{n}\\sum_{i=1}^n X_i^2 - \\frac{2\\bar X}{n}\\underbrace{\\sum_{i=1}^n X_i}_{n\\bar X} + \\frac{1}{n}(n\\bar X^2) = \\frac{1}{n}\\sum_{i=1}^n X_i^2 - \\bar X^2 \\end{aligned}$$"
+        },
+        {
+          "b": "② 利用 $E[Y^2] = \\operatorname{Var}(Y) + (E[Y])^2$ 分别算出两项的期望：",
+          "text": "- 对每个单样本 $X_i$：$E[X_i^2] = \\sigma^2 + \\mu^2$；\n- 对样本均值 $\\bar X$：已知 $E[\\bar X] = \\mu$ 且 $\\operatorname{Var}(\\bar X) = \\sigma^2 / n$，故 $E[\\bar X^2] = \\frac{\\sigma^2}{n} + \\mu^2$。\n两式相减，$\\mu^2$ 干脆利落地抵消掉：$$E[\\hat\\sigma^2] = (\\sigma^2 + \\mu^2) - \\left(\\frac{\\sigma^2}{n} + \\mu^2\\right) = \\mathbf{\\frac{n - 1}{n}\\sigma^2}$$\n因此偏差 $B(\\hat\\sigma^2) = \\frac{n - 1}{n}\\sigma^2 - \\sigma^2 = \\mathbf{-\\frac{\\sigma^2}{n}}$（系统低估了真实方差！）。"
+        },
+        {
+          "b": "③ 乘以校正因子 $\\frac{n}{n-1}$ 得 Bessel 无偏样本方差 $s^2$：",
+          "text": "$$s^2 = \\frac{n}{n - 1}\\hat\\sigma^2 = \\mathbf{\\frac{1}{n - 1}\\sum_{i=1}^n (X_i - \\bar X)^2} \\; (n \\ge 2) \\implies E[s^2] = \\sigma^2$$"
+        }
       ],
-      "verify": "这 3 行「添减 $E[\\hat\\theta]$ 消交叉项」证明几乎是所有数理统计课的必考送分题，闭着眼都要会写。"
+      "verify": "直觉秒懂低估原因：样本均值 $\\bar X$ 本身是紧贴当前这批数据重心算出来的（使 $\\sum (X_i - c)^2$ 最小的唯一中心就是 $c = \\bar X$！），所以数据点到 $\\bar X$ 的平均距离平方必然略小于到未知真中心 $\\mu$ 的距离平方；分母改成 $n - 1$ 恰好补回这丢失的 $1/n$！"
     },
     {
       "type": "example",
-      "label": "例题 2（DKU 2025 春 Final Q10 原味）· 为什么样本方差的分母必须是 $n - 1$？",
-      "stem": "设 $X_1, \\dots, X_n$ 是均值 $\\mu$、方差 $\\sigma^2$ 的 i.i.d. 随机样本，定义 $\\hat\\sigma^2 = \\frac{1}{n}\\sum_{i=1}^n (X_i - \\bar X)^2$。① 证明恒等式 $\\hat\\sigma^2 = \\frac{1}{n}\\sum_{i=1}^n X_i^2 - \\bar X^2$；② 计算 $E[\\hat\\sigma^2]$ 与偏差 $B(\\hat\\sigma^2)$；③ 由此构造 $\\sigma^2$ 的无偏估计量 $s^2$。",
+      "label": "例题 2（DKU 2025 秋 Final Q11 原味）· Uniform[0, θ] 最大值估计量的密度、偏差与 MSE",
+      "stem": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Uniform}[0, \\theta]$（未知上限 $\\theta > 0$），考虑最大值估计量 $\\hat\\theta_n = \\max(X_1, \\dots, X_n)$。① 求 $\\hat\\theta_n$ 的 CDF 与密度函数 $f_n(x)$；② 计算偏差 $B(\\hat\\theta_n)$ 并写出无偏修正版；③ 计算 $\\operatorname{MSE}(\\hat\\theta_n)$ 并证明它是一致估计量。",
       "answer": [
-        { "b": "① 展开平方化简恒等式：", "text": "$$\\begin{aligned} \\frac{1}{n}\\sum_{i=1}^n (X_i - \\bar X)^2 &= \\frac{1}{n}\\sum_{i=1}^n X_i^2 - \\frac{2\\bar X}{n}\\underbrace{\\sum_{i=1}^n X_i}_{n\\bar X} + \\frac{1}{n}(n\\bar X^2) \\\\ &= \\frac{1}{n}\\sum_{i=1}^n X_i^2 - \\bar X^2 \\end{aligned}$$" },
-        { "b": "② 分别代入 $E[X_i^2]$ 与 $E[\\bar X^2]$（用快捷公式 $E[Y^2] = \\operatorname{Var}(Y) + (E[Y])^2$）：", "text": "- 对每个 $X_i$：$E[X_i^2] = \\sigma^2 + \\mu^2$；\n- 对样本均值 $\\bar X$：$E[\\bar X] = \\mu$、$\\operatorname{Var}(\\bar X) = \\sigma^2/n \\implies E[\\bar X^2] = \\frac{\\sigma^2}{n} + \\mu^2$。\n相减立刻神奇地消掉 $\\mu^2$：$$E[\\hat\\sigma^2] = (\\sigma^2 + \\mu^2) - \\left(\\frac{\\sigma^2}{n} + \\mu^2\\right) = \\mathbf{\\frac{n - 1}{n}\\sigma^2}$$ 因此偏差 $B(\\hat\\sigma^2) = \\frac{n-1}{n}\\sigma^2 - \\sigma^2 = \\mathbf{-\\frac{\\sigma^2}{n}}$（系统低估真方差！）！" },
-        { "b": "③ 乘以校正系数 $\\frac{n}{n-1}$ 得无偏样本方差 $s^2$：", "text": "$$s^2 = \\frac{n}{n-1}\\hat\\sigma^2 = \\mathbf{\\frac{1}{n - 1}\\sum_{i=1}^n (X_i - \\bar X)^2} \\implies E[s^2] = \\sigma^2$$" }
+        {
+          "b": "① 先由独立性写 CDF，再求导得密度：",
+          "text": "最大值 $\\le y$ 当且仅当**全部 $n$ 个样本同时 $\\le y$**！对 $y \\in [0, \\theta]$：$$F_n(y) = P(\\max X_k \\le y) = \\prod_{k=1}^n P(X_k \\le y) = \\left(\\frac{y}{\\theta}\\right)^n$$\n补齐分段定义：$F_n(y) = \\left(\\frac{y}{\\theta}\\right)^n I_{[0, \\theta]}(y) + I_{(\\theta, +\\infty)}(y)$。对 $y$ 求导立得密度函数：$$f_n(x) = \\mathbf{\\frac{n x^{n - 1}}{\\theta^n} I_{[0, \\theta]}(x)}$$"
+        },
+        {
+          "b": "② 积分算一阶矩与偏差：",
+          "text": "$$E[\\hat\\theta_n] = \\int_0^\\theta x \\cdot \\frac{n x^{n-1}}{\\theta^n}\\,dx = \\frac{n}{\\theta^n}\\left[\\frac{x^{n+1}}{n+1}\\right]_0^\\theta = \\frac{n}{n + 1}\\theta$$\n于是偏差 $B(\\hat\\theta_n) = \\frac{n}{n+1}\\theta - \\theta = \\mathbf{-\\frac{\\theta}{n + 1}}$（很合理：抽出来的最大样本永远不可能超过真上限 $\\theta$，必然略微偏低）。若要无偏，乘以 $\\frac{n+1}{n}$ 即可：$\\tilde\\theta_n = \\frac{n+1}{n}\\max(X_1, \\dots, X_n)$。"
+        },
+        {
+          "b": "③ 算二阶矩得 $\\operatorname{MSE}(\\hat\\theta_n)$ 并证一致性：",
+          "text": "$E[\\hat\\theta_n^2] = \\int_0^\\theta x^2 \\cdot \\frac{n x^{n-1}}{\\theta^n}\\,dx = \\frac{n}{n + 2}\\theta^2$。代入 $\\operatorname{MSE} = E[\\hat\\theta_n^2] - 2\\theta E[\\hat\\theta_n] + \\theta^2$ 通分：$$\\operatorname{MSE}(\\hat\\theta_n) = \\theta^2\\left(\\frac{n}{n+2} - \\frac{2n}{n+1} + 1\\right) = \\theta^2\\cdot\\frac{n(n+1) - 2n(n+2) + (n+1)(n+2)}{(n+1)(n+2)} = \\mathbf{\\frac{2\\theta^2}{(n + 1)(n + 2)}}$$\n当 $n \\to \\infty$ 时 $\\operatorname{MSE}(\\hat\\theta_n) \\to 0$，由 Markov 充分判据知 $\\hat\\theta_n$ **严格一致**！"
+        }
       ],
-      "verify": "直觉秒懂为什么低估：样本均值 $\\bar X$ 本身就是往当前这批样本靠拢的中心（使 $\\sum(X_i-y)^2$ 最小的点！），所以每个点到 $\\bar X$ 的距离必然比到真中心 $\\mu$ 偏小——除以 $n-1$（Bessel 校正）正好把少算的 $1/n$ 补回来！"
+      "verify": "对比一下另一位候选者「无偏均值法 $2\\bar X_n$」：它的 MSE 是 $\\operatorname{Var}(2\\bar X_n) = \\frac{4}{n}\\cdot\\frac{\\theta^2}{12} = \\frac{\\theta^2}{3n}$（按 $1/n$ 下降），而略微有偏的最大值估计量 MSE 按 **$1/n^2$** 极速收缩——这就是统计学中著名的「有偏却比无偏更精准」的典范！"
     },
     {
       "type": "example",
-      "label": "例题 3（DKU 2025 秋 Final Q11 压轴原味）· $\\text{Uniform}[0, \\theta]$ 最大值估计量的密度、Bias 与 MSE",
-      "stem": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Uniform}[0, \\theta]$（未知上限 $\\theta > 0$）。用样本最大值作为估计量 $\\hat\\theta_n = \\max(X_1, \\dots, X_n)$。① 求 $\\hat\\theta_n$ 的 CDF 与密度函数 $f_n(x)$；② 计算偏差 $B(\\hat\\theta_n)$（并写出无偏修正版）；③ 计算 $\\operatorname{MSE}(\\hat\\theta_n)$ 并证明一致性。",
+      "label": "例题 3（DKU 2025 春 Final Q12 原味）· 自定义线性密度参数的估计量体检",
+      "stem": "设 $X_1, \\dots, X_n$ 独立同分布，概率密度为 $f_X(y) = \\big(\\theta(y - \\frac{1}{2}) + 1\\big) I_{[0, 1]}(y)$，其中未知参数 $\\theta \\in [-2, 2]$。考虑点估计量 $\\hat\\theta_n = 12\\bar X_n - 6$。① 检验 $\\hat\\theta_n$ 是否无偏；② 计算 $\\operatorname{MSE}(\\hat\\theta_n)$ 并判断是否一致。",
       "answer": [
-        { "b": "① 用独立性一秒求最大值 CDF，再求导得密度：", "text": "最大值 $\\le y$ 当且仅当**全部 $n$ 个样本都 $\\le y$**！对 $y \\in [0, \\theta]$：$$F_n(y) = P(\\max X_k \\le y) = \\prod_{k=1}^n P(X_k \\le y) = \\left(\\frac{y}{\\theta}\\right)^n$$ 补全两端：$F_n(y) = \\frac{y^n}{\\theta^n}I_{[0,\\theta]}(y) + I_{(\\theta,\\infty)}(y)$。求导立得密度：$$f_n(x) = \\mathbf{\\frac{n x^{n-1}}{\\theta^n} I_{[0, \\theta]}(x)}$$" },
-        { "b": "② 积分算期望与偏差：", "text": "$$E[\\hat\\theta_n] = \\int_0^\\theta x \\cdot \\frac{n x^{n-1}}{\\theta^n}\\,dx = \\frac{n}{\\theta^n}\\left[\\frac{x^{n+1}}{n+1}\\right]_0^\\theta = \\frac{n}{n+1}\\theta$$ 因此偏差 $B(\\hat\\theta_n) = \\frac{n}{n+1}\\theta - \\theta = \\mathbf{-\\frac{\\theta}{n+1}}$（自然偏小，因为样本最大值永远跨不过真上限 $\\theta$！）。无偏修正版是 $\\tilde\\theta_n = \\frac{n+1}{n}\\hat\\theta_n$！" },
-        { "b": "③ 直接算 $\\operatorname{MSE}(\\hat\\theta_n)$ 并验证一致性：", "text": "先算 $E[\\hat\\theta_n^2] = \\frac{n}{n+2}\\theta^2$，代入 $\\operatorname{MSE} = E[\\hat\\theta_n^2] - 2\\theta E[\\hat\\theta_n] + \\theta^2$（或直接积分 $\\frac{n}{\\theta^n}\\int_0^\\theta x^{n-1}(x-\\theta)^2\\,dx$）：$$\\operatorname{MSE}(\\hat\\theta_n) = \\theta^2\\left(\\frac{n}{n+2} - \\frac{2n}{n+1} + 1\\right) = \\mathbf{\\frac{2\\theta^2}{(n+1)(n+2)}}$$ 当 $n\\to\\infty$ 时 $\\operatorname{MSE}(\\hat\\theta_n) \\sim O(1/n^2) \\to 0$，由 Markov 充分判据知 $\\hat\\theta_n$ **严格一致**（而且比普通均值收敛快一个数量级！）！" }
+        {
+          "b": "① 积分算单样本期望 $E[X_1]$，检验无偏性：",
+          "text": "$$E[X_1] = \\int_0^1 y\\left(\\theta\\left(y - \\frac{1}{2}\\right) + 1\\right)dy = \\theta\\left(\\frac{1}{3} - \\frac{1}{4}\\right) + \\frac{1}{2} = \\frac{\\theta}{12} + \\frac{1}{2}$$\n由期望线性性：$E[\\hat\\theta_n] = 12 E[\\bar X_n] - 6 = 12\\left(\\frac{\\theta}{12} + \\frac{1}{2}\\right) - 6 = \\mathbf{\\theta}$，故偏差 $B(\\hat\\theta_n) = \\mathbf{0}$（严格无偏！）。"
+        },
+        {
+          "b": "② 算单样本二阶矩与方差：",
+          "text": "$$E[X_1^2] = \\int_0^1 y^2\\left(\\theta\\left(y - \\frac{1}{2}\\right) + 1\\right)dy = \\theta\\left(\\frac{1}{4} - \\frac{1}{6}\\right) + \\frac{1}{3} = \\frac{\\theta}{12} + \\frac{1}{3}$$\n于是单样本方差为：$$\\operatorname{Var}(X_1) = \\left(\\frac{\\theta}{12} + \\frac{1}{3}\\right) - \\left(\\frac{\\theta}{12} + \\frac{1}{2}\\right)^2 = \\frac{1}{12} - \\frac{\\theta^2}{144} = \\frac{1}{12}\\left(1 - \\frac{\\theta^2}{12}\\right)$$"
+        },
+        {
+          "b": "③ 求 $\\operatorname{MSE}(\\hat\\theta_n)$ 并证一致性：",
+          "text": "因为无偏，$\\operatorname{MSE}(\\hat\\theta_n) = \\operatorname{Var}(12\\bar X_n - 6) = 144 \\cdot \\frac{\\operatorname{Var}(X_1)}{n} = \\mathbf{\\frac{12}{n}\\left(1 - \\frac{\\theta^2}{12}\\right)}$。\n对所有 $\\theta \\in [-2, 2]$，当 $n \\to \\infty$ 时该 MSE 严格趋于 $0$，因此 $\\hat\\theta_n$ 是一致估计量。"
+        }
       ],
-      "verify": "二战著名的「德国坦克问题」就是这个模型的离散版：缴获 $n$ 辆坦克编号后，靠最大编号 $\\frac{n+1}{n}\\max$ 就能精准估出敌军总产量！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（DKU 2025 春 Final Q12 压轴原味）· 自定义线性密度参数的估计量体检",
-      "stem": "设 $X_1, \\dots, X_n$ i.i.d.，密度为 $f_X(y) = \\big(\\theta(y - \\frac{1}{2}) + 1\\big) I_{[0, 1]}(y)$，其中未知参数 $\\theta \\in [-2, 2]$。考虑估计量 $\\hat\\theta_n = 12\\bar X_n - 6$。① 验证 $\\hat\\theta_n$ 是否无偏；② 计算 $\\operatorname{MSE}(\\hat\\theta_n)$ 并判断是否一致。",
-      "answer": [
-        { "b": "① 先算单样本均值 $E[X_1]$（把 $y$ 写成 $(y-1/2)+1/2$ 积分超快！）：", "text": "$$E[X_1] = \\int_0^1 y\\left(\\theta\\left(y-\\frac{1}{2}\\right) + 1\\right)dy = \\theta\\left(\\frac{1}{3} - \\frac{1}{4}\\right) + \\frac{1}{2} = \\frac{\\theta}{12} + \\frac{1}{2}$$ 于是 $E[\\hat\\theta_n] = 12 E[\\bar X_n] - 6 = 12\\left(\\frac{\\theta}{12} + \\frac{1}{2}\\right) - 6 = \\mathbf{\\theta}$，偏差 $B(\\hat\\theta_n) = \\mathbf{0}$（**严格无偏**！）。" },
-        { "b": "② 算单样本二阶矩与方差：", "text": "$$E[X_1^2] = \\int_0^1 y^2\\left(\\theta\\left(y-\\frac{1}{2}\\right)+1\\right)dy = \\theta\\left(\\frac{1}{4} - \\frac{1}{6}\\right) + \\frac{1}{3} = \\frac{\\theta}{12} + \\frac{1}{3}$$ 于是：$$\\begin{aligned} \\operatorname{Var}(X_1) &= \\left(\\frac{\\theta}{12}+\\frac{1}{3}\\right) - \\left(\\frac{\\theta}{12}+\\frac{1}{2}\\right)^2 \\\\ &= \\frac{1}{12} - \\frac{\\theta^2}{144} = \\frac{1}{12}\\left(1 - \\frac{\\theta^2}{12}\\right) \\end{aligned}$$" },
-        { "b": "③ 求 $\\operatorname{MSE}(\\hat\\theta_n)$ 并判一致性：", "text": "因无偏，MSE 直接等于方差：$$\\operatorname{MSE}(\\hat\\theta_n) = \\operatorname{Var}(12\\bar X_n - 6) = \\frac{144}{n}\\operatorname{Var}(X_1) = \\mathbf{\\frac{12}{n}\\left(1 - \\frac{\\theta^2}{12}\\right)}$$ 对任意 $\\theta \\in [-2, 2]$，当 $n\\to\\infty$ 时 $\\operatorname{MSE}(\\hat\\theta_n) \\to 0$，因此 $\\hat\\theta_n$ 是**一致估计量**！" }
-      ],
-      "verify": "体检 $\\theta = 0$（退化为 $\\text{Uniform}(0,1)$）：$\\operatorname{Var}(X_1) = 1/12$、$\\operatorname{MSE} = 12/n$，100% 吻合！"
+      "verify": "代入特例 $\\theta = 0$（此时退化为 $\\text{Uniform}[0, 1]$）：$\\operatorname{Var}(X_1) = 1/12$、$\\operatorname{MSE} = 12/n$，严丝合缝！"
     },
     {
       "type": "pitlist",
-      "label": "Week 5.1 高频失分坑",
-      "title": "点估计量分析最常出错的 4 处细节",
+      "label": "本节常见易错点",
+      "title": "评估点估计量最常犯的 4 个概念与计算失误",
       "items": [
         {
-          "title": "把估计量 $\\hat\\theta$ 和真实参数 $\\theta$ 混写，或拿 $\\theta$ 当随机变量求方差",
-          "text": "在经典频率学派（W5–W6）中，真参数 $\\theta$ 是**未知常数**，只有样本函数 $\\hat\\theta(X_1,\\dots,X_n)$ 才是随机变量！"
+          "title": "把未知真参数 θ 当随机变量来求方差",
+          "text": "在经典频率学派里，$\\theta$ 是未知常数（$\\operatorname{Var}(\\theta) = 0$），随机性全部来自样本 $X_1, \\dots, X_n$ 构成的估计量 $\\hat\\theta$。"
         },
         {
-          "title": "算 $\\operatorname{MSE}(\\hat\\theta)$ 时只算了方差，忘加偏差的平方 $B(\\hat\\theta)^2$",
-          "text": "只有先验证 $B(\\hat\\theta)=0$（无偏），才能写 $\\operatorname{MSE}=\\operatorname{Var}$；有偏估计量必加 $B^2$！"
+          "title": "有偏估计量算 MSE 时漏加偏差的平方",
+          "text": "必须先确认 $B(\\hat\\theta) = 0$ 才能把 MSE 简化成 $\\operatorname{Var}(\\hat\\theta)$；否则务必完整写 $\\operatorname{Var}(\\hat\\theta) + B(\\hat\\theta)^2$。"
         },
         {
-          "title": "算 $\\max(X_1,\\dots,X_n)$ 密度时，直接把单个密度 $f(x)$ 取 $n$ 次方",
-          "text": "**绝对不行！** 取 $n$ 次方的是累积分布函数 **CDF** $F_n(y) = [F(y)]^n$，再求导才得密度 $n[F(x)]^{n-1}f(x)$！"
+          "title": "求 max(X₁,…,Xₙ) 密度时直接对 PDF 取 n 次方",
+          "text": "独立全小于等于 $y$ 的概率给出的是 **CDF** $F_n(y) = [F(y)]^n$，再求导才得到 PDF $n[F(x)]^{n-1}f(x)$。"
         },
         {
-          "title": "误认为无偏估计量一定比有偏估计量更好",
-          "text": "衡量总精度看 MSE；例如 $\\text{Uniform}[0,\\theta]$ 里最大值 $\\hat\\theta_n$ 虽然有偏，但比无偏估计量 $2\\bar X_n$（$\\operatorname{MSE} = \\frac{\\theta^2}{3n}$）的 MSE 小得多（$\\frac{2\\theta^2}{(n+1)(n+2)}$）！"
+          "title": "以为无偏估计量永远比有偏估计量更优",
+          "text": "综合精度看 MSE；有时一点极小偏差换来方差的大幅下降，总 MSE 反而远小于无偏估计量（见例题 2）。"
         }
       ]
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（8 题）",
-      "title": "检验无偏性、Bias-Variance 分解、样本方差与一致性",
+      "label": "本节自测（4 题）",
+      "title": "检验无偏性、Bias–Variance 分解、样本方差与一致性",
       "items": [
         {
-          "q": "已知某估计量 $\\hat\\theta$ 满足 $E[\\hat\\theta] = \\theta + 2$，$\\operatorname{Var}(\\hat\\theta) = 5$，求它的偏差 $B(\\hat\\theta)$ 和均方误差 $\\operatorname{MSE}(\\hat\\theta)$。",
-          "a": "$B(\\hat\\theta) = \\mathbf{2}$；$\\operatorname{MSE}(\\hat\\theta) = 5 + 2^2 = \\mathbf{9}$。"
+          "q": "已知某估计量 $\\hat\\theta$ 满足 $E[\\hat\\theta] = \\theta + 2$ 且 $\\operatorname{Var}(\\hat\\theta) = 5$，求它的偏差 $B(\\hat\\theta)$ 与均方误差 $\\operatorname{MSE}(\\hat\\theta)$。",
+          "a": "偏差 $B(\\hat\\theta) = E[\\hat\\theta] - \\theta = \\mathbf{2}$；由偏差-方差分解得 $\\operatorname{MSE}(\\hat\\theta) = 5 + 2^2 = \\mathbf{9}$。"
         },
         {
-          "q": "设 $X_1, \\dots, X_n$ i.i.d. 均值 $\\mu$、方差 $\\sigma^2$。比较两个估计量 $T_1 = \\frac{1}{2}X_1 + \\frac{1}{2}X_2$ 和 $T_2 = \\frac{1}{3}X_1 + \\frac{2}{3}X_2$：① 都无偏吗？② 哪个 MSE 更小？",
-          "a": "① 系数和均为 $1$，故**都无偏**；② $\\operatorname{MSE}(T_1) = \\frac{1}{2}\\sigma^2 = 0.5\\sigma^2$，$\\operatorname{MSE}(T_2) = \\frac{5}{9}\\sigma^2 \\approx 0.556\\sigma^2$，故 **$T_1$ 更优**！"
+          "q": "设 $X_1, \\dots, X_n$ i.i.d. 均值 $\\mu$、方差 $\\sigma^2$。比较 $T_1 = \\frac{1}{2}X_1 + \\frac{1}{2}X_2$ 和 $T_2 = \\frac{1}{3}X_1 + \\frac{2}{3}X_2$：① 两者都无偏吗？② 哪个 MSE 更小？③ $T_1$ 是否一致？",
+          "a": "① 权重之和均为 $1$，故**都无偏**；② $\\operatorname{MSE}(T_1) = \\frac{1}{2}\\sigma^2 = 0.5\\sigma^2$，$\\operatorname{MSE}(T_2) = \\frac{5}{9}\\sigma^2 \\approx 0.556\\sigma^2$，故 **$T_1$ 的 MSE 更小**；③ $T_1$ **不一致**，因为不管 $n$ 多大它只用了前 2 个样本，方差恒为 $\\sigma^2/2$ 不趋于 $0$。"
         },
         {
-          "q": "承上题，请问 $T_1 = \\frac{1}{2}(X_1 + X_2)$ 是 $\\mu$ 的**一致**估计量吗？为什么？",
-          "a": "**不是**！不管总样本量 $n$ 多大，$T_1$ 只用了前 2 个样本，方差恒为 $\\sigma^2/2$ 不趋于 $0$，不会依概率收敛于 $\\mu$。"
+          "q": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Poisson}(\\theta)$（均值与方差均为 $\\theta$，2024 秋 Final Q12）。检验样本均值 $M_n$ 是否为 $\\theta$ 的无偏一致估计量，并写出 $\\operatorname{MSE}(M_n)$。",
+          "a": "$E[M_n] = \\theta$（严格无偏）；$\\operatorname{MSE}(M_n) = \\operatorname{Var}(M_n) = \\mathbf{\\theta / n} \\xrightarrow{n\\to\\infty} 0$，由 Markov 充分判据知 $M_n$ **严格一致**。"
         },
         {
-          "q": "如果样本量 $n = 10$，用 $\\hat\\sigma^2 = \\frac{1}{10}\\sum_{i=1}^{10}(X_i - \\bar X)^2$ 估计 $\\sigma^2$，它的期望等于多少倍的 $\\sigma^2$？",
-          "a": "$E[\\hat\\sigma^2] = \\frac{10-1}{10}\\sigma^2 = \\mathbf{0.9\\sigma^2}$（系统低估了 $10\\%$）。"
-        },
-        {
-          "q": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Uniform}[0, \\theta]$，已知 $\\hat\\theta_n = \\max(X_1,\\dots,X_n)$ 满足 $E[\\hat\\theta_n] = \\frac{n}{n+1}\\theta$。如何把它改造成无偏估计量？",
-          "a": "乘以 $\\frac{n+1}{n}$，即 $\\tilde\\theta_n = \\mathbf{\\frac{n+1}{n}\\max(X_1,\\dots,X_n)}$。"
-        },
-        {
-          "q": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Bernoulli}(\\theta)$，样本比例 $\\hat\\theta_n = \\bar X_n$ 是否无偏？写出它的 $\\operatorname{MSE}(\\hat\\theta_n)$ 并判断一致性。",
-          "a": "无偏（$E[\\bar X_n]=\\theta$）；$\\operatorname{MSE} = \\operatorname{Var}(\\bar X_n) = \\mathbf{\\frac{\\theta(1-\\theta)}{n}} \\to 0$，故**一致**。"
-        },
-        {
-          "q": "若估计量 $\\hat\\theta_n$ 有偏，但当 $n\\to\\infty$ 时 $B(\\hat\\theta_n)\\to 0$ 且 $\\operatorname{Var}(\\hat\\theta_n)\\to 0$，它一定一致吗？为什么？",
-          "a": "**一定一致**！因为 $\\operatorname{MSE}(\\hat\\theta_n) = \\operatorname{Var} + B^2 \\to 0$，由 Markov 不等式直接推出 $\\hat\\theta_n \\xrightarrow{P} \\theta$。"
-        },
-        {
-          "q": "已知 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Exponential}(\\lambda)$，求样本最小值 $Y_n = \\min(X_1, \\dots, X_n)$ 的生存概率 $P(Y_n > y)$（$y > 0$），它服从什么分布？",
-          "a": "$\\min > y \\iff$ 全部 $X_k > y$，故 $P(Y_n > y) = (e^{-\\lambda y})^n = \\mathbf{e^{-n\\lambda y}}$，即 $Y_n \\sim \\mathbf{\\text{Exponential}(n\\lambda)}$！"
+          "q": "设 $X_1, \\dots, X_n \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Exponential}(\\lambda)$，求样本最小值 $Y_n = \\min(X_1, \\dots, X_n)$ 的生存概率 $P(Y_n > y)$（$y > 0$），并指出 $Y_n$ 服从什么分布。",
+          "a": "最小值 $> y$ 当且仅当全部 $n$ 个样本同时 $> y$，由独立性得 $P(Y_n > y) = (e^{-\\lambda y})^n = \\mathbf{e^{-n\\lambda y}}$，故 $Y_n \\sim \\mathbf{\\text{Exponential}(n\\lambda)}$！"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 5.1 五条铁律",
+      "label": "本节带走 3 句话",
+      "title": "点估计量体检的核心框架",
       "items": [
-        "统计模型翻转了概率论方向：由观测样本 $X_1,\\dots,X_n$ 构造估计量 $\\hat\\theta$ 反推未知真参数 $\\theta$。",
-        "偏差-方差分解（必会证明）：$\\operatorname{MSE}(\\hat\\theta) = \\operatorname{Var}(\\hat\\theta) + (E[\\hat\\theta]-\\theta)^2$。",
-        "一致性充分判据：$\\lim_{n\\to\\infty}\\operatorname{MSE}(\\hat\\theta_n) = 0 \\implies \\hat\\theta_n \\xrightarrow{P} \\theta$（Markov 一行证）；无偏与一致互不蕴含。",
-        "样本方差 $\\frac{1}{n}\\sum(X_i-\\bar X)^2$ 期望为 $\\frac{n-1}{n}\\sigma^2$（偏低），除以 $n-1$ 的 $s^2$ 才严格无偏。",
-        "求样本最大值密度先写 CDF $F_n(y)=[F(y)]^n$ 再求导；$\\text{Uniform}[0,\\theta]$ 最大值估计量 $\\operatorname{MSE} = \\frac{2\\theta^2}{(n+1)(n+2)}$。"
+        "统计推断把概率论的方向翻转：真参数 $\\theta$ 是固定未知常数，估计量 $\\hat\\theta(X_1, \\dots, X_n)$ 是用来瞄准它的随机变量。",
+        "评价估计量看三把尺子：偏差 $B = E[\\hat\\theta] - \\theta$、均方误差 $\\operatorname{MSE} = \\operatorname{Var} + B^2$，以及大样本一致性（$\\operatorname{MSE} \\to 0$ 是最顺手的充分判据）。",
+        "现在我们学会了怎么给现成的估计量打分——下一节 §5.2，我们要回答更关键的问题：面对一个全新的概率模型，怎么系统性地凭空构造出最优秀的估计量？答案就是极大似然估计（MLE）！"
       ]
     }
   ]

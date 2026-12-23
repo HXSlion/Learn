@@ -1,187 +1,249 @@
 {
   "meta": {
-    "title": "离散期望、公平定价、方差、级数收敛与矩母函数（MGF）",
-    "titleEn": "Discrete Expectation, Variance, Series & Moment-Generating Functions",
-    "minutes": 95,
-    "dek": "对齐 Week 3 前半讲（ER §3.1, §3.3, §3.4）与 Week 4 期中重头戏：用「质心支点与公平赌博票价」吃透期望、LOTUS 法则与方差快捷公式，攻克 DKU 真题必考的级数期望 E(3^{-Y})、期望发散反例、以及矩母函数 MGF 求导取矩！"
+    "layout": "open",
+    "title": "离散期望、公平定价、LOTUS 与方差",
+    "titleEn": "Discrete Expectation, Fair Pricing, LOTUS & Variance",
+    "minutes": 28,
+    "drills": 4,
+    "dek": "承接第 2 周的离散分布：用「1 kg 砝码的物理质心」和「赌场公平票价」讲透期望 E[X]、免求新分布的 LOTUS 法则、无需独立也成立的期望线性性、方差快捷公式，以及非独立变量不能直接加方差的经典反例。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "期望 $E[X]$ 是这 1 kg 概率砝码在数轴上的**物理质心（也是公平赌局的入场票价）**；方差 $\\operatorname{Var}(X)$ 衡量质量摊开多散；而矩母函数 $m_X(s) = E[e^{sX}]$ 是把所有高阶矩 $E[X^k]$ 打包进一条函数里的「求导自动售货机」。"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "熟练用定义与 **LOTUS 法则**（Law of the Unconscious Statistician，无需先求 $h(X)$ 的新分布，直接套 $E[h(X)] = \\sum h(x_i)p_i$）计算有限/无穷离散期望与公平入场票价（Fair Ticket Price）",
-        "熟练运用线性性 $E[aX+b]=aE[X]+b$、方差快捷公式 $\\operatorname{Var}(X)=E[X^2]-(E[X])^2$ 与 $\\operatorname{Var}(aX+b)=a^2\\operatorname{Var}(X)$",
-        "独立解出 DKU 2025–2026 期中/期末三大杀手级真题：**等比级数算 $E(c^{-Y})$**、**用级数求导推导 Geometric 期望**、以及**判断无穷离散期望是否收敛（发散到 $+\\infty$）**",
-        "掌握 **矩母函数 MGF** $m_X(s)=E[e^{sX}]$ 的定义、推导与求导法则 $E[X^k] = m_X^{(k)}(0)$"
+      "type": "narrative",
+      "label": "01 · 什么是期望：物理质心与公平入场票价",
+      "title": "把分布浓缩成一个中心数字：手指顶住这根 1 kg 杠杆的唯一平衡点",
+      "paragraphs": [
+        {
+          "text": "第 2 周结束时，我们已经能把任意离散随机变量 $X$ 写成数轴上的一排砝码：每个可能取值 $x_i \\in R_X$ 挂着一块重 $p_i = P(X = x_i)$ 的砝码，总重恒为 $1\\text{ kg}$。可面对整张分布表，人们最先想问的往往是一个极简单的问题：**如果把这套随机游戏反复玩成千上万次，平均每一局大概会落在哪里？**",
+          "glosses": []
+        },
+        {
+          "text": "物理和赌场给出了同一个绝妙答案。在物理里，你要用一根手指在数轴底下把这排总重 $1\\text{ kg}$ 的砝码水平托起，不让它往左或往右翻倒——手指必须顶住的唯一支点，就是所有位置按重量加权的平均数 $\\sum_{i} x_i p_i$。在赌场里，假设一局游戏随机赔给你 $X$ 美元，入场必须先买一张固定价格为 $c$ 美元的门票，你的净收益是 $X - c$；当且仅当票价 $c$ 恰好等于这个加权平均数时，长期玩下去你和赌场谁也不占便宜，游戏才叫**公平（Fair Game）**。这个核心数字，就是 {{expect}}。",
+          "glosses": [
+            {
+              "key": "expect",
+              "inline": "Expected Value / Mean（期望 E[X] 或 μ_X）",
+              "label": "离散期望：以概率为权重的加权平均",
+              "body": "对离散随机变量 $X$，期望定义为 $E[X] = \\sum_{x \\in R_X} x \\, P(X = x)$（当 $R_X$ 无穷时，要求该级数绝对收敛，否则称期望不存在——下一节 §3.2 专门讨论发散反例）。注意：**$E[X]$ 是一个确定的实数常数，不再是随机变量**，而且它完全可以不在值域 $R_X$ 里（例如掷均匀 6 面骰子，$E[X] = 3.5$，骰子上根本没有 3.5 这一面）。"
+            }
+          ]
+        },
+        {
+          "text": "紧接着出现一个极实用的问题：如果我们已经知道 $X$ 的分布，现在想算一个函数变换 $h(X)$ 的期望（比如算 $E[X^2]$、$E[X + 2]$ 或 $E[3^{-X}]$），难道必须先像 §2.2 那样把 $Y = h(X)$ 的新分布费劲求出来，再按定义算 $\\sum y \\, p_Y(y)$ 吗？答案是**完全不用**！因为把落进同一个 $y$ 的原像砝码合并后再乘 $y$，和直接把每个原像 $x$ 乘上 $h(x)$ 再相加，结果一模一样。这条省掉一半计算量的定理就是大名鼎鼎的 {{lotus}}。",
+          "glosses": [
+            {
+              "key": "lotus",
+              "inline": "LOTUS 法则（E[h(X)] = ∑ h(x) p_X(x)）",
+              "label": "Law of the Unconscious Statistician（ER Theorem 3.1.1）",
+              "body": "这个带点幽默感的名字直译为「无意识统计学家法则」：对任意实函数 $h: \\mathbb{R} \\to \\mathbb{R}$，不必先推导 $h(X)$ 的分布，直接拿 $h(x)$ 乘以原概率 $p_X(x)$ 求和即可：$E[h(X)] = \\sum_{x \\in R_X} h(x) p_X(x)$。比如后面算二阶矩 $E[X^2]$ 时，直接算 $\\sum x^2 p_X(x)$ 就靠它兜底。"
+            }
+          ]
+        }
       ]
     },
     {
-      "type": "why",
-      "label": "物理与金融双直觉",
-      "title": "为什么赌场把「公平票价」定为 $E[X]$，而风险管理盯着 $\\operatorname{Var}(X)$？",
-      "text": "想象在数轴每个可能取值 $x_i$ 上挂一块重 $p_i$ 的砝码（总重 1 kg），你要拿手指在数轴底下把它水平托起——**手指必须顶住的唯一平衡支点就是 $E[X] = \\sum x_i p_i$**。\n\n在赌场里，如果你花 $c$ 美元买票进场、游戏随机赔付 $X$ 美元，净收益的期望是 $E[X - c] = E[X] - c$。当且仅当票价 $c = E[X]$ 时，双方长期不赚不赔，游戏才称得上**公平（Fair）**。\n\n但两个票价都是 100 元的游戏，一个固定给你 100 元，另一个一半给 0 元、一半给 200 元——风险天差地别！描述「砝码离质心有多散」的转动惯量，就是**方差 $\\operatorname{Var}(X) = E[(X - \\mu)^2]$**。",
-      "sub": "提醒：DKU 期中考试几乎必考一道「赌博公平票价」+ 一道「等比级数算 $E(c^{-Y})$」！下面全部拆成标准步骤。"
+      "type": "narrative",
+      "label": "02 · 线性性与方差：为什么只看平均值远远不够",
+      "title": "期望永远满足加法线性，而衡量波动风险要靠「偏离质心的平方平均」",
+      "paragraphs": [
+        {
+          "text": "由 LOTUS 和求和拆分，期望立刻拥有整门概率论里最省力的一条魔法——**线性性（Linearity of Expectation）**：对任意常数 $a, b$ 有 $E[aX + b] = aE[X] + b$；更重要的是，对任意两个随机变量 $X, Y$，**哪怕它们彼此纠缠、完全不独立**，和的期望依然严格等于期望之和：\n$$E[X + Y] = E[X] + E[Y]$$\n为什么不独立也能直接拆？写一行双重求和就一眼看穿：设 $P(X=x, Y=y)$ 表示「$X=x$ 与 $Y=y$ 同时发生」的概率（§3.6 会系统展开二维联合分布），则\n$$E[X+Y] = \\sum_x \\sum_y (x+y)P(X=x, Y=y) = \\sum_x x \\underbrace{\\sum_y P(X=x, Y=y)}_{= P(X=x)} + \\sum_y y \\underbrace{\\sum_x P(X=x, Y=y)}_{= P(Y=y)} = E[X] + E[Y]$$\n两堆各自把另一个变量加总消掉，全程压根没用到独立性！（下面例题 2 里的「宾客拿错账单」会让你亲眼见识它的威力。）",
+          "glosses": []
+        },
+        {
+          "text": "但光看期望会漏掉一个致命维度：**风险与波动**。假设游戏 A 每次稳稳给你 $100$ 元；游戏 B 抛均匀硬币，正面给 $200$ 元、反面给 $0$ 元。两者的期望都是 $100$ 元，可心理体验和破产风险天差地别！为了量化「砝码离质心 $\\mu = E[X]$ 摊开有多散」，我们不能直接算 $E[X - \\mu]$——因为正偏离和负偏离刚好抵消，永远等于 $0$！于是数学家把每个偏离先**平方**消除正负抵消再取平均，这就是 {{var}}。",
+          "glosses": [
+            {
+              "key": "var",
+              "inline": "Variance（方差 Var(X)）与 Standard Deviation（标准差 σ_X）",
+              "label": "方差衡量离散程度，标准差把量纲开方还原回原单位",
+              "body": "定义 $\\operatorname{Var}(X) = E[(X - \\mu)^2]$，其中 $\\mu = E[X]$。因为平方把单位变成了「美元²」或「米²」，开平方根 $\\sigma_X = \\sqrt{\\operatorname{Var}(X)}$ 就得到了与 $X$ 同单位的**标准差（Standard Deviation）**。实际手算时，直接按定义减 $\\mu$ 再平方常常满纸分数，把 $(X - \\mu)^2 = X^2 - 2\\mu X + \\mu^2$ 展开取期望，就得到考场最常用的快捷公式：$\\operatorname{Var}(X) = E[X^2] - (E[X])^2$。"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：为什么加常数 b 会从方差里完全消失，乘常数 a 却要变成 a²？",
+          "a": "把数轴上的砝码整体往右搬 $b$ 格（$X + b$），质心也跟着右移 $b$ 格，每块砝码离质心的相对距离 $(X + b) - (\\mu + b) = X - \\mu$ 一毫米都没变，所以平移绝不改变方差！但如果把所有坐标拉长到 $a$ 倍（$aX$），每块砝码离质心的距离变成 $a(X - \\mu)$，平方之后就多出系数 $a^2$——哪怕 $a$ 是负数（例如 $-3X$ 相当于把数轴左右翻转再拉长 3 倍），平方后 $(-3)^2 = +9$，方差依然是正数！"
+        }
+      ]
     },
     {
       "type": "formula",
-      "label": "核心公式四联（ER §3.1, §3.3）",
-      "title": "期望、LOTUS 法则、线性性与方差快捷公式",
+      "label": "核心公式四联（ER §3.1 & §3.3）",
+      "title": "离散期望、LOTUS、线性性与方差快捷公式",
       "latex": "\\begin{gathered} E[X] = \\sum_{x \\in R_X} x \\, p_X(x) \\\\ E[h(X)] = \\sum_{x \\in R_X} h(x) \\, p_X(x) \\quad (\\text{LOTUS}) \\end{gathered}",
-      "latex2": "\\begin{gathered} \\operatorname{Var}(X) = E[(X-\\mu)^2] = E[X^2] - (E[X])^2 \\\\ E[aX+b] = aE[X]+b, \\qquad \\operatorname{Var}(aX+b) = a^2\\operatorname{Var}(X) \\end{gathered}",
-      "text": "**LOTUS** 全称 Law of the Unconscious Statistician（“无意识统计学家法则”）：算 $E[h(X)]$ 时不必先费劲求 $Y=h(X)$ 的新分布，直接拿 $h(x)$ 乘原概率 $p_X(x)$ 求和即可！此外期望线性性对多个随机变量相加同样成立：$E[X + Y] = E[X] + E[Y]$（甚至不要求独立）。",
-      "warn": "三大高频扣分陷阱：① **方差平移不变、缩放平方**：加常数 $b$ 不改变离散程度（$+b$ 消失！），乘常数 $a$ 方差乘 **$a^2$**（绝不能丢平方，且负号变正！）；② $E[X^2] \\neq (E[X])^2$（两者之差恰好就是非负的方差！）；③ 无穷和期望只有在级数**绝对收敛**时才存在。",
+      "latex2": "\\begin{gathered} \\operatorname{Var}(X) = E[(X - \\mu)^2] = E[X^2] - (E[X])^2 \\\\ E[aX + b] = aE[X] + b, \\qquad \\operatorname{Var}(aX + b) = a^2 \\operatorname{Var}(X) \\end{gathered}",
+      "text": "同时牢记一条物理自检线：因为 $(X - \\mu)^2 \\ge 0$，所以任何随机变量的方差必定满足 $\\operatorname{Var}(X) \\ge 0$，等价于 $E[X^2] \\ge (E[X])^2$。如果你算出了负方差，一定是 $E[X^2]$ 或 $(E[X])^2$ 算错了！",
+      "warn": "三大高频扣分点：① $E[X^2]$ 与 $(E[X])^2$ 绝不相等；② $\\operatorname{Var}(aX + b) = a^2\\operatorname{Var}(X)$ 里常数 $b$ 彻底消失、系数 $a$ 必须平方（标准差则是 $|a|\\sigma_X$）；③ 期望永远可以拆和 $E[X+Y]=E[X]+E[Y]$，但**方差在 $X, Y$ 不独立时不能直接相加**！",
       "memory": {
-        "tag": "方差快捷公式与线性缩放",
-        "prompt": "写出方差的快捷计算公式，以及 $E[aX+b]$、$\\operatorname{Var}(aX+b)$ 与标准差 $\\sigma_{aX+b}$ 的变换法则。",
-        "answer": "$\\operatorname{Var}(X)=E[X^2]-(E[X])^2$；$E[aX+b]=aE[X]+b$；$\\operatorname{Var}(aX+b)=a^2\\operatorname{Var}(X)$；$\\sigma_{aX+b}=|a|\\sigma_X$",
-        "warn": "常数 $b$ 在方差里彻底消失；系数 $a$ 提出方差必平方（标准差加绝对值 $|a|$）"
+        "tag": "方差快捷公式与线性变换",
+        "prompt": "写出方差的快捷计算公式，以及 $E[aX+b]$、$\\operatorname{Var}(aX+b)$ 与 $\\sigma_{aX+b}$ 的变换法则。",
+        "answer": "$\\operatorname{Var}(X) = E[X^2] - (E[X])^2$；$E[aX+b] = aE[X]+b$；$\\operatorname{Var}(aX+b) = a^2\\operatorname{Var}(X)$；$\\sigma_{aX+b} = |a|\\sigma_X$",
+        "warn": "平移 $+b$ 不影响方差；乘以负数 $-a$ 提出方差得 $+a^2$"
       }
     },
     {
       "type": "example",
-      "label": "例题 1（DKU 2026 春 Midterm Q1 同构）· 离散期望、方差与最小二乘直觉",
-      "stem": "掷一颗均匀 6 面骰子，若掷出奇数则输 2 元（$X = -2$），若掷出偶数则赢得对应点数（$X = 2, 4, 6$）。① 列出 $R_X$ 与 PMF；② 求 $E[X]$、$E[X^2]$ 与 $\\operatorname{Var}(X)$；③ 证明：对于任意实数 $y$，函数 $Q(y) = E[(X - y)^2]$ 在 $y = E[X]$ 处取得唯一最小值（Week 3 Tutorial Ex 1）。",
+      "label": "例题 1（DKU 2026 春 Midterm Q1 & W3 Tut 1 Ex 1 原型）· 离散期望、方差与最小均方误差性质",
+      "title": "完整演练期中第 1 题：从值域 PMF 算到均值方差，再证明均值是最佳常数预测",
+      "stem": "掷一颗均匀 6 面骰子，定义随机变量 $X$：若掷出奇数，则 $X = -2$；若掷出偶数，则 $X$ 等于掷出的点数。\n① 写出值域 $R_X$ 与每个点的概率 $P(X = k)$；\n② 计算 $E[X]$ 与 $\\operatorname{Var}(X)$（化为最简有理数分数）；\n③ 证明（W3 Tut 1 Ex 1）：对任意实数 $y$，均方误差函数 $Q(y) = E[(X - y)^2]$ 在 $y = E[X]$ 处取得唯一全局最小值，且最小值恰好等于 $\\operatorname{Var}(X)$。",
+      "hint1": "第 ① 问把奇数 $\\{1, 3, 5\\}$ 合并为 $X = -2$（概率 $3/6 = 1/2$），偶数 $\\{2, 4, 6\\}$ 各自概率 $1/6$。",
+      "hint2": "第 ③ 问把 $Q(y) = \\sum_i (x_i - y)^2 p_i$ 对 $y$ 求导，利用 $\\sum_i p_i = 1$ 把导数化简为 $2(y - E[X])$。",
       "answer": [
-        { "b": "① 值域与 PMF：", "text": "奇数 $\\{1,3,5\\}$ 合并为 $X=-2$（概率 $3/6 = 1/2$）；偶数 $2, 4, 6$ 概率各 $1/6$。$R_X = \\{-2, 2, 4, 6\\}$，总和 $1/2 + 3/6 = 1$。" },
-        { "b": "② 套公式算 $E[X]$、$E[X^2]$ 与 $\\operatorname{Var}(X)$：", "text": "$$E[X] = (-2)\\frac{1}{2} + 2\\cdot\\frac{1}{6} + 4\\cdot\\frac{1}{6} + 6\\cdot\\frac{1}{6} = -1 + 2 = \\mathbf{1}$$ $$E[X^2] = (-2)^2\\frac{1}{2} + 2^2\\frac{1}{6} + 4^2\\frac{1}{6} + 6^2\\frac{1}{6} = 2 + \\frac{56}{6} = \\frac{34}{3}$$ $$\\operatorname{Var}(X) = E[X^2] - (E[X])^2 = \\frac{34}{3} - 1^2 = \\mathbf{\\frac{31}{3}}$$" },
-        { "b": "③ 最小均方误差性质证明（给 Week 6 回归打伏笔）：", "text": "展开 $Q(y) = E[X^2 - 2yX + y^2] = y^2 - 2E[X]y + E[X^2]$，对 $y$ 求导令 $Q'(y) = 2y - 2E[X] = 0$ 得唯一驻点 **$y = E[X]$**，且 $Q''(y) = 2 > 0$ 为极小值，最小值为 $Q(E[X]) = \\operatorname{Var}(X)$！" }
+        {
+          "b": "Step 1: Range & PMF",
+          "text": "The odd outcomes $\\{1, 3, 5\\}$ all map to $-2$, while the even outcomes map to $\\{2, 4, 6\\}$. Hence $R_X = \\{-2, 2, 4, 6\\}$. **By Additivity** on the uniform die:\n- $P(X = -2) = P(\\{1, 3, 5\\}) = 3 \\times \\frac{1}{6} = \\frac{1}{2}$\n- $P(X = 2) = P(X = 4) = P(X = 6) = \\frac{1}{6}$ (and $0$ outside $R_X$; sum $= 1$)."
+        },
+        {
+          "b": "Step 2: Expectation $E[X]$, second moment $E[X^2]$, and variance $\\operatorname{Var}(X)$",
+          "text": "$$E[X] = (-2)\\frac{1}{2} + 2\\cdot\\frac{1}{6} + 4\\cdot\\frac{1}{6} + 6\\cdot\\frac{1}{6} = -1 + \\frac{12}{6} = \\mathbf{1}$$\nBy LOTUS, compute the second moment:\n$$E[X^2] = (-2)^2\\frac{1}{2} + 2^2\\frac{1}{6} + 4^2\\frac{1}{6} + 6^2\\frac{1}{6} = 2 + \\frac{4 + 16 + 36}{6} = 2 + \\frac{56}{6} = \\frac{34}{3}$$\nTherefore:\n$$\\operatorname{Var}(X) = E[X^2] - (E[X])^2 = \\frac{34}{3} - 1^2 = \\mathbf{\\frac{31}{3}}$$"
+        },
+        {
+          "b": "Step 3: Proof that $y = E[X]$ uniquely minimizes $Q(y) = E[(X - y)^2]$",
+          "text": "Write $Q(y) = \\sum_{i} (x_i - y)^2 p_i$. Differentiating with respect to $y$ and using $\\sum_i p_i = 1$:\n$$Q'(y) = \\sum_{i} 2(y - x_i) p_i = 2y\\sum_{i} p_i - 2\\sum_{i} x_i p_i = 2(y - E[X])$$\nSince $Q'(y) < 0$ for $y < E[X]$, $Q'(y) = 0$ at $y = E[X]$, and $Q'(y) > 0$ for $y > E[X]$ (equivalently $Q''(y) = 2 > 0$), $Q(y)$ attains its unique global minimum at **$y = E[X]$**, with minimum value $Q(E[X]) = E[(X - E[X])^2] = \\operatorname{Var}(X)$."
+        }
       ],
-      "verify": "这揭示了期望的另一层深刻含义：$E[X]$ 是预测随机变量 $X$ 时**均方误差最小的唯一常数预测值**。"
+      "verify": "这个极小值性质不仅解释了「为什么均值是最佳常数预测」，还直接预告了第 6 周 §6.2 的最小二乘线性回归（把常数 $y$ 升级成直线 $\\beta_0 + \\beta_1 x$）！"
     },
     {
       "type": "example",
-      "label": "例题 2（Week 3 课件 + 2026 春 Midterm Q2 同构）· 级数求导算 Geometric 期望 & 两次停止游戏公平票价",
-      "stem": "① 设 $X \\sim \\text{Geometric}(\\theta)$（ER 课本定义：首次成功前失败次数，$P(X=k)=(1-\\theta)^k\\theta, \\ k\\ge 0$），用幂级数求导推导 $E[X] = \\frac{1-\\theta}{\\theta}$；② 由此立刻推出「直到首次成功总试次 $Y = X + 1$」的期望 $E[Y] = \\frac{1}{\\theta}$；③ 实战（2026 春 Midterm Q2）：反复掷均匀 4 面骰直到 `1` 出现**两次**停止，总次数记为 $T$，赢 $T + 2$ 元，求公平票价！",
+      "label": "例题 2（W3 课件 + 2026 春 Midterm Q2 + W3 Tut 1 Ex 6）· Geometric 期望推导、公平票价与「不独立不能加方差」",
+      "title": "同一套线性性工具打穿两道经典大题：两次停止游戏 & 4 位宾客拿错账单",
+      "stem": "①（W3 Slides 1 + Midterm Q2）对 $X \\sim \\text{Geometric}(\\theta)$（失败次数 $k \\ge 0$），用等比级数求导推出 $E[X] = \\frac{1-\\theta}{\\theta}$，并由此求出 §2.3 末尾那道 4 面骰游戏「直到 `1` 出现两次停止，总次数 $T$，赢 $T + 2$ 元」的公平票价。\n②（W3 Tut 1 Ex 6 经典反例）餐厅把 4 位客人的账单随机打乱发回（$4! = 24$ 种等可能排列）。定义示性变量 $X_k = 1$（若第 $k$ 位客人拿到自己的账单）否则为 $0$，令 $S = X_1 + X_2 + X_3 + X_4$ 为拿对账单的总人数。求 $E[S]$，并验证为什么 $\\operatorname{Var}(S) \\neq 4\\operatorname{Var}(X_1)$！",
+      "hint1": "第 ① 问：先对 $F(r) = \\sum_{k=0}^\\infty r^k = (1-r)^{-1}$ 求导得 $\\sum k r^{k-1} = (1-r)^{-2}$，再代入 $r = 1 - \\theta$。等两次 `1` 可拆成 $T = Y_1 + Y_2$，每段平均等 $1/\\theta = 4$ 次！",
+      "hint2": "第 ② 问：每个 $X_k \\sim \\text{Bernoulli}(1/4)$，所以 $E[S] = 4 \\times (1/4) = 1$；但 $X_1, \\dots, X_4$ **不独立**（前 3 人都拿对时第 4 人必拿对），求方差必须老实展开 $S^2 = \\sum X_k^2 + \\sum_{k \\neq l} X_k X_l$！",
       "answer": [
-        { "b": "① 用幂级数求导严谨推出 $E[X]$（课件核心推导！）：", "text": "记 $r = 1 - \\theta \\in (0, 1)$。从等比级数 $F(r) = \\sum_{k=0}^{\\infty} r^k = \\frac{1}{1-r}$ 出发，两边对 $r$ 求导得 $\\sum_{k=1}^{\\infty} k r^{k-1} = \\frac{1}{(1-r)^2}$。两边同乘 $r$ 再乘 $\\theta$：$$E[X] = \\theta \\sum_{k=0}^{\\infty} k(1-\\theta)^k = \\theta \\cdot \\frac{1-\\theta}{(1-(1-\\theta))^2} = \\theta \\cdot \\frac{1-\\theta}{\\theta^2} = \\mathbf{\\frac{1-\\theta}{\\theta}}$$" },
-        { "b": "② 总试次 $Y = X + 1$ 的期望：", "text": "由期望线性性：$E[Y] = E[X] + 1 = \\frac{1-\\theta}{\\theta} + 1 = \\mathbf{\\frac{1}{\\theta}}$（直觉超爽：单次成功率 $1/4$，平均等 $4$ 次就中第 1 次！）。" },
-        { "b": "③ 一秒破局 Midterm Q2（拆成两段独立等待之和！）：", "text": "把等两次 `1` 的总次数 $T$ 拆成 $T = Y_1 + Y_2$，其中 $Y_1$ 是等第 1 个 `1` 的次数，$Y_2$ 是接着等第 2 个 `1` 的次数！由无记忆性，两者均满足 $E[Y_1] = E[Y_2] = \\frac{1}{1/4} = 4$！由期望线性性：$$\\text{公平票价} = E[T + 2] = E[Y_1] + E[Y_2] + 2 = 4 + 4 + 2 = \\mathbf{10\\text{ 美元}}！$$" }
+        {
+          "b": "Part ①: Geometric mean by series differentiation & Midterm Q2 fair price",
+          "text": "Start from $F(r) = \\sum_{k=0}^{\\infty} r^k = \\frac{1}{1-r}$ ($|r| < 1$). Differentiating term-by-term gives $F'(r) = \\sum_{k=1}^{\\infty} k r^{k-1} = \\frac{1}{(1-r)^2}$. Multiplying both sides by $r$ and evaluating at $r = 1 - \\theta \\in (0, 1)$:\n$$E[X] = \\theta \\sum_{k=0}^{\\infty} k(1-\\theta)^k = \\theta \\cdot \\frac{1-\\theta}{(1-(1-\\theta))^2} = \\mathbf{\\frac{1-\\theta}{\\theta}}$$\nFor the total trials $Y = X + 1$ until the first success, **by Linearity**, $E[Y] = E[X] + 1 = \\mathbf{\\frac{1}{\\theta}}$.\nNow for the 4-sided die game ($\\theta = 1/4$): split the waiting time for two `1`s into $T = Y_1 + Y_2$, where $Y_1$ waits for the 1st `1` and $Y_2$ waits for the 2nd `1`. By memorylessness, $E[Y_1] = E[Y_2] = 1/(1/4) = 4$. Therefore, the fair ticket price is:\n$$E[T + 2] = E[Y_1] + E[Y_2] + 2 = 4 + 4 + 2 = \\mathbf{10\\text{ dollars}}$$"
+        },
+        {
+          "b": "Part ②: 4 guests & shuffled bills — Linearity holds without independence!",
+          "text": "By symmetry, guest $k$ receives their own bill in $3!$ out of $4!$ permutations, so $P(X_k = 1) = \\frac{3!}{4!} = \\frac{1}{4}$ and $E[X_k] = \\frac{1}{4}$, $\\operatorname{Var}(X_k) = \\frac{1}{4}\\cdot\\frac{3}{4} = \\frac{3}{16}$.\nEven though $X_1, X_2, X_3, X_4$ are **dependent**, **by Linearity of Expectation**:\n$$E[S] = E[X_1] + E[X_2] + E[X_3] + E[X_4] = 4 \\times \\frac{1}{4} = \\mathbf{1}$$"
+        },
+        {
+          "b": "Part ② continued: Why $\\operatorname{Var}(S) = 1 \\neq 4\\operatorname{Var}(X_1) = 3/4$",
+          "text": "Since $X_k$ are NOT independent, we cannot sum their variances. Instead, expand $S^2 = \\sum_{k=1}^4 X_k^2 + \\sum_{k \\neq l} X_k X_l$:\n- There are $4$ diagonal terms with $X_k^2 = X_k$, each having $E[X_k^2] = 1/4$ (sum $= 1$).\n- There are $4 \\times 3 = 12$ off-diagonal ordered pairs $(k, l)$ ($k \\neq l$). Both guest $k$ and guest $l$ get their own bill in $2!$ out of $4!$ permutations, so $E[X_k X_l] = P(X_k = 1 \\cap X_l = 1) = \\frac{2!}{4!} = \\frac{1}{12}$ (sum $= 12 \\times \\frac{1}{12} = 1$).\nHence $E[S^2] = 1 + 1 = 2$, and:\n$$\\operatorname{Var}(S) = E[S^2] - (E[S])^2 = 2 - 1^2 = \\mathbf{1} \\neq 4 \\times \\frac{3}{16} = \\frac{3}{4}$$"
+        }
       ],
-      "verify": "对比暴力求和 $\\sum_{k=2}^\\infty k(k-1)(1/4)^2(3/4)^{k-2}$ 要算二阶导数，拆成 $Y_1 + Y_2$ 用线性性 3 秒钟满分秒杀！"
+      "verify": "记住这个反例！第 4 周 §4.1 讲「独立变量之和方差才可加」时，Prof. Grange 会再次请出这 4 位拿错账单的客人，用 $\\operatorname{Var}(S) = 1 \\neq 3/4$ 来演示独立性缺席时方差怎么多出交叉项。"
     },
     {
-      "type": "example",
-      "label": "例题 3（2026 春 Midterm Q3 & 2025 秋 Final Q1 原味必考）· 计算 $E(3^{-Y})$",
-      "stem": "设 $q \\in (0, 1)$，离散随机变量 $Y$ 取值于正整数 $\\mathbb{N}^* = \\{1, 2, 3, \\dots\\}$，PMF 为 $p_Y(k) = q(1 - q)^{k-1}$。利用 LOTUS 法则与等比级数计算 $E(3^{-Y})$。",
-      "answer": [
-        { "b": "第一步：套 LOTUS 法则（不需要先求 $3^{-Y}$ 的分布！）：", "text": "$$E(3^{-Y}) = \\sum_{k=1}^{\\infty} 3^{-k} p_Y(k) = \\sum_{k=1}^{\\infty} \\frac{1}{3^k} \\cdot q(1-q)^{k-1}$$" },
-        { "b": "第二步：把含 $k$ 的底数合并成一个公比 $r$：", "text": "拆出 $3^{-k} = \\frac{1}{3} \\cdot 3^{-(k-1)}$，于是每一项都整齐变成 $\\left(\\frac{1-q}{3}\\right)^{k-1}$！$$E(3^{-Y}) = \\frac{q}{3} \\sum_{k=1}^{\\infty} \\left(\\frac{1-q}{3}\\right)^{k-1}$$" },
-        { "b": "第三步：检验收敛条件 $|r| < 1$ 并套首项公式：", "text": "因为 $q \\in (0, 1)$，所以 $0 < 1 - q < 1 \\implies 0 < \\frac{1-q}{3} < \\frac{1}{3} < 1$，级数严格收敛！令 $m = k - 1 \\ge 0$：$$E(3^{-Y}) = \\frac{q}{3} \\cdot \\frac{1}{1 - \\frac{1-q}{3}} = \\frac{q}{3 - (1-q)} = \\mathbf{\\frac{q}{2 + q}}$$" }
-      ],
-      "verify": "极端值自检：当 $q \\to 1$（第 1 次就必停，$Y=1$），$E(3^{-Y}) \\to 3^{-1} = 1/3$，公式 $\\frac{1}{2+1} = 1/3$，完美吻合！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（Week 3 Tutorial Ex 5 & 2025 秋 Midterm Q5）· 期望何时发散到 $+\\infty$？",
-      "stem": "① 设正整数随机变量 $X$ 满足 $P(X = k) = \\frac{1}{S k^2}$（$k \\ge 1$，其中 $S = \\sum_{k=1}^\\infty \\frac{1}{k^2} = \\frac{\\pi^2}{6}$ 是有限常数），问 $E[X]$ 存在吗？② 某赌局中第 $n$ 轮结束并赔付 $3^n$ 元，其发生概率为几何分布 $P(N=n) = \\mu(1-\\mu)^n$（$n \\ge 0, \\mu \\in (0,1)$），问 $\\mu$ 满足什么条件时游戏公平票价有限？",
-      "answer": [
-        { "b": "解 ①（合法概率分布，却没有有限期望！）：", "text": "虽然 $\\sum_{k=1}^\\infty \\frac{1}{Sk^2} = 1$（合法 PMF），但一算期望就多乘了一个 $k$：$$E[X] = \\sum_{k=1}^{\\infty} k \\cdot \\frac{1}{S k^2} = \\frac{1}{S} \\sum_{k=1}^{\\infty} \\frac{1}{k} = +\\infty$$ 因为调和级数 $\\sum 1/k$ 发散，故 **$E[X]$ 不存在（发散到无穷大）**！" },
-        { "b": "解 ②（把公比 $r = 3(1-\\mu)$ 与 $1$ 比较）：", "text": "总期望涉及等比级数 $\\sum_{n=0}^{\\infty} [3(1-\\mu)]^n$。它收敛的充要条件是公比严格小于 $1$：$$3(1 - \\mu) < 1 \\iff 1 - \\mu < \\frac{1}{3} \\iff \\mathbf{\\mu > \\frac{2}{3}}$$" },
-        { "b": "分类下结论（Midterm 满分分情况写法）：", "text": "当 $\\mu \\le 2/3$ 时，期望赔付发散，任何有限票价对赌场都不公平；当 $\\mu > 2/3$ 时，级数收敛，存在有限公平票价。" }
-      ],
-      "verify": "打破刻板印象：并不是所有合法概率分布都有有限期望！遇到无穷级数期望，永远先查收敛边界。"
-    },
-    {
-      "type": "formula",
-      "label": "矩母函数 MGF（ER Def 3.4.3 · W3 课件重点）",
-      "title": "把各阶矩打包进一条函数：求导代 $s=0$ 即可吐出任意阶矩",
-      "latex": "m_X(s) = E[e^{sX}] = \\sum_{x \\in R_X} e^{sx} p_X(x)",
-      "text": "为什么对 $s$ 求导再代 $s=0$ 就能精准吐出各阶矩？对 $e^{sX}$ 关于 $s$ 求导一次掉出一个因子 $X$（$\\frac{d}{ds}e^{sX} = X e^{sX}$），求 $k$ 次导掉出 $X^k e^{sX}$；最后代入 $s = 0$ 让 $e^0 = 1$ 消失，剩下的正好是 $E[X^k]$！（前提：$m_X(s)$ 在含 $0$ 的开区间内有限收敛。）",
-      "latex2": "E[X] = m_X'(0), \\qquad E[X^2] = m_X''(0), \\qquad E[X^k] = \\left.\\frac{d^k}{ds^k} m_X(s)\\right|_{s=0}",
-      "warn": "切记两件事：① $m_X(0) = E[e^0] = 1$ 永远成立（绝佳验算钩子！）；② 求导对象是哑变量 **$s$** 不是 $x$，且必须**先求导完再代 $s = 0$**（先代 $s=0$ 会变成常数 $1$ 求导得 $0$！）。",
-      "memory": {
-        "tag": "矩母函数 MGF 求矩法则",
-        "prompt": "随机变量 $X$ 的矩母函数 $m_X(s)$ 如何定义？如何从它得到 $E[X]$、$E[X^2]$ 和 $\\operatorname{Var}(X)$？",
-        "answer": "$m_X(s) = E[e^{sX}]$；$E[X] = m_X'(0)$，$E[X^2] = m_X''(0)$，$\\operatorname{Var}(X) = m_X''(0) - (m_X'(0))^2$",
-        "warn": "一定先对 $s$ 求导，最后再代入 $s = 0$；验算 $m_X(0) = 1$"
-      }
-    },
-    {
-      "type": "example",
-      "label": "例题 5（Week 3 课件课堂演练）· 用 MGF 一举算出 Binomial 与 Geometric 的均值方差",
-      "stem": "① 设 $X \\sim \\text{Binomial}(n, \\theta)$，求出其矩母函数 $m_X(s)$，并用求导法验证 $E[X] = n\\theta$、$\\operatorname{Var}(X) = n\\theta(1-\\theta)$；② 设 $G \\sim \\text{Geometric}(\\theta)$（$k \\ge 0$），写出 $m_G(s)$ 及收敛范围。",
-      "answer": [
-        { "b": "① 算 Binomial 的 MGF（二项式定理瞬间合拢！）：", "text": "$$\\begin{aligned} m_X(s) &= \\sum_{k=0}^{n} e^{sk} \\binom{n}{k} \\theta^k (1-\\theta)^{n-k} \\\\ &= \\sum_{k=0}^{n} \\binom{n}{k} (\\theta e^s)^k (1-\\theta)^{n-k} = (\\theta e^s + 1 - \\theta)^n \\end{aligned}$$ 验算：$m_X(0) = (\\theta + 1 - \\theta)^n = 1$！" },
-        { "b": "一阶导与二阶导代 $s=0$：", "text": "- $m_X'(s) = n(\\theta e^s + 1 - \\theta)^{n-1}\\theta e^s \\implies E[X] = m_X'(0) = \\mathbf{n\\theta}$；\n- 用乘积法则再求导并代 $s=0$：$m_X''(0) = n(n-1)\\theta^2 + n\\theta = E[X^2]$；\n- 方差：$\\operatorname{Var}(X) = E[X^2] - (E[X])^2 = n(n-1)\\theta^2 + n\\theta - n^2\\theta^2 = \\mathbf{n\\theta(1-\\theta)}$！" },
-        { "b": "② 算 Geometric($\\theta$)（$k\\ge 0$）的 MGF：", "text": "$$m_G(s) = \\sum_{k=0}^{\\infty} e^{sk}(1-\\theta)^k \\theta = \\theta \\sum_{k=0}^{\\infty} \\big((1-\\theta)e^s\\big)^k = \\mathbf{\\frac{\\theta}{1 - (1-\\theta)e^s}}$$ 收敛条件：$(1-\\theta)e^s < 1 \\iff s < -\\ln(1-\\theta)$（注意 $s=0$ 落在收敛开区间内，所以可以在 $s=0$ 放心求各阶导数！）。" }
-      ],
-      "verify": "用 $m_G(s)$ 求导可顺手得出 Geometric 方差 $\\operatorname{Var}(G) = \\frac{1-\\theta}{\\theta^2}$（不管从 $k=0$ 还是 $k=1$ 起步，平移 $1$ 不改变方差，所以两套定义的方差完全一样！）。"
-    },
-    {
-      "type": "table",
-      "label": "核心离散分布均值/方差/MGF 速查表",
-      "title": "期中闭卷必背的 3 组数字特征",
-      "head": ["分布", "均值 E[X]", "方差 Var(X)", "矩母函数 m_X(s)"],
-      "rows": [
-        ["$\\text{Bernoulli}(\\theta)$", "$\\theta$", "$\\theta(1-\\theta)$", "$1 - \\theta + \\theta e^s$"],
-        ["$\\text{Binomial}(n, \\theta)$", "$n\\theta$", "$n\\theta(1-\\theta)$", "$(1 - \\theta + \\theta e^s)^n$"],
-        ["$\\text{Geometric}(\\theta)$（失败数 $k\\ge 0$）", "$\\frac{1-\\theta}{\\theta}$", "$\\frac{1-\\theta}{\\theta^2}$", "$\\frac{\\theta}{1 - (1-\\theta)e^s}$"],
-        ["$\\text{Geometric}^*(\\theta)$（总试次 $k\\ge 1$）", "$\\frac{1}{\\theta}$", "$\\frac{1-\\theta}{\\theta^2}$", "$\\frac{\\theta e^s}{1 - (1-\\theta)e^s}$"]
+      "type": "narrative",
+      "label": "03 · 批改找错",
+      "title": "批改一份期望与方差计算的常见失分草稿",
+      "paragraphs": [
+        {
+          "text": "下面这份草稿已知 $E[X] = 3$、$\\operatorname{Var}(X) = 4$，连续做了 3 个常用计算，里面藏着 **3 处几乎每次期中都有人踩的错**：",
+          "glosses": []
+        }
       ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "MATH 206 · Expectation & Variance Draft",
+      "docMeta": "期望与方差性质计算草稿 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "(a) Since $E[X] = 3$ and $\\operatorname{Var}(X) = 4$, we get $E[X^2] = (E[X])^2 = 9$.",
+          "bug": {
+            "prompt": "第 1 行直接把 $E[X^2]$ 写成了 $(E[X])^2$，少了什么？",
+            "opts": [
+              {
+                "text": "漏加了方差！由 Var(X) = E[X²] - (E[X])²，应为 E[X²] = Var(X) + (E[X])² = 4 + 9 = 13",
+                "ok": true,
+                "why": "一针见血！只有当 $\\operatorname{Var}(X) = 0$（即 $X$ 是常数）时才有 $E[X^2] = (E[X])^2$。"
+              },
+              {
+                "text": "应该用 (E[X])² - Var(X) = 9 - 4 = 5",
+                "ok": false,
+                "why": "符号移项搞反了！$\\operatorname{Var}(X) = E[X^2] - (E[X])^2 \\ge 0$，所以 $E[X^2]$ 永远大于等于 $(E[X])^2$。"
+              }
+            ],
+            "fix": "From $\\operatorname{Var}(X) = E[X^2] - (E[X])^2$, we have $E[X^2] = \\operatorname{Var}(X) + (E[X])^2 = 4 + 9 = 13$.",
+            "note": "永远记住：$E[X^2] \\ge (E[X])^2$，两者之差正好是方差。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "(b) By linearity of variance, $\\operatorname{Var}(-2X + 5) = -2\\operatorname{Var}(X) + 5 = -8 + 5 = -3$.",
+          "bug": {
+            "prompt": "第 2 行犯了方差最致命的两个错误（居然还算出了负方差！）——错在哪？",
+            "opts": [
+              {
+                "text": "方差不是线性算子！常数 +5 在方差中消失，系数 -2 提出必须平方成 (-2)² = 4，结果应为 4 × 4 = 16",
+                "ok": true,
+                "why": "完美纠偏！一旦看到方差算成负数，100% 是把系数直接提出来没平方，或者没扔掉常数项。"
+              },
+              {
+                "text": "常数 +5 应该平方成 +25，所以结果是 4 × 4 + 25 = 41",
+                "ok": false,
+                "why": "平移 $+5$ 不会让分布变得更分散，所以常数项直接变成 $0$，绝不能加 $25$！"
+              }
+            ],
+            "fix": "$\\operatorname{Var}(-2X + 5) = (-2)^2 \\operatorname{Var}(X) = 4 \\times 4 = 16$.",
+            "note": "口诀：期望走线性 $aE[X]+b$，方差走平方去平移 $a^2\\operatorname{Var}(X)$。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "(c) Let $Y = X$ (identical copy of $X$). Then $\\operatorname{Var}(X + Y) = \\operatorname{Var}(X) + \\operatorname{Var}(Y) = 4 + 4 = 8$.",
+          "bug": {
+            "prompt": "第 3 行里 $Y$ 就是 $X$ 本身，为什么不能写 $\\operatorname{Var}(X + Y) = \\operatorname{Var}(X) + \\operatorname{Var}(Y)$？",
+            "opts": [
+              {
+                "text": "X 和它自己完全不独立！X + Y = 2X，故 Var(2X) = 2² Var(X) = 16，不是 8",
+                "ok": true,
+                "why": "太清晰了！只有当两个变量**独立**时方差才能相加；把同一个随机变量翻倍放大，风险（方差）会暴增到 4 倍而不是 2 倍！"
+              },
+              {
+                "text": "因为不知道 X 的具体分布，所以算不出 Var(X + X)",
+                "ok": false,
+                "why": "根本不需要知道具体分布，直接用 $X + X = 2X$ 和 $\\operatorname{Var}(2X) = 4\\operatorname{Var}(X) = 16$ 即可精确算出。"
+              }
+            ],
+            "fix": "Since $Y = X$, they are not independent: $\\operatorname{Var}(X + Y) = \\operatorname{Var}(2X) = 4\\operatorname{Var}(X) = 16$.",
+            "note": "做题看到「方差相加」，第一秒先查两个变量是否独立！"
+          }
+        }
+      ],
+      "goldTitle": "订正后的 3 条标准计算",
+      "goldCode": "(a) E[X^2] = Var(X) + (E[X])^2 = 4 + 9 = 13.\n(b) Var(-2X + 5) = (-2)^2 Var(X) = 4 * 4 = 16.\n(c) Since Y = X (not independent), Var(X + Y) = Var(2X) = 4 Var(X) = 16."
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "检验期望、方差、级数收敛与 MGF 实战功底",
+      "label": "课后快检",
+      "title": "4 道离散期望、公平定价与方差快检",
       "items": [
         {
-          "q": "设 $X$ 均匀取 $\\{1, 2, 3, 4\\}$（各 $1/4$），求 $E[X]$、$E[X^2]$ 和 $\\operatorname{Var}(X)$。",
-          "a": "$E[X] = 2.5$；$E[X^2] = (1+4+9+16)/4 = 7.5$；$\\operatorname{Var}(X) = 7.5 - 6.25 = \\mathbf{1.25}$。"
+          "q": "设 $X$ 均匀取 $\\{1, 2, 3, 4\\}$（各占 $1/4$），求 $E[X]$、$E[X^2]$ 与 $\\operatorname{Var}(X)$。",
+          "a": "$E[X] = (1+2+3+4)/4 = \\mathbf{2.5}$；$E[X^2] = (1+4+9+16)/4 = 7.5$；$\\operatorname{Var}(X) = 7.5 - 2.5^2 = \\mathbf{1.25}$。"
         },
         {
-          "q": "已知 $E[X] = 4, \\operatorname{Var}(X) = 9$，求 $E[3X - 5]$、$\\operatorname{Var}(3X - 5)$、$\\operatorname{Var}(-2X + 10)$ 及标准差 $\\sigma_{-2X+10}$。",
-          "a": "$E[3X-5] = \\mathbf{7}$；$\\operatorname{Var}(3X-5) = 9\\times 9 = \\mathbf{81}$；$\\operatorname{Var}(-2X+10) = 4\\times 9 = \\mathbf{36}$；$\\sigma_{-2X+10} = \\mathbf{6}$。"
+          "q": "反复抛一枚正面概率为 $0.25$ 的硬币，直到出现**反面**停止，你获得 $10 + 3 \\times (\\text{正面次数})$ 美元（W3 Slides 1 课堂题）。求公平入场票价。",
+          "a": "把「反面」视作停止事件（概率 $1 - 0.25 = 0.75$），正面次数 $X$ 是首次反面前的「非反面数」，$E[X] = \\frac{1 - 0.75}{0.75} = \\frac{1}{3}$。由线性性，公平票价 $= 10 + 3 \\times \\frac{1}{3} = \\mathbf{11}$ 美元。"
         },
         {
-          "q": "已知 $E[X] = 2, \\operatorname{Var}(X) = 5$，求二阶矩 $E[X^2]$。",
-          "a": "$E[X^2] = \\operatorname{Var}(X) + (E[X])^2 = 5 + 4 = \\mathbf{9}$。"
+          "q": "已知 $E[X] = 4, \\operatorname{Var}(X) = 9$，求 $E[3X - 5]$、$\\operatorname{Var}(3X - 5)$ 以及标准差 $\\sigma_{-2X + 10}$。",
+          "a": "$E[3X - 5] = \\mathbf{7}$；$\\operatorname{Var}(3X - 5) = 9 \\times 9 = \\mathbf{81}$；$\\sigma_{-2X + 10} = |-2| \\times \\sqrt{9} = \\mathbf{6}$。"
         },
         {
-          "q": "反复抛一枚正面概率 $\\theta = 0.25$ 的硬币，直到出现反面停止，你获得 $10 + 3 \\times (\\text{正面次数})$ 元。求公平入场票价（W3 课件课堂题）。",
-          "a": "正面次数 $X$ 是「首次反面（概率 $0.75$）前的失败次数」，$E[X] = \\frac{1-0.75}{0.75} = 1/3$。故公平票价 $= 10 + 3 \\times (1/3) = \\mathbf{11}$ 元！"
-        },
-        {
-          "q": "设 $Y$ 取正整数且 $P(Y=k) = q(1-q)^{k-1}$，计算 $E(4^{-Y})$（2025 秋 Final Q1 原题）。",
-          "a": "$\\frac{q}{4}\\sum_{m=0}^\\infty \\left(\\frac{1-q}{4}\\right)^m = \\frac{q}{4}\\cdot\\frac{1}{1-(1-q)/4} = \\mathbf{\\frac{q}{3+q}}$。"
-        },
-        {
-          "q": "如果 $X \\sim \\text{Binomial}(20, 0.3)$，直接写出 $E[X]$、$\\operatorname{Var}(X)$ 和 $E[X^2]$。",
-          "a": "$E[X] = 6$；$\\operatorname{Var}(X) = 20\\times 0.3\\times 0.7 = 4.2$；$E[X^2] = 4.2 + 36 = \\mathbf{40.2}$。"
-        },
-        {
-          "q": "若某随机变量的矩母函数为 $m_X(s) = (0.4 + 0.6 e^s)^{10}$，无需展开直接说出 $X$ 服从什么分布以及 $E[X]$。",
-          "a": "对照标准 MGF，立刻认出 $X \\sim \\mathbf{\\text{Binomial}(10, 0.6)}$，$E[X] = \\mathbf{6}$！"
-        },
-        {
-          "q": "已知 $m_X(s) = 0.2 + 0.5 e^{2s} + 0.3 e^{-s}$，求 $E[X]$ 和 $E[X^2]$。",
-          "a": "$m_X'(s) = e^{2s} - 0.3e^{-s} \\implies E[X] = m_X'(0) = \\mathbf{0.7}$；$m_X''(s) = 2e^{2s} + 0.3e^{-s} \\implies E[X^2] = m_X''(0) = \\mathbf{2.3}$。"
-        },
-        {
-          "q": "若随机变量 $X$ 满足 $\\operatorname{Var}(X) = 0$，这对 $X$ 意味着什么？",
-          "a": "$X$ 几乎必然等于一个常数 $c$（即 $P(X = c) = 1$，所有 1 kg 质量全压在单点 $c$ 上，没有任何离散波动）。"
-        },
-        {
-          "q": "比较：Geometric 两套定义（失败次数 $X\\ge 0$ 与总试次 $Y\\ge 1$）的期望相差 1，它们的方差相差多少？",
-          "a": "相差 **$0$（完全相等）**！因为 $Y = X + 1$ 只是整体右移 1 格，平移不改变方差 $\\operatorname{Var}(X+1) = \\operatorname{Var}(X) = \\frac{1-\\theta}{\\theta^2}$。"
+          "q": "比较：Geometric 两套定义（失败次数 $X \\ge 0$ 与总试次 $Y = X + 1 \\ge 1$）的期望相差 $1$，它们的方差相差多少？为什么？",
+          "a": "相差 **$0$（完全相等）**！因为 $Y = X + 1$ 只是把整个分布整体右移 $1$ 格，平移不改变方差：$\\operatorname{Var}(X + 1) = \\operatorname{Var}(X)$。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 3.1 五条铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "$E[X]$ 是质心也是公平票价；LOTUS 法则 $E[h(X)]=\\sum h(x_i)p_i$ 免去先求新分布的麻烦。",
-        "方差快捷公式 $\\operatorname{Var}(X)=E[X^2]-(E[X])^2$；线性变换满足 $\\operatorname{Var}(aX+b)=a^2\\operatorname{Var}(X)$。",
-        "等第 $r$ 次成功的期望直接拆成 $r$ 段独立几何等待之和，$E[T] = r / \\theta$。",
-        "算 $E(c^{-Y})$ 把 $c^{-k}$ 与 $(1-q)^{k-1}$ 合并成公比 $(1-q)/c$；无穷期望必查收敛条件 $|r|<1$。",
-        "矩母函数 $m_X(s)=E[e^{sX}]$ 满足 $m_X(0)=1$，先对 $s$ 求 $k$ 阶导再代 $s=0$ 得 $E[X^k]$。"
+        "期望 $E[X]$ 既是数轴砝码的物理质心、也是赌局公平票价和均方误差最小的常数预测；算 $E[h(X)]$ 直接用 LOTUS，无需先求新分布。",
+        "期望的线性性 $E[X + Y] = E[X] + E[Y]$ **不要求独立**；但方差缩放满足 $\\operatorname{Var}(aX+b) = a^2\\operatorname{Var}(X)$，且非独立变量绝不能直接相加方差。",
+        "下一节（§3.2）我们处理离散期望里最硬核的两块内容：当值域无穷大时如何判断期望收不收敛，以及如何用矩母函数（MGF）一键求导算出任意阶矩。"
       ]
     }
   ]

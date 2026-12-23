@@ -1,0 +1,219 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "Poisson 过程、Exponential 等待时间对偶与全学期总串联",
+    "titleEn": "Poisson Process, Exponential Waiting-Time Duality & Course Synthesis",
+    "minutes": 28,
+    "drills": 4,
+    "dek": "承接 §7.2 收官整门 MATH 206：用「时间切片极限」与「一行事件等价」两种方法证明 Poisson 过程与 Exponential(λ) 等待时间的孪生对偶，补充逆变换采样与量纲自检技巧，并用一张七大家族全景图串联全学期七周主干。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 同一条时间轴的两面镜子：数次数是 Poisson，量间隔是 Exponential",
+      "title": "为什么「等下一通电话的时间」必然服从 Exponential(λ)？两行证明揭晓跨周对偶奇迹",
+      "paragraphs": [
+        {
+          "text": "上一节我们用时间切片法证明了：在一个速率恒为 $\\lambda$（次/单位时间）的随机到达流（即 {{poissonProc}}）里，任意长度为 $t$ 的时间段 $[0, t]$ 内发生的事件总次数 $N(t)$ 服从 $\\text{Poisson}(\\lambda t)$。现在换一个完全自然的角度发问：从时刻 $0$ 开始掐表，**一直等到第 1 次事件发生所经过的连续等待时间 $\\tau$**，服从什么分布？",
+          "glosses": [
+            {
+              "key": "poissonProc",
+              "inline": "Poisson 过程（Poisson Process, 速率 λ）",
+              "label": "连续时间轴上的无记忆随机到达流",
+              "body": "核心特征：① 任意长度 $t$ 的区间内事件数 $N(t) \\sim \\text{Poisson}(\\lambda t)$；② 互不重叠的时间区间（如 $[0, 10]$ 与 $[10, 20]$）内的事件数**相互独立（Independent Increments）**；③ 相邻两次事件的时间间隔独立同分布于 $\\text{Exponential}(\\lambda)$。"
+            }
+          ]
+        },
+        {
+          "text": "Prof. Grange 在 Week 7 Slides Poisson 中给出了**两条殊途同归的优美推导**。第一种是直接延续时间切片直觉：把 $[0, t]$ 等分成 $K$ 个极短小片（每片宽 $\\Delta t = t / K$），想让第 1 次事件恰好落在紧接着的 $[t, t + \\Delta t]$ 这一小片里，就必须前 $K$ 片**全部静默**（概率 $(1 - \\lambda t/K)^K$）、紧接着下一片**刚好触发**（概率 $\\lambda\\,\\Delta t$）。令切片数 $K \\to \\infty$，前一项严格收敛到 $e^{-\\lambda t}$，相乘立刻长出连续概率元素 $\\lambda e^{-\\lambda t}\\,dt$！",
+          "glosses": []
+        },
+        {
+          "text": "第二种则简短到令人拍案叫绝，只用**一行事件等价**就一锤定音：盯住随机事件「第 1 次事件等了超过 $t$ 秒还没来（$\\tau > t$）」。想一想，这跟「在 $[0, t]$ 这段时间里一次事件也没发生（$N(t) = 0$）」是不是**一模一样的同一件事**？是的！于是立刻写出生存函数：\n$$P(\\tau > t) = P\\big(N(t) = 0\\big) = e^{-\\lambda t}\\frac{(\\lambda t)^0}{0!} = e^{-\\lambda t} \\qquad (t \\ge 0)$$\n求 CDF $F_\\tau(t) = 1 - e^{-\\lambda t}$ 再求导，密度赫然就是 $f_\\tau(t) = \\lambda e^{-\\lambda t} I_{[0, +\\infty)}(t)$——正是我们在 §3.4 认识的 **$\\text{Exponential}(\\lambda)$**！而且你看，Poisson 过程不重叠区间相互独立的特性，瞬间解释了为什么 Exponential 分布天生拥有「无记忆性」：前面已经等了 10 分钟没来车，对接下来 5 分钟来不来车毫无影响！",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：如果两路独立的 Poisson 到达流合到同一个窗口（比如急诊室的内科病人 λ₁ 和外科病人 λ₂），合流后还是 Poisson 过程吗？（拓展推论）",
+          "a": "说明一下：Week 7 课件聚焦于单路 Poisson 过程与指数等待时间对偶，**合并（Superposition）**是直接基于 §7.2 独立和性质的经典推论——因为任意时段 $t$ 内总人数 $N_1(t) + N_2(t) \\sim \\text{Poisson}((\\lambda_1 + \\lambda_2)t)$ 且不重叠区间依旧独立，所以两路独立 Poisson 过程合并后，依然是速率等于 **$\\lambda_1 + \\lambda_2$** 的 Poisson 过程，下一位病人的等待时间就服从 $\\text{Exponential}(\\lambda_1 + \\lambda_2)$！"
+        }
+      ]
+    },
+    {
+      "type": "proofSteps",
+      "label": "英文证明示范 · Poisson 计数 ↔ Exponential 等待时间对偶（W7 Slides Poisson）",
+      "title": "点击右侧依据标签，掌握 3 步考试标准证明",
+      "problem": "Suppose events occur according to a Poisson process of rate $\\lambda > 0$, so that the count $N(t)$ in $[0, t]$ satisfies $N(t) \\sim \\text{Poisson}(\\lambda t)$. Let $\\tau$ be the waiting time until the first event. Prove that $\\tau \\sim \\text{Exponential}(\\lambda)$.",
+      "steps": [
+        {
+          "step": "Step 1",
+          "text": "For any $t \\ge 0$, the waiting time exceeds $t$ if and only if zero events occur in $[0, t]$; that is, $\\{\\tau > t\\} = \\{N(t) = 0\\}$.",
+          "tag": "event equivalence",
+          "key": "eq",
+          "note": "整条证明的灵魂就是这句事件等价：把「连续等待时间」翻译成「固定时间段里的离散计数」。"
+        },
+        {
+          "step": "Step 2",
+          "text": "Using the Poisson PMF with parameter $\\mu = \\lambda t$, we obtain $P(\\tau > t) = P(N(t) = 0) = e^{-\\lambda t}\\dfrac{(\\lambda t)^0}{0!} = e^{-\\lambda t}$.",
+          "tag": "Poisson PMF at k = 0",
+          "key": "pmf",
+          "note": "代入 $k = 0$，记得 $0! = 1$ 与 $(\\lambda t)^0 = 1$。"
+        },
+        {
+          "step": "Step 3",
+          "text": "Hence the c.d.f. of $\\tau$ is $F_\\tau(t) = (1 - e^{-\\lambda t}) I_{[0, +\\infty)}(t)$. Differentiating for $t > 0$ yields $f_\\tau(t) = \\lambda e^{-\\lambda t} I_{[0, +\\infty)}(t)$, so $\\tau \\sim \\text{Exponential}(\\lambda)$.",
+          "tag": "differentiate c.d.f.",
+          "key": "diff",
+          "note": "短短 3 步把第 3 周的连续指数分布和第 7 周的 Poisson 过程严丝合缝地焊接在了一起！"
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 逆变换采样与全学期七周主干地图",
+      "title": "怎么让计算机用 [0, 1] 随机数模拟出 Exponential(λ)？顺手收官全学期 7 大经典分布",
+      "paragraphs": [
+        {
+          "text": "既然 $\\text{Exponential}(\\lambda)$ 是 Poisson 过程的等待间隔，那在计算机仿真里（比如模拟银行排队或神经元脉冲发放），如果我们手头只有生成器吐出的 $U \\sim \\text{Uniform}(0, 1)$，怎么造出一个严格服从 $\\text{Exponential}(\\lambda)$ 的随机等待时间？这就是 W5 Sol 1 Ex 3 专门讲过的**逆变换采样法（Inverse-Transform Sampling）**：把目标 CDF $F(x) = 1 - e^{-\\lambda x}$ 反解出 $x = F^{-1}(u) = -\\frac{1}{\\lambda}\\ln(1 - u)$，令 $X = -\\frac{1}{\\lambda}\\ln(1 - U)$，检查它的 CDF 恰好满足 $P(X \\le x) = P(U \\le 1 - e^{-\\lambda x}) = 1 - e^{-\\lambda x}$！",
+          "glosses": []
+        },
+        {
+          "text": "走到这里，恭喜你已经完整走完了 MATH 206 整整 7 周的知识长征！回望一下这条逻辑清晰、环环相扣的宏伟弧线：\n- **W0–W1（概率公理与事件）**：样本空间、Kolmogorov 三公理、条件概率、全概率、Bayes 与独立性；\n- **W2–W3（随机变量与分布）**：从离散 PMF 到连续 PDF/CDF、变量变换、期望方差 MGF 与二维联合分布；\n- **W4（大样本极限定理）**：协方差、方差可加、Markov/Chebyshev 严格护栏、依概率收敛、WLLN 与 CLT；\n- **W5–W6（频率派统计推断）**：点估计 Bias/MSE/一致性、MLE（光滑 vs 边界）、假设检验两类错误、枢轴量置信区间与 OLS 线性回归；\n- **W7（贝叶斯与随机过程）**：先验/似然/后验 MAP 更新，以及 Poisson 计数与 Exponential 等待时间的完美对偶！",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "label": "MATH 206 全学期七大核心分布全家福",
+      "title": "期末闭卷速查：7 周全部经典离散与连续分布一表收官",
+      "head": ["分布家族", "PMF / PDF", "均值 E[X]", "方差 Var(X)", "核心建模场景与特征"],
+      "rows": [
+        ["$\\text{Bernoulli}(p)$", "$p^k(1-p)^{1-k}\\ (k\\in\\{0,1\\})$", "$p$", "$p(1-p)$", "单次成败；$p(1-p)\\le 1/4$"],
+        ["$\\text{Binomial}(n, p)$", "$\\binom{n}{k}p^k(1-p)^{n-k}$", "$np$", "$np(1-p)$", "固定 $n$ 次独立成功数"],
+        ["$\\text{Geometric}(p)$ ($k\\ge 0$)", "$(1-p)^k p$", "$\\frac{1-p}{p}$", "$\\frac{1-p}{p^2}$", "离散无记忆（总试次 $Y\\ge 1$ 均值 $1/p$）"],
+        ["$\\text{Poisson}(\\mu)$", "$e^{-\\mu}\\mu^k / k!\\ (k\\ge 0)$", "$\\mu$", "$\\mu$", "时间切片极限；均值 $=$ 方差"],
+        ["$\\text{Uniform}[a, b]$", "$\\frac{1}{b-a} I_{[a,b]}(x)$", "$\\frac{a+b}{2}$", "$\\frac{(b-a)^2}{12}$", "区间内等可能；MLE 为 $\\max$"],
+        ["$\\text{Exponential}(\\lambda)$", "$\\lambda e^{-\\lambda x} I_{(0,\\infty)}(x)$", "$\\frac{1}{\\lambda}$", "$\\frac{1}{\\lambda^2}$", "连续无记忆；Poisson 过程等待间隔"],
+        ["$\\text{Normal}(\\mu, \\sigma^2)$", "$\\frac{1}{\\sigma\\sqrt{2\\pi}}e^{-(x-\\mu)^2/(2\\sigma^2)}$", "$\\mu$", "$\\sigma^2$", "独立和的 CLT 普适极限"]
+      ]
+    },
+    {
+      "type": "example",
+      "label": "例题 1（Poisson 过程三大特征串联）· 急诊室合并到达、指数等待与不重叠区间独立",
+      "stem": "某急诊室白天以速率 $\\lambda_1 = 3\\text{ 人/小时}$ 接收内科病人，独立地以速率 $\\lambda_2 = 2\\text{ 人/小时}$ 接收外科病人（均为独立 Poisson 过程）。① 求 $2$ 小时内总病人数 $N$ 的分布及 $P(N = 0)$；② 求下一位病人（不论内外）在 $12$ 分钟内到达的概率；③ 已知第 $1$ 小时来了 $4$ 人，求第 $2$ 小时恰好来 $6$ 人的条件概率。",
+      "answer": [
+        {
+          "b": "① 独立 Poisson 过程合并（速率相加）：",
+          "text": "总到达速率 $\\lambda = \\lambda_1 + \\lambda_2 = 3 + 2 = 5\\text{ 人/小时}$。在 $T = 2$ 小时内，总病人数 $N \\sim \\mathbf{\\text{Poisson}(5 \\times 2 = 10)}$，无人到达概率 $P(N = 0) = \\mathbf{e^{-10}}$。"
+        },
+        {
+          "b": "② 首次等待时间 $\\tau \\sim \\text{Exp}(\\lambda = 5)$（别忘把 12 分钟换算成小时！）：",
+          "text": "$t = 12\\text{ min} = 0.2\\text{ h}$，故下一位病人在 12 分钟内到达的概率为：$$P(\\tau \\le 0.2) = 1 - e^{-5 \\times 0.2} = \\mathbf{1 - e^{-1}} \\approx 63.2\\%$$"
+        },
+        {
+          "b": "③ 不重叠时间段严格独立（独立增量）：",
+          "text": "第 $1$ 小时人数 $N_1$ 与第 $2$ 小时人数 $N_2 \\sim \\text{Poisson}(5)$ 相互独立，因此条件直接消掉：$$P(N_2 = 6 \\mid N_1 = 4) = P(N_2 = 6) = \\mathbf{e^{-5}\\frac{5^6}{6!}}$$"
+        }
+      ],
+      "verify": "这三问一次性把 Poisson 过程的合并可加性、指数等待时间对偶、不重叠区间独立性全部走通！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（W5 Sol 1 Ex 3 & 2025 春 Final Q3 原味）· 指数分布逆变换采样 & 倒数变量变换与量纲安检",
+      "stem": "①（W5 Sol 1 Ex 3）设 $U \\sim \\text{Uniform}(0, 1)$，定义 $X = -\\frac{1}{\\lambda}\\ln(1 - U)$（$\\lambda > 0$）。用 CDF 方法证明 $X \\sim \\text{Exponential}(\\lambda)$；②（2025 春 Final Q3）设 $X \\sim \\text{Exponential}(\\lambda)$，求倒数随机变量 $Y = 1 / X$ 的概率密度函数 $f_Y(y)$，并用量纲分析检验答案！",
+      "answer": [
+        {
+          "b": "解 ①（逆变换采样核心验证）：",
+          "text": "因为 $U \\in (0, 1)$，故 $1 - U \\in (0, 1)$，$\\ln(1 - U) < 0$，从而 $X > 0$。对任意 $x > 0$：$$\\begin{aligned} F_X(x) &= P\\!\\left(-\\frac{1}{\\lambda}\\ln(1 - U) \\le x\\right) = P\\!\\left(\\ln(1 - U) \\ge -\\lambda x\\right) \\\\ &= P\\!\\left(1 - U \\ge e^{-\\lambda x}\\right) = P\\!\\left(U \\le 1 - e^{-\\lambda x}\\right) = 1 - e^{-\\lambda x} \\end{aligned}$$\n对 $x > 0$ 求导得 $f_X(x) = \\lambda e^{-\\lambda x} I_{(0, +\\infty)}(x)$，证毕！"
+        },
+        {
+          "b": "解 ②（单调递减变换 $Y = 1 / X$，注意不等号翻向！）：",
+          "text": "因为 $X > 0$，故 $Y = 1 / X > 0$。对任意 $y > 0$：$$F_Y(y) = P\\!\\left(\\frac{1}{X} \\le y\\right) = P\\!\\left(X \\ge \\frac{1}{y}\\right) = e^{-\\lambda / y}$$\n对 $y$ 求导（链式法则，两个负号相消！）：$$f_Y(y) = e^{-\\lambda / y} \\cdot \\left(\\frac{\\lambda}{y^2}\\right) = \\mathbf{\\frac{\\lambda}{y^2} e^{-\\lambda / y} I_{(0, +\\infty)}(y)}$$"
+        },
+        {
+          "b": "量纲安检（Prof. Grange 期末最爱的 5 秒查错术！）：",
+          "text": "设 $X$ 单位是「秒」，则 $\\lambda$ 单位是「秒$^{-1}$」，而 $Y = 1 / X$ 单位也是「秒$^{-1}$」。检查答案：① 指数里 $-\\lambda / y$ 单位是「秒$^{-1}$ ÷ 秒$^{-1}$」= 无量纲（合格！）；② 密度 $f_Y(y)$ 单位必须等于 $Y$ 单位的倒数（即「秒」），查 $\\lambda / y^2$ 单位是「秒$^{-1}$ ÷ 秒$^{-2}$」= **秒**（完全合格！）。"
+        }
+      ],
+      "verify": "这招「量纲检查 + 奇偶对称检查 + 边界特例检查」是横跨全学期 7 周、最值钱的考场防错习惯！"
+    },
+    {
+      "type": "example",
+      "label": "例题 3（【全学期总串联综合题】）· 从 Poisson 观测到 MLE、等待时间对偶与一致估计量",
+      "stem": "一位物理实验员在 $n = 4$ 段互不重叠的 $1$ 小时窗口里记录到某放射源衰变次数依次为 $(5, 7, 4, 8)$（每小时计数独立服从 $\\text{Poisson}(\\lambda)$）。① 求速率 $\\lambda$ 的极大似然估计 $\\hat\\lambda_{\\text{MLE}}$；② 若改看相邻两次衰变的等待间隔 $\\tau$，在 $\\hat\\lambda_{\\text{MLE}}$ 下估算下一次衰变发生在 $10$ 分钟内的概率；③ 证明样本均值 $\\bar X_n$ 是 $\\lambda$ 的无偏一致估计量。",
+      "answer": [
+        {
+          "b": "① 用 §5.2 MLE 公式求 $\\hat\\lambda_{\\text{MLE}}$：",
+          "text": "对 $\\text{Poisson}(\\lambda)$，$\\ell(\\lambda) = -n\\lambda + (\\sum x_k)\\ln\\lambda + \\text{const}$，求导令 $0$ 得：$$\\hat\\lambda_{\\text{MLE}} = \\bar x = \\frac{5 + 7 + 4 + 8}{4} = \\mathbf{6\\text{ 次/小时}}$$"
+        },
+        {
+          "b": "② 用本节 Poisson ↔ Exponential 对偶估算等待概率：",
+          "text": "衰变间隔 $\\tau \\sim \\text{Exp}(\\lambda = 6)$（小时）。统一单位 $10\\text{ 分钟} = 1/6\\text{ 小时}$，故：$$P(\\tau \\le 1/6) = 1 - e^{-6 \\times (1/6)} = \\mathbf{1 - e^{-1}} \\approx 63.2\\%$$"
+        },
+        {
+          "b": "③ 用 §5.1 一致性充分判据证明 $\\bar X_n \\xrightarrow{P} \\lambda$：",
+          "text": "因为 $E[X_k] = \\lambda$ 且 $\\operatorname{Var}(X_k) = \\lambda$，故 $E[\\bar X_n] = \\lambda$（无偏），且 $\\operatorname{MSE}(\\bar X_n) = \\operatorname{Var}(\\bar X_n) = \\frac{\\lambda}{n} \\xrightarrow{n\\to\\infty} 0$。由 Markov 不等式知 $\\bar X_n$ 对任意 $\\lambda > 0$ 严格一致！"
+        }
+      ],
+      "verify": "一道短题把 W2–W3 分布、W4 大数定律、W5 MLE 与一致性、W7 Poisson–Exponential 对偶全部打成了一条闭环！"
+    },
+    {
+      "type": "pitlist",
+      "label": "本节常见易错点",
+      "title": "Poisson 过程与期末综合最容易踩的 4 个坑",
+      "items": [
+        {
+          "title": "分不清题目问的是「计数（Poisson）」还是「等待时间（Exponential）」",
+          "text": "问「$T$ 分钟内来多少个」用离散的 $\\text{Poisson}(\\lambda T)$；问「等下一个要等多久」用连续的 $\\text{Exponential}(\\lambda)$。"
+        },
+        {
+          "title": "算等待时间概率时把速率 λ 当成平均等待时间",
+          "text": "$\\text{Exp}(\\lambda)$ 的平均等待时间是 **$1/\\lambda$**！每小时来 $6$ 通电话（$\\lambda = 6$），平均每通间隔是 $1/6$ 小时（10 分钟），绝不是 6 小时。"
+        },
+        {
+          "title": "以为前面很久没来事件，接下来就会「补偿性地」更早到来",
+          "text": "这是经典的赌徒谬误！Poisson 过程不重叠区间独立、Exponential 严格无记忆，过去等待了多久对未来等待分布毫无影响。"
+        },
+        {
+          "title": "考场算完公式不做量纲和边界值自检",
+          "text": "指数函数的自变量必须无量纲；概率答案必须在 $[0, 1]$ 内；方差必须 $\\ge 0$——花 5 秒自检能救回大量手滑分！"
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "本节自测（4 题）",
+      "title": "全学期综合收官自测",
+      "items": [
+        {
+          "q": "某客服热线平均每小时来 $6$ 通电话（Poisson 过程）。刚接完一通电话后，至少要再等 **$20$ 分钟**才有下一通电话的概率是多少？",
+          "a": "等待时间 $\\tau \\sim \\text{Exp}(\\lambda = 6)$（单位：小时），$20\\text{ min} = 1/3\\text{ h}$，故 $P(\\tau > 1/3) = e^{-6 \\times (1/3)} = \\mathbf{e^{-2}}$。"
+        },
+        {
+          "q": "某路口平均每 10 分钟通过 $3$ 辆公交车（Poisson 过程）。已知在 $[0, 10]$ 分钟内竟来了 $5$ 辆车，求在 $[10, 20]$ 分钟内恰好 $0$ 辆车经过的概率。",
+          "a": "不重叠时间段严格独立！$[10, 20]$ 内车数依然服从 $\\text{Poisson}(3)$，故条件概率等于无条件概率 $P(N = 0) = \\mathbf{e^{-3}}$。"
+        },
+        {
+          "q": "连续抛一枚正面概率 $p = 0.4$ 的硬币（2024 秋 Final Q4），设首次出现正面的投掷次数为 $F$。已知前 $m$ 次全未出正面，求还需再抛超过 $10$ 次的概率 $P(F > m + 10 \\mid F > m)$。",
+          "a": "利用离散无记忆性（Geometric 是 Exponential 的离散孪生兄弟！），过去 $m$ 次失败彻底清零：$P(F > m + 10 \\mid F > m) = P(F > 10) = (1 - 0.4)^{10} = \\mathbf{0.6^{10}}$。"
+        },
+        {
+          "q": "如何用两句话总结整门 MATH 206 前 4 周（概率论）与后 3 周（统计学）之间的内在联系？",
+          "a": "前 4 周由已知模型与参数出发，建立分布、期望方差与极限定理（WLLN / CLT）来刻画随机数据的规律；后 3 周借助这些极限定理与概率工具反向推断未知参数（点估计 MLE、假设检验、置信区间、线性回归与贝叶斯更新），形成从模型到数据再回到模型的完整闭环。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "全学期带走 3 句话",
+      "title": "MATH 206 七周收官寄语",
+      "items": [
+        "时空对偶桥梁：$\\{\\tau > t\\} = \\{N(t) = 0\\}$ 一行打通了固定时间计数 $\\text{Poisson}(\\lambda t)$ 与首次等待间隔 $\\text{Exponential}(\\lambda)$，并自然解释了无记忆性。",
+        "无论面对离散还是连续、频率派还是贝叶斯派，始终坚持三大考场习惯：**先查单位与支撑域示性函数、证明写全英文连接词、算完花 5 秒查量纲与边界特例**。",
+        "至此 MATH 206 全部 29 节学案已悉数升级为开放叙事精读版！现在可以直接前往《W4–W7 期末冲刺》检验整套后半程实战功力。"
+      ]
+    }
+  ]
+}

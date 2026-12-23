@@ -100,7 +100,14 @@ const askBadge = (rawList) => {
   return `<a class="ask-badge" href="${flat[0].href}" data-ask-slug="${esc(flat[0].slug)}" data-ask-sess="0" aria-label="追问会话 ${n} 个"><b>${n > 99 ? "99+" : n}</b><span>追问</span></a>`;
 };
 
-function sidebar(course, curId) {
+function sidebar(course, curId, examsList = []) {
+  const lastChId = course.chapters[course.chapters.length - 1]?.id || "";
+  const examsByAfter = new Map();
+  for (const ex of examsList || []) {
+    const anchor = ex.afterChapter && course.chapters.some((c) => c.id === ex.afterChapter) ? ex.afterChapter : lastChId;
+    if (!examsByAfter.has(anchor)) examsByAfter.set(anchor, []);
+    examsByAfter.get(anchor).push(ex);
+  }
   const groups = course.chapters
     .map((ch) => {
       const items = ch.sections
@@ -109,10 +116,19 @@ function sidebar(course, curId) {
           return `<li${cur}><a href="${REL}courses/${course.id}/${ch.id}/${s.id}/index.html">${s.id} ${s.title}</a></li>`;
         })
         .join("\n        ");
+      const chExams = examsByAfter.get(ch.id) || [];
+      const examHtml = chExams.length
+        ? `\n      <ul class="tree tree-exams">\n        ${chExams
+            .map(
+              (ex) =>
+                `<li class="tree-exam"><a href="${REL}courses/${course.id}/${esc(ex.file)}">${IC("zap")}<span>${esc(ex.shortTitle)}</span></a></li>`
+            )
+            .join("\n        ")}\n      </ul>`
+        : "";
       return `<div class="grp">${ch.title}</div>
       <ul class="tree">
         ${items}
-      </ul>`;
+      </ul>${examHtml}`;
     })
     .join("\n      ");
 
@@ -190,6 +206,7 @@ export function renderSectionPage({
   next,
   askFor,
   sectionAsks = [],
+  examsList = [],
   math,
   katexCss,
   baseCss,
@@ -553,7 +570,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `�
 </div>
 <div class="side-drawer-bd" id="side-drawer-bd" aria-hidden="true"></div>
 <div class="app">
-  ${sidebar(course, section.id)}
+  ${sidebar(course, section.id, examsList)}
   <main>
     <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${course.title}</a><span>/</span><span>${chapter.title}</span><span>/</span><b>${section.id}</b></div>
     <h1>${m.title}</h1>
@@ -587,7 +604,7 @@ ${l3JsParts.length ? `<script>${l3JsParts.join("\n")}</script>` : ""}
 </body></html>`;
 }
 
-export function renderPlaceholderPage({ course, chapter, section, prev, next, katexCss, baseCss, probesHtml }) {
+export function renderPlaceholderPage({ course, chapter, section, prev, next, examsList = [], katexCss, baseCss, probesHtml }) {
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -599,7 +616,7 @@ export function renderPlaceholderPage({ course, chapter, section, prev, next, ka
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}` })}
 <div class="app">
-  ${sidebar(course, section.id)}
+  ${sidebar(course, section.id, examsList)}
   <main>
     <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${course.title}</a><span>/</span><span>${chapter.title}</span><span>/</span><b>${section.id}</b></div>
     <h1>${section.title}</h1>

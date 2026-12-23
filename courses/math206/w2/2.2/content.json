@@ -1,201 +1,235 @@
 {
   "meta": {
-    "title": "核心离散分布族：Bernoulli、Binomial、Geometric 与负二项直觉",
-    "titleEn": "Bernoulli, Binomial, Geometric & Waiting-for-r-Successes",
-    "minutes": 95,
-    "dek": "对齐 Week 2 后半讲与 Evans & Rosenthal §2.3：吃透 Bernoulli(θ)、Binomial(n,θ)、Geometric(θ) 与「等第 r 次成功」四大经典离散模型，彻底理清 Geometric 两套教材下标差异，并配交互式 1 kg 黏土配重活画布与 5 道阶梯例题。"
-  },
-  "livingFigure": {
-    "preset": "prob-binom",
-    "insertAfterBlock": 2,
-    "label": "概率几何活画布 · 1 kg 黏土配重与分布逼近",
-    "title": "Binomial(n, p) 质量柱与重心支点：亲手调 n, p 看偏态、对称钟形与 Poisson 极限"
+    "layout": "open",
+    "title": "离散随机变量的函数变换与非单调折叠",
+    "titleEn": "Functions of Discrete Random Variables & Non-Monotone Folding",
+    "minutes": 25,
+    "drills": 4,
+    "dek": "承接 §2.1 的离散砝码模型：当已知 X 的分布，又构造出新变量 Y = g(X) 时，如何区分「一对一搬家」与「多对一折叠合并」，并彻底攻克 DKU 2026 春期中 Q3 真题原型 Z = |Y - 5| 的三段切分。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "所有离散分布家族都长在**独立重复伯努利试验**这同一棵树上：**做 1 次**是 Bernoulli，**定次数 $n$ 数成功**是 Binomial，**等第 1 次成功**是 Geometric，**等第 $r$ 次成功**就是负二项！"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "拿到真实文字应用题（投篮/有放回摸球/质检），1 秒识别该用 **Bernoulli / Binomial / Geometric / 等第 $r$ 次成功**",
-        "彻底区分 **Geometric($\\theta$) 的两套常见定义**（记失败次数 $k=0,1,2,\\dots$ vs 记总试次 $k=1,2,3,\\dots$），做题与看书再也不差 1",
-        "用组合数逻辑直接写出「第 $n$ 次恰好获得第 $r$ 次成功」的概率（无需死背负二项名字也能满分秒解！）",
-        "会证明 Geometric 分布的**离散无记忆性**，并直观理解大 $n$ 时 Binomial 向正态与 Poisson（稀有事件计数分布，§7.2 详讲）演化的条件"
-      ]
-    },
-    {
-      "type": "why",
-      "label": "物理直觉 · 同一套独立抛硬币的四种问法",
-      "title": "把 Binomial(n, p) 的概率柱看作数轴上总重 1 kg 的砝码",
-      "text": "面对一枚正面概率为 $\\theta$ 的硬币，独立重复抛掷，你关心的计数目标不同，就会长出 4 种分布：\n- 只抛 **1 次**看成败 → $\\text{Bernoulli}(\\theta)$；\n- 固定抛 **$n$ 次**，问「一共中几次？」→ $\\text{Binomial}(n, \\theta)$；\n- 不定次数，问「**第 1 次**成功前失败了几次（或总共抛了几次）？」→ $\\text{Geometric}(\\theta)$；\n- 不定次数，问「**第 $r$ 次**成功恰好落在第 $n$ 轮？」→ 负二项（锁死最后一轮必成功 + 前 $n-1$ 轮中恰好中 $r-1$ 次！）。",
-      "sub": "先在下面的活画布里拖动 $n$ 和 $p$，观察这 1 kg 黏土柱如何随参数移动重心、拉长或逼近钟形与 Poisson。"
-    },
-    {
-      "type": "table",
-      "label": "四大离散模型全景对照（ER §2.3）",
-      "title": "看清试验规则、值域、PMF 与高频陷阱（一表打尽 Week 2）",
-      "head": ["分布家族", "现实建模场景", "值域 R_X", "PMF p_X(k)", "一眼避坑提示"],
-      "rows": [
-        ["**$\\text{Bernoulli}(\\theta)$**", "单次成败（1=成功, 0=失败）", "$\\{0, 1\\}$", "$p(1)=\\theta,\\ p(0)=1-\\theta$", "就是 $n=1$ 的 Binomial"],
-        ["**$\\text{Binomial}(n, \\theta)$**", "固定 $n$ 次独立同分布试次的总成功数", "$\\{0, 1, \\dots, n\\}$", "$\\binom{n}{k}\\theta^k(1-\\theta)^{n-k}$", "**有放回**或独立！无放回摸球不可直接套"],
-        ["**$\\text{Geometric}(\\theta)$（课本/W2 定义）**", "首次成功**之前失败的次数**", "$\\{0, 1, 2, \\dots\\}$", "$(1-\\theta)^k \\theta$", "从 **$k=0$** 起步！（马上成功记 $0$ 次失败）"],
-        ["**$\\text{Geometric}^*(\\theta)$（常见试次定义）**", "直到首次成功**总共试的次数**", "$\\{1, 2, 3, \\dots\\}$", "$(1-\\theta)^{k-1} \\theta$", "从 **$k=1$** 起步！比前者恰好大 $1$（$Y = X + 1$）"],
-        ["**等第 $r$ 次成功（负二项直觉）**", "直到第 $r$ 次成功总共需 $n$ 次试次", "$\\{r, r+1, \\dots\\}$", "$\\binom{n-1}{r-1}\\theta^r(1-\\theta)^{n-r}$", "**第 $n$ 次必成功**！组合数上标是 $n-1$ 不是 $n$！"]
-      ]
-    },
-    {
-      "type": "formula",
-      "label": "核心公式 · Binomial 与 Geometric 归一化",
-      "title": "为什么这两个公式总和必然等于 1？",
-      "latex": "\\sum_{k=0}^{n} \\binom{n}{k} \\theta^k (1-\\theta)^{n-k} = (\\theta + (1-\\theta))^n = 1 \\; (\\text{二项式定理})",
-      "latex2": "\\begin{gathered} \\sum_{k=0}^{\\infty} (1-\\theta)^k \\theta = \\theta \\cdot \\frac{1}{1 - (1-\\theta)} = \\frac{\\theta}{\\theta} = 1 \\\\ (\\text{无穷等比级数，} 0 < \\theta < 1) \\end{gathered}",
-      "warn": "超级防呆警告：**每次做 Geometric 题，第一秒先核对题目或考卷把 $X$ 定义为「失败次数（$k\\ge 0$）」还是「总试次（$k\\ge 1$）」！**（Evans & Rosenthal 教材与 Prof. Grange 课件默认用 $k\\ge 0$，但 2026 春 Midterm Q3 给了 $p_Y(k)=q(1-q)^{k-1}$ 即 $k\\ge 1$——两者完全等价，只差一个平移 $Y = X + 1$！）",
-      "memory": {
-        "tag": "Geometric 分布两套定义",
-        "prompt": "Geometric($\\theta$) 在「失败次数 $X\\ge 0$」与「总试次 $Y\\ge 1$」两套定义下的 PMF 分别是什么？",
-        "answer": "失败次数（ER 课本）：$P(X=k)=(1-\\theta)^k\\theta\\ (k\\ge 0)$；总试次：$P(Y=k)=(1-\\theta)^{k-1}\\theta\\ (k\\ge 1)$，满足 $Y = X + 1$",
-        "warn": "两套定义的期望也会相差 1（$(1-\\theta)/\\theta$ vs $1/\\theta$），读题务必先看值域起点！"
-      }
-    },
-    {
-      "type": "example",
-      "label": "例题 1（基础建模）· Binomial 识别与「至少/至多」补集",
-      "stem": "某流水线芯片的合格率恒为 $\\theta = 0.9$，各芯片质量相互独立。随机抽检 $n = 5$ 块芯片，设合格块数为 $X$。① 写出 $X$ 的分布与值域；② 求恰好 4 块合格的概率；③ 求「至少有 1 块不合格」的概率。",
-      "answer": [
-        { "b": "① 确认三条件（固定次数 $n=5$、独立、同概率 $\\theta=0.9$）：", "text": "$X \\sim \\text{Binomial}(5, 0.9)$，值域 $R_X = \\{0, 1, 2, 3, 4, 5\\}$。" },
-        { "b": "② 套 PMF 算 $P(X = 4)$：", "text": "$$P(X = 4) = \\binom{5}{4} (0.9)^4 (0.1)^1 = 5 \\times 0.6561 \\times 0.1 = \\mathbf{0.32805}$$" },
-        { "b": "③ 至少 1 块不合格 = $X \\le 4$，用补集一秒出答案：", "text": "$$P(\\text{至少 1 块不合格}) = 1 - P(X = 5) = 1 - 0.9^5 = 1 - 0.59049 = \\mathbf{0.40951}$$" }
-      ],
-      "verify": "对比：直接算 $P(X=0)+P(X=1)+P(X=2)+P(X=3)+P(X=4)$ 要算 5 项，补集只需算 1 项！"
-    },
-    {
-      "type": "example",
-      "label": "例题 2（Week 2 课件三连经典 · 投篮建模）· Binomial vs Geometric vs 等第 2 球",
-      "stem": "一名篮球运动员在罚球线每次独立投篮命中率均为 $\\theta = 0.35$。求：① 投 10 次恰好命中 3 球的概率；② 第 10 次投篮才投中**第 1 球**的概率；③ 第 10 次投篮才投中**第 2 球**的概率。",
-      "answer": [
-        { "b": "① 固定 10 次中 3 球 → Binomial(10, 0.35)：", "text": "$$P(\\text{10 投中 3}) = \\binom{10}{3} (0.35)^3 (0.65)^7 = 120 \\times 0.35^3 \\times 0.65^7 \\approx \\mathbf{0.2522}$$" },
-        { "b": "② 第 10 球才首次命中 → 前 9 球全不中、第 10 球必中：", "text": "没有选择余地（组合数是 1），直接乘：$$P = (0.65)^9 (0.35)^1 \\approx \\mathbf{0.00725}$$" },
-        { "b": "③ 第 10 球才命中第 2 球 → **锁死最后一球 + 前 9 球中 1 球**！", "text": "千万别错写成 $\\binom{10}{2} 0.35^2 0.65^8$（那样第 10 球可能没中，早就提前投进第 2 球了！）。正确分解：**前 9 球里恰好中 1 球**（$\\binom{9}{1} 0.35^1 0.65^8$），**且第 10 球必须命中**（$\\times 0.35$）：$$P = \\binom{9}{1} (0.35)^2 (0.65)^8 = 9 \\times 0.35^2 \\times 0.65^8 \\approx \\mathbf{0.0351}$$" }
-      ],
-      "verify": "请死死记住第③问的结构：只要看到「恰好在第 $n$ 次完成第 $r$ 次成功」，立刻把**第 $n$ 次拿出来锁死为成功**，剩下的前 $n-1$ 次里用 $\\binom{n-1}{r-1}$ 安排前 $r-1$ 次成功！"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（Week 2 Tutorial · ER 2.3.16）· 有放回摸球三连问",
-      "stem": "一个罐子里有 4 个黑球和 5 个白球。每次充分摇匀后摸出 1 球、记下颜色并**放回**罐中。求：① 摸 15 次恰好看到 5 次黑球的概率；② 恰好需要 15 次才看到**第 1 个**黑球的概率；③ 恰好需要 15 次才看到**第 5 个**黑球的概率（保留组合数与幂次最简式）。",
-      "answer": [
-        { "b": "先定单次成功概率 $\\theta$（因为「放回」，每次严格独立同分布！）：", "text": "单次摸到黑球的概率 $\\theta = \\frac{4}{4+5} = \\frac{4}{9}$，白球概率 $1 - \\theta = \\frac{5}{9}$。" },
-        { "b": "三问依次套用三大模型：", "text": "- ① 15 次中恰好 5 次黑球（Binomial）：$\\mathbf{\\binom{15}{5} \\left(\\frac{4}{9}\\right)^5 \\left(\\frac{5}{9}\\right)^{10}}$；\n- ② 第 15 次才第 1 次见黑球（前 14 次全白 + 第 15 次黑）：$\\mathbf{\\left(\\frac{5}{9}\\right)^{14} \\left(\\frac{4}{9}\\right)}$；\n- ③ 第 15 次才见第 5 个黑球（前 14 次中 4 黑 + 第 15 次黑）：$\\mathbf{\\binom{14}{4} \\left(\\frac{4}{9}\\right)^5 \\left(\\frac{5}{9}\\right)^{10}}$。" },
-        { "b": "思考对比：如果题目把「放回」改成「不放回」呢？", "text": "一旦不放回，每次摸球概率改变、不再独立，① 就会变成超几何分布 $\\frac{\\binom{4}{k}\\binom{5}{n-k}}{\\binom{9}{n}}$，而且总共只有 4 个黑球，不可能摸出 5 个！" }
-      ],
-      "verify": "对比 ① 和 ③：幂次部分完全相同，只差一个系数 $\\binom{15}{5}$ vs $\\binom{14}{4}$，正好差在「第 15 次是否被锁死为黑球」！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（几何分布核心性质）· 离散无记忆性（Memoryless Property）推导",
-      "stem": "设 $Y \\in \\{1, 2, 3, \\dots\\}$ 表示独立重复抛硬币直到首次出现正面的总次数（$P(Y = k) = (1-\\theta)^{k-1}\\theta$）。① 求尾部概率 $P(Y > n)$（$n \\in \\mathbb{N}^*$）；② 证明离散无记忆性并解释其含义：$$P(Y > n + m \\mid Y > n) = P(Y > m)$$",
-      "answer": [
-        { "b": "① 两种方法秒算 $P(Y > n)$：", "text": "事件「$Y > n$」用人话翻译就是「**前 $n$ 次全都没出现正面（全反面）**」！由独立性一步到位：$$P(Y > n) = (1 - \\theta)^n$$（用等比级数 $\\sum_{k=n+1}^{\\infty} (1-\\theta)^{k-1}\\theta = \\frac{(1-\\theta)^n \\theta}{1-(1-\\theta)} = (1-\\theta)^n$ 结果完全一致！）" },
-        { "b": "② 证明无记忆性：", "text": "因为 $\\{Y > n + m\\} \\subseteq \\{Y > n\\}$，两者交集就是 $\\{Y > n + m\\}$：$$\\begin{aligned} P(Y > n + m \\mid Y > n) &= \\frac{P(Y > n + m)}{P(Y > n)} \\\\ &= \\frac{(1-\\theta)^{n+m}}{(1-\\theta)^n} = (1-\\theta)^m = P(Y > m) \\end{aligned}$$" },
-        { "b": "人话翻译（打破「赌徒谬误」）：", "text": "就算你已经连续抽卡失败了 50 次，只要每次概率独立不变，接下来再失败 $m$ 次的概率和刚进场的新手一模一样——**硬币和骰子根本没有记忆，绝不会「欠你一次成功」**！" }
-      ],
-      "verify": "记住超爽结论：Geometric 是**唯一**具有无记忆性的离散分布；下周的 Exponential 则是**唯一**具有无记忆性的连续分布！"
-    },
-    {
-      "type": "example",
-      "label": "例题 5（2026 春 Midterm Q2 前置建模）· 掷 4 面骰直到「1」出现两次",
-      "stem": "反复独立掷一颗均匀 4 面骰子，直到点数 `1` 累计出现**两次**游戏停止，记总投掷次数为 $X$（例如序列 `2, 4, 1, 2, 1` 对应 $X = 5$；`3, 1, 1` 对应 $X = 3$）。① 写出 $X$ 的值域 $R_X$；② 求 $P(X = k)$ 的通式（$k \\in R_X$）；③ 计算 $P(X = 2)$、$P(X = 3)$、$P(X = 4)$。",
-      "answer": [
-        { "b": "① 值域：", "text": "最少掷 2 次（`1, 1`）才能出现两次 `1`，上不封顶，故 $R_X = \\{2, 3, 4, \\dots\\}$。" },
-        { "b": "② 锁死第 $k$ 次必出 `1` + 前 $k-1$ 次里恰好出 1 次 `1`：", "text": "单次出 `1` 概率 $\\theta = 1/4$，不出 `1` 概率 $3/4$。前 $k-1$ 次里选 1 个位置放第一个 `1`（$\\binom{k-1}{1} = k - 1$ 种），其余 $k-2$ 次都不是 `1`，最后第 $k$ 次必为 `1`：$$P(X = k) = (k - 1)\\left(\\frac{1}{4}\\right)^2 \\left(\\frac{3}{4}\\right)^{k-2} = \\frac{k-1}{16}\\left(\\frac{3}{4}\\right)^{k-2} \\quad (k \\ge 2)$$" },
-        { "b": "③ 代入算前三项：", "text": "- $P(X = 2) = \\frac{1}{16} \\cdot 1 = \\mathbf{1/16}$；\n- $P(X = 3) = \\frac{2}{16} \\cdot \\frac{3}{4} = \\mathbf{3/32}$；\n- $P(X = 4) = \\frac{3}{16} \\cdot \\frac{9}{16} = \\mathbf{27/256}$。" }
-      ],
-      "verify": "下节（§3.1）我们会把这题升级成完整 Midterm 真题：赢 $X + 2$ 美元时，如何用两段独立几何分布之和一秒算出公平票价 $E[X + 2]$！"
-    },
-    {
-      "type": "pitlist",
-      "label": "Week 2 后半高频踩坑清单",
-      "title": "离散分布建模最常失分的 4 个地方",
-      "items": [
+      "type": "narrative",
+      "label": "01 · 什么是离散变量的函数变换",
+      "title": "给随机变量再套一层函数 g(X)：无非是把数轴上的砝码重新摆位",
+      "paragraphs": [
         {
-          "title": "不看题目定义，盲背 Geometric 下标导致多乘或少乘一个 $(1-\\theta)$",
-          "text": "立刻问自己一句话：「如果**第一次就成功**，我的随机变量等于 $0$ 还是等于 $1$？」——等于 $0$ 用 $(1-\\theta)^k\\theta$，等于 $1$ 用 $(1-\\theta)^{k-1}\\theta$！"
+          "text": "上一节我们学会了把原始试验结果翻译成实数随机变量 $X$，并把它的分布想象成数轴上总重 $1\\text{ kg}$ 的一排小砝码。可现实里我们经常需要对已有的数据再加工一次：比如已知掷骰点数 $Z$ 的分布，但奖金规则定的是 $W = Z^3 + 4$；或者已知某个测量误差 $X$，我们关心它的偏离平方 $U = (X - 2)^2$，甚至关心与目标值 $5$ 的绝对距离 $Z = |Y - 5|$。",
+          "glosses": []
         },
         {
-          "title": "在「第 $n$ 次获得第 $r$ 次成功」题里写 $\\binom{n}{r}$ 而非 $\\binom{n-1}{r-1}$",
-          "text": "如果写 $\\binom{n}{r}$，包含了「第 $r$ 次成功早在第 $n$ 次前就结束」的非法路径，必错！"
+          "text": "数学上，只要 $X$ 是随机变量、$g: \\mathbb{R} \\to \\mathbb{R}$ 是任意一个普通函数，复合出来的 $Y = g(X)$ 就是一个新的随机变量。怎么求 $Y$ 的分布 $p_Y(y)$？其实不需要背任何新定理，回到上一节的「反查原像」就一句话：想问「$Y$ 恰好等于某个数 $y$ 的概率是多少」，就把 $R_X$ 里**所有经过函数 $g$ 之后刚好吐出 $y$ 的旧位置 $x$** 全找出来，把它们原本挂着的砝码重量加在一起：\n$$P(Y = y) = P(g(X) = y) = \\sum_{\\{x \\in R_X : \\, g(x) = y\\}} P(X = x)$$",
+          "glosses": []
         },
         {
-          "title": "把「无放回抽样」错套进 Binomial 公式",
-          "text": "Binomial 要求每次成功概率恒定且独立；无放回抽样每次母体球数在变，除非母体大到近似独立，否则必须用组合数比率（超几何）。"
-        },
-        {
-          "title": "小样本高偏态时强行拿正态曲线去近似 Binomial",
-          "text": "用正态逼近 Binomial 需要 $np \\ge 10$ 且 $n(1-p) \\ge 10$（可在上方活画布调 $n=60, p=0.98$ 亲眼看到严重左偏失真！）。"
+          "text": "按函数 $g$ 会不会把两个不同的旧位置送进同一个新位置，所有离散变换天然分成两类：一类是风平浪静的 {{oneToOne}}（砝码原封不动搬家），另一类是期中考试最爱设陷阱的 {{manyToOne}}（多块砝码撞进同一个坐标，必须把重量叠起来）。",
+          "glosses": [
+            {
+              "key": "oneToOne",
+              "inline": "单调 / 一对一变换（One-to-One Transform）",
+              "label": "One-to-One：每个新坐标只对应唯一一个旧坐标",
+              "body": "例如 $g(z) = z^3 + 4$、$g(z) = \\sqrt{z}$（在正数上）、$g(z) = 2z - 1$。因为严格单调递增或递减，不同输入绝不会撞车。做这类题时，每个新值 $y = g(x)$ 的概率直接照抄原像的概率 $P(Y = g(x)) = P(X = x)$，相当于只改坐标标签、不改砝码重量。"
+            },
+            {
+              "key": "manyToOne",
+              "inline": "非单调折叠变换（Many-to-One / Folding）",
+              "label": "非单调折叠：多个旧坐标落进同一个新坐标",
+              "body": "例如平方 $U = (X - 2)^2$、绝对值 $Z = |Y - 5|$、余弦或取余运算。因为函数图像有「折返」，对称两侧的不同 $x$ 会被折到同一个输出 $y$ 上。求 $P(Y = y)$ 时，必须把落在同一个 $y$ 上的所有合法原像的概率用 **Additivity** 相加——最容易失分的地方在于：**折点处只有 1 个原像（绝不能乘 2）**，以及**某侧原像掉出 $R_X$ 定义域时必须舍弃**。"
+            }
+          ]
         }
       ]
     },
     {
+      "type": "example",
+      "label": "例题 1（对比热身 · ER 2.2.4 & W2 Tut 1 Ex 4）· 一对一搬家 vs 多对一折叠",
+      "title": "同时看两道短题：W = Z³ + 4（搬家）与 U = (X - 2)²（折叠合并）",
+      "stem": "① 掷一颗均匀 6 面骰子得 $Z \\in [1..6]$，定义 $W = Z^3 + 4$，求 $R_W$ 及对所有实数 $w$ 的 $p_W(w)$（并用示性函数写出紧凑形式）。\n② 设离散随机变量 $X$ 取值于 $R_X = \\{0, 1, 2, 3, 4\\}$，对应概率依次为 $0.10, 0.20, 0.30, 0.25, 0.15$。定义 $U = (X - 2)^2$，求 $R_U$ 与 $p_U(u)$。",
+      "hint1": "第 ① 问中 $z \\mapsto z^3 + 4$ 在 $[1..6]$ 上严格递增，6 个输入对应 6 个互不相同的输出。",
+      "hint2": "第 ② 问先把 $X = 0, 1, 2, 3, 4$ 逐个代进 $(X - 2)^2$ 列出对应表，圈出撞进同一个 $U$ 值的项再把概率相加。",
+      "answer": [
+        {
+          "b": "Part ①: Monotone shift $W = Z^3 + 4$ (one-to-one)",
+          "text": "Evaluating $g(z) = z^3 + 4$ at $z = 1, 2, 3, 4, 5, 6$ gives six distinct values:\n$$R_W = \\{5, 12, 31, 68, 129, 220\\}$$\nSince $g$ is strictly increasing (one-to-one), each $w \\in R_W$ has a unique preimage $z \\in [1..6]$, so $p_W(w) = 1/6$ for $w \\in R_W$, and $p_W(w) = 0$ for $w \\notin R_W$. In Prof. Grange's compact indicator notation:\n$$\\forall w \\in \\mathbb{R}, \\quad P(W = w) = \\frac{1}{6} \\sum_{n=1}^{6} I_{\\{n^3 + 4\\}}(w)$$"
+        },
+        {
+          "b": "Part ②: Non-monotone folding $U = (X - 2)^2$ (many-to-one)",
+          "text": "Map every value in $R_X$ to $U$:\n- $X = 0 \\mapsto (-2)^2 = 4$ (weight $0.10$)\n- $X = 1 \\mapsto (-1)^2 = 1$ (weight $0.20$)\n- $X = 2 \\mapsto 0^2 = 0$ (weight $0.30$)\n- $X = 3 \\mapsto 1^2 = 1$ (weight $0.25$)\n- $X = 4 \\mapsto 2^2 = 4$ (weight $0.15$)\nHence $R_U = \\{0, 1, 4\\}$. Merging colliding preimages **by Additivity**:\n- $p_U(0) = P(X = 2) = \\mathbf{0.30}$ (only one preimage!)\n- $p_U(1) = P(X = 1) + P(X = 3) = 0.20 + 0.25 = \\mathbf{0.45}$\n- $p_U(4) = P(X = 0) + P(X = 4) = 0.10 + 0.15 = \\mathbf{0.25}$\n- $p_U(u) = 0$ for all $u \\notin \\{0, 1, 4\\}$."
+        },
+        {
+          "b": "Normalization check",
+          "text": "Part ①: $6 \\times (1/6) = 1$. Part ②: $0.30 + 0.45 + 0.25 = 1.00$. Total probability mass is conserved!"
+        }
+      ],
+      "verify": "做完任何离散变换，把新 PMF 的所有概率加起来看是不是还等于 $1$——只要少算了一个原像或重复算了一次折点，总和就会立刻偏离 $1$ 报警！"
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 攻克无穷值域的绝对值折叠",
+      "title": "当原变量只有一侧边界（比如 Y ≥ 1），绝对值折叠必须切成「三段」",
+      "paragraphs": [
+        {
+          "text": "有限个数的时候，我们可以把表列出来一个个合并。但如果原随机变量 $Y$ 取遍**所有正整数** $\\mathbb{N}^* = \\{1, 2, 3, \\dots\\}$，现在定义 $Z = |Y - 5|$，你没法把无穷多个数全列成表，必须靠清晰的几何图像把所有 $m \\in R_Z$ 分类讨论清楚。",
+          "glosses": []
+        },
+        {
+          "text": "把正整数数轴 $1, 2, 3, 4, 5, 6, 7, 8, 9, 10, \\dots$ 想象成一根从 $1$ 开始向右无限延伸的纸带，我们在 $Y = 5$ 的位置把纸带**对折**。纸带左侧只有 $4$ 格（$4, 3, 2, 1$），折过来正好和右侧的 $6, 7, 8, 9$ 叠成双层；而纸带右侧从 $10$ 往后的无穷长一段，左侧根本没有数字能和它配对，所以永远只是单层！",
+          "glosses": []
+        },
+        {
+          "text": "看懂这根对折纸带，你就彻底看透了所有绝对值折叠题的三段结构：\n1. **折点（$m = 0$）**：纸带对折的折痕本身，只有唯一原像 $Y = 5$；\n2. **双层重叠区（$1 \\le m \\le 4$）**：左右两支 $5 - m$ 和 $5 + m$ 全都合法落在 $\\mathbb{N}^*$ 里，必须两项相加；\n3. **单层长尾区（$m \\ge 5$）**：左支 $5 - m \\le 0$ 已经掉出了正整数定义域 $\\mathbb{N}^*$，只剩右支 $Y = 5 + m$ 唯一合法！",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：如果原变量 Y 的值域是从 0 开始的 ℕ = {0, 1, 2, ...} 而不是正整数 $\\mathbb{N}^* = \\{1, 2, 3, \\dots\\}$，三段边界会怎么变？",
+          "a": "纸带左侧多出了 $0$ 这一格！当 $m = 5$ 时，左支 $5 - 5 = 0$ 居然也合法落在了 $\\mathbb{N}$ 内，于是双层重叠区扩大为 $m \\in \\{1, 2, 3, 4, 5\\}$，单层长尾区推迟到 $m \\ge 6$ 才开始。这正是为什么做这类题**绝不能背数字边界**，一定要先盯紧 $R_Y$ 的最小端点，再用不等式 $5 - m \\in R_Y$ 现场推出分段点！"
+        }
+      ]
+    },
+    {
+      "type": "example",
+      "label": "例题 2（DKU 2026 春 Midterm Q3 原题骨架）· 无穷离散变量的绝对值折叠 Z = |Y - 5|",
+      "title": "手把手写出满分三段式英文解答，并用级数和验证总概率仍为 1",
+      "stem": "设 $q \\in (0, 1)$，离散随机变量 $Y$ 的值域为正整数 $\\mathbb{N}^* = \\{1, 2, 3, \\dots\\}$，其概率质量函数为 $p_Y(k) = q(1 - q)^{k - 1}$（$k \\in \\mathbb{N}^*$，否则为 $0$）。定义 $Z = |Y - 5|$。① 求出 $Z$ 的值域 $R_Z$；② 对每一个 $m \\in R_Z$ 求出 $P(Z = m)$。",
+      "hint1": "解方程 $|Y - 5| = m$ 得 $Y = 5 - m$ 或 $Y = 5 + m$。先检查 $m = 0$（两解重合），再检查 $5 - m \\ge 1$ 给出 $m \\le 4$。",
+      "hint2": "代入 $p_Y(k) = q(1 - q)^{k-1}$ 时留神指数是 $k - 1$：把 $k = 5 - m$ 代入得指数 $(5 - m) - 1 = 4 - m$；把 $k = 5 + m$ 代入得指数 $4 + m$。",
+      "answer": [
+        {
+          "b": "Step 1: Determine the range $R_Z$",
+          "text": "When $Y = 5$, $Z = 0$. For any integer $m \\ge 1$, choosing $Y = 5 + m \\in \\mathbb{N}^*$ yields $Z = m$. Since $Z$ is always a nonnegative integer, the range is $R_Z = \\mathbb{N} = \\{0, 1, 2, \\dots\\}$."
+        },
+        {
+          "b": "Step 2: Split $m \\in R_Z$ into three cases according to valid preimages in $\\mathbb{N}^*$",
+          "text": "Solving $|Y - 5| = m$ gives candidate preimages $Y = 5 - m$ and $Y = 5 + m$. Note that $5 + m \\ge 5 \\in \\mathbb{N}^*$ is always valid, while $5 - m \\in \\mathbb{N}^* \\iff 5 - m \\ge 1 \\iff m \\le 4$.\n- **Case 1 ($m = 0$):** The only preimage is $Y = 5$.\n  $$P(Z = 0) = P(Y = 5) = q(1 - q)^4$$\n- **Case 2 ($1 \\le m \\le 4$):** Both $5 - m$ and $5 + m$ are distinct positive integers, so $\\{Z = m\\} = \\{Y = 5 - m\\} \\cup \\{Y = 5 + m\\}$ (disjoint). **By Additivity**:\n  $$P(Z = m) = P(Y = 5 - m) + P(Y = 5 + m) = q(1 - q)^{4 - m} + q(1 - q)^{4 + m}$$\n- **Case 3 ($m \\ge 5$):** Since $5 - m \\le 0 \\notin \\mathbb{N}^*$, the only valid preimage is $Y = 5 + m$.\n  $$P(Z = m) = P(Y = 5 + m) = q(1 - q)^{4 + m}$$"
+        },
+        {
+          "b": "Step 3: Summary formula & conservation check",
+          "text": "$$P(Z = m) = \\begin{cases} q(1-q)^4, & m = 0 \\\\ q(1-q)^{4-m} + q(1-q)^{4+m}, & m \\in \\{1, 2, 3, 4\\} \\\\ q(1-q)^{4+m}, & m \\ge 5 \\end{cases}$$\nAnd $P(Z = z) = 0$ for $z \\notin \\mathbb{N}$. Checking normalization: Case 1 picks up $Y=5$; Case 2 picks up $Y \\in \\{4,3,2,1\\}$ and $Y \\in \\{6,7,8,9\\}$; Case 3 picks up $Y \\ge 10$. Together they partition $\\mathbb{N}^*$ with zero overlap and zero omission, so $\\sum_{m=0}^{\\infty} P(Z = m) = \\sum_{k=1}^{\\infty} p_Y(k) = 1$!"
+        }
+      ],
+      "verify": "这正是 2026 春 Midterm Q3(ii) 的满分范式！你会发现最后那步「把三段映射回原集合 $\\mathbb{N}^*$ 检查不重不漏」比硬算级数和快十倍，还能瞬间抓出是否漏了 $m=0$ 或多算了 $Y=0$。"
+    },
+    {
+      "type": "narrative",
+      "label": "03 · 批改找错",
+      "title": "批改一份绝对值折叠题的期中草稿",
+      "paragraphs": [
+        {
+          "text": "下面是一位同学做 $Z = |Y - 3|$（其中 $Y \\in \\mathbb{N}^* = \\{1, 2, 3, \\dots\\}$，$P(Y = k) = 2^{-k}$）时写下的草稿，请找出其中 **3 处会让整题丢掉大半分数** 的逻辑漏洞：",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "MATH 206 · Folding Transform Draft",
+      "docMeta": "离散非单调变换 Z = |Y - 3| 草稿 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "Since $Y \\in \\{1, 2, 3, \\dots\\}$ and $Z = |Y - 3|$, the range of $Z$ is $R_Z = \\{0, 1, 2, \\dots\\}$.",
+          "okNote": "值域判定完全正确：$Y=3$ 给 $Z=0$，$Y=3+m$ 给所有正整数 $m$。"
+        },
+        {
+          "no": 2,
+          "code": "For $0 \\le m \\le 2$, $|Y - 3| = m$ gives $Y = 3 - m$ and $Y = 3 + m$, so $P(Z = m) = 2^{-(3-m)} + 2^{-(3+m)}$.",
+          "bug": {
+            "prompt": "第 2 行把 $m = 0$ 混进了 $0 \\le m \\le 2$，出了什么大事故？",
+            "opts": [
+              {
+                "text": "当 m = 0 时，3 - 0 和 3 + 0 是同一个事件 {Y = 3}！两项相加把 P(Y = 3) 重复算了两遍",
+                "ok": true,
+                "why": "精准命中！折点 $m = 0$ 必须单独拆出来写 $P(Z = 0) = P(Y = 3) = 2^{-3} = 1/8$，双支公式只对 $m \\in \\{1, 2\\}$ 成立。"
+              },
+              {
+                "text": "当 m = 2 时，3 - 2 = 1 不在 Y 的值域里",
+                "ok": false,
+                "why": "$1 \\in \\mathbb{N}^*$ 是完全合法的，真正出事故的是把 $m = 0$ 塞进了双支公式。"
+              }
+            ],
+            "fix": "Separate $m = 0$: $P(Z = 0) = 2^{-3}$; for $m \\in \\{1, 2\\}$, $P(Z = m) = 2^{-(3-m)} + 2^{-(3+m)}$.",
+            "note": "绝对值折叠的折点 $m = 0$ 永远只有 1 个原像，绝不能和 $m \\ge 1$ 合并。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "For $m = 3$, both $Y = 0$ and $Y = 6$ satisfy $|Y - 3| = 3$, so $P(Z = 3) = P(Y = 0) + P(Y = 6) = 2^0 + 2^{-6}$.",
+          "bug": {
+            "prompt": "第 3 行算出 $P(Z = 3) > 1$ 了！问题出在哪里？",
+            "opts": [
+              {
+                "text": "Y 取值于正整数 {1, 2, 3, ...}，Y = 0 根本不在值域内（P(Y = 0) = 0，不是 2⁰ = 1）！",
+                "ok": true,
+                "why": "一眼看破！不能把只对 $k \\ge 1$ 成立的公式 $2^{-k}$ 盲代进 $k = 0$。从 $m \\ge 3$ 起只剩唯一合法原像 $Y = 3 + m$。"
+              },
+              {
+                "text": "应该把 2⁰ 和 2⁻⁶ 相乘而不是相加",
+                "ok": false,
+                "why": "互斥原像本来就该相加，错在 $Y = 0$ 根本不是合法原像，其概率为 $0$。"
+              }
+            ],
+            "fix": "For all $m \\ge 3$, $3 - m \\le 0 \\notin \\mathbb{N}^*$, so the only preimage is $Y = 3 + m$, giving $P(Z = m) = 2^{-(3+m)}$.",
+            "note": "写完单支条件立刻验算 $m = 3$ 边界：$3 - 3 = 0$ 是否在 $R_Y$ 内？"
+          }
+        },
+        {
+          "no": 4,
+          "code": "Check: $P(Z = 0) = 1/8$, $P(Z = 1) = 1/4 + 1/16$, $P(Z = 2) = 1/2 + 1/32$, so total probability is $1$.",
+          "bug": {
+            "prompt": "第 4 行验算总和时直接跳了结论，漏掉了什么关键部分？",
+            "opts": [
+              {
+                "text": "漏算了无穷尾巴 m ≥ 3 的概率之和（∑_{k≥6} 2⁻ᵏ = 1/32），前三项之和只有 31/32",
+                "ok": true,
+                "why": "算得真准！$1/8 + (1/4 + 1/16) + (1/2 + 1/32) = 31/32$，加上尾巴 $m \\ge 3$ 对应的 $\\sum_{k=6}^{\\infty} 2^{-k} = 1/32$，才刚好严丝合缝等于 $1$。"
+              },
+              {
+                "text": "P(Z = 1) 应该是 1/4 + 1/8 而不是 1/4 + 1/16",
+                "ok": false,
+                "why": "$Y=2$ 概率 $1/4$，$Y=4$ 概率 $1/16$，所以 $P(Z=1)=1/4+1/16$ 是对的。"
+              }
+            ],
+            "fix": "Sum over $m=0,1,2$ gives $31/32$; adding the tail $\\sum_{m=3}^{\\infty} 2^{-(3+m)} = \\sum_{k=6}^{\\infty} 2^{-k} = 1/32$ yields total $1$.",
+            "note": "无穷离散变换验算归一化时，别忘了核对尾部级数正好补齐到 $1$。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的满分三段解答（Z = |Y - 3|）",
+      "goldCode": "Range: R_Z = {0, 1, 2, ...}.\n- Case 1 (m = 0): unique preimage Y = 3  =>  P(Z = 0) = 2^(-3) = 1/8.\n- Case 2 (m in {1, 2}): disjoint preimages Y = 3 - m and Y = 3 + m in N*.\n  By Additivity, P(Z = m) = 2^(-(3-m)) + 2^(-(3+m)).\n- Case 3 (m >= 3): 3 - m <= 0 not in N*, unique preimage Y = 3 + m.\n  Thus P(Z = m) = 2^(-(3+m)).\n- For z not in R_Z, P(Z = z) = 0."
+    },
+    {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "精准辨别四大离散模型并快速列式",
+      "label": "课后快检",
+      "title": "4 道离散函数变换与折叠快检",
       "items": [
         {
-          "q": "抛 4 次均匀硬币，设正面次数 $X \\sim \\text{Binomial}(4, 0.5)$，求 $P(X = 2)$ 与 $P(X \\ge 1)$。",
-          "a": "$P(X=2) = \\binom{4}{2}(1/2)^4 = 6/16 = \\mathbf{3/8}$；$P(X\\ge 1) = 1 - (1/2)^4 = \\mathbf{15/16}$。"
+          "q": "设 $X$ 均匀取值于 $\\{-2, -1, 0, 1, 2\\}$（各占 $1/5$），令 $Y = X^2$。求 $R_Y$ 和所有 $y \\in R_Y$ 的 $p_Y(y)$。",
+          "a": "$R_Y = \\{0, 1, 4\\}$；$p_Y(0) = P(X=0) = \\mathbf{1/5}$，$p_Y(1) = P(X=-1)+P(X=1) = \\mathbf{2/5}$，$p_Y(4) = P(X=-2)+P(X=2) = \\mathbf{2/5}$（其余为 $0$）。"
         },
         {
-          "q": "若 $X \\sim \\text{Geometric}(0.2)$ 按 ER 课本定义（首次成功前失败次数，$k \\ge 0$），求 $P(X = 0)$ 和 $P(X = 2)$。",
-          "a": "$P(X=0) = 0.8^0 \\times 0.2 = \\mathbf{0.2}$；$P(X=2) = 0.8^2 \\times 0.2 = \\mathbf{0.128}$。"
+          "q": "承上题（$X$ 均匀取值于 $\\{-2, -1, 0, 1, 2\\}$），令 $W = |X - 1|$，求 $R_W$ 与 $P(W = 1)$、$P(W = 2)$。",
+          "a": "逐点映射：$-2\\to 3, -1\\to 2, 0\\to 1, 1\\to 0, 2\\to 1$，故 $R_W = \\{0, 1, 2, 3\\}$。$P(W=1) = P(X=0)+P(X=2) = \\mathbf{2/5}$；$P(W=2) = P(X=-1) = \\mathbf{1/5}$（注意 $X=3$ 不在 $R_X$ 里！）。"
         },
         {
-          "q": "若 $Y$ 表示独立试次直到首次成功的**总试次**（每次成功概率 $0.2$），求 $P(Y = 1)$ 和 $P(Y > 3)$。",
-          "a": "$P(Y=1) = \\mathbf{0.2}$；$P(Y > 3) = P(\\text{前 3 次全失败}) = 0.8^3 = \\mathbf{0.512}$。"
+          "q": "设 $X \\in \\{1, 2, 3, \\dots\\}$ 且 $P(X = k) = 2^{-k}$，令 $V = |X - 2|$。分别求 $P(V = 0)$、$P(V = 1)$ 和 $P(V = 2)$。",
+          "a": "$V=0 \\iff X=2 \\implies \\mathbf{1/4}$；$V=1 \\iff X \\in \\{1, 3\\} \\implies 1/2 + 1/8 = \\mathbf{5/8}$；$V=2 \\iff X = 4$（$X=0$ 非法舍去）$\\implies \\mathbf{1/16}$。"
         },
         {
-          "q": "某游戏单抽中奖率 $0.1$（独立），玩家已经连抽 20 次未中。求「接下来 5 抽依然全不中」的条件概率。",
-          "a": "由无记忆性，与前面 20 次无关，直接 $= 0.9^5 = \\mathbf{0.59049}$。"
-        },
-        {
-          "q": "独立抛一枚正面概率 $1/3$ 的硬币，求「第 6 次抛掷恰好出现第 2 次正面」的概率。",
-          "a": "前 5 次中 1 正 + 第 6 次必正：$\\binom{5}{1}\\left(\\frac{1}{3}\\right)^2\\left(\\frac{2}{3}\\right)^4 = \\frac{5 \\times 16}{729} = \\mathbf{80/729}$。"
-        },
-        {
-          "q": "已知 $X \\sim \\text{Binomial}(n, p)$，那么失败次数 $Y = n - X$ 服从什么分布？",
-          "a": "$Y \\sim \\mathbf{\\text{Binomial}(n, 1 - p)}$。"
-        },
-        {
-          "q": "判断：从 10 件产品（含 3 件次品）中**不放回**随机抽 4 件，次品数 $X$ 服从 $\\text{Binomial}(4, 0.3)$ 吗？",
-          "a": "**不服从**！因为不放回导致每次抽检次品率变化、不独立，应为超几何分布 $P(X=k)=\\frac{\\binom{3}{k}\\binom{7}{4-k}}{\\binom{10}{4}}$。"
-        },
-        {
-          "q": "若 $X \\sim \\text{Binomial}(n, p)$，何时 $P(X = k)$ 的柱形图关于中心严格左右对称？",
-          "a": "当且仅当 **$p = 0.5$** 时严格左右对称（$P(X=k) = P(X=n-k)$）。"
-        },
-        {
-          "q": "用几何分布（失败次数 $X\\ge 0$）计算 $P(X \\ge m)$ 的封闭公式。",
-          "a": "至少失败 $m$ 次 $\\iff$ 前 $m$ 次全失败，故 $P(X \\ge m) = \\mathbf{(1 - \\theta)^m}$。"
-        },
-        {
-          "q": "独立掷均匀 6 面骰子，求「首次掷出 6 发生在第 4 次或之后」的概率。",
-          "a": "即前 3 次均未掷出 6，概率 $= (5/6)^3 = \\mathbf{125/216}$。"
+          "q": "若 $Z$ 均匀取 $\\{1, 2, 3, 4, 5, 6\\}$，令 $T = (-1)^Z$，求 $R_T$ 与 $p_T(t)$。",
+          "a": "奇数次幂给 $-1$（3 个点），偶数次幂给 $+1$（3 个点），故 $R_T = \\{-1, 1\\}$，$p_T(-1) = 1/2$，$p_T(1) = 1/2$，$p_T(t) = 0$（其他实数）。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 2 后半五条铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "一棵伯努利树长出四兄弟：1 次（Bernoulli）、定 $n$ 次计数（Binomial）、等第 1 次（Geometric）、等第 $r$ 次（负二项）。",
-        "Binomial 必须满足「固定 $n$、独立、恒定 $\\theta$」；不放回抽样不能直接套 Binomial。",
-        "Geometric 读题先定起点：失败次数从 $0$ 起 $(1-\\theta)^k\\theta$，总试次从 $1$ 起 $(1-\\theta)^{k-1}\\theta$。",
-        "等第 $r$ 次成功落在第 $n$ 轮：锁死最后一轮必成功，组合数是 $\\binom{n-1}{r-1}$ 不是 $\\binom{n}{r}$！",
-        "Geometric 独享离散无记忆性：尾部概率 $P(Y > n) = (1-\\theta)^n$，历史失败永不攒人品。"
+        "求离散变换 $Y = g(X)$ 的分布只需做一件事：对每个 $y \\in R_Y$ 找出所有满足 $g(x) = y$ 的合法原像 $x \\in R_X$，把原像概率相加。",
+        "严格单调变换是一对一搬家，砝码重量不变；平方/绝对值等非单调变换会发生折叠，必须按「折点 / 双支重叠区 / 单支尾巴」分清合法原像。",
+        "写完变换后的 PMF，永远把所有新概率（含无穷尾巴）合回原值域检查不重不漏、总和为 $1$；下一节（§2.3）我们进入最常用的四大经典离散分布族。"
       ]
     }
   ]

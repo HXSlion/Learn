@@ -1,5 +1,6 @@
 {
   "id": "final",
+  "afterChapter": "w7",
   "title": "CS 201 · W3–W7 数据结构与期末手写实战冲刺",
   "shortTitle": "W3–W7 期末手写冲刺",
   "subtitle": "全覆盖 W3–W7 十三节核心数据结构与算法（递归/异常/Big-O/ArrayList/链表/栈队列/BST/堆/AVL/哈希表）：8 大核心考点墙、3 组高频易混三胞胎、10 道 10 秒速判、6 道站内从零手写 Java 代码 + Rubric 批改，错题直入双轨复盘台。",
@@ -38,7 +39,7 @@
       "sec": "4.2",
       "name": "MyArrayList 2 倍扩容均摊 O(1) 与防 GC 泄漏",
       "href": "w4/4.2/index.html",
-      "code": "if (size == data.length) data = Arrays.copyOf(data, size * 2);\nfor (int i = size; i > idx; i--) data[i] = data[i - 1];\ndata[--size] = null; // 防 Loitering 泄漏",
+      "code": "if (size == data.length)\n  data = Arrays.copyOf(data, size * 2);\nfor (int i = size; i > idx; i--)\n  data[i] = data[i - 1];\ndata[--size] = null; // 防 Loitering 泄漏",
       "pit": "固定增量 `+10` 扩容退化 $O(n^2)$；右移正序覆写；删元素忘清 `null`；`List<Integer>` 调 `remove(5)` 误按索引删。",
       "sig": "插入边界 `idx > size`，删改边界 `idx >= size`；几何倍增换均摊 $O(1)$。"
     },
@@ -62,7 +63,7 @@
       "sec": "6.3",
       "name": "BST 双子删后继、二叉堆 O(n) 建堆与 AVL 四旋",
       "href": "w6/6.3/index.html",
-      "code": "// 0-based 堆: left=2i+1, right=2i+2, parent=(i-1)/2\n// AVL 右旋: x=y.left; y.left=x.right; x.right=y;\n//           updateH(y); updateH(x); // 先旧后新!",
+      "code": "// 0-based 堆: left=2i+1, right=2i+2, parent=(i-1)/2\n// AVL 右旋: x=y.left; y.left=x.right; x.right=y;\n// updateH(y); updateH(x); // 先旧根后新根!",
       "pit": "只查直接左右孩子误判 BST；堆 `siftDown` 忘判 `right < size` 或挑大孩子；AVL 旋转先更了新根高度。",
       "sig": "AVL 四型口诀「三节点排序，中间值升顶」；原地升序堆排序先 Floyd $O(n)$ 建最大堆。"
     },
@@ -70,7 +71,7 @@
       "sec": "7.1",
       "name": "哈希表防负取模、墓碑删除与 Rehash 重算",
       "href": "w7/7.1/index.html",
-      "code": "int i = (key.hashCode() & 0x7fffffff) % buckets.length;\n// 线性探测删元素放 DELETED 墓碑\n// Rehash 逐个按 newCap 重算桶下标!",
+      "code": "int i = (key.hashCode() & 0x7fffffff) % cap;\n// 线性探测删元素放 DELETED 墓碑\n// Rehash 按 newCap 逐个重算下标!",
       "pit": "用 `Math.abs(hashCode())` 在 `Integer.MIN_VALUE` 仍为负；Rehash 错用 `Arrays.copyOf`；只重写 `equals` 忘 `hashCode`。",
       "sig": "查重映射用 `HashMap`（均摊 $O(1)$），要有序/范围查询立刻换 `TreeMap`（$O(\\log n)$）。"
     }
@@ -96,7 +97,7 @@
       },
       {
         "title": "3. 循环数组队列（ArrayDeque）",
-        "code": "enqueue -> (front+size)%cap 均摊 O(1)\ndequeue -> front=(front+1)%cap O(1)\nresize  -> 按逻辑顺序展平 front=0",
+        "code": "enqueue: (front+size)%cap O(1)\ndequeue: front=(front+1)%cap\nresize:  展平并置 front = 0",
         "desc": "把连续数组弯成圆环，兼具连续内存缓存优势与两端 $O(1)$ 增删！",
         "diff": "破局：Java 做栈（LIFO）或队列（FIFO）时的官方头号推荐！"
       }
@@ -104,19 +105,19 @@
     "tree": [
       {
         "title": "1. 普通 BST（二叉搜索树）",
-        "code": "左子树全 < 根 < 右子树全\n中序遍历 -> 严格升序\n最坏（有序插入）-> O(n) 斜链表!",
+        "code": "左子树全 < 根 < 右子树全\n中序遍历 -> 严格升序\n最坏（有序插入）-> O(n) 斜链!",
         "desc": "动态维护全局左右大小序，代码最简，但没有任何防歪机制。",
         "diff": "破局：删除双孩子节点必找右子树最小（中序后继）顶替。"
       },
       {
         "title": "2. 二叉堆（Binary Heap）",
-        "code": "完全二叉树压入 0-based 数组\n父 <= 子（左右兄弟无大小序）\npeek O(1) · offer/poll O(log n) · 建堆 O(n)",
+        "code": "完全二叉树压入 0-based 数组\n父 <= 子（兄弟无大小序）\npeek O(1) · poll O(log n)",
         "desc": "只保证堆顶是全局极值，查任意值要 $O(n)$，但零指针且 Floyd 原地建堆只需 $O(n)$！",
         "diff": "破局：只关心「动态拿当前最大/最小」时完胜平衡树。"
       },
       {
         "title": "3. AVL 自平衡树",
-        "code": "|h(L) - h(R)| <= 1\nLL/RR 单旋 · LR/RL 双旋 (均为 O(1))\n查 / 插 / 删最坏严格 O(log n)!",
+        "code": "|h(L) - h(R)| <= 1\nLL/RR 单旋 · LR/RL 双旋 O(1)\n查 / 插 / 删最坏严格 O(log n)",
         "desc": "给 BST 加高度平衡约束，斐波那契下界锁死树高恒为 $O(\\log n)$，彻底免疫退化。",
         "diff": "破局：旋转后先更新旧根高度再更新新根高度；插入最多旋 1 次！"
       }
@@ -130,7 +131,7 @@
       },
       {
         "title": "2. TreeMap<K, V>",
-        "code": "get/put/remove -> 最坏 O(log n)\n按 Key 有序 · 支持 subMap([lo,hi])\nKey 须实现 Comparable/Comparator",
+        "code": "get/put/remove -> O(log n)\n按 Key 有序 · 支持 subMap\nKey 须实现 Comparable",
         "desc": "底层自平衡搜索树（红黑树），天然有序且支持前驱后继与区间范围查询。",
         "diff": "破局：需求只要出现「排序输出 / 区间查询 / 找最接近的键」立刻选它！"
       },

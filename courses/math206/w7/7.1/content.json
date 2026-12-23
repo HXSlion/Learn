@@ -1,177 +1,207 @@
 {
   "meta": {
-    "title": "贝叶斯范式：先验分布、似然更新与后验密度",
-    "titleEn": "Bayesian Paradigm, Priors, Likelihood, Posterior & MAP",
-    "minutes": 95,
-    "dek": "对齐 Week 7 前半讲（ER Ch 7）与 Final 真题：从频率学派跨入贝叶斯学派——把未知参数 θ 升级为随机变量 Θ，吃透「后验 ∝ 似然 × 先验」更新律、Beta-Binomial 共轭民调更新、最大后验估计 MAP 与 MLE 的精妙关系，以及离散贝叶斯推理。"
+    "layout": "open",
+    "title": "贝叶斯推断：先验分布、似然更新、后验密度与 MAP",
+    "titleEn": "Bayesian Inference: Priors, Likelihood, Posterior Density & MAP",
+    "minutes": 28,
+    "drills": 4,
+    "dek": "承接 §5.1–§6.2 频率学派并实现范式跃迁：把未知参数 θ 升级为随机变量 Θ，用「后验 ∝ 似然 × 先验」动态更新信念；吃透最大后验估计 MAP（无需算分母积分！）、Beta-Binomial 民调更新、均匀先验下 MAP = MLE，以及离散贝叶斯序贯更新。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "频率学派把未知参数 $\\theta$ 当成写死的常数；**贝叶斯学派把参数升级为随机变量 $\\Theta$**——先写下你看到数据前的信念（**先验密度 $f_\\Theta(\\theta)$**），再乘上数据证据（**似然 $L(\\theta \\mid s)$**），重新归一化就得到更新后的信念（**后验密度 $\\Pi_\\Theta(\\theta)$**）：**后验 $\\propto$ 似然 $\\times$ 先验**！"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "清晰对比**频率学派（Frequentist）**与**贝叶斯学派（Bayesian）**对待未知参数的根本差异",
-        "熟练套用连续型贝叶斯更新公式 $\\Pi_\\Theta(\\theta) \\propto L(\\theta \\mid s) f_\\Theta(\\theta)$，直接识别 Beta 族后验分布（无需死算难积的分母归一化常数！）",
-        "熟练求出 **最大后验估计 $\\hat\\theta_{\\text{MAP}}$**（后验众数）与 **后验均值 $E[\\Theta \\mid \\text{data}]$**，并证明无信息均匀先验下 **MAP 严格退化为 MLE**",
-        "解决 Week 7 课件民调更新（$6\\theta(1-\\theta)$ 先验 + $n=100, k=65$）与 2025 秋 Final Q5 腐败评委离散贝叶斯更新"
+      "type": "narrative",
+      "label": "01 · 如果新硬币只抛了 3 次全出正面，MLE 报 100%——你真的信吗？",
+      "title": "频率学派把参数当写死的常数，贝叶斯学派把参数升级为可以随证据更新的随机变量 Θ",
+      "paragraphs": [
+        {
+          "text": "想象一下：你从银行刚换来一枚崭新的硬币，随手抛了 3 次，凑巧 3 次全是正面。如果死板套用 §5.2 的极大似然估计（MLE），它会一本正经地向你宣布：$\\hat\\theta_{\\text{MLE}} = 3 / 3 = \\mathbf{100\\%}$——意思是「这枚硬币以后永远只会出正面，绝不可能出反面」！",
+          "glosses": []
+        },
+        {
+          "text": "你心里肯定直摇头：哪怕连出 3 次正面，我也知道造币厂出来的硬币正面概率大概率在 $0.5$ 附近，顶多稍微有点偏心，绝不至于变成 100%！为什么人类比纯 MLE 聪明？因为在我们看到那 3 次抛掷结果之前，脑子里就已经带着一份合理的**先验信念（Prior Belief）**。",
+          "glosses": []
+        },
+        {
+          "text": "第 7 周的前半讲，我们正式迈入现代统计学的另一大半壁江山——**贝叶斯推断（Bayesian Inference）**。它做了一步极具胆魄的哲学升级：不再把未知参数 $\\theta$ 当作冷冰冰的固定常数，而是把它提升成一个**随机变量 $\\Theta$**，用概率密度函数来表达我们对它取值的不确定性：\n- 看到数据之前，你的初始信念写成 {{prior}}；\n- 数据 $x = (x_1, \\dots, x_n)$ 到手后，用条件概率写出数据证据——还是熟悉的老朋友**似然函数 $L(\\theta \\mid x) = P(\\text{data} \\mid \\Theta = \\theta)$**；\n- 把先验和似然相乘，再除以总面积重新归一化，就得到看到数据之后更新完的新信念——{{posterior}}！",
+          "glosses": [
+            {
+              "key": "prior",
+              "inline": "先验密度 f_Θ(θ)（Prior Density）",
+              "label": "在观测任何数据之前，对未知参数 Θ 的初始概率分布",
+              "body": "例如在选举民调里，如果认为候选人支持率不太可能是极端的 $0\\%$ 或 $100\\%$、最可能在 $50\\%$ 附近，可以选用拱形先验 $f_\\Theta(\\theta) = 6\\theta(1 - \\theta) I_{[0, 1]}(\\theta)$；如果对支持率一无所知，则选用平坦的均匀先验 $f_\\Theta(\\theta) = I_{[0, 1]}(\\theta)$。"
+            },
+            {
+              "key": "posterior",
+              "inline": "后验密度 Π_Θ(θ)（Posterior Density）",
+              "label": "结合观测数据后更新得到的条件密度：后验 ∝ 似然 × 先验",
+              "body": "按 Week 7 Slides 2 的连续贝叶斯推导：把联合概率 $P(\\text{data}, \\Theta \\in [\\theta, \\theta + d\\theta])$ 用乘法公式正反各写一遍，立刻得到 $\\Pi_\\Theta(\\theta) = \\frac{L(\\theta \\mid x) f_\\Theta(\\theta)}{\\int_\\Omega L(v \\mid x) f_\\Theta(v)\\,dv}$。数据少时，先验温柔地拉住后验防过拟合；数据量极大时，似然的高次幂主导一切，最终由数据自己说话！"
+            }
+          ]
+        }
       ]
     },
     {
-      "type": "why",
-      "label": "为什么我们需要贝叶斯统计",
-      "title": "当你只抛了 3 次硬币全出正面，MLE 说正面概率是 100%——但你真的信吗？",
-      "text": "如果一枚崭新的硬币抛了 3 次全是正面，Week 5 的 MLE 会机械地告诉你：$\\hat\\theta_{\\text{MLE}} = 3/3 = 100\\%$（这枚硬币两面都是正面！）。\n\n人类为什么绝不会这么想？因为你脑子里自带**先验信念（Prior）**：造币厂出来的硬币，正面概率大概率在 $0.5$ 附近，绝不会轻易是 $0$ 或 $1$！\n\n贝叶斯统计把这份合理先验数学化为概率密度 $f_\\Theta(\\theta)$（比如山峰在 $0.5$、两端归零的 $6\\theta(1-\\theta)I_{[0,1]}(\\theta)$）。每来一批新数据，就用似然去乘以先验：**数据少时，先验温柔地拉住估计不跑偏；数据海量时，似然的幂次碾压先验，最终数据自己说话！**",
-      "sub": "这也是现代机器学习里 L2 正则化（岭回归）与贝叶斯优化的真正数学来源！"
-    },
-    {
-      "type": "formula",
-      "label": "贝叶斯推断核心律（ER §7.1–7.2 · W7 Slides 2）",
-      "title": "后验密度更新公式、最大后验估计（MAP）与 Beta 族共轭",
-      "latex": "\\begin{gathered} \\Pi_\\Theta(\\theta) = \\frac{L(\\theta \\mid x)\\,f_\\Theta(\\theta)}{\\int_{\\Omega} L(v \\mid x)\\,f_\\Theta(v)\\,dv} \\\\ \\Pi_\\Theta(\\theta) \\propto L(\\theta \\mid x)\\,f_\\Theta(\\theta) \\\\ \\hat\\theta_{\\text{MAP}} = \\arg\\max_{\\theta \\in \\Omega} \\big[\\ln L(\\theta \\mid x) + \\ln f_\\Theta(\\theta)\\big] \\end{gathered}",
-      "latex2": "\\begin{gathered} \\text{Beta}(\\alpha, \\beta) \\text{ 密度：} f(\\theta) \\propto \\theta^{\\alpha-1}(1-\\theta)^{\\beta-1} I_{[0,1]}(\\theta) \\\\ \\text{观测 } n \\text{ 次中 } k \\text{ 次成功} \\implies \\text{后验 } \\text{Beta}(\\alpha+k, \\; \\beta+n-k) \\\\ \\text{众数 } \\hat\\theta_{\\text{MAP}} = \\frac{\\alpha+k-1}{\\alpha+\\beta+n-2}, \\qquad \\text{后验均值 } E[\\Theta\\mid x] = \\frac{\\alpha+k}{\\alpha+\\beta+n} \\end{gathered}",
-      "text": "一般地，$\\text{Beta}(\\alpha, \\beta)$ 分布的均值恒为 $\\frac{\\alpha}{\\alpha + \\beta}$。最省心的秘密：**求 $\\hat\\theta_{\\text{MAP}}$ 时根本不需要算出那个可怕的分母积分！** 因为分母只依赖数据、不含 $\\theta$，是纯正数常量，最大化 $\\Pi_\\Theta(\\theta)$ 100% 等价于最大化分子 $L(\\theta\\mid x)f_\\Theta(\\theta)$！",
-      "warn": "两大高频失分点：① **别把 Beta 分布的参数 $(\\alpha, \\beta)$ 和指数 $(\\alpha-1, \\beta-1)$ 错差 1！** 例如先验 $6\\theta^1(1-\\theta)^1$ 对应 $\\alpha-1=1, \\beta-1=1$，即 $\\text{Beta}(2, 2)$（不是 $\\text{Beta}(1, 1)$！）；② 算 MAP 众数公式 $\\frac{a}{a+b}$ 对应的是形如 $\\theta^a(1-\\theta)^b$ 的**幂次 $a, b$**，直接对 $\\ln\\Pi(\\theta)$ 求导最稳、永不错差 1！",
-      "memory": {
-        "tag": "贝叶斯更新与 MAP 估计",
-        "prompt": "写出连续型贝叶斯后验密度 $\\Pi_\\Theta(\\theta)$ 与最大后验估计 $\\hat\\theta_{\\text{MAP}}$ 的关系；若先验为 $[0,1]$ 上均匀分布，MAP 与 MLE 有什么关系？",
-        "answer": "$\\Pi_\\Theta(\\theta)\\propto L(\\theta\\mid x)f_\\Theta(\\theta)$，$\\hat\\theta_{\\text{MAP}}=\\arg\\max_\\theta [\\ln L(\\theta)+\\ln f_\\Theta(\\theta)]$；若先验为 $\\text{Unif}[0,1]$（$f_\\Theta(\\theta)=1$ 为常数），$\\ln f_\\Theta(\\theta)=0$，故 **$\\hat\\theta_{\\text{MAP}}$ 与 $\\hat\\theta_{\\text{MLE}}$ 完全重合**！",
-        "warn": "算 MAP 时直接对 $\\ln(\\theta^a(1-\\theta)^b)$ 求导得 $a/(a+b)$，无需算分母积分"
-      }
+      "type": "narrative",
+      "label": "02 · 最大后验估计（MAP）与省掉分母积分的秘密",
+      "title": "怎么从一条后验密度曲线里提炼出一个点估计？记住：求 MAP 绝不用算分母积分！",
+      "paragraphs": [
+        {
+          "text": "更新出整条后验密度曲线 $\\Pi_\\Theta(\\theta)$ 之后，如果我们仍需要给出一个具体的单点估计值，最常用的有两个选择：\n1. **最大后验估计（Maximum A Posteriori, MAP）** $\\hat\\theta_{\\text{MAP}}$：找到让后验密度 $\\Pi_\\Theta(\\theta)$ 爬到**最高峰（众数 Mode）**的那个 $\\theta$；\n2. **后验均值（Posterior Mean）** $E[\\Theta \\mid \\text{data}] = \\int \\theta\\,\\Pi_\\Theta(\\theta)\\,d\\theta$：找到后验曲线的质心。",
+          "glosses": []
+        },
+        {
+          "text": "请把下面这条省时间神规律刻进脑子里：**计算 $\\hat\\theta_{\\text{MAP}}$ 时，绝对不需要去算分母上那个可怕的归一化积分 $\\int L(v \\mid x) f_\\Theta(v)\\,dv$！** 为什么？因为积分变量 $v$ 已经被积掉了，整个分母只是一个与 $\\theta$ 无关的正数常数！最大化 $\\Pi_\\Theta(\\theta)$ 100% 等价于最大化分子 $L(\\theta \\mid x) f_\\Theta(\\theta)$，取对数后也就是：\n$$\\hat\\theta_{\\text{MAP}} = \\arg\\max_{\\theta \\in \\Omega} \\big[\\ln L(\\theta \\mid x) + \\ln f_\\Theta(\\theta)\\big]$$\n盯着这个式子看 3 秒，你会瞬间发现一个极美的特例：如果采用**无信息均匀先验** $f_\\Theta(\\theta) = 1$（常数），$\\ln f_\\Theta(\\theta) = 0$，于是 **$\\hat\\theta_{\\text{MAP}}$ 与 $\\hat\\theta_{\\text{MLE}}$ 严格重合！**",
+          "glosses": []
+        },
+        {
+          "text": "顺便补充一个你在进阶统计与机器学习里会常听到的标准术语（W7 课件直接按幂次算，未强制记名字）：形如 $f(\\theta) \\propto \\theta^{\\alpha - 1}(1 - \\theta)^{\\beta - 1} I_{[0, 1]}(\\theta)$ 的分布家族叫做 **Beta($\\alpha, \\beta$) 分布**（其理论均值恒为 $\\frac{\\alpha}{\\alpha + \\beta}$）。它与二项似然 $\\theta^k (1 - \\theta)^{n - k}$ 是一对天生绝配（**共轭先验 Conjugate Prior**）：相乘后只需把观测到的成功数 $k$ 和失败数 $n - k$ 直接加到幂次上，后验依然稳稳留在 Beta 家族里！",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：如果我在某个可能发生的参数区间上把先验密度设为严格 0，收集一百万条数据能把它救回来吗？",
+          "a": "救不回来！因为后验密度是**乘积** $L(\\theta \\mid x) \\cdot f_\\Theta(\\theta)$——哪怕似然 $L(\\theta)$ 是一百亿，乘以 $0$ 依然严格等于 $0$！统计学里把这叫做 **Cromwell 法则**：除非某参数值在逻辑上绝对不可能，否则永远不要给它赋严格为 $0$ 的先验概率，给证据留一扇改判的门！"
+        }
+      ]
     },
     {
       "type": "table",
-      "label": "两大统计哲学终极对照",
-      "title": "频率学派（Week 5–6）vs 贝叶斯学派（Week 7）",
+      "label": "两大统计范式全景对照",
+      "title": "频率学派（第 5–6 周）vs 贝叶斯学派（第 7 周）",
       "head": ["对比维度", "频率学派（Frequentist）", "贝叶斯学派（Bayesian）"],
       "rows": [
-        ["未知参数 $\\theta$ 的本质", "**固定的未知常数**（不能谈 $P(\\theta > 0.5)$）", "**随机变量 $\\Theta$**（用概率分布刻画认知不确定性）"],
-        ["先验知识", "不引入先验分布，纯靠当前观测数据", "显式赋予先验密度 $f_\\Theta(\\theta)$，随数据动态更新"],
-        ["经典点估计", "极大似然估计 **MLE**：最大化 $L(\\theta\\mid x)$", "**MAP**（后验众数）或 **后验均值** $E[\\Theta\\mid x]$"],
-        ["区间解释", "95% **置信区间**：重复抽样套圈覆盖率 95%", "95% **可信区间（Credible Interval）**：真有 $P(\\Theta\\in[a,b]\\mid x)=0.95$！"],
-        ["大样本极限", "当 $n \\to \\infty$ 时，只要先验不在真值处为 $0$，**两学派的估计会收敛到同一个真值**！", "数据越多，似然主导后验，先验影响自动淡出"]
+        ["未知参数本质", "**固定的未知常数 $\\theta$**（不能谈 $P(\\theta > 0.5)$）", "**随机变量 $\\Theta$**（用先验/后验分布刻画认知不确定性）"],
+        ["是否用先验", "不引入先验分布，只依赖当前观测数据", "显式写出先验密度 $f_\\Theta(\\theta)$，随新数据持续更新"],
+        ["核心点估计", "**MLE**：$\\arg\\max \\ln L(\\theta \\mid x)$", "**MAP**：$\\arg\\max [\\ln L(\\theta \\mid x) + \\ln f_\\Theta(\\theta)]$，或后验均值"],
+        ["区间解读", "95% **置信区间**：重复抽样下随机套圈的覆盖率", "95% **可信区间（Credible Interval）**：真可说 $P(\\Theta \\in [a,b]\\mid x)=0.95$"],
+        ["大数据表现", "随着 $n \\to \\infty$，MLE 依概率收敛到真参数 $\\theta$", "只要先验在真值附近非零，数据越多似然越主导后验，MAP 与后验均值同样收敛到同一真值"]
       ]
     },
     {
-      "type": "example",
-      "label": "例题 1（Week 7 Slides 2 课堂核心案例）· 民调先验 $6\\theta(1-\\theta)$ 的后验更新与 MAP",
-      "stem": "某次选举前，你对候选人 R 的真实支持率 $\\Theta \\in [0, 1]$ 设定先验密度 $f_\\Theta(\\theta) = \\alpha\\theta(1-\\theta)I_{[0, 1]}(\\theta)$（认为极端 0% 或 100% 不太可能，最可能在 50% 附近）。① 求归一化常数 $\\alpha$；② 随机独立调查 $n = 100$ 名选民，其中 $k = 65$ 人支持 R，写出后验密度 $\\Pi_\\Theta(\\theta)$ 的比例形式；③ 求最大后验估计 $\\hat\\theta_{\\text{MAP}}$ 与后验均值，并与 $\\hat\\theta_{\\text{MLE}}$ 比较。",
-      "answer": [
-        { "b": "① 归一化定出先验常数 $\\alpha$：", "text": "$$1 = \\alpha \\int_0^1 (\\theta - \\theta^2)\\,d\\theta = \\alpha\\left(\\frac{1}{2} - \\frac{1}{3}\\right) = \\frac{\\alpha}{6} \\implies \\alpha = \\mathbf{6}$$ 即先验为 $f_\\Theta(\\theta) = 6\\theta(1-\\theta)I_{[0,1]}(\\theta)$（即 $\\text{Beta}(2, 2)$）。" },
-        { "b": "② 似然 $\\times$ 先验，一秒拼出后验指数！", "text": "给定 $\\Theta = \\theta$，观测到 $n=100$ 人中 $k=65$ 人支持的似然 $L(\\theta) \\propto \\theta^{65}(1-\\theta)^{35}$。乘上先验 $\\theta^1(1-\\theta)^1$：$$\\Pi_\\Theta(\\theta) = A \\, \\theta^{65+1}(1-\\theta)^{35+1} I_{[0,1]}(\\theta) = A \\, \\theta^{66}(1-\\theta)^{36} I_{[0,1]}(\\theta)$$ 立刻认出它是 **$\\text{Beta}(67, 37)$**！（共轭奇迹：先验和后验长得一模一样，只需把成功/失败次数直接加到幂次上！）" },
-        { "b": "③ 求 $\\hat\\theta_{\\text{MAP}}$ 与后验均值，对比 MLE：", "text": "对 $\\ln \\Pi_\\Theta(\\theta) = \\text{const} + 66\\ln\\theta + 36\\ln(1-\\theta)$ 求导令 0：$$\\frac{66}{\\theta} - \\frac{36}{1-\\theta} = 0 \\implies \\hat\\theta_{\\text{MAP}} = \\frac{66}{66 + 36} = \\frac{66}{102} = \\mathbf{\\frac{11}{17}} \\approx 0.6471$$\n而 $\\hat\\theta_{\\text{MLE}} = 65/100 = 0.6500$，后验均值 $E[\\Theta\\mid x] = \\frac{67}{67+37} = \\frac{67}{104} \\approx 0.6442$。\n洞察：因为先验相当于提前塞了「1 次假想支持 + 1 次假想反对」，所以 MAP 被温柔地往中心 $0.5$ 拉回了一丁点（从 $0.6500$ 拉到 $0.6471$）！" }
-      ],
-      "verify": "这就是先验的「伪计数（Pseudo-count）」直觉：$\\text{Beta}(\\alpha, \\beta)$ 先验等价于还没做实验前，脑子里先预存了 $\\alpha - 1$ 次成功与 $\\beta - 1$ 次失败的先验经验！"
+      "type": "formula",
+      "label": "核心公式 · 连续贝叶斯更新律与 Beta 幂次快捷式（ER §7.1–7.2 · W7 Slides 2）",
+      "title": "后验密度、MAP 方程与幂次形式 θᵃ(1−θ)ᵇ 的众数/均值",
+      "latex": "\\begin{gathered} \\Pi_\\Theta(\\theta) = \\frac{L(\\theta \\mid x)\\,f_\\Theta(\\theta)}{\\int_{\\Omega} L(v \\mid x)\\,f_\\Theta(v)\\,dv} \\\\ \\Pi_\\Theta(\\theta) \\propto L(\\theta \\mid x)\\,f_\\Theta(\\theta) \\\\ \\hat\\theta_{\\text{MAP}} = \\arg\\max_{\\theta \\in \\Omega} \\big[\\ln L(\\theta \\mid x) + \\ln f_\\Theta(\\theta)\\big] \\end{gathered}",
+      "latex2": "\\text{若 } \\Pi_\\Theta(\\theta) \\propto \\theta^a (1 - \\theta)^b I_{[0,1]}(\\theta) \\; (a, b > 0): \\quad \\hat\\theta_{\\text{MAP}} = \\frac{a}{a + b}, \\; E[\\Theta \\mid x] = \\frac{a + 1}{a + b + 2}",
+      "warn": "考场两大高频失分点：① **切勿混淆 MAP（峰值众数）和后验均值（质心）**！对 $\\theta^a(1-\\theta)^b$，对数求导立得众数 $\\frac{a}{a+b}$，而作为 $\\text{Beta}(a+1, b+1)$ 分布其均值是 $\\frac{a+1}{a+b+2}$；② **绝对不要浪费时间手算分母归一化常数**，直接写 $\\Pi_\\Theta(\\theta) = A \\cdot \\theta^a(1-\\theta)^b$ 再对数求导即可！",
+      "memory": {
+        "tag": "贝叶斯更新与 MAP 快捷推导",
+        "prompt": "写出后验密度与先验/似然的比例关系；若后验满足 $\\Pi_\\Theta(\\theta) \\propto \\theta^a(1-\\theta)^b I_{[0,1]}(\\theta)$，写出 $\\hat\\theta_{\\text{MAP}}$ 与后验均值；均匀先验下 MAP 与 MLE 有何关系？",
+        "answer": "$\\Pi_\\Theta(\\theta) \\propto L(\\theta\\mid x)f_\\Theta(\\theta)$；$\\hat\\theta_{\\text{MAP}} = \\frac{a}{a+b}$，后验均值 $= \\frac{a+1}{a+b+2}$；均匀先验 $f_\\Theta(\\theta)=1$ 下 MAP 与 MLE 完全重合",
+        "warn": "求 MAP 直接对分子取对数求导，绝不需要先算分母积分"
+      }
     },
     {
       "type": "example",
-      "label": "例题 2（Week 7 Slides 2 Ex 2）· 无信息均匀先验下 MAP = MLE 与 Laplace 平滑",
-      "stem": "承上题（$n$ 次独立 Bernoulli 观测到 $k$ 次成功），若你对 $\\Theta$ 一无所知，改用无信息均匀先验 $f_\\Theta(\\theta) = I_{[0, 1]}(\\theta)$（即 $\\text{Beta}(1, 1)$）。① 写出后验密度与 $\\hat\\theta_{\\text{MAP}}$，证明它等于 $\\hat\\theta_{\\text{MLE}}$；② 写出后验均值（Laplace 继承法则），看看只抛 3 次全正时它给出什么答案！",
+      "label": "例题 1（W7 Slides 2 课堂核心案例）· 民调先验 6θ(1−θ) 的后验更新与 MAP",
+      "stem": "选举前，你对候选人支持率 $\\Theta \\in [0, 1]$ 赋予先验密度 $f_\\Theta(\\theta) = \\alpha\\theta(1 - \\theta) I_{[0, 1]}(\\theta)$。① 求归一化常数 $\\alpha$；② 随机独立调查 $n = 100$ 名选民，其中 $k = 65$ 人表示支持，写出后验密度 $\\Pi_\\Theta(\\theta)$ 的比例形式；③ 求最大后验估计 $\\hat\\theta_{\\text{MAP}}$ 与后验均值，并与 $\\hat\\theta_{\\text{MLE}}$ 比较。",
       "answer": [
-        { "b": "① 后验密度与 MAP：", "text": "$$\\Pi_\\Theta(\\theta) \\propto \\theta^k (1-\\theta)^{n-k} \\cdot 1 = \\theta^k(1-\\theta)^{n-k} I_{[0,1]}(\\theta)$$ 这是 $\\text{Beta}(k+1, n-k+1)$。求导令 $\\frac{k}{\\theta} - \\frac{n-k}{1-\\theta} = 0$，得：$$\\hat\\theta_{\\text{MAP}} = \\mathbf{\\frac{k}{n}} = \\hat\\theta_{\\text{MLE}}$$ 均匀先验下 $f_\\Theta(\\theta) = 1$ 不偏袒任何值，MAP 与 MLE 完全一致！" },
-        { "b": "② 后验均值（大名鼎鼎的 Laplace Rule of Succession）：", "text": "对 $\\text{Beta}(k+1, n-k+1)$，后验均值为：$$E[\\Theta \\mid \\text{data}] = \\mathbf{\\frac{k + 1}{n + 2}}$$" },
-        { "b": "③ 代入「抛 3 次全出正面（$n=3, k=3$）」感受优雅之处：", "text": "MLE 激进地预测下一次正面概率 $3/3 = 100\\%$；而贝叶斯后验均值给出 $\\frac{3+1}{3+2} = \\mathbf{4/5 = 80\\%}$——既尊重了眼前 3 连正的强证据，又为反面保留了合理的可能性！" }
+        {
+          "b": "① 由概率密度总面积为 1 定出先验常数 $\\alpha$：",
+          "text": "$$1 = \\alpha \\int_0^1 (\\theta - \\theta^2)\\,d\\theta = \\alpha\\left(\\frac{1}{2} - \\frac{1}{3}\\right) = \\frac{\\alpha}{6} \\implies \\alpha = \\mathbf{6}$$\n即先验为 $f_\\Theta(\\theta) = 6\\theta(1 - \\theta) I_{[0, 1]}(\\theta)$（也就是 $\\text{Beta}(2, 2)$ 拱形分布，峰值在 $0.5$，两端归零）。"
+        },
+        {
+          "b": "② 似然 $\\times$ 先验，同底幂次直接相加：",
+          "text": "给定 $\\Theta = \\theta$，观测到 $n = 100$ 人中 $k = 65$ 人支持的似然正比于 $\\theta^{65}(1 - \\theta)^{35}$。乘上先验 $\\theta^1(1 - \\theta)^1$：$$\\Pi_\\Theta(\\theta) = A \\, \\theta^{65 + 1}(1 - \\theta)^{35 + 1} I_{[0, 1]}(\\theta) = A \\, \\theta^{66}(1 - \\theta)^{36} I_{[0, 1]}(\\theta)$$\n（其中 $A > 0$ 为归一化常数，识别为 $\\text{Beta}(67, 37)$ 分布。）"
+        },
+        {
+          "b": "③ 取对数求导得 $\\hat\\theta_{\\text{MAP}}$，并与 MLE、后验均值对比：",
+          "text": "对 $\\ln \\Pi_\\Theta(\\theta) = \\ln A + 66\\ln\\theta + 36\\ln(1 - \\theta)$ 求导令 $0$：$$\\frac{66}{\\theta} - \\frac{36}{1 - \\theta} = 0 \\implies 66(1 - \\theta) = 36\\theta \\implies \\hat\\theta_{\\text{MAP}} = \\frac{66}{102} = \\mathbf{\\frac{11}{17}} \\approx 0.6471$$\n验二阶导 $-66/\\theta^2 - 36/(1-\\theta)^2 < 0$，确为唯一全局极大！\n对比三者：$\\hat\\theta_{\\text{MLE}} = 65/100 = 0.6500$，$\\hat\\theta_{\\text{MAP}} = 66/102 \\approx 0.6471$，后验均值 $= \\frac{66+1}{102+2} = \\frac{67}{104} \\approx 0.6442$。先验相当于提前塞进「1 张假想赞成票 + 1 张假想反对票」，所以把估计从 $0.650$ 温柔地向 $0.5$ 略拉回一点点！"
+        }
       ],
-      "verify": "这正是自然语言处理（NLP）和朴素贝叶斯垃圾邮件分类里著名的「加一平滑（Laplace Smoothing）」公式！"
+      "verify": "想象如果样本量只有 $n = 3, k = 3$（抛 3 次全正面）：这个先验就会给出 $\\hat\\theta_{\\text{MAP}} = \\frac{3+1}{3+2} = 0.80$（而不是激进的 $100\\%$），完美解决了开头的问题！"
     },
     {
       "type": "example",
-      "label": "例题 3（DKU 2025 秋 Final Q5 原味）· 腐败评委选秀的离散贝叶斯更新",
-      "stem": "某选秀节目共有 20% 的选手向评委行贿（记事件 $B$，$P(B)=0.2$）。行贿选手每一轮必定晋级得分（概率 $1$）；未行贿选手每一轮独立以概率 $\\mu = 0.5$ 晋级得分。① 第一轮结束后，得知某选手拿到了 1 分（事件 $G_1$），求他曾经行贿的后验概率 $P(B \\mid G_1)$；② 假如节目有两轮，随机抽一名选手，求他两轮**全部晋级（至少得 2 分）**的概率。",
+      "label": "例题 2（W7 Slides 2 Ex 2）· 均匀先验下的 MAP = MLE 与 Laplace 加一平滑",
+      "stem": "承上题（$n$ 次独立试验观测到 $k$ 次成功），若事前对 $\\Theta$ 毫无偏好，选用均匀先验 $f_\\Theta(\\theta) = I_{[0, 1]}(\\theta)$。① 推导 $\\hat\\theta_{\\text{MAP}}$ 并说明它与 $\\hat\\theta_{\\text{MLE}}$ 的关系；② 写出后验均值公式，并计算「抛 3 次全出正面」时的后验均值。",
       "answer": [
-        { "b": "① 第一轮后的离散贝叶斯更新：", "text": "已知先验 $P(B) = 0.2, P(B^c) = 0.8$，似然 $P(G_1 \\mid B) = 1, P(G_1 \\mid B^c) = 0.5$。由全概率与 Bayes：$$\\begin{aligned} P(B \\mid G_1) &= \\frac{P(G_1 \\mid B)P(B)}{P(G_1 \\mid B)P(B) + P(G_1 \\mid B^c)P(B^c)} \\\\ &= \\frac{1 \\times 0.2}{1 \\times 0.2 + 0.5 \\times 0.8} = \\frac{0.2}{0.6} = \\mathbf{\\frac{1}{3}} \\end{aligned}$$" },
-        { "b": "② 全概率求两轮全晋级（得 2 分）的概率：", "text": "行贿者两轮全过概率 $1^2 = 1$；未行贿者两轮独立全过概率 $0.5^2 = 0.25$。故：$$P(\\text{得 2 分}) = 0.2 \\times 1 + 0.8 \\times 0.25 = 0.2 + 0.2 = \\mathbf{0.4 = \\frac{2}{5}}$$" },
-        { "b": "贝叶斯动态迭代之美（如果再追问第二轮后呢？）：", "text": "如果该选手第二轮又晋级了，直接把第一轮的后验 $1/3$ 当作第二轮的新先验！算得 $P(B \\mid G_1 \\cap G_2) = \\frac{1\\cdot(1/3)}{1\\cdot(1/3) + 0.5\\cdot(2/3)} = \\mathbf{1/2}$——**昨天的后验，就是今天的先验**！" }
+        {
+          "b": "① 后验密度与 MAP：",
+          "text": "$$\\Pi_\\Theta(\\theta) \\propto \\theta^k(1 - \\theta)^{n - k} \\cdot 1 = \\theta^k(1 - \\theta)^{n - k} I_{[0, 1]}(\\theta)$$\n求导令 $\\frac{k}{\\theta} - \\frac{n - k}{1 - \\theta} = 0$，解得 $\\hat\\theta_{\\text{MAP}} = \\mathbf{\\frac{k}{n}} = \\hat\\theta_{\\text{MLE}}$。均匀先验不对任何数值加权，因此 MAP 严格退化为 MLE！"
+        },
+        {
+          "b": "② 后验均值（Laplace 继承法则 / 加一平滑）：",
+          "text": "该后验对应 $a = k, b = n - k$（即 $\\text{Beta}(k + 1, n - k + 1)$），故后验均值为：$$E[\\Theta \\mid \\text{data}] = \\mathbf{\\frac{k + 1}{n + 2}}$$\n代入「抛 3 次全出正面（$n = 3, k = 3$）」，后验均值给出 $\\frac{3 + 1}{3 + 2} = \\mathbf{4/5 = 80\\%}$——既尊重了眼前的 3 连正，又避免了武断宣称 $100\\%$！"
+        }
       ],
-      "verify": "反核对：直接用两轮联合似然 $P(B \\mid G_1\\cap G_2) = \\frac{0.2\\times 1}{0.4} = 1/2$，与序贯一步步更新完全一致！"
+      "verify": "这就是机器学习中朴素贝叶斯垃圾邮件分类里天天用的「Laplace 加一平滑（Add-One Smoothing）」的真正数学出处！"
     },
     {
       "type": "example",
-      "label": "例题 4（共轭拓展 · Gamma-Exponential / 正态先验直觉）· 连续指数数据怎么选先验？",
-      "stem": "设你观测到 $n$ 个独立指数等待时间 $x_1, \\dots, x_n$（似然 $L(\\lambda) = \\lambda^n e^{-\\lambda \\sum x_k}$），并对到达速率 $\\Lambda > 0$ 赋予指数先验 $f_\\Lambda(\\lambda) = \\beta e^{-\\beta\\lambda} I_{(0,+\\infty)}(\\lambda)$（$\\beta > 0$ 已知）。① 写出后验密度 $\\Pi_\\Lambda(\\lambda)$ 的比例形式；② 求最大后验估计 $\\hat\\lambda_{\\text{MAP}}$，并与 $\\hat\\lambda_{\\text{MLE}} = n / \\sum x_k$ 对比！",
+      "label": "例题 3（DKU 2025 秋 Final Q5 原味）· 腐败评委选秀：离散贝叶斯序贯更新",
+      "stem": "某选秀节目共有 $20\\%$ 的选手向评委行贿（事件 $B$，$P(B) = 0.2$）。行贿选手每轮必晋级得 $1$ 分（概率 $1$）；未行贿选手每轮独立以概率 $0.5$ 晋级得 $1$ 分。① 第一轮结束后得知某选手晋级（事件 $G_1$），求他曾行贿的后验概率 $P(B \\mid G_1)$；② 若节目有两轮，随机抽一名选手，求他两轮全晋级（得 $2$ 分）的概率；③ 若该选手第二轮又晋级了，用「昨天的后验当今天的先验」求 $P(B \\mid G_1 \\cap G_2)$。",
       "answer": [
-        { "b": "① 似然 $\\times$ 先验合并同底幂与指数：", "text": "$$\\Pi_\\Lambda(\\lambda) \\propto \\left(\\lambda^n e^{-\\lambda \\sum x_k}\\right) \\cdot \\left(\\beta e^{-\\beta\\lambda}\\right) \\propto \\mathbf{\\lambda^n \\exp\\!\\left(-\\lambda\\left(\\beta + \\sum_{k=1}^{n} x_k\\right)\\right) I_{(0,+\\infty)}(\\lambda)}$$" },
-        { "b": "② 取对数求导一秒得 $\\hat\\lambda_{\\text{MAP}}$：", "text": "记 $S = \\sum_{k=1}^n x_k$。$\\ln\\Pi(\\lambda) = \\text{const} + n\\ln\\lambda - \\lambda(\\beta + S)$，令导数为 $0$：$$\\frac{n}{\\lambda} - (\\beta + S) = 0 \\implies \\hat\\lambda_{\\text{MAP}} = \\mathbf{\\frac{n}{\\beta + \\sum_{k=1}^{n} x_k}}$$" },
-        { "b": "③ 对比 MLE（超级直观！）：", "text": "回忆 $\\hat\\lambda_{\\text{MLE}} = \\frac{n}{\\sum x_k}$。指数先验 $\\text{Exp}(\\beta)$ 就像在分母上多加了一段「先验缓冲等待时间 $\\beta$」，防止极端小样本里恰好观测到极短等待时速率估计爆炸；而当 $n \\to \\infty$ 时，$\\beta$ 相对 $\\sum x_k$ 可忽略，MAP 自动收敛回 MLE！" }
+        {
+          "b": "① 第一轮后的离散贝叶斯更新：",
+          "text": "先验 $P(B) = 0.2, P(B^c) = 0.8$；似然 $P(G_1 \\mid B) = 1, P(G_1 \\mid B^c) = 0.5$。由全概率公式与 Bayes 定理：$$P(B \\mid G_1) = \\frac{1 \\times 0.2}{1 \\times 0.2 + 0.5 \\times 0.8} = \\frac{0.2}{0.6} = \\mathbf{\\frac{1}{3}}$$"
+        },
+        {
+          "b": "② 全概率公式求两轮全晋级概率：",
+          "text": "行贿者两轮全过概率为 $1^2 = 1$；未行贿者两轮独立全过概率为 $0.5^2 = 0.25$。于是：$$P(G_1 \\cap G_2) = 0.2 \\times 1 + 0.8 \\times 0.25 = 0.2 + 0.2 = \\mathbf{0.4 = \\frac{2}{5}}$$"
+        },
+        {
+          "b": "③ 序贯贝叶斯更新（昨天的后验 = 今天的先验！）：",
+          "text": "把第一轮后的后验 $P_1(B) = 1/3, P_1(B^c) = 2/3$ 直接当作第二轮的新先验，乘上第二轮晋级似然：$$P(B \\mid G_1 \\cap G_2) = \\frac{1 \\times (1/3)}{1 \\times (1/3) + 0.5 \\times (2/3)} = \\frac{1/3}{2/3} = \\mathbf{\\frac{1}{2}}$$\n与两轮打包一次更新 $\\frac{0.2 \\times 1}{0.4} = \\frac{1}{2}$ 分毫不差！"
+        }
       ],
-      "verify": "你看：不管什么分布，只要会「写 $L(\\theta)f_\\Theta(\\theta)$ → 取对数求导」，根本不需要死背各种共轭家族名字也能满分通杀！"
+      "verify": "这正是贝叶斯推断最迷人的工程特性：新数据一条条实时流进来时，你不需要把历史数据全重算一遍，直接拿当前后验当新先验继续乘即可！"
     },
     {
       "type": "pitlist",
-      "label": "Week 7.1 高频失分坑",
-      "title": "贝叶斯推断最常犯的 4 个错误",
+      "label": "本节常见易错点",
+      "title": "做贝叶斯推断题最容易踩的 4 个坑",
       "items": [
         {
-          "title": "求 $\\hat\\theta_{\\text{MAP}}$ 时傻傻花 20 分钟去算分母归一化积分",
-          "text": "分母是与 $\\theta$ 无关的常数，求最大值点时直接扔掉，只对分子取对数求导即可！"
+          "title": "求 MAP 时费劲巴拉去算分母上的归一化积分",
+          "text": "分母是与 $\\theta$ 无关的正常数，求最大值点时直接写成比例常数 $A$，只对分子取对数求导即可。"
         },
         {
-          "title": "混淆「后验众数 MAP」和「后验均值」",
-          "text": "对 $\\theta^a(1-\\theta)^b I_{[0,1]}(\\theta)$：**MAP（峰值）** $= \\frac{a}{a+b}$，**后验均值（质心）** $= \\frac{a+1}{a+b+2}$——只有两者相等对称时（$a=b$）才重合！"
+          "title": "把后验众数 MAP 和后验均值混为一谈",
+          "text": "对 $\\theta^a(1-\\theta)^b$，MAP 是 $\\frac{a}{a+b}$，后验均值是 $\\frac{a+1}{a+b+2}$——只有对称时（$a = b$）两者才恰好相等。"
         },
         {
-          "title": "把先验密度在某处设成 $0$（如 $f_\\Theta(\\theta) = 0$ 对 $\\theta > 0.5$）却以为大数据能救回来",
-          "text": "后验是**乘积** $L(\\theta)f_\\Theta(\\theta)$！零乘以任何再大的似然永远是 $0$——永远不要给真实可能发生的参数区域赋严格 $0$ 先验（Cromwell 法则）！"
+          "title": "写 Beta(α, β) 密度时忘了指数比参数小 1",
+          "text": "$\\text{Beta}(\\alpha, \\beta)$ 对应 $\\theta^{\\alpha-1}(1-\\theta)^{\\beta-1}$，所以 $I_{[0,1]} = \\text{Beta}(1, 1)$，$6\\theta(1-\\theta) = \\text{Beta}(2, 2)$。求 MAP 直接对幂次取对数求导最不易错！"
         },
         {
-          "title": "写 $\\text{Beta}(\\alpha, \\beta)$ 密度时忘记幂次要减 1",
-          "text": "$\\text{Beta}(\\alpha, \\beta)$ 的指数是 $\\theta^{\\alpha-1}(1-\\theta)^{\\beta-1}$；因此 $\\text{Uniform}[0,1] = \\text{Beta}(1, 1)$，而 $6\\theta(1-\\theta) = \\text{Beta}(2, 2)$。"
+          "title": "在可能发生的区域赋严格为 0 的先验",
+          "text": "零乘以任何似然永远为 $0$，会让你对所有后续新证据彻底失明。"
         }
       ]
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（8 题）",
-      "title": "巩固先验/似然/后验更新、MAP 与 Beta-Binomial 共轭",
+      "label": "本节自测（4 题）",
+      "title": "检验后验比例更新、MAP 与指数先验扩展",
       "items": [
         {
-          "q": "写出贝叶斯更新的核心比例关系，并说明为什么求 $\\hat\\theta_{\\text{MAP}}$ 不需要算分母归一化常数。",
-          "a": "$\\Pi_\\Theta(\\theta) \\propto L(\\theta\\mid x)f_\\Theta(\\theta)$；分母 $\\int L(v\\mid x)f_\\Theta(v)\\,dv$ 是不含 $\\theta$ 的正常数，不影响极大值点位置。"
+          "q": "对硬币正面概率 $\\Theta$ 取先验 $f_\\Theta(\\theta) = 6\\theta(1-\\theta)I_{[0,1]}(\\theta)$，独立抛 10 次看到 8 次正面。写出后验比例形式、$\\hat\\theta_{\\text{MAP}}$ 与后验均值。",
+          "a": "$\\Pi_\\Theta(\\theta) \\propto \\theta^{8+1}(1-\\theta)^{2+1} = \\theta^9(1-\\theta)^3 I_{[0,1]}(\\theta)$；$\\hat\\theta_{\\text{MAP}} = \\frac{9}{9+3} = \\mathbf{3/4 = 0.75}$；后验均值 $= \\frac{9+1}{12+2} = \\mathbf{5/7} \\approx 0.714$。"
         },
         {
-          "q": "对未知硬币参数 $\\Theta$ 赋予先验 $f_\\Theta(\\theta) = 6\\theta(1-\\theta)I_{[0,1]}(\\theta)$，抛 10 次看到 8 次正面，写出后验比例形式并求 $\\hat\\theta_{\\text{MAP}}$。",
-          "a": "$\\Pi(\\theta) \\propto \\theta^{8+1}(1-\\theta)^{2+1} = \\theta^9(1-\\theta)^3$；$\\hat\\theta_{\\text{MAP}} = \\frac{9}{9+3} = \\mathbf{3/4 = 0.75}$（比 MLE 的 $0.8$ 略向 $0.5$ 收缩）。"
+          "q": "若先验密度为 $f_\\Theta(\\theta) = 2\\theta I_{[0, 1]}(\\theta)$（偏向右端），观测到 $n = 4$ 次试验中有 $k = 1$ 次成功，求 $\\hat\\theta_{\\text{MAP}}$。",
+          "a": "$\\Pi_\\Theta(\\theta) \\propto \\theta^1(1-\\theta)^3 \\cdot \\theta^1 = \\theta^2(1-\\theta)^3 I_{[0,1]}(\\theta)$，对数求导得 $\\hat\\theta_{\\text{MAP}} = \\frac{2}{2+3} = \\mathbf{2/5 = 0.4}$。"
         },
         {
-          "q": "承上题（后验 $\\propto \\theta^9(1-\\theta)^3$，即 $\\text{Beta}(10, 4)$），写出后验均值 $E[\\Theta \\mid \\text{data}]$。",
-          "a": "$E[\\Theta \\mid \\text{data}] = \\frac{10}{10 + 4} = \\mathbf{5/7} \\approx 0.714$。"
+          "q": "观测到 $n$ 个独立指数等待时间 $x_1, \\dots, x_n$（似然 $\\lambda^n e^{-\\lambda \\sum x_k}$），对未知速率 $\\Lambda > 0$ 赋指数先验 $f_\\Lambda(\\lambda) = \\beta e^{-\\beta\\lambda} I_{(0,+\\infty)}(\\lambda)$（$\\beta > 0$ 已知）。推导 $\\hat\\lambda_{\\text{MAP}}$ 并与 $\\hat\\lambda_{\\text{MLE}}$ 比较。",
+          "a": "$\\Pi_\\Lambda(\\lambda) \\propto \\lambda^n e^{-\\lambda(\\beta + \\sum x_k)}$，令 $\\frac{d}{d\\lambda}\\ln\\Pi = \\frac{n}{\\lambda} - (\\beta + \\sum x_k) = 0 \\implies \\hat\\lambda_{\\text{MAP}} = \\mathbf{\\frac{n}{\\beta + \\sum x_k}}$。相比 $\\hat\\lambda_{\\text{MLE}} = \\frac{n}{\\sum x_k}$，先验相当于在分母加了一段防极端的小样本缓冲等待时间 $\\beta$！"
         },
         {
-          "q": "若先验取 $[0, 1]$ 上均匀分布，抛 5 次硬币全出正面（$k=5, n=5$），分别写出 $\\hat\\theta_{\\text{MLE}}$、$\\hat\\theta_{\\text{MAP}}$ 与后验均值。",
-          "a": "$\\hat\\theta_{\\text{MLE}} = \\hat\\theta_{\\text{MAP}} = \\mathbf{1}$；后验均值（Laplace 规则）$= \\frac{5+1}{5+2} = \\mathbf{6/7}$。"
-        },
-        {
-          "q": "在什么条件下，最大后验估计 $\\hat\\theta_{\\text{MAP}}$ 与极大似然估计 $\\hat\\theta_{\\text{MLE}}$ 完全相同？",
-          "a": "当先验密度 $f_\\Theta(\\theta)$ 在参数空间上为**常数（均匀无信息先验）**时，两者目标函数只差常数倍，严格重合。"
-        },
-        {
-          "q": "设先验密度 $f_\\Theta(\\theta) = 2\\theta I_{[0, 1]}(\\theta)$（偏向较大值），观测到 $n=4$ 次独立试验中 $k=1$ 次成功，求 $\\hat\\theta_{\\text{MAP}}$。",
-          "a": "$\\Pi(\\theta) \\propto \\theta^1(1-\\theta)^3 \\cdot \\theta^1 = \\theta^2(1-\\theta)^3$，求导得 $\\hat\\theta_{\\text{MAP}} = \\frac{2}{2+3} = \\mathbf{2/5 = 0.4}$。"
-        },
-        {
-          "q": "如果昨晚你用第一批数据算出了后验密度 $\\Pi_1(\\theta)$，今天又收集到一批独立新数据，应该怎么更新？",
-          "a": "直接把昨天的后验 $\\Pi_1(\\theta)$ 当作今天的**新先验**，乘上今天新数据的似然再归一化即可（与两批数据合起来一次性更新完全等价！）。"
-        },
-        {
-          "q": "频率学派的「95% 置信区间」与贝叶斯学派的「95% 可信区间（Credible Interval）」在解释上有何本质不同？",
-          "a": "置信区间是随机区间对固定常数 $\\theta$ 的重复抽样覆盖率；贝叶斯可信区间直接在后验分布上积分 $\\int_a^b \\Pi_\\Theta(\\theta)\\,d\\theta = 0.95$，可以合法地说「给定数据下 $\\Theta$ 落在 $[a,b]$ 内的后验概率为 95%」。"
+          "q": "盒子里等可能放着 4 面、6 面、20 面三颗均匀骰子（2024 春 Final Q4）。随机抽一颗掷一次看到点数 `3`，求抽到面数超过 5 面的骰子（即 6 面或 20 面）的后验概率。",
+          "a": "三颗骰子掷出 `3` 的似然依次为 $1/4, 1/6, 1/20$（先验均为 $1/3$ 可约去）。分母和 $= \\frac{1}{4}+\\frac{1}{6}+\\frac{1}{20} = \\frac{15+10+3}{60} = \\frac{28}{60}$；面数 $> 5$ 的分子和 $= \\frac{10+3}{60} = \\frac{13}{60}$，故后验概率 $= \\mathbf{13 / 28}$！"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 7.1 五条铁律",
+      "label": "本节带走 3 句话",
+      "title": "贝叶斯推断的核心脉络",
       "items": [
-        "贝叶斯范式把未知参数升级为随机变量 $\\Theta$，核心更新律：**后验 $\\propto$ 似然 $\\times$ 先验**。",
-        "求最大后验估计 $\\hat\\theta_{\\text{MAP}}$ 只需最大化 $\\ln L(\\theta) + \\ln f_\\Theta(\\theta)$，绝不必算分母积分。",
-        "Beta-Binomial 共轭：先验 $\\theta^{a_0}(1-\\theta)^{b_0}$ 遇 $n$ 试 $k$ 胜，后验直变 $\\theta^{a_0+k}(1-\\theta)^{b_0+n-k}$，MAP $= \\frac{a_0+k}{a_0+b_0+n}$。",
-        "均匀无信息先验下 MAP = MLE，而后验均值 $\\frac{k+1}{n+2}$ 天然自带 Laplace 平滑防极端过拟合。",
-        "序贯更新自洽：昨天的后验就是今天的先验；永远别给可能发生的真参数区域赋严格 $0$ 先验。"
+        "贝叶斯范式把未知参数升级为随机变量 $\\Theta$，用「**后验 $\\propto$ 似然 $\\times$ 先验**」将先验知识与数据证据融为一体，且天然支持「昨天的后验当今天的先验」序贯更新。",
+        "求最大后验估计 $\\hat\\theta_{\\text{MAP}}$ 只需最大化 $\\ln L(\\theta) + \\ln f_\\Theta(\\theta)$，绝不必算分母积分；均匀先验下 MAP 严格退化为 MLE。",
+        "统计推断的两大范式（频率派与贝叶斯派）已经全部落袋！最后两节 §7.2–§7.3，我们回到随机过程世界，用时间切片极限推导出优雅的 **Poisson 分布与等待时间对偶**，为整个 MATH 206 画上圆满句号！"
       ]
     }
   ]

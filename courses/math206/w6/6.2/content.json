@@ -1,164 +1,228 @@
 {
   "meta": {
-    "title": "线性模型与最小二乘回归（OLS）推导与误差分析",
-    "titleEn": "Linear Models, Ordinary Least Squares & Regression Analysis",
-    "minutes": 95,
-    "dek": "对齐 Week 6 后半讲（ER Ch 10）与 2025 春 Final Q9：从几何最小残差平方和、总体协方差矩法与高斯噪声 MLE 三条路径殊途同归推导出普通最小二乘（OLS）正规方程与斜率/截距闭式解，彻底吃透回归直线必过中心 (x̄, ȳ) 与方差分解决定系数 R²。"
+    "layout": "open",
+    "title": "简单线性回归：OLS 推导、协方差视角、高斯 MLE 等价与 R²",
+    "titleEn": "Simple Linear Regression: OLS, Covariance View, Gaussian MLE & R²",
+    "minutes": 28,
+    "drills": 4,
+    "dek": "承接 §4.1 协方差与 §5.2 MLE：从散点预测的几何残差最小化、高斯噪声极大似然估计与总体协方差矩法三条截然不同的路径出发，证明它们殊途同归指向同一条最小二乘（OLS）直线，并彻底吃透正规方程、残差和为零安检与决定系数 R²。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "最小二乘回归（OLS）就是找一条斜率 $\\hat\\beta_1$、截距 $\\hat\\beta_0$ 的直线，把所有数据点到直线的**竖直误差平方和**压到绝对最小——而且神奇的是，**几何最小二乘、高斯噪声 MLE、样本协方差比值三条路算出来是同一条直线**！"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "写清简单线性回归模型 $y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i$ 与残差平方和 $Q(\\beta_0, \\beta_1) = \\sum (y_i - \\beta_0 - \\beta_1 x_i)^2$",
-        "通过对 $Q$ 求偏导 $\\frac{\\partial Q}{\\partial \\beta_0} = 0$ 与 $\\frac{\\partial Q}{\\partial \\beta_1} = 0$，独立推导**正规方程（Normal Equations）**及闭式解 $\\hat\\beta_1, \\hat\\beta_0$",
-        "证明高斯噪声 $\\varepsilon_i \\stackrel{\\text{i.i.d.}}{\\sim} N(0, \\sigma^2)$ 下的 **MLE 等价于 OLS**，并从总体协方差推出 $\\beta_1 = \\operatorname{Cov}(X,Y)/\\operatorname{Var}(X)$",
-        "熟练手算 3–5 个数据点的 OLS 回归线（2025 春 Final Q9 与 W6 Tut 2 Ex 2 原味）以及方差分解与决定系数 $R^2$"
+      "type": "narrative",
+      "label": "01 · 为什么几何、概率与统计三条大路会汇聚到同一条直线？",
+      "title": "面对一堆上下抖动的散点 (xᵢ, yᵢ)，怎样画一条最服众的预测直线？",
+      "paragraphs": [
+        {
+          "text": "到目前为止，我们一直只盯着单个变量 $X$ 的均值或比例打转。但现实世界的问题往往关乎**两个变量之间的关系**：复习时长 $x$ 如何预测考试成绩 $y$？房屋面积 $x$ 如何预测售价 $y$？广告投入 $x$ 如何拉动销售额 $y$？当我们拿到 $N$ 组成对观测数据 $(x_1, y_1), \\dots, (x_N, y_N)$ 时，最经典也最基础的模型就是**简单线性回归（Simple Linear Regression）**：\n$$y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i \\qquad (i = 1, \\dots, N)$$\n其中 $\\beta_0$ 是截距（Intercept），$\\beta_1$ 是斜率（Slope），$\\varepsilon_i$ 是不可避免的随机测量/扰动误差。",
+          "glosses": []
+        },
+        {
+          "text": "令人惊叹的是，Week 6 Slides 2 与 Tutorial Sheet 2 展示了**三条思路完全不同的数学路线**，最后竟然一字不差地给出了完全相同的斜率和截距公式：",
+          "glosses": []
+        },
+        {
+          "text": "1. **几何派（普通最小二乘法 {{ols}}）**：对每个数据点，直线的预测值是 $\\hat y_i = \\beta_0 + \\beta_1 x_i$，真实值与预测值的竖直偏差叫**残差（Residual）** $e_i = y_i - \\hat y_i$。把所有残差平方加起来得到总误差 $Q(\\beta_0, \\beta_1) = \\sum_{i=1}^N (y_i - \\beta_0 - \\beta_1 x_i)^2$，通过求偏导 $\\frac{\\partial Q}{\\partial \\beta_0} = 0, \\frac{\\partial Q}{\\partial \\beta_1} = 0$ 找到让 $Q$ 绝对最小的那条直线。\n2. **统计派（高斯噪声 MLE）**：假定随机误差 $\\varepsilon_1, \\dots, \\varepsilon_N \\stackrel{\\text{i.i.d.}}{\\sim} N(0, \\sigma^2)$，写出联合对数似然 $\\ell(\\beta_0, \\beta_1) = \\text{const} - \\frac{1}{2\\sigma^2} Q(\\beta_0, \\beta_1)$。因为前面带一个负号，**最大化高斯对数似然 100% 等价于最小化残差平方和 $Q$**！\n3. **概率派（总体协方差视角）**：回到 §4.1 埋下的伏笔！若把模型写成随机变量关系 $Y = \\beta_0 + \\beta_1 X + \\varepsilon$（且 $X \\perp \\varepsilon, E[\\varepsilon] = 0$），两边和 $X$ 取协方差，因常数和独立误差的协方差全为 $0$，立刻得到 $\\operatorname{Cov}(X, Y) = \\beta_1 \\operatorname{Var}(X)$，解出 **$\\beta_1 = \\frac{\\operatorname{Cov}(X, Y)}{\\operatorname{Var}(X)}$** 与 **$\\beta_0 = E[Y] - \\beta_1 E[X]$**！把总体均值/协方差换成样本版本，瞬间复现 OLS 公式！",
+          "glosses": [
+            {
+              "key": "ols",
+              "inline": "OLS（Ordinary Least Squares，普通最小二乘法）",
+              "label": "最小化竖直残差平方和 Q(β₀, β₁) 的线性拟合方法",
+              "body": "为什么用「竖直距离平方」而不是绝对值或点到直线垂直距离？原因有二：① 我们的任务是用给定的 $x$ 去预测 $y$，随机误差发生在竖直 $y$ 方向；② 平方函数处处光滑可导，能直接解出干净的闭式解，且与高斯噪声 MLE 完美统一！"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：斜率公式 Cov(X, Y) / Var(X) 的分母为什么永远是 Var(X)，怎么防止考试一时紧张写反成 Var(Y)？",
+          "a": "Prof. Grange 在课件里教了一招超好用的**量纲检查（Dimensional Analysis）**！假设 $x$ 单位是「平方米」、$y$ 单位是「万元」，斜率 $\\beta_1$ 代表「每增加 1 平方米多卖几万元」，单位必须是「万元 / 平方米」。算一下 $\\operatorname{Cov}(X, Y) / \\operatorname{Var}(X)$（样本版即下文 $S_{xy} / S_{xx}$）的单位：（平方米×万元）÷（平方米²）= **万元 / 平方米**，严丝合缝！如果写反成除以 $\\operatorname{Var}(Y)$，单位就变成「平方米 / 万元」，一秒就能揪出笔误！"
+        }
       ]
     },
     {
-      "type": "why",
-      "label": "三条数学大路为何汇聚到同一条直线",
-      "title": "最小二乘不是拍脑袋凑的公式，而是几何、概率与统计的三重共振",
-      "text": "面对散点图 $(x_1, y_1), \\dots, (x_N, y_N)$，不同领域的数学家提出了三种截然不同的拟合思路：\n1. **几何派（OLS）**：最小化竖直预测残差平方和 $Q(\\beta_0, \\beta_1) = \\sum_{i=1}^N (y_i - \\beta_0 - \\beta_1 x_i)^2$；\n2. **统计派（MLE）**：假定噪声 $\\varepsilon_i \\stackrel{\\text{i.i.d.}}{\\sim} N(0, \\sigma^2)$，最大化高斯联合似然函数 $L(\\beta_0, \\beta_1) \\propto \\exp(-\\frac{1}{2\\sigma^2} Q(\\beta_0, \\beta_1))$——因为指数里带着负号，**最大化对数似然 100% 等价于最小化 $Q$**！\n3. **概率派（协方差矩法）**：对 $Y = \\beta_0 + \\beta_1 X + \\varepsilon$（$X \\perp \\varepsilon$）直接算 $\\operatorname{Cov}(X, Y) = \\beta_1 \\operatorname{Var}(X)$，解出 $\\beta_1 = \\operatorname{Cov}(X, Y)/\\operatorname{Var}(X)$，换成样本版本立刻复现 OLS！",
-      "sub": "这三者的等价性正是 Week 6 Slides 2 和 Tutorial Sheet 2 的全部核心主线！"
+      "type": "proofSteps",
+      "label": "英文证明示范 · 高斯 MLE 等价 OLS 及正规方程推导（W6 Tut 2 Ex 1）",
+      "title": "点击右侧依据标签，掌握 4 步核心推导",
+      "problem": "Given $(x_1, y_1), \\dots, (x_N, y_N)$ under $y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i$ with $\\varepsilon_i \\stackrel{\\text{i.i.d.}}{\\sim} N(0, \\sigma^2)$, show that the MLE of $(\\beta_0, \\beta_1)$ minimizes $Q(\\beta_0, \\beta_1) = \\sum_{i=1}^N (y_i - \\beta_0 - \\beta_1 x_i)^2$, and derive the closed-form estimators $\\hat\\beta_0, \\hat\\beta_1$.",
+      "steps": [
+        {
+          "step": "Step 1",
+          "text": "By independence and Gaussian errors, $L(\\beta_0, \\beta_1) = (2\\pi\\sigma^2)^{-N/2}\\exp\\!\\left(-\\frac{1}{2\\sigma^2} Q(\\beta_0, \\beta_1)\\right)$, so $\\ln L = \\text{const} - \\frac{1}{2\\sigma^2} Q(\\beta_0, \\beta_1)$. Because $-\\frac{1}{2\\sigma^2} < 0$, maximizing $\\ln L$ is equivalent to minimizing $Q(\\beta_0, \\beta_1)$.",
+          "tag": "Gaussian MLE ⇔ OLS",
+          "key": "mle",
+          "note": "因为 $\\ln$ 严格递增且系数 $-\\frac{1}{2\\sigma^2} < 0$，最大化对数似然严格等价于最小化残差平方和 $Q$。"
+        },
+        {
+          "step": "Step 2",
+          "text": "Setting $\\dfrac{\\partial Q}{\\partial \\beta_0} = -2\\sum_{i=1}^N (y_i - \\beta_0 - \\beta_1 x_i) = 0$ gives the first normal equation $N\\hat\\beta_0 + (\\sum x_i)\\hat\\beta_1 = \\sum y_i$, hence $\\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x$.",
+          "tag": "first normal equation",
+          "key": "eq1",
+          "note": "第一条正规方程同时宣告了两条重要几何性质：① 所有残差之和 $\\sum e_i = 0$；② 拟合直线必过样本重心 $(\\bar x, \\bar y)$！"
+        },
+        {
+          "step": "Step 3",
+          "text": "Setting $\\dfrac{\\partial Q}{\\partial \\beta_1} = -2\\sum_{i=1}^N x_i(y_i - \\beta_0 - \\beta_1 x_i) = 0$ gives the second normal equation $(\\sum x_i)\\hat\\beta_0 + (\\sum x_i^2)\\hat\\beta_1 = \\sum x_i y_i$.",
+          "tag": "second normal equation",
+          "key": "eq2",
+          "note": "两条正规方程合起来就是一个 $2 \\times 2$ 线性方程组，手算 3 个点时也可以直接列矩阵解！"
+        },
+        {
+          "step": "Step 4",
+          "text": "Substituting $\\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x$ into the second equation yields $\\hat\\beta_1(\\sum x_i^2 - N\\bar x^2) = \\sum x_i y_i - N\\bar x\\bar y$, therefore $\\hat\\beta_1 = \\dfrac{\\sum_{i=1}^N (x_i - \\bar x)(y_i - \\bar y)}{\\sum_{i=1}^N (x_i - \\bar x)^2}$.",
+          "tag": "solve for slope β̂₁",
+          "key": "sol",
+          "note": "利用恒等式 $\\sum (x_i - \\bar x)^2 = \\sum x_i^2 - N\\bar x^2$ 与 $\\sum (x_i - \\bar x)(y_i - \\bar y) = \\sum x_i y_i - N\\bar x\\bar y$ 即化为中心化对称形式。只要各 $x_i$ 不全相等（$S_{xx} > 0$），二次函数 $Q(\\beta_0, \\beta_1)$ 严格凸（Hessian 矩阵正定），故该唯一驻点必为全局最小值！"
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 这条直线拟合得到底好不好？方差分解与决定系数 R²",
+      "title": "把 Y 的总波动一刀切成「直线解释掉的」和「随机误差剩下的」两部分",
+      "paragraphs": [
+        {
+          "text": "无论散点长得多么杂乱无章，OLS 方程总能硬算出一对 $(\\hat\\beta_0, \\hat\\beta_1)$ 画出一根直线。那我们怎么衡量这条直线到底解释了多少真实规律，而不是在一堆纯噪声里强行画线？",
+          "glosses": []
+        },
+        {
+          "text": "把随机变量 $Y$ 的总波动拆成两块：预测值 $\\hat Y = \\beta_0 + \\beta_1 X$ 的波动，加上无法解释的残差 $\\varepsilon = Y - \\hat Y$ 的波动。因为 $\\hat Y$ 是 $X$ 的函数，而误差 $\\varepsilon$ 与 $X$ 独立且均值为 $0$，交叉协方差严格归零，于是得到统计学里著名的**方差分析分解（ANOVA, Analysis of Variance）**：\n$$\\operatorname{Var}(Y) = \\operatorname{Var}(\\hat Y) + \\operatorname{Var}(Y - \\hat Y)$$\n把「直线解释掉的方差」除以「$Y$ 的总方差」，就得到了衡量线性拟合好坏的黄金指标——{{r2}}！",
+          "glosses": [
+            {
+              "key": "r2",
+              "inline": "决定系数 R²（Coefficient of Determination）",
+              "label": "线性模型所解释的 Y 方差占比，在简单线性回归中恰等于相关系数的平方 ρ²",
+              "body": "先定义皮尔逊**相关系数（Correlation）** $\\rho(X, Y) = \\frac{\\operatorname{Cov}(X, Y)}{\\sigma_X \\sigma_Y} \\in [-1, 1]$，它把协方差除以两个标准差消去量纲，纯衡量线性关联强弱。对样本记 $S_{xx}=\\sum(x_i-\\bar x)^2$、$S_{yy}=\\sum(y_i-\\bar y)^2$、$S_{xy}=\\sum(x_i-\\bar x)(y_i-\\bar y)$，则 $R^2 = \\frac{S_{xy}^2}{S_{xx} S_{yy}} \\in [0, 1]$。$R^2 = 1$ 表示所有点严丝合缝落在一条非水平直线上；$R^2 = 0$ 表示无任何线性趋势。"
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "formula",
-      "label": "核心公式 · 正规方程与 OLS 闭式解（W6 Slides 2 · ER Ch 10）",
-      "title": "从正规方程矩阵到斜率 $\\hat\\beta_1$、截距 $\\hat\\beta_0$ 与决定系数 $R^2$",
-      "latex": "\\begin{pmatrix} N & \\sum x_i \\\\ \\sum x_i & \\sum x_i^2 \\end{pmatrix} \\begin{pmatrix} \\hat\\beta_0 \\\\ \\hat\\beta_1 \\end{pmatrix} = \\begin{pmatrix} \\sum y_i \\\\ \\sum x_i y_i \\end{pmatrix} \\qquad \\begin{gathered} \\hat\\beta_1 = \\frac{\\sum_{i=1}^N (x_i - \\bar x)(y_i - \\bar y)}{\\sum_{i=1}^N (x_i - \\bar x)^2} = \\frac{S_{xy}}{S_{xx}} \\\\ \\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x \\end{gathered}",
-      "latex2": "\\begin{gathered} \\text{方差分解：} \\operatorname{Var}(Y) = \\operatorname{Var}(\\hat Y) + \\operatorname{Var}(Y - \\hat Y) \\\\ \\text{决定系数：} R^2 = \\rho^2 = \\frac{S_{xy}^2}{S_{xx} S_{yy}} = \\frac{[\\operatorname{Cov}(X, Y)]^2}{\\operatorname{Var}(X)\\operatorname{Var}(Y)} \\in [0, 1] \\end{gathered}",
-      "text": "记住三个极其好用的手算快捷公式：$S_{xx} = \\sum (x_i - \\bar x)^2 = \\sum x_i^2 - N\\bar x^2$，$S_{yy} = \\sum (y_i - \\bar y)^2 = \\sum y_i^2 - N\\bar y^2$，$S_{xy} = \\sum (x_i - \\bar x)(y_i - \\bar y) = \\sum x_i y_i - N\\bar x\\bar y$（其中 $\\rho$ 为样本/总体相关系数）！算完回归直线 $\\hat y = \\hat\\beta_0 + \\hat\\beta_1 x$，第一秒代入重心 $(\\bar x, \\bar y)$ 检查——**OLS 直线必然严格穿过数据重心 $(\\bar x, \\bar y)$**，且所有残差之和 $\\sum (y_i - \\hat y_i) = 0$！",
-      "warn": "两大高频失分点：① 别把斜率分母写反成 $S_{yy}$——回归 $y$ 对 $x$（用 $x$ 预测 $y$），分母永远是自变量的 **$S_{xx}$**！② 计算 $\\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x$ 时别忘了减去 $\\hat\\beta_1\\bar x$（截距不是 $\\bar y$！）。",
+      "label": "核心公式 · 正规方程、OLS 闭式解与决定系数 R²（W6 Slides 2 · ER Ch 10）",
+      "title": "矩阵解法、中心化手算公式与方差分解",
+      "latex": "\\begin{pmatrix} N & \\sum x_i \\\\ \\sum x_i & \\sum x_i^2 \\end{pmatrix} \\begin{pmatrix} \\hat\\beta_0 \\\\ \\hat\\beta_1 \\end{pmatrix} = \\begin{pmatrix} \\sum y_i \\\\ \\sum x_i y_i \\end{pmatrix}, \\qquad \\hat\\beta_1 = \\frac{S_{xy}}{S_{xx}}, \\quad \\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x",
+      "latex2": "\\begin{gathered} S_{xx} = \\sum (x_i - \\bar x)^2, \\; S_{yy} = \\sum (y_i - \\bar y)^2 \\\\ S_{xy} = \\sum (x_i - \\bar x)(y_i - \\bar y), \\quad R^2 = \\rho^2 = \\frac{S_{xy}^2}{S_{xx} S_{yy}} \\in [0, 1] \\end{gathered}",
+      "text": "算完回归直线 $\\hat y = \\hat\\beta_0 + \\hat\\beta_1 x$ 后，务必养成 10 秒终极安检习惯：① 把重心 $(\\bar x, \\bar y)$ 代入直线检查是否精确成立；② 算出每个点的残差 $e_i = y_i - \\hat y_i$，检查**残差之和 $\\sum e_i$ 是否严格等于 $0$**（只要不为 $0$，必有算术笔误！）。",
+      "warn": "两大高频失分点：① 别把斜率分母写成 $S_{yy}$——用 $x$ 预测 $y$ 时分母永远是 $S_{xx}$；② 高 $R^2$ 只说明**线性相关性强**，绝不自动证明「$X$ 导致了 $Y$ 的因果关系」，且对远超样本范围的外推预测（Extrapolation）极易失真。",
       "memory": {
-        "tag": "OLS 斜率、截距与决定系数 R²",
-        "prompt": "写出简单线性回归 OLS 的斜率 $\\hat\\beta_1$、截距 $\\hat\\beta_0$、正规方程以及决定系数 $R^2$ 的含义。",
-        "answer": "$\\hat\\beta_1 = \\frac{\\sum(x_i-\\bar x)(y_i-\\bar y)}{\\sum(x_i-\\bar x)^2}$，$\\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x$；正规方程 $N\\hat\\beta_0 + (\\sum x_i)\\hat\\beta_1 = \\sum y_i$ 与 $(\\sum x_i)\\hat\\beta_0 + (\\sum x_i^2)\\hat\\beta_1 = \\sum x_i y_i$；$R^2 = S_{xy}^2/(S_{xx}S_{yy})$ 表示线性模型解释的 $Y$ 变异占比",
-        "warn": "OLS 直线永远精确穿过重心 $(\\bar x, \\bar y)$，残差之和恒为 $0$"
+        "tag": "OLS 闭式解、正规方程与 R²",
+        "prompt": "写出简单线性回归 OLS 的正规方程、斜率 $\\hat\\beta_1$、截距 $\\hat\\beta_0$、残差安检性质以及决定系数 $R^2$ 的计算公式。",
+        "answer": "$\\hat\\beta_1 = S_{xy}/S_{xx}$，$\\hat\\beta_0 = \\bar y - \\hat\\beta_1\\bar x$；正规方程 $N\\hat\\beta_0 + (\\sum x_i)\\hat\\beta_1 = \\sum y_i$ 与 $(\\sum x_i)\\hat\\beta_0 + (\\sum x_i^2)\\hat\\beta_1 = \\sum x_i y_i$；直线必过 $(\\bar x, \\bar y)$ 且 $\\sum e_i = 0$；$R^2 = S_{xy}^2/(S_{xx}S_{yy})$",
+        "warn": "用 $x$ 预测 $y$ 时分母一定是 $S_{xx}$；算完务必验证 $\\sum (y_i - \\hat y_i) = 0$"
       }
     },
     {
       "type": "example",
-      "label": "例题 1（Week 6 Slides 2 & Tut 2 Ex 1 必考推导）· 正规方程与高斯 MLE 等价性推导",
-      "stem": "给定数据 $(x_1, y_1), \\dots, (x_N, y_N)$ 与线性模型 $y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i$，其中 $\\varepsilon_i \\stackrel{\\text{i.i.d.}}{\\sim} N(0, \\sigma^2)$。① 写出似然函数 $L(\\beta_0, \\beta_1)$，证明极大似然估计等价于最小化残差平方和 $Q(\\beta_0, \\beta_1) = \\sum_{i=1}^N (y_i - \\beta_0 - \\beta_1 x_i)^2$；② 对 $Q$ 求两个一阶偏导，推导出正规方程并解出 $\\hat\\beta_0$ 与 $\\hat\\beta_1$。",
+      "label": "例题 1（DKU 2025 春 Final Q9 原味）· 三点回归的正规方程矩阵解法与双法验算",
+      "stem": "给定 3 个观测点 $(1, 1), (2, 1), (3, 3)$，拟合线性模型 $y_i = a + b x_i + \\varepsilon_i$。请用**正规方程 $2\\times 2$ 矩阵法**与**中心化公式**分别求出最小二乘估计 $(a, b)$，并计算残差之和与最小残差平方和 $Q_{\\min}$。",
       "answer": [
-        { "b": "① 写高斯噪声联合似然：", "text": "因为 $y_i \\mid x_i \\sim N(\\beta_0 + \\beta_1 x_i, \\sigma^2)$ 独立，似然为：$$L(\\beta_0, \\beta_1) = (2\\pi\\sigma^2)^{-N/2} \\exp\\!\\left(-\\frac{1}{2\\sigma^2}\\sum_{i=1}^{N}(y_i - \\beta_0 - \\beta_1 x_i)^2\\right)$$ 取对数得 $\\ell(\\beta_0, \\beta_1) = \\text{const} - \\frac{1}{2\\sigma^2} Q(\\beta_0, \\beta_1)$。因为 $-\\frac{1}{2\\sigma^2} < 0$，**最大化 $\\ell$ 严格等价于最小化 $Q(\\beta_0, \\beta_1)$**！" },
-        { "b": "② 对 $\\beta_0$ 和 $\\beta_1$ 求偏导并令为 0：", "text": "$$\\begin{aligned} \\frac{\\partial Q}{\\partial \\beta_0} &= -2\\sum_{i=1}^N (y_i - \\beta_0 - \\beta_1 x_i) = 0 \\implies N\\beta_0 + \\left(\\sum x_i\\right)\\beta_1 = \\sum y_i \\\\ \\frac{\\partial Q}{\\partial \\beta_1} &= -2\\sum_{i=1}^N x_i(y_i - \\beta_0 - \\beta_1 x_i) = 0 \\implies \\left(\\sum x_i\\right)\\beta_0 + \\left(\\sum x_i^2\\right)\\beta_1 = \\sum x_i y_i \\end{aligned}$$" },
-        { "b": "③ 由第一式解出 $\\hat\\beta_0$ 再回代第二式：", "text": "第一式同除以 $N$ 立得 **$\\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x$**！代进第二式：$$(\\bar y - \\hat\\beta_1 \\bar x)\\sum x_i + \\hat\\beta_1 \\sum x_i^2 = \\sum x_i y_i \\implies \\hat\\beta_1\\left(\\sum x_i^2 - N\\bar x^2\\right) = \\sum x_i y_i - N\\bar x\\bar y$$ 化为中心化形式即得 $\\hat\\beta_1 = \\mathbf{\\frac{\\sum(x_i - \\bar x)(y_i - \\bar y)}{\\sum(x_i - \\bar x)^2}}$！" }
+        {
+          "b": "方法 A：正规方程 $2\\times 2$ 线性方程组（Final 标准套路）：",
+          "text": "$N = 3$，先算四个基础求和：$\\sum x_i = 1+2+3 = 6$，$\\sum y_i = 1+1+3 = 5$，$\\sum x_i^2 = 1+4+9 = 14$，$\\sum x_i y_i = 1+2+9 = 12$。\n列方程组：$$\\begin{pmatrix} 3 & 6 \\\\ 6 & 14 \\end{pmatrix} \\begin{pmatrix} a \\\\ b \\end{pmatrix} = \\begin{pmatrix} 5 \\\\ 12 \\end{pmatrix}$$\n行列式 $\\det = 3 \\times 14 - 6 \\times 6 = 6$，逆矩阵为 $A^{-1} = \\frac{1}{6}\\begin{pmatrix} 14 & -6 \\\\ -6 & 3 \\end{pmatrix} = \\begin{pmatrix} 7/3 & -1 \\\\ -1 & 1/2 \\end{pmatrix}$，右乘 $(5, 12)^\\top$ 得：$$a = \\frac{35}{3} - 12 = \\mathbf{-\\frac{1}{3}}, \\qquad b = -5 + 6 = \\mathbf{1}$$\n即回归直线为 **$\\hat y = -\\frac{1}{3} + x$**！（也可直接用第二行减去第一行的 $2$ 倍得 $2b = 2 \\implies b = 1$，更不易算错符号！）"
+        },
+        {
+          "b": "方法 B：中心化公式 10 秒验算：",
+          "text": "$\\bar x = 2, \\; \\bar y = 5/3$。偏差向量 $x_i - \\bar x = (-1, 0, 1)$，$y_i - \\bar y = (-2/3, -2/3, 4/3)$。立得 $S_{xx} = 1 + 0 + 1 = 2$，$S_{xy} = (-1)(-2/3) + 0 + (1)(4/3) = 2$，于是 $b = 2/2 = \\mathbf{1}$，$a = 5/3 - 1(2) = \\mathbf{-1/3}$。"
+        },
+        {
+          "b": "10 秒残差安检与 $Q_{\\min}$：",
+          "text": "三点预测值为 $\\hat y = (2/3, 5/3, 8/3)$，残差 $e_i = y_i - \\hat y_i = (+1/3, -2/3, +1/3)$。\n残差和 $= \\frac{1}{3} - \\frac{2}{3} + \\frac{1}{3} = \\mathbf{0}$！最小残差平方和 $Q_{\\min} = \\frac{1}{9} + \\frac{4}{9} + \\frac{1}{9} = \\mathbf{\\frac{2}{3}}$。"
+        }
       ],
-      "verify": "注意第一条正规方程 $\\sum (y_i - \\hat\\beta_0 - \\hat\\beta_1 x_i) = 0$ 直接宣告了一个重要几何性质：**所有残差之和恒为 $0$**！"
+      "verify": "两种方法交叉核验 + 残差和 $= 0$，考场算回归题基本可以做到零算术失误。"
     },
     {
       "type": "example",
-      "label": "例题 2（DKU 2025 春 Final Q9 原味）· 三点回归的正规方程矩阵解法",
-      "stem": "给定 3 个观测点 $(1, 1), (2, 1), (3, 3)$，拟合线性模型 $y_i = a + b x_i + \\varepsilon_i$。请分别用**正规方程 $2\\times 2$ 矩阵法**与**中心化 $S_{xy}/S_{xx}$ 公式**求出最小二乘系数 $(a, b)$，并计算每个点的残差之和检验答案。",
+      "label": "例题 2（W6 Tutorial Sheet 2 Ex 2 原味）· 五点回归直线与决定系数 R² 计算",
+      "stem": "观测到 5 组数据：$(-2, 3.5), (0, 1.5), (1, 3.5), (2, 4.5), (4, 7)$。① 求最小二乘回归直线 $\\hat y = \\hat\\beta_0 + \\hat\\beta_1 x$；② 计算决定系数 $R^2$，并解释它的统计意义。",
       "answer": [
-        { "b": "方法 A：列正规方程 $2\\times 2$ 线性方程组（Final 原版套路）：", "text": "先算四个基本求和（$N = 3$）：$\\sum x_i = 1+2+3 = 6$，$\\sum y_i = 1+1+3 = 5$，$\\sum x_i^2 = 1+4+9 = 14$，$\\sum x_i y_i = 1+2+9 = 12$。\n列矩阵方程：$$\\begin{pmatrix} 3 & 6 \\\\ 6 & 14 \\end{pmatrix} \\begin{pmatrix} a \\\\ b \\end{pmatrix} = \\begin{pmatrix} 5 \\\\ 12 \\end{pmatrix}$$ 行列式 $\\det = 3\\times 14 - 6\\times 6 = 6$，逆矩阵 $A^{-1} = \\frac{1}{6}\\begin{pmatrix} 14 & -6 \\\\ -6 & 3 \\end{pmatrix} = \\begin{pmatrix} 7/3 & -1 \\\\ -1 & 1/2 \\end{pmatrix}$，乘以右端得：$$\\begin{pmatrix} a \\\\ b \\end{pmatrix} = \\begin{pmatrix} 35/3 - 12 \\\\ -5 + 6 \\end{pmatrix} = \\mathbf{\\begin{pmatrix} -1/3 \\\\ 1 \\end{pmatrix}}$$ 即回归直线 **$\\hat y = -\\frac{1}{3} + x$**！" },
-        { "b": "方法 B：中心化公式 10 秒验算：", "text": "$\\bar x = 2, \\bar y = 5/3$。偏差 $x_i - \\bar x = (-1, 0, 1)$，$y_i - \\bar y = (-2/3, -2/3, 4/3)$。于是 $S_{xx} = 1 + 0 + 1 = 2$，$S_{xy} = (-1)(-2/3) + 0 + (1)(4/3) = 2$，秒得 **$b = 2/2 = 1$**，$a = 5/3 - 1\\times 2 = \\mathbf{-1/3}$！" },
-        { "b": "残差和终极安检：", "text": "三点预测值依次为 $\\hat y = (2/3, 5/3, 8/3)$，残差 $e_i = y_i - \\hat y_i = (+1/3, -2/3, +1/3)$，残差之和 $= 1/3 - 2/3 + 1/3 = \\mathbf{0}$！且最小残差平方和 $Q_{\\min} = 1/9 + 4/9 + 1/9 = 2/3$。" }
+        {
+          "b": "① 算样本均值并列中心化偏差（当 $\\bar x, \\bar y$ 是整数时，中心化法数字最小！）：",
+          "text": "$N = 5$，$\\bar x = \\frac{-2+0+1+2+4}{5} = \\mathbf{1}$，$\\bar y = \\frac{3.5+1.5+3.5+4.5+7}{5} = \\frac{20}{5} = \\mathbf{4}$。\n列出中心化偏差：\n- $x_i - \\bar x = (-3, -1, 0, 1, 3)$；\n- $y_i - \\bar y = (-0.5, -2.5, -0.5, 0.5, 3.0)$。"
+        },
+        {
+          "b": "② 算 $S_{xx}, S_{yy}, S_{xy}$ 并求斜率与截距：",
+          "text": "- $S_{xx} = 9 + 1 + 0 + 1 + 9 = \\mathbf{20}$；\n- $S_{yy} = 0.25 + 6.25 + 0.25 + 0.25 + 9 = \\mathbf{16}$；\n- $S_{xy} = (-3)(-0.5) + (-1)(-2.5) + 0 + (1)(0.5) + (3)(3) = 1.5 + 2.5 + 0.5 + 9 = \\mathbf{13.5}$。\n于是：$$\\hat\\beta_1 = \\frac{13.5}{20} = \\mathbf{0.675}, \\qquad \\hat\\beta_0 = 4 - 0.675(1) = \\mathbf{3.325}$$\n回归直线为 **$\\hat y = 3.325 + 0.675 x$**。"
+        },
+        {
+          "b": "③ 计算决定系数 $R^2$ 并解读：",
+          "text": "$$R^2 = \\frac{S_{xy}^2}{S_{xx} S_{yy}} = \\frac{13.5^2}{20 \\times 16} = \\frac{182.25}{320} = \\frac{729}{1280} \\approx \\mathbf{56.95\\%}$$\n含义：在这 5 组观测中，$y$ 的总变异方差约有 **$57\\%$** 可以由线性关系 $\\hat y = 3.325 + 0.675 x$ 解释，剩余约 $43\\%$ 来自线性趋势之外的随机波动 $\\varepsilon$。"
+        }
       ],
-      "verify": "考试强烈推荐：先用正规方程或中心化法算出 $(a, b)$，再用**残差和 $= 0$**（以及 $\\sum x_i e_i = 0$）花 10 秒 100% 验算无误！"
+      "verify": "检验 $\\sum (x_i - \\bar x) = 0$ 与 $\\sum (y_i - \\bar y) = 0$，可以第一时间发现中心化偏差有没有减错！"
     },
     {
       "type": "example",
-      "label": "例题 3（Week 6 Tutorial Sheet 2 Ex 2 原味）· 五点回归线与决定系数 $R^2$ 计算",
-      "stem": "观测到 5 组数据：$(-2, 3.5), (0, 1.5), (1, 3.5), (2, 4.5), (4, 7)$。① 求最小二乘回归直线 $\\hat y = \\hat\\beta_0 + \\hat\\beta_1 x$；② 计算决定系数 $R^2$，并解释它的统计含义。",
+      "label": "例题 3（【第 6 周综合收官】W6 Tutorial Sheet 2 Ex 3）· 总体回归方差分解与 R² = ρ² 证明",
+      "stem": "在线性模型 $Y = \\beta_0 + \\beta_1 X + \\varepsilon$ 中，已知 $X$ 与 $\\varepsilon$ 独立且 $E[\\varepsilon] = 0$，记线性预测值 $\\hat Y = \\beta_0 + \\beta_1 X$。① 证明总体方差分解 $\\operatorname{Var}(Y) = \\operatorname{Var}(\\hat Y) + \\operatorname{Var}(Y - \\hat Y)$；② 证明解释方差占比 $\\frac{\\operatorname{Var}(\\hat Y)}{\\operatorname{Var}(Y)}$ 严格等于相关系数的平方 $\\rho^2(X, Y)$。",
       "answer": [
-        { "b": "① 先算均值与中心化偏差（数字凑得超整齐！）：", "text": "$N = 5$，$\\bar x = \\frac{-2+0+1+2+4}{5} = \\mathbf{1}$，$\\bar y = \\frac{3.5+1.5+3.5+4.5+7}{5} = \\frac{20}{5} = \\mathbf{4}$。\n列出偏差向量：\n- $x_i - \\bar x = (-3, -1, 0, 1, 3)$；\n- $y_i - \\bar y = (-0.5, -2.5, -0.5, 0.5, 3.0)$。" },
-        { "b": "② 算 $S_{xx}, S_{yy}, S_{xy}$ 与回归系数：", "text": "- $S_{xx} = 9 + 1 + 0 + 1 + 9 = \\mathbf{20}$；\n- $S_{yy} = 0.25 + 6.25 + 0.25 + 0.25 + 9 = \\mathbf{16}$；\n- $S_{xy} = (-3)(-0.5) + (-1)(-2.5) + 0 + (1)(0.5) + (3)(3) = 1.5 + 2.5 + 0.5 + 9 = \\mathbf{13.5}$。\n于是：$$\\hat\\beta_1 = \\frac{13.5}{20} = \\mathbf{0.675}, \\qquad \\hat\\beta_0 = 4 - 0.675(1) = \\mathbf{3.325}$$ 回归直线为 **$\\hat y = 3.325 + 0.675 x$**。" },
-        { "b": "③ 算决定系数 $R^2$：", "text": "$$R^2 = \\frac{S_{xy}^2}{S_{xx} S_{yy}} = \\frac{13.5^2}{20 \\times 16} = \\frac{182.25}{320} = \\frac{729}{1280} \\approx \\mathbf{56.95\\%}$$ 统计含义：在这 5 个点中，$y$ 的总波动方差有大约 **$57\\%$** 可以由线性关系 $\\hat y = 3.325 + 0.675 x$ 解释，剩下约 $43\\%$ 来自随机误差项 $\\varepsilon$。" }
+        {
+          "b": "① 利用 $Y - \\hat Y = \\varepsilon$ 与独立性消掉交叉协方差：",
+          "text": "因为 $E[\\varepsilon] = 0$，有 $E[Y] = E[\\hat Y]$。把 $Y = \\hat Y + \\varepsilon$ 代入 §4.1 的方差展开式：$$\\operatorname{Var}(Y) = \\operatorname{Var}(\\hat Y) + \\operatorname{Var}(\\varepsilon) + 2\\operatorname{Cov}(\\hat Y, \\varepsilon)$$\n因为 $\\hat Y = \\beta_0 + \\beta_1 X$ 完全由 $X$ 决定，而 $X \\perp \\varepsilon$，所以 $\\hat Y \\perp \\varepsilon$，故交叉项 $\\operatorname{Cov}(\\hat Y, \\varepsilon) = 0$！于是立刻得到：$$\\operatorname{Var}(Y) = \\operatorname{Var}(\\hat Y) + \\operatorname{Var}(Y - \\hat Y)$$"
+        },
+        {
+          "b": "② 代入 $\\beta_1 = \\operatorname{Cov}(X, Y) / \\operatorname{Var}(X)$ 证出 $R^2 = \\rho^2$：",
+          "text": "由方差缩放律，$\\operatorname{Var}(\\hat Y) = \\operatorname{Var}(\\beta_0 + \\beta_1 X) = \\beta_1^2 \\operatorname{Var}(X)$。代入 $\\beta_1 = \\frac{\\operatorname{Cov}(X, Y)}{\\operatorname{Var}(X)}$：$$\\frac{\\operatorname{Var}(\\hat Y)}{\\operatorname{Var}(Y)} = \\frac{\\left(\\frac{\\operatorname{Cov}(X, Y)}{\\operatorname{Var}(X)}\\right)^2 \\operatorname{Var}(X)}{\\operatorname{Var}(Y)} = \\frac{[\\operatorname{Cov}(X, Y)]^2}{\\operatorname{Var}(X)\\operatorname{Var}(Y)} = \\mathbf{\\rho^2(X, Y)}$$"
+        }
       ],
-      "verify": "只要中心化均值 $\\bar x, \\bar y$ 是整数或简单小数，中心化列表法比硬算 $\\sum x_i^2$ 算术小得多、几乎零出错！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（Week 6 Tutorial Sheet 2 Ex 3 原味）· 总体回归方差分解与 $R^2 = \\rho^2$ 证明",
-      "stem": "在线性模型 $Y = \\beta_0 + \\beta_1 X + \\varepsilon$ 中，已知 $X$ 与 $\\varepsilon$ 独立且 $E[\\varepsilon] = 0$。记线性预测值 $\\hat Y = \\beta_0 + \\beta_1 X$。① 证明总方差分解：$E[(Y - E[Y])^2] = E[(\\hat Y - E[Y])^2] + E[(Y - \\hat Y)^2]$；② 证明解释方差占比 $\\frac{\\operatorname{Var}(\\hat Y)}{\\operatorname{Var}(Y)}$ 严格等于相关系数的平方 $\\rho^2(X, Y)$。",
-      "answer": [
-        { "b": "① 利用 $Y - \\hat Y = \\varepsilon$ 与独立性消掉交叉项：", "text": "因为 $E[\\varepsilon] = 0$，有 $E[Y] = E[\\hat Y]$。将 $Y - E[Y] = (\\hat Y - E[\\hat Y]) + \\varepsilon$ 平方取期望：$$\\operatorname{Var}(Y) = \\operatorname{Var}(\\hat Y) + 2\\operatorname{Cov}(\\hat Y, \\varepsilon) + \\operatorname{Var}(\\varepsilon)$$ 因为 $\\hat Y = \\beta_0 + \\beta_1 X$ 是 $X$ 的函数，而 $X \\perp \\varepsilon$，所以交叉项 $\\operatorname{Cov}(\\hat Y, \\varepsilon) = 0$！立得 **$\\operatorname{Var}(Y) = \\operatorname{Var}(\\hat Y) + \\operatorname{Var}(Y - \\hat Y)$**！" },
-        { "b": "② 算出 $\\operatorname{Var}(\\hat Y) / \\operatorname{Var}(Y)$：", "text": "由方差缩放律 $\\operatorname{Var}(\\hat Y) = \\beta_1^2 \\operatorname{Var}(X)$。又因为 $\\beta_1 = \\frac{\\operatorname{Cov}(X, Y)}{\\operatorname{Var}(X)}$，代入得：$$\\frac{\\operatorname{Var}(\\hat Y)}{\\operatorname{Var}(Y)} = \\frac{\\left(\\frac{\\operatorname{Cov}(X, Y)}{\\operatorname{Var}(X)}\\right)^2 \\operatorname{Var}(X)}{\\operatorname{Var}(Y)} = \\frac{[\\operatorname{Cov}(X, Y)]^2}{\\operatorname{Var}(X)\\operatorname{Var}(Y)} = \\mathbf{\\rho^2(X, Y)}$$" },
-        { "b": "边界直觉：", "text": "当所有点严格落在一条非水平直线上时，残差 $\\varepsilon \\equiv 0$，$|\\rho| = 1$，$R^2 = 1$；当 $X$ 与 $Y$ 零线性相关时，$\\beta_1 = 0$，$R^2 = 0$。" }
-      ],
-      "verify": "这就从底层把线性回归的决定系数 $R^2$ 和相关系数 $\\rho$ 严丝合缝地统一了起来！"
+      "verify": "这正是为什么第 4 周 §4.1 我们特意提前打牢了 $\\operatorname{Cov}(X, Y)$ 与 $\\operatorname{Var}(U + V)$ 的基础——到第 6 周线性回归时，一切证明全都水到渠成！"
     },
     {
       "type": "pitlist",
-      "label": "Week 6.2 高频失分坑",
-      "title": "线性回归 OLS 最容易踩的 4 个雷区",
+      "label": "本节常见易错点",
+      "title": "简单线性回归最常见的 4 个误区",
       "items": [
         {
-          "title": "把「$y$ 对 $x$ 回归」和「$x$ 对 $y$ 回归」当成同一条直线",
-          "text": "两者斜率分母分别是 $S_{xx}$ 和 $S_{yy}$——除非 $R^2 = 1$，否则把 $y = a + bx$ 简单反解成 $x = (y-a)/b$ **不是** $x$ 对 $y$ 的最小二乘回归线！"
+          "title": "把「y 对 x 回归」反解当成「x 对 y 回归」",
+          "text": "两条直线的斜率分母分别是 $S_{xx}$ 和 $S_{yy}$；除非所有点共线（$R^2 = 1$），否则两者绝不是同一条直线。"
         },
         {
-          "title": "算完 $(a, b)$ 忘记用 $\\sum e_i = 0$ 验算",
-          "text": "OLS 残差和必定严格等于 $0$；只要算出来 $\\sum(y_i - \\hat y_i) \\neq 0$，99% 是 $\\hat\\beta_0$ 或 $\\hat\\beta_1$ 算术算错了！"
+          "title": "算完回归系数后忘了用残差和 = 0 验算",
+          "text": "只要花 10 秒算一下 $\\sum (y_i - \\hat y_i)$，几乎能 100% 拦下截距和斜率的算术错误。"
         },
         {
-          "title": "看到高 $R^2$ 就直接宣称「$X$ 导致了 $Y$（因果关系）」",
-          "text": "线性回归与 $R^2$ 只衡量**线性相关性**，既不能证明因果，也抓不住像 $y = x^2$ 这样的非线性强关系（对对称抛物线 $R^2$ 可以是 $0$！）。"
+          "title": "把高 R² 当作「X 导致了 Y」的因果证据",
+          "text": "回归分析测的是统计线性关联而非因果（比如冰淇淋销量和溺水人数 $R^2$ 极高，但共同原因是夏季高温）。"
         },
         {
-          "title": "用回归直线对远超观测区间的新 $x$ 做外推预测（Extrapolation）",
-          "text": "线性近似只在样本区间内可信，拿身高 100–180 cm 拟合的直线去外推 0 cm 或 300 cm 往往得出荒谬结果。"
+          "title": "拿样本区间内拟合的直线做大幅外推预测",
+          "text": "线性关系往往只在观测 $x$ 区间内局部成立，大幅外推（Extrapolation）经常得出荒谬结果。"
         }
       ]
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（8 题）",
-      "title": "巩固正规方程、OLS 闭式解、MLE 等价与 $R^2$",
+      "label": "本节自测（4 题）",
+      "title": "巩固正规方程、OLS 闭式解、残差验算与 R²",
       "items": [
         {
-          "q": "已知 4 个点的均值 $\\bar x = 3, \\bar y = 10$，且算得 OLS 斜率 $\\hat\\beta_1 = 2.5$，求截距 $\\hat\\beta_0$。",
-          "a": "$\\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x = 10 - 2.5 \\times 3 = \\mathbf{2.5}$。"
+          "q": "对三点 $(0, 1), (1, 3), (2, 2)$ 求 OLS 回归直线 $\\hat y = a + b x$，并算出三个残差检验其和。",
+          "a": "$\\bar x = 1, \\bar y = 2$；偏差 $x - \\bar x = (-1, 0, 1)$，$y - \\bar y = (-1, 1, 0)$；$S_{xx} = 2, S_{xy} = 1 \\implies b = \\mathbf{0.5}, a = 2 - 0.5 = \\mathbf{1.5}$，即 $\\hat y = 1.5 + 0.5 x$。残差为 $(-0.5, +1.0, -0.5)$，之和严格为 $0$。"
         },
         {
-          "q": "对三点 $(0, 1), (1, 3), (2, 2)$ 求 OLS 回归直线 $\\hat y = a + bx$。",
-          "a": "$\\bar x = 1, \\bar y = 2$；偏差 $x-\\bar x=(-1,0,1), y-\\bar y=(-1,1,0)$；$S_{xx}=2, S_{xy}=1 \\implies b=\\mathbf{0.5}, a=2-0.5=\\mathbf{1.5}$，即 $\\hat y = 1.5 + 0.5x$。"
+          "q": "已知某数据集 $S_{xx} = 10, S_{yy} = 40, S_{xy} = -16$，求 OLS 斜率 $\\hat\\beta_1$ 与决定系数 $R^2$。",
+          "a": "$\\hat\\beta_1 = -16 / 10 = \\mathbf{-1.6}$；$R^2 = (-16)^2 / (10 \\times 40) = 256 / 400 = \\mathbf{0.64}$。"
         },
         {
-          "q": "承上题，计算三点 $(0, 1), (1, 3), (2, 2)$ 拟合后的三个残差 $e_1, e_2, e_3$ 并检验之和。",
-          "a": "预测值 $(1.5, 2.0, 2.5)$，残差 $e = (-0.5, +1.0, -0.5)$，残差和 $= \\mathbf{0}$！"
+          "q": "若把一组散点的纵坐标 $y_i$ 全部加上常数 $10$（$x_i$ 不变），OLS 斜率 $\\hat\\beta_1$、截距 $\\hat\\beta_0$ 和 $R^2$ 各自怎么变化？",
+          "a": "所有点整体向上平移 $10$ 单位：斜率 $\\hat\\beta_1$ **不变**，截距 $\\hat\\beta_0$ **增加 $10$**，决定系数 $R^2$ **不变**。"
         },
         {
-          "q": "已知某数据集 $S_{xx} = 10, S_{yy} = 40, S_{xy} = -16$，求 OLS 斜率 $\\hat\\beta_1$ 和决定系数 $R^2$。",
-          "a": "$\\hat\\beta_1 = -16/10 = \\mathbf{-1.6}$；$R^2 = (-16)^2 / (10 \\times 40) = 256/400 = \\mathbf{0.64}$。"
-        },
-        {
-          "q": "为什么最小二乘目标函数 $Q(\\beta_0, \\beta_1)$ 衡量的是**竖直距离平方**而不是点到直线的垂直距离？",
-          "a": "因为模型的目标是用给定的 $x_i$ 去预测 $y_i$，随机误差 $\\varepsilon_i = y_i - (\\beta_0 + \\beta_1 x_i)$ 只发生在竖直 $y$ 方向（且与高斯噪声 MLE 严格对应）。"
-        },
-        {
-          "q": "若所有数据点 $(x_i, y_i)$ 的 $y_i$ 全部加上常数 $10$（$x_i$ 不变），OLS 的斜率 $\\hat\\beta_1$、截距 $\\hat\\beta_0$ 和 $R^2$ 分别怎么变？",
-          "a": "$\\hat\\beta_1$ **不变**，$\\hat\\beta_0$ **增加 $10$**，$R^2$ **不变**。"
-        },
-        {
-          "q": "若在无截距模型 $y_i = \\beta x_i + \\varepsilon_i$ 中最小化 $\\sum (y_i - \\beta x_i)^2$，求 $\\hat\\beta$ 的闭式解。",
-          "a": "对 $\\beta$ 求导令 $-2\\sum x_i(y_i - \\beta x_i) = 0 \\implies \\hat\\beta = \\mathbf{\\frac{\\sum x_i y_i}{\\sum x_i^2}}$。"
-        },
-        {
-          "q": "简述在什么噪声假设下，线性模型的极大似然估计（MLE）与普通最小二乘（OLS）完全等价？",
-          "a": "当误差项 $\\varepsilon_1, \\dots, \\varepsilon_N \\stackrel{\\text{i.i.d.}}{\\sim} N(0, \\sigma^2)$（独立同分布、零均值、同方差高斯噪声）时，最大化对数似然严格等价于最小化残差平方和 $Q$。"
+          "q": "在强制过原点的无截距模型 $y_i = \\beta x_i + \\varepsilon_i$ 中，最小化 $\\sum_{i=1}^N (y_i - \\beta x_i)^2$，推导 $\\hat\\beta$ 的闭式解。",
+          "a": "对 $\\beta$ 求导并令 $-2\\sum_{i=1}^N x_i(y_i - \\beta x_i) = 0$，得 $\\hat\\beta = \\mathbf{\\frac{\\sum_{i=1}^N x_i y_i}{\\sum_{i=1}^N x_i^2}}$。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 6.2 五条铁律",
+      "label": "本节带走 3 句话",
+      "title": "第 6 周置信区间与线性回归收官",
       "items": [
-        "OLS 最小化竖直残差平方和 $Q(\\beta_0, \\beta_1)$；在 i.i.d. 高斯噪声下，OLS 与 MLE 完全等价。",
-        "正规方程：$N\\hat\\beta_0 + (\\sum x_i)\\hat\\beta_1 = \\sum y_i$ 与 $(\\sum x_i)\\hat\\beta_0 + (\\sum x_i^2)\\hat\\beta_1 = \\sum x_i y_i$。",
-        "闭式解：$\\hat\\beta_1 = S_{xy}/S_{xx}$，$\\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x$；直线必过重心 $(\\bar x, \\bar y)$ 且残差之和恒为 $0$。",
-        "方差分解 $\\operatorname{Var}(Y) = \\operatorname{Var}(\\hat Y) + \\operatorname{Var}(\\varepsilon)$，决定系数 $R^2 = S_{xy}^2 / (S_{xx}S_{yy}) = \\rho^2 \\in [0, 1]$。",
-        "手算小数据回归优先用中心化偏差 $(x_i - \\bar x, y_i - \\bar y)$，算完必用 $\\sum e_i = 0$ 验算！"
+        "几何最小残差平方和（OLS）、高斯噪声极大似然（MLE）与总体协方差矩法三条路殊途同归：$\\hat\\beta_1 = S_{xy}/S_{xx}$，$\\hat\\beta_0 = \\bar y - \\hat\\beta_1\\bar x$。",
+        "OLS 直线必过重心 $(\\bar x, \\bar y)$ 且残差和恒为 $0$；方差分解 $\\operatorname{Var}(Y) = \\operatorname{Var}(\\hat Y) + \\operatorname{Var}(\\varepsilon)$ 导出决定系数 $R^2 = \\rho^2 = S_{xy}^2/(S_{xx}S_{yy})$。",
+        "第 5–6 周我们完整走完了经典频率学派（把 $\\theta$ 当固定未知常数）；进入最后第 7 周 §7.1，我们将迎来一次颠覆性的范式切换——**贝叶斯统计**：直接把未知参数升级成随机变量 $\\Theta$！"
       ]
     }
   ]

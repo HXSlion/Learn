@@ -47,7 +47,7 @@ const KATEX_CSS = fs.existsSync(KATEX_INLINE)
 const OVERFLOW_PROBE = `<script>
 document.addEventListener("DOMContentLoaded",function(){
   window.__overflowX=[];
-  var els=document.querySelectorAll(".fx,.fxblock,.tablewrap");
+  var els=document.querySelectorAll(".fx,.fxblock,.tablewrap,.wall-fx,.buster-fx");
   for(var i=0;i<els.length;i++){
     var e=els[i];
     var inner=e.querySelector(".katex");
@@ -184,6 +184,48 @@ for (const course of courses) {
   });
   const secMeta = new Map();
   sectionMetaByCourse.set(course.id, secMeta);
+
+  /* 先扫描本课程全部考前冲刺元数据（供学案侧边目录、课程漫游图谱/极简清单、右栏共享） */
+  const cDir = path.join(coursesDir, course.id);
+  const lastChapterId = course.chapters[course.chapters.length - 1]?.id || "";
+  const examRank = (f) => (/final/i.test(f) ? 1 : 0);
+  const examFiles = fs
+    .readdirSync(cDir)
+    .filter((f) => /^exam-.*\.json$/i.test(f))
+    .sort((a, b) => examRank(a) - examRank(b) || a.localeCompare(b));
+  const examRecords = examFiles.map((ef) => {
+    const outName = ef.replace(/\.json$/i, ".html");
+    const examData = JSON.parse(fs.readFileSync(path.join(cDir, ef), "utf8"));
+    const gradedCount = Array.isArray(examData.graded) ? examData.graded.length : 0;
+    const codingCount = Array.isArray(examData.coding) ? examData.coding.length : 0;
+    const sprintCount = Array.isArray(examData.sprint) ? examData.sprint.length : 0;
+    const examId = examData.id || outName.replace(/^exam-|\.html$/gi, "");
+    const afterChapter =
+      examData.afterChapter && course.chapters.some((c) => c.id === examData.afterChapter)
+        ? examData.afterChapter
+        : lastChapterId;
+    return {
+      ef,
+      outName,
+      examId,
+      examData,
+      meta: {
+        id: examId,
+        file: outName,
+        href: `courses/${course.id}/${outName}`,
+        title: examData.title || "考前冲刺中心",
+        shortTitle: examData.shortTitle || examData.title || "考前冲刺",
+        afterChapter,
+        sprintSec: Number(examData.sprintSec || 5),
+        sprintCount,
+        hasGraded: gradedCount > 0,
+        gradedCount,
+        hasCoding: codingCount > 0,
+        codingCount,
+      },
+    };
+  });
+  const examsList = examRecords.map((r) => r.meta);
 
   for (const ch of course.chapters) {
     ch.sections.forEach((sec, i) => {
@@ -423,6 +465,7 @@ for (const course of courses) {
           next,
           askFor,
           sectionAsks,
+          examsList,
           math,
           katexCss: KATEX_CSS,
           baseCss: BASE_CSS,
@@ -442,6 +485,7 @@ for (const course of courses) {
           section: sec,
           prev,
           next,
+          examsList,
           katexCss: KATEX_CSS,
           baseCss: BASE_CSS,
           probesHtml: PROBES_HTML,
@@ -453,31 +497,8 @@ for (const course of courses) {
   }
 
   /* 构建本课程下全部考前冲刺页（courses/<id>/exam-*.json -> exam-*.html） */
-  const cDir = path.join(coursesDir, course.id);
-  const examRank = (f) => (/final/i.test(f) ? 1 : 0);
-  const examFiles = fs
-    .readdirSync(cDir)
-    .filter((f) => /^exam-.*\.json$/i.test(f))
-    .sort((a, b) => examRank(a) - examRank(b) || a.localeCompare(b));
-  const examsList = [];
-  for (const ef of examFiles) {
-    const outName = ef.replace(/\.json$/i, ".html");
-    const examData = JSON.parse(fs.readFileSync(path.join(cDir, ef), "utf8"));
-    const gradedCount = Array.isArray(examData.graded) ? examData.graded.length : 0;
-    const codingCount = Array.isArray(examData.coding) ? examData.coding.length : 0;
-    const exMeta = {
-      file: outName,
-      href: `courses/${course.id}/${outName}`,
-      title: examData.title || "考前冲刺中心",
-      shortTitle: examData.shortTitle || examData.title || "考前冲刺",
-      sprintSec: Number(examData.sprintSec || 5),
-      hasGraded: gradedCount > 0,
-      gradedCount,
-      hasCoding: codingCount > 0,
-      codingCount,
-    };
-    examsList.push(exMeta);
-    const examId = examData.id || outName.replace(/^exam-|\.html$/gi, "");
+  for (const rec of examRecords) {
+    const { outName, examId, examData } = rec;
     (examData.sprint || []).forEach((sp, si) => {
       const qid = sp.id || `sp-${si + 1}`;
       const secNum = String(sp.sec || "").replace(/^§/, "").trim() || examId;

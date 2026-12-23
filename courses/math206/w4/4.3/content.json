@@ -1,0 +1,221 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "依概率收敛、弱大数定律（WLLN）与 Monte Carlo 样本量设计",
+    "titleEn": "Convergence in Probability, WLLN & Monte Carlo Sample-Size Bounds",
+    "minutes": 26,
+    "drills": 4,
+    "dek": "承接 §4.2 的 Chebyshev 上界：严格定义随机变量序列的依概率收敛（并破解「期望发散也能依概率收敛于 0」的反直觉反例），两行证出弱大数定律（WLLN），并用 p(1−p) ≤ 1/4 消元法解决 Monte Carlo 估 π 与民调精确样本量设计。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 随机变量序列的「收敛」到底是什么意思？",
+      "title": "如果每一步结果都在随机跳动，怎么严格说出「样本均值越来越逼近真均值」？",
+      "paragraphs": [
+        {
+          "text": "上一节结尾，我们手握 Chebyshev 样本均值上界 $P(|M_n - \\mu| \\ge \\varepsilon) \\le \\frac{\\sigma^2}{n\\varepsilon^2}$。你在微积分里学过实数列的极限 $\\lim_{n\\to\\infty} a_n = L$：不管给定多窄的误差带 $\\varepsilon > 0$，只要 $n$ 足够大，后面的每一项 $a_n$ 都死死落进 $(L - \\varepsilon, L + \\varepsilon)$ 里。",
+          "glosses": []
+        },
+        {
+          "text": "但随机变量 $M_n$ 和普通数列不一样——哪怕你抛一百万次均匀硬币，理论上仍然存在极其微小（$2^{-1000000}$）的倒霉可能全都是正面，导致 $M_n = 1$ 远远偏离 $0.5$！所以我们不能要求「绝对不会跑出误差带」，而只能要求：**「跑出任意宽度 $\\varepsilon > 0$ 误差带的概率，随着 $n \\to \\infty$ 严格趋近于 $0$」**。这就是概率论里最核心的收敛概念——{{convP}}。",
+          "glosses": [
+            {
+              "key": "convP",
+              "inline": "依概率收敛（Convergence in Probability）",
+              "label": "记作 Xₙ →ᴾ Y，要求偏离超过 ε 的概率趋于 0",
+              "body": "严格定义：对**任意**正数 $\\varepsilon > 0$，都有 $\\lim_{n \\to \\infty} P(|X_n - Y| \\ge \\varepsilon) = 0$。注意它看的是「跑出误差带的概率总面积」是否归零，并不要求每一次具体样本都完全不跑出去。"
+            }
+          ]
+        },
+        {
+          "text": "请在这里立刻停住，防住一个期末必考的概念误区：**$X_n \\xrightarrow{P} 0$ 完全不要求期望 $E[X_n] \\to 0$！** 设想一个古怪的随机变量 $X_n$：它有 $1 - 1/n$ 的概率老老实实取 $0$，只在极其罕见的 $1/n$ 概率下突然爆炸成巨大的数值 $\\pi n^2$。算一下期望：$E[X_n] = \\pi n^2 \\cdot \\frac{1}{n} = \\pi n \\to +\\infty$！可按定义看依概率收敛：不管 $\\varepsilon$ 取多小，偏离 $0$ 的概率至多只有 $1/n \\to 0$！所以它依然铁板钉钉地满足 $X_n \\xrightarrow{P} 0$——这就是下面例题 1 的 DKU 期末原题。",
+          "glosses": []
+        },
+        {
+          "text": "有了依概率收敛的定义，把上一节的 Chebyshev 不等式拿来，配合微积分里的夹逼定理（Squeeze Theorem），只需两行就能证明概率论的第一座基石——{{wlln}}：只要单个随机变量有有限均值 $\\mu$ 和有限方差 $\\sigma^2$，独立重复采样越多，样本均值 $M_n$ 跑偏超过任何微小误差 $\\varepsilon$ 的概率就会被彻底压成 $0$！",
+          "glosses": [
+            {
+              "key": "wlln",
+              "inline": "弱大数定律（Weak Law of Large Numbers, WLLN）",
+              "label": "i.i.d. 样本均值 Mₙ 依概率收敛到真均值 μ",
+              "body": "定理：若 $X_1, X_2, \\dots$ 独立同分布且具有有限均值 $\\mu$ 和有限方差 $\\sigma^2$，则 $M_n = \\frac{1}{n}\\sum_{k=1}^n X_k \\xrightarrow{P} \\mu$。正是 WLLN 在数学上保证了「用长期频率去估计未知概率」和「用多次测量平均去逼近真实物理量」是可靠的！"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：如果单次实验的分布连期望或方差都不存在（比如 Cauchy 分布），弱大数定律还成立吗？",
+          "a": "不成立！以标准 Cauchy 分布（密度 $\\frac{1}{\\pi(1 + x^2)}$）为例，它的双尾实在太厚，以至于期望的定义积分 $\\int_{-\\infty}^{\\infty} |x|f(x)\\,dx$ 发散（不绝对收敛）。神奇的是，把 $n$ 个独立 Cauchy 变量取平均后，$M_n$ 的分布竟然和单个 $X_1$ **一模一样**，无论采一万个还是十亿个样本，误差带都纹丝不动，永远不会向中心收缩！"
+        }
+      ]
+    },
+    {
+      "type": "proofSteps",
+      "label": "英文证明示范 · 弱大数定律（WLLN）标准 3 步证明（ER §4.2）",
+      "title": "点击右侧依据标签，记牢夹逼定理左侧的 0 ≤ 不可遗漏",
+      "problem": "Let $X_1, X_2, \\dots$ be i.i.d. random variables with finite mean $\\mu$ and finite variance $\\sigma^2$. Prove that the sample mean $M_n = \\frac{1}{n}\\sum_{k=1}^n X_k$ converges in probability to $\\mu$.",
+      "steps": [
+        {
+          "step": "Step 1",
+          "text": "Fix any $\\varepsilon > 0$. By linearity of expectation and independence, $E[M_n] = \\mu$ and $\\operatorname{Var}(M_n) = \\sigma^2 / n$.",
+          "tag": "mean & variance of Mₙ",
+          "key": "mv",
+          "note": "先任意固定一个正数 $\\varepsilon > 0$，交代 $M_n$ 的均值和方差。"
+        },
+        {
+          "step": "Step 2",
+          "text": "Since probabilities are nonnegative, Chebyshev's inequality gives $0 \\le P(|M_n - \\mu| \\ge \\varepsilon) \\le \\dfrac{\\operatorname{Var}(M_n)}{\\varepsilon^2} = \\dfrac{\\sigma^2}{n\\varepsilon^2}$.",
+          "tag": "Chebyshev & nonnegativity",
+          "key": "cheb",
+          "note": "务必把左边的 $0 \\le$ 写出来！否则只写右半边无法严谨调用夹逼定理。"
+        },
+        {
+          "step": "Step 3",
+          "text": "Because $\\sigma^2$ and $\\varepsilon > 0$ are fixed constants, $\\lim_{n\\to\\infty} \\dfrac{\\sigma^2}{n\\varepsilon^2} = 0$. Therefore, by the squeeze theorem, $\\lim_{n\\to\\infty} P(|M_n - \\mu| \\ge \\varepsilon) = 0$, which means $M_n \\xrightarrow{P} \\mu$.",
+          "tag": "by the squeeze theorem",
+          "key": "sqz",
+          "note": "收尾点题：对所有 $\\varepsilon > 0$ 成立，恰满足依概率收敛的定义。"
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 当连方差本身都含有未知数：Monte Carlo 与 p(1−p) ≤ 1/4 消元技巧",
+      "title": "不知道真值 π 是多少，怎么提前算出 Monte Carlo 模拟需要撒多少个随机点？",
+      "paragraphs": [
+        {
+          "text": "Week 4 Slides 2 给了一个极具启发性的应用：用 **Monte Carlo 随机投点法**估算圆周率 $\\pi$。我们在边长为 $2$ 的正方形 $[-1, 1]^2$（面积 $4$）里均匀随机撒点 $(U_k, V_k)$，每落进半径为 $1$ 的单位圆（面积 $\\pi$）内就记 $Y_k = 4$，落在圆外就记 $Y_k = 0$。落进圆内的概率正好是 $p = \\pi / 4$，于是 $E[Y_k] = 4 \\cdot (\\pi / 4) = \\pi$！由 WLLN，只要撒足够多点，样本均值 $M_n$ 就能以极高把握逼近 $\\pi$。",
+          "glosses": []
+        },
+        {
+          "text": "可当你真正想套 Chebyshev 提前算出「保证 $|M_n - \\pi| < 10^{-5}$ 的概率 $\\ge 99\\%$ 需要撒多少点」时，立刻撞上一堵墙：单次方差 $\\operatorname{Var}(Y_1) = 16 p(1 - p) = 16 \\frac{\\pi}{4}\\left(1 - \\frac{\\pi}{4}\\right)$ 里面竟然还藏着**我们正打算去估计的未知数 $\\pi$**！这在现实民调、工厂次品率抽检里天天都会遇到——我们正是因为不知道真实比例 $p$，才要做抽样调查啊！",
+          "glosses": []
+        },
+        {
+          "text": "破局的代数技巧干净得令人叫绝：把 $g(p) = p(1 - p)$ 配方写成\n$$p(1 - p) = \\frac{1}{4} - \\left(p - \\frac{1}{2}\\right)^2 \\le \\frac{1}{4} \\qquad (\\forall p \\in [0, 1])$$\n无论真实比例 $p$ 是 $0.01$、$\\pi/4$ 还是 $0.5$，它的 Bernoulli 方差**永远不会超过 $1/4$**！用这个最保守的上界 $1/4$ 把未知的 $p(1-p)$ 替换掉，我们就彻底消掉了未知参数，得到了一个百分百安全的无参数样本量下界——这招到第 6 周构造比例置信区间时还会再次立大功！",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "formula",
+      "label": "核心定义与定理 · 依概率收敛、WLLN 与比例方差上界（ER §4.2）",
+      "title": "收敛定义、弱大数定律与未知比例的保守消元公式",
+      "latex": "\\begin{gathered} X_n \\xrightarrow{P} Y \\iff \\forall \\varepsilon > 0, \\; \\lim_{n\\to\\infty} P(|X_n - Y| \\ge \\varepsilon) = 0 \\\\ \\text{WLLN：} \\; 0 \\le P(|M_n - \\mu| \\ge \\varepsilon) \\le \\frac{\\sigma^2}{n\\varepsilon^2} \\xrightarrow{n\\to\\infty} 0 \\implies M_n \\xrightarrow{P} \\mu \\end{gathered}",
+      "latex2": "\\begin{gathered} \\text{未知比例 } p \\in [0, 1] \\text{ 消元（记样本比例 } \\hat{p}_n = M_n \\text{）：} \\; p(1 - p) \\le \\frac{1}{4} \\\\ P(|\\hat{p}_n - p| \\ge \\varepsilon) \\le \\frac{1}{4 n \\varepsilon^2} \\end{gathered}",
+      "warn": "两条关键辨析：① 依概率收敛不要求期望收敛（牢记 $X_n = \\pi n^2$ 反例）；② 同分布序列也不一定依概率收敛（如 $X_n = (-1)^n X_0$ 每次分布一样，却一直在正负之间剧烈振荡！）。",
+      "memory": {
+        "tag": "依概率收敛定义与未知比例消元",
+        "prompt": "写出 $X_n \\xrightarrow{P} Y$ 的严格定义，以及未知成功概率 $p$ 时如何用 Chebyshev 给出样本比例 $\\hat p_n$ 的无参数误差上界。",
+        "answer": "$\\forall\\varepsilon>0,\\ \\lim_{n\\to\\infty}P(|X_n-Y|\\ge\\varepsilon)=0$；因 $p(1-p)\\le 1/4$，故 $P(|\\hat p_n - p|\\ge\\varepsilon)\\le \\frac{p(1-p)}{n\\varepsilon^2}\\le \\frac{1}{4n\\varepsilon^2}$",
+        "warn": "证明依概率收敛别忘夹逼左侧 $0 \\le$；期望发散不能用来否定依概率收敛"
+      }
+    },
+    {
+      "type": "example",
+      "label": "例题 1（2025 春 Final Q11 + 2024 春 Final Q10）· 依概率收敛的两大经典反直觉案例",
+      "stem": "① 对每个 $n \\ge 1$，设 $X_n$ 以概率 $1/n$ 取值 $\\pi n^2$，以概率 $1 - 1/n$ 取值 $0$。求 $\\lim_{n\\to\\infty} E[X_n]$，并判断 $(X_n)$ 是否依概率收敛于 $0$；② 设 $X_0 \\sim \\text{Uniform}[-1, 1]$，令 $X_n = (-1)^n X_0$。每个 $X_n$ 都与 $X_0$ 同分布，问 $X_n$ 是否依概率收敛于 $X_0$？",
+      "answer": [
+        {
+          "b": "解 ①（期望爆炸到 $+\\infty$，照样依概率收敛于 $0$！）：",
+          "text": "先算期望：$E[X_n] = \\pi n^2 \\cdot \\frac{1}{n} + 0 \\cdot (1 - \\frac{1}{n}) = \\pi n \\xrightarrow{n\\to\\infty} +\\infty$。\n再按定义严格检验 $X_n \\xrightarrow{P} 0$：任取固定 $\\varepsilon > 0$。当 $n$ 充分大（满足 $\\pi n^2 \\ge \\varepsilon$）时，事件 $\\{|X_n - 0| \\ge \\varepsilon\\}$ 恰好就是 $\\{X_n = \\pi n^2\\}$，因此：$$0 \\le P(|X_n - 0| \\ge \\varepsilon) \\le P(X_n \\neq 0) = \\frac{1}{n} \\xrightarrow{n\\to\\infty} 0$$\n由夹逼定理知 $\\lim_{n\\to\\infty} P(|X_n - 0| \\ge \\varepsilon) = 0$，故 **$X_n \\xrightarrow{P} 0$**！"
+        },
+        {
+          "b": "解 ②（分布一模一样，却根本不依概率收敛！）：",
+          "text": "取定具体的 $\\varepsilon = 1/2$，专门盯着奇数项 $n = 2k + 1$。此时 $X_n = -X_0$，于是 $|X_n - X_0| = |-2X_0| = 2|X_0|$。计算偏离概率：$$P\\!\\left(|X_{2k+1} - X_0| \\ge \\frac{1}{2}\\right) = P\\!\\left(|X_0| \\ge \\frac{1}{4}\\right) = 1 - \\frac{1/2}{2} = \\mathbf{\\frac{3}{4}}$$\n对所有奇数 $n$ 该概率恒等于 $3/4$，绝不可能趋于 $0$！故 $X_n$ **不依概率收敛于 $X_0$**。"
+        }
+      ],
+      "verify": "这两题并排看最透彻：依概率收敛盯的是「差值 $|X_n - Y|$ 落进 $(-\\varepsilon, \\varepsilon)$ 的概率是否趋于 1」，既不看期望是否收敛，也不能光看边际分布长得像不像。"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（W4 Slides 2 & 2025 春 Final Q8 原味）· Monte Carlo 估 π 与抛硬币精确样本量",
+      "stem": "①（W4 Slides 2）在 $[-1, 1]^2$ 独立均匀撒点 $n$ 次，落入单位圆记 $Y_k = 4$、否则记 $0$，用样本均值 $M_n$ 估计 $\\pi$。请用 Chebyshev 与未知比例上界法，给出保证 $P(|M_n - \\pi| < 10^{-5}) \\ge 0.99$ 的明确样本量 $n$；②（2025 春 Final Q8）独立抛均匀硬币 $n$ 次，求保证 $P(0.49 \\le S_n / n \\le 0.51) \\ge 0.95$ 的精确样本量下界。",
+      "answer": [
+        {
+          "b": "解 ①（Monte Carlo 估 $\\pi$ 的无参数消元）：",
+          "text": "令 $p = \\pi / 4$ 为单点入圆概率，则 $Y_k = 4 B_k$（$B_k \\sim \\text{Bern}(p)$），故 $E[Y_k] = 4p = \\pi$，$\\operatorname{Var}(Y_k) = 16 p(1 - p)$。利用上界 $p(1 - p) \\le \\frac{1}{4}$ 消去未知数 $\\pi$：$$\\operatorname{Var}(Y_k) \\le 16 \\cdot \\frac{1}{4} = 4 \\implies \\operatorname{Var}(M_n) \\le \\frac{4}{n}$$\n套补集 Chebyshev（$\\varepsilon = 10^{-5}$）：$$P(|M_n - \\pi| \\ge 10^{-5}) \\le \\frac{4}{n \\cdot 10^{-10}} = \\frac{4 \\times 10^{10}}{n}$$\n令该上界 $\\le 1 - 0.99 = 0.01$，得 $n \\ge \\mathbf{4 \\times 10^{12}}$！"
+        },
+        {
+          "b": "解 ②（均匀硬币精确样本量，已知 $p = 0.5$）：",
+          "text": "单次方差 $\\sigma^2 = 0.5(1 - 0.5) = \\frac{1}{4}$，目标半宽 $\\varepsilon = 0.01$。由 Chebyshev：$$P\\!\\left(\\left|\\frac{S_n}{n} - 0.5\\right| > 0.01\\right) \\le P\\!\\left(\\left|\\frac{S_n}{n} - 0.5\\right| \\ge 0.01\\right) \\le \\frac{1/4}{n \\cdot (0.01)^2} = \\frac{2500}{n}$$\n令 $\\frac{2500}{n} \\le 0.05$，解得 $n \\ge \\mathbf{50{,}000}$。"
+        }
+      ],
+      "verify": "记住第②题算出的 $50{,}000$ 这个数字！下一节 §4.4 我们用中心极限定理（CLT）重算同一道题，你会惊讶地发现样本量直接骤降到约 $9{,}604$ 次——马上看清 Chebyshev「绝对严谨但极保守」的代价。"
+    },
+    {
+      "type": "example",
+      "label": "例题 3（W4 Sol 2 Ex 1 & Ex 2 原味）· 指数缩小序列与带微漂移噪声的依概率收敛证明",
+      "stem": "① 设 $X_n \\sim \\text{Exponential}(n)$，证明 $X_n \\xrightarrow{P} 0$；② 设 $X_n = X + Y_n$，其中噪声序列满足 $E[Y_n] = \\frac{1}{n}$ 且 $\\operatorname{Var}(Y_n) = \\frac{\\sigma^2}{n}$（$\\sigma > 0$ 为常数），证明 $X_n \\xrightarrow{P} X$。",
+      "answer": [
+        {
+          "b": "解 ①（直接算尾概率，比套不等式更干脆）：",
+          "text": "因为 $X_n > 0$，对任意 $\\varepsilon > 0$，事件 $\\{|X_n - 0| \\ge \\varepsilon\\} = \\{X_n \\ge \\varepsilon\\}$。由指数生存函数：$$P(|X_n - 0| \\ge \\varepsilon) = e^{-n\\varepsilon} \\xrightarrow{n\\to\\infty} 0$$\n因此 $X_n \\xrightarrow{P} 0$。（只要能直接算出分布函数，优先直接算尾概率！）"
+        },
+        {
+          "b": "解 ②（三角不等式剥离微漂移 $1/n$，再套 Chebyshev）：",
+          "text": "待证事件是 $\\{|X_n - X| \\ge \\varepsilon\\} = \\{|Y_n| \\ge \\varepsilon\\}$。注意 $E[Y_n] = 1/n \\neq 0$，不能直接拿 $Y_n$ 套中心在 $0$ 的 Chebyshev！先写三角不等式：$$|Y_n| = \\left|\\left(Y_n - \\frac{1}{n}\\right) + \\frac{1}{n}\\right| \\le \\left|Y_n - \\frac{1}{n}\\right| + \\frac{1}{n}$$\n故只要 $|Y_n| \\ge \\varepsilon$，就必然有 $\\left|Y_n - \\frac{1}{n}\\right| \\ge \\varepsilon - \\frac{1}{n}$。取足够大的 $n$ 使 $\\varepsilon - \\frac{1}{n} > 0$，套 Chebyshev：$$0 \\le P(|Y_n| \\ge \\varepsilon) \\le P\\!\\left(\\left|Y_n - \\frac{1}{n}\\right| \\ge \\varepsilon - \\frac{1}{n}\\right) \\le \\frac{\\sigma^2}{n\\left(\\varepsilon - \\frac{1}{n}\\right)^2} \\xrightarrow{n\\to\\infty} 0$$\n由夹逼定理，对任意 $\\varepsilon > 0$ 皆趋于 $0$，故 **$X_n \\xrightarrow{P} X$**！"
+        }
+      ],
+      "verify": "第②题是非常漂亮的证明模板：只要误差的均值 $E[Y_n] \\to 0$ 且方差 $\\operatorname{Var}(Y_n) \\to 0$，就必然 $Y_n \\xrightarrow{P} 0$——第 5 周证明估计量一致性时还会用 Markov 给出更快的等价版本！"
+    },
+    {
+      "type": "pitlist",
+      "label": "本节常见易错点",
+      "title": "依概率收敛与 WLLN 最容易踩的 4 个误区",
+      "items": [
+        {
+          "title": "看到 E[Xₙ] → ∞ 就草率断定 Xₙ 不依概率收敛于 0",
+          "text": "一定要回到定义检查 $P(|X_n - 0| \\ge \\varepsilon)$ 是否趋于 $0$，绝不能拿期望极限代替依概率收敛。"
+        },
+        {
+          "title": "证明 WLLN 或依概率收敛时漏写左侧下界 0 ≤",
+          "text": "调用夹逼定理（Squeeze Theorem）必须同时夹住下界 $0$ 与趋于 $0$ 的上界。"
+        },
+        {
+          "title": "面对未知比例 p 直接卡死，忘了用 p(1 − p) ≤ 1/4",
+          "text": "只要单次试验是 Bernoulli(p)，无论 $p$ 是否未知，都可以用最大方差 $1/4$ 给出绝对安全的样本量上界。"
+        },
+        {
+          "title": "把 Xₙ 满足均值不为 0 的微漂移直接当成 0 套 Chebyshev",
+          "text": "像例题 3② 那样先用三角不等式把漂移 $E[Y_n] = 1/n$ 剥离出来，或对 $Y_n^2$ 直接套 Markov（$\\frac{E[Y_n^2]}{\\varepsilon^2} = \\frac{\\sigma^2/n + 1/n^2}{\\varepsilon^2} \\to 0$）也同样严密！"
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "本节自测（4 题）",
+      "title": "检验依概率收敛定义、WLLN 与无参数样本量",
+      "items": [
+        {
+          "q": "设 $Y \\sim \\text{Uniform}[0, 1]$，定义 $X_n = Y^n$（W4 Sol 2 Ex 5）。按定义证明 $X_n \\xrightarrow{P} 0$。",
+          "a": "若 $\\varepsilon > 1$，因为 $Y^n \\le 1$，$P(Y^n \\ge \\varepsilon) = 0$。若 $0 < \\varepsilon \\le 1$，则 $P(|X_n - 0| \\ge \\varepsilon) = P(Y^n \\ge \\varepsilon) = P(Y \\ge \\varepsilon^{1/n}) = 1 - \\varepsilon^{1/n}$。因 $\\varepsilon > 0$，当 $n \\to \\infty$ 时 $\\varepsilon^{1/n} \\to 1$，故极限为 $0$，证毕。"
+        },
+        {
+          "q": "某工厂次品率 $p = 0.25$（W5 Sol 1 Ex 1）。独立抽检 $N$ 件产品，记次品频率为 $F_N$。用 Chebyshev 求最小整数 $N$，保证 $P(0.20 \\le F_N \\le 0.30) \\ge 0.80$。",
+          "a": "$\\sigma^2 = 0.25 \\times 0.75 = 3/16$，$\\varepsilon = 0.05 = 1/20$。要求对立上界 $\\frac{3/16}{N (1/400)} = \\frac{75}{N} \\le 1 - 0.80 = 0.20$，解得 $N \\ge \\mathbf{375}$。"
+        },
+        {
+          "q": "一项问卷调查想估计未知支持率 $p \\in [0, 1]$，要求用 Chebyshev 严格保证样本比例 $\\hat p_n$ 误差小于 $0.05$ 的概率至少为 $90\\%$（不作任何先验假设）。至少需调查多少人？",
+          "a": "用消元上界 $p(1 - p) \\le 1/4$，令 $\\frac{1}{4 n (0.05)^2} = \\frac{100}{n} \\le 0.10$，解得 $n \\ge \\mathbf{1{,}000}$ 人。"
+        },
+        {
+          "q": "判断：若随机变量序列 $X_n$ 满足 $E[X_n^2] \\to 0$（当 $n \\to \\infty$），它一定满足 $X_n \\xrightarrow{P} 0$ 吗？为什么？",
+          "a": "**一定成立**！因为 $X_n^2 \\ge 0$，由 Markov 不等式得 $0 \\le P(|X_n| \\ge \\varepsilon) = P(X_n^2 \\ge \\varepsilon^2) \\le \\frac{E[X_n^2]}{\\varepsilon^2} \\to 0$，由夹逼定理立得 $X_n \\xrightarrow{P} 0$。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "title": "依概率收敛与 WLLN 的核心脉络",
+      "items": [
+        "依概率收敛 $X_n \\xrightarrow{P} Y$ 要求对任意 $\\varepsilon > 0$ 皆有 $P(|X_n - Y| \\ge \\varepsilon) \\to 0$；它既不保证期望收敛，也不能只看边际分布是否相同。",
+        "弱大数定律由 Chebyshev 配合夹逼定理两行证出，遇到未知比例 $p$ 时用 $p(1-p) \\le 1/4$ 即可给出绝对安全的无参数样本量。",
+        "但用 Chebyshev 算出的抛硬币样本量高达 $50{,}000$ 次，实在太保守了——下一节 §4.4，我们拿出放大镜把误差放大 $\\sqrt{n}$ 倍，迎接概率论真正的皇冠：中心极限定理（CLT）！"
+      ]
+    }
+  ]
+}

@@ -556,7 +556,12 @@ for (const cid of courseDirs) {
   for (const ef of examFiles) {
     const eRel = `courses/${cid}/${ef}`;
     const examData = readJson(path.join(COURSES_DIR, cid, ef), eRel);
-    if (examData) validateExam(eRel, examData);
+    if (examData) {
+      if (examData.afterChapter && !chIds.has(examData.afterChapter)) {
+        fail(eRel, `afterChapter ("${examData.afterChapter}") 未在 course.json chapters 中找到`);
+      }
+      validateExam(eRel, examData);
+    }
   }
 }
 

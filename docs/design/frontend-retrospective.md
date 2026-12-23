@@ -269,3 +269,13 @@
   1. **View Transitions 仅用于真正同构的元素**：全站跨页只保留「顶栏锁定 + 160–180ms 极轻淡切 + 唯一字号/结构同构的首页展台 H1 ↔ 课程页 H1（`vt-ct-<id>`）」；站内一切局部切换改用 **零重排、100% 可打断的 WAAPI `window.__labSwap`**（自动 `cancel()` 旧动画无缝接续）。
   2. **轻量操作绝不推挤正文**：右上角「⋯ / 工具」统一升级为 macOS/Craft 锚定轻浮菜单（`.ear-popover`），实底轻纸面、统一 2px SVG 图标、以右上角为原点 200ms 轻缩放浮出，正文位移严格 `0.00px`，打开时给宿主 `.edge-unit.has-pop-open` 提升 `z-index: 45` 穿透相邻 `container-type: inline-size` 层叠上下文，支持全局互斥、点击空白/`Esc` 收起与原地 `✓ 已复制` 确认。
   3. **全站统一 4 档节奏与单曲线家族**：`--ease-apple: cubic-bezier(.22,1,.36,1)` 配 `140ms`（微反馈/复制确认/柔和居中按压 `scale(.972)`）、`200ms`（浮层/内容切换/筛选）、`280ms`（折展/滑块/抽屉/弹窗）、`680–850ms`（昼夜柔雾幕布）；进度环与进度条原地复用 SVG/DOM 让 `stroke-dashoffset` 与 `width` 真正平滑流动。
+
+### 10.20 移动端声明式结构图可读性、冲刺主线嵌入与 2 列公式墙零横滚防线（`v0.7.0`）
+- **真实问题与根因**：
+  1. **二维几何全景图手机端缩成蚂蚁字**：`diagram.mjs` 原把 `720–860px` 宽的 `<svg>` 设 `width: 100%` 等比压进 `340px` 手机卡片，字号被压到 ~5px。
+  2. **考前冲刺入口割裂且藏在 Hero 顶卡**：`build.mjs` 先渲染学案页、后扫描 `exam-*.json`，导致学案侧边目录拿不到冲刺数据；课程页仅把冲刺塞进 Hero 顶卡，右栏还只渲染了第一套卷子，漫游图谱与极简清单完全缺失冲刺节点。
+  3. **公式墙横向滚动 + 运算符中间硬折行**：`exam-arena.mjs` 的 `.wall-grid` 在桌面挤成 3 窄列（~250px），且公式墙调用 `K(w.fx)` 漏传 `display = true` 退化成行内模式，导致普通方程在 `=`、`−` 后强行断行，而 `gathered` 方程与 CS 201 内层 `<pre>` 代码框撑出横向滚动条；同时大题解析调用裸 `rich(g.ans)` 未包 `paras(...)`，把多步推导压成一整团。
+- **防坑铁律**：
+  1. **宽结构图移动端双层防糊**：`<= 680px` 下 `.dg-svg` 保持 `0.84×` 清晰宽度在无边框内轨 `.dg-stage` 内平移，外框 `.dg-stage-wrap` 承接边框使 `data-dg-fade` 绝不糊边；同时内置「放大」全屏交互灯箱（克隆独立 `<marker>` ID 防箭头丢失、`html.dg-modal-lock` 锁底）。
+  2. **构建期先扫冲刺元数据 + `afterChapter` 声明式挂点**：`build.mjs` 在渲染任何页面前统一扫描全部 `exam-*.json` 的 `afterChapter` 挂点（由 `verify-schema.mjs` 强校验合法性），一次透传给课程漫游图谱（`.vm-exam-bar` 站台 + 跳转胶囊）、极简清单（`.l-exam-row` + `考前冲刺` 筛选）、学案侧边目录（`.tree-exam` 与 `.tree a` 严格等宽描边零悬停抖动）与右栏全量入口；顶部 Hero 回归单一「上次学习书签」焦点。
+  3. **公式墙 2 列宽卡 + 展示模式 + 内外双层零横滚门禁**：`.wall-grid` 统一桌面 2 列（~420px 宽槽）/ 手机 1 列，`K(w.fx, true)` 独立居中展示 + 语义 `\begin{gathered}` 分行，标题走 `hrich(w.name)` 正确渲染行内代码，大题解析走 `paras(rich(g.ans))`（子步骤用空行分隔防行内粘连）；`verify-e2e.mjs` 必须同时测量 `.wall-fx`、`.buster-fx` 及其内层 `.ea-code-pre` 的 `scrollWidth <= clientWidth + 2`，杜绝内层代码框偷偷冒出滚动条。

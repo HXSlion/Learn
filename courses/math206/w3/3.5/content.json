@@ -1,0 +1,241 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "连续期望、方差与反常积分收敛",
+    "titleEn": "Continuous Expectation, Variance, MGF & Improper Integral Convergence",
+    "minutes": 26,
+    "drills": 4,
+    "dek": "承接 §3.1–§3.4：把离散求和自然升级为连续积分，讲透「绝对收敛红线」（为什么完全对称的 Cauchy 分布期望居然不存在而不是 0）、高斯分部积分与配方 MGF，以及 DKU 2025 秋期中 Q4 原型 Pareto 幂律分布为何必须要求 α > 2。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 把求和号换成积分号，但多了一条「绝对收敛」红线",
+      "title": "连续期望依然是 1 kg 黏土的重心——但尾巴太厚时，重心根本不存在！",
+      "paragraphs": [
+        {
+          "text": "把第 3 周前半的离散砝码揉成连续黏土后，几乎所有关于期望、LOTUS、方差与矩母函数的公式都只需要做一件极其自然的事：**把离散求和 $\\sum_{x} (\\cdot) p_X(x)$ 替换成连续积分 $\\int_{-\\infty}^{\\infty} (\\cdot) f_X(x)\\,dx$**。线性性 $E[aX + b] = aE[X] + b$、方差快捷公式 $\\operatorname{Var}(X) = E[X^2] - (E[X])^2$、以及 MGF 求导取矩法则 $E[X^k] = m_X^{(k)}(0)$ 全部原封不动继承下来。",
+          "glosses": []
+        },
+        {
+          "text": "可连续积分藏着一条和离散无穷级数如出一辙、却更容易让人大意翻车的红线——{{absConv}}。在有限对称区间 $[-a, a]$ 上，如果密度函数是偶函数（左右完全镜像对称，比如 $[-2, 2]$ 上的 $\\frac{1}{8}|x|^3$），那么 $x f(x)$ 是有界连续奇函数，不用算积分也能立刻断定重心就在正中央 $E[X] = 0$。",
+          "glosses": [
+            {
+              "key": "absConv",
+              "inline": "绝对收敛红线（∫ |x| f(x) dx < ∞）",
+              "label": "连续期望存在的严格前提：正半轴与负半轴积分必须各自有限",
+              "body": "在严格数学定义里，连续随机变量的期望 $E[X] = \\int_{-\\infty}^{\\infty} x f_X(x)\\,dx$ 存在，当且仅当**绝对积分有限**：$\\int_{-\\infty}^{\\infty} |x| f_X(x)\\,dx < \\infty$。等价地说，正半轴积分 $\\int_0^{\\infty} x f_X(x)\\,dx$ 和负半轴积分 $\\int_{-\\infty}^0 (-x) f_X(x)\\,dx$ 都必须是有限数——绝不允许把 $+\\infty - \\infty$ 强行抵消成 $0$！"
+            }
+          ]
+        },
+        {
+          "text": "这条红线最著名的「反派代言人」就是 **Cauchy 分布**：$f_X(x) = \\frac{1}{\\pi(1 + x^2)}$（$x \\in \\mathbb{R}$）。它的图像像一座关于 $x = 0$ 完美对称的小山丘（总面积 $\\frac{1}{\\pi}[\\arctan x]_{-\\infty}^{\\infty} = 1$）。很多同学看它左右对称，脱口而出「$E[X] = 0$」——大错特错！检查右半轴积分：\n$$\\int_0^{\\infty} x \\cdot \\frac{1}{\\pi(1 + x^2)}\\,dx = \\frac{1}{2\\pi}\\left[\\ln(1 + x^2)\\right]_0^{\\infty} = +\\infty$$\n左半轴同样发散到 $-\\infty$！物理上相当于在杠杆左右无穷远处都挂着无穷重的铅块，杠杆根本不存在平衡支点。因此 **Cauchy 分布没有期望**（也没有方差）！",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：那正态分布 N(0, 1) 的尾巴也是延伸到 ±∞，为什么它的期望就能安心用对称性得出 E[Z] = 0？",
+          "a": "因为正态密度衰减速度是极快的 $e^{-x^2/2}$！右半轴绝对积分 $\\int_0^{\\infty} x e^{-x^2/2}\\,dx = [-e^{-x^2/2}]_0^{\\infty} = 1 < \\infty$，绝对收敛完全成立！一旦确认绝对收敛，正负两半都是有限数，这时才允许由奇函数对称性精准抵消得出 $E[Z] = 0$。"
+        }
+      ]
+    },
+    {
+      "type": "formula",
+      "label": "核心公式 · 连续期望、高阶矩与反常积分收敛尺（ER §3.2–3.4）",
+      "title": "连续矩公式、绝对收敛与幂律反常积分判据",
+      "latex": "\\begin{gathered} E[X] = \\int_{-\\infty}^{\\infty} x f_X(x)\\,dx \\quad \\left(\\text{需 } \\int_{-\\infty}^{\\infty} |x| f_X(x)\\,dx < \\infty\\right) \\\\ E[h(X)] = \\int_{-\\infty}^{\\infty} h(x) f_X(x)\\,dx, \\qquad m_X(s) = \\int_{-\\infty}^{\\infty} e^{sx} f_X(x)\\,dx \\end{gathered}",
+      "latex2": "\\text{幂律反常积分尺（} M > 0 \\text{）：} \\quad \\int_M^{\\infty} x^{-p}\\,dx = \\begin{cases} \\dfrac{M^{1-p}}{p-1}, & p > 1 \\\\ +\\infty, & p \\le 1 \\end{cases}",
+      "warn": "反常积分算 Pareto 分布时，**幂次 $p > 1$ 才收敛**！具体到密度 $g(x) \\propto x^{-(\\alpha+1)}$：算面积需 $\\alpha + 1 > 1 \\iff \\alpha > 0$；算均值多乘一个 $x$ 需 $\\alpha > 1$；算二阶矩（方差）多乘 $x^2$ 需 $\\alpha - 1 > 1 \\iff \\mathbf{\\alpha > 2}$！",
+      "memory": {
+        "tag": "连续期望绝对收敛与 Pareto 阶梯条件",
+        "prompt": "为什么对称的 Cauchy 分布期望不是 0？对于 Pareto 密度 $\\propto x^{-(\\alpha+1)}$（$x \\ge M$），归一化、有限均值、有限方差分别要求 $\\alpha$ 满足什么条件？",
+        "answer": "Cauchy 分布不满足绝对收敛（$\\int_0^\\infty \\frac{x}{1+x^2}\\,dx = +\\infty$），故期望不存在；Pareto 归一化需 $\\alpha > 0$，有限均值需 $\\alpha > 1$，有限方差需 $\\alpha > 2$",
+        "warn": "只有先确认积分绝对收敛，才能对对称分布直接写 $E[X] = 0$"
+      }
+    },
+    {
+      "type": "premiseTest",
+      "label": "去掉前提试试",
+      "title": "点开下面两种「偷懒省略收敛前提」的翻车现场",
+      "trials": [
+        {
+          "label": "如果去掉「绝对收敛」前提，光靠对称性宣称 Cauchy 分布 E[X] = 0",
+          "crash": "把积分拆成 $\\int_{-A}^{2A} \\frac{x}{\\pi(1+x^2)}\\,dx = \\frac{1}{2\\pi}\\ln\\frac{1+4A^2}{1+A^2} \\xrightarrow{A\\to\\infty} \\frac{\\ln 4}{2\\pi} \\neq 0$！区间两端只要稍微不同步地趋向无穷，算出来的数字可以是任意实数！这就是为什么 $+\\infty - \\infty$ 毫无意义，绝对收敛不可妥协。",
+          "lesson": "有限区间或指数衰减尾巴（如正态分布）可以放心用奇函数对称性；重尾分布（$1/x^2$ 级别）必须先算右半轴绝对积分！"
+        },
+        {
+          "label": "如果在 Pareto 分布方差计算里忘了前提 α > 2（例如取 α = 1.5）",
+          "crash": "当 $\\alpha = 1.5$ 时，一阶矩 $E[Y] = \\frac{1.5 M}{0.5} = 3M$ 还是有限的，可算二阶矩时变成 $\\int_M^{\\infty} x^{-0.5}\\,dx = [2\\sqrt{x}]_M^{\\infty} = +\\infty$！如果强行把 $\\alpha = 1.5$ 塞进封闭公式 $\\frac{\\alpha M^2}{(\\alpha-1)^2(\\alpha-2)}$，竟然会算出荒谬的**负方差**！",
+          "lesson": "写 Pareto 期望/方差时，在反常积分取上限 $x \\to +\\infty$ 令 $x^{2-\\alpha} \\to 0$ 那一步，明确注明 `since α > 2`，既是严谨依据也是防负方差护身符。"
+        }
+      ]
+    },
+    {
+      "type": "example",
+      "label": "例题 1（接续期中密度 + 兑现 §3.4 指数均值方差推导 + 高斯矩推导）",
+      "title": "多项式密度、Exponential(λ) 分部积分、以及 N(μ, σ²) 均值方差与 MGF",
+      "stem": "① 接续 §3.3 的两道期中密度：求 (a) $f_Y(x) = \\frac{5}{32} x^4 I_{[0, 2]}(x)$ 的 $E[Y]$ 与 $\\operatorname{Var}(Y)$；(b) $f_X(x) = \\frac{1}{8}|x|^3 I_{[-2, 2]}(x)$ 的 $E[X]$ 与 $\\operatorname{Var}(X)$。\n②（兑现 §3.4 承诺）对 $T \\sim \\text{Exponential}(\\lambda)$，用分部积分严格推出 $E[T] = 1/\\lambda$ 与 $\\operatorname{Var}(T) = 1/\\lambda^2$。\n③（W3 Tut 2 Ex 4）设 $Z \\sim N(0, 1)$，用分部积分说明 $\\operatorname{Var}(Z) = 1$，并由此推出一般正态 $X = \\sigma Z + \\mu$ 的均值、方差与矩母函数 $m_X(s)$。",
+      "hint1": "复习分部积分公式（Integration by Parts）：$\\int u\\,dv = uv - \\int v\\,du$。算指数分布均值 $\\int_0^\\infty x \\cdot (\\lambda e^{-\\lambda x}\\,dx)$ 时取 $u = x, \\ dv = \\lambda e^{-\\lambda x}\\,dx$（则 $du = dx, \\ v = -e^{-\\lambda x}$）。",
+      "hint2": "第 ③ 问算 $E[Z^2] = \\frac{1}{\\sqrt{2\\pi}}\\int_{-\\infty}^{\\infty} x \\cdot (x e^{-x^2/2}\\,dx)$，取 $u = x, \\ dv = x e^{-x^2/2}\\,dx$（则 $du = dx, \\ v = -e^{-x^2/2}$）做一次分部积分！",
+      "answer": [
+        {
+          "b": "Part ①(a): $f_Y(x) = \\frac{5}{32} x^4 I_{[0, 2]}(x)$ (2026 Spring Midterm Q4)",
+          "text": "$$E[Y] = \\int_0^2 x \\cdot \\frac{5}{32} x^4\\,dx = \\frac{5}{32}\\left[\\frac{x^6}{6}\\right]_0^2 = \\frac{5 \\cdot 64}{32 \\cdot 6} = \\mathbf{\\frac{5}{3}}$$\n$$E[Y^2] = \\int_0^2 x^2 \\cdot \\frac{5}{32} x^4\\,dx = \\frac{5}{32}\\left[\\frac{x^7}{7}\\right]_0^2 = \\frac{5 \\cdot 128}{32 \\cdot 7} = \\frac{20}{7}$$\n$$\\operatorname{Var}(Y) = \\frac{20}{7} - \\left(\\frac{5}{3}\\right)^2 = \\frac{180 - 175}{63} = \\mathbf{\\frac{5}{63}}$$"
+        },
+        {
+          "b": "Part ①(b): Bounded symmetric density $f_X(x) = \\frac{1}{8}|x|^3 I_{[-2, 2]}(x)$",
+          "text": "Since $X$ is bounded on $[-2, 2]$, $E[|X|] < \\infty$. The integrand $x \\cdot \\frac{1}{8}|x|^3$ is an odd function on $[-2, 2]$, so **$E[X] = 0$** immediately. Then:\n$$\\operatorname{Var}(X) = E[X^2] = 2 \\int_0^2 x^2 \\cdot \\frac{1}{8} x^3\\,dx = \\frac{1}{4}\\left[\\frac{x^6}{6}\\right]_0^2 = \\frac{64}{24} = \\mathbf{\\frac{8}{3}}$$"
+        },
+        {
+          "b": "Part ②: Exponential($\\lambda$) mean & variance by integration by parts",
+          "text": "Using $\\int u\\,dv = uv - \\int v\\,du$ with $u = x, \\ dv = \\lambda e^{-\\lambda x}\\,dx$ ($v = -e^{-\\lambda x}$), and noting $\\lim_{x\\to\\infty} x e^{-\\lambda x} = 0$ (exponential decay beats any polynomial via L'Hôpital's rule):\n$$E[T] = \\int_0^{\\infty} x \\lambda e^{-\\lambda x}\\,dx = \\left[-x e^{-\\lambda x}\\right]_0^{\\infty} + \\int_0^{\\infty} e^{-\\lambda x}\\,dx = 0 + \\frac{1}{\\lambda} = \\mathbf{\\frac{1}{\\lambda}}$$\nApplying integration by parts once more to $E[T^2]$ (with $u = x^2, \\ v = -e^{-\\lambda x}$):\n$$E[T^2] = \\left[-x^2 e^{-\\lambda x}\\right]_0^{\\infty} + 2\\int_0^{\\infty} x e^{-\\lambda x}\\,dx = 0 + \\frac{2}{\\lambda} E[T] = \\frac{2}{\\lambda^2}$$\nHence $\\operatorname{Var}(T) = E[T^2] - (E[T])^2 = \\frac{2}{\\lambda^2} - \\frac{1}{\\lambda^2} = \\mathbf{\\frac{1}{\\lambda^2}}$!"
+        },
+        {
+          "b": "Part ③: Gaussian moments & MGF (W3 Tut 2 Ex 4)",
+          "text": "For $Z \\sim N(0, 1)$, exponential decay guarantees absolute convergence, so odd symmetry yields $E[Z] = 0$. For $E[Z^2]$, integrate by parts with $u = x, \\ dv = x e^{-x^2/2}\\,dx$ ($du = dx, \\ v = -e^{-x^2/2}$); since $e^{-x^2/2}$ decays far faster than linear $x$ (by L'Hôpital's rule, $\\lim_{|x|\\to\\infty} x e^{-x^2/2} = 0$):\n$$E[Z^2] = \\frac{1}{\\sqrt{2\\pi}}\\left[-x e^{-x^2/2}\\right]_{-\\infty}^{\\infty} + \\frac{1}{\\sqrt{2\\pi}}\\int_{-\\infty}^{\\infty} e^{-x^2/2}\\,dx = 0 + 1 = 1$$\nThus $\\operatorname{Var}(Z) = 1 - 0^2 = 1$. For $X = \\sigma Z + \\mu$ ($\\sigma > 0$), linearity gives $E[X] = \\mu$ and $\\operatorname{Var}(X) = \\sigma^2 \\operatorname{Var}(Z) = \\sigma^2$!\nFor the MGF of $Z$, **complete the square** inside the exponent: $-\\frac{x^2}{2} + sx = -\\frac{x^2 - 2sx + s^2}{2} + \\frac{s^2}{2} = -\\frac{(x - s)^2}{2} + \\frac{s^2}{2}$:\n$$m_Z(s) = e^{s^2/2} \\underbrace{\\int_{-\\infty}^{\\infty} \\frac{1}{\\sqrt{2\\pi}} e^{-(x-s)^2/2}\\,dx}_{= 1 \\text{ (PDF of } N(s,1)\\text{)}} = e^{s^2/2}$$\nHence for $X = \\sigma Z + \\mu$, $m_X(s) = E[e^{s(\\sigma Z + \\mu)}] = e^{s\\mu} m_Z(\\sigma s) = \\mathbf{\\exp\\!\\left(s\\mu + \\frac{1}{2}s^2\\sigma^2\\right)}$!"
+        }
+      ],
+      "verify": "记下这个极其优美的高斯 MGF：$m_Z(s) = e^{s^2/2}$！第 4 周证明中心极限定理时，只要证明标准化样本和的 MGF 趋近于 $e^{s^2/2}$，就能一锤定音推出它收敛到标准正态 $N(0, 1)$！顺便做一次 Prof. Grange 喜欢的量纲体检：若 $X$ 是长度（米），那么 $s$ 必须是「米⁻¹」（好让 $sX$ 无量纲），此时 $s\\mu$ 与 $s^2\\sigma^2$ 统统无量纲，100% 物理自洽！"
+    },
+    {
+      "type": "example",
+      "label": "例题 2（DKU 2025 秋 Midterm Q4 原题骨架）· Pareto 幂律分布与 α > 2 收敛分析",
+      "title": "完整走通经济学与物理里的重尾幂律：定常数 A、算均值方差与通分化简",
+      "stem": "设固定常数 $M > 0$ 且 $\\alpha > 2$。连续随机变量 $Y$ 的概率密度为 $g(x) = A \\frac{M^{\\alpha}}{x^{\\alpha + 1}} I_{[M, +\\infty)}(x)$（Pareto 幂律分布）。\n① 求归一化常数 $A$；\n② 计算 $E[Y]$ 与 $\\operatorname{Var}(Y)$（结果用 $M, \\alpha$ 表示，化简为单个最简分式）；\n③ 明确指出在推导的哪一步必须用到条件 $\\alpha > 2$。",
+      "hint1": "反复调用上面的幂律积分尺 $\\int_M^{\\infty} x^{-p}\\,dx = \\frac{M^{1-p}}{p-1}$（要求 $p > 1$），依次取 $p = \\alpha + 1$、$p = \\alpha$、$p = \\alpha - 1$。",
+      "hint2": "最后算方差通分时，分子 $\\alpha(\\alpha - 1)^2 - \\alpha^2(\\alpha - 2)$ 展开后高次项全部神奇抵消，只剩一个孤零零的 $\\alpha$！",
+      "answer": [
+        {
+          "b": "Step 1: Find normalization constant $A$",
+          "text": "Since $\\alpha > 2 > 0$, we have $p = \\alpha + 1 > 1$. **By Normalization**:\n$$1 = A M^{\\alpha} \\int_M^{\\infty} x^{-(\\alpha + 1)}\\,dx = A M^{\\alpha} \\left[\\frac{x^{-\\alpha}}{-\\alpha}\\right]_M^{\\infty} = A M^{\\alpha} \\cdot \\frac{M^{-\\alpha}}{\\alpha} = \\frac{A}{\\alpha} \\implies A = \\mathbf{\\alpha}$$"
+        },
+        {
+          "b": "Step 2: Compute $E[Y]$ and $E[Y^2]$",
+          "text": "Substituting $A = \\alpha$:\n- **First moment** (since $\\alpha > 2 > 1$, $x^{1-\\alpha} \\to 0$ as $x \\to \\infty$):\n  $$E[Y] = \\alpha M^{\\alpha} \\int_M^{\\infty} x^{-\\alpha}\\,dx = \\alpha M^{\\alpha} \\cdot \\frac{M^{1-\\alpha}}{\\alpha - 1} = \\mathbf{\\frac{\\alpha M}{\\alpha - 1}}$$\n- **Second moment** (here $p = \\alpha - 1 > 1 \\iff \\mathbf{\\alpha > 2}$, so $x^{2-\\alpha} \\to 0$ as $x \\to \\infty$):\n  $$E[Y^2] = \\alpha M^{\\alpha} \\int_M^{\\infty} x^{1 - \\alpha}\\,dx = \\alpha M^{\\alpha} \\cdot \\frac{M^{2-\\alpha}}{\\alpha - 2} = \\frac{\\alpha M^2}{\\alpha - 2}$$"
+        },
+        {
+          "b": "Step 3: Simplify $\\operatorname{Var}(Y)$ & state the role of $\\alpha > 2$",
+          "text": "$$\\begin{aligned} \\operatorname{Var}(Y) &= E[Y^2] - (E[Y])^2 = \\frac{\\alpha M^2}{\\alpha - 2} - \\frac{\\alpha^2 M^2}{(\\alpha - 1)^2} \\\\ &= M^2 \\cdot \\frac{\\alpha(\\alpha^2 - 2\\alpha + 1) - \\alpha^2(\\alpha - 2)}{(\\alpha - 1)^2(\\alpha - 2)} = \\mathbf{\\frac{\\alpha M^2}{(\\alpha - 1)^2(\\alpha - 2)}} \\end{aligned}$$\n**Where $\\alpha > 2$ is required:** In Step 2 when evaluating $\\lim_{x \\to \\infty} x^{2-\\alpha} = 0$ for $E[Y^2]$. If $1 < \\alpha \\le 2$, $E[Y]$ is finite but $E[Y^2] = +\\infty$, so $\\operatorname{Var}(Y)$ does not exist."
+        }
+      ],
+      "verify": "顺便提醒：W3 Tut 2 Ex 3 里出现了平移版的 Pareto 密度 $f(x) = \\alpha(1+x)^{-\\alpha-1} I_{(0,+\\infty)}(x)$（注意旧讲义里有一处把参数条件印错成 $\\alpha < 1$，实际合法归一化条件是 $\\alpha > 0$！）。两套写法底子完全一致。"
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 批改找错",
+      "title": "批改一份连续期望与反常积分的期中草稿",
+      "paragraphs": [
+        {
+          "text": "下面草稿包含 **3 处连续期望与反常积分里的典型失分漏洞**，点击每一行把它们改对：",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "MATH 206 · Continuous Moments Draft",
+      "docMeta": "连续期望与反常积分草稿 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "(a) For the Cauchy density $f(x) = \\frac{1}{\\pi(1+x^2)}$, since $x f(x)$ is odd on $(-\\infty, \\infty)$, we conclude $E[X] = 0$.",
+          "bug": {
+            "prompt": "第 1 行直接用奇函数对称性得出 $E[X] = 0$，忽略了哪条硬前提？",
+            "opts": [
+              {
+                "text": "漏检了绝对收敛！∫₀^∞ x / (π(1+x²)) dx = +∞，正负无穷不能抵消，故 Cauchy 分布的期望不存在",
+                "ok": true,
+                "why": "一针见血！奇函数对称性只能用在**已确认绝对收敛**的积分上。"
+              },
+              {
+                "text": "x f(x) 其实是偶函数而不是奇函数",
+                "ok": false,
+                "why": "$f(x)$ 是偶函数，乘 $x$ 后 $x f(x)$ 确实是奇函数；真正致命的是积分不绝对收敛。"
+              }
+            ],
+            "fix": "Check absolute convergence first: $\\int_0^{\\infty} \\frac{x}{\\pi(1+x^2)}\\,dx = +\\infty$, so $E[X]$ does not exist (cannot use symmetry).",
+            "note": "看到无界区间 $(-\\infty, \\infty)$ 的奇函数积分，先花 3 秒看一眼右半轴尾巴够不够薄！"
+          }
+        },
+        {
+          "no": 2,
+          "code": "(b) For $X \\sim \\text{Exp}(\\lambda)$, its MGF is $m_X(s) = \\int_0^{\\infty} \\lambda e^{-(\\lambda - s)x}\\,dx = \\frac{\\lambda}{\\lambda - s}$ for all $s \\in \\mathbb{R}$.",
+          "bug": {
+            "prompt": "第 2 行计算 Exponential($\\lambda$) 的 MGF 时漏掉了什么收敛条件？",
+            "opts": [
+              {
+                "text": "反常积分 ∫₀^∞ e^{-(λ-s)x} dx 只有在指数系数 λ - s > 0（即 s < λ）时才收敛！当 s ≥ λ 时积分发散到 +∞",
+                "ok": true,
+                "why": "非常敏锐！只有 $s < \\lambda$ 时上限 $e^{-(\\lambda - s)x} \\to 0$；而且因为 $\\lambda > 0$，所以 $s = 0$ 稳稳落在 $(-\\infty, \\lambda)$ 内，放心求导得 $E[X]=1/\\lambda, \\operatorname{Var}(X)=1/\\lambda^2$。"
+              },
+              {
+                "text": "应该要求 s > λ 而不是 s < λ",
+                "ok": false,
+                "why": "若 $s > \\lambda$，则 $-(\\lambda - s) = s - \\lambda > 0$，被积函数指数爆炸到 $+\\infty$，积分直接发散！"
+              }
+            ],
+            "fix": "The improper integral converges iff $\\lambda - s > 0$, i.e., $s < \\lambda$, yielding $m_X(s) = \\frac{\\lambda}{\\lambda - s}$ for $s < \\lambda$.",
+            "note": "任何反常积分里出现 $e^{-ax}$ 积到 $+\\infty$，立刻写明 `since a > 0`。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "(c) For $X \\sim \\text{Uniform}[a, b]$, $E[X] = \\frac{a+b}{2}$ and $\\operatorname{Var}(X) = \\frac{(b-a)^2}{4}$.",
+          "bug": {
+            "prompt": "第 3 行把均匀分布方差的分母写错了——正确分母是多少？怎么 5 秒现推？",
+            "opts": [
+              {
+                "text": "分母应为 12 不是 4！先算 U ~ Uniform[0, 1]：E[U]=1/2，E[U²]=1/3，故 Var(U)=1/12；令 X = a + (b-a)U，则 Var(X) = (b-a)² Var(U) = (b-a)²/12",
+                "ok": true,
+                "why": "太棒了！再也不用死背分母 12——记住 $1/3 - 1/4 = 1/12$，乘区间宽度平方就是 $(b - a)^2 / 12$！"
+              },
+              {
+                "text": "均匀分布的方差应该等于 0，因为密度处处相等",
+                "ok": false,
+                "why": "密度处处相等表示「每个位置一样可能」，不是「只取一个常数」！质量均匀摊满 $[a, b]$，方差严格大于 $0$。"
+              }
+            ],
+            "fix": "For $U \\sim \\text{Uniform}[0, 1]$, $\\operatorname{Var}(U) = \\frac{1}{3} - \\frac{1}{4} = \\frac{1}{12}$; scaling to $[a, b]$ gives $\\operatorname{Var}(X) = \\frac{(b - a)^2}{12}$.",
+            "note": "记住 $\\text{Uniform}[a, b]$ 的方差 $(b-a)^2/12$，第 4 周中心极限定理做舍入误差题会直接调用它！"
+          }
+        }
+      ],
+      "goldTitle": "订正后的 3 条核心结论",
+      "goldCode": "(a) Cauchy has no expectation because integral of |x|/(pi(1+x^2)) diverges to +infinity.\n(b) For Exp(lambda), m_X(s) = lambda / (lambda - s) holds for s < lambda.\n(c) For Uniform[a, b], E[X] = (a + b)/2 and Var(X) = (b - a)^2 / 12."
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "4 道连续期望、方差与反常积分快检",
+      "items": [
+        {
+          "q": "设 $X \\sim \\text{Uniform}[0, 6]$，直接写出 $E[X]$ 与 $\\operatorname{Var}(X)$，再算出 $E[X^2]$。",
+          "a": "$E[X] = 3$；$\\operatorname{Var}(X) = \\frac{(6-0)^2}{12} = \\mathbf{3}$；$E[X^2] = \\operatorname{Var}(X) + (E[X])^2 = 3 + 9 = \\mathbf{12}$。"
+        },
+        {
+          "q": "设 $f_X(x) = \\frac{3}{2} x^2 I_{[-1, 1]}(x)$，不写积分直接说出 $E[X]$（说明理由），再求 $\\operatorname{Var}(X)$。",
+          "a": "支撑域 $[-1, 1]$ 有界（自动绝对收敛）且密度为偶函数，故 $E[X] = \\mathbf{0}$；$\\operatorname{Var}(X) = E[X^2] = 2\\int_0^1 \\frac{3}{2}x^4\\,dx = \\mathbf{3/5}$。"
+        },
+        {
+          "q": "设 Pareto 密度 $f(x) = 3 x^{-4} I_{[1, +\\infty)}(x)$（对应 $M = 1, \\alpha = 3$），求 $E[X]$ 与 $\\operatorname{Var}(X)$。",
+          "a": "$E[X] = \\frac{3 \\times 1}{3 - 1} = \\mathbf{3/2}$；$\\operatorname{Var}(X) = \\frac{3 \\times 1^2}{(3 - 1)^2(3 - 2)} = \\mathbf{3/4}$。"
+        },
+        {
+          "q": "设密度 $f(x) = 1.5 x^{-2.5} I_{[1, +\\infty)}(x)$（即 $\\alpha = 1.5$），判断 $E[X]$ 和 $\\operatorname{Var}(X)$ 各自是否存在。",
+          "a": "$E[X]$ **存在**（因 $\\alpha = 1.5 > 1$，值为 $3$）；$\\operatorname{Var}(X)$ **不存在**（因 $\\alpha = 1.5 \\le 2$，二阶矩 $\\int_1^\\infty x^{-0.5}\\,dx$ 发散）。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "items": [
+        "连续期望/方差/MGF 就是把离散求和换成积分，但无界区间上必须先确认绝对收敛（Cauchy 分布对称却没有期望）。",
+        "记住两组高频公式：$\\text{Uniform}[a, b]$ 方差为 $(b-a)^2/12$；Pareto 幂律 $\\propto x^{-(\\alpha+1)}$ 需 $\\alpha > 1$ 才有均值、$\\alpha > 2$ 才有方差。",
+        "到此一维随机变量彻底收官！本周末尾的下一节（§3.6），我们把视线从一维数轴抬升到二维平面，学习联合分布、边际分布与随机变量独立性。"
+      ]
+    }
+  ]
+}

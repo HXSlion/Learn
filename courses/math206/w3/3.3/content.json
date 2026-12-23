@@ -1,244 +1,245 @@
 {
   "meta": {
-    "title": "连续期望/方差、反常积分与联合/边际/条件基础",
-    "titleEn": "Continuous Moments, Pareto Integrals & Joint/Marginal Distributions",
-    "minutes": 95,
-    "dek": "对齐 Week 3 收官讲（ER §3.1–3.3, §2.7–2.8）与 Week 4 期中压轴题：把期望与方差推广到连续积分（含对称性秒杀、Pareto 幂律反常积分 α > 2 条件、Cauchy 期望不存在），再平滑过渡到二维联合/边际/条件分布与独立性判据。"
+    "layout": "open",
+    "title": "连续随机变量、PDF/CDF 与一维连续变换",
+    "titleEn": "Continuous RVs, PDF/CDF & 1D Continuous Change of Variable",
+    "minutes": 28,
+    "drills": 4,
+    "dek": "承接 §2.1 的 [0, 1] 反证与离散世界：讲透为什么连续变量单点概率恒为 0、密度 f(x) 是可以大于 1 的黏土厚度、PDF 与 CDF 的微积分互逆关系，并用「万能 CDF 求导法」彻底攻克 DKU 期末真题原型 Y = e⁻ˣ 与 Y = X²。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "连续期望只是把离散的 $\\sum x\\,p(x)$ 换成了 $\\int x\\,f(x)\\,dx$；而二维联合分布只是把一维黏土堆成二维山丘——**压扁投影得边际，竖刀切片归一得条件，矩形底座可拆乘积才独立**。"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "熟练计算连续随机变量的 $E[X]$、$E[X^2]$、$\\operatorname{Var}(X)$ 与连续 MGF，并能用**奇函数对称性**瞬间秒杀 $E[X]=0$",
-        "独立搞定 DKU 2025 秋 Midterm Q4 压轴同构题：**Pareto 幂律反常积分**（定常数 $A$、算均值与方差，并说清为什么方差存在要求 $\\alpha > 2$）",
-        "熟练从离散 $2\\times 2$ 联合表与连续联合密度求**边际分布、条件分布与独立性检验**",
-        "一眼识破「公式看似可分离、但三角形支撑域 $0<x<y<1$ 必不独立」的经典期中陷阱"
+      "type": "narrative",
+      "label": "01 · 从数轴砝码到连续黏土",
+      "title": "一刀切在宽度为 0 的数学点上，切下来的黏土质量只能是 0",
+      "paragraphs": [
+        {
+          "text": "还记得 §2.1 末尾那个干净的反证吗？如果我们在区间 $[0, 1]$ 上均匀随机选一个实数 $X$，落在任意单个精确点（比如恰好等于 $0.500000\\dots$）的概率是 $0$，于是任何可数多个单点概率相加永远是 $0$，没法再用「给每个单点挂砝码」的 PMF 来描述它。现实中的身高、等待时间、气温、测量误差全是这类可以连续取值的量。",
+          "glosses": []
+        },
+        {
+          "text": "那怎么把 $1\\text{ kg}$ 的概率总质量分配给一条连续数轴？很简单：**把硬邦邦的离散砝码揉成一块总重 $1\\text{ kg}$ 的软黏土，沿着数轴抹成一条起伏平滑的轮廓曲线 $y = f_X(x)$！** 这条曲线的高度 $f_X(x)$ 叫做 {{pdf}}。请你一定刻进脑子里：**$f_X(x)$ 不是概率，而是「单位长度上的黏土厚度（密度）」**——真正代表概率的，是曲线在区间 $[a, b]$ 下方围出来的**面积** $\\int_a^b f_X(x)\\,dx$。",
+          "glosses": [
+            {
+              "key": "pdf",
+              "inline": "PDF（概率密度函数 f_X）",
+              "label": "Probability Density Function（绝对连续随机变量的密度）",
+              "body": "称函数 $f: \\mathbb{R} \\to \\mathbb{R}$ 为合法密度函数（ER Def 2.4.2），当且仅当满足两条：① 处处非负 $f(x) \\ge 0$；② 全实数轴下面积为 $1$：$\\int_{-\\infty}^{\\infty} f(x)\\,dx = 1$。特别注意：**$f(x)$ 完全可以大于 $1$！** 例如把 $1\\text{ kg}$ 黏土均匀铺在宽度只有 $0.25$ 的区间 $[0, 0.25]$ 上，厚度就高达 $f(x) = 4$，只要总面积 $4 \\times 0.25 = 1$ 就 100% 合法。"
+            }
+          ]
+        },
+        {
+          "text": "一旦接受「面积才是概率」，连续随机变量立刻送给你一个超级省心的性质：任何单个数学点的宽度都是 $0$，切在单个点上的面积 $\\int_a^a f_X(x)\\,dx = 0$，所以**对任意实数 $a$ 都有 $P(X = a) = 0$**！这意味着在连续世界里，**区间的端点带不带等号完全不影响概率**：\n$$P(a \\le X \\le b) = P(a < X < b) = P(a \\le X < b) = P(a < X \\le b) = \\int_a^b f_X(x)\\,dx$$\n（回顾离散世界，含不含端点可差老远了——比如 §2.1 快检里的 $(0, 2]$ 与 $[0, 2]$ 差了整整 $1/4$！）",
+          "glosses": []
+        },
+        {
+          "text": "那么，有没有一把**同时适用于离散和连续随机变量**的统一标尺？有！就是 {{cdf}} $F_X(y) = P(X \\le y)$——问「从负无穷一路扫描到位置 $y$，一共累积了多少概率质量」。在连续世界里，累积面积就是积分 $F_X(y) = \\int_{-\\infty}^y f_X(t)\\,dt$；反过来，由微积分基本定理，对累积面积求导就立刻还原出黏土厚度 $f_X(y) = F_X'(y)$！",
+          "glosses": [
+            {
+              "key": "cdf",
+              "inline": "CDF（累积分布函数 F_X）",
+              "label": "Cumulative Distribution Function：F_X(y) = P(X ≤ y)",
+              "body": "对任意随机变量（离散、连续、甚至混合），$F_X(y) = P(X \\le y)$ 都定义在整个实数轴 $\\mathbb{R}$ 上，并且必然满足三条通用性质：① 单调非减（往右扫面积只会增不会减）；② 左端极限 $\\lim_{y \\to -\\infty} F_X(y) = 0$，右端极限 $\\lim_{y \\to +\\infty} F_X(y) = 1$；③ 任意区间概率可直接用两端相减：$P(a < X \\le b) = F_X(b) - F_X(a)$。"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：课件里提到「Continuous」和「Absolutely Continuous」有什么区别？我考试需要纠结吗？",
+          "a": "严格来说，只要满足对所有点 $P(X = x) = 0$ 就叫 Continuous；如果还能写出一个密度函数 $f$ 使得区间概率等于积分 $\\int_a^b f(x)\\,dx$，才叫 **Absolutely Continuous（绝对连续）**。两者在高等测度论里有极罕见的病态反例（Cantor 分布），但 Prof. Grange 在 W3 Slides 2 第 6 页明确写明：「In this course, the continuous random variables that we will consider will be absolutely continuous.」所以本课遇到的连续变量全都配有密度函数 $f_X$。"
+        }
       ]
     },
     {
       "type": "formula",
-      "label": "连续期望、高阶矩与 MGF（ER §3.1–3.4）",
-      "title": "把求和号换成积分号，其余全部性质原封不动继承！",
-      "latex": "E[X] = \\int_{-\\infty}^{\\infty} x f_X(x)\\,dx, \\qquad E[h(X)] = \\int_{-\\infty}^{\\infty} h(x) f_X(x)\\,dx",
-      "latex2": "\\operatorname{Var}(X) = E[X^2] - (E[X])^2, \\qquad m_X(s) = E[e^{sX}] = \\int_{-\\infty}^{\\infty} e^{sx} f_X(x)\\,dx",
-      "warn": "特别警示：反常积分算期望必须满足**绝对收敛** $\\int_{-\\infty}^{\\infty} |x| f_X(x)\\,dx < \\infty$！比如 Cauchy 分布 $f(x)=\\frac{1}{\\pi(1+x^2)}$ 虽然关于 $0$ 对称，但 $\\int_0^{\\infty} \\frac{x}{1+x^2}\\,dx = +\\infty$，所以 **Cauchy 分布的期望不存在（绝不能因为对称就说它等于 0！）**。",
+      "label": "核心定义 · PDF 与 CDF 的微积分互逆（ER §2.4–2.5）",
+      "title": "密度两条件、累积分布函数 CDF 与求导/积分双向转换",
+      "latex": "\\begin{gathered} f_X(x) \\ge 0 \\ (\\forall x \\in \\mathbb{R}), \\qquad \\int_{-\\infty}^{\\infty} f_X(x)\\,dx = 1 \\\\ P(a \\le X \\le b) = \\int_a^b f_X(x)\\,dx \\end{gathered}",
+      "latex2": "\\begin{gathered} F_X(y) = P(X \\le y) = \\int_{-\\infty}^{y} f_X(t)\\,dt \\\\ \\iff f_X(y) = F_X'(y) \\quad (\\text{在 } f_X \\text{ 连续处成立；跳变端点不影响积分}) \\end{gathered}",
+      "warn": "写连续 CDF $F_X(y)$ 的两大底线：① **必须覆盖整个实数轴 $(-\\infty, +\\infty)$**——支撑域左侧补 `0`，右侧补 `1`（不能只写中间那一段公式！）；② 写完立刻验算左右边界衔接点是否连续（左端接 $0$、右端接 $1$）。",
       "memory": {
-        "tag": "连续期望绝对收敛红线",
-        "prompt": "Cauchy 分布 $f(x)=\\frac{1}{\\pi(1+x^2)}$ 关于原点严格对称，为什么不能说它的期望 $E[X]=0$？",
-        "answer": "连续期望要求绝对收敛 $\\int_{-\\infty}^\\infty |x|f(x)\\,dx < \\infty$；对 Cauchy 分布该积分发散到 $+\\infty$，出现 $\\infty - \\infty$ 不定式，故期望不存在",
-        "warn": "只有先确认积分绝对收敛（比如有限区间 $[-a,a]$ 上连续），才能用奇偶对称性秒得 $E[X]=0$！"
+        "tag": "PDF 与 CDF 互逆及边界补全",
+        "prompt": "连续密度 $f_X$ 必须满足哪两条？怎样由 PDF 得 CDF，又怎样由 CDF 还原 PDF？",
+        "answer": "$f_X(x) \\ge 0$ 且 $\\int_{-\\infty}^\\infty f_X(x)\\,dx = 1$；积分得 CDF：$F_X(y) = \\int_{-\\infty}^y f_X(t)\\,dt$，求导回 PDF：$f_X(y) = F_X'(y)$",
+        "warn": "写分段或示性函数 CDF 时，绝不能漏掉支撑域左边的 0 和右边的 1"
       }
     },
     {
       "type": "example",
-      "label": "例题 1（多项式密度 & 对称性秒杀）· 接续 2026 春 & 2025 秋期中密度求均值方差",
-      "stem": "① 设 $Y$ 的密度为 $f_Y(x) = \\frac{5}{32} x^4 I_{[0, 2]}(x)$（2026 春 Midterm Q4），求 $E[Y]$ 与 $\\operatorname{Var}(Y)$；② 设 $X$ 的密度为 $f_X(x) = \\frac{1}{8}|x|^3 I_{[-2, 2]}(x)$（2025 秋 Midterm Q3），求 $E[X]$ 与 $\\operatorname{Var}(X)$。",
+      "label": "例题 1（DKU 2026 春 Midterm Q4 & 2025 秋 Midterm Q3 原型）· 示性函数密度归一化、完整 CDF 与连续条件概率",
+      "title": "吃透期中必考两类连续密度：单项式密度求完整 CDF + 绝对值对称密度求条件概率",
+      "stem": "①（2026 春 Midterm Q4）连续随机变量 $Y$ 的密度为 $f_Y(x) = \\alpha x^4 I_{[0, 2]}(x)$。求常数 $\\alpha$、定义在全实数轴上的完整 CDF $F_Y(x)$（分段与示性函数两套写法），以及 $P(1 < Y \\le 3)$。\n②（2025 秋 Midterm Q3）连续随机变量 $X$ 的密度为 $f_X(x) = \\beta |x|^3 I_{[-2, 2]}(x)$。求常数 $\\beta$ 与条件概率 $P(X \\le 1 \\mid X > 0)$。",
+      "hint1": "看到 $I_{[a, b]}(x)$，第一步就是把 $\\int_{-\\infty}^{\\infty}$ 的上下限收紧到 $[a, b]$！",
+      "hint2": "第 ① 问算 $P(1 < Y \\le 3)$ 时，注意 $3 > 2$ 已经超出了支撑域，所以 $F_Y(3) = 1$（千万别把 $x = 3$ 傻代进 $x^5/32$ 算出 $243/32 > 1$！）。",
       "answer": [
-        { "b": "解 ①（幂函数积分直接算一阶矩与二阶矩）：", "text": "$$E[Y] = \\int_0^2 x \\cdot \\frac{5}{32} x^4\\,dx = \\frac{5}{32}\\left[\\frac{x^6}{6}\\right]_0^2 = \\frac{5}{32} \\cdot \\frac{64}{6} = \\mathbf{\\frac{5}{3}}$$ $$E[Y^2] = \\int_0^2 x^2 \\cdot \\frac{5}{32} x^4\\,dx = \\frac{5}{32}\\left[\\frac{x^7}{7}\\right]_0^2 = \\frac{5}{32} \\cdot \\frac{128}{7} = \\frac{20}{7}$$ $$\\operatorname{Var}(Y) = \\frac{20}{7} - \\left(\\frac{5}{3}\\right)^2 = \\frac{180 - 175}{63} = \\mathbf{\\frac{5}{63}}$$" },
-        { "b": "解 ②（有限对称区间先检查绝对收敛 → 奇函数秒杀 $E[X]=0$！）：", "text": "支撑域 $[-2, 2]$ 有界，被积函数 $x \\cdot \\frac{1}{8}|x|^3$ 是连续**奇函数**，在对称区间上积分立得 **$E[X] = 0$**！接着算方差只需算偶函数 $E[X^2]$：$$\\operatorname{Var}(X) = E[X^2] = 2 \\int_0^2 x^2 \\cdot \\frac{1}{8} x^3\\,dx = \\frac{1}{4}\\left[\\frac{x^6}{6}\\right]_0^2 = \\frac{1}{4} \\cdot \\frac{64}{6} = \\mathbf{\\frac{8}{3}}$$" },
-        { "b": "合理性体检：", "text": "① 里密度 $x^4$ 严重偏向右端 $2$，所以重心 $E[Y] = 5/3 \\approx 1.67$ 紧贴右端且方差极小（$5/63 \\approx 0.08$），直觉完美！" }
-      ],
-      "verify": "算完方差第一时间看它是不是 **$> 0$**——如果算出负方差，一定是 $E[X^2]$ 或 $(E[X])^2$ 算错了！"
-    },
-    {
-      "type": "example",
-      "label": "例题 2（DKU 2025 秋 Midterm Q4 压轴原味）· Pareto 幂律分布与 $\\alpha > 2$ 收敛条件",
-      "stem": "设固定常数 $M > 0$ 且 $\\alpha > 2$。连续随机变量 $Y$ 的密度为 $g(x) = A \\frac{M^{\\alpha}}{x^{\\alpha+1}} I_{[M, +\\infty)}(x)$。① 求归一化常数 $A$；② 计算 $E[Y]$ 与 $\\operatorname{Var}(Y)$（结果用 $M, \\alpha$ 表示，不含 $A$）；③ 解释题目为什么特意强调 $\\alpha > 2$。",
-      "answer": [
-        { "b": "① 归一化定常数 $A$（调用反常积分 $\\int_M^\\infty x^{-p}\\,dx = \\frac{M^{1-p}}{p-1}$）：", "text": "Pareto 分布是经济学里描述「二八定律」财富与收入重尾分布的经典模型。这里幂次 $p = \\alpha + 1 > 3 > 1$ 收敛：$$\\begin{aligned} 1 &= A M^\\alpha \\int_M^{\\infty} x^{-(\\alpha+1)}\\,dx = A M^\\alpha \\left[\\frac{x^{-\\alpha}}{-\\alpha}\\right]_M^{\\infty} \\\\ &= A M^\\alpha \\cdot \\frac{M^{-\\alpha}}{\\alpha} = \\frac{A}{\\alpha} \\implies A = \\mathbf{\\alpha} \\end{aligned}$$" },
-        { "b": "② 算 $E[Y]$ 与 $E[Y^2]$（把 $A = \\alpha$ 代入）：", "text": "- 一阶矩（幂次 $\\alpha > 2 > 1$ 收敛）：$$E[Y] = \\alpha M^\\alpha \\int_M^{\\infty} x^{-\\alpha}\\,dx = \\alpha M^\\alpha \\cdot \\frac{M^{1-\\alpha}}{\\alpha - 1} = \\mathbf{\\frac{\\alpha M}{\\alpha - 1}}$$\n- 二阶矩（幂次 $\\alpha - 1 > 1 \\iff \\alpha > 2$ 收敛！）：$$E[Y^2] = \\alpha M^\\alpha \\int_M^{\\infty} x^{1-\\alpha}\\,dx = \\alpha M^\\alpha \\cdot \\frac{M^{2-\\alpha}}{\\alpha - 2} = \\frac{\\alpha M^2}{\\alpha - 2}$$\n- 通分化简方差（分子 $\\alpha(\\alpha-1)^2 - \\alpha^2(\\alpha-2) = \\alpha(\\alpha^2-2\\alpha+1-\\alpha^2+2\\alpha) = \\alpha$ 超级干净！）：$$\\operatorname{Var}(Y) = \\frac{\\alpha M^2}{\\alpha - 2} - \\frac{\\alpha^2 M^2}{(\\alpha - 1)^2} = \\mathbf{\\frac{\\alpha M^2}{(\\alpha - 1)^2(\\alpha - 2)}}$$" },
-        { "b": "③ 揭晓 $\\alpha > 2$ 的深意：", "text": "若 $1 < \\alpha \\le 2$，一阶矩 $E[Y]$ 收敛，但二阶矩里 $\\int_M^\\infty x^{-(\\alpha-1)}\\,dx$ 因为幂次 $\\alpha - 1 \\le 1$ 而**发散到 $+\\infty$**，方差根本不存在！只有 $\\alpha > 2$ 才能保证方差有限且严格为正。" }
-      ],
-      "verify": "高分检查习惯：看最终方差分子 $\\alpha M^2 > 0$、分母 $(\\alpha-1)^2(\\alpha-2) > 0$（靠 $\\alpha > 2$ 保证！），且量纲是 $M^2$（长度的平方），100% 物理自洽！"
-    },
-    {
-      "type": "why",
-      "label": "从一维走进二维 · 联合分布山丘",
-      "title": "同时盯两个随机变量 $(X, Y)$：三个几何动作一图打通",
-      "text": "现实问题常常同时观测两个量（比如两颗骰子 $(X, Y)$、身高与体重）。二维联合密度 $f_{X,Y}(x, y)$ 就是长在 $xy$ 平面上、**总体积严格等于 1** 的一座三维山丘。\n\n所有二维公式都不必死背，只需记住对这座山丘做的三个物理动作：**压扁投影（边际）→ 竖刀切片再归一（条件）→ 查底座是不是与坐标轴平行的矩形（独立性）**。",
-      "sub": "点击下面架构图的每个节点，核对对应公式与必避大坑。"
-    },
-    {
-      "type": "diagram",
-      "label": "三维几何操作流",
-      "title": "从联合分布到边际、条件与独立性检验（点击节点看公式与避坑）",
-      "nodes": [
         {
-          "id": "joint",
-          "title": "联合山丘 f(x,y)",
-          "sub": "总体积 = 1",
-          "col": 0,
-          "row": 0,
-          "tone": "accent",
-          "detail": "二维联合密度满足 $f_{X,Y}(x,y)\\ge 0$ 且 $\\iint f_{X,Y}(x,y)\\,dx\\,dy = 1$；离散联合 PMF 则是二维矩阵，所有格之和 $= 1$。"
+          "b": "Part ①: Normalization & full piecewise CDF for $f_Y(x) = \\alpha x^4 I_{[0, 2]}(x)$",
+          "text": "**By Normalization**, $\\int_{-\\infty}^{\\infty} f_Y(x)\\,dx = \\alpha \\int_0^2 x^4\\,dx = \\alpha \\left[\\frac{x^5}{5}\\right]_0^2 = \\frac{32}{5}\\alpha = 1 \\implies \\alpha = \\mathbf{\\frac{5}{32}}$.\nNow split the entire real line $\\mathbb{R}$ into three regions for $F_Y(x) = P(Y \\le x)$:\n- For $x < 0$: no mass lies to the left of $0$, so $F_Y(x) = 0$.\n- For $0 \\le x \\le 2$: $F_Y(x) = \\int_0^x \\frac{5}{32} t^4\\,dt = \\frac{x^5}{32}$.\n- For $x > 2$: all probability mass is already accumulated, so $F_Y(x) = 1$.\nThus:\n$$F_Y(x) = \\begin{cases} 0, & x < 0 \\\\ x^5 / 32, & 0 \\le x \\le 2 \\\\ 1, & x > 2 \\end{cases} = \\frac{x^5}{32} I_{[0, 2]}(x) + I_{(2, +\\infty)}(x)$$\nBoundary continuity check: $F_Y(0) = 0$ and $F_Y(2) = 32/32 = 1$! Finally:\n$$P(1 < Y \\le 3) = F_Y(3) - F_Y(1) = 1 - \\frac{1}{32} = \\mathbf{\\frac{31}{32}}$$"
         },
         {
-          "id": "marg",
-          "title": "压扁投影：边际",
-          "sub": "消掉另一维变量",
-          "col": 1,
-          "row": 0,
-          "tone": "plain",
-          "detail": "求 $X$ 的边际分布就把所有 $y$ 压扁求和/积分：$f_X(x) = \\int_{-\\infty}^{\\infty} f_{X,Y}(x,y)\\,dy$（离散：$p_X(x)=\\sum_y p_{X,Y}(x,y)$，即按行求和！）。"
-        },
-        {
-          "id": "cond",
-          "title": "垂直切片：条件",
-          "sub": "除以截面面积 f_X(x)",
-          "col": 2,
-          "row": 0,
-          "tone": "plain",
-          "detail": "在 $X=x$ 处竖切一刀，切片面积是 $f_X(x)$，除以它重新归一化成总面积 1：$f_{Y\\mid X}(y\\mid x) = \\frac{f_{X,Y}(x,y)}{f_X(x)}$。"
-        },
-        {
-          "id": "indep",
-          "title": "独立性检验",
-          "sub": "矩形底座 + 函数可分离",
-          "col": 1,
-          "row": 1,
-          "tone": "warn",
-          "detail": "$X \\perp Y \\iff f_{X,Y}(x,y) = f_X(x)f_Y(y)$ 对所有 $(x,y)$ 成立。若支撑域是斜线三角形 $0<x<y<1$，绝不可能独立！"
+          "b": "Part ②: Symmetric density $f_X(x) = \\beta |x|^3 I_{[-2, 2]}(x)$ & conditional probability",
+          "text": "Since $|x|^3$ is an even function on $[-2, 2]$, **by Normalization**:\n$$1 = \\int_{-2}^{2} \\beta |x|^3\\,dx = 2\\beta \\int_0^2 x^3\\,dx = 2\\beta \\left[\\frac{x^4}{4}\\right]_0^2 = 8\\beta \\implies \\beta = \\mathbf{\\frac{1}{8}}$$\nNext, the intersection $\\{X \\le 1\\} \\cap \\{X > 0\\}$ is simply $\\{0 < X \\le 1\\}$. By symmetry, $P(X > 0) = 1/2$, while $P(0 < X \\le 1) = \\int_0^1 \\frac{1}{8} x^3\\,dx = \\frac{1}{32}$. Hence:\n$$P(X \\le 1 \\mid X > 0) = \\frac{P(0 < X \\le 1)}{P(X > 0)} = \\frac{1/32}{1/2} = \\mathbf{\\frac{1}{16}}$$"
         }
       ],
-      "edges": [
-        { "from": "joint", "to": "marg", "label": "沿 y 积分" },
-        { "from": "marg", "to": "cond", "label": "切片归一" },
-        { "from": "marg", "to": "indep", "label": "乘积比对", "style": "dashed" }
-      ]
+      "verify": "第 ① 问里示性函数写法 `I_{[0,2]}(x) + I_{(2,+∞)}(x)` 特别讲究端点不重复包含（`2` 放在第一项里，第二项用开区间 `(2, +∞)`），这正是 2026 春 Midterm 官解特意提醒的细节！"
     },
     {
-      "type": "formula",
-      "label": "二维联合、边际与独立性三联（ER §2.7–2.8）",
-      "title": "连续与离散统一对照公式",
-      "latex": "\\begin{gathered} f_X(x) = \\int_{-\\infty}^{\\infty} f_{X,Y}(x,y)\\,dy \\\\ f_{Y\\mid X}(y \\mid x) = \\frac{f_{X,Y}(x,y)}{f_X(x)} \\quad (f_X(x)>0) \\end{gathered}",
-      "latex2": "\\begin{gathered} X \\perp Y \\iff f_{X,Y}(x,y) = f_X(x) f_Y(y) \\\\ (\\text{离散：} p_{X,Y}(x,y) = p_X(x) p_Y(y) \\ \\forall x, y) \\end{gathered}",
-      "warn": "超级高频陷阱：就算公式长成常数 $f(x,y) = 2$（看似能拆成 $2 \\cdot 1$），只要它的支撑域是三角形 $0 < x < y < 1$（$y$ 的下界依赖 $x$），$X$ 与 $Y$ **绝不独立**！",
-      "memory": {
-        "tag": "二维独立性因式分解判据",
-        "prompt": "连续随机变量 $(X, Y)$ 独立的充要条件是什么？为什么三角形支撑域 $0<x<y<1$ 上的常数密度 $f(x,y)=2$ 不独立？",
-        "answer": "$f_{X,Y}(x,y)=f_X(x)f_Y(y)$ 对所有 $(x,y)$ 成立（等价于支撑域为与坐标轴平行的矩形且密度可分离为 $g(x)h(y)$）；三角形区域中 $x$ 取值直接限制了 $y$ 的范围，故绝不独立",
-        "warn": "判定独立永远「先看支撑域是不是矩形，再看公式能不能拆」"
-      }
-    },
-    {
-      "type": "example",
-      "label": "例题 3（离散二维表入门）· 2×2 联合表求边际、条件与独立性",
-      "stem": "设离散联合分布表如下：$p(0,0)=0.12$，$p(0,1)=0.28$，$p(1,0)=0.18$，$p(1,1)=0.42$（其中 $X\\in\\{0,1\\}, Y\\in\\{0,1\\}$）。① 求边际分布 $p_X$ 与 $p_Y$；② 判断 $X$ 与 $Y$ 是否独立；③ 求条件概率 $P(Y=1 \\mid X=1)$。",
-      "answer": [
-        { "b": "① 行求和得 $p_X$，列求和得 $p_Y$：", "text": "- $p_X(0) = 0.12 + 0.28 = \\mathbf{0.40}$，$p_X(1) = 0.18 + 0.42 = \\mathbf{0.60}$（行和 $= 1$）；\n- $p_Y(0) = 0.12 + 0.18 = \\mathbf{0.30}$，$p_Y(1) = 0.28 + 0.42 = \\mathbf{0.70}$（列和 $= 1$）。" },
-        { "b": "② 逐格核对乘积 $p_X(x) p_Y(y)$ 是否等于 $p(x,y)$：", "text": "$0.4\\times 0.3=0.12$、$0.4\\times 0.7=0.28$、$0.6\\times 0.3=0.18$、$0.6\\times 0.7=0.42$——四格全部精准命中！因此 $X$ 与 $Y$ **严格独立**！" },
-        { "b": "③ 求条件概率：", "text": "$P(Y=1 \\mid X=1) = \\frac{0.42}{0.60} = \\mathbf{0.70} = P(Y=1)$（再次印证独立：知道 $X=1$ 毫不改变 $Y$ 的分布）。" }
-      ],
-      "verify": "反例警醒：哪怕 $2\\times 2$ 表里有 3 格对上、只要有 **1 格**满足 $p(x,y) \\neq p_X(x)p_Y(y)$，就不独立！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（连续二维进阶 · 选读拔高）· 三角形支撑域求边际与独立性证伪",
-      "stem": "设 $(X, Y)$ 在三角形区域 $0 < x < y < 1$ 上均匀分布，联合密度为 $f_{X,Y}(x, y) = 2 I_{\\{0 < x < y < 1\\}}(x, y)$。① 验证总体积 $= 1$；② 求边际密度 $f_X(x)$ 与 $f_Y(y)$；③ 判断 $X, Y$ 是否独立。",
-      "answer": [
-        { "b": "① 几何验证总体积：", "text": "底面三角形是单位正方形对角线 $y=x$ 的左上半块，底面积 $= 1/2$，高度恒为 $2$，总体积 $= 2 \\times (1/2) = 1$。" },
-        { "b": "② 压扁投影（**核心难点：盯紧积分上下限！**）：", "text": "固定 $x \\in (0, 1)$ 时，$y$ 只能从斜线 $x$ 跑到顶边 $1$：$$f_X(x) = \\int_x^1 2\\,dy = 2(1 - x) \\quad (0 < x < 1)$$ 固定 $y \\in (0, 1)$ 时，$x$ 只能从左边 $0$ 跑到斜线 $y$：$$f_Y(y) = \\int_0^y 2\\,dx = 2y \\quad (0 < y < 1)$$" },
-        { "b": "③ 独立性证伪：", "text": "$f_X(x)f_Y(y) = 4y(1-x) \\neq 2$，且支撑域是三角形非矩形，故 **$X, Y$ 绝不独立**！" }
-      ],
-      "verify": "复核边际归一化：$\\int_0^1 2(1-x)\\,dx = 1$，$\\int_0^1 2y\\,dy = 1$，完全正确！"
-    },
-    {
-      "type": "example",
-      "label": "例题 5（一维连续函数变换速通）· 万能 CDF 法求 $Y = X^2$",
-      "stem": "设 $X \\sim \\text{Uniform}(0, 2)$（密度 $f_X(x) = \\frac{1}{2} I_{[0,2]}(x)$），令 $Y = X^2$。用**万能 CDF 法**（先求 $F_Y(y)=P(Y\\le y)$ 再求导）求出 $Y$ 的密度函数 $f_Y(y)$。",
-      "answer": [
-        { "b": "第一步：定新值域 $R_Y$：", "text": "当 $X \\in [0, 2]$ 时，$Y = X^2 \\in [0, 4]$。故 $y < 0$ 时 $F_Y(y) = 0$，$y > 4$ 时 $F_Y(y) = 1$。" },
-        { "b": "第二步：对 $y \\in [0, 4]$ 写 CDF 并反解 $X$：", "text": "因为 $X \\ge 0$，$X^2 \\le y \\iff 0 \\le X \\le \\sqrt{y}$：$$F_Y(y) = P(X^2 \\le y) = P(0 \\le X \\le \\sqrt{y}) = \\int_0^{\\sqrt{y}} \\frac{1}{2}\\,dx = \\frac{\\sqrt{y}}{2}$$" },
-        { "b": "第三步：对 $y$ 求导得密度（一秒出结果！）：", "text": "$$f_Y(y) = F_Y'(y) = \\frac{1}{4\\sqrt{y}} I_{(0, 4)}(y)$$" }
-      ],
-      "verify": "验算总面积：$\\int_0^4 \\frac{1}{4\\sqrt{y}}\\,dy = \\left[\\frac{\\sqrt{y}}{2}\\right]_0^4 = 1$！万能 CDF 法既不需要背 Jacobian 符号也不怕分段，遇到任意变换都能稳过！"
-    },
-    {
-      "type": "pitlist",
-      "label": "Week 3.3 高频失分坑",
-      "title": "连续期望与二维联合最易踩的 4 个坑",
-      "items": [
+      "type": "narrative",
+      "label": "02 · 一维连续函数变换：为什么不能直接代入旧密度？",
+      "title": "橡皮筋被拉长了，黏土厚度必须同步变薄——统一用「万能 CDF 求导法」永不出错",
+      "paragraphs": [
         {
-          "title": "对 Cauchy 分布 $f(x)=\\frac{1}{\\pi(1+x^2)}$ 靠对称性宣称 $E[X]=0$",
-          "text": "对称性只能用在**绝对收敛**（如有限区间或指数衰减尾）的积分上；Cauchy 分布期望不存在！"
+          "text": "在 §2.2 离散世界里，如果 $Y = g(X)$ 是一对一单调变换，直接照抄旧概率 $p_Y(g(x)) = p_X(x)$ 就完事了。可到了连续世界，**绝对不能把 $x = g^{-1}(y)$ 直接塞进旧密度 $f_X$ 里就宣称得到了 $f_Y(y)$！**",
+          "glosses": []
         },
         {
-          "title": "求 Pareto 分布方差时忘写或忘用收敛前提 $\\alpha > 2$",
-          "text": "反常积分在 $x \\to \\infty$ 时让 $x^{2-\\alpha} \\to 0$ 必须用到 $2 - \\alpha < 0$ 即 $\\alpha > 2$，卷面注明这一点直接体现严谨性。"
+          "text": "用一根涂着黏土的橡皮筋想一秒就彻底懂了：假设 $X$ 均匀分布在 $[0, 1]$ 上（厚度 $f_X = 1$），现在令 $Y = 2X$——相当于把橡皮筋拉长到原来的 $2$ 倍，铺满 $[0, 2]$。如果厚度还傻傻照抄成 $1$，新黏土总面积就变成 $1 \\times 2 = 2$，违反总概率为 $1$ 了！拉长到 $2$ 倍，厚度必须压薄一半变成 $1/2$。对于非线性拉伸（比如 $Y = X^2$ 或 $Y = e^{-X}$），不同位置的拉伸倍率各不相同，硬背 Jacobian 换元公式（即微积分里带 $|dx/dy|$ 的换元公式）很容易漏掉绝对值或搞错分段。",
+          "glosses": []
         },
         {
-          "title": "算三角形区域的边际密度时把积分限盲写成 $0$ 到 $1$",
-          "text": "必画 $xy$ 平面草图！固定 $x$ 画一条竖线，看它从哪条曲线进（下限）、从哪条曲线出（上限）。"
-        },
-        {
-          "title": "误把连续随机变量的变量变换写成直接代入 $f_Y(y) = f_X(\\sqrt{y})$",
-          "text": "漏了橡皮筋拉伸倍率 $|dx/dy| = \\frac{1}{2\\sqrt{y}}$！老老实实用**万能 CDF 法（先算 $P(Y\\le y)$ 再求导）**自动带上拉伸因子，永不漏项。"
+          "text": "有没有一种**不管函数递增、递减还是非单调折叠，全都稳稳自动带上拉伸倍率、一招通吃的可靠做法**？有的！就是 Evans & Rosenthal §2.6.2 与 DKU 2025 秋 Final Q4 标准答案用的 **CDF 法（CDF Method）**，永远只走固定的三步：\n1. **定新值域**：看清 $X$ 跑遍原支撑域时，新变量 $Y = g(X)$ 的取值范围 $[y_{\\min}, y_{\\max}]$；\n2. **用不等式算新 CDF**：对落在新值域里的 $y$，写下 $F_Y(y) = P(Y \\le y) = P(g(X) \\le y)$，把不等式反解回关于 $X$ 的区间并用 $f_X$ 积分（**如果遇到递减函数如 $e^{-X}$ 或乘负数，不等号记得翻转方向！**）；\n3. **对 $y$ 求导得新 PDF**：算出 $f_Y(y) = F_Y'(y)$（若题目只问 CDF，第 2 步就已满分收工！）。",
+          "glosses": []
         }
       ]
+    },
+    {
+      "type": "example",
+      "label": "例题 2（DKU 2025 秋 Final Q4 原题 + 单调与非单调平方变换）· 万能 CDF 法攻克递增、递减与对称折叠",
+      "title": "亲手走完三类变换：递减（不等号翻转）、递增、以及真正的连续非单调折叠",
+      "stem": "①（2025 秋 Final Q4）设 $X \\sim \\text{Uniform}[1, 2]$（密度 $f_X(x) = I_{[1, 2]}(x)$），定义 $Y = e^{-X}$。求定义在全实数轴上的完整 CDF $F_Y(z)$ 与密度 $f_Y(z)$。\n②（单调递增）设 $X \\sim \\text{Uniform}[0, 2]$（$f_X(x) = \\frac{1}{2} I_{[0, 2]}(x)$），定义 $W = X^2$，求密度 $f_W(w)$。\n③（非单调对称折叠）如果把第 ② 问改成 $X \\sim \\text{Uniform}[-1, 1]$（跨过 $0$，正负两侧折叠！），求 $V = X^2$ 的 CDF 与密度 $f_V(v)$。",
+      "hint1": "第 ① 问：$X \\in [1, 2]$ 且 $e^{-x}$ 严格递减，所以 $Y = e^{-X}$ 的新值域是 $[e^{-2}, e^{-1}]$；解 $e^{-X} \\le z$ 两边取对数再乘 $-1$，**不等号翻转为 $X \\ge -\\ln z$**！",
+      "hint2": "第 ③ 问：$X \\in [-1, 1]$ 时 $X^2 \\le v$ 对应**双向对称区间** $-\\sqrt{v} \\le X \\le \\sqrt{v}$，CDF 法一步自动合并左右两支！",
+      "answer": [
+        {
+          "b": "Part ①: Decreasing transform $Y = e^{-X}$ on $X \\sim \\text{Uniform}[1, 2]$",
+          "text": "When $X \\in [1, 2]$, $Y = e^{-X}$ decreases from $e^{-1}$ down to $e^{-2}$, so $R_Y = [e^{-2}, e^{-1}]$.\n- If $z < e^{-2}$ (in particular for all $z \\le 0$), the event $\\{Y \\le z\\}$ is empty $\\implies F_Y(z) = 0$.\n- If $z \\ge e^{-1}$, $Y$ is always $\\le e^{-1} \\le z \\implies F_Y(z) = 1$.\n- If $e^{-2} \\le z < e^{-1}$ (so $z > 0$): taking $\\ln$ and multiplying by $-1$ **reverses the inequality**:\n  $$Y \\le z \\iff e^{-X} \\le z \\iff -X \\le \\ln z \\iff X \\ge -\\ln z$$\n  Check bounds: $e^{-2} \\le z < e^{-1} \\iff 1 < -\\ln z \\le 2$, which lies right inside $[1, 2]$! Therefore:\n  $$F_Y(z) = P(X \\ge -\\ln z) = \\int_{-\\ln z}^{2} 1\\,dv = 2 - (-\\ln z) = 2 + \\ln z$$\nCombining all three pieces across $\\mathbb{R}$:\n$$F_Y(z) = (2 + \\ln z) I_{[e^{-2}, e^{-1})}(z) + I_{[e^{-1}, +\\infty)}(z)$$\nDifferentiating on $(e^{-2}, e^{-1})$ gives the density: $f_Y(z) = F_Y'(z) = \\mathbf{\\frac{1}{z} I_{(e^{-2}, e^{-1})}(z)}$."
+        },
+        {
+          "b": "Part ②: Increasing transform $W = X^2$ on $X \\sim \\text{Uniform}[0, 2]$",
+          "text": "When $X \\in [0, 2]$, $W = X^2 \\in [0, 4]$. For $w < 0$, $F_W(w) = 0$; for $w > 4$, $F_W(w) = 1$.\nFor $w \\in [0, 4]$:\n$$F_W(w) = P(X^2 \\le w) = P(0 \\le X \\le \\sqrt{w}) = \\int_0^{\\sqrt{w}} \\frac{1}{2}\\,dx = \\frac{\\sqrt{w}}{2}$$\nDifferentiating with respect to $w$ yields the density:\n$$f_W(w) = F_W'(w) = \\frac{1}{2} \\cdot \\frac{1}{2\\sqrt{w}} = \\mathbf{\\frac{1}{4\\sqrt{w}} I_{(0, 4)}(w)}$$"
+        },
+        {
+          "b": "Part ③: Non-monotone folding $V = X^2$ on $X \\sim \\text{Uniform}[-1, 1]$",
+          "text": "Here $f_X(x) = \\frac{1}{2} I_{[-1, 1]}(x)$ and $V = X^2 \\in [0, 1]$. For $v \\in [0, 1]$, both positive and negative values fold onto the same $v$, so the event $\\{X^2 \\le v\\}$ becomes the two-sided interval $\\{-\\sqrt{v} \\le X \\le \\sqrt{v}\\}$:\n$$F_V(v) = P(-\\sqrt{v} \\le X \\le \\sqrt{v}) = \\int_{-\\sqrt{v}}^{\\sqrt{v}} \\frac{1}{2}\\,dx = \\frac{2\\sqrt{v}}{2} = \\sqrt{v}$$\nCompleting all pieces on $\\mathbb{R}$: $F_V(v) = \\sqrt{v} I_{[0, 1]}(v) + I_{(1, +\\infty)}(v)$. Differentiating gives $f_V(v) = \\mathbf{\\frac{1}{2\\sqrt{v}} I_{(0, 1)}(v)}$!"
+        }
+      ],
+      "verify": "三问全用总面积检验：① $\\int_{e^{-2}}^{e^{-1}} \\frac{1}{z}\\,dz = 1$；② $\\int_0^4 \\frac{1}{4\\sqrt{w}}\\,dw = 1$；③ $\\int_0^1 \\frac{1}{2\\sqrt{v}}\\,dv = [\\sqrt{v}]_0^1 = 1$。你看，不管递增、递减还是正负折叠，CDF 法都不费吹灰之力自动把拉伸倍率与双支合并全算对！"
+    },
+    {
+      "type": "narrative",
+      "label": "03 · 批改找错",
+      "title": "批改一份连续 PDF、CDF 与变换的作业草稿",
+      "paragraphs": [
+        {
+          "text": "下面草稿藏着 **3 处初学者写连续分布题时最常犯的错误**，逐行找出来：",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "MATH 206 · Continuous PDF & CDF Draft",
+      "docMeta": "连续密度、CDF 与变量变换草稿 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "(a) The function $f(x) = 3 I_{[0, 1/3]}(x)$ cannot be a probability density because $f(x) = 3 > 1$.",
+          "bug": {
+            "prompt": "第 1 行把密度值和概率混为一谈了——正确判断是什么？",
+            "opts": [
+              {
+                "text": "密度 f(x) 是高度（厚度）而不是概率，完全可以大于 1！只要非负且总面积 ∫ f(x)dx = 3 × (1/3) = 1 就是合法密度",
+                "ok": true,
+                "why": "彻底分清了！只有区间积分面积（以及 CDF 值）必须落在 $[0, 1]$ 内，密度高度可以任意大。"
+              },
+              {
+                "text": "因为区间的长度 1/3 小于 1，所以它确实不合法",
+                "ok": false,
+                "why": "区间长度可以是任意正数，区间越窄，为了保住总面积等于 $1$，密度高度就必须越高！"
+              }
+            ],
+            "fix": "$f(x) = 3 I_{[0, 1/3]}(x)$ is a valid PDF because $f(x) \\ge 0$ everywhere and $\\int_0^{1/3} 3\\,dx = 1$.",
+            "note": "「高度可超 1，总面积必为 1」是判断合法 PDF 的唯一标尺。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "(b) For $f_X(x) = 2x I_{[0, 1]}(x)$, the CDF is $F_X(y) = y^2$. Hence $P(X \\le 3) = F_X(3) = 9$.",
+          "bug": {
+            "prompt": "第 2 行居然算出了概率等于 $9$！哪一步偷懒闯了祸？",
+            "opts": [
+              {
+                "text": "写 CDF 时漏掉了全实数轴分段！对 y < 0 应为 0，仅在 0 ≤ y ≤ 1 内为 y²，而 y > 1 时恒为 1，故 P(X ≤ 3) = F_X(3) = 1",
+                "ok": true,
+                "why": "一针见血！写 CDF 不补左 0 右 1，一旦代入超出支撑域的数就会立刻炸出大于 1 或小于 0 的荒谬概率。"
+              },
+              {
+                "text": "2x 的原函数算错了，应该是 x²/2 而不是 x²",
+                "ok": false,
+                "why": "$\\int_0^y 2x\\,dx = y^2$ 积分本身完全正确，错在忘了分三段限制定义域。"
+              }
+            ],
+            "fix": "$F_X(y) = y^2 I_{[0, 1]}(y) + I_{(1, +\\infty)}(y)$, so for $y = 3 > 1$, $P(X \\le 3) = F_X(3) = 1$.",
+            "note": "任何时候算完 $F_X(y)$，如果得到大于 1 或小于 0 的数，立刻回头查分段边界！"
+          }
+        },
+        {
+          "no": 3,
+          "code": "(c) If $X \\sim \\text{Uniform}[0, 2]$ ($f_X(x) = \\frac{1}{2} I_{[0, 2]}(x)$) and $W = X^2$, then $f_W(w) = f_X(\\sqrt{w}) = \\frac{1}{2} I_{[0, 4]}(w)$.",
+          "bug": {
+            "prompt": "第 3 行直接把 $\\sqrt{w}$ 代进了 $f_X$，验算面积会发现 $\\int_0^4 \\frac{1}{2}\\,dw = 2 \\neq 1$！漏了什么？",
+            "opts": [
+              {
+                "text": "漏掉了坐标拉伸倍率 |dx/dw| = 1/(2√w)！用 CDF 法算 F_W(w) = √w / 2 再求导，可得正确密度 f_W(w) = 1/(4√w) I_{(0,4)}(w)",
+                "ok": true,
+                "why": "漂亮！连续变量变换不能照抄旧密度，老老实实走「先算 $F_W(w) = P(W \\le w)$，再求导」三步，拉伸倍率会自动精准出现。"
+              },
+              {
+                "text": "应该把区间改成 [0, 2] 而不是 [0, 4]",
+                "ok": false,
+                "why": "$X \\in [0, 2]$ 平方后值域确实是 $[0, 4]$，错在漏了拉伸因子。"
+              }
+            ],
+            "fix": "Using the CDF method: $F_W(w) = P(X \\le \\sqrt{w}) = \\sqrt{w}/2$ on $[0, 4]$, so $f_W(w) = F_W'(w) = \\frac{1}{4\\sqrt{w}} I_{(0, 4)}(w)$.",
+            "note": "连续函数变换统一走 CDF 求导法，算完顺手积一下总面积看是否等于 1！"
+          }
+        }
+      ],
+      "goldTitle": "订正后的 3 条连续分布规范解答",
+      "goldCode": "(a) Valid PDF: f(x) >= 0 and integral from 0 to 1/3 of 3 dx = 1 (densities can exceed 1).\n(b) Full CDF: F_X(y) = 0 (y<0), y^2 (0<=y<=1), 1 (y>1); hence F_X(3) = 1.\n(c) CDF method for W = X^2: F_W(w) = sqrt(w)/2 on [0,4] => f_W(w) = 1/(4 sqrt(w)) on (0,4)."
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "检验连续期望/方差、反常积分、联合分布与 CDF 变换",
+      "label": "课后快检",
+      "title": "4 道连续 PDF、CDF 与一维变换快检",
       "items": [
         {
-          "q": "设 $X \\sim \\text{Uniform}(0, 6)$（密度 $f(x)=\\frac{1}{6}I_{[0,6]}(x)$），用积分算出 $E[X]$ 和 $\\operatorname{Var}(X)$，并记下一般公式 $\\text{Uniform}(a, b)$ 的均值与方差。",
-          "a": "$E[X]=\\int_0^6 \\frac{x}{6}\\,dx=\\mathbf{3}$；$E[X^2]=\\int_0^6 \\frac{x^2}{6}\\,dx=12 \\implies \\operatorname{Var}(X)=12-9=\\mathbf{3}$。一般结论：$E[X] = \\frac{a+b}{2}$，$\\operatorname{Var}(X) = \\frac{(b-a)^2}{12}$。"
+          "q": "设 $X \\sim \\text{Uniform}[2, 7]$，写出其密度 $f_X(x)$，并求 $P(3 \\le X < 5)$ 与 $P(X = 4)$。",
+          "a": "区间长度为 $7 - 2 = 5$，故 $f_X(x) = \\frac{1}{5} I_{[2, 7]}(x)$；$P(3 \\le X < 5) = \\frac{5 - 3}{5} = \\mathbf{2/5}$；单点概率 $P(X = 4) = \\mathbf{0}$。"
         },
         {
-          "q": "设 $f_X(x) = 3x^2 I_{[0, 1]}(x)$，求 $E[X]$、$E[X^2]$ 和 $\\operatorname{Var}(X)$。",
-          "a": "$E[X]=\\int_0^1 3x^3\\,dx=\\mathbf{3/4}$；$E[X^2]=\\int_0^1 3x^4\\,dx=3/5$；$\\operatorname{Var}(X)=\\frac{3}{5}-\\frac{9}{16}=\\mathbf{3/80}$。"
+          "q": "连续随机变量的密度为 $f_X(x) = c x^2 I_{[0, 3]}(x)$，求归一化常数 $c$ 以及完整 CDF $F_X(y)$。",
+          "a": "$c \\int_0^3 x^2\\,dx = 9c = 1 \\implies c = \\mathbf{1/9}$；完整 CDF 为 $F_X(y) = \\frac{y^3}{27} I_{[0, 3]}(y) + I_{(3, +\\infty)}(y)$。"
         },
         {
-          "q": "设 $f_X(x) = \\frac{3}{2} x^2 I_{[-1, 1]}(x)$，不写积分直接说出 $E[X]$，再算 $\\operatorname{Var}(X)$。",
-          "a": "有限对称区间偶密度 $\\implies E[X] = \\mathbf{0}$；$\\operatorname{Var}(X) = E[X^2] = 2\\int_0^1 \\frac{3}{2}x^4\\,dx = \\mathbf{3/5}$。"
+          "q": "已知连续随机变量的 CDF 为 $F_X(x) = (1 - e^{-2x}) I_{(0, +\\infty)}(x)$，求它的概率密度 $f_X(x)$。",
+          "a": "对 $x > 0$ 求导得 $f_X(x) = F_X'(x) = \\mathbf{2 e^{-2x} I_{(0, +\\infty)}(x)}$（这就是下节 §3.4 的 $\\text{Exponential}(2)$！）。"
         },
         {
-          "q": "已知 $X \\sim \\text{Exp}(\\lambda)$，直接按定义积分写出其矩母函数 $m_X(s)$（及收敛条件 $s < \\lambda$）。",
-          "a": "$m_X(s) = \\int_0^\\infty \\lambda e^{-(\\lambda - s)x}\\,dx = \\mathbf{\\frac{\\lambda}{\\lambda - s}}$（要求 $s < \\lambda$）。"
-        },
-        {
-          "q": "设 Pareto 密度 $f(x) = 3 x^{-4} I_{[1, +\\infty)}(x)$（即 $M=1, \\alpha=3$），求 $E[X]$ 与 $\\operatorname{Var}(X)$。",
-          "a": "$E[X] = \\frac{3\\times 1}{3-1} = \\mathbf{3/2}$；$\\operatorname{Var}(X) = \\frac{3\\times 1^2}{(3-1)^2(3-2)} = \\mathbf{3/4}$。"
-        },
-        {
-          "q": "设 $f(x) = \\frac{1.5}{x^{2.5}} I_{[1, +\\infty)}(x)$（$\\alpha = 1.5$），问 $E[X]$ 存在吗？$\\operatorname{Var}(X)$ 存在吗？",
-          "a": "$E[X]$ **存在**（$\\alpha = 1.5 > 1$，值为 $3$）；$\\operatorname{Var}(X)$ **不存在**（因为 $\\alpha = 1.5 \\le 2$，二阶矩发散）。"
-        },
-        {
-          "q": "离散联合表 $p(0,0)=0.2, p(0,1)=0.3, p(1,0)=0.3, p(1,1)=0.2$，问 $X$ 与 $Y$ 独立吗？",
-          "a": "边际 $p_X(0)=0.5, p_Y(0)=0.5$，乘积 $0.25 \\neq p(0,0)=0.2$，故**不独立**！"
-        },
-        {
-          "q": "设联合密度 $f_{X,Y}(x,y) = 4xy I_{[0,1]\\times[0,1]}(x,y)$，问 $X, Y$ 是否独立？写出 $f_X(x)$。",
-          "a": "**独立**！矩形支撑域 $[0,1]^2$ 且 $4xy = (2x)(2y)$ 可分离，$f_X(x) = 2x I_{[0,1]}(x)$。"
-        },
-        {
-          "q": "若 $X \\sim \\text{Exp}(2)$，用万能 CDF 法求 $Y = 3X$ 的密度函数，它服从什么分布？",
-          "a": "$F_Y(y)=P(X\\le y/3)=1-e^{-2y/3}$，求导得 $f_Y(y)=\\frac{2}{3}e^{-\\frac{2}{3}y}I_{(0,+\\infty)}(y)$，即 **$\\text{Exp}(2/3)$**。"
-        },
-        {
-          "q": "已知独立随机变量 $X, Y$ 满足 $E[X]=3, E[Y]=-1$，求 $E[2X - 5Y + 4]$。",
-          "a": "由期望线性性：$2(3) - 5(-1) + 4 = 6 + 5 + 4 = \\mathbf{15}$。（注：期望线性性甚至不需要独立！）"
+          "q": "设 $X \\sim \\text{Uniform}[0, 1]$，用万能 CDF 法求 $Y = 3X + 2$ 的完整 CDF 与密度 $f_Y(y)$。",
+          "a": "新值域 $Y \\in [2, 5]$。完整三段 CDF 为 $F_Y(y) = \\frac{y - 2}{3} I_{[2, 5]}(y) + I_{(5, +\\infty)}(y)$（即 $y<2$ 时为 $0$，$2 \\le y \\le 5$ 时为 $\\frac{y-2}{3}$，$y>5$ 时为 $1$）；求导得 $f_Y(y) = \\mathbf{\\frac{1}{3} I_{[2, 5]}(y)}$，即 $\\text{Uniform}[2, 5]$。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 3.3 五条铁律（期中前全套收官！）",
+      "label": "本节带走 3 句话",
       "items": [
-        "连续期望 $E[X]=\\int x f(x)\\,dx$ 必须先满足绝对收敛；有限对称偶密度可秒得 $E[X]=0$，Cauchy 分布期望不存在。",
-        "Pareto 幂律 $A M^\\alpha / x^{\\alpha+1}$：$A=\\alpha$，$\\alpha>1$ 期望存在，$\\alpha>2$ 方差存在且等于 $\\frac{\\alpha M^2}{(\\alpha-1)^2(\\alpha-2)}$。",
-        "二维联合三动作：压扁积分/求和得边际、竖切除以边际得条件、矩形支撑域+可分离判独立。",
-        "三角形支撑域 $0<x<y<1$ 上无论密度多简单都绝不独立，且边际积分限必画图定上下限。",
-        "连续随机变量函数变换牢记**万能 CDF 法**：先求 $F_Y(y)=P(g(X)\\le y)$ 再对 $y$ 求导，永不漏拉伸因子。"
+        "连续密度 $f_X(x)$ 是黏土厚度（可大于 1），面积 $\\int_a^b f_X(x)\\,dx$ 才是概率；单点概率恒为 $0$，区间端点含不含等号完全等价。",
+        "PDF 积分得 CDF，CDF 求导回 PDF；写完整 CDF 必须覆盖全体实数（左补 $0$、右补 $1$，并验算两端连续衔接）。",
+        "一维连续变量变换 $Y = g(X)$ 统一用万能 CDF 求导法（遇递减函数记得不等号翻转）；下一节（§3.4）我们认识三大最常用的经典连续分布。"
       ]
     }
   ]

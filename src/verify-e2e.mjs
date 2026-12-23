@@ -288,8 +288,16 @@ async function runEngineSuite(engineName) {
     await page.click('[data-mv-view="scroll"]');
     await page.waitForTimeout(120);
 
-    // 锚定轻浮菜单（Anchored Popover）零推挤正文、全局互斥、原地复制确认与 Esc 关闭校验
+    // 锚定轻浮菜单（Anchored Popover）零推挤正文、全局互斥与 Esc 关闭校验
     const popRes = await page.evaluate(async () => {
+      const waitUntil = async (fn, ms = 600) => {
+        const t0 = Date.now();
+        while (Date.now() - t0 < ms) {
+          if (fn()) return true;
+          await new Promise((r) => setTimeout(r, 30));
+        }
+        return fn();
+      };
       const units = document.querySelectorAll(".edge-unit");
       if (units.length < 2) return { ok: false, reason: "less than 2 units" };
       const u0 = units[0], u1 = units[1];
@@ -302,20 +310,26 @@ async function runEngineSuite(engineName) {
       const hBefore = u0.getBoundingClientRect().height;
       const u1TopBefore = u1.getBoundingClientRect().top;
       trig0.click();
-      await new Promise((r) => setTimeout(r, 240));
+      const open0 = await waitUntil(() =>
+        pop0.classList.contains("is-open") &&
+        getComputedStyle(pop0).visibility === "visible" &&
+        parseFloat(getComputedStyle(pop0).opacity) > 0.95 &&
+        pop0.getBoundingClientRect().height >= 90
+      );
       const hAfter = u0.getBoundingClientRect().height;
       const u1TopAfter = u1.getBoundingClientRect().top;
       const zeroPush = Math.abs(hAfter - hBefore) < 0.5 && Math.abs(u1TopAfter - u1TopBefore) < 0.5;
-      const open0 = pop0.classList.contains("is-open") && getComputedStyle(pop0).visibility === "visible" && parseFloat(getComputedStyle(pop0).opacity) > 0.95 && pop0.getBoundingClientRect().height >= 90;
       // 全局互斥：打开第 2 块菜单自动关闭第 1 块
       trig1.click();
-      await new Promise((r) => setTimeout(r, 240));
-      const mutexOk = !pop0.classList.contains("is-open") && pop1.classList.contains("is-open");
+      const mutexOk = await waitUntil(() => !pop0.classList.contains("is-open") && pop1.classList.contains("is-open"));
       // Esc 关闭
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      await new Promise((r) => setTimeout(r, 240));
-      const escClosed = !pop1.classList.contains("is-open") && getComputedStyle(pop1).visibility === "hidden";
-      return { ok: closed0 && zeroPush && open0 && mutexOk && escClosed, closed0, zeroPush, open0, mutexOk, escClosed };
+      const escClosed = await waitUntil(() => !pop1.classList.contains("is-open") && getComputedStyle(pop1).visibility === "hidden");
+      return {
+        ok: closed0 && zeroPush && open0 && mutexOk && escClosed,
+        closed0, zeroPush, open0, mutexOk, escClosed,
+        diag: { op0: getComputedStyle(pop0).opacity, h0: Math.round(pop0.getBoundingClientRect().height), vis1: getComputedStyle(pop1).visibility },
+      };
     });
     check(engineName, popRes.ok, `锚定轻浮菜单零推挤/互斥/Esc 校验失败: ${JSON.stringify(popRes)}`);
 
@@ -564,12 +578,16 @@ async function runEngineSuite(engineName) {
 
     await page.goto(`${baseUrl}/courses/cs201/index.html`, { waitUntil: "load" });
     const csMultiExamOk = await page.evaluate(() => {
-      const cards = [].slice.call(document.querySelectorAll(".ah-exam-card"));
-      if (cards.length !== 2) return false;
-      const hrefs = cards.map((c) => c.getAttribute("href") || "");
-      return hrefs[0].includes("exam-w1w2.html#p-coding") && hrefs[1].includes("exam-final.html#p-coding");
+      const heroExamCards = document.querySelectorAll(".ah-exam-card").length;
+      const atlasExams = [].slice.call(document.querySelectorAll("#vmap-board .vm-exam-bar")).map((a) => a.getAttribute("href") || "");
+      const ledgerExams = [].slice.call(document.querySelectorAll("#ledger-groups .l-exam-row")).map((a) => a.getAttribute("href") || "");
+      const railExams = [].slice.call(document.querySelectorAll(".atlas-rail .rail-link")).map((a) => a.getAttribute("href") || "").filter((h) => h.includes("exam-"));
+      return heroExamCards === 0
+        && atlasExams.length === 2 && atlasExams[0].includes("exam-w1w2.html") && atlasExams[1].includes("exam-final.html")
+        && ledgerExams.length === 2
+        && railExams.length === 2;
     });
-    check(engineName, csMultiExamOk, "CS 201 课程主页应展示 2 张考前实战卡（W1–W2 与期末）");
+    check(engineName, csMultiExamOk, "CS 201 课程主页冲刺站台未嵌入漫游图谱/极简清单/右栏或 Hero 残留旧卡");
 
     await page.goto(`${baseUrl}/courses/cs201/w4/4.1/index.html`, { waitUntil: "load" });
     const csGenericDiagOk = await page.evaluate(() => {
@@ -615,11 +633,13 @@ async function runEngineSuite(engineName) {
     const m206CourseOk = await page.evaluate(() => {
       const swTxt = (document.getElementById("ah-switch") || {}).textContent || "";
       const folderOk = swTxt.includes("数学核心") && swTxt.includes("MATH 206") && swTxt.includes("MATH 105") && !swTxt.includes("CS 201");
-      const heroExams = [].slice.call(document.querySelectorAll(".ah-exam-card"));
-      const heroExamOk = heroExams.length === 2
-        && (heroExams[0].getAttribute("href") || "").includes("exam-midterm1.html#p-graded")
-        && heroExams[0].textContent.includes("L1–L3")
-        && (heroExams[1].getAttribute("href") || "").includes("exam-final.html#p-graded");
+      const heroExamCards = document.querySelectorAll(".ah-exam-card").length;
+      const atlasExams = [].slice.call(document.querySelectorAll("#vmap-board .vm-exam-bar")).map((a) => a.getAttribute("href") || "");
+      const ledgerExams = [].slice.call(document.querySelectorAll("#ledger-groups .l-exam-row")).map((a) => a.getAttribute("href") || "");
+      const railExams = [].slice.call(document.querySelectorAll(".atlas-rail .rail-link")).map((a) => a.getAttribute("href") || "").filter((h) => h.includes("exam-"));
+      const examsEmbeddedOk = heroExamCards === 0
+        && atlasExams.length === 2 && atlasExams[0].includes("exam-midterm1.html") && atlasExams[1].includes("exam-final.html")
+        && ledgerExams.length === 2 && railExams.length === 2;
       const noFakeCh7 = !document.body.textContent.includes("第 7 章考前冲刺");
       const hasWarmup = document.body.textContent.includes("0.0");
       const board = document.getElementById("vmap-board");
@@ -630,9 +650,16 @@ async function runEngineSuite(engineName) {
         const tr = t.getBoundingClientRect();
         return tr.left >= br.left - 1 && tr.right <= br.right + 1;
       });
-      return folderOk && heroExamOk && noFakeCh7 && hasWarmup && allInside;
+      return folderOk && examsEmbeddedOk && noFakeCh7 && hasWarmup && allInside;
     });
-    check(engineName, m206CourseOk, "MATH 206 课程主页同文件夹切换、分级盲测直达卡、§0.0 或图谱标签越界异常");
+    check(engineName, m206CourseOk, "MATH 206 课程主页冲刺主线嵌入（漫游图谱/极简清单/右栏）、§0.0 或图谱标签越界异常");
+
+    await page.goto(`${baseUrl}/courses/math206/w1/1.1/index.html`, { waitUntil: "load" });
+    const m206SideExamOk = await page.evaluate(() => {
+      const links = [].slice.call(document.querySelectorAll("#course-side-drawer .tree-exam a")).map((a) => a.getAttribute("href") || "");
+      return links.length === 2 && links[0].includes("exam-midterm1.html") && links[1].includes("exam-final.html");
+    });
+    check(engineName, m206SideExamOk, "MATH 206 学案侧边目录缺少期中/期末冲刺入口");
 
     await page.goto(`${baseUrl}/courses/math206/w1/1.4/index.html`, { waitUntil: "load" });
     const bayesFigOk = await page.evaluate(() => {
@@ -648,7 +675,7 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, bayesFigOk, "MATH 206 §1.4 Bayes 画布或公式解剖零件校验失败");
 
-    await page.goto(`${baseUrl}/courses/math206/w2/2.2/index.html`, { waitUntil: "load" });
+    await page.goto(`${baseUrl}/courses/math206/w2/2.3/index.html`, { waitUntil: "load" });
     const binomFigOk = await page.evaluate(() => {
       const sN = document.querySelector("[data-pbin-n]");
       const sP = document.querySelector("[data-pbin-p]");
@@ -667,9 +694,9 @@ async function runEngineSuite(engineName) {
       const cdfTxt = (document.querySelector("[data-pbin-cdf]") || {}).textContent || "";
       return skewWarn && muTxt.includes("58.80") && cdfTxt.includes("%") && !cdfTxt.includes("NaN");
     });
-    check(engineName, binomFigOk, "MATH 206 §2.2 二项配重全局视角/偏态预警或逼近画布渲染异常");
+    check(engineName, binomFigOk, "MATH 206 §2.3 二项配重全局视角/偏态预警或逼近画布渲染异常");
 
-    await page.goto(`${baseUrl}/courses/math206/w3/3.2/index.html`, { waitUntil: "load" });
+    await page.goto(`${baseUrl}/courses/math206/w3/3.4/index.html`, { waitUntil: "load" });
     const normFigOk = await page.evaluate(() => {
       const xBefore = (document.querySelector("[data-pn-xrange]") || {}).textContent || "";
       const areaBefore = (document.querySelector("[data-pn-area]") || {}).textContent || "";
@@ -688,9 +715,9 @@ async function runEngineSuite(engineName) {
       const area2 = (document.querySelector("[data-pn-area]") || {}).textContent || "";
       return xAfterMu.includes("2.00") && xAfterMu !== xBefore && areaAfterMu === areaBefore && areaAfterSd !== areaAfterMu && area1.includes("95.00%") && area2.includes("5.00%");
     });
-    check(engineName, normFigOk, "MATH 206 §3.2 正态区间随 μ 平移、随 σ 伸缩、±1.96σ 或双尾面积异常");
+    check(engineName, normFigOk, "MATH 206 §3.4 正态区间随 μ 平移、随 σ 伸缩、±1.96σ 或双尾面积异常");
 
-    await page.goto(`${baseUrl}/courses/math206/w3/3.3/index.html`, { waitUntil: "load" });
+    await page.goto(`${baseUrl}/courses/math206/w3/3.6/index.html`, { waitUntil: "load" });
     const m206DiagEqOk = await page.evaluate(() => {
       const lbls = [].slice.call(document.querySelectorAll(".dg-elbl-bg")).map((el) => el.getBoundingClientRect());
       const boxes = [].slice.call(document.querySelectorAll(".dg-node-box")).map((el) => el.getBoundingClientRect());
@@ -701,7 +728,7 @@ async function runEngineSuite(engineName) {
       const eqGridOk = eqs.length >= 3 && eqs.every((eq) => getComputedStyle(eq).display === "grid");
       return noLblOverlapBox && eqGridOk;
     });
-    check(engineName, m206DiagEqOk, "MATH 206 §3.3 结构图边标签与节点重叠或 .xa-eq 公式编号未隔离");
+    check(engineName, m206DiagEqOk, "MATH 206 §3.6 结构图边标签与节点重叠或 .xa-eq 公式编号未隔离");
 
     await page.goto(`${baseUrl}/courses/math206/exam-midterm1.html`, { waitUntil: "load" });
     const m206GradedOk = await page.evaluate(async () => {
@@ -728,7 +755,7 @@ async function runEngineSuite(engineName) {
     check(engineName, m206GradedOk, "MATH 206 L1-L3 分级盲测抽题、草稿纸挂载、防剧透折展或账本同步异常");
 
     /* 6. MATH 206 Wave 2 (W4-W7) 公式解剖、桌面零公式横滚与期末考场校验 */
-    await page.goto(`${baseUrl}/courses/math206/w4/4.2/index.html`, { waitUntil: "load" });
+    await page.goto(`${baseUrl}/courses/math206/w4/4.4/index.html`, { waitUntil: "load" });
     const m206CltAnatOk = await page.evaluate(() => {
       const parts = [].slice.call(document.querySelectorAll("[data-anat-root] .anat-part"));
       const notes = [].slice.call(document.querySelectorAll("[data-anat-root] .anat-note"));
@@ -740,10 +767,16 @@ async function runEngineSuite(engineName) {
       const noUndefMeta = !(document.querySelector(".meta") && document.querySelector(".meta").textContent.includes("undefined"));
       return filled && toggled && noScroll && noUndefMeta;
     });
-    check(engineName, m206CltAnatOk, "MATH 206 §4.2 CLT 公式解剖零件或桌面公式零横滚校验失败");
+    check(engineName, m206CltAnatOk, "MATH 206 §4.4 CLT 公式解剖零件或桌面公式零横滚校验失败");
 
     for (const eqPath of [
+      "/courses/math206/w4/4.1/index.html",
+      "/courses/math206/w4/4.2/index.html",
+      "/courses/math206/w4/4.3/index.html",
+      "/courses/math206/w5/5.1/index.html",
       "/courses/math206/w5/5.2/index.html",
+      "/courses/math206/w5/5.3/index.html",
+      "/courses/math206/w6/6.1/index.html",
       "/courses/math206/w6/6.2/index.html",
       "/courses/math206/w7/7.1/index.html",
       "/courses/math206/w7/7.2/index.html",
@@ -776,6 +809,37 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, m206FinalOk, "MATH 206 期末 L1-L3 分级盲测场抽题、防剧透折展或账本同步异常");
 
+    /* 6.5 全站 5 套考前冲刺公式墙（桌面 2 列宽卡）与易混三胞胎零横向滚动校验 */
+    for (const exPath of [
+      "/courses/math206/exam-midterm1.html",
+      "/courses/math206/exam-final.html",
+      "/courses/math105/exam-ch7.html",
+      "/courses/cs201/exam-w1w2.html",
+      "/courses/cs201/exam-final.html",
+    ]) {
+      await page.goto(`${baseUrl}${exPath}`, { waitUntil: "load" });
+      const wallOk = await page.evaluate(() => {
+        const cols = getComputedStyle(document.getElementById("wall-grid")).gridTemplateColumns.trim().split(/\s+/).length;
+        const bad = [];
+        const scan = (label) => {
+          [].slice.call(document.querySelectorAll(".wall-fx, .wall-fx .ea-code-pre, .buster-fx, .buster-fx .ea-code-pre")).forEach((el) => {
+            if (el.scrollWidth > el.clientWidth + 2) {
+              bad.push(`${label}:${(el.textContent || "").trim().slice(0, 28)}(${el.scrollWidth}>${el.clientWidth})`);
+            }
+          });
+        };
+        scan("tab0");
+        const bTabs = [].slice.call(document.querySelectorAll("#buster-seg button"));
+        bTabs.slice(1).forEach((bt, idx) => {
+          bt.click();
+          scan("tab" + (idx + 1));
+        });
+        if (bTabs[0]) bTabs[0].click();
+        return { ok: cols === 2 && document.querySelectorAll(".wall-fx").length >= 6 && bad.length === 0, cols, bad };
+      });
+      check(engineName, wallOk.ok, `冲刺公式墙桌面 2 列或零横滚校验失败: ${exPath} (${JSON.stringify(wallOk)})`);
+    }
+
     await page.setViewportSize({ width: 390, height: 844 });
     for (const p of [
       "/index.html",
@@ -803,14 +867,27 @@ async function runEngineSuite(engineName) {
       "/courses/math206/w0/0.2/index.html",
       "/courses/math206/w1/1.1/index.html",
       "/courses/math206/w1/1.4/index.html",
+      "/courses/math206/w2/2.1/index.html",
       "/courses/math206/w2/2.2/index.html",
+      "/courses/math206/w2/2.3/index.html",
       "/courses/math206/w3/3.1/index.html",
       "/courses/math206/w3/3.2/index.html",
       "/courses/math206/w3/3.3/index.html",
+      "/courses/math206/w3/3.4/index.html",
+      "/courses/math206/w3/3.5/index.html",
+      "/courses/math206/w3/3.6/index.html",
+      "/courses/math206/w4/4.1/index.html",
       "/courses/math206/w4/4.2/index.html",
+      "/courses/math206/w4/4.3/index.html",
+      "/courses/math206/w4/4.4/index.html",
       "/courses/math206/w5/5.1/index.html",
+      "/courses/math206/w5/5.2/index.html",
+      "/courses/math206/w5/5.3/index.html",
+      "/courses/math206/w6/6.1/index.html",
       "/courses/math206/w6/6.2/index.html",
+      "/courses/math206/w7/7.1/index.html",
       "/courses/math206/w7/7.2/index.html",
+      "/courses/math206/w7/7.3/index.html",
       "/courses/math206/exam-midterm1.html",
       "/courses/math206/exam-final.html",
       "/settings.html",
