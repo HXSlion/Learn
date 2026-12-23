@@ -335,19 +335,28 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, figRes.prodOk, "活几何图正交轴拖拽读数异常");
 
-    /* 3. 首页文件夹墙层级展开过渡校验 + 手机端 (390x844) 零横滚 */
+    /* 3. 首页文件夹墙层级展开过渡校验（兼容异步 View Transitions）+ 手机端 (390x844) 零横滚 */
     await page.goto(`${baseUrl}/index.html`, { waitUntil: "load" });
-    const binderAnimOk = await page.evaluate(() => {
-      const sw = document.querySelector('[data-home-view="binder"]');
+    const binderAnimOk = await page.evaluate(async () => {
+      const waitUntil = async (fn, maxMs) => {
+        const end = performance.now() + maxMs;
+        while (performance.now() < end) {
+          if (fn()) return true;
+          await new Promise((r) => setTimeout(r, 25));
+        }
+        return fn();
+      };
+      const sw = document.querySelector('button[data-view="c"]');
       if (sw) sw.click();
+      await waitUntil(() => document.getElementById("view-c").classList.contains("is-on"), 800);
       const openBtn = document.querySelector("[data-open-folder]");
       if (!openBtn) return false;
       openBtn.click();
       const st = document.getElementById("binder-stage");
-      const entered = st && st.classList.contains("binder-anim-enter") && !!st.querySelector(".folder-crumb");
+      const entered = await waitUntil(() => st && st.classList.contains("binder-anim-enter") && !!st.querySelector(".folder-crumb"), 800);
       const backBtn = document.getElementById("btn-back-folders");
       if (backBtn) backBtn.click();
-      const backed = st && st.classList.contains("binder-anim-back");
+      const backed = await waitUntil(() => st && st.classList.contains("binder-anim-back"), 800);
       return !!(entered && backed);
     });
     check(engineName, binderAnimOk, "首页文件夹墙打开/返回档案盒过渡动画未生效");
@@ -905,7 +914,7 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, homeNoJumpOk, "手机端 390px 首页切课时 .vernier-bay 出现纵向跳动");
 
-    // 桌面端 1280px 开放叙事零左轨幽灵占位 + 舒展栏宽（740–780px）+ 多问一句柔面折展校验
+    // 桌面端 1280px 开放叙事零左轨幽灵占位 + 舒展栏宽（740–780px）+ 多问一句柔面折展校验 + 目录悬停零排版抖动
     await page.setViewportSize({ width: 1280, height: 860 });
     await page.goto(`${baseUrl}/courses/cs201/w1/1.1/index.html`, { waitUntil: "load" });
     const openLayoutOk = await page.evaluate(() => {
@@ -931,6 +940,72 @@ async function runEngineSuite(engineName) {
       return tracks.length === 2 && mainW >= 740 && mainW <= 785 && foldOpen && lblOk && ansOpen && noGhostOval;
     });
     check(engineName, openLayoutOk, "开放叙事桌面端布局、多问一句、核对答案或自测取消盖章零空椭圆校验失败");
+
+    // 7. 课程目录悬停零排版抖动探针（柔和出版下 .tree a 静息/悬停描边严格等宽，邻居项位移 === 0px）
+    await page.click("#btn-topbar-toc");
+    await page.waitForTimeout(340);
+    const treeBefore = await page.evaluate(() =>
+      [].slice.call(document.querySelectorAll(".side .tree li")).map((li) => li.getBoundingClientRect().top)
+    );
+    const secondLink = page.locator(".side .tree li a").nth(1);
+    await secondLink.hover();
+    await page.waitForTimeout(80);
+    const treeAfter = await page.evaluate(() =>
+      [].slice.call(document.querySelectorAll(".side .tree li")).map((li) => li.getBoundingClientRect().top)
+    );
+    const maxTreeShift = treeBefore.reduce((m, y, i) => Math.max(m, Math.abs((treeAfter[i] ?? y) - y)), 0);
+    check(engineName, treeBefore.length >= 4 && maxTreeShift <= 0.15, `目录悬停引发排版抖动: maxDelta=${maxTreeShift.toFixed(2)}px`);
+
+    // 8. 柔和出版令牌层柔边 + 3 处漏网新粗野（插件示例卡 / A4 预览 / 活几何按钮）+ 首页 Tab 焦点环零裁切 + 动效覆盖探针
+    await page.goto(`${baseUrl}/courses/math105/ch9/9.3/index.html`, { waitUntil: "load" });
+    const holdoutsLessonOk = await page.evaluate(() => {
+      const lineCol = getComputedStyle(document.body).getPropertyValue("--line").trim();
+      const figSeg = document.querySelector(".fig-seg");
+      const figSegSh = figSeg ? getComputedStyle(figSeg).boxShadow : "";
+      const a4Tab = document.querySelector('[data-mv-view="print"]');
+      if (a4Tab) a4Tab.click();
+      const a4 = document.querySelector(".a4-sheet");
+      const a4Sh = a4 ? getComputedStyle(a4).boxShadow : "";
+      const a4R = a4 ? parseFloat(getComputedStyle(a4).borderTopLeftRadius || "0") : 0;
+      const lineSoft = lineCol !== "#1D1B3A" && lineCol !== "rgb(29, 27, 58)";
+      const figNotHard = !figSegSh.includes("2px 2px 0px");
+      const a4NotHard = !a4Sh.includes("5px 5px 0px") && a4R >= 10;
+      return lineSoft && figNotHard && a4NotHard;
+    });
+    check(engineName, holdoutsLessonOk, "柔和出版令牌 --line 柔化、活几何按钮或 A4 预览防硬阴影回归失败");
+
+    await page.goto(`${baseUrl}/settings.html`, { waitUntil: "load" });
+    const holdoutsSetOk = await page.evaluate(() => {
+      const plNav = document.querySelector('[data-tab="plugins"]');
+      if (plNav) plNav.click();
+      const pv = document.getElementById("pl-pv-stage");
+      const pvSh = pv ? getComputedStyle(pv).boxShadow : "";
+      const row2 = document.querySelectorAll("#set-pl-list .pl-row")[2];
+      if (row2) row2.click();
+      const pvAnimated = !!(pv && pv.classList.contains("lab-swap-in"));
+      // 切回主题页确认「新粗野纸感」样卡仍保持真实硬投影辨识度
+      const thNav = document.querySelector('[data-tab="theme"]');
+      if (thNav) thNav.click();
+      const brSample = document.querySelector(".style-card.is-brutalist");
+      const brSampleSh = brSample ? getComputedStyle(brSample).boxShadow : "";
+      return !pvSh.includes("3px 3px 0px") && pvAnimated && brSampleSh.includes("4px 4px 0px");
+    });
+    check(engineName, holdoutsSetOk, "设置页插件预览卡柔和化、切插件动效或新粗野样卡独立辨识度校验失败");
+
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: "load" });
+    const homeFocusAndMorphOk = await page.evaluate(async () => {
+      const rail = document.getElementById("band-pills");
+      const cs = rail ? getComputedStyle(rail) : null;
+      const padOk = !!(cs && parseFloat(cs.paddingTop) >= 5.5 && parseFloat(cs.paddingBottom) >= 6.5);
+      const hasVtNames = !!document.querySelector('[style*="view-transition-name:vt-ct-"]');
+      const hasMorphApi = typeof window.__labMorph === "function" && typeof window.__labSwap === "function";
+      // 确认无动效模式关闭一切补间动画
+      window.__labSetMotion("off");
+      const offAttr = document.documentElement.getAttribute("data-motion") === "off";
+      window.__labSetMotion("snappy");
+      return padOk && hasVtNames && hasMorphApi && offAttr;
+    });
+    check(engineName, homeFocusAndMorphOk, "首页横滑焦点环安全留白、相似度转场命名或 __labMorph API 校验失败");
 
     check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);

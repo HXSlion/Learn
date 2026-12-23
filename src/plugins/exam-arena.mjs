@@ -279,7 +279,8 @@ const EXAM_ARENA_CSS = `
 }
 .grd-ta:focus{outline:none;border-color:var(--accent)}
 .grd-scratch-host{display:none}
-.grd-scratch-host.is-on{display:block}
+.grd-scratch-host.is-on{display:block;animation:lab-swap-in 220ms var(--ease-fold) both}
+.grd-ta{animation:lab-swap-in 200ms var(--ease-fold) both}
 .grd-ta.is-off{display:none}
 .grd-hint-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .grd-hint-btn{
@@ -498,15 +499,19 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
 (function(){
   var tabBar=document.getElementById("arena-tabs");
   function switchPane(paneId){
-    tabBar.querySelectorAll("button").forEach(function(b){
-      var on=b.getAttribute("data-pane")===paneId;
-      b.classList.toggle("is-on",on);
-      b.setAttribute("aria-selected",on?"true":"false");
-      if(on && window.__labSyncSlider) window.__labSyncSlider(b);
-    });
-    document.querySelectorAll(".arena-pane").forEach(function(p){
-      p.classList.toggle("is-on",p.id===paneId);
-    });
+    var run=function(){
+      tabBar.querySelectorAll("button").forEach(function(b){
+        var on=b.getAttribute("data-pane")===paneId;
+        b.classList.toggle("is-on",on);
+        b.setAttribute("aria-selected",on?"true":"false");
+        if(on && window.__labSyncSlider) window.__labSyncSlider(b);
+      });
+      document.querySelectorAll(".arena-pane").forEach(function(p){
+        p.classList.toggle("is-on",p.id===paneId);
+      });
+    };
+    if(window.__labMorph) window.__labMorph(run,{fallbackEl:document.getElementById(paneId)});
+    else run();
   }
   tabBar.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("button[data-pane]");
@@ -536,18 +541,22 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   var BUSTERS=${JSON.stringify(bustersCompiled).replace(/</g, "\\u003c")};
   var bGrid=document.getElementById("buster-grid");
   var firstBk=Object.keys(BUSTERS)[0]||"frac";
-  function renderBuster(key){
+  function renderBuster(key, anim){
     var list=BUSTERS[key]||BUSTERS[firstBk]||[];
-    bGrid.innerHTML=list.map(function(it){
-      return '<article class="buster-col"><h4>'+it.title+'</h4><div class="buster-fx">'+it.fx+'</div><p>'+it.desc+'</p><div class="buster-diff">'+it.diff+'</div></article>';
-    }).join("");
+    var fill=function(){
+      bGrid.innerHTML=list.map(function(it){
+        return '<article class="buster-col"><h4>'+it.title+'</h4><div class="buster-fx">'+it.fx+'</div><p>'+it.desc+'</p><div class="buster-diff">'+it.diff+'</div></article>';
+      }).join("");
+    };
+    if(anim && window.__labSwap) window.__labSwap(bGrid,fill);
+    else fill();
   }
   document.getElementById("buster-seg").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("button[data-bk]");
     if(!b) return;
     document.querySelectorAll("#buster-seg button").forEach(function(x){x.classList.toggle("is-on",x===b);});
     if(window.__labSyncSlider) window.__labSyncSlider(b);
-    renderBuster(b.getAttribute("data-bk"));
+    renderBuster(b.getAttribute("data-bk"),true);
   });
   renderBuster(firstBk);
 
@@ -568,13 +577,20 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
       var item=node.opts[Number(b.getAttribute("data-di"))];
       if(!item) return;
       if(item.next){
-        showDt(item.next);
+        var dtBox=document.getElementById("dt-q").parentElement;
+        if(window.__labSwap) window.__labSwap(dtBox,function(){showDt(item.next);});
+        else showDt(item.next);
       }else if(item.res){
         var r=item.res;
-        document.getElementById("dt-res").innerHTML=
-          '<span class="dt-res-tag">'+r.tag+'</span>'+
-          '<h3 style="margin:0;font:800 18px var(--round);color:var(--ink)">'+r.title+'</h3>'+
-          '<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)"><b>考场叮嘱：</b>'+r.tip+'</p>';
+        var resEl=document.getElementById("dt-res");
+        var fillRes=function(){
+          resEl.innerHTML=
+            '<span class="dt-res-tag">'+r.tag+'</span>'+
+            '<h3 style="margin:0;font:800 18px var(--round);color:var(--ink)">'+r.title+'</h3>'+
+            '<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)"><b>考场叮嘱：</b>'+r.tip+'</p>';
+        };
+        if(window.__labSwap) window.__labSwap(resEl,fillRes);
+        else fillRes();
         if(window.__labBurst && (rect.width||rect.height)){
           window.__labBurst(rect.left+rect.width/2, rect.top+rect.height/2, 6);
         }

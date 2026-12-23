@@ -555,8 +555,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `�
 <div class="app">
   ${sidebar(course, section.id)}
   <main>
-    <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${course.title}</a><span>/</span><span>${chapter.title}</span><span>/</span><b>${section.id}</b></div>
-    <h1>${m.title}</h1>
+    <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800;view-transition-name:vt-ct-${esc(String(course.id || "").replace(/[^a-zA-Z0-9_-]/g, "-"))}">${course.title}</a><span>/</span><span>${chapter.title}</span><span>/</span><b>${section.id}</b></div>
+    <h1 style="view-transition-name:vt-sec-title">${m.title}</h1>
     <div class="en xa-latin">${section.id} · ${m.titleEn}</div>
     <p class="dek">${rich(m.dek)}</p>
     <div class="meta">

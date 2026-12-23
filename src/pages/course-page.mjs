@@ -118,7 +118,7 @@ const COURSE_PAGE_CSS = `
 }
 .vmap-jumps{
   display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
-  min-width:0;flex:1;padding:3px 4px 5px 2px;
+  min-width:0;flex:1;padding:6px 8px 6px 6px;margin:-3px 0 -3px -4px;
 }
 .vmap-jumps::-webkit-scrollbar{display:none}
 .vmap-j{
@@ -161,7 +161,7 @@ const COURSE_PAGE_CSS = `
   transition:background var(--dur-fast),box-shadow var(--dur-fast);
 }
 .vm-chap-hd:hover{background:var(--primary-bg);box-shadow:2px 2px 0 var(--line)}
-.vm-chap-hd.is-collapsed{border-width:2px;box-shadow:3px 3px 0 var(--line);background:var(--lab-surface)}
+.vm-chap-hd.is-collapsed{box-shadow:3px 3px 0 var(--line);background:var(--lab-surface)}
 .vm-chap-hd.is-done{border-color:var(--accent)}
 .vm-ch-l{display:flex;align-items:center;gap:9px;min-width:0}
 .vm-ch-no{
@@ -693,10 +693,11 @@ export function buildCoursePage({
       }).join("");
 
     var offset=CIRC*(1-stats.pct/100);
+    var vtCourseId=String(COURSE.id||"").replace(/[^a-zA-Z0-9_-]/g,"-");
     document.getElementById("ah-body").innerHTML=
       '<div>'+
         '<div class="ah-kicker"><span>'+COURSE.code+'</span>'+(COURSE.term?'<span>·</span><span>'+COURSE.term+'</span>':'')+'</div>'+
-        '<div class="ah-title-line"><h1>'+COURSE.name+'</h1><span>'+COURSE.en+'</span></div>'+
+        '<div class="ah-title-line"><h1 style="view-transition-name:vt-ct-'+vtCourseId+'">'+COURSE.name+'</h1><span>'+COURSE.en+'</span></div>'+
         '<p class="ah-blurb">'+COURSE.blurb+'</p>'+
         '<div class="ah-cta-row">'+
           '<a class="ah-resume-card" href="'+last.href+'">'+
@@ -711,7 +712,7 @@ export function buildCoursePage({
           }).join(""))+
         '</div>'+
       '</div>'+
-      '<div class="ah-gauge">'+
+      '<div class="ah-gauge" style="view-transition-name:vt-cr-'+vtCourseId+'">'+
         '<div class="ah-ring">'+
           '<svg viewBox="0 0 82 82" aria-hidden="true">'+
             '<circle class="r-bg" cx="41" cy="41" r="34"></circle>'+
@@ -772,37 +773,51 @@ export function buildCoursePage({
 
   document.getElementById("r-pl-more").addEventListener("click",function(){
     plExpanded=!plExpanded;
-    renderAll();
+    var plList=document.getElementById("r-pl-list");
+    if(window.__labSwap) window.__labSwap(plList,function(){renderAll();});
+    else renderAll();
   });
 
   document.getElementById("atlas-mode").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("button[data-am]");
     if(!b) return;
     var mode=b.getAttribute("data-am");
-    document.querySelectorAll("#atlas-mode button").forEach(function(x){
-      var on=x===b;x.classList.toggle("is-on",on);x.setAttribute("aria-selected",on?"true":"false");
-    });
-    if(window.__labSyncSlider) window.__labSyncSlider(b);
-    document.getElementById("pane-atlas").classList.toggle("is-on",mode==="atlas");
-    document.getElementById("pane-ledger").classList.toggle("is-on",mode==="compact");
-    document.getElementById("atlas-mode-hint").textContent=mode==="atlas"
-      ? "✦ 纵向 S 弯图谱：点击章头可折叠已学章节"
-      : "☰ 极简清单：快速筛选、搜索与打勾记录进度";
-    if(mode==="atlas") renderVerticalMap(getDoneMap());
+    var isAtlasNow=document.getElementById("pane-atlas").classList.contains("is-on");
+    if((mode==="atlas" && isAtlasNow) || (mode==="compact" && !isAtlasNow)) return;
+    var applyMode=function(){
+      document.querySelectorAll("#atlas-mode button").forEach(function(x){
+        var on=x===b;x.classList.toggle("is-on",on);x.setAttribute("aria-selected",on?"true":"false");
+      });
+      if(window.__labSyncSlider) window.__labSyncSlider(b);
+      document.getElementById("pane-atlas").classList.toggle("is-on",mode==="atlas");
+      document.getElementById("pane-ledger").classList.toggle("is-on",mode==="compact");
+      document.getElementById("atlas-mode-hint").textContent=mode==="atlas"
+        ? "✦ 纵向 S 弯图谱：点击章头可折叠已学章节"
+        : "☰ 极简清单：快速筛选、搜索与打勾记录进度";
+      if(mode==="atlas") renderVerticalMap(getDoneMap());
+    };
+    if(window.__labMorph) window.__labMorph(applyMode,{fallbackEl:document.getElementById(mode==="atlas"?"pane-atlas":"pane-ledger")});
+    else applyMode();
   });
 
   document.getElementById("vmap-board").addEventListener("click",function(e){
     var fh=e.target.closest&&e.target.closest("[data-fold-ch]");
     if(fh){
       var chId=fh.getAttribute("data-fold-ch");
-      collapsedChaps[chId]=!collapsedChaps[chId];
-      renderVerticalMap(getDoneMap());
+      var runFold=function(){
+        collapsedChaps[chId]=!collapsedChaps[chId];
+        renderVerticalMap(getDoneMap());
+      };
+      if(window.__labMorph) window.__labMorph(runFold,{fallbackEl:document.getElementById("vmap-board")});
+      else runFold();
       return;
     }
     var n=e.target.closest&&e.target.closest("[data-nkey]");
     if(n){
       selectedNodeKey=n.getAttribute("data-nkey");
       renderVerticalMap(getDoneMap());
+      var insp=document.getElementById("const-inspector");
+      if(insp && window.__labSwap) window.__labSwap(insp);
     }
   });
   document.getElementById("vmap-jumps").addEventListener("click",function(e){
@@ -822,11 +837,21 @@ export function buildCoursePage({
     var dm=getDoneMap();
     var doneChaps=COURSE.chapters.filter(function(ch){return ch.sections.every(function(s){return !!dm[s.sec];});});
     var allFolded=doneChaps.length>0 && doneChaps.every(function(ch){return !!collapsedChaps[ch.id];});
-    if(allFolded){collapsedChaps={};}
-    else{doneChaps.forEach(function(ch){collapsedChaps[ch.id]=true;});}
-    renderVerticalMap(dm);
+    var runBatch=function(){
+      if(allFolded){collapsedChaps={};}
+      else{doneChaps.forEach(function(ch){collapsedChaps[ch.id]=true;});}
+      renderVerticalMap(dm);
+    };
+    if(window.__labMorph) window.__labMorph(runBatch,{fallbackEl:document.getElementById("vmap-board")});
+    else runBatch();
   });
   document.getElementById("const-inspector").addEventListener("click",function(e){
+    var goLink=e.target.closest&&e.target.closest("a.is-accent");
+    if(goLink){
+      var t=document.querySelector("#const-inspector .ci-title");
+      if(t) t.style.viewTransitionName="vt-sec-title";
+      return;
+    }
     var b=e.target.closest&&e.target.closest("#ci-toggle-done");
     if(b) toggleSectionDone(b.getAttribute("data-sec"),b);
   });
@@ -836,13 +861,22 @@ export function buildCoursePage({
     if(!b) return;
     ledgerFilter=b.getAttribute("data-lf");
     document.querySelectorAll("#ledger-filters button").forEach(function(x){x.classList.toggle("is-on",x===b);});
-    renderLedger(getDoneMap());
+    var lg=document.getElementById("ledger-groups");
+    if(window.__labSwap) window.__labSwap(lg,function(){renderLedger(getDoneMap());});
+    else renderLedger(getDoneMap());
   });
   document.getElementById("ledger-q").addEventListener("input",function(e){
     ledgerQuery=e.target.value||"";
     renderLedger(getDoneMap());
   });
   document.getElementById("ledger-groups").addEventListener("click",function(e){
+    var secA=e.target.closest&&e.target.closest("a.l-title, a.l-go");
+    if(secA){
+      var row=secA.closest(".l-row");
+      var t=row&&row.querySelector(".l-title");
+      if(t) t.style.viewTransitionName="vt-sec-title";
+      return;
+    }
     var b=e.target.closest&&e.target.closest("[data-toggle-sec]");
     if(b) toggleSectionDone(b.getAttribute("data-toggle-sec"),b);
   });

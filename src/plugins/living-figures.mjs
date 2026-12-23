@@ -167,8 +167,8 @@ export function renderLivingFigure(cfg, { K, rich }) {
             </p>
           </div>
           <div class="fig-kpi">
-            <div class="fig-kpi-box"><small>原族切线斜率 m₁</small><b data-orth-m1>-1.00</b></div>
-            <div class="fig-kpi-box"><small>正交切线斜率 m₂</small><b data-orth-m2>1.00</b></div>
+            <div class="fig-kpi-box"><small>原族斜率 m₁</small><b data-orth-m1>-1.00</b></div>
+            <div class="fig-kpi-box"><small>正交斜率 m₂</small><b data-orth-m2>1.00</b></div>
             <div class="fig-kpi-box is-ok" style="grid-column:1/-1"><small>正交判据 m₁ · m₂</small><b data-orth-prod>-1.000 ✓ 处处垂直 90°</b></div>
           </div>
         </div>

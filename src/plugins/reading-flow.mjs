@@ -187,7 +187,7 @@ body.is-focus .rail{display:none!important}
 }
 .mob-stage-track{
   flex:1;min-width:0;display:flex;align-items:center;gap:4px;
-  overflow-x:auto;scrollbar-width:none;padding:4px 10px 6px 4px;
+  overflow-x:auto;scrollbar-width:none;padding:6px 10px 6px 6px;
   list-style:none;margin:0;
 }
 .mob-stage-track::-webkit-scrollbar{display:none}

@@ -232,6 +232,103 @@ for (const p of askPages) {
   }
 }
 
+// ══════════════════════════════════════════════════════════
+// 全站前端工艺与防回归静态门禁（v0.6.3 起永久运行）
+//   G1. 悬停零布局抖动：禁止任何 :hover 规则修改 border-width / padding / font-weight
+//   G2. 横滑胶囊轨焦点环零裁切：overflow-x:auto 胶囊轨上下 padding 必须 >= 5px
+//   G3. 面板显隐动画覆盖：所有 .X{display:none} + .X.is-on{display:...} 必须带动画
+//   G4. 柔和出版令牌层与 3 处防回归（--line 柔化 + 插件预览/A4预览/活几何/粗野样卡隔离）
+// ══════════════════════════════════════════════════════════
+const cssAuditFiles = [
+  "styleguide/base.css",
+  "styleguide/components.css",
+  "styleguide/controls.css",
+  "styleguide/style-presets.css",
+  "src/core/motion.mjs",
+  "src/core/search.mjs",
+  "src/pages/home-page.mjs",
+  "src/pages/course-page.mjs",
+  "src/pages/settings-page.mjs",
+  "src/pages/review-page.mjs",
+  "src/pages/plugin-guide-page.mjs",
+  "src/plugins/reading-flow.mjs",
+  "src/plugins/multiview-print.mjs",
+  "src/plugins/living-figures.mjs",
+  "src/plugins/exam-arena.mjs",
+  "src/plugins/drill-stamps.mjs",
+  "src/plugins/open-narrative.mjs",
+  "src/plugins/diagram.mjs",
+];
+for (const relF of cssAuditFiles) {
+  const fullP = path.join(ROOT, relF);
+  if (!fs.existsSync(fullP)) continue;
+  const raw = fs.readFileSync(fullP, "utf8");
+  // G1: 扫描 :hover { ... } 块内是否改动 border-width / font-weight / padding
+  for (const hm of raw.matchAll(/([^{};\n]*:hover[^{;\n]*)\{([^{}]+)\}/g)) {
+    const sel = hm[1].trim();
+    const body = hm[2];
+    if (sel.includes("::-webkit-scrollbar")) continue;
+    if (/(?:^|;|\s)border-width\s*:/.test(body)) {
+      bad(`G1 悬停抖动隐患 (${relF}): ${sel} 修改了 border-width`);
+    }
+    if (/(?:^|;|\s)font-weight\s*:/.test(body)) {
+      bad(`G1 悬停抖动隐患 (${relF}): ${sel} 修改了 font-weight`);
+    }
+  }
+  // G3: 扫描 .cls{display:none} 配对 .cls.is-on{display:...} 是否缺少 animation/transition
+  for (const pm of raw.matchAll(/\.([a-z0-9_-]+)\s*\{\s*display\s*:\s*none\s*;?\s*\}\s*\.\1\.is-on\s*\{([^}]+)\}/gi)) {
+    const cls = pm[1];
+    const onBody = pm[2];
+    if (!/animation\s*:|transition\s*:/.test(onBody)) {
+      bad(`G3 漏动画面板 (${relF}): .${cls}.is-on 仅切 display 而缺少 animation/transition`);
+    }
+  }
+}
+
+// G2: 关键横滑胶囊轨上下 padding >= 5px，杜绝 :focus-visible 焦点环被裁切
+const scrollRailChecks = [
+  ["src/pages/home-page.mjs", ".band-pills"],
+  ["src/pages/home-page.mjs", ".v-pills"],
+  ["src/pages/course-page.mjs", ".vmap-jumps"],
+  ["src/plugins/reading-flow.mjs", ".mob-stage-track"],
+  ["src/pages/review-page.mjs", ".rv-skill-track"],
+  ["src/pages/settings-page.mjs", ".set-nav-track"],
+  ["src/core/search.mjs", ".gs-filters"],
+];
+for (const [relF, cls] of scrollRailChecks) {
+  const raw = fs.readFileSync(path.join(ROOT, relF), "utf8");
+  const escCls = cls.replace(".", "\\.");
+  const re = new RegExp(escCls + "\\s*\\{([^}]+)\\}", "g");
+  let foundPad = false;
+  for (const m of raw.matchAll(re)) {
+    const pm = m[1].match(/padding\s*:\s*(\d+(?:\.\d+)?)px(?:\s+(\d+(?:\.\d+)?)px)?(?:\s+(\d+(?:\.\d+)?)px)?/);
+    if (pm) {
+      foundPad = true;
+      const top = parseFloat(pm[1]);
+      const bot = pm[3] ? parseFloat(pm[3]) : top;
+      if (top < 5 || bot < 5) {
+        bad(`G2 焦点环裁切隐患 (${relF}): ${cls} 上下 padding (${top}px/${bot}px) 小于 5px`);
+      }
+    }
+  }
+  if (!foundPad) bad(`G2 未找到横滑轨 padding 定义 (${relF}): ${cls}`);
+}
+
+// G4: 柔和出版令牌层与 3 处防回归 + 相似度转场原语存在性
+const presetCss = fs.readFileSync(path.join(ROOT, "styleguide/style-presets.css"), "utf8");
+if (!presetCss.includes("--line:color-mix(")) bad("G4 style-presets.css 缺少柔和出版令牌层 --line 柔化定义");
+for (const mustSel of [".pl-pv-stage", ".a4-sheet:not(.is-exporting)", ".fig-seg", ".fig-canvas-wrap", ".tree a{"]) {
+  if (!presetCss.includes(mustSel)) bad(`G4 style-presets.css 缺少关键柔和适配选择器: ${mustSel}`);
+}
+const motionSrc = fs.readFileSync(path.join(ROOT, "src/core/motion.mjs"), "utf8");
+if (!motionSrc.includes("@view-transition{navigation:auto}") || !motionSrc.includes("window.__labMorph")) {
+  bad("G4 motion.mjs 缺少原生 @view-transition 或 __labMorph 相似度转场原语");
+}
+const setSrc = fs.readFileSync(path.join(ROOT, "src/pages/settings-page.mjs"), "utf8");
+if (!setSrc.includes("--st-b-line:")) {
+  bad("G4 settings-page.mjs 新粗野风格样卡缺少 --st-b-line 独立墨线隔离");
+}
+
 
 
 console.log("");

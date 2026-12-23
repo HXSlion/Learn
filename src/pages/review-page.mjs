@@ -101,7 +101,7 @@ const REVIEW_CSS = `
 }
 .rv-skill-track{
   display:flex;align-items:center;gap:7px;flex:1;min-width:0;
-  overflow-x:auto;scrollbar-width:none;padding:3px 8px 6px 2px;
+  overflow-x:auto;scrollbar-width:none;padding:6px 8px 7px 6px;margin:-3px 0 -1px -4px;
 }
 .rv-skill-track::-webkit-scrollbar{display:none}
 .rv-sk-pill{

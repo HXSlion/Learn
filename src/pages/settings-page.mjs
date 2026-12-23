@@ -140,16 +140,18 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .xa-night .style-card.is-editorial{box-shadow:0 8px 22px rgba(0,0,0,.32)}
 .style-card.is-editorial:hover{transform:translateY(-2px);border-color:var(--accent)}
 .style-card.is-brutalist{
-  border:2px solid var(--line);
-  box-shadow:4px 4px 0 var(--line);
+  --st-b-line:#1D1B3A;
+  border:2px solid var(--st-b-line);
+  box-shadow:4px 4px 0 var(--st-b-line);
 }
-.style-card.is-brutalist:hover{transform:translate(-1px,-2px);box-shadow:5px 6px 0 var(--line)}
+.xa-night .style-card.is-brutalist{--st-b-line:#625B78}
+.style-card.is-brutalist:hover{transform:translate(-1px,-2px);box-shadow:5px 6px 0 var(--st-b-line)}
 .style-card.is-on{
   border-color:var(--accent)!important;
   box-shadow:0 0 0 2px var(--lab-surface),0 0 0 4px var(--accent)!important;
 }
 .style-card.is-brutalist.is-on{
-  box-shadow:0 0 0 2px var(--lab-surface),0 0 0 4px var(--accent),5px 5px 0 var(--line)!important;
+  box-shadow:0 0 0 2px var(--lab-surface),0 0 0 4px var(--accent),5px 5px 0 var(--st-b-line)!important;
 }
 .st-mini{
   padding:11px 12px;border-radius:12px;background:var(--lab-surface);
@@ -160,8 +162,8 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   box-shadow:0 3px 12px rgba(18,16,32,.05);
 }
 .style-card.is-brutalist .st-mini{
-  border:2px solid var(--line);
-  box-shadow:3px 3px 0 var(--line);
+  border:2px solid var(--st-b-line);
+  box-shadow:3px 3px 0 var(--st-b-line);
 }
 .st-mini-l{display:flex;flex-direction:column;gap:4px;min-width:0}
 .st-mini-l b{font:800 12.5px/1.2 var(--round);color:var(--ink)}
@@ -175,7 +177,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   border:1px solid transparent;box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 24%,transparent);
 }
 .style-card.is-brutalist .st-mini-btn{
-  border:2px solid var(--line);box-shadow:2px 2px 0 var(--line);
+  border:2px solid var(--st-b-line);box-shadow:2px 2px 0 var(--st-b-line);
 }
 .st-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .st-meta b{font:800 15px var(--round);color:var(--ink)}
@@ -346,6 +348,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   padding-top:8px;border-top:1.5px dashed var(--lab-border-soft);
 }
 .pl-mob-pv{display:none;padding:0 13px 13px}
+.pl-item.is-sel .pl-mob-pv{animation:lab-swap-in 220ms var(--ease-fold) both}
 
 .mp-pills{display:flex;gap:6px;flex-wrap:wrap}
 .mp-pill{
@@ -367,6 +370,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .mp-det summary{cursor:pointer;font-weight:800;color:var(--ink);min-height:auto}
 .mp-det summary::before,.mp-det summary::after{display:none}
 .mp-det p{margin:4px 0 0;color:var(--ink2)}
+.mp-det[open] p{animation:lab-swap-in 200ms var(--ease-out) both}
 .mp-grid-pad{
   height:76px;border:1.5px dashed var(--line);border-radius:9px;position:relative;cursor:pointer;
   background-color:var(--lab-surface-2);
@@ -415,7 +419,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   .set-wrap{padding:22px 14px 72px}
   .set-shell{grid-template-columns:minmax(0,1fr);gap:14px}
   .set-nav{position:static;padding:4px 6px}
-  .set-nav-track{flex-direction:row;overflow-x:auto;scrollbar-width:none;padding:3px 10px 6px 6px}
+  .set-nav-track{flex-direction:row;overflow-x:auto;scrollbar-width:none;padding:6px 10px 7px 6px}
   .set-nav-track::-webkit-scrollbar{display:none}
   .set-nav-btn{width:auto;flex:0 0 auto;white-space:nowrap;padding:7px 11px}
   .set-nav-sub{display:none}
@@ -1001,7 +1005,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       demo:function(){
         return '<svg viewBox="0 0 220 76" style="width:100%;height:72px;border-radius:8px;background:var(--lab-surface-2);border:1px solid var(--lab-border-soft)">'+
           '<path d="M12 60 Q 65 14, 118 38 T 208 24" fill="none" stroke="var(--accent)" stroke-width="2.5"/>'+
-          '<circle cx="118" cy="38" r="5" fill="var(--primary)" stroke="var(--line)" stroke-width="1.8"/>'+
+          '<circle cx="118" cy="38" r="5" fill="var(--primary)" stroke="var(--lab-surface)" stroke-width="2"/>'+
           '<line x1="86" y1="26" x2="150" y2="50" stroke="var(--primary)" stroke-width="1.8" stroke-dasharray="4 3"/>'+
         '</svg>'+
         '<div style="font-size:11.5px;color:var(--ink2)">曲线与切线自动跟随当前白昼/夜读主题配色。</div>';
@@ -1063,7 +1067,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       '<div class="pl-pv-box">'+m.demo()+'</div>'+
       '<div class="pl-pv-note">'+m.note+'</div>';
   }
-  function renderPluginsUI(){
+  function renderPluginsUI(animatePv){
     var st=store.getPlugins();
     var onCnt=0, total=0;
     document.querySelectorAll("#set-pl-list .pl-item").forEach(function(item){
@@ -1080,7 +1084,10 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       if(sw) sw.setAttribute("aria-checked",on?"true":"false");
     });
     document.getElementById("nav-pl-cnt").textContent=onCnt+"/"+total;
-    document.getElementById("pl-pv-stage").innerHTML=buildPreviewHtml(selPlugin);
+    var pvStage=document.getElementById("pl-pv-stage");
+    var setPv=function(){pvStage.innerHTML=buildPreviewHtml(selPlugin);};
+    if(animatePv && window.__labSwap) window.__labSwap(pvStage,setPv);
+    else setPv();
   }
   function wirePreviewInteractions(root){
     root.addEventListener("click",function(e){
@@ -1131,8 +1138,10 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     }
     var row=e.target.closest&&e.target.closest(".pl-row");
     if(row){
-      selPlugin=row.closest(".pl-item").getAttribute("data-pid");
-      renderPluginsUI();
+      var nextPid=row.closest(".pl-item").getAttribute("data-pid");
+      if(nextPid===selPlugin) return;
+      selPlugin=nextPid;
+      renderPluginsUI(true);
     }
   });
   document.getElementById("set-pl-presets").addEventListener("click",function(e){

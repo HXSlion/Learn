@@ -1811,7 +1811,12 @@ html[data-motion="off"] *::after{
   scroll-behavior:auto!important;
 }
 
-/* ══ 2. 850ms 自上而下柔雾幕布 / 680ms 护眼呼吸交叉溶解昼夜切换（不拦截交互，零 @property 兼容 Safari） ══ */
+/* ══ 2. 跨页/同页相似度转场（View Transitions）+ 850ms 昼夜柔雾幕布（彻底隔离，不拦截交互） ══ */
+@view-transition{navigation:auto}
+.site-bar{view-transition-name:site-bar}
+html[data-vt-radial="on"] .site-bar,
+html[data-vt-fade="on"] .site-bar,
+html[data-motion="off"] .site-bar{view-transition-name:none!important}
 ::view-transition,
 ::view-transition-group(*),
 ::view-transition-image-pair(*),
@@ -1819,14 +1824,37 @@ html[data-motion="off"] *::after{
 ::view-transition-new(*){
   pointer-events:none;
 }
-::view-transition-old(root),
-::view-transition-new(root){
-  animation:none;
-  mix-blend-mode:normal;
+::view-transition-group(*){
+  animation-duration:360ms;
+  animation-timing-function:var(--ease-fold);
 }
-::view-transition-old(root){z-index:1}
-::view-transition-new(root){z-index:2}
+html[data-motion="gentle"]::view-transition-group(*){
+  animation-duration:260ms;
+}
+::view-transition-group(site-bar){animation-duration:0ms}
+::view-transition-old(site-bar),
+::view-transition-new(site-bar){animation:none}
+html[data-motion="off"]::view-transition-group(*),
+html[data-motion="off"]::view-transition-old(*),
+html[data-motion="off"]::view-transition-new(*){
+  animation:none!important;
+}
+::view-transition-old(root){
+  animation:lab-vt-fade-out 180ms var(--ease-out) both;
+  mix-blend-mode:normal;
+  z-index:1;
+}
+::view-transition-new(root){
+  animation:lab-vt-fade-in 240ms var(--ease-out) both;
+  mix-blend-mode:normal;
+  z-index:2;
+}
+html[data-vt-radial="on"]::view-transition-old(root){
+  animation:none;
+  z-index:1;
+}
 html[data-vt-radial="on"]::view-transition-new(root){
+  z-index:2;
   -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 42%,transparent 58%,transparent 100%);
   mask-image:linear-gradient(to bottom,#000 0%,#000 42%,transparent 58%,transparent 100%);
   -webkit-mask-size:100% 260%;
@@ -1868,9 +1896,14 @@ html.is-theme-snap *::after{
   transform:translate(1.5px,1.5px) scale(.975)!important;
   transition-duration:90ms!important;
 }
-:where(a,button,input,textarea,summary,[tabindex]):focus-visible{
-  outline:2.5px solid var(--accent);
-  outline-offset:3px;
+:where(a,button,input,textarea,select,summary,[tabindex]):focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+/* 成熟产品单层纸隙外晕焦点环：杜绝与胶囊/按钮自身描边撞成双框 */
+:where(.band-pill,.v-pill,.lab-btn,.opt-pill,.switch-pill,.ah-sw,.vmap-j,.l-pill,.rv-chip,.rv-sk-pill,.rv-tbtn,.rv-gbtn,.fig-chip-btn,.stamp-btn,.choice-btn,.gs-chip,.set-nav-btn,.motion-tier,.pal-card,.style-card,.folder-box,.dossier,.hq-card,.vm-chap-hd,.ear-act,.v-step):focus-visible{
+  outline:none;
+  box-shadow:0 0 0 2px var(--lab-surface),0 0 0 4px var(--accent)!important;
 }
 
 /* ══ 4. iOS 级滑动指示胶囊（临界阻尼 0% 冲出） ══ */
@@ -2772,6 +2805,51 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
         {duration:getMode()==="gentle"?260:dur,easing:"cubic-bezier(.22,1,.36,1)"}
       );
     });
+  };
+
+  /* ── 2.5 统一相似度转场原语（__labMorph）与轻量切换原语（__labSwap） ── */
+  window.__labSwap=function(el, mutateFn, animCls){
+    if(typeof mutateFn==="function") mutateFn();
+    if(!el || getMode()==="off" || prefersReduced()) return;
+    var cls=animCls||"lab-swap-in";
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  };
+  window.__labMorph=function(mutateFn, opts){
+    opts=opts||{};
+    var root=document.documentElement;
+    var themeBusy=root.hasAttribute("data-vt-radial") || root.hasAttribute("data-vt-fade");
+    var canMorph=getMode()!=="off" && !prefersReduced() && typeof document.startViewTransition==="function" && !themeBusy;
+    if(!canMorph){
+      if(typeof mutateFn==="function") mutateFn();
+      if(typeof opts.afterDom==="function") opts.afterDom();
+      if(typeof opts.cleanup==="function") opts.cleanup();
+      if(opts.fallbackEl && getMode()!=="off" && !prefersReduced()){
+        window.__labSwap(opts.fallbackEl, null, opts.fallbackAnim);
+      }
+      return;
+    }
+    try{
+      if(typeof opts.beforeSnapshot==="function") opts.beforeSnapshot();
+      root.setAttribute("data-vt-morph","on");
+      var vt=document.startViewTransition(function(){
+        if(typeof mutateFn==="function") mutateFn();
+        if(typeof opts.afterDom==="function") opts.afterDom();
+      });
+      var done=function(){
+        root.removeAttribute("data-vt-morph");
+        if(typeof opts.cleanup==="function") opts.cleanup();
+      };
+      if(vt && vt.ready && vt.ready.catch) vt.ready.catch(function(){});
+      if(vt && vt.finished) vt.finished.catch(function(){}).finally(done);
+      else done();
+    }catch(e){
+      root.removeAttribute("data-vt-morph");
+      if(typeof mutateFn==="function") mutateFn();
+      if(typeof opts.afterDom==="function") opts.afterDom();
+      if(typeof opts.cleanup==="function") opts.cleanup();
+    }
   };
 
   /* ── 3. 纸墨微粒庆祝（兼容 (x,y) 与 DOM 元素，拒绝 (0,0) 与脱树节点） ── */

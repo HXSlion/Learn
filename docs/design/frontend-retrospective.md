@@ -237,3 +237,25 @@
   3. 严禁在任何渐变遮罩（scrim）里硬编码具体主题的 `rgba(...)`，一律使用 `color-mix(in srgb, var(--bg) XX%, transparent)` 或 `var(--lab-surface)`。
   4. 贴左缘的硬投影提手必须用 `margin-left: -2px` 配 `box-shadow: 2px 2px 0 var(--line), 0 2px 0 var(--line)` 补齐左侧底影，使底边投影无缝直达视口左边界。
   5. 悬浮目录抽屉定位于当前节时，严禁调用 `scrollIntoView`（会被 `verify-formal.mjs` 拦下且导致 iPad Safari 外层视口闪烁），一律改用局部容器 `sideEl.scrollTop` 计算居中。
+
+### 10.16 令牌层 `--line` 柔化根治「黑细边漏网」，彻底告别类名打地鼠
+- **现象**：柔和出版模式下，插件预览卡（`.pl-pv-stage`）、A4 屏幕预览（`.a4-sheet`）、活几何按钮（`.fig-seg`）以及全站 280+ 处沿用 `var(--line)` 的次级描边仍反复出现生硬的纯黑细边或硬投影，甚至因 `style-presets.css` 拼错类名（`.pl-preview` / `.fig-stage`）导致覆写失效。
+- **防坑铁律**：
+  1. 在 `@media screen` 下的 `html:not([data-style="brutalist"])` 令牌层直接把 `--line` 重定义为与当前主题自适应的中性柔边（白昼 `color-mix(in srgb, var(--ink) 20%, var(--bg))`，夜读 `color-mix(in srgb, var(--ink) 22%, var(--card))`），一次覆盖全部 16 套主题与 280+ 处组件描边，新增组件自动继承柔边不再漏网。
+  2. 正文、KaTeX 公式、Canvas 活几何、草稿纸与 SVG 矢量结构图（`diagram.mjs`）一律读取 `--ink`（而非 `--line`）保持绘墨锐利；设置页的「新粗野纸感」样卡（`.style-card.is-brutalist`）用独立 `--st-b-line` 隔离，确保在柔和模式下样卡依然清晰呈现硬边对比；`@media print` 与 `.a4-sheet.is-exporting` 不受屏幕柔和覆写影响。
+
+### 10.17 悬停零排版抖动与成熟产品焦点环体系（防双框 + 防滚动裁切）
+- **现象**：
+  1. 鼠标划过课程目录 `.tree a` 时，整列目录上下抖动甚至触发临界换行重排——根因是 `base.css` 静息态 `border: 2px solid transparent`，而柔和出版 `:hover` 改成了 `border-width: 1.5px`。
+  2. 首页按 `Tab` 聚焦 `.band-pill.is-on` 时，全局 `outline: 2.5px solid var(--accent); outline-offset: 3px` 与胶囊自身蓝框撞成双层框，且被 `.band-pills` 的 `overflow-x: auto` + `padding-top: 3px` 上下削平。
+- **防坑铁律**：
+  1. **严禁任何 `:hover` 规则修改 `border-width / padding / font-weight`**；静息态、悬停态、当前态描边宽度必须严格一致（实测目录悬停相邻项位移 `0.00px`）。
+  2. 已有圆角描边/填充的按钮与胶囊在 `:focus-visible` 时改用 **Apple HIG / Linear / Stripe 单层纸隙外晕**（`outline: none; box-shadow: 0 0 0 2px var(--lab-surface), 0 0 0 4px var(--accent)`），彻底消除双框打架。
+  3. 凡是 `overflow-x: auto` 的横滑胶囊轨（`.band-pills` / `.v-pills` / `.vmap-jumps` / `.mob-stage-track` / `.rv-skill-track` / `.set-nav-track` / `.gs-filters`），上下 `padding` 必须 `>= 6px`（必要时配负 `margin-block` 抵消视觉占位），确保外晕焦点环 0 裁切。
+
+### 10.18 原生 View Transitions 相似度转场与「防漏动画」三层工程门禁
+- **背景**：以往新加筛选/切页交互时容易遗漏过渡动画，只能等人工肉眼逐个排查上报。
+- **防坑铁律（三层自动化防线）**：
+  1. **统一动效原语**：全站动态切换收敛到 `motion.mjs` 的 4 个标准原语——`.smooth-fold`（折展）、`[data-slide-group]`（滑块）、`window.__labMorph(fn, opts)`（同页相似度转场 + 自动降级）、`window.__labSwap(el, fn)`（内容替换过渡）；全站同时开启原生跨页 `@view-transition { navigation: auto }`（`.site-bar` 跨页锁定不动，首页↔课程↔学案共享 `vt-ct-<id>` / `vt-cr-<id>` / `vt-sec-title` 实现标题与进度环连续形变），并在 `data-vt-radial="on"` / `data-vt-fade="on"` 期间临时解除 `.site-bar` 的 `view-transition-name` 以防割裂 850ms 昼夜柔雾幕布。
+  2. **静态门禁（`verify-interaction.mjs` G1–G4）**：每次 `npm run verify` 自动拦截 `:hover` 改 `border-width/font-weight`（G1）、横滑胶囊轨上下留白 `< 5px`（G2）、`.X{display:none} + .X.is-on` 缺少 `animation/transition`（G3）、以及柔和令牌层与关键选择器缺失（G4）。
+  3. **双内核 E2E 探针（`verify-e2e.mjs`）**：Chromium + WebKit 真浏览器自动实测目录悬停零抖动（`<= 0.15px`）、柔和令牌与 3 处新粗野防回归、横滑焦点环安全留白、以及插件预览与视图切换动画触发。

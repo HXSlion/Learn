@@ -270,7 +270,7 @@ const HOME_CSS = `
 .band-pills{
   display:flex;align-items:center;gap:6px;flex-wrap:nowrap;
   overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
-  padding:3px 14px 6px 4px;
+  padding:6px 14px 7px 6px;margin:-3px 0 -1px -2px;
 }
 .band-pills::-webkit-scrollbar{display:none}
 .band-pill{
@@ -336,7 +336,7 @@ const HOME_CSS = `
   overflow-x:auto;overscroll-behavior-x:contain;
   -webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;
   scroll-snap-type:x proximity;scroll-behavior:smooth;
-  scrollbar-width:none;padding:5px 10px 10px 4px;
+  scrollbar-width:none;padding:7px 10px 10px 6px;
 }
 .v-pills::-webkit-scrollbar{display:none}
 .v-pill{
@@ -674,31 +674,43 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     return list.find(function(c){return c.id===activeCourseId;}) || list[0];
   }
 
-  /* ── A ↔ C 视图切换 ── */
+  /* ── A ↔ C 视图切换（支持原生共享元素相似度转场） ── */
   var sw=document.getElementById("view-switch");
-  function setView(v, save){
-    var activeBtn=null;
-    sw.querySelectorAll("button").forEach(function(b){
-      var on=b.getAttribute("data-view")===v;
-      b.classList.toggle("is-on",on);
-      b.setAttribute("aria-selected",on?"true":"false");
-      if(on) activeBtn=b;
-    });
-    if(activeBtn && window.__labSyncSlider) window.__labSyncSlider(activeBtn);
-    document.getElementById("view-a").classList.toggle("is-on",v==="a");
-    document.getElementById("view-c").classList.toggle("is-on",v==="c");
-    if(v==="a" && canvasCtrl) setTimeout(function(){canvasCtrl.redraw();},40);
-    if(v==="c"){
-      requestAnimationFrame(function(){
-        var cm=document.querySelector("#c-mode-seg button.is-on");
-        if(cm && window.__labSyncSlider) window.__labSyncSlider(cm);
+  function setView(v, save, useMorph){
+    var applyView=function(){
+      var activeBtn=null;
+      sw.querySelectorAll("button").forEach(function(b){
+        var on=b.getAttribute("data-view")===v;
+        b.classList.toggle("is-on",on);
+        b.setAttribute("aria-selected",on?"true":"false");
+        if(on) activeBtn=b;
       });
+      if(activeBtn && window.__labSyncSlider) window.__labSyncSlider(activeBtn);
+      document.getElementById("view-a").classList.toggle("is-on",v==="a");
+      document.getElementById("view-c").classList.toggle("is-on",v==="c");
+      if(v==="a" && canvasCtrl) setTimeout(function(){canvasCtrl.redraw();},40);
+      if(v==="c"){
+        requestAnimationFrame(function(){
+          var cm=document.querySelector("#c-mode-seg button.is-on");
+          if(cm && window.__labSyncSlider) window.__labSyncSlider(cm);
+        });
+      }
+      if(save){try{localStorage.setItem(VIEW_KEY,v);}catch(e){}}
+    };
+    if(useMorph && window.__labMorph){
+      window.__labMorph(applyView,{fallbackEl:document.getElementById(v==="a"?"view-a":"view-c")});
+    }else{
+      applyView();
     }
-    if(save){try{localStorage.setItem(VIEW_KEY,v);}catch(e){}}
   }
   sw.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("button[data-view]");
-    if(b) setView(b.getAttribute("data-view"),true);
+    if(b){
+      var targetV=b.getAttribute("data-view");
+      var curIsA=document.getElementById("view-a").classList.contains("is-on");
+      if((targetV==="a" && curIsA) || (targetV==="c" && !curIsA)) return;
+      setView(targetV,true,true);
+    }
   });
 
   function pulseSwap(el){
@@ -740,10 +752,11 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     document.getElementById("band-stat").textContent=bandName+" · "+list.length+" 门课";
 
     var copyEl=document.getElementById("ex-copy");
+    var vtId=String(c.id||"").replace(/[^a-zA-Z0-9_-]/g,"-");
     copyEl.innerHTML=
       '<div class="ex-ghost-no" aria-hidden="true">'+c.idx+'</div>'+
       '<div class="ex-kicker"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+fld.name+'</span><span>'+c.code+'</span>'+(c.term?'<span>·</span><span>'+c.term+'</span>':'')+'</div>'+
-      '<div class="ex-title-wrap"><h1 class="ex-title">'+c.name+'</h1><span class="ex-en">'+c.en+'</span></div>'+
+      '<div class="ex-title-wrap"><h1 class="ex-title" style="view-transition-name:vt-ct-'+vtId+'">'+c.name+'</h1><span class="ex-en">'+c.en+'</span></div>'+
       '<p class="ex-tagline">'+c.tagline+'</p>'+
       '<div class="ex-last-pill"><span>上次停在：</span><b>'+prog.lastSec+'</b></div>'+
       '<div class="ex-cta-row">'+
@@ -754,6 +767,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var ringPct=prog.doneCount>0?prog.pct:Math.round(c.readyCount/Math.max(1,c.totalCount)*100);
     var offset=CIRC*(1-ringPct/100);
     var dialEl=document.getElementById("ex-dial");
+    dialEl.style.viewTransitionName="vt-cr-"+vtId;
     dialEl.innerHTML=
       '<div class="ex-ring-wrap">'+
         '<svg viewBox="0 0 72 72" aria-hidden="true">'+
@@ -866,13 +880,14 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       var fld=folderOf(c);
       var prog=readCourseProgress(c);
       var barPct=prog.doneCount>0?prog.pct:Math.round(c.readyCount/Math.max(1,c.totalCount)*100);
-      return '<a class="dossier" href="'+c.courseHref+'" data-tab="'+c.idx+' · '+c.code+' · '+fld.name+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
+      var vtId=String(c.id||"").replace(/[^a-zA-Z0-9_-]/g,"-");
+      return '<a class="dossier" data-cid="'+c.id+'" href="'+c.courseHref+'" data-tab="'+c.idx+' · '+c.code+' · '+fld.name+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
         '<div class="dos-top">'+
-          '<div><div class="dos-en">'+c.en+'</div><h3 class="dos-name">'+c.name+'</h3></div>'+
+          '<div><div class="dos-en">'+c.en+'</div><h3 class="dos-name" style="view-transition-name:vt-ct-'+vtId+'">'+c.name+'</h3></div>'+
           '<div class="dos-motif">'+c.svgMotif+'</div>'+
         '</div>'+
         '<div class="dos-last">上次：<b>'+prog.lastSec+'</b></div>'+
-        '<div class="dos-prog-row"><div class="dos-bar"><i style="width:'+barPct+'%"></i></div><span class="dos-pct">'+(prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount))+'</span></div>'+
+        '<div class="dos-prog-row" style="view-transition-name:vt-cr-'+vtId+'"><div class="dos-bar"><i style="width:'+barPct+'%"></i></div><span class="dos-pct">'+(prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount))+'</span></div>'+
         '<div class="dos-foot"><small>'+c.readyCount+' / '+c.totalCount+' 节 · '+c.chapterCount+' 章</small><span>进入课程主页 →</span></div>'+
       '</a>';
     }).join("")+'</div>';
@@ -899,7 +914,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
         stEl.innerHTML=
           '<div class="folder-crumb">'+
             '<button type="button" class="lab-btn" id="btn-back-folders" style="padding:4px 10px">← 全部文件夹</button>'+
-            '<span>/</span><span>'+window.__labIcon("folder")+' '+f.name+'（'+list.length+' 门课）</span>'+
+            '<span>/</span><span class="fc-title" data-fld-hd="'+f.id+'">'+window.__labIcon("folder")+' '+f.name+'（'+list.length+' 门课）</span>'+
             (isCustom?'<button type="button" class="lab-btn is-ghost" data-del-folder="'+f.id+'" style="margin-left:auto;padding:4px 10px;font-size:12px">删除此文件夹</button>':'')+
           '</div>'+
           (list.length ? renderDossierCards(list) : '<div style="padding:28px;text-align:center;color:var(--ink2)">这个文件夹暂时还没有课程。</div>');
@@ -1035,16 +1050,37 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     if(!b) return;
     var nextMode=b.getAttribute("data-cm");
     if(nextMode===cMode && !openFolderId) return;
-    cMode=nextMode;
-    openFolderId=null;
-    document.querySelectorAll("#c-mode-seg button").forEach(function(x){x.classList.toggle("is-on",x===b);});
-    if(window.__labSyncSlider) window.__labSyncSlider(b);
-    renderBinderStage(cMode==="flat"?"enter":"back");
+    var run=function(){
+      cMode=nextMode;
+      openFolderId=null;
+      document.querySelectorAll("#c-mode-seg button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+      if(window.__labSyncSlider) window.__labSyncSlider(b);
+      renderBinderStage(cMode==="flat"?"enter":"back");
+    };
+    if(window.__labMorph) window.__labMorph(run);
+    else run();
   });
   document.getElementById("btn-new-folder-c").addEventListener("click",openNewFolderModal);
   document.getElementById("binder-stage").addEventListener("click",function(e){
     if(e.target.closest && e.target.closest("#btn-new-folder-box")){openNewFolderModal();return;}
-    if(e.target.closest && e.target.closest("#btn-back-folders")){openFolderId=null;renderBinderStage("back");return;}
+    if(e.target.closest && e.target.closest("#btn-back-folders")){
+      var closingId=openFolderId;
+      var srcHd=document.querySelector("#binder-stage .fc-title");
+      var runBack=function(){openFolderId=null;renderBinderStage("back");};
+      if(window.__labMorph){
+        window.__labMorph(runBack,{
+          beforeSnapshot:function(){if(srcHd) srcHd.style.viewTransitionName="vt-fld-hd";},
+          afterDom:function(){
+            var dst=closingId&&document.querySelector('[data-open-folder="'+closingId+'"] h3');
+            if(dst) dst.style.viewTransitionName="vt-fld-hd";
+          },
+          cleanup:function(){
+            document.querySelectorAll("#binder-stage [style*='vt-fld-hd']").forEach(function(n){n.style.viewTransitionName="";});
+          }
+        });
+      }else runBack();
+      return;
+    }
     var del=e.target.closest&&e.target.closest("[data-del-folder]");
     if(del){
       var did=del.getAttribute("data-del-folder");
@@ -1057,7 +1093,23 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       return;
     }
     var fb=e.target.closest&&e.target.closest("[data-open-folder]");
-    if(fb){openFolderId=fb.getAttribute("data-open-folder");renderBinderStage("enter");}
+    if(fb){
+      var fid=fb.getAttribute("data-open-folder");
+      var srcTitle=fb.querySelector("h3");
+      var runOpen=function(){openFolderId=fid;renderBinderStage("enter");};
+      if(window.__labMorph){
+        window.__labMorph(runOpen,{
+          beforeSnapshot:function(){if(srcTitle) srcTitle.style.viewTransitionName="vt-fld-hd";},
+          afterDom:function(){
+            var dst=document.querySelector("#binder-stage .fc-title");
+            if(dst) dst.style.viewTransitionName="vt-fld-hd";
+          },
+          cleanup:function(){
+            document.querySelectorAll("#binder-stage [style*='vt-fld-hd']").forEach(function(n){n.style.viewTransitionName="";});
+          }
+        });
+      }else runOpen();
+    }
   });
 
   function renderAll(){renderExhibit();renderBinderStage();}

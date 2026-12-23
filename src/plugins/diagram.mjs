@@ -25,7 +25,7 @@ export const DIAGRAM_CSS = `
 }
 .dg-svg{display:block;width:100%;height:auto;max-width:740px;margin:0 auto;overflow:visible}
 .dg-edge{
-  fill:none;stroke:var(--line);stroke-width:2.1;
+  fill:none;stroke:color-mix(in srgb,var(--ink) 72%,var(--bg));stroke-width:2.1;
   transition:opacity var(--dur-fast) var(--ease-out),stroke var(--dur-fast);
 }
 .dg-edge.is-dashed{stroke-dasharray:6 5}
@@ -49,7 +49,7 @@ export const DIAGRAM_CSS = `
 .dg-node.is-on .dg-node-ring,
 .dg-node:focus-visible .dg-node-ring{opacity:1}
 .dg-node-box{
-  fill:var(--lab-surface);stroke:var(--line);stroke-width:2.2;
+  fill:var(--lab-surface);stroke:color-mix(in srgb,var(--ink) 56%,var(--bg));stroke-width:2;
   transition:fill var(--dur-fast),stroke var(--dur-fast);
 }
 .dg-node[data-dg-tone="accent"] .dg-node-box{fill:var(--accent-soft);stroke:var(--accent)}
@@ -217,7 +217,7 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
       <svg class="dg-svg" viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="${esc(b.title || "结构图")}">
         <defs>
           <marker id="${midId}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="currentColor" style="color:var(--line)"/>
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="currentColor" style="color:color-mix(in srgb,var(--ink) 72%,var(--bg))"/>
           </marker>
         </defs>
         ${edgeSvg}
