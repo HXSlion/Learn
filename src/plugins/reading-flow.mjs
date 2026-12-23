@@ -25,6 +25,94 @@ export const READING_FLOW_CSS = `
   }
 }
 
+/* ── 全站学案统一：零左轨幽灵占位 + 居中舒展主栏（740–780px）+ 右栏协调配对 + 左缘小提手 / 移动底抽屉 ── */
+body.has-side-drawer .app{
+  grid-template-columns:minmax(0,var(--read-max,760px)) var(--w-rail);
+  justify-content:center;
+  max-width:1260px;gap:40px;padding:0 28px;
+}
+body.has-side-drawer .app > main{
+  grid-column:1;max-width:100%;width:100%;margin:0;
+}
+body.has-side-drawer .app > .rail{
+  grid-column:2;justify-self:start;width:var(--w-rail);
+}
+body.has-side-drawer.is-focus .app{
+  grid-template-columns:minmax(0,var(--read-max,760px))!important;
+  justify-content:center;
+}
+body.has-side-drawer.is-focus .app > main{grid-column:1}
+
+/* 桌面端：左缘隐形热区 + 鼠标靠近滑出纤细小提手（纯 Flex 居中，严禁 translateY(-50%) 与按压冲突） */
+.side-edge-zone{
+  position:fixed;left:0;top:var(--topbar-h,56px);bottom:0;width:48px;z-index:90;
+  display:flex;align-items:center;pointer-events:none;
+}
+.side-handle{
+  position:relative;margin-top:-4vh;
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  padding:14px 9px 13px 7px;
+  border:1.5px solid var(--lab-border-soft);border-left:0;border-radius:0 13px 13px 0;
+  background:var(--lab-surface);color:var(--ink2);
+  box-shadow:3px 6px 20px rgba(0,0,0,.1);
+  cursor:pointer;pointer-events:none;
+  transform:translate3d(-104%,0,0);opacity:0;
+  transition:transform 240ms var(--ease-fold),opacity 180ms var(--ease-out),color var(--dur-fast),border-color var(--dur-fast),background-color var(--dur-fast);
+}
+.side-edge-zone.is-peek .side-handle,
+.side-handle:focus-visible{
+  transform:translate3d(0,0,0);opacity:1;pointer-events:auto;
+}
+body.has-side-drawer.is-side-open .side-handle{
+  transform:translate3d(-104%,0,0);opacity:0;pointer-events:none;
+}
+.side-handle:hover{color:var(--accent);border-color:var(--accent);background:var(--lab-surface)}
+.side-handle:active{background:var(--accent-soft);color:var(--accent)}
+.side-handle-bar{
+  width:3px;height:16px;border-radius:999px;background:currentColor;opacity:.45;
+}
+.side-handle-lbl{
+  font:800 11px/1.15 var(--sans);writing-mode:vertical-rl;letter-spacing:.12em;
+}
+.side-handle-ico{font:800 13px/1 var(--sans);opacity:.75}
+
+/* 桌面端：轻悬浮圆角课程目录面板（Notion / Craft 风格） */
+body.has-side-drawer .side{
+  position:fixed;left:12px;top:calc(var(--topbar-h,56px) + 12px);bottom:12px;z-index:96;
+  align-self:stretch;
+  width:min(296px,82vw);
+  height:calc(100vh - var(--topbar-h,56px) - 24px);
+  max-height:calc(100vh - var(--topbar-h,56px) - 24px);
+  padding:14px 14px 24px;
+  background:var(--lab-surface);
+  border:1.5px solid var(--lab-border-soft);border-radius:16px;
+  box-shadow:0 14px 38px rgba(0,0,0,.14);
+  transform:translate3d(calc(-100% - 28px),0,0);
+  transition:transform 300ms var(--ease-fold);
+}
+body.has-side-drawer.xa-night .side{box-shadow:0 16px 42px rgba(0,0,0,.44)}
+body.has-side-drawer.is-side-open .side{transform:translate3d(0,0,0)}
+.side-sheet-grab{display:none;justify-content:center;padding:4px 0 10px;cursor:grab}
+.side-sheet-grab i{width:38px;height:4px;border-radius:999px;background:var(--line-hair);display:block}
+.side-drawer-hd{
+  display:none;align-items:center;justify-content:space-between;gap:8px;
+  padding:2px 4px 11px;margin-bottom:8px;border-bottom:1px solid var(--lab-border-soft);
+}
+body.has-side-drawer .side-drawer-hd{display:flex}
+.side-drawer-hd span{font:800 13.5px var(--round);color:var(--ink)}
+.side-drawer-close{
+  border:1.5px solid var(--lab-border-soft);border-radius:8px;background:var(--lab-surface-2);
+  color:var(--ink2);font:700 12px var(--sans);padding:4px 9px;cursor:pointer;
+}
+.side-drawer-close:hover{border-color:var(--line);color:var(--ink)}
+.side-drawer-bd{
+  position:fixed;inset:var(--topbar-h,56px) 0 0 0;z-index:95;
+  background:rgba(16,18,28,.28);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  opacity:0;pointer-events:none;
+  transition:opacity 240ms var(--ease-out);
+}
+body.has-side-drawer.is-side-open .side-drawer-bd{opacity:1;pointer-events:auto}
+
 /* 专注居中模式（隐藏左右栏，主栏 FLIP 平滑居中） */
 body.is-focus .app{
   grid-template-columns:minmax(0,min(var(--read-max,780px),100%))!important;
@@ -123,13 +211,34 @@ body.is-focus .rail{display:none!important}
 [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h,56px) + 22px)}
 
 @media (max-width:1180px){
+  body.has-side-drawer .app{grid-template-columns:minmax(0,var(--read-max,760px));justify-content:center;padding:0 24px}
+  body.has-side-drawer .app > main{grid-column:1}
   .mob-stage-bar{display:flex}
   body.is-focus .mob-stage-bar{display:flex}
   [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h,56px) + 70px)}
 }
 @media (max-width:860px){
+  .side-edge-zone{display:none!important}
+  body.has-side-drawer .app{padding:0 18px}
+  /* 移动端 / 触屏：Apple Books 式底部圆角目录面板，绝不与 iOS 左缘返回冲突 */
+  body.has-side-drawer .side{
+    display:block!important;
+    left:0;right:0;top:auto;bottom:0;width:100%;height:auto;max-height:76vh;
+    padding:8px 16px calc(22px + env(safe-area-inset-bottom,0px));
+    border:0;border-top:1.5px solid var(--lab-border-soft);
+    border-radius:22px 22px 0 0;margin:0;
+    box-shadow:0 -12px 36px rgba(0,0,0,.2);
+    transform:translate3d(0,105%,0);
+  }
+  body.has-side-drawer.is-side-open .side{transform:translate3d(0,0,0)}
+  body.has-side-drawer .side-sheet-grab{display:flex}
+  body.has-side-drawer .side .tree,
+  body.has-side-drawer .side .grp{display:block!important}
   .lesson-dock{padding:9px 11px;gap:8px}
   .switch-pill{padding:6px 10px;font-size:12px}
+}
+@media (hover:none){
+  .side-edge-zone{display:none!important}
 }
 `;
 
@@ -279,6 +388,71 @@ export const READING_FLOW_JS = `
       if(window.__labFlip) window.__labFlip([mainEl],mutate,{duration:420});
       else mutate();
     });
+  }
+
+  /* 全站学案统一课程目录呼出：桌面左缘小提手 + 顶栏按钮 + 移动端 Apple Books 底抽屉 */
+  var topTocBtn=document.getElementById("btn-topbar-toc");
+  var edgeZone=document.getElementById("side-edge-zone");
+  var handleBtn=document.getElementById("btn-side-handle");
+  var sideEl=document.getElementById("course-side-drawer");
+  var sideBd=document.getElementById("side-drawer-bd");
+  var sideClose=document.getElementById("btn-side-close");
+  var sheetGrab=document.getElementById("side-sheet-grab");
+
+  function setSideDrawer(open){
+    document.body.classList.toggle("is-side-open",open);
+    if(edgeZone) edgeZone.classList.remove("is-peek");
+    if(handleBtn && document.activeElement===handleBtn) handleBtn.blur();
+    if(topTocBtn) topTocBtn.setAttribute("aria-expanded",open?"true":"false");
+    if(handleBtn) handleBtn.setAttribute("aria-expanded",open?"true":"false");
+    if(window.__labLockScroll) window.__labLockScroll(open);
+    if(open && sideEl){
+      var cur=sideEl.querySelector(".tree .cur");
+      if(cur){
+        setTimeout(function(){
+          sideEl.scrollTop=Math.max(0,cur.offsetTop-sideEl.clientHeight/2+cur.offsetHeight/2);
+        },60);
+      }
+    }
+  }
+  function toggleSideDrawer(){
+    setSideDrawer(!document.body.classList.contains("is-side-open"));
+  }
+  if(topTocBtn) topTocBtn.addEventListener("click",toggleSideDrawer);
+  if(handleBtn) handleBtn.addEventListener("click",function(){setSideDrawer(true);});
+  if(sideBd) sideBd.addEventListener("click",function(){setSideDrawer(false);});
+  if(sideClose) sideClose.addEventListener("click",function(){setSideDrawer(false);});
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape" && document.body.classList.contains("is-side-open")) setSideDrawer(false);
+  });
+
+  if(edgeZone && window.matchMedia && window.matchMedia("(hover: hover)").matches){
+    var peekTimer=null;
+    document.addEventListener("mousemove",function(e){
+      if(window.innerWidth<=860 || document.body.classList.contains("is-side-open")) return;
+      if(e.clientX<=46 && e.clientY>56){
+        clearTimeout(peekTimer);
+        edgeZone.classList.add("is-peek");
+      }else if(e.clientX>96 && edgeZone.classList.contains("is-peek")){
+        clearTimeout(peekTimer);
+        peekTimer=setTimeout(function(){edgeZone.classList.remove("is-peek");},180);
+      }
+    },{passive:true});
+    document.documentElement.addEventListener("mouseleave",function(){
+      clearTimeout(peekTimer);
+      edgeZone.classList.remove("is-peek");
+    });
+  }
+
+  if(sheetGrab && sideEl){
+    var dragY0=0;
+    sheetGrab.addEventListener("touchstart",function(e){
+      if(e.touches && e.touches[0]) dragY0=e.touches[0].clientY;
+    },{passive:true});
+    sheetGrab.addEventListener("touchend",function(e){
+      var y1=(e.changedTouches && e.changedTouches[0])?e.changedTouches[0].clientY:dragY0;
+      if(y1-dragY0>46) setSideDrawer(false);
+    },{passive:true});
   }
 })();
 `;

@@ -541,21 +541,17 @@ export function renderSectionPage({
 <style>${GLOBAL_SEARCH_CSS}</style>
 <style>${SECTION_PLUGINS_CSS}</style>
 ${l3CssParts.length ? `<style>${l3CssParts.join("\n")}</style>` : ""}
-</head><body class="xa has-topbar${isOpenLayout ? " is-open-layout" : ""}" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
+</head><body class="xa has-topbar has-side-drawer${isOpenLayout ? " is-open-layout" : ""}" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
-${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `§${section.id} 目录`, ctxButton: isOpenLayout })}
-${
-  isOpenLayout
-    ? `<div class="side-edge-zone" id="side-edge-zone">
+${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `§${section.id} 目录`, ctxButton: true })}
+<div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
     <span class="side-handle-lbl">目录</span>
     <span class="side-handle-ico" aria-hidden="true">›</span>
   </button>
 </div>
-<div class="side-drawer-bd" id="side-drawer-bd" aria-hidden="true"></div>`
-    : ""
-}
+<div class="side-drawer-bd" id="side-drawer-bd" aria-hidden="true"></div>
 <div class="app">
   ${sidebar(course, section.id)}
   <main>

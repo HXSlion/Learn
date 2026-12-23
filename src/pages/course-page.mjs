@@ -26,10 +26,7 @@ const COURSE_PAGE_CSS = `
 .atlas-hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .atlas-scrim{
   position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(100deg, var(--lab-surface) 0%, var(--lab-surface) 44%, rgba(255,255,255,.68) 66%, transparent 92%);
-}
-.xa-night .atlas-scrim{
-  background:linear-gradient(100deg, var(--lab-surface) 0%, var(--lab-surface) 44%, rgba(34,30,46,.76) 66%, transparent 92%);
+  background:linear-gradient(100deg, var(--lab-surface) 0%, var(--lab-surface) 44%, color-mix(in srgb,var(--lab-surface) 72%,transparent) 66%, transparent 92%);
 }
 .ah-top{
   position:relative;z-index:2;
@@ -333,8 +330,7 @@ const COURSE_PAGE_CSS = `
   .ci-acts .lab-btn{padding:5px 9px;font-size:11.5px}
   .l-row{grid-template-columns:26px 48px minmax(0,1fr) auto;padding:9px 12px}
   .l-badge,.l-badge-empty{display:none}
-  .atlas-scrim{background:linear-gradient(180deg, rgba(255,255,255,.94) 0%, rgba(255,255,255,.80) 70%, rgba(255,255,255,.58) 100%)}
-  .xa-night .atlas-scrim{background:linear-gradient(180deg, rgba(34,30,46,.94) 0%, rgba(34,30,46,.82) 70%, rgba(34,30,46,.62) 100%)}
+  .atlas-scrim{background:linear-gradient(180deg, color-mix(in srgb,var(--lab-surface) 94%,transparent) 0%, color-mix(in srgb,var(--lab-surface) 80%,transparent) 70%, color-mix(in srgb,var(--lab-surface) 58%,transparent) 100%)}
 }
 `;
 

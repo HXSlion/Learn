@@ -186,10 +186,7 @@ const HOME_CSS = `
 .ex-canvas-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .ex-scrim{
   position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(96deg, var(--bg) 0%, var(--bg) 38%, rgba(255,247,232,.72) 56%, transparent 82%);
-}
-.xa-night .ex-scrim{
-  background:linear-gradient(96deg, var(--bg) 0%, var(--bg) 38%, rgba(18,16,26,.76) 56%, transparent 82%);
+  background:linear-gradient(96deg, var(--bg) 0%, var(--bg) 38%, color-mix(in srgb,var(--bg) 74%,transparent) 56%, transparent 82%);
 }
 .ex-hud-top{
   position:relative;z-index:2;
@@ -354,6 +351,7 @@ const HOME_CSS = `
   border-color:var(--line);background:var(--bg);color:var(--ink);
   box-shadow:3px 3px 0 var(--line);transform:translateY(-2px);
 }
+.v-pill.is-enter{animation:binder-enter-card 300ms var(--ease-fold) both;animation-delay:calc(var(--vi,0) * 36ms)}
 .v-pill.is-slot{
   flex:0 1 auto;min-width:0;
   border-style:dashed;background:transparent;color:var(--ink2);cursor:default;
@@ -595,8 +593,7 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .ex-cta-row{flex-wrap:nowrap;gap:8px}
   .ex-cta-primary{padding:11px 15px;font-size:13.5px;white-space:nowrap}
   .ex-cta-row .lab-btn{padding:10px 13px!important;font-size:13px!important;white-space:nowrap}
-  .ex-scrim{background:linear-gradient(180deg, rgba(255,247,232,.93) 0%, rgba(255,247,232,.80) 65%, rgba(255,247,232,.55) 100%)}
-  .xa-night .ex-scrim{background:linear-gradient(180deg, rgba(18,16,26,.93) 0%, rgba(18,16,26,.80) 65%, rgba(18,16,26,.55) 100%)}
+  .ex-scrim{background:linear-gradient(180deg, color-mix(in srgb,var(--bg) 93%,transparent) 0%, color-mix(in srgb,var(--bg) 80%,transparent) 65%, color-mix(in srgb,var(--bg) 55%,transparent) 100%)}
   .stage-binder{padding:18px 14px 28px}
   .fld-cks{grid-template-columns:1fr}
 }
@@ -704,7 +701,14 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     if(b) setView(b.getAttribute("data-view"),true);
   });
 
-  function renderExhibit(preserveBay){
+  function pulseSwap(el){
+    if(!el) return;
+    el.classList.remove("lab-swap-in");
+    void el.offsetWidth;
+    el.classList.add("lab-swap-in");
+  }
+
+  function renderExhibit(preserveBay, animateSwap){
     var bayEl=preserveBay?document.querySelector(".vernier-bay"):null;
     var bayTopBefore=bayEl?bayEl.getBoundingClientRect().top:null;
     var folders=allFolders();
@@ -735,7 +739,8 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     document.getElementById("ex-hud-code").textContent=bandName+" · "+(activeIdx+1)+" / "+list.length+" · "+c.code;
     document.getElementById("band-stat").textContent=bandName+" · "+list.length+" 门课";
 
-    document.getElementById("ex-copy").innerHTML=
+    var copyEl=document.getElementById("ex-copy");
+    copyEl.innerHTML=
       '<div class="ex-ghost-no" aria-hidden="true">'+c.idx+'</div>'+
       '<div class="ex-kicker"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+fld.name+'</span><span>'+c.code+'</span>'+(c.term?'<span>·</span><span>'+c.term+'</span>':'')+'</div>'+
       '<div class="ex-title-wrap"><h1 class="ex-title">'+c.name+'</h1><span class="ex-en">'+c.en+'</span></div>'+
@@ -748,7 +753,8 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
 
     var ringPct=prog.doneCount>0?prog.pct:Math.round(c.readyCount/Math.max(1,c.totalCount)*100);
     var offset=CIRC*(1-ringPct/100);
-    document.getElementById("ex-dial").innerHTML=
+    var dialEl=document.getElementById("ex-dial");
+    dialEl.innerHTML=
       '<div class="ex-ring-wrap">'+
         '<svg viewBox="0 0 72 72" aria-hidden="true">'+
           '<circle class="ex-ring-bg" cx="36" cy="36" r="29"></circle>'+
@@ -761,6 +767,10 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
         '<b>'+(prog.doneCount>0?("已精读 "+prog.doneCount+" / "+c.totalCount+" 节"):("已上线 "+c.readyCount+" / "+c.totalCount+" 节"))+'</b>'+
         '<span>共 '+c.chapterCount+' 大章 · 点击左侧进入</span>'+
       '</div>';
+    if(animateSwap && !scrubbing){
+      pulseSwap(copyEl);
+      pulseSwap(dialEl);
+    }
 
     var bandEl=document.getElementById("band-pills");
     var nextBandKey=folders.map(function(f){return f.id+":"+coursesInFolder(f.id).length;}).join("|")+"|"+(isNight()?"n":"d");
@@ -790,13 +800,14 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var railEl=document.getElementById("ex-rail");
     var nextRailKey=list.map(function(item){return item.id;}).join("|")+"|"+(isNight()?"n":"d");
     if(nextRailKey!==lastRailKey){
+      var railChanged=!!lastRailKey;
       lastRailKey=nextRailKey;
-      var pillsHtml=list.map(function(item){
+      var pillsHtml=list.map(function(item,ii){
         var on=item.id===c.id;
         var ip=readCourseProgress(item);
         var rPct=ip.doneCount>0?ip.pct:100;
         var mOff=MINI_C*(1-rPct/100);
-        return '<button type="button" class="v-pill'+(on?" is-on":"")+'" role="tab" aria-selected="'+(on?"true":"false")+'" data-cid="'+item.id+'" style="--tc:'+cMain(item)+'">'+
+        return '<button type="button" class="v-pill'+(on?" is-on":"")+(railChanged && animateSwap?" is-enter":"")+'" role="tab" aria-selected="'+(on?"true":"false")+'" data-cid="'+item.id+'" style="--tc:'+cMain(item)+';--vi:'+ii+'">'+
           '<div class="v-mini-ring">'+
             '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="bg" cx="14" cy="14" r="11"></circle><circle class="fg" cx="14" cy="14" r="11" stroke-dasharray="'+MINI_C.toFixed(1)+'" stroke-dashoffset="'+mOff.toFixed(1)+'"></circle></svg>'+
             '<span>'+item.idx+'</span>'+
@@ -992,37 +1003,43 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
   document.getElementById("band-pills").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-band]");
     if(!b) return;
-    activeBand=b.getAttribute("data-band");
+    var nextBand=b.getAttribute("data-band");
+    if(nextBand===activeBand) return;
+    activeBand=nextBand;
     var list=currentList();
     if(list.length && !list.some(function(c){return c.id===activeCourseId;})) activeCourseId=list[0].id;
-    renderExhibit(true);
+    renderExhibit(true,true);
   });
   document.getElementById("ex-rail").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-cid]");
     if(!b) return;
-    activeCourseId=b.getAttribute("data-cid");
-    renderExhibit(true);
+    var nextCid=b.getAttribute("data-cid");
+    if(nextCid===activeCourseId) return;
+    activeCourseId=nextCid;
+    renderExhibit(true,true);
   });
   document.getElementById("v-prev").addEventListener("click",function(){
     var list=currentList();
     var idx=list.findIndex(function(c){return c.id===activeCourseId;});
     activeCourseId=list[(idx-1+list.length)%list.length].id;
-    renderExhibit(true);
+    renderExhibit(true,true);
   });
   document.getElementById("v-next").addEventListener("click",function(){
     var list=currentList();
     var idx=list.findIndex(function(c){return c.id===activeCourseId;});
     activeCourseId=list[(idx+1)%list.length].id;
-    renderExhibit(true);
+    renderExhibit(true,true);
   });
   document.getElementById("c-mode-seg").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-cm]");
     if(!b) return;
-    cMode=b.getAttribute("data-cm");
+    var nextMode=b.getAttribute("data-cm");
+    if(nextMode===cMode && !openFolderId) return;
+    cMode=nextMode;
     openFolderId=null;
     document.querySelectorAll("#c-mode-seg button").forEach(function(x){x.classList.toggle("is-on",x===b);});
     if(window.__labSyncSlider) window.__labSyncSlider(b);
-    renderBinderStage();
+    renderBinderStage(cMode==="flat"?"enter":"back");
   });
   document.getElementById("btn-new-folder-c").addEventListener("click",openNewFolderModal);
   document.getElementById("binder-stage").addEventListener("click",function(e){

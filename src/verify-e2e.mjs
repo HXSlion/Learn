@@ -234,20 +234,24 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, themeOk, "昼夜连点重入后残留 is-theme-snap 锁");
 
-    // 粘性左侧栏滚到底零上蹿、零底部 80px 隐形遮挡 + A4 打印态 1:1 双栏零滚动条校验
-    const stickyBottomOk = await page.evaluate(async () => {
-      window.scrollTo(0, 0);
-      await new Promise((r) => setTimeout(r, 40));
-      const side = document.querySelector(".side");
-      if (!side) return true;
-      const top0 = Math.round(side.getBoundingClientRect().top);
-      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      window.scrollTo(0, maxY);
-      await new Promise((r) => setTimeout(r, 40));
-      const rEnd = side.getBoundingClientRect();
-      return Math.abs(Math.round(rEnd.top) - top0) <= 2 && rEnd.bottom >= window.innerHeight - 2;
+    // 全站 65 节学案统一收起目录为悬浮抽屉（含老版 MATH 105 §9.5）：核验默认不占左轨、开关抽屉零水平抖动
+    const drawerUnifiedOk = await page.evaluate(async () => {
+      const hasCls = document.body.classList.contains("has-side-drawer");
+      const main = document.querySelector("main");
+      const btn = document.getElementById("btn-topbar-toc");
+      if (!hasCls || !main || !btn) return false;
+      const x0 = main.getBoundingClientRect().left;
+      btn.click();
+      await new Promise((r) => setTimeout(r, 80));
+      const opened = document.body.classList.contains("is-side-open");
+      const xOpen = main.getBoundingClientRect().left;
+      btn.click();
+      await new Promise((r) => setTimeout(r, 80));
+      const closed = !document.body.classList.contains("is-side-open");
+      const xClose = main.getBoundingClientRect().left;
+      return opened && closed && Math.abs(xOpen - x0) <= 1 && Math.abs(xClose - x0) <= 1;
     });
-    check(engineName, stickyBottomOk, "滚到底部时左侧栏发生上移或底部遭隐形色块遮挡");
+    check(engineName, drawerUnifiedOk, "老版本学案（9.5）未统一收进悬浮目录抽屉或开关抽屉时正文水平抖动");
 
     // 模拟 A4 竖向可打印宽度 (710px) 下的 print 媒体态：实测真实几何左右两栏坐标（绝非只读声明值）+ 公式框零滚动条
     await page.setViewportSize({ width: 710, height: 1000 });
@@ -856,21 +860,25 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, themesOk, "设置页 16 套主题渲染或 OLED 编程主题切换异常");
 
-    // 设置页双界面风格（柔和出版 ↔ 新粗野纸感）切换与跨页持久化校验
+    // 设置页双界面风格（柔和出版 ↔ 新粗野纸感）切换与跨页持久化校验 + 顶栏按钮边框一致性
     const styleSwitchOk = await page.evaluate(() => {
       const edBtn = document.querySelector('[data-set-style="editorial"]');
       const brBtn = document.querySelector('[data-set-style="brutalist"]');
-      if (!edBtn || !brBtn) return false;
+      const setTopBtn = document.querySelector('.site-bar [data-open-settings]');
+      const searchTopBtn = document.querySelector('.site-bar [data-open-search]');
+      if (!edBtn || !brBtn || !setTopBtn || !searchTopBtn) return false;
       const initAttr = document.documentElement.getAttribute("data-style");
       brBtn.click();
       const isBr = document.documentElement.getAttribute("data-style") === "brutalist" && localStorage.getItem("learn-style") === "brutalist";
       const brBw = parseFloat(getComputedStyle(document.querySelector(".set-card")).borderTopWidth || "0");
+      const brSetSh = getComputedStyle(setTopBtn).boxShadow || "";
       edBtn.click();
       const isEd = document.documentElement.getAttribute("data-style") === "editorial" && localStorage.getItem("learn-style") === "editorial";
       const edBw = parseFloat(getComputedStyle(document.querySelector(".set-card")).borderTopWidth || "0");
-      return initAttr === "editorial" && isBr && brBw >= 1.9 && isEd && edBw <= 1.6;
+      const edSearchBd = getComputedStyle(searchTopBtn).borderTopColor || "";
+      return initAttr === "editorial" && isBr && brBw >= 1.9 && brSetSh !== "none" && isEd && edBw <= 1.6 && edSearchBd !== "rgba(0, 0, 0, 0)";
     });
-    check(engineName, styleSwitchOk, "设置页双界面风格（柔和出版 ↔ 新粗野纸感）切换或描边生效异常");
+    check(engineName, styleSwitchOk, "设置页双界面风格切换、描边或顶栏按钮一致性异常");
 
     // 手机端 390px 首页切课零纵向跳动校验
     await page.goto(`${baseUrl}/index.html`, { waitUntil: "load" });
@@ -904,9 +912,18 @@ async function runEngineSuite(engineName) {
       const foldOpen = !!(fold && fold.classList.contains("is-open"));
       const foldLbl = fold && fold.querySelector("[data-on-fold-lbl]");
       const lblOk = !!(foldLbl && foldLbl.textContent.trim() === "收起");
-      return tracks.length === 2 && mainW >= 740 && mainW <= 785 && foldOpen && lblOk;
+      // 课后快验：核对答案统一折展 + 盖章再取消后右下角零空椭圆残留
+      const drillItem = document.querySelector("[data-drill]");
+      const ansBtn = drillItem && drillItem.querySelector("[data-drill-ans-btn]");
+      if (ansBtn) ansBtn.click();
+      const ansOpen = !!(drillItem && drillItem.querySelector("[data-drill-ans].is-open"));
+      const stampOk = drillItem && drillItem.querySelector('.stamp-btn[data-val="ok"]');
+      if (stampOk) { stampOk.click(); stampOk.click(); }
+      const seal = drillItem && drillItem.querySelector(".drill-stamp-seal");
+      const noGhostOval = !!(seal && getComputedStyle(seal).display === "none");
+      return tracks.length === 2 && mainW >= 740 && mainW <= 785 && foldOpen && lblOk && ansOpen && noGhostOval;
     });
-    check(engineName, openLayoutOk, "开放叙事桌面端左轨占位未归零、正文宽度不在 740–780px 或多问一句折展异常");
+    check(engineName, openLayoutOk, "开放叙事桌面端布局、多问一句、核对答案或自测取消盖章零空椭圆校验失败");
 
     check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);

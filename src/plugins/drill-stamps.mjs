@@ -57,9 +57,9 @@ export const DRILL_STAMPS_CSS = `
   transition:border-color var(--dur-mid),background var(--dur-mid);
 }
 .drill-item:last-child{margin-bottom:0}
-.drill-item[data-state="ok"]{border-color:var(--accent);background:var(--lab-surface)}
-.drill-item[data-state="fuzzy"]{border-color:var(--primary);background:var(--lab-surface)}
-.drill-item[data-state="pit"]{border-color:var(--xa-mark);background:var(--primary-bg)}
+.drill-item[data-state="ok"]{border-color:var(--accent);background:var(--lab-surface);padding-bottom:34px}
+.drill-item[data-state="fuzzy"]{border-color:var(--primary);background:var(--lab-surface);padding-bottom:34px}
+.drill-item[data-state="pit"]{border-color:var(--xa-mark);background:var(--primary-bg);padding-bottom:34px}
 .drill-item.is-hidden{display:none}
 .drill-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .drill-q{font-size:1em;line-height:2.15;flex:1;min-width:200px}
@@ -80,10 +80,65 @@ export const DRILL_STAMPS_CSS = `
   font:800 10.5px/1 var(--sans);letter-spacing:.14em;padding:3px 7px;
   border:2px solid currentColor;border-radius:6px;transform:rotate(-5deg);opacity:0;
 }
+.drill-stamp-seal:empty,
+.drill-item[data-state="none"] .drill-stamp-seal{display:none!important;animation:none!important}
 .drill-item[data-state="ok"] .drill-stamp-seal{color:var(--accent);opacity:.9}
 .drill-item[data-state="fuzzy"] .drill-stamp-seal{color:var(--primary-ink);opacity:.92}
 .drill-item[data-state="pit"] .drill-stamp-seal{color:var(--xa-mark);opacity:.96}
 .drill-stamp-seal.is-slamming{animation:lab-stamp-pop 340ms var(--ease-out) both}
+
+/* 核对答案：与多问一句 / 关键术语夹注统一折展外观，彻底消除虚线+硬影底部重叠 */
+.drill-ans-fold{
+  margin-top:10px;border-radius:12px;
+  background:var(--lab-surface);
+  box-shadow:inset 0 0 0 1.5px var(--lab-border-soft);
+  transition:box-shadow var(--dur-mid) var(--ease-out),background-color var(--dur-mid) var(--ease-out);
+}
+.drill-ans-fold:hover{
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 44%,var(--lab-border-soft));
+}
+.drill-ans-fold.is-open{
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+}
+.drill-ans-btn{
+  width:100%;text-align:left;border:0;background:transparent;cursor:pointer;
+  display:flex;align-items:center;gap:9px;padding:9px 14px;min-height:40px;
+  font:700 13.5px/1.45 var(--sans);color:var(--ink);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.drill-ans-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto;opacity:.78;
+  transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-spring) var(--ease-spring);
+}
+.drill-ans-fold.is-open > .drill-ans-btn .drill-ans-dot{opacity:1;transform:scale(1.18)}
+.drill-ans-lbl{flex:1;min-width:0}
+.drill-ans-state{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;
+  font:700 12px/1 var(--sans);color:var(--ink2);padding:2px 6px;border-radius:6px;
+  transition:color var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out);
+}
+.drill-ans-fold:hover > .drill-ans-btn .drill-ans-state{color:var(--ink);background:var(--lab-surface-2)}
+.drill-ans-plus{display:inline-block;position:relative;width:8px;height:8px;flex:0 0 auto}
+.drill-ans-plus::before,.drill-ans-plus::after{
+  content:"";position:absolute;left:0;top:3.5px;width:8px;height:1.5px;
+  background:currentColor;border-radius:2px;
+  transition:transform var(--dur-spring) var(--ease-spring),opacity var(--dur-fast) var(--ease-out);
+}
+.drill-ans-plus::after{transform:rotate(90deg)}
+.drill-ans-fold.is-open > .drill-ans-btn .drill-ans-plus::after{transform:rotate(0deg);opacity:0}
+.drill-ans-body > .smooth-fold-in{padding:0}
+.drill-ans-pad{
+  padding:2px 15px 13px 30px;font-size:.94em;line-height:var(--read-lh,1.88);color:var(--ink);
+  opacity:0;transform:translate3d(0,-4px,0);
+  transition:opacity 200ms var(--ease-out),transform var(--dur-mid) var(--ease-fold);
+}
+.drill-ans-fold.is-open > .drill-ans-body > .smooth-fold-in > .drill-ans-pad{
+  opacity:1;transform:translate3d(0,0,0);
+  transition:opacity 240ms var(--ease-out) 45ms,transform var(--dur-fold) var(--ease-fold) 20ms;
+}
+.drill-ans-pad p{margin:4px 0}
+.drill-ans-pad p:first-child{margin-top:0}
+.drill-ans-pad p:last-child{margin-bottom:0}
 .drill-empty{
   padding:16px;text-align:center;font:700 13px var(--sans);color:var(--ink2);
   border:1.5px dashed var(--lab-border-soft);border-radius:12px;display:none;
@@ -154,10 +209,18 @@ export function renderDrillBlock(b, drillBlockIdx, { rich, hrich }) {
               </div>
             </div>
           </div>
-          <details class="scaf-layer" style="margin-top:9px;border-style:dashed">
-            <summary style="min-height:40px;padding:8px 12px;font-size:13px">核对答案</summary>
-            <div class="scaf-body" style="padding:4px 14px 12px 38px;font-size:.94em">${rich(it.a)}</div>
-          </details>
+          <div class="drill-ans-fold" data-drill-ans>
+            <button type="button" class="drill-ans-btn" data-drill-ans-btn aria-expanded="false">
+              <span class="drill-ans-dot" aria-hidden="true"></span>
+              <span class="drill-ans-lbl">核对答案</span>
+              <span class="drill-ans-state"><span data-drill-ans-lbl>展开</span><i class="drill-ans-plus" aria-hidden="true"></i></span>
+            </button>
+            <div class="smooth-fold drill-ans-body" data-drill-ans-body>
+              <div class="smooth-fold-in">
+                <div class="drill-ans-pad">${rich(it.a)}</div>
+              </div>
+            </div>
+          </div>
           <span class="drill-stamp-seal" aria-hidden="true"></span>
         </article>`
           )
@@ -261,7 +324,9 @@ export const DRILL_STAMPS_JS = `
           var seal=el.querySelector(".drill-stamp-seal");
           if(seal){
             seal.textContent=LABELS[st]||"";
-            if(slamEl===el && st!=="none"){
+            if(st==="none"){
+              seal.classList.remove("is-slamming");
+            }else if(slamEl===el){
               seal.classList.remove("is-slamming");void seal.offsetWidth;seal.classList.add("is-slamming");
             }
           }
@@ -329,6 +394,25 @@ export const DRILL_STAMPS_JS = `
         noteIn.addEventListener("change",function(){
           syncToLedger(el,id,saved[id]||"pit",undefined,true,noteIn.value.trim());
           if(noteIn.value.trim() && window.__learnToast) window.__learnToast("已保存一句话教训");
+        });
+      }
+      var ansWrap=el.querySelector("[data-drill-ans]");
+      var ansBtn=el.querySelector("[data-drill-ans-btn]");
+      if(ansWrap && ansBtn){
+        ansBtn.addEventListener("click",function(){
+          var next=!ansWrap.classList.contains("is-open");
+          ansWrap.classList.toggle("is-open",next);
+          var bd=ansWrap.querySelector("[data-drill-ans-body]");
+          var lb=ansWrap.querySelector("[data-drill-ans-lbl]");
+          if(bd) bd.classList.toggle("is-open",next);
+          ansBtn.setAttribute("aria-expanded",next?"true":"false");
+          if(lb) lb.textContent=next?"收起":"展开";
+        });
+      }
+      var sealEl=el.querySelector(".drill-stamp-seal");
+      if(sealEl){
+        sealEl.addEventListener("animationend",function(){
+          sealEl.classList.remove("is-slamming");
         });
       }
     });

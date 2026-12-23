@@ -17,26 +17,11 @@ const esc = (s) =>
     .replace(/"/g, "&quot;");
 
 export const OPEN_NARRATIVE_CSS = `
-/* ── 开放叙事页面级编排：零左轨幽灵占位 + 居中舒展主栏（740–780px）+ 右栏协调配对 + 左缘小提手 / 移动底抽屉 ── */
-body.is-open-layout .app{
-  grid-template-columns:minmax(0,var(--read-max,760px)) var(--w-rail);
-  justify-content:center;
-  max-width:1260px;gap:40px;padding:0 28px;
-}
+/* ── 开放叙事正文级编排（抽屉与居中双列骨架已提升至 reading-flow.mjs 全站学案共享） ── */
 body.is-open-layout .app > main{
-  grid-column:1;
-  max-width:100%;width:100%;
-  margin:0;padding:34px 0 88px;
+  padding:34px 0 88px;
   background:transparent;border:0;border-radius:0;
 }
-body.is-open-layout .app > .rail{
-  grid-column:2;justify-self:start;width:var(--w-rail);
-}
-body.is-open-layout.is-focus .app{
-  grid-template-columns:minmax(0,var(--read-max,760px))!important;
-  justify-content:center;
-}
-body.is-open-layout.is-focus .app > main{grid-column:1}
 body.is-open-layout main > h1{
   font-size:clamp(28px,3.6vw,40px);line-height:1.28;letter-spacing:-.025em;
   margin-bottom:8px;
@@ -57,76 +42,6 @@ body.is-open-layout main > .meta .pill.hi{
 body.is-open-layout.xa-night main > .meta .pill.hi{
   background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);
 }
-
-/* 桌面端：左缘隐形热区 + 鼠标靠近滑出纤细小提手（纯 Flex 居中，严禁 translateY(-50%) 与按压冲突） */
-.side-edge-zone{
-  position:fixed;left:0;top:var(--topbar-h,56px);bottom:0;width:48px;z-index:90;
-  display:flex;align-items:center;pointer-events:none;
-}
-.side-handle{
-  position:relative;margin-top:-4vh;
-  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  padding:14px 9px 13px 7px;
-  border:1.5px solid var(--lab-border-soft);border-left:0;border-radius:0 13px 13px 0;
-  background:var(--lab-surface);color:var(--ink2);
-  box-shadow:3px 6px 20px rgba(0,0,0,.1);
-  cursor:pointer;pointer-events:none;
-  transform:translate3d(-104%,0,0);opacity:0;
-  transition:transform 240ms var(--ease-fold),opacity 180ms var(--ease-out),color var(--dur-fast),border-color var(--dur-fast),background-color var(--dur-fast);
-}
-.side-edge-zone.is-peek .side-handle,
-.side-handle:focus-visible{
-  transform:translate3d(0,0,0);opacity:1;pointer-events:auto;
-}
-body.is-open-layout.is-side-open .side-handle{
-  transform:translate3d(-104%,0,0);opacity:0;pointer-events:none;
-}
-.side-handle:hover{color:var(--accent);border-color:var(--accent);background:var(--lab-surface)}
-.side-handle:active{background:var(--accent-soft);color:var(--accent)}
-.side-handle-bar{
-  width:3px;height:16px;border-radius:999px;background:currentColor;opacity:.45;
-}
-.side-handle-lbl{
-  font:800 11px/1.15 var(--sans);writing-mode:vertical-rl;letter-spacing:.12em;
-}
-.side-handle-ico{font:800 13px/1 var(--sans);opacity:.75}
-
-/* 桌面端：轻悬浮圆角课程目录面板（Notion / Craft 风格） */
-body.is-open-layout .side{
-  position:fixed;left:12px;top:calc(var(--topbar-h,56px) + 12px);bottom:12px;z-index:96;
-  align-self:stretch;
-  width:min(296px,82vw);
-  height:calc(100vh - var(--topbar-h,56px) - 24px);
-  max-height:calc(100vh - var(--topbar-h,56px) - 24px);
-  padding:14px 14px 24px;
-  background:var(--lab-surface);
-  border:1.5px solid var(--lab-border-soft);border-radius:16px;
-  box-shadow:0 14px 38px rgba(0,0,0,.14);
-  transform:translate3d(calc(-100% - 28px),0,0);
-  transition:transform 300ms var(--ease-fold);
-}
-body.is-open-layout.xa-night .side{box-shadow:0 16px 42px rgba(0,0,0,.44)}
-body.is-open-layout.is-side-open .side{transform:translate3d(0,0,0)}
-.side-sheet-grab{display:none;justify-content:center;padding:4px 0 10px;cursor:grab}
-.side-sheet-grab i{width:38px;height:4px;border-radius:999px;background:var(--line-hair);display:block}
-.side-drawer-hd{
-  display:none;align-items:center;justify-content:space-between;gap:8px;
-  padding:2px 4px 11px;margin-bottom:8px;border-bottom:1px solid var(--lab-border-soft);
-}
-body.is-open-layout .side-drawer-hd{display:flex}
-.side-drawer-hd span{font:800 13.5px var(--round);color:var(--ink)}
-.side-drawer-close{
-  border:1px solid var(--lab-border-soft);border-radius:8px;background:var(--lab-surface-2);
-  color:var(--ink2);font:700 12px var(--sans);padding:4px 9px;cursor:pointer;
-}
-.side-drawer-close:hover{border-color:var(--line);color:var(--ink)}
-.side-drawer-bd{
-  position:fixed;inset:var(--topbar-h,56px) 0 0 0;z-index:95;
-  background:rgba(16,18,28,.28);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
-  opacity:0;pointer-events:none;
-  transition:opacity 240ms var(--ease-out);
-}
-body.is-open-layout.is-side-open .side-drawer-bd{opacity:1;pointer-events:auto}
 
 /* 开放叙事页：克制的交互舞台质感与顶栏/右栏协调（去厚黑硬投影，改为柔和浮层） */
 body.is-open-layout .on-w-head,
@@ -178,34 +93,11 @@ body.is-open-layout .ex-card > .lbl{color:var(--ui-eyebrow,var(--accent))}
 body.is-open-layout .card.recap .lbl,
 body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 
-@media (max-width:1180px){
-  body.is-open-layout .app{grid-template-columns:minmax(0,var(--read-max,760px));justify-content:center;padding:0 24px}
-  body.is-open-layout .app > main{grid-column:1}
-}
 @media (max-width:860px){
-  .side-edge-zone{display:none!important}
-  body.is-open-layout .app{padding:0 18px}
   body.is-open-layout .app > main{padding:18px 0 64px}
   body.is-open-layout .edge-unit{margin-bottom:18px}
   body.is-open-layout .edge-unit:has(.on-sec){margin-bottom:22px}
   body.is-open-layout .edge-unit:has(+ .edge-unit .on-sec){margin-bottom:30px}
-  /* 移动端 / 触屏：Apple Books 式底部圆角目录面板，绝不与 iOS 左缘返回冲突 */
-  body.is-open-layout .side{
-    display:block!important;
-    left:0;right:0;top:auto;bottom:0;width:100%;height:auto;max-height:76vh;
-    padding:8px 16px calc(22px + env(safe-area-inset-bottom,0px));
-    border:0;border-top:1.5px solid var(--lab-border-soft);
-    border-radius:22px 22px 0 0;margin:0;
-    box-shadow:0 -12px 36px rgba(0,0,0,.2);
-    transform:translate3d(0,105%,0);
-  }
-  body.is-open-layout.is-side-open .side{transform:translate3d(0,0,0)}
-  body.is-open-layout .side-sheet-grab{display:flex}
-  body.is-open-layout .side .tree,
-  body.is-open-layout .side .grp{display:block!important}
-}
-@media (hover:none){
-  .side-edge-zone{display:none!important}
 }
 
 /* ── Stripe Docs × Craft 开放叙事正文排版（零外框直铺 + 舒展栏宽 + 清晰亲疏节奏） ── */
@@ -1097,68 +989,7 @@ export const OPEN_NARRATIVE_JS = `
     });
   }
 
-  /* ── 4. 课程目录呼出：桌面贴左缘出小提手 + 顶栏按钮 + 移动端底部圆角面板（支持下滑关闭） ── */
-  var topTocBtn = document.getElementById("btn-topbar-toc");
-  var edgeZone = document.getElementById("side-edge-zone");
-  var handleBtn = document.getElementById("btn-side-handle");
-  var sideEl = document.getElementById("course-side-drawer");
-  var sideBd = document.getElementById("side-drawer-bd");
-  var sideClose = document.getElementById("btn-side-close");
-  var sheetGrab = document.getElementById("side-sheet-grab");
-
-  function setSideDrawer(open){
-    document.body.classList.toggle("is-side-open", open);
-    if(edgeZone) edgeZone.classList.remove("is-peek");
-    if(handleBtn && document.activeElement === handleBtn) handleBtn.blur();
-    if(topTocBtn) topTocBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    if(handleBtn) handleBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    if(window.__labLockScroll) window.__labLockScroll(open);
-    if(open && sideEl){
-      var cur = sideEl.querySelector(".tree .cur");
-      if(cur && cur.scrollIntoView) setTimeout(function(){ cur.scrollIntoView({ block:"center", behavior:"instant" }); }, 60);
-    }
-  }
-  function toggleSideDrawer(){
-    setSideDrawer(!document.body.classList.contains("is-side-open"));
-  }
-  if(topTocBtn) topTocBtn.addEventListener("click", toggleSideDrawer);
-  if(handleBtn) handleBtn.addEventListener("click", function(){ setSideDrawer(true); });
-  if(sideBd) sideBd.addEventListener("click", function(){ setSideDrawer(false); });
-  if(sideClose) sideClose.addEventListener("click", function(){ setSideDrawer(false); });
-  document.addEventListener("keydown", function(e){
-    if(e.key === "Escape" && document.body.classList.contains("is-side-open")) setSideDrawer(false);
-  });
-
-  /* 桌面鼠标贴左缘 <= 46px 自动呼出小提手（带防抖延迟收起，离窗立即收起） */
-  if(edgeZone && window.matchMedia && window.matchMedia("(hover: hover)").matches){
-    var peekTimer = null;
-    document.addEventListener("mousemove", function(e){
-      if(window.innerWidth <= 860 || document.body.classList.contains("is-side-open")) return;
-      if(e.clientX <= 46 && e.clientY > 56){
-        clearTimeout(peekTimer);
-        edgeZone.classList.add("is-peek");
-      }else if(e.clientX > 96 && edgeZone.classList.contains("is-peek")){
-        clearTimeout(peekTimer);
-        peekTimer = setTimeout(function(){ edgeZone.classList.remove("is-peek"); }, 180);
-      }
-    }, { passive: true });
-    document.documentElement.addEventListener("mouseleave", function(){
-      clearTimeout(peekTimer);
-      edgeZone.classList.remove("is-peek");
-    });
-  }
-
-  /* 移动端底抽屉手柄下拉关闭 */
-  if(sheetGrab && sideEl){
-    var dragY0 = 0;
-    sheetGrab.addEventListener("touchstart", function(e){
-      if(e.touches && e.touches[0]) dragY0 = e.touches[0].clientY;
-    }, { passive: true });
-    sheetGrab.addEventListener("touchend", function(e){
-      var y1 = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : dragY0;
-      if(y1 - dragY0 > 46) setSideDrawer(false);
-    }, { passive: true });
-  }
+  /* ── 4. 课程目录抽屉交互已统一迁至 reading-flow.mjs，全站 65 节学案共享 ── */
 
   /* ── 5. 拆解代码三视角 ── */
   document.querySelectorAll("[data-on-dissect]").forEach(function(box){

@@ -219,3 +219,21 @@
 - **防坑铁律**：
   1. `.on-fold` 直接复用 `.gl-fold` 的柔面（`var(--lab-surface-2)`）、`inset 1.5px` 柔描边、`.gl-dot` 圆点与 `.gl-plus` 展开收起微控件，杜绝同类披露组件各造一套皮肤。
   2. 将界面风格抽象为独立于 16 套配色主题的正交维度 `html[data-style="editorial" | "brutalist"]`，由 `EARLY_HYDRATE_SCRIPT` 在首帧前注入（0ms 闪烁），全站视觉皮肤收敛于唯一真源 [style-presets.css](../../styleguide/style-presets.css) 并限定在 `@media screen` 内（100% 零干扰 A4 省墨打印）；设置页里的风格预览卡各自独立锁定自身物理质感，避免切换后失去对比辨识度。
+
+### 10.15 `animation-fill-mode: both` 锁死空印章、`dashed` + 硬投影双底边碰撞、与硬编码色值渐变遮罩
+- **现象**：
+  1. 课后快验点完盖章再取消时，卡片右下角残留一枚空的倾斜椭圆框。
+  2. 课后快验「核对答案」展开时底边出现虚线与实线双层重叠。
+  3. 首页学科展台与课程主页在冷白主题（如 `Ayu 清爽白`）下出现突兀的暖黄色渐变晕块。
+  4. 新粗野风格下贴左缘的 `.side-handle`（`border-left: 0` + `box-shadow: 3px 3px 0`）底边投影在最左侧裂出 3px 空缺。
+- **根因**：
+  1. `.drill-stamp-seal.is-slamming` 的 `@keyframes lab-stamp-pop` 带 `both` 填充模式，把 `opacity: 1` 永久锁死；取消盖章清空文字却未移除 `.is-slamming` 类，空 `<span>` 的 `padding + border` 就显形为空椭圆。
+  2. `<details class="scaf-layer" style="border-style:dashed">` 叠加了展开态的 `box-shadow: 2px 2px 0 var(--line)`，实心投影紧贴虚线底边透出形成双线叠压。
+  3. `.ex-scrim` 与 `.atlas-scrim` 写死了默认主题 `paper`（`rgba(255,247,232,.72)`）与 `rose`（`rgba(18,16,26,.76)`）的色值。
+  4. 靠视口左缘的实体向右投影在 `x=0..dx` 区间天然留空。
+- **防坑铁律**：
+  1. 带 `both`/`forwards` 动画的印章/徽章元素，隐藏态必须用 `:empty` 或 `[data-state="none"] { display: none !important; animation: none !important }` 硬断电，并在 `animationend` 清理动画类。
+  2. 全站所有折展答案/补充框统一走 `.smooth-fold` + `inset` 实描边体系（禁止 `border-style: dashed` 与 `box-shadow: 2px 2px 0` 混搭）；有右下角印章的题卡在已盖章态预留 `padding-bottom: 34px` 防止印章压边。
+  3. 严禁在任何渐变遮罩（scrim）里硬编码具体主题的 `rgba(...)`，一律使用 `color-mix(in srgb, var(--bg) XX%, transparent)` 或 `var(--lab-surface)`。
+  4. 贴左缘的硬投影提手必须用 `margin-left: -2px` 配 `box-shadow: 2px 2px 0 var(--line), 0 2px 0 var(--line)` 补齐左侧底影，使底边投影无缝直达视口左边界。
+  5. 悬浮目录抽屉定位于当前节时，严禁调用 `scrollIntoView`（会被 `verify-formal.mjs` 拦下且导致 iPad Safari 外层视口闪烁），一律改用局部容器 `sideEl.scrollTop` 计算居中。
