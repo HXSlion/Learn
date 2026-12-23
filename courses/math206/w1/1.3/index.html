@@ -1833,8 +1833,7 @@ body.has-topbar{
   html:not([data-style="brutalist"]) .nextbtn,
   html:not([data-style="brutalist"]) .themetoggle,
   html:not([data-style="brutalist"]) .choice-btn,
-  html:not([data-style="brutalist"]) .ask-badge,
-  html:not([data-style="brutalist"]) .ear-drawer .ear-act{
+  html:not([data-style="brutalist"]) .ask-badge{
     border-width:1.5px;
     border-color:var(--lab-border-soft);
     box-shadow:var(--st-sh-sm);
@@ -2134,7 +2133,6 @@ body.has-topbar{
   html:not([data-style="brutalist"]) .anat-card,
   html:not([data-style="brutalist"]) .fig-card,
   html:not([data-style="brutalist"]) .fc-card,
-  html:not([data-style="brutalist"]) .ear-drawer,
   html:not([data-style="brutalist"]) .m-composer,
   html:not([data-style="brutalist"]) .kcard,
   html:not([data-style="brutalist"]) .kcard-quote{
@@ -2571,9 +2569,15 @@ body.has-topbar{
     border-color:var(--line);
     box-shadow:2px 2px 0 var(--line);
   }
-  html[data-style="brutalist"] body.is-open-layout .ear-host.is-quiet-host .ear-drawer .ear-act{
+  html[data-style="brutalist"] .ear-popover{
+    background:var(--lab-surface);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
     border:2px solid var(--line);
-    box-shadow:2px 2px 0 var(--line);
+    box-shadow:3px 3px 0 var(--line);
+  }
+  html[data-style="brutalist"] .ear-popover .ear-act:hover{
+    background:var(--primary-bg);
   }
   html[data-style="brutalist"] body.is-open-layout .on-fold-btn,
   html[data-style="brutalist"] body.is-open-layout .on-nv-btn{
@@ -2582,17 +2586,20 @@ body.has-topbar{
 }
 </style>
 <style>
-/* ══ 1. 跨内核统一弹簧缓动与时长令牌（Chrome / Safari 1:1 合成层一致） ══ */
+/* ══ 1. Apple 级统一 4 档节奏与临界阻尼曲线家族（Chrome / Safari 1:1 合成层一致） ══ */
 :root{
+  --ease-apple:cubic-bezier(.22,1,.36,1);
   --ease-out:cubic-bezier(.22,1,.36,1);
   --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1.14,.36,1);
-  --ease-bounce:cubic-bezier(.18,1.26,.34,1);
-  --dur-fast:190ms;
-  --dur-mid:340ms;
-  --dur-fold:380ms;
-  --dur-spring:440ms;
-  --dur-slow:540ms;
+  --ease-spring:cubic-bezier(.2,1.06,.32,1);
+  --ease-bounce:cubic-bezier(.2,1.12,.32,1);
+  --dur-micro:140ms;
+  --dur-fast:160ms;
+  --dur-swap:200ms;
+  --dur-mid:240ms;
+  --dur-fold:280ms;
+  --dur-spring:300ms;
+  --dur-slow:420ms;
 }
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
@@ -2600,11 +2607,13 @@ html[data-motion="gentle"]{
   --ease-fold:cubic-bezier(.22,1,.36,1);
   --ease-spring:cubic-bezier(.22,1,.36,1);
   --ease-bounce:cubic-bezier(.22,1,.36,1);
-  --dur-fast:150ms;
-  --dur-mid:260ms;
-  --dur-fold:280ms;
-  --dur-spring:300ms;
-  --dur-slow:360ms;
+  --dur-micro:120ms;
+  --dur-fast:140ms;
+  --dur-swap:170ms;
+  --dur-mid:210ms;
+  --dur-fold:240ms;
+  --dur-spring:250ms;
+  --dur-slow:320ms;
 }
 html[data-reveal="off"] .m-reveal,
 html[data-motion="off"] .m-reveal{
@@ -2639,11 +2648,11 @@ html[data-motion="off"] .site-bar{view-transition-name:none!important}
   pointer-events:none;
 }
 ::view-transition-group(*){
-  animation-duration:360ms;
-  animation-timing-function:var(--ease-fold);
+  animation-duration:280ms;
+  animation-timing-function:var(--ease-apple);
 }
 html[data-motion="gentle"]::view-transition-group(*){
-  animation-duration:260ms;
+  animation-duration:220ms;
 }
 ::view-transition-group(site-bar){animation-duration:0ms}
 ::view-transition-old(site-bar),
@@ -2654,12 +2663,12 @@ html[data-motion="off"]::view-transition-new(*){
   animation:none!important;
 }
 ::view-transition-old(root){
-  animation:lab-vt-fade-out 180ms var(--ease-out) both;
+  animation:lab-vt-fade-out 160ms var(--ease-out) both;
   mix-blend-mode:normal;
   z-index:1;
 }
 ::view-transition-new(root){
-  animation:lab-vt-fade-in 240ms var(--ease-out) both;
+  animation:lab-vt-fade-in 180ms var(--ease-out) both;
   mix-blend-mode:normal;
   z-index:2;
 }
@@ -2697,18 +2706,21 @@ html.is-theme-snap *::after{
 @keyframes lab-vt-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes lab-vt-fade-in{from{opacity:0}to{opacity:1}}
 
-/* ══ 3. 全局触感压感与焦点环 ══ */
+/* ══ 3. 全局触感压感与焦点环（柔和出版居中轻缩，新粗野保留印刷按压位移） ══ */
 :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act,.anat-part,[data-press]){
-  transition:transform var(--dur-spring) var(--ease-spring),
+  transition:transform var(--dur-micro) var(--ease-apple),
              box-shadow var(--dur-fast) var(--ease-out),
              background-color var(--dur-fast) var(--ease-out),
              border-color var(--dur-fast) var(--ease-out),
              color var(--dur-fast) var(--ease-out);
   will-change:transform;
 }
-:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act,[data-press]):active{
-  transform:translate(1.5px,1.5px) scale(.975)!important;
+:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  transform:scale(.972)!important;
   transition-duration:90ms!important;
+}
+html[data-style="brutalist"] :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  transform:translate(1.5px,1.5px) scale(.98)!important;
 }
 :where(a,button,input,textarea,select,summary,[tabindex]):focus-visible{
   outline:2px solid var(--accent);
@@ -2910,14 +2922,14 @@ html.is-theme-snap *::after{
   82%{transform:translateX(2.5px)}
 }
 @keyframes lab-pop-in{
-  from{opacity:0;transform:translateY(8px) scale(.96)}
-  to{opacity:1;transform:translateY(0) scale(1)}
+  from{opacity:0;transform:translate3d(0,5px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
 }
 @keyframes lab-swap-in{
-  from{opacity:0;transform:translate3d(0,7px,0) scale(.992)}
-  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+  from{opacity:0;transform:translate3d(0,5px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
 }
-.lab-swap-in{animation:lab-swap-in 260ms var(--ease-fold) both}
+.lab-swap-in{animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 /* 8.1 零重影瀑布落纸编排（135ms 退场 / 135ms + 40ms 错峰入场，零时间重叠） */
 @keyframes lab-cas-out{
   from{opacity:1;filter:blur(0px);transform:translate3d(0,0,0)}
@@ -3116,6 +3128,7 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
   container-name:lesson-card;
   margin-bottom:24px;
 }
+.edge-unit.has-pop-open{position:relative;z-index:45}
 .edge-grid{
   display:grid;
   grid-template-columns:minmax(0,1fr);
@@ -3208,80 +3221,77 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
   position:static;display:none;margin-bottom:8px;width:fit-content;
   box-shadow:none;border-width:1.5px;font-size:11px;padding:2px 9px;opacity:1;transform:none;
 }
-.ear-host.is-quiet-host.is-starred > .ear-star-pill{display:inline-flex}
-.ear-host.is-quiet-host > .ear-drawer-fold{padding-right:38px}
-.ear-host.is-quiet-host > .ear-drawer-fold.is-open{margin:0 0 10px}
-.on-sec.ear-host > .ear-drawer-fold.is-open{margin:0 0 14px}
-.on-premise-wrap.ear-host > .ear-drawer-fold.is-open{margin:0 0 10px}
-.ear-host.is-quiet-host .ear-drawer{
-  background:transparent;border:0;padding:2px 0;gap:7px;
-}
-.ear-host.is-quiet-host .ear-drawer .ear-act{
-  border-width:1.5px;border-color:var(--lab-border-soft);background:var(--lab-surface-2);
-  color:var(--ink);box-shadow:none;padding:5px 11px;font-size:12px;
-}
-.ear-host.is-quiet-host .ear-drawer .ear-act:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
-.xa-night .ear-host.is-quiet-host .ear-drawer .ear-act:hover{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
-.card.recap.is-quiet-host .ear-drawer,
-.tip.is-quiet-host .ear-drawer{background:transparent;border:0;padding:2px 0}
-.card.recap.is-quiet-host .ear-drawer .ear-act,
-.tip.is-quiet-host .ear-drawer .ear-act{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:var(--on-accent)}
+.ear-host.is-quiet-host.is-starred > .ear-star-pill{display:inline-flex;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 
-/* 卡内零裁切弹浮动作条（空间平滑让位，本体从纸耳方向完整弹出，绝不腰斩） */
-.ear-drawer-fold{margin:0}
-.ear-drawer-fold.is-open{margin:-2px 0 14px}
-.ear-drawer-fold.is-pop > .smooth-fold-in > .ear-drawer{
-  transform-origin:right top;
-  transform:translate3d(14px,-6px,0) scale(.92);
+/* ── Apple / Craft 风格锚定轻浮菜单（Anchored Popover：0px 零推挤正文，原点从右上角触发器轻缩放浮出） ── */
+.ear-popover{
+  position:absolute;top:44px;right:12px;z-index:42;
+  min-width:162px;max-width:calc(100vw - 32px);
+  padding:5px;border-radius:13px;
+  display:flex;flex-direction:column;gap:2px;
+  background:var(--lab-surface);
+  border:1.5px solid var(--lab-border-soft);
+  box-shadow:0 12px 32px rgba(18,16,32,.14),0 2px 6px rgba(18,16,32,.06);
+  transform-origin:top right;
+  opacity:0;transform:translate3d(0,-6px,0) scale(.94);
+  visibility:hidden;pointer-events:none;
+  transition:opacity var(--dur-micro,140ms) var(--ease-out),
+             transform var(--dur-swap,200ms) var(--ease-apple),
+             visibility 0ms linear var(--dur-swap,200ms);
+  will-change:transform,opacity;
 }
-.ear-drawer-fold.is-pop.is-open > .smooth-fold-in > .ear-drawer{
-  transform:translate3d(0,0,0) scale(1);
+.xa-night .ear-popover{
+  background:var(--lab-surface);
+  border-color:color-mix(in srgb,var(--ink) 20%,var(--lab-surface));
+  box-shadow:0 16px 38px rgba(0,0,0,.52),0 2px 8px rgba(0,0,0,.32);
 }
-.ear-drawer{
-  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
-  padding:9px 11px;
-  background:var(--lab-surface-2);border:2px solid var(--line);border-radius:12px;
+.ear-popover.is-open{
+  opacity:1;transform:translate3d(0,0,0) scale(1);
+  visibility:visible;pointer-events:auto;
+  transition:opacity var(--dur-fast,160ms) var(--ease-out),
+             transform var(--dur-swap,200ms) var(--ease-apple),
+             visibility 0ms linear 0ms;
 }
-/* 深色实底主题卡（一句话 .tip / 一页速记 .card.recap）内采用同色系半透明深墨托盘 + 玻璃白字胶囊 */
-.tip .ear-drawer,
-.card.recap .ear-drawer{
-  background:rgba(0,0,0,.18);
-  border-color:rgba(255,255,255,.32);
-  color:var(--on-accent);
+/* 不同宿主的精准锚点：紧贴右上角触发按钮下方 6px，永不遮挡按钮本身 */
+.on-sec.ear-host > .ear-popover{top:34px;right:0}
+.on-premise-wrap.ear-host > .ear-popover{top:32px;right:2px}
+.ear-host:not(.is-quiet-host) > .ear-popover{top:18px;right:18px}
+
+.ear-popover .ear-act{
+  display:flex;align-items:center;gap:8px;width:100%;
+  padding:8px 11px;border:0;border-radius:9px;
+  background:transparent;color:var(--ink);opacity:1;
+  font:700 13px/1.25 var(--sans);text-align:left;cursor:pointer;
+  white-space:nowrap;box-shadow:none;
+  transition:background-color var(--dur-micro,140ms) var(--ease-out),
+             color var(--dur-micro,140ms) var(--ease-out),
+             transform var(--dur-micro,140ms) var(--ease-apple);
 }
-.tip .ear-drawer .ear-act,
-.card.recap .ear-drawer .ear-act{
-  background:rgba(255,255,255,.14);
-  border-color:rgba(255,255,255,.36);
-  color:var(--on-accent);
-  box-shadow:0 1.5px 0 rgba(0,0,0,.22);
+.ear-popover .ear-act:hover{
+  background:var(--lab-surface-2);color:var(--ink);
 }
-.tip .ear-drawer .ear-act:hover,
-.card.recap .ear-drawer .ear-act:hover{
-  background:rgba(255,255,255,.26);
-  border-color:rgba(255,255,255,.65);
-  color:var(--on-accent);
+.ear-popover .ear-act:active{
+  transform:scale(.98);
 }
-.tip .ear-drawer .ear-act.is-on,
-.card.recap .ear-drawer .ear-act.is-on{
-  background:var(--primary);
-  border-color:rgba(255,255,255,.55);
-  color:var(--on-primary,#fff);
+.ear-popover .ear-act .ear-act-ico{
+  width:16px;display:inline-flex;align-items:center;justify-content:center;
+  flex:0 0 16px;color:var(--ink2);transition:color var(--dur-micro,140ms),transform var(--dur-fast,160ms) var(--ease-apple);
 }
-.ear-drawer .ear-act{
-  display:inline-flex;align-items:center;gap:5px;padding:6px 11px;
-  border:2px solid var(--line);border-radius:999px;
-  background:var(--lab-surface);color:var(--ink);font:800 12.5px/1.1 var(--sans);
-  cursor:pointer;box-shadow:2px 2px 0 var(--line);
-  opacity:0;transform:translateX(6px) scale(.95);
-  transition:opacity 170ms var(--ease-out),transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
-  transition-delay:0ms;
+.ear-popover .ear-act:hover .ear-act-ico{color:var(--accent)}
+.ear-popover .ear-act.is-on{
+  background:var(--primary-bg);color:var(--primary-ink);font-weight:800;
 }
-.ear-drawer-fold.is-open .ear-act{opacity:1;transform:translateX(0) scale(1)}
-.ear-drawer-fold.is-open .ear-act:nth-child(2){transition-delay:28ms}
-.ear-drawer-fold.is-open .ear-act:nth-child(3){transition-delay:56ms}
-.ear-drawer .ear-act:hover{background:var(--primary-bg);transform:translateY(-1.5px);transition-delay:0ms}
-.ear-drawer .ear-act.is-on{background:var(--primary);color:var(--on-primary,#fff)}
+.ear-popover .ear-act.is-on .ear-act-ico{color:var(--primary);transform:scale(1.12)}
+.ear-popover .ear-act.is-on .ear-act-ico svg polygon{fill:currentColor}
+.ear-popover .ear-act.is-copied{
+  background:var(--accent-soft);color:var(--accent-deep);font-weight:800;
+}
+.xa-night .ear-popover .ear-act.is-copied{
+  background:var(--night-pill-bg,var(--accent-deep));color:var(--on-accent);
+}
+.ear-popover .ear-act.is-copied .ear-act-ico{color:var(--accent);transform:scale(1.12)}
+.xa-night .ear-popover .ear-act.is-copied .ear-act-ico{color:var(--on-accent)}
+.ear-popover-sep{height:1px;margin:2px 6px;background:var(--lab-border-soft);opacity:.7}
 
 /* 页边批注栏：无批注且未打开输入框时完全折叠不占宽度 */
 .margin-col{display:none;flex-direction:column;gap:10px}
@@ -3718,7 +3728,7 @@ body.has-side-drawer.is-focus .app > main{grid-column:1}
   box-shadow:3px 6px 20px rgba(0,0,0,.1);
   cursor:pointer;pointer-events:none;
   transform:translate3d(-104%,0,0);opacity:0;
-  transition:transform 240ms var(--ease-fold),opacity 180ms var(--ease-out),color var(--dur-fast),border-color var(--dur-fast),background-color var(--dur-fast);
+  transition:transform var(--dur-swap,200ms) var(--ease-apple),opacity var(--dur-fast,160ms) var(--ease-out),color var(--dur-fast),border-color var(--dur-fast),background-color var(--dur-fast);
 }
 .side-edge-zone.is-peek .side-handle,
 .side-handle:focus-visible{
@@ -3749,7 +3759,7 @@ body.has-side-drawer .side{
   border:1.5px solid var(--lab-border-soft);border-radius:16px;
   box-shadow:0 14px 38px rgba(0,0,0,.14);
   transform:translate3d(calc(-100% - 28px),0,0);
-  transition:transform 300ms var(--ease-fold);
+  transition:transform var(--dur-fold,280ms) var(--ease-apple);
 }
 body.has-side-drawer.xa-night .side{box-shadow:0 16px 42px rgba(0,0,0,.44)}
 body.has-side-drawer.is-side-open .side{transform:translate3d(0,0,0)}
@@ -4180,8 +4190,11 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   border:1.5px solid var(--line);border-radius:8px;background:var(--lab-surface-2);
   color:var(--ink);font:800 11.5px/1.1 var(--sans);cursor:pointer;
   -webkit-user-select:none;user-select:none;
+  transition:background-color var(--dur-micro,140ms) var(--ease-out),color var(--dur-micro,140ms) var(--ease-out),border-color var(--dur-micro,140ms) var(--ease-out),transform var(--dur-micro,140ms) var(--ease-apple);
 }
 .cb-copy:hover{background:var(--primary-bg)}
+.cb-copy.is-copied{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
+.xa-night .cb-copy.is-copied{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
 
 .cb-pane{display:none}
 .cb-pane.is-on{display:block;animation:lab-swap-in 220ms var(--ease-fold) both}
@@ -4592,17 +4605,6 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:22px 0 26px;border-radius:18px;background:var(--lab-surface);
   border:2px solid var(--line);box-shadow:4px 4px 0 var(--line);
 }
-.cl-paper > .ear-drawer-fold.is-open{margin:10px 18px 10px}
-.cl-paper.is-quiet-host > .ear-drawer-fold{
-  margin:0!important;padding:0 48px 0 18px;
-  background:var(--lab-surface-2);border-radius:16px 16px 0 0;
-}
-.cl-paper.is-quiet-host > .ear-drawer-fold.is-open{
-  margin:0!important;padding:10px 48px 6px 18px;
-  border-bottom:1px dashed var(--lab-border-soft);
-}
-.cl-paper.is-quiet-host > .ear-drawer-fold.is-open + .cl-paper-hd{border-radius:0}
-.cl-paper.is-quiet-host .ear-drawer .ear-act{background:var(--lab-surface)}
 .cl-paper-hd{
   display:flex;flex-direction:column;gap:12px;border-radius:16px 16px 0 0;
   padding:16px 20px;background:var(--lab-surface-2);border-bottom:1.5px solid var(--lab-border-soft);
@@ -4800,8 +4802,8 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
       </ul>
   </aside>
   <main>
-    <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800;view-transition-name:vt-ct-math206">概率与统计</a><span>/</span><span>第 1 周 概率模型、条件概率、Bayes 与独立性</span><span>/</span><b>1.3</b></div>
-    <h1 style="view-transition-name:vt-sec-title">条件概率与全概率公式</h1>
+    <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">概率与统计</a><span>/</span><span>第 1 周 概率模型、条件概率、Bayes 与独立性</span><span>/</span><b>1.3</b></div>
+    <h1>条件概率与全概率公式</h1>
     <div class="en xa-latin">1.3 · Conditional Probability, Multiplication Rule & Law of Total Probability</div>
     <p class="dek">用「样本空间收缩」的几何直觉吃透条件概率 P(A | B)，彻底明白为什么竖线后面是新分母，再用乘法法则和全概率公式分情况算清复杂事件。</p>
     <div class="meta">
@@ -4839,14 +4841,11 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   <div class="edge-grid">
     <section class="on-sec ear-host is-quiet-host" data-on-sec="0"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       <button type="button" class="ear-trigger is-quiet-dot" aria-expanded="false" aria-label="本节工具（复制给 AI / 记批注 / 标疑难）"><span aria-hidden="true">⋯</span><i class="ear-dot-ind" aria-hidden="true"></i></button>
-      <div class="smooth-fold is-pop ear-drawer-fold">
-        <div class="smooth-fold-in">
-          <div class="ear-drawer">
-            <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
-            <button type="button" class="ear-act" data-ear-act="note">✎ 记页边批注</button>
-            <button type="button" class="ear-act" data-ear-act="star">☆ 标为疑难</button>
-          </div>
-        </div>
+      <div class="ear-popover" role="menu" aria-label="本块工具">
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <div class="ear-popover-sep" role="separator"></div>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
     <div class="on-sec-top">
       <div>
@@ -4889,14 +4888,11 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   <div class="edge-grid">
     <section class="on-sec ear-host is-quiet-host" data-on-sec="1"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       <button type="button" class="ear-trigger is-quiet-dot" aria-expanded="false" aria-label="本节工具（复制给 AI / 记批注 / 标疑难）"><span aria-hidden="true">⋯</span><i class="ear-dot-ind" aria-hidden="true"></i></button>
-      <div class="smooth-fold is-pop ear-drawer-fold">
-        <div class="smooth-fold-in">
-          <div class="ear-drawer">
-            <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
-            <button type="button" class="ear-act" data-ear-act="note">✎ 记页边批注</button>
-            <button type="button" class="ear-act" data-ear-act="star">☆ 标为疑难</button>
-          </div>
-        </div>
+      <div class="ear-popover" role="menu" aria-label="本块工具">
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <div class="ear-popover-sep" role="separator"></div>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
     <div class="on-sec-top">
       <div>
@@ -4927,14 +4923,11 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   <div class="edge-grid">
     <section class="on-sec ear-host is-quiet-host" data-on-sec="2"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       <button type="button" class="ear-trigger is-quiet-dot" aria-expanded="false" aria-label="本节工具（复制给 AI / 记批注 / 标疑难）"><span aria-hidden="true">⋯</span><i class="ear-dot-ind" aria-hidden="true"></i></button>
-      <div class="smooth-fold is-pop ear-drawer-fold">
-        <div class="smooth-fold-in">
-          <div class="ear-drawer">
-            <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
-            <button type="button" class="ear-act" data-ear-act="note">✎ 记页边批注</button>
-            <button type="button" class="ear-act" data-ear-act="star">☆ 标为疑难</button>
-          </div>
-        </div>
+      <div class="ear-popover" role="menu" aria-label="本块工具">
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <div class="ear-popover-sep" role="separator"></div>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
     <div class="on-sec-top">
       <div>
@@ -4990,14 +4983,11 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   <div class="edge-grid">
     <section class="on-widget ear-host is-quiet-host" data-on-proof data-first-pf="part"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       <button type="button" class="ear-trigger is-quiet-dot" aria-expanded="false" aria-label="本节工具（复制给 AI / 记批注 / 标疑难）"><span aria-hidden="true">⋯</span><i class="ear-dot-ind" aria-hidden="true"></i></button>
-      <div class="smooth-fold is-pop ear-drawer-fold">
-        <div class="smooth-fold-in">
-          <div class="ear-drawer">
-            <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
-            <button type="button" class="ear-act" data-ear-act="note">✎ 记页边批注</button>
-            <button type="button" class="ear-act" data-ear-act="star">☆ 标为疑难</button>
-          </div>
-        </div>
+      <div class="ear-popover" role="menu" aria-label="本块工具">
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <div class="ear-popover-sep" role="separator"></div>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
     <div class="on-w-head">
       <div>
@@ -5047,14 +5037,11 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   <div class="edge-grid">
     <section class="card ear-host is-quiet-host" data-scaf="ex-1"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       <button type="button" class="ear-trigger is-quiet-dot" aria-expanded="false" aria-label="本节工具（复制给 AI / 记批注 / 标疑难）"><span aria-hidden="true">⋯</span><i class="ear-dot-ind" aria-hidden="true"></i></button>
-      <div class="smooth-fold is-pop ear-drawer-fold">
-        <div class="smooth-fold-in">
-          <div class="ear-drawer">
-            <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
-            <button type="button" class="ear-act" data-ear-act="note">✎ 记页边批注</button>
-            <button type="button" class="ear-act" data-ear-act="star">☆ 标为疑难</button>
-          </div>
-        </div>
+      <div class="ear-popover" role="menu" aria-label="本块工具">
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <div class="ear-popover-sep" role="separator"></div>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
       <div class="scaf-head">
         <div class="lbl">经典例题 · 三车间次品率（全概率直算）</div>
@@ -5141,14 +5128,11 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   <div class="edge-grid">
     <section class="card ear-host is-quiet-host" data-drill-card="1"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       <button type="button" class="ear-trigger is-quiet-dot" aria-expanded="false" aria-label="本节工具（复制给 AI / 记批注 / 标疑难）"><span aria-hidden="true">⋯</span><i class="ear-dot-ind" aria-hidden="true"></i></button>
-      <div class="smooth-fold is-pop ear-drawer-fold">
-        <div class="smooth-fold-in">
-          <div class="ear-drawer">
-            <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
-            <button type="button" class="ear-act" data-ear-act="note">✎ 记页边批注</button>
-            <button type="button" class="ear-act" data-ear-act="star">☆ 标为疑难</button>
-          </div>
-        </div>
+      <div class="ear-popover" role="menu" aria-label="本块工具">
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <div class="ear-popover-sep" role="separator"></div>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
       <div class="drill-head">
         <div>
@@ -5316,14 +5300,11 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   <div class="edge-grid">
     <section class="card recap ear-host is-quiet-host"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       <button type="button" class="ear-trigger is-quiet-dot" aria-expanded="false" aria-label="本节工具（复制给 AI / 记批注 / 标疑难）"><span aria-hidden="true">⋯</span><i class="ear-dot-ind" aria-hidden="true"></i></button>
-      <div class="smooth-fold is-pop ear-drawer-fold">
-        <div class="smooth-fold-in">
-          <div class="ear-drawer">
-            <button type="button" class="ear-act" data-ear-act="copy"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> 复制给 AI</button>
-            <button type="button" class="ear-act" data-ear-act="note">✎ 记页边批注</button>
-            <button type="button" class="ear-act" data-ear-act="star">☆ 标为疑难</button>
-          </div>
-        </div>
+      <div class="ear-popover" role="menu" aria-label="本块工具">
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <div class="ear-popover-sep" role="separator"></div>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
       <div class="lbl">本节带走 3 句话</div>
       
@@ -5838,11 +5819,32 @@ document.addEventListener("DOMContentLoaded",function(){
     });
   };
 
-  /* ── 2.5 统一相似度转场原语（__labMorph）与轻量切换原语（__labSwap） ── */
-  window.__labSwap=function(el, mutateFn, animCls){
+  /* ── 2.5 零重排、100% 可打断内容切换原语（WAAPI __labSwap）与同构转场原语（__labMorph） ── */
+  window.__labSwap=function(el, mutateFn, opts){
     if(typeof mutateFn==="function") mutateFn();
     if(!el || getMode()==="off" || prefersReduced()) return;
-    var cls=animCls||"lab-swap-in";
+    var dur=getMode()==="gentle"?160:200;
+    var dy=(opts && typeof opts==="object" && typeof opts.dy==="number")?opts.dy:5;
+    if(el._labSwapAnim){
+      try{el._labSwapAnim.cancel();}catch(e){}
+      el._labSwapAnim=null;
+    }
+    el.classList.add("lab-swap-in");
+    if(typeof el.animate==="function"){
+      try{
+        var anim=el.animate(
+          [{opacity:0,transform:"translate3d(0,"+dy+"px,0)"},{opacity:1,transform:"translate3d(0,0,0)"}],
+          {duration:dur,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"}
+        );
+        el._labSwapAnim=anim;
+        anim.onfinish=function(){
+          if(el._labSwapAnim===anim) el._labSwapAnim=null;
+          try{anim.cancel();}catch(e){}
+        };
+        return;
+      }catch(e){}
+    }
+    var cls=(typeof opts==="string" && opts)?opts:"lab-swap-in";
     el.classList.remove(cls);
     void el.offsetWidth;
     el.classList.add(cls);
@@ -6283,7 +6285,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -6953,17 +6955,38 @@ window.__learnIcon=window.__labIcon=(function(){
   if(!allStore[LESSON_ID]) allStore[LESSON_ID]={};
   var lessonStore=allStore[LESSON_ID];
 
+  var activePopover=null;
+  function closeActivePopover(){
+    if(!activePopover) return;
+    activePopover.pop.classList.remove("is-open");
+    activePopover.ear.setAttribute("aria-expanded","false");
+    if(activePopover.unit) activePopover.unit.classList.remove("has-pop-open");
+    activePopover=null;
+  }
+  document.addEventListener("pointerdown",function(e){
+    if(!activePopover) return;
+    if(activePopover.pop.contains(e.target) || activePopover.ear.contains(e.target)) return;
+    closeActivePopover();
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape" && activePopover){
+      var refEar=activePopover.ear;
+      closeActivePopover();
+      try{refEar.focus();}catch(err){}
+    }
+  });
+
   document.querySelectorAll(".edge-unit").forEach(function(unit){
     var idx=unit.getAttribute("data-idx");
     var card=unit.querySelector(".ear-host");
     var ear=unit.querySelector(".ear-trigger");
-    var drawerFold=unit.querySelector(".ear-drawer-fold");
+    var popover=unit.querySelector(".ear-popover");
     var listEl=unit.querySelector(".m-note-list");
     var compFold=unit.querySelector(".m-composer-fold");
     var form=unit.querySelector(".m-composer");
     var ta=form && form.querySelector("textarea");
     var starBtn=unit.querySelector('[data-ear-act="star"]');
-    if(!card || !ear || !drawerFold) return;
+    if(!card || !ear || !popover) return;
 
     function getRec(){
       if(!lessonStore[idx]) lessonStore[idx]={starred:false,notes:[]};
@@ -6989,7 +7012,8 @@ window.__learnIcon=window.__labIcon=(function(){
       card.classList.toggle("is-starred",!!rec.starred);
       if(starBtn){
         starBtn.classList.toggle("is-on",!!rec.starred);
-        starBtn.textContent=rec.starred?"★ 已标疑难":"☆ 标为疑难";
+        var lbl=starBtn.querySelector(".ear-act-lbl");
+        if(lbl) lbl.textContent=rec.starred?"已标疑难":"标为疑难";
       }
       if(listEl){
         listEl.innerHTML="";
@@ -6998,23 +7022,45 @@ window.__learnIcon=window.__labIcon=(function(){
       syncMarginVisibility();
     }
 
-    ear.addEventListener("click",function(){
-      var open=drawerFold.classList.toggle("is-open");
-      ear.setAttribute("aria-expanded",open?"true":"false");
+    ear.addEventListener("click",function(e){
+      e.stopPropagation();
+      var wasOpen=popover.classList.contains("is-open");
+      closeActivePopover();
+      if(!wasOpen){
+        popover.classList.add("is-open");
+        ear.setAttribute("aria-expanded","true");
+        unit.classList.add("has-pop-open");
+        activePopover={pop:popover,ear:ear,unit:unit};
+      }
     });
 
     var copyBtn=unit.querySelector('[data-ear-act="copy"]');
     if(copyBtn){
+      var copyResetT=0;
+      var origIcoHtml=(copyBtn.querySelector(".ear-act-ico")||{}).innerHTML||"";
       copyBtn.addEventListener("click",function(){
         copyText(composeCopy(Number(idx)),"已复制本卡给 AI（含你的模板设置）");
-        drawerFold.classList.remove("is-open");
-        ear.setAttribute("aria-expanded","false");
+        copyBtn.classList.add("is-copied");
+        var ico=copyBtn.querySelector(".ear-act-ico");
+        var lbl=copyBtn.querySelector(".ear-act-lbl");
+        if(ico) ico.textContent="✓";
+        if(lbl) lbl.textContent="已复制";
+        clearTimeout(copyResetT);
+        copyResetT=setTimeout(function(){
+          if(activePopover && activePopover.pop===popover) closeActivePopover();
+          setTimeout(function(){
+            copyBtn.classList.remove("is-copied");
+            if(ico) ico.innerHTML=origIcoHtml;
+            if(lbl) lbl.textContent="复制给 AI";
+          },180);
+        },620);
       });
     }
 
     var noteBtn=unit.querySelector('[data-ear-act="note"]');
     if(noteBtn && compFold && ta){
       noteBtn.addEventListener("click",function(){
+        closeActivePopover();
         unit.classList.add("has-margin");
         compFold.classList.add("is-open");
         setTimeout(function(){ta.focus();},120);

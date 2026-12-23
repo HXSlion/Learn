@@ -13,6 +13,7 @@ export const EDGE_EAR_CSS = `
   container-name:lesson-card;
   margin-bottom:24px;
 }
+.edge-unit.has-pop-open{position:relative;z-index:45}
 .edge-grid{
   display:grid;
   grid-template-columns:minmax(0,1fr);
@@ -105,80 +106,77 @@ export const EDGE_EAR_CSS = `
   position:static;display:none;margin-bottom:8px;width:fit-content;
   box-shadow:none;border-width:1.5px;font-size:11px;padding:2px 9px;opacity:1;transform:none;
 }
-.ear-host.is-quiet-host.is-starred > .ear-star-pill{display:inline-flex}
-.ear-host.is-quiet-host > .ear-drawer-fold{padding-right:38px}
-.ear-host.is-quiet-host > .ear-drawer-fold.is-open{margin:0 0 10px}
-.on-sec.ear-host > .ear-drawer-fold.is-open{margin:0 0 14px}
-.on-premise-wrap.ear-host > .ear-drawer-fold.is-open{margin:0 0 10px}
-.ear-host.is-quiet-host .ear-drawer{
-  background:transparent;border:0;padding:2px 0;gap:7px;
-}
-.ear-host.is-quiet-host .ear-drawer .ear-act{
-  border-width:1.5px;border-color:var(--lab-border-soft);background:var(--lab-surface-2);
-  color:var(--ink);box-shadow:none;padding:5px 11px;font-size:12px;
-}
-.ear-host.is-quiet-host .ear-drawer .ear-act:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
-.xa-night .ear-host.is-quiet-host .ear-drawer .ear-act:hover{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
-.card.recap.is-quiet-host .ear-drawer,
-.tip.is-quiet-host .ear-drawer{background:transparent;border:0;padding:2px 0}
-.card.recap.is-quiet-host .ear-drawer .ear-act,
-.tip.is-quiet-host .ear-drawer .ear-act{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:var(--on-accent)}
+.ear-host.is-quiet-host.is-starred > .ear-star-pill{display:inline-flex;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 
-/* 卡内零裁切弹浮动作条（空间平滑让位，本体从纸耳方向完整弹出，绝不腰斩） */
-.ear-drawer-fold{margin:0}
-.ear-drawer-fold.is-open{margin:-2px 0 14px}
-.ear-drawer-fold.is-pop > .smooth-fold-in > .ear-drawer{
-  transform-origin:right top;
-  transform:translate3d(14px,-6px,0) scale(.92);
+/* ── Apple / Craft 风格锚定轻浮菜单（Anchored Popover：0px 零推挤正文，原点从右上角触发器轻缩放浮出） ── */
+.ear-popover{
+  position:absolute;top:44px;right:12px;z-index:42;
+  min-width:162px;max-width:calc(100vw - 32px);
+  padding:5px;border-radius:13px;
+  display:flex;flex-direction:column;gap:2px;
+  background:var(--lab-surface);
+  border:1.5px solid var(--lab-border-soft);
+  box-shadow:0 12px 32px rgba(18,16,32,.14),0 2px 6px rgba(18,16,32,.06);
+  transform-origin:top right;
+  opacity:0;transform:translate3d(0,-6px,0) scale(.94);
+  visibility:hidden;pointer-events:none;
+  transition:opacity var(--dur-micro,140ms) var(--ease-out),
+             transform var(--dur-swap,200ms) var(--ease-apple),
+             visibility 0ms linear var(--dur-swap,200ms);
+  will-change:transform,opacity;
 }
-.ear-drawer-fold.is-pop.is-open > .smooth-fold-in > .ear-drawer{
-  transform:translate3d(0,0,0) scale(1);
+.xa-night .ear-popover{
+  background:var(--lab-surface);
+  border-color:color-mix(in srgb,var(--ink) 20%,var(--lab-surface));
+  box-shadow:0 16px 38px rgba(0,0,0,.52),0 2px 8px rgba(0,0,0,.32);
 }
-.ear-drawer{
-  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
-  padding:9px 11px;
-  background:var(--lab-surface-2);border:2px solid var(--line);border-radius:12px;
+.ear-popover.is-open{
+  opacity:1;transform:translate3d(0,0,0) scale(1);
+  visibility:visible;pointer-events:auto;
+  transition:opacity var(--dur-fast,160ms) var(--ease-out),
+             transform var(--dur-swap,200ms) var(--ease-apple),
+             visibility 0ms linear 0ms;
 }
-/* 深色实底主题卡（一句话 .tip / 一页速记 .card.recap）内采用同色系半透明深墨托盘 + 玻璃白字胶囊 */
-.tip .ear-drawer,
-.card.recap .ear-drawer{
-  background:rgba(0,0,0,.18);
-  border-color:rgba(255,255,255,.32);
-  color:var(--on-accent);
+/* 不同宿主的精准锚点：紧贴右上角触发按钮下方 6px，永不遮挡按钮本身 */
+.on-sec.ear-host > .ear-popover{top:34px;right:0}
+.on-premise-wrap.ear-host > .ear-popover{top:32px;right:2px}
+.ear-host:not(.is-quiet-host) > .ear-popover{top:18px;right:18px}
+
+.ear-popover .ear-act{
+  display:flex;align-items:center;gap:8px;width:100%;
+  padding:8px 11px;border:0;border-radius:9px;
+  background:transparent;color:var(--ink);opacity:1;
+  font:700 13px/1.25 var(--sans);text-align:left;cursor:pointer;
+  white-space:nowrap;box-shadow:none;
+  transition:background-color var(--dur-micro,140ms) var(--ease-out),
+             color var(--dur-micro,140ms) var(--ease-out),
+             transform var(--dur-micro,140ms) var(--ease-apple);
 }
-.tip .ear-drawer .ear-act,
-.card.recap .ear-drawer .ear-act{
-  background:rgba(255,255,255,.14);
-  border-color:rgba(255,255,255,.36);
-  color:var(--on-accent);
-  box-shadow:0 1.5px 0 rgba(0,0,0,.22);
+.ear-popover .ear-act:hover{
+  background:var(--lab-surface-2);color:var(--ink);
 }
-.tip .ear-drawer .ear-act:hover,
-.card.recap .ear-drawer .ear-act:hover{
-  background:rgba(255,255,255,.26);
-  border-color:rgba(255,255,255,.65);
-  color:var(--on-accent);
+.ear-popover .ear-act:active{
+  transform:scale(.98);
 }
-.tip .ear-drawer .ear-act.is-on,
-.card.recap .ear-drawer .ear-act.is-on{
-  background:var(--primary);
-  border-color:rgba(255,255,255,.55);
-  color:var(--on-primary,#fff);
+.ear-popover .ear-act .ear-act-ico{
+  width:16px;display:inline-flex;align-items:center;justify-content:center;
+  flex:0 0 16px;color:var(--ink2);transition:color var(--dur-micro,140ms),transform var(--dur-fast,160ms) var(--ease-apple);
 }
-.ear-drawer .ear-act{
-  display:inline-flex;align-items:center;gap:5px;padding:6px 11px;
-  border:2px solid var(--line);border-radius:999px;
-  background:var(--lab-surface);color:var(--ink);font:800 12.5px/1.1 var(--sans);
-  cursor:pointer;box-shadow:2px 2px 0 var(--line);
-  opacity:0;transform:translateX(6px) scale(.95);
-  transition:opacity 170ms var(--ease-out),transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
-  transition-delay:0ms;
+.ear-popover .ear-act:hover .ear-act-ico{color:var(--accent)}
+.ear-popover .ear-act.is-on{
+  background:var(--primary-bg);color:var(--primary-ink);font-weight:800;
 }
-.ear-drawer-fold.is-open .ear-act{opacity:1;transform:translateX(0) scale(1)}
-.ear-drawer-fold.is-open .ear-act:nth-child(2){transition-delay:28ms}
-.ear-drawer-fold.is-open .ear-act:nth-child(3){transition-delay:56ms}
-.ear-drawer .ear-act:hover{background:var(--primary-bg);transform:translateY(-1.5px);transition-delay:0ms}
-.ear-drawer .ear-act.is-on{background:var(--primary);color:var(--on-primary,#fff)}
+.ear-popover .ear-act.is-on .ear-act-ico{color:var(--primary);transform:scale(1.12)}
+.ear-popover .ear-act.is-on .ear-act-ico svg polygon{fill:currentColor}
+.ear-popover .ear-act.is-copied{
+  background:var(--accent-soft);color:var(--accent-deep);font-weight:800;
+}
+.xa-night .ear-popover .ear-act.is-copied{
+  background:var(--night-pill-bg,var(--accent-deep));color:var(--on-accent);
+}
+.ear-popover .ear-act.is-copied .ear-act-ico{color:var(--accent);transform:scale(1.12)}
+.xa-night .ear-popover .ear-act.is-copied .ear-act-ico{color:var(--on-accent)}
+.ear-popover-sep{height:1px;margin:2px 6px;background:var(--lab-border-soft);opacity:.7}
 
 /* 页边批注栏：无批注且未打开输入框时完全折叠不占宽度 */
 .margin-col{display:none;flex-direction:column;gap:10px}
@@ -257,14 +255,11 @@ export function wrapWithEdgeEar(cardHtml, idx, stageAttr = "", opts = {}) {
 
   const toolbar = `<span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
       ${triggerHtml}
-      <div class="smooth-fold is-pop ear-drawer-fold">
-        <div class="smooth-fold-in">
-          <div class="ear-drawer">
-            <button type="button" class="ear-act" data-ear-act="copy">${IC("clipboard")} 复制给 AI</button>
-            <button type="button" class="ear-act" data-ear-act="note">✎ 记页边批注</button>
-            <button type="button" class="ear-act" data-ear-act="star">☆ 标为疑难</button>
-          </div>
-        </div>
+      <div class="ear-popover" role="menu" aria-label="本块工具">
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico">${IC("clipboard")}</span><span class="ear-act-lbl">复制给 AI</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico">${IC("pen")}</span><span class="ear-act-lbl">记页边批注</span></button>
+        <div class="ear-popover-sep" role="separator"></div>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico">${IC("star")}</span><span class="ear-act-lbl">标为疑难</span></button>
       </div>`;
 
   const hostCls = quiet ? "ear-host is-quiet-host" : "ear-host";
@@ -372,17 +367,38 @@ export const EDGE_EAR_JS = `
   if(!allStore[LESSON_ID]) allStore[LESSON_ID]={};
   var lessonStore=allStore[LESSON_ID];
 
+  var activePopover=null;
+  function closeActivePopover(){
+    if(!activePopover) return;
+    activePopover.pop.classList.remove("is-open");
+    activePopover.ear.setAttribute("aria-expanded","false");
+    if(activePopover.unit) activePopover.unit.classList.remove("has-pop-open");
+    activePopover=null;
+  }
+  document.addEventListener("pointerdown",function(e){
+    if(!activePopover) return;
+    if(activePopover.pop.contains(e.target) || activePopover.ear.contains(e.target)) return;
+    closeActivePopover();
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape" && activePopover){
+      var refEar=activePopover.ear;
+      closeActivePopover();
+      try{refEar.focus();}catch(err){}
+    }
+  });
+
   document.querySelectorAll(".edge-unit").forEach(function(unit){
     var idx=unit.getAttribute("data-idx");
     var card=unit.querySelector(".ear-host");
     var ear=unit.querySelector(".ear-trigger");
-    var drawerFold=unit.querySelector(".ear-drawer-fold");
+    var popover=unit.querySelector(".ear-popover");
     var listEl=unit.querySelector(".m-note-list");
     var compFold=unit.querySelector(".m-composer-fold");
     var form=unit.querySelector(".m-composer");
     var ta=form && form.querySelector("textarea");
     var starBtn=unit.querySelector('[data-ear-act="star"]');
-    if(!card || !ear || !drawerFold) return;
+    if(!card || !ear || !popover) return;
 
     function getRec(){
       if(!lessonStore[idx]) lessonStore[idx]={starred:false,notes:[]};
@@ -408,7 +424,8 @@ export const EDGE_EAR_JS = `
       card.classList.toggle("is-starred",!!rec.starred);
       if(starBtn){
         starBtn.classList.toggle("is-on",!!rec.starred);
-        starBtn.textContent=rec.starred?"★ 已标疑难":"☆ 标为疑难";
+        var lbl=starBtn.querySelector(".ear-act-lbl");
+        if(lbl) lbl.textContent=rec.starred?"已标疑难":"标为疑难";
       }
       if(listEl){
         listEl.innerHTML="";
@@ -417,23 +434,45 @@ export const EDGE_EAR_JS = `
       syncMarginVisibility();
     }
 
-    ear.addEventListener("click",function(){
-      var open=drawerFold.classList.toggle("is-open");
-      ear.setAttribute("aria-expanded",open?"true":"false");
+    ear.addEventListener("click",function(e){
+      e.stopPropagation();
+      var wasOpen=popover.classList.contains("is-open");
+      closeActivePopover();
+      if(!wasOpen){
+        popover.classList.add("is-open");
+        ear.setAttribute("aria-expanded","true");
+        unit.classList.add("has-pop-open");
+        activePopover={pop:popover,ear:ear,unit:unit};
+      }
     });
 
     var copyBtn=unit.querySelector('[data-ear-act="copy"]');
     if(copyBtn){
+      var copyResetT=0;
+      var origIcoHtml=(copyBtn.querySelector(".ear-act-ico")||{}).innerHTML||"";
       copyBtn.addEventListener("click",function(){
         copyText(composeCopy(Number(idx)),"已复制本卡给 AI（含你的模板设置）");
-        drawerFold.classList.remove("is-open");
-        ear.setAttribute("aria-expanded","false");
+        copyBtn.classList.add("is-copied");
+        var ico=copyBtn.querySelector(".ear-act-ico");
+        var lbl=copyBtn.querySelector(".ear-act-lbl");
+        if(ico) ico.textContent="✓";
+        if(lbl) lbl.textContent="已复制";
+        clearTimeout(copyResetT);
+        copyResetT=setTimeout(function(){
+          if(activePopover && activePopover.pop===popover) closeActivePopover();
+          setTimeout(function(){
+            copyBtn.classList.remove("is-copied");
+            if(ico) ico.innerHTML=origIcoHtml;
+            if(lbl) lbl.textContent="复制给 AI";
+          },180);
+        },620);
       });
     }
 
     var noteBtn=unit.querySelector('[data-ear-act="note"]');
     if(noteBtn && compFold && ta){
       noteBtn.addEventListener("click",function(){
+        closeActivePopover();
         unit.classList.add("has-margin");
         compFold.classList.add("is-open");
         setTimeout(function(){ta.focus();},120);

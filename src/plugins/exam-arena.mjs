@@ -59,7 +59,7 @@ const EXAM_ARENA_CSS = `
 .arena-tabs button.is-on .arena-badge{background:rgba(255,255,255,.22);color:var(--on-accent);border-color:rgba(255,255,255,.55)}
 
 .arena-pane{display:none}
-.arena-pane.is-on{display:block;animation:lab-pop-in 260ms var(--ease-spring) both}
+.arena-pane.is-on{display:block;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 
 .ar-sec{
   background:var(--lab-surface);border:2px solid var(--line);border-radius:var(--r-lg);
@@ -499,19 +499,15 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
 (function(){
   var tabBar=document.getElementById("arena-tabs");
   function switchPane(paneId){
-    var run=function(){
-      tabBar.querySelectorAll("button").forEach(function(b){
-        var on=b.getAttribute("data-pane")===paneId;
-        b.classList.toggle("is-on",on);
-        b.setAttribute("aria-selected",on?"true":"false");
-        if(on && window.__labSyncSlider) window.__labSyncSlider(b);
-      });
-      document.querySelectorAll(".arena-pane").forEach(function(p){
-        p.classList.toggle("is-on",p.id===paneId);
-      });
-    };
-    if(window.__labMorph) window.__labMorph(run,{fallbackEl:document.getElementById(paneId)});
-    else run();
+    tabBar.querySelectorAll("button").forEach(function(b){
+      var on=b.getAttribute("data-pane")===paneId;
+      b.classList.toggle("is-on",on);
+      b.setAttribute("aria-selected",on?"true":"false");
+      if(on && window.__labSyncSlider) window.__labSyncSlider(b);
+    });
+    document.querySelectorAll(".arena-pane").forEach(function(p){
+      p.classList.toggle("is-on",p.id===paneId);
+    });
   }
   tabBar.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("button[data-pane]");

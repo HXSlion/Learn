@@ -259,3 +259,13 @@
   1. **统一动效原语**：全站动态切换收敛到 `motion.mjs` 的 4 个标准原语——`.smooth-fold`（折展）、`[data-slide-group]`（滑块）、`window.__labMorph(fn, opts)`（同页相似度转场 + 自动降级）、`window.__labSwap(el, fn)`（内容替换过渡）；全站同时开启原生跨页 `@view-transition { navigation: auto }`（`.site-bar` 跨页锁定不动，首页↔课程↔学案共享 `vt-ct-<id>` / `vt-cr-<id>` / `vt-sec-title` 实现标题与进度环连续形变），并在 `data-vt-radial="on"` / `data-vt-fade="on"` 期间临时解除 `.site-bar` 的 `view-transition-name` 以防割裂 850ms 昼夜柔雾幕布。
   2. **静态门禁（`verify-interaction.mjs` G1–G4）**：每次 `npm run verify` 自动拦截 `:hover` 改 `border-width/font-weight`（G1）、横滑胶囊轨上下留白 `< 5px`（G2）、`.X{display:none} + .X.is-on` 缺少 `animation/transition`（G3）、以及柔和令牌层与关键选择器缺失（G4）。
   3. **双内核 E2E 探针（`verify-e2e.mjs`）**：Chromium + WebKit 真浏览器自动实测目录悬停零抖动（`<= 0.15px`）、柔和令牌与 3 处新粗野防回归、横滑焦点环安全留白、以及插件预览与视图切换动画触发。
+
+### 10.19 克制才是 Apple 级动效：撤除异形 View Transitions、重构锚定轻浮菜单、按「状态变化」统一 4 档可打断语法
+- **复盘痛点（把手段误当目标）**：
+  1. `v0.6.3` 曾把宽高比差 5 倍的圆环卡（`.ex-dial-card`）与细进度条（`.dos-prog-row`）、46px 标题与 13.5px 面包屑强行同名做 `view-transition-name`，导致纯位图拉伸发糊；又把章节折叠、考场切 Tab、文件夹切换等局部操作裹进全屏 `startViewTransition`，平白冻结整页交互。
+  2. 卡片右上角「⋯」展开工具栏原用 `.smooth-fold` 向下推挤正文 50px，同时内容又从右边 `translateX(14px)` 横插进来，空间因果自相矛盾且互动卡内残留灰底托盘。
+  3. 首页切换课程时重写了 `#ex-dial.innerHTML`，导致 `.ex-ring-fg` 上写好的 `stroke-dashoffset` CSS 过渡从未真正执行；`__labSwap` 依赖 `void el.offsetWidth` 同步强制重排重启 CSS animation。
+- **防坑铁律（Apple 状态连续性准则）**：
+  1. **View Transitions 仅用于真正同构的元素**：全站跨页只保留「顶栏锁定 + 160–180ms 极轻淡切 + 唯一字号/结构同构的首页展台 H1 ↔ 课程页 H1（`vt-ct-<id>`）」；站内一切局部切换改用 **零重排、100% 可打断的 WAAPI `window.__labSwap`**（自动 `cancel()` 旧动画无缝接续）。
+  2. **轻量操作绝不推挤正文**：右上角「⋯ / 工具」统一升级为 macOS/Craft 锚定轻浮菜单（`.ear-popover`），实底轻纸面、统一 2px SVG 图标、以右上角为原点 200ms 轻缩放浮出，正文位移严格 `0.00px`，打开时给宿主 `.edge-unit.has-pop-open` 提升 `z-index: 45` 穿透相邻 `container-type: inline-size` 层叠上下文，支持全局互斥、点击空白/`Esc` 收起与原地 `✓ 已复制` 确认。
+  3. **全站统一 4 档节奏与单曲线家族**：`--ease-apple: cubic-bezier(.22,1,.36,1)` 配 `140ms`（微反馈/复制确认/柔和居中按压 `scale(.972)`）、`200ms`（浮层/内容切换/筛选）、`280ms`（折展/滑块/抽屉/弹窗）、`680–850ms`（昼夜柔雾幕布）；进度环与进度条原地复用 SVG/DOM 让 `stroke-dashoffset` 与 `width` 真正平滑流动。

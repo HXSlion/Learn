@@ -88,7 +88,7 @@ const COURSE_PAGE_CSS = `
 .ah-ring{position:relative;width:82px;height:82px}
 .ah-ring svg{width:82px;height:82px;transform:rotate(-90deg)}
 .ah-ring .r-bg{fill:none;stroke:var(--lab-border-soft);stroke-width:7}
-.ah-ring .r-fg{fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 520ms var(--ease-spring)}
+.ah-ring .r-fg{fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 320ms var(--ease-apple)}
 .ah-ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 17px ui-monospace,monospace;color:var(--ink)}
 .ah-gauge small{font:800 11.5px var(--sans);color:var(--ink2)}
 
@@ -104,7 +104,7 @@ const COURSE_PAGE_CSS = `
 .atlas-mode button.is-on{color:var(--on-accent)}
 
 .mode-pane{display:none}
-.mode-pane.is-on{display:block;animation:lab-pop-in 260ms var(--ease-spring) both}
+.mode-pane.is-on{display:block;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 
 /* ── 模式 1：纵向自适应 S 形知识星轨 ── */
 .vmap-shell{
@@ -257,7 +257,7 @@ const COURSE_PAGE_CSS = `
 .lg-t{font:800 15px var(--round);color:var(--ink)}
 .lg-r{display:flex;align-items:center;gap:10px;font:800 12px ui-monospace,monospace;color:var(--ink2)}
 .lg-mini-bar{width:64px;height:6px;border:1.5px solid var(--line);border-radius:999px;background:var(--lab-surface);overflow:hidden}
-.lg-mini-bar i{display:block;height:100%;background:var(--accent)}
+.lg-mini-bar i{display:block;height:100%;background:var(--accent);transition:width 280ms var(--ease-apple)}
 
 .l-row{display:grid;grid-template-columns:30px 58px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 18px;border-top:1px solid var(--line-hair);background:var(--lab-surface)}
 .l-row:hover{background:var(--primary-bg)}
@@ -287,7 +287,7 @@ const COURSE_PAGE_CSS = `
 .dist-top{display:flex;justify-content:space-between;gap:8px;font:700 12px var(--sans);color:var(--ink2)}
 .dist-top span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dist-bar{height:7px;border:1.5px solid var(--line);border-radius:999px;background:var(--lab-surface-2);overflow:hidden}
-.dist-bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.dist-bar i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width 280ms var(--ease-apple)}
 
 .r-pl-list{
   display:flex;flex-direction:column;gap:6px;
@@ -712,7 +712,7 @@ export function buildCoursePage({
           }).join(""))+
         '</div>'+
       '</div>'+
-      '<div class="ah-gauge" style="view-transition-name:vt-cr-'+vtCourseId+'">'+
+      '<div class="ah-gauge">'+
         '<div class="ah-ring">'+
           '<svg viewBox="0 0 82 82" aria-hidden="true">'+
             '<circle class="r-bg" cx="41" cy="41" r="34"></circle>'+
@@ -784,31 +784,28 @@ export function buildCoursePage({
     var mode=b.getAttribute("data-am");
     var isAtlasNow=document.getElementById("pane-atlas").classList.contains("is-on");
     if((mode==="atlas" && isAtlasNow) || (mode==="compact" && !isAtlasNow)) return;
-    var applyMode=function(){
-      document.querySelectorAll("#atlas-mode button").forEach(function(x){
-        var on=x===b;x.classList.toggle("is-on",on);x.setAttribute("aria-selected",on?"true":"false");
-      });
-      if(window.__labSyncSlider) window.__labSyncSlider(b);
-      document.getElementById("pane-atlas").classList.toggle("is-on",mode==="atlas");
-      document.getElementById("pane-ledger").classList.toggle("is-on",mode==="compact");
-      document.getElementById("atlas-mode-hint").textContent=mode==="atlas"
-        ? "✦ 纵向 S 弯图谱：点击章头可折叠已学章节"
-        : "☰ 极简清单：快速筛选、搜索与打勾记录进度";
-      if(mode==="atlas") renderVerticalMap(getDoneMap());
-    };
-    if(window.__labMorph) window.__labMorph(applyMode,{fallbackEl:document.getElementById(mode==="atlas"?"pane-atlas":"pane-ledger")});
-    else applyMode();
+    document.querySelectorAll("#atlas-mode button").forEach(function(x){
+      var on=x===b;x.classList.toggle("is-on",on);x.setAttribute("aria-selected",on?"true":"false");
+    });
+    if(window.__labSyncSlider) window.__labSyncSlider(b);
+    document.getElementById("pane-atlas").classList.toggle("is-on",mode==="atlas");
+    document.getElementById("pane-ledger").classList.toggle("is-on",mode==="compact");
+    document.getElementById("atlas-mode-hint").textContent=mode==="atlas"
+      ? "✦ 纵向 S 弯图谱：点击章头可折叠已学章节"
+      : "☰ 极简清单：快速筛选、搜索与打勾记录进度";
+    if(mode==="atlas") renderVerticalMap(getDoneMap());
   });
 
   document.getElementById("vmap-board").addEventListener("click",function(e){
     var fh=e.target.closest&&e.target.closest("[data-fold-ch]");
     if(fh){
       var chId=fh.getAttribute("data-fold-ch");
+      var boardEl=document.getElementById("vmap-board");
       var runFold=function(){
         collapsedChaps[chId]=!collapsedChaps[chId];
         renderVerticalMap(getDoneMap());
       };
-      if(window.__labMorph) window.__labMorph(runFold,{fallbackEl:document.getElementById("vmap-board")});
+      if(window.__labSwap) window.__labSwap(boardEl,runFold,{dy:3});
       else runFold();
       return;
     }
@@ -817,7 +814,7 @@ export function buildCoursePage({
       selectedNodeKey=n.getAttribute("data-nkey");
       renderVerticalMap(getDoneMap());
       var insp=document.getElementById("const-inspector");
-      if(insp && window.__labSwap) window.__labSwap(insp);
+      if(insp && window.__labSwap) window.__labSwap(insp,{dy:3});
     }
   });
   document.getElementById("vmap-jumps").addEventListener("click",function(e){
@@ -837,21 +834,16 @@ export function buildCoursePage({
     var dm=getDoneMap();
     var doneChaps=COURSE.chapters.filter(function(ch){return ch.sections.every(function(s){return !!dm[s.sec];});});
     var allFolded=doneChaps.length>0 && doneChaps.every(function(ch){return !!collapsedChaps[ch.id];});
+    var boardEl=document.getElementById("vmap-board");
     var runBatch=function(){
       if(allFolded){collapsedChaps={};}
       else{doneChaps.forEach(function(ch){collapsedChaps[ch.id]=true;});}
       renderVerticalMap(dm);
     };
-    if(window.__labMorph) window.__labMorph(runBatch,{fallbackEl:document.getElementById("vmap-board")});
+    if(window.__labSwap) window.__labSwap(boardEl,runBatch,{dy:3});
     else runBatch();
   });
   document.getElementById("const-inspector").addEventListener("click",function(e){
-    var goLink=e.target.closest&&e.target.closest("a.is-accent");
-    if(goLink){
-      var t=document.querySelector("#const-inspector .ci-title");
-      if(t) t.style.viewTransitionName="vt-sec-title";
-      return;
-    }
     var b=e.target.closest&&e.target.closest("#ci-toggle-done");
     if(b) toggleSectionDone(b.getAttribute("data-sec"),b);
   });
@@ -870,13 +862,6 @@ export function buildCoursePage({
     renderLedger(getDoneMap());
   });
   document.getElementById("ledger-groups").addEventListener("click",function(e){
-    var secA=e.target.closest&&e.target.closest("a.l-title, a.l-go");
-    if(secA){
-      var row=secA.closest(".l-row");
-      var t=row&&row.querySelector(".l-title");
-      if(t) t.style.viewTransitionName="vt-sec-title";
-      return;
-    }
     var b=e.target.closest&&e.target.closest("[data-toggle-sec]");
     if(b) toggleSectionDone(b.getAttribute("data-toggle-sec"),b);
   });

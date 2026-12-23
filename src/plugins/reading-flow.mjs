@@ -57,7 +57,7 @@ body.has-side-drawer.is-focus .app > main{grid-column:1}
   box-shadow:3px 6px 20px rgba(0,0,0,.1);
   cursor:pointer;pointer-events:none;
   transform:translate3d(-104%,0,0);opacity:0;
-  transition:transform 240ms var(--ease-fold),opacity 180ms var(--ease-out),color var(--dur-fast),border-color var(--dur-fast),background-color var(--dur-fast);
+  transition:transform var(--dur-swap,200ms) var(--ease-apple),opacity var(--dur-fast,160ms) var(--ease-out),color var(--dur-fast),border-color var(--dur-fast),background-color var(--dur-fast);
 }
 .side-edge-zone.is-peek .side-handle,
 .side-handle:focus-visible{
@@ -88,7 +88,7 @@ body.has-side-drawer .side{
   border:1.5px solid var(--lab-border-soft);border-radius:16px;
   box-shadow:0 14px 38px rgba(0,0,0,.14);
   transform:translate3d(calc(-100% - 28px),0,0);
-  transition:transform 300ms var(--ease-fold);
+  transition:transform var(--dur-fold,280ms) var(--ease-apple);
 }
 body.has-side-drawer.xa-night .side{box-shadow:0 16px 42px rgba(0,0,0,.44)}
 body.has-side-drawer.is-side-open .side{transform:translate3d(0,0,0)}

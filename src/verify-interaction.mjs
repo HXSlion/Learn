@@ -321,8 +321,16 @@ for (const mustSel of [".pl-pv-stage", ".a4-sheet:not(.is-exporting)", ".fig-seg
   if (!presetCss.includes(mustSel)) bad(`G4 style-presets.css 缺少关键柔和适配选择器: ${mustSel}`);
 }
 const motionSrc = fs.readFileSync(path.join(ROOT, "src/core/motion.mjs"), "utf8");
-if (!motionSrc.includes("@view-transition{navigation:auto}") || !motionSrc.includes("window.__labMorph")) {
-  bad("G4 motion.mjs 缺少原生 @view-transition 或 __labMorph 相似度转场原语");
+if (!motionSrc.includes("@view-transition{navigation:auto}") || !motionSrc.includes("--ease-apple") || !motionSrc.includes("el.animate(")) {
+  bad("G4 motion.mjs 缺少 Apple 统一曲线、@view-transition 或 WAAPI 可打断 __labSwap 原语");
+}
+const earSrcCheck = fs.readFileSync(path.join(ROOT, "src/plugins/edge-ear.mjs"), "utf8");
+if (!earSrcCheck.includes("ear-popover") || earSrcCheck.includes("ear-drawer-fold")) {
+  bad("G4 edge-ear.mjs 工具栏应使用零推挤 .ear-popover，不得回退为推挤式 .ear-drawer-fold");
+}
+const secSrcCheck = fs.readFileSync(path.join(ROOT, "src/pages/section-page.mjs"), "utf8");
+if (secSrcCheck.includes("view-transition-name:vt-")) {
+  bad("G4 section-page.mjs 不得对异形面包屑/H1 挂跨页拉伸 view-transition-name");
 }
 const setSrc = fs.readFileSync(path.join(ROOT, "src/pages/settings-page.mjs"), "utf8");
 if (!setSrc.includes("--st-b-line:")) {

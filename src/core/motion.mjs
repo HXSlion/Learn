@@ -8,17 +8,20 @@
    ============================================================ */
 
 export const MOTION_CSS = `
-/* ══ 1. 跨内核统一弹簧缓动与时长令牌（Chrome / Safari 1:1 合成层一致） ══ */
+/* ══ 1. Apple 级统一 4 档节奏与临界阻尼曲线家族（Chrome / Safari 1:1 合成层一致） ══ */
 :root{
+  --ease-apple:cubic-bezier(.22,1,.36,1);
   --ease-out:cubic-bezier(.22,1,.36,1);
   --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1.14,.36,1);
-  --ease-bounce:cubic-bezier(.18,1.26,.34,1);
-  --dur-fast:190ms;
-  --dur-mid:340ms;
-  --dur-fold:380ms;
-  --dur-spring:440ms;
-  --dur-slow:540ms;
+  --ease-spring:cubic-bezier(.2,1.06,.32,1);
+  --ease-bounce:cubic-bezier(.2,1.12,.32,1);
+  --dur-micro:140ms;
+  --dur-fast:160ms;
+  --dur-swap:200ms;
+  --dur-mid:240ms;
+  --dur-fold:280ms;
+  --dur-spring:300ms;
+  --dur-slow:420ms;
 }
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
@@ -26,11 +29,13 @@ html[data-motion="gentle"]{
   --ease-fold:cubic-bezier(.22,1,.36,1);
   --ease-spring:cubic-bezier(.22,1,.36,1);
   --ease-bounce:cubic-bezier(.22,1,.36,1);
-  --dur-fast:150ms;
-  --dur-mid:260ms;
-  --dur-fold:280ms;
-  --dur-spring:300ms;
-  --dur-slow:360ms;
+  --dur-micro:120ms;
+  --dur-fast:140ms;
+  --dur-swap:170ms;
+  --dur-mid:210ms;
+  --dur-fold:240ms;
+  --dur-spring:250ms;
+  --dur-slow:320ms;
 }
 html[data-reveal="off"] .m-reveal,
 html[data-motion="off"] .m-reveal{
@@ -65,11 +70,11 @@ html[data-motion="off"] .site-bar{view-transition-name:none!important}
   pointer-events:none;
 }
 ::view-transition-group(*){
-  animation-duration:360ms;
-  animation-timing-function:var(--ease-fold);
+  animation-duration:280ms;
+  animation-timing-function:var(--ease-apple);
 }
 html[data-motion="gentle"]::view-transition-group(*){
-  animation-duration:260ms;
+  animation-duration:220ms;
 }
 ::view-transition-group(site-bar){animation-duration:0ms}
 ::view-transition-old(site-bar),
@@ -80,12 +85,12 @@ html[data-motion="off"]::view-transition-new(*){
   animation:none!important;
 }
 ::view-transition-old(root){
-  animation:lab-vt-fade-out 180ms var(--ease-out) both;
+  animation:lab-vt-fade-out 160ms var(--ease-out) both;
   mix-blend-mode:normal;
   z-index:1;
 }
 ::view-transition-new(root){
-  animation:lab-vt-fade-in 240ms var(--ease-out) both;
+  animation:lab-vt-fade-in 180ms var(--ease-out) both;
   mix-blend-mode:normal;
   z-index:2;
 }
@@ -123,18 +128,21 @@ html.is-theme-snap *::after{
 @keyframes lab-vt-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes lab-vt-fade-in{from{opacity:0}to{opacity:1}}
 
-/* ══ 3. 全局触感压感与焦点环 ══ */
+/* ══ 3. 全局触感压感与焦点环（柔和出版居中轻缩，新粗野保留印刷按压位移） ══ */
 :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act,.anat-part,[data-press]){
-  transition:transform var(--dur-spring) var(--ease-spring),
+  transition:transform var(--dur-micro) var(--ease-apple),
              box-shadow var(--dur-fast) var(--ease-out),
              background-color var(--dur-fast) var(--ease-out),
              border-color var(--dur-fast) var(--ease-out),
              color var(--dur-fast) var(--ease-out);
   will-change:transform;
 }
-:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act,[data-press]):active{
-  transform:translate(1.5px,1.5px) scale(.975)!important;
+:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  transform:scale(.972)!important;
   transition-duration:90ms!important;
+}
+html[data-style="brutalist"] :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  transform:translate(1.5px,1.5px) scale(.98)!important;
 }
 :where(a,button,input,textarea,select,summary,[tabindex]):focus-visible{
   outline:2px solid var(--accent);
@@ -336,14 +344,14 @@ html.is-theme-snap *::after{
   82%{transform:translateX(2.5px)}
 }
 @keyframes lab-pop-in{
-  from{opacity:0;transform:translateY(8px) scale(.96)}
-  to{opacity:1;transform:translateY(0) scale(1)}
+  from{opacity:0;transform:translate3d(0,5px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
 }
 @keyframes lab-swap-in{
-  from{opacity:0;transform:translate3d(0,7px,0) scale(.992)}
-  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+  from{opacity:0;transform:translate3d(0,5px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
 }
-.lab-swap-in{animation:lab-swap-in 260ms var(--ease-fold) both}
+.lab-swap-in{animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 /* 8.1 零重影瀑布落纸编排（135ms 退场 / 135ms + 40ms 错峰入场，零时间重叠） */
 @keyframes lab-cas-out{
   from{opacity:1;filter:blur(0px);transform:translate3d(0,0,0)}
@@ -612,11 +620,32 @@ export const MOTION_JS = `
     });
   };
 
-  /* ── 2.5 统一相似度转场原语（__labMorph）与轻量切换原语（__labSwap） ── */
-  window.__labSwap=function(el, mutateFn, animCls){
+  /* ── 2.5 零重排、100% 可打断内容切换原语（WAAPI __labSwap）与同构转场原语（__labMorph） ── */
+  window.__labSwap=function(el, mutateFn, opts){
     if(typeof mutateFn==="function") mutateFn();
     if(!el || getMode()==="off" || prefersReduced()) return;
-    var cls=animCls||"lab-swap-in";
+    var dur=getMode()==="gentle"?160:200;
+    var dy=(opts && typeof opts==="object" && typeof opts.dy==="number")?opts.dy:5;
+    if(el._labSwapAnim){
+      try{el._labSwapAnim.cancel();}catch(e){}
+      el._labSwapAnim=null;
+    }
+    el.classList.add("lab-swap-in");
+    if(typeof el.animate==="function"){
+      try{
+        var anim=el.animate(
+          [{opacity:0,transform:"translate3d(0,"+dy+"px,0)"},{opacity:1,transform:"translate3d(0,0,0)"}],
+          {duration:dur,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"}
+        );
+        el._labSwapAnim=anim;
+        anim.onfinish=function(){
+          if(el._labSwapAnim===anim) el._labSwapAnim=null;
+          try{anim.cancel();}catch(e){}
+        };
+        return;
+      }catch(e){}
+    }
+    var cls=(typeof opts==="string" && opts)?opts:"lab-swap-in";
     el.classList.remove(cls);
     void el.offsetWidth;
     el.classList.add(cls);

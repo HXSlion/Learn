@@ -288,40 +288,36 @@ async function runEngineSuite(engineName) {
     await page.click('[data-mv-view="scroll"]');
     await page.waitForTimeout(120);
 
-    // 折页工具栏零裁切弹浮与闭合塌缩校验（覆盖闭态 0px、展开中段零腰斩、静息态完整、再次收起归零）
-    const earClosed0 = await page.evaluate(() => {
-      const f = document.querySelector(".ear-drawer-fold");
-      return !!f && f.getBoundingClientRect().height < 1 && getComputedStyle(f).visibility === "hidden";
+    // 锚定轻浮菜单（Anchored Popover）零推挤正文、全局互斥、原地复制确认与 Esc 关闭校验
+    const popRes = await page.evaluate(async () => {
+      const units = document.querySelectorAll(".edge-unit");
+      if (units.length < 2) return { ok: false, reason: "less than 2 units" };
+      const u0 = units[0], u1 = units[1];
+      const trig0 = u0.querySelector(".ear-trigger");
+      const pop0 = u0.querySelector(".ear-popover");
+      const trig1 = u1.querySelector(".ear-trigger");
+      const pop1 = u1.querySelector(".ear-popover");
+      if (!trig0 || !pop0 || !trig1 || !pop1) return { ok: false, reason: "missing popover nodes" };
+      const closed0 = getComputedStyle(pop0).visibility === "hidden" && parseFloat(getComputedStyle(pop0).opacity) < 0.05;
+      const hBefore = u0.getBoundingClientRect().height;
+      const u1TopBefore = u1.getBoundingClientRect().top;
+      trig0.click();
+      await new Promise((r) => setTimeout(r, 240));
+      const hAfter = u0.getBoundingClientRect().height;
+      const u1TopAfter = u1.getBoundingClientRect().top;
+      const zeroPush = Math.abs(hAfter - hBefore) < 0.5 && Math.abs(u1TopAfter - u1TopBefore) < 0.5;
+      const open0 = pop0.classList.contains("is-open") && getComputedStyle(pop0).visibility === "visible" && parseFloat(getComputedStyle(pop0).opacity) > 0.95 && pop0.getBoundingClientRect().height >= 90;
+      // 全局互斥：打开第 2 块菜单自动关闭第 1 块
+      trig1.click();
+      await new Promise((r) => setTimeout(r, 240));
+      const mutexOk = !pop0.classList.contains("is-open") && pop1.classList.contains("is-open");
+      // Esc 关闭
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await new Promise((r) => setTimeout(r, 240));
+      const escClosed = !pop1.classList.contains("is-open") && getComputedStyle(pop1).visibility === "hidden";
+      return { ok: closed0 && zeroPush && open0 && mutexOk && escClosed, closed0, zeroPush, open0, mutexOk, escClosed };
     });
-    await page.click(".ear-trigger");
-    await page.waitForTimeout(70);
-    const earMidOk = await page.evaluate(() => {
-      const fold = document.querySelector(".ear-drawer-fold.is-open");
-      const inner = fold && fold.querySelector(".smooth-fold-in");
-      const drawer = fold && fold.querySelector(".ear-drawer");
-      if (!inner || !drawer) return false;
-      const ov = getComputedStyle(inner).overflowY;
-      const rd = drawer.getBoundingClientRect();
-      return ov === "visible" && rd.height >= 36;
-    });
-    await page.waitForTimeout(420);
-    const earRestOk = await page.evaluate(() => {
-      const fold = document.querySelector(".ear-drawer-fold.is-open");
-      if (!fold) return false;
-      const inner = fold.querySelector(".smooth-fold-in");
-      const drawer = fold.querySelector(".ear-drawer");
-      if (!inner || !drawer) return false;
-      const ri = inner.getBoundingClientRect();
-      const rd = drawer.getBoundingClientRect();
-      return rd.bottom <= ri.bottom - 1 && rd.top >= ri.top && parseFloat(getComputedStyle(drawer).opacity) > 0.99;
-    });
-    await page.click(".ear-trigger");
-    await page.waitForTimeout(440);
-    const earReclosedOk = await page.evaluate(() => {
-      const f = document.querySelector(".ear-drawer-fold");
-      return !!f && !f.classList.contains("is-open") && f.getBoundingClientRect().height < 1 && getComputedStyle(f).visibility === "hidden";
-    });
-    check(engineName, earClosed0 && earMidOk && earRestOk && earReclosedOk, `折页工具栏零裁切弹浮校验失败: closed0=${earClosed0}, mid=${earMidOk}, rest=${earRestOk}, reclosed=${earReclosedOk}`);
+    check(engineName, popRes.ok, `锚定轻浮菜单零推挤/互斥/Esc 校验失败: ${JSON.stringify(popRes)}`);
 
     /* 2. 活几何图 §9.3 与插件 L3 开关联动 */
     await page.goto(`${baseUrl}/courses/math105/ch9/9.3/index.html`, { waitUntil: "load" });
@@ -997,15 +993,23 @@ async function runEngineSuite(engineName) {
       const rail = document.getElementById("band-pills");
       const cs = rail ? getComputedStyle(rail) : null;
       const padOk = !!(cs && parseFloat(cs.paddingTop) >= 5.5 && parseFloat(cs.paddingBottom) >= 6.5);
-      const hasVtNames = !!document.querySelector('[style*="view-transition-name:vt-ct-"]');
-      const hasMorphApi = typeof window.__labMorph === "function" && typeof window.__labSwap === "function";
+      const hasIsomorphicTitleVt = !!document.querySelector('h1.ex-title[style*="view-transition-name:vt-ct-"]');
+      const noStretchedDialVt = !document.querySelector('#ex-dial[style*="view-transition-name"]');
+      // 验证切课时 SVG 进度圆环原地复用 DOM（stroke-dashoffset 连续转动不重绘闪断）
+      const ringBefore = document.querySelector("#ex-dial .ex-ring-fg");
+      const pills = document.querySelectorAll("#ex-rail [data-cid]");
+      if (pills.length >= 2) pills[1].click();
+      const ringAfter = document.querySelector("#ex-dial .ex-ring-fg");
+      const ringReused = !!(ringBefore && ringBefore === ringAfter);
+      if (pills.length >= 1) pills[0].click();
+      const hasSwapApi = typeof window.__labSwap === "function";
       // 确认无动效模式关闭一切补间动画
       window.__labSetMotion("off");
       const offAttr = document.documentElement.getAttribute("data-motion") === "off";
       window.__labSetMotion("snappy");
-      return padOk && hasVtNames && hasMorphApi && offAttr;
+      return padOk && hasIsomorphicTitleVt && noStretchedDialVt && ringReused && hasSwapApi && offAttr;
     });
-    check(engineName, homeFocusAndMorphOk, "首页横滑焦点环安全留白、相似度转场命名或 __labMorph API 校验失败");
+    check(engineName, homeFocusAndMorphOk, "首页焦点环留白、同构标题转场、进度环原地复用或 __labSwap API 校验失败");
 
     check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);

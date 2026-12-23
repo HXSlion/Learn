@@ -171,7 +171,7 @@ const HOME_CSS = `
 .view-switch button.is-on{color:var(--on-accent)}
 
 .hf-view{display:none}
-.hf-view.is-on{display:block;animation:lab-pop-in 300ms var(--ease-spring) both}
+.hf-view.is-on{display:block;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 
 /* ── 视图 A：动态学科展台 ── */
 .stage-exhibit{position:relative;background:var(--bg)}
@@ -250,7 +250,7 @@ const HOME_CSS = `
 .ex-ring-wrap{position:relative;width:72px;height:72px;flex:0 0 auto}
 .ex-ring-wrap svg{width:72px;height:72px;transform:rotate(-90deg)}
 .ex-ring-bg{fill:none;stroke:var(--lab-border-soft);stroke-width:6}
-.ex-ring-fg{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 520ms var(--ease-spring)}
+.ex-ring-fg{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 320ms var(--ease-apple)}
 .ex-ring-val{position:absolute;inset:0;display:grid;place-items:center;font:800 15px/1 ui-monospace,monospace;color:var(--ink)}
 .ex-dial-meta small{display:block;font:800 10.5px ui-monospace,monospace;letter-spacing:.08em;color:var(--ink2);margin-bottom:3px}
 .ex-dial-meta b{display:block;font:800 15px/1.3 var(--round);color:var(--ink)}
@@ -408,9 +408,9 @@ const HOME_CSS = `
   from{opacity:0;transform:translateY(-10px) scale(.99)}
   to{opacity:1;transform:translateY(0) scale(1)}
 }
-.binder-anim-enter .folder-crumb{animation:binder-enter-crumb 320ms var(--ease-fold) both}
-.binder-anim-enter .dossier{animation:binder-enter-card 380ms var(--ease-fold) both;animation-delay:calc(var(--bi,0) * 45ms + 50ms)}
-.binder-anim-back .folder-box{animation:binder-back-grid 340ms var(--ease-fold) both;animation-delay:calc(var(--bi,0) * 35ms)}
+.binder-anim-enter .folder-crumb{animation:binder-enter-crumb var(--dur-swap,200ms) var(--ease-apple) both}
+.binder-anim-enter .dossier{animation:binder-enter-card 240ms var(--ease-apple) both;animation-delay:calc(var(--bi,0) * 32ms + 24ms)}
+.binder-anim-back .folder-box{animation:binder-back-grid 220ms var(--ease-apple) both;animation-delay:calc(var(--bi,0) * 26ms)}
 .folder-grid{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(286px,1fr));
   column-gap:22px;row-gap:38px;padding-top:22px;
@@ -674,34 +674,27 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     return list.find(function(c){return c.id===activeCourseId;}) || list[0];
   }
 
-  /* ── A ↔ C 视图切换（支持原生共享元素相似度转场） ── */
+  /* ── A ↔ C 视图切换（纯局部 100% 可打断轻量过渡，零整页冻结） ── */
   var sw=document.getElementById("view-switch");
-  function setView(v, save, useMorph){
-    var applyView=function(){
-      var activeBtn=null;
-      sw.querySelectorAll("button").forEach(function(b){
-        var on=b.getAttribute("data-view")===v;
-        b.classList.toggle("is-on",on);
-        b.setAttribute("aria-selected",on?"true":"false");
-        if(on) activeBtn=b;
+  function setView(v, save){
+    var activeBtn=null;
+    sw.querySelectorAll("button").forEach(function(b){
+      var on=b.getAttribute("data-view")===v;
+      b.classList.toggle("is-on",on);
+      b.setAttribute("aria-selected",on?"true":"false");
+      if(on) activeBtn=b;
+    });
+    if(activeBtn && window.__labSyncSlider) window.__labSyncSlider(activeBtn);
+    document.getElementById("view-a").classList.toggle("is-on",v==="a");
+    document.getElementById("view-c").classList.toggle("is-on",v==="c");
+    if(v==="a" && canvasCtrl) setTimeout(function(){canvasCtrl.redraw();},40);
+    if(v==="c"){
+      requestAnimationFrame(function(){
+        var cm=document.querySelector("#c-mode-seg button.is-on");
+        if(cm && window.__labSyncSlider) window.__labSyncSlider(cm);
       });
-      if(activeBtn && window.__labSyncSlider) window.__labSyncSlider(activeBtn);
-      document.getElementById("view-a").classList.toggle("is-on",v==="a");
-      document.getElementById("view-c").classList.toggle("is-on",v==="c");
-      if(v==="a" && canvasCtrl) setTimeout(function(){canvasCtrl.redraw();},40);
-      if(v==="c"){
-        requestAnimationFrame(function(){
-          var cm=document.querySelector("#c-mode-seg button.is-on");
-          if(cm && window.__labSyncSlider) window.__labSyncSlider(cm);
-        });
-      }
-      if(save){try{localStorage.setItem(VIEW_KEY,v);}catch(e){}}
-    };
-    if(useMorph && window.__labMorph){
-      window.__labMorph(applyView,{fallbackEl:document.getElementById(v==="a"?"view-a":"view-c")});
-    }else{
-      applyView();
     }
+    if(save){try{localStorage.setItem(VIEW_KEY,v);}catch(e){}}
   }
   sw.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("button[data-view]");
@@ -709,15 +702,13 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       var targetV=b.getAttribute("data-view");
       var curIsA=document.getElementById("view-a").classList.contains("is-on");
       if((targetV==="a" && curIsA) || (targetV==="c" && !curIsA)) return;
-      setView(targetV,true,true);
+      setView(targetV,true);
     }
   });
 
   function pulseSwap(el){
     if(!el) return;
-    el.classList.remove("lab-swap-in");
-    void el.offsetWidth;
-    el.classList.add("lab-swap-in");
+    if(window.__labSwap) window.__labSwap(el);
   }
 
   function renderExhibit(preserveBay, animateSwap){
@@ -767,23 +758,38 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var ringPct=prog.doneCount>0?prog.pct:Math.round(c.readyCount/Math.max(1,c.totalCount)*100);
     var offset=CIRC*(1-ringPct/100);
     var dialEl=document.getElementById("ex-dial");
-    dialEl.style.viewTransitionName="vt-cr-"+vtId;
-    dialEl.innerHTML=
-      '<div class="ex-ring-wrap">'+
-        '<svg viewBox="0 0 72 72" aria-hidden="true">'+
-          '<circle class="ex-ring-bg" cx="36" cy="36" r="29"></circle>'+
-          '<circle class="ex-ring-fg" cx="36" cy="36" r="29" stroke-dasharray="'+CIRC.toFixed(1)+'" stroke-dashoffset="'+offset.toFixed(1)+'"></circle>'+
-        '</svg>'+
-        '<div class="ex-ring-val">'+(prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount))+'</div>'+
-      '</div>'+
-      '<div class="ex-dial-meta">'+
-        '<small>'+(prog.doneCount>0?"MASTERY PROGRESS":"PUBLISHED LESSONS")+'</small>'+
-        '<b>'+(prog.doneCount>0?("已精读 "+prog.doneCount+" / "+c.totalCount+" 节"):("已上线 "+c.readyCount+" / "+c.totalCount+" 节"))+'</b>'+
-        '<span>共 '+c.chapterCount+' 大章 · 点击左侧进入</span>'+
-      '</div>';
+    var ringValTxt=prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount);
+    var metaSmall=prog.doneCount>0?"MASTERY PROGRESS":"PUBLISHED LESSONS";
+    var metaBold=prog.doneCount>0?("已精读 "+prog.doneCount+" / "+c.totalCount+" 节"):("已上线 "+c.readyCount+" / "+c.totalCount+" 节");
+    var metaSpan="共 "+c.chapterCount+" 大章 · 点击左侧进入";
+    var fgCircle=dialEl.querySelector(".ex-ring-fg");
+    if(!fgCircle){
+      dialEl.innerHTML=
+        '<div class="ex-ring-wrap">'+
+          '<svg viewBox="0 0 72 72" aria-hidden="true">'+
+            '<circle class="ex-ring-bg" cx="36" cy="36" r="29"></circle>'+
+            '<circle class="ex-ring-fg" cx="36" cy="36" r="29" stroke-dasharray="'+CIRC.toFixed(1)+'" stroke-dashoffset="'+offset.toFixed(1)+'"></circle>'+
+          '</svg>'+
+          '<div class="ex-ring-val">'+ringValTxt+'</div>'+
+        '</div>'+
+        '<div class="ex-dial-meta">'+
+          '<small>'+metaSmall+'</small>'+
+          '<b>'+metaBold+'</b>'+
+          '<span>'+metaSpan+'</span>'+
+        '</div>';
+    }else{
+      fgCircle.setAttribute("stroke-dashoffset",offset.toFixed(1));
+      var rv=dialEl.querySelector(".ex-ring-val"); if(rv) rv.textContent=ringValTxt;
+      var dm=dialEl.querySelector(".ex-dial-meta");
+      if(dm){
+        var sm=dm.querySelector("small"), bd=dm.querySelector("b"), sp=dm.querySelector("span");
+        if(sm) sm.textContent=metaSmall;
+        if(bd) bd.textContent=metaBold;
+        if(sp) sp.textContent=metaSpan;
+      }
+    }
     if(animateSwap && !scrubbing){
       pulseSwap(copyEl);
-      pulseSwap(dialEl);
     }
 
     var bandEl=document.getElementById("band-pills");
@@ -880,14 +886,13 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       var fld=folderOf(c);
       var prog=readCourseProgress(c);
       var barPct=prog.doneCount>0?prog.pct:Math.round(c.readyCount/Math.max(1,c.totalCount)*100);
-      var vtId=String(c.id||"").replace(/[^a-zA-Z0-9_-]/g,"-");
       return '<a class="dossier" data-cid="'+c.id+'" href="'+c.courseHref+'" data-tab="'+c.idx+' · '+c.code+' · '+fld.name+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
         '<div class="dos-top">'+
-          '<div><div class="dos-en">'+c.en+'</div><h3 class="dos-name" style="view-transition-name:vt-ct-'+vtId+'">'+c.name+'</h3></div>'+
+          '<div><div class="dos-en">'+c.en+'</div><h3 class="dos-name">'+c.name+'</h3></div>'+
           '<div class="dos-motif">'+c.svgMotif+'</div>'+
         '</div>'+
         '<div class="dos-last">上次：<b>'+prog.lastSec+'</b></div>'+
-        '<div class="dos-prog-row" style="view-transition-name:vt-cr-'+vtId+'"><div class="dos-bar"><i style="width:'+barPct+'%"></i></div><span class="dos-pct">'+(prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount))+'</span></div>'+
+        '<div class="dos-prog-row"><div class="dos-bar"><i style="width:'+barPct+'%"></i></div><span class="dos-pct">'+(prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount))+'</span></div>'+
         '<div class="dos-foot"><small>'+c.readyCount+' / '+c.totalCount+' 节 · '+c.chapterCount+' 章</small><span>进入课程主页 →</span></div>'+
       '</a>';
     }).join("")+'</div>';
@@ -1050,35 +1055,18 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     if(!b) return;
     var nextMode=b.getAttribute("data-cm");
     if(nextMode===cMode && !openFolderId) return;
-    var run=function(){
-      cMode=nextMode;
-      openFolderId=null;
-      document.querySelectorAll("#c-mode-seg button").forEach(function(x){x.classList.toggle("is-on",x===b);});
-      if(window.__labSyncSlider) window.__labSyncSlider(b);
-      renderBinderStage(cMode==="flat"?"enter":"back");
-    };
-    if(window.__labMorph) window.__labMorph(run);
-    else run();
+    cMode=nextMode;
+    openFolderId=null;
+    document.querySelectorAll("#c-mode-seg button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+    if(window.__labSyncSlider) window.__labSyncSlider(b);
+    renderBinderStage(cMode==="flat"?"enter":"back");
   });
   document.getElementById("btn-new-folder-c").addEventListener("click",openNewFolderModal);
   document.getElementById("binder-stage").addEventListener("click",function(e){
     if(e.target.closest && e.target.closest("#btn-new-folder-box")){openNewFolderModal();return;}
     if(e.target.closest && e.target.closest("#btn-back-folders")){
-      var closingId=openFolderId;
-      var srcHd=document.querySelector("#binder-stage .fc-title");
-      var runBack=function(){openFolderId=null;renderBinderStage("back");};
-      if(window.__labMorph){
-        window.__labMorph(runBack,{
-          beforeSnapshot:function(){if(srcHd) srcHd.style.viewTransitionName="vt-fld-hd";},
-          afterDom:function(){
-            var dst=closingId&&document.querySelector('[data-open-folder="'+closingId+'"] h3');
-            if(dst) dst.style.viewTransitionName="vt-fld-hd";
-          },
-          cleanup:function(){
-            document.querySelectorAll("#binder-stage [style*='vt-fld-hd']").forEach(function(n){n.style.viewTransitionName="";});
-          }
-        });
-      }else runBack();
+      openFolderId=null;
+      renderBinderStage("back");
       return;
     }
     var del=e.target.closest&&e.target.closest("[data-del-folder]");
@@ -1094,21 +1082,8 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     }
     var fb=e.target.closest&&e.target.closest("[data-open-folder]");
     if(fb){
-      var fid=fb.getAttribute("data-open-folder");
-      var srcTitle=fb.querySelector("h3");
-      var runOpen=function(){openFolderId=fid;renderBinderStage("enter");};
-      if(window.__labMorph){
-        window.__labMorph(runOpen,{
-          beforeSnapshot:function(){if(srcTitle) srcTitle.style.viewTransitionName="vt-fld-hd";},
-          afterDom:function(){
-            var dst=document.querySelector("#binder-stage .fc-title");
-            if(dst) dst.style.viewTransitionName="vt-fld-hd";
-          },
-          cleanup:function(){
-            document.querySelectorAll("#binder-stage [style*='vt-fld-hd']").forEach(function(n){n.style.viewTransitionName="";});
-          }
-        });
-      }else runOpen();
+      openFolderId=fb.getAttribute("data-open-folder");
+      renderBinderStage("enter");
     }
   });
 

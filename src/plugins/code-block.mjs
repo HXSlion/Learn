@@ -154,8 +154,11 @@ export const CODE_BLOCK_CSS = `
   border:1.5px solid var(--line);border-radius:8px;background:var(--lab-surface-2);
   color:var(--ink);font:800 11.5px/1.1 var(--sans);cursor:pointer;
   -webkit-user-select:none;user-select:none;
+  transition:background-color var(--dur-micro,140ms) var(--ease-out),color var(--dur-micro,140ms) var(--ease-out),border-color var(--dur-micro,140ms) var(--ease-out),transform var(--dur-micro,140ms) var(--ease-apple);
 }
 .cb-copy:hover{background:var(--primary-bg)}
+.cb-copy.is-copied{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
+.xa-night .cb-copy.is-copied{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
 
 .cb-pane{display:none}
 .cb-pane.is-on{display:block;animation:lab-swap-in 220ms var(--ease-fold) both}
@@ -252,12 +255,20 @@ export const CODE_BLOCK_JS = `
     }
     var cp=card.querySelector("[data-cb-copy]");
     if(cp){
+      var origHtml=cp.innerHTML, cpTimer=0;
       cp.addEventListener("click",function(){
         var active=card.querySelector("[data-cb-pane].is-on");
         var raw=active?active.getAttribute("data-raw"):"";
         if(navigator.clipboard && navigator.clipboard.writeText){
           navigator.clipboard.writeText(raw).catch(function(){});
         }
+        cp.classList.add("is-copied");
+        cp.textContent="✓ 已复制";
+        clearTimeout(cpTimer);
+        cpTimer=setTimeout(function(){
+          cp.classList.remove("is-copied");
+          cp.innerHTML=origHtml;
+        },1300);
         if(window.__learnToast) window.__learnToast("已复制代码片段");
       });
     }

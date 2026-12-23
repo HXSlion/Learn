@@ -242,7 +242,7 @@ for (const tok of ["__labLockScroll", "__labOpenDialog", "__labCloseDialog", "la
 }
 const earSrc = fs.readFileSync(path.join(ROOT, "src/plugins/edge-ear.mjs"), "utf8");
 const setSrc = fs.readFileSync(path.join(ROOT, "src/pages/settings-page.mjs"), "utf8");
-assert(earSrc.includes("smooth-fold is-pop ear-drawer-fold") && earSrc.includes("smooth-fold is-pop m-composer-fold"), "edge-ear.mjs 紧凑面板必须使用 .smooth-fold.is-pop 防弹出裁切");
+assert(earSrc.includes('class="ear-popover"') && !earSrc.includes("ear-drawer-fold") && earSrc.includes("smooth-fold is-pop m-composer-fold"), "edge-ear.mjs 工具栏必须使用零推挤锚定 .ear-popover，页边批注输入框使用 .smooth-fold.is-pop");
 assert(setSrc.includes('class="smooth-fold is-pop" id="ms-fold"'), "settings-page.mjs 动效预览工具栏必须与主站一致使用 .smooth-fold.is-pop");
 assert(mvSrc.includes("smooth-fold is-pop fc-ans-fold"), "multiview-print.mjs 闪卡答案区必须使用 .smooth-fold.is-pop");
 assert(!scratchSrc.includes("is-pop scratch-fold"), "scratchpad.mjs 高画板不得启用 is-pop，防止展开瞬时压住下方正文");
