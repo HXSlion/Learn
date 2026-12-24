@@ -228,17 +228,18 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, scrollCheck.ok, "航图跳转未按距离自适应柔和曲线滚动");
 
-    // 昼夜连点重入安全
+    // 昼夜连点重入安全（含 WebKit 60ms 内连点：必须回到初始白昼态且零残留 is-theme-snap）
     const themeOk = await page.evaluate(async () => {
       const btn = document.querySelector("[data-lab-theme],[data-theme-toggle]");
       if (!btn) return false;
+      const wasNight = document.body.classList.contains("xa-night");
       btn.click();
       await new Promise((r) => setTimeout(r, 60));
       btn.click();
       await new Promise((r) => setTimeout(r, 950));
-      return !document.documentElement.classList.contains("is-theme-snap");
+      return !document.documentElement.classList.contains("is-theme-snap") && document.body.classList.contains("xa-night") === wasNight;
     });
-    check(engineName, themeOk, "昼夜连点重入后残留 is-theme-snap 锁");
+    check(engineName, themeOk, "昼夜连点重入后状态未还原或残留 is-theme-snap 锁");
 
     // 全站 65 节学案统一收起目录为悬浮抽屉（含老版 MATH 105 §9.5）：核验默认不占左轨、开关抽屉零水平抖动
     const drawerUnifiedOk = await page.evaluate(async () => {
@@ -339,6 +340,12 @@ async function runEngineSuite(engineName) {
       if (document.fonts && document.fonts.ready) {
         await document.fonts.ready.catch(() => {});
       }
+      // 等待首屏 #mv-scroll 的 260ms lab-pop-in 入场动画彻底落位，避免误把入场位移算成 starShift
+      const mvScroll = document.getElementById("mv-scroll");
+      if (mvScroll && mvScroll.getAnimations) {
+        await Promise.all(mvScroll.getAnimations().map((a) => a.finished.catch(() => {})));
+      }
+      await new Promise((r) => setTimeout(r, 300));
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const overlaps = [];
       document.querySelectorAll(".ear-host").forEach((host, hi) => {
@@ -372,6 +379,8 @@ async function runEngineSuite(engineName) {
       let cardHDelta = 999;
       let h2AbsDelta = 999;
       let noteWidthDelta = 999;
+      let noteSmoothOk = false;
+      let noteDiag = null;
       if (dgUnit && h2El) {
         dgUnit.querySelector(".ear-trigger").click();
         dgUnit.querySelector('[data-ear-act="star"]').click();
@@ -382,7 +391,7 @@ async function runEngineSuite(engineName) {
         starShift = Math.max(h2RelDelta, cardHDelta, h2AbsDelta);
         // 清理标星
         dgUnit.querySelector('[data-ear-act="star"]').click();
-        // 记批注零挤压 + 视口外平滑滚动（禁止原生 focus 0ms 瞬移）
+        // 记批注零挤压 + 视口外平滑滚动（禁止原生 focus 0ms 瞬移，兼容慢速 WebKit rAF 收尾）
         const unitRect = dgUnit.getBoundingClientRect();
         const targetScrollY = Math.max(0, window.scrollY + unitRect.bottom - window.innerHeight - 180);
         window.scrollTo(0, targetScrollY);
@@ -391,14 +400,31 @@ async function runEngineSuite(engineName) {
         dgUnit.querySelector('[data-ear-act="note"]').click();
         await new Promise((r) => setTimeout(r, 20));
         const syMid = window.scrollY;
-        await new Promise((r) => setTimeout(r, 480));
+        const dockEl = dgUnit.querySelector("[data-m-dock]");
+        const settleEnd = performance.now() + 1200;
+        let lastY = window.scrollY;
+        let stableTicks = 0;
+        while (performance.now() < settleEnd) {
+          await new Promise((r) => setTimeout(r, 40));
+          const curY = window.scrollY;
+          const dr = dockEl.getBoundingClientRect();
+          if (Math.abs(curY - lastY) < 0.5 && dr.bottom <= window.innerHeight + 2) {
+            stableTicks++;
+            if (stableTicks >= 2) break;
+          } else {
+            stableTicks = 0;
+          }
+          lastY = curY;
+        }
         const syEnd = window.scrollY;
-        const dockRect = dgUnit.querySelector("[data-m-dock]").getBoundingClientRect();
-        const noteSmoothOk = (syEnd > sy0 + 20) ? (syMid < syEnd - 10 && dockRect.bottom <= window.innerHeight + 2) : (dockRect.bottom <= window.innerHeight + 2);
+        const dockRect = dockEl.getBoundingClientRect();
+        noteSmoothOk = (syEnd > sy0 + 20)
+          ? (syMid < syEnd - 10 && dockRect.bottom <= window.innerHeight + 2)
+          : (dockRect.bottom <= window.innerHeight + 2);
+        noteDiag = { sy0: Math.round(sy0), syMid: Math.round(syMid), syEnd: Math.round(syEnd), dockBot: Math.round(dockRect.bottom), vh: window.innerHeight };
         noteWidthDelta = Math.abs(dgCard.getBoundingClientRect().width - wBefore);
         const cancelBtn = dgUnit.querySelector(".m-cancel");
         if (cancelBtn) cancelBtn.click();
-        if (!noteSmoothOk) noteWidthDelta = 999;
       }
 
       // 放大弹窗：0 滚动条、切节点上下沿零跳动、拖拽平移有效、滚轮/+ 缩放有效
@@ -444,12 +470,14 @@ async function runEngineSuite(engineName) {
       }
 
       return {
-        ok: overlaps.length === 0 && starShift < 0.5 && noteWidthDelta < 0.5 && modalTopShift < 0.5 && modalBotShift < 0.5 && modalOverflowX <= 1 && modalPanMoved && modalZoomChanged,
+        ok: overlaps.length === 0 && starShift < 0.5 && noteSmoothOk && noteWidthDelta < 0.5 && modalTopShift < 0.5 && modalBotShift < 0.5 && modalOverflowX <= 1 && modalPanMoved && modalZoomChanged,
         overlaps,
         starShift,
         h2RelDelta,
         cardHDelta,
         h2AbsDelta,
+        noteSmoothOk,
+        noteDiag,
         noteWidthDelta,
         modalTopShift,
         modalBotShift,

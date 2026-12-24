@@ -120,8 +120,10 @@ ${STORE_RUNTIME_JS}
   var vtAttr="";
   var vtWatch=0;
   var vtGen=0;
+  var pendingMode=null;
   function clearActiveVt(){
     if(vtWatch){clearTimeout(vtWatch);vtWatch=0;}
+    pendingMode=null;
     if(!activeVt) return false;
     var vt=activeVt;
     activeVt=null;
@@ -166,9 +168,11 @@ ${STORE_RUNTIME_JS}
     }
     var myGen=++vtGen;
     var applied=false;
+    pendingMode=isNight?"night":"day";
     var apply=function(){
       if(applied || myGen!==vtGen) return;
       applied=true;
+      pendingMode=null;
       if(vtWatch){clearTimeout(vtWatch);vtWatch=0;}
       root.classList.add("is-theme-snap");
       document.body.setAttribute("data-palette",pal.id);
@@ -250,7 +254,7 @@ ${STORE_RUNTIME_JS}
   };
 
   function toggleDayNight(triggerBtn, ev){
-    var isNight=getMode()==="night";
+    var isNight=(pendingMode!==null ? pendingMode==="night" : getMode()==="night");
     var nextId=isNight?getDayPal():getNightPal();
     window.__learnSetPalette(nextId,triggerBtn,ev,{keepBinding:true});
   }
