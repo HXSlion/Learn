@@ -5408,6 +5408,7 @@ function createLivingMathCanvas(canvas, getState){
       examsByAfter[k].push(exItem);
     });
     function examMetaLine(exItem){
+      if(exItem.hasGraded && exItem.hasCoding) return "考点墙 · "+exItem.sprintSec+" 秒判型 · "+exItem.codingCount+" 写码 + "+exItem.gradedCount+" 盲测";
       if(exItem.hasGraded) return "公式墙 · "+exItem.sprintSec+" 秒判型 · L1–L3 分级盲测 ("+exItem.gradedCount+" 题)";
       if(exItem.hasCoding) return "考点墙 · "+exItem.sprintSec+" 秒判型 · 站内写码 ("+exItem.codingCount+" 题)";
       return "高频公式墙 · 易混拆雷 · "+exItem.sprintSec+" 秒判型";
@@ -5649,7 +5650,9 @@ function createLivingMathCanvas(canvas, getState){
       if(ledgerFilter==="all" || ledgerFilter==="exam"){
         (examsByAfter[ch.id]||[]).forEach(function(exItem){
           if(q && (exItem.shortTitle+" "+exItem.title+" 考前冲刺 期中 期末").toLowerCase().indexOf(q)<0) return;
-          var metaTxt=exItem.hasGraded
+          var metaTxt=(exItem.hasGraded && exItem.hasCoding)
+            ? ("考点墙 · "+exItem.sprintSec+"s 判型 · "+exItem.codingCount+" 写码 + "+exItem.gradedCount+" 盲测")
+            : exItem.hasGraded
             ? ("公式墙 · "+exItem.sprintSec+"s 判型 · "+exItem.gradedCount+" 题分级盲测")
             : (exItem.hasCoding ? ("考点墙 · "+exItem.sprintSec+"s 判型 · "+exItem.codingCount+" 题写码") : ("高频公式墙 · "+exItem.sprintSec+"s 判型"));
           parts.push('<a class="l-exam-row" href="'+exItem.file+'">'+

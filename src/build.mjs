@@ -548,6 +548,10 @@ for (const course of courses) {
     (examData.graded || []).forEach((gp, gi) => {
       const gid = gp.id || `grd-${gi + 1}`;
       const secNum = String(gp.sec || "").replace(/^§/, "").trim() || examId;
+      const safeCode = gp.code ? String(gp.code).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : "";
+      const codeHtml = safeCode
+        ? `<pre style="margin:8px 0 0;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--lab-surface-2);font:600 12.5px/1.6 ui-monospace,monospace;overflow-x:auto">${safeCode}</pre>`
+        : "";
       practiceBank.push({
         key: `${course.id}/exam-${examId}::${gid}`,
         courseId: course.id,
@@ -561,7 +565,7 @@ for (const course of courses) {
         kind: "problem",
         href: `courses/${course.id}/${outName}#p-graded`,
         qPlain: cleanSnippet(`[${gp.level || "L1"}] ${gp.title || ""}：${gp.stem || ""}`, 100),
-        qHtml: `<div><b>【${gp.level || "L1"} 盲测实战】${math.hrich(gp.title || "")}</b></div><div style="margin-top:6px">${math.rich(gp.stem || "")}</div>`,
+        qHtml: `<div><b>【${gp.level || "L1"} 盲测实战】${math.hrich(gp.title || "")}</b></div><div style="margin-top:6px">${math.rich(gp.stem || "")}</div>${codeHtml}`,
         aHtml: `<div><b>完整解析：</b>${math.rich(gp.ans || "")}</div>${gp.pit ? `<div style="margin-top:6px;color:var(--xa-mark)"><b>防坑叮嘱：</b>${math.rich(gp.pit)}</div>` : ""}`,
       });
     });
@@ -583,7 +587,7 @@ for (const course of courses) {
   for (const exMeta of examsList) {
     searchIndex.push({
       t: `${course.title} · ${exMeta.shortTitle}`,
-      sub: `${courseCode} ${exMeta.hasGraded ? "L1–L3 分级盲测与考前冲刺" : exMeta.hasCoding ? "站内写码与判型冲刺" : "限时判型与考前自检"}`,
+      sub: `${courseCode} ${exMeta.hasGraded && exMeta.hasCoding ? "站内写码、L1–L3 分级盲测与考前冲刺" : exMeta.hasGraded ? "L1–L3 分级盲测与考前冲刺" : exMeta.hasCoding ? "站内写码与判型冲刺" : "限时判型与考前自检"}`,
       kw: "考前 冲刺 判型 错题 决策树 分级 盲测 L1 L2 L3 期末 期中",
       c: courseCode,
       k: "备考",

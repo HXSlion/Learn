@@ -296,6 +296,9 @@ const REVIEW_CSS = `
   background:#f7f7f7;font:700 11.5px/1.5 var(--sans);color:#111;
 }
 .rv-a4-card .a4-a{margin-top:6px;padding-top:5px;border-top:1px dashed #bbb;color:#222}
+.rv-a4-sheet pre{background:#F5F2EC!important;color:#1A1714!important;border-color:#CFC9BD!important}
+.rv-a4-sheet code{background:#EFECE4!important;color:#1A1714!important;border-color:#CFC9BD!important}
+.rv-a4-sheet pre code{background:transparent!important;border:0!important;padding:0!important}
 
 /* ── 4. 术语与定理快闪（独立记忆轨 FSRS） ── */
 .mem-stage{

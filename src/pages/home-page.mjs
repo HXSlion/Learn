@@ -66,7 +66,9 @@ function buildCourseModel(courses, flat, examByCourse) {
     const rawEx = examByCourse.get(c.id);
     const exObj = typeof rawEx === "string" ? { href: rawEx, shortTitle: "考前冲刺", title: "考前冲刺" } : (rawEx || null);
     const examSub = exObj
-      ? (exObj.hasGraded
+      ? (exObj.hasGraded && exObj.hasCoding
+          ? `高频坑拆雷 · ${exObj.sprintSec || 10} 秒判型 · ${exObj.codingCount} 写码 + ${exObj.gradedCount} 盲测`
+          : exObj.hasGraded
           ? `公式拆雷 · ${exObj.sprintSec || 5} 秒判型 · L1–L3 分级盲测 (${exObj.gradedCount} 题)`
           : exObj.hasCoding
           ? `高频坑拆雷 · ${exObj.sprintSec || 10} 秒判型 · 站内写码 (${exObj.codingCount} 题)`

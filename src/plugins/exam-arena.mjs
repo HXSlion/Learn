@@ -312,6 +312,10 @@ const EXAM_ARENA_CSS = `
 .grd-sol-body .fxblock{margin:9px 0}
 .grd-stem p{margin:0 0 8px}
 .grd-stem p:last-child{margin-bottom:0}
+.grd-code{margin:10px 0 6px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--lab-surface);overflow-x:auto}
+.code-walk{margin-top:10px;padding-top:9px;border-top:1px dashed var(--lab-border-soft);font-size:13.5px;line-height:1.8;color:var(--ink)}
+.code-walk p{margin:0 0 8px}
+.code-walk p:last-child{margin-bottom:0}
 
 @media (max-width:860px){
   .buster-grid,.dt-wrap,.sprint-choices{grid-template-columns:minmax(0,1fr)}
@@ -393,23 +397,30 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     sec: g.sec || "",
     skill: g.skill || g.title || "",
     stem: g.stem || "",
+    code: g.code || "",
+    lang: g.lang || "java",
     hint1: g.hint1 || "",
     hint2: g.hint2 || "",
     ans: g.ans || "",
     pit: g.pit || "",
   }));
   const lvlLabel = { L1: "L1 基础套路", L2: "L2 综合变形", L3: "L3 综合拔高" };
+  const h1Label = hasCoding ? "定位考点" : "模型判型";
+  const h2Label = hasCoding ? "追踪与拆解起手" : "列式起手";
+  const grdPh = hasCoding
+    ? "先写代码追踪步骤、输出预测或设计要点（自动本地暂存），卡壳再逐阶点提示…"
+    : "先写模型判型与列式起手（自动本地暂存），卡壳再逐阶点提示…";
   const gradedHtml = gradedMeta
     .map(
       (g, idx) => `<article class="grd-card" data-gcard="${esc(g.id)}" data-glevel="${esc(g.level)}">
         <div class="grd-card-hd">
           <div class="grd-meta">
             <span class="grd-lvl is-${esc(g.level)}">${esc(lvlLabel[g.level] || g.level)}</span>
-            <h3>${idx + 1}. ${esc(g.title)}</h3>
+            <h3>${idx + 1}. ${hrich(g.title)}</h3>
           </div>
           ${g.sec ? `<span class="wall-sec grd-sec-tag">${esc(g.sec)}</span>` : ""}
         </div>
-        <div class="grd-stem">${paras(rich(g.stem))}</div>
+        <div class="grd-stem">${paras(rich(g.stem))}${g.code ? `<div class="grd-code"><pre class="ea-code-pre"><code>${renderCodeLines(g.code, g.lang)}</code></pre></div>` : ""}</div>
         <div class="grd-work-hd">
           <div class="grd-work-sw" data-slide-group data-slide-clip data-gwork="${esc(g.id)}" role="group" aria-label="切换作答区">
             <button type="button" class="is-on" data-press data-wmode="text">文字草稿</button>
@@ -421,21 +432,21 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
             <button type="button" class="code-st-btn" data-press data-gid="${esc(g.id)}" data-ggrade="ok">✓ 独立做通</button>
           </div>
         </div>
-        <textarea class="grd-ta" data-gta="${esc(g.id)}" placeholder="先写模型判型与列式起手（自动本地暂存），卡壳再逐阶点提示…"></textarea>
+        <textarea class="grd-ta" data-gta="${esc(g.id)}" placeholder="${esc(grdPh)}"></textarea>
         <div class="grd-scratch-host" data-gpad="${esc(g.id)}"></div>
         <div class="grd-hint-bar">
-          ${g.hint1 ? `<button type="button" class="grd-hint-btn" data-press data-gfold-btn="${esc(g.id)}:h1">提示 1：模型判型</button>` : ""}
-          ${g.hint2 ? `<button type="button" class="grd-hint-btn" data-press data-gfold-btn="${esc(g.id)}:h2">提示 2：列式起手</button>` : ""}
+          ${g.hint1 ? `<button type="button" class="grd-hint-btn" data-press data-gfold-btn="${esc(g.id)}:h1">提示 1：${h1Label}</button>` : ""}
+          ${g.hint2 ? `<button type="button" class="grd-hint-btn" data-press data-gfold-btn="${esc(g.id)}:h2">提示 2：${h2Label}</button>` : ""}
           <button type="button" class="grd-hint-btn" data-press data-gfold-btn="${esc(g.id)}:sol">核对完整解</button>
         </div>
         ${
           g.hint1
-            ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h1"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 1 · 模型判型：</b>${rich(g.hint1)}</div></div></div>`
+            ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h1"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 1 · ${h1Label}：</b>${rich(g.hint1)}</div></div></div>`
             : ""
         }
         ${
           g.hint2
-            ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h2"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 2 · 列式起手：</b>${rich(g.hint2)}</div></div></div>`
+            ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h2"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 2 · ${h2Label}：</b>${rich(g.hint2)}</div></div></div>`
             : ""
         }
         <div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:sol"><div class="smooth-fold-in"><div class="grd-fold-box is-sol"><div class="grd-fold-lbl">完整分步解析</div><div class="grd-sol-body">${paras(rich(g.ans))}</div>${g.pit ? `<div style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--lab-border-soft);color:var(--xa-mark)"><b>防坑叮嘱：</b>${rich(g.pit)}</div>` : ""}</div></div></div>
@@ -448,18 +459,20 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     sec: c.sec || examData.id || "",
     prompt: c.prompt || "",
     starter: c.starter || "",
+    hint: c.hint || "",
     rubric: Array.isArray(c.rubric) ? c.rubric : [],
     solution: c.solution || "",
+    walkthrough: c.walkthrough || "",
     complexity: c.complexity || "",
   }));
   const codingHtml = codingMeta
     .map(
       (c, idx) => `<article class="code-prob" data-cprob="${esc(c.id)}">
         <div class="code-prob-hd">
-          <h3>${idx + 1}. ${esc(c.title)}</h3>
+          <h3>${idx + 1}. ${hrich(c.title)}</h3>
           <span class="wall-sec">${esc(c.sec)}</span>
         </div>
-        <div style="font-size:14px;line-height:1.8;color:var(--ink)">${rich(c.prompt)}</div>
+        <div style="font-size:14px;line-height:1.8;color:var(--ink)">${paras(rich(c.prompt))}</div>
         ${
           c.rubric.length
             ? `<div class="code-rubric">${c.rubric.map((r) => `<span class="code-rchip">评分点：${esc(r)}</span>`).join("")}</div>`
@@ -468,6 +481,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
         <textarea class="code-ed" data-ced="${esc(c.id)}" spellcheck="false" aria-label="${esc(c.title)} 代码编辑框">${esc(c.starter)}</textarea>
         <div class="code-acts">
           <button type="button" class="lab-btn is-accent" data-c-judge="${esc(c.id)}">${IC("sparkles")} AI 按 Rubric 批改</button>
+          ${c.hint ? `<button type="button" class="lab-btn is-ghost" data-c-hint-toggle="${esc(c.id)}">思路提示</button>` : ""}
           <button type="button" class="lab-btn is-ghost" data-c-sol-toggle="${esc(c.id)}">核对参考代码</button>
           <button type="button" class="lab-btn is-ghost" data-c-reset="${esc(c.id)}">重置模板</button>
           <div class="code-grade-bar" role="group" aria-label="记录本题掌握状态">
@@ -476,6 +490,11 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
             <button type="button" class="code-st-btn" data-press data-cid="${esc(c.id)}" data-cgrade="ok">✓ 独立写通</button>
           </div>
         </div>
+        ${
+          c.hint
+            ? `<div class="smooth-fold" data-c-hint-fold="${esc(c.id)}"><div class="smooth-fold-in"><div class="code-fold-box"><b>思路拆解提示：</b>${rich(c.hint)}</div></div></div>`
+            : ""
+        }
         <div class="smooth-fold" data-c-ai-fold="${esc(c.id)}">
           <div class="smooth-fold-in">
             <div class="code-fold-box is-ai" data-c-ai-body="${esc(c.id)}"></div>
@@ -485,6 +504,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
           <div class="smooth-fold-in">
             <div class="code-fold-box">
               <pre class="ea-code-pre"><code>${renderCodeLines(c.solution, "java")}</code></pre>
+              ${c.walkthrough ? `<div class="code-walk"><b>逐行设计与边界解析：</b>${paras(rich(c.walkthrough))}</div>` : ""}
               ${c.complexity ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--lab-border-soft);font-size:13px;color:var(--ink2)"><b>复杂度与要点：</b>${rich(c.complexity)}</div>` : ""}
             </div>
           </div>
@@ -703,7 +723,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   function showQuestion(){
     if(qIdx>=Q.length){
       clearInterval(timer);locked=true;
-      stageEl.innerHTML='<div class="sprint-tag">本轮冲刺完成！</div><h3 style="margin:4px 0;font:800 22px var(--round)">答对 '+okCnt+' / '+Q.length+' 题</h3><div style="font-size:14px;color:var(--ink2)">所有错题已自动同步到「3. 考前安检与薄弱闭环」。</div>';
+      stageEl.innerHTML='<div class="sprint-tag">本轮冲刺完成！</div><h3 style="margin:4px 0;font:800 22px var(--round)">答对 '+okCnt+' / '+Q.length+' 题</h3><div style="font-size:14px;color:var(--ink2)">所有错题已自动同步到「${3 + (hasCoding ? 1 : 0) + (hasGraded ? 1 : 0)}. 考前安检与薄弱闭环」。</div>';
       chEl.innerHTML="";fbEl.classList.remove("on");
       fillEl.style.width="100%";barEl.classList.remove("is-hot");
       document.getElementById("sp-start").textContent="↻ 再来一轮";
@@ -839,6 +859,16 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   var codingPane=document.getElementById("p-coding");
   if(codingPane){
     codingPane.addEventListener("click",function(e){
+      var hintBtn=e.target.closest&&e.target.closest("[data-c-hint-toggle]");
+      if(hintBtn){
+        var cid=hintBtn.getAttribute("data-c-hint-toggle");
+        var fold=document.querySelector('[data-c-hint-fold="'+cid+'"]');
+        if(fold){
+          var on=fold.classList.toggle("is-open");
+          hintBtn.textContent=on?"收起思路提示":"思路提示";
+        }
+        return;
+      }
       var solBtn=e.target.closest&&e.target.closest("[data-c-sol-toggle]");
       if(solBtn){
         var cid=solBtn.getAttribute("data-c-sol-toggle");
