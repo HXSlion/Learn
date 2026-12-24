@@ -1,43 +1,55 @@
 {
   "meta": {
-    "title": "单向/双向链表与哨兵节点：指针重连手写实战",
-    "titleEn": "Singly & Doubly Linked Lists with Sentinel Nodes",
-    "minutes": 95,
-    "dek": "对齐 CS 201 Week 5 核心重头戏：用「先连后断」铁律彻底征服链表指针重连，吃透单链表头尾插删、双向链表 + 哨兵节点（Dummy Head/Tail）零特判架构，并从零手写链表反转、删指定节点与快慢指针找中点！"
+    "layout": "open",
+    "title": "单向链表、「先连后断」与三指针反转",
+    "titleEn": "Singly Linked Lists, Pointer Rewiring & In-Place Reversal",
+    "minutes": 26,
+    "drills": 4,
+    "dek": "离开连续数组的舒适区，进入「指针牵手」的堆内存世界：用「先连后断」原则征服节点插入，弄懂为什么单链表尾删即使有 tail 也要 O(n)，并亲手写出三指针反转、局部哨兵删除与快慢双指针判环。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "数组靠「连续门牌号」$O(1)$ 直达但插删要大搬家；链表把每个节点散放在堆里，靠 `next`（和 `prev`）指针像寻宝线索一样串成一串——**已知前驱节点时插删严格 $O(1)$，但按索引 `get(i)` 必须从头数 $O(n)$**！"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "严格遵守链表插删黄金口诀 **「先接好新桥，再拆旧桥（先连后断）」**，绝不再因写反赋值顺序把后半条链表弄丢",
-        "画出单链表、带 `tail` 尾指针单链表、以及**带哑元哨兵（Sentinel Head & Tail）的双向链表**的内存布局与复杂度对比",
-        "看懂为什么「单链表删尾节点即使有 `tail` 也要 $O(n)$，必须升级双向链表才能让删尾降成 $O(1)$」",
-        "闭卷从零手写 3 道期末/面试高频题：**三指针原地反转单链表**、**哨兵节点删除所有值等于 `val` 的节点**、以及**双向链表 `insertAfter / unlink`**"
+      "type": "narrative",
+      "label": "01 · 为什么还需要链表？",
+      "title": "连续车厢 vs 寻宝纸条：两种截然不同的内存摆放法",
+      "paragraphs": [
+        {
+          "text": "第 4 周我们手写了 `MyArrayList`：它把元素紧挨着排在一块连续内存里，按索引 `get(i)` 一步就能算出地址（$O(1)$），但一旦要在头部 `add(0, x)` 或 `remove(0)`，就得把后面几万个元素整体搬家一格（$O(n)$）。",
+          "glosses": []
+        },
+        {
+          "text": "如果想反过来——**不在乎按数字下标瞬移，而是希望在已知位置插入和删除快到 $O(1)$、且不必担心容量装满搬家**——就轮到 {{sll}} 登场了！它把每个元素装进一只独立的小盒子 `Node<E>`，散放在堆内存的任意角落；每个盒子里除了数据 `val`，还贴着一张写有「下一个盒子门牌号」的纸条 `next`。",
+          "glosses": [
+            {
+              "key": "sll",
+              "inline": "单向链表（Singly Linked List）",
+              "label": "Node = 数据 val + 后继引用 next，靠引用串成一条链",
+              "body": "在堆里，`head` 指向第 1 个节点，第 1 个节点的 `next` 指向第 2 个，以此类推，最后一个节点的 `next` 是 `null`（表示到头了）。因为节点彼此不挨着，你想读第 `i` 个元素时没法用乘法一步跳过去，只能从 `head` 顺着 `next` 一步步数过去（$O(i)$）。"
+            }
+          ]
+        },
+        {
+          "text": "写链表代码最容易让人崩溃的事故，叫做「把后半条链弄丢」。比如你想在节点 `p` 后面插入新节点 `x`：如果顺手先写了 `p.next = x;`，那 `p` 原来抓着的后半条链门牌瞬间就被覆盖掉了——内存里再也没有任何变量指着它，整条后半链当场蒸发！因此，插入和重连永远遵守一个朴素顺序：**先接好新桥（让 `x.next` 抓住后半条链），再拆旧桥（让 `p.next` 改指 `x`）**——简称 **「先连后断」**。",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：如果我给单向链表多存一个尾指针 tail 始终指向最后一个节点，那尾删 removeLast() 能变成 O(1) 吗？",
+          "a": "**不能！** 尾插 `addLast` 确实能借 `tail` 一步做到 $O(1)$（`tail.next = x; tail = x;`），但**删掉最后一个节点 `tail` 时，必须把「倒数第二个节点」的 `next` 改成 `null`，并把 `tail` 退回倒数第二个节点**。单向链表的箭头只能往前走、不能回头，所以哪怕你知道 `tail` 在哪，依然得从 `head` 一步步走 $O(n)$ 找到 `tail` 的前驱！想要 `removeLast` 也变成 $O(1)$，请看下一节 §5.2 的双向链表。"
+        }
       ]
     },
     {
-      "type": "why",
-      "label": "为什么引入哨兵节点（Dummy / Sentinel）",
-      "title": "在链表头尾各站一个不存数据的「假保安」，消灭 90% 的 `head == null` 特殊分支",
-      "text": "手写裸链表最折磨人的地方是无穷无尽的边界特判：「链表为空怎么办？」「删的是第一个节点怎么办？」「删完变成空链表 `tail` 忘了置 `null` 怎么办？」\n\n引入**头尾哑元哨兵节点（`head` 和 `tail` 永远存在、永不删除、不存真实业务数据）**后，世界瞬间清净了：\n- 空链表不再是 `null`，而是 `head <-> tail` 互相牵手；\n- **每一个真实节点永远同时有非空的 `prev` 和 `next`**！\n- 于是头部插入、中间插入、尾部插入共享**同一套 4 行代码，零 `if (head == null)` 特判**！",
-      "sub": "先把下面的单步指针推演器走透，亲眼看清「先连 `node.next` 再改 `prev.next`」为何绝不能颠倒！"
-    },
-    {
       "type": "trace",
-      "label": "单步指针重连推演 · 绝不丢链",
-      "title": "在单链表节点 p 后面插入新节点 x：为什么顺序写反就全丢了？",
+      "label": "单步指针重连推演 · 先连后断",
+      "title": "在节点 p 后面插入新节点 x：亲眼看清为什么两行顺序绝不能写反",
       "lang": "java",
-      "code": "// 现有链表: head -> [10] -> [30] -> null，p 指向 [10]\nNode<Integer> x = new Node<>(20);\nx.next = p.next;\np.next = x;\n// 若写反为 p.next = x; x.next = p.next; 则 x.next 指向自己死循环!",
+      "code": "// 现有链表: head -> [10] -> [30] -> null，p 指向 [10]\nNode<Integer> x = new Node<>(20);\nx.next = p.next;\np.next = x;\n// 若写反: p.next = x; x.next = p.next; 则 x.next 指向自己死循环!",
       "steps": [
         {
           "line": 2,
-          "explain": "在堆上创建孤立新节点 `#x`（`val=20, next=null`）。此时 `p` 指向 `#n1([10])`，`#n1.next` 仍指向 `#n2([30])`。",
+          "explain": "在堆里创建孤立新节点 `#x`（`val=20, next=null`）。`p` 指向 `#n1([10])`，`#n1.next` 仍牢牢抓着 `#n2([30])`。",
           "stack": [{ "frame": "insertAfter()", "vars": [{ "name": "p", "val": "ref → #n1" }, { "name": "x", "val": "ref → #x", "changed": true }] }],
           "heap": [
             { "id": "#n1", "type": "Node", "fields": "val=10, next→#n2" },
@@ -48,8 +60,8 @@
         },
         {
           "line": 3,
-          "explain": "**第 1 步（先连后方！）**：`x.next = p.next;` 让 `#x` 紧紧抓住后半条链 `#n2([30])`。此时 `#n1` 和 `#x` 都指向 `#n2`，后半段绝对安全！",
-          "predict": "现在 `x.next` 已经指向 `#n2([30])`。接下来改 `p.next = x;` 会弄丢 `#n2` 吗？",
+          "explain": "第 1 步（先连后方）：`x.next = p.next;` 让 `#x` 抓稳后半条链 `#n2([30])`。此时 `#n1` 和 `#x` 同时指着 `#n2`，非常安全。",
+          "predict": "现在 `x.next` 已经连上了 `#n2([30])`。接下来改写 `p.next = x;` 会弄丢 `#n2` 吗？",
           "stack": [{ "frame": "insertAfter()", "vars": [{ "name": "p", "val": "ref → #n1" }, { "name": "x", "val": "ref → #x" }] }],
           "heap": [
             { "id": "#n1", "type": "Node", "fields": "val=10, next→#n2" },
@@ -60,7 +72,7 @@
         },
         {
           "line": 4,
-          "explain": "**第 2 步（再断旧桥！）**：`p.next = x;` 让 `#n1` 改指向 `#x`。整条链丝滑接通：`[10] -> [20] -> [30] -> null`！",
+          "explain": "第 2 步（再断旧桥）：`p.next = x;` 让 `#n1` 改指 `#x`。整条链顺利接通：`10 -> 20 -> 30 -> null`。",
           "stack": [{ "frame": "insertAfter()", "vars": [{ "name": "p", "val": "ref → #n1" }, { "name": "x", "val": "ref → #x" }] }],
           "heap": [
             { "id": "#n1", "type": "Node", "fields": "val=10, next→#x", "changed": true },
@@ -72,155 +84,163 @@
       ]
     },
     {
-      "type": "table",
-      "label": "数组 vs 单链表 vs 双向链表（带哨兵）终极复杂度对决",
-      "title": "看清为什么「删尾节点」必须用双向链表才能做到 $O(1)$",
-      "head": ["操作", "ArrayList", "单链表（含 head + tail）", "双向链表（带哨兵 head/tail）"],
-      "rows": [
-        ["`get(i)` 按下标访问", "**$O(1)$**", "$O(n)$", "$O(n)$（可从较近端走 $\\min(i, n-i)$）"],
-        ["头部插入 `addFirst`", "$O(n)$", "**$O(1)$**", "**$O(1)$**"],
-        ["头部删除 `removeFirst`", "$O(n)$", "**$O(1)$**", "**$O(1)$**"],
-        ["尾部插入 `addLast`", "均摊 **$O(1)$**", "**$O(1)$**（靠 `tail`）", "**$O(1)$**"],
-        ["尾部删除 `removeLast`", "**$O(1)$**", "**$O(n)$**（找不到倒数第 2 个！）", "**$O(1)$**（靠 `tail.prev` 一步退回！）"],
-        ["给定节点 `p` 后插入/删除 `p`", "$O(n)$", "后插 $O(1)$ / 删 `p` 需前驱 $O(n)$", "**全 $O(1)$**（`p.prev` 直接拿到前驱！）"]
-      ]
-    },
-    {
-      "type": "code",
-      "label": "双向哨兵链表标准实现（闭卷骨架）",
-      "title": "零 null 特判的 addBetween 与 unlink 万能辅助方法",
-      "lang": "java",
-      "langLabel": "Java",
-      "highlightLines": [2, 8, 12, 17, 25],
-      "code": "public class MyLinkedList<E> {\n  private static class Node<E> {\n    E val;\n    Node<E> prev, next;\n    Node(E val) { this.val = val; }\n  }\n  private final Node<E> head = new Node<>(null); // 头哨兵\n  private final Node<E> tail = new Node<>(null); // 尾哨兵\n  private int size = 0;\n\n  public MyLinkedList() {\n    head.next = tail;\n    tail.prev = head;\n  }\n\n  // 在前驱 a 与后继 b 之间插入新元素 e（头插、尾插、中间插全复用它！）\n  private void addBetween(E e, Node<E> a, Node<E> b) {\n    Node<E> node = new Node<>(e);\n    node.prev = a; node.next = b;\n    a.next = node; b.prev = node;\n    size++;\n  }\n\n  // 摘除任意真实节点 target（头删、尾删、中间删全复用它！）\n  private E unlink(Node<E> target) {\n    Node<E> a = target.prev, b = target.next;\n    a.next = b; b.prev = a;\n    target.prev = null; target.next = null; // 助 GC 回收\n    size--;\n    return target.val;\n  }\n\n  public void addFirst(E e) { addBetween(e, head, head.next); }\n  public void addLast(E e)  { addBetween(e, tail.prev, tail); }\n}",
-      "note": "感受哨兵架构的震撼优雅：`addFirst`、`addLast`、`add(index, e)` 全部复用 4 行 `addBetween`，`removeFirst`、`removeLast`、`remove(index)` 全部复用 5 行 `unlink`，一行 `head == null` 特判都不用写！"
-    },
-    {
-      "type": "example",
-      "label": "例题 1（Debug 排雷）· 裸单链表删节点与改尾指针的 2 处经典崩点",
-      "stem": "下面是一段不带哨兵的单链表遍历打印与尾插代码，存在 **2 处严重 Bug**（分别导致少打最后 1 个元素与空链表 NPE），请指出并修复：",
-      "lang": "java",
-      "code": "// Bug A：打印全部节点\nNode<Integer> cur = head;\nwhile (cur.next != null) {\n  System.out.print(cur.val + \" \");\n  cur = cur.next;\n}\n// Bug B：给单链表追加尾节点（无 tail 字段）\npublic void append(int val) {\n  Node<Integer> cur = head;\n  while (cur.next != null) cur = cur.next;\n  cur.next = new Node<>(val);\n}",
-      "answer": [
-        { "b": "揪出 Bug A（遍历终止条件写错！）：", "text": "`while (cur.next != null)` 停在最后一个节点，**既漏打印了最后一个节点，又在空链表 `head == null` 时立刻抛 NPE**！遍历访问每个节点永远写 **`while (cur != null)`**！" },
-        { "b": "揪出 Bug B（空链表没特判）：", "text": "当链表为空（`head == null`）时，`cur.next` 直接抛 **`NullPointerException`**！修复：开头先加 `if (head == null) { head = new Node<>(val); return; }`。" },
-        { "b": "记忆法则：", "text": "想「访问所有节点」→ **`while (cur != null)`**；想「停在最后一个节点」→ 先判空，再 **`while (cur.next != null)`**！" }
-      ],
-      "verify": "区分 `while (cur != null)` 与 `while (cur.next != null)` 是链表不越界、不漏节点的头号基本功。"
-    },
-    {
-      "type": "example",
-      "label": "例题 2（从零手写 1 · 面试/期末王牌题）· 三指针原地反转单链表（reverse）",
-      "stem": "给定不带哨兵的单链表头节点 `Node<E> head`，手写静态方法 `public static <E> Node<E> reverse(Node<E> head)`，**原地**将整条链表翻转并返回新的头节点（要求时间 $O(n)$、额外空间 $O(1)$）。",
-      "answer": [
-        { "b": "三指针滚动推进（`prev` / `cur` / `next`）：", "text": "反转 `cur.next = prev` 前，必须先用临时指针 **`Node<E> next = cur.next;`** 锁住后半条链表，否则一调头后半条链就断了！接着把 `prev` 和 `cur` 整体右移一格；循环结束时 `cur == null`，**`prev` 正好停在新的头节点**！" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic static <E> Node<E> reverse(Node<E> head) {\n  Node<E> prev = null;\n  Node<E> cur = head;\n  while (cur != null) {\n    Node<E> next = cur.next; // 1. 先保住后半条链\n    cur.next = prev;         // 2. 调转当前指针\n    prev = cur;              // 3. prev 前进一步\n    cur = next;              // 4. cur 前进一步\n  }\n  return prev; // 新头节点\n}\n```" },
-        { "b": "干跑 `1 -> 2 -> 3 -> null` 与边界：", "text": "空链表 `head == null` 直接跳过循环返回 `null`；单节点 `1 -> null` 一轮后返回 `1 -> null`；三节点三轮后稳稳返回 `3 -> 2 -> 1 -> null`！" }
-      ],
-      "verify": "记住这 4 行黄金滚动顺序：`next = cur.next` → `cur.next = prev` → `prev = cur` → `cur = next`（首尾相接像接力棒一样，记错一行立刻断链！）。"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（从零手写 2）· 临时哨兵节点删除所有值等于 target 的节点",
-      "stem": "给定不带哨兵的单链表 `Node<Integer> head` 和目标值 `int target`，手写 `public static Node<Integer> removeAll(Node<Integer> head, int target)` 删除所有值等于 `target` 的节点并返回新头节点（注意：**可能连着删掉前几个头节点，甚至删成空链表**！）。",
-      "answer": [
-        { "b": "妙用临时局部哨兵 `dummy` 消除头节点特判：", "text": "在方法里建一个局部哑元 `Node<Integer> dummy = new Node<>(0); dummy.next = head;`！让 `prev` 从 `dummy` 起步，每次盯紧 `prev.next`：\n- 如果 `prev.next.val == target`，跳过它：`prev.next = prev.next.next;`（**注意：此时 `prev` 不要前进！**因为下一个新接上来的节点可能也等于 `target`！）；\n- 否则才安全推进 `prev = prev.next;`。\n最后返回 `dummy.next`！" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic static Node<Integer> removeAll(Node<Integer> head, int target) {\n  Node<Integer> dummy = new Node<>(0);\n  dummy.next = head;\n  Node<Integer> prev = dummy;\n  while (prev.next != null) {\n    if (prev.next.val == target) {\n      prev.next = prev.next.next; // 删掉后 prev 原地不动，继续检查新的 prev.next\n    } else {\n      prev = prev.next;\n    }\n  }\n  return dummy.next;\n}\n```" },
-        { "b": "边界检验：", "text": "输入 `7 -> 7 -> 7 -> null, target = 7`：三轮原地跳删后 `dummy.next == null`，优雅返回空链表，零 NPE！" }
-      ],
-      "verify": "写完删除分支一定要自查：删掉 `prev.next` 后，有没有手滑多写了一句 `prev = prev.next;` 导致跳过连续重复的 `target`？"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（经典快慢双指针）· 一遍扫描找链表中点与判环（Floyd 龟兔赛跑）",
-      "stem": "不提前统计链表长度，如何只遍历一遍单链表就：① 找到中间节点；② 判断链表中是否存在环（Cycle）？写出判环方法 `hasCycle(Node<?> head)` 并说明时间空间复杂度。",
-      "answer": [
-        { "b": "快慢双指针核心原理：", "text": "慢指针 `slow` 每次走 **1 步**，快指针 `fast` 每次走 **2 步**。\n- **找中点**：当 `fast == null || fast.next == null` 到达链表尾部时，`slow` 正好停在正中央！\n- **判环**：若无环，`fast` 必先撞上 `null` 停下；若有环，两者进环后每轮相对距离缩短 1 步，`fast` **必定追上并与 `slow` 相遇（`slow == fast`）**！" },
-        { "b": "完整 Java 实现（判环）：", "text": "```java\npublic static boolean hasCycle(Node<?> head) {\n  Node<?> slow = head, fast = head;\n  while (fast != null && fast.next != null) {\n    slow = slow.next;\n    fast = fast.next.next;\n    if (slow == fast) return true;\n  }\n  return false;\n}\n```" },
-        { "b": "关键细节：", "text": "参数 `Node<?>` 是 Java 的**无界通配符**（表示「不关心节点里存什么元素类型，只操作它的 `next` 指针」）；循环条件必须按短路顺序写 **`fast != null && fast.next != null`**，防止 `fast.next.next` 抛 NPE；时间 $O(n)$、额外空间 **$O(1)$**（不需要用 `HashSet` 存节点！）。" }
-      ],
-      "verify": "切记先移动指针再判断 `if (slow == fast)`——因为刚起步时 `slow` 和 `fast` 都在 `head` 上本来就相等！"
-    },
-    {
-      "type": "pitlist",
-      "label": "Week 5.1 高频失分坑",
-      "title": "链表手写题最容易翻车的 4 个坑",
-      "items": [
+      "type": "narrative",
+      "label": "02 · 单链表遍历与静态方法返回值陷阱",
+      "title": "分清 while (cur != null) 和 while (cur.next != null)",
+      "paragraphs": [
         {
-          "title": "插入时先改 `p.next = x;` 再写 `x.next = p.next;`",
-          "text": "后半条链表彻底丢失，`x.next` 指回了自己形成死循环！永远牢记「**先连后断**」。"
+          "text": "写单链表循环时，两个长得几乎一样的条件决定了你会不会漏节点或撞空指针：\n- **想「访问并处理每一个节点」**（比如打印全部值、求和、查找）：写 **`while (cur != null)`**！这样连最后一个节点都会进循环体处理，而且空链表 `head == null` 时安全跳过循环、绝不崩。\n- **想「停在最后一个节点上」**（比如往末尾挂一个新节点）：**先写 `if (head == null)` 特判空链表**，再写 **`while (cur.next != null)`**——退出循环时 `cur` 正好稳稳站在尾节点上！",
+          "glosses": []
         },
         {
-          "title": "把单链表带 `tail` 的尾删 `removeLast()` 误认为 $O(1)$",
-          "text": "删尾节点必须把**倒数第二个节点**的 `next` 改为 `null`，单链表无法倒退只能从头扫到倒数第二（$O(n)$）；想 $O(1)$ 删尾必须用双向链表！"
-        },
-        {
-          "title": "遍历节点时写 `while (cur.next != null)` 漏掉最后一个节点",
-          "text": "全遍历用 `while (cur != null)`；只有明确想停在「最后一个节点」时才用 `while (cur.next != null)`（且先判空！）。"
-        },
-        {
-          "title": "在裸单链表里改完头节点却忘了 `return` 新头节点",
-          "text": "回忆 §1.2 Java 按值传递！在静态方法里写 `head = head.next;` 外部调用方根本看不到，必须 `return` 新的 `head`！"
+          "text": "还有一个和第 1 周「按值传递」一脉相承的提醒：如果你在静态方法 `removeFirst(Node<E> head)` 里只写了 `head = head.next;` 而没有把新的 `head` `return` 回去，调用方手里的 `head` 依然指着老节点！**凡是可能改变链表头节点的静态方法，务必 `return` 新的头节点引用。**",
+          "glosses": []
         }
       ]
     },
     {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "SinglyLinkedBugs.java",
+      "docMeta": "CS 201 · 单向链表 3 处高发失误批改",
+      "lines": [
+        {
+          "no": 1,
+          "code": "// 想在节点 p 之后插入新节点 x：\np.next = x; x.next = p.next;",
+          "bug": {
+            "prompt": "这两行写反了顺序，执行后链表变成了什么灾难？",
+            "opts": [
+              {
+                "text": "p 原先的后半条链彻底丢失，而且 x.next = p.next 等价于 x.next = x，形成自己指自己的死循环",
+                "ok": true,
+                "why": "一击命中！牢记「先连后断」：先写 `x.next = p.next;`，再写 `p.next = x;`。"
+              },
+              {
+                "text": "javac 会直接报循环引用编译错误",
+                "ok": false,
+                "why": "语法完全合法，运行后才会悄悄丢掉后半链并陷入无限循环！"
+              }
+            ],
+            "fix": "x.next = p.next; p.next = x;",
+            "note": "插入重连永远「先连后断」。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "Node<Integer> cur = head;\nwhile (cur.next != null) {\n  System.out.print(cur.val + \" \");\n  cur = cur.next;\n}",
+          "bug": {
+            "prompt": "这段打印代码在非空链表和空链表上分别会出什么问题？",
+            "opts": [
+              {
+                "text": "非空链表漏打印最后一个节点；空链表 head == null 时直接抛 NullPointerException",
+                "ok": true,
+                "why": "非常准确！想访问每个节点，循环条件必须写成 `while (cur != null)`。"
+              },
+              {
+                "text": "会无限打印第一个节点",
+                "ok": false,
+                "why": "循环体里有 `cur = cur.next;` 所以会正常前进，错在提前停在尾节点之前且没判 `head == null`。"
+              }
+            ],
+            "fix": "while (cur != null) { System.out.print(cur.val + \" \"); cur = cur.next; }",
+            "note": "全遍历用 `while (cur != null)`。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "// 删掉 prev.next 等于 target 的节点：\nif (prev.next.val == target) { prev.next = prev.next.next; }\nprev = prev.next;",
+          "bug": {
+            "prompt": "当链表是 7 -> 7 -> 3 且 target = 7 时，这段代码为什么漏删了第二个 7（甚至最后抛 NPE）？",
+            "opts": [
+              {
+                "text": "删掉节点后无条件执行了 prev = prev.next，直接跳过刚顶上来的第二个 7；应把前进放进 else 分支",
+                "ok": true,
+                "why": "太敏锐了！删掉 `prev.next` 后 `prev` 必须原地不动，下一轮继续检验新的 `prev.next`。"
+              },
+              {
+                "text": "应该把 prev.next.val == target 改成 prev.val == target",
+                "ok": false,
+                "why": "在单链表里只有站在待删节点的**前驱 `prev`** 位置，才能通过修改 `prev.next` 把节点摘掉。"
+              }
+            ],
+            "fix": "if (prev.next.val == target) { prev.next = prev.next.next; }\nelse { prev = prev.next; }",
+            "note": "删除 `prev.next` 后，`prev` 原地留守。"
+          }
+        }
+      ],
+      "goldTitle": "稳妥的单链表操作核心片段",
+      "goldCode": "x.next = p.next;\np.next = x;\nwhile (cur != null) {\n  System.out.print(cur.val + \" \");\n  cur = cur.next;\n}"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 1 · 三指针原地反转单链表（reverse）",
+      "stem": "给定不带哨兵的单链表头节点 `Node<E> head`，手写 `public static <E> Node<E> reverse(Node<E> head)`，**原地**将链表方向整个翻转并返回新头节点（要求时间 $O(n)$、额外空间 $O(1)$）。",
+      "answer": [
+        {
+          "b": "第一步 · 三根手指接力滚动（prev / cur / next）：",
+          "text": "想把 `cur.next` 调头指向前驱 `prev`，必须先用 `Node<E> next = cur.next;` 抓住后半条链，否则一调头后半链就断了！调转完成后，把 `prev` 和 `cur` 整体向右挪一格。"
+        },
+        {
+          "b": "第二步 · 完整 Java 实现：",
+          "text": "```java\npublic static <E> Node<E> reverse(Node<E> head) {\n  Node<E> prev = null;\n  Node<E> cur = head;\n  while (cur != null) {\n    Node<E> next = cur.next; // 1. 保住后半条链\n    cur.next = prev;         // 2. 调转当前节点箭头\n    prev = cur;              // 3. prev 往前跟一步\n    cur = next;              // 4. cur 往前跟一步\n  }\n  return prev; // cur 已到 null，prev 正好是新头节点！\n}\n```"
+        },
+        {
+          "b": "第三步 · 干跑边界与顺序：",
+          "text": "空链表 `head == null` 跳过循环直接返 `null`；单节点 `1 -> null` 一轮后返 `1 -> null`；三节点 `1 -> 2 -> 3 -> null` 三轮后返 `3 -> 2 -> 1 -> null`。记住接力顺序：`next` → `cur.next` → `prev` → `cur`，环环相扣。"
+        }
+      ],
+      "verify": "循环结束时 `cur` 和 `next` 都走到了 `null`，所以千万别写错成 `return cur;`，一定返回 **`prev`**！"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 2 · 临时哨兵批量删除 & 快慢指针判环（Floyd）",
+      "stem": "① 给定单链表头 `head` 与目标 `target`，如何不用特判「头节点正好等于 `target`」，干净地删掉所有值为 `target` 的节点？② 不提前数长度，如何用 $O(n)$ 时间、$O(1)$ 空间判断单链表里有没有环（Cycle）？",
+      "answer": [
+        {
+          "b": "第一步 · 局部临时哨兵 `dummy`（为 §5.2 双向哨兵预热）：",
+          "text": "在真正头节点前临时站一个哑元 `dummy.next = head;`，让 `prev` 从 `dummy` 出发。这样连原头节点都有了前驱，删完返回 `dummy.next` 即可——哪怕全删光变成空链表也稳稳返回 `null`！\n\n```java\npublic static Node<Integer> removeAll(Node<Integer> head, int target) {\n  Node<Integer> dummy = new Node<>(0);\n  dummy.next = head;\n  Node<Integer> prev = dummy;\n  while (prev.next != null) {\n    if (prev.next.val == target) {\n      prev.next = prev.next.next; // 删除后原地不动\n    } else {\n      prev = prev.next;\n    }\n  }\n  return dummy.next;\n}\n```"
+        },
+        {
+          "b": "第二步 · 快慢双指针判环（Floyd 龟兔赛跑）：",
+          "text": "`slow` 每轮走 1 步，`fast` 每轮走 2 步。无环时 `fast` 先撞上 `null`；有环时进环后每轮距离缩短 1，`fast` 必与 `slow` 相遇（同理，无环走到末尾时 `slow` 正好停在链表中点！）：\n\n```java\npublic static boolean hasCycle(Node<?> head) {\n  Node<?> slow = head, fast = head;\n  while (fast != null && fast.next != null) {\n    slow = slow.next;\n    fast = fast.next.next;\n    if (slow == fast) return true;\n  }\n  return false;\n}\n```"
+        },
+        {
+          "b": "第三步 · 留意两个细节：",
+          "text": "① `Node<?>` 是无界通配符，表示不关心节点里存什么类型；② 循环条件必须先查 `fast != null` 再查 `fast.next != null`，且**先移动指针再比较 `slow == fast`**（因为起点都在 `head` 本来就相等）。"
+        }
+      ],
+      "verify": "不用额外 `HashSet`，额外空间严格 $O(1)$。"
+    },
+    {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "全面检验链表指针、哨兵、反转与复杂度对比",
+      "label": "课后快检",
+      "title": "4 道单向链表必考快判",
       "items": [
         {
-          "q": "单链表节点 `p` 后插入新节点 `x`，哪两行代码的顺序是正确的？",
-          "a": "**先 `x.next = p.next;`，再 `p.next = x;`**（先连后断）。"
+          "q": "带 `head` 和 `tail` 的单向链表，执行 `addFirst`、`addLast`、`removeFirst`、`removeLast` 的时间复杂度依次是什么？",
+          "a": "依次为 **$O(1)$、$O(1)$、$O(1)$、$O(n)$**（只有 `removeLast` 因无法往回找前驱节点，必须从头扫到倒数第二节点）。"
         },
         {
-          "q": "带 `head` 和 `tail` 的单向链表，执行 `addFirst`、`addLast`、`removeFirst`、`removeLast` 的时间复杂度依次是？",
-          "a": "依次为 **$O(1)$、$O(1)$、$O(1)$、$O(n)$**（只有 `removeLast` 因找不到前驱是 $O(n)$！）。"
+          "q": "在 `reverse(Node head)` 三指针循环结束后，为什么必须返回 `prev` 而不是 `cur`？",
+          "a": "因为循环终止条件是 `cur == null`，结束时 `cur` 已经走到了原链表末尾的 `null`，而 `prev` 正好停在原尾节点（即反转后的新头节点）。"
         },
         {
-          "q": "在双向链表中，给定一个非哨兵节点 `p`，用哪两行核心赋值就能在 $O(1)$ 内把它从链表里摘除？",
-          "a": "**`p.prev.next = p.next;`** 与 **`p.next.prev = p.prev;`**（再将 `p.prev = p.next = null; size--;`）。"
+          "q": "在 `removeAll(head, target)` 中，为什么使用临时节点 `dummy`（`dummy.next = head`）后就无需单独处理「删头节点」？",
+          "a": "因为 `dummy` 给原来的头节点补上了一个确定存在的前驱，头节点与中间节点统一纳入 `prev.next = prev.next.next` 逻辑。"
         },
         {
-          "q": "用 `MyLinkedList`（双向链表）实现 `get(int index)`，如何把平均步数减半？最坏时间复杂度变了吗？",
-          "a": "若 `index < size / 2` 从 `head` 往后走，否则从 `tail` 往前走；最多走 $n/2$ 步，但 Big-O 依然是 **$O(n)$**。"
-        },
-        {
-          "q": "在 `ArrayList` 与 `LinkedList` 之间选型：如果业务需要频繁随机下标读取 `get(i)` 和尾部追加，选谁？为什么？",
-          "a": "选 **`ArrayList`**！它随机访问 $O(1)$、尾插均摊 $O(1)$，且连续内存对 CPU 缓存极友好，省去大量节点指针内存开销。"
-        },
-        {
-          "q": "在 `reverse(Node head)` 三指针循环结束后，应该返回 `cur`、`next` 还是 `prev`？",
-          "a": "返回 **`prev`**（循环结束时 `cur` 和 `next` 都已经走到 `null`，`prev` 恰好是反转后的新头节点）。"
-        },
-        {
-          "q": "在 `removeAll(head, target)` 中，为什么使用局部临时哨兵 `dummy` 后就不用单独处理「头节点正好等于 `target`」的情况？",
-          "a": "因为 `dummy` 站在真正头节点前面，使原头节点也拥有了一个确定的前驱 `prev = dummy`，统一纳入 `prev.next = prev.next.next` 逻辑。"
-        },
-        {
-          "q": "用快慢指针判环时，为什么循环条件必须写 `fast != null && fast.next != null` 而不能只写 `fast != null`？",
-          "a": "循环体内要访问 `fast.next.next`；当链表长度为奇数时 `fast` 会停在尾节点（`fast != null` 但 `fast.next == null`），不判 `fast.next != null` 会立刻抛 NPE！"
-        },
-        {
-          "q": "双向链表空表时（带头尾哨兵 `head` 与 `tail`），`head.next` 和 `tail.prev` 分别指向谁？",
-          "a": "`head.next == tail`，`tail.prev == head`（`size == 0`）。"
-        },
-        {
-          "q": "相比 `ArrayList`，每个 `LinkedList` 节点除了存数据 `val` 外，还要额外付出什么空间代价？",
-          "a": "对象头开销 + 两个引用指针（`prev` 和 `next`），存储大量小元素时内存占用往往是 `ArrayList` 的 3–5 倍！"
+          "q": "快慢指针判环时，为什么循环条件不能只写 `while (fast != null)`，必须写成 `while (fast != null && fast.next != null)`？",
+          "a": "循环体里要执行 `fast.next.next`；当无环链表长度为奇数时，`fast` 会停在尾节点（`fast != null` 但 `fast.next == null`），不判 `fast.next != null` 会直接抛 `NullPointerException`。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 5.1 五条链表铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "链表插删第一铁律：**先连后断**；先保住后半条链的引用，再切断旧指针。",
-        "单链表头插/头删/尾插（有 tail）均 $O(1)$，但尾删必为 $O(n)$；双向链表全四端操作均 $O(1)$。",
-        "头尾哨兵节点（Dummy Head & Tail）让每个真实节点都有非空 `prev/next`，消灭全部 `head==null` 特判。",
-        "原地反转单链表熟背四行三指针接力；批量删节点加局部 `dummy` 且删除后 `prev` 原地不动。",
-        "快慢指针 `slow(1步)/fast(2步)` $O(n)$ 时间 $O(1)$ 空间一遍解决找中点与判环。"
+        "单向链表插删永远先连后断：`x.next = p.next; p.next = x;`；全遍历写 `while (cur != null)`。",
+        "单链表即使有 `tail`，`removeLast()` 依然是 $O(n)$（找不到前驱）；静态方法改动头节点必须 `return` 新头。",
+        "原地反转熟记 `next → cur.next → prev → cur`；批量删除配临时 `dummy`，找中点与判环用快慢双指针 $O(1)$ 空间。"
       ]
     }
   ]

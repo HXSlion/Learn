@@ -1,180 +1,269 @@
 {
   "meta": {
-    "title": "算法效率、Big-O 渐近分析与常见循环/递归复杂度",
-    "titleEn": "Efficiency, Big-O Notation & Recurrence Complexity",
-    "minutes": 95,
-    "dek": "对齐 CS 201 Week 3 收官讲：建立不依赖电脑快慢的渐近增长视角，吃透 Big-O / Big-Ω / Big-Θ 严格数学定义与 7 大增长率阶梯，掌握单层/嵌套/对数/依赖型循环与递归递推式的精确复杂度分析，为第 4–7 周全部数据结构定下标尺！"
+    "layout": "open",
+    "title": "Java 异常体系：Checked vs Unchecked 与自定义异常",
+    "titleEn": "Exception Hierarchy, try-catch-finally & Custom Exceptions",
+    "minutes": 26,
+    "drills": 4,
+    "dek": "理清 Java 面对运行出错的整套机制：看懂 Throwable 三大分支（为什么 IOException 必须提前处理而 NullPointerException 不用）、try-catch-finally 精确顺序、throw 与 throws 分工，并学会为手写数据结构抛出规范异常。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "Big-O 衡量的**不是程序跑了几毫秒**（换台电脑就不一样），而是**当数据规模 $n$ 翻 10 倍时，基本操作次数按什么数学函数暴涨**——扔掉所有低次项与常数系数，只留主导生长速率！"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "说出 Big-O（上界 $\\le$）、Big-$\\Omega$（下界 $\\ge$）与 Big-$\\Theta$（紧确界 $=$）的数学定义，并熟背 7 大增长率阶梯",
-        "10 秒准确判定任意 Java 代码块（含依赖外层变量的内循环、`i *= 2` 对数循环、不独立双变量 $O(n+m)$ vs $O(nm)$）的最坏时间复杂度",
-        "分清「最好情况 / 最坏情况 / 平均情况 / 均摊分析」差异，避免把 `ArrayList` 扩容一概说成 $O(n)$",
-        "会用展开法（Iteration / Recursion Tree）解出 4 类高频递归递推式：$T(n)=T(n-1)+1$、$T(n)=T(n/2)+1$、$T(n)=2T(n/2)+n$ 与 $T(n)=2T(n-1)+1$"
-      ]
-    },
-    {
-      "type": "why",
-      "label": "为什么 O(n log n) 和 O(n²) 的差距能决定生死",
-      "title": "当 $n = 1{,}000{,}000$ 时，好算法 0.02 秒跑完，烂算法要跑 3 小时",
-      "text": "假设一台现代 CPU 每秒能执行约 $10^8$ 次基本运算，面对 $n = 10^6$ 条记录：\n- **$O(1)$**（数组下标直取 / 哈希表）：1 次 → **瞬时完成**；\n- **$O(\\log n)$**（二分查找 / AVL 树）：$\\log_2(10^6) \\approx 20$ 次 → **瞬时完成**；\n- **$O(n)$**（线性扫描）：$10^6$ 次 → **0.01 秒**；\n- **$O(n \\log n)$**（归并/堆排序）：$2 \\times 10^7$ 次 → **0.2 秒**；\n- **$O(n^2)$**（冒泡排序 / 字符串循环 `+`）：$10^{12}$ 次 → **约 2.8 小时**！\n- **$O(2^n)$**（朴素递归斐波那契）：宇宙热寂也跑不完！\n\n从下周开始，我们学 ArrayList、LinkedList、Stack、Queue、BST、Heap、AVL、HashMap，**唯一的底层逻辑就是用更巧妙的内存结构，把 $O(n)$ 压成 $O(\\log n)$ 甚至 $O(1)$**！",
-      "sub": "记住：Big-O 里 $\\log_2 n$、$\\log_{10} n$、$\\ln n$ 只差一个常数换底系数，统一简写为 $O(\\log n)$！"
-    },
-    {
-      "type": "formula",
-      "label": "核心定义 · Big-O 渐近上界与增长阶梯",
-      "title": "数学定义、去常数去低次法则与 7 大增长率排序",
-      "latex": "\\begin{gathered} T(n) = O(g(n)) \\iff \\exists c > 0, \\; n_0 > 0, \\\\ \\forall n \\ge n_0, \\; 0 \\le T(n) \\le c \\cdot g(n) \\end{gathered}",
-      "latex2": "O(1) \\prec O(\\log n) \\prec O(n) \\prec O(n\\log n) \\prec O(n^2) \\prec O(2^n) \\prec O(n!)",
-      "text": "两步简化法则：① **加法取最大项**（$3n^2 + 500n + 9999 = O(n^2)$）；② **乘法保留乘积并删常数**（$7n \\cdot (2\\log n + 1) = O(n\\log n)$）。若同时满足 $T(n)=O(g(n))$ 与 $T(n)=\\Omega(g(n))$，记为紧确界 $T(n) = \\Theta(g(n))$。",
-      "warn": "超级易错：面对**两个独立输入规模**（例如在长度 $n$ 的数组和长度 $m$ 的数组上分别扫描），**绝不能写成 $O(n)$ 或 $O(n^2)$**——并列循环是 **$O(n + m)$**，嵌套循环是 **$O(n \\cdot m)$**！",
-      "memory": {
-        "tag": "Big-O 数学定义与 7 大阶梯",
-        "prompt": "写出 $T(n) = O(g(n))$ 的严格定义，并从小到大默写 7 种常见增长阶梯。",
-        "answer": "$\\exists c>0, n_0>0$ 使 $\\forall n\\ge n_0,\\ 0\\le T(n)\\le c\\cdot g(n)$；阶梯：$O(1) < O(\\log n) < O(n) < O(n\\log n) < O(n^2) < O(2^n) < O(n!)$",
-        "warn": "对数底数互差常数倍，Big-O 内统一写 $O(\\log n)$；不同输入规模 $n, m$ 不可随意合并"
-      }
-    },
-    {
-      "type": "table",
-      "label": "常见 Java 循环模式复杂度速查",
-      "title": "考试看循环结构，5 秒锁死精确复杂度",
-      "head": ["循环代码特征", "操作总次数推导", "最坏时间复杂度", "高频陷阱"],
-      "rows": [
-        ["`for (int i = 0; i < n; i += 3)`", "$n / 3$", "$O(n)$", "常数步长不改变阶数"],
-        ["`for (int i = 1; i < n; i *= 2)`", "$2^k \\ge n \\implies k = \\log_2 n$", "$O(\\log n)$", "成倍乘/除就是对数级！"],
-        ["`for (int i = 0; i < n; i++) for (int j = i; j < n; j++)`", "$n+(n-1)+\\dots+1 = \\frac{n(n+1)}{2}$", "$O(n^2)$", "三角形循环仍是 $O(n^2)$（只少一半系数）"],
-        ["外层 `n` 次，内层 `for (int j = 1; j < n; j *= 2)`", "$n \\times \\log_2 n$", "$O(n\\log n)$", "内外循环各自独立直接相乘"],
-        ["外层 `i = 1, 2, 4, ..., n`，内层 `for (int j = 0; j < i; j++)`", "$1 + 2 + 4 + \\dots + n \\approx 2n$", "**$O(n)$**", "**超经典考题！** 等比求和等于 $2n$，不是 $O(n\\log n)$！"],
-        ["`for (int i = 0; i * i < n; i++)`", "$\\sqrt{n}$", "$O(\\sqrt{n})$", "质数试除法就是这个复杂度"]
-      ]
-    },
-    {
-      "type": "example",
-      "label": "例题 1（必考循环追踪）· 4 段迷惑性嵌套循环的精确复杂度",
-      "stem": "分析下面 4 段 Java 代码的最坏时间复杂度（用最紧确的 Big-O 表示），并写出每段的核心求和推导：",
-      "lang": "java",
-      "code": "// 片段 A\nfor (int i = 0; i < n; i++) {\n  for (int j = 0; j < i; j++) { sum++; }\n}\n// 片段 B\nfor (int i = 1; i < n; i *= 2) {\n  for (int j = 0; j < i; j++) { sum++; }\n}\n// 片段 C\nfor (int i = 1; i <= n; i++) {\n  for (int j = 1; j <= n; j += i) { sum++; }\n}\n// 片段 D\nfor (int i = 0; i < n; i++) {\n  for (int j = 0; j < 1000; j++) { sum++; }\n}",
-      "answer": [
-        { "b": "片段 A（等差级数）与片段 D（常数内层）：", "text": "- **片段 A**：总次数 $0 + 1 + 2 + \\dots + (n-1) = \\frac{n(n-1)}{2} = \\mathbf{O(n^2)}$；\n- **片段 D**：内层固定跑 1000 次（与 $n$ 无关！），总次数 $1000n = \\mathbf{O(n)}$（绝不能看到两层 `for` 就条件反射写 $O(n^2)$！）。" },
-        { "b": "片段 B（几何级数求和——超级高频压轴题！）：", "text": "内层循环次数随外层倍增依次为 $1, 2, 4, 8, \\dots, 2^{\\lfloor\\log_2(n-1)\\rfloor}$。等比数列之和 $= 1 + 2 + 4 + \\dots + n < 2n$，所以总复杂度是 **$O(n)$**（而不是 $O(n\\log n)$！）。" },
-        { "b": "片段 C（调和级数——埃氏筛/倍数遍历同源）：", "text": "当外层为 $i$ 时，内层步长 $i$ 跑 $n/i$ 次。总次数 $= n\\left(1 + \\frac{1}{2} + \\frac{1}{3} + \\dots + \\frac{1}{n}\\right) = n H_n \\approx n \\ln n = \\mathbf{O(n\\log n)}$！" }
-      ],
-      "verify": "请死死记住这 4 条金律：等差求和出 $O(n^2)$、固定常数内层是 $O(n)$、几何倍增内层是 $O(n)$、调和级数出 $O(n\\log n)$！"
-    },
-    {
-      "type": "example",
-      "label": "例题 2（递归递推式分析）· 用展开法解 4 个必考递推方程",
-      "stem": "假设基础开销 $T(1) = O(1)$，用展开代入法或递归树求出下面 4 个递推式的紧确 Big-O 复杂度，并说出每个式子对应的经典算法：\n① $T(n) = T(n-1) + O(1)$；\n② $T(n) = T(n/2) + O(1)$；\n③ $T(n) = 2T(n/2) + O(n)$；\n④ $T(n) = 2T(n-1) + O(1)$。",
-      "answer": [
-        { "b": "① 与 ②（单分支递归）：", "text": "- **①**：展开 $n$ 层，每层做 $1$ 单位工作 $\\implies \\mathbf{O(n)}$（对应线性递归阶乘/遍历链表）；\n- **②**：每次规模砍半，共 $\\log_2 n$ 层，每层 $1$ 单位 $\\implies \\mathbf{O(\\log n)}$（对应二分查找 / 平衡 BST 查找）。" },
-        { "b": "③（分治双分支 + 线性合并）：", "text": "画递归树：第 $0$ 层做 $n$；第 $1$ 层 2 个节点各做 $n/2$（合起来还是 **$n$**！）；第 $k$ 层 $2^k$ 个节点各做 $n/2^k$（合起来还是 **$n$**！）。树高 $\\log_2 n$ 层，总工作量 $= n \\times \\log_2 n = \\mathbf{O(n\\log n)}$（对应归并排序 MergeSort / 理想快排）！" },
-        { "b": "④（双分支每次只减 1）：", "text": "每层节点数翻倍：$1 + 2 + 4 + \\dots + 2^{n-1} = 2^n - 1 = \\mathbf{O(2^n)}$（对应汉诺塔 / 子集枚举 / 朴素斐波那契）。" }
-      ],
-      "verify": "这 4 条递推方程覆盖了 CS 201 全学期 95% 的递归复杂度分析题！"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（真实算法提速实战 1）· 从 $O(n^2)$ 暴力降维到 $O(n)$：股票买卖最大利润",
-      "stem": "给定整数数组 `int[] prices`，表示某股票连续 $n$ 天的价格。你必须在某一天买入、在之后的某一天卖出，求最大可能利润（无法获利返回 `0`）。① 为什么双层循环暴力枚举是 $O(n^2)$？② 请写出时间 **$O(n)$、额外空间 $O(1)$** 的一遍扫描 Java 实现！",
-      "answer": [
-        { "b": "① 暴力双循环为何慢：", "text": "枚举所有满足 `i < j` 的买入/卖出对 `(i, j)`，共 $\\frac{n(n-1)}{2}$ 对，时间 $O(n^2)$。" },
-        { "b": "② 核心洞察（维护「到今天为止的历史最低买入价」）：", "text": "如果在第 `j` 天卖出，最优买入日一定是 `[0..j-1]` 中价格**最低**的那一天！因此只需一边从左往右扫描，一边动态维护 `minPrice` 和 `bestProfit`：" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic static int maxProfit(int[] prices) {\n  if (prices == null || prices.length < 2) return 0;\n  int minPrice = prices[0];\n  int bestProfit = 0;\n  for (int i = 1; i < prices.length; i++) {\n    if (prices[i] < minPrice) {\n      minPrice = prices[i];\n    } else if (prices[i] - minPrice > bestProfit) {\n      bestProfit = prices[i] - minPrice;\n    }\n  }\n  return bestProfit;\n}\n```" }
-      ],
-      "verify": "干跑 `{7, 1, 5, 3, 6, 4}`：`minPrice` 在 1 处更新，`6 - 1 = 5` 成为最大利润，全程仅遍历一遍数组，$O(n)$ 时间、$O(1)$ 空间！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（算法提速实战 2）· 有序数组去重（快慢双指针 $O(n)$ 原地完成）",
-      "stem": "给定升序整数数组 `int[] a`，请**原地**移除重复元素，把所有不重复元素紧凑放到数组前部并返回唯一元素个数 `k`（要求时间 $O(n)$、额外空间 $O(1)$，对比每次发现重复就向左搬运整个后半段的 $O(n^2)$ 做法）。",
-      "answer": [
-        { "b": "快慢指针思想（避免每删一个都 $O(n)$ 移位！）：", "text": "维护写入指针 `write = 1`（指向下一个唯一元素该落脚的位置）和扫描指针 `read` 从 `1` 走到 `a.length - 1`。只要 `a[read] != a[write - 1]`（发现了新值），就把它抄到 `a[write++]`！" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic static int removeDuplicates(int[] a) {\n  if (a == null || a.length == 0) return 0;\n  int write = 1;\n  for (int read = 1; read < a.length; read++) {\n    if (a[read] != a[write - 1]) {\n      a[write] = a[read];\n      write++;\n    }\n  }\n  return write;\n}\n```" },
-        { "b": "干跑 `{1, 1, 2, 2, 2, 5}`：", "text": "`read=1(1)` 跳过；`read=2(2)` 写入 `a[1]=2, write=2`；`read=3,4(2)` 跳过；`read=5(5)` 写入 `a[2]=5, write=3`；返回 `3`，前 3 格为 `{1, 2, 5}`！时间 $O(n)$、空间 $O(1)$！" }
-      ],
-      "verify": "对比：如果每次遇重复都把后面元素整体左移一格，最坏会退化成 $O(n^2)$——快慢双指针直接砍掉一重循环！"
-    },
-    {
-      "type": "pitlist",
-      "label": "Week 3.3 高频失分坑",
-      "title": "Big-O 分析最常翻车的 4 个误区",
-      "items": [
+      "type": "narrative",
+      "label": "01 · 为什么不直接返回 -1 或 null，而要抛异常？",
+      "title": "把「正常返回值」和「出错报警通道」彻底分开",
+      "paragraphs": [
         {
-          "title": "看到两层循环就条件反射答 $O(n^2)$",
-          "text": "内层固定常数（如 `j < 100`）是 $O(n)$；外层倍增内层 `j < i` 也是 $O(n)$；外层 `n` 内层倍增是 $O(n\\log n)$——永远动笔算总执行次数！"
+          "text": "设想下周你手写了一个 `MyArrayList<Integer>`，调用方调 `list.get(-5)` 传进来一个非法负数下标。如果不用异常，你打算返回什么通知对方出错了？返回 `-1`？不行，列表里本来就可能装着数字 `-1`！返回 `null`？对方可能忘了判空，直到 100 行之后才爆出一个不知所云的崩溃。",
+          "glosses": []
         },
         {
-          "title": "把循环里隐藏的库方法当成 $O(1)$",
-          "text": "在 `for (int i = 0; i < n; i++)` 里写 `s += ch`、`list.contains(x)` 或 `list.remove(0)`，每次内部藏着 $O(n)$，整体立刻爆炸成 **$O(n^2)$**！"
+          "text": "Java 的 **异常机制（Exception Handling）** 就像给程序单独修了一条消防报警通道：一旦发现越界、空栈弹出或文件打不开，直接 `throw new 异常对象(...)`，程序立刻暂停正常流程，沿着调用栈一层层往上找能接住它的 `catch` 块（这叫**堆栈展开 Stack Unwinding**）；如果一路冒泡到 `main` 都没人接住，JVM 就会停机并打印清晰的报错堆栈。",
+          "glosses": []
         },
         {
-          "title": "忽略递归调用栈的空间复杂度",
-          "text": "虽然递归代码没 `new` 新数组，但每层调用都在 Stack 占帧：线性递归额外空间 $O(n)$，二分查找递归额外空间 $O(\\log n)$。"
-        },
+          "text": "与 Python 所有异常都是运行期触发不同，Java 把所有可抛出的异常对象按根类 `Throwable` 拆成了**三大分支**，其中最关键的分界线是 {{checked}} 与 {{unchecked}}：",
+          "glosses": [
+            {
+              "key": "checked",
+              "inline": "受检异常（Checked Exception）",
+              "label": "Checked：外部环境风险，编译期强迫你必须表态",
+              "body": "例如 `IOException`、`FileNotFoundException`（文件被删、硬盘拔了、网络断了——程序员再小心也防不住）。所以编译器 `javac` 强制要求：凡是可能抛出受检异常的代码，你**要么当场 `try-catch` 兜住，要么在方法头写 `throws` 抛给上层调用者**，两条路都不选直接拒绝编译！"
+            },
+            {
+              "key": "unchecked",
+              "inline": "非受检异常（Unchecked：Error 与 RuntimeException）",
+              "label": "Unchecked：JVM 绝症或代码逻辑 Bug，编译期不强迫捕获",
+              "body": "包含两支：① `Error`（如 `StackOverflowError`、`OutOfMemoryError`，JVM 底层崩溃，通常无法挽回，不要乱 `catch`）；② `RuntimeException` 及其子类（如 `NullPointerException`、`IndexOutOfBoundsException`、`IllegalArgumentException`），全都是写代码时逻辑疏忽或非法参数导致的，应该靠写好 `if` 防御避免，编译器不强制你到处包 `try-catch`。"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
         {
-          "title": "混淆「最坏情况（Worst-Case）」与「最好情况（Best-Case）」",
-          "text": "例如线性查找目标恰好在下标 `0` 时是最好 $O(1)$，但目标不在数组里是最坏 $O(n)$；除非题目另指定，CS 201 默认问**最坏时间复杂度**。"
+          "q": "多问一句：RuntimeException 明明继承自 Exception，为什么它却不属于 Checked Exception？",
+          "a": "这是 Java 语言规范特意划出的一条「豁免线」：因为几乎每一行代码都可能触发空指针、除零或数组越界——如果把 `RuntimeException` 也算成受检异常，那你写的每一句 `a[i]` 和 `x / y` 外面都得强行套 `try-catch`，代码会彻底没法读！记住口诀：**除 `RuntimeException` 及其子类外，其余 `Exception` 才是 Checked**。"
         }
       ]
     },
     {
+      "type": "diagram",
+      "label": "Java 异常继承家族树",
+      "title": "Throwable 三大分支：谁必须编译期处理，谁不用？（点击节点看细节）",
+      "nodes": [
+        {
+          "id": "thr",
+          "title": "Throwable",
+          "sub": "所有可抛出对象的根类",
+          "col": 1,
+          "row": 0,
+          "tone": "plain",
+          "detail": "只有继承自 `Throwable` 的类才能用在 `throw` 和 `catch` 里；常用方法有 `e.getMessage()` 与 `e.printStackTrace()`。"
+        },
+        {
+          "id": "err",
+          "title": "Error（Unchecked）",
+          "sub": "StackOverflowError · OOM",
+          "col": 0,
+          "row": 1,
+          "tone": "warn",
+          "detail": "JVM 底层严重故障（栈溢出、内存耗尽）。程序通常无法恢复，不要求也不建议 `catch`。"
+        },
+        {
+          "id": "exc",
+          "title": "Exception（Checked）",
+          "sub": "IOException · FileNotFound",
+          "col": 2,
+          "row": 1,
+          "tone": "accent",
+          "detail": "**受检异常（Checked）**（不含 `RuntimeException` 一支）：外部环境可预见故障。**编译期强制处理**——不 `try-catch` 也不写 `throws` 直接编译失败！"
+        },
+        {
+          "id": "rte",
+          "title": "RuntimeException（Unchecked）",
+          "sub": "NPE · IndexOutOfBounds · IllegalArg",
+          "col": 2,
+          "row": 2,
+          "tone": "warn",
+          "detail": "**非受检异常（Unchecked）**：代码逻辑错误或非法传参。编译器不强制写 `try-catch` 或 `throws`，应靠严谨校验预防或主动抛出。"
+        }
+      ],
+      "edges": [
+        { "from": "err", "to": "thr", "label": "extends" },
+        { "from": "exc", "to": "thr", "label": "extends" },
+        { "from": "rte", "to": "exc", "label": "extends" }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · throw vs throws、try-catch-finally 与自动关资源",
+      "title": "看清关键字拼写差异与无论如何都会跑的 finally",
+      "paragraphs": [
+        {
+          "text": "初学者最容易混用两个长得几乎一模一样的关键字：**`throw`**（无 s）和 **`throws`**（带 s）：\n- **`throw` 是动作**，写在方法体内部，后面跟**一个具体 `new` 出来的异常对象**（例如 `throw new IllegalArgumentException(\"bad\");`），执行到这句真的会把异常扔出去；\n- **`throws` 是免责声明**，写在方法签名末尾，后面跟**一个或多个异常类名**（例如 `throws IOException`），告诉调用方「我里面可能会冒出这类受检异常，我不管，请你去接」。",
+          "glosses": []
+        },
+        {
+          "text": "写 `try-catch-finally` 时牢记两条核心规矩：第一，如果有多个 `catch` 块，**具体子类必须排在通用父类前面**（否则父类一口把异常全吞了，后面的子类 `catch` 永远执行不到，直接编译报错）；第二，**`finally` 块无论有没有抛异常、哪怕 `try` 或 `catch` 里写了 `return`，都会在方法真正退出前执行一次**（常用来关文件，不过 Java 7+ 更推荐把打开文件的代码写进 `try (Scanner sc = ...)` 的 **try-with-resources** 语法，对应 Python 的 `with open(...)`，退出块自动关闭！）。",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "label": "try-with-resources 与参数校验 · 双语对照",
+      "title": "文件读取（Checked）与非法参数（Unchecked）标准写法",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [6, 8, 10, 18, 22],
+      "code": "import java.io.File;\nimport java.io.FileNotFoundException;\nimport java.util.Scanner;\n\npublic class ExceptionDemo {\n  public static String readFirst(String path) throws FileNotFoundException {\n    if (path == null || path.isEmpty()) {\n      throw new IllegalArgumentException(\"empty path\"); // Unchecked\n    }\n    try (Scanner sc = new Scanner(new File(path))) {    // 自动关闭资源\n      return sc.hasNextLine() ? sc.nextLine() : \"\";\n    }\n  }\n\n  public static void main(String[] args) {\n    try {\n      System.out.println(readFirst(\"missing.txt\"));\n    } catch (FileNotFoundException e) {\n      System.out.println(\"文件未找到: \" + e.getMessage());\n    } catch (Exception e) {\n      System.out.println(\"兜底捕获: \" + e);\n    } finally {\n      System.out.println(\"finally 无论是否异常都会执行\");\n    }\n  }\n}",
+      "compare": {
+        "lang": "python",
+        "label": "Python 对照",
+        "code": "# Python 没有编译期 Checked/Unchecked 之分\ndef read_first(path):\n    if not path:\n        raise ValueError(\"empty path\")\n    with open(path) as f:   # 对应 Java try-with-resources\n        return f.readline().strip()\n\ntry:\n    print(read_first(\"missing.txt\"))\nexcept FileNotFoundError:\n    print(\"文件未找到\")\nfinally:\n    print(\"必执行\")"
+      },
+      "note": "注意看 `main` 里两个 `catch` 的顺序：具体子类 `FileNotFoundException` 在前，通用父类 `Exception` 兜底在后。"
+    },
+    {
+      "type": "table",
+      "label": "7 个必认标准异常速查",
+      "title": "CS 201 手写数据结构与考试最常碰到的异常类",
+      "head": ["异常类名", "分类", "触发场景 / 何时主动抛出"],
+      "rows": [
+        ["`NullPointerException`", "Unchecked", "对 `null` 引用调方法、读字段或取数组下标"],
+        ["`IndexOutOfBoundsException`", "Unchecked", "数组/字符串/`List` 下标 `< 0` 或 `>= size`（手写集合必抛）"],
+        ["`IllegalArgumentException`", "Unchecked", "方法收到不合法实参（如负容量、负数取款金额）"],
+        ["`IllegalStateException`", "Unchecked", "对象当前状态不允许操作（如迭代器未先调 `next()` 就调 `remove()`）"],
+        ["`NoSuchElementException`", "Unchecked", "空栈 `pop()`、空队列 `dequeue()` 或迭代器越尾调 `next()`"],
+        ["`ClassCastException`", "Unchecked", "父类型引用强转为不匹配的真实子类型"],
+        ["`IOException` / `FileNotFoundException`", "**Checked**", "文件/网络读写失败；编译期必须 `try-catch` 或 `throws`"]
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "ExceptionMistakes.java",
+      "docMeta": "CS 201 · 异常处理 3 处典型编译与逻辑错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "try { int[] a = new int[2]; System.out.println(a[5]); }\ncatch (Exception e) { ... }\ncatch (ArrayIndexOutOfBoundsException e) { ... }",
+          "bug": {
+            "prompt": "这段多 catch 代码为什么连 javac 编译都通不过？",
+            "opts": [
+              {
+                "text": "父类 Exception 写在了前面，会把所有异常全部截走，后面的子类 catch 不可达直接编译报错",
+                "ok": true,
+                "why": "准确！多 `catch` 必须「小异常（子类）在前，大异常（父类）兜底在后」。"
+              },
+              {
+                "text": "一个 try 后面最多只能跟一个 catch 块",
+                "ok": false,
+                "why": "一个 `try` 可以跟任意多个 `catch`，只要保持子类排在父类之前即可。"
+              }
+            ],
+            "fix": "catch (ArrayIndexOutOfBoundsException e) { ... }\ncatch (Exception e) { ... }",
+            "note": "多 catch 永远子类在前、父类在后。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "public static void load() { throw new java.io.IOException(\"disk err\"); }",
+          "bug": {
+            "prompt": "为什么这里抛出 IOException 报编译错，而换成 IllegalArgumentException 却能直接编译通过？",
+            "opts": [
+              {
+                "text": "IOException 是 Checked 异常，既没 try-catch 也没在方法头写 throws IOException；而 IllegalArgumentException 是 Unchecked",
+                "ok": true,
+                "why": "完全通透！只需在方法头加上 `throws IOException`（或内部捕获）即可过编译。"
+              },
+              {
+                "text": "因为 throw 应该拼写成 throws",
+                "ok": false,
+                "why": "方法体里扔出对象正是用 `throw`（无 s），缺的是方法头声明 `throws IOException`。"
+              }
+            ],
+            "fix": "public static void load() throws java.io.IOException { throw new java.io.IOException(\"disk err\"); }",
+            "note": "Checked 异常必须当场捕获或用 `throws` 声明。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "try {\n  for (String s : tokens) sum += Integer.parseInt(s);\n} catch (NumberFormatException e) { /* 跳过非法数字 */ }",
+          "bug": {
+            "prompt": "作者想跳过数组中夹杂的非数字字符串并累加剩余合法整数，但遇到第一个 \"abc\" 后面的合法数字全没加进去，错在哪？",
+            "opts": [
+              {
+                "text": "try-catch 套在了 for 循环外面！第一次抛异常就跳出整个循环，应该把 try-catch 放进循环体内部",
+                "ok": true,
+                "why": "非常敏锐！把 `try-catch` 放进 `for` 循环体内，跳过单条坏数据后才会继续处理后面的合法整数。"
+              },
+              {
+                "text": "NumberFormatException 属于 Checked 异常不能这样捕获",
+                "ok": false,
+                "why": "`NumberFormatException` 继承自 `IllegalArgumentException`（Unchecked），可以随时捕获，错在 `try` 放错了循环层级。"
+              }
+            ],
+            "fix": "for (String s : tokens) {\n  if (s == null) continue;\n  try { sum += Integer.parseInt(s.trim()); } catch (NumberFormatException e) {}\n}",
+            "note": "逐条容错时把 `try-catch` 放在循环内部。"
+          }
+        }
+      ],
+      "goldTitle": "规范的异常顺序、声明与逐条容错写法",
+      "goldCode": "public static int sumValidInts(String[] tokens) {\n  if (tokens == null) return 0;\n  int sum = 0;\n  for (String s : tokens) {\n    if (s == null) continue;\n    try {\n      sum += Integer.parseInt(s.trim());\n    } catch (NumberFormatException e) {\n      // 跳过单条非整数文本\n    }\n  }\n  return sum;\n}"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 · try-catch-finally 执行流追踪 + 自定义业务异常",
+      "stem": "① 追踪下面 `demo(0)` 与 `demo(2)` 分别打印什么、返回什么？② 如果要设计一个**自定义受检异常** `InsufficientFundsException`（携带缺口 `deficit` 字段），该继承 `Exception` 还是 `RuntimeException`？",
+      "lang": "java",
+      "code": "public static int demo(int x) {\n  try {\n    System.out.print(\"A \");\n    int r = 10 / x;\n    System.out.print(\"B \");\n    return r;\n  } catch (ArithmeticException e) {\n    System.out.print(\"C \");\n    return -1;\n  } finally {\n    System.out.print(\"D \");\n  }\n}",
+      "answer": [
+        {
+          "b": "第一步 · 追踪 `demo(0)` 与 `demo(2)`：",
+          "text": "- **`demo(0)`**：打印 `A ` → `10 / 0` 抛出 `ArithmeticException`，**跳过 `B `** 直奔 `catch` → 打印 `C ` → 准备 `return -1` 前先跑 `finally` 打印 `D ` → 最终打印 **`A C D `**，返回 **`-1`**。\n- **`demo(2)`**：打印 `A ` → `r = 5` → 打印 `B ` → 跳过 `catch` → 准备 `return 5` 前依然跑 `finally` 打印 `D ` → 最终打印 **`A B D `**，返回 **`5`**。\n（切记：绝不要在 `finally` 里写 `return`，否则会直接盖掉前面正常的返回值甚至吞掉未捕获的异常！）"
+        },
+        {
+          "b": "第二步 · 自定义受检异常（继承 `Exception`）：",
+          "text": "想做成 **Checked** 就 `extends Exception`（逼调用方显式处理余额不足）；想做成 **Unchecked**（如空栈异常）则 `extends RuntimeException`。\n\n```java\npublic class InsufficientFundsException extends Exception {\n  private final double deficit;\n  public InsufficientFundsException(double deficit) {\n    super(\"Short by: \" + deficit);\n    this.deficit = deficit;\n  }\n  public double getDeficit() { return deficit; }\n}\n```"
+        },
+        {
+          "b": "第三步 · 在 `BankAccount.withdraw` 中区分两类错误：",
+          "text": "参数传负数（程序员 Bug）抛 Unchecked `IllegalArgumentException`；余额不足（可恢复业务情况）抛 Checked `InsufficientFundsException`，方法头只需声明 `throws InsufficientFundsException`。"
+        }
+      ],
+      "verify": "写完自定义异常，记住：子类重写父类方法时，可以少抛或不抛 Checked 异常，但绝不能比父类多抛出新的 Checked 异常！"
+    },
+    {
       "type": "drill",
-      "label": "本节闭卷自测（8 题）",
-      "title": "检验 Big-O 化简、循环计数与递归递推式",
+      "label": "课后快检",
+      "title": "4 道异常体系必考小题",
       "items": [
         {
-          "q": "把 $T(n) = 4n\\log_2 n + 100n + 0.001 n^2 + 5000$ 化简为最紧确的 Big-O。",
-          "a": "**$O(n^2)$**（保留最高生长阶项，扔掉系数 $0.001$ 与所有低阶项）。"
+          "q": "以下 4 个类中，哪一个是 **Checked**，哪三个是 **Unchecked**？`IOException`, `NullPointerException`, `StackOverflowError`, `IllegalArgumentException`。",
+          "a": "只有 **`IOException`** 是 Checked；其余三个（前两个属 `RuntimeException`，第三个属 `Error`）均为 **Unchecked**。"
         },
         {
-          "q": "将以下 6 项按增长率从慢到快排序：$n^2, \\ 2^n, \\ n\\log n, \\ \\log n, \\ n, \\ 1$。",
-          "a": "$1 \\prec \\log n \\prec n \\prec n\\log n \\prec n^2 \\prec 2^n$。"
+          "q": "在 `try { return 1; } finally { System.out.print(\"F\"); }` 中，字母 `F` 会被打印吗？",
+          "a": "**会打印**！`finally` 在 `return 1` 真正交回控制权给调用方之前必然执行。"
         },
         {
-          "q": "计算 `for (int i = n; i >= 1; i /= 2) { sum++; }` 的时间复杂度。",
-          "a": "**$O(\\log n)$**（每次规模砍半）。"
+          "q": "如果你想写一个**非受检（Unchecked）**自定义异常 `EmptyStackException`，应该 `extends` 哪个类？",
+          "a": "继承 **`RuntimeException`**（而非直接继承 `Exception`）。"
         },
         {
-          "q": "计算 `for (int i = 0; i < n; i++) { for (int j = 0; j < m; j++) { ... } }`（$n, m$ 独立）的时间复杂度。",
-          "a": "**$O(n \\cdot m)$**（绝不能写成 $O(n^2)$！）。"
-        },
-        {
-          "q": "计算 `for (int i = 1; i < n; i *= 2) { for (int j = 0; j < n; j++) { sum++; } }` 的时间复杂度。",
-          "a": "外层 $\\log_2 n$ 次，内层每次独立跑 $n$ 次，总复杂度 **$O(n\\log n)$**（注意与内层 `j < i` 的 $O(n)$ 区分！）。"
-        },
-        {
-          "q": "解递推式 $T(n) = T(n / 2) + O(n)$（提示：每层工作量 $n + n/2 + n/4 + \\dots$）。",
-          "a": "等比级数 $n(1 + 1/2 + 1/4 + \\dots) < 2n$，故 **$O(n)$**！"
-        },
-        {
-          "q": "判断：如果在 `for (int i = 0; i < n; i++)` 循环里每次调用 `Arrays.sort(arr)`（长度 $n$），总时间复杂度是多少？",
-          "a": "每次排序 $O(n\\log n)$，跑 $n$ 轮共 **$O(n^2 \\log n)$**。"
-        },
-        {
-          "q": "判断正误：「$3n + 5 = O(n^2)$ 这句话在数学定义上成立吗？它是紧确界吗？」",
-          "a": "按定义 $3n + 5 \\le 8n^2$（$n\\ge 1$），**数学上成立**（Big-O 是上界 $\\le$），但它**不紧确**；最紧确的界是 $\\Theta(n)$（即日常答题应写 $O(n)$）。"
+          "q": "下周手写 `MyArrayList.get(int i)` 遇到 `i < 0 || i >= size`，以及手写空栈 `pop()` 时，分别应该抛出哪两个标准异常？",
+          "a": "越界抛 **`IndexOutOfBoundsException`**；空栈/空队列取值抛 **`NoSuchElementException`**。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 3.3 五条复杂度铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "Big-O 只看 $n\\to\\infty$ 时的主导生长速率，去常数、去低阶项，熟背 7 阶梯 $1 < \\log n < n < n\\log n < n^2 < 2^n < n!$。",
-        "不同循环切忌靠猜：等差求和 $O(n^2)$、倍增外层+`j<i` 是 $O(n)$、调和步长是 $O(n\\log n)$、常数内层是 $O(n)$。",
-        "永远穿透库函数看真实开销：循环内拼 `String`、调 `contains` 或数组左移都会悄悄把 $O(n)$ 拖成 $O(n^2)$。",
-        "四大递归模板：$T(n-1)+1 \\to O(n)$，$T(n/2)+1 \\to O(\\log n)$，$2T(n/2)+n \\to O(n\\log n)$，$2T(n-1)+1 \\to O(2^n)$。",
-        "空间复杂度别忘算上递归调用栈深度；两个独立输入规模务必保留 $O(n+m)$ 或 $O(nm)$。"
+        "`Throwable` 分三支：`Error` 与 `RuntimeException` 为 Unchecked；其余 `Exception` 为 Checked，编译期必须 `try-catch` 或 `throws`。",
+        "`throw` 在方法体里扔出一个异常对象，`throws` 在方法头声明可能抛出的异常类名；多 `catch` 必须子类在前、父类在后。",
+        "`finally` 无论正常返回还是异常退出都会执行（忌在里面写 `return`）；资源关闭优先用 try-with-resources。"
       ]
     }
   ]

@@ -627,6 +627,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     }
     return BASE_COURSES.filter(function(c){return c.folderId===fid;});
   }
+  function escH(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
   function folderOf(c){
     return BASE_FOLDERS.find(function(f){return f.id===c.folderId;}) || {name:"未分组",color:c.color,nightColor:c.nightColor};
   }
@@ -749,7 +750,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       '<div class="ex-kicker"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+fld.name+'</span><span>'+c.code+'</span>'+(c.term?'<span>·</span><span>'+c.term+'</span>':'')+'</div>'+
       '<div class="ex-title-wrap"><h1 class="ex-title" style="view-transition-name:vt-ct-'+vtId+'">'+c.name+'</h1><span class="ex-en">'+c.en+'</span></div>'+
       '<p class="ex-tagline">'+c.tagline+'</p>'+
-      '<div class="ex-last-pill"><span>上次停在：</span><b>'+prog.lastSec+'</b></div>'+
+      '<div class="ex-last-pill"><span>上次停在：</span><b>'+escH(prog.lastSec)+'</b></div>'+
       '<div class="ex-cta-row">'+
         '<a class="ex-cta-primary" href="'+c.courseHref+'">进入课程空间 →</a>'+
         '<a class="lab-btn" href="'+prog.lastHref+'" style="padding:11px 16px;font-size:13.5px">直接续读本节</a>'+
@@ -891,7 +892,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
           '<div><div class="dos-en">'+c.en+'</div><h3 class="dos-name">'+c.name+'</h3></div>'+
           '<div class="dos-motif">'+c.svgMotif+'</div>'+
         '</div>'+
-        '<div class="dos-last">上次：<b>'+prog.lastSec+'</b></div>'+
+        '<div class="dos-last">上次：<b>'+escH(prog.lastSec)+'</b></div>'+
         '<div class="dos-prog-row"><div class="dos-bar"><i style="width:'+barPct+'%"></i></div><span class="dos-pct">'+(prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount))+'</span></div>'+
         '<div class="dos-foot"><small>'+c.readyCount+' / '+c.totalCount+' 节 · '+c.chapterCount+' 章</small><span>进入课程主页 →</span></div>'+
       '</a>';

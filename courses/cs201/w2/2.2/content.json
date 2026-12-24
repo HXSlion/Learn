@@ -1,255 +1,342 @@
 {
   "meta": {
-    "title": "继承、构造链、多态与动态绑定深度实战",
-    "titleEn": "Inheritance, Constructor Chaining, Polymorphism & Dynamic Dispatch",
-    "minutes": 95,
-    "dek": "CS 201 期中考试绝对分水岭。彻底吃透 is-a vs has-a 选型、多层 super(...) 构造链、多态十字真言「编译看左，运行看右」、字段/static 隐藏反例与安全向下转型，并配 5 道阶梯例题（含 2 道从零手写完整多态体系）。"
+    "layout": "open",
+    "title": "static 类共享区、final 与组合关系（has-a）",
+    "titleEn": "static Members, final Semantics & Composition (has-a)",
+    "minutes": 24,
+    "drills": 4,
+    "dek": "彻底分清「挂在图纸上的 static 共享区」和「住在堆里的每个对象」：弄懂为什么 main 里不能直访实例字段、final 到底锁住什么，并用 has-a 组合写出第一个数组容器 CourseRoster。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "多态只记十字真言：**「编译看左边，运行看右边」**——`Animal a = new Dog();` 能否过编译看左侧声明类型 `Animal`，真正跑哪段实例方法看右侧堆里 `new` 出来的 `Dog`。"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "准确追踪 3 层继承树（祖→父→子）的 **`super(...)` 构造链执行顺序**，不再漏写显式 `super` 报编译错",
-        "面对任意多态混编代码，10 秒内分清「编译期报错」「运行期动态派发」与「运行期 `ClassCastException`」",
-        "一眼识破期中两大反例陷阱：**同名实例字段不多态**、**`static` 方法不多态**",
-        "能从零手写完整继承多态体系（`Shape` 面积汇总、`Employee` 薪资复用 `super`）"
+      "type": "narrative",
+      "label": "01 · 图纸上的共享黑板：static",
+      "title": "有些数据属于「整个类」，而不是某一只具体对象",
+      "paragraphs": [
+        {
+          "text": "上节我们用 `BankAccount` 造出了 `Ada` 和 `Bob` 两个独立账户，各自有各自的 `owner` 和 `balance`。现在经理提了一个新需求：**全行一共开了多少个账户？每开一个新户，自动给它发一个递增的唯一编号（10、11、12……）**。",
+          "glosses": []
+        },
+        {
+          "text": "这个计数器能不能写成普通实例字段？不行——普通字段是「每个对象各揣一份」，`a1` 记自己的 `1`，`a2` 也记自己的 `1`，谁也不知道全行总共有几个账户。于是 Java 提供了 {{staticField}}：只要在字段或方法前面加上 `static`，它就不再住在堆里的某一只对象里面，而是直接挂在**类图纸本身（类区）**上，全程序只有唯一一份，所有对象共同读写这一份。",
+          "glosses": [
+            {
+              "key": "staticField",
+              "inline": "static（类级共享成员）",
+              "isCode": true,
+              "label": "static 字段与 static 方法：属于类本身，不依赖任何具体对象",
+              "body": "在类加载进内存的那一刻，`static` 字段就已经存在了，哪怕你一个对象都还没 `new` 出来，也可以直接通过类名调用 `BankAccount.getCount()`（就像 Python 里挂在类上的属性与 `@classmethod` / `@staticmethod`）。"
+            }
+          ]
+        },
+        {
+          "text": "理解了「图纸 vs 房子」，CS 201 新手最常撞上的编译报错——`non-static variable cannot be referenced from a static context`——就完全透明了：\n- **为什么 `static` 方法（包括 `main`）绝不能直接访问普通实例字段，也不能用 `this`？** 因为你站在 `BankAccount` 这张图纸前面喊「把余额打印出来！」，可图纸自己根本没有余额，堆里可能已经建了 100 个账户（也可能 0 个），JVM 根本不知道你要看哪一户的余额！\n- **反过来，普通实例方法能不能读写 `static` 字段？** 完全可以！每一只具体对象都知道自己按哪张图纸造出来的，回头去读图纸上那块唯一的共享黑板没有任何歧义。",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：我看到有人用对象变量去调用静态成员（例如 a1.getCount()），Java 居然让它编译通过了，这样写好吗？",
+          "a": "虽然 Java 语法出于历史兼容允许 `a1.getCount()`，但这是非常容易误导读者的坏习惯——别人看到 `a1.` 会以为它在读 `a1` 独有的数据，其实编译器底层依然把它翻译成 `BankAccount.getCount()`。工程和考试里请**始终用类名调用静态成员**：`BankAccount.getCount()`、`Math.max(a, b)`。"
+        }
       ]
     },
     {
-      "type": "why",
-      "label": "什么时候该继承，什么时候千万别继承？",
-      "title": "先用「is-a 替换测试」防乱继承，再用多态消灭成堆的 if-else",
-      "text": "很多新手看到 `Car` 需要 `Engine` 的功能，就想写 `class Car extends Engine`——这是灾难设计！判断继承的唯一标准是 **is-a（里氏替换）**：任何需要父类对象的地方，塞进一个子类对象是否完全合理？`Dog is-a Animal` 成立，`Car has-a Engine` 只能用组合。\n\n一旦 `is-a` 成立，多态的威力就爆发了：你可以把 `Circle`、`Rectangle`、`Triangle` 全放进一个 `Shape[]` 数组里，用一行 `for (Shape s : shapes) total += s.area();` 统一调度——以后新增 `Hexagon` 时，汇总代码**一行都不用改**！",
-      "sub": "闭卷考试最爱把「构造链 + 多态派发 + 强转异常 + 字段隐藏」混在一起考，下面逐一拆透。"
-    },
-    {
-      "type": "code",
-      "label": "继承与 super 构造链 · 双语对照",
-      "title": "子类构造器首行必先初始化父类，重写方法必加 @Override",
-      "lang": "java",
-      "langLabel": "Java",
-      "highlightLines": [3, 11, 12, 15, 22],
-      "code": "public class Animal {\n  protected String name;\n  public Animal(String name) {\n    this.name = name;\n  }\n  public String speak() { return name + \": ...\"; }\n}\n\npublic class Dog extends Animal {\n  private String breed;\n  public Dog(String name, String breed) {\n    super(name);          // 必须是第一行！父类无无参构造器时不可省略\n    this.breed = breed;\n  }\n  @Override\n  public String speak() {\n    return name + \" (\" + breed + \"): Woof\";\n  }\n  public void fetch() { System.out.println(\"fetch!\"); }\n}\n// 多态数组统一调度：\nAnimal[] zoo = { new Dog(\"Max\", \"Corgi\"), new Animal(\"Ghost\") };",
-      "compare": {
-        "lang": "python",
-        "label": "Python 对照",
-        "code": "class Animal:\n    def __init__(self, name):\n        self.name = name\n    def speak(self):\n        return f\"{self.name}: ...\"\n\nclass Dog(Animal):\n    def __init__(self, name, breed):\n        super().__init__(name)\n        self.breed = breed\n    def speak(self):\n        return f\"{self.name} ({self.breed}): Woof\""
-      },
-      "note": "Java 规则：子类构造器首行若既没写 `super(...)` 也没写 `this(...)`，编译器自动塞入 `super();`。若父类只写了带参构造器（无无参版本），直接编译失败！"
-    },
-    {
-      "type": "example",
-      "label": "例题 1（构造链追踪）· 三层继承树的构造器执行顺序",
-      "stem": "追踪下面代码，写出 `new C(5);` 执行后在控制台打印的**完整 3 行输出**（从上到下顺序）：",
-      "lang": "java",
-      "code": "class A {\n  A() { System.out.println(\"A0\"); }\n  A(int x) { System.out.println(\"A:\" + x); }\n}\nclass B extends A {\n  B(int x) {\n    super(x * 2);\n    System.out.println(\"B:\" + x);\n  }\n}\nclass C extends B {\n  C(int x) {\n    super(x + 1);\n    System.out.println(\"C:\" + x);\n  }\n}\n// 调用：new C(5);",
-      "answer": [
-        { "b": "按「先上行找祖宗，再自顶向下打印」追踪：", "text": "`new C(5)` 先执行首行 `super(6)` 进入 `B(6)`；`B(6)` 先执行首行 `super(12)` 进入 `A(12)`；`A(12)` 打印 **`A:12`** 并返回！" },
-        { "b": "逐层回退执行剩余语句：", "text": "回到 `B(6)` 打印 **`B:6`** 并返回；最后回到 `C(5)` 打印 **`C:5`**。" },
-        { "b": "完整输出：", "text": "依次打印 **`A:12`** → **`B:6`** → **`C:5`**（永远是父类骨架先建好，子类扩展后建好！）。" }
+      "type": "diagram",
+      "label": "内存归属图",
+      "title": "类的 static 共享区 vs 堆上的多个独立对象（点击节点看规则）",
+      "nodes": [
+        {
+          "id": "cls",
+          "title": "BankAccount 类区",
+          "sub": "static int count = 2",
+          "col": 1,
+          "row": 0,
+          "tone": "accent",
+          "detail": "类加载时即存在，全程序唯一一份。无需 `new` 即可调 `BankAccount.getCount()`；**静态方法没有 `this`，不能直接访问实例字段 `balance`**。"
+        },
+        {
+          "id": "a1",
+          "title": "对象 #01 (a1)",
+          "sub": "owner=\"Ada\", balance=100",
+          "col": 0,
+          "row": 1,
+          "tone": "plain",
+          "detail": "每次 `new` 在堆上开辟独立空间，修改 `a1` 的 `balance` 完全不影响 `a2`，但构造器里执行 `count++` 会修改上方共享区。"
+        },
+        {
+          "id": "a2",
+          "title": "对象 #02 (a2)",
+          "sub": "owner=\"Bob\", balance=50",
+          "col": 2,
+          "row": 1,
+          "tone": "plain",
+          "detail": "调用 `a2.getBalance()` 时，JVM 把 `#02` 地址隐式传入 `this`，读的是 `#02` 的独立字段。"
+        }
       ],
-      "verify": "试想：如果把 `B(int x)` 里的 `super(x * 2);` 删掉，会输出什么？答：编译器自动补 `super();` 调用 `A()`，第一行变成 `A0`！"
+      "edges": [
+        { "from": "a1", "to": "cls", "label": "共享 static", "style": "dashed" },
+        { "from": "a2", "to": "cls", "label": "共享 static", "style": "dashed" }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · final 到底锁住了什么？",
+      "title": "当 final 遇上数组引用：门牌焊死了，但屋里的家具还能搬",
+      "paragraphs": [
+        {
+          "text": "如果一个变量一旦定下来就不该再被改写（比如圆周率 `PI` 或学生的永久学号 `id`），Java 用 {{finalKw}} 修饰它。配合 `static` 写成的 `public static final double PI = 3.14159;` 就是 Java 里的全类常量（命名惯例全大写加下划线）。",
+          "glosses": [
+            {
+              "key": "finalKw",
+              "inline": "final（一次赋值、永不重指）",
+              "isCode": true,
+              "label": "final 变量：只能被赋值一次，之后禁止再用 = 重新赋值",
+              "body": "对 `final int id;` 来说，一旦在构造器里写完 `this.id = 10;`，后面任何地方再写 `this.id = 11;` 都会直接编译报错。"
+            }
+          ]
+        },
+        {
+          "text": "但期末和期中考试特别爱在这里埋一个坑：**给数组或对象变量加上 `final`**，比如 `final int[] nums = {1, 2};`。请回到第 1 周「兜里纸条 vs 堆里房间」的画面：变量 `nums` 里存的不是数字 `{1, 2}`，而是那张写着 `#01` 的门牌纸条！\n- 写 `nums = new int[]{5, 6};` → 想把纸条擦掉改写 `#02`，**直接编译报错**！\n- 写 `nums[0] = 99;` → 纸条上的 `#01` 一个字没动，只是走进 `#01` 号房把第 0 把椅子漆成了 `99`，**完全合法**！",
+          "glosses": []
+        },
+        {
+          "text": "来走一遍下面这段把 `static`、`final` 与别名混在一起的追踪演练，亲眼看清每一格内存的变化：",
+          "glosses": []
+        }
+      ]
     },
     {
       "type": "trace",
-      "label": "多态动态绑定推演 · 期中必考",
-      "title": "编译看左边、运行看右边：向上转型、动态派发与安全向下转型",
+      "label": "单步内存推演",
+      "title": "static 自动编号 + final 数组引用共享别名追踪",
       "lang": "java",
-      "code": "Animal a = new Dog(\"Max\", \"Corgi\");\nSystem.out.println(a.speak());\n// a.fetch();  <-- 编译报错！Animal 里没定义 fetch\nif (a instanceof Dog) {\n  Dog d = (Dog) a;\n  d.fetch();\n}",
+      "code": "int[] raw = {1, 2};\nTag t1 = new Tag(raw); // 内部: id=nextId++; nums=arr;\nTag t2 = new Tag(raw);\nt1.nums[0] = 99;       // 合法！final 不锁堆内容\nSystem.out.println(t1.id + \" \" + t2.id + \" \" + t2.nums[0]);",
       "steps": [
         {
           "line": 1,
-          "explain": "**向上转型**自动合法：`a` 的编译期声明类型是 `Animal`，堆上对象 `#01` 的运行期真实类型是 `Dog`。",
-          "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01", "changed": true }] }],
-          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"", "changed": true }],
+          "explain": "在堆里建数组 `#00 = [1, 2]`，`raw` 拿着门牌 `#00`；类区 `Tag.nextId` 初始为 `10`。",
+          "stack": [
+            { "frame": "main()", "vars": [{ "name": "raw", "val": "ref → #00", "changed": true }] },
+            { "frame": "Tag 类区 (static)", "vars": [{ "name": "nextId", "val": "10" }] }
+          ],
+          "heap": [{ "id": "#00", "type": "int[]", "fields": "[1, 2]", "changed": true }],
           "output": ""
         },
         {
           "line": 2,
-          "explain": "① 编译看左：`Animal` 声明了 `speak()`，过编译！② 运行看右：`#01` 真实是 `Dog`，动态派发到 `Dog.speak()`。",
-          "predict": "`a` 声明为 `Animal`，堆里是 `Dog`。`a.speak()` 编译能过吗？运行谁的版本？",
-          "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }] }],
-          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
-          "output": "Max (Corgi): Woof"
+          "explain": "创建 `t1`（`#01`）：拿到 `id = 10`，同时类区 `nextId` 自增为 `11`；构造器未做拷贝，`t1.nums` 也指向 `#00`。",
+          "stack": [
+            { "frame": "main()", "vars": [{ "name": "raw", "val": "ref → #00" }, { "name": "t1", "val": "ref → #01", "changed": true }] },
+            { "frame": "Tag 类区 (static)", "vars": [{ "name": "nextId", "val": "11", "changed": true }] }
+          ],
+          "heap": [
+            { "id": "#00", "type": "int[]", "fields": "[1, 2]" },
+            { "id": "#01", "type": "Tag", "fields": "final id=10, final nums→#00", "changed": true }
+          ],
+          "output": ""
         },
         {
           "line": 3,
-          "explain": "取消注释 `a.fetch()` 会**直接编译失败**：编译器只看左边 `Animal`，`Animal` 没有 `fetch()`。",
-          "predict": "堆里 `#01` 明明就是 `Dog`，为什么 `a.fetch()` 却连编译都过不了？",
-          "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }] }],
-          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
-          "output": "Max (Corgi): Woof"
+          "explain": "创建 `t2`（`#02`）：共享类区让 `t2.id` 顺延拿到 `11`（`nextId` 变 `12`），且 `t2.nums` 同样指着 `#00`！",
+          "predict": "此时 `t2.id` 是 10 还是 11？`t1.nums` 和 `t2.nums` 指向同一个数组吗？",
+          "stack": [
+            { "frame": "main()", "vars": [{ "name": "raw", "val": "ref → #00" }, { "name": "t1", "val": "ref → #01" }, { "name": "t2", "val": "ref → #02", "changed": true }] },
+            { "frame": "Tag 类区 (static)", "vars": [{ "name": "nextId", "val": "12", "changed": true }] }
+          ],
+          "heap": [
+            { "id": "#00", "type": "int[]", "fields": "[1, 2]" },
+            { "id": "#01", "type": "Tag", "fields": "final id=10, final nums→#00" },
+            { "id": "#02", "type": "Tag", "fields": "final id=11, final nums→#00", "changed": true }
+          ],
+          "output": ""
+        },
+        {
+          "line": 4,
+          "explain": "`t1.nums[0] = 99` 改的是 `#00` 号房里的元素（未重指 `final` 变量），结果 `t2.nums[0]` 跟着一起变成了 `99`！",
+          "predict": "`t1.nums` 标了 `final`，第 4 行会编译报错吗？如果合法，`t2.nums[0]` 会变成几？",
+          "stack": [
+            { "frame": "main()", "vars": [{ "name": "raw", "val": "ref → #00" }, { "name": "t1", "val": "ref → #01" }, { "name": "t2", "val": "ref → #02" }] },
+            { "frame": "Tag 类区 (static)", "vars": [{ "name": "nextId", "val": "12" }] }
+          ],
+          "heap": [
+            { "id": "#00", "type": "int[]", "fields": "[99, 2]", "changed": true },
+            { "id": "#01", "type": "Tag", "fields": "final id=10, final nums→#00" },
+            { "id": "#02", "type": "Tag", "fields": "final id=11, final nums→#00" }
+          ],
+          "output": ""
         },
         {
           "line": 5,
-          "explain": "先用 `instanceof` 确认 `#01` 真是 `Dog`，再显式向下转型 `Dog d = (Dog) a;`（不新建对象，`d` 与 `a` 指向同一 `#01`）。",
-          "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }, { "name": "d (声明: Dog)", "val": "ref → #01", "changed": true }] }],
-          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
-          "output": "Max (Corgi): Woof"
-        },
-        {
-          "line": 6,
-          "explain": "`d` 的声明类型是 `Dog`，编译放行 `d.fetch()`，输出 `fetch!`。",
-          "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }, { "name": "d (声明: Dog)", "val": "ref → #01" }] }],
-          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
-          "output": "Max (Corgi): Woof\nfetch!"
+          "explain": "最终输出 `10 11 99`。如果想彻底隔离 `t1` 和 `t2`，构造器里必须做防御拷贝 `Arrays.copyOf(arr, arr.length)`。",
+          "stack": [
+            { "frame": "main()", "vars": [{ "name": "raw", "val": "ref → #00" }, { "name": "t1", "val": "ref → #01" }, { "name": "t2", "val": "ref → #02" }] },
+            { "frame": "Tag 类区 (static)", "vars": [{ "name": "nextId", "val": "12" }] }
+          ],
+          "heap": [
+            { "id": "#00", "type": "int[]", "fields": "[99, 2]" },
+            { "id": "#01", "type": "Tag", "fields": "final id=10, final nums→#00" },
+            { "id": "#02", "type": "Tag", "fields": "final id=11, final nums→#00" }
+          ],
+          "output": "10 11 99"
         }
       ]
     },
     {
-      "type": "example",
-      "label": "例题 2（期中必考四连判）· 编译报错 vs 动态派发 vs ClassCastException",
-      "stem": "假设 `Dog`、`Cat` 均继承 `Animal` 且各自重写了 `speak()`，仅 `Dog` 有 `fetch()`。逐行判定以下 5 行代码的结果（正常输出 / 编译错 / 运行期异常）：",
-      "lang": "java",
-      "code": "Animal[] zoo = { new Dog(\"Max\", \"Corgi\"), new Cat(\"Mimi\") };\nSystem.out.println(zoo[1].speak()); // 行 1\n// zoo[0].fetch();                  // 行 2\nDog d1 = (Dog) zoo[0];              // 行 3\nDog d2 = (Dog) zoo[1];              // 行 4\n// Cat c = (Cat) new Dog(\"A\",\"B\");  // 行 5",
-      "answer": [
-        { "b": "按「先查编译期静态类型，再查运行期堆对象」判定：", "text": "**行 1**：`zoo[1]` 声明为 `Animal`（有 `speak()` 过编译），堆里是 `Cat` → 正常输出猫叫。**行 2**：`zoo[0]` 声明为 `Animal`（无 `fetch()`）→ **编译报错**！" },
-        { "b": "区分三种强转（行 3 / 行 4 / 行 5）：", "text": "**行 3**：`Animal` 到 `Dog` 有继承关系过编译，堆里真是 `Dog` → 安全通过。**行 4**：`Animal` 到 `Dog` 过编译，但运行期 `zoo[1]` 是 `Cat` → 抛 **`ClassCastException`**！**行 5**：`Dog` 和 `Cat` 毫无父子继承关系，编译器当场就能判定绝无可能 → 直接**编译报错**！" },
-        { "b": "安全惯用法：", "text": "行 3、4 向下转型前永远包一层 `if (zoo[i] instanceof Dog)`（注意：`null instanceof Dog` 安全返回 `false`，不抛异常）。" }
-      ],
-      "verify": "超级干货：行 4（父转子，运行期崩）与行 5（兄弟互转，编译期崩）的区别，是区分 A 和 A+ 的经典考点！"
-    },
-    {
-      "type": "table",
-      "label": "三大易混机制总对照",
-      "title": "重写（Override）vs 重载（Overload）vs 隐藏（Hiding）",
-      "head": ["对比维度", "方法重写 Override", "方法重载 Overload", "字段 / static 隐藏 Hiding"],
-      "rows": [
-        ["发生位置", "父子类之间", "同一类内（或父子类参数不同）", "父子类出现同名字段或同名 `static` 方法"],
-        ["方法签名", "**方法名与参数列表完全相同**", "方法名相同，**参数列表必须不同**", "同名字段或同签名 `static` 方法"],
-        ["绑定时机", "**运行期动态绑定**（看右边真实对象）", "**编译期静态绑定**（看实参声明类型）", "**编译期静态绑定**（看左边声明类型）"],
-        ["高频雷区", "访问权限不能比父类更窄（如 `public` 不可改 `private`）", "仅改返回类型直接编译报错", "`Parent p = new Child(); p.x` 读的是 `Parent.x`！"]
-      ]
-    },
-    {
-      "type": "example",
-      "label": "例题 3（反例 Debug）· 字段不走多态、static 隐藏与重载伪装",
-      "stem": "看下面这段极易全军覆没的期中压轴追踪题，写出 4 项输出：",
-      "lang": "java",
-      "code": "class P {\n  int x = 1;\n  static String tag() { return \"P-static\"; }\n  int getX() { return x; }\n  void ping(P other) { System.out.print(\"P(P) \"); }\n}\nclass C extends P {\n  int x = 2;\n  static String tag() { return \"C-static\"; }\n  @Override int getX() { return x; }\n  void ping(C other) { System.out.print(\"C(C) \"); } // 注意参数类型!\n}\n// main 中：\nP obj = new C();\nSystem.out.println(obj.x + \" \" + obj.getX() + \" \" + obj.tag());\nobj.ping(obj);",
-      "answer": [
-        { "b": "逐项套用对照表：", "text": "① `obj.x` 是**实例字段**，不走多态看左边 `P` → **`1`**；② `obj.getX()` 是**重写实例方法**，运行看右边 `C`，`C.getX()` 返回 `C` 自己的 `x` → **`2`**；③ `obj.tag()` 是 **`static` 方法**，不走多态看左边 `P` → **`P-static`**！" },
-        { "b": "最隐蔽的第 4 项 `obj.ping(obj)`：", "text": "`C` 里的 `ping(C)` 与 `P` 里的 `ping(P)` **参数类型不同，只是重载不是重写**！且 `obj` 编译期类型是 `P`，所以匹配并运行 `P.ping(P)`，打印 **`P(P)`**！" },
-        { "b": "最终输出：", "text": "第一行 **`1 2 P-static`**，第二行 **`P(P) `**。" }
-      ],
-      "verify": "这就是为什么重写父类方法 100% 要加 `@Override`——如果给 `void ping(C other)` 加了 `@Override`，编译器会立刻报红救你一命！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（从零手写体系 1）· 几何图形多态体系（Shape / Circle / Rectangle）",
-      "stem": "从零设计一套支持多态求总面积的图形体系（预告下节 §2.3 详讲的 `abstract`：标为 `abstract` 的方法只写签名不写方法体，强迫每个具体子类自己实现，且含抽象方法的类须标 `abstract class` 不能直接 `new`）：① 抽象父类 `Shape`（含 `private String color`、构造器、`getColor()` 与 `public abstract double area()`）；② 子类 `Circle`（半径 `r`）与 `Rectangle`（宽 `w`、高 `h`）；③ 静态多态汇总方法 `public static double totalArea(Shape[] shapes)`（忽略 `null` 槽）。",
-      "answer": [
-        { "b": "设计要点：", "text": "`Shape` 不知道通用图形的面积怎么算，故把 `area()` 标为 `abstract`（迫使每个具体子类必须提供实现），同时把共享的 `color` 字段和构造器放在父类复用。" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic abstract class Shape {\n  private String color;\n  public Shape(String color) { this.color = color; }\n  public String getColor() { return color; }\n  public abstract double area();\n}\n\npublic class Circle extends Shape {\n  private double r;\n  public Circle(String color, double r) {\n    super(color);\n    this.r = Math.max(0, r);\n  }\n  @Override public double area() { return Math.PI * r * r; }\n}\n\npublic class Rectangle extends Shape {\n  private double w, h;\n  public Rectangle(String color, double w, double h) {\n    super(color);\n    this.w = Math.max(0, w);\n    this.h = Math.max(0, h);\n  }\n  @Override public double area() { return w * h; }\n}\n\npublic static double totalArea(Shape[] shapes) {\n  if (shapes == null) return 0.0;\n  double sum = 0.0;\n  for (Shape s : shapes) {\n    if (s != null) sum += s.area(); // 动态绑定到 Circle 或 Rectangle\n  }\n  return sum;\n}\n```" },
-        { "b": "开闭原则检验：", "text": "调用 `totalArea(new Shape[]{ new Circle(\"red\", 2), new Rectangle(\"blue\", 3, 4) })`，循环内完全不需要任何 `if (s instanceof Circle)`，这就是多态的真正价值！" }
-      ],
-      "verify": "记住：父类写成 `abstract` 后不能 `new Shape(\"red\")`，但完全可以写 `Shape[] shapes` 和 `Shape s = new Circle(...)`！"
-    },
-    {
-      "type": "example",
-      "label": "例题 5（从零手写体系 2）· 用 super 复用父类逻辑：Employee → CommissionEmployee",
-      "stem": "已有父类 `Employee`（含 `private String name`, `private double baseSalary`, 构造器 `Employee(String name, double baseSalary)`, `public double computePay()` 返回 `baseSalary`, `public String toString()` 返回 `name + \": $\" + computePay()`）。从零写出子类 `CommissionEmployee extends Employee`：新增 `sales` 与 `rate`（0..1），重写 `computePay()` 为「底薪 + 提成」，并重写 `toString()` 在父类结果后追加 `\" (commission)\"`。",
-      "answer": [
-        { "b": "避免复制粘贴父类逻辑的技巧：`super.method()`", "text": "因为 `baseSalary` 在父类里是 `private`，子类不能直接写 `baseSalary + sales * rate`！正确姿势是通过 **`super.computePay()`** 拿到父类底薪，并在 `toString()` 里调用 **`super.toString()`**（注意：千万别在重写方法里直接调 `computePay()` 不加 `super.`，否则会无限递归爆 `StackOverflowError`！）。" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic class CommissionEmployee extends Employee {\n  private double sales;\n  private double rate;\n\n  public CommissionEmployee(String name, double baseSalary, double sales, double rate) {\n    super(name, baseSalary);\n    this.sales = Math.max(0, sales);\n    this.rate = Math.max(0, Math.min(1, rate));\n  }\n\n  @Override\n  public double computePay() {\n    return super.computePay() + sales * rate;\n  }\n\n  @Override\n  public String toString() {\n    return super.toString() + \" (commission)\";\n  }\n}\n```" },
-        { "b": "隐藏考点追踪：", "text": "注意父类 `Employee.toString()` 里调用了 `computePay()`——当子类通过 `super.toString()` 进去时，`this` 仍是 `CommissionEmployee`，所以里面调到的 `computePay()` 依然走动态绑定，自动算出含提成的总薪资！" }
-      ],
-      "verify": "记住两处 `super` 用法：`super(...)` 必须在子类构造器首行；`super.foo()` 可在子类普通方法中任意位置调用父类原实现。"
-    },
-    {
-      "type": "glossary",
-      "label": "继承与多态 4 条闭卷铁律",
-      "title": "第 2 周中段核心规则（自动同步至快闪）",
-      "items": [
+      "type": "narrative",
+      "label": "03 · 组合关系（has-a）与容器雏形",
+      "title": "把一个类装进另一个类：组合（Composition）",
+      "paragraphs": [
         {
-          "term": "多态派发铁律（编译看左，运行看右）",
-          "prompt": "面对 `Parent p = new Child(); p.foo();`，编译期检查谁？运行期执行谁的实例方法？",
-          "def": "**编译期**看左边声明类型 `Parent` 是否有 `foo()`；**运行期**按堆里真实对象 `Child` 动态派发。",
-          "warn": "反例：实例字段与 `static` 方法不参与多态，编译期直接按左边声明类型绑定。"
+          "text": "现实程序很少只有一个孤零零的类。一辆汽车（`Car`）里装着一台发动机（`Engine`），一门课的选课名单（`CourseRoster`）里管理着一组学生（`Student[]`）。这种「一个类把另一个类的对象或数组当成自己的 `private` 字段」的关系，叫做 {{comp}}。",
+          "glosses": [
+            {
+              "key": "comp",
+              "inline": "组合（Composition / has-a）",
+              "label": "has-a（拥有）vs is-a（是一种）",
+              "body": "汽车「拥有」发动机（`Car has-a Engine`），选课名单「拥有」学生数组（`CourseRoster has-a Student[]`）。下节学继承时你会看到，只有严格满足「狗是一种动物（`is-a`）」时才用继承；其余需要复用功能的地方，优先用组合把对方作为 `private` 字段包在里面，既干净又安全。"
+            }
+          ]
         },
         {
-          "term": "`super(...)` 构造链规则",
-          "prompt": "Java 子类构造器里没写 `super(...)` 时编译器会自动补什么？什么情况会导致编译失败？",
-          "def": "编译器在子类构造器首行隐式插 `super();`。若**父类只有带参构造器**而子类不显式写 `super(实参)`，直接编译失败。",
-          "warn": "`super(...)` 与 `this(...)` 都须占首行，不能同时出现在同一个构造器里。"
-        },
-        {
-          "term": "`instanceof` 与向下转型",
-          "prompt": "何时发生 `ClassCastException`？`null instanceof Dog` 返回什么？",
-          "def": "父类型引用强转为子类型在编译期放行；若运行期堆对象不是该子类型（或其子类），抛 `ClassCastException`。`null instanceof 任意类型` 安全返回 `false`。",
-          "warn": "无继承关系的两个兄弟类（如 `Cat` 与 `Dog`）直接强转是**编译报错**，走不到运行期。"
-        },
-        {
-          "term": "重写访问权限与 `final` 方法/类",
-          "prompt": "子类重写父类方法时可以把 `public` 改成 `private` 吗？`final class` 和 `final` 方法的作用是什么？",
-          "def": "重写只能保持或**放宽**访问权限（不能变窄，如 `protected → public` 合法，`public → private` 编译报错）。`final` 方法禁止子类重写，`final class`（如 `String`）禁止被继承。",
-          "warn": "子类无法直接读写父类的 `private` 字段，须经父类 `protected`/`public` 方法或构造器间接操作。"
+          "text": "在用数组实现组合容器（比如 `CourseRoster` 装 `Student[]`）时，有一对变量你必须从今天起牢记心底，因为第 4 周手写 `ArrayList`、第 5 周手写栈和队列全靠它：**数组总容量 `roster.length`**（房间一共摆了 30 张空椅子）vs **当前有效元素数 `size`**（目前只坐了 5 位学生）。下标 `0` 到 `size - 1` 坐着真实学生，而 `size` 到 `roster.length - 1` 全是空位 `null`！",
+          "glosses": []
         }
       ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "StaticAndRoster.java",
+      "docMeta": "CS 201 · static 上下文、final 与数组容量常见错误 · 共 3 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "public class QuizBag {",
+          "okNote": "类定义正常。"
+        },
+        {
+          "no": 2,
+          "code": "  private final int[] scores = {90, 85};",
+          "okNote": "私有 final 数组字段，声明合法。"
+        },
+        {
+          "no": 3,
+          "code": "  public static int first() { return scores[0]; }",
+          "bug": {
+            "prompt": "为什么 javac 在第 3 行直接报 non-static variable scores cannot be referenced from a static context？",
+            "opts": [
+              {
+                "text": "static 方法挂在类上，没有 this，根本不知道该去读哪一只对象的 scores",
+                "ok": true,
+                "why": "一针见血！要么去掉 `static` 把它变成实例方法，要么把 `QuizBag bag` 作为参数传进来。"
+              },
+              {
+                "text": "因为 scores 被声明成了 final，不能在方法里读取",
+                "ok": false,
+                "why": "`final` 字段可以随意读取，报错原因是静态方法试图直接访问非静态实例字段。"
+              }
+            ],
+            "fix": "  public int first() { return scores[0]; }",
+            "note": "静态方法没有 `this`，不能直访实例字段或实例方法。"
+          }
+        },
+        {
+          "no": 4,
+          "code": "  public void reset() { scores = new int[]{0, 0}; }",
+          "bug": {
+            "prompt": "第 4 行想把成绩全清零，为什么编译通不过？",
+            "opts": [
+              {
+                "text": "scores 标了 final，禁止再用 = 重新指向一个新数组；想清零应改数组内部元素",
+                "ok": true,
+                "why": "完全通透！`final` 锁住了门牌不能换指向，但写 `scores[0] = 0; scores[1] = 0;`（或 `Arrays.fill(scores, 0)`）完全合法。"
+              },
+              {
+                "text": "private 字段不能在类内部被修改",
+                "ok": false,
+                "why": "类内部可以修改非 final 的 private 字段，这里拦住它的是 `final`。"
+              }
+            ],
+            "fix": "  public void reset() { java.util.Arrays.fill(scores, 0); }",
+            "note": "`final` 引用不能重新 `=` 赋值，但可以原地修改堆内元素。"
+          }
+        },
+        {
+          "no": 5,
+          "code": "  // Roster 中 capacity=30 但只加了 size=5 名学生：\n  for (int i = 0; i < roster.length; i++) sum += roster[i].getScore();",
+          "bug": {
+            "prompt": "这段求平均分的循环能通过编译，但一跑起来就崩溃，会抛出什么异常？为什么？",
+            "opts": [
+              {
+                "text": "走到 i = 5 时 roster[5] 是 null，调用 .getScore() 立刻抛 NullPointerException",
+                "ok": true,
+                "why": "抓到核心了！容器遍历有效元素时，循环上界必须是 `size` 而不是数组总容量 `roster.length`。"
+              },
+              {
+                "text": "会抛出 ArrayIndexOutOfBoundsException 数组下标越界",
+                "ok": false,
+                "why": "下标 `0..29` 都在数组范围内没有越界，崩溃是因为空槽里的引用值是 `null`。"
+              }
+            ],
+            "fix": "  for (int i = 0; i < size; i++) sum += roster[i].getScore();",
+            "note": "严格区分总容量 `length` 与当前有效元素数 `size`。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的关键片段",
+      "goldCode": "public int first() { return scores[0]; }\npublic void reset() { java.util.Arrays.fill(scores, 0); }\nfor (int i = 0; i < size; i++) {\n  sum += roster[i].getScore();\n}"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 · 组合容器 CourseRoster（第 4 周 ArrayList 预热）",
+      "stem": "假设已有 `Student` 类（提供 `getName()` 与 `getScore()`）。从零设计 `CourseRoster` 类，用定长数组 `private Student[] roster;` 和有效人数 `private int size;` 管理选课名单，实现构造器、`addStudent(Student s)`、`averageScore()` 和返回有效学生拷贝的 `getStudents()`。",
+      "answer": [
+        {
+          "b": "第一步 · 理清容量与有效人数双变量：",
+          "text": "构造器按传入的 `capacity` 创建 `new Student[capacity]`，同时把 `size` 置 `0`。每次成功 `addStudent(s)` 时，必须先拦住 `s == null` 和满员 `size >= roster.length`，再把学生放进下标 `size` 处并执行 `size++`。"
+        },
+        {
+          "b": "第二步 · 完整 Java 实现：",
+          "text": "```java\nimport java.util.Arrays;\n\npublic class CourseRoster {\n  private Student[] roster;\n  private int size;\n\n  public CourseRoster(int capacity) {\n    if (capacity < 0) capacity = 0;\n    this.roster = new Student[capacity];\n    this.size = 0;\n  }\n\n  public boolean addStudent(Student s) {\n    if (s == null || size >= roster.length) return false;\n    roster[size] = s;\n    size++;\n    return true;\n  }\n\n  public double averageScore() {\n    if (size == 0) return 0.0;\n    double sum = 0.0;\n    for (int i = 0; i < size; i++) {\n      sum += roster[i].getScore();\n    }\n    return sum / size;\n  }\n\n  public Student[] getStudents() {\n    return Arrays.copyOf(roster, size);\n  }\n}\n```"
+        },
+        {
+          "b": "第三步 · 留意两个精彩细节：",
+          "text": "① `averageScore()` 先判 `size == 0` 避开除以零（`0.0 / 0` 会得到 `NaN`）；② `getStudents()` 用 `Arrays.copyOf(roster, size)` 一举两得——既截掉了尾部未用的 `null` 空槽，又完成了防御性拷贝！到第 4 周，只要在 `size == roster.length` 时把数组翻倍，你手里就已经长出了一个真正的 `ArrayList`。"
+        }
+      ],
+      "verify": "检查 `addStudent` 里的两行顺序：先 `roster[size] = s;` 再 `size++;`（合写为 `roster[size++] = s;`），顺序写反会跳过 0 号位！"
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "构造链、多态派发、字段隐藏与转型综合训练",
+      "label": "课后快检",
+      "title": "4 道 static、final 与组合高频小题",
       "items": [
         {
-          "q": "`class A { void f() { print(\"A\"); } }`，`class B extends A { @Override void f() { print(\"B\"); } void g() { print(\"G\"); } }`。`A x = new B(); x.f();` 输出什么？`x.g();` 呢？",
-          "a": "`x.f();` 输出 **`B`**；`x.g();` **编译报错**（左边 `A` 无 `g()`）。"
+          "q": "`class Counter { static int s = 0; int i = 0; Counter() { s++; i++; } }`。先后创建 `a`、`b` 两个对象后，`Counter.s`、`a.i`、`b.i` 分别是多少？",
+          "a": "`Counter.s = 2`，`a.i = 1`，`b.i = 1`。`s` 挂在类区全类共享，累加了两次；每个对象各自拥有独立的 `i`。"
         },
         {
-          "q": "承上题，`A y = new A(); B z = (B) y;` 是编译错还是运行期异常？什么异常？",
-          "a": "运行期异常 **`ClassCastException`**（语法允许向下强转，运行期实际对象是 `A` 非 `B`）。"
+          "q": "为什么 `main` 方法里不能直接调用同一个类里的普通非静态方法 `helper()`？有哪两种修法？",
+          "a": "`main` 是 `static` 方法，执行时没有 `this` 对象。修法：① 把 `helper()` 也标为 `static`；② 在 `main` 里先 `new` 出一个本类对象再通过对象调用 `obj.helper()`。"
         },
         {
-          "q": "父类 `Person` 只定义了 `public Person(String name)`。子类 `Student extends Person` 写 `public Student(int id) { this.id = id; }` 能否编译？",
-          "a": "**不能编译**。隐式插入的 `super();` 找不到父类无参构造器，首行必须显式 `super(...)`。"
+          "q": "`final int[] nums = {1, 2, 3};` 之后，写出 `nums[0] = 9;` 和 `nums = new int[]{4, 5};` 哪一行会编译报错？",
+          "a": "`nums[0] = 9;` 合法；**`nums = new int[]{4, 5};` 编译报错**。`final` 只锁引用变量不能换门牌，不锁堆里数组元素。"
         },
         {
-          "q": "父类有 `static void hi() { print(\"P\"); }`，子类也有 `static void hi() { print(\"C\"); }`。执行 `Parent p = new Child(); p.hi();` 输出什么？",
-          "a": "输出 **`P`**！`static` 方法不参与多态，编译期直接按左边声明类型 `Parent` 绑定。"
-        },
-        {
-          "q": "父类有 `int k = 10;`，子类声明同名 `int k = 20;`。执行 `Parent p = new Child(); System.out.println(p.k);` 输出什么？",
-          "a": "输出 **`10`**！字段隐藏不走多态，编译期按左侧声明类型 `Parent` 访问。"
-        },
-        {
-          "q": "假设 `Dog` 和 `Cat` 都继承 `Animal`。`Animal a = null;` 时，`a instanceof Dog` 返回什么？会抛 NPE 吗？",
-          "a": "返回 **`false`**，**绝不抛 NPE**。"
-        },
-        {
-          "q": "如果子类在重写方法 `computePay()` 里把 `super.computePay()` 错写成 `computePay()`，运行会发生什么？",
-          "a": "方法无限递归调用自身，栈帧撑爆抛出 **`StackOverflowError`**！"
-        },
-        {
-          "q": "父类有 `public void run()`，子类想重写成 `private void run()`，能否通过编译？",
-          "a": "**不能编译**。重写方法不能缩小访问权限（破坏里氏替换原则）。"
-        },
-        {
-          "q": "能写 `class MyString extends String` 来扩展 Java 的 `String` 类吗？为什么？",
-          "a": "**不能，编译报错**。`java.lang.String` 被声明为 `final class`，禁止任何类继承。"
-        },
-        {
-          "q": "设计「`Stack` 栈内部用一个 `ArrayList` 存元素」，应该让 `Stack extends ArrayList` 还是把 `ArrayList` 作为 `private` 字段组合进去？为什么？",
-          "a": "**组合（`has-a`）**！如果继承 `ArrayList`，外部就能调用 `add(0, x)` 或 `remove(middle)` 破坏栈「后进先出」的不变量。"
+          "q": "一个 `CourseRoster` 底层数组 `roster` 长度为 20，当前已加入 3 名学生（`size = 3`）。此时 `roster[3]` 里存的是什么？",
+          "a": "存的是 **`null`**（引用类型数组元素的默认值）。有效学生位于下标 `0, 1, 2`，遍历绝不能超过 `size`。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走这五条继承与多态铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "仅在严格满足 `is-a` 时使用继承；否则一律优先组合（`has-a`）。",
-        "构造链永远自顶向下：子类首行必走 `super(...)`，父类无无参构造器时不可省略。",
-        "多态十字真言：**编译看左、运行看右**；唯独字段与 `static` 方法永远看左！",
-        "兄弟类互转编译错，父转子错真实类型抛 `ClassCastException`，强转前必判 `instanceof`。",
-        "重写方法必加 `@Override`、不可缩小权限；复用父类实现必加 `super.` 防递归爆栈。"
+        "`static` 成员挂在类区全程序共享，静态方法没有 `this` 不能直访实例字段；实例方法可以自由读写 `static`。",
+        "`final` 锁住的是变量本身不能再被 `=` 重新赋值：对引用类型只锁门牌指向，不锁堆对象内部的内容。",
+        "容器类用组合（`has-a`）包住底层数组，时刻严分总容量 `array.length` 与当前有效个数 `size`。"
       ]
     }
   ]

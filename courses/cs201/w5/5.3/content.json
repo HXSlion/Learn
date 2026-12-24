@@ -1,171 +1,206 @@
 {
   "meta": {
-    "title": "循环数组队列、链式队列与优先队列入门",
-    "titleEn": "Circular Array Queue, Linked Queue & PriorityQueue Intro",
-    "minutes": 90,
-    "dek": "对齐 CS 201 Week 5 收官讲：攻克 FIFO 队列的核心痛点——如何用「取模环绕 `(front + 1) % cap`」在连续数组里实现无移位全 O(1) 的循环队列（含扩容展平重排），对比链式队列头尾指针分工，并平滑引入按优先级出队的 PriorityQueue 为下周二叉堆铺路！"
+    "layout": "open",
+    "title": "栈（Stack）：实现、括号匹配与后缀表达式求值",
+    "titleEn": "Stack Implementations, Balanced Brackets & Postfix Evaluation",
+    "minutes": 26,
+    "drills": 4,
+    "dek": "刻意拿掉随机插删，换来最干净的 LIFO 后进先出契约：比较数组尾端栈与链表头端栈（选错端直接从 O(1) 变 O(n)），攻克多类型括号匹配、逆波兰表达式减法反写坑，以及 O(1) MinStack 双栈设计。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "**队列（Queue）**是食堂排队打饭——**先进先出（FIFO: First-In, First-Out）**；朴素数组队头出队会引发 $O(n)$ 全体左移，而把数组首尾弯成一个圆环（**循环数组队列**，靠 `% capacity` 绕回），就能让入队出队全变均摊 **$O(1)$**！"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "解释为什么直接用 `ArrayList` 做队列（`remove(0)`）会惨烈退化成 $O(n)$，以及如何用 **`front`、`size` 和取模 `% capacity`** 造出 $O(1)$ 循环数组队列",
-        "闭卷从零手写泛型 `CircularArrayQueue<E>`（重点攻克：**满队扩容时如何把环绕的数据按逻辑顺序展平抄进 2 倍新数组！**）",
-        "写出带 `head`（出队端）与 `tail`（入队端）的单链表队列，特别处理「空队列入队」与「删掉最后一个元素变空时把 `tail = null`」两大边界",
-        "掌握 `PriorityQueue<E>` 的默认最小堆行为、自定义 `Comparator` 改最大堆，并能用队列手写**广度优先（BFS）**雏形"
-      ]
-    },
-    {
-      "type": "why",
-      "label": "为什么普通数组做队列不行，循环数组却能封神",
-      "title": "把定长数组首尾掰弯成一只表盘，队头 `front` 与队尾 `rear` 顺时针追着跑",
-      "text": "如果拿普通数组做队列，每次队头出队（`dequeue`）有两种笨办法：\n- **笨办法 1**：把后面所有元素整体左移 1 格 → 每次出队 **$O(n)$**，太慢！\n- **笨办法 2**：不左移，只把 `front++` 往右挪 → 挪到数组末尾时，哪怕前面空着 999 个格子也没法再入队了（「假溢出」）！\n\n**循环数组（Circular Array）**用一行小学取模魔法彻底解决假溢出：**只要下标走到 `capacity - 1` 的下一格，就用 `(idx + 1) % capacity` 瞬间绕回下标 `0` 继续用！** 只需维护 `front` 和 `size`，队尾写入位置永远精确等于 **`(front + size) % data.length`**！",
-      "sub": "提醒：用 `front` + `size`（而不是只存 `front` 和 `rear`）的最大好处是彻底消除了「队空 `front == rear` 与队满 `front == rear` 撞车」的烦恼！"
-    },
-    {
-      "type": "code",
-      "label": "循环数组队列 CircularArrayQueue<E> 完整手写模板",
-      "title": "取模环绕 + 扩容展平重排（CS 201 期末手写高频！）",
-      "lang": "java",
-      "langLabel": "Java",
-      "highlightLines": [15, 23, 24, 33, 36],
-      "code": "import java.util.NoSuchElementException;\n\npublic class CircularArrayQueue<E> {\n  private E[] data;\n  private int front = 0; // 队头元素下标\n  private int size = 0;  // 有效元素数；队尾空槽永远在 (front + size) % data.length\n\n  @SuppressWarnings(\"unchecked\")\n  public CircularArrayQueue(int initCap) {\n    this.data = (E[]) new Object[Math.max(2, initCap)];\n  }\n\n  public void enqueue(E e) {\n    if (size == data.length) resize(data.length * 2);\n    int rear = (front + size) % data.length;\n    data[rear] = e;\n    size++;\n  }\n\n  public E dequeue() {\n    if (size == 0) throw new NoSuchElementException(\"Queue is empty\");\n    E val = data[front];\n    data[front] = null;                    // 防止 GC 泄漏\n    front = (front + 1) % data.length;     // 取模顺时针推进\n    size--;\n    return val;\n  }\n\n  @SuppressWarnings(\"unchecked\")\n  private void resize(int newCap) {\n    E[] next = (E[]) new Object[newCap];\n    for (int i = 0; i < size; i++) {\n      next[i] = data[(front + i) % data.length]; // 关键！按逻辑顺序展平到 0..size-1\n    }\n    data = next;\n    front = 0; // 展平后新队头归零！\n  }\n}",
-      "note": "绝对高危考点：扩容 `resize` 时**绝不能用 `Arrays.copyOf(data, newCap)` 直接原样复制！** 因为如果原队列已绕回（如 `[C, D, A, B]`，`front=2`），直接复制会在 `B` 和 `C` 中间劈开一大段 `null` 空洞！必须用 `data[(front + i) % data.length]` 按逻辑顺序展平并把 `front` 重置为 `0`！"
-    },
-    {
-      "type": "example",
-      "label": "例题 1（环绕下标追踪必考）· 手工推演容量为 4 的循环数组队列",
-      "stem": "假设 `CircularArrayQueue` 初始底层数组长度为 `4`（下标 `0..3`），`front = 0, size = 0`。依次执行：`enqueue(A), enqueue(B), enqueue(C), dequeue(), dequeue(), enqueue(D), enqueue(E), enqueue(F), enqueue(G)`。① 写出 `enqueue(E)` 刚执行完时数组 4 格的内容、`front` 与 `size`；② 接着执行 `enqueue(F)` 与 `enqueue(G)` 时分别发生什么？写出触发扩容后的新数组与 `front`！",
-      "answer": [
-        { "b": "① 一步步追踪环绕：", "text": "- 压入 `A, B, C`：数组 `[A, B, C, null]`，`front=0, size=3`；\n- 两次 `dequeue()` 弹出 `A, B`：数组 `[null, null, C, null]`，`front=2, size=1`；\n- `enqueue(D)`：写入 `(2 + 1) % 4 = 3`，数组 `[null, null, C, D]`，`front=2, size=2`；\n- **`enqueue(E)`**：写入 `(2 + 2) % 4 = 0`（成功绕回下标 `0`！），数组 **`[E, null, C, D]`**，`front=2, size=3`！" },
-        { "b": "② 执行 `enqueue(F)`（刚好填满，暂不扩容）：", "text": "`enqueue(F)` 写入 `(2 + 3) % 4 = 1`，数组变成 `[E, F, C, D]`，`front=2, size=4`（此时刚好装满，尚未触发 `resize`！）。" },
-        { "b": "③ 执行 `enqueue(G)` 触发 `resize(8)` 并展平重排：", "text": "因 `size == 4` 已满，先 `resize(8)`：展平循环 `i = 0, 1, 2, 3` 依次读 `data[2], data[3], data[0], data[1]` 即 `C, D, E, F`，抄入新数组 `[C, D, E, F, null, null, null, null]` 且 **`front = 0`**，再把 `G` 放进下标 `4`，最终数组 `[C, D, E, F, G, null, null, null]`（`front=0, size=5`）！" }
-      ],
-      "verify": "画表盘追踪循环数组只需盯紧两个公式：写位置 `(front + size) % cap`，出队推进 `(front + 1) % cap`！"
-    },
-    {
-      "type": "example",
-      "label": "例题 2（从零手写 1）· 单链表队列 MyLinkedQueue<E>（双边界防御）",
-      "stem": "用不带哨兵的单链表（维护 `head` 队头、`tail` 队尾和 `size`）从零写出 `MyLinkedQueue<E>` 的 `enqueue(E e)` 与 `dequeue()`，时间复杂度严格最坏 $O(1)$。**重点处理两个必考边界**：空队列入队、以及删掉最后一个元素变空后忘记更新 `tail`！",
-      "answer": [
-        { "b": "选端铁律：", "text": "链表队头 `head` 做 `dequeue()`（头删 $O(1)$），链表队尾 `tail` 做 `enqueue()`（尾插 $O(1)$）——**千万不能反过来**（单链表尾删是 $O(n)$！）！" },
-        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.NoSuchElementException;\n\npublic class MyLinkedQueue<E> {\n  private static class Node<E> {\n    E val; Node<E> next;\n    Node(E val) { this.val = val; }\n  }\n  private Node<E> head = null, tail = null;\n  private int size = 0;\n\n  public void enqueue(E e) {\n    Node<E> node = new Node<>(e);\n    if (size == 0) {\n      head = tail = node; // 边界 1：空队入队，head 和 tail 同时指向新节点\n    } else {\n      tail.next = node;\n      tail = node;\n    }\n    size++;\n  }\n\n  public E dequeue() {\n    if (size == 0) throw new NoSuchElementException(\"Queue is empty\");\n    E val = head.val;\n    head = head.next;\n    size--;\n    if (size == 0) tail = null; // 边界 2：变空时必须把 tail 也置 null 防悬空引用！\n    return val;\n  }\n}\n```" },
-        { "b": "边界检验：", "text": "单元素入队再出队：`head = tail = #1` → `head = null, size = 0` → `tail = null`，再入队重新走 `size == 0` 分支，完美闭环！" }
-      ],
-      "verify": "如果不写第 27 行 `if (size == 0) tail = null;`，删空后 `tail` 依然死死攥着被删节点的引用，造成 GC 内存泄漏！"
-    },
-    {
-      "type": "table",
-      "label": "Java 标准队列 API 与 PriorityQueue 速查",
-      "title": "普通 FIFO 队列 vs 双端队列 Deque vs 优先队列 PriorityQueue",
-      "head": ["实现类", "出队顺序", "入队 / 出队 / 看队头复杂度", "典型用途"],
-      "rows": [
-        ["`ArrayDeque<E>`", "严格 FIFO（也可当双端队列/栈）", "均摊 **$O(1)$** / **$O(1)$** / **$O(1)$**", "BFS 层序遍历、任务缓冲队列（官方首选）"],
-        ["`LinkedList<E>`", "严格 FIFO（实现 `List` 与 `Deque`）", "最坏 **$O(1)$** / **$O(1)$** / **$O(1)$**", "允许存入 `null` 元素（`ArrayDeque` 禁存 `null`）"],
-        ["`PriorityQueue<E>`", "**最小元素先出（Min-Heap）**", "**$O(\\log n)$** / **$O(\\log n)$** / **$O(1)$**", "急诊 triage 分诊、Top-K 最大值、Dijkstra 最短路"]
-      ],
-      "note": "Java `Queue` 接口提供两套方法：失败抛异常版 `add / remove / element`，以及失败返回 `false / null` 的温和版 **`offer / poll / peek`**（推荐优先用 `offer / poll / peek`！）。"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（优先队列实战）· PriorityQueue 求解 Top-K 最大值（只需 $O(n\\log k)$！）",
-      "stem": "给定海量整数数组 `int[] nums`（长度 $n$）和正整数 $k$（$1 \\le k \\le n$），返回其中最大的 $k$ 个元素（任意顺序即可）。为什么用大小为 $k$ 的**最小堆 `PriorityQueue<Integer>`** 比把全数组排序（$O(n\\log n)$）更省时间空间？写出完整 Java 代码！",
-      "answer": [
-        { "b": "反直觉神技：**找最大的 $k$ 个，反而用最小堆（Min-Heap）！**", "text": "把最小堆想象成一个最多只能坐 $k$ 个人的 VIP 包厢，**门槛（堆顶 `pq.peek()`）是包厢里目前最弱的那个人**！每来一个新数 `x`：\n- 包厢没坐满 $k$ 人：直接 `pq.offer(x)` 进场；\n- 包厢已满且 `x > pq.peek()`：把最弱的堆顶踢出去 `pq.poll()`，让更强的 `x` 进来！\n扫完整个数组，包厢里留下的正是全局最大的 $k$ 个数！" },
-        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.PriorityQueue;\n\npublic static int[] topKLargest(int[] nums, int k) {\n  PriorityQueue<Integer> minHeap = new PriorityQueue<>(); // 默认最小堆\n  for (int x : nums) {\n    if (minHeap.size() < k) {\n      minHeap.offer(x);\n    } else if (x > minHeap.peek()) {\n      minHeap.poll();\n      minHeap.offer(x);\n    }\n  }\n  int[] res = new int[minHeap.size()];\n  for (int i = 0; i < res.length; i++) res[i] = minHeap.poll();\n  return res;\n}\n```" },
-        { "b": "复杂度震撼对比：", "text": "堆大小恒 $\\le k$，每次 `offer/poll` 只要 $O(\\log k)$，总时间 **$O(n \\log k)$**、空间 **$O(k)$**！若要建**最大堆（Max-Heap）**，只需传比较器 `new PriorityQueue<>(Collections.reverseOrder())`（或 `(a, b) -> Integer.compare(b, a)`）！" }
-      ],
-      "verify": "下周（§6.2）我们将亲手把 `PriorityQueue` 的底层发动机——**二叉堆（Binary Heap）**用数组从零造出来！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（Queue 经典算法）· 约瑟夫环 / 击鼓传花模拟（FIFO 轮转）",
-      "stem": "有 $n$ 名同学编号 `1..n` 围成一圈玩击鼓传花：从 1 号开始报数，每报到第 $k$ 个人出局，下一个人重新从 1 开始报数，直到只剩最后 1 人为胜者。用 `Queue<Integer>` 手写 `public static int josephusWinner(int n, int k)` 模拟全过程并分析复杂度。",
-      "answer": [
-        { "b": "把环形队尾接队头直接翻译成 `q.offer(q.poll())`：", "text": "先把 `1..n` 全部 `offer` 进 `ArrayDeque`。只要 `q.size() > 1`：前 `k - 1` 个人平安过关，直接队头出队再排回队尾（`q.offer(q.poll())`）；第 `k` 个人 `q.poll()` 淘汰出局！最后剩下的人就是胜者！" },
-        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.ArrayDeque;\nimport java.util.Queue;\n\npublic static int josephusWinner(int n, int k) {\n  Queue<Integer> q = new ArrayDeque<>();\n  for (int i = 1; i <= n; i++) q.offer(i);\n  while (q.size() > 1) {\n    for (int step = 1; step < k; step++) {\n      q.offer(q.poll()); // 安全，排回队尾\n    }\n    q.poll(); // 第 k 人淘汰\n  }\n  return q.poll();\n}\n```" },
-        { "b": "干跑 `n = 5, k = 2` 与复杂度：", "text": "淘汰顺序 `2, 4, 1, 5`，最后胜者 **`3`**！共淘汰 $n-1$ 轮、每轮 $k$ 次 $O(1)$ 操作，总时间 **$O(n \\cdot k)$**，空间 $O(n)$。" }
-      ],
-      "verify": "这展示了队列在操作系统的「时间片轮转调度（Round-Robin Scheduling）」里的真实用法！"
-    },
-    {
-      "type": "pitlist",
-      "label": "Week 5.3 高频失分坑",
-      "title": "队列与优先队列最容易踩的 4 个雷区",
-      "items": [
+      "type": "narrative",
+      "label": "01 · 为什么要在 List 上做「减法」造出 Stack？",
+      "title": "受限即安全：凡是「最近打开的最先关闭」，天然都是栈",
+      "paragraphs": [
         {
-          "title": "循环数组队列扩容时直接写 `data = Arrays.copyOf(data, data.length * 2)`",
-          "text": "若队列已发生环绕（`front > 0`），直接拷贝会把队列从中劈断并塞入大量空洞！必须按 `data[(front + i) % data.length]` 重新展平到 `0..size-1` 并置 `front = 0`！"
+          "text": "学完万能的 `ArrayList` 和 `LinkedList` 后，很多同学会纳闷：它们什么位置都能插删，干嘛还要专门学一个只准在**同一端**进出的 {{stack}}？答案和第 2 周的封装一模一样——**限制接口就是保护规矩**！如果一个撤销功能不小心暴露了 `add(0, x)`，别人就能篡改历史记录。",
+          "glosses": [
+            {
+              "key": "stack",
+              "inline": "栈（Stack · LIFO）",
+              "label": "Last-In, First-Out：后进先出，仅暴露栈顶一端",
+              "body": "就像食堂里一摞只能从最上面放盘子、也只能从最上面拿盘子的瓷盘。核心操作只有 4 个：`push(e)`（压入栈顶）、`pop()`（弹出并返回栈顶）、`peek()`（只偷看栈顶不弹出）和 `isEmpty()`。"
+            }
+          ]
         },
         {
-          "title": "单链表队列删空（`size == 0`）后忘了把 `tail = null`",
-          "text": "残留指向已删节点的指针导致内存泄漏，且某些以 `tail == null` 判空的实现会直接崩！"
+          "text": "计算机世界里几乎到处都是栈：第 1 周和第 3 周的 **JVM 方法调用栈**（最后调的子方法最先返回）、编辑器的 **`Ctrl+Z` 撤销**与浏览器的后退按钮、编译器解析括号嵌套和表达式求值、以及深度优先搜索（DFS）。在现代 Java 里，**官方推荐用 `Deque<E> st = new ArrayDeque<>();`**（`Deque` 读作 \"deck\"，对应 Python 的 `collections.deque`）来充当栈，而不要用历史遗留的老类 `java.util.Stack`（它继承了过时的 `Vector`，不仅慢还破坏了栈的抽象）。",
+          "glosses": []
         },
         {
-          "title": "以为用 `for (E x : priorityQueue)` 遍历就能按从小到大排好序输出",
-          "text": "**绝对错误！** `PriorityQueue` 底层数组只是堆序（部分有序）而非全排序！想按顺序取出全部元素必须反复调用 **`while (!pq.isEmpty()) pq.poll()`**！"
-        },
-        {
-          "title": "往 `ArrayDeque` 或 `PriorityQueue` 里插入 `null`",
-          "text": "两者都**严禁存入 `null`**（`offer(null)` 直接抛 `NullPointerException`），因为 `poll()` 返回 `null` 专门用来表示队列为空！"
+          "text": "自己动手实现栈时，选对「栈顶放哪一端」直接决定了性能生死：\n- **数组栈**：栈顶必须放在**数组尾端 `data[size - 1]`**（尾插均摊 $O(1)$、尾删 $O(1)$ 并清 `null` 防泄漏）——放 `index 0` 每次都要整体移位 $O(n)$！\n- **单链表栈**：栈顶必须放在**链表头端 `head`**（头插、头删严格最坏 $O(1)$）——放 `tail` 每次 `pop()` 找不到前驱会退化成 $O(n)$！",
+          "glosses": []
         }
       ]
     },
     {
+      "type": "table",
+      "label": "Stack 两种底层实现对照",
+      "title": "选对端全 O(1)，选错端全 O(n)",
+      "head": ["维度", "数组栈（栈顶在尾 `size - 1`）", "单链表栈（栈顶在头 `head`）", "反面教材"],
+      "rows": [
+        ["`push(e)`", "均摊 **$O(1)$**（满时翻倍）", "最坏 **$O(1)$**（头插）", "数组放 `index 0` → $O(n)$"],
+        ["`pop()`", "**$O(1)$**（记得置 `null`）", "**$O(1)$**（`top = top.next`）", "单链表放 `tail` → $O(n)$"],
+        ["`peek()`", "**$O(1)$**", "**$O(1)$**", "空栈必抛 `NoSuchElementException`"],
+        ["内存特点", "连续数组、缓存命中高", "按需建节点、无扩容抖动", "实时场景偏爱无扩容卡顿"]
+      ]
+    },
+    {
+      "type": "code",
+      "label": "单链表泛型栈 MyLinkedStack<E> 标准实现",
+      "title": "不到 30 行，全部操作严格最坏 O(1)",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [8, 12, 16, 18, 23],
+      "code": "import java.util.NoSuchElementException;\n\npublic class MyLinkedStack<E> {\n  private static class Node<E> {\n    E val; Node<E> next;\n    Node(E val, Node<E> next) { this.val = val; this.next = next; }\n  }\n  private Node<E> top = null; // 链表头部就是栈顶！\n  private int size = 0;\n\n  public void push(E e) {\n    top = new Node<>(e, top); // 新节点 next 指旧 top，再更新 top\n    size++;\n  }\n  public E pop() {\n    if (isEmpty()) throw new NoSuchElementException(\"Stack is empty\");\n    E val = top.val;\n    top = top.next;\n    size--;\n    return val;\n  }\n  public E peek() {\n    if (isEmpty()) throw new NoSuchElementException(\"Stack is empty\");\n    return top.val;\n  }\n  public boolean isEmpty() { return size == 0; }\n  public int size() { return size; }\n}",
+      "note": "看第 12 行 `top = new Node<>(e, top);`：JVM 先求右侧表达式，让新节点 `next` 抓住旧 `top`，再把新节点赋给 `top`——天生满足「先连后断」，空栈与非空栈统一一行搞定！"
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 栈的两大经典应用：括号匹配与后缀表达式",
+      "title": "遇到右括号先判空，遇到减法除法一定先弹出右操作数 b",
+      "paragraphs": [
+        {
+          "text": "第一道经典题是 **多类型括号匹配 `isBalanced(String s)`**：检验 `()`、`[]`、`{}` 是否合法闭合。写它时有一个非常清爽的小技巧——扫描到左括号 `(`、`[`、`{` 时，**直接把期望匹配的右括号 `)`、`]`、`}` 压进栈**；后面遇到右括号时，只需先查栈空没空，再看弹出的字符一不一致就行了，连嵌套 `if-else` 都省了一半！最后循环结束千万别急着 `return true;`，**必须 `return stack.isEmpty();`** 挡住 `\"(([\"` 这类漏闭合的情况。",
+          "glosses": []
+        },
+        {
+          "text": "第二道经典题是 **{{rpn}} 求值**：计算机讨厌括号和运算符优先级，所以编译器常把中缀 `(10 - 3) * 2` 先转成不用括号的后缀 `10 3 - 2 *`。扫描到数字就压栈，扫描到运算符就弹出两个数字计算后再压回栈。**头号陷阱在减法和除法**：`10 3 -` 是先压 `10` 再压 `3`，所以**第一次 `pop()` 出来的是右操作数 `b = 3`，第二次 `pop()` 出来的才是左操作数 `a = 10`**——一定要显式写 `int b = st.pop(); int a = st.pop(); st.push(a - b);`！",
+          "glosses": [
+            {
+              "key": "rpn",
+              "inline": "后缀表达式（逆波兰 RPN）",
+              "label": "Reverse Polish Notation：运算符写在操作数后面，天然无需括号",
+              "body": "例如 `5 1 2 + 4 * + 3 -`：遇到 `+` 算 `1+2=3`；遇到 `*` 算 `3*4=12`；遇到 `+` 算 `5+12=17`；遇到 `-` 算 `17-3=14`。每步只需单遍 $O(n)$ 扫描加一只栈。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "StackMistakes.java",
+      "docMeta": "CS 201 · 栈应用 3 处高频丢分 Bug",
+      "lines": [
+        {
+          "no": 1,
+          "code": "if (tok.equals(\"-\")) { st.push(st.pop() - st.pop()); }",
+          "bug": {
+            "prompt": "计算后缀表达式 \"10 3 -\" 时，这行代码算出的结果为什么是 -7 而不是 7？",
+            "opts": [
+              {
+                "text": "先弹出的是右操作数 3，后弹出的是左操作数 10，直接相减算成了 3 - 10 = -7",
+                "ok": true,
+                "why": "一击命中！减法与除法必须先写 `int b = st.pop(); int a = st.pop();` 再算 `a - b` 或 `a / b`。"
+              },
+              {
+                "text": "因为应该把 \"10 3 -\" 从右往左扫描",
+                "ok": false,
+                "why": "后缀表达式必须从左往右扫描，错在把两个 `pop()` 的左右顺序写反了。"
+              }
+            ],
+            "fix": "if (tok.equals(\"-\")) { int b = st.pop(); int a = st.pop(); st.push(a - b); }",
+            "note": "后缀求值减法/除法必先接 `b` 再接 `a`。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "// isBalanced 循环结束后：\nreturn true;",
+          "bug": {
+            "prompt": "如果传入 \"((([\" 这样只有左括号的字符串，这段代码会误返回什么？",
+            "opts": [
+              {
+                "text": "误返回 true！因为全程没遇到右括号来触发不匹配检查，循环结束必须 return stack.isEmpty()",
+                "ok": true,
+                "why": "精准！只有循环结束时栈也恰好空了，才说明所有左括号都配上了对。"
+              },
+              {
+                "text": "会在循环里抛出 NoSuchElementException",
+                "ok": false,
+                "why": "只有左括号不会触发 `pop()`，所以不会抛异常，而是悄悄漏判返 `true`。"
+              }
+            ],
+            "fix": "return stack.isEmpty();",
+            "note": "括号匹配结尾必查 `stack.isEmpty()`。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "// 单链表栈把 top 放在 tail 尾部，每次 pop 遍历到倒数第二个节点",
+          "bug": {
+            "prompt": "这样做虽然结果正确，但违反了 Stack ADT 的什么核心性能预期？",
+            "opts": [
+              {
+                "text": "单链表无法 O(1) 退回 tail 的前驱，导致 pop() 从 O(1) 退化成 O(n)；链表栈必须把 top 放在 head",
+                "ok": true,
+                "why": "非常通透！链表头插 `top = new Node<>(e, top)` 和头删 `top = top.next` 全都是严格 $O(1)$。"
+              },
+              {
+                "text": "单链表根本不能实现栈",
+                "ok": false,
+                "why": "单链表完全能实现最坏 $O(1)$ 的栈，只要把栈顶放在 `head` 即可。"
+              }
+            ],
+            "fix": "private Node<E> top = null; // 栈顶固定在链表头部 head",
+            "note": "单链表栈放头部 `head`，数组栈放尾部 `size - 1`。"
+          }
+        }
+      ],
+      "goldTitle": "标准括号匹配 isBalanced 完整写法",
+      "goldCode": "public static boolean isBalanced(String s) {\n  if (s == null) return true;\n  Deque<Character> st = new ArrayDeque<>();\n  for (int i = 0; i < s.length(); i++) {\n    char ch = s.charAt(i);\n    if (ch == '(') st.push(')');\n    else if (ch == '[') st.push(']');\n    else if (ch == '{') st.push('}');\n    else if (ch == ')' || ch == ']' || ch == '}') {\n      if (st.isEmpty() || st.pop() != ch) return false;\n    }\n  }\n  return st.isEmpty();\n}"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 · 出栈合法性判定 & 全 O(1) 双栈 MinStack",
+      "stem": "① 数字 `1, 2, 3, 4` 按顺序入栈（中间可随时出栈），可能产生出栈序列 `4, 2, 3, 1` 吗？② 如何设计支持 `push`、`pop`、`top` 与 `getMin` 全部严格 **$O(1)$** 的 `MinStack`？",
+      "answer": [
+        {
+          "b": "第一步 · 判定出栈序列 `4, 2, 3, 1`：",
+          "text": "**不可能！** 第一个出来的是 `4`，说明在 `4` 出栈前，`1, 2, 3, 4` 已经全部依次压栈；弹出 `4` 后栈内从底到顶是 `[1, 2, 3]`。`3` 压在 `2` 的头顶上，绝不可能绕过 `3` 先把 `2` 弹出来！记住规律：**大数后面所有比它小的数，必须按降序出现**。"
+        },
+        {
+          "b": "第二步 · 双栈同步快照（空间换时间）：",
+          "text": "如果只用一个 `int min` 变量，一旦当前最小值被 `pop()` 掉，就不知道剩下谁最小了。解法是再配一只同步栈 `mins`：**`mins` 栈顶永远记录「截至当前层的历史最小值」**，压栈一起压，弹栈一起弹！\n\n```java\nimport java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class MinStack {\n  private final Deque<Integer> data = new ArrayDeque<>();\n  private final Deque<Integer> mins = new ArrayDeque<>();\n\n  public void push(int x) {\n    data.push(x);\n    int m = mins.isEmpty() ? x : Math.min(x, mins.peek());\n    mins.push(m);\n  }\n  public int pop() { mins.pop(); return data.pop(); }\n  public int top() { return data.element(); }\n  public int getMin() { return mins.element(); }\n}\n```"
+        },
+        {
+          "b": "第三步 · 复杂度验算：",
+          "text": "`push / pop / top / getMin` 全部严格 **$O(1)$**，额外空间 $O(n)$。注意 `element()` 在空栈时会抛 `NoSuchElementException`，比 `peek()` 返回 `null` 后自动拆箱抛 NPE 更清晰！"
+        }
+      ],
+      "verify": "试想再进一步：怎么只用 **2 个栈**（`inStack` + `outStack`）模拟一个 FIFO 队列？出队时若 `outStack` 空就把 `inStack` 全部倒进去——倒两次负负得正变先进先出，均摊 **$O(1)$**！"
+    },
+    {
       "type": "drill",
-      "label": "本节闭卷自测（8 题）",
-      "title": "检验循环数组取模、链式队列边界与 PriorityQueue",
+      "label": "课后快检",
+      "title": "4 道栈核心必考小题",
       "items": [
         {
-          "q": "循环数组队列底层长度 `cap = 6`，当前 `front = 4, size = 3`。请问下一次 `enqueue` 应写入哪个下标？再执行一次 `dequeue` 后新的 `front` 是多少？",
-          "a": "写入下标 `(4 + 3) % 6 = ` **`1`**；`dequeue` 后 `front = (4 + 1) % 6 = ` **`5`**。"
+          "q": "计算后缀表达式 `8 2 / 3 - 4 *` 的结果，并把中缀 `(3 + 4) * (5 - 2)` 改写为后缀。",
+          "a": "`8 / 2 = 4` → `4 - 3 = 1` → `1 * 4 = ` **`4`**；中缀转后缀：**`3 4 + 5 2 - *`**。"
         },
         {
-          "q": "为什么循环数组队列扩容时不能直接调用 `Arrays.copyOf(data, data.length * 2)`？",
-          "a": "当队列元素已经环绕跨越数组末端回到 `0` 时，直接拷贝会把新空槽插在原数组末尾而非队列逻辑末尾，破坏队列顺序；必须按 `(front + i) % oldCap` 展平并重置 `front = 0`。"
+          "q": "数字 `1, 2, 3` 按顺序入栈，唯一**不可能**出现的出栈排列是哪一种？",
+          "a": "**`3 1 2`**（`3` 先出时栈内必为 `[1, 2]`，`2` 在 `1` 上方，不可能先出 `1`）。"
         },
         {
-          "q": "单链表实现队列时，应该在哪一端 `enqueue`、哪一端 `dequeue`？为什么不能反过来？",
-          "a": "**尾部 `tail` 入队，头部 `head` 出队**（双双 $O(1)$）。若反过来在尾部出队，单链表找不到尾节点的前驱，出队会退化成 $O(n)$！"
+          "q": "为什么现代 Java 推荐写 `Deque<Integer> st = new ArrayDeque<>();` 而不用 `java.util.Stack`？",
+          "a": "旧类 `Stack` 继承了过时的线程同步类 `Vector`，不仅多了无谓的加锁开销，还暴露了按索引乱插的方法破坏栈抽象；`ArrayDeque` 更快且接口更干净。"
         },
         {
-          "q": "Java `Queue` 接口中，`poll()` 与 `remove()` 在**空队列**上调用时有什么区别？",
-          "a": "`poll()` 温和返回 **`null`**；`remove()` 直接抛出 **`NoSuchElementException`**。"
-        },
-        {
-          "q": "如何用一行代码创建一个存储 `Integer` 的**最大优先队列（最大数先出）**？",
-          "a": "`PriorityQueue<Integer> maxPQ = new PriorityQueue<>(Collections.reverseOrder());`（或 `new PriorityQueue<>((a, b) -> Integer.compare(b, a))`）。"
-        },
-        {
-          "q": "依次向默认 `PriorityQueue<Integer>` 插入 `5, 1, 8, 3`，然后调用两次 `poll()`，依次返回哪两个数字？",
-          "a": "默认是最小堆，依次返回 **`1`** 和 **`3`**。"
-        },
-        {
-          "q": "为什么找 $n$ 个数中最大的 $k$ 个数（Top-K），使用大小为 $k$ 的**最小堆**而不是最大堆？",
-          "a": "最小堆顶恰好是当前 Top-K 门槛（最小值），新数只要大于堆顶就 $O(\\log k)$ 替换，总时间 $O(n\\log k)$、空间仅 $O(k)$；而最大堆必须把全部 $n$ 个数都塞进堆（空间 $O(n)$）。"
-        },
-        {
-          "q": "执行 `PriorityQueue<Task> pq = new PriorityQueue<>(); pq.offer(new Task(...));` 时，如果 `Task` 既没实现 `Comparable` 也没传 `Comparator`，会发生什么？",
-          "a": "编译通过，但运行期插入元素比较时抛出 **`ClassCastException`**！"
+          "q": "用 `isBalanced` 检测 `\"{[()]}\"`、`\"{[}]\"` 与 `\"(()\"`，分别返回什么？",
+          "a": "依次为 **`true`**、**`false`**（类型错位）、**`false`**（遍历结束时栈非空）。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 5.3 五条队列铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "队列遵循先进先出（FIFO）；数组队列必用循环取模 `(front + size) % cap` 实现均摊 $O(1)$。",
-        "循环数组扩容绝不能 `Arrays.copyOf`，必须按 `data[(front + i) % cap]` 展平到新数组 `0..size-1` 并设 `front = 0`。",
-        "单链表队列尾入头出双 $O(1)$，别忘空队入队同步设 `head = tail`、删空后置 `tail = null`。",
-        "`PriorityQueue` 默认最小堆（`offer/poll` $O(\\log n)$，`peek` $O(1)$），想有序输出必须反复 `poll()` 而非 for-each。",
-        "求 Top-K 最大值用大小 $k$ 的最小堆，只需 $O(n\\log k)$ 时间与 $O(k)$ 空间。"
+        "栈遵循后进先出（LIFO），现代 Java 优先用 `Deque<E> st = new ArrayDeque<>()`。",
+        "数组栈放尾端（均摊 $O(1)$，弹栈清 `null`），单链表栈放头端（严格 $O(1)$，绝不放尾端）。",
+        "括号匹配压期望右括号并在结尾查 `st.isEmpty()`；后缀求值减法/除法先弹出右操作数 `b` 再弹左操作数 `a`。"
       ]
     }
   ]

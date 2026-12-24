@@ -1,0 +1,186 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "数据结构选型决策全景与复合架构设计",
+    "titleEn": "Data Structure Trade-offs & Composite Architecture Synthesis",
+    "minutes": 28,
+    "drills": 5,
+    "dek": "收官全学期 8 大核心数据结构：一张清晰矩阵看清各自的强项与软肋，学会 3 秒按瓶颈选型，并亲手把两个基础结构合体造出 LRU 缓存、实时中位数双堆与 BST 迭代第 k 小！"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 没有全能最强，只有最贴合当前瓶颈的权衡",
+      "title": "面对真实需求，先问「每秒跑一百万次的是哪个操作？」",
+      "paragraphs": [
+        {
+          "text": "走完第 1–7 周，你手里已经攒齐了一整套工具箱：连续动态数组 `ArrayList`、指针双向哨兵链表 `LinkedList`、栈 `Stack`、循环队列 `Queue`、二叉搜索树 `BST`、自平衡 `AVL / TreeMap`、二叉堆 `PriorityQueue`，以及哈希表 `HashMap / HashSet`。它们之间没有谁「完胜」谁，每一个结构都是在用一种妥协去换另一种极限速度。",
+          "glosses": []
+        },
+        {
+          "text": "做系统设计题或期末选型大题时，千万别凭第一直觉随便点名一个结构，先照着 **3 步答法**走一遍：\n1. **先抓最高频瓶颈操作**：每秒跑最多的操作是「按数字下标随机读」「只碰首尾两端」「动态取最大/最小值」「按 Key 精确查重」，还是「按大小顺序做区间查询 `[lo, hi]`」？\n2. **点名最优结构 + 给出精确 Big-O**（同时别忘区分「均摊」与「最坏」）；\n3. **补一句话说明为什么不选最容易混的备选方案**（比如选 `TreeMap` 时顺手点出「`HashMap` 无序，范围查询只能 $O(n)$ 扫全表」）。",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "label": "CS 201 全学期 8 大数据结构总对照矩阵",
+      "title": "期末闭卷前必过一遍的核心复杂度与取舍",
+      "head": ["数据结构", "按值查找", "头部增删", "尾部增删", "核心强项", "主要短板"],
+      "rows": [
+        ["**`ArrayList`**", "$O(n)$（有序二分 $O(\\log n)$）", "$O(n)$", "均摊 **$O(1)$**", "`get(i)` **$O(1)$**，缓存极友好", "头/中部插删需 $O(n)$ 移位"],
+        ["**`LinkedList`（双向哨兵）**", "$O(n)$", "**$O(1)$**", "**$O(1)$**", "已知节点指针插删严格 **$O(1)$**", "随机读 $O(n)$，指针内存大"],
+        ["**`Stack`（`ArrayDeque`）**", "不支持", "—", "栈顶均摊 **$O(1)$**", "LIFO 递归模拟、括号解析、DFS", "只暴露栈顶一端"],
+        ["**`Queue`（循环数组）**", "不支持", "出队 **$O(1)$**", "入队均摊 **$O(1)$**", "FIFO 缓冲、BFS 层序遍历", "无随机读、不按优先级排"],
+        ["**普通 `BST`**", "均 $O(\\log n)$ / 坏 **$O(n)$**", "—", "—", "中序有序，写法简洁", "有序输入退化为斜链表 $O(n)$"],
+        ["**`AVL` / `TreeMap`**", "严格 **$O(\\log n)$**", "—", "—", "最坏保 $O(\\log n)$ + 范围查询", "常数略大，需 `Comparable`"],
+        ["**`Binary Heap`**", "$O(n)$", "删极值 **$O(\\log n)$**", "插入 **$O(\\log n)$**", "看顶 **$O(1)$** + Floyd $O(n)$ 建堆", "不能快查任意键、无全排序"],
+        ["**`HashMap` / `HashSet`**", "均摊 **$O(1)$** / 坏 $O(n)$", "—", "—", "精确查重与键值映射最快", "无序、不支持范围查询"]
+      ]
+    },
+    {
+      "type": "diagram",
+      "label": "工程选型 3 秒决策树",
+      "title": "面对任意需求，按「最高频瓶颈操作」一步锁定数据结构（点击节点）",
+      "nodes": [
+        {
+          "id": "need",
+          "title": "先找最高频操作",
+          "sub": "查？排序？极值？首尾？",
+          "col": 1,
+          "row": 0,
+          "tone": "accent",
+          "detail": "先问清楚「程序每秒跑一百万次的是哪个操作？」以及「是否需要保持大小顺序或范围查询？」"
+        },
+        {
+          "id": "kv",
+          "title": "精准键值查 / 去重",
+          "sub": "HashMap / HashSet",
+          "col": 0,
+          "row": 1,
+          "tone": "plain",
+          "detail": "无需顺序选 `HashMap / HashSet`（均摊 $O(1)$）；若同时要求按 Key 排序或区间 `[a, b]` 查询，换 **`TreeMap / TreeSet`**（$O(\\log n)$）。"
+        },
+        {
+          "id": "ext",
+          "title": "动态取最大 / 最小值",
+          "sub": "PriorityQueue (Heap)",
+          "col": 1,
+          "row": 1,
+          "tone": "plain",
+          "detail": "只关心动态集合中的当前极值（Top-K、任务优先级调度、事件模拟）选 `PriorityQueue`（看顶 $O(1)$、插删 $O(\\log n)$）。"
+        },
+        {
+          "id": "seq",
+          "title": "线性序列 / 栈 / 队列",
+          "sub": "ArrayList / ArrayDeque",
+          "col": 2,
+          "row": 1,
+          "tone": "warn",
+          "detail": "随机读 + 尾插选 `ArrayList`；LIFO/FIFO 选 `ArrayDeque`；只在需要持节点指针 $O(1)$ 中间摘除（如 LRU）时选双向链表。"
+        }
+      ],
+      "edges": [
+        { "from": "need", "to": "kv", "label": "按 Key 查" },
+        { "from": "need", "to": "ext", "label": "动态极值" },
+        { "from": "need", "to": "seq", "label": "顺序/两端" }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 1 + 1 > 2：当单一数据结构不够用时",
+      "title": "把两个基础结构组合起来，补齐彼此的致命短板",
+      "paragraphs": [
+        {
+          "text": "期末大题和工业面试最爱考的综合思路，其实是把两个结构「搭伙组队」——**用一个结构的长处去补另一个结构的短板**：\n- **{{lru}} = `HashMap` + 双向哨兵链表**：单用 `HashMap` 查键 $O(1)$ 但淘汰最久未用要扫全表 $O(C)$；单用双向链表挪头/删尾 $O(1)$ 但按键找节点要 $O(C)$。合体后让 `HashMap<K, Node>` 直接存链表节点引用，**`get` 和 `put` 双双做到均摊 $O(1)$**！（别忘了节点里必须同时存 `key` 和 `val`，否则淘汰尾节点时不知道该从 `HashMap` 里删哪个 `key`！）\n- **实时数据流中位数 = 左半最大堆 + 右半最小堆**：把数据从中间劈成两半，维持两堆大小差 $\\le 1$ 且 `max(lo) <= min(hi)`——插入只需 $O(\\log n)$，读中位数直接看两个堆顶 $O(1)$！",
+          "glosses": [
+            {
+              "key": "lru",
+              "inline": "LRU 缓存（最近最少使用）",
+              "label": "Least Recently Used：Java LinkedHashMap 的底层思想",
+              "body": "每次 `get(k)` 或 `put(k, v)` 命中时，借 `HashMap` $O(1)$ 定位节点，再用双向链表 `unlink(node)` + `addFirst(node)` 把它挪到队头（最新使用）。容量满时直接淘汰队尾 `tail.prev` 并同步 `map.remove(evict.key)`。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "example",
+      "label": "分步实战 1 · 双堆 MedianFinder 与 BST 迭代第 k 小（跨章节合体）",
+      "stem": "① 用最大堆 `lo` + 最小堆 `hi` 写出 `MedianFinder`（`addNum` $O(\\log n)$、`findMedian` $O(1)$）；② 用显式栈迭代中序遍历写出 BST 找第 $k$ 小 `kthSmallest(Node root, int k)`（早退时间 $O(h + k)$）。",
+      "answer": [
+        {
+          "b": "第一步 · 双堆 `MedianFinder`（3 行平衡不变量）：",
+          "text": "```java\npublic class MedianFinder {\n  private final PriorityQueue<Integer> lo =\n      new PriorityQueue<>(Collections.reverseOrder()); // 左半最大堆\n  private final PriorityQueue<Integer> hi =\n      new PriorityQueue<>();                           // 右半最小堆\n\n  public void addNum(int x) {\n    lo.offer(x);\n    hi.offer(lo.poll());             // 保证 max(lo) <= min(hi)\n    if (lo.size() < hi.size()) {\n      lo.offer(hi.poll());           // 保证 lo.size >= hi.size 且差 <= 1\n    }\n  }\n  public double findMedian() {\n    if (lo.isEmpty()) throw new NoSuchElementException();\n    return (lo.size() > hi.size()) ? lo.peek()\n        : lo.peek() / 2.0 + hi.peek() / 2.0;\n  }\n}\n```"
+        },
+        {
+          "b": "第二步 · 显式栈迭代中序 `kthSmallest`（遇到第 k 个立即早退）：",
+          "text": "```java\npublic static int kthSmallest(Node root, int k) {\n  Deque<Node> st = new ArrayDeque<>();\n  Node cur = root;\n  while (cur != null || !st.isEmpty()) {\n    while (cur != null) { st.push(cur); cur = cur.left; }\n    cur = st.pop();\n    if (--k == 0) return cur.val;\n    cur = cur.right;\n  }\n  throw new IllegalArgumentException(\"k out of range\");\n}\n```"
+        },
+        {
+          "b": "第三步 · 复杂度体会：",
+          "text": "`MedianFinder` 避免每次排序数组 $O(n)$ 移位；`kthSmallest` 无需把整棵树全拷贝进 `ArrayList`，时间仅 **$O(h + k)$**、栈空间 $O(h)$。"
+        }
+      ],
+      "verify": "这 3 行 `lo.offer -> hi.offer(lo.poll) -> rebalance` 还顺手避开了 `(lo.peek() + hi.peek()) / 2.0` 的大整数相加溢出（写成各除 `2.0` 再相加）！"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 2 · 5 个真实系统场景选型与复杂度辩护",
+      "stem": "给出下列 5 个场景的最优数据结构、核心操作 Big-O 与选型理由：① 千万级用户名实时查重；② 股票撮合最高买单与最低卖单；③ 通讯录按字母区间 `[\"C\", \"F\"]` 检索联系人；④ 爬虫按离首页跳数逐层抓取；⑤ 编辑器无限步 Undo / Redo。",
+      "answer": [
+        {
+          "b": "场景 ① 与 ②：",
+          "text": "- **① 用户名查重**：选 **`HashSet<String>`**（不需顺序，注册与查重均摊 **$O(1)$**）；\n- **② 撮合买卖单**：选**买单最大堆 + 卖单最小堆（两个 `PriorityQueue`）**（读最优价 $O(1)$，下单/成交删顶 $O(\\log n)$）。"
+        },
+        {
+          "b": "场景 ③ 与 ④：",
+          "text": "- **③ 姓名区间通讯录**：选 **`TreeMap<String, Contact>`**（平衡树有序支持 $O(\\log n + m)$ 范围查询 `subMap(\"C\", \"G\")`，而 `HashMap` 必须 $O(n)$ 扫全表）；\n- **④ 按最短跳数爬网页**：选 **`Queue`（`ArrayDeque`）做 BFS** + **`HashSet<String>` 记录已访问 URL 防环**（每个 URL 入出队与判重均摊 $O(1)$）。"
+        },
+        {
+          "b": "场景 ⑤（Undo / Redo 双栈）：",
+          "text": "- 选**两个栈 `undoStack` 与 `redoStack`**（`ArrayDeque`）：执行新动作压入 `undoStack` 并清空 `redoStack`；撤销则弹 `undo` 压 `redo`；重做反之——全部 **$O(1)$**！"
+        }
+      ],
+      "verify": "答题记住三要素：点名结构 + 报出各操作 Big-O + 一句话对比为什么不选竞品结构。"
+    },
+    {
+      "type": "drill",
+      "label": "全学期综合快检",
+      "title": "5 道收官跨章节必考小题",
+      "items": [
+        {
+          "q": "以下哪个操作在 `ArrayList` 上是 $O(n)$、在双向 `LinkedList` 上却是 $O(1)$？① `get(n/2)` ② `add(0, x)` ③ `add(x)` ④ `contains(x)`",
+          "a": "**② `add(0, x)`**（头插：`ArrayList` 整体右移 $O(n)$，双向链表改头指针 $O(1)$）。"
+        },
+        {
+          "q": "已知数组无序且含 $n$ 个数，只要里面**最小的 10 个数**，哪种做法渐近时间最快？",
+          "a": "Floyd **$O(n)$ 原地建最小堆**后调用 10 次 `poll()`（共 $O(n + 10\\log n) = O(n)$），或维护大小 10 的最大堆扫一遍（同样 $O(n)$），远快于全排序 $O(n\\log n)$。"
+        },
+        {
+          "q": "列举全学期学过的 3 种「单次最坏 $O(n)$、连续 $n$ 次操作均摊 $O(1)$」的操作。",
+          "a": "① `ArrayList` 2 倍扩容尾插；② 循环数组队列 2 倍扩容展平入队；③ `HashMap` 2 倍表长 Rehash 插入（以及双栈队列的出队）。"
+        },
+        {
+          "q": "对同一个长度 $n$ 的无序数组：只查 1 次用什么策略？若接下来要查 $n$ 次呢？",
+          "a": "只查 1 次直接线性扫 **$O(n)$**（排序要 $O(n\\log n)$ 反而不划算）；要查 $n$ 次则先建 `HashSet` $O(n)$ 再 $n$ 次均摊 $O(1)$ 查（总计 **$O(n)$**），或先排序再二分（$O(n\\log n)$），远胜暴力 $O(n^2)$。"
+        },
+        {
+          "q": "在 `MyArrayList`、`MyLinkedQueue` 和开放定址哈希表里，各自最容易遗漏的 **GC 内存泄漏（Loitering）** 位置在哪？",
+          "a": "`MyArrayList` 删除后忘写 `data[--size] = null`；单链表队列删空忘写 `tail = null`；开放定址墓碑长期积压未清理值引用。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 4 句话",
+      "items": [
+        "选型先找最高频瓶颈操作：随机下标找 `ArrayList`，两端/已知节点找 `ArrayDeque/LinkedList`，极值找 `PriorityQueue`，精确映射找 `HashMap`，有序范围找 `TreeMap/AVL`。",
+        "复合结构补彼此短板：`HashMap + 双向哨兵链表` 造 $O(1)$ LRU，`最大堆 + 最小堆` 造实时中位数。",
+        "倍增扩容是三大均摊 $O(1)$ 的共同引擎：`ArrayList`、`CircularArrayQueue` 与 `HashMap` Rehash。",
+        "闭卷手写四步收尾：参数与越界防御 → 守住类不变量 → 清过期引用防泄漏 → 写明最坏/均摊时间与空间复杂度。"
+      ]
+    }
+  ]
+}

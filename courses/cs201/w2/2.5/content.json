@@ -1,0 +1,335 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "抽象类、接口契约、泛型 <T> 与 Comparable / equals",
+    "titleEn": "Abstract Classes, Interfaces, Generics & Comparable/equals",
+    "minutes": 28,
+    "drills": 5,
+    "dek": "打通第 2 周 OOP 到第 4–7 周数据结构的最后一座桥：讲清抽象类与接口的本质分工、Java 泛型与自动装箱陷阱，以及让对象进入排序、堆与哈希表的两大通行证——Comparable<T> 与 equals(Object)。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 抽象类 vs 接口：血缘骨架 vs 能力契约",
+      "title": "为什么 Java 既有 abstract class，又专门造了个 interface？",
+      "paragraphs": [
+        {
+          "text": "上节写图形多态时，我们碰到过一个微妙问题：所有具体图形（`Circle`、`Rectangle`）都有颜色 `color`，也都需要 `area()` 方法，但抽象的「形状 `Shape`」本身根本算不出面积——你总不能瞎写个 `return 0;` 糊弄吧？况且，画布上也绝不该被人 `new Shape(\"red\")` 造出一个「没有形状的形状」。",
+          "glosses": []
+        },
+        {
+          "text": "Java 用 {{absCls}} 解决了这件事：既允许你把公共字段 `color` 和构造器写进去复用，又允许你把 `area()` 标成 `abstract` 只留签名不写实现，逼着每个具体子类必须亲自交卷，同时禁止任何人直接 `new Shape(...)`。不过因为 Java 类只能**单继承**，抽象类只适合表达「有共同血缘的一家人（`is-a`）」。",
+          "glosses": [
+            {
+              "key": "absCls",
+              "inline": "抽象类（abstract class）",
+              "label": "abstract class：半成品图纸，不能直接 new，但可做多态父类型",
+              "body": "只要一个类里哪怕只有 1 个 `abstract` 方法，整个类就必须声明为 `abstract class`。如果子类继承它却只实现了一半抽象方法，子类自己也必须标成 `abstract`。虽然不能 `new Shape()`，但完全可以写 `Shape s = new Circle(...)` 和 `Shape[] shapes`。"
+            }
+          ]
+        },
+        {
+          "text": "那如果两个毫无血缘关系的类需要共享同一种「能力」呢？比如「手机 `Phone`」和「电动车 `ElectricCar`」都能充电，「学生 `Student`」和「字符串 `String`」都能比大小。此时就轮到 {{iface}} 出场：它是一份纯粹的 **「能力契约（can-do）」**——不带实例字段、不带构造器、同样不能直接 `new`，但一个类在继承一个父类的同时，可以 `implements` **任意多个接口**！",
+          "glosses": [
+            {
+              "key": "iface",
+              "inline": "接口（interface）",
+              "label": "interface：纯能力契约，支持多实现，方法默认 public",
+              "body": "接口里写下 `void perform();` 时，编译器默认它就是 `public abstract`。因此子类 `implements` 实现接口方法时，**千万别忘在前面写 `public`**——漏写 `public` 会退化成包内可见，缩小了权限直接编译报错！"
+            }
+          ]
+        },
+        {
+          "text": "很快到了第 4–7 周学数据结构，你会天天见到「面向接口编程」的写法：`List<String> names = new ArrayList<>();`。左边声明接口类型 `List`，右边装入具体实现 `ArrayList`——日后你想把底层换成 `LinkedList`，后面几百行业务代码一行都不用改。",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "label": "继承与接口架构图",
+      "title": "Java 单继承（extends）+ 多实现接口（implements）（点击节点看规则）",
+      "nodes": [
+        {
+          "id": "base",
+          "title": "abstract class Animal",
+          "sub": "protected name · speak()",
+          "col": 0,
+          "row": 0,
+          "tone": "plain",
+          "detail": "抽象类可含实例字段、构造器、已实现方法与 `abstract` 方法，**不能直接 `new`**。Java 类只允许**单继承**（最多 `extends` 一个父类）。"
+        },
+        {
+          "id": "iface1",
+          "title": "«interface» Trainable",
+          "sub": "void perform();",
+          "col": 2,
+          "row": 0,
+          "tone": "accent",
+          "detail": "接口定义「能做什么」的契约（无实例字段、无构造器、不能 `new`）。方法默认 `public abstract`（也可含 `public static final` 常量与 `default` 方法）。"
+        },
+        {
+          "id": "iface2",
+          "title": "«interface» Comparable<T>",
+          "sub": "int compareTo(T o);",
+          "col": 2,
+          "row": 1,
+          "tone": "accent",
+          "detail": "Java 标准库排序契约：只要类实现它，就能直接用 `Arrays.sort()`、放进 `PriorityQueue` 或 `TreeSet`。"
+        },
+        {
+          "id": "dog",
+          "title": "class Dog",
+          "sub": "extends Animal · implements 双接口",
+          "col": 0,
+          "row": 1,
+          "tone": "warn",
+          "detail": "具体类可同时 `extends` 一个父类并 `implements` **多个接口**，但必须实现全部抽象方法，否则自己也必须声明为 `abstract`。"
+        }
+      ],
+      "edges": [
+        { "from": "dog", "to": "base", "label": "extends" },
+        { "from": "dog", "to": "iface1", "label": "implements", "style": "dashed" },
+        { "from": "dog", "to": "iface2", "label": "implements", "style": "dashed" }
+      ]
+    },
+    {
+      "type": "table",
+      "label": "选型速查对照",
+      "title": "抽象类（abstract class）vs 接口（interface）核心差异",
+      "head": ["维度", "抽象类 abstract class", "接口 interface", "何时选用"],
+      "rows": [
+        ["语义关系", "表达「**是什么 (is-a)**」", "表达「**能做什么 (can-do)**」", "无血缘类共享能力必用接口"],
+        ["数量限制", "单继承（最多 `extends` 1 个）", "多实现（可 `implements` 多个）", "一个类兼任多种角色必用接口"],
+        ["状态字段", "可有任意 `private/protected` 字段", "无实例字段（仅 `static final` 常量）", "需抽取公共状态字段时用抽象类"],
+        ["构造器", "有构造器（供子类 `super(...)` 调用）", "无构造器", "二者均不可直接 `new`"],
+        ["标准库例子", "`AbstractList`、`InputStream`", "`List<E>`、`Comparable<T>`、`Iterable<T>`", "变量声明尽量面向接口"]
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 泛型 <T>、包装类与不变性",
+      "title": "只写一份容器图纸，安全装下任意类型的数据",
+      "paragraphs": [
+        {
+          "text": "假如你要写一个通用容器 `Box`，既想装 `String`，又想装 `Student`。如果里面直接存 `Object item;`，固然什么都能塞进去，但每次取出来都得手动强转 `(String) box.get()`——万一粗心往原本装字符串的盒子里塞了个整数，编译器根本拦不住，要等到运行期才炸出 `ClassCastException`。",
+          "glosses": []
+        },
+        {
+          "text": "Java 引入了 {{generics}}（如 `Box<T>`、`ArrayList<E>`、`Pair<K, V>`）：把尖括号里的 `T` 当成「贴在箱子外面的类型标签占位符」。当你创建 `Box<String> sb = new Box<>(\"CS201\");` 时，编译器就把这只箱子的标签定为 `String`——塞错类型在**编译期当场拦截**，取出来时也无需强转。",
+          "glosses": [
+            {
+              "key": "generics",
+              "inline": "泛型（Generics <T>）",
+              "label": "Generics：把类型当作参数，在编译期守住类型安全",
+              "body": "常见类型参数习惯命名：`T`（Type 通用类型）、`E`（Element 集合元素）、`K, V`（Key / Value 键值对）。右侧 `new Box<>(...)` 里的空尖括号 `<>` 叫菱形语法，让编译器自动从左边推断类型。"
+            }
+          ]
+        },
+        {
+          "text": "使用 Java 泛型有三条初学者几乎必踩的硬规矩，一次看穿：\n1. **尖括号里绝不能放基本类型**：写 `Box<int>` 或 `ArrayList<double>` 会直接编译报错！必须换成对应的 **包装类（Wrapper Class）**——记住两个特殊全拼 `int → Integer`、`char → Character`，其余 6 种首字母大写即可（`Double`、`Boolean`、`Long` 等）。Java 会自动帮你做 `int ↔ Integer` 的**自动装箱（Autoboxing）与拆箱（Unboxing）**。\n2. **包装类比较数值永远用 `.equals()`，绝不用 `==`**：Java 为了省内存悄悄缓存了 `-128` 到 `127` 之间的 `Integer` 对象，所以 `Integer a = 100, b = 100; a == b` 碰巧是 `true`，但换到 `200` 时 `a == b` 会突然变成 **`false`**！\n3. **泛型具有不变性（Invariance）**：虽然 `String` 是 `Object` 的子类，但 **`Box<String>` 不是 `Box<Object>` 的子类**！写 `Box<Object> bo = new Box<String>(\"hi\");` 直接编译报错（否则就能通过 `bo.set(42)` 往字符串盒子里偷塞整数）。",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：既然泛型不能装基本类型，那我在第 4 周手写泛型数组 ArrayList 时，为什么也不能直接写 new E[10]？",
+          "a": "因为 Java 泛型采用的是 **类型擦除（Type Erasure）**：尖括号里的 `E` 只在 `javac` 编译体检时存在，编译成 `.class` 字节码后会被擦除成 `Object`。运行时 JVM 不知道 `E` 具体是谁，所以无法 `new E[10]`，也无法写 `instanceof Box<String>`（必须用通配符 `instanceof Box<?>`）。第 4 周手写 `MyArrayList<E>` 时，我们会用 `(E[]) new Object[10]` 来优雅绕过这个限制。"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "label": "泛型容器与自动装箱 · 双语对照",
+      "title": "Box<T>：编译期类型体检 vs Python 动态容器",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [1, 8, 10, 11],
+      "code": "public class Box<T> {\n  private T item;\n  public Box(T item) { this.item = item; }\n  public T get() { return item; }\n  public void set(T item) { this.item = item; }\n}\n// 使用处：\nBox<String> sb = new Box<>(\"CS201\");  // 菱形语法自动推断 String\nString s = sb.get();                  // 无需强转，编译期保安全\n// Box<int> ib = new Box<>(42);       // 编译报错！禁用基本类型\nBox<Integer> ib = new Box<>(42);      // 42 自动装箱成 Integer\nint n = ib.get();                     // 自动拆箱回 int",
+      "compare": {
+        "lang": "python",
+        "label": "Python 对照",
+        "code": "# Python 类动态接纳一切，放错类型要等到运行时才暴露\nclass Box:\n    def __init__(self, item):\n        self.item = item\n\nb = Box(\"CS201\")\nb.item = 42  # Python 放行；Java 的 Box<String> 在编译期直接拦截"
+      },
+      "note": "对比数组协变：`Object[] arr = new String[3];` 能通过编译（但往 `arr[0]` 塞整数会抛运行期 `ArrayStoreException`）；而 `Box<Object> bo = new Box<String>(\"a\");` 在编译期就被直接拦下。"
+    },
+    {
+      "type": "narrative",
+      "label": "03 · Comparable<T> 与 Object.equals(Object)",
+      "title": "把自定义对象送进排序、堆和哈希表的两张通行证",
+      "paragraphs": [
+        {
+          "text": "第 5–7 周，你会把自定义类（如 `Student`、`Task`）送进 `Arrays.sort()`、优先队列 `PriorityQueue`、二叉搜索树 `BST` 和哈希表 `HashMap`。这些标准库容器必须向你的类问两个问题：**「谁排在前面？」**和**「这两个对象算不算相等？」**。",
+          "glosses": []
+        },
+        {
+          "text": "回答第一个问题，靠实现标准接口 {{comp}} 里的 `int compareTo(T other)`：规定返回**负数**表示 `this < other`，返回 **`0`** 表示相等，返回**正数**表示 `this > other`（想降序排列就把 `this` 和 `other` 对调）。**千万不要偷懒写 `return this.score - other.score;` 或 `(int)(this.gpa - other.gpa)`**——大整数相减会溢出变号，小数相减强转 `int` 会把 `0.7` 抹平成 `0`！标准安全写法永远是 `Integer.compare(a, b)` 与 `Double.compare(a, b)`。",
+          "glosses": [
+            {
+              "key": "comp",
+              "inline": "Comparable<T>",
+              "isCode": true,
+              "label": "Comparable<T>：定义对象的自然顺序（Natural Ordering）",
+              "body": "只要类声明 `implements Comparable<Student>` 并实现 `public int compareTo(Student other)`，就能直接调用 `Arrays.sort(students)`，也可以放进第 5 周的 `PriorityQueue` 与第 6 周的 `TreeSet` / `BST`。"
+            }
+          ]
+        },
+        {
+          "text": "回答第二个问题，靠重写根类 `Object` 的 `@Override public boolean equals(Object o)`。记住标准四步模板：\n1. **自反性短路**：`if (this == o) return true;`\n2. **判空与类型检查**：`if (!(o instanceof Student)) return false;`（若 `o == null` 自动返回 `false`）\n3. **安全强转**：`Student other = (Student) o;`\n4. **逐字段比对**：基本类型用 `==`（浮点数用 `Double.compare(...) == 0`），引用字段用 `Objects.equals(this.name, other.name)` 自带防 `null`。\n\n同时牢记一条到第 7 周哈希表至关重要的契约：**只要重写了 `equals`，就必须配套重写 `hashCode()`**（例如 `return Objects.hash(name, gpa);`），保证「若 `a.equals(b)` 为 `true`，则 `a.hashCode() == b.hashCode()` 一定成立」。",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "ContractBugs.java",
+      "docMeta": "CS 201 · 接口、equals、compareTo 与装箱 4 处高频暗坑",
+      "lines": [
+        {
+          "no": 1,
+          "code": "interface Flyable { void fly(); }\nclass Bird implements Flyable { void fly() {} }",
+          "bug": {
+            "prompt": "Bird 已经写了 fly() 的实现，为什么 javac 依然报权限错误？",
+            "opts": [
+              {
+                "text": "接口方法默认是 public，Bird 漏写 public 变成了 package-private，缩小了访问权限",
+                "ok": true,
+                "why": "非常精准！实现任何接口方法时，前面必须显式加上 `public`。"
+              },
+              {
+                "text": "接口方法必须写成 static 才能实现",
+                "ok": false,
+                "why": "接口的抽象实例方法实现时不能加 `static`，只需补上 `public`。"
+              }
+            ],
+            "fix": "class Bird implements Flyable { @Override public void fly() {} }",
+            "note": "实现接口方法时必写 `public`（并建议加 `@Override`）。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "class Tag { int id; public boolean equals(Tag other) { return id == other.id; } }",
+          "bug": {
+            "prompt": "写完这个 equals 后，Object a = new Tag(7), b = new Tag(7); a.equals(b) 居然返回 false，为什么？",
+            "opts": [
+              {
+                "text": "参数写成了 Tag 而不是 Object，只是重载而非重写 Object.equals(Object)，导致多态下仍走了地址比较",
+                "ok": true,
+                "why": "抓住了最经典的暗坑！放进 `ArrayList.contains()` 时同样会彻底失效。签名必须是 `@Override public boolean equals(Object o)`。"
+              },
+              {
+                "text": "因为 id 是 int 类型不能用 == 比较",
+                "ok": false,
+                "why": "基本类型 `int` 正是用 `==` 比较，错在方法参数类型写成了 `Tag` 而不是 `Object`。"
+              }
+            ],
+            "fix": "@Override public boolean equals(Object o) { if (!(o instanceof Tag)) return false; return id == ((Tag) o).id; }",
+            "note": "重写相等性方法签名固定为 `@Override public boolean equals(Object o)`。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "public int compareTo(Student o) { return (int)(o.gpa - this.gpa); }",
+          "bug": {
+            "prompt": "想按 GPA 降序排，但 3.9 和 3.2 比较时居然返回 0（判成相等），错在哪？",
+            "opts": [
+              {
+                "text": "浮点差 0.7 被 (int) 直接向零截断成了 0！必须改用 Double.compare(o.gpa, this.gpa)",
+                "ok": true,
+                "why": "一击命中！同样地，整型比较也要用 `Integer.compare(a, b)` 避免大数相减溢出。"
+              },
+              {
+                "text": "降序应该写成 this.gpa - o.gpa",
+                "ok": false,
+                "why": "`(o, this)` 确实是降序方向，问题在于强转 `(int)` 会把所有小于 1 的小数差抹成 0。"
+              }
+            ],
+            "fix": "public int compareTo(Student o) { return Double.compare(o.gpa, this.gpa); }",
+            "note": "数值比较一律用 `Integer.compare` / `Double.compare`。"
+          }
+        },
+        {
+          "no": 4,
+          "code": "Integer p = 200, q = 200; if (p == q) System.out.println(\"same\");",
+          "bug": {
+            "prompt": "为什么 100 == 100 打印了 same，换成 200 却什么都没打印？",
+            "opts": [
+              {
+                "text": "Java 只缓存 -128..127 的 Integer 对象；200 超出缓存是两个不同堆对象，== 比地址为 false，必须用 p.equals(q)",
+                "ok": true,
+                "why": "完全通透！所有包装类对象比数值都必须用 `.equals()`（或 `Objects.equals(p, q)`）。"
+              },
+              {
+                "text": "Integer 最大值只能存到 127",
+                "ok": false,
+                "why": "`Integer` 能存到 `2147483647`，只是超出 `[-128, 127]` 不再共享同一个缓存对象。"
+              }
+            ],
+            "fix": "Integer p = 200, q = 200; if (p.equals(q)) System.out.println(\"same\");",
+            "note": "包装类比较数值一律用 `.equals()`，绝不用 `==`。"
+          }
+        }
+      ],
+      "goldTitle": "规范的契约实现片段",
+      "goldCode": "@Override public void fly() {}\n@Override public int compareTo(Student o) {\n  return Double.compare(o.gpa, this.gpa);\n}\nInteger p = 200, q = 200;\nif (p.equals(q)) System.out.println(\"same\");"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 · 手写 Student（Comparable + equals/hashCode）与泛型 Pair<K, V>",
+      "stem": "编写 `Student implements Comparable<Student>`（字段 `name`, `gpa`）：要求按 **GPA 降序**排，GPA 相等时按 **姓名升序**排，并按四步模板重写 `equals(Object o)` 与 `hashCode()`。同时思考：如果要写一个通用不可变键值对 `Pair<K, V>` 并在它的 `equals` 里做类型判断，受类型擦除影响该如何写 `instanceof`？",
+      "answer": [
+        {
+          "b": "第一步 · 多级排序方向与一致性检查：",
+          "text": "第一关键字 GPA 降序，写成 `int cmp = Double.compare(other.gpa, this.gpa);`；若 `cmp != 0` 直接返回；若为 `0`，再比较第二关键字姓名升序 `this.name.compareTo(other.name)`。注意 `equals` 同样区分大小写比 `name` 与 `gpa`，与 `compareTo == 0` 保持完全一致。"
+        },
+        {
+          "b": "第二步 · 完整 `Student` 实现：",
+          "text": "```java\nimport java.util.Objects;\n\npublic class Student implements Comparable<Student> {\n  private String name;\n  private double gpa;\n\n  public Student(String name, double gpa) {\n    this.name = (name == null) ? \"\" : name;\n    this.gpa = gpa;\n  }\n\n  @Override\n  public int compareTo(Student other) {\n    int cmp = Double.compare(other.gpa, this.gpa);\n    if (cmp != 0) return cmp;\n    return this.name.compareTo(other.name);\n  }\n\n  @Override\n  public boolean equals(Object o) {\n    if (this == o) return true;\n    if (!(o instanceof Student)) return false;\n    Student other = (Student) o;\n    return Double.compare(this.gpa, other.gpa) == 0\n        && Objects.equals(this.name, other.name);\n  }\n\n  @Override\n  public int hashCode() {\n    return Objects.hash(name, gpa);\n  }\n}\n```"
+        },
+        {
+          "b": "第三步 · 泛型类 `Pair<K, V>` 的关键细节：",
+          "text": "定义 `public class Pair<K, V>` 时，反转方法签名是 `public Pair<V, K> swapped() { return new Pair<>(value, key); }`；而在 `equals(Object o)` 里因为运行期泛型擦除，**不能**写 `instanceof Pair<K, V>`，必须使用通配符 **`if (!(o instanceof Pair<?, ?>)) return false;`**，再强转为 `Pair<?, ?> other` 后用 `Objects.equals` 比较 `key` 和 `value`。"
+        }
+      ],
+      "verify": "写完 `Student` 与 `Pair<K, V>`，后面第 4–7 周手写 `MyArrayList<E>`、`MyLinkedList<E>`、`BST<E extends Comparable<E>>` 与 `MyHashMap<K, V>` 就已经扫清了全部语法障碍！"
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "5 道接口、泛型与契约必考小题",
+      "items": [
+        {
+          "q": "以下哪两句**不能**通过编译？① `Animal a = new Dog();` ② `Trainable t = new Dog();` ③ `Animal a = new Animal();`（`abstract`） ④ `Trainable t = new Trainable();`",
+          "a": "**③ 和 ④ 编译报错**。抽象类和接口都不能直接 `new`，但都可以作为多态引用的左边声明类型。"
+        },
+        {
+          "q": "一个类能否同时 `extends Animal, Robot`？能否同时 `implements Trainable, Comparable<Dog>`？",
+          "a": "**不能同时 `extends` 两个类**（Java 单继承）；**可以同时 `implements` 多个接口**。"
+        },
+        {
+          "q": "判断 `Box<Object> b = new Box<String>(\"hi\");` 和 `Box<int> c = new Box<>(5);` 能否通过编译？",
+          "a": "**两者都不能编译**。前者违反泛型不变性，后者泛型类型参数禁用基本类型（必须用包装类 `Integer`）。"
+        },
+        {
+          "q": "如果两个对象 `a.hashCode() == b.hashCode()`，那么 `a.equals(b)` 一定为 `true` 吗？反过来如果 `a.equals(b)` 为 `true` 呢？",
+          "a": "哈希相等**不一定** `equals` 为 `true`（允许不同对象哈希碰撞）；但若 `a.equals(b)` 为 `true`，则 **`a.hashCode() == b.hashCode()` 必须成立**。"
+        },
+        {
+          "q": "若一个抽象类 `AbstractShape` 的子类 `HalfShape` 只实现了其中一半的抽象方法，`HalfShape` 必须怎么声明才能编译通过？",
+          "a": "`HalfShape` 自身也必须声明为 **`abstract class HalfShape`**（且同样不能直接 `new`）。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 4 句话",
+      "items": [
+        "抽象类管 `is-a` 血缘与共享字段/构造器（单继承）；接口管 `can-do` 能力契约（多实现），实现方法必加 `public`。",
+        "变量和参数尽量面向接口声明（如 `List<String> list = new ArrayList<>();`），把底层实现替换成本降到最低。",
+        "泛型 `<T>` 只接受引用类型（包装类）且具有不变性；包装类比数值一律用 `.equals()`，绝不用 `==`。",
+        "`compareTo` 用 `Integer/Double.compare` 防溢出截断；重写相等必写 `@Override public boolean equals(Object o)` 并配套 `hashCode()`。"
+      ]
+    }
+  ]
+}

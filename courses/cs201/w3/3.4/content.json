@@ -1,0 +1,219 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "算法效率、Big-O 渐近分析与循环/递归复杂度",
+    "titleEn": "Efficiency, Big-O Notation, Loops & Recurrence Complexity",
+    "minutes": 28,
+    "drills": 5,
+    "dek": "为第 4–7 周全部数据结构定下统一度量尺：不靠秒表猜快慢，吃透 Big-O 数学定义与 7 档增长阶梯，一眼拆解等差/倍增/调和嵌套循环与 4 大递归递推式，并亲手把 O(n²) 算法加速到 O(n)。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 为什么不能只用秒表量算法快慢？",
+      "title": "当数据量 n 涨到一百万时，O(n log n) 跑 0.2 秒，O(n²) 要跑近 3 小时",
+      "paragraphs": [
+        {
+          "text": "同一段代码，在最新款笔记本上跑 2 毫秒，在十年前的老电脑上可能跑 20 毫秒。如果只比运行秒数，根本分不清是「算法写得好」还是「CPU 买得贵」。我们需要一把不依赖硬件的尺子，专门衡量**当输入规模 $n$ 越来越大时，基本操作次数按什么数学曲线增长**——这就是 {{bigO}}。",
+          "glosses": [
+            {
+              "key": "bigO",
+              "inline": "Big-O 渐近记号",
+              "label": "Big-O（上界）、Big-Ω（下界）与 Big-Θ（紧确界）",
+              "body": "在 CS 201 里，Big-O 代表「最坏不会长得比这个曲线更快」（渐近上界 $\\le$），Big-$\\Omega$ 代表下界（$\\ge$），Big-$\\Theta$ 代表上下夹紧的精确增长率（$=$）。日常答题写 Big-O 时，默认都要给出**最紧确的上界**（比如 $3n + 5$ 写 $O(n)$ 而不写松垮的 $O(n^2)$）。"
+            }
+          ]
+        },
+        {
+          "text": "感受一下不同增长率面对 $n = 1{,}000{,}000$ 条数据（假设 CPU 每秒做 $10^8$ 次运算）时的悬殊差距：\n- **$O(1)$**（数组下标直取 / 哈希表）：1 次 → **瞬时完成**；\n- **$O(\\log n)$**（二分查找 / 平衡树）：$\\log_2(10^6) \\approx 20$ 次 → **瞬时完成**；\n- **$O(n)$**（单遍扫描）：$10^6$ 次 → **0.01 秒**；\n- **$O(n \\log n)$**（归并/堆排序）：$2 \\times 10^7$ 次 → **0.2 秒**；\n- **$O(n^2)$**（双层嵌套 / 循环拼 `String`）：$10^{12}$ 次 → **约 2.8 小时**！\n- **$O(2^n)$**（朴素递归斐波那契）：连 $n = 50$ 都跑到天荒地老。\n\n接下来第 4–7 周学的所有数据结构，背后的核心动力只有一句话：**用巧妙的内存组织，把 $O(n)$ 压成 $O(\\log n)$ 甚至 $O(1)$**。",
+          "glosses": []
+        },
+        {
+          "text": "化简 Big-O 记住两条利落法则：① **只留主导最高项，扔掉低次项与常数系数**（$0.001n^2 + 500n + 9999 = O(n^2)$；且不同底数的对数只差常数倍，统一写 $O(\\log n)$）；② **面对两个独立输入规模 $n$ 和 $m$ 时绝不混为一谈**——并列扫描是 **$O(n + m)$**，嵌套扫描是 **$O(n \\cdot m)$**！",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "formula",
+      "label": "核心定义 · Big-O 数学形式与 7 档增长阶梯",
+      "title": "严格上界定义与从快到慢的 7 档复杂度阶梯",
+      "latex": "\\begin{gathered} T(n) = O(g(n)) \\iff \\exists c > 0, \\; n_0 > 0, \\\\ \\forall n \\ge n_0, \\; 0 \\le T(n) \\le c \\cdot g(n) \\end{gathered}",
+      "latex2": "\\begin{gathered} O(1) \\prec O(\\log n) \\prec O(n) \\prec O(n\\log n) \\\\ \\prec O(n^2) \\prec O(2^n) \\prec O(n!) \\end{gathered}",
+      "text": "若同时满足 $T(n)=O(g(n))$ 与 $T(n)=\\Omega(g(n))$，记作紧确界 $T(n)=\\Theta(g(n))$。注意区分**最好情况**（如线性查找第 1 个就命中 $O(1)$）、**最坏情况**（找不到扫到底 $O(n)$）与下周要学的**均摊复杂度**；题目未说明时一律答**最坏时间复杂度**。",
+      "warn": "面对两个独立数组（长度分别为 $n$ 和 $m$），并列遍历是 $O(n + m)$，嵌套遍历是 $O(n \\cdot m)$，切勿随手合并成 $O(n)$ 或 $O(n^2)$。",
+      "memory": {
+        "tag": "Big-O 数学定义与 7 档阶梯",
+        "prompt": "写出 $T(n) = O(g(n))$ 的严格数学定义，并从小到大列出 7 档常见复杂度阶梯。",
+        "answer": "$\\exists c>0, n_0>0$ 使 $\\forall n\\ge n_0,\\ 0\\le T(n)\\le c\\cdot g(n)$；阶梯：$O(1) < O(\\log n) < O(n) < O(n\\log n) < O(n^2) < O(2^n) < O(n!)$",
+        "warn": "对数不写底数统一记 $O(\\log n)$；不同输入变量 $n, m$ 不能擅自合并。"
+      }
+    },
+    {
+      "type": "table",
+      "label": "常见 Java 循环模式复杂度速查",
+      "title": "别靠「数几层 for」蒙答案，动笔算清总执行次数",
+      "head": ["循环代码特征", "操作总次数推导", "最坏时间", "关键提醒"],
+      "rows": [
+        ["`for (int i = 0; i < n; i += 3)`", "$n / 3$", "$O(n)$", "常数步长不改阶数"],
+        ["`for (int i = 1; i < n; i *= 2)`", "$2^k \\ge n \\implies k = \\log_2 n$", "$O(\\log n)$", "每步成倍乘或除就是对数级"],
+        ["`for (i = 0..n-1) for (j = i..n-1)`", "$n+(n-1)+\\dots+1 = \\frac{n(n+1)}{2}$", "$O(n^2)$", "三角形循环仍是 $O(n^2)$"],
+        ["外层 `n` 次，内层 `j = 1, 2, 4.. < n`", "$n \\times \\log_2 n$", "$O(n\\log n)$", "内外循环独立直接相乘"],
+        ["外层 `i = 1, 2, 4.. < n`，内层 `j = 0..i-1`", "$1 + 2 + 4 + \\dots + n < 2n$", "**$O(n)$**", "等比求和不是 $O(n\\log n)$！"],
+        ["`for (int i = 0; i * i < n; i++)`", "$\\sqrt{n}$", "$O(\\sqrt{n})$", "质数试除法经典复杂度"]
+      ]
+    },
+    {
+      "type": "example",
+      "label": "分步实战 1 · 4 段迷惑循环 + 4 条必考递归递推式",
+      "stem": "① 判定下面 4 段循环的紧确时间复杂度；② 解出 4 条经典递归递推式（设 $T(1)=O(1)$）：$T(n)=T(n-1)+1$、$T(n)=T(n/2)+1$、$T(n)=2T(n/2)+n$ 与 $T(n)=2T(n-1)+1$。",
+      "lang": "java",
+      "code": "// A: for (int i = 0; i < n; i++) for (int j = 0; j < i; j++) sum++;\n// B: for (int i = 1; i < n; i *= 2) for (int j = 0; j < i; j++) sum++;\n// C: for (int i = 1; i <= n; i++) for (int j = 1; j <= n; j += i) sum++;\n// D: for (int i = 0; i < n; i++) for (int j = 0; j < 1000; j++) sum++;",
+      "answer": [
+        {
+          "b": "第一步 · 拆解 4 段循环（看清求和公式）：",
+          "text": "- **A（等差求和）**：$0 + 1 + \\dots + (n-1) = \\frac{n(n-1)}{2} = \\mathbf{O(n^2)}$；\n- **B（等比求和）**：内层依次跑 $1, 2, 4, \\dots, < n$，总和 $< 2n = \\mathbf{O(n)}$（最常被误答成 $O(n\\log n)$ 的考题！）；\n- **C（调和级数）**：外层为 $i$ 时内层步长 $i$ 跑 $n/i$ 次，总和 $n(1 + \\frac{1}{2} + \\dots + \\frac{1}{n}) \\approx n\\ln n = \\mathbf{O(n\\log n)}$；\n- **D（常数内层）**：内层固定跑 1000 次与 $n$ 无关，总和 $1000n = \\mathbf{O(n)}$。"
+        },
+        {
+          "b": "第二步 · 展开 4 条必考递归递推式：",
+          "text": "- **$T(n) = T(n-1) + O(1)$**：展开 $n$ 层每层 $1$ 步 $\\implies \\mathbf{O(n)}$（线性递归）；\n- **$T(n) = T(n/2) + O(1)$**：每次砍半共 $\\log_2 n$ 层 $\\implies \\mathbf{O(\\log n)}$（二分查找）；\n- **$T(n) = 2T(n/2) + O(n)$**：递归树共 $\\log_2 n$ 层，每层各分支合起来恰好都做 $n$ 单位工作 $\\implies \\mathbf{O(n\\log n)}$（归并排序）；\n- **$T(n) = 2T(n-1) + O(1)$**：每层节点数翻倍，$1 + 2 + 4 + \\dots + 2^{n-1} = 2^n - 1 \\implies \\mathbf{O(2^n)}$（汉诺塔 / 子集枚举）。"
+        },
+        {
+          "b": "第三步 · 顺手记住一条隐藏变体：",
+          "text": "若遇到 $T(n) = T(n/2) + O(n)$（只往一半递归、每层做线性工作），总工作量是等比级数 $n + \\frac{n}{2} + \\frac{n}{4} + \\dots < 2n = \\mathbf{O(n)}$！"
+        }
+      ],
+      "verify": "这 4 段循环与 4 条递推式覆盖了期中/期末绝大多数复杂度分析题。"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 2 · 亲手把 $O(n^2)$ 暴力提速到 $O(n)$：股票最大利润 & 原地去重",
+      "stem": "① 给定股票连续 $n$ 天价格 `int[] prices`（只能买一次、卖一次且先买后卖），如何摆脱 $O(n^2)$ 双层枚举，用 $O(n)$ 时间、$O(1)$ 空间算出最大利润？② 给定升序数组 `int[] a`，如何用快慢双指针 $O(n)$ 原地去重并返回唯一元素个数？",
+      "answer": [
+        {
+          "b": "第一步 · 股票最大利润（单遍维护历史最低价）：",
+          "text": "如果决定在第 `i` 天卖出，最划算的买入日一定是 `[0 .. i-1]` 里价格最低的那天！因此一边扫一遍维护 `minPrice` 与 `bestProfit`，彻底省掉内层循环：\n\n```java\npublic static int maxProfit(int[] prices) {\n  if (prices == null || prices.length < 2) return 0;\n  int minPrice = prices[0], best = 0;\n  for (int i = 1; i < prices.length; i++) {\n    if (prices[i] < minPrice) minPrice = prices[i];\n    else if (prices[i] - minPrice > best) best = prices[i] - minPrice;\n  }\n  return best;\n}\n```"
+        },
+        {
+          "b": "第二步 · 有序数组原地去重（快慢双指针）：",
+          "text": "如果每碰到一个重复元素就把右边全向左搬一格，最坏是 $O(n^2)$。用 `write` 指向下一个不重复元素的落脚格，`read` 一路向右扫：只要 `a[read] != a[write - 1]`，直接写进 `a[write++]`！\n\n```java\npublic static int removeDuplicates(int[] a) {\n  if (a == null || a.length == 0) return 0;\n  int write = 1;\n  for (int read = 1; read < a.length; read++) {\n    if (a[read] != a[write - 1]) {\n      a[write++] = a[read];\n    }\n  }\n  return write;\n}\n```"
+        },
+        {
+          "b": "第三步 · 体会算法提速的价值：",
+          "text": "两段代码都只遍历一遍数组、不新开数组，严格做到时间 **$O(n)$**、额外空间 **$O(1)$**。"
+        }
+      ],
+      "verify": "后面第 4 周手写 `MyArrayList.removeAll` 也会直接复用这个快慢双指针技巧！"
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "HiddenComplexity.java",
+      "docMeta": "CS 201 · 表面一层循环、暗藏 O(n²) 陷阱的 3 处典型代码",
+      "lines": [
+        {
+          "no": 1,
+          "code": "String s = \"\"; for (int i = 0; i < n; i++) { s += 'a'; } // 声称 O(n)",
+          "bug": {
+            "prompt": "这明明只有一层 for 循环，为什么实际时间复杂度是 O(n²) 而不是 O(n)？",
+            "opts": [
+              {
+                "text": "String 不可变，每次 s += 'a' 都要新建数组拷贝之前全部字符，总拷贝 1+2+...+n = O(n²)",
+                "ok": true,
+                "why": "一针见血！循环拼串必须换用 `StringBuilder.append('a')` 降回 $O(n)$。"
+              },
+              {
+                "text": "字符 'a' 会自动装箱成 Character 拖慢到 O(n²)",
+                "ok": false,
+                "why": "真正拖垮复杂度的不是装箱，而是每次字符串拼接都在复制整个已有前缀。"
+              }
+            ],
+            "fix": "StringBuilder sb = new StringBuilder(); for (int i = 0; i < n; i++) sb.append('a');",
+            "note": "估算复杂度必须穿透循环里的库操作！"
+          }
+        },
+        {
+          "no": 2,
+          "code": "while (!arrayList.isEmpty()) { arrayList.remove(0); } // 声称 O(n)",
+          "bug": {
+            "prompt": "反复删除 ArrayList 的第 0 个元素直到清空，为什么实际开销高达 O(n²)？",
+            "opts": [
+              {
+                "text": "ArrayList 删下标 0 必须把后面所有元素整体左移 1 格，总移位 (n-1)+(n-2)+...+1 = O(n²)",
+                "ok": true,
+                "why": "抓到要害了！`ArrayList`（动态数组，第 4 周详讲）清空用 `clear()`（$O(n)$），需要频繁头删时换用链表或双端队列 `ArrayDeque`（第 5 周详讲）。"
+              },
+              {
+                "text": "isEmpty() 每次都要遍历整个数组",
+                "ok": false,
+                "why": "`isEmpty()` 只是检查 `size == 0`（$O(1)$），真正昂贵的是每次 `remove(0)` 都在搬运剩余元素。"
+              }
+            ],
+            "fix": "arrayList.clear(); // 若需按头部出队处理，改用 ArrayDeque",
+            "note": "循环内隐藏的 $O(n)$ 操作（`remove(0)`、`contains`）会让单循环变 $O(n^2)$。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "// 对长度 n 的数组 a 与长度 m 的数组 b 分别扫描：\nfor (int x : a) sum += x;\nfor (int y : b) sum += y; // 声称 O(n)",
+          "bug": {
+            "prompt": "两个并列循环各自扫完数组 a（长 n）和数组 b（长 m），把总复杂度写成 O(n) 错在哪？",
+            "opts": [
+              {
+                "text": "n 和 m 是两个独立输入规模，不能随便丢掉 m，必须写成 O(n + m)",
+                "ok": true,
+                "why": "精准！如果 `b` 有 1 亿个元素而 `a` 只有 5 个，写 $O(n)$ 就完全失真了。"
+              },
+              {
+                "text": "两个循环应该相乘写成 O(n · m)",
+                "ok": false,
+                "why": "嵌套循环才相乘（$O(nm)$），一前一后并列循环是相加（$O(n + m)$）。"
+              }
+            ],
+            "fix": "// 两个独立规模的并列遍历，时间复杂度为 O(n + m)",
+            "note": "独立规模并列相加 $O(n+m)$，嵌套相乘 $O(nm)$。"
+          }
+        }
+      ],
+      "goldTitle": "避免暗藏 O(n²) 的正确习惯",
+      "goldCode": "StringBuilder sb = new StringBuilder();\nfor (int i = 0; i < n; i++) sb.append('a'); // O(n)\n// 两个独立规模 n, m 并列遍历 -> O(n + m)"
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "5 道 Big-O 必考快判小题",
+      "items": [
+        {
+          "q": "把 $T(n) = 4n\\log_2 n + 100n + 0.001n^2 + 5000$ 化简为最紧确的 Big-O。",
+          "a": "**$O(n^2)$**（保留最高生长阶项，扔掉系数 $0.001$ 与全部低阶项）。"
+        },
+        {
+          "q": "计算 `for (int i = n; i >= 1; i /= 2) { sum++; }` 的时间复杂度。",
+          "a": "**$O(\\log n)$**（每次规模减半）。"
+        },
+        {
+          "q": "计算 `for (int i = 1; i < n; i *= 2) { for (int j = 0; j < n; j++) { sum++; } }` 的时间复杂度（注意内层上界是 `n` 不是 `i`！）。",
+          "a": "**$O(n\\log n)$**。外层 $\\log_2 n$ 轮，每轮内层独立跑 $n$ 次，二者相乘。"
+        },
+        {
+          "q": "如果在 `for (int i = 0; i < n; i++)` 循环里每次都调用 `Arrays.sort(arr)`（长度 $n$），总时间复杂度是多少？",
+          "a": "每次排序 $O(n\\log n)$，重复 $n$ 轮，共 **$O(n^2 \\log n)$**。"
+        },
+        {
+          "q": "判断：$3n + 5 = O(n^2)$ 按数学定义成立吗？答题时该怎么写？",
+          "a": "按定义（Big-O 是上界 $\\le$）数学上**成立**，但它不紧确；平时考试必须写最紧确的上界 **$O(n)$**（或 $\\Theta(n)$）。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 4 句话",
+      "items": [
+        "Big-O 看 $n\\to\\infty$ 时的主导生长速率：去常数、去低次项，熟记 7 档阶梯 $1 < \\log n < n < n\\log n < n^2 < 2^n < n!$。",
+        "算循环别靠数层数：等差求和 $O(n^2)$、倍增外层配 `j < i` 是 $O(n)$、调和步长是 $O(n\\log n)$、常数内层是 $O(n)$。",
+        "永远穿透库函数看真实开销（`String +=`、`ArrayList.remove(0)`、`contains` 都是 $O(n)$），独立变量保持 $O(n+m)$ 或 $O(nm)$。",
+        "四大递归递推：$T(n-1)+1 \\to O(n)$，$T(n/2)+1 \\to O(\\log n)$，$2T(n/2)+n \\to O(n\\log n)$，$2T(n-1)+1 \\to O(2^n)$。"
+      ]
+    }
+  ]
+}

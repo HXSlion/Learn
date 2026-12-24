@@ -279,3 +279,8 @@
   1. **宽结构图移动端双层防糊**：`<= 680px` 下 `.dg-svg` 保持 `0.84×` 清晰宽度在无边框内轨 `.dg-stage` 内平移，外框 `.dg-stage-wrap` 承接边框使 `data-dg-fade` 绝不糊边；同时内置「放大」全屏交互灯箱（克隆独立 `<marker>` ID 防箭头丢失、`html.dg-modal-lock` 锁底）。
   2. **构建期先扫冲刺元数据 + `afterChapter` 声明式挂点**：`build.mjs` 在渲染任何页面前统一扫描全部 `exam-*.json` 的 `afterChapter` 挂点（由 `verify-schema.mjs` 强校验合法性），一次透传给课程漫游图谱（`.vm-exam-bar` 站台 + 跳转胶囊）、极简清单（`.l-exam-row` + `考前冲刺` 筛选）、学案侧边目录（`.tree-exam` 与 `.tree a` 严格等宽描边零悬停抖动）与右栏全量入口；顶部 Hero 回归单一「上次学习书签」焦点。
   3. **公式墙 2 列宽卡 + 展示模式 + 内外双层零横滚门禁**：`.wall-grid` 统一桌面 2 列（~420px 宽槽）/ 手机 1 列，`K(w.fx, true)` 独立居中展示 + 语义 `\begin{gathered}` 分行，标题走 `hrich(w.name)` 正确渲染行内代码，大题解析走 `paras(rich(g.ans))`（子步骤用空行分隔防行内粘连）；`verify-e2e.mjs` 必须同时测量 `.wall-fx`、`.buster-fx` 及其内层 `.ea-code-pre` 的 `scrollWidth <= clientWidth + 2`，杜绝内层代码框偷偷冒出滚动条。
+
+### 10.21 Java 泛型尖括号 `<T>/<E>/<K, V>` 被当成 HTML 标签吞字（v0.8.0）
+- **现象**：CS 201 `W2–W7` 标题、术语按钮、侧边目录、课程主页节点以及全站深搜索引子条目中的 `Box<T>`、`List<E>`、`MyHashMap<K, V>` 在浏览器渲染后只剩 `Box`、`List`、`MyHashMap`。
+- **根因**：① `render-math.mjs` 的 `inline()` 未对代码块与公式外的裸 `<`/`>` 转义；② `section-page.mjs` / `course-page.mjs` / `home-page.mjs` 直接拼接未转义的标题与续读书签字符串；③ `build.mjs` `cleanSnippet()` 与 `render-math.mjs` `plain()` 裸用 `/<[^>]+>/g` 把泛型类型参数误删。
+- **防复发规矩**：`inline()` 提取代码块、行内公式与 `<br>` 后必须对剩余纯文本转义 `<`/`>`；模板与客户端 `innerHTML` 渲染任何课程/章节/小节标题必须走 `esc()` / `escH()`；纯文本提取正则只允许剥离已知 HTML 标签白名单，严禁裸写 `/<[^>]+>/g`。

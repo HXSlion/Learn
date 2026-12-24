@@ -1,182 +1,159 @@
 {
   "meta": {
-    "title": "哈希函数、拉链法与开放定址法：冲突解决与负载因子",
-    "titleEn": "Hash Functions, Chaining, Open Addressing & Rehashing",
-    "minutes": 95,
-    "dek": "对齐 CS 201 Week 7 开篇压轴：用「把任意 Key 压缩成数组下标」打破比较类查找的 O(log n) 极限，直奔均摊 O(1)！吃透 hashCode/equals 契约、压缩函数防负数坑、拉链法（Separate Chaining）vs 开放定址法（线性/二次探测与墓碑删除）、负载因子与动态 Rehash，并手写泛型 MyHashMap<K, V> 与 Two-Sum！"
+    "layout": "open",
+    "title": "哈希函数、防负取模与拉链法 MyHashMap<K, V>",
+    "titleEn": "Hash Functions, Non-Negative Compression & Separate Chaining",
+    "minutes": 26,
+    "drills": 4,
+    "dek": "打破比较类查找的 O(log n) 下界，直奔均摊 O(1)：搞懂 hashCode 到桶下标的两步映射与防负掩码 & 0x7fffffff，亲手写出拉链法 MyHashMap<K, V>，并掌握 Two-Sum 与词频统计两大实战模板。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "**哈希表（Hash Table）**把任意键 `key` 通过哈希函数直接算成一个数组桶下标 `bucket = compress(key.hashCode())`，用「空间换时间」把查找/插入/删除从 $O(\\log n)$ 狠狠压成**均摊 $O(1)$**——而它的灵魂在于：**如何优雅化解两个不同 Key 撞进同一个桶（冲突 Collision）！**"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "看懂 `hashCode() → 压缩下标` 的两步映射流程，并彻底避开 Java 负哈希值取模 `% M` 返回负下标的致命坑（`Math.floorMod` 或 `& 0x7fffffff`）",
-        "熟练手工追踪**拉链法（Separate Chaining）**与**开放定址法（线性探测 Linear Probing + 聚集 Clustering + 墓碑 Tombstone 懒删除）**的插入、查找与删除全过程",
-        "说清**负载因子 $\\lambda = n / M$**（元素数 / 桶数组长）如何控制平均链长，以及为什么 **Rehash 扩容时绝不能直接 `Arrays.copyOf`**（必须对每个旧元素重新按新表长算桶下标！）",
-        "闭卷从零手写**拉链法 `MyHashMap<K, V>`（含 `put/get/rehash`）**与高频 `HashMap` 实战（词频统计、$O(n)$ Two-Sum）"
-      ]
-    },
-    {
-      "type": "why",
-      "label": "为什么哈希表能突破 $O(\\log n)$ 魔咒，却也有自己的软肋？",
-      "title": "用计算下标代替「比大小」，换来均摊 $O(1)$，代价是放弃了元素的大小顺序",
-      "text": "无论是二分查找还是 AVL 树，只要靠「比较谁大谁小」排除一半元素，理论下界就是 $\\Omega(\\log n)$。哈希表直接换了赛道：**根本不和别人比大小，直接把键 `\"Alice\"` 算成一个整数门牌号，一步跳到 `buckets[index]`！**\n\n但这有两项硬约束：\n1. **不维护顺序**：哈希表里元素被散列打乱，无法像 `TreeMap` 那样快速做「范围查询 `[lo, hi]`」或「按序输出」；\n2. **最坏情况 $O(n)$**：如果糟糕的哈希函数（或恶意构造的输入）把所有 $n$ 个键全撞进同一个桶，哈希表会瞬间退化成单链表 $O(n)$！（Java 8+ 的 `HashMap` 会在单桶链长 $\\ge 8$ 时自动把链表树化成红黑树防御退化！）",
-      "sub": "立刻回顾 §2.3 的铁律：**若 `a.equals(b)` 为 `true`，则 `a.hashCode() == b.hashCode()` 必须成立！** 否则同一个键会掉进两个不同桶，彻底查丢！"
-    },
-    {
-      "type": "table",
-      "label": "冲突解决两大流派终极对照",
-      "title": "拉链法（Separate Chaining）vs 开放定址线性探测（Linear Probing）",
-      "head": ["对比维度", "拉链法 Separate Chaining", "开放定址：线性探测 Linear Probing"],
-      "rows": [
-        ["冲突处理", "每个桶挂一条链表（Java `HashMap` 采用）", "桶满了就顺着数组往后找下一个空槽 `(h + 1) % M`"],
-        ["负载因子 $\\lambda = n/M$", "可以 $> 1$（通常 $\\lambda \\ge 0.75$ 触发 Rehash）", "**严格要求 $\\lambda < 1$**（通常 $\\lambda \\ge 0.5$ 就必须 Rehash！）"],
-        ["删除操作", "直接从对应桶链表摘除节点即可", "**不能直接置 `null`！** 否则会截断后续探测链，必须放**墓碑标记（Tombstone / DELETED）**！"],
-        ["主要痛点", "需额外节点指针与内存分配", "**一次聚集（Primary Clustering）**：冲突元素抱团连成大片长堵车带（可用二次探测 `h + k^2` 或双哈希缓解）"],
-        ["平均时间（$\\lambda$ 控在常数）", "查 / 插 / 删均摊 **$O(1)$**", "查 / 插 / 删均摊 **$O(1)$**（CPU 缓存局部性极好）"]
-      ]
-    },
-    {
-      "type": "code",
-      "label": "拉链法 MyHashMap<K, V> 核心实现（含 Rehash）",
-      "title": "防负哈希压缩 + 桶内更新/头插 + 负载因子超 0.75 动态 Rehash",
-      "lang": "java",
-      "langLabel": "Java",
-      "highlightLines": [17, 22, 32, 33, 43],
-      "code": "import java.util.Objects;\n\npublic class MyHashMap<K, V> {\n  private static class Entry<K, V> {\n    final K key; V val; Entry<K, V> next;\n    Entry(K key, V val, Entry<K, V> next) { this.key = key; this.val = val; this.next = next; }\n  }\n  private Entry<K, V>[] buckets;\n  private int size = 0;\n  private static final double MAX_LOAD = 0.75;\n\n  @SuppressWarnings(\"unchecked\")\n  public MyHashMap(int cap) { buckets = (Entry<K, V>[]) new Entry[Math.max(4, cap)]; }\n\n  private int idx(Object key, int len) {\n    if (key == null) return 0;\n    return (key.hashCode() & 0x7fffffff) % len; // 清除符号位，彻底防负数取模越界！\n  }\n\n  public V get(K key) {\n    for (Entry<K, V> cur = buckets[idx(key, buckets.length)]; cur != null; cur = cur.next) {\n      if (Objects.equals(cur.key, key)) return cur.val;\n    }\n    return null;\n  }\n\n  public void put(K key, V val) {\n    int i = idx(key, buckets.length);\n    for (Entry<K, V> cur = buckets[i]; cur != null; cur = cur.next) {\n      if (Objects.equals(cur.key, key)) { cur.val = val; return; } // 键已存在则原地覆盖！\n    }\n    buckets[i] = new Entry<>(key, val, buckets[i]); // 桶头 O(1) 插入新节点\n    if (++size > buckets.length * MAX_LOAD) rehash(buckets.length * 2);\n  }\n\n  @SuppressWarnings(\"unchecked\")\n  private void rehash(int newCap) {\n    Entry<K, V>[] old = buckets;\n    buckets = (Entry<K, V>[]) new Entry[newCap];\n    for (Entry<K, V> head : old) {\n      for (Entry<K, V> cur = head; cur != null; ) {\n        Entry<K, V> next = cur.next;\n        int ni = idx(cur.key, newCap); // 必须按新表长重新计算桶下标！\n        cur.next = buckets[ni];\n        buckets[ni] = cur;\n        cur = next;\n      }\n    }\n  }\n}",
-      "note": "绝对高危细节（Python 党必看！）：Python 的取模 `-5 % 4 == 3` 永远非负，但 **Java 的 `%` 保留负号（`-5 % 4 == -1`）**，直接拿 `hashCode() % len` 当数组下标会炸出负下标越界！也别写 `Math.abs(key.hashCode()) % len`——当 `hashCode()` 恰为 `Integer.MIN_VALUE`（`-2147483648`）时 `Math.abs` 溢出仍是负数！用按位与掩码 **`(key.hashCode() & 0x7fffffff) % len`**（`0x7fffffff` 是二进制 `0111...1`，直接把最高位符号位清零）或 `Math.floorMod(key.hashCode(), len)` 才 100% 安全！"
-    },
-    {
-      "type": "example",
-      "label": "例题 1（期末必考手画追踪）· 线性探测插入、墓碑删除与探测链断裂演示",
-      "stem": "表长 $M = 7$（下标 `0..6`），哈希函数 $h(k) = k \\bmod 7$，采用**线性探测**（$h_i(k) = (h(k) + i) \\bmod 7$）。① 依次插入 `10, 17, 24, 3, 11`，写出最终 7 个槽位的内容；② 现在删除 `17`——为什么不能直接把下标 `4` 设成 `null`？如果强行设成 `null`，接下来查找 `24` 会发生什么？",
-      "answer": [
-        { "b": "① 逐步追踪线性探测插入：", "text": "- `10 % 7 = 3` → 落槽 **`3`**；\n- `17 % 7 = 3`（撞了！顺移到 `4`）→ 落槽 **`4`**；\n- `24 % 7 = 3`（撞 3, 4！顺移到 `5`）→ 落槽 **`5`**；\n- `3 % 7 = 3`（撞 3, 4, 5！顺移到 `6`）→ 落槽 **`6`**；\n- `11 % 7 = 4`（撞 4, 5, 6！环绕到 `0`）→ 落槽 **`0`**！\n最终表：`[0: 11, 1: -, 2: -, 3: 10, 4: 17, 5: 24, 6: 3]`（一眼看到下标 `3..6, 0` 连成一片聚集堵车！）。" },
-        { "b": "② 演示强行置 `null` 的灾难后果：", "text": "如果删掉槽 `4` 的 `17` 直接设为 `null`，接下来查找 `24`：`h(24)=3`（是 10 不等）→ 探槽 `4` 发现是 **`null`**，算法误以为探测链到此结束、表里根本没有 `24`，**错误返回 `false`（漏查！）**！" },
-        { "b": "③ 正确做法（墓碑标记 Tombstone / `DELETED`）：", "text": "删 `17` 时在槽 `4` 放一块 `DELETED` 墓碑：**查找时**遇到墓碑继续往后探测，直到命中 `24` 或遇真正 `null`；**插入新键时**如果路过墓碑且确认后面没有重复键，可以复用墓碑槽位！" }
-      ],
-      "verify": "这就是线性探测的精髓：区分「从未用过的空槽 `null`（终止探测）」与「删掉留下的墓碑 `DELETED`（跳过继续探）」！"
-    },
-    {
-      "type": "example",
-      "label": "例题 2（Debug 排雷）· 自定义 Key 放进 HashMap 消失之谜",
-      "stem": "学生写了一个二维坐标类 `Point(int x, int y)` 并将其用作 `HashMap<Point, String>` 的键，却发现刚刚 `put(new Point(1, 2), \"宝藏\")`，紧接着 `get(new Point(1, 2))` 居然返回 `null`！下面代码错在哪里？此外，把一个**可变对象**放入 `HashSet` 后修改它的字段会发生什么灾难？",
-      "lang": "java",
-      "code": "class Point {\n  int x, y;\n  Point(int x, int y) { this.x = x; this.y = y; }\n  @Override public boolean equals(Object o) {\n    if (!(o instanceof Point)) return false;\n    Point p = (Point) o;\n    return x == p.x && y == p.y;\n  }\n  // 忘了重写 hashCode()!\n}",
-      "answer": [
-        { "b": "错因 1（违反 `equals / hashCode` 黄金契约！）：", "text": "`Point` 只重写了 `equals` 没重写 `hashCode()`，因此继承了 `Object.hashCode()`（按内存地址算哈希）。两个 `new Point(1, 2)` 算出的哈希值完全不同，掉进了**两个不同的桶**，压根走不到 `equals` 比较就返回 `null` 了！修复：补写 `@Override public int hashCode() { return Objects.hash(x, y); }`！" },
-        { "b": "错因 2（可变 Key 放入后被修改字段的幽灵 Bug）：", "text": "假如 `p = new Point(1, 2)` 放进了 `HashMap`（落桶 3），之后你在外部改了 `p.x = 99`！现在 `p.hashCode()` 变了（算成桶 5），但节点依然躺在桶 3——从此 `map.get(p)` 查桶 5 找不到，`map.remove(p)` 也删不掉，对象彻底变成了内存里的孤魂野鬼！" },
-        { "b": "工程铁律：", "text": "用作 `HashMap` 键或 `HashSet` 元素的类，字段尽量声明为 **`private final`（不可变对象，如 `String`、`Integer`）**，并**成对重写 `equals` 与 `hashCode`**！" }
-      ],
-      "verify": "这就是为什么 Java 把 `String` 和所有包装类都设计成**不可变类（Immutable）**的深层原因之一！"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（从零手写 1 · 经典算法面试第一题）· O(n) 两数之和（Two-Sum）",
-      "stem": "给定整数数组 `int[] nums` 与目标和 `int target`，找出数组中两个不同下标 `(i, j)` 使得 `nums[i] + nums[j] == target` 并返回 `new int[]{i, j}`（无解返回 `null`）。用 `HashMap<Integer, Integer>` 实现**一遍扫描 $O(n)$** 解法，对比 $O(n^2)$ 暴力双循环。",
-      "answer": [
-        { "b": "核心思想（把内层线性查找换成 HashMap $O(1)$ 查补数！）：", "text": "扫到下标 `i` 的数 `nums[i]` 时，我们需要的另一半搭档是 `need = target - nums[i]`。直接去 `seen`（存「已见数值 → 下标」）里 $O(1)$ 查有没有 `need`：有就当场返回 `{seen.get(need), i}`；没有就把 `(nums[i], i)` 记进 `seen`！" },
-        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic static int[] twoSum(int[] nums, int target) {\n  if (nums == null) return null;\n  Map<Integer, Integer> seen = new HashMap<>();\n  for (int i = 0; i < nums.length; i++) {\n    int need = target - nums[i];\n    if (seen.containsKey(need)) {\n      return new int[]{ seen.get(need), i };\n    }\n    seen.put(nums[i], i); // 先查再 put，天然避免自己和自己配对！\n  }\n  return null;\n}\n```" },
-        { "b": "巧妙边界检验：", "text": "输入 `nums = {3, 3}, target = 6`：`i=0` 查 `need=3` 不在，存入 `(3, 0)`；`i=1` 查 `need=3` 命中下标 `0`，完美返回 `{0, 1}`，绝不会错用同一个下标 `{0, 0}`！" }
-      ],
-      "verify": "时间从 $O(n^2)$ 降到均摊 **$O(n)$**，空间 $O(n)$——「用 `HashMap` 消除内层搜索循环」是最通用的工程提速招式！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（从零手写 2）· 词频统计与找出出现次数最多的单词（`getOrDefault` 范式）",
-      "stem": "给定单词数组 `String[] words`，用 `HashMap<String, Integer>` 统计每个非空单词（忽略大小写）的出现频次，并返回出现次数最多的那个单词（若全空返回 `null`），要求时间 $O(n)$。",
-      "answer": [
-        { "b": "Java 现代 Map 计数标准一行流：", "text": "善用 `map.getOrDefault(w, 0) + 1`（彻底替代冗长的 `if (containsKey) ... else ...`！），并同步跟踪 `bestWord` 和 `bestCount`：" },
-        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic static String mostFrequentWord(String[] words) {\n  if (words == null || words.length == 0) return null;\n  Map<String, Integer> freq = new HashMap<>();\n  String bestWord = null;\n  int bestCount = 0;\n  for (String raw : words) {\n    if (raw == null || raw.isEmpty()) continue;\n    String w = raw.toLowerCase();\n    int count = freq.getOrDefault(w, 0) + 1;\n    freq.put(w, count);\n    if (count > bestCount) {\n      bestCount = count;\n      bestWord = w;\n    }\n  }\n  return bestWord;\n}\n```" },
-        { "b": "复杂度：", "text": "单遍扫描，每个单词均摊 $O(1)$ 更新哈希表，总时间均摊 **$O(n)$**，空间 $O(k)$（$k$ 为不同单词数）。" }
-      ],
-      "verify": "顺手记下遍历 `Map` 全部键值对的最标准写法：`for (Map.Entry<String, Integer> e : freq.entrySet()) { ... e.getKey(), e.getValue(); }`！"
-    },
-    {
-      "type": "pitlist",
-      "label": "Week 7.1 高频失分坑",
-      "title": "哈希表考试与实战最易踩的 4 个坑",
-      "items": [
+      "type": "narrative",
+      "label": "01 · 跳过「比大小」，直接算出门牌号",
+      "title": "用计算下标换来均摊 O(1)，代价是放弃元素的大小顺序",
+      "paragraphs": [
         {
-          "title": "Rehash 扩容时直接 `Arrays.copyOf(buckets, newCap)` 搬运旧桶",
-          "text": "**致命错！** 桶下标依赖 `% table.length`，表长从 $M$ 变 $2M$ 后，同一个键的新下标几乎全变了！必须遍历所有旧条目，**逐个按新表长重新哈希**！"
+          "text": "无论是二分查找还是上一周的 AVL 平衡树，只要还靠「比谁大、比谁小」一次排除一半，理论上最快就只能做到 $O(\\log n)$。如果想更快，就得换一条全新思路：**根本不和别人比大小，而是把键 `\"Alice\"` 通过数学函数直接算成一个数组下标，一步跳到 `buckets[index]` 存取！** 这就是 **哈希表（Hash Table）**。",
+          "glosses": []
         },
         {
-          "title": "直接写 `key.hashCode() % len` 忘记 Java 的 `hashCode()` 可能是负数",
-          "text": "负数取模在 Java 里返回负数，直接抛 `ArrayIndexOutOfBoundsException`！且 `Math.abs(Integer.MIN_VALUE)` 仍是负数，务必用 `(key.hashCode() & 0x7fffffff) % len`！"
+          "text": "在 Java 里，从任意键对象 `key` 变成合法数组下标，要经过两步：\n1. **哈希码 `key.hashCode()`**：把对象压成一个 `int` 整数（范围从 `-21亿` 到 `+21亿`，**完全可能是负数！**）；\n2. **压缩取模**：把整数压缩进桶数组长度 `[0, len - 1]`。**Python 党在这里极易踩雷**：Python 的 `-5 % 4 == 3` 永远非负，但 **Java 的 `%` 会保留负号（`-5 % 4 == -1`）**，直接当数组下标会立刻越界崩溃！甚至连 `Math.abs(key.hashCode()) % len` 都藏着暗坑——当 `hashCode()` 恰等于 `Integer.MIN_VALUE` 时，`Math.abs` 溢出后仍然是负数！100% 安全的写法是 {{mask}}。",
+          "glosses": [
+            {
+              "key": "mask",
+              "inline": "(key.hashCode() & 0x7fffffff) % len",
+              "isCode": true,
+              "label": "按位与掩码清零符号位，彻底杜绝负下标（或用 Math.floorMod）",
+              "body": "十六进制 `0x7fffffff` 的二进制是 `0111 1111 ... 1111`（最高位符号位是 `0`，其余 31 位全是 `1`）。做一次按位与 `&`，会干净利落地把符号位清零成非负整数，哪怕是 `Integer.MIN_VALUE` 也不会溢出变负！"
+            }
+          ]
         },
         {
-          "title": "在开放定址法删除元素后直接填 `null`",
-          "text": "会切断同一探测链上后面元素的查找路径，必须使用**墓碑（Tombstone / DELETED）**标记！"
-        },
-        {
-          "title": "以为 `HashMap` 永远最坏 $O(1)$、且能按插入或大小顺序遍历",
-          "text": "哈希表是**均摊期望 $O(1)$**（极端哈希全冲突最坏 $O(n)$），且无序；要保持插入顺序用 `LinkedHashMap`，要按 Key 排序或范围查询用 `TreeMap`（$O(\\log n)$）！"
+          "text": "不同的键难免会撞进同一个桶下标，这叫 **哈希冲突（Collision）**。最经典、也是 Java 标准库 `HashMap` 采用的化解方案叫 {{chaining}}：每个桶位置挂一条小链表，撞进同一个桶的键值对串成一串。只要桶数组保持足够宽松、每条小链表平均只有 1 个左右节点，查找/插入/删除就能做到**均摊 $O(1)$**！不过要记住哈希表的两个天然代价：第一是**不维护顺序**（无法像 `TreeMap` 那样快速做区间查询 `[lo, hi]`）；第二是**极端全冲突时最坏会退化为 $O(n)$**（Java 8+ 会在单桶链长 $\\ge 8$ 时自动把链表树化成红黑树防退化）。",
+          "glosses": [
+            {
+              "key": "chaining",
+              "inline": "拉链法（Separate Chaining）",
+              "label": "每个数组桶挂一条链表，撞桶元素头插 O(1) 串在一起",
+              "body": "插入 `(key, val)` 时，先沿对应桶的链表查一遍有没有相同的 `key`（用 `Objects.equals` 比对）：有就原地覆盖旧值 `cur.val = val`；没有就直接在**桶头**插一个新 `Entry` 节点（$O(1)$）。下一节 §7.2 会对比另一大流派「开放定址法」与动态 Rehash。"
+            }
+          ]
         }
       ]
     },
     {
+      "type": "code",
+      "label": "拉链法 MyHashMap<K, V> 核心实现",
+      "title": "防负压缩 + 桶内更新/头插 + 负载因子超 0.75 自动 Rehash",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [17, 22, 32, 33, 43],
+      "code": "import java.util.Objects;\n\npublic class MyHashMap<K, V> {\n  private static class Entry<K, V> {\n    final K key; V val; Entry<K, V> next;\n    Entry(K k, V v, Entry<K, V> next) { key = k; val = v; this.next = next; }\n  }\n  private Entry<K, V>[] buckets;\n  private int size = 0;\n  private static final double MAX_LOAD = 0.75;\n\n  @SuppressWarnings(\"unchecked\")\n  public MyHashMap(int cap) { buckets = (Entry<K, V>[]) new Entry[Math.max(4, cap)]; }\n\n  private int idx(Object key, int len) {\n    if (key == null) return 0;\n    return (key.hashCode() & 0x7fffffff) % len; // 清零符号位防负下标！\n  }\n\n  public V get(K key) {\n    for (Entry<K, V> c = buckets[idx(key, buckets.length)]; c != null; c = c.next) {\n      if (Objects.equals(c.key, key)) return c.val;\n    }\n    return null;\n  }\n\n  public void put(K key, V val) {\n    int i = idx(key, buckets.length);\n    for (Entry<K, V> c = buckets[i]; c != null; c = c.next) {\n      if (Objects.equals(c.key, key)) { c.val = val; return; } // 覆盖旧值\n    }\n    buckets[i] = new Entry<>(key, val, buckets[i]); // 桶头 O(1) 插入\n    if (++size > buckets.length * MAX_LOAD) rehash(buckets.length * 2);\n  }\n\n  @SuppressWarnings(\"unchecked\")\n  private void rehash(int newCap) {\n    Entry<K, V>[] old = buckets;\n    buckets = (Entry<K, V>[]) new Entry[newCap];\n    for (Entry<K, V> head : old) {\n      for (Entry<K, V> cur = head; cur != null; ) {\n        Entry<K, V> next = cur.next;\n        int ni = idx(cur.key, newCap); // 按新表长重新计算桶下标！\n        cur.next = buckets[ni];\n        buckets[ni] = cur;\n        cur = next;\n      }\n    }\n  }\n}",
+      "note": "注意 `rehash` 循环体里的三行头插重连：先存 `Entry<K, V> next = cur.next;` 防止断链（第 5 周「先连后断」再次派上用场！），再按 `newCap` 算出新下标 `ni` 重新挂到新桶头上。"
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "HashKeyBugs.java",
+      "docMeta": "CS 201 · 自定义 Key 与哈希压缩 2 处隐蔽大坑",
+      "lines": [
+        {
+          "no": 1,
+          "code": "class Point {\n  int x, y;\n  Point(int x, int y) { this.x = x; this.y = y; }\n  @Override public boolean equals(Object o) {\n    if (!(o instanceof Point)) return false;\n    Point p = (Point) o; return x == p.x && y == p.y;\n  }\n  // 忘了重写 hashCode()!\n}",
+          "bug": {
+            "prompt": "把 new Point(1, 2) put 进 HashMap 后，立刻 get(new Point(1, 2)) 却返回 null，为什么？",
+            "opts": [
+              {
+                "text": "违反 equals/hashCode 契约！未重写 hashCode 仍按内存地址算桶号，两个相等的 Point 掉进了不同桶，走不到 equals 比较就返回 null",
+                "ok": true,
+                "why": "一针见血！必须成对重写 `@Override public int hashCode() { return Objects.hash(x, y); }`，且作为 Key 的字段应尽量设为 `final` 不可变！"
+              },
+              {
+                "text": "HashMap 不支持自定义类作键，只能放 String 和 Integer",
+                "ok": false,
+                "why": "任何类都能作 Key，只要它成对正确重写 `equals(Object)` 与 `hashCode()` 且放入后不要修改参与哈希的字段。"
+              }
+            ],
+            "fix": "@Override public int hashCode() { return java.util.Objects.hash(x, y); }",
+            "note": "重写 `equals` 必须配套重写 `hashCode`，且尽量让 Key 不可变（`final`）。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "int bucket = Math.abs(key.hashCode()) % buckets.length;",
+          "bug": {
+            "prompt": "看似用 Math.abs 把负数全转正了，但面对哪个极特殊的 int 哈希值时依然会抛负下标越界异常？",
+            "opts": [
+              {
+                "text": "Integer.MIN_VALUE（-2147483648）！它的正数超出了 int 上限，Math.abs 溢出后依然返回负数",
+                "ok": true,
+                "why": "太敏锐了！改写成 `(key.hashCode() & 0x7fffffff) % buckets.length` 或 `Math.floorMod(key.hashCode(), buckets.length)` 才 100% 安全。"
+              },
+              {
+                "text": "当 hashCode() == 0 时 Math.abs(0) 会报错",
+                "ok": false,
+                "why": "`0 % len == 0` 完全合法，真正能让 `Math.abs` 翻车的是最小负整数 `Integer.MIN_VALUE`。"
+              }
+            ],
+            "fix": "int bucket = (key.hashCode() & 0x7fffffff) % buckets.length;",
+            "note": "用位掩码 `& 0x7fffffff` 代替 `Math.abs`。"
+          }
+        }
+      ],
+      "goldTitle": "不可变且契约完整的 HashMap Key 示范",
+      "goldCode": "class Point {\n  private final int x, y;\n  Point(int x, int y) { this.x = x; this.y = y; }\n  @Override public boolean equals(Object o) {\n    if (this == o) return true;\n    if (!(o instanceof Point)) return false;\n    Point p = (Point) o;\n    return x == p.x && y == p.y;\n  }\n  @Override public int hashCode() { return java.util.Objects.hash(x, y); }\n}"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 · 用 HashMap 把 O(n²) 降成 O(n)：Two-Sum 与词频统计",
+      "stem": "① 给定整数数组 `nums` 和目标和 `target`，用一遍扫描 $O(n)$ 找出两个不同下标 `(i, j)` 使 `nums[i] + nums[j] == target`；② 给定单词数组 `words`，忽略大小写找出出现次数最多的单词。",
+      "answer": [
+        {
+          "b": "第一步 · Two-Sum（用 HashMap 替换内层线性查找）：",
+          "text": "扫到 `nums[i]` 时，直接去 `seen`（存「数值 → 下标」）里 $O(1)$ 查补数 `need = target - nums[i]`。**先查再 `put`**，既做到一遍扫描，又天然避免 `nums = {3, 3}, target = 6` 时自己和自己配对！\n\n```java\npublic static int[] twoSum(int[] nums, int target) {\n  Map<Integer, Integer> seen = new HashMap<>();\n  for (int i = 0; i < nums.length; i++) {\n    int need = target - nums[i];\n    if (seen.containsKey(need)) return new int[]{ seen.get(need), i };\n    seen.put(nums[i], i);\n  }\n  return null;\n}\n```"
+        },
+        {
+          "b": "第二步 · 词频统计（`getOrDefault` 一行更新）：",
+          "text": "```java\npublic static String mostFrequentWord(String[] words) {\n  Map<String, Integer> freq = new HashMap<>();\n  String best = null; int bestCnt = 0;\n  for (String raw : words) {\n    if (raw == null || raw.isEmpty()) continue;\n    String w = raw.toLowerCase();\n    int c = freq.getOrDefault(w, 0) + 1;\n    freq.put(w, c);\n    if (c > bestCnt) { bestCnt = c; best = w; }\n  }\n  return best;\n}\n```"
+        },
+        {
+          "b": "第三步 · 复杂度与遍历提示：",
+          "text": "两题时间均为均摊 **$O(n)$**、空间 $O(n)$。遍历 `Map` 全部键值对时推荐用 `for (Map.Entry<K, V> e : map.entrySet())` 一次同时拿到 `e.getKey()` 和 `e.getValue()`。"
+        }
+      ],
+      "verify": "顺手记牢：把一个可变对象放进 `HashSet` 或作 `HashMap` 键之后，**千万别再修改它参与 `hashCode()` 的字段**——否则桶号变了对象却还在旧桶里，从此既查不到也删不掉！"
+    },
+    {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "巩固哈希压缩、拉链/线性探测、负载因子与 Rehash",
+      "label": "课后快检",
+      "title": "4 道哈希函数与拉链法必考小题",
       "items": [
         {
-          "q": "哈希表有 $n = 15$ 个元素、桶数组长 $M = 20$，负载因子 $\\lambda$ 是多少？拉链法下 $\\lambda$ 能否大于 1？线性探测下呢？",
-          "a": "$\\lambda = 15/20 = \\mathbf{0.75}$；拉链法 $\\lambda$ **可以** $> 1$（链表可无限拉长）；线性探测 $\\lambda$ **严格必须 $< 1$**（表满就再也塞不进任何新元素！）。"
+          "q": "拉链法桶长 `M = 5`，$h(k) = k \\bmod 5$，依次插入 `12, 22, 7, 15, 2`，哪个桶最长？挂了几个元素？",
+          "a": "桶 **`2`** 最长（`12, 22, 7, 2` 全 mod 5 余 2），共挂了 **4** 个元素。"
         },
         {
-          "q": "为什么 `Math.abs(key.hashCode()) % M` 在一个极端数值上依然会返回负数下标？应怎么改写？",
-          "a": "当 `hashCode() == Integer.MIN_VALUE`（`-2147483648`）时，`Math.abs` 溢出仍返回 `-2147483648`！应改写为 **`(key.hashCode() & 0x7fffffff) % M`** 或 `Math.floorMod(key.hashCode(), M)`。"
+          "q": "如果一个类写了 `@Override public int hashCode() { return 42; }`（恒返回常数 42），违反 `equals/hashCode` 正确性契约了吗？性能会怎样？",
+          "a": "**没有违反正确性契约**（相等对象哈希确实都为 42），但性能崩盘——所有 $n$ 个键全挤进同一个桶，退化成单链表 **$O(n)$**。"
         },
         {
-          "q": "拉链法桶长 $M = 5$，$h(k) = k \\bmod 5$，依次插入 `12, 22, 7, 15, 2`，哪个桶最长？有几个元素？",
-          "a": "桶 **`2`** 最长（`12, 22, 7, 2` 全 mod 5 余 2），共有 **4** 个元素！"
+          "q": "需求是「按学生分数区间 `[80, 95]` 找出全部学生」，应选 `HashMap` 还是 `TreeMap`？为什么？",
+          "a": "选 **`TreeMap`**（基于平衡搜索树，有序支持 $O(\\log n + k)$ 范围查询 `subMap`）；`HashMap` 无序，只能 $O(n)$ 扫全表。"
         },
         {
-          "q": "为什么哈希表 Rehash 扩容不能像 `ArrayList` 一样直接调用 `Arrays.copyOf`？",
-          "a": "因为元素落桶位置由 `hash % M` 决定，表长 $M$ 改变后每个元素的新桶下标会变化，必须遍历所有旧元素按新表长重新计算下标插入。"
-        },
-        {
-          "q": "在开放定址线性探测中，删除一个元素为什么要留下「墓碑（Tombstone）」而不能直接置 `null`？",
-          "a": "直接置 `null` 会让后续冲突顺移过去的元素在查找时提前撞到 `null` 中断搜索，导致明明存在的元素查不到！"
-        },
-        {
-          "q": "什么是线性探测的「一次聚集（Primary Clustering）」？二次探测 `h(k) + i^2` 如何缓解它？",
-          "a": "一次聚集指冲突元素紧挨着连成大片连续占用块，导致越长的块越容易吸纳新冲突滚雪球；二次探测按平方步长跳开（`+1, +4, +9, ...`），打散相邻扎堆。"
-        },
-        {
-          "q": "如果一个类写了 `@Override public int hashCode() { return 42; }`（恒返回常数 42），它违反 `equals/hashCode` 契约了吗？性能会怎样？",
-          "a": "**没有违反正确性契约**（相等对象哈希确实都等于 42），但**性能灾难性崩盘**：所有 $n$ 个键全挤进同一个桶，哈希表退化成单链表，操作全变 **$O(n)$**！"
-        },
-        {
-          "q": "反过来，若 `a.equals(b)` 为 `true`，但 `a.hashCode() != b.hashCode()`，把 `a` 放进 `HashSet` 后再查 `set.contains(b)` 会怎样？",
-          "a": "违反契约！大概率映射到不同桶，直接返回错误的 **`false`**！"
-        },
-        {
-          "q": "对比 `HashMap` 与 `TreeMap`：若需求是「按学生分数区间 `[80, 95]` 找出所有学生」，应选谁？",
-          "a": "选 **`TreeMap`**（基于平衡搜索树，有序支持 $O(\\log n + k)$ 范围查询 `subMap`）；`HashMap` 内部无序，做范围查询必须 $O(n)$ 扫全表。"
-        },
-        {
-          "q": "执行 `HashMap<K, V>` 的单次 `put` 触发 Rehash 时，该次操作最坏时间复杂度是多少？连续插入 $n$ 次的均摊单次复杂度是多少？",
-          "a": "单次触发 Rehash 最坏 **$O(n)$**；因为表长按 2 倍增长，连续 $n$ 次总 Rehash 拷贝 $< 2n$，均摊单次依然是 **$O(1)$**！"
+          "q": "反过来，如果 `a.equals(b)` 为 `true`，但 `a.hashCode() != b.hashCode()`，把 `a` 放进 `HashSet` 再查 `set.contains(b)` 会发生什么？",
+          "a": "违反契约！大概率算出不同桶下标，直接误返 **`false`**。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 7.1 五条哈希表铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "哈希表靠 `key.hashCode()` 压缩成桶下标实现均摊 **$O(1)$**，代价是不保序、最坏全冲突退化 $O(n)$。",
-        "防负下标必用 `(key.hashCode() & 0x7fffffff) % M`，绝不裸写 `%` 或 `Math.abs`。",
-        "拉链法按链表挂桶（$\\lambda \\ge 0.75$ 扩）；线性探测顺移空槽（$\\lambda < 0.5$ 控聚集，删除必留墓碑）。",
-        "Rehash 扩容必须按新表长逐个重新哈希定位，绝不能 `Arrays.copyOf`；自定义 Key 必不可变且成对重写 `equals/hashCode`。",
-        "实战提速铁招：用 `HashMap` 替换内层线性查找，瞬间把 Two-Sum/频次去重从 $O(n^2)$ 降到 $O(n)$！"
+        "哈希表跳过大小比较、直接把 Key 算成桶下标，换取均摊 $O(1)$，代价是不保序且极端全冲突退化为 $O(n)$。",
+        "Java 压缩防负下标必用 `(key.hashCode() & 0x7fffffff) % len`（或 `Math.floorMod`），绝不裸写 `%` 或 `Math.abs`。",
+        "自定义 Key 务必成对重写 `equals`/`hashCode` 且尽量设为不可变；用 `HashMap` 替换内层线性查找可把 `O(n²)` 降为 `O(n)`。"
       ]
     }
   ]

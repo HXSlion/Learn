@@ -113,7 +113,7 @@ function sidebar(course, curId, examsList = []) {
       const items = ch.sections
         .map((s) => {
           const cur = s.id === curId ? ' class="cur"' : "";
-          return `<li${cur}><a href="${REL}courses/${course.id}/${ch.id}/${s.id}/index.html">${s.id} ${s.title}</a></li>`;
+          return `<li${cur}><a href="${REL}courses/${course.id}/${ch.id}/${s.id}/index.html">${s.id} ${esc(s.title)}</a></li>`;
         })
         .join("\n        ");
       const chExams = examsByAfter.get(ch.id) || [];
@@ -135,7 +135,7 @@ function sidebar(course, curId, examsList = []) {
   return `<aside class="side" id="course-side-drawer">
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
-    <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">${course.title} ↗</a></div>
+    <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">${esc(course.title)} ↗</a></div>
     ${groups}
   </aside>`;
 }
@@ -551,7 +551,7 @@ export function renderSectionPage({
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${m.title} · ${course.title}</title>
+<title>${esc(m.title)} · ${esc(course.title)}</title>
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
@@ -572,8 +572,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `�
 <div class="app">
   ${sidebar(course, section.id, examsList)}
   <main>
-    <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${course.title}</a><span>/</span><span>${chapter.title}</span><span>/</span><b>${section.id}</b></div>
-    <h1>${m.title}</h1>
+    <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
+    <h1>${esc(m.title)}</h1>
     <div class="en xa-latin">${section.id} · ${m.titleEn}</div>
     <p class="dek">${rich(m.dek)}</p>
     <div class="meta">
@@ -608,7 +608,7 @@ export function renderPlaceholderPage({ course, chapter, section, prev, next, ex
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${section.title} · ${course.title}</title>
+<title>${esc(section.title)} · ${esc(course.title)}</title>
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
@@ -618,8 +618,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}` })}
 <div class="app">
   ${sidebar(course, section.id, examsList)}
   <main>
-    <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${course.title}</a><span>/</span><span>${chapter.title}</span><span>/</span><b>${section.id}</b></div>
-    <h1>${section.title}</h1>
+    <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
+    <h1>${esc(section.title)}</h1>
     <div class="en">${section.id} · ${section.titleEn || ""}</div>
     <p class="dek">这一节还在制作中。</p>
     <div class="tip"><div class="lbl">状态</div><p>结构已就位，补上 content.json 后重新构建即可。</p></div>

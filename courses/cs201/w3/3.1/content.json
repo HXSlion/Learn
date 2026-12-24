@@ -1,37 +1,60 @@
 {
   "meta": {
-    "title": "递归调用栈、递推关系与分支回溯设计",
-    "titleEn": "Recursion, Call Stack Tracing & Backtracking",
-    "minutes": 95,
-    "dek": "对齐 CS 201 Week 3 前段：用调用栈帧动画看透递归压栈与弹栈回报，掌握「信任递归假设（Leap of Faith）」三步写码法，攻克线性递归、二分递归、分支递归与回溯剪枝，配 4 道阶梯例题（含手写二分查找与子集回溯）。"
+    "layout": "open",
+    "title": "递归调用栈、基准条件与「信任递归假设」",
+    "titleEn": "Recursion, Call Stack Tracing & Leap of Faith",
+    "minutes": 25,
+    "drills": 4,
+    "dek": "告别硬用人脑展开十层调用的眩晕感：用调用栈帧动画看透「往下压栈」和「往上弹栈返回」，掌握信任递归假设三步写码法，顺手揪出 n-- 爆栈、丢返回值与重复算两遍这三大经典失误。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "递归不是玄学，只是**方法在调用栈上给自己叠罗汉**：每一层必须有**基准条件（Base Case）**托底，且每次递归调用必须**严格朝基准条件缩小规模**——否则栈帧无限堆叠，瞬间抛出 `StackOverflowError`！"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "画出任意递归函数（含前置/后置打印与双分支调用树）的精确调用栈与控制台输出顺序",
-        "熟练运用「基准条件 + 信任递归假设 + 合并当前步」三步法，把循环问题或树/数组问题优雅改写成递归",
-        "准确区分单分支线性递归（空间 $O(n)$）、二分递归（空间 $O(\\log n)$）与指数树递归（$O(2^n)$）的性能分水岭",
-        "从零手写**递归二分查找（Binary Search）**与**子集/组合回溯（Choose → Explore → Unchoose）**完整 Java 方法"
+      "type": "narrative",
+      "label": "01 · 递归不是玄学，只是栈帧叠罗汉",
+      "title": "为什么很多同学一写递归就晕？因为你试图一次性在脑子里展开十层",
+      "paragraphs": [
+        {
+          "text": "初学递归（Recursion）时，大家都有过同一种崩溃体验：看到方法体里面又调用了自己，大脑就忍不住想「第一层调第二层、第二层调第三层、第三层再调第四层……」——还没追到第五层，内存里的变量值就已经全搅成一团浆糊了。",
+          "glosses": []
+        },
+        {
+          "text": "其实在计算机眼里，递归根本没有半点魔法——它和第 1 周我们学的「`main` 调用辅助方法 `foo`」用的是**完全同一套调用栈（Call Stack）**！每进入一层 `fact(n)`，JVM 就在栈顶新压入一只独立托盘，写上这一层独享的局部变量 `n`；等下层算完返回，再把下面托盘弹出销毁，把结果交回上一层。",
+          "glosses": []
+        },
+        {
+          "text": "因此，合法的递归程序只需守住两条朴素底线：第一，必须有一个不用再继续拆分的 {{baseCase}} 托底；第二，每一次递归调用传进去的参数，都必须**严格朝着基准条件缩小规模**（比如 `n - 1` 或 `n / 2`）。只要漏掉其中任意一条，调用栈托盘就会越叠越高，几千层之后直接把内存撑爆，抛出 **`StackOverflowError`**。",
+          "glosses": [
+            {
+              "key": "baseCase",
+              "inline": "基准条件（Base Case）",
+              "label": "Base Case：最简单、无需再递归就能直接答出的出口",
+              "body": "比如算阶乘 `fact(n)` 时，`n <= 1` 直接 `return 1`；算字符串长度或判回文时，长度 `<= 1` 直接返回结果。注意尽量写成不等式（如 `n <= 1` 而非 `n == 1`），防止外部误传 `0` 或负数跳过出口导致死循环。"
+            }
+          ]
+        },
+        {
+          "text": "写递归代码时，千万别用人脑一层层往下追，而是练习计算机科学家最常用的 {{leap}}：\n1. 先把最简单的 **Base Case** 写好；\n2. **无条件相信** `f(更小规模)` 已经帮你把子问题算对了（哪怕它现在还没写完！）；\n3. 专心写好「怎么把当前这一步和子问题的答案拼起来」。\n\n后面第 6 周学二叉树、BST 与 AVL 树时你会庆幸今天跨过了这道门槛——因为树本身就是「根节点 + 左子树 + 右子树」的递归结构，很多操作用递归只要 5 行代码！",
+          "glosses": [
+            {
+              "key": "leap",
+              "inline": "信任递归假设（Leap of Faith）",
+              "label": "Leap of Faith：把子调用当成一个已经写好的黑盒助手",
+              "body": "写 `fact(n)` 时，只需相信助手 `fact(n - 1)` 一定能精准算出 $(n-1)!$，那当前这一层唯一要做的就是 `return n * fact(n - 1);`。这其实和高中数学里的**数学归纳法**完全同构：Base Case 对应基础步，信任假设对应归纳假设。"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：递归版 fact(n) 代码里明明没 new 任何数组，为什么它的额外空间复杂度不是 O(1) 而是 O(n)？",
+          "a": "因为**调用栈本身也要占内存**！在 `fact(n)` 一路压栈到 `fact(1)` 的最深时刻，内存栈区同时挂着 `n` 个尚未返回的方法栈帧（每个栈帧里存着自己的 `n` 和返回地址）。所以递归算法的额外空间复杂度至少等于**递归调用的最大深度**。"
+        }
       ]
     },
     {
-      "type": "why",
-      "label": "为什么数据结构课必须先过递归关",
-      "title": "没有递归思维，第 6 周的二叉树、BST 与 AVL 旋转几乎寸步难行",
-      "text": "初学递归最大的误区是试图用人脑同时展开 10 层调用——一展开就晕！真正的高手靠的是**「递归信仰之跃（Leap of Faith）」**：\n1. 先写出最小且不用再拆的**基准情况（Base Case）**；\n2. **无条件相信** `f(更小规模)` 已经帮你算对了子问题的答案；\n3. 专心写好「怎么把当前这一步和子问题的答案拼起来」。\n\n后面学二叉树时你会发现：「一棵树 = 根节点 + 左子树 + 右子树」本身就是递归定义，遍历、求高度、插删节点用递归写只需 5 行！",
-      "sub": "先把下面的调用栈推演器逐帧走完，亲眼看清「往下递（压栈）」与「往上归（弹栈返回）」两个半程！"
-    },
-    {
       "type": "trace",
-      "label": "递归调用栈推演 · 核心必看",
-      "title": "fact(3) 如何一路压栈到底，再逐层弹栈乘出 6",
+      "label": "递归调用栈推演 · 往下递与往上归",
+      "title": "逐帧看清 fact(3) 如何一路压栈到底，再逐层弹栈乘出 6",
       "lang": "java",
       "code": "public static int fact(int n) {\n  if (n <= 1) return 1;\n  int sub = fact(n - 1);\n  return n * sub;\n}\n// 调用：int ans = fact(3);",
       "steps": [
@@ -44,7 +67,7 @@
         },
         {
           "line": 3,
-          "explain": "`fact(3)` 发起子调用 `fact(2)`：压入新栈帧 `n = 2`，旧栈帧 `fact(3)` 冻结留在下面。",
+          "explain": "`fact(3)` 发起子调用 `fact(2)`：压入新栈帧 `n = 2`，旧栈帧 `fact(3)` 冻结留在下面等结果。",
           "stack": [
             { "frame": "fact(3)", "vars": [{ "name": "n", "val": "3" }] },
             { "frame": "fact(2)", "vars": [{ "name": "n", "val": "2", "changed": true }] }
@@ -55,7 +78,7 @@
         {
           "line": 2,
           "explain": "`fact(2)` 调用 `fact(1)`：压入 `n = 1`，命中基准条件 `n <= 1`，准备返回 `1`！此时栈深度达到峰值 3。",
-          "predict": "现在栈里有 3 个栈帧。`fact(1)` 返回 `1` 后，谁先恢复执行？",
+          "predict": "现在调用栈里叠着 3 个栈帧。`fact(1)` 返回 `1` 之后，哪一个栈帧先恢复执行？",
           "stack": [
             { "frame": "fact(3)", "vars": [{ "name": "n", "val": "3" }] },
             { "frame": "fact(2)", "vars": [{ "name": "n", "val": "2" }] },
@@ -66,7 +89,7 @@
         },
         {
           "line": 4,
-          "explain": "`fact(1)` 弹栈销毁，把 `1` 交回 `fact(2)` 的 `sub`；`fact(2)` 算出 `2 * 1 = 2` 并准备返回。",
+          "explain": "`fact(1)` 弹栈销毁，把 `1` 交回 `fact(2)` 的 `sub`；`fact(2)` 算出 `2 * 1 = 2` 并返回上一层。",
           "stack": [
             { "frame": "fact(3)", "vars": [{ "name": "n", "val": "3" }] },
             { "frame": "fact(2)", "vars": [{ "name": "n", "val": "2" }, { "name": "sub", "val": "1", "changed": true }] }
@@ -84,136 +107,145 @@
       ]
     },
     {
-      "type": "example",
-      "label": "例题 1（追踪必考）· 递前打印 vs 归后打印 + 双分支调用树",
-      "stem": "追踪下面两个递归方法，写出 `mystery(3)` 和 `branch(3)` 在控制台打印的精确输出：",
-      "lang": "java",
-      "code": "public static void mystery(int n) {\n  if (n <= 0) return;\n  System.out.print(n + \" \");   // 递前打印\n  mystery(n - 1);\n  System.out.print(n + \" \");   // 归后打印\n}\n\npublic static int branch(int n) {\n  if (n <= 1) return 1;\n  return branch(n - 1) + branch(n - 2);\n}",
-      "answer": [
-        { "b": "追踪 `mystery(3)`（像进洞再出洞）：", "text": "压栈一路打印递前：`3 ` → `2 ` → `1 ` → 遇 `0` 返回；随后弹栈一路倒序打印归后：`1 ` → `2 ` → `3 `！合并输出 **`3 2 1 1 2 3 `**。" },
-        { "b": "画 `branch(3)` 递归调用树：", "text": "`branch(3)` = `branch(2) + branch(1)` = `(branch(1) + branch(0)) + 1` = `(1 + 1) + 1 = 3`。共产生 5 次函数调用。" },
-        { "b": "关键警醒（重复子问题爆炸）：", "text": "`branch(n)` 其实是斐波那契数列的朴素递归，每层裂成 2 个分支，算 `branch(50)` 会重复计算超过 $10^{10}$ 次直接卡死！解决方法是用**记忆化数组（Memoization）**或迭代循环降回 $O(n)$。" }
-      ],
-      "verify": "递前语句按「从大到小」执行，归后语句按「从小到大」回溯执行——树的前序/后序遍历就是同一个原理！"
-    },
-    {
-      "type": "steps",
-      "label": "递归写码四步清单（含私有辅助方法技巧）",
-      "title": "写任何递归方法前按这 4 步检查，零爆栈、零漏解",
-      "steps": [
-        { "b": "1. 先写 Base Case（基准条件）：", "text": "覆盖空数组、`lo > hi`、`n <= 0`、`node == null` 等所有最小退化输入，绝不遗漏负数或越界！" },
-        { "b": "2. 确保规模严格单调缩小：", "text": "每次递归传参必须严格更靠近 Base Case（如 `n - 1`、`mid - 1`、`s.substring(1)`），否则无限循环爆栈。" },
-        { "b": "3. 善用私有辅助方法（Private Helper）：", "text": "当对外签名太简洁（如 `binarySearch(int[] a, int target)`），在内部写 `private static int helper(int[] a, int target, int lo, int hi)` 携带区间边界或已选路径！" },
-        { "b": "4. 回溯三连动作：", "text": "遇到全排列/子集/迷宫搜索，牢记 **Choose（做选择）→ Explore（递归探索）→ Unchoose（撤销选择复原现场）**！" }
-      ]
-    },
-    {
-      "type": "example",
-      "label": "例题 2（Debug 排雷）· 递归最常见的 3 种致命 Bug",
-      "stem": "下面 3 段递归代码都想算合法结果，但每段都藏着一个严重缺陷（编译错 / 死循环爆栈 / 逻辑错），逐一揪出并修复：",
-      "lang": "java",
-      "code": "// Bug A：求 1..n 之和\npublic static int sumTo(int n) {\n  if (n == 0) return 0;\n  return n + sumTo(n--);\n}\n// Bug B：判回文字符串\npublic static boolean isPal(String s) {\n  if (s.length() <= 1) return true;\n  if (s.charAt(0) != s.charAt(s.length() - 1)) return false;\n  isPal(s.substring(1, s.length() - 1));\n  return true;\n}\n// Bug C：求幂 x^n (n >= 0)\npublic static long fastPow(long x, int n) {\n  if (n == 0) return 1;\n  if (n % 2 == 0) return fastPow(x, n / 2) * fastPow(x, n / 2);\n  return x * fastPow(x, n - 1);\n}",
-      "answer": [
-        { "b": "揪出 Bug A（后置自减导致无限递归！）：", "text": "`n--` 是**先传旧值 `n` 再减 1**！所以 `sumTo(3)` 永远在调 `sumTo(3)`，瞬间爆 **`StackOverflowError`**！必须写成 `sumTo(n - 1)`，且基准建议写 `if (n <= 0) return 0;` 防负数传入。" },
-        { "b": "揪出 Bug B（丢掉了递归调用的返回值！）：", "text": "第 4 行调完 `isPal(...)` 没写 `return`，接着无条件 `return true;`！导致 `\"abca\"` 被误判为 `true`！修复：改为 **`return isPal(s.substring(1, s.length() - 1));`**。" },
-        { "b": "揪出 Bug C（白写快速幂，复杂度退化成 $O(n)$！）：", "text": "`fastPow(x, n/2) * fastPow(x, n/2)` 把同一个子问题算了**两遍**，调用树节点数 $1+2+4+\\dots+n = O(n)$！正确写法：先用局部变量存一次 `long half = fastPow(x, n / 2); return half * half;`，立刻降到 **$O(\\log n)$**！" }
-      ],
-      "verify": "这 3 处坑（`n--` 爆栈、丢返回值、重复递归算两遍）是 CS 201 递归作业扣分榜前三名！"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（从零手写 1）· 递归二分查找（Helper 模式 + 防溢出中点）",
-      "stem": "给定已升序排列的 `int[] a` 和目标值 `target`，用「对外干净入口 + `private` 辅助方法」模式手写递归二分查找 `public static int binarySearch(int[] a, int target)`：找到返回任意匹配下标，找不到返回 `-1`；要求时间 $O(\\log n)$、防 `lo + hi` 溢出。",
-      "answer": [
-        { "b": "理清边界与防溢出中点：", "text": "搜索闭区间 `[lo, hi]`。基准条件：`if (lo > hi) return -1;`（区间变空）。中点写成 **`int mid = lo + (hi - lo) / 2;`** 防止超大数组下 `(lo + hi)` 整数溢出！每次把区间砍掉至少一半（递归传 `mid - 1` 或 `mid + 1`，绝不传 `mid` 导致死循环）。" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic static int binarySearch(int[] a, int target) {\n  if (a == null || a.length == 0) return -1;\n  return searchHelper(a, target, 0, a.length - 1);\n}\n\nprivate static int searchHelper(int[] a, int target, int lo, int hi) {\n  if (lo > hi) return -1;\n  int mid = lo + (hi - lo) / 2;\n  if (a[mid] == target) return mid;\n  if (target < a[mid]) {\n    return searchHelper(a, target, lo, mid - 1);\n  }\n  return searchHelper(a, target, mid + 1, hi);\n}\n```" },
-        { "b": "复杂度分析：", "text": "每次递归把搜索范围减半，最多压栈 $\\lfloor \\log_2 n \\rfloor + 1$ 层：时间 **$O(\\log n)$**，递归调用栈空间 **$O(\\log n)$**。" }
-      ],
-      "verify": "干跑 `a = {2, 5, 9}, target = 4`：`[0,2] mid=1(5)` → `[0,0] mid=0(2)` → `[1,0]` 命中 `lo > hi` 返回 `-1`，零死循环！"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（从零手写 2 · 分支回溯模板）· 生成数组全部子集（Power Set）",
-      "stem": "给定互不相同的整数数组 `int[] nums`，用递归回溯打印出它的所有子集（例如 `{1, 2}` 打印 `[]`, `[2]`, `[1]`, `[1, 2]`）。用 `ArrayList<Integer>` 记录当前路径，完整写出 Choose → Explore → Unchoose 模板。",
-      "answer": [
-        { "b": "拆解二叉树决策模型：", "text": "对每个下标 `idx` 处的元素 `nums[idx]`，只有两个选择：**① 不选它**直接看 `idx + 1`；**② 选它**加入 `path`、递归看 `idx + 1`，回溯时**务必删掉刚才加进去的末尾元素**恢复现场！" },
-        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic static void printSubsets(int[] nums) {\n  if (nums == null) return;\n  backtrack(nums, 0, new ArrayList<>());\n}\n\nprivate static void backtrack(int[] nums, int idx, List<Integer> path) {\n  if (idx == nums.length) {\n    System.out.println(path);\n    return;\n  }\n  // 分支 1：不选 nums[idx]\n  backtrack(nums, idx + 1, path);\n\n  // 分支 2：选 nums[idx]（Choose -> Explore -> Unchoose）\n  path.add(nums[idx]);\n  backtrack(nums, idx + 1, path);\n  path.remove(path.size() - 1);\n}\n```" },
-        { "b": "关键陷阱：", "text": "`path` 是堆上共享的同一个 `ArrayList`！如果漏掉最后一行 `path.remove(path.size() - 1);`，左分支加进去的元素会污染后续所有分支；且如果要把结果存进 `List<List<Integer>>`，必须存拷贝 `new ArrayList<>(path)`！" }
-      ],
-      "verify": "长度 $n$ 的数组共 $2^n$ 个叶子子集，递归栈最大深度为 $n$，时间 $O(n \\cdot 2^n)$，辅助路径空间 $O(n)$。"
-    },
-    {
-      "type": "pitlist",
-      "label": "Week 3.1 高频失分坑",
-      "title": "写递归最容易踩爆的 4 个雷区",
-      "items": [
+      "type": "narrative",
+      "label": "02 · 递前执行 vs 归后执行，以及双分支爆炸",
+      "title": "语句写在递归调用「前面」还是「后面」，顺序完全相反",
+      "paragraphs": [
         {
-          "title": "漏写 Base Case 或规模没严格缩小（如写 `n--`、`mid` 不加减 1）",
-          "text": "立刻引发 `StackOverflowError`（属于 JVM `Error`，默认栈深大约几千到一万层）。"
+          "text": "看懂了上面「进栈（递）→ 撞墙 → 出栈（归）」的来回过程，考试里经典的追踪打印题就毫无悬念了：\n- 写在递归调用**前面**的语句，在**压栈途中**执行（按参数从大到小）；\n- 写在递归调用**后面**的语句，会被冻结在栈帧里，直到下层全部返回、**弹栈途中**才执行（按参数从小到大）！",
+          "glosses": []
         },
         {
-          "title": "写完递归调用却忘了 `return` 它的结果",
-          "text": "非 `void` 递归方法里，子调用算出来的答案必须被变量接住或直接 `return` 回上层。"
-        },
-        {
-          "title": "在回溯中修改了共享集合 `path` 或数组却忘记 Unchoose（复原）",
-          "text": "堆对象在所有递归栈帧间共享！每次 `add` 后必须在子调用返回后配套 `remove(path.size() - 1)`。"
-        },
-        {
-          "title": "把相同子问题重复递归计算两遍（如 `fastPow(x, n/2) * fastPow(x, n/2)`）",
-          "text": "把结果先存进局部 `half` 变量，能让复杂度从 $O(n)$ 断崖式降到 $O(\\log n)$！"
+          "text": "同时要警惕一类看起来优雅、跑起来却会卡死的递归——**重复子问题双分支递归**，最典型的例子就是朴素斐波那契 `fib(n) = fib(n - 1) + fib(n - 2)`。每次调用分裂成 2 个子调用，像细胞分裂一样长成一棵指数级调用树（总调用次数 $O(2^n)$），同一个 `fib(3)` 会被反复算上万遍！想要提速，只需把算过的结果存进数组缓存（**记忆化 Memoization**）或直接改成循环，就能从 $O(2^n)$ 瞬间降回 $O(n)$。",
+          "glosses": []
         }
       ]
     },
     {
+      "type": "example",
+      "label": "分步实战 · 递前/归后打印与双分支调用树追踪",
+      "stem": "追踪下面两个递归方法，写出 `mystery(3)` 的控制台输出，以及 `branch(3)` 的返回值和总调用次数：",
+      "lang": "java",
+      "code": "public static void mystery(int n) {\n  if (n <= 0) return;\n  System.out.print(n + \" \");   // 递前打印\n  mystery(n - 1);\n  System.out.print(n + \" \");   // 归后打印\n}\n\npublic static int branch(int n) {\n  if (n <= 1) return 1;\n  return branch(n - 1) + branch(n - 2);\n}",
+      "answer": [
+        {
+          "b": "第一步 · 追踪 `mystery(3)`（进山洞再出山洞）：",
+          "text": "往下压栈时，一路执行递前打印：`3 ` → `2 ` → `1 `；到达 `mystery(0)` 直接返回；随后一路弹栈，倒序执行各层留下的归后打印：`1 ` → `2 ` → `3 `！合起来输出 **`3 2 1 1 2 3 `**。"
+        },
+        {
+          "b": "第二步 · 画 `branch(3)` 的调用树：",
+          "text": "`branch(3)` 拆成左分支 `branch(2)` 和右分支 `branch(1)`：\n- `branch(2)` 继续拆成 `branch(1)`（返 `1`）+ `branch(0)`（返 `1`），汇总返回 `2`；\n- 右分支 `branch(1)` 直接命中基准返 `1`。\n最终 `branch(3)` 返回 **`3`**，整棵调用树共产生 **`5`** 次方法调用。"
+        },
+        {
+          "b": "第三步 · 顺手练一道「信任假设」写码（各位数字之和）：",
+          "text": "如果要写 `digitSum(int n)` 求非负整数各位数字之和（例如 `digitSum(409) == 13`）：基准条件 `if (n < 10) return n;`；信任 `digitSum(n / 10)` 已经算出了除个位外的所有数字之和，当前只需 `return (n % 10) + digitSum(n / 10);`——两行搞定！"
+        }
+      ],
+      "verify": "第 6 周二叉树的前序遍历和后序遍历，本质上就是把打印语句分别放在递归调用之前与之后！"
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "RecursionBugs.java",
+      "docMeta": "CS 201 · 递归最常见的 3 种致命失误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "public static int sumTo(int n) { if (n == 0) return 0; return n + sumTo(n--); }",
+          "bug": {
+            "prompt": "调用 sumTo(3) 时为什么会瞬间抛出 StackOverflowError 爆栈？",
+            "opts": [
+              {
+                "text": "n-- 是后置自减，先把旧值 3 传进下一层再减 1，导致永远在调 sumTo(3) 无限循环",
+                "ok": true,
+                "why": "一针见血！递归传参绝不要用 `n--`，老老实实写 `sumTo(n - 1)`，且基准建议写 `if (n <= 0) return 0;` 兼顾负数。"
+              },
+              {
+                "text": "因为方法名和参数名都是英文小写",
+                "ok": false,
+                "why": "命名完全合法，真正让规模没有缩小的是后置自减 `n--`。"
+              }
+            ],
+            "fix": "public static int sumTo(int n) { if (n <= 0) return 0; return n + sumTo(n - 1); }",
+            "note": "递归传参务必写 `n - 1`，禁用 `n--`。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "public static boolean isPal(String s) {\n  if (s.length() <= 1) return true;\n  if (s.charAt(0) != s.charAt(s.length() - 1)) return false;\n  isPal(s.substring(1, s.length() - 1));\n  return true;\n}",
+          "bug": {
+            "prompt": "用这段代码判断 \"abca\"（明显不是回文），为什么居然返回了 true？",
+            "opts": [
+              {
+                "text": "第 4 行调用完子问题却忘了 return 它的结果，接着无条件执行了第 5 行的 return true",
+                "ok": true,
+                "why": "非常敏锐！内层好不容易算出的 `false` 被直接丢进了垃圾桶。必须写成 `return isPal(s.substring(1, s.length() - 1));`。"
+              },
+              {
+                "text": "s.substring(1, s.length() - 1) 会触发下标越界",
+                "ok": false,
+                "why": "前文已拦截了 `s.length() <= 1`，所以 `s.length() >= 2` 时 `substring(1, len - 1)` 完全安全，错在弄丢了返回值。"
+              }
+            ],
+            "fix": "  return isPal(s.substring(1, s.length() - 1));",
+            "note": "非 void 递归必须把子调用的返回值接住或直接 `return`。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "public static long fastPow(long x, int n) {\n  if (n == 0) return 1;\n  if (n % 2 == 0) return fastPow(x, n / 2) * fastPow(x, n / 2);\n  return x * fastPow(x, n - 1);\n}",
+          "bug": {
+            "prompt": "作者想写 O(log n) 的快速幂，但这段代码实际上退化成了 O(n)，原因出在哪？",
+            "opts": [
+              {
+                "text": "把同一个子问题 fastPow(x, n / 2) 重复递归算了两遍！先存进局部变量 half 再 return half × half 才是 O(log n)",
+                "ok": true,
+                "why": "抓到要害了！调用两次让节点数变成 $1 + 2 + 4 + \\dots + n = O(n)$；存一次 `long half = fastPow(x, n / 2);` 立刻变回单分支 $O(\\log n)$。"
+              },
+              {
+                "text": "因为用了 long 类型而不是 int 类型",
+                "ok": false,
+                "why": "用 `long` 反而有利于防幂运算溢出，真正拖慢复杂度的是重复递归调用两次。"
+              }
+            ],
+            "fix": "  if (n % 2 == 0) { long half = fastPow(x, n / 2); return half * half; }",
+            "note": "同一子问题只算一次，用局部变量复用结果。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的 3 个递归方法",
+      "goldCode": "public static int sumTo(int n) {\n  if (n <= 0) return 0;\n  return n + sumTo(n - 1);\n}\npublic static boolean isPal(String s) {\n  if (s.length() <= 1) return true;\n  if (s.charAt(0) != s.charAt(s.length() - 1)) return false;\n  return isPal(s.substring(1, s.length() - 1));\n}\npublic static long fastPow(long x, int n) {\n  if (n == 0) return 1;\n  if (n % 2 == 0) { long h = fastPow(x, n / 2); return h * h; }\n  return x * fastPow(x, n - 1);\n}"
+    },
+    {
       "type": "drill",
-      "label": "本节闭卷自测（8 题）",
-      "title": "追踪递归输出、复杂度与手写边界",
+      "label": "课后快检",
+      "title": "4 道递归调用栈必考小题",
       "items": [
         {
           "q": "执行 `void f(int n) { if (n == 0) return; f(n - 1); System.out.print(n); }`，调用 `f(4)` 输出什么？",
-          "a": "输出 **`1234`**（打印在递归调用之后，弹栈时从小到大输出）。"
+          "a": "输出 **`1234`**。打印位于递归调用之后，直到压到 `f(0)` 开始弹栈时才按从小到大依次打印。"
         },
         {
-          "q": "调用 `int g(int n) { if (n <= 1) return n; return g(n - 1) + g(n - 2); }`，计算 `g(5)` 返回几？总调用次数是多少？",
-          "a": "`g(5) = 5`（Fibonacci 序列 0,1,1,2,3,5）；总调用次数为 **`15`** 次（递归树各层共 $1+2+4+6+2 = 15$ 个节点）。"
+          "q": "执行 `int g(int n) { if (n <= 1) return n; return g(n - 1) + g(n - 2); }`，计算 `g(5)` 返回多少？总共触发了多少次方法调用？",
+          "a": "`g(5)` 返回 **`5`**（序列 0, 1, 1, 2, 3, 5）；画树清点共触发 **`15`** 次调用。"
         },
         {
-          "q": "递归版本 `fact(n)` 就算只写了一个 `int` 变量，它的**额外空间复杂度**是 $O(1)$ 还是 $O(n)$？为什么？",
-          "a": "**$O(n)$**！因为同时在调用栈上堆叠了 $n$ 个尚未返回的栈帧。"
+          "q": "递归反转字符串若每次写 `return rev(s.substring(1)) + s.charAt(0);`，总时间复杂度是 $O(n)$ 还是 $O(n^2)$？为什么？",
+          "a": "**$O(n^2)$**。因为 Java 的 `String` 不可变，每层 `substring(1)` 和 `+` 都要复制剩余字符，总拷贝量 $(n-1) + (n-2) + \\dots + 1 = O(n^2)$。"
         },
         {
-          "q": "把 `sum(n)` 写成 `return n + sum(n--);` 运行时会报编译错还是运行期错误？具体什么名字？",
-          "a": "编译通过，运行期无限递归压爆调用栈，抛出 **`StackOverflowError`**。"
-        },
-        {
-          "q": "为什么在二分查找中推荐写 `mid = lo + (hi - lo) / 2` 而不是 `(lo + hi) / 2`？",
-          "a": "当 `lo` 和 `hi` 都很接近 `Integer.MAX_VALUE` 时，`lo + hi` 会发生 `int` 溢出变负数导致数组负下标异常；`lo + (hi - lo) / 2` 数学等价且绝不溢出。"
-        },
-        {
-          "q": "用递归求非负整数 `n` 各位数字之和 `digitSum(int n)`（如 `digitSum(409) == 13`），写出基准条件与递推式。",
-          "a": "基准：`if (n < 10) return n;`；递推：`return (n % 10) + digitSum(n / 10);`。"
-        },
-        {
-          "q": "若回溯算法把最终子集保存到 `List<List<Integer>> res`，为什么必须写 `res.add(new ArrayList<>(path))` 而不能写 `res.add(path)`？",
-          "a": "因为 `path` 是全程复用的同一个堆对象，结束时已被清空；直接 `res.add(path)` 会让 `res` 里所有元素都指向同一个空列表 `[]`！"
-        },
-        {
-          "q": "递归反转字符串 `rev(String s)` 若每次用 `rev(s.substring(1)) + s.charAt(0)`，时间复杂度是 $O(n)$ 还是 $O(n^2)$？为什么？",
-          "a": "**$O(n^2)$**！因为 Java 的 `substring` 与 `+` 每次都拷贝剩余全部字符，总拷贝量 $n + (n-1) + \\dots + 1 = O(n^2)$。"
+          "q": "为什么基准条件里常写 `if (n <= 0)` 而不是 `if (n == 0)`？",
+          "a": "防御性编程：万一调用方误传了负数（或步长每次减 2 跨过了 `0`），`n == 0` 永远拦不住导致无限递归爆 `StackOverflowError`，`n <= 0` 则稳妥兜底。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 3.1 五条递归铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "合法递归两要素：必有托底 Base Case + 每次调用规模严格缩小；否则爆 `StackOverflowError`。",
-        "递前语句按压栈顺序执行，归后语句按弹栈逆序执行；调用栈深度决定递归空间复杂度。",
-        "用「信任递归假设（Leap of Faith）」写代码，对外简洁接口配 `private` 辅助方法传边界/路径。",
-        "绝不写 `n--` 传参、绝不丢返回值、绝不把同一子问题重复算两遍（先存 `half` 稳守 $O(\\log n)$）。",
-        "回溯三步铁律：Choose → Explore → Unchoose，保存路径结果务必拷贝 `new ArrayList<>(path)`。"
+        "合法递归两要素：托底的 Base Case + 每次规模严格缩小；调用栈最大深度直接决定递归的空间复杂度。",
+        "递前语句在压栈时按从大到小执行，归后语句在弹栈时按从小到大执行；写码时用「信任递归假设」拆解。",
+        "严防三大递归失误：传 `n - 1` 绝不写 `n--`、子调用结果必须 `return`、同一子问题存进局部变量绝不重复算两遍。"
       ]
     }
   ]

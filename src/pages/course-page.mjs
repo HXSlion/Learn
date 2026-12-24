@@ -664,7 +664,7 @@ export function buildCoursePage({
 
     var hdrHtml=headers.map(function(h){
       return '<button type="button" class="vm-chap-hd'+(h.folded?" is-collapsed":"")+(h.allDone?" is-done":"")+'" id="vch-'+h.ch.id+'" data-fold-ch="'+h.ch.id+'" style="top:'+h.y+'px">'+
-        '<div class="vm-ch-l"><span class="vm-ch-no">'+h.ch.no+'</span><span class="vm-ch-title">'+h.ch.title+'</span></div>'+
+        '<div class="vm-ch-l"><span class="vm-ch-no">'+h.ch.no+'</span><span class="vm-ch-title">'+escH(h.ch.title)+'</span></div>'+
         '<div class="vm-ch-r"><span>'+h.done+'/'+h.ch.sections.length+(h.allDone?" 已通关":"")+'</span><span>'+(h.folded?"展开 ▾":"收起 ▴")+'</span></div>'+
       '</button>';
     }).join("");
@@ -676,15 +676,15 @@ export function buildCoursePage({
       if(pt.mobile){
         var orbR=n.st==="cur"?20:18;
         return '<button type="button" class="'+cls+'" data-nkey="'+n.key+'" style="left:'+pt.x.toFixed(1)+'px;top:'+(pt.y-orbR).toFixed(1)+'px">'+
-          (n.badge?'<span class="vm-sat">'+n.badge+'</span>':'')+
+          (n.badge?'<span class="vm-sat">'+escH(n.badge)+'</span>':'')+
           '<span class="vm-orb">'+(n.st==="done"?"✓":n.sec)+'</span>'+
-          '<span class="vm-tag">§'+n.sec+' '+n.title+'</span>'+
+          '<span class="vm-tag">§'+n.sec+' '+escH(n.title)+'</span>'+
         '</button>';
       }
       return '<button type="button" class="'+cls+'" data-nkey="'+n.key+'" style="left:'+pt.x.toFixed(1)+'px;top:'+pt.y.toFixed(1)+'px">'+
-        (n.badge?'<span class="vm-sat">'+n.badge+'</span>':'')+
+        (n.badge?'<span class="vm-sat">'+escH(n.badge)+'</span>':'')+
         '<span class="vm-orb">'+(n.st==="done"?"✓":n.sec)+'</span>'+
-        '<span class="vm-tag">'+n.title+'</span>'+
+        '<span class="vm-tag">'+escH(n.title)+'</span>'+
       '</button>';
     }).join("");
 
@@ -723,9 +723,9 @@ export function buildCoursePage({
         : ancChain.join(" → ");
       document.getElementById("const-inspector").innerHTML=
         '<div class="ci-meta">'+
-          '<span class="ci-lineage">前置路径：'+lineageTxt+'</span>'+
-          '<h3 class="ci-title">§'+cur.sec+' '+cur.title+(cur.badge?' · <span style="color:var(--primary-ink);font-size:12.5px">'+cur.badge+'</span>':'')+'</h3>'+
-          '<div class="ci-sub">'+cur.chNo+' '+cur.chTitle+' · 状态：<b>'+(isDone?"已精读 ✓":(cur.st==="cur"?"上次读到":"待开启"))+'</b></div>'+
+          '<span class="ci-lineage">前置路径：'+escH(lineageTxt)+'</span>'+
+          '<h3 class="ci-title">§'+cur.sec+' '+escH(cur.title)+(cur.badge?' · <span style="color:var(--primary-ink);font-size:12.5px">'+escH(cur.badge)+'</span>':'')+'</h3>'+
+          '<div class="ci-sub">'+cur.chNo+' '+escH(cur.chTitle)+' · 状态：<b>'+(isDone?"已精读 ✓":(cur.st==="cur"?"上次读到":"待开启"))+'</b></div>'+
         '</div>'+
         '<div class="ci-acts">'+
           '<button type="button" class="lab-btn is-ghost" id="ci-toggle-done" data-sec="'+cur.sec+'">'+(isDone?"↺ 标为未学":"✓ 标为已精读")+'</button>'+
@@ -768,7 +768,7 @@ export function buildCoursePage({
                 return '<div class="l-row'+(isDone?" is-done":"")+'">'+
                   '<button type="button" class="l-chk'+(isDone?" is-done":"")+'" data-toggle-sec="'+s.sec+'" aria-pressed="'+(isDone?"true":"false")+'">'+(isDone?"✓":"")+'</button>'+
                   '<span class="l-sec">§'+s.sec+'</span>'+
-                  '<a class="l-title" href="'+s.href+'">'+s.title+'</a>'+
+                  '<a class="l-title" href="'+s.href+'">'+escH(s.title)+'</a>'+
                   (s.badge?'<span class="l-badge">'+s.badge+'</span>':'<span class="l-badge-empty"></span>')+
                   '<a class="l-go" href="'+s.href+'">打开 →</a>'+
                 '</div>';
@@ -799,6 +799,7 @@ export function buildCoursePage({
     document.getElementById("ledger-groups").innerHTML=parts.join("") || '<div class="l-empty">当前筛选下暂无匹配小节。</div>';
   }
 
+  function escH(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
   function renderAll(){
     var doneMap=getDoneMap();
     var stats=computeStats(doneMap);
@@ -815,11 +816,11 @@ export function buildCoursePage({
     document.getElementById("ah-body").innerHTML=
       '<div>'+
         '<div class="ah-kicker"><span>'+COURSE.code+'</span>'+(COURSE.term?'<span>·</span><span>'+COURSE.term+'</span>':'')+'</div>'+
-        '<div class="ah-title-line"><h1 style="view-transition-name:vt-ct-'+vtCourseId+'">'+COURSE.name+'</h1><span>'+COURSE.en+'</span></div>'+
-        '<p class="ah-blurb">'+COURSE.blurb+'</p>'+
+        '<div class="ah-title-line"><h1 style="view-transition-name:vt-ct-'+vtCourseId+'">'+escH(COURSE.name)+'</h1><span>'+escH(COURSE.en)+'</span></div>'+
+        '<p class="ah-blurb">'+escH(COURSE.blurb)+'</p>'+
         '<div class="ah-cta-row">'+
           '<a class="ah-resume-card" href="'+last.href+'">'+
-            '<div><small>上次学习书签 · 1 秒继续</small><b>'+last.label+'</b></div>'+
+            '<div><small>上次学习书签 · 1 秒继续</small><b>'+escH(last.label)+'</b></div>'+
             '<span class="ah-resume-go">→</span>'+
           '</a>'+
         '</div>'+

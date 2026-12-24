@@ -1,0 +1,189 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "手写动态数组 MyArrayList：移位、越界与防 GC 泄漏",
+    "titleEn": "Implementing MyArrayList<E>: Shifting, Bounds & Loitering",
+    "minutes": 26,
+    "drills": 4,
+    "dek": "掀开 Java ArrayList 的引擎盖：用一条普通定长数组 Object[] data 加上一个有效长度 size，亲手实现泛型 MyArrayList<E> 的增删改查、中间插删移位方向、尾部置 null 防内存泄漏，以及内部迭代器 ArrayIterator。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · ArrayList 肚子里其实只有两条零件",
+      "title": "定长数组 data + 有效计数器 size = 无限伸长的动态列表",
+      "paragraphs": [
+        {
+          "text": "第 1 周我们知道普通 Java 数组一经 `new int[10]`，长度就焊死不能变了；而用 `ArrayList` 时却可以无限 `add()`，还能在中间随便插删。这背后其实没有任何神奇的新内存结构——`ArrayList<E>` 肚子里只藏着两个朴素字段：**一条底层定长数组 `private E[] data;`**（总容量 `data.length`），以及 **一个记录当前装了几个有效元素的 `private int size;`**（有效元素永远紧凑地排在 `data[0 .. size - 1]`）。",
+          "glosses": []
+        },
+        {
+          "text": "亲手把它写出来时，有四个极其精巧的工程细节，几乎每一条都是 CS 201 闭卷手写题的得分点：\n1. **为什么不能写 `new E[10]`？** 因为第 2 周讲过的泛型类型擦除，运行期 JVM 不知道 `E` 是什么类型，所以必须先造 `Object` 数组再强转：`this.data = (E[]) new Object[DEFAULT_CAP];`（并在方法头标 `@SuppressWarnings(\"unchecked\")` 静音编译器警告）。\n2. **两条截然不同的越界红线**：`get(i)`、`set(i, e)`、`remove(i)` 只能碰已经存在的元素，所以合法下标是 `0 .. size - 1`（越界条件 `i < 0 || i >= size`）；唯独 **`add(int index, E e)` 允许在末尾追加（`index == size`）**，所以它的越界条件是 **`index < 0 || index > size`**！\n3. **移位方向决定数据生死**：往中间下标 `index` 插入元素，要把右边腾出 1 格，**右移必须从右往左搬**（`i = size` 倒退到 `index + 1`，`data[i] = data[i - 1]`）；删除下标 `index` 后要把右边拉回来填坑，**左移必须从左往右搬**（`i = index` 前进到 `size - 2`，`data[i] = data[i + 1]`）。方向写反，整段数据会被瞬间覆盖成同一个值！\n4. **删完元素必须把多余尾槽清空为 `null`**：执行 `data[--size] = null;`。如果不清 `null`，尽管 `size` 变小后外部再也 `get` 不到那个旧格子，但底层数组里依然攥着指向堆对象的门牌，导致垃圾回收器误以为它还在使用而永远无法释放内存——这种隐蔽的内存泄漏叫做 {{loitering}}。",
+          "glosses": [
+            {
+              "key": "loitering",
+              "inline": "引用游离（Loitering）",
+              "label": "Loitering：逻辑上已删除，但数组槽仍攥着引用阻止 GC 回收",
+              "body": "假设你在 `MyArrayList` 里存了 10 张高清图片，然后删掉了后面 9 张。如果只写 `size--` 而不把 `data[size]` 设成 `null`，那 9 张图片对应的门牌依然留在数组里，垃圾回收器（GC）顺着 `MyArrayList` 依然能摸到它们，白白占着几百 MB 内存不放！"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "label": "MyArrayList<E> 完整核心骨架",
+      "title": "泛型数组创建、双越界红线、移位方向与尾部置 null（闭卷必会）",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [10, 16, 21, 23, 29, 32],
+      "code": "import java.util.Arrays;\n\npublic class MyArrayList<E> implements Iterable<E> {\n  private E[] data;      // 总容量 = data.length\n  private int size;      // 有效数据恒在 data[0 .. size-1]\n  private static final int DEFAULT_CAP = 10;\n\n  @SuppressWarnings(\"unchecked\")\n  public MyArrayList() {\n    this.data = (E[]) new Object[DEFAULT_CAP];\n    this.size = 0;\n  }\n\n  private void ensureCapacity(int minCap) {\n    if (minCap <= data.length) return;\n    int newCap = Math.max(minCap, data.length * 2);\n    data = Arrays.copyOf(data, newCap);\n  }\n\n  public void add(int index, E e) {\n    if (index < 0 || index > size) throw new IndexOutOfBoundsException();\n    ensureCapacity(size + 1);\n    for (int i = size; i > index; i--) data[i] = data[i - 1]; // 右移倒序\n    data[index] = e;\n    size++;\n  }\n\n  public E remove(int index) {\n    if (index < 0 || index >= size) throw new IndexOutOfBoundsException();\n    E old = data[index];\n    for (int i = index; i < size - 1; i++) data[i] = data[i + 1]; // 左移正序\n    data[--size] = null; // 清除游离引用，让 GC 及时回收\n    return old;\n  }\n}",
+      "note": "下节 §4.4 我们会专门用数学证明：为什么 `ensureCapacity` 里乘以 `2`（倍增扩容）能带来神奇的均摊 $O(1)$，而每次只加 `10` 会崩成 $O(n^2)$！"
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "MyArrayListBugs.java",
+      "docMeta": "CS 201 · 手写动态数组 3 处阅卷高频扣分 Bug",
+      "lines": [
+        {
+          "no": 1,
+          "code": "public void add(int index, E e) {\n  if (index < 0 || index >= size) throw new IndexOutOfBoundsException();",
+          "bug": {
+            "prompt": "看起来和 get(index) 一模一样的越界检查，为什么一用到 add(int, E) 上就让空列表彻底加不进元素？",
+            "opts": [
+              {
+                "text": "add 允许尾插（index == size）！空列表 size=0 时 add(0, x) 是合法的，条件必须写成 index < 0 || index > size",
+                "ok": true,
+                "why": "一击命中！牢记：`add(i, e)` 用 `>`，而 `get / set / remove` 用 `>=`。"
+              },
+              {
+                "text": "越界检查应该放在 ensureCapacity 后面",
+                "ok": false,
+                "why": "必须先校验合法下标再扩容（否则传进非法下标还会白白触发扩容），真正错在把 `>` 写成了 `>=`。"
+              }
+            ],
+            "fix": "  if (index < 0 || index > size) throw new IndexOutOfBoundsException();",
+            "note": "`add(index, e)` 合法区间是 `[0, size]`。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "  for (int i = index; i < size; i++) { data[i + 1] = data[i]; }",
+          "bug": {
+            "prompt": "往数组 [A, B, C, _] 的下标 0 插入新元素时，跑完这行正序右移循环，数组会变成什么惨状？",
+            "opts": [
+              {
+                "text": "变成 [A, A, A, A]！i=0 先把 A 抄到 1 号位覆盖掉了原来的 B，一路往右全抹成了 A；右移必须从右往左倒序搬",
+                "ok": true,
+                "why": "非常清晰！右移必须倒序：`for (int i = size; i > index; i--) data[i] = data[i - 1];`。"
+              },
+              {
+                "text": "会在 i = size - 1 时触发数组下标越界",
+                "ok": false,
+                "why": "前面已经 `ensureCapacity(size + 1)`，所以 `size` 号槽存在不越界，错在正序搬运把原数据覆盖光了。"
+              }
+            ],
+            "fix": "  for (int i = size; i > index; i--) { data[i] = data[i - 1]; }",
+            "note": "右移倒着搬（从 `size` 到 `index + 1`），左移顺着搬（从 `index` 到 `size - 2`）。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "public E removeLast() {\n  if (size == 0) throw new NoSuchElementException();\n  size--;\n  return data[size];\n}",
+          "bug": {
+            "prompt": "这段尾删方法能返回正确的值，但为什么在代码评审和考试里仍会被扣分？",
+            "opts": [
+              {
+                "text": "data[size] 还攥着刚删掉对象的引用（Loitering），阻碍 GC 释放内存；应先暂存 old 再把 data[--size] 置 null",
+                "ok": true,
+                "why": "完美！`E old = data[size - 1]; data[--size] = null; return old;` 才是无泄漏的专业写法。"
+              },
+              {
+                "text": "应该先 return data[size] 再执行 size--",
+                "ok": false,
+                "why": "`return` 之后的语句根本不会执行！必须先取 `old`、减 `size` 并置 `null`，最后 `return old`。"
+              }
+            ],
+            "fix": "  E old = data[size - 1]; data[--size] = null; return old;",
+            "note": "任何数组容器删除或 `clear()` 都要把过期槽置 `null`。"
+          }
+        }
+      ],
+      "goldTitle": "无 Bug 的增删核心片段",
+      "goldCode": "public void add(int index, E e) {\n  if (index < 0 || index > size) throw new IndexOutOfBoundsException();\n  ensureCapacity(size + 1);\n  for (int i = size; i > index; i--) data[i] = data[i - 1];\n  data[index] = e;\n  size++;\n}\npublic E removeLast() {\n  if (size == 0) throw new NoSuchElementException();\n  E old = data[size - 1];\n  data[--size] = null;\n  return old;\n}"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 1 · 单遍 O(n) 批量删除 removeAll(E target)",
+      "stem": "给 `MyArrayList<E>` 写一个 `public int removeAll(E target)`，删掉所有与 `target` 相等的元素（兼容 `target == null`）并返回删除个数。严格要求时间 **$O(n)$**、额外空间 $O(1)$，且无 GC 内存泄漏。",
+      "answer": [
+        {
+          "b": "第一步 · 复用第 3 周快慢双指针，杜绝循环内调 `remove(i)`：",
+          "text": "如果在循环里每找到一个 `target` 就调 `remove(i)`，每次左移花 $O(n)$，整体立刻退化成 $O(n^2)$！改用快慢指针：`read` 扫遍 `[0 .. size-1]`，凡是**保留的元素**（`!Objects.equals(data[read], target)`）就紧凑抄到 `data[write++]`。"
+        },
+        {
+          "b": "第二步 · 扫完把旧尾部槽 `[write .. size-1]` 全置 `null`：",
+          "text": "```java\nimport java.util.Objects;\n\npublic int removeAll(E target) {\n  int write = 0;\n  for (int read = 0; read < size; read++) {\n    if (!Objects.equals(data[read], target)) {\n      data[write++] = data[read];\n    }\n  }\n  int removed = size - write;\n  for (int i = write; i < size; i++) {\n    data[i] = null; // 清理残留引用防 Loitering\n  }\n  size = write;\n  return removed;\n}\n```"
+        },
+        {
+          "b": "第三步 · 复杂度验算：",
+          "text": "`read` 走一遍 `size` 步，清理尾部至多再走 `size` 步，整体严格 **$O(n)$** 时间、$O(1)$ 额外空间。"
+        }
+      ],
+      "verify": "同样地，实现 `clear()` 时也别只写 `size = 0;`——请顺手加上 `Arrays.fill(data, 0, size, null); size = 0;`！"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 2 · 实现内部类 ArrayIterator（让 MyArrayList 支持 for-each）",
+      "stem": "为 `MyArrayList<E>` 实现 `public Iterator<E> iterator()`，支持 `hasNext()`、`next()`（越界抛 `NoSuchElementException`）以及安全 `remove()`（未先调 `next()` 或连删两次抛 `IllegalStateException`）。",
+      "answer": [
+        {
+          "b": "第一步 · 状态设计与 cursor 回退细节：",
+          "text": "用 `cursor = 0` 指向下一个待取下标，用 `canRemove = false` 记录是否刚刚调过 `next()`。一旦调用 `remove()`，它删掉的是 `cursor - 1` 位置的元素——删完后后面的元素全部左移了一格，所以 **`cursor` 必须先自减 `--cursor`**，否则会漏掉下一个元素！"
+        },
+        {
+          "b": "第二步 · 完整内部类实现：",
+          "text": "```java\nimport java.util.Iterator;\nimport java.util.NoSuchElementException;\n\n@Override\npublic Iterator<E> iterator() {\n  return new ArrayIterator();\n}\n\nprivate class ArrayIterator implements Iterator<E> {\n  private int cursor = 0;\n  private boolean canRemove = false;\n\n  @Override\n  public boolean hasNext() { return cursor < size; }\n\n  @Override\n  public E next() {\n    if (!hasNext()) throw new NoSuchElementException();\n    canRemove = true;\n    return data[cursor++];\n  }\n\n  @Override\n  public void remove() {\n    if (!canRemove) throw new IllegalStateException();\n    MyArrayList.this.remove(--cursor);\n    canRemove = false;\n  }\n}\n```"
+        },
+        {
+          "b": "第三步 · 理解非静态内部类的便利：",
+          "text": "`ArrayIterator` 不加 `static`，因此它天然绑定着外层的 `MyArrayList.this` 对象，可以直接读取外层私有字段 `data` 与 `size`，还能直接复用外层的 `MyArrayList.this.remove(...)`！"
+        }
+      ],
+      "verify": "写完这个内部类，标准库 `ArrayList` 的迭代器工作原理在你眼里就彻底透明了。"
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "4 道手写 MyArrayList 细节快判",
+      "items": [
+        {
+          "q": "为什么手写泛型动态数组时不能写 `this.data = new E[10];`，必须写 `(E[]) new Object[10]`？",
+          "a": "因为 Java 泛型采用类型擦除，运行期 JVM 不知道 `E` 的真实类型，语法禁止直接 `new` 泛型数组。"
+        },
+        {
+          "q": "`MyArrayList` 里 `add(int index, E e)` 与 `get(int index)` 的合法下标范围有何区别？",
+          "a": "`add` 允许尾插，合法范围是 **`0 <= index <= size`**；`get`（及 `set`/`remove`）只能访问已有元素，合法范围是 **`0 <= index < size`**。"
+        },
+        {
+          "q": "手写 `MyArrayList.clear()` 时，为什么不能只写 `size = 0;` 一行就完事？",
+          "a": "只把 `size` 归零会让 `data[0 .. oldSize - 1]` 残留旧对象的堆引用，阻止垃圾回收器回收内存（Loitering）；应配合 `Arrays.fill(data, 0, size, null);`。"
+        },
+        {
+          "q": "在 `ArrayIterator.remove()` 里，为什么调用外层删除前必须把 `cursor` 减 1（`--cursor`）？",
+          "a": "`next()` 刚吐出的是 `cursor - 1` 处的元素并已把 `cursor` 推进了 1 格；删掉 `cursor - 1` 后，原本位于 `cursor` 的下一个元素左移到了 `cursor - 1`，只有把 `cursor` 回退 1 位才不会漏读。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "items": [
+        "`MyArrayList<E>` 由 `(E[]) new Object[cap]` 与 `size` 组成：严格区分总容量 `data.length` 与有效个数 `size`。",
+        "`add(i, e)` 越界用 `i < 0 || i > size`，`get/set/remove` 用 `i < 0 || i >= size`；右移倒序、左移正序绝不写反。",
+        "删除与清空必须把过期数组槽置 `null` 防止 GC 引用游离（Loitering），批量删除用快慢指针稳保 $O(n)$。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,293 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "多态、动态绑定、向下转型与字段隐藏陷阱",
+    "titleEn": "Polymorphism, Dynamic Dispatch, Downcasting & Field Hiding",
+    "minutes": 26,
+    "drills": 5,
+    "dek": "吃透 CS 201 期中考试分水岭：用「编译看左边，运行看右边」一口气理清向上转型、动态派发、安全向下转型与 ClassCastException，并识破字段与 static 方法不走多态的两大经典反例。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 多态为什么能让代码彻底告别成堆的 if-else？",
+      "title": "一张父类引用的菜单，背后可以站着千变万化的子类对象",
+      "paragraphs": [
+        {
+          "text": "假设你正在写一个图形编辑器，画布上同时摆着圆形（`Circle`）、长方形（`Rectangle`）和三角形（`Triangle`），它们都继承自 `Shape` 并各自重写了 `area()`。如果没有多态，你要写一个求总面积的方法，就得传三个独立数组，或者塞进 `Object[]` 里写一长串丑陋的 `if (x 是圆) ... else if (x 是长方形) ...`；以后产品经理每加一种新图形（比如 `Hexagon`），你就得翻出全项目所有 `if-else` 挨个补分支。",
+          "glosses": []
+        },
+        {
+          "text": "有了 {{poly}} 之后，世界瞬间清爽了：你可以把 `new Circle(...)`、`new Rectangle(...)` 统统装进同一个 `Shape[] shapes` 数组里，然后只需写一行循环 `for (Shape s : shapes) total += s.area();`。循环根本不用操心 `s` 此刻到底是圆还是长方形——JVM 会在程序跑起来的那一刻，顺着 `s` 的门牌摸到堆里的真实对象，自动调用对应的 `area()`。",
+          "glosses": [
+            {
+              "key": "poly",
+              "inline": "多态（Polymorphism）",
+              "label": "向上转型（Upcasting）+ 动态绑定（Dynamic Dispatch）",
+              "body": "把子类对象交给父类变量接住——例如 `Animal a = new Dog(\"Max\", \"Corgi\");`——叫做**向上转型（Upcasting）**，因为 `Dog` 本来就是一种 `Animal`，所以 Java 自动放行、无需强转。运行到 `a.speak()` 时，JVM 按堆里真实的 `Dog` 对象挑选对应实现，叫做**动态绑定（Dynamic Dispatch）**。"
+            }
+          ]
+        },
+        {
+          "text": "面对任何一段混杂了父类变量、子类对象和强制转型的考题，只要先在草稿纸上写下这十字口诀，90% 的疑惑都会瞬间解开：**「编译看左边，运行看右边」**。\n- **编译期（`javac` 体检阶段）**：编译器不会真的运行程序，它只盯着等号**左边**的声明类型（例如 `Animal a`）。只要 `Animal` 里声明了这个方法，编译就放行；如果 `Animal` 里根本没声明（比如只有 `Dog` 才有的 `fetch()`），就算等号右边明明白白写着 `new Dog()`，编译器也直接拒收报错！\n- **运行期（JVM 执行阶段）**：对于**普通非静态实例方法**，JVM 会顺着门牌看**右边**堆里真实 `new` 出来的对象类型，执行该真实类（或其最近父类）重写后的版本。",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：既然 a 指向的堆对象明明就是 Dog，为什么编译器不干脆聪明一点，直接放行 a.fetch() 呢？",
+          "a": "因为在真实大程序里，变量 `a` 往往来自方法参数（例如 `void play(Animal a)`）或者循环遍历的 `Animal[]` 数组——编译器在写代码阶段**根本不可能预知**调用方下一次会传一只 `Dog` 还是传一只 `Cat` 进来！为了保证程序绝不会在半夜上线后突然找不到方法而崩溃，编译器只能严格按左边承诺的 `Animal` 菜单来做安全检查。"
+        }
+      ]
+    },
+    {
+      "type": "trace",
+      "label": "单步内存推演 · 多态与安全向下转型",
+      "title": "看清编译期声明类型（左）与堆里真实对象（右）的分工",
+      "lang": "java",
+      "code": "Animal a = new Dog(\"Max\", \"Corgi\");\nSystem.out.println(a.speak());\n// a.fetch();  // 编译报错：Animal 里没声明 fetch\nif (a instanceof Dog) {\n  Dog d = (Dog) a;\n  d.fetch();\n}",
+      "steps": [
+        {
+          "line": 1,
+          "explain": "向上转型自动合法：`a` 的编译期声明类型是 `Animal`，堆上 `#01` 号房里的真实对象是 `Dog`。",
+          "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01", "changed": true }] }],
+          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"", "changed": true }],
+          "output": ""
+        },
+        {
+          "line": 2,
+          "explain": "① 编译看左：`Animal` 有 `speak()`，通过体检；② 运行看右：`#01` 真实是 `Dog`，动态派发到 `Dog.speak()`。",
+          "predict": "`a` 声明为 `Animal`，堆里是 `Dog`。`a.speak()` 编译能过吗？打印出谁的叫声？",
+          "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }] }],
+          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
+          "output": "Max (Corgi): Woof"
+        },
+        {
+          "line": 3,
+          "explain": "若取消注释 `a.fetch()`，立刻**编译失败**——编译器只认左边 `Animal` 菜单，而菜单上没有 `fetch()`。",
+          "predict": "堆里 `#01` 明明就是 `Dog`，为什么 `a.fetch()` 却连 `javac` 编译都过不去？",
+          "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }] }],
+          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
+          "output": "Max (Corgi): Woof"
+        },
+        {
+          "line": 5,
+          "explain": "先用 `instanceof` 验明 `#01` 真是 `Dog`，再显式向下转型 `Dog d = (Dog) a;`（绝不新建对象，`d` 与 `a` 指向同一 `#01`）。",
+          "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }, { "name": "d (声明: Dog)", "val": "ref → #01", "changed": true }] }],
+          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
+          "output": "Max (Corgi): Woof"
+        },
+        {
+          "line": 6,
+          "explain": "`d` 的左边声明类型已经是 `Dog`，编译放行 `d.fetch()`，顺利输出 `fetch!`。",
+          "stack": [{ "frame": "main()", "vars": [{ "name": "a (声明: Animal)", "val": "ref → #01" }, { "name": "d (声明: Dog)", "val": "ref → #01" }] }],
+          "heap": [{ "id": "#01", "type": "Dog (extends Animal)", "fields": "name=\"Max\", breed=\"Corgi\"" }],
+          "output": "Max (Corgi): Woof\nfetch!"
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 强转失败分两种：编译期拦截 vs 运行期崩盘",
+      "title": "向下转型、instanceof 与两个「不走多态」的例外",
+      "paragraphs": [
+        {
+          "text": "当你确信一个 `Animal` 变量背后装的是 `Dog`，想调用 `Dog` 独有的 `fetch()`，必须写显式的**向下转型（Downcasting）**：`Dog d = (Dog) a;`。这里要分清两种完全不同阶段的失败：\n- **兄弟类互转 → 编译期直接报错**：比如 `Dog` 和 `Cat` 毫无父子血缘，你写 `Cat c = (Cat) new Dog(...);`，编译器当场就能断定「狗永远不可能变成猫」，直接拒绝编译。\n- **父转子但实际装错了 → 编译放行、运行期抛 `ClassCastException`**：比如 `Animal a = new Cat(); Dog d = (Dog) a;`。编译器看 `Animal` 和 `Dog` 是父子关系，选择相信你的保证放你过关；等到 JVM 真正运行到这里，掀开箱子一看发现里面躺着一只 `Cat`，当场抛出 **`ClassCastException`**！",
+          "glosses": []
+        },
+        {
+          "text": "想彻底杜绝 `ClassCastException`，向下转型之前永远先包一层 {{inst}} 判断。贴心的是，就算 `a` 的值是 `null`，`null instanceof Dog` 也会安安静静返回 `false`，绝不抛空指针异常。",
+          "glosses": [
+            {
+              "key": "inst",
+              "inline": "instanceof（运行期类型检验）",
+              "isCode": true,
+              "label": "x instanceof Type：检查堆里真实对象是否为 Type 或其子类",
+              "body": "在 Java 16+ 里还可以进一步简写成模式匹配 `if (a instanceof Dog d) { d.fetch(); }`，把判断和强转合二为一；CS 201 闭卷手写用传统两行写法 `if (a instanceof Dog) { Dog d = (Dog) a; ... }` 最稳妥通用。"
+            }
+          ]
+        },
+        {
+          "text": "最后是期中考试里淘汰率最高的两个**多态例外**：**① 同名实例字段不走多态**，**② 同签名 `static` 方法不走多态**！如果你在父类和子类里都声明了 `int x;` 或者 `static String tag()`，这不叫重写，叫做 {{hiding}}——无论堆里对象是谁，访问字段或 `static` 方法永远在编译期直接按**左边声明类型**定死。",
+          "glosses": [
+            {
+              "key": "hiding",
+              "inline": "隐藏（Hiding）",
+              "label": "字段隐藏与 static 隐藏：编译期静态绑定，永远看左边",
+              "body": "只有「普通的非静态实例方法」才享受运行期动态绑定。同名字段或同名 `static` 方法在父子类里各存一份互不覆盖，所以 `Parent p = new Child();` 时，`p.x` 读的是 `Parent.x`，`p.tag()` 调的是 `Parent.tag()`。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "label": "三大易混机制总对照",
+      "title": "重写（Override）vs 重载（Overload）vs 隐藏（Hiding）",
+      "head": ["对比维度", "方法重写 Override", "方法重载 Overload", "字段 / static 隐藏 Hiding"],
+      "rows": [
+        ["发生位置", "父子类之间", "同一类内（或父子类参数不同）", "父子类出现同名字段或同名 `static` 方法"],
+        ["签名要求", "**方法名与参数列表完全一致**", "方法名相同，**参数列表必须不同**", "同名字段或同签名 `static` 方法"],
+        ["绑定时机", "**运行期动态绑定**（看右边真实对象）", "**编译期静态绑定**（看实参声明类型）", "**编译期静态绑定**（看左边声明类型）"],
+        ["高频雷区", "子类权限不能比父类更窄", "仅改返回类型直接编译报错", "`Parent p = new Child(); p.x` 读 `Parent.x`"]
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "PolymorphismQuiz.java",
+      "docMeta": "CS 201 · 多态、强转与伪装重写 4 处常见陷阱",
+      "lines": [
+        {
+          "no": 1,
+          "code": "Animal[] zoo = { new Dog(\"Max\", \"Corgi\"), new Cat(\"Mimi\") };",
+          "okNote": "多态数组声明正确，Dog 与 Cat 向上转型为 Animal。"
+        },
+        {
+          "no": 2,
+          "code": "zoo[0].fetch();",
+          "bug": {
+            "prompt": "zoo[0] 里面装的明明是 Dog，为什么第 2 行连 javac 编译都过不了？",
+            "opts": [
+              {
+                "text": "编译看左边声明类型：zoo[0] 声明为 Animal，而 Animal 里没有 fetch() 方法",
+                "ok": true,
+                "why": "准确！必须先判断 `instanceof Dog` 再向下转型后调用 `fetch()`。"
+              },
+              {
+                "text": "数组元素不能直接调用方法",
+                "ok": false,
+                "why": "只要左边元素类型声明了该方法（如 `zoo[0].speak()`），数组元素完全可以直接调用。"
+              }
+            ],
+            "fix": "if (zoo[0] instanceof Dog) { ((Dog) zoo[0]).fetch(); }",
+            "note": "编译期只认左侧声明类型菜单。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "Dog d2 = (Dog) zoo[1];",
+          "bug": {
+            "prompt": "第 3 行能通过编译，但运行到这里发生了什么？",
+            "opts": [
+              {
+                "text": "运行期抛出 ClassCastException：zoo[1] 堆里真实对象是 Cat，不是 Dog",
+                "ok": true,
+                "why": "完全正确！向下转型前永远用 `if (zoo[1] instanceof Dog)` 保护。"
+              },
+              {
+                "text": "javac 直接编译报错，无法运行",
+                "ok": false,
+                "why": "`Animal` 与 `Dog` 有继承关系，编译器放行强转，错在运行期验明真身不符。"
+              }
+            ],
+            "fix": "if (zoo[1] instanceof Dog) { Dog d2 = (Dog) zoo[1]; }",
+            "note": "父转子强转前必先用 `instanceof` 校验。"
+          }
+        },
+        {
+          "no": 4,
+          "code": "Cat c = (Cat) new Dog(\"A\", \"B\");",
+          "bug": {
+            "prompt": "和第 3 行相比，第 4 行是在哪个阶段报错的？",
+            "opts": [
+              {
+                "text": "编译期直接报错：Dog 和 Cat 是毫无父子关系的兄弟类，编译器当场拒绝",
+                "ok": true,
+                "why": "分清第 3 行（运行期崩）与第 4 行（编译期崩），你对 Java 类型系统的理解就远超普通水平了！"
+              },
+              {
+                "text": "同样在运行期抛出 ClassCastException",
+                "ok": false,
+                "why": "两个具体兄弟类之间不存在任何继承路径，不需要等到运行期，`javac` 直接拦截。"
+              }
+            ],
+            "fix": "Cat c = new Cat(\"Mimi\");",
+            "note": "无继承关系的兄弟类不能互相强转（编译期报错）。"
+          }
+        },
+        {
+          "no": 5,
+          "code": "class C extends P { void ping(C other) { ... } } // 父类为 void ping(P other)",
+          "bug": {
+            "prompt": "作者本想在子类 C 里重写父类的 ping(P other)，却写成了 ping(C other)。这会产生什么隐蔽后果？",
+            "opts": [
+              {
+                "text": "参数类型变了，变成了方法重载而非重写！通过 P obj = new C(); obj.ping(obj) 调用时不会走动态绑定，而是跑回父类 P.ping(P)",
+                "ok": true,
+                "why": "太敏锐了！只要养成每次重写都加 `@Override` 的习惯，编译器当场就会标红提醒你参数签错了。"
+              },
+              {
+                "text": "子类重写的参数类型可以随意改成子类，照样走多态",
+                "ok": false,
+                "why": "Java 重写要求**参数列表严格完全一致**（返回类型可以协变成子类，但参数绝不行）。"
+              }
+            ],
+            "fix": "class C extends P { @Override void ping(P other) { ... } }",
+            "note": "重写必加 `@Override`，确保参数列表与父类一字不差。"
+          }
+        }
+      ],
+      "goldTitle": "安全的多态调度与重写示范",
+      "goldCode": "Animal[] zoo = { new Dog(\"Max\", \"Corgi\"), new Cat(\"Mimi\") };\nfor (Animal a : zoo) {\n  System.out.println(a.speak());\n  if (a instanceof Dog) {\n    ((Dog) a).fetch();\n  }\n}"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 · 期中高频反例追踪：字段 + static + 重写 + 重载四合一",
+      "stem": "下面这段代码把「字段隐藏」「`static` 隐藏」「方法重写」「方法重载」全揉在了一起。请写出最后两行的完整打印输出：",
+      "lang": "java",
+      "code": "class P {\n  int x = 1;\n  static String tag() { return \"P-static\"; }\n  int getX() { return x; }\n  void ping(P other) { System.out.print(\"P(P) \"); }\n}\nclass C extends P {\n  int x = 2;\n  static String tag() { return \"C-static\"; }\n  @Override int getX() { return x; }\n  void ping(C other) { System.out.print(\"C(C) \"); }\n}\n// main 中：\nP obj = new C();\nSystem.out.println(obj.x + \" \" + obj.getX() + \" \" + obj.tag());\nobj.ping(obj);",
+      "answer": [
+        {
+          "b": "第一步 · 逐个拆解第一行三项输出：",
+          "text": "① `obj.x` 是**实例字段**，不走多态直接看左边声明类型 `P` → 读出 **`1`**；\n② `obj.getX()` 是**被重写的普通实例方法**，编译看左 `P` 有它、运行看右堆对象 `C`，`C.getX()` 内部返回的是 `C` 自己的 `x` → 读出 **`2`**；\n③ `obj.tag()` 是 **`static` 方法**，不走多态直接看左边 `P` → 读出 **`P-static`**。"
+        },
+        {
+          "b": "第二步 · 拆解最隐蔽的 `obj.ping(obj)`：",
+          "text": "仔细看参数表：`P` 里的签名是 `ping(P)`，`C` 里的签名是 `ping(C)`——参数类型不同，所以 `C` 并没有重写 `ping(P)`，而是新增了一个重载版本！在编译期，`obj` 的声明类型是 `P`，实参 `obj` 的声明类型也是 `P`，于是编译器绑定到 `P.ping(P)`；运行期 `C` 又没有重写 `ping(P)`，只能老老实实运行父类的版本，打印 **`P(P) `**。"
+        },
+        {
+          "b": "第三步 · 核对最终输出：",
+          "text": "第一行输出 **`1 2 P-static`**，第二行输出 **`P(P) `**。把这四项全部算对，期中考试任何多态追踪题都难不倒你！"
+        }
+      ],
+      "verify": "试着问自己：如果把最后一句改成 `C c = new C(); c.ping(c);` 会打印什么？此时编译期实参类型是 `C`，会精确匹配到重载版本 `C.ping(C)`，打印 `C(C) `。"
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "5 道多态与转型快判小题",
+      "items": [
+        {
+          "q": "`class A { void f() { print(\"A\"); } }`，`class B extends A { @Override void f() { print(\"B\"); } void g() {} }`。执行 `A x = new B(); x.f(); x.g();` 各自结果如何？",
+          "a": "`x.f();` 输出 **`B`**（运行看右）；`x.g();` **编译报错**（编译看左，`A` 里没有 `g()`）。"
+        },
+        {
+          "q": "承上题，执行 `A y = new A(); B z = (B) y;` 是编译报错还是运行期异常？",
+          "a": "**运行期异常 `ClassCastException`**。父转子语法合法能过编译，但运行期堆里真实对象是 `A` 而不是 `B`。"
+        },
+        {
+          "q": "父类 `P` 有 `static void hi() { print(\"P\"); }`，子类 `C` 有 `static void hi() { print(\"C\"); }`。执行 `P p = new C(); p.hi();` 输出什么？",
+          "a": "输出 **`P`**。`static` 方法不参与多态，编译期直接按左边声明类型 `P` 绑定。"
+        },
+        {
+          "q": "若 `Animal a = null;`，执行 `a instanceof Dog` 会返回 `false` 还是抛出 `NullPointerException`？",
+          "a": "安全返回 **`false`**，绝不抛空指针异常。"
+        },
+        {
+          "q": "为什么说多态数组 `Shape[] shapes` 配合循环 `s.area()` 比一长串 `if (s instanceof Circle)` 更符合工程设计？",
+          "a": "以后新增 `Triangle` 或 `Hexagon` 子类时，只要它自己实现 `area()`，原有的汇总循环**一行代码都不用改**（对扩展开放、对修改关闭）。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "items": [
+        "多态十字口诀：**编译看左边，运行看右边**——能否过编译看左侧声明类型，普通实例方法跑哪一版看右侧堆里真实对象。",
+        "两个重要例外：**同名实例字段**与 **`static` 方法**都不参与多态，永远按左边声明类型静态绑定。",
+        "兄弟类互转编译期直接报错；父转子放行但运行期类型不符抛 `ClassCastException`，向下转型前一律先查 `instanceof`。"
+      ]
+    }
+  ]
+}

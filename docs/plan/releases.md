@@ -36,6 +36,22 @@
 | [v0.6.3](#v063) | 2026-12-23 | 柔和出版令牌层根治黑边与 3 处粗野漏网 + 目录悬停零抖动 + 单层纸隙焦点环 + 全站原生 View Transitions 相似度转场与三层防漏动画门禁 |
 | [v0.6.4](#v064) | 2026-12-24 | Apple 级「状态变化」动效语言统一：精简相似度转场去异形拉伸 + 「⋯」工具栏重构为零推挤锚定轻浮菜单 + WAAPI 可打断切换与进度环/复制原地微反馈 |
 | [v0.7.0](#v070) | 2026-12-24 | MATH 206 全学期 29 节（W0–W7）开放叙事精讲全量完工 + 移动端结构图清晰横滑与全屏灯箱 + 全站考前冲刺嵌入主线导航 + 2 列居中公式墙与 MATH 206 两套 18 题真题冲刺卷 |
+| [v0.8.0](#v080) | 2026-12-24 | CS 201 全学期 30 节（W1–W7）单概念开放叙事精讲全量完工 + 双冲刺与 E2E 全面同步 + 全站根治 Java 泛型尖括号 `<T>/<E>/<K, V>` HTML 吞字缺陷 |
+
+## v0.8.0
+
+**2026-12-24** · CS 201 全学期开放叙事收官与全站 Java 泛型转义根治
+
+1. **CS 201 编程与数据结构（Java）全学期 30 节（W1–W7）开放叙事升级完工**：
+   - 将原 `W2–W7` 共 16 节 80–95 分钟大块旧版学案拆细并重写为 **24 节 22–28 分钟单概念开放叙事学案**（`W2` 5 节 `2.1–2.5`、`W3` 4 节 `3.1–3.4`、`W4` 4 节 `4.1–4.4`、`W5` 4 节 `5.1–5.4`、`W6` 4 节 `6.1–6.4`、`W7` 3 节 `7.1–7.3`），连同 `W1`（6 节）全课程共 **30 节**统一采用开放叙事排版、Python→Java 迁移讲解、交互式 `code` / `trace` / `diagram` / `redPen` 批改找错与课后快检。
+   - 完整保留并升级全部核心互动资产：`trace`（`BankAccount`、`Tag/final`、`Polymorphism`、`fact(3)`、`insertAfter`）、`diagram`（`static` 类区、继承与多接口、异常家族树、Collections 全景、BST、AVL 四型旋转、选型决策树）以及所有双语对照代码与手写实战题。
+   - 经 `Gemini Helium (High)` Python 转 Java 学生视角全量审查并清零全部 P0/P1/P2 问题（修正 `w6/6.3` 跨课程引用 `MATH 206 §0.0 → §0.2`、补齐 `topKLargest` 空/非正 `k` 防御、清理 `w2/2.1` 过时提示语、`w3/3.4` 超前引用说明、`w6/6.4` 再平衡表述、`exam-w1w2.json` / `exam-final.json` 节号同步）。
+2. **全站 Java 泛型尖括号 `<T>/<E>/<K, V>` HTML 吞字根因修复**：
+   - 经真机浏览器 QA（Desktop 1280×800 + Mobile 390×844）捕获标题、正文、术语按钮、侧边目录与深搜索引中未转义泛型参数被吞成 HTML 标签的问题。
+   - 在 [render-math.mjs](../../src/core/render-math.mjs) 的 `inline()` 提取代码、KaTeX 与 `<br>` 后对裸 `<`/`>` 统一转义，并升级 `plain()` 与 [build.mjs](../../src/build.mjs) `cleanSnippet()` 仅剥离已知 HTML 标签白名单；同时在 [section-page.mjs](../../src/pages/section-page.mjs)、[course-page.mjs](../../src/pages/course-page.mjs)、[home-page.mjs](../../src/pages/home-page.mjs) 全面转义课程/章节/小节标题与续读书签。
+3. **验证与同步**：
+   - 同步更新 [course.json](../../courses/cs201/course.json)、[exam-w1w2.json](../../courses/cs201/exam-w1w2.json)、[exam-final.json](../../courses/cs201/exam-final.json) 与 [verify-e2e.mjs](../../src/verify-e2e.mjs)（`2.3 → 2.5`、覆盖全部新小节移动端 390px 检查）。
+   - 全站现共 **81 节学案（887 块）· 5 套考前冲刺 · 494 道复盘题 · 160 张记忆卡 · 1543 条深搜索引**，通过构建、`verify-schema`、`verify.py`、`verify-interaction`、`verify-formal` 与真机双端 QA 复验。
 
 ## v0.7.0
 

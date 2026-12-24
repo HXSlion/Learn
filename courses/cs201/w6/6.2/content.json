@@ -1,160 +1,226 @@
 {
   "meta": {
-    "title": "二叉堆（Binary Heap）：上浮下沉、建堆与堆排序",
-    "titleEn": "Binary Heaps, Percolate Up/Down, O(n) Heapify & HeapSort",
-    "minutes": 95,
-    "dek": "对齐 CS 201 Week 6 中段：揭开 PriorityQueue 的底层引擎——完全二叉树如何零指针塞进普通数组（下标算术直达父子！），吃透上浮插入 O(log n)、下沉删顶 O(log n)、惊艳的 Floyd 自底向上 O(n) 建堆，以及原地 O(n log n) 堆排序！"
+    "layout": "open",
+    "title": "二叉搜索树（BST）：查找、插入、三类删除与验证",
+    "titleEn": "Binary Search Trees: Search, Insert, Delete & Validation",
+    "minutes": 28,
+    "drills": 5,
+    "dek": "把二分查找搬进动态树结构：吃透 BST 全局有序不变量、用「n.left = op(n.left, key)」回写消灭父指针烦恼、攻克双孩子节点的中序后继删除法，并看穿只比直接孩子的假验证反例。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "**二叉堆（Binary Heap）**是一棵「**完全二叉树**（按层从左到右无缝填满，因此根本不需要 `Node` 指针，直接压进普通数组！）」+「**堆序性质**（最小堆每个父节点 $\\le$ 它的两个孩子）」——只需**上浮（`siftUp`）**和**下沉（`siftDown`）**两个循环，就能实现 $O(1)$ 取极值、$O(\\log n)$ 插删与 $O(n)$ 原地建堆！"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "1 秒写出完全二叉树在 **0-based 数组**（和 1-based 数组）里由下标 `i` 算出父节点、左孩子、右孩子的精确算术公式",
-        "闭卷从零手写最小堆 `MyMinHeap` 的 **`insert`（尾插 + 上浮 `siftUp`）** 与 **`poll`（尾替顶 + 下沉 `siftDown`）**",
-        "彻底分清「逐个插入建堆 $O(n\\log n)$」与 **「Floyd 自底向上 `siftDown` 建堆 $O(n)$」** 的原理与数学直觉",
-        "完整追踪并写出**原地堆排序（HeapSort）**（用最大堆建堆 → 反复把堆顶换到数组末尾缩堆下沉，时间 $O(n\\log n)$、额外空间 $O(1)$！）"
-      ]
-    },
-    {
-      "type": "why",
-      "label": "为什么二叉堆长得像树，内存里却是一条普通数组？",
-      "title": "完全二叉树没有空洞，靠下标算术省掉 100% 节点指针",
-      "text": "普通 BST 可能左歪右斜充满空洞，没法紧凑放进数组；但二叉堆强制维持**结构性质（Complete Binary Tree）**：除了最底层外全部填满，且最底层从左到右严格紧密排列！\n\n这带来一个超级爽的福利：**从上到下、从左到右按层编号塞进普通数组 `heap[]`，每个节点的父子关系全变成小学乘 2 除 2**：\n- **0-based 数组（Java `PriorityQueue` 与工程主流）**：`left = 2*i + 1`、`right = 2*i + 2`、`parent = (i - 1) / 2`；\n- **1-based 数组（部分教材，空出下标 0）**：`left = 2*i`、`right = 2*i + 1`、`parent = i / 2`。\n\n同时别和 BST 搞混：**堆只要求「父 $\\le$ 子」（最小堆），左右兄弟之间没有任何大小顺序！**",
-      "sub": "记住：最小堆里全局最小值一定在 `heap[0]`，但全局最大值可能躲在**任意一个叶子节点**里！"
-    },
-    {
-      "type": "table",
-      "label": "二叉堆 vs BST 核心区别总对照",
-      "title": "千万别把「堆」和「二叉搜索树」混为一谈！",
-      "head": ["维度", "二叉最小堆（Binary Min-Heap）", "二叉搜索树（BST）"],
-      "rows": [
-        ["有序规则", "**垂直有序**：父 $\\le$ 左子 且 父 $\\le$ 右子（左右无大小要求）", "**水平有序**：左子树全 $<$ 根 $<$ 右子树全"],
-        ["形状约束", "严格**完全二叉树**（高度恒为 $\\lfloor\\log_2 n\\rfloor$，绝不退化！）", "无形状限制（可能退化成 $O(n)$ 斜链表）"],
-        ["物理存储", "**连续数组**（零指针、高缓存命中）", "链式 `Node` 对象（`left / right` 指针）"],
-        ["找最小值 / 删最小值", "**$O(1)$** / **$O(\\log n)$**", "$O(h)$ / $O(h)$"],
-        ["查找任意元素 `contains(x)`", "**$O(n)$**（只能全数组扫，不能二分！）", "$O(h)$（平衡时 $O(\\log n)$）"]
-      ]
-    },
-    {
-      "type": "code",
-      "label": "0-based 数组最小堆 MyMinHeap 核心实现",
-      "title": "上浮 siftUp + 下沉 siftDown 完整手写骨架",
-      "lang": "java",
-      "langLabel": "Java",
-      "highlightLines": [12, 18, 25, 35, 37],
-      "code": "import java.util.*;\n\npublic class MyMinHeap {\n  private int[] heap;\n  private int size;\n\n  public MyMinHeap(int cap) { this.heap = new int[Math.max(4, cap)]; }\n\n  public void offer(int x) {\n    if (size == heap.length) heap = Arrays.copyOf(heap, heap.length * 2);\n    heap[size] = x;           // 1. 先塞进数组最末尾保住完全二叉树形状\n    siftUp(size++);           // 2. 一路和父节点比大小上浮\n  }\n\n  public int poll() {\n    if (size == 0) throw new NoSuchElementException();\n    int min = heap[0];\n    heap[0] = heap[--size];   // 1. 拿最后一个叶子填补堆顶空位！\n    siftDown(0);              // 2. 一路和「更小的孩子」交换下沉\n    return min;\n  }\n\n  private void siftUp(int i) {\n    while (i > 0) {\n      int p = (i - 1) / 2;\n      if (heap[i] >= heap[p]) break; // 满足最小堆序即停\n      swap(i, p);\n      i = p;\n    }\n  }\n\n  private void siftDown(int i) {\n    while (2 * i + 1 < size) {       // 至少有左孩子\n      int left = 2 * i + 1, right = left + 1;\n      int smallest = (right < size && heap[right] < heap[left]) ? right : left;\n      if (heap[i] <= heap[smallest]) break;\n      swap(i, smallest);\n      i = smallest;\n    }\n  }\n  private void swap(int a, int b) { int t = heap[a]; heap[a] = heap[b]; heap[b] = t; }\n}",
-      "note": "下沉 `siftDown` 的生死细节：必须挑**左右两个孩子里更小的那个**（`smallest`）来和自己交换！如果随便换了较大的孩子，换上去后它反而比另一个兄弟大，堆序当场破坏！"
-    },
-    {
-      "type": "example",
-      "label": "例题 1（手画追踪必考）· 最小堆插入上浮与删顶下沉全过程",
-      "stem": "给定一个 0-based 最小堆数组 `[2, 5, 4, 9, 8, 7]`（`size = 6`）。① 执行 `offer(3)`，写出每步交换与最终数组；② 接着对新堆执行一次 `poll()`，写出返回值、每步交换与最终数组。",
-      "answer": [
-        { "b": "① 执行 `offer(3)`（尾插下标 `6` → 上浮）：", "text": "- 放进下标 `6`：`[2, 5, 4, 9, 8, 7, 3]`（`size=7`）；\n- 查父节点 `(6-1)/2 = 2`（值 `4`）：`3 < 4`，交换下标 6 与 2 → `[2, 5, 3, 9, 8, 7, 4]`；\n- 查父节点 `(2-1)/2 = 0`（值 `2`）：`3 >= 2`，满足堆序停止！最终数组：**`[2, 5, 3, 9, 8, 7, 4]`**。" },
-        { "b": "② 执行 `poll()`（弹堆顶 `2` → 末元素 `4` 补位 → 下沉）：", "text": "- 保存最小值 `2`，把末尾 `heap[6] = 4` 搬到 `heap[0]`，`size` 变 `6`：`[4, 5, 3, 9, 8, 7]`；\n- 下标 `0`（值 `4`）的两个孩子是下标 `1`（`5`）和下标 `2`（`3`），**挑更小的孩子 `3`（下标 2）**：`4 > 3`，交换 0 与 2 → `[3, 5, 4, 9, 8, 7]`；\n- 下标 `2`（值 `4`）只有左孩子下标 `5`（`7`）：`4 <= 7`，停止！返回 **`2`**，最终数组 **`[3, 5, 4, 9, 8, 7]`**！" }
-      ],
-      "verify": "逐一核对最终数组 `[3, 5, 4, 9, 8, 7]`：`3 <= 5, 4`、`5 <= 9, 8`、`4 <= 7`，100% 合法最小堆！"
-    },
-    {
-      "type": "example",
-      "label": "例题 2（Floyd 建堆为何是 $O(n)$ 奇迹）· 逐个插入建堆 vs 自底向上建堆",
-      "stem": "给定无序数组 `int[] a = {9, 6, 5, 2, 3, 1, 7}`，要把它原地建成最小堆。① 为什么从最后一个非叶子节点 `i = n/2 - 1` 倒着往 `0` 逐个 `siftDown` 是正确的？请写出数组每步变化；② 直观解释为什么这个 Floyd 建堆法总时间只有 **$O(n)$** 而不是 $O(n\\log n)$！",
-      "answer": [
-        { "b": "① 从最后非叶子 `i = 7/2 - 1 = 2` 倒着 `siftDown` 到 `0`：", "text": "下标 `3, 4, 5, 6` 全是叶子（天生已是单节点合法堆，完全不用动！）。\n- **`i = 2`**（值 `5`，孩子 `1, 7`）：与 `1` 换 → `[9, 6, 1, 2, 3, 5, 7]`；\n- **`i = 1`**（值 `6`，孩子 `2, 3`）：与 `2` 换 → `[9, 2, 1, 6, 3, 5, 7]`；\n- **`i = 0`**（值 `9`，孩子 `2, 1`）：先与 `1`（下标 2）换得 `[1, 2, 9, 6, 3, 5, 7]`，再与下标 5 的 `5` 换 → **`[1, 2, 5, 6, 3, 9, 7]`**！建堆完成！" },
-        { "b": "② 为什么总耗时竟然是线性的 $O(n)$？（用第 0 周的等比求导级数秒证！）", "text": "满树里**一半的节点都在最底层叶子（下沉 0 步）**，四分之一在倒数第二层（最多下沉 1 步），八分之一最多下沉 2 步……总下沉次数：$$\\sum_{k=0}^{h} \\frac{n}{2^{k+1}} \\cdot k = \\frac{n}{2}\\sum_{k=0}^{\\infty} k\\left(\\frac{1}{2}\\right)^k = \\frac{n}{2} \\cdot 2 = \\mathbf{n = O(n)}！$$" },
-        { "b": "对比逐个 `offer` 建堆：", "text": "逐个插入时，海量最底层叶子反而要做最坏 $\\log n$ 步上浮，总时间是 $O(n\\log n)$；Floyd 自底向上反过来让占人口大多数的底层只走 0–1 步，一举降维到 $O(n)$！" }
-      ],
-      "verify": "顺手发现一个梦幻联动：Floyd 建堆 $O(n)$ 的数学证明用到了 `MATH 206 §0.0` 里学的等比求导公式 $\\sum k (1/2)^k = 2$！"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（从零手写实战）· 原地升序堆排序（HeapSort，空间 $O(1)$！）",
-      "stem": "手写静态方法 `public static void heapSort(int[] a)`，将数组 `a` **原地升序**排列（时间严格最坏 $O(n\\log n)$、额外空间 **$O(1)$**）。思考：升序排序应该建**最大堆**还是最小堆？为什么？",
-      "answer": [
-        { "b": "核心答案：原地升序必须建**最大堆（Max-Heap）**！", "text": "① 先用 Floyd 算法 $O(n)$ 把 `a[0..n-1]` 原地建成**最大堆**（此时全局最大值在 `a[0]`）；② 把 `a[0]` 与当前堆尾 `a[end]` 交换（最大值稳稳落位到数组最右边！）；③ 把有效堆边界 `end` 减 1，对新堆顶 `0` 做 `siftDownMax(a, 0, end)` 恢复最大堆！重复 $n-1$ 次，整条数组原地升序！" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic static void heapSort(int[] a) {\n  if (a == null || a.length <= 1) return;\n  int n = a.length;\n  // 阶段 1：Floyd 原地建最大堆 O(n)\n  for (int i = n / 2 - 1; i >= 0; i--) {\n    siftDownMax(a, i, n);\n  }\n  // 阶段 2：反复把堆顶最大值换到末尾并缩堆下沉 O(n log n)\n  for (int end = n - 1; end > 0; end--) {\n    int tmp = a[0]; a[0] = a[end]; a[end] = tmp;\n    siftDownMax(a, 0, end); // 有效堆长度缩为 end！\n  }\n}\n\nprivate static void siftDownMax(int[] a, int i, int heapSize) {\n  while (2 * i + 1 < heapSize) {\n    int left = 2 * i + 1, right = left + 1;\n    int largest = (right < heapSize && a[right] > a[left]) ? right : left;\n    if (a[i] >= a[largest]) break;\n    int tmp = a[i]; a[i] = a[largest]; a[largest] = tmp;\n    i = largest;\n  }\n}\n```" },
-        { "b": "特性速记：", "text": "最坏/平均/最好全 **$O(n\\log n)$**，额外空间 **$O(1)$**（比 MergeSort 省 $O(n)$ 空间、比 QuickSort 无 $O(n^2)$ 最坏风险），但**不稳定（Unstable）**（跨距离交换会打乱相等元素相对顺序）。" }
-      ],
-      "verify": "对比：如果建最小堆做原地堆排序，每次把最小值换到末尾，排出来的是**降序**数组！"
-    },
-    {
-      "type": "pitlist",
-      "label": "Week 6.2 高频失分坑",
-      "title": "二叉堆与堆排序最容易扣分的 4 处细节",
-      "items": [
+      "type": "narrative",
+      "label": "01 · 把二分查找变成能动态插删的树",
+      "title": "左子树「全部」小于根，右子树「全部」大于根",
+      "paragraphs": [
         {
-          "title": "把 0-based 和 1-based 的父子下标公式混用",
-          "text": "0-based：`left=2i+1, right=2i+2, parent=(i-1)/2`，最后非叶 `n/2 - 1`；1-based：`left=2i, right=2i+1, parent=i/2`，最后非叶 `n/2`。动笔前先在草稿纸拿 `i=0` 或 `i=1` 验一下！"
+          "text": "有序数组支持 $O(\\log n)$ 二分查找，但插入一个新数却要 $O(n)$ 搬家；链表插入快，却没法二分查找。**{{bst}}** 把两者的优点撮合在了一起：每个节点都像二分查找的中点一样，把所有小于自己的数全部放进**整棵左子树**，所有大于自己的数全部放进**整棵右子树**。",
+          "glosses": [
+            {
+              "key": "bst",
+              "inline": "二叉搜索树（BST）",
+              "label": "Binary Search Tree：全局有序不变量，中序遍历必升序",
+              "body": "重点盯紧「**全部**」两个字！BST 不仅要求 `left.val < root.val < right.val`，还要求**左子树里每一个后代**都严格小于 `root.val`，**右子树里每一个后代**都严格大于 `root.val`。因此对任意合法 BST 做中序遍历（左→根→右），吐出的序列必定严格递增。"
+            }
+          ]
         },
         {
-          "title": "`siftDown` 时没先检查 `right < size` 就直接读 `heap[right]`",
-          "text": "当某个节点**只有左孩子、没有右孩子**时，直接读 `heap[right]` 会越界（或读到已被逻辑删除的旧脏数据！）！"
+          "text": "查找和插入都非常自然：从根出发比大小，小往左、大往右，每走一步就把剩下的搜索空间砍掉一整支！写递归插入或删除时，Java 里有一个极其优雅的惯用法：**`n.left = insert(n.left, key); return n;`**——让子调用把更新后的子树根直接返给父亲接住。哪怕插进的是空树（改的是 `root`）或者删掉的是根节点本身，都只要在入口写一句 `root = insert(root, key);`，彻底告别繁琐的父指针 `parent`！",
+          "glosses": []
         },
         {
-          "title": "最小堆 `siftDown` 随便挑一个比自己小的孩子交换，而没挑**两者中更小的那个**",
-          "text": "若 `heap[0]=10`，左子 `5`、右子 `3`，如果误和 `5` 交换，新堆顶 `5` 依然大于右子 `3`，立刻破坏堆序！"
-        },
+          "text": "BST 最让人头疼的是 **删除节点（`delete`）**，按待删节点 `n` 有几个孩子分成三种情形：\n1. **叶子节点（0 个孩子）**：直接 `return null;`，父节点一接住就摘掉了。\n2. **只有 1 个孩子**：直接 `return` 那个唯一的孩子（比如 `n.left == null` 就 `return n.right;`），让爷爷直接牵住孙子！\n3. **同时有左右 2 个孩子**：不能直接摘，否则两个孩子没处安放！解法是找一个大小恰好紧挨着 `n` 的替身顶上来——通常选 **右子树里最小的节点（{{succ}}）**，把它的值 `succ.val` 抄进 `n.val`，再递归去右子树把原来的 `succ` 删掉（因为 `succ` 已经是最左边的节点，它**绝不可能再有左孩子**，所以删它一定退化成简单的情形 1 或情形 2！）。",
+          "glosses": [
+            {
+              "key": "succ",
+              "inline": "中序后继（Inorder Successor）",
+              "label": "右子树一路往左走到底，就是紧邻 n 之后的最小值",
+              "body": "同样也可以用「左子树一路往右走到底（中序前驱，左子树最大值）」来顶替；两种方法都能 100% 保持整棵 BST 的中序升序不变量，CS 201 考试通常默认选右子树最小节点（中序后继）。"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
         {
-          "title": "以为在最小堆里查找任意元素 `x` 或找最大元素只需 $O(\\log n)$",
-          "text": "堆没有左右大小序，找任意值或找最大堆的最小值/最小堆的最大值，最坏都必须扫完所有叶子，都是 **$O(n)$**！"
+          "q": "多问一句：那 BST 的查找、插入和删除一定都是 O(log n) 吗？",
+          "a": "**千万别这么答！** 普通 BST 没有任何自动防歪机制，它的全部操作复杂度严格取决于树高 **$O(h)$**。如果有人把已经排好序的数据 `1, 2, 3, ..., n` 依次插进一棵空 BST，所有节点全会往右下挂成一条斜链表，高度变成 $h = n - 1$，查找和插删当场退化成 **$O(n)$**！怎么彻底根治这个问题？就是 §6.4 要学的 **AVL 自平衡树**。"
         }
       ]
     },
     {
+      "type": "diagram",
+      "label": "BST 核心结构与操作示意",
+      "title": "以节点 8 为根的合法 BST：左全 < 8，右全 > 8（点击节点看规则）",
+      "nodes": [
+        {
+          "id": "n8",
+          "title": "根 8",
+          "sub": "左全 < 8 · 右全 > 8",
+          "col": 1,
+          "row": 0,
+          "tone": "accent",
+          "detail": "中序遍历顺序：`1 → 3 → 6 → 8 → 10 → 14`（严格升序）。删除双孩子节点 `8` 时，找它右子树的最小节点 `10`（中序后继）顶替过来，再递归删掉原 `10`。"
+        },
+        {
+          "id": "n3",
+          "title": "左子 3",
+          "sub": "左 1 · 右 6",
+          "col": 0,
+          "row": 1,
+          "tone": "plain",
+          "detail": "以 `3` 为根的子树自身也是合法 BST：不仅 `6 > 3`，而且 `6` 还必须 `< 8`（因为位于祖先 `8` 的左子树）。"
+        },
+        {
+          "id": "n10",
+          "title": "右子 10",
+          "sub": "左空 · 右 14",
+          "col": 2,
+          "row": 1,
+          "tone": "plain",
+          "detail": "`10` 没有左孩子，它正是根 `8` 的**中序后继**（从右子树 `10` 出发一路往左走到底）。"
+        },
+        {
+          "id": "n1",
+          "title": "叶 1 / 叶 6",
+          "sub": "3 的左右叶子",
+          "col": 0,
+          "row": 2,
+          "tone": "plain",
+          "detail": "删除叶子节点只需返回 `null`，让父节点指针断开即可。"
+        },
+        {
+          "id": "n14",
+          "title": "叶 14",
+          "sub": "10 的右孩子",
+          "col": 2,
+          "row": 2,
+          "tone": "warn",
+          "detail": "若按 `1, 3, 6, 8, 10, 14` 升序依次插入空 BST，整棵树会向右拉成一条 6 层斜链表，查找退化为 $O(n)$！"
+        }
+      ],
+      "edges": [
+        { "from": "n8", "to": "n3", "label": "left (<8)" },
+        { "from": "n8", "to": "n10", "label": "right (>8)" },
+        { "from": "n3", "to": "n1", "label": "1 / 6" },
+        { "from": "n10", "to": "n14", "label": "right" }
+      ]
+    },
+    {
+      "type": "code",
+      "label": "IntBST 完整递归骨架（查 / 插 / 删）",
+      "title": "吃透 n.left = op(n.left, key) 回写范式与三类删除",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [12, 18, 26, 31, 32, 33],
+      "code": "public class IntBST {\n  private static class Node {\n    int val; Node left, right;\n    Node(int val) { this.val = val; }\n  }\n  private Node root;\n\n  public boolean contains(int key) { return contains(root, key); }\n  private boolean contains(Node n, int key) {\n    if (n == null) return false;\n    if (key == n.val) return true;\n    return (key < n.val) ? contains(n.left, key) : contains(n.right, key);\n  }\n\n  public void insert(int key) { root = insert(root, key); }\n  private Node insert(Node n, int key) {\n    if (n == null) return new Node(key);\n    if (key < n.val) n.left = insert(n.left, key);\n    else if (key > n.val) n.right = insert(n.right, key);\n    return n; // 重复 key 忽略，返回原节点维持链接\n  }\n\n  public void delete(int key) { root = delete(root, key); }\n  private Node delete(Node n, int key) {\n    if (n == null) return null;\n    if (key < n.val) n.left = delete(n.left, key);\n    else if (key > n.val) n.right = delete(n.right, key);\n    else {\n      if (n.left == null) return n.right;  // 情形 1 & 2：叶子或仅右子\n      if (n.right == null) return n.left;  // 情形 2：仅左子\n      Node succ = minNode(n.right);        // 情形 3：双子 → 右子树最小后继\n      n.val = succ.val;\n      n.right = delete(n.right, succ.val); // 删原后继（它必无左孩子！）\n    }\n    return n;\n  }\n  private Node minNode(Node n) { while (n.left != null) n = n.left; return n; }\n}",
+      "note": "注意第 29–30 行巧妙合二为一：如果是叶子（`left == null && right == null`），第 29 行直接返回 `n.right` 也就是 `null`！"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 · 手工构造 BST 并执行双孩子删除 30 与叶子删除 20",
+      "stem": "向空 BST 依次插入 `50, 30, 70, 20, 40, 60, 80, 35`。接着依次删除 `30`（用中序后继替换）和 `20`，写出删完后 `50` 的左子树结构及整棵树的中序遍历。",
+      "answer": [
+        {
+          "b": "第一步 · 构造初始 BST：",
+          "text": "根 `50`；左子树：`30`（左 `20`，右 `40`，`40` 左子是 `35`）；右子树：`70`（左 `60`，右 `80`）。此时中序为 `20, 30, 35, 40, 50, 60, 70, 80`。"
+        },
+        {
+          "b": "第二步 · 删除双孩子节点 `30`（情形 3）：",
+          "text": "`30` 同时有左子 `20` 和右子 `40`。从 `40` 出发一路往左找最小后继，得到 **`35`**！把 `35` 抄进原 `30` 节点的值，再递归删掉原来 `40` 下面的叶子 `35`。此时 `50.left` 是 `35`（`35.left = 20`, `35.right = 40`）。"
+        },
+        {
+          "b": "第三步 · 删除叶子节点 `20` 并核验中序：",
+          "text": "直接把 `35.left` 置 `null`。最终 `50` 的左子树仅剩 `35`（左空、右 `40`）；整棵树中序变为 **`35, 40, 50, 60, 70, 80`**，依然严格递增！"
+        }
+      ],
+      "verify": "考场检查双孩子删除结果最快的方法：顺手写一遍中序遍历，看是不是「原有序序列里恰好少了被删的那个数」！"
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "BSTBugs.java",
+      "docMeta": "CS 201 · BST 验证与递归插入 2 处最经典陷阱",
+      "lines": [
+        {
+          "no": 1,
+          "code": "public static boolean badIsBST(Node n) {\n  if (n == null) return true;\n  if (n.left != null && n.left.val >= n.val) return false;\n  if (n.right != null && n.right.val <= n.val) return false;\n  return badIsBST(n.left) && badIsBST(n.right);\n}",
+          "bug": {
+            "prompt": "这段验证 BST 的代码只检查了直接左右孩子，哪个 4 节点反例能让它误返回 true？",
+            "opts": [
+              {
+                "text": "根 10、左子 5、5 的右子 12！虽然 12 > 5 局部合法，但 12 在 10 的左子树却大于 10；须往下传 (min, max) 区间边界",
+                "ok": true,
+                "why": "一击命中！正确写法是 `validate(n.left, min, n.val) && validate(n.right, n.val, max)`（用 `Integer` 传 `null` 表示无界），或者检查中序遍历是否严格递增。"
+              },
+              {
+                "text": "把 >= 和 <= 改成 > 和 < 就完全正确了",
+                "ok": false,
+                "why": "无论怎么改直接父子不等号，只要不把祖先传下来的全局 `(min, max)` 边界继续往下传递，都会漏掉孙子节点越界！"
+              }
+            ],
+            "fix": "private static boolean validate(Node n, Integer min, Integer max) {\n  if (n == null) return true;\n  if ((min != null && n.val <= min) || (max != null && n.val >= max)) return false;\n  return validate(n.left, min, n.val) && validate(n.right, n.val, max);\n}",
+            "note": "验证 BST 必须传递全局开区间 `(min, max)` 或核验中序严格递增。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "private void badInsert(Node n, int key) {\n  if (n == null) { n = new Node(key); return; }\n  if (key < n.val) badInsert(n.left, key);\n  else if (key > n.val) badInsert(n.right, key);\n}",
+          "bug": {
+            "prompt": "调用完 badInsert(root, 42) 后，树里居然一点变化都没有，为什么？",
+            "opts": [
+              {
+                "text": "Java 按值传递引用！n = new Node(key) 只改了局部栈帧里的形参副本，必须返回新 Node 并由父节点写 n.left = insert(...)",
+                "ok": true,
+                "why": "又和第 1 周「按值传递」完美呼应！把返回类型改成 `Node` 并接回 `n.left` / `n.right` / `root` 才能真正挂上新节点。"
+              },
+              {
+                "text": "因为应该把 key < n.val 改成 key <= n.val",
+                "ok": false,
+                "why": "标准 BST 不插重复键，真正导致新节点悬空丢失的是没有 `return` 并回写给父引用！"
+              }
+            ],
+            "fix": "private Node insert(Node n, int key) {\n  if (n == null) return new Node(key);\n  if (key < n.val) n.left = insert(n.left, key);\n  else if (key > n.val) n.right = insert(n.right, key);\n  return n;\n}",
+            "note": "BST 递归插删务必使用 `n.left = op(n.left, key);` 回写模式。"
+          }
+        }
+      ],
+      "goldTitle": "携带 (min, max) 边界的正确 isValidBST",
+      "goldCode": "public static boolean isValidBST(Node root) {\n  return validate(root, null, null);\n}\nprivate static boolean validate(Node n, Integer min, Integer max) {\n  if (n == null) return true;\n  if (min != null && n.val <= min) return false;\n  if (max != null && n.val >= max) return false;\n  return validate(n.left, min, n.val)\n      && validate(n.right, n.val, max);\n}"
+    },
+    {
       "type": "drill",
-      "label": "本节闭卷自测（8 题）",
-      "title": "检验堆下标公式、上浮下沉、建堆复杂度与堆排序",
+      "label": "课后快检",
+      "title": "5 道 BST 核心必考小题",
       "items": [
         {
-          "q": "在 **0-based** 二叉堆数组中，下标 `i = 4` 的父节点、左孩子和右孩子下标分别是多少？",
-          "a": "父节点 `(4-1)/2 = ` **`1`**；左孩子 `2*4+1 = ` **`9`**；右孩子 `2*4+2 = ` **`10`**。"
+          "q": "对一棵合法 BST 做哪一种遍历，吐出的序列必定是严格从小到大排好序的？",
+          "a": "**中序遍历（Inorder：左 → 根 → 右）**。"
         },
         {
-          "q": "判断数组 `[1, 4, 2, 8, 5, 7, 3]`（0-based）是否为合法最小堆？如果不是，哪里违背了堆序？",
-          "a": "**合法！** 检查全部非叶：`1 <= 4, 2`、`4 <= 8, 5`、`2 <= 7, 3`（注意右孩子 `3` 比左子树 `4` 小完全合法，堆不比较跨子树大小！）。"
+          "q": "把已排好序的 `{1, 2, 3, ..., n}` 依次插进一棵空 BST，树高是多少？查找 `n` 是什么时间复杂度？",
+          "a": "退化成向右倾斜的单链表，高度 $h = n - 1$，查找时间退化为 **$O(n)$**。"
         },
         {
-          "q": "在一个含 $n$ 个元素的最小堆中，全局**最大**元素一定位于数组的哪一半下标范围（0-based）？找它需要什么时间复杂度？",
-          "a": "一定位于叶子节点区间 **`[n/2 .. n-1]`** 内；因叶子间无序，必须扫描这 $n/2$ 个叶子，时间复杂度 **$O(n)$**。"
+          "q": "删除 BST 中同时有左右孩子的节点 `n` 时，可以用哪两个节点来顶替 `n` 的值？为什么它们很好删？",
+          "a": "**右子树最小节点（中序后继）**或**左子树最大节点（中序前驱）**；它们最多只剩 1 个孩子，删除时退化为叶子或单孩子情形。"
         },
         {
-          "q": "为什么删堆顶 `poll()` 不能直接把 `heap[0]` 删除然后把后面全部左移 1 格？",
-          "a": "整体左移既耗时 $O(n)$，又会彻底打乱完全二叉树的父子下标对应关系！正确做法是拿末叶子 `heap[--size]` 填补 `heap[0]` 再 $O(\\log n)$ 下沉。"
+          "q": "如何在 BST 里以 $O(h)$ 时间找到最大值节点？",
+          "a": "从根出发一路走右孩子：`while (cur.right != null) cur = cur.right;`，最右下角节点就是最大值。"
         },
         {
-          "q": "比较「逐个调用 `offer` 建堆」与「Floyd 自底向上 `siftDown` 建堆」的最坏时间复杂度。",
-          "a": "逐个插入建堆为 **$O(n\\log n)$**；Floyd 自底向上建堆严格为 **$O(n)$**。"
-        },
-        {
-          "q": "若要用原地堆排序把数组排成**升序**，阶段 1 应该把数组建成最大堆还是最小堆？",
-          "a": "**最大堆**！每轮把最大堆顶交换到数组末尾固定下来，最终整条数组原地升序。"
-        },
-        {
-          "q": "对数组 `[3, 9, 2, 1, 4]`（`n = 5`）运行 Floyd 原地建**最大堆**，最后一个非叶子节点下标是几？建完后的数组是什么？",
-          "a": "最后非叶 `5/2 - 1 = 1`（值 `9`，大于孩子 `1, 4` 不动）→ `i = 0`（值 `3`，换大孩子 `9` 再换大孩子 `4`），建完得 **`[9, 4, 2, 1, 3]`**。"
-        },
-        {
-          "q": "堆排序（HeapSort）是**稳定排序（Stable Sort）**吗？它的额外空间复杂度是多少？",
-          "a": "**不稳定**（远距离交换堆顶与堆尾会打乱相等元素原顺序）；原地排序额外空间复杂度严格 **$O(1)$**。"
+          "q": "给 `isValidBST` 传 `Integer.MIN_VALUE` 和 `Integer.MAX_VALUE` 当初始上下界，什么时候会误判？怎么避免？",
+          "a": "当树节点自身的值恰好等于 `Integer.MIN_VALUE` 或 `MAX_VALUE` 时，`<= min` 或 `>= max` 会误判返 `false`！改用 `Integer` 包装类传 **`null` 表示无界**（或用 `Long.MIN_VALUE / MAX_VALUE`）。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走 Week 6.2 五条二叉堆铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "二叉堆 = 完全二叉树（零指针压入数组）+ 垂直堆序（父 $\\le$ 子，左右兄弟无序）。",
-        "0-based 下标必背：`parent=(i-1)/2`、`left=2i+1`、`right=2i+2`，最后非叶 `n/2 - 1`。",
-        "`offer` 尾插 + 上浮 $O(\\log n)$；`poll` 末叶补顶 + 与**更小孩子**下沉 $O(\\log n)$（必查 `right < size`！）。",
-        "Floyd 自底向上 `siftDown` 建堆时间严格为 **$O(n)$**（大多数底层节点只下沉 0–1 步）。",
-        "原地升序堆排序先建**最大堆**，反复首尾交换缩堆下沉，最坏 $O(n\\log n)$、空间 $O(1)$、不稳定。"
+        "BST 守住全局不变量（左子树全部 `< 根 <` 右子树全部），中序遍历必严格升序；验证合法须传 `(min, max)` 边界。",
+        "递归插删统一写 `n.left = op(n.left, key); return n;` 回写范式，双孩子删除用右子树最小后继顶替。",
+        "普通 BST 所有操作均为 $O(h)$：平衡时 $O(\\log n)$，有序输入会退化为 $O(n)$ 斜树（§6.4 用 AVL 彻底根治）。"
       ]
     }
   ]

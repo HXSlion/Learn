@@ -166,7 +166,7 @@ const cleanSnippet = (s, max = 96) =>
     .replace(/\$\$[\s\S]*?\$\$/g, " ")
     .replace(/\$([^$]+)\$/g, "$1")
     .replace(/\*\*(.+?)\*\*/g, "$1")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<\/?(?:br|b|i|em|strong|span|code|pre|div|p|ul|ol|li|a|mark|small|sub|sup|svg|path|circle|rect|text|g|defs|marker|line|polyline|polygon)\b[^>]*>/gi, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max);

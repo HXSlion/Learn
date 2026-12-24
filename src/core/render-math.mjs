@@ -46,7 +46,15 @@ export function createMathRenderer() {
       blocks.push(`<span class="fxblock">${K(String(tex).trim(), false)}</span>`);
       return `\u0000B${blocks.length - 1}\u0000`;
     });
-    out = out.replace(/\$([^$]+)\$/g, (_, tex) => K(String(tex).trim(), false));
+    out = out.replace(/\$([^$]+)\$/g, (_, tex) => {
+      blocks.push(K(String(tex).trim(), false));
+      return `\u0000B${blocks.length - 1}\u0000`;
+    });
+    out = out.replace(/<br\s*\/?>/gi, (m) => {
+      blocks.push(m);
+      return `\u0000B${blocks.length - 1}\u0000`;
+    });
+    out = out.replace(/</g, "&lt;").replace(/>/g, "&gt;");
     out = out.replace(/\u0000B(\d+)\u0000/g, (_, i) => blocks[Number(i)]);
     return out;
   };
@@ -105,7 +113,7 @@ export function createMathRenderer() {
     String(s || "")
       .replace(/\*\*(.+?)\*\*/g, "$1")
       .replace(/<br\s*\/?>/gi, " ")
-      .replace(/<[^>]+>/g, "");
+      .replace(/<\/?(?:br|b|i|em|strong|span|code|pre|div|p|ul|ol|li|a|mark|small|sub|sup|svg|path|circle|rect|text|g|defs|marker|line|polyline|polygon)\b[^>]*>/gi, "");
 
   function blockText(b) {
     switch (b.type) {

@@ -549,7 +549,7 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, csTraceCodeOk, "CS 201 §2.1 代码双语切换、单步内存盲推或代码例题异常");
 
-    await page.goto(`${baseUrl}/courses/cs201/w2/2.3/index.html`, { waitUntil: "load" });
+    await page.goto(`${baseUrl}/courses/cs201/w2/2.5/index.html`, { waitUntil: "load" });
     const csDiagOk = await page.evaluate(() => {
       const node = document.querySelector('[data-dg-node="dog"]');
       if (!node) return false;
@@ -559,7 +559,7 @@ async function runEngineSuite(engineName) {
       const noSquareOutline = getComputedStyle(node).outlineStyle === "none";
       return hasRoundRing && noSquareOutline && node.classList.contains("is-on") && !!document.querySelector("[data-dg-fold].smooth-fold.is-open");
     });
-    check(engineName, csDiagOk, "CS 201 §2.3 声明式结构关系图圆角聚焦环或折展异常");
+    check(engineName, csDiagOk, "CS 201 §2.5 声明式结构关系图圆角聚焦环或折展异常");
 
     await page.goto(`${baseUrl}/courses/cs201/exam-w1w2.html`, { waitUntil: "load" });
     const csExamOk = await page.evaluate(() => {
@@ -853,12 +853,27 @@ async function runEngineSuite(engineName) {
       "/courses/cs201/w2/2.1/index.html",
       "/courses/cs201/w2/2.2/index.html",
       "/courses/cs201/w2/2.3/index.html",
+      "/courses/cs201/w2/2.4/index.html",
+      "/courses/cs201/w2/2.5/index.html",
       "/courses/cs201/w3/3.1/index.html",
+      "/courses/cs201/w3/3.2/index.html",
+      "/courses/cs201/w3/3.3/index.html",
+      "/courses/cs201/w3/3.4/index.html",
       "/courses/cs201/w4/4.1/index.html",
+      "/courses/cs201/w4/4.2/index.html",
+      "/courses/cs201/w4/4.3/index.html",
+      "/courses/cs201/w4/4.4/index.html",
       "/courses/cs201/w5/5.1/index.html",
+      "/courses/cs201/w5/5.2/index.html",
+      "/courses/cs201/w5/5.3/index.html",
+      "/courses/cs201/w5/5.4/index.html",
       "/courses/cs201/w6/6.1/index.html",
+      "/courses/cs201/w6/6.2/index.html",
       "/courses/cs201/w6/6.3/index.html",
+      "/courses/cs201/w6/6.4/index.html",
       "/courses/cs201/w7/7.1/index.html",
+      "/courses/cs201/w7/7.2/index.html",
+      "/courses/cs201/w7/7.3/index.html",
       "/courses/cs201/exam-w1w2.html",
       "/courses/cs201/exam-final.html",
       "/courses/math206/index.html",

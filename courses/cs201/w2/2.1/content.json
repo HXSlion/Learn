@@ -1,331 +1,339 @@
 {
   "meta": {
-    "title": "面向对象设计（OOD）、类封装、构造器与 static 机制",
-    "titleEn": "OOD, Classes, Constructors, Encapsulation & static",
-    "minutes": 95,
-    "dek": "把 Syllabus 第 2 周的「面向对象设计（OOD）」落到实处：需求名词/动词拆类、类不变量与封装防线、构造器委托与 static 共享区、防御性拷贝，以及 5 道阶梯例题（含 2 道从零手写完整类与组合系统）。"
+    "layout": "open",
+    "title": "类、构造器、this 与封装防线",
+    "titleEn": "OOD, Classes, Constructors, this & Encapsulation",
+    "minutes": 26,
+    "drills": 4,
+    "dek": "从 Python 的「口头约定私有」跨进 Java 的编译器级封装：把 OOD 拆类方法、构造器三条规矩、this 防遮蔽，以及数组 getter 的防御性拷贝一次讲透。"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "`class` 是图纸，`new` 出来住在堆里的是一个个真实对象；`private` 把状态与不变量锁进内部防乱改，`static` 挂在图纸本身上全类共享，而「一个类包含另一个类」就是最稳健的组合关系（`has-a`）。"
-    },
-    {
-      "type": "goals",
-      "label": "本节学完你能独立做到",
-      "items": [
-        "拿到一段英文需求规格，按「名词抽类/字段、动词抽方法、约束写校验」独立完成 **OOD 类设计**",
-        "零失误写出构造器、构造器委托 `this(...)`、`private` 封装、`static` 成员与 `@Override toString()`",
-        "一眼识别「直接返回 `private` 数组引用的封装漏洞」，并用防御性拷贝堵死",
-        "能从零手写单个封装类（`BankAccount`）与组合类（`CourseRoster` 管理 `Student[]`）"
+      "type": "narrative",
+      "label": "01 · 从散装脚本到面向对象图纸",
+      "title": "为什么 Java 要把数据和方法关进 class，还要加上 private？",
+      "paragraphs": [
+        {
+          "text": "第 1 周我们都在 `Main` 里写 `static` 函数和数组。但想象一下，现在你要帮学校写一个教务选课系统，里面有 2000 名学生、100 门课程、上万条成绩记录。如果还像写小脚本那样把所有人的名字、学号、成绩全拆成零散的平行数组 `names[]`、`ids[]`、`scores[]`，只要某次删错一个下标，张三的学号就悄悄安到了李四头上。",
+          "glosses": []
+        },
+        {
+          "text": "面向对象设计（**Object-Oriented Design, OOD**）给出的解法非常符合直觉：**现实世界里什么东西天然是一体的，代码里就把它们打包成一张图纸**。在 Java 里，这张图纸叫 {{cls}}，而每次执行 `new BankAccount(...)` 在堆内存里造出来的真实个体，叫做 **对象（Object / Instance）**。",
+          "glosses": [
+            {
+              "key": "cls",
+              "inline": "类图纸（Class）",
+              "label": "Class（图纸）vs Object（堆里的真房子）",
+              "body": "`class BankAccount` 本身并不是某个具体账户，它只规定了「每个银行账户都应该有户主 `owner` 和余额 `balance` 两块数据，以及存钱 `deposit`、取钱 `withdraw` 这些动作」。只有写下 `new BankAccount(\"Ada\", 100)` 时，JVM 才按图纸在堆（Heap）里真正开辟一块内存，造出一个活生生的账户对象。"
+            }
+          ]
+        },
+        {
+          "text": "在 Python 里，大家通常给不想被外部乱改的属性加个下划线 `_balance`，靠程序员自觉遵守「君子协定」。但在多人合作的大项目里，只要有一处代码手滑写了 `account.balance = -500`，整个系统关于「余额不能为负」的 {{invariant}} 就会瞬间崩塌。Java 干脆让编译器当保安：把所有状态字段标上 `private`，外面的代码连碰都碰不到，想改数据必须走你公开的 `public` 方法，在门口接受合法性检查。",
+          "glosses": [
+            {
+              "key": "invariant",
+              "inline": "类不变量（Class Invariant）",
+              "label": "Class Invariant：对象一生中必须始终成立的合法条件",
+              "body": "比如银行账户的 `balance >= 0`、学生成绩 `0 <= score <= 100`、动态数组的 `0 <= size <= capacity`。只要我们在**构造器（出生安检）**和**所有修改方法（日常安检）**两道关口把不变量守住，对象就绝不会悄悄腐烂成非法状态。"
+            }
+          ]
+        },
+        {
+          "text": "拿到一段英文作业需求（比如 Homework 或 Final Project 规格书），不要上来就硬敲代码，先用 **OOD 三步法** 把草图理顺：\n1. **圈名词 → 定类与 `private` 字段**：需求里的核心实体变成类（如 `BankAccount`、`Student`），实体拥有的属性变成 `private` 字段（`owner`, `balance`）。\n2. **圈动词 → 定 `public` 方法**：外部需要触发的动作变成公开方法（`deposit`, `withdraw`, `transferTo`）。\n3. **找约束 → 写进构造器与修改方法**：把「余额非负」「户主不能为 `null`」这些约束写成门口的 `if` 校验。",
+          "glosses": []
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：如果两个对象属于同一个类（比如账户 a1 给账户 a2 转账），a1 的方法里能直接读写 a2 的 private 字段吗？",
+          "a": "**可以！**这是很多初学者会误解的一点：Java 的 `private` 是**以「类（Class）」为边界**，而不是以「单个对象」为边界。既然你已经在 `BankAccount.java` 内部写代码，编译器认为你完全熟悉 `BankAccount` 的内部不变量，所以 `transferTo(BankAccount target, double amt)` 内部可以直接写 `target.balance += amt;`。但换到别的类（比如 `Main.java`）里，读写任何 `BankAccount` 的 `balance` 都会立刻编译报错。"
+        }
       ]
     },
     {
-      "type": "why",
-      "label": "为什么 Java 强调 OOD、封装与不变量",
-      "title": "先锁死对象的合法状态，后面写链表和树时指针才不会悄悄腐烂",
-      "text": "在 Python 里我们常靠下划线 `_balance` 口头约定“别直接改”；在多人工程或复杂数据结构里，只要外部代码能随手把 `account.balance = -500` 或 `list.size = -3`，整个系统的不变量（Class Invariant）瞬间崩溃。\n\nJava 用编译器把不变量焊死：**所有状态字段一律 `private`**，所有构造器和修改方法（Mutator）都是海关安检口——凡是越界、非法或破坏一致性的写入，在门口直接拦截或钳制。",
-      "sub": "同时分清「每个对象独有的实例字段」与「全类共享的 `static` 字段」，以及「同类不同实例之间可以互访 `private`」。"
-    },
-    {
-      "type": "steps",
-      "label": "OOD 面向对象设计四步法",
-      "title": "Homework / Final Project 拿到需求先做这 4 步再敲代码",
-      "steps": [
-        { "b": "1. 圈名词 → 定类与字段：", "text": "需求中的核心实体成为类（如 `Student`、`CourseRoster`），它们的属性成为 `private` 字段（`name`, `score`, `students[]`）。" },
-        { "b": "2. 圈动词 → 定公开方法：", "text": "外部需要触发的行为成为 `public` 方法（`deposit`, `withdraw`, `addStudent`, `averageScore`）。" },
-        { "b": "3. 定不变量（Invariant）→ 写进构造器与 setter：", "text": "例如「余额永不为负」「成绩必在 `[0, 100]`」「`size` 永不超过 `capacity`」，在每个写入入口强制守住。" },
-        { "b": "4. 判关系 → 优先组合（`has-a`）：", "text": "一个类内部持有另一个类的对象或数组（如 `CourseRoster` 持有 `Student[]`），就是组合。不要为了复用代码盲目乱用继承！" }
+      "type": "narrative",
+      "label": "02 · 构造器与 this 关键字",
+      "title": "对象诞生时的安检口：构造器规矩与 this 的两种用法",
+      "paragraphs": [
+        {
+          "text": "当你写下 `new BankAccount(\"Ada\", 100)` 时，JVM 做的第一件事是在堆里划出一块空房间，第二件事就是立刻调用与类名完全同名的 **构造器（Constructor）**（对应 Python 的 `__init__`），给房间里的字段赋上合法的初始值。",
+          "glosses": []
+        },
+        {
+          "text": "Java 构造器有三条初学者极易踩中的规矩，提前看清能少走很多弯路：\n1. **绝不能写返回类型，连 `void` 都不能写**：如果你手滑写成 `public void BankAccount(...)`，编译器不会报错，而是默默把它当成一个碰巧和类名同名的普通方法！等到你写 `new BankAccount(...)` 时才突然翻车。\n2. **写了任意带参构造器，免费赠送的无参构造器就会立刻消失**：如果你一个构造器都不写，Java 会贴心送你一个空的 `public BankAccount() {}`；但只要你亲手写了哪怕一个带参构造器，编译器就认为「你决定自己接管出生安检了」，不再白送无参版本。此时如果还想支持 `new BankAccount()`，必须自己显式补写一个。\n3. **同名参数必须用 `this.字段` 区分，构造器互相调用用 `this(...)` 且必须在第一行**：当参数名和字段名都叫 `owner` 时，裸写 `owner` 会被参数遮蔽（Shadowing），`owner = owner;` 等于参数自己给自己赋值，堆里的字段纹丝不动；写 `this.owner = owner;` 才是把参数存进当前对象的字段里。",
+          "glosses": []
+        },
+        {
+          "text": "下面是一份标准的 Java 类模板，点开右上角「Python 对照」可以看到它和 Python `class` 的逐行对应关系（下一节 §2.2 我们再往里面加上全类共享的 `static` 计数器）：",
+          "glosses": []
+        }
       ]
     },
     {
       "type": "code",
       "label": "标准 Java 类模板 · 双语对照",
-      "title": "封装字段、双构造器委托、this、static 计数器与 toString()",
+      "title": "封装字段、双构造器委托、this 与 toString()",
       "lang": "java",
       "langLabel": "Java",
-      "highlightLines": [2, 4, 6, 12, 16, 23],
-      "code": "public class BankAccount {\n  private String owner;            // 实例字段：每个对象独有一份\n  private double balance;\n  private static int count = 0;    // static 字段：全类共享一份\n\n  public BankAccount(String owner, double balance) {\n    this.owner = (owner == null) ? \"Anonymous\" : owner;\n    this.balance = Math.max(0.0, balance); // 守住余额 >= 0 不变量\n    count++;\n  }\n  public BankAccount(String owner) {\n    this(owner, 0.0);              // 构造器委托：必须是第一行！\n  }\n\n  public double getBalance() { return balance; }\n  public static int getCount() { return count; }\n\n  public boolean withdraw(double amt) {\n    if (amt <= 0 || amt > balance) return false;\n    balance -= amt;\n    return true;\n  }\n  @Override\n  public String toString() {\n    return owner + \": $\" + balance;\n  }\n}",
+      "highlightLines": [2, 5, 6, 11, 21],
+      "code": "public class BankAccount {\n  private String owner;            // 每个对象独有一份\n  private double balance;\n\n  public BankAccount(String owner, double balance) {\n    this.owner = (owner == null) ? \"Anonymous\" : owner;\n    this.balance = Math.max(0.0, balance); // 守住余额 >= 0\n  }\n\n  public BankAccount(String owner) {\n    this(owner, 0.0);              // 委托给上面的构造器（必须在首行）\n  }\n\n  public double getBalance() { return balance; }\n\n  public boolean withdraw(double amt) {\n    if (amt <= 0 || amt > balance) return false;\n    balance -= amt;\n    return true;\n  }\n\n  @Override\n  public String toString() {\n    return owner + \": $\" + balance;\n  }\n}",
       "compare": {
         "lang": "python",
         "label": "Python 对照",
-        "code": "class BankAccount:\n    count = 0\n\n    def __init__(self, owner, balance=0.0):\n        self._owner = owner or \"Anonymous\"\n        self._balance = max(0.0, balance)\n        BankAccount.count += 1\n\n    @classmethod\n    def get_count(cls):\n        return cls.count\n\n    def __str__(self):\n        return f\"{self._owner}: ${self._balance}\""
+        "code": "class BankAccount:\n    def __init__(self, owner, balance=0.0):\n        self._owner = owner or \"Anonymous\"\n        self._balance = max(0.0, balance)\n\n    def get_balance(self):\n        return self._balance\n\n    def withdraw(self, amt):\n        if amt <= 0 or amt > self._balance:\n            return False\n        self._balance -= amt\n        return True\n\n    def __str__(self):\n        return f\"{self._owner}: ${self._balance}\""
       },
-      "note": "构造器 3 条铁律：① 同类名；② **绝无返回类型**（写 `void` 会变成普通方法）；③ 委托 `this(...)` 必须在构造器首行。注：所有 Java 类默认继承 `Object`，`@Override` 表示覆写默认的 `toString()` 打印格式（§2.2 详讲继承）。"
-    },
-    {
-      "type": "example",
-      "label": "例题 1（Debug 排雷）· 构造器、this 遮蔽与默认无参消失",
-      "stem": "下面 `Rect` 类与调用处藏着 **3 处经典构造器 Bug**，逐个揪出编译报错位置和逻辑错误原因：",
-      "lang": "java",
-      "code": "public class Rect {\n  private int w;\n  private int h;\n  public void Rect(int w, int h) { // 行 A\n    w = w;                         // 行 B\n    this.h = h;\n  }\n  public int area() { return w * h; }\n}\n// 调用处：\nRect r1 = new Rect(3, 4);          // 行 C\nRect r2 = new Rect();              // 行 D（假设已修好行 A）",
-      "answer": [
-        { "b": "逐行拆雷：", "text": "**Bug 1（行 A）**：多写了 `void`，`Rect(int, int)` 变成普通方法而非构造器，导致行 C `new Rect(3, 4)` 直接编译报错！**Bug 2（行 B）**：去掉 `void` 后，`w = w;` 是形参自己赋给自己，实例字段 `this.w` 保持默认值 `0`，`area()` 永远算成 `0`！" },
-        { "b": "Bug 3（行 D 的连锁反应）：", "text": "一旦修好带参构造器 `public Rect(int w, int h)`，编译器就**不再赠送默认无参构造器**，因此行 D `new Rect()` 会立刻编译报错！" },
-        { "b": "完整修法：", "text": "去掉 `void`，写 `this.w = w;`，并显式补一个无参构造器 `public Rect() { this(1, 1); }`。" }
-      ],
-      "verify": "写完任何构造器立刻双检：① 有无手滑加 `void`？② 同名参数左边有无 `this.`？"
-    },
-    {
-      "type": "diagram",
-      "label": "内存归属图",
-      "title": "类的 static 共享区 vs 堆上的多个独立对象（点击节点）",
-      "nodes": [
-        {
-          "id": "cls",
-          "title": "BankAccount 类区",
-          "sub": "static int count = 2",
-          "col": 1,
-          "row": 0,
-          "tone": "accent",
-          "detail": "类加载时即存在，全程序唯一一份。无需 `new` 即可调 `BankAccount.getCount()`；**静态方法没有 `this`，绝不能直接访问实例字段 `balance`**！"
-        },
-        {
-          "id": "a1",
-          "title": "对象 #01 (a1)",
-          "sub": "owner=\"Ada\", balance=100",
-          "col": 0,
-          "row": 1,
-          "tone": "plain",
-          "detail": "每次 `new` 在堆上开辟独立空间，修改 `a1` 的 `balance` 完全不影响 `a2`。"
-        },
-        {
-          "id": "a2",
-          "title": "对象 #02 (a2)",
-          "sub": "owner=\"Bob\", balance=50",
-          "col": 2,
-          "row": 1,
-          "tone": "plain",
-          "detail": "调用 `a2.getBalance()` 时，JVM 把 `a2` 地址隐式传入 `this`，因此读的是 `#02` 的字段。"
-        }
-      ],
-      "edges": [
-        { "from": "a1", "to": "cls", "label": "共享 static", "style": "dashed" },
-        { "from": "a2", "to": "cls", "label": "共享 static", "style": "dashed" }
-      ]
+      "note": "不写 `toString()` 时，直接打印对象只会输出类似 `BankAccount@3feba861` 的默认类名加十六进制地址码；重写 `@Override public String toString()`（对应 Python 的 `__str__`）后，`System.out.println(a1)` 就会自动按人类可读格式输出。"
     },
     {
       "type": "trace",
       "label": "单步内存推演",
-      "title": "双对象创建：实例字段各自独立 vs static 字段全局累加",
+      "title": "两个 BankAccount 对象在 Stack 与 Heap 里各自独立",
       "lang": "java",
-      "code": "BankAccount a1 = new BankAccount(\"Ada\", 100);\nBankAccount a2 = new BankAccount(\"Bob\", 50);\na1.withdraw(30);\nSystem.out.println(a1.getBalance());\nSystem.out.println(BankAccount.getCount());",
+      "code": "BankAccount a1 = new BankAccount(\"Ada\", 100);\nBankAccount a2 = new BankAccount(\"Bob\");\na1.withdraw(30);\nSystem.out.println(a1);\nSystem.out.println(a2.getBalance());",
       "steps": [
         {
           "line": 1,
-          "explain": "堆上创建 `#01`，并把全类共享的 `static count` 从 `0` 加到 `1`。",
+          "explain": "在堆里建起 `#01` 号房间，存入 `owner=\"Ada\"`、`balance=100`；`main()` 栈帧里的 `a1` 记下门牌 `#01`。",
           "stack": [
-            { "frame": "main()", "vars": [{ "name": "a1", "val": "ref → #01", "changed": true }] },
-            { "frame": "类区 (static · 非栈帧)", "vars": [{ "name": "count", "val": "1", "changed": true }] }
+            { "frame": "main()", "vars": [{ "name": "a1", "val": "ref → #01", "changed": true }] }
           ],
-          "heap": [{ "id": "#01", "type": "BankAccount", "fields": "owner=\"Ada\", balance=100", "changed": true }],
+          "heap": [{ "id": "#01", "type": "BankAccount", "fields": "owner=\"Ada\", balance=100.0", "changed": true }],
           "output": ""
         },
         {
           "line": 2,
-          "explain": "堆上开辟全新 `#02`，而共享 `static count` 继续累加到 `2`。",
-          "predict": "创建 `a2` 时，`count` 是重新从 1 开始，还是在 `a1` 基础上变成 2？",
+          "explain": "调用单参构造器 `BankAccount(\"Bob\")`，首行委托 `this(\"Bob\", 0.0)`，在堆里另开全新 `#02` 号房间。",
+          "predict": "`a2` 只传了名字没传余额，它的 `balance` 会被初始化成多少？会和 `a1` 共享内存吗？",
           "stack": [
-            { "frame": "main()", "vars": [{ "name": "a1", "val": "ref → #01" }, { "name": "a2", "val": "ref → #02", "changed": true }] },
-            { "frame": "类区 (static · 非栈帧)", "vars": [{ "name": "count", "val": "2", "changed": true }] }
+            { "frame": "main()", "vars": [{ "name": "a1", "val": "ref → #01" }, { "name": "a2", "val": "ref → #02", "changed": true }] }
           ],
           "heap": [
-            { "id": "#01", "type": "BankAccount", "fields": "owner=\"Ada\", balance=100" },
-            { "id": "#02", "type": "BankAccount", "fields": "owner=\"Bob\", balance=50", "changed": true }
+            { "id": "#01", "type": "BankAccount", "fields": "owner=\"Ada\", balance=100.0" },
+            { "id": "#02", "type": "BankAccount", "fields": "owner=\"Bob\", balance=0.0", "changed": true }
           ],
           "output": ""
         },
         {
           "line": 3,
-          "explain": "`a1.withdraw(30)` 只把 `#01` 的 `balance` 改为 `70.0`，`#02` 仍为 `50.0`。",
+          "explain": "执行 `a1.withdraw(30)` 时，JVM 悄悄把 `#01` 传给方法里的 `this`，因此只扣了 `#01` 的余额，`#02` 毫发无损。",
           "stack": [
-            { "frame": "main()", "vars": [{ "name": "a1", "val": "ref → #01" }, { "name": "a2", "val": "ref → #02" }] },
-            { "frame": "类区 (static · 非栈帧)", "vars": [{ "name": "count", "val": "2" }] }
+            { "frame": "main()", "vars": [{ "name": "a1", "val": "ref → #01" }, { "name": "a2", "val": "ref → #02" }] }
           ],
           "heap": [
-            { "id": "#01", "type": "BankAccount", "fields": "owner=\"Ada\", balance=70", "changed": true },
-            { "id": "#02", "type": "BankAccount", "fields": "owner=\"Bob\", balance=50" }
+            { "id": "#01", "type": "BankAccount", "fields": "owner=\"Ada\", balance=70.0", "changed": true },
+            { "id": "#02", "type": "BankAccount", "fields": "owner=\"Bob\", balance=0.0" }
           ],
           "output": ""
         },
         {
           "line": 4,
-          "explain": "打印 `a1.getBalance()`，输出 `#01` 的独立余额 `70.0`。",
+          "explain": "`println(a1)` 自动调用 `a1.toString()`，输出 `Ada: $70.0`。",
           "stack": [
-            { "frame": "main()", "vars": [{ "name": "a1", "val": "ref → #01" }, { "name": "a2", "val": "ref → #02" }] },
-            { "frame": "类区 (static · 非栈帧)", "vars": [{ "name": "count", "val": "2" }] }
+            { "frame": "main()", "vars": [{ "name": "a1", "val": "ref → #01" }, { "name": "a2", "val": "ref → #02" }] }
           ],
           "heap": [
-            { "id": "#01", "type": "BankAccount", "fields": "owner=\"Ada\", balance=70" },
-            { "id": "#02", "type": "BankAccount", "fields": "owner=\"Bob\", balance=50" }
+            { "id": "#01", "type": "BankAccount", "fields": "owner=\"Ada\", balance=70.0" },
+            { "id": "#02", "type": "BankAccount", "fields": "owner=\"Bob\", balance=0.0" }
           ],
-          "output": "70.0"
+          "output": "Ada: $70.0"
         },
         {
           "line": 5,
-          "explain": "通过类名调用静态方法 `BankAccount.getCount()`，输出全类共享计数 `2`。",
+          "explain": "调用 `a2.getBalance()`，此时 `this` 指向 `#02`，输出 `0.0`。",
           "stack": [
-            { "frame": "main()", "vars": [{ "name": "a1", "val": "ref → #01" }, { "name": "a2", "val": "ref → #02" }] },
-            { "frame": "类区 (static · 非栈帧)", "vars": [{ "name": "count", "val": "2" }] }
+            { "frame": "main()", "vars": [{ "name": "a1", "val": "ref → #01" }, { "name": "a2", "val": "ref → #02" }] }
           ],
           "heap": [
-            { "id": "#01", "type": "BankAccount", "fields": "owner=\"Ada\", balance=70" },
-            { "id": "#02", "type": "BankAccount", "fields": "owner=\"Bob\", balance=50" }
+            { "id": "#01", "type": "BankAccount", "fields": "owner=\"Ada\", balance=70.0" },
+            { "id": "#02", "type": "BankAccount", "fields": "owner=\"Bob\", balance=0.0" }
           ],
-          "output": "70.0\n2"
+          "output": "Ada: $70.0\n0.0"
         }
       ]
     },
     {
-      "type": "example",
-      "label": "例题 2（内存追踪）· static 共享、实例隔离与 final 引用陷阱",
-      "stem": "追踪下面代码（提示：`final` 表示变量一旦赋值后不能再用 `=` 重新赋值），判断哪一行会编译报错；若注释掉报错行，程序输出什么？",
-      "lang": "java",
-      "code": "class Tag {\n  static int nextId = 10;\n  final int id;\n  final int[] nums;\n  Tag(int[] arr) {\n    this.id = nextId++;\n    this.nums = arr;\n  }\n}\n// main 中：\nint[] raw = {1, 2};\nTag t1 = new Tag(raw);\nTag t2 = new Tag(raw);\nt1.nums[0] = 99;               // 行 A\n// t1.nums = new int[]{5, 6};  // 行 B\nSystem.out.println(t1.id + \" \" + t2.id + \" \" + t2.nums[0]);",
-      "answer": [
-        { "b": "先判 `final` 规则：", "text": "**行 B 编译报错**！`final` 锁死的是引用变量 `t1.nums` 本身不能重新指向新数组；但**行 A 合法**，`final` 不锁堆数组里面的元素内容！" },
-        { "b": "再追踪 `nextId` 与共享别名：", "text": "`t1` 拿到 `id = 10`（`nextId` 变 11）；`t2` 拿到 `id = 11`（`nextId` 变 12）。因为构造器没做拷贝，`t1.nums`、`t2.nums`、`raw` 三个指向同一个堆数组！所以 `t1.nums[0] = 99` 把 `t2.nums[0]` 也改成了 `99`！" },
-        { "b": "最终输出：", "text": "注释行 B 后输出 **`10 11 99`**。" }
-      ],
-      "verify": "这就是为什么构造器接收外部数组时，也应该做防御性拷贝 `this.nums = Arrays.copyOf(arr, arr.length);`！"
-    },
-    {
-      "type": "table",
-      "label": "访问控制矩阵",
-      "title": "Java 4 种访问修饰符的精确可见边界",
-      "head": ["修饰符", "本类内部", "同包其他类", "不同包子类", "所有类"],
-      "rows": [
-        ["`private`", "可见", "不可见", "不可见", "不可见"],
-        ["(不写 / package-private)", "可见", "可见", "不可见", "不可见"],
-        ["`protected`", "可见", "可见", "可见", "不可见"],
-        ["`public`", "可见", "可见", "可见", "可见"]
-      ],
-      "note": "工程铁律：实例字段默认全用 `private`；只在确定需要子类直接读写时放开到 `protected`；对外契约方法用 `public`。"
-    },
-    {
-      "type": "example",
-      "label": "例题 3（封装攻防）· static 上下文错误与 getter 泄露内部数组",
-      "stem": "判断下面类里 **行 A** 为什么编译报错？**行 B** 藏着什么致命封装漏洞？如何修复？",
-      "lang": "java",
-      "code": "public class QuizBag {\n  private int[] scores = {90, 85};\n  public static void printFirst() {\n    System.out.println(scores[0]); // 行 A\n  }\n  public int[] getScores() {\n    return scores;                 // 行 B\n  }\n}",
-      "answer": [
-        { "b": "行 A（static 上下文错）：", "text": "**编译报错**（`non-static variable scores cannot be referenced from a static context`）。`printFirst()` 是静态方法没有 `this`，不知道该读哪个 `QuizBag` 实例的 `scores`。" },
-        { "b": "行 B（破坏封装）：", "text": "直接 `return scores;` 把内部私有数组的堆地址交给了外部！外部只需写 `bag.getScores()[0] = -999;`，就能绕过一切校验直接篡改 `private` 数据！" },
-        { "b": "安全修复：", "text": "行 A 去掉 `static`（或把 `QuizBag bag` 当参数传入）；行 B 改返回防御性拷贝 **`return Arrays.copyOf(scores, scores.length);`**。" }
-      ],
-      "verify": "凡是持有可变对象/数组的类，入参（构造器/setter）与出参（getter）两边都要考虑防御性拷贝。"
-    },
-    {
-      "type": "example",
-      "label": "例题 4（从零手写类 1）· 完整设计 BankAccount.transferTo（同类互访 private）",
-      "stem": "给上面的 `BankAccount` 类补写一个实例方法 `public boolean transferTo(BankAccount target, double amt)`：将 `amt` 从当前账户转到 `target` 账户。要求校验 `target != null`、`target != this`、`amt > 0` 且余额足够；成功返回 `true` 并更新双方余额，否则原封不动返回 `false`。",
-      "answer": [
-        { "b": "理清边界与 `private` 权限真相：", "text": "注意 `private` 是**按类隔离，不是按单个对象隔离**！因此在 `BankAccount` 内部，可以直接读写同类型参数 `target.balance`。同时必须挡住 `target == null`、`target == this`（自己转给自己）以及金额非法/透支。" },
-        { "b": "完整 Java 实现：", "text": "```java\npublic boolean transferTo(BankAccount target, double amt) {\n  if (target == null || target == this) return false;\n  if (amt <= 0 || amt > this.balance) return false;\n  this.balance -= amt;\n  target.balance += amt;\n  return true;\n}\n```" },
-        { "b": "不变量验证：", "text": "转账前后 `this.balance + target.balance` 总额严格守恒，且双方余额永远 `>= 0`；任何校验失败都不会发生「扣了钱却没到账」的半截状态。" }
-      ],
-      "verify": "把所有前置条件（Guard Clause）写在修改状态之前，是写出原子性无 Bug 方法的关键。"
-    },
-    {
-      "type": "example",
-      "label": "例题 5（从零手写类 2）· OOD 组合关系（has-a）实战：CourseRoster",
-      "stem": "假设已有 `Student` 类（含 `getName()`、`getScore()`）。从零设计 `CourseRoster` 类，用定长数组 `private Student[] roster;` 和当前人数 `private int size;` 管理一门课的选课名单：提供 ① 构造器 `CourseRoster(int capacity)`；② `boolean addStudent(Student s)`（判空与满员防越界）；③ `double averageScore()`（空班返回 `0.0`）；④ `Student[] getStudents()`（只返回已存的 `size` 个学生的拷贝）。",
-      "answer": [
-        { "b": "OOD 结构拆解（为第 4 周 ArrayList 铺路）：", "text": "这是经典的「容量 `roster.length` vs 实际有效元素数 `size`」双轨模型！遍历有效学生时循环上界必须是 **`size`** 而不是 `roster.length`（后面全都是 `null` 槽！）。" },
-        { "b": "完整 Java 实现：", "text": "```java\nimport java.util.Arrays;\n\npublic class CourseRoster {\n  private Student[] roster;\n  private int size;\n\n  public CourseRoster(int capacity) {\n    if (capacity < 0) capacity = 0;\n    this.roster = new Student[capacity];\n    this.size = 0;\n  }\n\n  public boolean addStudent(Student s) {\n    if (s == null || size >= roster.length) return false;\n    roster[size] = s;\n    size++;\n    return true;\n  }\n\n  public double averageScore() {\n    if (size == 0) return 0.0;\n    double sum = 0.0;\n    for (int i = 0; i < size; i++) {\n      sum += roster[i].getScore();\n    }\n    return sum / size;\n  }\n\n  public Student[] getStudents() {\n    return Arrays.copyOf(roster, size);\n  }\n}\n```" },
-        { "b": "关键亮点：", "text": "`Arrays.copyOf(roster, size)` 既截掉了尾部未用的 `null` 槽，又防止外部修改 `roster` 内部数组！到第 4 周你只需在 `size == roster.length` 时把数组翻倍，就得到了一个完整的 `ArrayList`！" }
-      ],
-      "verify": "切记区分 `roster.length`（总容量）与 `size`（当前有效人数）——混用这两个变量是写数据结构最常见的 NPE 来源。"
-    },
-    {
-      "type": "glossary",
-      "label": "OOD 与 static 4 条铁律",
-      "title": "第 2 周前段闭卷必背规则（自动同步至快闪）",
-      "items": [
+      "type": "narrative",
+      "label": "03 · 防御性拷贝：堵住封装后门",
+      "title": "字段明明加了 private，为什么外部还能偷偷改坏里面的数组？",
+      "paragraphs": [
         {
-          "term": "默认无参构造器消失规则",
-          "prompt": "Java 什么时候会自动提供默认无参构造器？什么时候会突然消失导致 `new Foo()` 编译报错？",
-          "def": "只有**一个构造器都没写**时编译器才赠送 `public Foo() {}`；**一旦手写任意带参构造器，默认无参构造器立刻消失**。",
-          "warn": "想同时支持无参构造，必须显式写出来（可用 `this(默认值)` 委托给带参构造器，且必须在首行）。"
+          "text": "很多同学以为只要把字段标成 `private`，再配上 getter（读取方法），封装就万事大吉了。如果字段是 `int` 或 `String`（不可变对象），确实如此——因为按值返回会交出一份独立副本或不可改的文本。",
+          "glosses": []
         },
         {
-          "term": "`static` 方法访问限制",
-          "prompt": "为什么 `static` 方法（包括 `main`）不能直接访问非静态实例字段或使用 `this`？",
-          "def": "`static` 属于类本身，在无对象实例时即可调用，根本**不存在 `this`**。",
-          "warn": "反过来，普通实例方法**可以**自由读写 `static` 字段与调用 `static` 方法。"
+          "text": "但如果你的类内部保存了一个**可变数组**（例如 `private int[] scores;`），你随手写了一句 `public int[] getScores() { return scores; }`，那等于虽然锁了前门，却把堆里真实房间的**备用钥匙直接递给了陌生人**！外面的代码只需要写一句 `bag.getScores()[0] = -999;`，就能彻底绕过你的所有校验逻辑，把内部成绩改成负数。",
+          "glosses": []
         },
         {
-          "term": "组合（`has-a`）与类不变量",
-          "prompt": "OOD 中的组合关系（Composition / has-a）与类不变量（Class Invariant）分别指什么？",
-          "def": "组合指一个类把另一个类作为 `private` 字段来复用其功能；类不变量指对象在其整个生命周期内必须始终成立的合法约束（由构造器与 mutator 共同守护）。",
-          "warn": "getter 返回内部可变数组或对象列表时若不做防御性拷贝，外部可直接破坏不变量。"
-        },
-        {
-          "term": "`final` 修饰基本类型 vs 引用类型",
-          "prompt": "`final int[] a = {1, 2};` 后，`a[0] = 9;` 和 `a = new int[]{3};` 哪个合法？",
-          "def": "`final` 只锁变量本身不能再被 `=` 重新赋值。对引用类型只锁**不能换指向**，不锁堆对象内部元素的修改。",
-          "warn": "因此 `a[0] = 9;` 合法，`a = new int[]{3};` 直接编译报错。"
+          "text": "堵住这个后门的办法叫做 {{defCopy}}：凡是类里藏着可变数组，**出口（getter）**不能直接交原引用，而是返回一份拷贝 `Arrays.copyOf(scores, scores.length)`；同样地，**入口（构造器或 setter）**接收外部传进来的数组时，也要拷贝一份再存进字段里，防止外部事后通过原数组引用反过来篡改你的内部状态。",
+          "glosses": [
+            {
+              "key": "defCopy",
+              "inline": "防御性拷贝（Defensive Copy）",
+              "label": "Defensive Copy：入口与出口各拷一份，彻底切断内外别名",
+              "body": "构造器里写 `this.scores = Arrays.copyOf(arr, arr.length);`，getter 里写 `return Arrays.copyOf(scores, scores.length);`。这样外部改自己的数组，你的对象不受影响；外部改 getter 拿到的数组，你的对象同样不受影响。"
+            }
+          ]
         }
       ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "RectAndBag.java",
+      "docMeta": "CS 201 · 构造器与封装常见漏洞 · 共 4 处错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "public class Rect {",
+          "okNote": "类声明规范。"
+        },
+        {
+          "no": 2,
+          "code": "  private int w, h;",
+          "okNote": "实例字段用 private 保护，规范。"
+        },
+        {
+          "no": 3,
+          "code": "  public void Rect(int w, int h) {",
+          "bug": {
+            "prompt": "第 3 行想写构造器，但为什么写下 new Rect(3, 4) 时 javac 会直接报错？",
+            "opts": [
+              {
+                "text": "多写了 void，编译器把它当成了普通方法而非构造器",
+                "ok": true,
+                "why": "一眼抓准！构造器既不能写 `int`，也不能写 `void`，必须直接写 `public Rect(int w, int h)`。"
+              },
+              {
+                "text": "构造器的访问权限必须是 private",
+                "ok": false,
+                "why": "外部需要 `new Rect(...)` 时构造器应为 `public`；真正的问题是多了 `void`。"
+              }
+            ],
+            "fix": "  public Rect(int w, int h) {",
+            "note": "构造器绝不写任何返回类型（包括 `void`）。"
+          }
+        },
+        {
+          "no": 4,
+          "code": "    w = w; this.h = h;",
+          "bug": {
+            "prompt": "修好第 3 行后，执行 new Rect(3, 4) 并调用 area()，为什么结果永远是 0？",
+            "opts": [
+              {
+                "text": "w = w 是形参自己赋给自己，实例字段 this.w 保持默认值 0",
+                "ok": true,
+                "why": "精准！同名参数遮蔽了实例字段，必须写 `this.w = w;` 才能把值写进堆对象的字段。"
+              },
+              {
+                "text": "Java 不允许把两条赋值语句写在同一行",
+                "ok": false,
+                "why": "有分号隔开语法是合法的，真正出错的是 `w = w` 没写 `this.`。"
+              }
+            ],
+            "fix": "    this.w = w; this.h = h;",
+            "note": "形参与字段同名时，左边字段必须加 `this.`。"
+          }
+        },
+        {
+          "no": 5,
+          "code": "  public Rect() { System.out.println(\"init\"); this(1, 1); }",
+          "bug": {
+            "prompt": "这里想补一个无参构造器并委托给带参构造器，为什么编译失败？",
+            "opts": [
+              {
+                "text": "构造器委托 this(...) 必须是构造器体里的第一条语句",
+                "ok": true,
+                "why": "完全正确！Java 要求先完成对象字段初始化再干别的事，所以 `this(1, 1);` 必须挪到 `println` 前面。"
+              },
+              {
+                "text": "一个类只能有一个构造器，不能重载",
+                "ok": false,
+                "why": "一个类可以有多个参数列表不同的构造器，问题在于 `this(1, 1)` 没放在第一行。"
+              }
+            ],
+            "fix": "  public Rect() { this(1, 1); System.out.println(\"init\"); }",
+            "note": "`this(...)` 必须占构造器首行。"
+          }
+        },
+        {
+          "no": 6,
+          "code": "  private int[] sides = {3, 4}; public int[] getSides() { return sides; }",
+          "bug": {
+            "prompt": "sides 已经标了 private，为什么这段 getter 依然破坏了封装？",
+            "opts": [
+              {
+                "text": "直接交出了内部数组地址，外部写 r.getSides()[0] = -5 就能绕过校验篡改数据",
+                "ok": true,
+                "why": "抓到要害了！应返回防御性拷贝 `Arrays.copyOf(sides, sides.length)`。"
+              },
+              {
+                "text": "getter 方法不能返回数组类型",
+                "ok": false,
+                "why": "方法可以返回数组，但为了保护内部状态，应当返回数组的拷贝。"
+              }
+            ],
+            "fix": "  private int[] sides = {3, 4}; public int[] getSides() { return java.util.Arrays.copyOf(sides, sides.length); }",
+            "note": "可变数组字段在 getter 出口做防御性拷贝。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的 Rect 类核心代码",
+      "goldCode": "import java.util.Arrays;\n\npublic class Rect {\n  private int w, h;\n  private int[] sides;\n\n  public Rect(int w, int h) {\n    this.w = Math.max(1, w);\n    this.h = Math.max(1, h);\n    this.sides = new int[]{this.w, this.h};\n  }\n  public Rect() { this(1, 1); }\n  public int area() { return w * h; }\n  public int[] getSides() {\n    return Arrays.copyOf(sides, sides.length);\n  }\n}"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 · 同类互访 private 与原子性校验",
+      "stem": "给上面的 `BankAccount` 类补写转账方法 `transferTo`：把 `amt` 从当前账户转给目标账户 `target`。下面给出了方法框架，请补全校验条件与余额更新逻辑，确保任何非法输入都不会留下「扣了钱却没到账」的半截状态。",
+      "lang": "java",
+      "code": "public boolean transferTo(BankAccount target, double amt) {\n  // 1. 拦住 null、自己转给自己、非正金额或余额不足\n  // 2. 更新双方 balance 并返回 true\n}",
+      "answer": [
+        {
+          "b": "第一步 · 先写门口安检（Guard Clause）：",
+          "text": "动余额之前，必须一次性挡住四类非法情况：① `target == null`（防空指针）；② `target == this`（自己给自己转账毫无意义）；③ `amt <= 0`（防止传负数反薅对方钱）；④ `amt > this.balance`（防透支）。任意一条不满足，立刻原封不动返回 `false`。"
+        },
+        {
+          "b": "第二步 · 同类互访 `private` 并原子更新：",
+          "text": "因为这段代码写在 `BankAccount` 类内部，所以可以直接合法读写参数 `target.balance`，无需强行开一个危险的 `setBalance` 公共方法。\n\n```java\npublic boolean transferTo(BankAccount target, double amt) {\n  if (target == null || target == this) return false;\n  if (amt <= 0 || amt > this.balance) return false;\n  this.balance -= amt;\n  target.balance += amt;\n  return true;\n}\n```"
+        },
+        {
+          "b": "第三步 · 核验类不变量：",
+          "text": "转账前后，两账户总额 `this.balance + target.balance` 严格守恒，且双方余额永远满足 `>= 0`。把全部前置校验放在状态修改之前，是写出干净可靠 OOP 方法的核心习惯。"
+        }
+      ],
+      "verify": "思考：如果把 `transferTo` 搬到另一个叫 `BankService` 的类里，还能直接写 `target.balance += amt;` 吗？不能！跨类必须走 `public` 方法。"
     },
     {
       "type": "drill",
-      "label": "本节闭卷自测（10 题）",
-      "title": "OOD、构造器、封装与 static 实战检验",
+      "label": "课后快检",
+      "title": "4 道封装与构造器高频小题",
       "items": [
         {
-          "q": "类 `Box` 只写了 `public Box(int w) { this.w = w; }`。在 `main` 写 `Box b = new Box();` 能编译吗？",
-          "a": "**不能编译**。手写任意构造器后，编译器不再赠送默认无参构造器。"
+          "q": "类 `Box` 只写了 `public Box(int w) { this.w = w; }`。在 `main` 里写 `Box b = new Box();` 能编译通过吗？",
+          "a": "**不能编译**。一旦手写了任意带参构造器，编译器不再赠送默认无参构造器，必须自己显式补写。"
         },
         {
-          "q": "`private int age;` 配构造器 `public Person(int age) { age = age; }`。`new Person(20).getAge()` 返回多少？",
-          "a": "返回 **`0`**。形参遮蔽字段，实例字段保持默认值 `0`。"
+          "q": "类 `Person` 有 `private int age;` 和构造器 `public Person(int age) { age = age; }`。调用 `new Person(20).getAge()` 返回多少？",
+          "a": "返回 **`0`**。形参 `age` 遮蔽了实例字段，`age = age;` 没改动堆里的字段，字段保持整型默认值 `0`。"
         },
         {
-          "q": "为什么 `main` 里直接调同类非静态方法 `helper()` 会编译报错？有哪两种修法？",
-          "a": "`main` 是 `static` 没有 `this`。修法：① 把 `helper()` 改为 `static`；② 先 `new` 出本类对象再 `obj.helper()`。"
+          "q": "在 `BankAccount` 的实例方法里，能不能直接写 `otherAccount.balance += 10;`？",
+          "a": "**可以**。Java 的 `private` 以类（Class）为界，同一个类的内部代码可以访问同类型其他实例的 `private` 字段。"
         },
         {
-          "q": "`class Counter { static int s = 0; int i = 0; Counter() { s++; i++; } }`，创建 `a`、`b` 两个对象后 `a.s, a.i, b.s, b.i` 分别是？",
-          "a": "`a.s = 2, a.i = 1, b.s = 2, b.i = 1`。`s` 全类共享，每个对象各自的 `i` 独立。"
-        },
-        {
-          "q": "`final int[] nums = {1, 2, 3}; nums[0] = 9; nums = new int[]{4, 5};` 哪行编译报错？",
-          "a": "`nums[0] = 9;` 合法；**`nums = new int[]{4, 5};` 编译报错**。`final` 只锁引用不锁堆内容。"
-        },
-        {
-          "q": "在 `BankAccount` 的 `transferTo(BankAccount other, double amt)` 内部能直接写 `other.balance += amt;` 吗？",
-          "a": "**可以**。`private` 以类为边界，同类代码可访问同类型其他实例的私有字段。"
-        },
-        {
-          "q": "若类里写了 `public Point() { System.out.println(\"init\"); this(0, 0); }`，能编译通过吗？",
-          "a": "**不能编译**。构造器委托 `this(...)` 必须是构造器体里的**第一条语句**。"
-        },
-        {
-          "q": "如果不重写 `toString()`，直接 `System.out.println(new BankAccount(\"Ada\", 10))` 会打印出余额吗？",
-          "a": "**不会**，只会打印类名加哈希码（如 `BankAccount@3feba861`）。必须 `@Override public String toString()`。"
-        },
-        {
-          "q": "在 `CourseRoster` 中用 `Student[] roster`（长度 30）存了 5 名学生（`size = 5`）。为什么遍历求平均分时循环上界绝不能写 `roster.length`？",
-          "a": "`roster[5..29]` 全部是 `null`，用 `roster.length` 遍历并在元素上调 `.getScore()` 会立刻抛 **`NullPointerException`**，且除数也会错。"
-        },
-        {
-          "q": "判断：给 `private int[] data` 写了 `public int[] getData() { return data; }` 是否满足完整封装？为什么？",
-          "a": "**不满足**。外部拿到内部数组地址后可直接改写 `obj.getData()[0] = ...`，绕过类校验破坏不变量；应返回 `Arrays.copyOf(data, data.length)`。"
+          "q": "为什么说「字段标了 `private` 但 getter 直接 `return arr;`」依然没有真正封装好？怎么修？",
+          "a": "外部拿到数组地址后可以直接改写 `obj.getArr()[0] = -999;`，绕过所有合法性校验。应返回防御性拷贝 `Arrays.copyOf(arr, arr.length)`。"
         }
       ]
     },
     {
       "type": "recap",
-      "label": "一页速记",
-      "title": "带走这五条 OOD 与封装铁律",
+      "label": "本节带走 3 句话",
       "items": [
-        "OOD 四步：名词→类/字段、动词→方法、不变量→构造器与校验、优先组合 `has-a`。",
-        "构造器同名绝无 `void`；写了任意构造器默认无参消失；`this(...)` 委托必放首行。",
-        "`static` 属类共享，静态方法无 `this` 不能直访实例成员；实例方法可自由访问 `static`。",
-        "字段一律 `private`（以类为界），数组入参/出参均做防御性拷贝，重写 `toString()`。",
-        "容器类严分 `array.length`（容量）与 `size`（有效个数），提前为 `ArrayList` 铺路。"
+        "`class` 是图纸，`new` 在堆里造出独立对象；所有状态字段默认 `private`，靠构造器与修改方法共同守住类不变量。",
+        "构造器与类同名且绝不写 `void`；写了任意构造器后默认无参消失；同名参数左边写 `this.`，委托 `this(...)` 必放首行。",
+        "凡是持有可变数组的类，入口（构造器）与出口（getter）都要用 `Arrays.copyOf` 做防御性拷贝，切断内外别名。"
       ]
     }
   ]

@@ -1,0 +1,242 @@
+{
+  "meta": {
+    "layout": "open",
+    "title": "AVL 自平衡树：平衡因子与 LL/RR/LR/RL 四种旋转",
+    "titleEn": "AVL Trees: Balance Factor & Four Rotations",
+    "minutes": 28,
+    "drills": 4,
+    "dek": "用四种 O(1) 局部旋转彻底根治普通 BST 退化成斜链表的顽疾：理解中序不变量为什么保序不乱、学会「三节点排序，中间值升顶」手画心法，并写稳先更旧根再更新根的 AVL 插入代码。"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · 给 BST 装上防歪陀螺仪",
+      "title": "任何节点的左右子树高度差一旦飙到 2，立刻做一次 O(1) 局部旋转",
+      "paragraphs": [
+        {
+          "text": "§6.2 的结尾我们留了一个痛点：只要把有序数据 `1, 2, 3, ..., n` 依次插进普通 BST，它就会歪成一条 $O(n)$ 的斜链表。**AVL 树**（由两位苏联数学家 Adelson-Velsky 与 Landis 于 1962 年提出）给出的解法简单又强硬——**定义每个节点的 {{bf}}，规定全树任意节点必须始终满足 $|bf| \\le 1$**！",
+          "glosses": [
+            {
+              "key": "bf",
+              "inline": "平衡因子（Balance Factor）",
+              "label": "bf(n) = height(n.left) - height(n.right)（空树高度 -1，叶子 0）",
+              "body": "`bf == +1` 表示左边略高 1 层；`bf == 0` 表示左右等高；`bf == -1` 表示右边略高 1 层。只要插入后沿祖先往上回溯发现某节点 `bf == +2`（左沉）或 `bf == -2`（右沉），立刻以它为局部根 `z` 执行旋转拉平。"
+            }
+          ]
+        },
+        {
+          "text": "初学者最怕背旋转公式，总担心子树挂错位置。其实只要看穿右旋（`rotateRight(y)`）的 **中序不变量**，你一辈子都忘不掉：\n- 旋转前：`y` 在顶，左子 `x` 挂着 `T1, T2`，`y` 右边挂着 `T3`。按从小到大中序排成一排：**`T1 < x < T2 < y < T3`**；\n- **右旋**：把 `x` 提上去当新根，让 `y` 顺时针沉成 `x` 的右孩子；而原本夹在 `x` 与 `y` 中间的子树 **`T2`**（`x < T2 < y`）顺理成章改挂成 **`y` 的新左孩子**！\n- 旋转后重读中序：依然是 **`T1 < x < T2 < y < T3`**！一丝顺序没乱，而且左子树降 1、右子树升 1，高度瞬间拉平！",
+          "glosses": []
+        },
+        {
+          "text": "至于考场上手画 LL、RR、LR、RL 四种旋转，记住一句大白话心法就行：**不管哪种失衡，沿着失衡路径抓出那 3 个关键节点排成 `a < b < c`，旋完之后永远是中间值 `b` 当新根、`a` 当左子、`c` 当右子**，剩下的 4 棵挂件子树 `T1, T2, T3, T4` 按原中序从左到右依次挂在 `a.left, a.right, c.left, c.right` 上！",
+          "glosses": []
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "label": "AVL 四大失衡诊断与旋转路由图",
+      "title": "自底向上找到「第一个 |bf| == 2 的最低祖先 z」→ 4 选 1 旋转（点击节点）",
+      "nodes": [
+        {
+          "id": "z",
+          "title": "最低失衡节点 z",
+          "sub": "|h(L) - h(R)| == 2",
+          "col": 1,
+          "row": 0,
+          "tone": "warn",
+          "detail": "`bf(z) = h(z.left) - h(z.right)`。`+2` 说明左沉（看 `z.left` 区分 LL / LR）；`-2` 说明右沉（看 `z.right` 区分 RR / RL）。"
+        },
+        {
+          "id": "ll",
+          "title": "LL 型（左-左直线）",
+          "sub": "bf(z)=+2 且 bf(z.L)>=0",
+          "col": 0,
+          "row": 1,
+          "tone": "accent",
+          "detail": "如 `30 → 20 → 10` 向左歪成直线。动作：**对 `z` 做一次右旋 `rotateRight(z)`**，`20` 升顶。"
+        },
+        {
+          "id": "lr",
+          "title": "LR 型（左-右折线）",
+          "sub": "bf(z)=+2 且 bf(z.L)<0",
+          "col": 0,
+          "row": 2,
+          "tone": "plain",
+          "detail": "如 `30 → 10 → 20` 拐弯折线。动作：**先对 `z.left` 左旋**拉直成 LL，**再对 `z` 右旋**，`20` 升顶。"
+        },
+        {
+          "id": "rr",
+          "title": "RR 型（右-右直线）",
+          "sub": "bf(z)=-2 且 bf(z.R)<=0",
+          "col": 2,
+          "row": 1,
+          "tone": "accent",
+          "detail": "如 `10 → 20 → 30` 向右歪成直线。动作：**对 `z` 做一次左旋 `rotateLeft(z)`**，`20` 升顶。"
+        },
+        {
+          "id": "rl",
+          "title": "RL 型（右-左折线）",
+          "sub": "bf(z)=-2 且 bf(z.R)>0",
+          "col": 2,
+          "row": 2,
+          "tone": "plain",
+          "detail": "如 `10 → 30 → 20` 拐弯折线。动作：**先对 `z.right` 右旋**拉直成 RR，**再对 `z` 左旋**，`20` 升顶。"
+        }
+      ],
+      "edges": [
+        { "from": "z", "to": "ll", "label": "左左直" },
+        { "from": "z", "to": "lr", "label": "左右折", "style": "dashed" },
+        { "from": "z", "to": "rr", "label": "右右直" },
+        { "from": "z", "to": "rl", "label": "右左折", "style": "dashed" }
+      ]
+    },
+    {
+      "type": "table",
+      "label": "LL / RR / LR / RL 四型旋转对照表",
+      "title": "直线型单旋，折线型双旋（先转孩子拉直，再转 z）",
+      "head": ["型态", "判定条件", "旋转代码", "三节点 `a < b < c` 旋后形态"],
+      "rows": [
+        ["**LL**", "`bf(z) == +2` 且 `bf(z.L) >= 0`", "`rotateRight(z)`", "`b` 为根，左 `a`、右 `c`"],
+        ["**RR**", "`bf(z) == -2` 且 `bf(z.R) <= 0`", "`rotateLeft(z)`", "`b` 为根，左 `a`、右 `c`"],
+        ["**LR**", "`bf(z) == +2` 且 `bf(z.L) < 0`", "`z.L = rotateLeft(z.L); rotateRight(z);`", "`b` 为根，左 `a`、右 `c`"],
+        ["**RL**", "`bf(z) == -2` 且 `bf(z.R) > 0`", "`z.R = rotateRight(z.R); rotateLeft(z);`", "`b` 为根，左 `a`、右 `c`"]
+      ]
+    },
+    {
+      "type": "code",
+      "label": "AVLTree 旋转与四型自动平衡插入实现",
+      "title": "记住：必须先 updateH(旧根)，再 updateH(新根)",
+      "lang": "java",
+      "langLabel": "Java",
+      "highlightLines": [13, 14, 15, 16, 23, 33, 35, 39],
+      "code": "public class AVLTree {\n  private static class Node {\n    int val, height = 0; // 叶子高 0，null 高 -1\n    Node left, right;\n    Node(int val) { this.val = val; }\n  }\n  private Node root;\n\n  private int h(Node n) { return (n == null) ? -1 : n.height; }\n  private void updateH(Node n) { n.height = 1 + Math.max(h(n.left), h(n.right)); }\n  private int bf(Node n) { return (n == null) ? 0 : h(n.left) - h(n.right); }\n\n  private Node rotateRight(Node y) {\n    Node x = y.left;  Node t2 = x.right;\n    x.right = y;      y.left = t2;\n    updateH(y);       updateH(x); // 先旧根 y，再新根 x！\n    return x;\n  }\n\n  private Node rotateLeft(Node x) {\n    Node y = x.right; Node t2 = y.left;\n    y.left = x;       x.right = t2;\n    updateH(x);       updateH(y); // 先旧根 x，再新根 y！\n    return y;\n  }\n\n  public void insert(int key) { root = insert(root, key); }\n  private Node insert(Node n, int key) {\n    if (n == null) return new Node(key);\n    if (key < n.val) n.left = insert(n.left, key);\n    else if (key > n.val) n.right = insert(n.right, key);\n    else return n;\n    updateH(n);\n    int b = bf(n);\n    if (b > 1) {\n      if (bf(n.left) < 0) n.left = rotateLeft(n.left);   // LR\n      return rotateRight(n);\n    }\n    if (b < -1) {\n      if (bf(n.right) > 0) n.right = rotateRight(n.right); // RL\n      return rotateLeft(n);\n    }\n    return n;\n  }\n}",
+      "note": "注意插入与删除的一个重要差别：AVL **插入**旋转后子树高度立刻恢复到插入前的原值，所以全程最多只需 **$O(1)$ 次**旋转（1 次单旋或 1 次双旋）；而 AVL **删除**旋转后子树高度可能减 1，可能沿祖先链向上连锁触发最多 **$O(\\log n)$ 次**旋转（总时间仍严格 $O(\\log n)$）。"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 1 · 插入 10, 20, 30, 15, 12（连环触发 RR 与 RL）",
+      "stem": "向空 AVL 树依次插入 `10, 20, 30, 15, 12`，逐步标出失衡节点、失衡型态与旋转后的最终树形。",
+      "answer": [
+        {
+          "b": "第一步 · 插入 `10, 20, 30`（触发 **RR 单左旋**）：",
+          "text": "形成右斜链 `10 → 20 → 30`。节点 `10` 的 `bf = -1 - 1 = -2`，右子 `20` 的 `bf = -1 <= 0` → **RR 型**！对 `10` 左旋，`20` 升顶为根（左 `10`，右 `30`）。"
+        },
+        {
+          "b": "第二步 · 插入 `15`（依然平衡）：",
+          "text": "`15` 落到 `10` 的右孩子：`bf(10) = -1`、`bf(20) = 1 - 0 = +1`，全树合法无需旋转。"
+        },
+        {
+          "b": "第三步 · 插入 `12`（触发 **RL 双旋**）：",
+          "text": "`12` 落到 `15` 的左孩子。往上查：`bf(15) = +1`（OK）→ **`bf(10) = -1 - 1 = -2`（失衡！）**；再看 `10` 的右子 `15` 的 `bf = +1 > 0` → **RL 型**（折线 `10 → 15 → 12`）。先对 `15` 右旋成 `10 → 12 → 15`，再对 `10` 左旋，**`12` 升为 `20` 的新左孩子**（左 `10`、右 `15`）。最终全树：根 `20`（左 `12(10, 15)`，右 `30`），中序仍是 `10, 12, 15, 20, 30`！"
+        }
+      ],
+      "verify": "如果是带 4 棵挂件子树的 RL 双旋（中序 `T1 < 10 < T2 < 20 < T3 < 30 < T4`），旋后直接按序挂回：`10.L=T1, 10.R=T2, 30.L=T3, 30.R=T4`！"
+    },
+    {
+      "type": "example",
+      "label": "分步实战 2 · 为什么 AVL 树高绝不可能超过 O(log n)？",
+      "stem": "定义 $N(h)$ 为高度为 $h$（叶子高 `0`）的合法 AVL 树最少需要的节点数。写出 $N(h)$ 的递推关系并算出 $N(0)..N(4)$，由此说明为何 $n$ 个节点的 AVL 树高严格为 $O(\\log n)$。",
+      "answer": [
+        {
+          "b": "第一步 · 最「瘦」AVL 树递推式：",
+          "text": "为了节点数尽量少，根的左右子树高度只能分别取 $h - 1$ 和 $h - 2$，于是：$$N(h) = 1 + N(h - 1) + N(h - 2)$$ 逐项算出：$N(0) = 1$、$N(1) = 2$、$N(2) = 4$、$N(3) = 7$、$N(4) = 12$（恰好就是斐波那契数 $F_{h+3} - 1$！）。"
+        },
+        {
+          "b": "第二步 · 指数下界反推对数树高：",
+          "text": "每增高 2 层，节点数至少翻倍（$N(h) > 2N(h - 2) \\implies N(h) \\ge 2^{h/2}$）。反过来，只要树有 $n$ 个节点，必有 $n \\ge N(h) \\implies h < 1.44 \\log_2(n + 2) = \\mathbf{O(\\log n)}$！"
+        },
+        {
+          "b": "第三步 · 直观对比：",
+          "text": "存进 100 万条记录，普通 BST 最坏可能拉成 100 万层斜链表，而 AVL 树最坏也绝不超过 **28 层**！"
+        }
+      ],
+      "verify": "Java 标准库的 `TreeMap` / `TreeSet` 选用的是 AVL 的亲兄弟——红黑树（Red-Black Tree），允许略松一点的平衡度换取写操作更少的旋转次数。"
+    },
+    {
+      "type": "redPen",
+      "paperKind": "code",
+      "docTitle": "AVLRotateBugs.java",
+      "docMeta": "CS 201 · AVL 旋转 2 处高频失误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "private Node rotateRight(Node y) {\n  Node x = y.left; Node t2 = x.right;\n  x.right = y; y.left = t2;\n  updateH(x); updateH(y);\n  return x;\n}",
+          "bug": {
+            "prompt": "这段右旋指针重连全对，但更新高度后整棵树的 bf 计算全乱了，错在哪一行？",
+            "opts": [
+              {
+                "text": "先更新了新根 x 再更新旧根 y！旋转后 y 成了 x 的孩子，必须先 updateH(y) 再 updateH(x)",
+                "ok": true,
+                "why": "精准！否则 `x` 在算高度时读到的还是 `y` 旋转前的过期高度。"
+              },
+              {
+                "text": "t2 的高度也需要一起重新计算",
+                "ok": false,
+                "why": "整棵子树 `t2` 内部结构毫发无损，高度完全没变，真正写反的是 `y` 和 `x` 的顺序。"
+              }
+            ],
+            "fix": "updateH(y); updateH(x);",
+            "note": "旋转后务必先更旧根（下层），再更新根（上层）。"
+          }
+        },
+        {
+          "no": 2,
+          "code": "// 对 LR 折线 30 -> 10 -> 20 直接只做一次右旋 rotateRight(30)",
+          "bug": {
+            "prompt": "为什么对折线型 LR 直接做一次右旋无法恢复平衡？",
+            "opts": [
+              {
+                "text": "只右旋一次会变成反向折线 10 -> 30 -> 20，树高依然没降下来；折线必须双旋（先对左子左旋拉直，再对根右旋）",
+                "ok": true,
+                "why": "完全通透！只有直线型（LL/RR）能单旋解决，折线型（LR/RL）必须先转孩子拉直。"
+              },
+              {
+                "text": "应该直接对根节点 30 做一次左旋",
+                "ok": false,
+                "why": "`30` 是左沉，左旋只会更歪；必须先对 `10` 左旋、再对 `30` 右旋。"
+              }
+            ],
+            "fix": "n.left = rotateLeft(n.left); return rotateRight(n);",
+            "note": "LR / RL 折线必须双旋，且要旋转「最低失衡祖先」而非盲转整树 root。"
+          }
+        }
+      ],
+      "goldTitle": "无误的右旋与 LR/RL 判断片段",
+      "goldCode": "private Node rotateRight(Node y) {\n  Node x = y.left; Node t2 = x.right;\n  x.right = y; y.left = t2;\n  updateH(y); updateH(x);\n  return x;\n}"
+    },
+    {
+      "type": "drill",
+      "label": "课后快检",
+      "title": "4 道 AVL 旋转必考快判",
+      "items": [
+        {
+          "q": "依次向空 AVL 树插入 `30, 20, 10`，触发哪种旋转？旋后根、左子、右子分别是谁？",
+          "a": "触发 **LL 单右旋**；旋后根 **`20`**、左子 **`10`**、右子 **`30`**。"
+        },
+        {
+          "q": "依次插入 `10, 30, 20`，触发哪种旋转？具体分哪两步？",
+          "a": "触发 **RL 双旋**：先对 `30` 右旋拉直成 `10 → 20 → 30`，再对 `10` 左旋，最终 **`20`** 升为根。"
+        },
+        {
+          "q": "高度为 `3`（空树 `-1`、叶子 `0`）的合法 AVL 树最少有多少个节点？",
+          "a": "由 $N(0)=1, N(1)=2, N(2)=4, N(3)=1+4+2=\\mathbf{7}$ 个。"
+        },
+        {
+          "q": "AVL 插入与删除各自最多触发多少次旋转？单次旋转时间复杂度是多少？",
+          "a": "单次旋转严格 **$O(1)$**（只改 2 条指针和 2 个高度）；插入最多触发 **1 次再平衡**（1 次单旋或 1 次双旋，即 $O(1)$ 次），删除可能级联向上最多旋 **$O(\\log n)$ 次**。"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "items": [
+        "AVL 强制全树 $|h(L) - h(R)| \\le 1$，斐波那契下界保证树高恒为 $O(\\log n)$，查/插/删最坏全为 $O(\\log n)$。",
+        "找最低失衡祖先 `z`：LL 单右旋、RR 单左旋、LR 先左后右、RL 先右后左；手画时「三节点排序，中间值升顶」。",
+        "写旋转代码先接 `t2`、再转父子、**先更新旧根高度再更新新根高度**；插入最多旋 $O(1)$ 次，删除最多级联 $O(\\log n)$ 次。"
+      ]
+    }
+  ]
+}
