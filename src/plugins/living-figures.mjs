@@ -22,11 +22,11 @@ export const LIVING_FIGURES_CSS = `
   box-shadow:var(--shadow);padding:20px 22px;margin:20px 0;
 }
 .fig-head{
-  display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;
   margin-bottom:14px;
 }
 .fig-head h2{margin:0;font-size:19px}
-.fig-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:16px;align-items:stretch}
+.fig-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:16px;align-items:start}
 .fig-canvas-wrap{
   position:relative;border:2px solid var(--line);border-radius:14px;overflow:hidden;
   background-color:var(--lab-surface);
@@ -42,6 +42,7 @@ export const LIVING_FIGURES_CSS = `
 .fig-panel{
   background:var(--lab-surface-2);border:2px solid var(--lab-border-soft);border-radius:14px;
   padding:15px 16px;display:flex;flex-direction:column;gap:12px;justify-content:space-between;
+  align-self:start;
 }
 .fig-ctl{margin-bottom:4px}
 .fig-ctl label{display:flex;justify-content:space-between;font:800 13px var(--sans);color:var(--ink);margin-bottom:5px}
@@ -363,6 +364,224 @@ export function renderLivingFigure(cfg, { K, rich }) {
     </section>`;
   }
 
+  if (preset === "bio-membrane") {
+    const defFluid = Number(cfg.defaultFluidity ?? 55);
+    return `<section class="fig-card" data-plugin-slot="figure" data-fig-preset="bio-membrane">
+      <div class="fig-head">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">${esc(cfg.label || "交互生物图 · 流动镶嵌模型与跨膜运输")}</div>
+          <h2>${rich(cfg.title || "细胞膜与渗透压：切换胞外渗度、膜流动性与转运蛋白，看水与溶质怎么走")}</h2>
+        </div>
+        <div class="fig-seg" data-bm-mode data-slide-group data-slide-clip role="group" aria-label="切换跨膜运输模式">
+          <button type="button" class="is-on" data-press data-mode="osmosis">水渗透 Osmosis</button>
+          <button type="button" data-press data-mode="facilitated">通道扩散 Facilitated</button>
+          <button type="button" data-press data-mode="active">ATP 主动泵 Active</button>
+        </div>
+      </div>
+      <div class="fig-grid">
+        <div>
+          <div class="fig-canvas-wrap"><canvas data-fig-canvas></canvas></div>
+          <div class="fig-legend">
+            <span><i style="background:var(--accent)"></i>磷脂双分子层与跨膜蛋白</span>
+            <span><i style="background:var(--primary)"></i>溶质颗粒 / ATP 供能标记</span>
+            <span><i style="background:var(--ink2);opacity:.65"></i>水分子净流向（从高自由水 → 低自由水）</span>
+          </div>
+        </div>
+        <div class="fig-panel">
+          <div>
+            <div class="fig-ctl">
+              <label>胞外溶液渗度（Tonicity） <b data-bm-ton-lbl>等渗 Isotonic</b></label>
+              <div class="fig-preset-row" data-bm-ton>
+                <button type="button" class="fig-chip-btn" data-press data-ton="hypo">低渗 Hypotonic</button>
+                <button type="button" class="fig-chip-btn is-on" data-press data-ton="iso">等渗 Isotonic</button>
+                <button type="button" class="fig-chip-btn" data-press data-ton="hyper">高渗 Hypertonic</button>
+              </div>
+            </div>
+            <div class="fig-ctl" style="margin-top:10px">
+              <label>不饱和尾链比例（膜流动性） <b data-bm-fl-val>${defFluid}%</b></label>
+              <input data-bm-fl type="range" min="15" max="90" step="5" value="${esc(defFluid)}">
+            </div>
+            <div class="fig-warn-note" data-bm-note>等渗环境中进出细胞的水速率相等，净水流量为零。</div>
+          </div>
+          <div class="fig-kpi">
+            <div class="fig-kpi-box is-ok"><small data-bm-flux-lbl>水分子净流向</small><b data-bm-flux>双向平衡</b></div>
+            <div class="fig-kpi-box"><small>耗能与梯度</small><b data-bm-energy>被动 · 零 ATP</b></div>
+            <div class="fig-kpi-box"><small>动物细胞状态</small><b data-bm-animal>Normal 正常</b></div>
+            <div class="fig-kpi-box"><small>植物细胞状态</small><b data-bm-plant>Flaccid 萎蔫</b></div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  if (preset === "bio-punnett") {
+    const defRf = Number(cfg.defaultRf ?? 18);
+    return `<section class="fig-card" data-plugin-slot="figure" data-fig-preset="bio-punnett">
+      <div class="fig-head">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">${esc(cfg.label || "交互生物图 · 孟德尔遗传与基因连锁模拟器")}</div>
+          <h2>${rich(cfg.title || "亲手切换杂交模型与重组率 RF，直看配子网格、后代表型比例与图距（cM）")}</h2>
+        </div>
+        <div class="fig-seg" data-bp-mode data-slide-group data-slide-clip role="group" aria-label="切换遗传杂交模式">
+          <button type="button" class="is-on" data-press data-mode="mono">单性状 3:1</button>
+          <button type="button" class="fig-chip-tab" data-press data-mode="di">双性状 9:3:3:1</button>
+          <button type="button" data-press data-mode="xlinked">伴 X 正反交</button>
+          <button type="button" data-press data-mode="linkage">连锁重组 RF</button>
+        </div>
+      </div>
+      <div class="fig-grid">
+        <div>
+          <div class="fig-canvas-wrap"><canvas data-fig-canvas></canvas></div>
+          <div class="fig-legend">
+            <span><i style="background:var(--accent)"></i>显性 / 亲本型配子与后代</span>
+            <span><i style="background:var(--primary)"></i>隐性 / 重组型（Crossover）后代</span>
+            <span><i style="background:var(--ink2);opacity:.65"></i>比例分布与遗传图距读数</span>
+          </div>
+        </div>
+        <div class="fig-panel">
+          <div>
+            <div class="smooth-fold is-open" data-bp-sub-wrap>
+              <div class="smooth-fold-in">
+                <div class="fig-ctl">
+                  <label>杂交子模式 <b data-bp-sub-lbl>杂合自交 Pp × Pp</b></label>
+                  <div class="fig-preset-row" data-bp-sub>
+                    <button type="button" class="fig-chip-btn is-on" data-press data-sub="a">杂合自交</button>
+                    <button type="button" class="fig-chip-btn" data-press data-sub="b">隐性测交</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="smooth-fold" data-bp-rf-wrap>
+              <div class="smooth-fold-in">
+                <div class="fig-ctl" style="margin-top:4px">
+                  <label>重组率 RF（图距 cM） <b data-bp-rf-val>${defRf}%（${defRf} cM）</b></label>
+                  <input data-bp-rf type="range" min="0" max="50" step="2" value="${esc(defRf)}">
+                </div>
+              </div>
+            </div>
+            <div class="fig-warn-note" data-bp-note>单性状杂合自交 Pp × Pp：配子分离定律产出基因型 1:2:1、表型 3 紫 : 1 白。</div>
+          </div>
+          <div class="fig-kpi">
+            <div class="fig-kpi-box is-ok"><small>亲本组合</small><b data-bp-cross>Pp × Pp</b></div>
+            <div class="fig-kpi-box"><small>表型比例</small><b data-bp-ratio>3 : 1</b></div>
+            <div class="fig-kpi-box"><small>重组 / 变异性</small><b data-bp-extra>1:2:1 基因型</b></div>
+            <div class="fig-kpi-box"><small>判断结论</small><b data-bp-verdict>完全显性分离</b></div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  if (preset === "bio-dogma") {
+    return `<section class="fig-card" data-plugin-slot="figure" data-fig-preset="bio-dogma">
+      <div class="fig-head">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">${esc(cfg.label || "交互生物图 · 中心法则与点突变模拟器")}</div>
+          <h2>${rich(cfg.title || "亲手切换突变或直接点击 DNA 模板链碱基，实时观察 mRNA 密码子与多肽链结局")}</h2>
+        </div>
+        <div class="fig-seg" data-bd-mode data-slide-group data-slide-clip role="group" aria-label="切换中心法则突变预设">
+          <button type="button" class="is-on" data-press data-mode="wt">野生型 WT</button>
+          <button type="button" data-press data-mode="silent">同义 Silent</button>
+          <button type="button" data-press data-mode="missense">错义 Missense</button>
+          <button type="button" data-press data-mode="nonsense">无义 Nonsense</button>
+          <button type="button" data-press data-mode="frameshift">移码 Frameshift</button>
+        </div>
+      </div>
+      <div class="fig-grid">
+        <div>
+          <div class="fig-canvas-wrap"><canvas data-fig-canvas></canvas></div>
+          <div class="fig-legend">
+            <span><i style="background:var(--accent)"></i>正常未变碱基 / 氨基酸</span>
+            <span><i style="background:var(--primary)"></i>突变位点 / 移码受累区（点击模板链碱基可自由改碱基！）</span>
+            <span><i style="background:var(--ink2);opacity:.7"></i>终止密码子 STOP（释放因子截断）</span>
+          </div>
+        </div>
+        <div class="fig-panel">
+          <div>
+            <div class="fig-ctl">
+              <label>自定义微操作 <b data-bd-hint>点击图中任意模板碱基可循环替换为 A/T/C/G</b></label>
+              <div class="fig-preset-row" data-bd-ops>
+                <button type="button" class="fig-chip-btn" data-press data-op="ins">+1 碱基插入</button>
+                <button type="button" class="fig-chip-btn" data-press data-op="del">−1 碱基缺失</button>
+                <button type="button" class="fig-chip-btn" data-press data-op="reset">复位 WT</button>
+              </div>
+            </div>
+            <div class="fig-warn-note" data-bd-note>野生型 WT：模板链 3'→5' 转录出 mRNA 5'→3'（与编码链仅 T↔U 互换），翻译出完整 4 肽后在 UAA 正常终止。</div>
+          </div>
+          <div class="fig-kpi">
+            <div class="fig-kpi-box is-ok" data-bd-type-box><small>突变类型</small><b data-bd-type>野生型 WT</b></div>
+            <div class="fig-kpi-box"><small>多肽序列</small><b data-bd-pep>Met-Lys-Phe-Gly</b></div>
+            <div class="fig-kpi-box"><small>肽链长度</small><b data-bd-len>4 aa（正常）</b></div>
+            <div class="fig-kpi-box"><small>蛋白功能判定</small><b data-bd-impact>结构完整</b></div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  if (preset === "bio-operon") {
+    return `<section class="fig-card" data-plugin-slot="figure" data-fig-preset="bio-operon">
+      <div class="fig-head">
+        <div>
+          <div class="lbl" style="margin-bottom:2px">${esc(cfg.label || "交互生物图 · 原核 lac / trp 操纵子与突变体逻辑开关")}</div>
+          <h2>${rich(cfg.title || "亲手拨动乳糖/葡萄糖/色氨酸与考题突变体，直看阻遏蛋白、CAP 与 RNA 聚合酶命运")}</h2>
+        </div>
+        <div class="fig-seg" data-bo-mode data-slide-group data-slide-clip role="group" aria-label="切换操纵子类型">
+          <button type="button" class="is-on" data-press data-mode="lac">lac 诱导型操纵子</button>
+          <button type="button" data-press data-mode="trp">trp 阻遏型操纵子</button>
+        </div>
+      </div>
+      <div class="fig-grid">
+        <div>
+          <div class="fig-canvas-wrap"><canvas data-fig-canvas></canvas></div>
+          <div class="fig-legend">
+            <span><i style="background:var(--accent)"></i>CAP–cAMP 正向油门 / 活跃转录 mRNA</span>
+            <span><i style="background:var(--primary)"></i>阻遏蛋白（Repressor）堵住 Operator</span>
+            <span><i style="background:var(--ink2);opacity:.7"></i>RNA 聚合酶（RNA Polymerase）</span>
+          </div>
+        </div>
+        <div class="fig-panel">
+          <div>
+            <div data-bo-lac-wrap>
+              <div class="fig-ctl">
+                <label>环境营养条件（可自由组合 2×2）</label>
+                <div class="fig-preset-row" data-bo-lac-env>
+                  <button type="button" class="fig-chip-btn" data-press data-toggle="lactose">乳糖 Lactose：无</button>
+                  <button type="button" class="fig-chip-btn is-on" data-press data-toggle="glucose">葡萄糖 Glucose：低（高 cAMP）</button>
+                </div>
+              </div>
+            </div>
+            <div data-bo-trp-wrap style="display:none">
+              <div class="fig-ctl">
+                <label>胞内色氨酸水平（Corepressor）</label>
+                <div class="fig-preset-row" data-bo-trp-env>
+                  <button type="button" class="fig-chip-btn is-on" data-press data-trp="low">色氨酸缺乏 (ON)</button>
+                  <button type="button" class="fig-chip-btn" data-press data-trp="high">色氨酸过量 (OFF)</button>
+                </div>
+              </div>
+            </div>
+            <div class="fig-ctl" style="margin-top:8px">
+              <label>基因型 / 考题突变体</label>
+              <div class="fig-preset-row" data-bo-mut>
+                <button type="button" class="fig-chip-btn is-on" data-press data-mut="wt">WT 野生型</button>
+                <button type="button" class="fig-chip-btn" data-press data-mut="repless">阻遏失活 (I⁻/R⁻)</button>
+                <button type="button" class="fig-chip-btn" data-press data-mut="oc">操纵区突变 (Oᶜ)</button>
+                <button type="button" class="fig-chip-btn" data-press data-mut="super" data-bo-lac-only>超阻遏 (Iˢ)</button>
+              </div>
+            </div>
+            <div class="fig-warn-note" data-bo-note>无乳糖时，活性 LacI 阻遏蛋白牢牢锁住 Operator，挡住 RNA 聚合酶前进 → 操纵子关闭（省能量）。</div>
+          </div>
+          <div class="fig-kpi">
+            <div class="fig-kpi-box" data-bo-rate-box><small>转录水平</small><b data-bo-rate>OFF（关闭）</b></div>
+            <div class="fig-kpi-box"><small>负调控 · Repressor</small><b data-bo-neg>结合 Operator</b></div>
+            <div class="fig-kpi-box"><small>正调控 · CAP-cAMP</small><b data-bo-pos>已结合（高 cAMP）</b></div>
+            <div class="fig-kpi-box"><small>考题核心结论</small><b data-bo-verdict>默认关闭省能</b></div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
   return "";
 }
 
@@ -384,6 +603,8 @@ export const LIVING_FIGURES_JS = `
       accent:cs.getPropertyValue("--accent").trim()||"#15776F",
       primary:cs.getPropertyValue("--primary").trim()||"#FF6A3D",
       mark:cs.getPropertyValue("--xa-mark").trim()||"#B5322A",
+      surface:cs.getPropertyValue("--lab-surface").trim()||"#FFFFFF",
+      border:cs.getPropertyValue("--lab-border-soft").trim()||"rgba(29,27,58,.18)",
       night:document.body.classList.contains("xa-night")
     };
   }
@@ -1288,6 +1509,1281 @@ export const LIVING_FIGURES_JS = `
       });
     });
     redrawers.push(draw);
+  });
+
+  /* ── 7. 生物交互图 · 细胞膜流动镶嵌与跨膜运输 (bio-membrane) ── */
+  document.querySelectorAll('[data-fig-preset="bio-membrane"]').forEach(function(root){
+    var cv=root.querySelector("[data-fig-canvas]");
+    var sFl=root.querySelector("[data-bm-fl]");
+    if(!cv || !sFl) return;
+    var ctx=cv.getContext("2d");
+    var mode="osmosis", ton="iso", phase=0, rafId=null, lastTs=0;
+
+    function updateReadout(){
+      var fl=Number(sFl.value);
+      var flEl=root.querySelector("[data-bm-fl-val]");
+      if(flEl) flEl.textContent=fl+"%";
+      var tonMap={
+        hypo:{lbl:"低渗 Hypotonic",flux:"净流入细胞 ↓",animal:"Lysed 胀破溶血",plant:"Turgid 膨胀最佳",
+          note:"胞外溶质浓度更低（自由水更多），水经水通道蛋白（aquaporin）净流入细胞：动物细胞缺细胞壁会胀破（lysed），植物细胞则因细胞壁顶住呈最佳膨胀态（turgid）。"},
+        iso:{lbl:"等渗 Isotonic",flux:"双向动态平衡 ⇅",animal:"Normal 形态正常",plant:"Flaccid 软塌萎蔫",
+          note:"胞内外非穿透溶质浓度相等，水分子仍高速双向跨膜但净流量为 0：动物细胞最舒适，植物细胞因缺乏膨压而变软（flaccid）。"},
+        hyper:{lbl:"高渗 Hypertonic",flux:"净流出细胞 ↑",animal:"Shriveled 皱缩",plant:"Plasmolyzed 质壁分离",
+          note:"胞外溶质浓度更高（自由水更少），水净流出细胞：动物细胞失水皱缩（shriveled），植物原生质体收缩与细胞壁分离（plasmolysis）。"}
+      };
+      var info=tonMap[ton]||tonMap.iso;
+      var tonLbl=root.querySelector("[data-bm-ton-lbl]");
+      var fluxLbl=root.querySelector("[data-bm-flux-lbl]");
+      var fluxEl=root.querySelector("[data-bm-flux]");
+      var aniEl=root.querySelector("[data-bm-animal]");
+      var pltEl=root.querySelector("[data-bm-plant]");
+      var engEl=root.querySelector("[data-bm-energy]");
+      var noteEl=root.querySelector("[data-bm-note]");
+      if(tonLbl) tonLbl.textContent=info.lbl;
+      if(aniEl) aniEl.textContent=info.animal;
+      if(pltEl) pltEl.textContent=info.plant;
+      if(mode==="active"){
+        if(fluxLbl) fluxLbl.textContent="离子/溶质净流向";
+        if(fluxEl) fluxEl.textContent="逆梯度泵出 ↑";
+        if(engEl) engEl.textContent="主动 · 消耗 ATP";
+        if(noteEl){
+          noteEl.classList.add("is-hot");
+          noteEl.textContent="主动运输（如 Na+/K+ 泵：3 Na+ 出、2 K+ 进）消耗 ATP 水解释放的能量，将溶质从低浓度逆着电化学梯度泵向高浓度，维持膜电位！";
+        }
+      }else if(mode==="facilitated"){
+        if(fluxLbl) fluxLbl.textContent="溶质净流向";
+        if(fluxEl) fluxEl.textContent=ton==="hyper"?"顺梯度入胞 ↓":(ton==="hypo"?"顺梯度出胞 ↑":"双向平衡 ⇅");
+        if(engEl) engEl.textContent="被动 · 蛋白通道";
+        if(noteEl){
+          noteEl.classList.remove("is-hot");
+          noteEl.textContent="易化扩散（Facilitated Diffusion）仍顺浓度梯度、零 ATP 消耗，只是极性分子/离子无法穿过疏水尾链，需要通道蛋白或载体蛋白帮忙。"+(fl<35?"（当前饱和尾链偏高，膜排列紧实、流动性偏低。）":(fl>75?"（当前不饱和顺式双键弯曲多，膜流动性高！）":""));
+        }
+      }else{
+        if(fluxLbl) fluxLbl.textContent="水分子净流向";
+        if(fluxEl) fluxEl.textContent=info.flux;
+        if(engEl) engEl.textContent="被动 · 零 ATP";
+        if(noteEl){
+          noteEl.classList.toggle("is-hot",ton!=="iso");
+          noteEl.textContent=info.note+(fl<35?" 当前饱和尾链多、排列紧密，低温下易变粘稠。":(fl>75?" 当前不饱和尾链顺式双键弯曲多，可防止膜在低温下凝固！":""));
+        }
+      }
+    }
+
+    function draw(){
+      if(root.classList.contains("is-plugin-off")) return;
+      var dim=fitCanvas(cv);
+      ctx=dim.ctx;
+      var W=dim.w, H=dim.h, c=colors();
+      var fl=Number(sFl.value);
+      var kink=(fl-15)/75;
+      ctx.clearRect(0,0,W,H);
+
+      var midY=H*0.50;
+      var headR=7.2;
+      var tailLen=26;
+      var topHeadY=midY-tailLen-headR*0.6;
+      var botHeadY=midY+tailLen+headR*0.6;
+      var gapW=mode==="active"?54:46;
+      var cx=W*0.50;
+
+      // Zone labels
+      ctx.fillStyle=c.ink2;ctx.font="800 11.5px system-ui,sans-serif";ctx.textAlign="left";
+      ctx.fillText("EXTRACELLULAR 胞外液（"+(ton==="hypo"?"低溶质":ton==="hyper"?"高溶质":"等渗")+"）",12,18);
+      ctx.fillText("CYTOPLASM 胞内细胞质",12,H-10);
+
+      // Hydrophobic core subtle band
+      ctx.fillStyle=c.accent;ctx.globalAlpha=c.night?0.09:0.06;
+      ctx.fillRect(0,topHeadY+headR,W,(botHeadY-headR)-(topHeadY+headR));
+      ctx.globalAlpha=1;
+
+      // Phospholipids left & right of protein channel
+      var step=17.5+kink*5.5;
+      for(var x=14;x<W-10;x+=step){
+        if(Math.abs(x-cx)<gapW*0.58) continue;
+        var sway=Math.sin(phase*1.6+x*0.09)*(1.2+kink*2.4);
+        // Top leaflet
+        ctx.strokeStyle=c.ink2;ctx.lineWidth=1.5;ctx.globalAlpha=0.7;
+        ctx.beginPath();
+        ctx.moveTo(x-2.6,topHeadY+headR-1);
+        ctx.lineTo(x-2.6+sway*0.4,topHeadY+headR+tailLen*0.5);
+        ctx.lineTo(x-2.6+sway,topHeadY+headR+tailLen);
+        ctx.moveTo(x+2.6,topHeadY+headR-1);
+        ctx.lineTo(x+2.6+kink*4.6+sway*0.4,topHeadY+headR+tailLen*0.5);
+        ctx.lineTo(x+2.6+kink*1.8+sway,topHeadY+headR+tailLen);
+        ctx.stroke();
+        // Bottom leaflet
+        ctx.beginPath();
+        ctx.moveTo(x-2.6,botHeadY-headR+1);
+        ctx.lineTo(x-2.6-sway*0.4,botHeadY-headR-tailLen*0.5);
+        ctx.lineTo(x-2.6-sway,botHeadY-headR-tailLen);
+        ctx.moveTo(x+2.6,botHeadY-headR+1);
+        ctx.lineTo(x+2.6-kink*4.6-sway*0.4,botHeadY-headR-tailLen*0.5);
+        ctx.lineTo(x+2.6-kink*1.8-sway,botHeadY-headR-tailLen);
+        ctx.stroke();
+        // Polar heads
+        ctx.globalAlpha=1;
+        ctx.fillStyle=c.accent;ctx.strokeStyle=c.ink;ctx.lineWidth=1.2;
+        ctx.beginPath();ctx.arc(x,topHeadY,headR,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.arc(x,botHeadY,headR,0,Math.PI*2);ctx.fill();ctx.stroke();
+      }
+
+      // Transmembrane protein (Aquaporin / Channel / ATP Pump)
+      var pH=(botHeadY-topHeadY)+24;
+      var pTop=midY-pH/2;
+      var sideW=14;
+      ctx.fillStyle=mode==="active"?c.primary:c.accent;
+      ctx.globalAlpha=c.night?0.34:0.22;
+      ctx.beginPath();ctx.roundRect(cx-gapW/2,pTop,sideW,pH,7);ctx.fill();
+      ctx.beginPath();ctx.roundRect(cx+gapW/2-sideW,pTop,sideW,pH,7);ctx.fill();
+      ctx.globalAlpha=1;
+      ctx.strokeStyle=mode==="active"?c.primary:c.accent;ctx.lineWidth=2.2;
+      ctx.beginPath();ctx.roundRect(cx-gapW/2,pTop,sideW,pH,7);ctx.stroke();
+      ctx.beginPath();ctx.roundRect(cx+gapW/2-sideW,pTop,sideW,pH,7);ctx.stroke();
+
+      // Solute particles top & bottom
+      var topCount=ton==="hypo"?5:(ton==="hyper"?24:13);
+      var botCount=13;
+      ctx.fillStyle=c.primary;
+      for(var i=0;i<topCount;i++){
+        var sx=((i*73+29)%100)/100*(W-36)+18+Math.sin(phase*0.9+i)*4;
+        var sy=28+((i*41+17)%100)/100*(topHeadY-46)+Math.cos(phase*0.8+i)*3;
+        ctx.globalAlpha=0.82;
+        ctx.beginPath();ctx.arc(sx,sy,3.6,0,Math.PI*2);ctx.fill();
+      }
+      for(var j=0;j<botCount;j++){
+        var bx=((j*67+19)%100)/100*(W-36)+18+Math.cos(phase*0.9+j)*4;
+        var by=botHeadY+20+((j*37+13)%100)/100*(H-botHeadY-42)+Math.sin(phase*0.8+j)*3;
+        ctx.globalAlpha=0.82;
+        ctx.beginPath();ctx.arc(bx,by,3.6,0,Math.PI*2);ctx.fill();
+      }
+
+      // Flux molecules + arrow inside channel
+      var dir=0; // 1 = down into cell, -1 = up out of cell, 0 = balanced
+      if(mode==="active") dir=-1;
+      else if(mode==="osmosis") dir=ton==="hypo"?1:(ton==="hyper"?-1:0);
+      else dir=ton==="hyper"?1:(ton==="hypo"?-1:0);
+
+      ctx.globalAlpha=1;
+      var flowCol=mode==="osmosis"?c.ink2:c.primary;
+      for(var k=0;k<3;k++){
+        var frac=((phase*0.45+k/3)%1);
+        var py=dir===1?(pTop-8+frac*(pH+16)):(dir===-1?(pTop+pH+8-frac*(pH+16)):(midY+Math.sin(phase*2+k*2.1)*22));
+        ctx.fillStyle=flowCol;
+        ctx.beginPath();ctx.arc(cx,py,mode==="osmosis"?4.2:5,0,Math.PI*2);ctx.fill();
+      }
+
+      // Channel label & ATP badge
+      ctx.fillStyle=c.ink;ctx.font="800 11px system-ui,sans-serif";ctx.textAlign="center";
+      var pLbl=mode==="active"?"Na+/K+ ATP 泵":(mode==="facilitated"?"载体/通道蛋白":"水通道 Aquaporin");
+      ctx.fillText(pLbl,cx,pTop-8);
+      if(mode==="active"){
+        ctx.fillStyle=c.primary;ctx.font="800 11px ui-monospace,monospace";
+        ctx.fillText("ATP → ADP + Pi",cx+gapW*0.95,botHeadY+22);
+      }
+      if(dir!==0){
+        var ay1=dir===1?midY-18:midY+18, ay2=dir===1?midY+18:midY-18;
+        ctx.strokeStyle=flowCol;ctx.lineWidth=2.6;
+        ctx.beginPath();ctx.moveTo(cx+gapW*0.75,ay1);ctx.lineTo(cx+gapW*0.75,ay2);ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx+gapW*0.75-5,ay2-dir*6);ctx.lineTo(cx+gapW*0.75,ay2);ctx.lineTo(cx+gapW*0.75+5,ay2-dir*6);
+        ctx.stroke();
+      }
+    }
+
+    function step(now){
+      if(document.hidden){rafId=null;lastTs=0;return;}
+      var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
+        (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+      var dt=0.016;
+      if(typeof now==="number"){
+        if(lastTs>0) dt=Math.min(0.05,Math.max(0,(now-lastTs)/1000));
+        lastTs=now;
+      }
+      if(!reduced) phase+=dt;
+      draw();
+      if(!reduced) rafId=requestAnimationFrame(step);
+      else{rafId=null;lastTs=0;}
+    }
+
+    function kick(){
+      updateReadout();
+      draw();
+      if(!rafId && !document.hidden){lastTs=0;rafId=requestAnimationFrame(step);}
+    }
+
+    sFl.addEventListener("input",function(){updateReadout();draw();});
+    var mSeg=root.querySelector("[data-bm-mode]");
+    if(mSeg){
+      mSeg.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-mode]");
+        if(!b) return;
+        mode=b.getAttribute("data-mode");
+        mSeg.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+        if(window.__labSyncSlider) window.__labSyncSlider(b);
+        kick();
+      });
+    }
+    var tRow=root.querySelector("[data-bm-ton]");
+    if(tRow){
+      tRow.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-ton]");
+        if(!b) return;
+        ton=b.getAttribute("data-ton");
+        tRow.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+        kick();
+      });
+    }
+    document.addEventListener("visibilitychange",function(){if(!document.hidden) kick();});
+    redrawers.push(kick);
+    kick();
+  });
+
+  /* ── 8. 生物交互图 · 孟德尔遗传与基因连锁模拟器 (bio-punnett) ── */
+  document.querySelectorAll('[data-fig-preset="bio-punnett"]').forEach(function(root){
+    var cv=root.querySelector("[data-fig-canvas]");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    var sRf=root.querySelector("[data-bp-rf]");
+    var rfWrap=root.querySelector("[data-bp-rf-wrap]");
+    var subWrap=root.querySelector("[data-bp-sub-wrap]");
+    var subRow=root.querySelector("[data-bp-sub]");
+    var lblSub=root.querySelector("[data-bp-sub-lbl]");
+    var lblRf=root.querySelector("[data-bp-rf-val]");
+    var noteEl=root.querySelector("[data-bp-note]");
+    var kCross=root.querySelector("[data-bp-cross]");
+    var kRatio=root.querySelector("[data-bp-ratio]");
+    var kExtra=root.querySelector("[data-bp-extra]");
+    var kVerdict=root.querySelector("[data-bp-verdict]");
+    var mode="mono", sub="a";
+
+    function syncControls(){
+      var btns=subRow?subRow.querySelectorAll("button"):[];
+      if(mode==="linkage"){
+        if(rfWrap) rfWrap.classList.add("is-open");
+        if(subWrap) subWrap.classList.remove("is-open");
+      }else{
+        if(rfWrap) rfWrap.classList.remove("is-open");
+        if(subWrap) subWrap.classList.add("is-open");
+        if(btns.length>=2){
+          if(mode==="mono"){ btns[0].textContent="杂合自交 Pp×Pp"; btns[1].textContent="隐性测交 Pp×pp"; }
+          else if(mode==="di"){ btns[0].textContent="双杂自交 9:3:3:1"; btns[1].textContent="双杂测交 1:1:1:1"; }
+          else{ btns[0].textContent="隐母×显父 (XaXa×XAY)"; btns[1].textContent="显母×隐父 (XAXA×XaY)"; }
+        }
+      }
+      if(noteEl && window.__labSwap) window.__labSwap(noteEl);
+    }
+
+    function updateReadout(){
+      var rf=Number(sRf?sRf.value:18);
+      if(lblRf) lblRf.textContent=rf+"%（"+rf+" cM）";
+      if(mode==="mono"){
+        if(sub==="a"){
+          if(lblSub) lblSub.textContent="杂合自交 Pp × Pp";
+          if(kCross) kCross.textContent="Pp × Pp";
+          if(kRatio) kRatio.textContent="3 显 : 1 隐";
+          if(kExtra) kExtra.textContent="1 PP : 2 Pp : 1 pp";
+          if(kVerdict) kVerdict.textContent="分离定律经典比";
+          if(noteEl) noteEl.textContent="减数 I 同源染色体分离让等位基因 P 与 p 拆进不同配子，F2 出现稳定 3:1 表型比。";
+        }else{
+          if(lblSub) lblSub.textContent="隐性测交 Pp × pp";
+          if(kCross) kCross.textContent="Pp × pp";
+          if(kRatio) kRatio.textContent="1 显 : 1 隐";
+          if(kExtra) kExtra.textContent="50% Pp : 50% pp";
+          if(kVerdict) kVerdict.textContent="证实未知亲本为杂合";
+          if(noteEl) noteEl.textContent="测交一律配纯合隐性（pp）：只要子代出现任何隐性个体，未知显性亲本必为杂合子！";
+        }
+      }else if(mode==="di"){
+        if(sub==="a"){
+          if(lblSub) lblSub.textContent="双杂自交 YyRr × YyRr";
+          if(kCross) kCross.textContent="YyRr × YyRr";
+          if(kRatio) kRatio.textContent="9 : 3 : 3 : 1";
+          if(kExtra) kExtra.textContent="4 种等概配子";
+          if(kVerdict) kVerdict.textContent="独立分配（不同染色体）";
+          if(noteEl) noteEl.textContent="两对独立基因的 4×4 棋盘恰好等价于两个 3:1 独立相乘：(3:1) × (3:1) = 9:3:3:1。";
+        }else{
+          if(lblSub) lblSub.textContent="双杂测交 YyRr × yyrr";
+          if(kCross) kCross.textContent="YyRr × yyrr";
+          if(kRatio) kRatio.textContent="1 : 1 : 1 : 1";
+          if(kExtra) kExtra.textContent="50% 亲本 : 50% 重组";
+          if(kVerdict) kVerdict.textContent="RF = 50% 基准线";
+          if(noteEl) noteEl.textContent="双杂测交直接把杂合亲本产出的 4 种配子比例原样翻译成子代表型比，独立分配为 1:1:1:1。";
+        }
+      }else if(mode==="xlinked"){
+        if(sub==="a"){
+          if(lblSub) lblSub.textContent="隐母 × 显父（卷耳母 × 直耳父）";
+          if(kCross) kCross.textContent="XaXa × XAY";
+          if(kRatio) kRatio.textContent="雌全显 : 雄全隐";
+          if(kExtra) kExtra.textContent="交叉遗传（父→女，母→儿）";
+          if(kVerdict) kVerdict.textContent="一步证伴 X 隐性！";
+          if(noteEl) noteEl.textContent="Assignment 2 黄金检验法：隐性母本 × 显性父本，若 F1 雌全显、雄全隐，立刻排除常染色体！";
+        }else{
+          if(lblSub) lblSub.textContent="显母 × 隐父（直耳母 × 卷耳父）";
+          if(kCross) kCross.textContent="XAXA × XaY";
+          if(kRatio) kRatio.textContent="F1 全为显性";
+          if(kExtra) kExtra.textContent="F1 雌全为携带者 XAXa";
+          if(kVerdict) kVerdict.textContent="须看 F2（隐性全为雄）";
+          if(noteEl) noteEl.textContent="显母 × 隐父的 F1 全显（与常染色体难区分），必须做到 F2 才见「3:1 且隐性个体全为雄性」。";
+        }
+      }else{
+        var par=((100-rf)/2).toFixed(0), rec=(rf/2).toFixed(0);
+        if(kCross) kCross.textContent="BbVv × bbvv";
+        if(kRatio) kRatio.textContent=par+":"+par+":"+rec+":"+rec;
+        if(kExtra) kExtra.textContent="亲本 "+(100-rf)+"% · 重组 "+rf+"%";
+        if(kVerdict) kVerdict.textContent=rf===0?"完全连锁（无互换）":(rf>=50?"上限 50%（同非连锁）":"同染色体图距 "+rf+" cM");
+        if(noteEl) noteEl.textContent=rf>=50
+          ?"重组率上限恒为 50%（双互换抵消）：同一染色体上相距很远的两基因，测交表型上与不同染色体无法区分！"
+          :"果蝇双杂测交：亲本型占 "+(100-rf)+"% 远高于重组型 "+rf+"%，说明两基因位于同一染色体，图距约 "+rf+" map units (cM)。";
+      }
+    }
+
+    function draw(){
+      if(root.classList.contains("is-plugin-off")) return;
+      var sz=fitCanvas(cv), ctx=sz.ctx, W=sz.w, H=sz.h, c=colors();
+      var gridCol=c.night?"rgba(255,255,255,0.14)":"rgba(29,27,58,0.12)";
+      ctx.clearRect(0,0,W,H);
+
+      if(mode==="linkage"){
+        var rf=Number(sRf?sRf.value:18);
+        var par=(100-rf)/2, rec=rf/2;
+        var bars=[
+          {lbl:"灰身长翅 (B+V+)", val:par, type:"亲本型", col:c.accent},
+          {lbl:"黑身残翅 (bv)", val:par, type:"亲本型", col:c.accent},
+          {lbl:"灰身残翅 (B+v)", val:rec, type:"重组型", col:c.primary},
+          {lbl:"黑身长翅 (bV+)", val:rec, type:"重组型", col:c.primary}
+        ];
+        ctx.fillStyle=c.ink; ctx.font="800 13px system-ui,sans-serif"; ctx.textAlign="left";
+        ctx.fillText("双杂测交子代比例（BbVv × bbvv）· 1% RF = 1 cM", 16, 24);
+        var padL=124, padR=78, barW=Math.max(80,W-padL-padR), startY=44, rowH=42;
+        bars.forEach(function(b,i){
+          var y=startY+i*rowH;
+          ctx.fillStyle=c.ink; ctx.font="700 12px system-ui,sans-serif"; ctx.textAlign="right";
+          ctx.fillText(b.lbl, padL-10, y+18);
+          ctx.fillStyle=gridCol; ctx.beginPath(); ctx.roundRect(padL, y+4, barW, 22, 6); ctx.fill();
+          var fw=Math.max(4, (b.val/50)*barW);
+          ctx.fillStyle=b.col; ctx.globalAlpha=0.88;
+          ctx.beginPath(); ctx.roundRect(padL, y+4, fw, 22, 6); ctx.fill();
+          ctx.globalAlpha=1;
+          ctx.fillStyle=c.ink; ctx.font="800 11.5px ui-monospace,monospace"; ctx.textAlign="left";
+          ctx.fillText(b.val.toFixed(0)+"% "+b.type, padL+barW+8, y+19);
+        });
+        // Genetic Map Ruler at bottom
+        var my=H-36, mx1=34, mx2=W-34;
+        ctx.strokeStyle=c.ink2; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.moveTo(mx1,my); ctx.lineTo(mx2,my); ctx.stroke();
+        var gx1=mx1+28, gx2=gx1+((rf/50)*(mx2-mx1-56));
+        ctx.strokeStyle=c.primary; ctx.lineWidth=5;
+        ctx.beginPath(); ctx.moveTo(gx1,my); ctx.lineTo(gx2,my); ctx.stroke();
+        [ [gx1,"基因 B"], [gx2,"基因 V"] ].forEach(function(pt){
+          ctx.fillStyle=c.accent; ctx.beginPath(); ctx.arc(pt[0],my,6,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle=c.ink; ctx.font="800 11.5px system-ui,sans-serif"; ctx.textAlign="center";
+          ctx.fillText(pt[1], pt[0], my+20);
+        });
+        ctx.fillStyle=c.primary; ctx.font="800 12px ui-monospace,monospace"; ctx.textAlign="center";
+        ctx.fillText("相对图距 = "+rf+" cM (RF = "+rf+"%)", (gx1+gx2)/2, my-12);
+        return;
+      }
+
+      if(mode==="di" && sub==="a"){
+        var g=["YR","Yr","yR","yr"];
+        var n=4, cell=Math.min(48, Math.floor((Math.min(W-176, H-62))/n));
+        var gx=46, gy=46;
+        ctx.fillStyle=c.ink; ctx.font="800 12.5px system-ui,sans-serif"; ctx.textAlign="left";
+        ctx.fillText("YyRr × YyRr（4×4 棋盘 · 16 格）", 16, 22);
+        for(var r=0;r<4;r++){
+          ctx.fillStyle=c.ink2; ctx.font="800 11.5px ui-monospace,monospace"; ctx.textAlign="center";
+          ctx.fillText(g[r], gx+r*cell+cell/2, gy-8);
+          ctx.fillText(g[r], gx-18, gy+r*cell+cell/2+4);
+          for(var col=0;col<4;col++){
+            var hasY=(g[r][0]==="Y"||g[col][0]==="Y"), hasR=(g[r][1]==="R"||g[col][1]==="R");
+            var fillCol=(hasY&&hasR)?c.accent:((hasY||hasR)?c.primary:c.ink2);
+            var alpha=(hasY&&hasR)?0.24:((hasY&&!hasR)?0.26:((!hasY&&hasR)?0.14:0.12));
+            var x=gx+col*cell, y=gy+r*cell;
+            ctx.fillStyle=fillCol; ctx.globalAlpha=alpha;
+            ctx.fillRect(x+2,y+2,cell-4,cell-4);
+            ctx.globalAlpha=1;
+            ctx.strokeStyle=gridCol; ctx.lineWidth=1.2;
+            ctx.strokeRect(x+2,y+2,cell-4,cell-4);
+            ctx.fillStyle=c.ink; ctx.font="800 11px ui-monospace,monospace";
+            ctx.fillText((hasY?"Y_":"yy")+(hasR?"R_":"rr"), x+cell/2, y+cell/2+4);
+          }
+        }
+        // Right ratio legend
+        var lx=gx+n*cell+16, ly=gy+16;
+        var items=[["9/16 黄圆 (Y_R_)",c.accent,0.85],["3/16 黄皱 (Y_rr)",c.primary,0.9],["3/16 绿圆 (yyR_)",c.primary,0.55],["1/16 绿皱 (yyrr)",c.ink2,0.5]];
+        items.forEach(function(it,idx){
+          ctx.fillStyle=it[1]; ctx.globalAlpha=it[2];
+          ctx.beginPath(); ctx.roundRect(lx, ly+idx*42, 12, 22, 4); ctx.fill();
+          ctx.globalAlpha=1;
+          ctx.fillStyle=c.ink; ctx.font="700 12px system-ui,sans-serif"; ctx.textAlign="left";
+          ctx.fillText(it[0], lx+18, ly+idx*42+15);
+        });
+        return;
+      }
+
+      // 2x2 or 1x4 clean Punnett card (mono / di-test / xlinked)
+      var cols=[], rows=[], title="";
+      if(mode==="mono" && sub==="a"){ title="单性状自交 Punnett 棋盘（Pp × Pp）"; cols=["P","p"]; rows=["P","p"]; }
+      else if(mode==="mono"){ title="隐性测交 Punnett 棋盘（Pp × pp）"; cols=["P","p"]; rows=["p","p"]; }
+      else if(mode==="di"){ title="双杂测交（YyRr × yyrr）→ 1:1:1:1"; cols=["YR","Yr","yR","yr"]; rows=["yr"]; }
+      else if(sub==="a"){ title="伴 X 隐性检验（隐母 XaXa × 显父 XAY）"; cols=["XA","Y"]; rows=["Xa","Xa"]; }
+      else{ title="伴 X 显母 × 隐父（XAXA × XaY）"; cols=["Xa","Y"]; rows=["XA","XA"]; }
+
+      ctx.fillStyle=c.ink; ctx.font="800 13px system-ui,sans-serif"; ctx.textAlign="left";
+      ctx.fillText(title, 16, 24);
+      var nc=cols.length, nr=rows.length;
+      var cw=Math.min(130, Math.floor((W-96)/nc)), ch=nr===1?96:84;
+      var ox=Math.round((W - nc*cw)/2)+14, oy=nr===1?88:56;
+      for(var cc=0;cc<nc;cc++){
+        ctx.fillStyle=c.accent; ctx.font="800 13px ui-monospace,monospace"; ctx.textAlign="center";
+        ctx.fillText(cols[cc], ox+cc*cw+cw/2, oy-10);
+      }
+      for(var rr=0;rr<nr;rr++){
+        ctx.fillStyle=c.primary; ctx.font="800 13px ui-monospace,monospace"; ctx.textAlign="right";
+        ctx.fillText(rows[rr], ox-12, oy+rr*ch+ch/2+5);
+        for(var cc2=0;cc2<nc;cc2++){
+          var x=ox+cc2*cw, y=oy+rr*ch;
+          var geno="", pheno="", isDom=false;
+          if(mode==="mono"){
+            var a=rows[rr], b=cols[cc2];
+            geno=(a==="P"||b==="P")?(a===b?"PP":"Pp"):"pp";
+            isDom=(geno!=="pp"); pheno=isDom?"显性紫花":"隐性白花";
+          }else if(mode==="di"){
+            var g1=cols[cc2];
+            geno=(g1[0]==="Y"?"Yy":"yy")+(g1[1]==="R"?"Rr":"rr");
+            isDom=(g1==="YR"||g1==="yr");
+            pheno=(g1[0]==="Y"?"黄":"绿")+(g1[1]==="R"?"圆":"皱");
+          }else{
+            var m=rows[rr], f=cols[cc2];
+            geno=m+f;
+            isDom=(m==="XA"||f==="XA");
+            pheno=(f==="Y"?"♂ 雄性 · ":"♀ 雌性 · ")+(isDom?"显性直耳":"隐性卷耳");
+          }
+          ctx.fillStyle=isDom?c.accent:c.primary; ctx.globalAlpha=c.night?0.24:0.15;
+          ctx.beginPath(); ctx.roundRect(x+4,y+4,cw-8,ch-8,10); ctx.fill();
+          ctx.globalAlpha=1;
+          ctx.strokeStyle=isDom?c.accent:c.primary; ctx.lineWidth=1.8;
+          ctx.beginPath(); ctx.roundRect(x+4,y+4,cw-8,ch-8,10); ctx.stroke();
+          ctx.fillStyle=c.ink; ctx.font="800 16px ui-monospace,monospace"; ctx.textAlign="center";
+          ctx.fillText(geno, x+cw/2, y+ch/2-3);
+          ctx.fillStyle=c.ink2; ctx.font="700 11.5px system-ui,sans-serif";
+          ctx.fillText(pheno, x+cw/2, y+ch/2+19);
+        }
+      }
+    }
+
+    var panel=root.querySelector(".fig-panel");
+    function kick(animatePanel){
+      var applyState=function(){ syncControls(); updateReadout(); draw(); };
+      if(animatePanel && panel && window.__labSwap){
+        window.__labSwap(panel, applyState, { height: true, fade: false });
+      }else{
+        applyState();
+      }
+    }
+    var mSeg=root.querySelector("[data-bp-mode]");
+    if(mSeg){
+      mSeg.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-mode]");
+        if(!b) return;
+        mode=b.getAttribute("data-mode"); sub="a";
+        mSeg.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+        if(subRow) subRow.querySelectorAll("button").forEach(function(x,idx){x.classList.toggle("is-on",idx===0);});
+        if(window.__labSyncSlider) window.__labSyncSlider(b);
+        kick(true);
+      });
+    }
+    if(subRow){
+      subRow.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-sub]");
+        if(!b) return;
+        sub=b.getAttribute("data-sub");
+        subRow.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+        kick(true);
+      });
+    }
+    if(sRf) sRf.addEventListener("input",function(){ updateReadout(); draw(); });
+    redrawers.push(function(){ kick(false); });
+    kick(false);
+  });
+
+  /* ── 9. 生物交互图 · 中心法则与点突变模拟器 (bio-dogma) ── */
+  document.querySelectorAll('[data-fig-preset="bio-dogma"]').forEach(function(root){
+    var cv=root.querySelector("[data-fig-canvas]");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    var panel=root.querySelector(".fig-panel");
+    var noteEl=root.querySelector("[data-bd-note]");
+    var typeEl=root.querySelector("[data-bd-type]");
+    var typeBox=root.querySelector("[data-bd-type-box]");
+    var pepEl=root.querySelector("[data-bd-pep]");
+    var lenEl=root.querySelector("[data-bd-len]");
+    var impEl=root.querySelector("[data-bd-impact]");
+    var mSeg=root.querySelector("[data-bd-mode]");
+
+    var WT="TACTTCAAACCGATT"; /* 3'->5' template => mRNA 5'-AUG-AAG-UUU-GGC-UAA-3' => Met-Lys-Phe-Gly-STOP */
+    var PRESET_SEQS={
+      wt: WT,
+      silent: "TACTTCAAGCCGATT",
+      missense: "TACCTCAAACCGATT",
+      nonsense: "TACATCAAACCGATT",
+      frameshift: "TACGTTCAAACCGATT"
+    };
+    var seq=WT;
+    var mode="wt";
+    var hitBoxes=[];
+    var anim=null;
+    var animRaf=0;
+    var lastMetrics=null;
+    var prevSeq=WT;
+    var prevCodonsCount=Math.floor(WT.length/3);
+
+    function motionAllowed(){
+      if(document.documentElement.getAttribute("data-motion")==="off") return false;
+      try{
+        if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+      }catch(e){}
+      return true;
+    }
+
+    function calcMetrics(w, n){
+      var narrow=(w<390);
+      var padL=narrow ? 64 : Math.max(82, w*0.16), padR=narrow ? 8 : 18;
+      var availW=Math.max(160, w - padL - padR);
+      var cellW=Math.min(34, availW / Math.max(15, n));
+      var startX=padL + (availW - cellW*n)/2;
+      return {narrow:narrow, cellW:cellW, startX:startX, n:n};
+    }
+
+    function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+
+    function commonAffix(a, b){
+      var minL=Math.min(a.length, b.length);
+      var pref=0;
+      while(pref<minL && a[pref]===b[pref]) pref++;
+      var suff=0;
+      while(suff < (minL - pref) && a[a.length-1-suff]===b[b.length-1-suff]) suff++;
+      return {pref:pref, suff:suff};
+    }
+
+    function currentSlotXs(now, oldM){
+      var xs=[];
+      if(anim && anim.items){
+        var p=easeOutCubic(Math.min(1, Math.max(0, (now - anim.start) / anim.dur)));
+        for(var i=0;i<anim.items.length;i++){
+          var it=anim.items[i];
+          if(!it.removing) xs.push(it.fromX + (it.toX - it.fromX)*p);
+        }
+        if(xs.length===prevSeq.length) return xs;
+      }
+      for(var j=0;j<prevSeq.length;j++){
+        xs.push(oldM.startX + j*oldM.cellW + oldM.cellW/2);
+      }
+      return xs;
+    }
+
+    function startSeqTransition(fromSeq, toSeq){
+      if(animRaf){ cancelAnimationFrame(animRaf); animRaf=0; }
+      if(!motionAllowed() || !lastMetrics || fromSeq===toSeq){
+        anim=null;
+        prevSeq=toSeq;
+        prevCodonsCount=Math.floor(toSeq.length/3);
+        drawFrame(null);
+        return;
+      }
+      var now=performance.now();
+      var g=fitCanvas(cv);
+      var oldM=lastMetrics;
+      var newM=calcMetrics(g.w, toSeq.length);
+      var oldStartX=oldM.startX, oldCellW=oldM.cellW;
+      if(anim){
+        var pCur=easeOutCubic(Math.min(1, Math.max(0, (now - anim.start) / anim.dur)));
+        oldStartX=anim.fromStartX + (anim.toStartX - anim.fromStartX)*pCur;
+        oldCellW=anim.fromCellW + (anim.toCellW - anim.fromCellW)*pCur;
+      }
+      var oldXs=currentSlotXs(now, oldM);
+      var aff=commonAffix(fromSeq, toSeq);
+      var fromRes=translate(fromSeq);
+      var items=[];
+      var lenA=fromSeq.length, lenB=toSeq.length;
+      if(lenB > lenA){
+        var delta=lenB - lenA;
+        var insIdx=Math.min(aff.pref, Math.max(0, lenA - aff.suff));
+        for(var j=0;j<lenB;j++){
+          var toX=newM.startX + j*newM.cellW + newM.cellW/2;
+          if(j < insIdx){
+            items.push({idx:j, fromX:oldXs[j], toX:toX, fromA:1, toA:1, fromS:1, toS:1, removing:false});
+          }else if(j < insIdx + delta){
+            items.push({idx:j, fromX:toX, toX:toX, fromA:0, toA:1, fromS:0.55, toS:1, removing:false});
+          }else{
+            var srcI=j - delta;
+            items.push({idx:j, fromX:oldXs[srcI], toX:toX, fromA:1, toA:1, fromS:1, toS:1, removing:false});
+          }
+        }
+      }else if(lenB < lenA){
+        var delDelta=lenA - lenB;
+        var delIdx=Math.min(aff.pref, Math.max(0, lenB - aff.suff));
+        for(var k=0;k<lenB;k++){
+          var toX2=newM.startX + k*newM.cellW + newM.cellW/2;
+          var srcK=(k < delIdx) ? k : (k + delDelta);
+          items.push({idx:k, fromX:oldXs[srcK], toX:toX2, fromA:1, toA:1, fromS:1, toS:1, removing:false});
+        }
+        var anchorX=newM.startX + Math.min(delIdx, lenB)*newM.cellW;
+        for(var d=0;d<delDelta;d++){
+          var gi=delIdx + d;
+          items.push({
+            idx:-1,
+            fromX:oldXs[gi], toX:anchorX,
+            fromA:1, toA:0, fromS:1, toS:0.55,
+            removing:true,
+            tpl:fromSeq[gi], coding:fromRes.coding[gi], mrna:fromRes.mrna[gi]
+          });
+        }
+      }else{
+        for(var m=0;m<lenB;m++){
+          var toX3=newM.startX + m*newM.cellW + newM.cellW/2;
+          var changed=(fromSeq[m]!==toSeq[m]);
+          items.push({idx:m, fromX:oldXs[m], toX:toX3, fromA:1, toA:1, fromS:changed?0.84:1, toS:1, removing:false});
+        }
+      }
+
+      anim={
+        start:now,
+        dur:(lenA!==lenB)?260:170,
+        fromStartX:oldStartX, toStartX:newM.startX,
+        fromCellW:oldCellW, toCellW:newM.cellW,
+        fromCodons:prevCodonsCount, toCodons:Math.floor(lenB/3),
+        fromRes:fromRes,
+        items:items
+      };
+      prevSeq=toSeq;
+      prevCodonsCount=Math.floor(lenB/3);
+
+      function tick(ts){
+        if(!anim){ animRaf=0; return; }
+        var raw=(ts - anim.start) / anim.dur;
+        if(raw >= 1){
+          anim=null;
+          animRaf=0;
+          drawFrame(null);
+          return;
+        }
+        drawFrame(easeOutCubic(Math.max(0, raw)));
+        animRaf=requestAnimationFrame(tick);
+      }
+      drawFrame(0);
+      animRaf=requestAnimationFrame(tick);
+    }
+
+    var COMP_DNA={A:"T",T:"A",C:"G",G:"C"};
+    var COMP_RNA={A:"U",T:"A",C:"G",G:"C"};
+    var CODON={
+      UUU:"Phe",UUC:"Phe",UUA:"Leu",UUG:"Leu",UCU:"Ser",UCC:"Ser",UCA:"Ser",UCG:"Ser",
+      UAU:"Tyr",UAC:"Tyr",UAA:"STOP",UAG:"STOP",UGU:"Cys",UGC:"Cys",UGA:"STOP",UGG:"Trp",
+      CUU:"Leu",CUC:"Leu",CUA:"Leu",CUG:"Leu",CCU:"Pro",CCC:"Pro",CCA:"Pro",CCG:"Pro",
+      CAU:"His",CAC:"His",CAA:"Gln",CAG:"Gln",CGU:"Arg",CGC:"Arg",CGA:"Arg",CGG:"Arg",
+      AUU:"Ile",AUC:"Ile",AUA:"Ile",AUG:"Met",ACU:"Thr",ACC:"Thr",ACA:"Thr",ACG:"Thr",
+      AAU:"Asn",AAC:"Asn",AAA:"Lys",AAG:"Lys",AGU:"Ser",AGC:"Ser",AGA:"Arg",AGG:"Arg",
+      GUU:"Val",GUC:"Val",GUA:"Val",GUG:"Val",GCU:"Ala",GCC:"Ala",GCA:"Ala",GCG:"Ala",
+      GAU:"Asp",GAC:"Asp",GAA:"Glu",GAG:"Glu",GGU:"Gly",GGC:"Gly",GGA:"Gly",GGG:"Gly"
+    };
+
+    function translate(tpl){
+      var coding="", mrna="";
+      for(var i=0;i<tpl.length;i++){
+        var b=tpl[i];
+        coding+=(COMP_DNA[b]||"N");
+        mrna+=(COMP_RNA[b]||"N");
+      }
+      var codons=[], aas=[], stopped=false;
+      for(var j=0;j+2<mrna.length;j+=3){
+        var c3=mrna.slice(j,j+3);
+        var aa=CODON[c3]||"???";
+        codons.push({c:c3, aa:aa, afterStop:stopped});
+        if(!stopped){
+          if(aa==="STOP") stopped=true;
+          else aas.push(aa);
+        }
+      }
+      return {coding:coding, mrna:mrna, codons:codons, aas:aas, stopped:stopped};
+    }
+
+    var wtRes=translate(WT);
+
+    function classify(tpl, res){
+      if(tpl===WT){
+        return {
+          cls:"野生型 WT", ok:true, impact:"结构完整",
+          note:"野生型 WT：模板链 3'→5' 转录出 mRNA 5'→3'（与编码链除 T↔U 外完全相同），翻译得 Met-Lys-Phe-Gly 后遇 UAA 释放因子终止。"
+        };
+      }
+      if(tpl.length!==WT.length){
+        var diff=tpl.length-WT.length;
+        if(Math.abs(diff)%3!==0){
+          return {
+            cls:"移码突变", ok:false, impact:"下游全错/截断",
+            note:"插入或缺失非 3 的倍数（"+(diff>0?"+":"")+diff+" nt）会彻底打乱三联体阅读框！突变点之后的所有密码子全部错读，通常是破坏力最大的突变。"
+          };
+        }
+        return {
+          cls:"整码插删 In-frame", ok:false, impact:"增减整枚氨基酸",
+          note:"插入或缺失恰好为 3 的倍数，仅增减对应氨基酸，不改变下游阅读框。"
+        };
+      }
+      var changedPos=[];
+      for(var i=0;i<WT.length;i++){ if(tpl[i]!==WT[i]) changedPos.push(i); }
+      if(res.aas.join("-")===wtRes.aas.join("-") && res.stopped===wtRes.stopped){
+        return {
+          cls:"同义突变 Silent", ok:true, impact:"无影响（密码简并）",
+          note:"碱基已变（如第 3 位摆动配对 Wobble：UUU → UUC），但新密码子编码同一个氨基酸！因遗传密码具简并性（redundant），蛋白一级序列 0 变化。"
+        };
+      }
+      if(res.aas.length < wtRes.aas.length && res.stopped){
+        return {
+          cls:"无义突变 Nonsense", ok:false, impact:"提前终止截断！",
+          note:"原本编码氨基酸的密码子变成了终止密码子（UAA/UAG/UGA），释放因子提前进 A 位截断肽链，产出几乎必无功能的残缺蛋白！"
+        };
+      }
+      if(!res.stopped && wtRes.stopped){
+        return {
+          cls:"终止丢失 Nonstop", ok:false, impact:"通读延长异常！",
+          note:"原终止密码子 UAA 被改成了编码氨基酸的密码子，核糖体不停工继续向下游通读，产出异常延长的多肽链。"
+        };
+      }
+      return {
+        cls:"错义突变 Missense", ok:false, impact:"替换氨基酸（如镰刀贫血）",
+        note:"单碱基替换改变了对应氨基酸（经典例子：镰刀型贫血 β-珠蛋白 Glu→Val）。若替换位于活性位点或改变极性，会破坏三级折叠与功能。"
+      };
+    }
+
+    function syncPresetBar(){
+      if(!mSeg) return;
+      var matched="";
+      Object.keys(PRESET_SEQS).forEach(function(k){
+        if(PRESET_SEQS[k]===seq) matched=k;
+      });
+      mode=matched||"custom";
+      var activeBtn=null;
+      mSeg.querySelectorAll("button").forEach(function(b){
+        var on=Boolean(matched && b.getAttribute("data-mode")===matched);
+        b.classList.toggle("is-on",on);
+        if(on) activeBtn=b;
+      });
+      if(window.__labSyncSlider) window.__labSyncSlider(activeBtn||mSeg);
+    }
+
+    function setPreset(m){
+      mode=m;
+      if(PRESET_SEQS[m]) seq=PRESET_SEQS[m];
+      syncPresetBar();
+      kick(true);
+    }
+
+    function syncPanelText(res, info){
+      if(typeEl) typeEl.textContent=info.cls;
+      if(typeBox){ typeBox.classList.toggle("is-ok",info.ok); typeBox.classList.toggle("is-bad",!info.ok); }
+      if(pepEl) pepEl.textContent=res.aas.length?res.aas.join("-"):"(起始前终止)";
+      if(lenEl) lenEl.textContent=res.aas.length+" aa"+(res.aas.length===wtRes.aas.length?"（正常长度）":res.aas.length<wtRes.aas.length?"（截断！）":"（延展）");
+      if(impEl) impEl.textContent=info.impact;
+      if(noteEl) noteEl.textContent=info.note;
+    }
+
+    function drawFrame(progress){
+      if(root.classList.contains("is-plugin-off")) return;
+      var g=fitCanvas(cv);
+      var ctx=g.ctx, w=g.w, h=g.h, c=colors();
+      var res=translate(seq);
+      var info=classify(seq, res);
+      if(progress===null || progress===0) syncPanelText(res, info);
+
+      ctx.clearRect(0,0,w,h);
+
+      var m=calcMetrics(w, seq.length);
+      lastMetrics=m;
+      var narrow=m.narrow;
+      var n=seq.length;
+      var animating=(progress!==null && anim!==null);
+      var cellW=animating ? (anim.fromCellW + (anim.toCellW - anim.fromCellW)*progress) : m.cellW;
+      var startX=animating ? (anim.fromStartX + (anim.toStartX - anim.fromStartX)*progress) : m.startX;
+      var yCod=Math.round(h*0.14), yTpl=Math.round(h*0.35), yRna=Math.round(h*0.57), yPep=Math.round(h*0.79);
+
+      /* Row labels */
+      ctx.textAlign="right"; ctx.textBaseline="middle";
+      ctx.font=(narrow?"800 10px":"800 11.5px")+" system-ui,sans-serif";
+      ctx.fillStyle=c.ink2; ctx.fillText(narrow?"编码 5'→3'":"编码链 5'→3'", startX-7, yCod);
+      ctx.fillStyle=c.accent; ctx.fillText(narrow?"模板 3'→5'":"模板链 3'→5'", startX-7, yTpl);
+      ctx.fillStyle=c.ink; ctx.fillText(narrow?"mRNA":"mRNA 5'→3'", startX-7, yRna);
+      ctx.fillStyle=c.primary; ctx.fillText(narrow?"多肽":"多肽 N→C", startX-7, yPep);
+
+      /* Codon group brackets */
+      var nCodons=Math.floor(n/3);
+      for(var cg=0;cg<nCodons;cg++){
+        var gx=startX + cg*3*cellW + 1.5;
+        var gw=3*cellW - 3;
+        var wtC=wtRes.codons[cg];
+        var curC=res.codons[cg];
+        var codonDiff=(!wtC || !curC || wtC.c!==curC.c || wtC.aa!==curC.aa);
+        var cAlpha=(animating && cg>=anim.fromCodons) ? progress : 1;
+        ctx.fillStyle=codonDiff?c.primary:c.accent;
+        ctx.globalAlpha=(c.night?0.12:0.07)*cAlpha;
+        ctx.beginPath(); ctx.roundRect(gx, yRna-(narrow?16:20), gw, narrow?32:40, 7); ctx.fill();
+        ctx.globalAlpha=1;
+      }
+
+      /* Draw 3 nucleic acid rows + record clickable template boxes */
+      hitBoxes=[];
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      var baseFont=(narrow?"800 11px":"800 13.5px")+" ui-monospace,monospace";
+      var codFont=(narrow?"700 10.5px":"700 13px")+" ui-monospace,monospace";
+      var bwBase=Math.max(13, cellW-(narrow?3:5)), bhBase=narrow?24:28;
+
+      function renderBaseCol(cx, tplCh, codCh, rnaCh, isChanged, alpha, sc, recordIdx){
+        if(alpha<=0.01) return;
+        ctx.save();
+        ctx.globalAlpha=alpha;
+
+        /* Coding base */
+        ctx.font=codFont;
+        ctx.fillStyle=isChanged?c.primary:c.ink2;
+        ctx.fillText(codCh, cx, yCod);
+
+        /* Hydrogen bond dots */
+        ctx.fillStyle=c.border;
+        ctx.fillRect(cx-1, yCod+10, 2, Math.max(8, yTpl-yCod-26));
+
+        /* Clickable Template base pill */
+        var bw=bwBase*sc, bh=bhBase*sc;
+        var bx=cx-bw/2, by=yTpl-bh/2;
+        if(recordIdx>=0) hitBoxes.push({idx:recordIdx, x:cx-bwBase/2, y:yTpl-bhBase/2, w:bwBase, h:bhBase});
+        ctx.fillStyle=c.surface;
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5*sc); ctx.fill();
+        if(isChanged){
+          ctx.fillStyle=c.primary;
+          ctx.globalAlpha=alpha*(c.night?0.28:0.16);
+          ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5*sc); ctx.fill();
+          ctx.globalAlpha=alpha;
+        }
+        ctx.strokeStyle=isChanged?c.primary:c.accent;
+        ctx.lineWidth=isChanged?1.9:1.3;
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5*sc); ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, yTpl);
+        if(sc!==1) ctx.scale(sc, sc);
+        ctx.font=baseFont;
+        ctx.fillStyle=isChanged?c.primary:c.ink;
+        ctx.fillText(tplCh, 0, 0);
+        ctx.restore();
+
+        /* mRNA base */
+        ctx.save();
+        ctx.translate(cx, yRna);
+        if(sc!==1) ctx.scale(sc, sc);
+        ctx.font=baseFont;
+        ctx.fillStyle=isChanged?c.primary:c.ink;
+        ctx.fillText(rnaCh, 0, 0);
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      if(animating){
+        for(var ai=0;ai<anim.items.length;ai++){
+          var it=anim.items[ai];
+          var cxA=it.fromX + (it.toX - it.fromX)*progress;
+          var alA=it.fromA + (it.toA - it.fromA)*progress;
+          var scA=it.fromS + (it.toS - it.fromS)*progress;
+          if(it.removing){
+            renderBaseCol(cxA, it.tpl, it.coding, it.mrna, true, alA, scA, -1);
+          }else{
+            var ii=it.idx;
+            var isCh=(ii>=WT.length || seq[ii]!==WT[ii]);
+            renderBaseCol(cxA, seq[ii], res.coding[ii], res.mrna[ii], isCh, alA, scA, ii);
+          }
+        }
+      }else{
+        for(var i=0;i<n;i++){
+          var cx=startX + i*cellW + cellW/2;
+          var isChanged=(i>=WT.length || seq[i]!==WT[i]);
+          renderBaseCol(cx, seq[i], res.coding[i], res.mrna[i], isChanged, 1, 1, i);
+        }
+      }
+
+      /* Draw Amino Acid beads */
+      for(var k=0;k<res.codons.length;k++){
+        var co=res.codons[k];
+        var mx=startX + (k*3 + 1.5)*cellW;
+        var pw=Math.max(narrow?36:44, 3*cellW - (narrow?5:8)), ph=narrow?26:30;
+        var wtCo=wtRes.codons[k];
+        var aaChanged=(!wtCo || wtCo.aa!==co.aa);
+        var isStop=(co.aa==="STOP");
+        var fillC=co.afterStop?c.border:(isStop?c.primary:(aaChanged?c.primary:c.accent));
+        var aaFade=(animating && k>=anim.fromCodons) ? progress : 1;
+        ctx.save();
+        ctx.globalAlpha=aaFade;
+        ctx.fillStyle=c.surface;
+        ctx.beginPath(); ctx.roundRect(mx-pw/2, yPep-ph/2, pw, ph, ph/2); ctx.fill();
+        ctx.globalAlpha=aaFade*(co.afterStop?0.3:(c.night?0.28:0.16));
+        ctx.fillStyle=fillC;
+        ctx.beginPath(); ctx.roundRect(mx-pw/2, yPep-ph/2, pw, ph, ph/2); ctx.fill();
+        ctx.globalAlpha=aaFade*(co.afterStop?0.45:1);
+        ctx.strokeStyle=fillC; ctx.lineWidth=1.6;
+        ctx.beginPath(); ctx.roundRect(mx-pw/2, yPep-ph/2, pw, ph, ph/2); ctx.stroke();
+        ctx.fillStyle=co.afterStop?c.ink2:(isStop||aaChanged?c.primary:c.ink);
+        ctx.font=(narrow?"800 10.5px":"800 12.5px")+" system-ui,sans-serif";
+        ctx.fillText(co.afterStop?"(未译)":co.aa, mx, yPep);
+        ctx.globalAlpha=aaFade;
+        if(k>0 && !co.afterStop && !isStop){
+          ctx.strokeStyle=c.ink2; ctx.lineWidth=1.5;
+          ctx.beginPath(); ctx.moveTo(mx-pw/2-(narrow?5:8), yPep); ctx.lineTo(mx-pw/2, yPep); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if(animating && anim.fromCodons > res.codons.length && anim.fromRes){
+        for(var fk=res.codons.length;fk<anim.fromCodons;fk++){
+          var fco=anim.fromRes.codons[fk];
+          if(!fco) continue;
+          var fmx=startX + (fk*3 + 1.5)*cellW;
+          var fpw=Math.max(narrow?36:44, 3*cellW - (narrow?5:8)), fph=narrow?26:30;
+          ctx.save();
+          ctx.globalAlpha=Math.max(0, 1 - progress);
+          ctx.fillStyle=c.surface;
+          ctx.beginPath(); ctx.roundRect(fmx-fpw/2, yPep-fph/2, fpw, fph, fph/2); ctx.fill();
+          ctx.strokeStyle=c.border; ctx.lineWidth=1.4;
+          ctx.beginPath(); ctx.roundRect(fmx-fpw/2, yPep-fph/2, fpw, fph, fph/2); ctx.stroke();
+          ctx.fillStyle=c.ink2;
+          ctx.font=(narrow?"800 10.5px":"800 12.5px")+" system-ui,sans-serif";
+          ctx.fillText(fco.afterStop?"(未译)":fco.aa, fmx, yPep);
+          ctx.restore();
+        }
+      }
+      ctx.font=(narrow?"700 10px":"700 11px")+" system-ui,sans-serif"; ctx.fillStyle=c.ink2; ctx.textAlign="center";
+      ctx.fillText(narrow?"点击中间「模板 3'→5'」任意碱基方块可自由突变":"提示：直接点击中间「模板链 3'→5'」任意碱基方块即可自由单点突变", w/2, h-10);
+    }
+
+    function draw(){
+      var fromSeq=prevSeq;
+      if(fromSeq!==seq){
+        startSeqTransition(fromSeq, seq);
+      }else{
+        drawFrame(null);
+      }
+    }
+
+    function kick(animatePanel){
+      if(animatePanel && panel && window.__labSwap){
+        window.__labSwap(panel, function(){
+          var res=translate(seq);
+          syncPanelText(res, classify(seq, res));
+        }, { height: true, fade: false });
+        draw();
+      }else{
+        draw();
+      }
+    }
+
+    cv.style.cursor="pointer";
+    cv.addEventListener("pointerdown",function(e){
+      var r=cv.getBoundingClientRect();
+      var x=e.clientX-r.left, y=e.clientY-r.top;
+      for(var i=0;i<hitBoxes.length;i++){
+        var hb=hitBoxes[i];
+        if(x>=hb.x && x<=hb.x+hb.w && y>=hb.y && y<=hb.y+hb.h){
+          var cycle={A:"T",T:"C",C:"G",G:"A"};
+          var nextB=cycle[seq[hb.idx]]||"A";
+          seq=seq.slice(0,hb.idx)+nextB+seq.slice(hb.idx+1);
+          syncPresetBar();
+          kick(true);
+          return;
+        }
+      }
+    });
+
+    if(mSeg){
+      mSeg.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-mode]");
+        if(b) setPreset(b.getAttribute("data-mode"));
+      });
+    }
+    var ops=root.querySelector("[data-bd-ops]");
+    if(ops){
+      ops.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-op]");
+        if(!b) return;
+        var op=b.getAttribute("data-op");
+        if(op==="reset"){ setPreset("wt"); return; }
+        if(op==="ins" && seq.length<18){ seq=seq.slice(0,3)+"G"+seq.slice(3); syncPresetBar(); kick(true); }
+        else if(op==="del" && seq.length>12){ seq=seq.slice(0,4)+seq.slice(5); syncPresetBar(); kick(true); }
+      });
+    }
+    redrawers.push(function(){ kick(false); });
+    kick(false);
+  });
+
+  /* ── 10. 生物交互图 · 原核 lac / trp 操纵子逻辑开关 (bio-operon) ── */
+  document.querySelectorAll('[data-fig-preset="bio-operon"]').forEach(function(root){
+    var cv=root.querySelector("[data-fig-canvas]");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    var panel=root.querySelector(".fig-panel");
+    var mSeg=root.querySelector("[data-bo-mode]");
+    var lacWrap=root.querySelector("[data-bo-lac-wrap]");
+    var trpWrap=root.querySelector("[data-bo-trp-wrap]");
+    var lacEnv=root.querySelector("[data-bo-lac-env]");
+    var trpEnv=root.querySelector("[data-bo-trp-env]");
+    var mutRow=root.querySelector("[data-bo-mut]");
+    var noteEl=root.querySelector("[data-bo-note]");
+    var rateEl=root.querySelector("[data-bo-rate]");
+    var rateBox=root.querySelector("[data-bo-rate-box]");
+    var negEl=root.querySelector("[data-bo-neg]");
+    var posEl=root.querySelector("[data-bo-pos]");
+    var verEl=root.querySelector("[data-bo-verdict]");
+
+    var opType="lac"; /* lac | trp */
+    var hasLac=false;
+    var lowGluc=true; /* true = low glucose -> high cAMP -> CAP bound */
+    var highTrp=false;
+    var mut="wt"; /* wt | repless | oc | super */
+
+    function evalState(){
+      if(opType==="lac"){
+        var repActive = (mut==="super") ? true : (mut==="repless" ? false : !hasLac);
+        var repBound = repActive && (mut!=="oc");
+        var capBound = lowGluc;
+        var level = repBound ? 0 : (capBound ? 2 : 1);
+        var rateTxt = level===2 ? "高表达（100% 全速）" : level===1 ? "极低基础表达（无 CAP）" : "OFF（关闭）";
+        var negTxt = mut==="oc" ? "Oᶜ 突变无法结合" : mut==="repless" ? "lacI⁻ 蛋白失活脱落" : repBound ? (mut==="super"?"Iˢ 超阻遏死锁！":"活性阻遏蛋白锁住 O") : "Allolactose 诱导脱落";
+        var posTxt = capBound ? "低葡高 cAMP → CAP 助推" : "高葡低 cAMP → CAP 脱落";
+        var verdict = level===2 ? "双开：去阻遏 + CAP 加速" : level===1 ? "必考坑：无 CAP 仅低表达！" : "无乳糖或超阻遏关闭";
+        var note = "";
+        if(mut==="repless" && !hasLac && !lowGluc){
+          note="期末高危陷阱（Practice Q37 原题！）：lacI⁻ 虽撤掉了阻遏蛋白，但培养基含葡萄糖导致 cAMP 低、CAP 未结合 → 仅呈「持续低水平（low constitutive）」转录，绝非全速高表达！";
+        }else if(mut==="repless" && !hasLac && lowGluc){
+          note="lacI⁻ 阻遏蛋白失活脱落（无需乳糖诱导，刹车已废），同时无葡萄糖令 cAMP 飙升、CAP–cAMP 助推 RNA 聚合酶 → 即使没有乳糖也呈全速持续高表达！";
+        }else if(mut==="super"){
+          note="lacIˢ（超阻遏体）：阻遏蛋白丧失结合 Allolactose 的能力，哪怕泡在乳糖里也永远死锁 Operator → 转录恒 OFF！";
+        }else if(mut==="oc"){
+          note="Oᶜ（操纵区组成型突变）：Operator 序列改变导致 LacI 认不出它无法落座，是否冲到全速取决于葡萄糖是否缺乏（CAP–cAMP）。";
+        }else if(level===2){
+          note="全速高表达黄金条件：乳糖（转成 Allolactose）拉走阻遏蛋白 + 无葡萄糖令 cAMP 飙升激活 CAP 助推 RNA 聚合酶！";
+        }else if(level===1){
+          note="有乳糖但同时有葡萄糖：阻遏蛋白虽已脱落，但细胞优先吃葡萄糖（cAMP 低、CAP 脱落），lac 操纵子仅维持极低基础转录。";
+        }else{
+          note="无乳糖：活性 LacI 阻遏蛋白牢牢堵在 Operator 上，物理拦住 RNA 聚合酶前进 → 节省细胞能量。";
+        }
+        return {level:level, repBound:repBound, capBound:capBound, rateTxt:rateTxt, negTxt:negTxt, posTxt:posTxt, verdict:verdict, note:note};
+      }else{
+        var repActiveT = (mut==="repless") ? false : highTrp;
+        var repBoundT = repActiveT && (mut!=="oc");
+        var levelT = repBoundT ? 0 : 2;
+        var rateTxtT = levelT===2 ? "ON（持续合成 Trp）" : "OFF（反馈关闭）";
+        var negTxtT = mut==="oc" ? "Oᶜ 突变无法结合" : mut==="repless" ? "trpR⁻ 阻遏蛋白失活" : repBoundT ? "Trp 辅阻遏激活锁 O" : "脱辅基阻遏蛋白失活脱落";
+        var posTxtT = "无 CAP 正调控（纯负控）";
+        var verdictT = levelT===2 ? "缺 Trp 保持合成" : "过量 Trp 负反馈停产";
+        var noteT = levelT===0
+          ? "trp 操纵子是「阻遏型（默认 ON）」：过量色氨酸作为辅阻遏物（corepressor）与失活阻遏蛋白结合，改变构象使其锁住 Operator，停止浪费原料。"
+          : (mut!=="wt" ? "突变体无法锁住 Operator，即使胞内色氨酸已经堆积，trpE–A 基因仍持续组成型表达。" : "胞内缺乏色氨酸时，Trp 阻遏蛋白单靠自己呈失活态（aporepressor），无法结合 Operator → RNA 聚合酶畅通无阻合成色氨酸。");
+        return {level:levelT, repBound:repBoundT, capBound:false, rateTxt:rateTxtT, negTxt:negTxtT, posTxt:posTxtT, verdict:verdictT, note:noteT};
+      }
+    }
+
+    function syncUi(){
+      if(lacWrap) lacWrap.style.display=(opType==="lac")?"":"none";
+      if(trpWrap) trpWrap.style.display=(opType==="trp")?"":"none";
+      var supBtn=mutRow && mutRow.querySelector('[data-bo-lac-only]');
+      if(supBtn){
+        supBtn.style.display=(opType==="lac")?"":"none";
+        if(opType==="trp" && mut==="super") mut="wt";
+      }
+      if(lacEnv){
+        var bL=lacEnv.querySelector('[data-toggle="lactose"]');
+        var bG=lacEnv.querySelector('[data-toggle="glucose"]');
+        if(bL){ bL.classList.toggle("is-on",hasLac); bL.textContent="乳糖 Lactose："+(hasLac?"有（诱导脱落）":"无"); }
+        if(bG){ bG.classList.toggle("is-on",lowGluc); bG.textContent="葡萄糖 Glucose："+(lowGluc?"低（高 cAMP）":"高（低 cAMP）"); }
+      }
+      if(trpEnv){
+        trpEnv.querySelectorAll("button").forEach(function(b){
+          b.classList.toggle("is-on", (b.getAttribute("data-trp")==="high")===highTrp);
+        });
+      }
+      if(mutRow){
+        mutRow.querySelectorAll("button").forEach(function(b){
+          b.classList.toggle("is-on", b.getAttribute("data-mut")===mut);
+        });
+      }
+    }
+
+    function draw(){
+      if(root.classList.contains("is-plugin-off")) return;
+      var g=fitCanvas(cv);
+      var ctx=g.ctx, w=g.w, h=g.h, c=colors();
+      var st=evalState();
+
+      if(rateEl) rateEl.textContent=st.rateTxt;
+      if(rateBox){ rateBox.classList.toggle("is-ok",st.level===2); rateBox.classList.toggle("is-bad",st.level===0); }
+      if(negEl) negEl.textContent=st.negTxt;
+      if(posEl) posEl.textContent=st.posTxt;
+      if(verEl) verEl.textContent=st.verdict;
+      if(noteEl) noteEl.textContent=st.note;
+
+      ctx.clearRect(0,0,w,h);
+
+      var narrow=(w<430);
+      var yTrack=Math.round(h*0.52);
+      var pad=narrow?10:20, tw=w-pad*2;
+      var boxH=narrow?42:40;
+
+      /* DNA backbone drawn cleanly behind opaque box fills */
+      ctx.strokeStyle=c.ink2; ctx.lineWidth=3.5;
+      ctx.beginPath(); ctx.moveTo(pad, yTrack); ctx.lineTo(w-pad, yTrack); ctx.stroke();
+
+      /* Two-line adaptive regions so labels never overflow even on 312px mobile canvas */
+      var regions = opType==="lac"
+        ? [
+            {k:"cap", l1:"CAP", l2:"位点", frac:0.17, col:c.accent},
+            {k:"prom", l1:"Promoter", l2:"启动子", frac:0.23, col:c.ink2},
+            {k:"op", l1:"Operator", l2:mut==="oc"?"(Oᶜ 突变)":"操纵区", frac:0.23, col:c.primary},
+            {k:"genes", l1:narrow?"lacZ·Y·A":"lacZ · lacY · lacA", l2:"结构基因", frac:0.37, col:c.accent}
+          ]
+        : [
+            {k:"prom", l1:"Promoter", l2:"启动子", frac:0.27, col:c.ink2},
+            {k:"op", l1:"Operator", l2:mut==="oc"?"(Oᶜ 突变)":"操纵区", frac:0.27, col:c.primary},
+            {k:"genes", l1:narrow?"trpE–A":"trpE · D · C · B · A", l2:"结构基因", frac:0.46, col:c.accent}
+          ];
+
+      var rx=pad, boxes={}, gap=narrow?4:6;
+      regions.forEach(function(rg){
+        var rw=tw*rg.frac - gap;
+        /* Solid opaque backing first so DNA line NEVER strikes through box text */
+        ctx.fillStyle=c.surface;
+        ctx.beginPath(); ctx.roundRect(rx, yTrack-boxH/2, rw, boxH, 8); ctx.fill();
+        ctx.fillStyle=rg.col; ctx.globalAlpha=c.night?0.24:0.14;
+        ctx.beginPath(); ctx.roundRect(rx, yTrack-boxH/2, rw, boxH, 8); ctx.fill();
+        ctx.globalAlpha=1;
+        ctx.strokeStyle=rg.col; ctx.lineWidth=(mut==="oc" && rg.k==="op")?2.2:1.5;
+        if(mut==="oc" && rg.k==="op") ctx.setLineDash([4,3]);
+        ctx.beginPath(); ctx.roundRect(rx, yTrack-boxH/2, rw, boxH, 8); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillStyle=c.ink; ctx.font=(narrow?"800 10px":"800 11.5px")+" system-ui,sans-serif";
+        ctx.fillText(rg.l1, rx+rw/2, yTrack-7);
+        ctx.fillStyle=c.ink2; ctx.font=(narrow?"700 9.5px":"700 10.5px")+" system-ui,sans-serif";
+        ctx.fillText(rg.l2, rx+rw/2, yTrack+9);
+        boxes[rg.k]={x:rx+rw/2, left:rx, w:rw};
+        rx+=rw+gap;
+      });
+
+      /* CAP-cAMP complex (lac only) */
+      if(opType==="lac" && boxes.cap){
+        var cyCap = st.capBound ? (yTrack-boxH/2-22) : Math.max(26, Math.round(h*0.14));
+        var cw=narrow?64:84, ch=narrow?26:30;
+        var capX=Math.max(pad+cw/2, boxes.cap.x);
+        ctx.fillStyle=c.surface;
+        ctx.beginPath(); ctx.roundRect(capX-cw/2, cyCap-ch/2, cw, ch, ch/2); ctx.fill();
+        ctx.fillStyle=c.accent; ctx.globalAlpha=st.capBound?(c.night?0.34:0.22):0.1;
+        ctx.beginPath(); ctx.roundRect(capX-cw/2, cyCap-ch/2, cw, ch, ch/2); ctx.fill();
+        ctx.globalAlpha=st.capBound?1:0.55;
+        ctx.strokeStyle=c.accent; ctx.lineWidth=1.6;
+        ctx.beginPath(); ctx.roundRect(capX-cw/2, cyCap-ch/2, cw, ch, ch/2); ctx.stroke();
+        ctx.fillStyle=c.accent; ctx.font=(narrow?"800 9.5px":"800 11px")+" system-ui,sans-serif";
+        ctx.fillText(st.capBound?"CAP-cAMP":"CAP 游离", capX, cyCap);
+        ctx.globalAlpha=1;
+      }
+
+      /* Repressor protein */
+      if(boxes.op){
+        var ryRep = st.repBound ? (yTrack-boxH/2-22) : Math.max(26, Math.round(h*0.14));
+        var rw2=narrow?88:108, rh2=narrow?28:32;
+        ctx.fillStyle=c.surface;
+        ctx.beginPath(); ctx.roundRect(boxes.op.x-rw2/2, ryRep-rh2/2, rw2, rh2, 9); ctx.fill();
+        ctx.fillStyle=c.primary; ctx.globalAlpha=st.repBound?(c.night?0.34:0.22):0.12;
+        ctx.beginPath(); ctx.roundRect(boxes.op.x-rw2/2, ryRep-rh2/2, rw2, rh2, 9); ctx.fill();
+        ctx.globalAlpha=st.repBound?1:0.55;
+        ctx.strokeStyle=c.primary; ctx.lineWidth=1.8;
+        ctx.beginPath(); ctx.roundRect(boxes.op.x-rw2/2, ryRep-rh2/2, rw2, rh2, 9); ctx.stroke();
+        ctx.fillStyle=c.primary; ctx.font=(narrow?"800 9.5px":"800 11px")+" system-ui,sans-serif";
+        var repLbl = mut==="repless" ? "阻遏蛋白失活" : (st.repBound ? "Repressor 阻断" : (opType==="lac"?"+Allolactose 脱落":"失活未结合"));
+        ctx.fillText(repLbl, boxes.op.x, ryRep);
+        ctx.globalAlpha=1;
+      }
+
+      /* RNA Polymerase + mRNA output */
+      var polX = st.level===0 ? boxes.prom.x : (st.level===2 ? boxes.genes.left + boxes.genes.w*0.62 : boxes.genes.left + boxes.genes.w*0.26);
+      var polY = yTrack + boxH/2 + (narrow?26:32);
+      var pw2=narrow?74:88, ph2=narrow?26:30;
+      ctx.fillStyle=c.surface; ctx.strokeStyle=c.ink; ctx.lineWidth=1.8;
+      ctx.beginPath(); ctx.roundRect(polX-pw2/2, polY-ph2/2, pw2, ph2, ph2/2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle=c.ink; ctx.font=(narrow?"800 10px":"800 11px")+" system-ui,sans-serif";
+      ctx.fillText("RNA Pol", polX, polY);
+
+      if(st.level>0){
+        var waveLen = st.level===2 ? Math.min(narrow?96:165, boxes.genes.w*0.58) : (narrow?42:60);
+        ctx.strokeStyle=c.accent; ctx.lineWidth=st.level===2?3:2;
+        ctx.beginPath();
+        var wx0=polX-pw2/2-2, wy0=polY+2;
+        ctx.moveTo(wx0, wy0);
+        for(var d=0;d<=waveLen;d+=9){
+          ctx.lineTo(wx0-d, wy0 + Math.sin(d*0.35)*4.5);
+        }
+        ctx.stroke();
+        ctx.fillStyle=c.accent; ctx.font=(narrow?"800 10.5px":"800 11.5px")+" system-ui,sans-serif"; ctx.textAlign="center";
+        ctx.fillText(st.level===2?"大量多顺反子 mRNA ↑↑":"极少量基础 mRNA ↓", w/2, Math.min(h-12, polY+26));
+      }else{
+        ctx.fillStyle=c.primary; ctx.font=(narrow?"800 10.5px":"800 12px")+" system-ui,sans-serif"; ctx.textAlign="center";
+        ctx.fillText("✕ 前方被 Operator 阻遏蛋白拦停 — 无 mRNA 合成", w/2, Math.min(h-12, polY+28));
+      }
+    }
+
+    var lastBoNote="";
+    function kick(animatePanel){
+      var run=function(){ syncUi(); draw(); };
+      if(animatePanel && panel && window.__labSwap){
+        window.__labSwap(panel, run, { height: true, fade: false });
+        if(noteEl && noteEl.textContent!==lastBoNote){
+          lastBoNote=noteEl.textContent;
+          window.__labSwap(noteEl, null, { dy: 3 });
+        }
+      }else{
+        run();
+        if(noteEl) lastBoNote=noteEl.textContent;
+      }
+    }
+    if(mSeg){
+      mSeg.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-mode]");
+        if(!b) return;
+        opType=b.getAttribute("data-mode"); mut="wt";
+        mSeg.querySelectorAll("button").forEach(function(x){ x.classList.toggle("is-on",x===b); });
+        if(window.__labSyncSlider) window.__labSyncSlider(b);
+        kick(true);
+      });
+    }
+    if(lacEnv){
+      lacEnv.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-toggle]");
+        if(!b) return;
+        if(b.getAttribute("data-toggle")==="lactose") hasLac=!hasLac;
+        else lowGluc=!lowGluc;
+        kick(true);
+      });
+    }
+    if(trpEnv){
+      trpEnv.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-trp]");
+        if(!b) return;
+        highTrp=(b.getAttribute("data-trp")==="high");
+        kick(true);
+      });
+    }
+    if(mutRow){
+      mutRow.addEventListener("click",function(e){
+        var b=e.target.closest&&e.target.closest("[data-mut]");
+        if(!b) return;
+        mut=b.getAttribute("data-mut");
+        kick(true);
+      });
+    }
+    redrawers.push(function(){ kick(false); });
+    kick(false);
   });
 
   function redrawAll(){redrawers.forEach(function(fn){fn();});}

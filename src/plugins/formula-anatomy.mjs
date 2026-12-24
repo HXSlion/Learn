@@ -351,10 +351,14 @@ export const FORMULA_ANATOMY_JS = `
           if(!opt) return;
           chEl.querySelectorAll(".choice-btn").forEach(function(x){x.classList.remove("is-win","is-bad");});
           b.classList.add(opt.ok?"is-win":"is-bad");
-          resEl.innerHTML='<div class="liate-result-in">'+
-            '<div class="liate-verdict'+(opt.ok?'':' is-bad')+'">'+opt.verdict+'</div>'+
-            '<div class="liate-math'+(opt.ok?'':' is-bad')+'">'+opt.mathHtml+'</div>'+
-            '<p style="margin:0;font-size:14px;line-height:1.75;color:var(--ink2)">'+opt.explain+'</p></div>';
+          var fillLiate=function(){
+            resEl.innerHTML='<div class="liate-result-in">'+
+              '<div class="liate-verdict'+(opt.ok?'':' is-bad')+'">'+opt.verdict+'</div>'+
+              '<div class="liate-math'+(opt.ok?'':' is-bad')+'">'+opt.mathHtml+'</div>'+
+              '<p style="margin:0;font-size:14px;line-height:1.75;color:var(--ink2)">'+opt.explain+'</p></div>';
+          };
+          if(window.__labSwap) window.__labSwap(resEl,fillLiate,{height:true});
+          else fillLiate();
           if(opt.ok && window.__labBurst){
             var r=b.getBoundingClientRect();
             window.__labBurst(r.left+r.width/2,r.top+r.height/2);

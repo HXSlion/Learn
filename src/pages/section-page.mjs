@@ -52,6 +52,8 @@ import {
 import { CODE_BLOCK_CSS, CODE_BLOCK_JS, renderCodeBlock } from "../plugins/code-block.mjs";
 import { TRACE_STEPPER_CSS, TRACE_STEPPER_JS, renderTraceStepper } from "../plugins/trace-stepper.mjs";
 import { DIAGRAM_CSS, DIAGRAM_JS, renderDiagramBlock } from "../plugins/diagram.mjs";
+import { BIO_VISUALS_CSS, BIO_VISUALS_JS, renderBioVisualBlock } from "../plugins/bio-visuals.mjs";
+import { PAN_ZOOM_CSS, PAN_ZOOM_JS } from "../core/pan-zoom.mjs";
 import {
   OPEN_NARRATIVE_CSS,
   OPEN_NARRATIVE_JS,
@@ -60,6 +62,8 @@ import {
   renderPremiseTestBlock,
   renderProofStepsBlock,
   renderRedPenBlock,
+  renderLabControlBlock,
+  renderBioOutputBlock,
 } from "../plugins/open-narrative.mjs";
 
 const REL = "../../../../";
@@ -226,9 +230,10 @@ export function renderSectionPage({
   );
   const hasTrace = blocksArr.some((b) => b.type === "trace");
   const hasDiagram = blocksArr.some((b) => b.type === "diagram");
+  const hasBioVisual = blocksArr.some((b) => b.type === "bioVisual");
   const isOpenLayout = Boolean(m && m.layout === "open");
   const hasOpenNarrative = isOpenLayout || blocksArr.some((b) =>
-    b.type === "narrative" || b.type === "codeDissect" || b.type === "premiseTest" || b.type === "proofSteps" || b.type === "redPen"
+    b.type === "narrative" || b.type === "codeDissect" || b.type === "premiseTest" || b.type === "proofSteps" || b.type === "redPen" || b.type === "labControl" || b.type === "bioOutput"
   );
   const hasDeepNotes = blocksArr.some(
     (b) =>
@@ -416,7 +421,10 @@ export function renderSectionPage({
     codeDissect: (b) => renderCodeDissectBlock(b, { rich, hrich }),
     premiseTest: (b) => renderPremiseTestBlock(b, { K, rich, hrich }),
     proofSteps: (b) => renderProofStepsBlock(b, { rich, hrich }),
-    redPen: (b) => renderRedPenBlock(b, { rich }),
+    redPen: (b) => renderRedPenBlock(b, { rich, hrich }),
+    labControl: (b) => renderLabControlBlock(b, { rich, hrich }),
+    bioVisual: (b) => renderBioVisualBlock(b, { rich, hrich }),
+    bioOutput: (b) => renderBioOutputBlock(b, { rich, hrich }),
   };
 
   const body = (content.blocks || [])
@@ -469,9 +477,17 @@ export function renderSectionPage({
     l3CssParts.push(TRACE_STEPPER_CSS);
     l3JsParts.push(TRACE_STEPPER_JS);
   }
+  if (hasDiagram || hasBioVisual) {
+    l3CssParts.push(PAN_ZOOM_CSS);
+    l3JsParts.push(PAN_ZOOM_JS);
+  }
   if (hasDiagram) {
     l3CssParts.push(DIAGRAM_CSS);
     l3JsParts.push(DIAGRAM_JS);
+  }
+  if (hasBioVisual) {
+    l3CssParts.push(BIO_VISUALS_CSS);
+    l3JsParts.push(BIO_VISUALS_JS);
   }
   if (hasOpenNarrative) {
     l3CssParts.push(OPEN_NARRATIVE_CSS);

@@ -1,0 +1,383 @@
+/* ============================================================
+   Learn Core · 全站统一 2D 相机视口引擎（Pan & Zoom Lightbox Engine）
+   - 供 diagram.mjs（结构通路图）与 bio-visuals.mjs（高清双语图解/3D 剖面底图）按需共用
+   - 彻底废除 overflow:auto 滚动容器 + 延迟改 width 导致的“开窗瞬移 / 滚动条闪动 / 无法拖拽”
+   - 特性：
+     1. 开窗前同步计算 fitScale 并落位（0px 瞬移、0 滚动条）
+     2. 任意缩放倍率下支持鼠标左键 / 单指自由拖拽平移 + 软边界夹紧（永不拖丢）
+     3. 滚轮 / 触控板捏合 / 移动端双指捏合以指针为中心无级缩放 + 空白区双击切放大/适应
+     4. >6px 拖拽阈值 + 捕获期 click 抑制（拖拽绝不误点节点/标注）
+     5. 仅在交互中启用 will-change:transform，停稳 140ms 后自动释放以保持矢量字锐利
+     6. 完整 destroy() 生命周期，关窗零全局事件泄漏
+   ============================================================ */
+
+export const PAN_ZOOM_CSS = `
+.pz-stage{
+  position:relative;flex:1 1 auto;min-height:240px;overflow:hidden;
+  background:var(--lab-surface-2);
+  touch-action:none;-webkit-touch-callout:none;cursor:grab;
+  -webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.pz-stage.is-panning{cursor:grabbing}
+.pz-world{
+  position:absolute;left:0;top:0;transform-origin:0 0;
+}
+.pz-world.is-interacting{will-change:transform}
+.pz-world.is-anim{
+  transition:transform var(--dur-mid,220ms) var(--ease-apple,cubic-bezier(.22,1,.36,1));
+}
+.pz-world > svg,
+.pz-world > .dg-svg,
+.pz-world > .bv-svg{
+  display:block;width:100%!important;height:100%!important;
+  min-width:0!important;max-width:none!important;margin:0!important;
+  transition:none!important;
+}
+.pz-world > .bv-img-box.is-modal-plate{
+  width:100%;height:100%;margin:0;border:0;border-radius:calc(12px * var(--pz-ss,1));overflow:hidden;
+  box-shadow:0 8px 28px rgba(15,23,42,.14);background:var(--lab-surface);
+}
+.pz-world > .bv-img-box.is-modal-plate .bv-img-stage{
+  width:100%;height:100%;
+}
+.pz-world > .bv-img-box.is-modal-plate .bv-img-stage img{
+  width:100%;height:100%;object-fit:contain;display:block;
+  pointer-events:none;-webkit-user-drag:none;
+}
+.pz-world > .bv-img-box.is-modal-plate:not(.is-dark-invert) .bv-img-stage img{
+  filter:none!important;
+}
+.pz-world .bv-pin{
+  width:calc(20px * var(--pz-ss,1));
+  height:calc(20px * var(--pz-ss,1));
+  font-size:calc(10.5px * var(--pz-ss,1));
+  border-width:calc(1.8px * var(--pz-ss,1));
+}
+@media (prefers-reduced-motion:reduce){
+  .pz-world.is-anim{transition:none!important}
+}
+html[data-motion="off"] .pz-world.is-anim{transition:none!important}
+`;
+
+export const PAN_ZOOM_JS = `
+(function(){
+  if(window.__labPanZoom) return;
+
+  function noMotion(){
+    return document.documentElement.getAttribute("data-motion")==="off" ||
+      (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  window.__labPanZoom=function(stage, world, opts){
+    opts=opts||{};
+    var natW=Math.max(120, Number(opts.natW||760));
+    var natH=Math.max(80, Number(opts.natH||360));
+    var minScale=Number(opts.minScale||0.45);
+    var maxScale=Number(opts.maxScale||3.0);
+    var maxFitScale=Number(opts.maxFitScale||1.35);
+    var pad=Number(opts.pad!=null ? opts.pad : 24);
+    var onChange=typeof opts.onChange==="function" ? opts.onChange : null;
+
+    /* 按设备物理像素预算动态计算超采样基布系数 ss（<=2800px 物理宽，防 iOS Safari 显存暴涨，同时 200% 内高速缩放零模糊） */
+    function computeSuperSample(w, h){
+      var dpr=Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+      var maxPhys=2800;
+      var maxDim=Math.max(w, h, 1);
+      var budgetSs=maxPhys / (maxDim * dpr);
+      var ssVal=Math.max(1, Math.min(2, Math.floor(budgetSs * 20) / 20));
+      return ssVal;
+    }
+
+    var ss=computeSuperSample(natW, natH);
+    function syncWorldBacking(){
+      ss=computeSuperSample(natW, natH);
+      world.style.width=(natW * ss).toFixed(1)+"px";
+      world.style.height=(natH * ss).toFixed(1)+"px";
+      world.style.setProperty("--pz-ss", String(ss));
+    }
+    syncWorldBacking();
+
+    var scale=1, tx=0, ty=0, isAtFit=true;
+    var settleTimer=0;
+    var suppressUntil=0;
+    var pointers=new Map();
+    var singleDrag=null;
+    var pinch=null;
+
+    function viewSize(){
+      return {
+        w: Math.max(200, stage.clientWidth || 640),
+        h: Math.max(160, stage.clientHeight || 380)
+      };
+    }
+
+    function clampPos(nx, ny, s){
+      var vs=viewSize();
+      var sw=natW*s, sh=natH*s;
+      var keepX=Math.min(sw*0.45, Math.max(96, vs.w*0.24));
+      var keepY=Math.min(sh*0.45, Math.max(76, vs.h*0.24));
+      var minTx=keepX - sw, maxTx=vs.w - keepX;
+      var minTy=keepY - sh, maxTy=vs.h - keepY;
+      return {
+        x: Math.max(minTx, Math.min(maxTx, nx)),
+        y: Math.max(minTy, Math.min(maxTy, ny))
+      };
+    }
+
+    function markInteracting(){
+      world.classList.add("is-interacting");
+      clearTimeout(settleTimer);
+      settleTimer=setTimeout(function(){
+        world.classList.remove("is-interacting");
+      }, 70);
+    }
+
+    function apply(animate){
+      var wantAnim=!!(animate && !noMotion());
+      world.classList.toggle("is-anim", wantAnim);
+      if(!wantAnim) markInteracting();
+      /* 全程单一 2D translate+scale 语法（按逻辑 scale / ss 输出），杜绝 translate3d↔translate 停手 0.5px 抖动 */
+      var cssScale=scale / ss;
+      world.style.transform="translate("+tx.toFixed(2)+"px,"+ty.toFixed(2)+"px) scale("+cssScale.toFixed(5)+")";
+      if(onChange) onChange(scale, tx, ty);
+    }
+
+    function effectiveMinScale(){
+      var vs=viewSize();
+      var availW=Math.max(120, vs.w - pad*2);
+      var availH=Math.max(100, vs.h - pad*2);
+      var rawFit=Math.min(availW/natW, availH/natH);
+      return Math.min(minScale, Math.max(0.2, Math.floor(rawFit*900)/1000));
+    }
+
+    function computeFit(){
+      var vs=viewSize();
+      var availW=Math.max(120, vs.w - pad*2);
+      var availH=Math.max(100, vs.h - pad*2);
+      var lo=effectiveMinScale();
+      var s=Math.min(availW/natW, availH/natH, maxFitScale);
+      s=Math.max(lo, Math.min(maxScale, Math.round(s*1000)/1000));
+      return {
+        s: s,
+        x: (vs.w - natW*s)/2,
+        y: (vs.h - natH*s)/2
+      };
+    }
+
+    function fit(animate){
+      var f=computeFit();
+      scale=f.s;
+      tx=f.x;
+      ty=f.y;
+      isAtFit=true;
+      apply(animate);
+    }
+
+    function zoomAt(nextScale, ax, ay, animate){
+      var lo=effectiveMinScale();
+      var s1=Math.max(lo, Math.min(maxScale, Math.round(nextScale*1000)/1000));
+      var vs=viewSize();
+      var px=(ax==null) ? vs.w/2 : ax;
+      var py=(ay==null) ? vs.h/2 : ay;
+      var wx=(px - tx)/scale;
+      var wy=(py - ty)/scale;
+      var c=clampPos(px - wx*s1, py - wy*s1, s1);
+      scale=s1;
+      tx=c.x;
+      ty=c.y;
+      isAtFit=false;
+      apply(animate);
+    }
+
+    function zoomBy(factor, animate){
+      zoomAt(scale*factor, null, null, animate!==false);
+    }
+
+    function setNaturalSize(w, h, refit){
+      if(w>40 && h>40){
+        natW=w; natH=h;
+        syncWorldBacking();
+        if(refit) fit(false);
+        else apply(false);
+      }
+    }
+
+    function stagePt(e){
+      var r=stage.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function onClickCapture(e){
+      if(Date.now() < suppressUntil){
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+
+    function onPointerDown(e){
+      if(e.pointerType==="mouse" && e.button!==0) return;
+      if(e.target && e.target.closest && e.target.closest("[data-pz-ignore]")) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      world.classList.remove("is-anim");
+
+      if(pointers.size===1){
+        singleDrag={
+          id: e.pointerId,
+          sx: e.clientX,
+          sy: e.clientY,
+          tx0: tx,
+          ty0: ty,
+          moved: false
+        };
+        pinch=null;
+      }else if(pointers.size===2){
+        var pts=Array.from(pointers.values());
+        var rect=stage.getBoundingClientRect();
+        var mx=(pts[0].x + pts[1].x)/2 - rect.left;
+        var my=(pts[0].y + pts[1].y)/2 - rect.top;
+        var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        pinch={
+          dist0: dist,
+          s0: scale,
+          mx0: mx,
+          my0: my,
+          wx0: (mx - tx)/scale,
+          wy0: (my - ty)/scale
+        };
+        singleDrag=null;
+        suppressUntil=Date.now()+240;
+        stage.classList.add("is-panning");
+      }
+    }
+
+    function onPointerMove(e){
+      if(!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if(pinch && pointers.size>=2){
+        var pts=Array.from(pointers.values());
+        var rect=stage.getBoundingClientRect();
+        var mx=(pts[0].x + pts[1].x)/2 - rect.left;
+        var my=(pts[0].y + pts[1].y)/2 - rect.top;
+        var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        var s1=Math.max(effectiveMinScale(), Math.min(maxScale, pinch.s0 * (dist / pinch.dist0)));
+        var c=clampPos(mx - pinch.wx0*s1, my - pinch.wy0*s1, s1);
+        scale=s1; tx=c.x; ty=c.y;
+        apply(false);
+        return;
+      }
+
+      if(singleDrag && e.pointerId===singleDrag.id){
+        var dx=e.clientX - singleDrag.sx;
+        var dy=e.clientY - singleDrag.sy;
+        if(!singleDrag.moved && Math.hypot(dx, dy) > 6){
+          singleDrag.moved=true;
+          stage.classList.add("is-panning");
+        }
+        if(singleDrag.moved){
+          var c2=clampPos(singleDrag.tx0 + dx, singleDrag.ty0 + dy, scale);
+          tx=c2.x; ty=c2.y;
+          isAtFit=false;
+          apply(false);
+        }
+      }
+    }
+
+    function onPointerEnd(e){
+      if(!pointers.has(e.pointerId)) return;
+      pointers.delete(e.pointerId);
+      if(singleDrag && e.pointerId===singleDrag.id){
+        if(singleDrag.moved){
+          suppressUntil=Date.now()+120;
+        }
+        singleDrag=null;
+      }
+      if(pointers.size < 2) pinch=null;
+      if(pointers.size===0){
+        stage.classList.remove("is-panning");
+      }
+    }
+
+    function onWheel(e){
+      e.preventDefault();
+      var pt=stagePt(e);
+      if(e.ctrlKey || e.metaKey){
+        var factorCtrl=Math.exp(-Math.max(-180, Math.min(180, e.deltaY)) * 0.008);
+        zoomAt(scale * factorCtrl, pt.x, pt.y, false);
+        return;
+      }
+      var isTrackpadPan=(e.deltaMode===0 && Math.abs(e.deltaX) > 1);
+      if(isTrackpadPan){
+        var c=clampPos(tx - e.deltaX, ty - e.deltaY, scale);
+        tx=c.x; ty=c.y;
+        apply(false);
+        return;
+      }
+      var normDy=(e.deltaMode===1) ? e.deltaY * 28 : e.deltaY;
+      var clamped=Math.max(-180, Math.min(180, normDy));
+      var factor=Math.exp(-clamped * 0.0018);
+      zoomAt(scale * factor, pt.x, pt.y, false);
+    }
+
+    function onDblClick(e){
+      if(e.target && e.target.closest && e.target.closest("button,[data-dg-node],[data-bv-pin],[data-bv-lbl],[data-sci-mask]")) return;
+      var f=computeFit();
+      var pt=stagePt(e);
+      if(Math.abs(scale - f.s) > 0.14){
+        fit(true);
+      }else{
+        zoomAt(Math.min(maxScale, Math.max(f.s * 1.65, 1.55)), pt.x, pt.y, true);
+      }
+    }
+
+    function onResize(){
+      if(isAtFit){
+        fit(false);
+        return;
+      }
+      var c=clampPos(tx, ty, scale);
+      tx=c.x; ty=c.y;
+      apply(false);
+    }
+
+    stage.addEventListener("click", onClickCapture, true);
+    stage.addEventListener("pointerdown", onPointerDown);
+    stage.addEventListener("wheel", onWheel, { passive: false });
+    stage.addEventListener("dblclick", onDblClick);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", onPointerEnd);
+    window.addEventListener("resize", onResize, { passive: true });
+
+    var ro=null;
+    if(typeof ResizeObserver!=="undefined"){
+      ro=new ResizeObserver(onResize);
+      ro.observe(stage);
+    }
+
+    /* 同步完成首次适应落位（在弹窗 is-open 前执行，确保 0px 瞬移） */
+    fit(false);
+
+    return {
+      fit: function(anim){ fit(anim!==false); },
+      zoomBy: zoomBy,
+      zoomAt: zoomAt,
+      setNaturalSize: setNaturalSize,
+      getState: function(){ return { scale: scale, tx: tx, ty: ty }; },
+      destroy: function(){
+        clearTimeout(settleTimer);
+        stage.removeEventListener("click", onClickCapture, true);
+        stage.removeEventListener("pointerdown", onPointerDown);
+        stage.removeEventListener("wheel", onWheel);
+        stage.removeEventListener("dblclick", onDblClick);
+        window.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("pointerup", onPointerEnd);
+        window.removeEventListener("pointercancel", onPointerEnd);
+        window.removeEventListener("resize", onResize);
+        if(ro) ro.disconnect();
+      }
+    };
+  };
+})();
+`;

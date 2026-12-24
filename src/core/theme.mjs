@@ -138,7 +138,7 @@ ${STORE_RUNTIME_JS}
       if(hit){
         setTimeout(function(){
           if(hit.tagName==="INPUT" || hit.tagName==="TEXTAREA" || hit.tagName==="SELECT"){
-            try{hit.focus();}catch(err){}
+            try{hit.focus({preventScroll:true});}catch(err){}
           }
           if(typeof hit.click==="function") hit.click();
         },0);

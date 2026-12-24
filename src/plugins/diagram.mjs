@@ -18,10 +18,22 @@ export const DIAGRAM_CSS = `
   background:var(--lab-surface);border:2px solid var(--line);border-radius:var(--r-lg);
   box-shadow:var(--shadow);padding:20px 22px;margin:20px 0;
 }
-.dg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 12px;flex-wrap:wrap;margin-bottom:12px}
+.dg-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 12px;flex-wrap:wrap;margin-bottom:12px}
 .dg-head-main{min-width:0;flex:1 1 220px}
 .dg-head h2{margin:0;font-size:19px}
-.dg-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.dg-actions{display:flex;align-items:center;gap:0;flex:0 0 auto;margin-top:2px}
+.dg-reset-btn{
+  padding:4px 0;max-width:0;margin-right:0;border-width:0;font-size:12px;
+  white-space:nowrap;overflow:hidden;
+  opacity:0;pointer-events:none;transform:scale(.94);
+  transition:max-width var(--dur-mid,220ms) var(--ease-fold),
+             padding var(--dur-mid,220ms) var(--ease-fold),
+             margin-right var(--dur-mid,220ms) var(--ease-fold),
+             opacity var(--dur-fast) var(--ease-apple),
+             transform var(--dur-fast) var(--ease-apple);
+}
+.dg-reset-btn.is-show{max-width:96px;padding:4px 10px;margin-right:6px;border-width:1.5px;opacity:1;pointer-events:auto;transform:scale(1)}
+html[data-style="brutalist"] .dg-reset-btn.is-show{border-width:2px}
 .dg-zoom-btn{
   display:inline-flex;align-items:center;gap:5px;
   padding:4px 10px;font-size:12px;line-height:1.25;white-space:nowrap;
@@ -53,7 +65,12 @@ html[data-style="brutalist"] .dg-stage-wrap{border:2px solid var(--line)}
 }
 .dg-stage.is-pannable{cursor:grab}
 .dg-stage.is-panning{cursor:grabbing;-webkit-user-select:none;user-select:none}
-.dg-svg{display:block;width:100%;height:auto;max-width:740px;margin:0 auto;overflow:visible}
+.dg-svg{
+  display:block;width:100%;height:auto;
+  max-width:calc(var(--dg-w,720) * 1px);
+  min-width:calc(var(--dg-w,720) * 0.88px);
+  margin:0 auto;overflow:visible;
+}
 .dg-edge{
   fill:none;stroke:color-mix(in srgb,var(--ink) 72%,var(--bg));stroke-width:2.1;
   transition:opacity var(--dur-fast) var(--ease-out),stroke var(--dur-fast);
@@ -63,7 +80,7 @@ html[data-style="brutalist"] .dg-stage-wrap{border:2px solid var(--line)}
 .dg-edge.is-hi{stroke:var(--accent);stroke-width:2.8}
 .dg-elbl-bg{fill:var(--lab-surface);stroke:var(--lab-border-soft);stroke-width:1.2}
 .dg-elbl{
-  font:800 11px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--ink2);
+  font:800 11.5px var(--sans,system-ui,sans-serif);fill:var(--ink2);
   text-anchor:middle;dominant-baseline:central;
 }
 .dg-node{
@@ -86,10 +103,10 @@ html[data-style="brutalist"] .dg-stage-wrap{border:2px solid var(--line)}
 .xa-night .dg-node[data-dg-tone="accent"] .dg-node-box{fill:var(--night-pill-bg,var(--accent-deep));stroke:var(--accent)}
 .dg-node[data-dg-tone="warn"] .dg-node-box{fill:var(--primary-bg);stroke:var(--xa-mark)}
 .dg-node.is-on .dg-node-box{stroke:var(--accent);stroke-width:2.5}
-.dg-ntitle{font:800 13.5px var(--round);fill:var(--ink);text-anchor:middle}
+.dg-ntitle{font:800 14.5px var(--round);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
 .xa-night .dg-node[data-dg-tone="accent"] .dg-ntitle{fill:var(--on-accent)}
-.dg-nsub{font:700 11px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--ink2);text-anchor:middle}
-.xa-night .dg-node[data-dg-tone="accent"] .dg-nsub{fill:var(--on-accent);opacity:.85}
+.dg-nsub{font:600 12px var(--sans,system-ui,sans-serif);fill:var(--ink2);text-anchor:middle;dominant-baseline:central}
+.xa-night .dg-node[data-dg-tone="accent"] .dg-nsub{fill:var(--on-accent);opacity:.88}
 
 .dg-detail-fold{margin-top:0}
 .dg-detail-fold.is-open{margin-top:12px}
@@ -110,7 +127,7 @@ html.dg-modal-lock,html.dg-modal-lock body{overflow:hidden!important}
 }
 .dg-modal.is-open{opacity:1}
 .dg-modal-panel{
-  width:min(1080px,100%);max-height:calc(100dvh - 32px);
+  width:min(1080px,100%);height:min(84dvh,740px);max-height:calc(100dvh - 32px);
   display:flex;flex-direction:column;overflow:hidden;
   background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);
   border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,.28);
@@ -131,16 +148,13 @@ html[data-style="brutalist"] .dg-modal-panel{border:2px solid var(--line);box-sh
   min-width:44px;text-align:center;
 }
 .dg-modal-view{
-  position:relative;flex:1 1 auto;min-height:240px;overflow:auto;
-  padding:22px 20px;background:var(--lab-surface-2);
-  -webkit-overflow-scrolling:touch;
+  position:relative;flex:1 1 auto;min-height:240px;overflow:hidden;
+  background:var(--lab-surface-2);
 }
-.dg-modal-canvas{display:inline-flex;min-width:100%;min-height:100%;align-items:center;justify-content:center}
-.dg-modal-view .dg-svg{max-width:none;margin:0;flex:none;transition:width var(--dur-fast,160ms) var(--ease-out,ease-out)}
 .dg-modal-foot{
+  flex:0 0 auto;min-height:74px;max-height:32%;overflow-y:auto;
   border-top:1px solid var(--lab-border-soft);background:var(--lab-surface);
   padding:12px 16px;font-size:13.5px;line-height:1.72;color:var(--ink);
-  max-height:34dvh;overflow-y:auto;
 }
 .dg-modal-foot:empty{display:none}
 .dg-modal-foot b{color:var(--accent);margin-right:6px}
@@ -148,21 +162,133 @@ html[data-style="brutalist"] .dg-modal-panel{border:2px solid var(--line);box-sh
 
 @media (max-width:680px){
   .dg-card{padding:16px 14px}
+  .dg-head{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:10px}
+  .dg-head-main{flex:none;width:100%}
+  .dg-actions{margin-top:0;justify-content:flex-start}
   .dg-head h2{font-size:17px}
   .dg-stage{padding:14px 12px}
-  /* 手机端保持 0.84x 清晰可读比例（标题 ~11.3px、副标 ~9.2px），避免宽图被压成 4px 蚂蚁字 */
+  /* 手机端保持 0.86x 清晰可读比例（标题 ~12.5px、副标 ~10.3px），绝不压成蚂蚁字 */
   .dg-stage .dg-svg{
-    width:calc(var(--dg-w,720) * 0.84px);
-    min-width:100%;
+    width:calc(var(--dg-w,720) * 0.86px);
+    min-width:calc(var(--dg-w,720) * 0.86px);
     max-width:none;
   }
   .dg-modal{padding:8px}
-  .dg-modal-panel{max-height:calc(100dvh - 16px);border-radius:14px}
+  .dg-modal-panel{height:min(90dvh,720px);max-height:calc(100dvh - 16px);border-radius:14px}
   .dg-modal-bar{padding:10px 12px}
   .dg-modal-title{font-size:14px}
-  .dg-modal-view{padding:16px 12px}
+}
+@media print{
+  .dg-stage .dg-svg{min-width:0!important;width:100%!important;max-width:100%!important}
 }
 `;
+
+const CJK_RE = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/;
+const WIDE_ASCII_RE = /[A-Z0-9@#%&MW]/;
+const THIN_ASCII_RE = /[ilI1.,:;!'|()\[\]]/;
+
+function estimateTextW(str, fontSize) {
+  let w = 0;
+  for (const ch of String(str || "")) {
+    if (CJK_RE.test(ch)) w += fontSize * 1.08;
+    else if (ch === " ") w += fontSize * 0.34;
+    else if (THIN_ASCII_RE.test(ch)) w += fontSize * 0.42;
+    else if (WIDE_ASCII_RE.test(ch)) w += fontSize * 0.72;
+    else w += fontSize * 0.58;
+  }
+  return w;
+}
+
+function splitTokens(text) {
+  const s = String(text || "").trim();
+  if (!s) return [];
+  const out = [];
+  let buf = "";
+  const flush = () => { if (buf) { out.push(buf); buf = ""; } };
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === " ") {
+      flush();
+      out.push(" ");
+    } else if (CJK_RE.test(ch)) {
+      if (ch === "（" || ch === "「" || ch === "《") {
+        flush();
+        buf = ch;
+      } else if (ch === "）" || ch === "」" || ch === "》" || ch === "：" || ch === "、" || ch === "，") {
+        buf += ch;
+        flush();
+      } else {
+        flush();
+        out.push(ch);
+      }
+    } else if (ch === "/" || ch === "·" || ch === "→" || ch === ":") {
+      flush();
+      out.push(ch);
+    } else {
+      buf += ch;
+    }
+  }
+  flush();
+  return out;
+}
+
+function wrapDiagramText(text, maxPx, fontSize) {
+  const raw = String(text || "").trim();
+  if (!raw) return [];
+  if (estimateTextW(raw, fontSize) <= maxPx) return [raw];
+
+  const tokens = splitTokens(raw);
+  // 优先找最均衡的 2 行折断点（让上下两行视觉长度接近，不留孤字）
+  let bestPair = null;
+  let bestScore = Infinity;
+  for (let i = 1; i < tokens.length; i++) {
+    const left = tokens.slice(0, i).join("").trim();
+    const right = tokens.slice(i).join("").trim();
+    if (!left || !right) continue;
+    const lw = estimateTextW(left, fontSize);
+    const rw = estimateTextW(right, fontSize);
+    if (lw <= maxPx && rw <= maxPx) {
+      const diff = Math.abs(lw - rw);
+      // 略微偏好在分隔符后断开
+      const prev = tokens[i - 1];
+      const next = tokens[i];
+      const bonus = prev === " " || prev === "·" || prev === "/" || prev === "：" || next === "（" ? -18 : 0;
+      if (diff + bonus < bestScore) {
+        bestScore = diff + bonus;
+        bestPair = [left, right];
+      }
+    }
+  }
+  if (bestPair) return bestPair;
+
+  // 超出 2 行时按贪心切分（含超长英文词字符级兜底，确保绝不溢出）
+  const lines = [];
+  let cur = "";
+  for (const tok of tokens) {
+    const cand = (cur + tok).trim();
+    if (!cur || estimateTextW(cand, fontSize) <= maxPx) {
+      cur = cur ? cur + tok : tok.trimStart();
+    } else {
+      if (cur.trim()) lines.push(cur.trim());
+      if (estimateTextW(tok.trim(), fontSize) > maxPx) {
+        let part = "";
+        for (const ch of tok.trim()) {
+          if (part && estimateTextW(part + ch, fontSize) > maxPx) {
+            lines.push(part);
+            part = ch;
+          } else {
+            part += ch;
+          }
+        }
+        cur = part;
+      } else {
+        cur = tok.trimStart();
+      }
+    }
+  }
+  if (cur.trim()) lines.push(cur.trim());
+  return lines.length ? lines : [raw];
+}
 
 export function renderDiagramBlock(b, idx, { rich, hrich }) {
   const nodes = Array.isArray(b.nodes) ? b.nodes : [];
@@ -170,14 +296,19 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
   if (!nodes.length) return "";
 
   const measureLabelW = (txt) => {
-    const s = String(txt || "");
-    let w = 18;
-    for (const ch of s) w += /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? 12.2 : 7.2;
-    return Math.max(54, Math.ceil(w));
+    const w = estimateTextW(String(txt || ""), 11.5) + 20;
+    return Math.max(50, Math.ceil(w));
   };
   const posQuick = new Map(nodes.map((n) => [n.id, { col: Number(n.col || 0), row: Number(n.row || 0) }]));
   const occupied = new Set(nodes.map((n) => `${Number(n.col || 0)},${Number(n.row || 0)}`));
-  let maxHorizPill = 0;
+  const maxCol = Math.max(...nodes.map((n) => Number(n.col || 0)));
+  const maxRow = Math.max(...nodes.map((n) => Number(n.row || 0)));
+  const cols = maxCol + 1;
+  const rows = maxRow + 1;
+
+  // 按每列间隙独立计算水平间距（不再因单条长标签把全图所有间距连坐撑爆）
+  const colGap = Array.from({ length: Math.max(0, cols - 1) }, () => (cols >= 4 ? 42 : 46));
+  const rowGap = Array.from({ length: Math.max(0, rows - 1) }, () => 56);
   let hasTopArch = false;
   const skipEdgeSet = new Set();
   edges.forEach((e, ei) => {
@@ -194,29 +325,83 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
         skipEdgeSet.add(ei);
         if (a.row === 0) hasTopArch = true;
       } else if (e.label) {
-        maxHorizPill = Math.max(maxHorizPill, measureLabelW(e.label));
+        const needed = measureLabelW(e.label) + 14;
+        if (hi - lo === 1) {
+          colGap[lo] = Math.max(colGap[lo], needed);
+        }
       }
+    } else if (a.row !== c.row && e.label) {
+      const loR = Math.min(a.row, c.row);
+      if (Math.abs(a.row - c.row) === 1) rowGap[loR] = Math.max(rowGap[loR], 68);
     }
   });
-  const maxCol = Math.max(...nodes.map((n) => Number(n.col || 0)));
-  const maxRow = Math.max(...nodes.map((n) => Number(n.row || 0)));
-  const cols = maxCol + 1;
-  const rows = maxRow + 1;
-  const boxW = cols >= 4 ? 172 : 210;
-  const boxH = 62;
-  const gapX = Math.max(cols >= 4 ? 46 : 74, maxHorizPill ? maxHorizPill + 24 : 0);
-  const gapY = 78;
-  const padX = 22;
+
+  // 按列独立算宽：空列（如 2.5 的占位中列）收窄为 54px；有节点列在舒展范围内自适应
+  const minColW = cols >= 4 ? 176 : cols === 3 ? 184 : 244;
+  const maxColW = cols >= 4 ? 204 : cols === 3 ? 198 : 284;
+  const colHasNodes = Array.from({ length: cols }, (_, c) => nodes.some((n) => Number(n.col || 0) === c));
+  const colW = Array.from({ length: cols }, (_, c) => {
+    if (!colHasNodes[c]) return 54;
+    let ideal = minColW;
+    nodes
+      .filter((n) => Number(n.col || 0) === c)
+      .forEach((n) => {
+        const tw = estimateTextW(n.title || "", 14.5) + 32;
+        const sw = estimateTextW(n.sub || "", 12) + 32;
+        // 尽量单行放下中短标签，超长标签则留给 2 行自动折行，不撑破画布
+        const want = Math.max(tw, sw);
+        if (want <= maxColW) ideal = Math.max(ideal, Math.ceil(want));
+        else ideal = maxColW;
+      });
+    return Math.min(maxColW, Math.max(minColW, ideal));
+  });
+
+  // 预折行并按行动态撑高（确保跨平台不同中文字体仍有充足留白，零贴边溢出）
+  const TITLE_LH = 19.5;
+  const SUB_LH = 16.5;
+  const nodeLayout = new Map();
+  const rowH = Array.from({ length: rows }, () => 68);
+  nodes.forEach((n) => {
+    const c = Number(n.col || 0);
+    const r = Number(n.row || 0);
+    const innerMax = colW[c] - 28; // 左右各留 14px 内边距
+    const tLines = wrapDiagramText(n.title || "", innerMax, 14.5);
+    const sLines = n.sub ? wrapDiagramText(n.sub, innerMax, 12) : [];
+    const textBlockH = tLines.length * TITLE_LH + (sLines.length ? 6 + sLines.length * SUB_LH : 0);
+    const neededH = Math.max(68, Math.ceil(textBlockH + 24));
+    rowH[r] = Math.max(rowH[r], neededH);
+    nodeLayout.set(n.id, { tLines, sLines, textBlockH });
+  });
+
+  const padX = 20;
   const padTop = hasTopArch ? 58 : 20;
   const padBot = 20;
-  const svgW = padX * 2 + cols * boxW + Math.max(0, cols - 1) * gapX;
-  const svgH = padTop + padBot + rows * boxH + Math.max(0, rows - 1) * gapY;
+
+  const colX = [];
+  let curX = padX;
+  for (let c = 0; c < cols; c++) {
+    colX.push(curX);
+    curX += colW[c] + (c < cols - 1 ? colGap[c] : 0);
+  }
+  const svgW = curX + padX;
+
+  const rowY = [];
+  let curY = padTop;
+  for (let r = 0; r < rows; r++) {
+    rowY.push(curY);
+    curY += rowH[r] + (r < rows - 1 ? rowGap[r] : 0);
+  }
+  const svgH = curY + padBot;
 
   const pos = new Map();
   nodes.forEach((n) => {
-    const cx = padX + Number(n.col || 0) * (boxW + gapX) + boxW / 2;
-    const cy = padTop + Number(n.row || 0) * (boxH + gapY) + boxH / 2;
-    pos.set(n.id, { cx, cy, x: cx - boxW / 2, y: cy - boxH / 2, n });
+    const c = Number(n.col || 0);
+    const r = Number(n.row || 0);
+    const w = colW[c];
+    const h = rowH[r];
+    const x = colX[c];
+    const y = rowY[r];
+    pos.set(n.id, { cx: x + w / 2, cy: y + h / 2, x, y, w, h, n });
   });
 
   const midId = `dg-arr-${idx}`;
@@ -252,12 +437,12 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
     let x1 = a.cx, y1 = a.cy, x2 = c.cx, y2 = c.cy;
     if (Math.abs(dy) >= Math.abs(dx)) {
       const dir = dy >= 0 ? 1 : -1;
-      y1 = a.cy + dir * (boxH / 2);
-      y2 = c.cy - dir * (boxH / 2 + 3);
+      y1 = a.cy + dir * (a.h / 2);
+      y2 = c.cy - dir * (c.h / 2 + 3);
     } else {
       const dir = dx >= 0 ? 1 : -1;
-      x1 = a.cx + dir * (boxW / 2);
-      x2 = c.cx - dir * (boxW / 2 + 3);
+      x1 = a.cx + dir * (a.w / 2);
+      x2 = c.cx - dir * (c.w / 2 + 3);
     }
     const mx = (x1 + x2) / 2;
     const my = (y1 + y2) / 2;
@@ -281,12 +466,32 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
   const nodeSvg = nodes
     .map((n) => {
       const p = pos.get(n.id);
+      const lay = nodeLayout.get(n.id);
       const tone = n.tone || "plain";
+      let yCursor = p.cy - lay.textBlockH / 2;
+      const tSpans = lay.tLines
+        .map((line) => {
+          const ly = yCursor + TITLE_LH / 2;
+          yCursor += TITLE_LH;
+          return `<text class="dg-ntitle" x="${p.cx}" y="${ly.toFixed(1)}">${esc(line)}</text>`;
+        })
+        .join("");
+      let sSpans = "";
+      if (lay.sLines.length) {
+        yCursor += 6;
+        sSpans = lay.sLines
+          .map((line) => {
+            const ly = yCursor + SUB_LH / 2;
+            yCursor += SUB_LH;
+            return `<text class="dg-nsub" x="${p.cx}" y="${ly.toFixed(1)}">${esc(line)}</text>`;
+          })
+          .join("");
+      }
       return `<g class="dg-node" data-dg-node="${esc(n.id)}" data-dg-tone="${esc(tone)}" tabindex="0" role="button" aria-label="${esc(n.title)}">
-        <rect class="dg-node-ring" x="${p.x - 4}" y="${p.y - 4}" width="${boxW + 8}" height="${boxH + 8}" rx="15"/>
-        <rect class="dg-node-box" x="${p.x}" y="${p.y}" width="${boxW}" height="${boxH}" rx="12"/>
-        <text class="dg-ntitle" x="${p.cx}" y="${n.sub ? p.cy - 6 : p.cy + 4}">${esc(n.title)}</text>
-        ${n.sub ? `<text class="dg-nsub" x="${p.cx}" y="${p.cy + 16}">${esc(n.sub)}</text>` : ""}
+        <rect class="dg-node-ring" x="${p.x - 4}" y="${p.y - 4}" width="${p.w + 8}" height="${p.h + 8}" rx="15"/>
+        <rect class="dg-node-box" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="12"/>
+        ${tSpans}
+        ${sSpans}
       </g>`;
     })
     .join("");
@@ -305,7 +510,7 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
         <h2>${hrich(b.title || "点击节点查看关系与职责")}</h2>
       </div>
       <div class="dg-actions">
-        <button type="button" class="lab-btn is-ghost" data-dg-reset style="padding:4px 10px;font-size:12px;display:none">取消聚焦</button>
+        <button type="button" class="lab-btn is-ghost dg-reset-btn" data-dg-reset aria-hidden="true" tabindex="-1">取消聚焦</button>
         <button type="button" class="lab-btn is-ghost dg-zoom-btn" data-dg-zoom aria-label="放大查看全景图">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 2h4v4M6 14H2v-4M14 2l-4.5 4.5M2 14l4.5-4.5"/></svg>
           <span>放大</span>
@@ -452,8 +657,8 @@ export const DIAGRAM_JS = `
             '<button type="button" class="lab-btn is-ghost" data-dgm-close>关闭</button>'+
           '</div>'+
         '</div>'+
-        '<div class="dg-modal-view" data-dgm-view><div class="dg-modal-canvas" data-dgm-canvas></div></div>'+
-        '<div class="dg-modal-foot" data-dgm-foot><span class="dg-modal-hint">点击任意节点查看详解，可拖动或缩放浏览全景</span></div>'+
+        '<div class="dg-modal-view pz-stage" data-dgm-view><div class="pz-world" data-dgm-world></div></div>'+
+        '<div class="dg-modal-foot" data-dgm-foot><span class="dg-modal-hint">点击节点查看详解 · 拖拽平移 · 滚轮/双指缩放 · 双击切换适应</span></div>'+
       '</div>';
     modal.querySelector(".dg-modal-title").textContent=title;
 
@@ -473,54 +678,58 @@ export const DIAGRAM_JS = `
       el.classList.remove("is-on","is-dim","is-hi");
     });
     var view=modal.querySelector("[data-dgm-view]");
-    var canvas=modal.querySelector("[data-dgm-canvas]");
+    var world=modal.querySelector("[data-dgm-world]");
     var foot=modal.querySelector("[data-dgm-foot]");
     var pctEl=modal.querySelector("[data-dgm-pct]");
-    canvas.appendChild(clone);
+    world.appendChild(clone);
     document.body.appendChild(modal);
     document.documentElement.classList.add("dg-modal-lock");
 
-    var scale=1;
-    function setScale(s){
-      scale=Math.max(0.55, Math.min(2.2, Math.round(s*100)/100));
-      clone.style.width=Math.round(natW*scale)+"px";
-      pctEl.textContent=Math.round(scale*100)+"%";
-    }
-    function fitScale(){
-      var vw=Math.max(240, view.clientWidth-36);
-      var vh=Math.max(180, view.clientHeight-36);
-      var fit=Math.min(vw/natW, vh/natH, 1.35);
-      setScale(Math.max(0.75, fit));
-    }
+    var pz=window.__labPanZoom ? window.__labPanZoom(view, world, {
+      natW: natW,
+      natH: natH,
+      pad: window.innerWidth<=680 ? 14 : 26,
+      minScale: 0.45,
+      maxScale: 3.0,
+      maxFitScale: 1.35,
+      onChange: function(s){ pctEl.textContent=Math.round(s*100)+"%"; }
+    }) : null;
 
-    var ctrl=wireDiagramSvg(view, details, function(id, info){
-      if(id && info){
-        foot.innerHTML="<b>"+info.title+"</b>"+info.html;
+    var ctrl=wireDiagramSvg(world, details, function(id, info){
+      var nextFoot=(id && info)
+        ? ("<b>"+info.title+"</b>"+info.html)
+        : '<span class="dg-modal-hint">点击节点查看详解 · 拖拽平移 · 滚轮/双指缩放 · 双击切换适应</span>';
+      if(window.__labSwap && modal.classList.contains("is-open")){
+        window.__labSwap(foot, function(){ foot.innerHTML=nextFoot; }, { height:true, dy:0 });
       }else{
-        foot.innerHTML='<span class="dg-modal-hint">点击任意节点查看详解，可拖动或缩放浏览全景</span>';
+        foot.innerHTML=nextFoot;
       }
     });
     if(initialId) ctrl.select(initialId);
 
     requestAnimationFrame(function(){
-      var vw=Math.max(240, view.clientWidth-36);
-      setScale(vw < natW ? Math.max(0.92, Math.min(1.05, vw/natW*1.35)) : Math.min(1.05, vw/natW));
       modal.classList.add("is-open");
     });
 
-    modal.querySelector("[data-dgm-in]").addEventListener("click",function(){ setScale(scale+0.2); });
-    modal.querySelector("[data-dgm-out]").addEventListener("click",function(){ setScale(scale-0.2); });
-    modal.querySelector("[data-dgm-fit]").addEventListener("click",fitScale);
+    modal.querySelector("[data-dgm-in]").addEventListener("click",function(){ if(pz) pz.zoomBy(1.22, true); });
+    modal.querySelector("[data-dgm-out]").addEventListener("click",function(){ if(pz) pz.zoomBy(1/1.22, true); });
+    modal.querySelector("[data-dgm-fit]").addEventListener("click",function(){ if(pz) pz.fit(true); });
 
     function close(){
+      if(pz){ pz.destroy(); pz=null; }
       modal.classList.remove("is-open");
       document.documentElement.classList.remove("dg-modal-lock");
       window.removeEventListener("keydown", onKey);
-      var noMotion=document.documentElement.getAttribute("data-motion")==="none" ||
+      var noMotion=document.documentElement.getAttribute("data-motion")==="off" ||
         (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-      setTimeout(function(){ modal.remove(); if(triggerBtn) triggerBtn.focus(); }, noMotion ? 0 : 220);
+      setTimeout(function(){ modal.remove(); if(triggerBtn) try{ triggerBtn.focus({preventScroll:true}); }catch(err){} }, noMotion ? 0 : 220);
     }
-    function onKey(e){ if(e.key==="Escape") close(); }
+    function onKey(e){
+      if(e.key==="Escape") close();
+      else if(pz && (e.key==="+" || e.key==="=")){ e.preventDefault(); pz.zoomBy(1.22, true); }
+      else if(pz && e.key==="-"){ e.preventDefault(); pz.zoomBy(1/1.22, true); }
+      else if(pz && e.key==="0"){ e.preventDefault(); pz.fit(true); }
+    }
     window.addEventListener("keydown", onKey);
     modal.querySelector("[data-dgm-close]").addEventListener("click", close);
     modal.addEventListener("click",function(e){ if(e.target===modal) close(); });
@@ -541,14 +750,17 @@ export const DIAGRAM_JS = `
     var ctrl=wireDiagramSvg(stage||card, details, function(activeId, info){
       if(!activeId){
         if(fold) fold.classList.remove("is-open");
-        if(resetBtn) resetBtn.style.display="none";
+        if(resetBtn){ resetBtn.classList.remove("is-show"); resetBtn.setAttribute("aria-hidden","true"); resetBtn.tabIndex=-1; }
         return;
       }
       if(detailEl && info){
-        detailEl.innerHTML="<b>"+info.title+"</b>"+info.html;
+        var nextHtml="<b>"+info.title+"</b>"+info.html;
+        var alreadyOpen=!!(fold && fold.classList.contains("is-open"));
+        if(window.__labSwap) window.__labSwap(detailEl, function(){ detailEl.innerHTML=nextHtml; }, { height:alreadyOpen });
+        else detailEl.innerHTML=nextHtml;
       }
       if(fold) fold.classList.add("is-open");
-      if(resetBtn) resetBtn.style.display="";
+      if(resetBtn){ resetBtn.classList.add("is-show"); resetBtn.removeAttribute("aria-hidden"); resetBtn.tabIndex=0; }
     });
     if(resetBtn) resetBtn.addEventListener("click",function(){ctrl.select("");});
     if(zoomBtn) zoomBtn.addEventListener("click",function(){openDiagramModal(card, details, ctrl.getActive(), zoomBtn);});

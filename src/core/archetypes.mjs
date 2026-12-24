@@ -41,13 +41,13 @@ export const COURSE_ARCHETYPES = {
   bio: {
     id: "bio",
     name: "实验与生命科学",
-    canvasMode: "calculus",
+    canvasMode: "bio",
     stages: [
-      { key: "intuition", label: "核心概念", types: ["tip", "why", "goals"] },
-      { key: "method", label: "通路与机制", types: ["formula", "steps", "table", "diagram", "glossary"] },
-      { key: "example", label: "实验与案例", types: ["example", "trace"] },
-      { key: "pit", label: "易混与避坑", types: ["pit", "pitlist"] },
-      { key: "drill", label: "术语与自测", types: ["drill", "recap"] },
+      { key: "intuition", label: "核心概念", types: ["tip", "why", "goals", "narrative"] },
+      { key: "method", label: "通路与机制", types: ["formula", "steps", "table", "diagram", "bioVisual", "glossary", "premiseTest"] },
+      { key: "example", label: "实验与案例", types: ["example", "trace", "labControl", "proofSteps"] },
+      { key: "pit", label: "易混与避坑", types: ["pit", "pitlist", "redPen"] },
+      { key: "drill", label: "表达与自测", types: ["bioOutput", "drill", "recap"] },
     ],
   },
   humanities: {

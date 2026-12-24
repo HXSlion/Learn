@@ -127,6 +127,22 @@ def main():
         print(('FAIL ' if bad else 'OK   ') + rel.ljust(46) + (', '.join(bad) if bad else 'pass'))
         fail += 1 if bad else 0
     print('=' * 66)
+    # 第十二项：资产体积与 cutout Alpha 抠图质检门禁
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import importlib
+        va = importlib.import_module('verify-assets')
+        checked, asset_fails = va.run_asset_checks()
+        if asset_fails:
+            for rel, msg in asset_fails:
+                print('FAIL ' + rel.ljust(46) + msg)
+                fail += 1
+        else:
+            print(f'OK   assets ({checked} 张配图通过体积/孤儿/Alpha质检门禁)')
+    except Exception as e:
+        print(f'FAIL verify-assets 执行异常: {e}')
+        fail += 1
+    print('=' * 66)
     print('全部通过' if not fail else f'{fail} 处有问题')
     return 1 if fail else 0
 

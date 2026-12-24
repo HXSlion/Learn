@@ -2222,9 +2222,8 @@ body.has-topbar{
     box-shadow:0 3px 10px rgba(18,16,32,.14);
   }
   html:not([data-style="brutalist"]) .ear-star-pill{
-    border-width:1.5px;
-    border-color:transparent;
-    box-shadow:var(--st-sh-sm);
+    border:0;
+    box-shadow:0 2px 7px color-mix(in srgb,var(--primary) 30%,transparent);
   }
   html:not([data-style="brutalist"]) .on-tok.is-on{
     border-color:var(--accent);
@@ -2584,6 +2583,10 @@ body.has-topbar{
   html[data-style="brutalist"] body.is-open-layout .gl-fold.is-open{
     box-shadow:inset 0 0 0 2px var(--line),3px 3px 0 var(--line);
   }
+  html[data-style="brutalist"] body.is-open-layout .ear-star-pill{
+    border:1.5px solid var(--line);
+    box-shadow:2px 2px 0 var(--line);
+  }
   /* 开放叙事「⋯」入口保留原位（不挂外凸纸耳），仅换粗野硬边圆钮触感 */
   html[data-style="brutalist"] body.is-open-layout .ear-trigger.is-quiet-dot{
     opacity:.72;
@@ -2733,21 +2736,31 @@ html.is-theme-snap *::after{
 @keyframes lab-vt-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes lab-vt-fade-in{from{opacity:0}to{opacity:1}}
 
-/* ══ 3. 全局触感压感与焦点环（柔和出版居中轻缩，新粗野保留印刷按压位移） ══ */
+/* ══ 3. 全局默认触感压感（Opt-out 独立 scale 属性：不干扰 transform 定位、不影响 SVG）与焦点环 ══ */
+:where(button:not([data-no-press]):not(.bv-pin):not(:disabled)){
+  transition:scale var(--dur-micro) var(--ease-apple),
+             box-shadow var(--dur-fast) var(--ease-out),
+             background-color var(--dur-fast) var(--ease-out),
+             border-color var(--dur-fast) var(--ease-out),
+             color var(--dur-fast) var(--ease-out),
+             opacity var(--dur-fast) var(--ease-out);
+}
 :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act,.anat-part,[data-press]){
-  transition:transform var(--dur-micro) var(--ease-apple),
+  transition:scale var(--dur-micro) var(--ease-apple),
+             transform var(--dur-micro) var(--ease-apple),
              box-shadow var(--dur-fast) var(--ease-out),
              background-color var(--dur-fast) var(--ease-out),
              border-color var(--dur-fast) var(--ease-out),
              color var(--dur-fast) var(--ease-out);
-  will-change:transform;
+  will-change:transform,scale;
 }
-:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
-  transform:scale(.972)!important;
+:where(button:not([data-no-press]):not(.bv-pin):not(:disabled),.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  scale:.972;
   transition-duration:90ms!important;
 }
-html[data-style="brutalist"] :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
-  transform:translate(1.5px,1.5px) scale(.98)!important;
+html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not(:disabled),.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  scale:.98;
+  transform:translate(1.5px,1.5px);
 }
 :where(a,button,input,textarea,select,summary,[tabindex]):focus-visible{
   outline:2px solid var(--accent);
@@ -3301,7 +3314,7 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
   padding:2px 9px;background:var(--lab-surface);color:var(--ink);
   font:800 11px var(--sans);cursor:pointer;display:none;touch-action:manipulation;
 }
-.scratch-hud .pan-badge.is-show{display:inline-flex;align-items:center;gap:4px}
+.scratch-hud .pan-badge.is-show{display:inline-flex;align-items:center;gap:4px;animation:lab-pop-in 180ms var(--ease-spring) both}
 
 @media (max-width:600px){
   .scratch-bar{gap:6px 8px;padding:8px}
@@ -3387,6 +3400,8 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .wall-fx .katex-display{margin:0;padding:1px 0;font-size:.96em}
 .wall-fx .ea-code-pre{text-align:left}
+.ea-bio-fx{text-align:left;font:700 13.5px/1.7 var(--sans);color:var(--ink)}
+.ea-bio-stem{text-align:left;max-width:620px;width:100%;font:700 15px/1.75 var(--sans);color:var(--ink);background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);border-radius:12px;padding:14px 16px}
 .wall-pit{font-size:13px;line-height:1.65;color:var(--xa-mark);background:var(--primary-bg);border-radius:8px;padding:7px 9px}
 .xa-night .wall-pit{background:rgba(246,193,119,.1);color:#F6C177}
 .wall-sig{font-size:13px;line-height:1.65;color:var(--ink2)}
@@ -4952,6 +4967,7 @@ document.addEventListener("DOMContentLoaded",function(){
       var y=active.offsetTop+inset;
       var w=Math.max(0,active.offsetWidth-inset*2);
       var h=Math.max(0,active.offsetHeight-inset*2);
+      if(w===0 || h===0) return;
       if(instant){
         var prev=t.style.transition;
         t.style.transition="none";
@@ -4974,7 +4990,9 @@ document.addEventListener("DOMContentLoaded",function(){
     if(window.ResizeObserver){
       new ResizeObserver(function(){
         var nw=group.clientWidth, nh=group.clientHeight;
-        if(Math.abs(nw-lastW)>=2 || Math.abs(nh-lastH)>=2){
+        var curT=group.querySelector(":scope > .lab-slider-thumb");
+        var unmeasured=nw>0 && (!curT || curT.offsetWidth===0);
+        if(unmeasured || Math.abs(nw-lastW)>=2 || Math.abs(nh-lastH)>=2){
           lastW=nw; lastH=nh;
           move(true);
         }
@@ -4986,9 +5004,19 @@ document.addEventListener("DOMContentLoaded",function(){
   window.__labInitSliders=function(root){
     (root||document).querySelectorAll("[data-slide-group]").forEach(installSlider);
   };
-  window.__labSyncSlider=function(el){
+  window.__labSyncSlider=function(el, instant){
     var g=el&&el.closest?el.closest("[data-slide-group]"):el;
-    if(g&&g.__syncSlider) g.__syncSlider(false);
+    if(!g) return;
+    if(!g.__syncSlider) installSlider(g);
+    if(g.__syncSlider){
+      g.__syncSlider(Boolean(instant));
+      requestAnimationFrame(function(){
+        if(g.__syncSlider){
+          var t=g.querySelector(":scope > .lab-slider-thumb");
+          if(g.clientWidth>0 && (!t || t.offsetWidth===0)) g.__syncSlider(true);
+        }
+      });
+    }
   };
   window.__labInitSliders(document);
 
@@ -5020,12 +5048,68 @@ document.addEventListener("DOMContentLoaded",function(){
     });
   };
 
-  /* ── 2.5 零重排、100% 可打断内容切换原语（WAAPI __labSwap）与同构转场原语（__labMorph） ── */
+  /* ── 2.5 零重排、100% 可打断内容切换原语（WAAPI __labSwap，支持 height 高度补间与 fade:false 纯高度过渡）与同构转场原语（__labMorph） ── */
+  var activeHeightEls=new Set();
+  window.addEventListener("resize",function(){
+    if(!activeHeightEls.size) return;
+    activeHeightEls.forEach(function(el){
+      if(el._labHeightAnim){
+        try{el._labHeightAnim.cancel();}catch(e){}
+        el._labHeightAnim=null;
+      }
+      el.style.overflow="";
+    });
+    activeHeightEls.clear();
+  },{passive:true});
+
   window.__labSwap=function(el, mutateFn, opts){
+    var isObj=!!(opts && typeof opts==="object");
+    var animateHeight=!!(isObj && opts.height);
+    var wantFade=!(isObj && opts.fade===false);
+    var activeMotion=!!(el && getMode()!=="off" && !prefersReduced());
+    var h0=0;
+    if(animateHeight && activeMotion){
+      if(el._labHeightAnim){
+        try{
+          h0=el.getBoundingClientRect().height;
+          el._labHeightAnim.cancel();
+        }catch(e){}
+        el._labHeightAnim=null;
+        activeHeightEls.delete(el);
+        el.style.overflow="";
+      }else{
+        h0=el.getBoundingClientRect().height;
+      }
+    }
     if(typeof mutateFn==="function") mutateFn();
-    if(!el || getMode()==="off" || prefersReduced()) return;
+    if(!activeMotion) return;
+    if(animateHeight && h0>0 && typeof el.animate==="function"){
+      var h1=el.getBoundingClientRect().height;
+      if(h1>0 && Math.abs(h1-h0)>=3){
+        try{
+          var hDur=getMode()==="gentle"?200:240;
+          el.style.overflow="hidden";
+          var hAnim=el.animate(
+            [{height:h0+"px"},{height:h1+"px"}],
+            {duration:hDur,easing:"cubic-bezier(.22,1,.36,1)"}
+          );
+          el._labHeightAnim=hAnim;
+          activeHeightEls.add(el);
+          var clearH=function(){
+            if(el._labHeightAnim===hAnim){
+              el._labHeightAnim=null;
+              activeHeightEls.delete(el);
+              el.style.overflow="";
+            }
+          };
+          hAnim.onfinish=clearH;
+          hAnim.oncancel=clearH;
+        }catch(e){el.style.overflow="";}
+      }
+    }
+    if(!wantFade) return;
     var dur=getMode()==="gentle"?160:200;
-    var dy=(opts && typeof opts==="object" && typeof opts.dy==="number")?opts.dy:5;
+    var dy=(isObj && typeof opts.dy==="number")?opts.dy:5;
     if(el._labSwapAnim){
       try{el._labSwapAnim.cancel();}catch(e){}
       el._labSwapAnim=null;
@@ -5173,8 +5257,9 @@ document.addEventListener("DOMContentLoaded",function(){
   });
   window.__labScrollTo=function(targetY, opts){
     cancelLabScroll();
+    var rawDest=Math.max(0,Number(targetY)||0);
     var maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-    var dest=Math.max(0,Math.min(maxY,Number(targetY)||0));
+    var dest=(opts&&opts.allowGrow)?rawDest:Math.min(maxY,rawDest);
     var mode=getMode();
     if(mode==="off" || prefersReduced()){
       window.scrollTo(0,dest);
@@ -5200,6 +5285,67 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     scrollRaf=requestAnimationFrame(step);
     return dur;
+  };
+  /* ── 4.6 聚焦与滚动解耦原语（防原生 el.focus() 0ms 视口外硬跳 + 预判嵌套 .smooth-fold 最终高度同帧编排） ── */
+  window.__labFocusSmooth=function(el, opts){
+    if(!el) return;
+    opts=opts||{};
+    var container=opts.container || el;
+    var r=container.getBoundingClientRect();
+    var h=Math.max(r.height, container.scrollHeight||0);
+    var extra=0;
+    if(container.classList && container.classList.contains("smooth-fold") && container.classList.contains("is-open")){
+      var ownIn=container.firstElementChild;
+      if(ownIn){
+        var ownFull=ownIn.scrollHeight;
+        if(ownFull>h) h=ownFull;
+      }
+    }
+    if(container.querySelectorAll){
+      var subFolds=container.querySelectorAll(".smooth-fold.is-open");
+      for(var i=0;i<subFolds.length;i++){
+        var sf=subFolds[i];
+        var sfIn=sf.firstElementChild;
+        if(sfIn){
+          var curH=sf.getBoundingClientRect().height;
+          var fullH=sfIn.scrollHeight;
+          if(fullH>curH+1) extra+=(fullH-curH);
+        }
+      }
+    }
+    var predBottom=r.top + h + extra + (opts.extraBottom!=null ? opts.extraBottom : 14);
+    var predTop=r.top;
+    var topbar=document.querySelector(".topbar");
+    var mobBar=document.querySelector(".mob-stage-bar");
+    var topSafe=topbar ? topbar.getBoundingClientRect().bottom : 0;
+    if(mobBar){
+      var mr=mobBar.getBoundingClientRect();
+      if(mr.height>0 && mr.bottom>topSafe) topSafe=mr.bottom;
+    }
+    topSafe=Math.max(56, topSafe) + 16;
+    var botSafe=(opts.bottomSafe!=null ? opts.bottomSafe : 28);
+    var vh=window.innerHeight || 720;
+    var curY=window.scrollY || window.pageYOffset || 0;
+    var destY=null;
+    if(predBottom > vh - botSafe){
+      var needDown=predBottom - (vh - botSafe);
+      var maxDown=Math.max(0, predTop - topSafe);
+      var stepDown=(predBottom - predTop > vh - topSafe - botSafe) ? Math.min(needDown, maxDown) : needDown;
+      if(stepDown>2) destY=curY + stepDown;
+    }else if(predTop < topSafe){
+      var needUp=topSafe - predTop;
+      if(needUp>2) destY=Math.max(0, curY - needUp);
+    }
+    try{ el.focus({preventScroll:true}); }catch(err){
+      try{ el.focus(); }catch(e2){}
+    }
+    if(opts.caretEnd && typeof el.setSelectionRange==="function"){
+      var len=(el.value||"").length;
+      try{ el.setSelectionRange(len,len); }catch(e3){}
+    }
+    if(destY!=null && window.__labScrollTo){
+      window.__labScrollTo(destY, {duration: opts.duration || 420, allowGrow: true});
+    }
   };
   /* 仅水平滚动横轨容器（绝不调用 scrollIntoView，杜绝 iPad Safari 拉扯外层垂直滚动导致闪烁） */
   window.__labScrollLeft=function(el, targetLeft, durMs){
@@ -5936,7 +6082,7 @@ window.__learnIcon=window.__labIcon=(function(){
       if(hit){
         setTimeout(function(){
           if(hit.tagName==="INPUT" || hit.tagName==="TEXTAREA" || hit.tagName==="SELECT"){
-            try{hit.focus();}catch(err){}
+            try{hit.focus({preventScroll:true});}catch(err){}
           }
           if(typeof hit.click==="function") hit.click();
         },0);
@@ -6520,7 +6666,7 @@ window.__learnIcon=window.__labIcon=(function(){
         return '<article class="buster-col"><h4>'+it.title+'</h4><div class="buster-fx">'+it.fx+'</div><p>'+it.desc+'</p><div class="buster-diff">'+it.diff+'</div></article>';
       }).join("");
     };
-    if(anim && window.__labSwap) window.__labSwap(bGrid,fill);
+    if(anim && window.__labSwap) window.__labSwap(bGrid,fill,{height:true});
     else fill();
   }
   document.getElementById("buster-seg").addEventListener("click",function(e){
@@ -6550,7 +6696,7 @@ window.__learnIcon=window.__labIcon=(function(){
       if(!item) return;
       if(item.next){
         var dtBox=document.getElementById("dt-q").parentElement;
-        if(window.__labSwap) window.__labSwap(dtBox,function(){showDt(item.next);});
+        if(window.__labSwap) window.__labSwap(dtBox,function(){showDt(item.next);},{height:true});
         else showDt(item.next);
       }else if(item.res){
         var r=item.res;
@@ -6561,7 +6707,7 @@ window.__learnIcon=window.__labIcon=(function(){
             '<h3 style="margin:0;font:800 18px var(--round);color:var(--ink)">'+r.title+'</h3>'+
             '<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)"><b>考场叮嘱：</b>'+r.tip+'</p>';
         };
-        if(window.__labSwap) window.__labSwap(resEl,fillRes);
+        if(window.__labSwap) window.__labSwap(resEl,fillRes,{height:true});
         else fillRes();
         if(window.__labBurst && (rect.width||rect.height)){
           window.__labBurst(rect.left+rect.width/2, rect.top+rect.height/2, 6);
@@ -6894,7 +7040,7 @@ window.__learnIcon=window.__labIcon=(function(){
   if(location.hash==="#p-coding" && codingPane) switchPane("p-coding");
 
   /* ── L1–L3 分级盲测实战台 ── */
-  var GRADED=[{"id":"cs-g-1","level":"L1","title":"三行表达式综合追踪：整数除法、强转绑定范围与字符加法","sec":"§1.2","skill":"数值截断、强转优先级与字符算术","stem":"写出下面三行代码依次在控制台输出的确切内容，并解释每一行中间值的类型变化。","code":"System.out.println((int) 3.9 + 2.8);\nSystem.out.println(1 + 2 + \"=\" + 1 + 2);\nSystem.out.println('A' + 2 + \" \" + (char) ('A' + 2));","lang":"java","hint1":"考点落在三条规则：强转 `(int)` 的优先级高于 `+`；`+` 严格从左到右结合；`char` 参与 `+ int` 时会先自动提升为 `int`（`'A'` 的编码是 65）。","hint2":"逐行加括号还原运算顺序：第 1 行是 `((int) 3.9) + 2.8`；第 2 行先算 `1 + 2` 再碰字符串；第 3 行先算 `'A' + 2` 得到整数，后面才拼空格和强转后的字符。","ans":"三行输出依次为：\n\n1. `5.8`：强转 `(int)` 优先级高于 `+`，只作用在紧挨着的 `3.9` 上，向零截断成 `int` 类型的 `3`；接着 `3 + 2.8` 中 `int` 自动宽化为 `double` `3.0`，相加得 `5.8`。（如果想把和截断成 `6`，必须加括号写成 `(int) (3.9 + 2.8)`。）\n\n2. `3=12`：`+` 从左到右计算。先算 `1 + 2` 都是整数，做数值加法得 `3`；再算 `3 + \"=\"` 遇到字符串变成 `\"3=\"`；一旦进入字符串拼接模式，后面的 `+ 1` 和 `+ 2` 全按字符串拼接处理，依次得到 `\"3=1\"` 与 `\"3=12\"`。\n\n3. `67 C`：`'A'` 的 ASCII/Unicode 编码是 `65`，`'A' + 2` 自动提升为 `int` 得到 `67`；遇 `\" \"` 拼成 `\"67 \"`；最后 `(char) ('A' + 2)` 把 `67` 显式缩窄转回字符 `'C'`，拼成 `\"67 C\"`。","pit":"最常见的两处失分：把第 1 行错看成 `(int) 6.7 = 6`，以及把第 3 行的 `'A' + 2` 错写成字符 `'C'` 而忽略了它没有强转回 `char` 时结果是整数 `67`。"},{"id":"cs-g-2","level":"L1","title":"switch 缺 break 穿透 + 循环计数追踪","sec":"§1.3","skill":"switch 穿透与 Scanner 换行陷阱","stem":"追踪下面代码，写出最终输出的 `total` 值，并说明每一轮 `i` 走了哪些 `case` 分支。","code":"int total = 0;\nfor (int i = 1; i \u003c= 3; i++) {\n  switch (i) {\n    case 1: total += 10;\n    case 2: total += 2; break;\n    default: total += 100;\n  }\n}\nSystem.out.println(total);","lang":"java","hint1":"盯紧 `case 1:` 末尾有没有写 `break;`！在传统 `switch` 里，匹配进某个 `case` 后，只要没遇到 `break` 或右花括号就会一路向下穿透执行。","hint2":"列出 `i = 1, 2, 3` 三轮轨迹表：重点看 `i = 1` 时不仅加了 10，还会继续跌进 `case 2` 再加 2 才碰到 `break`。","ans":"最终输出：`114`。\n\n逐轮追踪：\n- **第 1 轮（`i = 1`）**：命中 `case 1:`，`total` 变为 `0 + 10 = 10`。因为 `case 1` 末尾**没有 `break;`**，程序继续穿透执行 `case 2:`，`total` 变为 `10 + 2 = 12`，然后遇到 `break;` 跳出 `switch`。\n- **第 2 轮（`i = 2`）**：直接命中 `case 2:`，`total` 变为 `12 + 2 = 14`，遇到 `break;` 跳出。\n- **第 3 轮（`i = 3`）**：不匹配 1 或 2，进入 `default:`，`total` 变为 `14 + 100 = 114`。\n\n循环结束，打印 `114`。","pit":"闭卷读 `switch` 题第一步先用笔圈出每一个 `case` 后面到底有没有 `break;`——漏看一个穿透往往整题少算或错算。"},{"id":"cs-g-3","level":"L1","title":"四变量传参生死追踪：int、数组改槽、数组重指与 String","sec":"§1.4","skill":"Stack/Heap 栈帧与按值传递追踪","stem":"画出 `main` 与 `trick` 的 Stack / Heap 指向关系，写出 `main` 最后一行精确打印的结果。","code":"static void trick(int x, int[] a, int[] b, String s) {\n  x = 99;\n  a[0] = 7;\n  b = new int[]{8, 9};\n  s = s + \"!\";\n}\npublic static void main(String[] args) {\n  int x = 1;\n  int[] a = {1, 2}, b = {3, 4};\n  String s = \"hi\";\n  trick(x, a, b, s);\n  System.out.println(x + \" \" + a[0] + \" \" + b[0] + \" \" + s);\n}","lang":"java","hint1":"Java **只有按值传递**：基本类型传的是数值拷贝，引用类型传的是堆地址的拷贝。判断外部是否受影响，只看方法里是「顺着地址改堆内字段/槽位」还是「给形参变量重新赋值 `=`」。","hint2":"四个参数逐一检查：`x = 99`、`b = new ...`、`s = s + \"!\"` 全是给形参自身重新 `=` 赋值；唯独 `a[0] = 7` 是顺着拷贝的地址改了堆上共享数组的第 0 格。","ans":"最终输出：`1 7 3 hi`。\n\n逐参数还原 Stack / Heap 过程：\n1. **`x`（基本类型 `int`）**：`trick` 栈帧收到数值副本 `1`，改 `x = 99` 只动了自己的栈帧；`main` 里的 `x` 保持 `1`。\n2. **`a`（改堆内元素）**：`trick` 的形参 `a` 拿到指向 `{1, 2}` 的地址拷贝；执行 `a[0] = 7` 直接顺着地址把堆上数组改成 `{7, 2}`，所以 `main` 里 `a[0]` 变成 `7`。\n3. **`b`（重指形参）**：`trick` 的形参 `b` 起初指向 `{3, 4}`，但 `b = new int[]{8, 9}` 只是在堆上新造了一个数组并改写了 `trick` 栈帧里 `b` 自己的地址抄本；`main` 里的 `b` 依然稳稳指向 `{3, 4}`，故 `b[0]` 为 `3`。\n4. **`s`（不可变 String + 重指形参）**：`s + \"!\"` 在堆上造出新对象 `\"hi!\"` 并赋给局部形参 `s`，`main` 里的 `s` 仍指向原不可变对象 `\"hi\"`。","pit":"最容易错的是 `b[0]`——很多同学看到 `b` 是引用类型就以为方法里改了 `b` 外面就会变。切记：**点号或中括号（`obj.f = ...` / `a[i] = ...`）才改堆；直接写 `param = ...` 永远只改当前栈帧！**"},{"id":"cs-g-4","level":"L1","title":"实例字段与 static 计数器混用输出追踪","sec":"§2.1–2.2","skill":"static 共享字段 vs 实例字段追踪","stem":"追踪下面 `Ticket` 类的创建过程，写出最后两行 `println` 的输出，并说明为什么两个对象的 `id` 不同而 `nextId` 却同步变化。","code":"class Ticket {\n  private static int nextId = 100;\n  private int id;\n  public Ticket() { this.id = nextId++; }\n  public int getId() { return id; }\n  public static int peekNext() { return nextId; }\n}\nTicket t1 = new Ticket();\nTicket t2 = new Ticket();\nSystem.out.println(t1.getId() + \",\" + t2.getId());\nSystem.out.println(Ticket.peekNext());","lang":"java","hint1":"`nextId` 带 `static`，全类只有唯一一份存在方法区/类对象中；`id` 不带 `static`，每个 `Ticket` 实例堆里各有一份。同时注意 `nextId++` 是后缀自增（先取值再加 1）。","hint2":"建 `t1` 时先取 `100` 赋给 `t1.id`，再把共享 `nextId` 变成 `101`；建 `t2` 时再取 `101` 赋给 `t2.id`，再把共享 `nextId` 变成 `102`。","ans":"两行输出依次为：\n- 第 1 行：`100,101`\n- 第 2 行：`102`\n\n详细机制：\n1. 类加载时，`static int nextId` 只初始化一次为 `100`，被所有 `Ticket` 对象共享。\n2. `new Ticket()` 造出 `t1`：后缀 `nextId++` 先返回当前值 `100` 存入 `t1.id`，随后共享 `nextId` 递增为 `101`。\n3. 再次 `new Ticket()` 造出 `t2`：读到的共享 `nextId` 已经是 `101`，故 `t2.id = 101`，随后 `nextId` 递增为 `102`。\n4. 因此 `t1.getId()` 与 `t2.getId()` 各自独立为 `100` 和 `101`，而 `Ticket.peekNext()` 返回全类唯一的 `102`。","pit":"两处常见粗心：① 把后缀 `nextId++` 看成前缀 `++nextId`（会错算出 `101,102`）；② 误以为每次 `new` 都会把 `static int nextId = 100` 重新重置为 100。"},{"id":"cs-g-5","level":"L2","title":"字符串驻留池 `==` 追踪 + 循环拼串复杂度诊断","sec":"§1.5","skill":"字符串驻留池与 StringBuilder 复杂度分析","stem":"（1）写出下面 4 个布尔表达式的求值结果（`true` / `false`）并解释堆内存与字符串常量池（String Pool）的布局；\n\n（2）若要把长度为 $n$ 的字符数组拼成一个字符串，用 `s += ch` 和用 `StringBuilder.append(ch)` 的时间复杂度分别是什么？为什么相差一个数量级？","code":"String a = \"dku\";\nString b = \"dku\";\nString c = new String(\"dku\");\nString d = \"dk\" + \"u\";\n// 求：(a == b), (a == c), (a == d), (a.equals(c))","lang":"java","hint1":"双引号字面量（及编译期常量拼接 `\"dk\" + \"u\"`）会共享字符串常量池里的同一个对象；而显式 `new String(...)` 必然在普通堆区新开辟一个对象。","hint2":"复杂度分析回想 `String` 的不可变性：第 $k$ 次 `s += ch` 必须申请长度 $k$ 的新数组并把前面 $k-1$ 个字符全部抄一遍，累加 $1 + 2 + \\dots + n$。","ans":"**（1）4 个布尔表达式的结果：`true, false, true, true`。**\n- `a == b` 为 **`true`**：`\"dku\"` 是字符串字面量，JVM 将其放入字符串常量池（String Pool），`a` 和 `b` 指向池中同一块地址。\n- `a == c` 为 **`false`**：`new String(\"dku\")` 强制在堆上新分配一个独立 `String` 对象，地址不同于常量池对象。\n- `a == d` 为 **`true`**：`\"dk\" + \"u\"` 两边都是编译期字面量常量，`javac` 编译期直接折叠优化成 `\"dku\"`，同样指向常量池里的同一对象！（注意：如果其中一边是变量如 `String x = \"dk\"; x + \"u\"`，则运行期新造对象，`==` 会变成 `false`。）\n- `a.equals(c)` 为 **`true`**：`String.equals` 逐字符比较内容，与地址无关。\n\n**（2）循环拼串复杂度对比：**\n- `s += ch` 是 **$O(n^2)$**：由于 `String` 不可变，第 $1, 2, \\dots, n$ 轮拼接每次都要新开数组并复制之前所有字符，总字符写入次数为 $1 + 2 + \\dots + n = \\frac{n(n+1)}{2} = \\Theta(n^2)$。\n- `StringBuilder.append(ch)` 的总时间是 **$O(n)$**（单次 `append` 均摊 $O(1)$）：内部维护可变字符数组，满容量时按几何倍数扩容，全部 $n$ 次追加的字符复制总量不超过 $O(n)$，最后一次 `toString()` 也是 $O(n)$。","pit":"不要记成「字符串内容一样 `==` 就是 `true`」！一旦涉及 `new String`、用户输入或运行期变量拼接，`==` 立刻失效，实战里字符串比内容永远只用 `.equals()`。"},{"id":"cs-g-6","level":"L2","title":"三层继承构造链追踪：super(...) 与 this(...) 的点火顺序","sec":"§2.3","skill":"多层继承构造链执行顺序","stem":"追踪 `new C(5)` 的完整执行过程，写出控制台依次打印的全部行，并说明如果把 `B(int x)` 里的 `this()` 删掉会发生什么。","code":"class A {\n  A() { System.out.println(\"A0\"); }\n}\nclass B extends A {\n  B() { System.out.println(\"B0\"); }\n  B(int x) { this(); System.out.println(\"B\" + x); }\n}\nclass C extends B {\n  C(int x) { super(x); System.out.println(\"C\" + x); }\n}\n// 执行：new C(5);","lang":"java","hint1":"沿着构造链从最底层 `C(5)` 向上压栈：只要构造器第一行没写 `super(...)` 也没写 `this(...)`，编译器就会自动插一行隐式 `super()`。真正的打印顺序是「先从最顶层祖宗 `A` 往下一层层执行完体部」。","hint2":"调用栈展开顺序：`C(5)` → `B(5)` → `B()` → 隐式 `A()`。然后从栈顶 `A()` 开始逐个打印并返回！","ans":"**控制台依次输出 4 行：**\n1. `A0`\n2. `B0`\n3. `B5`\n4. `C5`\n\n**完整点火与回退链路：**\n- 进入 `C(5)`，首行调 `super(5)`，暂停 `C(5)` 的后续语句，跳进 `B(5)`。\n- 进入 `B(5)`，首行调同类构造器 `this()`，暂停 `B(5)`，跳进 `B()`。\n- 进入 `B()`，首行既没写 `this(...)` 也没写 `super(...)`，`javac` 自动插入隐式 `super()`，跳进 `A()`。\n- `A()` 先走隐式 `Object()` 完成后打印 **`A0`** 并返回 `B()`。\n- `B()` 恢复执行打印 **`B0`** 并返回 `B(5)`。\n- `B(5)` 恢复执行打印 **`B5`** 并返回 `C(5)`。\n- `C(5)` 最后恢复执行打印 **`C5`**，对象构造全部完成。\n\n**若删掉 `B(int x)` 中的 `this()`：** 编译器会在 `B(int x)` 首行自动插入隐式 `super()`（直接调 `A()`），跳过 `B()`，输出会变成 3 行：`A0` → `B5` → `C5`。","pit":"记住铁律：`this(...)` 和 `super(...)` 都必须排在构造器第一行，因此**同一个构造器里不能同时写两者**；谁写了 `this(...)`，就由被委托的那个兄弟构造器去负责调用 `super(...)`。"},{"id":"cs-g-7","level":"L2","title":"多态五句判生死：编译错、运行崩还是动态绑定？","sec":"§2.4","skill":"多态动态绑定 vs 字段/static 隐藏 vs 向下转型","stem":"给定下面父子类定义，逐一判断标注为 **(1)–(5)** 的五条语句分别属于：**编译报错**、**运行期异常（写明异常名）**，还是**正常输出（写明输出值）**。","code":"class P {\n  int v = 1;\n  static String tag() { return \"P-static\"; }\n  String say() { return \"P-say\"; }\n}\nclass C extends P {\n  int v = 2;\n  static String tag() { return \"C-static\"; }\n  @Override String say() { return \"C-say\"; }\n  String onlyC() { return \"only\"; }\n}\nP x = new C();\nP y = new P();\n// (1) System.out.println(x.v);\n// (2) System.out.println(x.tag());\n// (3) System.out.println(x.say());\n// (4) System.out.println(x.onlyC());\n// (5) C z = (C) y;","lang":"java","hint1":"牢记两套完全不同的解析规则：普通非静态实例方法走「编译看左，运行看右」；而**实例字段与 `static` 方法永远只看左边声明类型**，绝不走动态绑定！","hint2":"对强转 `(C) y`：先看编译期 `P` 和 `C` 有没有继承关系（有就放行编译），再看运行期 `y` 在堆里是不是真的 `C`（这里 `y` 是 `new P()`！）。","ans":"五条语句的精确判决如下：\n\n- **(1) `x.v` → 正常输出 `1`**。字段没有多态，只发生字段隐藏（Field Hiding）；`x` 的左侧声明类型是 `P`，编译期直接锁定 `P.v`。\n- **(2) `x.tag()` → 正常输出 `P-static`**。`static` 方法属于类而不属于实例，不参与动态绑定（称为 Method Hiding），同样直接按左侧声明类型 `P` 解析为 `P.tag()`。\n- **(3) `x.say()` → 正常输出 `C-say`**。编译期检查左边的 `P` 有 `say()` 通过；运行期 JVM 查看 `x` 指向的堆对象真实类型是 `C`，动态派发执行 `C.say()`。\n- **(4) `x.onlyC()` → 编译期报错（Compile-Time Error）**。虽然堆里真实对象是 `C`，但编译期只认左侧声明类型 `P`，而 `P` 里没有 `onlyC()` 方法。必须先用 `if (x instanceof C)` 检查再强转 `((C) x).onlyC()`。\n- **(5) `C z = (C) y;` → 编译通过，运行期抛 `ClassCastException`**。因为 `P` 和 `C` 存在父子继承关系，编译器允许强制向下转型；但运行期 `y` 指向的是纯父类 `new P()` 而非 `C`，JVM 强转验明真身失败直接抛异常。","pit":"闭卷最高频混淆就是把 (4) 和 (5) 颠倒：记清 **「左侧没有该方法 = 编译期报错」**，**「强转有父子关系但真实对象不对 = 运行期 `ClassCastException`」**。"},{"id":"cs-g-8","level":"L2","title":"找出 `ExamScores` 类的 2 处封装漏洞，并写出攻击代码与修复方案","sec":"§2.1","skill":"封装完整性与防御性拷贝漏洞审计","stem":"下面 `ExamScores` 类试图保证内部所有分数永远落在 `[0, 100]` 之间，且把数组声明为了 `private`。请指出它依然存在的 **2 处严重封装漏洞**，写出能把内部数组改成 `-999` 的外部调用代码，并给出彻底修复方案。","code":"public class ExamScores {\n  private int[] scores;\n  public ExamScores(int[] input) {\n    for (int s : input) {\n      if (s \u003c 0 || s > 100) throw new IllegalArgumentException();\n    }\n    this.scores = input;\n  }\n  public int[] getScores() { return scores; }\n}","lang":"java","hint1":"只把字段标 `private` 并不能锁住**可变引用对象（数组）**！沿着「数据进门（构造器）」和「数据出门（getter）」两个出口各查一次引用有没有直接共享。","hint2":"漏洞 1：调用方传完 `raw` 后继续改 `raw[0] = -999`；漏洞 2：调用方通过 `es.getScores()[0] = -999` 直接改内部数组。","ans":"尽管 `scores` 是 `private`，但数组是**堆上可变对象**，该类在「进门」和「出门」两处同时泄漏了内部数组地址（Representation Exposure）：\n\n**漏洞 1（进门别名泄漏）**：构造器校验完 `input` 后直接写 `this.scores = input;`。外部可以先传合法数组，构造完成后再改原数组：\n`int[] raw = {90, 85}; ExamScores es = new ExamScores(raw); raw[0] = -999;`\n此时 `es` 内部第 0 个分数已被静默污染为 `-999`！\n\n**漏洞 2（出门别名泄漏）**：`getScores()` 直接把内部地址交给了外部。外部一行即可攻破封装：\n`es.getScores()[0] = -999;`\n\n**彻底修复（双向防御性拷贝 + 判空）：**\n1. 构造器先判 `input == null`，再用 `int[] copy = Arrays.copyOf(input, input.length);` **先拷贝再校验**，最后 `this.scores = copy;`。\n2. `getScores()` 改为 `return Arrays.copyOf(scores, scores.length);`，让外部随便改自己的副本也伤不到类内部。","pit":"记住一个工程细节：构造器里最好**先拷贝再校验**（而非先校验再拷贝），这样连多线程并发篡改原数组的时间窗口（TOCTOU）也一并堵死。"},{"id":"cs-g-9","level":"L2","title":"为何 `list.contains(new Point(1, 2))` 返回 `false`？兼诊 `compareTo` 溢出","sec":"§2.5","skill":"equals 假重写与 compareTo 溢出排雷","stem":"阅读下面 `Point` 类，回答两个问题：\n\n（1）执行 `List\u003cPoint> list = List.of(new Point(1, 2)); System.out.println(list.contains(new Point(1, 2)));` 为什么输出 **`false`**？\n\n（2）`compareTo` 在什么具体输入下会给出**完全相反的错误排序**？如何用一行安全修复？","code":"class Point implements Comparable\u003cPoint> {\n  int x, y;\n  Point(int x, int y) { this.x = x; this.y = y; }\n  public boolean equals(Point o) {\n    return o != null && x == o.x && y == o.y;\n  }\n  @Override\n  public int compareTo(Point o) {\n    return this.x - o.x;\n  }\n}","lang":"java","hint1":"第 (1) 问检查 `equals` 的参数类型有没有和 `Object.equals(Object)` 完全一致；第 (2) 问回忆 32 位有符号 `int` 的范围 `[-2147483648, 2147483647]`，两个正负极端值相减会发生什么。","hint2":"`ArrayList.contains(Object o)` 内部调用的是 `o.equals(elem)`（签名接收 `Object`），它根本不会命中重载版的 `equals(Point)`！而 `Integer.MIN_VALUE - 1` 会下溢成正数 `Integer.MAX_VALUE`。","ans":"**（1）输出 `false` 的根本原因：假重写（意外写成了方法重载）**\n- `Object` 类里的标准签名是 `public boolean equals(Object o)`。这里写成了 `public boolean equals(Point o)`，参数类型不同，编译器把它当成了一个全新的重载方法，**没有覆盖 `Object.equals`**！\n- 当 `List.contains(Object target)` 内部逐个调用 `target.equals(element)` 时，编译期绑定的签名是 `equals(Object)`，因此实际执行的是继承自 `Object` 的地址比较 `==`。两个 `new Point(1, 2)` 堆地址不同，返回 `false`。\n- **修复**：必须加上 `@Override` 并将参数改为 `Object o`，内部用 `if (!(o instanceof Point)) return false;` 后强转比较，同时配套重写 `hashCode()`。\n\n**（2）`compareTo` 的整数溢出反例与修复：**\n- 设 `p1 = new Point(-2_000_000_000, 0)`，`p2 = new Point(2_000_000_000, 0)`。显然 `p1.x \u003c p2.x`，本应返回负数；但 `p1.x - p2.x = -4_000_000_000` 超出 `int` 下界发生有符号下溢，回绕成正数 `+294_967_296 > 0`，导致排序器误判 `p1 > p2`！\n- **一行修复**：改为 `return Integer.compare(this.x, o.x);`（它内部只用 `\u003c / == / >` 比较，绝不发生算术溢出）。","pit":"养成死习惯：只要你心里想的是「重写父类方法」，**必须顺手敲上 `@Override`**。本题只要加了 `@Override`，`javac` 第一秒就会报错提醒你 `equals(Point)` 签错名了！"},{"id":"cs-g-10","level":"L3","title":"深度追踪：父类构造器调用了被子类重写的方法，为什么打印出 `0`？","sec":"§2.3–2.4","skill":"构造链 + 多态动态派发的致命交互陷阱","stem":"追踪下面代码，写出 `new Square(5)` 时的精确控制台输出，并结合对象在堆上的初始化时序解释为什么会出现反直觉的结果，以及工程上应遵守什么禁忌。","code":"abstract class Shape {\n  Shape() {\n    System.out.println(\"in Shape: \" + area());\n  }\n  abstract int area();\n}\nclass Square extends Shape {\n  private int side = 1;\n  Square(int side) {\n    this.side = side;\n    System.out.println(\"in Square: \" + area());\n  }\n  @Override int area() { return side * side; }\n}\n// 执行：new Square(5);","lang":"java","hint1":"按对象诞生三步严格排序：① 先给整块对象内存全部清零（所以 `side` 最初是 `0`，连 `= 1` 都还没跑！）；② 再执行父类 `Shape()` 构造器；③ 最后才跑子类字段初始化 `side = 1` 和子类构造器体 `this.side = 5`。","hint2":"在步骤 ② 父类 `Shape()` 里调用 `area()` 时，堆上真实对象已经是 `Square`，动态绑定会立刻跑进 `Square.area()`——但此时 `Square` 的 `side` 还是未初始化的 `0`！","ans":"**精确输出两行：**\n1. `in Shape: 0`\n2. `in Square: 25`\n\n**完整初始化时序剖析（极易考翻车的深坑）：**\n1. **内存分配与零值填充**：执行 `new Square(5)` 时，JVM 在堆上分配 `Square` 对象（包含父子类所有字段），先将全部字段置默认零值——此时 `side == 0`。\n2. **执行父类构造器 `Shape()`**：`Square(5)` 首行隐式调 `super()` 进入 `Shape()`。在 `Shape()` 里调用 `area()` 时，因为 `area()` 是非静态实例方法，Java 按运行期真实类型 `Square` 动态派发，跳进了 `Square.area()`！\n3. **灾难发生**：此时子类 `Square` 的字段显式初始化 `side = 1` 与构造器体 `this.side = 5` **都还没轮到执行**！所以 `Square.area()` 算的是 `0 * 0 = 0`，打印出令人震惊的 `in Shape: 0`（若是引用字段如 `String name`，此时为 `null`，直接抛 `NullPointerException`！）。\n4. **回退完成子类构造**：`Shape()` 返回后，才依次执行 `side = 1` 与 `this.side = 5`，随后打印 `in Square: 25`。\n\n**工程铁律（Effective Java 第 19 条）**：**绝对不要在构造器里调用可被子类重写（非 `private`、非 `final`）的实例方法！**","pit":"不少同学猜第 1 行输出 `1`（以为 `private int side = 1;` 先跑了）或 `25`（以为 `side` 先赋好了）。记住顺序永远是：**全字段清零 → 父类初始化与构造器 → 子类字段显式赋值与构造器**。"},{"id":"cs-g-11","level":"L3","title":"OOD 架构设计辩护：为什么 `Stack` 不该 `extends ArrayList`？以及三者选型边界","sec":"§2.2–2.5","skill":"OOD 架构决策：抽象类 vs 接口 vs 组合（has-a）","stem":"某同学为了省下写内部数组的功夫，直接写了 `class MyStack\u003cE> extends ArrayList\u003cE>`，并新增 `push`/`pop`。\n\n（1）请从**封装、不变量破坏与里氏替换（is-a）**三个角度说明为什么这是糟糕的继承设计，应如何用**组合（has-a）**重构？\n\n（2）现在要给校园系统设计以下三个概念：`Vehicle`（共享车牌号 `plate`、里程 `mileage` 与抽象方法 `double fee()`）、`Chargeable`（跨类能力：电动车和充电宝都能 `charge()`）、`Order`（包含一组 `Item`）。请分别决定用**抽象类、接口还是组合**，并各给出一句不可替代的理由。","code":"","lang":"java","hint1":"第 (1) 问想想 `MyStack` 继承了 `ArrayList` 后，外部调用方还能直接对一个栈调用什么破坏 LIFO 纪律的父类方法？","hint2":"记住 OOD 三大判据：强血缘 + 共享状态字段选 **abstract class**；跨血缘纯能力契约选 **interface**；只复用底层实现但不想暴露父类全部接口选 **composition（has-a）**。","ans":"**（1）为什么 `MyStack extends ArrayList` 是反面教材：**\n- **破坏数据结构不变量（LIFO 被击穿）**：继承会把父类的全部 `public` 方法暴露出去。外部拿到一个 `MyStack` 后，可以直接调用 `stack.add(0, x)` 往栈底插队、或 `stack.remove(2)` 从中间抽牌，彻底摧毁栈「只能栈顶进出」的契约！（顺便一提，Java 早期标准库 `java.util.Stack extends Vector` 就是这个历史教训，所以官方现在改推 `ArrayDeque`。）\n- **违反 `is-a` 语义**：栈不是一种支持任意位置随机插删的动态数组。\n- **正确重构（组合 `has-a`）**：在 `MyStack\u003cE>` 内部持有一个 `private final ArrayList\u003cE> data = new ArrayList\u003c>();`，只对外暴露 `push`、`pop`、`peek`、`isEmpty`、`size` 五个受控方法，把底层数组的其余操作严密藏在 `private` 后面。\n\n**（2）校园系统三概念选型：**\n1. **`Vehicle` → 抽象类（`abstract class`）**：不同交通工具（`Bike`、`Bus`）天然满足 `is-a`，且需要共享具体的状态字段（`plate`、`mileage`）和公共构造校验，同时强制子类各自实现 `fee()`；接口不能存实例字段，普通类则可能被人误 `new Vehicle()`。\n2. **`Chargeable` → 接口（`interface`）**：电动车和充电宝毫无父子血缘，只需共享「可充电」这一项 `can-do` 能力契约，且 Java 单继承限制下只有接口支持多实现。\n3. **`Order` 与 `Item` → 组合（`has-a`）**：订单不是商品，而是「拥有一组商品」，在 `Order` 内维护 `private List\u003cItem> items` 最合理。","pit":"切记一条最高频的设计准则：**「优先使用组合，仅在真正满足 is-a 且能接受父类全部公开契约时才使用继承」**。"},{"id":"cs-g-12","level":"L3","title":"为什么 `Object[] a = new String[2]` 能编译而 `List\u003cObject> l = new ArrayList\u003cString>()` 编译报错？","sec":"§2.5","skill":"泛型不变性 vs 数组协变的类型安全本质","stem":"对比下面两段代码：\n\n（1）A 段为什么能通过编译，却在运行第 2 行炸出什么异常？\n\n（2）B 段为什么在编译期直接被 `javac` 拒绝？请用反证法说明：如果 Java 允许 `List\u003cObject> l = strList`，紧接着写哪两行代码就会在运行期引发类型灾难？","code":"// A 段：数组（协变 Covariant）\nObject[] arr = new String[2];\narr[0] = 42;\n\n// B 段：泛型容器（不变 Invariant）\nList\u003cString> strList = new ArrayList\u003c>();\nList\u003cObject> objList = strList; // 编译报错!","lang":"java","hint1":"数组在运行期仍记住自己的真实元素类型（`String[]`），所以放错类型时 JVM 能在运行期抛 `ArrayStoreException`；而 Java 泛型在运行期会被**类型擦除（Type Erasure）**，JVM 无法在存入瞬间替你拦下！","hint2":"顺着反证法往下写：假设 `objList = strList` 允许通过，那么下一行合法写 `objList.add(42)`，再下一行通过 `String s = strList.get(0)` 取出来会发生什么？","ans":"**（1）A 段分析（数组协变 = 运行期才爆雷）：**\n- Java 早期还没有泛型，为了能写出通用的 `Arrays.sort(Object[] a)`，设计上规定数组是**协变的（Covariant）**：只要 `String` 是 `Object` 的子类，`String[]` 就是 `Object[]` 的子类型，因此 `Object[] arr = new String[2];` 编译通过。\n- 但每个数组在堆上都自带真实元素类型标签（`String[]`）。执行 `arr[0] = 42;`（自动装箱为 `Integer`）时，JVM 在运行期核验发现 `Integer` 不能放进 `String[]`，立刻抛出 **`ArrayStoreException`**。\n\n**（2）B 段分析（泛型不变 = 编译期提前排雷）：**\n- 泛型是**不变的（Invariant）**：即使 `String` 是 `Object` 的子类，`List\u003cString>` 与 `List\u003cObject>` 之间也没有任何继承关系。\n- **反证法**：假如 `javac` 放行了 `List\u003cObject> objList = strList;`，那么：\n  1. 因为 `objList` 声明装 `Object`，写入 `objList.add(42);` 将完全合法（且因泛型擦除，运行期底层就是一个普通 `ArrayList`，这一步竟然不会报错！）；\n  2. 紧接着原持有者执行 `String s = strList.get(0);`，从号称「全是 `String`」的列表里竟摸出一个 `Integer`，运行期突然炸出 `ClassCastException`！\n- 泛型设计的初衷就是**把运行期隐患彻底前移到编译期**，所以 `javac` 宁可在赋值那一行直接报错也不放行。（如果只读不写，需要用通配符 `List\u003c? extends Object>` 声明只读视图。）","pit":"记住一句总结就能秒杀所有概念题：**「数组是协变的，错误推迟到运行期（`ArrayStoreException`）；泛型是不变的，错误提前在编译期彻底拦截。」**"}];
+  var GRADED=[{"id":"cs-g-1","level":"L1","title":"三行表达式综合追踪：整数除法、强转绑定范围与字符加法","sec":"§1.2","skill":"数值截断、强转优先级与字符算术","stem":"写出下面三行代码依次在控制台输出的确切内容，并解释每一行中间值的类型变化。","code":"System.out.println((int) 3.9 + 2.8);\nSystem.out.println(1 + 2 + \"=\" + 1 + 2);\nSystem.out.println('A' + 2 + \" \" + (char) ('A' + 2));","lang":"java","hint1":"考点落在三条规则：强转 `(int)` 的优先级高于 `+`；`+` 严格从左到右结合；`char` 参与 `+ int` 时会先自动提升为 `int`（`'A'` 的编码是 65）。","hint2":"逐行加括号还原运算顺序：第 1 行是 `((int) 3.9) + 2.8`；第 2 行先算 `1 + 2` 再碰字符串；第 3 行先算 `'A' + 2` 得到整数，后面才拼空格和强转后的字符。","rubric":[],"ans":"三行输出依次为：\n\n1. `5.8`：强转 `(int)` 优先级高于 `+`，只作用在紧挨着的 `3.9` 上，向零截断成 `int` 类型的 `3`；接着 `3 + 2.8` 中 `int` 自动宽化为 `double` `3.0`，相加得 `5.8`。（如果想把和截断成 `6`，必须加括号写成 `(int) (3.9 + 2.8)`。）\n\n2. `3=12`：`+` 从左到右计算。先算 `1 + 2` 都是整数，做数值加法得 `3`；再算 `3 + \"=\"` 遇到字符串变成 `\"3=\"`；一旦进入字符串拼接模式，后面的 `+ 1` 和 `+ 2` 全按字符串拼接处理，依次得到 `\"3=1\"` 与 `\"3=12\"`。\n\n3. `67 C`：`'A'` 的 ASCII/Unicode 编码是 `65`，`'A' + 2` 自动提升为 `int` 得到 `67`；遇 `\" \"` 拼成 `\"67 \"`；最后 `(char) ('A' + 2)` 把 `67` 显式缩窄转回字符 `'C'`，拼成 `\"67 C\"`。","pit":"最常见的两处失分：把第 1 行错看成 `(int) 6.7 = 6`，以及把第 3 行的 `'A' + 2` 错写成字符 `'C'` 而忽略了它没有强转回 `char` 时结果是整数 `67`。"},{"id":"cs-g-2","level":"L1","title":"switch 缺 break 穿透 + 循环计数追踪","sec":"§1.3","skill":"switch 穿透与 Scanner 换行陷阱","stem":"追踪下面代码，写出最终输出的 `total` 值，并说明每一轮 `i` 走了哪些 `case` 分支。","code":"int total = 0;\nfor (int i = 1; i \u003c= 3; i++) {\n  switch (i) {\n    case 1: total += 10;\n    case 2: total += 2; break;\n    default: total += 100;\n  }\n}\nSystem.out.println(total);","lang":"java","hint1":"盯紧 `case 1:` 末尾有没有写 `break;`！在传统 `switch` 里，匹配进某个 `case` 后，只要没遇到 `break` 或右花括号就会一路向下穿透执行。","hint2":"列出 `i = 1, 2, 3` 三轮轨迹表：重点看 `i = 1` 时不仅加了 10，还会继续跌进 `case 2` 再加 2 才碰到 `break`。","rubric":[],"ans":"最终输出：`114`。\n\n逐轮追踪：\n- **第 1 轮（`i = 1`）**：命中 `case 1:`，`total` 变为 `0 + 10 = 10`。因为 `case 1` 末尾**没有 `break;`**，程序继续穿透执行 `case 2:`，`total` 变为 `10 + 2 = 12`，然后遇到 `break;` 跳出 `switch`。\n- **第 2 轮（`i = 2`）**：直接命中 `case 2:`，`total` 变为 `12 + 2 = 14`，遇到 `break;` 跳出。\n- **第 3 轮（`i = 3`）**：不匹配 1 或 2，进入 `default:`，`total` 变为 `14 + 100 = 114`。\n\n循环结束，打印 `114`。","pit":"闭卷读 `switch` 题第一步先用笔圈出每一个 `case` 后面到底有没有 `break;`——漏看一个穿透往往整题少算或错算。"},{"id":"cs-g-3","level":"L1","title":"四变量传参生死追踪：int、数组改槽、数组重指与 String","sec":"§1.4","skill":"Stack/Heap 栈帧与按值传递追踪","stem":"画出 `main` 与 `trick` 的 Stack / Heap 指向关系，写出 `main` 最后一行精确打印的结果。","code":"static void trick(int x, int[] a, int[] b, String s) {\n  x = 99;\n  a[0] = 7;\n  b = new int[]{8, 9};\n  s = s + \"!\";\n}\npublic static void main(String[] args) {\n  int x = 1;\n  int[] a = {1, 2}, b = {3, 4};\n  String s = \"hi\";\n  trick(x, a, b, s);\n  System.out.println(x + \" \" + a[0] + \" \" + b[0] + \" \" + s);\n}","lang":"java","hint1":"Java **只有按值传递**：基本类型传的是数值拷贝，引用类型传的是堆地址的拷贝。判断外部是否受影响，只看方法里是「顺着地址改堆内字段/槽位」还是「给形参变量重新赋值 `=`」。","hint2":"四个参数逐一检查：`x = 99`、`b = new ...`、`s = s + \"!\"` 全是给形参自身重新 `=` 赋值；唯独 `a[0] = 7` 是顺着拷贝的地址改了堆上共享数组的第 0 格。","rubric":[],"ans":"最终输出：`1 7 3 hi`。\n\n逐参数还原 Stack / Heap 过程：\n1. **`x`（基本类型 `int`）**：`trick` 栈帧收到数值副本 `1`，改 `x = 99` 只动了自己的栈帧；`main` 里的 `x` 保持 `1`。\n2. **`a`（改堆内元素）**：`trick` 的形参 `a` 拿到指向 `{1, 2}` 的地址拷贝；执行 `a[0] = 7` 直接顺着地址把堆上数组改成 `{7, 2}`，所以 `main` 里 `a[0]` 变成 `7`。\n3. **`b`（重指形参）**：`trick` 的形参 `b` 起初指向 `{3, 4}`，但 `b = new int[]{8, 9}` 只是在堆上新造了一个数组并改写了 `trick` 栈帧里 `b` 自己的地址抄本；`main` 里的 `b` 依然稳稳指向 `{3, 4}`，故 `b[0]` 为 `3`。\n4. **`s`（不可变 String + 重指形参）**：`s + \"!\"` 在堆上造出新对象 `\"hi!\"` 并赋给局部形参 `s`，`main` 里的 `s` 仍指向原不可变对象 `\"hi\"`。","pit":"最容易错的是 `b[0]`——很多同学看到 `b` 是引用类型就以为方法里改了 `b` 外面就会变。切记：**点号或中括号（`obj.f = ...` / `a[i] = ...`）才改堆；直接写 `param = ...` 永远只改当前栈帧！**"},{"id":"cs-g-4","level":"L1","title":"实例字段与 static 计数器混用输出追踪","sec":"§2.1–2.2","skill":"static 共享字段 vs 实例字段追踪","stem":"追踪下面 `Ticket` 类的创建过程，写出最后两行 `println` 的输出，并说明为什么两个对象的 `id` 不同而 `nextId` 却同步变化。","code":"class Ticket {\n  private static int nextId = 100;\n  private int id;\n  public Ticket() { this.id = nextId++; }\n  public int getId() { return id; }\n  public static int peekNext() { return nextId; }\n}\nTicket t1 = new Ticket();\nTicket t2 = new Ticket();\nSystem.out.println(t1.getId() + \",\" + t2.getId());\nSystem.out.println(Ticket.peekNext());","lang":"java","hint1":"`nextId` 带 `static`，全类只有唯一一份存在方法区/类对象中；`id` 不带 `static`，每个 `Ticket` 实例堆里各有一份。同时注意 `nextId++` 是后缀自增（先取值再加 1）。","hint2":"建 `t1` 时先取 `100` 赋给 `t1.id`，再把共享 `nextId` 变成 `101`；建 `t2` 时再取 `101` 赋给 `t2.id`，再把共享 `nextId` 变成 `102`。","rubric":[],"ans":"两行输出依次为：\n- 第 1 行：`100,101`\n- 第 2 行：`102`\n\n详细机制：\n1. 类加载时，`static int nextId` 只初始化一次为 `100`，被所有 `Ticket` 对象共享。\n2. `new Ticket()` 造出 `t1`：后缀 `nextId++` 先返回当前值 `100` 存入 `t1.id`，随后共享 `nextId` 递增为 `101`。\n3. 再次 `new Ticket()` 造出 `t2`：读到的共享 `nextId` 已经是 `101`，故 `t2.id = 101`，随后 `nextId` 递增为 `102`。\n4. 因此 `t1.getId()` 与 `t2.getId()` 各自独立为 `100` 和 `101`，而 `Ticket.peekNext()` 返回全类唯一的 `102`。","pit":"两处常见粗心：① 把后缀 `nextId++` 看成前缀 `++nextId`（会错算出 `101,102`）；② 误以为每次 `new` 都会把 `static int nextId = 100` 重新重置为 100。"},{"id":"cs-g-5","level":"L2","title":"字符串驻留池 `==` 追踪 + 循环拼串复杂度诊断","sec":"§1.5","skill":"字符串驻留池与 StringBuilder 复杂度分析","stem":"（1）写出下面 4 个布尔表达式的求值结果（`true` / `false`）并解释堆内存与字符串常量池（String Pool）的布局；\n\n（2）若要把长度为 $n$ 的字符数组拼成一个字符串，用 `s += ch` 和用 `StringBuilder.append(ch)` 的时间复杂度分别是什么？为什么相差一个数量级？","code":"String a = \"dku\";\nString b = \"dku\";\nString c = new String(\"dku\");\nString d = \"dk\" + \"u\";\n// 求：(a == b), (a == c), (a == d), (a.equals(c))","lang":"java","hint1":"双引号字面量（及编译期常量拼接 `\"dk\" + \"u\"`）会共享字符串常量池里的同一个对象；而显式 `new String(...)` 必然在普通堆区新开辟一个对象。","hint2":"复杂度分析回想 `String` 的不可变性：第 $k$ 次 `s += ch` 必须申请长度 $k$ 的新数组并把前面 $k-1$ 个字符全部抄一遍，累加 $1 + 2 + \\dots + n$。","rubric":[],"ans":"**（1）4 个布尔表达式的结果：`true, false, true, true`。**\n- `a == b` 为 **`true`**：`\"dku\"` 是字符串字面量，JVM 将其放入字符串常量池（String Pool），`a` 和 `b` 指向池中同一块地址。\n- `a == c` 为 **`false`**：`new String(\"dku\")` 强制在堆上新分配一个独立 `String` 对象，地址不同于常量池对象。\n- `a == d` 为 **`true`**：`\"dk\" + \"u\"` 两边都是编译期字面量常量，`javac` 编译期直接折叠优化成 `\"dku\"`，同样指向常量池里的同一对象！（注意：如果其中一边是变量如 `String x = \"dk\"; x + \"u\"`，则运行期新造对象，`==` 会变成 `false`。）\n- `a.equals(c)` 为 **`true`**：`String.equals` 逐字符比较内容，与地址无关。\n\n**（2）循环拼串复杂度对比：**\n- `s += ch` 是 **$O(n^2)$**：由于 `String` 不可变，第 $1, 2, \\dots, n$ 轮拼接每次都要新开数组并复制之前所有字符，总字符写入次数为 $1 + 2 + \\dots + n = \\frac{n(n+1)}{2} = \\Theta(n^2)$。\n- `StringBuilder.append(ch)` 的总时间是 **$O(n)$**（单次 `append` 均摊 $O(1)$）：内部维护可变字符数组，满容量时按几何倍数扩容，全部 $n$ 次追加的字符复制总量不超过 $O(n)$，最后一次 `toString()` 也是 $O(n)$。","pit":"不要记成「字符串内容一样 `==` 就是 `true`」！一旦涉及 `new String`、用户输入或运行期变量拼接，`==` 立刻失效，实战里字符串比内容永远只用 `.equals()`。"},{"id":"cs-g-6","level":"L2","title":"三层继承构造链追踪：super(...) 与 this(...) 的点火顺序","sec":"§2.3","skill":"多层继承构造链执行顺序","stem":"追踪 `new C(5)` 的完整执行过程，写出控制台依次打印的全部行，并说明如果把 `B(int x)` 里的 `this()` 删掉会发生什么。","code":"class A {\n  A() { System.out.println(\"A0\"); }\n}\nclass B extends A {\n  B() { System.out.println(\"B0\"); }\n  B(int x) { this(); System.out.println(\"B\" + x); }\n}\nclass C extends B {\n  C(int x) { super(x); System.out.println(\"C\" + x); }\n}\n// 执行：new C(5);","lang":"java","hint1":"沿着构造链从最底层 `C(5)` 向上压栈：只要构造器第一行没写 `super(...)` 也没写 `this(...)`，编译器就会自动插一行隐式 `super()`。真正的打印顺序是「先从最顶层祖宗 `A` 往下一层层执行完体部」。","hint2":"调用栈展开顺序：`C(5)` → `B(5)` → `B()` → 隐式 `A()`。然后从栈顶 `A()` 开始逐个打印并返回！","rubric":[],"ans":"**控制台依次输出 4 行：**\n1. `A0`\n2. `B0`\n3. `B5`\n4. `C5`\n\n**完整点火与回退链路：**\n- 进入 `C(5)`，首行调 `super(5)`，暂停 `C(5)` 的后续语句，跳进 `B(5)`。\n- 进入 `B(5)`，首行调同类构造器 `this()`，暂停 `B(5)`，跳进 `B()`。\n- 进入 `B()`，首行既没写 `this(...)` 也没写 `super(...)`，`javac` 自动插入隐式 `super()`，跳进 `A()`。\n- `A()` 先走隐式 `Object()` 完成后打印 **`A0`** 并返回 `B()`。\n- `B()` 恢复执行打印 **`B0`** 并返回 `B(5)`。\n- `B(5)` 恢复执行打印 **`B5`** 并返回 `C(5)`。\n- `C(5)` 最后恢复执行打印 **`C5`**，对象构造全部完成。\n\n**若删掉 `B(int x)` 中的 `this()`：** 编译器会在 `B(int x)` 首行自动插入隐式 `super()`（直接调 `A()`），跳过 `B()`，输出会变成 3 行：`A0` → `B5` → `C5`。","pit":"记住铁律：`this(...)` 和 `super(...)` 都必须排在构造器第一行，因此**同一个构造器里不能同时写两者**；谁写了 `this(...)`，就由被委托的那个兄弟构造器去负责调用 `super(...)`。"},{"id":"cs-g-7","level":"L2","title":"多态五句判生死：编译错、运行崩还是动态绑定？","sec":"§2.4","skill":"多态动态绑定 vs 字段/static 隐藏 vs 向下转型","stem":"给定下面父子类定义，逐一判断标注为 **(1)–(5)** 的五条语句分别属于：**编译报错**、**运行期异常（写明异常名）**，还是**正常输出（写明输出值）**。","code":"class P {\n  int v = 1;\n  static String tag() { return \"P-static\"; }\n  String say() { return \"P-say\"; }\n}\nclass C extends P {\n  int v = 2;\n  static String tag() { return \"C-static\"; }\n  @Override String say() { return \"C-say\"; }\n  String onlyC() { return \"only\"; }\n}\nP x = new C();\nP y = new P();\n// (1) System.out.println(x.v);\n// (2) System.out.println(x.tag());\n// (3) System.out.println(x.say());\n// (4) System.out.println(x.onlyC());\n// (5) C z = (C) y;","lang":"java","hint1":"牢记两套完全不同的解析规则：普通非静态实例方法走「编译看左，运行看右」；而**实例字段与 `static` 方法永远只看左边声明类型**，绝不走动态绑定！","hint2":"对强转 `(C) y`：先看编译期 `P` 和 `C` 有没有继承关系（有就放行编译），再看运行期 `y` 在堆里是不是真的 `C`（这里 `y` 是 `new P()`！）。","rubric":[],"ans":"五条语句的精确判决如下：\n\n- **(1) `x.v` → 正常输出 `1`**。字段没有多态，只发生字段隐藏（Field Hiding）；`x` 的左侧声明类型是 `P`，编译期直接锁定 `P.v`。\n- **(2) `x.tag()` → 正常输出 `P-static`**。`static` 方法属于类而不属于实例，不参与动态绑定（称为 Method Hiding），同样直接按左侧声明类型 `P` 解析为 `P.tag()`。\n- **(3) `x.say()` → 正常输出 `C-say`**。编译期检查左边的 `P` 有 `say()` 通过；运行期 JVM 查看 `x` 指向的堆对象真实类型是 `C`，动态派发执行 `C.say()`。\n- **(4) `x.onlyC()` → 编译期报错（Compile-Time Error）**。虽然堆里真实对象是 `C`，但编译期只认左侧声明类型 `P`，而 `P` 里没有 `onlyC()` 方法。必须先用 `if (x instanceof C)` 检查再强转 `((C) x).onlyC()`。\n- **(5) `C z = (C) y;` → 编译通过，运行期抛 `ClassCastException`**。因为 `P` 和 `C` 存在父子继承关系，编译器允许强制向下转型；但运行期 `y` 指向的是纯父类 `new P()` 而非 `C`，JVM 强转验明真身失败直接抛异常。","pit":"闭卷最高频混淆就是把 (4) 和 (5) 颠倒：记清 **「左侧没有该方法 = 编译期报错」**，**「强转有父子关系但真实对象不对 = 运行期 `ClassCastException`」**。"},{"id":"cs-g-8","level":"L2","title":"找出 `ExamScores` 类的 2 处封装漏洞，并写出攻击代码与修复方案","sec":"§2.1","skill":"封装完整性与防御性拷贝漏洞审计","stem":"下面 `ExamScores` 类试图保证内部所有分数永远落在 `[0, 100]` 之间，且把数组声明为了 `private`。请指出它依然存在的 **2 处严重封装漏洞**，写出能把内部数组改成 `-999` 的外部调用代码，并给出彻底修复方案。","code":"public class ExamScores {\n  private int[] scores;\n  public ExamScores(int[] input) {\n    for (int s : input) {\n      if (s \u003c 0 || s > 100) throw new IllegalArgumentException();\n    }\n    this.scores = input;\n  }\n  public int[] getScores() { return scores; }\n}","lang":"java","hint1":"只把字段标 `private` 并不能锁住**可变引用对象（数组）**！沿着「数据进门（构造器）」和「数据出门（getter）」两个出口各查一次引用有没有直接共享。","hint2":"漏洞 1：调用方传完 `raw` 后继续改 `raw[0] = -999`；漏洞 2：调用方通过 `es.getScores()[0] = -999` 直接改内部数组。","rubric":[],"ans":"尽管 `scores` 是 `private`，但数组是**堆上可变对象**，该类在「进门」和「出门」两处同时泄漏了内部数组地址（Representation Exposure）：\n\n**漏洞 1（进门别名泄漏）**：构造器校验完 `input` 后直接写 `this.scores = input;`。外部可以先传合法数组，构造完成后再改原数组：\n`int[] raw = {90, 85}; ExamScores es = new ExamScores(raw); raw[0] = -999;`\n此时 `es` 内部第 0 个分数已被静默污染为 `-999`！\n\n**漏洞 2（出门别名泄漏）**：`getScores()` 直接把内部地址交给了外部。外部一行即可攻破封装：\n`es.getScores()[0] = -999;`\n\n**彻底修复（双向防御性拷贝 + 判空）：**\n1. 构造器先判 `input == null`，再用 `int[] copy = Arrays.copyOf(input, input.length);` **先拷贝再校验**，最后 `this.scores = copy;`。\n2. `getScores()` 改为 `return Arrays.copyOf(scores, scores.length);`，让外部随便改自己的副本也伤不到类内部。","pit":"记住一个工程细节：构造器里最好**先拷贝再校验**（而非先校验再拷贝），这样连多线程并发篡改原数组的时间窗口（TOCTOU）也一并堵死。"},{"id":"cs-g-9","level":"L2","title":"为何 `list.contains(new Point(1, 2))` 返回 `false`？兼诊 `compareTo` 溢出","sec":"§2.5","skill":"equals 假重写与 compareTo 溢出排雷","stem":"阅读下面 `Point` 类，回答两个问题：\n\n（1）执行 `List\u003cPoint> list = List.of(new Point(1, 2)); System.out.println(list.contains(new Point(1, 2)));` 为什么输出 **`false`**？\n\n（2）`compareTo` 在什么具体输入下会给出**完全相反的错误排序**？如何用一行安全修复？","code":"class Point implements Comparable\u003cPoint> {\n  int x, y;\n  Point(int x, int y) { this.x = x; this.y = y; }\n  public boolean equals(Point o) {\n    return o != null && x == o.x && y == o.y;\n  }\n  @Override\n  public int compareTo(Point o) {\n    return this.x - o.x;\n  }\n}","lang":"java","hint1":"第 (1) 问检查 `equals` 的参数类型有没有和 `Object.equals(Object)` 完全一致；第 (2) 问回忆 32 位有符号 `int` 的范围 `[-2147483648, 2147483647]`，两个正负极端值相减会发生什么。","hint2":"`ArrayList.contains(Object o)` 内部调用的是 `o.equals(elem)`（签名接收 `Object`），它根本不会命中重载版的 `equals(Point)`！而 `Integer.MIN_VALUE - 1` 会下溢成正数 `Integer.MAX_VALUE`。","rubric":[],"ans":"**（1）输出 `false` 的根本原因：假重写（意外写成了方法重载）**\n- `Object` 类里的标准签名是 `public boolean equals(Object o)`。这里写成了 `public boolean equals(Point o)`，参数类型不同，编译器把它当成了一个全新的重载方法，**没有覆盖 `Object.equals`**！\n- 当 `List.contains(Object target)` 内部逐个调用 `target.equals(element)` 时，编译期绑定的签名是 `equals(Object)`，因此实际执行的是继承自 `Object` 的地址比较 `==`。两个 `new Point(1, 2)` 堆地址不同，返回 `false`。\n- **修复**：必须加上 `@Override` 并将参数改为 `Object o`，内部用 `if (!(o instanceof Point)) return false;` 后强转比较，同时配套重写 `hashCode()`。\n\n**（2）`compareTo` 的整数溢出反例与修复：**\n- 设 `p1 = new Point(-2_000_000_000, 0)`，`p2 = new Point(2_000_000_000, 0)`。显然 `p1.x \u003c p2.x`，本应返回负数；但 `p1.x - p2.x = -4_000_000_000` 超出 `int` 下界发生有符号下溢，回绕成正数 `+294_967_296 > 0`，导致排序器误判 `p1 > p2`！\n- **一行修复**：改为 `return Integer.compare(this.x, o.x);`（它内部只用 `\u003c / == / >` 比较，绝不发生算术溢出）。","pit":"养成死习惯：只要你心里想的是「重写父类方法」，**必须顺手敲上 `@Override`**。本题只要加了 `@Override`，`javac` 第一秒就会报错提醒你 `equals(Point)` 签错名了！"},{"id":"cs-g-10","level":"L3","title":"深度追踪：父类构造器调用了被子类重写的方法，为什么打印出 `0`？","sec":"§2.3–2.4","skill":"构造链 + 多态动态派发的致命交互陷阱","stem":"追踪下面代码，写出 `new Square(5)` 时的精确控制台输出，并结合对象在堆上的初始化时序解释为什么会出现反直觉的结果，以及工程上应遵守什么禁忌。","code":"abstract class Shape {\n  Shape() {\n    System.out.println(\"in Shape: \" + area());\n  }\n  abstract int area();\n}\nclass Square extends Shape {\n  private int side = 1;\n  Square(int side) {\n    this.side = side;\n    System.out.println(\"in Square: \" + area());\n  }\n  @Override int area() { return side * side; }\n}\n// 执行：new Square(5);","lang":"java","hint1":"按对象诞生三步严格排序：① 先给整块对象内存全部清零（所以 `side` 最初是 `0`，连 `= 1` 都还没跑！）；② 再执行父类 `Shape()` 构造器；③ 最后才跑子类字段初始化 `side = 1` 和子类构造器体 `this.side = 5`。","hint2":"在步骤 ② 父类 `Shape()` 里调用 `area()` 时，堆上真实对象已经是 `Square`，动态绑定会立刻跑进 `Square.area()`——但此时 `Square` 的 `side` 还是未初始化的 `0`！","rubric":[],"ans":"**精确输出两行：**\n1. `in Shape: 0`\n2. `in Square: 25`\n\n**完整初始化时序剖析（极易考翻车的深坑）：**\n1. **内存分配与零值填充**：执行 `new Square(5)` 时，JVM 在堆上分配 `Square` 对象（包含父子类所有字段），先将全部字段置默认零值——此时 `side == 0`。\n2. **执行父类构造器 `Shape()`**：`Square(5)` 首行隐式调 `super()` 进入 `Shape()`。在 `Shape()` 里调用 `area()` 时，因为 `area()` 是非静态实例方法，Java 按运行期真实类型 `Square` 动态派发，跳进了 `Square.area()`！\n3. **灾难发生**：此时子类 `Square` 的字段显式初始化 `side = 1` 与构造器体 `this.side = 5` **都还没轮到执行**！所以 `Square.area()` 算的是 `0 * 0 = 0`，打印出令人震惊的 `in Shape: 0`（若是引用字段如 `String name`，此时为 `null`，直接抛 `NullPointerException`！）。\n4. **回退完成子类构造**：`Shape()` 返回后，才依次执行 `side = 1` 与 `this.side = 5`，随后打印 `in Square: 25`。\n\n**工程铁律（Effective Java 第 19 条）**：**绝对不要在构造器里调用可被子类重写（非 `private`、非 `final`）的实例方法！**","pit":"不少同学猜第 1 行输出 `1`（以为 `private int side = 1;` 先跑了）或 `25`（以为 `side` 先赋好了）。记住顺序永远是：**全字段清零 → 父类初始化与构造器 → 子类字段显式赋值与构造器**。"},{"id":"cs-g-11","level":"L3","title":"OOD 架构设计辩护：为什么 `Stack` 不该 `extends ArrayList`？以及三者选型边界","sec":"§2.2–2.5","skill":"OOD 架构决策：抽象类 vs 接口 vs 组合（has-a）","stem":"某同学为了省下写内部数组的功夫，直接写了 `class MyStack\u003cE> extends ArrayList\u003cE>`，并新增 `push`/`pop`。\n\n（1）请从**封装、不变量破坏与里氏替换（is-a）**三个角度说明为什么这是糟糕的继承设计，应如何用**组合（has-a）**重构？\n\n（2）现在要给校园系统设计以下三个概念：`Vehicle`（共享车牌号 `plate`、里程 `mileage` 与抽象方法 `double fee()`）、`Chargeable`（跨类能力：电动车和充电宝都能 `charge()`）、`Order`（包含一组 `Item`）。请分别决定用**抽象类、接口还是组合**，并各给出一句不可替代的理由。","code":"","lang":"java","hint1":"第 (1) 问想想 `MyStack` 继承了 `ArrayList` 后，外部调用方还能直接对一个栈调用什么破坏 LIFO 纪律的父类方法？","hint2":"记住 OOD 三大判据：强血缘 + 共享状态字段选 **abstract class**；跨血缘纯能力契约选 **interface**；只复用底层实现但不想暴露父类全部接口选 **composition（has-a）**。","rubric":[],"ans":"**（1）为什么 `MyStack extends ArrayList` 是反面教材：**\n- **破坏数据结构不变量（LIFO 被击穿）**：继承会把父类的全部 `public` 方法暴露出去。外部拿到一个 `MyStack` 后，可以直接调用 `stack.add(0, x)` 往栈底插队、或 `stack.remove(2)` 从中间抽牌，彻底摧毁栈「只能栈顶进出」的契约！（顺便一提，Java 早期标准库 `java.util.Stack extends Vector` 就是这个历史教训，所以官方现在改推 `ArrayDeque`。）\n- **违反 `is-a` 语义**：栈不是一种支持任意位置随机插删的动态数组。\n- **正确重构（组合 `has-a`）**：在 `MyStack\u003cE>` 内部持有一个 `private final ArrayList\u003cE> data = new ArrayList\u003c>();`，只对外暴露 `push`、`pop`、`peek`、`isEmpty`、`size` 五个受控方法，把底层数组的其余操作严密藏在 `private` 后面。\n\n**（2）校园系统三概念选型：**\n1. **`Vehicle` → 抽象类（`abstract class`）**：不同交通工具（`Bike`、`Bus`）天然满足 `is-a`，且需要共享具体的状态字段（`plate`、`mileage`）和公共构造校验，同时强制子类各自实现 `fee()`；接口不能存实例字段，普通类则可能被人误 `new Vehicle()`。\n2. **`Chargeable` → 接口（`interface`）**：电动车和充电宝毫无父子血缘，只需共享「可充电」这一项 `can-do` 能力契约，且 Java 单继承限制下只有接口支持多实现。\n3. **`Order` 与 `Item` → 组合（`has-a`）**：订单不是商品，而是「拥有一组商品」，在 `Order` 内维护 `private List\u003cItem> items` 最合理。","pit":"切记一条最高频的设计准则：**「优先使用组合，仅在真正满足 is-a 且能接受父类全部公开契约时才使用继承」**。"},{"id":"cs-g-12","level":"L3","title":"为什么 `Object[] a = new String[2]` 能编译而 `List\u003cObject> l = new ArrayList\u003cString>()` 编译报错？","sec":"§2.5","skill":"泛型不变性 vs 数组协变的类型安全本质","stem":"对比下面两段代码：\n\n（1）A 段为什么能通过编译，却在运行第 2 行炸出什么异常？\n\n（2）B 段为什么在编译期直接被 `javac` 拒绝？请用反证法说明：如果 Java 允许 `List\u003cObject> l = strList`，紧接着写哪两行代码就会在运行期引发类型灾难？","code":"// A 段：数组（协变 Covariant）\nObject[] arr = new String[2];\narr[0] = 42;\n\n// B 段：泛型容器（不变 Invariant）\nList\u003cString> strList = new ArrayList\u003c>();\nList\u003cObject> objList = strList; // 编译报错!","lang":"java","hint1":"数组在运行期仍记住自己的真实元素类型（`String[]`），所以放错类型时 JVM 能在运行期抛 `ArrayStoreException`；而 Java 泛型在运行期会被**类型擦除（Type Erasure）**，JVM 无法在存入瞬间替你拦下！","hint2":"顺着反证法往下写：假设 `objList = strList` 允许通过，那么下一行合法写 `objList.add(42)`，再下一行通过 `String s = strList.get(0)` 取出来会发生什么？","rubric":[],"ans":"**（1）A 段分析（数组协变 = 运行期才爆雷）：**\n- Java 早期还没有泛型，为了能写出通用的 `Arrays.sort(Object[] a)`，设计上规定数组是**协变的（Covariant）**：只要 `String` 是 `Object` 的子类，`String[]` 就是 `Object[]` 的子类型，因此 `Object[] arr = new String[2];` 编译通过。\n- 但每个数组在堆上都自带真实元素类型标签（`String[]`）。执行 `arr[0] = 42;`（自动装箱为 `Integer`）时，JVM 在运行期核验发现 `Integer` 不能放进 `String[]`，立刻抛出 **`ArrayStoreException`**。\n\n**（2）B 段分析（泛型不变 = 编译期提前排雷）：**\n- 泛型是**不变的（Invariant）**：即使 `String` 是 `Object` 的子类，`List\u003cString>` 与 `List\u003cObject>` 之间也没有任何继承关系。\n- **反证法**：假如 `javac` 放行了 `List\u003cObject> objList = strList;`，那么：\n  1. 因为 `objList` 声明装 `Object`，写入 `objList.add(42);` 将完全合法（且因泛型擦除，运行期底层就是一个普通 `ArrayList`，这一步竟然不会报错！）；\n  2. 紧接着原持有者执行 `String s = strList.get(0);`，从号称「全是 `String`」的列表里竟摸出一个 `Integer`，运行期突然炸出 `ClassCastException`！\n- 泛型设计的初衷就是**把运行期隐患彻底前移到编译期**，所以 `javac` 宁可在赋值那一行直接报错也不放行。（如果只读不写，需要用通配符 `List\u003c? extends Object>` 声明只读视图。）","pit":"记住一句总结就能秒杀所有概念题：**「数组是协变的，错误推迟到运行期（`ArrayStoreException`）；泛型是不变的，错误提前在编译期彻底拦截。」**"}];
   var GRADED_BY_ID={};
   GRADED.forEach(function(g){GRADED_BY_ID[g.id]=g;});
   var gradedPane=document.getElementById("p-graded");

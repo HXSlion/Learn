@@ -21,7 +21,7 @@ export const TRACE_STEPPER_CSS = `
   box-shadow:var(--shadow);padding:20px 22px;margin:20px 0;
 }
 .tr-head{
-  display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;
   margin-bottom:14px;
 }
 .tr-head h2{margin:0;font-size:19px}

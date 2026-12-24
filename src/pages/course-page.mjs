@@ -413,9 +413,11 @@ export function buildCoursePage({
     }),
   }));
 
+  const allSecs = chapters.flatMap((ch) => ch.sections);
   const defaultResume =
-    chapters.flatMap((ch) => ch.sections).find((s) => s.sec === "7.1") ||
-    chapters[0]?.sections[0] ||
+    (course.id === "math105" && allSecs.find((s) => s.sec === "7.1")) ||
+    allSecs.find((s) => s.status === "published") ||
+    allSecs[0] ||
     { sec: "1.1", title: "开始学习", href: "#" };
 
   const inferFolderInfo = (c) => {
@@ -425,7 +427,7 @@ export function buildCoursePage({
     if ((c && c.archetype === "cs") || /\b(cs\d*|compsci|computer|algo|algorithm|java)\b|计算机|数据结构/.test(s)) {
       return { id: "cs", name: "计算机科学" };
     }
-    if (/\b(phys|physics|chem|chemistry|bio|biology)\b|物理|化学|生物/.test(s)) {
+    if ((c && c.archetype === "bio") || /\b(phys|physics|chem|chemistry|bio|biol\d*|biology)\b|物理|化学|生物/.test(s)) {
       return { id: "sci", name: "自然科学" };
     }
     return { id: "math", name: "数学核心" };
@@ -979,6 +981,7 @@ export function buildCoursePage({
     if(!b) return;
     ledgerFilter=b.getAttribute("data-lf");
     document.querySelectorAll("#ledger-filters button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+    if(window.__labSyncSlider) window.__labSyncSlider(b);
     var lg=document.getElementById("ledger-groups");
     if(window.__labSwap) window.__labSwap(lg,function(){renderLedger(getDoneMap());});
     else renderLedger(getDoneMap());
@@ -1060,7 +1063,7 @@ ${siteTopbar({ rel: REL, ctx: course.title })}
       <div class="mode-pane" id="pane-ledger">
         <section class="ledger-shell">
           <div class="ledger-bar">
-            <div class="ledger-filters" id="ledger-filters">
+            <div class="ledger-filters" id="ledger-filters" data-slide-group data-slide-clip>
               <button type="button" class="l-pill is-on" data-lf="all">全部</button>
               <button type="button" class="l-pill" data-lf="todo">未完成</button>
               <button type="button" class="l-pill" data-lf="focus">含互动·伴读</button>

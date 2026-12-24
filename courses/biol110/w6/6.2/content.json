@@ -1,0 +1,249 @@
+{
+  "meta": {
+    "title": "测序、CRISPR-Cas9 基因编辑与分子实验设计",
+    "titleEn": "Ch19 (Part 2) · Sequencing, CRISPR-Cas9 & Molecular Design (Assignment 3)",
+    "dek": "Sanger 测序里的 ddNTP 缺了哪个原子团才把链卡停？CRISPR-Cas9 与 RNAi 最大的区别是什么？结合 DKU 真实 Assignment 3（凝血因子 X 基因 F10 克隆），一步步学会从 BLAST 查 CDS 到手算 5'→3' 反向互补引物！",
+    "minutes": 26,
+    "layout": "open"
+  },
+  "blocks": [
+    {
+      "type": "narrative",
+      "label": "01 · DNA 测序、表达定量工具与 CRISPR-Cas9 vs RNAi",
+      "title": "分清读 DNA、查 mRNA 表达、以及「改 DNA 永久敲除」与「切 mRNA 瞬时沉默」",
+      "paragraphs": [
+        {
+          "text": "想把一段未知基因读出来或查它在哪个器官表达，现代分子工具箱按任务分清三条赛道：\n1. **读 DNA 序列**：\n   - **桑格双脱氧测序（Sanger / dideoxy chain-termination sequencing）**：反应里混入少量带荧光颜色的 {{ddntp_gloss}}——DNA 聚合酶一旦不小心掺进一枚 ddNTP，下游就再也接不上新核苷酸，链当场终止！把所有不同长度的终止片段按大小做毛细管电泳读颜色，就能逐字还原序列（读长较长、精度高，适合验证单个质粒克隆）。\n   - **二代测序（NGS, Next-Generation Sequencing）**：采用**边合成边测序（sequencing by synthesis）**，数百万条短片段（~300 nt）海量并行读取，速度极快、成本暴跌，让个人全基因组测序成为现实。\n2. **查基因表达（读 mRNA）**：\n   - **原位杂交（in situ hybridization）**：用荧光核酸探针直接给完整胚胎/切片染色，一眼看出某 mRNA **在空间哪个部位**表达；\n   - **RT-PCR**（逆转录成 cDNA 再 PCR，定性查有没有表达）→ **qRT-PCR**（实时荧光定量，不用跑胶直接精确测单基因表达量）→ **RNA-seq**（基于 NGS 一次性量化成千上万个基因的表达全景，甚至无需预先知道基因组！）。",
+          "glosses": [
+            {
+              "key": "ddntp_gloss",
+              "label": "双脱氧核苷酸（ddNTP · 链终止原理）",
+              "inline": "双脱氧核苷酸（ddNTP）",
+              "body": "普通 DNA 原料 dNTP（脱氧核苷三磷酸）仅 2' 碳缺氧，3' 碳仍留着 `-OH` 钩子继续往下接链；**ddNTP（双脱氧）把 3' 碳的 `-OH` 也拆掉了**！它能正常配对掺进去，但一掺进去就没有 3'-OH 钩子了，整条新链瞬间卡停在那个碱基位置并亮出对应荧光色。"
+            }
+          ]
+        },
+        {
+          "text": "3. **研究基因功能（Practice Q41 & SAQ Q7c 核心对比！）**：\n   - **CRISPR-Cas9 基因编辑**：源于细菌反制噬菌体的适应性防御系统。人工设计一段约 20 nt 的**引导 RNA（guide RNA / sgRNA）**，领着 **Cas9 核酸酶**精准定位目标基因（紧邻 {{pam_gloss}}），直接把 **DNA 双链切断**！细胞用易错途径硬修时会产生随机插删，造成**永久、可遗传的基因敲除（heritable knockout）**；若同时提供正确 DNA 修复模板，还能把致病突变精准改回正常（如 2018 年起针对镰刀型贫血的 CRISPR 骨髓干细胞疗法，以及能让改造基因在野生种群超速扩散的**基因驱动 gene drive**）。\n   - **RNAi（RNA 干扰）**：导入合成双链 siRNA 降解目标 **mRNA** 或阻断翻译——**绝不改写 DNA**！因此一旦题目强调「需要**DNA 编码、可稳定遗传给子代细胞**的功能丧失」，答案必选 **CRISPR-Cas9**，绝不是瞬时的 RNAi！",
+          "glosses": [
+            {
+              "key": "pam_gloss",
+              "scope": "extra",
+              "label": "PAM 序列（Protospacer Adjacent Motif）",
+              "inline": "PAM 识别短序列（`5'-NGG-3'`）",
+              "body": "Cas9 蛋白在茫茫 DNA 海洋里找靶点时，第一眼先扫的是 3 碱基路标 **`5'-NGG-3'`**（N 代表任意碱基）。只有看到 PAM，Cas9 才会停下来核对旁边 20 nt 是否和 sgRNA 互补并下刀——细菌当年就是靠这一招避免切到自己基因库里的 CRISPR 档案！"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bioVisual",
+      "preset": "bio-crispr-sanger",
+      "label": "01B · 高精度双语矢量图（支持点击「遮名自测」）",
+      "title": "CRISPR-Cas9 vs RNAi 本质对比、Sanger ddNTP 链终止原理与 Assignment 3 引物方向",
+      "caption": "点击「遮名自测」重点抽考：CRISPR 与 RNAi 作用层面的区别、ddNTP 缺失的关键基团，以及反向引物必须做反向互补且按 5'→3' 书写。"
+    },
+    {
+      "type": "narrative",
+      "label": "02 · 干细胞、克隆、医学应用与 GWAS / STR 法医鉴定",
+      "title": "全能、多能、成体与 iPS 四级干细胞怎么排？为什么多莉羊效率那么低？",
+      "paragraphs": [
+        {
+          "text": "把 Ch19 后半段的医学与应用考点按逻辑一次收拢：\n- **生物体克隆（Organismal cloning）**：成熟植物细胞具**全能性（totipotent）**，单个根细胞去分化就能长出整株胡萝卜。动物体细胞则失去全能性，必须做**体细胞核移植（nuclear transplantation）**（如 1997 年克隆羊 **Dolly** 与克隆猫 **CC**），但克隆成功率极低且常伴发育缺陷，原因是高度分化的供体细胞核已经带满 DNA 甲基化等**表观遗传重编程障碍**（成年细胞核里大量基因已被甲基化沉默，放进卵细胞后很难全部彻底「洗白归零」）。\n- **干细胞潜能梯度**：胚胎早期细胞**全能（totipotent）** → **胚胎干细胞（ES cells）**为**多能（pluripotent**，能变体内几乎任何细胞，但涉伦理争议）→ **成体干细胞（adult stem cells）**为**专能/多向（multipotent**，如骨髓造血干细胞只造血细胞）→ **诱导多能干细胞（iPS cells**，山中伸弥 & Gurdon 2012 诺奖）：向患者自身皮肤细胞转入 4 个主调控基因即可逆转为多能干细胞，既绕开胚胎伦理又避免免疫排斥！（区分为治病造组织的**治疗性克隆 therapeutic cloning** vs 造完整婴儿的**生殖性克隆 reproductive cloning**）。\n- **基因医学与法医**：**基因治疗（gene therapy）**最适合骨髓造血干细胞（持续分裂自更新；早期逆转录病毒随机插进原癌基因旁曾诱发白血病，如今向更精准的 CRISPR 演进）；靶向药 **Imatinib（格列卫）**精准抑制慢性粒细胞白血病（CML）异常酪氨酸激酶；{{gwas_str_gloss}}；农业端还有生物修复（bioremediation，用微生物清理油污重金属）与 **C4 水稻计划**。",
+          "glosses": [
+            {
+              "key": "gwas_str_gloss",
+              "label": "GWAS（SNPs）vs 法医 STR 基因指纹",
+              "inline": "GWAS（单碱基位点 SNPs）与法医 STR 基因指纹",
+              "body": "**GWAS（全基因组关联分析）**通过比对成千上万患者与健康人基因组里单个碱基不同的标记位点（**SNPs**，大多在非编码区，因与致病基因位置邻近而一起遗传），圈出疾病风险基因区；**STRs（短串联重复序列）**则是类似 `AGATAGAT...` 的短句重复，不同人重复次数天差地别，测十几个位点的重复次数就能当法医亲子鉴定与平反冤案的唯一「基因身份证」。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "03 · DKU Assignment 3 实战：人类凝血因子 X（F10）分子克隆全案",
+      "title": "手把手走一遍 29 bp BLAST → CDS 算蛋白长度 → 正反向引物 5'→3' 设计！",
+      "paragraphs": [
+        {
+          "text": "DKU BIOL 110 的 **Assignment 3** 把整章 Ch19 串联成了一次真实科研项目，掌握这 4 个计算与设计步骤，期末遇到同类实验设计题稳拿满分：\n1. **BLAST 定位与异构体**：拿到一段 29 bp 未知序列 `5'-AGATGGCGACCAGTGTGAGACCAGTCCTT-3'`，用短序列 BLASTn（NCBI 在线碱基比对搜索引擎）比对人类参考转录本库 `refseq_rna`，100% 命中 **凝血因子 X 基因 `F10`** 的最长转录本 **`NM_000504.4`（variant 1）**（同基因的 variant 2/3 是可变剪接产生的不同异构体）。\n2. **找准 {{cds_gloss}} 与精确算蛋白长度**：查注释得编码区 **CDS = `58..1524`**（以 `ATG` 起、`TGA` 终）。注意 mRNA 前 57 个碱基里可能出现其他 `ATG`，**不能随便把第一个 ATG 当起始密码子**，必须以正确阅读框的注释 CDS 为准！\n   - 含终止码总长 = $1524 - 58 + 1 = 1467\\text{ bp}$（恰好被 3 整除，无内部提前终止码）；\n   - **氨基酸总数** = $(1467 \\div 3) - 1 = \\mathbf{488\\text{ aa}}$（**千万别忘记减去最后 1 个不编码氨基酸的终止密码子 `TGA`！**）。\n3. **设计一对 20–25 nt 的正反向 PCR 引物（核心硬规：两条引物一律按 `5' → 3'` 书写！）**：\n   - **正向引物（Forward primer）**：直接取编码链 CDS 起始 24 nt → **`5'-ATGGGGCGCCCACTGCACCTCGTC-3'`**；\n   - **反向引物（Reverse primer）**：先取编码链末端 24 nt `5'-ATAACGTCCTCTCCATTAAAGTGA-3'`，求互补链 `3'-TATTGCAGGAGAGGTAATTTCACT-5'`，再**倒过来按 5'→3' 写出反向互补序列** → **`5'-TCACTTTAATGGAGAGGACGTTAT-3'`**！扩增产物预期长 **1467 bp**。\n4. **10 步克隆闭环与两个必考追问**：从肝脏提取总 RNA（去 gDNA）→ 逆转录得 **cDNA** → 带 5' 端侧翼限制酶切位点的引物 PCR（确保酶切位点不在 F10 内部！）→ 跑胶回收 → 限制酶切 + DNA Ligase 连接进表达质粒 → 转化筛选 → **最后必须 DNA 测序**！\n   - **为什么不用人类基因组 DNA（gDNA）？** 因为人类 gDNA 含内含子，必须用成熟 mRNA 反转录的 cDNA；\n   - **为什么跑胶看到精准的 1467 bp 条带仍不能证明克隆成功？** 因为凝胶电泳只看总长度，**查不出插入片段是否装反了方向，也查不出 PCR 引入的单碱基点突变/移码误差**——唯有测序才能最终定案！",
+          "glosses": [
+            {
+              "key": "cds_gloss",
+              "scope": "extra",
+              "label": "CDS 编码序列（Coding Sequence）",
+              "inline": "CDS（编码区序列）",
+              "body": "一条成熟 mRNA 两头还有不翻译成蛋白的 5' UTR 和 3' UTR 缓冲区；**CDS（Coding Sequence）**专指中间从起始密码子 `ATG` 到终止密码子（`TAA/TAG/TGA`）真正被核糖体翻译成蛋白质的那一段核心区间，算氨基酸数时必须用 `CDS 总长 ÷ 3 − 1`。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "Ch19（下）与 Assignment 3 克隆设计 5 处高危错误批改",
+      "docMeta": "BIOL 110 · Week 6 Ch19 & Assignment 3 · 点击逐句揪出分子生物技术高频错误",
+      "goldTitle": "订正后的 5 句严谨实验表述",
+      "goldCode": "1. Sanger 测序依赖缺少 3'-OH 的荧光标记 ddNTP，一旦掺入就终止链延伸。\n2. CRISPR-Cas9 直接切割并永久编辑 DNA（可遗传），而 RNAi 仅在 mRNA 层面瞬时降低表达。\n3. 反向引物必须取编码链末端的「反向互补序列」，且正反两条引物都按 5'→3' 方向提交合成。\n4. 已知 CDS 长度 1467 bp（含终止密码子），编码蛋白长度为 1467 ÷ 3 − 1 = 488 个氨基酸。\n5. 跑胶出现预期大小的 1467 bp 条带不足以确认克隆无误，必须进行 DNA 测序排除反向插入与点突变。",
+      "lines": [
+        {
+          "no": 1,
+          "code": "Sanger 双脱氧测序之所以能在特定碱基处停下，是因为 ddNTP 缺少 5' 端磷酸基团，导致 DNA 聚合酶无法继续延伸。",
+          "bug": {
+            "prompt": "ddNTP 到底缺的是 5' 端还是 3' 端的关键基团？",
+            "opts": [
+              { "text": "ddNTP 缺少的是 3'-OH（脱氧核糖 3' 碳上没有羟基），所以无法与下一个核苷酸形成磷酸二酯键而终止延伸", "ok": true, "why": "精准！回想 Ch16：DNA 聚合酶只能往游离 3'-OH 接砖，没了 3'-OH 链瞬间卡停。" },
+              { "text": "ddNTP 缺少含氮碱基，无法与模板链配对", "ok": false, "why": "ddNTP 保留完整 A/T/C/G 碱基，能正常配对掺入，只是掺进去后封死了后续延伸。" },
+              { "text": "ddNTP 使 Taq 聚合酶立刻热变性", "ok": false, "why": "它只是化学结构上缺少 3'-OH 造成链终止，不伤害聚合酶。" }
+            ],
+            "fix": "Sanger 测序依赖缺少 3'-OH 的荧光标记 ddNTP，一旦掺入就终止链延伸。",
+            "note": "dd = dideoxy（双脱氧）：2' 碳和 3' 碳都没有氧原子（-OH）！"
+          }
+        },
+        {
+          "no": 2,
+          "code": "若要在一个细胞系中制造可稳定遗传给所有子代细胞的永久基因敲除，最合适的技术是导入合成 siRNA 做 RNAi。",
+          "bug": {
+            "prompt": "Practice Paper Q41 原题陷阱！RNAi 能制造永久可遗传的 DNA 敲除吗？",
+            "opts": [
+              { "text": "不能！RNAi 仅瞬时降解或阻断 mRNA 而不改 DNA；永久可遗传的基因敲除必须用 CRISPR-Cas9 切割编辑 DNA", "ok": true, "why": "完全正确！区分 DNA 层面永久编辑（CRISPR-Cas9）vs mRNA 层面瞬时敲低（RNAi）。" },
+              { "text": "应该使用 qRT-PCR 来敲除基因", "ok": false, "why": "qRT-PCR 是定量检测 mRNA 表达量的手段，不是基因敲除工具。" },
+              { "text": "应该使用凝胶电泳来敲除基因", "ok": false, "why": "电泳仅用于按大小分离核酸片段。" }
+            ],
+            "fix": "CRISPR-Cas9 直接切割并永久编辑 DNA（可遗传），而 RNAi 仅在 mRNA 层面瞬时降低表达。",
+            "note": "考试见关键字 heritable / permanent DNA knockout 立刻选 CRISPR-Cas9！"
+          }
+        },
+        {
+          "no": 3,
+          "code": "设计 F10 基因的反向 PCR 引物时，直接把编码链最后 24 个碱基按原样抄下来，或者只写互补链 3'→5' 提交给合成公司即可。",
+          "bug": {
+            "prompt": "Assignment 3 扣分重灾区！反向引物必须做哪两步变换？",
+            "opts": [
+              { "text": "反向引物要和编码链末端反向平行配对，因此必须先取互补碱基、再倒转顺序按 5'→3' 写出（即反向互补 reverse complement）", "ok": true, "why": "满分操作！所有引物订单与试题答案一律遵循 5'→3' 国际书写标准。" },
+              { "text": "反向引物应该把 DNA 的 T 全部换成 U", "ok": false, "why": "PCR 引物是人工合成的单链 DNA，使用 T 而非 U。" },
+              { "text": "正向和反向引物只需要设计同一条即可", "ok": false, "why": "PCR 需要一对分别结合两条互补链两侧的引物才能限定扩增区间。" }
+            ],
+            "fix": "反向引物必须取编码链末端的「反向互补序列」，且正反两条引物都按 5'→3' 方向提交合成。",
+            "note": "口诀：Forward = 照抄编码链头（5'→3'）；Reverse = 编码链尾取「反向互补」（5'→3'）。"
+          }
+        },
+        {
+          "no": 4,
+          "code": "已知人类 F10 基因的完整 CDS 长度（含终止密码子 TGA）为 1467 bp，因此它编码的蛋白质恰好含 1467 ÷ 3 = 489 个氨基酸。",
+          "bug": {
+            "prompt": "经典的「多算 1 个氨基酸」坑！哪里多加了 1？",
+            "opts": [
+              { "text": "最后 3 个碱基（TGA）是终止密码子，不编码任何氨基酸！正确长度应为 1467 ÷ 3 − 1 = 488 aa", "ok": true, "why": "一针见血！Assignment 3 专门核查你有没有记得减去终止密码子。" },
+              { "text": "起始密码子 ATG 也不编码氨基酸，所以应减 2", "ok": false, "why": "AUG 编码甲硫氨酸（Met），算在翻译出的初始多肽长度内，只减终止密码子 1 个。" },
+              { "text": "CDS 长度应除以 4 而不是除以 3", "ok": false, "why": "遗传密码是三联体密码子，3 个碱基编码 1 个氨基酸。" }
+            ],
+            "fix": "已知 CDS 长度 1467 bp（含终止密码子），编码蛋白长度为 1467 ÷ 3 − 1 = 488 个氨基酸。",
+            "note": "注意看题干说明 CDS 是否包含终止密码子（NCBI GenBank 标注的 CDS 默认含终止密码子，故必减 1）。"
+          }
+        },
+        {
+          "no": 5,
+          "code": "跑胶出现预期大小的 1467 bp 条带不足以确认克隆无误，必须进行 DNA 测序排除反向插入与点突变。",
+          "okNote": "精准无误！这就是 Assignment 3 最后一道高分论述题的标准结论。"
+        }
+      ]
+    },
+    {
+      "type": "bioOutput",
+      "label": "04 · 术语精讲与全英表达训练（词库 · 词块 · 整句造句）",
+      "title": "Ch19（下）测序、CRISPR、干细胞与克隆设计术语、词块与 4 句 SAQ 造句",
+      "vocab": [
+        { "en": "dideoxy (Sanger) sequencing / ddNTP", "zh": "桑格双脱氧测序 / 缺 3'-OH 的链终止核苷酸" },
+        { "en": "next-generation sequencing (NGS)", "zh": "二代测序（边合成边测序，海量并行高通量）" },
+        { "en": "in situ hybridization", "zh": "原位杂交（荧光探针定位特定 mRNA 的空间分布）" },
+        { "en": "RT-PCR / qRT-PCR / RNA-seq", "zh": "逆转录 PCR / 实时荧光定量 PCR / 全转录组测序" },
+        { "en": "CRISPR-Cas9 / guide RNA (sgRNA)", "zh": "基因编辑系统（DNA 永久可遗传编辑）/ 引导 RNA", "warn": "与 RNAi 严格区分：CRISPR 切改 DNA（可遗传），RNAi 只降解 mRNA（瞬时）。" },
+        { "en": "SNP (single nucleotide polymorphism) / GWAS", "zh": "单核苷酸多态性 / 全基因组关联研究" },
+        { "en": "STR (short tandem repeat)", "zh": "短串联重复序列（法医 DNA 指纹与亲子鉴定）" },
+        { "en": "totipotent / pluripotent / multipotent", "zh": "全能（植物细胞）/ 多能（ES、iPS）/ 专能（成体干细胞）" },
+        { "en": "iPS cells (induced pluripotent stem cells)", "zh": "诱导多能干细胞（4 基因重编程体细胞，避开伦理与排斥）" },
+        { "en": "reverse complement", "zh": "反向互补序列（设计 5'→3' 反向引物的必备转换）" }
+      ],
+      "chunks": [
+        { "en": "terminate strand elongation due to lacking a 3'-OH group", "zh": "因缺少 3'-OH 基团而终止链延伸（ddNTP）", "ex": "In Sanger sequencing, incorporation of a fluorescent ddNTP lacking a 3'-OH group terminates DNA strand elongation.", "exZh": "在桑格测序中，掺入缺少 3'-OH 基团的荧光 ddNTP 会立即终止 DNA 链延伸。" },
+        { "en": "direct Cas9 nuclease to make a targeted double-strand cut", "zh": "引导 Cas9 核酸酶在目标 DNA 位点制造双链切割", "ex": "A complementary guide RNA directs the Cas9 nuclease to a specific DNA sequence to make a targeted double-strand cut.", "exZh": "互补的引导 RNA 把 Cas9 核酸酶领到特定 DNA 序列处制造定向双链切割。" },
+        { "en": "produce a permanent, heritable loss-of-function knockout", "zh": "产生永久且可遗传的功能丧失敲除", "ex": "Unlike transient RNAi knockdown of mRNA, CRISPR-Cas9 edits genomic DNA to produce a permanent, heritable knockout.", "exZh": "不同于瞬时沉默 mRNA 的 RNAi，CRISPR-Cas9 编辑基因组 DNA 以产生永久可遗传的敲除。" },
+        { "en": "verify insert orientation and rule out point mutations by sequencing", "zh": "通过测序确认插入方向并排除点突变", "ex": "Seeing the expected 1467 bp gel band cannot detect reversed orientation or point mutations, so DNA sequencing is essential.", "exZh": "看到预期的 1467 bp 电泳条带无法查出反向插入或点突变，因此 DNA 测序必不可少。" },
+        { "en": "reprogram adult cells into induced pluripotent stem (iPS) cells", "zh": "将成体细胞重编程为诱导多能干细胞（iPS）", "ex": "Introducing four master regulatory genes reprograms patient skin cells into iPS cells, avoiding embryonic ethics and immune rejection.", "exZh": "导入四个主调控基因可将患者皮肤细胞重编程为 iPS 细胞，规避胚胎伦理与免疫排斥。" },
+        { "en": "subtract one stop codon when computing polypeptide length", "zh": "计算多肽氨基酸长度时扣除 1 个终止密码子", "ex": "For an annotated 1467 bp CDS ending in TGA, divide by 3 and subtract one stop codon to obtain 488 amino acids.", "exZh": "对于以 TGA 结尾的 1467 bp 编码区，除以 3 后必须减去 1 个终止密码子才得到 488 个氨基酸。" }
+      ],
+      "sentences": [
+        {
+          "zh": "CRISPR-Cas9 利用引导 RNA 把 Cas9 核酸酶精准领到目标基因切开 DNA 双链，从而实现永久可遗传的基因敲除或修复。",
+          "en": "CRISPR-Cas9 uses a guide RNA to direct the Cas9 nuclease to cut both strands of a target gene, enabling permanent, heritable gene knockout or repair.",
+          "blanks": ["guide RNA", "Cas9 nuclease", "cut both strands", "permanent, heritable"],
+          "frame": "CRISPR-Cas9 uses a ___ to direct the ___ to ___ of a target gene, enabling ___ gene knockout or repair.",
+          "keywords": ["guide RNA", "Cas9", "DNA", "knockout", "heritable"]
+        },
+        {
+          "zh": "不同于只瞬时降解 mRNA 的 RNAi，CRISPR-Cas9 直接改写基因组 DNA 序列。",
+          "en": "Unlike RNAi, which only transiently degrades or blocks mRNA, CRISPR-Cas9 directly alters the genomic DNA sequence.",
+          "blanks": ["transiently degrades", "mRNA", "directly alters the genomic DNA"],
+          "frame": "Unlike RNAi, which only ___ or blocks ___, CRISPR-Cas9 ___ sequence.",
+          "keywords": ["RNAi", "mRNA", "CRISPR", "DNA"]
+        },
+        {
+          "zh": "在克隆验证中，仅靠凝胶电泳看到预期长度条带不足以确认成功，仍需测序排除反向插入和 PCR 引入的碱基错误。",
+          "en": "In cloning verification, an expected gel band size alone is insufficient because it cannot detect reversed insert orientation or PCR-induced base mutations; DNA sequencing is required.",
+          "blanks": ["reversed insert orientation", "base mutations", "DNA sequencing"],
+          "frame": "In cloning verification, an expected gel band size alone is insufficient because it cannot detect ___ or PCR-induced ___; ___ is required.",
+          "keywords": ["gel", "orientation", "mutations", "sequencing"]
+        },
+        {
+          "zh": "iPS 细胞由成体体细胞经主调控基因重编程获得，具备胚胎干细胞般的多能性，同时避免免疫排斥。",
+          "en": "iPS cells are generated by reprogramming adult somatic cells with master regulatory genes, providing ES-like pluripotency while avoiding immune rejection.",
+          "blanks": ["reprogramming adult somatic cells", "pluripotency", "immune rejection"],
+          "frame": "iPS cells are generated by ___ with master regulatory genes, providing ES-like ___ while avoiding ___.",
+          "keywords": ["iPS", "reprogramming", "pluripotent", "immune rejection"]
+        }
+      ]
+    },
+    {
+      "type": "drill",
+      "label": "05 · Campbell 风格双语自测（5 题 · 含 Practice 真题、SAQ 与 Assignment 3）",
+      "title": "检验 CRISPR vs RNAi、ddNTP、iPS 细胞、STRs 与 SAQ 表达",
+      "items": [
+        {
+          "q": "[Practice Paper Q41 原题] A researcher wants to create a **DNA-encoded, permanently heritable loss-of-function** mutation in a specific mouse gene. Which technique should be chosen?\nA. Synthetic siRNA (RNAi)\nB. In situ hybridization\nC. **CRISPR-Cas9 genome editing**\nD. Gel electrophoresis",
+          "a": "**选 C（CRISPR-Cas9）**。要求「DNA 层面永久可遗传的功能丧失」必须编辑 DNA 双链，只有 CRISPR-Cas9 能做到（RNAi 仅瞬时作用于 mRNA）。"
+        },
+        {
+          "q": "In **Sanger (dideoxy) DNA sequencing**, why does strand synthesis stop whenever a fluorescent **ddNTP** is incorporated?\nA. **A ddNTP lacks a 3'-OH group, preventing formation of the next phosphodiester bond.**\nB. A ddNTP lacks a phosphate group at the 5' end.\nC. A ddNTP degrades the DNA template.\nD. A ddNTP prevents primers from annealing.",
+          "a": "**选 A**。双脱氧核苷酸（ddNTP）缺少 3'-OH，一旦接上就封死后续延伸。"
+        },
+        {
+          "q": "Which molecular markers are routinely compared in **forensic genetic profiling** (such as Innocence Project exonerations) because their **repeat counts vary greatly** between individuals?\nA. TATA boxes  B. **STRs (short tandem repeats)**  C. Ribosomal rRNA genes  D. Ubiquitin tags",
+          "a": "**选 B（STRs 短串联重复序列）**。不同个体在特定基因座上的 STR 重复次数差异极大，配合 PCR 与电泳即可形成高辨识度 DNA 指纹。"
+        },
+        {
+          "q": "[Assignment 3 计算] A human mRNA has an annotated **CDS from nucleotide 58 to 1524** (inclusive, ending with stop codon `TGA`). How many **amino acids** are in the translated polypeptide, and how must the **reverse PCR primer** be written?\nA. `489 aa`; identical to the last 24 nt of the coding strand\nB. **`488 aa` (`1467 ÷ 3 − 1`); the 5'→3' reverse complement of the last 24 nt of the coding strand**\nC. `488 aa`; written 3'→5' without complementing\nD. `508 aa`; starting from the very first `ATG` in the 5' UTR",
+          "a": "**选 B**。CDS 长 $1524 - 58 + 1 = 1467\\text{ bp}$，除以 3 得 489 个密码子，扣除 1 个终止密码子 = **488 aa**；反向引物必取编码链末端的 **5'→3' 反向互补序列**。"
+        },
+        {
+          "q": "[Practice Paper SAQ Q7c 原题] Briefly explain how the **CRISPR-Cas9 system** generates a targeted gene knockout, and give **one concrete biomedical or research application**.",
+          "qZh": "简要解释 CRISPR-Cas9 系统如何实现定向基因敲除，并举一个具体的生物医学或科研应用例子。",
+          "a": "**得分点 1 · 机制（1 分）**：An engineered **guide RNA (sgRNA)** base-pairs with a complementary target DNA sequence and directs the **Cas9 nuclease** to make a **double-strand DNA cut**; the cell's error-prone repair introduces small insertions/deletions (frameshift), producing a **heritable gene knockout**.\n（中文：人工引导 RNA 互补定位目标 DNA，引领 Cas9 核酸酶切开 DNA 双链；细胞易错修复引入插删移码，形成可遗传基因敲除。）\n**得分点 2 · 应用（0.5 分）**：For example, **correcting the mutated β-globin gene in hematopoietic stem cells to treat sickle-cell disease** (or knocking out a gene in model organisms to determine its physiological function).\n（中文：例如编辑造血干细胞致病基因治疗镰刀型贫血，或在模式生物中敲除基因以研究其功能。）"
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "label": "本节带走 3 句话",
+      "title": "合上 Ch19（下）前，把前沿基因工具与克隆设计要点收稳",
+      "items": [
+        "Sanger 靠缺 3'-OH 的 ddNTP 链终止，NGS 靠海量并行边合成边测序；查表达分空间（原位杂交）、单基因定量（qRT-PCR）与全转录组（RNA-seq）。",
+        "CRISPR-Cas9 直接切改 DNA 实现永久可遗传敲除/修复，RNAi 仅在 mRNA 层面瞬时沉默；iPS 细胞靠 4 个主控基因把成体细胞重编程为多能态，绕开伦理与免疫排斥。",
+        "克隆实战谨记三条：算蛋白长必减终止密码子、反向引物必写 5'→3' 反向互补、跑胶条带正确绝不等于序列无误（必做 DNA 测序）。"
+      ]
+    }
+  ]
+}

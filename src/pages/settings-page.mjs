@@ -60,8 +60,8 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .set-nav-sub{margin-left:auto;font:700 11px ui-monospace,monospace;opacity:.68}
 
 .set-main{display:flex;flex-direction:column;gap:16px;min-width:0;padding-top:0;max-width:none}
-.set-pane{display:none;flex-direction:column;gap:16px;animation:lab-pop-in 220ms var(--ease-out) both}
-.set-pane.is-on{display:flex}
+.set-pane{display:none;flex-direction:column;gap:16px}
+.set-pane.is-on{display:flex;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 
 .set-card{
   background:var(--lab-surface);border:2px solid var(--line);border-radius:20px;

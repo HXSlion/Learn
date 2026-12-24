@@ -233,37 +233,28 @@ for (const p of askPages) {
 }
 
 // ══════════════════════════════════════════════════════════
-// 全站前端工艺与防回归静态门禁（v0.6.3 起永久运行）
-//   G1. 悬停零布局抖动：禁止任何 :hover 规则修改 border-width / padding / font-weight
+// 全站前端工艺与防回归静态门禁（自动扫描全目录，未来新插件零配置接入）
+//   G1. 悬停零布局抖动：禁止任何 :hover 规则修改 border-width / font-weight
 //   G2. 横滑胶囊轨焦点环零裁切：overflow-x:auto 胶囊轨上下 padding 必须 >= 5px
-//   G3. 面板显隐动画覆盖：所有 .X{display:none} + .X.is-on{display:...} 必须带动画
-//   G4. 柔和出版令牌层与 3 处防回归（--line 柔化 + 插件预览/A4预览/活几何/粗野样卡隔离）
+//   G3. 面板显隐动画覆盖：禁止 .X{...display:none} 配 .X.(is-on|is-show|on){display:...} 裸硬切
+//   G4. 柔和出版令牌层与关键防回归 + 相似度转场原语存在性
+//   G5. Opt-out 全局默认压感与 role="tablist" 滑动胶囊契约
 // ══════════════════════════════════════════════════════════
+const listDirRel = (dir, ext) =>
+  fs.existsSync(path.join(ROOT, dir))
+    ? fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith(ext)).map((f) => `${dir}/${f}`)
+    : [];
 const cssAuditFiles = [
-  "styleguide/base.css",
-  "styleguide/components.css",
-  "styleguide/controls.css",
-  "styleguide/style-presets.css",
-  "src/core/motion.mjs",
-  "src/core/search.mjs",
-  "src/pages/home-page.mjs",
-  "src/pages/course-page.mjs",
-  "src/pages/settings-page.mjs",
-  "src/pages/review-page.mjs",
-  "src/pages/plugin-guide-page.mjs",
-  "src/plugins/reading-flow.mjs",
-  "src/plugins/multiview-print.mjs",
-  "src/plugins/living-figures.mjs",
-  "src/plugins/exam-arena.mjs",
-  "src/plugins/drill-stamps.mjs",
-  "src/plugins/open-narrative.mjs",
-  "src/plugins/diagram.mjs",
+  ...listDirRel("styleguide", ".css"),
+  ...listDirRel("src/core", ".mjs"),
+  ...listDirRel("src/pages", ".mjs"),
+  ...listDirRel("src/plugins", ".mjs"),
 ];
 for (const relF of cssAuditFiles) {
   const fullP = path.join(ROOT, relF);
   if (!fs.existsSync(fullP)) continue;
   const raw = fs.readFileSync(fullP, "utf8");
-  // G1: 扫描 :hover { ... } 块内是否改动 border-width / font-weight / padding
+  // G1: 扫描 :hover { ... } 块内是否改动 border-width / font-weight
   for (const hm of raw.matchAll(/([^{};\n]*:hover[^{;\n]*)\{([^{}]+)\}/g)) {
     const sel = hm[1].trim();
     const body = hm[2];
@@ -275,12 +266,26 @@ for (const relF of cssAuditFiles) {
       bad(`G1 悬停抖动隐患 (${relF}): ${sel} 修改了 font-weight`);
     }
   }
-  // G3: 扫描 .cls{display:none} 配对 .cls.is-on{display:...} 是否缺少 animation/transition
-  for (const pm of raw.matchAll(/\.([a-z0-9_-]+)\s*\{\s*display\s*:\s*none\s*;?\s*\}\s*\.\1\.is-on\s*\{([^}]+)\}/gi)) {
+  // G3: 扫描 .cls{...display:none...} 配对 .cls.(is-on|is-show|on){display:...} 是否缺少 animation/transition
+  const hiddenCls = new Set();
+  for (const hm of raw.matchAll(/\.([a-z0-9_-]+)\s*\{([^{}]*display\s*:\s*none\b[^{}]*)\}/gi)) {
+    if (!/print/.test(hm[2])) hiddenCls.add(hm[1]);
+  }
+  for (const pm of raw.matchAll(/\.([a-z0-9_-]+)\.(is-on|is-show|on)\s*\{([^{}]+)\}/gi)) {
     const cls = pm[1];
-    const onBody = pm[2];
-    if (!/animation\s*:|transition\s*:/.test(onBody)) {
-      bad(`G3 漏动画面板 (${relF}): .${cls}.is-on 仅切 display 而缺少 animation/transition`);
+    const st = pm[2];
+    const onBody = pm[3];
+    if (!hiddenCls.has(cls)) continue;
+    if (/\bdisplay\s*:\s*(block|flex|grid|inline-flex)\b/i.test(onBody) && !/animation\s*:|transition\s*:/.test(onBody)) {
+      bad(`G3 漏动画面板 (${relF}): .${cls}.${st} 仅硬切 display 而缺少 animation/transition（请改用 .smooth-fold 或 lab-swap-in）`);
+    }
+  }
+  // G5: 扫描所有 role="tablist"（排除横滑滚动条）是否接入 data-slide-group 滑动胶囊
+  if (relF.endsWith(".mjs") && !relF.includes("ask.mjs")) {
+    for (const tm of raw.matchAll(/<div\b([^>]*\brole="tablist"[^>]*)>/g)) {
+      const attrs = tm[1];
+      if (/data-drag-scroll|data-slide-group/.test(attrs)) continue;
+      bad(`G5 漏滑动指示胶囊 (${relF}): role="tablist" 未接入 data-slide-group`);
     }
   }
 }
@@ -321,12 +326,45 @@ for (const mustSel of [".pl-pv-stage", ".a4-sheet:not(.is-exporting)", ".fig-seg
   if (!presetCss.includes(mustSel)) bad(`G4 style-presets.css 缺少关键柔和适配选择器: ${mustSel}`);
 }
 const motionSrc = fs.readFileSync(path.join(ROOT, "src/core/motion.mjs"), "utf8");
-if (!motionSrc.includes("@view-transition{navigation:auto}") || !motionSrc.includes("--ease-apple") || !motionSrc.includes("el.animate(")) {
-  bad("G4 motion.mjs 缺少 Apple 统一曲线、@view-transition 或 WAAPI 可打断 __labSwap 原语");
+if (!motionSrc.includes("@view-transition{navigation:auto}") || !motionSrc.includes("--ease-apple") || !motionSrc.includes("el.animate(") || !motionSrc.includes("scale:.972") || !motionSrc.includes("_labHeightAnim") || !motionSrc.includes("__labFocusSmooth")) {
+  bad("G4/G5 motion.mjs 缺少 Apple 统一曲线、@view-transition、WAAPI __labSwap 高度补间、Opt-out 压感或 __labFocusSmooth 聚焦防硬跳原语");
 }
 const earSrcCheck = fs.readFileSync(path.join(ROOT, "src/plugins/edge-ear.mjs"), "utf8");
+if (!earSrcCheck.includes("__labFocusSmooth") || /setTimeout\(function\(\)\{\s*(?:ta|eta)\.focus\(\)/.test(earSrcCheck)) {
+  bad("G4/G5 edge-ear.mjs 记批注与行内编辑必须走 __labFocusSmooth（禁用裸 .focus() 导致视口外 0ms 瞬跳）");
+}
 if (!earSrcCheck.includes("ear-popover") || earSrcCheck.includes("ear-drawer-fold")) {
   bad("G4 edge-ear.mjs 工具栏应使用零推挤 .ear-popover，不得回退为推挤式 .ear-drawer-fold");
+}
+if (!earSrcCheck.includes("--ear-safe-r") || /grid-template-columns\s*:\s*minmax\(0,1fr\)\s+232px/.test(earSrcCheck)) {
+  bad("G4/G5 edge-ear.mjs 必须通过 --ear-safe-r 托管全站卡片头右上安全区，且严禁回退为挤压主卡宽度的双列 .edge-grid");
+}
+if (/\.ear-star-pill\s*\{[^}]*display\s*:\s*none/.test(earSrcCheck)) {
+  bad("G3/G4 edge-ear.mjs 的 .ear-star-pill 不得用 display:none 流内硬插导致卡片纵向闪跳");
+}
+const dgSrcCheck = fs.readFileSync(path.join(ROOT, "src/plugins/diagram.mjs"), "utf8");
+const bvSrcCheck = fs.readFileSync(path.join(ROOT, "src/plugins/bio-visuals.mjs"), "utf8");
+const pzSrcCheck = fs.readFileSync(path.join(ROOT, "src/core/pan-zoom.mjs"), "utf8");
+if (!/\.dg-modal-panel\{[^}]*height:min\(/.test(dgSrcCheck) || !/\.bv-modal-panel\{[^}]*height:min\(/.test(bvSrcCheck)) {
+  bad("G4 diagram.mjs / bio-visuals.mjs 全屏放大弹窗必须锁定稳态高度 height:min(...)，防止切节点时上下沿瞬跳");
+}
+if (!dgSrcCheck.includes("__labPanZoom") || !dgSrcCheck.includes("pz.destroy()") || !bvSrcCheck.includes("__labPanZoom") || !bvSrcCheck.includes("pz.destroy()") || !dgSrcCheck.includes("preventScroll:true") || !bvSrcCheck.includes("preventScroll:true")) {
+  bad("G4 diagram.mjs / bio-visuals.mjs 必须共用 __labPanZoom、在 close() 调 pz.destroy() 且归还焦点使用 preventScroll:true");
+}
+if (bvSrcCheck.includes("function wireDragPan") || !bvSrcCheck.includes("bv-modal-hud")) {
+  bad("G4 bio-visuals.mjs 不得残留未解绑的 wireDragPan，且必须将 3D 剖面模式切换拆离到独立 .bv-modal-hud");
+}
+if (!pzSrcCheck.includes("overflow:hidden") || !pzSrcCheck.includes("touch-action:none") || !pzSrcCheck.includes("is-interacting")) {
+  bad("G4 pan-zoom.mjs 缺少 overflow:hidden 零滚动条、touch-action:none 或停稳释放 will-change 防发糊护栏");
+}
+if (/\.ear-star-pill\s*\{[^}]*border(?:-color)?\s*:\s*(?:1\.5px\s+solid\s+)?var\(--lab-surface\)/.test(earSrcCheck) || /\.ear-star-pill\s*\{[^}]*border-color\s*:\s*var\(--lab-surface\)/.test(presetCss)) {
+  bad("G4 柔和出版风 .ear-star-pill 不得再使用 var(--lab-surface) 白边描边");
+}
+if (!/\.m-composer\s*\{[^}]*border\s*:\s*0/.test(earSrcCheck) || !/\.m-composer\s+textarea\s*\{[^}]*border\s*:\s*0/.test(earSrcCheck)) {
+  bad("G4 edge-ear.mjs 批注输入区必须保持单层容器扁平化（.m-composer 与 textarea 均 border:0），杜绝双层/三层套框");
+}
+if (/\.bv-head\{padding-right:0\}/.test(bvSrcCheck)) {
+  bad("G4 bio-visuals.mjs 移动端不得清零 .bv-head padding-right（会与右上 ⋯ 按钮重叠）");
 }
 const secSrcCheck = fs.readFileSync(path.join(ROOT, "src/pages/section-page.mjs"), "utf8");
 if (secSrcCheck.includes("view-transition-name:vt-")) {

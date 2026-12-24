@@ -247,6 +247,8 @@ for (const course of courses) {
         if ((content.blocks || []).some((b) => b.type === "diagram")) badges.push("结构图");
         if ((content.blocks || []).some((b) => b.type === "codeDissect")) badges.push("代码拆解");
         if ((content.blocks || []).some((b) => b.type === "redPen")) badges.push("批改找错");
+        if ((content.blocks || []).some((b) => b.type === "labControl")) badges.push("实验对照");
+        if ((content.blocks || []).some((b) => b.type === "bioOutput")) badges.push("英文造句");
         if (sectionAsks.length) badges.push("AI 伴读");
         const kwParts = [
           content.meta?.dek || "",
@@ -339,25 +341,28 @@ for (const course of courses) {
             b.paragraphs.forEach((p) => {
               (p.glosses || []).forEach((g) => {
                 if (!g || !g.label || !g.body) return;
-                mCardIdx++;
-                memoryBank.push({
-                  key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
-                  courseId: course.id,
-                  courseTitle: course.title,
-                  secId: sec.id,
-                  label: "关键术语与概念",
-                  titleHtml: math.rich(g.prompt || `解释「${g.label}」的核心含义与适用前提`),
-                  formulaHtml: "",
-                  bodyHtml: math.rich(g.body),
-                  warnHtml: g.warn ? math.rich(g.warn) : "",
-                  href: cardHref,
-                });
+                const isExtra = g.scope === "extra";
+                if (!isExtra) {
+                  mCardIdx++;
+                  memoryBank.push({
+                    key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
+                    courseId: course.id,
+                    courseTitle: course.title,
+                    secId: sec.id,
+                    label: "关键术语与概念",
+                    titleHtml: math.rich(g.prompt || `解释「${g.label}」的核心含义与适用前提`),
+                    formulaHtml: "",
+                    bodyHtml: math.rich(g.body),
+                    warnHtml: g.warn ? math.rich(g.warn) : "",
+                    href: cardHref,
+                  });
+                }
                 searchIndex.push({
                   t: cleanSnippet(g.label, 72),
                   sub: `${course.title} · §${sec.id} ${sec.title}`,
                   kw: cleanSnippet(g.body, 120),
                   c: courseCode,
-                  k: "术语",
+                  k: isExtra ? "了解" : "术语",
                   cat: "concept",
                   h: cardHref,
                 });
@@ -376,14 +381,66 @@ for (const course of courses) {
                 h: cardHref,
               });
             });
-          } else if (b.type === "formula" || b.type === "steps" || b.type === "table" || b.type === "recap" || b.type === "code" || b.type === "trace" || b.type === "diagram" || b.type === "codeDissect" || b.type === "premiseTest" || b.type === "proofSteps") {
+          } else if (b.type === "bioOutput") {
+            const title = cleanSnippet(b.title || b.label || "术语精讲与全英表达训练", 72);
+            searchIndex.push({
+              t: title,
+              sub: `${course.title} · §${sec.id} ${sec.title}`,
+              kw: cleanSnippet([...(b.vocab || []).map((v) => v.en), ...(b.chunks || []).map((c) => c.en)].join(" "), 160),
+              c: courseCode,
+              k: "表达",
+              cat: "concept",
+              h: cardHref,
+            });
+            (b.vocab || []).forEach((v) => {
+              if (!v || !v.en || !v.def) return;
+              mCardIdx++;
+              memoryBank.push({
+                key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
+                courseId: course.id,
+                courseTitle: course.title,
+                secId: sec.id,
+                label: "生物核心术语精讲",
+                titleHtml: math.rich(`术语「${v.en}${v.zh ? `（${v.zh}）` : ""}」的准确定义与考场要点是什么？`),
+                formulaHtml: "",
+                bodyHtml: math.rich(v.def),
+                warnHtml: v.warn ? math.rich(v.warn) : "",
+                href: cardHref,
+              });
+              searchIndex.push({
+                t: cleanSnippet(`${v.en}${v.zh ? ` · ${v.zh}` : ""}`, 72),
+                sub: `${course.title} · §${sec.id} ${sec.title}`,
+                kw: cleanSnippet(v.def, 120),
+                c: courseCode,
+                k: "术语",
+                cat: "concept",
+                h: cardHref,
+              });
+            });
+            (b.chunks || []).slice(0, 6).forEach((ck) => {
+              if (!ck || !ck.en || !ck.zh) return;
+              mCardIdx++;
+              memoryBank.push({
+                key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
+                courseId: course.id,
+                courseTitle: course.title,
+                secId: sec.id,
+                label: "英文生物学术词块",
+                titleHtml: math.rich(`用英文生物表达写出：${ck.zh}`),
+                formulaHtml: "",
+                bodyHtml: math.rich(`**${ck.en}**` + (ck.ex ? ` — ${ck.ex}` : "") + (ck.exZh ? `（${ck.exZh}）` : "")),
+                warnHtml: "",
+                href: cardHref,
+              });
+            });
+          } else if (b.type === "formula" || b.type === "steps" || b.type === "table" || b.type === "recap" || b.type === "code" || b.type === "trace" || b.type === "diagram" || b.type === "codeDissect" || b.type === "premiseTest" || b.type === "proofSteps" || b.type === "labControl" || b.type === "bioVisual") {
             const title = cleanSnippet(b.title || b.label || "", 72);
             if (title) {
-              const kindMap = { formula: "公式", table: "对照表", recap: "速记", steps: "步骤", code: "代码", trace: "推演", diagram: "结构图" };
+              const kindMap = { formula: "公式", table: "对照表", recap: "速记", steps: "步骤", code: "代码", trace: "推演", diagram: "结构图", labControl: "实验", bioVisual: "图解" };
               searchIndex.push({
                 t: title,
                 sub: `${course.title} · §${sec.id} ${sec.title}`,
-                kw: cleanSnippet(b.text || b.warn || b.note || (Array.isArray(b.items) ? b.items.join(" ") : ""), 140),
+                kw: cleanSnippet(b.text || b.scenario || b.caption || b.warn || b.note || (Array.isArray(b.items) ? b.items.join(" ") : ""), 140),
                 c: courseCode,
                 k: kindMap[b.type] || "概念",
                 cat: "concept",

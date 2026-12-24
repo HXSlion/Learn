@@ -128,21 +128,31 @@ html.is-theme-snap *::after{
 @keyframes lab-vt-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes lab-vt-fade-in{from{opacity:0}to{opacity:1}}
 
-/* ══ 3. 全局触感压感与焦点环（柔和出版居中轻缩，新粗野保留印刷按压位移） ══ */
+/* ══ 3. 全局默认触感压感（Opt-out 独立 scale 属性：不干扰 transform 定位、不影响 SVG）与焦点环 ══ */
+:where(button:not([data-no-press]):not(.bv-pin):not(:disabled)){
+  transition:scale var(--dur-micro) var(--ease-apple),
+             box-shadow var(--dur-fast) var(--ease-out),
+             background-color var(--dur-fast) var(--ease-out),
+             border-color var(--dur-fast) var(--ease-out),
+             color var(--dur-fast) var(--ease-out),
+             opacity var(--dur-fast) var(--ease-out);
+}
 :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act,.anat-part,[data-press]){
-  transition:transform var(--dur-micro) var(--ease-apple),
+  transition:scale var(--dur-micro) var(--ease-apple),
+             transform var(--dur-micro) var(--ease-apple),
              box-shadow var(--dur-fast) var(--ease-out),
              background-color var(--dur-fast) var(--ease-out),
              border-color var(--dur-fast) var(--ease-out),
              color var(--dur-fast) var(--ease-out);
-  will-change:transform;
+  will-change:transform,scale;
 }
-:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
-  transform:scale(.972)!important;
+:where(button:not([data-no-press]):not(.bv-pin):not(:disabled),.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  scale:.972;
   transition-duration:90ms!important;
 }
-html[data-style="brutalist"] :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
-  transform:translate(1.5px,1.5px) scale(.98)!important;
+html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not(:disabled),.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  scale:.98;
+  transform:translate(1.5px,1.5px);
 }
 :where(a,button,input,textarea,select,summary,[tabindex]):focus-visible{
   outline:2px solid var(--accent);
@@ -552,6 +562,7 @@ export const MOTION_JS = `
       var y=active.offsetTop+inset;
       var w=Math.max(0,active.offsetWidth-inset*2);
       var h=Math.max(0,active.offsetHeight-inset*2);
+      if(w===0 || h===0) return;
       if(instant){
         var prev=t.style.transition;
         t.style.transition="none";
@@ -574,7 +585,9 @@ export const MOTION_JS = `
     if(window.ResizeObserver){
       new ResizeObserver(function(){
         var nw=group.clientWidth, nh=group.clientHeight;
-        if(Math.abs(nw-lastW)>=2 || Math.abs(nh-lastH)>=2){
+        var curT=group.querySelector(":scope > .lab-slider-thumb");
+        var unmeasured=nw>0 && (!curT || curT.offsetWidth===0);
+        if(unmeasured || Math.abs(nw-lastW)>=2 || Math.abs(nh-lastH)>=2){
           lastW=nw; lastH=nh;
           move(true);
         }
@@ -586,9 +599,19 @@ export const MOTION_JS = `
   window.__labInitSliders=function(root){
     (root||document).querySelectorAll("[data-slide-group]").forEach(installSlider);
   };
-  window.__labSyncSlider=function(el){
+  window.__labSyncSlider=function(el, instant){
     var g=el&&el.closest?el.closest("[data-slide-group]"):el;
-    if(g&&g.__syncSlider) g.__syncSlider(false);
+    if(!g) return;
+    if(!g.__syncSlider) installSlider(g);
+    if(g.__syncSlider){
+      g.__syncSlider(Boolean(instant));
+      requestAnimationFrame(function(){
+        if(g.__syncSlider){
+          var t=g.querySelector(":scope > .lab-slider-thumb");
+          if(g.clientWidth>0 && (!t || t.offsetWidth===0)) g.__syncSlider(true);
+        }
+      });
+    }
   };
   window.__labInitSliders(document);
 
@@ -620,12 +643,68 @@ export const MOTION_JS = `
     });
   };
 
-  /* ── 2.5 零重排、100% 可打断内容切换原语（WAAPI __labSwap）与同构转场原语（__labMorph） ── */
+  /* ── 2.5 零重排、100% 可打断内容切换原语（WAAPI __labSwap，支持 height 高度补间与 fade:false 纯高度过渡）与同构转场原语（__labMorph） ── */
+  var activeHeightEls=new Set();
+  window.addEventListener("resize",function(){
+    if(!activeHeightEls.size) return;
+    activeHeightEls.forEach(function(el){
+      if(el._labHeightAnim){
+        try{el._labHeightAnim.cancel();}catch(e){}
+        el._labHeightAnim=null;
+      }
+      el.style.overflow="";
+    });
+    activeHeightEls.clear();
+  },{passive:true});
+
   window.__labSwap=function(el, mutateFn, opts){
+    var isObj=!!(opts && typeof opts==="object");
+    var animateHeight=!!(isObj && opts.height);
+    var wantFade=!(isObj && opts.fade===false);
+    var activeMotion=!!(el && getMode()!=="off" && !prefersReduced());
+    var h0=0;
+    if(animateHeight && activeMotion){
+      if(el._labHeightAnim){
+        try{
+          h0=el.getBoundingClientRect().height;
+          el._labHeightAnim.cancel();
+        }catch(e){}
+        el._labHeightAnim=null;
+        activeHeightEls.delete(el);
+        el.style.overflow="";
+      }else{
+        h0=el.getBoundingClientRect().height;
+      }
+    }
     if(typeof mutateFn==="function") mutateFn();
-    if(!el || getMode()==="off" || prefersReduced()) return;
+    if(!activeMotion) return;
+    if(animateHeight && h0>0 && typeof el.animate==="function"){
+      var h1=el.getBoundingClientRect().height;
+      if(h1>0 && Math.abs(h1-h0)>=3){
+        try{
+          var hDur=getMode()==="gentle"?200:240;
+          el.style.overflow="hidden";
+          var hAnim=el.animate(
+            [{height:h0+"px"},{height:h1+"px"}],
+            {duration:hDur,easing:"cubic-bezier(.22,1,.36,1)"}
+          );
+          el._labHeightAnim=hAnim;
+          activeHeightEls.add(el);
+          var clearH=function(){
+            if(el._labHeightAnim===hAnim){
+              el._labHeightAnim=null;
+              activeHeightEls.delete(el);
+              el.style.overflow="";
+            }
+          };
+          hAnim.onfinish=clearH;
+          hAnim.oncancel=clearH;
+        }catch(e){el.style.overflow="";}
+      }
+    }
+    if(!wantFade) return;
     var dur=getMode()==="gentle"?160:200;
-    var dy=(opts && typeof opts==="object" && typeof opts.dy==="number")?opts.dy:5;
+    var dy=(isObj && typeof opts.dy==="number")?opts.dy:5;
     if(el._labSwapAnim){
       try{el._labSwapAnim.cancel();}catch(e){}
       el._labSwapAnim=null;
@@ -773,8 +852,9 @@ export const MOTION_JS = `
   });
   window.__labScrollTo=function(targetY, opts){
     cancelLabScroll();
+    var rawDest=Math.max(0,Number(targetY)||0);
     var maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-    var dest=Math.max(0,Math.min(maxY,Number(targetY)||0));
+    var dest=(opts&&opts.allowGrow)?rawDest:Math.min(maxY,rawDest);
     var mode=getMode();
     if(mode==="off" || prefersReduced()){
       window.scrollTo(0,dest);
@@ -800,6 +880,67 @@ export const MOTION_JS = `
     }
     scrollRaf=requestAnimationFrame(step);
     return dur;
+  };
+  /* ── 4.6 聚焦与滚动解耦原语（防原生 el.focus() 0ms 视口外硬跳 + 预判嵌套 .smooth-fold 最终高度同帧编排） ── */
+  window.__labFocusSmooth=function(el, opts){
+    if(!el) return;
+    opts=opts||{};
+    var container=opts.container || el;
+    var r=container.getBoundingClientRect();
+    var h=Math.max(r.height, container.scrollHeight||0);
+    var extra=0;
+    if(container.classList && container.classList.contains("smooth-fold") && container.classList.contains("is-open")){
+      var ownIn=container.firstElementChild;
+      if(ownIn){
+        var ownFull=ownIn.scrollHeight;
+        if(ownFull>h) h=ownFull;
+      }
+    }
+    if(container.querySelectorAll){
+      var subFolds=container.querySelectorAll(".smooth-fold.is-open");
+      for(var i=0;i<subFolds.length;i++){
+        var sf=subFolds[i];
+        var sfIn=sf.firstElementChild;
+        if(sfIn){
+          var curH=sf.getBoundingClientRect().height;
+          var fullH=sfIn.scrollHeight;
+          if(fullH>curH+1) extra+=(fullH-curH);
+        }
+      }
+    }
+    var predBottom=r.top + h + extra + (opts.extraBottom!=null ? opts.extraBottom : 14);
+    var predTop=r.top;
+    var topbar=document.querySelector(".topbar");
+    var mobBar=document.querySelector(".mob-stage-bar");
+    var topSafe=topbar ? topbar.getBoundingClientRect().bottom : 0;
+    if(mobBar){
+      var mr=mobBar.getBoundingClientRect();
+      if(mr.height>0 && mr.bottom>topSafe) topSafe=mr.bottom;
+    }
+    topSafe=Math.max(56, topSafe) + 16;
+    var botSafe=(opts.bottomSafe!=null ? opts.bottomSafe : 28);
+    var vh=window.innerHeight || 720;
+    var curY=window.scrollY || window.pageYOffset || 0;
+    var destY=null;
+    if(predBottom > vh - botSafe){
+      var needDown=predBottom - (vh - botSafe);
+      var maxDown=Math.max(0, predTop - topSafe);
+      var stepDown=(predBottom - predTop > vh - topSafe - botSafe) ? Math.min(needDown, maxDown) : needDown;
+      if(stepDown>2) destY=curY + stepDown;
+    }else if(predTop < topSafe){
+      var needUp=topSafe - predTop;
+      if(needUp>2) destY=Math.max(0, curY - needUp);
+    }
+    try{ el.focus({preventScroll:true}); }catch(err){
+      try{ el.focus(); }catch(e2){}
+    }
+    if(opts.caretEnd && typeof el.setSelectionRange==="function"){
+      var len=(el.value||"").length;
+      try{ el.setSelectionRange(len,len); }catch(e3){}
+    }
+    if(destY!=null && window.__labScrollTo){
+      window.__labScrollTo(destY, {duration: opts.duration || 420, allowGrow: true});
+    }
   };
   /* 仅水平滚动横轨容器（绝不调用 scrollIntoView，杜绝 iPad Safari 拉扯外层垂直滚动导致闪烁） */
   window.__labScrollLeft=function(el, targetLeft, durMs){

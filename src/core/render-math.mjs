@@ -219,6 +219,31 @@ export function createMathRenderer() {
             .filter((l) => l.bug)
             .map((l) => `- 原句：${plain(l.code)}\n  订正：${plain(l.bug.fix)}（${plain(l.bug.note || "")}）`),
         ].filter(Boolean).join("\n");
+      case "labControl":
+        return [
+          "【实验对照与排错】" + plain(b.title || b.label || ""),
+          b.scenario ? plain(b.scenario) : "",
+          ...(b.groups || []).map(
+            (g) => `- ${plain(g.name)}${g.role ? " (" + plain(g.role) + ")" : ""}：${plain(g.reagents)} → ${plain(g.expected)}（${plain(g.why)}）`
+          ),
+          ...(b.troubleshoot || []).map(
+            (ts) => `- 异常排查：${plain(ts.symptom)} → ${plain(ts.diagnosis)}${ts.verify ? " 验证：" + plain(ts.verify) : ""}`
+          ),
+        ].filter(Boolean).join("\n");
+      case "bioVisual":
+        return [
+          "【生物双语图解】" + plain(b.title || b.label || ""),
+          b.hint ? plain(b.hint) : "",
+          b.caption ? plain(b.caption) : "",
+          ...(b.callouts || []).map((c) => `- ${plain(c.name)}：${plain(c.desc)}`),
+        ].filter(Boolean).join("\n");
+      case "bioOutput":
+        return [
+          "【术语精讲与全英表达】" + plain(b.title || b.label || ""),
+          ...(b.vocab || []).filter((v) => v && v.def).map((v) => `- 术语：${v.en}（${plain(v.zh || "")}）：${plain(v.def)}`),
+          ...(b.chunks || []).map((c) => `- 词块：${c.en}（${plain(c.zh)}）${c.ex ? " 例：" + c.ex : ""}${c.exZh ? " / " + plain(c.exZh) : ""}`),
+          ...(b.sentences || []).map((s) => `- 造句：${plain(s.zh)} → ${s.en}`),
+        ].filter(Boolean).join("\n");
       default:
         return "";
     }

@@ -186,6 +186,76 @@ function createLivingMathCanvas(canvas, getState){
     });
   }
 
+  function drawBio(w,h,p,time){
+    var ox=w*0.43, aw=w*0.54, cy=h*0.50;
+    var amp=Math.min(h*0.24,78);
+    var freq=Math.PI*2.35;
+    var phase=time*0.75+(mx-0.5)*1.15;
+    var tilt=(my-0.5)*h*0.09;
+    var ves=[
+      {u:0.14,v:0.22,r:16,sp:0.5},{u:0.84,v:0.20,r:12,sp:0.7},
+      {u:0.22,v:0.82,r:11,sp:0.6},{u:0.78,v:0.80,r:18,sp:0.45}
+    ];
+    ves.forEach(function(vs,idx){
+      var vx=ox+vs.u*aw+Math.sin(time*vs.sp+idx*1.7)*7;
+      var vy=h*vs.v+Math.cos(time*vs.sp*0.9+idx)*6;
+      ctx.strokeStyle=idx%2?p.accent:p.hi;
+      ctx.fillStyle=idx%2?p.accent:p.hi;
+      ctx.globalAlpha=p.night?0.10:0.08;
+      ctx.beginPath();ctx.arc(vx,vy,vs.r,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=p.night?0.30:0.24;ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.arc(vx,vy,vs.r,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(vx,vy,vs.r*0.34,0,Math.PI*2);ctx.fill();
+    });
+    var rungs=16;
+    for(var i=0;i<=rungs;i++){
+      var u=i/rungs;
+      var x=ox+u*aw;
+      var ang=u*freq+phase;
+      var s1=Math.sin(ang), c1=Math.cos(ang);
+      var y1=cy+tilt*(u-0.5)+s1*amp;
+      var y2=cy+tilt*(u-0.5)-s1*amp;
+      var mid=(y1+y2)*0.5;
+      ctx.lineWidth=1.8;
+      ctx.strokeStyle=p.hi;
+      ctx.globalAlpha=(p.night?0.24:0.20)+0.22*Math.abs(c1);
+      ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,mid);ctx.stroke();
+      ctx.strokeStyle=p.accent;
+      ctx.beginPath();ctx.moveTo(x,mid);ctx.lineTo(x,y2);ctx.stroke();
+      if(Math.abs(y1-y2)>14){
+        ctx.fillStyle=p.ink2;ctx.globalAlpha=p.night?0.36:0.26;
+        ctx.beginPath();ctx.arc(x,mid,2.1,0,Math.PI*2);ctx.fill();
+      }
+    }
+    function drawStrand(sign,col,alpha){
+      ctx.strokeStyle=col;ctx.lineWidth=3;ctx.globalAlpha=alpha;
+      ctx.beginPath();
+      for(var s=0;s<=1.01;s+=0.015){
+        var px=ox+s*aw;
+        var py=cy+tilt*(s-0.5)+Math.sin(s*freq+phase)*amp*sign;
+        if(s===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    }
+    drawStrand(-1,p.accent,p.night?0.78:0.72);
+    drawStrand(1,p.hi,0.92);
+    for(var j=0;j<=rungs;j++){
+      var uj=j/rungs;
+      var xj=ox+uj*aw;
+      var aj=uj*freq+phase;
+      var ya=cy+tilt*(uj-0.5)+Math.sin(aj)*amp;
+      var yb=cy+tilt*(uj-0.5)-Math.sin(aj)*amp;
+      var front=Math.cos(aj)>=0;
+      ctx.globalAlpha=1;
+      ctx.fillStyle=p.night?"#1C2421":"#FFFDF7";
+      ctx.strokeStyle=p.hi;ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(xj,ya,front?4.6:3.4,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.strokeStyle=p.accent;
+      ctx.beginPath();ctx.arc(xj,yb,front?3.4:4.6,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+
   function frame(dt){
     var st=getState();
     var dim=resize();
@@ -197,6 +267,7 @@ function createLivingMathCanvas(canvas, getState){
     if(m==="linalg") drawLinalg(dim.w,dim.h,p,t);
     else if(m==="prob") drawProb(dim.w,dim.h,p,t);
     else if(m==="algo") drawAlgo(dim.w,dim.h,p,t);
+    else if(m==="bio") drawBio(dim.w,dim.h,p,t);
     else drawCalculus(dim.w,dim.h,p,t);
   }
 

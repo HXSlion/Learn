@@ -103,6 +103,8 @@ const EXAM_ARENA_CSS = `
 }
 .wall-fx .katex-display{margin:0;padding:1px 0;font-size:.96em}
 .wall-fx .ea-code-pre{text-align:left}
+.ea-bio-fx{text-align:left;font:700 13.5px/1.7 var(--sans);color:var(--ink)}
+.ea-bio-stem{text-align:left;max-width:620px;width:100%;font:700 15px/1.75 var(--sans);color:var(--ink);background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);border-radius:12px;padding:14px 16px}
 .wall-pit{font-size:13px;line-height:1.65;color:var(--xa-mark);background:var(--primary-bg);border-radius:8px;padding:7px 9px}
 .xa-night .wall-pit{background:rgba(246,193,119,.1);color:#F6C177}
 .wall-sig{font-size:13px;line-height:1.65;color:var(--ink2)}
@@ -341,7 +343,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
           <h3>${hrich(w.name)}</h3>
           ${w.href ? `<a class="wall-sec" href="${esc(w.href)}">§${esc(w.sec)} →</a>` : `<span class="wall-sec">§${esc(w.sec)}</span>`}
         </div>
-        <div class="wall-fx" data-part="formula">${w.code ? `<pre class="ea-code-pre"><code>${renderCodeLines(w.code, w.lang || "java")}</code></pre>` : K(w.fx || "", true)}</div>
+        <div class="wall-fx" data-part="formula">${w.code ? `<pre class="ea-code-pre"><code>${renderCodeLines(w.code, w.lang || "java")}</code></pre>` : (w.summary ? `<div class="ea-bio-fx">${rich(w.summary)}</div>` : K(w.fx || "", true))}</div>
         <div class="wall-pit" data-part="pit"><b>易错坑：</b>${rich(w.pit || "")}</div>
         <div class="wall-sig" data-part="sig"><b>识别信号：</b>${rich(w.sig || "")}</div>
       </article>`
@@ -352,7 +354,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   for (const [bk, list] of Object.entries(examData.busters || {})) {
     bustersCompiled[bk] = list.map((it) => ({
       title: rich(it.title || ""),
-      fx: it.code ? `<pre class="ea-code-pre"><code>${renderCodeLines(it.code, it.lang || "java")}</code></pre>` : K(it.fx || "", true),
+      fx: it.code ? `<pre class="ea-code-pre"><code>${renderCodeLines(it.code, it.lang || "java")}</code></pre>` : (it.summary ? `<div class="ea-bio-fx">${rich(it.summary)}</div>` : K(it.fx || "", true)),
       desc: rich(it.desc || ""),
       diff: rich(it.diff || ""),
     }));
@@ -380,7 +382,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     promptHtml: q.prompt ? rich(q.prompt) : "",
     html: q.code
       ? `<pre class="ea-code-pre" style="max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0"><code>${renderCodeLines(q.code, q.lang || "java")}</code></pre>`
-      : K(q.tex || "", true),
+      : (q.stem ? `<div class="ea-bio-stem">${rich(q.stem)}</div>` : K(q.tex || "", true)),
     optsHtml: (q.opts || []).map((o) => rich(o)),
     ansHtml: rich((q.opts || [])[q.ansIdx] || ""),
     expHtml: rich(q.exp || ""),
@@ -401,15 +403,21 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     lang: g.lang || "java",
     hint1: g.hint1 || "",
     hint2: g.hint2 || "",
+    rubric: Array.isArray(g.rubric) ? g.rubric : [],
     ans: g.ans || "",
     pit: g.pit || "",
   }));
-  const lvlLabel = { L1: "L1 基础套路", L2: "L2 综合变形", L3: "L3 综合拔高" };
-  const h1Label = hasCoding ? "定位考点" : "模型判型";
-  const h2Label = hasCoding ? "追踪与拆解起手" : "列式起手";
+  const isBioCourse = course.archetype === "bio";
+  const lvlLabel = isBioCourse
+    ? { L1: "L1 概念机制 MCQ", L2: "L2 英文简答 SAQ", L3: "L3 实验分析与排错" }
+    : { L1: "L1 基础套路", L2: "L2 综合变形", L3: "L3 综合拔高" };
+  const h1Label = hasCoding ? "定位考点" : (isBioCourse ? "锁定机制/术语" : "模型判型");
+  const h2Label = hasCoding ? "追踪与拆解起手" : (isBioCourse ? "因果链与踩分结构" : "列式起手");
   const grdPh = hasCoding
     ? "先写代码追踪步骤、输出预测或设计要点（自动本地暂存），卡壳再逐阶点提示…"
-    : "先写模型判型与列式起手（自动本地暂存），卡壳再逐阶点提示…";
+    : (isBioCourse
+      ? "先独立写英文关键词、因果推理或实验排查思路（自动本地暂存），卡壳再逐阶点提示…"
+      : "先写模型判型与列式起手（自动本地暂存），卡壳再逐阶点提示…");
   const gradedHtml = gradedMeta
     .map(
       (g, idx) => `<article class="grd-card" data-gcard="${esc(g.id)}" data-glevel="${esc(g.level)}">
@@ -449,7 +457,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
             ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h2"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 2 · ${h2Label}：</b>${rich(g.hint2)}</div></div></div>`
             : ""
         }
-        <div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:sol"><div class="smooth-fold-in"><div class="grd-fold-box is-sol"><div class="grd-fold-lbl">完整分步解析</div><div class="grd-sol-body">${paras(rich(g.ans))}</div>${g.pit ? `<div style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--lab-border-soft);color:var(--xa-mark)"><b>防坑叮嘱：</b>${rich(g.pit)}</div>` : ""}</div></div></div>
+        <div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:sol"><div class="smooth-fold-in"><div class="grd-fold-box is-sol"><div class="grd-fold-lbl">完整分步解析</div>${g.rubric.length ? `<div class="code-rubric" style="margin:6px 0 10px">${g.rubric.map((r) => `<span class="code-rchip">得分点：${esc(r)}</span>`).join("")}</div>` : ""}<div class="grd-sol-body">${paras(rich(g.ans))}</div>${g.pit ? `<div style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--lab-border-soft);color:var(--xa-mark)"><b>防坑叮嘱：</b>${rich(g.pit)}</div>` : ""}</div></div></div>
       </article>`
     )
     .join("");
@@ -583,7 +591,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
         return '<article class="buster-col"><h4>'+it.title+'</h4><div class="buster-fx">'+it.fx+'</div><p>'+it.desc+'</p><div class="buster-diff">'+it.diff+'</div></article>';
       }).join("");
     };
-    if(anim && window.__labSwap) window.__labSwap(bGrid,fill);
+    if(anim && window.__labSwap) window.__labSwap(bGrid,fill,{height:true});
     else fill();
   }
   document.getElementById("buster-seg").addEventListener("click",function(e){
@@ -613,7 +621,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
       if(!item) return;
       if(item.next){
         var dtBox=document.getElementById("dt-q").parentElement;
-        if(window.__labSwap) window.__labSwap(dtBox,function(){showDt(item.next);});
+        if(window.__labSwap) window.__labSwap(dtBox,function(){showDt(item.next);},{height:true});
         else showDt(item.next);
       }else if(item.res){
         var r=item.res;
@@ -624,7 +632,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
             '<h3 style="margin:0;font:800 18px var(--round);color:var(--ink)">'+r.title+'</h3>'+
             '<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)"><b>考场叮嘱：</b>'+r.tip+'</p>';
         };
-        if(window.__labSwap) window.__labSwap(resEl,fillRes);
+        if(window.__labSwap) window.__labSwap(resEl,fillRes,{height:true});
         else fillRes();
         if(window.__labBurst && (rect.width||rect.height)){
           window.__labBurst(rect.left+rect.width/2, rect.top+rect.height/2, 6);

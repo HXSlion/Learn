@@ -242,7 +242,7 @@ for (const tok of ["__labLockScroll", "__labOpenDialog", "__labCloseDialog", "la
 }
 const earSrc = fs.readFileSync(path.join(ROOT, "src/plugins/edge-ear.mjs"), "utf8");
 const setSrc = fs.readFileSync(path.join(ROOT, "src/pages/settings-page.mjs"), "utf8");
-assert(earSrc.includes('class="ear-popover"') && !earSrc.includes("ear-drawer-fold") && earSrc.includes("smooth-fold is-pop m-composer-fold"), "edge-ear.mjs 工具栏必须使用零推挤锚定 .ear-popover，页边批注输入框使用 .smooth-fold.is-pop");
+assert(earSrc.includes('class="ear-popover"') && !earSrc.includes("ear-drawer-fold") && earSrc.includes("smooth-fold m-dock-fold") && earSrc.includes("smooth-fold m-composer-fold") && earSrc.includes("--ear-safe-r"), "edge-ear.mjs 工具栏必须使用零推挤锚定 .ear-popover、统一 --ear-safe-r 安全区与底部 .smooth-fold 贴边便签脚条");
 assert(setSrc.includes('class="smooth-fold is-pop" id="ms-fold"'), "settings-page.mjs 动效预览工具栏必须与主站一致使用 .smooth-fold.is-pop");
 assert(mvSrc.includes("smooth-fold is-pop fc-ans-fold"), "multiview-print.mjs 闪卡答案区必须使用 .smooth-fold.is-pop");
 assert(!scratchSrc.includes("is-pop scratch-fold"), "scratchpad.mjs 高画板不得启用 is-pop，防止展开瞬时压住下方正文");
@@ -251,6 +251,10 @@ const homeSrc = fs.readFileSync(path.join(ROOT, "src/pages/home-page.mjs"), "utf
 assert(homeSrc.includes("__labOpenDialog") && homeSrc.includes("__labCloseDialog"), "home-page.mjs 弹层必须走 __labOpenDialog / __labCloseDialog");
 const askSrc = fs.readFileSync(path.join(ROOT, "src/plugins/ai-companion.mjs"), "utf8");
 assert(askSrc.includes("__labLockScroll"), "ai-companion.mjs 抽屉必须接入 __labLockScroll 防背景滚动穿透");
+const pzSrc = fs.readFileSync(path.join(ROOT, "src/core/pan-zoom.mjs"), "utf8");
+for (const tok of ["__labPanZoom", "suppressUntil", "is-interacting", "touch-action:none", "destroy:"]) {
+  assert(pzSrc.includes(tok), `pan-zoom.mjs 缺少统一 2D 相机核心护栏: ${tok}`);
+}
 
 /* ── 2. Spec 2: 昼夜切换 View Transition 并发竞态状态机 ── */
 runModelCheck({

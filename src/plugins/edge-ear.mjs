@@ -1,53 +1,67 @@
 /* ============================================================
-   Learn Plugin · 显性折页纸耳工具栏 + @container 自适应页边批注（L1/L2）
-   - 取代旧版隐藏滑轨 reveal.css / reveal.js，彻底消除桌面/手机误触与探出溢出
-   - 100% 兼容主站 learn.copyCfg 复制模板（带 file:// 剪贴板兜底弹窗）
-   - 页边批注按「课程/节/块」持久化至 localStorage（learn.notes.v1）
+   Learn Plugin · 显性折页纸耳工具栏 + 零挤压贴边便签脚条（L1/L2）
+   - 统一右上安全区契约（--ear-safe-r），全站卡片头自动避让「⋯」，桌面/平板/手机 0 重叠
+   - 「★ 疑难标记」零流占骑边/眉标位浮出，标星与取消 0px 纵向重排
+   - 彻底废除挤压主卡的侧边双列：批注改用卡片底部贴边便签脚条（平滑折展 + 可折叠 + 原位编辑 + Ctrl+Enter 快捷保存）
+   - 100% 兼容主站 learn.copyCfg 复制模板（带 file:// 剪贴板兜底弹窗）与 learn.notes.v1 持久化
    ============================================================ */
 
 import { IC } from "../core/icons.mjs";
 
 export const EDGE_EAR_CSS = `
 .edge-unit{
-  container-type:inline-size;
-  container-name:lesson-card;
   margin-bottom:24px;
 }
 .edge-unit.has-pop-open{position:relative;z-index:45}
 .edge-grid{
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  gap:14px;
-  align-items:start;
-}
-.edge-unit.has-margin .edge-grid{
-  gap:16px;
-}
-@container lesson-card (min-width:780px){
-  .edge-unit.has-margin .edge-grid{
-    grid-template-columns:minmax(0,1fr) 232px;
-    gap:22px;
-  }
+  display:flex;
+  flex-direction:column;
+  gap:0;
 }
 
 .ear-host{
   position:relative;
   margin-bottom:0!important;
-  transition:border-color var(--dur-mid,280ms),box-shadow var(--dur-mid,280ms);
+  transition:border-color var(--dur-mid,240ms),box-shadow var(--dur-mid,240ms);
 }
 .ear-host.is-starred{border-color:var(--primary)!important}
 
+/* 全站卡片顶栏统一右上安全区契约：废除插件手写白名单，桌面/平板/手机自动避让「⋯」 */
+.ear-host.is-quiet-host{--ear-safe-r:38px}
+.ear-host.is-quiet-host > :is([data-card-head],.dg-head,.bv-head,.fig-head,.scaf-head,.drill-head,.bo-head,.tr-head,.on-w-head,.cl-hd-top,.lc-head,.on-sec-top,.lbl,h2,h3){
+  padding-right:var(--ear-safe-r);
+}
+
+/* ★ 疑难标记：零文档流占位，点击标星 0px 纵向重排（有框卡骑顶边；无框节靠「⋯」左侧同行） */
 .ear-star-pill{
   position:absolute;left:22px;top:-13px;z-index:4;
   padding:2px 10px;border:2px solid var(--line);border-radius:999px;
   background:var(--primary);color:var(--on-primary,#fff);font:800 11.5px/1.3 var(--sans);
   box-shadow:2px 2px 0 var(--line);
-  opacity:0;transform:scale(.6) translateY(6px);pointer-events:none;
+  opacity:0;transform:scale(.68) translateY(5px);pointer-events:none;
   transition:opacity 180ms var(--ease-out),transform var(--dur-spring) var(--ease-bounce);
 }
-.ear-host.is-starred .ear-star-pill{opacity:1;transform:scale(1) translateY(0)}
+.ear-host.is-starred > .ear-star-pill{opacity:1;transform:scale(1) translateY(0)}
+.ear-host.is-quiet-host > .ear-star-pill{
+  left:18px;top:-11px;padding:2px 9px;font-size:11px;
+  border:0;
+  box-shadow:0 2px 7px color-mix(in srgb,var(--primary) 30%,transparent);
+}
+html[data-style="brutalist"] .ear-host.is-quiet-host > .ear-star-pill{
+  border:2px solid var(--line);
+  box-shadow:2px 2px 0 var(--line);
+}
+.on-sec.ear-host.is-quiet-host > .ear-star-pill,
+.on-premise-wrap.ear-host.is-quiet-host > .ear-star-pill{
+  left:auto;right:36px;top:2px;
+  transform:scale(.76) translateX(6px);
+}
+.on-sec.ear-host.is-quiet-host.is-starred > .ear-star-pill,
+.on-premise-wrap.ear-host.is-quiet-host.is-starred > .ear-star-pill{
+  opacity:1;transform:scale(1) translateX(0);
+}
 
-/* 显性折页纸耳：右缘探出 12px，手机端收至 10px（远小于左右留白，0 横向溢出） */
+/* 显性折页纸耳（经典模式）：右缘探出 12px，手机端收至 10px */
 .ear-trigger{
   position:absolute;right:-12px;top:22px;z-index:4;
   width:26px;height:60px;padding:0;
@@ -64,7 +78,7 @@ export const EDGE_EAR_CSS = `
   background:var(--primary);border-color:var(--line);color:var(--on-primary,#fff);transform:translateX(2px) scaleY(1.03);
 }
 
-/* 开放叙事专用：极轻「⋯」圆点触发器（平时隐身低打扰，悬停/点击顺滑展开，绝不外挂凸耳） */
+/* 开放叙事专用：极轻「⋯」圆点触发器（平时隐身低打扰，悬停/点击顺滑展开） */
 .ear-trigger.is-quiet-dot{
   right:12px;top:12px;width:28px;height:28px;border-radius:999px;
   flex-direction:row;gap:0;box-shadow:none;
@@ -102,13 +116,8 @@ export const EDGE_EAR_CSS = `
 .tip .ear-trigger.is-quiet-dot:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff}
 .card.recap .ear-trigger.is-quiet-dot[aria-expanded="true"],
 .tip .ear-trigger.is-quiet-dot[aria-expanded="true"]{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.6);color:#fff}
-.ear-host.is-quiet-host > .ear-star-pill{
-  position:static;display:none;margin-bottom:8px;width:fit-content;
-  box-shadow:none;border-width:1.5px;font-size:11px;padding:2px 9px;opacity:1;transform:none;
-}
-.ear-host.is-quiet-host.is-starred > .ear-star-pill{display:inline-flex;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 
-/* ── Apple / Craft 风格锚定轻浮菜单（Anchored Popover：0px 零推挤正文，原点从右上角触发器轻缩放浮出） ── */
+/* ── Apple / Craft 风格锚定轻浮菜单（Anchored Popover：0px 零推挤正文） ── */
 .ear-popover{
   position:absolute;top:44px;right:12px;z-index:42;
   min-width:162px;max-width:calc(100vw - 32px);
@@ -137,7 +146,6 @@ export const EDGE_EAR_CSS = `
              transform var(--dur-swap,200ms) var(--ease-apple),
              visibility 0ms linear 0ms;
 }
-/* 不同宿主的精准锚点：紧贴右上角触发按钮下方 6px，永不遮挡按钮本身 */
 .on-sec.ear-host > .ear-popover{top:34px;right:0}
 .on-premise-wrap.ear-host > .ear-popover{top:32px;right:2px}
 .ear-host:not(.is-quiet-host) > .ear-popover{top:18px;right:18px}
@@ -152,73 +160,156 @@ export const EDGE_EAR_CSS = `
              color var(--dur-micro,140ms) var(--ease-out),
              transform var(--dur-micro,140ms) var(--ease-apple);
 }
-.ear-popover .ear-act:hover{
-  background:var(--lab-surface-2);color:var(--ink);
-}
-.ear-popover .ear-act:active{
-  transform:scale(.98);
-}
+.ear-popover .ear-act:hover{background:var(--lab-surface-2);color:var(--ink)}
+.ear-popover .ear-act:active{transform:scale(.98)}
 .ear-popover .ear-act .ear-act-ico{
   width:16px;display:inline-flex;align-items:center;justify-content:center;
   flex:0 0 16px;color:var(--ink2);transition:color var(--dur-micro,140ms),transform var(--dur-fast,160ms) var(--ease-apple);
 }
 .ear-popover .ear-act:hover .ear-act-ico{color:var(--accent)}
-.ear-popover .ear-act.is-on{
-  background:var(--primary-bg);color:var(--primary-ink);font-weight:800;
-}
+.ear-popover .ear-act.is-on{background:var(--primary-bg);color:var(--primary-ink);font-weight:800}
 .ear-popover .ear-act.is-on .ear-act-ico{color:var(--primary);transform:scale(1.12)}
 .ear-popover .ear-act.is-on .ear-act-ico svg polygon{fill:currentColor}
-.ear-popover .ear-act.is-copied{
-  background:var(--accent-soft);color:var(--accent-deep);font-weight:800;
-}
-.xa-night .ear-popover .ear-act.is-copied{
-  background:var(--night-pill-bg,var(--accent-deep));color:var(--on-accent);
-}
+.ear-popover .ear-act.is-copied{background:var(--accent-soft);color:var(--accent-deep);font-weight:800}
+.xa-night .ear-popover .ear-act.is-copied{background:var(--night-pill-bg,var(--accent-deep));color:var(--on-accent)}
 .ear-popover .ear-act.is-copied .ear-act-ico{color:var(--accent);transform:scale(1.12)}
 .xa-night .ear-popover .ear-act.is-copied .ear-act-ico{color:var(--on-accent)}
 .ear-popover-sep{height:1px;margin:2px 6px;background:var(--lab-border-soft);opacity:.7}
 
-/* 页边批注栏：无批注且未打开输入框时完全折叠不占宽度 */
-.margin-col{display:none;flex-direction:column;gap:10px}
-.edge-unit.has-margin .margin-col{display:flex}
+/* ── 零挤压贴边便签脚条（永远保持主卡 100% 栏宽，记时卡底平滑展开，记完柔和可见可折叠可原位编辑） ── */
+.m-dock-fold{margin-top:0}
+.m-dock-fold.is-open{margin-top:9px}
+.m-dock{
+  border-radius:14px;
+  border:1.5px solid color-mix(in srgb,var(--xa-mark) 28%,var(--lab-border-soft));
+  background:color-mix(in srgb,var(--xa-mark) 5.5%,var(--lab-surface));
+  padding:10px 14px;
+  display:flex;flex-direction:column;gap:0;
+  transition:border-color var(--dur-fast),box-shadow var(--dur-fast),background-color var(--dur-fast);
+}
+.m-dock:not(.has-notes):focus-within,
+.m-dock:has(.m-composer:focus-within){
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 13%,transparent);
+}
+.xa-night .m-dock{
+  border-color:color-mix(in srgb,var(--xa-mark) 34%,var(--lab-border-soft));
+  background:color-mix(in srgb,var(--xa-mark) 8%,var(--lab-surface));
+}
+.xa-night .m-dock:not(.has-notes):focus-within,
+.xa-night .m-dock:has(.m-composer:focus-within){
+  border-color:var(--accent);
+}
+html[data-style="brutalist"] .m-dock{
+  border:2px solid var(--line);border-top:3px solid var(--xa-mark);
+  box-shadow:2.5px 2.5px 0 var(--line);background:var(--lab-surface);
+}
+html[data-style="brutalist"] .m-dock:not(.has-notes):focus-within,
+html[data-style="brutalist"] .m-dock:has(.m-composer:focus-within){
+  border-color:var(--accent);box-shadow:2.5px 2.5px 0 var(--accent);
+}
+.m-dock-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.m-dock-bar.is-empty{display:none}
+.m-dock-toggle{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 6px 3px 2px;
+  border:0;border-radius:8px;background:transparent;cursor:pointer;
+  color:var(--xa-mark);font:800 12px/1.3 var(--sans);letter-spacing:.03em;
+  transition:background-color var(--dur-fast),color var(--dur-fast);
+}
+.m-dock-toggle:hover{background:color-mix(in srgb,var(--xa-mark) 11%,transparent)}
+.m-dock-chev{
+  display:inline-block;font-size:11px;opacity:.75;
+  transition:transform var(--dur-fold,240ms) var(--ease-fold);
+}
+.m-dock-toggle[aria-expanded="false"] .m-dock-chev{transform:rotate(-90deg)}
+.m-dock-add{
+  border:1px solid color-mix(in srgb,var(--xa-mark) 32%,var(--lab-border-soft));
+  border-radius:999px;background:var(--lab-surface);color:var(--ink2);
+  font:700 11.5px/1.2 var(--sans);padding:3px 9px;cursor:pointer;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.m-dock-add:hover{border-color:var(--xa-mark);color:var(--xa-mark);background:var(--lab-surface)}
+
+.m-list-fold{margin-top:0}
+.m-list-fold.is-open{margin-top:6px}
+.m-note-list{display:flex;flex-direction:column;gap:6px}
 
 .m-note{
-  position:relative;background:var(--lab-surface);
-  border:1.5px solid var(--lab-border-soft);border-top:3px solid var(--xa-mark);
-  border-radius:12px;padding:11px 13px;font-size:13.5px;line-height:1.72;color:var(--ink2);
-  opacity:1;transform:translateY(0) rotate(0deg) scale(1);
-  transition:opacity 220ms var(--ease-out),transform var(--dur-spring) var(--ease-spring),border-color var(--dur-fast);
+  position:relative;
+  background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);
+  border-left:3px solid var(--xa-mark);
+  border-radius:10px;padding:8px 11px;
+  font-size:13.5px;line-height:1.72;color:var(--ink);
+  opacity:1;transform:translateY(0) scale(1);
+  transition:opacity 200ms var(--ease-out),transform var(--dur-spring) var(--ease-spring),border-color var(--dur-fast);
 }
 @starting-style{
-  .m-note{opacity:0;transform:translateY(-10px) rotate(-2deg) scale(.95)}
+  .m-note{opacity:0;transform:translateY(-6px) scale(.98)}
 }
-.m-note.is-leaving{
-  opacity:0;transform:translateX(16px) scale(.92);pointer-events:none;
+.m-note.is-leaving{opacity:0;transform:translateX(14px) scale(.95);pointer-events:none}
+.m-note-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.m-note p{
+  margin:0;flex:1 1 auto;min-width:0;color:var(--ink);
+  white-space:pre-wrap;word-break:break-word;cursor:text;
 }
-.m-note-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-.m-note-hd b{font:800 11.5px var(--sans);letter-spacing:.08em;color:var(--xa-mark)}
-.m-del{
-  border:0;background:transparent;color:var(--ink2);cursor:pointer;font:800 14px var(--sans);
-  padding:2px 6px;border-radius:6px;transition:background var(--dur-fast),color var(--dur-fast);
+.m-note-acts{
+  display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;
+  opacity:.55;transition:opacity var(--dur-fast);
 }
-.m-del:hover{color:var(--xa-mark);background:var(--primary-bg)}
-.m-note p{margin:0;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.m-note:hover .m-note-acts,
+.m-note:focus-within .m-note-acts{opacity:1}
+.m-act-btn{
+  border:0;background:transparent;color:var(--ink2);cursor:pointer;
+  font:700 11.5px/1.2 var(--sans);padding:3px 6px;border-radius:6px;
+  transition:background-color var(--dur-fast),color var(--dur-fast);
+}
+.m-act-btn:hover{background:var(--lab-surface-2);color:var(--ink)}
+.m-act-btn.is-del:hover{color:var(--xa-mark);background:var(--primary-bg)}
 
-.m-composer-fold{margin:0}
+.m-note:focus-within{
+  border-color:var(--accent);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 14%,transparent);
+}
+.m-edit-form{display:flex;flex-direction:column;gap:6px}
+.m-edit-form textarea{
+  width:100%;min-height:48px;resize:vertical;padding:0;
+  border:0;border-radius:0;
+  background:transparent;color:var(--ink);font:13.5px/1.68 var(--sans);
+}
+.m-edit-form textarea:focus{outline:none}
+.m-edit-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding-top:6px;border-top:1px solid color-mix(in srgb,var(--lab-border-soft) 65%,transparent);
+}
+
+.m-composer-fold{margin-top:0}
+.m-dock.has-notes .m-composer-fold.is-open{margin-top:8px}
 .m-composer{
-  display:flex;flex-direction:column;gap:8px;margin:0 3px 3px 0;
-  background:var(--lab-surface);border:2px solid var(--line);border-radius:12px;
-  padding:11px;box-shadow:3px 3px 0 var(--line);
+  display:flex;flex-direction:column;gap:8px;
+  background:transparent;border:0;border-radius:0;padding:0;
+}
+.m-dock.has-notes .m-composer{
+  padding-top:9px;
+  border-top:1px dashed color-mix(in srgb,var(--xa-mark) 26%,var(--lab-border-soft));
 }
 .m-composer textarea{
-  width:100%;min-height:66px;resize:vertical;padding:8px 10px;
-  border:1.5px solid var(--lab-border-soft);border-radius:8px;
-  background:var(--lab-surface-2);color:var(--ink);font:13.5px/1.6 var(--sans);
+  width:100%;min-height:58px;resize:vertical;padding:2px 0 4px;
+  border:0;border-radius:0;
+  background:transparent;color:var(--ink);font:13.5px/1.68 var(--sans);
 }
-.m-composer textarea:focus{outline:none;border-color:var(--accent)}
-.m-composer-foot{display:flex;justify-content:flex-end;gap:8px}
+.m-composer textarea::placeholder{color:var(--ink2);opacity:.66}
+.m-composer textarea:focus{outline:none}
+.m-composer-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding-top:6px;border-top:1px solid color-mix(in srgb,var(--lab-border-soft) 55%,transparent);
+}
+.m-composer-hint{font:600 11.5px/1.2 var(--sans);color:var(--ink2);opacity:.78}
+.m-composer-btns{display:flex;justify-content:flex-end;gap:8px}
 
-/* 剪贴板降级弹窗（离线 file:// 兜底，带遮罩锁屏与轻浮入场） */
+/* 剪贴板降级弹窗（离线 file:// 兜底） */
 .copybox-bd{
   position:fixed;inset:0;z-index:209;background:rgba(18,16,26,.46);
   -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
@@ -240,11 +331,26 @@ export const EDGE_EAR_CSS = `
 
 @media (max-width:860px){
   .ear-trigger:not(.is-quiet-dot){right:-10px;width:22px;height:52px;font-size:10.5px;box-shadow:2px 2px 0 var(--line)}
-  .ear-trigger.is-quiet-dot{opacity:.62}
+  .ear-trigger.is-quiet-dot{opacity:.66}
+  .m-note-acts{opacity:1}
+}
+@media (max-width:680px){
+  .ear-host.is-quiet-host{--ear-safe-r:34px}
+  .ear-trigger.is-quiet-dot{right:10px;top:10px;width:26px;height:26px;font-size:14px}
+  .ear-popover{top:40px;right:10px}
+  .ear-host.is-quiet-host:not(.on-sec):not(.on-premise-wrap) > .ear-star-pill{left:14px;top:-9px;font-size:10.5px;padding:1.5px 8px}
+  .on-sec.ear-host.is-quiet-host > .ear-star-pill,
+  .on-premise-wrap.ear-host.is-quiet-host > .ear-star-pill{right:34px;top:1px;font-size:10px;padding:1.5px 7px}
+  .m-composer-hint{display:none}
+}
+@media print{
+  .ear-host.is-quiet-host{--ear-safe-r:0px!important}
+  .ear-trigger,.ear-popover,.m-dock-add,.m-dock-chev,.m-composer-fold,.m-note-acts{display:none!important}
+  .m-dock{margin-top:8px;break-inside:avoid}
 }
 `;
 
-/** 将任意卡片 HTML 包裹为带显性折页纸耳（或开放叙事极轻圆点触发器）与自适应页边批注的单元 */
+/** 将任意卡片 HTML 包裹为带显性折页纸耳（或开放叙事极轻圆点触发器）与零挤压贴边便签脚条的单元 */
 export function wrapWithEdgeEar(cardHtml, idx, stageAttr = "", opts = {}) {
   const quiet = !!(opts && opts.quiet);
   const triggerHtml = quiet
@@ -257,13 +363,12 @@ export function wrapWithEdgeEar(cardHtml, idx, stageAttr = "", opts = {}) {
       ${triggerHtml}
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico">${IC("clipboard")}</span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico">${IC("pen")}</span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico">${IC("pen")}</span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico">${IC("star")}</span><span class="ear-act-lbl">标为疑难</span></button>
       </div>`;
 
   const hostCls = quiet ? "ear-host is-quiet-host" : "ear-host";
-  // 把 .ear-host 类和触发器注入最外层区块起始标签内（允许前置空白/换行）
   const patched = cardHtml.replace(
     /^\s*<(section|div)\s+class="([^"]*)"([^>]*)>/,
     `<$1 class="$2 ${hostCls}"$3>${toolbar}`
@@ -272,20 +377,39 @@ export function wrapWithEdgeEar(cardHtml, idx, stageAttr = "", opts = {}) {
   return `<div class="edge-unit" data-idx="${idx}"${stageAttr}>
   <div class="edge-grid">
     ${patched}
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>`;
 }
@@ -384,17 +508,28 @@ export const EDGE_EAR_JS = `
     if(e.key==="Escape" && activePopover){
       var refEar=activePopover.ear;
       closeActivePopover();
-      try{refEar.focus();}catch(err){}
+      try{refEar.focus({preventScroll:true});}catch(err){}
     }
   });
+
+  function escHtml(s){
+    return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
 
   document.querySelectorAll(".edge-unit").forEach(function(unit){
     var idx=unit.getAttribute("data-idx");
     var card=unit.querySelector(".ear-host");
     var ear=unit.querySelector(".ear-trigger");
     var popover=unit.querySelector(".ear-popover");
+    var dockFold=unit.querySelector("[data-m-dock-fold]");
+    var dock=unit.querySelector("[data-m-dock]");
+    var dockBar=unit.querySelector("[data-m-dock-bar]");
+    var countEl=unit.querySelector("[data-m-count]");
+    var toggleBtn=unit.querySelector("[data-m-toggle]");
+    var addBtn=unit.querySelector("[data-m-add]");
+    var listFold=unit.querySelector("[data-m-list-fold]");
     var listEl=unit.querySelector(".m-note-list");
-    var compFold=unit.querySelector(".m-composer-fold");
+    var compFold=unit.querySelector("[data-m-comp-fold]");
     var form=unit.querySelector(".m-composer");
     var ta=form && form.querySelector("textarea");
     var starBtn=unit.querySelector('[data-ear-act="star"]');
@@ -404,19 +539,75 @@ export const EDGE_EAR_JS = `
       if(!lessonStore[idx]) lessonStore[idx]={starred:false,notes:[]};
       return lessonStore[idx];
     }
-    function syncMarginVisibility(){
+    function syncDockState(){
       var rec=lessonStore[idx];
-      var hasNotes=rec && Array.isArray(rec.notes) && rec.notes.length>0;
-      var openComp=compFold && compFold.classList.contains("is-open");
+      var count=(rec && Array.isArray(rec.notes))?rec.notes.length:0;
+      var hasNotes=count>0;
+      var openComp=!!(compFold && compFold.classList.contains("is-open"));
+      var collapsed=!!(rec && rec.collapsed);
       unit.classList.toggle("has-margin",!!(hasNotes || openComp));
+      if(dockFold) dockFold.classList.toggle("is-open",!!(hasNotes || openComp));
+      if(dock) dock.classList.toggle("has-notes",hasNotes);
+      if(dockBar) dockBar.classList.toggle("is-empty",!hasNotes);
+      if(countEl) countEl.textContent=count>1?("我的批注 · "+count+" 条"):"我的批注";
+      if(toggleBtn) toggleBtn.setAttribute("aria-expanded",collapsed?"false":"true");
+      if(listFold) listFold.classList.toggle("is-open",hasNotes && !collapsed);
       if(ear) ear.classList.toggle("has-state",!!((rec && rec.starred) || hasNotes));
+    }
+    function startInlineEdit(noteEl, ni){
+      var rec=getRec();
+      var orig=rec.notes[ni]||"";
+      var editForm=document.createElement("form");
+      editForm.className="m-edit-form";
+      editForm.innerHTML=
+        '<textarea></textarea>'+
+        '<div class="m-edit-foot">'+
+          '<span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>'+
+          '<div class="m-composer-btns">'+
+            '<button type="button" class="lab-btn is-ghost m-edit-cancel" style="padding:4px 9px;font-size:12px">取消</button>'+
+            '<button type="submit" class="lab-btn is-accent" style="padding:4px 11px;font-size:12px">保存修改</button>'+
+          '</div>'+
+        '</div>';
+      var eta=editForm.querySelector("textarea");
+      eta.value=orig;
+      var applyEdit=function(){
+        var next=eta.value.trim();
+        if(!next){renderUnit();return;}
+        rec.notes[ni]=next;
+        saveAllNotes(allStore);
+        renderUnit();
+        if(window.__learnToast) window.__learnToast("批注已更新");
+      };
+      editForm.addEventListener("submit",function(e){e.preventDefault();applyEdit();});
+      editForm.querySelector(".m-edit-cancel").addEventListener("click",function(){renderUnit();});
+      eta.addEventListener("keydown",function(e){
+        if((e.ctrlKey || e.metaKey) && e.key==="Enter"){e.preventDefault();applyEdit();}
+        else if(e.key==="Escape"){e.preventDefault();renderUnit();}
+      });
+      if(window.__labSwap){
+        window.__labSwap(noteEl,function(){noteEl.innerHTML="";noteEl.appendChild(editForm);},{height:true,dy:0});
+      }else{
+        noteEl.innerHTML="";noteEl.appendChild(editForm);
+      }
+      if(window.__labFocusSmooth){
+        window.__labFocusSmooth(eta, {container:noteEl, caretEnd:true, duration:360});
+      }else{
+        try{eta.focus({preventScroll:true});}catch(err){}
+        try{eta.setSelectionRange(eta.value.length,eta.value.length);}catch(err){}
+      }
     }
     function createNoteNode(txt, ni){
       var div=document.createElement("div");
       div.className="m-note";
       div.setAttribute("data-note-idx",ni);
-      var safe=txt.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-      div.innerHTML='<div class="m-note-hd"><b>✎ 我的批注</b><button type="button" class="m-del" data-del="'+ni+'" aria-label="删除批注">×</button></div><p>'+safe+'</p>';
+      div.innerHTML=
+        '<div class="m-note-row">'+
+          '<p title="双击可快速编辑">'+escHtml(txt)+'</p>'+
+          '<div class="m-note-acts">'+
+            '<button type="button" class="m-act-btn" data-edit="'+ni+'" aria-label="编辑批注">编辑</button>'+
+            '<button type="button" class="m-act-btn is-del" data-del="'+ni+'" aria-label="删除批注">×</button>'+
+          '</div>'+
+        '</div>';
       return div;
     }
     function renderUnit(){
@@ -431,7 +622,24 @@ export const EDGE_EAR_JS = `
         listEl.innerHTML="";
         (rec.notes||[]).forEach(function(t,i){listEl.appendChild(createNoteNode(t,i));});
       }
-      syncMarginVisibility();
+      syncDockState();
+    }
+    function openComposer(){
+      var rec=getRec();
+      if(rec.collapsed){rec.collapsed=false;saveAllNotes(allStore);}
+      if(compFold) compFold.classList.add("is-open");
+      syncDockState();
+      if(ta){
+        if(window.__labFocusSmooth){
+          window.__labFocusSmooth(ta, {container:dockFold||dock, duration:420, extraBottom:16});
+        }else{
+          try{ta.focus({preventScroll:true});}catch(err){}
+        }
+      }
+    }
+    function closeComposer(){
+      if(compFold) compFold.classList.remove("is-open");
+      syncDockState();
     }
 
     ear.addEventListener("click",function(e){
@@ -473,9 +681,18 @@ export const EDGE_EAR_JS = `
     if(noteBtn && compFold && ta){
       noteBtn.addEventListener("click",function(){
         closeActivePopover();
-        unit.classList.add("has-margin");
-        compFold.classList.add("is-open");
-        setTimeout(function(){ta.focus();},120);
+        openComposer();
+      });
+    }
+    if(addBtn){
+      addBtn.addEventListener("click",function(){openComposer();});
+    }
+    if(toggleBtn){
+      toggleBtn.addEventListener("click",function(){
+        var rec=getRec();
+        rec.collapsed=!rec.collapsed;
+        saveAllNotes(allStore);
+        syncDockState();
       });
     }
 
@@ -492,27 +709,34 @@ export const EDGE_EAR_JS = `
     }
 
     if(form && compFold && ta){
-      form.querySelector(".m-cancel").addEventListener("click",function(){
-        compFold.classList.remove("is-open");
-        syncMarginVisibility();
-      });
-      form.addEventListener("submit",function(e){
-        e.preventDefault();
+      var submitNote=function(){
         var v=ta.value.trim();
         if(!v) return;
         var rec=getRec();
         rec.notes.push(v);
+        rec.collapsed=false;
         ta.value="";
-        compFold.classList.remove("is-open");
         saveAllNotes(allStore);
-        listEl.appendChild(createNoteNode(v,rec.notes.length-1));
-        syncMarginVisibility();
-        if(window.__learnToast) window.__learnToast("批注已贴到页边");
+        if(listEl) listEl.appendChild(createNoteNode(v,rec.notes.length-1));
+        closeComposer();
+        if(window.__learnToast) window.__learnToast("批注已贴到卡片下方");
+      };
+      form.querySelector(".m-cancel").addEventListener("click",function(){closeComposer();});
+      form.addEventListener("submit",function(e){e.preventDefault();submitNote();});
+      ta.addEventListener("keydown",function(e){
+        if((e.ctrlKey || e.metaKey) && e.key==="Enter"){e.preventDefault();submitNote();}
+        else if(e.key==="Escape"){e.preventDefault();closeComposer();}
       });
     }
 
     if(listEl){
       listEl.addEventListener("click",function(e){
+        var eb=e.target.closest&&e.target.closest("[data-edit]");
+        if(eb){
+          var editNoteEl=eb.closest(".m-note");
+          startInlineEdit(editNoteEl,Number(eb.getAttribute("data-edit")));
+          return;
+        }
         var d=e.target.closest&&e.target.closest("[data-del]");
         if(!d) return;
         var noteEl=d.closest(".m-note");
@@ -524,6 +748,12 @@ export const EDGE_EAR_JS = `
           saveAllNotes(allStore);
           renderUnit();
         },200);
+      });
+      listEl.addEventListener("dblclick",function(e){
+        var p=e.target.closest&&e.target.closest(".m-note p");
+        if(!p) return;
+        var noteEl=p.closest(".m-note");
+        startInlineEdit(noteEl,Number(noteEl.getAttribute("data-note-idx")));
       });
     }
 

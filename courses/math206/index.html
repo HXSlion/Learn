@@ -2222,9 +2222,8 @@ body.has-topbar{
     box-shadow:0 3px 10px rgba(18,16,32,.14);
   }
   html:not([data-style="brutalist"]) .ear-star-pill{
-    border-width:1.5px;
-    border-color:transparent;
-    box-shadow:var(--st-sh-sm);
+    border:0;
+    box-shadow:0 2px 7px color-mix(in srgb,var(--primary) 30%,transparent);
   }
   html:not([data-style="brutalist"]) .on-tok.is-on{
     border-color:var(--accent);
@@ -2584,6 +2583,10 @@ body.has-topbar{
   html[data-style="brutalist"] body.is-open-layout .gl-fold.is-open{
     box-shadow:inset 0 0 0 2px var(--line),3px 3px 0 var(--line);
   }
+  html[data-style="brutalist"] body.is-open-layout .ear-star-pill{
+    border:1.5px solid var(--line);
+    box-shadow:2px 2px 0 var(--line);
+  }
   /* 开放叙事「⋯」入口保留原位（不挂外凸纸耳），仅换粗野硬边圆钮触感 */
   html[data-style="brutalist"] body.is-open-layout .ear-trigger.is-quiet-dot{
     opacity:.72;
@@ -2733,21 +2736,31 @@ html.is-theme-snap *::after{
 @keyframes lab-vt-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes lab-vt-fade-in{from{opacity:0}to{opacity:1}}
 
-/* ══ 3. 全局触感压感与焦点环（柔和出版居中轻缩，新粗野保留印刷按压位移） ══ */
+/* ══ 3. 全局默认触感压感（Opt-out 独立 scale 属性：不干扰 transform 定位、不影响 SVG）与焦点环 ══ */
+:where(button:not([data-no-press]):not(.bv-pin):not(:disabled)){
+  transition:scale var(--dur-micro) var(--ease-apple),
+             box-shadow var(--dur-fast) var(--ease-out),
+             background-color var(--dur-fast) var(--ease-out),
+             border-color var(--dur-fast) var(--ease-out),
+             color var(--dur-fast) var(--ease-out),
+             opacity var(--dur-fast) var(--ease-out);
+}
 :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act,.anat-part,[data-press]){
-  transition:transform var(--dur-micro) var(--ease-apple),
+  transition:scale var(--dur-micro) var(--ease-apple),
+             transform var(--dur-micro) var(--ease-apple),
              box-shadow var(--dur-fast) var(--ease-out),
              background-color var(--dur-fast) var(--ease-out),
              border-color var(--dur-fast) var(--ease-out),
              color var(--dur-fast) var(--ease-out);
-  will-change:transform;
+  will-change:transform,scale;
 }
-:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
-  transform:scale(.972)!important;
+:where(button:not([data-no-press]):not(.bv-pin):not(:disabled),.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  scale:.972;
   transition-duration:90ms!important;
 }
-html[data-style="brutalist"] :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
-  transform:translate(1.5px,1.5px) scale(.98)!important;
+html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not(:disabled),.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  scale:.98;
+  transform:translate(1.5px,1.5px);
 }
 :where(a,button,input,textarea,select,summary,[tabindex]):focus-visible{
   outline:2px solid var(--accent);
@@ -3562,7 +3575,7 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
       <div class="mode-pane" id="pane-ledger">
         <section class="ledger-shell">
           <div class="ledger-bar">
-            <div class="ledger-filters" id="ledger-filters">
+            <div class="ledger-filters" id="ledger-filters" data-slide-group data-slide-clip>
               <button type="button" class="l-pill is-on" data-lf="all">全部</button>
               <button type="button" class="l-pill" data-lf="todo">未完成</button>
               <button type="button" class="l-pill" data-lf="focus">含互动·伴读</button>
@@ -3975,6 +3988,7 @@ document.addEventListener("DOMContentLoaded",function(){
       var y=active.offsetTop+inset;
       var w=Math.max(0,active.offsetWidth-inset*2);
       var h=Math.max(0,active.offsetHeight-inset*2);
+      if(w===0 || h===0) return;
       if(instant){
         var prev=t.style.transition;
         t.style.transition="none";
@@ -3997,7 +4011,9 @@ document.addEventListener("DOMContentLoaded",function(){
     if(window.ResizeObserver){
       new ResizeObserver(function(){
         var nw=group.clientWidth, nh=group.clientHeight;
-        if(Math.abs(nw-lastW)>=2 || Math.abs(nh-lastH)>=2){
+        var curT=group.querySelector(":scope > .lab-slider-thumb");
+        var unmeasured=nw>0 && (!curT || curT.offsetWidth===0);
+        if(unmeasured || Math.abs(nw-lastW)>=2 || Math.abs(nh-lastH)>=2){
           lastW=nw; lastH=nh;
           move(true);
         }
@@ -4009,9 +4025,19 @@ document.addEventListener("DOMContentLoaded",function(){
   window.__labInitSliders=function(root){
     (root||document).querySelectorAll("[data-slide-group]").forEach(installSlider);
   };
-  window.__labSyncSlider=function(el){
+  window.__labSyncSlider=function(el, instant){
     var g=el&&el.closest?el.closest("[data-slide-group]"):el;
-    if(g&&g.__syncSlider) g.__syncSlider(false);
+    if(!g) return;
+    if(!g.__syncSlider) installSlider(g);
+    if(g.__syncSlider){
+      g.__syncSlider(Boolean(instant));
+      requestAnimationFrame(function(){
+        if(g.__syncSlider){
+          var t=g.querySelector(":scope > .lab-slider-thumb");
+          if(g.clientWidth>0 && (!t || t.offsetWidth===0)) g.__syncSlider(true);
+        }
+      });
+    }
   };
   window.__labInitSliders(document);
 
@@ -4043,12 +4069,68 @@ document.addEventListener("DOMContentLoaded",function(){
     });
   };
 
-  /* ── 2.5 零重排、100% 可打断内容切换原语（WAAPI __labSwap）与同构转场原语（__labMorph） ── */
+  /* ── 2.5 零重排、100% 可打断内容切换原语（WAAPI __labSwap，支持 height 高度补间与 fade:false 纯高度过渡）与同构转场原语（__labMorph） ── */
+  var activeHeightEls=new Set();
+  window.addEventListener("resize",function(){
+    if(!activeHeightEls.size) return;
+    activeHeightEls.forEach(function(el){
+      if(el._labHeightAnim){
+        try{el._labHeightAnim.cancel();}catch(e){}
+        el._labHeightAnim=null;
+      }
+      el.style.overflow="";
+    });
+    activeHeightEls.clear();
+  },{passive:true});
+
   window.__labSwap=function(el, mutateFn, opts){
+    var isObj=!!(opts && typeof opts==="object");
+    var animateHeight=!!(isObj && opts.height);
+    var wantFade=!(isObj && opts.fade===false);
+    var activeMotion=!!(el && getMode()!=="off" && !prefersReduced());
+    var h0=0;
+    if(animateHeight && activeMotion){
+      if(el._labHeightAnim){
+        try{
+          h0=el.getBoundingClientRect().height;
+          el._labHeightAnim.cancel();
+        }catch(e){}
+        el._labHeightAnim=null;
+        activeHeightEls.delete(el);
+        el.style.overflow="";
+      }else{
+        h0=el.getBoundingClientRect().height;
+      }
+    }
     if(typeof mutateFn==="function") mutateFn();
-    if(!el || getMode()==="off" || prefersReduced()) return;
+    if(!activeMotion) return;
+    if(animateHeight && h0>0 && typeof el.animate==="function"){
+      var h1=el.getBoundingClientRect().height;
+      if(h1>0 && Math.abs(h1-h0)>=3){
+        try{
+          var hDur=getMode()==="gentle"?200:240;
+          el.style.overflow="hidden";
+          var hAnim=el.animate(
+            [{height:h0+"px"},{height:h1+"px"}],
+            {duration:hDur,easing:"cubic-bezier(.22,1,.36,1)"}
+          );
+          el._labHeightAnim=hAnim;
+          activeHeightEls.add(el);
+          var clearH=function(){
+            if(el._labHeightAnim===hAnim){
+              el._labHeightAnim=null;
+              activeHeightEls.delete(el);
+              el.style.overflow="";
+            }
+          };
+          hAnim.onfinish=clearH;
+          hAnim.oncancel=clearH;
+        }catch(e){el.style.overflow="";}
+      }
+    }
+    if(!wantFade) return;
     var dur=getMode()==="gentle"?160:200;
-    var dy=(opts && typeof opts==="object" && typeof opts.dy==="number")?opts.dy:5;
+    var dy=(isObj && typeof opts.dy==="number")?opts.dy:5;
     if(el._labSwapAnim){
       try{el._labSwapAnim.cancel();}catch(e){}
       el._labSwapAnim=null;
@@ -4196,8 +4278,9 @@ document.addEventListener("DOMContentLoaded",function(){
   });
   window.__labScrollTo=function(targetY, opts){
     cancelLabScroll();
+    var rawDest=Math.max(0,Number(targetY)||0);
     var maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-    var dest=Math.max(0,Math.min(maxY,Number(targetY)||0));
+    var dest=(opts&&opts.allowGrow)?rawDest:Math.min(maxY,rawDest);
     var mode=getMode();
     if(mode==="off" || prefersReduced()){
       window.scrollTo(0,dest);
@@ -4223,6 +4306,67 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     scrollRaf=requestAnimationFrame(step);
     return dur;
+  };
+  /* ── 4.6 聚焦与滚动解耦原语（防原生 el.focus() 0ms 视口外硬跳 + 预判嵌套 .smooth-fold 最终高度同帧编排） ── */
+  window.__labFocusSmooth=function(el, opts){
+    if(!el) return;
+    opts=opts||{};
+    var container=opts.container || el;
+    var r=container.getBoundingClientRect();
+    var h=Math.max(r.height, container.scrollHeight||0);
+    var extra=0;
+    if(container.classList && container.classList.contains("smooth-fold") && container.classList.contains("is-open")){
+      var ownIn=container.firstElementChild;
+      if(ownIn){
+        var ownFull=ownIn.scrollHeight;
+        if(ownFull>h) h=ownFull;
+      }
+    }
+    if(container.querySelectorAll){
+      var subFolds=container.querySelectorAll(".smooth-fold.is-open");
+      for(var i=0;i<subFolds.length;i++){
+        var sf=subFolds[i];
+        var sfIn=sf.firstElementChild;
+        if(sfIn){
+          var curH=sf.getBoundingClientRect().height;
+          var fullH=sfIn.scrollHeight;
+          if(fullH>curH+1) extra+=(fullH-curH);
+        }
+      }
+    }
+    var predBottom=r.top + h + extra + (opts.extraBottom!=null ? opts.extraBottom : 14);
+    var predTop=r.top;
+    var topbar=document.querySelector(".topbar");
+    var mobBar=document.querySelector(".mob-stage-bar");
+    var topSafe=topbar ? topbar.getBoundingClientRect().bottom : 0;
+    if(mobBar){
+      var mr=mobBar.getBoundingClientRect();
+      if(mr.height>0 && mr.bottom>topSafe) topSafe=mr.bottom;
+    }
+    topSafe=Math.max(56, topSafe) + 16;
+    var botSafe=(opts.bottomSafe!=null ? opts.bottomSafe : 28);
+    var vh=window.innerHeight || 720;
+    var curY=window.scrollY || window.pageYOffset || 0;
+    var destY=null;
+    if(predBottom > vh - botSafe){
+      var needDown=predBottom - (vh - botSafe);
+      var maxDown=Math.max(0, predTop - topSafe);
+      var stepDown=(predBottom - predTop > vh - topSafe - botSafe) ? Math.min(needDown, maxDown) : needDown;
+      if(stepDown>2) destY=curY + stepDown;
+    }else if(predTop < topSafe){
+      var needUp=topSafe - predTop;
+      if(needUp>2) destY=Math.max(0, curY - needUp);
+    }
+    try{ el.focus({preventScroll:true}); }catch(err){
+      try{ el.focus(); }catch(e2){}
+    }
+    if(opts.caretEnd && typeof el.setSelectionRange==="function"){
+      var len=(el.value||"").length;
+      try{ el.setSelectionRange(len,len); }catch(e3){}
+    }
+    if(destY!=null && window.__labScrollTo){
+      window.__labScrollTo(destY, {duration: opts.duration || 420, allowGrow: true});
+    }
   };
   /* 仅水平滚动横轨容器（绝不调用 scrollIntoView，杜绝 iPad Safari 拉扯外层垂直滚动导致闪烁） */
   window.__labScrollLeft=function(el, targetLeft, durMs){
@@ -4959,7 +5103,7 @@ window.__learnIcon=window.__labIcon=(function(){
       if(hit){
         setTimeout(function(){
           if(hit.tagName==="INPUT" || hit.tagName==="TEXTAREA" || hit.tagName==="SELECT"){
-            try{hit.focus();}catch(err){}
+            try{hit.focus({preventScroll:true});}catch(err){}
           }
           if(typeof hit.click==="function") hit.click();
         },0);
@@ -5286,6 +5430,76 @@ function createLivingMathCanvas(canvas, getState){
     });
   }
 
+  function drawBio(w,h,p,time){
+    var ox=w*0.43, aw=w*0.54, cy=h*0.50;
+    var amp=Math.min(h*0.24,78);
+    var freq=Math.PI*2.35;
+    var phase=time*0.75+(mx-0.5)*1.15;
+    var tilt=(my-0.5)*h*0.09;
+    var ves=[
+      {u:0.14,v:0.22,r:16,sp:0.5},{u:0.84,v:0.20,r:12,sp:0.7},
+      {u:0.22,v:0.82,r:11,sp:0.6},{u:0.78,v:0.80,r:18,sp:0.45}
+    ];
+    ves.forEach(function(vs,idx){
+      var vx=ox+vs.u*aw+Math.sin(time*vs.sp+idx*1.7)*7;
+      var vy=h*vs.v+Math.cos(time*vs.sp*0.9+idx)*6;
+      ctx.strokeStyle=idx%2?p.accent:p.hi;
+      ctx.fillStyle=idx%2?p.accent:p.hi;
+      ctx.globalAlpha=p.night?0.10:0.08;
+      ctx.beginPath();ctx.arc(vx,vy,vs.r,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=p.night?0.30:0.24;ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.arc(vx,vy,vs.r,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(vx,vy,vs.r*0.34,0,Math.PI*2);ctx.fill();
+    });
+    var rungs=16;
+    for(var i=0;i<=rungs;i++){
+      var u=i/rungs;
+      var x=ox+u*aw;
+      var ang=u*freq+phase;
+      var s1=Math.sin(ang), c1=Math.cos(ang);
+      var y1=cy+tilt*(u-0.5)+s1*amp;
+      var y2=cy+tilt*(u-0.5)-s1*amp;
+      var mid=(y1+y2)*0.5;
+      ctx.lineWidth=1.8;
+      ctx.strokeStyle=p.hi;
+      ctx.globalAlpha=(p.night?0.24:0.20)+0.22*Math.abs(c1);
+      ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,mid);ctx.stroke();
+      ctx.strokeStyle=p.accent;
+      ctx.beginPath();ctx.moveTo(x,mid);ctx.lineTo(x,y2);ctx.stroke();
+      if(Math.abs(y1-y2)>14){
+        ctx.fillStyle=p.ink2;ctx.globalAlpha=p.night?0.36:0.26;
+        ctx.beginPath();ctx.arc(x,mid,2.1,0,Math.PI*2);ctx.fill();
+      }
+    }
+    function drawStrand(sign,col,alpha){
+      ctx.strokeStyle=col;ctx.lineWidth=3;ctx.globalAlpha=alpha;
+      ctx.beginPath();
+      for(var s=0;s<=1.01;s+=0.015){
+        var px=ox+s*aw;
+        var py=cy+tilt*(s-0.5)+Math.sin(s*freq+phase)*amp*sign;
+        if(s===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    }
+    drawStrand(-1,p.accent,p.night?0.78:0.72);
+    drawStrand(1,p.hi,0.92);
+    for(var j=0;j<=rungs;j++){
+      var uj=j/rungs;
+      var xj=ox+uj*aw;
+      var aj=uj*freq+phase;
+      var ya=cy+tilt*(uj-0.5)+Math.sin(aj)*amp;
+      var yb=cy+tilt*(uj-0.5)-Math.sin(aj)*amp;
+      var front=Math.cos(aj)>=0;
+      ctx.globalAlpha=1;
+      ctx.fillStyle=p.night?"#1C2421":"#FFFDF7";
+      ctx.strokeStyle=p.hi;ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(xj,ya,front?4.6:3.4,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.strokeStyle=p.accent;
+      ctx.beginPath();ctx.arc(xj,yb,front?3.4:4.6,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+
   function frame(dt){
     var st=getState();
     var dim=resize();
@@ -5297,6 +5511,7 @@ function createLivingMathCanvas(canvas, getState){
     if(m==="linalg") drawLinalg(dim.w,dim.h,p,t);
     else if(m==="prob") drawProb(dim.w,dim.h,p,t);
     else if(m==="algo") drawAlgo(dim.w,dim.h,p,t);
+    else if(m==="bio") drawBio(dim.w,dim.h,p,t);
     else drawCalculus(dim.w,dim.h,p,t);
   }
 
@@ -5334,7 +5549,7 @@ function createLivingMathCanvas(canvas, getState){
   return {redraw:function(){frame(0);if(!raf){lastTs=0;raf=requestAnimationFrame(loop);}}};
 }
 
-  var COURSE={"id":"math206","code":"MATH 206","folderName":"数学核心","name":"概率与统计","en":"PROBABILITY AND STATISTICS: THE SCIENCE OF UNCERTAINTY","term":"2026 秋","color":"#0F6D66","nightColor":"#4AA89E","canvasMode":"prob","blurb":"共 8 大章、29 节离线精读学案；支持漫游图谱与极简清单双视图切换，并可按需开关 7 款学习插件。","defaultLastSecId":"7.1","defaultLastSec":"§7.1 贝叶斯推断：先验分布、似然更新、后验密度与 MAP","defaultLastHref":"w7/7.1/index.html","exam":{"id":"midterm1","file":"exam-midterm1.html","href":"courses/math206/exam-midterm1.html","title":"MATH 206 · W1–W3 期中综合冲刺与 L1–L3 分级盲测实战","shortTitle":"W1–W3 期中实战（18 题）","afterChapter":"w3","sprintSec":8,"sprintCount":15,"hasGraded":true,"gradedCount":18,"hasCoding":false,"codingCount":0},"exams":[{"id":"midterm1","file":"exam-midterm1.html","href":"courses/math206/exam-midterm1.html","title":"MATH 206 · W1–W3 期中综合冲刺与 L1–L3 分级盲测实战","shortTitle":"W1–W3 期中实战（18 题）","afterChapter":"w3","sprintSec":8,"sprintCount":15,"hasGraded":true,"gradedCount":18,"hasCoding":false,"codingCount":0},{"id":"final","file":"exam-final.html","href":"courses/math206/exam-final.html","title":"MATH 206 · W4–W7 期中 II 与期末综合冲刺（L1–L3 分级盲测）","shortTitle":"W4–W7 期末冲刺（18 题）","afterChapter":"w7","sprintSec":8,"sprintCount":15,"hasGraded":true,"gradedCount":18,"hasCoding":false,"codingCount":0}],"chapters":[{"id":"w0","no":"W0","title":"第 0 周 零基础热身、中英符号桥与级数工具包","sections":[{"sec":"0.0","title":"高中计数、集合运算与中英符号桥","href":"w0/0.0/index.html","badge":"批改找错","kw":"进入第 1 周前先用 22 分钟扫清「中英符号失语症」：把高中熟悉的集合、排列组合与二项式定理一一翻译成全英文教材与 DKU 考卷记号，顺手把忘掉的组合数与隔板法温柔捡起来。 01 · 同一套数学，只是换了英文马甲 为什么第一周看英文概率题总觉得陌生？先把 10 个核心记号对上号 中英符号速查桥 国内高中记号 → Evans & Rosenthal 教材 / DKU 考卷记号 02 · 集合运算与德摩根律 怎么把中文句子准确翻译成「交、并、补」？ 03 · 高中计数原理、组合数与隔板法唤醒 把选修三第 6 章的四个老朋友温柔捡回来 热身快检 4 道符号与计数热身自检 本节带走 3 句话","minutes":22,"status":"published"},{"sec":"0.1","title":"高中概率主线全唤醒：条件、全概率、贝叶斯与三大分布","href":"w0/0.1/index.html","badge":"","kw":"对照国内人教A版必修二与选择性必修三第 7 章，把高中其实都教过但大概率淡忘的概率主线一次温柔唤醒：条件概率、全概率与贝叶斯直觉、离散随机变量的期望与方差，以及二项、超几何、正态三大分布。 01 · 条件概率、全概率与贝叶斯的直觉唤醒 高中选择性必修三第 7 章其实已经把这三件事全讲过一遍 02 · 离散随机变量、分布列、期望与方差 把「结果」翻译成数字，再用两个数字概括它的中心与波动 03 · 高中三大老朋友分布与大学衔接预告 二项分布、超几何分布、正态分布：先分清谁适用什么场景 高中三大分布速览对照 一眼区分二项、超几何与正态分布（第 2–3 周会深入展开） 热身例题 · 高中期望、方差线性变换与二项/超几何辨析 如果  ，令  ，求   和  。 记忆唤醒快检 4 道高中概率主线自检题 本节带走 3 句话","minutes":24,"status":"published"},{"sec":"0.2","title":"大学概率新工具箱：示性函数、无穷级数与常用微积分","href":"w0/0.2/index.html","badge":"批改找错","kw":"补齐国内高中课内没讲透、但在 DKU MATH 206 试卷里天天见面的三件新工具：电子开关般的示性函数 I_B(x)、无穷等比级数求和与求导变形，以及最常用的 5 条一元微积分。 01 · DKU 考卷头号新面孔：示性函数 把丑陋的分段大括号压缩成一盏 0/1 电子开关： 02 · 无穷等比级数与求导变形 可数无穷模型与几何分布离不开这三条等比级数公式 去掉前提试试 点下面两种常见「偷懒忽略」，看看等比级数公式怎么翻车 03 · MATH 206 最常用的 5 条一元微积分 概率论里的微积分并不吓人，90% 的题都在反复用这 5 招 一元微积分速暖表 MATH 206 前三周高频出现的 5 条微积分工具 热身快检 4 道示性函数、级数与微积分快检 本节带走 3 句话","minutes":22,"status":"published"}]},{"id":"w1","no":"W1","title":"第 1 周 概率模型、条件概率、Bayes 与独立性","sections":[{"sec":"1.1","title":"样本空间与 Kolmogorov 三条公理","href":"w1/1.1/index.html","badge":"批改找错","kw":"这一节不把四种模型硬塞在一起，只专心把「样本空间、事件与基本结果的区别、Kolmogorov 三条公理」讲透，并手把手带你写出第一道满分 DKU 全英文公理证明。 01 · 为什么中学定义在大学失灵了 从「数个数」到 1933 年的 1 kg 泥板 02 · 三条公理与前提边界 Kolmogorov's Three Axioms：少写半个前提会怎么崩塌？ 去掉前提试试 点击下面任意一种「偷懒省略」方案，看公理体系怎么翻车 03 · DKU 英文证明实战 只靠三条公理，怎么写出满分英文证明？ 英文证明示范 点击右侧英文依据标签，看单调性证明每一步的得分点 04 · 批改找错 批改一份 DKU MATH 206 英文证明草稿 课后快检 4 道公理证明与性质快检 本节带走 3 句话","minutes":25,"status":"published"},{"sec":"1.2","title":"有限等可能、几何概型与可数无穷样本模型","href":"w1/1.2/index.html","badge":"","kw":"把上一节的「1 kg 泥板」落到三类最常考的真实计算场景：有限表格与含参不公平骰子、连续正方形面积概型，以及抛硬币直到首次正面的无穷等比级数求和。 01 · 有限样本空间 等可能只是特例，真正管用的是「给每个基本结果分配重量」 02 · 连续几何概型 点无穷多没法数，那就直接「比长度、比面积」 03 · 可数无穷样本空间 一直抛硬币直到出现正面：怎么把 1 kg 泥巴分给无穷多个自然数？ 高频考题 1 · 连续正方形几何概型（两人相约问题） Alice 和 Bob 各自在 12:00–13:00 随机到达，先到者只等 15 分钟，求两人碰面的概率 高频考题 2 · 可数无穷含参归一化 给定   且  ，求常数   与 课后快检 4 道三类概率模型快检 本节带走 3 句话","minutes":25,"status":"published"},{"sec":"1.3","title":"条件概率与全概率公式","href":"w1/1.3/index.html","badge":"","kw":"用「样本空间收缩」的几何直觉吃透条件概率 P(A | B)，彻底明白为什么竖线后面是新分母，再用乘法法则和全概率公式分情况算清复杂事件。 01 · 条件概率的几何直觉 新情报来了：把「不可能的世界」剪掉，剩下的重新称作 100% 02 · 乘法法则与树状图 把条件概率公式移个项，就得到了「分步连乘」的乘法法则 03 · 全概率公式 一件事可能由好几条路触发时，怎么汇总总概率？ 英文证明示范 点击英文依据标签，看全概率公式（2 分支版）的满分证明 经典例题 · 三车间次品率（全概率直算） 甲乙丙三个车间分别占总产量的 50%、30%、20%，次品率各为 2%、4%、5%，随机抽一件是次品的概率是多少？ 课后快检 4 道条件概率与全概率快检 本节带走 3 句话","minutes":25,"status":"published"},{"sec":"1.4","title":"Bayes 定理与后验更新","href":"w1/1.4/index.html","badge":"公式解剖·活几何图","kw":"为什么准确率 99% 的罕见病筛查测出阳性，真实患病概率却常常只有 50%？用 1×1 单位正方形面积切割与公式解剖，把「先验、似然、证据、后验」彻底看透。 把 Bayes 公式拆成 4 个直观零件（点击零件看角色） 概率几何活画布 · 1×1 单位面积切割 亲手拖先验 P(A) 与检测灵敏度：为什么高准确率检测仍会有大量假阳性？ 01 · 一个反直觉的真实医疗问题 准确率 99% 的检测测出阳性，我到底有几成概率真的生病了？ 02 · 从乘法法则一步写出 Bayes 定理 Bayes 定理不是新公理，只是把交集用两种方向各写了一遍 经典例题 · 接续上一节三车间次品逆推 甲乙丙三车间占产量 50%、30%、20%，次品率 2%、4%、5%。现已知抽到一件次品，它是丙车间生产的概率是多少？ 课后快检 4 道 Bayes 直觉与计算快检 本节带走 3 句话","minutes":25,"status":"published"},{"sec":"1.5","title":"事件独立性：互斥 vs 独立、两两独立 vs 相互独立","href":"w1/1.5/index.html","badge":"","kw":"概率论第一周最容易混为一谈的两对概念：彻底拆清「互斥」和「独立」为什么几乎是死对头，以及三个事件「两两独立」为什么推不出「相互独立」。 01 · 独立的真正含义 什么叫「两个事件独立」？就是知道了 B，对猜 A 毫无帮助 02 · 全课最高频误区 为什么「互斥（Disjoint）」和「独立（Independent）」几乎是一对死对头？ 03 · 三个以上事件的独立性 两两独立 ≠ 相互独立：必须同时过 4 条等式检验 去掉前提试试 只满足一半条件行不行？点开两个 MATH 206 必考反例 经典工程例题 · 串联与并联系统可靠度 3 个独立元件各自正常工作的概率都是  ，求并联系统（至少 1 个正常即通电）的可靠度 课后快检 4 道事件独立性必查小题 本节带走 3 句话","minutes":22,"status":"published"}]},{"id":"w2","no":"W2","title":"第 2 周 离散随机变量、函数折叠与核心离散分布族","sections":[{"sec":"2.1","title":"随机变量、值域 Range 与离散分布 PMF","href":"w2/2.1/index.html","badge":"批改找错","kw":"承接第 1 周的样本空间与概率公理：把扑克牌、骰子和硬币翻译成实数，讲透「随机变量本质是确定性函数」、先找值域 Range 再用示性函数写分布的 DKU 标准写法，以及为什么 [0, 1] 均匀选点绝不是离散变量。 01 · 为什么要发明「随机变量」 样本点可以是扑克牌、基因或正反面，但微积分与平均值只认识实数 02 · 从概率质量函数到示性函数分布 把概率想成挂在数轴上的 1 kg 砝码，用开关 I_B 统一回答所有集合询问 核心定义 · 离散 PMF 与示性函数分布（ER Def 2.2.1 / 2.3.2） 离散随机变量的完整概率描述与任意子集通用公式 例题 1（基础建模 · ER 2.2.3 & W2 Tut 1）· 双骰之差 D = X - Y 的值域与示性函数分布 用二维网格数清每个值的原像，再一步封成 I_B 通式 例题 2（DKU 2025 秋 Final Q3 原型）· 两个独立异参 0-1 变量之和的示性函数分布 写满全英文推导依据：如何严谨导出 P(Z ∈ B) 的示性函数表达式 03 · 边界探索：所有随机变量都是离散的吗？ 4 行反证法看透：为什么在 [0, 1] 上均匀选一个实数绝不是离散随机变量 去掉前提试试 离散定义里两个容易忽略的细节——少写一句会发生什么？ 04 · 批改找错 批改一份离散分布与示性函数的英文作业草稿 课后快检 4 道随机变量、值域与示性函数分布快检 本节带走 3 句话","minutes":26,"status":"published"},{"sec":"2.2","title":"离散随机变量的函数变换与非单调折叠","href":"w2/2.2/index.html","badge":"批改找错","kw":"承接 §2.1 的离散砝码模型：当已知 X 的分布，又构造出新变量 Y = g(X) 时，如何区分「一对一搬家」与「多对一折叠合并」，并彻底攻克 DKU 2026 春期中 Q3 真题原型 Z = |Y - 5| 的三段切分。 01 · 什么是离散变量的函数变换 给随机变量再套一层函数 g(X)：无非是把数轴上的砝码重新摆位 例题 1（对比热身 · ER 2.2.4 & W2 Tut 1 Ex 4）· 一对一搬家 vs 多对一折叠 同时看两道短题：W = Z³ + 4（搬家）与 U = (X - 2)²（折叠合并） 02 · 攻克无穷值域的绝对值折叠 当原变量只有一侧边界（比如 Y ≥ 1），绝对值折叠必须切成「三段」 例题 2（DKU 2026 春 Midterm Q3 原题骨架）· 无穷离散变量的绝对值折叠 Z = |Y - 5| 手把手写出满分三段式英文解答，并用级数和验证总概率仍为 1 03 · 批改找错 批改一份绝对值折叠题的期中草稿 课后快检 4 道离散函数变换与折叠快检 本节带走 3 句话","minutes":25,"status":"published"},{"sec":"2.3","title":"同源离散分布族：Bernoulli、Binomial、Geometric 与负二项","href":"w2/2.3/index.html","badge":"活几何图·批改找错","kw":"把四大经典离散分布放回同一枚偏心硬币的四种问法里正面对比：彻底理清 Geometric 两种教材下标差 1 的根源、证明离散无记忆性、掌握「第 n 轮恰好第 r 次成功」的末轮固定法，并用 Week 2 收官综合题串联整周知识。 概率几何活画布 · 1 kg 砝码分布与极限观察 拖动 n 和 p 观察 Binomial(n, p) 质量柱：何时左右对称、何时偏斜、何时逼近正态与 Poisson 01 · 同一枚硬币的四种问法 别把四大离散分布背成四张孤立卡片——它们全长在同一套独立重复试验上 02 · 四大同源离散模型正面对照（ER §2.3 & W2 Slides 2） 同一枚硬币四种问法的值域、PMF 与读题关键词一眼分清 03 · 理清两处最容易栽跟头的细节 为什么 Geometric 有两套差 1 的公式？为什么等第 r 次成功不能写 C(n, r)？ 英文证明示范 · 离散无记忆性 点击右侧依据标签，看如何用 3 步证明 Geometric 的无记忆性 例题 1（W2 课件 & Tut 2 Ex 1–2）· 投篮与有放回摸球三连对比 同一场景三连问：把 Binomial、Geometric 与等第 r 次成功一次打通 例题 2（Week 2 收官跨节综合 · 2026 春 Midterm Q2 前置 + §2.1 示性函数串联） 掷 4 面骰直到「1」出现两次：串起值域、负二项 PMF 与示性函数查询 04 · 批改找错 批改一份 Week 2 离散建模测验草稿 课后快检 5 道离散分布族辨别与计算快检 本节带走 3 句话","minutes":30,"status":"published"}]},{"id":"w3","no":"W3","title":"第 3 周 期望、方差、MGF 与连续/联合分布","sections":[{"sec":"3.1","title":"离散期望、公平定价、LOTUS 与方差","href":"w3/3.1/index.html","badge":"批改找错","kw":"承接第 2 周的离散分布：用「1 kg 砝码的物理质心」和「赌场公平票价」讲透期望 E[X]、免求新分布的 LOTUS 法则、无需独立也成立的期望线性性、方差快捷公式，以及非独立变量不能直接加方差的经典反例。 01 · 什么是期望：物理质心与公平入场票价 把分布浓缩成一个中心数字：手指顶住这根 1 kg 杠杆的唯一平衡点 02 · 线性性与方差：为什么只看平均值远远不够 期望永远满足加法线性，而衡量波动风险要靠「偏离质心的平方平均」 核心公式四联（ER §3.1 & §3.3） 离散期望、LOTUS、线性性与方差快捷公式 例题 1（DKU 2026 春 Midterm Q1 & W3 Tut 1 Ex 1 原型）· 离散期望、方差与最小均方误差性质 完整演练期中第 1 题：从值域 PMF 算到均值方差，再证明均值是最佳常数预测 例题 2（W3 课件 + 2026 春 Midterm Q2 + W3 Tut 1 Ex 6）· Geometric 期望推导、公平票价与「不独立不能加方差」 同一套线性性工具打穿两道经典大题：两次停止游戏 & 4 位宾客拿错账单 03 · 批改找错 批改一份期望与方差计算的常见失分草稿 课后快检 4 道离散期望、公平定价与方差快检 本节带走 3 句话","minutes":28,"status":"published"},{"sec":"3.2","title":"无穷级数期望收敛与矩母函数（MGF）","href":"w3/3.2/index.html","badge":"批改找错","kw":"承接 §3.1 的离散期望：先用具体反例和积分比较法讲透「为什么合法概率分布的期望居然会发散到无穷大」，攻克 DKU 真题必考的指数衰减期望 E(c⁻ᵞ)，再把所有高阶矩打包进一条函数——矩母函数（MGF）。 01 · 期望一定会存在吗？ 一个完全合法的离散分布，期望居然能算成 +∞？ 例题 1（DKU 2026 春 Midterm Q3 & 2025 秋 Final Q1 原题骨架）· 等比级数算 E(3^{-Y}) 与收敛条件 把两个指数底数合二为一，用 LOTUS 与等比级数拿满 10 分 例题 2（W3 Tut 1 Ex 5 完整证明）· 合法 PMF 却没有有限期望 用积分比较法严谨证明：P(X = k) = 1/(Sk²) 归一化成立，但 E[X] 发散 02 · 矩母函数（MGF）：把各阶矩打包进一条函数 算一次 E[X] 要做一次级数求导，算 E[X²] 要做二次求导……有没有一劳永逸的「自动售货机」？ 矩母函数核心法则（ER Def 3.4.3 & W3 Slides 1） MGF 定义、求导取矩与免费自检点 m_X(0) = 1 例题 3（W3 课件 & Tut 1 Ex 3–4）· 用 MGF 一举算出 Binomial 与 Geometric 的均值方差 亲手推导两大经典离散分布的 MGF，把复杂组合求和化作两行求导 核心离散分布数字特征速查 期中前牢记的 3 组离散均值、方差与 MGF 03 · 批改找错 批改一份 MGF 与无穷级数期望的期中草稿 课后快检 4 道级数期望与 MGF 快检 本节带走 3 句话","minutes":26,"status":"published"},{"sec":"3.3","title":"连续随机变量、PDF/CDF 与一维连续变换","href":"w3/3.3/index.html","badge":"批改找错","kw":"承接 §2.1 的 [0, 1] 反证与离散世界：讲透为什么连续变量单点概率恒为 0、密度 f(x) 是可以大于 1 的黏土厚度、PDF 与 CDF 的微积分互逆关系，并用「万能 CDF 求导法」彻底攻克 DKU 期末真题原型 Y = e⁻ˣ 与 Y = X²。 01 · 从数轴砝码到连续黏土 一刀切在宽度为 0 的数学点上，切下来的黏土质量只能是 0 核心定义 · PDF 与 CDF 的微积分互逆（ER §2.4–2.5） 密度两条件、累积分布函数 CDF 与求导/积分双向转换 例题 1（DKU 2026 春 Midterm Q4 & 2025 秋 Midterm Q3 原型）· 示性函数密度归一化、完整 CDF 与连续条件概率 吃透期中必考两类连续密度：单项式密度求完整 CDF + 绝对值对称密度求条件概率 02 · 一维连续函数变换：为什么不能直接代入旧密度？ 橡皮筋被拉长了，黏土厚度必须同步变薄——统一用「万能 CDF 求导法」永不出错 例题 2（DKU 2025 秋 Final Q4 原题 + 单调与非单调平方变换）· 万能 CDF 法攻克递增、递减与对称折叠 亲手走完三类变换：递减（不等号翻转）、递增、以及真正的连续非单调折叠 03 · 批改找错 批改一份连续 PDF、CDF 与变换的作业草稿 课后快检 4 道连续 PDF、CDF 与一维变换快检 本节带走 3 句话","minutes":28,"status":"published"},{"sec":"3.4","title":"经典连续分布：Uniform、Exponential 无记忆性与 Normal 标准化","href":"w3/3.4/index.html","badge":"活几何图·批改找错","kw":"承接 §3.3 的 PDF 与 CDF：一口气把连续世界最常用的三大分布家族讲透——均匀铺平的 Uniform、独享连续无记忆性的等待时间之王 Exponential、以及靠「平移 + 水平缩放」统领全宇宙钟形曲线的 Normal 标准化与误差函数 erf。 概率几何活画布 · 正态分布平移与缩放守恒 亲手拖均值 μ 与标准差 σ：在固定坐标系里看钟形曲线如何始终守住总面积 = 1 01 · Uniform 与 Exponential：从均匀黏土到连续等待时间 把第 2 周的 Geometric 搬进连续时间轴，就长出了指数分布 Exponential(λ) 英文证明示范 · 连续无记忆性（W3 Slides 2 重点） 点击右侧依据标签，看如何用 3 步严谨证明 Exponential(λ) 的无记忆性 02 · 正态分布（Normal / Gaussian）：平移、缩放与统一标尺 全宇宙所有的正态分布，都只是把标准正态 N(0, 1) 做了一次「平移 + 水平拉伸」 核心公式 · Exponential 与 Normal 标准化（ER §2.4） 指数生存函数与正态标准化标尺 标准正态高频分位数锚点 期中计算与第 6 周置信区间都要烂熟于心的 5 个 z 值 例题 1（经典实战双拼）· 指数无记忆等待 + 正态区间与前 5% 分数线反查 同时演练速率翻译、无记忆性消历史、以及正态正向/反向查表 例题 2（W3 Tut 2 Ex 1 & Ex 2 原题）· Logistic 密度与标准正态 erf(x) 恒等式 DKU 习题课两道经典微积分推导：凑原函数与「求导相等差常数」 03 · 批改找错 批改一份指数与正态分布的期中草稿 课后快检 5 道 Uniform、Exponential 与 Normal 快检 本节带走 3 句话","minutes":30,"status":"published"},{"sec":"3.5","title":"连续期望、方差与反常积分收敛","href":"w3/3.5/index.html","badge":"批改找错","kw":"承接 §3.1–§3.4：把离散求和自然升级为连续积分，讲透「绝对收敛红线」（为什么完全对称的 Cauchy 分布期望居然不存在而不是 0）、高斯分部积分与配方 MGF，以及 DKU 2025 秋期中 Q4 原型 Pareto 幂律分布为何必须要求 α > 2。 01 · 把求和号换成积分号，但多了一条「绝对收敛」红线 连续期望依然是 1 kg 黏土的重心——但尾巴太厚时，重心根本不存在！ 核心公式 · 连续期望、高阶矩与反常积分收敛尺（ER §3.2–3.4） 连续矩公式、绝对收敛与幂律反常积分判据 去掉前提试试 点开下面两种「偷懒省略收敛前提」的翻车现场 例题 1（接续期中密度 + 兑现 §3.4 指数均值方差推导 + 高斯矩推导） 多项式密度、Exponential(λ) 分部积分、以及 N(μ, σ²) 均值方差与 MGF 例题 2（DKU 2025 秋 Midterm Q4 原题骨架）· Pareto 幂律分布与 α > 2 收敛分析 完整走通经济学与物理里的重尾幂律：定常数 A、算均值方差与通分化简 02 · 批改找错 批改一份连续期望与反常积分的期中草稿 课后快检 4 道连续期望、方差与反常积分快检 本节带走 3 句话","minutes":26,"status":"published"},{"sec":"3.6","title":"联合分布、边际分布、条件分布与随机变量独立性","href":"w3/3.6/index.html","badge":"结构图·批改找错","kw":"Week 3 收官讲（ER §2.7–2.8）：把一维黏土曲线升维成 xy 平面上的二维山丘，用「压扁投影得边际、竖刀切片得条件、矩形底座+公式可分离判独立」三大几何动作打通离散与连续二维分布，并用三角形支撑域跨节综合大题串联整周知识。 01 · 从一维数轴抬升到二维平面 同时观测两个随机变量 (X, Y)：把总体积恒为 1 的黏土堆成一座三维山丘 02 · 二维几何操作全景图 从联合分布到边际、条件与独立性检验（点击节点看公式与避错要点） 核心公式一 · 离散联合、边际与条件（ER §2.7.3 & §2.8.1） 二维概率表的行和、列和与条件行切分 核心公式二 · 连续联合、边际与条件（ER §2.7.4 & §2.8.2） 连续山丘的积分投影与截面归一化 核心公式三 · 随机变量独立性判据（ER §2.8.3） 联合分布处处等于边际乘积（支撑域必为与坐标轴平行的矩形） 例题 1（离散二维表入门）· 2×2 联合表求边际、条件与独立性检验 一表看懂行和、列和、逐格乘积验独立与条件分布 例题 2（Week 3 收官跨节综合 · 串联 §3.3 + §3.4 + §3.5 + §3.6） 三角形支撑域全套剖析：边际、条件分布认出 Uniform(x, 1)、独立性证伪与连续期望 03 · 批改找错 批改一份二维联合与独立性的期中草稿 课后快检 5 道二维联合、边际、条件与独立性快检 本节带走 3 句话","minutes":30,"status":"published"}]},{"id":"w4","no":"W4","title":"第 4 周 独立和、不等式与极限定理（WLLN / CLT）","sections":[{"sec":"4.1","title":"独立随机变量之和、方差可加性与协方差直觉","href":"w4/4.1/index.html","badge":"","kw":"承接 §3.6 的随机变量独立性：讲清为什么期望相加永远成立、方差相加却必须看协方差 Cov(X, Y)，推导样本均值方差按 1/n 收缩的底层逻辑，并揭开独立和卷积把均匀分布叠成钟形曲线的序幕。 01 · 从单个随机变量走向多个样本之和 同样是掷 100 次骰子，独立分散下注为什么比把前 25 次赌注放大 4 倍稳得多？ 02 · 乘积期望、协方差与方差的完整展开式 期望相加从不挑食，方差相加却要多查一个交叉项 2 Cov(X, Y) 英文证明示范 · 方差展开与独立可加性（W4 Slides 1） 点击右侧依据标签，看如何用 4 步严谨推导 Var(X + Y) 公式 核心定理 · 协方差、方差可加性与样本均值缩放律（ER §3.2–3.3） 独立乘积期望、协方差与 i.i.d. 样本和 / 样本均值公式 去掉前提试试 点开下面两种「顺手乱套方差公式」的翻车现场 例题 1（DKU 2025 春 Final Q4 原味）· 100 次独立掷骰 vs 把前 25 次收益放大 4 倍 例题 2（2025 春 Final Q5 + 2025 秋 Midterm W6 Q4）· 零协方差反例与非独立乘积巧拆 例题 3（W4 Sol 1 Ex 5 · 卷积直觉）· 两个独立 Uniform[0, 1] 之和为何拱出三角形？ 本节常见易错点 处理独立和与协方差最容易疏忽的 4 个细节 本节自测（4 题） 检验独立和、方差缩放与协方差判别 本节带走 3 句话 独立和与协方差的核心结论","minutes":28,"status":"published"},{"sec":"4.2","title":"Markov 与 Chebyshev 不等式：无分布假设下的尾部上界","href":"w4/4.2/index.html","badge":"","kw":"承接 §4.1 的样本均值方差 σ²/n：当你根本不知道随机变量的完整分布、手里只有均值和方差这两个数字时，如何用 Markov 与 Chebyshev 两条不等式给出绝对严谨的尾部概率上界与样本量下界。 01 · 为什么不知道完整分布，也能给极端事件画红线？ 如果全班平均分是 60 分（满分 100，无负分），考 90 分以上的人数比例能超过 2/3 吗？ 英文证明示范 · 4 步一气呵成证明 Markov 与 Chebyshev（ER §3.6） 点击右侧依据标签，掌握 DKU 考试满分写法 02 · 考场实战最常翻车的三个变形 单侧事件怎么套双侧公式？括号里不是真均值 μ 怎么办？求下界怎么反着来？ 核心公式 · Markov 与 Chebyshev 不等式（ER §3.6） 无需知道分布细节的两条严格尾部上界 例题 1（DKU 2025 春 Midterm W6 Q4 原味）· 咖啡店排队等待时间的样本量反推 例题 2（DKU 2025 秋 Midterm W6 Q2 原味）· 中心未对齐陷阱与 Chebyshev 上界 例题 3（DKU 2025 秋 Final Q7 原味）· 补集反转与严格不等号样本量 本节常见易错点 套用 Markov 与 Chebyshev 时最常见的 4 种失分 本节自测（4 题） 巩固 Markov、Chebyshev 与样本量下界推导 本节带走 3 句话 Markov 与 Chebyshev 的核心脉络","minutes":26,"status":"published"},{"sec":"4.3","title":"依概率收敛、弱大数定律（WLLN）与 Monte Carlo 样本量设计","href":"w4/4.3/index.html","badge":"","kw":"承接 §4.2 的 Chebyshev 上界：严格定义随机变量序列的依概率收敛（并破解「期望发散也能依概率收敛于 0」的反直觉反例），两行证出弱大数定律（WLLN），并用 p(1−p) ≤ 1/4 消元法解决 Monte Carlo 估 π 与民调精确样本量设计。 01 · 随机变量序列的「收敛」到底是什么意思？ 如果每一步结果都在随机跳动，怎么严格说出「样本均值越来越逼近真均值」？ 英文证明示范 · 弱大数定律（WLLN）标准 3 步证明（ER §4.2） 点击右侧依据标签，记牢夹逼定理左侧的 0 ≤ 不可遗漏 02 · 当连方差本身都含有未知数：Monte Carlo 与 p(1−p) ≤ 1/4 消元技巧 不知道真值 π 是多少，怎么提前算出 Monte Carlo 模拟需要撒多少个随机点？ 核心定义与定理 · 依概率收敛、WLLN 与比例方差上界（ER §4.2） 收敛定义、弱大数定律与未知比例的保守消元公式 例题 1（2025 春 Final Q11 + 2024 春 Final Q10）· 依概率收敛的两大经典反直觉案例 例题 2（W4 Slides 2 & 2025 春 Final Q8 原味）· Monte Carlo 估 π 与抛硬币精确样本量 例题 3（W4 Sol 2 Ex 1 & Ex 2 原味）· 指数缩小序列与带微漂移噪声的依概率收敛证明 本节常见易错点 依概率收敛与 WLLN 最容易踩的 4 个误区 本节自测（4 题） 检验依概率收敛定义、WLLN 与无参数样本量 本节带走 3 句话 依概率收敛与 WLLN 的核心脉络","minutes":26,"status":"published"},{"sec":"4.4","title":"中心极限定理（CLT）与大样本正态近似实战","href":"w4/4.4/index.html","badge":"公式解剖","kw":"承接 §4.3 的弱大数定律：把样本均值误差放大 √n 倍，揭开为什么万千形态各异的随机分布相加后都会统一塌缩成正态钟形曲线；熟练掌握总和与均值两套标准化公式、DKU 离散整数边界写法，并用骰子判别题提前敲开第 5 周统计推断的大门。 把 CLT 标准化骨架拆成 4 个零件（点击看每个字母管什么） 01 · 为什么 Chebyshev 要抛 50,000 次，CLT 却只需 9,604 次？ 拿放大镜把 Mₙ − μ 放大 √n 倍：全宇宙大样本误差都长成同一座钟形山丘 核心定理 · 中心极限定理 CLT（ER §4.4） 总和版与均值版标准化及 DKU 考试 Φ(·) 书写规范 题型分流 · 什么时候用 Chebyshev，什么时候用 CLT？ 看清题干关键词，一秒选对工具 例题 1（DKU 2025 秋 Final Q8 原味）· 10,000 件商品 5 美分舍入误差的 CLT 精确列式 例题 2（2025 春 Final Q7 + W4 Sol 1 Ex 3）· 样本均值版与多步复合赌局版 CLT 例题 3（【第 4 周综合收官】W4 Sol 1 Ex 2）· 公平骰子 vs 偏心骰子的两类错判率 本节常见易错点 用 CLT 做大样本近似最常踩的 4 个雷区 本节自测（5 题） 检验 CLT 总和版、均值版与复合分布建模 本节带走 3 句话 第 4 周极限定理全线收官","minutes":30,"status":"published"}]},{"id":"w5","no":"W5","title":"第 5 周 统计推断（I）：点估计、MLE 与假设检验","sections":[{"sec":"5.1","title":"统计模型与点估计量：无偏性（Bias）、MSE 与一致性","href":"w5/5.1/index.html","badge":"结构图","kw":"承接 §4.4 正式从概率论跨入统计推断：把「已知参数推数据」掉头成「拿着数据反推未知参数 θ」，用打靶直觉讲透偏差 Bias、方差与均方误差分解 MSE = Var + Bias²，完整推导样本方差分母为何是 n−1 以及均匀最大值估计量。 01 · 视角大翻转：前 4 周学概率，后 3 周学统计 当参数 θ 变成黑箱里的未知数，我们凭什么说「这个估计公式比那个更好」？ 学科视角翻转 前 4 周概率论 vs 后 3 周统计推断：同一套模型的正反两面（点击节点） 02 · 打靶直觉：偏差、方差、均方误差（MSE）与一致性 一个好估计量，既要瞄得准（低偏差）、手要稳（低方差），还得随样本增多收敛到靶心 英文证明示范 · 偏差-方差分解（W5 Sol 2 Ex 2 必考证明） 点击右侧依据标签，掌握「添减 E[θ̂] 消交叉项」的 3 步标准证明 核心公式 · 偏差、MSE 分解与一致性充分判据（ER §6.1） 评估点估计量优劣的三条核心数学关系 例题 1（DKU 2025 春 Final Q10 & W5 Sol 2 Ex 3）· 为什么无偏样本方差的分母必须是 n − 1？ 例题 2（DKU 2025 秋 Final Q11 原味）· Uniform[0, θ] 最大值估计量的密度、偏差与 MSE 例题 3（DKU 2025 春 Final Q12 原味）· 自定义线性密度参数的估计量体检 本节常见易错点 评估点估计量最常犯的 4 个概念与计算失误 本节自测（4 题） 检验无偏性、Bias–Variance 分解、样本方差与一致性 本节带走 3 句话 点估计量体检的核心框架","minutes":28,"status":"published"},{"sec":"5.2","title":"似然函数与极大似然估计（MLE 与边界反例）","href":"w5/5.2/index.html","badge":"","kw":"承接 §5.1 的估计量评估：从「哪个参数让眼前这批数据最容易发生」的朴素直觉出发，系统推导似然函数、对数似然求导四步法，逐一拿下摸球、Binomial、Exponential、Normal 以及不能求导的边界反例 Uniform[0, θ]。 01 · 如果手里只有观测数据，该把信任票投给哪个参数 θ？ 不透明罐子里有 3 个球，抽 4 次看到「蓝红蓝蓝」，你凭什么敢猜里面有 2 个蓝球？ 02 · 两大流派：光滑可导型（四步流水线）vs 边界约束型（看单调性） 为什么拿到一道 MLE 题，动手求导前必须先看一眼「示性函数里有没有 θ」？ 去掉前提试试 对 Uniform[0, θ] 忘写示性函数直接求导，会发生什么？ 核心定义与流程 · 似然函数、对数似然与经典 MLE 闭式解（ER §6.2） i.i.d. 样本的对数似然方程与五大家族常见结果 例题 1（W5 Sol 2 Ex 5 & 2024 秋 Final Q11）· Binomial(m, θ) 的 MLE 完整推导 例题 2（DKU 2025 秋 Final Q12 & W5 Sol 2 Ex 6 原味）· Exponential(θ) 的 MLE 推导与数值计算 例题 3（W5 Sol 2 Ex 7 & Ex 8）· 正态双参数 MLE 与边界型 Uniform[0, θ] 同台对照 本节常见易错点 推导 MLE 时最容易丢分的 4 处细节 本节自测（4 题） 检验四大家族 MLE 推导与边界型技巧 本节带走 3 句话 似然函数与 MLE 的核心方法论","minutes":28,"status":"published"},{"sec":"5.3","title":"假设检验框架、两类错误与样本均值分类直觉","href":"w5/5.3/index.html","badge":"","kw":"承接 §4.4 骰子判别与 §5.2 统计建模：从 DKU Week 5 课件的「公平 vs 偏心骰子」Chebyshev/CLT 分类决策出发，系统建立原假设 H₀ 与备择假设 H₁、第一/二类错误 α 与 β、检验功效 Power 以及 p-value 的完整直觉与防错边界。 01 · 从「估一个数字」到「做一个是非裁决」 给你一颗来路不明的骰子，要掷多少次、怎么画线，才敢拍板说它动了手脚？ 02 · 现代假设检验的五个核心词（用大白话彻底讲透） H₀/H₁、第一类与第二类错误、检验功效（Power），以及最容易被误解的 p-value 假设检验决策四象限 看清真实世界（列）与统计决策（行）之间的四种组合 核心公式 · 大样本 z-检验统计量与双侧/单侧 p-value（ER §6.3） 把样本均值压成标准正态 Z，一键读出拒绝域与 p-value 例题 1（DKU Week 5 Slides 1 核心原味）· 用 Chebyshev 严格控制骰子分类的两类误判 例题 2（两类错误权衡定量演示）· 把门槛从 184 抬高到 190，α、β 与 Power 怎么变？ 例题 3（【第 5 周综合收官】标准大样本 z-检验与 p-value 判决）· 新电池续航宣称检验 本节常见易错点 假设检验与 p-value 最容易犯的 4 个概念错误 本节自测（4 题） 检验两类错误、检验功效与 p-value 判决 本节带走 3 句话 第 5 周统计推断（I）收官总结","minutes":26,"status":"published"}]},{"id":"w6","no":"W6","title":"第 6 周 统计推断（II）：置信区间与线性回归","sections":[{"sec":"6.1","title":"置信区间：随机套圈直觉、枢轴量与大样本比例区间","href":"w6/6.1/index.html","badge":"","kw":"承接 §5.3 的假设检验与对偶彩蛋：用「随机套圈套固定木桩」彻底澄清 95% 置信区间的真实含义，通过枢轴量反解推导精确正态区间与大样本 CLT 均值/比例区间（保守上界法 vs 插件法），并拿下全部目标宽度反推最小样本量 N 的题型。 01 · 点估计几乎注定猜不中真值，怎么把误差范围一起报出来？ 固定在地里的是木桩 θ，会到处乱飞的是你手里的随机套圈 [θ̂ₗ, θ̂ₕ] 去掉前提试试 点开两种最常见的 95% 置信区间误读，看哪里出了逻辑破绽 02 · 从枢轴量出发，三步反解出所有经典置信区间 双侧「各留 α/2 尾巴」，以及处理未知比例方差的两套方案（保守上界法 vs 插件法） 核心公式 · 枢轴量与三类经典置信区间（ER §6.4 · W6 Slides 1） 正态/大样本均值 CI、保守比例 CI 与插件比例 CI 例题 1（W6 Slides 1 核心推导）· 从枢轴量代数反解精确置信区间，并对比 95% 与 99% 例题 2（W6 Tutorial Sheet 1 Ex 1 原味）· 精密手术器械测距与目标总宽度反推 N 例题 3（W6 Tut 1 Ex 2 & Ex 3 原味 + 检验对偶）· 股市看涨比例：保守法 vs 插件法 本节常见易错点 置信区间最容易白白丢分的 4 个地方 本节自测（4 题） 检验枢轴量、均值/比例 CI 与样本量反推 本节带走 3 句话 置信区间的核心逻辑","minutes":28,"status":"published"},{"sec":"6.2","title":"简单线性回归：OLS 推导、协方差视角、高斯 MLE 等价与 R²","href":"w6/6.2/index.html","badge":"","kw":"承接 §4.1 协方差与 §5.2 MLE：从散点预测的几何残差最小化、高斯噪声极大似然估计与总体协方差矩法三条截然不同的路径出发，证明它们殊途同归指向同一条最小二乘（OLS）直线，并彻底吃透正规方程、残差和为零安检与决定系数 R²。 01 · 为什么几何、概率与统计三条大路会汇聚到同一条直线？ 面对一堆上下抖动的散点 (xᵢ, yᵢ)，怎样画一条最服众的预测直线？ 英文证明示范 · 高斯 MLE 等价 OLS 及正规方程推导（W6 Tut 2 Ex 1） 点击右侧依据标签，掌握 4 步核心推导 02 · 这条直线拟合得到底好不好？方差分解与决定系数 R² 把 Y 的总波动一刀切成「直线解释掉的」和「随机误差剩下的」两部分 核心公式 · 正规方程、OLS 闭式解与决定系数 R²（W6 Slides 2 · ER Ch 10） 矩阵解法、中心化手算公式与方差分解 例题 1（DKU 2025 春 Final Q9 原味）· 三点回归的正规方程矩阵解法与双法验算 例题 2（W6 Tutorial Sheet 2 Ex 2 原味）· 五点回归直线与决定系数 R² 计算 例题 3（【第 6 周综合收官】W6 Tutorial Sheet 2 Ex 3）· 总体回归方差分解与 R² = ρ² 证明 本节常见易错点 简单线性回归最常见的 4 个误区 本节自测（4 题） 巩固正规方程、OLS 闭式解、残差验算与 R² 本节带走 3 句话 第 6 周置信区间与线性回归收官","minutes":28,"status":"published"}]},{"id":"w7","no":"W7","title":"第 7 周 贝叶斯推断与 Poisson 过程应用","sections":[{"sec":"7.1","title":"贝叶斯推断：先验分布、似然更新、后验密度与 MAP","href":"w7/7.1/index.html","badge":"","kw":"承接 §5.1–§6.2 频率学派并实现范式跃迁：把未知参数 θ 升级为随机变量 Θ，用「后验 ∝ 似然 × 先验」动态更新信念；吃透最大后验估计 MAP（无需算分母积分！）、Beta-Binomial 民调更新、均匀先验下 MAP = MLE，以及离散贝叶斯序贯更新。 01 · 如果新硬币只抛了 3 次全出正面，MLE 报 100%——你真的信吗？ 频率学派把参数当写死的常数，贝叶斯学派把参数升级为可以随证据更新的随机变量 Θ 02 · 最大后验估计（MAP）与省掉分母积分的秘密 怎么从一条后验密度曲线里提炼出一个点估计？记住：求 MAP 绝不用算分母积分！ 两大统计范式全景对照 频率学派（第 5–6 周）vs 贝叶斯学派（第 7 周） 核心公式 · 连续贝叶斯更新律与 Beta 幂次快捷式（ER §7.1–7.2 · W7 Slides 2） 后验密度、MAP 方程与幂次形式 θᵃ(1−θ)ᵇ 的众数/均值 例题 1（W7 Slides 2 课堂核心案例）· 民调先验 6θ(1−θ) 的后验更新与 MAP 例题 2（W7 Slides 2 Ex 2）· 均匀先验下的 MAP = MLE 与 Laplace 加一平滑 例题 3（DKU 2025 秋 Final Q5 原味）· 腐败评委选秀：离散贝叶斯序贯更新 本节常见易错点 做贝叶斯推断题最容易踩的 4 个坑 本节自测（4 题） 检验后验比例更新、MAP 与指数先验扩展 本节带走 3 句话 贝叶斯推断的核心脉络","minutes":28,"status":"published"},{"sec":"7.2","title":"时间离散化极限与 Poisson 分布","href":"w7/7.2/index.html","badge":"","kw":"承接 §2.3 二项分布与第 7 周收官主题：从大脑神经元脉冲发放的时间切片模型出发，严谨证明 Binomial(K, λT/K) 在 K → ∞ 时蜕变为 Poisson(λT) 分布；吃透均值等于方差、时间单位统一与分段收益期望的「全局线性通式 + 有限点修正」技巧。 01 · 把连续时间切成无穷多极短的碎片，Binomial 就会蜕变成 Poisson 一颗神经元平均每秒发放 λ 次脉冲，在 T 秒内恰好发放 x 次的概率是多少？ 英文证明示范 · Binomial(K, μ/K) → Poisson(μ) 极限推导（W7 Slides Poisson 核心！） 点击右侧依据标签，记牢把组合数拆成 3 个因子的标准步骤 02 · 考场实战必防的两大陷阱与分段期望巧技 先统一 λ 与 T 的时间单位；遇分段无穷期望时，拆成「全局通式 + 有限点修正」 核心公式 · Poisson(μ) 的 PMF、均值方差与 MGF（W7 Slides Poisson · ER §2.3） 分布律、均值等于方差以及独立可加性 例题 1（DKU 2025 春 Final Q6 原味）· 社交软件断网 90 秒收到新消息概率 例题 2（DKU 2025 秋 Final Q10 原味）· 湖边钓鱼分段收益的精确期望 例题 3（2024 秋 Final Q7 + 2024 春 Final Q5）· Poisson 与 CLT 跨章联动 & 移位级数期望 本节常见易错点 Poisson 分布计算最常丢分的 4 个细节 本节自测（4 题） 检验 Poisson 参数换算、近似与矩计算 本节带走 3 句话 Poisson 分布的核心结论","minutes":28,"status":"published"},{"sec":"7.3","title":"Poisson 过程、Exponential 等待时间对偶与全学期总串联","href":"w7/7.3/index.html","badge":"","kw":"承接 §7.2 收官整门 MATH 206：用「时间切片极限」与「一行事件等价」两种方法证明 Poisson 过程与 Exponential(λ) 等待时间的孪生对偶，补充逆变换采样与量纲自检技巧，并用一张七大家族全景图串联全学期七周主干。 01 · 同一条时间轴的两面镜子：数次数是 Poisson，量间隔是 Exponential 为什么「等下一通电话的时间」必然服从 Exponential(λ)？两行证明揭晓跨周对偶奇迹 英文证明示范 · Poisson 计数 ↔ Exponential 等待时间对偶（W7 Slides Poisson） 点击右侧依据标签，掌握 3 步考试标准证明 02 · 逆变换采样与全学期七周主干地图 怎么让计算机用 [0, 1] 随机数模拟出 Exponential(λ)？顺手收官全学期 7 大经典分布 MATH 206 全学期七大核心分布全家福 期末闭卷速查：7 周全部经典离散与连续分布一表收官 例题 1（Poisson 过程三大特征串联）· 急诊室合并到达、指数等待与不重叠区间独立 例题 2（W5 Sol 1 Ex 3 & 2025 春 Final Q3 原味）· 指数分布逆变换采样 & 倒数变量变换与量纲安检 例题 3（【全学期总串联综合题】）· 从 Poisson 观测到 MLE、等待时间对偶与一致估计量 本节常见易错点 Poisson 过程与期末综合最容易踩的 4 个坑 本节自测（4 题） 全学期综合收官自测 全学期带走 3 句话 MATH 206 七周收官寄语","minutes":28,"status":"published"}]}]};
+  var COURSE={"id":"math206","code":"MATH 206","folderName":"数学核心","name":"概率与统计","en":"PROBABILITY AND STATISTICS: THE SCIENCE OF UNCERTAINTY","term":"2026 秋","color":"#0F6D66","nightColor":"#4AA89E","canvasMode":"prob","blurb":"共 8 大章、29 节离线精读学案；支持漫游图谱与极简清单双视图切换，并可按需开关 7 款学习插件。","defaultLastSecId":"0.0","defaultLastSec":"§0.0 高中计数、集合运算与中英符号桥","defaultLastHref":"w0/0.0/index.html","exam":{"id":"midterm1","file":"exam-midterm1.html","href":"courses/math206/exam-midterm1.html","title":"MATH 206 · W1–W3 期中综合冲刺与 L1–L3 分级盲测实战","shortTitle":"W1–W3 期中实战（18 题）","afterChapter":"w3","sprintSec":8,"sprintCount":15,"hasGraded":true,"gradedCount":18,"hasCoding":false,"codingCount":0},"exams":[{"id":"midterm1","file":"exam-midterm1.html","href":"courses/math206/exam-midterm1.html","title":"MATH 206 · W1–W3 期中综合冲刺与 L1–L3 分级盲测实战","shortTitle":"W1–W3 期中实战（18 题）","afterChapter":"w3","sprintSec":8,"sprintCount":15,"hasGraded":true,"gradedCount":18,"hasCoding":false,"codingCount":0},{"id":"final","file":"exam-final.html","href":"courses/math206/exam-final.html","title":"MATH 206 · W4–W7 期中 II 与期末综合冲刺（L1–L3 分级盲测）","shortTitle":"W4–W7 期末冲刺（18 题）","afterChapter":"w7","sprintSec":8,"sprintCount":15,"hasGraded":true,"gradedCount":18,"hasCoding":false,"codingCount":0}],"chapters":[{"id":"w0","no":"W0","title":"第 0 周 零基础热身、中英符号桥与级数工具包","sections":[{"sec":"0.0","title":"高中计数、集合运算与中英符号桥","href":"w0/0.0/index.html","badge":"批改找错","kw":"进入第 1 周前先用 22 分钟扫清「中英符号失语症」：把高中熟悉的集合、排列组合与二项式定理一一翻译成全英文教材与 DKU 考卷记号，顺手把忘掉的组合数与隔板法温柔捡起来。 01 · 同一套数学，只是换了英文马甲 为什么第一周看英文概率题总觉得陌生？先把 10 个核心记号对上号 中英符号速查桥 国内高中记号 → Evans & Rosenthal 教材 / DKU 考卷记号 02 · 集合运算与德摩根律 怎么把中文句子准确翻译成「交、并、补」？ 03 · 高中计数原理、组合数与隔板法唤醒 把选修三第 6 章的四个老朋友温柔捡回来 热身快检 4 道符号与计数热身自检 本节带走 3 句话","minutes":22,"status":"published"},{"sec":"0.1","title":"高中概率主线全唤醒：条件、全概率、贝叶斯与三大分布","href":"w0/0.1/index.html","badge":"","kw":"对照国内人教A版必修二与选择性必修三第 7 章，把高中其实都教过但大概率淡忘的概率主线一次温柔唤醒：条件概率、全概率与贝叶斯直觉、离散随机变量的期望与方差，以及二项、超几何、正态三大分布。 01 · 条件概率、全概率与贝叶斯的直觉唤醒 高中选择性必修三第 7 章其实已经把这三件事全讲过一遍 02 · 离散随机变量、分布列、期望与方差 把「结果」翻译成数字，再用两个数字概括它的中心与波动 03 · 高中三大老朋友分布与大学衔接预告 二项分布、超几何分布、正态分布：先分清谁适用什么场景 高中三大分布速览对照 一眼区分二项、超几何与正态分布（第 2–3 周会深入展开） 热身例题 · 高中期望、方差线性变换与二项/超几何辨析 如果  ，令  ，求   和  。 记忆唤醒快检 4 道高中概率主线自检题 本节带走 3 句话","minutes":24,"status":"published"},{"sec":"0.2","title":"大学概率新工具箱：示性函数、无穷级数与常用微积分","href":"w0/0.2/index.html","badge":"批改找错","kw":"补齐国内高中课内没讲透、但在 DKU MATH 206 试卷里天天见面的三件新工具：电子开关般的示性函数 I_B(x)、无穷等比级数求和与求导变形，以及最常用的 5 条一元微积分。 01 · DKU 考卷头号新面孔：示性函数 把丑陋的分段大括号压缩成一盏 0/1 电子开关： 02 · 无穷等比级数与求导变形 可数无穷模型与几何分布离不开这三条等比级数公式 去掉前提试试 点下面两种常见「偷懒忽略」，看看等比级数公式怎么翻车 03 · MATH 206 最常用的 5 条一元微积分 概率论里的微积分并不吓人，90% 的题都在反复用这 5 招 一元微积分速暖表 MATH 206 前三周高频出现的 5 条微积分工具 热身快检 4 道示性函数、级数与微积分快检 本节带走 3 句话","minutes":22,"status":"published"}]},{"id":"w1","no":"W1","title":"第 1 周 概率模型、条件概率、Bayes 与独立性","sections":[{"sec":"1.1","title":"样本空间与 Kolmogorov 三条公理","href":"w1/1.1/index.html","badge":"批改找错","kw":"这一节不把四种模型硬塞在一起，只专心把「样本空间、事件与基本结果的区别、Kolmogorov 三条公理」讲透，并手把手带你写出第一道满分 DKU 全英文公理证明。 01 · 为什么中学定义在大学失灵了 从「数个数」到 1933 年的 1 kg 泥板 02 · 三条公理与前提边界 Kolmogorov's Three Axioms：少写半个前提会怎么崩塌？ 去掉前提试试 点击下面任意一种「偷懒省略」方案，看公理体系怎么翻车 03 · DKU 英文证明实战 只靠三条公理，怎么写出满分英文证明？ 英文证明示范 点击右侧英文依据标签，看单调性证明每一步的得分点 04 · 批改找错 批改一份 DKU MATH 206 英文证明草稿 课后快检 4 道公理证明与性质快检 本节带走 3 句话","minutes":25,"status":"published"},{"sec":"1.2","title":"有限等可能、几何概型与可数无穷样本模型","href":"w1/1.2/index.html","badge":"","kw":"把上一节的「1 kg 泥板」落到三类最常考的真实计算场景：有限表格与含参不公平骰子、连续正方形面积概型，以及抛硬币直到首次正面的无穷等比级数求和。 01 · 有限样本空间 等可能只是特例，真正管用的是「给每个基本结果分配重量」 02 · 连续几何概型 点无穷多没法数，那就直接「比长度、比面积」 03 · 可数无穷样本空间 一直抛硬币直到出现正面：怎么把 1 kg 泥巴分给无穷多个自然数？ 高频考题 1 · 连续正方形几何概型（两人相约问题） Alice 和 Bob 各自在 12:00–13:00 随机到达，先到者只等 15 分钟，求两人碰面的概率 高频考题 2 · 可数无穷含参归一化 给定   且  ，求常数   与 课后快检 4 道三类概率模型快检 本节带走 3 句话","minutes":25,"status":"published"},{"sec":"1.3","title":"条件概率与全概率公式","href":"w1/1.3/index.html","badge":"","kw":"用「样本空间收缩」的几何直觉吃透条件概率 P(A | B)，彻底明白为什么竖线后面是新分母，再用乘法法则和全概率公式分情况算清复杂事件。 01 · 条件概率的几何直觉 新情报来了：把「不可能的世界」剪掉，剩下的重新称作 100% 02 · 乘法法则与树状图 把条件概率公式移个项，就得到了「分步连乘」的乘法法则 03 · 全概率公式 一件事可能由好几条路触发时，怎么汇总总概率？ 英文证明示范 点击英文依据标签，看全概率公式（2 分支版）的满分证明 经典例题 · 三车间次品率（全概率直算） 甲乙丙三个车间分别占总产量的 50%、30%、20%，次品率各为 2%、4%、5%，随机抽一件是次品的概率是多少？ 课后快检 4 道条件概率与全概率快检 本节带走 3 句话","minutes":25,"status":"published"},{"sec":"1.4","title":"Bayes 定理与后验更新","href":"w1/1.4/index.html","badge":"公式解剖·活几何图","kw":"为什么准确率 99% 的罕见病筛查测出阳性，真实患病概率却常常只有 50%？用 1×1 单位正方形面积切割与公式解剖，把「先验、似然、证据、后验」彻底看透。 把 Bayes 公式拆成 4 个直观零件（点击零件看角色） 概率几何活画布 · 1×1 单位面积切割 亲手拖先验 P(A) 与检测灵敏度：为什么高准确率检测仍会有大量假阳性？ 01 · 一个反直觉的真实医疗问题 准确率 99% 的检测测出阳性，我到底有几成概率真的生病了？ 02 · 从乘法法则一步写出 Bayes 定理 Bayes 定理不是新公理，只是把交集用两种方向各写了一遍 经典例题 · 接续上一节三车间次品逆推 甲乙丙三车间占产量 50%、30%、20%，次品率 2%、4%、5%。现已知抽到一件次品，它是丙车间生产的概率是多少？ 课后快检 4 道 Bayes 直觉与计算快检 本节带走 3 句话","minutes":25,"status":"published"},{"sec":"1.5","title":"事件独立性：互斥 vs 独立、两两独立 vs 相互独立","href":"w1/1.5/index.html","badge":"","kw":"概率论第一周最容易混为一谈的两对概念：彻底拆清「互斥」和「独立」为什么几乎是死对头，以及三个事件「两两独立」为什么推不出「相互独立」。 01 · 独立的真正含义 什么叫「两个事件独立」？就是知道了 B，对猜 A 毫无帮助 02 · 全课最高频误区 为什么「互斥（Disjoint）」和「独立（Independent）」几乎是一对死对头？ 03 · 三个以上事件的独立性 两两独立 ≠ 相互独立：必须同时过 4 条等式检验 去掉前提试试 只满足一半条件行不行？点开两个 MATH 206 必考反例 经典工程例题 · 串联与并联系统可靠度 3 个独立元件各自正常工作的概率都是  ，求并联系统（至少 1 个正常即通电）的可靠度 课后快检 4 道事件独立性必查小题 本节带走 3 句话","minutes":22,"status":"published"}]},{"id":"w2","no":"W2","title":"第 2 周 离散随机变量、函数折叠与核心离散分布族","sections":[{"sec":"2.1","title":"随机变量、值域 Range 与离散分布 PMF","href":"w2/2.1/index.html","badge":"批改找错","kw":"承接第 1 周的样本空间与概率公理：把扑克牌、骰子和硬币翻译成实数，讲透「随机变量本质是确定性函数」、先找值域 Range 再用示性函数写分布的 DKU 标准写法，以及为什么 [0, 1] 均匀选点绝不是离散变量。 01 · 为什么要发明「随机变量」 样本点可以是扑克牌、基因或正反面，但微积分与平均值只认识实数 02 · 从概率质量函数到示性函数分布 把概率想成挂在数轴上的 1 kg 砝码，用开关 I_B 统一回答所有集合询问 核心定义 · 离散 PMF 与示性函数分布（ER Def 2.2.1 / 2.3.2） 离散随机变量的完整概率描述与任意子集通用公式 例题 1（基础建模 · ER 2.2.3 & W2 Tut 1）· 双骰之差 D = X - Y 的值域与示性函数分布 用二维网格数清每个值的原像，再一步封成 I_B 通式 例题 2（DKU 2025 秋 Final Q3 原型）· 两个独立异参 0-1 变量之和的示性函数分布 写满全英文推导依据：如何严谨导出 P(Z ∈ B) 的示性函数表达式 03 · 边界探索：所有随机变量都是离散的吗？ 4 行反证法看透：为什么在 [0, 1] 上均匀选一个实数绝不是离散随机变量 去掉前提试试 离散定义里两个容易忽略的细节——少写一句会发生什么？ 04 · 批改找错 批改一份离散分布与示性函数的英文作业草稿 课后快检 4 道随机变量、值域与示性函数分布快检 本节带走 3 句话","minutes":26,"status":"published"},{"sec":"2.2","title":"离散随机变量的函数变换与非单调折叠","href":"w2/2.2/index.html","badge":"批改找错","kw":"承接 §2.1 的离散砝码模型：当已知 X 的分布，又构造出新变量 Y = g(X) 时，如何区分「一对一搬家」与「多对一折叠合并」，并彻底攻克 DKU 2026 春期中 Q3 真题原型 Z = |Y - 5| 的三段切分。 01 · 什么是离散变量的函数变换 给随机变量再套一层函数 g(X)：无非是把数轴上的砝码重新摆位 例题 1（对比热身 · ER 2.2.4 & W2 Tut 1 Ex 4）· 一对一搬家 vs 多对一折叠 同时看两道短题：W = Z³ + 4（搬家）与 U = (X - 2)²（折叠合并） 02 · 攻克无穷值域的绝对值折叠 当原变量只有一侧边界（比如 Y ≥ 1），绝对值折叠必须切成「三段」 例题 2（DKU 2026 春 Midterm Q3 原题骨架）· 无穷离散变量的绝对值折叠 Z = |Y - 5| 手把手写出满分三段式英文解答，并用级数和验证总概率仍为 1 03 · 批改找错 批改一份绝对值折叠题的期中草稿 课后快检 4 道离散函数变换与折叠快检 本节带走 3 句话","minutes":25,"status":"published"},{"sec":"2.3","title":"同源离散分布族：Bernoulli、Binomial、Geometric 与负二项","href":"w2/2.3/index.html","badge":"活几何图·批改找错","kw":"把四大经典离散分布放回同一枚偏心硬币的四种问法里正面对比：彻底理清 Geometric 两种教材下标差 1 的根源、证明离散无记忆性、掌握「第 n 轮恰好第 r 次成功」的末轮固定法，并用 Week 2 收官综合题串联整周知识。 概率几何活画布 · 1 kg 砝码分布与极限观察 拖动 n 和 p 观察 Binomial(n, p) 质量柱：何时左右对称、何时偏斜、何时逼近正态与 Poisson 01 · 同一枚硬币的四种问法 别把四大离散分布背成四张孤立卡片——它们全长在同一套独立重复试验上 02 · 四大同源离散模型正面对照（ER §2.3 & W2 Slides 2） 同一枚硬币四种问法的值域、PMF 与读题关键词一眼分清 03 · 理清两处最容易栽跟头的细节 为什么 Geometric 有两套差 1 的公式？为什么等第 r 次成功不能写 C(n, r)？ 英文证明示范 · 离散无记忆性 点击右侧依据标签，看如何用 3 步证明 Geometric 的无记忆性 例题 1（W2 课件 & Tut 2 Ex 1–2）· 投篮与有放回摸球三连对比 同一场景三连问：把 Binomial、Geometric 与等第 r 次成功一次打通 例题 2（Week 2 收官跨节综合 · 2026 春 Midterm Q2 前置 + §2.1 示性函数串联） 掷 4 面骰直到「1」出现两次：串起值域、负二项 PMF 与示性函数查询 04 · 批改找错 批改一份 Week 2 离散建模测验草稿 课后快检 5 道离散分布族辨别与计算快检 本节带走 3 句话","minutes":30,"status":"published"}]},{"id":"w3","no":"W3","title":"第 3 周 期望、方差、MGF 与连续/联合分布","sections":[{"sec":"3.1","title":"离散期望、公平定价、LOTUS 与方差","href":"w3/3.1/index.html","badge":"批改找错","kw":"承接第 2 周的离散分布：用「1 kg 砝码的物理质心」和「赌场公平票价」讲透期望 E[X]、免求新分布的 LOTUS 法则、无需独立也成立的期望线性性、方差快捷公式，以及非独立变量不能直接加方差的经典反例。 01 · 什么是期望：物理质心与公平入场票价 把分布浓缩成一个中心数字：手指顶住这根 1 kg 杠杆的唯一平衡点 02 · 线性性与方差：为什么只看平均值远远不够 期望永远满足加法线性，而衡量波动风险要靠「偏离质心的平方平均」 核心公式四联（ER §3.1 & §3.3） 离散期望、LOTUS、线性性与方差快捷公式 例题 1（DKU 2026 春 Midterm Q1 & W3 Tut 1 Ex 1 原型）· 离散期望、方差与最小均方误差性质 完整演练期中第 1 题：从值域 PMF 算到均值方差，再证明均值是最佳常数预测 例题 2（W3 课件 + 2026 春 Midterm Q2 + W3 Tut 1 Ex 6）· Geometric 期望推导、公平票价与「不独立不能加方差」 同一套线性性工具打穿两道经典大题：两次停止游戏 & 4 位宾客拿错账单 03 · 批改找错 批改一份期望与方差计算的常见失分草稿 课后快检 4 道离散期望、公平定价与方差快检 本节带走 3 句话","minutes":28,"status":"published"},{"sec":"3.2","title":"无穷级数期望收敛与矩母函数（MGF）","href":"w3/3.2/index.html","badge":"批改找错","kw":"承接 §3.1 的离散期望：先用具体反例和积分比较法讲透「为什么合法概率分布的期望居然会发散到无穷大」，攻克 DKU 真题必考的指数衰减期望 E(c⁻ᵞ)，再把所有高阶矩打包进一条函数——矩母函数（MGF）。 01 · 期望一定会存在吗？ 一个完全合法的离散分布，期望居然能算成 +∞？ 例题 1（DKU 2026 春 Midterm Q3 & 2025 秋 Final Q1 原题骨架）· 等比级数算 E(3^{-Y}) 与收敛条件 把两个指数底数合二为一，用 LOTUS 与等比级数拿满 10 分 例题 2（W3 Tut 1 Ex 5 完整证明）· 合法 PMF 却没有有限期望 用积分比较法严谨证明：P(X = k) = 1/(Sk²) 归一化成立，但 E[X] 发散 02 · 矩母函数（MGF）：把各阶矩打包进一条函数 算一次 E[X] 要做一次级数求导，算 E[X²] 要做二次求导……有没有一劳永逸的「自动售货机」？ 矩母函数核心法则（ER Def 3.4.3 & W3 Slides 1） MGF 定义、求导取矩与免费自检点 m_X(0) = 1 例题 3（W3 课件 & Tut 1 Ex 3–4）· 用 MGF 一举算出 Binomial 与 Geometric 的均值方差 亲手推导两大经典离散分布的 MGF，把复杂组合求和化作两行求导 核心离散分布数字特征速查 期中前牢记的 3 组离散均值、方差与 MGF 03 · 批改找错 批改一份 MGF 与无穷级数期望的期中草稿 课后快检 4 道级数期望与 MGF 快检 本节带走 3 句话","minutes":26,"status":"published"},{"sec":"3.3","title":"连续随机变量、PDF/CDF 与一维连续变换","href":"w3/3.3/index.html","badge":"批改找错","kw":"承接 §2.1 的 [0, 1] 反证与离散世界：讲透为什么连续变量单点概率恒为 0、密度 f(x) 是可以大于 1 的黏土厚度、PDF 与 CDF 的微积分互逆关系，并用「万能 CDF 求导法」彻底攻克 DKU 期末真题原型 Y = e⁻ˣ 与 Y = X²。 01 · 从数轴砝码到连续黏土 一刀切在宽度为 0 的数学点上，切下来的黏土质量只能是 0 核心定义 · PDF 与 CDF 的微积分互逆（ER §2.4–2.5） 密度两条件、累积分布函数 CDF 与求导/积分双向转换 例题 1（DKU 2026 春 Midterm Q4 & 2025 秋 Midterm Q3 原型）· 示性函数密度归一化、完整 CDF 与连续条件概率 吃透期中必考两类连续密度：单项式密度求完整 CDF + 绝对值对称密度求条件概率 02 · 一维连续函数变换：为什么不能直接代入旧密度？ 橡皮筋被拉长了，黏土厚度必须同步变薄——统一用「万能 CDF 求导法」永不出错 例题 2（DKU 2025 秋 Final Q4 原题 + 单调与非单调平方变换）· 万能 CDF 法攻克递增、递减与对称折叠 亲手走完三类变换：递减（不等号翻转）、递增、以及真正的连续非单调折叠 03 · 批改找错 批改一份连续 PDF、CDF 与变换的作业草稿 课后快检 4 道连续 PDF、CDF 与一维变换快检 本节带走 3 句话","minutes":28,"status":"published"},{"sec":"3.4","title":"经典连续分布：Uniform、Exponential 无记忆性与 Normal 标准化","href":"w3/3.4/index.html","badge":"活几何图·批改找错","kw":"承接 §3.3 的 PDF 与 CDF：一口气把连续世界最常用的三大分布家族讲透——均匀铺平的 Uniform、独享连续无记忆性的等待时间之王 Exponential、以及靠「平移 + 水平缩放」统领全宇宙钟形曲线的 Normal 标准化与误差函数 erf。 概率几何活画布 · 正态分布平移与缩放守恒 亲手拖均值 μ 与标准差 σ：在固定坐标系里看钟形曲线如何始终守住总面积 = 1 01 · Uniform 与 Exponential：从均匀黏土到连续等待时间 把第 2 周的 Geometric 搬进连续时间轴，就长出了指数分布 Exponential(λ) 英文证明示范 · 连续无记忆性（W3 Slides 2 重点） 点击右侧依据标签，看如何用 3 步严谨证明 Exponential(λ) 的无记忆性 02 · 正态分布（Normal / Gaussian）：平移、缩放与统一标尺 全宇宙所有的正态分布，都只是把标准正态 N(0, 1) 做了一次「平移 + 水平拉伸」 核心公式 · Exponential 与 Normal 标准化（ER §2.4） 指数生存函数与正态标准化标尺 标准正态高频分位数锚点 期中计算与第 6 周置信区间都要烂熟于心的 5 个 z 值 例题 1（经典实战双拼）· 指数无记忆等待 + 正态区间与前 5% 分数线反查 同时演练速率翻译、无记忆性消历史、以及正态正向/反向查表 例题 2（W3 Tut 2 Ex 1 & Ex 2 原题）· Logistic 密度与标准正态 erf(x) 恒等式 DKU 习题课两道经典微积分推导：凑原函数与「求导相等差常数」 03 · 批改找错 批改一份指数与正态分布的期中草稿 课后快检 5 道 Uniform、Exponential 与 Normal 快检 本节带走 3 句话","minutes":30,"status":"published"},{"sec":"3.5","title":"连续期望、方差与反常积分收敛","href":"w3/3.5/index.html","badge":"批改找错","kw":"承接 §3.1–§3.4：把离散求和自然升级为连续积分，讲透「绝对收敛红线」（为什么完全对称的 Cauchy 分布期望居然不存在而不是 0）、高斯分部积分与配方 MGF，以及 DKU 2025 秋期中 Q4 原型 Pareto 幂律分布为何必须要求 α > 2。 01 · 把求和号换成积分号，但多了一条「绝对收敛」红线 连续期望依然是 1 kg 黏土的重心——但尾巴太厚时，重心根本不存在！ 核心公式 · 连续期望、高阶矩与反常积分收敛尺（ER §3.2–3.4） 连续矩公式、绝对收敛与幂律反常积分判据 去掉前提试试 点开下面两种「偷懒省略收敛前提」的翻车现场 例题 1（接续期中密度 + 兑现 §3.4 指数均值方差推导 + 高斯矩推导） 多项式密度、Exponential(λ) 分部积分、以及 N(μ, σ²) 均值方差与 MGF 例题 2（DKU 2025 秋 Midterm Q4 原题骨架）· Pareto 幂律分布与 α > 2 收敛分析 完整走通经济学与物理里的重尾幂律：定常数 A、算均值方差与通分化简 02 · 批改找错 批改一份连续期望与反常积分的期中草稿 课后快检 4 道连续期望、方差与反常积分快检 本节带走 3 句话","minutes":26,"status":"published"},{"sec":"3.6","title":"联合分布、边际分布、条件分布与随机变量独立性","href":"w3/3.6/index.html","badge":"结构图·批改找错","kw":"Week 3 收官讲（ER §2.7–2.8）：把一维黏土曲线升维成 xy 平面上的二维山丘，用「压扁投影得边际、竖刀切片得条件、矩形底座+公式可分离判独立」三大几何动作打通离散与连续二维分布，并用三角形支撑域跨节综合大题串联整周知识。 01 · 从一维数轴抬升到二维平面 同时观测两个随机变量 (X, Y)：把总体积恒为 1 的黏土堆成一座三维山丘 02 · 二维几何操作全景图 从联合分布到边际、条件与独立性检验（点击节点看公式与避错要点） 核心公式一 · 离散联合、边际与条件（ER §2.7.3 & §2.8.1） 二维概率表的行和、列和与条件行切分 核心公式二 · 连续联合、边际与条件（ER §2.7.4 & §2.8.2） 连续山丘的积分投影与截面归一化 核心公式三 · 随机变量独立性判据（ER §2.8.3） 联合分布处处等于边际乘积（支撑域必为与坐标轴平行的矩形） 例题 1（离散二维表入门）· 2×2 联合表求边际、条件与独立性检验 一表看懂行和、列和、逐格乘积验独立与条件分布 例题 2（Week 3 收官跨节综合 · 串联 §3.3 + §3.4 + §3.5 + §3.6） 三角形支撑域全套剖析：边际、条件分布认出 Uniform(x, 1)、独立性证伪与连续期望 03 · 批改找错 批改一份二维联合与独立性的期中草稿 课后快检 5 道二维联合、边际、条件与独立性快检 本节带走 3 句话","minutes":30,"status":"published"}]},{"id":"w4","no":"W4","title":"第 4 周 独立和、不等式与极限定理（WLLN / CLT）","sections":[{"sec":"4.1","title":"独立随机变量之和、方差可加性与协方差直觉","href":"w4/4.1/index.html","badge":"","kw":"承接 §3.6 的随机变量独立性：讲清为什么期望相加永远成立、方差相加却必须看协方差 Cov(X, Y)，推导样本均值方差按 1/n 收缩的底层逻辑，并揭开独立和卷积把均匀分布叠成钟形曲线的序幕。 01 · 从单个随机变量走向多个样本之和 同样是掷 100 次骰子，独立分散下注为什么比把前 25 次赌注放大 4 倍稳得多？ 02 · 乘积期望、协方差与方差的完整展开式 期望相加从不挑食，方差相加却要多查一个交叉项 2 Cov(X, Y) 英文证明示范 · 方差展开与独立可加性（W4 Slides 1） 点击右侧依据标签，看如何用 4 步严谨推导 Var(X + Y) 公式 核心定理 · 协方差、方差可加性与样本均值缩放律（ER §3.2–3.3） 独立乘积期望、协方差与 i.i.d. 样本和 / 样本均值公式 去掉前提试试 点开下面两种「顺手乱套方差公式」的翻车现场 例题 1（DKU 2025 春 Final Q4 原味）· 100 次独立掷骰 vs 把前 25 次收益放大 4 倍 例题 2（2025 春 Final Q5 + 2025 秋 Midterm W6 Q4）· 零协方差反例与非独立乘积巧拆 例题 3（W4 Sol 1 Ex 5 · 卷积直觉）· 两个独立 Uniform[0, 1] 之和为何拱出三角形？ 本节常见易错点 处理独立和与协方差最容易疏忽的 4 个细节 本节自测（4 题） 检验独立和、方差缩放与协方差判别 本节带走 3 句话 独立和与协方差的核心结论","minutes":28,"status":"published"},{"sec":"4.2","title":"Markov 与 Chebyshev 不等式：无分布假设下的尾部上界","href":"w4/4.2/index.html","badge":"","kw":"承接 §4.1 的样本均值方差 σ²/n：当你根本不知道随机变量的完整分布、手里只有均值和方差这两个数字时，如何用 Markov 与 Chebyshev 两条不等式给出绝对严谨的尾部概率上界与样本量下界。 01 · 为什么不知道完整分布，也能给极端事件画红线？ 如果全班平均分是 60 分（满分 100，无负分），考 90 分以上的人数比例能超过 2/3 吗？ 英文证明示范 · 4 步一气呵成证明 Markov 与 Chebyshev（ER §3.6） 点击右侧依据标签，掌握 DKU 考试满分写法 02 · 考场实战最常翻车的三个变形 单侧事件怎么套双侧公式？括号里不是真均值 μ 怎么办？求下界怎么反着来？ 核心公式 · Markov 与 Chebyshev 不等式（ER §3.6） 无需知道分布细节的两条严格尾部上界 例题 1（DKU 2025 春 Midterm W6 Q4 原味）· 咖啡店排队等待时间的样本量反推 例题 2（DKU 2025 秋 Midterm W6 Q2 原味）· 中心未对齐陷阱与 Chebyshev 上界 例题 3（DKU 2025 秋 Final Q7 原味）· 补集反转与严格不等号样本量 本节常见易错点 套用 Markov 与 Chebyshev 时最常见的 4 种失分 本节自测（4 题） 巩固 Markov、Chebyshev 与样本量下界推导 本节带走 3 句话 Markov 与 Chebyshev 的核心脉络","minutes":26,"status":"published"},{"sec":"4.3","title":"依概率收敛、弱大数定律（WLLN）与 Monte Carlo 样本量设计","href":"w4/4.3/index.html","badge":"","kw":"承接 §4.2 的 Chebyshev 上界：严格定义随机变量序列的依概率收敛（并破解「期望发散也能依概率收敛于 0」的反直觉反例），两行证出弱大数定律（WLLN），并用 p(1−p) ≤ 1/4 消元法解决 Monte Carlo 估 π 与民调精确样本量设计。 01 · 随机变量序列的「收敛」到底是什么意思？ 如果每一步结果都在随机跳动，怎么严格说出「样本均值越来越逼近真均值」？ 英文证明示范 · 弱大数定律（WLLN）标准 3 步证明（ER §4.2） 点击右侧依据标签，记牢夹逼定理左侧的 0 ≤ 不可遗漏 02 · 当连方差本身都含有未知数：Monte Carlo 与 p(1−p) ≤ 1/4 消元技巧 不知道真值 π 是多少，怎么提前算出 Monte Carlo 模拟需要撒多少个随机点？ 核心定义与定理 · 依概率收敛、WLLN 与比例方差上界（ER §4.2） 收敛定义、弱大数定律与未知比例的保守消元公式 例题 1（2025 春 Final Q11 + 2024 春 Final Q10）· 依概率收敛的两大经典反直觉案例 例题 2（W4 Slides 2 & 2025 春 Final Q8 原味）· Monte Carlo 估 π 与抛硬币精确样本量 例题 3（W4 Sol 2 Ex 1 & Ex 2 原味）· 指数缩小序列与带微漂移噪声的依概率收敛证明 本节常见易错点 依概率收敛与 WLLN 最容易踩的 4 个误区 本节自测（4 题） 检验依概率收敛定义、WLLN 与无参数样本量 本节带走 3 句话 依概率收敛与 WLLN 的核心脉络","minutes":26,"status":"published"},{"sec":"4.4","title":"中心极限定理（CLT）与大样本正态近似实战","href":"w4/4.4/index.html","badge":"公式解剖","kw":"承接 §4.3 的弱大数定律：把样本均值误差放大 √n 倍，揭开为什么万千形态各异的随机分布相加后都会统一塌缩成正态钟形曲线；熟练掌握总和与均值两套标准化公式、DKU 离散整数边界写法，并用骰子判别题提前敲开第 5 周统计推断的大门。 把 CLT 标准化骨架拆成 4 个零件（点击看每个字母管什么） 01 · 为什么 Chebyshev 要抛 50,000 次，CLT 却只需 9,604 次？ 拿放大镜把 Mₙ − μ 放大 √n 倍：全宇宙大样本误差都长成同一座钟形山丘 核心定理 · 中心极限定理 CLT（ER §4.4） 总和版与均值版标准化及 DKU 考试 Φ(·) 书写规范 题型分流 · 什么时候用 Chebyshev，什么时候用 CLT？ 看清题干关键词，一秒选对工具 例题 1（DKU 2025 秋 Final Q8 原味）· 10,000 件商品 5 美分舍入误差的 CLT 精确列式 例题 2（2025 春 Final Q7 + W4 Sol 1 Ex 3）· 样本均值版与多步复合赌局版 CLT 例题 3（【第 4 周综合收官】W4 Sol 1 Ex 2）· 公平骰子 vs 偏心骰子的两类错判率 本节常见易错点 用 CLT 做大样本近似最常踩的 4 个雷区 本节自测（5 题） 检验 CLT 总和版、均值版与复合分布建模 本节带走 3 句话 第 4 周极限定理全线收官","minutes":30,"status":"published"}]},{"id":"w5","no":"W5","title":"第 5 周 统计推断（I）：点估计、MLE 与假设检验","sections":[{"sec":"5.1","title":"统计模型与点估计量：无偏性（Bias）、MSE 与一致性","href":"w5/5.1/index.html","badge":"结构图","kw":"承接 §4.4 正式从概率论跨入统计推断：把「已知参数推数据」掉头成「拿着数据反推未知参数 θ」，用打靶直觉讲透偏差 Bias、方差与均方误差分解 MSE = Var + Bias²，完整推导样本方差分母为何是 n−1 以及均匀最大值估计量。 01 · 视角大翻转：前 4 周学概率，后 3 周学统计 当参数 θ 变成黑箱里的未知数，我们凭什么说「这个估计公式比那个更好」？ 学科视角翻转 前 4 周概率论 vs 后 3 周统计推断：同一套模型的正反两面（点击节点） 02 · 打靶直觉：偏差、方差、均方误差（MSE）与一致性 一个好估计量，既要瞄得准（低偏差）、手要稳（低方差），还得随样本增多收敛到靶心 英文证明示范 · 偏差-方差分解（W5 Sol 2 Ex 2 必考证明） 点击右侧依据标签，掌握「添减 E[θ̂] 消交叉项」的 3 步标准证明 核心公式 · 偏差、MSE 分解与一致性充分判据（ER §6.1） 评估点估计量优劣的三条核心数学关系 例题 1（DKU 2025 春 Final Q10 & W5 Sol 2 Ex 3）· 为什么无偏样本方差的分母必须是 n − 1？ 例题 2（DKU 2025 秋 Final Q11 原味）· Uniform[0, θ] 最大值估计量的密度、偏差与 MSE 例题 3（DKU 2025 春 Final Q12 原味）· 自定义线性密度参数的估计量体检 本节常见易错点 评估点估计量最常犯的 4 个概念与计算失误 本节自测（4 题） 检验无偏性、Bias–Variance 分解、样本方差与一致性 本节带走 3 句话 点估计量体检的核心框架","minutes":28,"status":"published"},{"sec":"5.2","title":"似然函数与极大似然估计（MLE 与边界反例）","href":"w5/5.2/index.html","badge":"","kw":"承接 §5.1 的估计量评估：从「哪个参数让眼前这批数据最容易发生」的朴素直觉出发，系统推导似然函数、对数似然求导四步法，逐一拿下摸球、Binomial、Exponential、Normal 以及不能求导的边界反例 Uniform[0, θ]。 01 · 如果手里只有观测数据，该把信任票投给哪个参数 θ？ 不透明罐子里有 3 个球，抽 4 次看到「蓝红蓝蓝」，你凭什么敢猜里面有 2 个蓝球？ 02 · 两大流派：光滑可导型（四步流水线）vs 边界约束型（看单调性） 为什么拿到一道 MLE 题，动手求导前必须先看一眼「示性函数里有没有 θ」？ 去掉前提试试 对 Uniform[0, θ] 忘写示性函数直接求导，会发生什么？ 核心定义与流程 · 似然函数、对数似然与经典 MLE 闭式解（ER §6.2） i.i.d. 样本的对数似然方程与五大家族常见结果 例题 1（W5 Sol 2 Ex 5 & 2024 秋 Final Q11）· Binomial(m, θ) 的 MLE 完整推导 例题 2（DKU 2025 秋 Final Q12 & W5 Sol 2 Ex 6 原味）· Exponential(θ) 的 MLE 推导与数值计算 例题 3（W5 Sol 2 Ex 7 & Ex 8）· 正态双参数 MLE 与边界型 Uniform[0, θ] 同台对照 本节常见易错点 推导 MLE 时最容易丢分的 4 处细节 本节自测（4 题） 检验四大家族 MLE 推导与边界型技巧 本节带走 3 句话 似然函数与 MLE 的核心方法论","minutes":28,"status":"published"},{"sec":"5.3","title":"假设检验框架、两类错误与样本均值分类直觉","href":"w5/5.3/index.html","badge":"","kw":"承接 §4.4 骰子判别与 §5.2 统计建模：从 DKU Week 5 课件的「公平 vs 偏心骰子」Chebyshev/CLT 分类决策出发，系统建立原假设 H₀ 与备择假设 H₁、第一/二类错误 α 与 β、检验功效 Power 以及 p-value 的完整直觉与防错边界。 01 · 从「估一个数字」到「做一个是非裁决」 给你一颗来路不明的骰子，要掷多少次、怎么画线，才敢拍板说它动了手脚？ 02 · 现代假设检验的五个核心词（用大白话彻底讲透） H₀/H₁、第一类与第二类错误、检验功效（Power），以及最容易被误解的 p-value 假设检验决策四象限 看清真实世界（列）与统计决策（行）之间的四种组合 核心公式 · 大样本 z-检验统计量与双侧/单侧 p-value（ER §6.3） 把样本均值压成标准正态 Z，一键读出拒绝域与 p-value 例题 1（DKU Week 5 Slides 1 核心原味）· 用 Chebyshev 严格控制骰子分类的两类误判 例题 2（两类错误权衡定量演示）· 把门槛从 184 抬高到 190，α、β 与 Power 怎么变？ 例题 3（【第 5 周综合收官】标准大样本 z-检验与 p-value 判决）· 新电池续航宣称检验 本节常见易错点 假设检验与 p-value 最容易犯的 4 个概念错误 本节自测（4 题） 检验两类错误、检验功效与 p-value 判决 本节带走 3 句话 第 5 周统计推断（I）收官总结","minutes":26,"status":"published"}]},{"id":"w6","no":"W6","title":"第 6 周 统计推断（II）：置信区间与线性回归","sections":[{"sec":"6.1","title":"置信区间：随机套圈直觉、枢轴量与大样本比例区间","href":"w6/6.1/index.html","badge":"","kw":"承接 §5.3 的假设检验与对偶彩蛋：用「随机套圈套固定木桩」彻底澄清 95% 置信区间的真实含义，通过枢轴量反解推导精确正态区间与大样本 CLT 均值/比例区间（保守上界法 vs 插件法），并拿下全部目标宽度反推最小样本量 N 的题型。 01 · 点估计几乎注定猜不中真值，怎么把误差范围一起报出来？ 固定在地里的是木桩 θ，会到处乱飞的是你手里的随机套圈 [θ̂ₗ, θ̂ₕ] 去掉前提试试 点开两种最常见的 95% 置信区间误读，看哪里出了逻辑破绽 02 · 从枢轴量出发，三步反解出所有经典置信区间 双侧「各留 α/2 尾巴」，以及处理未知比例方差的两套方案（保守上界法 vs 插件法） 核心公式 · 枢轴量与三类经典置信区间（ER §6.4 · W6 Slides 1） 正态/大样本均值 CI、保守比例 CI 与插件比例 CI 例题 1（W6 Slides 1 核心推导）· 从枢轴量代数反解精确置信区间，并对比 95% 与 99% 例题 2（W6 Tutorial Sheet 1 Ex 1 原味）· 精密手术器械测距与目标总宽度反推 N 例题 3（W6 Tut 1 Ex 2 & Ex 3 原味 + 检验对偶）· 股市看涨比例：保守法 vs 插件法 本节常见易错点 置信区间最容易白白丢分的 4 个地方 本节自测（4 题） 检验枢轴量、均值/比例 CI 与样本量反推 本节带走 3 句话 置信区间的核心逻辑","minutes":28,"status":"published"},{"sec":"6.2","title":"简单线性回归：OLS 推导、协方差视角、高斯 MLE 等价与 R²","href":"w6/6.2/index.html","badge":"","kw":"承接 §4.1 协方差与 §5.2 MLE：从散点预测的几何残差最小化、高斯噪声极大似然估计与总体协方差矩法三条截然不同的路径出发，证明它们殊途同归指向同一条最小二乘（OLS）直线，并彻底吃透正规方程、残差和为零安检与决定系数 R²。 01 · 为什么几何、概率与统计三条大路会汇聚到同一条直线？ 面对一堆上下抖动的散点 (xᵢ, yᵢ)，怎样画一条最服众的预测直线？ 英文证明示范 · 高斯 MLE 等价 OLS 及正规方程推导（W6 Tut 2 Ex 1） 点击右侧依据标签，掌握 4 步核心推导 02 · 这条直线拟合得到底好不好？方差分解与决定系数 R² 把 Y 的总波动一刀切成「直线解释掉的」和「随机误差剩下的」两部分 核心公式 · 正规方程、OLS 闭式解与决定系数 R²（W6 Slides 2 · ER Ch 10） 矩阵解法、中心化手算公式与方差分解 例题 1（DKU 2025 春 Final Q9 原味）· 三点回归的正规方程矩阵解法与双法验算 例题 2（W6 Tutorial Sheet 2 Ex 2 原味）· 五点回归直线与决定系数 R² 计算 例题 3（【第 6 周综合收官】W6 Tutorial Sheet 2 Ex 3）· 总体回归方差分解与 R² = ρ² 证明 本节常见易错点 简单线性回归最常见的 4 个误区 本节自测（4 题） 巩固正规方程、OLS 闭式解、残差验算与 R² 本节带走 3 句话 第 6 周置信区间与线性回归收官","minutes":28,"status":"published"}]},{"id":"w7","no":"W7","title":"第 7 周 贝叶斯推断与 Poisson 过程应用","sections":[{"sec":"7.1","title":"贝叶斯推断：先验分布、似然更新、后验密度与 MAP","href":"w7/7.1/index.html","badge":"","kw":"承接 §5.1–§6.2 频率学派并实现范式跃迁：把未知参数 θ 升级为随机变量 Θ，用「后验 ∝ 似然 × 先验」动态更新信念；吃透最大后验估计 MAP（无需算分母积分！）、Beta-Binomial 民调更新、均匀先验下 MAP = MLE，以及离散贝叶斯序贯更新。 01 · 如果新硬币只抛了 3 次全出正面，MLE 报 100%——你真的信吗？ 频率学派把参数当写死的常数，贝叶斯学派把参数升级为可以随证据更新的随机变量 Θ 02 · 最大后验估计（MAP）与省掉分母积分的秘密 怎么从一条后验密度曲线里提炼出一个点估计？记住：求 MAP 绝不用算分母积分！ 两大统计范式全景对照 频率学派（第 5–6 周）vs 贝叶斯学派（第 7 周） 核心公式 · 连续贝叶斯更新律与 Beta 幂次快捷式（ER §7.1–7.2 · W7 Slides 2） 后验密度、MAP 方程与幂次形式 θᵃ(1−θ)ᵇ 的众数/均值 例题 1（W7 Slides 2 课堂核心案例）· 民调先验 6θ(1−θ) 的后验更新与 MAP 例题 2（W7 Slides 2 Ex 2）· 均匀先验下的 MAP = MLE 与 Laplace 加一平滑 例题 3（DKU 2025 秋 Final Q5 原味）· 腐败评委选秀：离散贝叶斯序贯更新 本节常见易错点 做贝叶斯推断题最容易踩的 4 个坑 本节自测（4 题） 检验后验比例更新、MAP 与指数先验扩展 本节带走 3 句话 贝叶斯推断的核心脉络","minutes":28,"status":"published"},{"sec":"7.2","title":"时间离散化极限与 Poisson 分布","href":"w7/7.2/index.html","badge":"","kw":"承接 §2.3 二项分布与第 7 周收官主题：从大脑神经元脉冲发放的时间切片模型出发，严谨证明 Binomial(K, λT/K) 在 K → ∞ 时蜕变为 Poisson(λT) 分布；吃透均值等于方差、时间单位统一与分段收益期望的「全局线性通式 + 有限点修正」技巧。 01 · 把连续时间切成无穷多极短的碎片，Binomial 就会蜕变成 Poisson 一颗神经元平均每秒发放 λ 次脉冲，在 T 秒内恰好发放 x 次的概率是多少？ 英文证明示范 · Binomial(K, μ/K) → Poisson(μ) 极限推导（W7 Slides Poisson 核心！） 点击右侧依据标签，记牢把组合数拆成 3 个因子的标准步骤 02 · 考场实战必防的两大陷阱与分段期望巧技 先统一 λ 与 T 的时间单位；遇分段无穷期望时，拆成「全局通式 + 有限点修正」 核心公式 · Poisson(μ) 的 PMF、均值方差与 MGF（W7 Slides Poisson · ER §2.3） 分布律、均值等于方差以及独立可加性 例题 1（DKU 2025 春 Final Q6 原味）· 社交软件断网 90 秒收到新消息概率 例题 2（DKU 2025 秋 Final Q10 原味）· 湖边钓鱼分段收益的精确期望 例题 3（2024 秋 Final Q7 + 2024 春 Final Q5）· Poisson 与 CLT 跨章联动 & 移位级数期望 本节常见易错点 Poisson 分布计算最常丢分的 4 个细节 本节自测（4 题） 检验 Poisson 参数换算、近似与矩计算 本节带走 3 句话 Poisson 分布的核心结论","minutes":28,"status":"published"},{"sec":"7.3","title":"Poisson 过程、Exponential 等待时间对偶与全学期总串联","href":"w7/7.3/index.html","badge":"","kw":"承接 §7.2 收官整门 MATH 206：用「时间切片极限」与「一行事件等价」两种方法证明 Poisson 过程与 Exponential(λ) 等待时间的孪生对偶，补充逆变换采样与量纲自检技巧，并用一张七大家族全景图串联全学期七周主干。 01 · 同一条时间轴的两面镜子：数次数是 Poisson，量间隔是 Exponential 为什么「等下一通电话的时间」必然服从 Exponential(λ)？两行证明揭晓跨周对偶奇迹 英文证明示范 · Poisson 计数 ↔ Exponential 等待时间对偶（W7 Slides Poisson） 点击右侧依据标签，掌握 3 步考试标准证明 02 · 逆变换采样与全学期七周主干地图 怎么让计算机用 [0, 1] 随机数模拟出 Exponential(λ)？顺手收官全学期 7 大经典分布 MATH 206 全学期七大核心分布全家福 期末闭卷速查：7 周全部经典离散与连续分布一表收官 例题 1（Poisson 过程三大特征串联）· 急诊室合并到达、指数等待与不重叠区间独立 例题 2（W5 Sol 1 Ex 3 & 2025 春 Final Q3 原味）· 指数分布逆变换采样 & 倒数变量变换与量纲安检 例题 3（【全学期总串联综合题】）· 从 Poisson 观测到 MLE、等待时间对偶与一致估计量 本节常见易错点 Poisson 过程与期末综合最容易踩的 4 个坑 本节自测（4 题） 全学期综合收官自测 全学期带走 3 句话 MATH 206 七周收官寄语","minutes":28,"status":"published"}]}]};
   var SIBLINGS=[{"id":"math105","code":"MATH 105","href":"../math105/index.html"},{"id":"math206","code":"MATH 206","href":"../math206/index.html"}];
   var PLUGINS=[{"id":"anatomy","name":"公式解剖"},{"id":"figure","name":"活几何图"},{"id":"scaffold","name":"分步例题"},{"id":"redsheet","name":"红板盲背"},{"id":"scratch","name":"草稿纸"},{"id":"ask","name":"AI 伴读"},{"id":"triage","name":"判型速测"}];
   var DONE_KEY="learn.course.done."+COURSE.id;
@@ -5849,6 +6064,7 @@ function createLivingMathCanvas(canvas, getState){
     if(!b) return;
     ledgerFilter=b.getAttribute("data-lf");
     document.querySelectorAll("#ledger-filters button").forEach(function(x){x.classList.toggle("is-on",x===b);});
+    if(window.__labSyncSlider) window.__labSyncSlider(b);
     var lg=document.getElementById("ledger-groups");
     if(window.__labSwap) window.__labSwap(lg,function(){renderLedger(getDoneMap());});
     else renderLedger(getDoneMap());

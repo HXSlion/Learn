@@ -18,6 +18,7 @@ const SVG_MOTIFS = {
   linalg: `<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 42L26 12h26L38 42H12z" fill="currentColor" opacity=".1"/><path d="M12 42l22-18M12 42l26-6"/><circle cx="34" cy="24" r="2.8" fill="currentColor"/><circle cx="38" cy="36" r="2.8" fill="currentColor"/></svg>`,
   prob: `<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 42h52"/><path d="M8 42c10 0 14-30 24-30s14 30 24 30" fill="currentColor" opacity=".14"/></svg>`,
   algo: `<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 10L16 26l16 16 16-16-16-16zM16 26h32"/><circle cx="32" cy="10" r="3.5" fill="var(--bg)"/><circle cx="16" cy="26" r="3.5" fill="var(--bg)"/><circle cx="48" cy="26" r="3.5" fill="var(--bg)"/><circle cx="32" cy="42" r="3.5" fill="var(--bg)"/></svg>`,
+  bio: `<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14c10 0 12 24 22 24s12-24 22-24"/><path d="M10 38c10 0 12-24 22-24s12 24 22 24" opacity=".62"/><path d="M17 17v18M25 22v8M39 22v8M47 17v18" stroke-width="1.7" opacity=".7"/></svg>`,
 };
 
 function inferCanvasMode(course) {
@@ -26,6 +27,7 @@ function inferCanvasMode(course) {
   if (/linalg|linear|202|矩阵|线代/.test(s)) return "linalg";
   if (/stat|prob|概率|统计/.test(s)) return "prob";
   if (/\bcs\d*\b|\balgo|\bdata\b|计算机|算法/.test(s)) return "algo";
+  if (/bio|biol|生物/.test(s)) return "bio";
   return "calculus";
 }
 
@@ -38,8 +40,8 @@ function inferFolder(course) {
   if (course.archetype === "cs" || /\b(cs\d*|compsci|computer|algo|algorithm|java)\b|计算机|数据结构/.test(s)) {
     return { id: "cs", name: "计算机科学", en: "COMPUTER SCIENCE", color: "#5E439F", nightColor: "#54417A", desc: "编程、数据结构与系统底层课程" };
   }
-  if (/\b(phys|physics|chem|chemistry|bio|biology)\b|物理|化学|生物/.test(s)) {
-    return { id: "sci", name: "自然科学", en: "NATURAL SCIENCE", color: "#A8451B", nightColor: "#6B4333", desc: "物理、化学与跨学科基础" };
+  if (course.archetype === "bio" || /\b(phys|physics|chem|chemistry|bio|biol\d*|biology)\b|物理|化学|生物/.test(s)) {
+    return { id: "sci", name: "自然科学", en: "NATURAL SCIENCE", color: "#1F7A5A", nightColor: "#356150", desc: "生命科学、化学、物理与实验科学" };
   }
   return { id: "math", name: "数学核心", en: "MATHEMATICS", color: "#15776F", nightColor: "#3D325D", desc: "微积分、概率统计与核心数学课程" };
 }
@@ -52,7 +54,7 @@ function buildCourseModel(courses, flat, examByCourse) {
     const totalCount = secs.length;
     const readyCount = readySecs.length;
     const defaultResume =
-      readySecs.find((s) => s.section.id === "7.1") ||
+      (c.id === "math105" && readySecs.find((s) => s.section.id === "7.1")) ||
       readySecs[0] ||
       secs[0];
     const mode = inferCanvasMode(c);
@@ -519,7 +521,7 @@ const HOME_CSS = `
   margin-top:18px;padding:13px 18px;border:2px solid var(--line);border-radius:16px;
   background:var(--lab-surface);box-shadow:3px 3px 0 var(--line);
 }
-.home-review-bar.is-show{display:flex}
+.home-review-bar.is-show{display:flex;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 .hrb-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:700 13.5px var(--sans);color:var(--ink)}
 .hrb-badge{
   font:800 11.5px/1 var(--sans);padding:5px 9px;border-radius:999px;

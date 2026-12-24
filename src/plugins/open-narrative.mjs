@@ -43,15 +43,7 @@ body.is-open-layout.xa-night main > .meta .pill.hi{
   background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);
 }
 
-/* 开放叙事页：克制的交互舞台质感与顶栏/右栏协调（去厚黑硬投影，改为柔和浮层） */
-body.is-open-layout .on-w-head,
-body.is-open-layout .cl-hd-top,
-body.is-open-layout .dg-head,
-body.is-open-layout .tr-head{padding-right:34px}
-body.is-open-layout .card > .lbl,
-body.is-open-layout .card > h2,
-body.is-open-layout .ex-card > .lbl,
-body.is-open-layout .drill > .lbl{padding-right:34px}
+/* 开放叙事页：克制的交互舞台质感与顶栏/右栏协调（去厚黑硬投影，改为柔和浮层；顶栏右上避让已统一由 edge-ear.mjs --ear-safe-r 托管） */
 body.is-open-layout .lesson-dock{
   border:1.5px solid var(--lab-border-soft);box-shadow:none;
   background:color-mix(in srgb,var(--lab-surface) 76%,transparent);
@@ -64,6 +56,8 @@ body.is-open-layout .rail .box{
 body.is-open-layout.xa-night .rail .box{box-shadow:0 6px 18px rgba(0,0,0,.22)}
 body.is-open-layout .on-widget,
 body.is-open-layout .cl-paper,
+body.is-open-layout .lc-card,
+body.is-open-layout .bo-card,
 body.is-open-layout .dg-card,
 body.is-open-layout .tr-card,
 body.is-open-layout .card:not(.recap),
@@ -74,6 +68,8 @@ body.is-open-layout .drill{
 }
 body.is-open-layout.xa-night .on-widget,
 body.is-open-layout.xa-night .cl-paper,
+body.is-open-layout.xa-night .lc-card,
+body.is-open-layout.xa-night .bo-card,
 body.is-open-layout.xa-night .dg-card,
 body.is-open-layout.xa-night .tr-card,
 body.is-open-layout.xa-night .card:not(.recap),
@@ -185,6 +181,19 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-anchor:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .gl-anchor.is-open{background:var(--accent-soft);border-bottom-style:solid}
 .gl-anchor.is-code.is-open{border-style:solid;border-color:var(--accent)}
+/* 课外辅助理解词：柔和中性色弱化视觉压力，一眼区分非考纲 */
+.gl-anchor.is-extra{
+  background:color-mix(in srgb,var(--ink) 5.5%,transparent);
+  color:color-mix(in srgb,var(--ink) 74%,var(--bg));
+  border-bottom:1.5px dashed color-mix(in srgb,var(--ink2) 48%,transparent);
+}
+.gl-anchor.is-extra:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.gl-anchor.is-extra.is-open{
+  background:color-mix(in srgb,var(--ink) 11%,transparent);
+  color:var(--ink);
+  border-bottom-style:solid;
+  border-bottom-color:color-mix(in srgb,var(--ink2) 72%,transparent);
+}
 .gl-plus{display:inline-block;position:relative;width:8px;height:8px;flex:0 0 auto;transform:translateY(-1px)}
 .gl-plus::before,.gl-plus::after{
   content:"";position:absolute;left:0;top:3.5px;width:8px;height:1.5px;
@@ -200,9 +209,24 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-fold.is-open{margin:6px 0 12px}
 .gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
-.gl-card-hd{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+.gl-fold.is-extra .gl-dot{background:color-mix(in srgb,var(--ink2) 64%,transparent)}
 .gl-card-hd strong{font:800 13.5px var(--sans);color:var(--ink)}
+.gl-scope{
+  flex:0 0 auto;display:inline-flex;align-items:center;
+  padding:1.5px 7px;border-radius:999px;font:800 11px/1.35 var(--sans);letter-spacing:.02em;
+}
+.gl-scope.is-exam{
+  background:color-mix(in srgb,var(--accent) 13%,transparent);
+  color:var(--accent);
+}
+.gl-scope.is-extra{
+  background:color-mix(in srgb,var(--ink) 7.5%,transparent);
+  color:var(--ink2);
+}
+.xa-night .gl-scope.is-exam{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.xa-night .gl-scope.is-extra{background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .gl-close{
   margin-left:auto;border:0;background:transparent;color:var(--ink2);
   font:700 12px var(--sans);cursor:pointer;padding:2px 6px;border-radius:6px;
@@ -500,8 +524,257 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 }
 .cl-gold-pre.is-math-pre{font:600 15px/1.95 var(--sans);white-space:pre-wrap}
 
+/* ── 实验对照组与异常排错板（labControl） ── */
+.lc-card{
+  background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);
+  border-radius:18px;padding:20px 22px;margin:20px 0;
+}
+html[data-style="brutalist"] .lc-card{
+  border:2px solid var(--line)!important;box-shadow:var(--shadow)!important;
+}
+.lc-head{margin-bottom:14px}
+.lc-head h3{margin:0 0 6px;font:800 18.5px/1.35 var(--round);color:var(--ink)}
+.lc-scenario{margin:0;font-size:14px;line-height:1.8;color:var(--ink2)}
+.lc-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));
+  gap:10px;margin:14px 0 12px;
+}
+.lc-grp{
+  text-align:left;padding:12px 13px;border-radius:13px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:6px;
+  transition:border-color var(--dur-fast),background var(--dur-fast),transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast);
+}
+.lc-grp:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent-soft) 55%,var(--lab-surface-2))}
+.lc-grp.is-on{
+  border-color:var(--accent);background:var(--accent-soft);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent);
+}
+html[data-style="brutalist"] .lc-grp{border-color:var(--line)}
+html[data-style="brutalist"] .lc-grp.is-on{box-shadow:3px 3px 0 var(--line)}
+.lc-grp-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.lc-grp-name{font:800 14.5px/1.3 var(--round);color:var(--ink)}
+.lc-role{
+  font:800 11px/1.2 var(--sans);padding:2px 7px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 32%,var(--lab-border-soft));
+  background:var(--lab-surface);color:var(--accent);white-space:nowrap;
+}
+.lc-role.is-neg{
+  border-color:color-mix(in srgb,var(--primary) 38%,var(--lab-border-soft));
+  color:var(--primary-ink);background:var(--primary-bg);
+}
+.xa-night .lc-role.is-neg{background:rgba(246,193,119,.12);color:#F6C177}
+.lc-grp-reag{font:600 12.5px/1.5 var(--sans);color:var(--ink2)}
+.lc-grp-exp{
+  margin-top:auto;padding-top:6px;border-top:1px dashed var(--lab-border-soft);
+  font:700 12.5px/1.45 var(--sans);color:var(--ink);
+}
+.lc-detail{
+  padding:15px 17px;border-radius:13px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+}
+html[data-style="brutalist"] .lc-detail{border:2px solid var(--line)}
+.lc-detail-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.lc-detail-hd strong{font:800 15.5px/1.35 var(--round);color:var(--ink)}
+.lc-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.lc-kv-box{
+  padding:9px 11px;border-radius:10px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);
+}
+.lc-kv-box small{display:block;font:800 11px var(--sans);color:var(--ink2);margin-bottom:3px;letter-spacing:.04em}
+.lc-kv-box div{font:700 13.5px/1.6 var(--sans);color:var(--ink)}
+.lc-why{margin:0;font-size:14px;line-height:1.82;color:var(--ink)}
+.lc-ts-wrap{margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--lab-border-soft)}
+.lc-ts-title{font:800 12.5px var(--sans);color:var(--ui-eyebrow,var(--accent));letter-spacing:.04em;margin-bottom:8px}
+.lc-ts-list{display:flex;flex-direction:column;gap:8px}
+.lc-ts-verify{
+  margin-top:8px;padding-top:8px;border-top:1px dashed var(--lab-border-soft);
+  font-size:13.5px;line-height:1.75;color:var(--ink2);
+}
+.lc-ts-en{
+  margin-top:8px;padding:8px 11px;border-radius:9px;
+  background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);
+  font:600 13px/1.65 var(--sans);color:var(--ink);
+}
+.lc-print-all{display:none}
+@media print{
+  .lc-grid,.lc-detail{display:none!important}
+  .lc-print-all{display:block!important;margin-top:8px}
+  .lc-print-row{padding:6px 0;border-bottom:1px dashed #ccc;font-size:12.5px;line-height:1.6}
+}
+
+/* ── 三标签全英生物表达训练卡（bioOutput：词库速背 / 学术词块 / 三阶整句造句） ── */
+.bo-card{
+  background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);
+  border-radius:18px;padding:20px 22px;margin:20px 0;
+}
+html[data-style="brutalist"] .bo-card{
+  border:2px solid var(--line)!important;box-shadow:var(--shadow)!important;
+}
+.bo-head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.bo-head h3{margin:0 0 4px;font:800 18.5px/1.35 var(--round);color:var(--ink)}
+.bo-sub{margin:0;font-size:13.5px;line-height:1.7;color:var(--ink2)}
+.bo-pane{display:none}
+.bo-pane.is-on{display:block;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
+.bo-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-bottom:12px;
+}
+.bo-bar-hint{font:700 12.5px var(--sans);color:var(--ink2)}
+.bo-mask-row,.bo-snav{
+  display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap;
+  padding:3px;border-radius:999px;
+  background:var(--lab-surface-2);border:1.5px solid var(--lab-border-soft);
+  --thumb-bg:var(--accent-soft);--thumb-r:999px;
+  --thumb-border:1px solid color-mix(in srgb,var(--accent) 34%,transparent);
+}
+.xa-night .bo-mask-row,.xa-night .bo-snav{
+  --thumb-bg:color-mix(in srgb,var(--accent) 22%,var(--lab-surface))!important;
+  --thumb-border:1px solid color-mix(in srgb,var(--accent) 46%,transparent);
+}
+html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{border-color:var(--line)}
+.bo-chip{
+  border:0;border-radius:999px;background:transparent;
+  color:var(--ink2);font:800 12px/1.2 var(--sans);padding:5px 11px;cursor:pointer;
+  transition:color var(--dur-fast) var(--ease-out);
+}
+.bo-chip:hover{color:var(--ink)}
+.bo-chip.is-on{background:var(--accent-soft);color:var(--accent)}
+.bo-vdetail{
+  padding:13px 15px;border-radius:13px;margin-bottom:11px;
+  border:1.5px solid color-mix(in srgb,var(--accent) 34%,var(--lab-border-soft));
+  background:color-mix(in srgb,var(--accent-soft) 52%,var(--lab-surface));
+  color:var(--ink);
+}
+html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
+.bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
+.bo-vdetail-warn{
+  margin:7px 0 0;padding:6px 10px;border-radius:8px;
+  background:var(--primary-bg);border-left:3px solid var(--primary);
+  font-size:12.5px;line-height:1.65;color:var(--primary-ink);
+}
+.bo-vdetail-empty{margin:0;font:700 12.8px/1.6 var(--sans);color:var(--ink2)}
+.bo-vgrid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px;
+}
+.bo-vcard{
+  text-align:left;padding:10px 12px;border-radius:11px;cursor:pointer;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  display:flex;flex-direction:column;gap:3px;min-width:0;position:relative;
+  transition:border-color var(--dur-fast),background var(--dur-fast),box-shadow var(--dur-fast);
+}
+.bo-vcard:hover{border-color:var(--accent)}
+.bo-vcard.is-sel{
+  border-color:var(--accent);background:var(--accent-soft);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent);
+}
+.bo-vcard.is-hidden{display:none}
+.bo-vcard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.bo-vcore{
+  flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
+  color:var(--accent);white-space:nowrap;
+}
+.bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
+.bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
+.bo-vzh{font:600 12.5px/1.5 var(--sans);color:var(--ink2);border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
+.bo-vgrid[data-mask="zh"] .bo-vcard:not(.is-peek) .bo-vzh,
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-ven,
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vph{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
+}
+.bo-cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px}
+.bo-ccard{
+  text-align:left;padding:11px 13px;border-radius:12px;cursor:pointer;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  display:flex;flex-direction:column;gap:4px;
+  transition:border-color var(--dur-fast),background var(--dur-fast);
+}
+.bo-ccard:hover{border-color:var(--accent)}
+.bo-cen{font:800 13.5px/1.45 var(--sans);color:var(--accent);border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
+.bo-czh{font:700 13px/1.5 var(--sans);color:var(--ink)}
+.bo-cex{font:600 12px/1.55 var(--sans);color:var(--ink2);margin-top:2px;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
+.bo-cex-zh{font:600 11.8px/1.55 var(--sans);color:var(--ink2);opacity:.88}
+.bo-cgrid[data-mask="en"] .bo-ccard:not(.is-peek) .bo-cen,
+.bo-cgrid[data-mask="en"] .bo-ccard:not(.is-peek) .bo-cex{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
+}
+.bo-sbox{
+  padding:16px 18px;border-radius:14px;border:1.5px solid var(--lab-border-soft);
+  background:var(--lab-surface-2);
+}
+.bo-szh{font:800 15px/1.7 var(--sans);color:var(--ink);margin-bottom:10px}
+.bo-cloze-line{
+  padding:13px 15px;border-radius:11px;background:var(--lab-surface);
+  border:1.5px solid var(--lab-border-soft);font:600 14.5px/2.15 var(--sans);color:var(--ink);
+  margin-bottom:10px;
+}
+.bo-slot{
+  display:inline-flex;align-items:center;justify-content:center;min-width:86px;
+  padding:1px 9px;margin:0 3px;border-radius:8px;vertical-align:baseline;
+  border:1.5px dashed var(--accent);background:var(--lab-surface-2);
+  color:var(--accent);font:800 13.5px/1.55 var(--sans);cursor:pointer;
+  transition:background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
+}
+.bo-slot.is-filled{border-style:solid;background:var(--accent-soft);color:var(--ink);animation:lab-pop-in 190ms var(--ease-spring) both}
+.bo-slot.is-ok{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.bo-slot.is-bad{border-color:var(--xa-mark);background:var(--primary-bg);color:var(--xa-mark)}
+.bo-bank{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.bo-word{
+  padding:6px 11px;border-radius:9px;border:1.5px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink);font:700 13px/1.3 var(--sans);cursor:pointer;
+  transition:opacity var(--dur-fast) var(--ease-apple),scale var(--dur-fast) var(--ease-apple),border-color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-word:hover{border-color:var(--accent);background:var(--accent-soft)}
+.bo-word.is-used{opacity:.36;scale:.96;pointer-events:none}
+.bo-frame-box{
+  padding:11px 14px;border-radius:10px;background:var(--lab-surface);
+  border:1.5px dashed var(--lab-border-soft);font:700 13.5px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:var(--ink2);margin-bottom:10px;
+}
+.bo-ta{
+  width:100%;box-sizing:border-box;min-height:84px;padding:11px 13px;border-radius:11px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface);color:var(--ink);
+  font:600 14px/1.7 var(--sans);resize:vertical;margin-bottom:10px;
+}
+.bo-ta:focus{outline:none;border-color:var(--accent)}
+.bo-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bo-fb-fold{margin-top:0}
+.bo-fb-fold.is-open{margin-top:12px}
+.bo-fb{
+  padding:12px 14px;border-radius:11px;
+  background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);
+  font-size:13.5px;line-height:1.75;color:var(--ink);
+}
+.bo-kw-row{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 9px}
+.bo-kw{
+  font:800 12px/1.2 var(--sans);padding:3px 9px;border-radius:999px;
+  border:1px solid var(--lab-border-soft);
+}
+.bo-kw.is-hit{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.bo-kw.is-miss{background:var(--primary-bg);border-color:var(--primary);color:var(--primary-ink)}
+.bo-gold{
+  padding:9px 12px;border-radius:9px;background:var(--lab-surface-2);
+  border-left:3px solid var(--accent);font:700 13.5px/1.75 var(--sans);color:var(--ink);
+}
+@media (max-width:640px){
+  .bo-card{padding:16px 14px}
+  .bo-vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bo-cgrid{grid-template-columns:minmax(0,1fr)}
+}
+
 @media (max-width:860px){
-  .on-cmp-grid,.on-ax-grid{grid-template-columns:minmax(0,1fr)}
+  .on-cmp-grid,.on-ax-grid,.lc-kv{grid-template-columns:minmax(0,1fr)}
+  .lc-card{padding:16px 15px}
   .on-pf-row{grid-template-columns:minmax(0,1fr);gap:6px}
   .on-pf-tag{justify-self:start}
   .cl-line-btn{grid-template-columns:36px minmax(0,1fr)}
@@ -534,7 +807,8 @@ export function renderNarrativeBlock(b, blockIdx, { rich, hrich }) {
           const uid = `b${blockIdx}-p${pi}-${key}`;
           const label = g ? g.inline || g.label : key;
           const isCode = !!(g && g.isCode);
-          const btn = `<button type="button" class="gl-anchor${isCode ? " is-code" : ""}" data-gl-key="${esc(uid)}" data-press aria-expanded="false"><span>${isCode ? esc(label) : hrich(label)}</span><i class="gl-plus" aria-hidden="true"></i></button>`;
+          const isExtra = !!(g && g.scope === "extra");
+          const btn = `<button type="button" class="gl-anchor${isCode ? " is-code" : ""}${isExtra ? " is-extra" : ""}" data-gl-key="${esc(uid)}" data-press aria-expanded="false"><span>${isCode ? esc(label) : hrich(label)}</span><i class="gl-plus" aria-hidden="true"></i></button>`;
           out = out.replace(`⟦GL:${idx}⟧`, btn);
         });
         return out;
@@ -584,13 +858,18 @@ export function renderNarrativeBlock(b, blockIdx, { rich, hrich }) {
         ? `<div class="gl-stack">${p.glosses
             .map((g) => {
               const uid = `b${blockIdx}-p${pi}-${g.key}`;
+              const isExtra = g && g.scope === "extra";
+              const scopeBadge = isExtra
+                ? `<span class="gl-scope is-extra">了解</span>`
+                : `<span class="gl-scope is-exam">考纲</span>`;
               return `
-              <div class="smooth-fold is-card-fold gl-fold" data-gl-box="${esc(uid)}">
+              <div class="smooth-fold is-card-fold gl-fold${isExtra ? " is-extra" : ""}" data-gl-box="${esc(uid)}">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
                     <div class="gl-card-hd">
                       <span class="gl-dot" aria-hidden="true"></span>
                       <strong>${hrich(g.label)}</strong>
+                      ${scopeBadge}
                       <button type="button" class="gl-close" data-gl-close="${esc(uid)}" data-press aria-label="收起补充">收起</button>
                     </div>
                     <p>${rich(g.body)}</p>
@@ -901,13 +1180,232 @@ export function renderRedPenBlock(b, { rich, hrich }) {
   </section>`;
 }
 
+export function renderLabControlBlock(b, { rich, hrich }) {
+  const inlineFmt = hrich || rich;
+  const groups = Array.isArray(b.groups) ? b.groups : [];
+  const renderedGroups = groups.map((g, gi) => ({
+    id: g.id || `g-${gi}`,
+    name: inlineFmt(g.name || `Group ${gi + 1}`),
+    role: g.role || "",
+    isNeg: /阴性|负对照|blank|negative/i.test(String(g.role || "")),
+    reagents: inlineFmt(g.reagents || ""),
+    expected: inlineFmt(g.expected || ""),
+    why: rich(g.why || ""),
+  }));
+  const first = renderedGroups[0];
+
+  const cardsHtml = renderedGroups
+    .map(
+      (g, gi) => `
+      <button type="button" class="lc-grp${gi === 0 ? " is-on" : ""}" data-lc-grp="${gi}" data-press aria-pressed="${gi === 0 ? "true" : "false"}">
+        <div class="lc-grp-top">
+          <span class="lc-grp-name">${g.name}</span>
+          ${g.role ? `<span class="lc-role${g.isNeg ? " is-neg" : ""}">${esc(g.role)}</span>` : ""}
+        </div>
+        <div class="lc-grp-reag">${g.reagents}</div>
+        <div class="lc-grp-exp">${g.expected}</div>
+      </button>`
+    )
+    .join("");
+
+  const detailInit = first
+    ? `<div class="lc-detail-hd">
+        <strong>${first.name}</strong>
+        ${first.role ? `<span class="lc-role${first.isNeg ? " is-neg" : ""}">${esc(first.role)}</span>` : ""}
+      </div>
+      <div class="lc-kv">
+        <div class="lc-kv-box"><small>体系成分 / 操作条件</small><div>${first.reagents}</div></div>
+        <div class="lc-kv-box"><small>预期实验现象</small><div>${first.expected}</div></div>
+      </div>
+      <p class="lc-why"><strong>对照组作用与原理：</strong>${first.why}</p>`
+    : "";
+
+  const printAllHtml = renderedGroups
+    .map(
+      (g) => `<div class="lc-print-row"><b>${g.name}</b>${g.role ? `（${esc(g.role)}）` : ""} · <b>体系：</b>${g.reagents} · <b>预期：</b>${g.expected} · <b>原理：</b>${g.why}</div>`
+    )
+    .join("");
+
+  const tsList = Array.isArray(b.troubleshoot) && b.troubleshoot.length
+    ? `<div class="lc-ts-wrap">
+        <div class="lc-ts-title">${esc(b.troubleshootTitle || "异常现象排错演练（点击展开排查思路）")}</div>
+        <div class="lc-ts-list">
+          ${b.troubleshoot
+            .map(
+              (ts) => `
+            <div class="on-fold" data-on-fold data-deep-fold>
+              <button type="button" class="on-fold-btn" data-on-fold-btn aria-expanded="false">
+                <span class="gl-dot" aria-hidden="true"></span>
+                <span class="on-fold-q">${inlineFmt(ts.symptom)}</span>
+                <span class="on-fold-state"><span data-on-fold-lbl>排查</span><i class="gl-plus" aria-hidden="true"></i></span>
+              </button>
+              <div class="smooth-fold on-fold-body" data-on-fold-body>
+                <div class="smooth-fold-in">
+                  <div class="on-fold-pad">
+                    <p><strong>可能原因：</strong>${rich(ts.diagnosis)}</p>
+                    ${ts.verify ? `<div class="lc-ts-verify"><strong>如何验证：</strong>${rich(ts.verify)}</div>` : ""}
+                    ${ts.enPhrase ? `<div class="lc-ts-en"><strong>英文答题参考：</strong>${inlineFmt(ts.enPhrase)}</div>` : ""}
+                  </div>
+                </div>
+              </div>
+            </div>`
+            )
+            .join("")}
+        </div>
+      </div>`
+    : "";
+
+  return `
+  <section class="lc-card" data-lc-root>
+    <div class="lc-head">
+      <div class="on-kicker">${esc(b.label || "实验对照与异常排错")}</div>
+      <h3>${inlineFmt(b.title || "点击各实验组核对体系、预期现象与对照逻辑")}</h3>
+      ${b.scenario ? `<p class="lc-scenario">${rich(b.scenario)}</p>` : ""}
+    </div>
+    <div class="lc-grid" role="group" aria-label="实验分组对照">${cardsHtml}</div>
+    <div class="lc-detail" data-lc-detail aria-live="polite">${detailInit}</div>
+    <div class="lc-print-all">${printAllHtml}</div>
+    <script type="application/json" data-lc-data>${JSON.stringify(renderedGroups).replace(/</g, "\\u003c")}</script>
+    ${tsList}
+  </section>`;
+}
+
+export function renderBioOutputBlock(b, { rich, hrich }) {
+  const inlineFmt = hrich || rich;
+  const vocab = Array.isArray(b.vocab) ? b.vocab : [];
+  const chunks = Array.isArray(b.chunks) ? b.chunks : [];
+  const sentences = Array.isArray(b.sentences) ? b.sentences : [];
+  const coreCount = vocab.filter((v) => v && v.def).length;
+  const firstDefIdx = Math.max(0, vocab.findIndex((v) => v && v.def));
+
+  const vocabPayload = vocab.map((v) => ({
+    en: esc(v.en || ""),
+    ph: esc(v.ph || ""),
+    zh: inlineFmt(v.zh || ""),
+    def: v.def ? rich(v.def) : "",
+    warn: v.warn ? rich(v.warn) : "",
+    core: !!v.def,
+  }));
+
+  const vocabHtml = vocab
+    .map(
+      (v, vi) => `<button type="button" class="bo-vcard${vi === firstDefIdx && coreCount ? " is-sel" : ""}" data-bo-peek data-bo-vi="${vi}" data-bo-core="${v.def ? "1" : "0"}">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">${esc(v.en || "")}</span>
+          ${v.def ? `<span class="bo-vcore">精讲</span>` : ""}
+        </span>
+        ${v.ph ? `<span class="bo-vph">${esc(v.ph)}</span>` : ""}
+        <span class="bo-vzh">${inlineFmt(v.zh || "")}</span>
+      </button>`
+    )
+    .join("");
+
+  const firstItem = vocabPayload[firstDefIdx];
+  const initialDetailHtml = firstItem
+    ? `<div class="bo-vdetail-hd">
+        <span><span class="bo-vdetail-en">${firstItem.en}</span>${firstItem.ph ? `<span class="bo-vdetail-ph">${firstItem.ph}</span>` : ""}</span>
+        <span class="bo-vdetail-zh">${firstItem.zh}</span>
+      </div>
+      ${firstItem.def ? `<p class="bo-vdetail-def">${firstItem.def}</p>` : `<p class="bo-vdetail-empty">本词为本节扩展高频词，结合上下文例句记忆中文释义与拼写即可。</p>`}
+      ${firstItem.warn ? `<div class="bo-vdetail-warn"><strong>易错提醒：</strong>${firstItem.warn}</div>` : ""}`
+    : `<p class="bo-vdetail-empty">点击下方任意词卡查看详细概念解释。</p>`;
+
+  const chunksHtml = chunks
+    .map(
+      (c) => `<button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">${esc(c.en || "")}</span>
+        <span class="bo-czh">${inlineFmt(c.zh || "")}</span>
+        ${c.ex ? `<span class="bo-cex">${esc(c.ex)}</span>` : ""}
+        ${c.exZh ? `<span class="bo-cex-zh">${inlineFmt(c.exZh)}</span>` : ""}
+      </button>`
+    )
+    .join("");
+
+  const sentPayload = sentences.map((s) => ({
+    zh: String(s.zh || ""),
+    en: String(s.en || ""),
+    blanks: Array.isArray(s.blanks) ? s.blanks : [],
+    frame: String(s.frame || ""),
+    keywords: Array.isArray(s.keywords) ? s.keywords : [],
+  }));
+
+  return `
+  <section class="bo-card" data-bo-root>
+    <div class="bo-head">
+      <div>
+        <div class="on-kicker">${esc(b.label || "术语精讲与全英表达训练")}</div>
+        <h3>${inlineFmt(b.title || "词汇精讲 · 学术词块 · 三阶整句造句")}</h3>
+        <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
+      </div>
+      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (${vocab.length})</button>
+        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (${chunks.length})</button>
+        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (${sentences.length})</button>
+      </div>
+    </div>
+
+    <div class="bo-pane is-on" data-bo-pane="vocab">
+      <div class="bo-bar">
+        <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
+          <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (${vocab.length})</button>
+          ${coreCount ? `<button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (${coreCount})</button>` : ""}
+        </div>
+        <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
+          <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
+          <button type="button" class="bo-chip" data-mask="zh">遮中文测词义</button>
+          <button type="button" class="bo-chip" data-mask="en">遮英文练拼写</button>
+        </div>
+      </div>
+      <div class="bo-vdetail" data-bo-vdetail aria-live="polite">${initialDetailHtml}</div>
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none">${vocabHtml}</div>
+      <script type="application/json" data-bo-vdata>${JSON.stringify(vocabPayload).replace(/</g, "\\u003c")}</script>
+    </div>
+
+    <div class="bo-pane" data-bo-pane="chunks">
+      <div class="bo-bar">
+        <span class="bo-bar-hint">遮英文自测会同步遮挡短语与英文例句，看中文例句反推后点击卡片掀开核对</span>
+        <div class="bo-mask-row" data-bo-cmask data-slide-group data-slide-clip>
+          <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
+          <button type="button" class="bo-chip" data-mask="en">遮英文自测</button>
+        </div>
+      </div>
+      <div class="bo-cgrid" data-bo-cgrid data-mask="none">${chunksHtml}</div>
+    </div>
+
+    <div class="bo-pane" data-bo-pane="write">
+      <div class="bo-bar">
+        <div class="bo-snav" data-bo-snav data-slide-group data-slide-clip>
+          ${sentPayload.map((_, si) => `<button type="button" class="bo-chip${si === 0 ? " is-on" : ""}" data-bo-si="${si}">句 ${si + 1}</button>`).join("")}
+        </div>
+        <div class="bo-mask-row" data-bo-wmode data-slide-group data-slide-clip>
+          <button type="button" class="bo-chip is-on" data-wmode="cloze">① 词块挖空</button>
+          <button type="button" class="bo-chip" data-wmode="frame">② 骨架半盲写</button>
+          <button type="button" class="bo-chip" data-wmode="blind">③ 全盲默写</button>
+        </div>
+      </div>
+      <div class="bo-sbox" data-bo-stage></div>
+      <script type="application/json" data-bo-sdata>${JSON.stringify(sentPayload).replace(/</g, "\\u003c")}</script>
+    </div>
+  </section>`;
+}
+
 export const OPEN_NARRATIVE_JS = `
 (function(){
   function replaySwap(el){
     if(!el) return;
+    if(window.__labSwap){ window.__labSwap(el); return; }
     el.classList.remove("lab-swap-in");
     void el.offsetWidth;
     el.classList.add("lab-swap-in");
+  }
+  function swapBox(el, fn, animate){
+    if(!el) return;
+    if(animate !== false && window.__labSwap){
+      window.__labSwap(el, fn, { height: true });
+    }else{
+      if(typeof fn === "function") fn();
+      if(animate !== false) replaySwap(el);
+    }
   }
   function shakeEl(el){
     if(!el) return;
@@ -995,13 +1493,14 @@ export const OPEN_NARRATIVE_JS = `
         box.querySelectorAll("[data-on-tok]").forEach(function(b){
           b.classList.toggle("is-on", b.getAttribute("data-on-tok") === id);
         });
-        panel.innerHTML =
-          '<div class="on-tp-top"><span class="on-tp-code">'+t.code.replace(/</g,"&lt;")+'</span><span class="on-tp-role">'+t.role+'</span></div>'+
-          '<p class="on-tp-short">'+t.short+'</p>'+
-          '<div class="on-tp-row"><b>为什么这样写：</b>'+t.why+'</div>'+
-          (t.python ? '<div class="on-tp-row"><b>对照 Python：</b>'+t.python+'</div>' : '')+
-          (t.depth ? '<div class="on-tp-row"><b>进度提示：</b>'+t.depth+'</div>' : '');
-        if(animate) replaySwap(panel);
+        swapBox(panel, function(){
+          panel.innerHTML =
+            '<div class="on-tp-top"><span class="on-tp-code">'+t.code.replace(/</g,"&lt;")+'</span><span class="on-tp-role">'+t.role+'</span></div>'+
+            '<p class="on-tp-short">'+t.short+'</p>'+
+            '<div class="on-tp-row"><b>为什么这样写：</b>'+t.why+'</div>'+
+            (t.python ? '<div class="on-tp-row"><b>对照 Python：</b>'+t.python+'</div>' : '')+
+            (t.depth ? '<div class="on-tp-row"><b>进度提示：</b>'+t.depth+'</div>' : '');
+        }, animate);
       }
       box.querySelectorAll("[data-on-tok]").forEach(function(b){
         b.addEventListener("click", function(){ showTok(b.getAttribute("data-on-tok"), true); });
@@ -1035,11 +1534,12 @@ export const OPEN_NARRATIVE_JS = `
         btn.addEventListener("click", function(){
           br.querySelectorAll(".on-del-btn").forEach(function(x){ x.classList.remove("is-struck"); });
           btn.classList.add("is-struck");
-          out.innerHTML =
-            '<div><strong>触发阶段：</strong>'+btn.getAttribute("data-b-stage")+'</div>'+
-            '<div class="on-err-line">'+btn.getAttribute("data-b-err")+'</div>'+
-            '<div>'+btn.getAttribute("data-b-exp")+'</div>';
-          replaySwap(out);
+          swapBox(out, function(){
+            out.innerHTML =
+              '<div><strong>触发阶段：</strong>'+btn.getAttribute("data-b-stage")+'</div>'+
+              '<div class="on-err-line">'+btn.getAttribute("data-b-err")+'</div>'+
+              '<div>'+btn.getAttribute("data-b-exp")+'</div>';
+          }, true);
         });
       });
     }
@@ -1058,9 +1558,11 @@ export const OPEN_NARRATIVE_JS = `
         var tr = trials[Number(btn.getAttribute("data-on-nv"))];
         if(!tr) return;
         lab.querySelectorAll("[data-on-nv]").forEach(function(x){ x.classList.toggle("is-on", x === btn); });
-        out.innerHTML = '<div class="on-nv-crash">'+tr.crash+'</div><div class="on-nv-lesson"><strong>为什么必须留着这条前提：</strong>'+tr.lesson+'</div>';
+        var alreadyOpen = !!(fold && fold.classList.contains("is-open"));
+        swapBox(out, function(){
+          out.innerHTML = '<div class="on-nv-crash">'+tr.crash+'</div><div class="on-nv-lesson"><strong>为什么必须留着这条前提：</strong>'+tr.lesson+'</div>';
+        }, alreadyOpen);
         if(fold) fold.classList.add("is-open");
-        replaySwap(out);
       });
     });
   });
@@ -1074,8 +1576,7 @@ export const OPEN_NARRATIVE_JS = `
     try { info = JSON.parse(dataEl.textContent || "{}"); } catch(e){}
     function showPf(k, animate){
       lab.querySelectorAll("[data-on-pf]").forEach(function(b){ b.classList.toggle("is-on", b.getAttribute("data-on-pf") === k); });
-      note.innerHTML = info[k] || "";
-      if(animate) replaySwap(note);
+      swapBox(note, function(){ note.innerHTML = info[k] || ""; }, animate);
     }
     lab.querySelectorAll("[data-on-pf]").forEach(function(b){
       b.addEventListener("click", function(){ showPf(b.getAttribute("data-on-pf"), true); });
@@ -1212,6 +1713,311 @@ export const OPEN_NARRATIVE_JS = `
         if(window.__labToast) window.__labToast("已重置为未批改状态");
       });
     }
+  });
+
+  document.querySelectorAll("[data-lc-root]").forEach(function(root){
+    var dataEl = root.querySelector("[data-lc-data]");
+    var detail = root.querySelector("[data-lc-detail]");
+    if(!dataEl || !detail) return;
+    var groups = [];
+    try { groups = JSON.parse(dataEl.textContent || "[]"); } catch(e) {}
+    var btns = Array.prototype.slice.call(root.querySelectorAll("[data-lc-grp]"));
+    function show(idx){
+      var g = groups[idx];
+      if(!g) return;
+      btns.forEach(function(b, bi){
+        var on = bi === idx;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      var roleBadge = g.role ? '<span class="lc-role' + (g.isNeg ? ' is-neg' : '') + '">' + g.role + '</span>' : '';
+      swapBox(detail, function(){
+        detail.innerHTML =
+          '<div class="lc-detail-hd"><strong>' + g.name + '</strong>' + roleBadge + '</div>' +
+          '<div class="lc-kv">' +
+            '<div class="lc-kv-box"><small>体系成分 / 操作条件</small><div>' + g.reagents + '</div></div>' +
+            '<div class="lc-kv-box"><small>预期实验现象</small><div>' + g.expected + '</div></div>' +
+          '</div>' +
+          '<p class="lc-why"><strong>对照组作用与原理：</strong>' + g.why + '</p>';
+      }, true);
+    }
+    btns.forEach(function(b, bi){
+      b.addEventListener("click", function(){ show(bi); });
+    });
+  });
+
+  document.querySelectorAll("[data-bo-root]").forEach(function(root){
+    var tabs = root.querySelectorAll("[data-bo-tab]");
+    var panes = root.querySelectorAll("[data-bo-pane]");
+    tabs.forEach(function(t){
+      t.addEventListener("click", function(){
+        var k = t.getAttribute("data-bo-tab");
+        tabs.forEach(function(x){
+          var on = x === t;
+          x.classList.toggle("is-on", on);
+          x.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        panes.forEach(function(p){
+          var on = p.getAttribute("data-bo-pane") === k;
+          p.classList.toggle("is-on", on);
+          if(on){
+            replaySwap(p);
+            if(window.__labSyncSlider){
+              p.querySelectorAll("[data-slide-group]").forEach(function(sg){ window.__labSyncSlider(sg, true); });
+            }
+          }
+        });
+        if(window.__labSyncSlider) window.__labSyncSlider(t);
+      });
+    });
+
+    var vDataEl = root.querySelector("[data-bo-vdata]");
+    var vDetail = root.querySelector("[data-bo-vdetail]");
+    var vGrid = root.querySelector("[data-bo-vgrid]");
+    var vItems = [];
+    if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
+
+    function renderVDetail(idx, masked){
+      if(!vDetail) return;
+      if(masked){
+        swapBox(vDetail, function(){
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+        }, true);
+        return;
+      }
+      var it = vItems[idx];
+      if(!it) return;
+      swapBox(vDetail, function(){
+        vDetail.innerHTML =
+          '<div class="bo-vdetail-hd">' +
+            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
+          '</div>' +
+          (it.def
+            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
+            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
+      }, true);
+    }
+
+    var vfRow = root.querySelector("[data-bo-vfilter]");
+    if(vfRow && vGrid){
+      vfRow.querySelectorAll("[data-vfilter]").forEach(function(fb){
+        fb.addEventListener("click", function(){
+          var mode = fb.getAttribute("data-vfilter");
+          vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
+          if(window.__labSyncSlider) window.__labSyncSlider(fb);
+          vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
+            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            card.classList.toggle("is-hidden", hide);
+          });
+          replaySwap(vGrid);
+        });
+      });
+    }
+
+    var vmRow = root.querySelector("[data-bo-vmask]");
+    if(vmRow && vGrid){
+      vmRow.querySelectorAll("[data-mask]").forEach(function(b){
+        b.addEventListener("click", function(){
+          var m = b.getAttribute("data-mask");
+          vGrid.setAttribute("data-mask", m);
+          vGrid.querySelectorAll(".is-peek").forEach(function(x){ x.classList.remove("is-peek"); });
+          vmRow.querySelectorAll("[data-mask]").forEach(function(x){ x.classList.toggle("is-on", x === b); });
+          if(window.__labSyncSlider) window.__labSyncSlider(b);
+          if(m !== "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            renderVDetail(-1, true);
+          }else{
+            var sel = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+            if(sel){
+              sel.classList.add("is-sel");
+              renderVDetail(Number(sel.getAttribute("data-bo-vi")), false);
+            }
+          }
+        });
+      });
+      vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
+        card.addEventListener("click", function(){
+          var maskMode = vGrid.getAttribute("data-mask") || "none";
+          var vi = Number(card.getAttribute("data-bo-vi"));
+          if(maskMode !== "none"){
+            var willPeek = !card.classList.contains("is-peek");
+            card.classList.toggle("is-peek", willPeek);
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            if(willPeek){
+              card.classList.add("is-sel");
+              renderVDetail(vi, false);
+            }else{
+              renderVDetail(-1, true);
+            }
+          }else{
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            card.classList.add("is-sel");
+            renderVDetail(vi, false);
+          }
+        });
+      });
+    }
+
+    function bindMask(rowSel, gridSel){
+      var row = root.querySelector(rowSel);
+      var grid = root.querySelector(gridSel);
+      if(!row || !grid) return;
+      row.querySelectorAll("[data-mask]").forEach(function(b){
+        b.addEventListener("click", function(){
+          var m = b.getAttribute("data-mask");
+          grid.setAttribute("data-mask", m);
+          grid.querySelectorAll(".is-peek").forEach(function(x){ x.classList.remove("is-peek"); });
+          row.querySelectorAll("[data-mask]").forEach(function(x){ x.classList.toggle("is-on", x === b); });
+          if(window.__labSyncSlider) window.__labSyncSlider(b);
+        });
+      });
+      grid.querySelectorAll("[data-bo-peek]").forEach(function(card){
+        card.addEventListener("click", function(){
+          if(grid.getAttribute("data-mask") !== "none") card.classList.toggle("is-peek");
+        });
+      });
+    }
+    bindMask("[data-bo-cmask]", "[data-bo-cgrid]");
+
+    var dataEl = root.querySelector("[data-bo-sdata]");
+    var stage = root.querySelector("[data-bo-stage]");
+    if(!dataEl || !stage) return;
+    var sents = [];
+    try { sents = JSON.parse(dataEl.textContent || "[]"); } catch(e) {}
+    if(!sents.length) return;
+
+    var curIdx = 0, wmode = "cloze";
+    var escHtml = function(s){
+      return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    };
+
+    function renderSentence(){
+      var s = sents[curIdx];
+      if(!s) return;
+      root.querySelectorAll("[data-bo-si]").forEach(function(b, bi){
+        var on = bi === curIdx;
+        b.classList.toggle("is-on", on);
+        if(on && window.__labSyncSlider) window.__labSyncSlider(b);
+      });
+      root.querySelectorAll("[data-wmode]").forEach(function(b){
+        var on = b.getAttribute("data-wmode") === wmode;
+        b.classList.toggle("is-on", on);
+        if(on && window.__labSyncSlider) window.__labSyncSlider(b);
+      });
+
+      if(wmode === "cloze"){
+        var line = escHtml(s.en);
+        var blanks = s.blanks && s.blanks.length ? s.blanks : s.keywords.slice(0, 4);
+        blanks.forEach(function(bk, bi){
+          var re = new RegExp(bk.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\\\$&"), "i");
+          line = line.replace(re, '<button type="button" class="bo-slot" data-slot="'+bi+'" data-ans="'+escHtml(bk)+'">___</button>');
+        });
+        var bank = blanks.slice().sort(function(a, b){ return (a.length * 7 + a.charCodeAt(0)) - (b.length * 7 + b.charCodeAt(0)); });
+        stage.innerHTML =
+          '<div class="bo-szh">中文考意：' + escHtml(s.zh) + '</div>' +
+          '<div class="bo-cloze-line">' + line + '</div>' +
+          '<div class="bo-bank">' + bank.map(function(w, wi){
+            return '<button type="button" class="bo-word" data-bword="'+wi+'" data-val="'+escHtml(w)+'">'+escHtml(w)+'</button>';
+          }).join("") + '</div>' +
+          '<div class="bo-acts">' +
+            '<button type="button" class="cl-act-btn" data-bo-check>核对拼句</button>' +
+            '<button type="button" class="cl-act-btn" data-bo-reset>清空重拼</button>' +
+            '<button type="button" class="cl-act-btn" data-bo-next>下一句 →</button>' +
+          '</div>' +
+          '<div class="smooth-fold bo-fb-fold" data-bo-fb-fold><div class="smooth-fold-in"><div class="bo-fb" data-bo-fb></div></div></div>';
+
+        var slots = Array.prototype.slice.call(stage.querySelectorAll(".bo-slot"));
+        var words = Array.prototype.slice.call(stage.querySelectorAll(".bo-word"));
+        words.forEach(function(wb){
+          wb.addEventListener("click", function(){
+            var empty = slots.find(function(sl){ return !sl.classList.contains("is-filled"); });
+            if(!empty) return;
+            empty.textContent = wb.getAttribute("data-val");
+            empty.setAttribute("data-src", wb.getAttribute("data-bword"));
+            empty.classList.add("is-filled");
+            empty.classList.remove("is-ok","is-bad");
+            wb.classList.add("is-used");
+          });
+        });
+        slots.forEach(function(sl){
+          sl.addEventListener("click", function(){
+            if(!sl.classList.contains("is-filled")) return;
+            var srcId = sl.getAttribute("data-src");
+            var wb = stage.querySelector('[data-bword="'+srcId+'"]');
+            if(wb) wb.classList.remove("is-used");
+            sl.textContent = "___";
+            sl.classList.remove("is-filled","is-ok","is-bad");
+          });
+        });
+        stage.querySelector("[data-bo-check]").addEventListener("click", function(){
+          var okCnt = 0;
+          slots.forEach(function(sl){
+            var good = sl.textContent.trim().toLowerCase() === (sl.getAttribute("data-ans")||"").trim().toLowerCase();
+            sl.classList.toggle("is-ok", good);
+            sl.classList.toggle("is-bad", !good);
+            if(good) okCnt++;
+          });
+          var fb = stage.querySelector("[data-bo-fb]");
+          var fbFold = stage.querySelector("[data-bo-fb-fold]");
+          fb.innerHTML = '<strong>拼句结果：命中 ' + okCnt + ' / ' + slots.length + ' 处词块</strong>' +
+            '<div class="bo-gold" style="margin-top:8px">' + escHtml(s.en) + '</div>';
+          if(fbFold) fbFold.classList.add("is-open");
+          if(okCnt === slots.length && window.__labBurst) window.__labBurst(stage.querySelector("[data-bo-check]"), 7);
+        });
+        stage.querySelector("[data-bo-reset]").addEventListener("click", renderSentence);
+      } else {
+        var frameHtml = wmode === "frame" && s.frame
+          ? '<div class="bo-frame-box">句干骨架：' + escHtml(s.frame) + '</div>'
+          : '';
+        stage.innerHTML =
+          '<div class="bo-szh">中文考意：' + escHtml(s.zh) + '</div>' +
+          frameHtml +
+          '<textarea class="bo-ta" data-bo-ta placeholder="' + (wmode === "frame" ? "照着上方句干骨架，把完整英文因果句敲出来…" : "不看任何提示，试着独立写出完整英文得分句…") + '"></textarea>' +
+          '<div class="bo-acts">' +
+            '<button type="button" class="cl-act-btn" data-bo-grade>离线核对踩分关键词</button>' +
+            '<button type="button" class="cl-act-btn" data-bo-next>下一句 →</button>' +
+          '</div>' +
+          '<div class="smooth-fold bo-fb-fold" data-bo-fb-fold><div class="smooth-fold-in"><div class="bo-fb" data-bo-fb></div></div></div>';
+
+        stage.querySelector("[data-bo-grade]").addEventListener("click", function(){
+          var val = (stage.querySelector("[data-bo-ta]").value || "").toLowerCase();
+          var kws = s.keywords && s.keywords.length ? s.keywords : (s.blanks || []);
+          var hits = 0;
+          var chips = kws.map(function(kw){
+            var norm = String(kw).toLowerCase().replace(/[^a-z0-9\\s'-]/g, "").replace(/\\s+/g, " ").trim();
+            var normVal = val.replace(/[^a-z0-9\\s'-]/g, " ").replace(/\\s+/g, " ");
+            var stem = norm.length > 5 && norm.indexOf(" ") < 0 ? norm.slice(0, norm.length - 1) : norm;
+            var ok = norm && (normVal.indexOf(norm) >= 0 || (stem.length >= 5 && normVal.indexOf(stem) >= 0));
+            if(ok) hits++;
+            return '<span class="bo-kw ' + (ok ? "is-hit" : "is-miss") + '">' + (ok ? "✓ " : "漏 ") + escHtml(kw) + '</span>';
+          }).join("");
+          var fb = stage.querySelector("[data-bo-fb]");
+          var fbFold = stage.querySelector("[data-bo-fb-fold]");
+          fb.innerHTML =
+            '<strong>离线关键词比对：命中 ' + hits + ' / ' + kws.length + ' 个得分词块</strong>' +
+            '<div class="bo-kw-row">' + chips + '</div>' +
+            '<div class="bo-gold"><strong>Campbell 高分参考句：</strong>' + escHtml(s.en) + '</div>';
+          if(fbFold) fbFold.classList.add("is-open");
+          if(hits === kws.length && kws.length > 0 && window.__labBurst) window.__labBurst(stage.querySelector("[data-bo-grade]"), 7);
+        });
+      }
+      var nxt = stage.querySelector("[data-bo-next]");
+      if(nxt) nxt.addEventListener("click", function(){
+        curIdx = (curIdx + 1) % sents.length;
+        renderSentence();
+      });
+      replaySwap(stage);
+    }
+
+    root.querySelectorAll("[data-bo-si]").forEach(function(b, bi){
+      b.addEventListener("click", function(){ curIdx = bi; renderSentence(); });
+    });
+    root.querySelectorAll("[data-wmode]").forEach(function(b){
+      b.addEventListener("click", function(){ wmode = b.getAttribute("data-wmode"); renderSentence(); });
+    });
+    renderSentence();
   });
 })();
 `;

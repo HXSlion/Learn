@@ -231,7 +231,7 @@ export function renderCodeBlock(b, { rich, hrich }) {
       }
     </div>
     ${b.note ? `<div class="cb-note">${rich(b.note)}</div>` : ""}
-    ${cmp && cmp.note ? `<div class="cb-note" data-cb-cmp-note style="display:none">${rich(cmp.note)}</div>` : ""}
+    ${cmp && cmp.note ? `<div class="smooth-fold" data-cb-cmp-note><div class="smooth-fold-in"><div class="cb-note">${rich(cmp.note)}</div></div></div>` : ""}
   </section>`;
 }
 
@@ -250,7 +250,7 @@ export const CODE_BLOCK_JS = `
           p.classList.toggle("is-on",p.getAttribute("data-cb-pane")===t);
         });
         var cn=card.querySelector("[data-cb-cmp-note]");
-        if(cn) cn.style.display=(t==="cmp")?"":"none";
+        if(cn) cn.classList.toggle("is-open", t==="cmp");
       });
     }
     var cp=card.querySelector("[data-cb-copy]");

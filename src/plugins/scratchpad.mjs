@@ -88,7 +88,7 @@ export const SCRATCHPAD_CSS = `
   padding:2px 9px;background:var(--lab-surface);color:var(--ink);
   font:800 11px var(--sans);cursor:pointer;display:none;touch-action:manipulation;
 }
-.scratch-hud .pan-badge.is-show{display:inline-flex;align-items:center;gap:4px}
+.scratch-hud .pan-badge.is-show{display:inline-flex;align-items:center;gap:4px;animation:lab-pop-in 180ms var(--ease-spring) both}
 
 @media (max-width:600px){
   .scratch-bar{gap:6px 8px;padding:8px}

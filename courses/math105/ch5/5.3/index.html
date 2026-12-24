@@ -2222,9 +2222,8 @@ body.has-topbar{
     box-shadow:0 3px 10px rgba(18,16,32,.14);
   }
   html:not([data-style="brutalist"]) .ear-star-pill{
-    border-width:1.5px;
-    border-color:transparent;
-    box-shadow:var(--st-sh-sm);
+    border:0;
+    box-shadow:0 2px 7px color-mix(in srgb,var(--primary) 30%,transparent);
   }
   html:not([data-style="brutalist"]) .on-tok.is-on{
     border-color:var(--accent);
@@ -2584,6 +2583,10 @@ body.has-topbar{
   html[data-style="brutalist"] body.is-open-layout .gl-fold.is-open{
     box-shadow:inset 0 0 0 2px var(--line),3px 3px 0 var(--line);
   }
+  html[data-style="brutalist"] body.is-open-layout .ear-star-pill{
+    border:1.5px solid var(--line);
+    box-shadow:2px 2px 0 var(--line);
+  }
   /* 开放叙事「⋯」入口保留原位（不挂外凸纸耳），仅换粗野硬边圆钮触感 */
   html[data-style="brutalist"] body.is-open-layout .ear-trigger.is-quiet-dot{
     opacity:.72;
@@ -2733,21 +2736,31 @@ html.is-theme-snap *::after{
 @keyframes lab-vt-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes lab-vt-fade-in{from{opacity:0}to{opacity:1}}
 
-/* ══ 3. 全局触感压感与焦点环（柔和出版居中轻缩，新粗野保留印刷按压位移） ══ */
+/* ══ 3. 全局默认触感压感（Opt-out 独立 scale 属性：不干扰 transform 定位、不影响 SVG）与焦点环 ══ */
+:where(button:not([data-no-press]):not(.bv-pin):not(:disabled)){
+  transition:scale var(--dur-micro) var(--ease-apple),
+             box-shadow var(--dur-fast) var(--ease-out),
+             background-color var(--dur-fast) var(--ease-out),
+             border-color var(--dur-fast) var(--ease-out),
+             color var(--dur-fast) var(--ease-out),
+             opacity var(--dur-fast) var(--ease-out);
+}
 :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.ear-act,.anat-part,[data-press]){
-  transition:transform var(--dur-micro) var(--ease-apple),
+  transition:scale var(--dur-micro) var(--ease-apple),
+             transform var(--dur-micro) var(--ease-apple),
              box-shadow var(--dur-fast) var(--ease-out),
              background-color var(--dur-fast) var(--ease-out),
              border-color var(--dur-fast) var(--ease-out),
              color var(--dur-fast) var(--ease-out);
-  will-change:transform;
+  will-change:transform,scale;
 }
-:where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
-  transform:scale(.972)!important;
+:where(button:not([data-no-press]):not(.bv-pin):not(:disabled),.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  scale:.972;
   transition-duration:90ms!important;
 }
-html[data-style="brutalist"] :where(.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
-  transform:translate(1.5px,1.5px) scale(.98)!important;
+html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not(:disabled),.lab-btn,.scaf-step-btn,.stamp-btn,.choice-btn,.liate-tab,.switch-pill,.anat-part,[data-press]):active{
+  scale:.98;
+  transform:translate(1.5px,1.5px);
 }
 :where(a,button,input,textarea,select,summary,[tabindex]):focus-visible{
   outline:2px solid var(--accent);
@@ -3151,45 +3164,58 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 </style>
 <style>
 .edge-unit{
-  container-type:inline-size;
-  container-name:lesson-card;
   margin-bottom:24px;
 }
 .edge-unit.has-pop-open{position:relative;z-index:45}
 .edge-grid{
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  gap:14px;
-  align-items:start;
-}
-.edge-unit.has-margin .edge-grid{
-  gap:16px;
-}
-@container lesson-card (min-width:780px){
-  .edge-unit.has-margin .edge-grid{
-    grid-template-columns:minmax(0,1fr) 232px;
-    gap:22px;
-  }
+  display:flex;
+  flex-direction:column;
+  gap:0;
 }
 
 .ear-host{
   position:relative;
   margin-bottom:0!important;
-  transition:border-color var(--dur-mid,280ms),box-shadow var(--dur-mid,280ms);
+  transition:border-color var(--dur-mid,240ms),box-shadow var(--dur-mid,240ms);
 }
 .ear-host.is-starred{border-color:var(--primary)!important}
 
+/* 全站卡片顶栏统一右上安全区契约：废除插件手写白名单，桌面/平板/手机自动避让「⋯」 */
+.ear-host.is-quiet-host{--ear-safe-r:38px}
+.ear-host.is-quiet-host > :is([data-card-head],.dg-head,.bv-head,.fig-head,.scaf-head,.drill-head,.bo-head,.tr-head,.on-w-head,.cl-hd-top,.lc-head,.on-sec-top,.lbl,h2,h3){
+  padding-right:var(--ear-safe-r);
+}
+
+/* ★ 疑难标记：零文档流占位，点击标星 0px 纵向重排（有框卡骑顶边；无框节靠「⋯」左侧同行） */
 .ear-star-pill{
   position:absolute;left:22px;top:-13px;z-index:4;
   padding:2px 10px;border:2px solid var(--line);border-radius:999px;
   background:var(--primary);color:var(--on-primary,#fff);font:800 11.5px/1.3 var(--sans);
   box-shadow:2px 2px 0 var(--line);
-  opacity:0;transform:scale(.6) translateY(6px);pointer-events:none;
+  opacity:0;transform:scale(.68) translateY(5px);pointer-events:none;
   transition:opacity 180ms var(--ease-out),transform var(--dur-spring) var(--ease-bounce);
 }
-.ear-host.is-starred .ear-star-pill{opacity:1;transform:scale(1) translateY(0)}
+.ear-host.is-starred > .ear-star-pill{opacity:1;transform:scale(1) translateY(0)}
+.ear-host.is-quiet-host > .ear-star-pill{
+  left:18px;top:-11px;padding:2px 9px;font-size:11px;
+  border:0;
+  box-shadow:0 2px 7px color-mix(in srgb,var(--primary) 30%,transparent);
+}
+html[data-style="brutalist"] .ear-host.is-quiet-host > .ear-star-pill{
+  border:2px solid var(--line);
+  box-shadow:2px 2px 0 var(--line);
+}
+.on-sec.ear-host.is-quiet-host > .ear-star-pill,
+.on-premise-wrap.ear-host.is-quiet-host > .ear-star-pill{
+  left:auto;right:36px;top:2px;
+  transform:scale(.76) translateX(6px);
+}
+.on-sec.ear-host.is-quiet-host.is-starred > .ear-star-pill,
+.on-premise-wrap.ear-host.is-quiet-host.is-starred > .ear-star-pill{
+  opacity:1;transform:scale(1) translateX(0);
+}
 
-/* 显性折页纸耳：右缘探出 12px，手机端收至 10px（远小于左右留白，0 横向溢出） */
+/* 显性折页纸耳（经典模式）：右缘探出 12px，手机端收至 10px */
 .ear-trigger{
   position:absolute;right:-12px;top:22px;z-index:4;
   width:26px;height:60px;padding:0;
@@ -3206,7 +3232,7 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
   background:var(--primary);border-color:var(--line);color:var(--on-primary,#fff);transform:translateX(2px) scaleY(1.03);
 }
 
-/* 开放叙事专用：极轻「⋯」圆点触发器（平时隐身低打扰，悬停/点击顺滑展开，绝不外挂凸耳） */
+/* 开放叙事专用：极轻「⋯」圆点触发器（平时隐身低打扰，悬停/点击顺滑展开） */
 .ear-trigger.is-quiet-dot{
   right:12px;top:12px;width:28px;height:28px;border-radius:999px;
   flex-direction:row;gap:0;box-shadow:none;
@@ -3244,13 +3270,8 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 .tip .ear-trigger.is-quiet-dot:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff}
 .card.recap .ear-trigger.is-quiet-dot[aria-expanded="true"],
 .tip .ear-trigger.is-quiet-dot[aria-expanded="true"]{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.6);color:#fff}
-.ear-host.is-quiet-host > .ear-star-pill{
-  position:static;display:none;margin-bottom:8px;width:fit-content;
-  box-shadow:none;border-width:1.5px;font-size:11px;padding:2px 9px;opacity:1;transform:none;
-}
-.ear-host.is-quiet-host.is-starred > .ear-star-pill{display:inline-flex;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 
-/* ── Apple / Craft 风格锚定轻浮菜单（Anchored Popover：0px 零推挤正文，原点从右上角触发器轻缩放浮出） ── */
+/* ── Apple / Craft 风格锚定轻浮菜单（Anchored Popover：0px 零推挤正文） ── */
 .ear-popover{
   position:absolute;top:44px;right:12px;z-index:42;
   min-width:162px;max-width:calc(100vw - 32px);
@@ -3279,7 +3300,6 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
              transform var(--dur-swap,200ms) var(--ease-apple),
              visibility 0ms linear 0ms;
 }
-/* 不同宿主的精准锚点：紧贴右上角触发按钮下方 6px，永不遮挡按钮本身 */
 .on-sec.ear-host > .ear-popover{top:34px;right:0}
 .on-premise-wrap.ear-host > .ear-popover{top:32px;right:2px}
 .ear-host:not(.is-quiet-host) > .ear-popover{top:18px;right:18px}
@@ -3294,73 +3314,156 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
              color var(--dur-micro,140ms) var(--ease-out),
              transform var(--dur-micro,140ms) var(--ease-apple);
 }
-.ear-popover .ear-act:hover{
-  background:var(--lab-surface-2);color:var(--ink);
-}
-.ear-popover .ear-act:active{
-  transform:scale(.98);
-}
+.ear-popover .ear-act:hover{background:var(--lab-surface-2);color:var(--ink)}
+.ear-popover .ear-act:active{transform:scale(.98)}
 .ear-popover .ear-act .ear-act-ico{
   width:16px;display:inline-flex;align-items:center;justify-content:center;
   flex:0 0 16px;color:var(--ink2);transition:color var(--dur-micro,140ms),transform var(--dur-fast,160ms) var(--ease-apple);
 }
 .ear-popover .ear-act:hover .ear-act-ico{color:var(--accent)}
-.ear-popover .ear-act.is-on{
-  background:var(--primary-bg);color:var(--primary-ink);font-weight:800;
-}
+.ear-popover .ear-act.is-on{background:var(--primary-bg);color:var(--primary-ink);font-weight:800}
 .ear-popover .ear-act.is-on .ear-act-ico{color:var(--primary);transform:scale(1.12)}
 .ear-popover .ear-act.is-on .ear-act-ico svg polygon{fill:currentColor}
-.ear-popover .ear-act.is-copied{
-  background:var(--accent-soft);color:var(--accent-deep);font-weight:800;
-}
-.xa-night .ear-popover .ear-act.is-copied{
-  background:var(--night-pill-bg,var(--accent-deep));color:var(--on-accent);
-}
+.ear-popover .ear-act.is-copied{background:var(--accent-soft);color:var(--accent-deep);font-weight:800}
+.xa-night .ear-popover .ear-act.is-copied{background:var(--night-pill-bg,var(--accent-deep));color:var(--on-accent)}
 .ear-popover .ear-act.is-copied .ear-act-ico{color:var(--accent);transform:scale(1.12)}
 .xa-night .ear-popover .ear-act.is-copied .ear-act-ico{color:var(--on-accent)}
 .ear-popover-sep{height:1px;margin:2px 6px;background:var(--lab-border-soft);opacity:.7}
 
-/* 页边批注栏：无批注且未打开输入框时完全折叠不占宽度 */
-.margin-col{display:none;flex-direction:column;gap:10px}
-.edge-unit.has-margin .margin-col{display:flex}
+/* ── 零挤压贴边便签脚条（永远保持主卡 100% 栏宽，记时卡底平滑展开，记完柔和可见可折叠可原位编辑） ── */
+.m-dock-fold{margin-top:0}
+.m-dock-fold.is-open{margin-top:9px}
+.m-dock{
+  border-radius:14px;
+  border:1.5px solid color-mix(in srgb,var(--xa-mark) 28%,var(--lab-border-soft));
+  background:color-mix(in srgb,var(--xa-mark) 5.5%,var(--lab-surface));
+  padding:10px 14px;
+  display:flex;flex-direction:column;gap:0;
+  transition:border-color var(--dur-fast),box-shadow var(--dur-fast),background-color var(--dur-fast);
+}
+.m-dock:not(.has-notes):focus-within,
+.m-dock:has(.m-composer:focus-within){
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 13%,transparent);
+}
+.xa-night .m-dock{
+  border-color:color-mix(in srgb,var(--xa-mark) 34%,var(--lab-border-soft));
+  background:color-mix(in srgb,var(--xa-mark) 8%,var(--lab-surface));
+}
+.xa-night .m-dock:not(.has-notes):focus-within,
+.xa-night .m-dock:has(.m-composer:focus-within){
+  border-color:var(--accent);
+}
+html[data-style="brutalist"] .m-dock{
+  border:2px solid var(--line);border-top:3px solid var(--xa-mark);
+  box-shadow:2.5px 2.5px 0 var(--line);background:var(--lab-surface);
+}
+html[data-style="brutalist"] .m-dock:not(.has-notes):focus-within,
+html[data-style="brutalist"] .m-dock:has(.m-composer:focus-within){
+  border-color:var(--accent);box-shadow:2.5px 2.5px 0 var(--accent);
+}
+.m-dock-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.m-dock-bar.is-empty{display:none}
+.m-dock-toggle{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 6px 3px 2px;
+  border:0;border-radius:8px;background:transparent;cursor:pointer;
+  color:var(--xa-mark);font:800 12px/1.3 var(--sans);letter-spacing:.03em;
+  transition:background-color var(--dur-fast),color var(--dur-fast);
+}
+.m-dock-toggle:hover{background:color-mix(in srgb,var(--xa-mark) 11%,transparent)}
+.m-dock-chev{
+  display:inline-block;font-size:11px;opacity:.75;
+  transition:transform var(--dur-fold,240ms) var(--ease-fold);
+}
+.m-dock-toggle[aria-expanded="false"] .m-dock-chev{transform:rotate(-90deg)}
+.m-dock-add{
+  border:1px solid color-mix(in srgb,var(--xa-mark) 32%,var(--lab-border-soft));
+  border-radius:999px;background:var(--lab-surface);color:var(--ink2);
+  font:700 11.5px/1.2 var(--sans);padding:3px 9px;cursor:pointer;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.m-dock-add:hover{border-color:var(--xa-mark);color:var(--xa-mark);background:var(--lab-surface)}
+
+.m-list-fold{margin-top:0}
+.m-list-fold.is-open{margin-top:6px}
+.m-note-list{display:flex;flex-direction:column;gap:6px}
 
 .m-note{
-  position:relative;background:var(--lab-surface);
-  border:1.5px solid var(--lab-border-soft);border-top:3px solid var(--xa-mark);
-  border-radius:12px;padding:11px 13px;font-size:13.5px;line-height:1.72;color:var(--ink2);
-  opacity:1;transform:translateY(0) rotate(0deg) scale(1);
-  transition:opacity 220ms var(--ease-out),transform var(--dur-spring) var(--ease-spring),border-color var(--dur-fast);
+  position:relative;
+  background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);
+  border-left:3px solid var(--xa-mark);
+  border-radius:10px;padding:8px 11px;
+  font-size:13.5px;line-height:1.72;color:var(--ink);
+  opacity:1;transform:translateY(0) scale(1);
+  transition:opacity 200ms var(--ease-out),transform var(--dur-spring) var(--ease-spring),border-color var(--dur-fast);
 }
 @starting-style{
-  .m-note{opacity:0;transform:translateY(-10px) rotate(-2deg) scale(.95)}
+  .m-note{opacity:0;transform:translateY(-6px) scale(.98)}
 }
-.m-note.is-leaving{
-  opacity:0;transform:translateX(16px) scale(.92);pointer-events:none;
+.m-note.is-leaving{opacity:0;transform:translateX(14px) scale(.95);pointer-events:none}
+.m-note-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.m-note p{
+  margin:0;flex:1 1 auto;min-width:0;color:var(--ink);
+  white-space:pre-wrap;word-break:break-word;cursor:text;
 }
-.m-note-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-.m-note-hd b{font:800 11.5px var(--sans);letter-spacing:.08em;color:var(--xa-mark)}
-.m-del{
-  border:0;background:transparent;color:var(--ink2);cursor:pointer;font:800 14px var(--sans);
-  padding:2px 6px;border-radius:6px;transition:background var(--dur-fast),color var(--dur-fast);
+.m-note-acts{
+  display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;
+  opacity:.55;transition:opacity var(--dur-fast);
 }
-.m-del:hover{color:var(--xa-mark);background:var(--primary-bg)}
-.m-note p{margin:0;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.m-note:hover .m-note-acts,
+.m-note:focus-within .m-note-acts{opacity:1}
+.m-act-btn{
+  border:0;background:transparent;color:var(--ink2);cursor:pointer;
+  font:700 11.5px/1.2 var(--sans);padding:3px 6px;border-radius:6px;
+  transition:background-color var(--dur-fast),color var(--dur-fast);
+}
+.m-act-btn:hover{background:var(--lab-surface-2);color:var(--ink)}
+.m-act-btn.is-del:hover{color:var(--xa-mark);background:var(--primary-bg)}
 
-.m-composer-fold{margin:0}
+.m-note:focus-within{
+  border-color:var(--accent);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 14%,transparent);
+}
+.m-edit-form{display:flex;flex-direction:column;gap:6px}
+.m-edit-form textarea{
+  width:100%;min-height:48px;resize:vertical;padding:0;
+  border:0;border-radius:0;
+  background:transparent;color:var(--ink);font:13.5px/1.68 var(--sans);
+}
+.m-edit-form textarea:focus{outline:none}
+.m-edit-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding-top:6px;border-top:1px solid color-mix(in srgb,var(--lab-border-soft) 65%,transparent);
+}
+
+.m-composer-fold{margin-top:0}
+.m-dock.has-notes .m-composer-fold.is-open{margin-top:8px}
 .m-composer{
-  display:flex;flex-direction:column;gap:8px;margin:0 3px 3px 0;
-  background:var(--lab-surface);border:2px solid var(--line);border-radius:12px;
-  padding:11px;box-shadow:3px 3px 0 var(--line);
+  display:flex;flex-direction:column;gap:8px;
+  background:transparent;border:0;border-radius:0;padding:0;
+}
+.m-dock.has-notes .m-composer{
+  padding-top:9px;
+  border-top:1px dashed color-mix(in srgb,var(--xa-mark) 26%,var(--lab-border-soft));
 }
 .m-composer textarea{
-  width:100%;min-height:66px;resize:vertical;padding:8px 10px;
-  border:1.5px solid var(--lab-border-soft);border-radius:8px;
-  background:var(--lab-surface-2);color:var(--ink);font:13.5px/1.6 var(--sans);
+  width:100%;min-height:58px;resize:vertical;padding:2px 0 4px;
+  border:0;border-radius:0;
+  background:transparent;color:var(--ink);font:13.5px/1.68 var(--sans);
 }
-.m-composer textarea:focus{outline:none;border-color:var(--accent)}
-.m-composer-foot{display:flex;justify-content:flex-end;gap:8px}
+.m-composer textarea::placeholder{color:var(--ink2);opacity:.66}
+.m-composer textarea:focus{outline:none}
+.m-composer-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding-top:6px;border-top:1px solid color-mix(in srgb,var(--lab-border-soft) 55%,transparent);
+}
+.m-composer-hint{font:600 11.5px/1.2 var(--sans);color:var(--ink2);opacity:.78}
+.m-composer-btns{display:flex;justify-content:flex-end;gap:8px}
 
-/* 剪贴板降级弹窗（离线 file:// 兜底，带遮罩锁屏与轻浮入场） */
+/* 剪贴板降级弹窗（离线 file:// 兜底） */
 .copybox-bd{
   position:fixed;inset:0;z-index:209;background:rgba(18,16,26,.46);
   -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
@@ -3382,7 +3485,22 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 
 @media (max-width:860px){
   .ear-trigger:not(.is-quiet-dot){right:-10px;width:22px;height:52px;font-size:10.5px;box-shadow:2px 2px 0 var(--line)}
-  .ear-trigger.is-quiet-dot{opacity:.62}
+  .ear-trigger.is-quiet-dot{opacity:.66}
+  .m-note-acts{opacity:1}
+}
+@media (max-width:680px){
+  .ear-host.is-quiet-host{--ear-safe-r:34px}
+  .ear-trigger.is-quiet-dot{right:10px;top:10px;width:26px;height:26px;font-size:14px}
+  .ear-popover{top:40px;right:10px}
+  .ear-host.is-quiet-host:not(.on-sec):not(.on-premise-wrap) > .ear-star-pill{left:14px;top:-9px;font-size:10.5px;padding:1.5px 8px}
+  .on-sec.ear-host.is-quiet-host > .ear-star-pill,
+  .on-premise-wrap.ear-host.is-quiet-host > .ear-star-pill{right:34px;top:1px;font-size:10px;padding:1.5px 7px}
+  .m-composer-hint{display:none}
+}
+@media print{
+  .ear-host.is-quiet-host{--ear-safe-r:0px!important}
+  .ear-trigger,.ear-popover,.m-dock-add,.m-dock-chev,.m-composer-fold,.m-note-acts{display:none!important}
+  .m-dock{margin-top:8px;break-inside:avoid}
 }
 
 
@@ -3551,7 +3669,7 @@ body.pl-no-scratch .scratch-fold{display:none!important}
   padding:2px 9px;background:var(--lab-surface);color:var(--ink);
   font:800 11px var(--sans);cursor:pointer;display:none;touch-action:manipulation;
 }
-.scratch-hud .pan-badge.is-show{display:inline-flex;align-items:center;gap:4px}
+.scratch-hud .pan-badge.is-show{display:inline-flex;align-items:center;gap:4px;animation:lab-pop-in 180ms var(--ease-spring) both}
 
 @media (max-width:600px){
   .scratch-bar{gap:6px 8px;padding:8px}
@@ -3598,7 +3716,42 @@ body.pl-no-scratch .scratch-fold{display:none!important}
 .drill-item[data-state="pit"]{border-color:var(--xa-mark);background:var(--primary-bg);padding-bottom:34px}
 .drill-item.is-hidden{display:none}
 .drill-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.drill-q{font-size:1em;line-height:2.15;flex:1;min-width:200px}
+.drill-q{font-size:1em;line-height:1.95;flex:1;min-width:200px}
+.drill-stem{margin:0}
+.drill-zh-wrap{margin-top:6px}
+.drill-zh-btn{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);color:var(--ink2);
+  font:700 12px/1.3 var(--sans);cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),background var(--dur-fast),color var(--dur-fast);
+}
+.drill-zh-btn:hover,.drill-zh-btn.is-open{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.drill-zh-pad{
+  margin-top:6px;padding:8px 12px;border-radius:10px;
+  border:1.5px dashed var(--lab-border-soft);background:var(--lab-surface-2);
+  font-size:13.2px;line-height:1.72;color:var(--ink2);
+}
+.drill-opts{display:flex;flex-direction:column;gap:7px;margin:10px 0 4px}
+.drill-opt{
+  display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;
+  padding:9px 12px;border-radius:11px;border:1.5px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink);font:600 14px/1.65 var(--sans);
+  cursor:pointer;transition:border-color var(--dur-fast),background var(--dur-fast);
+}
+.drill-opt:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent-soft) 50%,var(--lab-surface))}
+.drill-opt.is-picked{border-color:var(--accent);background:var(--accent-soft)}
+.drill-opt.is-right{border-color:var(--accent);background:var(--accent-soft)}
+.drill-opt.is-wrong{border-color:var(--xa-mark);background:var(--primary-bg)}
+.drill-opt-k{
+  flex:0 0 auto;width:22px;height:22px;border-radius:50%;
+  display:grid;place-items:center;font:800 12px ui-monospace,monospace;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);color:var(--ink);
+}
+.drill-opt.is-right .drill-opt-k{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.drill-opt.is-wrong .drill-opt-k{background:var(--xa-mark);border-color:var(--xa-mark);color:#fff}
+.drill-opt-fb{margin:4px 0 0;font:700 12.5px/1.5 var(--sans);min-height:0}
+.drill-opt-fb.is-ok{color:var(--accent)}
+.drill-opt-fb.is-bad{color:var(--xa-mark)}
 .stamp-group{display:flex;gap:5px;flex:0 0 auto;flex-wrap:wrap}
 .stamp-btn{
   padding:5px 9px;border:2px solid var(--line);border-radius:999px;
@@ -3679,7 +3832,7 @@ body.pl-no-scratch .scratch-fold{display:none!important}
   padding:16px;text-align:center;font:700 13px var(--sans);color:var(--ink2);
   border:1.5px dashed var(--lab-border-soft);border-radius:12px;display:none;
 }
-.drill-empty.is-show{display:block}
+.drill-empty.is-show{display:block;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 .err-tag-fold{margin-top:0}
 .err-tag-fold.is-open{margin-top:8px}
 .err-tag-bar{
@@ -4301,24 +4454,43 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div><div class="lbl">一句话</div><p>FTC 只有两句话：<strong>① 变上限积分求导，得到原来的函数；② 定积分 = 原函数在两端点的差。</strong> 第二句把上一节那五步求和，压缩成两步减法。</p></div>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="1">
@@ -4329,7 +4501,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -4338,20 +4510,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <p>到 5.2 为止，微积分其实是<strong>两门互不相干的学问</strong>：微分学研究切线斜率（局部），积分学研究和式极限（整体）。</p>
       <p class="sub">牛顿和莱布尼茨之前，求面积只能靠极限求和——古希腊的阿基米德用穷竭法算抛物线弓形面积，要写满好几页。求切线也有自己的算法。<strong>没人知道这两件事是同一件事的两面</strong>。</p><p class="sub">FTC 说：它们是互逆的。于是你只要会反着求导，就会算所有连续函数的定积分。</p><p class="sub"><span class="fxblock"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7073em;vertical-align:-0.024em;"></span><span class="mord text"><span class="mord cjk_fallback">求面积（难）</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟺</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">找原函数（相对容易）</span></span></span></span></span></span></p><p class="sub">这就是为什么第 4.9 节要先讲原函数——它是 FTC 的另一半。</p>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="2" id="st-method" data-stage-anchor="st-method">
@@ -4362,7 +4553,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -4373,20 +4564,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <div class="fx xa-eq" data-no="(3)"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.7248em;vertical-align:-1.0869em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop op-symbol large-op" style="margin-right:0.4445em;position:relative;top:-0.0011em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6379em;"><span style="top:-1.7881em;margin-left:-0.4445em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">g</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">x</span><span class="mclose mtight">)</span></span></span></span><span style="top:-3.8129em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">h</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">x</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.0869em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mord"><span class="delimsizing size1">(</span></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mord"><span class="delimsizing size1">)</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mord"><span class="delimsizing size1">(</span></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mord"><span class="delimsizing size1">)</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span></span></div>
       <p class="warnline"><strong>上下限都是函数时不能直接代</strong>。必须「上面的减下面的」，并且每一段都要乘自己的导数（链式法则）。这是本节最容易错的地方。</p>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="3">
@@ -4397,7 +4607,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -4406,20 +4616,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <p>设 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2151em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8593em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">x</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span></span>，理解成「从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 攒到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 为止的面积」。那么 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 就是<strong>从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span></span></span></span> 那一窄条</strong>的面积。</p>
       <p class="sub">这一窄条很窄，高几乎恒等于 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>，宽是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span></span></span></span>，所以面积 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4831em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mord mathnormal">h</span></span></span></span>。于是</p><p class="sub"><span class="fxblock"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.355em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.01em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">h</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.485em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">g</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">x</span><span class="mbin mtight">+</span><span class="mord mathnormal mtight">h</span><span class="mclose mtight">)</span><span class="mbin mtight">−</span><span class="mord mathnormal mtight" style="margin-right:0.0359em;">g</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">x</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span></span></p><p class="sub">让 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，左边的极限<strong>就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0019em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 的定义</strong>。所以 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0019em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>。</p><p class="sub">这个论证要求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 连续——只有连续才能保证「<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span></span></span></span> 很小时，那一窄条上的高度几乎不变」。这就是定理里那句「<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> continuous on <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord mathnormal">a</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">b</span><span class="mclose">]</span></span></span></span>」的用处。</p>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="4">
@@ -4430,27 +4659,46 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
       <div class="lbl">本节目标</div>
       <ul class="goals"><li>能把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8593em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">x</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span></span> 直接写成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>，不假思索</li><li>能在上限是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 时正确用链式法则，不漏乘 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9463em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span></li><li>能在上下限都是函数时拆成两段，符号不搞反</li><li>会用 FTC2 算定积分，并正确使用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.4887em;vertical-align:-0.3997em;"></span><span class="mord"><span class="delimsizing size1">[</span></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mord"><span class="mord"><span class="delimsizing size1">]</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.089em;"><span style="top:-2.3003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.3029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3997em;"><span></span></span></span></span></span></span></span></span></span> 记号</li><li>知道 FTC2 的<strong>前提是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord mathnormal">a</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">b</span><span class="mclose">]</span></span></span></span> 上连续</strong>，遇到间断点要分段</li><li>能说清定积分和不定积分的区别：一个是数，一个是函数族</li></ul>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="5">
@@ -4461,7 +4709,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -4469,20 +4717,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <h2>用 FTC2 算定积分的四步</h2>
       <ol class="steps"><li><b>验连续</b>先看 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord mathnormal">a</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">b</span><span class="mclose">]</span></span></span></span> 上有没有间断点。有的话（比如分母为 0）必须<strong>分段</strong>，不能直接套。</li><li><b>找原函数</b>求一个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> 使 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span>。<strong>只要一个</strong>，不用加 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>——后面相减会抵消。</li><li><b>代入两端</b>写 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.4887em;vertical-align:-0.3997em;"></span><span class="mord"><span class="delimsizing size1">[</span></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mord"><span class="mord"><span class="delimsizing size1">]</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.089em;"><span style="top:-2.3003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.3029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3997em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">b</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span>。<strong>上减下</strong>，顺序不能反。</li><li><b>化简</b>算出具体数值。如果答案是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mop">ln</span></span></span></span>，注意绝对值；如果出现 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mop">arctan</span></span></span></span>，注意定义域。</li></ol>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="6" id="st-example" data-stage-anchor="st-example">
@@ -4493,7 +4760,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -4562,20 +4829,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
         </div>
       </div>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="7">
@@ -4586,7 +4872,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -4655,20 +4941,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
         </div>
       </div>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="8">
@@ -4679,7 +4984,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -4748,20 +5053,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
         </div>
       </div>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="9">
@@ -4772,7 +5096,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -4841,20 +5165,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
         </div>
       </div>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="10">
@@ -4865,7 +5208,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -4934,20 +5277,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
         </div>
       </div>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="11">
@@ -4958,7 +5320,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -5027,20 +5389,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
         </div>
       </div>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="12" id="st-pit" data-stage-anchor="st-pit">
@@ -5051,7 +5432,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -5080,20 +5461,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
         <p class="sub"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3998em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.044em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span></span></span></span> 是净面积。如果题目问的是<strong>几何面积</strong>，要先求零点分段，再每段取绝对值相加。<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3648em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.009em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span><span class="mord mathnormal mtight" style="margin-right:0.0359em;">π</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">sin</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，但面积是 4。</p>
       </div>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="13" id="st-drill" data-stage-anchor="st-drill">
@@ -5104,7 +5504,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -5128,13 +5528,17 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <div class="drill-list">
         <article class="drill-item" data-drill="d-1-0" data-qplain="求 \dfrac{d}{dx}\int_1^x \frac{dt}{t}。" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>1.</b> 求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8593em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">x</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8801em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。</div>
+            <div class="drill-q">
+              <div class="drill-stem"><b>1.</b> 求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8593em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">x</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8801em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。</div>
+              
+            </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
               <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
+          
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
               <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
@@ -5159,13 +5563,17 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
           <span class="drill-stamp-seal" aria-hidden="true"></span>
         </article><article class="drill-item" data-drill="d-1-1" data-qplain="求 \dfrac{d}{dx}\int_0^{\sin x} e^t\,dt。" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>2.</b> 求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0254em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">s</span><span class="mtight">i</span><span class="mtight">n</span></span><span class="mspace mtight" style="margin-right:0.1952em;"></span><span class="mord mathnormal mtight">x</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7936em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span></span>。</div>
+            <div class="drill-q">
+              <div class="drill-stem"><b>2.</b> 求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0254em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">s</span><span class="mtight">i</span><span class="mtight">n</span></span><span class="mspace mtight" style="margin-right:0.1952em;"></span><span class="mord mathnormal mtight">x</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7936em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span></span>。</div>
+              
+            </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
               <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
+          
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
               <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
@@ -5190,13 +5598,17 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
           <span class="drill-stamp-seal" aria-hidden="true"></span>
         </article><article class="drill-item" data-drill="d-1-2" data-qplain="求 \int_0^{\pi/2}\cos x\,dx。" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>3.</b> 求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.4387em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0829em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">π</span><span class="mord mtight">/2</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span>。</div>
+            <div class="drill-q">
+              <div class="drill-stem"><b>3.</b> 求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.4387em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0829em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">π</span><span class="mord mtight">/2</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span>。</div>
+              
+            </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
               <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
+          
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
               <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
@@ -5221,13 +5633,17 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
           <span class="drill-stamp-seal" aria-hidden="true"></span>
         </article><article class="drill-item" data-drill="d-1-3" data-qplain="求 \int_1^2\left(x^3-\frac{1}{x^2}\right)dx。" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>4.</b> 求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3648em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.009em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7463em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span>。</div>
+            <div class="drill-q">
+              <div class="drill-stem"><b>4.</b> 求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3648em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.009em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7463em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span></span>。</div>
+              
+            </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
               <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
+          
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
               <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
@@ -5252,13 +5668,17 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
           <span class="drill-stamp-seal" aria-hidden="true"></span>
         </article><article class="drill-item" data-drill="d-1-4" data-qplain="求 \int_{0}^{1}\frac{dx}{1+x^2}。" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>5.</b> 求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.4123em;vertical-align:-0.4033em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.009em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">0</span></span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8801em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">+</span><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7463em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="mord mathnormal mtight">x</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4033em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。</div>
+            <div class="drill-q">
+              <div class="drill-stem"><b>5.</b> 求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.4123em;vertical-align:-0.4033em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.009em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">0</span></span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8801em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">+</span><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7463em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="mord mathnormal mtight">x</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4033em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。</div>
+              
+            </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
               <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
+          
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
               <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
@@ -5283,13 +5703,17 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
           <span class="drill-stamp-seal" aria-hidden="true"></span>
         </article><article class="drill-item" data-drill="d-1-5" data-qplain="若 F(x)=\int_x^{x^2}\cos t\,dt，求 F'(x)。" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>6.</b> 若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.5376em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1818em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">x</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.931em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span></span>，求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0019em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>。</div>
+            <div class="drill-q">
+              <div class="drill-stem"><b>6.</b> 若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.5376em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1818em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">x</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.931em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">cos</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span></span>，求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0019em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>。</div>
+              
+            </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
               <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
+          
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
               <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
@@ -5316,20 +5740,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
         <div class="drill-empty">当前筛选下没有题目，点「全部」查看全部自测。</div>
       </div>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="14">
@@ -5340,7 +5783,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -5348,20 +5791,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       <h2 style="color:var(--on-accent)">带走这六条</h2>
       <ul><li><strong>FTC1</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8593em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">x</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>。先积后导，回到原样。</li><li><strong>FTC2</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3998em;vertical-align:-0.3558em;"></span><span class="mop"><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.044em;"><span style="top:-2.3442em;margin-left:-0.1945em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span><span style="top:-3.2579em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3558em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">b</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span>。上减下，原函数随便挑一个。</li><li><strong>上限是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 要乘 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9463em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span></strong>；<strong>上下限都是函数要拆两段</strong>。</li><li><strong>用 FTC2 之前先验连续</strong>。有间断点就分段，或者判定成反常积分。</li><li><strong>定积分是数，不定积分是函数族</strong>。一个能求导为 0，一个求导得到被积函数。</li><li><strong>先化简再积分</strong>：分式拆项、根式化幂，比硬套技巧快得多。</li></ul>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
 <div class="edge-unit" data-idx="15">
@@ -5372,7 +5834,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </button>
       <div class="ear-popover" role="menu" aria-label="本块工具">
         <button type="button" class="ear-act" role="menuitem" data-ear-act="copy"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="ear-act-lbl">复制给 AI</span></button>
-        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记页边批注</span></button>
+        <button type="button" class="ear-act" role="menuitem" data-ear-act="note"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg></span><span class="ear-act-lbl">记卡片批注</span></button>
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
@@ -5387,20 +5849,39 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
       </div>
       <p class="sub" style="margin-top:12px"><strong>前两类占考试出现的八成</strong>。看到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">x</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.3061em;"></span><span class="mop op-symbol small-op" style="margin-right:0.1945em;position:relative;top:-0.0006em;">∫</span></span></span></span> 同时出现，先别想积分——<strong>那一定是 FTC1</strong>，直接代。</p>
     </section>
-    <aside class="margin-col" aria-label="页边批注">
-      <div class="m-note-list"></div>
-      <div class="smooth-fold is-pop m-composer-fold">
-        <div class="smooth-fold-in">
-          <form class="m-composer">
-            <textarea placeholder="写下你的理解、口诀或卡壳点…"></textarea>
-            <div class="m-composer-foot">
-              <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
-              <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">贴到页边</button>
+    <div class="smooth-fold m-dock-fold" data-m-dock-fold>
+      <div class="smooth-fold-in">
+        <aside class="m-dock" data-m-dock aria-label="我的批注">
+          <div class="m-dock-bar is-empty" data-m-dock-bar>
+            <button type="button" class="m-dock-toggle" data-m-toggle aria-expanded="true">
+              <span aria-hidden="true">✎</span>
+              <span data-m-count>我的批注</span>
+              <span class="m-dock-chev" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="m-dock-add" data-m-add>+ 记一条</button>
+          </div>
+          <div class="smooth-fold is-open m-list-fold" data-m-list-fold>
+            <div class="smooth-fold-in">
+              <div class="m-note-list"></div>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="smooth-fold m-composer-fold" data-m-comp-fold>
+            <div class="smooth-fold-in">
+              <form class="m-composer">
+                <textarea placeholder="写下你的理解、口诀或卡壳点…（Ctrl+Enter 快捷保存）"></textarea>
+                <div class="m-composer-foot">
+                  <span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>
+                  <div class="m-composer-btns">
+                    <button type="button" class="lab-btn is-ghost m-cancel" style="padding:5px 10px">取消</button>
+                    <button type="submit" class="lab-btn is-accent" style="padding:5px 12px">保存批注</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
   </div>
 </div>
       </div>
@@ -5828,6 +6309,7 @@ document.addEventListener("DOMContentLoaded",function(){
       var y=active.offsetTop+inset;
       var w=Math.max(0,active.offsetWidth-inset*2);
       var h=Math.max(0,active.offsetHeight-inset*2);
+      if(w===0 || h===0) return;
       if(instant){
         var prev=t.style.transition;
         t.style.transition="none";
@@ -5850,7 +6332,9 @@ document.addEventListener("DOMContentLoaded",function(){
     if(window.ResizeObserver){
       new ResizeObserver(function(){
         var nw=group.clientWidth, nh=group.clientHeight;
-        if(Math.abs(nw-lastW)>=2 || Math.abs(nh-lastH)>=2){
+        var curT=group.querySelector(":scope > .lab-slider-thumb");
+        var unmeasured=nw>0 && (!curT || curT.offsetWidth===0);
+        if(unmeasured || Math.abs(nw-lastW)>=2 || Math.abs(nh-lastH)>=2){
           lastW=nw; lastH=nh;
           move(true);
         }
@@ -5862,9 +6346,19 @@ document.addEventListener("DOMContentLoaded",function(){
   window.__labInitSliders=function(root){
     (root||document).querySelectorAll("[data-slide-group]").forEach(installSlider);
   };
-  window.__labSyncSlider=function(el){
+  window.__labSyncSlider=function(el, instant){
     var g=el&&el.closest?el.closest("[data-slide-group]"):el;
-    if(g&&g.__syncSlider) g.__syncSlider(false);
+    if(!g) return;
+    if(!g.__syncSlider) installSlider(g);
+    if(g.__syncSlider){
+      g.__syncSlider(Boolean(instant));
+      requestAnimationFrame(function(){
+        if(g.__syncSlider){
+          var t=g.querySelector(":scope > .lab-slider-thumb");
+          if(g.clientWidth>0 && (!t || t.offsetWidth===0)) g.__syncSlider(true);
+        }
+      });
+    }
   };
   window.__labInitSliders(document);
 
@@ -5896,12 +6390,68 @@ document.addEventListener("DOMContentLoaded",function(){
     });
   };
 
-  /* ── 2.5 零重排、100% 可打断内容切换原语（WAAPI __labSwap）与同构转场原语（__labMorph） ── */
+  /* ── 2.5 零重排、100% 可打断内容切换原语（WAAPI __labSwap，支持 height 高度补间与 fade:false 纯高度过渡）与同构转场原语（__labMorph） ── */
+  var activeHeightEls=new Set();
+  window.addEventListener("resize",function(){
+    if(!activeHeightEls.size) return;
+    activeHeightEls.forEach(function(el){
+      if(el._labHeightAnim){
+        try{el._labHeightAnim.cancel();}catch(e){}
+        el._labHeightAnim=null;
+      }
+      el.style.overflow="";
+    });
+    activeHeightEls.clear();
+  },{passive:true});
+
   window.__labSwap=function(el, mutateFn, opts){
+    var isObj=!!(opts && typeof opts==="object");
+    var animateHeight=!!(isObj && opts.height);
+    var wantFade=!(isObj && opts.fade===false);
+    var activeMotion=!!(el && getMode()!=="off" && !prefersReduced());
+    var h0=0;
+    if(animateHeight && activeMotion){
+      if(el._labHeightAnim){
+        try{
+          h0=el.getBoundingClientRect().height;
+          el._labHeightAnim.cancel();
+        }catch(e){}
+        el._labHeightAnim=null;
+        activeHeightEls.delete(el);
+        el.style.overflow="";
+      }else{
+        h0=el.getBoundingClientRect().height;
+      }
+    }
     if(typeof mutateFn==="function") mutateFn();
-    if(!el || getMode()==="off" || prefersReduced()) return;
+    if(!activeMotion) return;
+    if(animateHeight && h0>0 && typeof el.animate==="function"){
+      var h1=el.getBoundingClientRect().height;
+      if(h1>0 && Math.abs(h1-h0)>=3){
+        try{
+          var hDur=getMode()==="gentle"?200:240;
+          el.style.overflow="hidden";
+          var hAnim=el.animate(
+            [{height:h0+"px"},{height:h1+"px"}],
+            {duration:hDur,easing:"cubic-bezier(.22,1,.36,1)"}
+          );
+          el._labHeightAnim=hAnim;
+          activeHeightEls.add(el);
+          var clearH=function(){
+            if(el._labHeightAnim===hAnim){
+              el._labHeightAnim=null;
+              activeHeightEls.delete(el);
+              el.style.overflow="";
+            }
+          };
+          hAnim.onfinish=clearH;
+          hAnim.oncancel=clearH;
+        }catch(e){el.style.overflow="";}
+      }
+    }
+    if(!wantFade) return;
     var dur=getMode()==="gentle"?160:200;
-    var dy=(opts && typeof opts==="object" && typeof opts.dy==="number")?opts.dy:5;
+    var dy=(isObj && typeof opts.dy==="number")?opts.dy:5;
     if(el._labSwapAnim){
       try{el._labSwapAnim.cancel();}catch(e){}
       el._labSwapAnim=null;
@@ -6049,8 +6599,9 @@ document.addEventListener("DOMContentLoaded",function(){
   });
   window.__labScrollTo=function(targetY, opts){
     cancelLabScroll();
+    var rawDest=Math.max(0,Number(targetY)||0);
     var maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-    var dest=Math.max(0,Math.min(maxY,Number(targetY)||0));
+    var dest=(opts&&opts.allowGrow)?rawDest:Math.min(maxY,rawDest);
     var mode=getMode();
     if(mode==="off" || prefersReduced()){
       window.scrollTo(0,dest);
@@ -6076,6 +6627,67 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     scrollRaf=requestAnimationFrame(step);
     return dur;
+  };
+  /* ── 4.6 聚焦与滚动解耦原语（防原生 el.focus() 0ms 视口外硬跳 + 预判嵌套 .smooth-fold 最终高度同帧编排） ── */
+  window.__labFocusSmooth=function(el, opts){
+    if(!el) return;
+    opts=opts||{};
+    var container=opts.container || el;
+    var r=container.getBoundingClientRect();
+    var h=Math.max(r.height, container.scrollHeight||0);
+    var extra=0;
+    if(container.classList && container.classList.contains("smooth-fold") && container.classList.contains("is-open")){
+      var ownIn=container.firstElementChild;
+      if(ownIn){
+        var ownFull=ownIn.scrollHeight;
+        if(ownFull>h) h=ownFull;
+      }
+    }
+    if(container.querySelectorAll){
+      var subFolds=container.querySelectorAll(".smooth-fold.is-open");
+      for(var i=0;i<subFolds.length;i++){
+        var sf=subFolds[i];
+        var sfIn=sf.firstElementChild;
+        if(sfIn){
+          var curH=sf.getBoundingClientRect().height;
+          var fullH=sfIn.scrollHeight;
+          if(fullH>curH+1) extra+=(fullH-curH);
+        }
+      }
+    }
+    var predBottom=r.top + h + extra + (opts.extraBottom!=null ? opts.extraBottom : 14);
+    var predTop=r.top;
+    var topbar=document.querySelector(".topbar");
+    var mobBar=document.querySelector(".mob-stage-bar");
+    var topSafe=topbar ? topbar.getBoundingClientRect().bottom : 0;
+    if(mobBar){
+      var mr=mobBar.getBoundingClientRect();
+      if(mr.height>0 && mr.bottom>topSafe) topSafe=mr.bottom;
+    }
+    topSafe=Math.max(56, topSafe) + 16;
+    var botSafe=(opts.bottomSafe!=null ? opts.bottomSafe : 28);
+    var vh=window.innerHeight || 720;
+    var curY=window.scrollY || window.pageYOffset || 0;
+    var destY=null;
+    if(predBottom > vh - botSafe){
+      var needDown=predBottom - (vh - botSafe);
+      var maxDown=Math.max(0, predTop - topSafe);
+      var stepDown=(predBottom - predTop > vh - topSafe - botSafe) ? Math.min(needDown, maxDown) : needDown;
+      if(stepDown>2) destY=curY + stepDown;
+    }else if(predTop < topSafe){
+      var needUp=topSafe - predTop;
+      if(needUp>2) destY=Math.max(0, curY - needUp);
+    }
+    try{ el.focus({preventScroll:true}); }catch(err){
+      try{ el.focus(); }catch(e2){}
+    }
+    if(opts.caretEnd && typeof el.setSelectionRange==="function"){
+      var len=(el.value||"").length;
+      try{ el.setSelectionRange(len,len); }catch(e3){}
+    }
+    if(destY!=null && window.__labScrollTo){
+      window.__labScrollTo(destY, {duration: opts.duration || 420, allowGrow: true});
+    }
   };
   /* 仅水平滚动横轨容器（绝不调用 scrollIntoView，杜绝 iPad Safari 拉扯外层垂直滚动导致闪烁） */
   window.__labScrollLeft=function(el, targetLeft, durMs){
@@ -6812,7 +7424,7 @@ window.__learnIcon=window.__labIcon=(function(){
       if(hit){
         setTimeout(function(){
           if(hit.tagName==="INPUT" || hit.tagName==="TEXTAREA" || hit.tagName==="SELECT"){
-            try{hit.focus();}catch(err){}
+            try{hit.focus({preventScroll:true});}catch(err){}
           }
           if(typeof hit.click==="function") hit.click();
         },0);
@@ -7049,17 +7661,28 @@ window.__learnIcon=window.__labIcon=(function(){
     if(e.key==="Escape" && activePopover){
       var refEar=activePopover.ear;
       closeActivePopover();
-      try{refEar.focus();}catch(err){}
+      try{refEar.focus({preventScroll:true});}catch(err){}
     }
   });
+
+  function escHtml(s){
+    return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
 
   document.querySelectorAll(".edge-unit").forEach(function(unit){
     var idx=unit.getAttribute("data-idx");
     var card=unit.querySelector(".ear-host");
     var ear=unit.querySelector(".ear-trigger");
     var popover=unit.querySelector(".ear-popover");
+    var dockFold=unit.querySelector("[data-m-dock-fold]");
+    var dock=unit.querySelector("[data-m-dock]");
+    var dockBar=unit.querySelector("[data-m-dock-bar]");
+    var countEl=unit.querySelector("[data-m-count]");
+    var toggleBtn=unit.querySelector("[data-m-toggle]");
+    var addBtn=unit.querySelector("[data-m-add]");
+    var listFold=unit.querySelector("[data-m-list-fold]");
     var listEl=unit.querySelector(".m-note-list");
-    var compFold=unit.querySelector(".m-composer-fold");
+    var compFold=unit.querySelector("[data-m-comp-fold]");
     var form=unit.querySelector(".m-composer");
     var ta=form && form.querySelector("textarea");
     var starBtn=unit.querySelector('[data-ear-act="star"]');
@@ -7069,19 +7692,75 @@ window.__learnIcon=window.__labIcon=(function(){
       if(!lessonStore[idx]) lessonStore[idx]={starred:false,notes:[]};
       return lessonStore[idx];
     }
-    function syncMarginVisibility(){
+    function syncDockState(){
       var rec=lessonStore[idx];
-      var hasNotes=rec && Array.isArray(rec.notes) && rec.notes.length>0;
-      var openComp=compFold && compFold.classList.contains("is-open");
+      var count=(rec && Array.isArray(rec.notes))?rec.notes.length:0;
+      var hasNotes=count>0;
+      var openComp=!!(compFold && compFold.classList.contains("is-open"));
+      var collapsed=!!(rec && rec.collapsed);
       unit.classList.toggle("has-margin",!!(hasNotes || openComp));
+      if(dockFold) dockFold.classList.toggle("is-open",!!(hasNotes || openComp));
+      if(dock) dock.classList.toggle("has-notes",hasNotes);
+      if(dockBar) dockBar.classList.toggle("is-empty",!hasNotes);
+      if(countEl) countEl.textContent=count>1?("我的批注 · "+count+" 条"):"我的批注";
+      if(toggleBtn) toggleBtn.setAttribute("aria-expanded",collapsed?"false":"true");
+      if(listFold) listFold.classList.toggle("is-open",hasNotes && !collapsed);
       if(ear) ear.classList.toggle("has-state",!!((rec && rec.starred) || hasNotes));
+    }
+    function startInlineEdit(noteEl, ni){
+      var rec=getRec();
+      var orig=rec.notes[ni]||"";
+      var editForm=document.createElement("form");
+      editForm.className="m-edit-form";
+      editForm.innerHTML=
+        '<textarea></textarea>'+
+        '<div class="m-edit-foot">'+
+          '<span class="m-composer-hint">Ctrl + Enter 保存 · Esc 取消</span>'+
+          '<div class="m-composer-btns">'+
+            '<button type="button" class="lab-btn is-ghost m-edit-cancel" style="padding:4px 9px;font-size:12px">取消</button>'+
+            '<button type="submit" class="lab-btn is-accent" style="padding:4px 11px;font-size:12px">保存修改</button>'+
+          '</div>'+
+        '</div>';
+      var eta=editForm.querySelector("textarea");
+      eta.value=orig;
+      var applyEdit=function(){
+        var next=eta.value.trim();
+        if(!next){renderUnit();return;}
+        rec.notes[ni]=next;
+        saveAllNotes(allStore);
+        renderUnit();
+        if(window.__learnToast) window.__learnToast("批注已更新");
+      };
+      editForm.addEventListener("submit",function(e){e.preventDefault();applyEdit();});
+      editForm.querySelector(".m-edit-cancel").addEventListener("click",function(){renderUnit();});
+      eta.addEventListener("keydown",function(e){
+        if((e.ctrlKey || e.metaKey) && e.key==="Enter"){e.preventDefault();applyEdit();}
+        else if(e.key==="Escape"){e.preventDefault();renderUnit();}
+      });
+      if(window.__labSwap){
+        window.__labSwap(noteEl,function(){noteEl.innerHTML="";noteEl.appendChild(editForm);},{height:true,dy:0});
+      }else{
+        noteEl.innerHTML="";noteEl.appendChild(editForm);
+      }
+      if(window.__labFocusSmooth){
+        window.__labFocusSmooth(eta, {container:noteEl, caretEnd:true, duration:360});
+      }else{
+        try{eta.focus({preventScroll:true});}catch(err){}
+        try{eta.setSelectionRange(eta.value.length,eta.value.length);}catch(err){}
+      }
     }
     function createNoteNode(txt, ni){
       var div=document.createElement("div");
       div.className="m-note";
       div.setAttribute("data-note-idx",ni);
-      var safe=txt.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-      div.innerHTML='<div class="m-note-hd"><b>✎ 我的批注</b><button type="button" class="m-del" data-del="'+ni+'" aria-label="删除批注">×</button></div><p>'+safe+'</p>';
+      div.innerHTML=
+        '<div class="m-note-row">'+
+          '<p title="双击可快速编辑">'+escHtml(txt)+'</p>'+
+          '<div class="m-note-acts">'+
+            '<button type="button" class="m-act-btn" data-edit="'+ni+'" aria-label="编辑批注">编辑</button>'+
+            '<button type="button" class="m-act-btn is-del" data-del="'+ni+'" aria-label="删除批注">×</button>'+
+          '</div>'+
+        '</div>';
       return div;
     }
     function renderUnit(){
@@ -7096,7 +7775,24 @@ window.__learnIcon=window.__labIcon=(function(){
         listEl.innerHTML="";
         (rec.notes||[]).forEach(function(t,i){listEl.appendChild(createNoteNode(t,i));});
       }
-      syncMarginVisibility();
+      syncDockState();
+    }
+    function openComposer(){
+      var rec=getRec();
+      if(rec.collapsed){rec.collapsed=false;saveAllNotes(allStore);}
+      if(compFold) compFold.classList.add("is-open");
+      syncDockState();
+      if(ta){
+        if(window.__labFocusSmooth){
+          window.__labFocusSmooth(ta, {container:dockFold||dock, duration:420, extraBottom:16});
+        }else{
+          try{ta.focus({preventScroll:true});}catch(err){}
+        }
+      }
+    }
+    function closeComposer(){
+      if(compFold) compFold.classList.remove("is-open");
+      syncDockState();
     }
 
     ear.addEventListener("click",function(e){
@@ -7138,9 +7834,18 @@ window.__learnIcon=window.__labIcon=(function(){
     if(noteBtn && compFold && ta){
       noteBtn.addEventListener("click",function(){
         closeActivePopover();
-        unit.classList.add("has-margin");
-        compFold.classList.add("is-open");
-        setTimeout(function(){ta.focus();},120);
+        openComposer();
+      });
+    }
+    if(addBtn){
+      addBtn.addEventListener("click",function(){openComposer();});
+    }
+    if(toggleBtn){
+      toggleBtn.addEventListener("click",function(){
+        var rec=getRec();
+        rec.collapsed=!rec.collapsed;
+        saveAllNotes(allStore);
+        syncDockState();
       });
     }
 
@@ -7157,27 +7862,34 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     if(form && compFold && ta){
-      form.querySelector(".m-cancel").addEventListener("click",function(){
-        compFold.classList.remove("is-open");
-        syncMarginVisibility();
-      });
-      form.addEventListener("submit",function(e){
-        e.preventDefault();
+      var submitNote=function(){
         var v=ta.value.trim();
         if(!v) return;
         var rec=getRec();
         rec.notes.push(v);
+        rec.collapsed=false;
         ta.value="";
-        compFold.classList.remove("is-open");
         saveAllNotes(allStore);
-        listEl.appendChild(createNoteNode(v,rec.notes.length-1));
-        syncMarginVisibility();
-        if(window.__learnToast) window.__learnToast("批注已贴到页边");
+        if(listEl) listEl.appendChild(createNoteNode(v,rec.notes.length-1));
+        closeComposer();
+        if(window.__learnToast) window.__learnToast("批注已贴到卡片下方");
+      };
+      form.querySelector(".m-cancel").addEventListener("click",function(){closeComposer();});
+      form.addEventListener("submit",function(e){e.preventDefault();submitNote();});
+      ta.addEventListener("keydown",function(e){
+        if((e.ctrlKey || e.metaKey) && e.key==="Enter"){e.preventDefault();submitNote();}
+        else if(e.key==="Escape"){e.preventDefault();closeComposer();}
       });
     }
 
     if(listEl){
       listEl.addEventListener("click",function(e){
+        var eb=e.target.closest&&e.target.closest("[data-edit]");
+        if(eb){
+          var editNoteEl=eb.closest(".m-note");
+          startInlineEdit(editNoteEl,Number(eb.getAttribute("data-edit")));
+          return;
+        }
         var d=e.target.closest&&e.target.closest("[data-del]");
         if(!d) return;
         var noteEl=d.closest(".m-note");
@@ -7189,6 +7901,12 @@ window.__learnIcon=window.__labIcon=(function(){
           saveAllNotes(allStore);
           renderUnit();
         },200);
+      });
+      listEl.addEventListener("dblclick",function(e){
+        var p=e.target.closest&&e.target.closest(".m-note p");
+        if(!p) return;
+        var noteEl=p.closest(".m-note");
+        startInlineEdit(noteEl,Number(noteEl.getAttribute("data-note-idx")));
       });
     }
 
@@ -7817,6 +8535,48 @@ window.__learnIcon=window.__labIcon=(function(){
         noteIn.addEventListener("change",function(){
           syncToLedger(el,id,saved[id]||"pit",undefined,true,noteIn.value.trim());
           if(noteIn.value.trim() && window.__learnToast) window.__learnToast("已保存一句话教训");
+        });
+      }
+      var optsWrap=el.querySelector("[data-drill-opts]");
+      if(optsWrap){
+        var ansIdx=Number(optsWrap.getAttribute("data-ans-idx"));
+        var fb=optsWrap.querySelector("[data-opt-fb]");
+        var optBtns=Array.prototype.slice.call(optsWrap.querySelectorAll(".drill-opt"));
+        optBtns.forEach(function(ob, oi){
+          ob.addEventListener("click",function(){
+            optBtns.forEach(function(x){x.classList.remove("is-picked","is-right","is-wrong");});
+            if(ansIdx>=0){
+              var ok=(oi===ansIdx);
+              ob.classList.add(ok?"is-right":"is-wrong");
+              if(!ok && optBtns[ansIdx]) optBtns[ansIdx].classList.add("is-right");
+              if(fb){
+                fb.className="drill-opt-fb "+(ok?"is-ok":"is-bad");
+                fb.textContent=ok?"✓ 选对了！可展开下方解析核对关键踩分点。":"✕ 选岔了，已标出正确选项，建议展开下方解析看原因。";
+              }
+              if(ok && window.__labBurst){
+                var rc=ob.getBoundingClientRect();
+                window.__labBurst(rc.left+rc.width/2,rc.top+rc.height/2);
+              }
+            }else{
+              ob.classList.add("is-picked");
+              if(fb){
+                fb.className="drill-opt-fb";
+                fb.textContent="已标记所选，展开下方「核对答案」验证。";
+              }
+            }
+          });
+        });
+      }
+      var zhWrap=el.querySelector("[data-drill-zh]");
+      var zhBtn=el.querySelector("[data-drill-zh-btn]");
+      if(zhWrap && zhBtn){
+        zhBtn.addEventListener("click",function(){
+          var fold=zhWrap.querySelector("[data-drill-zh-fold]");
+          var next=!zhBtn.classList.contains("is-open");
+          zhBtn.classList.toggle("is-open",next);
+          if(fold) fold.classList.toggle("is-open",next);
+          zhBtn.setAttribute("aria-expanded",next?"true":"false");
+          zhBtn.textContent=next?"收起中文":"中文题意";
         });
       }
       var ansWrap=el.querySelector("[data-drill-ans]");

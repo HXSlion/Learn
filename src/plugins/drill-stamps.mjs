@@ -62,7 +62,42 @@ export const DRILL_STAMPS_CSS = `
 .drill-item[data-state="pit"]{border-color:var(--xa-mark);background:var(--primary-bg);padding-bottom:34px}
 .drill-item.is-hidden{display:none}
 .drill-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.drill-q{font-size:1em;line-height:2.15;flex:1;min-width:200px}
+.drill-q{font-size:1em;line-height:1.95;flex:1;min-width:200px}
+.drill-stem{margin:0}
+.drill-zh-wrap{margin-top:6px}
+.drill-zh-btn{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);color:var(--ink2);
+  font:700 12px/1.3 var(--sans);cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),background var(--dur-fast),color var(--dur-fast);
+}
+.drill-zh-btn:hover,.drill-zh-btn.is-open{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.drill-zh-pad{
+  margin-top:6px;padding:8px 12px;border-radius:10px;
+  border:1.5px dashed var(--lab-border-soft);background:var(--lab-surface-2);
+  font-size:13.2px;line-height:1.72;color:var(--ink2);
+}
+.drill-opts{display:flex;flex-direction:column;gap:7px;margin:10px 0 4px}
+.drill-opt{
+  display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;
+  padding:9px 12px;border-radius:11px;border:1.5px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink);font:600 14px/1.65 var(--sans);
+  cursor:pointer;transition:border-color var(--dur-fast),background var(--dur-fast);
+}
+.drill-opt:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent-soft) 50%,var(--lab-surface))}
+.drill-opt.is-picked{border-color:var(--accent);background:var(--accent-soft)}
+.drill-opt.is-right{border-color:var(--accent);background:var(--accent-soft)}
+.drill-opt.is-wrong{border-color:var(--xa-mark);background:var(--primary-bg)}
+.drill-opt-k{
+  flex:0 0 auto;width:22px;height:22px;border-radius:50%;
+  display:grid;place-items:center;font:800 12px ui-monospace,monospace;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);color:var(--ink);
+}
+.drill-opt.is-right .drill-opt-k{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.drill-opt.is-wrong .drill-opt-k{background:var(--xa-mark);border-color:var(--xa-mark);color:#fff}
+.drill-opt-fb{margin:4px 0 0;font:700 12.5px/1.5 var(--sans);min-height:0}
+.drill-opt-fb.is-ok{color:var(--accent)}
+.drill-opt-fb.is-bad{color:var(--xa-mark)}
 .stamp-group{display:flex;gap:5px;flex:0 0 auto;flex-wrap:wrap}
 .stamp-btn{
   padding:5px 9px;border:2px solid var(--line);border-radius:999px;
@@ -143,7 +178,7 @@ export const DRILL_STAMPS_CSS = `
   padding:16px;text-align:center;font:700 13px var(--sans);color:var(--ink2);
   border:1.5px dashed var(--lab-border-soft);border-radius:12px;display:none;
 }
-.drill-empty.is-show{display:block}
+.drill-empty.is-show{display:block;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 .err-tag-fold{margin-top:0}
 .err-tag-fold.is-open{margin-top:8px}
 .err-tag-bar{
@@ -168,6 +203,36 @@ export const DRILL_STAMPS_CSS = `
 .err-note-in:focus{outline:none;border-color:var(--accent)}
 `;
 
+function splitMcqItem(it) {
+  if (Array.isArray(it.choices) && it.choices.length >= 2) {
+    return {
+      stem: String(it.q || ""),
+      choices: it.choices.map((c, idx) =>
+        typeof c === "string"
+          ? { key: String.fromCharCode(65 + idx), text: c.replace(/^[A-E]\.\s*/, "") }
+          : { key: c.key || String.fromCharCode(65 + idx), text: c.text || "" }
+      ),
+      ansIdx: typeof it.answerIdx === "number" ? it.answerIdx : -1,
+    };
+  }
+  const raw = String(it.q || "");
+  const mStart = raw.match(/\nA\.\s+/);
+  if (!mStart) return { stem: raw, choices: [], ansIdx: -1 };
+  const stem = raw.slice(0, mStart.index).trim();
+  const tail = raw.slice(mStart.index + 1).trim();
+  const parts = tail.split(/(?:\n|\s{2,})(?=[A-E]\.\s+)/).map((s) => s.trim()).filter(Boolean);
+  const choices = [];
+  for (const p of parts) {
+    const mp = p.match(/^([A-E])\.\s+([\s\S]+)$/);
+    if (mp) choices.push({ key: mp[1], text: mp[2].trim() });
+  }
+  if (choices.length < 2) return { stem: raw, choices: [], ansIdx: -1 };
+  let ansIdx = -1;
+  const ma = String(it.a || "").match(/选\s*([A-E])\b/);
+  if (ma) ansIdx = choices.findIndex((c) => c.key === ma[1]);
+  return { stem, choices, ansIdx };
+}
+
 export function renderDrillBlock(b, drillBlockIdx, { rich, hrich }) {
   const items = Array.isArray(b.items) ? b.items : [];
   return `<section class="card" data-drill-card="${drillBlockIdx}">
@@ -190,16 +255,39 @@ export function renderDrillBlock(b, drillBlockIdx, { rich, hrich }) {
       </div>
       <div class="drill-list">
         ${items
-          .map(
-            (it, i) => `<article class="drill-item" data-drill="d-${drillBlockIdx}-${i}" data-qplain="${esc(plainSnippet(it.q))}" data-state="none">
+          .map((it, i) => {
+            const parsed = splitMcqItem(it);
+            const optsHtml = parsed.choices.length
+              ? `<div class="drill-opts" data-drill-opts data-ans-idx="${parsed.ansIdx}" role="group" aria-label="选择题选项">
+                  ${parsed.choices
+                    .map(
+                      (c, ci) => `<button type="button" class="drill-opt" data-opt-idx="${ci}" data-press>
+                        <span class="drill-opt-k">${esc(c.key)}</span>
+                        <span>${rich(c.text)}</span>
+                      </button>`
+                    )
+                    .join("")}
+                  <div class="drill-opt-fb" data-opt-fb aria-live="polite"></div>
+                </div>`
+              : "";
+            return `<article class="drill-item" data-drill="d-${drillBlockIdx}-${i}" data-qplain="${esc(plainSnippet(parsed.stem))}" data-state="none">
           <div class="drill-row">
-            <div class="drill-q"><b>${i + 1}.</b> ${rich(it.q)}</div>
+            <div class="drill-q">
+              <div class="drill-stem"><b>${i + 1}.</b> ${rich(parsed.stem)}</div>
+              ${it.qZh ? `<div class="drill-zh-wrap" data-drill-zh>
+                <button type="button" class="drill-zh-btn" data-drill-zh-btn aria-expanded="false">中文题意</button>
+                <div class="smooth-fold drill-zh-fold" data-drill-zh-fold>
+                  <div class="smooth-fold-in"><div class="drill-zh-pad">${rich(it.qZh)}</div></div>
+                </div>
+              </div>` : ""}
+            </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
               <button type="button" class="stamp-btn" data-val="fuzzy">△ 看提示/卡步</button>
               <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
+          ${optsHtml}
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
               <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
@@ -222,8 +310,8 @@ export function renderDrillBlock(b, drillBlockIdx, { rich, hrich }) {
             </div>
           </div>
           <span class="drill-stamp-seal" aria-hidden="true"></span>
-        </article>`
-          )
+        </article>`;
+          })
           .join("")}
         <div class="drill-empty">当前筛选下没有题目，点「全部」查看全部自测。</div>
       </div>
@@ -394,6 +482,48 @@ export const DRILL_STAMPS_JS = `
         noteIn.addEventListener("change",function(){
           syncToLedger(el,id,saved[id]||"pit",undefined,true,noteIn.value.trim());
           if(noteIn.value.trim() && window.__learnToast) window.__learnToast("已保存一句话教训");
+        });
+      }
+      var optsWrap=el.querySelector("[data-drill-opts]");
+      if(optsWrap){
+        var ansIdx=Number(optsWrap.getAttribute("data-ans-idx"));
+        var fb=optsWrap.querySelector("[data-opt-fb]");
+        var optBtns=Array.prototype.slice.call(optsWrap.querySelectorAll(".drill-opt"));
+        optBtns.forEach(function(ob, oi){
+          ob.addEventListener("click",function(){
+            optBtns.forEach(function(x){x.classList.remove("is-picked","is-right","is-wrong");});
+            if(ansIdx>=0){
+              var ok=(oi===ansIdx);
+              ob.classList.add(ok?"is-right":"is-wrong");
+              if(!ok && optBtns[ansIdx]) optBtns[ansIdx].classList.add("is-right");
+              if(fb){
+                fb.className="drill-opt-fb "+(ok?"is-ok":"is-bad");
+                fb.textContent=ok?"✓ 选对了！可展开下方解析核对关键踩分点。":"✕ 选岔了，已标出正确选项，建议展开下方解析看原因。";
+              }
+              if(ok && window.__labBurst){
+                var rc=ob.getBoundingClientRect();
+                window.__labBurst(rc.left+rc.width/2,rc.top+rc.height/2);
+              }
+            }else{
+              ob.classList.add("is-picked");
+              if(fb){
+                fb.className="drill-opt-fb";
+                fb.textContent="已标记所选，展开下方「核对答案」验证。";
+              }
+            }
+          });
+        });
+      }
+      var zhWrap=el.querySelector("[data-drill-zh]");
+      var zhBtn=el.querySelector("[data-drill-zh-btn]");
+      if(zhWrap && zhBtn){
+        zhBtn.addEventListener("click",function(){
+          var fold=zhWrap.querySelector("[data-drill-zh-fold]");
+          var next=!zhBtn.classList.contains("is-open");
+          zhBtn.classList.toggle("is-open",next);
+          if(fold) fold.classList.toggle("is-open",next);
+          zhBtn.setAttribute("aria-expanded",next?"true":"false");
+          zhBtn.textContent=next?"收起中文":"中文题意";
         });
       }
       var ansWrap=el.querySelector("[data-drill-ans]");

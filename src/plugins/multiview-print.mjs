@@ -264,6 +264,30 @@ export function extractFlashcards(content, { K, rich, hrich }) {
             ans: `<p style="margin:0 0 6px"><strong>订正：</strong>${rich(l.bug.fix)}</p><p style="margin:0">${rich(l.bug.note || "")}</p>`,
           });
         });
+    } else if (b.type === "labControl") {
+      (b.troubleshoot || []).slice(0, 3).forEach((ts, idx) => {
+        cards.push({
+          tag: `实验排错 ${idx + 1}`,
+          title: rich(ts.symptom),
+          ans: `<p style="margin:0 0 6px"><strong>原因：</strong>${rich(ts.diagnosis)}</p>` +
+            (ts.verify ? `<p style="margin:0"><strong>验证：</strong>${rich(ts.verify)}</p>` : ""),
+        });
+      });
+    } else if (b.type === "bioOutput") {
+      (b.vocab || []).filter((v) => v && v.def).slice(0, 4).forEach((v) => {
+        cards.push({
+          tag: "生物核心术语",
+          title: rich(`解释术语：${v.en}${v.zh ? `（${v.zh}）` : ""}`),
+          ans: `<p style="margin:0">${rich(v.def)}</p>`,
+        });
+      });
+      (b.chunks || []).slice(0, 4).forEach((c) => {
+        cards.push({
+          tag: "英文学术词块",
+          title: rich(`用英文写出该生物表达：${c.zh}`),
+          ans: `<p style="margin:0 0 4px"><strong>${c.en}</strong></p>${c.ex ? `<p style="margin:0 0 2px">${c.ex}</p>` : ""}${c.exZh ? `<p style="margin:0;opacity:.8">${rich(c.exZh)}</p>` : ""}`,
+        });
+      });
     } else if (b.type === "drill") {
       (b.items || []).slice(0, 4).forEach((it, idx) => {
         cards.push({
@@ -364,6 +388,35 @@ export function renderA4Sheet(course, chapter, section, content, { K, rich, hric
             bugs.map((l) => `<li><b>错：</b>${rich(l.code)} → <b>改：</b>${rich(l.bug.fix)}（${rich(l.bug.note || "")}）</li>`).join("") +
             `</ul></div>`,
           75 + bugs.reduce((a, l) => a + 45 + textLen(l.code) + textLen(l.bug.fix), 0)
+        );
+      }
+    } else if (b.type === "labControl") {
+      const grps = b.groups || [];
+      if (grps.length) {
+        pushBlock(
+          `<div class="a4-block"><b>${hrich(b.title || b.label || "实验对照矩阵")}</b><ul>` +
+            grps.map((g) => `<li><b>${hrich(g.name)}${g.role ? `（${hrich(g.role)}）` : ""}</b>：${rich(g.reagents)} → ${rich(g.expected)}</li>`).join("") +
+            `</ul></div>`,
+          75 + grps.reduce((a, g) => a + 42 + textLen(g.reagents) + textLen(g.expected), 0)
+        );
+      }
+    } else if (b.type === "bioOutput") {
+      const coreTerms = (b.vocab || []).filter((v) => v && v.def);
+      if (coreTerms.length) {
+        pushBlock(
+          `<div class="a4-block"><b>核心术语精讲</b><ul>` +
+            coreTerms.map((v) => `<li><b>${hrich(v.en)}${v.zh ? `（${hrich(v.zh)}）` : ""}</b>：${rich(v.def)}</li>`).join("") +
+            `</ul></div>`,
+          70 + coreTerms.reduce((a, v) => a + 34 + textLen(v.en) + textLen(v.def), 0)
+        );
+      }
+      const cks = (b.chunks || []).slice(0, 10);
+      if (cks.length) {
+        pushBlock(
+          `<div class="a4-block"><b>高频英文学术词块</b><ul>` +
+            cks.map((c) => `<li><b>${hrich(c.en)}</b>：${rich(c.zh)}</li>`).join("") +
+            `</ul></div>`,
+          70 + cks.length * 32
         );
       }
     } else if (b.type === "recap") {

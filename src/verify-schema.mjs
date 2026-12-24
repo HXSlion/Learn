@@ -11,12 +11,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { auditSvgString } from "./core/svg-primitives.mjs";
+import { renderBioVisualBlock, VALID_BIO_VISUAL_PRESETS } from "./plugins/bio-visuals.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const COURSES_DIR = path.join(ROOT, "courses");
 
-const VALID_CANVAS_MODES = new Set(["calculus", "linalg", "prob", "algo"]);
+const VALID_CANVAS_MODES = new Set(["calculus", "linalg", "prob", "algo", "bio"]);
 const VALID_BLOCK_TYPES = new Set([
   "tip",
   "why",
@@ -38,9 +40,13 @@ const VALID_BLOCK_TYPES = new Set([
   "premiseTest",
   "proofSteps",
   "redPen",
+  "labControl",
+  "bioVisual",
+  "bioOutput",
 ]);
 const BANNED_CRAM_WORDS = ["锁死", "铁律", "秒杀", "神技", "核武器", "毒瘤", "封神", "一表通杀", "压轴"];
 const BANNED_HOLLOW_NAMES = ["诊疗室", "工作台", "试演", "深挖", "基线", "三层抽屉"];
+const LEAKED_PRESET_SLUG_RE = /\b(?:bio-(?:membrane|punnett|dogma|operon|plate|cell-cutaway)|prob-(?:bayes|binom|normal))\b/;
 const VALID_FIGURE_PRESETS = new Set([
   "euler",
   "orthogonal",
@@ -48,6 +54,10 @@ const VALID_FIGURE_PRESETS = new Set([
   "prob-bayes",
   "prob-binom",
   "prob-normal",
+  "bio-membrane",
+  "bio-punnett",
+  "bio-dogma",
+  "bio-operon",
 ]);
 const VALID_GRADED_LEVELS = new Set(["L1", "L2", "L3"]);
 const VALID_ANAT_SEMS = new Set(["in", "op", "out"]);
@@ -222,6 +232,31 @@ function validateContent(relPath, data) {
     for (const w of BANNED_HOLLOW_NAMES) {
       if (rawText.includes(w)) fail(relPath, `违反命名规范：包含禁用空泛花哨词「${w}」`);
     }
+    /* 硬门禁：严禁把内部组件 preset slug 泄露进面向学生的正文、标题或卡片 label */
+    const visibleCopy = JSON.stringify({
+      meta: data.meta,
+      lfLabel: data.livingFigure && data.livingFigure.label,
+      lfTitle: data.livingFigure && data.livingFigure.title,
+      blocks: data.blocks.map((bk) => {
+        const { preset: _p, image: _im, ...rest } = bk || {};
+        return rest;
+      }),
+    });
+    const slugHit = visibleCopy.match(LEAKED_PRESET_SLUG_RE);
+    if (slugHit) {
+      fail(relPath, `违反读者体验规范：学生可见文案中泄露内部组件 ID「${slugHit[0]}」`);
+    }
+    /* 软提醒（防古德哈特凑数，同时杜绝整波 0 词卡遗漏）：长叙事生物课建议配置 >=2 枚 {{gloss}} */
+    if (relPath.startsWith("courses/biol")) {
+      const narrBlocks = data.blocks.filter((bk) => bk && bk.type === "narrative");
+      const glossCnt = narrBlocks.reduce(
+        (sum, bk) => sum + (bk.paragraphs || []).reduce((ps, p) => ps + ((p && p.glosses && p.glosses.length) || 0), 0),
+        0
+      );
+      if (narrBlocks.length >= 2 && glossCnt < 2) {
+        console.warn(`  ⚠ [gloss-advisory] ${relPath}: 长叙事学案当前仅 ${glossCnt} 枚 {{gloss}} 词卡，建议为 3–5 个核心生僻机制补齐行内展开解释`);
+      }
+    }
   }
 
   data.blocks.forEach((b, idx) => {
@@ -347,12 +382,28 @@ function validateContent(relPath, data) {
             if (typeof n.col !== "number" || typeof n.row !== "number") {
               fail(relPath, `${tag}.nodes[${ni}] 缺少数值坐标 col/row`);
             }
+            const visualLen = (s) => [...String(s || "")].reduce((a, ch) => a + (/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? 1.8 : 1), 0);
+            if (visualLen(n.title) > 38) {
+              fail(relPath, `${tag}.nodes[${ni}] title 过长（"${n.title}"），请精炼在 2 行内，长解释放进 detail`);
+            }
+            if (n.sub && visualLen(n.sub) > 52) {
+              fail(relPath, `${tag}.nodes[${ni}] sub 过长（"${n.sub}"），请精炼在 2 行内，长解释放进 detail`);
+            }
           });
           (b.edges || []).forEach((ed, ei) => {
             if (!ed || !nodeIds.has(ed.from) || !nodeIds.has(ed.to)) {
               fail(relPath, `${tag}.edges[${ei}] 引用了不存在的节点 (${ed?.from} -> ${ed?.to})`);
             }
           });
+          const minCol = Math.min(...b.nodes.map((n) => Number(n.col || 0)));
+          const minRow = Math.min(...b.nodes.map((n) => Number(n.row || 0)));
+          if (minCol > 0 || minRow > 0) {
+            fail(relPath, `${tag} (diagram) 坐标应从 0 开始（当前最小 col=${minCol}, row=${minRow}，会导致 SVG 左/上留白偏移）`);
+          }
+          const maxCol = Math.max(...b.nodes.map((n) => Number(n.col || 0)));
+          if (maxCol >= 3) {
+            warn(relPath, `${tag} (diagram) 列数达到 ${maxCol + 1} 列：推荐拆排为 ≤3 列的 2×2 / 3×2 紧凑网格，以获得桌面端 1:1 零滚屏直读体验`);
+          }
         }
         break;
       }
@@ -373,11 +424,28 @@ function validateContent(relPath, data) {
             if (codeSpans.some((cs) => /\{\{\w+\}\}/.test(cs))) {
               fail(relPath, `${tag}.paragraphs[${pi}] 行内词块 {{key}} 禁止嵌套在反引号代码内`);
             }
+            const definedKeys = new Set();
             glosses.forEach((g, gi) => {
               if (!g || !isNonEmptyStr(g.key) || !isNonEmptyStr(g.label) || !isNonEmptyStr(g.body)) {
                 fail(relPath, `${tag}.paragraphs[${pi}].glosses[${gi}] 缺少 key/label/body`);
+              } else {
+                if (g.scope !== undefined && g.scope !== "exam" && g.scope !== "extra") {
+                  fail(relPath, `${tag}.paragraphs[${pi}].glosses[${gi}] scope 仅允许 "exam" 或 "extra"（当前 "${g.scope}"）`);
+                }
+                definedKeys.add(g.key);
               }
             });
+            const usedKeys = new Set([...String(p.text).matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]));
+            for (const uk of usedKeys) {
+              if (!definedKeys.has(uk)) {
+                fail(relPath, `${tag}.paragraphs[${pi}] 引用了未在本段定义的 {{${uk}}}（请把 gloss 放在同段落内）`);
+              }
+            }
+            for (const dk of definedKeys) {
+              if (!usedKeys.has(dk)) {
+                fail(relPath, `${tag}.paragraphs[${pi}] 定义了未在本段引用的 gloss "${dk}"`);
+              }
+            }
           });
         }
         break;
@@ -429,6 +497,40 @@ function validateContent(relPath, data) {
             }
           });
         }
+        break;
+      }
+      case "labControl": {
+        if (!Array.isArray(b.groups) || b.groups.length < 2) {
+          fail(relPath, `${tag} (labControl) 至少需包含 2 个对照/实验组 groups[]`);
+        } else {
+          b.groups.forEach((g, gi) => {
+            if (!g || !isNonEmptyStr(g.name) || !isNonEmptyStr(g.reagents) || !isNonEmptyStr(g.expected) || !isNonEmptyStr(g.why)) {
+              fail(relPath, `${tag}.groups[${gi}] 缺少 name/reagents/expected/why`);
+            }
+          });
+        }
+        if (Array.isArray(b.troubleshoot)) {
+          b.troubleshoot.forEach((ts, ti) => {
+            if (!ts || !isNonEmptyStr(ts.symptom) || !isNonEmptyStr(ts.diagnosis)) {
+              fail(relPath, `${tag}.troubleshoot[${ti}] 缺少 symptom/diagnosis`);
+            }
+          });
+        }
+        break;
+      }
+      case "bioVisual": {
+        if (!isNonEmptyStr(b.preset)) fail(relPath, `${tag} (bioVisual) 缺少 preset`);
+        break;
+      }
+      case "bioOutput": {
+        if (!Array.isArray(b.vocab) || b.vocab.length < 10) fail(relPath, `${tag} (bioOutput) vocab[] 至少需 10 个核心词`);
+        if (!Array.isArray(b.chunks) || b.chunks.length < 6) fail(relPath, `${tag} (bioOutput) chunks[] 至少需 6 组词块`);
+        if (!Array.isArray(b.sentences) || b.sentences.length < 4) fail(relPath, `${tag} (bioOutput) sentences[] 至少需 4 句整句练习`);
+        (b.sentences || []).forEach((s, si) => {
+          if (!s || !isNonEmptyStr(s.zh) || !isNonEmptyStr(s.en) || !Array.isArray(s.keywords) || s.keywords.length < 2) {
+            fail(relPath, `${tag}.sentences[${si}] 缺少 zh/en/keywords(>=2)`);
+          }
+        });
         break;
       }
     }
@@ -565,10 +667,20 @@ for (const cid of courseDirs) {
   }
 }
 
+/* ── 科学矢量 SVG 静态容器安全边距硬闸门（防止手写硬框导致文字溢出/贴边） ── */
+let checkedSvgs = 0;
+for (const preset of VALID_BIO_VISUAL_PRESETS) {
+  if (preset === "bio-cell-cutaway" || preset === "bio-plate") continue;
+  checkedSvgs++;
+  const rendered = renderBioVisualBlock({ preset, title: preset }, { rich: (x) => x, hrich: (x) => x });
+  const svgErrs = auditSvgString(rendered, `bioVisual:${preset}`, { minPad: 5 });
+  for (const se of svgErrs) fail("src/plugins/bio-visuals.mjs", se);
+}
+
 if (errors > 0) {
   console.error(`\n✘ Schema Gatekeeper FAILED (${errors} errors)`);
   process.exit(1);
 }
 console.log(
-  `  ✔ ${checkedCourses} courses · ${checkedContents} lessons (${checkedBlocks} blocks) · ${checkedExams} exams — 100% schema valid`
+  `  ✔ ${checkedCourses} courses · ${checkedContents} lessons (${checkedBlocks} blocks) · ${checkedExams} exams · ${checkedSvgs} sci-SVGs — 100% schema & geometry valid`
 );

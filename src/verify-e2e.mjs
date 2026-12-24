@@ -333,6 +333,117 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, popRes.ok, `锚定轻浮菜单零推挤/互斥/Esc 校验失败: ${JSON.stringify(popRes)}`);
 
+    /* 1.85 全站右上「⋯」零重叠 + 标星零跳动 + 批注零挤压 + 放大弹窗稳态高度验证（BIOL 110 §1.4） */
+    await page.goto(`${baseUrl}/courses/biol110/w1/1.4/index.html`, { waitUntil: "load" });
+    const craftRes = await page.evaluate(async () => {
+      const overlaps = [];
+      document.querySelectorAll(".ear-host").forEach((host, hi) => {
+        const trig = host.querySelector(":scope > .ear-trigger");
+        if (!trig) return;
+        const tr = trig.getBoundingClientRect();
+        if (tr.width < 1 || tr.height < 1) return;
+        host.querySelectorAll("button").forEach((btn) => {
+          if (btn === trig || btn.closest(".ear-popover") || btn.closest(".m-dock")) return;
+          const cs = getComputedStyle(btn);
+          if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05) return;
+          const br = btn.getBoundingClientRect();
+          if (br.width < 2 || br.height < 2) return;
+          const ix = Math.max(0, Math.min(tr.right, br.right) - Math.max(tr.left, br.left));
+          const iy = Math.max(0, Math.min(tr.bottom, br.bottom) - Math.max(tr.top, br.top));
+          if (ix > 1 && iy > 1) {
+            overlaps.push({ hi, btn: (btn.textContent || "").trim().slice(0, 20), ix: Math.round(ix), iy: Math.round(iy) });
+          }
+        });
+      });
+
+      const dgCard = document.querySelector("[data-diagram-card]");
+      const dgUnit = dgCard && dgCard.closest(".edge-unit");
+      const h2Before = dgCard ? dgCard.querySelector("h2").getBoundingClientRect().top : 0;
+      const wBefore = dgCard ? dgCard.getBoundingClientRect().width : 0;
+      let starShift = 999;
+      let noteWidthDelta = 999;
+      if (dgUnit) {
+        dgUnit.querySelector(".ear-trigger").click();
+        dgUnit.querySelector('[data-ear-act="star"]').click();
+        await new Promise((r) => setTimeout(r, 80));
+        starShift = Math.abs(dgCard.querySelector("h2").getBoundingClientRect().top - h2Before);
+        // 清理标星
+        dgUnit.querySelector('[data-ear-act="star"]').click();
+        // 记批注零挤压 + 视口外平滑滚动（禁止原生 focus 0ms 瞬移）
+        const unitRect = dgUnit.getBoundingClientRect();
+        const targetScrollY = Math.max(0, window.scrollY + unitRect.bottom - window.innerHeight - 180);
+        window.scrollTo(0, targetScrollY);
+        await new Promise((r) => setTimeout(r, 40));
+        const sy0 = window.scrollY;
+        dgUnit.querySelector('[data-ear-act="note"]').click();
+        await new Promise((r) => setTimeout(r, 20));
+        const syMid = window.scrollY;
+        await new Promise((r) => setTimeout(r, 480));
+        const syEnd = window.scrollY;
+        const dockRect = dgUnit.querySelector("[data-m-dock]").getBoundingClientRect();
+        const noteSmoothOk = (syEnd > sy0 + 20) ? (syMid < syEnd - 10 && dockRect.bottom <= window.innerHeight + 2) : (dockRect.bottom <= window.innerHeight + 2);
+        noteWidthDelta = Math.abs(dgCard.getBoundingClientRect().width - wBefore);
+        const cancelBtn = dgUnit.querySelector(".m-cancel");
+        if (cancelBtn) cancelBtn.click();
+        if (!noteSmoothOk) noteWidthDelta = 999;
+      }
+
+      // 放大弹窗：0 滚动条、切节点上下沿零跳动、拖拽平移有效、滚轮/+ 缩放有效
+      let modalTopShift = 999;
+      let modalBotShift = 999;
+      let modalOverflowX = 999;
+      let modalPanMoved = false;
+      let modalZoomChanged = false;
+      if (dgCard) {
+        dgCard.querySelector("[data-dg-zoom]").click();
+        await new Promise((r) => setTimeout(r, 260));
+        const panel = document.querySelector(".dg-modal-panel");
+        const view = document.querySelector("[data-dgm-view]");
+        const world = document.querySelector("[data-dgm-world]");
+        const nodes = document.querySelectorAll(".dg-modal [data-dg-node]");
+        if (view && world) {
+          modalOverflowX = view.scrollWidth - view.clientWidth;
+          const t0 = world.style.transform;
+          const vr = view.getBoundingClientRect();
+          view.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: 31, pointerType: "mouse", button: 0, clientX: vr.left + vr.width * 0.5, clientY: vr.top + vr.height * 0.5 }));
+          window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, cancelable: true, pointerId: 31, pointerType: "mouse", button: 0, clientX: vr.left + vr.width * 0.5 + 48, clientY: vr.top + vr.height * 0.5 + 22 }));
+          window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, pointerId: 31, pointerType: "mouse", button: 0, clientX: vr.left + vr.width * 0.5 + 48, clientY: vr.top + vr.height * 0.5 + 22 }));
+          modalPanMoved = world.style.transform !== t0;
+          const pct0 = document.querySelector("[data-dgm-pct]")?.textContent || "";
+          document.querySelector("[data-dgm-in]")?.click();
+          await new Promise((r) => setTimeout(r, 80));
+          const pct1 = document.querySelector("[data-dgm-pct]")?.textContent || "";
+          modalZoomChanged = pct1 !== pct0;
+        }
+        if (panel && nodes.length >= 2) {
+          const r0 = panel.getBoundingClientRect();
+          nodes[0].dispatchEvent(new MouseEvent("click", { bubbles: true }));
+          await new Promise((r) => setTimeout(r, 280));
+          const r1 = panel.getBoundingClientRect();
+          nodes[1].dispatchEvent(new MouseEvent("click", { bubbles: true }));
+          await new Promise((r) => setTimeout(r, 280));
+          const r2 = panel.getBoundingClientRect();
+          modalTopShift = Math.max(Math.abs(r1.top - r0.top), Math.abs(r2.top - r0.top));
+          modalBotShift = Math.max(Math.abs(r1.bottom - r0.bottom), Math.abs(r2.bottom - r0.bottom));
+        }
+        const closeBtn = document.querySelector("[data-dgm-close]");
+        if (closeBtn) closeBtn.click();
+      }
+
+      return {
+        ok: overlaps.length === 0 && starShift < 0.5 && noteWidthDelta < 0.5 && modalTopShift < 0.5 && modalBotShift < 0.5 && modalOverflowX <= 1 && modalPanMoved && modalZoomChanged,
+        overlaps,
+        starShift,
+        noteWidthDelta,
+        modalTopShift,
+        modalBotShift,
+        modalOverflowX,
+        modalPanMoved,
+        modalZoomChanged,
+      };
+    });
+    check(engineName, craftRes.ok, `1.4 卡片几何零重叠/标星零跳/批注零挤压/弹窗稳态校验失败: ${JSON.stringify(craftRes)}`);
+
     /* 2. 活几何图 §9.3 与插件 L3 开关联动 */
     await page.goto(`${baseUrl}/courses/math105/ch9/9.3/index.html`, { waitUntil: "load" });
     const figRes = await page.evaluate(() => {
