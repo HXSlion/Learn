@@ -336,6 +336,10 @@ async function runEngineSuite(engineName) {
     /* 1.85 全站右上「⋯」零重叠 + 标星零跳动 + 批注零挤压 + 放大弹窗稳态高度验证（BIOL 110 §1.4） */
     await page.goto(`${baseUrl}/courses/biol110/w1/1.4/index.html`, { waitUntil: "load" });
     const craftRes = await page.evaluate(async () => {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready.catch(() => {});
+      }
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const overlaps = [];
       document.querySelectorAll(".ear-host").forEach((host, hi) => {
         const trig = host.querySelector(":scope > .ear-trigger");
@@ -358,15 +362,24 @@ async function runEngineSuite(engineName) {
 
       const dgCard = document.querySelector("[data-diagram-card]");
       const dgUnit = dgCard && dgCard.closest(".edge-unit");
-      const h2Before = dgCard ? dgCard.querySelector("h2").getBoundingClientRect().top : 0;
+      const h2El = dgCard ? dgCard.querySelector("h2") : null;
+      const h2RelBefore = dgCard && h2El ? h2El.getBoundingClientRect().top - dgCard.getBoundingClientRect().top : 0;
+      const cardHBefore = dgCard ? dgCard.getBoundingClientRect().height : 0;
+      const h2AbsBefore = h2El ? h2El.getBoundingClientRect().top + window.scrollY : 0;
       const wBefore = dgCard ? dgCard.getBoundingClientRect().width : 0;
       let starShift = 999;
+      let h2RelDelta = 999;
+      let cardHDelta = 999;
+      let h2AbsDelta = 999;
       let noteWidthDelta = 999;
-      if (dgUnit) {
+      if (dgUnit && h2El) {
         dgUnit.querySelector(".ear-trigger").click();
         dgUnit.querySelector('[data-ear-act="star"]').click();
         await new Promise((r) => setTimeout(r, 80));
-        starShift = Math.abs(dgCard.querySelector("h2").getBoundingClientRect().top - h2Before);
+        h2RelDelta = Math.abs((h2El.getBoundingClientRect().top - dgCard.getBoundingClientRect().top) - h2RelBefore);
+        cardHDelta = Math.abs(dgCard.getBoundingClientRect().height - cardHBefore);
+        h2AbsDelta = Math.abs((h2El.getBoundingClientRect().top + window.scrollY) - h2AbsBefore);
+        starShift = Math.max(h2RelDelta, cardHDelta, h2AbsDelta);
         // 清理标星
         dgUnit.querySelector('[data-ear-act="star"]').click();
         // 记批注零挤压 + 视口外平滑滚动（禁止原生 focus 0ms 瞬移）
@@ -434,6 +447,9 @@ async function runEngineSuite(engineName) {
         ok: overlaps.length === 0 && starShift < 0.5 && noteWidthDelta < 0.5 && modalTopShift < 0.5 && modalBotShift < 0.5 && modalOverflowX <= 1 && modalPanMoved && modalZoomChanged,
         overlaps,
         starShift,
+        h2RelDelta,
+        cardHDelta,
+        h2AbsDelta,
         noteWidthDelta,
         modalTopShift,
         modalBotShift,
@@ -1049,7 +1065,7 @@ async function runEngineSuite(engineName) {
     }
 
     // 设置页 16 套主题（含 4 套编程代码主题 + OLED 曜石纯黑）切换校验
-    const themesOk = await page.evaluate(async () => {
+    const themesRes = await page.evaluate(async () => {
       const waitUntil = async (fn, maxMs) => {
         const end = performance.now() + maxMs;
         while (performance.now() < end) {
@@ -1059,21 +1075,21 @@ async function runEngineSuite(engineName) {
         return fn();
       };
       const cards = document.querySelectorAll(".pal-card");
-      if (cards.length !== 16) return false;
+      if (cards.length !== 16) return { ok: false, cards: cards.length };
       const mist = document.querySelector('[data-bind-day="mist"]');
       const oled = document.querySelector('[data-bind-night="oled-obsidian"]');
       const nightBtn = document.querySelector('[data-sm="night"]');
-      if (!mist || !oled || !nightBtn) return false;
+      if (!mist || !oled || !nightBtn) return { ok: false, missing: true };
       mist.click();
       const ok1 = await waitUntil(() => document.body.getAttribute("data-palette") === "mist" && !document.body.classList.contains("xa-night"), 2500);
       nightBtn.click();
-      await waitUntil(() => document.body.classList.contains("xa-night"), 2500);
+      const okNight = await waitUntil(() => document.body.classList.contains("xa-night"), 2500);
       await new Promise((r) => setTimeout(r, 60));
       oled.click();
       const ok2 = await waitUntil(() => document.body.getAttribute("data-palette") === "oled-obsidian" && document.body.classList.contains("xa-night"), 2500);
-      return ok1 && ok2;
+      return { ok: ok1 && okNight && ok2, ok1, okNight, ok2, pal: document.body.getAttribute("data-palette"), night: document.body.classList.contains("xa-night") };
     });
-    check(engineName, themesOk, "设置页 16 套主题渲染或 OLED 编程主题切换异常");
+    check(engineName, themesRes.ok, `设置页 16 套主题渲染或 OLED 编程主题切换异常 (${JSON.stringify(themesRes)})`);
 
     // 设置页双界面风格（柔和出版 ↔ 新粗野纸感）切换与跨页持久化校验 + 顶栏按钮边框一致性
     const styleSwitchOk = await page.evaluate(() => {

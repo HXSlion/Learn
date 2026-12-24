@@ -118,7 +118,10 @@ ${STORE_RUNTIME_JS}
 
   var activeVt=null;
   var vtAttr="";
+  var vtWatch=0;
+  var vtGen=0;
   function clearActiveVt(){
+    if(vtWatch){clearTimeout(vtWatch);vtWatch=0;}
     if(!activeVt) return false;
     var vt=activeVt;
     activeVt=null;
@@ -161,7 +164,12 @@ ${STORE_RUNTIME_JS}
       useRadial=false;
       useFade=false;
     }
+    var myGen=++vtGen;
+    var applied=false;
     var apply=function(){
+      if(applied || myGen!==vtGen) return;
+      applied=true;
+      if(vtWatch){clearTimeout(vtWatch);vtWatch=0;}
       root.classList.add("is-theme-snap");
       document.body.setAttribute("data-palette",pal.id);
       document.body.classList.toggle("xa-night",isNight);
@@ -177,22 +185,50 @@ ${STORE_RUNTIME_JS}
       void root.offsetWidth;
     };
     function finishSnap(){
-      requestAnimationFrame(function(){root.classList.remove("is-theme-snap");});
+      requestAnimationFrame(function(){if(myGen===vtGen) root.classList.remove("is-theme-snap");});
     }
     function wireVt(vt, attr){
       activeVt=vt;
       vtAttr=attr;
+      if(!applied){
+        vtWatch=setTimeout(function(){
+          vtWatch=0;
+          if(applied || myGen!==vtGen) return;
+          if(activeVt===vt) clearActiveVt();
+          apply();
+          finishSnap();
+        },450);
+      }
+      if(vt && vt.updateCallbackDone && vt.updateCallbackDone.catch){
+        vt.updateCallbackDone.catch(function(){
+          if(!applied && myGen===vtGen){
+            if(activeVt===vt) clearActiveVt();
+            apply();
+            finishSnap();
+          }
+        });
+      }
       if(vt && vt.ready && vt.ready.catch) vt.ready.catch(function(){});
       if(vt && vt.finished){
         vt.finished.catch(function(){}).finally(function(){
-          if(activeVt===vt){activeVt=null;vtAttr="";}
-          root.removeAttribute(attr);
-          finishSnap();
+          if(activeVt===vt){
+            if(vtWatch){clearTimeout(vtWatch);vtWatch=0;}
+            activeVt=null;vtAttr="";
+          }
+          if(myGen===vtGen){
+            if(!applied) apply();
+            root.removeAttribute(attr);
+            finishSnap();
+          }
         });
       }else{
+        if(vtWatch){clearTimeout(vtWatch);vtWatch=0;}
         activeVt=null;vtAttr="";
-        root.removeAttribute(attr);
-        finishSnap();
+        if(myGen===vtGen){
+          if(!applied) apply();
+          root.removeAttribute(attr);
+          finishSnap();
+        }
       }
     }
     if(useRadial){
