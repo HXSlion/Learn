@@ -287,11 +287,16 @@ async function runEngineSuite(engineName) {
     const exportRes = await page.evaluate(() => window.__learnLastExportCanvas);
     check(engineName, exportRes && exportRes.width === 1640 && exportRes.height > 800 && exportRes.dataUrlLen > 15000, `A4 高清图导出尺寸或内容异常: ${JSON.stringify(exportRes)}`);
     await page.click('[data-mv-view="scroll"]');
-    await page.waitForTimeout(120);
+    await page.waitForTimeout(340);
 
     // 锚定轻浮菜单（Anchored Popover）零推挤正文、全局互斥与 Esc 关闭校验
     const popRes = await page.evaluate(async () => {
-      const waitUntil = async (fn, ms = 600) => {
+      const mvScroll = document.getElementById("mv-scroll");
+      if (mvScroll && mvScroll.getAnimations) {
+        await Promise.all(mvScroll.getAnimations().map((a) => a.finished.catch(() => {})));
+      }
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const waitUntil = async (fn, ms = 800) => {
         const t0 = Date.now();
         while (Date.now() - t0 < ms) {
           if (fn()) return true;
@@ -435,7 +440,21 @@ async function runEngineSuite(engineName) {
       let modalZoomChanged = false;
       if (dgCard) {
         dgCard.querySelector("[data-dg-zoom]").click();
-        await new Promise((r) => setTimeout(r, 260));
+        // 等待全屏弹窗入场缩放/位移动画彻底落位（兼容慢速 WebKit 300ms 过渡）再测 r0
+        const openEnd = performance.now() + 1000;
+        let settledPanel = null;
+        while (performance.now() < openEnd) {
+          await new Promise((r) => setTimeout(r, 40));
+          settledPanel = document.querySelector(".dg-modal-panel");
+          if (settledPanel) {
+            const tf = getComputedStyle(settledPanel).transform;
+            if (tf === "none" || tf === "matrix(1, 0, 0, 1, 0, 0)") break;
+          }
+        }
+        if (settledPanel && settledPanel.getAnimations) {
+          await Promise.all(settledPanel.getAnimations().map((a) => a.finished.catch(() => {})));
+        }
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         const panel = document.querySelector(".dg-modal-panel");
         const view = document.querySelector("[data-dgm-view]");
         const world = document.querySelector("[data-dgm-world]");
