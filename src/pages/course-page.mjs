@@ -432,6 +432,7 @@ function installCourseGraph(graphData, courseBridges) {
   const launch = document.getElementById("skill-map-launch");
   let skillMapCtrl, opener, saveTimer, mountFrame;
   let state = {};
+  const drafts = new Map();
 
   function save() {
     clearTimeout(saveTimer);
@@ -446,8 +447,7 @@ function installCourseGraph(graphData, courseBridges) {
     skillMapCtrl = null;
   }
   function mastery() {
-    let notesMap;
-    try { notesMap = JSON.parse(localStorage.getItem("learn.notes.v1")); } catch {}
+    const notesMap = store.getNotesMap();
     return window.__labNodeMastery.compute(graphData, {
       nodesMap: store.getNodeMap(), ledgerMap: store.getLedger(),
       memoryMap: store.getMemoryMap(), notesMap, now: Date.now(),
@@ -476,9 +476,9 @@ function installCourseGraph(graphData, courseBridges) {
     skillMapCtrl = window.__labSkillMap.mount(target, graphData, {
       masteryMap: mastery(), fog: state.fog, examFilter: state.examFilter,
       activeId: state.activeId, justLitId,
-      overlay, layoutMode: overlay.layoutMode, bridges: courseBridges, showBridges: store.getPlugins().crossbridge !== false,
-      onOverlayChange(nextOverlay) {
-        const result = store.saveCourseOverlay(courseId, nextOverlay);
+      overlay, drafts, layoutMode: overlay.layoutMode, bridges: courseBridges, showBridges: store.getPlugins().crossbridge !== false,
+      onOverlayChange(patch) {
+        const result = store.saveCourseOverlay(courseId, patch);
         if (!result.ok) window.__labToast(result.error?.name === "QuotaExceededError"
           ? "画布布局或便签未保存，存储空间不足。请先复制便签，清理空间后重试"
           : "画布布局或便签未保存。请先复制便签，检查本地数据格式和存储权限");
@@ -591,14 +591,23 @@ function installCourseGraph(graphData, courseBridges) {
       if (event.target.closest(".sm-open,.sm-link")) save();
     }, true);
   }
-  for (const type of ["learn:nodes", "learn:ledger", "learn:memory", "learn:notes", "storage"]) {
+  for (const type of ["learn:nodes", "learn:ledger", "learn:memory", "learn:notes"]) {
     window.addEventListener(type, refresh, true);
   }
   window.addEventListener("learn:plugins", syncBridges);
   window.addEventListener("learn:overlay", syncOverlay);
   window.addEventListener("storage", event => {
     if (!event.key || event.key === store.KEYS.plugins) syncBridges();
-    if (!event.key || event.key === store.KEYS.overlay) syncOverlay();
+    if (!event.key) { syncOverlay(); refresh(); return; }
+    const { overlay, ledger, memory, notes, nodes } = store.KEYS;
+    if (![overlay, ledger, memory, notes, nodes].includes(event.key)) return;
+    try {
+      const pick = raw => Object.entries(JSON.parse(raw || "{}")).filter(([id]) =>
+        id === courseId || id.startsWith(courseId + "/") || id.startsWith(courseId + "::"));
+      if (JSON.stringify(pick(event.oldValue)) === JSON.stringify(pick(event.newValue))) return;
+    } catch { /* Re-read through the store if a tab repaired malformed JSON. */ }
+    if (event.key === overlay) syncOverlay();
+    else refresh();
   });
   window.addEventListener("pagehide", save);
   window.addEventListener("pageshow", event => {
@@ -725,8 +734,11 @@ export function buildCoursePage({
   function getLastSection(){
     try{
       var ls=JSON.parse(localStorage.getItem("learn.lastSection")||"null");
-      if(ls && ls.courseId===COURSE.id && ls.sec && ls.label){
-        return {sec:ls.sec,label:ls.label,href:ls.courseRelHref||COURSE.defaultLastHref};
+      if(ls && ls.courseId===COURSE.id){
+        var match=COURSE.chapters.flatMap(function(ch){return ch.sections;}).find(function(s){
+          return s.status==="published" && s.sec===ls.sec && s.href===ls.courseRelHref;
+        });
+        if(match) return {sec:match.sec,label:"§"+match.sec+" "+match.title,href:match.href};
       }
     }catch(e){}
     return {sec:COURSE.defaultLastSecId||"1.1",label:COURSE.defaultLastSec,href:COURSE.defaultLastHref};
@@ -1059,8 +1071,8 @@ export function buildCoursePage({
         '<div class="ah-title-line"><h1 style="view-transition-name:vt-ct-'+vtCourseId+'">'+escH(COURSE.name)+'</h1><span>'+escH(COURSE.en)+'</span></div>'+
         '<p class="ah-blurb">'+escH(COURSE.blurb)+'</p>'+
         '<div class="ah-cta-row">'+
-          '<a class="ah-resume-card" href="'+last.href+'">'+
-            '<div><small>上次学习书签 · 1 秒继续</small><b>'+escH(last.label)+'</b></div>'+
+          '<a class="ah-resume-card">'+
+            '<div><small>上次学习书签 · 1 秒继续</small><b></b></div>'+
             '<span class="ah-resume-go">→</span>'+
           '</a>'+
         '</div>'+
@@ -1076,6 +1088,9 @@ export function buildCoursePage({
         '<small>已精读 '+stats.done+' / '+stats.total+' 节</small>'+
       '</div>';
 
+    var resume=document.querySelector("#ah-body .ah-resume-card");
+    resume.href=last.href;
+    resume.querySelector("b").textContent=last.label;
     ${graphData ? "refreshSkillMap();" : "renderVerticalMap(doneMap);"}
     renderLedger(doneMap);
 

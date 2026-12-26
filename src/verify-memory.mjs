@@ -1,3 +1,4 @@
+import { MATH105_NOTE_INDEX } from "./core/math105-legacy-notes.mjs";
 // 运行实际内联 Store，覆盖已发布的 c7e3482 顺序键与设置页 JSON 恢复路径。
 // 不依赖 Git 历史，浅克隆和离线构建均可验证。
 import assert from "node:assert/strict";
@@ -172,6 +173,66 @@ function boot(initial = {}) {
   return { win, load, saved: () => JSON.parse(raw), writes: () => writes };
 }
 
+function verifyOpenReadingUpgrade(root, cards) {
+  const fixture = name => JSON.parse(fs.readFileSync(path.join(root, "src/fixtures/f9cb4f5-" + name + ".json"), "utf8"));
+  const titles = fixture("memory");
+  const live = new Map(cards.map(c => [c.key, c.titleHtml]));
+  const schedules = {};
+  for (const [key, title] of Object.entries(titles)) {
+    assert.equal(live.get(key), title, "旧键串题 " + key);
+    schedules[key] = { key, reps: 12, ease: 2.4, intervalDays: 42, dueAt: 1800000000123, updatedAt: 1700000000000 };
+  }
+  assert.equal(Object.keys(titles).length, 160);
+  assert.equal(Object.keys(titles).filter(k => k.startsWith("math105/")).length, 21);
+  assert.equal(cards.filter(c => c.courseId === "math105" && c.key.includes("::gloss-")).length, 79);
+  const original = boot(schedules), restored = boot();
+  assert.deepEqual(original.win.LearnStore.getMemoryMap(), schedules);
+  assert.equal(original.writes(), 0);
+  for (let i = 0; i < 2; i++) restored.win.LearnStore.importMemory(schedules);
+  assert.deepEqual(restored.saved(), schedules);
+  assert.equal(restored.writes(), 1);
+  console.log("✔ f9cb4f5 旧键与题面 160/160 · MATH 105 原卡 21/21 + 79 独立释义 · 调度和重复导入通过");
+
+  const old = { "cs201/w1/1.1": { 6: { notes: ["保留其他课程"] } } };
+  const examples = fixture("examples");
+  let count = 0, moved = 0;
+  for (const [id, indices] of Object.entries(MATH105_NOTE_INDEX)) {
+    const content = JSON.parse(fs.readFileSync(path.join(root, "courses", id, "content.json"), "utf8"));
+    old[id] = {};
+    for (const [i, j] of indices.entries()) {
+      old[id][i] = { starred: true, notes: ["old " + i] };
+      if (j !== null) assert.ok(content.blocks[j], id + " 迁移目标不存在 " + j);
+      const stem = examples[id.split("/")[2]][i];
+      if (!stem) continue;
+      count++;
+      if (j !== i) moved++;
+      assert.equal(content.blocks[j].stem.trim(), stem, id + " 旧例题错贴 " + i);
+    }
+  }
+  assert.deepEqual([count, moved], [134, 121]);
+  const win = {};
+  let saved = JSON.stringify(old), writes = 0;
+  const storage = {
+    getItem: k => k === "learn.notes.v1" ? saved : null,
+    setItem(k, v) { assert.equal(k, "learn.notes.v1"); saved = v; writes++; },
+  };
+  new Function("window", "localStorage", STORE_RUNTIME_JS)(win, storage);
+  assert.equal(writes, 0);
+  const store = win.LearnStore, migrated = JSON.parse(JSON.stringify(store.getNotesMap()));
+  for (const [id, indices] of Object.entries(MATH105_NOTE_INDEX)) {
+    for (const [i, j] of indices.entries()) {
+      const rec = j === null ? migrated[id].$legacy[i] : migrated[id][j];
+      assert.ok(rec.starred && rec.notes.includes("old " + i), id + " 批注丢失 " + i);
+    }
+  }
+  assert.deepEqual(migrated["cs201/w1/1.1"], old["cs201/w1/1.1"]);
+  assert.deepEqual(store.getNotesMap(), migrated);
+  for (const copy of [old, old, migrated]) assert.equal(store.importNotes(copy).changed, 0);
+  assert.deepEqual(store.getNotesMap(), migrated);
+  assert.equal(writes, 1);
+  console.log("✔ MATH 105 纸耳 22 节 388 块 · 134 道例题含 121 个移位 · 重载、归档与重复导入通过");
+}
+
 export function verifyMemory(root) {
   // Git 在 Windows 检出时可能转成 CRLF，JS 模板字符串中的换行始终为 LF。
   const readPage = (name) => fs.readFileSync(path.join(root, name), "utf8").replace(/\r\n/g, "\n");
@@ -182,6 +243,7 @@ export function verifyMemory(root) {
   }
   assert.ok(settings.includes("store.importMemory(o.memory)") && settings.includes("store.getMemoryMap()"));
   const cards = JSON.parse(review.match(/var MEM_BANK=(\[.*\]);/)[1]);
+  verifyOpenReadingUpgrade(root, cards);
   const live = new Set(cards.map((c) => c.key));
   assert.equal(live.size, cards.length, "复盘卡键冲突");
   for (const c of cards.filter((c) => c.courseId === "biol110")) {

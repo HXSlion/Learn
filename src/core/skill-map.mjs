@@ -1,3 +1,4 @@
+import { observatory } from "./observatory.mjs";
 import { createLayoutEngine } from "./graph-layout.mjs";
 
 /* Learn · 技能树。页面同时注入 PAN_ZOOM_CSS / PAN_ZOOM_JS。
@@ -253,36 +254,11 @@ html[data-style="brutalist"] .sm-map .sm-port{border-radius:0;border-color:var(-
 html[data-style="brutalist"] .sm-map .sm-head{font-weight:900}
 html[data-style="brutalist"] .sm-map .sm-wire{stroke-width:3}
 /* 天文台仪轨只在屏幕上显影，普通色盘沿用原来的点阵。 */
-.sm-sky,.sm-reticle{display:none}
 @media screen{
   body.xa.xa-night[data-palette="astrolabe"] .sm-stage{
     background:var(--astro-sky);
   }
   body.xa.xa-night[data-palette="astrolabe"] .sm-dots{visibility:hidden}
-  body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
-    display:block;overflow:hidden;color:var(--astro-gold);
-  }
-  .sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
-  .sm-sky > *{
-    position:absolute;left:calc(var(--tile-w) / -2);top:calc(var(--tile-h) / -2);
-    width:calc(100% + var(--tile-w));height:calc(100% + var(--tile-h));
-    transform-origin:calc(var(--tile-w) / 2) calc(var(--tile-h) / 2);
-  }
-  .sm-nebula{
-    background:
-      radial-gradient(ellipse 32% 42% at 61% 62%,#475eb44d,transparent),
-      radial-gradient(ellipse 26% 34% at 27% 26%,#d4944d20,transparent);
-    background-size:var(--tile-w) var(--tile-h);
-  }
-  .sm-twinkle{opacity:.72}
-  @keyframes astro-twinkle{0%,100%{opacity:.42}50%{opacity:.94}}
-  @keyframes astro-orbit{to{transform:rotate(1turn)}}
-  @keyframes astro-current{to{stroke-dashoffset:-104}}
-  @keyframes astro-lock{from{opacity:0}}
-  html[data-motion="off"] .sm-sky > *{transform:none!important}
-  @media (prefers-reduced-motion:reduce){
-    .sm-sky > *{transform:none!important}
-  }
   body.xa.xa-night[data-palette="astrolabe"] .sm-map{
     --sm-hair:var(--astro-grid);
     --sm-paper:#141d36ec;
@@ -349,14 +325,6 @@ html[data-style="brutalist"] .sm-map .sm-wire{stroke-width:3}
   body.xa.xa-night[data-palette="astrolabe"] .sm-node.sm-active{
     outline-color:var(--astro-gold);outline-width:.09em;border-color:var(--astro-gold);
   }
-  body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
-    display:block;position:absolute;left:-18%;top:-33%;width:136%;height:166%;max-width:none;
-    color:var(--astro-gold);fill:none;stroke:currentColor;animation:astro-lock 180ms var(--sm-ease);
-    /* 挖去卡片本体，缩放、拖动与切布局时刻度均不穿过文字。 */
-    clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,12% 18%,12% 82%,88% 82%,88% 18%,12% 18%);
-  }
-  .sm-reticle g{transform-origin:center;animation:astro-orbit 72s linear infinite}
-  .sm-reticle .sm-vernier{animation:astro-orbit 48s linear infinite reverse}
   body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot{stroke:var(--astro-cyan)}
   body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot > path:first-child{
     filter:drop-shadow(0 0 2.5px #81e2e380);
@@ -368,7 +336,6 @@ html[data-style="brutalist"] .sm-map .sm-wire{stroke-width:3}
   body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot.sm-upstream{stroke:var(--astro-gold)}
   body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:var(--astro-cyan)}
   @media (prefers-reduced-motion:no-preference){
-    .sm-twinkle{animation:astro-twinkle var(--period) ease-in-out infinite}
     body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="learning"]::after{
       animation:astro-glint 5.8s ease-in-out infinite;
     }
@@ -397,7 +364,7 @@ html[data-motion="off"] .sm-map *,html[data-motion="off"] .sm-map *::before,html
 `;
 
 // 用函数源码内联，图谱与用户便签仅通过 DOM 文本节点写入。
-function installSkillMap({ layoutGraph, routeEdge, ports }) {
+function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
   if (window.__labSkillMap) return;
   const instances = new WeakMap();
   const scopes = { all: "全部", midterm: "期中", final: "期末", review: "待复盘" };
@@ -444,106 +411,6 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
   const reduced = () => document.documentElement.dataset.motion === "off" ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // 星穹按视口平铺。平移每超过半个周期就回卷一格，超长课程也不需要世界尺寸的位图。
-  function observatory(sky, uid) {
-    const layers = [];
-    function layer(item, depth, w, h) {
-      item.style.setProperty("--tile-w", w + "px");
-      item.style.setProperty("--tile-h", h + "px");
-      layers.push({ item, depth, w, h });
-      return item;
-    }
-    function tile(root, name, w, h, seconds) {
-      const id = uid + "-" + name;
-      const pattern = svg(root, "pattern", { id, width: w, height: h, patternUnits: "userSpaceOnUse" });
-      const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
-      if (seconds) {
-        field.classList.add("sm-twinkle");
-        field.style.setProperty("--period", seconds + "s");
-      }
-      return pattern;
-    }
-
-    layer(el(sky, "sm-nebula"), .12, 1080, 760);
-    const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .28, 640, 492);
-    const dust = tile(stars, "dust", 640, 492);
-    // 固定种子，按亮度合并为三条点路径。只有亮星分组做透明度呼吸。
-    let seed = 9217;
-    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    for (const [count, size, color] of [[185, 1, "#cedaff80"], [60, 1.5, "#adf3f493"], [22, 2, "#ffe0a8bd"]]) {
-      let d = "";
-      for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * 640) + " " + Math.floor(random() * 492) + "h.01";
-      svg(dust, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
-    }
-    for (const [i, seconds] of [4.8, 6.3, 7.6].entries()) {
-      const lights = tile(stars, "light" + i, 640, 492, seconds);
-      const fill = i === 1 ? "var(--astro-cyan)" : "#ffdfa5";
-      for (const [x, y] of [[53 + 203 * i, 97 + 52 * i], [216 + 174 * i, 430 - 69 * i]]) {
-        svg(lights, "circle", { cx: x, cy: y, r: 5, fill, opacity: .09 });
-        svg(lights, "path", { d: "M" + x + " " + y + "m0-7 1 6 5 1-5 1-1 7-1-7-5-1 5-1Z", fill });
-      }
-    }
-
-    const grid = layer(svg(sky, "svg", { class: "sm-graticule" }), .45, 960, 640);
-    const chart = tile(grid, "grid", 960, 640);
-    const arcs = svg(chart, "g", { fill: "none", "stroke-width": .72 });
-    for (const x of [80, 240, 400, 560, 720, 880]) {
-      svg(arcs, "path", { d: "M" + x + " 0c-70 107-70 213 0 320s70 213 0 320",
-        stroke: "var(--astro-cyan)", opacity: .16 });
-    }
-    for (const y of [80, 240, 400, 560]) {
-      const ruled = y === 80 || y === 400;
-      let d = "", ticks = "";
-      for (let x = 0; x <= 960; x += 8) {
-        const angle = x * Math.PI / 480;
-        const v = (y + 64 * Math.sin(angle)).toFixed(2);
-        d += (x ? "L" : "M") + x + " " + v;
-        if (!ruled || x % 16 || x === 960) continue;
-        const length = x % 80 ? 3 : 7;
-        ticks += "M" + x + " " + v + "l" + (-.42 * Math.cos(angle) * length).toFixed(2) + " " + length;
-        if (x % 240 === 80) {
-          svg(chart, "text", { x: x + 5, y: v - 7, fill: "currentColor", "font-size": 10,
-            opacity: .58 }).textContent = (x - 80) / 8 + "°";
-          svg(chart, "path", { d: "M" + x + " " + v + "m0-4 3 4-3 4-3-4Z", fill: "currentColor", opacity: .55 });
-        }
-      }
-      svg(arcs, "path", { d: d + ticks, stroke: ruled ? "currentColor" : "var(--astro-cyan)", opacity: ruled ? .32 : .14 });
-    }
-
-    // 仅一枚游标，随焦点迁移。与节点共用局部坐标，天然跟随拖动及布局过渡。
-    const reticle = svg(document.createDocumentFragment(), "svg", {
-      class: "sm-reticle", viewBox: "-150 -150 300 300", preserveAspectRatio: "none", "aria-hidden": true,
-    });
-    const dial = svg(reticle, "g", {});
-    svg(dial, "circle", { r: 136, opacity: .68 });
-    svg(dial, "circle", { r: 140, pathLength: 360, "stroke-width": 6, "stroke-dasharray": ".45 2.55", opacity: .76 });
-    svg(dial, "circle", { r: 142, pathLength: 360, "stroke-width": 12, "stroke-dasharray": ".8 14.2" });
-    const cursor = svg(reticle, "g", { class: "sm-vernier" });
-    svg(cursor, "circle", { r: 126, pathLength: 360, "stroke-dasharray": "34 11", opacity: .7 });
-    for (const angle of [0, 90, 180, 270]) {
-      svg(cursor, "path", { d: "M-5-132H5L0-121Z M-13-128v-5 M13-128v-5", fill: "currentColor", transform: "rotate(" + angle + ")" });
-    }
-
-    const wrap = (v, period) => v - Math.round(v / period) * period;
-    return {
-      sync(scale, tx, ty) {
-        for (const { item, depth, w, h } of layers) {
-          const z = 1 + scale * depth * .46;
-          const x = wrap(tx * depth, w * z), y = wrap(ty * depth, h * z);
-          item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
-        }
-      },
-      lock(card) {
-        if (!card) reticle.remove();
-        else if (reticle.parentNode !== card) card.append(reticle);
-      },
-      destroy() {
-        reticle.remove();
-        sky.replaceChildren();
-      },
-    };
-  }
-
   function mount(hostEl, graphData, opts = {}) {
     instances.get(hostEl)?.destroy();
     const uid = "sm-" + ++serial;
@@ -552,6 +419,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
     const metadata = new Map((graphData.nodes || layouts.week.nodes).map(n => [n.id, n]));
     const weeks = new Map(layouts.week.groups.map((g, i) => [g.id, "W" + (i + 1)]));
     let mode = (opts.layoutMode ?? opts.overlay?.layoutMode) === "tree" ? "tree" : "week";
+    const drafts = opts.drafts || new Map();
     let layout, groups, overlay, moving, switchTimer, publishing, suppressUntil = 0;
     let bridges = opts.bridges || [], showBridges = opts.showBridges ?? true;
     let arranging = false;
@@ -581,7 +449,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
       closePreview(false);
     });
     arrange.setAttribute("aria-pressed", "false");
-    const reset = button(tools, "sm-reset", "复原默认", () => savePositions({}, true));
+    const reset = button(tools, "sm-reset", "复原默认", () => savePositions({}));
     reset.hidden = true;
     const filters = el(hud, "sm-filters");
     filters.setAttribute("role", "group");
@@ -763,7 +631,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
       if (next === mode || !["week", "tree"].includes(next)) return;
       setOverlay({ ...overlay, layoutMode: next });
       opts.onLayoutModeChange?.(mode);
-      if (!opts.onLayoutModeChange) publish(overlay);
+      if (!opts.onLayoutModeChange) publish({ layoutMode: next });
     }
 
     function drawBranch(branch, i) {
@@ -806,8 +674,9 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
         if (list.has(source.id)) continue;
         const pos = offsets[source.id] || {};
         const base = { x: source.x ?? 48, y: source.y ?? height };
-        const x = base.x + (Number.isFinite(pos.dx) ? pos.dx : 0);
-        const y = base.y + (Number.isFinite(pos.dy) ? pos.dy : 0);
+        const offset = d => Number.isFinite(d) ? clamp(d, -12000, 12000) : 0;
+        const x = clamp(base.x + offset(pos.dx), 8, layout.width - (source.w || 228) - 8);
+        const y = clamp(base.y + offset(pos.dy), 8, layout.height - (source.h || 92) - 8);
         const n = { ...metadata.get(source.id), ...source, x, y, w: source.w || 228, h: source.h || 92 };
         width = Math.max(width, x + n.w + 8);
         height = Math.max(height, y + n.h + 8);
@@ -955,7 +824,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
         }
         card.setAttribute("aria-label", [n.shortTitle, states[state], hint].filter(Boolean).join("，"));
       }
-      if (selected) renderPreview(nodes.get(selected));
+      if (selected) refreshPreview(nodes.get(selected));
     }
     function setFog(next) {
       if (fog === !!next) return;
@@ -972,26 +841,26 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
       opts.onExamFilterChange?.(scope);
     }
 
-    function publish(next) {
-      const candidate = { ...next, layoutMode: mode };
+    function publish(patch) {
       publishing = true;
       try {
-        if (opts.onOverlayChange?.(candidate)?.ok === false) return false;
-        overlay = candidate;
+        const result = opts.onOverlayChange?.(patch);
+        if (result?.ok === false) return false;
+        if (result?.overlay) overlay = result.overlay;
         return true;
-      }
-      finally { publishing = false; }
+      } finally { publishing = false; }
     }
 
-    function savePositions(offsets, animate) {
-      const old = overlay.positions || {};
-      const legacy = !old.week && !old.tree ? old : {};
-      const positions = { week: old.week || legacy, tree: old.tree || legacy, [mode]: offsets };
-      if (animate) {
-        transition();
-        setOverlay({ ...overlay, positions });
+    function savePositions(offsets) {
+      const reset = !Object.keys(offsets).length;
+      if (!publish({ positions: { [mode]: offsets } })) {
+        setOverlay(overlay);
+        return;
       }
-      publish({ ...overlay, positions });
+      if (reset) {
+        transition();
+        setOverlay(overlay);
+      }
     }
 
     function setBridges(next = [], show = true) {
@@ -1067,10 +936,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
         return;
       }
       const { n, base } = item;
-      const old = overlay.positions || {};
-      const offsets = { ...(old[mode] || (!old.week && !old.tree ? old : {})) };
-      offsets[n.id] = { dx: n.x - base.x, dy: n.y - base.y };
-      savePositions(offsets, false);
+      savePositions({ [n.id]: { dx: n.x - base.x, dy: n.y - base.y } });
     }
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) stage.addEventListener(type, finishDrag);
 
@@ -1148,35 +1014,20 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
       openTimer = setTimeout(enter, 190);
     }
 
-    function renderPreview(item) {
-      const { n, state, note, incoming, missing, locked, progress } = item;
-      preview.replaceChildren();
-      preview.setAttribute("aria-label", n.shortTitle);
-      const row = el(preview, "sm-row");
-      el(row, "sm-kicker", [n.secId, states[state], n.blocks?.length && progress.textContent].filter(Boolean).join("  ·  "));
-      button(row, "sm-close", "关闭预览", () => closePreview(true), "close");
-      const body = el(preview, "sm-body", null, "div");
-      el(body, "", n.shortTitle, "strong");
-      if (item.record.reviewReasons?.length) el(body, "sm-note", item.record.reviewReasons.join(" · "), "p");
-      if (n.summary || n.subtitle) el(body, "", n.summary || n.subtitle, "p");
-      const memoRow = el(body, "sm-row");
-      el(memoRow, "sm-kicker", "节点备忘");
-      button(memoRow, "sm-save", "保存", saveNote);
-      const memo = el(body, "sm-memo", null, "textarea");
-      memo.rows = 2;
-      memo.maxLength = 240;
-      memo.value = note;
-      memo.setAttribute("aria-label", "节点备忘");
-      memo.placeholder = "写下疑问或学习提示…";
-      memo.addEventListener("blur", saveNote);
-      function saveNote() {
-        if (memo.value === item.note) return;
-        const notes = { ...overlay.notes };
-        if (memo.value) notes[n.id] = memo.value;
-        else delete notes[n.id];
-        // 写入失败时保留编辑框和上次成功的标记，允许原文重试。
-        if (publish({ ...overlay, notes })) markNote(item, memo.value);
+    function refreshPreview(item) {
+      const { n, state, incoming, missing, locked, progress } = item;
+      const memo = preview.querySelector(".sm-memo");
+      if (!memo) return;
+      if (!drafts.has(n.id) && memo.value === memo.defaultValue) {
+        memo.value = memo.defaultValue = item.note;
       }
+      preview.querySelector(".sm-kicker").textContent =
+        [n.secId, states[state], n.blocks?.length && progress.textContent].filter(Boolean).join("  ·  ");
+      const reasons = preview.querySelector(".sm-note");
+      reasons.textContent = item.record.reviewReasons?.join(" · ") || "";
+      reasons.hidden = !reasons.textContent;
+      const body = preview.querySelector(".sm-related");
+      body.replaceChildren();
       if (missing.length) {
         el(body, "sm-kicker", locked ? "先掌握以下前置即可解锁" : "建议先学");
         for (const { a, edge } of missing) {
@@ -1200,6 +1051,43 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
         el(btn, "", block.title);
         icon(btn, "arrow");
       });
+    }
+
+    function renderPreview(item) {
+      const { n } = item;
+      preview.replaceChildren();
+      preview.setAttribute("aria-label", n.shortTitle);
+      const row = el(preview, "sm-row");
+      el(row, "sm-kicker");
+      button(row, "sm-close", "关闭预览", () => closePreview(true), "close");
+      const body = el(preview, "sm-body", null, "div");
+      el(body, "", n.shortTitle, "strong");
+      el(body, "sm-note", "", "p");
+      if (n.summary || n.subtitle) el(body, "", n.summary || n.subtitle, "p");
+      const memoRow = el(body, "sm-row");
+      el(memoRow, "sm-kicker", "节点备忘");
+      button(memoRow, "sm-save", "保存", saveNote);
+      const memo = el(body, "sm-memo", null, "textarea");
+      memo.rows = 2;
+      memo.maxLength = 240;
+      memo.defaultValue = item.note;
+      memo.value = drafts.get(n.id) ?? item.note;
+      memo.setAttribute("aria-label", "节点备忘");
+      memo.placeholder = "写下疑问或学习提示…";
+      memo.addEventListener("input", () => drafts.set(n.id, memo.value));
+      memo.addEventListener("blur", saveNote);
+      function saveNote() {
+        const current = nodes.get(n.id);
+        if (memo.value !== current.note && !publish({ notes: { [n.id]: memo.value || null } })) {
+          drafts.set(n.id, memo.value);
+          return;
+        }
+        drafts.delete(n.id);
+        memo.defaultValue = memo.value;
+        markNote(current, memo.value);
+      }
+      el(body, "sm-related", null, "div");
+      refreshPreview(item);
       if (n.href || opts.onOpenNode) icon(button(preview, "sm-open", "进入学习", () => openNode(item)), "arrow");
     }
     function select(id, located = false) {
@@ -1400,4 +1288,4 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
   }
   window.__labSkillMap = { mount };
 }
-export const SKILL_MAP_JS = `(${installSkillMap.toString()})((${createLayoutEngine.toString()})());`;
+export const SKILL_MAP_JS = `(${installSkillMap.toString()})((${createLayoutEngine.toString()})(), ${observatory.toString()});`;

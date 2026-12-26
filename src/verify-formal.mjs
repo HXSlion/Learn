@@ -576,6 +576,22 @@ for (const p of PLUGINS_REGISTRY) {
   saved.set(key, "{");
   assert(!put({ notes: {} }).ok && !store.importOverlays(backup).ok && saved.get(key) === "{" &&
     events.length === 4 && events.every(t => t === "learn:overlay"), "损坏数据被覆盖或错误广播");
+  const invalid = Number.MAX_SAFE_INTEGER;
+  const damaged = { ...backup.math105, updatedAt: invalid, clocks: { ["notes:" + id]: [invalid, "oversized"] } };
+  saved.set(key, JSON.stringify({ math105: damaged }));
+  assert(put({ notes: { [id]: "可保存" } }).ok && get().notes[id] === "可保存" &&
+    get().updatedAt < 4102444800000, "本地异常时间戳无法自愈");
+  saved.set(key, JSON.stringify({ math105: damaged }));
+  assert(store.importOverlays(backup).changed === 1 && get().notes[id] === "疑问", "本地异常时间戳阻断正常导入");
+  const stable = saved.get(key);
+  assert(store.importOverlays({ math105: damaged }).skipped === 1 &&
+    !put({ positions: { tree: { [id]: { dx: 1e100, dy: 0 } } } }).ok &&
+    saved.get(key) === stable, "非法时间或坐标覆盖了已有数据");
+  const older = store.getOverlayMap();
+  assert(put({ notes: { [id]: null }, positions: { tree: {} } }).ok &&
+    store.importOverlays(older).skipped === 1 && !get().positions.tree[id] && !get().notes[id],
+    "旧备份复活了已删除的便签或偏移");
+  console.log("✔ 覆盖层异常时钟自愈、坐标拒绝与删除墓碑通过");
   const settings = fs.readFileSync(path.join(ROOT, "src/pages/settings-page.mjs"), "utf8");
   assert(settings.includes("overlays:store.getOverlayMap()") && settings.includes("store.importOverlays(o.overlays)"),
     "设置页未纳入覆盖层备份");

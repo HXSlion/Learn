@@ -1323,6 +1323,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       ledger:store.getLedger(),
       memory:store.getMemoryMap?store.getMemoryMap():{},
       nodes:store.getNodeMap?store.getNodeMap():{},
+      notes:store.getNotesMap(),
       overlays:store.getOverlayMap(),
       examDates:store.getExamDates?store.getExamDates():{}
     };
@@ -1376,6 +1377,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       var ledgerResult=o.ledger && store.importLedger ? store.importLedger(o.ledger) : null;
       if(o.memory && store.importMemory) store.importMemory(o.memory);
       var nodesResult=o.nodes!==undefined && store.importNodes ? store.importNodes(o.nodes) : null;
+      var notesResult=o.notes!==undefined ? store.importNotes(o.notes) : null;
       var overlaysResult=o.overlays!==undefined ? store.importOverlays(o.overlays) : null;
       if(o.examDates && store.setExamDate){
         Object.keys(o.examDates).forEach(function(cid){store.setExamDate(cid,o.examDates[cid]);});
@@ -1388,6 +1390,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         if(!nodesResult.ok) report.push("节点进度未恢复，请检查备份格式和本地存储");
         else report.push("节点更新 "+nodesResult.changed+"，跳过相同或无效记录 "+nodesResult.skipped+"，冲突保留本地进度 "+nodesResult.conflicts);
       }
+      if(notesResult) report.push(notesResult.ok ? "纸耳批注更新 "+notesResult.changed+" 节，跳过 "+notesResult.skipped+" 节" : "纸耳批注未恢复，请检查备份和存储");
       if(overlaysResult){
         if(!overlaysResult.ok) report.push("画布布局与便签未恢复，请检查备份格式和本地存储");
         else report.push("画布布局与便签更新 "+overlaysResult.changed+" 门课，跳过 "+overlaysResult.skipped+" 门课");

@@ -171,6 +171,18 @@ function checkGeometry(graph, nodes, fail) {
   }
 }
 
+// Subdivide each cubic until its control hull is outside the card or
+// below 0.01 world units. This also catches short intersections near a bend.
+function hitsCard([a, b, c, d], card) {
+  const xs = [a.x,b.x,c.x,d.x], ys = [a.y,b.y,c.y,d.y];
+  const x = Math.min(...xs), right = Math.max(...xs), y = Math.min(...ys), bottom = Math.max(...ys);
+  if (right <= card.x || x >= card.x + card.w || bottom <= card.y || y >= card.y + card.h) return false;
+  if (right - x < .01 && bottom - y < .01) return true;
+  const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+  const ab = mid(a,b), bc = mid(b,c), cd = mid(c,d), abc = mid(ab,bc), bcd = mid(bc,cd), m = mid(abc,bcd);
+  return hitsCard([a, ab, abc, m], card) || hitsCard([m, bcd, cd, d], card);
+}
+
 function checkLayout(layout, nodes, fail) {
   const { mode, width, height, groups, nodes: cards, edges, conflicts, exams, branches } = layout;
   const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
@@ -189,6 +201,20 @@ function checkLayout(layout, nodes, fail) {
     const coords = e.path.replace(/[MC]/g, " ").trim().split(/\s+/).map(Number);
     if (!coords.every(Number.isFinite) || !finitePoint(e.labelPos) || (e.via && !e.via.every(finitePoint))) {
       fail("$.edges", e.id, "检查连线路径与标签坐标");
+      continue;
+    }
+    if (coords.length < 8 || (coords.length - 2) % 6) {
+      fail("$.edges", e.id, "路径应为 M 后接三次贝塞尔曲线");
+      continue;
+    }
+    for (const card of cards) {
+      if (card.id === e.from || card.id === e.to) continue;
+      for (let i = 0; i + 7 < coords.length; i += 6) {
+        const points = [i,i+2,i+4,i+6].map(j => ({ x: coords[j], y: coords[j+1] }));
+        if (!hitsCard(points, card)) continue;
+        fail("$.edges", e.id, "连线穿过第三方节点 " + card.id);
+        break;
+      }
     }
   }
   for (const { id, other, offset } of conflicts) {

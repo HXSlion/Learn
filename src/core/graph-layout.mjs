@@ -49,6 +49,24 @@ export function createLayoutEngine() {
       const p = ports(a).out, q = ports(b).out, x = Math.max(p.x, q.x) + 58;
       return cubic(p, point(x, p.y), point(x, q.y), q);
     }
+    // Traverse intermediate columns horizontally. Every bend is confined
+    // to the empty gutter between columns, including reverse cross-links.
+    if (edge.lanes?.length) {
+      const points = [s];
+      for (const { x, y } of edge.lanes) {
+        if (dir * (x - s.x) <= W / 2 || dir * (t.x - x) <= W / 2) continue;
+        points.push(point(x - dir * W / 2, y), point(x + dir * W / 2, y));
+      }
+      points.push(t);
+      let path = "", labelPos;
+      for (let i = 1; i < points.length; i++) {
+        const p = points[i - 1], q = points[i], mid = (p.x + q.x) / 2;
+        const segment = cubic(p, point(mid, p.y), point(mid, q.y), q);
+        path += path ? segment.path.slice(segment.path.indexOf(" C")) : segment.path;
+        if (i === points.length / 2) labelPos = segment.labelPos;
+      }
+      return { path, labelPos };
+    }
     const waypoints = (edge.via || []).filter(p => dir * (p.x - s.x) > 0 && dir * (t.x - p.x) > 0);
     const points = [s, ...waypoints, t];
     let path = "", labelPos;
@@ -259,6 +277,25 @@ export function createLayoutEngine() {
     for (const [edge, points] of via) edge.via = points.map(n => point(n.x + W / 2, n.y + H / 2));
     applyOffsets(nodes, positions, { x: 0, y: 0 }, conflicts);
 
+    // Prefer the barycentric waypoint. For cross-links without a virtual
+    // vertex, use the nearest free lane to the ideal straight-line crossing.
+    for (const edge of edges) {
+      const a = byId.get(edge.from), b = byId.get(edge.to);
+      if (!a || !b || Math.abs(a.rank - b.rank) < 2) continue;
+      const step = Math.sign(b.rank - a.rank);
+      edge.lanes = [];
+      for (let r = a.rank + step; r !== b.rank; r += step) {
+        const x = PAD + STRIDE * r + W / 2;
+        const ideal = edge.via?.find(v => v.x === x)?.y ??
+          a.y + H / 2 + (b.y - a.y) * (r - a.rank) / (b.rank - a.rank);
+        const cards = best[r].filter(n => n.id);
+        const candidates = [ideal, ...cards.flatMap(n => [n.y - 16, n.y + H + 16])];
+        const y = candidates.filter(v => cards.every(n => v <= n.y - 16 || v >= n.y + H + 16))
+          .sort((p, q) => Math.abs(p - ideal) - Math.abs(q - ideal))[0];
+        edge.lanes.push(point(x, y));
+      }
+    }
+
     // Split at the first substantial forks. At joins prefer a branch root
     // to keep a short tributary connected to the lessons it introduces.
     const seeds = new Set(order.filter(n => !parents.get(n).length && n.kind !== "lab").slice(0, 4));
@@ -315,7 +352,7 @@ export function createLayoutEngine() {
     const overlay = opts.userOverlay ?? graphData.userOverlay ?? {};
     const positions = overlay.positions?.[mode] || overlay.positions;
     const nodes = [...graphData.nodes, ...(overlay.customNodes ?? [])].map(n => ({ ...n, w: W, h: H }));
-    const edges = [...graphData.edges, ...(overlay.customEdges ?? [])].map(({ via, corridor, ...edge }) => edge);
+    const edges = [...graphData.edges, ...(overlay.customEdges ?? [])].map(({ via, corridor, lanes, ...edge }) => edge);
     const groups = graphData.groups.map(g => ({ ...g })).sort((a, b) => a.order - b.order);
     const exams = (graphData.exams || []).map(e => ({ ...e }));
     const conflicts = [];

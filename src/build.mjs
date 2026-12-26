@@ -392,7 +392,7 @@ for (const course of courses) {
         let mCardIdx = 0;
         const memoryPrefix = `${course.id}/${ch.id}/${sec.id}::`;
         // 其他课程的既有顺序键保持不变。BIOL 110 的概念、术语和词块按内容独立命名。
-        const cardKey = (kind, id) => course.id === "biol110"
+        const cardKey = (kind, id) => course.id === "biol110" || (course.id === "math105" && kind === "gloss")
           ? `${memoryPrefix}${kind}-${id}`
           : `${memoryPrefix}mem-${++mCardIdx}`;
         (content.blocks || []).forEach((b, bIdx) => {
@@ -855,8 +855,8 @@ for (const course of courses) {
       ...pageOptions, ...lesson, askFor, math,
       lessonGraph: lessonGraphMap?.get(lessonId) ?? null,
     });
-    // 可选模板为空时不留下整行缩进。保留预格式文本、编辑器和内联脚本的原文。
-    const page = html.replace(/<(pre|textarea|script|style)\b[^>]*>[\s\S]*?<\/\1>|^[ \t]+$/gim,
+    // 清理模板行末空白。保留预格式文本、编辑器和内联脚本的原文。
+    const page = html.replace(/<(pre|textarea|script|style)\b[^>]*>[\s\S]*?<\/\1>|[ \t]+$/gim,
       (match, tag) => tag ? match : "");
     fs.writeFileSync(path.join(dir, "index.html"), page);
   }

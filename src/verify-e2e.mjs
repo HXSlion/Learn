@@ -17,7 +17,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -648,6 +648,29 @@ async function verifyWave3(browser, engine) {
             rects.slice(i + 1).every(b => a.right <= b.left + .5 || b.right <= a.left + .5 ||
               a.bottom <= b.top + .5 || b.bottom <= a.top + .5));
         }, { nodes: nodes.length, edges: edges.length }), id + " " + layout + " 缺边、节点碰撞或横溢");
+        const through = await page.evaluate(edges => {
+          const wires = document.querySelector(".sm-wires"), rect = wires.getBoundingClientRect();
+          const sx = wires.viewBox.baseVal.width / rect.width, sy = wires.viewBox.baseVal.height / rect.height;
+          const cards = [...document.querySelectorAll(".sm-node")].map(el => {
+            const box = el.getBoundingClientRect();
+            return { id: el.dataset.nodeId, x: (box.left - rect.left) * sx, y: (box.top - rect.top) * sy,
+              w: box.width * sx, h: box.height * sy };
+          });
+          const hits = new Set();
+          for (const wire of wires.querySelectorAll(".sm-wire")) {
+            const edge = edges.find(e => e.id === wire.dataset.edgeId);
+            const path = wire.firstElementChild, length = path.getTotalLength();
+            const others = cards.filter(c => c.id !== edge.from && c.id !== edge.to);
+            for (let i = 1; i < length; i += 4) {
+              const { x, y } = path.getPointAtLength(i);
+              for (const c of others) if (x > c.x + 4 && x < c.x + c.w - 4 && y > c.y + 4 && y < c.y + c.h - 4)
+                hits.add(edge.id + "/" + c.id);
+            }
+          }
+          return [...hits];
+        }, edges);
+        test(!through.length, id + " " + layout + " 连线穿卡 " + through.join(", "));
+        console.log("  " + id + " " + layout + " · SVG 穿卡 " + through.length);
         await focus(target.secId);
         test(await card.evaluate(n => {
           const a = n.getBoundingClientRect(), b = n.closest(".sm-stage").getBoundingClientRect();
@@ -738,10 +761,19 @@ async function verifyWave3(browser, engine) {
     for (const [i, on] of [true, false, true].entries()) {
       for (const p of [page, lesson]) {
         await p.waitForSelector(portal, { state: on ? "visible" : "hidden" });
+        if (!on) test(!await p.locator("[data-bridge-id],[data-crossbridge-box]").count(), "停用桥后残留 DOM");
         if (on) test(await p.locator(portal).evaluate(a => a.getAttribute("href").startsWith("../") &&
           a.href === new URL("/courses/cs201/w3/3.4/index.html", document.baseURI).href), "桥相对路径错误");
       }
       if (i < 2) await settings.click('[data-pl-toggle="crossbridge"]');
+    }
+    await settings.click('[data-pp="baseline"]');
+    for (const p of [page, lesson]) await p.waitForSelector("[data-bridge-id]", { state: "detached" });
+    // 后续 7.1 还要验证 AI 伴读，推荐预设不包含该插件。
+    await settings.click('[data-pp="full"]');
+    for (const p of [page, lesson]) {
+      await p.waitForSelector(portal);
+      test(await p.locator(portal).count() === 1, "退出纯净模式重复挂载跨课桥");
     }
     await page.click(portal);
     await page.waitForURL(baseUrl + target);
@@ -890,6 +922,223 @@ async function verifyWave3(browser, engine) {
     console.log("  已检验节内星图 / 点亮退回 / 2.2 红板与 3 定理 / 5.1 黎曼和 / 7.1 解剖、LIATE 与追问 / 9.2、9.3、9.5 / 手机顺读");
   } finally {
     test(!errors.length, "Wave 3 页面或控制台报错 " + errors.join(" | "));
+    await ctx.close();
+  }
+}
+
+// Reproduce the legacy data and real concurrent saves from the Wave 3 review.
+async function verifyBlindReview(browser, engine) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  ctx.setDefaultTimeout(15000);
+  ctx.setDefaultNavigationTimeout(30000);
+  const errors = [];
+  ctx.on("page", p => {
+    p.on("pageerror", e => errors.push(p.url() + " " + e.message));
+    p.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  });
+  const test = (ok, msg) => check(engine, ok, msg);
+  const open = async href => {
+    const page = await ctx.newPage();
+    await page.goto(href, { waitUntil: "domcontentloaded" });
+    return page;
+  };
+  const focus = async (p, sec) => {
+    await p.keyboard.press("/");
+    await p.fill(".sm-search input", sec);
+    await p.press(".sm-search input", "Enter");
+    await p.waitForSelector(".sm-preview.sm-visible .sm-memo");
+  };
+  const save = (p, text) => p.evaluate(text => {
+    document.querySelector(".sm-memo").value = text;
+    document.querySelector(".sm-save").click();
+    return localStorage.getItem("learn.overlay.v1")?.includes(text);
+  }, text);
+  const read = p => p.evaluate(() => JSON.parse(localStorage.getItem("learn.overlay.v1")));
+  const bio = "biol110/w1/1.1", second = "biol110/w1/1.2", cs = "cs201/w1/1.1";
+  const course = id => baseUrl + "/courses/" + id + "/index.html";
+  async function race(a, b, rounds, id, label) {
+    let lost = 0;
+    for (let i = 0; i < rounds; i++) {
+      const text = label + "-" + i;
+      const immediate = await Promise.all([save(a, text + "-A"), save(b, text + "-B")]);
+      await a.waitForTimeout(150);
+      const disk = await read(a);
+      if (!immediate.every(Boolean) || disk.biol110?.notes[bio] !== text + "-A" ||
+          disk[id.split("/")[0]]?.notes[id] !== text + "-B") lost++;
+    }
+    test(!lost, label + " 并发丢写 " + lost + "/" + rounds);
+    console.log("  " + label + " · 并发 " + rounds + " 轮 · 丢写 " + lost);
+  }
+  try {
+    const settings = await open(baseUrl + "/settings.html#data");
+    const restore = async data => {
+      await settings.fill("#set-json-io", JSON.stringify(data));
+      await settings.click("#btn-json-import");
+      return settings.textContent("#import-result");
+    };
+    const lesson = "math105/ch2/2.2", key = lesson + "::mem-1";
+    const old = {
+      notes: { [lesson]: { 6: { starred: true, notes: ["main example 1"] } } },
+      memory: { [key]: { key, reps: 8, intervalDays: 37, dueAt: 1800000000000, updatedAt: 1700000000000 } },
+    };
+    await settings.evaluate(data => {
+      localStorage.setItem("learn.notes.v1", JSON.stringify(data.notes));
+      localStorage.setItem("learn.memory.v1", JSON.stringify(data.memory));
+      window.__labSetMotion("off");
+    }, old);
+    const p = await open(course(lesson) + "#card-7");
+    const checkNotes = () => p.evaluate(() => {
+      const unit = i => document.querySelector('.edge-unit[data-idx="' + i + '"]');
+      return unit(7).textContent.includes("标准夹逼") && !!unit(7).querySelector(".is-starred") &&
+        unit(7).querySelectorAll(".m-note").length === 1 && unit(7).querySelector(".m-note p").textContent === "main example 1" &&
+        !unit(6).querySelector(".is-starred,.m-note");
+    });
+    test(await checkNotes(), "旧纸耳未迁至标准夹逼");
+    await p.reload();
+    test(await checkNotes(), "重载旧纸耳漂移");
+    await settings.evaluate(() => {
+      localStorage.removeItem("learn.notes.v1");
+      localStorage.removeItem("learn.memory.v1");
+    });
+    await restore(old);
+    await restore(old);
+    await p.reload();
+    test(await checkNotes() && await p.evaluate(({ key, record }) =>
+      JSON.stringify(window.LearnStore.getMemoryMap()[key]) === JSON.stringify(record), { key, record: old.memory[key] }),
+      "重复导入旧备份错贴或调度改变");
+    await p.close();
+
+    await settings.evaluate(() => {
+      localStorage.setItem("learn.lastSection", JSON.stringify({ courseId: "biol110", sec: "1.1",
+        label: "伪造标题", courseRelHref: 'bad" data-injected="1' }));
+    });
+    const a = await open(course("biol110")), b = await open(course("biol110")), c = await open(course("cs201"));
+    test(await a.evaluate(() => {
+      const link = document.querySelector(".ah-resume-card");
+      return !link.hasAttribute("data-injected") && !link.textContent.includes("伪造标题") &&
+        [...document.querySelectorAll("#ledger-groups a")].some(el => el.href === link.href);
+    }), "上次学习书签未使用可信目录 URL");
+    await focus(a, "1.1");
+    await focus(b, "1.2");
+    await focus(c, "1.1");
+    await save(a, "seed");
+    await race(a, b, 10, second, "同课");
+    await race(a, c, 18, cs, "跨课");
+
+    await a.evaluate(() => {
+      window.memoRef = document.querySelector(".sm-memo");
+      const original = Storage.prototype.setItem;
+      window.retrySave = () => { Storage.prototype.setItem = original; };
+      Storage.prototype.setItem = function(k, value) {
+        if (k === "learn.overlay.v1") throw new DOMException("full", "QuotaExceededError");
+        return original.call(this, k, value);
+      };
+    });
+    await save(a, "quota draft");
+    await settings.click('[data-tab="plugins"]');
+    await settings.click('[data-pl-toggle="crossbridge"]');
+    await a.waitForSelector(".sm-bridge", { state: "detached" });
+    await save(c, "other course");
+    await save(b, "other node");
+    await a.waitForTimeout(200);
+    test(await a.evaluate(() => {
+      window.retrySave();
+      return window.memoRef === document.querySelector(".sm-memo") && window.memoRef.value === "quota draft" &&
+        !localStorage.getItem("learn.overlay.v1").includes("quota draft");
+    }), "外部插件、同课或他课更新丢失待重试草稿");
+    await a.click(".sm-save");
+    await a.fill(".sm-memo", "editing");
+    await save(b, "during edit");
+    await a.waitForTimeout(180);
+    test(await a.inputValue(".sm-memo") === "editing" && (await read(a)).biol110.notes[bio] === "quota draft",
+      "未提交编辑被外部更新清空或重试失败");
+    await settings.click('[data-pl-toggle="crossbridge"]');
+    await settings.click('[data-tab="data"]');
+    const put = (p, patch) => p.evaluate(data => window.LearnStore.saveCourseOverlay("biol110", data).ok, patch);
+    await put(a, { positions: { week: { [bio]: { dx: 10, dy: 8 } } } });
+    await Promise.all([save(a, ""), save(b, "kept"), put(c, { positions: { week: {} } })]);
+    await a.waitForTimeout(180);
+    const after = (await read(a)).biol110;
+    test(!after.notes[bio] && after.notes[second] === "kept" && !after.positions.week[bio], "并发删除或布局重置回退");
+    const rec = { updatedAt: Date.now() + 1000, layoutMode: "week",
+      positions: { tree: {}, week: {} }, notes: { [bio]: "imported" } };
+    for (const bad of [{ ...rec, updatedAt: Number.MAX_SAFE_INTEGER },
+      { ...rec, clocks: { layoutMode: [Number.MAX_SAFE_INTEGER, "bad"] } },
+      { ...rec, positions: { tree: {}, week: { [bio]: { dx: 1e100, dy: -1e100 } } } }]) {
+      test((await restore({ overlays: { biol110: bad } })).includes("跳过 1") &&
+        JSON.stringify((await read(a)).biol110) === JSON.stringify(after), "异常时间戳或坐标覆盖有效记录");
+    }
+    await settings.fill("#set-json-io", JSON.stringify({ overlays: { biol110: rec } }));
+    await Promise.all([settings.evaluate(() => document.querySelector("#btn-json-import").click()), save(b, "new second")]);
+    await a.waitForTimeout(200);
+    const combined = (await read(a)).biol110;
+    test(combined.notes[bio] === "imported" && combined.notes[second] === "new second", "导入与并发保存未合并");
+    test(await save(a, "after MAX") && await put(b, { positions: { week: { [second]: { dx: 7, dy: 6 } } } }),
+      "异常导入后保存便签或拖动锁死");
+    await save(a, "");
+    test(!(await read(a)).biol110.notes[bio], "异常导入后无法删除便签");
+    await Promise.all([a.close(), b.close(), c.close()]);
+    console.log("  已检验旧题调度、标准夹逼纸耳、书签、待重试草稿、并发删改与备份边界");
+
+    const url = pathToFileURL(path.join(SERVE_ROOT, "courses/biol110/index.html")).href;
+    const localA = await open(url), localB = await open(url);
+    await focus(localA, "1.1");
+    await focus(localB, "1.2");
+    await race(localA, localB, 4, second, "file 同课");
+    const localC = await open(pathToFileURL(path.join(SERVE_ROOT, "courses/cs201/index.html")).href);
+    await focus(localC, "1.1");
+    await race(localA, localC, 5, cs, "file 跨课");
+    await Promise.all([localA.close(), localB.close(), localC.close()]);
+    await settings.click('[data-tab="theme"]');
+    await settings.click('[data-sm="night"]');
+    await settings.click('[data-bind-night="astrolabe"]');
+    await settings.evaluate(() => window.__labSetMotion("snappy"));
+    for (const style of ["editorial", "brutalist"]) {
+      await settings.click('[data-set-style="' + style + '"]');
+      const lessonPage = await open(course("math105/ch7/7.1"));
+      const chip = lessonPage.locator(".read-chip").first();
+      const stage = lessonPage.locator("#lesson-starmap-stage");
+      const sky = () => stage.locator(".sm-sky > *").evaluateAll(els => els.map(el => getComputedStyle(el).transform));
+      await stage.waitFor();
+      const before = await sky();
+      await chip.hover();
+      await lessonPage.waitForFunction(initial => [...document.querySelectorAll(".sm-sky > *")].every((el, i) =>
+        getComputedStyle(el).transform !== initial[i]), before);
+      test(before.length === 3 && await stage.evaluate(el => {
+        const rings = [...el.querySelectorAll(".read-chip .sm-reticle > g")];
+        return rings.length === 2 && new Set(rings.map(r => getComputedStyle(r).animationDirection)).size === 2 &&
+          getComputedStyle(el.querySelector(".read-wire.is-hot")).animationName === "astro-current" &&
+          [...el.querySelectorAll(".sm-sky,.sm-sky *, .sm-reticle, .read-wires")].every(n => getComputedStyle(n).pointerEvents === "none");
+      }), style + " 节内视差、双环或连线脉冲异常");
+      await chip.click();
+      await lessonPage.waitForSelector(".read-sheet");
+      await lessonPage.evaluate(() => window.__labSetMotion("off"));
+      await lessonPage.waitForFunction(() => !document.querySelector("#lesson-starmap-stage").getAnimations({ subtree: true }).length);
+      test((await sky()).every(v => v === "none"), "节内关闭动效仍有视差");
+      await lessonPage.evaluate(() => window.__labScrollTo(document.querySelector(".read-world").getBoundingClientRect().top + scrollY - 150));
+      const sheet = await lessonPage.locator(".read-sheet").boundingBox();
+      const x = sheet.x - 20, y = 430;
+      await lessonPage.mouse.move(x, y);
+      await lessonPage.mouse.down();
+      await lessonPage.mouse.move(x - 25, y + 12);
+      await lessonPage.mouse.up();
+      await lessonPage.mouse.click(sheet.x + 8, y);
+      test(await lessonPage.isVisible(".read-sheet"), "背景拖选或面板内点击误关");
+      await lessonPage.mouse.click(x, y);
+      test(!await lessonPage.isVisible(".read-sheet") && await chip.evaluate(n => document.activeElement === n),
+        "精读面板侧面点击未关闭或未回焦");
+      await lessonPage.evaluate(() => window.__labSetMotion("snappy"));
+      await lessonPage.emulateMedia({ reducedMotion: "reduce" });
+      await chip.hover();
+      await lessonPage.waitForFunction(() => !document.querySelector("#lesson-starmap-stage").getAnimations({ subtree: true }).length);
+      await lessonPage.emulateMedia({ media: "print" });
+      test(!await stage.isVisible() && await lessonPage.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(255, 255, 255)"),
+        "节内星图打印未隐藏或未切换白底");
+      await lessonPage.close();
+    }
+    console.log("  已检验节内 Astrolabe 双风格、三层视差、反向双环、脉冲、减动、打印与侧面点击回焦");
+  } finally {
+    test(!errors.length, "盲审回归报错 " + errors.join(" | "));
     await ctx.close();
   }
 }
@@ -2143,6 +2392,7 @@ async function runEngineSuite(engineName) {
     await verifyIntegration(browser, engineName);
     await verifyPersistence(browser, engineName);
     await verifyWave3(browser, engineName);
+    await verifyBlindReview(browser, engineName);
   } finally {
     await browser.close();
   }

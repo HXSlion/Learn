@@ -734,6 +734,47 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   h1{font-size:clamp(28px,8vw,40px)}
 }
 
+
+/* 课程画布和节内星图共用同一套天文仪轨。 */
+.sm-sky,.sm-reticle{display:none;pointer-events:none}
+@media screen{
+  body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
+    display:block;overflow:hidden;color:var(--astro-gold);
+  }
+  .sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
+  .sm-sky > *{
+    position:absolute;left:calc(var(--tile-w) / -2);top:calc(var(--tile-h) / -2);
+    width:calc(100% + var(--tile-w));height:calc(100% + var(--tile-h));
+    transform-origin:calc(var(--tile-w) / 2) calc(var(--tile-h) / 2);
+  }
+  .sm-nebula{
+    background:
+      radial-gradient(ellipse 32% 42% at 61% 62%,#475eb44d,transparent),
+      radial-gradient(ellipse 26% 34% at 27% 26%,#d4944d20,transparent);
+    background-size:var(--tile-w) var(--tile-h);
+  }
+  .sm-twinkle{opacity:.72}
+  @keyframes astro-twinkle{0%,100%{opacity:.42}50%{opacity:.94}}
+  @keyframes astro-orbit{to{transform:rotate(1turn)}}
+  @keyframes astro-current{to{stroke-dashoffset:-104}}
+  @keyframes astro-lock{from{opacity:0}}
+  html[data-motion="off"] .sm-sky > *{transform:none!important}
+  @media (prefers-reduced-motion:reduce){
+    .sm-sky > *{transform:none!important}
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
+    display:block;position:absolute;left:-18%;top:-33%;width:136%;height:166%;max-width:none;
+    color:var(--astro-gold);fill:none;stroke:currentColor;animation:astro-lock 180ms var(--ease-out);
+    /* 挖去卡片本体，缩放、拖动与切布局时刻度均不穿过文字。 */
+    clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,12% 18%,12% 82%,88% 82%,88% 18%,12% 18%);
+  }
+  .sm-reticle g{transform-origin:center;animation:astro-orbit 72s linear infinite}
+  .sm-reticle .sm-vernier{animation:astro-orbit 48s linear infinite reverse}
+  @media (prefers-reduced-motion:no-preference){
+    html:not([data-motion="off"]) .sm-twinkle{animation:astro-twinkle var(--period) ease-in-out infinite}
+  }
+}
+
 /* ============================================
    Learn · 组件层（Components）
    所有内容区块的样式。依赖 tokens.css。
@@ -4701,6 +4742,7 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    notes:"learn.notes.v1",
     nodes:"learn.nodes.v1",
     overlay:"learn.overlay.v1",
     examDates:"learn.examDates.v1"
@@ -4752,46 +4794,8 @@ window.__learnIcon=window.__labIcon=(function(){
     return {key:key,courseId:parts[0],nodeId:parts[1]};
   }
   function validTime(t){return Number.isSafeInteger(t) && t>=0;}
-  function emptyOverlay(){
-    return {positions:{week:{},tree:{}},notes:{},layoutMode:"week",updatedAt:0};
-  }
   function onlyFields(obj,fields){
     return plainObject(obj) && Object.keys(obj).every(function(key){return fields.includes(key);});
-  }
-  // 兼容稳定 nodeId 和完整的 course/chapter/section 地址，不接受其他课程的地址。
-  function overlayEntries(courseId,entries,valid){
-    return plainObject(entries) && Object.keys(entries).every(function(key){
-      var parts=key.split("/");
-      return (parts.length===1 || (parts.length===3 && parts[0]===courseId)) &&
-        parts.every(safeId) && valid(entries[key]);
-    });
-  }
-  function validOverlay(courseId,rec){
-    return safeId(courseId) && onlyFields(rec,["positions","notes","layoutMode","updatedAt"]) &&
-      validTime(rec.updatedAt) && ["week","tree"].includes(rec.layoutMode) &&
-      onlyFields(rec.positions,["week","tree"]) && ["week","tree"].every(function(mode){
-        return overlayEntries(courseId,rec.positions[mode],function(p){
-          return onlyFields(p,["dx","dy"]) && Number.isFinite(p.dx) && Number.isFinite(p.dy);
-        });
-      }) && overlayEntries(courseId,rec.notes,function(note){
-        return typeof note==="string" && note.length<=480 && Array.from(note).length<=240;
-      });
-  }
-  function readOverlayMap(forUpdate){
-    var map=Object.create(null);
-    try{
-      var raw=localStorage.getItem(KEYS.overlay);
-      if(raw==null) return map;
-      var data=JSON.parse(raw);
-      if(!plainObject(data)) throw new TypeError("Invalid overlay map");
-      for(var id of Object.keys(data)){
-        if(validOverlay(id,data[id])) map[id]=data[id];
-        else if(forUpdate) throw new TypeError("Invalid course overlay");
-      }
-    }catch(error){
-      if(forUpdate) throw error;
-    }
-    return map;
   }
   function writeOverlays(map,courseIds){
     return saveAndNotify(KEYS.overlay,map,"learn:overlay",{courseIds:courseIds});
@@ -4975,6 +4979,83 @@ window.__learnIcon=window.__labIcon=(function(){
     return {reps:reps,ease:Number(ease.toFixed(2)),intervalDays:intervalDays,dueAt:grade==="again"?now:(now+intervalDays*DAY_MS)};
   }
   window.LearnStore={
+    ...(function createLessonNotes(index, storage, key, notify) {
+  const object = x => x && typeof x === "object" && !Array.isArray(x);
+  const valid = r => object(r) && (!("notes" in r) || (Array.isArray(r.notes) && r.notes.every(t => typeof t === "string")));
+  function combine(current, next) {
+    if (!current || JSON.stringify(current) === JSON.stringify(next)) return next;
+    const notes = [...(current.notes || [])];
+    for (const text of next.notes || []) if (!notes.includes(text)) notes.push(text);
+    return { ...next, ...current, starred: !!(current.starred || next.starred), notes };
+  }
+  function convert(id, lesson) {
+    const targets = index[id];
+    if (!targets || lesson.$edition === 2) return lesson;
+    const result = { $edition: 2 };
+    for (const [i, record] of Object.entries(lesson)) {
+      const dest = targets[i];
+      if (!Number.isInteger(dest) || targets.indexOf(dest) !== targets.lastIndexOf(dest)) {
+        (result.$legacy ||= Object.create(null))[i] = record;
+      }
+      if (Number.isInteger(dest)) result[dest] = combine(result[dest], record);
+    }
+    return result;
+  }
+  function read() {
+    const map = JSON.parse(storage().getItem(key) ?? "{}");
+    if (!object(map)) throw new Error("Invalid notes");
+    let changed = false;
+    for (const id of Object.keys(index)) {
+      if (!map[id] || !object(map[id]) || map[id].$edition != null) continue;
+      map[id] = convert(id, map[id]);
+      changed = true;
+    }
+    if (changed) {
+      try { storage().setItem(key, JSON.stringify(map)); }
+      catch { notify("旧批注已在本页还原，未能写入本地存储，请先导出备份"); }
+    }
+    return map;
+  }
+  function importNotes(data) {
+    try {
+      if (!object(data)) throw new Error("Invalid backup");
+      const map = read();
+      let changed = 0, skipped = 0;
+      for (const [id, raw] of Object.entries(data)) {
+        const validGroup = g => object(g) && Object.entries(g).every(([i, r]) => /^\d+$/.test(i) && valid(r));
+        if (!/^[\w.-]+\/[\w.-]+\/[\w.-]+$/.test(id) || !object(raw) ||
+            !Object.entries(raw).every(([i,r]) => i === "$edition" ? r === 2 :
+              i === "$legacy" ? validGroup(r) : /^\d+$/.test(i) && valid(r))) { skipped++; continue; }
+        const incoming = convert(id, raw);
+        const local = map[id] ||= {};
+        const before = JSON.stringify(local);
+        for (const [i, r] of Object.entries(incoming)) {
+          if (i === "$edition") local[i] = r;
+          else if (i === "$legacy") {
+            const archive = local.$legacy ||= {};
+            for (const [j, note] of Object.entries(r)) archive[j] = combine(archive[j], note);
+          } else local[i] = combine(local[i], r);
+        }
+        if (JSON.stringify(local) !== before) changed++;
+        else skipped++;
+      }
+      if (changed) storage().setItem(key, JSON.stringify(map));
+      return { ok: true, changed, skipped };
+    } catch (error) { return { ok: false, error }; }
+  }
+  return {
+    getNotesMap() { try { return read(); } catch { return {}; } },
+    importNotes,
+    saveLessonNotes(id, lesson) {
+      try {
+        const map = read();
+        map[id] = index[id] ? { ...lesson, $edition: 2 } : lesson;
+        storage().setItem(key, JSON.stringify(map));
+        return true;
+      } catch { notify("批注未保存，请检查本地存储"); return false; }
+    },
+  };
+})({"math105/ch2/2.1":[0,0,3,1,2,null,3,5,6,7,8,9,null,12,13,14],"math105/ch2/2.2":[0,0,1,4,2,5,7,8,9,10,11,null,14,15,16],"math105/ch2/2.3":[0,0,1,2,4,3,null,3,6,7,8,9,10,11,null,14,15,16],"math105/ch2/2.4":[0,1,0,2,null,3,5,null,null,8,9,10,11,12,null,15,16,17],"math105/ch2/2.5":[0,0,1,3,4,5,null,2,7,8,9,10,11,12,null,15,16,17],"math105/ch4/4.9":[0,0,1,3,4,null,5,6,7,8,9,10,11,12,null,15,16,17],"math105/ch5/5.1":[0,0,1,2,null,1,5,6,7,8,9,10,null,13,14,15],"math105/ch5/5.2":[0,0,1,2,null,null,4,5,6,7,8,9,null,12,13,14],"math105/ch5/5.3":[0,0,1,2,null,null,4,5,6,7,8,9,null,12,13,14],"math105/ch5/5.4":[0,0,1,0,3,null,null,5,6,7,8,9,10,11,null,14,15,16],"math105/ch5/5.5":[0,0,3,1,null,2,4,5,6,7,8,9,10,null,13,14,15],"math105/ch7/7.1":[0,0,1,1,2,3,4,6,7,9,10,11,12,13,14,15,16,null,18,19,20],"math105/ch7/7.2":[0,0,1,2,7,8,9,10,11,12,13,5,14,15,6,16,17,18,19,null,21,22,23,24],"math105/ch7/7.3":[0,0,1,2,4,5,2,6,7,8,9,10,11,12,null,14,15],"math105/ch7/7.4":[0,0,2,1,5,6,7,8,9,10,11,12,13,null,15,16,17],"math105/ch7/7.5":[0,0,2,3,4,5,6,7,8,9,10,11,null,13,14],"math105/ch7/7.8":[0,0,1,2,4,6,7,8,9,10,11,12,13,null,16,17],"math105/ch9/9.1":[0,0,1,2,3,4,6,null,5,7,8,9,10,11,12,null,14,15,16],"math105/ch9/9.2":[0,0,1,2,2,4,3,null,7,8,9,10,11,12,13,null,15,16,17],"math105/ch9/9.3":[0,0,1,2,null,3,4,5,6,7,8,9,10,11,12,13,14,null,16,17,18,19],"math105/ch9/9.4":[0,0,1,0,3,4,7,8,9,10,null,12,5,null,13,14],"math105/ch9/9.5":[0,0,2,1,3,3,null,5,6,7,8,9,null,11,12,13]},()=>localStorage,KEYS.notes,msg=>window.__labToast?.(msg)),
     KEYS:KEYS,
     DEFAULTS:DEFAULTS,
     getStyle:function(){
@@ -5003,45 +5084,184 @@ window.__learnIcon=window.__labIcon=(function(){
       var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
       return result.ok?next:result;
     },
-    getOverlayMap:function(){return readOverlayMap();},
-    getCourseOverlay:function(courseId){
-      return (safeId(courseId) && readOverlayMap()[courseId]) || emptyOverlay();
-    },
-    saveCourseOverlay:function(courseId,patch){
-      try{
-        if(!safeId(courseId) || !onlyFields(patch,["positions","notes","layoutMode","updatedAt"]) ||
-           (Object.hasOwn(patch,"positions") && !onlyFields(patch.positions,["week","tree"])))
-          throw new TypeError("Invalid overlay patch");
-        var map=readOverlayMap(true), prev=map[courseId] || emptyOverlay();
-        // 每种布局和便签都是独立快照，传入空对象可清空该项，省略则保留。
-        var next={
-          positions:Object.assign({},prev.positions,patch.positions),
-          notes:Object.hasOwn(patch,"notes")?patch.notes:prev.notes,
-          layoutMode:Object.hasOwn(patch,"layoutMode")?patch.layoutMode:prev.layoutMode,
-          updatedAt:Math.max(Date.now(),prev.updatedAt+1)
-        };
-        if(!validOverlay(courseId,next)) throw new TypeError("Invalid course overlay");
-        map[courseId]=next;
-        return writeOverlays(map,[courseId]);
-      }catch(error){return {ok:false,error:error};}
-    },
-    importOverlays:function(incoming){
-      try{
-        if(!plainObject(incoming)) throw new TypeError("Invalid overlay backup");
-        var map=readOverlayMap(true), changed=[], skipped=0;
-        for(var id of Object.keys(incoming)){
-          var rec=incoming[id];
-          if(!validOverlay(id,rec) || (map[id] && rec.updatedAt<=map[id].updatedAt)){
-            skipped++;
-            continue;
-          }
-          map[id]=rec;
-          changed.push(id);
+    ...(function createOverlayStore(win, storage, key, write, plain, only, safeId) {
+  const modes = ["week", "tree"];
+  const pendingOps = new Map();
+  const author = Math.random().toString(36).slice(2);
+  let sequence = 0;
+  const empty = () => ({ positions: { week: {}, tree: {} }, notes: {}, layoutMode: "week", updatedAt: 0, clocks: { layoutMode: [0, ""] } });
+  const validTime = t => Number.isSafeInteger(t) && t >= 0 && t < 4102444800000;
+  const validOffset = v => Number.isFinite(v) && Math.abs(v) <= 12000;
+  const newer = (a, b) => !b || a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+  const group = (rec, type) => type === "notes" ? rec.notes : rec.positions[type];
+  const fail = () => { throw new TypeError("Invalid overlay"); };
+  function address(course, id) {
+    const parts = id.split("/");
+    return (parts.length === 1 || (parts.length === 3 && parts[0] === course)) && parts.every(safeId);
+  }
+  function decode(course, raw, local) {
+    if (!safeId(course) || !only(raw, ["positions", "notes", "layoutMode", "updatedAt", "clocks"]) ||
+        !modes.includes(raw.layoutMode) || !only(raw.positions, modes) ||
+        (raw.clocks !== undefined && !plain(raw.clocks))) fail();
+    // A corrupt local clock must not block the next edit or a normal backup.
+    // Imported clocks are always checked strictly, including tombstones.
+    const clockTime = t => validTime(t) && t < Date.now() + 315360000000 ? t : local ? 0 : fail();
+    const ts = clockTime(raw.updatedAt);
+    const rec = { ...raw, updatedAt: ts, clocks: { ...raw.clocks } };
+    for (const [field, stamp] of Object.entries(rec.clocks)) {
+      const [type, id, ...extra] = field.split(":");
+      if (field !== "layoutMode" && (extra.length || !id || !["notes", ...modes].includes(type) ||
+          !(id === "*" && modes.includes(type)) && !address(course, id))) fail();
+      if (!Array.isArray(stamp) || stamp.length !== 2 || typeof stamp[1] !== "string" || stamp[1].length > 96) fail();
+      const time = clockTime(stamp[0]);
+      if (!local && time > ts) fail();
+      rec.clocks[field] = [time, stamp[1]];
+      rec.updatedAt = Math.max(rec.updatedAt, time);
+    }
+    rec.clocks.layoutMode ||= [ts, ""];
+    for (const type of ["notes", ...modes]) {
+      const values = group(rec, type);
+      if (!plain(values)) fail();
+      for (const [id, value] of Object.entries(values)) {
+        if (!address(course, id)) fail();
+        if (type === "notes") {
+          if (typeof value !== "string" || value.length > 480 || Array.from(value).length > 240) fail();
+        } else if (!only(value, ["dx", "dy"]) || !validOffset(value.dx) || !validOffset(value.dy)) fail();
+        rec.clocks[type + ":" + id] ||= [ts, ""];
+      }
+    }
+    return rec;
+  }
+  function read(strict = false) {
+    const map = Object.create(null);
+    try {
+      const data = JSON.parse(storage().getItem(key) ?? "{}");
+      if (!plain(data)) fail();
+      for (const [course, raw] of Object.entries(data)) {
+        try { map[course] = decode(course, raw, true); }
+        catch (error) { if (strict) throw error; }
+      }
+    } catch (error) { if (strict) throw error; }
+    return map;
+  }
+  function valueOf(rec, field) {
+    if (field === "layoutMode") return rec.layoutMode;
+    const [type, id] = field.split(":");
+    return group(rec, type)[id];
+  }
+  function apply(rec, field, stamp, value) {
+    if (!newer(stamp, rec.clocks[field])) return false;
+    if (field === "layoutMode") rec.layoutMode = value;
+    else {
+      const [type, id] = field.split(":");
+      const values = group(rec, type);
+      if (id === "*") {
+        for (const node of Object.keys(values)) {
+          if (!newer(rec.clocks[type + ":" + node], stamp)) delete values[node];
         }
-        var result=changed.length?writeOverlays(map,changed):{ok:true};
-        return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped};
-      }catch(error){return {ok:false,error:error,changed:0,skipped:0};}
-    },
+      } else {
+        if (!newer(stamp, rec.clocks[type + ":*"])) return false;
+        if (value == null) delete values[id];
+        else values[id] = value;
+      }
+    }
+    rec.clocks[field] = stamp;
+    rec.updatedAt = Math.max(rec.updatedAt, stamp[0]);
+    return true;
+  }
+  function commit(map, changes) {
+    const courses = [...new Set(changes.map(op => op.course))];
+    const result = write(map, courses);
+    if (result.ok) for (const op of changes) pendingOps.set(op.course + "|" + op.field, op);
+    return result;
+  }
+  function saveCourseOverlay(course, patch) {
+    try {
+      if (!safeId(course) || !only(patch, ["notes", "positions", "layoutMode"]) ||
+          ("notes" in patch && !plain(patch.notes)) ||
+          ("positions" in patch && !only(patch.positions, modes))) fail();
+      const map = read(true);
+      const rec = map[course] ||= empty();
+      const changes = [];
+      function edit(field, value) {
+        const stamp = [Math.max(Date.now(), rec.updatedAt + 1), author + "-" + (++sequence)];
+        if (!validTime(stamp[0])) fail();
+        apply(rec, field, stamp, value);
+        changes.push({ course, field, stamp, value });
+      }
+      if ("layoutMode" in patch) edit("layoutMode", patch.layoutMode);
+      for (const type of ["notes", ...modes]) {
+        const edits = type === "notes" ? patch.notes : patch.positions?.[type];
+        if (edits === undefined) continue;
+        if (!plain(edits)) fail();
+        if (!Object.keys(edits).length) {
+          if (type === "notes") for (const id of Object.keys(rec.notes)) edit("notes:" + id, null);
+          else edit(type + ":*");
+        }
+        for (const [id, value] of Object.entries(edits)) {
+          if (!address(course, id)) fail();
+          edit(type + ":" + id, value);
+        }
+      }
+      decode(course, rec, false);
+      const result = commit(map, changes);
+      return { ...result, overlay: rec };
+    } catch (error) { return { ok: false, error }; }
+  }
+  function importOverlays(incoming) {
+    try {
+      if (!plain(incoming)) fail();
+      const map = read(true), changes = [];
+      let changed = 0, skipped = 0;
+      for (const [course, raw] of Object.entries(incoming)) {
+        let source;
+        try { source = decode(course, raw, false); }
+        catch { skipped++; continue; }
+        const before = changes.length;
+        const dest = map[course];
+        for (const [field, stamp] of Object.entries(source.clocks)) {
+          const value = valueOf(source, field);
+          if (!dest || apply(dest, field, stamp, value)) changes.push({ course, field, stamp, value });
+        }
+        if (!dest) map[course] = source;
+        if (changes.length > before) changed++;
+        else skipped++;
+      }
+      const result = changed ? commit(map, changes) : { ok: true };
+      return { ...result, changed: result.ok ? changed : 0, skipped };
+    } catch (error) { return { ok: false, error, changed: 0, skipped: 0 }; }
+  }
+
+  // A storage event can describe an already superseded snapshot. Join it
+  // with the current disk state and our unacknowledged deltas, never replace
+  // a newer field. Only a strict advance writes back, so echoes terminate.
+  function reconcile(event) {
+    if (event.storageArea && event.storageArea !== storage()) return;
+    if (event.key !== key && event.key != null) return;
+    if (event.newValue == null) { pendingOps.clear(); return; }
+    try {
+      if (storage().getItem(key) == null) return;
+      const map = read(true), changed = new Set();
+      function join({ course, field, stamp, value }) {
+        const rec = map[course] ||= empty();
+        if (apply(rec, field, stamp, value)) changed.add(course);
+      }
+      for (const [course, raw] of Object.entries(JSON.parse(event.newValue))) {
+        const rec = decode(course, raw, true);
+        for (const [field, stamp] of Object.entries(rec.clocks)) join({ course, field, stamp, value: valueOf(rec, field) });
+      }
+      for (const op of pendingOps.values()) join(op);
+      if (changed.size && !write(map, [...changed]).ok) throw new Error("Overlay repair failed");
+      pendingOps.clear();
+    } catch { win.__labToast?.("画布更新未能合并，请检查存储并备份当前便签"); }
+  }
+  win.addEventListener?.("storage", reconcile);
+  return {
+    getOverlayMap: () => read(),
+    getCourseOverlay: id => safeId(id) && read()[id] || empty(),
+    saveCourseOverlay, importOverlays,
+  };
+})(window,()=>localStorage,KEYS.overlay,writeOverlays,plainObject,onlyFields,safeId),
     getNodeMap:function(){return readNodeMap();},
     getNode:function(key){return nodeIdentity(key)?readNodeMap()[key]||null:null;},
     upsertNode:function(key,patch){

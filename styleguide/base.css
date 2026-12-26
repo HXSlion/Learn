@@ -150,3 +150,44 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   main{padding-top:16px}
   h1{font-size:clamp(28px,8vw,40px)}
 }
+
+
+/* 课程画布和节内星图共用同一套天文仪轨。 */
+.sm-sky,.sm-reticle{display:none;pointer-events:none}
+@media screen{
+  body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
+    display:block;overflow:hidden;color:var(--astro-gold);
+  }
+  .sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
+  .sm-sky > *{
+    position:absolute;left:calc(var(--tile-w) / -2);top:calc(var(--tile-h) / -2);
+    width:calc(100% + var(--tile-w));height:calc(100% + var(--tile-h));
+    transform-origin:calc(var(--tile-w) / 2) calc(var(--tile-h) / 2);
+  }
+  .sm-nebula{
+    background:
+      radial-gradient(ellipse 32% 42% at 61% 62%,#475eb44d,transparent),
+      radial-gradient(ellipse 26% 34% at 27% 26%,#d4944d20,transparent);
+    background-size:var(--tile-w) var(--tile-h);
+  }
+  .sm-twinkle{opacity:.72}
+  @keyframes astro-twinkle{0%,100%{opacity:.42}50%{opacity:.94}}
+  @keyframes astro-orbit{to{transform:rotate(1turn)}}
+  @keyframes astro-current{to{stroke-dashoffset:-104}}
+  @keyframes astro-lock{from{opacity:0}}
+  html[data-motion="off"] .sm-sky > *{transform:none!important}
+  @media (prefers-reduced-motion:reduce){
+    .sm-sky > *{transform:none!important}
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
+    display:block;position:absolute;left:-18%;top:-33%;width:136%;height:166%;max-width:none;
+    color:var(--astro-gold);fill:none;stroke:currentColor;animation:astro-lock 180ms var(--ease-out);
+    /* 挖去卡片本体，缩放、拖动与切布局时刻度均不穿过文字。 */
+    clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,12% 18%,12% 82%,88% 82%,88% 18%,12% 18%);
+  }
+  .sm-reticle g{transform-origin:center;animation:astro-orbit 72s linear infinite}
+  .sm-reticle .sm-vernier{animation:astro-orbit 48s linear infinite reverse}
+  @media (prefers-reduced-motion:no-preference){
+    html:not([data-motion="off"]) .sm-twinkle{animation:astro-twinkle var(--period) ease-in-out infinite}
+  }
+}

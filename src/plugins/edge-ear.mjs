@@ -419,13 +419,8 @@ export const EDGE_EAR_JS = `
   var COPY=window.__LEARN_COPY||[];
   var META=window.__LEARN_META||{};
   var LESSON_ID=META.lessonId||location.pathname;
-  var NKEY="learn.notes.v1";
-
-  function loadAllNotes(){
-    try{return JSON.parse(localStorage.getItem(NKEY)||"{}")||{};}catch(e){return {};}
-  }
   function saveAllNotes(all){
-    try{localStorage.setItem(NKEY,JSON.stringify(all));return true;}catch(e){return false;}
+    return window.LearnStore.saveLessonNotes(LESSON_ID,all[LESSON_ID]);
   }
 
   function composeCopy(idx){
@@ -487,9 +482,21 @@ export const EDGE_EAR_JS = `
     else fallbackCopyBox(text);
   }
 
-  var allStore=loadAllNotes();
+  var allStore=window.LearnStore.getNotesMap();
   if(!allStore[LESSON_ID]) allStore[LESSON_ID]={};
   var lessonStore=allStore[LESSON_ID];
+  if(lessonStore.$legacy){
+    var archive=document.createElement("details");
+    var heading=document.createElement("summary");
+    heading.textContent="旧版批注（已合并或拆分的内容）";
+    archive.append(heading);
+    Object.entries(lessonStore.$legacy).forEach(function(pair){
+      var row=document.createElement("p"),rec=pair[1];
+      row.textContent="原第 "+(Number(pair[0])+1)+" 块"+(rec.starred?" ★ ":" ")+(rec.notes||[]).join(" · ");
+      archive.append(row);
+    });
+    document.getElementById("lesson-blocks")?.after(archive);
+  }
 
   var activePopover=null;
   function closeActivePopover(){

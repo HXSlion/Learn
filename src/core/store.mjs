@@ -5,6 +5,8 @@
    - 运行时 window.LearnStore：统一读写偏好，100% 兼容旧版 learn.copyCfg / learn-theme
    ============================================================ */
 
+import { createOverlayStore } from "./overlay-store.mjs";
+import { MATH105_NOTE_INDEX, createLessonNotes } from "./math105-legacy-notes.mjs";
 import { BIOL110_LEGACY_MEMORY } from "./biol110-legacy-memory.mjs";
 
 export const EYE_PALETTES = [
@@ -111,6 +113,7 @@ export const STORE_RUNTIME_JS = `
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    notes:"learn.notes.v1",
     nodes:"learn.nodes.v1",
     overlay:"learn.overlay.v1",
     examDates:"learn.examDates.v1"
@@ -162,46 +165,8 @@ export const STORE_RUNTIME_JS = `
     return {key:key,courseId:parts[0],nodeId:parts[1]};
   }
   function validTime(t){return Number.isSafeInteger(t) && t>=0;}
-  function emptyOverlay(){
-    return {positions:{week:{},tree:{}},notes:{},layoutMode:"week",updatedAt:0};
-  }
   function onlyFields(obj,fields){
     return plainObject(obj) && Object.keys(obj).every(function(key){return fields.includes(key);});
-  }
-  // 兼容稳定 nodeId 和完整的 course/chapter/section 地址，不接受其他课程的地址。
-  function overlayEntries(courseId,entries,valid){
-    return plainObject(entries) && Object.keys(entries).every(function(key){
-      var parts=key.split("/");
-      return (parts.length===1 || (parts.length===3 && parts[0]===courseId)) &&
-        parts.every(safeId) && valid(entries[key]);
-    });
-  }
-  function validOverlay(courseId,rec){
-    return safeId(courseId) && onlyFields(rec,["positions","notes","layoutMode","updatedAt"]) &&
-      validTime(rec.updatedAt) && ["week","tree"].includes(rec.layoutMode) &&
-      onlyFields(rec.positions,["week","tree"]) && ["week","tree"].every(function(mode){
-        return overlayEntries(courseId,rec.positions[mode],function(p){
-          return onlyFields(p,["dx","dy"]) && Number.isFinite(p.dx) && Number.isFinite(p.dy);
-        });
-      }) && overlayEntries(courseId,rec.notes,function(note){
-        return typeof note==="string" && note.length<=480 && Array.from(note).length<=240;
-      });
-  }
-  function readOverlayMap(forUpdate){
-    var map=Object.create(null);
-    try{
-      var raw=localStorage.getItem(KEYS.overlay);
-      if(raw==null) return map;
-      var data=JSON.parse(raw);
-      if(!plainObject(data)) throw new TypeError("Invalid overlay map");
-      for(var id of Object.keys(data)){
-        if(validOverlay(id,data[id])) map[id]=data[id];
-        else if(forUpdate) throw new TypeError("Invalid course overlay");
-      }
-    }catch(error){
-      if(forUpdate) throw error;
-    }
-    return map;
   }
   function writeOverlays(map,courseIds){
     return saveAndNotify(KEYS.overlay,map,"learn:overlay",{courseIds:courseIds});
@@ -385,6 +350,7 @@ export const STORE_RUNTIME_JS = `
     return {reps:reps,ease:Number(ease.toFixed(2)),intervalDays:intervalDays,dueAt:grade==="again"?now:(now+intervalDays*DAY_MS)};
   }
   window.LearnStore={
+    ...(${createLessonNotes.toString()})(${JSON.stringify(MATH105_NOTE_INDEX)},()=>localStorage,KEYS.notes,msg=>window.__labToast?.(msg)),
     KEYS:KEYS,
     DEFAULTS:DEFAULTS,
     getStyle:function(){
@@ -413,45 +379,7 @@ export const STORE_RUNTIME_JS = `
       var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
       return result.ok?next:result;
     },
-    getOverlayMap:function(){return readOverlayMap();},
-    getCourseOverlay:function(courseId){
-      return (safeId(courseId) && readOverlayMap()[courseId]) || emptyOverlay();
-    },
-    saveCourseOverlay:function(courseId,patch){
-      try{
-        if(!safeId(courseId) || !onlyFields(patch,["positions","notes","layoutMode","updatedAt"]) ||
-           (Object.hasOwn(patch,"positions") && !onlyFields(patch.positions,["week","tree"])))
-          throw new TypeError("Invalid overlay patch");
-        var map=readOverlayMap(true), prev=map[courseId] || emptyOverlay();
-        // 每种布局和便签都是独立快照，传入空对象可清空该项，省略则保留。
-        var next={
-          positions:Object.assign({},prev.positions,patch.positions),
-          notes:Object.hasOwn(patch,"notes")?patch.notes:prev.notes,
-          layoutMode:Object.hasOwn(patch,"layoutMode")?patch.layoutMode:prev.layoutMode,
-          updatedAt:Math.max(Date.now(),prev.updatedAt+1)
-        };
-        if(!validOverlay(courseId,next)) throw new TypeError("Invalid course overlay");
-        map[courseId]=next;
-        return writeOverlays(map,[courseId]);
-      }catch(error){return {ok:false,error:error};}
-    },
-    importOverlays:function(incoming){
-      try{
-        if(!plainObject(incoming)) throw new TypeError("Invalid overlay backup");
-        var map=readOverlayMap(true), changed=[], skipped=0;
-        for(var id of Object.keys(incoming)){
-          var rec=incoming[id];
-          if(!validOverlay(id,rec) || (map[id] && rec.updatedAt<=map[id].updatedAt)){
-            skipped++;
-            continue;
-          }
-          map[id]=rec;
-          changed.push(id);
-        }
-        var result=changed.length?writeOverlays(map,changed):{ok:true};
-        return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped};
-      }catch(error){return {ok:false,error:error,changed:0,skipped:0};}
-    },
+    ...(${createOverlayStore.toString()})(window,()=>localStorage,KEYS.overlay,writeOverlays,plainObject,onlyFields,safeId),
     getNodeMap:function(){return readNodeMap();},
     getNode:function(key){return nodeIdentity(key)?readNodeMap()[key]||null:null;},
     upsertNode:function(key,patch){
