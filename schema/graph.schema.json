@@ -1,0 +1,137 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Learn · 课程知识图谱 v1",
+  "description": "作者只声明语义与内容映射。坐标、端口、SVG 和复盘键由运行时生成。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "courseId", "title", "updatedAt", "groups", "nodes", "edges", "exams"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "courseId": { "$ref": "#/definitions/id" },
+    "title": { "$ref": "#/definitions/text" },
+    "updatedAt": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "groups": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/group" } },
+    "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/node" } },
+    "edges": { "type": "array", "items": { "$ref": "#/definitions/edge" } },
+    "exams": { "type": "array", "items": { "$ref": "#/definitions/exam" } },
+    "userOverlay": { "$ref": "#/definitions/userOverlay" }
+  },
+  "definitions": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$" },
+    "address": {
+      "description": "跨课程地址 courseId/chapterId/secId，末段也可为自定义节点的局部 ID。",
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*/[a-zA-Z0-9][a-zA-Z0-9._-]*/[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+    },
+    "index": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+    "strings": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/text" } },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "chapterId", "title", "order"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "chapterId": { "$ref": "#/definitions/id" },
+        "title": { "$ref": "#/definitions/text" },
+        "subtitle": { "type": "string" },
+        "order": { "$ref": "#/definitions/index" },
+        "tone": { "$ref": "#/definitions/id" }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "nodeId", "chapterId", "groupId", "kind", "shortTitle"],
+      "if": { "properties": { "kind": { "enum": ["lesson", "lab"] } } },
+      "then": { "required": ["secId", "blocks"], "properties": { "blocks": { "minItems": 1 } } },
+      "properties": {
+        "id": { "$ref": "#/definitions/address" },
+        "nodeId": {
+          "description": "learn.nodes.v1 课内唯一永久键。发布后改标题或调序时保留。",
+          "type": "string", "pattern": "^[a-z0-9-]+$"
+        },
+        "secId": { "$ref": "#/definitions/id" },
+        "chapterId": { "$ref": "#/definitions/id" },
+        "groupId": { "$ref": "#/definitions/id" },
+        "kind": { "enum": ["lesson", "lab", "milestone", "custom"] },
+        "shortTitle": { "type": "string", "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$", "maxLength": 24 },
+        "subtitle": { "type": "string" },
+        "summary": { "type": "string" },
+        "examScope": { "$ref": "#/definitions/strings" },
+        "tags": { "$ref": "#/definitions/strings" },
+        "lane": { "$ref": "#/definitions/index" },
+        "rank": { "$ref": "#/definitions/index" },
+        "blocks": { "type": "array", "items": { "$ref": "#/definitions/block" } },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "examRefs": { "$ref": "#/definitions/strings" },
+            "requiredDrill": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "blockIndices", "kind"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "title": { "$ref": "#/definitions/text" },
+        "kind": { "$ref": "#/definitions/id" },
+        "blockIndices": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/index" } },
+        "shared": { "description": "允许本组与其他组共享原块。", "type": "boolean" },
+        "fingerprints": {
+          "description": "可省略或留空。非空时与索引逐一对应，SHA-256 标题指纹前十位。",
+          "type": "array", "items": { "type": "string", "pattern": "^[0-9a-f]{10}$" }
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "to", "type", "label", "reason"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "from": { "$ref": "#/definitions/address" },
+        "to": { "$ref": "#/definitions/address" },
+        "type": { "$ref": "#/definitions/id" },
+        "label": { "$ref": "#/definitions/text" },
+        "reason": { "$ref": "#/definitions/text" },
+        "weight": { "description": "路径高亮权重，省略时按 1。", "type": "number", "minimum": 0 },
+        "externalRef": { "$ref": "#/definitions/address" }
+      }
+    },
+    "exam": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "afterGroup", "href", "scope"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "title": { "$ref": "#/definitions/text" },
+        "afterGroup": { "$ref": "#/definitions/id" },
+        "href": { "type": "string", "pattern": "^exam-[A-Za-z0-9._-]+\\.html$" },
+        "scope": { "$ref": "#/definitions/id" }
+      }
+    },
+    "userOverlay": {
+      "description": "运行时按用户叠加，通常独立存储，作者不填写。",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "positions": {
+          "type": "object", "propertyNames": { "$ref": "#/definitions/address" },
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false, "required": ["dx", "dy"],
+            "properties": { "dx": { "type": "number" }, "dy": { "type": "number" } }
+          }
+        },
+        "customNodes": { "type": "array", "items": { "$ref": "#/definitions/node" } },
+        "customEdges": { "type": "array", "items": { "$ref": "#/definitions/edge" } },
+        "notes": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    }
+  }
+}
