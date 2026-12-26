@@ -10,6 +10,7 @@ export const SKILL_MAP_CSS = `
   --sm-edge:1.5px solid var(--sm-hair);
   --sm-shadow:0 6px 18px color-mix(in srgb,var(--ink) 8%,transparent);
   --sm-action:var(--night-pill-bg,var(--accent));
+  --sm-star:var(--astro-gold,var(--accent));
   --sm-radius:16px;--sm-pill:999px;
   --sm-ease:var(--ease-apple,cubic-bezier(.22,1,.36,1));
   position:relative;isolation:isolate;display:flex;flex-direction:column;
@@ -97,7 +98,7 @@ export const SKILL_MAP_CSS = `
 .sm-wire.sm-lit,.sm-wire.sm-hot{stroke:var(--accent);opacity:1}
 .sm-wire.sm-hot{stroke-width:3}
 .sm-flow{opacity:0;stroke:var(--accent);stroke-width:5;stroke-dasharray:3 29}
-.sm-lit .sm-flow,.sm-hot .sm-flow{opacity:.3;animation:sm-current 2.5s linear infinite}
+.sm-lit:not([data-spotlight]) .sm-flow,.sm-hot .sm-flow{opacity:.3;animation:sm-current 2.5s linear infinite}
 .sm-hot .sm-flow{opacity:.72;animation-duration:1.3s}
 @keyframes sm-current{to{stroke-dashoffset:-64}}
 .sm-label{
@@ -105,30 +106,42 @@ export const SKILL_MAP_CSS = `
   color:var(--ink2);background:var(--lab-surface);font-size:.7em;font-weight:700;box-shadow:0 0 0 1px var(--sm-hair);
 }
 .sm-label.sm-hot{opacity:1;color:var(--accent);background:var(--accent-soft)}
+.sm-exam-line{position:absolute;pointer-events:none;border-left:.12em dashed var(--accent);opacity:.42}
 .sm-map .sm-exam{
-  position:absolute;display:flex;justify-content:center;text-decoration:none;align-items:flex-start;
-  color:var(--accent);font-weight:800;
+  position:absolute;transform:translateX(-50%) scale(var(--sm-cap,1));transform-origin:top center;
+  display:flex;align-items:center;width:max-content;max-width:11em;height:2.72em;padding:0 .5em;
+  color:var(--accent);font-weight:800;font-size:.75em;text-decoration:none;white-space:nowrap;
+  border-radius:var(--sm-pill);background:var(--lab-surface);border:1px solid currentColor;box-shadow:var(--sm-shadow);
 }
-.sm-exam::before{content:"";position:absolute;height:100%;border-left:.12em dashed currentColor;opacity:.42}
-.sm-exam span{position:relative;padding:.72em .45em;border-radius:var(--sm-pill);writing-mode:vertical-rl;
-  background:var(--lab-surface);border:1px solid currentColor;box-shadow:var(--sm-shadow);letter-spacing:.18em}
+.sm-exam:is(:hover,:focus-visible){background:var(--accent-soft)}
+.sm-exam.sm-short{font-size:1em;max-width:8em;height:2.04em;padding-inline:.7em}
 .sm-map .sm-node{
   --tone:var(--accent);left:0;top:0;display:flex;flex-direction:column;justify-content:center;gap:.38em;
   padding:0 1.05em;background:var(--lab-surface);border:var(--sm-edge);border-radius:.8em;box-shadow:var(--sm-shadow);
 }
 .sm-node::before{content:"";position:absolute;left:0;top:14%;height:72%;width:.1875em;border-radius:.2em;background:var(--tone)}
 .sm-map.sm-switching .sm-node{transition:transform 320ms var(--sm-ease),opacity 185ms var(--sm-ease)}
-.sm-switching :is(.sm-wires,.sm-group,.sm-branch,.sm-bridge){animation:sm-appear 320ms var(--sm-ease)}
+.sm-switching :is(.sm-wires,.sm-group,.sm-branch){animation:sm-appear 320ms var(--sm-ease)}
 @keyframes sm-appear{0%,35%{opacity:0}}
 .sm-map.sm-editing .sm-node{cursor:grab}
 .sm-map .sm-node.sm-dragging{cursor:grabbing;z-index:4;transition:none}
-.sm-map .sm-bridge{position:absolute;z-index:2;display:flex;align-items:center;gap:.4em;font-size:.73em;padding:.38em .75em;
-  background:var(--lab-surface);color:var(--accent);border:1px solid currentColor;border-radius:var(--sm-pill);
-  text-decoration:none;box-shadow:0 0 1em color-mix(in srgb,currentColor 20%,transparent)}
-.sm-reason{position:absolute;top:110%;left:0;min-width:15em;padding:.65em;background:var(--lab-surface);
-  box-shadow:var(--sm-shadow);border-radius:.5em;color:var(--ink);visibility:hidden}
-.sm-bridge:is(:hover,:focus-visible){z-index:5}
-.sm-bridge:is(:hover,:focus-visible) .sm-reason{visibility:visible}
+.sm-bridge-badge{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+  font:800 .98em/1.3 var(--round);letter-spacing:.04em;
+  padding:.1em .37em;border-radius:.55em;color:var(--sm-star);border:1px solid color-mix(in srgb,currentColor 54%,transparent);
+  background:color-mix(in srgb,currentColor 9%,transparent);box-shadow:0 0 .6em color-mix(in srgb,currentColor 18%,transparent);
+  transform:scale(var(--sm-cap,1));transform-origin:right center;
+}
+.sm-meta:has(.sm-bridge-badge){gap:.33em}
+.sm-meta:has(.sm-bridge-badge) .sm-blocks{gap:.12em}
+.sm-meta:has(.sm-bridge-badge) .sm-blocks i{width:.45em}
+.sm-bridges{margin:10px 0;padding:10px 0;border-block:1px solid var(--sm-hair)}
+.sm-bridges h3{margin:0 0 5px;font:800 13px var(--sans);color:var(--sm-star)}
+.sm-bridges .sm-bridge{display:flex;align-items:center;justify-content:space-between;gap:6px;
+  color:var(--accent);font-weight:750;text-decoration:none;overflow-wrap:anywhere;padding:5px 0}
+.sm-bridge:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
+.sm-bridges .sm-reason{margin:0}
+.sm-reason + .sm-bridge{margin-top:8px}
 .sm-node[data-state="unvisited"]{--tone:var(--ink2);background:var(--sm-paper)}
 .sm-node[data-state="unvisited"]::before{background:var(--field,var(--tone))}
 .sm-node[data-state="unvisited"] .sm-code{color:var(--field,var(--tone))}
@@ -147,7 +160,7 @@ export const SKILL_MAP_CSS = `
 .sm-node[aria-expanded="true"],.sm-node.sm-active{
   outline:solid .16em var(--accent);outline-offset:.18em;z-index:2;
 }
-.sm-node.sm-pulse::after{
+.sm-node.sm-pulse:not([data-spotlight])::after{
   content:"";position:absolute;inset:-.2em;border:.18em solid var(--accent);border-radius:inherit;
   opacity:0;animation:sm-pulse 950ms var(--sm-ease) 2;pointer-events:none;
 }
@@ -181,13 +194,15 @@ export const SKILL_MAP_CSS = `
 .sm-map[data-lod="0"] .sm-row{font-size:1.28em}
 .sm-map[data-lod="0"] :is(.sm-sub,.sm-blocks){display:none}
 .sm-map[data-lod="0"] .sm-meta{font-size:1em}
+/* 树状图还需容纳周次以及较长的 LAB 节号。 */
+.sm-map[data-lod="0"][data-layout="tree"] .sm-meta:has(.sm-bridge-badge){font-size:.82em}
 .sm-map[data-lod="0"] .sm-wire{stroke-width:3.6}
 .sm-map[data-lod="0"] .sm-label{font-size:1.08em}
 .sm-map[data-lod="0"] .sm-branch-name{font-size:1.38em}
 .sm-map[data-lod="0"] .sm-branch{opacity:.8}
 .sm-overview .sm-node .sm-row,.sm-overview .sm-node .sm-veil,.sm-overview .sm-note-mark{visibility:hidden}
 .sm-overview .sm-node .sm-meta{position:absolute;inset:0;justify-content:center}
-.sm-overview .sm-meta > :not(.sm-code){display:none}
+.sm-overview .sm-meta > :not(.sm-code,.sm-bridge-badge){display:none}
 .sm-overview .sm-code{font-size:2em;margin:0}
 .sm-map .sm-overview .sm-head{font-size:1.72em;padding:.62em}
 .sm-overview .sm-head :is(.sm-count,.sm-ring){display:none}
@@ -203,7 +218,7 @@ export const SKILL_MAP_CSS = `
 .sm-mini [data-state="learning"],.sm-mini [data-state="mastered"]{fill:var(--accent);opacity:.72}
 .sm-mini [data-state="mastered"],.sm-mini .sm-active{opacity:1}
 .sm-mini [data-state="review"]{fill:var(--primary);opacity:1}
-.sm-mini .sm-window{fill:var(--accent);fill-opacity:.1;opacity:1;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
+.sm-mini .sm-window{fill:var(--accent);fill-opacity:.1;opacity:1;stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .sm-preview{
   position:absolute;top:12px;right:12px;width:min(344px,calc(100% - 24px));max-height:calc(100% - 24px);
   display:flex;flex-direction:column;padding:12px 16px 16px;border-radius:var(--sm-radius);border:var(--sm-edge);
@@ -261,14 +276,14 @@ html[data-style="brutalist"] .sm-map .sm-wire{stroke-width:3}
   body.xa.xa-night[data-palette="astrolabe"] .sm-dots{visibility:hidden}
   body.xa.xa-night[data-palette="astrolabe"] .sm-map{
     --sm-hair:var(--astro-grid);
-    --sm-paper:#141d36ec;
+    --sm-paper:color-mix(in srgb,var(--lab-surface) 93%,transparent);
   }
   body.xa.xa-night[data-palette="astrolabe"] .sm-group{
-    background:linear-gradient(160deg,#23385557,#151d3224);border-color:#abcff832;
+    background:linear-gradient(160deg,color-mix(in srgb,var(--lab-surface-3) 34%,transparent),transparent);border-color:var(--astro-grid);
   }
   body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state]{
-    --tone:var(--astro-cyan);--halo:#81e2e330;--relief:0 .36em .9em #03081580;
-    background:#151f38;background-image:var(--astro-glass);
+    --tone:var(--accent);--halo:color-mix(in srgb,var(--tone) 19%,transparent);--relief:0 .36em .9em #03081580;
+    background:var(--lab-surface);background-image:var(--astro-glass);
     border-color:var(--tone);
     box-shadow:inset 0 0 0 1px var(--astro-grid),var(--relief),0 0 1.2em var(--halo);
   }
@@ -288,12 +303,12 @@ html[data-style="brutalist"] .sm-map .sm-wire{stroke-width:3}
     background-repeat:no-repeat;
   }
   body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="unvisited"]{
-    --tone:#a7b8da;--halo:transparent;border-style:dashed;border-color:#6378a7;
+    --tone:var(--ink2);--halo:transparent;border-style:dashed;border-color:var(--lab-border-soft);
   }
   body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="learning"]::after{
     content:"";position:absolute;top:-1px;left:12%;width:76%;height:2px;pointer-events:none;
-    background:linear-gradient(90deg,transparent,#c8ffff 50%,transparent);
-    box-shadow:0 0 .6em var(--astro-cyan);border-radius:50%;
+    background:linear-gradient(90deg,transparent,var(--sm-star) 50%,transparent);
+    box-shadow:0 0 .6em var(--accent);border-radius:50%;
   }
   body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="mastered"]{
     --tone:var(--astro-gold);--halo:#edb45d52;
@@ -325,16 +340,12 @@ html[data-style="brutalist"] .sm-map .sm-wire{stroke-width:3}
   body.xa.xa-night[data-palette="astrolabe"] .sm-node.sm-active{
     outline-color:var(--astro-gold);outline-width:.09em;border-color:var(--astro-gold);
   }
-  body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot{stroke:var(--astro-cyan)}
-  body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot > path:first-child{
-    filter:drop-shadow(0 0 2.5px #81e2e380);
-  }
   body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot .sm-flow{
     stroke:var(--astro-gold);opacity:1;stroke-width:4;stroke-dasharray:9 9 2 32;
     animation:astro-current 2.9s linear infinite;
   }
   body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot.sm-upstream{stroke:var(--astro-gold)}
-  body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:var(--astro-cyan)}
+  body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:var(--accent)}
   @media (prefers-reduced-motion:no-preference){
     body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="learning"]::after{
       animation:astro-glint 5.8s ease-in-out infinite;
@@ -344,6 +355,21 @@ html[data-style="brutalist"] .sm-map .sm-wire{stroke-width:3}
       50%{opacity:1;transform:translateX(22%) scaleX(.52)}
     }
   }
+  /* 只让一跳邻居发光。弱显层覆盖掌握、复盘和天文台的常态装饰。 */
+  .sm-map .sm-node:is([data-spotlight="self"],[data-spotlight="direct"]){
+    opacity:1;outline:.12em solid var(--sm-star);outline-offset:.13em;
+    box-shadow:var(--sm-shadow),0 0 1em color-mix(in srgb,var(--sm-star) 36%,transparent)!important;
+  }
+  .sm-map .sm-node[data-spotlight="self"]{outline-width:.2em}
+  .sm-map .sm-wire[data-spotlight="direct"],.sm-map .sm-mini [data-spotlight="direct"]{opacity:1}
+  .sm-wire[data-spotlight="direct"] .sm-glow{display:block;stroke-width:9;opacity:.14}
+  .sm-map .sm-node[data-spotlight="chain"],.sm-map .sm-mini [data-spotlight="chain"]{opacity:.4}
+  .sm-map .sm-wire[data-spotlight="chain"]{opacity:.32}
+  .sm-map .sm-node[data-spotlight="dim"],.sm-map .sm-mini [data-spotlight="dim"]{opacity:.16}
+  .sm-map .sm-wire[data-spotlight="dim"]{opacity:.1}
+  .sm-node.sm-muted[data-spotlight]{outline:none;box-shadow:none!important}
+  .sm-node.sm-muted[data-spotlight] :is(.sm-ring,.sm-port,.sm-bridge-badge),
+  .sm-node.sm-muted[data-spotlight]::after{animation:none!important;box-shadow:none!important}
 }
 @media print{
   body.xa.xa-night[data-palette="astrolabe"] .sm-map{
@@ -428,6 +454,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     let scope = Object.hasOwn(scopes, opts.examFilter) ? opts.examFilter : "all";
     let active = opts.activeId || opts.justLitId, hovered, selected, keyboard;
     let pathIds = [], width, height, camera, lod, openTimer, miniDrag, restoring, cameraFrame;
+    let peekId, peekTimer;
     const map = el(hostEl, "sm-map", null, "section");
     map.setAttribute("aria-label", graphData.title || "技能树");
     const hud = el(map, "sm-hud", null, "div");
@@ -501,13 +528,14 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     query.setAttribute("aria-label", "搜索节点");
     button(searchRow, "sm-close", "关闭搜索", closeSearch, "close");
     const results = el(finder, "sm-results", null, "div");
-    const mini = svg(frame, "svg", { class: "sm-mini", "aria-hidden": true, preserveAspectRatio: "none" });
+    const mini = svg(frame, "svg", { class: "sm-mini", "aria-hidden": true });
+    const miniWorld = svg(mini, "g", {});
+    const viewport = svg(mini, "rect", { class: "sm-window", rx: 4 });
     const preview = el(frame, "sm-preview", null, "aside");
     preview.id = uid + "-preview";
     preview.setAttribute("role", "dialog");
     preview.setAttribute("aria-modal", "false");
     preview.setAttribute("aria-hidden", "true");
-    let viewport;
 
     function place(item, x, y, w, h) {
       item.style.left = x / width * 100 + "%";
@@ -524,7 +552,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       box.style.setProperty("--tone", "var(--" + tone + ")");
       fields.set(g.id, "var(--" + tone + ")");
       place(box, g.x, g.y, g.w, g.h);
-      svg(mini, "rect", { class: "sm-region", x: g.x, y: g.y, width: g.w, height: g.h, rx: 36 });
+      svg(miniWorld, "rect", { class: "sm-region", x: g.x, y: g.y, width: g.w, height: g.h, rx: 36 });
       el(box, "sm-watermark", weeks.get(g.id));
       const head = button(box, "sm-head", "", () => focusGroup(g.id));
       head.setAttribute("data-no-press", "");
@@ -544,7 +572,6 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       card.style.transform = `translate(${n.x / 16}em,${n.y / 16}em)`;
       dot.setAttribute("x", n.x);
       dot.setAttribute("y", n.y);
-      for (const [i, portal] of item.portals.entries()) place(portal, n.x + 4, n.y + n.h + 5 + i * 29);
     }
 
     function markNote(item, note) {
@@ -565,11 +592,13 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
           if (e.pointerType === "touch" || e.buttons || moving || map.classList.contains("sm-switching")) return;
           hovered = n.id;
           highlight();
+          peekBridge(nodes.get(n.id));
         });
         card.addEventListener("pointerleave", () => {
           if (hovered !== n.id) return;
           hovered = null;
           highlight();
+          if (peekId) scheduleHide();
         });
       }
       card.replaceChildren();
@@ -588,8 +617,8 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       if (sub) el(card, "sm-sub sm-cut", sub);
       el(card, "sm-port");
       el(card, "sm-port sm-out");
-      const dot = svg(mini, "rect", { width: n.w, height: n.h, rx: 16 });
-      const entry = { n, card, cells, progress, dot, portals: [], incoming: [], outgoing: [] };
+      const dot = svg(miniWorld, "rect", { width: n.w, height: n.h, rx: 16 });
+      const entry = { n, card, meta, cells, progress, dot, bridges: [], incoming: [], outgoing: [] };
       positionNode(entry);
       markNote(entry, note);
       nodes.set(n.id, entry);
@@ -611,6 +640,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
         "data-type": edge.type, "data-edge-id": edge.id });
       const line = svg(wire, "path", {});
       if (edge.type === "prereq") line.setAttribute("marker-end", "url(#" + uid + "-arrow)");
+      svg(wire, "path", { class: "sm-glow", display: "none" });
       svg(wire, "path", { class: "sm-flow" });
       const label = edge.label ? el(backdrop, "sm-label", edge.label) : null;
       const link = { edge, wire, label, a, b };
@@ -684,19 +714,17 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
         height = Math.max(height, y + n.h + 8);
         list.set(n.id, { n, base });
       }
+      if (peekId) closePreview(false);
       hovered = keyboard = null;
       const prior = new Map(nodes);
       for (const [id, entry] of prior) {
-        // 传送门是世界层的独立链接。复用节点时也必须先移除上一布局的入口。
-        for (const portal of entry.portals) portal.remove();
         if (!list.has(id)) entry.card.remove();
       }
       nodes.clear();
       fields.clear();
       edges.length = territories.length = 0;
       backdrop.replaceChildren();
-      mini.replaceChildren();
-      mini.setAttribute("viewBox", "0 0 " + width + " " + height);
+      miniWorld.replaceChildren();
       groups.forEach(drawGroup);
       layout.branches?.forEach(drawBranch);
       const wires = svg(backdrop, "svg", { class: "sm-wires", width: "100%", height: "100%",
@@ -716,13 +744,16 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       for (const exam of layout.exams || []) {
         if (!Number.isFinite(exam.x)) continue;
         const href = /^exam-[\w.-]+\.html$/.test(exam.href) ? exam.href : null;
+        const line = el(backdrop, "sm-exam-line");
+        line.setAttribute("aria-hidden", "true");
+        place(line, midX(exam), exam.y, null, exam.h);
         const link = el(backdrop, "sm-exam", null, href ? "a" : "span");
-        el(link, "", exam.title + (href ? " →" : ""));
+        link.classList.toggle("sm-short", exam.title.length <= 5);
+        el(link, "sm-cut", exam.title);
         if (href) link.href = href;
-        place(link, exam.x, exam.y, exam.w, exam.h);
+        place(link, midX(exam), exam.y);
       }
       setBridges(bridges, showBridges);
-      viewport = svg(mini, "rect", { class: "sm-window" });
       if (!nodes.has(selected)) closePreview(false);
       updateMastery(mastery);
       camera?.setNaturalSize(width, height, false);
@@ -731,21 +762,16 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
 
     // 分开沿入边、出边遍历，避免走回同一前置的其他分支。环与多重边均只处理一次。
     function trace(origin) {
-      const ids = new Set(), links = new Set(), incoming = astro ? new Set() : null;
+      const ids = new Set(), links = new Set(), direct = new Set([origin.n.id]);
       for (const upstream of [true, false]) {
         const queue = [origin], seen = new Set(queue);
         for (const entry of queue) {
           ids.add(entry.n.id);
           for (const link of upstream ? entry.incoming : entry.outgoing) {
-            if (link.edge.type !== "prereq" && entry !== origin) continue;
             links.add(link);
-            if (upstream) incoming?.add(link);
             const next = upstream ? link.a : link.b;
             if (!next) continue;
-            if (link.edge.type !== "prereq") {
-              ids.add(next.n.id);
-              continue;
-            }
+            if (entry === origin) direct.add(next.n.id);
             if (!seen.has(next)) {
               seen.add(next);
               queue.push(next);
@@ -753,15 +779,22 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
           }
         }
       }
-      return { ids, links, incoming };
+      return { ids, links, direct };
+    }
+    function spotlight(element, level) {
+      if (level) element.dataset.spotlight = level;
+      else delete element.dataset.spotlight;
     }
     function highlight() {
       const origin = nodes.get(hovered || selected || keyboard);
-      const { ids, links, incoming } = origin ? trace(origin) : { ids: new Set(pathIds) };
+      const { ids, links, direct } = origin ? trace(origin) : { ids: new Set(pathIds) };
       const main = origin?.n.id || active;
       astro?.lock(nodes.get(main)?.card);
       for (const { card, n, state, dot } of nodes.values()) {
-        const hot = ids.has(n.id);
+        const hot = (direct || ids).has(n.id);
+        const level = origin && (n.id === main ? "self" : hot ? "direct" : ids.has(n.id) ? "chain" : "dim");
+        spotlight(card, level);
+        spotlight(dot, level);
         const match = scope === "all" || (scope === "review" ? state === "review" : n.examScope?.includes(scope));
         const muted = ids.size ? !hot : !match;
         card.setAttribute("aria-expanded", String(n.id === selected));
@@ -773,10 +806,12 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       }
       for (const link of edges) {
         const { wire, label, edge, a, b } = link;
-        const hot = origin ? links.has(link) : ids.has(edge.from) && ids.has(edge.to);
+        const hot = origin ? a === origin || b === origin : ids.has(edge.from) && ids.has(edge.to);
+        const level = origin && (hot ? "direct" : links.has(link) ? "chain" : "dim");
+        spotlight(wire, level);
         const muted = ids.size ? !hot : a?.card.classList.contains("sm-muted") || b?.card.classList.contains("sm-muted");
         wire.classList.toggle("sm-hot", hot);
-        wire.classList.toggle("sm-upstream", !!incoming?.has(link));
+        wire.classList.toggle("sm-upstream", !!origin && b === origin);
         wire.classList.toggle("sm-muted", !!muted);
         label?.classList.toggle("sm-hot", !!origin && hot);
         label?.classList.toggle("sm-quiet", !!muted);
@@ -812,7 +847,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     function refreshFog() {
       toggle.setAttribute("aria-checked", String(fog));
       for (const item of nodes.values()) {
-        const { card, incoming, n, state, record } = item;
+        const { card, incoming, record } = item;
         // 已确认的前置进入复盘状态仍算解锁，优先采用掌握度引擎的判定。
         item.missing = incoming.filter(l => l.a && l.edge.type === "prereq" &&
           (record.prereqMissing?.includes(l.edge.from) ?? l.a.state !== "mastered"));
@@ -824,7 +859,8 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
           icon(veil, "lock");
           el(veil, "sm-cut", hint);
         }
-        card.setAttribute("aria-label", [n.shortTitle, states[state], hint].filter(Boolean).join("，"));
+        item.hint = hint;
+        labelNode(item);
       }
       if (selected) refreshPreview(nodes.get(selected));
     }
@@ -865,36 +901,90 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       }
     }
 
+    function labelNode(item) {
+      item.card.setAttribute("aria-label", [item.n.shortTitle, states[item.state], item.hint,
+        item.badge?.getAttribute("aria-label")].filter(Boolean).join("，"));
+    }
+
     function setBridges(next = [], show = true) {
       bridges = next || [];
       showBridges = show;
       for (const item of nodes.values()) {
-        for (const portal of item.portals) portal.remove();
-        item.portals.length = 0;
+        item.badge?.remove();
+        item.badge = null;
+        item.bridges.length = 0;
       }
-      if (!show) return;
-      for (const bridge of bridges) {
+      for (const bridge of show ? bridges : []) {
         const item = nodes.get(bridge.localId || bridge.sourceId || bridge.localNodeId || bridge.sourceNodeId ||
           bridge.nodeId || bridge.from) || nodes.get(bridge.from) || nodes.get(bridge.to);
         if (!item || !bridge.targetHref) continue;
         let url;
         try { url = new URL(bridge.targetHref, document.baseURI); } catch { continue; }
         if (!["file:", "https:", "http:"].includes(url.protocol)) continue;
-        const portal = el(world, "sm-bridge", null, "a");
-        portal.dataset.bridgeId = bridge.id;
-        portal.href = bridge.targetHref;
-        const title = [bridge.targetCourseTitle || bridge.targetCourseId, bridge.targetShortTitle || bridge.label].filter(Boolean);
-        el(portal, "sm-cut", "↗ " + title.join(" · "));
-        if (bridge.reason) el(portal, "sm-reason", bridge.reason);
-        portal.style.maxWidth = (item.n.w - 8) / width * 100 + "%";
-        item.portals.push(portal);
-        positionNode(item);
+        item.bridges.push(bridge);
+      }
+      for (const item of nodes.values()) {
+        const count = item.bridges.length;
+        if (count) {
+          item.badge = el(item.meta, "sm-bridge-badge", "✦ " + count);
+          item.badge.setAttribute("role", "img");
+          item.badge.setAttribute("aria-label", count + " 条跨学科知识桥");
+        }
+        labelNode(item);
+      }
+      // 插件更新只替换桥区，保留便签的选区、输入焦点和未保存的草稿。
+      preview.querySelector(".sm-bridges")?.remove();
+      if (selected) renderBridges(nodes.get(selected));
+      else if (peekId && !nodes.get(peekId)?.bridges.length) closePreview(false);
+      else if (peekId || hovered) peekBridge(nodes.get(hovered || peekId));
+    }
+
+    function renderBridges(item) {
+      if (!item?.bridges.length) return;
+      const body = preview.querySelector(".sm-body");
+      const section = el(body, "sm-bridges", null, "section");
+      body.querySelector("strong").after(section);
+      el(section, "", "✦ 跨学科知识桥", "h3");
+      for (const bridge of item.bridges) {
+        const link = el(section, "sm-bridge", null, "a");
+        link.dataset.bridgeId = bridge.id;
+        link.href = bridge.targetHref;
+        el(link, "", [bridge.targetCourseTitle || bridge.targetCourseId, bridge.targetShortTitle || bridge.label]
+          .filter(Boolean).join(" · "));
+        icon(link, "arrow");
+        if (bridge.reason) el(section, "sm-reason", bridge.reason, "p");
       }
     }
+
+    // 悬停只展示跨课说明，不抢焦点。点击后固定完整预览，移过别的节点也不打断编辑。
+    function peekBridge(item) {
+      if (selected || arranging || !finder.hidden) return;
+      if (!item?.bridges.length) {
+        if (peekId) scheduleHide();
+        return;
+      }
+      clearTimeout(peekTimer);
+      peekId = item.n.id;
+      preview.replaceChildren();
+      const body = el(preview, "sm-body", null, "div");
+      el(body, "", item.n.shortTitle, "strong");
+      renderBridges(item);
+      showPreview(item, false);
+    }
+    function scheduleHide() {
+      clearTimeout(peekTimer);
+      peekTimer = setTimeout(() => {
+        if (peekId && !preview.matches(":hover,:focus-within")) closePreview(false);
+      }, 350);
+    }
+    preview.addEventListener("pointerenter", () => clearTimeout(peekTimer));
+    preview.addEventListener("pointerleave", () => { if (peekId) scheduleHide(); });
+    preview.addEventListener("focusout", () => { if (peekId) scheduleHide(); });
 
     // Capture before pan-zoom receives pointerdown. Threshold is in screen
     // pixels, while the stored delta and live routing use world units.
     stage.addEventListener("pointerdown", e => {
+      if (peekId) closePreview(false);
       if (moving) return e.stopImmediatePropagation();
       const card = e.target.closest(".sm-node");
       if (!arranging || !card || !e.isPrimary || e.button !== 0) return;
@@ -1059,7 +1149,6 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     function renderPreview(item) {
       const { n } = item;
       preview.replaceChildren();
-      preview.setAttribute("aria-label", n.shortTitle);
       const row = el(preview, "sm-row");
       el(row, "sm-kicker");
       button(row, "sm-close", "关闭预览", () => closePreview(true), "close");
@@ -1067,6 +1156,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       el(body, "", n.shortTitle, "strong");
       el(body, "sm-note", "", "p");
       if (n.summary || n.subtitle) el(body, "", n.summary || n.subtitle, "p");
+      renderBridges(item);
       const memoRow = el(body, "sm-row");
       el(memoRow, "sm-kicker", "节点备忘");
       button(memoRow, "sm-save", "保存", saveNote);
@@ -1093,21 +1183,29 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       refreshPreview(item);
       if (n.href || opts.onOpenNode) icon(button(preview, "sm-open", "进入学习", () => openNode(item)), "arrow");
     }
-    function select(id, located = false) {
-      const item = nodes.get(id);
-      selected = active = id;
+    function showPreview(item, located) {
       const rect = item.card.getBoundingClientRect(), bounds = frame.getBoundingClientRect();
       preview.classList.toggle("sm-left", rect.left + rect.width / 2 > bounds.left + bounds.width / 2);
       preview.classList.toggle("sm-located", located);
-      renderPreview(item);
+      preview.setAttribute("aria-label", item.n.shortTitle);
       preview.setAttribute("aria-hidden", "false");
       preview.classList.add("sm-visible");
+    }
+    function select(id, located = false) {
+      const item = nodes.get(id);
+      clearTimeout(peekTimer);
+      peekId = null;
+      selected = active = id;
+      renderPreview(item);
+      showPreview(item, located);
       highlight();
       preview.querySelector(".sm-close").focus({ preventScroll: true });
       opts.onSelectNode?.(item.n);
     }
     function closePreview(restore) {
       const prior = nodes.get(selected);
+      clearTimeout(peekTimer);
+      peekId = null;
       clearTimeout(openTimer);
       openTimer = null;
       map.classList.remove("sm-enter");
@@ -1119,6 +1217,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       }
       preview.classList.remove("sm-visible");
       preview.setAttribute("aria-hidden", "true");
+      preview.querySelector(".sm-bridges")?.remove();
       if (prior) highlight();
     }
 
@@ -1158,9 +1257,11 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       if (group) focusGroup(group.dataset.groupId);
       if (btn.matches(".sm-exam")) {
         const exam = layout.exams.find(e => e.href === btn.getAttribute("href"));
-        if (exam) camera.focusRect(exam, { maxScale: 1.1 });
+        if (exam) camera.focusRect({ ...exam, h: 32 }, { maxScale: 1.1 });
       }
       if (!btn.dataset.nodeId) return;
+      hovered = null;
+      if (peekId) closePreview(false);
       keyboard = btn.dataset.nodeId;
       if (selected && selected !== keyboard) closePreview(false);
       const rect = btn.getBoundingClientRect(), bounds = stage.getBoundingClientRect();
@@ -1183,10 +1284,16 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     });
     map.addEventListener("keydown", onKey);
 
+    // 缩略图和反向点按共享同一内框。视口单独用屏幕像素绘制，描边不随世界缩放。
+    const miniPad = 8;
+    function miniBounds() {
+      return { w: mini.clientWidth - 2 * miniPad, h: mini.clientHeight - 2 * miniPad };
+    }
     function moveMini(e) {
       const r = mini.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width * width;
-      const y = (e.clientY - r.top) / r.height * height;
+      const { w, h } = miniBounds();
+      const x = (e.clientX - r.left - mini.clientLeft - miniPad) / w * width;
+      const y = (e.clientY - r.top - mini.clientTop - miniPad) / h * height;
       camera.focusPoint(clamp(x, 0, width), clamp(y, 0, height), null, false);
     }
     mini.addEventListener("pointerdown", e => {
@@ -1197,6 +1304,15 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     });
     mini.addEventListener("pointermove", e => { if (miniDrag === e.pointerId) moveMini(e); });
     mini.addEventListener("lostpointercapture", () => { miniDrag = null; });
+
+    function drawWindowAxis(axis, size, offset, extent, full, span) {
+      const start = clamp(-offset / full, 0, 1) * span;
+      const end = clamp((extent - offset) / full, 0, 1) * span;
+      // 两侧各留 1.5px 容纳描边和子像素取整，极限放大时保留可辨认的最小窗口。
+      const length = clamp(end - start, 10, span - 3);
+      viewport.setAttribute(axis, miniPad + clamp((start + end - length) / 2, 1.5, span - 1.5 - length));
+      viewport.setAttribute(size, length);
+    }
 
     // 平滑推镜期间从实际合成矩阵同步小地图。新手势从当前画面接管，无需更改旧相机用户。
     function visibleState() {
@@ -1232,6 +1348,9 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     // 相机回调只改固定数量的视口属性，LOD 在回退方向保留 0.04 滞回区。
     function syncView(scale, tx, ty) {
       const vw = stage.clientWidth, vh = stage.clientHeight;
+      const { w, h } = miniBounds();
+      // 标签高约 33 个逻辑像素。放大时限制屏幕尺寸，极矮视口内不超过画布的 15%。
+      world.style.setProperty("--sm-cap", String(Math.min(1, vh * .15 / 33) / Math.max(scale, 1)));
       const next = scale >= (lod === 2 ? 1.01 : 1.05) ? 2 : scale >= (lod ? .58 : .62) ? 1 : 0;
       if (next !== lod) {
         lod = next;
@@ -1246,11 +1365,10 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       }
       const text = Math.round(scale * 100) + "%";
       if (scaleText.textContent !== text) scaleText.textContent = text;
-      const x = clamp(-tx / scale, 0, width), y = clamp(-ty / scale, 0, height);
-      viewport.setAttribute("x", x);
-      viewport.setAttribute("y", y);
-      viewport.setAttribute("width", clamp((vw - tx) / scale, x, width) - x);
-      viewport.setAttribute("height", clamp((vh - ty) / scale, y, height) - y);
+      if (w <= 0 || h <= 0) return;
+      miniWorld.setAttribute("transform", `translate(${miniPad} ${miniPad}) scale(${w / width} ${h / height})`);
+      drawWindowAxis("x", "width", tx, vw, width * scale, w);
+      drawWindowAxis("y", "height", ty, vh, height * scale, h);
     }
 
     setOverlay(opts.overlay || opts.userOverlay || graphData.userOverlay);
@@ -1277,6 +1395,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       restoreCameraState(state) { camera.setState(state, false); },
       destroy() {
         clearTimeout(openTimer);
+        clearTimeout(peekTimer);
         paletteObserver.disconnect();
         cancelAnimationFrame(cameraFrame);
         document.removeEventListener("keydown", shortcuts, true);

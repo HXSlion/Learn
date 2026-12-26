@@ -431,6 +431,7 @@ function installCourseGraph(graphData, courseBridges) {
   const fullHost = document.getElementById("skill-map-mobile");
   const launch = document.getElementById("skill-map-launch");
   let skillMapCtrl, opener, saveTimer, mountFrame;
+  let showBridges;
   let state = {};
   const drafts = new Map();
 
@@ -457,7 +458,10 @@ function installCourseGraph(graphData, courseBridges) {
     skillMapCtrl?.updateMastery(mastery());
   }
   function syncBridges() {
-    skillMapCtrl?.setBridges?.(courseBridges, store.getPlugins().crossbridge !== false);
+    const enabled = store.getPlugins().crossbridge !== false;
+    if (enabled === showBridges) return;
+    showBridges = enabled;
+    skillMapCtrl?.setBridges(courseBridges, showBridges);
   }
   function currentOverlay() {
     const overlay = store.getCourseOverlay(courseId);
@@ -473,10 +477,11 @@ function installCourseGraph(graphData, courseBridges) {
   function mount(target, justLitId) {
     if (skillMapCtrl) return;
     const overlay = currentOverlay();
+    showBridges = store.getPlugins().crossbridge !== false;
     skillMapCtrl = window.__labSkillMap.mount(target, graphData, {
       masteryMap: mastery(), fog: state.fog, examFilter: state.examFilter,
       activeId: state.activeId, justLitId,
-      overlay, drafts, layoutMode: overlay.layoutMode, bridges: courseBridges, showBridges: store.getPlugins().crossbridge !== false,
+      overlay, drafts, layoutMode: overlay.layoutMode, bridges: courseBridges, showBridges,
       onOverlayChange(patch) {
         const result = store.saveCourseOverlay(courseId, patch);
         if (!result.ok) window.__labToast(result.error?.name === "QuotaExceededError"
@@ -588,7 +593,7 @@ function installCourseGraph(graphData, courseBridges) {
   // 在引擎开始景深推镜前保存。引擎负责减弱动效与 ?node= 深链导航。
   for (const target of [host, fullHost]) {
     target.addEventListener("click", event => {
-      if (event.target.closest(".sm-open,.sm-link")) save();
+      if (event.target.closest(".sm-open,.sm-link,.sm-bridge")) save();
     }, true);
   }
   for (const type of ["learn:nodes", "learn:ledger", "learn:memory", "learn:notes"]) {
@@ -707,6 +712,12 @@ export function buildCoursePage({
       href: `../${c.id}/index.html`,
     }));
 
+  const mapBridges = courseBridges.map(bridge => {
+    const target = allCourses?.find(c => c.id === bridge.targetCourseId);
+    const targetCourseTitle = target ? [target.code, target.title].filter(Boolean).join(" · ") : bridge.targetCourseTitle;
+    return { ...bridge, targetCourseTitle };
+  });
+
   const courseJs = `
 (function(){
   ${LIVING_CANVAS_JS}
@@ -752,7 +763,7 @@ export function buildCoursePage({
     return {total:total,done:done,pct:Math.round(done/Math.max(1,total)*100)};
   }
 
-  ${graphData ? `const refreshSkillMap= (${installCourseGraph.toString()})(${JSON.stringify(graphData).replace(/</g, "\\u003c")}, ${JSON.stringify(courseBridges).replace(/</g, "\\u003c")});` : `function renderVerticalMap(doneMap){
+  ${graphData ? `const refreshSkillMap= (${installCourseGraph.toString()})(${JSON.stringify(graphData).replace(/</g, "\\u003c")}, ${JSON.stringify(mapBridges).replace(/</g, "\\u003c")});` : `function renderVerticalMap(doneMap){
     var board=document.getElementById("vmap-board");
     var W=Math.max(300, Math.floor(board.clientWidth || 760));
     var isMob=W < 540;
