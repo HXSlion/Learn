@@ -340,13 +340,36 @@ async function verifyPersistence(browser, engine) {
     const a = await ctx.newPage(), b = await ctx.newPage();
     const bio = baseUrl + "/courses/biol110/";
     const final = bio + "exam-final.html";
-    // B 模拟后台页签，直到写入完毕才允许接收跨页通知。正确合并不能依赖及时收到通知。
+    // B 的界面刻意停在旧快照。A 的 evaluate 返回并不保证 B 已能读到同一份存储。
     await b.addInitScript(() => {
-      window.pauseExamEvents = true;
-      window.addEventListener("storage", e => {
-        if (window.pauseExamEvents) e.stopImmediatePropagation();
-      }, true);
+      window.addEventListener("storage", e => e.stopImmediatePropagation(), true);
     });
+    // 只等待接收端的输入数据，不派发事件、不刷新界面，也不重试任何编辑或清理操作。
+    const examStorage = expected => {
+      const read = key => JSON.parse(localStorage.getItem(key));
+      const drafts = read("learn.exam.grd.biol110.final");
+      const checks = read("learn.exam.ck.biol110.final");
+      const weak = read("learn.exam.weak.biol110.final") || [];
+      const ledger = read("learn.ledger.v1");
+      const state = {
+        draft1: drafts?.["bio-fn-1"] ?? null, draft2: drafts?.["bio-fn-2"] ?? null,
+        fck1: checks?.fck1 ?? null, fck2: checks?.fck2 ?? null,
+        weak1: weak.filter(w => w.id === "bio-fn-sp-1").length,
+        weak2: weak.filter(w => w.id === "bio-fn-sp-2").length,
+        ledger1: ledger?.["biol110/exam-final::bio-fn-sp-1"]?.state ?? null,
+        ledger2: ledger?.["biol110/exam-final::bio-fn-sp-2"]?.state ?? null,
+        code1: read("learn.exam.code.cs201.final")?.["cs-f-code-1"] ?? null,
+      };
+      return expected ? Object.entries(expected).every(([k, v]) => state[k] === v) : state;
+    };
+    async function waitForReplica(expected) {
+      try {
+        await b.waitForFunction(examStorage, expected, { polling: 25 });
+      } catch (cause) {
+        const snapshots = { expected, a: await a.evaluate(examStorage), b: await b.evaluate(examStorage) };
+        throw new Error(`[${engine}] 考试跨页存储同步失败 ${JSON.stringify(snapshots)}`, { cause });
+      }
+    }
     await Promise.all([a.goto(final), b.goto(final)]);
     const writeExam = (page, n) => page.evaluate(n => {
       const ta = document.querySelector('[data-gta="bio-fn-' + n + '"]');
@@ -355,6 +378,9 @@ async function verifyPersistence(browser, engine) {
       document.querySelector('[data-ck="fck' + n + '"] input').click();
     }, n);
     await writeExam(a, 1);
+    await waitForReplica({ draft1: "draft 1", fck1: true });
+    test(await b.evaluate(() => !document.querySelector('[data-gta="bio-fn-1"]').value &&
+      !document.querySelector('[data-ck="fck1"] input').checked), "B 页签未保留旧草稿和自检视图");
     await writeExam(b, 2);
     await a.waitForFunction(() => document.querySelector('[data-gta="bio-fn-2"]').value === "draft 2" &&
       document.querySelector('[data-ck="fck2"] input').checked);
@@ -372,13 +398,23 @@ async function verifyPersistence(browser, engine) {
       localStorage.setItem(key, JSON.stringify(list));
       window.LearnStore.upsertLedger({ key: "biol110/exam-final::bio-fn-sp-2", kind: "triage", state: "ok" });
     });
+    await waitForReplica({ weak1: 1, weak2: 1, ledger1: "pit", ledger2: "ok" });
+    test(!await b.locator('[data-del-weak^="bio-fn-sp-"]').count(), "B 页签的薄弱清单在清理前已刷新");
     await b.evaluate(() => document.querySelector("#clear-weak").click());
     await b.reload();
-    test(await b.evaluate(() => [1, 2].every(n =>
-      document.querySelector('[data-gta="bio-fn-' + n + '"]').value === "draft " + n &&
-      document.querySelector('[data-ck="fck' + n + '"] input').checked)) && await b.locator(weakBtn).count() === 1 &&
-      !await b.locator('[data-del-weak="bio-fn-sp-2"]').count(),
-      "旧页签覆盖草稿、自检进度或误清未掌握项");
+    const dom = await b.evaluate(() => ({
+      draft1: document.querySelector('[data-gta="bio-fn-1"]').value,
+      draft2: document.querySelector('[data-gta="bio-fn-2"]').value,
+      fck1: document.querySelector('[data-ck="fck1"] input').checked,
+      fck2: document.querySelector('[data-ck="fck2"] input').checked,
+      weak1: document.querySelectorAll('[data-del-weak="bio-fn-sp-1"]').length,
+      weak2: document.querySelectorAll('[data-del-weak="bio-fn-sp-2"]').length,
+    }));
+    const stored = await b.evaluate(examStorage);
+    const expected = { draft1: "draft 1", draft2: "draft 2", fck1: true, fck2: true, weak1: 1, weak2: 0 };
+    const mismatches = Object.keys(expected).filter(k => dom[k] !== expected[k] || stored[k] !== expected[k]);
+    test(!mismatches.length, "旧页签覆盖草稿、自检进度或误清未掌握项 " +
+      JSON.stringify({ mismatches, expected, dom, stored }));
     await b.evaluate(() => {
       const key = "learn.exam.weak.biol110.final";
       const list = JSON.parse(localStorage.getItem(key));
@@ -426,6 +462,7 @@ async function verifyPersistence(browser, engine) {
     const cs = baseUrl + "/courses/cs201/exam-final.html#p-coding";
     await Promise.all([a.goto(cs), b.goto(cs)]);
     await a.fill('[data-ced="cs-f-code-1"]', "first");
+    await waitForReplica({ code1: "first" });
     await b.fill('[data-ced="cs-f-code-2"]', "second");
     await a.waitForFunction(() => document.querySelector('[data-ced="cs-f-code-2"]').value === "second");
     await b.evaluate(() => window.dispatchEvent(new Event("pageshow")));
