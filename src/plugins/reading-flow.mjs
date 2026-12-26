@@ -294,7 +294,7 @@ export const READING_FLOW_JS = `
 
   var anchors=[].slice.call(document.querySelectorAll("[data-stage-anchor]"));
   var scrollPane=document.getElementById("mv-scroll");
-  function readingBlock(){return scrollPane && scrollPane.dataset.readMode==="focus";}
+  function readingBlock(){return scrollPane && ["starmap","focus"].includes(scrollPane.dataset.readMode);}
   var deskList=document.getElementById("stage-list-desk");
   var mobList=document.getElementById("stage-list-mob");
   var deskLis=deskList?[].slice.call(deskList.querySelectorAll("li")):[];
@@ -332,6 +332,7 @@ export const READING_FLOW_JS = `
   }
 
   function onScroll(){
+    if(readingBlock()) return;
     var max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
     var ratio=Math.max(0,Math.min(1,window.scrollY/max));
     var pct=Math.round(ratio*100);
@@ -348,11 +349,9 @@ export const READING_FLOW_JS = `
     var curIdx=-1;
     var bottom=window.scrollY>20 && window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-32;
     var anchorY=window.innerWidth<=1180?150:120;
-    var focused=readingBlock();
     anchors.forEach(function(s,i){
-      // 聚焦态保留完整的阶段导航，只用当前可见锚点计算高亮。
-      var visible=!(focused && s.hidden) && visibleAnchor(s);
-      var hidden=!visible && !(focused && s.classList.contains("is-read-hidden"));
+      var visible=visibleAnchor(s);
+      var hidden=!visible;
       if(deskLis[i] && deskLis[i].hidden!==hidden) deskLis[i].hidden=hidden;
       if(mobLis[i] && mobLis[i].hidden!==hidden) mobLis[i].hidden=hidden;
       if(!visible) return;

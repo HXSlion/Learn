@@ -206,111 +206,204 @@ const SECTION_PLUGINS_JS = [
 ].join("\n");
 
 const LESSON_GRAPH_CSS = `
-/* 搜索从闪卡或打印视图切回时，入场动画不能改变锚点的测量坐标。 */
+/* 搜索会同步测量正文。视图入场只改变透明度，景深仅作用于星图。 */
 @keyframes read-appear{from{opacity:0}to{opacity:1}}
 #mv-scroll[data-read-mode].is-on{animation-name:read-appear}
-.read-guide,.read-exits{
-  padding:14px 16px;background:var(--lab-surface);color:var(--ink);
-  border:1.5px solid var(--lab-border-soft);border-radius:16px;
-}
-html[data-style="brutalist"] :is(.read-guide,.read-exits,.read-hop,.read-chip){
-  border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);
+.read-guide,.read-step,.read-head,.read-exit-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
 }
 .read-guide{
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
-  gap:12px;margin-bottom:24px;scroll-margin-top:calc(var(--topbar-h,56px) + 22px);
+  padding:10px 14px;background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  border-radius:14px;margin-bottom:14px;scroll-margin-top:calc(var(--topbar-h,56px) + 16px);
 }
 .read-map{color:var(--accent);font:800 13px/1.5 var(--sans);text-decoration:none}
 .read-map:hover{text-decoration:underline}
 .read-count,.read-position,.read-exits small{
-  display:block;font:700 12px/1.5 var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums;
+  font:700 12px/1.5 var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums;
 }
-.read-track{
-  display:flex;align-items:center;position:relative;overflow-x:auto;scrollbar-width:none;
-  padding:8px 12px;min-width:0;
-}
-.read-track::-webkit-scrollbar{display:none}
-.read-chip{
-  position:relative;flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 7px;
-  border:1.5px solid var(--lab-border-soft);border-radius:999px;background:var(--lab-surface-2);
-  color:var(--ink2);cursor:pointer;font:700 13px/1.35 var(--sans);white-space:nowrap;
-  transition:background-color var(--dur-fast),color var(--dur-fast),border-color var(--dur-fast);
-}
-.read-chip + .read-chip{margin-left:18px}
-.read-chip + .read-chip::before{
-  content:"";position:absolute;right:100%;width:19px;height:2px;background:var(--lab-border-soft);
-}
-.read-chip b{
-  display:grid;place-items:center;width:22px;height:22px;border-radius:50%;
-  font:800 12px/1 var(--round);background:var(--lab-surface);color:var(--ink2);
-}
-.read-chip.is-lit b{background:var(--night-pill-bg,var(--accent));color:var(--on-accent)}
-.read-chip:hover,.read-chip[aria-current="step"],.read-hop:hover{
-  border-color:var(--accent);color:var(--accent);background:var(--accent-soft);
-}
-.read-step,.read-exit-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.read-step{padding:16px 0;border-top:1px solid var(--lab-border-soft);overflow-anchor:none}
-.read-step .lab-btn,.read-exits .lab-btn{min-height:38px}
-.read-step button:disabled{opacity:.55;cursor:default;transform:none}
-.read-exits{margin-top:20px;padding:20px}
-.read-exit-head strong{font:800 19px/1.4 var(--round)}
-.read-exits small{margin:16px 0 7px}
+.read-count{margin-left:16px}
+.read-head,.read-step,.read-track,.read-wires,[data-crossbridge-box][hidden]{display:none}
+.read-head{margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--lab-border-soft)}
+.read-head strong{font:800 18px/1.4 var(--round);flex:1}
+.read-step{padding-top:18px;border-top:1px solid var(--lab-border-soft);overflow-anchor:none}
+.read-step .lab-btn,.read-head .lab-btn{min-height:40px}
+.read-exits{margin-top:20px;color:var(--ink)}
+.read-exit-head strong{font:800 18px/1.4 var(--round)}
+.read-exits small{display:block;margin:16px 0 7px}
 .read-links{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
 .read-hop{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;
-  padding:13px 15px;border:1.5px solid var(--lab-border-soft);border-radius:12px;
-  background:var(--lab-surface-2);color:var(--ink);text-decoration:none;overflow-wrap:anywhere;
-  transition:background-color var(--dur-fast),border-color var(--dur-fast),transform var(--dur-fast) var(--ease-out);
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center;
+  padding:11px 14px;border:1px solid var(--lab-border-soft);border-radius:12px;
+  background:var(--lab-surface);color:var(--ink);text-decoration:none;overflow-wrap:anywhere;
 }
-.read-hop span{font:700 12px/1.5 var(--sans);color:var(--accent)}
-.read-hop b{font:800 15px/1.45 var(--round)}
+.read-hop span{font:700 12px/1.45 var(--sans);color:var(--accent)}
+.read-hop b{font:800 15px/1.4 var(--round)}
 .read-hop .bridge-reason{grid-column:1/-1;color:var(--ink2);font:400 14px/1.7 var(--sans)}
 .read-hop::after{content:"→";grid-column:2;grid-row:1/3;color:var(--accent)}
-.read-hop:hover{transform:translateY(-2px)}
-@media(max-width:1180px){
-  .read-guide{scroll-margin-top:calc(var(--topbar-h,56px) + 72px)}
-}
-@media(max-width:680px){
-  .read-guide{grid-template-columns:1fr auto;padding:12px;gap:6px}
-  .read-track{grid-column:1/-1;grid-row:2;padding:8px}
-  .read-guide .mv-seg button{padding:7px 8px}
-  .read-position{display:none}
-  .read-step{gap:6px}
-  .read-step .lab-btn{padding:8px}
-  .read-exits{padding:14px}
-}
-.read-step[hidden],.read-exits[hidden]{display:none!important}
+.read-hop:hover{border-color:var(--accent)}
 @media screen{
-  #mv-scroll[data-read-mode="focus"] #lesson-blocks > .is-read-hidden{display:none!important}
+  /* 仅星图借用全宽画布，保留原生 #btn-focus 和顺读的双栏状态。 */
+  body.has-side-drawer .app:has(#mv-scroll.is-on[data-read-mode="starmap"]){
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  .app:has(#mv-scroll.is-on[data-read-mode="starmap"]) > .rail,
+  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) > :is(.en,.dek,.meta),
+  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) .crumb :is(.read-map,.read-map + span),
+  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) :is(.mob-stage-pct,#btn-focus){display:none}
+  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) > .mob-stage-bar{
+    display:flex;position:static;margin:0 0 8px;padding:0;height:auto;background:none;border:0;box-shadow:none;
+  }
+  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) .lesson-dock{margin-bottom:10px}
+  [data-read-mode="starmap"] .read-guide{
+    position:sticky;top:calc(var(--topbar-h,56px) + 8px);z-index:36;
+  }
+  [data-read-mode="starmap"] .read-world{
+    display:grid;align-items:start;isolation:isolate;container-type:inline-size;overflow-anchor:none;
+  }
+  [data-read-mode="starmap"] #lesson-starmap-stage{
+    --orbit:var(--accent);--trace:color-mix(in srgb,var(--orbit) 46%,var(--lab-border-soft));
+    --paper:var(--lab-surface);--sky:color-mix(in srgb,var(--accent) 4%,var(--lab-surface-2));
+    grid-area:1/1;position:sticky;top:calc(var(--topbar-h,56px) + 82px);
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,20%);gap:5%;
+    align-items:center;padding:36px 3%;min-height:clamp(370px,52vh,620px);
+    border:1px solid var(--lab-border-soft);border-radius:22px;isolation:isolate;overflow:clip;
+    background:radial-gradient(circle,color-mix(in srgb,var(--orbit) 19%,transparent) .85px,transparent 1px) center/18px 18px,
+      radial-gradient(ellipse at 44% 45%,color-mix(in srgb,var(--orbit) 8%,transparent),transparent 68%),var(--sky);
+    transition:transform 260ms var(--ease-apple),opacity 220ms var(--ease-out);
+  }
+  #lesson-starmap-stage::before{
+    content:"";position:absolute;left:42%;top:50%;width:min(74%,680px);aspect-ratio:1;z-index:-1;
+    transform:translate(-50%,-50%);border-radius:50%;color:var(--orbit);opacity:.13;pointer-events:none;
+    border:1px solid;box-shadow:0 0 0 10px var(--sky),0 0 0 11px;
+    background:repeating-radial-gradient(circle,transparent 0 84px,currentColor 85px,transparent 86px);
+  }
+  .read-wires{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+  .read-wire{stroke:var(--trace);stroke-width:2;fill:none}
+  .read-wire.is-lit,.read-wire.is-hot{stroke:var(--orbit)}
+  .read-wire.is-hot{stroke-width:3}
+  .read-wires circle{fill:var(--orbit);filter:drop-shadow(0 0 5px var(--orbit))}
+  .read-track{
+    display:grid;padding:8px 0;grid-auto-flow:column;grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:repeat(2,92px);gap:72px 6%;align-items:center;justify-items:center;
+  }
+  .read-track[data-size="3"] > *,
+  .read-track[data-size="4"] > :is(:first-child,:last-child),
+  .read-track[data-size="5"] > :nth-child(3){grid-row:span 2}
+  .read-track[data-size="3"] > :nth-child(2){align-self:start}
+  .read-chip{
+    position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;
+    width:min(100%,228px);height:92px;padding:11px 16px;gap:4px 6px;cursor:pointer;
+    color:var(--ink);font:700 12px/1.35 var(--sans);border-radius:14px;
+    border:1.5px solid var(--trace);background:var(--paper);
+    box-shadow:inset 0 1px 0 #ffffff24,0 5px 16px #13253e0d;
+    -webkit-user-select:none;user-select:none;transition:transform 180ms var(--ease-out);
+  }
+  .read-chip > i{position:absolute;inset:-3px;border:2px solid var(--orbit);border-radius:inherit;pointer-events:none}
+  .read-chip b{grid-column:1/-1;font:800 clamp(14px,1.43cqw,17px)/1.3 var(--round);overflow-wrap:anywhere}
+  .read-chip small,.read-kind,.read-state{white-space:nowrap;font:inherit;color:var(--ink2)}
+  .read-kind{font-family:var(--round);letter-spacing:.04em;color:var(--orbit)}
+  .read-state{display:inline-flex;align-items:center;gap:6px}
+  .read-state::before,.read-chip::before,.read-chip::after,.read-exits .read-hop::before{
+    content:"";width:9px;height:9px;border-radius:50%;border:2px solid var(--trace);background:var(--lab-surface);
+  }
+  .read-chip::before,.read-chip::after,.read-exits .read-hop::before{
+    position:absolute;top:50%;left:0;transform:translate(-50%,-50%);
+  }
+  .read-chip::after{left:100%;background:var(--orbit)}
+  .read-chip.is-lit,.read-chip:is(:hover,:focus-visible),.read-exits .read-hop:is(:hover,:focus-visible){
+    border-color:var(--orbit);box-shadow:0 0 22px color-mix(in srgb,var(--orbit) 24%,transparent);
+  }
+  .read-chip:is(:hover,:focus-visible){transform:translateY(-2px)}
+  .is-lit .read-state{color:var(--orbit)}
+  .is-lit .read-state::before,.read-chip.is-lit::before,.read-chip.is-lit::after{
+    background:var(--orbit);border-color:var(--orbit);box-shadow:0 0 10px var(--orbit);
+  }
+  [data-read-mode="starmap"] .read-exits{margin:0;min-width:0;display:grid;gap:12px}
+  [data-read-mode="starmap"] .read-exit-head{display:none}
+  [data-read-mode="starmap"] .read-exits small{margin:0 0 7px;letter-spacing:.08em}
+  [data-read-mode="starmap"] .read-links{grid-template-columns:1fr}
+  [data-read-mode="starmap"] .read-hop{
+    position:relative;background:var(--paper);border-color:var(--trace);
+    box-shadow:0 0 16px color-mix(in srgb,var(--orbit) 10%,transparent);
+  }
+  [data-read-mode="starmap"] .read-hop[data-bridge-id]{border-style:dashed}
+  [data-read-mode="starmap"] .read-hop span,[data-read-mode="starmap"] .read-hop::after{color:var(--orbit)}
+  [data-read-mode="starmap"] .read-hop .bridge-reason{display:none}
+  [data-read-mode="starmap"] .read-hop:is(:hover,:focus-visible) .bridge-reason{display:block;color:var(--ink2)}
+  [data-read-mode="scroll"] #lesson-starmap-stage{display:none}
+  [data-read-mode="scroll"] .read-hop::before{display:none}
+  [data-read-mode="starmap"]:not([data-node-open]) .read-sheet,
+  #lesson-blocks > .is-read-hidden{display:none!important}
+  [data-node-open] #lesson-starmap-stage{
+    transform:scale(.965);opacity:.58;filter:blur(3px);
+  }
+  [data-node-open] .read-sheet{
+    grid-area:1/1;justify-self:center;position:relative;min-width:0;width:min(100%,760px);margin:18px 0 30px;
+    padding:24px clamp(14px,3cqw,32px);border-radius:20px;border:1px solid var(--lab-border-soft);
+    background:var(--lab-surface);box-shadow:0 20px 56px #0b193524,0 3px 12px #0b193512;
+  }
+  [data-node-open] :is(.read-step,.read-head){display:flex}
+  html[data-style="brutalist"] :is(.read-guide,.read-hop,.read-chip,[data-node-open] .read-sheet){
+    border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);
+  }
+  [data-palette="astrolabe"] [data-read-mode="starmap"] #lesson-starmap-stage{
+    --sky:#0b1424;--paper:linear-gradient(115deg,#223246ed,#101c2bf5);--orbit:#f2cb86;--trace:#a58956;
+    --ink:#f1e5ca;--ink2:#b6cbd8;--lab-surface:#172839;
+  }
+  [data-palette="astrolabe"] [data-read-mode="starmap"] .read-hop b{color:var(--ink)}
+  [data-palette="astrolabe"] .read-chip::before,[data-palette="astrolabe"] .read-chip::after{
+    background:var(--orbit);box-shadow:0 0 10px #f4ce83aa;
+  }
+  [data-palette="astrolabe"] .read-wire.is-hot{stroke:#89edff}
+  @container (max-width:1000px){
+    [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:minmax(0,1fr) 26%;gap:7%}
+    .read-track{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:92px;gap:54px 12%}
+    .read-track[data-size] > .read-chip:nth-child(n){grid-row:auto}
+    .read-track[data-size="5"] > .read-chip:last-child{grid-column:2}
+    .read-chip{padding:10px 12px}
+  }
+  @container (max-width:670px){
+    [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:1fr;padding:30px 10%;gap:44px}
+    .read-track{grid-template-columns:1fr;gap:42px}
+    .read-track[data-size="5"] > .read-chip:last-child{grid-column:auto}
+    .read-chip:nth-child(odd){justify-self:start}
+    .read-chip:nth-child(even){justify-self:end}
+    .read-exits{width:min(100%,300px);justify-self:center}
+  }
 }
+@media(max-width:640px){
+  .read-guide{padding:9px;gap:6px}
+  .read-guide .mv-seg button{padding:7px 8px}
+  .read-count{display:block;margin:0;font-size:11px}
+  .read-head{gap:8px}
+  .read-head strong{flex-basis:100%;order:3}
+  .read-step .lab-btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  [data-node-open] #lesson-starmap-stage{filter:none;transform:none;transition:none}
+}
+html[data-motion="off"] [data-node-open] #lesson-starmap-stage{filter:none;transform:none;transition:none}
 @media print{
-  .read-guide,.read-step,.read-exits{display:none!important}
+  .read-guide,#lesson-starmap-stage,.read-head,.read-step{display:none!important}
   #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
 }
 `;
 
-function renderReadGuide({ blocks, courseMapHref }) {
+function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges = [] }, lessonBlocks) {
+  const kinds = { concept: "概念", visual: "图解", lab: "实验", practice: "自测" };
   const chips = blocks.map((block, i) =>
-    `<button type="button" class="read-chip" data-read-block="${esc(block.id)}" data-press><b aria-hidden="true">${i + 1}</b>${esc(block.title)}</button>`
+    `<button type="button" class="read-chip" data-read-block="${esc(block.id)}" aria-controls="lesson-blocks" data-press>
+      <span class="read-kind">${String(i + 1).padStart(2, "0")} · ${kinds[block.kind] || "概念"}</span>
+      <span class="read-state">未学</span>
+      <b>${esc(block.title)}</b><small>${block.blockIndices.length} 个内容块</small>
+    </button>`
   ).join("");
-  return `<nav class="read-guide" aria-label="本节技能树">
-        <div><a class="read-map" href="${esc(courseMapHref)}">← 课程星图</a>
-          <span class="read-count" aria-live="polite">0/${blocks.length} 块已点亮</span></div>
-        <div class="read-track" data-drag-scroll data-scroll-fade>${chips}</div>
-        <div class="mv-seg" data-slide-group data-slide-clip role="group" aria-label="本节阅读模式">
-          <button type="button" class="is-on" data-read-to="scroll" aria-pressed="true">顺读整节</button>
-          <button type="button" data-read-to="focus" aria-pressed="false">聚焦节点</button>
-        </div>
-      </nav>`;
-}
-
-function renderReadFooter({ nextHops = [], courseMapHref, crossBridges = [] }) {
   const sameWeek = (hop) => hop.sameChapter && hop.edgeType !== "lab";
   const group = (title, hops) => hops.length ? `
-        <small>${title}</small>
+        <div><small>${title}</small>
         <div class="read-links">${hops.map((hop) =>
           `<a class="read-hop" href="${esc(hop.href)}" data-press><span>§${esc(hop.secId)} · ${esc(hop.edgeLabel || (hop.edgeType === "lab" ? "Lab 支线" : "延伸学习"))}</span><b>${esc(hop.shortTitle)}</b></a>`
-        ).join("")}</div>` : "";
+        ).join("")}</div></div>` : "";
   const links = group("同周下一节", nextHops.filter(sameWeek)) +
     group("跨周因果延伸 / Lab 支线", nextHops.filter(hop => !sameWeek(hop)));
   const bridges = crossBridges.filter(b => b?.targetShortTitle && /^(?:\.\.\/)+[\w./-]+\.html(?:[?#].*)?$/.test(b.targetHref));
@@ -324,31 +417,117 @@ function renderReadFooter({ nextHops = [], courseMapHref, crossBridges = [] }) {
               <span class="bridge-reason">${esc(b.reason)}</span>
             </a>`).join("")}</div>
         </div>` : "";
-  return `<div class="read-step" hidden>
-        <button type="button" class="lab-btn is-ghost" data-read-prev data-press>← 上一块</button>
-        <button type="button" class="lab-btn is-accent" data-read-next data-press>点亮本块并进入下一块 →</button>
-        <span class="read-position"></span>
+  return `<nav class="read-guide" aria-label="本节技能树">
+        <div><a class="read-map" href="${esc(courseMapHref)}">← 课程星图</a>
+          <span class="read-count" aria-live="polite">0/${blocks.length} 节点已点亮</span></div>
+        <div class="mv-seg" data-slide-group data-slide-clip role="group" aria-label="本节阅读模式">
+          <button type="button" data-read-to="starmap" aria-pressed="false">节内星图</button>
+          <button type="button" class="is-on" data-read-to="scroll" aria-pressed="true">整节顺读</button>
+        </div>
+      </nav>
+      <div class="read-world">
+        <section id="lesson-starmap-stage" aria-label="节内概念星图">
+          <svg class="read-wires" aria-hidden="true"></svg>
+          <div class="read-track" data-size="${blocks.length}">${chips}</div>
+        </section>
+        <div class="read-sheet">
+          <div class="read-head">
+            <button type="button" class="lab-btn is-ghost" data-read-close data-press>← 返回本节星图</button>
+            <strong tabindex="-1"></strong><span class="read-position"></span>
+          </div>
+          ${lessonBlocks}
+          <div class="read-step">
+            <button type="button" class="lab-btn is-ghost" data-read-return data-press>点亮并退回本节星图</button>
+            <button type="button" class="lab-btn is-accent" data-read-next data-press>点亮并直切下一节点 →</button>
+          </div>
+        </div>
       </div>
       <nav class="read-exits" aria-label="知识出口">
-        <div class="read-exit-head"><strong>${nextHops.length ? "后续解锁节点" : "本节学习结束"}</strong>
-          <a class="lab-btn is-accent" href="${esc(courseMapHref)}" data-press>返回课程星图 →</a></div>${links}${bridgeBox}
+        <div class="read-exit-head"><strong>${nextHops.length ? "后续解锁章节" : "本节学习结束"}</strong>
+          ${links ? `<a class="lab-btn is-accent" href="${esc(courseMapHref)}" data-press>返回课程星图 →</a>` : ""}
+        </div>
+        ${links || `<a class="read-hop" href="${esc(courseMapHref)}"><span>本节终点</span><b>返回课程星图</b></a>`}${bridgeBox}
       </nav>`;
 }
 
+// 连线按实际卡片端口测量，避免主题字体、跨课出口或平板分栏改变后错位。
+function installLessonWires(stage, chips, exits) {
+  const svg = stage.querySelector(".read-wires");
+  function append(tag) {
+    const el = document.createElementNS(svg.namespaceURI, tag);
+    svg.append(el);
+    return el;
+  }
+  const targets = [...chips.slice(1), ...exits.querySelectorAll(".read-hop")];
+  const edges = targets.map((to, i) => {
+    const from = chips[Math.min(i, chips.length - 1)];
+    const path = append("path");
+    path.classList.add("read-wire");
+    const highlight = () => path.classList.toggle("is-hot", [from, to].some(el => el.matches(":hover,:focus-visible")));
+    for (const el of [from, to]) {
+      for (const event of ["mouseenter", "mouseleave", "focus", "blur"]) el.addEventListener(event, highlight);
+    }
+    return { from, to, path };
+  });
+  function draw() {
+    if (!svg.clientWidth) return;
+    for (const { from, to, path } of edges) {
+      if (!to.offsetWidth) {
+        path.removeAttribute("d");
+        continue;
+      }
+      const x = from.offsetLeft + from.offsetWidth, y = from.offsetTop + from.offsetHeight / 2;
+      const u = to.offsetLeft, v = to.offsetTop + to.offsetHeight / 2;
+      const mid = (x + u) / 2;
+      // 同列折返时通过行间留白连到下一张卡左侧。
+      const bend = to.classList.contains("read-hop") ? y + 74 : (y + v) / 2;
+      const turn = Math.min(40, (stage.clientWidth - x) * 1.1, u * 1.1);
+      const d = u > x ? `C${mid} ${y} ${mid} ${v} ${u} ${v}` :
+        `C${x + turn} ${y} ${x + turn} ${bend} ${x} ${bend} H${u} C${u - turn} ${bend} ${u - turn} ${v} ${u} ${v}`;
+      path.setAttribute("d", `M${x} ${y} ${d}`);
+    }
+  }
+  const observer = new ResizeObserver(draw);
+  [stage, chips[0], ...targets].forEach(el => observer.observe(el));
+  function paint() {
+    for (const { from, path } of edges) path.classList.toggle("is-lit", from.classList.contains("is-lit"));
+  }
+  function light(chip) {
+    if (document.documentElement.dataset.motion === "off" || window.__labMotionMode() === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const halo = document.createElement("i");
+    chip.append(halo);
+    halo.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.22)" }],
+      { duration: 850, easing: "ease-out" }).finished.finally(() => halo.remove());
+    for (const { from, path } of edges) {
+      if (from !== chip || !path.hasAttribute("d")) continue;
+      const star = append("circle");
+      star.setAttribute("r", 4);
+      const length = path.getTotalLength();
+      const frames = Array.from({ length: 41 }, (_, i) => {
+        const p = path.getPointAtLength(length * i / 40);
+        return { transform: `translate(${p.x}px,${p.y}px)`, opacity: i === 0 || i === 40 ? 0 : 1 };
+      });
+      star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.finally(() => star.remove());
+    }
+  }
+  return { draw, paint, light };
+}
+
 // 只在有图学案中内联。概念块使用稳定 id，正文、搜索和纸耳始终使用原始下标。
-function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
+function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const guide = pane.querySelector(".read-guide");
-  const track = guide.querySelector(".read-track");
-  const chips = [...track.querySelectorAll("[data-read-block]")];
-  const modes = guide.querySelectorAll("[data-read-to]");
-  const step = pane.querySelector(".read-step");
-  const prev = step.querySelector("[data-read-prev]");
-  const next = step.querySelector("[data-read-next]");
+  const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
-  let current = 0;
+  const chips = [...stage.querySelectorAll("[data-read-block]")];
+  const wires = installWires(stage, chips, exits);
+  const modes = guide.querySelectorAll("[data-read-to]");
+  const sheet = pane.querySelector(".read-sheet");
+  const heading = sheet.querySelector(".read-head strong");
+  const next = sheet.querySelector("[data-read-next]");
   const store = window.LearnStore;
+  let current = 0;
   const bridgeBox = exits.querySelector("[data-crossbridge-box]");
   if (bridgeBox) {
     const syncBridges = () => { bridgeBox.hidden = store.getPlugins().crossbridge === false; };
@@ -363,31 +542,21 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
     const record = store.getNode(storageKey);
     return record?.deletedAt == null ? record : null;
   }
-  let done = new Set(currentProgress()?.completedBlocks);
-
-  // shared 正文可能属于多个概念块，已可见时优先留在当前块。
-  function ownerOf(idx) {
-    return blocks[current].blockIndices.includes(idx) ? current : blocks.findIndex(b => b.blockIndices.includes(idx));
-  }
-
-  function paintProgress() {
+  function refreshProgress() {
+    const done = new Set(currentProgress()?.completedBlocks);
     let count = 0;
     chips.forEach((chip, i) => {
       const lit = done.has(blocks[i].id);
       if (lit) count++;
       chip.classList.toggle("is-lit", lit);
-      chip.querySelector("b").textContent = lit ? "✓" : i + 1;
-      chip.setAttribute("aria-label", (i + 1) + ". " + chip.lastChild.textContent + (lit ? "，已点亮" : ""));
+      chip.querySelector(".read-state").textContent = lit ? "已点亮" : "未学";
     });
-    guide.querySelector(".read-count").textContent = count + "/" + blocks.length + " 块已点亮";
-  }
-  function refreshProgress() {
-    done = new Set(currentProgress()?.completedBlocks);
-    paintProgress();
+    guide.querySelector(".read-count").textContent = count + "/" + blocks.length + " 节点已点亮";
+    wires.paint();
   }
 
   function syncCanvases() {
-    // 活模型通过 resize 重绘（静态或减弱动效时没有连续绘制帧），该事件也会同步草稿纸。
+    // 静态或减弱动效的活模型没有连续绘制帧，resize 同时同步草稿纸。
     if (content.querySelector('[data-fig-preset]:not([hidden]):not(.is-plugin-off)')) {
       window.dispatchEvent(new Event("resize"));
       return;
@@ -396,41 +565,37 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
       if (pad._inited && pad._resize && pad.getClientRects().length) pad._resize();
     });
   }
-  function centerChip(instant) {
-    const chip = chips[current];
-    window.__labScrollLeft(track, chip.offsetLeft - (track.clientWidth - chip.offsetWidth) / 2, instant ? 0 : 260);
-  }
 
   // 搜索与阶段导航在本次调用返回后立刻量坐标，禁止延后显隐或主动纵向滚动。
-  function show(mode, index, instant = false) {
-    const focus = mode === "focus";
-    current = index;
-    pane.dataset.readMode = mode;
-    const last = current === blocks.length - 1;
+  function show(mode, index = -1, instant = false) {
+    const map = mode === "starmap";
+    const open = map && !!blocks[index];
+    if (open) current = index;
     const active = document.activeElement;
-    if ((step.contains(active) && (!focus || index === 0 && active === prev)) ||
-        (exits.contains(active) && focus && !last)) {
-      (focus ? chips[current] : modes[0]).focus({ preventScroll: true });
-    }
+    sheet._labSwapAnim?.cancel();
+    pane.dataset.readMode = mode;
+    // 只移动出口导航，顺读时放回文末，正文及其交互实例始终留在原位。
+    const exitHost = map ? stage : pane;
+    if (exits.parentElement !== exitHost) exitHost.append(exits);
+    if (open) pane.dataset.nodeOpen = "true";
+    else delete pane.dataset.nodeOpen;
+    stage.toggleAttribute("inert", open);
     for (const el of content.children) {
       const idx = Number(el.dataset.hostIdx ?? el.dataset.idx);
-      const hide = focus && !blocks[current].blockIndices.includes(idx);
+      const hide = map && (!open || !blocks[current].blockIndices.includes(idx));
       if (hide === el.classList.contains("is-read-hidden")) continue;
-      if (hide) {
-        if (el.contains(active)) chips[current].focus({ preventScroll: true });
-        el.querySelector('.ear-trigger[aria-expanded="true"]')?.click();
-      }
+      if (hide) el.querySelector('.ear-trigger[aria-expanded="true"]')?.click();
       el.classList.toggle("is-read-hidden", hide);
       el.hidden = hide;
       el.toggleAttribute("inert", hide);
     }
-    step.hidden = !focus;
-    exits.hidden = focus && !last;
-    prev.disabled = current === 0;
-    next.textContent = last ? "点亮本节完成 ✓" : "点亮本块并进入下一块 →";
-    step.querySelector(".read-position").textContent = (current + 1) + " / " + blocks.length;
+    if (open) {
+      heading.textContent = chips[current].querySelector("b").textContent;
+      sheet.querySelector(".read-position").textContent = (current + 1) + "/" + blocks.length;
+      next.textContent = current === blocks.length - 1 ? "点亮本节完成 ✓" : "点亮并直切下一节点 →";
+    }
     chips.forEach((chip, i) => {
-      if (focus && i === current) chip.setAttribute("aria-current", "step");
+      if (open && i === current) chip.setAttribute("aria-current", "step");
       else chip.removeAttribute("aria-current");
     });
     modes.forEach(button => {
@@ -439,60 +604,80 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
       button.setAttribute("aria-pressed", String(on));
     });
     window.__labSyncSlider(modes[0], instant);
-    if (focus) centerChip(instant);
+    if (map && !open) wires.draw();
+    if (!map && (stage.contains(active) || sheet.contains(active))) modes[1].focus({ preventScroll: true });
     pane.dispatchEvent(new CustomEvent("learn:read-mode"));
-    if (!instant) requestAnimationFrame(syncCanvases);
+    if (!instant && (!map || open)) requestAnimationFrame(syncCanvases);
   }
 
-  function remember(mode) {
-    try { localStorage.setItem("learn-read-mode", mode); } catch {}
-  }
   window.__labSetReadMode = function(mode) {
-    if (mode !== "scroll" && mode !== "focus") return;
-    remember(mode);
-    show(mode, current);
+    if (mode === "focus") mode = "starmap";
+    if (mode !== "scroll" && mode !== "starmap") return;
+    try { localStorage.setItem("learn-read-mode", mode); } catch {}
+    show(mode);
   };
   window.__labRevealBlock = function(blockIdx) {
     if (!pane.classList.contains("is-on")) document.querySelector('[data-mv-view="scroll"]').click();
-    const index = ownerOf(Number(blockIdx));
-    if (index < 0) show("scroll", current);
-    else if (index !== current) show(pane.dataset.readMode, index);
+    if (pane.dataset.readMode !== "scroll" && content.querySelector('.edge-unit[data-idx="' + Number(blockIdx) + '"]')) {
+      show("scroll");
+    }
   };
 
   function scrollToGuide() {
     const offset = parseFloat(getComputedStyle(guide).scrollMarginTop);
-    return window.__labScrollTo(window.scrollY + guide.getBoundingClientRect().top - offset, { duration: 480 });
+    window.__labScrollTo(window.scrollY + pane.getBoundingClientRect().top - offset, { duration: 360 });
   }
-  let releaseHeight;
-  function goTo(index) {
-    if (!blocks[index]) return;
-    // 从长块底部切到短块时保留滚动空间，避免浏览器先把 scrollY 硬截到新页底。
-    clearTimeout(releaseHeight);
-    const top = guide.getBoundingClientRect().top;
-    pane.style.minHeight = Math.max(0, window.innerHeight - top) + "px";
-    remember("focus");
-    show("focus", index);
-    chips[index].focus({ preventScroll: true });
-    window.__labSwap(content, null, { dy: 0 });
-    const duration = scrollToGuide();
-    releaseHeight = setTimeout(() => { pane.style.minHeight = ""; }, duration + 50);
+  function openNode(index) {
+    show("starmap", index);
+    heading.focus({ preventScroll: true });
+    window.__labSwap(sheet, null, { dy: 18 });
+    scrollToGuide();
+  }
+  function closeNode(lit = false) {
+    show("starmap");
+    const chip = chips[current];
+    chip.focus({ preventScroll: true });
+    const top = chip.getBoundingClientRect().top;
+    const offset = top - pane.getBoundingClientRect().top;
+    // 窄屏尾部节点退出时，节点和后续出口应同时留在视野内。
+    if (offset + chip.offsetHeight > innerHeight - 160) {
+      window.__labScrollTo(window.scrollY + top - innerHeight * .4, { duration: 300 });
+    } else scrollToGuide();
+    if (lit) wires.light(chip);
   }
   modes.forEach(button => button.addEventListener("click", () => {
-    const mode = button.dataset.readTo;
-    if (mode === "focus") goTo(current);
-    else {
-      window.__labSetReadMode("scroll");
-      window.__labSwap(content, null, { dy: 0 });
-    }
+    window.__labSetReadMode(button.dataset.readTo);
+    scrollToGuide();
   }));
-  chips.forEach((chip, i) => chip.addEventListener("click", () => goTo(i)));
-  prev.addEventListener("click", () => goTo(current - 1));
-  next.addEventListener("click", () => {
+  chips.forEach((chip, i) => chip.addEventListener("click", () => openNode(i)));
+  stage.addEventListener("keydown", event => {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+    if (!step || pane.dataset.readMode !== "starmap") return;
+    const links = [...stage.querySelectorAll(".read-chip,.read-hop")].filter(el => el.offsetWidth);
+    const target = links[links.indexOf(event.target) + step];
+    if (!target) return;
+    event.preventDefault();
+    target.focus({ preventScroll: true });
+    const rect = target.getBoundingClientRect();
+    if (rect.top < guide.getBoundingClientRect().bottom || rect.bottom > innerHeight) {
+      window.__labScrollTo(window.scrollY + rect.top - innerHeight / 2, { duration: 260 });
+    }
+  });
+  sheet.querySelector("[data-read-close]").addEventListener("click", () => closeNode());
+  window.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || !pane.dataset.nodeOpen || !pane.classList.contains("is-on")) return;
+    if (document.querySelector("dialog[open],.ear-popover.is-open,.ask-drawer.is-open,body.is-side-open") ||
+        event.target.closest?.("input,textarea,[contenteditable]")) return;
+    closeNode();
+  }, true);
+
+  function finish(advance) {
     const record = currentProgress();
-    done = new Set(record?.completedBlocks);
-    done.add(blocks[current].id);
-    const missing = blocks.findIndex(block => !done.has(block.id));
-    const mastered = missing < 0 || record?.status === "mastered";
+    const done = new Set(record?.completedBlocks);
+    if (advance && current === blocks.length - 1) blocks.forEach(block => done.add(block.id));
+    else done.add(blocks[current].id);
+    const complete = blocks.every(block => done.has(block.id));
+    const mastered = complete || record?.status === "mastered";
     const saved = store.upsertNode(storageKey, {
       courseId, nodeId, completedBlocks: [...done], status: mastered ? "mastered" : "learning", visitedAt: Date.now(),
     });
@@ -501,14 +686,16 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
       refreshProgress();
       return;
     }
-    if (missing < 0) {
+    if (complete) {
       try { sessionStorage.setItem("learn.skillmap.justLit." + courseId, id); } catch {}
       window.__learnToast?.("本节已点亮");
     }
-    paintProgress();
-    if (current + 1 < blocks.length) goTo(current + 1);
-    else if (missing >= 0) goTo(missing);
-  });
+    refreshProgress();
+    if (advance && current + 1 < blocks.length) openNode(current + 1);
+    else closeNode(true);
+  }
+  sheet.querySelector("[data-read-return]").addEventListener("click", () => finish(false));
+  next.addEventListener("click", () => finish(true));
   window.addEventListener("learn:nodes", event => {
     if (event.detail?.keys?.includes(storageKey)) refreshProgress();
   });
@@ -517,29 +704,17 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
-    if (event.detail !== "scroll") return;
-    if (pane.dataset.readMode === "focus") centerChip(true);
-    requestAnimationFrame(syncCanvases);
+    if (event.detail === "scroll") requestAnimationFrame(syncCanvases);
   });
 
   const requested = new URLSearchParams(location.search).get("node");
-  let focus = false;
-  if (requested !== null) {
-    current = blocks.findIndex(block => block.id === requested);
-    focus = current >= 0;
-    if (!focus) current = 0;
-  } else {
-    try { focus = localStorage.getItem("learn-read-mode") === "focus"; } catch {}
-  }
-  const card = location.hash.match(/^#card-(\d+)(?:~(?:p|gl|node|pin)-.+)?$/);
-  if (card) {
-    const index = ownerOf(Number(card[1]));
-    if (index < 0) focus = false;
-    else current = index;
-  }
-  paintProgress();
-  show(focus ? "focus" : "scroll", current, true);
-  if (focus && requested !== null && !card) scrollToGuide();
+  const index = blocks.findIndex(block => block.id === requested);
+  let scroll = matchMedia("(max-width:720px)").matches;
+  try { scroll ||= localStorage.getItem("learn-read-mode") === "scroll"; } catch {}
+  refreshProgress();
+  if (/^#card-\d+/.test(location.hash)) show("scroll", -1, true);
+  else if (index >= 0) openNode(index);
+  else show(scroll ? "scroll" : "starmap", -1, true);
   store.upsertNode(storageKey, { visitedAt: Date.now() });
 }
 
@@ -842,7 +1017,7 @@ export function renderSectionPage({
     const { courseId, id, nodeId, storageKey, blocks } = lessonGraph;
     const data = { courseId, id, nodeId, storageKey, blocks: blocks.map(({ id, blockIndices }) => ({ id, blockIndices })) };
     l3CssParts.push(LESSON_GRAPH_CSS);
-    l3JsParts.push(`(${initLessonGraph.toString()})(${JSON.stringify(data).replace(/</g, "\\u003c")});`);
+    l3JsParts.push(`(${initLessonGraph.toString()})(${JSON.stringify(data).replace(/</g, "\\u003c")}, ${installLessonWires.toString()});`);
   }
   const askDrawerHtml = hasAsk ? renderAiCompanionDrawer(sectionAsks, { K }) : "";
   const lastVisitJs = `(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:${JSON.stringify(course.id)},sec:${JSON.stringify(section.id)},label:${JSON.stringify("§" + section.id + " " + section.title)},href:${JSON.stringify(`courses/${course.id}/${chapter.id}/${section.id}/index.html`)},courseRelHref:${JSON.stringify(`${chapter.id}/${section.id}/index.html`)}}));}catch(e){}})();`;
@@ -881,10 +1056,11 @@ export function renderSectionPage({
     </nav>`
     : "";
 
+  const lessonBlocks = `<div id="lesson-blocks">\n${body}\n      </div>`;
   const lessonDock = `<div class="lesson-dock">
       <div class="lesson-dock-l">
         <div class="mv-seg" data-slide-group role="group" aria-label="切换学习视图">
-          <button type="button" class="is-on" data-mv-view="scroll">精读长卷</button>
+          <button type="button" class="is-on" data-mv-view="scroll">${lessonGraph ? "学案" : "精读长卷"}</button>
           ${flashcards.length ? `<button type="button" data-mv-view="deck">闪卡 (${flashcards.length})</button>` : ""}
           <button type="button" data-mv-view="print">A4 打印</button>
         </div>
@@ -950,10 +1126,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `�
     </div>
     ${mobStageBar}
     ${lessonDock}
-    <section class="mv-pane is-on" id="mv-scroll"${lessonGraph ? ' data-read-mode="scroll"' : ""}>${lessonGraph ? "\n      " + renderReadGuide(lessonGraph) : ""}
-      <div id="lesson-blocks">
-${body}
-      </div>${lessonGraph ? "\n      " + renderReadFooter(lessonGraph) : ""}
+    <section class="mv-pane is-on" id="mv-scroll"${lessonGraph ? ' data-read-mode="scroll"' : ""}>
+      ${lessonGraph ? renderLessonGraph(lessonGraph, lessonBlocks) : lessonBlocks}
     </section>
     ${deckPane}
     <section class="mv-pane" id="mv-print">${a4Html}</section>
