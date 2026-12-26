@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -5093,12 +5113,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -5188,7 +5210,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5631,10 +5653,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5662,6 +5727,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5794,6 +5873,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5903,7 +5985,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>20 种氨基酸只有 R 基不同，却决定了整条肽链如何自我折叠</h2>
       </div>
     </div>
-    <p class="on-p">如果说 DNA 是写在总部里的设计图纸，那<strong>蛋白质（proteins）</strong>就是把图纸变成现实的全部施工队——它们占绝大多数细胞干重的 50% 以上，包揽了催化（<strong>enzymes</strong>）、防御（antibodies）、储存（seed proteins）、运输（<strong>hemoglobin</strong>）、细胞通讯（receptors）、运动（actin & myosin）和结构支撑（<strong>collagen</strong>）等几乎全部活计。每一种功能都依赖蛋白质独特的三维立体形状，能像钥匙配锁孔一样精准识别并结合特定目标分子。</p><p class="on-p">所有蛋白质都由同一套 20 种 <button type="button" class="gl-anchor" data-gl-key="b0-p1-amino_acid" data-press aria-expanded="false"><span>氨基酸（Amino Acid）</span><i class="gl-plus" aria-hidden="true"></i></button> 拼成。两个氨基酸通过脱水缩合，把前一个的羧基与后一个的氨基连成一条共价<strong>肽键（peptide bond）</strong>；成百上千个氨基酸首尾串成一条不分支的<strong>多肽链（polypeptide）</strong>。请特别留意方向性：整条多肽链一端露出游离氨基，叫 <strong>N-端（N-terminus）</strong>；另一端露出游离羧基，叫 <strong>C-端（C-terminus）</strong>。而且考试很爱区分两个词：<strong>polypeptide</strong> 指化学意义上的氨基酸长链，<strong>protein</strong> 才指精确折叠好、真正具备生物学功能的成品（它可能由 1 条链折成，也可能像血红蛋白那样由 4 条链拼装而成）。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">如果说 DNA 是写在总部里的设计图纸，那<strong>蛋白质（proteins）</strong>就是把图纸变成现实的全部施工队——它们占绝大多数细胞干重的 50% 以上，包揽了催化（<strong>enzymes</strong>）、防御（antibodies）、储存（seed proteins）、运输（<strong>hemoglobin</strong>）、细胞通讯（receptors）、运动（actin & myosin）和结构支撑（<strong>collagen</strong>）等几乎全部活计。每一种功能都依赖蛋白质独特的三维立体形状，能像钥匙配锁孔一样精准识别并结合特定目标分子。</p></div><div class="on-para" data-on-para="1"><p class="on-p">所有蛋白质都由同一套 20 种 <button type="button" class="gl-anchor" data-gl-key="b0-p1-amino_acid" data-press aria-expanded="false"><span>氨基酸（Amino Acid）</span><i class="gl-plus" aria-hidden="true"></i></button> 拼成。两个氨基酸通过脱水缩合，把前一个的羧基与后一个的氨基连成一条共价<strong>肽键（peptide bond）</strong>；成百上千个氨基酸首尾串成一条不分支的<strong>多肽链（polypeptide）</strong>。请特别留意方向性：整条多肽链一端露出游离氨基，叫 <strong>N-端（N-terminus）</strong>；另一端露出游离羧基，叫 <strong>C-端（C-terminus）</strong>。而且考试很爱区分两个词：<strong>polypeptide</strong> 指化学意义上的氨基酸长链，<strong>protein</strong> 才指精确折叠好、真正具备生物学功能的成品（它可能由 1 条链折成，也可能像血红蛋白那样由 4 条链拼装而成）。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-amino_acid">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5982,7 +6064,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>一条刚出厂的氨基酸长丝，怎么凭自身化学力一步步折出四级结构？</h2>
       </div>
     </div>
-    <p class="on-p">理解蛋白质折叠最好的办法，是跟着一条刚从核糖体吐出来的崭新多肽链，按时间顺序看它如何完成四步变形。第一步是<strong>一级结构（Primary Structure）</strong>——由基因 DNA 直接指定的氨基酸线性排列顺序，相邻氨基酸之间靠牢不可破的共价肽键（peptide bonds）串在一起。千万别小看这串「字母表」：人体血红蛋白 β 亚基全长 146 个氨基酸，只要第 6 位上一个带负电的亲水<strong>谷氨酸（Glu）</strong>错换成了非极性疏水的<strong>缬氨酸（Val）</strong>，脱氧后的血红蛋白表面就会多出一块黏糊糊的疏水补丁，分子彼此粘成硬纤维棒，把柔韧的圆盘红细胞拉成脆弱的镰刀——这就是经典的<strong>镰刀型贫血（sickle-cell disease）</strong>。</p><p class="on-p">多肽链刚串出来，甚至还没顾上管侧链 R 基长什么样，主链骨架（polypeptide backbone）自己就先动起来了——这就是<strong>二级结构（Secondary Structure）</strong>。因为多肽主链上周期性重复着带部分负电的羰基氧（<code class="ic">C=O</code>）和带部分正电的氨基氢（<code class="ic">N-H</code>），它们会在局部自动拉起一排排氢键：同一段链每隔 4 个氨基酸拉一下，就会卷成弹簧般的 <strong>α 螺旋（alpha helix）</strong>；相邻两段主链并排拉手，则会折成手风琴似的 <strong>β 折叠片（beta pleated sheet）</strong>。请把这句刻进直觉里：<strong>二级结构的氢键全部来自主链骨架，跟侧链 R 基一丁点关系都没有！</strong></p><p class="on-p">真正把这条带螺旋和折叠片的丝带揉成独特三维机器的，是第三步——<strong>三级结构（Tertiary Structure）</strong>，主角全换成了五花八门的<strong>侧链 R 基</strong>。活细胞内部是水环境：那些怕水的非极性 R 基会像油滴躲水一样，立刻集体往分子正中心蜷缩抱团（<strong>疏水相互作用 hydrophobic interaction</strong>，再靠紧密贴合的范德华力稳住），而亲水带电的 R 基顺势翻到外表面和水分子相处；与此同时，极性 R 基之间拉起氢键，带正负电荷的 R 基拉起离子键；如果折叠刚好把两个半胱氨酸凑到一起，还会焊上一把共价的<strong>二硫键（disulfide bridge, <code class="ic">-S-S-</code>）</strong>当金属铆钉。这四股 R 基作用力合力定型了单条肽链的最终三维构象。</p><p class="on-p">最后，如果一项任务单靠一条多肽链扛不下来，细胞就会把两条或更多条已经各自折好的独立多肽链（称作<strong>亚基 subunits</strong>）拼装成团队——这就是<strong>四级结构（Quaternary Structure）</strong>。例如支撑皮肤和肌腱的<strong>胶原蛋白（collagen）</strong>把 3 条螺旋链像麻绳一样拧成超强抗拉钢索；搬运氧气的<strong>血红蛋白（hemoglobin）</strong>把 2 条 α 链和 2 条 β 链共 4 个亚基扣在一起协同抓取氧气。如果一个功能蛋白只有 1 条肽链，它的结构就止步于三级。看清这四步物理动作后，下面这张 3D 折叠剖面与交互导图就一目了然了：</p>
+    <div class="on-para" data-on-para="0"><p class="on-p">理解蛋白质折叠最好的办法，是跟着一条刚从核糖体吐出来的崭新多肽链，按时间顺序看它如何完成四步变形。第一步是<strong>一级结构（Primary Structure）</strong>——由基因 DNA 直接指定的氨基酸线性排列顺序，相邻氨基酸之间靠牢不可破的共价肽键（peptide bonds）串在一起。千万别小看这串「字母表」：人体血红蛋白 β 亚基全长 146 个氨基酸，只要第 6 位上一个带负电的亲水<strong>谷氨酸（Glu）</strong>错换成了非极性疏水的<strong>缬氨酸（Val）</strong>，脱氧后的血红蛋白表面就会多出一块黏糊糊的疏水补丁，分子彼此粘成硬纤维棒，把柔韧的圆盘红细胞拉成脆弱的镰刀——这就是经典的<strong>镰刀型贫血（sickle-cell disease）</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">多肽链刚串出来，甚至还没顾上管侧链 R 基长什么样，主链骨架（polypeptide backbone）自己就先动起来了——这就是<strong>二级结构（Secondary Structure）</strong>。因为多肽主链上周期性重复着带部分负电的羰基氧（<code class="ic">C=O</code>）和带部分正电的氨基氢（<code class="ic">N-H</code>），它们会在局部自动拉起一排排氢键：同一段链每隔 4 个氨基酸拉一下，就会卷成弹簧般的 <strong>α 螺旋（alpha helix）</strong>；相邻两段主链并排拉手，则会折成手风琴似的 <strong>β 折叠片（beta pleated sheet）</strong>。请把这句刻进直觉里：<strong>二级结构的氢键全部来自主链骨架，跟侧链 R 基一丁点关系都没有！</strong></p></div><div class="on-para" data-on-para="2"><p class="on-p">真正把这条带螺旋和折叠片的丝带揉成独特三维机器的，是第三步——<strong>三级结构（Tertiary Structure）</strong>，主角全换成了五花八门的<strong>侧链 R 基</strong>。活细胞内部是水环境：那些怕水的非极性 R 基会像油滴躲水一样，立刻集体往分子正中心蜷缩抱团（<strong>疏水相互作用 hydrophobic interaction</strong>，再靠紧密贴合的范德华力稳住），而亲水带电的 R 基顺势翻到外表面和水分子相处；与此同时，极性 R 基之间拉起氢键，带正负电荷的 R 基拉起离子键；如果折叠把两个半胱氨酸（cysteine）拉近，它们侧链上的<strong>巯基（sulfhydryl group，–SH）</strong>就有机会经氧化形成共价的<strong>二硫键（disulfide bridge, <code class="ic">-S-S-</code>）</strong>当金属铆钉。这四股 R 基作用力合力定型了单条肽链的最终三维构象。</p></div><div class="on-para" data-on-para="3"><p class="on-p">最后，如果一项任务单靠一条多肽链扛不下来，细胞就会把两条或更多条已经各自折好的独立多肽链（称作<strong>亚基 subunits</strong>）拼装成团队——这就是<strong>四级结构（Quaternary Structure）</strong>。例如支撑皮肤和肌腱的<strong>胶原蛋白（collagen）</strong>把 3 条螺旋链像麻绳一样拧成超强抗拉钢索；搬运氧气的<strong>血红蛋白（hemoglobin）</strong>把 2 条 α 链和 2 条 β 链共 4 个亚基扣在一起协同抓取氧气。如果一个功能蛋白只有 1 条肽链，它的结构就止步于三级。看清这四步物理动作后，下面这张 3D 折叠剖面与交互导图就一目了然了：</p></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6282,7 +6364,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>煮熟的鸡蛋为什么变不回蛋清？折叠出错的细胞防线是什么？</h2>
       </div>
     </div>
-    <p class="on-p">维持二级、三级和四级结构的大多是氢键、疏水作用、离子键这类<strong>弱非共价相互作用</strong>。一旦细胞外环境的<strong>温度过高、pH 偏离、盐浓度剧变</strong>或接触有机溶剂，这些弱作用就会散架，蛋白质展开失去原本的三维构象与生物活性——这个过程叫<strong>变性（denaturation）</strong>。注意一个必考细节：变性破坏的是高级立体构象，<strong>并没有切断一级结构的肽键</strong>。在试管中如果条件温和且没有聚集，撤掉变性因素后部分小蛋白还能自发复性（renaturation）；但煮鸡蛋时，展开的卵清蛋白暴露出内部疏水区并彼此缠结成固体块，就再也变不回来了。</p><p class="on-p">在拥挤不堪的活细胞内部，刚合成出来的多肽很容易还没折好就和邻居粘成有毒聚集体（像阿尔茨海默病、帕金森病里的错误折叠蛋白）。为此细胞演化出了 <button type="button" class="gl-anchor" data-gl-key="b4-p1-chaperonin" data-press aria-expanded="false"><span>分子伴侣（Chaperonin）</span><i class="gl-plus" aria-hidden="true"></i></button> 帮高风险蛋白保驾护航——但请留意，<strong>并非所有蛋白都需要分子伴侣</strong>，很多小蛋白凭自身氨基酸序列的热力学倾向就能自发折叠到位。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">维持二级、三级和四级结构的大多是氢键、疏水作用、离子键这类<strong>弱非共价相互作用</strong>。一旦细胞外环境的<strong>温度过高、pH 偏离、盐浓度剧变</strong>或接触有机溶剂，这些弱作用就会散架，蛋白质展开失去原本的三维构象与生物活性——这个过程叫<strong>变性（denaturation）</strong>。注意一个必考细节：变性破坏的是高级立体构象，<strong>并没有切断一级结构的肽键</strong>。在试管中如果条件温和且没有聚集，撤掉变性因素后部分小蛋白还能自发复性（renaturation）；但煮鸡蛋时，展开的卵清蛋白暴露出内部疏水区并彼此缠结成固体块，就再也变不回来了。</p></div><div class="on-para" data-on-para="1"><p class="on-p">在拥挤不堪的活细胞内部，刚合成出来的多肽很容易还没折好就和邻居粘成有毒聚集体（像阿尔茨海默病、帕金森病里的错误折叠蛋白）。为此细胞演化出了 <button type="button" class="gl-anchor" data-gl-key="b4-p1-chaperonin" data-press aria-expanded="false"><span>分子伴侣（Chaperonin）</span><i class="gl-plus" aria-hidden="true"></i></button> 帮高风险蛋白保驾护航——但请留意，<strong>并非所有蛋白都需要分子伴侣</strong>，很多小蛋白凭自身氨基酸序列的热力学倾向就能自发折叠到位。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b4-p1-chaperonin">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6487,7 +6569,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>5' 端和 3' 端到底指碳环上的哪两位？为什么 DNA 比 RNA 更稳？</h2>
       </div>
     </div>
-    <p class="on-p">氨基酸的排列顺序并不是随机抽签，而是严格照着<strong>核酸（nucleic acids）</strong>上的指令抄出来的。核酸分为两大家族：<strong>脱氧核糖核酸（DNA）</strong>负责长期存储与跨代传递遗传信息；<strong>核糖核酸（RNA）</strong>负责把 DNA 指令转运出来并直接执行基因表达（mRNA 传信、tRNA 搬运氨基酸、rRNA 搭起核糖体催化核心）。两者共同的单体叫<strong>核苷酸（nucleotide）</strong>，由三件套组成：<strong>磷酸基团（phosphate group）</strong> + <strong>五碳糖（pentose：DNA 是脱氧核糖 deoxyribose，RNA 是核糖 ribose）</strong> + <strong>含氮碱基（nitrogenous base）</strong>。</p><p class="on-p">核苷酸通过 <button type="button" class="gl-anchor" data-gl-key="b6-p1-phosphodiester" data-press aria-expanded="false"><span>磷酸二酯键（Phosphodiester Linkage）</span><i class="gl-plus" aria-hidden="true"></i></button> 串成长链时，磷酸与五碳糖交替在外构成带负电的骨架，碱基像梯子横档一样伸向内侧。DNA 分子由<strong>两条</strong>多核苷酸链绕中心轴盘旋成<strong>双螺旋（double helix）</strong>，而且两条链的 <code class="ic">5' → 3'</code> 走向正好相反——这叫<strong>反向平行（antiparallel）</strong>，就像双向车道一样一条从上往下、一条从下往上。后续 Ch16 讲 DNA 复制为什么分前导链和后随链，根源就在这里！</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">氨基酸的排列顺序并不是随机抽签，而是严格照着<strong>核酸（nucleic acids）</strong>上的指令抄出来的。核酸分为两大家族：<strong>脱氧核糖核酸（DNA）</strong>负责长期存储与跨代传递遗传信息；<strong>核糖核酸（RNA）</strong>负责把 DNA 指令转运出来并直接执行基因表达（mRNA 传信、tRNA 搬运氨基酸、rRNA 搭起核糖体催化核心）。两者共同的单体叫<strong>核苷酸（nucleotide）</strong>，由三件套组成：<strong>磷酸基团（phosphate group）</strong> + <strong>五碳糖（pentose：DNA 是脱氧核糖 deoxyribose，RNA 是核糖 ribose）</strong> + <strong>含氮碱基（nitrogenous base）</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">核苷酸通过 <button type="button" class="gl-anchor" data-gl-key="b6-p1-phosphodiester" data-press aria-expanded="false"><span>磷酸二酯键（Phosphodiester Linkage）</span><i class="gl-plus" aria-hidden="true"></i></button> 串成长链时，磷酸与五碳糖交替在外构成带负电的骨架，碱基像梯子横档一样伸向内侧。DNA 分子由<strong>两条</strong>多核苷酸链绕中心轴盘旋成<strong>双螺旋（double helix）</strong>，而且两条链的 <code class="ic">5' → 3'</code> 走向正好相反——这叫<strong>反向平行（antiparallel）</strong>，就像双向车道一样一条从上往下、一条从下往上。后续 Ch16 讲 DNA 复制为什么分前导链和后随链，根源就在这里！</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b6-p1-phosphodiester">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6500,7 +6582,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>五碳糖的 5 个碳按顺时针编号为 <code class="ic">1'</code> 到 <code class="ic">5'</code>（加撇号是为了和碱基环上的编号区分）。磷酸基团挂在 <code class="ic">5'</code> 碳上，聚合时与前一个核苷酸 <code class="ic">3'</code> 碳上的羟基脱水缩合，形成<strong>磷酸二酯键</strong>。这样整条糖-磷酸骨架（sugar-phosphate backbone）就天然带负电，而且一端永远露出游离的 <strong><code class="ic">5'</code> 磷酸端</strong>、另一端露出游离的 <strong><code class="ic">3'</code> 羟基端</strong>！</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">两条 DNA 链之间不靠共价键焊死，而是靠内侧碱基的 <button type="button" class="gl-anchor" data-gl-key="b6-p2-purine_pyr" data-press aria-expanded="false"><span>碱基互补配对（Complementary Base Pairing）</span><i class="gl-plus" aria-hidden="true"></i></button> 温和拉住——这样既能保住双螺旋结构，又能在复制和转录时被解旋酶轻松拉开。那<strong>为什么 DNA 在化学上天生比 RNA 更稳定</strong>、更适合当长期档案库？关键就藏在五碳糖的 <code class="ic">2'</code> 碳上：RNA 的核糖（ribose）在 <code class="ic">2'</code> 碳挂着一个活泼的羟基（<code class="ic">-OH</code>），极易诱发自身磷酸二酯骨架水解断裂；而 DNA 的<strong>脱氧核糖（deoxyribose）</strong>少掉这个氧、只剩稳定的 <code class="ic">2'-H</code>，再加上双螺旋保护以及胸腺嘧啶（T）自带甲基方便修复系统识别胞嘧啶脱氨损伤，使 DNA 极其耐存。反观 <strong>RNA</strong>，它用<strong>尿嘧啶（Uracil, U）</strong>取代 T，通常以<strong>单链（single-stranded）</strong>存在，但单链 RNA 可以通过自身局部折回的 A-U / G-C 配对折出复杂构型——如 tRNA（二维平面常画成三叶草，三维实际折叠成 <strong>L 形</strong>）或具有催化活性的核酶（ribozyme），形态比规整的 DNA 丰富得多。</p><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="2"><p class="on-p">两条 DNA 链之间不靠共价键焊死，而是靠内侧碱基的 <button type="button" class="gl-anchor" data-gl-key="b6-p2-purine_pyr" data-press aria-expanded="false"><span>碱基互补配对（Complementary Base Pairing）</span><i class="gl-plus" aria-hidden="true"></i></button> 温和拉住——这样既能保住双螺旋结构，又能在复制和转录时被解旋酶轻松拉开。那<strong>为什么 DNA 在化学上天生比 RNA 更稳定</strong>、更适合当长期档案库？关键就藏在五碳糖的 <code class="ic">2'</code> 碳上：RNA 的核糖（ribose）在 <code class="ic">2'</code> 碳挂着一个活泼的<strong>2' 位羟基（2'-hydroxyl group，<code class="ic">-OH</code>）</strong>，极易诱发自身磷酸二酯骨架水解断裂；而 DNA 的<strong>脱氧核糖（deoxyribose）</strong>少掉这个氧、只剩稳定的 <code class="ic">2'-H</code>，再加上双螺旋保护以及胸腺嘧啶（T）自带甲基方便修复系统识别胞嘧啶脱氨损伤，使 DNA 极其耐存。反观 <strong>RNA</strong>，它用<strong>尿嘧啶（Uracil, U）</strong>取代 T，通常以<strong>单链（single-stranded）</strong>存在，但单链 RNA 可以通过自身局部折回的 A-U / G-C 配对折出复杂构型——如 tRNA（二维平面常画成三叶草，三维实际折叠成 <strong>L 形</strong>）或具有催化活性的核酶（ribozyme），形态比规整的 DNA 丰富得多。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b6-p2-purine_pyr">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6783,18 +6865,22 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Ch05（下）蛋白质与核酸核心术语精讲、高频词块与 6 句考场 SAQ 造句</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (22)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (10)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (34)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (12)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+        </div>
       </div>
     </div>
 
     <div class="bo-pane is-on" data-bo-pane="vocab">
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
-          <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (22)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (10)</button>
+          <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (34)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (13)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (21)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -6803,167 +6889,292 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">peptide bond</span></span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">peptide bond</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+
+          <button type="button" class="bo-speak-btn" data-bo-speak="peptide bond" aria-label="朗读 peptide bond"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-0~p-1" data-bo-jump="#card-0~p-1" data-press>↑ 正文：01 蛋白质</a>
+        </span>
         <span class="bo-vdetail-zh">肽键（氨基酸间共价键）</span>
       </div>
+
       <p class="bo-vdetail-def">两个氨基酸的羧基与氨基经脱水缩合形成的共价键，串起具 N-端到 C-端方向性的多肽链。</p>
-      </div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">amino acid</span>
-          
-        </span>
-        <span class="bo-vph">[əˌmiːnəʊ ˈæsɪd]</span>
-        <span class="bo-vzh">氨基酸</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">R group / side chain</span>
-          
-        </span>
-        
-        <span class="bo-vzh">R 基 / 侧链（决定氨基酸极性与电荷）</span>
-      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="2" data-bo-core="1">
+      <div class="bo-vdetail-warn"><strong>易错提醒：</strong>常规高温或 pH 变性（denaturation）不会打断共价肽键！</div></div>
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">peptide bond</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">肽键（氨基酸间共价键）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">polypeptide</span>
-          
-        </span>
-        <span class="bo-vph">[ˌpɒlɪˈpeptaɪd]</span>
-        <span class="bo-vzh">多肽链（具 N 端到 C 端方向）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">primary structure</span>
-          
+          <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">一级结构（氨基酸线性序列）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">secondary structure</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">二级结构（主链骨架氢键：α/β）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">alpha helix / beta pleated sheet</span>
-          
-        </span>
-        
-        <span class="bo-vzh">α 螺旋 / β 折叠片</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">tertiary structure</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">三级结构（R 基作用力决定的三维构象）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">quaternary structure</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">四级结构（多条亚基组装）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">disulfide bridge</span>
-          
+          <span class="bo-vcore">精讲</span>
         </span>
-        
+        <span class="bo-vaka">= disulfide bond</span>
+
         <span class="bo-vzh">二硫键（半胱氨酸间共价交联）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">cysteine / sulfhydryl group</span>
-          
-        </span>
-        
-        <span class="bo-vzh">半胱氨酸 / 巯基（-SH）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">denaturation</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">变性（弱键断裂失去构象与功能）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">chaperonin</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+        <span class="bo-vph">[ˌʃæpəˈrəʊnɪn]</span>
         <span class="bo-vzh">分子伴侣（防聚集助折叠桶状蛋白）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">hemoglobin / collagen</span>
-          
-        </span>
-        
-        <span class="bo-vzh">血红蛋白（4 亚基）/ 胶原蛋白（3 螺旋）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">nucleic acid</span>
-          
-        </span>
-        
-        <span class="bo-vzh">核酸（DNA 与 RNA）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">nucleotide</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[ˈnjuːklɪətaɪd]</span>
         <span class="bo-vzh">核苷酸（磷酸 + 五碳糖 + 碱基）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">phosphodiester linkage</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+        <span class="bo-vaka">= phosphodiester bond</span>
+
         <span class="bo-vzh">磷酸二酯键</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
-          <span class="bo-ven">sugar-phosphate backbone</span>
-          
-        </span>
-        
-        <span class="bo-vzh">糖-磷酸骨架（带负电）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">deoxyribose / ribose</span>
-          
-        </span>
-        
-        <span class="bo-vzh">脱氧核糖（2'-H）/ 核糖（2'-OH）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-core="1">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">purine (A, G) / pyrimidine (C, T, U)</span>
+          <span class="bo-ven">purine</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">双环嘌呤 / 单环嘧啶</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="20" data-bo-core="1">
+
+        <span class="bo-vph">[ˈpjʊəriːn]</span>
+        <span class="bo-vzh">嘌呤（A、G）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">antiparallel</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[ˌæntɪˈpærəˌlel]</span>
         <span class="bo-vzh">反向平行的（5'→3' 方向相反）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="21" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">amino acid</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[əˌmiːnəʊ ˈæsɪd]</span>
+        <span class="bo-vzh">氨基酸（蛋白质的 20 种单体）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">R group</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= side chain / R-group</span>
+
+        <span class="bo-vzh">R 基 / 侧链</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">polypeptide</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˌpɒlɪˈpeptaɪd]</span>
+        <span class="bo-vzh">多肽链</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">cysteine</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˈsɪstiːn]</span>
+        <span class="bo-vzh">半胱氨酸</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">hemoglobin</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˌhiːməˈɡləʊbɪn]</span>
+        <span class="bo-vzh">血红蛋白</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">nucleic acid</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">核酸（DNA 与 RNA）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">sugar-phosphate backbone</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">糖-磷酸骨架（带负电）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">deoxyribose</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[diˌɒksɪˈraɪbəʊs]</span>
+        <span class="bo-vzh">脱氧核糖</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="20" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">complementary base pairing</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">碱基互补配对（A=T, G≡C）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="21" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">sickle-cell disease</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">镰刀型贫血（单点错义折叠病）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="22" data-bo-tier="core" data-bo-core="1">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">pyrimidine</span>
+          <span class="bo-vcore">精讲</span>
+        </span>
+
+
+        <span class="bo-vzh">嘧啶（C、T、U）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="23" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">collagen</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">胶原蛋白</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="24" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">alpha helix</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= α-helix</span>
+
+        <span class="bo-vzh">α 螺旋</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="25" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">beta pleated sheet</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= β-sheet</span>
+
+        <span class="bo-vzh">β 折叠片</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="26" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">subunit</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">亚基</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="27" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">polypeptide backbone</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">多肽主链</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="28" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">sulfhydryl group</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= thiol group</span>
+
+        <span class="bo-vzh">巯基</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="29" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">DNA</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= deoxyribonucleic acid</span>
+
+        <span class="bo-vzh">脱氧核糖核酸</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="30" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">RNA</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= ribonucleic acid</span>
+
+        <span class="bo-vzh">核糖核酸</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="31" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">ribose</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">核糖</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="32" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">2'-hydroxyl group</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">2' 位羟基</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="33" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">hydrogen bond</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">氢键</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"amino acid","ph":"[əˌmiːnəʊ ˈæsɪd]","zh":"氨基酸","def":"","warn":"","core":false},{"en":"R group / side chain","ph":"","zh":"R 基 / 侧链（决定氨基酸极性与电荷）","def":"","warn":"","core":false},{"en":"peptide bond","ph":"","zh":"肽键（氨基酸间共价键）","def":"两个氨基酸的羧基与氨基经脱水缩合形成的共价键，串起具 N-端到 C-端方向性的多肽链。","warn":"","core":true},{"en":"polypeptide","ph":"[ˌpɒlɪˈpeptaɪd]","zh":"多肽链（具 N 端到 C 端方向）","def":"","warn":"","core":false},{"en":"primary structure","ph":"","zh":"一级结构（氨基酸线性序列）","def":"","warn":"","core":false},{"en":"secondary structure","ph":"","zh":"二级结构（主链骨架氢键：α/β）","def":"由多肽主链骨架（backbone）上 C=O 与 N-H 之间的氢键维系的局部折叠，包括 α-helix 和 β-pleated sheet。","warn":"完全与 R 基无关！只要考到 R 基就不是二级结构。","core":true},{"en":"alpha helix / beta pleated sheet","ph":"","zh":"α 螺旋 / β 折叠片","def":"","warn":"","core":false},{"en":"tertiary structure","ph":"","zh":"三级结构（R 基作用力决定的三维构象）","def":"单条多肽链因 R 基间疏水作用、氢键、离子键和共价二硫键（disulfide bridge）形成的整体三维构象。","warn":"","core":true},{"en":"quaternary structure","ph":"","zh":"四级结构（多条亚基组装）","def":"两条或更多条多肽亚基组装成功能蛋白的整体架构（例：hemoglobin 四聚体、collagen 三螺旋）。","warn":"","core":true},{"en":"disulfide bridge","ph":"","zh":"二硫键（半胱氨酸间共价交联）","def":"","warn":"","core":false},{"en":"cysteine / sulfhydryl group","ph":"","zh":"半胱氨酸 / 巯基（-SH）","def":"","warn":"","core":false},{"en":"denaturation","ph":"","zh":"变性（弱键断裂失去构象与功能）","def":"受热、极端 pH 或化学环境扰动，破坏维系高阶构象的弱相互作用导致蛋白三维构象与功能丧失（一级结构的共价肽键通常不断）。","warn":"","core":true},{"en":"chaperonin","ph":"","zh":"分子伴侣（防聚集助折叠桶状蛋白）","def":"为新生多肽提供隔离微环境、协助其正确折叠并防止错误聚集的桶状蛋白复合体。","warn":"","core":true},{"en":"hemoglobin / collagen","ph":"","zh":"血红蛋白（4 亚基）/ 胶原蛋白（3 螺旋）","def":"","warn":"","core":false},{"en":"nucleic acid","ph":"","zh":"核酸（DNA 与 RNA）","def":"","warn":"","core":false},{"en":"nucleotide","ph":"[ˈnjuːklɪətaɪd]","zh":"核苷酸（磷酸 + 五碳糖 + 碱基）","def":"核酸的单体，由磷酸基团、五碳糖（脱氧核糖或核糖）和含氮碱基三部分组成。","warn":"","core":true},{"en":"phosphodiester linkage","ph":"","zh":"磷酸二酯键","def":"连接相邻核苷酸 5' 磷酸与 3' 羟基的共价键，形成带负电且具 5'→3' 方向性的糖-磷酸骨架。","warn":"","core":true},{"en":"sugar-phosphate backbone","ph":"","zh":"糖-磷酸骨架（带负电）","def":"","warn":"","core":false},{"en":"deoxyribose / ribose","ph":"","zh":"脱氧核糖（2'-H）/ 核糖（2'-OH）","def":"","warn":"","core":false},{"en":"purine (A, G) / pyrimidine (C, T, U)","ph":"","zh":"双环嘌呤 / 单环嘧啶","def":"嘌呤（A、G）为双环碱基，嘧啶（C、T、U）为单环碱基；DNA 中恒为嘌呤配嘧啶（A-T 2 氢键，G-C 3 氢键）以维持双螺旋恒定直径。","warn":"","core":true},{"en":"antiparallel","ph":"[ˌæntɪˈpærəˌlel]","zh":"反向平行的（5'→3' 方向相反）","def":"DNA 双螺旋的两条糖-磷酸骨架 5'→3' 方向彼此相反的排列方式。","warn":"","core":true},{"en":"complementary base pairing","ph":"","zh":"碱基互补配对（A=T, G≡C）","def":"","warn":"","core":false}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"peptide bond","enRaw":"peptide bond","aka":[],"ph":"","zh":"肽键（氨基酸间共价键）","def":"两个氨基酸的羧基与氨基经脱水缩合形成的共价键，串起具 N-端到 C-端方向性的多肽链。","warn":"常规高温或 pH 变性（denaturation）不会打断共价肽键！","tier":"core","core":true,"slug":"peptide-bond","anchorHash":"#card-0~p-1","anchorLabel":"01 蛋白质"},{"en":"primary structure","enRaw":"primary structure","aka":[],"ph":"","zh":"一级结构（氨基酸线性序列）","def":"由基因 DNA 直接决定的氨基酸线性排列顺序（N-端 → C-端）；单点替换（如镰刀型贫血第 6 位 Glu→Val）就可能引发后续折叠崩盘。","warn":"","tier":"core","core":true,"slug":"primary-structure","anchorHash":"#card-3~node-p1","anchorLabel":"02B 四级结构速查流程图"},{"en":"secondary structure","enRaw":"secondary structure","aka":[],"ph":"","zh":"二级结构（主链骨架氢键：α/β）","def":"由多肽主链骨架（polypeptide backbone）上 C=O 与 N-H 之间的氢键维系的局部折叠，包括 α-helix 和 β-pleated sheet。","warn":"完全与 R 基无关！只要考到 R 基就不是二级结构。","tier":"core","core":true,"slug":"secondary-structure","anchorHash":"#card-3~node-p2","anchorLabel":"02B 四级结构速查流程图"},{"en":"tertiary structure","enRaw":"tertiary structure","aka":[],"ph":"","zh":"三级结构（R 基作用力决定的三维构象）","def":"单条多肽链因侧链 R 基间疏水作用、范德华力、氢键、离子键和共价链内二硫键（disulfide bridge）形成的整体三维构象。","warn":"","tier":"core","core":true,"slug":"tertiary-structure","anchorHash":"#card-3~node-p3","anchorLabel":"02B 四级结构速查流程图"},{"en":"quaternary structure","enRaw":"quaternary structure","aka":[],"ph":"","zh":"四级结构（多条亚基组装）","def":"两条或更多条多肽亚基（subunits）组装成功能蛋白的整体架构（例：hemoglobin 四聚体、collagen 三螺旋）；单条肽链蛋白无四级结构。","warn":"","tier":"core","core":true,"slug":"quaternary-structure","anchorHash":"#card-3~node-p4","anchorLabel":"02B 四级结构速查流程图"},{"en":"disulfide bridge","enRaw":"disulfide bridge","aka":["disulfide bond"],"ph":"","zh":"二硫键（半胱氨酸间共价交联）","def":"两个半胱氨酸（cysteine）侧链巯基（-SH）氧化脱氢形成的共价 -S-S- 键；链内二硫键稳固三级结构，链间二硫键稳固四级结构。","warn":"","tier":"core","core":true,"slug":"disulfide-bridge","anchorHash":"#card-1~p-2","anchorLabel":"01B 从一串珠子到三维分子机器"},{"en":"denaturation","enRaw":"denaturation","aka":[],"ph":"","zh":"变性（弱键断裂失去构象与功能）","def":"蛋白质原有空间构象被破坏、功能随之改变或丧失的过程（动词 denature）。受热或 pH 剧变时，维持折叠的弱相互作用可被破坏，主链肽键通常保持完整。","warn":"","tier":"core","core":true,"slug":"denaturation","anchorHash":"#card-4~p-0","anchorLabel":"03 蛋白质变性与分子伴侣"},{"en":"chaperonin","enRaw":"chaperonin","aka":[],"ph":"[ˌʃæpəˈrəʊnɪn]","zh":"分子伴侣（防聚集助折叠桶状蛋白）","def":"为新生多肽提供与胞质隔离的亲水微环境、协助其正确折叠并防止错误聚集的桶状蛋白复合体。","warn":"","tier":"core","core":true,"slug":"chaperonin","anchorHash":"#card-4~gl-b4-p1-chaperonin","anchorLabel":"03 蛋白质变性与分子伴侣"},{"en":"nucleotide","enRaw":"nucleotide","aka":[],"ph":"[ˈnjuːklɪətaɪd]","zh":"核苷酸（磷酸 + 五碳糖 + 碱基）","def":"核酸的单体，由磷酸基团（phosphate group）、五碳糖（脱氧核糖或核糖）和含氮碱基三部分组成。","warn":"","tier":"core","core":true,"slug":"nucleotide","anchorHash":"#card-6~p-0","anchorLabel":"04 核酸"},{"en":"phosphodiester linkage","enRaw":"phosphodiester linkage","aka":["phosphodiester bond"],"ph":"","zh":"磷酸二酯键","def":"连接相邻核苷酸 5' 磷酸与 3' 羟基的共价键，形成带负电且具 5'→3' 方向性的糖-磷酸骨架。","warn":"","tier":"core","core":true,"slug":"phosphodiester-linkage","anchorHash":"#card-6~gl-b6-p1-phosphodiester","anchorLabel":"04 核酸"},{"en":"purine","enRaw":"purine","aka":[],"ph":"[ˈpjʊəriːn]","zh":"嘌呤（A、G）","def":"具有两个稠合环的含氮碱基。腺嘌呤（A）和鸟嘌呤（G）属于这一类，标准 DNA 碱基对各含一个嘌呤和一个嘧啶。","warn":"","tier":"core","core":true,"slug":"purine","anchorHash":"#card-6~gl-b6-p2-purine_pyr","anchorLabel":"04 核酸"},{"en":"antiparallel","enRaw":"antiparallel","aka":[],"ph":"[ˌæntɪˈpærəˌlel]","zh":"反向平行的（5'→3' 方向相反）","def":"DNA 双螺旋的两条糖-磷酸骨架 5'→3' 方向彼此相反的排列方式（一条 5'→3'，另一条 3'→5'）。","warn":"","tier":"core","core":true,"slug":"antiparallel","anchorHash":"#card-6~p-1","anchorLabel":"04 核酸"},{"en":"amino acid","enRaw":"amino acid","aka":[],"ph":"[əˌmiːnəʊ ˈæsɪd]","zh":"氨基酸（蛋白质的 20 种单体）","def":"由中心 α-碳连着氨基（-NH2）、羧基（-COOH）、氢原子及各不相同的侧链 R 基组成的蛋白质基本单体。","warn":"","tier":"bridge","core":false,"slug":"amino-acid","anchorHash":"#card-0~gl-b0-p1-amino_acid","anchorLabel":"01 蛋白质"},{"en":"R group","enRaw":"R group","aka":["side chain","R-group"],"ph":"","zh":"R 基 / 侧链","def":"20 种氨基酸彼此唯一不同的可变侧链基团，按化学性质分非极性疏水、极性亲水与带电三类，主导蛋白质三级折叠。","warn":"","tier":"bridge","core":false,"slug":"r-group","anchorHash":"#card-0~gl-b0-p1-amino_acid","anchorLabel":"01 蛋白质"},{"en":"polypeptide","enRaw":"polypeptide","aka":[],"ph":"[ˌpɒlɪˈpeptaɪd]","zh":"多肽链","def":"氨基酸通过肽键依次连接成的链，具有 N 端和 C 端。整条链包括重复的主链和各个氨基酸的侧链。","warn":"","tier":"bridge","core":false,"slug":"polypeptide","anchorHash":"#card-0~p-1","anchorLabel":"01 蛋白质"},{"en":"cysteine","enRaw":"cysteine","aka":[],"ph":"[ˈsɪstiːn]","zh":"半胱氨酸","def":"侧链带有巯基的氨基酸。两个半胱氨酸的巯基氧化可形成一个共价二硫键，帮助稳定蛋白质构象。","warn":"","tier":"bridge","core":false,"slug":"cysteine","anchorHash":"#card-3~node-p3","anchorLabel":"02B 四级结构速查流程图"},{"en":"hemoglobin","enRaw":"hemoglobin","aka":[],"ph":"[ˌhiːməˈɡləʊbɪn]","zh":"血红蛋白","def":"红细胞内可逆结合并运输氧气的蛋白质。成人主要的血红蛋白由两条 α 链和两条 β 链组成，体现蛋白质的四级结构。","warn":"","tier":"bridge","core":false,"slug":"hemoglobin","anchorHash":"#card-3~node-p4","anchorLabel":"02B 四级结构速查流程图"},{"en":"nucleic acid","enRaw":"nucleic acid","aka":[],"ph":"","zh":"核酸（DNA 与 RNA）","def":"存储、传递并执行遗传信息的多核苷酸聚合物，包括脱氧核糖核酸（DNA）和核糖核酸（RNA）两大类。","warn":"","tier":"bridge","core":false,"slug":"nucleic-acid","anchorHash":"#card-6~p-0","anchorLabel":"04 核酸"},{"en":"sugar-phosphate backbone","enRaw":"sugar-phosphate backbone","aka":[],"ph":"","zh":"糖-磷酸骨架（带负电）","def":"核酸长链外侧由五碳糖与磷酸基团经磷酸二酯键交替串成的亲水负电骨架，碱基朝内伸出。","warn":"","tier":"bridge","core":false,"slug":"sugar-phosphate-backbone","anchorHash":"#card-6~gl-b6-p1-phosphodiester","anchorLabel":"04 核酸"},{"en":"deoxyribose","enRaw":"deoxyribose","aka":[],"ph":"[diˌɒksɪˈraɪbəʊs]","zh":"脱氧核糖","def":"DNA 核苷酸中的五碳糖。它的 2' 碳连着氢，缺少核糖上的 2'-羟基，因此 DNA 骨架较难发生由该羟基参与的水解（hydrolysis）。","warn":"","tier":"bridge","core":false,"slug":"deoxyribose","anchorHash":"#card-6~p-2","anchorLabel":"04 核酸"},{"en":"complementary base pairing","enRaw":"complementary base pairing","aka":[],"ph":"","zh":"碱基互补配对（A=T, G≡C）","def":"DNA 双链内侧 A 与 T 形成 2 条氢键、G 与 C 形成 3 条氢键的专一配对规则（RNA 中 A 与 U 配对）；GC 含量越高越耐热解链。","warn":"","tier":"bridge","core":false,"slug":"complementary-base-pairing","anchorHash":"#card-6~gl-b6-p2-purine_pyr","anchorLabel":"04 核酸"},{"en":"sickle-cell disease","enRaw":"sickle-cell disease","aka":[],"ph":"","zh":"镰刀型贫血（单点错义折叠病）","def":"血红蛋白 β 亚基第 6 位谷氨酸（Glu）被疏水缬氨酸（Val）取代导致脱氧蛋白聚成纤维、红细胞变形的经典一级结构决定功能案例。","warn":"","tier":"bridge","core":false,"slug":"sickle-cell-disease","anchorHash":"#card-1~p-0","anchorLabel":"01B 从一串珠子到三维分子机器"},{"en":"pyrimidine","enRaw":"pyrimidine","aka":[],"ph":"","zh":"嘧啶（C、T、U）","def":"含一个六元环的含氮碱基。胞嘧啶（C）见于 DNA 和 RNA，胸腺嘧啶（T）常见于 DNA，尿嘧啶（U）常见于 RNA。","warn":"","tier":"core","core":true,"slug":"pyrimidine","anchorHash":"#card-6~gl-b6-p2-purine_pyr","anchorLabel":"04 核酸"},{"en":"collagen","enRaw":"collagen","aka":[],"ph":"","zh":"胶原蛋白","def":"细胞外基质中的结构蛋白。三条多肽链缠绕形成三股螺旋，进一步组装后可为肌腱、皮肤等组织提供抗拉强度。","warn":"","tier":"bridge","core":false,"slug":"collagen","anchorHash":"#card-3~node-p4","anchorLabel":"02B 四级结构速查流程图"},{"en":"alpha helix","enRaw":"alpha helix","aka":["α-helix"],"ph":"","zh":"α 螺旋","def":"多肽主链卷成的螺旋状二级结构，主链上相隔四个残基的羰基氧和酰胺氢之间的氢键使它稳定。","warn":"","tier":"bridge","core":false,"slug":"alpha-helix","anchorHash":"#card-3~node-p2","anchorLabel":"02B 四级结构速查流程图"},{"en":"beta pleated sheet","enRaw":"beta pleated sheet","aka":["β-sheet"],"ph":"","zh":"β 折叠片","def":"多段伸展的多肽主链并排排列形成的二级结构，由相邻链段主链之间的氢键稳定。","warn":"","tier":"bridge","core":false,"slug":"beta-pleated-sheet","anchorHash":"#card-3~node-p2","anchorLabel":"02B 四级结构速查流程图"},{"en":"subunit","enRaw":"subunit","aka":[],"ph":"","zh":"亚基","def":"在多亚基蛋白质中，参与组装的一条多肽链。例如成人主要血红蛋白的四条链就是四个亚基。","warn":"","tier":"bridge","core":false,"slug":"subunit","anchorHash":"#card-3~node-p4","anchorLabel":"02B 四级结构速查流程图"},{"en":"polypeptide backbone","enRaw":"polypeptide backbone","aka":[],"ph":"","zh":"多肽主链","def":"多肽中由氮、α 碳和羰基碳依次重复构成的骨架。主链上的 C=O 和 N-H 可形成稳定二级结构的氢键。","warn":"","tier":"bridge","core":false,"slug":"polypeptide-backbone","anchorHash":"#card-3~node-p2","anchorLabel":"02B 四级结构速查流程图"},{"en":"sulfhydryl group","enRaw":"sulfhydryl group","aka":["thiol group"],"ph":"","zh":"巯基","def":"由硫和氢组成的官能团（–SH）。半胱氨酸侧链上的两个巯基可经氧化连接成二硫键。","warn":"","tier":"bridge","core":false,"slug":"sulfhydryl-group","anchorHash":"#card-1~p-2","anchorLabel":"01B 从一串珠子到三维分子机器"},{"en":"DNA","enRaw":"DNA","aka":["deoxyribonucleic acid"],"ph":"","zh":"脱氧核糖核酸","def":"细胞中长期储存遗传信息的核酸。通常两条反向平行的脱氧核苷酸链通过互补碱基配对形成双螺旋。","warn":"","tier":"bridge","core":false,"slug":"dna","anchorHash":"#card-6~p-0","anchorLabel":"04 核酸"},{"en":"RNA","enRaw":"RNA","aka":["ribonucleic acid"],"ph":"","zh":"核糖核酸","def":"由核糖核苷酸组成的核酸，通常为单链。不同 RNA 分别参与传递遗传信息、转运氨基酸或构成核糖体。","warn":"","tier":"bridge","core":false,"slug":"rna","anchorHash":"#card-6~p-0","anchorLabel":"04 核酸"},{"en":"ribose","enRaw":"ribose","aka":[],"ph":"","zh":"核糖","def":"RNA 核苷酸中的五碳糖。与脱氧核糖相比，核糖的 2' 碳上多一个氧，形成可参与反应的羟基。","warn":"","tier":"bridge","core":false,"slug":"ribose","anchorHash":"#card-6~p-2","anchorLabel":"04 核酸"},{"en":"2'-hydroxyl group","enRaw":"2'-hydroxyl group","aka":[],"ph":"","zh":"2' 位羟基","def":"连接在核糖 2' 碳上的 –OH，可参与相邻磷酸二酯键的断裂。DNA 的脱氧核糖在同一位置只有氢。","warn":"","tier":"bridge","core":false,"slug":"2-hydroxyl-group","anchorHash":"#card-6~p-2","anchorLabel":"04 核酸"},{"en":"hydrogen bond","enRaw":"hydrogen bond","aka":[],"ph":"","zh":"氢键","def":"与氧或氮等电负性较强的原子相连的氢和另一电负性原子间的吸引作用。多肽主链间的氢键（hydrogen bonds）稳定 α 螺旋和 β 折叠片。","warn":"","tier":"bridge","core":false,"slug":"hydrogen-bond","anchorHash":"#card-3~node-p2","anchorLabel":"02B 四级结构速查流程图"}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -7024,6 +7235,16 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <span class="bo-czh">协助新生多肽正确折叠</span>
         <span class="bo-cex">Chaperonins provide a sheltered environment to assist newly synthesized polypeptides in folding.</span>
         <span class="bo-cex-zh">分子伴侣提供隔离微环境，协助新合成的多肽链正确折叠。</span>
+      </button><button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">leave peptide bonds intact</span>
+        <span class="bo-czh">保持肽键完整</span>
+        <span class="bo-cex">Heat denatures a protein by disrupting weak interactions, generally leaving peptide bonds intact.</span>
+        <span class="bo-cex-zh">热破坏弱相互作用，使蛋白质变性，通常仍能保持肽键完整。</span>
+      </button><button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">require a higher temperature to separate</span>
+        <span class="bo-czh">需要更高的温度才能分开</span>
+        <span class="bo-cex">For DNA of similar length, strands with a higher G-C content generally require a higher temperature to separate.</span>
+        <span class="bo-cex-zh">长度相近时，G-C 含量较高的 DNA 通常需要更高的温度才能使双链分开。</span>
       </button></div>
     </div>
 
@@ -7459,7 +7680,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     </div>
     <div class="a4-cols">
       <div class="a4-col a4-col-l"><div class="a4-block"><b>20 种氨基酸只有 R 基不同，却决定了整条肽链如何自我折叠</b><ul><li><b>氨基酸的统一骨架与 R 基（Side Chain）</b>：所有 20 种氨基酸都有完全相同的中心骨架：一个中心 α-碳原子连着氨基（<code class="ic">-NH2</code>）、羧基（<code class="ic">-COOH</code>）、一个氢原子，以及唯一各不相同的<strong>侧链 R 基（R group / side chain）</strong>。按 R 基化学性质分为三派：非极性疏水（nonpolar）、极性亲水（polar）、带正/负电荷（charged）。</li></ul></div><div class="a4-block"><b>煮熟的鸡蛋为什么变不回蛋清？折叠出错的细胞防线是什么？</b><ul><li><b>分子伴侣（Chaperonin）</b>：一种中空桶状的蛋白质复合体，像一个与外界隔离的「单间更衣室」。刚从核糖体合成出来的新生多肽放进去后，盖子合上并在 ATP 协助下提供亲水微环境，让它免受胞质中其他分子的粘连干扰、从容折叠出正确三维构象。</li></ul></div><div class="a4-block"><b>5' 端和 3' 端到底指碳环上的哪两位？为什么 DNA 比 RNA 更稳？</b><ul><li><b>磷酸二酯键与 5' → 3' 方向性</b>：五碳糖的 5 个碳按顺时针编号为 <code class="ic">1'</code> 到 <code class="ic">5'</code>（加撇号是为了和碱基环上的编号区分）。磷酸基团挂在 <code class="ic">5'</code> 碳上，聚合时与前一个核苷酸 <code class="ic">3'</code> 碳上的羟基脱水缩合，形成<strong>磷酸二酯键</strong>。这样整条糖-磷酸骨架（sugar-phosphate backbone）就天然带负电，而且一端永远露出游离的 <strong><code class="ic">5'</code> 磷酸端</strong>、另一端露出游离的 <strong><code class="ic">3'</code> 羟基端</strong>！</li><li><b>嘌呤（Purine）配嘧啶（Pyrimidine）的几何意义</b>：碱基分两类：<strong>嘌呤（Purines：A、G）</strong>是双环大分子，<strong>嘧啶（Pyrimidines：C、T、U）</strong>是单环小分子。DNA 双螺旋始终遵循「一大配一小」——<strong>A 与 T 配对（2 条氢键）</strong>，<strong>G 与 C 配对（3 条氢键）</strong>，从而让整条双螺旋的直径处处严丝合缝！也正因 G-C 多 1 条氢键，<strong>GC 含量越高的 DNA 热稳定性越高、越难加热解链</strong>。</li></ul></div><div class="a4-block"><b>批改找错对照 · Ch05（下）蛋白质与核酸易混点批改</b><ul><li><b>错：</b>蛋白质的 α 螺旋和 β 折叠片属于二级结构，主要依靠不同氨基酸的 R 基（侧链）之间形成氢键和二硫键来维持。 → <b>改：</b>蛋白质的 α 螺旋和 β 折叠片属于二级结构，靠多肽骨架（backbone）上 C=O 与 N-H 之间的氢键维持，不依赖 R 基。（半胱氨酸之间的二硫键（disulfide bridge）属于三级结构（或四级结构亚基间交联），绝不属于二级结构。）</li><li><b>错：</b>高温或极端 pH 导致酶变性失活时，肽链里的共价肽键会被全部打断，蛋白质重新分解为游离氨基酸。 → <b>改：</b>高温或极端 pH 使维系二、三、四级结构的弱相互作用断裂，导致蛋白质失去三维构象与功能，但一级结构的共价肽键通常保持完好。（区分两个英文动词：denature（破坏高级构象，断弱键）vs hydrolyze（断共价肽键，变回单体）。）</li><li><b>错：</b>在 DNA 双螺旋中，两条链同向平行排列，且 A-T 之间由 3 条氢键相连、G-C 之间由 2 条氢键相连。 → <b>改：</b>DNA 双螺旋的两条链呈反向平行（antiparallel），A-T 之间含 2 条氢键，G-C 之间含 3 条氢键。（牢记定量差异：G-C 配对含 3 条氢键，A-T 配对含 2 条氢键，因此等长双链 DNA 的 GC 含量越高，热解链温度越高。）</li></ul></div></div>
-      <div class="a4-col a4-col-r"><div class="a4-block"><b>核心术语精讲</b><ul><li><b>peptide bond（肽键（氨基酸间共价键））</b>：两个氨基酸的羧基与氨基经脱水缩合形成的共价键，串起具 N-端到 C-端方向性的多肽链。</li><li><b>secondary structure（二级结构（主链骨架氢键：α/β））</b>：由多肽主链骨架（backbone）上 C=O 与 N-H 之间的氢键维系的局部折叠，包括 α-helix 和 β-pleated sheet。</li><li><b>tertiary structure（三级结构（R 基作用力决定的三维构象））</b>：单条多肽链因 R 基间疏水作用、氢键、离子键和共价二硫键（disulfide bridge）形成的整体三维构象。</li><li><b>quaternary structure（四级结构（多条亚基组装））</b>：两条或更多条多肽亚基组装成功能蛋白的整体架构（例：hemoglobin 四聚体、collagen 三螺旋）。</li><li><b>denaturation（变性（弱键断裂失去构象与功能））</b>：受热、极端 pH 或化学环境扰动，破坏维系高阶构象的弱相互作用导致蛋白三维构象与功能丧失（一级结构的共价肽键通常不断）。</li><li><b>chaperonin（分子伴侣（防聚集助折叠桶状蛋白））</b>：为新生多肽提供隔离微环境、协助其正确折叠并防止错误聚集的桶状蛋白复合体。</li><li><b>nucleotide（核苷酸（磷酸 + 五碳糖 + 碱基））</b>：核酸的单体，由磷酸基团、五碳糖（脱氧核糖或核糖）和含氮碱基三部分组成。</li><li><b>phosphodiester linkage（磷酸二酯键）</b>：连接相邻核苷酸 5' 磷酸与 3' 羟基的共价键，形成带负电且具 5'→3' 方向性的糖-磷酸骨架。</li><li><b>purine (A, G) / pyrimidine (C, T, U)（双环嘌呤 / 单环嘧啶）</b>：嘌呤（A、G）为双环碱基，嘧啶（C、T、U）为单环碱基；DNA 中恒为嘌呤配嘧啶（A-T 2 氢键，G-C 3 氢键）以维持双螺旋恒定直径。</li><li><b>antiparallel（反向平行的（5'→3' 方向相反））</b>：DNA 双螺旋的两条糖-磷酸骨架 5'→3' 方向彼此相反的排列方式。</li></ul></div><div class="a4-block"><b>高频英文学术词块</b><ul><li><b>stabilized by hydrogen bonds along the backbone</b>：由主链骨架氢键维系</li><li><b>driven by interactions among R groups</b>：由 R 基之间的相互作用驱动</li><li><b>disrupt weak noncovalent interactions</b>：破坏弱非共价相互作用</li><li><b>lose its native three-dimensional conformation</b>：失去天然三维构象</li><li><b>assemble from multiple polypeptide subunits</b>：由多条多肽亚基组装而成</li><li><b>run in opposite 5' to 3' directions</b>：沿相反的 5'→3' 方向延伸</li><li><b>form three hydrogen bonds versus two</b>：形成 3 条氢键而非 2 条</li><li><b>lack a reactive 2'-hydroxyl group</b>：缺少活泼的 2'-羟基</li><li><b>maintain a uniform helix diameter</b>：维持恒定的双螺旋直径</li><li><b>assist newly synthesized polypeptides in folding</b>：协助新生多肽正确折叠</li></ul></div><div class="a4-block"><b>蛋白质与核酸的期末核心抓手</b><ul><li>蛋白质四级结构分工清晰：一级是肽键连成的序列，二级是主链骨架氢键（α 螺旋/β 折叠），三级是 R 基四类作用力（含共价二硫键），四级是多亚基拼装。</li><li>变性（denaturation）拆毁弱相互作用与三维构象但不打断肽键；分子伴侣（chaperonin）在隔离腔室内协助新生肽链防聚集正确折叠。</li><li>核酸由磷酸二酯键串成 5'→3' 骨架：DNA 含脱氧核糖与 T，为反向平行双螺旋（A-T 2 氢键、G-C 3 氢键）；RNA 含核糖与 U，多为单链但可局部配对折叠。</li></ul></div></div>
+      <div class="a4-col a4-col-r"><div class="a4-block"><b>核心术语精讲</b><ul><li><b>peptide bond（肽键（氨基酸间共价键））</b>：两个氨基酸的羧基与氨基经脱水缩合形成的共价键，串起具 N-端到 C-端方向性的多肽链。</li><li><b>primary structure（一级结构（氨基酸线性序列））</b>：由基因 DNA 直接决定的氨基酸线性排列顺序（N-端 → C-端）；单点替换（如镰刀型贫血第 6 位 Glu→Val）就可能引发后续折叠崩盘。</li><li><b>secondary structure（二级结构（主链骨架氢键：α/β））</b>：由多肽主链骨架（polypeptide backbone）上 C=O 与 N-H 之间的氢键维系的局部折叠，包括 α-helix 和 β-pleated sheet。</li><li><b>tertiary structure（三级结构（R 基作用力决定的三维构象））</b>：单条多肽链因侧链 R 基间疏水作用、范德华力、氢键、离子键和共价链内二硫键（disulfide bridge）形成的整体三维构象。</li><li><b>quaternary structure（四级结构（多条亚基组装））</b>：两条或更多条多肽亚基（subunits）组装成功能蛋白的整体架构（例：hemoglobin 四聚体、collagen 三螺旋）；单条肽链蛋白无四级结构。</li><li><b>disulfide bridge（二硫键（半胱氨酸间共价交联））</b>：两个半胱氨酸（cysteine）侧链巯基（-SH）氧化脱氢形成的共价 -S-S- 键；链内二硫键稳固三级结构，链间二硫键稳固四级结构。</li><li><b>denaturation（变性（弱键断裂失去构象与功能））</b>：蛋白质原有空间构象被破坏、功能随之改变或丧失的过程（动词 denature）。受热或 pH 剧变时，维持折叠的弱相互作用可被破坏，主链肽键通常保持完整。</li><li><b>chaperonin（分子伴侣（防聚集助折叠桶状蛋白））</b>：为新生多肽提供与胞质隔离的亲水微环境、协助其正确折叠并防止错误聚集的桶状蛋白复合体。</li><li><b>nucleotide（核苷酸（磷酸 + 五碳糖 + 碱基））</b>：核酸的单体，由磷酸基团（phosphate group）、五碳糖（脱氧核糖或核糖）和含氮碱基三部分组成。</li><li><b>phosphodiester linkage（磷酸二酯键）</b>：连接相邻核苷酸 5' 磷酸与 3' 羟基的共价键，形成带负电且具 5'→3' 方向性的糖-磷酸骨架。</li><li><b>purine（嘌呤（A、G））</b>：具有两个稠合环的含氮碱基。腺嘌呤（A）和鸟嘌呤（G）属于这一类，标准 DNA 碱基对各含一个嘌呤和一个嘧啶。</li><li><b>antiparallel（反向平行的（5'→3' 方向相反））</b>：DNA 双螺旋的两条糖-磷酸骨架 5'→3' 方向彼此相反的排列方式（一条 5'→3'，另一条 3'→5'）。</li><li><b>pyrimidine（嘧啶（C、T、U））</b>：含一个六元环的含氮碱基。胞嘧啶（C）见于 DNA 和 RNA，胸腺嘧啶（T）常见于 DNA，尿嘧啶（U）常见于 RNA。</li></ul></div><div class="a4-block"><b>高频英文学术词块</b><ul><li><b>stabilized by hydrogen bonds along the backbone</b>：由主链骨架氢键维系</li><li><b>driven by interactions among R groups</b>：由 R 基之间的相互作用驱动</li><li><b>disrupt weak noncovalent interactions</b>：破坏弱非共价相互作用</li><li><b>lose its native three-dimensional conformation</b>：失去天然三维构象</li><li><b>assemble from multiple polypeptide subunits</b>：由多条多肽亚基组装而成</li><li><b>run in opposite 5' to 3' directions</b>：沿相反的 5'→3' 方向延伸</li><li><b>form three hydrogen bonds versus two</b>：形成 3 条氢键而非 2 条</li><li><b>lack a reactive 2'-hydroxyl group</b>：缺少活泼的 2'-羟基</li><li><b>maintain a uniform helix diameter</b>：维持恒定的双螺旋直径</li><li><b>assist newly synthesized polypeptides in folding</b>：协助新生多肽正确折叠</li></ul></div><div class="a4-block"><b>蛋白质与核酸的期末核心抓手</b><ul><li>蛋白质四级结构分工清晰：一级是肽键连成的序列，二级是主链骨架氢键（α 螺旋/β 折叠），三级是 R 基四类作用力（含共价二硫键），四级是多亚基拼装。</li><li>变性（denaturation）拆毁弱相互作用与三维构象但不打断肽键；分子伴侣（chaperonin）在隔离腔室内协助新生肽链防聚集正确折叠。</li><li>核酸由磷酸二酯键串成 5'→3' 骨架：DNA 含脱氧核糖与 T，为反向平行双螺旋（A-T 2 氢键、G-C 3 氢键）；RNA 含核糖与 U，多为单链但可局部配对折叠。</li></ul></div></div>
     </div>
   </div></section>
   </main>
@@ -7704,21 +7925,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -7760,7 +8052,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 蛋白质：干重过半的生命执行者】20 种氨基酸只有 R 基不同，却决定了整条肽链如何自我折叠\n\n如果说 DNA 是写在总部里的设计图纸，那蛋白质（proteins）就是把图纸变成现实的全部施工队——它们占绝大多数细胞干重的 50% 以上，包揽了催化（enzymes）、防御（antibodies）、储存（seed proteins）、运输（hemoglobin）、细胞通讯（receptors）、运动（actin & myosin）和结构支撑（collagen）等几乎全部活计。每一种功能都依赖蛋白质独特的三维立体形状，能像钥匙配锁孔一样精准识别并结合特定目标分子。\n\n所有蛋白质都由同一套 20 种 氨基酸（Amino Acid） 拼成。两个氨基酸通过脱水缩合，把前一个的羧基与后一个的氨基连成一条共价肽键（peptide bond）；成百上千个氨基酸首尾串成一条不分支的多肽链（polypeptide）。请特别留意方向性：整条多肽链一端露出游离氨基，叫 N-端（N-terminus）；另一端露出游离羧基，叫 C-端（C-terminus）。而且考试很爱区分两个词：polypeptide 指化学意义上的氨基酸长链，protein 才指精确折叠好、真正具备生物学功能的成品（它可能由 1 条链折成，也可能像血红蛋白那样由 4 条链拼装而成）。\n  - 氨基酸的统一骨架与 R 基（Side Chain）：所有 20 种氨基酸都有完全相同的中心骨架：一个中心 α-碳原子连着氨基（`-NH2`）、羧基（`-COOH`）、一个氢原子，以及唯一各不相同的侧链 R 基（R group / side chain）。按 R 基化学性质分为三派：非极性疏水（nonpolar）、极性亲水（polar）、带正/负电荷（charged）。\n\n【多问一句】多问一句：半胱氨酸（cysteine）在 20 种氨基酸里有什么独门绝技？\n半胱氨酸的 R 基末端带一个巯基（sulfhydryl group, `-SH`）。当肽链折叠使两个半胱氨酸彼此靠近时，两个 `-SH` 经氧化脱氢形成一条共价的二硫键（disulfide bridge, `-S-S-`）。同一条多肽链内部形成的链内二硫键像铆钉一样稳固三级结构；而不同多肽链之间的链间二硫键（例如胰岛素把 A、B 两条独立肽链扣在一起）则稳固四级结构！","【01B · 从一串珠子到三维分子机器】一条刚出厂的氨基酸长丝，怎么凭自身化学力一步步折出四级结构？\n\n理解蛋白质折叠最好的办法，是跟着一条刚从核糖体吐出来的崭新多肽链，按时间顺序看它如何完成四步变形。第一步是一级结构（Primary Structure）——由基因 DNA 直接指定的氨基酸线性排列顺序，相邻氨基酸之间靠牢不可破的共价肽键（peptide bonds）串在一起。千万别小看这串「字母表」：人体血红蛋白 β 亚基全长 146 个氨基酸，只要第 6 位上一个带负电的亲水谷氨酸（Glu）错换成了非极性疏水的缬氨酸（Val），脱氧后的血红蛋白表面就会多出一块黏糊糊的疏水补丁，分子彼此粘成硬纤维棒，把柔韧的圆盘红细胞拉成脆弱的镰刀——这就是经典的镰刀型贫血（sickle-cell disease）。\n\n多肽链刚串出来，甚至还没顾上管侧链 R 基长什么样，主链骨架（polypeptide backbone）自己就先动起来了——这就是二级结构（Secondary Structure）。因为多肽主链上周期性重复着带部分负电的羰基氧（`C=O`）和带部分正电的氨基氢（`N-H`），它们会在局部自动拉起一排排氢键：同一段链每隔 4 个氨基酸拉一下，就会卷成弹簧般的 α 螺旋（alpha helix）；相邻两段主链并排拉手，则会折成手风琴似的 β 折叠片（beta pleated sheet）。请把这句刻进直觉里：二级结构的氢键全部来自主链骨架，跟侧链 R 基一丁点关系都没有！\n\n真正把这条带螺旋和折叠片的丝带揉成独特三维机器的，是第三步——三级结构（Tertiary Structure），主角全换成了五花八门的侧链 R 基。活细胞内部是水环境：那些怕水的非极性 R 基会像油滴躲水一样，立刻集体往分子正中心蜷缩抱团（疏水相互作用 hydrophobic interaction，再靠紧密贴合的范德华力稳住），而亲水带电的 R 基顺势翻到外表面和水分子相处；与此同时，极性 R 基之间拉起氢键，带正负电荷的 R 基拉起离子键；如果折叠刚好把两个半胱氨酸凑到一起，还会焊上一把共价的二硫键（disulfide bridge, `-S-S-`）当金属铆钉。这四股 R 基作用力合力定型了单条肽链的最终三维构象。\n\n最后，如果一项任务单靠一条多肽链扛不下来，细胞就会把两条或更多条已经各自折好的独立多肽链（称作亚基 subunits）拼装成团队——这就是四级结构（Quaternary Structure）。例如支撑皮肤和肌腱的胶原蛋白（collagen）把 3 条螺旋链像麻绳一样拧成超强抗拉钢索；搬运氧气的血红蛋白（hemoglobin）把 2 条 α 链和 2 条 β 链共 4 个亚基扣在一起协同抓取氧气。如果一个功能蛋白只有 1 条肽链，它的结构就止步于三级。看清这四步物理动作后，下面这张 3D 折叠剖面与交互导图就一目了然了：","【生物双语图解】蛋白质四级折叠全景：直读标注或切换「仅编号」自测驱动化学力\n桌面默认直接显示教科书式标签与引线；点右上角可切换「仅编号（主动回忆自测）」或「纯净图」，点「放大」可全屏细看 α 螺旋、β 折叠片与二硫键铆钉。\n记住一句防混口诀：一级看共价肽键，二级看主链骨架氢键（不含 R 基），三级看 R 基四件套，四级看多亚基拼装。\n- 氨基酸线性序列（Primary Structure）：由基因 DNA 决定，相邻氨基酸由共价肽键（peptide bonds）串成 N-端 → C-端长链。常规加热或改 pH 变性不会打断肽键；单点替换（如镰刀型贫血第 6 位 Glu→Val）就可能引发后续折叠崩盘。\n- α 螺旋与 β 折叠片（Secondary Structure）：局部规律卷曲成螺旋（α-helix，上图蓝丝带）或并排折成手风琴片（β-pleated sheet，下图青折带）。图中虚线所示的氢键完全来自多肽主链骨架上的 C=O 与 N-H，绝不涉及 R 基！\n- 单条肽链三维构象（Tertiary Structure）：整条多肽链在水中折叠成的最终立体形状，由侧链 R 基间的疏水相互作用（核心埋藏）、范德华力、氢键、离子键及二硫键共同维系。\n- 二硫键交联（Disulfide Bridge, -S-S-）：两个半胱氨酸（cysteine）侧链末端的巯基（-SH）彼此靠近后氧化形成的共价键，像金属卡扣一样牢牢锁住折好的环段；链内二硫键稳固三级结构，链间二硫键稳固四级结构。\n- 多亚基蛋白复合体（Quaternary Structure）：两条或更多条折叠好的多肽亚基（subunits）组装成完整功能机器（如图示类似血红蛋白的四聚体，或三螺旋胶原蛋白）。仅由单条多肽构成的蛋白没有四级结构。","【结构关系图】考前 10 秒核对：每一层结构的化学力与常见命题陷阱（点击节点核对）\n- Primary 一级结构 (氨基酸线性序列)：由基因 DNA 序列直接决定的氨基酸排列顺序（N-端 → C-端），相邻单体靠共价肽键（peptide bonds）连接。就像字母拼单词，只改一个位置（如镰刀型贫血 sickle-cell disease 的血红蛋白 β 链第 6 位谷氨酸换成缬氨酸），整座蛋白大厦就可能塌陷。\n- Secondary 二级结构 (α 螺旋与 β 折叠片)：多肽主链局部规则卷曲或并排折叠，形成 α 螺旋（alpha helix）或 β 折叠片（beta pleated sheet）。驱动力完全来自多肽主链骨架（polypeptide backbone）上的 C=O 与 N-H 之间反复形成的氢键（hydrogen bonds）。\n- Tertiary 三级结构 (单条肽链的三维总构象)：整条多肽链在水中折叠成的最终立体形状，驱动力全部来自侧链 R 基（R groups）之间的相互作用：疏水相互作用（hydrophobic interaction）与范德华力、氢键（hydrogen bonds）、离子键（ionic bonds），以及半胱氨酸间的共价链内二硫键（disulfide bridges）。\n- Quaternary 四级结构 (多条多肽亚基组装)：当一个功能蛋白需要两条或更多多肽链（亚基 subunits）拼装在一起时，才存在四级结构。经典考例：胶原蛋白（collagen）由 3 条螺旋链拧成抗拉钢索；血红蛋白（hemoglobin）由 2 条 α 链 + 2 条 β 链共 4 个亚基组装，协同结合氧气。","【03 · 蛋白质变性与分子伴侣】煮熟的鸡蛋为什么变不回蛋清？折叠出错的细胞防线是什么？\n\n维持二级、三级和四级结构的大多是氢键、疏水作用、离子键这类弱非共价相互作用。一旦细胞外环境的温度过高、pH 偏离、盐浓度剧变或接触有机溶剂，这些弱作用就会散架，蛋白质展开失去原本的三维构象与生物活性——这个过程叫变性（denaturation）。注意一个必考细节：变性破坏的是高级立体构象，并没有切断一级结构的肽键。在试管中如果条件温和且没有聚集，撤掉变性因素后部分小蛋白还能自发复性（renaturation）；但煮鸡蛋时，展开的卵清蛋白暴露出内部疏水区并彼此缠结成固体块，就再也变不回来了。\n\n在拥挤不堪的活细胞内部，刚合成出来的多肽很容易还没折好就和邻居粘成有毒聚集体（像阿尔茨海默病、帕金森病里的错误折叠蛋白）。为此细胞演化出了 分子伴侣（Chaperonin） 帮高风险蛋白保驾护航——但请留意，并非所有蛋白都需要分子伴侣，很多小蛋白凭自身氨基酸序列的热力学倾向就能自发折叠到位。\n  - 分子伴侣（Chaperonin）：一种中空桶状的蛋白质复合体，像一个与外界隔离的「单间更衣室」。刚从核糖体合成出来的新生多肽放进去后，盖子合上并在 ATP 协助下提供亲水微环境，让它免受胞质中其他分子的粘连干扰、从容折叠出正确三维构象。","【生物双语图解】蛋白质四级折叠作用力 + DNA 反向平行双螺旋与 2'-OH / 2'-H 稳定性对比\n上图把四级结构对应化学力一次排开；下图直观对比 A=T（2 氢键）vs G≡C（3 氢键）以及 DNA 脱氧核糖为何比 RNA 核糖更抗水解。","【04 · 核酸：双螺旋方向性与碱基互补密码】5' 端和 3' 端到底指碳环上的哪两位？为什么 DNA 比 RNA 更稳？\n\n氨基酸的排列顺序并不是随机抽签，而是严格照着核酸（nucleic acids）上的指令抄出来的。核酸分为两大家族：脱氧核糖核酸（DNA）负责长期存储与跨代传递遗传信息；核糖核酸（RNA）负责把 DNA 指令转运出来并直接执行基因表达（mRNA 传信、tRNA 搬运氨基酸、rRNA 搭起核糖体催化核心）。两者共同的单体叫核苷酸（nucleotide），由三件套组成：磷酸基团（phosphate group） + 五碳糖（pentose：DNA 是脱氧核糖 deoxyribose，RNA 是核糖 ribose） + 含氮碱基（nitrogenous base）。\n\n核苷酸通过 磷酸二酯键（Phosphodiester Linkage） 串成长链时，磷酸与五碳糖交替在外构成带负电的骨架，碱基像梯子横档一样伸向内侧。DNA 分子由两条多核苷酸链绕中心轴盘旋成双螺旋（double helix），而且两条链的 `5' → 3'` 走向正好相反——这叫反向平行（antiparallel），就像双向车道一样一条从上往下、一条从下往上。后续 Ch16 讲 DNA 复制为什么分前导链和后随链，根源就在这里！\n  - 磷酸二酯键与 5' → 3' 方向性：五碳糖的 5 个碳按顺时针编号为 `1'` 到 `5'`（加撇号是为了和碱基环上的编号区分）。磷酸基团挂在 `5'` 碳上，聚合时与前一个核苷酸 `3'` 碳上的羟基脱水缩合，形成磷酸二酯键。这样整条糖-磷酸骨架（sugar-phosphate backbone）就天然带负电，而且一端永远露出游离的 `5'` 磷酸端、另一端露出游离的 `3'` 羟基端！\n\n两条 DNA 链之间不靠共价键焊死，而是靠内侧碱基的 碱基互补配对（Complementary Base Pairing） 温和拉住——这样既能保住双螺旋结构，又能在复制和转录时被解旋酶轻松拉开。那为什么 DNA 在化学上天生比 RNA 更稳定、更适合当长期档案库？关键就藏在五碳糖的 `2'` 碳上：RNA 的核糖（ribose）在 `2'` 碳挂着一个活泼的羟基（`-OH`），极易诱发自身磷酸二酯骨架水解断裂；而 DNA 的脱氧核糖（deoxyribose）少掉这个氧、只剩稳定的 `2'-H`，再加上双螺旋保护以及胸腺嘧啶（T）自带甲基方便修复系统识别胞嘧啶脱氨损伤，使 DNA 极其耐存。反观 RNA，它用尿嘧啶（Uracil, U）取代 T，通常以单链（single-stranded）存在，但单链 RNA 可以通过自身局部折回的 A-U / G-C 配对折出复杂构型——如 tRNA（二维平面常画成三叶草，三维实际折叠成 L 形）或具有催化活性的核酶（ribozyme），形态比规整的 DNA 丰富得多。\n  - 嘌呤（Purine）配嘧啶（Pyrimidine）的几何意义：碱基分两类：嘌呤（Purines：A、G）是双环大分子，嘧啶（Pyrimidines：C、T、U）是单环小分子。DNA 双螺旋始终遵循「一大配一小」——A 与 T 配对（2 条氢键），G 与 C 配对（3 条氢键），从而让整条双螺旋的直径处处严丝合缝！也正因 G-C 多 1 条氢键，GC 含量越高的 DNA 热稳定性越高、越难加热解链。","【批改找错】Ch05（下）蛋白质与核酸易混点批改\n- 原句：蛋白质的 α 螺旋和 β 折叠片属于二级结构，主要依靠不同氨基酸的 R 基（侧链）之间形成氢键和二硫键来维持。\n  订正：蛋白质的 α 螺旋和 β 折叠片属于二级结构，靠多肽骨架（backbone）上 C=O 与 N-H 之间的氢键维持，不依赖 R 基。（半胱氨酸之间的二硫键（disulfide bridge）属于三级结构（或四级结构亚基间交联），绝不属于二级结构。）\n- 原句：高温或极端 pH 导致酶变性失活时，肽链里的共价肽键会被全部打断，蛋白质重新分解为游离氨基酸。\n  订正：高温或极端 pH 使维系二、三、四级结构的弱相互作用断裂，导致蛋白质失去三维构象与功能，但一级结构的共价肽键通常保持完好。（区分两个英文动词：denature（破坏高级构象，断弱键）vs hydrolyze（断共价肽键，变回单体）。）\n- 原句：在 DNA 双螺旋中，两条链同向平行排列，且 A-T 之间由 3 条氢键相连、G-C 之间由 2 条氢键相连。\n  订正：DNA 双螺旋的两条链呈反向平行（antiparallel），A-T 之间含 2 条氢键，G-C 之间含 3 条氢键。（牢记定量差异：G-C 配对含 3 条氢键，A-T 配对含 2 条氢键，因此等长双链 DNA 的 GC 含量越高，热解链温度越高。）","【术语精讲与全英表达】Ch05（下）蛋白质与核酸核心术语精讲、高频词块与 6 句考场 SAQ 造句\n- 术语：peptide bond（肽键（氨基酸间共价键））：两个氨基酸的羧基与氨基经脱水缩合形成的共价键，串起具 N-端到 C-端方向性的多肽链。\n- 术语：secondary structure（二级结构（主链骨架氢键：α/β））：由多肽主链骨架（backbone）上 C=O 与 N-H 之间的氢键维系的局部折叠，包括 α-helix 和 β-pleated sheet。\n- 术语：tertiary structure（三级结构（R 基作用力决定的三维构象））：单条多肽链因 R 基间疏水作用、氢键、离子键和共价二硫键（disulfide bridge）形成的整体三维构象。\n- 术语：quaternary structure（四级结构（多条亚基组装））：两条或更多条多肽亚基组装成功能蛋白的整体架构（例：hemoglobin 四聚体、collagen 三螺旋）。\n- 术语：denaturation（变性（弱键断裂失去构象与功能））：受热、极端 pH 或化学环境扰动，破坏维系高阶构象的弱相互作用导致蛋白三维构象与功能丧失（一级结构的共价肽键通常不断）。\n- 术语：chaperonin（分子伴侣（防聚集助折叠桶状蛋白））：为新生多肽提供隔离微环境、协助其正确折叠并防止错误聚集的桶状蛋白复合体。\n- 术语：nucleotide（核苷酸（磷酸 + 五碳糖 + 碱基））：核酸的单体，由磷酸基团、五碳糖（脱氧核糖或核糖）和含氮碱基三部分组成。\n- 术语：phosphodiester linkage（磷酸二酯键）：连接相邻核苷酸 5' 磷酸与 3' 羟基的共价键，形成带负电且具 5'→3' 方向性的糖-磷酸骨架。\n- 术语：purine (A, G) / pyrimidine (C, T, U)（双环嘌呤 / 单环嘧啶）：嘌呤（A、G）为双环碱基，嘧啶（C、T、U）为单环碱基；DNA 中恒为嘌呤配嘧啶（A-T 2 氢键，G-C 3 氢键）以维持双螺旋恒定直径。\n- 术语：antiparallel（反向平行的（5'→3' 方向相反））：DNA 双螺旋的两条糖-磷酸骨架 5'→3' 方向彼此相反的排列方式。\n- 词块：stabilized by hydrogen bonds along the backbone（由主链骨架氢键维系） 例：Secondary structure is stabilized by hydrogen bonds along the polypeptide backbone. / 蛋白质的二级结构由多肽主链骨架上的氢键来维系。\n- 词块：driven by interactions among R groups（由 R 基之间的相互作用驱动） 例：Tertiary structure is driven by hydrophobic and ionic interactions among R groups. / 三级结构由侧链 R 基之间的疏水作用和离子键等相互作用驱动。\n- 词块：disrupt weak noncovalent interactions（破坏弱非共价相互作用） 例：High heat disrupts weak noncovalent interactions without breaking peptide bonds. / 高温会破坏弱非共价相互作用，但不会打断共价肽键。\n- 词块：lose its native three-dimensional conformation（失去天然三维构象） 例：A denatured protein loses its native conformation and biological function. / 变性的蛋白质会失去其天然三维构象与生物功能。\n- 词块：assemble from multiple polypeptide subunits（由多条多肽亚基组装而成） 例：Hemoglobin exhibits quaternary structure because it assembles from four subunits. / 血红蛋白具有四级结构，因为它由四条多肽亚基组装而成。\n- 词块：run in opposite 5' to 3' directions（沿相反的 5'→3' 方向延伸） 例：The two sugar-phosphate backbones of DNA are antiparallel, running in opposite 5' to 3' directions. / DNA 的两条糖-磷酸骨架呈反向平行，沿相反的 5' 到 3' 方向延伸。\n- 词块：form three hydrogen bonds versus two（形成 3 条氢键而非 2 条） 例：G-C base pairs form three hydrogen bonds versus two for A-T pairs. / G-C 碱基对之间形成 3 条氢键，而 A-T 碱基对只有 2 条。\n- 词块：lack a reactive 2'-hydroxyl group（缺少活泼的 2'-羟基） 例：DNA is more stable than RNA because deoxyribose lacks a reactive 2'-hydroxyl group. / DNA 比 RNA 更稳定，因为脱氧核糖缺少活泼的 2'-羟基。\n- 词块：maintain a uniform helix diameter（维持恒定的双螺旋直径） 例：Pairing a purine with a pyrimidine maintains a uniform DNA helix diameter. / 嘌呤与嘧啶互补配对能够维持 DNA 双螺旋恒定的直径。\n- 词块：assist newly synthesized polypeptides in folding（协助新生多肽正确折叠） 例：Chaperonins provide a sheltered environment to assist newly synthesized polypeptides in folding. / 分子伴侣提供隔离微环境，协助新合成的多肽链正确折叠。\n- 造句：蛋白质的二级结构仅由多肽主链骨架上的氢键维系，而不依赖侧链 R 基。 → Secondary protein structure is stabilized strictly by hydrogen bonds along the polypeptide backbone rather than R-group interactions.\n- 造句：蛋白质的三级结构由侧链 R 基间的疏水作用、氢键、离子键和共价二硫键共同决定。 → Tertiary structure is determined by interactions among R groups, including hydrophobic interactions, hydrogen bonds, ionic bonds, and covalent disulfide bridges.\n- 造句：受热或极端 pH 引起蛋白质变性时会破坏维系三维构象的弱相互作用，但一级结构的共价肽键保持完好。 → Heat or extreme pH denatures a protein by disrupting weak interactions that maintain its 3D shape, while leaving covalent peptide bonds intact.\n- 造句：DNA 的两条糖-磷酸骨架呈反向平行排列，内侧碱基通过互补配对形成双螺旋。 → The two sugar-phosphate backbones of a DNA double helix are antiparallel, held together by complementary base pairing in the interior.\n- 造句：GC 含量更高的双链 DNA 需要更高温度才能解链，因为每对 G-C 间有 3 条氢键而 A-T 只有 2 条。 → DNA with higher G-C content requires a higher temperature to separate its strands because each G-C pair forms three hydrogen bonds compared with two for A-T.\n- 造句：DNA 比 RNA 更稳定，因为脱氧核糖在 2' 碳上缺少容易引发水解的活泼羟基（-OH）。 → DNA is chemically more stable than RNA because deoxyribose lacks the reactive 2'-hydroxyl group that makes RNA prone to hydrolysis.","【自测】\n1. Which level of protein structure is stabilized primarily by hydrogen bonds along the polypeptide backbone (independent of R groups)?\nA. Primary structure  B. Secondary structure  C. Tertiary structure  D. Quaternary structure\n   答  选 B（Secondary structure）。α-helix 和 β-pleated sheet 由主链骨架上的 `C=O` 与 `N-H` 形成氢键维系，完全不看 R 基；只要涉及 R 基（侧链），就落到三级或四级结构。\n2. If a protein is denatured by heat in a test tube, which type of chemical bond generally remains intact?\nA. Hydrogen bonds in α-helices  B. Hydrophobic interactions in the core  C. Ionic bonds between R groups  D. Covalent peptide bonds\n   答  选 D（Covalent peptide bonds）。热变性会瓦解氢键、疏水作用和离子键，使高级结构崩溃并丧失活性，但不足以打断一级结构的共价肽键。\n3. A double-stranded DNA sample is found to contain 30% guanine (G). What percentage of its bases are thymine (T)?\nA. 20%  B. 30%  C. 40%  D. 60%\n   答  选 A（20%）。双链 DNA 遵循碱基互补配对（Chargaff 规律）：`G = C = 30%`，两者合占 `60%`；剩余 `40%` 由 A 和 T 平分，所以 `A = T = 20%`。\n4. Two DNA molecules of identical length are heated slowly. Molecule X has 65% G+C content, while Molecule Y has 35% G+C content. Which statement is true?\nA. Molecule Y requires a higher temperature to separate its strands.\nB. Molecule X requires a higher temperature to separate its strands because each G–C pair forms three hydrogen bonds.\nC. Both melt at the exact same temperature because they have the same length.\nD. Molecule X must be single-stranded RNA.\n   答  选 B。每个 G-C 对之间有 3 条氢键，而每个 A-T 对只有 2 条氢键；因此等长 DNA 中 GC 比例越高，双链结合越牢固，解链温度（$T_m$）越高。\n5. [SAQ 英文踩分练习] List three structural differences between DNA and RNA, and write the complementary DNA strand (with 5' and 3' labels) for `5'-A T G C C A-3'`.\n   答  结构差异（任写 3 条即满分）：\n1. Sugar（五碳糖）: DNA contains deoxyribose; RNA contains ribose.（DNA 含脱氧核糖，RNA 含核糖。）\n2. Nitrogenous bases（含氮碱基）: DNA uses thymine (T); RNA uses uracil (U).（DNA 使用胸腺嘧啶 T，RNA 使用尿嘧啶 U。）\n3. Strandedness（链数）: DNA is typically a double-stranded antiparallel helix; RNA is typically single-stranded (though it can fold via local base pairing).（DNA 通常为反向平行双螺旋，RNA 通常为单链，但可经局部碱基配对折叠。）\n互补链写法：原链为 `5'-A T G C C A-3'`，反向平行互补链为 `3'-T A C G G T-5'`（若按常规从 `5'` 写到 `3'`，则写作 `5'-T G G C A T-3'`，千万别把方向写反！）。","【一页速记】\n1. 蛋白质四级结构分工清晰：一级是肽键连成的序列，二级是主链骨架氢键（α 螺旋/β 折叠），三级是 R 基四类作用力（含共价二硫键），四级是多亚基拼装。\n2. 变性（denaturation）拆毁弱相互作用与三维构象但不打断肽键；分子伴侣（chaperonin）在隔离腔室内协助新生肽链防聚集正确折叠。\n3. 核酸由磷酸二酯键串成 5'→3' 骨架：DNA 含脱氧核糖与 T，为反向平行双螺旋（A-T 2 氢键、G-C 3 氢键）；RNA 含核糖与 U，多为单链但可局部配对折叠。"];window.__LEARN_META={"lessonId":"biol110/w1/1.3","courseId":"biol110","secId":"1.3","href":"courses/biol110/w1/1.3/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 1 周 生命主题、生物大分子与细胞结构，1.3 生物大分子（下）：蛋白质四级折叠与核酸方向性（Ch05 (Part 2) · Protein Folding, Denaturation & Nucleic Acids）。","course":"综合科学 · 生物学","section":"1.3 生物大分子（下）：蛋白质四级折叠与核酸方向性","minutes":26};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：氨基酸的统一骨架与 R 基（Side Chain）","ans":"所有 20 种氨基酸都有完全相同的中心骨架：一个中心 α-碳原子连着氨基（<code class=\"ic\">-NH2</code>）、羧基（<code class=\"ic\">-COOH</code>）、一个氢原子，以及唯一各不相同的<strong>侧链 R 基（R group / side chain）</strong>。按 R 基化学性质分为三派：非极性疏水（nonpolar）、极性亲水（polar）、带正/负电荷（charged）。"},{"tag":"关键概念","title":"解释：分子伴侣（Chaperonin）","ans":"一种中空桶状的蛋白质复合体，像一个与外界隔离的「单间更衣室」。刚从核糖体合成出来的新生多肽放进去后，盖子合上并在 ATP 协助下提供亲水微环境，让它免受胞质中其他分子的粘连干扰、从容折叠出正确三维构象。"},{"tag":"关键概念","title":"解释：磷酸二酯键与 5' → 3' 方向性","ans":"五碳糖的 5 个碳按顺时针编号为 <code class=\"ic\">1'</code> 到 <code class=\"ic\">5'</code>（加撇号是为了和碱基环上的编号区分）。磷酸基团挂在 <code class=\"ic\">5'</code> 碳上，聚合时与前一个核苷酸 <code class=\"ic\">3'</code> 碳上的羟基脱水缩合，形成<strong>磷酸二酯键</strong>。这样整条糖-磷酸骨架（sugar-phosphate backbone）就天然带负电，而且一端永远露出游离的 <strong><code class=\"ic\">5'</code> 磷酸端</strong>、另一端露出游离的 <strong><code class=\"ic\">3'</code> 羟基端</strong>！"},{"tag":"关键概念","title":"解释：嘌呤（Purine）配嘧啶（Pyrimidine）的几何意义","ans":"碱基分两类：<strong>嘌呤（Purines：A、G）</strong>是双环大分子，<strong>嘧啶（Pyrimidines：C、T、U）</strong>是单环小分子。DNA 双螺旋始终遵循「一大配一小」——<strong>A 与 T 配对（2 条氢键）</strong>，<strong>G 与 C 配对（3 条氢键）</strong>，从而让整条双螺旋的直径处处严丝合缝！也正因 G-C 多 1 条氢键，<strong>GC 含量越高的 DNA 热稳定性越高、越难加热解链</strong>。"},{"tag":"易错批改 1","title":"这句对二级结构作用力的描述哪里写串了？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>蛋白质的 α 螺旋和 β 折叠片属于二级结构，靠多肽骨架（backbone）上 C=O 与 N-H 之间的氢键维持，不依赖 R 基。</p><p style=\"margin:0\">半胱氨酸之间的二硫键（disulfide bridge）属于三级结构（或四级结构亚基间交联），绝不属于二级结构。</p>"},{"tag":"易错批改 2","title":"常规变性（denaturation）和消化水解（hydrolysis）的本质区别是什么？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>高温或极端 pH 使维系二、三、四级结构的弱相互作用断裂，导致蛋白质失去三维构象与功能，但一级结构的共价肽键通常保持完好。</p><p style=\"margin:0\">区分两个英文动词：denature（破坏高级构象，断弱键）vs hydrolyze（断共价肽键，变回单体）。</p>"},{"tag":"易错批改 3","title":"这句话连续翻了两个车，请一次全揪出来：","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>DNA 双螺旋的两条链呈反向平行（antiparallel），A-T 之间含 2 条氢键，G-C 之间含 3 条氢键。</p><p style=\"margin:0\">牢记定量差异：G-C 配对含 3 条氢键，A-T 配对含 2 条氢键，因此等长双链 DNA 的 GC 含量越高，热解链温度越高。</p>"},{"tag":"生物核心术语","title":"解释术语：peptide bond（肽键（氨基酸间共价键））","ans":"<p style=\"margin:0\">两个氨基酸的羧基与氨基经脱水缩合形成的共价键，串起具 N-端到 C-端方向性的多肽链。</p>"},{"tag":"生物核心术语","title":"解释术语：secondary structure（二级结构（主链骨架氢键：α/β））","ans":"<p style=\"margin:0\">由多肽主链骨架（backbone）上 C=O 与 N-H 之间的氢键维系的局部折叠，包括 α-helix 和 β-pleated sheet。</p>"},{"tag":"生物核心术语","title":"解释术语：tertiary structure（三级结构（R 基作用力决定的三维构象））","ans":"<p style=\"margin:0\">单条多肽链因 R 基间疏水作用、氢键、离子键和共价二硫键（disulfide bridge）形成的整体三维构象。</p>"},{"tag":"生物核心术语","title":"解释术语：quaternary structure（四级结构（多条亚基组装））","ans":"<p style=\"margin:0\">两条或更多条多肽亚基组装成功能蛋白的整体架构（例：hemoglobin 四聚体、collagen 三螺旋）。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：由主链骨架氢键维系","ans":"<p style=\"margin:0 0 4px\"><strong>stabilized by hydrogen bonds along the backbone</strong></p><p style=\"margin:0 0 2px\">Secondary structure is stabilized by hydrogen bonds along the polypeptide backbone.</p><p style=\"margin:0;opacity:.8\">蛋白质的二级结构由多肽主链骨架上的氢键来维系。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：由 R 基之间的相互作用驱动","ans":"<p style=\"margin:0 0 4px\"><strong>driven by interactions among R groups</strong></p><p style=\"margin:0 0 2px\">Tertiary structure is driven by hydrophobic and ionic interactions among R groups.</p><p style=\"margin:0;opacity:.8\">三级结构由侧链 R 基之间的疏水作用和离子键等相互作用驱动。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：破坏弱非共价相互作用","ans":"<p style=\"margin:0 0 4px\"><strong>disrupt weak noncovalent interactions</strong></p><p style=\"margin:0 0 2px\">High heat disrupts weak noncovalent interactions without breaking peptide bonds.</p><p style=\"margin:0;opacity:.8\">高温会破坏弱非共价相互作用，但不会打断共价肽键。</p>"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"1.3",label:"§1.3 生物大分子（下）：蛋白质四级折叠与核酸方向性",href:"courses/biol110/w1/1.3/index.html",courseRelHref:"w1/1.3/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 蛋白质：干重过半的生命执行者】20 种氨基酸只有 R 基不同，却决定了整条肽链如何自我折叠\n\n如果说 DNA 是写在总部里的设计图纸，那蛋白质（proteins）就是把图纸变成现实的全部施工队——它们占绝大多数细胞干重的 50% 以上，包揽了催化（enzymes）、防御（antibodies）、储存（seed proteins）、运输（hemoglobin）、细胞通讯（receptors）、运动（actin & myosin）和结构支撑（collagen）等几乎全部活计。每一种功能都依赖蛋白质独特的三维立体形状，能像钥匙配锁孔一样精准识别并结合特定目标分子。\n\n所有蛋白质都由同一套 20 种 氨基酸（Amino Acid） 拼成。两个氨基酸通过脱水缩合，把前一个的羧基与后一个的氨基连成一条共价肽键（peptide bond）；成百上千个氨基酸首尾串成一条不分支的多肽链（polypeptide）。请特别留意方向性：整条多肽链一端露出游离氨基，叫 N-端（N-terminus）；另一端露出游离羧基，叫 C-端（C-terminus）。而且考试很爱区分两个词：polypeptide 指化学意义上的氨基酸长链，protein 才指精确折叠好、真正具备生物学功能的成品（它可能由 1 条链折成，也可能像血红蛋白那样由 4 条链拼装而成）。\n  - 氨基酸的统一骨架与 R 基（Side Chain）：所有 20 种氨基酸都有完全相同的中心骨架：一个中心 α-碳原子连着氨基（`-NH2`）、羧基（`-COOH`）、一个氢原子，以及唯一各不相同的侧链 R 基（R group / side chain）。按 R 基化学性质分为三派：非极性疏水（nonpolar）、极性亲水（polar）、带正/负电荷（charged）。\n\n【多问一句】多问一句：半胱氨酸（cysteine）在 20 种氨基酸里有什么独门绝技？\n半胱氨酸的 R 基末端带一个巯基（sulfhydryl group, `-SH`）。当肽链折叠使两个半胱氨酸彼此靠近时，两个 `-SH` 经氧化脱氢形成一条共价的二硫键（disulfide bridge, `-S-S-`）。同一条多肽链内部形成的链内二硫键像铆钉一样稳固三级结构；而不同多肽链之间的链间二硫键（例如胰岛素把 A、B 两条独立肽链扣在一起）则稳固四级结构！","【01B · 从一串珠子到三维分子机器】一条刚出厂的氨基酸长丝，怎么凭自身化学力一步步折出四级结构？\n\n理解蛋白质折叠最好的办法，是跟着一条刚从核糖体吐出来的崭新多肽链，按时间顺序看它如何完成四步变形。第一步是一级结构（Primary Structure）——由基因 DNA 直接指定的氨基酸线性排列顺序，相邻氨基酸之间靠牢不可破的共价肽键（peptide bonds）串在一起。千万别小看这串「字母表」：人体血红蛋白 β 亚基全长 146 个氨基酸，只要第 6 位上一个带负电的亲水谷氨酸（Glu）错换成了非极性疏水的缬氨酸（Val），脱氧后的血红蛋白表面就会多出一块黏糊糊的疏水补丁，分子彼此粘成硬纤维棒，把柔韧的圆盘红细胞拉成脆弱的镰刀——这就是经典的镰刀型贫血（sickle-cell disease）。\n\n多肽链刚串出来，甚至还没顾上管侧链 R 基长什么样，主链骨架（polypeptide backbone）自己就先动起来了——这就是二级结构（Secondary Structure）。因为多肽主链上周期性重复着带部分负电的羰基氧（`C=O`）和带部分正电的氨基氢（`N-H`），它们会在局部自动拉起一排排氢键：同一段链每隔 4 个氨基酸拉一下，就会卷成弹簧般的 α 螺旋（alpha helix）；相邻两段主链并排拉手，则会折成手风琴似的 β 折叠片（beta pleated sheet）。请把这句刻进直觉里：二级结构的氢键全部来自主链骨架，跟侧链 R 基一丁点关系都没有！\n\n真正把这条带螺旋和折叠片的丝带揉成独特三维机器的，是第三步——三级结构（Tertiary Structure），主角全换成了五花八门的侧链 R 基。活细胞内部是水环境：那些怕水的非极性 R 基会像油滴躲水一样，立刻集体往分子正中心蜷缩抱团（疏水相互作用 hydrophobic interaction，再靠紧密贴合的范德华力稳住），而亲水带电的 R 基顺势翻到外表面和水分子相处；与此同时，极性 R 基之间拉起氢键，带正负电荷的 R 基拉起离子键；如果折叠把两个半胱氨酸（cysteine）拉近，它们侧链上的巯基（sulfhydryl group，–SH）就有机会经氧化形成共价的二硫键（disulfide bridge, `-S-S-`）当金属铆钉。这四股 R 基作用力合力定型了单条肽链的最终三维构象。\n\n最后，如果一项任务单靠一条多肽链扛不下来，细胞就会把两条或更多条已经各自折好的独立多肽链（称作亚基 subunits）拼装成团队——这就是四级结构（Quaternary Structure）。例如支撑皮肤和肌腱的胶原蛋白（collagen）把 3 条螺旋链像麻绳一样拧成超强抗拉钢索；搬运氧气的血红蛋白（hemoglobin）把 2 条 α 链和 2 条 β 链共 4 个亚基扣在一起协同抓取氧气。如果一个功能蛋白只有 1 条肽链，它的结构就止步于三级。看清这四步物理动作后，下面这张 3D 折叠剖面与交互导图就一目了然了：","【生物双语图解】蛋白质四级折叠全景：直读标注或切换「仅编号」自测驱动化学力\n桌面默认直接显示教科书式标签与引线；点右上角可切换「仅编号（主动回忆自测）」或「纯净图」，点「放大」可全屏细看 α 螺旋、β 折叠片与二硫键铆钉。\n记住一句防混口诀：一级看共价肽键，二级看主链骨架氢键（不含 R 基），三级看 R 基四件套，四级看多亚基拼装。\n- 氨基酸线性序列（Primary Structure）：由基因 DNA 决定，相邻氨基酸由共价肽键（peptide bonds）串成 N-端 → C-端长链。常规加热或改 pH 变性不会打断肽键；单点替换（如镰刀型贫血第 6 位 Glu→Val）就可能引发后续折叠崩盘。\n- α 螺旋与 β 折叠片（Secondary Structure）：局部规律卷曲成螺旋（α-helix，上图蓝丝带）或并排折成手风琴片（β-pleated sheet，下图青折带）。图中虚线所示的氢键完全来自多肽主链骨架上的 C=O 与 N-H，绝不涉及 R 基！\n- 单条肽链三维构象（Tertiary Structure）：整条多肽链在水中折叠成的最终立体形状，由侧链 R 基间的疏水相互作用（核心埋藏）、范德华力、氢键、离子键及二硫键共同维系。\n- 二硫键交联（Disulfide Bridge, -S-S-）：两个半胱氨酸（cysteine）侧链末端的巯基（-SH）彼此靠近后氧化形成的共价键，像金属卡扣一样牢牢锁住折好的环段；链内二硫键稳固三级结构，链间二硫键稳固四级结构。\n- 多亚基蛋白复合体（Quaternary Structure）：两条或更多条折叠好的多肽亚基（subunits）组装成完整功能机器（如图示类似血红蛋白的四聚体，或三螺旋胶原蛋白）。仅由单条多肽构成的蛋白没有四级结构。","【结构关系图】考前 10 秒核对：每一层结构的化学力与常见命题陷阱（点击节点核对）\n- Primary 一级结构 (氨基酸线性序列)：由基因 DNA 序列直接决定的氨基酸排列顺序（N-端 → C-端），相邻单体靠共价肽键（peptide bonds）连接。就像字母拼单词，只改一个位置（如镰刀型贫血 sickle-cell disease 的血红蛋白 β 链第 6 位谷氨酸换成缬氨酸），整座蛋白大厦就可能塌陷。\n- Secondary 二级结构 (α 螺旋与 β 折叠片)：多肽主链局部规则卷曲或并排折叠，形成 α 螺旋（alpha helix）或 β 折叠片（beta pleated sheet）。驱动力完全来自多肽主链骨架（polypeptide backbone）上的 C=O 与 N-H 之间反复形成的氢键（hydrogen bonds）。\n- Tertiary 三级结构 (单条肽链的三维总构象)：整条多肽链在水中折叠成的最终立体形状，驱动力全部来自侧链 R 基（R groups）之间的相互作用：疏水相互作用（hydrophobic interaction）与范德华力、氢键（hydrogen bonds）、离子键（ionic bonds），以及半胱氨酸间的共价链内二硫键（disulfide bridges）。\n- Quaternary 四级结构 (多条多肽亚基组装)：当一个功能蛋白需要两条或更多多肽链（亚基 subunits）拼装在一起时，才存在四级结构。经典考例：胶原蛋白（collagen）由 3 条螺旋链拧成抗拉钢索；血红蛋白（hemoglobin）由 2 条 α 链 + 2 条 β 链共 4 个亚基组装，协同结合氧气。","【03 · 蛋白质变性与分子伴侣】煮熟的鸡蛋为什么变不回蛋清？折叠出错的细胞防线是什么？\n\n维持二级、三级和四级结构的大多是氢键、疏水作用、离子键这类弱非共价相互作用。一旦细胞外环境的温度过高、pH 偏离、盐浓度剧变或接触有机溶剂，这些弱作用就会散架，蛋白质展开失去原本的三维构象与生物活性——这个过程叫变性（denaturation）。注意一个必考细节：变性破坏的是高级立体构象，并没有切断一级结构的肽键。在试管中如果条件温和且没有聚集，撤掉变性因素后部分小蛋白还能自发复性（renaturation）；但煮鸡蛋时，展开的卵清蛋白暴露出内部疏水区并彼此缠结成固体块，就再也变不回来了。\n\n在拥挤不堪的活细胞内部，刚合成出来的多肽很容易还没折好就和邻居粘成有毒聚集体（像阿尔茨海默病、帕金森病里的错误折叠蛋白）。为此细胞演化出了 分子伴侣（Chaperonin） 帮高风险蛋白保驾护航——但请留意，并非所有蛋白都需要分子伴侣，很多小蛋白凭自身氨基酸序列的热力学倾向就能自发折叠到位。\n  - 分子伴侣（Chaperonin）：一种中空桶状的蛋白质复合体，像一个与外界隔离的「单间更衣室」。刚从核糖体合成出来的新生多肽放进去后，盖子合上并在 ATP 协助下提供亲水微环境，让它免受胞质中其他分子的粘连干扰、从容折叠出正确三维构象。","【生物双语图解】蛋白质四级折叠作用力 + DNA 反向平行双螺旋与 2'-OH / 2'-H 稳定性对比\n上图把四级结构对应化学力一次排开；下图直观对比 A=T（2 氢键）vs G≡C（3 氢键）以及 DNA 脱氧核糖为何比 RNA 核糖更抗水解。","【04 · 核酸：双螺旋方向性与碱基互补密码】5' 端和 3' 端到底指碳环上的哪两位？为什么 DNA 比 RNA 更稳？\n\n氨基酸的排列顺序并不是随机抽签，而是严格照着核酸（nucleic acids）上的指令抄出来的。核酸分为两大家族：脱氧核糖核酸（DNA）负责长期存储与跨代传递遗传信息；核糖核酸（RNA）负责把 DNA 指令转运出来并直接执行基因表达（mRNA 传信、tRNA 搬运氨基酸、rRNA 搭起核糖体催化核心）。两者共同的单体叫核苷酸（nucleotide），由三件套组成：磷酸基团（phosphate group） + 五碳糖（pentose：DNA 是脱氧核糖 deoxyribose，RNA 是核糖 ribose） + 含氮碱基（nitrogenous base）。\n\n核苷酸通过 磷酸二酯键（Phosphodiester Linkage） 串成长链时，磷酸与五碳糖交替在外构成带负电的骨架，碱基像梯子横档一样伸向内侧。DNA 分子由两条多核苷酸链绕中心轴盘旋成双螺旋（double helix），而且两条链的 `5' → 3'` 走向正好相反——这叫反向平行（antiparallel），就像双向车道一样一条从上往下、一条从下往上。后续 Ch16 讲 DNA 复制为什么分前导链和后随链，根源就在这里！\n  - 磷酸二酯键与 5' → 3' 方向性：五碳糖的 5 个碳按顺时针编号为 `1'` 到 `5'`（加撇号是为了和碱基环上的编号区分）。磷酸基团挂在 `5'` 碳上，聚合时与前一个核苷酸 `3'` 碳上的羟基脱水缩合，形成磷酸二酯键。这样整条糖-磷酸骨架（sugar-phosphate backbone）就天然带负电，而且一端永远露出游离的 `5'` 磷酸端、另一端露出游离的 `3'` 羟基端！\n\n两条 DNA 链之间不靠共价键焊死，而是靠内侧碱基的 碱基互补配对（Complementary Base Pairing） 温和拉住——这样既能保住双螺旋结构，又能在复制和转录时被解旋酶轻松拉开。那为什么 DNA 在化学上天生比 RNA 更稳定、更适合当长期档案库？关键就藏在五碳糖的 `2'` 碳上：RNA 的核糖（ribose）在 `2'` 碳挂着一个活泼的2' 位羟基（2'-hydroxyl group，`-OH`），极易诱发自身磷酸二酯骨架水解断裂；而 DNA 的脱氧核糖（deoxyribose）少掉这个氧、只剩稳定的 `2'-H`，再加上双螺旋保护以及胸腺嘧啶（T）自带甲基方便修复系统识别胞嘧啶脱氨损伤，使 DNA 极其耐存。反观 RNA，它用尿嘧啶（Uracil, U）取代 T，通常以单链（single-stranded）存在，但单链 RNA 可以通过自身局部折回的 A-U / G-C 配对折出复杂构型——如 tRNA（二维平面常画成三叶草，三维实际折叠成 L 形）或具有催化活性的核酶（ribozyme），形态比规整的 DNA 丰富得多。\n  - 嘌呤（Purine）配嘧啶（Pyrimidine）的几何意义：碱基分两类：嘌呤（Purines：A、G）是双环大分子，嘧啶（Pyrimidines：C、T、U）是单环小分子。DNA 双螺旋始终遵循「一大配一小」——A 与 T 配对（2 条氢键），G 与 C 配对（3 条氢键），从而让整条双螺旋的直径处处严丝合缝！也正因 G-C 多 1 条氢键，GC 含量越高的 DNA 热稳定性越高、越难加热解链。","【批改找错】Ch05（下）蛋白质与核酸易混点批改\n- 原句：蛋白质的 α 螺旋和 β 折叠片属于二级结构，主要依靠不同氨基酸的 R 基（侧链）之间形成氢键和二硫键来维持。\n  订正：蛋白质的 α 螺旋和 β 折叠片属于二级结构，靠多肽骨架（backbone）上 C=O 与 N-H 之间的氢键维持，不依赖 R 基。（半胱氨酸之间的二硫键（disulfide bridge）属于三级结构（或四级结构亚基间交联），绝不属于二级结构。）\n- 原句：高温或极端 pH 导致酶变性失活时，肽链里的共价肽键会被全部打断，蛋白质重新分解为游离氨基酸。\n  订正：高温或极端 pH 使维系二、三、四级结构的弱相互作用断裂，导致蛋白质失去三维构象与功能，但一级结构的共价肽键通常保持完好。（区分两个英文动词：denature（破坏高级构象，断弱键）vs hydrolyze（断共价肽键，变回单体）。）\n- 原句：在 DNA 双螺旋中，两条链同向平行排列，且 A-T 之间由 3 条氢键相连、G-C 之间由 2 条氢键相连。\n  订正：DNA 双螺旋的两条链呈反向平行（antiparallel），A-T 之间含 2 条氢键，G-C 之间含 3 条氢键。（牢记定量差异：G-C 配对含 3 条氢键，A-T 配对含 2 条氢键，因此等长双链 DNA 的 GC 含量越高，热解链温度越高。）","【术语精讲与全英表达】Ch05（下）蛋白质与核酸核心术语精讲、高频词块与 6 句考场 SAQ 造句\n- 核心术语：peptide bond（肽键（氨基酸间共价键））：两个氨基酸的羧基与氨基经脱水缩合形成的共价键，串起具 N-端到 C-端方向性的多肽链。\n- 核心术语：primary structure（一级结构（氨基酸线性序列））：由基因 DNA 直接决定的氨基酸线性排列顺序（N-端 → C-端）；单点替换（如镰刀型贫血第 6 位 Glu→Val）就可能引发后续折叠崩盘。\n- 核心术语：secondary structure（二级结构（主链骨架氢键：α/β））：由多肽主链骨架（polypeptide backbone）上 C=O 与 N-H 之间的氢键维系的局部折叠，包括 α-helix 和 β-pleated sheet。\n- 核心术语：tertiary structure（三级结构（R 基作用力决定的三维构象））：单条多肽链因侧链 R 基间疏水作用、范德华力、氢键、离子键和共价链内二硫键（disulfide bridge）形成的整体三维构象。\n- 核心术语：quaternary structure（四级结构（多条亚基组装））：两条或更多条多肽亚基（subunits）组装成功能蛋白的整体架构（例：hemoglobin 四聚体、collagen 三螺旋）；单条肽链蛋白无四级结构。\n- 核心术语：disulfide bridge / disulfide bond（二硫键（半胱氨酸间共价交联））：两个半胱氨酸（cysteine）侧链巯基（-SH）氧化脱氢形成的共价 -S-S- 键；链内二硫键稳固三级结构，链间二硫键稳固四级结构。\n- 核心术语：denaturation（变性（弱键断裂失去构象与功能））：蛋白质原有空间构象被破坏、功能随之改变或丧失的过程（动词 denature）。受热或 pH 剧变时，维持折叠的弱相互作用可被破坏，主链肽键通常保持完整。\n- 核心术语：chaperonin（分子伴侣（防聚集助折叠桶状蛋白））：为新生多肽提供与胞质隔离的亲水微环境、协助其正确折叠并防止错误聚集的桶状蛋白复合体。\n- 核心术语：nucleotide（核苷酸（磷酸 + 五碳糖 + 碱基））：核酸的单体，由磷酸基团（phosphate group）、五碳糖（脱氧核糖或核糖）和含氮碱基三部分组成。\n- 核心术语：phosphodiester linkage / phosphodiester bond（磷酸二酯键）：连接相邻核苷酸 5' 磷酸与 3' 羟基的共价键，形成带负电且具 5'→3' 方向性的糖-磷酸骨架。\n- 核心术语：purine（嘌呤（A、G））：具有两个稠合环的含氮碱基。腺嘌呤（A）和鸟嘌呤（G）属于这一类，标准 DNA 碱基对各含一个嘌呤和一个嘧啶。\n- 核心术语：antiparallel（反向平行的（5'→3' 方向相反））：DNA 双螺旋的两条糖-磷酸骨架 5'→3' 方向彼此相反的排列方式（一条 5'→3'，另一条 3'→5'）。\n- 核心术语：pyrimidine（嘧啶（C、T、U））：含一个六元环的含氮碱基。胞嘧啶（C）见于 DNA 和 RNA，胸腺嘧啶（T）常见于 DNA，尿嘧啶（U）常见于 RNA。\n- 英汉衔接词：amino acid（氨基酸（蛋白质的 20 种单体））；R group（R 基 / 侧链）；polypeptide（多肽链）；cysteine（半胱氨酸）；hemoglobin（血红蛋白）；nucleic acid（核酸（DNA 与 RNA））；sugar-phosphate backbone（糖-磷酸骨架（带负电））；deoxyribose（脱氧核糖）；complementary base pairing（碱基互补配对（A=T, G≡C））；sickle-cell disease（镰刀型贫血（单点错义折叠病））；collagen（胶原蛋白）；alpha helix（α 螺旋）；beta pleated sheet（β 折叠片）；subunit（亚基）；polypeptide backbone（多肽主链）；sulfhydryl group（巯基）；DNA（脱氧核糖核酸）；RNA（核糖核酸）；ribose（核糖）；2'-hydroxyl group（2' 位羟基）；hydrogen bond（氢键）\n- 词块：stabilized by hydrogen bonds along the backbone（由主链骨架氢键维系） 例：Secondary structure is stabilized by hydrogen bonds along the polypeptide backbone. / 蛋白质的二级结构由多肽主链骨架上的氢键来维系。\n- 词块：driven by interactions among R groups（由 R 基之间的相互作用驱动） 例：Tertiary structure is driven by hydrophobic and ionic interactions among R groups. / 三级结构由侧链 R 基之间的疏水作用和离子键等相互作用驱动。\n- 词块：disrupt weak noncovalent interactions（破坏弱非共价相互作用） 例：High heat disrupts weak noncovalent interactions without breaking peptide bonds. / 高温会破坏弱非共价相互作用，但不会打断共价肽键。\n- 词块：lose its native three-dimensional conformation（失去天然三维构象） 例：A denatured protein loses its native conformation and biological function. / 变性的蛋白质会失去其天然三维构象与生物功能。\n- 词块：assemble from multiple polypeptide subunits（由多条多肽亚基组装而成） 例：Hemoglobin exhibits quaternary structure because it assembles from four subunits. / 血红蛋白具有四级结构，因为它由四条多肽亚基组装而成。\n- 词块：run in opposite 5' to 3' directions（沿相反的 5'→3' 方向延伸） 例：The two sugar-phosphate backbones of DNA are antiparallel, running in opposite 5' to 3' directions. / DNA 的两条糖-磷酸骨架呈反向平行，沿相反的 5' 到 3' 方向延伸。\n- 词块：form three hydrogen bonds versus two（形成 3 条氢键而非 2 条） 例：G-C base pairs form three hydrogen bonds versus two for A-T pairs. / G-C 碱基对之间形成 3 条氢键，而 A-T 碱基对只有 2 条。\n- 词块：lack a reactive 2'-hydroxyl group（缺少活泼的 2'-羟基） 例：DNA is more stable than RNA because deoxyribose lacks a reactive 2'-hydroxyl group. / DNA 比 RNA 更稳定，因为脱氧核糖缺少活泼的 2'-羟基。\n- 词块：maintain a uniform helix diameter（维持恒定的双螺旋直径） 例：Pairing a purine with a pyrimidine maintains a uniform DNA helix diameter. / 嘌呤与嘧啶互补配对能够维持 DNA 双螺旋恒定的直径。\n- 词块：assist newly synthesized polypeptides in folding（协助新生多肽正确折叠） 例：Chaperonins provide a sheltered environment to assist newly synthesized polypeptides in folding. / 分子伴侣提供隔离微环境，协助新合成的多肽链正确折叠。\n- 词块：leave peptide bonds intact（保持肽键完整） 例：Heat denatures a protein by disrupting weak interactions, generally leaving peptide bonds intact. / 热破坏弱相互作用，使蛋白质变性，通常仍能保持肽键完整。\n- 词块：require a higher temperature to separate（需要更高的温度才能分开） 例：For DNA of similar length, strands with a higher G-C content generally require a higher temperature to separate. / 长度相近时，G-C 含量较高的 DNA 通常需要更高的温度才能使双链分开。\n- 造句：蛋白质的二级结构仅由多肽主链骨架上的氢键维系，而不依赖侧链 R 基。 → Secondary protein structure is stabilized strictly by hydrogen bonds along the polypeptide backbone rather than R-group interactions.\n- 造句：蛋白质的三级结构由侧链 R 基间的疏水作用、氢键、离子键和共价二硫键共同决定。 → Tertiary structure is determined by interactions among R groups, including hydrophobic interactions, hydrogen bonds, ionic bonds, and covalent disulfide bridges.\n- 造句：受热或极端 pH 引起蛋白质变性时会破坏维系三维构象的弱相互作用，但一级结构的共价肽键保持完好。 → Heat or extreme pH denatures a protein by disrupting weak interactions that maintain its 3D shape, while leaving covalent peptide bonds intact.\n- 造句：DNA 的两条糖-磷酸骨架呈反向平行排列，内侧碱基通过互补配对形成双螺旋。 → The two sugar-phosphate backbones of a DNA double helix are antiparallel, held together by complementary base pairing in the interior.\n- 造句：GC 含量更高的双链 DNA 需要更高温度才能解链，因为每对 G-C 间有 3 条氢键而 A-T 只有 2 条。 → DNA with higher G-C content requires a higher temperature to separate its strands because each G-C pair forms three hydrogen bonds compared with two for A-T.\n- 造句：DNA 比 RNA 更稳定，因为脱氧核糖在 2' 碳上缺少容易引发水解的活泼羟基（-OH）。 → DNA is chemically more stable than RNA because deoxyribose lacks the reactive 2'-hydroxyl group that makes RNA prone to hydrolysis.","【自测】\n1. Which level of protein structure is stabilized primarily by hydrogen bonds along the polypeptide backbone (independent of R groups)?\nA. Primary structure  B. Secondary structure  C. Tertiary structure  D. Quaternary structure\n   答  选 B（Secondary structure）。α-helix 和 β-pleated sheet 由主链骨架上的 `C=O` 与 `N-H` 形成氢键维系，完全不看 R 基；只要涉及 R 基（侧链），就落到三级或四级结构。\n2. If a protein is denatured by heat in a test tube, which type of chemical bond generally remains intact?\nA. Hydrogen bonds in α-helices  B. Hydrophobic interactions in the core  C. Ionic bonds between R groups  D. Covalent peptide bonds\n   答  选 D（Covalent peptide bonds）。热变性会瓦解氢键、疏水作用和离子键，使高级结构崩溃并丧失活性，但不足以打断一级结构的共价肽键。\n3. A double-stranded DNA sample is found to contain 30% guanine (G). What percentage of its bases are thymine (T)?\nA. 20%  B. 30%  C. 40%  D. 60%\n   答  选 A（20%）。双链 DNA 遵循碱基互补配对（Chargaff 规律）：`G = C = 30%`，两者合占 `60%`；剩余 `40%` 由 A 和 T 平分，所以 `A = T = 20%`。\n4. Two DNA molecules of identical length are heated slowly. Molecule X has 65% G+C content, while Molecule Y has 35% G+C content. Which statement is true?\nA. Molecule Y requires a higher temperature to separate its strands.\nB. Molecule X requires a higher temperature to separate its strands because each G–C pair forms three hydrogen bonds.\nC. Both melt at the exact same temperature because they have the same length.\nD. Molecule X must be single-stranded RNA.\n   答  选 B。每个 G-C 对之间有 3 条氢键，而每个 A-T 对只有 2 条氢键；因此等长 DNA 中 GC 比例越高，双链结合越牢固，解链温度（$T_m$）越高。\n5. [SAQ 英文踩分练习] List three structural differences between DNA and RNA, and write the complementary DNA strand (with 5' and 3' labels) for `5'-A T G C C A-3'`.\n   答  结构差异（任写 3 条即满分）：\n1. Sugar（五碳糖）: DNA contains deoxyribose; RNA contains ribose.（DNA 含脱氧核糖，RNA 含核糖。）\n2. Nitrogenous bases（含氮碱基）: DNA uses thymine (T); RNA uses uracil (U).（DNA 使用胸腺嘧啶 T，RNA 使用尿嘧啶 U。）\n3. Strandedness（链数）: DNA is typically a double-stranded antiparallel helix; RNA is typically single-stranded (though it can fold via local base pairing).（DNA 通常为反向平行双螺旋，RNA 通常为单链，但可经局部碱基配对折叠。）\n互补链写法：原链为 `5'-A T G C C A-3'`，反向平行互补链为 `3'-T A C G G T-5'`（若按常规从 `5'` 写到 `3'`，则写作 `5'-T G G C A T-3'`，千万别把方向写反！）。","【一页速记】\n1. 蛋白质四级结构分工清晰：一级是肽键连成的序列，二级是主链骨架氢键（α 螺旋/β 折叠），三级是 R 基四类作用力（含共价二硫键），四级是多亚基拼装。\n2. 变性（denaturation）拆毁弱相互作用与三维构象但不打断肽键；分子伴侣（chaperonin）在隔离腔室内协助新生肽链防聚集正确折叠。\n3. 核酸由磷酸二酯键串成 5'→3' 骨架：DNA 含脱氧核糖与 T，为反向平行双螺旋（A-T 2 氢键、G-C 3 氢键）；RNA 含核糖与 U，多为单链但可局部配对折叠。"];window.__LEARN_META={"lessonId":"biol110/w1/1.3","courseId":"biol110","secId":"1.3","href":"courses/biol110/w1/1.3/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 1 周 生命主题、生物大分子与细胞结构，1.3 生物大分子（下）：蛋白质四级折叠与核酸方向性（Ch05 (Part 2) · Protein Folding, Denaturation & Nucleic Acids）。","course":"综合科学 · 生物学","section":"1.3 生物大分子（下）：蛋白质四级折叠与核酸方向性","minutes":26};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：氨基酸的统一骨架与 R 基（Side Chain）","ans":"所有 20 种氨基酸都有完全相同的中心骨架：一个中心 α-碳原子连着氨基（<code class=\"ic\">-NH2</code>）、羧基（<code class=\"ic\">-COOH</code>）、一个氢原子，以及唯一各不相同的<strong>侧链 R 基（R group / side chain）</strong>。按 R 基化学性质分为三派：非极性疏水（nonpolar）、极性亲水（polar）、带正/负电荷（charged）。"},{"tag":"关键概念","title":"解释：分子伴侣（Chaperonin）","ans":"一种中空桶状的蛋白质复合体，像一个与外界隔离的「单间更衣室」。刚从核糖体合成出来的新生多肽放进去后，盖子合上并在 ATP 协助下提供亲水微环境，让它免受胞质中其他分子的粘连干扰、从容折叠出正确三维构象。"},{"tag":"关键概念","title":"解释：磷酸二酯键与 5' → 3' 方向性","ans":"五碳糖的 5 个碳按顺时针编号为 <code class=\"ic\">1'</code> 到 <code class=\"ic\">5'</code>（加撇号是为了和碱基环上的编号区分）。磷酸基团挂在 <code class=\"ic\">5'</code> 碳上，聚合时与前一个核苷酸 <code class=\"ic\">3'</code> 碳上的羟基脱水缩合，形成<strong>磷酸二酯键</strong>。这样整条糖-磷酸骨架（sugar-phosphate backbone）就天然带负电，而且一端永远露出游离的 <strong><code class=\"ic\">5'</code> 磷酸端</strong>、另一端露出游离的 <strong><code class=\"ic\">3'</code> 羟基端</strong>！"},{"tag":"关键概念","title":"解释：嘌呤（Purine）配嘧啶（Pyrimidine）的几何意义","ans":"碱基分两类：<strong>嘌呤（Purines：A、G）</strong>是双环大分子，<strong>嘧啶（Pyrimidines：C、T、U）</strong>是单环小分子。DNA 双螺旋始终遵循「一大配一小」——<strong>A 与 T 配对（2 条氢键）</strong>，<strong>G 与 C 配对（3 条氢键）</strong>，从而让整条双螺旋的直径处处严丝合缝！也正因 G-C 多 1 条氢键，<strong>GC 含量越高的 DNA 热稳定性越高、越难加热解链</strong>。"},{"tag":"易错批改 1","title":"这句对二级结构作用力的描述哪里写串了？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>蛋白质的 α 螺旋和 β 折叠片属于二级结构，靠多肽骨架（backbone）上 C=O 与 N-H 之间的氢键维持，不依赖 R 基。</p><p style=\"margin:0\">半胱氨酸之间的二硫键（disulfide bridge）属于三级结构（或四级结构亚基间交联），绝不属于二级结构。</p>"},{"tag":"易错批改 2","title":"常规变性（denaturation）和消化水解（hydrolysis）的本质区别是什么？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>高温或极端 pH 使维系二、三、四级结构的弱相互作用断裂，导致蛋白质失去三维构象与功能，但一级结构的共价肽键通常保持完好。</p><p style=\"margin:0\">区分两个英文动词：denature（破坏高级构象，断弱键）vs hydrolyze（断共价肽键，变回单体）。</p>"},{"tag":"易错批改 3","title":"这句话连续翻了两个车，请一次全揪出来：","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>DNA 双螺旋的两条链呈反向平行（antiparallel），A-T 之间含 2 条氢键，G-C 之间含 3 条氢键。</p><p style=\"margin:0\">牢记定量差异：G-C 配对含 3 条氢键，A-T 配对含 2 条氢键，因此等长双链 DNA 的 GC 含量越高，热解链温度越高。</p>"},{"tag":"生物核心术语","title":"解释术语：peptide bond（肽键（氨基酸间共价键））","ans":"<p style=\"margin:0\">两个氨基酸的羧基与氨基经脱水缩合形成的共价键，串起具 N-端到 C-端方向性的多肽链。</p>"},{"tag":"生物核心术语","title":"解释术语：primary structure（一级结构（氨基酸线性序列））","ans":"<p style=\"margin:0\">由基因 DNA 直接决定的氨基酸线性排列顺序（N-端 → C-端）；单点替换（如镰刀型贫血第 6 位 Glu→Val）就可能引发后续折叠崩盘。</p>"},{"tag":"生物核心术语","title":"解释术语：secondary structure（二级结构（主链骨架氢键：α/β））","ans":"<p style=\"margin:0\">由多肽主链骨架（polypeptide backbone）上 C=O 与 N-H 之间的氢键维系的局部折叠，包括 α-helix 和 β-pleated sheet。</p>"},{"tag":"生物核心术语","title":"解释术语：tertiary structure（三级结构（R 基作用力决定的三维构象））","ans":"<p style=\"margin:0\">单条多肽链因侧链 R 基间疏水作用、范德华力、氢键、离子键和共价链内二硫键（disulfide bridge）形成的整体三维构象。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：由主链骨架氢键维系","ans":"<p style=\"margin:0 0 4px\"><strong>stabilized by hydrogen bonds along the backbone</strong></p><p style=\"margin:0 0 2px\">Secondary structure is stabilized by hydrogen bonds along the polypeptide backbone.</p><p style=\"margin:0;opacity:.8\">蛋白质的二级结构由多肽主链骨架上的氢键来维系。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：由 R 基之间的相互作用驱动","ans":"<p style=\"margin:0 0 4px\"><strong>driven by interactions among R groups</strong></p><p style=\"margin:0 0 2px\">Tertiary structure is driven by hydrophobic and ionic interactions among R groups.</p><p style=\"margin:0;opacity:.8\">三级结构由侧链 R 基之间的疏水作用和离子键等相互作用驱动。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：破坏弱非共价相互作用","ans":"<p style=\"margin:0 0 4px\"><strong>disrupt weak noncovalent interactions</strong></p><p style=\"margin:0 0 2px\">High heat disrupts weak noncovalent interactions without breaking peptide bonds.</p><p style=\"margin:0;opacity:.8\">高温会破坏弱非共价相互作用，但不会打断共价肽键。</p>"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"1.3",label:"§1.3 生物大分子（下）：蛋白质四级折叠与核酸方向性",href:"courses/biol110/w1/1.3/index.html",courseRelHref:"w1/1.3/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -8527,7 +8819,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -8606,13 +8898,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -8825,12 +9149,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -8840,17 +9165,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -12025,25 +12356,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -12056,9 +12434,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

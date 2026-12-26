@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -4924,12 +4944,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -5019,7 +5041,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5462,10 +5484,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5493,6 +5558,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5625,6 +5704,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5734,7 +5816,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>没有核糖体也不造 ATP 的核酸蛋白包，长成哪三种典型建筑形态？</h2>
       </div>
     </div>
-    <p class="on-p">病毒（virus）既不是原核细胞也不是真核细胞，而是<strong>非细胞的<button type="button" class="gl-anchor" data-gl-key="b0-p0-obligate_parasite_gloss" data-press aria-expanded="false"><span>专性胞内寄生体（Obligate intracellular parasite）</span><i class="gl-plus" aria-hidden="true"></i></button></strong>——没有核糖体，也没有自己造 ATP 的代谢酶，只能借宿主的车间繁殖，被称为<strong>「借来的生命（borrowed life）」</strong>。1935 年 <strong>Wendell Stanley</strong> 成功把<strong>烟草花叶病毒（TMV）</strong>提纯结晶，配合它能穿透拦住所有细菌的滤器且无法在营养培养基独自生长的事实，彻底证实病毒远小于细菌、绝非完整细胞。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">病毒（virus）既不是原核细胞也不是真核细胞，而是<strong>非细胞的<button type="button" class="gl-anchor" data-gl-key="b0-p0-obligate_parasite_gloss" data-press aria-expanded="false"><span>专性胞内寄生体（Obligate intracellular parasite）</span><i class="gl-plus" aria-hidden="true"></i></button></strong>——没有核糖体，也没有自己造 ATP 的代谢酶，只能借宿主的车间繁殖，被称为<strong>「借来的生命（borrowed life）」</strong>。1935 年 <strong>Wendell Stanley</strong> 成功把<strong>烟草花叶病毒（TMV）</strong>提纯结晶，配合它能穿透拦住所有细菌的滤器且无法在营养培养基独自生长的事实，彻底证实病毒远小于细菌、绝非完整细胞。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p0-obligate_parasite_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5747,7 +5829,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>「专性」意思是离开活宿主细胞就<strong>绝对无法独自繁衍</strong>。病毒本质只是一小包遗传密码配一个快递壳，连复制酶、核糖体和 ATP 都要借宿主的；因此它在营养琼脂平板上永远长不出菌落。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">尽管形态多变，所有病毒的核心构造都只有「两件必选 + 一件可选」：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>基因组（Genome）</strong>：可以是 <strong>dsDNA、ssDNA、dsRNA 或 ssRNA</strong>（线性或环状，小至 3 个基因、大至约 2,000 个基因）；</div></li><li><span class="on-list-num">2</span><div><strong>蛋白衣壳（Capsid）</strong>：由大量相同蛋白亚基<strong>衣壳粒（capsomeres）</strong>自发组装而成（常见螺旋筒状如 TMV、二十面体如腺病毒、复杂「头+收缩尾鞘+尾丝」如 T4 噬菌体）；</div></li><li><span class="on-list-num">3</span><div><strong>可选脂质包膜（Viral envelope）</strong>：许多动物病毒（如流感病毒、HIV）在出芽离开宿主时「顺手披走」一层宿主磷脂双分子膜，表面嵌着病毒编码的<strong>糖蛋白刺突（glycoproteins）</strong>用来识别锁定宿主表面受体——这也决定了每种病毒严格的<strong>宿主范围（host range）</strong>与组织嗜性（例如麻疹病毒只感染人类）。注意：带脂质包膜的病毒通常对高温、干燥和肥皂/酒精去污剂更敏感！</div></li></ol>
+              </div></div><div class="on-para" data-on-para="1"><p class="on-p">尽管形态多变，所有病毒的核心构造都只有「两件必选 + 一件可选」：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>基因组（Genome）</strong>：可以是 <strong>dsDNA、ssDNA、dsRNA 或 ssRNA</strong>（线性或环状，小至 3 个基因、大至约 2,000 个基因）；</div></li><li><span class="on-list-num">2</span><div><strong>蛋白衣壳（Capsid）</strong>：由大量相同蛋白亚基<strong>衣壳粒（capsomeres）</strong>自发组装而成（常见螺旋筒状如 TMV、二十面体如腺病毒、复杂「头+收缩尾鞘+尾丝」如 T4 噬菌体）；</div></li><li><span class="on-list-num">3</span><div><strong>可选脂质包膜（Viral envelope）</strong>：许多动物病毒（如流感病毒、HIV）在出芽离开宿主时「顺手披走」一层宿主磷脂双分子膜，表面嵌着病毒编码的<strong>糖蛋白刺突（glycoproteins）</strong>用来识别锁定宿主表面受体——这也决定了每种病毒严格的<strong>宿主范围（host range）</strong>与组织嗜性（例如麻疹病毒只感染人类）。注意：带脂质包膜的病毒通常对高温、干燥和肥皂/酒精去污剂更敏感！</div></li></ol></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -5959,7 +6041,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>分清前噬菌体（Prophage，可切出）vs 前病毒（Provirus，永不切出）！</h2>
       </div>
     </div>
-    <p class="on-p">所有病毒复制都遵循同一基本五步曲：<strong>吸附结合受体 → 侵入释放核酸 → 劫持宿主酶/核糖体/tRNA/ATP 复制表达 → 自发自组装（spontaneous self-assembly）→ 裂解或出芽释放</strong>。其中考试分值最高的是两套具体周期：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>噬菌体裂解循环（Lytic cycle）vs 溶原循环（Lysogenic cycle）</strong>（Practice Q43 & SAQ Q8a 原题！）：</div></li></ol><ul class="on-ulist"><li><strong>裂解循环（烈性噬菌体 virulent phage）</strong>：直截了当劫持细菌造出几百颗新噬菌体，最后撑破细菌细胞壁（<strong>直接裂解杀死宿主</strong>）；</li><li><strong>溶原循环（温和噬菌体 temperate phage，如 λ 噬菌体）</strong>：既能走裂解，也能悄悄把噬菌体 DNA 整合进细菌染色体变成潜伏的<button type="button" class="gl-anchor" data-gl-key="b2-p0-prophage_provirus_gloss" data-press aria-expanded="false"><span>前噬菌体（Prophage）</span><i class="gl-plus" aria-hidden="true"></i></button>，随着细菌正常分裂世代悄无声息地被复制（<strong>不杀死宿主</strong>；某些前噬菌体自带的毒素基因甚至让原本无害的细菌变成白喉、霍乱等致病菌，称<strong>溶原转换 lysogenic conversion</strong>）。一旦宿主遭受<strong>紫外线或 DNA 损伤压力</strong>，前噬菌体会立刻<strong>从染色体切出（excised）</strong>，瞬间切入裂解循环杀死宿主！</li></ul><ol class="on-list"><li><span class="on-list-num">2</span><div><strong>动物逆转录病毒（Retrovirus，如 HIV）</strong>：自带<strong>逆转录酶（reverse transcriptase）</strong>，破格反向执行 <strong><code class="ic">RNA → DNA</code></strong>！合成出的双链病毒 DNA 进入细胞核永久整合进人类染色体，称为<strong>前病毒（provirus）</strong>——请牢记与 prophage 的关键区别：<strong>前病毒一旦嵌入宿主核基因组就永久留存（never leaves）</strong>，由宿主 RNA 聚合酶反复转录出新病毒 mRNA 与基因组，经出芽离开宿主。</div></li></ol><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">所有病毒复制都遵循同一基本五步曲：<strong>吸附结合受体 → 侵入释放核酸 → 劫持宿主酶/核糖体/tRNA/ATP 复制表达 → 自发自组装（spontaneous self-assembly）→ 裂解或出芽释放</strong>。其中考试分值最高的是两套具体周期：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>噬菌体裂解循环（Lytic cycle）vs 溶原循环（Lysogenic cycle）</strong>（Practice Q43 & SAQ Q8a 原题！）：</div></li></ol><ul class="on-ulist"><li><strong>裂解循环（烈性噬菌体 virulent phage）</strong>：直截了当劫持细菌造出几百颗新噬菌体，最后撑破细菌细胞壁（<strong>直接裂解杀死宿主</strong>）；</li><li><strong>溶原循环（温和噬菌体 temperate phage，如 λ 噬菌体）</strong>：既能走裂解，也能悄悄把噬菌体 DNA 整合进细菌染色体变成潜伏的<button type="button" class="gl-anchor" data-gl-key="b2-p0-prophage_provirus_gloss" data-press aria-expanded="false"><span>前噬菌体（Prophage）</span><i class="gl-plus" aria-hidden="true"></i></button>，随着细菌正常分裂世代悄无声息地被复制（<strong>不杀死宿主</strong>；某些前噬菌体自带的毒素基因甚至让原本无害的细菌变成白喉、霍乱等致病菌，称<strong>溶原转换 lysogenic conversion</strong>）。一旦宿主遭受<strong>紫外线或 DNA 损伤压力</strong>，前噬菌体会立刻<strong>从染色体切出（excised）</strong>，瞬间切入裂解循环杀死宿主！</li></ul><ol class="on-list"><li><span class="on-list-num">2</span><div><strong>动物逆转录病毒（Retrovirus，如 HIV）</strong>：自带<strong>逆转录酶（reverse transcriptase）</strong>，破格反向执行 <strong><code class="ic">RNA → DNA</code></strong>！合成出的双链病毒 DNA 进入细胞核永久整合进人类染色体，称为<strong>前病毒（provirus）</strong>——请牢记与 prophage 的关键区别：<strong>前病毒一旦嵌入宿主核基因组就永久留存（never leaves）</strong>，由宿主 RNA 聚合酶反复转录出新病毒 mRNA 与基因组，经出芽离开宿主。</div></li></ol></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b2-p0-prophage_provirus_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5972,7 +6054,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>两者都是「把病毒 DNA 悄悄藏进宿主染色体」的潜伏态，但命运截然不同：<strong>前噬菌体（prophage，细菌内）</strong>遇 UV 或压力能整段<strong>切出（excise）</strong>重回裂解杀菌；<strong>前病毒（provirus，动物细胞核内，如 HIV）</strong>一旦整合就<strong>永久留存、永不切出</strong>，持续借宿主 RNA 聚合酶偷印新病毒。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">面对噬菌体围攻，细菌也演化出了<strong>三道反制防线</strong>：① 改变表面受体让噬菌体认不出；② 用<strong>限制性内切酶</strong>切碎入侵噬菌体 DNA（同时靠给自身 DNA 贴<strong>甲基化标签</strong>免遭误伤）；③ <strong>CRISPR-Cas 适应性免疫系统</strong>——把入侵过的噬菌体片段存进 CRISPR 间隔区（spacers）作为「通缉档案」，下次再遇同种噬菌体即用 RNA 引导 Cas 核酸酶精准剿杀！</p>
+              </div></div><div class="on-para" data-on-para="1"><p class="on-p">面对噬菌体围攻，细菌也演化出了<strong>三道反制防线</strong>：① 改变表面受体让噬菌体认不出；② 用<strong>限制性内切酶</strong>切碎入侵噬菌体 DNA（同时靠给自身 DNA 贴<strong>甲基化标签</strong>免遭误伤）；③ <strong>CRISPR-Cas 适应性免疫系统</strong>——把入侵过的噬菌体片段存进 CRISPR 间隔区（spacers）作为「通缉档案」，下次再遇同种噬菌体即用 RNA 引导 Cas 核酸酶精准剿杀！</p></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6126,7 +6208,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>没有 DNA 也没有 RNA 的错误折叠蛋白质，竟然能传染致死？</h2>
       </div>
     </div>
-    <p class="on-p">把 Ch26 临床与农业高频考点一次收齐：</p><ul class="on-ulist"><li><strong>为什么抗生素（Antibiotics）对病毒完全无效？</strong> 抗生素专打细菌特有的靶点——比如<strong>肽聚糖细胞壁合成</strong>或<strong>原核核糖体</strong>；病毒既没有细胞壁也没有自己的核糖体，抗生素完全扑空！对抗病毒靠的是：① <strong>疫苗（Vaccines）</strong>：提前训练免疫系统建好记忆细胞来<strong>预防</strong>；② <strong>抗病毒药（Antivirals）</strong>：干扰病毒特有酶（如 HIV 逆转录酶抑制剂）来<strong>压制症状/减缓复制</strong>，通常难以彻底根除潜伏前病毒。</li><li><strong>新发病毒（Emerging viruses）</strong>：三大推手是 <strong>RNA 病毒高突变率</strong>（RNA 复制酶缺乏校对）、<strong>约 75% 来自跨物种动物溢出（zoonotic spillover，如蝙蝠/禽类病毒跳到人类）</strong>、以及现代全球交通快速扩散。</li><li><strong>植物病毒</strong>：绝大多数是 RNA 病毒，必须借昆虫啃咬或机械伤口穿透坚硬的植物细胞壁进入，随后经<strong>胞间连丝（plasmodesmata，穿透植物细胞壁连通相邻胞质的微通道）</strong>在植物体内一路扩散。</li><li><strong>两大更极简的非细胞致病体（Practice Q44 原题！）</strong>：</li><li><strong>类病毒（Viroids）</strong>：只有一小圈裸露的<strong>环状单链 RNA</strong>，连蛋白衣壳都没有，专门感染农作物干扰基因调控；</li><li><button type="button" class="gl-anchor" data-gl-key="b4-p0-prion_gloss" data-press aria-expanded="false"><span>朊病毒（Prions，纯错误折叠蛋白质）</span><i class="gl-plus" aria-hidden="true"></i></button>。</li></ul><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">把 Ch26 临床与农业高频考点一次收齐：</p><ul class="on-ulist"><li><strong>为什么抗生素（Antibiotics）对病毒完全无效？</strong> 抗生素专打细菌特有的靶点——比如<strong>肽聚糖细胞壁合成</strong>或<strong>原核核糖体</strong>；病毒既没有细胞壁也没有自己的核糖体，抗生素完全扑空！对抗病毒靠的是：① <strong>疫苗（Vaccines）</strong>：提前训练免疫系统建好记忆细胞来<strong>预防</strong>；② <strong>抗病毒药（Antivirals）</strong>：干扰病毒特有酶（如 HIV 逆转录酶抑制剂）来<strong>压制症状/减缓复制</strong>，通常难以彻底根除潜伏前病毒。</li><li><strong>新发病毒（Emerging viruses）</strong>：三大推手是 <strong>RNA 病毒高突变率</strong>（RNA 复制酶缺乏校对）、<strong>约 75% 来自跨物种动物溢出（zoonotic spillover，如蝙蝠/禽类病毒跳到人类）</strong>、以及现代全球交通快速扩散。</li><li><strong>植物病毒</strong>：绝大多数是 RNA 病毒，必须借昆虫啃咬或机械伤口穿透坚硬的植物细胞壁进入，随后经<strong>胞间连丝（plasmodesmata，穿透植物细胞壁连通相邻胞质的微通道）</strong>在植物体内一路扩散。</li><li><strong>两大更极简的非细胞致病体（Practice Q44 原题！）</strong>：</li><li><strong>类病毒（Viroids）</strong>：只有一小圈裸露的<strong>环状单链 RNA</strong>，连蛋白衣壳都没有，专门感染农作物干扰基因调控；</li><li><button type="button" class="gl-anchor" data-gl-key="b4-p0-prion_gloss" data-press aria-expanded="false"><span>朊病毒（Prions，纯错误折叠蛋白质）</span><i class="gl-plus" aria-hidden="true"></i></button>。</li></ul></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b4-p0-prion_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6193,10 +6275,13 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Ch26 病毒、双循环、逆转录与朊病毒高频术语、词块与 4 句 SAQ 造句</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (10)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (6)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (4)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (10)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (6)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (4)</button>
+        </div>
       </div>
     </div>
 
@@ -6204,7 +6289,8 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (10)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (1)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (1)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (9)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -6213,83 +6299,100 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">prion</span></span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">prion</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+
+          <button type="button" class="bo-speak-btn" data-bo-speak="prion" aria-label="朗读 prion"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-4~gl-b4-p0-prion_gloss" data-bo-jump="#card-4~gl-b4-p0-prion_gloss" data-press>↑ 正文：03 抗生素为何治不了病毒？疫苗、新…</a>
+        </span>
         <span class="bo-vdetail-zh">朊病毒（纯错误折叠传染性蛋白，无核酸，耐高温消毒剂）</span>
       </div>
+
       <p class="bo-vdetail-def">不含任何 DNA 或 RNA 的错误折叠蛋白质致病体，可诱导正常蛋白链式错误折叠，引起疯牛病、羊瘙痒病和 CJD。</p>
       </div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-core="0">
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">obligate intracellular parasite</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">专性胞内寄生体（离了宿主细胞无法独立复制）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">capsid / capsomere / viral envelope</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">蛋白衣壳 / 衣壳粒 / 宿主来源的脂质包膜</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">host range</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">宿主范围（由病毒表面蛋白与宿主受体匹配决定）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">lytic cycle / virulent phage</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">裂解循环（直接杀死裂解宿主）/ 烈性噬菌体</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">lysogenic cycle / temperate phage / prophage</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">溶原循环 / 温和噬菌体 / 前噬菌体（整合可切出）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">retrovirus / reverse transcriptase / provirus</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">逆转录病毒（HIV）/ 逆转录酶（RNA→DNA）/ 前病毒</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">vaccine / antiviral drug</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">疫苗（建免疫记忆预防）/ 抗病毒药（抑复制而非杀菌）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">viroid</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">类病毒（裸露环状 ssRNA，无衣壳，染植物）</span>
-      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="8" data-bo-core="1">
+      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="8" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">prion</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">朊病毒（纯错误折叠传染性蛋白，无核酸，耐高温消毒剂）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">CRISPR-Cas bacterial defense</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">细菌反制噬菌体的适应性免疫记忆（spacers 记录入侵史）</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"obligate intracellular parasite","ph":"","zh":"专性胞内寄生体（离了宿主细胞无法独立复制）","def":"","warn":"","core":false},{"en":"capsid / capsomere / viral envelope","ph":"","zh":"蛋白衣壳 / 衣壳粒 / 宿主来源的脂质包膜","def":"","warn":"","core":false},{"en":"host range","ph":"","zh":"宿主范围（由病毒表面蛋白与宿主受体匹配决定）","def":"","warn":"","core":false},{"en":"lytic cycle / virulent phage","ph":"","zh":"裂解循环（直接杀死裂解宿主）/ 烈性噬菌体","def":"","warn":"","core":false},{"en":"lysogenic cycle / temperate phage / prophage","ph":"","zh":"溶原循环 / 温和噬菌体 / 前噬菌体（整合可切出）","def":"","warn":"区分 prophage（细菌内，受刺激可切出转裂解）与 provirus（动物核内，永久整合不切出）！","core":false},{"en":"retrovirus / reverse transcriptase / provirus","ph":"","zh":"逆转录病毒（HIV）/ 逆转录酶（RNA→DNA）/ 前病毒","def":"","warn":"","core":false},{"en":"vaccine / antiviral drug","ph":"","zh":"疫苗（建免疫记忆预防）/ 抗病毒药（抑复制而非杀菌）","def":"","warn":"","core":false},{"en":"viroid","ph":"","zh":"类病毒（裸露环状 ssRNA，无衣壳，染植物）","def":"","warn":"","core":false},{"en":"prion","ph":"","zh":"朊病毒（纯错误折叠传染性蛋白，无核酸，耐高温消毒剂）","def":"不含任何 DNA 或 RNA 的错误折叠蛋白质致病体，可诱导正常蛋白链式错误折叠，引起疯牛病、羊瘙痒病和 CJD。","warn":"","core":true},{"en":"CRISPR-Cas bacterial defense","ph":"","zh":"细菌反制噬菌体的适应性免疫记忆（spacers 记录入侵史）","def":"","warn":"","core":false}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"obligate intracellular parasite","enRaw":"obligate intracellular parasite","aka":[],"ph":"","zh":"专性胞内寄生体（离了宿主细胞无法独立复制）","def":"","warn":"","tier":"bridge","core":false,"slug":"obligate-intracellular-parasite","anchorHash":"#card-0~gl-b0-p0-obligate_parasite_gloss","anchorLabel":"01 借来的生命"},{"en":"capsid / capsomere / viral envelope","enRaw":"capsid / capsomere / viral envelope","aka":[],"ph":"","zh":"蛋白衣壳 / 衣壳粒 / 宿主来源的脂质包膜","def":"","warn":"","tier":"bridge","core":false,"slug":"capsid-capsomere-viral-envelope","anchorHash":"#card-0~p-1","anchorLabel":"01 借来的生命"},{"en":"host range","enRaw":"host range","aka":[],"ph":"","zh":"宿主范围（由病毒表面蛋白与宿主受体匹配决定）","def":"","warn":"","tier":"bridge","core":false,"slug":"host-range","anchorHash":"#card-0~p-1","anchorLabel":"01 借来的生命"},{"en":"lytic cycle / virulent phage","enRaw":"lytic cycle / virulent phage","aka":[],"ph":"","zh":"裂解循环（直接杀死裂解宿主）/ 烈性噬菌体","def":"","warn":"","tier":"bridge","core":false,"slug":"lytic-cycle-virulent-phage","anchorHash":"#card-2~p-0","anchorLabel":"02 噬菌体双循环、HIV 逆转录与…"},{"en":"lysogenic cycle / temperate phage / prophage","enRaw":"lysogenic cycle / temperate phage / prophage","aka":[],"ph":"","zh":"溶原循环 / 温和噬菌体 / 前噬菌体（整合可切出）","def":"","warn":"区分 prophage（细菌内，受刺激可切出转裂解）与 provirus（动物核内，永久整合不切出）！","tier":"bridge","core":false,"slug":"lysogenic-cycle-temperate-phage-prophage","anchorHash":"#card-2~gl-b2-p0-prophage_provirus_gloss","anchorLabel":"02 噬菌体双循环、HIV 逆转录与…"},{"en":"retrovirus / reverse transcriptase / provirus","enRaw":"retrovirus / reverse transcriptase / provirus","aka":[],"ph":"","zh":"逆转录病毒（HIV）/ 逆转录酶（RNA→DNA）/ 前病毒","def":"","warn":"","tier":"bridge","core":false,"slug":"retrovirus-reverse-transcriptase-provirus","anchorHash":"#card-2~gl-b2-p0-prophage_provirus_gloss","anchorLabel":"02 噬菌体双循环、HIV 逆转录与…"},{"en":"vaccine / antiviral drug","enRaw":"vaccine / antiviral drug","aka":[],"ph":"","zh":"疫苗（建免疫记忆预防）/ 抗病毒药（抑复制而非杀菌）","def":"","warn":"","tier":"bridge","core":false,"slug":"vaccine-antiviral-drug","anchorHash":"#card-4","anchorLabel":"03 抗生素为何治不了病毒？疫苗、新…"},{"en":"viroid","enRaw":"viroid","aka":[],"ph":"","zh":"类病毒（裸露环状 ssRNA，无衣壳，染植物）","def":"","warn":"","tier":"bridge","core":false,"slug":"viroid","anchorHash":"#card-4~p-0","anchorLabel":"03 抗生素为何治不了病毒？疫苗、新…"},{"en":"prion","enRaw":"prion","aka":[],"ph":"","zh":"朊病毒（纯错误折叠传染性蛋白，无核酸，耐高温消毒剂）","def":"不含任何 DNA 或 RNA 的错误折叠蛋白质致病体，可诱导正常蛋白链式错误折叠，引起疯牛病、羊瘙痒病和 CJD。","warn":"","tier":"core","core":true,"slug":"prion","anchorHash":"#card-4~gl-b4-p0-prion_gloss","anchorLabel":"03 抗生素为何治不了病毒？疫苗、新…"},{"en":"CRISPR-Cas bacterial defense","enRaw":"CRISPR-Cas bacterial defense","aka":[],"ph":"","zh":"细菌反制噬菌体的适应性免疫记忆（spacers 记录入侵史）","def":"","warn":"","tier":"bridge","core":false,"slug":"crispr-cas-bacterial-defense","anchorHash":"","anchorLabel":""}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -7014,21 +7117,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -7070,7 +7244,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 借来的生命：病毒发现史与三大经典立体结构】没有核糖体也不造 ATP 的核酸蛋白包，长成哪三种典型建筑形态？\n\n病毒（virus）既不是原核细胞也不是真核细胞，而是非细胞的专性胞内寄生体（Obligate intracellular parasite）——没有核糖体，也没有自己造 ATP 的代谢酶，只能借宿主的车间繁殖，被称为「借来的生命（borrowed life）」。1935 年 Wendell Stanley 成功把烟草花叶病毒（TMV）提纯结晶，配合它能穿透拦住所有细菌的滤器且无法在营养培养基独自生长的事实，彻底证实病毒远小于细菌、绝非完整细胞。\n  - 专性胞内寄生体（Obligate intracellular parasite）：「专性」意思是离开活宿主细胞就绝对无法独自繁衍。病毒本质只是一小包遗传密码配一个快递壳，连复制酶、核糖体和 ATP 都要借宿主的；因此它在营养琼脂平板上永远长不出菌落。\n\n尽管形态多变，所有病毒的核心构造都只有「两件必选 + 一件可选」：\n1. 基因组（Genome）：可以是 dsDNA、ssDNA、dsRNA 或 ssRNA（线性或环状，小至 3 个基因、大至约 2,000 个基因）；\n2. 蛋白衣壳（Capsid）：由大量相同蛋白亚基衣壳粒（capsomeres）自发组装而成（常见螺旋筒状如 TMV、二十面体如腺病毒、复杂「头+收缩尾鞘+尾丝」如 T4 噬菌体）；\n3. 可选脂质包膜（Viral envelope）：许多动物病毒（如流感病毒、HIV）在出芽离开宿主时「顺手披走」一层宿主磷脂双分子膜，表面嵌着病毒编码的糖蛋白刺突（glycoproteins）用来识别锁定宿主表面受体——这也决定了每种病毒严格的宿主范围（host range）与组织嗜性（例如麻疹病毒只感染人类）。注意：带脂质包膜的病毒通常对高温、干燥和肥皂/酒精去污剂更敏感！","【生物双语图解】三大经典病毒立体结构对比：裸露二十面体腺病毒 · 包膜逆转录病毒 HIV · 复杂 T4 噬菌体\n点击「放大」可在 2D 相机视口自由缩放、拖拽细节，并可切换「仅编号」主动抽查 6 个结构名称与功能。\n- 二十面体蛋白衣壳（Icosahedral Capsid）：由重复蛋白亚基（capsomeres）自发组装而成的几何外壳，无外层脂质包膜，对环境干燥和去污剂抵抗力通常强于包膜病毒。\n- 双链 DNA 核心与顶角糖蛋白刺突：腺病毒等在衣壳内封存双链 DNA，顶角伸出的刺突负责精准结合宿主细胞膜受体，从而限定病毒的宿主范围（host range）。\n- 宿主来源脂质包膜与表面糖蛋白（HIV）：HIV 出芽离胞时披走一层宿主磷脂双分子层并插满病毒糖蛋白刺突（gp120/gp41），专门识别人类辅助 T 细胞（Helper T）表面受体。\n- HIV 锥形衣壳、两条 ssRNA 与逆转录酶：核心内含两条完全相同的单链 RNA 基因组以及随身携带的逆转录酶（reverse transcriptase），入胞后逆流合成 dsDNA 并永久整合入宿主核基因组成为前病毒（provirus）。\n- T4 噬菌体二十面体头部（Capsid Head）：高度压缩封存线性双链 DNA；在 Hershey–Chase 实验中，³²P 标记的 DNA 被注入大肠杆菌内，而 ³⁵S 标记的蛋白外壳留在细胞外。\n- 可收缩尾鞘（Contractile Sheath）与尾丝（Tail Fibers）：尾丝先识别大肠杆菌细胞壁表面受体牢牢着陆，随后尾鞘像弹簧一样收缩，把内管刺穿细胞壁将 DNA 精准注入细菌内部。","【02 · 噬菌体双循环（裂解 vs 溶原）、HIV 逆转录与细菌三道防线】分清前噬菌体（Prophage，可切出）vs 前病毒（Provirus，永不切出）！\n\n所有病毒复制都遵循同一基本五步曲：吸附结合受体 → 侵入释放核酸 → 劫持宿主酶/核糖体/tRNA/ATP 复制表达 → 自发自组装（spontaneous self-assembly）→ 裂解或出芽释放。其中考试分值最高的是两套具体周期：\n1. 噬菌体裂解循环（Lytic cycle）vs 溶原循环（Lysogenic cycle）（Practice Q43 & SAQ Q8a 原题！）：\n   - 裂解循环（烈性噬菌体 virulent phage）：直截了当劫持细菌造出几百颗新噬菌体，最后撑破细菌细胞壁（直接裂解杀死宿主）；\n   - 溶原循环（温和噬菌体 temperate phage，如 λ 噬菌体）：既能走裂解，也能悄悄把噬菌体 DNA 整合进细菌染色体变成潜伏的前噬菌体（Prophage），随着细菌正常分裂世代悄无声息地被复制（不杀死宿主；某些前噬菌体自带的毒素基因甚至让原本无害的细菌变成白喉、霍乱等致病菌，称溶原转换 lysogenic conversion）。一旦宿主遭受紫外线或 DNA 损伤压力，前噬菌体会立刻从染色体切出（excised），瞬间切入裂解循环杀死宿主！\n2. 动物逆转录病毒（Retrovirus，如 HIV）：自带逆转录酶（reverse transcriptase），破格反向执行 `RNA → DNA`！合成出的双链病毒 DNA 进入细胞核永久整合进人类染色体，称为前病毒（provirus）——请牢记与 prophage 的关键区别：前病毒一旦嵌入宿主核基因组就永久留存（never leaves），由宿主 RNA 聚合酶反复转录出新病毒 mRNA 与基因组，经出芽离开宿主。\n  - 前噬菌体（Prophage）vs 前病毒（Provirus）：两者都是「把病毒 DNA 悄悄藏进宿主染色体」的潜伏态，但命运截然不同：前噬菌体（prophage，细菌内）遇 UV 或压力能整段切出（excise）重回裂解杀菌；前病毒（provirus，动物细胞核内，如 HIV）一旦整合就永久留存、永不切出，持续借宿主 RNA 聚合酶偷印新病毒。\n\n面对噬菌体围攻，细菌也演化出了三道反制防线：① 改变表面受体让噬菌体认不出；② 用限制性内切酶切碎入侵噬菌体 DNA（同时靠给自身 DNA 贴甲基化标签免遭误伤）；③ CRISPR-Cas 适应性免疫系统——把入侵过的噬菌体片段存进 CRISPR 间隔区（spacers）作为「通缉档案」，下次再遇同种噬菌体即用 RNA 引导 Cas 核酸酶精准剿杀！","【生物双语图解】噬菌体裂解/溶原循环切换、HIV 逆转录路径与病毒 / 类病毒 / 朊病毒三大非细胞体对比\n点击「遮名自测」重点抽考：UV 触发前噬菌体切出、HIV 前病毒的永久性，以及无任何 DNA/RNA 却耐高温的朊病毒（Prion）。","【03 · 抗生素为何治不了病毒？疫苗、新发病毒、植物病毒与朊病毒】没有 DNA 也没有 RNA 的错误折叠蛋白质，竟然能传染致死？\n\n把 Ch26 临床与农业高频考点一次收齐：\n- 为什么抗生素（Antibiotics）对病毒完全无效？ 抗生素专打细菌特有的靶点——比如肽聚糖细胞壁合成或原核核糖体；病毒既没有细胞壁也没有自己的核糖体，抗生素完全扑空！对抗病毒靠的是：① 疫苗（Vaccines）：提前训练免疫系统建好记忆细胞来预防；② 抗病毒药（Antivirals）：干扰病毒特有酶（如 HIV 逆转录酶抑制剂）来压制症状/减缓复制，通常难以彻底根除潜伏前病毒。\n- 新发病毒（Emerging viruses）：三大推手是 RNA 病毒高突变率（RNA 复制酶缺乏校对）、约 75% 来自跨物种动物溢出（zoonotic spillover，如蝙蝠/禽类病毒跳到人类）、以及现代全球交通快速扩散。\n- 植物病毒：绝大多数是 RNA 病毒，必须借昆虫啃咬或机械伤口穿透坚硬的植物细胞壁进入，随后经胞间连丝（plasmodesmata，穿透植物细胞壁连通相邻胞质的微通道）在植物体内一路扩散。\n- 两大更极简的非细胞致病体（Practice Q44 原题！）：\n  - 类病毒（Viroids）：只有一小圈裸露的环状单链 RNA，连蛋白衣壳都没有，专门感染农作物干扰基因调控；\n  - 朊病毒（Prions，纯错误折叠蛋白质）。\n  - 朊病毒（Prion · 无核酸传染性蛋白）：彻底不含任何 DNA 或 RNA！纯由错误折叠的传染性蛋白质构成——它像多米诺骨牌一样诱导大脑里的正常同种蛋白跟着折错、聚集成致命斑块，潜伏期可长达数年，而且极耐高温煮沸与常规消毒剂，引发疯牛病（mad cow）、羊瘙痒病（scrapie）与人类克雅氏病（CJD）。","【术语精讲与全英表达】Ch26 病毒、双循环、逆转录与朊病毒高频术语、词块与 4 句 SAQ 造句\n- 术语：prion（朊病毒（纯错误折叠传染性蛋白，无核酸，耐高温消毒剂））：不含任何 DNA 或 RNA 的错误折叠蛋白质致病体，可诱导正常蛋白链式错误折叠，引起疯牛病、羊瘙痒病和 CJD。\n- 词块：integrate into the bacterial chromosome as a prophage（整合进细菌染色体成为前噬菌体） 例：In the lysogenic cycle, a temperate phage integrates its DNA into the bacterial chromosome as a silent prophage without killing the host. / 在溶原循环中，温和噬菌体将 DNA 整合进细菌染色体成为沉默的前噬菌体而不杀死宿主。\n- 词块：excise from the host genome upon DNA damage and enter the lytic cycle（遇 DNA 损伤时从宿主基因组切出并转入裂解循环） 例：When exposed to UV or DNA-damaging stress, the prophage excises from the chromosome and enters the lytic cycle, lysing the bacterium. / 受到紫外线或 DNA 损伤刺激时，前噬菌体会从染色体切出并转入裂解循环，裂解宿主细菌。\n- 词块：transcribe RNA into DNA using reverse transcriptase（利用逆转录酶将 RNA 逆转录为 DNA（HIV）） 例：Retroviruses such as HIV use reverse transcriptase to transcribe their RNA genome into DNA, which integrates permanently as a provirus. / HIV 等逆转录病毒利用逆转录酶将其 RNA 基因组逆转录成 DNA，并作为前病毒永久整合进宿主基因组。\n- 词块：consist solely of misfolded infectious protein with no nucleic acid（仅由无核酸的错误折叠传染性蛋白构成（朊病毒）） 例：Prions consist solely of misfolded infectious proteins containing neither DNA nor RNA, making them highly resistant to heat and disinfectants. / 朊病毒完全由不含 DNA 或 RNA 的错误折叠传染性蛋白构成，因此对高温和消毒剂具有极强抵抗力。\n- 词块：fail to act on viruses due to lacking peptidoglycan and bacterial ribosomes（因病毒缺乏肽聚糖与细菌核糖体而对抗生素无效） 例：Antibiotics fail against viral infections because viruses lack bacterial peptidoglycan cell walls and prokaryotic ribosomes. / 抗生素对病毒感染无效，因为病毒缺乏细菌的肽聚糖细胞壁和原核核糖体。\n- 词块：spread between plant cells through plasmodesmata（经由胞间连丝在植物细胞间扩散（植物病毒）） 例：Once plant RNA viruses enter through insect wounds, they spread throughout the plant via plasmodesmata. / 植物 RNA 病毒借昆虫咬伤侵入后，通过胞间连丝在整株植物体内扩散。\n- 造句：裂解循环中噬菌体直接复制并裂解杀死宿主，而在溶原循环中温和噬菌体整合为前噬菌体随宿主分裂，遇 DNA 损伤才切出转入裂解。 → In the lytic cycle, the phage replicates and immediately lyses the host, whereas in the lysogenic cycle a temperate phage integrates as a prophage and replicates silently until DNA damage triggers excision into the lytic cycle.\n- 造句：逆转录病毒 HIV 利用逆转录酶把 RNA 合成 DNA，并作为前病毒永久整合进人类宿主染色体。 → The retrovirus HIV uses reverse transcriptase to synthesize DNA from its RNA genome, which integrates permanently into the host chromosome as a provirus.\n- 造句：抗生素对病毒无效，因为病毒没有细菌特有的肽聚糖细胞壁和原核核糖体。 → Antibiotics are ineffective against viruses because viruses lack bacterial targets such as peptidoglycan cell walls and prokaryotic ribosomes.\n- 造句：朊病毒是不含任何 DNA 或 RNA 的错误折叠蛋白质，耐高温和常规消毒剂，可引发缓慢致命的神经退行性疾病。 → Prions are misfolded infectious proteins containing no DNA or RNA; they resist heat and standard disinfectants and cause slow, fatal neurodegenerative diseases.","【自测】\n1. [Practice Paper Q43 原题] A temperate bacteriophage has integrated its genome into a bacterium's chromosome as a silent prophage. When the bacterial culture is exposed to a DNA-damaging chemical or UV light, what is most likely to happen?\nA. The prophage excises from the chromosome, enters the lytic cycle, produces new phages, and lyses the host cell.\nB. The prophage converts permanently into a eukaryotic provirus.\nC. The phage becomes a prion.\nD. The bacterium becomes immune to all antibiotics.\n   答  选 A。DNA 损伤或紫外线压力是触发温和噬菌体（如 λ 噬菌体）从溶原态切出（excision）、迅速切换入裂解循环并裂解宿主的经典信号。\n2. [Practice Paper Q44 原题] A slow, fatal neurodegenerative disease spreads through a sheep flock. The infectious agent survives prolonged boiling and standard chemical disinfectants, and laboratory analysis detects neither DNA nor RNA. This agent is most likely a ______.\nA. retrovirus  B. virulent bacteriophage  C. viroid  D. Gram-negative bacterium  E. prion\n   答  选 E（prion 朊病毒）。不含任何 DNA/RNA + 耐高温消毒剂 + 慢发神经退行性病（如羊瘙痒病 scrapie）是朊病毒的标志性三联线索！\n3. Why do standard antibiotics (such as penicillin or tetracycline) fail to cure viral infections like influenza or HIV?\nA. Viruses mutate faster than antibiotics can dissolve in blood.\nB. Antibiotics target bacterial structures and enzymes (such as peptidoglycan cell-wall synthesis or bacterial ribosomes) that viruses do not possess.\nC. Viruses destroy antibiotics using β-lactamase.\nD. Antibiotics only kill enveloped viruses.\n   答  选 B。病毒是非细胞结构，没有肽聚糖细胞壁也没有细菌核糖体，抗生素找不到靶点。\n4. How does a prophage differ from a retroviral provirus (like HIV)?\nA. A prophage is made of RNA, while a provirus is made of protein.\nB. A prophage integrated into a bacterial chromosome can excise under stress to enter the lytic cycle, whereas a retroviral provirus integrates permanently into the animal host's nuclear DNA.\nC. Prophages only infect plants via plasmodesmata.\nD. Proviruses never use host RNA polymerase.\n   答  选 B。前噬菌体（细菌）遇刺激可切出，前病毒（HIV 等动物细胞核）一旦整合就永久留在宿主染色体中无法切出。\n5. [Practice Paper SAQ Q8a 原题] Compare the lytic cycle and the lysogenic cycle of bacteriophages, explicitly addressing host cell fate, genome integration, and transition between cycles.\n   答  得分点 1 · 裂解循环（0.8 分）：In the lytic cycle (virulent phages), the phage immediately hijacks host machinery to replicate phage DNA and assemble new phages, culminating in host cell lysis (death).\n（中文：裂解循环中噬菌体立即劫持宿主复制组装，最终裂解杀死宿主。）\n得分点 2 · 溶原循环与整合（0.7 分）：In the lysogenic cycle (temperate phages), phage DNA integrates into the bacterial chromosome as a prophage and replicates silently along with host cell division without killing the host.\n（中文：溶原循环中温和噬菌体 DNA 整合进细菌染色体成为前噬菌体，随宿主分裂安静复制而不杀宿主。）\n得分点 3 · 切换触发（0.5 分）：Environmental stress or DNA damage (e.g., UV light) triggers the prophage to excise from the bacterial chromosome and switch into the lytic cycle.\n（中文：环境压力或 DNA 损伤诱发前噬菌体切出并转入裂解循环。）","【一页速记】\n1. 病毒是专性胞内寄生体（核酸 + 衣壳 ± 宿主来源脂质包膜），没有细胞壁与核糖体，因此抗生素彻底无效，防靠疫苗、控靠抗病毒药。\n2. 裂解循环直接裂解杀宿主，溶原循环整合为可切出的前噬菌体（prophage，遇 UV/DNA 损伤切出）；HIV 靠逆转录酶把 RNA 变 DNA 形成永久不切出的前病毒（provirus）。\n3. 三者速辨：病毒 = 核酸 + 衣壳；类病毒（viroid）= 裸露环状植物 RNA；朊病毒（prion）= 纯错误折叠传染性蛋白，无任何 DNA/RNA 且极耐高温。"];window.__LEARN_META={"lessonId":"biol110/w7/7.1","courseId":"biol110","secId":"7.1","href":"courses/biol110/w7/7.1/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 7 周 病毒、原核生物、植物信号与动物免疫，7.1 病毒学入门：裂解/溶原循环、逆转录病毒与疫苗（Ch26 · Viruses, Lytic vs Lysogenic Cycles & Retroviruses）。","course":"综合科学 · 生物学","section":"7.1 病毒学入门：裂解/溶原循环、逆转录病毒与疫苗","minutes":25};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：专性胞内寄生体（Obligate intracellular parasite）","ans":"「专性」意思是离开活宿主细胞就<strong>绝对无法独自繁衍</strong>。病毒本质只是一小包遗传密码配一个快递壳，连复制酶、核糖体和 ATP 都要借宿主的；因此它在营养琼脂平板上永远长不出菌落。"},{"tag":"关键概念","title":"解释：前噬菌体（Prophage）vs 前病毒（Provirus）","ans":"两者都是「把病毒 DNA 悄悄藏进宿主染色体」的潜伏态，但命运截然不同：<strong>前噬菌体（prophage，细菌内）</strong>遇 UV 或压力能整段<strong>切出（excise）</strong>重回裂解杀菌；<strong>前病毒（provirus，动物细胞核内，如 HIV）</strong>一旦整合就<strong>永久留存、永不切出</strong>，持续借宿主 RNA 聚合酶偷印新病毒。"},{"tag":"关键概念","title":"解释：朊病毒（Prion · 无核酸传染性蛋白）","ans":"<strong>彻底不含任何 DNA 或 RNA！</strong>纯由错误折叠的传染性蛋白质构成——它像多米诺骨牌一样诱导大脑里的正常同种蛋白跟着折错、聚集成致命斑块，潜伏期可长达数年，而且<strong>极耐高温煮沸与常规消毒剂</strong>，引发<strong>疯牛病（mad cow）、羊瘙痒病（scrapie）与人类克雅氏病（CJD）</strong>。"},{"tag":"生物核心术语","title":"解释术语：prion（朊病毒（纯错误折叠传染性蛋白，无核酸，耐高温消毒剂））","ans":"<p style=\"margin:0\">不含任何 DNA 或 RNA 的错误折叠蛋白质致病体，可诱导正常蛋白链式错误折叠，引起疯牛病、羊瘙痒病和 CJD。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：整合进细菌染色体成为前噬菌体","ans":"<p style=\"margin:0 0 4px\"><strong>integrate into the bacterial chromosome as a prophage</strong></p><p style=\"margin:0 0 2px\">In the lysogenic cycle, a temperate phage integrates its DNA into the bacterial chromosome as a silent prophage without killing the host.</p><p style=\"margin:0;opacity:.8\">在溶原循环中，温和噬菌体将 DNA 整合进细菌染色体成为沉默的前噬菌体而不杀死宿主。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：遇 DNA 损伤时从宿主基因组切出并转入裂解循环","ans":"<p style=\"margin:0 0 4px\"><strong>excise from the host genome upon DNA damage and enter the lytic cycle</strong></p><p style=\"margin:0 0 2px\">When exposed to UV or DNA-damaging stress, the prophage excises from the chromosome and enters the lytic cycle, lysing the bacterium.</p><p style=\"margin:0;opacity:.8\">受到紫外线或 DNA 损伤刺激时，前噬菌体会从染色体切出并转入裂解循环，裂解宿主细菌。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：利用逆转录酶将 RNA 逆转录为 DNA（HIV）","ans":"<p style=\"margin:0 0 4px\"><strong>transcribe RNA into DNA using reverse transcriptase</strong></p><p style=\"margin:0 0 2px\">Retroviruses such as HIV use reverse transcriptase to transcribe their RNA genome into DNA, which integrates permanently as a provirus.</p><p style=\"margin:0;opacity:.8\">HIV 等逆转录病毒利用逆转录酶将其 RNA 基因组逆转录成 DNA，并作为前病毒永久整合进宿主基因组。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：仅由无核酸的错误折叠传染性蛋白构成（朊病毒）","ans":"<p style=\"margin:0 0 4px\"><strong>consist solely of misfolded infectious protein with no nucleic acid</strong></p><p style=\"margin:0 0 2px\">Prions consist solely of misfolded infectious proteins containing neither DNA nor RNA, making them highly resistant to heat and disinfectants.</p><p style=\"margin:0;opacity:.8\">朊病毒完全由不含 DNA 或 RNA 的错误折叠传染性蛋白构成，因此对高温和消毒剂具有极强抵抗力。</p>"},{"tag":"快问快答 1","title":"[Practice Paper Q43 原题] A <strong>temperate bacteriophage</strong> has integrated its genome into a bacterium's chromosome as a silent <strong>prophage</strong>. When the bacterial culture is exposed to a <strong>DNA-damaging chemical or UV light</strong>, what is most likely to happen?\nA. <strong>The prophage excises from the chromosome, enters the lytic cycle, produces new phages, and lyses the host cell.</strong>\nB. The prophage converts permanently into a eukaryotic provirus.\nC. The phage becomes a prion.\nD. The bacterium becomes immune to all antibiotics.","ans":"<strong>选 A</strong>。DNA 损伤或紫外线压力是触发温和噬菌体（如 λ 噬菌体）从溶原态切出（excision）、迅速切换入裂解循环并裂解宿主的经典信号。"},{"tag":"快问快答 2","title":"[Practice Paper Q44 原题] A slow, fatal <strong>neurodegenerative disease</strong> spreads through a sheep flock. The infectious agent survives prolonged boiling and standard chemical disinfectants, and laboratory analysis detects <strong>neither DNA nor RNA</strong>. This agent is most likely a ______.\nA. retrovirus  B. virulent bacteriophage  C. viroid  D. Gram-negative bacterium  E. <strong>prion</strong>","ans":"<strong>选 E（prion 朊病毒）</strong>。不含任何 DNA/RNA + 耐高温消毒剂 + 慢发神经退行性病（如羊瘙痒病 scrapie）是朊病毒的标志性三联线索！"},{"tag":"快问快答 3","title":"Why do standard <strong>antibiotics</strong> (such as penicillin or tetracycline) <strong>fail</strong> to cure viral infections like influenza or HIV?\nA. Viruses mutate faster than antibiotics can dissolve in blood.\nB. <strong>Antibiotics target bacterial structures and enzymes (such as peptidoglycan cell-wall synthesis or bacterial ribosomes) that viruses do not possess.</strong>\nC. Viruses destroy antibiotics using β-lactamase.\nD. Antibiotics only kill enveloped viruses.","ans":"<strong>选 B</strong>。病毒是非细胞结构，没有肽聚糖细胞壁也没有细菌核糖体，抗生素找不到靶点。"},{"tag":"快问快答 4","title":"How does a <strong>prophage</strong> differ from a retroviral <strong>provirus</strong> (like HIV)?\nA. A prophage is made of RNA, while a provirus is made of protein.\nB. <strong>A prophage integrated into a bacterial chromosome can excise under stress to enter the lytic cycle, whereas a retroviral provirus integrates permanently into the animal host's nuclear DNA.</strong>\nC. Prophages only infect plants via plasmodesmata.\nD. Proviruses never use host RNA polymerase.","ans":"<strong>选 B</strong>。前噬菌体（细菌）遇刺激可切出，前病毒（HIV 等动物细胞核）一旦整合就永久留在宿主染色体中无法切出。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"7.1",label:"§7.1 病毒学入门：裂解/溶原循环、逆转录病毒与疫苗",href:"courses/biol110/w7/7.1/index.html",courseRelHref:"w7/7.1/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 借来的生命：病毒发现史与三大经典立体结构】没有核糖体也不造 ATP 的核酸蛋白包，长成哪三种典型建筑形态？\n\n病毒（virus）既不是原核细胞也不是真核细胞，而是非细胞的专性胞内寄生体（Obligate intracellular parasite）——没有核糖体，也没有自己造 ATP 的代谢酶，只能借宿主的车间繁殖，被称为「借来的生命（borrowed life）」。1935 年 Wendell Stanley 成功把烟草花叶病毒（TMV）提纯结晶，配合它能穿透拦住所有细菌的滤器且无法在营养培养基独自生长的事实，彻底证实病毒远小于细菌、绝非完整细胞。\n  - 专性胞内寄生体（Obligate intracellular parasite）：「专性」意思是离开活宿主细胞就绝对无法独自繁衍。病毒本质只是一小包遗传密码配一个快递壳，连复制酶、核糖体和 ATP 都要借宿主的；因此它在营养琼脂平板上永远长不出菌落。\n\n尽管形态多变，所有病毒的核心构造都只有「两件必选 + 一件可选」：\n1. 基因组（Genome）：可以是 dsDNA、ssDNA、dsRNA 或 ssRNA（线性或环状，小至 3 个基因、大至约 2,000 个基因）；\n2. 蛋白衣壳（Capsid）：由大量相同蛋白亚基衣壳粒（capsomeres）自发组装而成（常见螺旋筒状如 TMV、二十面体如腺病毒、复杂「头+收缩尾鞘+尾丝」如 T4 噬菌体）；\n3. 可选脂质包膜（Viral envelope）：许多动物病毒（如流感病毒、HIV）在出芽离开宿主时「顺手披走」一层宿主磷脂双分子膜，表面嵌着病毒编码的糖蛋白刺突（glycoproteins）用来识别锁定宿主表面受体——这也决定了每种病毒严格的宿主范围（host range）与组织嗜性（例如麻疹病毒只感染人类）。注意：带脂质包膜的病毒通常对高温、干燥和肥皂/酒精去污剂更敏感！","【生物双语图解】三大经典病毒立体结构对比：裸露二十面体腺病毒 · 包膜逆转录病毒 HIV · 复杂 T4 噬菌体\n点击「放大」可在 2D 相机视口自由缩放、拖拽细节，并可切换「仅编号」主动抽查 6 个结构名称与功能。\n- 二十面体蛋白衣壳（Icosahedral Capsid）：由重复蛋白亚基（capsomeres）自发组装而成的几何外壳，无外层脂质包膜，对环境干燥和去污剂抵抗力通常强于包膜病毒。\n- 双链 DNA 核心与顶角糖蛋白刺突：腺病毒等在衣壳内封存双链 DNA，顶角伸出的刺突负责精准结合宿主细胞膜受体，从而限定病毒的宿主范围（host range）。\n- 宿主来源脂质包膜与表面糖蛋白（HIV）：HIV 出芽离胞时披走一层宿主磷脂双分子层并插满病毒糖蛋白刺突（gp120/gp41），专门识别人类辅助 T 细胞（Helper T）表面受体。\n- HIV 锥形衣壳、两条 ssRNA 与逆转录酶：核心内含两条完全相同的单链 RNA 基因组以及随身携带的逆转录酶（reverse transcriptase），入胞后逆流合成 dsDNA 并永久整合入宿主核基因组成为前病毒（provirus）。\n- T4 噬菌体二十面体头部（Capsid Head）：高度压缩封存线性双链 DNA；在 Hershey–Chase 实验中，³²P 标记的 DNA 被注入大肠杆菌内，而 ³⁵S 标记的蛋白外壳留在细胞外。\n- 可收缩尾鞘（Contractile Sheath）与尾丝（Tail Fibers）：尾丝先识别大肠杆菌细胞壁表面受体牢牢着陆，随后尾鞘像弹簧一样收缩，把内管刺穿细胞壁将 DNA 精准注入细菌内部。","【02 · 噬菌体双循环（裂解 vs 溶原）、HIV 逆转录与细菌三道防线】分清前噬菌体（Prophage，可切出）vs 前病毒（Provirus，永不切出）！\n\n所有病毒复制都遵循同一基本五步曲：吸附结合受体 → 侵入释放核酸 → 劫持宿主酶/核糖体/tRNA/ATP 复制表达 → 自发自组装（spontaneous self-assembly）→ 裂解或出芽释放。其中考试分值最高的是两套具体周期：\n1. 噬菌体裂解循环（Lytic cycle）vs 溶原循环（Lysogenic cycle）（Practice Q43 & SAQ Q8a 原题！）：\n   - 裂解循环（烈性噬菌体 virulent phage）：直截了当劫持细菌造出几百颗新噬菌体，最后撑破细菌细胞壁（直接裂解杀死宿主）；\n   - 溶原循环（温和噬菌体 temperate phage，如 λ 噬菌体）：既能走裂解，也能悄悄把噬菌体 DNA 整合进细菌染色体变成潜伏的前噬菌体（Prophage），随着细菌正常分裂世代悄无声息地被复制（不杀死宿主；某些前噬菌体自带的毒素基因甚至让原本无害的细菌变成白喉、霍乱等致病菌，称溶原转换 lysogenic conversion）。一旦宿主遭受紫外线或 DNA 损伤压力，前噬菌体会立刻从染色体切出（excised），瞬间切入裂解循环杀死宿主！\n2. 动物逆转录病毒（Retrovirus，如 HIV）：自带逆转录酶（reverse transcriptase），破格反向执行 `RNA → DNA`！合成出的双链病毒 DNA 进入细胞核永久整合进人类染色体，称为前病毒（provirus）——请牢记与 prophage 的关键区别：前病毒一旦嵌入宿主核基因组就永久留存（never leaves），由宿主 RNA 聚合酶反复转录出新病毒 mRNA 与基因组，经出芽离开宿主。\n  - 前噬菌体（Prophage）vs 前病毒（Provirus）：两者都是「把病毒 DNA 悄悄藏进宿主染色体」的潜伏态，但命运截然不同：前噬菌体（prophage，细菌内）遇 UV 或压力能整段切出（excise）重回裂解杀菌；前病毒（provirus，动物细胞核内，如 HIV）一旦整合就永久留存、永不切出，持续借宿主 RNA 聚合酶偷印新病毒。\n\n面对噬菌体围攻，细菌也演化出了三道反制防线：① 改变表面受体让噬菌体认不出；② 用限制性内切酶切碎入侵噬菌体 DNA（同时靠给自身 DNA 贴甲基化标签免遭误伤）；③ CRISPR-Cas 适应性免疫系统——把入侵过的噬菌体片段存进 CRISPR 间隔区（spacers）作为「通缉档案」，下次再遇同种噬菌体即用 RNA 引导 Cas 核酸酶精准剿杀！","【生物双语图解】噬菌体裂解/溶原循环切换、HIV 逆转录路径与病毒 / 类病毒 / 朊病毒三大非细胞体对比\n点击「遮名自测」重点抽考：UV 触发前噬菌体切出、HIV 前病毒的永久性，以及无任何 DNA/RNA 却耐高温的朊病毒（Prion）。","【03 · 抗生素为何治不了病毒？疫苗、新发病毒、植物病毒与朊病毒】没有 DNA 也没有 RNA 的错误折叠蛋白质，竟然能传染致死？\n\n把 Ch26 临床与农业高频考点一次收齐：\n- 为什么抗生素（Antibiotics）对病毒完全无效？ 抗生素专打细菌特有的靶点——比如肽聚糖细胞壁合成或原核核糖体；病毒既没有细胞壁也没有自己的核糖体，抗生素完全扑空！对抗病毒靠的是：① 疫苗（Vaccines）：提前训练免疫系统建好记忆细胞来预防；② 抗病毒药（Antivirals）：干扰病毒特有酶（如 HIV 逆转录酶抑制剂）来压制症状/减缓复制，通常难以彻底根除潜伏前病毒。\n- 新发病毒（Emerging viruses）：三大推手是 RNA 病毒高突变率（RNA 复制酶缺乏校对）、约 75% 来自跨物种动物溢出（zoonotic spillover，如蝙蝠/禽类病毒跳到人类）、以及现代全球交通快速扩散。\n- 植物病毒：绝大多数是 RNA 病毒，必须借昆虫啃咬或机械伤口穿透坚硬的植物细胞壁进入，随后经胞间连丝（plasmodesmata，穿透植物细胞壁连通相邻胞质的微通道）在植物体内一路扩散。\n- 两大更极简的非细胞致病体（Practice Q44 原题！）：\n  - 类病毒（Viroids）：只有一小圈裸露的环状单链 RNA，连蛋白衣壳都没有，专门感染农作物干扰基因调控；\n  - 朊病毒（Prions，纯错误折叠蛋白质）。\n  - 朊病毒（Prion · 无核酸传染性蛋白）：彻底不含任何 DNA 或 RNA！纯由错误折叠的传染性蛋白质构成——它像多米诺骨牌一样诱导大脑里的正常同种蛋白跟着折错、聚集成致命斑块，潜伏期可长达数年，而且极耐高温煮沸与常规消毒剂，引发疯牛病（mad cow）、羊瘙痒病（scrapie）与人类克雅氏病（CJD）。","【术语精讲与全英表达】Ch26 病毒、双循环、逆转录与朊病毒高频术语、词块与 4 句 SAQ 造句\n- 核心术语：prion（朊病毒（纯错误折叠传染性蛋白，无核酸，耐高温消毒剂））：不含任何 DNA 或 RNA 的错误折叠蛋白质致病体，可诱导正常蛋白链式错误折叠，引起疯牛病、羊瘙痒病和 CJD。\n- 英汉衔接词：obligate intracellular parasite（专性胞内寄生体（离了宿主细胞无法独立复制））；capsid / capsomere / viral envelope（蛋白衣壳 / 衣壳粒 / 宿主来源的脂质包膜）；host range（宿主范围（由病毒表面蛋白与宿主受体匹配决定））；lytic cycle / virulent phage（裂解循环（直接杀死裂解宿主）/ 烈性噬菌体）；lysogenic cycle / temperate phage / prophage（溶原循环 / 温和噬菌体 / 前噬菌体（整合可切出））；retrovirus / reverse transcriptase / provirus（逆转录病毒（HIV）/ 逆转录酶（RNA→DNA）/ 前病毒）；vaccine / antiviral drug（疫苗（建免疫记忆预防）/ 抗病毒药（抑复制而非杀菌））；viroid（类病毒（裸露环状 ssRNA，无衣壳，染植物））；CRISPR-Cas bacterial defense（细菌反制噬菌体的适应性免疫记忆（spacers 记录入侵史））\n- 词块：integrate into the bacterial chromosome as a prophage（整合进细菌染色体成为前噬菌体） 例：In the lysogenic cycle, a temperate phage integrates its DNA into the bacterial chromosome as a silent prophage without killing the host. / 在溶原循环中，温和噬菌体将 DNA 整合进细菌染色体成为沉默的前噬菌体而不杀死宿主。\n- 词块：excise from the host genome upon DNA damage and enter the lytic cycle（遇 DNA 损伤时从宿主基因组切出并转入裂解循环） 例：When exposed to UV or DNA-damaging stress, the prophage excises from the chromosome and enters the lytic cycle, lysing the bacterium. / 受到紫外线或 DNA 损伤刺激时，前噬菌体会从染色体切出并转入裂解循环，裂解宿主细菌。\n- 词块：transcribe RNA into DNA using reverse transcriptase（利用逆转录酶将 RNA 逆转录为 DNA（HIV）） 例：Retroviruses such as HIV use reverse transcriptase to transcribe their RNA genome into DNA, which integrates permanently as a provirus. / HIV 等逆转录病毒利用逆转录酶将其 RNA 基因组逆转录成 DNA，并作为前病毒永久整合进宿主基因组。\n- 词块：consist solely of misfolded infectious protein with no nucleic acid（仅由无核酸的错误折叠传染性蛋白构成（朊病毒）） 例：Prions consist solely of misfolded infectious proteins containing neither DNA nor RNA, making them highly resistant to heat and disinfectants. / 朊病毒完全由不含 DNA 或 RNA 的错误折叠传染性蛋白构成，因此对高温和消毒剂具有极强抵抗力。\n- 词块：fail to act on viruses due to lacking peptidoglycan and bacterial ribosomes（因病毒缺乏肽聚糖与细菌核糖体而对抗生素无效） 例：Antibiotics fail against viral infections because viruses lack bacterial peptidoglycan cell walls and prokaryotic ribosomes. / 抗生素对病毒感染无效，因为病毒缺乏细菌的肽聚糖细胞壁和原核核糖体。\n- 词块：spread between plant cells through plasmodesmata（经由胞间连丝在植物细胞间扩散（植物病毒）） 例：Once plant RNA viruses enter through insect wounds, they spread throughout the plant via plasmodesmata. / 植物 RNA 病毒借昆虫咬伤侵入后，通过胞间连丝在整株植物体内扩散。\n- 造句：裂解循环中噬菌体直接复制并裂解杀死宿主，而在溶原循环中温和噬菌体整合为前噬菌体随宿主分裂，遇 DNA 损伤才切出转入裂解。 → In the lytic cycle, the phage replicates and immediately lyses the host, whereas in the lysogenic cycle a temperate phage integrates as a prophage and replicates silently until DNA damage triggers excision into the lytic cycle.\n- 造句：逆转录病毒 HIV 利用逆转录酶把 RNA 合成 DNA，并作为前病毒永久整合进人类宿主染色体。 → The retrovirus HIV uses reverse transcriptase to synthesize DNA from its RNA genome, which integrates permanently into the host chromosome as a provirus.\n- 造句：抗生素对病毒无效，因为病毒没有细菌特有的肽聚糖细胞壁和原核核糖体。 → Antibiotics are ineffective against viruses because viruses lack bacterial targets such as peptidoglycan cell walls and prokaryotic ribosomes.\n- 造句：朊病毒是不含任何 DNA 或 RNA 的错误折叠蛋白质，耐高温和常规消毒剂，可引发缓慢致命的神经退行性疾病。 → Prions are misfolded infectious proteins containing no DNA or RNA; they resist heat and standard disinfectants and cause slow, fatal neurodegenerative diseases.","【自测】\n1. [Practice Paper Q43 原题] A temperate bacteriophage has integrated its genome into a bacterium's chromosome as a silent prophage. When the bacterial culture is exposed to a DNA-damaging chemical or UV light, what is most likely to happen?\nA. The prophage excises from the chromosome, enters the lytic cycle, produces new phages, and lyses the host cell.\nB. The prophage converts permanently into a eukaryotic provirus.\nC. The phage becomes a prion.\nD. The bacterium becomes immune to all antibiotics.\n   答  选 A。DNA 损伤或紫外线压力是触发温和噬菌体（如 λ 噬菌体）从溶原态切出（excision）、迅速切换入裂解循环并裂解宿主的经典信号。\n2. [Practice Paper Q44 原题] A slow, fatal neurodegenerative disease spreads through a sheep flock. The infectious agent survives prolonged boiling and standard chemical disinfectants, and laboratory analysis detects neither DNA nor RNA. This agent is most likely a ______.\nA. retrovirus  B. virulent bacteriophage  C. viroid  D. Gram-negative bacterium  E. prion\n   答  选 E（prion 朊病毒）。不含任何 DNA/RNA + 耐高温消毒剂 + 慢发神经退行性病（如羊瘙痒病 scrapie）是朊病毒的标志性三联线索！\n3. Why do standard antibiotics (such as penicillin or tetracycline) fail to cure viral infections like influenza or HIV?\nA. Viruses mutate faster than antibiotics can dissolve in blood.\nB. Antibiotics target bacterial structures and enzymes (such as peptidoglycan cell-wall synthesis or bacterial ribosomes) that viruses do not possess.\nC. Viruses destroy antibiotics using β-lactamase.\nD. Antibiotics only kill enveloped viruses.\n   答  选 B。病毒是非细胞结构，没有肽聚糖细胞壁也没有细菌核糖体，抗生素找不到靶点。\n4. How does a prophage differ from a retroviral provirus (like HIV)?\nA. A prophage is made of RNA, while a provirus is made of protein.\nB. A prophage integrated into a bacterial chromosome can excise under stress to enter the lytic cycle, whereas a retroviral provirus integrates permanently into the animal host's nuclear DNA.\nC. Prophages only infect plants via plasmodesmata.\nD. Proviruses never use host RNA polymerase.\n   答  选 B。前噬菌体（细菌）遇刺激可切出，前病毒（HIV 等动物细胞核）一旦整合就永久留在宿主染色体中无法切出。\n5. [Practice Paper SAQ Q8a 原题] Compare the lytic cycle and the lysogenic cycle of bacteriophages, explicitly addressing host cell fate, genome integration, and transition between cycles.\n   答  得分点 1 · 裂解循环（0.8 分）：In the lytic cycle (virulent phages), the phage immediately hijacks host machinery to replicate phage DNA and assemble new phages, culminating in host cell lysis (death).\n（中文：裂解循环中噬菌体立即劫持宿主复制组装，最终裂解杀死宿主。）\n得分点 2 · 溶原循环与整合（0.7 分）：In the lysogenic cycle (temperate phages), phage DNA integrates into the bacterial chromosome as a prophage and replicates silently along with host cell division without killing the host.\n（中文：溶原循环中温和噬菌体 DNA 整合进细菌染色体成为前噬菌体，随宿主分裂安静复制而不杀宿主。）\n得分点 3 · 切换触发（0.5 分）：Environmental stress or DNA damage (e.g., UV light) triggers the prophage to excise from the bacterial chromosome and switch into the lytic cycle.\n（中文：环境压力或 DNA 损伤诱发前噬菌体切出并转入裂解循环。）","【一页速记】\n1. 病毒是专性胞内寄生体（核酸 + 衣壳 ± 宿主来源脂质包膜），没有细胞壁与核糖体，因此抗生素彻底无效，防靠疫苗、控靠抗病毒药。\n2. 裂解循环直接裂解杀宿主，溶原循环整合为可切出的前噬菌体（prophage，遇 UV/DNA 损伤切出）；HIV 靠逆转录酶把 RNA 变 DNA 形成永久不切出的前病毒（provirus）。\n3. 三者速辨：病毒 = 核酸 + 衣壳；类病毒（viroid）= 裸露环状植物 RNA；朊病毒（prion）= 纯错误折叠传染性蛋白，无任何 DNA/RNA 且极耐高温。"];window.__LEARN_META={"lessonId":"biol110/w7/7.1","courseId":"biol110","secId":"7.1","href":"courses/biol110/w7/7.1/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 7 周 病毒、原核生物、植物信号与动物免疫，7.1 病毒学入门：裂解/溶原循环、逆转录病毒与疫苗（Ch26 · Viruses, Lytic vs Lysogenic Cycles & Retroviruses）。","course":"综合科学 · 生物学","section":"7.1 病毒学入门：裂解/溶原循环、逆转录病毒与疫苗","minutes":25};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：专性胞内寄生体（Obligate intracellular parasite）","ans":"「专性」意思是离开活宿主细胞就<strong>绝对无法独自繁衍</strong>。病毒本质只是一小包遗传密码配一个快递壳，连复制酶、核糖体和 ATP 都要借宿主的；因此它在营养琼脂平板上永远长不出菌落。"},{"tag":"关键概念","title":"解释：前噬菌体（Prophage）vs 前病毒（Provirus）","ans":"两者都是「把病毒 DNA 悄悄藏进宿主染色体」的潜伏态，但命运截然不同：<strong>前噬菌体（prophage，细菌内）</strong>遇 UV 或压力能整段<strong>切出（excise）</strong>重回裂解杀菌；<strong>前病毒（provirus，动物细胞核内，如 HIV）</strong>一旦整合就<strong>永久留存、永不切出</strong>，持续借宿主 RNA 聚合酶偷印新病毒。"},{"tag":"关键概念","title":"解释：朊病毒（Prion · 无核酸传染性蛋白）","ans":"<strong>彻底不含任何 DNA 或 RNA！</strong>纯由错误折叠的传染性蛋白质构成——它像多米诺骨牌一样诱导大脑里的正常同种蛋白跟着折错、聚集成致命斑块，潜伏期可长达数年，而且<strong>极耐高温煮沸与常规消毒剂</strong>，引发<strong>疯牛病（mad cow）、羊瘙痒病（scrapie）与人类克雅氏病（CJD）</strong>。"},{"tag":"生物核心术语","title":"解释术语：prion（朊病毒（纯错误折叠传染性蛋白，无核酸，耐高温消毒剂））","ans":"<p style=\"margin:0\">不含任何 DNA 或 RNA 的错误折叠蛋白质致病体，可诱导正常蛋白链式错误折叠，引起疯牛病、羊瘙痒病和 CJD。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：整合进细菌染色体成为前噬菌体","ans":"<p style=\"margin:0 0 4px\"><strong>integrate into the bacterial chromosome as a prophage</strong></p><p style=\"margin:0 0 2px\">In the lysogenic cycle, a temperate phage integrates its DNA into the bacterial chromosome as a silent prophage without killing the host.</p><p style=\"margin:0;opacity:.8\">在溶原循环中，温和噬菌体将 DNA 整合进细菌染色体成为沉默的前噬菌体而不杀死宿主。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：遇 DNA 损伤时从宿主基因组切出并转入裂解循环","ans":"<p style=\"margin:0 0 4px\"><strong>excise from the host genome upon DNA damage and enter the lytic cycle</strong></p><p style=\"margin:0 0 2px\">When exposed to UV or DNA-damaging stress, the prophage excises from the chromosome and enters the lytic cycle, lysing the bacterium.</p><p style=\"margin:0;opacity:.8\">受到紫外线或 DNA 损伤刺激时，前噬菌体会从染色体切出并转入裂解循环，裂解宿主细菌。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：利用逆转录酶将 RNA 逆转录为 DNA（HIV）","ans":"<p style=\"margin:0 0 4px\"><strong>transcribe RNA into DNA using reverse transcriptase</strong></p><p style=\"margin:0 0 2px\">Retroviruses such as HIV use reverse transcriptase to transcribe their RNA genome into DNA, which integrates permanently as a provirus.</p><p style=\"margin:0;opacity:.8\">HIV 等逆转录病毒利用逆转录酶将其 RNA 基因组逆转录成 DNA，并作为前病毒永久整合进宿主基因组。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：仅由无核酸的错误折叠传染性蛋白构成（朊病毒）","ans":"<p style=\"margin:0 0 4px\"><strong>consist solely of misfolded infectious protein with no nucleic acid</strong></p><p style=\"margin:0 0 2px\">Prions consist solely of misfolded infectious proteins containing neither DNA nor RNA, making them highly resistant to heat and disinfectants.</p><p style=\"margin:0;opacity:.8\">朊病毒完全由不含 DNA 或 RNA 的错误折叠传染性蛋白构成，因此对高温和消毒剂具有极强抵抗力。</p>"},{"tag":"快问快答 1","title":"[Practice Paper Q43 原题] A <strong>temperate bacteriophage</strong> has integrated its genome into a bacterium's chromosome as a silent <strong>prophage</strong>. When the bacterial culture is exposed to a <strong>DNA-damaging chemical or UV light</strong>, what is most likely to happen?\nA. <strong>The prophage excises from the chromosome, enters the lytic cycle, produces new phages, and lyses the host cell.</strong>\nB. The prophage converts permanently into a eukaryotic provirus.\nC. The phage becomes a prion.\nD. The bacterium becomes immune to all antibiotics.","ans":"<strong>选 A</strong>。DNA 损伤或紫外线压力是触发温和噬菌体（如 λ 噬菌体）从溶原态切出（excision）、迅速切换入裂解循环并裂解宿主的经典信号。"},{"tag":"快问快答 2","title":"[Practice Paper Q44 原题] A slow, fatal <strong>neurodegenerative disease</strong> spreads through a sheep flock. The infectious agent survives prolonged boiling and standard chemical disinfectants, and laboratory analysis detects <strong>neither DNA nor RNA</strong>. This agent is most likely a ______.\nA. retrovirus  B. virulent bacteriophage  C. viroid  D. Gram-negative bacterium  E. <strong>prion</strong>","ans":"<strong>选 E（prion 朊病毒）</strong>。不含任何 DNA/RNA + 耐高温消毒剂 + 慢发神经退行性病（如羊瘙痒病 scrapie）是朊病毒的标志性三联线索！"},{"tag":"快问快答 3","title":"Why do standard <strong>antibiotics</strong> (such as penicillin or tetracycline) <strong>fail</strong> to cure viral infections like influenza or HIV?\nA. Viruses mutate faster than antibiotics can dissolve in blood.\nB. <strong>Antibiotics target bacterial structures and enzymes (such as peptidoglycan cell-wall synthesis or bacterial ribosomes) that viruses do not possess.</strong>\nC. Viruses destroy antibiotics using β-lactamase.\nD. Antibiotics only kill enveloped viruses.","ans":"<strong>选 B</strong>。病毒是非细胞结构，没有肽聚糖细胞壁也没有细菌核糖体，抗生素找不到靶点。"},{"tag":"快问快答 4","title":"How does a <strong>prophage</strong> differ from a retroviral <strong>provirus</strong> (like HIV)?\nA. A prophage is made of RNA, while a provirus is made of protein.\nB. <strong>A prophage integrated into a bacterial chromosome can excise under stress to enter the lytic cycle, whereas a retroviral provirus integrates permanently into the animal host's nuclear DNA.</strong>\nC. Prophages only infect plants via plasmodesmata.\nD. Proviruses never use host RNA polymerase.","ans":"<strong>选 B</strong>。前噬菌体（细菌）遇刺激可切出，前病毒（HIV 等动物细胞核）一旦整合就永久留在宿主染色体中无法切出。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"7.1",label:"§7.1 病毒学入门：裂解/溶原循环、逆转录病毒与疫苗",href:"courses/biol110/w7/7.1/index.html",courseRelHref:"w7/7.1/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -7837,7 +8011,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -7916,13 +8090,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -8135,12 +8341,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -8150,17 +8357,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -11108,25 +11321,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -11139,9 +11399,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

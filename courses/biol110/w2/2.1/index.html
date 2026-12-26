@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -5002,12 +5022,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -5097,7 +5119,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5540,10 +5562,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5571,6 +5636,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5703,6 +5782,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5812,7 +5894,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>为什么胆固醇在体温下让膜变稳、天冷了反倒帮膜防冻？</h2>
       </div>
     </div>
-    <p class="on-p">描绘质膜（plasma membrane）的标准蓝图叫<strong>流动镶嵌模型（Fluid Mosaic Model）</strong>：底布是一层靠疏水效应自发拼成的<strong>磷脂双分子层（phospholipid bilayer）</strong>，上面像马赛克一样镶嵌着各色功能蛋白。磷脂分子之间没有共价键焊死，因此能在各自那一侧高频<strong>侧向移动（lateral movement）</strong>，但极少跨层翻转（flip-flop，因为亲水头穿过疏水芯阻力太大）。膜蛋白分两派：浅浅贴在膜表面的叫<strong>外周蛋白（peripheral proteins）</strong>；插进甚至完全穿透疏水核心的叫<strong>整合蛋白 / 跨膜蛋白（integral / transmembrane proteins）</strong>，它们同样是<strong>两亲分子（amphipathic）</strong>，埋在膜内的区段往往由非极性氨基酸盘成 α 螺旋。</p><p class="on-p">细胞膜的流动性必须拿捏在「像沙拉油一样顺滑」的黄金区间：太稠了转运蛋白动弹不得，太稀了膜会漏水解体。生物演化出两招调温：第一招调脂肪酸尾链——极寒水域的鱼类和入秋后的冬小麦会大幅提高<strong>不饱和脂肪酸尾链（unsaturated tails）</strong>的比例，靠 cis 双键弯折顶开间距防冻；第二招就是在动物细胞膜里塞进 <button type="button" class="gl-anchor" data-gl-key="b0-p1-cholesterol_buf" data-press aria-expanded="false"><span>胆固醇（Cholesterol）的双向缓冲</span><i class="gl-plus" aria-hidden="true"></i></button>。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">描绘质膜（plasma membrane）的标准蓝图叫<strong>流动镶嵌模型（Fluid Mosaic Model）</strong>：底布是一层靠疏水效应自发拼成的<strong>磷脂双分子层（phospholipid bilayer）</strong>，上面像马赛克一样镶嵌着各色功能蛋白。磷脂分子之间没有共价键焊死，因此能在各自那一侧高频<strong>侧向移动（lateral movement）</strong>，但极少跨层翻转（flip-flop，因为亲水头穿过疏水芯阻力太大）。膜蛋白分两派：浅浅贴在膜表面的叫<strong>外周蛋白（peripheral proteins）</strong>；插进甚至完全穿透疏水核心的叫<strong>整合蛋白 / 跨膜蛋白（integral / transmembrane proteins）</strong>，它们同样是<strong>两亲分子（amphipathic）</strong>，埋在膜内的区段往往由非极性氨基酸盘成 α 螺旋。</p></div><div class="on-para" data-on-para="1"><p class="on-p">细胞膜的流动性必须拿捏在「像沙拉油一样顺滑」的黄金区间：太稠了转运蛋白动弹不得，太稀了膜会漏水解体。生物演化出两招调温：第一招调脂肪酸尾链——极寒水域的鱼类和入秋后的冬小麦会大幅提高<strong>不饱和脂肪酸尾链（unsaturated tails）</strong>的比例，靠 cis 双键弯折顶开间距防冻；第二招就是在动物细胞膜里塞进 <button type="button" class="gl-anchor" data-gl-key="b0-p1-cholesterol_buf" data-press aria-expanded="false"><span>胆固醇（Cholesterol）的双向缓冲</span><i class="gl-plus" aria-hidden="true"></i></button>。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-cholesterol_buf">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5825,7 +5907,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>别死记「胆固醇增加/降低流动性」——它看温度办事！在温暖体温（如 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">37</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6741em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∘</span></span></span></span></span></span></span></span><span class="mord text"><span class="mord">C</span></span></span></span></span>）下，刚性四环插在磷脂之间<strong>限制磷脂乱跑</strong>，防止膜稀得散架；在低温下，它又像楔子一样<strong>阻碍磷脂尾链紧密排齐凝固</strong>，维持膜不结冰。植物则用类似固醇履行同等职责。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">磷脂只是通用底布，决定一块膜到底能干嘛的是镶在上面的膜蛋白（六大功能：<strong>运输、酶催化、信号转导、细胞识别、胞间连接、锚定骨架与 ECM</strong>）。比如膜外侧的 <button type="button" class="gl-anchor" data-gl-key="b0-p2-sidedness" data-press aria-expanded="false"><span>糖脂（Glycolipids）与糖蛋白（Glycoproteins）</span><i class="gl-plus" aria-hidden="true"></i></button> 就像细胞的身份证，免疫系统靠它分辨敌我；但也可能被病毒钻空子——HIV 病毒必须同时认准人体免疫细胞表面的 <strong>CD4 受体</strong>和共受体 <strong>CCR5</strong> 才能钻进细胞，天生缺少 CCR5 蛋白的人因此对 HIV 有天然抗性。</p><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="2"><p class="on-p">磷脂只是通用底布，决定一块膜到底能干嘛的是镶在上面的膜蛋白（六大功能：<strong>运输、酶催化、信号转导、细胞识别、胞间连接、锚定骨架与 ECM</strong>）。比如膜外侧的 <button type="button" class="gl-anchor" data-gl-key="b0-p2-sidedness" data-press aria-expanded="false"><span>糖脂（Glycolipids）与糖蛋白（Glycoproteins）</span><i class="gl-plus" aria-hidden="true"></i></button> 就像细胞的身份证，免疫系统靠它分辨敌我；但也可能被病毒钻空子——HIV 病毒必须同时认准人体免疫细胞表面的 <strong>CD4 受体</strong>和共受体 <strong>CCR5</strong> 才能钻进细胞，天生缺少 CCR5 蛋白的人因此对 HIV 有天然抗性。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p2-sidedness">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5892,7 +5974,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>不是「水喜欢往浓的地方钻」，而是溶质把自由水扣留住了</h2>
       </div>
     </div>
-    <p class="on-p">磷脂双分子层的内部是一层厚实的疏水油芯，这天然造就了<strong>选择透过性（selective permeability）</strong>：<strong>小分子非极性/疏水物质</strong>（如 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、烃类）能直接溶于脂芯快速自由扩散；相反，<strong>带电离子</strong>（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span>）和<strong>较大极性分子</strong>（如葡萄糖）被疏水芯死死挡在门外，甚至连水分子这种极性小分子直接穿脂双层也很慢，因此活细胞在膜上插满了由四个亚基拼成的<strong>水通道蛋白（aquaporins）</strong>，每秒能让约 30 亿个水分子高速通行。</p><p class="on-p">所有<strong>被动运输（passive transport）</strong>都不花细胞一点 ATP，完全靠分子热运动顺着浓度梯度（concentration gradient）往下溜，直到两边进出速率相等的<strong>动态平衡（dynamic equilibrium）</strong>。而水分子隔着半透膜发生的特殊扩散就叫<strong>渗透（osmosis）</strong>，驱动力就是 <button type="button" class="gl-anchor" data-gl-key="b1-p1-osmosis_why" data-press aria-expanded="false"><span>自由水（Free Water）梯度</span><i class="gl-plus" aria-hidden="true"></i></button>。考试最爱拿<strong>渗度（tonicity，外界非穿透溶质浓度相对细胞内的高低）</strong>来考动物细胞和植物细胞的截然不同结局——先用下面这张对照表把三个英文状态词认全，再立刻拖动下方的交互细胞膜模拟器亲眼验证！</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">磷脂双分子层的内部是一层厚实的疏水油芯，这天然造就了<strong>选择透过性（selective permeability）</strong>：<strong>小分子非极性/疏水物质</strong>（如 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、烃类）能直接溶于脂芯快速自由扩散；相反，<strong>带电离子</strong>（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span>）和<strong>较大极性分子</strong>（如葡萄糖）被疏水芯死死挡在门外，甚至连水分子这种极性小分子直接穿脂双层也很慢，因此活细胞在膜上插满了由四个亚基拼成的<strong>水通道蛋白（aquaporins）</strong>，每秒能让约 30 亿个水分子高速通行。</p></div><div class="on-para" data-on-para="1"><p class="on-p">所有<strong>被动运输（passive transport）</strong>都不花细胞一点 ATP，完全靠分子热运动顺着浓度梯度（concentration gradient）往下溜，直到两边进出速率相等的<strong>动态平衡（dynamic equilibrium）</strong>。而水分子隔着半透膜发生的特殊扩散就叫<strong>渗透（osmosis）</strong>，驱动力就是 <button type="button" class="gl-anchor" data-gl-key="b1-p1-osmosis_why" data-press aria-expanded="false"><span>自由水（Free Water）梯度</span><i class="gl-plus" aria-hidden="true"></i></button>。考试最爱拿<strong>渗度（tonicity，外界非穿透溶质浓度相对细胞内的高低）</strong>来考动物细胞和植物细胞的截然不同结局——先用下面这张对照表把三个英文状态词认全，再立刻拖动下方的交互细胞膜模拟器亲眼验证！</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b1-p1-osmosis_why">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6073,7 +6155,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>都需要蛋白帮忙，为什么有的免费过、有的必须烧 ATP 变构、有的还能「搭顺风车」？</h2>
       </div>
     </div>
-    <p class="on-p">亲水离子和葡萄糖被磷脂疏水芯拦在门外，必须请膜上的<strong>转运蛋白（transport proteins）</strong>搭桥。它们长成两种截然不同的造型：<strong>通道蛋白（channel proteins）</strong>像穿山隧道，在油芯里挖出一条亲水走廊（例如每秒过 30 亿个水分子的 aquaporin，以及受电压或化学配体开关的<strong>门控离子通道 gated channels</strong>）；<strong>载体蛋白（carrier proteins）</strong>则像地铁旋转门，必须先和目标溶质像钥匙配锁一样紧密结合（极度挑剔：葡萄糖载体连结构异构体果糖都不认！），再翻转自身三维构象把它送到膜另一侧。但只要物质仍是<strong>从高浓度顺着梯度流向低浓度、零 ATP 消耗</strong>，无论走通道还是走载体，都叫<strong>易化扩散（facilitated diffusion）</strong>，本质仍属被动运输！</p><p class="on-p">真正的分水岭出现在细胞想「逆水行舟」的时候——比如动物细胞要把本就稀少的胞内 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 硬推向高浓度的胞外，同时把稀少的胞外 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 硬拉进高浓度的胞内。这种<strong>逆浓度梯度（against the gradient）</strong>的搬运叫<strong>主动运输（active transport）</strong>，它必须耗能（常直接水解 ATP），而且<strong>只能由载体蛋白完成</strong>——因为通道只是一条静态隧道，打开闸门物质只会顺坡倒灌，绝不可能自己往高处爬！</p><p class="on-p">那 ATP 究竟是怎么帮载体蛋白把离子「逆坡推出去」的？看动物细胞最核心的<strong>生电泵（electrogenic pump）</strong>——<button type="button" class="gl-anchor" data-gl-key="b3-p2-na_k_pump" data-press aria-expanded="false"><span>钠钾泵（3 Na+ 出 · 2 K+ 进 · 1 ATP）</span><i class="gl-plus" aria-hidden="true"></i></button>就全懂了：ATP 不是在旁边烧火加热，而是把末端带负电的磷酸基团直接共价贴到泵蛋白上（<strong>磷酸化 phosphorylation</strong>）。这个磷酸基团的电荷瞬间拧动了泵的三维构象：开口从朝内翻成朝外，对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 的亲和力骤降而对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 的亲和力大增，于是 3 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 被毫不留情地甩到胞外、2 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 顺势落座；随后磷酸脱落（<strong>去磷酸化 dephosphorylation</strong>），泵弹回原形把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 放进胞内。每转一圈净移出 1 个正电荷，日积月累就在膜两侧充出了内负外正的<strong>膜电位（membrane potential）</strong>！对带电离子而言，既受浓度差推力（chemical force），又受膜电压拉力（electrical force），两股合力合称<strong>电化学梯度（electrochemical gradient）</strong>。而植物、真菌和细菌的主力生电泵则是直接把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 泵出胞外的<strong>质子泵（proton pump）</strong>。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">亲水离子和葡萄糖被磷脂疏水芯拦在门外，必须请膜上的<strong>转运蛋白（transport proteins）</strong>搭桥。它们长成两种截然不同的造型：<strong>通道蛋白（channel proteins）</strong>像穿山隧道，在油芯里挖出一条亲水走廊（例如每秒过 30 亿个水分子的 aquaporin，以及受电压或化学配体开关的<strong>门控离子通道 gated channels</strong>）；<strong>载体蛋白（carrier proteins）</strong>则像地铁旋转门，必须先和目标溶质像钥匙配锁一样紧密结合（极度挑剔：葡萄糖载体连结构异构体果糖都不认！），再翻转自身三维构象把它送到膜另一侧。但只要物质仍是<strong>从高浓度顺着梯度流向低浓度、零 ATP 消耗</strong>，无论走通道还是走载体，都叫<strong>易化扩散（facilitated diffusion）</strong>，本质仍属被动运输！</p></div><div class="on-para" data-on-para="1"><p class="on-p">真正的分水岭出现在细胞想「逆水行舟」的时候——比如动物细胞要把本就稀少的胞内 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 硬推向高浓度的胞外，同时把稀少的胞外 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 硬拉进高浓度的胞内。这种<strong>逆浓度梯度（against the gradient）</strong>的搬运叫<strong>主动运输（active transport）</strong>，它必须耗能（常直接水解 ATP），而且<strong>只能由载体蛋白完成</strong>——因为通道只是一条静态隧道，打开闸门物质只会顺坡倒灌，绝不可能自己往高处爬！</p></div><div class="on-para" data-on-para="2"><p class="on-p">那 ATP 究竟是怎么帮载体蛋白把离子「逆坡推出去」的？看动物细胞最核心的<strong>生电泵（electrogenic pump）</strong>——<button type="button" class="gl-anchor" data-gl-key="b3-p2-na_k_pump" data-press aria-expanded="false"><span>钠钾泵（3 Na+ 出 · 2 K+ 进 · 1 ATP）</span><i class="gl-plus" aria-hidden="true"></i></button>就全懂了：ATP 不是在旁边烧火加热，而是把末端带负电的磷酸基团直接共价贴到泵蛋白上（<strong>磷酸化 phosphorylation</strong>）。这个磷酸基团的电荷瞬间拧动了泵的三维构象：开口从朝内翻成朝外，对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 的亲和力骤降而对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 的亲和力大增，于是 3 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 被毫不留情地甩到胞外、2 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 顺势落座；随后磷酸脱落（<strong>去磷酸化 dephosphorylation</strong>），泵弹回原形把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 放进胞内。每转一圈净移出 1 个正电荷，日积月累就在膜两侧充出了内负外正的<strong>膜电位（membrane potential）</strong>！对带电离子而言，既受浓度差推力（chemical force），又受膜电压拉力（electrical force），两股合力合称<strong>电化学梯度（electrochemical gradient）</strong>。而植物、真菌和细菌的主力生电泵则是直接把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 泵出胞外的<strong>质子泵（proton pump）</strong>。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b3-p2-na_k_pump">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6086,7 +6168,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>① 胞内 3 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 结合高亲和位点 → ② ATP 转移一个磷酸基团给泵（<strong>phosphorylation</strong>）→ ③ 泵翻开构象，对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 亲和力骤降，<strong>3 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 释放到胞外</strong> → ④ 胞外 2 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 结合新位点 → ⑤ 磷酸脱落（<strong>dephosphorylation</strong>）→ ⑥ 泵恢复原形，<strong>2 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">K</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 释放进胞内</strong>。净结果每花 1 ATP 净移出 1 个正电荷，使胞内带负电！</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">有了跨膜电化学梯度，细胞就相当于建起了一座「抽水蓄能水电站」——这就是精妙的 <button type="button" class="gl-anchor" data-gl-key="b3-p3-cotransport" data-press aria-expanded="false"><span>协同转运（Cotransport）</span><i class="gl-plus" aria-hidden="true"></i></button>。植物想把叶子合成的蔗糖逆梯度塞进筛管运往全身，如果给蔗糖载体直接装 ATP 引擎太费事；于是它先靠<strong>质子泵</strong>烧 ATP 把大量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 抽到胞外高处存起势能，再在旁边摆一台 <strong>H+/sucrose cotransporter（协同转运蛋白）</strong>——它规定：只有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 和蔗糖<strong>同时落座</strong>门才翻转！当胞外高浓度的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 顺着陡峭电化学梯度欢快冲回胞内时，就像奔腾的瀑布带动水车一样，顺手把蔗糖逆浓度梯度硬拉进了细胞。所以协同转运虽然<strong>自己不直接水解 ATP</strong>，但一旦用毒药关掉上游质子泵，梯度一塌，蔗糖装运立刻停摆。</p><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="3"><p class="on-p">有了跨膜电化学梯度，细胞就相当于建起了一座「抽水蓄能水电站」——这就是精妙的 <button type="button" class="gl-anchor" data-gl-key="b3-p3-cotransport" data-press aria-expanded="false"><span>协同转运（Cotransport）</span><i class="gl-plus" aria-hidden="true"></i></button>。植物想把叶子合成的蔗糖逆梯度塞进筛管运往全身，如果给蔗糖载体直接装 ATP 引擎太费事；于是它先靠<strong>质子泵</strong>烧 ATP 把大量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 抽到胞外高处存起势能，再在旁边摆一台 <strong>H+/sucrose cotransporter（协同转运蛋白）</strong>——它规定：只有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 和蔗糖<strong>同时落座</strong>门才翻转！当胞外高浓度的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 顺着陡峭电化学梯度欢快冲回胞内时，就像奔腾的瀑布带动水车一样，顺手把蔗糖逆浓度梯度硬拉进了细胞。所以协同转运虽然<strong>自己不直接水解 ATP</strong>，但一旦用毒药关掉上游质子泵，梯度一塌，蔗糖装运立刻停摆。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b3-p3-cotransport">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6099,7 +6181,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>把一种离子的顺梯度下坡扩散（释放势能）与另一种溶质的逆梯度上坡运输偶联在同一个蛋白上。植物靠 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 回流装蔗糖；动物小肠上皮细胞吸收葡萄糖时，也是先靠钠钾泵维持胞外高 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span>，再借 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">Na</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 顺梯度回流把葡萄糖逆梯度拉进小肠细胞（这也解释了为什么口服补液盐里必须同时加盐和糖！）。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">最后，如果是整粒胰岛素蛋白、多糖颗粒甚至一整只细菌，它们比任何通道和载体大出成百上千倍，绝不可能穿过单个蛋白。细胞只能动用耗能的<strong>大分子批量运输（bulk transport）</strong>，靠磷脂膜自身变形、出芽和融合打包进出：胞内囊泡移向质膜融合往外吐叫<strong>胞吐（exocytosis）</strong>；质膜向内凹陷掐断成囊泡往里吞叫<strong>胞吞（endocytosis）</strong>，细分三类——伸出伪足吞细菌大颗粒叫 <strong>phagocytosis（吞噬）</strong>，不挑食地随手喝一口胞外液滴叫 <strong>pinocytosis（胞饮）</strong>，而先靠膜表面专属受体精准钩住目标配体（如血液里运输胆固醇的 <strong>LDL 颗粒</strong>）聚成凹坑再内陷的叫 <strong>receptor-mediated endocytosis（受体介导胞吞）</strong>——它既挑剔又高效，一旦人体先天缺少 LDL 受体，胆固醇清不进细胞堆积在血管里，就会引发家族性高胆固醇血症。结合下面两张图解，把六种渗度形态、钠钾泵、协同转运与大分子吞吐全部串成一套直观画面：</p>
+              </div></div><div class="on-para" data-on-para="4"><p class="on-p">最后，如果是整粒胰岛素蛋白、多糖颗粒甚至一整只细菌，它们比任何通道和载体大出成百上千倍，绝不可能穿过单个蛋白。细胞只能动用耗能的<strong>大分子批量运输（bulk transport）</strong>，靠磷脂膜自身变形、出芽和融合打包进出：胞内囊泡移向质膜融合往外吐叫<strong>胞吐（exocytosis）</strong>；质膜向内凹陷掐断成囊泡往里吞叫<strong>胞吞（endocytosis）</strong>，细分三类——伸出伪足吞细菌大颗粒叫 <strong>phagocytosis（吞噬）</strong>，不挑食地随手喝一口胞外液滴叫 <strong>pinocytosis（胞饮）</strong>，而先靠膜表面专属受体精准钩住目标配体（如血液里运输胆固醇的 <strong>LDL 颗粒</strong>）聚成凹坑再内陷的叫 <strong>receptor-mediated endocytosis（受体介导胞吞）</strong>——它既挑剔又高效，一旦人体先天缺少 LDL 受体，胆固醇清不进细胞堆积在血管里，就会引发家族性高胆固醇血症。结合下面两张图解，把六种渗度形态、钠钾泵、协同转运与大分子吞吐全部串成一套直观画面：</p></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6471,10 +6553,13 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Ch08 细胞膜与运输核心术语精讲、动宾词块与 6 句考场 SAQ 造句</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (26)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (10)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (26)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (10)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+        </div>
       </div>
     </div>
 
@@ -6482,7 +6567,8 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (26)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (15)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (15)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (11)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -6491,195 +6577,228 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">fluid mosaic model</span></span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">fluid mosaic model</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+
+          <button type="button" class="bo-speak-btn" data-bo-speak="fluid mosaic model" aria-label="朗读 fluid mosaic model"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-0" data-bo-jump="#card-0" data-press>↑ 正文：01 流动镶嵌模型与温度缓冲机制</a>
+        </span>
         <span class="bo-vdetail-zh">流动镶嵌模型</span>
       </div>
+
       <p class="bo-vdetail-def">描述细胞膜由侧向流动的磷脂双分子层与镶嵌其中的多种功能蛋白构成的动态结构模型。</p>
       </div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-core="1">
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">fluid mosaic model</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">流动镶嵌模型</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">phospholipid bilayer</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">磷脂双分子层</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">amphipathic</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
+
         <span class="bo-vph">[ˌæmfɪˈpæθɪk]</span>
         <span class="bo-vzh">两亲性的（亲水头 + 疏水尾）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">integral / transmembrane protein</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">整合蛋白 / 跨膜蛋白</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">peripheral protein</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">外周蛋白（仅附着膜表面）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">cholesterol</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[kəˈlestərɒl]</span>
         <span class="bo-vzh">胆固醇（高温限动、低温防凝缓冲器）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">glycolipid / glycoprotein</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">糖脂 / 糖蛋白（膜外侧细胞识别标签）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">selective permeability</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">选择透过性</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">aquaporin</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">水通道蛋白（四亚基高速过水）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">channel protein / carrier protein</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">通道蛋白（孔道）/ 载体蛋白（结合变构）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">passive transport / simple diffusion</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">被动运输 / 简单扩散（顺梯度零耗能）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">facilitated diffusion</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">易化扩散（顺梯度、需蛋白、零耗能）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">osmosis</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[ɒzˈməʊsɪs]</span>
         <span class="bo-vzh">渗透（自由水经半透膜扩散）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">tonicity</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[təʊˈnɪsɪti]</span>
         <span class="bo-vzh">渗度（外界非穿透溶质相对浓度）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">hypotonic / isotonic / hypertonic</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">低渗的 / 等渗的 / 高渗的</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">lyse / shrivel</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">胀破溶血 / 失水皱缩（动物细胞）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">turgid / flaccid / plasmolysis</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">膨胀最佳 / 软塌萎蔫 / 质壁分离（植物）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">turgor pressure</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">膨压（植物细胞壁顶住吸水膨胀的压强）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">osmoregulation</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">渗透调节（如草履虫伸缩泡）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">active transport</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">主动运输（逆梯度、耗 ATP、仅载体）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="20" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="20" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">sodium-potassium pump</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">钠钾泵（3 Na+ 出 / 2 K+ 进 / 1 ATP）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="21" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="21" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">membrane potential</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">膜电位（胞内相对胞外带负电）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="22" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="22" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">electrochemical gradient</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">电化学梯度（化学浓度 + 电学合力）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="23" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="23" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">electrogenic pump / proton pump</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">生电泵 / 植物质子泵（泵出 H+）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="24" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="24" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">cotransport / cotransporter</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">协同转运 / 协同转运蛋白</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="25" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="25" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">exocytosis / endocytosis</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">胞吐 / 胞吞（吞噬/胞饮/受体介导）</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"fluid mosaic model","ph":"","zh":"流动镶嵌模型","def":"描述细胞膜由侧向流动的磷脂双分子层与镶嵌其中的多种功能蛋白构成的动态结构模型。","warn":"","core":true},{"en":"phospholipid bilayer","ph":"","zh":"磷脂双分子层","def":"","warn":"","core":false},{"en":"amphipathic","ph":"[ˌæmfɪˈpæθɪk]","zh":"两亲性的（亲水头 + 疏水尾）","def":"","warn":"","core":false},{"en":"integral / transmembrane protein","ph":"","zh":"整合蛋白 / 跨膜蛋白","def":"嵌入甚至贯穿磷脂双分子层疏水核心的膜蛋白（如通道、载体与膜受体），同样具有两亲性。","warn":"","core":true},{"en":"peripheral protein","ph":"","zh":"外周蛋白（仅附着膜表面）","def":"不插入脂双层油芯、仅通过非共价力附着在膜内外表面（常连到细胞骨架或整合蛋白）的蛋白。","warn":"","core":true},{"en":"cholesterol","ph":"[kəˈlestərɒl]","zh":"胆固醇（高温限动、低温防凝缓冲器）","def":"动物细胞膜流动性的双向温度缓冲器：体温等较高温度下限制磷脂过度运动，低温时阻止磷脂紧密堆积固化。","warn":"","core":true},{"en":"glycolipid / glycoprotein","ph":"","zh":"糖脂 / 糖蛋白（膜外侧细胞识别标签）","def":"","warn":"","core":false},{"en":"selective permeability","ph":"","zh":"选择透过性","def":"细胞膜允许非极性小分子自由通过、阻挡极性/带电物质并靠转运蛋白精准放行的跨膜特性。","warn":"","core":true},{"en":"aquaporin","ph":"","zh":"水通道蛋白（四亚基高速过水）","def":"由四个亚基构成的水专用通道蛋白，极大加速水分子跨膜渗透速率，但不改变水净流动的方向。","warn":"","core":true},{"en":"channel protein / carrier protein","ph":"","zh":"通道蛋白（孔道）/ 载体蛋白（结合变构）","def":"","warn":"","core":false},{"en":"passive transport / simple diffusion","ph":"","zh":"被动运输 / 简单扩散（顺梯度零耗能）","def":"","warn":"","core":false},{"en":"facilitated diffusion","ph":"","zh":"易化扩散（顺梯度、需蛋白、零耗能）","def":"借助通道蛋白或载体蛋白、顺浓度梯度（高 → 低）、不消耗细胞 ATP 的被动运输方式。","warn":"","core":true},{"en":"osmosis","ph":"[ɒzˈməʊsɪs]","zh":"渗透（自由水经半透膜扩散）","def":"自由水分子经选择透过性膜从溶质浓度较低一侧净流向溶质浓度较高一侧的被动扩散过程。","warn":"","core":true},{"en":"tonicity","ph":"[təʊˈnɪsɪti]","zh":"渗度（外界非穿透溶质相对浓度）","def":"衡量周围溶液中非穿透性溶质使细胞吸水膨胀或失水皱缩的能力（分为低渗、等渗、高渗）。","warn":"","core":true},{"en":"hypotonic / isotonic / hypertonic","ph":"","zh":"低渗的 / 等渗的 / 高渗的","def":"","warn":"","core":false},{"en":"lyse / shrivel","ph":"","zh":"胀破溶血 / 失水皱缩（动物细胞）","def":"","warn":"","core":false},{"en":"turgid / flaccid / plasmolysis","ph":"","zh":"膨胀最佳 / 软塌萎蔫 / 质壁分离（植物）","def":"植物细胞在低渗下液泡撑满膨压最佳（turgid）、等渗下缺膨压软塌（flaccid）、高渗下失水质膜脱离细胞壁（plasmolysis）。","warn":"","core":true},{"en":"turgor pressure","ph":"","zh":"膨压（植物细胞壁顶住吸水膨胀的压强）","def":"","warn":"","core":false},{"en":"osmoregulation","ph":"","zh":"渗透调节（如草履虫伸缩泡）","def":"","warn":"","core":false},{"en":"active transport","ph":"","zh":"主动运输（逆梯度、耗 ATP、仅载体）","def":"","warn":"","core":false},{"en":"sodium-potassium pump","ph":"","zh":"钠钾泵（3 Na+ 出 / 2 K+ 进 / 1 ATP）","def":"动物细胞核心生电主动泵：每水解 1 分子 ATP，泵出 3 个 Na+、泵入 2 个 K+，净移出 +1 正电荷并建立膜电位。","warn":"","core":true},{"en":"membrane potential","ph":"","zh":"膜电位（胞内相对胞外带负电）","def":"","warn":"","core":false},{"en":"electrochemical gradient","ph":"","zh":"电化学梯度（化学浓度 + 电学合力）","def":"驱动带电离子跨膜扩散的两股合力：该离子自身的化学浓度梯度 + 跨膜电压（膜电位）的电学力。","warn":"","core":true},{"en":"electrogenic pump / proton pump","ph":"","zh":"生电泵 / 植物质子泵（泵出 H+）","def":"通过主动跨膜运送净电荷在膜两侧建立电压的转运蛋白（动物代表为 Na+/K+ 泵；植物、真菌与细菌代表为 H+ 质子泵）。","warn":"","core":true},{"en":"cotransport / cotransporter","ph":"","zh":"协同转运 / 协同转运蛋白","def":"将一种溶质（如 H+ 或 Na+）的顺梯度下坡扩散与另一种溶质（如蔗糖或葡萄糖）的逆梯度上坡运输偶联起来的间接主动机制。","warn":"","core":true},{"en":"exocytosis / endocytosis","ph":"","zh":"胞吐 / 胞吞（吞噬/胞饮/受体介导）","def":"大分子与颗粒靠囊泡融合进出细胞的方式；其中受体介导胞吞（receptor-mediated endocytosis）先靠膜受体特异性抓取配体（如胆固醇 LDL）再内陷。","warn":"","core":true}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"fluid mosaic model","enRaw":"fluid mosaic model","aka":[],"ph":"","zh":"流动镶嵌模型","def":"描述细胞膜由侧向流动的磷脂双分子层与镶嵌其中的多种功能蛋白构成的动态结构模型。","warn":"","tier":"core","core":true,"slug":"fluid-mosaic-model","anchorHash":"#card-0","anchorLabel":"01 流动镶嵌模型与温度缓冲机制"},{"en":"phospholipid bilayer","enRaw":"phospholipid bilayer","aka":[],"ph":"","zh":"磷脂双分子层","def":"","warn":"","tier":"bridge","core":false,"slug":"phospholipid-bilayer","anchorHash":"#card-0~p-0","anchorLabel":"01 流动镶嵌模型与温度缓冲机制"},{"en":"amphipathic","enRaw":"amphipathic","aka":[],"ph":"[ˌæmfɪˈpæθɪk]","zh":"两亲性的（亲水头 + 疏水尾）","def":"","warn":"","tier":"bridge","core":false,"slug":"amphipathic","anchorHash":"#card-0~p-0","anchorLabel":"01 流动镶嵌模型与温度缓冲机制"},{"en":"integral / transmembrane protein","enRaw":"integral / transmembrane protein","aka":[],"ph":"","zh":"整合蛋白 / 跨膜蛋白","def":"嵌入甚至贯穿磷脂双分子层疏水核心的膜蛋白（如通道、载体与膜受体），同样具有两亲性。","warn":"","tier":"core","core":true,"slug":"integral-transmembrane-protein","anchorHash":"#card-0~p-0","anchorLabel":"01 流动镶嵌模型与温度缓冲机制"},{"en":"peripheral protein","enRaw":"peripheral protein","aka":[],"ph":"","zh":"外周蛋白（仅附着膜表面）","def":"不插入脂双层油芯、仅通过非共价力附着在膜内外表面（常连到细胞骨架或整合蛋白）的蛋白。","warn":"","tier":"core","core":true,"slug":"peripheral-protein","anchorHash":"#card-0~p-0","anchorLabel":"01 流动镶嵌模型与温度缓冲机制"},{"en":"cholesterol","enRaw":"cholesterol","aka":[],"ph":"[kəˈlestərɒl]","zh":"胆固醇（高温限动、低温防凝缓冲器）","def":"动物细胞膜流动性的双向温度缓冲器：体温等较高温度下限制磷脂过度运动，低温时阻止磷脂紧密堆积固化。","warn":"","tier":"core","core":true,"slug":"cholesterol","anchorHash":"#card-0~gl-b0-p1-cholesterol_buf","anchorLabel":"01 流动镶嵌模型与温度缓冲机制"},{"en":"glycolipid / glycoprotein","enRaw":"glycolipid / glycoprotein","aka":[],"ph":"","zh":"糖脂 / 糖蛋白（膜外侧细胞识别标签）","def":"","warn":"","tier":"bridge","core":false,"slug":"glycolipid-glycoprotein","anchorHash":"#card-0~gl-b0-p2-sidedness","anchorLabel":"01 流动镶嵌模型与温度缓冲机制"},{"en":"selective permeability","enRaw":"selective permeability","aka":[],"ph":"","zh":"选择透过性","def":"细胞膜允许非极性小分子自由通过、阻挡极性/带电物质并靠转运蛋白精准放行的跨膜特性。","warn":"","tier":"core","core":true,"slug":"selective-permeability","anchorHash":"#card-1","anchorLabel":"02 选择透过性与渗透压的底层逻辑"},{"en":"aquaporin","enRaw":"aquaporin","aka":[],"ph":"","zh":"水通道蛋白（四亚基高速过水）","def":"由四个亚基构成的水专用通道蛋白，极大加速水分子跨膜渗透速率，但不改变水净流动的方向。","warn":"","tier":"core","core":true,"slug":"aquaporin","anchorHash":"#card-1~p-0","anchorLabel":"02 选择透过性与渗透压的底层逻辑"},{"en":"channel protein / carrier protein","enRaw":"channel protein / carrier protein","aka":[],"ph":"","zh":"通道蛋白（孔道）/ 载体蛋白（结合变构）","def":"","warn":"","tier":"bridge","core":false,"slug":"channel-protein-carrier-protein","anchorHash":"#card-1~p-0","anchorLabel":"02 选择透过性与渗透压的底层逻辑"},{"en":"passive transport / simple diffusion","enRaw":"passive transport / simple diffusion","aka":[],"ph":"","zh":"被动运输 / 简单扩散（顺梯度零耗能）","def":"","warn":"","tier":"bridge","core":false,"slug":"passive-transport-simple-diffusion","anchorHash":"#card-1~p-1","anchorLabel":"02 选择透过性与渗透压的底层逻辑"},{"en":"facilitated diffusion","enRaw":"facilitated diffusion","aka":[],"ph":"","zh":"易化扩散（顺梯度、需蛋白、零耗能）","def":"借助通道蛋白或载体蛋白、顺浓度梯度（高 → 低）、不消耗细胞 ATP 的被动运输方式。","warn":"","tier":"core","core":true,"slug":"facilitated-diffusion","anchorHash":"#card-3","anchorLabel":"03 易化扩散、主动运输与协同转运"},{"en":"osmosis","enRaw":"osmosis","aka":[],"ph":"[ɒzˈməʊsɪs]","zh":"渗透（自由水经半透膜扩散）","def":"自由水分子经选择透过性膜从溶质浓度较低一侧净流向溶质浓度较高一侧的被动扩散过程。","warn":"","tier":"core","core":true,"slug":"osmosis","anchorHash":"#card-1~gl-b1-p1-osmosis_why","anchorLabel":"02 选择透过性与渗透压的底层逻辑"},{"en":"tonicity","enRaw":"tonicity","aka":[],"ph":"[təʊˈnɪsɪti]","zh":"渗度（外界非穿透溶质相对浓度）","def":"衡量周围溶液中非穿透性溶质使细胞吸水膨胀或失水皱缩的能力（分为低渗、等渗、高渗）。","warn":"","tier":"core","core":true,"slug":"tonicity","anchorHash":"#card-1~p-1","anchorLabel":"02 选择透过性与渗透压的底层逻辑"},{"en":"hypotonic / isotonic / hypertonic","enRaw":"hypotonic / isotonic / hypertonic","aka":[],"ph":"","zh":"低渗的 / 等渗的 / 高渗的","def":"","warn":"","tier":"bridge","core":false,"slug":"hypotonic-isotonic-hypertonic","anchorHash":"#card-1","anchorLabel":"02 选择透过性与渗透压的底层逻辑"},{"en":"lyse / shrivel","enRaw":"lyse / shrivel","aka":[],"ph":"","zh":"胀破溶血 / 失水皱缩（动物细胞）","def":"","warn":"","tier":"bridge","core":false,"slug":"lyse-shrivel","anchorHash":"#card-0~p-1","anchorLabel":"01 流动镶嵌模型与温度缓冲机制"},{"en":"turgid / flaccid / plasmolysis","enRaw":"turgid / flaccid / plasmolysis","aka":[],"ph":"","zh":"膨胀最佳 / 软塌萎蔫 / 质壁分离（植物）","def":"植物细胞在低渗下液泡撑满膨压最佳（turgid）、等渗下缺膨压软塌（flaccid）、高渗下失水质膜脱离细胞壁（plasmolysis）。","warn":"","tier":"core","core":true,"slug":"turgid-flaccid-plasmolysis","anchorHash":"#card-0~gl-b0-p1-cholesterol_buf","anchorLabel":"01 流动镶嵌模型与温度缓冲机制"},{"en":"turgor pressure","enRaw":"turgor pressure","aka":[],"ph":"","zh":"膨压（植物细胞壁顶住吸水膨胀的压强）","def":"","warn":"","tier":"bridge","core":false,"slug":"turgor-pressure","anchorHash":"#card-2","anchorLabel":"02B 渗度与动植物细胞结局对照"},{"en":"osmoregulation","enRaw":"osmoregulation","aka":[],"ph":"","zh":"渗透调节（如草履虫伸缩泡）","def":"","warn":"","tier":"bridge","core":false,"slug":"osmoregulation","anchorHash":"#card-1","anchorLabel":"02 选择透过性与渗透压的底层逻辑"},{"en":"active transport","enRaw":"active transport","aka":[],"ph":"","zh":"主动运输（逆梯度、耗 ATP、仅载体）","def":"","warn":"","tier":"bridge","core":false,"slug":"active-transport","anchorHash":"#card-3~gl-b3-p3-cotransport","anchorLabel":"03 易化扩散、主动运输与协同转运"},{"en":"sodium-potassium pump","enRaw":"sodium-potassium pump","aka":[],"ph":"","zh":"钠钾泵（3 Na+ 出 / 2 K+ 进 / 1 ATP）","def":"动物细胞核心生电主动泵：每水解 1 分子 ATP，泵出 3 个 Na+、泵入 2 个 K+，净移出 +1 正电荷并建立膜电位。","warn":"","tier":"core","core":true,"slug":"sodium-potassium-pump","anchorHash":"#card-3~gl-b3-p2-na_k_pump","anchorLabel":"03 易化扩散、主动运输与协同转运"},{"en":"membrane potential","enRaw":"membrane potential","aka":[],"ph":"","zh":"膜电位（胞内相对胞外带负电）","def":"","warn":"","tier":"bridge","core":false,"slug":"membrane-potential","anchorHash":"#card-3~p-2","anchorLabel":"03 易化扩散、主动运输与协同转运"},{"en":"electrochemical gradient","enRaw":"electrochemical gradient","aka":[],"ph":"","zh":"电化学梯度（化学浓度 + 电学合力）","def":"驱动带电离子跨膜扩散的两股合力：该离子自身的化学浓度梯度 + 跨膜电压（膜电位）的电学力。","warn":"","tier":"core","core":true,"slug":"electrochemical-gradient","anchorHash":"#card-3~p-2","anchorLabel":"03 易化扩散、主动运输与协同转运"},{"en":"electrogenic pump / proton pump","enRaw":"electrogenic pump / proton pump","aka":[],"ph":"","zh":"生电泵 / 植物质子泵（泵出 H+）","def":"通过主动跨膜运送净电荷在膜两侧建立电压的转运蛋白（动物代表为 Na+/K+ 泵；植物、真菌与细菌代表为 H+ 质子泵）。","warn":"","tier":"core","core":true,"slug":"electrogenic-pump-proton-pump","anchorHash":"#card-3~p-2","anchorLabel":"03 易化扩散、主动运输与协同转运"},{"en":"cotransport / cotransporter","enRaw":"cotransport / cotransporter","aka":[],"ph":"","zh":"协同转运 / 协同转运蛋白","def":"将一种溶质（如 H+ 或 Na+）的顺梯度下坡扩散与另一种溶质（如蔗糖或葡萄糖）的逆梯度上坡运输偶联起来的间接主动机制。","warn":"","tier":"core","core":true,"slug":"cotransport-cotransporter","anchorHash":"#card-3~gl-b3-p3-cotransport","anchorLabel":"03 易化扩散、主动运输与协同转运"},{"en":"exocytosis / endocytosis","enRaw":"exocytosis / endocytosis","aka":[],"ph":"","zh":"胞吐 / 胞吞（吞噬/胞饮/受体介导）","def":"大分子与颗粒靠囊泡融合进出细胞的方式；其中受体介导胞吞（receptor-mediated endocytosis）先靠膜受体特异性抓取配体（如胆固醇 LDL）再内陷。","warn":"","tier":"core","core":true,"slug":"exocytosis-endocytosis","anchorHash":"#card-3~p-4","anchorLabel":"03 易化扩散、主动运输与协同转运"}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -7419,21 +7538,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -7475,7 +7665,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 流动镶嵌模型与温度缓冲机制】为什么胆固醇在体温下让膜变稳、天冷了反倒帮膜防冻？\n\n描绘质膜（plasma membrane）的标准蓝图叫流动镶嵌模型（Fluid Mosaic Model）：底布是一层靠疏水效应自发拼成的磷脂双分子层（phospholipid bilayer），上面像马赛克一样镶嵌着各色功能蛋白。磷脂分子之间没有共价键焊死，因此能在各自那一侧高频侧向移动（lateral movement），但极少跨层翻转（flip-flop，因为亲水头穿过疏水芯阻力太大）。膜蛋白分两派：浅浅贴在膜表面的叫外周蛋白（peripheral proteins）；插进甚至完全穿透疏水核心的叫整合蛋白 / 跨膜蛋白（integral / transmembrane proteins），它们同样是两亲分子（amphipathic），埋在膜内的区段往往由非极性氨基酸盘成 α 螺旋。\n\n细胞膜的流动性必须拿捏在「像沙拉油一样顺滑」的黄金区间：太稠了转运蛋白动弹不得，太稀了膜会漏水解体。生物演化出两招调温：第一招调脂肪酸尾链——极寒水域的鱼类和入秋后的冬小麦会大幅提高不饱和脂肪酸尾链（unsaturated tails）的比例，靠 cis 双键弯折顶开间距防冻；第二招就是在动物细胞膜里塞进 胆固醇（Cholesterol）的双向缓冲。\n  - 胆固醇的双向温度缓冲（Bidirectional Fluidity Buffer）：别死记「胆固醇增加/降低流动性」——它看温度办事！在温暖体温（如 $37\\,^\\circ\\text{C}$）下，刚性四环插在磷脂之间限制磷脂乱跑，防止膜稀得散架；在低温下，它又像楔子一样阻碍磷脂尾链紧密排齐凝固，维持膜不结冰。植物则用类似固醇履行同等职责。\n\n磷脂只是通用底布，决定一块膜到底能干嘛的是镶在上面的膜蛋白（六大功能：运输、酶催化、信号转导、细胞识别、胞间连接、锚定骨架与 ECM）。比如膜外侧的 糖脂（Glycolipids）与糖蛋白（Glycoproteins） 就像细胞的身份证，免疫系统靠它分辨敌我；但也可能被病毒钻空子——HIV 病毒必须同时认准人体免疫细胞表面的 CD4 受体和共受体 CCR5 才能钻进细胞，天生缺少 CCR5 蛋白的人因此对 HIV 有天然抗性。\n  - 细胞膜的两面不对称性（Sidedness）从哪来？：质膜的内外两面成分截然不同，负责细胞身份识别的短糖链只出现在膜外表面。原因就在上节的内膜快递线：糖链是在 ER 和高尔基体囊腔内侧接上去的；当囊泡与质膜融合胞吐时，原本朝向腔内的那一面正好翻到了细胞外侧！","【02 · 选择透过性与渗透压的底层逻辑】不是「水喜欢往浓的地方钻」，而是溶质把自由水扣留住了\n\n磷脂双分子层的内部是一层厚实的疏水油芯，这天然造就了选择透过性（selective permeability）：小分子非极性/疏水物质（如 $\\text{O}_2$、$\\text{CO}_2$、烃类）能直接溶于脂芯快速自由扩散；相反，带电离子（$\\text{Na}^+$、$\\text{K}^+$、$\\text{H}^+$）和较大极性分子（如葡萄糖）被疏水芯死死挡在门外，甚至连水分子这种极性小分子直接穿脂双层也很慢，因此活细胞在膜上插满了由四个亚基拼成的水通道蛋白（aquaporins），每秒能让约 30 亿个水分子高速通行。\n\n所有被动运输（passive transport）都不花细胞一点 ATP，完全靠分子热运动顺着浓度梯度（concentration gradient）往下溜，直到两边进出速率相等的动态平衡（dynamic equilibrium）。而水分子隔着半透膜发生的特殊扩散就叫渗透（osmosis），驱动力就是 自由水（Free Water）梯度。考试最爱拿渗度（tonicity，外界非穿透溶质浓度相对细胞内的高低）来考动物细胞和植物细胞的截然不同结局——先用下面这张对照表把三个英文状态词认全，再立刻拖动下方的交互细胞膜模拟器亲眼验证！\n  - 渗透（Osmosis）的真正微观驱动力：把糖或盐倒进水里，极性水分子会立刻围上去给溶质穿「水合外壳」，这些被绑住的水不能自由乱撞了。因此溶质浓度低的一侧 = 自由水浓度高，溶质浓度高的一侧 = 自由水浓度低。水分子永远从自由水多的一侧净流向自由水少的一侧（也就是从低溶质浓度流向高溶质浓度），直到两侧平衡。\n\n【多问一句】多问一句：为什么淡水里的草履虫（Paramecium）泡在极低渗的河水里却不会胀破？\n淡水相对草履虫胞内是极强的低渗溶液（hypotonic），水会一刻不停地往它体内灌。草履虫演化出了专门的伸缩泡（contractile vacuole），像抽水机一样不断耗能把渗进来的多余水分泵出体外——这正是 osmoregulation（渗透调节） 的经典考例！","【对照表】低渗 / 等渗 / 高渗：有细胞壁和没细胞壁，命运完全不同\n| 外界溶液（Tonicity） | 相对胞内溶质 | 水净流向 | 动物细胞（无壁） | 植物细胞（有壁） |\n| --- | --- | --- | --- | --- |\n| Hypotonic（低渗） | 外界更低 | 外界 → 细胞内 | 吸水胀破（Lysed） | 细胞壁顶住膨压 → Turgid（膨胀最佳） |\n| Isotonic（等渗） | 内外相等 | 双向平衡，净流 0 | Normal（形态正常最佳） | 缺少膨压变软 → Flaccid（萎蔫） |\n| Hypertonic（高渗） | 外界更高 | 细胞内 → 外界 | 失水皱缩（Shriveled） | 膜收缩与壁分离 → Plasmolysis（质壁分离） |","【03 · 易化扩散、主动运输与协同转运】都需要蛋白帮忙，为什么有的免费过、有的必须烧 ATP 变构、有的还能「搭顺风车」？\n\n亲水离子和葡萄糖被磷脂疏水芯拦在门外，必须请膜上的转运蛋白（transport proteins）搭桥。它们长成两种截然不同的造型：通道蛋白（channel proteins）像穿山隧道，在油芯里挖出一条亲水走廊（例如每秒过 30 亿个水分子的 aquaporin，以及受电压或化学配体开关的门控离子通道 gated channels）；载体蛋白（carrier proteins）则像地铁旋转门，必须先和目标溶质像钥匙配锁一样紧密结合（极度挑剔：葡萄糖载体连结构异构体果糖都不认！），再翻转自身三维构象把它送到膜另一侧。但只要物质仍是从高浓度顺着梯度流向低浓度、零 ATP 消耗，无论走通道还是走载体，都叫易化扩散（facilitated diffusion），本质仍属被动运输！\n\n真正的分水岭出现在细胞想「逆水行舟」的时候——比如动物细胞要把本就稀少的胞内 $\\text{Na}^+$ 硬推向高浓度的胞外，同时把稀少的胞外 $\\text{K}^+$ 硬拉进高浓度的胞内。这种逆浓度梯度（against the gradient）的搬运叫主动运输（active transport），它必须耗能（常直接水解 ATP），而且只能由载体蛋白完成——因为通道只是一条静态隧道，打开闸门物质只会顺坡倒灌，绝不可能自己往高处爬！\n\n那 ATP 究竟是怎么帮载体蛋白把离子「逆坡推出去」的？看动物细胞最核心的生电泵（electrogenic pump）——钠钾泵（3 Na+ 出 · 2 K+ 进 · 1 ATP）就全懂了：ATP 不是在旁边烧火加热，而是把末端带负电的磷酸基团直接共价贴到泵蛋白上（磷酸化 phosphorylation）。这个磷酸基团的电荷瞬间拧动了泵的三维构象：开口从朝内翻成朝外，对 $\\text{Na}^+$ 的亲和力骤降而对 $\\text{K}^+$ 的亲和力大增，于是 3 个 $\\text{Na}^+$ 被毫不留情地甩到胞外、2 个 $\\text{K}^+$ 顺势落座；随后磷酸脱落（去磷酸化 dephosphorylation），泵弹回原形把 $\\text{K}^+$ 放进胞内。每转一圈净移出 1 个正电荷，日积月累就在膜两侧充出了内负外正的膜电位（membrane potential）！对带电离子而言，既受浓度差推力（chemical force），又受膜电压拉力（electrical force），两股合力合称电化学梯度（electrochemical gradient）。而植物、真菌和细菌的主力生电泵则是直接把 $\\text{H}^+$ 泵出胞外的质子泵（proton pump）。\n  - 钠钾泵（Na+/K+ Pump）6 步循环与 3:2 计量：① 胞内 3 个 $\\text{Na}^+$ 结合高亲和位点 → ② ATP 转移一个磷酸基团给泵（phosphorylation）→ ③ 泵翻开构象，对 $\\text{Na}^+$ 亲和力骤降，3 个 $\\text{Na}^+$ 释放到胞外 → ④ 胞外 2 个 $\\text{K}^+$ 结合新位点 → ⑤ 磷酸脱落（dephosphorylation）→ ⑥ 泵恢复原形，2 个 $\\text{K}^+$ 释放进胞内。净结果每花 1 ATP 净移出 1 个正电荷，使胞内带负电！\n\n有了跨膜电化学梯度，细胞就相当于建起了一座「抽水蓄能水电站」——这就是精妙的 协同转运（Cotransport）。植物想把叶子合成的蔗糖逆梯度塞进筛管运往全身，如果给蔗糖载体直接装 ATP 引擎太费事；于是它先靠质子泵烧 ATP 把大量 $\\text{H}^+$ 抽到胞外高处存起势能，再在旁边摆一台 H+/sucrose cotransporter（协同转运蛋白）——它规定：只有 $\\text{H}^+$ 和蔗糖同时落座门才翻转！当胞外高浓度的 $\\text{H}^+$ 顺着陡峭电化学梯度欢快冲回胞内时，就像奔腾的瀑布带动水车一样，顺手把蔗糖逆浓度梯度硬拉进了细胞。所以协同转运虽然自己不直接水解 ATP，但一旦用毒药关掉上游质子泵，梯度一塌，蔗糖装运立刻停摆。\n  - 协同转运（Cotransport / Secondary Active Transport）：把一种离子的顺梯度下坡扩散（释放势能）与另一种溶质的逆梯度上坡运输偶联在同一个蛋白上。植物靠 $\\text{H}^+$ 回流装蔗糖；动物小肠上皮细胞吸收葡萄糖时，也是先靠钠钾泵维持胞外高 $\\text{Na}^+$，再借 $\\text{Na}^+$ 顺梯度回流把葡萄糖逆梯度拉进小肠细胞（这也解释了为什么口服补液盐里必须同时加盐和糖！）。\n\n最后，如果是整粒胰岛素蛋白、多糖颗粒甚至一整只细菌，它们比任何通道和载体大出成百上千倍，绝不可能穿过单个蛋白。细胞只能动用耗能的大分子批量运输（bulk transport），靠磷脂膜自身变形、出芽和融合打包进出：胞内囊泡移向质膜融合往外吐叫胞吐（exocytosis）；质膜向内凹陷掐断成囊泡往里吞叫胞吞（endocytosis），细分三类——伸出伪足吞细菌大颗粒叫 phagocytosis（吞噬），不挑食地随手喝一口胞外液滴叫 pinocytosis（胞饮），而先靠膜表面专属受体精准钩住目标配体（如血液里运输胆固醇的 LDL 颗粒）聚成凹坑再内陷的叫 receptor-mediated endocytosis（受体介导胞吞）——它既挑剔又高效，一旦人体先天缺少 LDL 受体，胆固醇清不进细胞堆积在血管里，就会引发家族性高胆固醇血症。结合下面两张图解，把六种渗度形态、钠钾泵、协同转运与大分子吞吐全部串成一套直观画面：","【生物双语图解】动植物细胞 6 种渗度形态全景图 + 钠钾泵（3 Na+ 出 / 2 K+ 进 / 1 ATP）循环示意图\n上图把 02B 渗度表的六个英文状态词直接画成细胞形态；下图直观标出钠钾泵净移出 +1 正电荷如何造就内负外正的膜电位。","【生物双语图解】质子泵蓄能 + H+/蔗糖协同转运（Cotransport）与大分子批量运输（胞吐 / 三类胞吞）\n上图直观拆解「质子泵先烧 ATP 造梯度 → 协同蛋白借 H+ 顺坡回流拉蔗糖逆坡入胞」的接力逻辑；下图一图区分胞吐与三类胞吞。","【对照表】做题 3 秒判定法：看分子极性 → 看方向是否逆梯度 → 看是否直接耗 ATP\n| 运输方式 | 耗能？ | 需蛋白？ | 浓度方向 | 典型代表与考法 |\n| --- | --- | --- | --- | --- |\n| Simple Diffusion（简单扩散） | 否（被动） | 否 | 顺梯度（高 → 低） | $\\text{O}_2$、$\\text{CO}_2$、疏水小分子直接穿脂双层 |\n| Facilitated Diffusion（易化扩散） | 否（被动） | 是（Channel 或 Carrier） | 顺梯度（高 → 低） | 水（aquaporin）、离子（ion channel）、葡萄糖（carrier） |\n| Active Transport（主动运输） | 是（直接烧 ATP） | 是（仅 Carrier） | 逆梯度（低 → 高） | 动物 $\\text{Na}^+/\\text{K}^+$ 泵（3 出 2 进）；植物/真菌/细菌 $\\text{H}^+$ 质子泵 |\n| Cotransport（协同转运） | 间接耗 ATP（借梯度） | 是（Cotransporter） | 一顺带一逆 | 植物 $\\text{H}^+$/sucrose 装入叶脉；小肠 $\\text{Na}^+$/glucose 吸收 |\n| Bulk Transport（胞吞/胞吐） | 是（耗能） | 靠膜变形融合（受体介导胞吞还需膜受体与包被蛋白） | 大分子/颗粒进出 | Exocytosis（分泌胰岛素）；Endocytosis（吞噬/胞饮/受体介导） |","【术语精讲与全英表达】Ch08 细胞膜与运输核心术语精讲、动宾词块与 6 句考场 SAQ 造句\n- 术语：fluid mosaic model（流动镶嵌模型）：描述细胞膜由侧向流动的磷脂双分子层与镶嵌其中的多种功能蛋白构成的动态结构模型。\n- 术语：integral / transmembrane protein（整合蛋白 / 跨膜蛋白）：嵌入甚至贯穿磷脂双分子层疏水核心的膜蛋白（如通道、载体与膜受体），同样具有两亲性。\n- 术语：peripheral protein（外周蛋白（仅附着膜表面））：不插入脂双层油芯、仅通过非共价力附着在膜内外表面（常连到细胞骨架或整合蛋白）的蛋白。\n- 术语：cholesterol（胆固醇（高温限动、低温防凝缓冲器））：动物细胞膜流动性的双向温度缓冲器：体温等较高温度下限制磷脂过度运动，低温时阻止磷脂紧密堆积固化。\n- 术语：selective permeability（选择透过性）：细胞膜允许非极性小分子自由通过、阻挡极性/带电物质并靠转运蛋白精准放行的跨膜特性。\n- 术语：aquaporin（水通道蛋白（四亚基高速过水））：由四个亚基构成的水专用通道蛋白，极大加速水分子跨膜渗透速率，但不改变水净流动的方向。\n- 术语：facilitated diffusion（易化扩散（顺梯度、需蛋白、零耗能））：借助通道蛋白或载体蛋白、顺浓度梯度（高 → 低）、不消耗细胞 ATP 的被动运输方式。\n- 术语：osmosis（渗透（自由水经半透膜扩散））：自由水分子经选择透过性膜从溶质浓度较低一侧净流向溶质浓度较高一侧的被动扩散过程。\n- 术语：tonicity（渗度（外界非穿透溶质相对浓度））：衡量周围溶液中非穿透性溶质使细胞吸水膨胀或失水皱缩的能力（分为低渗、等渗、高渗）。\n- 术语：turgid / flaccid / plasmolysis（膨胀最佳 / 软塌萎蔫 / 质壁分离（植物））：植物细胞在低渗下液泡撑满膨压最佳（turgid）、等渗下缺膨压软塌（flaccid）、高渗下失水质膜脱离细胞壁（plasmolysis）。\n- 术语：sodium-potassium pump（钠钾泵（3 Na+ 出 / 2 K+ 进 / 1 ATP））：动物细胞核心生电主动泵：每水解 1 分子 ATP，泵出 3 个 Na+、泵入 2 个 K+，净移出 +1 正电荷并建立膜电位。\n- 术语：electrochemical gradient（电化学梯度（化学浓度 + 电学合力））：驱动带电离子跨膜扩散的两股合力：该离子自身的化学浓度梯度 + 跨膜电压（膜电位）的电学力。\n- 术语：electrogenic pump / proton pump（生电泵 / 植物质子泵（泵出 H+））：通过主动跨膜运送净电荷在膜两侧建立电压的转运蛋白（动物代表为 Na+/K+ 泵；植物、真菌与细菌代表为 H+ 质子泵）。\n- 术语：cotransport / cotransporter（协同转运 / 协同转运蛋白）：将一种溶质（如 H+ 或 Na+）的顺梯度下坡扩散与另一种溶质（如蔗糖或葡萄糖）的逆梯度上坡运输偶联起来的间接主动机制。\n- 术语：exocytosis / endocytosis（胞吐 / 胞吞（吞噬/胞饮/受体介导））：大分子与颗粒靠囊泡融合进出细胞的方式；其中受体介导胞吞（receptor-mediated endocytosis）先靠膜受体特异性抓取配体（如胆固醇 LDL）再内陷。\n- 词块：restrain phospholipid movement at warm temperatures（在较高温度下限制磷脂运动） 例：At 37 °C, cholesterol restrains phospholipid movement to prevent excessive fluidity. / 在 37 °C 时，胆固醇限制磷脂过度运动，防止细胞膜变得过于稀薄。\n- 词块：hinder close packing at low temperatures（在低温下阻碍紧密堆积） 例：At low temperatures, cholesterol and unsaturated tails hinder close packing. / 在低温环境下，胆固醇和不饱和脂肪酸尾会阻碍磷脂紧密堆积凝固。\n- 词块：move down its concentration gradient（顺着自身浓度梯度移动） 例：During passive transport, solutes move down their concentration gradient without ATP. / 在被动运输过程中，溶质顺着自身浓度梯度移动，不消耗 ATP。\n- 词块：move against its concentration gradient（逆着浓度梯度移动（主动运输）） 例：Active transport pumps solutes against their concentration gradient using energy from ATP. / 主动运输消耗 ATP 提供的能量，将溶质逆浓度梯度泵送跨膜。\n- 词块：diffuse out of the cell by osmosis（通过渗透扩散出细胞） 例：In a hypertonic solution, water diffuses out of the cell by osmosis. / 在高渗溶液中，水分子通过渗透作用净扩散出细胞。\n- 词块：pull away from the cell wall (plasmolysis)（从细胞壁拉脱分离（质壁分离）） 例：Water loss causes the plant plasma membrane to pull away from the cell wall. / 大量失水会导致植物细胞的质膜收缩并与细胞壁分离。\n- 词块：prevent the cell from lysing（防止细胞吸水胀破） 例：In a hypotonic solution, the rigid cell wall exerts turgor pressure and prevents the plant cell from lysing. / 在低渗溶液中，坚韧的细胞壁产生膨压，防止植物细胞吸水胀破。\n- 词块：undergo a conformational change（发生构象改变（载体/泵核心动词）） 例：Phosphorylation causes the sodium-potassium pump to undergo a conformational change. / 磷酸化会引发钠钾泵发生构象改变，从而将钠离子释放到胞外。\n- 词块：generate a voltage across the membrane（在膜两侧产生电压差（生电泵）） 例：An electrogenic pump generates a voltage across the membrane by exporting net positive charge. / 生电泵通过向胞外净运出正电荷，在细胞膜两侧建立起跨膜电压。\n- 词块：couple downhill diffusion with uphill transport（把顺坡扩散与逆坡运输偶联起来） 例：A cotransporter couples the downhill diffusion of H+ with the uphill transport of sucrose. / 协同转运蛋白把 H+ 的顺坡回流与蔗糖的逆坡装入偶联在一起。\n- 造句：把植物细胞放进高渗溶液中时，水经渗透净流出细胞，导致质膜收缩与细胞壁分离，即发生质壁分离。 → When a plant cell is placed in a hypertonic solution, water moves out of the cell by osmosis, causing the plasma membrane to pull away from the cell wall in a process called plasmolysis.\n- 造句：在低渗溶液中，动物细胞因缺少细胞壁而吸水胀破，而植物细胞在细胞壁膨压支撑下保持最佳膨胀状态。 → In a hypotonic solution, an animal cell takes up water and lyses due to lacking a cell wall, whereas a plant cell becomes turgid as its cell wall resists bursting.\n- 造句：胆固醇在动物细胞膜中起双向温度缓冲作用：温暖时限制磷脂运动，低温时阻止磷脂紧密堆积。 → Cholesterol buffers membrane fluidity in animal cells by restraining phospholipid movement at warm temperatures and hindering close packing at low temperatures.\n- 造句：易化扩散和主动运输都需要转运蛋白，但易化扩散顺梯度不耗能，而主动运输逆梯度消耗 ATP。 → Both facilitated diffusion and active transport require transport proteins, but facilitated diffusion moves solutes down their gradient without ATP whereas active transport moves them against their gradient using ATP.\n- 造句：钠钾泵每水解一分子 ATP，把 3 个 Na+ 泵出胞外、把 2 个 K+ 泵入胞内，净移出一个正电荷从而建立膜电位。 → For each ATP hydrolyzed, the sodium-potassium pump exports three Na+ ions and imports two K+ ions, generating a membrane potential by moving a net positive charge out.\n- 造句：植物用质子泵耗 ATP 建立 H+ 电化学梯度，再由协同转运蛋白把 H+ 顺梯度回流与蔗糖逆梯度装入偶联起来。 → Plant cells use a proton pump powered by ATP to build an H+ gradient, and a cotransporter couples the downhill diffusion of H+ with the uphill active transport of sucrose.","【自测】\n1. In an animal-cell plasma membrane warmed from a cool temperature to 37 °C, what is the effect of cholesterol?\nA. It breaks all covalent bonds in phospholipids.\nB. It restrains phospholipid movement, preventing the membrane from becoming overly fluid.\nC. It converts all saturated tails into unsaturated tails.\nD. It increases fluidity at every temperature without exception.\n   答  选 B。胆固醇是双向缓冲器：温暖时（37 °C）限制磷脂过度乱动，防止膜太稀；低温时阻碍磷脂紧密堆积，防止膜凝固。\n2. A plant cell is placed into a hypertonic sucrose solution. What will happen to the cell?\nA. Water enters the cell until it lyses.\nB. Water enters the cell and it becomes turgid.\nC. Water leaves the cell, causing plasmolysis (the plasma membrane pulls away from the cell wall).\nD. There is no net water movement and the cell becomes flaccid.\n   答  选 C（plasmolysis 质壁分离）。高渗溶液（hypertonic）意味着胞外溶质浓度高于胞内，自由水从胞内净流向胞外；动物细胞会皱缩（shrivel），有细胞壁的植物细胞则原生质体萎缩与细胞壁分离（plasmolysis）。\n3. Which statement accurately distinguishes facilitated diffusion from active transport?\nA. Facilitated diffusion does not require transport proteins.\nB. Active transport uses channel proteins, whereas facilitated diffusion uses only carrier proteins.\nC. Both require transport proteins, but facilitated diffusion moves solutes down their gradient without ATP, whereas active transport moves solutes against their gradient using energy.\nD. Only facilitated diffusion exhibits substrate specificity.\n   答  选 C。两者都需要转运蛋白且都有专一性；核心分界在于方向与能量：易化扩散顺梯度不耗能（通道/载体皆可），主动运输逆梯度耗能（且仅由载体蛋白完成）。\n4. During one complete cycle of the sodium-potassium pump, how many ions are moved and in which direction?\nA. 2 Na+ out, 3 K+ in  B. 3 Na+ out, 2 K+ in  C. 3 Na+ in, 2 K+ out  D. 1 Na+ out, 1 K+ in\n   答  选 B（3 Na+ out, 2 K+ in）。每水解 1 分子 ATP，泵出 3 个 $\\text{Na}^+$、泵入 2 个 $\\text{K}^+$，净移出 1 个正电荷，使胞内相对胞外带负电（electrogenic）。\n5. [SAQ 英文踩分练习] How does a plant cell load sucrose against its concentration gradient using cotransport, and why is a proton pump essential for this process?\n   答  得分点 1（建立梯度）：A proton pump uses ATP to actively pump H+ ions out of the cell, creating an electrochemical H+ gradient across the plasma membrane.\n（中文对照：质子泵消耗 ATP 把 H+ 主动泵出细胞外，在质膜两侧建立起 H+ 电化学梯度。）\n得分点 2（偶联转运）：A H+/sucrose cotransporter couples the downhill diffusion of H+ back into the cell with the uphill (active) transport of sucrose against its concentration gradient into the cell. Without the proton pump, the H+ gradient dissipates and sucrose loading stops.\n（中文对照：H+/蔗糖协同转运蛋白将 H+ 顺梯度回流胞内的过程与蔗糖逆浓度梯度装入胞内的主动运输偶联在一起；如果没有质子泵持续维持，H+ 梯度就会消失，蔗糖装入随之停止。）","【一页速记】\n1. 膜流动性靠两招稳住：不饱和顺式双键弯折防冻，胆固醇高温限动、低温防凝；膜外糖脂/糖蛋白的不对称分布（sidedness）源于 ER/高尔基体囊泡融合。\n2. 自由水永远从低溶质区流向高溶质区：低渗令动物细胞胀破、植物细胞 turgid 最佳；等渗令动物正常、植物 flaccid；高渗令动物皱缩、植物 plasmolysis。\n3. 易化扩散顺梯度零耗能（通道/载体），主动运输逆梯度耗 ATP（仅载体：动物 3 Na+ 出 / 2 K+ 进，植物 H+ 泵），协同转运借梯度搭顺风车，大分子走胞吞胞吐。"];window.__LEARN_META={"lessonId":"biol110/w2/2.1","courseId":"biol110","secId":"2.1","href":"courses/biol110/w2/2.1/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 2 周 细胞膜运输、细胞信号传导与 Lab 1，2.1 细胞膜：流动镶嵌模型、渗透压与跨膜运输（Ch08 · Fluid Mosaic Model, Osmosis & Membrane Transport）。","course":"综合科学 · 生物学","section":"2.1 细胞膜：流动镶嵌模型、渗透压与跨膜运输","minutes":26};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：胆固醇的双向温度缓冲（Bidirectional Fluidity Buffer）","ans":"别死记「胆固醇增加/降低流动性」——它看温度办事！在温暖体温（如 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord\">37</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\"><span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.6741em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">∘</span></span></span></span></span></span></span></span><span class=\"mord text\"><span class=\"mord\">C</span></span></span></span></span>）下，刚性四环插在磷脂之间<strong>限制磷脂乱跑</strong>，防止膜稀得散架；在低温下，它又像楔子一样<strong>阻碍磷脂尾链紧密排齐凝固</strong>，维持膜不结冰。植物则用类似固醇履行同等职责。"},{"tag":"关键概念","title":"解释：细胞膜的两面不对称性（Sidedness）从哪来？","ans":"质膜的内外两面成分截然不同，负责细胞身份识别的短糖链只出现在<strong>膜外表面</strong>。原因就在上节的内膜快递线：糖链是在 ER 和高尔基体<strong>囊腔内侧</strong>接上去的；当囊泡与质膜融合胞吐时，原本朝向腔内的那一面正好翻到了细胞外侧！"},{"tag":"关键概念","title":"解释：渗透（Osmosis）的真正微观驱动力","ans":"把糖或盐倒进水里，极性水分子会立刻围上去给溶质穿「水合外壳」，这些被绑住的水不能自由乱撞了。因此<strong>溶质浓度低的一侧 = 自由水浓度高</strong>，<strong>溶质浓度高的一侧 = 自由水浓度低</strong>。水分子永远从自由水多的一侧净流向自由水少的一侧（也就是从低溶质浓度流向高溶质浓度），直到两侧平衡。"},{"tag":"关键概念","title":"解释：钠钾泵（Na+/K+ Pump）6 步循环与 3:2 计量","ans":"① 胞内 3 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 结合高亲和位点 → ② ATP 转移一个磷酸基团给泵（<strong>phosphorylation</strong>）→ ③ 泵翻开构象，对 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 亲和力骤降，<strong>3 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 释放到胞外</strong> → ④ 胞外 2 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">K</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 结合新位点 → ⑤ 磷酸脱落（<strong>dephosphorylation</strong>）→ ⑥ 泵恢复原形，<strong>2 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">K</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 释放进胞内</strong>。净结果每花 1 ATP 净移出 1 个正电荷，使胞内带负电！"},{"tag":"关键概念","title":"解释：协同转运（Cotransport / Secondary Active Transport）","ans":"把一种离子的顺梯度下坡扩散（释放势能）与另一种溶质的逆梯度上坡运输偶联在同一个蛋白上。植物靠 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">H</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 回流装蔗糖；动物小肠上皮细胞吸收葡萄糖时，也是先靠钠钾泵维持胞外高 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span>，再借 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 顺梯度回流把葡萄糖逆梯度拉进小肠细胞（这也解释了为什么口服补液盐里必须同时加盐和糖！）。"},{"tag":"生物核心术语","title":"解释术语：fluid mosaic model（流动镶嵌模型）","ans":"<p style=\"margin:0\">描述细胞膜由侧向流动的磷脂双分子层与镶嵌其中的多种功能蛋白构成的动态结构模型。</p>"},{"tag":"生物核心术语","title":"解释术语：integral / transmembrane protein（整合蛋白 / 跨膜蛋白）","ans":"<p style=\"margin:0\">嵌入甚至贯穿磷脂双分子层疏水核心的膜蛋白（如通道、载体与膜受体），同样具有两亲性。</p>"},{"tag":"生物核心术语","title":"解释术语：peripheral protein（外周蛋白（仅附着膜表面））","ans":"<p style=\"margin:0\">不插入脂双层油芯、仅通过非共价力附着在膜内外表面（常连到细胞骨架或整合蛋白）的蛋白。</p>"},{"tag":"生物核心术语","title":"解释术语：cholesterol（胆固醇（高温限动、低温防凝缓冲器））","ans":"<p style=\"margin:0\">动物细胞膜流动性的双向温度缓冲器：体温等较高温度下限制磷脂过度运动，低温时阻止磷脂紧密堆积固化。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在较高温度下限制磷脂运动","ans":"<p style=\"margin:0 0 4px\"><strong>restrain phospholipid movement at warm temperatures</strong></p><p style=\"margin:0 0 2px\">At 37 °C, cholesterol restrains phospholipid movement to prevent excessive fluidity.</p><p style=\"margin:0;opacity:.8\">在 37 °C 时，胆固醇限制磷脂过度运动，防止细胞膜变得过于稀薄。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在低温下阻碍紧密堆积","ans":"<p style=\"margin:0 0 4px\"><strong>hinder close packing at low temperatures</strong></p><p style=\"margin:0 0 2px\">At low temperatures, cholesterol and unsaturated tails hinder close packing.</p><p style=\"margin:0;opacity:.8\">在低温环境下，胆固醇和不饱和脂肪酸尾会阻碍磷脂紧密堆积凝固。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：顺着自身浓度梯度移动","ans":"<p style=\"margin:0 0 4px\"><strong>move down its concentration gradient</strong></p><p style=\"margin:0 0 2px\">During passive transport, solutes move down their concentration gradient without ATP.</p><p style=\"margin:0;opacity:.8\">在被动运输过程中，溶质顺着自身浓度梯度移动，不消耗 ATP。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：逆着浓度梯度移动（主动运输）","ans":"<p style=\"margin:0 0 4px\"><strong>move against its concentration gradient</strong></p><p style=\"margin:0 0 2px\">Active transport pumps solutes against their concentration gradient using energy from ATP.</p><p style=\"margin:0;opacity:.8\">主动运输消耗 ATP 提供的能量，将溶质逆浓度梯度泵送跨膜。</p>"},{"tag":"快问快答 1","title":"In an animal-cell plasma membrane warmed from a cool temperature to <strong>37 °C</strong>, what is the effect of <strong>cholesterol</strong>?\nA. It breaks all covalent bonds in phospholipids.\nB. It restrains phospholipid movement, preventing the membrane from becoming overly fluid.\nC. It converts all saturated tails into unsaturated tails.\nD. It increases fluidity at every temperature without exception.","ans":"<strong>选 B</strong>。胆固醇是双向缓冲器：<strong>温暖时（37 °C）限制磷脂过度乱动</strong>，防止膜太稀；<strong>低温时阻碍磷脂紧密堆积</strong>，防止膜凝固。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"2.1",label:"§2.1 细胞膜：流动镶嵌模型、渗透压与跨膜运输",href:"courses/biol110/w2/2.1/index.html",courseRelHref:"w2/2.1/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 流动镶嵌模型与温度缓冲机制】为什么胆固醇在体温下让膜变稳、天冷了反倒帮膜防冻？\n\n描绘质膜（plasma membrane）的标准蓝图叫流动镶嵌模型（Fluid Mosaic Model）：底布是一层靠疏水效应自发拼成的磷脂双分子层（phospholipid bilayer），上面像马赛克一样镶嵌着各色功能蛋白。磷脂分子之间没有共价键焊死，因此能在各自那一侧高频侧向移动（lateral movement），但极少跨层翻转（flip-flop，因为亲水头穿过疏水芯阻力太大）。膜蛋白分两派：浅浅贴在膜表面的叫外周蛋白（peripheral proteins）；插进甚至完全穿透疏水核心的叫整合蛋白 / 跨膜蛋白（integral / transmembrane proteins），它们同样是两亲分子（amphipathic），埋在膜内的区段往往由非极性氨基酸盘成 α 螺旋。\n\n细胞膜的流动性必须拿捏在「像沙拉油一样顺滑」的黄金区间：太稠了转运蛋白动弹不得，太稀了膜会漏水解体。生物演化出两招调温：第一招调脂肪酸尾链——极寒水域的鱼类和入秋后的冬小麦会大幅提高不饱和脂肪酸尾链（unsaturated tails）的比例，靠 cis 双键弯折顶开间距防冻；第二招就是在动物细胞膜里塞进 胆固醇（Cholesterol）的双向缓冲。\n  - 胆固醇的双向温度缓冲（Bidirectional Fluidity Buffer）：别死记「胆固醇增加/降低流动性」——它看温度办事！在温暖体温（如 $37\\,^\\circ\\text{C}$）下，刚性四环插在磷脂之间限制磷脂乱跑，防止膜稀得散架；在低温下，它又像楔子一样阻碍磷脂尾链紧密排齐凝固，维持膜不结冰。植物则用类似固醇履行同等职责。\n\n磷脂只是通用底布，决定一块膜到底能干嘛的是镶在上面的膜蛋白（六大功能：运输、酶催化、信号转导、细胞识别、胞间连接、锚定骨架与 ECM）。比如膜外侧的 糖脂（Glycolipids）与糖蛋白（Glycoproteins） 就像细胞的身份证，免疫系统靠它分辨敌我；但也可能被病毒钻空子——HIV 病毒必须同时认准人体免疫细胞表面的 CD4 受体和共受体 CCR5 才能钻进细胞，天生缺少 CCR5 蛋白的人因此对 HIV 有天然抗性。\n  - 细胞膜的两面不对称性（Sidedness）从哪来？：质膜的内外两面成分截然不同，负责细胞身份识别的短糖链只出现在膜外表面。原因就在上节的内膜快递线：糖链是在 ER 和高尔基体囊腔内侧接上去的；当囊泡与质膜融合胞吐时，原本朝向腔内的那一面正好翻到了细胞外侧！","【02 · 选择透过性与渗透压的底层逻辑】不是「水喜欢往浓的地方钻」，而是溶质把自由水扣留住了\n\n磷脂双分子层的内部是一层厚实的疏水油芯，这天然造就了选择透过性（selective permeability）：小分子非极性/疏水物质（如 $\\text{O}_2$、$\\text{CO}_2$、烃类）能直接溶于脂芯快速自由扩散；相反，带电离子（$\\text{Na}^+$、$\\text{K}^+$、$\\text{H}^+$）和较大极性分子（如葡萄糖）被疏水芯死死挡在门外，甚至连水分子这种极性小分子直接穿脂双层也很慢，因此活细胞在膜上插满了由四个亚基拼成的水通道蛋白（aquaporins），每秒能让约 30 亿个水分子高速通行。\n\n所有被动运输（passive transport）都不花细胞一点 ATP，完全靠分子热运动顺着浓度梯度（concentration gradient）往下溜，直到两边进出速率相等的动态平衡（dynamic equilibrium）。而水分子隔着半透膜发生的特殊扩散就叫渗透（osmosis），驱动力就是 自由水（Free Water）梯度。考试最爱拿渗度（tonicity，外界非穿透溶质浓度相对细胞内的高低）来考动物细胞和植物细胞的截然不同结局——先用下面这张对照表把三个英文状态词认全，再立刻拖动下方的交互细胞膜模拟器亲眼验证！\n  - 渗透（Osmosis）的真正微观驱动力：把糖或盐倒进水里，极性水分子会立刻围上去给溶质穿「水合外壳」，这些被绑住的水不能自由乱撞了。因此溶质浓度低的一侧 = 自由水浓度高，溶质浓度高的一侧 = 自由水浓度低。水分子永远从自由水多的一侧净流向自由水少的一侧（也就是从低溶质浓度流向高溶质浓度），直到两侧平衡。\n\n【多问一句】多问一句：为什么淡水里的草履虫（Paramecium）泡在极低渗的河水里却不会胀破？\n淡水相对草履虫胞内是极强的低渗溶液（hypotonic），水会一刻不停地往它体内灌。草履虫演化出了专门的伸缩泡（contractile vacuole），像抽水机一样不断耗能把渗进来的多余水分泵出体外——这正是 osmoregulation（渗透调节） 的经典考例！","【对照表】低渗 / 等渗 / 高渗：有细胞壁和没细胞壁，命运完全不同\n| 外界溶液（Tonicity） | 相对胞内溶质 | 水净流向 | 动物细胞（无壁） | 植物细胞（有壁） |\n| --- | --- | --- | --- | --- |\n| Hypotonic（低渗） | 外界更低 | 外界 → 细胞内 | 吸水胀破（Lysed） | 细胞壁顶住膨压 → Turgid（膨胀最佳） |\n| Isotonic（等渗） | 内外相等 | 双向平衡，净流 0 | Normal（形态正常最佳） | 缺少膨压变软 → Flaccid（萎蔫） |\n| Hypertonic（高渗） | 外界更高 | 细胞内 → 外界 | 失水皱缩（Shriveled） | 膜收缩与壁分离 → Plasmolysis（质壁分离） |","【03 · 易化扩散、主动运输与协同转运】都需要蛋白帮忙，为什么有的免费过、有的必须烧 ATP 变构、有的还能「搭顺风车」？\n\n亲水离子和葡萄糖被磷脂疏水芯拦在门外，必须请膜上的转运蛋白（transport proteins）搭桥。它们长成两种截然不同的造型：通道蛋白（channel proteins）像穿山隧道，在油芯里挖出一条亲水走廊（例如每秒过 30 亿个水分子的 aquaporin，以及受电压或化学配体开关的门控离子通道 gated channels）；载体蛋白（carrier proteins）则像地铁旋转门，必须先和目标溶质像钥匙配锁一样紧密结合（极度挑剔：葡萄糖载体连结构异构体果糖都不认！），再翻转自身三维构象把它送到膜另一侧。但只要物质仍是从高浓度顺着梯度流向低浓度、零 ATP 消耗，无论走通道还是走载体，都叫易化扩散（facilitated diffusion），本质仍属被动运输！\n\n真正的分水岭出现在细胞想「逆水行舟」的时候——比如动物细胞要把本就稀少的胞内 $\\text{Na}^+$ 硬推向高浓度的胞外，同时把稀少的胞外 $\\text{K}^+$ 硬拉进高浓度的胞内。这种逆浓度梯度（against the gradient）的搬运叫主动运输（active transport），它必须耗能（常直接水解 ATP），而且只能由载体蛋白完成——因为通道只是一条静态隧道，打开闸门物质只会顺坡倒灌，绝不可能自己往高处爬！\n\n那 ATP 究竟是怎么帮载体蛋白把离子「逆坡推出去」的？看动物细胞最核心的生电泵（electrogenic pump）——钠钾泵（3 Na+ 出 · 2 K+ 进 · 1 ATP）就全懂了：ATP 不是在旁边烧火加热，而是把末端带负电的磷酸基团直接共价贴到泵蛋白上（磷酸化 phosphorylation）。这个磷酸基团的电荷瞬间拧动了泵的三维构象：开口从朝内翻成朝外，对 $\\text{Na}^+$ 的亲和力骤降而对 $\\text{K}^+$ 的亲和力大增，于是 3 个 $\\text{Na}^+$ 被毫不留情地甩到胞外、2 个 $\\text{K}^+$ 顺势落座；随后磷酸脱落（去磷酸化 dephosphorylation），泵弹回原形把 $\\text{K}^+$ 放进胞内。每转一圈净移出 1 个正电荷，日积月累就在膜两侧充出了内负外正的膜电位（membrane potential）！对带电离子而言，既受浓度差推力（chemical force），又受膜电压拉力（electrical force），两股合力合称电化学梯度（electrochemical gradient）。而植物、真菌和细菌的主力生电泵则是直接把 $\\text{H}^+$ 泵出胞外的质子泵（proton pump）。\n  - 钠钾泵（Na+/K+ Pump）6 步循环与 3:2 计量：① 胞内 3 个 $\\text{Na}^+$ 结合高亲和位点 → ② ATP 转移一个磷酸基团给泵（phosphorylation）→ ③ 泵翻开构象，对 $\\text{Na}^+$ 亲和力骤降，3 个 $\\text{Na}^+$ 释放到胞外 → ④ 胞外 2 个 $\\text{K}^+$ 结合新位点 → ⑤ 磷酸脱落（dephosphorylation）→ ⑥ 泵恢复原形，2 个 $\\text{K}^+$ 释放进胞内。净结果每花 1 ATP 净移出 1 个正电荷，使胞内带负电！\n\n有了跨膜电化学梯度，细胞就相当于建起了一座「抽水蓄能水电站」——这就是精妙的 协同转运（Cotransport）。植物想把叶子合成的蔗糖逆梯度塞进筛管运往全身，如果给蔗糖载体直接装 ATP 引擎太费事；于是它先靠质子泵烧 ATP 把大量 $\\text{H}^+$ 抽到胞外高处存起势能，再在旁边摆一台 H+/sucrose cotransporter（协同转运蛋白）——它规定：只有 $\\text{H}^+$ 和蔗糖同时落座门才翻转！当胞外高浓度的 $\\text{H}^+$ 顺着陡峭电化学梯度欢快冲回胞内时，就像奔腾的瀑布带动水车一样，顺手把蔗糖逆浓度梯度硬拉进了细胞。所以协同转运虽然自己不直接水解 ATP，但一旦用毒药关掉上游质子泵，梯度一塌，蔗糖装运立刻停摆。\n  - 协同转运（Cotransport / Secondary Active Transport）：把一种离子的顺梯度下坡扩散（释放势能）与另一种溶质的逆梯度上坡运输偶联在同一个蛋白上。植物靠 $\\text{H}^+$ 回流装蔗糖；动物小肠上皮细胞吸收葡萄糖时，也是先靠钠钾泵维持胞外高 $\\text{Na}^+$，再借 $\\text{Na}^+$ 顺梯度回流把葡萄糖逆梯度拉进小肠细胞（这也解释了为什么口服补液盐里必须同时加盐和糖！）。\n\n最后，如果是整粒胰岛素蛋白、多糖颗粒甚至一整只细菌，它们比任何通道和载体大出成百上千倍，绝不可能穿过单个蛋白。细胞只能动用耗能的大分子批量运输（bulk transport），靠磷脂膜自身变形、出芽和融合打包进出：胞内囊泡移向质膜融合往外吐叫胞吐（exocytosis）；质膜向内凹陷掐断成囊泡往里吞叫胞吞（endocytosis），细分三类——伸出伪足吞细菌大颗粒叫 phagocytosis（吞噬），不挑食地随手喝一口胞外液滴叫 pinocytosis（胞饮），而先靠膜表面专属受体精准钩住目标配体（如血液里运输胆固醇的 LDL 颗粒）聚成凹坑再内陷的叫 receptor-mediated endocytosis（受体介导胞吞）——它既挑剔又高效，一旦人体先天缺少 LDL 受体，胆固醇清不进细胞堆积在血管里，就会引发家族性高胆固醇血症。结合下面两张图解，把六种渗度形态、钠钾泵、协同转运与大分子吞吐全部串成一套直观画面：","【生物双语图解】动植物细胞 6 种渗度形态全景图 + 钠钾泵（3 Na+ 出 / 2 K+ 进 / 1 ATP）循环示意图\n上图把 02B 渗度表的六个英文状态词直接画成细胞形态；下图直观标出钠钾泵净移出 +1 正电荷如何造就内负外正的膜电位。","【生物双语图解】质子泵蓄能 + H+/蔗糖协同转运（Cotransport）与大分子批量运输（胞吐 / 三类胞吞）\n上图直观拆解「质子泵先烧 ATP 造梯度 → 协同蛋白借 H+ 顺坡回流拉蔗糖逆坡入胞」的接力逻辑；下图一图区分胞吐与三类胞吞。","【对照表】做题 3 秒判定法：看分子极性 → 看方向是否逆梯度 → 看是否直接耗 ATP\n| 运输方式 | 耗能？ | 需蛋白？ | 浓度方向 | 典型代表与考法 |\n| --- | --- | --- | --- | --- |\n| Simple Diffusion（简单扩散） | 否（被动） | 否 | 顺梯度（高 → 低） | $\\text{O}_2$、$\\text{CO}_2$、疏水小分子直接穿脂双层 |\n| Facilitated Diffusion（易化扩散） | 否（被动） | 是（Channel 或 Carrier） | 顺梯度（高 → 低） | 水（aquaporin）、离子（ion channel）、葡萄糖（carrier） |\n| Active Transport（主动运输） | 是（直接烧 ATP） | 是（仅 Carrier） | 逆梯度（低 → 高） | 动物 $\\text{Na}^+/\\text{K}^+$ 泵（3 出 2 进）；植物/真菌/细菌 $\\text{H}^+$ 质子泵 |\n| Cotransport（协同转运） | 间接耗 ATP（借梯度） | 是（Cotransporter） | 一顺带一逆 | 植物 $\\text{H}^+$/sucrose 装入叶脉；小肠 $\\text{Na}^+$/glucose 吸收 |\n| Bulk Transport（胞吞/胞吐） | 是（耗能） | 靠膜变形融合（受体介导胞吞还需膜受体与包被蛋白） | 大分子/颗粒进出 | Exocytosis（分泌胰岛素）；Endocytosis（吞噬/胞饮/受体介导） |","【术语精讲与全英表达】Ch08 细胞膜与运输核心术语精讲、动宾词块与 6 句考场 SAQ 造句\n- 核心术语：fluid mosaic model（流动镶嵌模型）：描述细胞膜由侧向流动的磷脂双分子层与镶嵌其中的多种功能蛋白构成的动态结构模型。\n- 核心术语：integral / transmembrane protein（整合蛋白 / 跨膜蛋白）：嵌入甚至贯穿磷脂双分子层疏水核心的膜蛋白（如通道、载体与膜受体），同样具有两亲性。\n- 核心术语：peripheral protein（外周蛋白（仅附着膜表面））：不插入脂双层油芯、仅通过非共价力附着在膜内外表面（常连到细胞骨架或整合蛋白）的蛋白。\n- 核心术语：cholesterol（胆固醇（高温限动、低温防凝缓冲器））：动物细胞膜流动性的双向温度缓冲器：体温等较高温度下限制磷脂过度运动，低温时阻止磷脂紧密堆积固化。\n- 核心术语：selective permeability（选择透过性）：细胞膜允许非极性小分子自由通过、阻挡极性/带电物质并靠转运蛋白精准放行的跨膜特性。\n- 核心术语：aquaporin（水通道蛋白（四亚基高速过水））：由四个亚基构成的水专用通道蛋白，极大加速水分子跨膜渗透速率，但不改变水净流动的方向。\n- 核心术语：facilitated diffusion（易化扩散（顺梯度、需蛋白、零耗能））：借助通道蛋白或载体蛋白、顺浓度梯度（高 → 低）、不消耗细胞 ATP 的被动运输方式。\n- 核心术语：osmosis（渗透（自由水经半透膜扩散））：自由水分子经选择透过性膜从溶质浓度较低一侧净流向溶质浓度较高一侧的被动扩散过程。\n- 核心术语：tonicity（渗度（外界非穿透溶质相对浓度））：衡量周围溶液中非穿透性溶质使细胞吸水膨胀或失水皱缩的能力（分为低渗、等渗、高渗）。\n- 核心术语：turgid / flaccid / plasmolysis（膨胀最佳 / 软塌萎蔫 / 质壁分离（植物））：植物细胞在低渗下液泡撑满膨压最佳（turgid）、等渗下缺膨压软塌（flaccid）、高渗下失水质膜脱离细胞壁（plasmolysis）。\n- 核心术语：sodium-potassium pump（钠钾泵（3 Na+ 出 / 2 K+ 进 / 1 ATP））：动物细胞核心生电主动泵：每水解 1 分子 ATP，泵出 3 个 Na+、泵入 2 个 K+，净移出 +1 正电荷并建立膜电位。\n- 核心术语：electrochemical gradient（电化学梯度（化学浓度 + 电学合力））：驱动带电离子跨膜扩散的两股合力：该离子自身的化学浓度梯度 + 跨膜电压（膜电位）的电学力。\n- 核心术语：electrogenic pump / proton pump（生电泵 / 植物质子泵（泵出 H+））：通过主动跨膜运送净电荷在膜两侧建立电压的转运蛋白（动物代表为 Na+/K+ 泵；植物、真菌与细菌代表为 H+ 质子泵）。\n- 核心术语：cotransport / cotransporter（协同转运 / 协同转运蛋白）：将一种溶质（如 H+ 或 Na+）的顺梯度下坡扩散与另一种溶质（如蔗糖或葡萄糖）的逆梯度上坡运输偶联起来的间接主动机制。\n- 核心术语：exocytosis / endocytosis（胞吐 / 胞吞（吞噬/胞饮/受体介导））：大分子与颗粒靠囊泡融合进出细胞的方式；其中受体介导胞吞（receptor-mediated endocytosis）先靠膜受体特异性抓取配体（如胆固醇 LDL）再内陷。\n- 英汉衔接词：phospholipid bilayer（磷脂双分子层）；amphipathic（两亲性的（亲水头 + 疏水尾））；glycolipid / glycoprotein（糖脂 / 糖蛋白（膜外侧细胞识别标签））；channel protein / carrier protein（通道蛋白（孔道）/ 载体蛋白（结合变构））；passive transport / simple diffusion（被动运输 / 简单扩散（顺梯度零耗能））；hypotonic / isotonic / hypertonic（低渗的 / 等渗的 / 高渗的）；lyse / shrivel（胀破溶血 / 失水皱缩（动物细胞））；turgor pressure（膨压（植物细胞壁顶住吸水膨胀的压强））；osmoregulation（渗透调节（如草履虫伸缩泡））；active transport（主动运输（逆梯度、耗 ATP、仅载体））；membrane potential（膜电位（胞内相对胞外带负电））\n- 词块：restrain phospholipid movement at warm temperatures（在较高温度下限制磷脂运动） 例：At 37 °C, cholesterol restrains phospholipid movement to prevent excessive fluidity. / 在 37 °C 时，胆固醇限制磷脂过度运动，防止细胞膜变得过于稀薄。\n- 词块：hinder close packing at low temperatures（在低温下阻碍紧密堆积） 例：At low temperatures, cholesterol and unsaturated tails hinder close packing. / 在低温环境下，胆固醇和不饱和脂肪酸尾会阻碍磷脂紧密堆积凝固。\n- 词块：move down its concentration gradient（顺着自身浓度梯度移动） 例：During passive transport, solutes move down their concentration gradient without ATP. / 在被动运输过程中，溶质顺着自身浓度梯度移动，不消耗 ATP。\n- 词块：move against its concentration gradient（逆着浓度梯度移动（主动运输）） 例：Active transport pumps solutes against their concentration gradient using energy from ATP. / 主动运输消耗 ATP 提供的能量，将溶质逆浓度梯度泵送跨膜。\n- 词块：diffuse out of the cell by osmosis（通过渗透扩散出细胞） 例：In a hypertonic solution, water diffuses out of the cell by osmosis. / 在高渗溶液中，水分子通过渗透作用净扩散出细胞。\n- 词块：pull away from the cell wall (plasmolysis)（从细胞壁拉脱分离（质壁分离）） 例：Water loss causes the plant plasma membrane to pull away from the cell wall. / 大量失水会导致植物细胞的质膜收缩并与细胞壁分离。\n- 词块：prevent the cell from lysing（防止细胞吸水胀破） 例：In a hypotonic solution, the rigid cell wall exerts turgor pressure and prevents the plant cell from lysing. / 在低渗溶液中，坚韧的细胞壁产生膨压，防止植物细胞吸水胀破。\n- 词块：undergo a conformational change（发生构象改变（载体/泵核心动词）） 例：Phosphorylation causes the sodium-potassium pump to undergo a conformational change. / 磷酸化会引发钠钾泵发生构象改变，从而将钠离子释放到胞外。\n- 词块：generate a voltage across the membrane（在膜两侧产生电压差（生电泵）） 例：An electrogenic pump generates a voltage across the membrane by exporting net positive charge. / 生电泵通过向胞外净运出正电荷，在细胞膜两侧建立起跨膜电压。\n- 词块：couple downhill diffusion with uphill transport（把顺坡扩散与逆坡运输偶联起来） 例：A cotransporter couples the downhill diffusion of H+ with the uphill transport of sucrose. / 协同转运蛋白把 H+ 的顺坡回流与蔗糖的逆坡装入偶联在一起。\n- 造句：把植物细胞放进高渗溶液中时，水经渗透净流出细胞，导致质膜收缩与细胞壁分离，即发生质壁分离。 → When a plant cell is placed in a hypertonic solution, water moves out of the cell by osmosis, causing the plasma membrane to pull away from the cell wall in a process called plasmolysis.\n- 造句：在低渗溶液中，动物细胞因缺少细胞壁而吸水胀破，而植物细胞在细胞壁膨压支撑下保持最佳膨胀状态。 → In a hypotonic solution, an animal cell takes up water and lyses due to lacking a cell wall, whereas a plant cell becomes turgid as its cell wall resists bursting.\n- 造句：胆固醇在动物细胞膜中起双向温度缓冲作用：温暖时限制磷脂运动，低温时阻止磷脂紧密堆积。 → Cholesterol buffers membrane fluidity in animal cells by restraining phospholipid movement at warm temperatures and hindering close packing at low temperatures.\n- 造句：易化扩散和主动运输都需要转运蛋白，但易化扩散顺梯度不耗能，而主动运输逆梯度消耗 ATP。 → Both facilitated diffusion and active transport require transport proteins, but facilitated diffusion moves solutes down their gradient without ATP whereas active transport moves them against their gradient using ATP.\n- 造句：钠钾泵每水解一分子 ATP，把 3 个 Na+ 泵出胞外、把 2 个 K+ 泵入胞内，净移出一个正电荷从而建立膜电位。 → For each ATP hydrolyzed, the sodium-potassium pump exports three Na+ ions and imports two K+ ions, generating a membrane potential by moving a net positive charge out.\n- 造句：植物用质子泵耗 ATP 建立 H+ 电化学梯度，再由协同转运蛋白把 H+ 顺梯度回流与蔗糖逆梯度装入偶联起来。 → Plant cells use a proton pump powered by ATP to build an H+ gradient, and a cotransporter couples the downhill diffusion of H+ with the uphill active transport of sucrose.","【自测】\n1. In an animal-cell plasma membrane warmed from a cool temperature to 37 °C, what is the effect of cholesterol?\nA. It breaks all covalent bonds in phospholipids.\nB. It restrains phospholipid movement, preventing the membrane from becoming overly fluid.\nC. It converts all saturated tails into unsaturated tails.\nD. It increases fluidity at every temperature without exception.\n   答  选 B。胆固醇是双向缓冲器：温暖时（37 °C）限制磷脂过度乱动，防止膜太稀；低温时阻碍磷脂紧密堆积，防止膜凝固。\n2. A plant cell is placed into a hypertonic sucrose solution. What will happen to the cell?\nA. Water enters the cell until it lyses.\nB. Water enters the cell and it becomes turgid.\nC. Water leaves the cell, causing plasmolysis (the plasma membrane pulls away from the cell wall).\nD. There is no net water movement and the cell becomes flaccid.\n   答  选 C（plasmolysis 质壁分离）。高渗溶液（hypertonic）意味着胞外溶质浓度高于胞内，自由水从胞内净流向胞外；动物细胞会皱缩（shrivel），有细胞壁的植物细胞则原生质体萎缩与细胞壁分离（plasmolysis）。\n3. Which statement accurately distinguishes facilitated diffusion from active transport?\nA. Facilitated diffusion does not require transport proteins.\nB. Active transport uses channel proteins, whereas facilitated diffusion uses only carrier proteins.\nC. Both require transport proteins, but facilitated diffusion moves solutes down their gradient without ATP, whereas active transport moves solutes against their gradient using energy.\nD. Only facilitated diffusion exhibits substrate specificity.\n   答  选 C。两者都需要转运蛋白且都有专一性；核心分界在于方向与能量：易化扩散顺梯度不耗能（通道/载体皆可），主动运输逆梯度耗能（且仅由载体蛋白完成）。\n4. During one complete cycle of the sodium-potassium pump, how many ions are moved and in which direction?\nA. 2 Na+ out, 3 K+ in  B. 3 Na+ out, 2 K+ in  C. 3 Na+ in, 2 K+ out  D. 1 Na+ out, 1 K+ in\n   答  选 B（3 Na+ out, 2 K+ in）。每水解 1 分子 ATP，泵出 3 个 $\\text{Na}^+$、泵入 2 个 $\\text{K}^+$，净移出 1 个正电荷，使胞内相对胞外带负电（electrogenic）。\n5. [SAQ 英文踩分练习] How does a plant cell load sucrose against its concentration gradient using cotransport, and why is a proton pump essential for this process?\n   答  得分点 1（建立梯度）：A proton pump uses ATP to actively pump H+ ions out of the cell, creating an electrochemical H+ gradient across the plasma membrane.\n（中文对照：质子泵消耗 ATP 把 H+ 主动泵出细胞外，在质膜两侧建立起 H+ 电化学梯度。）\n得分点 2（偶联转运）：A H+/sucrose cotransporter couples the downhill diffusion of H+ back into the cell with the uphill (active) transport of sucrose against its concentration gradient into the cell. Without the proton pump, the H+ gradient dissipates and sucrose loading stops.\n（中文对照：H+/蔗糖协同转运蛋白将 H+ 顺梯度回流胞内的过程与蔗糖逆浓度梯度装入胞内的主动运输偶联在一起；如果没有质子泵持续维持，H+ 梯度就会消失，蔗糖装入随之停止。）","【一页速记】\n1. 膜流动性靠两招稳住：不饱和顺式双键弯折防冻，胆固醇高温限动、低温防凝；膜外糖脂/糖蛋白的不对称分布（sidedness）源于 ER/高尔基体囊泡融合。\n2. 自由水永远从低溶质区流向高溶质区：低渗令动物细胞胀破、植物细胞 turgid 最佳；等渗令动物正常、植物 flaccid；高渗令动物皱缩、植物 plasmolysis。\n3. 易化扩散顺梯度零耗能（通道/载体），主动运输逆梯度耗 ATP（仅载体：动物 3 Na+ 出 / 2 K+ 进，植物 H+ 泵），协同转运借梯度搭顺风车，大分子走胞吞胞吐。"];window.__LEARN_META={"lessonId":"biol110/w2/2.1","courseId":"biol110","secId":"2.1","href":"courses/biol110/w2/2.1/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 2 周 细胞膜运输、细胞信号传导与 Lab 1，2.1 细胞膜：流动镶嵌模型、渗透压与跨膜运输（Ch08 · Fluid Mosaic Model, Osmosis & Membrane Transport）。","course":"综合科学 · 生物学","section":"2.1 细胞膜：流动镶嵌模型、渗透压与跨膜运输","minutes":26};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：胆固醇的双向温度缓冲（Bidirectional Fluidity Buffer）","ans":"别死记「胆固醇增加/降低流动性」——它看温度办事！在温暖体温（如 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord\">37</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\"><span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.6741em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">∘</span></span></span></span></span></span></span></span><span class=\"mord text\"><span class=\"mord\">C</span></span></span></span></span>）下，刚性四环插在磷脂之间<strong>限制磷脂乱跑</strong>，防止膜稀得散架；在低温下，它又像楔子一样<strong>阻碍磷脂尾链紧密排齐凝固</strong>，维持膜不结冰。植物则用类似固醇履行同等职责。"},{"tag":"关键概念","title":"解释：细胞膜的两面不对称性（Sidedness）从哪来？","ans":"质膜的内外两面成分截然不同，负责细胞身份识别的短糖链只出现在<strong>膜外表面</strong>。原因就在上节的内膜快递线：糖链是在 ER 和高尔基体<strong>囊腔内侧</strong>接上去的；当囊泡与质膜融合胞吐时，原本朝向腔内的那一面正好翻到了细胞外侧！"},{"tag":"关键概念","title":"解释：渗透（Osmosis）的真正微观驱动力","ans":"把糖或盐倒进水里，极性水分子会立刻围上去给溶质穿「水合外壳」，这些被绑住的水不能自由乱撞了。因此<strong>溶质浓度低的一侧 = 自由水浓度高</strong>，<strong>溶质浓度高的一侧 = 自由水浓度低</strong>。水分子永远从自由水多的一侧净流向自由水少的一侧（也就是从低溶质浓度流向高溶质浓度），直到两侧平衡。"},{"tag":"关键概念","title":"解释：钠钾泵（Na+/K+ Pump）6 步循环与 3:2 计量","ans":"① 胞内 3 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 结合高亲和位点 → ② ATP 转移一个磷酸基团给泵（<strong>phosphorylation</strong>）→ ③ 泵翻开构象，对 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 亲和力骤降，<strong>3 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 释放到胞外</strong> → ④ 胞外 2 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">K</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 结合新位点 → ⑤ 磷酸脱落（<strong>dephosphorylation</strong>）→ ⑥ 泵恢复原形，<strong>2 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">K</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 释放进胞内</strong>。净结果每花 1 ATP 净移出 1 个正电荷，使胞内带负电！"},{"tag":"关键概念","title":"解释：协同转运（Cotransport / Secondary Active Transport）","ans":"把一种离子的顺梯度下坡扩散（释放势能）与另一种溶质的逆梯度上坡运输偶联在同一个蛋白上。植物靠 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">H</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 回流装蔗糖；动物小肠上皮细胞吸收葡萄糖时，也是先靠钠钾泵维持胞外高 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span>，再借 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 顺梯度回流把葡萄糖逆梯度拉进小肠细胞（这也解释了为什么口服补液盐里必须同时加盐和糖！）。"},{"tag":"生物核心术语","title":"解释术语：fluid mosaic model（流动镶嵌模型）","ans":"<p style=\"margin:0\">描述细胞膜由侧向流动的磷脂双分子层与镶嵌其中的多种功能蛋白构成的动态结构模型。</p>"},{"tag":"生物核心术语","title":"解释术语：integral / transmembrane protein（整合蛋白 / 跨膜蛋白）","ans":"<p style=\"margin:0\">嵌入甚至贯穿磷脂双分子层疏水核心的膜蛋白（如通道、载体与膜受体），同样具有两亲性。</p>"},{"tag":"生物核心术语","title":"解释术语：peripheral protein（外周蛋白（仅附着膜表面））","ans":"<p style=\"margin:0\">不插入脂双层油芯、仅通过非共价力附着在膜内外表面（常连到细胞骨架或整合蛋白）的蛋白。</p>"},{"tag":"生物核心术语","title":"解释术语：cholesterol（胆固醇（高温限动、低温防凝缓冲器））","ans":"<p style=\"margin:0\">动物细胞膜流动性的双向温度缓冲器：体温等较高温度下限制磷脂过度运动，低温时阻止磷脂紧密堆积固化。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在较高温度下限制磷脂运动","ans":"<p style=\"margin:0 0 4px\"><strong>restrain phospholipid movement at warm temperatures</strong></p><p style=\"margin:0 0 2px\">At 37 °C, cholesterol restrains phospholipid movement to prevent excessive fluidity.</p><p style=\"margin:0;opacity:.8\">在 37 °C 时，胆固醇限制磷脂过度运动，防止细胞膜变得过于稀薄。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在低温下阻碍紧密堆积","ans":"<p style=\"margin:0 0 4px\"><strong>hinder close packing at low temperatures</strong></p><p style=\"margin:0 0 2px\">At low temperatures, cholesterol and unsaturated tails hinder close packing.</p><p style=\"margin:0;opacity:.8\">在低温环境下，胆固醇和不饱和脂肪酸尾会阻碍磷脂紧密堆积凝固。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：顺着自身浓度梯度移动","ans":"<p style=\"margin:0 0 4px\"><strong>move down its concentration gradient</strong></p><p style=\"margin:0 0 2px\">During passive transport, solutes move down their concentration gradient without ATP.</p><p style=\"margin:0;opacity:.8\">在被动运输过程中，溶质顺着自身浓度梯度移动，不消耗 ATP。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：逆着浓度梯度移动（主动运输）","ans":"<p style=\"margin:0 0 4px\"><strong>move against its concentration gradient</strong></p><p style=\"margin:0 0 2px\">Active transport pumps solutes against their concentration gradient using energy from ATP.</p><p style=\"margin:0;opacity:.8\">主动运输消耗 ATP 提供的能量，将溶质逆浓度梯度泵送跨膜。</p>"},{"tag":"快问快答 1","title":"In an animal-cell plasma membrane warmed from a cool temperature to <strong>37 °C</strong>, what is the effect of <strong>cholesterol</strong>?\nA. It breaks all covalent bonds in phospholipids.\nB. It restrains phospholipid movement, preventing the membrane from becoming overly fluid.\nC. It converts all saturated tails into unsaturated tails.\nD. It increases fluidity at every temperature without exception.","ans":"<strong>选 B</strong>。胆固醇是双向缓冲器：<strong>温暖时（37 °C）限制磷脂过度乱动</strong>，防止膜太稀；<strong>低温时阻碍磷脂紧密堆积</strong>，防止膜凝固。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"2.1",label:"§2.1 细胞膜：流动镶嵌模型、渗透压与跨膜运输",href:"courses/biol110/w2/2.1/index.html",courseRelHref:"w2/2.1/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -8242,7 +8432,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -8321,13 +8511,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -8540,12 +8762,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -8555,17 +8778,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -13720,25 +13949,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -13751,9 +14027,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

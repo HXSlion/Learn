@@ -26,7 +26,9 @@ import { buildCoursePage } from "./pages/course-page.mjs";
 import { buildSettingsPage } from "./pages/settings-page.mjs";
 import { buildPluginGuidePage } from "./pages/plugin-guide-page.mjs";
 import { buildReviewPage } from "./pages/review-page.mjs";
+import { buildCourseGlossaryPage } from "./pages/glossary-page.mjs";
 import { buildExamArenaPage } from "./plugins/exam-arena.mjs";
+import { aggregateCourseGlossary, isCoreVocab, resolveTermAnchor, slugifyTerm } from "./core/vocab-utils.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -226,6 +228,19 @@ for (const course of courses) {
     };
   });
   const examsList = examRecords.map((r) => r.meta);
+  let builtCourseGlossary = null;
+  const courseRawVocab = [];
+  const courseHasGlossary = course.chapters.some((ch) =>
+    ch.sections.some((sec) => {
+      const fp = path.join(cDir, ch.id, sec.id, "content.json");
+      if (!fs.existsSync(fp)) return false;
+      try {
+        return fs.readFileSync(fp, "utf8").includes('"bioOutput"');
+      } catch {
+        return false;
+      }
+    })
+  );
 
   for (const ch of course.chapters) {
     ch.sections.forEach((sec, i) => {
@@ -274,18 +289,22 @@ for (const course of courses) {
 
         let dBlkIdx = 0;
         let mCardIdx = 0;
+        const memoryPrefix = `${course.id}/${ch.id}/${sec.id}::`;
+        // 其他课程的既有顺序键保持不变。BIOL 110 的概念、术语和词块按内容独立命名。
+        const cardKey = (kind, id) => course.id === "biol110"
+          ? `${memoryPrefix}${kind}-${id}`
+          : `${memoryPrefix}mem-${++mCardIdx}`;
         (content.blocks || []).forEach((b, bIdx) => {
           const cardHref = `${secHref}#card-${bIdx}`;
           /* 单一真相源记忆接口：通道 1 — 任意块显式声明 memory.prompt */
           if (b.memory && typeof b.memory.prompt === "string" && b.memory.prompt.trim().length >= 6) {
-            mCardIdx++;
             const fHtml = [b.latex ? math.K(b.latex, true) : "", b.latex2 ? math.K(b.latex2, true) : ""].filter(Boolean).join("");
             const bodyParts = [
               b.memory.answer ? math.rich(b.memory.answer) : "",
               !b.memory.answer && b.text ? math.rich(b.text) : "",
             ].filter(Boolean).join("");
             memoryBank.push({
-              key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
+              key: cardKey("prompt", slugifyTerm(b.memory.prompt)),
               courseId: course.id,
               courseTitle: course.title,
               secId: sec.id,
@@ -301,9 +320,8 @@ for (const course of courses) {
           if (b.type === "glossary" && Array.isArray(b.items)) {
             b.items.forEach((it) => {
               if (!it || !it.term || !it.def) return;
-              mCardIdx++;
               memoryBank.push({
-                key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
+                key: cardKey("term", slugifyTerm(it.term)),
                 courseId: course.id,
                 courseTitle: course.title,
                 secId: sec.id,
@@ -343,9 +361,8 @@ for (const course of courses) {
                 if (!g || !g.label || !g.body) return;
                 const isExtra = g.scope === "extra";
                 if (!isExtra) {
-                  mCardIdx++;
                   memoryBank.push({
-                    key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
+                    key: cardKey("gloss", g.key),
                     courseId: course.id,
                     courseTitle: course.title,
                     secId: sec.id,
@@ -393,10 +410,22 @@ for (const course of courses) {
               h: cardHref,
             });
             (b.vocab || []).forEach((v) => {
-              if (!v || !v.en || !v.def) return;
-              mCardIdx++;
+              if (!v || !v.en) return;
+              const anc = resolveTermAnchor(v, content.blocks || []);
+              const anchorHash = anc && anc.hash ? anc.hash : "";
+              courseRawVocab.push({
+                v,
+                chId: ch.id,
+                chTitle: ch.title,
+                secId: sec.id,
+                secTitle: sec.title,
+                lessonRelHref: `${ch.id}/${sec.id}/index.html${anchorHash}`,
+                anchorLabel: anc && anc.label ? anc.label : "",
+                anchorKind: anc && anc.kind ? anc.kind : "",
+              });
+              if (!isCoreVocab(v) || !v.def) return;
               memoryBank.push({
-                key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
+                key: cardKey("term", slugifyTerm(v.en)),
                 courseId: course.id,
                 courseTitle: course.title,
                 secId: sec.id,
@@ -405,23 +434,35 @@ for (const course of courses) {
                 formulaHtml: "",
                 bodyHtml: math.rich(v.def),
                 warnHtml: v.warn ? math.rich(v.warn) : "",
-                href: cardHref,
-              });
-              searchIndex.push({
-                t: cleanSnippet(`${v.en}${v.zh ? ` · ${v.zh}` : ""}`, 72),
-                sub: `${course.title} · §${sec.id} ${sec.title}`,
-                kw: cleanSnippet(v.def, 120),
-                c: courseCode,
-                k: "术语",
-                cat: "concept",
-                h: cardHref,
+                href: anchorHash ? `${secHref}${anchorHash}` : cardHref,
               });
             });
+            // 拆词前的多概念题保留原题面和独立进度，答案复用当前各词释义。
+            for (const group of b.legacyTermGroups || []) {
+              const members = group.terms.map((en) => {
+                const member = b.vocab.find((v) => v.en === en);
+                if (!member?.def) throw new Error(`${cPath}: 旧复盘题缺少释义 ${en}`);
+                return member;
+              });
+              const anchor = resolveTermAnchor(members[0], content.blocks);
+              memoryBank.push({
+                key: cardKey("term", slugifyTerm(group.en)),
+                legacyOnly: true,
+                courseId: course.id,
+                courseTitle: course.title,
+                secId: sec.id,
+                label: "生物核心术语精讲",
+                titleHtml: math.rich(`术语「${group.en}（${group.zh}）」的准确定义与考场要点是什么？`),
+                formulaHtml: "",
+                bodyHtml: members.map((v) => math.rich(`**${v.en}** · ${v.def}`)).join("<br>"),
+                warnHtml: "",
+                href: anchor?.hash ? secHref + anchor.hash : cardHref,
+              });
+            }
             (b.chunks || []).slice(0, 6).forEach((ck) => {
               if (!ck || !ck.en || !ck.zh) return;
-              mCardIdx++;
               memoryBank.push({
-                key: `${course.id}/${ch.id}/${sec.id}::mem-${mCardIdx}`,
+                key: cardKey("chunk", slugifyTerm(ck.en)),
                 courseId: course.id,
                 courseTitle: course.title,
                 secId: sec.id,
@@ -523,6 +564,7 @@ for (const course of courses) {
           askFor,
           sectionAsks,
           examsList,
+          hasGlossary: courseHasGlossary,
           math,
           katexCss: KATEX_CSS,
           baseCss: BASE_CSS,
@@ -543,6 +585,7 @@ for (const course of courses) {
           prev,
           next,
           examsList,
+          hasGlossary: courseHasGlossary,
           katexCss: KATEX_CSS,
           baseCss: BASE_CSS,
           probesHtml: PROBES_HTML,
@@ -653,6 +696,73 @@ for (const course of courses) {
     });
   }
 
+  /* 构建课程专属双语术语词典（若本课包含 bioOutput 词库，100% 自动聚合去重） */
+  if (courseRawVocab.length > 0) {
+    const glossaryItems = aggregateCourseGlossary(courseRawVocab, math);
+    const glossaryDataPayload = glossaryItems.map((it) => ({
+      slug: it.slug,
+      en: it.en,
+      aka: it.aka,
+      ph: it.ph,
+      zhHtml: it.zhHtml,
+      tier: it.tier,
+      defHtml: it.defHtml,
+      warnHtml: it.warnHtml,
+      firstChId: it.firstChId,
+      appearances: it.appearances.map((ap) => ({
+        secId: ap.secId,
+        chId: ap.chId,
+        href: ap.href,
+        anchorLabel: ap.anchorLabel || "",
+        anchorKind: ap.anchorKind || "",
+        tier: ap.tier,
+      })),
+      searchBlob: it.searchBlob,
+    }));
+    fs.writeFileSync(
+      path.join(cDir, "glossary-data.js"),
+      `window.__LEARN_GLOSSARY_DATA=${JSON.stringify(glossaryDataPayload).replace(/</g, "\\u003c")};\n`
+    );
+    fs.writeFileSync(
+      path.join(cDir, "glossary.html"),
+      buildCourseGlossaryPage({
+        course,
+        glossaryItems,
+        katexCss: KATEX_CSS,
+        baseCss: BASE_CSS,
+        docOverflowScript: DOC_OVERFLOW,
+      })
+    );
+    const coreCnt = glossaryItems.filter((x) => x.tier === "core").length;
+    builtCourseGlossary = {
+      file: "glossary.html",
+      total: glossaryItems.length,
+      coreCount: coreCnt,
+      bridgeCount: glossaryItems.length - coreCnt,
+    };
+    searchIndex.push({
+      t: `${course.title} · 双语术语词典（${glossaryItems.length} 词）`,
+      sub: `${courseCode} 核心精讲 ${coreCnt} 词 · 英汉衔接 ${glossaryItems.length - coreCnt} 词 · 同义检索与快刷`,
+      kw: "词典 术语 词汇 双语 glossary 英汉 核心精讲 衔接 生疏词",
+      c: courseCode,
+      k: "词典",
+      cat: "concept",
+      h: `courses/${course.id}/glossary.html`,
+    });
+    for (const it of glossaryItems) {
+      const trail = it.appearances.map((a) => `§${a.secId}`).join(" → ");
+      searchIndex.push({
+        t: cleanSnippet(`${it.en}${it.zhRaw ? ` · ${it.zhRaw}` : ""}`, 72),
+        sub: `${course.title} · 词典 · ${trail}`,
+        kw: cleanSnippet([...it.aka, it.defRaw, it.warnRaw].filter(Boolean).join(" "), 140),
+        c: courseCode,
+        k: it.tier === "core" ? "核心术语" : "英汉衔接",
+        cat: "concept",
+        h: `courses/${course.id}/glossary.html#term-${it.slug}`,
+      });
+    }
+  }
+
   /* 构建静态课程主页（courses/<id>/index.html） */
   fs.writeFileSync(
     path.join(cDir, "index.html"),
@@ -662,6 +772,7 @@ for (const course of courses) {
       sectionMetaById: secMeta,
       examMeta: firstExamMeta,
       examsList,
+      glossaryMeta: builtCourseGlossary,
       katexCss: KATEX_CSS,
       baseCss: BASE_CSS,
       probesHtml: PROBES_HTML,
@@ -678,6 +789,14 @@ searchIndex.push(
   { t: "统一设置中心（主题 · 排版 · 动效 · 插件 · BYOK）", sub: "12 套护眼色盘、直连模型配置与 JSON 备份", kw: "主题 夜读 护眼 动效 插件 BYOK DeepSeek API 备份", c: "系统", k: "设置", cat: "system", h: "settings.html" },
   { t: "插件分类与注意事项（L1–L4 说明）", sub: "查看各层插件能力边界与离线降级规则", kw: "插件 L1 L2 L3 L4 离线 协议", c: "系统", k: "指南", cat: "system", h: "plugin-guide.html" }
 );
+
+// 不按数组位置给同名卡片加后缀，否则插词或排序会使旧进度错位。
+const memoryKeys = new Set();
+for (const { key } of memoryBank) {
+  if (memoryKeys.has(key)) throw new Error(`复盘卡片键冲突: ${key}`);
+  if (key.startsWith("biol110/") && key.includes("::mem-")) throw new Error(`禁止复用旧顺序键: ${key}`);
+  memoryKeys.add(key);
+}
 
 fs.writeFileSync(
   path.join(ROOT, "search-index.js"),

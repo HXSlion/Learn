@@ -104,7 +104,7 @@ const askBadge = (rawList) => {
   return `<a class="ask-badge" href="${flat[0].href}" data-ask-slug="${esc(flat[0].slug)}" data-ask-sess="0" aria-label="追问会话 ${n} 个"><b>${n > 99 ? "99+" : n}</b><span>追问</span></a>`;
 };
 
-function sidebar(course, curId, examsList = []) {
+function sidebar(course, curId, examsList = [], hasGlossary = false) {
   const lastChId = course.chapters[course.chapters.length - 1]?.id || "";
   const examsByAfter = new Map();
   for (const ex of examsList || []) {
@@ -136,10 +136,14 @@ function sidebar(course, curId, examsList = []) {
     })
     .join("\n      ");
 
+  const glossaryItem = hasGlossary
+    ? `\n    <ul class="tree tree-exams" style="margin-bottom:10px">\n      <li class="tree-exam"><a href="${REL}courses/${course.id}/glossary.html">${IC("book")}<span>本课双语术语词典</span></a></li>\n    </ul>`
+    : "";
+
   return `<aside class="side" id="course-side-drawer">
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
-    <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">${esc(course.title)} ↗</a></div>
+    <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">${esc(course.title)} ↗</a></div>${glossaryItem}
     ${groups}
   </aside>`;
 }
@@ -211,6 +215,7 @@ export function renderSectionPage({
   askFor,
   sectionAsks = [],
   examsList = [],
+  hasGlossary = false,
   math,
   katexCss,
   baseCss,
@@ -424,7 +429,7 @@ export function renderSectionPage({
     redPen: (b) => renderRedPenBlock(b, { rich, hrich }),
     labControl: (b) => renderLabControlBlock(b, { rich, hrich }),
     bioVisual: (b) => renderBioVisualBlock(b, { rich, hrich }),
-    bioOutput: (b) => renderBioOutputBlock(b, { rich, hrich }),
+    bioOutput: (b) => renderBioOutputBlock(b, { rich, hrich, glossaryHref: hasGlossary ? "../../glossary.html" : "", blocks: content.blocks || [] }),
   };
 
   const body = (content.blocks || [])
@@ -586,7 +591,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `�
 </div>
 <div class="side-drawer-bd" id="side-drawer-bd" aria-hidden="true"></div>
 <div class="app">
-  ${sidebar(course, section.id, examsList)}
+  ${sidebar(course, section.id, examsList, hasGlossary)}
   <main>
     <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
     <h1>${esc(m.title)}</h1>
@@ -620,7 +625,7 @@ ${l3JsParts.length ? `<script>${l3JsParts.join("\n")}</script>` : ""}
 </body></html>`;
 }
 
-export function renderPlaceholderPage({ course, chapter, section, prev, next, examsList = [], katexCss, baseCss, probesHtml }) {
+export function renderPlaceholderPage({ course, chapter, section, prev, next, examsList = [], hasGlossary = false, katexCss, baseCss, probesHtml }) {
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -632,7 +637,7 @@ export function renderPlaceholderPage({ course, chapter, section, prev, next, ex
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}` })}
 <div class="app">
-  ${sidebar(course, section.id, examsList)}
+  ${sidebar(course, section.id, examsList, hasGlossary)}
   <main>
     <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
     <h1>${esc(section.title)}</h1>

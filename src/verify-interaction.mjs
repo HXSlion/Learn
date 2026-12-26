@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyMemory } from "./verify-memory.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -34,6 +35,8 @@ for (const course of fs.readdirSync(path.join(ROOT, "courses"))) {
 
 let fail = 0;
 const bad = (msg) => { console.log("FAIL " + msg); fail++; };
+
+verifyMemory(ROOT);
 
 if (!pages.length) bad("没有找到任何课程页");
 
@@ -113,6 +116,17 @@ for (const course of fs.readdirSync(path.join(ROOT, "courses"))) {
   const cdir = path.join(ROOT, "courses", course);
   if (!fs.existsSync(path.join(cdir, "course.json"))) continue;
   extraPages.push(path.join(cdir, "index.html"));
+  const glPage = path.join(cdir, "glossary.html");
+  const glData = path.join(cdir, "glossary-data.js");
+  if (fs.existsSync(glPage)) {
+    extraPages.push(glPage);
+    if (!fs.existsSync(glData)) {
+      bad(`courses/${course}/glossary.html 缺少离线词典数据 glossary-data.js`);
+    } else {
+      try { new Function(fs.readFileSync(glData, "utf8")); }
+      catch (e) { bad(`courses/${course}/glossary-data.js 语法错误: ` + e.message); }
+    }
+  }
   for (const f of fs.readdirSync(cdir)) {
     if (/^exam-.*\.html$/i.test(f)) extraPages.push(path.join(cdir, f));
   }
@@ -373,6 +387,28 @@ if (secSrcCheck.includes("view-transition-name:vt-")) {
 const setSrc = fs.readFileSync(path.join(ROOT, "src/pages/settings-page.mjs"), "utf8");
 if (!setSrc.includes("--st-b-line:")) {
   bad("G4 settings-page.mjs 新粗野风格样卡缺少 --st-b-line 独立墨线隔离");
+}
+const searchSrc = fs.readFileSync(path.join(ROOT, "src/core/search.mjs"), "utf8");
+if (!searchSrc.includes("window.__learnJumpToAnchor") || searchSrc.includes("__labScrollTo(el)") || /scrollIntoView\(\{behavior:/.test(searchSrc)) {
+  bad("G4/G5 search.mjs 必须通过 __learnJumpToAnchor 计算像素 targetY 调用 __labScrollTo（严禁传 DOM 元素或平滑 scrollIntoView）");
+}
+if (!searchSrc.includes('addEventListener("DOMContentLoaded",runInitialHash')) {
+  bad("G4 search.mjs 首次加载锚点自动展开必须等待 DOMContentLoaded（避免早于 open-narrative / diagram / bio-visuals 注册监听）");
+}
+const glPageSrc = fs.readFileSync(path.join(ROOT, "src/pages/glossary-page.mjs"), "utf8");
+if (!glPageSrc.includes("learn.glossary.state.")) {
+  bad("G4 glossary-page.mjs 缺少 sessionStorage 返回态恢复，跨页查看正文回退会丢失筛选与滚动位置");
+}
+const baseCssSrc = fs.readFileSync(path.join(ROOT, "styleguide/base.css"), "utf8");
+if (!baseCssSrc.includes("-webkit-tap-highlight-color:transparent")) {
+  bad("G4 styleguide/base.css 缺少全局 -webkit-tap-highlight-color:transparent（会导致安卓端点击按钮闪青蓝背景）");
+}
+const onSrcCheck = fs.readFileSync(path.join(ROOT, "src/plugins/open-narrative.mjs"), "utf8");
+if (/\.gl-fold\.is-ping\{[^}]*--cf-bg\s*:\s*var\(--accent-soft\)/.test(onSrcCheck)) {
+  bad("G4 open-narrative.mjs .gl-fold.is-ping 禁止将展开框底色染成 --accent-soft 选中蓝");
+}
+if (/\.dg-detail\.is-search-hit[\s\S]{0,120}0 0 0 6px/.test(searchSrc)) {
+  bad("G4 search.mjs .dg-detail.is-search-hit 必须使用 inset 内描边，禁止外扩阴影被 .smooth-fold-in 裁切漏底");
 }
 
 

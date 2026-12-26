@@ -94,11 +94,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 `;
@@ -324,20 +344,91 @@ export const GLOBAL_SEARCH_JS = `
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 `;

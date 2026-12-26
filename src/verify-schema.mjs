@@ -13,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { auditSvgString } from "./core/svg-primitives.mjs";
 import { renderBioVisualBlock, VALID_BIO_VISUAL_PRESETS } from "./plugins/bio-visuals.mjs";
+import { resolveTermAnchor, splitTermVariants } from "./core/vocab-utils.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -526,9 +527,58 @@ function validateContent(relPath, data) {
         if (!Array.isArray(b.vocab) || b.vocab.length < 10) fail(relPath, `${tag} (bioOutput) vocab[] 至少需 10 个核心词`);
         if (!Array.isArray(b.chunks) || b.chunks.length < 6) fail(relPath, `${tag} (bioOutput) chunks[] 至少需 6 组词块`);
         if (!Array.isArray(b.sentences) || b.sentences.length < 4) fail(relPath, `${tag} (bioOutput) sentences[] 至少需 4 句整句练习`);
+        const isStrictVocabLesson = /^courses[\\/]biol110[\\/]w1[\\/]/i.test(relPath);
+        const termNames = new Set((b.vocab || []).map((v) => String(v?.en || "").trim().toLowerCase()));
+        (b.vocab || []).forEach((v, vi) => {
+          if (!v || !isNonEmptyStr(v.en) || !isNonEmptyStr(v.zh)) {
+            fail(relPath, `${tag}.vocab[${vi}] 缺少 en 或 zh`);
+            return;
+          }
+          if (v.tier != null && v.tier !== "core" && v.tier !== "bridge") {
+            fail(relPath, `${tag}.vocab[${vi}].tier 仅允许 "core" | "bridge"，当前为 ${JSON.stringify(v.tier)}`);
+          }
+          if (v.aka != null && (!Array.isArray(v.aka) || !v.aka.every(isNonEmptyStr))) {
+            fail(relPath, `${tag}.vocab[${vi}].aka 必须是非空字符串数组`);
+          } else if (isStrictVocabLesson && v.aka?.some((a) => termNames.has(a.trim().toLowerCase()))) {
+            fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 不能把本节独立词条列为同义词`);
+          }
+          if (v.ref != null && !isNonEmptyStr(v.ref)) {
+            fail(relPath, `${tag}.vocab[${vi}].ref 必须是非空语义定位字符串（禁止数字下标）`);
+          }
+          const resolvedAnc = resolveTermAnchor(v, data.blocks);
+          if (resolvedAnc && resolvedAnc.refError) {
+            fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 语义锚点无效: ${resolvedAnc.refError}`);
+          }
+          if (isStrictVocabLesson) {
+            if (v.tier !== "core" && v.tier !== "bridge") {
+              fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 必须显式标注 tier ("core" | "bridge")`);
+            }
+            if (!isNonEmptyStr(v.def)) {
+              fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 禁止空壳词条，必须提供实心 def`);
+            }
+            if (!resolvedAnc) fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 未命中正文讲解块，请补正文或语义 ref`);
+          }
+        });
+        const vocabChunkPool = [
+          ...(b.vocab || []).flatMap((v) => [...splitTermVariants(v), v?.def || "", v?.warn || ""]),
+          ...(b.chunks || []).flatMap((c) => [c?.en || "", c?.ex || ""]),
+        ]
+          .join("\n")
+          .toLowerCase();
         (b.sentences || []).forEach((s, si) => {
           if (!s || !isNonEmptyStr(s.zh) || !isNonEmptyStr(s.en) || !Array.isArray(s.keywords) || s.keywords.length < 2) {
             fail(relPath, `${tag}.sentences[${si}] 缺少 zh/en/keywords(>=2)`);
+            return;
+          }
+          if (isStrictVocabLesson) {
+            for (const kw of s.keywords) {
+              const norm = String(kw || "").trim().toLowerCase();
+              // 完整英文词或短语，避免 express 被 expression、chemicals 被 biochemicals 误放行。
+              const literal = norm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              if (!norm || !new RegExp(`(?<![a-z0-9])${literal}(?![a-z0-9])`).test(vocabChunkPool)) {
+                fail(relPath, `${tag}.sentences[${si}] 得分词 "${kw}" 未在本节 vocab/aka/chunks 前置出现（输入→输出断链）`);
+              }
+            }
           }
         });
         break;

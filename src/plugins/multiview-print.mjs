@@ -4,6 +4,8 @@
    - 0 改旧 content.json，22 节全量即时生效
    ============================================================ */
 
+import { isCoreVocab } from "../core/vocab-utils.mjs";
+
 export const MULTIVIEW_CSS = `
 .mv-seg{
   display:inline-flex;padding:3px;gap:2px;
@@ -274,7 +276,7 @@ export function extractFlashcards(content, { K, rich, hrich }) {
         });
       });
     } else if (b.type === "bioOutput") {
-      (b.vocab || []).filter((v) => v && v.def).slice(0, 4).forEach((v) => {
+      (b.vocab || []).filter((v) => isCoreVocab(v) && v.def).slice(0, 4).forEach((v) => {
         cards.push({
           tag: "生物核心术语",
           title: rich(`解释术语：${v.en}${v.zh ? `（${v.zh}）` : ""}`),
@@ -401,7 +403,7 @@ export function renderA4Sheet(course, chapter, section, content, { K, rich, hric
         );
       }
     } else if (b.type === "bioOutput") {
-      const coreTerms = (b.vocab || []).filter((v) => v && v.def);
+      const coreTerms = (b.vocab || []).filter((v) => isCoreVocab(v) && v.def);
       if (coreTerms.length) {
         pushBlock(
           `<div class="a4-block"><b>核心术语精讲</b><ul>` +

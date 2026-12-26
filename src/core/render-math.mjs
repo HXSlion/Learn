@@ -6,6 +6,7 @@
    ============================================================ */
 
 import katex from "katex";
+import { isCoreVocab } from "./vocab-utils.mjs";
 import { renderCodeLines } from "../plugins/code-block.mjs";
 
 export function createMathRenderer() {
@@ -237,13 +238,17 @@ export function createMathRenderer() {
           b.caption ? plain(b.caption) : "",
           ...(b.callouts || []).map((c) => `- ${plain(c.name)}：${plain(c.desc)}`),
         ].filter(Boolean).join("\n");
-      case "bioOutput":
+      case "bioOutput": {
+        const coreTerms = (b.vocab || []).filter((v) => isCoreVocab(v) && v.def);
+        const bridgeTerms = (b.vocab || []).filter((v) => v && v.en && !isCoreVocab(v));
         return [
           "【术语精讲与全英表达】" + plain(b.title || b.label || ""),
-          ...(b.vocab || []).filter((v) => v && v.def).map((v) => `- 术语：${v.en}（${plain(v.zh || "")}）：${plain(v.def)}`),
+          ...coreTerms.map((v) => `- 核心术语：${v.en}${Array.isArray(v.aka) && v.aka.length ? " / " + v.aka.join(" / ") : ""}（${plain(v.zh || "")}）：${plain(v.def)}`),
+          bridgeTerms.length ? "- 英汉衔接词：" + bridgeTerms.map((v) => `${v.en}（${plain(v.zh || "")}）`).join("；") : "",
           ...(b.chunks || []).map((c) => `- 词块：${c.en}（${plain(c.zh)}）${c.ex ? " 例：" + c.ex : ""}${c.exZh ? " / " + plain(c.exZh) : ""}`),
           ...(b.sentences || []).map((s) => `- 造句：${plain(s.zh)} → ${s.en}`),
         ].filter(Boolean).join("\n");
+      }
       default:
         return "";
     }

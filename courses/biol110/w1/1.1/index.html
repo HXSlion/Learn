@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -5093,12 +5113,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -5188,7 +5210,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5631,10 +5653,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5662,6 +5727,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5794,6 +5873,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li class="cur"><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5903,7 +5985,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>大学生物不考背清单，考的是「把零碎现象挂到五条主干上」</h2>
       </div>
     </div>
-    <p class="on-p">高中生物常给人的印象是「知识点像一盘散沙」：这周背细胞器，下周背光合作用，再下周背孟德尔杂交，彼此好像毫无关系。到了 DKU 的 BIOL 110，第一讲（Campbell Global Ed. Ch01）直接先给你搭好整门课的思维骨架——<strong>生命科学的五大统一主题（Five Unifying Themes）</strong>：组织层次（Organization）、遗传信息（Information）、能量与物质（Energy and Matter）、相互作用与反馈（Interactions）、以及统领全局的演化（Evolution）。</p><p class="on-p">理解这五个主题，最好的方式不是死记五个英文词，而是把它们当成<strong>分析任意生命现象的五把手术刀</strong>：先看它在哪个空间层级上如何组装（<button type="button" class="gl-anchor" data-gl-key="b0-p1-emergent" data-press aria-expanded="false"><span>突现性质（Emergent Properties）</span><i class="gl-plus" aria-hidden="true"></i></button> 从哪里冒出来），再看指令写在谁的 DNA 里，接着问动力和原料从哪来、靠什么反馈调节稳态，最后问演化为什么会保留这套方案。期末模拟卷里甚至会直接给你一个具体场景（比如一个池塘、一个肝细胞或胰岛素降血糖），让你判断它体现了哪一个主题或生物系统层次。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">高中生物常给人的印象是「知识点像一盘散沙」：这周背细胞器，下周背光合作用，再下周背孟德尔杂交，彼此好像毫无关系。到了 DKU 的 BIOL 110，第一讲（Campbell Global Ed. Ch01）直接先给你搭好整门课的思维骨架——<strong>生命科学的五大统一主题（Five Unifying Themes）</strong>：组织层次（Organization）、遗传信息（Information）、能量与物质（Energy and Matter）、相互作用与反馈（Interactions）、以及统领全局的演化（Evolution）。</p></div><div class="on-para" data-on-para="1"><p class="on-p">理解这五个主题，最好的方式不是死记五个英文词，而是把它们当成<strong>分析任意生命现象的五把手术刀</strong>：先看它在哪个空间层级上如何组装（<button type="button" class="gl-anchor" data-gl-key="b0-p1-emergent" data-press aria-expanded="false"><span>突现性质（Emergent Properties）</span><i class="gl-plus" aria-hidden="true"></i></button> 从哪里冒出来），再看指令写在谁的 DNA 里，接着问动力和原料从哪来、靠什么反馈调节稳态，最后问演化为什么会保留这套方案。期末模拟卷里甚至会直接给你一个具体场景（比如一个池塘、一个肝细胞或胰岛素降血糖），让你判断它体现了哪一个主题或生物系统层次。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-emergent">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5916,7 +5998,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>当简单零件按特定空间方式组装并互动后，整体冒出单个零件完全没有的新功能。经典考例：完整的叶绿体（chloroplast）能做光合作用，但把叶绿素与全部叶绿体分子打碎混进试管里却做不了——因为「空间组织」本身就是功能的前提。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">这五条主题其实首尾咬合成一条完整故事：先看生命怎样在逐级<strong>组织（Organization）</strong>中长出新功能；再看建造这些结构的图纸怎样按<strong>遗传信息（Information）</strong>从 DNA 读成蛋白质；接着问这套结构运转所需的动力如何靠<strong>能量流动与物质循环（Energy & Matter）</strong>支撑、靠<strong>反馈与生态互作（Interactions）</strong>稳住平衡；最后回到总引擎<strong>演化（Evolution）</strong>解释为什么这套设计在几十亿年里既高度统一又百花齐放。点击下面这张全景图里的每一个节点，逐一核对它们的英文原词与常见考法：</p>
+              </div></div><div class="on-para" data-on-para="2"><p class="on-p">这五条主题其实首尾咬合成一条完整故事：先看生命怎样在逐级<strong>组织（Organization）</strong>中长出新功能；再看建造这些结构的图纸怎样按<strong>遗传信息（Information）</strong>从 DNA 读成蛋白质；接着问这套结构运转所需的动力如何靠<strong>能量流动与物质循环（Energy & Matter）</strong>支撑、靠<strong>反馈与生态互作（Interactions）</strong>稳住平衡；最后回到总引擎<strong>演化（Evolution）</strong>解释为什么这套设计在几十亿年里既高度统一又百花齐放。点击下面这张全景图里的每一个节点，逐一核对它们的英文原词与常见考法：</p></div>
     <div class="on-curios">
           <div class="on-fold" data-on-fold data-deep-fold>
             <button type="button" class="on-fold-btn" data-on-fold-btn aria-expanded="false">
@@ -5976,7 +6058,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <div class="ear-popover-sep" role="separator"></div>
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
-    <script type="application/json" data-dg-details>{"org":{"title":"1. Organization","html":"由小到大共 11 级：分子（molecule）→ 细胞器（organelle）→ 细胞（cell）→ 组织（tissue）→ 器官（organ）→ 器官系统（organ system）→ 个体（organism）→ 种群（population）→ 群落（community）→ 生态系统（ecosystem）→ 生物圈（biosphere）。核心概念：突现性质（emergent properties）、结构与功能对应（structure–function correlation）、还原论与系统生物学（reductionism vs systems biology）、原核与真核细胞（prokaryotic vs eukaryotic cells）。"},"info":{"title":"2. Information","html":"遗传信息储存在双螺旋 DNA（两条由 A/T/C/G 核苷酸 nucleotide 构成的链）中，经转录（transcription）变成 RNA（包括最终在核糖体 ribosome 上经翻译 translation 合成蛋白质的 mRNA，以及 tRNA、rRNA 等功能 RNA）。同一生物体内几乎所有细胞的基因组（genome）相同，但不同组织表达的蛋白质组（proteome）迥异。"},"energy":{"title":"3. Energy &amp; Matter","html":"生产者（producers，植物等光合生物）把太阳能（solar energy）转为化学能；消费者（consumers）通过摄食获取能量与原料；分解者（decomposers）把有机物分解回无机养分。能量在每个营养级做功时都以热能（heat）散失，无法回收；碳、氮、磷等化学元素则循环利用。"},"inter":{"title":"4. Interactions","html":"从分子通路到生态系统，各部件通过反馈调节（feedback regulation）相互制约。负反馈（negative feedback）用输出抑制源头、维持稳态（如血糖与体温）；正反馈（positive feedback）用输出放大源头、推动突发事件完成（如分娩宫缩、凝血）。"},"evo":{"title":"5. Evolution（核心）","html":"达尔文的「伴随修饰的传承」（descent with modification）通过自然选择（natural selection）实现：个体间可遗传变异（heritable variation）+ 过度繁殖与竞争 → 繁殖成功率不等（unequal reproductive success）。它同时解释了万物为何共用 DNA/纤毛架构（统一性 unity）又分化出亿万物种（多样性 diversity）。"},"sci":{"title":"Scientific Inquiry","html":"用归纳推理（inductive reasoning，从多条具体观察总结一般规律）提出假说（hypothesis），再用演绎推理（deductive reasoning，「如果假说对，则实验应测到…」）设计对照实验（controlled experiment）进行证伪检验。"}}</script>
+    <script type="application/json" data-dg-details>{"org":{"title":"1. Organization","html":"由小到大共 11 级：分子（molecule）→ 细胞器（organelle）→ 细胞（cell）→ 组织（tissue）→ 器官（organ）→ 器官系统（organ system）→ 个体（organism）→ 种群（population）→ 群落（community）→ 生态系统（ecosystem）→ 生物圈（biosphere）。核心概念：突现性质（emergent properties）、结构与功能对应（structure–function correlation）、还原论与系统生物学（reductionism vs systems biology）、原核与真核细胞（prokaryotic vs eukaryotic cells）。"},"info":{"title":"2. Information","html":"基因（gene）是遗传信息的基本单位。基因表达（gene expression）让细胞从 DNA 的指令获得功能性 RNA 或蛋白质。遗传信息储存在双螺旋 DNA（两条由 A/T/C/G 核苷酸 nucleotide 构成的链）中，经转录（transcription）变成 RNA（包括最终在核糖体 ribosome 上经翻译 translation 合成蛋白质的 mRNA，以及 tRNA、rRNA 等功能 RNA）。同一生物体内几乎所有细胞的基因组（genome）相同，但不同组织表达的蛋白质组（proteome）迥异。"},"energy":{"title":"3. Energy &amp; Matter","html":"生产者（producers，植物等光合生物）把太阳能（solar energy）转为化学能；消费者（consumers）通过摄食获取能量与原料；分解者（decomposers）把有机物分解回无机养分。能量在每个营养级做功时都以热能（heat）散失，无法回收；碳、氮、磷等化学元素则循环利用。"},"inter":{"title":"4. Interactions","html":"从分子通路到生态系统，各部件通过反馈调节（feedback regulation）相互制约。负反馈（negative feedback）用输出抑制源头、维持稳态（如血糖与体温）；正反馈（positive feedback）用输出放大源头、推动突发事件完成（如分娩宫缩、凝血）。"},"evo":{"title":"5. Evolution（核心）","html":"达尔文的「伴随修饰的传承」（descent with modification）通过自然选择（natural selection）实现：个体间可遗传变异（heritable variation）+ 过度繁殖与竞争 → 繁殖成功率不等（unequal reproductive success）。它同时解释了万物为何共用 DNA/纤毛架构（统一性 unity）又分化出亿万物种（多样性 diversity）。"},"sci":{"title":"Scientific Inquiry","html":"用归纳推理（inductive reasoning，从多条具体观察总结一般规律）提出假说（hypothesis），再用演绎推理（deductive reasoning，「如果假说对，则实验应测到…」）设计对照实验（controlled experiment）进行证伪检验。假说解释特定现象，科学理论（scientific theory）则是在多方面证据支持下解释一大类现象的框架。"}}</script>
     <div class="dg-head">
       <div class="dg-head-main">
         <div class="lbl" style="margin-bottom:2px">02 · 五大主题全景图</div>
@@ -6218,7 +6300,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>还原论与系统生物学互补，原核与真核的真正分界是什么？</h2>
       </div>
     </div>
-    <p class="on-p">研究一台复杂发动机，你可以把它拆成活塞和齿轮逐个测参数——这叫<strong>还原论（reductionism）</strong>，比如生物化学家把某一种酶单独纯化出来测反应速率。但光看零件清单，你猜不出整台发动机怎么协同点火，因此还需要<strong>系统生物学（systems biology）</strong>去建模零件之间的交互网络。两者不是谁取代谁，而是先拆清零件、再放回活细胞系统里看全局。</p><p class="on-p">回到所有生命的最小独立单位——细胞，请牢记 <button type="button" class="gl-anchor" data-gl-key="b3-p1-prok_euk" data-press aria-expanded="false"><span>原核（Prokaryotic）与真核（Eukaryotic）</span><i class="gl-plus" aria-hidden="true"></i></button> 的分界绝不是「有没有 DNA」或「有没有核糖体」。对应到地球生命的宏观分类，现代分类学把全部生物划分为<strong>三大域（Three Domains）</strong>：<strong>Bacteria（细菌域）</strong>与 <strong>Archaea（古菌域）</strong>都是原核生物，但因分子演化路线分道扬镳而分属两个域；<strong>Eukarya（真核域）</strong>才拥有核膜和膜细胞器，下分植物（光合自养）、真菌（吸收营养）、动物（摄食）和高度多样的原生生物（protists，多为单细胞）。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">研究一台复杂发动机，你可以把它拆成活塞和齿轮逐个测参数——这叫<strong>还原论（reductionism）</strong>，比如生物化学家把某一种酶单独纯化出来测反应速率。但光看零件清单，你猜不出整台发动机怎么协同点火，因此还需要<strong>系统生物学（systems biology）</strong>去建模零件之间的交互网络。两者不是谁取代谁，而是先拆清零件、再放回活细胞系统里看全局。</p></div><div class="on-para" data-on-para="1"><p class="on-p">回到所有生命的最小独立单位——细胞，请牢记 <button type="button" class="gl-anchor" data-gl-key="b3-p1-prok_euk" data-press aria-expanded="false"><span>原核（Prokaryotic）与真核（Eukaryotic）</span><i class="gl-plus" aria-hidden="true"></i></button> 的分界绝不是「有没有 DNA」或「有没有核糖体」。对应到地球生命的宏观分类，现代分类学把全部生物划分为<strong>三大域（Three Domains）</strong>：<strong>Bacteria（细菌域）</strong>与 <strong>Archaea（古菌域）</strong>都是原核生物（prokaryotes），但因分子演化路线分道扬镳而分属两个域；<strong>Eukarya（真核域）</strong>中的真核生物（eukaryotes）具有核膜和膜细胞器，下分植物（光合自养）、真菌（吸收营养）、动物（摄食）和高度多样的原生生物（protists，多为单细胞）。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b3-p1-prok_euk">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6228,10 +6310,10 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                       <span class="gl-scope is-exam">考纲</span>
                       <button type="button" class="gl-close" data-gl-close="b3-p1-prok_euk" data-press aria-label="收起补充">收起</button>
                     </div>
-                    <p>两者<strong>都有</strong>质膜（plasma membrane）、细胞质溶胶（cytosol）、DNA 染色体和核糖体（ribosomes）。真正分界线有两条：① 原核 DNA 不被核膜包裹、集中在拟核（nucleoid）；② 原核缺乏膜包被细胞器（membrane-enclosed organelles）。</p>
+                    <p>两者<strong>都有</strong>质膜（plasma membrane）、细胞质溶胶（cytosol）、DNA 染色体和核糖体（ribosomes）。细胞质溶胶是细胞质（cytoplasm）的液体部分，细胞质还包括其中的结构。真正分界线有两条：① 原核 DNA 不被核膜（nuclear envelope）包裹、集中在拟核（nucleoid），真核则有核膜包裹的细胞核（nucleus）；② 原核缺乏膜包被细胞器（membrane-bound / membrane-enclosed organelles，考试中两种写法完全等价）。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">在写实验报告和作业引用物种名时，务必遵守 <button type="button" class="gl-anchor" data-gl-key="b3-p2-binomial" data-press aria-expanded="false"><span>双名法（Binomial Nomenclature）</span><i class="gl-plus" aria-hidden="true"></i></button>。另外请注意 <strong>Bioinformatics（生物信息学）</strong> 与 <strong>High-throughput technology（高通量技术）</strong>：当今研究 Genomics（基因组学）和 Proteomics（蛋白质组学）动辄产生数十亿条碱基读段，必须靠计算机算法比对参考基因组、预测基因功能，这正是生物学与计算机科学交叉的起点。</p><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="2"><p class="on-p">在写实验报告和作业引用物种名时，务必遵守 <button type="button" class="gl-anchor" data-gl-key="b3-p2-binomial" data-press aria-expanded="false"><span>双名法（Binomial Nomenclature）</span><i class="gl-plus" aria-hidden="true"></i></button>。另外请注意 <strong>Bioinformatics（生物信息学）</strong> 与 <strong>High-throughput technology（高通量技术）</strong>：当今研究 Genomics（基因组学）和 Proteomics（蛋白质组学）动辄产生数十亿条碱基读段，必须靠计算机算法比对参考基因组、预测基因功能，这正是生物学与计算机科学交叉的起点。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b3-p2-binomial">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6298,7 +6380,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>达尔文的「观察 → 推论」链条，以及归纳 vs 演绎的考试辨析</h2>
       </div>
     </div>
-    <p class="on-p">1859 年达尔文在《物种起源》中并非凭空喊出「物竞天择」，而是用了一条极其严密的<strong>三观察 + 两推论</strong>逻辑链推导自然选择（Natural Selection）：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>Observation 1（个体变异）</strong>：种群内个体性状存在差异，且大量差异是<strong>可遗传的（heritable）</strong>。</div></li><li><span class="on-list-num">2</span><div><strong>Observation 2（过度繁殖）</strong>：物种能产生的后代远超环境承载力，竞争不可避免。</div></li><li><span class="on-list-num">3</span><div><strong>Observation 3（环境适应）</strong>：生物普遍带有适应其栖息环境的性状。</div></li><li><span class="on-list-num">4</span><div><strong>Inference 1（差异存活）</strong>：拥有更契合当下环境性状的个体，更可能存活并留下更多健康可育后代。</div></li><li><span class="on-list-num">5</span><div><strong>Inference 2（比例漂移）</strong>：历经多代累积，有利可遗传性状在种群中的占比逐步上升——这就是<strong>繁殖成功率不等（unequal reproductive success）</strong>驱动的演化。</div></li></ol><p class="on-p">PPT 里讲过一个非常经典的野火甲虫例子：灌木林起火把土壤熏黑后，浅色甲虫更容易被捕食鸟发现，深色个体存活并繁殖出更多深色后代。请千万别掉进「拉马克式误区」——<strong>甲虫不是为了躲避天敌而自己变黑的</strong>，深色变异早就随机存在于种群中，野火只是改变了环境筛选的方向。同理，做科学实验时要分清 <button type="button" class="gl-anchor" data-gl-key="b4-p1-inductive" data-press aria-expanded="false"><span>归纳推理与演绎推理</span><i class="gl-plus" aria-hidden="true"></i></button>，以及<strong>自变量（independent variable，研究者主动改变的因素）</strong>、<strong>因变量（dependent variable，被测量的结果）</strong>与<strong>对照组（control group，除不施加实验处理或仅给空白缓冲液/安慰剂外，其余条件与实验组完全一致）</strong>。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">1859 年达尔文在《物种起源》中并非凭空喊出「物竞天择」，而是用了一条极其严密的<strong>三观察 + 两推论</strong>逻辑链推导自然选择（Natural Selection）：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>Observation 1（个体变异）</strong>：种群内个体性状存在差异，且大量差异是<strong>可遗传的（heritable）</strong>。</div></li><li><span class="on-list-num">2</span><div><strong>Observation 2（过度繁殖）</strong>：物种能产生的后代远超环境承载力，竞争不可避免。</div></li><li><span class="on-list-num">3</span><div><strong>Observation 3（环境适应）</strong>：生物普遍带有适应其栖息环境的性状。</div></li><li><span class="on-list-num">4</span><div><strong>Inference 1（差异存活）</strong>：拥有更契合当下环境性状的个体，更可能存活并留下更多健康可育后代。</div></li><li><span class="on-list-num">5</span><div><strong>Inference 2（比例漂移）</strong>：历经多代累积，有利可遗传性状在种群中的占比逐步上升——这就是<strong>繁殖成功率不等（unequal reproductive success）</strong>驱动的演化。</div></li></ol></div><div class="on-para" data-on-para="1"><p class="on-p">PPT 里讲过一个非常经典的野火甲虫例子：灌木林起火把土壤熏黑后，浅色甲虫更容易被捕食鸟发现，深色个体存活并繁殖出更多深色后代。请千万别掉进「拉马克式误区」——<strong>甲虫不是为了躲避天敌而自己变黑的</strong>，深色变异早就随机存在于种群中，野火只是改变了环境筛选的方向。同理，做科学实验时要分清 <button type="button" class="gl-anchor" data-gl-key="b4-p1-inductive" data-press aria-expanded="false"><span>归纳推理与演绎推理</span><i class="gl-plus" aria-hidden="true"></i></button>，以及<strong>自变量（independent variable，研究者主动改变的因素）</strong>、<strong>因变量（dependent variable，被测量的结果）</strong>与<strong>对照组（control group，除不施加实验处理或仅给空白缓冲液/安慰剂外，其余条件与实验组完全一致）</strong>。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b4-p1-inductive">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6593,18 +6675,22 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Ch01 核心术语精讲、高频因果词块与 6 句考场 SAQ 造句实战</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (26)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (10)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (41)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (13)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+        </div>
       </div>
     </div>
 
     <div class="bo-pane is-on" data-bo-pane="vocab">
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
-          <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (26)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (15)</button>
+          <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (41)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (18)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (23)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -6613,195 +6699,348 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">emergent properties</span><span class="bo-vdetail-ph">[ɪˈmɜːdʒənt]</span></span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">emergent properties</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+          <span class="bo-vdetail-ph">[ɪˈmɜːdʒənt]</span>
+          <button type="button" class="bo-speak-btn" data-bo-speak="emergent properties" aria-label="朗读 emergent properties"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-0~gl-b0-p1-emergent" data-bo-jump="#card-0~gl-b0-p1-emergent" data-press>↑ 正文：01 为什么从五大主题切入</a>
+        </span>
         <span class="bo-vdetail-zh">突现性质（整体大于部分之和）</span>
       </div>
+
       <p class="bo-vdetail-def">系统各部分按特定空间方式组织并互动后，在更高层级出现的新特性（单个部件不具备）。</p>
       <div class="bo-vdetail-warn"><strong>易错提醒：</strong>考例：完整叶绿体能光合作用，打散分子不能。</div></div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-core="1">
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">emergent properties</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[ɪˈmɜːdʒənt]</span>
         <span class="bo-vzh">突现性质（整体大于部分之和）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">reductionism</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">还原论（拆解复杂系统逐一研究）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">systems biology</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">系统生物学（研究部件交互网络）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">biosphere</span>
-          
-        </span>
-        
-        <span class="bo-vzh">生物圈</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">ecosystem</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">生态系统（群落 + 非生物环境）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">community</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">群落（同一区域全部生物）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">population</span>
-          
+          <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">种群（同物种个体群）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="1">
+
+        <span class="bo-vph">[ˌpɒpjuˈleɪʃn]</span>
+        <span class="bo-vzh">种群（同区域同物种个体群）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">prokaryotic cell</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">原核细胞（无核膜与膜细胞器）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">eukaryotic cell</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">真核细胞（有核膜与膜细胞器）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">nucleoid</span>
-          
-        </span>
-        
-        <span class="bo-vzh">拟核（原核 DNA 集中区）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">genome</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[ˈdʒiːnəʊm]</span>
         <span class="bo-vzh">基因组（全套 DNA 遗传指令）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">proteome</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+        <span class="bo-vph">[ˈprəʊtiəʊm]</span>
         <span class="bo-vzh">蛋白质组（某细胞表达的全部蛋白）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">gene expression</span>
-          
-        </span>
-        
-        <span class="bo-vzh">基因表达（DNA → RNA → 蛋白）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">bioinformatics</span>
-          
-        </span>
-        
-        <span class="bo-vzh">生物信息学</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">negative feedback</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">负反馈（削弱刺激维持稳态）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">positive feedback</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">正反馈（放大刺激直至外部终止）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">homeostasis</span>
-          
+          <span class="bo-vcore">精讲</span>
         </span>
-        
+
+        <span class="bo-vph">[ˌhəʊmiəˈsteɪsɪs]</span>
         <span class="bo-vzh">稳态（内环境动态稳定）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">natural selection</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">自然选择</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">descent with modification</span>
-          
-        </span>
-        
-        <span class="bo-vzh">伴随修饰的传承（演化本质）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">heritable variation</span>
-          
-        </span>
-        
-        <span class="bo-vzh">可遗传变异</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="20" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">taxonomy</span>
-          
-        </span>
-        <span class="bo-vph">[tækˈsɒnəmi]</span>
-        <span class="bo-vzh">分类学</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="21" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">binomial nomenclature</span>
-          
-        </span>
-        <span class="bo-vph">[nəˈmeŋklətʃə]</span>
-        <span class="bo-vzh">双名法（属名 + 种加词）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="22" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">inductive reasoning</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">归纳推理（具体观察 → 一般规律）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="23" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">deductive reasoning</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">演绎推理（一般前提 → 具体预测）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="24" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">hypothesis</span>
-          
+          <span class="bo-vcore">精讲</span>
         </span>
-        
+
+        <span class="bo-vph">[haɪˈpɒθəsɪs]</span>
         <span class="bo-vzh">假说（可检验、可证伪的窄解释）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="25" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">scientific theory</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">科学理论（海量证据支撑的框架）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">nucleus</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˈnjuːkliəs]</span>
+        <span class="bo-vzh">细胞核（真核细胞储藏 DNA 的双层膜结构）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">nuclear envelope</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= nuclear membrane</span>
+
+        <span class="bo-vzh">核膜（包裹细胞核的双层生物膜）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="20" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">membrane-bound organelles</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= membrane-enclosed organelles</span>
+
+        <span class="bo-vzh">膜包被细胞器（有膜细胞器）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="21" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">organelle</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˌɔːɡəˈnel]</span>
+        <span class="bo-vzh">细胞器（细胞内执行特定功能的亚细胞结构）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="22" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">plasma membrane</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= cell membrane</span>
+
+        <span class="bo-vzh">质膜（细胞膜）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="23" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">cytosol</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˈsaɪtəsɒl]</span>
+        <span class="bo-vzh">细胞质溶胶（半流体胞液）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="24" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">ribosome</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˈraɪbəsəʊm]</span>
+        <span class="bo-vzh">核糖体（合成蛋白质的无膜结构）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="25" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">nucleoid</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˈnjuːkliɔɪd]</span>
+        <span class="bo-vzh">拟核（原核 DNA 集中区）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="26" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">biosphere</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˈbaɪəsfɪə]</span>
+        <span class="bo-vzh">生物圈（地球所有生命与生境总和）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="27" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">gene expression</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">基因表达</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="28" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">bioinformatics</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">生物信息学</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="29" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">descent with modification</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">伴随修饰的传承（演化本质）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="30" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">heritable variation</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">可遗传变异</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="31" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">unequal reproductive success</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">繁殖成功率不等</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="32" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">taxonomy</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[tækˈsɒnəmi]</span>
+        <span class="bo-vzh">分类学（生物命名与分级归类）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="33" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">binomial nomenclature</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[nəˈmeŋklətʃə]</span>
+        <span class="bo-vzh">双名法（属名 + 种加词）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="34" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">control group</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">对照组（对照实验基准）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="35" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">independent variable</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">自变量</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="36" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">dependent variable</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">因变量</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="37" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">cytoplasm</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">细胞质</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="38" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">prokaryote</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">原核生物</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="39" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">eukaryote</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">真核生物</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="40" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">gene</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">基因</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"emergent properties","ph":"[ɪˈmɜːdʒənt]","zh":"突现性质（整体大于部分之和）","def":"系统各部分按特定空间方式组织并互动后，在更高层级出现的新特性（单个部件不具备）。","warn":"考例：完整叶绿体能光合作用，打散分子不能。","core":true},{"en":"reductionism","ph":"","zh":"还原论（拆解复杂系统逐一研究）","def":"把复杂生物系统拆解成更简单的组分（如单独纯化某种酶）逐一研究其特性的方法，常与系统生物学互补。","warn":"","core":true},{"en":"systems biology","ph":"","zh":"系统生物学（研究部件交互网络）","def":"构建并分析整个生物系统各组分间相互作用网络的方法，用于补足还原论（reductionism）看不清整体协作的短板。","warn":"","core":true},{"en":"biosphere","ph":"","zh":"生物圈","def":"","warn":"","core":false},{"en":"ecosystem","ph":"","zh":"生态系统（群落 + 非生物环境）","def":"Ecosystem = 群落（Community，全部生物）+ 非生物物理环境（水、土壤、光照、气候等）。","warn":"只含生物的是 Community，加上非生物环境才叫 Ecosystem！","core":true},{"en":"community","ph":"","zh":"群落（同一区域全部生物）","def":"特定生态区域内栖息的全部不同物种生物种群的总和（仅包含生物，不含非生物物理环境）。","warn":"","core":true},{"en":"population","ph":"","zh":"种群（同物种个体群）","def":"","warn":"","core":false},{"en":"prokaryotic cell","ph":"","zh":"原核细胞（无核膜与膜细胞器）","def":"原核细胞（细菌域 Bacteria 与古菌域 Archaea）DNA 位于无膜拟核（nucleoid），缺乏膜包被细胞器。","warn":"原核与真核共有质膜、细胞质溶胶、DNA 与核糖体，别被「原核无核糖体」干扰项骗到！","core":true},{"en":"eukaryotic cell","ph":"","zh":"真核细胞（有核膜与膜细胞器）","def":"真核细胞（真核域 Eukarya）拥有核膜包裹的细胞核（nucleus）与内质网、线粒体等多种膜包被细胞器。","warn":"","core":true},{"en":"nucleoid","ph":"","zh":"拟核（原核 DNA 集中区）","def":"","warn":"","core":false},{"en":"genome","ph":"[ˈdʒiːnəʊm]","zh":"基因组（全套 DNA 遗传指令）","def":"一个生物体全套遗传指令（全部 DNA 序列）；同一生物体的肝细胞与神经细胞几乎拥有完全相同的基因组。","warn":"","core":true},{"en":"proteome","ph":"","zh":"蛋白质组（某细胞表达的全部蛋白）","def":"某一特定细胞、组织或器官实际表达的全部蛋白质集合；不同细胞因表达不同基因子集而拥有迥异的蛋白质组。","warn":"","core":true},{"en":"gene expression","ph":"","zh":"基因表达（DNA → RNA → 蛋白）","def":"","warn":"","core":false},{"en":"bioinformatics","ph":"","zh":"生物信息学","def":"","warn":"","core":false},{"en":"negative feedback","ph":"","zh":"负反馈（削弱刺激维持稳态）","def":"过程的产物或响应反过来抑制初始刺激，使内环境稳定在设定点附近（如血糖、体温调节），是生命稳态的主流机制。","warn":"","core":true},{"en":"positive feedback","ph":"","zh":"正反馈（放大刺激直至外部终止）","def":"终产物加速自身产生、不断放大初始刺激（如血管破损凝血、分娩宫缩），需要外部事件介入才能终止。","warn":"","core":true},{"en":"homeostasis","ph":"","zh":"稳态（内环境动态稳定）","def":"","warn":"","core":false},{"en":"natural selection","ph":"","zh":"自然选择","def":"基于种群内已存在的可遗传变异与繁殖成功率不等（unequal reproductive success）推动演化的核心机制。","warn":"环境只是筛选已有变异，个体不会为了适应环境而主动定向变异！","core":true},{"en":"descent with modification","ph":"","zh":"伴随修饰的传承（演化本质）","def":"","warn":"","core":false},{"en":"heritable variation","ph":"","zh":"可遗传变异","def":"","warn":"","core":false},{"en":"taxonomy","ph":"[tækˈsɒnəmi]","zh":"分类学","def":"","warn":"","core":false},{"en":"binomial nomenclature","ph":"[nəˈmeŋklətʃə]","zh":"双名法（属名 + 种加词）","def":"","warn":"","core":false},{"en":"inductive reasoning","ph":"","zh":"归纳推理（具体观察 → 一般规律）","def":"从大量具体样本观察往上提炼一般规律（例：观察到的动物均需有机营养 → 推论所有动物都需要有机营养）。","warn":"","core":true},{"en":"deductive reasoning","ph":"","zh":"演绎推理（一般前提 → 具体预测）","def":"从一般前提出发往下导出可检验的具体预测（常写作 If...then...；即便前提本身为假，逻辑形式仍属演绎）。","warn":"","core":true},{"en":"hypothesis","ph":"","zh":"假说（可检验、可证伪的窄解释）","def":"","warn":"","core":false},{"en":"scientific theory","ph":"","zh":"科学理论（海量证据支撑的框架）","def":"经大量独立实验与观察证据支持、具有广泛解释力的核心概念框架（如 cell theory, theory of evolution），远比 hypothesis 更宽广稳固。","warn":"","core":true}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"emergent properties","enRaw":"emergent properties","aka":[],"ph":"[ɪˈmɜːdʒənt]","zh":"突现性质（整体大于部分之和）","def":"系统各部分按特定空间方式组织并互动后，在更高层级出现的新特性（单个部件不具备）。","warn":"考例：完整叶绿体能光合作用，打散分子不能。","tier":"core","core":true,"slug":"emergent-properties","anchorHash":"#card-0~gl-b0-p1-emergent","anchorLabel":"01 为什么从五大主题切入"},{"en":"reductionism","enRaw":"reductionism","aka":[],"ph":"","zh":"还原论（拆解复杂系统逐一研究）","def":"把复杂生物系统拆解成更简单的组分（如单独纯化某种酶）逐一研究其特性的方法，常与系统生物学互补。","warn":"","tier":"core","core":true,"slug":"reductionism","anchorHash":"#card-3~p-0","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"systems biology","enRaw":"systems biology","aka":[],"ph":"","zh":"系统生物学（研究部件交互网络）","def":"构建并分析整个生物系统各组分间相互作用网络的方法，用于补足还原论（reductionism）看不清整体协作的短板。","warn":"","tier":"core","core":true,"slug":"systems-biology","anchorHash":"#card-3~p-0","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"ecosystem","enRaw":"ecosystem","aka":[],"ph":"","zh":"生态系统（群落 + 非生物环境）","def":"Ecosystem = 群落（Community，全部生物）+ 非生物物理环境（水、土壤、光照、气候等）。","warn":"只含生物的是 Community，加上非生物环境才叫 Ecosystem！","tier":"core","core":true,"slug":"ecosystem","anchorHash":"#card-1~node-org","anchorLabel":"02 五大主题全景图"},{"en":"community","enRaw":"community","aka":[],"ph":"","zh":"群落（同一区域全部生物）","def":"特定生态区域内栖息的全部不同物种生物种群的总和（仅包含生物，不含非生物物理环境）。","warn":"","tier":"core","core":true,"slug":"community","anchorHash":"#card-1~node-org","anchorLabel":"02 五大主题全景图"},{"en":"population","enRaw":"population","aka":[],"ph":"[ˌpɒpjuˈleɪʃn]","zh":"种群（同区域同物种个体群）","def":"同一时期生活在同一区域的同一物种的全部个体。自然选择作用于个体间可遗传的性状差异，群体中这些性状的比例可随世代改变。","warn":"考试高频陷阱：单个个体不会演化（individuals do not evolve），真正演化的是种群（population）！","tier":"core","core":true,"slug":"population","anchorHash":"#card-1~node-org","anchorLabel":"02 五大主题全景图"},{"en":"prokaryotic cell","enRaw":"prokaryotic cell","aka":[],"ph":"","zh":"原核细胞（无核膜与膜细胞器）","def":"原核细胞（细菌域 Bacteria 与古菌域 Archaea）DNA 位于无膜拟核（nucleoid），缺乏核膜与膜包被细胞器。","warn":"原核与真核共有质膜、细胞质溶胶、DNA 与核糖体，别被「原核无核糖体」干扰项骗到！","tier":"core","core":true,"slug":"prokaryotic-cell","anchorHash":"#card-3~gl-b3-p1-prok_euk","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"eukaryotic cell","enRaw":"eukaryotic cell","aka":[],"ph":"","zh":"真核细胞（有核膜与膜细胞器）","def":"真核细胞（真核域 Eukarya）拥有双层核膜包裹的细胞核（nucleus）与内质网、线粒体等多种膜包被细胞器。","warn":"","tier":"core","core":true,"slug":"eukaryotic-cell","anchorHash":"#card-3~gl-b3-p1-prok_euk","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"genome","enRaw":"genome","aka":[],"ph":"[ˈdʒiːnəʊm]","zh":"基因组（全套 DNA 遗传指令）","def":"一个生物体全套遗传指令（全部 DNA 序列）；同一生物体的肝细胞与神经细胞几乎拥有完全相同的基因组。","warn":"","tier":"core","core":true,"slug":"genome","anchorHash":"#card-1~node-info","anchorLabel":"02 五大主题全景图"},{"en":"proteome","enRaw":"proteome","aka":[],"ph":"[ˈprəʊtiəʊm]","zh":"蛋白质组（某细胞表达的全部蛋白）","def":"某一特定细胞、组织或器官实际表达的全部蛋白质集合；不同细胞因表达不同基因子集而拥有迥异的蛋白质组。","warn":"","tier":"core","core":true,"slug":"proteome","anchorHash":"#card-1~node-info","anchorLabel":"02 五大主题全景图"},{"en":"negative feedback","enRaw":"negative feedback","aka":[],"ph":"","zh":"负反馈（削弱刺激维持稳态）","def":"过程的产物或响应反过来抑制初始刺激，使内环境稳定在设定点附近（如血糖、体温调节），是生命稳态的主流机制。","warn":"","tier":"core","core":true,"slug":"negative-feedback","anchorHash":"#card-1~node-inter","anchorLabel":"02 五大主题全景图"},{"en":"positive feedback","enRaw":"positive feedback","aka":[],"ph":"","zh":"正反馈（放大刺激直至外部终止）","def":"终产物加速自身产生、不断放大初始刺激（如血管破损凝血、分娩宫缩），需要外部事件介入才能终止。","warn":"","tier":"core","core":true,"slug":"positive-feedback","anchorHash":"#card-1~node-inter","anchorLabel":"02 五大主题全景图"},{"en":"homeostasis","enRaw":"homeostasis","aka":[],"ph":"[ˌhəʊmiəˈsteɪsɪs]","zh":"稳态（内环境动态稳定）","def":"生物体通过调节机制（以负反馈为主）将体温、血糖、pH 等内部环境维持在适宜相对稳定范围内的状态。","warn":"","tier":"core","core":true,"slug":"homeostasis","anchorHash":"#card-1~node-inter","anchorLabel":"02 五大主题全景图"},{"en":"natural selection","enRaw":"natural selection","aka":[],"ph":"","zh":"自然选择","def":"基于种群内已存在的可遗传变异与繁殖成功率不等（unequal reproductive success）推动演化的核心机制。","warn":"环境只是筛选已有变异，个体不会为了适应环境而主动定向变异！","tier":"core","core":true,"slug":"natural-selection","anchorHash":"#card-4~p-0","anchorLabel":"04 演化推理链与科学方法避坑"},{"en":"inductive reasoning","enRaw":"inductive reasoning","aka":[],"ph":"","zh":"归纳推理（具体观察 → 一般规律）","def":"从大量具体样本观察往上提炼一般规律（例：观察到的动物均需有机营养 → 推论所有动物都需要有机营养）。","warn":"","tier":"core","core":true,"slug":"inductive-reasoning","anchorHash":"#card-4~gl-b4-p1-inductive","anchorLabel":"04 演化推理链与科学方法避坑"},{"en":"deductive reasoning","enRaw":"deductive reasoning","aka":[],"ph":"","zh":"演绎推理（一般前提 → 具体预测）","def":"从一般前提出发往下导出可检验的具体预测（常写作 If...then...；即便前提本身为假，逻辑形式仍属演绎）。","warn":"","tier":"core","core":true,"slug":"deductive-reasoning","anchorHash":"#card-4~gl-b4-p1-inductive","anchorLabel":"04 演化推理链与科学方法避坑"},{"en":"hypothesis","enRaw":"hypothesis","aka":[],"ph":"[haɪˈpɒθəsɪs]","zh":"假说（可检验、可证伪的窄解释）","def":"针对具体自然现象提出的、可通过实验或进一步观察检验与证伪（testable & falsifiable）的初步解释。","warn":"科学假说只能被证据支持或证伪，无法被「绝对证明」；范围远比 scientific theory 窄。","tier":"core","core":true,"slug":"hypothesis","anchorHash":"#card-1~node-sci","anchorLabel":"02 五大主题全景图"},{"en":"scientific theory","enRaw":"scientific theory","aka":[],"ph":"","zh":"科学理论（海量证据支撑的框架）","def":"经大量独立实验与观察证据支持、具有广泛解释力的核心概念框架（如 cell theory, theory of evolution），远比 hypothesis 更宽广稳固。","warn":"","tier":"core","core":true,"slug":"scientific-theory","anchorHash":"#card-1~node-sci","anchorLabel":"02 五大主题全景图"},{"en":"nucleus","enRaw":"nucleus","aka":[],"ph":"[ˈnjuːkliəs]","zh":"细胞核（真核细胞储藏 DNA 的双层膜结构）","def":"真核细胞内被双层核膜包裹、存放绝大多数遗传物质 DNA 的核心细胞器（复数形式为 nuclei）。","warn":"","tier":"bridge","core":false,"slug":"nucleus","anchorHash":"#card-3~gl-b3-p1-prok_euk","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"nuclear envelope","enRaw":"nuclear envelope","aka":["nuclear membrane"],"ph":"","zh":"核膜（包裹细胞核的双层生物膜）","def":"包裹真核细胞核的双层磷脂膜，将细胞核内的 DNA 与细胞质隔开；原核细胞没有核膜。","warn":"","tier":"bridge","core":false,"slug":"nuclear-envelope","anchorHash":"#card-3~gl-b3-p1-prok_euk","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"membrane-bound organelles","enRaw":"membrane-bound organelles","aka":["membrane-enclosed organelles"],"ph":"","zh":"膜包被细胞器（有膜细胞器）","def":"外包单层或双层生物膜的细胞器（如内质网、高尔基体、线粒体、叶绿体、溶酶体），仅真核细胞拥有。","warn":"考题中 membrane-bound 与 membrane-enclosed 完全等价；核糖体（ribosome）无膜，不属于膜细胞器。","tier":"bridge","core":false,"slug":"membrane-bound-organelles","anchorHash":"#card-3~gl-b3-p1-prok_euk","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"organelle","enRaw":"organelle","aka":[],"ph":"[ˌɔːɡəˈnel]","zh":"细胞器（细胞内执行特定功能的亚细胞结构）","def":"细胞内部承担特定生理功能的专门化结构组件（如线粒体、叶绿体、细胞核），位于组织层次的「分子 → 细胞器 → 细胞」。","warn":"","tier":"bridge","core":false,"slug":"organelle","anchorHash":"#card-1~node-org","anchorLabel":"02 五大主题全景图"},{"en":"plasma membrane","enRaw":"plasma membrane","aka":["cell membrane"],"ph":"","zh":"质膜（细胞膜）","def":"包裹所有活细胞（原核与真核共有）的选择透过性磷脂双分子层边界，负责控制物质进出细胞。","warn":"","tier":"bridge","core":false,"slug":"plasma-membrane","anchorHash":"#card-3~gl-b3-p1-prok_euk","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"cytosol","enRaw":"cytosol","aka":[],"ph":"[ˈsaɪtəsɒl]","zh":"细胞质溶胶（半流体胞液）","def":"细胞内的水相部分，含有溶解的离子、蛋白质和小分子。许多代谢反应在这里发生。","warn":"","tier":"bridge","core":false,"slug":"cytosol","anchorHash":"#card-3~gl-b3-p1-prok_euk","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"ribosome","enRaw":"ribosome","aka":[],"ph":"[ˈraɪbəsəʊm]","zh":"核糖体（合成蛋白质的无膜结构）","def":"由 rRNA 与蛋白质构成的无膜复合体，负责按 mRNA 指令合成蛋白质；原核与真核细胞均具备核糖体。","warn":"","tier":"bridge","core":false,"slug":"ribosome","anchorHash":"#card-3~gl-b3-p1-prok_euk","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"nucleoid","enRaw":"nucleoid","aka":[],"ph":"[ˈnjuːkliɔɪd]","zh":"拟核（原核 DNA 集中区）","def":"原核细胞中存放环状染色体的不规则区域，周围没有核膜包裹。","warn":"","tier":"bridge","core":false,"slug":"nucleoid","anchorHash":"#card-3~gl-b3-p1-prok_euk","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"biosphere","enRaw":"biosphere","aka":[],"ph":"[ˈbaɪəsfɪə]","zh":"生物圈（地球所有生命与生境总和）","def":"地球上所有支持生命存在的陆地、水体与大气层的总和，是生命组织 11 层阶梯中的最高层级。","warn":"","tier":"bridge","core":false,"slug":"biosphere","anchorHash":"#card-1~node-org","anchorLabel":"02 五大主题全景图"},{"en":"gene expression","enRaw":"gene expression","aka":[],"ph":"","zh":"基因表达","def":"细胞利用基因中的信息合成有功能产物的过程。产物可以是 RNA，也可以是由 mRNA 指导合成的蛋白质。","warn":"","tier":"bridge","core":false,"slug":"gene-expression","anchorHash":"#card-1~node-info","anchorLabel":"02 五大主题全景图"},{"en":"bioinformatics","enRaw":"bioinformatics","aka":[],"ph":"","zh":"生物信息学","def":"运用计算机算法、统计工具与数据库存储、比对和分析基因组（genomics）与蛋白质组（proteomics）海量数据的交叉学科。","warn":"","tier":"bridge","core":false,"slug":"bioinformatics","anchorHash":"#card-3~p-2","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"descent with modification","enRaw":"descent with modification","aka":[],"ph":"","zh":"伴随修饰的传承（演化本质）","def":"达尔文对演化的精准表述：现存物种共享共同祖先（unity），并在代际传承中逐步累积修饰分化出多样性（diversity）。","warn":"","tier":"bridge","core":false,"slug":"descent-with-modification","anchorHash":"#card-1~node-evo","anchorLabel":"02 五大主题全景图"},{"en":"heritable variation","enRaw":"heritable variation","aka":[],"ph":"","zh":"可遗传变异","def":"种群中个体间存在且可通过基因传递给后代的性状差异，是自然选择得以发挥作用的前提原料。","warn":"","tier":"bridge","core":false,"slug":"heritable-variation","anchorHash":"#card-1~node-evo","anchorLabel":"02 五大主题全景图"},{"en":"unequal reproductive success","enRaw":"unequal reproductive success","aka":[],"ph":"","zh":"繁殖成功率不等","def":"在有限资源与环境竞争下，携带更适应当下环境性状的个体留下更多可育后代的现象，是自然选择的直接驱动力。","warn":"","tier":"bridge","core":false,"slug":"unequal-reproductive-success","anchorHash":"#card-4~p-0","anchorLabel":"04 演化推理链与科学方法避坑"},{"en":"taxonomy","enRaw":"taxonomy","aka":[],"ph":"[tækˈsɒnəmi]","zh":"分类学（生物命名与分级归类）","def":"依据亲缘与特征对生物进行命名、描述并归入「域 → 界 → 门 → 纲 → 目 → 科 → 属 → 种」层级体系的学科。","warn":"","tier":"bridge","core":false,"slug":"taxonomy","anchorHash":"#card-3~p-1","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"binomial nomenclature","enRaw":"binomial nomenclature","aka":[],"ph":"[nəˈmeŋklətʃə]","zh":"双名法（属名 + 种加词）","def":"用拉丁文「属名（首字母大写）+ 种加词（全小写）」斜体标示物种的国际规范，如 Homo sapiens。","warn":"","tier":"bridge","core":false,"slug":"binomial-nomenclature","anchorHash":"#card-3~gl-b3-p2-binomial","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"control group","enRaw":"control group","aka":[],"ph":"","zh":"对照组（对照实验基准）","def":"在实验中提供比较基准的一组。除研究的处理因素外，其他条件尽量与实验组一致，便于判断处理是否改变了测量结果。","warn":"","tier":"bridge","core":false,"slug":"control-group","anchorHash":"#card-4~p-1","anchorLabel":"04 演化推理链与科学方法避坑"},{"en":"independent variable","enRaw":"independent variable","aka":[],"ph":"","zh":"自变量","def":"研究者在实验中主动改变的因素。例如比较不同光照下幼苗的生长时，光照时长可以是自变量。","warn":"","tier":"bridge","core":false,"slug":"independent-variable","anchorHash":"#card-4~p-1","anchorLabel":"04 演化推理链与科学方法避坑"},{"en":"dependent variable","enRaw":"dependent variable","aka":[],"ph":"","zh":"因变量","def":"研究者测量、用来判断处理效果的结果。例如在光照实验中记录的幼苗高度增量。","warn":"","tier":"bridge","core":false,"slug":"dependent-variable","anchorHash":"#card-4~p-1","anchorLabel":"04 演化推理链与科学方法避坑"},{"en":"cytoplasm","enRaw":"cytoplasm","aka":[],"ph":"","zh":"细胞质","def":"真核细胞中质膜以内、细胞核以外的部分，包括细胞质溶胶、细胞器和细胞骨架。","warn":"","tier":"bridge","core":false,"slug":"cytoplasm","anchorHash":"#card-3~gl-b3-p1-prok_euk","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"prokaryote","enRaw":"prokaryote","aka":[],"ph":"","zh":"原核生物","def":"由原核细胞构成的生物，细菌和古菌都属于这一类。","warn":"","tier":"bridge","core":false,"slug":"prokaryote","anchorHash":"#card-3~p-1","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"eukaryote","enRaw":"eukaryote","aka":[],"ph":"","zh":"真核生物","def":"由真核细胞构成的生物，可以是单细胞生物，也可以是多细胞生物。","warn":"","tier":"bridge","core":false,"slug":"eukaryote","anchorHash":"#card-3~p-1","anchorLabel":"03 组织层次、细胞二分法与三域系统"},{"en":"gene","enRaw":"gene","aka":[],"ph":"","zh":"基因","def":"在细胞生物中，基因是能产生功能性 RNA 或蛋白质的 DNA 序列。不同细胞可以表达不同的基因（genes）。","warn":"","tier":"bridge","core":false,"slug":"gene","anchorHash":"#card-1~node-info","anchorLabel":"02 五大主题全景图"}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -6862,6 +7101,21 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <span class="bo-czh">由大量证据支撑</span>
         <span class="bo-cex">A scientific theory is supported by a large body of independent evidence.</span>
         <span class="bo-cex-zh">科学理论由大量彼此独立的实证证据所支撑。</span>
+      </button><button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">cycle chemicals through an ecosystem</span>
+        <span class="bo-czh">使化学物质在生态系统中循环</span>
+        <span class="bo-cex">Decomposers help cycle chemicals through an ecosystem.</span>
+        <span class="bo-cex-zh">分解者帮助化学物质在生态系统中循环。</span>
+      </button><button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">express different subsets of genes</span>
+        <span class="bo-czh">表达不同的基因子集</span>
+        <span class="bo-cex">Cells with the same genome can express different subsets of genes.</span>
+        <span class="bo-cex-zh">具有相同基因组的细胞可以表达不同的基因子集。</span>
+      </button><button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">have broad explanatory power</span>
+        <span class="bo-czh">具有广泛的解释力</span>
+        <span class="bo-cex">A theory has broad explanatory power when it accounts for many independent observations.</span>
+        <span class="bo-cex-zh">一种理论能解释许多独立的观察结果，就具有广泛的解释力。</span>
       </button></div>
     </div>
 
@@ -7295,8 +7549,8 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
       <span>A4 双栏速记单</span>
     </div>
     <div class="a4-cols">
-      <div class="a4-col a4-col-l"><div class="a4-block"><b>大学生物不考背清单，考的是「把零碎现象挂到五条主干上」</b><ul><li><b>突现性质（Emergent Properties）</b>：当简单零件按特定空间方式组装并互动后，整体冒出单个零件完全没有的新功能。经典考例：完整的叶绿体（chloroplast）能做光合作用，但把叶绿素与全部叶绿体分子打碎混进试管里却做不了——因为「空间组织」本身就是功能的前提。</li></ul></div><div class="a4-block"><b>还原论与系统生物学互补，原核与真核的真正分界是什么？</b><ul><li><b>原核 vs 真核的唯一硬分界</b>：两者<strong>都有</strong>质膜（plasma membrane）、细胞质溶胶（cytosol）、DNA 染色体和核糖体（ribosomes）。真正分界线有两条：① 原核 DNA 不被核膜包裹、集中在拟核（nucleoid）；② 原核缺乏膜包被细胞器（membrane-enclosed organelles）。</li><li><b>双名法书写规则（Binomial Nomenclature）</b>：每个物种由「属名（genus）+ 种加词（species epithet）」组成，例如 Homo sapiens。规范要求：印刷体整段斜体，<strong>属名首字母大写、种加词全部小写</strong>（手写答卷时无法斜体，须在属名和种加词下方分别画下划线；写成 Homo Sapiens 会直接扣分）。</li></ul></div><div class="a4-block"><b>达尔文的「观察 → 推论」链条，以及归纳 vs 演绎的考试辨析</b><ul><li><b>归纳（Inductive）vs 演绎（Deductive）</b>：<strong>Inductive reasoning（归纳）</strong>：从多个具体样本往上提炼一般规律（例：观察到的所有动物都需要有机营养 → 推论所有动物都需要有机营养）。<strong>Deductive reasoning（演绎）</strong>：从一般前提往下推具体预测（例：如果所有会飞的动物都是鸟，那么蝙蝠是鸟——注意哪怕前提本身是假的，从一般推具体的逻辑形式仍属演绎；实验里常写作 If...then...）。</li></ul></div><div class="a4-block"><b>批改找错对照 · Ch01 高频概念误区红笔批改</b><ul><li><b>错：</b>在生态系统中，太阳能和碳元素都会在生产者、消费者与分解者之间不断循环利用。 → <b>改：</b>在生态系统中，能量只能单向流动并以热能散失（energy flows），而碳等化学元素可被分解者释放并循环利用（matter cycles）。（记住英文金句：Energy flows through an ecosystem, whereas chemicals cycle within it.）</li><li><b>错：</b>野火把土壤熏黑后，浅色甲虫为了躲避鸟类捕食而主动把外壳变异成深色，并将该性状传给后代。 → <b>改：</b>野火把土壤熏黑后，种群中原本就携带深色可遗传变异的甲虫更不易被鸟类捕食，因而繁殖更多后代，使深色比例逐代升高。（考试遇到「in order to adapt（为了适应而变异）」或「individual evolves（单个个体演化）」一律直接排除——演化的最小单位是种群（population）！）</li><li><b>错：</b>因为演化论被称为 theory of evolution 而不是 law，所以它本质上只是一种尚未找到足够证据的科学猜想（hypothesis）。 → <b>改：</b>科学理论（scientific theory）是经海量实证证据支持、能广泛解释现象的成熟框架，绝不同于待检验的局部假说（hypothesis）。（区分四层：Observation（观察）→ Hypothesis（待检验的具体假说）→ Scientific Law（描述「发生了什么规律」，如孟德尔分离定律）vs Scientific Theory（经海量独立证据支撑、解释「为什么/如何发生」的宏大框架）。）</li></ul></div></div>
-      <div class="a4-col a4-col-r"><div class="a4-block"><b>核心术语精讲</b><ul><li><b>emergent properties（突现性质（整体大于部分之和））</b>：系统各部分按特定空间方式组织并互动后，在更高层级出现的新特性（单个部件不具备）。</li><li><b>reductionism（还原论（拆解复杂系统逐一研究））</b>：把复杂生物系统拆解成更简单的组分（如单独纯化某种酶）逐一研究其特性的方法，常与系统生物学互补。</li><li><b>systems biology（系统生物学（研究部件交互网络））</b>：构建并分析整个生物系统各组分间相互作用网络的方法，用于补足还原论（reductionism）看不清整体协作的短板。</li><li><b>ecosystem（生态系统（群落 + 非生物环境））</b>：Ecosystem = 群落（Community，全部生物）+ 非生物物理环境（水、土壤、光照、气候等）。</li><li><b>community（群落（同一区域全部生物））</b>：特定生态区域内栖息的全部不同物种生物种群的总和（仅包含生物，不含非生物物理环境）。</li><li><b>prokaryotic cell（原核细胞（无核膜与膜细胞器））</b>：原核细胞（细菌域 Bacteria 与古菌域 Archaea）DNA 位于无膜拟核（nucleoid），缺乏膜包被细胞器。</li><li><b>eukaryotic cell（真核细胞（有核膜与膜细胞器））</b>：真核细胞（真核域 Eukarya）拥有核膜包裹的细胞核（nucleus）与内质网、线粒体等多种膜包被细胞器。</li><li><b>genome（基因组（全套 DNA 遗传指令））</b>：一个生物体全套遗传指令（全部 DNA 序列）；同一生物体的肝细胞与神经细胞几乎拥有完全相同的基因组。</li><li><b>proteome（蛋白质组（某细胞表达的全部蛋白））</b>：某一特定细胞、组织或器官实际表达的全部蛋白质集合；不同细胞因表达不同基因子集而拥有迥异的蛋白质组。</li><li><b>negative feedback（负反馈（削弱刺激维持稳态））</b>：过程的产物或响应反过来抑制初始刺激，使内环境稳定在设定点附近（如血糖、体温调节），是生命稳态的主流机制。</li><li><b>positive feedback（正反馈（放大刺激直至外部终止））</b>：终产物加速自身产生、不断放大初始刺激（如血管破损凝血、分娩宫缩），需要外部事件介入才能终止。</li><li><b>natural selection（自然选择）</b>：基于种群内已存在的可遗传变异与繁殖成功率不等（unequal reproductive success）推动演化的核心机制。</li><li><b>inductive reasoning（归纳推理（具体观察 → 一般规律））</b>：从大量具体样本观察往上提炼一般规律（例：观察到的动物均需有机营养 → 推论所有动物都需要有机营养）。</li><li><b>deductive reasoning（演绎推理（一般前提 → 具体预测））</b>：从一般前提出发往下导出可检验的具体预测（常写作 If...then...；即便前提本身为假，逻辑形式仍属演绎）。</li><li><b>scientific theory（科学理论（海量证据支撑的框架））</b>：经大量独立实验与观察证据支持、具有广泛解释力的核心概念框架（如 cell theory, theory of evolution），远比 hypothesis 更宽广稳固。</li></ul></div><div class="a4-block"><b>高频英文学术词块</b><ul><li><b>result from the arrangement and interaction of parts</b>：源于部件的排列与相互作用</li><li><b>enclosed by a nuclear envelope</b>：由核膜包裹</li><li><b>flow unidirectionally through an ecosystem</b>：单向流经生态系统</li><li><b>cycle within an ecosystem</b>：在生态系统内循环利用</li><li><b>reduce the initial stimulus</b>：削弱初始刺激（负反馈核心动词）</li><li><b>amplify the initial response</b>：放大初始响应（正反馈核心动词）</li><li><b>select for existing heritable traits</b>：筛选已存在的可遗传性状</li><li><b>lead to unequal reproductive success</b>：导致繁殖成功率不等</li><li><b>differ from the control group only in</b>：与对照组仅在…变量上不同</li><li><b>supported by a large body of evidence</b>：由大量证据支撑</li></ul></div><div class="a4-block"><b>合上这页前，把这三条骨架刻进脑子</b><ul><li>五大主题不是并列目录：Organization 讲层次与突现性质，Information 讲 DNA→RNA→Protein，Energy flows / Matter cycles，Interactions 靠负反馈稳态，Evolution 是解释统一性与多样性的总引擎。</li><li>原核与真核共有质膜、胞液、DNA、核糖体，分界只在核膜与膜细胞器；Bacteria 与 Archaea 同为原核但分属两个 Domain。</li><li>归纳（具体→一般）用来提假说，演绎（一般→具体预测）用来设实验；科学理论是海量证据支撑的宽广框架，自然选择筛选的是种群中已有的可遗传变异。</li></ul></div></div>
+      <div class="a4-col a4-col-l"><div class="a4-block"><b>大学生物不考背清单，考的是「把零碎现象挂到五条主干上」</b><ul><li><b>突现性质（Emergent Properties）</b>：当简单零件按特定空间方式组装并互动后，整体冒出单个零件完全没有的新功能。经典考例：完整的叶绿体（chloroplast）能做光合作用，但把叶绿素与全部叶绿体分子打碎混进试管里却做不了——因为「空间组织」本身就是功能的前提。</li></ul></div><div class="a4-block"><b>还原论与系统生物学互补，原核与真核的真正分界是什么？</b><ul><li><b>原核 vs 真核的唯一硬分界</b>：两者<strong>都有</strong>质膜（plasma membrane）、细胞质溶胶（cytosol）、DNA 染色体和核糖体（ribosomes）。细胞质溶胶是细胞质（cytoplasm）的液体部分，细胞质还包括其中的结构。真正分界线有两条：① 原核 DNA 不被核膜（nuclear envelope）包裹、集中在拟核（nucleoid），真核则有核膜包裹的细胞核（nucleus）；② 原核缺乏膜包被细胞器（membrane-bound / membrane-enclosed organelles，考试中两种写法完全等价）。</li><li><b>双名法书写规则（Binomial Nomenclature）</b>：每个物种由「属名（genus）+ 种加词（species epithet）」组成，例如 Homo sapiens。规范要求：印刷体整段斜体，<strong>属名首字母大写、种加词全部小写</strong>（手写答卷时无法斜体，须在属名和种加词下方分别画下划线；写成 Homo Sapiens 会直接扣分）。</li></ul></div><div class="a4-block"><b>达尔文的「观察 → 推论」链条，以及归纳 vs 演绎的考试辨析</b><ul><li><b>归纳（Inductive）vs 演绎（Deductive）</b>：<strong>Inductive reasoning（归纳）</strong>：从多个具体样本往上提炼一般规律（例：观察到的所有动物都需要有机营养 → 推论所有动物都需要有机营养）。<strong>Deductive reasoning（演绎）</strong>：从一般前提往下推具体预测（例：如果所有会飞的动物都是鸟，那么蝙蝠是鸟——注意哪怕前提本身是假的，从一般推具体的逻辑形式仍属演绎；实验里常写作 If...then...）。</li></ul></div><div class="a4-block"><b>批改找错对照 · Ch01 高频概念误区红笔批改</b><ul><li><b>错：</b>在生态系统中，太阳能和碳元素都会在生产者、消费者与分解者之间不断循环利用。 → <b>改：</b>在生态系统中，能量只能单向流动并以热能散失（energy flows），而碳等化学元素可被分解者释放并循环利用（matter cycles）。（记住英文金句：Energy flows through an ecosystem, whereas chemicals cycle within it.）</li><li><b>错：</b>野火把土壤熏黑后，浅色甲虫为了躲避鸟类捕食而主动把外壳变异成深色，并将该性状传给后代。 → <b>改：</b>野火把土壤熏黑后，种群中原本就携带深色可遗传变异的甲虫更不易被鸟类捕食，因而繁殖更多后代，使深色比例逐代升高。（考试遇到「in order to adapt（为了适应而变异）」或「individual evolves（单个个体演化）」一律直接排除——演化的最小单位是种群（population）！）</li><li><b>错：</b>因为演化论被称为 theory of evolution 而不是 law，所以它本质上只是一种尚未找到足够证据的科学猜想（hypothesis）。 → <b>改：</b>科学理论（scientific theory）是经海量实证证据支持、能广泛解释现象的成熟框架，绝不同于待检验的局部假说（hypothesis）。（区分四层：Observation（观察）→ Hypothesis（待检验的具体假说）→ Scientific Law（描述「发生了什么规律」，如孟德尔分离定律）vs Scientific Theory（经海量独立证据支撑、解释「为什么/如何发生」的宏大框架）。）</li></ul></div></div>
+      <div class="a4-col a4-col-r"><div class="a4-block"><b>核心术语精讲</b><ul><li><b>emergent properties（突现性质（整体大于部分之和））</b>：系统各部分按特定空间方式组织并互动后，在更高层级出现的新特性（单个部件不具备）。</li><li><b>reductionism（还原论（拆解复杂系统逐一研究））</b>：把复杂生物系统拆解成更简单的组分（如单独纯化某种酶）逐一研究其特性的方法，常与系统生物学互补。</li><li><b>systems biology（系统生物学（研究部件交互网络））</b>：构建并分析整个生物系统各组分间相互作用网络的方法，用于补足还原论（reductionism）看不清整体协作的短板。</li><li><b>ecosystem（生态系统（群落 + 非生物环境））</b>：Ecosystem = 群落（Community，全部生物）+ 非生物物理环境（水、土壤、光照、气候等）。</li><li><b>community（群落（同一区域全部生物））</b>：特定生态区域内栖息的全部不同物种生物种群的总和（仅包含生物，不含非生物物理环境）。</li><li><b>population（种群（同区域同物种个体群））</b>：同一时期生活在同一区域的同一物种的全部个体。自然选择作用于个体间可遗传的性状差异，群体中这些性状的比例可随世代改变。</li><li><b>prokaryotic cell（原核细胞（无核膜与膜细胞器））</b>：原核细胞（细菌域 Bacteria 与古菌域 Archaea）DNA 位于无膜拟核（nucleoid），缺乏核膜与膜包被细胞器。</li><li><b>eukaryotic cell（真核细胞（有核膜与膜细胞器））</b>：真核细胞（真核域 Eukarya）拥有双层核膜包裹的细胞核（nucleus）与内质网、线粒体等多种膜包被细胞器。</li><li><b>genome（基因组（全套 DNA 遗传指令））</b>：一个生物体全套遗传指令（全部 DNA 序列）；同一生物体的肝细胞与神经细胞几乎拥有完全相同的基因组。</li><li><b>proteome（蛋白质组（某细胞表达的全部蛋白））</b>：某一特定细胞、组织或器官实际表达的全部蛋白质集合；不同细胞因表达不同基因子集而拥有迥异的蛋白质组。</li><li><b>negative feedback（负反馈（削弱刺激维持稳态））</b>：过程的产物或响应反过来抑制初始刺激，使内环境稳定在设定点附近（如血糖、体温调节），是生命稳态的主流机制。</li><li><b>positive feedback（正反馈（放大刺激直至外部终止））</b>：终产物加速自身产生、不断放大初始刺激（如血管破损凝血、分娩宫缩），需要外部事件介入才能终止。</li><li><b>homeostasis（稳态（内环境动态稳定））</b>：生物体通过调节机制（以负反馈为主）将体温、血糖、pH 等内部环境维持在适宜相对稳定范围内的状态。</li><li><b>natural selection（自然选择）</b>：基于种群内已存在的可遗传变异与繁殖成功率不等（unequal reproductive success）推动演化的核心机制。</li><li><b>inductive reasoning（归纳推理（具体观察 → 一般规律））</b>：从大量具体样本观察往上提炼一般规律（例：观察到的动物均需有机营养 → 推论所有动物都需要有机营养）。</li><li><b>deductive reasoning（演绎推理（一般前提 → 具体预测））</b>：从一般前提出发往下导出可检验的具体预测（常写作 If...then...；即便前提本身为假，逻辑形式仍属演绎）。</li><li><b>hypothesis（假说（可检验、可证伪的窄解释））</b>：针对具体自然现象提出的、可通过实验或进一步观察检验与证伪（testable & falsifiable）的初步解释。</li><li><b>scientific theory（科学理论（海量证据支撑的框架））</b>：经大量独立实验与观察证据支持、具有广泛解释力的核心概念框架（如 cell theory, theory of evolution），远比 hypothesis 更宽广稳固。</li></ul></div><div class="a4-block"><b>高频英文学术词块</b><ul><li><b>result from the arrangement and interaction of parts</b>：源于部件的排列与相互作用</li><li><b>enclosed by a nuclear envelope</b>：由核膜包裹</li><li><b>flow unidirectionally through an ecosystem</b>：单向流经生态系统</li><li><b>cycle within an ecosystem</b>：在生态系统内循环利用</li><li><b>reduce the initial stimulus</b>：削弱初始刺激（负反馈核心动词）</li><li><b>amplify the initial response</b>：放大初始响应（正反馈核心动词）</li><li><b>select for existing heritable traits</b>：筛选已存在的可遗传性状</li><li><b>lead to unequal reproductive success</b>：导致繁殖成功率不等</li><li><b>differ from the control group only in</b>：与对照组仅在…变量上不同</li><li><b>supported by a large body of evidence</b>：由大量证据支撑</li></ul></div><div class="a4-block"><b>合上这页前，把这三条骨架刻进脑子</b><ul><li>五大主题不是并列目录：Organization 讲层次与突现性质，Information 讲 DNA→RNA→Protein，Energy flows / Matter cycles，Interactions 靠负反馈稳态，Evolution 是解释统一性与多样性的总引擎。</li><li>原核与真核共有质膜、胞液、DNA、核糖体，分界只在核膜与膜细胞器；Bacteria 与 Archaea 同为原核但分属两个 Domain。</li><li>归纳（具体→一般）用来提假说，演绎（一般→具体预测）用来设实验；科学理论是海量证据支撑的宽广框架，自然选择筛选的是种群中已有的可遗传变异。</li></ul></div></div>
     </div>
   </div></section>
   </main>
@@ -7541,21 +7795,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -7597,7 +7922,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 为什么从五大主题切入】大学生物不考背清单，考的是「把零碎现象挂到五条主干上」\n\n高中生物常给人的印象是「知识点像一盘散沙」：这周背细胞器，下周背光合作用，再下周背孟德尔杂交，彼此好像毫无关系。到了 DKU 的 BIOL 110，第一讲（Campbell Global Ed. Ch01）直接先给你搭好整门课的思维骨架——生命科学的五大统一主题（Five Unifying Themes）：组织层次（Organization）、遗传信息（Information）、能量与物质（Energy and Matter）、相互作用与反馈（Interactions）、以及统领全局的演化（Evolution）。\n\n理解这五个主题，最好的方式不是死记五个英文词，而是把它们当成分析任意生命现象的五把手术刀：先看它在哪个空间层级上如何组装（突现性质（Emergent Properties） 从哪里冒出来），再看指令写在谁的 DNA 里，接着问动力和原料从哪来、靠什么反馈调节稳态，最后问演化为什么会保留这套方案。期末模拟卷里甚至会直接给你一个具体场景（比如一个池塘、一个肝细胞或胰岛素降血糖），让你判断它体现了哪一个主题或生物系统层次。\n  - 突现性质（Emergent Properties）：当简单零件按特定空间方式组装并互动后，整体冒出单个零件完全没有的新功能。经典考例：完整的叶绿体（chloroplast）能做光合作用，但把叶绿素与全部叶绿体分子打碎混进试管里却做不了——因为「空间组织」本身就是功能的前提。\n\n这五条主题其实首尾咬合成一条完整故事：先看生命怎样在逐级组织（Organization）中长出新功能；再看建造这些结构的图纸怎样按遗传信息（Information）从 DNA 读成蛋白质；接着问这套结构运转所需的动力如何靠能量流动与物质循环（Energy & Matter）支撑、靠反馈与生态互作（Interactions）稳住平衡；最后回到总引擎演化（Evolution）解释为什么这套设计在几十亿年里既高度统一又百花齐放。点击下面这张全景图里的每一个节点，逐一核对它们的英文原词与常见考法：\n\n【多问一句】多问一句：病毒也有 DNA/RNA 还能复制，为什么 Ch01 的细胞学说（Cell Theory）不把它算作独立活细胞？\n细胞学说规定：细胞（cell）是能完成生命所需全部活动的最小组织单位（the smallest unit of organization that can perform all activities required for life）。光有遗传物质还不够——病毒没有核糖体（ribosome），也无法自主加工能量（energy processing），离开宿主细胞就只是一颗惰性核酸蛋白颗粒。这也是考试判断「某物体算不算活生物体（living organism）」时的核心标尺。","【结构关系图】BIOL 110 五大统一主题如何串联全学期内容（点击节点看考法与陷阱）\n- 1. Organization (层次与结构决定功能)：由小到大共 11 级：分子（molecule）→ 细胞器（organelle）→ 细胞（cell）→ 组织（tissue）→ 器官（organ）→ 器官系统（organ system）→ 个体（organism）→ 种群（population）→ 群落（community）→ 生态系统（ecosystem）→ 生物圈（biosphere）。核心概念：突现性质（emergent properties）、结构与功能对应（structure–function correlation）、还原论与系统生物学（reductionism vs systems biology）、原核与真核细胞（prokaryotic vs eukaryotic cells）。\n- 2. Information (DNA → RNA → Protein)：遗传信息储存在双螺旋 DNA（两条由 A/T/C/G 核苷酸 nucleotide 构成的链）中，经转录（transcription）变成 RNA（包括最终在核糖体 ribosome 上经翻译 translation 合成蛋白质的 mRNA，以及 tRNA、rRNA 等功能 RNA）。同一生物体内几乎所有细胞的基因组（genome）相同，但不同组织表达的蛋白质组（proteome）迥异。\n- 3. Energy & Matter (能量单向流 · 物质循环)：生产者（producers，植物等光合生物）把太阳能（solar energy）转为化学能；消费者（consumers）通过摄食获取能量与原料；分解者（decomposers）把有机物分解回无机养分。能量在每个营养级做功时都以热能（heat）散失，无法回收；碳、氮、磷等化学元素则循环利用。\n- 4. Interactions (正负反馈与生态互作)：从分子通路到生态系统，各部件通过反馈调节（feedback regulation）相互制约。负反馈（negative feedback）用输出抑制源头、维持稳态（如血糖与体温）；正反馈（positive feedback）用输出放大源头、推动突发事件完成（如分娩宫缩、凝血）。\n- 5. Evolution（核心） (统一性与多样性总解释)：达尔文的「伴随修饰的传承」（descent with modification）通过自然选择（natural selection）实现：个体间可遗传变异（heritable variation）+ 过度繁殖与竞争 → 繁殖成功率不等（unequal reproductive success）。它同时解释了万物为何共用 DNA/纤毛架构（统一性 unity）又分化出亿万物种（多样性 diversity）。\n- Scientific Inquiry (假说、对照与推理)：用归纳推理（inductive reasoning，从多条具体观察总结一般规律）提出假说（hypothesis），再用演绎推理（deductive reasoning，「如果假说对，则实验应测到…」）设计对照实验（controlled experiment）进行证伪检验。","【生物双语图解】生命组织 11 层阶梯与负反馈 / 正反馈闭环对照\n左图直观区分群落（仅生物）与生态系统（含非生物环境）；右图对比维持稳态的负反馈与自我放大的正反馈。","【03 · 组织层次、细胞二分法与三域系统】还原论与系统生物学互补，原核与真核的真正分界是什么？\n\n研究一台复杂发动机，你可以把它拆成活塞和齿轮逐个测参数——这叫还原论（reductionism），比如生物化学家把某一种酶单独纯化出来测反应速率。但光看零件清单，你猜不出整台发动机怎么协同点火，因此还需要系统生物学（systems biology）去建模零件之间的交互网络。两者不是谁取代谁，而是先拆清零件、再放回活细胞系统里看全局。\n\n回到所有生命的最小独立单位——细胞，请牢记 原核（Prokaryotic）与真核（Eukaryotic） 的分界绝不是「有没有 DNA」或「有没有核糖体」。对应到地球生命的宏观分类，现代分类学把全部生物划分为三大域（Three Domains）：Bacteria（细菌域）与 Archaea（古菌域）都是原核生物，但因分子演化路线分道扬镳而分属两个域；Eukarya（真核域）才拥有核膜和膜细胞器，下分植物（光合自养）、真菌（吸收营养）、动物（摄食）和高度多样的原生生物（protists，多为单细胞）。\n  - 原核 vs 真核的唯一硬分界：两者都有质膜（plasma membrane）、细胞质溶胶（cytosol）、DNA 染色体和核糖体（ribosomes）。真正分界线有两条：① 原核 DNA 不被核膜包裹、集中在拟核（nucleoid）；② 原核缺乏膜包被细胞器（membrane-enclosed organelles）。\n\n在写实验报告和作业引用物种名时，务必遵守 双名法（Binomial Nomenclature）。另外请注意 Bioinformatics（生物信息学） 与 High-throughput technology（高通量技术）：当今研究 Genomics（基因组学）和 Proteomics（蛋白质组学）动辄产生数十亿条碱基读段，必须靠计算机算法比对参考基因组、预测基因功能，这正是生物学与计算机科学交叉的起点。\n  - 双名法书写规则（Binomial Nomenclature）：每个物种由「属名（genus）+ 种加词（species epithet）」组成，例如 Homo sapiens。规范要求：印刷体整段斜体，属名首字母大写、种加词全部小写（手写答卷时无法斜体，须在属名和种加词下方分别画下划线；写成 Homo Sapiens 会直接扣分）。","【04 · 演化推理链与科学方法避坑】达尔文的「观察 → 推论」链条，以及归纳 vs 演绎的考试辨析\n\n1859 年达尔文在《物种起源》中并非凭空喊出「物竞天择」，而是用了一条极其严密的三观察 + 两推论逻辑链推导自然选择（Natural Selection）：\n1. Observation 1（个体变异）：种群内个体性状存在差异，且大量差异是可遗传的（heritable）。\n2. Observation 2（过度繁殖）：物种能产生的后代远超环境承载力，竞争不可避免。\n3. Observation 3（环境适应）：生物普遍带有适应其栖息环境的性状。\n4. Inference 1（差异存活）：拥有更契合当下环境性状的个体，更可能存活并留下更多健康可育后代。\n5. Inference 2（比例漂移）：历经多代累积，有利可遗传性状在种群中的占比逐步上升——这就是繁殖成功率不等（unequal reproductive success）驱动的演化。\n\nPPT 里讲过一个非常经典的野火甲虫例子：灌木林起火把土壤熏黑后，浅色甲虫更容易被捕食鸟发现，深色个体存活并繁殖出更多深色后代。请千万别掉进「拉马克式误区」——甲虫不是为了躲避天敌而自己变黑的，深色变异早就随机存在于种群中，野火只是改变了环境筛选的方向。同理，做科学实验时要分清 归纳推理与演绎推理，以及自变量（independent variable，研究者主动改变的因素）、因变量（dependent variable，被测量的结果）与对照组（control group，除不施加实验处理或仅给空白缓冲液/安慰剂外，其余条件与实验组完全一致）。\n  - 归纳（Inductive）vs 演绎（Deductive）：Inductive reasoning（归纳）：从多个具体样本往上提炼一般规律（例：观察到的所有动物都需要有机营养 → 推论所有动物都需要有机营养）。Deductive reasoning（演绎）：从一般前提往下推具体预测（例：如果所有会飞的动物都是鸟，那么蝙蝠是鸟——注意哪怕前提本身是假的，从一般推具体的逻辑形式仍属演绎；实验里常写作 If...then...）。\n\n【多问一句】多问一句：如果一项观察性研究发现「常喝咖啡的人群心脏病发病率更低」，能直接写成「喝咖啡预防心脏病」吗？\n不能！没有主动操纵自变量并设立随机对照组时，观察研究只能证明相关性（correlation），无法排除混杂因素（例如爱喝咖啡的人可能同时更爱运动），因而不能直接宣称因果性（causation）。这也是你在 BIOL 110 写实验报告和读文献时必须绷紧的一根弦。","【批改找错】Ch01 高频概念误区红笔批改\n- 原句：在生态系统中，太阳能和碳元素都会在生产者、消费者与分解者之间不断循环利用。\n  订正：在生态系统中，能量只能单向流动并以热能散失（energy flows），而碳等化学元素可被分解者释放并循环利用（matter cycles）。（记住英文金句：Energy flows through an ecosystem, whereas chemicals cycle within it.）\n- 原句：野火把土壤熏黑后，浅色甲虫为了躲避鸟类捕食而主动把外壳变异成深色，并将该性状传给后代。\n  订正：野火把土壤熏黑后，种群中原本就携带深色可遗传变异的甲虫更不易被鸟类捕食，因而繁殖更多后代，使深色比例逐代升高。（考试遇到「in order to adapt（为了适应而变异）」或「individual evolves（单个个体演化）」一律直接排除——演化的最小单位是种群（population）！）\n- 原句：因为演化论被称为 theory of evolution 而不是 law，所以它本质上只是一种尚未找到足够证据的科学猜想（hypothesis）。\n  订正：科学理论（scientific theory）是经海量实证证据支持、能广泛解释现象的成熟框架，绝不同于待检验的局部假说（hypothesis）。（区分四层：Observation（观察）→ Hypothesis（待检验的具体假说）→ Scientific Law（描述「发生了什么规律」，如孟德尔分离定律）vs Scientific Theory（经海量独立证据支撑、解释「为什么/如何发生」的宏大框架）。）","【术语精讲与全英表达】Ch01 核心术语精讲、高频因果词块与 6 句考场 SAQ 造句实战\n- 术语：emergent properties（突现性质（整体大于部分之和））：系统各部分按特定空间方式组织并互动后，在更高层级出现的新特性（单个部件不具备）。\n- 术语：reductionism（还原论（拆解复杂系统逐一研究））：把复杂生物系统拆解成更简单的组分（如单独纯化某种酶）逐一研究其特性的方法，常与系统生物学互补。\n- 术语：systems biology（系统生物学（研究部件交互网络））：构建并分析整个生物系统各组分间相互作用网络的方法，用于补足还原论（reductionism）看不清整体协作的短板。\n- 术语：ecosystem（生态系统（群落 + 非生物环境））：Ecosystem = 群落（Community，全部生物）+ 非生物物理环境（水、土壤、光照、气候等）。\n- 术语：community（群落（同一区域全部生物））：特定生态区域内栖息的全部不同物种生物种群的总和（仅包含生物，不含非生物物理环境）。\n- 术语：prokaryotic cell（原核细胞（无核膜与膜细胞器））：原核细胞（细菌域 Bacteria 与古菌域 Archaea）DNA 位于无膜拟核（nucleoid），缺乏膜包被细胞器。\n- 术语：eukaryotic cell（真核细胞（有核膜与膜细胞器））：真核细胞（真核域 Eukarya）拥有核膜包裹的细胞核（nucleus）与内质网、线粒体等多种膜包被细胞器。\n- 术语：genome（基因组（全套 DNA 遗传指令））：一个生物体全套遗传指令（全部 DNA 序列）；同一生物体的肝细胞与神经细胞几乎拥有完全相同的基因组。\n- 术语：proteome（蛋白质组（某细胞表达的全部蛋白））：某一特定细胞、组织或器官实际表达的全部蛋白质集合；不同细胞因表达不同基因子集而拥有迥异的蛋白质组。\n- 术语：negative feedback（负反馈（削弱刺激维持稳态））：过程的产物或响应反过来抑制初始刺激，使内环境稳定在设定点附近（如血糖、体温调节），是生命稳态的主流机制。\n- 术语：positive feedback（正反馈（放大刺激直至外部终止））：终产物加速自身产生、不断放大初始刺激（如血管破损凝血、分娩宫缩），需要外部事件介入才能终止。\n- 术语：natural selection（自然选择）：基于种群内已存在的可遗传变异与繁殖成功率不等（unequal reproductive success）推动演化的核心机制。\n- 术语：inductive reasoning（归纳推理（具体观察 → 一般规律））：从大量具体样本观察往上提炼一般规律（例：观察到的动物均需有机营养 → 推论所有动物都需要有机营养）。\n- 术语：deductive reasoning（演绎推理（一般前提 → 具体预测））：从一般前提出发往下导出可检验的具体预测（常写作 If...then...；即便前提本身为假，逻辑形式仍属演绎）。\n- 术语：scientific theory（科学理论（海量证据支撑的框架））：经大量独立实验与观察证据支持、具有广泛解释力的核心概念框架（如 cell theory, theory of evolution），远比 hypothesis 更宽广稳固。\n- 词块：result from the arrangement and interaction of parts（源于部件的排列与相互作用） 例：Emergent properties result from the arrangement and interaction of parts. / 突现性质源于系统各部件的空间排列与相互作用。\n- 词块：enclosed by a nuclear envelope（由核膜包裹） 例：Eukaryotic DNA is enclosed by a nuclear envelope. / 真核细胞的 DNA 由双层核膜包裹。\n- 词块：flow unidirectionally through an ecosystem（单向流经生态系统） 例：Energy flows unidirectionally through an ecosystem and exits as heat. / 能量单向流经生态系统，并最终以热能形式散失。\n- 词块：cycle within an ecosystem（在生态系统内循环利用） 例：Chemical nutrients cycle within an ecosystem via decomposers. / 化学营养元素经由分解者在生态系统内循环利用。\n- 词块：reduce the initial stimulus（削弱初始刺激（负反馈核心动词）） 例：Negative feedback reduces the initial stimulus to maintain homeostasis. / 负反馈通过削弱初始刺激来维持机体内环境稳态。\n- 词块：amplify the initial response（放大初始响应（正反馈核心动词）） 例：Positive feedback amplifies the response until an external event stops it. / 正反馈不断放大响应，直到外部事件将其终止。\n- 词块：select for existing heritable traits（筛选已存在的可遗传性状） 例：Natural selection selects for existing heritable traits rather than creating them. / 自然选择筛选的是种群中已存在的可遗传性状，而非凭空创造它们。\n- 词块：lead to unequal reproductive success（导致繁殖成功率不等） 例：Competition among varied individuals leads to unequal reproductive success. / 存在变异的个体间竞争会导致繁殖成功率不等。\n- 词块：differ from the control group only in（与对照组仅在…变量上不同） 例：The experimental group should differ from the control group only in the independent variable. / 实验组与对照组应当只在自变量这一项因素上存在差异。\n- 词块：supported by a large body of evidence（由大量证据支撑） 例：A scientific theory is supported by a large body of independent evidence. / 科学理论由大量彼此独立的实证证据所支撑。\n- 造句：生态系统中能量以光能进入并单向流动最终以热能散失，而化学物质则在系统内循环利用。 → Energy flows unidirectionally through an ecosystem and exits as heat, whereas chemicals cycle within the ecosystem.\n- 造句：真核细胞与原核细胞的区别在于真核细胞拥有被核膜包裹的细胞核和膜包被细胞器。 → Eukaryotic cells differ from prokaryotic cells by having a nucleus enclosed by a nuclear envelope and membrane-bound organelles.\n- 造句：负反馈通过削弱初始刺激来维持稳态，而正反馈会不断放大刺激直到外部事件将其终止。 → Negative feedback reduces the initial stimulus to maintain homeostasis, whereas positive feedback amplifies the stimulus until an external event stops it.\n- 造句：自然选择筛选的是种群中原本就存在的可遗传变异，并通过繁殖成功率不等推动演化。 → Natural selection acts on existing heritable variation in a population and drives evolution through unequal reproductive success.\n- 造句：同一生物体的不同细胞拥有相同的基因组，但因表达不同基因子集而具有不同的蛋白质组。 → Different cells in the same organism share the same genome, but express different subsets of genes to produce distinct proteomes.\n- 造句：科学理论比具体假说范围宽广得多，它由大量独立实证证据支撑并具有广泛的解释力。 → A scientific theory is much broader than a hypothesis and is supported by a large body of evidence with broad explanatory power.","【自测】\n1. [Mock Exam 真题] Which of the following statements most clearly demonstrates inductive reasoning?\nA. If all flying animals are birds, then it can be concluded that bats are birds.\nB. A paramecium moves by means of the rhythmic motion of its cilia.\nC. Because worms lack bones, they are classified as invertebrates.\nD. If the animals observed require organic molecules as nutrients, then it can be concluded that all animals require organic molecules as nutrients.\n   答  选 D。Inductive reasoning（归纳推理）是从一系列具体观察推广出一般结论（观察到的动物需要有机物 → 推论所有动物都需要有机物）。A 是典型的演绎推理（deductive，从一般前提推出具体个案）；B 只是单一事实观察；C 是按既有定义归类。\n2. [Mock Exam 真题] Which of the following can best be considered a biological system?\nA. A pond  B. The biosphere  C. A single liver cell  D. All of the listed responses are correct.\n   答  选 D。生物系统（biological system）并不限于某单一尺度——一个肝细胞（cell）、一个池塘（ecosystem）、乃至整个生物圈（biosphere），只要内部零件彼此互动并呈现突现性质，都属于不同层次上的生物系统。\n3. A research group catalogs every protein currently expressed in human cardiac muscle tissue and compares it with liver tissue from the same individual. What are they comparing?\nA. Two different genomes  B. Two different proteomes  C. Two different domains  D. Two different ecosystems\n   答  选 B（proteomes）。同一个体的心肌细胞和肝细胞几乎拥有完全相同的 genome（基因组），但开启表达的基因子集不同，因此实际合成的全套蛋白质集合——即 proteome（蛋白质组）——大不相同。\n4. Which structural feature reliably distinguishes a eukaryotic cell from a prokaryotic cell?\nA. Presence of DNA  B. Presence of ribosomes  C. Presence of a plasma membrane  D. Presence of a membrane-enclosed nucleus and membrane-bound organelles\n   答  选 D。DNA、ribosomes、plasma membrane 和 cytosol 是所有细胞（原核+真核）共有的四大基础件；真正区分两者的只有核膜包裹的细胞核（membrane-enclosed nucleus）与膜细胞器。\n5. [SAQ 英文踩分练习] Briefly explain the difference between energy and matter (chemicals) in an ecosystem, and explain why negative feedback is more common than positive feedback in living organisms.\n   答  得分点 1（能量 vs 物质）：Energy flows unidirectionally through an ecosystem (entering as sunlight, converted to chemical energy by producers, and eventually lost as heat), whereas matter/chemicals cycle within the ecosystem via producers, consumers, and decomposers.\n（中文对照：能量在生态系统中单向流动——以光能进入、经生产者转为化学能、最终以热能散失；而化学物质经由生产者、消费者和分解者在系统内循环利用。）\n得分点 2（负反馈 vs 正反馈）：Negative feedback reduces the initial stimulus to maintain homeostasis (a stable internal environment), whereas positive feedback amplifies the stimulus and would destabilize the system unless terminated by an external event.\n（中文对照：负反馈通过削弱初始刺激来维持内环境稳态；而正反馈会不断放大刺激，若没有外部事件及时终止，就会破坏系统稳定。）","【一页速记】\n1. 五大主题不是并列目录：Organization 讲层次与突现性质，Information 讲 DNA→RNA→Protein，Energy flows / Matter cycles，Interactions 靠负反馈稳态，Evolution 是解释统一性与多样性的总引擎。\n2. 原核与真核共有质膜、胞液、DNA、核糖体，分界只在核膜与膜细胞器；Bacteria 与 Archaea 同为原核但分属两个 Domain。\n3. 归纳（具体→一般）用来提假说，演绎（一般→具体预测）用来设实验；科学理论是海量证据支撑的宽广框架，自然选择筛选的是种群中已有的可遗传变异。"];window.__LEARN_META={"lessonId":"biol110/w1/1.1","courseId":"biol110","secId":"1.1","href":"courses/biol110/w1/1.1/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 1 周 生命主题、生物大分子与细胞结构，1.1 生命科学的五大主题与科学方法（Ch01 · Biology, Five Unifying Themes & Scientific Inquiry）。","course":"综合科学 · 生物学","section":"1.1 生命科学的五大主题与科学方法","minutes":22};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：突现性质（Emergent Properties）","ans":"当简单零件按特定空间方式组装并互动后，整体冒出单个零件完全没有的新功能。经典考例：完整的叶绿体（chloroplast）能做光合作用，但把叶绿素与全部叶绿体分子打碎混进试管里却做不了——因为「空间组织」本身就是功能的前提。"},{"tag":"关键概念","title":"解释：原核 vs 真核的唯一硬分界","ans":"两者<strong>都有</strong>质膜（plasma membrane）、细胞质溶胶（cytosol）、DNA 染色体和核糖体（ribosomes）。真正分界线有两条：① 原核 DNA 不被核膜包裹、集中在拟核（nucleoid）；② 原核缺乏膜包被细胞器（membrane-enclosed organelles）。"},{"tag":"关键概念","title":"解释：双名法书写规则（Binomial Nomenclature）","ans":"每个物种由「属名（genus）+ 种加词（species epithet）」组成，例如 Homo sapiens。规范要求：印刷体整段斜体，<strong>属名首字母大写、种加词全部小写</strong>（手写答卷时无法斜体，须在属名和种加词下方分别画下划线；写成 Homo Sapiens 会直接扣分）。"},{"tag":"关键概念","title":"解释：归纳（Inductive）vs 演绎（Deductive）","ans":"<strong>Inductive reasoning（归纳）</strong>：从多个具体样本往上提炼一般规律（例：观察到的所有动物都需要有机营养 → 推论所有动物都需要有机营养）。<strong>Deductive reasoning（演绎）</strong>：从一般前提往下推具体预测（例：如果所有会飞的动物都是鸟，那么蝙蝠是鸟——注意哪怕前提本身是假的，从一般推具体的逻辑形式仍属演绎；实验里常写作 If...then...）。"},{"tag":"易错批改 1","title":"这句话把生态系统中哪两个物理量的命运混为一谈了？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>在生态系统中，能量只能单向流动并以热能散失（energy flows），而碳等化学元素可被分解者释放并循环利用（matter cycles）。</p><p style=\"margin:0\">记住英文金句：Energy flows through an ecosystem, whereas chemicals cycle within it.</p>"},{"tag":"易错批改 2","title":"这句对自然选择的描述犯了什么经典进化论错误？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>野火把土壤熏黑后，种群中原本就携带深色可遗传变异的甲虫更不易被鸟类捕食，因而繁殖更多后代，使深色比例逐代升高。</p><p style=\"margin:0\">考试遇到「in order to adapt（为了适应而变异）」或「individual evolves（单个个体演化）」一律直接排除——演化的最小单位是种群（population）！</p>"},{"tag":"易错批改 3","title":"这句话混淆了日常英语和科学语境中哪个核心词的定义？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>科学理论（scientific theory）是经海量实证证据支持、能广泛解释现象的成熟框架，绝不同于待检验的局部假说（hypothesis）。</p><p style=\"margin:0\">区分四层：Observation（观察）→ Hypothesis（待检验的具体假说）→ Scientific Law（描述「发生了什么规律」，如孟德尔分离定律）vs Scientific Theory（经海量独立证据支撑、解释「为什么/如何发生」的宏大框架）。</p>"},{"tag":"生物核心术语","title":"解释术语：emergent properties（突现性质（整体大于部分之和））","ans":"<p style=\"margin:0\">系统各部分按特定空间方式组织并互动后，在更高层级出现的新特性（单个部件不具备）。</p>"},{"tag":"生物核心术语","title":"解释术语：reductionism（还原论（拆解复杂系统逐一研究））","ans":"<p style=\"margin:0\">把复杂生物系统拆解成更简单的组分（如单独纯化某种酶）逐一研究其特性的方法，常与系统生物学互补。</p>"},{"tag":"生物核心术语","title":"解释术语：systems biology（系统生物学（研究部件交互网络））","ans":"<p style=\"margin:0\">构建并分析整个生物系统各组分间相互作用网络的方法，用于补足还原论（reductionism）看不清整体协作的短板。</p>"},{"tag":"生物核心术语","title":"解释术语：ecosystem（生态系统（群落 + 非生物环境））","ans":"<p style=\"margin:0\">Ecosystem = 群落（Community，全部生物）+ 非生物物理环境（水、土壤、光照、气候等）。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：源于部件的排列与相互作用","ans":"<p style=\"margin:0 0 4px\"><strong>result from the arrangement and interaction of parts</strong></p><p style=\"margin:0 0 2px\">Emergent properties result from the arrangement and interaction of parts.</p><p style=\"margin:0;opacity:.8\">突现性质源于系统各部件的空间排列与相互作用。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：由核膜包裹","ans":"<p style=\"margin:0 0 4px\"><strong>enclosed by a nuclear envelope</strong></p><p style=\"margin:0 0 2px\">Eukaryotic DNA is enclosed by a nuclear envelope.</p><p style=\"margin:0;opacity:.8\">真核细胞的 DNA 由双层核膜包裹。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：单向流经生态系统","ans":"<p style=\"margin:0 0 4px\"><strong>flow unidirectionally through an ecosystem</strong></p><p style=\"margin:0 0 2px\">Energy flows unidirectionally through an ecosystem and exits as heat.</p><p style=\"margin:0;opacity:.8\">能量单向流经生态系统，并最终以热能形式散失。</p>"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"1.1",label:"§1.1 生命科学的五大主题与科学方法",href:"courses/biol110/w1/1.1/index.html",courseRelHref:"w1/1.1/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 为什么从五大主题切入】大学生物不考背清单，考的是「把零碎现象挂到五条主干上」\n\n高中生物常给人的印象是「知识点像一盘散沙」：这周背细胞器，下周背光合作用，再下周背孟德尔杂交，彼此好像毫无关系。到了 DKU 的 BIOL 110，第一讲（Campbell Global Ed. Ch01）直接先给你搭好整门课的思维骨架——生命科学的五大统一主题（Five Unifying Themes）：组织层次（Organization）、遗传信息（Information）、能量与物质（Energy and Matter）、相互作用与反馈（Interactions）、以及统领全局的演化（Evolution）。\n\n理解这五个主题，最好的方式不是死记五个英文词，而是把它们当成分析任意生命现象的五把手术刀：先看它在哪个空间层级上如何组装（突现性质（Emergent Properties） 从哪里冒出来），再看指令写在谁的 DNA 里，接着问动力和原料从哪来、靠什么反馈调节稳态，最后问演化为什么会保留这套方案。期末模拟卷里甚至会直接给你一个具体场景（比如一个池塘、一个肝细胞或胰岛素降血糖），让你判断它体现了哪一个主题或生物系统层次。\n  - 突现性质（Emergent Properties）：当简单零件按特定空间方式组装并互动后，整体冒出单个零件完全没有的新功能。经典考例：完整的叶绿体（chloroplast）能做光合作用，但把叶绿素与全部叶绿体分子打碎混进试管里却做不了——因为「空间组织」本身就是功能的前提。\n\n这五条主题其实首尾咬合成一条完整故事：先看生命怎样在逐级组织（Organization）中长出新功能；再看建造这些结构的图纸怎样按遗传信息（Information）从 DNA 读成蛋白质；接着问这套结构运转所需的动力如何靠能量流动与物质循环（Energy & Matter）支撑、靠反馈与生态互作（Interactions）稳住平衡；最后回到总引擎演化（Evolution）解释为什么这套设计在几十亿年里既高度统一又百花齐放。点击下面这张全景图里的每一个节点，逐一核对它们的英文原词与常见考法：\n\n【多问一句】多问一句：病毒也有 DNA/RNA 还能复制，为什么 Ch01 的细胞学说（Cell Theory）不把它算作独立活细胞？\n细胞学说规定：细胞（cell）是能完成生命所需全部活动的最小组织单位（the smallest unit of organization that can perform all activities required for life）。光有遗传物质还不够——病毒没有核糖体（ribosome），也无法自主加工能量（energy processing），离开宿主细胞就只是一颗惰性核酸蛋白颗粒。这也是考试判断「某物体算不算活生物体（living organism）」时的核心标尺。","【结构关系图】BIOL 110 五大统一主题如何串联全学期内容（点击节点看考法与陷阱）\n- 1. Organization (层次与结构决定功能)：由小到大共 11 级：分子（molecule）→ 细胞器（organelle）→ 细胞（cell）→ 组织（tissue）→ 器官（organ）→ 器官系统（organ system）→ 个体（organism）→ 种群（population）→ 群落（community）→ 生态系统（ecosystem）→ 生物圈（biosphere）。核心概念：突现性质（emergent properties）、结构与功能对应（structure–function correlation）、还原论与系统生物学（reductionism vs systems biology）、原核与真核细胞（prokaryotic vs eukaryotic cells）。\n- 2. Information (DNA → RNA → Protein)：基因（gene）是遗传信息的基本单位。基因表达（gene expression）让细胞从 DNA 的指令获得功能性 RNA 或蛋白质。遗传信息储存在双螺旋 DNA（两条由 A/T/C/G 核苷酸 nucleotide 构成的链）中，经转录（transcription）变成 RNA（包括最终在核糖体 ribosome 上经翻译 translation 合成蛋白质的 mRNA，以及 tRNA、rRNA 等功能 RNA）。同一生物体内几乎所有细胞的基因组（genome）相同，但不同组织表达的蛋白质组（proteome）迥异。\n- 3. Energy & Matter (能量单向流 · 物质循环)：生产者（producers，植物等光合生物）把太阳能（solar energy）转为化学能；消费者（consumers）通过摄食获取能量与原料；分解者（decomposers）把有机物分解回无机养分。能量在每个营养级做功时都以热能（heat）散失，无法回收；碳、氮、磷等化学元素则循环利用。\n- 4. Interactions (正负反馈与生态互作)：从分子通路到生态系统，各部件通过反馈调节（feedback regulation）相互制约。负反馈（negative feedback）用输出抑制源头、维持稳态（如血糖与体温）；正反馈（positive feedback）用输出放大源头、推动突发事件完成（如分娩宫缩、凝血）。\n- 5. Evolution（核心） (统一性与多样性总解释)：达尔文的「伴随修饰的传承」（descent with modification）通过自然选择（natural selection）实现：个体间可遗传变异（heritable variation）+ 过度繁殖与竞争 → 繁殖成功率不等（unequal reproductive success）。它同时解释了万物为何共用 DNA/纤毛架构（统一性 unity）又分化出亿万物种（多样性 diversity）。\n- Scientific Inquiry (假说、对照与推理)：用归纳推理（inductive reasoning，从多条具体观察总结一般规律）提出假说（hypothesis），再用演绎推理（deductive reasoning，「如果假说对，则实验应测到…」）设计对照实验（controlled experiment）进行证伪检验。假说解释特定现象，科学理论（scientific theory）则是在多方面证据支持下解释一大类现象的框架。","【生物双语图解】生命组织 11 层阶梯与负反馈 / 正反馈闭环对照\n左图直观区分群落（仅生物）与生态系统（含非生物环境）；右图对比维持稳态的负反馈与自我放大的正反馈。","【03 · 组织层次、细胞二分法与三域系统】还原论与系统生物学互补，原核与真核的真正分界是什么？\n\n研究一台复杂发动机，你可以把它拆成活塞和齿轮逐个测参数——这叫还原论（reductionism），比如生物化学家把某一种酶单独纯化出来测反应速率。但光看零件清单，你猜不出整台发动机怎么协同点火，因此还需要系统生物学（systems biology）去建模零件之间的交互网络。两者不是谁取代谁，而是先拆清零件、再放回活细胞系统里看全局。\n\n回到所有生命的最小独立单位——细胞，请牢记 原核（Prokaryotic）与真核（Eukaryotic） 的分界绝不是「有没有 DNA」或「有没有核糖体」。对应到地球生命的宏观分类，现代分类学把全部生物划分为三大域（Three Domains）：Bacteria（细菌域）与 Archaea（古菌域）都是原核生物（prokaryotes），但因分子演化路线分道扬镳而分属两个域；Eukarya（真核域）中的真核生物（eukaryotes）具有核膜和膜细胞器，下分植物（光合自养）、真菌（吸收营养）、动物（摄食）和高度多样的原生生物（protists，多为单细胞）。\n  - 原核 vs 真核的唯一硬分界：两者都有质膜（plasma membrane）、细胞质溶胶（cytosol）、DNA 染色体和核糖体（ribosomes）。细胞质溶胶是细胞质（cytoplasm）的液体部分，细胞质还包括其中的结构。真正分界线有两条：① 原核 DNA 不被核膜（nuclear envelope）包裹、集中在拟核（nucleoid），真核则有核膜包裹的细胞核（nucleus）；② 原核缺乏膜包被细胞器（membrane-bound / membrane-enclosed organelles，考试中两种写法完全等价）。\n\n在写实验报告和作业引用物种名时，务必遵守 双名法（Binomial Nomenclature）。另外请注意 Bioinformatics（生物信息学） 与 High-throughput technology（高通量技术）：当今研究 Genomics（基因组学）和 Proteomics（蛋白质组学）动辄产生数十亿条碱基读段，必须靠计算机算法比对参考基因组、预测基因功能，这正是生物学与计算机科学交叉的起点。\n  - 双名法书写规则（Binomial Nomenclature）：每个物种由「属名（genus）+ 种加词（species epithet）」组成，例如 Homo sapiens。规范要求：印刷体整段斜体，属名首字母大写、种加词全部小写（手写答卷时无法斜体，须在属名和种加词下方分别画下划线；写成 Homo Sapiens 会直接扣分）。","【04 · 演化推理链与科学方法避坑】达尔文的「观察 → 推论」链条，以及归纳 vs 演绎的考试辨析\n\n1859 年达尔文在《物种起源》中并非凭空喊出「物竞天择」，而是用了一条极其严密的三观察 + 两推论逻辑链推导自然选择（Natural Selection）：\n1. Observation 1（个体变异）：种群内个体性状存在差异，且大量差异是可遗传的（heritable）。\n2. Observation 2（过度繁殖）：物种能产生的后代远超环境承载力，竞争不可避免。\n3. Observation 3（环境适应）：生物普遍带有适应其栖息环境的性状。\n4. Inference 1（差异存活）：拥有更契合当下环境性状的个体，更可能存活并留下更多健康可育后代。\n5. Inference 2（比例漂移）：历经多代累积，有利可遗传性状在种群中的占比逐步上升——这就是繁殖成功率不等（unequal reproductive success）驱动的演化。\n\nPPT 里讲过一个非常经典的野火甲虫例子：灌木林起火把土壤熏黑后，浅色甲虫更容易被捕食鸟发现，深色个体存活并繁殖出更多深色后代。请千万别掉进「拉马克式误区」——甲虫不是为了躲避天敌而自己变黑的，深色变异早就随机存在于种群中，野火只是改变了环境筛选的方向。同理，做科学实验时要分清 归纳推理与演绎推理，以及自变量（independent variable，研究者主动改变的因素）、因变量（dependent variable，被测量的结果）与对照组（control group，除不施加实验处理或仅给空白缓冲液/安慰剂外，其余条件与实验组完全一致）。\n  - 归纳（Inductive）vs 演绎（Deductive）：Inductive reasoning（归纳）：从多个具体样本往上提炼一般规律（例：观察到的所有动物都需要有机营养 → 推论所有动物都需要有机营养）。Deductive reasoning（演绎）：从一般前提往下推具体预测（例：如果所有会飞的动物都是鸟，那么蝙蝠是鸟——注意哪怕前提本身是假的，从一般推具体的逻辑形式仍属演绎；实验里常写作 If...then...）。\n\n【多问一句】多问一句：如果一项观察性研究发现「常喝咖啡的人群心脏病发病率更低」，能直接写成「喝咖啡预防心脏病」吗？\n不能！没有主动操纵自变量并设立随机对照组时，观察研究只能证明相关性（correlation），无法排除混杂因素（例如爱喝咖啡的人可能同时更爱运动），因而不能直接宣称因果性（causation）。这也是你在 BIOL 110 写实验报告和读文献时必须绷紧的一根弦。","【批改找错】Ch01 高频概念误区红笔批改\n- 原句：在生态系统中，太阳能和碳元素都会在生产者、消费者与分解者之间不断循环利用。\n  订正：在生态系统中，能量只能单向流动并以热能散失（energy flows），而碳等化学元素可被分解者释放并循环利用（matter cycles）。（记住英文金句：Energy flows through an ecosystem, whereas chemicals cycle within it.）\n- 原句：野火把土壤熏黑后，浅色甲虫为了躲避鸟类捕食而主动把外壳变异成深色，并将该性状传给后代。\n  订正：野火把土壤熏黑后，种群中原本就携带深色可遗传变异的甲虫更不易被鸟类捕食，因而繁殖更多后代，使深色比例逐代升高。（考试遇到「in order to adapt（为了适应而变异）」或「individual evolves（单个个体演化）」一律直接排除——演化的最小单位是种群（population）！）\n- 原句：因为演化论被称为 theory of evolution 而不是 law，所以它本质上只是一种尚未找到足够证据的科学猜想（hypothesis）。\n  订正：科学理论（scientific theory）是经海量实证证据支持、能广泛解释现象的成熟框架，绝不同于待检验的局部假说（hypothesis）。（区分四层：Observation（观察）→ Hypothesis（待检验的具体假说）→ Scientific Law（描述「发生了什么规律」，如孟德尔分离定律）vs Scientific Theory（经海量独立证据支撑、解释「为什么/如何发生」的宏大框架）。）","【术语精讲与全英表达】Ch01 核心术语精讲、高频因果词块与 6 句考场 SAQ 造句实战\n- 核心术语：emergent properties（突现性质（整体大于部分之和））：系统各部分按特定空间方式组织并互动后，在更高层级出现的新特性（单个部件不具备）。\n- 核心术语：reductionism（还原论（拆解复杂系统逐一研究））：把复杂生物系统拆解成更简单的组分（如单独纯化某种酶）逐一研究其特性的方法，常与系统生物学互补。\n- 核心术语：systems biology（系统生物学（研究部件交互网络））：构建并分析整个生物系统各组分间相互作用网络的方法，用于补足还原论（reductionism）看不清整体协作的短板。\n- 核心术语：ecosystem（生态系统（群落 + 非生物环境））：Ecosystem = 群落（Community，全部生物）+ 非生物物理环境（水、土壤、光照、气候等）。\n- 核心术语：community（群落（同一区域全部生物））：特定生态区域内栖息的全部不同物种生物种群的总和（仅包含生物，不含非生物物理环境）。\n- 核心术语：population（种群（同区域同物种个体群））：同一时期生活在同一区域的同一物种的全部个体。自然选择作用于个体间可遗传的性状差异，群体中这些性状的比例可随世代改变。\n- 核心术语：prokaryotic cell（原核细胞（无核膜与膜细胞器））：原核细胞（细菌域 Bacteria 与古菌域 Archaea）DNA 位于无膜拟核（nucleoid），缺乏核膜与膜包被细胞器。\n- 核心术语：eukaryotic cell（真核细胞（有核膜与膜细胞器））：真核细胞（真核域 Eukarya）拥有双层核膜包裹的细胞核（nucleus）与内质网、线粒体等多种膜包被细胞器。\n- 核心术语：genome（基因组（全套 DNA 遗传指令））：一个生物体全套遗传指令（全部 DNA 序列）；同一生物体的肝细胞与神经细胞几乎拥有完全相同的基因组。\n- 核心术语：proteome（蛋白质组（某细胞表达的全部蛋白））：某一特定细胞、组织或器官实际表达的全部蛋白质集合；不同细胞因表达不同基因子集而拥有迥异的蛋白质组。\n- 核心术语：negative feedback（负反馈（削弱刺激维持稳态））：过程的产物或响应反过来抑制初始刺激，使内环境稳定在设定点附近（如血糖、体温调节），是生命稳态的主流机制。\n- 核心术语：positive feedback（正反馈（放大刺激直至外部终止））：终产物加速自身产生、不断放大初始刺激（如血管破损凝血、分娩宫缩），需要外部事件介入才能终止。\n- 核心术语：homeostasis（稳态（内环境动态稳定））：生物体通过调节机制（以负反馈为主）将体温、血糖、pH 等内部环境维持在适宜相对稳定范围内的状态。\n- 核心术语：natural selection（自然选择）：基于种群内已存在的可遗传变异与繁殖成功率不等（unequal reproductive success）推动演化的核心机制。\n- 核心术语：inductive reasoning（归纳推理（具体观察 → 一般规律））：从大量具体样本观察往上提炼一般规律（例：观察到的动物均需有机营养 → 推论所有动物都需要有机营养）。\n- 核心术语：deductive reasoning（演绎推理（一般前提 → 具体预测））：从一般前提出发往下导出可检验的具体预测（常写作 If...then...；即便前提本身为假，逻辑形式仍属演绎）。\n- 核心术语：hypothesis（假说（可检验、可证伪的窄解释））：针对具体自然现象提出的、可通过实验或进一步观察检验与证伪（testable & falsifiable）的初步解释。\n- 核心术语：scientific theory（科学理论（海量证据支撑的框架））：经大量独立实验与观察证据支持、具有广泛解释力的核心概念框架（如 cell theory, theory of evolution），远比 hypothesis 更宽广稳固。\n- 英汉衔接词：nucleus（细胞核（真核细胞储藏 DNA 的双层膜结构））；nuclear envelope（核膜（包裹细胞核的双层生物膜））；membrane-bound organelles（膜包被细胞器（有膜细胞器））；organelle（细胞器（细胞内执行特定功能的亚细胞结构））；plasma membrane（质膜（细胞膜））；cytosol（细胞质溶胶（半流体胞液））；ribosome（核糖体（合成蛋白质的无膜结构））；nucleoid（拟核（原核 DNA 集中区））；biosphere（生物圈（地球所有生命与生境总和））；gene expression（基因表达）；bioinformatics（生物信息学）；descent with modification（伴随修饰的传承（演化本质））；heritable variation（可遗传变异）；unequal reproductive success（繁殖成功率不等）；taxonomy（分类学（生物命名与分级归类））；binomial nomenclature（双名法（属名 + 种加词））；control group（对照组（对照实验基准））；independent variable（自变量）；dependent variable（因变量）；cytoplasm（细胞质）；prokaryote（原核生物）；eukaryote（真核生物）；gene（基因）\n- 词块：result from the arrangement and interaction of parts（源于部件的排列与相互作用） 例：Emergent properties result from the arrangement and interaction of parts. / 突现性质源于系统各部件的空间排列与相互作用。\n- 词块：enclosed by a nuclear envelope（由核膜包裹） 例：Eukaryotic DNA is enclosed by a nuclear envelope. / 真核细胞的 DNA 由双层核膜包裹。\n- 词块：flow unidirectionally through an ecosystem（单向流经生态系统） 例：Energy flows unidirectionally through an ecosystem and exits as heat. / 能量单向流经生态系统，并最终以热能形式散失。\n- 词块：cycle within an ecosystem（在生态系统内循环利用） 例：Chemical nutrients cycle within an ecosystem via decomposers. / 化学营养元素经由分解者在生态系统内循环利用。\n- 词块：reduce the initial stimulus（削弱初始刺激（负反馈核心动词）） 例：Negative feedback reduces the initial stimulus to maintain homeostasis. / 负反馈通过削弱初始刺激来维持机体内环境稳态。\n- 词块：amplify the initial response（放大初始响应（正反馈核心动词）） 例：Positive feedback amplifies the response until an external event stops it. / 正反馈不断放大响应，直到外部事件将其终止。\n- 词块：select for existing heritable traits（筛选已存在的可遗传性状） 例：Natural selection selects for existing heritable traits rather than creating them. / 自然选择筛选的是种群中已存在的可遗传性状，而非凭空创造它们。\n- 词块：lead to unequal reproductive success（导致繁殖成功率不等） 例：Competition among varied individuals leads to unequal reproductive success. / 存在变异的个体间竞争会导致繁殖成功率不等。\n- 词块：differ from the control group only in（与对照组仅在…变量上不同） 例：The experimental group should differ from the control group only in the independent variable. / 实验组与对照组应当只在自变量这一项因素上存在差异。\n- 词块：supported by a large body of evidence（由大量证据支撑） 例：A scientific theory is supported by a large body of independent evidence. / 科学理论由大量彼此独立的实证证据所支撑。\n- 词块：cycle chemicals through an ecosystem（使化学物质在生态系统中循环） 例：Decomposers help cycle chemicals through an ecosystem. / 分解者帮助化学物质在生态系统中循环。\n- 词块：express different subsets of genes（表达不同的基因子集） 例：Cells with the same genome can express different subsets of genes. / 具有相同基因组的细胞可以表达不同的基因子集。\n- 词块：have broad explanatory power（具有广泛的解释力） 例：A theory has broad explanatory power when it accounts for many independent observations. / 一种理论能解释许多独立的观察结果，就具有广泛的解释力。\n- 造句：生态系统中能量以光能进入并单向流动最终以热能散失，而化学物质则在系统内循环利用。 → Energy flows unidirectionally through an ecosystem and exits as heat, whereas chemicals cycle within the ecosystem.\n- 造句：真核细胞与原核细胞的区别在于真核细胞拥有被核膜包裹的细胞核和膜包被细胞器。 → Eukaryotic cells differ from prokaryotic cells by having a nucleus enclosed by a nuclear envelope and membrane-bound organelles.\n- 造句：负反馈通过削弱初始刺激来维持稳态，而正反馈会不断放大刺激直到外部事件将其终止。 → Negative feedback reduces the initial stimulus to maintain homeostasis, whereas positive feedback amplifies the stimulus until an external event stops it.\n- 造句：自然选择筛选的是种群中原本就存在的可遗传变异，并通过繁殖成功率不等推动演化。 → Natural selection acts on existing heritable variation in a population and drives evolution through unequal reproductive success.\n- 造句：同一生物体的不同细胞拥有相同的基因组，但因表达不同基因子集而具有不同的蛋白质组。 → Different cells in the same organism share the same genome, but express different subsets of genes to produce distinct proteomes.\n- 造句：科学理论比具体假说范围宽广得多，它由大量独立实证证据支撑并具有广泛的解释力。 → A scientific theory is much broader than a hypothesis and is supported by a large body of evidence with broad explanatory power.","【自测】\n1. [Mock Exam 真题] Which of the following statements most clearly demonstrates inductive reasoning?\nA. If all flying animals are birds, then it can be concluded that bats are birds.\nB. A paramecium moves by means of the rhythmic motion of its cilia.\nC. Because worms lack bones, they are classified as invertebrates.\nD. If the animals observed require organic molecules as nutrients, then it can be concluded that all animals require organic molecules as nutrients.\n   答  选 D。Inductive reasoning（归纳推理）是从一系列具体观察推广出一般结论（观察到的动物需要有机物 → 推论所有动物都需要有机物）。A 是典型的演绎推理（deductive，从一般前提推出具体个案）；B 只是单一事实观察；C 是按既有定义归类。\n2. [Mock Exam 真题] Which of the following can best be considered a biological system?\nA. A pond  B. The biosphere  C. A single liver cell  D. All of the listed responses are correct.\n   答  选 D。生物系统（biological system）并不限于某单一尺度——一个肝细胞（cell）、一个池塘（ecosystem）、乃至整个生物圈（biosphere），只要内部零件彼此互动并呈现突现性质，都属于不同层次上的生物系统。\n3. A research group catalogs every protein currently expressed in human cardiac muscle tissue and compares it with liver tissue from the same individual. What are they comparing?\nA. Two different genomes  B. Two different proteomes  C. Two different domains  D. Two different ecosystems\n   答  选 B（proteomes）。同一个体的心肌细胞和肝细胞几乎拥有完全相同的 genome（基因组），但开启表达的基因子集不同，因此实际合成的全套蛋白质集合——即 proteome（蛋白质组）——大不相同。\n4. Which structural feature reliably distinguishes a eukaryotic cell from a prokaryotic cell?\nA. Presence of DNA  B. Presence of ribosomes  C. Presence of a plasma membrane  D. Presence of a membrane-enclosed nucleus and membrane-bound organelles\n   答  选 D。DNA、ribosomes、plasma membrane 和 cytosol 是所有细胞（原核+真核）共有的四大基础件；真正区分两者的只有核膜包裹的细胞核（membrane-enclosed nucleus）与膜细胞器。\n5. [SAQ 英文踩分练习] Briefly explain the difference between energy and matter (chemicals) in an ecosystem, and explain why negative feedback is more common than positive feedback in living organisms.\n   答  得分点 1（能量 vs 物质）：Energy flows unidirectionally through an ecosystem (entering as sunlight, converted to chemical energy by producers, and eventually lost as heat), whereas matter/chemicals cycle within the ecosystem via producers, consumers, and decomposers.\n（中文对照：能量在生态系统中单向流动——以光能进入、经生产者转为化学能、最终以热能散失；而化学物质经由生产者、消费者和分解者在系统内循环利用。）\n得分点 2（负反馈 vs 正反馈）：Negative feedback reduces the initial stimulus to maintain homeostasis (a stable internal environment), whereas positive feedback amplifies the stimulus and would destabilize the system unless terminated by an external event.\n（中文对照：负反馈通过削弱初始刺激来维持内环境稳态；而正反馈会不断放大刺激，若没有外部事件及时终止，就会破坏系统稳定。）","【一页速记】\n1. 五大主题不是并列目录：Organization 讲层次与突现性质，Information 讲 DNA→RNA→Protein，Energy flows / Matter cycles，Interactions 靠负反馈稳态，Evolution 是解释统一性与多样性的总引擎。\n2. 原核与真核共有质膜、胞液、DNA、核糖体，分界只在核膜与膜细胞器；Bacteria 与 Archaea 同为原核但分属两个 Domain。\n3. 归纳（具体→一般）用来提假说，演绎（一般→具体预测）用来设实验；科学理论是海量证据支撑的宽广框架，自然选择筛选的是种群中已有的可遗传变异。"];window.__LEARN_META={"lessonId":"biol110/w1/1.1","courseId":"biol110","secId":"1.1","href":"courses/biol110/w1/1.1/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 1 周 生命主题、生物大分子与细胞结构，1.1 生命科学的五大主题与科学方法（Ch01 · Biology, Five Unifying Themes & Scientific Inquiry）。","course":"综合科学 · 生物学","section":"1.1 生命科学的五大主题与科学方法","minutes":22};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：突现性质（Emergent Properties）","ans":"当简单零件按特定空间方式组装并互动后，整体冒出单个零件完全没有的新功能。经典考例：完整的叶绿体（chloroplast）能做光合作用，但把叶绿素与全部叶绿体分子打碎混进试管里却做不了——因为「空间组织」本身就是功能的前提。"},{"tag":"关键概念","title":"解释：原核 vs 真核的唯一硬分界","ans":"两者<strong>都有</strong>质膜（plasma membrane）、细胞质溶胶（cytosol）、DNA 染色体和核糖体（ribosomes）。细胞质溶胶是细胞质（cytoplasm）的液体部分，细胞质还包括其中的结构。真正分界线有两条：① 原核 DNA 不被核膜（nuclear envelope）包裹、集中在拟核（nucleoid），真核则有核膜包裹的细胞核（nucleus）；② 原核缺乏膜包被细胞器（membrane-bound / membrane-enclosed organelles，考试中两种写法完全等价）。"},{"tag":"关键概念","title":"解释：双名法书写规则（Binomial Nomenclature）","ans":"每个物种由「属名（genus）+ 种加词（species epithet）」组成，例如 Homo sapiens。规范要求：印刷体整段斜体，<strong>属名首字母大写、种加词全部小写</strong>（手写答卷时无法斜体，须在属名和种加词下方分别画下划线；写成 Homo Sapiens 会直接扣分）。"},{"tag":"关键概念","title":"解释：归纳（Inductive）vs 演绎（Deductive）","ans":"<strong>Inductive reasoning（归纳）</strong>：从多个具体样本往上提炼一般规律（例：观察到的所有动物都需要有机营养 → 推论所有动物都需要有机营养）。<strong>Deductive reasoning（演绎）</strong>：从一般前提往下推具体预测（例：如果所有会飞的动物都是鸟，那么蝙蝠是鸟——注意哪怕前提本身是假的，从一般推具体的逻辑形式仍属演绎；实验里常写作 If...then...）。"},{"tag":"易错批改 1","title":"这句话把生态系统中哪两个物理量的命运混为一谈了？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>在生态系统中，能量只能单向流动并以热能散失（energy flows），而碳等化学元素可被分解者释放并循环利用（matter cycles）。</p><p style=\"margin:0\">记住英文金句：Energy flows through an ecosystem, whereas chemicals cycle within it.</p>"},{"tag":"易错批改 2","title":"这句对自然选择的描述犯了什么经典进化论错误？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>野火把土壤熏黑后，种群中原本就携带深色可遗传变异的甲虫更不易被鸟类捕食，因而繁殖更多后代，使深色比例逐代升高。</p><p style=\"margin:0\">考试遇到「in order to adapt（为了适应而变异）」或「individual evolves（单个个体演化）」一律直接排除——演化的最小单位是种群（population）！</p>"},{"tag":"易错批改 3","title":"这句话混淆了日常英语和科学语境中哪个核心词的定义？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>科学理论（scientific theory）是经海量实证证据支持、能广泛解释现象的成熟框架，绝不同于待检验的局部假说（hypothesis）。</p><p style=\"margin:0\">区分四层：Observation（观察）→ Hypothesis（待检验的具体假说）→ Scientific Law（描述「发生了什么规律」，如孟德尔分离定律）vs Scientific Theory（经海量独立证据支撑、解释「为什么/如何发生」的宏大框架）。</p>"},{"tag":"生物核心术语","title":"解释术语：emergent properties（突现性质（整体大于部分之和））","ans":"<p style=\"margin:0\">系统各部分按特定空间方式组织并互动后，在更高层级出现的新特性（单个部件不具备）。</p>"},{"tag":"生物核心术语","title":"解释术语：reductionism（还原论（拆解复杂系统逐一研究））","ans":"<p style=\"margin:0\">把复杂生物系统拆解成更简单的组分（如单独纯化某种酶）逐一研究其特性的方法，常与系统生物学互补。</p>"},{"tag":"生物核心术语","title":"解释术语：systems biology（系统生物学（研究部件交互网络））","ans":"<p style=\"margin:0\">构建并分析整个生物系统各组分间相互作用网络的方法，用于补足还原论（reductionism）看不清整体协作的短板。</p>"},{"tag":"生物核心术语","title":"解释术语：ecosystem（生态系统（群落 + 非生物环境））","ans":"<p style=\"margin:0\">Ecosystem = 群落（Community，全部生物）+ 非生物物理环境（水、土壤、光照、气候等）。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：源于部件的排列与相互作用","ans":"<p style=\"margin:0 0 4px\"><strong>result from the arrangement and interaction of parts</strong></p><p style=\"margin:0 0 2px\">Emergent properties result from the arrangement and interaction of parts.</p><p style=\"margin:0;opacity:.8\">突现性质源于系统各部件的空间排列与相互作用。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：由核膜包裹","ans":"<p style=\"margin:0 0 4px\"><strong>enclosed by a nuclear envelope</strong></p><p style=\"margin:0 0 2px\">Eukaryotic DNA is enclosed by a nuclear envelope.</p><p style=\"margin:0;opacity:.8\">真核细胞的 DNA 由双层核膜包裹。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：单向流经生态系统","ans":"<p style=\"margin:0 0 4px\"><strong>flow unidirectionally through an ecosystem</strong></p><p style=\"margin:0 0 2px\">Energy flows unidirectionally through an ecosystem and exits as heat.</p><p style=\"margin:0;opacity:.8\">能量单向流经生态系统，并最终以热能形式散失。</p>"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"1.1",label:"§1.1 生命科学的五大主题与科学方法",href:"courses/biol110/w1/1.1/index.html",courseRelHref:"w1/1.1/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -8364,7 +8689,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -8443,13 +8768,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -8662,12 +9019,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -8677,17 +9035,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -11862,25 +12226,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -11893,9 +12304,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

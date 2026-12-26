@@ -8,6 +8,8 @@
    ============================================================ */
 
 import { highlightLine, highlightCodeBlock } from "./code-block.mjs";
+import { IC } from "../core/icons.mjs";
+import { getVocabTier, isCoreVocab, resolveTermAnchor, slugifyTerm } from "../core/vocab-utils.mjs";
 
 const esc = (s) =>
   String(s == null ? "" : s)
@@ -112,12 +114,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -207,7 +211,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -650,10 +654,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -681,6 +728,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -880,7 +941,7 @@ export function renderNarrativeBlock(b, blockIdx, { rich, hrich }) {
             .join("")}</div>`
         : "";
 
-      return `${bodyHtml}${glossStack}`;
+      return `<div class="on-para" data-on-para="${pi}">${bodyHtml}</div>${glossStack}`;
     })
     .join("");
 
@@ -1270,32 +1331,46 @@ export function renderLabControlBlock(b, { rich, hrich }) {
   </section>`;
 }
 
-export function renderBioOutputBlock(b, { rich, hrich }) {
+export function renderBioOutputBlock(b, { rich, hrich, glossaryHref = "", blocks = [] }) {
   const inlineFmt = hrich || rich;
   const vocab = Array.isArray(b.vocab) ? b.vocab : [];
   const chunks = Array.isArray(b.chunks) ? b.chunks : [];
   const sentences = Array.isArray(b.sentences) ? b.sentences : [];
-  const coreCount = vocab.filter((v) => v && v.def).length;
-  const firstDefIdx = Math.max(0, vocab.findIndex((v) => v && v.def));
+  const coreCount = vocab.filter((v) => isCoreVocab(v)).length;
+  const bridgeCount = vocab.length - coreCount;
+  const firstCoreIdx = vocab.findIndex((v) => isCoreVocab(v));
+  const firstDefIdx = firstCoreIdx >= 0 ? firstCoreIdx : 0;
 
-  const vocabPayload = vocab.map((v) => ({
-    en: esc(v.en || ""),
-    ph: esc(v.ph || ""),
-    zh: inlineFmt(v.zh || ""),
-    def: v.def ? rich(v.def) : "",
-    warn: v.warn ? rich(v.warn) : "",
-    core: !!v.def,
-  }));
+  const vocabPayload = vocab.map((v) => {
+    const tier = getVocabTier(v);
+    const aka = Array.isArray(v.aka) ? v.aka.map((x) => String(x || "").trim()).filter(Boolean) : [];
+    const anc = resolveTermAnchor(v, blocks);
+    return {
+      en: esc(v.en || ""),
+      enRaw: String(v.en || "").trim(),
+      aka: aka.map((x) => esc(x)),
+      ph: esc(v.ph || ""),
+      zh: inlineFmt(v.zh || ""),
+      def: v.def ? rich(v.def) : "",
+      warn: v.warn ? rich(v.warn) : "",
+      tier,
+      core: tier === "core",
+      slug: slugifyTerm(v.en || ""),
+      anchorHash: anc && anc.hash ? anc.hash : "",
+      anchorLabel: anc && anc.label ? anc.label : "",
+    };
+  });
 
-  const vocabHtml = vocab
+  const vocabHtml = vocabPayload
     .map(
-      (v, vi) => `<button type="button" class="bo-vcard${vi === firstDefIdx && coreCount ? " is-sel" : ""}" data-bo-peek data-bo-vi="${vi}" data-bo-core="${v.def ? "1" : "0"}">
+      (vp, vi) => `<button type="button" class="bo-vcard${vi === firstDefIdx ? " is-sel" : ""}" data-bo-peek data-bo-vi="${vi}" data-bo-tier="${vp.tier}" data-bo-core="${vp.core ? "1" : "0"}">
         <span class="bo-vcard-top">
-          <span class="bo-ven">${esc(v.en || "")}</span>
-          ${v.def ? `<span class="bo-vcore">精讲</span>` : ""}
+          <span class="bo-ven">${vp.en}</span>
+          ${vp.core ? `<span class="bo-vcore">精讲</span>` : `<span class="bo-vbridge">衔接</span>`}
         </span>
-        ${v.ph ? `<span class="bo-vph">${esc(v.ph)}</span>` : ""}
-        <span class="bo-vzh">${inlineFmt(v.zh || "")}</span>
+        ${vp.aka.length ? `<span class="bo-vaka">= ${vp.aka.join(" / ")}</span>` : ""}
+        ${vp.ph ? `<span class="bo-vph">${vp.ph}</span>` : ""}
+        <span class="bo-vzh">${vp.zh}</span>
       </button>`
     )
     .join("");
@@ -1303,10 +1378,17 @@ export function renderBioOutputBlock(b, { rich, hrich }) {
   const firstItem = vocabPayload[firstDefIdx];
   const initialDetailHtml = firstItem
     ? `<div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">${firstItem.en}</span>${firstItem.ph ? `<span class="bo-vdetail-ph">${firstItem.ph}</span>` : ""}</span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">${firstItem.en}</span>
+          <span class="bo-vdetail-tier ${firstItem.core ? "is-core" : "is-bridge"}">${firstItem.core ? "核心精讲" : "英汉衔接"}</span>
+          ${firstItem.ph ? `<span class="bo-vdetail-ph">${firstItem.ph}</span>` : ""}
+          <button type="button" class="bo-speak-btn" data-bo-speak="${esc(firstItem.enRaw)}" aria-label="朗读 ${firstItem.en}">${IC("volume")}<span>发音</span></button>
+          ${firstItem.anchorHash ? `<a class="bo-jump-btn" href="${esc(firstItem.anchorHash)}" data-bo-jump="${esc(firstItem.anchorHash)}" data-press>↑ 正文：${esc(firstItem.anchorLabel || "定位讲解")}</a>` : ""}
+        </span>
         <span class="bo-vdetail-zh">${firstItem.zh}</span>
       </div>
-      ${firstItem.def ? `<p class="bo-vdetail-def">${firstItem.def}</p>` : `<p class="bo-vdetail-empty">本词为本节扩展高频词，结合上下文例句记忆中文释义与拼写即可。</p>`}
+      ${firstItem.aka.length ? `<div class="bo-vdetail-aka"><span>同义表达：</span>${firstItem.aka.map((a) => `<code>${a}</code>`).join("")}</div>` : ""}
+      ${firstItem.def ? `<p class="bo-vdetail-def">${firstItem.def}</p>` : `<p class="bo-vdetail-def">${firstItem.zh}。</p>`}
       ${firstItem.warn ? `<div class="bo-vdetail-warn"><strong>易错提醒：</strong>${firstItem.warn}</div>` : ""}`
     : `<p class="bo-vdetail-empty">点击下方任意词卡查看详细概念解释。</p>`;
 
@@ -1337,10 +1419,13 @@ export function renderBioOutputBlock(b, { rich, hrich }) {
         <h3>${inlineFmt(b.title || "词汇精讲 · 学术词块 · 三阶整句造句")}</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (${vocab.length})</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (${chunks.length})</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (${sentences.length})</button>
+      <div class="bo-head-acts">
+        ${glossaryHref ? `<a class="bo-dict-link" href="${esc(glossaryHref)}" data-press>${IC("book")}<span>本课词典 ↗</span></a>` : ""}
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (${vocab.length})</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (${chunks.length})</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (${sentences.length})</button>
+        </div>
       </div>
     </div>
 
@@ -1348,7 +1433,8 @@ export function renderBioOutputBlock(b, { rich, hrich }) {
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (${vocab.length})</button>
-          ${coreCount ? `<button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (${coreCount})</button>` : ""}
+          ${coreCount ? `<button type="button" class="bo-chip" data-vfilter="core">核心精讲 (${coreCount})</button>` : ""}
+          ${bridgeCount ? `<button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (${bridgeCount})</button>` : ""}
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -1386,7 +1472,7 @@ export function renderBioOutputBlock(b, { rich, hrich }) {
       <div class="bo-sbox" data-bo-stage></div>
       <script type="application/json" data-bo-sdata>${JSON.stringify(sentPayload).replace(/</g, "\\u003c")}</script>
     </div>
-  </section>`;
+  </section>`.replace(/^[ \t]+$/gm, "");
 }
 
 export const OPEN_NARRATIVE_JS = `
@@ -1777,25 +1863,72 @@ export const OPEN_NARRATIVE_JS = `
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\\([^)]*\\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -1808,9 +1941,16 @@ export const OPEN_NARRATIVE_JS = `
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

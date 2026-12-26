@@ -5,6 +5,8 @@
    - 运行时 window.LearnStore：统一读写偏好，100% 兼容旧版 learn.copyCfg / learn-theme
    ============================================================ */
 
+import { BIOL110_LEGACY_MEMORY } from "./biol110-legacy-memory.mjs";
+
 export const EYE_PALETTES = [
   { id: "paper", name: "暖米宣纸", mode: "day", cat: "reading", bg: "#FFF7E8", card: "#FFFFFF", accent: "#15776F", pillBg: "#15776F", primary: "#C8461E", onPrimary: "#FFFFFF", ink: "#1D1B3A", desc: "Learn 默认温润宣纸，高对比度日常精读" },
   { id: "sage", name: "豆沙护眼绿", mode: "day", cat: "reading", bg: "#ECF4EC", card: "#F7FBF6", accent: "#1B6B53", pillBg: "#1B6B53", primary: "#B95416", onPrimary: "#FFFFFF", ink: "#162B22", desc: "低蓝光 Kindle 护眼豆绿，久看推导最松弛" },
@@ -157,13 +159,45 @@ export const STORE_RUNTIME_JS = `
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys=${JSON.stringify(BIOL110_LEGACY_MEMORY)};
+  function memoryKey(key){
+    var m=/^biol110\\/(w\\d+\\/\\d+\\.\\d+)::mem-([1-9]\\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\\/w\\d+\\/\\d+\\.\\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -376,12 +410,13 @@ export const STORE_RUNTIME_JS = `
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -391,17 +426,23 @@ export const STORE_RUNTIME_JS = `
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();

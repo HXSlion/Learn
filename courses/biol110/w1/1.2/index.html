@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -4924,12 +4944,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -5019,7 +5041,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5462,10 +5484,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5493,6 +5558,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5625,6 +5704,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5734,7 +5816,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>三大聚合物共用同一套「脱水拼、加水拆」反应，唯一例外是脂质</h2>
       </div>
     </div>
-    <p class="on-p">活细胞里有成千上万种形态迥异的大分子（macromolecules），按化学家族分只有四大类：<strong>碳水化合物（carbohydrates）</strong>、<strong>脂质（lipids）</strong>、<strong>蛋白质（proteins）</strong>和<strong>核酸（nucleic acids）</strong>。先记住全章第一个必考反直觉点：其中只有碳水化合物里的<strong>多糖</strong>、蛋白质和核酸是由相似重复积木（<strong>单体 monomer</strong>）串成的真正<strong>聚合物（polymer）</strong>；<strong>脂质（lipids）是唯一不包含聚合物的大分子类别</strong>——它由甘油、脂肪酸或稠合四环等不同零件拼成，没有首尾重复的单体链。</p><p class="on-p">虽然糖、蛋白、核酸的单体长得完全不同，细胞拼装和拆解它们用的却是同一对可逆化学动作：把单体连成聚合物叫 <button type="button" class="gl-anchor" data-gl-key="b0-p1-condensation" data-press aria-expanded="false"><span>脱水缩合（Dehydration Reaction）</span><i class="gl-plus" aria-hidden="true"></i></button>，需要专门的酶催化且消耗能量；反过来，消化食物时把长链切回小分子单体叫 <button type="button" class="gl-anchor" data-gl-key="b0-p1-hydrolysis" data-press aria-expanded="false"><span>水解反应（Hydrolysis）</span><i class="gl-plus" aria-hidden="true"></i></button>——也就是把水分子重新掰成 <code class="ic">-H</code> 和 <code class="ic">-OH</code> 塞回断裂处。每拼 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 个单体成一条链，形成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 个共价键并脱去 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 分子水；反过来彻底水解它，也刚好消耗 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 分子水。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">活细胞里有成千上万种形态迥异的大分子（macromolecules），按化学家族分只有四大类：<strong>碳水化合物（carbohydrates）</strong>、<strong>脂质（lipids）</strong>、<strong>蛋白质（proteins）</strong>和<strong>核酸（nucleic acids）</strong>。先记住全章第一个必考反直觉点：其中只有碳水化合物里的<strong>多糖</strong>、蛋白质和核酸是由相似重复积木（<strong>单体 monomer</strong>）串成的真正<strong>聚合物（polymer）</strong>；<strong>脂质（lipids）是唯一不包含聚合物的大分子类别</strong>——它由甘油、脂肪酸或稠合四环等不同零件拼成，没有首尾重复的单体链。</p></div><div class="on-para" data-on-para="1"><p class="on-p">虽然糖、蛋白、核酸的单体长得完全不同，细胞拼装和拆解它们用的却是同一对可逆化学动作：把单体连成聚合物叫 <button type="button" class="gl-anchor" data-gl-key="b0-p1-condensation" data-press aria-expanded="false"><span>脱水缩合（Dehydration Reaction）</span><i class="gl-plus" aria-hidden="true"></i></button>，需要专门的酶催化且消耗能量；反过来，消化食物时把长链切回小分子单体叫 <button type="button" class="gl-anchor" data-gl-key="b0-p1-hydrolysis" data-press aria-expanded="false"><span>水解反应（Hydrolysis）</span><i class="gl-plus" aria-hidden="true"></i></button>——也就是把水分子重新掰成 <code class="ic">-H</code> 和 <code class="ic">-OH</code> 塞回断裂处。每拼 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 个单体成一条链，形成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 个共价键并脱去 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 分子水；反过来彻底水解它，也刚好消耗 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 分子水。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-condensation">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5826,7 +5908,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>为什么淀粉能当粮食，同样由葡萄糖拼成的纤维素却成了硬木头？</h2>
       </div>
     </div>
-    <p class="on-p">碳水化合物从最小单元<strong>单糖（monosaccharides）</strong>起步，通式接近 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord text"><span class="mord">CH</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，最核心的代表是细胞燃料<strong>葡萄糖（glucose，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">C</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">12</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>）</strong>。分类按两把尺子：一是碳骨架碳数（三碳 triose、五碳 pentose 如核糖、六碳 hexose 如葡萄糖/果糖/半乳糖），二是羰基（carbonyl group, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=O</span></span></span></span></span>）的位置——在碳链末端叫<strong>醛糖（aldose，如 glucose）</strong>，在碳链中间叫<strong>酮糖（ketose，如 fructose）</strong>。在水溶液中，五碳和六碳单糖大多会自动首尾相接卷成环状（ring form）。</p><p class="on-p">两个单糖通过<strong>糖苷键（glycosidic linkage）</strong>连成<strong>二糖（disaccharide）</strong>：麦芽糖（maltose = 2 分子 glucose）、蔗糖（sucrose = glucose + fructose，植物韧皮部运输糖的常见形态）、乳糖（lactose = glucose + galactose，注意 Lab 4 会专门测乳糖酶分解它）。当成百上千个单糖连成<strong>多糖（polysaccharide）</strong>时，功能立刻分化为<strong>储能（storage）</strong>与<strong>结构支撑（structural）</strong>两大阵营，而决定命运的开关正是 <button type="button" class="gl-anchor" data-gl-key="b1-p1-alpha_beta" data-press aria-expanded="false"><span><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>-葡萄糖与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span>-葡萄糖</span><i class="gl-plus" aria-hidden="true"></i></button>。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">碳水化合物从最小单元<strong>单糖（monosaccharides）</strong>起步，通式接近 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord text"><span class="mord">CH</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，最核心的代表是细胞燃料<strong>葡萄糖（glucose，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">C</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">12</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>）</strong>。分类按两把尺子：一是碳骨架碳数（三碳 triose、五碳 pentose 如核糖、六碳 hexose 如葡萄糖/果糖/半乳糖），二是羰基（carbonyl group, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=O</span></span></span></span></span>）的位置——在碳链末端叫<strong>醛糖（aldose，如 glucose）</strong>，在碳链中间叫<strong>酮糖（ketose，如 fructose）</strong>。在水溶液中，五碳和六碳单糖大多会自动首尾相接卷成环状（ring form）。</p></div><div class="on-para" data-on-para="1"><p class="on-p">两个单糖通过<strong>糖苷键（glycosidic linkage）</strong>连成<strong>二糖（disaccharide）</strong>：麦芽糖（maltose = 2 分子 glucose）、蔗糖（sucrose = glucose + fructose，植物韧皮部运输糖的常见形态）、乳糖（lactose = glucose + galactose，注意 Lab 4 会专门测乳糖酶分解它）。当成百上千个单糖连成<strong>多糖（polysaccharide）</strong>时，功能立刻分化为<strong>储能（storage）</strong>与<strong>结构支撑（structural）</strong>两大阵营，而决定命运的开关正是 <button type="button" class="gl-anchor" data-gl-key="b1-p1-alpha_beta" data-press aria-expanded="false"><span><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>-葡萄糖与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span>-葡萄糖</span><i class="gl-plus" aria-hidden="true"></i></button>。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b1-p1-alpha_beta">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5836,10 +5918,10 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                       <span class="gl-scope is-exam">考纲</span>
                       <button type="button" class="gl-close" data-gl-close="b1-p1-alpha_beta" data-press aria-label="收起补充">收起</button>
                     </div>
-                    <p>D-葡萄糖在水溶液中关环时，1 号碳上的羟基（<code class="ic">-OH</code>）可以朝环平面下方（相对 6 号碳 <code class="ic">-CH2OH</code> 位于异侧，称 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 构型</strong>），也可以朝环平面上方（与 <code class="ic">-CH2OH</code> 同侧，称 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 构型</strong>）。这看似微不足道的上下翻面，直接改写了整个多糖的三维几何形状！</p>
+                    <p>D-葡萄糖在水溶液中关环时，1 号碳上的羟基（<code class="ic">-OH</code>）可以朝环平面下方（相对 6 号碳 <code class="ic">-CH2OH</code> 位于异侧，称 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 构型</strong>），也可以朝环平面上方（与 <code class="ic">-CH2OH</code> 同侧，称 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 构型</strong>）。这个碳成键后的构型决定它形成的是 α 糖苷键（alpha-glycosidic linkage）还是 β 糖苷键（beta-glycosidic linkage），进而影响多糖链的形状。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">用 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>-葡萄糖</strong> 拼出的多糖（植物的<strong>淀粉 starch</strong>，以及储存在动物肝脏与肌肉中的 <button type="button" class="gl-anchor" data-gl-key="b1-p2-glycogen_branch" data-press aria-expanded="false"><span>糖原（Glycogen）高度分支</span><i class="gl-plus" aria-hidden="true"></i></button>），链条自然卷曲成松散的<strong>螺旋（helix）</strong>，而且人类消化酶的活性位点恰好能卡住 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 糖苷键把它们水解供能。但换成 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span>-葡萄糖</strong> 拼出的植物细胞壁成分<strong>纤维素（cellulose）</strong>时，每个葡萄糖单体都必须相对前一个翻转 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6741em;"></span><span class="mord">18</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6741em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∘</span></span></span></span></span></span></span></span></span></span></span>，整条链拉得笔直且零分支；相邻的直链之间靠密密麻麻的<strong>氢键（hydrogen bonds）</strong>抱成粗壮的微纤丝（microfibrils），抗拉强度惊人。人体消化酶根本认不出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 糖苷键，所以纤维素只能作为膳食纤维（insoluble fiber）穿肠而过，只有牛和白蚁靠肠道共生微生物才能消化它。另一种结构多糖是<strong>几丁质（chitin）</strong>，存在于节肢动物外骨骼和真菌细胞壁中，特点是它的葡萄糖单体上多接了一个含<strong>氮（nitrogen）</strong>的侧基。</p><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="2"><p class="on-p">用 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>-葡萄糖</strong> 拼出的多糖（植物的<strong>淀粉 starch</strong>，包括以 α-1,4 键相连的直链淀粉（amylose）和带有 α-1,6 分支点的支链淀粉（amylopectin），以及储存在动物肝脏与肌肉中的 <button type="button" class="gl-anchor" data-gl-key="b1-p2-glycogen_branch" data-press aria-expanded="false"><span>糖原（Glycogen）高度分支</span><i class="gl-plus" aria-hidden="true"></i></button>），链条自然卷曲成松散的<strong>螺旋（helix）</strong>，而且人类消化酶的活性位点恰好能卡住 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 糖苷键把它们水解供能。但换成 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span>-葡萄糖</strong> 拼出的植物细胞壁成分<strong>纤维素（cellulose）</strong>时，每个葡萄糖单体都必须相对前一个翻转 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6741em;"></span><span class="mord">18</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6741em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∘</span></span></span></span></span></span></span></span></span></span></span>，整条链拉得笔直且零分支；相邻的直链之间靠密密麻麻的<strong>氢键（hydrogen bonds）</strong>抱成粗壮的微纤丝（microfibrils），抗拉强度惊人。人体消化酶根本认不出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 糖苷键，所以纤维素只能作为膳食纤维（insoluble fiber）穿肠而过，只有牛和白蚁靠肠道共生微生物才能消化它。另一种结构多糖是<strong>几丁质（chitin）</strong>，存在于节肢动物外骨骼和真菌细胞壁中，特点是它的葡萄糖单体上多接了一个含<strong>氮（nitrogen）</strong>的侧基。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b1-p2-glycogen_branch">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6092,7 +6174,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>不是「油讨厌水」，而是水分子太爱抱团把油挤了出去</h2>
       </div>
     </div>
-    <p class="on-p">脂质（lipids）之所以归为一类，不是因为它们长相相似，而是因为它们都富含非极性碳氢键（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C-H</span></span></span></span></span>），几乎不与水混溶（<strong>疏水 hydrophobic</strong>）。先纠正一个常见化学直觉：油滴在水中聚在一起并不是油分子之间有强大的排斥力或魔力，而是因为 <button type="button" class="gl-anchor is-extra" data-gl-key="b4-p0-polarity" data-press aria-expanded="false"><span>极性与氢键（Polarity & H-bonds）</span><i class="gl-plus" aria-hidden="true"></i></button>——水分子彼此形成密集氢键网，非极性的烃链插不进去、也没法带电荷与水形成氢键，就被水网顺手「挤」到一块儿，这叫<strong>疏水效应（hydrophobic effect）</strong>。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">脂质（lipids）之所以归为一类，不是因为它们长相相似，而是因为它们都富含非极性碳氢键（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C-H</span></span></span></span></span>），几乎不与水混溶（<strong>疏水 hydrophobic</strong>）。先纠正一个常见化学直觉：油滴在水中聚在一起并不是油分子之间有强大的排斥力或魔力，而是因为 <button type="button" class="gl-anchor is-extra" data-gl-key="b4-p0-polarity" data-press aria-expanded="false"><span>极性与氢键（Polarity & H-bonds）</span><i class="gl-plus" aria-hidden="true"></i></button>——水分子彼此形成密集氢键网，非极性的烃链插不进去、也没法带电荷与水形成氢键，就被水网顺手「挤」到一块儿，这叫<strong>疏水效应（hydrophobic effect）</strong>。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold is-extra" data-gl-box="b4-p0-polarity">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6105,7 +6187,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>氧原子电负性远高于氢，把共用电子强烈拉向自己，使水分子带明显正负局部电荷，能彼此拉起氢键；而碳与氢电负性几乎相等，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C-H</span></span></span></span></span> 键电子均匀分布、没有局部电荷，水分子抓不住它。模拟卷第 3 题明确考了：磷脂脂肪酸尾链疏水，是因为 <strong>they have no charges to which water molecules can adhere</strong>。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">生物学里最重要的三类脂质，各自承担完全不同的任务：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>脂肪（Fats / Triacylglycerols，甘油三酯）</strong>：由 1 分子三碳<strong>甘油（glycerol）</strong> + 3 条长链<strong>脂肪酸（fatty acids）</strong>经 3 次脱水缩合形成 3 条<strong>酯键（ester linkages）</strong>拼成。因为碳氢键极多、含氧少，每克脂肪氧化释放的能量是糖类的两倍以上，非常适合长期储能、缓冲脏器（cushion）与保暖（insulate）。</div></li><li><span class="on-list-num">2</span><div><strong>磷脂（Phospholipids）</strong>：把脂肪里的第 3 条脂肪酸换成一个带负电的<strong>磷酸基团（phosphate group，常再接一个如胆碱 choline 的小极性基团）</strong>！这一下造就了生命史上最重要的<strong>两亲分子（amphipathic molecule）</strong>——一头亲水（hydrophilic head）、两条尾巴疏水（hydrophobic tails）。把磷脂倒进水里，它不需要任何酶就能自发头朝水、尾对尾拼成<strong>磷脂双分子层（phospholipid bilayer）</strong>，也就是所有细胞膜的骨架。</div></li><li><span class="on-list-num">3</span><div><strong>类固醇（Steroids）</strong>：完全不含脂肪酸，骨架是<strong>四个稠合碳环（four fused rings）</strong>。最著名的代表是<strong>胆固醇（cholesterol）</strong>——它既是动物细胞膜流动性的双向缓冲器（§2.1 细讲），也是合成雌激素、睾酮等类固醇激素的前体。</div></li></ol><p class="on-p">对比饱和脂肪与不饱和脂肪时，别只背「固态/液态」，要把分子几何因果连起来：相同碳链长度下，饱和甘油三酯因为没有双键、挂载了<strong>更多的氢原子</strong>且碳链笔直，分子间范德华力贴合紧密；而不饱和脂肪酸的 <button type="button" class="gl-anchor" data-gl-key="b4-p2-cis_trans" data-press aria-expanded="false"><span>顺式双键折弯（cis-kink）</span><i class="gl-plus" aria-hidden="true"></i></button> 硬生生把相邻分子撑开。这个几何直觉下一周讲细胞膜耐寒适应时会直接复用！</p><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="1"><p class="on-p">生物学里最重要的三类脂质，各自承担完全不同的任务：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>脂肪（Fats / Triacylglycerols，甘油三酯）</strong>：由 1 分子三碳<strong>甘油（glycerol）</strong> + 3 条长链<strong>脂肪酸（fatty acids）</strong>经 3 次脱水缩合形成 3 条<strong>酯键（ester linkages）</strong>拼成。因为碳氢键极多、含氧少，每克脂肪氧化释放的能量是糖类的两倍以上，非常适合长期储能、缓冲脏器（cushion）与保暖（insulate）。</div></li><li><span class="on-list-num">2</span><div><strong>磷脂（Phospholipids）</strong>：把脂肪里的第 3 条脂肪酸换成一个带负电的<strong>磷酸基团（phosphate group，常再接一个如胆碱 choline 的小极性基团）</strong>！这一下造就了生命史上最重要的<strong>两亲分子（amphipathic molecule）</strong>——一头亲水（hydrophilic head）、两条尾巴疏水（hydrophobic tails）。把磷脂倒进水里，它不需要任何酶就能自发头朝水、尾对尾拼成<strong>磷脂双分子层（phospholipid bilayer）</strong>，也就是所有细胞膜的骨架。</div></li><li><span class="on-list-num">3</span><div><strong>类固醇（Steroids）</strong>：完全不含脂肪酸，骨架是<strong>四个稠合碳环（four fused rings）</strong>。最著名的代表是<strong>胆固醇（cholesterol）</strong>——它既是动物细胞膜流动性的双向缓冲器（§2.1 细讲），也是合成雌激素、睾酮等类固醇激素的前体。</div></li></ol></div><div class="on-para" data-on-para="2"><p class="on-p">对比饱和脂肪与不饱和脂肪时，别只背「固态/液态」，要把分子几何因果连起来：相同碳链长度下，饱和甘油三酯因为没有双键、挂载了<strong>更多的氢原子</strong>且碳链笔直，分子间范德华力贴合紧密；而不饱和脂肪酸的 <button type="button" class="gl-anchor" data-gl-key="b4-p2-cis_trans" data-press aria-expanded="false"><span>顺式双键折弯（cis-kink）</span><i class="gl-plus" aria-hidden="true"></i></button> 硬生生把相邻分子撑开。这个几何直觉下一周讲细胞膜耐寒适应时会直接复用！</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b4-p2-cis_trans">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6115,7 +6197,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                       <span class="gl-scope is-exam">考纲</span>
                       <button type="button" class="gl-close" data-gl-close="b4-p2-cis_trans" data-press aria-label="收起补充">收起</button>
                     </div>
-                    <p><strong>饱和脂肪酸（saturated）</strong>没有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=C</span></span></span></span></span> 双键，氢原子塞满、碳链笔直，像筷子一样能紧挨堆叠，室温下成固态（动物脂肪）。天然<strong>不饱和脂肪酸（unsaturated）</strong>的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=C</span></span></span></span></span> 多为顺式（cis），在碳链中折出一个弯角（kink），彼此挤不紧，室温下呈液态（植物油/鱼油）。工业加氢固化（hydrogenation）副产的<strong>反式脂肪（trans fat）</strong>双键两侧反向，链条重新拉直，对心血管危害甚至高于饱和脂肪。</p>
+                    <p><strong>饱和脂肪酸（saturated）</strong>没有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=C</span></span></span></span></span> 双键，氢原子塞满、碳链笔直，像筷子一样能紧挨堆叠，室温下成固态（动物脂肪）。天然<strong>不饱和脂肪酸（unsaturated）</strong>的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=C</span></span></span></span></span> 多为顺式（cis），在碳链中折出一个弯角（kink），彼此挤不紧，室温下呈液态（植物油/鱼油）。部分氢化（partial hydrogenation）使一部分双键变成单键，还可能把其余顺式双键转为反式。含反式不饱和脂肪酸的脂肪称为<strong>反式脂肪（trans fat）</strong>，其反式双键两侧的碳链方向相反，链形较直。</p>
                   </div>
                 </div>
               </div></div>
@@ -6259,18 +6341,22 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Ch05（上）糖类与脂质核心术语精讲、动宾词块与 6 句考场 SAQ 造句</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (26)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (10)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (45)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (14)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+        </div>
       </div>
     </div>
 
     <div class="bo-pane is-on" data-bo-pane="vocab">
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
-          <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (26)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (12)</button>
+          <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (45)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (13)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (32)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -6279,195 +6365,380 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">dehydration reaction</span><span class="bo-vdetail-ph">[ˌdiːhaɪˈdreɪʃn]</span></span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">dehydration reaction</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+          <span class="bo-vdetail-ph">[ˌdiːhaɪˈdreɪʃn]</span>
+          <button type="button" class="bo-speak-btn" data-bo-speak="dehydration reaction" aria-label="朗读 dehydration reaction"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-0~gl-b0-p1-condensation" data-bo-jump="#card-0~gl-b0-p1-condensation" data-press>↑ 正文：01 乐高拼装的统一化学机制</a>
+        </span>
         <span class="bo-vdetail-zh">脱水缩合反应（建键出水）</span>
       </div>
+      <div class="bo-vdetail-aka"><span>同义表达：</span><code>dehydration synthesis</code></div>
       <p class="bo-vdetail-def">两个单体结合形成共价键时脱去一分子水的合成反应，是细胞构建糖类、蛋白质与核酸聚合物的通用机制。</p>
       </div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">macromolecule</span>
-          
-        </span>
-        <span class="bo-vph">[ˌmækrəʊˈmɒləkjuːl]</span>
-        <span class="bo-vzh">生物大分子</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">polymer</span>
-          
-        </span>
-        <span class="bo-vph">[ˈpɒlɪmə]</span>
-        <span class="bo-vzh">聚合物</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">monomer</span>
-          
-        </span>
-        <span class="bo-vph">[ˈmɒnəmə]</span>
-        <span class="bo-vzh">单体</span>
-      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="3" data-bo-core="1">
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">dehydration reaction</span>
           <span class="bo-vcore">精讲</span>
         </span>
+        <span class="bo-vaka">= dehydration synthesis</span>
         <span class="bo-vph">[ˌdiːhaɪˈdreɪʃn]</span>
         <span class="bo-vzh">脱水缩合反应（建键出水）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">hydrolysis</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[haɪˈdrɒlɪsɪs]</span>
         <span class="bo-vzh">水解反应（加水断键）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">carbohydrate</span>
-          
-        </span>
-        
-        <span class="bo-vzh">碳水化合物（糖类）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">monosaccharide</span>
-          
-        </span>
-        
-        <span class="bo-vzh">单糖（如 glucose, fructose）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">disaccharide</span>
-          
-        </span>
-        
-        <span class="bo-vzh">二糖（sucrose, lactose, maltose）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">polysaccharide</span>
-          
-        </span>
-        
-        <span class="bo-vzh">多糖（淀粉、糖原、纤维素、几丁质）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">glycosidic linkage</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+        <span class="bo-vaka">= glycosidic bond</span>
+
         <span class="bo-vzh">糖苷键（α / β 构型）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">starch / amylose / amylopectin</span>
-          
-        </span>
-        
-        <span class="bo-vzh">植物淀粉（直链 / 支链）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">glycogen</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[ˈɡlaɪkəʊdʒən]</span>
         <span class="bo-vzh">动物糖原（高度分支，存肝与肌）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">cellulose</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[ˈseljuləʊs]</span>
         <span class="bo-vzh">纤维素（β-1,4 直链，植物细胞壁）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">chitin</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[ˈkaɪtɪn]</span>
         <span class="bo-vzh">几丁质（含氮结构多糖）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">lipid</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">脂质（唯一非聚合物大分子类）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">triacylglycerol / triglyceride</span>
-          
-        </span>
-        
-        <span class="bo-vzh">甘油三酯（1 甘油 + 3 脂肪酸）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">glycerol</span>
-          
-        </span>
-        <span class="bo-vph">[ˈɡlɪsərɒl]</span>
-        <span class="bo-vzh">甘油（三碳三羟基醇）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">fatty acid</span>
-          
-        </span>
-        
-        <span class="bo-vzh">脂肪酸</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">ester linkage</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">酯键（连甘油与脂肪酸）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">saturated fatty acid</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">饱和脂肪酸（无双键、链直固态）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="20" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">unsaturated fatty acid</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">不饱和脂肪酸（含 cis 双键弯折）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="21" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">partial hydrogenation</span>
-          
-        </span>
-        
-        <span class="bo-vzh">部分氢化（副产反式脂肪）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="22" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">phospholipid</span>
-          
+          <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">磷脂（两亲分子）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="23" data-bo-core="1">
+
+
+        <span class="bo-vzh">磷脂（两亲分子、细胞膜骨架）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">amphipathic</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[ˌæmfɪˈpæθɪk]</span>
         <span class="bo-vzh">两亲性的（亲水头 + 疏水尾）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="24" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
-          <span class="bo-ven">hydrophobic / hydrophilic</span>
-          
-        </span>
-        
-        <span class="bo-vzh">疏水的 / 亲水的</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="25" data-bo-core="1">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">steroid / cholesterol</span>
+          <span class="bo-ven">steroid</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">类固醇（四稠合环）/ 胆固醇</span>
+
+
+        <span class="bo-vzh">类固醇</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">macromolecule</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˌmækrəʊˈmɒləkjuːl]</span>
+        <span class="bo-vzh">生物大分子</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">polymer</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˈpɒlɪmə]</span>
+        <span class="bo-vzh">聚合物（重复单体串成的长链）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">monomer</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˈmɒnəmə]</span>
+        <span class="bo-vzh">单体（构成聚合物的基本积木）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">carbohydrate</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">碳水化合物（糖类）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">monosaccharide</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">单糖（如葡萄糖、果糖）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">disaccharide</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">二糖（蔗糖、乳糖、麦芽糖）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">polysaccharide</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">多糖（淀粉、糖原、纤维素、几丁质）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="20" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">starch</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">植物淀粉（直链 / 支链）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="21" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">triacylglycerol</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= triglyceride</span>
+
+        <span class="bo-vzh">甘油三酯（脂肪：1 甘油 + 3 脂肪酸）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="22" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">glycerol</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˈɡlɪsərɒl]</span>
+        <span class="bo-vzh">甘油（三碳三羟基醇）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="23" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">fatty acid</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">脂肪酸</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="24" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">partial hydrogenation</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">部分氢化</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="25" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">hydrophobic</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˌhaɪdrəˈfəʊbɪk]</span>
+        <span class="bo-vzh">疏水的</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="26" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">hydrophilic</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˌhaɪdrəˈfɪlɪk]</span>
+        <span class="bo-vzh">亲水的</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="27" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">trans fat</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">反式脂肪</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="28" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">alpha-glycosidic linkage</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= α-glycosidic linkage</span>
+
+        <span class="bo-vzh">α 糖苷键</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="29" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">beta-glycosidic linkage</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= β-glycosidic linkage</span>
+
+        <span class="bo-vzh">β 糖苷键</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="30" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">saturated fat</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">饱和脂肪</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="31" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">unsaturated fat</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">不饱和脂肪</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="32" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">cis double bond</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">顺式双键</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="33" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">kink</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">烃链弯折</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="34" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">phospholipid bilayer</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">磷脂双分子层</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="35" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">cholesterol</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">胆固醇</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="36" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">glucose</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">葡萄糖</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="37" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">fructose</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">果糖</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="38" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">sucrose</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">蔗糖</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="39" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">lactose</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">乳糖</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="40" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">maltose</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">麦芽糖</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="41" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">amylose</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">直链淀粉</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="42" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">amylopectin</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">支链淀粉</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="43" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">nonpolar</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">非极性的</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="44" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">polar</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">极性的</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"macromolecule","ph":"[ˌmækrəʊˈmɒləkjuːl]","zh":"生物大分子","def":"","warn":"","core":false},{"en":"polymer","ph":"[ˈpɒlɪmə]","zh":"聚合物","def":"","warn":"","core":false},{"en":"monomer","ph":"[ˈmɒnəmə]","zh":"单体","def":"","warn":"","core":false},{"en":"dehydration reaction","ph":"[ˌdiːhaɪˈdreɪʃn]","zh":"脱水缩合反应（建键出水）","def":"两个单体结合形成共价键时脱去一分子水的合成反应，是细胞构建糖类、蛋白质与核酸聚合物的通用机制。","warn":"","core":true},{"en":"hydrolysis","ph":"[haɪˈdrɒlɪsɪs]","zh":"水解反应（加水断键）","def":"加入水分子切断单体间的共价键，将聚合物拆回单体的反应（食物消化的核心生化机制）。","warn":"","core":true},{"en":"carbohydrate","ph":"","zh":"碳水化合物（糖类）","def":"","warn":"","core":false},{"en":"monosaccharide","ph":"","zh":"单糖（如 glucose, fructose）","def":"","warn":"","core":false},{"en":"disaccharide","ph":"","zh":"二糖（sucrose, lactose, maltose）","def":"","warn":"","core":false},{"en":"polysaccharide","ph":"","zh":"多糖（淀粉、糖原、纤维素、几丁质）","def":"","warn":"","core":false},{"en":"glycosidic linkage","ph":"","zh":"糖苷键（α / β 构型）","def":"两个单糖经脱水缩合形成的共价键；分为 α 构型（淀粉/糖原，人类可水解）与 β 构型（纤维素，人类不可水解）。","warn":"","core":true},{"en":"starch / amylose / amylopectin","ph":"","zh":"植物淀粉（直链 / 支链）","def":"","warn":"","core":false},{"en":"glycogen","ph":"[ˈɡlaɪkəʊdʒən]","zh":"动物糖原（高度分支，存肝与肌）","def":"动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。","warn":"","core":true},{"en":"cellulose","ph":"[ˈseljuləʊs]","zh":"纤维素（β-1,4 直链，植物细胞壁）","def":"植物细胞壁中的 β-葡萄糖直链结构多糖，相邻链靠氢键聚成强韧微纤丝，人类消化酶无法水解。","warn":"","core":true},{"en":"chitin","ph":"[ˈkaɪtɪn]","zh":"几丁质（含氮结构多糖）","def":"节肢动物外骨骼和真菌细胞壁中的含氮结构多糖（常考与纤维素的区别：单体带含氮侧基）。","warn":"","core":true},{"en":"lipid","ph":"","zh":"脂质（唯一非聚合物大分子类）","def":"不形成重复单体长链的一类疏水生物大分子，核心成员包括脂肪（甘油三酯）、磷脂与类固醇。","warn":"","core":true},{"en":"triacylglycerol / triglyceride","ph":"","zh":"甘油三酯（1 甘油 + 3 脂肪酸）","def":"","warn":"","core":false},{"en":"glycerol","ph":"[ˈɡlɪsərɒl]","zh":"甘油（三碳三羟基醇）","def":"","warn":"","core":false},{"en":"fatty acid","ph":"","zh":"脂肪酸","def":"","warn":"","core":false},{"en":"ester linkage","ph":"","zh":"酯键（连甘油与脂肪酸）","def":"连接甘油的羟基与脂肪酸羧基的共价键，三条脂肪酸经三个酯键接在甘油上构成甘油三酯（triacylglycerol）。","warn":"别和糖苷键（glycosidic）或肽键（peptide）混淆！","core":true},{"en":"saturated fatty acid","ph":"","zh":"饱和脂肪酸（无双键、链直固态）","def":"烃链不含 C=C 双键、挂满最多氢原子、碳链笔直能紧密堆叠，因此室温下多呈固态（如动物脂肪）。","warn":"","core":true},{"en":"unsaturated fatty acid","ph":"","zh":"不饱和脂肪酸（含 cis 双键弯折）","def":"烃链含一个或多个顺式（cis）C=C 双键并折出弯角（kink），阻止分子紧挨堆叠，室温下多呈液态油。","warn":"","core":true},{"en":"partial hydrogenation","ph":"","zh":"部分氢化（副产反式脂肪）","def":"","warn":"","core":false},{"en":"phospholipid","ph":"","zh":"磷脂（两亲分子）","def":"","warn":"","core":false},{"en":"amphipathic","ph":"[ˌæmfɪˈpæθɪk]","zh":"两亲性的（亲水头 + 疏水尾）","def":"同一分子同时拥有亲水区（hydrophilic）和疏水区（hydrophobic），如磷脂和多数跨膜蛋白；磷脂入水后因此自发拼成双分子层。","warn":"","core":true},{"en":"hydrophobic / hydrophilic","ph":"","zh":"疏水的 / 亲水的","def":"","warn":"","core":false},{"en":"steroid / cholesterol","ph":"","zh":"类固醇（四稠合环）/ 胆固醇","def":"由四个稠合碳环构成碳骨架的脂质；胆固醇既缓冲动物细胞膜流动性，也是多种类固醇激素的合成前体。","warn":"","core":true}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"dehydration reaction","enRaw":"dehydration reaction","aka":["dehydration synthesis"],"ph":"[ˌdiːhaɪˈdreɪʃn]","zh":"脱水缩合反应（建键出水）","def":"两个单体结合形成共价键时脱去一分子水的合成反应，是细胞构建糖类、蛋白质与核酸聚合物的通用机制。","warn":"","tier":"core","core":true,"slug":"dehydration-reaction","anchorHash":"#card-0~gl-b0-p1-condensation","anchorLabel":"01 乐高拼装的统一化学机制"},{"en":"hydrolysis","enRaw":"hydrolysis","aka":[],"ph":"[haɪˈdrɒlɪsɪs]","zh":"水解反应（加水断键）","def":"加入水分子切断单体间的共价键，将聚合物拆回单体的反应（食物消化的核心生化机制；动词形式为 hydrolyze）。","warn":"","tier":"core","core":true,"slug":"hydrolysis","anchorHash":"#card-0~gl-b0-p1-hydrolysis","anchorLabel":"01 乐高拼装的统一化学机制"},{"en":"glycosidic linkage","enRaw":"glycosidic linkage","aka":["glycosidic bond"],"ph":"","zh":"糖苷键（α / β 构型）","def":"糖的异头碳与另一基团形成的共价键，连接两个单糖时可具有 α 或 β 构型。人体能消化淀粉，却缺少切开纤维素 β-1,4 键的酶。","warn":"","tier":"core","core":true,"slug":"glycosidic-linkage","anchorHash":"#card-1~p-1","anchorLabel":"02 碳水化合物"},{"en":"glycogen","enRaw":"glycogen","aka":[],"ph":"[ˈɡlaɪkəʊdʒən]","zh":"动物糖原（高度分支，存肝与肌）","def":"动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。","warn":"","tier":"core","core":true,"slug":"glycogen","anchorHash":"#card-1~gl-b1-p2-glycogen_branch","anchorLabel":"02 碳水化合物"},{"en":"cellulose","enRaw":"cellulose","aka":[],"ph":"[ˈseljuləʊs]","zh":"纤维素（β-1,4 直链，植物细胞壁）","def":"植物细胞壁中的 β-葡萄糖直链结构多糖，相邻链靠氢键聚成强韧微纤丝，人类消化酶无法水解。","warn":"","tier":"core","core":true,"slug":"cellulose","anchorHash":"#card-1~p-2","anchorLabel":"02 碳水化合物"},{"en":"chitin","enRaw":"chitin","aka":[],"ph":"[ˈkaɪtɪn]","zh":"几丁质（含氮结构多糖）","def":"节肢动物外骨骼和真菌细胞壁中的含氮结构多糖（常考与纤维素的区别：单体带含氮侧基）。","warn":"","tier":"core","core":true,"slug":"chitin","anchorHash":"#card-1~p-2","anchorLabel":"02 碳水化合物"},{"en":"lipid","enRaw":"lipid","aka":[],"ph":"","zh":"脂质（唯一非聚合物大分子类）","def":"不形成重复单体长链的一类疏水生物大分子，核心成员包括脂肪（甘油三酯）、磷脂与类固醇。","warn":"唯一不包含真正聚合物（polymer）的生物大分子家族！","tier":"core","core":true,"slug":"lipid","anchorHash":"#card-4~p-0","anchorLabel":"04 脂质"},{"en":"ester linkage","enRaw":"ester linkage","aka":[],"ph":"","zh":"酯键（连甘油与脂肪酸）","def":"连接甘油的羟基与脂肪酸羧基的共价键，三条脂肪酸经三个酯键接在甘油上构成甘油三酯（triacylglycerol）。","warn":"别和糖苷键（glycosidic）或肽键（peptide）混淆！","tier":"core","core":true,"slug":"ester-linkage","anchorHash":"#card-4~p-1","anchorLabel":"04 脂质"},{"en":"saturated fatty acid","enRaw":"saturated fatty acid","aka":[],"ph":"","zh":"饱和脂肪酸（无双键、链直固态）","def":"烃链不含 C=C 双键、挂满最多氢原子、碳链笔直能紧密堆叠，因此室温下多呈固态（如动物脂肪）。","warn":"","tier":"core","core":true,"slug":"saturated-fatty-acid","anchorHash":"#card-4~gl-b4-p2-cis_trans","anchorLabel":"04 脂质"},{"en":"unsaturated fatty acid","enRaw":"unsaturated fatty acid","aka":[],"ph":"","zh":"不饱和脂肪酸（含 cis 双键弯折）","def":"烃链含一个或多个碳碳双键的脂肪酸。天然脂肪酸的双键多为顺式（cis），常使链弯折（kink），相邻分子不易紧密排列。","warn":"","tier":"core","core":true,"slug":"unsaturated-fatty-acid","anchorHash":"#card-4~gl-b4-p2-cis_trans","anchorLabel":"04 脂质"},{"en":"phospholipid","enRaw":"phospholipid","aka":[],"ph":"","zh":"磷脂（两亲分子、细胞膜骨架）","def":"由 1 分子甘油、2 条疏水脂肪酸尾与 1 个亲水磷酸头构成的脂质，入水后自发组装成磷脂双分子层（bilayer）。","warn":"","tier":"core","core":true,"slug":"phospholipid","anchorHash":"#card-4~p-1","anchorLabel":"04 脂质"},{"en":"amphipathic","enRaw":"amphipathic","aka":[],"ph":"[ˌæmfɪˈpæθɪk]","zh":"两亲性的（亲水头 + 疏水尾）","def":"同一分子同时拥有亲水区（hydrophilic）和疏水区（hydrophobic），如磷脂和多数跨膜蛋白；磷脂入水后因此自发拼成双分子层。","warn":"","tier":"core","core":true,"slug":"amphipathic","anchorHash":"#card-4~p-1","anchorLabel":"04 脂质"},{"en":"steroid","enRaw":"steroid","aka":[],"ph":"","zh":"类固醇","def":"以四个稠合碳环为共同骨架的一类脂质，环上连接的不同基团使其具有不同功能。","warn":"","tier":"core","core":true,"slug":"steroid","anchorHash":"#card-4~p-1","anchorLabel":"04 脂质"},{"en":"macromolecule","enRaw":"macromolecule","aka":[],"ph":"[ˌmækrəʊˈmɒləkjuːl]","zh":"生物大分子","def":"由成百上千原子共价连接而成的巨大生物分子，包括碳水化合物、脂质、蛋白质与核酸四大类。","warn":"","tier":"bridge","core":false,"slug":"macromolecule","anchorHash":"#card-0~p-0","anchorLabel":"01 乐高拼装的统一化学机制"},{"en":"polymer","enRaw":"polymer","aka":[],"ph":"[ˈpɒlɪmə]","zh":"聚合物（重复单体串成的长链）","def":"由大量相同或相似小分子积木（单体）通过共价键首尾串联形成的长链大分子（多糖、蛋白、核酸属此类）。","warn":"","tier":"bridge","core":false,"slug":"polymer","anchorHash":"#card-0~p-0","anchorLabel":"01 乐高拼装的统一化学机制"},{"en":"monomer","enRaw":"monomer","aka":[],"ph":"[ˈmɒnəmə]","zh":"单体（构成聚合物的基本积木）","def":"可重复连接形成聚合物的小分子单元（如单糖之于多糖、氨基酸之于多肽、核苷酸之于核酸）。","warn":"","tier":"bridge","core":false,"slug":"monomer","anchorHash":"#card-0~p-0","anchorLabel":"01 乐高拼装的统一化学机制"},{"en":"carbohydrate","enRaw":"carbohydrate","aka":[],"ph":"","zh":"碳水化合物（糖类）","def":"由碳、氢、氧按近似 (CH2O)n 比例组成的能源与建材大分子，包括单糖、二糖与多糖。","warn":"","tier":"bridge","core":false,"slug":"carbohydrate","anchorHash":"#card-0~p-0","anchorLabel":"01 乐高拼装的统一化学机制"},{"en":"monosaccharide","enRaw":"monosaccharide","aka":[],"ph":"","zh":"单糖（如葡萄糖、果糖）","def":"最简单的糖单体，细胞呼吸最直接的燃料是六碳单糖葡萄糖（glucose, C6H12O6）。","warn":"","tier":"bridge","core":false,"slug":"monosaccharide","anchorHash":"#card-1~p-0","anchorLabel":"02 碳水化合物"},{"en":"disaccharide","enRaw":"disaccharide","aka":[],"ph":"","zh":"二糖（蔗糖、乳糖、麦芽糖）","def":"两分子单糖经脱水缩合形成一条糖苷键连成的双糖，如麦芽糖（2 葡萄糖）、蔗糖和乳糖。","warn":"","tier":"bridge","core":false,"slug":"disaccharide","anchorHash":"#card-1~p-1","anchorLabel":"02 碳水化合物"},{"en":"polysaccharide","enRaw":"polysaccharide","aka":[],"ph":"","zh":"多糖（淀粉、糖原、纤维素、几丁质）","def":"由数百至数千单糖经糖苷键串联而成的大分子糖类，分储能（淀粉/糖原）与结构支撑（纤维素/几丁质）两大类。","warn":"","tier":"bridge","core":false,"slug":"polysaccharide","anchorHash":"#card-1~p-1","anchorLabel":"02 碳水化合物"},{"en":"starch","enRaw":"starch","aka":[],"ph":"","zh":"植物淀粉（直链 / 支链）","def":"植物用来储存能量的 α-葡萄糖多糖，包含无分支的直链淀粉（amylose）与分支的支链淀粉（amylopectin）。","warn":"","tier":"bridge","core":false,"slug":"starch","anchorHash":"#card-1~p-2","anchorLabel":"02 碳水化合物"},{"en":"triacylglycerol","enRaw":"triacylglycerol","aka":["triglyceride"],"ph":"","zh":"甘油三酯（脂肪：1 甘油 + 3 脂肪酸）","def":"由 1 分子甘油与 3 条脂肪酸经酯键连成的中性脂肪，是生物体长期高密度储能与保暖的主要分子。","warn":"","tier":"bridge","core":false,"slug":"triacylglycerol","anchorHash":"#card-4~p-1","anchorLabel":"04 脂质"},{"en":"glycerol","enRaw":"glycerol","aka":[],"ph":"[ˈɡlɪsərɒl]","zh":"甘油（三碳三羟基醇）","def":"含三个碳原子、每个碳各带一个羟基（-OH）的小分子醇，充当拼装脂肪与磷脂的骨架。","warn":"","tier":"bridge","core":false,"slug":"glycerol","anchorHash":"#card-4~p-1","anchorLabel":"04 脂质"},{"en":"fatty acid","enRaw":"fatty acid","aka":[],"ph":"","zh":"脂肪酸","def":"一端为羧基（-COOH）、其余为长链非极性烃尾（C-H 链）的分子，决定脂肪的饱和度与物理状态。","warn":"","tier":"bridge","core":false,"slug":"fatty-acid","anchorHash":"#card-4~p-1","anchorLabel":"04 脂质"},{"en":"partial hydrogenation","enRaw":"partial hydrogenation","aka":[],"ph":"","zh":"部分氢化","def":"向油脂中部分碳碳双键加氢，使油脂的饱和程度升高的过程。未被还原的双键中，有些可从顺式转为反式。","warn":"","tier":"bridge","core":false,"slug":"partial-hydrogenation","anchorHash":"#card-4~gl-b4-p2-cis_trans","anchorLabel":"04 脂质"},{"en":"hydrophobic","enRaw":"hydrophobic","aka":[],"ph":"[ˌhaɪdrəˈfəʊbɪk]","zh":"疏水的","def":"分子或基团难与水形成有利相互作用、在水中倾向于聚集的性质。磷脂的非极性烃尾就是一例。","warn":"","tier":"bridge","core":false,"slug":"hydrophobic","anchorHash":"#card-4~p-0","anchorLabel":"04 脂质"},{"en":"hydrophilic","enRaw":"hydrophilic","aka":[],"ph":"[ˌhaɪdrəˈfɪlɪk]","zh":"亲水的","def":"分子或基团与水有较强相互作用的性质。例如极性基团可与水形成氢键，带电基团可吸引水分子的部分电荷。","warn":"","tier":"bridge","core":false,"slug":"hydrophilic","anchorHash":"#card-4~p-1","anchorLabel":"04 脂质"},{"en":"trans fat","enRaw":"trans fat","aka":[],"ph":"","zh":"反式脂肪","def":"含有反式不饱和脂肪酸的脂肪。反式双键两侧的碳链位于相反方向，链形比对应的顺式构型更直。部分氢化可产生这类脂肪。","warn":"","tier":"bridge","core":false,"slug":"trans-fat","anchorHash":"#card-4~gl-b4-p2-cis_trans","anchorLabel":"04 脂质"},{"en":"alpha-glycosidic linkage","enRaw":"alpha-glycosidic linkage","aka":["α-glycosidic linkage"],"ph":"","zh":"α 糖苷键","def":"由糖的异头碳以 α 构型形成的糖苷键。淀粉主链用 α-1,4 键连接葡萄糖，支链的分支点有 α-1,6 键。","warn":"","tier":"bridge","core":false,"slug":"alpha-glycosidic-linkage","anchorHash":"#card-1~gl-b1-p1-alpha_beta","anchorLabel":"02 碳水化合物"},{"en":"beta-glycosidic linkage","enRaw":"beta-glycosidic linkage","aka":["β-glycosidic linkage"],"ph":"","zh":"β 糖苷键","def":"由糖的异头碳以 β 构型形成的糖苷键。纤维素的 β-1,4 键让相邻葡萄糖单元交替翻转，形成伸展的直链。","warn":"","tier":"bridge","core":false,"slug":"beta-glycosidic-linkage","anchorHash":"#card-1~gl-b1-p1-alpha_beta","anchorLabel":"02 碳水化合物"},{"en":"saturated fat","enRaw":"saturated fat","aka":[],"ph":"","zh":"饱和脂肪","def":"以饱和脂肪酸为主的脂肪。较直的烃链容易紧密排列，因此这类脂肪在室温下常呈固态。","warn":"","tier":"bridge","core":false,"slug":"saturated-fat","anchorHash":"#card-4~gl-b4-p2-cis_trans","anchorLabel":"04 脂质"},{"en":"unsaturated fat","enRaw":"unsaturated fat","aka":[],"ph":"","zh":"不饱和脂肪","def":"富含不饱和脂肪酸的脂肪。顺式双键使烃链难以紧密排列，许多植物油因而在室温下呈液态。","warn":"","tier":"bridge","core":false,"slug":"unsaturated-fat","anchorHash":"#card-4~gl-b4-p2-cis_trans","anchorLabel":"04 脂质"},{"en":"cis double bond","enRaw":"cis double bond","aka":[],"ph":"","zh":"顺式双键","def":"在不饱和脂肪酸中，双键两端所接的碳链位于双键同一侧，使烃链弯折。","warn":"","tier":"bridge","core":false,"slug":"cis-double-bond","anchorHash":"#card-4~gl-b4-p2-cis_trans","anchorLabel":"04 脂质"},{"en":"kink","enRaw":"kink","aka":[],"ph":"","zh":"烃链弯折","def":"脂肪酸烃链在顺式双键处形成的转折，使相邻脂肪酸链较难紧密堆叠。","warn":"","tier":"bridge","core":false,"slug":"kink","anchorHash":"#card-4~gl-b4-p2-cis_trans","anchorLabel":"04 脂质"},{"en":"phospholipid bilayer","enRaw":"phospholipid bilayer","aka":[],"ph":"","zh":"磷脂双分子层","def":"两层磷脂以疏水尾相对、亲水头朝向两侧水溶液的方式排列，形成细胞膜的基本结构。","warn":"","tier":"bridge","core":false,"slug":"phospholipid-bilayer","anchorHash":"#card-4~p-1","anchorLabel":"04 脂质"},{"en":"cholesterol","enRaw":"cholesterol","aka":[],"ph":"","zh":"胆固醇","def":"动物细胞膜中的一种类固醇，可缓冲温度变化对膜流动性的影响，也是合成多种类固醇激素的前体。","warn":"","tier":"bridge","core":false,"slug":"cholesterol","anchorHash":"#card-4~p-1","anchorLabel":"04 脂质"},{"en":"glucose","enRaw":"glucose","aka":[],"ph":"","zh":"葡萄糖","def":"一种六碳醛糖，是细胞呼吸的常用燃料，也是淀粉、糖原和纤维素的组成单元。","warn":"","tier":"bridge","core":false,"slug":"glucose","anchorHash":"#card-1~p-0","anchorLabel":"02 碳水化合物"},{"en":"fructose","enRaw":"fructose","aka":[],"ph":"","zh":"果糖","def":"一种六碳酮糖，与葡萄糖的分子式相同，但羰基位置不同。果糖与葡萄糖可以组成蔗糖。","warn":"","tier":"bridge","core":false,"slug":"fructose","anchorHash":"#card-1~p-0","anchorLabel":"02 碳水化合物"},{"en":"sucrose","enRaw":"sucrose","aka":[],"ph":"","zh":"蔗糖","def":"由葡萄糖和果糖通过糖苷键连接而成的二糖，是许多植物运输糖的主要形式。","warn":"","tier":"bridge","core":false,"slug":"sucrose","anchorHash":"#card-1~p-1","anchorLabel":"02 碳水化合物"},{"en":"lactose","enRaw":"lactose","aka":[],"ph":"","zh":"乳糖","def":"由葡萄糖和半乳糖组成的二糖，乳糖酶可以水解两者之间的糖苷键。","warn":"","tier":"bridge","core":false,"slug":"lactose","anchorHash":"#card-1~p-1","anchorLabel":"02 碳水化合物"},{"en":"maltose","enRaw":"maltose","aka":[],"ph":"","zh":"麦芽糖","def":"由两个葡萄糖以 α-1,4 糖苷键连接而成的二糖，淀粉水解时可产生麦芽糖。","warn":"","tier":"bridge","core":false,"slug":"maltose","anchorHash":"#card-1~p-1","anchorLabel":"02 碳水化合物"},{"en":"amylose","enRaw":"amylose","aka":[],"ph":"","zh":"直链淀粉","def":"淀粉中以 α-1,4 糖苷键连接葡萄糖、基本不分支的组分，链可卷成螺旋。","warn":"","tier":"bridge","core":false,"slug":"amylose","anchorHash":"#card-1~p-2","anchorLabel":"02 碳水化合物"},{"en":"amylopectin","enRaw":"amylopectin","aka":[],"ph":"","zh":"支链淀粉","def":"淀粉中具有分支的组分，主链以 α-1,4 键连接，分支处形成 α-1,6 键。","warn":"","tier":"bridge","core":false,"slug":"amylopectin","anchorHash":"#card-1~p-2","anchorLabel":"02 碳水化合物"},{"en":"nonpolar","enRaw":"nonpolar","aka":[],"ph":"","zh":"非极性的","def":"分子或基团的电荷分布较均匀，没有明显的永久偶极。脂肪酸的长烃链主要由非极性部分构成。","warn":"","tier":"bridge","core":false,"slug":"nonpolar","anchorHash":"#card-4~gl-b4-p0-polarity","anchorLabel":"04 脂质"},{"en":"polar","enRaw":"polar","aka":[],"ph":"","zh":"极性的","def":"由于电子分布不均，分子或基团具有部分正电端和部分负电端。水分子具有极性。","warn":"","tier":"bridge","core":false,"slug":"polar","anchorHash":"#card-4~gl-b4-p0-polarity","anchorLabel":"04 脂质"}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -6528,6 +6799,26 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <span class="bo-czh">由四个稠合碳环构成</span>
         <span class="bo-cex">Steroids are lipids characterized by a carbon skeleton consisting of four fused rings.</span>
         <span class="bo-cex-zh">类固醇是一类以四个稠合碳环为碳骨架特征的脂质。</span>
+      </button><button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">remove water to form a bond</span>
+        <span class="bo-czh">脱去水分子形成化学键</span>
+        <span class="bo-cex">Dehydration reactions remove water to form a bond between monomers.</span>
+        <span class="bo-cex-zh">脱水缩合反应脱去水分子，使单体之间形成化学键。</span>
+      </button><button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">break a bond by adding water</span>
+        <span class="bo-czh">通过加水断键</span>
+        <span class="bo-cex">During hydrolysis, enzymes break a bond by adding water.</span>
+        <span class="bo-cex-zh">在酶促水解中，酶通过加水使化学键断裂。</span>
+      </button><button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">contain more hydrogen atoms</span>
+        <span class="bo-czh">含有更多氢原子</span>
+        <span class="bo-cex">Saturated fatty acids have no carbon-carbon double bonds and contain more hydrogen atoms than unsaturated ones of the same chain length.</span>
+        <span class="bo-cex-zh">饱和脂肪酸没有碳碳双键，比同链长的不饱和脂肪酸含有更多氢原子。</span>
+      </button><button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">remain liquid at room temperature</span>
+        <span class="bo-czh">在室温下保持液态</span>
+        <span class="bo-cex">A kink prevents tight packing, helping oils remain liquid at room temperature.</span>
+        <span class="bo-cex-zh">烃链弯折阻碍紧密堆积，使油在室温下更容易保持液态。</span>
       </button></div>
     </div>
 
@@ -6968,8 +7259,8 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
       <span>A4 双栏速记单</span>
     </div>
     <div class="a4-cols">
-      <div class="a4-col a4-col-l"><div class="a4-block"><b>三大聚合物共用同一套「脱水拼、加水拆」反应，唯一例外是脂质</b><ul><li><b>化学衔接：为什么拼积木一定要脱一分子水？</b>：生物单体末端往往带着羟基（<code class="ic">-OH</code>）或氢原子（<code class="ic">-H</code>）。当酶把两个单体凑到一起时，从一边摘下一个 <code class="ic">-OH</code>、另一边摘下一个 <code class="ic">-H</code>，两者结合成一分子 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span></span></span></span> 离开，腾出来的成键位点立刻拼成一条稳固的<strong>共价键（covalent bond）</strong>。记住口诀：<strong>建长链、吐出水（dehydration）</strong>。</li><li><b>水解反应（Hydrolysis）</b>：词根 <code class="ic">hydro-</code>（水）+ <code class="ic">-lysis</code>（裂解）。把一分子水拆成 <code class="ic">-H</code> 与 <code class="ic">-OH</code> 分别补到断键两端，从而把大分子聚合物拆回可吸收的单体。胃肠道里消化淀粉的淀粉酶（amylase）和消化乳糖的乳糖酶（lactase）都属于水解酶（hydrolytic enzymes）。</li></ul></div><div class="a4-block"><b>为什么淀粉能当粮食，同样由葡萄糖拼成的纤维素却成了硬木头？</b><ul><li><b>化学衔接：环状葡萄糖的 α 与 β 构型差在哪？</b>：D-葡萄糖在水溶液中关环时，1 号碳上的羟基（<code class="ic">-OH</code>）可以朝环平面下方（相对 6 号碳 <code class="ic">-CH2OH</code> 位于异侧，称 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 构型</strong>），也可以朝环平面上方（与 <code class="ic">-CH2OH</code> 同侧，称 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 构型</strong>）。这看似微不足道的上下翻面，直接改写了整个多糖的三维几何形状！</li><li><b>为什么动物糖原比植物淀粉分支密得多？</b>：水解酶只能从多糖链的<strong>自由末端</strong>一颗颗切下葡萄糖。动物随时要逃跑或搏斗，需要瞬间爆发式供糖——分支越多，暴露出的自由末端就越多，几十个酶可以同时开工，把糖原瞬间切回葡萄糖！</li></ul></div><div class="a4-block"><b>不是「油讨厌水」，而是水分子太爱抱团把油挤了出去</b><ul><li><b>化学衔接：为什么 C–H 链非极性而 O–H 极性很强？</b>：氧原子电负性远高于氢，把共用电子强烈拉向自己，使水分子带明显正负局部电荷，能彼此拉起氢键；而碳与氢电负性几乎相等，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C-H</span></span></span></span></span> 键电子均匀分布、没有局部电荷，水分子抓不住它。模拟卷第 3 题明确考了：磷脂脂肪酸尾链疏水，是因为 <strong>they have no charges to which water molecules can adhere</strong>。</li><li><b>饱和 vs 顺式不饱和 vs 反式脂肪（Trans Fats）</b>：<strong>饱和脂肪酸（saturated）</strong>没有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=C</span></span></span></span></span> 双键，氢原子塞满、碳链笔直，像筷子一样能紧挨堆叠，室温下成固态（动物脂肪）。天然<strong>不饱和脂肪酸（unsaturated）</strong>的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=C</span></span></span></span></span> 多为顺式（cis），在碳链中折出一个弯角（kink），彼此挤不紧，室温下呈液态（植物油/鱼油）。工业加氢固化（hydrogenation）副产的<strong>反式脂肪（trans fat）</strong>双键两侧反向，链条重新拉直，对心血管危害甚至高于饱和脂肪。</li></ul></div><div class="a4-block"><b>如果改掉碳水化合物或脂质里的一个微小结构，宏观功能会怎样翻车？</b><ul><li><b>Dehydration vs Hydrolysis（拼链出水 · 拆链耗水）</b>：三种聚合物（糖/蛋白/核酸）均靠脱水缩合建共价键、靠水解酶加水断键。</li><li><b>α vs β Glycosidic Linkage（空间键型决定消化命运）</b>：α 键卷成螺旋用于储能（淀粉/糖原）；β 键拉成直链抱团作建材（纤维素）。</li><li><b>Amphipathic Self-Assembly（两亲结构自发成膜）</b>：磷脂去一条尾巴换磷酸头，靠疏水效应在水中自发组装成双分子层。</li></ul></div></div>
-      <div class="a4-col a4-col-r"><div class="a4-block"><b>核心术语精讲</b><ul><li><b>dehydration reaction（脱水缩合反应（建键出水））</b>：两个单体结合形成共价键时脱去一分子水的合成反应，是细胞构建糖类、蛋白质与核酸聚合物的通用机制。</li><li><b>hydrolysis（水解反应（加水断键））</b>：加入水分子切断单体间的共价键，将聚合物拆回单体的反应（食物消化的核心生化机制）。</li><li><b>glycosidic linkage（糖苷键（α / β 构型））</b>：两个单糖经脱水缩合形成的共价键；分为 α 构型（淀粉/糖原，人类可水解）与 β 构型（纤维素，人类不可水解）。</li><li><b>glycogen（动物糖原（高度分支，存肝与肌））</b>：动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。</li><li><b>cellulose（纤维素（β-1,4 直链，植物细胞壁））</b>：植物细胞壁中的 β-葡萄糖直链结构多糖，相邻链靠氢键聚成强韧微纤丝，人类消化酶无法水解。</li><li><b>chitin（几丁质（含氮结构多糖））</b>：节肢动物外骨骼和真菌细胞壁中的含氮结构多糖（常考与纤维素的区别：单体带含氮侧基）。</li><li><b>lipid（脂质（唯一非聚合物大分子类））</b>：不形成重复单体长链的一类疏水生物大分子，核心成员包括脂肪（甘油三酯）、磷脂与类固醇。</li><li><b>ester linkage（酯键（连甘油与脂肪酸））</b>：连接甘油的羟基与脂肪酸羧基的共价键，三条脂肪酸经三个酯键接在甘油上构成甘油三酯（triacylglycerol）。</li><li><b>saturated fatty acid（饱和脂肪酸（无双键、链直固态））</b>：烃链不含 C=C 双键、挂满最多氢原子、碳链笔直能紧密堆叠，因此室温下多呈固态（如动物脂肪）。</li><li><b>unsaturated fatty acid（不饱和脂肪酸（含 cis 双键弯折））</b>：烃链含一个或多个顺式（cis）C=C 双键并折出弯角（kink），阻止分子紧挨堆叠，室温下多呈液态油。</li><li><b>amphipathic（两亲性的（亲水头 + 疏水尾））</b>：同一分子同时拥有亲水区（hydrophilic）和疏水区（hydrophobic），如磷脂和多数跨膜蛋白；磷脂入水后因此自发拼成双分子层。</li><li><b>steroid / cholesterol（类固醇（四稠合环）/ 胆固醇）</b>：由四个稠合碳环构成碳骨架的脂质；胆固醇既缓冲动物细胞膜流动性，也是多种类固醇激素的合成前体。</li></ul></div><div class="a4-block"><b>高频英文学术词块</b><ul><li><b>join monomers by a dehydration reaction</b>：经脱水缩合连接单体</li><li><b>break down polymers by hydrolysis</b>：通过水解拆解聚合物</li><li><b>hydrolyze alpha but not beta linkages</b>：只能水解 α 键而不能水解 β 键</li><li><b>form hydrogen bonds between parallel chains</b>：在平行直链间形成氢键</li><li><b>pack tightly together at room temperature</b>：室温下紧密堆积</li><li><b>introduce a kink in the hydrocarbon chain</b>：在烃链中引入弯折</li><li><b>have no charges to adhere to water</b>：没有可与水黏附的电荷</li><li><b>self-assemble into a phospholipid bilayer</b>：自发组装成磷脂双分子层</li><li><b>linked to glycerol by ester linkages</b>：通过酯键与甘油相连</li><li><b>consist of four fused carbon rings</b>：由四个稠合碳环构成</li></ul></div><div class="a4-block"><b>合上这页前，核对糖与脂质的底层逻辑</b><ul><li>糖、蛋白、核酸都是聚合物，统一用「脱水缩合（dehydration）建键、水解（hydrolysis）断键」；唯有脂质不是聚合物。</li><li>葡萄糖拼 α 键成螺旋储能（植物 starch / 动物高分支 glycogen），拼 β 键成直链建材（cellulose，人不可消化）；chitin 含氮作节肢动物外骨骼与真菌壁。</li><li>脂肪用酯键（ester linkage）拼 1 甘油 + 3 脂肪酸；饱和无双键含氢多呈固态，不饱和有 cis 弯折呈液态；磷脂去 1 尾换磷酸头变两亲分子，自发成膜；类固醇是四稠合碳环。</li></ul></div></div>
+      <div class="a4-col a4-col-l"><div class="a4-block"><b>三大聚合物共用同一套「脱水拼、加水拆」反应，唯一例外是脂质</b><ul><li><b>化学衔接：为什么拼积木一定要脱一分子水？</b>：生物单体末端往往带着羟基（<code class="ic">-OH</code>）或氢原子（<code class="ic">-H</code>）。当酶把两个单体凑到一起时，从一边摘下一个 <code class="ic">-OH</code>、另一边摘下一个 <code class="ic">-H</code>，两者结合成一分子 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span></span></span></span> 离开，腾出来的成键位点立刻拼成一条稳固的<strong>共价键（covalent bond）</strong>。记住口诀：<strong>建长链、吐出水（dehydration）</strong>。</li><li><b>水解反应（Hydrolysis）</b>：词根 <code class="ic">hydro-</code>（水）+ <code class="ic">-lysis</code>（裂解）。把一分子水拆成 <code class="ic">-H</code> 与 <code class="ic">-OH</code> 分别补到断键两端，从而把大分子聚合物拆回可吸收的单体。胃肠道里消化淀粉的淀粉酶（amylase）和消化乳糖的乳糖酶（lactase）都属于水解酶（hydrolytic enzymes）。</li></ul></div><div class="a4-block"><b>为什么淀粉能当粮食，同样由葡萄糖拼成的纤维素却成了硬木头？</b><ul><li><b>化学衔接：环状葡萄糖的 α 与 β 构型差在哪？</b>：D-葡萄糖在水溶液中关环时，1 号碳上的羟基（<code class="ic">-OH</code>）可以朝环平面下方（相对 6 号碳 <code class="ic">-CH2OH</code> 位于异侧，称 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 构型</strong>），也可以朝环平面上方（与 <code class="ic">-CH2OH</code> 同侧，称 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 构型</strong>）。这个碳成键后的构型决定它形成的是 α 糖苷键（alpha-glycosidic linkage）还是 β 糖苷键（beta-glycosidic linkage），进而影响多糖链的形状。</li><li><b>为什么动物糖原比植物淀粉分支密得多？</b>：水解酶只能从多糖链的<strong>自由末端</strong>一颗颗切下葡萄糖。动物随时要逃跑或搏斗，需要瞬间爆发式供糖——分支越多，暴露出的自由末端就越多，几十个酶可以同时开工，把糖原瞬间切回葡萄糖！</li></ul></div><div class="a4-block"><b>不是「油讨厌水」，而是水分子太爱抱团把油挤了出去</b><ul><li><b>化学衔接：为什么 C–H 链非极性而 O–H 极性很强？</b>：氧原子电负性远高于氢，把共用电子强烈拉向自己，使水分子带明显正负局部电荷，能彼此拉起氢键；而碳与氢电负性几乎相等，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C-H</span></span></span></span></span> 键电子均匀分布、没有局部电荷，水分子抓不住它。模拟卷第 3 题明确考了：磷脂脂肪酸尾链疏水，是因为 <strong>they have no charges to which water molecules can adhere</strong>。</li><li><b>饱和 vs 顺式不饱和 vs 反式脂肪（Trans Fats）</b>：<strong>饱和脂肪酸（saturated）</strong>没有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=C</span></span></span></span></span> 双键，氢原子塞满、碳链笔直，像筷子一样能紧挨堆叠，室温下成固态（动物脂肪）。天然<strong>不饱和脂肪酸（unsaturated）</strong>的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=C</span></span></span></span></span> 多为顺式（cis），在碳链中折出一个弯角（kink），彼此挤不紧，室温下呈液态（植物油/鱼油）。部分氢化（partial hydrogenation）使一部分双键变成单键，还可能把其余顺式双键转为反式。含反式不饱和脂肪酸的脂肪称为<strong>反式脂肪（trans fat）</strong>，其反式双键两侧的碳链方向相反，链形较直。</li></ul></div><div class="a4-block"><b>如果改掉碳水化合物或脂质里的一个微小结构，宏观功能会怎样翻车？</b><ul><li><b>Dehydration vs Hydrolysis（拼链出水 · 拆链耗水）</b>：三种聚合物（糖/蛋白/核酸）均靠脱水缩合建共价键、靠水解酶加水断键。</li><li><b>α vs β Glycosidic Linkage（空间键型决定消化命运）</b>：α 键卷成螺旋用于储能（淀粉/糖原）；β 键拉成直链抱团作建材（纤维素）。</li><li><b>Amphipathic Self-Assembly（两亲结构自发成膜）</b>：磷脂去一条尾巴换磷酸头，靠疏水效应在水中自发组装成双分子层。</li></ul></div></div>
+      <div class="a4-col a4-col-r"><div class="a4-block"><b>核心术语精讲</b><ul><li><b>dehydration reaction（脱水缩合反应（建键出水））</b>：两个单体结合形成共价键时脱去一分子水的合成反应，是细胞构建糖类、蛋白质与核酸聚合物的通用机制。</li><li><b>hydrolysis（水解反应（加水断键））</b>：加入水分子切断单体间的共价键，将聚合物拆回单体的反应（食物消化的核心生化机制；动词形式为 hydrolyze）。</li><li><b>glycosidic linkage（糖苷键（α / β 构型））</b>：糖的异头碳与另一基团形成的共价键，连接两个单糖时可具有 α 或 β 构型。人体能消化淀粉，却缺少切开纤维素 β-1,4 键的酶。</li><li><b>glycogen（动物糖原（高度分支，存肝与肌））</b>：动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。</li><li><b>cellulose（纤维素（β-1,4 直链，植物细胞壁））</b>：植物细胞壁中的 β-葡萄糖直链结构多糖，相邻链靠氢键聚成强韧微纤丝，人类消化酶无法水解。</li><li><b>chitin（几丁质（含氮结构多糖））</b>：节肢动物外骨骼和真菌细胞壁中的含氮结构多糖（常考与纤维素的区别：单体带含氮侧基）。</li><li><b>lipid（脂质（唯一非聚合物大分子类））</b>：不形成重复单体长链的一类疏水生物大分子，核心成员包括脂肪（甘油三酯）、磷脂与类固醇。</li><li><b>ester linkage（酯键（连甘油与脂肪酸））</b>：连接甘油的羟基与脂肪酸羧基的共价键，三条脂肪酸经三个酯键接在甘油上构成甘油三酯（triacylglycerol）。</li><li><b>saturated fatty acid（饱和脂肪酸（无双键、链直固态））</b>：烃链不含 C=C 双键、挂满最多氢原子、碳链笔直能紧密堆叠，因此室温下多呈固态（如动物脂肪）。</li><li><b>unsaturated fatty acid（不饱和脂肪酸（含 cis 双键弯折））</b>：烃链含一个或多个碳碳双键的脂肪酸。天然脂肪酸的双键多为顺式（cis），常使链弯折（kink），相邻分子不易紧密排列。</li><li><b>phospholipid（磷脂（两亲分子、细胞膜骨架））</b>：由 1 分子甘油、2 条疏水脂肪酸尾与 1 个亲水磷酸头构成的脂质，入水后自发组装成磷脂双分子层（bilayer）。</li><li><b>amphipathic（两亲性的（亲水头 + 疏水尾））</b>：同一分子同时拥有亲水区（hydrophilic）和疏水区（hydrophobic），如磷脂和多数跨膜蛋白；磷脂入水后因此自发拼成双分子层。</li><li><b>steroid（类固醇）</b>：以四个稠合碳环为共同骨架的一类脂质，环上连接的不同基团使其具有不同功能。</li></ul></div><div class="a4-block"><b>高频英文学术词块</b><ul><li><b>join monomers by a dehydration reaction</b>：经脱水缩合连接单体</li><li><b>break down polymers by hydrolysis</b>：通过水解拆解聚合物</li><li><b>hydrolyze alpha but not beta linkages</b>：只能水解 α 键而不能水解 β 键</li><li><b>form hydrogen bonds between parallel chains</b>：在平行直链间形成氢键</li><li><b>pack tightly together at room temperature</b>：室温下紧密堆积</li><li><b>introduce a kink in the hydrocarbon chain</b>：在烃链中引入弯折</li><li><b>have no charges to adhere to water</b>：没有可与水黏附的电荷</li><li><b>self-assemble into a phospholipid bilayer</b>：自发组装成磷脂双分子层</li><li><b>linked to glycerol by ester linkages</b>：通过酯键与甘油相连</li><li><b>consist of four fused carbon rings</b>：由四个稠合碳环构成</li></ul></div><div class="a4-block"><b>合上这页前，核对糖与脂质的底层逻辑</b><ul><li>糖、蛋白、核酸都是聚合物，统一用「脱水缩合（dehydration）建键、水解（hydrolysis）断键」；唯有脂质不是聚合物。</li><li>葡萄糖拼 α 键成螺旋储能（植物 starch / 动物高分支 glycogen），拼 β 键成直链建材（cellulose，人不可消化）；chitin 含氮作节肢动物外骨骼与真菌壁。</li><li>脂肪用酯键（ester linkage）拼 1 甘油 + 3 脂肪酸；饱和无双键含氢多呈固态，不饱和有 cis 弯折呈液态；磷脂去 1 尾换磷酸头变两亲分子，自发成膜；类固醇是四稠合碳环。</li></ul></div></div>
     </div>
   </div></section>
   </main>
@@ -7214,21 +7505,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -7270,7 +7632,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 乐高拼装的统一化学机制】三大聚合物共用同一套「脱水拼、加水拆」反应，唯一例外是脂质\n\n活细胞里有成千上万种形态迥异的大分子（macromolecules），按化学家族分只有四大类：碳水化合物（carbohydrates）、脂质（lipids）、蛋白质（proteins）和核酸（nucleic acids）。先记住全章第一个必考反直觉点：其中只有碳水化合物里的多糖、蛋白质和核酸是由相似重复积木（单体 monomer）串成的真正聚合物（polymer）；脂质（lipids）是唯一不包含聚合物的大分子类别——它由甘油、脂肪酸或稠合四环等不同零件拼成，没有首尾重复的单体链。\n\n虽然糖、蛋白、核酸的单体长得完全不同，细胞拼装和拆解它们用的却是同一对可逆化学动作：把单体连成聚合物叫 脱水缩合（Dehydration Reaction），需要专门的酶催化且消耗能量；反过来，消化食物时把长链切回小分子单体叫 水解反应（Hydrolysis）——也就是把水分子重新掰成 `-H` 和 `-OH` 塞回断裂处。每拼 $n$ 个单体成一条链，形成 $n-1$ 个共价键并脱去 $n-1$ 分子水；反过来彻底水解它，也刚好消耗 $n-1$ 分子水。\n  - 化学衔接：为什么拼积木一定要脱一分子水？：生物单体末端往往带着羟基（`-OH`）或氢原子（`-H`）。当酶把两个单体凑到一起时，从一边摘下一个 `-OH`、另一边摘下一个 `-H`，两者结合成一分子 $\\text{H}_2\\text{O}$ 离开，腾出来的成键位点立刻拼成一条稳固的共价键（covalent bond）。记住口诀：建长链、吐出水（dehydration）。\n  - 水解反应（Hydrolysis）：词根 `hydro-`（水）+ `-lysis`（裂解）。把一分子水拆成 `-H` 与 `-OH` 分别补到断键两端，从而把大分子聚合物拆回可吸收的单体。胃肠道里消化淀粉的淀粉酶（amylase）和消化乳糖的乳糖酶（lactase）都属于水解酶（hydrolytic enzymes）。\n\n【多问一句】多问一句：高中化学里单糖分子式常写 $\\text{C}_6\\text{H}_{12}\\text{O}_6$，那两分子葡萄糖拼成麦芽糖，分子式为什么是 $\\text{C}_{12}\\text{H}_{22}\\text{O}_{11}$ 而不是 $\\text{C}_{12}\\text{H}_{24}\\text{O}_{12}$？\n正好就是因为发生了一次 dehydration reaction！两分子 $\\text{C}_6\\text{H}_{12}\\text{O}_6$ 相加本来是 $\\text{C}_{12}\\text{H}_{24}\\text{O}_{12}$，但形成那条 glycosidic linkage（糖苷键）时必须脱去一分子 $\\text{H}_2\\text{O}$，所以少了 2 个氢、1 个氧，得到 $\\text{C}_{12}\\text{H}_{22}\\text{O}_{11}$。这个小算术在 Campbell 选择题里经常变着花样考。","【02 · 碳水化合物：能源与建材的双重身份】为什么淀粉能当粮食，同样由葡萄糖拼成的纤维素却成了硬木头？\n\n碳水化合物从最小单元单糖（monosaccharides）起步，通式接近 $(\\text{CH}_2\\text{O})_n$，最核心的代表是细胞燃料葡萄糖（glucose，$\\text{C}_6\\text{H}_{12}\\text{O}_6$）。分类按两把尺子：一是碳骨架碳数（三碳 triose、五碳 pentose 如核糖、六碳 hexose 如葡萄糖/果糖/半乳糖），二是羰基（carbonyl group, $\\text{C=O}$）的位置——在碳链末端叫醛糖（aldose，如 glucose），在碳链中间叫酮糖（ketose，如 fructose）。在水溶液中，五碳和六碳单糖大多会自动首尾相接卷成环状（ring form）。\n\n两个单糖通过糖苷键（glycosidic linkage）连成二糖（disaccharide）：麦芽糖（maltose = 2 分子 glucose）、蔗糖（sucrose = glucose + fructose，植物韧皮部运输糖的常见形态）、乳糖（lactose = glucose + galactose，注意 Lab 4 会专门测乳糖酶分解它）。当成百上千个单糖连成多糖（polysaccharide）时，功能立刻分化为储能（storage）与结构支撑（structural）两大阵营，而决定命运的开关正是 $\\alpha$-葡萄糖与 $\\beta$-葡萄糖。\n  - 化学衔接：环状葡萄糖的 α 与 β 构型差在哪？：D-葡萄糖在水溶液中关环时，1 号碳上的羟基（`-OH`）可以朝环平面下方（相对 6 号碳 `-CH2OH` 位于异侧，称 $\\alpha$ 构型），也可以朝环平面上方（与 `-CH2OH` 同侧，称 $\\beta$ 构型）。这看似微不足道的上下翻面，直接改写了整个多糖的三维几何形状！\n\n用 $\\alpha$-葡萄糖 拼出的多糖（植物的淀粉 starch，以及储存在动物肝脏与肌肉中的 糖原（Glycogen）高度分支），链条自然卷曲成松散的螺旋（helix），而且人类消化酶的活性位点恰好能卡住 $\\alpha$ 糖苷键把它们水解供能。但换成 $\\beta$-葡萄糖 拼出的植物细胞壁成分纤维素（cellulose）时，每个葡萄糖单体都必须相对前一个翻转 $180^\\circ$，整条链拉得笔直且零分支；相邻的直链之间靠密密麻麻的氢键（hydrogen bonds）抱成粗壮的微纤丝（microfibrils），抗拉强度惊人。人体消化酶根本认不出 $\\beta$ 糖苷键，所以纤维素只能作为膳食纤维（insoluble fiber）穿肠而过，只有牛和白蚁靠肠道共生微生物才能消化它。另一种结构多糖是几丁质（chitin），存在于节肢动物外骨骼和真菌细胞壁中，特点是它的葡萄糖单体上多接了一个含氮（nitrogen）的侧基。\n  - 为什么动物糖原比植物淀粉分支密得多？：水解酶只能从多糖链的自由末端一颗颗切下葡萄糖。动物随时要逃跑或搏斗，需要瞬间爆发式供糖——分支越多，暴露出的自由末端就越多，几十个酶可以同时开工，把糖原瞬间切回葡萄糖！","【生物双语图解】一眼看懂 α/β 糖苷键如何决定螺旋 vs 直链，以及顺式双键弯折（cis-kink）与两亲磷脂\n左：α 键同侧相连卷成易水解螺旋（淀粉/糖原），β 键每环翻转 180° 拉成氢键微纤丝（纤维素）；右：顺式双键折弯撑开链距，磷脂去一尾换磷酸头变两亲。","【对照表】考试高频配对：四种多糖的定位、构型与生物学角色\n| 多糖名称 | 功能类别 | 单体与键型特征 | 存在位置与核心考法 |\n| --- | --- | --- | --- |\n| Starch（淀粉） | 植物储能（Storage） | $\\alpha$-glucose；含直链（amylose）与支链（amylopectin） | 储存在植物叶绿体与质体（plastids）颗粒中；可被人类淀粉酶水解 |\n| Glycogen（糖原） | 动物储能（Storage） | $\\alpha$-glucose；比淀粉分支更密集 | 主要储存在动物肝脏（liver）与骨骼肌（muscle）；高分支实现快速供能 |\n| Cellulose（纤维素） | 植物结构（Structural） | $\\beta$-glucose（$\\beta$-1,4 键）；直链无分支，链间大量氢键 | 植物细胞壁主骨架；人类缺乏水解 $\\beta$ 键的酶，靠草食动物共生菌消化 |\n| Chitin（几丁质） | 动物/真菌结构 | 含氮修饰葡萄糖（N-acetylglucosamine，同样为 $\\beta$-1,4 键） | 节肢动物外骨骼、真菌细胞壁；含氮元素是常考辨识点 |","【04 · 脂质：疏水效应、饱和度与细胞膜基石】不是「油讨厌水」，而是水分子太爱抱团把油挤了出去\n\n脂质（lipids）之所以归为一类，不是因为它们长相相似，而是因为它们都富含非极性碳氢键（$\\text{C-H}$），几乎不与水混溶（疏水 hydrophobic）。先纠正一个常见化学直觉：油滴在水中聚在一起并不是油分子之间有强大的排斥力或魔力，而是因为 极性与氢键（Polarity & H-bonds）——水分子彼此形成密集氢键网，非极性的烃链插不进去、也没法带电荷与水形成氢键，就被水网顺手「挤」到一块儿，这叫疏水效应（hydrophobic effect）。\n  - 化学衔接：为什么 C–H 链非极性而 O–H 极性很强？：氧原子电负性远高于氢，把共用电子强烈拉向自己，使水分子带明显正负局部电荷，能彼此拉起氢键；而碳与氢电负性几乎相等，$\\text{C-H}$ 键电子均匀分布、没有局部电荷，水分子抓不住它。模拟卷第 3 题明确考了：磷脂脂肪酸尾链疏水，是因为 they have no charges to which water molecules can adhere。\n\n生物学里最重要的三类脂质，各自承担完全不同的任务：\n1. 脂肪（Fats / Triacylglycerols，甘油三酯）：由 1 分子三碳甘油（glycerol） + 3 条长链脂肪酸（fatty acids）经 3 次脱水缩合形成 3 条酯键（ester linkages）拼成。因为碳氢键极多、含氧少，每克脂肪氧化释放的能量是糖类的两倍以上，非常适合长期储能、缓冲脏器（cushion）与保暖（insulate）。\n2. 磷脂（Phospholipids）：把脂肪里的第 3 条脂肪酸换成一个带负电的磷酸基团（phosphate group，常再接一个如胆碱 choline 的小极性基团）！这一下造就了生命史上最重要的两亲分子（amphipathic molecule）——一头亲水（hydrophilic head）、两条尾巴疏水（hydrophobic tails）。把磷脂倒进水里，它不需要任何酶就能自发头朝水、尾对尾拼成磷脂双分子层（phospholipid bilayer），也就是所有细胞膜的骨架。\n3. 类固醇（Steroids）：完全不含脂肪酸，骨架是四个稠合碳环（four fused rings）。最著名的代表是胆固醇（cholesterol）——它既是动物细胞膜流动性的双向缓冲器（§2.1 细讲），也是合成雌激素、睾酮等类固醇激素的前体。\n\n对比饱和脂肪与不饱和脂肪时，别只背「固态/液态」，要把分子几何因果连起来：相同碳链长度下，饱和甘油三酯因为没有双键、挂载了更多的氢原子且碳链笔直，分子间范德华力贴合紧密；而不饱和脂肪酸的 顺式双键折弯（cis-kink） 硬生生把相邻分子撑开。这个几何直觉下一周讲细胞膜耐寒适应时会直接复用！\n  - 饱和 vs 顺式不饱和 vs 反式脂肪（Trans Fats）：饱和脂肪酸（saturated）没有 $\\text{C=C}$ 双键，氢原子塞满、碳链笔直，像筷子一样能紧挨堆叠，室温下成固态（动物脂肪）。天然不饱和脂肪酸（unsaturated）的 $\\text{C=C}$ 多为顺式（cis），在碳链中折出一个弯角（kink），彼此挤不紧，室温下呈液态（植物油/鱼油）。工业加氢固化（hydrogenation）副产的反式脂肪（trans fat）双键两侧反向，链条重新拉直，对心血管危害甚至高于饱和脂肪。","【公理与前提】如果改掉碳水化合物或脂质里的一个微小结构，宏观功能会怎样翻车？\n- Dehydration vs Hydrolysis（拼链出水 · 拆链耗水）：三种聚合物（糖/蛋白/核酸）均靠脱水缩合建共价键、靠水解酶加水断键。\n- α vs β Glycosidic Linkage（空间键型决定消化命运）：α 键卷成螺旋用于储能（淀粉/糖原）；β 键拉成直链抱团作建材（纤维素）。\n- Amphipathic Self-Assembly（两亲结构自发成膜）：磷脂去一条尾巴换磷酸头，靠疏水效应在水中自发组装成双分子层。\n- 去掉前提：把甘油三酯里的「第 3 条脂肪酸」换成带负电的磷酸基团 → 分子立刻从纯粹疏水的「油滴」变成一头亲水、两尾疏水的两亲性磷脂（amphipathic phospholipid）！它不再聚成无序油珠，而会在水中自发排成规则的双分子层（bilayer），把细胞内外隔开。（结构决定功能：只改一个取代基，就从「长期储能油脂」跃迁成了「生命边界的细胞膜材料」。）\n- 去掉前提：把植物油（不饱和脂肪）做「部分人工氢化（partial hydrogenation）」并产生反式双键 → 顺式双键（cis double bond）被加氢或异构化后，弯折（kink）消失，碳链重新变直并紧挨堆叠，室温下从液态油变成半固态人造黄油；且副产的反式脂肪（trans fat）比饱和脂肪更易诱发动脉斑块与心血管疾病（注意：如果是彻底完全氢化，双键会全部消失变成纯饱和脂肪）。（判断熔点高低不只看「有没有双键」，还要看双键是不是能制造弯折的 cis 构型。）\n- 去掉前提：让只吃米饭的人类改为只吃纯纤维素（同样是 100% 葡萄糖聚合物） → 尽管纤维素里藏着海量葡萄糖，但人类消化道里的淀粉酶活性位点只契合 $\\alpha$-糖苷键，完全切不动 $\\beta$-糖苷键，人体无法获取能量、最终会饿死。（生物酶对三维空间构型高度专一，同样的化学元素与单体，键角翻转就能彻底改变生理命运。）","【术语精讲与全英表达】Ch05（上）糖类与脂质核心术语精讲、动宾词块与 6 句考场 SAQ 造句\n- 术语：dehydration reaction（脱水缩合反应（建键出水））：两个单体结合形成共价键时脱去一分子水的合成反应，是细胞构建糖类、蛋白质与核酸聚合物的通用机制。\n- 术语：hydrolysis（水解反应（加水断键））：加入水分子切断单体间的共价键，将聚合物拆回单体的反应（食物消化的核心生化机制）。\n- 术语：glycosidic linkage（糖苷键（α / β 构型））：两个单糖经脱水缩合形成的共价键；分为 α 构型（淀粉/糖原，人类可水解）与 β 构型（纤维素，人类不可水解）。\n- 术语：glycogen（动物糖原（高度分支，存肝与肌））：动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。\n- 术语：cellulose（纤维素（β-1,4 直链，植物细胞壁））：植物细胞壁中的 β-葡萄糖直链结构多糖，相邻链靠氢键聚成强韧微纤丝，人类消化酶无法水解。\n- 术语：chitin（几丁质（含氮结构多糖））：节肢动物外骨骼和真菌细胞壁中的含氮结构多糖（常考与纤维素的区别：单体带含氮侧基）。\n- 术语：lipid（脂质（唯一非聚合物大分子类））：不形成重复单体长链的一类疏水生物大分子，核心成员包括脂肪（甘油三酯）、磷脂与类固醇。\n- 术语：ester linkage（酯键（连甘油与脂肪酸））：连接甘油的羟基与脂肪酸羧基的共价键，三条脂肪酸经三个酯键接在甘油上构成甘油三酯（triacylglycerol）。\n- 术语：saturated fatty acid（饱和脂肪酸（无双键、链直固态））：烃链不含 C=C 双键、挂满最多氢原子、碳链笔直能紧密堆叠，因此室温下多呈固态（如动物脂肪）。\n- 术语：unsaturated fatty acid（不饱和脂肪酸（含 cis 双键弯折））：烃链含一个或多个顺式（cis）C=C 双键并折出弯角（kink），阻止分子紧挨堆叠，室温下多呈液态油。\n- 术语：amphipathic（两亲性的（亲水头 + 疏水尾））：同一分子同时拥有亲水区（hydrophilic）和疏水区（hydrophobic），如磷脂和多数跨膜蛋白；磷脂入水后因此自发拼成双分子层。\n- 术语：steroid / cholesterol（类固醇（四稠合环）/ 胆固醇）：由四个稠合碳环构成碳骨架的脂质；胆固醇既缓冲动物细胞膜流动性，也是多种类固醇激素的合成前体。\n- 词块：join monomers by a dehydration reaction（经脱水缩合连接单体） 例：Cells join monomers into polymers by a dehydration reaction that removes water. / 细胞通过脱去水分子的脱水缩合反应将单体连成聚合物。\n- 词块：break down polymers by hydrolysis（通过水解拆解聚合物） 例：Digestive enzymes break down dietary polymers by hydrolysis. / 消化酶通过水解反应把食物中的聚合物拆解成单体。\n- 词块：hydrolyze alpha but not beta linkages（只能水解 α 键而不能水解 β 键） 例：Human enzymes hydrolyze alpha-glycosidic linkages in starch but not beta linkages in cellulose. / 人体酶能水解淀粉中的 α-糖苷键，但无法水解纤维素中的 β-糖苷键。\n- 词块：form hydrogen bonds between parallel chains（在平行直链间形成氢键） 例：Cellulose molecules form hydrogen bonds between parallel chains to build strong microfibrils. / 纤维素分子在平行直链之间形成氢键，捆扎成强韧的微纤丝。\n- 词块：pack tightly together at room temperature（室温下紧密堆积） 例：Straight saturated fatty acids pack tightly together and remain solid at room temperature. / 笔直的饱和脂肪酸能够紧密堆积，因此在室温下保持固态。\n- 词块：introduce a kink in the hydrocarbon chain（在烃链中引入弯折） 例：A cis double bond introduces a kink in the hydrocarbon chain, preventing tight packing. / 顺式双键会在烃链上折出一个弯角，从而阻止分子紧密堆积。\n- 词块：have no charges to adhere to water（没有可与水黏附的电荷） 例：Hydrocarbon tails are hydrophobic because they have no charges to which water can adhere. / 烃尾呈疏水性，是因为它们没有可供水分子黏附的电荷。\n- 词块：self-assemble into a phospholipid bilayer（自发组装成磷脂双分子层） 例：In water, amphipathic phospholipids self-assemble into a bilayer with tails shielded inside. / 在水中，两亲性磷脂会自发组装成双分子层，把疏水尾藏在内部。\n- 词块：linked to glycerol by ester linkages（通过酯键与甘油相连） 例：Three fatty acids are linked to glycerol by ester linkages to form a triacylglycerol. / 三条脂肪酸通过酯键与甘油相连，构成一分子甘油三酯。\n- 词块：consist of four fused carbon rings（由四个稠合碳环构成） 例：Steroids are lipids characterized by a carbon skeleton consisting of four fused rings. / 类固醇是一类以四个稠合碳环为碳骨架特征的脂质。\n- 造句：细胞通过脱去一分子水的脱水缩合连接单体构建聚合物，再通过加水水解将其拆回单体。 → Cells link monomers into polymers via dehydration reactions that remove water, and break them apart via hydrolysis by adding water.\n- 造句：人类消化酶可以水解淀粉中的 α-糖苷键，但无法水解纤维素中的 β-糖苷键。 → Human digestive enzymes can hydrolyze alpha-glycosidic linkages in starch, but cannot hydrolyze the beta-glycosidic linkages in cellulose.\n- 造句：等长碳链下，饱和甘油三酯没有双键、含氢原子更多、链直紧密堆叠因而在室温下呈固态。 → For carbon skeletons of equal length, saturated fats lack double bonds, contain more hydrogen atoms, and pack tightly as solids at room temperature.\n- 造句：天然不饱和脂肪酸中的顺式双键在烃链上造出弯折，阻止分子紧密堆积，因而室温下呈液态。 → A cis double bond in an unsaturated fatty acid creates a kink in the hydrocarbon tail that prevents tight packing, keeping oils liquid at room temperature.\n- 造句：磷脂的脂肪酸尾链呈疏水性，因为非极性烃链没有可供水分子黏附形成氢键的电荷。 → The fatty acid tails of a phospholipid are hydrophobic because their nonpolar hydrocarbon chains have no charges to which water molecules can adhere.\n- 造句：磷脂因具两亲性，在水中会自发组装成双分子层，亲水磷酸头朝向水相、疏水尾链躲在内部。 → Because phospholipids are amphipathic, they self-assemble in water into a bilayer with hydrophilic heads facing water and hydrophobic tails shielded inside.","【自测】\n1. [Mock Exam 真题] Nutritionally, saturated triacylglycerols are considered less healthful than unsaturated triacylglycerols. What is the difference between them?\nA. Saturated triacylglycerols have more double bonds.\nB. Saturated triacylglycerols are liquid at room temperature.\nC. For carbon skeletons of equal length, saturated triacylglycerols have more hydrogen atoms than unsaturated triacylglycerols do.\nD. Saturated triacylglycerols are fats; unsaturated triacylglycerols are carbohydrates.\n   答  选 C。饱和（saturated）这个词本义就是「被氢原子饱和」——碳链中没有 $\\text{C=C}$ 双键，每个碳都挂满了最多数量的氢原子，因此在碳链等长时比不饱和甘油三酯含氢更多。A、B 都说反了，D 类别错误。\n2. [Mock Exam 真题] The fatty acid tails of a phospholipid are ______ because they ______.\nA. hydrophobic; dissolve easily in water\nB. hydrophilic; consist of units assembled by dehydration reactions\nC. hydrophobic; have no charges to which water molecules can adhere\nD. hydrophilic; are easily hydrolyzed into their monomers\n   答  选 C。磷脂的脂肪酸尾链是由非极性 $\\text{C-H}$ 键构成的烃链，不带能与水分子形成氢键的电荷，因此呈疏水性（hydrophobic）。\n3. [Mock Exam 真题] Some lipids are formed when fatty acids are linked to glycerol. These subunits are linked together by ______.\nA. phosphodiester linkages  B. ester linkages  C. peptide bonds  D. glycosidic linkages\n   答  选 B（ester linkages，酯键）。快速串联四大共价键对应表：糖类 = glycosidic linkage；脂肪 = ester linkage；蛋白质 = peptide bond；核酸 = phosphodiester linkage。\n4. Which of the following classes of biological molecules does NOT include true polymers built from repeating monomers?\nA. Carbohydrates  B. Proteins  C. Lipids  D. Nucleic acids\n   答  选 C（Lipids）。这是 Ch05 Concept 5.1 最爱考的唯一例外：脂质不形成重复单体的聚合物长链。\n5. Why can humans readily digest starch and glycogen, yet cannot digest cellulose, even though all three are polymers of glucose?\nA. Cellulose contains nitrogen atoms that block human enzymes.\nB. Human digestive enzymes can hydrolyze α-glycosidic linkages in starch/glycogen, but cannot hydrolyze the β-glycosidic linkages in cellulose.\nC. Cellulose is too hydrophobic to dissolve in saliva.\nD. Starch and glycogen are held together by peptide bonds.\n   答  选 B。三者单体都是葡萄糖，差别在 $\\alpha$ vs $\\beta$ 糖苷键的三维构型；人体淀粉酶活性位点专一识别 $\\alpha$ 键，无法催化 $\\beta$ 键水解。注：含氮的多糖是 chitin（几丁质），不是纤维素（A 错）。","【一页速记】\n1. 糖、蛋白、核酸都是聚合物，统一用「脱水缩合（dehydration）建键、水解（hydrolysis）断键」；唯有脂质不是聚合物。\n2. 葡萄糖拼 α 键成螺旋储能（植物 starch / 动物高分支 glycogen），拼 β 键成直链建材（cellulose，人不可消化）；chitin 含氮作节肢动物外骨骼与真菌壁。\n3. 脂肪用酯键（ester linkage）拼 1 甘油 + 3 脂肪酸；饱和无双键含氢多呈固态，不饱和有 cis 弯折呈液态；磷脂去 1 尾换磷酸头变两亲分子，自发成膜；类固醇是四稠合碳环。"];window.__LEARN_META={"lessonId":"biol110/w1/1.2","courseId":"biol110","secId":"1.2","href":"courses/biol110/w1/1.2/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 1 周 生命主题、生物大分子与细胞结构，1.2 生物大分子（上）：脱水缩合、碳水化合物与脂质（Ch05 (Part 1) · Polymers, Carbohydrates & Lipids）。","course":"综合科学 · 生物学","section":"1.2 生物大分子（上）：脱水缩合、碳水化合物与脂质","minutes":25};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：化学衔接：为什么拼积木一定要脱一分子水？","ans":"生物单体末端往往带着羟基（<code class=\"ic\">-OH</code>）或氢原子（<code class=\"ic\">-H</code>）。当酶把两个单体凑到一起时，从一边摘下一个 <code class=\"ic\">-OH</code>、另一边摘下一个 <code class=\"ic\">-H</code>，两者结合成一分子 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8333em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">H</span></span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mord text\"><span class=\"mord\">O</span></span></span></span></span> 离开，腾出来的成键位点立刻拼成一条稳固的<strong>共价键（covalent bond）</strong>。记住口诀：<strong>建长链、吐出水（dehydration）</strong>。"},{"tag":"关键概念","title":"解释：水解反应（Hydrolysis）","ans":"词根 <code class=\"ic\">hydro-</code>（水）+ <code class=\"ic\">-lysis</code>（裂解）。把一分子水拆成 <code class=\"ic\">-H</code> 与 <code class=\"ic\">-OH</code> 分别补到断键两端，从而把大分子聚合物拆回可吸收的单体。胃肠道里消化淀粉的淀粉酶（amylase）和消化乳糖的乳糖酶（lactase）都属于水解酶（hydrolytic enzymes）。"},{"tag":"关键概念","title":"解释：化学衔接：环状葡萄糖的 α 与 β 构型差在哪？","ans":"D-葡萄糖在水溶液中关环时，1 号碳上的羟基（<code class=\"ic\">-OH</code>）可以朝环平面下方（相对 6 号碳 <code class=\"ic\">-CH2OH</code> 位于异侧，称 <strong><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0037em;\">α</span></span></span></span> 构型</strong>），也可以朝环平面上方（与 <code class=\"ic\">-CH2OH</code> 同侧，称 <strong><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8889em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0528em;\">β</span></span></span></span> 构型</strong>）。这看似微不足道的上下翻面，直接改写了整个多糖的三维几何形状！"},{"tag":"关键概念","title":"解释：为什么动物糖原比植物淀粉分支密得多？","ans":"水解酶只能从多糖链的<strong>自由末端</strong>一颗颗切下葡萄糖。动物随时要逃跑或搏斗，需要瞬间爆发式供糖——分支越多，暴露出的自由末端就越多，几十个酶可以同时开工，把糖原瞬间切回葡萄糖！"},{"tag":"关键概念","title":"解释：化学衔接：为什么 C–H 链非极性而 O–H 极性很强？","ans":"氧原子电负性远高于氢，把共用电子强烈拉向自己，使水分子带明显正负局部电荷，能彼此拉起氢键；而碳与氢电负性几乎相等，<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord text\"><span class=\"mord\">C-H</span></span></span></span></span> 键电子均匀分布、没有局部电荷，水分子抓不住它。模拟卷第 3 题明确考了：磷脂脂肪酸尾链疏水，是因为 <strong>they have no charges to which water molecules can adhere</strong>。"},{"tag":"关键概念","title":"解释：饱和 vs 顺式不饱和 vs 反式脂肪（Trans Fats）","ans":"<strong>饱和脂肪酸（saturated）</strong>没有 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord text\"><span class=\"mord\">C=C</span></span></span></span></span> 双键，氢原子塞满、碳链笔直，像筷子一样能紧挨堆叠，室温下成固态（动物脂肪）。天然<strong>不饱和脂肪酸（unsaturated）</strong>的 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord text\"><span class=\"mord\">C=C</span></span></span></span></span> 多为顺式（cis），在碳链中折出一个弯角（kink），彼此挤不紧，室温下呈液态（植物油/鱼油）。工业加氢固化（hydrogenation）副产的<strong>反式脂肪（trans fat）</strong>双键两侧反向，链条重新拉直，对心血管危害甚至高于饱和脂肪。"},{"tag":"公理与前提","title":"Dehydration vs Hydrolysis（拼链出水 · 拆链耗水）的内容是什么？","ans":"三种聚合物（糖/蛋白/核酸）均靠脱水缩合建共价键、靠水解酶加水断键。"},{"tag":"公理与前提","title":"α vs β Glycosidic Linkage（空间键型决定消化命运）的内容是什么？","ans":"α 键卷成螺旋用于储能（淀粉/糖原）；β 键拉成直链抱团作建材（纤维素）。"},{"tag":"公理与前提","title":"Amphipathic Self-Assembly（两亲结构自发成膜）的内容是什么？","ans":"磷脂去一条尾巴换磷酸头，靠疏水效应在水中自发组装成双分子层。"},{"tag":"生物核心术语","title":"解释术语：dehydration reaction（脱水缩合反应（建键出水））","ans":"<p style=\"margin:0\">两个单体结合形成共价键时脱去一分子水的合成反应，是细胞构建糖类、蛋白质与核酸聚合物的通用机制。</p>"},{"tag":"生物核心术语","title":"解释术语：hydrolysis（水解反应（加水断键））","ans":"<p style=\"margin:0\">加入水分子切断单体间的共价键，将聚合物拆回单体的反应（食物消化的核心生化机制）。</p>"},{"tag":"生物核心术语","title":"解释术语：glycosidic linkage（糖苷键（α / β 构型））","ans":"<p style=\"margin:0\">两个单糖经脱水缩合形成的共价键；分为 α 构型（淀粉/糖原，人类可水解）与 β 构型（纤维素，人类不可水解）。</p>"},{"tag":"生物核心术语","title":"解释术语：glycogen（动物糖原（高度分支，存肝与肌））","ans":"<p style=\"margin:0\">动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：经脱水缩合连接单体","ans":"<p style=\"margin:0 0 4px\"><strong>join monomers by a dehydration reaction</strong></p><p style=\"margin:0 0 2px\">Cells join monomers into polymers by a dehydration reaction that removes water.</p><p style=\"margin:0;opacity:.8\">细胞通过脱去水分子的脱水缩合反应将单体连成聚合物。</p>"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"1.2",label:"§1.2 生物大分子（上）：脱水缩合、碳水化合物与脂质",href:"courses/biol110/w1/1.2/index.html",courseRelHref:"w1/1.2/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 乐高拼装的统一化学机制】三大聚合物共用同一套「脱水拼、加水拆」反应，唯一例外是脂质\n\n活细胞里有成千上万种形态迥异的大分子（macromolecules），按化学家族分只有四大类：碳水化合物（carbohydrates）、脂质（lipids）、蛋白质（proteins）和核酸（nucleic acids）。先记住全章第一个必考反直觉点：其中只有碳水化合物里的多糖、蛋白质和核酸是由相似重复积木（单体 monomer）串成的真正聚合物（polymer）；脂质（lipids）是唯一不包含聚合物的大分子类别——它由甘油、脂肪酸或稠合四环等不同零件拼成，没有首尾重复的单体链。\n\n虽然糖、蛋白、核酸的单体长得完全不同，细胞拼装和拆解它们用的却是同一对可逆化学动作：把单体连成聚合物叫 脱水缩合（Dehydration Reaction），需要专门的酶催化且消耗能量；反过来，消化食物时把长链切回小分子单体叫 水解反应（Hydrolysis）——也就是把水分子重新掰成 `-H` 和 `-OH` 塞回断裂处。每拼 $n$ 个单体成一条链，形成 $n-1$ 个共价键并脱去 $n-1$ 分子水；反过来彻底水解它，也刚好消耗 $n-1$ 分子水。\n  - 化学衔接：为什么拼积木一定要脱一分子水？：生物单体末端往往带着羟基（`-OH`）或氢原子（`-H`）。当酶把两个单体凑到一起时，从一边摘下一个 `-OH`、另一边摘下一个 `-H`，两者结合成一分子 $\\text{H}_2\\text{O}$ 离开，腾出来的成键位点立刻拼成一条稳固的共价键（covalent bond）。记住口诀：建长链、吐出水（dehydration）。\n  - 水解反应（Hydrolysis）：词根 `hydro-`（水）+ `-lysis`（裂解）。把一分子水拆成 `-H` 与 `-OH` 分别补到断键两端，从而把大分子聚合物拆回可吸收的单体。胃肠道里消化淀粉的淀粉酶（amylase）和消化乳糖的乳糖酶（lactase）都属于水解酶（hydrolytic enzymes）。\n\n【多问一句】多问一句：高中化学里单糖分子式常写 $\\text{C}_6\\text{H}_{12}\\text{O}_6$，那两分子葡萄糖拼成麦芽糖，分子式为什么是 $\\text{C}_{12}\\text{H}_{22}\\text{O}_{11}$ 而不是 $\\text{C}_{12}\\text{H}_{24}\\text{O}_{12}$？\n正好就是因为发生了一次 dehydration reaction！两分子 $\\text{C}_6\\text{H}_{12}\\text{O}_6$ 相加本来是 $\\text{C}_{12}\\text{H}_{24}\\text{O}_{12}$，但形成那条 glycosidic linkage（糖苷键）时必须脱去一分子 $\\text{H}_2\\text{O}$，所以少了 2 个氢、1 个氧，得到 $\\text{C}_{12}\\text{H}_{22}\\text{O}_{11}$。这个小算术在 Campbell 选择题里经常变着花样考。","【02 · 碳水化合物：能源与建材的双重身份】为什么淀粉能当粮食，同样由葡萄糖拼成的纤维素却成了硬木头？\n\n碳水化合物从最小单元单糖（monosaccharides）起步，通式接近 $(\\text{CH}_2\\text{O})_n$，最核心的代表是细胞燃料葡萄糖（glucose，$\\text{C}_6\\text{H}_{12}\\text{O}_6$）。分类按两把尺子：一是碳骨架碳数（三碳 triose、五碳 pentose 如核糖、六碳 hexose 如葡萄糖/果糖/半乳糖），二是羰基（carbonyl group, $\\text{C=O}$）的位置——在碳链末端叫醛糖（aldose，如 glucose），在碳链中间叫酮糖（ketose，如 fructose）。在水溶液中，五碳和六碳单糖大多会自动首尾相接卷成环状（ring form）。\n\n两个单糖通过糖苷键（glycosidic linkage）连成二糖（disaccharide）：麦芽糖（maltose = 2 分子 glucose）、蔗糖（sucrose = glucose + fructose，植物韧皮部运输糖的常见形态）、乳糖（lactose = glucose + galactose，注意 Lab 4 会专门测乳糖酶分解它）。当成百上千个单糖连成多糖（polysaccharide）时，功能立刻分化为储能（storage）与结构支撑（structural）两大阵营，而决定命运的开关正是 $\\alpha$-葡萄糖与 $\\beta$-葡萄糖。\n  - 化学衔接：环状葡萄糖的 α 与 β 构型差在哪？：D-葡萄糖在水溶液中关环时，1 号碳上的羟基（`-OH`）可以朝环平面下方（相对 6 号碳 `-CH2OH` 位于异侧，称 $\\alpha$ 构型），也可以朝环平面上方（与 `-CH2OH` 同侧，称 $\\beta$ 构型）。这个碳成键后的构型决定它形成的是 α 糖苷键（alpha-glycosidic linkage）还是 β 糖苷键（beta-glycosidic linkage），进而影响多糖链的形状。\n\n用 $\\alpha$-葡萄糖 拼出的多糖（植物的淀粉 starch，包括以 α-1,4 键相连的直链淀粉（amylose）和带有 α-1,6 分支点的支链淀粉（amylopectin），以及储存在动物肝脏与肌肉中的 糖原（Glycogen）高度分支），链条自然卷曲成松散的螺旋（helix），而且人类消化酶的活性位点恰好能卡住 $\\alpha$ 糖苷键把它们水解供能。但换成 $\\beta$-葡萄糖 拼出的植物细胞壁成分纤维素（cellulose）时，每个葡萄糖单体都必须相对前一个翻转 $180^\\circ$，整条链拉得笔直且零分支；相邻的直链之间靠密密麻麻的氢键（hydrogen bonds）抱成粗壮的微纤丝（microfibrils），抗拉强度惊人。人体消化酶根本认不出 $\\beta$ 糖苷键，所以纤维素只能作为膳食纤维（insoluble fiber）穿肠而过，只有牛和白蚁靠肠道共生微生物才能消化它。另一种结构多糖是几丁质（chitin），存在于节肢动物外骨骼和真菌细胞壁中，特点是它的葡萄糖单体上多接了一个含氮（nitrogen）的侧基。\n  - 为什么动物糖原比植物淀粉分支密得多？：水解酶只能从多糖链的自由末端一颗颗切下葡萄糖。动物随时要逃跑或搏斗，需要瞬间爆发式供糖——分支越多，暴露出的自由末端就越多，几十个酶可以同时开工，把糖原瞬间切回葡萄糖！","【生物双语图解】一眼看懂 α/β 糖苷键如何决定螺旋 vs 直链，以及顺式双键弯折（cis-kink）与两亲磷脂\n左：α 键同侧相连卷成易水解螺旋（淀粉/糖原），β 键每环翻转 180° 拉成氢键微纤丝（纤维素）；右：顺式双键折弯撑开链距，磷脂去一尾换磷酸头变两亲。","【对照表】考试高频配对：四种多糖的定位、构型与生物学角色\n| 多糖名称 | 功能类别 | 单体与键型特征 | 存在位置与核心考法 |\n| --- | --- | --- | --- |\n| Starch（淀粉） | 植物储能（Storage） | $\\alpha$-glucose；含直链（amylose）与支链（amylopectin） | 储存在植物叶绿体与质体（plastids）颗粒中；可被人类淀粉酶水解 |\n| Glycogen（糖原） | 动物储能（Storage） | $\\alpha$-glucose；比淀粉分支更密集 | 主要储存在动物肝脏（liver）与骨骼肌（muscle）；高分支实现快速供能 |\n| Cellulose（纤维素） | 植物结构（Structural） | $\\beta$-glucose（$\\beta$-1,4 键）；直链无分支，链间大量氢键 | 植物细胞壁主骨架；人类缺乏水解 $\\beta$ 键的酶，靠草食动物共生菌消化 |\n| Chitin（几丁质） | 动物/真菌结构 | 含氮修饰葡萄糖（N-acetylglucosamine，同样为 $\\beta$-1,4 键） | 节肢动物外骨骼、真菌细胞壁；含氮元素是常考辨识点 |","【04 · 脂质：疏水效应、饱和度与细胞膜基石】不是「油讨厌水」，而是水分子太爱抱团把油挤了出去\n\n脂质（lipids）之所以归为一类，不是因为它们长相相似，而是因为它们都富含非极性碳氢键（$\\text{C-H}$），几乎不与水混溶（疏水 hydrophobic）。先纠正一个常见化学直觉：油滴在水中聚在一起并不是油分子之间有强大的排斥力或魔力，而是因为 极性与氢键（Polarity & H-bonds）——水分子彼此形成密集氢键网，非极性的烃链插不进去、也没法带电荷与水形成氢键，就被水网顺手「挤」到一块儿，这叫疏水效应（hydrophobic effect）。\n  - 化学衔接：为什么 C–H 链非极性而 O–H 极性很强？：氧原子电负性远高于氢，把共用电子强烈拉向自己，使水分子带明显正负局部电荷，能彼此拉起氢键；而碳与氢电负性几乎相等，$\\text{C-H}$ 键电子均匀分布、没有局部电荷，水分子抓不住它。模拟卷第 3 题明确考了：磷脂脂肪酸尾链疏水，是因为 they have no charges to which water molecules can adhere。\n\n生物学里最重要的三类脂质，各自承担完全不同的任务：\n1. 脂肪（Fats / Triacylglycerols，甘油三酯）：由 1 分子三碳甘油（glycerol） + 3 条长链脂肪酸（fatty acids）经 3 次脱水缩合形成 3 条酯键（ester linkages）拼成。因为碳氢键极多、含氧少，每克脂肪氧化释放的能量是糖类的两倍以上，非常适合长期储能、缓冲脏器（cushion）与保暖（insulate）。\n2. 磷脂（Phospholipids）：把脂肪里的第 3 条脂肪酸换成一个带负电的磷酸基团（phosphate group，常再接一个如胆碱 choline 的小极性基团）！这一下造就了生命史上最重要的两亲分子（amphipathic molecule）——一头亲水（hydrophilic head）、两条尾巴疏水（hydrophobic tails）。把磷脂倒进水里，它不需要任何酶就能自发头朝水、尾对尾拼成磷脂双分子层（phospholipid bilayer），也就是所有细胞膜的骨架。\n3. 类固醇（Steroids）：完全不含脂肪酸，骨架是四个稠合碳环（four fused rings）。最著名的代表是胆固醇（cholesterol）——它既是动物细胞膜流动性的双向缓冲器（§2.1 细讲），也是合成雌激素、睾酮等类固醇激素的前体。\n\n对比饱和脂肪与不饱和脂肪时，别只背「固态/液态」，要把分子几何因果连起来：相同碳链长度下，饱和甘油三酯因为没有双键、挂载了更多的氢原子且碳链笔直，分子间范德华力贴合紧密；而不饱和脂肪酸的 顺式双键折弯（cis-kink） 硬生生把相邻分子撑开。这个几何直觉下一周讲细胞膜耐寒适应时会直接复用！\n  - 饱和 vs 顺式不饱和 vs 反式脂肪（Trans Fats）：饱和脂肪酸（saturated）没有 $\\text{C=C}$ 双键，氢原子塞满、碳链笔直，像筷子一样能紧挨堆叠，室温下成固态（动物脂肪）。天然不饱和脂肪酸（unsaturated）的 $\\text{C=C}$ 多为顺式（cis），在碳链中折出一个弯角（kink），彼此挤不紧，室温下呈液态（植物油/鱼油）。部分氢化（partial hydrogenation）使一部分双键变成单键，还可能把其余顺式双键转为反式。含反式不饱和脂肪酸的脂肪称为反式脂肪（trans fat），其反式双键两侧的碳链方向相反，链形较直。","【公理与前提】如果改掉碳水化合物或脂质里的一个微小结构，宏观功能会怎样翻车？\n- Dehydration vs Hydrolysis（拼链出水 · 拆链耗水）：三种聚合物（糖/蛋白/核酸）均靠脱水缩合建共价键、靠水解酶加水断键。\n- α vs β Glycosidic Linkage（空间键型决定消化命运）：α 键卷成螺旋用于储能（淀粉/糖原）；β 键拉成直链抱团作建材（纤维素）。\n- Amphipathic Self-Assembly（两亲结构自发成膜）：磷脂去一条尾巴换磷酸头，靠疏水效应在水中自发组装成双分子层。\n- 去掉前提：把甘油三酯里的「第 3 条脂肪酸」换成带负电的磷酸基团 → 分子立刻从纯粹疏水的「油滴」变成一头亲水、两尾疏水的两亲性磷脂（amphipathic phospholipid）！它不再聚成无序油珠，而会在水中自发排成规则的双分子层（bilayer），把细胞内外隔开。（结构决定功能：只改一个取代基，就从「长期储能油脂」跃迁成了「生命边界的细胞膜材料」。）\n- 去掉前提：把植物油（不饱和脂肪）做「部分人工氢化（partial hydrogenation）」并产生反式双键 → 顺式双键（cis double bond）被加氢或异构化后，弯折（kink）消失，碳链重新变直并紧挨堆叠，室温下从液态油变成半固态人造黄油；且副产的反式脂肪（trans fat）比饱和脂肪更易诱发动脉斑块与心血管疾病（注意：如果是彻底完全氢化，双键会全部消失变成纯饱和脂肪）。（判断熔点高低不只看「有没有双键」，还要看双键是不是能制造弯折的 cis 构型。）\n- 去掉前提：让只吃米饭的人类改为只吃纯纤维素（同样是 100% 葡萄糖聚合物） → 尽管纤维素里藏着海量葡萄糖，但人类消化道里的淀粉酶活性位点只契合 $\\alpha$-糖苷键，完全切不动 $\\beta$-糖苷键，人体无法获取能量、最终会饿死。（生物酶对三维空间构型高度专一，同样的化学元素与单体，键角翻转就能彻底改变生理命运。）","【术语精讲与全英表达】Ch05（上）糖类与脂质核心术语精讲、动宾词块与 6 句考场 SAQ 造句\n- 核心术语：dehydration reaction / dehydration synthesis（脱水缩合反应（建键出水））：两个单体结合形成共价键时脱去一分子水的合成反应，是细胞构建糖类、蛋白质与核酸聚合物的通用机制。\n- 核心术语：hydrolysis（水解反应（加水断键））：加入水分子切断单体间的共价键，将聚合物拆回单体的反应（食物消化的核心生化机制；动词形式为 hydrolyze）。\n- 核心术语：glycosidic linkage / glycosidic bond（糖苷键（α / β 构型））：糖的异头碳与另一基团形成的共价键，连接两个单糖时可具有 α 或 β 构型。人体能消化淀粉，却缺少切开纤维素 β-1,4 键的酶。\n- 核心术语：glycogen（动物糖原（高度分支，存肝与肌））：动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。\n- 核心术语：cellulose（纤维素（β-1,4 直链，植物细胞壁））：植物细胞壁中的 β-葡萄糖直链结构多糖，相邻链靠氢键聚成强韧微纤丝，人类消化酶无法水解。\n- 核心术语：chitin（几丁质（含氮结构多糖））：节肢动物外骨骼和真菌细胞壁中的含氮结构多糖（常考与纤维素的区别：单体带含氮侧基）。\n- 核心术语：lipid（脂质（唯一非聚合物大分子类））：不形成重复单体长链的一类疏水生物大分子，核心成员包括脂肪（甘油三酯）、磷脂与类固醇。\n- 核心术语：ester linkage（酯键（连甘油与脂肪酸））：连接甘油的羟基与脂肪酸羧基的共价键，三条脂肪酸经三个酯键接在甘油上构成甘油三酯（triacylglycerol）。\n- 核心术语：saturated fatty acid（饱和脂肪酸（无双键、链直固态））：烃链不含 C=C 双键、挂满最多氢原子、碳链笔直能紧密堆叠，因此室温下多呈固态（如动物脂肪）。\n- 核心术语：unsaturated fatty acid（不饱和脂肪酸（含 cis 双键弯折））：烃链含一个或多个碳碳双键的脂肪酸。天然脂肪酸的双键多为顺式（cis），常使链弯折（kink），相邻分子不易紧密排列。\n- 核心术语：phospholipid（磷脂（两亲分子、细胞膜骨架））：由 1 分子甘油、2 条疏水脂肪酸尾与 1 个亲水磷酸头构成的脂质，入水后自发组装成磷脂双分子层（bilayer）。\n- 核心术语：amphipathic（两亲性的（亲水头 + 疏水尾））：同一分子同时拥有亲水区（hydrophilic）和疏水区（hydrophobic），如磷脂和多数跨膜蛋白；磷脂入水后因此自发拼成双分子层。\n- 核心术语：steroid（类固醇）：以四个稠合碳环为共同骨架的一类脂质，环上连接的不同基团使其具有不同功能。\n- 英汉衔接词：macromolecule（生物大分子）；polymer（聚合物（重复单体串成的长链））；monomer（单体（构成聚合物的基本积木））；carbohydrate（碳水化合物（糖类））；monosaccharide（单糖（如葡萄糖、果糖））；disaccharide（二糖（蔗糖、乳糖、麦芽糖））；polysaccharide（多糖（淀粉、糖原、纤维素、几丁质））；starch（植物淀粉（直链 / 支链））；triacylglycerol（甘油三酯（脂肪：1 甘油 + 3 脂肪酸））；glycerol（甘油（三碳三羟基醇））；fatty acid（脂肪酸）；partial hydrogenation（部分氢化）；hydrophobic（疏水的）；hydrophilic（亲水的）；trans fat（反式脂肪）；alpha-glycosidic linkage（α 糖苷键）；beta-glycosidic linkage（β 糖苷键）；saturated fat（饱和脂肪）；unsaturated fat（不饱和脂肪）；cis double bond（顺式双键）；kink（烃链弯折）；phospholipid bilayer（磷脂双分子层）；cholesterol（胆固醇）；glucose（葡萄糖）；fructose（果糖）；sucrose（蔗糖）；lactose（乳糖）；maltose（麦芽糖）；amylose（直链淀粉）；amylopectin（支链淀粉）；nonpolar（非极性的）；polar（极性的）\n- 词块：join monomers by a dehydration reaction（经脱水缩合连接单体） 例：Cells join monomers into polymers by a dehydration reaction that removes water. / 细胞通过脱去水分子的脱水缩合反应将单体连成聚合物。\n- 词块：break down polymers by hydrolysis（通过水解拆解聚合物） 例：Digestive enzymes break down dietary polymers by hydrolysis. / 消化酶通过水解反应把食物中的聚合物拆解成单体。\n- 词块：hydrolyze alpha but not beta linkages（只能水解 α 键而不能水解 β 键） 例：Human enzymes hydrolyze alpha-glycosidic linkages in starch but not beta linkages in cellulose. / 人体酶能水解淀粉中的 α-糖苷键，但无法水解纤维素中的 β-糖苷键。\n- 词块：form hydrogen bonds between parallel chains（在平行直链间形成氢键） 例：Cellulose molecules form hydrogen bonds between parallel chains to build strong microfibrils. / 纤维素分子在平行直链之间形成氢键，捆扎成强韧的微纤丝。\n- 词块：pack tightly together at room temperature（室温下紧密堆积） 例：Straight saturated fatty acids pack tightly together and remain solid at room temperature. / 笔直的饱和脂肪酸能够紧密堆积，因此在室温下保持固态。\n- 词块：introduce a kink in the hydrocarbon chain（在烃链中引入弯折） 例：A cis double bond introduces a kink in the hydrocarbon chain, preventing tight packing. / 顺式双键会在烃链上折出一个弯角，从而阻止分子紧密堆积。\n- 词块：have no charges to adhere to water（没有可与水黏附的电荷） 例：Hydrocarbon tails are hydrophobic because they have no charges to which water can adhere. / 烃尾呈疏水性，是因为它们没有可供水分子黏附的电荷。\n- 词块：self-assemble into a phospholipid bilayer（自发组装成磷脂双分子层） 例：In water, amphipathic phospholipids self-assemble into a bilayer with tails shielded inside. / 在水中，两亲性磷脂会自发组装成双分子层，把疏水尾藏在内部。\n- 词块：linked to glycerol by ester linkages（通过酯键与甘油相连） 例：Three fatty acids are linked to glycerol by ester linkages to form a triacylglycerol. / 三条脂肪酸通过酯键与甘油相连，构成一分子甘油三酯。\n- 词块：consist of four fused carbon rings（由四个稠合碳环构成） 例：Steroids are lipids characterized by a carbon skeleton consisting of four fused rings. / 类固醇是一类以四个稠合碳环为碳骨架特征的脂质。\n- 词块：remove water to form a bond（脱去水分子形成化学键） 例：Dehydration reactions remove water to form a bond between monomers. / 脱水缩合反应脱去水分子，使单体之间形成化学键。\n- 词块：break a bond by adding water（通过加水断键） 例：During hydrolysis, enzymes break a bond by adding water. / 在酶促水解中，酶通过加水使化学键断裂。\n- 词块：contain more hydrogen atoms（含有更多氢原子） 例：Saturated fatty acids have no carbon-carbon double bonds and contain more hydrogen atoms than unsaturated ones of the same chain length. / 饱和脂肪酸没有碳碳双键，比同链长的不饱和脂肪酸含有更多氢原子。\n- 词块：remain liquid at room temperature（在室温下保持液态） 例：A kink prevents tight packing, helping oils remain liquid at room temperature. / 烃链弯折阻碍紧密堆积，使油在室温下更容易保持液态。\n- 造句：细胞通过脱去一分子水的脱水缩合连接单体构建聚合物，再通过加水水解将其拆回单体。 → Cells link monomers into polymers via dehydration reactions that remove water, and break them apart via hydrolysis by adding water.\n- 造句：人类消化酶可以水解淀粉中的 α-糖苷键，但无法水解纤维素中的 β-糖苷键。 → Human digestive enzymes can hydrolyze alpha-glycosidic linkages in starch, but cannot hydrolyze the beta-glycosidic linkages in cellulose.\n- 造句：等长碳链下，饱和甘油三酯没有双键、含氢原子更多、链直紧密堆叠因而在室温下呈固态。 → For carbon skeletons of equal length, saturated fats lack double bonds, contain more hydrogen atoms, and pack tightly as solids at room temperature.\n- 造句：天然不饱和脂肪酸中的顺式双键在烃链上造出弯折，阻止分子紧密堆积，因而室温下呈液态。 → A cis double bond in an unsaturated fatty acid creates a kink in the hydrocarbon tail that prevents tight packing, keeping oils liquid at room temperature.\n- 造句：磷脂的脂肪酸尾链呈疏水性，因为非极性烃链没有可供水分子黏附形成氢键的电荷。 → The fatty acid tails of a phospholipid are hydrophobic because their nonpolar hydrocarbon chains have no charges to which water molecules can adhere.\n- 造句：磷脂因具两亲性，在水中会自发组装成双分子层，亲水磷酸头朝向水相、疏水尾链躲在内部。 → Because phospholipids are amphipathic, they self-assemble in water into a bilayer with hydrophilic heads facing water and hydrophobic tails shielded inside.","【自测】\n1. [Mock Exam 真题] Nutritionally, saturated triacylglycerols are considered less healthful than unsaturated triacylglycerols. What is the difference between them?\nA. Saturated triacylglycerols have more double bonds.\nB. Saturated triacylglycerols are liquid at room temperature.\nC. For carbon skeletons of equal length, saturated triacylglycerols have more hydrogen atoms than unsaturated triacylglycerols do.\nD. Saturated triacylglycerols are fats; unsaturated triacylglycerols are carbohydrates.\n   答  选 C。饱和（saturated）这个词本义就是「被氢原子饱和」——碳链中没有 $\\text{C=C}$ 双键，每个碳都挂满了最多数量的氢原子，因此在碳链等长时比不饱和甘油三酯含氢更多。A、B 都说反了，D 类别错误。\n2. [Mock Exam 真题] The fatty acid tails of a phospholipid are ______ because they ______.\nA. hydrophobic; dissolve easily in water\nB. hydrophilic; consist of units assembled by dehydration reactions\nC. hydrophobic; have no charges to which water molecules can adhere\nD. hydrophilic; are easily hydrolyzed into their monomers\n   答  选 C。磷脂的脂肪酸尾链是由非极性 $\\text{C-H}$ 键构成的烃链，不带能与水分子形成氢键的电荷，因此呈疏水性（hydrophobic）。\n3. [Mock Exam 真题] Some lipids are formed when fatty acids are linked to glycerol. These subunits are linked together by ______.\nA. phosphodiester linkages  B. ester linkages  C. peptide bonds  D. glycosidic linkages\n   答  选 B（ester linkages，酯键）。快速串联四大共价键对应表：糖类 = glycosidic linkage；脂肪 = ester linkage；蛋白质 = peptide bond；核酸 = phosphodiester linkage。\n4. Which of the following classes of biological molecules does NOT include true polymers built from repeating monomers?\nA. Carbohydrates  B. Proteins  C. Lipids  D. Nucleic acids\n   答  选 C（Lipids）。这是 Ch05 Concept 5.1 最爱考的唯一例外：脂质不形成重复单体的聚合物长链。\n5. Why can humans readily digest starch and glycogen, yet cannot digest cellulose, even though all three are polymers of glucose?\nA. Cellulose contains nitrogen atoms that block human enzymes.\nB. Human digestive enzymes can hydrolyze α-glycosidic linkages in starch/glycogen, but cannot hydrolyze the β-glycosidic linkages in cellulose.\nC. Cellulose is too hydrophobic to dissolve in saliva.\nD. Starch and glycogen are held together by peptide bonds.\n   答  选 B。三者单体都是葡萄糖，差别在 $\\alpha$ vs $\\beta$ 糖苷键的三维构型；人体淀粉酶活性位点专一识别 $\\alpha$ 键，无法催化 $\\beta$ 键水解。注：含氮的多糖是 chitin（几丁质），不是纤维素（A 错）。","【一页速记】\n1. 糖、蛋白、核酸都是聚合物，统一用「脱水缩合（dehydration）建键、水解（hydrolysis）断键」；唯有脂质不是聚合物。\n2. 葡萄糖拼 α 键成螺旋储能（植物 starch / 动物高分支 glycogen），拼 β 键成直链建材（cellulose，人不可消化）；chitin 含氮作节肢动物外骨骼与真菌壁。\n3. 脂肪用酯键（ester linkage）拼 1 甘油 + 3 脂肪酸；饱和无双键含氢多呈固态，不饱和有 cis 弯折呈液态；磷脂去 1 尾换磷酸头变两亲分子，自发成膜；类固醇是四稠合碳环。"];window.__LEARN_META={"lessonId":"biol110/w1/1.2","courseId":"biol110","secId":"1.2","href":"courses/biol110/w1/1.2/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 1 周 生命主题、生物大分子与细胞结构，1.2 生物大分子（上）：脱水缩合、碳水化合物与脂质（Ch05 (Part 1) · Polymers, Carbohydrates & Lipids）。","course":"综合科学 · 生物学","section":"1.2 生物大分子（上）：脱水缩合、碳水化合物与脂质","minutes":25};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：化学衔接：为什么拼积木一定要脱一分子水？","ans":"生物单体末端往往带着羟基（<code class=\"ic\">-OH</code>）或氢原子（<code class=\"ic\">-H</code>）。当酶把两个单体凑到一起时，从一边摘下一个 <code class=\"ic\">-OH</code>、另一边摘下一个 <code class=\"ic\">-H</code>，两者结合成一分子 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8333em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">H</span></span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mord text\"><span class=\"mord\">O</span></span></span></span></span> 离开，腾出来的成键位点立刻拼成一条稳固的<strong>共价键（covalent bond）</strong>。记住口诀：<strong>建长链、吐出水（dehydration）</strong>。"},{"tag":"关键概念","title":"解释：水解反应（Hydrolysis）","ans":"词根 <code class=\"ic\">hydro-</code>（水）+ <code class=\"ic\">-lysis</code>（裂解）。把一分子水拆成 <code class=\"ic\">-H</code> 与 <code class=\"ic\">-OH</code> 分别补到断键两端，从而把大分子聚合物拆回可吸收的单体。胃肠道里消化淀粉的淀粉酶（amylase）和消化乳糖的乳糖酶（lactase）都属于水解酶（hydrolytic enzymes）。"},{"tag":"关键概念","title":"解释：化学衔接：环状葡萄糖的 α 与 β 构型差在哪？","ans":"D-葡萄糖在水溶液中关环时，1 号碳上的羟基（<code class=\"ic\">-OH</code>）可以朝环平面下方（相对 6 号碳 <code class=\"ic\">-CH2OH</code> 位于异侧，称 <strong><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0037em;\">α</span></span></span></span> 构型</strong>），也可以朝环平面上方（与 <code class=\"ic\">-CH2OH</code> 同侧，称 <strong><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8889em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0528em;\">β</span></span></span></span> 构型</strong>）。这个碳成键后的构型决定它形成的是 α 糖苷键（alpha-glycosidic linkage）还是 β 糖苷键（beta-glycosidic linkage），进而影响多糖链的形状。"},{"tag":"关键概念","title":"解释：为什么动物糖原比植物淀粉分支密得多？","ans":"水解酶只能从多糖链的<strong>自由末端</strong>一颗颗切下葡萄糖。动物随时要逃跑或搏斗，需要瞬间爆发式供糖——分支越多，暴露出的自由末端就越多，几十个酶可以同时开工，把糖原瞬间切回葡萄糖！"},{"tag":"关键概念","title":"解释：化学衔接：为什么 C–H 链非极性而 O–H 极性很强？","ans":"氧原子电负性远高于氢，把共用电子强烈拉向自己，使水分子带明显正负局部电荷，能彼此拉起氢键；而碳与氢电负性几乎相等，<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord text\"><span class=\"mord\">C-H</span></span></span></span></span> 键电子均匀分布、没有局部电荷，水分子抓不住它。模拟卷第 3 题明确考了：磷脂脂肪酸尾链疏水，是因为 <strong>they have no charges to which water molecules can adhere</strong>。"},{"tag":"关键概念","title":"解释：饱和 vs 顺式不饱和 vs 反式脂肪（Trans Fats）","ans":"<strong>饱和脂肪酸（saturated）</strong>没有 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord text\"><span class=\"mord\">C=C</span></span></span></span></span> 双键，氢原子塞满、碳链笔直，像筷子一样能紧挨堆叠，室温下成固态（动物脂肪）。天然<strong>不饱和脂肪酸（unsaturated）</strong>的 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord text\"><span class=\"mord\">C=C</span></span></span></span></span> 多为顺式（cis），在碳链中折出一个弯角（kink），彼此挤不紧，室温下呈液态（植物油/鱼油）。部分氢化（partial hydrogenation）使一部分双键变成单键，还可能把其余顺式双键转为反式。含反式不饱和脂肪酸的脂肪称为<strong>反式脂肪（trans fat）</strong>，其反式双键两侧的碳链方向相反，链形较直。"},{"tag":"公理与前提","title":"Dehydration vs Hydrolysis（拼链出水 · 拆链耗水）的内容是什么？","ans":"三种聚合物（糖/蛋白/核酸）均靠脱水缩合建共价键、靠水解酶加水断键。"},{"tag":"公理与前提","title":"α vs β Glycosidic Linkage（空间键型决定消化命运）的内容是什么？","ans":"α 键卷成螺旋用于储能（淀粉/糖原）；β 键拉成直链抱团作建材（纤维素）。"},{"tag":"公理与前提","title":"Amphipathic Self-Assembly（两亲结构自发成膜）的内容是什么？","ans":"磷脂去一条尾巴换磷酸头，靠疏水效应在水中自发组装成双分子层。"},{"tag":"生物核心术语","title":"解释术语：dehydration reaction（脱水缩合反应（建键出水））","ans":"<p style=\"margin:0\">两个单体结合形成共价键时脱去一分子水的合成反应，是细胞构建糖类、蛋白质与核酸聚合物的通用机制。</p>"},{"tag":"生物核心术语","title":"解释术语：hydrolysis（水解反应（加水断键））","ans":"<p style=\"margin:0\">加入水分子切断单体间的共价键，将聚合物拆回单体的反应（食物消化的核心生化机制；动词形式为 hydrolyze）。</p>"},{"tag":"生物核心术语","title":"解释术语：glycosidic linkage（糖苷键（α / β 构型））","ans":"<p style=\"margin:0\">糖的异头碳与另一基团形成的共价键，连接两个单糖时可具有 α 或 β 构型。人体能消化淀粉，却缺少切开纤维素 β-1,4 键的酶。</p>"},{"tag":"生物核心术语","title":"解释术语：glycogen（动物糖原（高度分支，存肝与肌））","ans":"<p style=\"margin:0\">动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：经脱水缩合连接单体","ans":"<p style=\"margin:0 0 4px\"><strong>join monomers by a dehydration reaction</strong></p><p style=\"margin:0 0 2px\">Cells join monomers into polymers by a dehydration reaction that removes water.</p><p style=\"margin:0;opacity:.8\">细胞通过脱去水分子的脱水缩合反应将单体连成聚合物。</p>"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"1.2",label:"§1.2 生物大分子（上）：脱水缩合、碳水化合物与脂质",href:"courses/biol110/w1/1.2/index.html",courseRelHref:"w1/1.2/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -8037,7 +8399,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -8116,13 +8478,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -8335,12 +8729,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -8350,17 +8745,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -11308,25 +11709,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -11339,9 +11787,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

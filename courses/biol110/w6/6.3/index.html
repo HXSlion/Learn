@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -4924,12 +4944,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -5019,7 +5041,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5462,10 +5484,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5493,6 +5558,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5625,6 +5704,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5734,7 +5816,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>热激绝不是在「制造感受态」！拆解 42 °C 45 秒与 pUC19 的每一块零件</h2>
       </div>
     </div>
-    <p class="on-p">细菌从外界环境中直接摄取裸露外源 DNA 并获得新遗传性状的过程，叫<strong>转化（transformation）</strong>。在 IB 2052 的 Lab 5 中，我们把经典质粒载体 <strong><code class="ic">pUC19</code></strong> 转入实验室安全菌株大肠杆菌 <strong><code class="ic">DH5α</code></strong>。动手前先拆掉 Lab Report 5 批改清单里的<strong>头号概念坑</strong>：<strong>42 °C 热激并没有「制造」感受态细胞！</strong>实验室发到你手里的 <code class="ic">100 µL DH5α</code> <strong>事先已经过 CaCl₂ 处理、本身就是<button type="button" class="gl-anchor" data-gl-key="b0-p0-competent_gloss" data-press aria-expanded="false"><span>化学感受态细胞（Competent cells）</span><i class="gl-plus" aria-hidden="true"></i></button></strong>！拆成 <code class="ic">+ pUC19</code> 和 <code class="ic">− pUC19</code> 两管（各 <code class="ic">50 µL</code>，仅 <code class="ic">+</code> 管加 <code class="ic">10 µL pUC19</code>）后：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>冰浴 20 min</strong>：让带负电的 <code class="ic">pUC19</code> 在二价阳离子 <code class="ic">Ca²⁺</code> 搭桥辅助下紧贴带负电的细菌膜外侧；</div></li><li><span class="on-list-num">2</span><div><strong>42 °C 水浴精确热激 45 s → 立刻冰浴 2 min</strong>：短促热休克造成细胞膜内外热不平衡，<strong>短暂提高膜通透性</strong>让质粒滑入胞内，随即回冰稳住细胞膜；</div></li><li><span class="on-list-num">3</span><div><strong>加 <code class="ic">500 µL</code> 无抗生素 LB 营养液，37 °C 200 rpm 复苏 20 min</strong>：这一步生死攸关！刚吃进质粒的细菌还没来得及转录翻译出抗性酶，必须先在无氨苄青霉素的营养液里喘口气、<strong>把 <code class="ic">Ampᴿ</code> 抗性蛋白造出来</strong>，否则直接涂到 Amp 平板上会全军覆没！</div></li><li><span class="on-list-num">4</span><div><strong>各取 <code class="ic">100 µL</code> 用 6–10 颗无菌玻璃珠涂布，倒置（琼脂朝上防冷凝水滴落冲散菌落）37 °C 过夜培养</strong>。</div></li></ol><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">细菌从外界环境中直接摄取裸露外源 DNA 并获得新遗传性状的过程，叫<strong>转化（transformation）</strong>。在 IB 2052 的 Lab 5 中，我们把经典质粒载体 <strong><code class="ic">pUC19</code></strong> 转入实验室安全菌株大肠杆菌 <strong><code class="ic">DH5α</code></strong>。动手前先拆掉 Lab Report 5 批改清单里的<strong>头号概念坑</strong>：<strong>42 °C 热激并没有「制造」感受态细胞！</strong>实验室发到你手里的 <code class="ic">100 µL DH5α</code> <strong>事先已经过 CaCl₂ 处理、本身就是<button type="button" class="gl-anchor" data-gl-key="b0-p0-competent_gloss" data-press aria-expanded="false"><span>化学感受态细胞（Competent cells）</span><i class="gl-plus" aria-hidden="true"></i></button></strong>！拆成 <code class="ic">+ pUC19</code> 和 <code class="ic">− pUC19</code> 两管（各 <code class="ic">50 µL</code>，仅 <code class="ic">+</code> 管加 <code class="ic">10 µL pUC19</code>）后：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>冰浴 20 min</strong>：让带负电的 <code class="ic">pUC19</code> 在二价阳离子 <code class="ic">Ca²⁺</code> 搭桥辅助下紧贴带负电的细菌膜外侧；</div></li><li><span class="on-list-num">2</span><div><strong>42 °C 水浴精确热激 45 s → 立刻冰浴 2 min</strong>：短促热休克造成细胞膜内外热不平衡，<strong>短暂提高膜通透性</strong>让质粒滑入胞内，随即回冰稳住细胞膜；</div></li><li><span class="on-list-num">3</span><div><strong>加 <code class="ic">500 µL</code> 无抗生素 LB 营养液，37 °C 200 rpm 复苏 20 min</strong>：这一步生死攸关！刚吃进质粒的细菌还没来得及转录翻译出抗性酶，必须先在无氨苄青霉素的营养液里喘口气、<strong>把 <code class="ic">Ampᴿ</code> 抗性蛋白造出来</strong>，否则直接涂到 Amp 平板上会全军覆没！</div></li><li><span class="on-list-num">4</span><div><strong>各取 <code class="ic">100 µL</code> 用 6–10 颗无菌玻璃珠涂布，倒置（琼脂朝上防冷凝水滴落冲散菌落）37 °C 过夜培养</strong>。</div></li></ol></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p0-competent_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5747,7 +5829,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>自然状态下大肠杆菌外膜带负电，会排斥同样带负电的 DNA，很难直接吞进质粒。用冰冷的 <strong>CaCl₂</strong> 预先浸泡后，带正电的 <code class="ic">Ca²⁺</code> 会中和表面负电荷并让细胞壁/膜变松软，使细菌处于「随时准备好迎接外源 DNA」的状态，即<strong>感受态</strong>；后续 42 °C 热激只是临门一脚把门推开 45 秒。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">为什么 <code class="ic">pUC19</code> 能同时实现「筛存活」与「筛空载/重组」？因为它环上精准设计了三个关键部件：</p><ul class="on-ulist"><li><strong><code class="ic">ori</code>（复制起点）</strong>：让质粒能在大肠杆菌内独立高拷贝复制；</li><li><strong><code class="ic">Ampᴿ</code>（氨苄青霉素抗性基因）</strong>：编码<button type="button" class="gl-anchor" data-gl-key="b0-p1-lactamase_gloss" data-press aria-expanded="false"><span>β-内酰胺酶（β-lactamase）</span><i class="gl-plus" aria-hidden="true"></i></button>——保护细菌正常合成细胞壁从而在含 Amp 平板上存活！</li><li><strong><code class="ic">lacZα</code> 基因（内部嵌有<button type="button" class="gl-anchor is-extra" data-gl-key="b0-p1-mcs_gloss" data-press aria-expanded="false"><span>多克隆位点（MCS / Polylinker）</span><i class="gl-plus" aria-hidden="true"></i></button>）</strong>：先记准 Lab Report 5 修改清单的精准位置——外源基因插在 <strong><code class="ic">lacZα</code> 内部的 MCS</strong>（绝不是「插在 lacZ 后面」！）。完整空载 <code class="ic">pUC19</code> 的 <code class="ic">lacZα</code> 在人工诱导物 <strong><code class="ic">IPTG</code></strong>（不被细菌消耗掉的异乳糖类似物，能一直开启 <code class="ic">lac</code> 启动子）诱导下，与宿主 <code class="ic">DH5α</code> 互补拼出活性 <strong>β-半乳糖苷酶（β-galactosidase）</strong>，将培养基里的无色显色底物 <strong><code class="ic">X-gal</code></strong> 水解为<strong>不溶性蓝色色素</strong>（注意：菌落本身是细菌繁殖堆成的，只是蓝色色素来自 X-gal 水解！）。因此：</li><li><strong>蓝色菌落（Blue）</strong> = 转入了<strong>完整空载 <code class="ic">pUC19</code></strong>（<code class="ic">lacZα</code> 完好，非重组子）；</li><li><strong>白色菌落（White）</strong> = 转入了<strong>插入外源基因的重组质粒</strong>（插入片段打断了 <code class="ic">lacZα</code> 阅读框，产不出有活性的 β-半乳糖苷酶，即<strong>蓝白斑筛选 blue-white screening</strong>！）。</li></ul><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="1"><p class="on-p">为什么 <code class="ic">pUC19</code> 能同时实现「筛存活」与「筛空载/重组」？因为它环上精准设计了三个关键部件：</p><ul class="on-ulist"><li><strong><code class="ic">ori</code>（复制起点）</strong>：让质粒能在大肠杆菌内独立高拷贝复制；</li><li><strong><code class="ic">Ampᴿ</code>（氨苄青霉素抗性基因）</strong>：编码<button type="button" class="gl-anchor" data-gl-key="b0-p1-lactamase_gloss" data-press aria-expanded="false"><span>β-内酰胺酶（β-lactamase）</span><i class="gl-plus" aria-hidden="true"></i></button>——保护细菌正常合成细胞壁从而在含 Amp 平板上存活！</li><li><strong><code class="ic">lacZα</code> 基因（内部嵌有<button type="button" class="gl-anchor is-extra" data-gl-key="b0-p1-mcs_gloss" data-press aria-expanded="false"><span>多克隆位点（MCS / Polylinker）</span><i class="gl-plus" aria-hidden="true"></i></button>）</strong>：先记准 Lab Report 5 修改清单的精准位置——外源基因插在 <strong><code class="ic">lacZα</code> 内部的 MCS</strong>（绝不是「插在 lacZ 后面」！）。完整空载 <code class="ic">pUC19</code> 的 <code class="ic">lacZα</code> 在人工诱导物 <strong><code class="ic">IPTG</code></strong>（不被细菌消耗掉的异乳糖类似物，能一直开启 <code class="ic">lac</code> 启动子）诱导下，与宿主 <code class="ic">DH5α</code> 互补拼出活性 <strong>β-半乳糖苷酶（β-galactosidase）</strong>，将培养基里的无色显色底物 <strong><code class="ic">X-gal</code></strong> 水解为<strong>不溶性蓝色色素</strong>（注意：菌落本身是细菌繁殖堆成的，只是蓝色色素来自 X-gal 水解！）。因此：</li><li><strong>蓝色菌落（Blue）</strong> = 转入了<strong>完整空载 <code class="ic">pUC19</code></strong>（<code class="ic">lacZα</code> 完好，非重组子）；</li><li><strong>白色菌落（White）</strong> = 转入了<strong>插入外源基因的重组质粒</strong>（插入片段打断了 <code class="ic">lacZα</code> 阅读框，产不出有活性的 β-半乳糖苷酶，即<strong>蓝白斑筛选 blue-white screening</strong>！）。</li></ul></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-lactamase_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6110,10 +6192,13 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Lab 5 细菌转化与期末 10 分大题高频术语、词块与 4 句满分造句</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (10)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (6)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (4)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (10)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (6)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (4)</button>
+        </div>
       </div>
     </div>
 
@@ -6121,7 +6206,8 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (10)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (1)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (1)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (9)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -6130,83 +6216,100 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">β-lactamase</span></span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">β-lactamase</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+
+          <button type="button" class="bo-speak-btn" data-bo-speak="β-lactamase" aria-label="朗读 β-lactamase"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-0~gl-b0-p1-lactamase_gloss" data-bo-jump="#card-0~gl-b0-p1-lactamase_gloss" data-press>↑ 正文：01 转化流程、感受态真相与 pUC…</a>
+        </span>
         <span class="bo-vdetail-zh">β-内酰胺酶（Ampᴿ 产物，水解灭活氨苄青霉素）</span>
       </div>
+
       <p class="bo-vdetail-def">由 Ampᴿ 基因编码的酶，能水解破坏氨苄青霉素的 β-内酰胺环使其失活，保护转化菌正常合成细胞壁。</p>
       </div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-core="0">
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">bacterial transformation</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">细菌转化（摄取外源裸露 DNA 并获得新性状）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">chemically competent cells (DH5α)</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">化学感受态细胞（CaCl₂ 预处理，非热激造就！）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">heat shock (42 °C for 45 s)</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">热激（短暂提高质膜通透性助质粒进入）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">pUC19 / selectable marker (Ampᴿ)</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">pUC19 质粒载体 / 筛选标记（氨苄青霉素抗性基因）</span>
-      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="4" data-bo-core="1">
+      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="4" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">β-lactamase</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">β-内酰胺酶（Ampᴿ 产物，水解灭活氨苄青霉素）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">polylinker / multiple cloning site (MCS)</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">多克隆位点（嵌在 lacZα 内部，用于插入外源基因）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">lacZ / β-galactosidase</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">lacZ 基因 / β-半乳糖苷酶（切开 X-gal 产蓝色素）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">IPTG / X-gal</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">诱导剂 IPTG / 无色显色底物 X-gal（水解产不溶蓝色素）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">blue-white screening</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">蓝白斑筛选（蓝 = 空载完整 lacZα；白 = 外源插入打断的重组菌）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">negative selection control (Plate D)</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">阴性筛选对照（LB/Amp −pUC19，验证抗生素有效性）</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"bacterial transformation","ph":"","zh":"细菌转化（摄取外源裸露 DNA 并获得新性状）","def":"","warn":"","core":false},{"en":"chemically competent cells (DH5α)","ph":"","zh":"化学感受态细胞（CaCl₂ 预处理，非热激造就！）","def":"","warn":"热激 42 °C 45 s 仅短暂提高膜通透性，DH5α 事先已是感受态细胞！","core":false},{"en":"heat shock (42 °C for 45 s)","ph":"","zh":"热激（短暂提高质膜通透性助质粒进入）","def":"","warn":"","core":false},{"en":"pUC19 / selectable marker (Ampᴿ)","ph":"","zh":"pUC19 质粒载体 / 筛选标记（氨苄青霉素抗性基因）","def":"","warn":"","core":false},{"en":"β-lactamase","ph":"","zh":"β-内酰胺酶（Ampᴿ 产物，水解灭活氨苄青霉素）","def":"由 Ampᴿ 基因编码的酶，能水解破坏氨苄青霉素的 β-内酰胺环使其失活，保护转化菌正常合成细胞壁。","warn":"","core":true},{"en":"polylinker / multiple cloning site (MCS)","ph":"","zh":"多克隆位点（嵌在 lacZα 内部，用于插入外源基因）","def":"","warn":"","core":false},{"en":"lacZ / β-galactosidase","ph":"","zh":"lacZ 基因 / β-半乳糖苷酶（切开 X-gal 产蓝色素）","def":"","warn":"","core":false},{"en":"IPTG / X-gal","ph":"","zh":"诱导剂 IPTG / 无色显色底物 X-gal（水解产不溶蓝色素）","def":"","warn":"","core":false},{"en":"blue-white screening","ph":"","zh":"蓝白斑筛选（蓝 = 空载完整 lacZα；白 = 外源插入打断的重组菌）","def":"","warn":"","core":false},{"en":"negative selection control (Plate D)","ph":"","zh":"阴性筛选对照（LB/Amp −pUC19，验证抗生素有效性）","def":"","warn":"","core":false}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"bacterial transformation","enRaw":"bacterial transformation","aka":[],"ph":"","zh":"细菌转化（摄取外源裸露 DNA 并获得新性状）","def":"","warn":"","tier":"bridge","core":false,"slug":"bacterial-transformation","anchorHash":"","anchorLabel":""},{"en":"chemically competent cells (DH5α)","enRaw":"chemically competent cells (DH5α)","aka":[],"ph":"","zh":"化学感受态细胞（CaCl₂ 预处理，非热激造就！）","def":"","warn":"热激 42 °C 45 s 仅短暂提高膜通透性，DH5α 事先已是感受态细胞！","tier":"bridge","core":false,"slug":"chemically-competent-cells-dh5alpha","anchorHash":"#card-0~gl-b0-p0-competent_gloss","anchorLabel":"01 转化流程、感受态真相与 pUC…"},{"en":"heat shock (42 °C for 45 s)","enRaw":"heat shock (42 °C for 45 s)","aka":[],"ph":"","zh":"热激（短暂提高质膜通透性助质粒进入）","def":"","warn":"","tier":"bridge","core":false,"slug":"heat-shock-42-c-for-45-s","anchorHash":"#card-0","anchorLabel":"01 转化流程、感受态真相与 pUC…"},{"en":"pUC19 / selectable marker (Ampᴿ)","enRaw":"pUC19 / selectable marker (Ampᴿ)","aka":[],"ph":"","zh":"pUC19 质粒载体 / 筛选标记（氨苄青霉素抗性基因）","def":"","warn":"","tier":"bridge","core":false,"slug":"puc19-selectable-marker-amp","anchorHash":"#card-0","anchorLabel":"01 转化流程、感受态真相与 pUC…"},{"en":"β-lactamase","enRaw":"β-lactamase","aka":[],"ph":"","zh":"β-内酰胺酶（Ampᴿ 产物，水解灭活氨苄青霉素）","def":"由 Ampᴿ 基因编码的酶，能水解破坏氨苄青霉素的 β-内酰胺环使其失活，保护转化菌正常合成细胞壁。","warn":"","tier":"core","core":true,"slug":"beta-lactamase","anchorHash":"#card-0~gl-b0-p1-lactamase_gloss","anchorLabel":"01 转化流程、感受态真相与 pUC…"},{"en":"polylinker / multiple cloning site (MCS)","enRaw":"polylinker / multiple cloning site (MCS)","aka":[],"ph":"","zh":"多克隆位点（嵌在 lacZα 内部，用于插入外源基因）","def":"","warn":"","tier":"bridge","core":false,"slug":"polylinker-multiple-cloning-site-mcs","anchorHash":"#card-0~gl-b0-p1-mcs_gloss","anchorLabel":"01 转化流程、感受态真相与 pUC…"},{"en":"lacZ / β-galactosidase","enRaw":"lacZ / β-galactosidase","aka":[],"ph":"","zh":"lacZ 基因 / β-半乳糖苷酶（切开 X-gal 产蓝色素）","def":"","warn":"","tier":"bridge","core":false,"slug":"lacz-beta-galactosidase","anchorHash":"#card-0~p-1","anchorLabel":"01 转化流程、感受态真相与 pUC…"},{"en":"IPTG / X-gal","enRaw":"IPTG / X-gal","aka":[],"ph":"","zh":"诱导剂 IPTG / 无色显色底物 X-gal（水解产不溶蓝色素）","def":"","warn":"","tier":"bridge","core":false,"slug":"iptg-x-gal","anchorHash":"#card-0~p-1","anchorLabel":"01 转化流程、感受态真相与 pUC…"},{"en":"blue-white screening","enRaw":"blue-white screening","aka":[],"ph":"","zh":"蓝白斑筛选（蓝 = 空载完整 lacZα；白 = 外源插入打断的重组菌）","def":"","warn":"","tier":"bridge","core":false,"slug":"blue-white-screening","anchorHash":"#card-0~p-1","anchorLabel":"01 转化流程、感受态真相与 pUC…"},{"en":"negative selection control (Plate D)","enRaw":"negative selection control (Plate D)","aka":[],"ph":"","zh":"阴性筛选对照（LB/Amp −pUC19，验证抗生素有效性）","def":"","warn":"","tier":"bridge","core":false,"slug":"negative-selection-control-plate-d","anchorHash":"#card-1","anchorLabel":"01B 高精度双语实验图解"}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -6928,21 +7031,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -6984,7 +7158,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 转化流程、感受态真相与 pUC19 质粒三大核心元件】热激绝不是在「制造感受态」！拆解 42 °C 45 秒与 pUC19 的每一块零件\n\n细菌从外界环境中直接摄取裸露外源 DNA 并获得新遗传性状的过程，叫转化（transformation）。在 IB 2052 的 Lab 5 中，我们把经典质粒载体 `pUC19` 转入实验室安全菌株大肠杆菌 `DH5α`。动手前先拆掉 Lab Report 5 批改清单里的头号概念坑：42 °C 热激并没有「制造」感受态细胞！实验室发到你手里的 `100 µL DH5α` 事先已经过 CaCl₂ 处理、本身就是化学感受态细胞（Competent cells）！拆成 `+ pUC19` 和 `− pUC19` 两管（各 `50 µL`，仅 `+` 管加 `10 µL pUC19`）后：\n1. 冰浴 20 min：让带负电的 `pUC19` 在二价阳离子 `Ca²⁺` 搭桥辅助下紧贴带负电的细菌膜外侧；\n2. 42 °C 水浴精确热激 45 s → 立刻冰浴 2 min：短促热休克造成细胞膜内外热不平衡，短暂提高膜通透性让质粒滑入胞内，随即回冰稳住细胞膜；\n3. 加 `500 µL` 无抗生素 LB 营养液，37 °C 200 rpm 复苏 20 min：这一步生死攸关！刚吃进质粒的细菌还没来得及转录翻译出抗性酶，必须先在无氨苄青霉素的营养液里喘口气、把 `Ampᴿ` 抗性蛋白造出来，否则直接涂到 Amp 平板上会全军覆没！\n4. 各取 `100 µL` 用 6–10 颗无菌玻璃珠涂布，倒置（琼脂朝上防冷凝水滴落冲散菌落）37 °C 过夜培养。\n  - 化学感受态细胞（Chemically competent cells）：自然状态下大肠杆菌外膜带负电，会排斥同样带负电的 DNA，很难直接吞进质粒。用冰冷的 CaCl₂ 预先浸泡后，带正电的 `Ca²⁺` 会中和表面负电荷并让细胞壁/膜变松软，使细菌处于「随时准备好迎接外源 DNA」的状态，即感受态；后续 42 °C 热激只是临门一脚把门推开 45 秒。\n\n为什么 `pUC19` 能同时实现「筛存活」与「筛空载/重组」？因为它环上精准设计了三个关键部件：\n- `ori`（复制起点）：让质粒能在大肠杆菌内独立高拷贝复制；\n- `Ampᴿ`（氨苄青霉素抗性基因）：编码β-内酰胺酶（β-lactamase）——保护细菌正常合成细胞壁从而在含 Amp 平板上存活！\n- `lacZα` 基因（内部嵌有多克隆位点（MCS / Polylinker））：先记准 Lab Report 5 修改清单的精准位置——外源基因插在 `lacZα` 内部的 MCS（绝不是「插在 lacZ 后面」！）。完整空载 `pUC19` 的 `lacZα` 在人工诱导物 `IPTG`（不被细菌消耗掉的异乳糖类似物，能一直开启 `lac` 启动子）诱导下，与宿主 `DH5α` 互补拼出活性 β-半乳糖苷酶（β-galactosidase），将培养基里的无色显色底物 `X-gal` 水解为不溶性蓝色色素（注意：菌落本身是细菌繁殖堆成的，只是蓝色色素来自 X-gal 水解！）。因此：\n  - 蓝色菌落（Blue） = 转入了完整空载 `pUC19`（`lacZα` 完好，非重组子）；\n  - 白色菌落（White） = 转入了插入外源基因的重组质粒（插入片段打断了 `lacZα` 阅读框，产不出有活性的 β-半乳糖苷酶，即蓝白斑筛选 blue-white screening！）。\n  - β-内酰胺酶（β-lactamase）：氨苄青霉素（ampicillin）杀菌的致命武器是它分子里的「β-内酰胺环」，用来抑制细菌修筑肽聚糖细胞壁的酶。`Ampᴿ` 基因造出的 β-内酰胺酶就像拆弹钳，专门咔嚓剪开这个环让抗生素当场报废，转化成功的细菌因此安然存活。\n  - 多克隆位点（MCS / Polylinker）：特意设计在 `lacZα` 基因内部的一小段「万能插座区」，密集排着十几种常用限制性内切酶的唯一切点。插进外源基因时只要选其中一两个切点下剪，既方便拼接，又能顺手把 `lacZα` 撑断，从而让重组菌落显白色与空载蓝菌落一眼区分！","【生物双语图解】pUC19 质粒结构、Ampᴿ 与 IPTG/X-gal 蓝白斑机制及四平板对照矩阵\n点击「遮名自测」对照模拟卷 10 分大题逐一默背：Ampᴿ 编码什么酶、Plate C/D 预期表型，以及 Plate D 异常长满菌的满分排查两步法。","【实验对照与排错】逐块核对 4 块平板的对照使命，并演练 4 道考场级故障定位题\n将 `+ pUC19` 与 `− pUC19` 两管热激复苏后的 DH5α 菌液，分别涂布在无 Amp 的 LB 平板（A/B）与含 Amp/IPTG/X-gal 的筛选平板（C/D）上，37 °C 倒置过夜培养。（注：Lab 5 实操手册四块板均含 IPTG/X-gal；模拟卷表格简化标为 LB vs LB/Amp/IPTG/X-gal，逻辑完全一致。）\n- Plate A：LB (+ pUC19) (阳性活性对照（无选择压力）)：LB（无 Amp）+ 经热激处理的 +pUC19 菌液 → 满屏密集菌苔（heavy lawn growth）——转化菌与海量未转化菌全部存活（证明 +pUC19 组细胞在 42 °C 热激与操作后依然大量存活；哪怕转化效率只有千分之一，无抗生素时所有活菌都能长满平板。）\n- Plate B：LB (− pUC19) (菌株活力阳性对照)：LB（无 Amp）+ 未加质粒的 −pUC19 菌液 → 满屏密集「纯白」菌苔（heavy growth，绝不可能出现任何蓝色或淡蓝菌落！）（① 证明未加质粒的原始 DH5α 菌株本身健康且 LB 培养基有效；② 无质粒就没有完整 lacZα，绝不会水解 X-gal 显蓝。）\n- Plate C：LB/Amp/IPTG/X-gal (+ pUC19) (转化筛选实验组)：LB + Ampicillin + IPTG + X-gal + 含空载 pUC19 的 + 管菌液 → 稀疏、孤立的「蓝色」单菌落（scattered blue colonies）（Amp 杀光 99.9% 未转化菌，只有真正吞进 pUC19 的转化子靠 β-lactamase 存活；IPTG 诱导完整 lacZ 切开 X-gal 显蓝色（若做外源克隆插入，重组菌落则呈白色）。）\n- Plate D：LB/Amp/IPTG/X-gal (− pUC19) (阴性筛选对照（关键！）)：LB + Ampicillin + IPTG + X-gal + 未加质粒的 − 管菌液 → 完全无菌落生长（0 colonies / no visible growth）（未转化菌没有 Ampᴿ 基因，会被氨苄青霉素彻底杀死。只有 Plate D 保持干干净净 0 生长，才能证明平板里的 Amp 有效，从而赋予 Plate C 上蓝菌落的可信度！）\n- 异常排查：【模拟卷 10 分大题第 5 问原题】次日观察发现，阴性对照 Plate D（LB/Amp/IPTG/X-gal − pUC19）竟然长出了密密麻麻的菌苔！ → 阴性对照失效直接令 Plate C 的转化结论不可信！三大可能原因：① 倒平板时漏加了氨苄青霉素，或高温琼脂/久置导致 Amp 降解失效；② −pUC19 管被抗性菌或 +pUC19 交叉污染；③ Plate B 与 Plate D 贴错了标签。 验证：标准验证步骤：从 Plate D 挑取菌落，与一支已知敏感的原始 DH5α 对照菌同时划线到一块「全新配制、确认含有效 Amp 的 LB/Amp 平板」上 37 °C 过夜——若仍能生长，说明发生抗性菌污染/混入质粒；若完全不长，则铁证是原 Plate D 的 Amp 失效或漏加！\n- 异常排查：四块平板全部光秃秃一片（连无 Amp 的 Plate A 和 Plate B 都一颗菌落也没长） → DH5α 感受态细胞全部阵亡！常见诱因：热激水温过高（如 65 °C）或时间过长（数分钟而非 45 s）把细菌烫死；或菌株反复冻融失活；或 LB 培养基配制失误（如误加了抗生素进 LB 板）。 验证：用新一批未热激的 DH5α 涂布确认无抗生素的 LB 平板检验菌株与培养基活性，并校准水浴锅温度严格控制 42 °C 45 s。\n- 异常排查：Plate A 和 Plate B 长满菌，Plate D 无菌，但实验组 Plate C（LB/Amp + pUC19）也一颗菌落都没有 → 细胞活着且 Amp 有效，但「转化失败」或「抗性未及时表达」：可能忘加 pUC19 质粒、热激漏做/时间不足、跳过 37 °C 无 Amp 复苏 20 min 导致 Ampᴿ 酶还没来得及合成就被直接毒死。 验证：核查质粒浓度与完整度（跑胶确认），确保严格执行 42 °C 45 s 热激与 37 °C 20 min 无抗 LB 复苏后重涂。\n- 异常排查：Plate C 长出了大量清晰单菌落，但全部是白色而非蓝色（本次仅转入了空载完整 pUC19，未插外源片段） → 大肠杆菌成功转化并获得 Ampᴿ 抗性，但显色系统缺了关键一环：平板漏加了 IPTG（诱导剂）或 X-gal（显色底物），或者 X-gal 见光分解失效，导致完整的 lacZα 没能产生蓝色色素。 验证：在平板表面补涂少量新鲜 IPTG + X-gal 溶液继续孵育数小时，若菌落迅速转蓝即可确诊。","【术语精讲与全英表达】Lab 5 细菌转化与期末 10 分大题高频术语、词块与 4 句满分造句\n- 术语：β-lactamase（β-内酰胺酶（Ampᴿ 产物，水解灭活氨苄青霉素））：由 Ampᴿ 基因编码的酶，能水解破坏氨苄青霉素的 β-内酰胺环使其失活，保护转化菌正常合成细胞壁。\n- 词块：take up exogenous plasmid DNA from the environment（从环境摄取外源质粒 DNA（转化定义）） 例：Transformation is the process by which competent bacterial cells take up exogenous DNA such as pUC19 from their environment. / 转化是感受态细菌从环境中摄取如 pUC19 等外源 DNA 的过程。\n- 词块：encode β-lactamase to hydrolyze and inactivate ampicillin（编码 β-内酰胺酶水解并灭活氨苄青霉素） 例：The AmpR gene on pUC19 encodes β-lactamase, which hydrolyzes and inactivates ampicillin so transformed cells survive. / pUC19 上的 Ampᴿ 基因编码 β-内酰胺酶，水解灭活氨苄青霉素使转化细胞存活。\n- 词块：cleave colorless X-gal into an insoluble blue pigment（将无色 X-gal 水解为不溶性蓝色色素） 例：Induced by IPTG, functional β-galactosidase from intact lacZ cleaves colorless X-gal into an insoluble blue pigment. / 在 IPTG 诱导下，完整 lacZ 表达的 β-半乳糖苷酶把无色 X-gal 切开变成不溶性蓝色色素。\n- 词块：disrupt the lacZα reading frame via insertion into the MCS（插入 MCS 打断 lacZα 阅读框（白斑重组子）） 例：Inserting foreign DNA into the MCS inside lacZα disrupts β-galactosidase production, yielding white recombinant colonies. / 将外源 DNA 插入 lacZα 内部的 MCS 会打断 β-半乳糖苷酶合成，从而长出白色重组菌落。\n- 词块：re-streak colonies onto a freshly prepared LB/Amp plate（将菌落重新划线至新配 LB/Amp 平板复测（排查 Plate D）） 例：To diagnose unexpected growth on Plate D, re-streak colonies onto a freshly prepared LB/Amp plate alongside untransformed DH5α. / 为排查 Plate D 意外长菌，可将菌落与未转化 DH5α 一起重新划线到新配的 LB/Amp 平板上验证。\n- 词块：allow recovery in antibiotic-free LB to express AmpR（在无抗生素 LB 中复苏以留出表达 Ampᴿ 抗性酶的时间） 例：After heat shock, a 20-minute recovery in antibiotic-free LB allows transformants to synthesize β-lactamase before facing ampicillin. / 热激后在无抗生素 LB 中复苏 20 分钟，使转化子在遭遇氨苄青霉素前先合成出 β-内酰胺酶。\n- 造句：pUC19 上的 Ampᴿ 基因编码 β-内酰胺酶，能水解灭活氨苄青霉素，使成功转化的细菌在含抗生素平板上存活。 → The AmpR gene on pUC19 encodes beta-lactamase, which hydrolyzes and inactivates ampicillin so transformed bacteria can survive on antibiotic plates.\n- 造句：IPTG 诱导完整的 lacZ 基因表达 β-半乳糖苷酶，该酶切开无色底物 X-gal 生成不溶性蓝色色素，使空载转化菌呈现蓝色。 → IPTG induces intact lacZ to express beta-galactosidase, which cleaves colorless X-gal into an insoluble blue pigment, turning non-recombinant colonies blue.\n- 造句：Plate D（无质粒加氨苄青霉素）是阴性筛选对照；预期零生长证明抗生素有效，从而支撑 Plate C 的转化结论。 → Plate D (LB/Amp without pUC19) serves as a negative selection control; no growth confirms the ampicillin is active and validates transformation on Plate C.\n- 造句：若 Plate D 意外长满菌，可能是氨苄青霉素漏加或失效，也可能是杂菌污染；应挑菌划线到新配 LB/Amp 平板区分两者。 → Unexpected heavy growth on Plate D could result from degraded or omitted ampicillin or contamination; re-streaking onto a fresh LB/Amp plate distinguishes these causes.","【自测】\n1. In Lab 5, what is the exact role of the 42 °C, 45-second heat shock and the subsequent 20-minute recovery in antibiotic-free LB?\nA. Heat shock creates competent cells from scratch; recovery kills untransformed cells.\nB. Heat shock briefly increases membrane permeability of already-competent DH5α so pUC19 enters; recovery lets transformants express β-lactamase before facing ampicillin.\nC. Heat shock activates β-galactosidase; recovery degrades X-gal.\nD. Heat shock denatures the plasmid into single strands.\n   答  选 B。DH5α 事先已是化学感受态；42 °C 45 s 短暂增透膜让质粒进胞，随后无抗 LB 复苏 20 min 留出表达 β-lactamase 抗性酶的窗口。\n2. When cloning a foreign human cDNA fragment into the MCS inside `lacZα` of `pUC19` and plating on `LB/Amp/IPTG/X-gal`, which colonies contain the desired recombinant plasmid?\nA. White colonies (Ampᴿ intact for survival, but `lacZα` disrupted by insert so X-gal is NOT cleaved)\nB. Blue colonies (`lacZα` intact)\nC. Colonies growing on Plate D (`− pUC19`)\nD. No colonies can grow because inserting DNA destroys `Ampᴿ`\n   答  选 A（白斑 = 重组菌落）。外源片段插入 `lacZα` 内部 MCS 破坏了 β-半乳糖苷酶合成，无法水解 X-gal 显蓝，因此存活但呈白色的才是成功插入目的基因的重组菌！\n3. On Plate B (`LB − pUC19`, no ampicillin), what phenotype do you expect, and why?\nA. No growth because there is no plasmid.\nB. Scattered blue colonies.\nC. Heavy white lawn growth (untransformed DH5α are viable without Amp, and lack `pUC19` so no functional `lacZ` turns them blue).\nD. Faint light-blue growth from chromosomal `lacZ`.\n   答  选 C。Lab Report 5 高频易错点：DH5α 无质粒就不具备功能性 `lacZα`，因此绝不会呈淡蓝色，而是长出致密纯白菌苔作为细胞活力阳性对照。\n4. Which statement about `X-gal`, `IPTG`, and `Ampᴿ` is accurate?\nA. X-gal is the antibiotic that kills untransformed cells.\nB. IPTG is hydrolyzed into blue pigment by β-lactamase.\nC. `Ampᴿ` encodes β-lactamase (breaks down ampicillin); `IPTG` induces `lacZ` expression; β-galactosidase hydrolyzes colorless `X-gal` into an insoluble blue pigment.\nD. All colonies on LB/Amp are produced directly from X-gal hydrolysis.\n   答  选 C。三大分子精准对号入座：`Ampᴿ` → β-lactamase（解氨苄青霉素）；`IPTG` → 诱导剂；`X-gal` → 显色底物（被 β-半乳糖苷酶切出蓝色素）。\n5. [Mock Exam 10 分实验大题核心子问] Suppose Plate D (`LB/Amp/IPTG/X-gal − pUC19`) unexpectedly shows heavy bacterial growth after overnight incubation. (1) Give two plausible explanations, (2) state how this affects your confidence in Plate C, and (3) design a concrete follow-up test to pinpoint the exact cause.\n   答  得分点 1（两种合理解释）：(i) Omitted or degraded/expired ampicillin in Plate D (e.g., added when agar was too hot), allowing sensitive untransformed DH5α to grow; (ii) Contamination with ampicillin-resistant bacteria or accidental cross-contamination with `+pUC19` / mislabeled plate.\n（中文：① Plate D 漏加或高温/过期致氨苄青霉素失效；② 抗性杂菌或 +pUC19 交叉污染 / 标签贴反。）\n得分点 2（对实验结论的影响）：Because the negative selection control failed, we cannot conclude that colonies on Plate C truly represent transformed cells.\n（中文：阴性筛选对照失效，无法证明 Amp 有效，因此 Plate C 的转化结论不再可信。）\n得分点 3（锁定根因的验证实验）：Re-streak bacteria from Plate D (alongside fresh untransformed DH5α as a control) onto a freshly prepared LB/Amp plate and incubate at 37 °C overnight. If it grows again, the cells are resistant/contaminated; if it fails to grow, the original Plate D lacked active ampicillin.\n（中文：挑取 Plate D 菌落与已知敏感 DH5α 同时划线到新配 LB/Amp 平板：仍长 = 污染或抗性；不长 = 原平板 Amp 失效。）","【一页速记】\n1. DH5α 本身已是化学感受态；42 °C 45 s 热激短暂提高膜通透性让 pUC19 入胞，无抗 LB 37 °C 复苏 20 min 留出表达 β-lactamase 抗性酶的时间。\n2. Ampᴿ 编 β-lactamase 降解氨苄青霉素决定生死；IPTG 诱导 lacZα 编 β-半乳糖苷酶切 X-gal 产蓝色素（蓝 = 空载完整，白 = 插入 MCS 打断 lacZα 的重组菌）。\n3. 四平板缺一不可：Plate B 证菌活着，Plate D 零生长才证 Amp 有效；Plate D 意外长满菌立刻怀疑 Amp 失效或污染，并用「新配 LB/Amp 平板划线复测」一锤定音。"];window.__LEARN_META={"lessonId":"biol110/w6/6.3","courseId":"biol110","secId":"6.3","href":"courses/biol110/w6/6.3/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 6 周 DNA 技术、基因编辑与 Lab 5 细菌转化，6.3 Lab 5 专题：大肠杆菌转化、pUC19 筛选与蓝白斑对照排错（Lab 5 · Bacterial Transformation, pUC19 & Blue-White Screening）。","course":"综合科学 · 生物学","section":"6.3 Lab 5 专题：大肠杆菌转化、pUC19 筛选与蓝白斑对照排错","minutes":25};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：化学感受态细胞（Chemically competent cells）","ans":"自然状态下大肠杆菌外膜带负电，会排斥同样带负电的 DNA，很难直接吞进质粒。用冰冷的 <strong>CaCl₂</strong> 预先浸泡后，带正电的 <code class=\"ic\">Ca²⁺</code> 会中和表面负电荷并让细胞壁/膜变松软，使细菌处于「随时准备好迎接外源 DNA」的状态，即<strong>感受态</strong>；后续 42 °C 热激只是临门一脚把门推开 45 秒。"},{"tag":"关键概念","title":"解释：β-内酰胺酶（β-lactamase）","ans":"氨苄青霉素（ampicillin）杀菌的致命武器是它分子里的「β-内酰胺环」，用来抑制细菌修筑肽聚糖细胞壁的酶。<code class=\"ic\">Ampᴿ</code> 基因造出的 <strong>β-内酰胺酶</strong>就像拆弹钳，专门咔嚓剪开这个环让抗生素当场报废，转化成功的细菌因此安然存活。"},{"tag":"关键概念","title":"解释：多克隆位点（MCS / Polylinker）","ans":"特意设计在 <code class=\"ic\">lacZα</code> 基因内部的一小段「万能插座区」，密集排着十几种常用限制性内切酶的唯一切点。插进外源基因时只要选其中一两个切点下剪，既方便拼接，又能顺手把 <code class=\"ic\">lacZα</code> 撑断，从而让重组菌落显白色与空载蓝菌落一眼区分！"},{"tag":"实验排错 1","title":"【模拟卷 10 分大题第 5 问原题】次日观察发现，阴性对照 Plate D（LB/Amp/IPTG/X-gal − pUC19）竟然长出了密密麻麻的菌苔！","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>阴性对照失效直接令 Plate C 的转化结论不可信！三大可能原因：① 倒平板时漏加了氨苄青霉素，或高温琼脂/久置导致 Amp 降解失效；② −pUC19 管被抗性菌或 +pUC19 交叉污染；③ Plate B 与 Plate D 贴错了标签。</p><p style=\"margin:0\"><strong>验证：</strong>标准验证步骤：从 Plate D 挑取菌落，与一支已知敏感的原始 DH5α 对照菌同时划线到一块「全新配制、确认含有效 Amp 的 LB/Amp 平板」上 37 °C 过夜——若仍能生长，说明发生抗性菌污染/混入质粒；若完全不长，则铁证是原 Plate D 的 Amp 失效或漏加！</p>"},{"tag":"实验排错 2","title":"四块平板全部光秃秃一片（连无 Amp 的 Plate A 和 Plate B 都一颗菌落也没长）","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>DH5α 感受态细胞全部阵亡！常见诱因：热激水温过高（如 65 °C）或时间过长（数分钟而非 45 s）把细菌烫死；或菌株反复冻融失活；或 LB 培养基配制失误（如误加了抗生素进 LB 板）。</p><p style=\"margin:0\"><strong>验证：</strong>用新一批未热激的 DH5α 涂布确认无抗生素的 LB 平板检验菌株与培养基活性，并校准水浴锅温度严格控制 42 °C 45 s。</p>"},{"tag":"实验排错 3","title":"Plate A 和 Plate B 长满菌，Plate D 无菌，但实验组 Plate C（LB/Amp + pUC19）也一颗菌落都没有","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>细胞活着且 Amp 有效，但「转化失败」或「抗性未及时表达」：可能忘加 pUC19 质粒、热激漏做/时间不足、跳过 37 °C 无 Amp 复苏 20 min 导致 Ampᴿ 酶还没来得及合成就被直接毒死。</p><p style=\"margin:0\"><strong>验证：</strong>核查质粒浓度与完整度（跑胶确认），确保严格执行 42 °C 45 s 热激与 37 °C 20 min 无抗 LB 复苏后重涂。</p>"},{"tag":"生物核心术语","title":"解释术语：β-lactamase（β-内酰胺酶（Ampᴿ 产物，水解灭活氨苄青霉素））","ans":"<p style=\"margin:0\">由 Ampᴿ 基因编码的酶，能水解破坏氨苄青霉素的 β-内酰胺环使其失活，保护转化菌正常合成细胞壁。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：从环境摄取外源质粒 DNA（转化定义）","ans":"<p style=\"margin:0 0 4px\"><strong>take up exogenous plasmid DNA from the environment</strong></p><p style=\"margin:0 0 2px\">Transformation is the process by which competent bacterial cells take up exogenous DNA such as pUC19 from their environment.</p><p style=\"margin:0;opacity:.8\">转化是感受态细菌从环境中摄取如 pUC19 等外源 DNA 的过程。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：编码 β-内酰胺酶水解并灭活氨苄青霉素","ans":"<p style=\"margin:0 0 4px\"><strong>encode β-lactamase to hydrolyze and inactivate ampicillin</strong></p><p style=\"margin:0 0 2px\">The AmpR gene on pUC19 encodes β-lactamase, which hydrolyzes and inactivates ampicillin so transformed cells survive.</p><p style=\"margin:0;opacity:.8\">pUC19 上的 Ampᴿ 基因编码 β-内酰胺酶，水解灭活氨苄青霉素使转化细胞存活。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：将无色 X-gal 水解为不溶性蓝色色素","ans":"<p style=\"margin:0 0 4px\"><strong>cleave colorless X-gal into an insoluble blue pigment</strong></p><p style=\"margin:0 0 2px\">Induced by IPTG, functional β-galactosidase from intact lacZ cleaves colorless X-gal into an insoluble blue pigment.</p><p style=\"margin:0;opacity:.8\">在 IPTG 诱导下，完整 lacZ 表达的 β-半乳糖苷酶把无色 X-gal 切开变成不溶性蓝色色素。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：插入 MCS 打断 lacZα 阅读框（白斑重组子）","ans":"<p style=\"margin:0 0 4px\"><strong>disrupt the lacZα reading frame via insertion into the MCS</strong></p><p style=\"margin:0 0 2px\">Inserting foreign DNA into the MCS inside lacZα disrupts β-galactosidase production, yielding white recombinant colonies.</p><p style=\"margin:0;opacity:.8\">将外源 DNA 插入 lacZα 内部的 MCS 会打断 β-半乳糖苷酶合成，从而长出白色重组菌落。</p>"},{"tag":"快问快答 1","title":"In Lab 5, what is the <strong>exact role</strong> of the <strong>42 °C, 45-second heat shock</strong> and the subsequent <strong>20-minute recovery in antibiotic-free LB</strong>?\nA. Heat shock creates competent cells from scratch; recovery kills untransformed cells.\nB. <strong>Heat shock briefly increases membrane permeability of already-competent DH5α so pUC19 enters; recovery lets transformants express β-lactamase before facing ampicillin.</strong>\nC. Heat shock activates β-galactosidase; recovery degrades X-gal.\nD. Heat shock denatures the plasmid into single strands.","ans":"<strong>选 B</strong>。DH5α 事先已是化学感受态；42 °C 45 s 短暂增透膜让质粒进胞，随后无抗 LB 复苏 20 min 留出表达 β-lactamase 抗性酶的窗口。"},{"tag":"快问快答 2","title":"When cloning a foreign human cDNA fragment into the <strong>MCS inside <code class=\"ic\">lacZα</code></strong> of <code class=\"ic\">pUC19</code> and plating on <strong><code class=\"ic\">LB/Amp/IPTG/X-gal</code></strong>, which colonies contain the <strong>desired recombinant plasmid</strong>?\nA. <strong>White colonies (Ampᴿ intact for survival, but <code class=\"ic\">lacZα</code> disrupted by insert so X-gal is NOT cleaved)</strong>\nB. Blue colonies (<code class=\"ic\">lacZα</code> intact)\nC. Colonies growing on Plate D (<code class=\"ic\">− pUC19</code>)\nD. No colonies can grow because inserting DNA destroys <code class=\"ic\">Ampᴿ</code>","ans":"<strong>选 A（白斑 = 重组菌落）</strong>。外源片段插入 <code class=\"ic\">lacZα</code> 内部 MCS 破坏了 β-半乳糖苷酶合成，无法水解 X-gal 显蓝，因此存活但呈白色的才是成功插入目的基因的重组菌！"},{"tag":"快问快答 3","title":"On <strong>Plate B (<code class=\"ic\">LB − pUC19</code>, no ampicillin)</strong>, what phenotype do you expect, and why?\nA. No growth because there is no plasmid.\nB. Scattered blue colonies.\nC. <strong>Heavy white lawn growth (untransformed DH5α are viable without Amp, and lack <code class=\"ic\">pUC19</code> so no functional <code class=\"ic\">lacZ</code> turns them blue).</strong>\nD. Faint light-blue growth from chromosomal <code class=\"ic\">lacZ</code>.","ans":"<strong>选 C</strong>。Lab Report 5 高频易错点：DH5α 无质粒就不具备功能性 <code class=\"ic\">lacZα</code>，因此绝不会呈淡蓝色，而是长出致密纯白菌苔作为细胞活力阳性对照。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"6.3",label:"§6.3 Lab 5 专题：大肠杆菌转化、pUC19 筛选与蓝白斑对照排错",href:"courses/biol110/w6/6.3/index.html",courseRelHref:"w6/6.3/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 转化流程、感受态真相与 pUC19 质粒三大核心元件】热激绝不是在「制造感受态」！拆解 42 °C 45 秒与 pUC19 的每一块零件\n\n细菌从外界环境中直接摄取裸露外源 DNA 并获得新遗传性状的过程，叫转化（transformation）。在 IB 2052 的 Lab 5 中，我们把经典质粒载体 `pUC19` 转入实验室安全菌株大肠杆菌 `DH5α`。动手前先拆掉 Lab Report 5 批改清单里的头号概念坑：42 °C 热激并没有「制造」感受态细胞！实验室发到你手里的 `100 µL DH5α` 事先已经过 CaCl₂ 处理、本身就是化学感受态细胞（Competent cells）！拆成 `+ pUC19` 和 `− pUC19` 两管（各 `50 µL`，仅 `+` 管加 `10 µL pUC19`）后：\n1. 冰浴 20 min：让带负电的 `pUC19` 在二价阳离子 `Ca²⁺` 搭桥辅助下紧贴带负电的细菌膜外侧；\n2. 42 °C 水浴精确热激 45 s → 立刻冰浴 2 min：短促热休克造成细胞膜内外热不平衡，短暂提高膜通透性让质粒滑入胞内，随即回冰稳住细胞膜；\n3. 加 `500 µL` 无抗生素 LB 营养液，37 °C 200 rpm 复苏 20 min：这一步生死攸关！刚吃进质粒的细菌还没来得及转录翻译出抗性酶，必须先在无氨苄青霉素的营养液里喘口气、把 `Ampᴿ` 抗性蛋白造出来，否则直接涂到 Amp 平板上会全军覆没！\n4. 各取 `100 µL` 用 6–10 颗无菌玻璃珠涂布，倒置（琼脂朝上防冷凝水滴落冲散菌落）37 °C 过夜培养。\n  - 化学感受态细胞（Chemically competent cells）：自然状态下大肠杆菌外膜带负电，会排斥同样带负电的 DNA，很难直接吞进质粒。用冰冷的 CaCl₂ 预先浸泡后，带正电的 `Ca²⁺` 会中和表面负电荷并让细胞壁/膜变松软，使细菌处于「随时准备好迎接外源 DNA」的状态，即感受态；后续 42 °C 热激只是临门一脚把门推开 45 秒。\n\n为什么 `pUC19` 能同时实现「筛存活」与「筛空载/重组」？因为它环上精准设计了三个关键部件：\n- `ori`（复制起点）：让质粒能在大肠杆菌内独立高拷贝复制；\n- `Ampᴿ`（氨苄青霉素抗性基因）：编码β-内酰胺酶（β-lactamase）——保护细菌正常合成细胞壁从而在含 Amp 平板上存活！\n- `lacZα` 基因（内部嵌有多克隆位点（MCS / Polylinker））：先记准 Lab Report 5 修改清单的精准位置——外源基因插在 `lacZα` 内部的 MCS（绝不是「插在 lacZ 后面」！）。完整空载 `pUC19` 的 `lacZα` 在人工诱导物 `IPTG`（不被细菌消耗掉的异乳糖类似物，能一直开启 `lac` 启动子）诱导下，与宿主 `DH5α` 互补拼出活性 β-半乳糖苷酶（β-galactosidase），将培养基里的无色显色底物 `X-gal` 水解为不溶性蓝色色素（注意：菌落本身是细菌繁殖堆成的，只是蓝色色素来自 X-gal 水解！）。因此：\n  - 蓝色菌落（Blue） = 转入了完整空载 `pUC19`（`lacZα` 完好，非重组子）；\n  - 白色菌落（White） = 转入了插入外源基因的重组质粒（插入片段打断了 `lacZα` 阅读框，产不出有活性的 β-半乳糖苷酶，即蓝白斑筛选 blue-white screening！）。\n  - β-内酰胺酶（β-lactamase）：氨苄青霉素（ampicillin）杀菌的致命武器是它分子里的「β-内酰胺环」，用来抑制细菌修筑肽聚糖细胞壁的酶。`Ampᴿ` 基因造出的 β-内酰胺酶就像拆弹钳，专门咔嚓剪开这个环让抗生素当场报废，转化成功的细菌因此安然存活。\n  - 多克隆位点（MCS / Polylinker）：特意设计在 `lacZα` 基因内部的一小段「万能插座区」，密集排着十几种常用限制性内切酶的唯一切点。插进外源基因时只要选其中一两个切点下剪，既方便拼接，又能顺手把 `lacZα` 撑断，从而让重组菌落显白色与空载蓝菌落一眼区分！","【生物双语图解】pUC19 质粒结构、Ampᴿ 与 IPTG/X-gal 蓝白斑机制及四平板对照矩阵\n点击「遮名自测」对照模拟卷 10 分大题逐一默背：Ampᴿ 编码什么酶、Plate C/D 预期表型，以及 Plate D 异常长满菌的满分排查两步法。","【实验对照与排错】逐块核对 4 块平板的对照使命，并演练 4 道考场级故障定位题\n将 `+ pUC19` 与 `− pUC19` 两管热激复苏后的 DH5α 菌液，分别涂布在无 Amp 的 LB 平板（A/B）与含 Amp/IPTG/X-gal 的筛选平板（C/D）上，37 °C 倒置过夜培养。（注：Lab 5 实操手册四块板均含 IPTG/X-gal；模拟卷表格简化标为 LB vs LB/Amp/IPTG/X-gal，逻辑完全一致。）\n- Plate A：LB (+ pUC19) (阳性活性对照（无选择压力）)：LB（无 Amp）+ 经热激处理的 +pUC19 菌液 → 满屏密集菌苔（heavy lawn growth）——转化菌与海量未转化菌全部存活（证明 +pUC19 组细胞在 42 °C 热激与操作后依然大量存活；哪怕转化效率只有千分之一，无抗生素时所有活菌都能长满平板。）\n- Plate B：LB (− pUC19) (菌株活力阳性对照)：LB（无 Amp）+ 未加质粒的 −pUC19 菌液 → 满屏密集「纯白」菌苔（heavy growth，绝不可能出现任何蓝色或淡蓝菌落！）（① 证明未加质粒的原始 DH5α 菌株本身健康且 LB 培养基有效；② 无质粒就没有完整 lacZα，绝不会水解 X-gal 显蓝。）\n- Plate C：LB/Amp/IPTG/X-gal (+ pUC19) (转化筛选实验组)：LB + Ampicillin + IPTG + X-gal + 含空载 pUC19 的 + 管菌液 → 稀疏、孤立的「蓝色」单菌落（scattered blue colonies）（Amp 杀光 99.9% 未转化菌，只有真正吞进 pUC19 的转化子靠 β-lactamase 存活；IPTG 诱导完整 lacZ 切开 X-gal 显蓝色（若做外源克隆插入，重组菌落则呈白色）。）\n- Plate D：LB/Amp/IPTG/X-gal (− pUC19) (阴性筛选对照（关键！）)：LB + Ampicillin + IPTG + X-gal + 未加质粒的 − 管菌液 → 完全无菌落生长（0 colonies / no visible growth）（未转化菌没有 Ampᴿ 基因，会被氨苄青霉素彻底杀死。只有 Plate D 保持干干净净 0 生长，才能证明平板里的 Amp 有效，从而赋予 Plate C 上蓝菌落的可信度！）\n- 异常排查：【模拟卷 10 分大题第 5 问原题】次日观察发现，阴性对照 Plate D（LB/Amp/IPTG/X-gal − pUC19）竟然长出了密密麻麻的菌苔！ → 阴性对照失效直接令 Plate C 的转化结论不可信！三大可能原因：① 倒平板时漏加了氨苄青霉素，或高温琼脂/久置导致 Amp 降解失效；② −pUC19 管被抗性菌或 +pUC19 交叉污染；③ Plate B 与 Plate D 贴错了标签。 验证：标准验证步骤：从 Plate D 挑取菌落，与一支已知敏感的原始 DH5α 对照菌同时划线到一块「全新配制、确认含有效 Amp 的 LB/Amp 平板」上 37 °C 过夜——若仍能生长，说明发生抗性菌污染/混入质粒；若完全不长，则铁证是原 Plate D 的 Amp 失效或漏加！\n- 异常排查：四块平板全部光秃秃一片（连无 Amp 的 Plate A 和 Plate B 都一颗菌落也没长） → DH5α 感受态细胞全部阵亡！常见诱因：热激水温过高（如 65 °C）或时间过长（数分钟而非 45 s）把细菌烫死；或菌株反复冻融失活；或 LB 培养基配制失误（如误加了抗生素进 LB 板）。 验证：用新一批未热激的 DH5α 涂布确认无抗生素的 LB 平板检验菌株与培养基活性，并校准水浴锅温度严格控制 42 °C 45 s。\n- 异常排查：Plate A 和 Plate B 长满菌，Plate D 无菌，但实验组 Plate C（LB/Amp + pUC19）也一颗菌落都没有 → 细胞活着且 Amp 有效，但「转化失败」或「抗性未及时表达」：可能忘加 pUC19 质粒、热激漏做/时间不足、跳过 37 °C 无 Amp 复苏 20 min 导致 Ampᴿ 酶还没来得及合成就被直接毒死。 验证：核查质粒浓度与完整度（跑胶确认），确保严格执行 42 °C 45 s 热激与 37 °C 20 min 无抗 LB 复苏后重涂。\n- 异常排查：Plate C 长出了大量清晰单菌落，但全部是白色而非蓝色（本次仅转入了空载完整 pUC19，未插外源片段） → 大肠杆菌成功转化并获得 Ampᴿ 抗性，但显色系统缺了关键一环：平板漏加了 IPTG（诱导剂）或 X-gal（显色底物），或者 X-gal 见光分解失效，导致完整的 lacZα 没能产生蓝色色素。 验证：在平板表面补涂少量新鲜 IPTG + X-gal 溶液继续孵育数小时，若菌落迅速转蓝即可确诊。","【术语精讲与全英表达】Lab 5 细菌转化与期末 10 分大题高频术语、词块与 4 句满分造句\n- 核心术语：β-lactamase（β-内酰胺酶（Ampᴿ 产物，水解灭活氨苄青霉素））：由 Ampᴿ 基因编码的酶，能水解破坏氨苄青霉素的 β-内酰胺环使其失活，保护转化菌正常合成细胞壁。\n- 英汉衔接词：bacterial transformation（细菌转化（摄取外源裸露 DNA 并获得新性状））；chemically competent cells (DH5α)（化学感受态细胞（CaCl₂ 预处理，非热激造就！））；heat shock (42 °C for 45 s)（热激（短暂提高质膜通透性助质粒进入））；pUC19 / selectable marker (Ampᴿ)（pUC19 质粒载体 / 筛选标记（氨苄青霉素抗性基因））；polylinker / multiple cloning site (MCS)（多克隆位点（嵌在 lacZα 内部，用于插入外源基因））；lacZ / β-galactosidase（lacZ 基因 / β-半乳糖苷酶（切开 X-gal 产蓝色素））；IPTG / X-gal（诱导剂 IPTG / 无色显色底物 X-gal（水解产不溶蓝色素））；blue-white screening（蓝白斑筛选（蓝 = 空载完整 lacZα；白 = 外源插入打断的重组菌））；negative selection control (Plate D)（阴性筛选对照（LB/Amp −pUC19，验证抗生素有效性））\n- 词块：take up exogenous plasmid DNA from the environment（从环境摄取外源质粒 DNA（转化定义）） 例：Transformation is the process by which competent bacterial cells take up exogenous DNA such as pUC19 from their environment. / 转化是感受态细菌从环境中摄取如 pUC19 等外源 DNA 的过程。\n- 词块：encode β-lactamase to hydrolyze and inactivate ampicillin（编码 β-内酰胺酶水解并灭活氨苄青霉素） 例：The AmpR gene on pUC19 encodes β-lactamase, which hydrolyzes and inactivates ampicillin so transformed cells survive. / pUC19 上的 Ampᴿ 基因编码 β-内酰胺酶，水解灭活氨苄青霉素使转化细胞存活。\n- 词块：cleave colorless X-gal into an insoluble blue pigment（将无色 X-gal 水解为不溶性蓝色色素） 例：Induced by IPTG, functional β-galactosidase from intact lacZ cleaves colorless X-gal into an insoluble blue pigment. / 在 IPTG 诱导下，完整 lacZ 表达的 β-半乳糖苷酶把无色 X-gal 切开变成不溶性蓝色色素。\n- 词块：disrupt the lacZα reading frame via insertion into the MCS（插入 MCS 打断 lacZα 阅读框（白斑重组子）） 例：Inserting foreign DNA into the MCS inside lacZα disrupts β-galactosidase production, yielding white recombinant colonies. / 将外源 DNA 插入 lacZα 内部的 MCS 会打断 β-半乳糖苷酶合成，从而长出白色重组菌落。\n- 词块：re-streak colonies onto a freshly prepared LB/Amp plate（将菌落重新划线至新配 LB/Amp 平板复测（排查 Plate D）） 例：To diagnose unexpected growth on Plate D, re-streak colonies onto a freshly prepared LB/Amp plate alongside untransformed DH5α. / 为排查 Plate D 意外长菌，可将菌落与未转化 DH5α 一起重新划线到新配的 LB/Amp 平板上验证。\n- 词块：allow recovery in antibiotic-free LB to express AmpR（在无抗生素 LB 中复苏以留出表达 Ampᴿ 抗性酶的时间） 例：After heat shock, a 20-minute recovery in antibiotic-free LB allows transformants to synthesize β-lactamase before facing ampicillin. / 热激后在无抗生素 LB 中复苏 20 分钟，使转化子在遭遇氨苄青霉素前先合成出 β-内酰胺酶。\n- 造句：pUC19 上的 Ampᴿ 基因编码 β-内酰胺酶，能水解灭活氨苄青霉素，使成功转化的细菌在含抗生素平板上存活。 → The AmpR gene on pUC19 encodes beta-lactamase, which hydrolyzes and inactivates ampicillin so transformed bacteria can survive on antibiotic plates.\n- 造句：IPTG 诱导完整的 lacZ 基因表达 β-半乳糖苷酶，该酶切开无色底物 X-gal 生成不溶性蓝色色素，使空载转化菌呈现蓝色。 → IPTG induces intact lacZ to express beta-galactosidase, which cleaves colorless X-gal into an insoluble blue pigment, turning non-recombinant colonies blue.\n- 造句：Plate D（无质粒加氨苄青霉素）是阴性筛选对照；预期零生长证明抗生素有效，从而支撑 Plate C 的转化结论。 → Plate D (LB/Amp without pUC19) serves as a negative selection control; no growth confirms the ampicillin is active and validates transformation on Plate C.\n- 造句：若 Plate D 意外长满菌，可能是氨苄青霉素漏加或失效，也可能是杂菌污染；应挑菌划线到新配 LB/Amp 平板区分两者。 → Unexpected heavy growth on Plate D could result from degraded or omitted ampicillin or contamination; re-streaking onto a fresh LB/Amp plate distinguishes these causes.","【自测】\n1. In Lab 5, what is the exact role of the 42 °C, 45-second heat shock and the subsequent 20-minute recovery in antibiotic-free LB?\nA. Heat shock creates competent cells from scratch; recovery kills untransformed cells.\nB. Heat shock briefly increases membrane permeability of already-competent DH5α so pUC19 enters; recovery lets transformants express β-lactamase before facing ampicillin.\nC. Heat shock activates β-galactosidase; recovery degrades X-gal.\nD. Heat shock denatures the plasmid into single strands.\n   答  选 B。DH5α 事先已是化学感受态；42 °C 45 s 短暂增透膜让质粒进胞，随后无抗 LB 复苏 20 min 留出表达 β-lactamase 抗性酶的窗口。\n2. When cloning a foreign human cDNA fragment into the MCS inside `lacZα` of `pUC19` and plating on `LB/Amp/IPTG/X-gal`, which colonies contain the desired recombinant plasmid?\nA. White colonies (Ampᴿ intact for survival, but `lacZα` disrupted by insert so X-gal is NOT cleaved)\nB. Blue colonies (`lacZα` intact)\nC. Colonies growing on Plate D (`− pUC19`)\nD. No colonies can grow because inserting DNA destroys `Ampᴿ`\n   答  选 A（白斑 = 重组菌落）。外源片段插入 `lacZα` 内部 MCS 破坏了 β-半乳糖苷酶合成，无法水解 X-gal 显蓝，因此存活但呈白色的才是成功插入目的基因的重组菌！\n3. On Plate B (`LB − pUC19`, no ampicillin), what phenotype do you expect, and why?\nA. No growth because there is no plasmid.\nB. Scattered blue colonies.\nC. Heavy white lawn growth (untransformed DH5α are viable without Amp, and lack `pUC19` so no functional `lacZ` turns them blue).\nD. Faint light-blue growth from chromosomal `lacZ`.\n   答  选 C。Lab Report 5 高频易错点：DH5α 无质粒就不具备功能性 `lacZα`，因此绝不会呈淡蓝色，而是长出致密纯白菌苔作为细胞活力阳性对照。\n4. Which statement about `X-gal`, `IPTG`, and `Ampᴿ` is accurate?\nA. X-gal is the antibiotic that kills untransformed cells.\nB. IPTG is hydrolyzed into blue pigment by β-lactamase.\nC. `Ampᴿ` encodes β-lactamase (breaks down ampicillin); `IPTG` induces `lacZ` expression; β-galactosidase hydrolyzes colorless `X-gal` into an insoluble blue pigment.\nD. All colonies on LB/Amp are produced directly from X-gal hydrolysis.\n   答  选 C。三大分子精准对号入座：`Ampᴿ` → β-lactamase（解氨苄青霉素）；`IPTG` → 诱导剂；`X-gal` → 显色底物（被 β-半乳糖苷酶切出蓝色素）。\n5. [Mock Exam 10 分实验大题核心子问] Suppose Plate D (`LB/Amp/IPTG/X-gal − pUC19`) unexpectedly shows heavy bacterial growth after overnight incubation. (1) Give two plausible explanations, (2) state how this affects your confidence in Plate C, and (3) design a concrete follow-up test to pinpoint the exact cause.\n   答  得分点 1（两种合理解释）：(i) Omitted or degraded/expired ampicillin in Plate D (e.g., added when agar was too hot), allowing sensitive untransformed DH5α to grow; (ii) Contamination with ampicillin-resistant bacteria or accidental cross-contamination with `+pUC19` / mislabeled plate.\n（中文：① Plate D 漏加或高温/过期致氨苄青霉素失效；② 抗性杂菌或 +pUC19 交叉污染 / 标签贴反。）\n得分点 2（对实验结论的影响）：Because the negative selection control failed, we cannot conclude that colonies on Plate C truly represent transformed cells.\n（中文：阴性筛选对照失效，无法证明 Amp 有效，因此 Plate C 的转化结论不再可信。）\n得分点 3（锁定根因的验证实验）：Re-streak bacteria from Plate D (alongside fresh untransformed DH5α as a control) onto a freshly prepared LB/Amp plate and incubate at 37 °C overnight. If it grows again, the cells are resistant/contaminated; if it fails to grow, the original Plate D lacked active ampicillin.\n（中文：挑取 Plate D 菌落与已知敏感 DH5α 同时划线到新配 LB/Amp 平板：仍长 = 污染或抗性；不长 = 原平板 Amp 失效。）","【一页速记】\n1. DH5α 本身已是化学感受态；42 °C 45 s 热激短暂提高膜通透性让 pUC19 入胞，无抗 LB 37 °C 复苏 20 min 留出表达 β-lactamase 抗性酶的时间。\n2. Ampᴿ 编 β-lactamase 降解氨苄青霉素决定生死；IPTG 诱导 lacZα 编 β-半乳糖苷酶切 X-gal 产蓝色素（蓝 = 空载完整，白 = 插入 MCS 打断 lacZα 的重组菌）。\n3. 四平板缺一不可：Plate B 证菌活着，Plate D 零生长才证 Amp 有效；Plate D 意外长满菌立刻怀疑 Amp 失效或污染，并用「新配 LB/Amp 平板划线复测」一锤定音。"];window.__LEARN_META={"lessonId":"biol110/w6/6.3","courseId":"biol110","secId":"6.3","href":"courses/biol110/w6/6.3/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 6 周 DNA 技术、基因编辑与 Lab 5 细菌转化，6.3 Lab 5 专题：大肠杆菌转化、pUC19 筛选与蓝白斑对照排错（Lab 5 · Bacterial Transformation, pUC19 & Blue-White Screening）。","course":"综合科学 · 生物学","section":"6.3 Lab 5 专题：大肠杆菌转化、pUC19 筛选与蓝白斑对照排错","minutes":25};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：化学感受态细胞（Chemically competent cells）","ans":"自然状态下大肠杆菌外膜带负电，会排斥同样带负电的 DNA，很难直接吞进质粒。用冰冷的 <strong>CaCl₂</strong> 预先浸泡后，带正电的 <code class=\"ic\">Ca²⁺</code> 会中和表面负电荷并让细胞壁/膜变松软，使细菌处于「随时准备好迎接外源 DNA」的状态，即<strong>感受态</strong>；后续 42 °C 热激只是临门一脚把门推开 45 秒。"},{"tag":"关键概念","title":"解释：β-内酰胺酶（β-lactamase）","ans":"氨苄青霉素（ampicillin）杀菌的致命武器是它分子里的「β-内酰胺环」，用来抑制细菌修筑肽聚糖细胞壁的酶。<code class=\"ic\">Ampᴿ</code> 基因造出的 <strong>β-内酰胺酶</strong>就像拆弹钳，专门咔嚓剪开这个环让抗生素当场报废，转化成功的细菌因此安然存活。"},{"tag":"关键概念","title":"解释：多克隆位点（MCS / Polylinker）","ans":"特意设计在 <code class=\"ic\">lacZα</code> 基因内部的一小段「万能插座区」，密集排着十几种常用限制性内切酶的唯一切点。插进外源基因时只要选其中一两个切点下剪，既方便拼接，又能顺手把 <code class=\"ic\">lacZα</code> 撑断，从而让重组菌落显白色与空载蓝菌落一眼区分！"},{"tag":"实验排错 1","title":"【模拟卷 10 分大题第 5 问原题】次日观察发现，阴性对照 Plate D（LB/Amp/IPTG/X-gal − pUC19）竟然长出了密密麻麻的菌苔！","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>阴性对照失效直接令 Plate C 的转化结论不可信！三大可能原因：① 倒平板时漏加了氨苄青霉素，或高温琼脂/久置导致 Amp 降解失效；② −pUC19 管被抗性菌或 +pUC19 交叉污染；③ Plate B 与 Plate D 贴错了标签。</p><p style=\"margin:0\"><strong>验证：</strong>标准验证步骤：从 Plate D 挑取菌落，与一支已知敏感的原始 DH5α 对照菌同时划线到一块「全新配制、确认含有效 Amp 的 LB/Amp 平板」上 37 °C 过夜——若仍能生长，说明发生抗性菌污染/混入质粒；若完全不长，则铁证是原 Plate D 的 Amp 失效或漏加！</p>"},{"tag":"实验排错 2","title":"四块平板全部光秃秃一片（连无 Amp 的 Plate A 和 Plate B 都一颗菌落也没长）","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>DH5α 感受态细胞全部阵亡！常见诱因：热激水温过高（如 65 °C）或时间过长（数分钟而非 45 s）把细菌烫死；或菌株反复冻融失活；或 LB 培养基配制失误（如误加了抗生素进 LB 板）。</p><p style=\"margin:0\"><strong>验证：</strong>用新一批未热激的 DH5α 涂布确认无抗生素的 LB 平板检验菌株与培养基活性，并校准水浴锅温度严格控制 42 °C 45 s。</p>"},{"tag":"实验排错 3","title":"Plate A 和 Plate B 长满菌，Plate D 无菌，但实验组 Plate C（LB/Amp + pUC19）也一颗菌落都没有","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>细胞活着且 Amp 有效，但「转化失败」或「抗性未及时表达」：可能忘加 pUC19 质粒、热激漏做/时间不足、跳过 37 °C 无 Amp 复苏 20 min 导致 Ampᴿ 酶还没来得及合成就被直接毒死。</p><p style=\"margin:0\"><strong>验证：</strong>核查质粒浓度与完整度（跑胶确认），确保严格执行 42 °C 45 s 热激与 37 °C 20 min 无抗 LB 复苏后重涂。</p>"},{"tag":"生物核心术语","title":"解释术语：β-lactamase（β-内酰胺酶（Ampᴿ 产物，水解灭活氨苄青霉素））","ans":"<p style=\"margin:0\">由 Ampᴿ 基因编码的酶，能水解破坏氨苄青霉素的 β-内酰胺环使其失活，保护转化菌正常合成细胞壁。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：从环境摄取外源质粒 DNA（转化定义）","ans":"<p style=\"margin:0 0 4px\"><strong>take up exogenous plasmid DNA from the environment</strong></p><p style=\"margin:0 0 2px\">Transformation is the process by which competent bacterial cells take up exogenous DNA such as pUC19 from their environment.</p><p style=\"margin:0;opacity:.8\">转化是感受态细菌从环境中摄取如 pUC19 等外源 DNA 的过程。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：编码 β-内酰胺酶水解并灭活氨苄青霉素","ans":"<p style=\"margin:0 0 4px\"><strong>encode β-lactamase to hydrolyze and inactivate ampicillin</strong></p><p style=\"margin:0 0 2px\">The AmpR gene on pUC19 encodes β-lactamase, which hydrolyzes and inactivates ampicillin so transformed cells survive.</p><p style=\"margin:0;opacity:.8\">pUC19 上的 Ampᴿ 基因编码 β-内酰胺酶，水解灭活氨苄青霉素使转化细胞存活。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：将无色 X-gal 水解为不溶性蓝色色素","ans":"<p style=\"margin:0 0 4px\"><strong>cleave colorless X-gal into an insoluble blue pigment</strong></p><p style=\"margin:0 0 2px\">Induced by IPTG, functional β-galactosidase from intact lacZ cleaves colorless X-gal into an insoluble blue pigment.</p><p style=\"margin:0;opacity:.8\">在 IPTG 诱导下，完整 lacZ 表达的 β-半乳糖苷酶把无色 X-gal 切开变成不溶性蓝色色素。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：插入 MCS 打断 lacZα 阅读框（白斑重组子）","ans":"<p style=\"margin:0 0 4px\"><strong>disrupt the lacZα reading frame via insertion into the MCS</strong></p><p style=\"margin:0 0 2px\">Inserting foreign DNA into the MCS inside lacZα disrupts β-galactosidase production, yielding white recombinant colonies.</p><p style=\"margin:0;opacity:.8\">将外源 DNA 插入 lacZα 内部的 MCS 会打断 β-半乳糖苷酶合成，从而长出白色重组菌落。</p>"},{"tag":"快问快答 1","title":"In Lab 5, what is the <strong>exact role</strong> of the <strong>42 °C, 45-second heat shock</strong> and the subsequent <strong>20-minute recovery in antibiotic-free LB</strong>?\nA. Heat shock creates competent cells from scratch; recovery kills untransformed cells.\nB. <strong>Heat shock briefly increases membrane permeability of already-competent DH5α so pUC19 enters; recovery lets transformants express β-lactamase before facing ampicillin.</strong>\nC. Heat shock activates β-galactosidase; recovery degrades X-gal.\nD. Heat shock denatures the plasmid into single strands.","ans":"<strong>选 B</strong>。DH5α 事先已是化学感受态；42 °C 45 s 短暂增透膜让质粒进胞，随后无抗 LB 复苏 20 min 留出表达 β-lactamase 抗性酶的窗口。"},{"tag":"快问快答 2","title":"When cloning a foreign human cDNA fragment into the <strong>MCS inside <code class=\"ic\">lacZα</code></strong> of <code class=\"ic\">pUC19</code> and plating on <strong><code class=\"ic\">LB/Amp/IPTG/X-gal</code></strong>, which colonies contain the <strong>desired recombinant plasmid</strong>?\nA. <strong>White colonies (Ampᴿ intact for survival, but <code class=\"ic\">lacZα</code> disrupted by insert so X-gal is NOT cleaved)</strong>\nB. Blue colonies (<code class=\"ic\">lacZα</code> intact)\nC. Colonies growing on Plate D (<code class=\"ic\">− pUC19</code>)\nD. No colonies can grow because inserting DNA destroys <code class=\"ic\">Ampᴿ</code>","ans":"<strong>选 A（白斑 = 重组菌落）</strong>。外源片段插入 <code class=\"ic\">lacZα</code> 内部 MCS 破坏了 β-半乳糖苷酶合成，无法水解 X-gal 显蓝，因此存活但呈白色的才是成功插入目的基因的重组菌！"},{"tag":"快问快答 3","title":"On <strong>Plate B (<code class=\"ic\">LB − pUC19</code>, no ampicillin)</strong>, what phenotype do you expect, and why?\nA. No growth because there is no plasmid.\nB. Scattered blue colonies.\nC. <strong>Heavy white lawn growth (untransformed DH5α are viable without Amp, and lack <code class=\"ic\">pUC19</code> so no functional <code class=\"ic\">lacZ</code> turns them blue).</strong>\nD. Faint light-blue growth from chromosomal <code class=\"ic\">lacZ</code>.","ans":"<strong>选 C</strong>。Lab Report 5 高频易错点：DH5α 无质粒就不具备功能性 <code class=\"ic\">lacZα</code>，因此绝不会呈淡蓝色，而是长出致密纯白菌苔作为细胞活力阳性对照。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"6.3",label:"§6.3 Lab 5 专题：大肠杆菌转化、pUC19 筛选与蓝白斑对照排错",href:"courses/biol110/w6/6.3/index.html",courseRelHref:"w6/6.3/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -7751,7 +7925,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -7830,13 +8004,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -8049,12 +8255,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -8064,17 +8271,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -11022,25 +11235,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -11053,9 +11313,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

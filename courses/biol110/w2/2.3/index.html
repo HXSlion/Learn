@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -5093,12 +5113,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -5188,7 +5210,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5631,10 +5653,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5662,6 +5727,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5794,6 +5873,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5903,7 +5985,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>同一个激素信号，为什么在不同器官里触发截然不同的反应？</h2>
       </div>
     </div>
-    <p class="on-p">信号穿过多步级联来到终点站——<strong>细胞应答（Response）</strong>。细胞最终怎么干活，按反应地点与执行方式分成两条路线：<strong>胞质应答（Cytoplasmic Response）</strong>压根不等细胞核合成新蛋白，而是直接拨动胞质里现成蛋白的开关——比如把沉睡的糖原磷酸化酶叫醒开始拆糖原、拧开质膜上的离子通道、或者命令装满转运蛋白的囊泡上膜融合，因此<strong>起效极快</strong>（秒级甚至毫秒级）；<strong>核内应答（Nuclear Response）</strong>则是级联最后一棒钻进细胞核，唤醒或抑制<strong>转录因子（transcription factor）</strong>，开启或关闭特定基因的转录、改变细胞新制造哪些酶与结构蛋白，因此<strong>起效较慢但改造持久深远</strong>。</p><p class="on-p">当你遇到一只老虎、肾上腺素（epinephrine）一瞬间洒满全身血液时，一件极有意思的事发生了：<strong>一模一样的肾上腺素分子</strong>冲到肝脏，让肝细胞疯狂拆解糖原升血糖；冲到骨骼肌血管，让平滑肌舒张、把更多含氧血液送进双腿准备狂奔；冲到肠道血管，却偏偏让平滑肌收缩、暂时削减消化道供血！激素本身没变，为什么结局南辕北辙？这就是<strong>信号特异性（Signal Specificity）</strong>——决定细胞怎么反应的不是信号分子自带说明书，而是<strong>不同分化细胞各自表达的受体亚型与下游中继蛋白组合不同</strong>：骨骼肌和肝脏虽同用 β 受体但下游接力蛋白不同，肠道血管则干脆表达了另一种 α 受体。此外，不同通路之间还会发生<strong>分支（branching）</strong>与<strong>串扰（cross-talk）</strong>，让细胞能综合多条外界指令再做决定。</p><p class="on-p">如果说信号放大（amplification）解决了「音量够不够大」，那解决「传递够不够快、会不会串线」的功臣则是 <button type="button" class="gl-anchor" data-gl-key="b0-p2-scaffolding" data-press aria-expanded="false"><span>支架蛋白（Scaffolding Protein）</span><i class="gl-plus" aria-hidden="true"></i></button>。而在危机解除后，细胞还必须能利落关机——这就是<strong>信号终止（Signal Termination）</strong>：只要胞外激素浓度一回落，配体因可逆结合自然从受体松手，受体恢复静息态；紧接着 G 蛋白把 GTP 水解回 GDP、磷酸二酯酶（PDE）把 cAMP 拆成普通 AMP、蛋白磷酸酶把激酶上的磷酸基团逐一摘干净，整条生产线迅速归零，随时准备响应下一波新信号。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">信号穿过多步级联来到终点站——<strong>细胞应答（Response）</strong>。细胞最终怎么干活，按反应地点与执行方式分成两条路线：<strong>胞质应答（Cytoplasmic Response）</strong>压根不等细胞核合成新蛋白，而是直接拨动胞质里现成蛋白的开关——比如把沉睡的糖原磷酸化酶叫醒开始拆糖原、拧开质膜上的离子通道、或者命令装满转运蛋白的囊泡上膜融合，因此<strong>起效极快</strong>（秒级甚至毫秒级）；<strong>核内应答（Nuclear Response）</strong>则是级联最后一棒钻进细胞核，唤醒或抑制<strong>转录因子（transcription factor）</strong>，开启或关闭特定基因的转录、改变细胞新制造哪些酶与结构蛋白，因此<strong>起效较慢但改造持久深远</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">当你遇到一只老虎、肾上腺素（epinephrine）一瞬间洒满全身血液时，一件极有意思的事发生了：<strong>一模一样的肾上腺素分子</strong>冲到肝脏，让肝细胞疯狂拆解糖原升血糖；冲到骨骼肌血管，让平滑肌舒张、把更多含氧血液送进双腿准备狂奔；冲到肠道血管，却偏偏让平滑肌收缩、暂时削减消化道供血！激素本身没变，为什么结局南辕北辙？这就是<strong>信号特异性（Signal Specificity）</strong>——决定细胞怎么反应的不是信号分子自带说明书，而是<strong>不同分化细胞各自表达的受体亚型与下游中继蛋白组合不同</strong>：骨骼肌和肝脏虽同用 β 受体但下游接力蛋白不同，肠道血管则干脆表达了另一种 α 受体。此外，不同通路之间还会发生<strong>分支（branching）</strong>与<strong>串扰（cross-talk）</strong>，让细胞能综合多条外界指令再做决定。</p></div><div class="on-para" data-on-para="2"><p class="on-p">如果说信号放大（amplification）解决了「音量够不够大」，那解决「传递够不够快、会不会串线」的功臣则是 <button type="button" class="gl-anchor" data-gl-key="b0-p2-scaffolding" data-press aria-expanded="false"><span>支架蛋白（Scaffolding Protein）</span><i class="gl-plus" aria-hidden="true"></i></button>。而在危机解除后，细胞还必须能利落关机——这就是<strong>信号终止（Signal Termination）</strong>：只要胞外激素浓度一回落，配体因可逆结合自然从受体松手，受体恢复静息态；紧接着 G 蛋白把 GTP 水解回 GDP、磷酸二酯酶（PDE）把 cAMP 拆成普通 AMP、蛋白磷酸酶把激酶上的磷酸基团逐一摘干净，整条生产线迅速归零，随时准备响应下一波新信号。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p2-scaffolding">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6099,7 +6181,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>凋亡不是「被病毒毒死」，而是细胞为了保护整体主动打包销毁自己</h2>
       </div>
     </div>
-    <p class="on-p">当一个细胞被病毒感染、DNA 损伤严重到无法修复、内质网堆满错误折叠蛋白，或者胚胎发育中手指之间的蹼状细胞完成了历史使命，细胞会启动<strong>程序性细胞死亡——凋亡（apoptosis）</strong>。与意外撞伤导致的被动<strong>坏死（necrosis，细胞胀破、消化酶乱漏、引发剧烈炎症伤及无辜邻居）</strong>截然不同，凋亡是一场极度讲究礼貌的有序拆除：细胞内部激活专门的蛋白酶和核酸酶，把自身蛋白质和 DNA 细细切碎，再打包进一个个膜囊泡（凋亡小体），安静地交给清道夫细胞（scavenger cells）吞噬回收，全程一滴酶都不外漏！</p><p class="on-p">请把 <button type="button" class="gl-anchor" data-gl-key="b2-p1-ced9" data-press aria-expanded="false"><span>Ced-9 刹车与 Ced-3 凋亡酶</span><i class="gl-plus" aria-hidden="true"></i></button> 的「双负得正（抑制一个刹车 = 启动凋亡）」逻辑刻牢——这是 Ch09 简答题和选择题最爱考的机制反转。正常生理下，细胞增殖与凋亡必须精准平衡：<strong>凋亡不足</strong>会让带 DNA 突变的危险细胞赖着不死，直接通向<strong>癌症（cancer）</strong>；反过来<strong>凋亡过度</strong>则会误杀宝贵的神经元，与<strong>帕金森病（Parkinson's）和阿尔茨海默病（Alzheimer's）</strong>等神经退行性疾病密切相关。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">当一个细胞被病毒感染、DNA 损伤严重到无法修复、内质网堆满错误折叠蛋白，或者胚胎发育中手指之间的蹼状细胞完成了历史使命，细胞会启动<strong>程序性细胞死亡——凋亡（apoptosis）</strong>。与意外撞伤导致的被动<strong>坏死（necrosis，细胞胀破、消化酶乱漏、引发剧烈炎症伤及无辜邻居）</strong>截然不同，凋亡是一场极度讲究礼貌的有序拆除：细胞内部激活专门的蛋白酶和核酸酶，把自身蛋白质和 DNA 细细切碎，再打包进一个个膜囊泡（凋亡小体），安静地交给清道夫细胞（scavenger cells）吞噬回收，全程一滴酶都不外漏！</p></div><div class="on-para" data-on-para="1"><p class="on-p">请把 <button type="button" class="gl-anchor" data-gl-key="b2-p1-ced9" data-press aria-expanded="false"><span>Ced-9 刹车与 Ced-3 凋亡酶</span><i class="gl-plus" aria-hidden="true"></i></button> 的「双负得正（抑制一个刹车 = 启动凋亡）」逻辑刻牢——这是 Ch09 简答题和选择题最爱考的机制反转。正常生理下，细胞增殖与凋亡必须精准平衡：<strong>凋亡不足</strong>会让带 DNA 突变的危险细胞赖着不死，直接通向<strong>癌症（cancer）</strong>；反过来<strong>凋亡过度</strong>则会误杀宝贵的神经元，与<strong>帕金森病（Parkinson's）和阿尔茨海默病（Alzheimer's）</strong>等神经退行性疾病密切相关。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b2-p1-ced9">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6277,7 +6359,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>从胰腺 β 细胞胞吐，到肌肉细胞把 GLUT4 囊泡送上质膜——一步步走通完整生理闭环</h2>
       </div>
     </div>
-    <p class="on-p">学完 Ch01、Ch05、Ch07、Ch08 和 Ch09 后，最能检验你有没有把知识融会贯通的试金石，就是 DKU BIOL 110 第一次大作业（Assignment 1）的核心案例——<strong>胰岛素信号通路（Insulin Signaling Pathway）</strong>。想象你刚吃完一碗热腾腾的白米饭，淀粉被水解成大量葡萄糖吸收入血，血糖浓度瞬间攀升。胰腺里的<strong>胰岛 β 细胞（pancreatic islet beta cells）</strong>敏锐察觉到高血糖，立刻调动我们在 Ch07 学过的分泌快递线：早就用粗面内质网合成、高尔基体修饰好并装进分泌囊泡的<strong>胰岛素（insulin）</strong>，通过<strong>胞吐（exocytosis）</strong>排入血液，经<strong>内分泌（endocrine）</strong>路线随血流奔向全身的骨骼肌、脂肪组织和肝脏。</p><p class="on-p">胰岛素是一条水溶性的多肽蛋白激素，它压根穿不过靶细胞油乎乎的磷脂双分子层，因此它的「门铃」必须安在靶细胞质膜表面——这就是属于 <strong>RTK（受体酪氨酸激酶）</strong>家族的胰岛素受体。胰岛素一结合，受体的构象立刻重排，胞内侧的两个酪氨酸激酶结构域消耗 ATP 互相<strong>交叉自磷酸化（cross-autophosphorylation）</strong>，瞬间亮出一排带负电磷酸的停机坪。这些停机坪随即吸附并磷酸化胞内接头蛋白 <strong>IRS</strong>，一口气唤醒 <strong>PI3K → PIP3 → Akt</strong> 磷酸化级联——极微量的血中胰岛素被逐级放大，同时分叉下达两项快速的<strong>胞质应答（cytoplasmic responses）</strong>：</p><p class="on-p">第一路在骨骼肌和脂肪细胞里发号施令：平时安静停泊在胞质囊泡里的葡萄糖载体蛋白 <strong>GLUT4</strong>（注意是载体 carrier，靠易化扩散顺梯度吸糖，不花 ATP），接到 Akt 磷酸化信号后，装满 GLUT4 的囊泡立刻沿细胞骨架奔向质膜并与之融合！质膜上瞬间多出成倍的葡萄糖入口，血液里多余的葡萄糖哗哗涌入细胞；第二路则直接抑制刹车酶 GSK3，从而唤醒<strong>糖原合酶（glycogen synthase）</strong>，把涌进细胞的多余葡萄糖迅速聚合成高度分支的<strong>糖原（glycogen）</strong>存进肝细胞与肌细胞（肝细胞膜上常驻 GLUT2，主要靠促糖原合成与抑糖异生响应）。</p><p class="on-p">最后，这个故事一定要漂亮收尾：随着细胞大量吸糖，血糖浓度很快回落到稳态水平，胰腺 β 细胞随即减少分泌胰岛素，靶细胞内的蛋白磷酸酶逐一拆掉磷酸基团，膜上的 GLUT4 又通过胞吞收回胞内休眠——这正是 Ch01 讲的<strong>负反馈（negative feedback）</strong>。顺便一眼看穿两类糖尿病的分子区别：<strong>1 型糖尿病</strong>是上游断供（免疫系统误伤 β 细胞，造不出胰岛素）；<strong>2 型糖尿病</strong>则是靶细胞门口或中游失灵（<strong>胰岛素抵抗 insulin resistance</strong>——血里胰岛素不少，但 RTK 或下游级联反应迟钝，GLUT4 囊泡迟迟不肯上膜）。带着这条完整画面，点击下面流程图把每一站的考场关键词核对一遍：</p>
+    <div class="on-para" data-on-para="0"><p class="on-p">学完 Ch01、Ch05、Ch07、Ch08 和 Ch09 后，最能检验你有没有把知识融会贯通的试金石，就是 DKU BIOL 110 第一次大作业（Assignment 1）的核心案例——<strong>胰岛素信号通路（Insulin Signaling Pathway）</strong>。想象你刚吃完一碗热腾腾的白米饭，淀粉被水解成大量葡萄糖吸收入血，血糖浓度瞬间攀升。胰腺里的<strong>胰岛 β 细胞（pancreatic islet beta cells）</strong>敏锐察觉到高血糖，立刻调动我们在 Ch07 学过的分泌快递线：早就用粗面内质网合成、高尔基体修饰好并装进分泌囊泡的<strong>胰岛素（insulin）</strong>，通过<strong>胞吐（exocytosis）</strong>排入血液，经<strong>内分泌（endocrine）</strong>路线随血流奔向全身的骨骼肌、脂肪组织和肝脏。</p></div><div class="on-para" data-on-para="1"><p class="on-p">胰岛素是一条水溶性的多肽蛋白激素，它压根穿不过靶细胞油乎乎的磷脂双分子层，因此它的「门铃」必须安在靶细胞质膜表面——这就是属于 <strong>RTK（受体酪氨酸激酶）</strong>家族的胰岛素受体。胰岛素一结合，受体的构象立刻重排，胞内侧的两个酪氨酸激酶结构域消耗 ATP 互相<strong>交叉自磷酸化（cross-autophosphorylation）</strong>，瞬间亮出一排带负电磷酸的停机坪。这些停机坪随即吸附并磷酸化胞内接头蛋白 <strong>IRS</strong>，一口气唤醒 <strong>PI3K → PIP3 → Akt</strong> 磷酸化级联——极微量的血中胰岛素被逐级放大，同时分叉下达两项快速的<strong>胞质应答（cytoplasmic responses）</strong>：</p></div><div class="on-para" data-on-para="2"><p class="on-p">第一路在骨骼肌和脂肪细胞里发号施令：平时安静停泊在胞质囊泡里的葡萄糖载体蛋白 <strong>GLUT4</strong>（注意是载体 carrier，靠易化扩散顺梯度吸糖，不花 ATP），接到 Akt 磷酸化信号后，装满 GLUT4 的囊泡立刻沿细胞骨架奔向质膜并与之融合！质膜上瞬间多出成倍的葡萄糖入口，血液里多余的葡萄糖哗哗涌入细胞；第二路则直接抑制刹车酶 GSK3，从而唤醒<strong>糖原合酶（glycogen synthase）</strong>，把涌进细胞的多余葡萄糖迅速聚合成高度分支的<strong>糖原（glycogen）</strong>存进肝细胞与肌细胞（肝细胞膜上常驻 GLUT2，主要靠促糖原合成与抑糖异生响应）。</p></div><div class="on-para" data-on-para="3"><p class="on-p">最后，这个故事一定要漂亮收尾：随着细胞大量吸糖，血糖浓度很快回落到稳态水平，胰腺 β 细胞随即减少分泌胰岛素，靶细胞内的蛋白磷酸酶逐一拆掉磷酸基团，膜上的 GLUT4 又通过胞吞收回胞内休眠——这正是 Ch01 讲的<strong>负反馈（negative feedback）</strong>。顺便一眼看穿两类糖尿病的分子区别：<strong>1 型糖尿病</strong>是上游断供（免疫系统误伤 β 细胞，造不出胰岛素）；<strong>2 型糖尿病</strong>则是靶细胞门口或中游失灵（<strong>胰岛素抵抗 insulin resistance</strong>——血里胰岛素不少，但 RTK 或下游级联反应迟钝，GLUT4 囊泡迟迟不肯上膜）。带着这条完整画面，点击下面流程图把每一站的考场关键词核对一遍：</p></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6500,10 +6582,13 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Ch09（下）应答、凋亡与胰岛素核心术语精讲、词块与 6 句考场/作业 SAQ 造句</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (20)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (10)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (20)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (10)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+        </div>
       </div>
     </div>
 
@@ -6511,7 +6596,8 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (20)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (11)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (11)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (9)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -6520,153 +6606,180 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">cytoplasmic response</span></span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">cytoplasmic response</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+
+          <button type="button" class="bo-speak-btn" data-bo-speak="cytoplasmic response" aria-label="朗读 cytoplasmic response"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-5~node-resp" data-bo-jump="#card-5~node-resp" data-press>↑ 正文：03 跨章实战案例</a>
+        </span>
         <span class="bo-vdetail-zh">胞质应答（调节已有蛋白活性，起效快）</span>
       </div>
+
       <p class="bo-vdetail-def">直接通过磷酸化等修饰调节胞质中已有酶活性、开关离子通道或驱动囊泡融合的应答，无需新合成蛋白，起效迅速。</p>
       </div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-core="1">
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">cytoplasmic response</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">胞质应答（调节已有蛋白活性，起效快）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">nuclear response</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">核内应答（开关基因转录，慢而持久）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">signal amplification</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">信号放大（级联酶促逐级扩增）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">signal specificity</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">信号特异性（由细胞蛋白组合决定）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">branching / cross-talk</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">通路分支 / 通路串扰整合</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">scaffolding protein</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">支架蛋白（组装同通路中继激酶提效）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">signal termination</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">信号终止（配体解离、去磷酸化等）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">desensitization</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">脱敏（受体长期暴露后响应下降）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">apoptosis</span>
           <span class="bo-vcore">精讲</span>
         </span>
+
         <span class="bo-vph">[ˌæpəpˈtəʊsɪs]</span>
         <span class="bo-vzh">细胞凋亡（程序性有序细胞死亡）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">necrosis</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">细胞坏死（被动破裂泄漏致炎）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">caspase</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">半胱天冬酶（凋亡核心蛋白酶家族）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">protease / nuclease</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">蛋白酶 / 核酸酶（切碎蛋白与 DNA）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">Ced-9 / Ced-4 / Ced-3</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">线虫凋亡刹车 / 激活接头 / 主凋亡酶</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">scavenger cell</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">清道夫吞噬细胞（吞噬凋亡小体）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">insulin / glucagon</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">胰岛素（降糖）/ 胰高血糖素（升糖）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">pancreatic islet beta cell</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">胰腺胰岛 β 细胞</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">glucose carrier (GLUT4)</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">葡萄糖载体蛋白（囊泡转位上膜）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">insulin resistance</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">胰岛素抵抗（2 型糖尿病核心机制）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">loss-of-function mutation</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">功能丧失突变</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">compensatory pathway</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">代偿通路（如运动促部分吸糖）</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"cytoplasmic response","ph":"","zh":"胞质应答（调节已有蛋白活性，起效快）","def":"直接通过磷酸化等修饰调节胞质中已有酶活性、开关离子通道或驱动囊泡融合的应答，无需新合成蛋白，起效迅速。","warn":"","core":true},{"en":"nuclear response","ph":"","zh":"核内应答（开关基因转录，慢而持久）","def":"通过激活转录因子在细胞核内开启或关闭特定基因、改变新蛋白合成的应答，因涉及转录翻译而起效较慢但作用持久。","warn":"","core":true},{"en":"signal amplification","ph":"","zh":"信号放大（级联酶促逐级扩增）","def":"多步酶促级联使每一步激活的分子数远多于上一步，极微量胞外配体即可撬动数百万级目标分子的细胞反应。","warn":"","core":true},{"en":"signal specificity","ph":"","zh":"信号特异性（由细胞蛋白组合决定）","def":"不同细胞因表达的受体亚型与下游中继蛋白组合不同，对同一个信号分子（如肾上腺素）作出截然不同的生理应答。","warn":"","core":true},{"en":"branching / cross-talk","ph":"","zh":"通路分支 / 通路串扰整合","def":"","warn":"","core":false},{"en":"scaffolding protein","ph":"","zh":"支架蛋白（组装同通路中继激酶提效）","def":"将同一信号通路的多个中继蛋白固定在物理相邻位置的大型锚定蛋白，显著提高信号传递效率并减少误串扰。","warn":"","core":true},{"en":"signal termination","ph":"","zh":"信号终止（配体解离、去磷酸化等）","def":"胞外配体浓度回落后，经配体解离、G 蛋白水解 GTP、磷酸二酯酶降解 cAMP 及磷酸酶去磷酸化将通路恢复静息态。","warn":"","core":true},{"en":"desensitization","ph":"","zh":"脱敏（受体长期暴露后响应下降）","def":"","warn":"","core":false},{"en":"apoptosis","ph":"[ˌæpəpˈtəʊsɪs]","zh":"细胞凋亡（程序性有序细胞死亡）","def":"受基因严密调控的有序细胞自杀：DNA 与细胞器被有序切碎并打包进膜囊泡，由吞噬细胞清理，不泄漏酶、不伤邻居。","warn":"","core":true},{"en":"necrosis","ph":"","zh":"细胞坏死（被动破裂泄漏致炎）","def":"细胞受急性创伤或缺氧肿胀破裂，消化酶与胞内物质外泄引发周围组织炎症与连带损伤的被动死亡方式。","warn":"","core":true},{"en":"caspase","ph":"","zh":"半胱天冬酶（凋亡核心蛋白酶家族）","def":"执行细胞凋亡的关键蛋白酶家族（秀丽隐杆线虫代表为 Ced-3），被激活后切割细胞内蛋白质并唤醒核酸酶切碎 DNA。","warn":"","core":true},{"en":"protease / nuclease","ph":"","zh":"蛋白酶 / 核酸酶（切碎蛋白与 DNA）","def":"","warn":"","core":false},{"en":"Ced-9 / Ced-4 / Ced-3","ph":"","zh":"线虫凋亡刹车 / 激活接头 / 主凋亡酶","def":"线虫经典凋亡开关链：正常时线粒体外膜上的 Ced-9 抑制 Ced-4；死亡信号到达后失活 Ced-9，松开刹车释放 Ced-4 并激活主凋亡酶 Ced-3。","warn":"","core":true},{"en":"scavenger cell","ph":"","zh":"清道夫吞噬细胞（吞噬凋亡小体）","def":"","warn":"","core":false},{"en":"insulin / glucagon","ph":"","zh":"胰岛素（降糖）/ 胰高血糖素（升糖）","def":"胰腺分泌的一对拮抗多肽激素：血糖高时胰岛素经 RTK 促吸糖与糖原合成降血糖；血糖低时胰高血糖素促糖原分解升血糖。","warn":"","core":true},{"en":"pancreatic islet beta cell","ph":"","zh":"胰腺胰岛 β 细胞","def":"","warn":"","core":false},{"en":"glucose carrier (GLUT4)","ph":"","zh":"葡萄糖载体蛋白（囊泡转位上膜）","def":"","warn":"","core":false},{"en":"insulin resistance","ph":"","zh":"胰岛素抵抗（2 型糖尿病核心机制）","def":"","warn":"","core":false},{"en":"loss-of-function mutation","ph":"","zh":"功能丧失突变","def":"","warn":"","core":false},{"en":"compensatory pathway","ph":"","zh":"代偿通路（如运动促部分吸糖）","def":"","warn":"","core":false}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"cytoplasmic response","enRaw":"cytoplasmic response","aka":[],"ph":"","zh":"胞质应答（调节已有蛋白活性，起效快）","def":"直接通过磷酸化等修饰调节胞质中已有酶活性、开关离子通道或驱动囊泡融合的应答，无需新合成蛋白，起效迅速。","warn":"","tier":"core","core":true,"slug":"cytoplasmic-response","anchorHash":"#card-5~node-resp","anchorLabel":"03 跨章实战案例"},{"en":"nuclear response","enRaw":"nuclear response","aka":[],"ph":"","zh":"核内应答（开关基因转录，慢而持久）","def":"通过激活转录因子在细胞核内开启或关闭特定基因、改变新蛋白合成的应答，因涉及转录翻译而起效较慢但作用持久。","warn":"","tier":"core","core":true,"slug":"nuclear-response","anchorHash":"#card-0","anchorLabel":"01 信号终点站"},{"en":"signal amplification","enRaw":"signal amplification","aka":[],"ph":"","zh":"信号放大（级联酶促逐级扩增）","def":"多步酶促级联使每一步激活的分子数远多于上一步，极微量胞外配体即可撬动数百万级目标分子的细胞反应。","warn":"","tier":"core","core":true,"slug":"signal-amplification","anchorHash":"#card-0~p-2","anchorLabel":"01 信号终点站"},{"en":"signal specificity","enRaw":"signal specificity","aka":[],"ph":"","zh":"信号特异性（由细胞蛋白组合决定）","def":"不同细胞因表达的受体亚型与下游中继蛋白组合不同，对同一个信号分子（如肾上腺素）作出截然不同的生理应答。","warn":"","tier":"core","core":true,"slug":"signal-specificity","anchorHash":"#card-0~p-1","anchorLabel":"01 信号终点站"},{"en":"branching / cross-talk","enRaw":"branching / cross-talk","aka":[],"ph":"","zh":"通路分支 / 通路串扰整合","def":"","warn":"","tier":"bridge","core":false,"slug":"branching-cross-talk","anchorHash":"#card-0~p-1","anchorLabel":"01 信号终点站"},{"en":"scaffolding protein","enRaw":"scaffolding protein","aka":[],"ph":"","zh":"支架蛋白（组装同通路中继激酶提效）","def":"将同一信号通路的多个中继蛋白固定在物理相邻位置的大型锚定蛋白，显著提高信号传递效率并减少误串扰。","warn":"","tier":"core","core":true,"slug":"scaffolding-protein","anchorHash":"#card-0~gl-b0-p2-scaffolding","anchorLabel":"01 信号终点站"},{"en":"signal termination","enRaw":"signal termination","aka":[],"ph":"","zh":"信号终止（配体解离、去磷酸化等）","def":"胞外配体浓度回落后，经配体解离、G 蛋白水解 GTP、磷酸二酯酶降解 cAMP 及磷酸酶去磷酸化将通路恢复静息态。","warn":"","tier":"core","core":true,"slug":"signal-termination","anchorHash":"#card-0~p-2","anchorLabel":"01 信号终点站"},{"en":"desensitization","enRaw":"desensitization","aka":[],"ph":"","zh":"脱敏（受体长期暴露后响应下降）","def":"","warn":"","tier":"bridge","core":false,"slug":"desensitization","anchorHash":"","anchorLabel":""},{"en":"apoptosis","enRaw":"apoptosis","aka":[],"ph":"[ˌæpəpˈtəʊsɪs]","zh":"细胞凋亡（程序性有序细胞死亡）","def":"受基因严密调控的有序细胞自杀：DNA 与细胞器被有序切碎并打包进膜囊泡，由吞噬细胞清理，不泄漏酶、不伤邻居。","warn":"","tier":"core","core":true,"slug":"apoptosis","anchorHash":"#card-2","anchorLabel":"02 细胞凋亡"},{"en":"necrosis","enRaw":"necrosis","aka":[],"ph":"","zh":"细胞坏死（被动破裂泄漏致炎）","def":"细胞受急性创伤或缺氧肿胀破裂，消化酶与胞内物质外泄引发周围组织炎症与连带损伤的被动死亡方式。","warn":"","tier":"core","core":true,"slug":"necrosis","anchorHash":"#card-2~p-0","anchorLabel":"02 细胞凋亡"},{"en":"caspase","enRaw":"caspase","aka":[],"ph":"","zh":"半胱天冬酶（凋亡核心蛋白酶家族）","def":"执行细胞凋亡的关键蛋白酶家族（秀丽隐杆线虫代表为 Ced-3），被激活后切割细胞内蛋白质并唤醒核酸酶切碎 DNA。","warn":"","tier":"core","core":true,"slug":"caspase","anchorHash":"#card-2~gl-b2-p1-ced9","anchorLabel":"02 细胞凋亡"},{"en":"protease / nuclease","enRaw":"protease / nuclease","aka":[],"ph":"","zh":"蛋白酶 / 核酸酶（切碎蛋白与 DNA）","def":"","warn":"","tier":"bridge","core":false,"slug":"protease-nuclease","anchorHash":"#card-2~gl-b2-p1-ced9","anchorLabel":"02 细胞凋亡"},{"en":"Ced-9 / Ced-4 / Ced-3","enRaw":"Ced-9 / Ced-4 / Ced-3","aka":[],"ph":"","zh":"线虫凋亡刹车 / 激活接头 / 主凋亡酶","def":"线虫经典凋亡开关链：正常时线粒体外膜上的 Ced-9 抑制 Ced-4；死亡信号到达后失活 Ced-9，松开刹车释放 Ced-4 并激活主凋亡酶 Ced-3。","warn":"","tier":"core","core":true,"slug":"ced-9-ced-4-ced-3","anchorHash":"#card-2~gl-b2-p1-ced9","anchorLabel":"02 细胞凋亡"},{"en":"scavenger cell","enRaw":"scavenger cell","aka":[],"ph":"","zh":"清道夫吞噬细胞（吞噬凋亡小体）","def":"","warn":"","tier":"bridge","core":false,"slug":"scavenger-cell","anchorHash":"#card-2~p-0","anchorLabel":"02 细胞凋亡"},{"en":"insulin / glucagon","enRaw":"insulin / glucagon","aka":[],"ph":"","zh":"胰岛素（降糖）/ 胰高血糖素（升糖）","def":"胰腺分泌的一对拮抗多肽激素：血糖高时胰岛素经 RTK 促吸糖与糖原合成降血糖；血糖低时胰高血糖素促糖原分解升血糖。","warn":"","tier":"core","core":true,"slug":"insulin-glucagon","anchorHash":"#card-5~node-sig","anchorLabel":"03 跨章实战案例"},{"en":"pancreatic islet beta cell","enRaw":"pancreatic islet beta cell","aka":[],"ph":"","zh":"胰腺胰岛 β 细胞","def":"","warn":"","tier":"bridge","core":false,"slug":"pancreatic-islet-beta-cell","anchorHash":"#card-4~p-0","anchorLabel":"02C 吃下一碗米饭后"},{"en":"glucose carrier (GLUT4)","enRaw":"glucose carrier (GLUT4)","aka":[],"ph":"","zh":"葡萄糖载体蛋白（囊泡转位上膜）","def":"","warn":"","tier":"bridge","core":false,"slug":"glucose-carrier-glut4","anchorHash":"#card-4","anchorLabel":"02C 吃下一碗米饭后"},{"en":"insulin resistance","enRaw":"insulin resistance","aka":[],"ph":"","zh":"胰岛素抵抗（2 型糖尿病核心机制）","def":"","warn":"","tier":"bridge","core":false,"slug":"insulin-resistance","anchorHash":"#card-4~p-3","anchorLabel":"02C 吃下一碗米饭后"},{"en":"loss-of-function mutation","enRaw":"loss-of-function mutation","aka":[],"ph":"","zh":"功能丧失突变","def":"","warn":"","tier":"bridge","core":false,"slug":"loss-of-function-mutation","anchorHash":"#card-6","anchorLabel":"04 通路破坏与故障推演"},{"en":"compensatory pathway","enRaw":"compensatory pathway","aka":[],"ph":"","zh":"代偿通路（如运动促部分吸糖）","def":"","warn":"","tier":"bridge","core":false,"slug":"compensatory-pathway","anchorHash":"#card-6","anchorLabel":"04 通路破坏与故障推演"}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -7407,21 +7520,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -7463,7 +7647,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 信号终点站：核内应答、胞质应答与四大精细调控】同一个激素信号，为什么在不同器官里触发截然不同的反应？\n\n信号穿过多步级联来到终点站——细胞应答（Response）。细胞最终怎么干活，按反应地点与执行方式分成两条路线：胞质应答（Cytoplasmic Response）压根不等细胞核合成新蛋白，而是直接拨动胞质里现成蛋白的开关——比如把沉睡的糖原磷酸化酶叫醒开始拆糖原、拧开质膜上的离子通道、或者命令装满转运蛋白的囊泡上膜融合，因此起效极快（秒级甚至毫秒级）；核内应答（Nuclear Response）则是级联最后一棒钻进细胞核，唤醒或抑制转录因子（transcription factor），开启或关闭特定基因的转录、改变细胞新制造哪些酶与结构蛋白，因此起效较慢但改造持久深远。\n\n当你遇到一只老虎、肾上腺素（epinephrine）一瞬间洒满全身血液时，一件极有意思的事发生了：一模一样的肾上腺素分子冲到肝脏，让肝细胞疯狂拆解糖原升血糖；冲到骨骼肌血管，让平滑肌舒张、把更多含氧血液送进双腿准备狂奔；冲到肠道血管，却偏偏让平滑肌收缩、暂时削减消化道供血！激素本身没变，为什么结局南辕北辙？这就是信号特异性（Signal Specificity）——决定细胞怎么反应的不是信号分子自带说明书，而是不同分化细胞各自表达的受体亚型与下游中继蛋白组合不同：骨骼肌和肝脏虽同用 β 受体但下游接力蛋白不同，肠道血管则干脆表达了另一种 α 受体。此外，不同通路之间还会发生分支（branching）与串扰（cross-talk），让细胞能综合多条外界指令再做决定。\n\n如果说信号放大（amplification）解决了「音量够不够大」，那解决「传递够不够快、会不会串线」的功臣则是 支架蛋白（Scaffolding Protein）。而在危机解除后，细胞还必须能利落关机——这就是信号终止（Signal Termination）：只要胞外激素浓度一回落，配体因可逆结合自然从受体松手，受体恢复静息态；紧接着 G 蛋白把 GTP 水解回 GDP、磷酸二酯酶（PDE）把 cAMP 拆成普通 AMP、蛋白磷酸酶把激酶上的磷酸基团逐一摘干净，整条生产线迅速归零，随时准备响应下一波新信号。\n  - 支架蛋白（Scaffolding Protein）如何提效？：在塞满大分子的拥挤细胞质里，如果三级激酶全靠盲目布朗运动撞到彼此，接力又慢又容易撞错通路。支架蛋白就像一块固定底座，把同一通路里的多个中继激酶直接绑在物理相邻的工位上，让磷酸接力「零距离交接」，大幅提升速度与专一性（注意：支架蛋白本身不产生信号，也不直接放大信号）。","【生物双语图解】信号特异性（同一肾上腺素触发三类细胞不同结局）与支架蛋白（Scaffolding Protein）提效机制\n上图直观说明为什么决定细胞反应的是「受体亚型 + 下游中继蛋白组合」；下图展示支架蛋白如何把三级激酶固定在同一底座上免去随机碰撞。","【02 · 细胞凋亡（Apoptosis）：撤掉刹车的体面自杀】凋亡不是「被病毒毒死」，而是细胞为了保护整体主动打包销毁自己\n\n当一个细胞被病毒感染、DNA 损伤严重到无法修复、内质网堆满错误折叠蛋白，或者胚胎发育中手指之间的蹼状细胞完成了历史使命，细胞会启动程序性细胞死亡——凋亡（apoptosis）。与意外撞伤导致的被动坏死（necrosis，细胞胀破、消化酶乱漏、引发剧烈炎症伤及无辜邻居）截然不同，凋亡是一场极度讲究礼貌的有序拆除：细胞内部激活专门的蛋白酶和核酸酶，把自身蛋白质和 DNA 细细切碎，再打包进一个个膜囊泡（凋亡小体），安静地交给清道夫细胞（scavenger cells）吞噬回收，全程一滴酶都不外漏！\n\n请把 Ced-9 刹车与 Ced-3 凋亡酶 的「双负得正（抑制一个刹车 = 启动凋亡）」逻辑刻牢——这是 Ch09 简答题和选择题最爱考的机制反转。正常生理下，细胞增殖与凋亡必须精准平衡：凋亡不足会让带 DNA 突变的危险细胞赖着不死，直接通向癌症（cancer）；反过来凋亡过度则会误杀宝贵的神经元，与帕金森病（Parkinson's）和阿尔茨海默病（Alzheimer's）等神经退行性疾病密切相关。\n  - 秀丽隐杆线虫的「刹车」逻辑（Ced-9 与 Ced-3）：线虫（C. elegans）线粒体外膜上的 Ced-9 是凋亡总开关——正常活着时它紧紧踩住刹车，抑制中间激活蛋白 Ced-4，从而间接让凋亡执行者 Ced-3（哺乳动物对应约 15 种 caspases 半胱天冬酶）保持沉睡。一旦死亡信号抵达，信号并不是直接去踩油门，而是让 Ced-9 失活、松开刹车，Ced-4 随即唤醒 Ced-3，激活下游蛋白酶与核酸酶拆解细胞！","【生物双语图解】胰岛素 RTK 囊泡上膜通路剖面 + 程序性凋亡（Apoptosis）vs 意外坏死（Necrosis）\n上图直接对应 Assignment 1 要求的「信号→质膜 RTK→级联→GLUT4 载体囊泡融合」逻辑链；下图直观对比有序打包的凋亡与酶外泄的坏死。","【02C · 吃下一碗米饭后：胰岛素如何串联起前五章生物学？】从胰腺 β 细胞胞吐，到肌肉细胞把 GLUT4 囊泡送上质膜——一步步走通完整生理闭环\n\n学完 Ch01、Ch05、Ch07、Ch08 和 Ch09 后，最能检验你有没有把知识融会贯通的试金石，就是 DKU BIOL 110 第一次大作业（Assignment 1）的核心案例——胰岛素信号通路（Insulin Signaling Pathway）。想象你刚吃完一碗热腾腾的白米饭，淀粉被水解成大量葡萄糖吸收入血，血糖浓度瞬间攀升。胰腺里的胰岛 β 细胞（pancreatic islet beta cells）敏锐察觉到高血糖，立刻调动我们在 Ch07 学过的分泌快递线：早就用粗面内质网合成、高尔基体修饰好并装进分泌囊泡的胰岛素（insulin），通过胞吐（exocytosis）排入血液，经内分泌（endocrine）路线随血流奔向全身的骨骼肌、脂肪组织和肝脏。\n\n胰岛素是一条水溶性的多肽蛋白激素，它压根穿不过靶细胞油乎乎的磷脂双分子层，因此它的「门铃」必须安在靶细胞质膜表面——这就是属于 RTK（受体酪氨酸激酶）家族的胰岛素受体。胰岛素一结合，受体的构象立刻重排，胞内侧的两个酪氨酸激酶结构域消耗 ATP 互相交叉自磷酸化（cross-autophosphorylation），瞬间亮出一排带负电磷酸的停机坪。这些停机坪随即吸附并磷酸化胞内接头蛋白 IRS，一口气唤醒 PI3K → PIP3 → Akt 磷酸化级联——极微量的血中胰岛素被逐级放大，同时分叉下达两项快速的胞质应答（cytoplasmic responses）：\n\n第一路在骨骼肌和脂肪细胞里发号施令：平时安静停泊在胞质囊泡里的葡萄糖载体蛋白 GLUT4（注意是载体 carrier，靠易化扩散顺梯度吸糖，不花 ATP），接到 Akt 磷酸化信号后，装满 GLUT4 的囊泡立刻沿细胞骨架奔向质膜并与之融合！质膜上瞬间多出成倍的葡萄糖入口，血液里多余的葡萄糖哗哗涌入细胞；第二路则直接抑制刹车酶 GSK3，从而唤醒糖原合酶（glycogen synthase），把涌进细胞的多余葡萄糖迅速聚合成高度分支的糖原（glycogen）存进肝细胞与肌细胞（肝细胞膜上常驻 GLUT2，主要靠促糖原合成与抑糖异生响应）。\n\n最后，这个故事一定要漂亮收尾：随着细胞大量吸糖，血糖浓度很快回落到稳态水平，胰腺 β 细胞随即减少分泌胰岛素，靶细胞内的蛋白磷酸酶逐一拆掉磷酸基团，膜上的 GLUT4 又通过胞吞收回胞内休眠——这正是 Ch01 讲的负反馈（negative feedback）。顺便一眼看穿两类糖尿病的分子区别：1 型糖尿病是上游断供（免疫系统误伤 β 细胞，造不出胰岛素）；2 型糖尿病则是靶细胞门口或中游失灵（胰岛素抵抗 insulin resistance——血里胰岛素不少，但 RTK 或下游级联反应迟钝，GLUT4 囊泡迟迟不肯上膜）。带着这条完整画面，点击下面流程图把每一站的考场关键词核对一遍：","【结构关系图】饭后血糖升高 → 胰岛素怎么靠 RTK、磷酸化级联与囊泡转运拉低血糖？（点击节点核对）\n- 1. 信号发布（Endocrine） (血糖↑ → β 细胞胞吐胰岛素)：饭后血糖升高刺激胰腺胰岛（pancreatic islet）β 细胞。胰岛素（insulin）是水溶性多肽蛋白激素（在粗面内质网 rER 合成、经高尔基体 Golgi 加工、装入分泌囊泡经胞吐 exocytosis 释放入血），经内分泌（endocrine）随血液循环到达全身肌肉、脂肪与肝细胞。\n- 2. 膜受体接收（RTK） (结合 + 交叉自磷酸化)：胰岛素结合质膜上的胰岛素受体（属于受体酪氨酸激酶 RTK 家族）。构象改变触发受体胞内侧两个酪氨酸激酶结构域消耗 ATP 交叉自磷酸化（autophosphorylation），创造出激活态对接位点。\n- 3. 胞内磷酸化级联 (IRS → PI3K → Akt 逐级放大)：激活的 RTK 磷酸化胞内接头蛋白（IRS），进而唤醒 PI3K → PIP3 → Akt 磷酸化级联（phosphorylation cascade）。少量胰岛素经多级酶促反应被剧烈放大（amplification），同时分支走向多条代谢执行路径。\n- 4. 双重胞质应答 (囊泡上膜吸糖 + 合成糖原)：两路并行（均属快速胞质应答 cytoplasmic response）：① 在骨骼肌与脂肪细胞中，装满葡萄糖载体蛋白（GLUT4，属于 carrier 而非 channel）的胞内囊泡沿细胞骨架移向质膜融合，膜上载体数量激增借易化扩散加速吸糖（肝细胞膜上常驻 GLUT2，主要靠促糖原合成与抑糖异生响应）；② 激活糖原合酶，把多余葡萄糖聚成高度分支的糖原（glycogen）储存。","【公理与前提】像生物学家一样做因果推理：如果把胰岛素通路或凋亡通路里的关键齿轮拆掉一个会怎样？\n- 去掉前提：靶细胞膜上的「胰岛素受体（RTK）」激酶结构域突变失活 → 上游血糖升高与胰腺分泌胰岛素一切正常（甚至血中胰岛素浓度偏高），但信号在质膜门口直接断流：无法发生自磷酸化 → 下游级联熄火 → 葡萄糖载体囊泡不上膜 → 细胞吸糖受阻、血糖居高不下（高度吻合 2 型糖尿病的胰岛素抵抗 机制！）。（写生物学破坏推演题时，按「上游是否受影响 → 下游响应变强/变弱/消失 → 有无部分代偿通路（如剧烈运动可通过不依赖胰岛素的途径调动部分 GLUT4 上膜）」三步作答最拿满分。）\n- 去掉前提：阻断「含葡萄糖载体囊泡与质膜融合」的最后一步（上游受体与级联均完好） → 胰岛素正常结合、RTK 正常自磷酸化、胞内级联也一路亮绿灯，但因为载体蛋白插不到质膜上，细胞依然无法加速吸收血糖；血糖不降又会持续刺激胰腺分泌更多胰岛素，负反馈闭环无法闭合。（这说明信号通路的最终生理输出依赖「末端执行器」——中间接力跑得再完美，最后一棒掉链子，整体功能依然归零。）\n- 去掉前提：让秀丽隐杆线虫体内的「Ced-9 蛋白」发生永久功能丧失突变（loss-of-function） → 由于 Ced-9 平时扮演的是抑制凋亡的刹车，一旦它彻底失活，就算根本没有死亡信号到达，刹车也永远松开了！结果 Ced-4 失去约束并持续激活 Ced-3（caspase），本该存活的正常细胞也大规模启动凋亡死亡。（遇到「抑制剂失活」型突变题，永远先画正负号：`死亡信号 ⊣ Ced-9 ⊣ Ced-4 → Ced-3（caspase）→ 凋亡`。拆掉中间的负号，下游立刻失控狂飙！）","【术语精讲与全英表达】Ch09（下）应答、凋亡与胰岛素核心术语精讲、词块与 6 句考场/作业 SAQ 造句\n- 术语：cytoplasmic response（胞质应答（调节已有蛋白活性，起效快））：直接通过磷酸化等修饰调节胞质中已有酶活性、开关离子通道或驱动囊泡融合的应答，无需新合成蛋白，起效迅速。\n- 术语：nuclear response（核内应答（开关基因转录，慢而持久））：通过激活转录因子在细胞核内开启或关闭特定基因、改变新蛋白合成的应答，因涉及转录翻译而起效较慢但作用持久。\n- 术语：signal amplification（信号放大（级联酶促逐级扩增））：多步酶促级联使每一步激活的分子数远多于上一步，极微量胞外配体即可撬动数百万级目标分子的细胞反应。\n- 术语：signal specificity（信号特异性（由细胞蛋白组合决定））：不同细胞因表达的受体亚型与下游中继蛋白组合不同，对同一个信号分子（如肾上腺素）作出截然不同的生理应答。\n- 术语：scaffolding protein（支架蛋白（组装同通路中继激酶提效））：将同一信号通路的多个中继蛋白固定在物理相邻位置的大型锚定蛋白，显著提高信号传递效率并减少误串扰。\n- 术语：signal termination（信号终止（配体解离、去磷酸化等））：胞外配体浓度回落后，经配体解离、G 蛋白水解 GTP、磷酸二酯酶降解 cAMP 及磷酸酶去磷酸化将通路恢复静息态。\n- 术语：apoptosis（细胞凋亡（程序性有序细胞死亡））：受基因严密调控的有序细胞自杀：DNA 与细胞器被有序切碎并打包进膜囊泡，由吞噬细胞清理，不泄漏酶、不伤邻居。\n- 术语：necrosis（细胞坏死（被动破裂泄漏致炎））：细胞受急性创伤或缺氧肿胀破裂，消化酶与胞内物质外泄引发周围组织炎症与连带损伤的被动死亡方式。\n- 术语：caspase（半胱天冬酶（凋亡核心蛋白酶家族））：执行细胞凋亡的关键蛋白酶家族（秀丽隐杆线虫代表为 Ced-3），被激活后切割细胞内蛋白质并唤醒核酸酶切碎 DNA。\n- 术语：Ced-9 / Ced-4 / Ced-3（线虫凋亡刹车 / 激活接头 / 主凋亡酶）：线虫经典凋亡开关链：正常时线粒体外膜上的 Ced-9 抑制 Ced-4；死亡信号到达后失活 Ced-9，松开刹车释放 Ced-4 并激活主凋亡酶 Ced-3。\n- 术语：insulin / glucagon（胰岛素（降糖）/ 胰高血糖素（升糖））：胰腺分泌的一对拮抗多肽激素：血糖高时胰岛素经 RTK 促吸糖与糖原合成降血糖；血糖低时胰高血糖素促糖原分解升血糖。\n- 词块：regulate the activity of existing enzymes（调节已有酶的活性（胞质应答）） 例：A cytoplasmic response rapidly regulates the activity of existing enzymes without new synthesis. / 胞质应答无需合成新蛋白，就能迅速调节细胞内已有酶的活性。\n- 词块：turn specific genes on or off（开启或关闭特定基因（核内应答）） 例：Activated transcription factors turn specific genes on or off in the nucleus. / 被激活的转录因子在细胞核内开启或关闭特定基因的表达。\n- 词块：express different combinations of relay proteins（表达不同的中继蛋白组合） 例：Different tissues respond differently to epinephrine because they express different combinations of receptors and relay proteins. / 不同组织对肾上腺素反应迥异，因为它们表达不同的受体与中继蛋白组合。\n- 词块：hold multiple relay proteins together（把多个中继蛋白组装在一起） 例：Scaffolding proteins hold multiple relay proteins together to increase signaling efficiency. / 支架蛋白将多个中继蛋白固定在一起，从而提高信号传递效率。\n- 词块：package cellular debris into vesicles（将细胞碎片打包进膜囊泡） 例：During apoptosis, cellular debris is packaged into vesicles and engulfed by scavenger cells. / 细胞凋亡时，细胞碎片会被打包进膜囊泡，再由清道夫吞噬细胞吞噬清除。\n- 词块：prevent digestive enzymes from leaking out（防止消化酶泄漏伤及邻居） 例：Apoptosis prevents hydrolytic enzymes from leaking out and damaging neighboring tissues. / 细胞凋亡能够防止水解酶外泄，从而避免损伤周围健康组织。\n- 词块：remove the inhibitory brake on（撤除对…的抑制刹车） 例：A death signal inactivates Ced-9, removing the inhibitory brake on Ced-4 and Ced-3. / 死亡信号使 Ced-9 失活，从而撤除对 Ced-4 和 Ced-3 的抑制刹车。\n- 词块：stimulate vesicle translocation to the plasma membrane（刺激囊泡转位并融合到质膜） 例：Insulin signaling stimulates GLUT4-containing vesicles to translocate and fuse with the plasma membrane. / 胰岛素信号会刺激携带 GLUT4 的囊泡转位并与质膜融合。\n- 词块：block downstream signaling while upstream remains normal（阻断下游信号而上游保持正常） 例：Inactivating the RTK kinase domain blocks downstream phosphorylation while insulin secretion remains normal. / 使 RTK 激酶结构域失活会阻断下游磷酸化级联，而上游胰岛素分泌仍保持正常。\n- 词块：restore blood glucose via negative feedback（通过负反馈使血糖恢复稳态） 例：As blood glucose drops, insulin secretion decreases via negative feedback. / 随着血糖回落，胰岛素分泌会通过负反馈机制减少。\n- 造句：同一个信号分子在不同细胞引起不同应答，是因为不同细胞表达不同的受体与胞内中继蛋白组合。 → The same signaling molecule triggers different responses in different cell types because they contain different combinations of receptors and intracellular relay proteins.\n- 造句：支架蛋白将同一通路的多个中继激酶固定在一起，从而提高信号转导效率并减少串扰。 → Scaffolding proteins hold multiple relay kinases of the same pathway together, increasing signaling efficiency and reducing unintended cross-talk.\n- 造句：凋亡将细胞成分切碎并打包进膜囊泡供吞噬细胞清理，从而防止消化酶泄漏损伤周围健康细胞。 → During apoptosis, cellular components are chopped up and packaged into membrane vesicles for engulfment by scavenger cells, preventing digestive enzymes from leaking out and harming neighbors.\n- 造句：在线虫中，死亡信号使线粒体外膜上的刹车蛋白 Ced-9 失活，从而释放 Ced-4 并激活凋亡酶 Ced-3。 → In C. elegans, a death signal inactivates the inhibitory protein Ced-9 on the mitochondrial membrane, releasing Ced-4 to activate the caspase Ced-3.\n- 造句：胰岛素结合质膜 RTK 激活胞内磷酸化级联，促使含葡萄糖载体的囊泡与质膜融合并加速糖原合成。 → Insulin binds to a plasma-membrane RTK to trigger a phosphorylation cascade, stimulating glucose-carrier vesicles to fuse with the plasma membrane and promoting glycogen synthesis.\n- 造句：若胰岛素受体的激酶结构域发生功能丧失突变，上游胰岛素分泌正常但下游级联阻断，导致血糖持续偏高。 → If a loss-of-function mutation disables the RTK kinase domain, upstream insulin secretion remains normal, but downstream signaling is blocked, causing persistently high blood glucose.","【自测】\n1. The hormone epinephrine causes glycogen breakdown in liver cells, yet causes smooth muscle cells in intestinal blood vessels to constrict and those in skeletal-muscle blood vessels to relax. What best explains these different responses?\nA. Epinephrine changes its chemical structure inside different organs.\nB. Different cell types contain different combinations of receptors and intracellular relay proteins.\nC. Only liver cells have a plasma membrane.\nD. Epinephrine enters liver cells via simple diffusion but cannot enter muscle cells.\n   答  选 B。同一个配体在不同细胞触发迥异响应，正是信号特异性（specificity）的核心考法——决定响应内容的是靶细胞自身表达的受体亚型与下游蛋白组合。\n2. What is the primary function of a scaffolding protein in a signal transduction pathway?\nA. To synthesize ATP for protein kinases\nB. To bind and hold multiple relay proteins of the same pathway together, increasing signaling efficiency\nC. To cleave phospholipids into IP3 and DAG\nD. To degrade cAMP back into AMP\n   答  选 B。支架蛋白把同一级联的多位接力蛋白绑在物理相邻的位置上，减少随机碰撞等待、防止串线，从而提升转导效率。\n3. In C. elegans, Ced-9 normally inhibits Ced-4, keeping Ced-3 (the main caspase) inactive. If a mutation completely destroys Ced-9 function in all cells, what is the expected phenotype?\nA. No cells will ever undergo apoptosis, leading to tumors.\nB. Excessive apoptosis occurs even in healthy cells because the inhibitory brake on Ced-4/Ced-3 is permanently removed.\nC. All cells switch from apoptosis to necrosis.\nD. Signal amplification in GPCR pathways stops.\n   答  选 B。Ced-9 是抑制 Ced-4 进而压制凋亡酶 Ced-3 的「刹车」；刹车彻底坏掉（loss-of-function），即使没有死亡信号，Ced-4 也会放行激活 Ced-3，导致本该存活的细胞发生过度凋亡。\n4. Why does apoptosis protect neighboring cells far better than accidental cell lysis (necrosis)?\nA. Apoptosis uses no enzymes.\nB. During apoptosis, cellular components are chopped up and packaged into membrane-bound vesicles that scavenger cells engulf, preventing digestive enzymes from leaking out.\nC. Apoptosis happens only in prokaryotes.\nD. Apoptosis converts damaged cells directly into stem cells.\n   答  选 B。凋亡的核心优势就是「有序打包、零泄漏」：水解酶不会外溢腐蚀周围健康组织，从而避免剧烈炎症和连带损伤。\n5. [SAQ 英文踩分练习] Compare a cytoplasmic response and a nuclear response to an extracellular signal in terms of mechanism and speed, and give one example of each.\n   答  机制与速度对比：\n1. Cytoplasmic response（胞质应答）: Modifies the activity of existing proteins in the cytoplasm (e.g., opening ion channels, activating glycogen-breakdown enzymes, or triggering vesicle fusion to insert glucose carriers). Because it does not require new protein synthesis, it is fast.\n（中文对照：直接调节胞质中已有蛋白质的活性——如打开离子通道、激活糖原分解酶或促使载糖囊泡上膜；由于无需新合成蛋白质，响应速度很快。）\n2. Nuclear response（核内应答）: Regulates gene expression (turning specific genes on or off via transcription factors), altering the synthesis of new enzymes or structural proteins (e.g., steroid hormone signaling). Because it requires transcription and translation, it is slower but longer-lasting.\n（中文对照：经由转录因子开启或关闭特定基因表达，从而改变新酶或结构蛋白的合成——如类固醇激素调控；因需走完转录与翻译流程，起效较慢但效果持久。）","【一页速记】\n1. 信号终点分快速改旧蛋白的胞质应答与慢速开关基因的核内应答；同一配体在不同细胞触发不同反应，取决于各自的受体与中继蛋白组合。\n2. 凋亡（apoptosis）通过撤掉 Ced-9 刹车激活 caspase，将细胞有序切碎打包被吞噬、防止酶泄漏；凋亡不足关乎癌症，过度关乎神经退行性疾病。\n3. 胰岛素通路是全前半学期的完美串珠：内分泌多肽结合质膜 RTK → 交叉自磷酸化 → 胞内磷酸化级联 → 葡萄糖载体囊泡上膜 + 糖原合成 → 血糖回落触发负反馈关停。"];window.__LEARN_META={"lessonId":"biol110/w2/2.3","courseId":"biol110","secId":"2.3","href":"courses/biol110/w2/2.3/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 2 周 细胞膜运输、细胞信号传导与 Lab 1，2.3 细胞信号传导（下）：应答特异性、凋亡与胰岛素通路（Ch09 (Part 2) · Response Specificity, Apoptosis & Insulin Case）。","course":"综合科学 · 生物学","section":"2.3 细胞信号传导（下）：应答特异性、凋亡与胰岛素通路","minutes":24};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：支架蛋白（Scaffolding Protein）如何提效？","ans":"在塞满大分子的拥挤细胞质里，如果三级激酶全靠盲目布朗运动撞到彼此，接力又慢又容易撞错通路。支架蛋白就像一块固定底座，把同一通路里的多个中继激酶直接绑在物理相邻的工位上，让磷酸接力「零距离交接」，大幅提升速度与专一性（注意：支架蛋白本身不产生信号，也不直接放大信号）。"},{"tag":"关键概念","title":"解释：秀丽隐杆线虫的「刹车」逻辑（Ced-9 与 Ced-3）","ans":"线虫（C. elegans）线粒体外膜上的 <strong>Ced-9</strong> 是凋亡总开关——正常活着时它紧紧踩住刹车，抑制中间激活蛋白 <strong>Ced-4</strong>，从而间接让凋亡执行者 <strong>Ced-3</strong>（哺乳动物对应约 15 种 <strong>caspases 半胱天冬酶</strong>）保持沉睡。一旦死亡信号抵达，信号并不是直接去踩油门，而是<strong>让 Ced-9 失活、松开刹车</strong>，Ced-4 随即唤醒 Ced-3，激活下游蛋白酶与核酸酶拆解细胞！"},{"tag":"生物核心术语","title":"解释术语：cytoplasmic response（胞质应答（调节已有蛋白活性，起效快））","ans":"<p style=\"margin:0\">直接通过磷酸化等修饰调节胞质中已有酶活性、开关离子通道或驱动囊泡融合的应答，无需新合成蛋白，起效迅速。</p>"},{"tag":"生物核心术语","title":"解释术语：nuclear response（核内应答（开关基因转录，慢而持久））","ans":"<p style=\"margin:0\">通过激活转录因子在细胞核内开启或关闭特定基因、改变新蛋白合成的应答，因涉及转录翻译而起效较慢但作用持久。</p>"},{"tag":"生物核心术语","title":"解释术语：signal amplification（信号放大（级联酶促逐级扩增））","ans":"<p style=\"margin:0\">多步酶促级联使每一步激活的分子数远多于上一步，极微量胞外配体即可撬动数百万级目标分子的细胞反应。</p>"},{"tag":"生物核心术语","title":"解释术语：signal specificity（信号特异性（由细胞蛋白组合决定））","ans":"<p style=\"margin:0\">不同细胞因表达的受体亚型与下游中继蛋白组合不同，对同一个信号分子（如肾上腺素）作出截然不同的生理应答。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：调节已有酶的活性（胞质应答）","ans":"<p style=\"margin:0 0 4px\"><strong>regulate the activity of existing enzymes</strong></p><p style=\"margin:0 0 2px\">A cytoplasmic response rapidly regulates the activity of existing enzymes without new synthesis.</p><p style=\"margin:0;opacity:.8\">胞质应答无需合成新蛋白，就能迅速调节细胞内已有酶的活性。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：开启或关闭特定基因（核内应答）","ans":"<p style=\"margin:0 0 4px\"><strong>turn specific genes on or off</strong></p><p style=\"margin:0 0 2px\">Activated transcription factors turn specific genes on or off in the nucleus.</p><p style=\"margin:0;opacity:.8\">被激活的转录因子在细胞核内开启或关闭特定基因的表达。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：表达不同的中继蛋白组合","ans":"<p style=\"margin:0 0 4px\"><strong>express different combinations of relay proteins</strong></p><p style=\"margin:0 0 2px\">Different tissues respond differently to epinephrine because they express different combinations of receptors and relay proteins.</p><p style=\"margin:0;opacity:.8\">不同组织对肾上腺素反应迥异，因为它们表达不同的受体与中继蛋白组合。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：把多个中继蛋白组装在一起","ans":"<p style=\"margin:0 0 4px\"><strong>hold multiple relay proteins together</strong></p><p style=\"margin:0 0 2px\">Scaffolding proteins hold multiple relay proteins together to increase signaling efficiency.</p><p style=\"margin:0;opacity:.8\">支架蛋白将多个中继蛋白固定在一起，从而提高信号传递效率。</p>"},{"tag":"快问快答 1","title":"The hormone <strong>epinephrine</strong> causes glycogen breakdown in liver cells, yet causes smooth muscle cells in intestinal blood vessels to constrict and those in skeletal-muscle blood vessels to relax. What best explains these different responses?\nA. Epinephrine changes its chemical structure inside different organs.\nB. Different cell types contain <strong>different combinations of receptors and intracellular relay proteins</strong>.\nC. Only liver cells have a plasma membrane.\nD. Epinephrine enters liver cells via simple diffusion but cannot enter muscle cells.","ans":"<strong>选 B</strong>。同一个配体在不同细胞触发迥异响应，正是信号<strong>特异性（specificity）</strong>的核心考法——决定响应内容的是靶细胞自身表达的受体亚型与下游蛋白组合。"},{"tag":"快问快答 2","title":"What is the primary function of a <strong>scaffolding protein</strong> in a signal transduction pathway?\nA. To synthesize ATP for protein kinases\nB. To bind and hold multiple relay proteins of the same pathway together, increasing <strong>signaling efficiency</strong>\nC. To cleave phospholipids into IP3 and DAG\nD. To degrade cAMP back into AMP","ans":"<strong>选 B</strong>。支架蛋白把同一级联的多位接力蛋白绑在物理相邻的位置上，减少随机碰撞等待、防止串线，从而提升转导效率。"},{"tag":"快问快答 3","title":"In C. elegans, <strong>Ced-9</strong> normally inhibits <strong>Ced-4</strong>, keeping <strong>Ced-3</strong> (the main caspase) inactive. If a mutation completely <strong>destroys Ced-9 function</strong> in all cells, what is the expected phenotype?\nA. No cells will ever undergo apoptosis, leading to tumors.\nB. <strong>Excessive apoptosis</strong> occurs even in healthy cells because the inhibitory brake on Ced-4/Ced-3 is permanently removed.\nC. All cells switch from apoptosis to necrosis.\nD. Signal amplification in GPCR pathways stops.","ans":"<strong>选 B</strong>。Ced-9 是抑制 Ced-4 进而压制凋亡酶 Ced-3 的「刹车」；刹车彻底坏掉（loss-of-function），即使没有死亡信号，Ced-4 也会放行激活 Ced-3，导致本该存活的细胞发生过度凋亡。"},{"tag":"快问快答 4","title":"Why does <strong>apoptosis</strong> protect neighboring cells far better than accidental cell lysis (<strong>necrosis</strong>)?\nA. Apoptosis uses no enzymes.\nB. During apoptosis, cellular components are chopped up and <strong>packaged into membrane-bound vesicles</strong> that scavenger cells engulf, preventing digestive enzymes from leaking out.\nC. Apoptosis happens only in prokaryotes.\nD. Apoptosis converts damaged cells directly into stem cells.","ans":"<strong>选 B</strong>。凋亡的核心优势就是「有序打包、零泄漏」：水解酶不会外溢腐蚀周围健康组织，从而避免剧烈炎症和连带损伤。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"2.3",label:"§2.3 细胞信号传导（下）：应答特异性、凋亡与胰岛素通路",href:"courses/biol110/w2/2.3/index.html",courseRelHref:"w2/2.3/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 信号终点站：核内应答、胞质应答与四大精细调控】同一个激素信号，为什么在不同器官里触发截然不同的反应？\n\n信号穿过多步级联来到终点站——细胞应答（Response）。细胞最终怎么干活，按反应地点与执行方式分成两条路线：胞质应答（Cytoplasmic Response）压根不等细胞核合成新蛋白，而是直接拨动胞质里现成蛋白的开关——比如把沉睡的糖原磷酸化酶叫醒开始拆糖原、拧开质膜上的离子通道、或者命令装满转运蛋白的囊泡上膜融合，因此起效极快（秒级甚至毫秒级）；核内应答（Nuclear Response）则是级联最后一棒钻进细胞核，唤醒或抑制转录因子（transcription factor），开启或关闭特定基因的转录、改变细胞新制造哪些酶与结构蛋白，因此起效较慢但改造持久深远。\n\n当你遇到一只老虎、肾上腺素（epinephrine）一瞬间洒满全身血液时，一件极有意思的事发生了：一模一样的肾上腺素分子冲到肝脏，让肝细胞疯狂拆解糖原升血糖；冲到骨骼肌血管，让平滑肌舒张、把更多含氧血液送进双腿准备狂奔；冲到肠道血管，却偏偏让平滑肌收缩、暂时削减消化道供血！激素本身没变，为什么结局南辕北辙？这就是信号特异性（Signal Specificity）——决定细胞怎么反应的不是信号分子自带说明书，而是不同分化细胞各自表达的受体亚型与下游中继蛋白组合不同：骨骼肌和肝脏虽同用 β 受体但下游接力蛋白不同，肠道血管则干脆表达了另一种 α 受体。此外，不同通路之间还会发生分支（branching）与串扰（cross-talk），让细胞能综合多条外界指令再做决定。\n\n如果说信号放大（amplification）解决了「音量够不够大」，那解决「传递够不够快、会不会串线」的功臣则是 支架蛋白（Scaffolding Protein）。而在危机解除后，细胞还必须能利落关机——这就是信号终止（Signal Termination）：只要胞外激素浓度一回落，配体因可逆结合自然从受体松手，受体恢复静息态；紧接着 G 蛋白把 GTP 水解回 GDP、磷酸二酯酶（PDE）把 cAMP 拆成普通 AMP、蛋白磷酸酶把激酶上的磷酸基团逐一摘干净，整条生产线迅速归零，随时准备响应下一波新信号。\n  - 支架蛋白（Scaffolding Protein）如何提效？：在塞满大分子的拥挤细胞质里，如果三级激酶全靠盲目布朗运动撞到彼此，接力又慢又容易撞错通路。支架蛋白就像一块固定底座，把同一通路里的多个中继激酶直接绑在物理相邻的工位上，让磷酸接力「零距离交接」，大幅提升速度与专一性（注意：支架蛋白本身不产生信号，也不直接放大信号）。","【生物双语图解】信号特异性（同一肾上腺素触发三类细胞不同结局）与支架蛋白（Scaffolding Protein）提效机制\n上图直观说明为什么决定细胞反应的是「受体亚型 + 下游中继蛋白组合」；下图展示支架蛋白如何把三级激酶固定在同一底座上免去随机碰撞。","【02 · 细胞凋亡（Apoptosis）：撤掉刹车的体面自杀】凋亡不是「被病毒毒死」，而是细胞为了保护整体主动打包销毁自己\n\n当一个细胞被病毒感染、DNA 损伤严重到无法修复、内质网堆满错误折叠蛋白，或者胚胎发育中手指之间的蹼状细胞完成了历史使命，细胞会启动程序性细胞死亡——凋亡（apoptosis）。与意外撞伤导致的被动坏死（necrosis，细胞胀破、消化酶乱漏、引发剧烈炎症伤及无辜邻居）截然不同，凋亡是一场极度讲究礼貌的有序拆除：细胞内部激活专门的蛋白酶和核酸酶，把自身蛋白质和 DNA 细细切碎，再打包进一个个膜囊泡（凋亡小体），安静地交给清道夫细胞（scavenger cells）吞噬回收，全程一滴酶都不外漏！\n\n请把 Ced-9 刹车与 Ced-3 凋亡酶 的「双负得正（抑制一个刹车 = 启动凋亡）」逻辑刻牢——这是 Ch09 简答题和选择题最爱考的机制反转。正常生理下，细胞增殖与凋亡必须精准平衡：凋亡不足会让带 DNA 突变的危险细胞赖着不死，直接通向癌症（cancer）；反过来凋亡过度则会误杀宝贵的神经元，与帕金森病（Parkinson's）和阿尔茨海默病（Alzheimer's）等神经退行性疾病密切相关。\n  - 秀丽隐杆线虫的「刹车」逻辑（Ced-9 与 Ced-3）：线虫（C. elegans）线粒体外膜上的 Ced-9 是凋亡总开关——正常活着时它紧紧踩住刹车，抑制中间激活蛋白 Ced-4，从而间接让凋亡执行者 Ced-3（哺乳动物对应约 15 种 caspases 半胱天冬酶）保持沉睡。一旦死亡信号抵达，信号并不是直接去踩油门，而是让 Ced-9 失活、松开刹车，Ced-4 随即唤醒 Ced-3，激活下游蛋白酶与核酸酶拆解细胞！","【生物双语图解】胰岛素 RTK 囊泡上膜通路剖面 + 程序性凋亡（Apoptosis）vs 意外坏死（Necrosis）\n上图直接对应 Assignment 1 要求的「信号→质膜 RTK→级联→GLUT4 载体囊泡融合」逻辑链；下图直观对比有序打包的凋亡与酶外泄的坏死。","【02C · 吃下一碗米饭后：胰岛素如何串联起前五章生物学？】从胰腺 β 细胞胞吐，到肌肉细胞把 GLUT4 囊泡送上质膜——一步步走通完整生理闭环\n\n学完 Ch01、Ch05、Ch07、Ch08 和 Ch09 后，最能检验你有没有把知识融会贯通的试金石，就是 DKU BIOL 110 第一次大作业（Assignment 1）的核心案例——胰岛素信号通路（Insulin Signaling Pathway）。想象你刚吃完一碗热腾腾的白米饭，淀粉被水解成大量葡萄糖吸收入血，血糖浓度瞬间攀升。胰腺里的胰岛 β 细胞（pancreatic islet beta cells）敏锐察觉到高血糖，立刻调动我们在 Ch07 学过的分泌快递线：早就用粗面内质网合成、高尔基体修饰好并装进分泌囊泡的胰岛素（insulin），通过胞吐（exocytosis）排入血液，经内分泌（endocrine）路线随血流奔向全身的骨骼肌、脂肪组织和肝脏。\n\n胰岛素是一条水溶性的多肽蛋白激素，它压根穿不过靶细胞油乎乎的磷脂双分子层，因此它的「门铃」必须安在靶细胞质膜表面——这就是属于 RTK（受体酪氨酸激酶）家族的胰岛素受体。胰岛素一结合，受体的构象立刻重排，胞内侧的两个酪氨酸激酶结构域消耗 ATP 互相交叉自磷酸化（cross-autophosphorylation），瞬间亮出一排带负电磷酸的停机坪。这些停机坪随即吸附并磷酸化胞内接头蛋白 IRS，一口气唤醒 PI3K → PIP3 → Akt 磷酸化级联——极微量的血中胰岛素被逐级放大，同时分叉下达两项快速的胞质应答（cytoplasmic responses）：\n\n第一路在骨骼肌和脂肪细胞里发号施令：平时安静停泊在胞质囊泡里的葡萄糖载体蛋白 GLUT4（注意是载体 carrier，靠易化扩散顺梯度吸糖，不花 ATP），接到 Akt 磷酸化信号后，装满 GLUT4 的囊泡立刻沿细胞骨架奔向质膜并与之融合！质膜上瞬间多出成倍的葡萄糖入口，血液里多余的葡萄糖哗哗涌入细胞；第二路则直接抑制刹车酶 GSK3，从而唤醒糖原合酶（glycogen synthase），把涌进细胞的多余葡萄糖迅速聚合成高度分支的糖原（glycogen）存进肝细胞与肌细胞（肝细胞膜上常驻 GLUT2，主要靠促糖原合成与抑糖异生响应）。\n\n最后，这个故事一定要漂亮收尾：随着细胞大量吸糖，血糖浓度很快回落到稳态水平，胰腺 β 细胞随即减少分泌胰岛素，靶细胞内的蛋白磷酸酶逐一拆掉磷酸基团，膜上的 GLUT4 又通过胞吞收回胞内休眠——这正是 Ch01 讲的负反馈（negative feedback）。顺便一眼看穿两类糖尿病的分子区别：1 型糖尿病是上游断供（免疫系统误伤 β 细胞，造不出胰岛素）；2 型糖尿病则是靶细胞门口或中游失灵（胰岛素抵抗 insulin resistance——血里胰岛素不少，但 RTK 或下游级联反应迟钝，GLUT4 囊泡迟迟不肯上膜）。带着这条完整画面，点击下面流程图把每一站的考场关键词核对一遍：","【结构关系图】饭后血糖升高 → 胰岛素怎么靠 RTK、磷酸化级联与囊泡转运拉低血糖？（点击节点核对）\n- 1. 信号发布（Endocrine） (血糖↑ → β 细胞胞吐胰岛素)：饭后血糖升高刺激胰腺胰岛（pancreatic islet）β 细胞。胰岛素（insulin）是水溶性多肽蛋白激素（在粗面内质网 rER 合成、经高尔基体 Golgi 加工、装入分泌囊泡经胞吐 exocytosis 释放入血），经内分泌（endocrine）随血液循环到达全身肌肉、脂肪与肝细胞。\n- 2. 膜受体接收（RTK） (结合 + 交叉自磷酸化)：胰岛素结合质膜上的胰岛素受体（属于受体酪氨酸激酶 RTK 家族）。构象改变触发受体胞内侧两个酪氨酸激酶结构域消耗 ATP 交叉自磷酸化（autophosphorylation），创造出激活态对接位点。\n- 3. 胞内磷酸化级联 (IRS → PI3K → Akt 逐级放大)：激活的 RTK 磷酸化胞内接头蛋白（IRS），进而唤醒 PI3K → PIP3 → Akt 磷酸化级联（phosphorylation cascade）。少量胰岛素经多级酶促反应被剧烈放大（amplification），同时分支走向多条代谢执行路径。\n- 4. 双重胞质应答 (囊泡上膜吸糖 + 合成糖原)：两路并行（均属快速胞质应答 cytoplasmic response）：① 在骨骼肌与脂肪细胞中，装满葡萄糖载体蛋白（GLUT4，属于 carrier 而非 channel）的胞内囊泡沿细胞骨架移向质膜融合，膜上载体数量激增借易化扩散加速吸糖（肝细胞膜上常驻 GLUT2，主要靠促糖原合成与抑糖异生响应）；② 激活糖原合酶，把多余葡萄糖聚成高度分支的糖原（glycogen）储存。","【公理与前提】像生物学家一样做因果推理：如果把胰岛素通路或凋亡通路里的关键齿轮拆掉一个会怎样？\n- 去掉前提：靶细胞膜上的「胰岛素受体（RTK）」激酶结构域突变失活 → 上游血糖升高与胰腺分泌胰岛素一切正常（甚至血中胰岛素浓度偏高），但信号在质膜门口直接断流：无法发生自磷酸化 → 下游级联熄火 → 葡萄糖载体囊泡不上膜 → 细胞吸糖受阻、血糖居高不下（高度吻合 2 型糖尿病的胰岛素抵抗 机制！）。（写生物学破坏推演题时，按「上游是否受影响 → 下游响应变强/变弱/消失 → 有无部分代偿通路（如剧烈运动可通过不依赖胰岛素的途径调动部分 GLUT4 上膜）」三步作答最拿满分。）\n- 去掉前提：阻断「含葡萄糖载体囊泡与质膜融合」的最后一步（上游受体与级联均完好） → 胰岛素正常结合、RTK 正常自磷酸化、胞内级联也一路亮绿灯，但因为载体蛋白插不到质膜上，细胞依然无法加速吸收血糖；血糖不降又会持续刺激胰腺分泌更多胰岛素，负反馈闭环无法闭合。（这说明信号通路的最终生理输出依赖「末端执行器」——中间接力跑得再完美，最后一棒掉链子，整体功能依然归零。）\n- 去掉前提：让秀丽隐杆线虫体内的「Ced-9 蛋白」发生永久功能丧失突变（loss-of-function） → 由于 Ced-9 平时扮演的是抑制凋亡的刹车，一旦它彻底失活，就算根本没有死亡信号到达，刹车也永远松开了！结果 Ced-4 失去约束并持续激活 Ced-3（caspase），本该存活的正常细胞也大规模启动凋亡死亡。（遇到「抑制剂失活」型突变题，永远先画正负号：`死亡信号 ⊣ Ced-9 ⊣ Ced-4 → Ced-3（caspase）→ 凋亡`。拆掉中间的负号，下游立刻失控狂飙！）","【术语精讲与全英表达】Ch09（下）应答、凋亡与胰岛素核心术语精讲、词块与 6 句考场/作业 SAQ 造句\n- 核心术语：cytoplasmic response（胞质应答（调节已有蛋白活性，起效快））：直接通过磷酸化等修饰调节胞质中已有酶活性、开关离子通道或驱动囊泡融合的应答，无需新合成蛋白，起效迅速。\n- 核心术语：nuclear response（核内应答（开关基因转录，慢而持久））：通过激活转录因子在细胞核内开启或关闭特定基因、改变新蛋白合成的应答，因涉及转录翻译而起效较慢但作用持久。\n- 核心术语：signal amplification（信号放大（级联酶促逐级扩增））：多步酶促级联使每一步激活的分子数远多于上一步，极微量胞外配体即可撬动数百万级目标分子的细胞反应。\n- 核心术语：signal specificity（信号特异性（由细胞蛋白组合决定））：不同细胞因表达的受体亚型与下游中继蛋白组合不同，对同一个信号分子（如肾上腺素）作出截然不同的生理应答。\n- 核心术语：scaffolding protein（支架蛋白（组装同通路中继激酶提效））：将同一信号通路的多个中继蛋白固定在物理相邻位置的大型锚定蛋白，显著提高信号传递效率并减少误串扰。\n- 核心术语：signal termination（信号终止（配体解离、去磷酸化等））：胞外配体浓度回落后，经配体解离、G 蛋白水解 GTP、磷酸二酯酶降解 cAMP 及磷酸酶去磷酸化将通路恢复静息态。\n- 核心术语：apoptosis（细胞凋亡（程序性有序细胞死亡））：受基因严密调控的有序细胞自杀：DNA 与细胞器被有序切碎并打包进膜囊泡，由吞噬细胞清理，不泄漏酶、不伤邻居。\n- 核心术语：necrosis（细胞坏死（被动破裂泄漏致炎））：细胞受急性创伤或缺氧肿胀破裂，消化酶与胞内物质外泄引发周围组织炎症与连带损伤的被动死亡方式。\n- 核心术语：caspase（半胱天冬酶（凋亡核心蛋白酶家族））：执行细胞凋亡的关键蛋白酶家族（秀丽隐杆线虫代表为 Ced-3），被激活后切割细胞内蛋白质并唤醒核酸酶切碎 DNA。\n- 核心术语：Ced-9 / Ced-4 / Ced-3（线虫凋亡刹车 / 激活接头 / 主凋亡酶）：线虫经典凋亡开关链：正常时线粒体外膜上的 Ced-9 抑制 Ced-4；死亡信号到达后失活 Ced-9，松开刹车释放 Ced-4 并激活主凋亡酶 Ced-3。\n- 核心术语：insulin / glucagon（胰岛素（降糖）/ 胰高血糖素（升糖））：胰腺分泌的一对拮抗多肽激素：血糖高时胰岛素经 RTK 促吸糖与糖原合成降血糖；血糖低时胰高血糖素促糖原分解升血糖。\n- 英汉衔接词：branching / cross-talk（通路分支 / 通路串扰整合）；desensitization（脱敏（受体长期暴露后响应下降））；protease / nuclease（蛋白酶 / 核酸酶（切碎蛋白与 DNA））；scavenger cell（清道夫吞噬细胞（吞噬凋亡小体））；pancreatic islet beta cell（胰腺胰岛 β 细胞）；glucose carrier (GLUT4)（葡萄糖载体蛋白（囊泡转位上膜））；insulin resistance（胰岛素抵抗（2 型糖尿病核心机制））；loss-of-function mutation（功能丧失突变）；compensatory pathway（代偿通路（如运动促部分吸糖））\n- 词块：regulate the activity of existing enzymes（调节已有酶的活性（胞质应答）） 例：A cytoplasmic response rapidly regulates the activity of existing enzymes without new synthesis. / 胞质应答无需合成新蛋白，就能迅速调节细胞内已有酶的活性。\n- 词块：turn specific genes on or off（开启或关闭特定基因（核内应答）） 例：Activated transcription factors turn specific genes on or off in the nucleus. / 被激活的转录因子在细胞核内开启或关闭特定基因的表达。\n- 词块：express different combinations of relay proteins（表达不同的中继蛋白组合） 例：Different tissues respond differently to epinephrine because they express different combinations of receptors and relay proteins. / 不同组织对肾上腺素反应迥异，因为它们表达不同的受体与中继蛋白组合。\n- 词块：hold multiple relay proteins together（把多个中继蛋白组装在一起） 例：Scaffolding proteins hold multiple relay proteins together to increase signaling efficiency. / 支架蛋白将多个中继蛋白固定在一起，从而提高信号传递效率。\n- 词块：package cellular debris into vesicles（将细胞碎片打包进膜囊泡） 例：During apoptosis, cellular debris is packaged into vesicles and engulfed by scavenger cells. / 细胞凋亡时，细胞碎片会被打包进膜囊泡，再由清道夫吞噬细胞吞噬清除。\n- 词块：prevent digestive enzymes from leaking out（防止消化酶泄漏伤及邻居） 例：Apoptosis prevents hydrolytic enzymes from leaking out and damaging neighboring tissues. / 细胞凋亡能够防止水解酶外泄，从而避免损伤周围健康组织。\n- 词块：remove the inhibitory brake on（撤除对…的抑制刹车） 例：A death signal inactivates Ced-9, removing the inhibitory brake on Ced-4 and Ced-3. / 死亡信号使 Ced-9 失活，从而撤除对 Ced-4 和 Ced-3 的抑制刹车。\n- 词块：stimulate vesicle translocation to the plasma membrane（刺激囊泡转位并融合到质膜） 例：Insulin signaling stimulates GLUT4-containing vesicles to translocate and fuse with the plasma membrane. / 胰岛素信号会刺激携带 GLUT4 的囊泡转位并与质膜融合。\n- 词块：block downstream signaling while upstream remains normal（阻断下游信号而上游保持正常） 例：Inactivating the RTK kinase domain blocks downstream phosphorylation while insulin secretion remains normal. / 使 RTK 激酶结构域失活会阻断下游磷酸化级联，而上游胰岛素分泌仍保持正常。\n- 词块：restore blood glucose via negative feedback（通过负反馈使血糖恢复稳态） 例：As blood glucose drops, insulin secretion decreases via negative feedback. / 随着血糖回落，胰岛素分泌会通过负反馈机制减少。\n- 造句：同一个信号分子在不同细胞引起不同应答，是因为不同细胞表达不同的受体与胞内中继蛋白组合。 → The same signaling molecule triggers different responses in different cell types because they contain different combinations of receptors and intracellular relay proteins.\n- 造句：支架蛋白将同一通路的多个中继激酶固定在一起，从而提高信号转导效率并减少串扰。 → Scaffolding proteins hold multiple relay kinases of the same pathway together, increasing signaling efficiency and reducing unintended cross-talk.\n- 造句：凋亡将细胞成分切碎并打包进膜囊泡供吞噬细胞清理，从而防止消化酶泄漏损伤周围健康细胞。 → During apoptosis, cellular components are chopped up and packaged into membrane vesicles for engulfment by scavenger cells, preventing digestive enzymes from leaking out and harming neighbors.\n- 造句：在线虫中，死亡信号使线粒体外膜上的刹车蛋白 Ced-9 失活，从而释放 Ced-4 并激活凋亡酶 Ced-3。 → In C. elegans, a death signal inactivates the inhibitory protein Ced-9 on the mitochondrial membrane, releasing Ced-4 to activate the caspase Ced-3.\n- 造句：胰岛素结合质膜 RTK 激活胞内磷酸化级联，促使含葡萄糖载体的囊泡与质膜融合并加速糖原合成。 → Insulin binds to a plasma-membrane RTK to trigger a phosphorylation cascade, stimulating glucose-carrier vesicles to fuse with the plasma membrane and promoting glycogen synthesis.\n- 造句：若胰岛素受体的激酶结构域发生功能丧失突变，上游胰岛素分泌正常但下游级联阻断，导致血糖持续偏高。 → If a loss-of-function mutation disables the RTK kinase domain, upstream insulin secretion remains normal, but downstream signaling is blocked, causing persistently high blood glucose.","【自测】\n1. The hormone epinephrine causes glycogen breakdown in liver cells, yet causes smooth muscle cells in intestinal blood vessels to constrict and those in skeletal-muscle blood vessels to relax. What best explains these different responses?\nA. Epinephrine changes its chemical structure inside different organs.\nB. Different cell types contain different combinations of receptors and intracellular relay proteins.\nC. Only liver cells have a plasma membrane.\nD. Epinephrine enters liver cells via simple diffusion but cannot enter muscle cells.\n   答  选 B。同一个配体在不同细胞触发迥异响应，正是信号特异性（specificity）的核心考法——决定响应内容的是靶细胞自身表达的受体亚型与下游蛋白组合。\n2. What is the primary function of a scaffolding protein in a signal transduction pathway?\nA. To synthesize ATP for protein kinases\nB. To bind and hold multiple relay proteins of the same pathway together, increasing signaling efficiency\nC. To cleave phospholipids into IP3 and DAG\nD. To degrade cAMP back into AMP\n   答  选 B。支架蛋白把同一级联的多位接力蛋白绑在物理相邻的位置上，减少随机碰撞等待、防止串线，从而提升转导效率。\n3. In C. elegans, Ced-9 normally inhibits Ced-4, keeping Ced-3 (the main caspase) inactive. If a mutation completely destroys Ced-9 function in all cells, what is the expected phenotype?\nA. No cells will ever undergo apoptosis, leading to tumors.\nB. Excessive apoptosis occurs even in healthy cells because the inhibitory brake on Ced-4/Ced-3 is permanently removed.\nC. All cells switch from apoptosis to necrosis.\nD. Signal amplification in GPCR pathways stops.\n   答  选 B。Ced-9 是抑制 Ced-4 进而压制凋亡酶 Ced-3 的「刹车」；刹车彻底坏掉（loss-of-function），即使没有死亡信号，Ced-4 也会放行激活 Ced-3，导致本该存活的细胞发生过度凋亡。\n4. Why does apoptosis protect neighboring cells far better than accidental cell lysis (necrosis)?\nA. Apoptosis uses no enzymes.\nB. During apoptosis, cellular components are chopped up and packaged into membrane-bound vesicles that scavenger cells engulf, preventing digestive enzymes from leaking out.\nC. Apoptosis happens only in prokaryotes.\nD. Apoptosis converts damaged cells directly into stem cells.\n   答  选 B。凋亡的核心优势就是「有序打包、零泄漏」：水解酶不会外溢腐蚀周围健康组织，从而避免剧烈炎症和连带损伤。\n5. [SAQ 英文踩分练习] Compare a cytoplasmic response and a nuclear response to an extracellular signal in terms of mechanism and speed, and give one example of each.\n   答  机制与速度对比：\n1. Cytoplasmic response（胞质应答）: Modifies the activity of existing proteins in the cytoplasm (e.g., opening ion channels, activating glycogen-breakdown enzymes, or triggering vesicle fusion to insert glucose carriers). Because it does not require new protein synthesis, it is fast.\n（中文对照：直接调节胞质中已有蛋白质的活性——如打开离子通道、激活糖原分解酶或促使载糖囊泡上膜；由于无需新合成蛋白质，响应速度很快。）\n2. Nuclear response（核内应答）: Regulates gene expression (turning specific genes on or off via transcription factors), altering the synthesis of new enzymes or structural proteins (e.g., steroid hormone signaling). Because it requires transcription and translation, it is slower but longer-lasting.\n（中文对照：经由转录因子开启或关闭特定基因表达，从而改变新酶或结构蛋白的合成——如类固醇激素调控；因需走完转录与翻译流程，起效较慢但效果持久。）","【一页速记】\n1. 信号终点分快速改旧蛋白的胞质应答与慢速开关基因的核内应答；同一配体在不同细胞触发不同反应，取决于各自的受体与中继蛋白组合。\n2. 凋亡（apoptosis）通过撤掉 Ced-9 刹车激活 caspase，将细胞有序切碎打包被吞噬、防止酶泄漏；凋亡不足关乎癌症，过度关乎神经退行性疾病。\n3. 胰岛素通路是全前半学期的完美串珠：内分泌多肽结合质膜 RTK → 交叉自磷酸化 → 胞内磷酸化级联 → 葡萄糖载体囊泡上膜 + 糖原合成 → 血糖回落触发负反馈关停。"];window.__LEARN_META={"lessonId":"biol110/w2/2.3","courseId":"biol110","secId":"2.3","href":"courses/biol110/w2/2.3/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 2 周 细胞膜运输、细胞信号传导与 Lab 1，2.3 细胞信号传导（下）：应答特异性、凋亡与胰岛素通路（Ch09 (Part 2) · Response Specificity, Apoptosis & Insulin Case）。","course":"综合科学 · 生物学","section":"2.3 细胞信号传导（下）：应答特异性、凋亡与胰岛素通路","minutes":24};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：支架蛋白（Scaffolding Protein）如何提效？","ans":"在塞满大分子的拥挤细胞质里，如果三级激酶全靠盲目布朗运动撞到彼此，接力又慢又容易撞错通路。支架蛋白就像一块固定底座，把同一通路里的多个中继激酶直接绑在物理相邻的工位上，让磷酸接力「零距离交接」，大幅提升速度与专一性（注意：支架蛋白本身不产生信号，也不直接放大信号）。"},{"tag":"关键概念","title":"解释：秀丽隐杆线虫的「刹车」逻辑（Ced-9 与 Ced-3）","ans":"线虫（C. elegans）线粒体外膜上的 <strong>Ced-9</strong> 是凋亡总开关——正常活着时它紧紧踩住刹车，抑制中间激活蛋白 <strong>Ced-4</strong>，从而间接让凋亡执行者 <strong>Ced-3</strong>（哺乳动物对应约 15 种 <strong>caspases 半胱天冬酶</strong>）保持沉睡。一旦死亡信号抵达，信号并不是直接去踩油门，而是<strong>让 Ced-9 失活、松开刹车</strong>，Ced-4 随即唤醒 Ced-3，激活下游蛋白酶与核酸酶拆解细胞！"},{"tag":"生物核心术语","title":"解释术语：cytoplasmic response（胞质应答（调节已有蛋白活性，起效快））","ans":"<p style=\"margin:0\">直接通过磷酸化等修饰调节胞质中已有酶活性、开关离子通道或驱动囊泡融合的应答，无需新合成蛋白，起效迅速。</p>"},{"tag":"生物核心术语","title":"解释术语：nuclear response（核内应答（开关基因转录，慢而持久））","ans":"<p style=\"margin:0\">通过激活转录因子在细胞核内开启或关闭特定基因、改变新蛋白合成的应答，因涉及转录翻译而起效较慢但作用持久。</p>"},{"tag":"生物核心术语","title":"解释术语：signal amplification（信号放大（级联酶促逐级扩增））","ans":"<p style=\"margin:0\">多步酶促级联使每一步激活的分子数远多于上一步，极微量胞外配体即可撬动数百万级目标分子的细胞反应。</p>"},{"tag":"生物核心术语","title":"解释术语：signal specificity（信号特异性（由细胞蛋白组合决定））","ans":"<p style=\"margin:0\">不同细胞因表达的受体亚型与下游中继蛋白组合不同，对同一个信号分子（如肾上腺素）作出截然不同的生理应答。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：调节已有酶的活性（胞质应答）","ans":"<p style=\"margin:0 0 4px\"><strong>regulate the activity of existing enzymes</strong></p><p style=\"margin:0 0 2px\">A cytoplasmic response rapidly regulates the activity of existing enzymes without new synthesis.</p><p style=\"margin:0;opacity:.8\">胞质应答无需合成新蛋白，就能迅速调节细胞内已有酶的活性。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：开启或关闭特定基因（核内应答）","ans":"<p style=\"margin:0 0 4px\"><strong>turn specific genes on or off</strong></p><p style=\"margin:0 0 2px\">Activated transcription factors turn specific genes on or off in the nucleus.</p><p style=\"margin:0;opacity:.8\">被激活的转录因子在细胞核内开启或关闭特定基因的表达。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：表达不同的中继蛋白组合","ans":"<p style=\"margin:0 0 4px\"><strong>express different combinations of relay proteins</strong></p><p style=\"margin:0 0 2px\">Different tissues respond differently to epinephrine because they express different combinations of receptors and relay proteins.</p><p style=\"margin:0;opacity:.8\">不同组织对肾上腺素反应迥异，因为它们表达不同的受体与中继蛋白组合。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：把多个中继蛋白组装在一起","ans":"<p style=\"margin:0 0 4px\"><strong>hold multiple relay proteins together</strong></p><p style=\"margin:0 0 2px\">Scaffolding proteins hold multiple relay proteins together to increase signaling efficiency.</p><p style=\"margin:0;opacity:.8\">支架蛋白将多个中继蛋白固定在一起，从而提高信号传递效率。</p>"},{"tag":"快问快答 1","title":"The hormone <strong>epinephrine</strong> causes glycogen breakdown in liver cells, yet causes smooth muscle cells in intestinal blood vessels to constrict and those in skeletal-muscle blood vessels to relax. What best explains these different responses?\nA. Epinephrine changes its chemical structure inside different organs.\nB. Different cell types contain <strong>different combinations of receptors and intracellular relay proteins</strong>.\nC. Only liver cells have a plasma membrane.\nD. Epinephrine enters liver cells via simple diffusion but cannot enter muscle cells.","ans":"<strong>选 B</strong>。同一个配体在不同细胞触发迥异响应，正是信号<strong>特异性（specificity）</strong>的核心考法——决定响应内容的是靶细胞自身表达的受体亚型与下游蛋白组合。"},{"tag":"快问快答 2","title":"What is the primary function of a <strong>scaffolding protein</strong> in a signal transduction pathway?\nA. To synthesize ATP for protein kinases\nB. To bind and hold multiple relay proteins of the same pathway together, increasing <strong>signaling efficiency</strong>\nC. To cleave phospholipids into IP3 and DAG\nD. To degrade cAMP back into AMP","ans":"<strong>选 B</strong>。支架蛋白把同一级联的多位接力蛋白绑在物理相邻的位置上，减少随机碰撞等待、防止串线，从而提升转导效率。"},{"tag":"快问快答 3","title":"In C. elegans, <strong>Ced-9</strong> normally inhibits <strong>Ced-4</strong>, keeping <strong>Ced-3</strong> (the main caspase) inactive. If a mutation completely <strong>destroys Ced-9 function</strong> in all cells, what is the expected phenotype?\nA. No cells will ever undergo apoptosis, leading to tumors.\nB. <strong>Excessive apoptosis</strong> occurs even in healthy cells because the inhibitory brake on Ced-4/Ced-3 is permanently removed.\nC. All cells switch from apoptosis to necrosis.\nD. Signal amplification in GPCR pathways stops.","ans":"<strong>选 B</strong>。Ced-9 是抑制 Ced-4 进而压制凋亡酶 Ced-3 的「刹车」；刹车彻底坏掉（loss-of-function），即使没有死亡信号，Ced-4 也会放行激活 Ced-3，导致本该存活的细胞发生过度凋亡。"},{"tag":"快问快答 4","title":"Why does <strong>apoptosis</strong> protect neighboring cells far better than accidental cell lysis (<strong>necrosis</strong>)?\nA. Apoptosis uses no enzymes.\nB. During apoptosis, cellular components are chopped up and <strong>packaged into membrane-bound vesicles</strong> that scavenger cells engulf, preventing digestive enzymes from leaking out.\nC. Apoptosis happens only in prokaryotes.\nD. Apoptosis converts damaged cells directly into stem cells.","ans":"<strong>选 B</strong>。凋亡的核心优势就是「有序打包、零泄漏」：水解酶不会外溢腐蚀周围健康组织，从而避免剧烈炎症和连带损伤。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"2.3",label:"§2.3 细胞信号传导（下）：应答特异性、凋亡与胰岛素通路",href:"courses/biol110/w2/2.3/index.html",courseRelHref:"w2/2.3/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -8230,7 +8414,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -8309,13 +8493,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -8528,12 +8744,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -8543,17 +8760,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -11728,25 +11951,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -11759,9 +12029,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

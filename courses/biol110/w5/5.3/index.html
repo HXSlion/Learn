@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -4585,12 +4605,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -4680,7 +4702,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5123,10 +5145,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5154,6 +5219,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5286,6 +5365,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5395,7 +5477,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>用一个总闸门管一整条代谢流水线，分清启动子（Promoter）与操纵区（Operator）</h2>
       </div>
     </div>
-    <p class="on-p">自然界里细菌的营养环境瞬息万变：刚还在富糖肠道里，下一秒可能掉进缺糖水洼。如果每遇到一种食物都把全套代谢酶提前造满，细胞很快就会耗尽 ATP 饿死。原核生物的节能妙招是<strong>操纵子（operon）</strong>——把同一条代谢通路所需的几个结构基因（如分解乳糖的 <code class="ic">lacZ, lacY, lacA</code> 或合成色氨酸的 <code class="ic">trpE–A</code>）紧紧排在一起，共用 <strong>1 个启动子</strong> 与 <strong>1 个开关闸门</strong>，一次转录出一条同时编码多种酶的<button type="button" class="gl-anchor" data-gl-key="b0-p0-polycistronic_gloss" data-press aria-expanded="false"><span>多顺反子 mRNA（Polycistronic mRNA）</span><i class="gl-plus" aria-hidden="true"></i></button>。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">自然界里细菌的营养环境瞬息万变：刚还在富糖肠道里，下一秒可能掉进缺糖水洼。如果每遇到一种食物都把全套代谢酶提前造满，细胞很快就会耗尽 ATP 饿死。原核生物的节能妙招是<strong>操纵子（operon）</strong>——把同一条代谢通路所需的几个结构基因（如分解乳糖的 <code class="ic">lacZ, lacY, lacA</code> 或合成色氨酸的 <code class="ic">trpE–A</code>）紧紧排在一起，共用 <strong>1 个启动子</strong> 与 <strong>1 个开关闸门</strong>，一次转录出一条同时编码多种酶的<button type="button" class="gl-anchor" data-gl-key="b0-p0-polycistronic_gloss" data-press aria-expanded="false"><span>多顺反子 mRNA（Polycistronic mRNA）</span><i class="gl-plus" aria-hidden="true"></i></button>。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p0-polycistronic_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5408,7 +5490,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>真核生物通常「1 条 mRNA 只翻译 1 种蛋白质」（单顺反子）；而原核细菌能把同一流水线的 3–5 个酶基因串在<strong>同一条长 mRNA</strong> 上（各自带起始/终止密码子），开一次闸门就同步造齐全套酶，省时又节能。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">做题前先把操纵子的四个物理零件摆正，<strong>千万别把 Promoter 和 Operator 写混</strong>：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>调控基因（Regulatory gene，如 <code class="ic">lacI</code> 或 <code class="ic">trpR</code>）</strong>：住在上游别处，有自己的启动子，持续表达<strong>阻遏蛋白（repressor）</strong>；</div></li><li><span class="on-list-num">2</span><div><strong>启动子（Promoter）</strong>：<strong>RNA 聚合酶</strong>落脚起跑的跑道；</div></li><li><span class="on-list-num">3</span><div><strong>操纵区（Operator）</strong>：夹在启动子与结构基因之间的 DNA 短片段，是<strong>阻遏蛋白专属的落闸位</strong>——阻遏蛋白一坐上去，就像铁栏杆挡在跑道正前方，物理拦停 RNA 聚合酶！</div></li><li><span class="on-list-num">4</span><div><strong>结构基因群（Structural genes）</strong>：真正编码代谢酶的序列。</div></li></ol>
+              </div></div><div class="on-para" data-on-para="1"><p class="on-p">做题前先把操纵子的四个物理零件摆正，<strong>千万别把 Promoter 和 Operator 写混</strong>：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>调控基因（Regulatory gene，如 <code class="ic">lacI</code> 或 <code class="ic">trpR</code>）</strong>：住在上游别处，有自己的启动子，持续表达<strong>阻遏蛋白（repressor）</strong>；</div></li><li><span class="on-list-num">2</span><div><strong>启动子（Promoter）</strong>：<strong>RNA 聚合酶</strong>落脚起跑的跑道；</div></li><li><span class="on-list-num">3</span><div><strong>操纵区（Operator）</strong>：夹在启动子与结构基因之间的 DNA 短片段，是<strong>阻遏蛋白专属的落闸位</strong>——阻遏蛋白一坐上去，就像铁栏杆挡在跑道正前方，物理拦停 RNA 聚合酶！</div></li><li><span class="on-list-num">4</span><div><strong>结构基因群（Structural genes）</strong>：真正编码代谢酶的序列。</div></li></ol></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -5462,7 +5544,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>拆解「诱导物（Inducer）」与「辅阻遏物（Corepressor）」的方向死对头</h2>
       </div>
     </div>
-    <p class="on-p">两类经典操纵子的生物学直觉极好记——<strong>分解代谢（catabolic，拆解食物产能）平时关、来料才开；合成代谢（anabolic，消耗原料造必需品）平时开、够用才关</strong>：</p><ul class="on-ulist"><li><strong><code class="ic">lac</code> 操纵子 = 诱导型（Inducible，默认 OFF）</strong>：编码分解乳糖的酶（<code class="ic">lacZ</code> 编切开乳糖的 β-半乳糖苷酶、<code class="ic">lacY</code> 编运乳糖进胞的透性酶、<code class="ic">lacA</code> 编乙酰转移酶）。<code class="ic">lacI</code> 刚造出来的 <strong>LacI 阻遏蛋白天生处于活性态</strong>，平时牢牢坐死在 Operator 上。只有当环境中出现乳糖，少量乳糖异构化为<button type="button" class="gl-anchor" data-gl-key="b1-p0-allolactose_gloss" data-press aria-expanded="false"><span>异乳糖（Allolactose，诱导物）</span><i class="gl-plus" aria-hidden="true"></i></button>，结合阻遏蛋白改变其构象使其<strong>失活脱落</strong>，闸门才被抬起！</li><li><strong><code class="ic">trp</code> 操纵子 = 阻遏型（Repressible，默认 ON）</strong>：编码合成必需氨基酸色氨酸的 5 个酶（<code class="ic">trpE</code> 到 <code class="ic">trpA</code>）。<code class="ic">trpR</code> 刚造出来的 <strong>Trp 阻遏蛋白天生处于<button type="button" class="gl-anchor" data-gl-key="b1-p0-aporepressor_gloss" data-press aria-expanded="false"><span>失活态（脱辅基阻遏蛋白 Aporepressor）</span><i class="gl-plus" aria-hidden="true"></i></button></strong>，单靠自己抓不住 Operator，于是细菌默认持续造色氨酸。一旦胞内<strong>色氨酸过量</strong>，多余的色氨酸就充当<strong>辅阻遏物（corepressor）</strong>，结合阻遏蛋白把它<strong>激活</strong>，让它啪地坐上 Operator 叫停生产——典型的终端产物<strong>负反馈调节</strong>！</li></ul><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">两类经典操纵子的生物学直觉极好记——<strong>分解代谢（catabolic，拆解食物产能）平时关、来料才开；合成代谢（anabolic，消耗原料造必需品）平时开、够用才关</strong>：</p><ul class="on-ulist"><li><strong><code class="ic">lac</code> 操纵子 = 诱导型（Inducible，默认 OFF）</strong>：编码分解乳糖的酶（<code class="ic">lacZ</code> 编切开乳糖的 β-半乳糖苷酶、<code class="ic">lacY</code> 编运乳糖进胞的透性酶、<code class="ic">lacA</code> 编乙酰转移酶）。<code class="ic">lacI</code> 刚造出来的 <strong>LacI 阻遏蛋白天生处于活性态</strong>，平时牢牢坐死在 Operator 上。只有当环境中出现乳糖，少量乳糖异构化为<button type="button" class="gl-anchor" data-gl-key="b1-p0-allolactose_gloss" data-press aria-expanded="false"><span>异乳糖（Allolactose，诱导物）</span><i class="gl-plus" aria-hidden="true"></i></button>，结合阻遏蛋白改变其构象使其<strong>失活脱落</strong>，闸门才被抬起！</li><li><strong><code class="ic">trp</code> 操纵子 = 阻遏型（Repressible，默认 ON）</strong>：编码合成必需氨基酸色氨酸的 5 个酶（<code class="ic">trpE</code> 到 <code class="ic">trpA</code>）。<code class="ic">trpR</code> 刚造出来的 <strong>Trp 阻遏蛋白天生处于<button type="button" class="gl-anchor" data-gl-key="b1-p0-aporepressor_gloss" data-press aria-expanded="false"><span>失活态（脱辅基阻遏蛋白 Aporepressor）</span><i class="gl-plus" aria-hidden="true"></i></button></strong>，单靠自己抓不住 Operator，于是细菌默认持续造色氨酸。一旦胞内<strong>色氨酸过量</strong>，多余的色氨酸就充当<strong>辅阻遏物（corepressor）</strong>，结合阻遏蛋白把它<strong>激活</strong>，让它啪地坐上 Operator 叫停生产——典型的终端产物<strong>负反馈调节</strong>！</li></ul></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b1-p0-allolactose_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5488,7 +5570,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>词根 <code class="ic">apo-</code> 表示「缺了搭档配件的空壳」。Trp 阻遏蛋白单独存在时形状不匹配 DNA，必须等色氨酸（辅阻遏物）扣进它的变构口袋，整块蛋白才会「咔嗒」变形成能紧紧咬住 Operator 的活化态。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">请立即在下方操纵子逻辑开关模拟器中切换 <code class="ic">lac</code> 与 <code class="ic">trp</code>，尤其亲手点出最容易考崩的 <strong>正调控油门（<button type="button" class="gl-anchor" data-gl-key="b1-p1-cap_camp_gloss" data-press aria-expanded="false"><span>CAP–cAMP 正调控复合物</span><i class="gl-plus" aria-hidden="true"></i></button>）</strong>：大肠杆菌其实是个「偏食狂」——只要旁边有更省事的<strong>葡萄糖（glucose）</strong>，就算泡在乳糖里它也懒得大力分解乳糖！</p><ul class="on-ulist"><li><strong>葡萄糖低（无葡萄糖）</strong>：胞内信号小分子 <strong>cAMP 浓度飙升</strong> → cAMP 结合激活蛋白 <strong>CAP</strong> 形成 <strong>CAP–cAMP 复合物</strong> → 结合在 <code class="ic">lac</code> 启动子上游的 CAP 位点，把 DNA 微微弯折，<strong>大幅提高 RNA 聚合酶对启动子的亲和力（正向控制 positive control）</strong>；</li><li><strong>葡萄糖高（有葡萄糖）</strong>：cAMP 暴跌 → CAP 脱落失去油门 → 就算阻遏蛋白已经松开，RNA 聚合酶也只能懒洋洋地偶发结合，产出<strong>极低的基础转录（low / basal level）</strong>！</li></ul><p class="on-p">因此，<strong><code class="ic">lac</code> 操纵子只有唯一一种情况会全速高表达：<code class="ic">乳糖有（撤刹车）+ 葡萄糖无（踩油门）</code></strong>！</p><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="1"><p class="on-p">请立即在下方操纵子逻辑开关模拟器中切换 <code class="ic">lac</code> 与 <code class="ic">trp</code>，尤其亲手点出最容易考崩的 <strong>正调控油门（<button type="button" class="gl-anchor" data-gl-key="b1-p1-cap_camp_gloss" data-press aria-expanded="false"><span>CAP–cAMP 正调控复合物</span><i class="gl-plus" aria-hidden="true"></i></button>）</strong>：大肠杆菌其实是个「偏食狂」——只要旁边有更省事的<strong>葡萄糖（glucose）</strong>，就算泡在乳糖里它也懒得大力分解乳糖！</p><ul class="on-ulist"><li><strong>葡萄糖低（无葡萄糖）</strong>：胞内信号小分子 <strong>cAMP 浓度飙升</strong> → cAMP 结合激活蛋白 <strong>CAP</strong> 形成 <strong>CAP–cAMP 复合物</strong> → 结合在 <code class="ic">lac</code> 启动子上游的 CAP 位点，把 DNA 微微弯折，<strong>大幅提高 RNA 聚合酶对启动子的亲和力（正向控制 positive control）</strong>；</li><li><strong>葡萄糖高（有葡萄糖）</strong>：cAMP 暴跌 → CAP 脱落失去油门 → 就算阻遏蛋白已经松开，RNA 聚合酶也只能懒洋洋地偶发结合，产出<strong>极低的基础转录（low / basal level）</strong>！</li></ul><p class="on-p">因此，<strong><code class="ic">lac</code> 操纵子只有唯一一种情况会全速高表达：<code class="ic">乳糖有（撤刹车）+ 葡萄糖无（踩油门）</code></strong>！</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b1-p1-cap_camp_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5615,7 +5697,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>别再把「撤掉刹车」错当成「油门踩到底」！看懂 Practice Paper Q37 原题</h2>
       </div>
     </div>
-    <p class="on-p">DKU 考试最喜欢在 <code class="ic">lac</code> 操纵子上放一枚基因突变，让你预测在特定培养基下的转录水平。用「刹车（负控）+ 油门（正控）」双轨一秒算准，绝不翻车：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong><code class="ic">lacI⁻</code>（阻遏蛋白失活突变）</strong>：造出的阻遏蛋白抓不住 Operator → 刹车彻底报废（不管有没有乳糖，闸门永远开着）。<strong>高危陷阱（Practice Q37 原题！）</strong>：如果把 <code class="ic">lacI⁻</code> 细菌养在<strong>「有葡萄糖、无乳糖」</strong>里，表达量是多少？答案绝不是「全速高表达」，而是<strong>「持续低水平转录（constitutively transcribed at a LOW level）」</strong>——因为虽然没了刹车，但有葡萄糖导致 <strong>cAMP 极低、没有 CAP–cAMP 踩油门</strong>！</div></li><li><span class="on-list-num">2</span><div><strong><code class="ic">Oᶜ</code>（Operator 组成型突变）</strong>：操纵区 DNA 序列改了，正常 LacI 认不出它无法落座 → 同样失去刹车，有葡萄糖时低表达，无葡萄糖时全速高表达。</div></li><li><span class="on-list-num">3</span><div><strong><code class="ic">lacIˢ</code>（超阻遏体突变）</strong>：阻遏蛋白失去了结合异乳糖（allolactose）的口袋，但抓 Operator 的能力完好无损 → 就算泡在纯乳糖里也拉不开它，转录<strong>永远 OFF</strong>！</div></li></ol>
+    <div class="on-para" data-on-para="0"><p class="on-p">DKU 考试最喜欢在 <code class="ic">lac</code> 操纵子上放一枚基因突变，让你预测在特定培养基下的转录水平。用「刹车（负控）+ 油门（正控）」双轨一秒算准，绝不翻车：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong><code class="ic">lacI⁻</code>（阻遏蛋白失活突变）</strong>：造出的阻遏蛋白抓不住 Operator → 刹车彻底报废（不管有没有乳糖，闸门永远开着）。<strong>高危陷阱（Practice Q37 原题！）</strong>：如果把 <code class="ic">lacI⁻</code> 细菌养在<strong>「有葡萄糖、无乳糖」</strong>里，表达量是多少？答案绝不是「全速高表达」，而是<strong>「持续低水平转录（constitutively transcribed at a LOW level）」</strong>——因为虽然没了刹车，但有葡萄糖导致 <strong>cAMP 极低、没有 CAP–cAMP 踩油门</strong>！</div></li><li><span class="on-list-num">2</span><div><strong><code class="ic">Oᶜ</code>（Operator 组成型突变）</strong>：操纵区 DNA 序列改了，正常 LacI 认不出它无法落座 → 同样失去刹车，有葡萄糖时低表达，无葡萄糖时全速高表达。</div></li><li><span class="on-list-num">3</span><div><strong><code class="ic">lacIˢ</code>（超阻遏体突变）</strong>：阻遏蛋白失去了结合异乳糖（allolactose）的口袋，但抓 Operator 的能力完好无损 → 就算泡在纯乳糖里也拉不开它，转录<strong>永远 OFF</strong>！</div></li></ol></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -5738,10 +5820,13 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Ch18（上）操纵子正负调控术语、词块与 4 句 SAQ 造句</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (10)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (6)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (4)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (10)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (6)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (4)</button>
+        </div>
       </div>
     </div>
 
@@ -5749,7 +5834,8 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (10)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (3)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (3)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (7)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -5758,83 +5844,100 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">inducer (allolactose)</span></span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">inducer (allolactose)</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+
+          <button type="button" class="bo-speak-btn" data-bo-speak="inducer (allolactose)" aria-label="朗读 inducer (allolactose)"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-1~gl-b1-p0-allolactose_gloss" data-bo-jump="#card-1~gl-b1-p0-allolactose_gloss" data-press>↑ 正文：02 诱导型vs 阻遏型负调控</a>
+        </span>
         <span class="bo-vdetail-zh">诱导物（异乳糖，结合并使 LacI 阻遏蛋白失活脱落）</span>
       </div>
+
       <p class="bo-vdetail-def">在诱导型操纵子中，通过与活性阻遏蛋白结合改变其构象、使其从操纵区脱落从而开启转录的小分子。</p>
       </div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-core="0">
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">operon / polycistronic mRNA</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">操纵子 / 多顺反子 mRNA（一条 mRNA 编多种酶）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">operator</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">操纵区（夹在启动子与基因间的阻遏蛋白结合位点）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">repressor / regulatory gene</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">阻遏蛋白 / 调控基因（lacI, trpR）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">inducible operon (lac operon)</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">诱导型操纵子（默认 OFF，如 lac 分解通路）</span>
-      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="4" data-bo-core="1">
+      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="4" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">inducer (allolactose)</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">诱导物（异乳糖，结合并使 LacI 阻遏蛋白失活脱落）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">repressible operon (trp operon)</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">阻遏型操纵子（默认 ON，如 trp 合成通路）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">corepressor (tryptophan)</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">辅阻遏物（色氨酸，结合并激活 Trp 阻遏蛋白关闸）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">negative control vs positive control</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">负调控（阻遏蛋白挡路）vs 正调控（CAP-cAMP 助推）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">CAP (catabolite activator protein) / cAMP</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">分解代谢物激活蛋白 / 环磷酸腺苷（低糖升高）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">constitutive expression (lacI⁻ / Oᶜ)</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">组成型持续表达（刹车坏了，无诱导物也不关）</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"operon / polycistronic mRNA","ph":"","zh":"操纵子 / 多顺反子 mRNA（一条 mRNA 编多种酶）","def":"","warn":"","core":false},{"en":"operator","ph":"","zh":"操纵区（夹在启动子与基因间的阻遏蛋白结合位点）","def":"","warn":"阻遏蛋白结合的是 operator（操纵区），绝不是 promoter（启动子）！","core":false},{"en":"repressor / regulatory gene","ph":"","zh":"阻遏蛋白 / 调控基因（lacI, trpR）","def":"","warn":"","core":false},{"en":"inducible operon (lac operon)","ph":"","zh":"诱导型操纵子（默认 OFF，如 lac 分解通路）","def":"","warn":"","core":false},{"en":"inducer (allolactose)","ph":"","zh":"诱导物（异乳糖，结合并使 LacI 阻遏蛋白失活脱落）","def":"在诱导型操纵子中，通过与活性阻遏蛋白结合改变其构象、使其从操纵区脱落从而开启转录的小分子。","warn":"","core":true},{"en":"repressible operon (trp operon)","ph":"","zh":"阻遏型操纵子（默认 ON，如 trp 合成通路）","def":"","warn":"","core":false},{"en":"corepressor (tryptophan)","ph":"","zh":"辅阻遏物（色氨酸，结合并激活 Trp 阻遏蛋白关闸）","def":"在阻遏型操纵子中，与原本失活的阻遏蛋白结合使其活化并锁住操纵区的小分子。","warn":"","core":true},{"en":"negative control vs positive control","ph":"","zh":"负调控（阻遏蛋白挡路）vs 正调控（CAP-cAMP 助推）","def":"","warn":"","core":false},{"en":"CAP (catabolite activator protein) / cAMP","ph":"","zh":"分解代谢物激活蛋白 / 环磷酸腺苷（低糖升高）","def":"葡萄糖缺乏时胞内 cAMP 升高，与 CAP 结合成复合物贴在启动子上游，大幅增强 RNA 聚合酶结合亲和力。","warn":"","core":true},{"en":"constitutive expression (lacI⁻ / Oᶜ)","ph":"","zh":"组成型持续表达（刹车坏了，无诱导物也不关）","def":"","warn":"","core":false}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"operon / polycistronic mRNA","enRaw":"operon / polycistronic mRNA","aka":[],"ph":"","zh":"操纵子 / 多顺反子 mRNA（一条 mRNA 编多种酶）","def":"","warn":"","tier":"bridge","core":false,"slug":"operon-polycistronic-mrna","anchorHash":"#card-0~gl-b0-p0-polycistronic_gloss","anchorLabel":"01 为什么细菌发明了操纵子？"},{"en":"operator","enRaw":"operator","aka":[],"ph":"","zh":"操纵区（夹在启动子与基因间的阻遏蛋白结合位点）","def":"","warn":"阻遏蛋白结合的是 operator（操纵区），绝不是 promoter（启动子）！","tier":"bridge","core":false,"slug":"operator","anchorHash":"#card-0","anchorLabel":"01 为什么细菌发明了操纵子？"},{"en":"repressor / regulatory gene","enRaw":"repressor / regulatory gene","aka":[],"ph":"","zh":"阻遏蛋白 / 调控基因（lacI, trpR）","def":"","warn":"","tier":"bridge","core":false,"slug":"repressor-regulatory-gene","anchorHash":"#card-1~gl-b1-p0-aporepressor_gloss","anchorLabel":"02 诱导型vs 阻遏型负调控"},{"en":"inducible operon (lac operon)","enRaw":"inducible operon (lac operon)","aka":[],"ph":"","zh":"诱导型操纵子（默认 OFF，如 lac 分解通路）","def":"","warn":"","tier":"bridge","core":false,"slug":"inducible-operon-lac-operon","anchorHash":"#card-1~p-0","anchorLabel":"02 诱导型vs 阻遏型负调控"},{"en":"inducer (allolactose)","enRaw":"inducer (allolactose)","aka":[],"ph":"","zh":"诱导物（异乳糖，结合并使 LacI 阻遏蛋白失活脱落）","def":"在诱导型操纵子中，通过与活性阻遏蛋白结合改变其构象、使其从操纵区脱落从而开启转录的小分子。","warn":"","tier":"core","core":true,"slug":"inducer-allolactose","anchorHash":"#card-1~gl-b1-p0-allolactose_gloss","anchorLabel":"02 诱导型vs 阻遏型负调控"},{"en":"repressible operon (trp operon)","enRaw":"repressible operon (trp operon)","aka":[],"ph":"","zh":"阻遏型操纵子（默认 ON，如 trp 合成通路）","def":"","warn":"","tier":"bridge","core":false,"slug":"repressible-operon-trp-operon","anchorHash":"#card-1~p-0","anchorLabel":"02 诱导型vs 阻遏型负调控"},{"en":"corepressor (tryptophan)","enRaw":"corepressor (tryptophan)","aka":[],"ph":"","zh":"辅阻遏物（色氨酸，结合并激活 Trp 阻遏蛋白关闸）","def":"在阻遏型操纵子中，与原本失活的阻遏蛋白结合使其活化并锁住操纵区的小分子。","warn":"","tier":"core","core":true,"slug":"corepressor-tryptophan","anchorHash":"#card-0~p-0","anchorLabel":"01 为什么细菌发明了操纵子？"},{"en":"negative control vs positive control","enRaw":"negative control vs positive control","aka":[],"ph":"","zh":"负调控（阻遏蛋白挡路）vs 正调控（CAP-cAMP 助推）","def":"","warn":"","tier":"bridge","core":false,"slug":"negative-control-vs-positive-control","anchorHash":"#card-1","anchorLabel":"02 诱导型vs 阻遏型负调控"},{"en":"CAP (catabolite activator protein) / cAMP","enRaw":"CAP (catabolite activator protein) / cAMP","aka":[],"ph":"","zh":"分解代谢物激活蛋白 / 环磷酸腺苷（低糖升高）","def":"葡萄糖缺乏时胞内 cAMP 升高，与 CAP 结合成复合物贴在启动子上游，大幅增强 RNA 聚合酶结合亲和力。","warn":"","tier":"core","core":true,"slug":"cap-catabolite-activator-protein-camp","anchorHash":"#card-1~gl-b1-p1-cap_camp_gloss","anchorLabel":"02 诱导型vs 阻遏型负调控"},{"en":"constitutive expression (lacI⁻ / Oᶜ)","enRaw":"constitutive expression (lacI⁻ / Oᶜ)","aka":[],"ph":"","zh":"组成型持续表达（刹车坏了，无诱导物也不关）","def":"","warn":"","tier":"bridge","core":false,"slug":"constitutive-expression-laci-o","anchorHash":"","anchorLabel":""}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -6554,21 +6657,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -6610,7 +6784,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 为什么细菌发明了操纵子（Operon）？】用一个总闸门管一整条代谢流水线，分清启动子（Promoter）与操纵区（Operator）\n\n自然界里细菌的营养环境瞬息万变：刚还在富糖肠道里，下一秒可能掉进缺糖水洼。如果每遇到一种食物都把全套代谢酶提前造满，细胞很快就会耗尽 ATP 饿死。原核生物的节能妙招是操纵子（operon）——把同一条代谢通路所需的几个结构基因（如分解乳糖的 `lacZ, lacY, lacA` 或合成色氨酸的 `trpE–A`）紧紧排在一起，共用 1 个启动子 与 1 个开关闸门，一次转录出一条同时编码多种酶的多顺反子 mRNA（Polycistronic mRNA）。\n  - 多顺反子 mRNA（Polycistronic mRNA）：真核生物通常「1 条 mRNA 只翻译 1 种蛋白质」（单顺反子）；而原核细菌能把同一流水线的 3–5 个酶基因串在同一条长 mRNA 上（各自带起始/终止密码子），开一次闸门就同步造齐全套酶，省时又节能。\n\n做题前先把操纵子的四个物理零件摆正，千万别把 Promoter 和 Operator 写混：\n1. 调控基因（Regulatory gene，如 `lacI` 或 `trpR`）：住在上游别处，有自己的启动子，持续表达阻遏蛋白（repressor）；\n2. 启动子（Promoter）：RNA 聚合酶落脚起跑的跑道；\n3. 操纵区（Operator）：夹在启动子与结构基因之间的 DNA 短片段，是阻遏蛋白专属的落闸位——阻遏蛋白一坐上去，就像铁栏杆挡在跑道正前方，物理拦停 RNA 聚合酶！\n4. 结构基因群（Structural genes）：真正编码代谢酶的序列。","【02 · 诱导型（lac）vs 阻遏型（trp）负调控：默认关 vs 默认开】拆解「诱导物（Inducer）」与「辅阻遏物（Corepressor）」的方向死对头\n\n两类经典操纵子的生物学直觉极好记——分解代谢（catabolic，拆解食物产能）平时关、来料才开；合成代谢（anabolic，消耗原料造必需品）平时开、够用才关：\n- `lac` 操纵子 = 诱导型（Inducible，默认 OFF）：编码分解乳糖的酶（`lacZ` 编切开乳糖的 β-半乳糖苷酶、`lacY` 编运乳糖进胞的透性酶、`lacA` 编乙酰转移酶）。`lacI` 刚造出来的 LacI 阻遏蛋白天生处于活性态，平时牢牢坐死在 Operator 上。只有当环境中出现乳糖，少量乳糖异构化为异乳糖（Allolactose，诱导物），结合阻遏蛋白改变其构象使其失活脱落，闸门才被抬起！\n- `trp` 操纵子 = 阻遏型（Repressible，默认 ON）：编码合成必需氨基酸色氨酸的 5 个酶（`trpE` 到 `trpA`）。`trpR` 刚造出来的 Trp 阻遏蛋白天生处于失活态（脱辅基阻遏蛋白 Aporepressor），单靠自己抓不住 Operator，于是细菌默认持续造色氨酸。一旦胞内色氨酸过量，多余的色氨酸就充当辅阻遏物（corepressor），结合阻遏蛋白把它激活，让它啪地坐上 Operator 叫停生产——典型的终端产物负反馈调节！\n  - 异乳糖（Allolactose · 真正诱导物）：乳糖刚进细菌后，细胞内极微量背景表达的 β-半乳糖苷酶会把一部分乳糖重排成它的同分异构体——异乳糖（allolactose）。真正钻进 LacI 阻遏蛋白变构口袋把它拉下操纵区的正是异乳糖，而不是未经转化的乳糖本身。\n  - 脱辅基阻遏蛋白（Aporepressor）：词根 `apo-` 表示「缺了搭档配件的空壳」。Trp 阻遏蛋白单独存在时形状不匹配 DNA，必须等色氨酸（辅阻遏物）扣进它的变构口袋，整块蛋白才会「咔嗒」变形成能紧紧咬住 Operator 的活化态。\n\n请立即在下方操纵子逻辑开关模拟器中切换 `lac` 与 `trp`，尤其亲手点出最容易考崩的 正调控油门（CAP–cAMP 正调控复合物）：大肠杆菌其实是个「偏食狂」——只要旁边有更省事的葡萄糖（glucose），就算泡在乳糖里它也懒得大力分解乳糖！\n- 葡萄糖低（无葡萄糖）：胞内信号小分子 cAMP 浓度飙升 → cAMP 结合激活蛋白 CAP 形成 CAP–cAMP 复合物 → 结合在 `lac` 启动子上游的 CAP 位点，把 DNA 微微弯折，大幅提高 RNA 聚合酶对启动子的亲和力（正向控制 positive control）；\n- 葡萄糖高（有葡萄糖）：cAMP 暴跌 → CAP 脱落失去油门 → 就算阻遏蛋白已经松开，RNA 聚合酶也只能懒洋洋地偶发结合，产出极低的基础转录（low / basal level）！\n因此，`lac` 操纵子只有唯一一种情况会全速高表达：`乳糖有（撤刹车）+ 葡萄糖无（踩油门）`！\n  - CAP–cAMP 正调控复合物：cAMP（环磷酸腺苷）是细菌的「饥饿警报分子」：葡萄糖越少，ATP 被转化为 cAMP 越多；CAP（分解代谢物激活蛋白）只有绑上 cAMP 才能贴到 `lac` 启动子上游，像强力磁铁一样把 RNA 聚合酶拉到启动子上全速起跑。","【03 · 期末最爱考的操纵子突变体推演（I⁻ / Oᶜ / Iˢ）】别再把「撤掉刹车」错当成「油门踩到底」！看懂 Practice Paper Q37 原题\n\nDKU 考试最喜欢在 `lac` 操纵子上放一枚基因突变，让你预测在特定培养基下的转录水平。用「刹车（负控）+ 油门（正控）」双轨一秒算准，绝不翻车：\n1. `lacI⁻`（阻遏蛋白失活突变）：造出的阻遏蛋白抓不住 Operator → 刹车彻底报废（不管有没有乳糖，闸门永远开着）。高危陷阱（Practice Q37 原题！）：如果把 `lacI⁻` 细菌养在「有葡萄糖、无乳糖」里，表达量是多少？答案绝不是「全速高表达」，而是「持续低水平转录（constitutively transcribed at a LOW level）」——因为虽然没了刹车，但有葡萄糖导致 cAMP 极低、没有 CAP–cAMP 踩油门！\n2. `Oᶜ`（Operator 组成型突变）：操纵区 DNA 序列改了，正常 LacI 认不出它无法落座 → 同样失去刹车，有葡萄糖时低表达，无葡萄糖时全速高表达。\n3. `lacIˢ`（超阻遏体突变）：阻遏蛋白失去了结合异乳糖（allolactose）的口袋，但抓 Operator 的能力完好无损 → 就算泡在纯乳糖里也拉不开它，转录永远 OFF！","【公理与前提】给 `lac` 或 `trp` 操纵子改变营养条件或注入突变，看看 RNA 聚合酶究竟会发生什么？\n- 去掉前提：将 `lacI⁻`（阻遏蛋白完全无法结合 Operator）大肠杆菌养在「有葡萄糖、无乳糖」中（Practice Q37 原题） → 虽然负控刹车报废、操纵区敞开，但培养基里含大量葡萄糖令胞内 cAMP 暴跌、CAP 未能结合启动子上游 → RNA 聚合酶亲和力极低，因此结果绝非全速高表达，而是持续低水平转录（low constitutive）！（解 `lac` 突变题必须同时检查两道开关：负控（阻遏蛋白）决定「关不关」，正控（CAP–cAMP）决定「能不能全速飙车」！）\n- 去掉前提：把野生型大肠杆菌转入「有乳糖、无葡萄糖」的培养基 → 异乳糖（allolactose）拉走活性 LacI 阻遏蛋白解除负阻遏 + 葡萄糖缺乏令 cAMP 飙升、CAP–cAMP 结合启动子上游大幅提升 RNA 聚合酶亲和力 → lacZ/Y/A 全速高表达！（这是 `lac` 操纵子唯一能飙到满载全速的营养组合：撤刹车 + 踩油门缺一不可。）\n- 去掉前提：向野生型 `trp` 操纵子培养液中加入大量色氨酸（tryptophan） → 过量色氨酸充当辅阻遏物（corepressor），结合原本失活的 Trp 阻遏蛋白并把它激活 → 活化阻遏蛋白坐上 Operator 拦住 RNA 聚合酶 → `trpE–A` 转录立即关闭！（记住方向反转：异乳糖是诱导物（拉走阻遏蛋白开闸）；色氨酸是辅阻遏物（激活阻遏蛋白关闸）。）","【术语精讲与全英表达】Ch18（上）操纵子正负调控术语、词块与 4 句 SAQ 造句\n- 术语：inducer (allolactose)（诱导物（异乳糖，结合并使 LacI 阻遏蛋白失活脱落））：在诱导型操纵子中，通过与活性阻遏蛋白结合改变其构象、使其从操纵区脱落从而开启转录的小分子。\n- 术语：corepressor (tryptophan)（辅阻遏物（色氨酸，结合并激活 Trp 阻遏蛋白关闸））：在阻遏型操纵子中，与原本失活的阻遏蛋白结合使其活化并锁住操纵区的小分子。\n- 术语：CAP (catabolite activator protein) / cAMP（分解代谢物激活蛋白 / 环磷酸腺苷（低糖升高））：葡萄糖缺乏时胞内 cAMP 升高，与 CAP 结合成复合物贴在启动子上游，大幅增强 RNA 聚合酶结合亲和力。\n- 词块：bind to the operator and block RNA polymerase（结合操纵区并阻挡 RNA 聚合酶） 例：In the absence of lactose, the active LacI repressor binds to the operator and blocks RNA polymerase from transcribing. / 在无乳糖时，活性 LacI 阻遏蛋白结合在操纵区上，阻挡 RNA 聚合酶进行转录。\n- 词块：act as an inducer that inactivates the repressor（充当诱导物使阻遏蛋白失活（异乳糖）） 例：Allolactose acts as an inducer that binds and inactivates the lac repressor, lifting negative control. / 异乳糖充当诱导物结合并使 lac 阻遏蛋白失活，从而解除负调控。\n- 词块：act as a corepressor that activates the trp repressor（充当辅阻遏物激活 trp 阻遏蛋白（色氨酸）） 例：Excess tryptophan acts as a corepressor that activates the trp repressor to bind the operator and shut off transcription. / 过量色氨酸充当辅阻遏物激活 trp 阻遏蛋白，使其结合操纵区并关闭转录。\n- 词块：accumulate cAMP when glucose is scarce（葡萄糖缺乏时积累 cAMP） 例：When glucose is scarce, cells accumulate cAMP, which binds CAP and stimulates high-level transcription of the lac operon. / 当葡萄糖缺乏时，细胞积累 cAMP，cAMP 结合 CAP 进而刺激 lac 操纵子高水平转录。\n- 词块：transcribe constitutively at a low basal level（以低基础水平持续组成型转录） 例：In glucose without lactose, a lacI- mutant transcribes the lac operon constitutively at a low basal level because CAP is inactive. / 在有葡萄糖而无乳糖的条件下，lacI⁻ 突变体因 CAP 未激活而仅以低基础水平持续转录 lac 操纵子。\n- 词块：coordinate multiple structural genes on one polycistronic mRNA（在一条多顺反子 mRNA 上协同调控多个结构基因） 例：An operon lets bacteria coordinate all enzymes of a single metabolic pathway on one polycistronic mRNA. / 操纵子让细菌能够把同一代谢通路的全部酶放在一条多顺反子 mRNA 上协同开关。\n- 造句：无乳糖时活性 LacI 阻遏蛋白结合操纵区阻断转录；有乳糖时异乳糖作为诱导物使阻遏蛋白失活脱落。 → Without lactose, the active LacI repressor binds the operator and blocks transcription; with lactose, allolactose acts as an inducer to inactivate the repressor.\n- 造句：当葡萄糖缺乏时，胞内 cAMP 升高并与 CAP 结合，激活 CAP–cAMP 正调控复合物从而显著提升 lac 操纵子转录。 → When glucose is absent, intracellular cAMP rises and binds CAP, forming an active CAP-cAMP complex that strongly stimulates lac operon transcription.\n- 造句：trp 操纵子默认开启；过量色氨酸作为辅阻遏物激活阻遏蛋白，使其结合操纵区关闭色氨酸合成酶基因。 → The trp operon is normally on; excess tryptophan acts as a corepressor that activates the repressor to bind the operator and turn off trp genes.\n- 造句：若 lacI⁻ 突变体养在含葡萄糖且无乳糖的培养基中，由于缺乏 CAP–cAMP 助推，它仅发生持续低水平转录。 → When a lacI- mutant grows with glucose and no lactose, it exhibits low-level constitutive transcription because CAP-cAMP is not bound.","【自测】\n1. [Practice Paper Q37 原题] An E. coli strain has a `lacI⁻` mutation such that its lac repressor can no longer bind the operator. If this mutant is grown in a medium containing glucose but NO lactose, what will happen to `lac` operon transcription?\nA. No transcription at all.\nB. Full, maximal transcription.\nC. Constitutive transcription at a LOW level (repressor cannot bind, but high glucose keeps cAMP low so CAP does not activate).\nD. Transcription of `trp` genes stops.\n   答  选 C。经典双控考题：`lacI⁻` 撤掉了负控刹车，但葡萄糖存在导致 cAMP 低、CAP–cAMP 未上场踩油门，因此仅维持持续低水平转录。\n2. In which combination of sugars does a wild-type E. coli transcribe the `lac` operon at the highest rate?\nA. High glucose, no lactose\nB. High glucose, high lactose\nC. Low/no glucose, high lactose\nD. Low/no glucose, no lactose\n   答  选 C（无葡萄糖 + 有乳糖）。有乳糖解除 LacI 负阻遏，无葡萄糖拉高 cAMP 激活 CAP 正助推，双开实现全速转录。\n3. How do the roles of allolactose (`lac` operon) and tryptophan (`trp` operon) differ?\nA. Both activate their respective repressors.\nB. Allolactose is an inducer that INACTIVATES the lac repressor, whereas tryptophan is a corepressor that ACTIVATES the trp repressor.\nC. Both bind directly to RNA polymerase.\nD. Tryptophan binds the promoter, whereas allolactose binds the operator.\n   答  选 B。两者方向恰好相反：异乳糖把原本有活性的 LacI 变失活（开闸）；色氨酸把原本失活的 TrpR 变激活（关闸）。\n4. A bacterium carries a `lacIˢ` (super-repressor) mutation whose repressor can still bind the operator tightly, but can no longer bind allolactose. Even when placed in high lactose and zero glucose, the `lac` operon will be:\nA. Maximally expressed  B. Expressed at a low basal level  C. Permanently OFF (uninducible)  D. Regulated by tryptophan instead\n   答  选 C（永久关闭）。`lacIˢ` 认不出异乳糖，所以不管有多少乳糖都拔不掉死锁在 Operator 上的阻遏蛋白，哪怕 CAP–cAMP 在场也无法推进。\n5. [Practice Paper SAQ Q6b 原题] Explain how the E. coli `lac` operon responds to lactose (− vs +) and glucose (− vs +), naming the key regulatory proteins and small molecules involved.\n   答  得分点 1 · 乳糖负调控（1 分）：When lactose is absent, the active LacI repressor binds the operator, blocking RNA polymerase (OFF). When lactose is present, its isomer allolactose (inducer) binds and inactivates the repressor so it detaches from the operator.\n（中文：无乳糖时活性 LacI 阻遏蛋白结合操纵区关闸；有乳糖时异乳糖作为诱导物使阻遏蛋白失活脱落。）\n得分点 2 · 葡萄糖正调控（1 分）：When glucose is present (high), cAMP is low and CAP remains inactive, yielding only low basal transcription even if lactose is present. When glucose is absent (low), cAMP rises and forms the CAP–cAMP complex, which binds upstream of the promoter to strongly enhance RNA polymerase binding → maximal transcription when lactose is present and glucose is absent.\n（中文：有葡萄糖时 cAMP 低、CAP 失活，仅低水平转录；无葡萄糖时 cAMP 升、CAP–cAMP 结合启动子上游大幅促进 RNA 聚合酶结合 → 有乳糖且无葡萄糖时全速最高表达。）","【一页速记】\n1. 操纵子靠 Operator（操纵区，非 Promoter）控制整条多顺反子 mRNA；lac 诱导型默认 OFF（异乳糖为诱导物拉走阻遏蛋白），trp 阻遏型默认 ON（色氨酸为辅阻遏物激活阻遏蛋白）。\n2. lac 操纵子受双控：高表达必须同时满足「有乳糖（撤刹车）+ 无葡萄糖（cAMP↑ 激活 CAP 踩油门）」。\n3. 判突变题永远查两道开关：lacI⁻ 与 Oᶜ 仅毁掉刹车，遇高糖时无 CAP 仍呈低基础表达；lacIˢ 认不出异乳糖导致永久关闭。"];window.__LEARN_META={"lessonId":"biol110/w5/5.3","courseId":"biol110","secId":"5.3","href":"courses/biol110/w5/5.3/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 5 周 DNA 复制、中心法则、基因表达调控与 Lab 4，5.3 原核基因表达调控：lac 与 trp 操纵子机制（Ch18 (Part 1) · Prokaryotic Gene Regulation: lac & trp Operons）。","course":"综合科学 · 生物学","section":"5.3 原核基因表达调控：lac 与 trp 操纵子机制","minutes":26};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：多顺反子 mRNA（Polycistronic mRNA）","ans":"真核生物通常「1 条 mRNA 只翻译 1 种蛋白质」（单顺反子）；而原核细菌能把同一流水线的 3–5 个酶基因串在<strong>同一条长 mRNA</strong> 上（各自带起始/终止密码子），开一次闸门就同步造齐全套酶，省时又节能。"},{"tag":"关键概念","title":"解释：异乳糖（Allolactose · 真正诱导物）","ans":"乳糖刚进细菌后，细胞内极微量背景表达的 β-半乳糖苷酶会把一部分乳糖重排成它的同分异构体——<strong>异乳糖（allolactose）</strong>。真正钻进 LacI 阻遏蛋白变构口袋把它拉下操纵区的正是异乳糖，而不是未经转化的乳糖本身。"},{"tag":"关键概念","title":"解释：脱辅基阻遏蛋白（Aporepressor）","ans":"词根 <code class=\"ic\">apo-</code> 表示「缺了搭档配件的空壳」。Trp 阻遏蛋白单独存在时形状不匹配 DNA，必须等色氨酸（辅阻遏物）扣进它的变构口袋，整块蛋白才会「咔嗒」变形成能紧紧咬住 Operator 的活化态。"},{"tag":"关键概念","title":"解释：CAP–cAMP 正调控复合物","ans":"<strong>cAMP</strong>（环磷酸腺苷）是细菌的「饥饿警报分子」：葡萄糖越少，ATP 被转化为 cAMP 越多；<strong>CAP</strong>（分解代谢物激活蛋白）只有绑上 cAMP 才能贴到 <code class=\"ic\">lac</code> 启动子上游，像强力磁铁一样把 RNA 聚合酶拉到启动子上全速起跑。"},{"tag":"生物核心术语","title":"解释术语：inducer (allolactose)（诱导物（异乳糖，结合并使 LacI 阻遏蛋白失活脱落））","ans":"<p style=\"margin:0\">在诱导型操纵子中，通过与活性阻遏蛋白结合改变其构象、使其从操纵区脱落从而开启转录的小分子。</p>"},{"tag":"生物核心术语","title":"解释术语：corepressor (tryptophan)（辅阻遏物（色氨酸，结合并激活 Trp 阻遏蛋白关闸））","ans":"<p style=\"margin:0\">在阻遏型操纵子中，与原本失活的阻遏蛋白结合使其活化并锁住操纵区的小分子。</p>"},{"tag":"生物核心术语","title":"解释术语：CAP (catabolite activator protein) / cAMP（分解代谢物激活蛋白 / 环磷酸腺苷（低糖升高））","ans":"<p style=\"margin:0\">葡萄糖缺乏时胞内 cAMP 升高，与 CAP 结合成复合物贴在启动子上游，大幅增强 RNA 聚合酶结合亲和力。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：结合操纵区并阻挡 RNA 聚合酶","ans":"<p style=\"margin:0 0 4px\"><strong>bind to the operator and block RNA polymerase</strong></p><p style=\"margin:0 0 2px\">In the absence of lactose, the active LacI repressor binds to the operator and blocks RNA polymerase from transcribing.</p><p style=\"margin:0;opacity:.8\">在无乳糖时，活性 LacI 阻遏蛋白结合在操纵区上，阻挡 RNA 聚合酶进行转录。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：充当诱导物使阻遏蛋白失活（异乳糖）","ans":"<p style=\"margin:0 0 4px\"><strong>act as an inducer that inactivates the repressor</strong></p><p style=\"margin:0 0 2px\">Allolactose acts as an inducer that binds and inactivates the lac repressor, lifting negative control.</p><p style=\"margin:0;opacity:.8\">异乳糖充当诱导物结合并使 lac 阻遏蛋白失活，从而解除负调控。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：充当辅阻遏物激活 trp 阻遏蛋白（色氨酸）","ans":"<p style=\"margin:0 0 4px\"><strong>act as a corepressor that activates the trp repressor</strong></p><p style=\"margin:0 0 2px\">Excess tryptophan acts as a corepressor that activates the trp repressor to bind the operator and shut off transcription.</p><p style=\"margin:0;opacity:.8\">过量色氨酸充当辅阻遏物激活 trp 阻遏蛋白，使其结合操纵区并关闭转录。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：葡萄糖缺乏时积累 cAMP","ans":"<p style=\"margin:0 0 4px\"><strong>accumulate cAMP when glucose is scarce</strong></p><p style=\"margin:0 0 2px\">When glucose is scarce, cells accumulate cAMP, which binds CAP and stimulates high-level transcription of the lac operon.</p><p style=\"margin:0;opacity:.8\">当葡萄糖缺乏时，细胞积累 cAMP，cAMP 结合 CAP 进而刺激 lac 操纵子高水平转录。</p>"},{"tag":"快问快答 1","title":"[Practice Paper Q37 原题] An E. coli strain has a <strong><code class=\"ic\">lacI⁻</code> mutation</strong> such that its lac repressor can no longer bind the operator. If this mutant is grown in a medium containing <strong>glucose</strong> but <strong>NO lactose</strong>, what will happen to <code class=\"ic\">lac</code> operon transcription?\nA. No transcription at all.\nB. Full, maximal transcription.\nC. <strong>Constitutive transcription at a LOW level (repressor cannot bind, but high glucose keeps cAMP low so CAP does not activate).</strong>\nD. Transcription of <code class=\"ic\">trp</code> genes stops.","ans":"<strong>选 C</strong>。经典双控考题：<code class=\"ic\">lacI⁻</code> 撤掉了负控刹车，但葡萄糖存在导致 cAMP 低、CAP–cAMP 未上场踩油门，因此仅维持持续低水平转录。"},{"tag":"快问快答 2","title":"In which combination of sugars does a <strong>wild-type</strong> E. coli transcribe the <code class=\"ic\">lac</code> operon at the <strong>highest rate</strong>?\nA. High glucose, no lactose\nB. High glucose, high lactose\nC. <strong>Low/no glucose, high lactose</strong>\nD. Low/no glucose, no lactose","ans":"<strong>选 C（无葡萄糖 + 有乳糖）</strong>。有乳糖解除 LacI 负阻遏，无葡萄糖拉高 cAMP 激活 CAP 正助推，双开实现全速转录。"},{"tag":"快问快答 3","title":"How do the roles of <strong>allolactose</strong> (<code class=\"ic\">lac</code> operon) and <strong>tryptophan</strong> (<code class=\"ic\">trp</code> operon) differ?\nA. Both activate their respective repressors.\nB. <strong>Allolactose is an inducer that INACTIVATES the lac repressor, whereas tryptophan is a corepressor that ACTIVATES the trp repressor.</strong>\nC. Both bind directly to RNA polymerase.\nD. Tryptophan binds the promoter, whereas allolactose binds the operator.","ans":"<strong>选 B</strong>。两者方向恰好相反：异乳糖把原本有活性的 LacI 变失活（开闸）；色氨酸把原本失活的 TrpR 变激活（关闸）。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"5.3",label:"§5.3 原核基因表达调控：lac 与 trp 操纵子机制",href:"courses/biol110/w5/5.3/index.html",courseRelHref:"w5/5.3/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 为什么细菌发明了操纵子（Operon）？】用一个总闸门管一整条代谢流水线，分清启动子（Promoter）与操纵区（Operator）\n\n自然界里细菌的营养环境瞬息万变：刚还在富糖肠道里，下一秒可能掉进缺糖水洼。如果每遇到一种食物都把全套代谢酶提前造满，细胞很快就会耗尽 ATP 饿死。原核生物的节能妙招是操纵子（operon）——把同一条代谢通路所需的几个结构基因（如分解乳糖的 `lacZ, lacY, lacA` 或合成色氨酸的 `trpE–A`）紧紧排在一起，共用 1 个启动子 与 1 个开关闸门，一次转录出一条同时编码多种酶的多顺反子 mRNA（Polycistronic mRNA）。\n  - 多顺反子 mRNA（Polycistronic mRNA）：真核生物通常「1 条 mRNA 只翻译 1 种蛋白质」（单顺反子）；而原核细菌能把同一流水线的 3–5 个酶基因串在同一条长 mRNA 上（各自带起始/终止密码子），开一次闸门就同步造齐全套酶，省时又节能。\n\n做题前先把操纵子的四个物理零件摆正，千万别把 Promoter 和 Operator 写混：\n1. 调控基因（Regulatory gene，如 `lacI` 或 `trpR`）：住在上游别处，有自己的启动子，持续表达阻遏蛋白（repressor）；\n2. 启动子（Promoter）：RNA 聚合酶落脚起跑的跑道；\n3. 操纵区（Operator）：夹在启动子与结构基因之间的 DNA 短片段，是阻遏蛋白专属的落闸位——阻遏蛋白一坐上去，就像铁栏杆挡在跑道正前方，物理拦停 RNA 聚合酶！\n4. 结构基因群（Structural genes）：真正编码代谢酶的序列。","【02 · 诱导型（lac）vs 阻遏型（trp）负调控：默认关 vs 默认开】拆解「诱导物（Inducer）」与「辅阻遏物（Corepressor）」的方向死对头\n\n两类经典操纵子的生物学直觉极好记——分解代谢（catabolic，拆解食物产能）平时关、来料才开；合成代谢（anabolic，消耗原料造必需品）平时开、够用才关：\n- `lac` 操纵子 = 诱导型（Inducible，默认 OFF）：编码分解乳糖的酶（`lacZ` 编切开乳糖的 β-半乳糖苷酶、`lacY` 编运乳糖进胞的透性酶、`lacA` 编乙酰转移酶）。`lacI` 刚造出来的 LacI 阻遏蛋白天生处于活性态，平时牢牢坐死在 Operator 上。只有当环境中出现乳糖，少量乳糖异构化为异乳糖（Allolactose，诱导物），结合阻遏蛋白改变其构象使其失活脱落，闸门才被抬起！\n- `trp` 操纵子 = 阻遏型（Repressible，默认 ON）：编码合成必需氨基酸色氨酸的 5 个酶（`trpE` 到 `trpA`）。`trpR` 刚造出来的 Trp 阻遏蛋白天生处于失活态（脱辅基阻遏蛋白 Aporepressor），单靠自己抓不住 Operator，于是细菌默认持续造色氨酸。一旦胞内色氨酸过量，多余的色氨酸就充当辅阻遏物（corepressor），结合阻遏蛋白把它激活，让它啪地坐上 Operator 叫停生产——典型的终端产物负反馈调节！\n  - 异乳糖（Allolactose · 真正诱导物）：乳糖刚进细菌后，细胞内极微量背景表达的 β-半乳糖苷酶会把一部分乳糖重排成它的同分异构体——异乳糖（allolactose）。真正钻进 LacI 阻遏蛋白变构口袋把它拉下操纵区的正是异乳糖，而不是未经转化的乳糖本身。\n  - 脱辅基阻遏蛋白（Aporepressor）：词根 `apo-` 表示「缺了搭档配件的空壳」。Trp 阻遏蛋白单独存在时形状不匹配 DNA，必须等色氨酸（辅阻遏物）扣进它的变构口袋，整块蛋白才会「咔嗒」变形成能紧紧咬住 Operator 的活化态。\n\n请立即在下方操纵子逻辑开关模拟器中切换 `lac` 与 `trp`，尤其亲手点出最容易考崩的 正调控油门（CAP–cAMP 正调控复合物）：大肠杆菌其实是个「偏食狂」——只要旁边有更省事的葡萄糖（glucose），就算泡在乳糖里它也懒得大力分解乳糖！\n- 葡萄糖低（无葡萄糖）：胞内信号小分子 cAMP 浓度飙升 → cAMP 结合激活蛋白 CAP 形成 CAP–cAMP 复合物 → 结合在 `lac` 启动子上游的 CAP 位点，把 DNA 微微弯折，大幅提高 RNA 聚合酶对启动子的亲和力（正向控制 positive control）；\n- 葡萄糖高（有葡萄糖）：cAMP 暴跌 → CAP 脱落失去油门 → 就算阻遏蛋白已经松开，RNA 聚合酶也只能懒洋洋地偶发结合，产出极低的基础转录（low / basal level）！\n因此，`lac` 操纵子只有唯一一种情况会全速高表达：`乳糖有（撤刹车）+ 葡萄糖无（踩油门）`！\n  - CAP–cAMP 正调控复合物：cAMP（环磷酸腺苷）是细菌的「饥饿警报分子」：葡萄糖越少，ATP 被转化为 cAMP 越多；CAP（分解代谢物激活蛋白）只有绑上 cAMP 才能贴到 `lac` 启动子上游，像强力磁铁一样把 RNA 聚合酶拉到启动子上全速起跑。","【03 · 期末最爱考的操纵子突变体推演（I⁻ / Oᶜ / Iˢ）】别再把「撤掉刹车」错当成「油门踩到底」！看懂 Practice Paper Q37 原题\n\nDKU 考试最喜欢在 `lac` 操纵子上放一枚基因突变，让你预测在特定培养基下的转录水平。用「刹车（负控）+ 油门（正控）」双轨一秒算准，绝不翻车：\n1. `lacI⁻`（阻遏蛋白失活突变）：造出的阻遏蛋白抓不住 Operator → 刹车彻底报废（不管有没有乳糖，闸门永远开着）。高危陷阱（Practice Q37 原题！）：如果把 `lacI⁻` 细菌养在「有葡萄糖、无乳糖」里，表达量是多少？答案绝不是「全速高表达」，而是「持续低水平转录（constitutively transcribed at a LOW level）」——因为虽然没了刹车，但有葡萄糖导致 cAMP 极低、没有 CAP–cAMP 踩油门！\n2. `Oᶜ`（Operator 组成型突变）：操纵区 DNA 序列改了，正常 LacI 认不出它无法落座 → 同样失去刹车，有葡萄糖时低表达，无葡萄糖时全速高表达。\n3. `lacIˢ`（超阻遏体突变）：阻遏蛋白失去了结合异乳糖（allolactose）的口袋，但抓 Operator 的能力完好无损 → 就算泡在纯乳糖里也拉不开它，转录永远 OFF！","【公理与前提】给 `lac` 或 `trp` 操纵子改变营养条件或注入突变，看看 RNA 聚合酶究竟会发生什么？\n- 去掉前提：将 `lacI⁻`（阻遏蛋白完全无法结合 Operator）大肠杆菌养在「有葡萄糖、无乳糖」中（Practice Q37 原题） → 虽然负控刹车报废、操纵区敞开，但培养基里含大量葡萄糖令胞内 cAMP 暴跌、CAP 未能结合启动子上游 → RNA 聚合酶亲和力极低，因此结果绝非全速高表达，而是持续低水平转录（low constitutive）！（解 `lac` 突变题必须同时检查两道开关：负控（阻遏蛋白）决定「关不关」，正控（CAP–cAMP）决定「能不能全速飙车」！）\n- 去掉前提：把野生型大肠杆菌转入「有乳糖、无葡萄糖」的培养基 → 异乳糖（allolactose）拉走活性 LacI 阻遏蛋白解除负阻遏 + 葡萄糖缺乏令 cAMP 飙升、CAP–cAMP 结合启动子上游大幅提升 RNA 聚合酶亲和力 → lacZ/Y/A 全速高表达！（这是 `lac` 操纵子唯一能飙到满载全速的营养组合：撤刹车 + 踩油门缺一不可。）\n- 去掉前提：向野生型 `trp` 操纵子培养液中加入大量色氨酸（tryptophan） → 过量色氨酸充当辅阻遏物（corepressor），结合原本失活的 Trp 阻遏蛋白并把它激活 → 活化阻遏蛋白坐上 Operator 拦住 RNA 聚合酶 → `trpE–A` 转录立即关闭！（记住方向反转：异乳糖是诱导物（拉走阻遏蛋白开闸）；色氨酸是辅阻遏物（激活阻遏蛋白关闸）。）","【术语精讲与全英表达】Ch18（上）操纵子正负调控术语、词块与 4 句 SAQ 造句\n- 核心术语：inducer (allolactose)（诱导物（异乳糖，结合并使 LacI 阻遏蛋白失活脱落））：在诱导型操纵子中，通过与活性阻遏蛋白结合改变其构象、使其从操纵区脱落从而开启转录的小分子。\n- 核心术语：corepressor (tryptophan)（辅阻遏物（色氨酸，结合并激活 Trp 阻遏蛋白关闸））：在阻遏型操纵子中，与原本失活的阻遏蛋白结合使其活化并锁住操纵区的小分子。\n- 核心术语：CAP (catabolite activator protein) / cAMP（分解代谢物激活蛋白 / 环磷酸腺苷（低糖升高））：葡萄糖缺乏时胞内 cAMP 升高，与 CAP 结合成复合物贴在启动子上游，大幅增强 RNA 聚合酶结合亲和力。\n- 英汉衔接词：operon / polycistronic mRNA（操纵子 / 多顺反子 mRNA（一条 mRNA 编多种酶））；operator（操纵区（夹在启动子与基因间的阻遏蛋白结合位点））；repressor / regulatory gene（阻遏蛋白 / 调控基因（lacI, trpR））；inducible operon (lac operon)（诱导型操纵子（默认 OFF，如 lac 分解通路））；repressible operon (trp operon)（阻遏型操纵子（默认 ON，如 trp 合成通路））；negative control vs positive control（负调控（阻遏蛋白挡路）vs 正调控（CAP-cAMP 助推））；constitutive expression (lacI⁻ / Oᶜ)（组成型持续表达（刹车坏了，无诱导物也不关））\n- 词块：bind to the operator and block RNA polymerase（结合操纵区并阻挡 RNA 聚合酶） 例：In the absence of lactose, the active LacI repressor binds to the operator and blocks RNA polymerase from transcribing. / 在无乳糖时，活性 LacI 阻遏蛋白结合在操纵区上，阻挡 RNA 聚合酶进行转录。\n- 词块：act as an inducer that inactivates the repressor（充当诱导物使阻遏蛋白失活（异乳糖）） 例：Allolactose acts as an inducer that binds and inactivates the lac repressor, lifting negative control. / 异乳糖充当诱导物结合并使 lac 阻遏蛋白失活，从而解除负调控。\n- 词块：act as a corepressor that activates the trp repressor（充当辅阻遏物激活 trp 阻遏蛋白（色氨酸）） 例：Excess tryptophan acts as a corepressor that activates the trp repressor to bind the operator and shut off transcription. / 过量色氨酸充当辅阻遏物激活 trp 阻遏蛋白，使其结合操纵区并关闭转录。\n- 词块：accumulate cAMP when glucose is scarce（葡萄糖缺乏时积累 cAMP） 例：When glucose is scarce, cells accumulate cAMP, which binds CAP and stimulates high-level transcription of the lac operon. / 当葡萄糖缺乏时，细胞积累 cAMP，cAMP 结合 CAP 进而刺激 lac 操纵子高水平转录。\n- 词块：transcribe constitutively at a low basal level（以低基础水平持续组成型转录） 例：In glucose without lactose, a lacI- mutant transcribes the lac operon constitutively at a low basal level because CAP is inactive. / 在有葡萄糖而无乳糖的条件下，lacI⁻ 突变体因 CAP 未激活而仅以低基础水平持续转录 lac 操纵子。\n- 词块：coordinate multiple structural genes on one polycistronic mRNA（在一条多顺反子 mRNA 上协同调控多个结构基因） 例：An operon lets bacteria coordinate all enzymes of a single metabolic pathway on one polycistronic mRNA. / 操纵子让细菌能够把同一代谢通路的全部酶放在一条多顺反子 mRNA 上协同开关。\n- 造句：无乳糖时活性 LacI 阻遏蛋白结合操纵区阻断转录；有乳糖时异乳糖作为诱导物使阻遏蛋白失活脱落。 → Without lactose, the active LacI repressor binds the operator and blocks transcription; with lactose, allolactose acts as an inducer to inactivate the repressor.\n- 造句：当葡萄糖缺乏时，胞内 cAMP 升高并与 CAP 结合，激活 CAP–cAMP 正调控复合物从而显著提升 lac 操纵子转录。 → When glucose is absent, intracellular cAMP rises and binds CAP, forming an active CAP-cAMP complex that strongly stimulates lac operon transcription.\n- 造句：trp 操纵子默认开启；过量色氨酸作为辅阻遏物激活阻遏蛋白，使其结合操纵区关闭色氨酸合成酶基因。 → The trp operon is normally on; excess tryptophan acts as a corepressor that activates the repressor to bind the operator and turn off trp genes.\n- 造句：若 lacI⁻ 突变体养在含葡萄糖且无乳糖的培养基中，由于缺乏 CAP–cAMP 助推，它仅发生持续低水平转录。 → When a lacI- mutant grows with glucose and no lactose, it exhibits low-level constitutive transcription because CAP-cAMP is not bound.","【自测】\n1. [Practice Paper Q37 原题] An E. coli strain has a `lacI⁻` mutation such that its lac repressor can no longer bind the operator. If this mutant is grown in a medium containing glucose but NO lactose, what will happen to `lac` operon transcription?\nA. No transcription at all.\nB. Full, maximal transcription.\nC. Constitutive transcription at a LOW level (repressor cannot bind, but high glucose keeps cAMP low so CAP does not activate).\nD. Transcription of `trp` genes stops.\n   答  选 C。经典双控考题：`lacI⁻` 撤掉了负控刹车，但葡萄糖存在导致 cAMP 低、CAP–cAMP 未上场踩油门，因此仅维持持续低水平转录。\n2. In which combination of sugars does a wild-type E. coli transcribe the `lac` operon at the highest rate?\nA. High glucose, no lactose\nB. High glucose, high lactose\nC. Low/no glucose, high lactose\nD. Low/no glucose, no lactose\n   答  选 C（无葡萄糖 + 有乳糖）。有乳糖解除 LacI 负阻遏，无葡萄糖拉高 cAMP 激活 CAP 正助推，双开实现全速转录。\n3. How do the roles of allolactose (`lac` operon) and tryptophan (`trp` operon) differ?\nA. Both activate their respective repressors.\nB. Allolactose is an inducer that INACTIVATES the lac repressor, whereas tryptophan is a corepressor that ACTIVATES the trp repressor.\nC. Both bind directly to RNA polymerase.\nD. Tryptophan binds the promoter, whereas allolactose binds the operator.\n   答  选 B。两者方向恰好相反：异乳糖把原本有活性的 LacI 变失活（开闸）；色氨酸把原本失活的 TrpR 变激活（关闸）。\n4. A bacterium carries a `lacIˢ` (super-repressor) mutation whose repressor can still bind the operator tightly, but can no longer bind allolactose. Even when placed in high lactose and zero glucose, the `lac` operon will be:\nA. Maximally expressed  B. Expressed at a low basal level  C. Permanently OFF (uninducible)  D. Regulated by tryptophan instead\n   答  选 C（永久关闭）。`lacIˢ` 认不出异乳糖，所以不管有多少乳糖都拔不掉死锁在 Operator 上的阻遏蛋白，哪怕 CAP–cAMP 在场也无法推进。\n5. [Practice Paper SAQ Q6b 原题] Explain how the E. coli `lac` operon responds to lactose (− vs +) and glucose (− vs +), naming the key regulatory proteins and small molecules involved.\n   答  得分点 1 · 乳糖负调控（1 分）：When lactose is absent, the active LacI repressor binds the operator, blocking RNA polymerase (OFF). When lactose is present, its isomer allolactose (inducer) binds and inactivates the repressor so it detaches from the operator.\n（中文：无乳糖时活性 LacI 阻遏蛋白结合操纵区关闸；有乳糖时异乳糖作为诱导物使阻遏蛋白失活脱落。）\n得分点 2 · 葡萄糖正调控（1 分）：When glucose is present (high), cAMP is low and CAP remains inactive, yielding only low basal transcription even if lactose is present. When glucose is absent (low), cAMP rises and forms the CAP–cAMP complex, which binds upstream of the promoter to strongly enhance RNA polymerase binding → maximal transcription when lactose is present and glucose is absent.\n（中文：有葡萄糖时 cAMP 低、CAP 失活，仅低水平转录；无葡萄糖时 cAMP 升、CAP–cAMP 结合启动子上游大幅促进 RNA 聚合酶结合 → 有乳糖且无葡萄糖时全速最高表达。）","【一页速记】\n1. 操纵子靠 Operator（操纵区，非 Promoter）控制整条多顺反子 mRNA；lac 诱导型默认 OFF（异乳糖为诱导物拉走阻遏蛋白），trp 阻遏型默认 ON（色氨酸为辅阻遏物激活阻遏蛋白）。\n2. lac 操纵子受双控：高表达必须同时满足「有乳糖（撤刹车）+ 无葡萄糖（cAMP↑ 激活 CAP 踩油门）」。\n3. 判突变题永远查两道开关：lacI⁻ 与 Oᶜ 仅毁掉刹车，遇高糖时无 CAP 仍呈低基础表达；lacIˢ 认不出异乳糖导致永久关闭。"];window.__LEARN_META={"lessonId":"biol110/w5/5.3","courseId":"biol110","secId":"5.3","href":"courses/biol110/w5/5.3/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 5 周 DNA 复制、中心法则、基因表达调控与 Lab 4，5.3 原核基因表达调控：lac 与 trp 操纵子机制（Ch18 (Part 1) · Prokaryotic Gene Regulation: lac & trp Operons）。","course":"综合科学 · 生物学","section":"5.3 原核基因表达调控：lac 与 trp 操纵子机制","minutes":26};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：多顺反子 mRNA（Polycistronic mRNA）","ans":"真核生物通常「1 条 mRNA 只翻译 1 种蛋白质」（单顺反子）；而原核细菌能把同一流水线的 3–5 个酶基因串在<strong>同一条长 mRNA</strong> 上（各自带起始/终止密码子），开一次闸门就同步造齐全套酶，省时又节能。"},{"tag":"关键概念","title":"解释：异乳糖（Allolactose · 真正诱导物）","ans":"乳糖刚进细菌后，细胞内极微量背景表达的 β-半乳糖苷酶会把一部分乳糖重排成它的同分异构体——<strong>异乳糖（allolactose）</strong>。真正钻进 LacI 阻遏蛋白变构口袋把它拉下操纵区的正是异乳糖，而不是未经转化的乳糖本身。"},{"tag":"关键概念","title":"解释：脱辅基阻遏蛋白（Aporepressor）","ans":"词根 <code class=\"ic\">apo-</code> 表示「缺了搭档配件的空壳」。Trp 阻遏蛋白单独存在时形状不匹配 DNA，必须等色氨酸（辅阻遏物）扣进它的变构口袋，整块蛋白才会「咔嗒」变形成能紧紧咬住 Operator 的活化态。"},{"tag":"关键概念","title":"解释：CAP–cAMP 正调控复合物","ans":"<strong>cAMP</strong>（环磷酸腺苷）是细菌的「饥饿警报分子」：葡萄糖越少，ATP 被转化为 cAMP 越多；<strong>CAP</strong>（分解代谢物激活蛋白）只有绑上 cAMP 才能贴到 <code class=\"ic\">lac</code> 启动子上游，像强力磁铁一样把 RNA 聚合酶拉到启动子上全速起跑。"},{"tag":"生物核心术语","title":"解释术语：inducer (allolactose)（诱导物（异乳糖，结合并使 LacI 阻遏蛋白失活脱落））","ans":"<p style=\"margin:0\">在诱导型操纵子中，通过与活性阻遏蛋白结合改变其构象、使其从操纵区脱落从而开启转录的小分子。</p>"},{"tag":"生物核心术语","title":"解释术语：corepressor (tryptophan)（辅阻遏物（色氨酸，结合并激活 Trp 阻遏蛋白关闸））","ans":"<p style=\"margin:0\">在阻遏型操纵子中，与原本失活的阻遏蛋白结合使其活化并锁住操纵区的小分子。</p>"},{"tag":"生物核心术语","title":"解释术语：CAP (catabolite activator protein) / cAMP（分解代谢物激活蛋白 / 环磷酸腺苷（低糖升高））","ans":"<p style=\"margin:0\">葡萄糖缺乏时胞内 cAMP 升高，与 CAP 结合成复合物贴在启动子上游，大幅增强 RNA 聚合酶结合亲和力。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：结合操纵区并阻挡 RNA 聚合酶","ans":"<p style=\"margin:0 0 4px\"><strong>bind to the operator and block RNA polymerase</strong></p><p style=\"margin:0 0 2px\">In the absence of lactose, the active LacI repressor binds to the operator and blocks RNA polymerase from transcribing.</p><p style=\"margin:0;opacity:.8\">在无乳糖时，活性 LacI 阻遏蛋白结合在操纵区上，阻挡 RNA 聚合酶进行转录。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：充当诱导物使阻遏蛋白失活（异乳糖）","ans":"<p style=\"margin:0 0 4px\"><strong>act as an inducer that inactivates the repressor</strong></p><p style=\"margin:0 0 2px\">Allolactose acts as an inducer that binds and inactivates the lac repressor, lifting negative control.</p><p style=\"margin:0;opacity:.8\">异乳糖充当诱导物结合并使 lac 阻遏蛋白失活，从而解除负调控。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：充当辅阻遏物激活 trp 阻遏蛋白（色氨酸）","ans":"<p style=\"margin:0 0 4px\"><strong>act as a corepressor that activates the trp repressor</strong></p><p style=\"margin:0 0 2px\">Excess tryptophan acts as a corepressor that activates the trp repressor to bind the operator and shut off transcription.</p><p style=\"margin:0;opacity:.8\">过量色氨酸充当辅阻遏物激活 trp 阻遏蛋白，使其结合操纵区并关闭转录。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：葡萄糖缺乏时积累 cAMP","ans":"<p style=\"margin:0 0 4px\"><strong>accumulate cAMP when glucose is scarce</strong></p><p style=\"margin:0 0 2px\">When glucose is scarce, cells accumulate cAMP, which binds CAP and stimulates high-level transcription of the lac operon.</p><p style=\"margin:0;opacity:.8\">当葡萄糖缺乏时，细胞积累 cAMP，cAMP 结合 CAP 进而刺激 lac 操纵子高水平转录。</p>"},{"tag":"快问快答 1","title":"[Practice Paper Q37 原题] An E. coli strain has a <strong><code class=\"ic\">lacI⁻</code> mutation</strong> such that its lac repressor can no longer bind the operator. If this mutant is grown in a medium containing <strong>glucose</strong> but <strong>NO lactose</strong>, what will happen to <code class=\"ic\">lac</code> operon transcription?\nA. No transcription at all.\nB. Full, maximal transcription.\nC. <strong>Constitutive transcription at a LOW level (repressor cannot bind, but high glucose keeps cAMP low so CAP does not activate).</strong>\nD. Transcription of <code class=\"ic\">trp</code> genes stops.","ans":"<strong>选 C</strong>。经典双控考题：<code class=\"ic\">lacI⁻</code> 撤掉了负控刹车，但葡萄糖存在导致 cAMP 低、CAP–cAMP 未上场踩油门，因此仅维持持续低水平转录。"},{"tag":"快问快答 2","title":"In which combination of sugars does a <strong>wild-type</strong> E. coli transcribe the <code class=\"ic\">lac</code> operon at the <strong>highest rate</strong>?\nA. High glucose, no lactose\nB. High glucose, high lactose\nC. <strong>Low/no glucose, high lactose</strong>\nD. Low/no glucose, no lactose","ans":"<strong>选 C（无葡萄糖 + 有乳糖）</strong>。有乳糖解除 LacI 负阻遏，无葡萄糖拉高 cAMP 激活 CAP 正助推，双开实现全速转录。"},{"tag":"快问快答 3","title":"How do the roles of <strong>allolactose</strong> (<code class=\"ic\">lac</code> operon) and <strong>tryptophan</strong> (<code class=\"ic\">trp</code> operon) differ?\nA. Both activate their respective repressors.\nB. <strong>Allolactose is an inducer that INACTIVATES the lac repressor, whereas tryptophan is a corepressor that ACTIVATES the trp repressor.</strong>\nC. Both bind directly to RNA polymerase.\nD. Tryptophan binds the promoter, whereas allolactose binds the operator.","ans":"<strong>选 B</strong>。两者方向恰好相反：异乳糖把原本有活性的 LacI 变失活（开闸）；色氨酸把原本失活的 TrpR 变激活（关闸）。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"5.3",label:"§5.3 原核基因表达调控：lac 与 trp 操纵子机制",href:"courses/biol110/w5/5.3/index.html",courseRelHref:"w5/5.3/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -7377,7 +7551,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -7456,13 +7630,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -7675,12 +7881,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -7690,17 +7897,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -12223,25 +12436,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -12254,9 +12514,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

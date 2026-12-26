@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -5093,12 +5113,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -5188,7 +5210,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5631,10 +5653,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5662,6 +5727,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5794,6 +5873,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5903,7 +5985,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>放大倍数再高，分辨率不够也只是把模糊变大；细胞太大会活活「饿死」</h2>
       </div>
     </div>
-    <p class="on-p">打开细胞地图前，先搞清生物学家怎么「看见」细胞器。<strong>光学显微镜（light microscope）</strong>用可见光穿透样本，好处是能看<strong>活细胞</strong>，但受可见光波长限制，<strong>分辨率（resolution，区分两个相邻点的最小距离）</strong>极限约 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0.2</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">μ</span><span class="mord text"><span class="mord">m</span></span></span></span></span>，看不清大多数细胞器细节；盲目提高放大倍数（magnification）只会把糊掉的像拉大。想看清细胞器甚至大分子，必须上<strong>电子显微镜（electron microscope）</strong>——但样本需固定脱水，通常不能看活细胞。其中 <strong>TEM（透射电镜）</strong>穿透超薄切片看<strong>内部结构</strong>，<strong>SEM（扫描电镜）</strong>扫描镀金表面看<strong>三维表面形貌</strong>。若想把细胞器单独拆出来测功能，则用<strong>细胞分级离心（cell fractionation）</strong>：先低速把最重的细胞核沉下来，再逐级加速依次沉淀线粒体/叶绿体、膜碎片、最后超高速沉淀最小的核糖体。</p><p class="on-p">真核细胞（直径常为 10–100 µm）之所以能比原核细胞（1–5 µm）大出上千倍体积还不乱套，靠的是核心建筑哲学——<strong>区室化（compartmentalization）</strong>：内部生物膜把细胞切成一个个独立房间（organelles），让互不相容的化学反应同时开工（例如溶酶体内保持酸性 pH 消化废物，胞质保持中性安心合成蛋白），同时靠折叠内膜克服 <button type="button" class="gl-anchor" data-gl-key="b0-p1-sa_v" data-press aria-expanded="false"><span>表面积与体积比（SA/V Ratio）</span><i class="gl-plus" aria-hidden="true"></i></button> 瓶颈。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">打开细胞地图前，先搞清生物学家怎么「看见」细胞器。<strong>光学显微镜（light microscope）</strong>用可见光穿透样本，好处是能看<strong>活细胞</strong>，但受可见光波长限制，<strong>分辨率（resolution，区分两个相邻点的最小距离）</strong>极限约 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0.2</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">μ</span><span class="mord text"><span class="mord">m</span></span></span></span></span>，看不清大多数细胞器细节；<strong>放大倍数（magnification）</strong>是像与实物的长度比，盲目提高它只会把糊掉的像拉大。想看清细胞器甚至大分子，必须上<strong>电子显微镜（electron microscope）</strong>——但样本需固定脱水，通常不能看活细胞。其中 <strong>TEM（透射电镜）</strong>穿透超薄切片看<strong>内部结构</strong>，<strong>SEM（扫描电镜）</strong>扫描镀金表面看<strong>三维表面形貌</strong>。若想把细胞器单独拆出来测功能，则用<strong>细胞分级离心（cell fractionation）</strong>：先低速把最重的细胞核沉下来，再逐级加速依次沉淀线粒体/叶绿体、膜碎片、最后超高速沉淀最小的核糖体。</p></div><div class="on-para" data-on-para="1"><p class="on-p">真核细胞（直径常为 10–100 µm）之所以能比原核细胞（1–5 µm）大出上千倍体积还不乱套，靠的是核心建筑哲学——<strong>区室化（compartmentalization）</strong>：内部生物膜把细胞切成一个个独立房间（organelles），让互不相容的化学反应同时开工（例如溶酶体内保持酸性 pH 消化废物，胞质保持中性安心合成蛋白），同时靠折叠内膜克服 <button type="button" class="gl-anchor" data-gl-key="b0-p1-sa_v" data-press aria-expanded="false"><span>表面积与体积比（SA/V Ratio）</span><i class="gl-plus" aria-hidden="true"></i></button> 瓶颈。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-sa_v">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6134,7 +6216,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>同一套核糖体，为什么有的漂在胞质里、有的死贴在粗面内质网上？</h2>
       </div>
     </div>
-    <p class="on-p"><strong>细胞核（nucleus）</strong>藏着绝大部分基因，外包双层膜构成的<strong>核膜（nuclear envelope）</strong>（注意：每层膜本身都是磷脂双分子层，且外核膜直接与内质网膜相连！）。核膜上嵌着带<strong>核孔复合体（pore complex）</strong>的通道，严格把关 mRNA、核糖体亚基和蛋白质的进出；核膜内侧衬着蛋白网格<strong>核纤层（nuclear lamina）</strong>撑住核形。核内 DNA 与蛋白质缠成的松散复合物叫<strong>染色质（chromatin）</strong>，细胞准备分裂时才凝缩成条状<strong>染色体（chromosomes）</strong>。核内颜色最深的区域叫<strong>核仁（nucleolus）</strong>——它<strong>没有膜包裹</strong>，专门负责合成 <strong>rRNA</strong> 并组装核糖体大小亚基。</p><p class="on-p"><strong>核糖体（ribosome）</strong>由 rRNA 和蛋白质拼成，<strong>没有膜包被</strong>（所以原核真核都有！），是全细胞合成蛋白质的车间。请把 <button type="button" class="gl-anchor" data-gl-key="b2-p1-free_bound" data-press aria-expanded="false"><span>游离（Free）与附着（Bound）核糖体</span><i class="gl-plus" aria-hidden="true"></i></button> 的去向记牢——如果你看到考题问「胰腺细胞合成准备分泌到血液里的胰岛素，最先在哪个细胞器制造？」，答案必须是 <strong>bound ribosomes on the rough ER</strong>！</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p"><strong>细胞核（nucleus）</strong>藏着绝大部分基因，外包双层膜构成的<strong>核膜（nuclear envelope）</strong>（注意：每层膜本身都是磷脂双分子层，且外核膜直接与内质网膜相连！）。核膜上嵌着带<strong>核孔复合体（pore complex）</strong>的通道，严格把关 mRNA、核糖体亚基和蛋白质的进出；核膜内侧衬着蛋白网格<strong>核纤层（nuclear lamina）</strong>撑住核形。核内 DNA 与蛋白质缠成的松散复合物叫<strong>染色质（chromatin）</strong>，细胞准备分裂时才凝缩成条状<strong>染色体（chromosomes）</strong>。核内颜色最深的区域叫<strong>核仁（nucleolus）</strong>——它<strong>没有膜包裹</strong>，专门负责合成 <strong>rRNA</strong> 并组装核糖体大小亚基。</p></div><div class="on-para" data-on-para="1"><p class="on-p"><strong>核糖体（ribosome）</strong>由 rRNA 和蛋白质拼成，<strong>没有膜包被</strong>（所以原核真核都有！），是全细胞合成蛋白质的车间。请把 <button type="button" class="gl-anchor" data-gl-key="b2-p1-free_bound" data-press aria-expanded="false"><span>游离（Free）与附着（Bound）核糖体</span><i class="gl-plus" aria-hidden="true"></i></button> 的去向记牢——如果你看到考题问「胰腺细胞合成准备分泌到血液里的胰岛素，最先在哪个细胞器制造？」，答案必须是 <strong>bound ribosomes on the rough ER</strong>！</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b2-p1-free_bound">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6201,7 +6283,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>内膜系统怎么像无缝物流网一样，把刚织好的胰岛素安全送到细胞外？</h2>
       </div>
     </div>
-    <p class="on-p">真核细胞内部并不是几个互不来往的孤岛，<strong>内膜系统（Endomembrane System）</strong>的六大成员——核膜、内质网、高尔基体、溶酶体、液泡和质膜——本质上都由同源的磷脂双分子层搭成，彼此要么直接膜相连（如外核膜连着内质网），要么靠一个个像肥皂泡一样出芽、融合的<strong>膜囊泡（vesicles）</strong>频繁互换货物和膜材料。请一定注意谁<strong>不在</strong>这套物流网里：<strong>线粒体、叶绿体和过氧化物酶体都不属于内膜系统</strong>！</p><p class="on-p">现在我们跟着胰腺 β 细胞里一粒刚动工的<strong>胰岛素（insulin）</strong>走完出厂全程：因为它是要运出胞外的分泌蛋白，合成它的核糖体会停靠在<strong>粗面内质网（Rough ER）</strong>表面，一边合成肽链一边把它穿过膜孔送进内质网腔（ER lumen）。在腔内，新肽链迅速折叠并挂上短糖链标签变成<strong>糖蛋白（glycoprotein）</strong>；随后内质网膜向外鼓出一个小泡并掐断脱落，这就是装载货物的<strong>运输囊泡（transport vesicle）</strong>。粗面内质网同时也是全细胞的「膜工厂」，源源不断制造新磷脂和膜蛋白补充下游。</p><p class="on-p">运输囊泡沿着微管轨道来到<strong>高尔基体（Golgi apparatus）</strong>——这座由扁平膜囊（cisternae）叠成的城市分拣中心有明确的进出方向：<strong>顺面（cis face）</strong>面向内质网专门收货，囊泡直接融进膜里卸货；胰岛素一路穿过扁平囊时，上面的糖链被精准修剪、加工，并贴上写着最终地址的<strong>分选标签（sorting tag）</strong>；抵达面向质膜的<strong>反面（trans face）</strong>后，它被装进<strong>分泌囊泡（secretory vesicle）</strong>发车，最终移到细胞外缘与质膜融合，通过<strong>胞吐（exocytosis）</strong>把胰岛素精准投递进血液！</p><p class="on-p">同一套内膜体系里还有三位各有绝活的成员：<strong>光面内质网（Smooth ER）</strong>表面光秃秃没有核糖体，专职充当「油脂化工厂（合成磷脂与性激素等类固醇）、肝脏解毒室（给酒精和药物加羟基使其易溶于水排出）、以及肌肉细胞的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8873em;"></span><span class="mord"><span class="mord text"><span class="mord">Ca</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8873em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span><span class="mord mtight">+</span></span></span></span></span></span></span></span></span></span></span></span> 仓库」；<strong>溶酶体（lysosome，动物特色）</strong>由高尔基体装满酸性水解酶（pH ≈ 5）分选而出，既能融合食物泡执行吞噬消化（phagocytosis），又能通过<strong>自噬（autophagy）</strong>把衰老受损的线粒体拆成单体回收再利用；成熟植物细胞则靠占体积可达 90% 的<strong>中央液泡（central vacuole）</strong>储藏水和离子，靠膨压撑起挺拔的茎叶。带着这幅动态快递画面，再点击下面流程图逐站核对细节：</p>
+    <div class="on-para" data-on-para="0"><p class="on-p">真核细胞内部并不是几个互不来往的孤岛，<strong>内膜系统（Endomembrane System）</strong>的六大成员——核膜、内质网、高尔基体、溶酶体、液泡和质膜——本质上都由同源的磷脂双分子层搭成，彼此要么直接膜相连（如外核膜连着内质网），要么靠一个个像肥皂泡一样出芽、融合的<strong>膜囊泡（vesicles）</strong>频繁互换货物和膜材料。请一定注意谁<strong>不在</strong>这套物流网里：<strong>线粒体、叶绿体和过氧化物酶体都不属于内膜系统</strong>！</p></div><div class="on-para" data-on-para="1"><p class="on-p">现在我们跟着胰腺 β 细胞里一粒刚动工的<strong>胰岛素（insulin）</strong>走完出厂全程：因为它是要运出胞外的分泌蛋白，合成它的核糖体会停靠在<strong>粗面内质网（Rough ER）</strong>表面，一边合成肽链一边把它穿过膜孔送进内质网腔（ER lumen）。在腔内，新肽链迅速折叠并挂上短糖链标签变成<strong>糖蛋白（glycoprotein）</strong>；随后内质网膜向外鼓出一个小泡并掐断脱落，这就是装载货物的<strong>运输囊泡（transport vesicle）</strong>。粗面内质网同时也是全细胞的「膜工厂」，源源不断制造新磷脂和膜蛋白补充下游。</p></div><div class="on-para" data-on-para="2"><p class="on-p">运输囊泡沿着微管轨道来到<strong>高尔基体（Golgi apparatus）</strong>——这座由扁平膜囊（cisternae）叠成的城市分拣中心有明确的进出方向：<strong>顺面（cis face）</strong>面向内质网专门收货，囊泡直接融进膜里卸货；胰岛素一路穿过扁平囊时，上面的糖链被精准修剪、加工，并贴上写着最终地址的<strong>分选标签（sorting tag）</strong>；抵达面向质膜的<strong>反面（trans face）</strong>后，它被装进<strong>分泌囊泡（secretory vesicle）</strong>发车，最终移到细胞外缘与质膜融合，通过<strong>胞吐（exocytosis）</strong>把胰岛素精准投递进血液！</p></div><div class="on-para" data-on-para="3"><p class="on-p">同一套内膜体系里还有三位各有绝活的成员：<strong>光面内质网（Smooth ER）</strong>表面光秃秃没有核糖体，专职充当「油脂化工厂（合成磷脂与性激素等类固醇）、肝脏解毒室（给酒精和药物加羟基使其易溶于水排出）、以及肌肉细胞的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8873em;"></span><span class="mord"><span class="mord text"><span class="mord">Ca</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8873em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span><span class="mord mtight">+</span></span></span></span></span></span></span></span></span></span></span></span> 仓库」；<strong>溶酶体（lysosome，动物特色）</strong>由高尔基体装满酸性水解酶（pH ≈ 5）分选而出，既能融合食物泡执行吞噬消化（phagocytosis），又能通过<strong>自噬（autophagy）</strong>把衰老受损的线粒体拆成单体回收再利用；成熟植物细胞则靠占体积可达 90% 的<strong>中央液泡（central vacuole）</strong>储藏水和离子，靠<strong>膨压（turgor pressure）</strong>撑起挺拔的茎叶。带着这幅动态快递画面，再点击下面流程图逐站核对细节：</p></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6360,7 +6442,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>线粒体和叶绿体为什么既像细胞器、又像被收编的古老细菌？</h2>
       </div>
     </div>
-    <p class="on-p">细胞的动力站——<strong>线粒体（mitochondrion，几乎所有真核细胞都有，连植物也有！）</strong>和<strong>叶绿体（chloroplast，植物和藻类特有）</strong>——在结构上格格不入，因为它们源自十多亿年前的一场演化大合并：<strong>内共生学说（Endosymbiont Theory）</strong>。早期祖先真核细胞吞入了一个能用氧气产能的原核细菌却没消化掉，双方互利共生，它演化成线粒体；随后其中一支又吞入一个会光合作用的蓝细菌，演化成叶绿体。</p><p class="on-p">请把 <button type="button" class="gl-anchor" data-gl-key="b5-p1-endo_ev" data-press aria-expanded="false"><span>内共生证据四件套</span><i class="gl-plus" aria-hidden="true"></i></button> 倒背如流。具体结构上，线粒体内膜向内深深折叠成<strong>嵴（cristae）</strong>，极大扩张了容纳呼吸链和 ATP 合酶的表面积，内部空间叫<strong>基质（matrix）</strong>；叶绿体内部则堆叠着含叶绿素的膜盘<strong>类囊体（thylakoids，叠成基粒 granum）</strong>，周围液体叫<strong>基质（stroma）</strong>。另有一个极易和溶酶体混淆的单层膜细胞器叫<strong>过氧化物酶体（peroxisome）</strong>：它不属于内膜系统，靠氧化酶把脂肪酸拆短或帮肝脏解毒酒精，副产有毒的过氧化氢（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>），随后立即用过氧化氢酶（catalase）将其分解成水和氧气。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">细胞的动力站——<strong>线粒体（mitochondrion，几乎所有真核细胞都有，连植物也有！）</strong>和<strong>叶绿体（chloroplast，植物和藻类特有）</strong>——在结构上格格不入，因为它们源自十多亿年前的一场演化大合并：<strong>内共生学说（Endosymbiont Theory）</strong>。早期祖先真核细胞吞入了一个能用氧气产能的原核细菌却没消化掉，双方互利共生，这个<strong>内共生体（endosymbiont）</strong>逐渐演化成线粒体；随后其中一支又吞入一个会光合作用的蓝细菌，演化成叶绿体。</p></div><div class="on-para" data-on-para="1"><p class="on-p">请把 <button type="button" class="gl-anchor" data-gl-key="b5-p1-endo_ev" data-press aria-expanded="false"><span>内共生证据四件套</span><i class="gl-plus" aria-hidden="true"></i></button> 倒背如流。具体结构上，线粒体内膜向内深深折叠成<strong>嵴（cristae）</strong>，极大扩张了容纳呼吸链和 ATP 合酶的表面积，内膜围成的空间叫<strong>线粒体基质（mitochondrial matrix）</strong>；叶绿体内部则堆叠着含叶绿素的膜盘<strong>类囊体（thylakoids，叠成基粒 granum）</strong>，周围液体叫<strong>叶绿体基质（stroma）</strong>。另有一个极易和溶酶体混淆的单层膜细胞器叫<strong>过氧化物酶体（peroxisome）</strong>：它不属于内膜系统，靠氧化酶把脂肪酸拆短或帮肝脏解毒酒精，副产有毒的过氧化氢（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>），随后立即用过氧化氢酶（catalase）将其分解成水和氧气。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b5-p1-endo_ev">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6439,7 +6521,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>别把细胞想象成软塌塌的水球：里面架着三种骨架，外面有四种连接方式</h2>
       </div>
     </div>
-    <p class="on-p">如果真核细胞只靠薄薄一层磷脂膜包着一兜水，一碰就会散架，囊泡也没法定向找到高尔基体。撑起细胞立体结构并驱动一切内部搬运的，是纵横交错的<strong>细胞骨架（cytoskeleton）</strong>，按粗细和分工分为三大家族：<strong>微管（microtubules，25 nm 最粗空心管）</strong>由微管蛋白（tubulin）搭成，既是抗压支柱和囊泡运输的高速公路（马达蛋白 kinesin/dynein 踩着它一步步搬运囊泡），也是细胞分裂时拉开染色体的纺锤丝，更是纤毛和鞭毛的 <strong>9+2 弯曲核心</strong>（外围 9 组双联体 + 中央 2 条单管，靠 <strong>dynein</strong> 耗 ATP 迈步产生鞭打摆动）。</p><p class="on-p"><strong>微丝（microfilaments，7 nm 最细双股螺旋）</strong>由肌动蛋白（actin）拧成，专精「主动拉扯与变形」：它们贴在质膜内侧织成皮层网、撑起小肠吸收营养的微绒毛，并与马达蛋白 <strong>myosin（肌球蛋白）</strong>联手完成肌肉收缩、变形虫伪足爬行以及植物细胞的胞质环流。而介于两者之间的<strong>中间丝（intermediate filaments，8–12 nm）</strong>由角蛋白（keratin）等纤维蛋白像拧钢缆一样编成，它<strong>最持久稳定且不走马达蛋白</strong>，专门承受机械撕扯，并像吊索一样把细胞核等重要细胞器牢牢锚定在原位。</p><p class="on-p">在多细胞生物体内，细胞还必须跟邻居配合。植物细胞自带由纤维素织成的坚硬<strong>细胞壁</strong>，相邻细胞靠穿透细胞壁的<strong>胞间连丝（plasmodesmata）</strong>直接连通胞质、互通水和信号小分子；动物细胞没有细胞壁，却靠分泌胶原蛋白和蛋白聚糖织出<strong>细胞外基质（ECM）</strong>，并用跨膜蛋白<strong>整合素（integrin）</strong>把外部基质和内部细胞骨架连成一体。相邻动物上皮细胞之间则配齐了三种功能截然不同的接头：<strong>紧密连接（tight junction）</strong>像防水密封胶防止液体从细胞缝里漏走；<strong>桥粒（desmosome）</strong>像铆钉连着角蛋白中间丝防止心肌和皮肤被撕裂；<strong>间隙连接（gap junction）</strong>则像动物版的胞间连丝，打通亲水小孔供离子与信号小分子瞬时交流。先看下面这张双语结构图把形状印进脑海，再用汇总表考前速查：</p>
+    <div class="on-para" data-on-para="0"><p class="on-p">如果真核细胞只靠薄薄一层磷脂膜包着一兜水，一碰就会散架，囊泡也没法定向找到高尔基体。撑起细胞立体结构并驱动一切内部搬运的，是纵横交错的<strong>细胞骨架（cytoskeleton）</strong>，按粗细和分工分为三大家族：<strong>微管（microtubules，25 nm 最粗空心管）</strong>由微管蛋白（tubulin）搭成，既是抗压支柱和囊泡运输的高速公路（驱动蛋白 kinesin 和动力蛋白 dynein 沿微管搬运囊泡），也是细胞分裂时拉开染色体的纺锤丝，更是纤毛和鞭毛的 <strong>9+2 弯曲核心</strong>（外围 9 组双联体 + 中央 2 条单管，靠 <strong>dynein</strong> 耗 ATP 迈步产生鞭打摆动）。纤毛根部的<strong>基体（basal body）</strong>则由九组三联微管组成，负责锚定纤毛。</p></div><div class="on-para" data-on-para="1"><p class="on-p"><strong>微丝（microfilaments，7 nm 最细双股螺旋）</strong>由肌动蛋白（actin）拧成，专精「主动拉扯与变形」：它们贴在质膜内侧织成皮层网、撑起小肠吸收营养的微绒毛，并与马达蛋白 <strong>myosin（肌球蛋白）</strong>联手完成肌肉收缩、变形虫伪足爬行以及植物细胞的胞质环流。而介于两者之间的<strong>中间丝（intermediate filaments，8–12 nm）</strong>由角蛋白（keratin）等纤维蛋白像拧钢缆一样编成，它<strong>最持久稳定且不走马达蛋白</strong>，专门承受机械撕扯，并像吊索一样把细胞核等重要细胞器牢牢锚定在原位。</p></div><div class="on-para" data-on-para="2"><p class="on-p">在多细胞生物体内，细胞还必须跟邻居配合。植物细胞自带由纤维素织成的坚硬<strong>细胞壁</strong>，相邻细胞靠穿透细胞壁的<strong>胞间连丝（plasmodesmata）</strong>直接连通胞质、互通水和信号小分子；动物细胞没有细胞壁，却靠分泌胶原蛋白和蛋白聚糖织出<strong>细胞外基质（ECM）</strong>，并用跨膜蛋白<strong>整合素（integrin）</strong>把外部基质和内部细胞骨架连成一体。相邻动物上皮细胞之间则配齐了三种功能截然不同的接头：<strong>紧密连接（tight junction）</strong>像防水密封胶防止液体从细胞缝里漏走；<strong>桥粒（desmosome）</strong>像铆钉连着角蛋白中间丝防止心肌和皮肤被撕裂；<strong>间隙连接（gap junction）</strong>则像动物版的胞间连丝，打通亲水小孔供离子与信号小分子瞬时交流。先看下面这张双语结构图把形状印进脑海，再用汇总表考前速查：</p></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6758,18 +6840,22 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Ch07 细胞结构核心术语精讲、高频词块与 6 句考场 SAQ 造句</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (25)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (10)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (57)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (12)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (6)</button>
+        </div>
       </div>
     </div>
 
     <div class="bo-pane is-on" data-bo-pane="vocab">
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
-          <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (25)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (16)</button>
+          <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (57)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (19)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (38)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -6778,188 +6864,476 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">magnification / resolution</span></span>
-        <span class="bo-vdetail-zh">放大倍数 / 分辨率</span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">resolution</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+
+          <button type="button" class="bo-speak-btn" data-bo-speak="resolution" aria-label="朗读 resolution"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-0~p-0" data-bo-jump="#card-0~p-0" data-press>↑ 正文：01 显微镜工具、区室化与细胞尺寸极…</a>
+        </span>
+        <span class="bo-vdetail-zh">分辨率</span>
       </div>
-      <p class="bo-vdetail-def">Magnification 是成像放大倍数；Resolution 是区分两个相邻点的最小距离，真正决定显微镜清晰度上限。</p>
+
+      <p class="bo-vdetail-def">显微镜分辨相邻两个点的能力，常用恰好能分辨的最小距离表示。这个距离越小，能看清的细节越多。</p>
       </div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-core="1">
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
-          <span class="bo-ven">magnification / resolution</span>
+          <span class="bo-ven">resolution</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">放大倍数 / 分辨率</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">TEM / SEM</span>
-          
-        </span>
-        
-        <span class="bo-vzh">透射电镜（内部）/ 扫描电镜（3D 表面）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">cell fractionation</span>
-          
-        </span>
-        
-        <span class="bo-vzh">细胞分级离心</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-core="1">
+
+
+        <span class="bo-vzh">分辨率</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">compartmentalization</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">区室化（内膜分隔互不相容反应）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
-          <span class="bo-ven">surface-area-to-volume ratio</span>
-          
-        </span>
-        
-        <span class="bo-vzh">表面积与体积比（限制细胞尺寸）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="0">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">nuclear envelope / pore complex</span>
-          
-        </span>
-        
-        <span class="bo-vzh">双层核膜 / 核孔复合体</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="1">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">chromatin / nucleolus</span>
+          <span class="bo-ven">nucleus</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">染色质 / 核仁（无膜，产 rRNA）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="0">
+
+        <span class="bo-vph">[ˈnjuːkliəs]</span>
+        <span class="bo-vzh">细胞核</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
-          <span class="bo-ven">free vs bound ribosomes</span>
-          
+          <span class="bo-ven">nuclear envelope</span>
+          <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">游离核糖体 vs 附着核糖体</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-core="0">
+        <span class="bo-vaka">= nuclear membrane</span>
+
+        <span class="bo-vzh">核膜</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-tier="core" data-bo-core="1">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">nucleolus</span>
+          <span class="bo-vcore">精讲</span>
+        </span>
+
+        <span class="bo-vph">[njuːˈkliːələs]</span>
+        <span class="bo-vzh">核仁（无膜，合成 rRNA 与装核糖体）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="core" data-bo-core="1">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">ribosome</span>
+          <span class="bo-vcore">精讲</span>
+        </span>
+
+        <span class="bo-vph">[ˈraɪbəsəʊm]</span>
+        <span class="bo-vzh">核糖体（游离 vs 附着分工）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">endomembrane system</span>
-          
-        </span>
-        
-        <span class="bo-vzh">内膜系统（核膜/ER/高尔基/溶酶体/液泡/质膜）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="1">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">rough ER / smooth ER</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">粗面内质网 / 光面内质网</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-core="1">
+
+
+        <span class="bo-vzh">内膜系统（细胞物流网）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
-          <span class="bo-ven">Golgi apparatus / cisternae</span>
+          <span class="bo-ven">rough ER</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">高尔基体 / 扁平膜囊（cis 进 trans 出）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-core="1">
+        <span class="bo-vaka">= rough endoplasmic reticulum</span>
+
+        <span class="bo-vzh">粗面内质网（分泌蛋白与膜工厂）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
-          <span class="bo-ven">lysosome / autophagy</span>
+          <span class="bo-ven">smooth ER</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">溶酶体（酸性水解）/ 自噬回收</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-core="0">
+        <span class="bo-vaka">= smooth endoplasmic reticulum</span>
+
+        <span class="bo-vzh">光面内质网（脂质、解毒、储钙）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
-          <span class="bo-ven">central vacuole</span>
-          
+          <span class="bo-ven">Golgi apparatus</span>
+          <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">植物中央液泡（储离子、撑膨压）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-core="1">
+        <span class="bo-vaka">= Golgi complex</span>
+        <span class="bo-vph">[ˈɡɒldʒi]</span>
+        <span class="bo-vzh">高尔基体（cis 进 → 修饰分选 → trans 出）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-tier="core" data-bo-core="1">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">lysosome</span>
+          <span class="bo-vcore">精讲</span>
+        </span>
+
+        <span class="bo-vph">[ˈlaɪsəsəʊm]</span>
+        <span class="bo-vzh">溶酶体</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">endosymbiont theory</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">内共生学说</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
-          <span class="bo-ven">mitochondrion / cristae / matrix</span>
+          <span class="bo-ven">mitochondrion</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">线粒体 / 内膜嵴 / 基质</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-core="1">
+
+        <span class="bo-vph">[ˌmaɪtəˈkɒndriən]</span>
+        <span class="bo-vzh">线粒体</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
-          <span class="bo-ven">chloroplast / thylakoid / stroma</span>
+          <span class="bo-ven">chloroplast</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
-        <span class="bo-vzh">叶绿体 / 类囊体 / 基质</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-core="1">
+
+        <span class="bo-vph">[ˈklɔːrəplɑːst]</span>
+        <span class="bo-vzh">叶绿体</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">peroxisome</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+        <span class="bo-vph">[pəˈrɒksɪsəʊm]</span>
         <span class="bo-vzh">过氧化物酶体（单层膜，产并解 H2O2）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-tier="core" data-bo-core="1">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">tight junction</span>
+          <span class="bo-vcore">精讲</span>
+        </span>
+
+
+        <span class="bo-vzh">紧密连接</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">TEM</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= transmission electron microscope</span>
+
+        <span class="bo-vzh">透射电子显微镜</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="17" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">cell fractionation</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">细胞分级离心</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">surface-area-to-volume ratio</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= SA/V ratio</span>
+
+        <span class="bo-vzh">表面积与体积比（限制细胞尺寸）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">vesicle</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˈvesɪkl]</span>
+        <span class="bo-vzh">囊泡</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="20" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">exocytosis</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+        <span class="bo-vph">[ˌeksəʊsaɪˈtəʊsɪs]</span>
+        <span class="bo-vzh">胞吐（分泌囊泡与质膜融合释出）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="21" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">central vacuole</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">中央液泡</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="22" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">cytoskeleton</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
-        <span class="bo-vzh">细胞骨架</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="18" data-bo-core="1">
+
+        <span class="bo-vph">[ˌsaɪtəʊˈskelɪtn]</span>
+        <span class="bo-vzh">细胞骨架（微管 / 微丝 / 中间丝）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="23" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
-          <span class="bo-ven">microtubule / tubulin</span>
-          <span class="bo-vcore">精讲</span>
+          <span class="bo-ven">microtubule</span>
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
-        <span class="bo-vzh">微管（25 nm，微管蛋白，9+2 纤毛）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="19" data-bo-core="1">
+
+        <span class="bo-vph">[ˌmaɪkrəʊˈtjuːbjuːl]</span>
+        <span class="bo-vzh">微管（25 nm 空心管，9+2 纤毛核心）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="24" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
-          <span class="bo-ven">microfilament / actin / myosin</span>
-          <span class="bo-vcore">精讲</span>
+          <span class="bo-ven">microfilament</span>
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
-        <span class="bo-vzh">微丝（7 nm，肌动蛋白）/ 肌球蛋白</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="20" data-bo-core="1">
+
+
+        <span class="bo-vzh">微丝（7 nm 肌动蛋白双股螺旋）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="25" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">intermediate filament</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">中间丝（8–12 nm，永久锚定）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="21" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="26" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
-          <span class="bo-ven">dynein / basal body</span>
-          
+          <span class="bo-ven">dynein</span>
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
-        <span class="bo-vzh">动力蛋白（走微管）/ 基体（9 三联体）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="22" data-bo-core="1">
+
+        <span class="bo-vph">[ˈdaɪniːn]</span>
+        <span class="bo-vzh">动力蛋白（走微管的马达蛋白）</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="27" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
-          <span class="bo-ven">extracellular matrix (ECM) / integrin</span>
-          <span class="bo-vcore">精讲</span>
+          <span class="bo-ven">extracellular matrix</span>
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
-        <span class="bo-vzh">细胞外基质 / 跨膜整合素</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="23" data-bo-core="1">
-        <span class="bo-vcard-top">
-          <span class="bo-ven">tight junction / desmosome / gap junction</span>
-          <span class="bo-vcore">精讲</span>
-        </span>
-        
-        <span class="bo-vzh">紧密连接（防漏）/ 桥粒（抗拉）/ 间隙连接（通讯）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="24" data-bo-core="1">
+        <span class="bo-vaka">= ECM</span>
+
+        <span class="bo-vzh">细胞外基质</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="28" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">plasmodesmata</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+        <span class="bo-vph">[ˌplæzmədezˈmɑːtə]</span>
         <span class="bo-vzh">植物胞间连丝</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="29" data-bo-tier="core" data-bo-core="1">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">magnification</span>
+          <span class="bo-vcore">精讲</span>
+        </span>
+
+
+        <span class="bo-vzh">放大倍数</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="30" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">SEM</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= scanning electron microscope</span>
+
+        <span class="bo-vzh">扫描电子显微镜</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="31" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">electron microscope</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">电子显微镜</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="32" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">chromatin</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">染色质</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="33" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">pore complex</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+        <span class="bo-vaka">= nuclear pore complex</span>
+
+        <span class="bo-vzh">核孔复合体</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="34" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">nuclear lamina</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">核纤层</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="35" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">free ribosome</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">游离核糖体</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="36" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">bound ribosome</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">附着核糖体</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="37" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">cisternae</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">扁平膜囊</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="38" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">autophagy</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">自噬</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="39" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">hydrolytic enzyme</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">水解酶</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="40" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">cristae</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">线粒体嵴</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="41" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">mitochondrial matrix</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">线粒体基质</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="42" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">thylakoid</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">类囊体</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="43" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">stroma</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">叶绿体基质</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="44" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">desmosome</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">桥粒</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="45" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">gap junction</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">间隙连接</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="46" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">transport vesicle</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">运输囊泡</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="47" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">secretory vesicle</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">分泌囊泡</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="48" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">turgor pressure</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">膨压</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="49" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">tubulin</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">微管蛋白</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="50" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">actin</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">肌动蛋白</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="51" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">myosin</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">肌球蛋白</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="52" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">keratin</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">角蛋白</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="53" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">basal body</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">基体</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="54" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">kinesin</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">驱动蛋白</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="55" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">integrin</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">整合素</span>
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="56" data-bo-tier="bridge" data-bo-core="0">
+        <span class="bo-vcard-top">
+          <span class="bo-ven">endosymbiont</span>
+          <span class="bo-vbridge">衔接</span>
+        </span>
+
+
+        <span class="bo-vzh">内共生体</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"magnification / resolution","ph":"","zh":"放大倍数 / 分辨率","def":"Magnification 是成像放大倍数；Resolution 是区分两个相邻点的最小距离，真正决定显微镜清晰度上限。","warn":"","core":true},{"en":"TEM / SEM","ph":"","zh":"透射电镜（内部）/ 扫描电镜（3D 表面）","def":"","warn":"","core":false},{"en":"cell fractionation","ph":"","zh":"细胞分级离心","def":"","warn":"","core":false},{"en":"compartmentalization","ph":"","zh":"区室化（内膜分隔互不相容反应）","def":"真核细胞利用内膜将内部划分为不同微环境细胞器，使互不相容的代谢反应得以同时高效进行。","warn":"","core":true},{"en":"surface-area-to-volume ratio","ph":"","zh":"表面积与体积比（限制细胞尺寸）","def":"","warn":"","core":false},{"en":"nuclear envelope / pore complex","ph":"","zh":"双层核膜 / 核孔复合体","def":"","warn":"","core":false},{"en":"chromatin / nucleolus","ph":"","zh":"染色质 / 核仁（无膜，产 rRNA）","def":"Nucleolus 是细胞核内无膜包被的区域，负责合成 rRNA 并组装核糖体亚基。","warn":"","core":true},{"en":"free vs bound ribosomes","ph":"","zh":"游离核糖体 vs 附着核糖体","def":"","warn":"","core":false},{"en":"endomembrane system","ph":"","zh":"内膜系统（核膜/ER/高尔基/溶酶体/液泡/质膜）","def":"","warn":"","core":false},{"en":"rough ER / smooth ER","ph":"","zh":"粗面内质网 / 光面内质网","def":"Rough ER 附着核糖体，负责合成修饰分泌/膜蛋白并产新膜；Smooth ER 无核糖体，负责合成脂质、解毒和储存 Ca2+。","warn":"","core":true},{"en":"Golgi apparatus / cisternae","ph":"","zh":"高尔基体 / 扁平膜囊（cis 进 trans 出）","def":"由扁平囊 cisternae 组成，顺面（cis）接收来自 ER 的运输囊泡，经修饰并打分选标签后从反面（trans）装车发出。","warn":"","core":true},{"en":"lysosome / autophagy","ph":"","zh":"溶酶体（酸性水解）/ 自噬回收","def":"含酸性水解酶的单层膜囊泡，执行胞内消化（phagocytosis）与衰老受损细胞器回收（autophagy）。","warn":"","core":true},{"en":"central vacuole","ph":"","zh":"植物中央液泡（储离子、撑膨压）","def":"","warn":"","core":false},{"en":"endosymbiont theory","ph":"","zh":"内共生学说","def":"解释线粒体与叶绿体起源于被祖先真核细胞吞入的原核细菌。","warn":"四大铁证：双层膜、环状 DNA、自带核糖体、一定程度自主分裂。","core":true},{"en":"mitochondrion / cristae / matrix","ph":"","zh":"线粒体 / 内膜嵴 / 基质","def":"几乎所有真核细胞（包括植物）都有的动力站；内膜折叠成嵴（cristae）大幅扩大 ATP 合成表面积。","warn":"","core":true},{"en":"chloroplast / thylakoid / stroma","ph":"","zh":"叶绿体 / 类囊体 / 基质","def":"植物与藻类光合作用场所；内部堆叠含叶绿素的膜盘类囊体（thylakoids，叠成基粒 granum），外围液体为基质（stroma）。","warn":"","core":true},{"en":"peroxisome","ph":"","zh":"过氧化物酶体（单层膜，产并解 H2O2）","def":"不属于内膜系统的单层膜氧化细胞器，负责拆短脂肪酸与解毒酒精，副产 H2O2 后随即用 catalase 分解为水和氧气。","warn":"","core":true},{"en":"cytoskeleton","ph":"","zh":"细胞骨架","def":"","warn":"","core":false},{"en":"microtubule / tubulin","ph":"","zh":"微管（25 nm，微管蛋白，9+2 纤毛）","def":"最粗的 25 nm 空心管（由 tubulin 组成），承担囊泡轨道运输、有丝分裂拉染色体及纤毛/鞭毛 9+2 弯曲结构。","warn":"","core":true},{"en":"microfilament / actin / myosin","ph":"","zh":"微丝（7 nm，肌动蛋白）/ 肌球蛋白","def":"最细的 7 nm 双股螺旋（actin 亚基），与马达蛋白 myosin 协同驱动肌肉收缩、变形虫伪足爬行及植物胞质环流。","warn":"","core":true},{"en":"intermediate filament","ph":"","zh":"中间丝（8–12 nm，永久锚定）","def":"最持久稳定的 8–12 nm 纤维钢缆（如角蛋白 keratin），承受机械拉力并将细胞核等细胞器固定在原位。","warn":"","core":true},{"en":"dynein / basal body","ph":"","zh":"动力蛋白（走微管）/ 基体（9 三联体）","def":"","warn":"","core":false},{"en":"extracellular matrix (ECM) / integrin","ph":"","zh":"细胞外基质 / 跨膜整合素","def":"Integrin 是贯穿动物细胞质膜的跨膜受体蛋白，外连胞外基质（ECM 纤连蛋白/胶原），内连细胞骨架，双向传递机械与化学信号。","warn":"","core":true},{"en":"tight junction / desmosome / gap junction","ph":"","zh":"紧密连接（防漏）/ 桥粒（抗拉）/ 间隙连接（通讯）","def":"动物上皮细胞三大连接：紧密连接密封防胞外液渗漏，桥粒铆接抗机械撕扯，间隙连接打通离子与小分子通讯孔道。","warn":"","core":true},{"en":"plasmodesmata","ph":"","zh":"植物胞间连丝","def":"穿透植物细胞壁、直接连通相邻植物细胞胞质的通讯孔道，功能类比动物细胞的间隙连接。","warn":"","core":true}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"resolution","enRaw":"resolution","aka":[],"ph":"","zh":"分辨率","def":"显微镜分辨相邻两个点的能力，常用恰好能分辨的最小距离表示。这个距离越小，能看清的细节越多。","warn":"","tier":"core","core":true,"slug":"resolution","anchorHash":"#card-0~p-0","anchorLabel":"01 显微镜工具、区室化与细胞尺寸极…"},{"en":"compartmentalization","enRaw":"compartmentalization","aka":[],"ph":"","zh":"区室化（内膜分隔互不相容反应）","def":"真核细胞利用内部生物膜划分为不同微环境细胞器，使互不相容的代谢反应（如酸性溶酶体消化与中性胞质合成）得以同时高效进行。","warn":"","tier":"core","core":true,"slug":"compartmentalization","anchorHash":"#card-0~p-1","anchorLabel":"01 显微镜工具、区室化与细胞尺寸极…"},{"en":"nucleus","enRaw":"nucleus","aka":[],"ph":"[ˈnjuːkliəs]","zh":"细胞核","def":"真核细胞存放绝大多数基因的双层膜指挥中心；核内 DNA 与蛋白质缠成的松散复合物叫染色质（chromatin），分裂时凝缩为染色体。","warn":"","tier":"core","core":true,"slug":"nucleus","anchorHash":"#card-2~p-0","anchorLabel":"02 指挥部与制造厂"},{"en":"nuclear envelope","enRaw":"nuclear envelope","aka":["nuclear membrane"],"ph":"","zh":"核膜","def":"包裹细胞核的双层磷脂双分子层膜（外核膜与 ER 相连），嵌有把关物质进出的核孔复合体（pore complex），内侧由核纤层（nuclear lamina）支撑。","warn":"","tier":"core","core":true,"slug":"nuclear-envelope","anchorHash":"#card-2~p-0","anchorLabel":"02 指挥部与制造厂"},{"en":"nucleolus","enRaw":"nucleolus","aka":[],"ph":"[njuːˈkliːələs]","zh":"核仁（无膜，合成 rRNA 与装核糖体）","def":"细胞核内染色最深且\u003cstrong>无膜包被\u003c/strong>的区域，专门合成 rRNA 并将其与蛋白组装为核糖体大小亚基。","warn":"","tier":"core","core":true,"slug":"nucleolus","anchorHash":"#card-2~p-0","anchorLabel":"02 指挥部与制造厂"},{"en":"ribosome","enRaw":"ribosome","aka":[],"ph":"[ˈraɪbəsəʊm]","zh":"核糖体（游离 vs 附着分工）","def":"无膜蛋白合成车间：结构完全相同的两类核糖体随时可互换——游离核糖体造胞质/核/线粒体蛋白，附着在粗面 ER 上的核糖体造分泌蛋白、膜蛋白与溶酶体酶。","warn":"","tier":"core","core":true,"slug":"ribosome","anchorHash":"#card-2~gl-b2-p1-free_bound","anchorLabel":"02 指挥部与制造厂"},{"en":"endomembrane system","enRaw":"endomembrane system","aka":[],"ph":"","zh":"内膜系统（细胞物流网）","def":"由核膜、内质网、高尔基体、溶酶体、液泡和质膜组成的同源膜网络，靠直接相连或囊泡出芽融合传递膜与货物。","warn":"线粒体、叶绿体与过氧化物酶体均\u003cstrong>不属于\u003c/strong>内膜系统！","tier":"core","core":true,"slug":"endomembrane-system","anchorHash":"#card-3~p-0","anchorLabel":"02B 追踪一粒分泌蛋白的「出厂快递…"},{"en":"rough ER","enRaw":"rough ER","aka":["rough endoplasmic reticulum"],"ph":"","zh":"粗面内质网（分泌蛋白与膜工厂）","def":"表面附着核糖体，负责合成、折叠与糖基化分泌蛋白和膜蛋白，同时源源不断制造新磷脂与膜蛋白补充下游膜系统。","warn":"","tier":"core","core":true,"slug":"rough-er","anchorHash":"#card-4~node-rer","anchorLabel":"03 内膜系统分泌蛋白快递线"},{"en":"smooth ER","enRaw":"smooth ER","aka":["smooth endoplasmic reticulum"],"ph":"","zh":"光面内质网（脂质、解毒、储钙）","def":"表面没有附着核糖体的内质网。不同细胞中的光面内质网承担脂质（lipids）合成、药物解毒（detoxify）或钙离子储存等功能。","warn":"","tier":"core","core":true,"slug":"smooth-er","anchorHash":"#card-3~p-3","anchorLabel":"02B 追踪一粒分泌蛋白的「出厂快递…"},{"en":"Golgi apparatus","enRaw":"Golgi apparatus","aka":["Golgi complex"],"ph":"[ˈɡɒldʒi]","zh":"高尔基体（cis 进 → 修饰分选 → trans 出）","def":"由扁平膜囊（cisternae）堆叠而成的分拣中心：顺面（cis）接收来自 ER 的运输囊泡，修饰糖链并贴分选标签后从反面（trans）打包发出。","warn":"","tier":"core","core":true,"slug":"golgi-apparatus","anchorHash":"#card-4~node-golgi","anchorLabel":"03 内膜系统分泌蛋白快递线"},{"en":"lysosome","enRaw":"lysosome","aka":[],"ph":"[ˈlaɪsəsəʊm]","zh":"溶酶体","def":"含有多种酸性水解酶的单层膜细胞器。溶酶体（lysosomes）在酸性腔内分解细胞摄入的物质，也能参与自噬，回收受损细胞器的成分。","warn":"","tier":"core","core":true,"slug":"lysosome","anchorHash":"#card-4~node-lyso","anchorLabel":"03 内膜系统分泌蛋白快递线"},{"en":"endosymbiont theory","enRaw":"endosymbiont theory","aka":[],"ph":"","zh":"内共生学说","def":"解释线粒体与叶绿体起源于被祖先真核细胞吞入却未消化的好氧细菌和蓝细菌。","warn":"四大铁证：双层膜（double membrane）、环状 DNA（circular DNA）、自主核糖体、一定程度自主生长分裂。","tier":"core","core":true,"slug":"endosymbiont-theory","anchorHash":"#card-5~gl-b5-p1-endo_ev","anchorLabel":"04 能量转换车间与内共生学说"},{"en":"mitochondrion","enRaw":"mitochondrion","aka":[],"ph":"[ˌmaɪtəˈkɒndriən]","zh":"线粒体","def":"真核细胞中进行有氧呼吸、合成 ATP 的双层膜细胞器。内膜向内折叠成嵴，包围线粒体基质。英文复数为 mitochondria。","warn":"","tier":"core","core":true,"slug":"mitochondrion","anchorHash":"#card-5~p-0","anchorLabel":"04 能量转换车间与内共生学说"},{"en":"chloroplast","enRaw":"chloroplast","aka":[],"ph":"[ˈklɔːrəplɑːst]","zh":"叶绿体","def":"植物与藻类光合作用场所；内部堆叠含叶绿素的膜盘类囊体（thylakoids，叠成基粒 granum），外围液体为基质（stroma）。","warn":"","tier":"core","core":true,"slug":"chloroplast","anchorHash":"#card-5~p-0","anchorLabel":"04 能量转换车间与内共生学说"},{"en":"peroxisome","enRaw":"peroxisome","aka":[],"ph":"[pəˈrɒksɪsəʊm]","zh":"过氧化物酶体（单层膜，产并解 H2O2）","def":"不属于内膜系统的单层膜氧化细胞器，负责拆短脂肪酸与解毒酒精，副产有毒 H2O2 后随即用过氧化氢酶（catalase）分解为水和氧气。","warn":"","tier":"core","core":true,"slug":"peroxisome","anchorHash":"#card-5~p-1","anchorLabel":"04 能量转换车间与内共生学说"},{"en":"tight junction","enRaw":"tight junction","aka":[],"ph":"","zh":"紧密连接","def":"相邻上皮细胞的膜蛋白形成连续的密封带。紧密连接（tight junctions）限制物质从细胞之间的缝隙通过。","warn":"","tier":"core","core":true,"slug":"tight-junction","anchorHash":"#card-6~p-2","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"TEM","enRaw":"TEM","aka":["transmission electron microscope"],"ph":"","zh":"透射电子显微镜","def":"利用穿过超薄样品的电子形成图像，适合观察细胞器的内部结构，例如线粒体的内膜嵴。","warn":"","tier":"bridge","core":false,"slug":"tem","anchorHash":"#card-0~p-0","anchorLabel":"01 显微镜工具、区室化与细胞尺寸极…"},{"en":"cell fractionation","enRaw":"cell fractionation","aka":[],"ph":"","zh":"细胞分级离心","def":"打碎细胞后通过由低速到超高速的差速离心，按质量与大小依次把细胞核、线粒体、膜碎片与核糖体分离出来单独研究的技术。","warn":"","tier":"bridge","core":false,"slug":"cell-fractionation","anchorHash":"#card-0~p-0","anchorLabel":"01 显微镜工具、区室化与细胞尺寸极…"},{"en":"surface-area-to-volume ratio","enRaw":"surface-area-to-volume ratio","aka":["SA/V ratio"],"ph":"","zh":"表面积与体积比（限制细胞尺寸）","def":"细胞边长增大时体积按立方暴增而表面积只按平方增加，SA/V 下降限制跨膜营养交换速率，迫使细胞保持微小或演化出折叠膜。","warn":"","tier":"bridge","core":false,"slug":"surface-area-to-volume-ratio","anchorHash":"#card-0~gl-b0-p1-sa_v","anchorLabel":"01 显微镜工具、区室化与细胞尺寸极…"},{"en":"vesicle","enRaw":"vesicle","aka":[],"ph":"[ˈvesɪkl]","zh":"囊泡","def":"由膜围成的小囊。细胞通过囊泡（vesicles）的出芽和融合，在不同细胞器之间或细胞内外转运物质。","warn":"","tier":"bridge","core":false,"slug":"vesicle","anchorHash":"#card-4~node-tv","anchorLabel":"03 内膜系统分泌蛋白快递线"},{"en":"exocytosis","enRaw":"exocytosis","aka":[],"ph":"[ˌeksəʊsaɪˈtəʊsɪs]","zh":"胞吐（分泌囊泡与质膜融合释出）","def":"分泌囊泡移动到细胞边缘与质膜融合，将腔内分泌蛋白（如胰岛素）释放到胞外并补充质膜面积的过程。","warn":"","tier":"bridge","core":false,"slug":"exocytosis","anchorHash":"#card-4~node-exo","anchorLabel":"03 内膜系统分泌蛋白快递线"},{"en":"central vacuole","enRaw":"central vacuole","aka":[],"ph":"","zh":"中央液泡","def":"成熟植物细胞中可占体积 90% 的大型膜囊，储藏水、离子与废物，靠吸水产生膨压（turgor pressure）撑起细胞形态。","warn":"","tier":"bridge","core":false,"slug":"central-vacuole","anchorHash":"#card-3~p-3","anchorLabel":"02B 追踪一粒分泌蛋白的「出厂快递…"},{"en":"cytoskeleton","enRaw":"cytoskeleton","aka":[],"ph":"[ˌsaɪtəʊˈskelɪtn]","zh":"细胞骨架（微管 / 微丝 / 中间丝）","def":"贯穿真核细胞胞质的蛋白纤维网络，承担机械支撑、锚定细胞器、囊泡轨道运输与细胞运动等功能。","warn":"","tier":"bridge","core":false,"slug":"cytoskeleton","anchorHash":"#card-6~p-0","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"microtubule","enRaw":"microtubule","aka":[],"ph":"[ˌmaɪkrəʊˈtjuːbjuːl]","zh":"微管（25 nm 空心管，9+2 纤毛核心）","def":"最粗的 25 nm 细胞骨架空心管（tubulin 组成），承担囊泡轨道运输、有丝分裂分离染色体及纤毛/鞭毛 9+2 弯曲结构。","warn":"","tier":"bridge","core":false,"slug":"microtubule","anchorHash":"#card-6~p-0","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"microfilament","enRaw":"microfilament","aka":[],"ph":"","zh":"微丝（7 nm 肌动蛋白双股螺旋）","def":"最细的 7 nm 纤维（actin 亚基），贴膜撑起微绒毛，并与马达蛋白 myosin 协同驱动肌肉收缩、伪足爬行及植物胞质环流。","warn":"","tier":"bridge","core":false,"slug":"microfilament","anchorHash":"#card-6~p-1","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"intermediate filament","enRaw":"intermediate filament","aka":[],"ph":"","zh":"中间丝（8–12 nm，永久锚定）","def":"最持久稳定的 8–12 nm 纤维蛋白缆绳（如角蛋白 keratin），不走马达蛋白，专门承受机械拉力并将细胞核等锚定在原位。","warn":"","tier":"core","core":true,"slug":"intermediate-filament","anchorHash":"#card-6~p-1","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"dynein","enRaw":"dynein","aka":[],"ph":"[ˈdaɪniːn]","zh":"动力蛋白（走微管的马达蛋白）","def":"消耗 ATP 在微管上迈步驱动纤毛/鞭毛 9+2 结构弯曲的马达蛋白；纤毛锚定于 9 组三联体构成的基体（basal body）。","warn":"","tier":"bridge","core":false,"slug":"dynein","anchorHash":"#card-6~p-0","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"extracellular matrix","enRaw":"extracellular matrix","aka":["ECM"],"ph":"","zh":"细胞外基质","def":"动物细胞外由胶原蛋白、蛋白聚糖与纤连蛋白织成的网架，通过跨膜受体整合素（integrin）与胞内细胞骨架相连并传递机械/化学信号。","warn":"","tier":"bridge","core":false,"slug":"extracellular-matrix","anchorHash":"#card-6~p-2","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"plasmodesmata","enRaw":"plasmodesmata","aka":[],"ph":"[ˌplæzmədezˈmɑːtə]","zh":"植物胞间连丝","def":"穿透植物细胞壁、直接连通相邻植物细胞胞质以互通水与小分子的通道，功能类比动物细胞的间隙连接（gap junctions）。","warn":"","tier":"core","core":true,"slug":"plasmodesmata","anchorHash":"#card-6~p-2","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"magnification","enRaw":"magnification","aka":[],"ph":"","zh":"放大倍数","def":"图像的线性尺寸与实物对应尺寸之比。提高放大倍数可以让图像变大，能否分清相邻两点还取决于分辨率。","warn":"","tier":"core","core":true,"slug":"magnification","anchorHash":"#card-0~p-0","anchorLabel":"01 显微镜工具、区室化与细胞尺寸极…"},{"en":"SEM","enRaw":"SEM","aka":["scanning electron microscope"],"ph":"","zh":"扫描电子显微镜","def":"利用电子束逐点扫描样品表面，收集表面产生的信号成像，适合观察具有立体感的表面形貌。","warn":"","tier":"bridge","core":false,"slug":"sem","anchorHash":"#card-0~p-0","anchorLabel":"01 显微镜工具、区室化与细胞尺寸极…"},{"en":"electron microscope","enRaw":"electron microscope","aka":[],"ph":"","zh":"电子显微镜","def":"用电子束成像的显微镜，可分辨比普通光学显微镜更细的结构。TEM 和 SEM 分别侧重内部结构和表面形貌。","warn":"","tier":"bridge","core":false,"slug":"electron-microscope","anchorHash":"#card-0~p-0","anchorLabel":"01 显微镜工具、区室化与细胞尺寸极…"},{"en":"chromatin","enRaw":"chromatin","aka":[],"ph":"","zh":"染色质","def":"真核细胞内由 DNA 和相关蛋白质构成的复合物。细胞分裂时，染色质进一步凝缩，形成清晰可见的染色体。","warn":"","tier":"bridge","core":false,"slug":"chromatin","anchorHash":"#card-2~p-0","anchorLabel":"02 指挥部与制造厂"},{"en":"pore complex","enRaw":"pore complex","aka":["nuclear pore complex"],"ph":"","zh":"核孔复合体","def":"位于核膜上的蛋白质复合体，形成选择性通道，调控蛋白质、RNA 等大分子在细胞核与细胞质之间的运输。","warn":"","tier":"bridge","core":false,"slug":"pore-complex","anchorHash":"#card-2~p-0","anchorLabel":"02 指挥部与制造厂"},{"en":"nuclear lamina","enRaw":"nuclear lamina","aka":[],"ph":"","zh":"核纤层","def":"衬在内核膜内侧的蛋白质网架，支撑核膜并帮助维持细胞核的形状。","warn":"","tier":"bridge","core":false,"slug":"nuclear-lamina","anchorHash":"#card-2~p-0","anchorLabel":"02 指挥部与制造厂"},{"en":"free ribosome","enRaw":"free ribosome","aka":[],"ph":"","zh":"游离核糖体","def":"在细胞质溶胶中进行翻译的核糖体。它合成的蛋白质可留在胞质，也可被运往细胞核、线粒体等处。","warn":"","tier":"bridge","core":false,"slug":"free-ribosome","anchorHash":"#card-2~gl-b2-p1-free_bound","anchorLabel":"02 指挥部与制造厂"},{"en":"bound ribosome","enRaw":"bound ribosome","aka":[],"ph":"","zh":"附着核糖体","def":"翻译时暂时附着在内质网膜或外核膜上的核糖体，合成分泌蛋白、许多膜蛋白和溶酶体酶等。","warn":"","tier":"bridge","core":false,"slug":"bound-ribosome","anchorHash":"#card-2~gl-b2-p1-free_bound","anchorLabel":"02 指挥部与制造厂"},{"en":"cisternae","enRaw":"cisternae","aka":[],"ph":"","zh":"扁平膜囊","def":"由膜围成的扁平小室，单数为 cisterna。高尔基体由多个这样的膜囊堆叠而成，货物在其中经历加工和分选。","warn":"","tier":"bridge","core":false,"slug":"cisternae","anchorHash":"#card-3~p-2","anchorLabel":"02B 追踪一粒分泌蛋白的「出厂快递…"},{"en":"autophagy","enRaw":"autophagy","aka":[],"ph":"","zh":"自噬","def":"细胞将自身受损或多余的成分送入溶酶体等降解区室，分解后回收利用的过程。","warn":"","tier":"bridge","core":false,"slug":"autophagy","anchorHash":"#card-3~p-3","anchorLabel":"02B 追踪一粒分泌蛋白的「出厂快递…"},{"en":"hydrolytic enzyme","enRaw":"hydrolytic enzyme","aka":[],"ph":"","zh":"水解酶","def":"催化底物与水反应、切断化学键的酶。溶酶体中的酸性水解酶（hydrolytic enzymes）能在低 pH 下分解大分子。","warn":"","tier":"bridge","core":false,"slug":"hydrolytic-enzyme","anchorHash":"#card-4~node-lyso","anchorLabel":"03 内膜系统分泌蛋白快递线"},{"en":"cristae","enRaw":"cristae","aka":[],"ph":"","zh":"线粒体嵴","def":"线粒体内膜向基质方向形成的褶皱，增加容纳呼吸链蛋白和 ATP 合酶的膜面积。","warn":"","tier":"bridge","core":false,"slug":"cristae","anchorHash":"#card-5~p-1","anchorLabel":"04 能量转换车间与内共生学说"},{"en":"mitochondrial matrix","enRaw":"mitochondrial matrix","aka":[],"ph":"","zh":"线粒体基质","def":"线粒体内膜围成的水相区室，含有参与细胞呼吸的多种酶，位于内膜嵴之间。","warn":"","tier":"bridge","core":false,"slug":"mitochondrial-matrix","anchorHash":"#card-5~p-1","anchorLabel":"04 能量转换车间与内共生学说"},{"en":"thylakoid","enRaw":"thylakoid","aka":[],"ph":"","zh":"类囊体","def":"叶绿体内部的扁平膜囊，膜上含叶绿素和光反应所需的蛋白质，多个类囊体可堆叠成基粒。","warn":"","tier":"bridge","core":false,"slug":"thylakoid","anchorHash":"#card-5~p-1","anchorLabel":"04 能量转换车间与内共生学说"},{"en":"stroma","enRaw":"stroma","aka":[],"ph":"","zh":"叶绿体基质","def":"叶绿体内膜以内、类囊体以外的液体区域，含有参与固定二氧化碳的酶。","warn":"","tier":"bridge","core":false,"slug":"stroma","anchorHash":"#card-5~p-1","anchorLabel":"04 能量转换车间与内共生学说"},{"en":"desmosome","enRaw":"desmosome","aka":[],"ph":"","zh":"桥粒","def":"相邻动物细胞之间的锚定连接。桥粒（desmosomes）把两侧细胞的中间丝网络联系起来，使组织能抵抗拉伸。","warn":"","tier":"bridge","core":false,"slug":"desmosome","anchorHash":"#card-6~p-2","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"gap junction","enRaw":"gap junction","aka":[],"ph":"","zh":"间隙连接","def":"相邻动物细胞之间的通讯通道。间隙连接（gap junctions）允许离子和小分子在两侧细胞质之间直接通过。","warn":"","tier":"bridge","core":false,"slug":"gap-junction","anchorHash":"#card-6~p-2","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"transport vesicle","enRaw":"transport vesicle","aka":[],"ph":"","zh":"运输囊泡","def":"从一个膜性区室出芽、将货物转移到另一区室的囊泡，例如从内质网运送蛋白质到高尔基体的囊泡。","warn":"","tier":"bridge","core":false,"slug":"transport-vesicle","anchorHash":"#card-3~p-1","anchorLabel":"02B 追踪一粒分泌蛋白的「出厂快递…"},{"en":"secretory vesicle","enRaw":"secretory vesicle","aka":[],"ph":"","zh":"分泌囊泡","def":"将分泌物送往质膜的囊泡。囊泡膜与质膜融合后，腔内的货物通过胞吐释放到细胞外。","warn":"","tier":"bridge","core":false,"slug":"secretory-vesicle","anchorHash":"#card-3~p-2","anchorLabel":"02B 追踪一粒分泌蛋白的「出厂快递…"},{"en":"turgor pressure","enRaw":"turgor pressure","aka":[],"ph":"","zh":"膨压","def":"植物细胞吸水后，细胞内容物向外作用于细胞壁的压力，有助于支撑茎叶。","warn":"","tier":"bridge","core":false,"slug":"turgor-pressure","anchorHash":"#card-3~p-3","anchorLabel":"02B 追踪一粒分泌蛋白的「出厂快递…"},{"en":"tubulin","enRaw":"tubulin","aka":[],"ph":"","zh":"微管蛋白","def":"构成微管的蛋白质。α 和 β 微管蛋白组成二聚体，许多二聚体排列成中空的微管。","warn":"","tier":"bridge","core":false,"slug":"tubulin","anchorHash":"#card-6~p-0","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"actin","enRaw":"actin","aka":[],"ph":"","zh":"肌动蛋白","def":"能够聚合成微丝的蛋白质。微丝支撑细胞表面，并为肌球蛋白的运动提供轨道。","warn":"","tier":"bridge","core":false,"slug":"actin","anchorHash":"#card-6~p-1","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"myosin","enRaw":"myosin","aka":[],"ph":"","zh":"肌球蛋白","def":"利用 ATP 的能量沿肌动蛋白丝运动的马达蛋白，参与肌肉收缩和细胞内物质运输。","warn":"","tier":"bridge","core":false,"slug":"myosin","anchorHash":"#card-6~p-1","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"keratin","enRaw":"keratin","aka":[],"ph":"","zh":"角蛋白","def":"在上皮细胞中形成中间丝的一类蛋白质，帮助细胞抵抗拉伸和机械损伤。","warn":"","tier":"bridge","core":false,"slug":"keratin","anchorHash":"#card-6~p-1","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"basal body","enRaw":"basal body","aka":[],"ph":"","zh":"基体","def":"位于真核纤毛或鞭毛根部、通常由九组三联微管组成的结构，负责锚定并组织其微管。","warn":"","tier":"bridge","core":false,"slug":"basal-body","anchorHash":"#card-6~p-0","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"kinesin","enRaw":"kinesin","aka":[],"ph":"","zh":"驱动蛋白","def":"沿微管运输囊泡等货物的一类马达蛋白。许多驱动蛋白利用 ATP 向微管正端移动。","warn":"","tier":"bridge","core":false,"slug":"kinesin","anchorHash":"#card-6~p-0","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"integrin","enRaw":"integrin","aka":[],"ph":"","zh":"整合素","def":"跨膜受体，在细胞外结合基质成分，在细胞内经连接蛋白与细胞骨架相连，参与黏附和信号传递。","warn":"","tier":"bridge","core":false,"slug":"integrin","anchorHash":"#card-6~p-2","anchorLabel":"04B 细胞骨架与胞间连接"},{"en":"endosymbiont","enRaw":"endosymbiont","aka":[],"ph":"","zh":"内共生体","def":"生活在另一生物体内并与宿主形成共生关系的生物。内共生学说认为线粒体和叶绿体源自古代的内共生细菌。","warn":"","tier":"bridge","core":false,"slug":"endosymbiont","anchorHash":"#card-5~p-0","anchorLabel":"04 能量转换车间与内共生学说"}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -7020,6 +7394,16 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <span class="bo-czh">在相邻细胞间提供胞质通道</span>
         <span class="bo-cex">Gap junctions and plasmodesmata provide cytoplasmic channels for cell communication.</span>
         <span class="bo-cex-zh">间隙连接和胞间连丝为相邻细胞之间的通讯提供了胞质通道。</span>
+      </button><button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">limit nutrient exchange</span>
+        <span class="bo-czh">限制营养物质交换</span>
+        <span class="bo-cex">As a cell grows, its surface-area-to-volume ratio decreases, which can limit nutrient exchange.</span>
+        <span class="bo-cex-zh">细胞生长时，表面积与体积比减小，可能限制营养物质交换。</span>
+      </button><button type="button" class="bo-ccard" data-bo-peek>
+        <span class="bo-cen">have their own ribosomes</span>
+        <span class="bo-czh">具有自己的核糖体</span>
+        <span class="bo-cex">Mitochondria and chloroplasts have their own ribosomes and can make some of their own proteins.</span>
+        <span class="bo-cex-zh">线粒体和叶绿体具有自己的核糖体，能合成自身所需的部分蛋白质。</span>
       </button></div>
     </div>
 
@@ -7455,7 +7839,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     </div>
     <div class="a4-cols">
       <div class="a4-col a4-col-l"><div class="a4-block"><b>放大倍数再高，分辨率不够也只是把模糊变大；细胞太大会活活「饿死」</b><ul><li><b>为什么细胞普遍只有微米级大小？</b>：假设把一个立方体细胞的边长加倍：负责吸收营养和排废物的<strong>表面积</strong>只增大到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span> 倍，而需要消耗营养的<strong>体积</strong>暴增到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span> 倍，相对表面积（SA/V）瞬间减半！加上分子在胞内靠扩散（diffusion）走太远太慢，细胞必须保持微小，或通过内褶/绒毛（如线粒体嵴 cristae、小肠微绒毛 microvilli）疯狂扩大膜面积。</li></ul></div><div class="a4-block"><b>同一套核糖体，为什么有的漂在胞质里、有的死贴在粗面内质网上？</b><ul><li><b>游离核糖体 vs 附着核糖体（必考分工）</b>：两类核糖体在结构上<strong>完全一模一样</strong>，且随时可以互换岗位！决定它去哪的是正在翻译的那条肽链开头的信号肽（signal peptide）：<strong>Free ribosomes</strong> 浮在胞质溶胶中，合成留在胞质或送往细胞核/线粒体/叶绿体的蛋白；<strong>Bound ribosomes</strong> 贴在粗面内质网（rough ER）或外核膜上，合成<strong>分泌蛋白（如胰岛素）、膜蛋白和溶酶体酶</strong>。</li></ul></div><div class="a4-block"><b>线粒体和叶绿体为什么既像细胞器、又像被收编的古老细菌？</b><ul><li><b>内共生学说的 4 条铁证（SAQ 必考）</b>：① <strong>双层膜（double membrane）</strong>：内层来自原细菌质膜，外层来自宿主吞噬囊泡；② 内部含<strong>环状 DNA（circular DNA）</strong>且无组蛋白，类似细菌；③ 含类似细菌规格的<strong>游离核糖体（free ribosomes）</strong>，能自行合成部分蛋白；④ 在细胞内能像细菌一样一定程度<strong>自主生长与分裂</strong>。</li></ul></div></div>
-      <div class="a4-col a4-col-r"><div class="a4-block"><b>核心术语精讲</b><ul><li><b>magnification / resolution（放大倍数 / 分辨率）</b>：Magnification 是成像放大倍数；Resolution 是区分两个相邻点的最小距离，真正决定显微镜清晰度上限。</li><li><b>compartmentalization（区室化（内膜分隔互不相容反应））</b>：真核细胞利用内膜将内部划分为不同微环境细胞器，使互不相容的代谢反应得以同时高效进行。</li><li><b>chromatin / nucleolus（染色质 / 核仁（无膜，产 rRNA））</b>：Nucleolus 是细胞核内无膜包被的区域，负责合成 rRNA 并组装核糖体亚基。</li><li><b>rough ER / smooth ER（粗面内质网 / 光面内质网）</b>：Rough ER 附着核糖体，负责合成修饰分泌/膜蛋白并产新膜；Smooth ER 无核糖体，负责合成脂质、解毒和储存 Ca2+。</li><li><b>Golgi apparatus / cisternae（高尔基体 / 扁平膜囊（cis 进 trans 出））</b>：由扁平囊 cisternae 组成，顺面（cis）接收来自 ER 的运输囊泡，经修饰并打分选标签后从反面（trans）装车发出。</li><li><b>lysosome / autophagy（溶酶体（酸性水解）/ 自噬回收）</b>：含酸性水解酶的单层膜囊泡，执行胞内消化（phagocytosis）与衰老受损细胞器回收（autophagy）。</li><li><b>endosymbiont theory（内共生学说）</b>：解释线粒体与叶绿体起源于被祖先真核细胞吞入的原核细菌。</li><li><b>mitochondrion / cristae / matrix（线粒体 / 内膜嵴 / 基质）</b>：几乎所有真核细胞（包括植物）都有的动力站；内膜折叠成嵴（cristae）大幅扩大 ATP 合成表面积。</li><li><b>chloroplast / thylakoid / stroma（叶绿体 / 类囊体 / 基质）</b>：植物与藻类光合作用场所；内部堆叠含叶绿素的膜盘类囊体（thylakoids，叠成基粒 granum），外围液体为基质（stroma）。</li><li><b>peroxisome（过氧化物酶体（单层膜，产并解 H2O2））</b>：不属于内膜系统的单层膜氧化细胞器，负责拆短脂肪酸与解毒酒精，副产 H2O2 后随即用 catalase 分解为水和氧气。</li><li><b>microtubule / tubulin（微管（25 nm，微管蛋白，9+2 纤毛））</b>：最粗的 25 nm 空心管（由 tubulin 组成），承担囊泡轨道运输、有丝分裂拉染色体及纤毛/鞭毛 9+2 弯曲结构。</li><li><b>microfilament / actin / myosin（微丝（7 nm，肌动蛋白）/ 肌球蛋白）</b>：最细的 7 nm 双股螺旋（actin 亚基），与马达蛋白 myosin 协同驱动肌肉收缩、变形虫伪足爬行及植物胞质环流。</li><li><b>intermediate filament（中间丝（8–12 nm，永久锚定））</b>：最持久稳定的 8–12 nm 纤维钢缆（如角蛋白 keratin），承受机械拉力并将细胞核等细胞器固定在原位。</li><li><b>extracellular matrix (ECM) / integrin（细胞外基质 / 跨膜整合素）</b>：Integrin 是贯穿动物细胞质膜的跨膜受体蛋白，外连胞外基质（ECM 纤连蛋白/胶原），内连细胞骨架，双向传递机械与化学信号。</li><li><b>tight junction / desmosome / gap junction（紧密连接（防漏）/ 桥粒（抗拉）/ 间隙连接（通讯））</b>：动物上皮细胞三大连接：紧密连接密封防胞外液渗漏，桥粒铆接抗机械撕扯，间隙连接打通离子与小分子通讯孔道。</li><li><b>plasmodesmata（植物胞间连丝）</b>：穿透植物细胞壁、直接连通相邻植物细胞胞质的通讯孔道，功能类比动物细胞的间隙连接。</li></ul></div><div class="a4-block"><b>高频英文学术词块</b><ul><li><b>provide distinct local environments</b>：提供不同的局部微环境</li><li><b>limit maximum cell size</b>：限制细胞最大尺寸</li><li><b>modify, sort, and package proteins</b>：修饰、分选并打包蛋白质</li><li><b>fuse with the plasma membrane</b>：与质膜融合</li><li><b>digest macromolecules in an acidic lumen</b>：在酸性腔内消化大分子</li><li><b>detoxify drugs and synthesize lipids</b>：解毒药物并合成脂质</li><li><b>increase surface area for ATP synthesis</b>：扩大用于 ATP 合成的表面积</li><li><b>prevent leakage of extracellular fluid</b>：防止胞外液渗漏（紧密连接）</li><li><b>fasten cells together into strong sheets</b>：把细胞铆成坚韧片层（桥粒）</li><li><b>provide cytoplasmic channels between cells</b>：在相邻细胞间提供胞质通道</li></ul></div><div class="a4-block"><b>用四条线索收拢整章 Ch07</b><ul><li>细胞受限于表面积/体积比而保持微小；真核细胞靠内膜区室化与折叠膜结构（嵴、类囊体、微绒毛）兼顾大体积与高交换效率。</li><li>分泌蛋白严格沿「Rough ER 附着核糖体 → 囊泡 → Golgi（cis→trans）→ 囊泡 → 胞吐」单向流转；Smooth ER 管脂质/解毒/钙储存，Lysosome 酸性水解，Peroxisome 氧化产并解 H2O2。</li><li>线粒体与叶绿体凭双层膜、环状 DNA、自带核糖体与自主分裂支持内共生起源；细胞骨架分工为微管（轨道/9+2/dynein）、微丝（收缩/myosin）、中间丝（锚定钢缆）。</li></ul></div></div>
+      <div class="a4-col a4-col-r"><div class="a4-block"><b>核心术语精讲</b><ul><li><b>resolution（分辨率）</b>：显微镜分辨相邻两个点的能力，常用恰好能分辨的最小距离表示。这个距离越小，能看清的细节越多。</li><li><b>compartmentalization（区室化（内膜分隔互不相容反应））</b>：真核细胞利用内部生物膜划分为不同微环境细胞器，使互不相容的代谢反应（如酸性溶酶体消化与中性胞质合成）得以同时高效进行。</li><li><b>nucleus（细胞核）</b>：真核细胞存放绝大多数基因的双层膜指挥中心；核内 DNA 与蛋白质缠成的松散复合物叫染色质（chromatin），分裂时凝缩为染色体。</li><li><b>nuclear envelope（核膜）</b>：包裹细胞核的双层磷脂双分子层膜（外核膜与 ER 相连），嵌有把关物质进出的核孔复合体（pore complex），内侧由核纤层（nuclear lamina）支撑。</li><li><b>nucleolus（核仁（无膜，合成 rRNA 与装核糖体））</b>：细胞核内染色最深且<strong>无膜包被</strong>的区域，专门合成 rRNA 并将其与蛋白组装为核糖体大小亚基。</li><li><b>ribosome（核糖体（游离 vs 附着分工））</b>：无膜蛋白合成车间：结构完全相同的两类核糖体随时可互换——游离核糖体造胞质/核/线粒体蛋白，附着在粗面 ER 上的核糖体造分泌蛋白、膜蛋白与溶酶体酶。</li><li><b>endomembrane system（内膜系统（细胞物流网））</b>：由核膜、内质网、高尔基体、溶酶体、液泡和质膜组成的同源膜网络，靠直接相连或囊泡出芽融合传递膜与货物。</li><li><b>rough ER（粗面内质网（分泌蛋白与膜工厂））</b>：表面附着核糖体，负责合成、折叠与糖基化分泌蛋白和膜蛋白，同时源源不断制造新磷脂与膜蛋白补充下游膜系统。</li><li><b>smooth ER（光面内质网（脂质、解毒、储钙））</b>：表面没有附着核糖体的内质网。不同细胞中的光面内质网承担脂质（lipids）合成、药物解毒（detoxify）或钙离子储存等功能。</li><li><b>Golgi apparatus（高尔基体（cis 进 → 修饰分选 → trans 出））</b>：由扁平膜囊（cisternae）堆叠而成的分拣中心：顺面（cis）接收来自 ER 的运输囊泡，修饰糖链并贴分选标签后从反面（trans）打包发出。</li><li><b>lysosome（溶酶体）</b>：含有多种酸性水解酶的单层膜细胞器。溶酶体（lysosomes）在酸性腔内分解细胞摄入的物质，也能参与自噬，回收受损细胞器的成分。</li><li><b>endosymbiont theory（内共生学说）</b>：解释线粒体与叶绿体起源于被祖先真核细胞吞入却未消化的好氧细菌和蓝细菌。</li><li><b>mitochondrion（线粒体）</b>：真核细胞中进行有氧呼吸、合成 ATP 的双层膜细胞器。内膜向内折叠成嵴，包围线粒体基质。英文复数为 mitochondria。</li><li><b>chloroplast（叶绿体）</b>：植物与藻类光合作用场所；内部堆叠含叶绿素的膜盘类囊体（thylakoids，叠成基粒 granum），外围液体为基质（stroma）。</li><li><b>peroxisome（过氧化物酶体（单层膜，产并解 H2O2））</b>：不属于内膜系统的单层膜氧化细胞器，负责拆短脂肪酸与解毒酒精，副产有毒 H2O2 后随即用过氧化氢酶（catalase）分解为水和氧气。</li><li><b>tight junction（紧密连接）</b>：相邻上皮细胞的膜蛋白形成连续的密封带。紧密连接（tight junctions）限制物质从细胞之间的缝隙通过。</li><li><b>intermediate filament（中间丝（8–12 nm，永久锚定））</b>：最持久稳定的 8–12 nm 纤维蛋白缆绳（如角蛋白 keratin），不走马达蛋白，专门承受机械拉力并将细胞核等锚定在原位。</li><li><b>plasmodesmata（植物胞间连丝）</b>：穿透植物细胞壁、直接连通相邻植物细胞胞质以互通水与小分子的通道，功能类比动物细胞的间隙连接（gap junctions）。</li><li><b>magnification（放大倍数）</b>：图像的线性尺寸与实物对应尺寸之比。提高放大倍数可以让图像变大，能否分清相邻两点还取决于分辨率。</li></ul></div><div class="a4-block"><b>高频英文学术词块</b><ul><li><b>provide distinct local environments</b>：提供不同的局部微环境</li><li><b>limit maximum cell size</b>：限制细胞最大尺寸</li><li><b>modify, sort, and package proteins</b>：修饰、分选并打包蛋白质</li><li><b>fuse with the plasma membrane</b>：与质膜融合</li><li><b>digest macromolecules in an acidic lumen</b>：在酸性腔内消化大分子</li><li><b>detoxify drugs and synthesize lipids</b>：解毒药物并合成脂质</li><li><b>increase surface area for ATP synthesis</b>：扩大用于 ATP 合成的表面积</li><li><b>prevent leakage of extracellular fluid</b>：防止胞外液渗漏（紧密连接）</li><li><b>fasten cells together into strong sheets</b>：把细胞铆成坚韧片层（桥粒）</li><li><b>provide cytoplasmic channels between cells</b>：在相邻细胞间提供胞质通道</li></ul></div><div class="a4-block"><b>用四条线索收拢整章 Ch07</b><ul><li>细胞受限于表面积/体积比而保持微小；真核细胞靠内膜区室化与折叠膜结构（嵴、类囊体、微绒毛）兼顾大体积与高交换效率。</li><li>分泌蛋白严格沿「Rough ER 附着核糖体 → 囊泡 → Golgi（cis→trans）→ 囊泡 → 胞吐」单向流转；Smooth ER 管脂质/解毒/钙储存，Lysosome 酸性水解，Peroxisome 氧化产并解 H2O2。</li><li>线粒体与叶绿体凭双层膜、环状 DNA、自带核糖体与自主分裂支持内共生起源；细胞骨架分工为微管（轨道/9+2/dynein）、微丝（收缩/myosin）、中间丝（锚定钢缆）。</li></ul></div></div>
     </div>
   </div></section>
   </main>
@@ -7700,21 +8084,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -7756,7 +8211,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 显微镜工具、区室化与细胞尺寸极限】放大倍数再高，分辨率不够也只是把模糊变大；细胞太大会活活「饿死」\n\n打开细胞地图前，先搞清生物学家怎么「看见」细胞器。光学显微镜（light microscope）用可见光穿透样本，好处是能看活细胞，但受可见光波长限制，分辨率（resolution，区分两个相邻点的最小距离）极限约 $0.2\\,\\mu\\text{m}$，看不清大多数细胞器细节；盲目提高放大倍数（magnification）只会把糊掉的像拉大。想看清细胞器甚至大分子，必须上电子显微镜（electron microscope）——但样本需固定脱水，通常不能看活细胞。其中 TEM（透射电镜）穿透超薄切片看内部结构，SEM（扫描电镜）扫描镀金表面看三维表面形貌。若想把细胞器单独拆出来测功能，则用细胞分级离心（cell fractionation）：先低速把最重的细胞核沉下来，再逐级加速依次沉淀线粒体/叶绿体、膜碎片、最后超高速沉淀最小的核糖体。\n\n真核细胞（直径常为 10–100 µm）之所以能比原核细胞（1–5 µm）大出上千倍体积还不乱套，靠的是核心建筑哲学——区室化（compartmentalization）：内部生物膜把细胞切成一个个独立房间（organelles），让互不相容的化学反应同时开工（例如溶酶体内保持酸性 pH 消化废物，胞质保持中性安心合成蛋白），同时靠折叠内膜克服 表面积与体积比（SA/V Ratio） 瓶颈。\n  - 为什么细胞普遍只有微米级大小？：假设把一个立方体细胞的边长加倍：负责吸收营养和排废物的表面积只增大到 $2^2 = 4$ 倍，而需要消耗营养的体积暴增到 $2^3 = 8$ 倍，相对表面积（SA/V）瞬间减半！加上分子在胞内靠扩散（diffusion）走太远太慢，细胞必须保持微小，或通过内褶/绒毛（如线粒体嵴 cristae、小肠微绒毛 microvilli）疯狂扩大膜面积。","【生物双语图解】动物细胞（左）vs 植物细胞（右）全景剖面：直读标注与结构自测\n左为无壁动物细胞（含溶酶体、中心体），右为有壁植物细胞（含纤维素细胞壁、大中央液泡、叶绿体与胞间连丝）；可一键切换「直读标注 / 仅编号 / 纯净图」，手机端建议点「放大」查看完整引线标注。","【02 · 指挥部与制造厂：细胞核、核仁与两类核糖体】同一套核糖体，为什么有的漂在胞质里、有的死贴在粗面内质网上？\n\n细胞核（nucleus）藏着绝大部分基因，外包双层膜构成的核膜（nuclear envelope）（注意：每层膜本身都是磷脂双分子层，且外核膜直接与内质网膜相连！）。核膜上嵌着带核孔复合体（pore complex）的通道，严格把关 mRNA、核糖体亚基和蛋白质的进出；核膜内侧衬着蛋白网格核纤层（nuclear lamina）撑住核形。核内 DNA 与蛋白质缠成的松散复合物叫染色质（chromatin），细胞准备分裂时才凝缩成条状染色体（chromosomes）。核内颜色最深的区域叫核仁（nucleolus）——它没有膜包裹，专门负责合成 rRNA 并组装核糖体大小亚基。\n\n核糖体（ribosome）由 rRNA 和蛋白质拼成，没有膜包被（所以原核真核都有！），是全细胞合成蛋白质的车间。请把 游离（Free）与附着（Bound）核糖体 的去向记牢——如果你看到考题问「胰腺细胞合成准备分泌到血液里的胰岛素，最先在哪个细胞器制造？」，答案必须是 bound ribosomes on the rough ER！\n  - 游离核糖体 vs 附着核糖体（必考分工）：两类核糖体在结构上完全一模一样，且随时可以互换岗位！决定它去哪的是正在翻译的那条肽链开头的信号肽（signal peptide）：Free ribosomes 浮在胞质溶胶中，合成留在胞质或送往细胞核/线粒体/叶绿体的蛋白；Bound ribosomes 贴在粗面内质网（rough ER）或外核膜上，合成分泌蛋白（如胰岛素）、膜蛋白和溶酶体酶。","【02B · 追踪一粒分泌蛋白的「出厂快递全过程」】内膜系统怎么像无缝物流网一样，把刚织好的胰岛素安全送到细胞外？\n\n真核细胞内部并不是几个互不来往的孤岛，内膜系统（Endomembrane System）的六大成员——核膜、内质网、高尔基体、溶酶体、液泡和质膜——本质上都由同源的磷脂双分子层搭成，彼此要么直接膜相连（如外核膜连着内质网），要么靠一个个像肥皂泡一样出芽、融合的膜囊泡（vesicles）频繁互换货物和膜材料。请一定注意谁不在这套物流网里：线粒体、叶绿体和过氧化物酶体都不属于内膜系统！\n\n现在我们跟着胰腺 β 细胞里一粒刚动工的胰岛素（insulin）走完出厂全程：因为它是要运出胞外的分泌蛋白，合成它的核糖体会停靠在粗面内质网（Rough ER）表面，一边合成肽链一边把它穿过膜孔送进内质网腔（ER lumen）。在腔内，新肽链迅速折叠并挂上短糖链标签变成糖蛋白（glycoprotein）；随后内质网膜向外鼓出一个小泡并掐断脱落，这就是装载货物的运输囊泡（transport vesicle）。粗面内质网同时也是全细胞的「膜工厂」，源源不断制造新磷脂和膜蛋白补充下游。\n\n运输囊泡沿着微管轨道来到高尔基体（Golgi apparatus）——这座由扁平膜囊（cisternae）叠成的城市分拣中心有明确的进出方向：顺面（cis face）面向内质网专门收货，囊泡直接融进膜里卸货；胰岛素一路穿过扁平囊时，上面的糖链被精准修剪、加工，并贴上写着最终地址的分选标签（sorting tag）；抵达面向质膜的反面（trans face）后，它被装进分泌囊泡（secretory vesicle）发车，最终移到细胞外缘与质膜融合，通过胞吐（exocytosis）把胰岛素精准投递进血液！\n\n同一套内膜体系里还有三位各有绝活的成员：光面内质网（Smooth ER）表面光秃秃没有核糖体，专职充当「油脂化工厂（合成磷脂与性激素等类固醇）、肝脏解毒室（给酒精和药物加羟基使其易溶于水排出）、以及肌肉细胞的 $\\text{Ca}^{2+}$ 仓库」；溶酶体（lysosome，动物特色）由高尔基体装满酸性水解酶（pH ≈ 5）分选而出，既能融合食物泡执行吞噬消化（phagocytosis），又能通过自噬（autophagy）把衰老受损的线粒体拆成单体回收再利用；成熟植物细胞则靠占体积可达 90% 的中央液泡（central vacuole）储藏水和离子，靠膨压撑起挺拔的茎叶。带着这幅动态快递画面，再点击下面流程图逐站核对细节：","【结构关系图】一条分泌蛋白（如胰岛素或消化酶）从合成到胞吐出膜的全程流向（点击节点核对）\n- 1. Rough ER 粗面内质网 (合成、折叠与糖基化)：表面附着核糖体（bound ribosomes）。多肽边合成边穿入内质网腔（ER lumen）折叠，并接上短糖链形成糖蛋白（glycoproteins）；同时粗面内质网也是全细胞的膜工厂，制造新磷脂与膜蛋白。相比之下，光面内质网（smooth ER）无核糖体，专管合成脂质（lipid synthesis）、肝脏解毒（detoxification）和储存钙离子（Ca2+）。\n- 2. Transport Vesicle (出芽封装运输囊泡)：分泌蛋白被包裹进从内质网膜出芽脱落的运输囊泡（transport vesicle），沿着细胞骨架的微管（microtubule）轨道定向运往高尔基体。\n- 3. Golgi Apparatus (cis 进 → 修饰分选 → trans 出)：由扁平膜囊（cisternae）堆叠而成的分拣中心。顺面（cis face）朝向内质网接收囊泡；蛋白质穿过囊腔时糖链被修剪修饰并贴上分选标签；最后从反面（trans face）出芽打包发往各自目的地。\n- 分支 A：Lysosome / Vacuole (酸性水解消化与回收)：溶酶体（lysosome，主要在动物细胞）由高尔基体分选而出，内含酸性水解酶（hydrolytic enzymes），负责吞噬消化食物泡（phagocytosis）和回收衰老细胞器（自噬 autophagy）。成熟植物细胞则有占体积可达 90% 的中央液泡（central vacuole），储藏离子并靠膨压（turgor pressure）撑大细胞。\n- 分支 B：Exocytosis 胞吐 (分泌囊泡与质膜融合)：携带分泌蛋白的分泌囊泡（secretory vesicle）移向质膜（plasma membrane）并与之融合，通过胞吐（exocytosis）把蛋白释放到胞外，同时把囊泡膜连同膜蛋白与糖链补到质膜外侧。","【04 · 能量转换车间与内共生学说】线粒体和叶绿体为什么既像细胞器、又像被收编的古老细菌？\n\n细胞的动力站——线粒体（mitochondrion，几乎所有真核细胞都有，连植物也有！）和叶绿体（chloroplast，植物和藻类特有）——在结构上格格不入，因为它们源自十多亿年前的一场演化大合并：内共生学说（Endosymbiont Theory）。早期祖先真核细胞吞入了一个能用氧气产能的原核细菌却没消化掉，双方互利共生，它演化成线粒体；随后其中一支又吞入一个会光合作用的蓝细菌，演化成叶绿体。\n\n请把 内共生证据四件套 倒背如流。具体结构上，线粒体内膜向内深深折叠成嵴（cristae），极大扩张了容纳呼吸链和 ATP 合酶的表面积，内部空间叫基质（matrix）；叶绿体内部则堆叠着含叶绿素的膜盘类囊体（thylakoids，叠成基粒 granum），周围液体叫基质（stroma）。另有一个极易和溶酶体混淆的单层膜细胞器叫过氧化物酶体（peroxisome）：它不属于内膜系统，靠氧化酶把脂肪酸拆短或帮肝脏解毒酒精，副产有毒的过氧化氢（$\\text{H}_2\\text{O}_2$），随后立即用过氧化氢酶（catalase）将其分解成水和氧气。\n  - 内共生学说的 4 条铁证（SAQ 必考）：① 双层膜（double membrane）：内层来自原细菌质膜，外层来自宿主吞噬囊泡；② 内部含环状 DNA（circular DNA）且无组蛋白，类似细菌；③ 含类似细菌规格的游离核糖体（free ribosomes），能自行合成部分蛋白；④ 在细胞内能像细菌一样一定程度自主生长与分裂。\n\n【多问一句】多问一句：植物细胞有叶绿体，是不是就不需要线粒体了？\n大错特错！植物细胞同时拥有叶绿体和线粒体。叶绿体只在有光时合成糖类并产生仅供卡尔文循环自用的 ATP；到了夜晚，以及植物根系等不见光的部位，植物全靠线粒体做细胞呼吸分解糖类产生全细胞通用的 ATP！","【04B · 细胞骨架与胞间连接：活细胞如何支撑、奔跑与手拉手？】别把细胞想象成软塌塌的水球：里面架着三种骨架，外面有四种连接方式\n\n如果真核细胞只靠薄薄一层磷脂膜包着一兜水，一碰就会散架，囊泡也没法定向找到高尔基体。撑起细胞立体结构并驱动一切内部搬运的，是纵横交错的细胞骨架（cytoskeleton），按粗细和分工分为三大家族：微管（microtubules，25 nm 最粗空心管）由微管蛋白（tubulin）搭成，既是抗压支柱和囊泡运输的高速公路（马达蛋白 kinesin/dynein 踩着它一步步搬运囊泡），也是细胞分裂时拉开染色体的纺锤丝，更是纤毛和鞭毛的 9+2 弯曲核心（外围 9 组双联体 + 中央 2 条单管，靠 dynein 耗 ATP 迈步产生鞭打摆动）。\n\n微丝（microfilaments，7 nm 最细双股螺旋）由肌动蛋白（actin）拧成，专精「主动拉扯与变形」：它们贴在质膜内侧织成皮层网、撑起小肠吸收营养的微绒毛，并与马达蛋白 myosin（肌球蛋白）联手完成肌肉收缩、变形虫伪足爬行以及植物细胞的胞质环流。而介于两者之间的中间丝（intermediate filaments，8–12 nm）由角蛋白（keratin）等纤维蛋白像拧钢缆一样编成，它最持久稳定且不走马达蛋白，专门承受机械撕扯，并像吊索一样把细胞核等重要细胞器牢牢锚定在原位。\n\n在多细胞生物体内，细胞还必须跟邻居配合。植物细胞自带由纤维素织成的坚硬细胞壁，相邻细胞靠穿透细胞壁的胞间连丝（plasmodesmata）直接连通胞质、互通水和信号小分子；动物细胞没有细胞壁，却靠分泌胶原蛋白和蛋白聚糖织出细胞外基质（ECM），并用跨膜蛋白整合素（integrin）把外部基质和内部细胞骨架连成一体。相邻动物上皮细胞之间则配齐了三种功能截然不同的接头：紧密连接（tight junction）像防水密封胶防止液体从细胞缝里漏走；桥粒（desmosome）像铆钉连着角蛋白中间丝防止心肌和皮肤被撕裂；间隙连接（gap junction）则像动物版的胞间连丝，打通亲水小孔供离子与信号小分子瞬时交流。先看下面这张双语结构图把形状印进脑海，再用汇总表考前速查：","【生物双语图解】细胞骨架三大纤维（25 nm / 7 nm / 8–12 nm）与动植物四大胞间连接一眼对照\n上图按真实直径与马达蛋白分工对比三种细胞骨架；下图直分「防水密封胶（紧密连接）」「抗拉铆钉（桥粒）」与「动植物通讯隧道（间隙连接 / 胞间连丝）」。","【对照表】一表理清细胞骨架（轨道 / 肌肉 / 钢缆）与胞间连接（屏障 / 锚定 / 通讯）\n| 结构名称 | 核心组成 / 位置 | 形象定位 | 考试必背功能与关键词 |\n| --- | --- | --- | --- |\n| Microtubule（微管） | 25 nm 最粗空心管；tubulin 二聚体 | 高速公路与吊车 | 维持胞形、配合 kinesin/dynein 引导囊泡轨道运输、有丝分裂分离染色体、构成纤毛/鞭毛（9+2 结构：外围 9 组微管二联体 + 中央 2 条单微管，由 dynein 耗 ATP 驱动弯曲；基体 basal body 与中心粒 centriole 为 9 组三联体） |\n| Microfilament（微丝） | 7 nm 最细双股螺旋；actin 亚基 | 肌肉与变形虫脚 | 紧贴质膜内侧形成皮层（cortex）、撑起小肠微绒毛（microvilli）；与 myosin 协同驱动肌肉收缩、伪足爬行（pseudopodia）和植物胞质环流（cytoplasmic streaming） |\n| Intermediate Filament（中间丝） | 8–12 nm 中等；纤维状蛋白（如 keratin） | 永久抗拉钢缆 | 最持久稳定、无极性（不走马达蛋白）；承受机械拉力、把细胞核等细胞器牢牢锚定在原位 |\n| Plasmodesmata（胞间连丝） | 植物细胞壁穿透孔道 | 植物通讯隧道 | 让水、小分子溶质，有时甚至蛋白质与 RNA 直接在相邻植物细胞间穿行 |\n| Tight Junction（紧密连接） | 动物上皮细胞膜紧压缝合 | 防水密封胶（Seal） | 死死封住相邻细胞间隙，防止胞外液渗漏（例如肠道与皮肤屏障） |\n| Desmosome（桥粒） | 动物细胞间；内连角蛋白中间丝 | 抗拉铆钉（Anchor） | 把相邻细胞铆成坚韧的细胞片层，抵抗强烈机械撕扯（如心肌、表皮） |\n| Gap Junction（间隙连接） | 动物细胞间跨膜蛋白通道 | 动物通讯隧道 | 在相邻动物细胞胞质间打通亲水小孔，供离子、糖、氨基酸和信号小分子快速交流（功能类比植物胞间连丝） |\n补充胞外结构对比：植物细胞外有由 cellulose（纤维素） 构成的细胞壁（cell wall），相邻细胞壁靠含果胶（pectins）的 middle lamella（中胶层）黏合；动物细胞无细胞壁，但有由胶原蛋白（collagen，抗拉）、蛋白聚糖（proteoglycans，保水抗压）与纤连蛋白（fibronectin）组成的细胞外基质（ECM），通过跨膜受体 integrin（整合素）直接连到胞内细胞骨架，把外界机械信号传进细胞核！","【公理与前提】如果故意破坏真核细胞里的某一个部件，会引发什么连锁故障？\n- 去掉前提：用药物把细胞里所有的「高尔基体（Golgi）」功能关闭 → 粗面内质网上合成的分泌蛋白（如胰岛素、抗体）和溶酶体水解酶全部卡在运输途中——无法完成最终糖基化修饰，也无法按分选标签装车发出，结果细胞分泌停摆、溶酶体无法更新。（高尔基体不是摆设，它是内膜系统里决定「货物改包装 + 写快递地址（sorting）」的核心枢纽。）\n- 去掉前提：让动物呼吸道上皮纤毛里的「dynein（动力蛋白）」失去 ATP 水解能力 → 微管 9+2 骨架完好，但负责迈步拉动相邻微管二联体弯曲的马达蛋白 dynein 瘫痪，纤毛彻底停止摆动（人类卡塔格内综合征的直接病因：呼吸道清痰困难、精子鞭毛不能游动）。（记住马达蛋白专属配对：Dynein 走微管（microtubule）驱动纤毛/鞭毛；Myosin 走微丝（actin microfilament）驱动肌肉收缩与爬行。）\n- 去掉前提：敲除上皮细胞之间的「紧密连接（tight junction）」蛋白 → 相邻细胞膜之间的防水密封条消失，肠道或膀胱里的液体直接从细胞缝隙渗漏进组织间隙；但细胞片层本身只要还有桥粒（desmosome），并不会立刻被拉散。（三种动物连接绝对不能混：Tight = 防漏水（seal），Desmosome = 抗拉扯（anchor），Gap = 传离子小分子（communicate）。）","【术语精讲与全英表达】Ch07 细胞结构核心术语精讲、高频词块与 6 句考场 SAQ 造句\n- 术语：magnification / resolution（放大倍数 / 分辨率）：Magnification 是成像放大倍数；Resolution 是区分两个相邻点的最小距离，真正决定显微镜清晰度上限。\n- 术语：compartmentalization（区室化（内膜分隔互不相容反应））：真核细胞利用内膜将内部划分为不同微环境细胞器，使互不相容的代谢反应得以同时高效进行。\n- 术语：chromatin / nucleolus（染色质 / 核仁（无膜，产 rRNA））：Nucleolus 是细胞核内无膜包被的区域，负责合成 rRNA 并组装核糖体亚基。\n- 术语：rough ER / smooth ER（粗面内质网 / 光面内质网）：Rough ER 附着核糖体，负责合成修饰分泌/膜蛋白并产新膜；Smooth ER 无核糖体，负责合成脂质、解毒和储存 Ca2+。\n- 术语：Golgi apparatus / cisternae（高尔基体 / 扁平膜囊（cis 进 trans 出））：由扁平囊 cisternae 组成，顺面（cis）接收来自 ER 的运输囊泡，经修饰并打分选标签后从反面（trans）装车发出。\n- 术语：lysosome / autophagy（溶酶体（酸性水解）/ 自噬回收）：含酸性水解酶的单层膜囊泡，执行胞内消化（phagocytosis）与衰老受损细胞器回收（autophagy）。\n- 术语：endosymbiont theory（内共生学说）：解释线粒体与叶绿体起源于被祖先真核细胞吞入的原核细菌。\n- 术语：mitochondrion / cristae / matrix（线粒体 / 内膜嵴 / 基质）：几乎所有真核细胞（包括植物）都有的动力站；内膜折叠成嵴（cristae）大幅扩大 ATP 合成表面积。\n- 术语：chloroplast / thylakoid / stroma（叶绿体 / 类囊体 / 基质）：植物与藻类光合作用场所；内部堆叠含叶绿素的膜盘类囊体（thylakoids，叠成基粒 granum），外围液体为基质（stroma）。\n- 术语：peroxisome（过氧化物酶体（单层膜，产并解 H2O2））：不属于内膜系统的单层膜氧化细胞器，负责拆短脂肪酸与解毒酒精，副产 H2O2 后随即用 catalase 分解为水和氧气。\n- 术语：microtubule / tubulin（微管（25 nm，微管蛋白，9+2 纤毛））：最粗的 25 nm 空心管（由 tubulin 组成），承担囊泡轨道运输、有丝分裂拉染色体及纤毛/鞭毛 9+2 弯曲结构。\n- 术语：microfilament / actin / myosin（微丝（7 nm，肌动蛋白）/ 肌球蛋白）：最细的 7 nm 双股螺旋（actin 亚基），与马达蛋白 myosin 协同驱动肌肉收缩、变形虫伪足爬行及植物胞质环流。\n- 术语：intermediate filament（中间丝（8–12 nm，永久锚定））：最持久稳定的 8–12 nm 纤维钢缆（如角蛋白 keratin），承受机械拉力并将细胞核等细胞器固定在原位。\n- 术语：extracellular matrix (ECM) / integrin（细胞外基质 / 跨膜整合素）：Integrin 是贯穿动物细胞质膜的跨膜受体蛋白，外连胞外基质（ECM 纤连蛋白/胶原），内连细胞骨架，双向传递机械与化学信号。\n- 术语：tight junction / desmosome / gap junction（紧密连接（防漏）/ 桥粒（抗拉）/ 间隙连接（通讯））：动物上皮细胞三大连接：紧密连接密封防胞外液渗漏，桥粒铆接抗机械撕扯，间隙连接打通离子与小分子通讯孔道。\n- 术语：plasmodesmata（植物胞间连丝）：穿透植物细胞壁、直接连通相邻植物细胞胞质的通讯孔道，功能类比动物细胞的间隙连接。\n- 词块：provide distinct local environments（提供不同的局部微环境） 例：Internal membranes compartmentalize the cell to provide distinct local environments. / 内膜将细胞划分为不同区室，从而提供各自独立的局部微环境。\n- 词块：limit maximum cell size（限制细胞最大尺寸） 例：A decreasing surface-area-to-volume ratio limits maximum cell size. / 表面积与体积比的不断下降限制了细胞能够长到的最大尺寸。\n- 词块：modify, sort, and package proteins（修饰、分选并打包蛋白质） 例：The Golgi apparatus modifies, sorts, and packages ER products into vesicles. / 高尔基体负责修饰、分选来自内质网的产物，并将其打包装入囊泡。\n- 词块：fuse with the plasma membrane（与质膜融合） 例：Secretory vesicles fuse with the plasma membrane to release proteins by exocytosis. / 分泌囊泡与质膜融合，通过胞吐作用把蛋白质释放到细胞外。\n- 词块：digest macromolecules in an acidic lumen（在酸性腔内消化大分子） 例：Lysosomes use hydrolytic enzymes to digest macromolecules in an acidic lumen. / 溶酶体利用水解酶在酸性腔室内部消化生物大分子。\n- 词块：detoxify drugs and synthesize lipids（解毒药物并合成脂质） 例：Smooth ER detoxifies drugs, synthesizes lipids, and stores calcium ions. / 光面内质网负责解毒药物、合成脂质以及储存钙离子。\n- 词块：increase surface area for ATP synthesis（扩大用于 ATP 合成的表面积） 例：Folded mitochondrial cristae dramatically increase surface area for ATP synthesis. / 向内折叠的线粒体嵴极大增加了用于合成 ATP 的膜表面积。\n- 词块：prevent leakage of extracellular fluid（防止胞外液渗漏（紧密连接）） 例：Tight junctions press neighboring membranes together to prevent leakage of fluid. / 紧密连接将相邻细胞膜紧紧压合在一起，防止胞外液渗漏。\n- 词块：fasten cells together into strong sheets（把细胞铆成坚韧片层（桥粒）） 例：Desmosomes act like rivets that fasten epithelial cells into strong sheets. / 桥粒就像铆钉一样，把上皮细胞牢固地铆接成强韧的细胞片层。\n- 词块：provide cytoplasmic channels between cells（在相邻细胞间提供胞质通道） 例：Gap junctions and plasmodesmata provide cytoplasmic channels for cell communication. / 间隙连接和胞间连丝为相邻细胞之间的通讯提供了胞质通道。\n- 造句：随着细胞长大，其表面积与体积比下降，导致跨膜物质交换效率不足，从而限制了细胞的最大尺寸。 → As a cell grows larger, its surface-area-to-volume ratio decreases, limiting the rate of nutrient exchange across the plasma membrane.\n- 造句：分泌蛋白在粗面内质网附着核糖体上合成，经运输囊泡送入高尔基体修饰分选，最后经分泌囊泡与质膜融合胞吐释放。 → A secretory protein is synthesized on bound ribosomes of the rough ER, transported in vesicles to the Golgi for modification and sorting, and released by exocytosis.\n- 造句：线粒体和叶绿体具有双层膜、环状 DNA 和自主核糖体，这些证据支持它们起源于内共生原核生物。 → Mitochondria and chloroplasts have double membranes, circular DNA, and their own ribosomes, supporting the endosymbiont theory of prokaryotic origin.\n- 造句：光面内质网缺乏核糖体，负责合成脂质、解毒药物和酒精以及储存钙离子。 → The smooth ER lacks ribosomes and functions to synthesize lipids, detoxify drugs and poisons, and store calcium ions.\n- 造句：溶酶体在酸性腔内用多种水解酶消化大分子，并通过自噬作用回收衰老的细胞器。 → Lysosomes use hydrolytic enzymes inside an acidic lumen to digest macromolecules and recycle damaged organelles by autophagy.\n- 造句：紧密连接防止胞外液渗漏，桥粒把细胞铆接抗拉，而间隙连接提供相邻动物细胞间的胞质通讯通道。 → Tight junctions prevent fluid leakage, desmosomes anchor cells into strong sheets, and gap junctions provide cytoplasmic channels for communication.","【自测】\n1. Which sequence accurately traces the pathway of a secretory protein (such as insulin) from synthesis to release outside a pancreatic cell?\nA. Smooth ER → Golgi → Rough ER → Plasma membrane\nB. Bound ribosome on Rough ER → Transport vesicle → Golgi (cis to trans) → Secretory vesicle → Plasma membrane (exocytosis)\nC. Free ribosome in cytosol → Lysosome → Golgi → Plasma membrane\nD. Nucleus → Peroxisome → Rough ER → Vacuole\n   答  选 B。分泌蛋白的路线铁板一块：粗面内质网附着核糖体合成并进入 ER 腔 → 运输囊泡 → 高尔基体（顺面 cis 进、反面 trans 出）→ 分泌囊泡 → 与质膜融合胞吐（exocytosis）。\n2. A researcher wants to view the detailed 3D surface topography of tiny cilia on a paramecium. Which microscope is best suited for this task?\nA. Standard light microscope  B. Transmission electron microscope (TEM)  C. Scanning electron microscope (SEM)  D. Cell fractionation centrifuge\n   答  选 C（SEM 扫描电镜）。记住电镜分工：SEM（Scanning）扫表面看三维形貌；TEM（Transmission）穿透超薄切片看内部超微结构。\n3. Which of the following organelles is NOT part of the eukaryotic endomembrane system?\nA. Nuclear envelope  B. Golgi apparatus  C. Lysosome  D. Mitochondrion\n   答  选 D（Mitochondrion 线粒体）。内膜系统六成员：核膜、内质网、高尔基体、溶酶体、液泡、质膜。线粒体、叶绿体和过氧化物酶体均不属于内膜系统。\n4. A liver cell actively detoxifies alcohol and drugs and synthesizes steroid hormones. Which organelle would you expect to be especially abundant in this cell?\nA. Smooth ER  B. Central vacuole  C. Chloroplast  D. Cell wall\n   答  选 A（Smooth ER 光面内质网）。光面内质网三大招牌功能：合成脂质（含类固醇）、解毒药物与酒精、储存 Ca2+。肝细胞因此拥有极度发达的光面内质网（同时配合过氧化物酶体协助解毒）。\n5. [SAQ 英文踩分练习] List three pieces of evidence supporting the endosymbiont theory for the origin of mitochondria and chloroplasts.\n   答  任写以下 3–4 条即可拿满分：\n1. Both are enclosed by a double membrane (inner membrane from the ancestral prokaryote, outer membrane from the host engulfing vesicle).（两者均具双层膜：内膜源自被吞入的原核生物质膜，外膜源自宿主吞噬囊泡。）\n2. Both contain their own circular DNA molecules (similar to bacterial chromosomes, lacking histones).（两者均自带类似细菌的环状 DNA 分子，且不包裹组蛋白。）\n3. Both contain their own free ribosomes (similar in size and antibiotic sensitivity to bacterial ribosomes) and synthesize some of their own proteins.（两者均自带规格类似细菌的游离核糖体，能自行合成部分蛋白质。）\n4. Both can grow and reproduce somewhat independently inside the eukaryotic cell.（两者均可在真核细胞内一定程度上自主生长和分裂繁殖。）","【一页速记】\n1. 细胞受限于表面积/体积比而保持微小；真核细胞靠内膜区室化与折叠膜结构（嵴、类囊体、微绒毛）兼顾大体积与高交换效率。\n2. 分泌蛋白严格沿「Rough ER 附着核糖体 → 囊泡 → Golgi（cis→trans）→ 囊泡 → 胞吐」单向流转；Smooth ER 管脂质/解毒/钙储存，Lysosome 酸性水解，Peroxisome 氧化产并解 H2O2。\n3. 线粒体与叶绿体凭双层膜、环状 DNA、自带核糖体与自主分裂支持内共生起源；细胞骨架分工为微管（轨道/9+2/dynein）、微丝（收缩/myosin）、中间丝（锚定钢缆）。"];window.__LEARN_META={"lessonId":"biol110/w1/1.4","courseId":"biol110","secId":"1.4","href":"courses/biol110/w1/1.4/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 1 周 生命主题、生物大分子与细胞结构，1.4 细胞结构与内膜系统：原核/真核边界与分泌快递线（Ch07 · Cell Structure, Endomembrane System & Cytoskeleton）。","course":"综合科学 · 生物学","section":"1.4 细胞结构与内膜系统：原核/真核边界与分泌快递线","minutes":28};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：为什么细胞普遍只有微米级大小？","ans":"假设把一个立方体细胞的边长加倍：负责吸收营养和排废物的<strong>表面积</strong>只增大到 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\"><span class=\"mord\">2</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">4</span></span></span></span> 倍，而需要消耗营养的<strong>体积</strong>暴增到 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\"><span class=\"mord\">2</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">3</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">8</span></span></span></span> 倍，相对表面积（SA/V）瞬间减半！加上分子在胞内靠扩散（diffusion）走太远太慢，细胞必须保持微小，或通过内褶/绒毛（如线粒体嵴 cristae、小肠微绒毛 microvilli）疯狂扩大膜面积。"},{"tag":"关键概念","title":"解释：游离核糖体 vs 附着核糖体（必考分工）","ans":"两类核糖体在结构上<strong>完全一模一样</strong>，且随时可以互换岗位！决定它去哪的是正在翻译的那条肽链开头的信号肽（signal peptide）：<strong>Free ribosomes</strong> 浮在胞质溶胶中，合成留在胞质或送往细胞核/线粒体/叶绿体的蛋白；<strong>Bound ribosomes</strong> 贴在粗面内质网（rough ER）或外核膜上，合成<strong>分泌蛋白（如胰岛素）、膜蛋白和溶酶体酶</strong>。"},{"tag":"关键概念","title":"解释：内共生学说的 4 条铁证（SAQ 必考）","ans":"① <strong>双层膜（double membrane）</strong>：内层来自原细菌质膜，外层来自宿主吞噬囊泡；② 内部含<strong>环状 DNA（circular DNA）</strong>且无组蛋白，类似细菌；③ 含类似细菌规格的<strong>游离核糖体（free ribosomes）</strong>，能自行合成部分蛋白；④ 在细胞内能像细菌一样一定程度<strong>自主生长与分裂</strong>。"},{"tag":"生物核心术语","title":"解释术语：magnification / resolution（放大倍数 / 分辨率）","ans":"<p style=\"margin:0\">Magnification 是成像放大倍数；Resolution 是区分两个相邻点的最小距离，真正决定显微镜清晰度上限。</p>"},{"tag":"生物核心术语","title":"解释术语：compartmentalization（区室化（内膜分隔互不相容反应））","ans":"<p style=\"margin:0\">真核细胞利用内膜将内部划分为不同微环境细胞器，使互不相容的代谢反应得以同时高效进行。</p>"},{"tag":"生物核心术语","title":"解释术语：chromatin / nucleolus（染色质 / 核仁（无膜，产 rRNA））","ans":"<p style=\"margin:0\">Nucleolus 是细胞核内无膜包被的区域，负责合成 rRNA 并组装核糖体亚基。</p>"},{"tag":"生物核心术语","title":"解释术语：rough ER / smooth ER（粗面内质网 / 光面内质网）","ans":"<p style=\"margin:0\">Rough ER 附着核糖体，负责合成修饰分泌/膜蛋白并产新膜；Smooth ER 无核糖体，负责合成脂质、解毒和储存 Ca2+。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：提供不同的局部微环境","ans":"<p style=\"margin:0 0 4px\"><strong>provide distinct local environments</strong></p><p style=\"margin:0 0 2px\">Internal membranes compartmentalize the cell to provide distinct local environments.</p><p style=\"margin:0;opacity:.8\">内膜将细胞划分为不同区室，从而提供各自独立的局部微环境。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：限制细胞最大尺寸","ans":"<p style=\"margin:0 0 4px\"><strong>limit maximum cell size</strong></p><p style=\"margin:0 0 2px\">A decreasing surface-area-to-volume ratio limits maximum cell size.</p><p style=\"margin:0;opacity:.8\">表面积与体积比的不断下降限制了细胞能够长到的最大尺寸。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：修饰、分选并打包蛋白质","ans":"<p style=\"margin:0 0 4px\"><strong>modify, sort, and package proteins</strong></p><p style=\"margin:0 0 2px\">The Golgi apparatus modifies, sorts, and packages ER products into vesicles.</p><p style=\"margin:0;opacity:.8\">高尔基体负责修饰、分选来自内质网的产物，并将其打包装入囊泡。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：与质膜融合","ans":"<p style=\"margin:0 0 4px\"><strong>fuse with the plasma membrane</strong></p><p style=\"margin:0 0 2px\">Secretory vesicles fuse with the plasma membrane to release proteins by exocytosis.</p><p style=\"margin:0;opacity:.8\">分泌囊泡与质膜融合，通过胞吐作用把蛋白质释放到细胞外。</p>"},{"tag":"快问快答 1","title":"Which sequence accurately traces the pathway of a <strong>secretory protein</strong> (such as insulin) from synthesis to release outside a pancreatic cell?\nA. Smooth ER → Golgi → Rough ER → Plasma membrane\nB. Bound ribosome on Rough ER → Transport vesicle → Golgi (cis to trans) → Secretory vesicle → Plasma membrane (exocytosis)\nC. Free ribosome in cytosol → Lysosome → Golgi → Plasma membrane\nD. Nucleus → Peroxisome → Rough ER → Vacuole","ans":"<strong>选 B</strong>。分泌蛋白的路线铁板一块：粗面内质网附着核糖体合成并进入 ER 腔 → 运输囊泡 → 高尔基体（顺面 cis 进、反面 trans 出）→ 分泌囊泡 → 与质膜融合胞吐（exocytosis）。"},{"tag":"快问快答 2","title":"A researcher wants to view the detailed <strong>3D surface topography</strong> of tiny cilia on a paramecium. Which microscope is best suited for this task?\nA. Standard light microscope  B. Transmission electron microscope (TEM)  C. Scanning electron microscope (SEM)  D. Cell fractionation centrifuge","ans":"<strong>选 C（SEM 扫描电镜）</strong>。记住电镜分工：<strong>SEM（Scanning）扫表面看三维形貌</strong>；<strong>TEM（Transmission）穿透超薄切片看内部超微结构</strong>。"},{"tag":"快问快答 3","title":"Which of the following organelles is <strong>NOT</strong> part of the eukaryotic <strong>endomembrane system</strong>?\nA. Nuclear envelope  B. Golgi apparatus  C. Lysosome  D. Mitochondrion","ans":"<strong>选 D（Mitochondrion 线粒体）</strong>。内膜系统六成员：核膜、内质网、高尔基体、溶酶体、液泡、质膜。线粒体、叶绿体和过氧化物酶体均不属于内膜系统。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"1.4",label:"§1.4 细胞结构与内膜系统：原核/真核边界与分泌快递线",href:"courses/biol110/w1/1.4/index.html",courseRelHref:"w1/1.4/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 显微镜工具、区室化与细胞尺寸极限】放大倍数再高，分辨率不够也只是把模糊变大；细胞太大会活活「饿死」\n\n打开细胞地图前，先搞清生物学家怎么「看见」细胞器。光学显微镜（light microscope）用可见光穿透样本，好处是能看活细胞，但受可见光波长限制，分辨率（resolution，区分两个相邻点的最小距离）极限约 $0.2\\,\\mu\\text{m}$，看不清大多数细胞器细节；放大倍数（magnification）是像与实物的长度比，盲目提高它只会把糊掉的像拉大。想看清细胞器甚至大分子，必须上电子显微镜（electron microscope）——但样本需固定脱水，通常不能看活细胞。其中 TEM（透射电镜）穿透超薄切片看内部结构，SEM（扫描电镜）扫描镀金表面看三维表面形貌。若想把细胞器单独拆出来测功能，则用细胞分级离心（cell fractionation）：先低速把最重的细胞核沉下来，再逐级加速依次沉淀线粒体/叶绿体、膜碎片、最后超高速沉淀最小的核糖体。\n\n真核细胞（直径常为 10–100 µm）之所以能比原核细胞（1–5 µm）大出上千倍体积还不乱套，靠的是核心建筑哲学——区室化（compartmentalization）：内部生物膜把细胞切成一个个独立房间（organelles），让互不相容的化学反应同时开工（例如溶酶体内保持酸性 pH 消化废物，胞质保持中性安心合成蛋白），同时靠折叠内膜克服 表面积与体积比（SA/V Ratio） 瓶颈。\n  - 为什么细胞普遍只有微米级大小？：假设把一个立方体细胞的边长加倍：负责吸收营养和排废物的表面积只增大到 $2^2 = 4$ 倍，而需要消耗营养的体积暴增到 $2^3 = 8$ 倍，相对表面积（SA/V）瞬间减半！加上分子在胞内靠扩散（diffusion）走太远太慢，细胞必须保持微小，或通过内褶/绒毛（如线粒体嵴 cristae、小肠微绒毛 microvilli）疯狂扩大膜面积。","【生物双语图解】动物细胞（左）vs 植物细胞（右）全景剖面：直读标注与结构自测\n左为无壁动物细胞（含溶酶体、中心体），右为有壁植物细胞（含纤维素细胞壁、大中央液泡、叶绿体与胞间连丝）；可一键切换「直读标注 / 仅编号 / 纯净图」，手机端建议点「放大」查看完整引线标注。","【02 · 指挥部与制造厂：细胞核、核仁与两类核糖体】同一套核糖体，为什么有的漂在胞质里、有的死贴在粗面内质网上？\n\n细胞核（nucleus）藏着绝大部分基因，外包双层膜构成的核膜（nuclear envelope）（注意：每层膜本身都是磷脂双分子层，且外核膜直接与内质网膜相连！）。核膜上嵌着带核孔复合体（pore complex）的通道，严格把关 mRNA、核糖体亚基和蛋白质的进出；核膜内侧衬着蛋白网格核纤层（nuclear lamina）撑住核形。核内 DNA 与蛋白质缠成的松散复合物叫染色质（chromatin），细胞准备分裂时才凝缩成条状染色体（chromosomes）。核内颜色最深的区域叫核仁（nucleolus）——它没有膜包裹，专门负责合成 rRNA 并组装核糖体大小亚基。\n\n核糖体（ribosome）由 rRNA 和蛋白质拼成，没有膜包被（所以原核真核都有！），是全细胞合成蛋白质的车间。请把 游离（Free）与附着（Bound）核糖体 的去向记牢——如果你看到考题问「胰腺细胞合成准备分泌到血液里的胰岛素，最先在哪个细胞器制造？」，答案必须是 bound ribosomes on the rough ER！\n  - 游离核糖体 vs 附着核糖体（必考分工）：两类核糖体在结构上完全一模一样，且随时可以互换岗位！决定它去哪的是正在翻译的那条肽链开头的信号肽（signal peptide）：Free ribosomes 浮在胞质溶胶中，合成留在胞质或送往细胞核/线粒体/叶绿体的蛋白；Bound ribosomes 贴在粗面内质网（rough ER）或外核膜上，合成分泌蛋白（如胰岛素）、膜蛋白和溶酶体酶。","【02B · 追踪一粒分泌蛋白的「出厂快递全过程」】内膜系统怎么像无缝物流网一样，把刚织好的胰岛素安全送到细胞外？\n\n真核细胞内部并不是几个互不来往的孤岛，内膜系统（Endomembrane System）的六大成员——核膜、内质网、高尔基体、溶酶体、液泡和质膜——本质上都由同源的磷脂双分子层搭成，彼此要么直接膜相连（如外核膜连着内质网），要么靠一个个像肥皂泡一样出芽、融合的膜囊泡（vesicles）频繁互换货物和膜材料。请一定注意谁不在这套物流网里：线粒体、叶绿体和过氧化物酶体都不属于内膜系统！\n\n现在我们跟着胰腺 β 细胞里一粒刚动工的胰岛素（insulin）走完出厂全程：因为它是要运出胞外的分泌蛋白，合成它的核糖体会停靠在粗面内质网（Rough ER）表面，一边合成肽链一边把它穿过膜孔送进内质网腔（ER lumen）。在腔内，新肽链迅速折叠并挂上短糖链标签变成糖蛋白（glycoprotein）；随后内质网膜向外鼓出一个小泡并掐断脱落，这就是装载货物的运输囊泡（transport vesicle）。粗面内质网同时也是全细胞的「膜工厂」，源源不断制造新磷脂和膜蛋白补充下游。\n\n运输囊泡沿着微管轨道来到高尔基体（Golgi apparatus）——这座由扁平膜囊（cisternae）叠成的城市分拣中心有明确的进出方向：顺面（cis face）面向内质网专门收货，囊泡直接融进膜里卸货；胰岛素一路穿过扁平囊时，上面的糖链被精准修剪、加工，并贴上写着最终地址的分选标签（sorting tag）；抵达面向质膜的反面（trans face）后，它被装进分泌囊泡（secretory vesicle）发车，最终移到细胞外缘与质膜融合，通过胞吐（exocytosis）把胰岛素精准投递进血液！\n\n同一套内膜体系里还有三位各有绝活的成员：光面内质网（Smooth ER）表面光秃秃没有核糖体，专职充当「油脂化工厂（合成磷脂与性激素等类固醇）、肝脏解毒室（给酒精和药物加羟基使其易溶于水排出）、以及肌肉细胞的 $\\text{Ca}^{2+}$ 仓库」；溶酶体（lysosome，动物特色）由高尔基体装满酸性水解酶（pH ≈ 5）分选而出，既能融合食物泡执行吞噬消化（phagocytosis），又能通过自噬（autophagy）把衰老受损的线粒体拆成单体回收再利用；成熟植物细胞则靠占体积可达 90% 的中央液泡（central vacuole）储藏水和离子，靠膨压（turgor pressure）撑起挺拔的茎叶。带着这幅动态快递画面，再点击下面流程图逐站核对细节：","【结构关系图】一条分泌蛋白（如胰岛素或消化酶）从合成到胞吐出膜的全程流向（点击节点核对）\n- 1. Rough ER 粗面内质网 (合成、折叠与糖基化)：表面附着核糖体（bound ribosomes）。多肽边合成边穿入内质网腔（ER lumen）折叠，并接上短糖链形成糖蛋白（glycoproteins）；同时粗面内质网也是全细胞的膜工厂，制造新磷脂与膜蛋白。相比之下，光面内质网（smooth ER）无核糖体，专管合成脂质（lipid synthesis）、肝脏解毒（detoxification）和储存钙离子（Ca2+）。\n- 2. Transport Vesicle (出芽封装运输囊泡)：分泌蛋白被包裹进从内质网膜出芽脱落的运输囊泡（transport vesicle），沿着细胞骨架的微管（microtubule）轨道定向运往高尔基体。\n- 3. Golgi Apparatus (cis 进 → 修饰分选 → trans 出)：由扁平膜囊（cisternae）堆叠而成的分拣中心。顺面（cis face）朝向内质网接收囊泡；蛋白质穿过囊腔时糖链被修剪修饰并贴上分选标签；最后从反面（trans face）出芽打包发往各自目的地。\n- 分支 A：Lysosome / Vacuole (酸性水解消化与回收)：溶酶体（lysosome，主要在动物细胞）由高尔基体分选而出，内含酸性水解酶（hydrolytic enzymes），负责吞噬消化食物泡（phagocytosis）和回收衰老细胞器（自噬 autophagy）。成熟植物细胞则有占体积可达 90% 的中央液泡（central vacuole），储藏离子并靠膨压（turgor pressure）撑大细胞。\n- 分支 B：Exocytosis 胞吐 (分泌囊泡与质膜融合)：携带分泌蛋白的分泌囊泡（secretory vesicle）移向质膜（plasma membrane）并与之融合，通过胞吐（exocytosis）把蛋白释放到胞外，同时把囊泡膜连同膜蛋白与糖链补到质膜外侧。","【04 · 能量转换车间与内共生学说】线粒体和叶绿体为什么既像细胞器、又像被收编的古老细菌？\n\n细胞的动力站——线粒体（mitochondrion，几乎所有真核细胞都有，连植物也有！）和叶绿体（chloroplast，植物和藻类特有）——在结构上格格不入，因为它们源自十多亿年前的一场演化大合并：内共生学说（Endosymbiont Theory）。早期祖先真核细胞吞入了一个能用氧气产能的原核细菌却没消化掉，双方互利共生，这个内共生体（endosymbiont）逐渐演化成线粒体；随后其中一支又吞入一个会光合作用的蓝细菌，演化成叶绿体。\n\n请把 内共生证据四件套 倒背如流。具体结构上，线粒体内膜向内深深折叠成嵴（cristae），极大扩张了容纳呼吸链和 ATP 合酶的表面积，内膜围成的空间叫线粒体基质（mitochondrial matrix）；叶绿体内部则堆叠着含叶绿素的膜盘类囊体（thylakoids，叠成基粒 granum），周围液体叫叶绿体基质（stroma）。另有一个极易和溶酶体混淆的单层膜细胞器叫过氧化物酶体（peroxisome）：它不属于内膜系统，靠氧化酶把脂肪酸拆短或帮肝脏解毒酒精，副产有毒的过氧化氢（$\\text{H}_2\\text{O}_2$），随后立即用过氧化氢酶（catalase）将其分解成水和氧气。\n  - 内共生学说的 4 条铁证（SAQ 必考）：① 双层膜（double membrane）：内层来自原细菌质膜，外层来自宿主吞噬囊泡；② 内部含环状 DNA（circular DNA）且无组蛋白，类似细菌；③ 含类似细菌规格的游离核糖体（free ribosomes），能自行合成部分蛋白；④ 在细胞内能像细菌一样一定程度自主生长与分裂。\n\n【多问一句】多问一句：植物细胞有叶绿体，是不是就不需要线粒体了？\n大错特错！植物细胞同时拥有叶绿体和线粒体。叶绿体只在有光时合成糖类并产生仅供卡尔文循环自用的 ATP；到了夜晚，以及植物根系等不见光的部位，植物全靠线粒体做细胞呼吸分解糖类产生全细胞通用的 ATP！","【04B · 细胞骨架与胞间连接：活细胞如何支撑、奔跑与手拉手？】别把细胞想象成软塌塌的水球：里面架着三种骨架，外面有四种连接方式\n\n如果真核细胞只靠薄薄一层磷脂膜包着一兜水，一碰就会散架，囊泡也没法定向找到高尔基体。撑起细胞立体结构并驱动一切内部搬运的，是纵横交错的细胞骨架（cytoskeleton），按粗细和分工分为三大家族：微管（microtubules，25 nm 最粗空心管）由微管蛋白（tubulin）搭成，既是抗压支柱和囊泡运输的高速公路（驱动蛋白 kinesin 和动力蛋白 dynein 沿微管搬运囊泡），也是细胞分裂时拉开染色体的纺锤丝，更是纤毛和鞭毛的 9+2 弯曲核心（外围 9 组双联体 + 中央 2 条单管，靠 dynein 耗 ATP 迈步产生鞭打摆动）。纤毛根部的基体（basal body）则由九组三联微管组成，负责锚定纤毛。\n\n微丝（microfilaments，7 nm 最细双股螺旋）由肌动蛋白（actin）拧成，专精「主动拉扯与变形」：它们贴在质膜内侧织成皮层网、撑起小肠吸收营养的微绒毛，并与马达蛋白 myosin（肌球蛋白）联手完成肌肉收缩、变形虫伪足爬行以及植物细胞的胞质环流。而介于两者之间的中间丝（intermediate filaments，8–12 nm）由角蛋白（keratin）等纤维蛋白像拧钢缆一样编成，它最持久稳定且不走马达蛋白，专门承受机械撕扯，并像吊索一样把细胞核等重要细胞器牢牢锚定在原位。\n\n在多细胞生物体内，细胞还必须跟邻居配合。植物细胞自带由纤维素织成的坚硬细胞壁，相邻细胞靠穿透细胞壁的胞间连丝（plasmodesmata）直接连通胞质、互通水和信号小分子；动物细胞没有细胞壁，却靠分泌胶原蛋白和蛋白聚糖织出细胞外基质（ECM），并用跨膜蛋白整合素（integrin）把外部基质和内部细胞骨架连成一体。相邻动物上皮细胞之间则配齐了三种功能截然不同的接头：紧密连接（tight junction）像防水密封胶防止液体从细胞缝里漏走；桥粒（desmosome）像铆钉连着角蛋白中间丝防止心肌和皮肤被撕裂；间隙连接（gap junction）则像动物版的胞间连丝，打通亲水小孔供离子与信号小分子瞬时交流。先看下面这张双语结构图把形状印进脑海，再用汇总表考前速查：","【生物双语图解】细胞骨架三大纤维（25 nm / 7 nm / 8–12 nm）与动植物四大胞间连接一眼对照\n上图按真实直径与马达蛋白分工对比三种细胞骨架；下图直分「防水密封胶（紧密连接）」「抗拉铆钉（桥粒）」与「动植物通讯隧道（间隙连接 / 胞间连丝）」。","【对照表】一表理清细胞骨架（轨道 / 肌肉 / 钢缆）与胞间连接（屏障 / 锚定 / 通讯）\n| 结构名称 | 核心组成 / 位置 | 形象定位 | 考试必背功能与关键词 |\n| --- | --- | --- | --- |\n| Microtubule（微管） | 25 nm 最粗空心管；tubulin 二聚体 | 高速公路与吊车 | 维持胞形、配合 kinesin/dynein 引导囊泡轨道运输、有丝分裂分离染色体、构成纤毛/鞭毛（9+2 结构：外围 9 组微管二联体 + 中央 2 条单微管，由 dynein 耗 ATP 驱动弯曲；基体 basal body 与中心粒 centriole 为 9 组三联体） |\n| Microfilament（微丝） | 7 nm 最细双股螺旋；actin 亚基 | 肌肉与变形虫脚 | 紧贴质膜内侧形成皮层（cortex）、撑起小肠微绒毛（microvilli）；与 myosin 协同驱动肌肉收缩、伪足爬行（pseudopodia）和植物胞质环流（cytoplasmic streaming） |\n| Intermediate Filament（中间丝） | 8–12 nm 中等；纤维状蛋白（如 keratin） | 永久抗拉钢缆 | 最持久稳定、无极性（不走马达蛋白）；承受机械拉力、把细胞核等细胞器牢牢锚定在原位 |\n| Plasmodesmata（胞间连丝） | 植物细胞壁穿透孔道 | 植物通讯隧道 | 让水、小分子溶质，有时甚至蛋白质与 RNA 直接在相邻植物细胞间穿行 |\n| Tight Junction（紧密连接） | 动物上皮细胞膜紧压缝合 | 防水密封胶（Seal） | 死死封住相邻细胞间隙，防止胞外液渗漏（例如肠道与皮肤屏障） |\n| Desmosome（桥粒） | 动物细胞间；内连角蛋白中间丝 | 抗拉铆钉（Anchor） | 把相邻细胞铆成坚韧的细胞片层，抵抗强烈机械撕扯（如心肌、表皮） |\n| Gap Junction（间隙连接） | 动物细胞间跨膜蛋白通道 | 动物通讯隧道 | 在相邻动物细胞胞质间打通亲水小孔，供离子、糖、氨基酸和信号小分子快速交流（功能类比植物胞间连丝） |\n补充胞外结构对比：植物细胞外有由 cellulose（纤维素） 构成的细胞壁（cell wall），相邻细胞壁靠含果胶（pectins）的 middle lamella（中胶层）黏合；动物细胞无细胞壁，但有由胶原蛋白（collagen，抗拉）、蛋白聚糖（proteoglycans，保水抗压）与纤连蛋白（fibronectin）组成的细胞外基质（ECM），通过跨膜受体 integrin（整合素）直接连到胞内细胞骨架，把外界机械信号传进细胞核！","【公理与前提】如果故意破坏真核细胞里的某一个部件，会引发什么连锁故障？\n- 去掉前提：用药物把细胞里所有的「高尔基体（Golgi）」功能关闭 → 粗面内质网上合成的分泌蛋白（如胰岛素、抗体）和溶酶体水解酶全部卡在运输途中——无法完成最终糖基化修饰，也无法按分选标签装车发出，结果细胞分泌停摆、溶酶体无法更新。（高尔基体不是摆设，它是内膜系统里决定「货物改包装 + 写快递地址（sorting）」的核心枢纽。）\n- 去掉前提：让动物呼吸道上皮纤毛里的「dynein（动力蛋白）」失去 ATP 水解能力 → 微管 9+2 骨架完好，但负责迈步拉动相邻微管二联体弯曲的马达蛋白 dynein 瘫痪，纤毛彻底停止摆动（人类卡塔格内综合征的直接病因：呼吸道清痰困难、精子鞭毛不能游动）。（记住马达蛋白专属配对：Dynein 走微管（microtubule）驱动纤毛/鞭毛；Myosin 走微丝（actin microfilament）驱动肌肉收缩与爬行。）\n- 去掉前提：敲除上皮细胞之间的「紧密连接（tight junction）」蛋白 → 相邻细胞膜之间的防水密封条消失，肠道或膀胱里的液体直接从细胞缝隙渗漏进组织间隙；但细胞片层本身只要还有桥粒（desmosome），并不会立刻被拉散。（三种动物连接绝对不能混：Tight = 防漏水（seal），Desmosome = 抗拉扯（anchor），Gap = 传离子小分子（communicate）。）","【术语精讲与全英表达】Ch07 细胞结构核心术语精讲、高频词块与 6 句考场 SAQ 造句\n- 核心术语：resolution（分辨率）：显微镜分辨相邻两个点的能力，常用恰好能分辨的最小距离表示。这个距离越小，能看清的细节越多。\n- 核心术语：compartmentalization（区室化（内膜分隔互不相容反应））：真核细胞利用内部生物膜划分为不同微环境细胞器，使互不相容的代谢反应（如酸性溶酶体消化与中性胞质合成）得以同时高效进行。\n- 核心术语：nucleus（细胞核）：真核细胞存放绝大多数基因的双层膜指挥中心；核内 DNA 与蛋白质缠成的松散复合物叫染色质（chromatin），分裂时凝缩为染色体。\n- 核心术语：nuclear envelope / nuclear membrane（核膜）：包裹细胞核的双层磷脂双分子层膜（外核膜与 ER 相连），嵌有把关物质进出的核孔复合体（pore complex），内侧由核纤层（nuclear lamina）支撑。\n- 核心术语：nucleolus（核仁（无膜，合成 rRNA 与装核糖体））：细胞核内染色最深且无膜包被的区域，专门合成 rRNA 并将其与蛋白组装为核糖体大小亚基。\n- 核心术语：ribosome（核糖体（游离 vs 附着分工））：无膜蛋白合成车间：结构完全相同的两类核糖体随时可互换——游离核糖体造胞质/核/线粒体蛋白，附着在粗面 ER 上的核糖体造分泌蛋白、膜蛋白与溶酶体酶。\n- 核心术语：endomembrane system（内膜系统（细胞物流网））：由核膜、内质网、高尔基体、溶酶体、液泡和质膜组成的同源膜网络，靠直接相连或囊泡出芽融合传递膜与货物。\n- 核心术语：rough ER / rough endoplasmic reticulum（粗面内质网（分泌蛋白与膜工厂））：表面附着核糖体，负责合成、折叠与糖基化分泌蛋白和膜蛋白，同时源源不断制造新磷脂与膜蛋白补充下游膜系统。\n- 核心术语：smooth ER / smooth endoplasmic reticulum（光面内质网（脂质、解毒、储钙））：表面没有附着核糖体的内质网。不同细胞中的光面内质网承担脂质（lipids）合成、药物解毒（detoxify）或钙离子储存等功能。\n- 核心术语：Golgi apparatus / Golgi complex（高尔基体（cis 进 → 修饰分选 → trans 出））：由扁平膜囊（cisternae）堆叠而成的分拣中心：顺面（cis）接收来自 ER 的运输囊泡，修饰糖链并贴分选标签后从反面（trans）打包发出。\n- 核心术语：lysosome（溶酶体）：含有多种酸性水解酶的单层膜细胞器。溶酶体（lysosomes）在酸性腔内分解细胞摄入的物质，也能参与自噬，回收受损细胞器的成分。\n- 核心术语：endosymbiont theory（内共生学说）：解释线粒体与叶绿体起源于被祖先真核细胞吞入却未消化的好氧细菌和蓝细菌。\n- 核心术语：mitochondrion（线粒体）：真核细胞中进行有氧呼吸、合成 ATP 的双层膜细胞器。内膜向内折叠成嵴，包围线粒体基质。英文复数为 mitochondria。\n- 核心术语：chloroplast（叶绿体）：植物与藻类光合作用场所；内部堆叠含叶绿素的膜盘类囊体（thylakoids，叠成基粒 granum），外围液体为基质（stroma）。\n- 核心术语：peroxisome（过氧化物酶体（单层膜，产并解 H2O2））：不属于内膜系统的单层膜氧化细胞器，负责拆短脂肪酸与解毒酒精，副产有毒 H2O2 后随即用过氧化氢酶（catalase）分解为水和氧气。\n- 核心术语：tight junction（紧密连接）：相邻上皮细胞的膜蛋白形成连续的密封带。紧密连接（tight junctions）限制物质从细胞之间的缝隙通过。\n- 核心术语：intermediate filament（中间丝（8–12 nm，永久锚定））：最持久稳定的 8–12 nm 纤维蛋白缆绳（如角蛋白 keratin），不走马达蛋白，专门承受机械拉力并将细胞核等锚定在原位。\n- 核心术语：plasmodesmata（植物胞间连丝）：穿透植物细胞壁、直接连通相邻植物细胞胞质以互通水与小分子的通道，功能类比动物细胞的间隙连接（gap junctions）。\n- 核心术语：magnification（放大倍数）：图像的线性尺寸与实物对应尺寸之比。提高放大倍数可以让图像变大，能否分清相邻两点还取决于分辨率。\n- 英汉衔接词：TEM（透射电子显微镜）；cell fractionation（细胞分级离心）；surface-area-to-volume ratio（表面积与体积比（限制细胞尺寸））；vesicle（囊泡）；exocytosis（胞吐（分泌囊泡与质膜融合释出））；central vacuole（中央液泡）；cytoskeleton（细胞骨架（微管 / 微丝 / 中间丝））；microtubule（微管（25 nm 空心管，9+2 纤毛核心））；microfilament（微丝（7 nm 肌动蛋白双股螺旋））；dynein（动力蛋白（走微管的马达蛋白））；extracellular matrix（细胞外基质）；SEM（扫描电子显微镜）；electron microscope（电子显微镜）；chromatin（染色质）；pore complex（核孔复合体）；nuclear lamina（核纤层）；free ribosome（游离核糖体）；bound ribosome（附着核糖体）；cisternae（扁平膜囊）；autophagy（自噬）；hydrolytic enzyme（水解酶）；cristae（线粒体嵴）；mitochondrial matrix（线粒体基质）；thylakoid（类囊体）；stroma（叶绿体基质）；desmosome（桥粒）；gap junction（间隙连接）；transport vesicle（运输囊泡）；secretory vesicle（分泌囊泡）；turgor pressure（膨压）；tubulin（微管蛋白）；actin（肌动蛋白）；myosin（肌球蛋白）；keratin（角蛋白）；basal body（基体）；kinesin（驱动蛋白）；integrin（整合素）；endosymbiont（内共生体）\n- 词块：provide distinct local environments（提供不同的局部微环境） 例：Internal membranes compartmentalize the cell to provide distinct local environments. / 内膜将细胞划分为不同区室，从而提供各自独立的局部微环境。\n- 词块：limit maximum cell size（限制细胞最大尺寸） 例：A decreasing surface-area-to-volume ratio limits maximum cell size. / 表面积与体积比的不断下降限制了细胞能够长到的最大尺寸。\n- 词块：modify, sort, and package proteins（修饰、分选并打包蛋白质） 例：The Golgi apparatus modifies, sorts, and packages ER products into vesicles. / 高尔基体负责修饰、分选来自内质网的产物，并将其打包装入囊泡。\n- 词块：fuse with the plasma membrane（与质膜融合） 例：Secretory vesicles fuse with the plasma membrane to release proteins by exocytosis. / 分泌囊泡与质膜融合，通过胞吐作用把蛋白质释放到细胞外。\n- 词块：digest macromolecules in an acidic lumen（在酸性腔内消化大分子） 例：Lysosomes use hydrolytic enzymes to digest macromolecules in an acidic lumen. / 溶酶体利用水解酶在酸性腔室内部消化生物大分子。\n- 词块：detoxify drugs and synthesize lipids（解毒药物并合成脂质） 例：Smooth ER detoxifies drugs, synthesizes lipids, and stores calcium ions. / 光面内质网负责解毒药物、合成脂质以及储存钙离子。\n- 词块：increase surface area for ATP synthesis（扩大用于 ATP 合成的表面积） 例：Folded mitochondrial cristae dramatically increase surface area for ATP synthesis. / 向内折叠的线粒体嵴极大增加了用于合成 ATP 的膜表面积。\n- 词块：prevent leakage of extracellular fluid（防止胞外液渗漏（紧密连接）） 例：Tight junctions press neighboring membranes together to prevent leakage of fluid. / 紧密连接将相邻细胞膜紧紧压合在一起，防止胞外液渗漏。\n- 词块：fasten cells together into strong sheets（把细胞铆成坚韧片层（桥粒）） 例：Desmosomes act like rivets that fasten epithelial cells into strong sheets. / 桥粒就像铆钉一样，把上皮细胞牢固地铆接成强韧的细胞片层。\n- 词块：provide cytoplasmic channels between cells（在相邻细胞间提供胞质通道） 例：Gap junctions and plasmodesmata provide cytoplasmic channels for cell communication. / 间隙连接和胞间连丝为相邻细胞之间的通讯提供了胞质通道。\n- 词块：limit nutrient exchange（限制营养物质交换） 例：As a cell grows, its surface-area-to-volume ratio decreases, which can limit nutrient exchange. / 细胞生长时，表面积与体积比减小，可能限制营养物质交换。\n- 词块：have their own ribosomes（具有自己的核糖体） 例：Mitochondria and chloroplasts have their own ribosomes and can make some of their own proteins. / 线粒体和叶绿体具有自己的核糖体，能合成自身所需的部分蛋白质。\n- 造句：随着细胞长大，其表面积与体积比下降，导致跨膜物质交换效率不足，从而限制了细胞的最大尺寸。 → As a cell grows larger, its surface-area-to-volume ratio decreases, limiting the rate of nutrient exchange across the plasma membrane.\n- 造句：分泌蛋白在粗面内质网附着核糖体上合成，经运输囊泡送入高尔基体修饰分选，最后经分泌囊泡与质膜融合胞吐释放。 → A secretory protein is synthesized on bound ribosomes of the rough ER, transported in vesicles to the Golgi for modification and sorting, and released by exocytosis.\n- 造句：线粒体和叶绿体具有双层膜、环状 DNA 和自主核糖体，这些证据支持它们起源于内共生原核生物。 → Mitochondria and chloroplasts have double membranes, circular DNA, and their own ribosomes, supporting the endosymbiont theory of prokaryotic origin.\n- 造句：光面内质网缺乏核糖体，负责合成脂质、解毒药物和酒精以及储存钙离子。 → The smooth ER lacks ribosomes and functions to synthesize lipids, detoxify drugs and poisons, and store calcium ions.\n- 造句：溶酶体在酸性腔内用多种水解酶消化大分子，并通过自噬作用回收衰老的细胞器。 → Lysosomes use hydrolytic enzymes inside an acidic lumen to digest macromolecules and recycle damaged organelles by autophagy.\n- 造句：紧密连接防止胞外液渗漏，桥粒把细胞铆接抗拉，而间隙连接提供相邻动物细胞间的胞质通讯通道。 → Tight junctions prevent fluid leakage, desmosomes anchor cells into strong sheets, and gap junctions provide cytoplasmic channels for communication.","【自测】\n1. Which sequence accurately traces the pathway of a secretory protein (such as insulin) from synthesis to release outside a pancreatic cell?\nA. Smooth ER → Golgi → Rough ER → Plasma membrane\nB. Bound ribosome on Rough ER → Transport vesicle → Golgi (cis to trans) → Secretory vesicle → Plasma membrane (exocytosis)\nC. Free ribosome in cytosol → Lysosome → Golgi → Plasma membrane\nD. Nucleus → Peroxisome → Rough ER → Vacuole\n   答  选 B。分泌蛋白的路线铁板一块：粗面内质网附着核糖体合成并进入 ER 腔 → 运输囊泡 → 高尔基体（顺面 cis 进、反面 trans 出）→ 分泌囊泡 → 与质膜融合胞吐（exocytosis）。\n2. A researcher wants to view the detailed 3D surface topography of tiny cilia on a paramecium. Which microscope is best suited for this task?\nA. Standard light microscope  B. Transmission electron microscope (TEM)  C. Scanning electron microscope (SEM)  D. Cell fractionation centrifuge\n   答  选 C（SEM 扫描电镜）。记住电镜分工：SEM（Scanning）扫表面看三维形貌；TEM（Transmission）穿透超薄切片看内部超微结构。\n3. Which of the following organelles is NOT part of the eukaryotic endomembrane system?\nA. Nuclear envelope  B. Golgi apparatus  C. Lysosome  D. Mitochondrion\n   答  选 D（Mitochondrion 线粒体）。内膜系统六成员：核膜、内质网、高尔基体、溶酶体、液泡、质膜。线粒体、叶绿体和过氧化物酶体均不属于内膜系统。\n4. A liver cell actively detoxifies alcohol and drugs and synthesizes steroid hormones. Which organelle would you expect to be especially abundant in this cell?\nA. Smooth ER  B. Central vacuole  C. Chloroplast  D. Cell wall\n   答  选 A（Smooth ER 光面内质网）。光面内质网三大招牌功能：合成脂质（含类固醇）、解毒药物与酒精、储存 Ca2+。肝细胞因此拥有极度发达的光面内质网（同时配合过氧化物酶体协助解毒）。\n5. [SAQ 英文踩分练习] List three pieces of evidence supporting the endosymbiont theory for the origin of mitochondria and chloroplasts.\n   答  任写以下 3–4 条即可拿满分：\n1. Both are enclosed by a double membrane (inner membrane from the ancestral prokaryote, outer membrane from the host engulfing vesicle).（两者均具双层膜：内膜源自被吞入的原核生物质膜，外膜源自宿主吞噬囊泡。）\n2. Both contain their own circular DNA molecules (similar to bacterial chromosomes, lacking histones).（两者均自带类似细菌的环状 DNA 分子，且不包裹组蛋白。）\n3. Both contain their own free ribosomes (similar in size and antibiotic sensitivity to bacterial ribosomes) and synthesize some of their own proteins.（两者均自带规格类似细菌的游离核糖体，能自行合成部分蛋白质。）\n4. Both can grow and reproduce somewhat independently inside the eukaryotic cell.（两者均可在真核细胞内一定程度上自主生长和分裂繁殖。）","【一页速记】\n1. 细胞受限于表面积/体积比而保持微小；真核细胞靠内膜区室化与折叠膜结构（嵴、类囊体、微绒毛）兼顾大体积与高交换效率。\n2. 分泌蛋白严格沿「Rough ER 附着核糖体 → 囊泡 → Golgi（cis→trans）→ 囊泡 → 胞吐」单向流转；Smooth ER 管脂质/解毒/钙储存，Lysosome 酸性水解，Peroxisome 氧化产并解 H2O2。\n3. 线粒体与叶绿体凭双层膜、环状 DNA、自带核糖体与自主分裂支持内共生起源；细胞骨架分工为微管（轨道/9+2/dynein）、微丝（收缩/myosin）、中间丝（锚定钢缆）。"];window.__LEARN_META={"lessonId":"biol110/w1/1.4","courseId":"biol110","secId":"1.4","href":"courses/biol110/w1/1.4/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 1 周 生命主题、生物大分子与细胞结构，1.4 细胞结构与内膜系统：原核/真核边界与分泌快递线（Ch07 · Cell Structure, Endomembrane System & Cytoskeleton）。","course":"综合科学 · 生物学","section":"1.4 细胞结构与内膜系统：原核/真核边界与分泌快递线","minutes":28};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：为什么细胞普遍只有微米级大小？","ans":"假设把一个立方体细胞的边长加倍：负责吸收营养和排废物的<strong>表面积</strong>只增大到 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\"><span class=\"mord\">2</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">4</span></span></span></span> 倍，而需要消耗营养的<strong>体积</strong>暴增到 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\"><span class=\"mord\">2</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">3</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">8</span></span></span></span> 倍，相对表面积（SA/V）瞬间减半！加上分子在胞内靠扩散（diffusion）走太远太慢，细胞必须保持微小，或通过内褶/绒毛（如线粒体嵴 cristae、小肠微绒毛 microvilli）疯狂扩大膜面积。"},{"tag":"关键概念","title":"解释：游离核糖体 vs 附着核糖体（必考分工）","ans":"两类核糖体在结构上<strong>完全一模一样</strong>，且随时可以互换岗位！决定它去哪的是正在翻译的那条肽链开头的信号肽（signal peptide）：<strong>Free ribosomes</strong> 浮在胞质溶胶中，合成留在胞质或送往细胞核/线粒体/叶绿体的蛋白；<strong>Bound ribosomes</strong> 贴在粗面内质网（rough ER）或外核膜上，合成<strong>分泌蛋白（如胰岛素）、膜蛋白和溶酶体酶</strong>。"},{"tag":"关键概念","title":"解释：内共生学说的 4 条铁证（SAQ 必考）","ans":"① <strong>双层膜（double membrane）</strong>：内层来自原细菌质膜，外层来自宿主吞噬囊泡；② 内部含<strong>环状 DNA（circular DNA）</strong>且无组蛋白，类似细菌；③ 含类似细菌规格的<strong>游离核糖体（free ribosomes）</strong>，能自行合成部分蛋白；④ 在细胞内能像细菌一样一定程度<strong>自主生长与分裂</strong>。"},{"tag":"生物核心术语","title":"解释术语：resolution（分辨率）","ans":"<p style=\"margin:0\">显微镜分辨相邻两个点的能力，常用恰好能分辨的最小距离表示。这个距离越小，能看清的细节越多。</p>"},{"tag":"生物核心术语","title":"解释术语：compartmentalization（区室化（内膜分隔互不相容反应））","ans":"<p style=\"margin:0\">真核细胞利用内部生物膜划分为不同微环境细胞器，使互不相容的代谢反应（如酸性溶酶体消化与中性胞质合成）得以同时高效进行。</p>"},{"tag":"生物核心术语","title":"解释术语：nucleus（细胞核）","ans":"<p style=\"margin:0\">真核细胞存放绝大多数基因的双层膜指挥中心；核内 DNA 与蛋白质缠成的松散复合物叫染色质（chromatin），分裂时凝缩为染色体。</p>"},{"tag":"生物核心术语","title":"解释术语：nuclear envelope（核膜）","ans":"<p style=\"margin:0\">包裹细胞核的双层磷脂双分子层膜（外核膜与 ER 相连），嵌有把关物质进出的核孔复合体（pore complex），内侧由核纤层（nuclear lamina）支撑。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：提供不同的局部微环境","ans":"<p style=\"margin:0 0 4px\"><strong>provide distinct local environments</strong></p><p style=\"margin:0 0 2px\">Internal membranes compartmentalize the cell to provide distinct local environments.</p><p style=\"margin:0;opacity:.8\">内膜将细胞划分为不同区室，从而提供各自独立的局部微环境。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：限制细胞最大尺寸","ans":"<p style=\"margin:0 0 4px\"><strong>limit maximum cell size</strong></p><p style=\"margin:0 0 2px\">A decreasing surface-area-to-volume ratio limits maximum cell size.</p><p style=\"margin:0;opacity:.8\">表面积与体积比的不断下降限制了细胞能够长到的最大尺寸。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：修饰、分选并打包蛋白质","ans":"<p style=\"margin:0 0 4px\"><strong>modify, sort, and package proteins</strong></p><p style=\"margin:0 0 2px\">The Golgi apparatus modifies, sorts, and packages ER products into vesicles.</p><p style=\"margin:0;opacity:.8\">高尔基体负责修饰、分选来自内质网的产物，并将其打包装入囊泡。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：与质膜融合","ans":"<p style=\"margin:0 0 4px\"><strong>fuse with the plasma membrane</strong></p><p style=\"margin:0 0 2px\">Secretory vesicles fuse with the plasma membrane to release proteins by exocytosis.</p><p style=\"margin:0;opacity:.8\">分泌囊泡与质膜融合，通过胞吐作用把蛋白质释放到细胞外。</p>"},{"tag":"快问快答 1","title":"Which sequence accurately traces the pathway of a <strong>secretory protein</strong> (such as insulin) from synthesis to release outside a pancreatic cell?\nA. Smooth ER → Golgi → Rough ER → Plasma membrane\nB. Bound ribosome on Rough ER → Transport vesicle → Golgi (cis to trans) → Secretory vesicle → Plasma membrane (exocytosis)\nC. Free ribosome in cytosol → Lysosome → Golgi → Plasma membrane\nD. Nucleus → Peroxisome → Rough ER → Vacuole","ans":"<strong>选 B</strong>。分泌蛋白的路线铁板一块：粗面内质网附着核糖体合成并进入 ER 腔 → 运输囊泡 → 高尔基体（顺面 cis 进、反面 trans 出）→ 分泌囊泡 → 与质膜融合胞吐（exocytosis）。"},{"tag":"快问快答 2","title":"A researcher wants to view the detailed <strong>3D surface topography</strong> of tiny cilia on a paramecium. Which microscope is best suited for this task?\nA. Standard light microscope  B. Transmission electron microscope (TEM)  C. Scanning electron microscope (SEM)  D. Cell fractionation centrifuge","ans":"<strong>选 C（SEM 扫描电镜）</strong>。记住电镜分工：<strong>SEM（Scanning）扫表面看三维形貌</strong>；<strong>TEM（Transmission）穿透超薄切片看内部超微结构</strong>。"},{"tag":"快问快答 3","title":"Which of the following organelles is <strong>NOT</strong> part of the eukaryotic <strong>endomembrane system</strong>?\nA. Nuclear envelope  B. Golgi apparatus  C. Lysosome  D. Mitochondrion","ans":"<strong>选 D（Mitochondrion 线粒体）</strong>。内膜系统六成员：核膜、内质网、高尔基体、溶酶体、液泡、质膜。线粒体、叶绿体和过氧化物酶体均不属于内膜系统。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"1.4",label:"§1.4 细胞结构与内膜系统：原核/真核边界与分泌快递线",href:"courses/biol110/w1/1.4/index.html",courseRelHref:"w1/1.4/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -8523,7 +8978,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -8602,13 +9057,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -8821,12 +9308,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -8836,17 +9324,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -12021,25 +12515,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -12052,9 +12593,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

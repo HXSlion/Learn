@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -4924,12 +4944,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -5019,7 +5041,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5462,10 +5484,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5493,6 +5558,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5625,6 +5704,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5734,7 +5816,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>放大倍数越高，视野越窄、镜头离玻片越近——40× 与 100× 严禁碰粗准焦！</h2>
       </div>
     </div>
-    <p class="on-p">肉眼的分辨极限约 <strong>0.1 mm</strong>，而实验室里的<strong>复式光学显微镜（Compound Light Microscope）</strong>把分辨率推进到约 <strong>0.1–0.2 µm</strong>（比肉眼高约千倍，Lab 3 手册记为 0.1 µm、Campbell 教材记为 0.2 µm），刚好能看清大蒜根尖细胞核里凝缩的染色体。显微镜的总放大倍数遵循简单乘法：<strong>Total Magnification = 目镜倍数（Ocular，通常 10×）× 物镜倍数（Objective）</strong>——配合转换器（revolving nosepiece）上的四颗物镜，分别得到 <strong>40×、100×、400×、1000×</strong>。动手前先用<strong>擦镜纸（lens paper）</strong>配擦镜液轻拭镜片，搬运必须<strong>双手一托底座（base）一握镜臂（arm）</strong>。</p><p class="on-p">操作光学显微镜最容易压碎玻片甚至顶坏贵重镜头的事故，全来自忽略了<strong>工作距离（Working Distance, WD——物镜底端到盖玻片之间的空隙）</strong>：<code class="ic">4×</code> 红环扫描镜 WD 高达 <strong>25 mm</strong>，<code class="ic">10×</code> 黄环低倍镜降到 <strong>6.7 mm</strong>，切到 <code class="ic">40×</code> 蓝环高倍干镜时骤缩到仅 <strong>0.6 mm</strong>，<code class="ic">100×</code> 白环油镜更只剩 <strong>0.14 mm</strong>（不到两张纸厚！）。因此对焦必须死守黄金流程：<strong>永远从 <code class="ic">4×</code> 起步</strong> → 载物台升到顶 → 从目镜看并<strong>慢慢向下退台</strong>找到像 → 移到视野正中央再转高倍镜；<strong>粗准焦螺旋（coarse focus）只准在 <code class="ic">4×</code> 和 <code class="ic">10×</code> 使用，<code class="ic">40×</code> 与 <code class="ic">100×</code> 只许拧细准焦螺旋（fine focus）</strong>！实验结束归位也有四步规范：取下玻片、转回 <code class="ic">4×</code>、降下载物台、<strong>把电源线整齐盘放在显微镜旁（严禁缠绕在底座上！）</strong>。</p><p class="on-p">高倍镜下怎么估测一个大蒜根尖细胞的真实微米长度？靠<strong>视野直径（Field of View, FOV）</strong>——放大倍数越大，你能看到的圆圈直径按反比越小！DKU Lab 3 手册给出的计算方式为 <button type="button" class="gl-anchor is-extra" data-gl-key="b0-p2-fov_calc" data-press aria-expanded="false"><span>视野直径公式（Field of View）</span><i class="gl-plus" aria-hidden="true"></i></button>。算出当前倍数的 FOV 直径后，数一数大约能排下几个细胞横跨视野直径，直接相除即得单细胞长度：<code class="ic">Estimated cell length = FOV diameter ÷ 跨视野细胞数</code>（例如 <code class="ic">0.05 mm = 50 µm</code> 视野里横排 5 个细胞，每个细胞约 <code class="ic">10 µm</code> 长）。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">肉眼的分辨极限约 <strong>0.1 mm</strong>，而实验室里的<strong>复式光学显微镜（Compound Light Microscope）</strong>把分辨率推进到约 <strong>0.1–0.2 µm</strong>（比肉眼高约千倍，Lab 3 手册记为 0.1 µm、Campbell 教材记为 0.2 µm），刚好能看清大蒜根尖细胞核里凝缩的染色体。显微镜的总放大倍数遵循简单乘法：<strong>Total Magnification = 目镜倍数（Ocular，通常 10×）× 物镜倍数（Objective）</strong>——配合转换器（revolving nosepiece）上的四颗物镜，分别得到 <strong>40×、100×、400×、1000×</strong>。动手前先用<strong>擦镜纸（lens paper）</strong>配擦镜液轻拭镜片，搬运必须<strong>双手一托底座（base）一握镜臂（arm）</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">操作光学显微镜最容易压碎玻片甚至顶坏贵重镜头的事故，全来自忽略了<strong>工作距离（Working Distance, WD——物镜底端到盖玻片之间的空隙）</strong>：<code class="ic">4×</code> 红环扫描镜 WD 高达 <strong>25 mm</strong>，<code class="ic">10×</code> 黄环低倍镜降到 <strong>6.7 mm</strong>，切到 <code class="ic">40×</code> 蓝环高倍干镜时骤缩到仅 <strong>0.6 mm</strong>，<code class="ic">100×</code> 白环油镜更只剩 <strong>0.14 mm</strong>（不到两张纸厚！）。因此对焦必须死守黄金流程：<strong>永远从 <code class="ic">4×</code> 起步</strong> → 载物台升到顶 → 从目镜看并<strong>慢慢向下退台</strong>找到像 → 移到视野正中央再转高倍镜；<strong>粗准焦螺旋（coarse focus）只准在 <code class="ic">4×</code> 和 <code class="ic">10×</code> 使用，<code class="ic">40×</code> 与 <code class="ic">100×</code> 只许拧细准焦螺旋（fine focus）</strong>！实验结束归位也有四步规范：取下玻片、转回 <code class="ic">4×</code>、降下载物台、<strong>把电源线整齐盘放在显微镜旁（严禁缠绕在底座上！）</strong>。</p></div><div class="on-para" data-on-para="2"><p class="on-p">高倍镜下怎么估测一个大蒜根尖细胞的真实微米长度？靠<strong>视野直径（Field of View, FOV）</strong>——放大倍数越大，你能看到的圆圈直径按反比越小！DKU Lab 3 手册给出的计算方式为 <button type="button" class="gl-anchor is-extra" data-gl-key="b0-p2-fov_calc" data-press aria-expanded="false"><span>视野直径公式（Field of View）</span><i class="gl-plus" aria-hidden="true"></i></button>。算出当前倍数的 FOV 直径后，数一数大约能排下几个细胞横跨视野直径，直接相除即得单细胞长度：<code class="ic">Estimated cell length = FOV diameter ÷ 跨视野细胞数</code>（例如 <code class="ic">0.05 mm = 50 µm</code> 视野里横排 5 个细胞，每个细胞约 <code class="ic">10 µm</code> 长）。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold is-extra" data-gl-box="b0-p2-fov_calc">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5801,7 +5883,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>为什么先泡乙醇:丙酮、再泡盐酸、再染龙胆紫，最后还要拿铅笔橡皮头按压？</h2>
       </div>
     </div>
-    <p class="on-p">别背错实验材料——DKU Lab 3 用的不是洋葱，而是生长旺盛、分生区细胞紧密、染色体染色清晰的<strong>大蒜根尖（Garlic Root Tips）</strong>！很多同学机械照做 8 步却不知道每瓶试剂在干嘛，期末实验题一问「漏掉某步会怎样」立刻卡壳。其实这 4 步化学与物理操作逻辑丝丝相扣：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>剪取 1 cm 根尖 + 固定液（<code class="ic">Ethanol : Acetone = 3:1</code> 浸泡 3 分钟）</strong>：立刻定格细胞正在进行的各期有丝分裂瞬间（防止继续分裂跑掉），同时去除部分脂质膜屏障便于后续染液渗透（固定后的根尖可保存两周以上）。</div></li><li><span class="on-list-num">2</span><div><strong><code class="ic">1 M HCl</code> 浸泡 5 分钟（+ 水洗 2–3 次）</strong>：盐酸酸解软化植物细胞壁之间的果胶中胶层，让坚硬的植物组织变酥软、待会儿才能压散成<strong>单层细胞（monolayer）</strong>！洗掉残酸则避免酸性干扰后续碱性染料上色。</div></li><li><span class="on-list-num">3</span><div><strong><code class="ic">0.8% 龙胆紫（Gentian Violet）</code> 染色 3 分钟（+ 水洗 2–3 次）</strong>：龙胆紫专一亲和带负电的 DNA/染色质，把染色体染成醒目的深紫色；再次水洗 2–3 次冲掉多余浮色，避免背景糊成一片紫雾。</div></li><li><span class="on-list-num">4</span><div><strong>加 1 滴蒸馏水盖片 + 铅笔橡皮头垂直按压（Squash）</strong>：力度要拿捏在「刚好把软化后的根尖摊成单层透光细胞、但绝不把盖玻片压碎或把细胞壁压爆」的甜区，千万不要左右搓动导致细胞撕裂！</div></li></ol><p class="on-p">做好压片后先在 <code class="ic">4×</code> 下找细胞排列整齐紧密的正方形分生区，再切 <code class="ic">10×</code> 和 <code class="ic">40×</code>（仅细准焦！）辨认五态：<strong>间期（Interphase，占绝大多数）</strong>只见清晰圆形细胞核、看不见条状染色体；<strong>前期（Prophase）</strong>染色质拧成乱团条状；<strong>中期（Metaphase）</strong>整齐排成一字停在中央赤道板；<strong>后期（Anaphase）</strong>姐妹裂成两排 V 字奔向两极；<strong>末期（Telophase）</strong>两极重新缩成双核、中央浮现植物特有的细胞板。若实验数据分析延伸计算<button type="button" class="gl-anchor" data-gl-key="b1-p1-mitotic_index_gloss" data-press aria-expanded="false"><span>有丝分裂指数（Mitotic Index, MI）</span><i class="gl-plus" aria-hidden="true"></i></button>——越靠近根尖分生区，MI 越高！看下图把四档物镜护栏与 PMAT 五态一次印牢：</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">别背错实验材料——DKU Lab 3 用的不是洋葱，而是生长旺盛、分生区细胞紧密、染色体染色清晰的<strong>大蒜根尖（Garlic Root Tips）</strong>！很多同学机械照做 8 步却不知道每瓶试剂在干嘛，期末实验题一问「漏掉某步会怎样」立刻卡壳。其实这 4 步化学与物理操作逻辑丝丝相扣：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>剪取 1 cm 根尖 + 固定液（<code class="ic">Ethanol : Acetone = 3:1</code> 浸泡 3 分钟）</strong>：立刻定格细胞正在进行的各期有丝分裂瞬间（防止继续分裂跑掉），同时去除部分脂质膜屏障便于后续染液渗透（固定后的根尖可保存两周以上）。</div></li><li><span class="on-list-num">2</span><div><strong><code class="ic">1 M HCl</code> 浸泡 5 分钟（+ 水洗 2–3 次）</strong>：盐酸酸解软化植物细胞壁之间的果胶中胶层，让坚硬的植物组织变酥软、待会儿才能压散成<strong>单层细胞（monolayer）</strong>！洗掉残酸则避免酸性干扰后续碱性染料上色。</div></li><li><span class="on-list-num">3</span><div><strong><code class="ic">0.8% 龙胆紫（Gentian Violet）</code> 染色 3 分钟（+ 水洗 2–3 次）</strong>：龙胆紫专一亲和带负电的 DNA/染色质，把染色体染成醒目的深紫色；再次水洗 2–3 次冲掉多余浮色，避免背景糊成一片紫雾。</div></li><li><span class="on-list-num">4</span><div><strong>加 1 滴蒸馏水盖片 + 铅笔橡皮头垂直按压（Squash）</strong>：力度要拿捏在「刚好把软化后的根尖摊成单层透光细胞、但绝不把盖玻片压碎或把细胞壁压爆」的甜区，千万不要左右搓动导致细胞撕裂！</div></li></ol></div><div class="on-para" data-on-para="1"><p class="on-p">做好压片后先在 <code class="ic">4×</code> 下找细胞排列整齐紧密的正方形分生区，再切 <code class="ic">10×</code> 和 <code class="ic">40×</code>（仅细准焦！）辨认五态：<strong>间期（Interphase，占绝大多数）</strong>只见清晰圆形细胞核、看不见条状染色体；<strong>前期（Prophase）</strong>染色质拧成乱团条状；<strong>中期（Metaphase）</strong>整齐排成一字停在中央赤道板；<strong>后期（Anaphase）</strong>姐妹裂成两排 V 字奔向两极；<strong>末期（Telophase）</strong>两极重新缩成双核、中央浮现植物特有的细胞板。若实验数据分析延伸计算<button type="button" class="gl-anchor" data-gl-key="b1-p1-mitotic_index_gloss" data-press aria-expanded="false"><span>有丝分裂指数（Mitotic Index, MI）</span><i class="gl-plus" aria-hidden="true"></i></button>——越靠近根尖分生区，MI 越高！看下图把四档物镜护栏与 PMAT 五态一次印牢：</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b1-p1-mitotic_index_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6182,10 +6264,13 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Lab 3 显微镜与大蒜根尖有丝分裂核心术语精讲、词块与 4 句造句实战</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (12)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (7)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (4)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (12)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (7)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (4)</button>
+        </div>
       </div>
     </div>
 
@@ -6193,7 +6278,8 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (12)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (7)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (7)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (5)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -6202,97 +6288,116 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">compound light microscope</span></span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">compound light microscope</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+
+          <button type="button" class="bo-speak-btn" data-bo-speak="compound light microscope" aria-label="朗读 compound light microscope"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-0" data-bo-jump="#card-0" data-press>↑ 正文：01 复式光学显微镜</a>
+        </span>
         <span class="bo-vdetail-zh">复式光学显微镜（分辨率 ~0.1 µm）</span>
       </div>
+
       <p class="bo-vdetail-def">借助可见光与目镜/物镜两级放大观察样品的显微镜，分辨率约 0.1 µm（比肉眼高 1000 倍）。</p>
       </div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-core="1">
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="0" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">compound light microscope</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">复式光学显微镜（分辨率 ~0.1 µm）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">ocular lens / objective lens</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">目镜（10×）/ 物镜（4×, 10×, 40×, 100×）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">revolving nosepiece</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">物镜转换器（旋转切换不同物镜）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">coarse focus / fine focus</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">粗准焦（仅 4×/10×）/ 细准焦（40×/100×）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">working distance (WD)</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">工作距离（物镜到盖玻片间距）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">iris diaphragm / rheostat</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">光圈（调对比度与光锥）/ 调光旋钮</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">field of view (FOV) / field number</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">视野直径（随放大反比缩小）/ 视场数</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">oil immersion</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">油镜（100× 白环，WD 0.14 mm）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">fixative (ethanol:acetone 3:1)</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">固定液（3:1 乙醇:丙酮，定格分裂期）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">1 M HCl softening</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">1 M 盐酸解离软化细胞壁（5 分钟）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">gentian violet (0.8%)</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">0.8% 龙胆紫染液（专染紫色染色体）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">lens paper</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">专用擦镜纸（清洁目镜与物镜防刮伤）</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"compound light microscope","ph":"","zh":"复式光学显微镜（分辨率 ~0.1 µm）","def":"借助可见光与目镜/物镜两级放大观察样品的显微镜，分辨率约 0.1 µm（比肉眼高 1000 倍）。","warn":"","core":true},{"en":"ocular lens / objective lens","ph":"","zh":"目镜（10×）/ 物镜（4×, 10×, 40×, 100×）","def":"","warn":"","core":false},{"en":"revolving nosepiece","ph":"","zh":"物镜转换器（旋转切换不同物镜）","def":"","warn":"","core":false},{"en":"coarse focus / fine focus","ph":"","zh":"粗准焦（仅 4×/10×）/ 细准焦（40×/100×）","def":"粗准焦大幅升降载物台仅限 4×/10× 低倍镜使用；40× 和 100× 工作距离极窄，必须只用细准焦防止撞碎玻片与物镜。","warn":"","core":true},{"en":"working distance (WD)","ph":"","zh":"工作距离（物镜到盖玻片间距）","def":"聚焦清晰时物镜前端与盖玻片之间的空隙：4× 为 25 mm、10× 为 6.7 mm、40× 仅 0.6 mm、100× 仅 0.14 mm。","warn":"","core":true},{"en":"iris diaphragm / rheostat","ph":"","zh":"光圈（调对比度与光锥）/ 调光旋钮","def":"","warn":"","core":false},{"en":"field of view (FOV) / field number","ph":"","zh":"视野直径（随放大反比缩小）/ 视场数","def":"镜下可见圆形区域直径，与放大倍数成反比，是估算单个细胞真实尺寸的标尺。","warn":"","core":true},{"en":"oil immersion","ph":"","zh":"油镜（100× 白环，WD 0.14 mm）","def":"","warn":"","core":false},{"en":"fixative (ethanol:acetone 3:1)","ph":"","zh":"固定液（3:1 乙醇:丙酮，定格分裂期）","def":"Lab 3 用于浸泡大蒜根尖 3 分钟的固定液，瞬间固定细胞分裂状态并提高膜通透性。","warn":"","core":true},{"en":"1 M HCl softening","ph":"","zh":"1 M 盐酸解离软化细胞壁（5 分钟）","def":"酸解植物细胞壁间果胶中胶层，使根尖变软以便压片铺展成单层细胞。","warn":"","core":true},{"en":"gentian violet (0.8%)","ph":"","zh":"0.8% 龙胆紫染液（专染紫色染色体）","def":"与 DNA/染色质高亲和结合的紫色染料，使镜下染色体清晰可见。","warn":"","core":true},{"en":"lens paper","ph":"","zh":"专用擦镜纸（清洁目镜与物镜防刮伤）","def":"","warn":"","core":false}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"compound light microscope","enRaw":"compound light microscope","aka":[],"ph":"","zh":"复式光学显微镜（分辨率 ~0.1 µm）","def":"借助可见光与目镜/物镜两级放大观察样品的显微镜，分辨率约 0.1 µm（比肉眼高 1000 倍）。","warn":"","tier":"core","core":true,"slug":"compound-light-microscope","anchorHash":"#card-0","anchorLabel":"01 复式光学显微镜"},{"en":"ocular lens / objective lens","enRaw":"ocular lens / objective lens","aka":[],"ph":"","zh":"目镜（10×）/ 物镜（4×, 10×, 40×, 100×）","def":"","warn":"","tier":"bridge","core":false,"slug":"ocular-lens-objective-lens","anchorHash":"#card-0~p-0","anchorLabel":"01 复式光学显微镜"},{"en":"revolving nosepiece","enRaw":"revolving nosepiece","aka":[],"ph":"","zh":"物镜转换器（旋转切换不同物镜）","def":"","warn":"","tier":"bridge","core":false,"slug":"revolving-nosepiece","anchorHash":"#card-0~p-0","anchorLabel":"01 复式光学显微镜"},{"en":"coarse focus / fine focus","enRaw":"coarse focus / fine focus","aka":[],"ph":"","zh":"粗准焦（仅 4×/10×）/ 细准焦（40×/100×）","def":"粗准焦大幅升降载物台仅限 4×/10× 低倍镜使用；40× 和 100× 工作距离极窄，必须只用细准焦防止撞碎玻片与物镜。","warn":"","tier":"core","core":true,"slug":"coarse-focus-fine-focus","anchorHash":"#card-0","anchorLabel":"01 复式光学显微镜"},{"en":"working distance (WD)","enRaw":"working distance (WD)","aka":[],"ph":"","zh":"工作距离（物镜到盖玻片间距）","def":"聚焦清晰时物镜前端与盖玻片之间的空隙：4× 为 25 mm、10× 为 6.7 mm、40× 仅 0.6 mm、100× 仅 0.14 mm。","warn":"","tier":"core","core":true,"slug":"working-distance-wd","anchorHash":"#card-0","anchorLabel":"01 复式光学显微镜"},{"en":"iris diaphragm / rheostat","enRaw":"iris diaphragm / rheostat","aka":[],"ph":"","zh":"光圈（调对比度与光锥）/ 调光旋钮","def":"","warn":"","tier":"bridge","core":false,"slug":"iris-diaphragm-rheostat","anchorHash":"#card-2","anchorLabel":"02B 双语实验图解"},{"en":"field of view (FOV) / field number","enRaw":"field of view (FOV) / field number","aka":[],"ph":"","zh":"视野直径（随放大反比缩小）/ 视场数","def":"镜下可见圆形区域直径，与放大倍数成反比，是估算单个细胞真实尺寸的标尺。","warn":"","tier":"core","core":true,"slug":"field-of-view-fov-field-number","anchorHash":"#card-0~gl-b0-p2-fov_calc","anchorLabel":"01 复式光学显微镜"},{"en":"oil immersion","enRaw":"oil immersion","aka":[],"ph":"","zh":"油镜（100× 白环，WD 0.14 mm）","def":"","warn":"","tier":"bridge","core":false,"slug":"oil-immersion","anchorHash":"#card-0~p-1","anchorLabel":"01 复式光学显微镜"},{"en":"fixative (ethanol:acetone 3:1)","enRaw":"fixative (ethanol:acetone 3:1)","aka":[],"ph":"","zh":"固定液（3:1 乙醇:丙酮，定格分裂期）","def":"Lab 3 用于浸泡大蒜根尖 3 分钟的固定液，瞬间固定细胞分裂状态并提高膜通透性。","warn":"","tier":"core","core":true,"slug":"fixative-ethanol-acetone-3-1","anchorHash":"#card-1~p-0","anchorLabel":"02 大蒜根尖有丝分裂压片全流程"},{"en":"1 M HCl softening","enRaw":"1 M HCl softening","aka":[],"ph":"","zh":"1 M 盐酸解离软化细胞壁（5 分钟）","def":"酸解植物细胞壁间果胶中胶层，使根尖变软以便压片铺展成单层细胞。","warn":"","tier":"core","core":true,"slug":"1-m-hcl-softening","anchorHash":"#card-1~p-0","anchorLabel":"02 大蒜根尖有丝分裂压片全流程"},{"en":"gentian violet (0.8%)","enRaw":"gentian violet (0.8%)","aka":[],"ph":"","zh":"0.8% 龙胆紫染液（专染紫色染色体）","def":"与 DNA/染色质高亲和结合的紫色染料，使镜下染色体清晰可见。","warn":"","tier":"core","core":true,"slug":"gentian-violet-0-8","anchorHash":"#card-1~p-0","anchorLabel":"02 大蒜根尖有丝分裂压片全流程"},{"en":"lens paper","enRaw":"lens paper","aka":[],"ph":"","zh":"专用擦镜纸（清洁目镜与物镜防刮伤）","def":"","warn":"","tier":"bridge","core":false,"slug":"lens-paper","anchorHash":"#card-0~p-0","anchorLabel":"01 复式光学显微镜"}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -6967,21 +7072,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -7023,7 +7199,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 复式光学显微镜：放大倍数、工作距离与视野（FOV）估算】放大倍数越高，视野越窄、镜头离玻片越近——40× 与 100× 严禁碰粗准焦！\n\n肉眼的分辨极限约 0.1 mm，而实验室里的复式光学显微镜（Compound Light Microscope）把分辨率推进到约 0.1–0.2 µm（比肉眼高约千倍，Lab 3 手册记为 0.1 µm、Campbell 教材记为 0.2 µm），刚好能看清大蒜根尖细胞核里凝缩的染色体。显微镜的总放大倍数遵循简单乘法：Total Magnification = 目镜倍数（Ocular，通常 10×）× 物镜倍数（Objective）——配合转换器（revolving nosepiece）上的四颗物镜，分别得到 40×、100×、400×、1000×。动手前先用擦镜纸（lens paper）配擦镜液轻拭镜片，搬运必须双手一托底座（base）一握镜臂（arm）。\n\n操作光学显微镜最容易压碎玻片甚至顶坏贵重镜头的事故，全来自忽略了工作距离（Working Distance, WD——物镜底端到盖玻片之间的空隙）：`4×` 红环扫描镜 WD 高达 25 mm，`10×` 黄环低倍镜降到 6.7 mm，切到 `40×` 蓝环高倍干镜时骤缩到仅 0.6 mm，`100×` 白环油镜更只剩 0.14 mm（不到两张纸厚！）。因此对焦必须死守黄金流程：永远从 `4×` 起步 → 载物台升到顶 → 从目镜看并慢慢向下退台找到像 → 移到视野正中央再转高倍镜；粗准焦螺旋（coarse focus）只准在 `4×` 和 `10×` 使用，`40×` 与 `100×` 只许拧细准焦螺旋（fine focus）！实验结束归位也有四步规范：取下玻片、转回 `4×`、降下载物台、把电源线整齐盘放在显微镜旁（严禁缠绕在底座上！）。\n\n高倍镜下怎么估测一个大蒜根尖细胞的真实微米长度？靠视野直径（Field of View, FOV）——放大倍数越大，你能看到的圆圈直径按反比越小！DKU Lab 3 手册给出的计算方式为 视野直径公式（Field of View）。算出当前倍数的 FOV 直径后，数一数大约能排下几个细胞横跨视野直径，直接相除即得单细胞长度：`Estimated cell length = FOV diameter ÷ 跨视野细胞数`（例如 `0.05 mm = 50 µm` 视野里横排 5 个细胞，每个细胞约 `10 µm` 长）。\n  - 视野直径（FOV）公式与手册注意事项：Lab 3 手册按目镜刻字（如 `10X/20`，其中 `20` 为视场数 Field Number, FN）给出计算：`FOV = Field number / total magnification`（如 `4×` 物镜配 `10×` 目镜得 `20 / 40 = 0.5 mm`，`40×` 得 `20 / 400 = 0.05 mm`）。注：经典光学教材通常写 `FN / M_objective`（相差目镜倍数 10×）；写本课 Lab 3 报告与预习测验时请与手册约定保持一致，并在标注中写清所用公式与单位换算（`1 mm = 1000 µm`）。","【02 · 大蒜根尖有丝分裂压片全流程（8 步化学逻辑）】为什么先泡乙醇:丙酮、再泡盐酸、再染龙胆紫，最后还要拿铅笔橡皮头按压？\n\n别背错实验材料——DKU Lab 3 用的不是洋葱，而是生长旺盛、分生区细胞紧密、染色体染色清晰的大蒜根尖（Garlic Root Tips）！很多同学机械照做 8 步却不知道每瓶试剂在干嘛，期末实验题一问「漏掉某步会怎样」立刻卡壳。其实这 4 步化学与物理操作逻辑丝丝相扣：\n1. 剪取 1 cm 根尖 + 固定液（`Ethanol : Acetone = 3:1` 浸泡 3 分钟）：立刻定格细胞正在进行的各期有丝分裂瞬间（防止继续分裂跑掉），同时去除部分脂质膜屏障便于后续染液渗透（固定后的根尖可保存两周以上）。\n2. `1 M HCl` 浸泡 5 分钟（+ 水洗 2–3 次）：盐酸酸解软化植物细胞壁之间的果胶中胶层，让坚硬的植物组织变酥软、待会儿才能压散成单层细胞（monolayer）！洗掉残酸则避免酸性干扰后续碱性染料上色。\n3. `0.8% 龙胆紫（Gentian Violet）` 染色 3 分钟（+ 水洗 2–3 次）：龙胆紫专一亲和带负电的 DNA/染色质，把染色体染成醒目的深紫色；再次水洗 2–3 次冲掉多余浮色，避免背景糊成一片紫雾。\n4. 加 1 滴蒸馏水盖片 + 铅笔橡皮头垂直按压（Squash）：力度要拿捏在「刚好把软化后的根尖摊成单层透光细胞、但绝不把盖玻片压碎或把细胞壁压爆」的甜区，千万不要左右搓动导致细胞撕裂！\n\n做好压片后先在 `4×` 下找细胞排列整齐紧密的正方形分生区，再切 `10×` 和 `40×`（仅细准焦！）辨认五态：间期（Interphase，占绝大多数）只见清晰圆形细胞核、看不见条状染色体；前期（Prophase）染色质拧成乱团条状；中期（Metaphase）整齐排成一字停在中央赤道板；后期（Anaphase）姐妹裂成两排 V 字奔向两极；末期（Telophase）两极重新缩成双核、中央浮现植物特有的细胞板。若实验数据分析延伸计算有丝分裂指数（Mitotic Index, MI）——越靠近根尖分生区，MI 越高！看下图把四档物镜护栏与 PMAT 五态一次印牢：\n  - 有丝分裂指数（Mitotic Index, MI）：统计视野内正在分裂（P+M+A+T）的细胞占总计数细胞数的百分比：`MI = (P + M + A + T) ÷ Total cells × 100%`。它直观反映组织增殖有多旺盛——根尖分生区或肿瘤组织的 MI 远高于成熟分化组织！","【生物双语图解】复式显微镜四档物镜色环/工作距离安全护栏 + 大蒜根尖龙胆紫染色 PMAT 视野速辨\n记住两条镜下底线：40×/100× 只准动细准焦；视野太亮看不清透明细胞壁时，应略调小光圈（iris diaphragm）提高对比度。","【实验对照与排错】点击各步试剂/镜头核对原理，再演练 4 道实验课现场高频翻车排错\n你在 Lab 3 制备大蒜根尖压片：取 1 cm 根尖 → 3:1 乙醇:丙酮固定 3 min → 1 M HCl 软化 5 min → 水洗 → 0.8% 龙胆紫染 3 min → 水洗 → 橡皮压片 → 4×/10×/40× 观察并手绘测算细胞大小。\n- 3:1 乙醇:丙酮（3 min） (固定与增透)：Ethanol : Acetone = 3:1 固定液，完全浸没 1 cm 根尖 3 分钟 → 根尖细胞迅速被固定在当前分裂期，细胞器与染色体形态定格保存（立刻终止代谢与分裂进程「拍下快照」，同时溶解部分膜脂便于后续 HCl 与龙胆紫快速渗入细胞核。）\n- 1 M HCl（5 min + 水洗） (软化解离细胞壁)：4–5 滴 1 M HCl 浸没表面皿中的 4–5 条根尖 5 分钟，随后清水温和洗 2–3 次 → 根尖变柔软半透明，压片时极易铺展成均匀透光的单层细胞（盐酸水解细胞壁间的果胶中胶层，打破细胞间黏连；洗净残酸可保护后续龙胆紫着色效果与皮肤安全。）\n- 0.8% 龙胆紫（3 min + 水洗） (染色体特异性染色)：2–3 滴 0.8% gentian violet 染色 3 分钟，再用清水温和冲洗 2–3 次 → 细胞核与凝缩染色体呈鲜明深紫色，细胞质与背景保持干净透亮（无染色时染色体透明不可见；龙胆紫高亲和结合 DNA/染色质，水洗去除游离浮色显著提升镜下对比度。）\n- 铅笔橡皮垂直压片 + 4×→40× (单层铺展与安全对焦)：1 滴 dH2O + 盖玻片 + 铅笔橡皮头垂直按压，先 4× 粗准焦定位再转 40× 细准焦 → 视野中见排列整齐的单层正方形细胞，清晰分辨间期与 PMAT 各期染色体（多层堆叠细胞会互相遮挡导致无法辨认染色体；高倍镜 WD 仅 0.6 mm，严格先低倍后细准焦防止压碎镜头。）\n- 异常排查：压片放到 40× 下看，细胞像厚厚的紫色砖块叠了好几层，完全分不清单个细胞核和染色体 → 组织软化不足或压片太轻：① 1 M HCl 浸泡时间远短于 5 分钟导致果胶未解离；② 铅笔橡皮头按压力度不够；③ 取材切到距离根尖顶端太远的成熟伸长区而非分生区。 验证：确保取最前端 1–2 mm 活跃分生区、严格 1 M HCl 软化满 5 分钟，并用铅笔橡皮头垂直稳健加压摊平为单层（切勿横向揉搓）。\n- 异常排查：4× 下能看到清晰的紫色细胞，一转到 40× 视野立刻全黑或完全找不到像 → 常见三类失误：① 转镜前没把目标细胞移到 4× 视野正中央（放大后目标掉出窄视野）；② 40× 物镜未卡到位（没听到清脆咔哒声）；③ 40× 下光通量下降但光圈（iris diaphragm）或调光旋钮（rheostat）太暗。 验证：切回 4× 重新把目标居中，确认 40× 卡紧到位，适当开大光圈与亮度，仅微调细准焦螺旋即可迅速找回清晰焦面。\n- 异常排查：整个视野里全是刺眼白光，细胞轮廓发白几乎看不清，或盖玻片裂开细胞爆成一团紫浆 → 发白是因为光圈开得过大导致对比度尽失；破片/爆细胞则是铅笔橡皮压得过猛、或在 40× 下误拧了粗准焦螺旋把物镜顶碎玻片。 验证：略微关小光圈（iris diaphragm）并调低亮度立刻恢复清晰边界；如盖玻片碎裂立刻停止观察、规范清理碎玻璃并重制压片，绝不在 40× 触碰粗准焦。\n- 异常排查：视野里几乎全是带完整圆核的间期细胞，翻了半天找不到几个正在分裂的 PMAT 细胞 → 正常生物学规律叠加取材位置偏差：细胞周期里间期本身就占 ~90%（绝大多数细胞本来就处于间期！），若视野又偏离了根尖最前端的活跃分生区（meristem），分裂期比例会更低。 验证：切回 10× 移动载物台专门寻找细胞小而方正、核大而密的根尖分生区，在多个视野系统扫描计数就能找到完整的 P/M/A/T 各期代表细胞。","【术语精讲与全英表达】Lab 3 显微镜与大蒜根尖有丝分裂核心术语精讲、词块与 4 句造句实战\n- 术语：compound light microscope（复式光学显微镜（分辨率 ~0.1 µm））：借助可见光与目镜/物镜两级放大观察样品的显微镜，分辨率约 0.1 µm（比肉眼高 1000 倍）。\n- 术语：coarse focus / fine focus（粗准焦（仅 4×/10×）/ 细准焦（40×/100×））：粗准焦大幅升降载物台仅限 4×/10× 低倍镜使用；40× 和 100× 工作距离极窄，必须只用细准焦防止撞碎玻片与物镜。\n- 术语：working distance (WD)（工作距离（物镜到盖玻片间距））：聚焦清晰时物镜前端与盖玻片之间的空隙：4× 为 25 mm、10× 为 6.7 mm、40× 仅 0.6 mm、100× 仅 0.14 mm。\n- 术语：field of view (FOV) / field number（视野直径（随放大反比缩小）/ 视场数）：镜下可见圆形区域直径，与放大倍数成反比，是估算单个细胞真实尺寸的标尺。\n- 术语：fixative (ethanol:acetone 3:1)（固定液（3:1 乙醇:丙酮，定格分裂期））：Lab 3 用于浸泡大蒜根尖 3 分钟的固定液，瞬间固定细胞分裂状态并提高膜通透性。\n- 术语：1 M HCl softening（1 M 盐酸解离软化细胞壁（5 分钟））：酸解植物细胞壁间果胶中胶层，使根尖变软以便压片铺展成单层细胞。\n- 术语：gentian violet (0.8%)（0.8% 龙胆紫染液（专染紫色染色体））：与 DNA/染色质高亲和结合的紫色染料，使镜下染色体清晰可见。\n- 词块：use coarse focus only at low powers (4x and 10x)（仅在低倍镜（4× 与 10×）下使用粗准焦） 例：Always use the coarse focus knob only at 4x and 10x, switching exclusively to fine focus at 40x. / 务必只在 4× 和 10× 低倍镜下使用粗准焦螺旋，转到 40× 后只允许使用细准焦。\n- 词块：decrease inversely as total magnification increases（随总放大倍数升高呈反比缩小（FOV）） 例：Both the field of view diameter and working distance decrease as total magnification increases. / 随着总放大倍数升高，视野直径与工作距离都会显著缩小。\n- 词块：estimate individual cell length from the FOV diameter（根据视野直径估算单个细胞长度） 例：We estimated individual cell length by dividing the FOV diameter by the number of cells spanning it. / 我们用视野直径除以横跨视野的细胞数量来估算单个细胞的长度。\n- 词块：soften cell walls with 1 M HCl for monolayer squashing（用 1 M 盐酸软化细胞壁以便单层压片） 例：Soaking fixed garlic root tips in 1 M HCl for 5 minutes softens cell walls so they squash into a monolayer. / 把固定后的大蒜根尖在 1 M 盐酸中浸泡 5 分钟可软化细胞壁，便于压成单层细胞。\n- 词块：stain condensed chromosomes with 0.8% gentian violet（用 0.8% 龙胆紫染液染凝缩染色体） 例：After washing off HCl, we stained the chromosomes with 0.8% gentian violet and rinsed away excess dye. / 洗去盐酸后，我们用 0.8% 龙胆紫给染色体染色，再冲洗去除多余浮色。\n- 词块：adjust the iris diaphragm to improve contrast（调节光圈以提升图像对比度） 例：Slightly closing the iris diaphragm improves contrast when viewing pale cell boundaries. / 观察较浅的细胞边界时，略微关小光圈可以有效提高图像对比度。\n- 词块：return to the 4x objective and coil the cord neatly（转回 4× 物镜并整齐盘放电源线） 例：Before storage, remove the slide, return to the 4x objective, lower the stage, and coil the cord beside the base. / 收纳显微镜前须取下玻片、转回 4× 物镜、降下载物台，并将电源线整齐盘放在底座旁。\n- 造句：在 40× 高倍镜下工作距离仅剩 0.6 mm，因此严禁使用粗准焦螺旋，只能用细准焦螺旋微调焦距。 → At the 40x objective, working distance drops to just 0.6 mm, so only the fine focus knob should be used to avoid crushing the slide.\n- 造句：随着总放大倍数增大，视野直径呈反比缩小，可用视野直径除以跨视野细胞数来估算单细胞长度。 → As total magnification increases, the field of view decreases inversely, and cell length is estimated by dividing the FOV diameter by the number of cells across it.\n- 造句：制备大蒜根尖压片时，3:1 乙醇:丙酮用于固定分裂态，1 M HCl 用于软化细胞壁，0.8% 龙胆紫用于染染色体。 → In garlic root-tip preparation, 3:1 ethanol:acetone fixes mitotic stages, 1 M HCl softens cell walls for squashing, and 0.8% gentian violet stains chromosomes.\n- 造句：因为细胞周期中约 90% 的时间处于间期，大蒜根尖镜下绝大多数细胞都呈现完整细胞核而无清晰染色体丝。 → Because interphase occupies roughly 90% of the cell cycle, most garlic root-tip cells under the microscope show intact nuclei without distinct chromosomes.","【自测】\n1. Using a `10×` ocular lens and the blue-banded `40×` high-dry objective, what is the total magnification, and which focus knob is allowed?\nA. 40×; coarse focus  B. 400×; coarse focus  C. 400×; fine focus ONLY  D. 1000×; fine focus ONLY\n   答  选 C（400×; fine focus ONLY）。总放大倍数 = $10 \\times 40 = 400\\times$；`40×` 物镜工作距离仅 `0.6 mm`，必须只用细准焦螺旋（fine focus）。\n2. Following the Lab 3 manual formula (`FOV = Field number / total magnification`) with a `10X/20` ocular at `400×` total magnification (`FOV = 0.05 mm = 50 µm`), you observe 5 garlic root-tip cells lined up end-to-end across the diameter of the field. What is the estimated length of one cell?\nA. 5 µm  B. 10 µm  C. 50 µm  D. 250 µm\n   答  选 B（10 µm）。先换算单位 `0.05 mm = 50 µm`，再除以跨视野细胞数：`50 µm ÷ 5 = 10 µm`。\n3. Why are fixed garlic root tips soaked in `1 M HCl` for 5 minutes before staining with `0.8% gentian violet`?\nA. To dissolve DNA so only cell walls remain\nB. To soften cell walls and intercellular pectin so the tissue squashes cleanly into a single-cell monolayer\nC. To turn chromosomes yellow like proline\nD. To glue multiple cell layers tightly together\n   答  选 B。`1 M HCl` 酸解软化植物细胞壁与中胶层，让根尖在橡皮头按压时能平铺成透光单层细胞；随后再水洗并用龙胆紫染出清晰染色体。\n4. [SAQ 英文踩分练习] State the proper microscope storage checklist (4 steps) at the end of Lab 3, and explain why most cells observed in a garlic root-tip squash appear in interphase rather than mitosis.\n   答  得分点 1（4 步收纳清单）：(1) Remove the slide from the stage; (2) rotate the nosepiece back to the `4x` scanning objective; (3) lower the stage completely; (4) switch off the light and coil the power cord neatly beside the microscope (do NOT wrap it around the base).\n（中文对照：（1）取下玻片；（2）转回 4× 物镜；（3）降下载物台；（4）关灯并将电源线整齐盘放于底座旁，切勿缠绕在底座上。）\n得分点 2（间期占多数原因）：Interphase (G1, S, and G2) accounts for roughly 90% of the total cell cycle, whereas mitosis (PMAT) is brief; therefore, a random snapshot fixed in 3:1 ethanol:acetone captures most cells in interphase (visible nucleus, uncondensed chromatin).\n（中文对照：间期占整个细胞周期约 90%，而有丝分裂期很短；因此固定液瞬间定格的视野里，绝大多数细胞都处于细胞核完整、染色质未凝缩的间期。）","【一页速记】\n1. 总放大 = 目镜 × 物镜；放大越高，FOV 越窄、WD 越短——4×/10× 用粗准焦定位，40×（0.6 mm）与 100×（0.14 mm）严禁碰粗准焦。\n2. 大蒜根尖制片四部曲：3:1 乙醇:丙酮固定（3 min）→ 1 M HCl 软化（5 min）→ 0.8% 龙胆紫染染色体（3 min）→ 橡皮垂直压成单层细胞。\n3. 收纳四步不可少：取片、回 4×、降台、电源线盘放一旁绝不缠底座；镜下间期占 ~90%，调小光圈可显著增强细胞轮廓对比度。"];window.__LEARN_META={"lessonId":"biol110/w4/4.4","courseId":"biol110","secId":"4.4","href":"courses/biol110/w4/4.4/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 4 周 减数分裂、孟德尔遗传、连锁作图与 Lab 3，4.4 Lab 3 专题：光学显微镜、大蒜根尖有丝分裂与分裂指数（Lab 3 · Basic Microscopy, Garlic Root Tip Mitosis & Field of View）。","course":"综合科学 · 生物学","section":"4.4 Lab 3 专题：光学显微镜、大蒜根尖有丝分裂与分裂指数","minutes":20};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：视野直径（FOV）公式与手册注意事项","ans":"Lab 3 手册按目镜刻字（如 <code class=\"ic\">10X/20</code>，其中 <code class=\"ic\">20</code> 为视场数 <strong>Field Number, FN</strong>）给出计算：<code class=\"ic\">FOV = Field number / total magnification</code>（如 <code class=\"ic\">4×</code> 物镜配 <code class=\"ic\">10×</code> 目镜得 <code class=\"ic\">20 / 40 = 0.5 mm</code>，<code class=\"ic\">40×</code> 得 <code class=\"ic\">20 / 400 = 0.05 mm</code>）。注：经典光学教材通常写 <code class=\"ic\">FN / M_objective</code>（相差目镜倍数 10×）；写本课 Lab 3 报告与预习测验时请与手册约定保持一致，并在标注中写清所用公式与单位换算（<code class=\"ic\">1 mm = 1000 µm</code>）。"},{"tag":"关键概念","title":"解释：有丝分裂指数（Mitotic Index, MI）","ans":"统计视野内正在分裂（P+M+A+T）的细胞占总计数细胞数的百分比：<code class=\"ic\">MI = (P + M + A + T) ÷ Total cells × 100%</code>。它直观反映组织增殖有多旺盛——根尖分生区或肿瘤组织的 MI 远高于成熟分化组织！"},{"tag":"实验排错 1","title":"压片放到 40× 下看，细胞像厚厚的紫色砖块叠了好几层，完全分不清单个细胞核和染色体","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>组织软化不足或压片太轻：① 1 M HCl 浸泡时间远短于 5 分钟导致果胶未解离；② 铅笔橡皮头按压力度不够；③ 取材切到距离根尖顶端太远的成熟伸长区而非分生区。</p><p style=\"margin:0\"><strong>验证：</strong>确保取最前端 1–2 mm 活跃分生区、严格 1 M HCl 软化满 5 分钟，并用铅笔橡皮头垂直稳健加压摊平为单层（切勿横向揉搓）。</p>"},{"tag":"实验排错 2","title":"4× 下能看到清晰的紫色细胞，一转到 40× 视野立刻全黑或完全找不到像","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>常见三类失误：① 转镜前没把目标细胞移到 4× 视野正中央（放大后目标掉出窄视野）；② 40× 物镜未卡到位（没听到清脆咔哒声）；③ 40× 下光通量下降但光圈（iris diaphragm）或调光旋钮（rheostat）太暗。</p><p style=\"margin:0\"><strong>验证：</strong>切回 4× 重新把目标居中，确认 40× 卡紧到位，适当开大光圈与亮度，仅微调细准焦螺旋即可迅速找回清晰焦面。</p>"},{"tag":"实验排错 3","title":"整个视野里全是刺眼白光，细胞轮廓发白几乎看不清，或盖玻片裂开细胞爆成一团紫浆","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>发白是因为光圈开得过大导致对比度尽失；破片/爆细胞则是铅笔橡皮压得过猛、或在 40× 下误拧了粗准焦螺旋把物镜顶碎玻片。</p><p style=\"margin:0\"><strong>验证：</strong>略微关小光圈（iris diaphragm）并调低亮度立刻恢复清晰边界；如盖玻片碎裂立刻停止观察、规范清理碎玻璃并重制压片，绝不在 40× 触碰粗准焦。</p>"},{"tag":"生物核心术语","title":"解释术语：compound light microscope（复式光学显微镜（分辨率 ~0.1 µm））","ans":"<p style=\"margin:0\">借助可见光与目镜/物镜两级放大观察样品的显微镜，分辨率约 0.1 µm（比肉眼高 1000 倍）。</p>"},{"tag":"生物核心术语","title":"解释术语：coarse focus / fine focus（粗准焦（仅 4×/10×）/ 细准焦（40×/100×））","ans":"<p style=\"margin:0\">粗准焦大幅升降载物台仅限 4×/10× 低倍镜使用；40× 和 100× 工作距离极窄，必须只用细准焦防止撞碎玻片与物镜。</p>"},{"tag":"生物核心术语","title":"解释术语：working distance (WD)（工作距离（物镜到盖玻片间距））","ans":"<p style=\"margin:0\">聚焦清晰时物镜前端与盖玻片之间的空隙：4× 为 25 mm、10× 为 6.7 mm、40× 仅 0.6 mm、100× 仅 0.14 mm。</p>"},{"tag":"生物核心术语","title":"解释术语：field of view (FOV) / field number（视野直径（随放大反比缩小）/ 视场数）","ans":"<p style=\"margin:0\">镜下可见圆形区域直径，与放大倍数成反比，是估算单个细胞真实尺寸的标尺。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：仅在低倍镜（4× 与 10×）下使用粗准焦","ans":"<p style=\"margin:0 0 4px\"><strong>use coarse focus only at low powers (4x and 10x)</strong></p><p style=\"margin:0 0 2px\">Always use the coarse focus knob only at 4x and 10x, switching exclusively to fine focus at 40x.</p><p style=\"margin:0;opacity:.8\">务必只在 4× 和 10× 低倍镜下使用粗准焦螺旋，转到 40× 后只允许使用细准焦。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：随总放大倍数升高呈反比缩小（FOV）","ans":"<p style=\"margin:0 0 4px\"><strong>decrease inversely as total magnification increases</strong></p><p style=\"margin:0 0 2px\">Both the field of view diameter and working distance decrease as total magnification increases.</p><p style=\"margin:0;opacity:.8\">随着总放大倍数升高，视野直径与工作距离都会显著缩小。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：根据视野直径估算单个细胞长度","ans":"<p style=\"margin:0 0 4px\"><strong>estimate individual cell length from the FOV diameter</strong></p><p style=\"margin:0 0 2px\">We estimated individual cell length by dividing the FOV diameter by the number of cells spanning it.</p><p style=\"margin:0;opacity:.8\">我们用视野直径除以横跨视野的细胞数量来估算单个细胞的长度。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：用 1 M 盐酸软化细胞壁以便单层压片","ans":"<p style=\"margin:0 0 4px\"><strong>soften cell walls with 1 M HCl for monolayer squashing</strong></p><p style=\"margin:0 0 2px\">Soaking fixed garlic root tips in 1 M HCl for 5 minutes softens cell walls so they squash into a monolayer.</p><p style=\"margin:0;opacity:.8\">把固定后的大蒜根尖在 1 M 盐酸中浸泡 5 分钟可软化细胞壁，便于压成单层细胞。</p>"},{"tag":"快问快答 1","title":"Using a <code class=\"ic\">10×</code> ocular lens and the <strong>blue-banded <code class=\"ic\">40×</code> high-dry objective</strong>, what is the <strong>total magnification</strong>, and which focus knob is allowed?\nA. 40×; coarse focus  B. 400×; coarse focus  C. <strong>400×; fine focus ONLY</strong>  D. 1000×; fine focus ONLY","ans":"<strong>选 C（400×; fine focus ONLY）</strong>。总放大倍数 = <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">10</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">40</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">400</span><span class=\"mord\">×</span></span></span></span>；<code class=\"ic\">40×</code> 物镜工作距离仅 <code class=\"ic\">0.6 mm</code>，必须只用细准焦螺旋（fine focus）。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"4.4",label:"§4.4 Lab 3 专题：光学显微镜、大蒜根尖有丝分裂与分裂指数",href:"courses/biol110/w4/4.4/index.html",courseRelHref:"w4/4.4/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 复式光学显微镜：放大倍数、工作距离与视野（FOV）估算】放大倍数越高，视野越窄、镜头离玻片越近——40× 与 100× 严禁碰粗准焦！\n\n肉眼的分辨极限约 0.1 mm，而实验室里的复式光学显微镜（Compound Light Microscope）把分辨率推进到约 0.1–0.2 µm（比肉眼高约千倍，Lab 3 手册记为 0.1 µm、Campbell 教材记为 0.2 µm），刚好能看清大蒜根尖细胞核里凝缩的染色体。显微镜的总放大倍数遵循简单乘法：Total Magnification = 目镜倍数（Ocular，通常 10×）× 物镜倍数（Objective）——配合转换器（revolving nosepiece）上的四颗物镜，分别得到 40×、100×、400×、1000×。动手前先用擦镜纸（lens paper）配擦镜液轻拭镜片，搬运必须双手一托底座（base）一握镜臂（arm）。\n\n操作光学显微镜最容易压碎玻片甚至顶坏贵重镜头的事故，全来自忽略了工作距离（Working Distance, WD——物镜底端到盖玻片之间的空隙）：`4×` 红环扫描镜 WD 高达 25 mm，`10×` 黄环低倍镜降到 6.7 mm，切到 `40×` 蓝环高倍干镜时骤缩到仅 0.6 mm，`100×` 白环油镜更只剩 0.14 mm（不到两张纸厚！）。因此对焦必须死守黄金流程：永远从 `4×` 起步 → 载物台升到顶 → 从目镜看并慢慢向下退台找到像 → 移到视野正中央再转高倍镜；粗准焦螺旋（coarse focus）只准在 `4×` 和 `10×` 使用，`40×` 与 `100×` 只许拧细准焦螺旋（fine focus）！实验结束归位也有四步规范：取下玻片、转回 `4×`、降下载物台、把电源线整齐盘放在显微镜旁（严禁缠绕在底座上！）。\n\n高倍镜下怎么估测一个大蒜根尖细胞的真实微米长度？靠视野直径（Field of View, FOV）——放大倍数越大，你能看到的圆圈直径按反比越小！DKU Lab 3 手册给出的计算方式为 视野直径公式（Field of View）。算出当前倍数的 FOV 直径后，数一数大约能排下几个细胞横跨视野直径，直接相除即得单细胞长度：`Estimated cell length = FOV diameter ÷ 跨视野细胞数`（例如 `0.05 mm = 50 µm` 视野里横排 5 个细胞，每个细胞约 `10 µm` 长）。\n  - 视野直径（FOV）公式与手册注意事项：Lab 3 手册按目镜刻字（如 `10X/20`，其中 `20` 为视场数 Field Number, FN）给出计算：`FOV = Field number / total magnification`（如 `4×` 物镜配 `10×` 目镜得 `20 / 40 = 0.5 mm`，`40×` 得 `20 / 400 = 0.05 mm`）。注：经典光学教材通常写 `FN / M_objective`（相差目镜倍数 10×）；写本课 Lab 3 报告与预习测验时请与手册约定保持一致，并在标注中写清所用公式与单位换算（`1 mm = 1000 µm`）。","【02 · 大蒜根尖有丝分裂压片全流程（8 步化学逻辑）】为什么先泡乙醇:丙酮、再泡盐酸、再染龙胆紫，最后还要拿铅笔橡皮头按压？\n\n别背错实验材料——DKU Lab 3 用的不是洋葱，而是生长旺盛、分生区细胞紧密、染色体染色清晰的大蒜根尖（Garlic Root Tips）！很多同学机械照做 8 步却不知道每瓶试剂在干嘛，期末实验题一问「漏掉某步会怎样」立刻卡壳。其实这 4 步化学与物理操作逻辑丝丝相扣：\n1. 剪取 1 cm 根尖 + 固定液（`Ethanol : Acetone = 3:1` 浸泡 3 分钟）：立刻定格细胞正在进行的各期有丝分裂瞬间（防止继续分裂跑掉），同时去除部分脂质膜屏障便于后续染液渗透（固定后的根尖可保存两周以上）。\n2. `1 M HCl` 浸泡 5 分钟（+ 水洗 2–3 次）：盐酸酸解软化植物细胞壁之间的果胶中胶层，让坚硬的植物组织变酥软、待会儿才能压散成单层细胞（monolayer）！洗掉残酸则避免酸性干扰后续碱性染料上色。\n3. `0.8% 龙胆紫（Gentian Violet）` 染色 3 分钟（+ 水洗 2–3 次）：龙胆紫专一亲和带负电的 DNA/染色质，把染色体染成醒目的深紫色；再次水洗 2–3 次冲掉多余浮色，避免背景糊成一片紫雾。\n4. 加 1 滴蒸馏水盖片 + 铅笔橡皮头垂直按压（Squash）：力度要拿捏在「刚好把软化后的根尖摊成单层透光细胞、但绝不把盖玻片压碎或把细胞壁压爆」的甜区，千万不要左右搓动导致细胞撕裂！\n\n做好压片后先在 `4×` 下找细胞排列整齐紧密的正方形分生区，再切 `10×` 和 `40×`（仅细准焦！）辨认五态：间期（Interphase，占绝大多数）只见清晰圆形细胞核、看不见条状染色体；前期（Prophase）染色质拧成乱团条状；中期（Metaphase）整齐排成一字停在中央赤道板；后期（Anaphase）姐妹裂成两排 V 字奔向两极；末期（Telophase）两极重新缩成双核、中央浮现植物特有的细胞板。若实验数据分析延伸计算有丝分裂指数（Mitotic Index, MI）——越靠近根尖分生区，MI 越高！看下图把四档物镜护栏与 PMAT 五态一次印牢：\n  - 有丝分裂指数（Mitotic Index, MI）：统计视野内正在分裂（P+M+A+T）的细胞占总计数细胞数的百分比：`MI = (P + M + A + T) ÷ Total cells × 100%`。它直观反映组织增殖有多旺盛——根尖分生区或肿瘤组织的 MI 远高于成熟分化组织！","【生物双语图解】复式显微镜四档物镜色环/工作距离安全护栏 + 大蒜根尖龙胆紫染色 PMAT 视野速辨\n记住两条镜下底线：40×/100× 只准动细准焦；视野太亮看不清透明细胞壁时，应略调小光圈（iris diaphragm）提高对比度。","【实验对照与排错】点击各步试剂/镜头核对原理，再演练 4 道实验课现场高频翻车排错\n你在 Lab 3 制备大蒜根尖压片：取 1 cm 根尖 → 3:1 乙醇:丙酮固定 3 min → 1 M HCl 软化 5 min → 水洗 → 0.8% 龙胆紫染 3 min → 水洗 → 橡皮压片 → 4×/10×/40× 观察并手绘测算细胞大小。\n- 3:1 乙醇:丙酮（3 min） (固定与增透)：Ethanol : Acetone = 3:1 固定液，完全浸没 1 cm 根尖 3 分钟 → 根尖细胞迅速被固定在当前分裂期，细胞器与染色体形态定格保存（立刻终止代谢与分裂进程「拍下快照」，同时溶解部分膜脂便于后续 HCl 与龙胆紫快速渗入细胞核。）\n- 1 M HCl（5 min + 水洗） (软化解离细胞壁)：4–5 滴 1 M HCl 浸没表面皿中的 4–5 条根尖 5 分钟，随后清水温和洗 2–3 次 → 根尖变柔软半透明，压片时极易铺展成均匀透光的单层细胞（盐酸水解细胞壁间的果胶中胶层，打破细胞间黏连；洗净残酸可保护后续龙胆紫着色效果与皮肤安全。）\n- 0.8% 龙胆紫（3 min + 水洗） (染色体特异性染色)：2–3 滴 0.8% gentian violet 染色 3 分钟，再用清水温和冲洗 2–3 次 → 细胞核与凝缩染色体呈鲜明深紫色，细胞质与背景保持干净透亮（无染色时染色体透明不可见；龙胆紫高亲和结合 DNA/染色质，水洗去除游离浮色显著提升镜下对比度。）\n- 铅笔橡皮垂直压片 + 4×→40× (单层铺展与安全对焦)：1 滴 dH2O + 盖玻片 + 铅笔橡皮头垂直按压，先 4× 粗准焦定位再转 40× 细准焦 → 视野中见排列整齐的单层正方形细胞，清晰分辨间期与 PMAT 各期染色体（多层堆叠细胞会互相遮挡导致无法辨认染色体；高倍镜 WD 仅 0.6 mm，严格先低倍后细准焦防止压碎镜头。）\n- 异常排查：压片放到 40× 下看，细胞像厚厚的紫色砖块叠了好几层，完全分不清单个细胞核和染色体 → 组织软化不足或压片太轻：① 1 M HCl 浸泡时间远短于 5 分钟导致果胶未解离；② 铅笔橡皮头按压力度不够；③ 取材切到距离根尖顶端太远的成熟伸长区而非分生区。 验证：确保取最前端 1–2 mm 活跃分生区、严格 1 M HCl 软化满 5 分钟，并用铅笔橡皮头垂直稳健加压摊平为单层（切勿横向揉搓）。\n- 异常排查：4× 下能看到清晰的紫色细胞，一转到 40× 视野立刻全黑或完全找不到像 → 常见三类失误：① 转镜前没把目标细胞移到 4× 视野正中央（放大后目标掉出窄视野）；② 40× 物镜未卡到位（没听到清脆咔哒声）；③ 40× 下光通量下降但光圈（iris diaphragm）或调光旋钮（rheostat）太暗。 验证：切回 4× 重新把目标居中，确认 40× 卡紧到位，适当开大光圈与亮度，仅微调细准焦螺旋即可迅速找回清晰焦面。\n- 异常排查：整个视野里全是刺眼白光，细胞轮廓发白几乎看不清，或盖玻片裂开细胞爆成一团紫浆 → 发白是因为光圈开得过大导致对比度尽失；破片/爆细胞则是铅笔橡皮压得过猛、或在 40× 下误拧了粗准焦螺旋把物镜顶碎玻片。 验证：略微关小光圈（iris diaphragm）并调低亮度立刻恢复清晰边界；如盖玻片碎裂立刻停止观察、规范清理碎玻璃并重制压片，绝不在 40× 触碰粗准焦。\n- 异常排查：视野里几乎全是带完整圆核的间期细胞，翻了半天找不到几个正在分裂的 PMAT 细胞 → 正常生物学规律叠加取材位置偏差：细胞周期里间期本身就占 ~90%（绝大多数细胞本来就处于间期！），若视野又偏离了根尖最前端的活跃分生区（meristem），分裂期比例会更低。 验证：切回 10× 移动载物台专门寻找细胞小而方正、核大而密的根尖分生区，在多个视野系统扫描计数就能找到完整的 P/M/A/T 各期代表细胞。","【术语精讲与全英表达】Lab 3 显微镜与大蒜根尖有丝分裂核心术语精讲、词块与 4 句造句实战\n- 核心术语：compound light microscope（复式光学显微镜（分辨率 ~0.1 µm））：借助可见光与目镜/物镜两级放大观察样品的显微镜，分辨率约 0.1 µm（比肉眼高 1000 倍）。\n- 核心术语：coarse focus / fine focus（粗准焦（仅 4×/10×）/ 细准焦（40×/100×））：粗准焦大幅升降载物台仅限 4×/10× 低倍镜使用；40× 和 100× 工作距离极窄，必须只用细准焦防止撞碎玻片与物镜。\n- 核心术语：working distance (WD)（工作距离（物镜到盖玻片间距））：聚焦清晰时物镜前端与盖玻片之间的空隙：4× 为 25 mm、10× 为 6.7 mm、40× 仅 0.6 mm、100× 仅 0.14 mm。\n- 核心术语：field of view (FOV) / field number（视野直径（随放大反比缩小）/ 视场数）：镜下可见圆形区域直径，与放大倍数成反比，是估算单个细胞真实尺寸的标尺。\n- 核心术语：fixative (ethanol:acetone 3:1)（固定液（3:1 乙醇:丙酮，定格分裂期））：Lab 3 用于浸泡大蒜根尖 3 分钟的固定液，瞬间固定细胞分裂状态并提高膜通透性。\n- 核心术语：1 M HCl softening（1 M 盐酸解离软化细胞壁（5 分钟））：酸解植物细胞壁间果胶中胶层，使根尖变软以便压片铺展成单层细胞。\n- 核心术语：gentian violet (0.8%)（0.8% 龙胆紫染液（专染紫色染色体））：与 DNA/染色质高亲和结合的紫色染料，使镜下染色体清晰可见。\n- 英汉衔接词：ocular lens / objective lens（目镜（10×）/ 物镜（4×, 10×, 40×, 100×））；revolving nosepiece（物镜转换器（旋转切换不同物镜））；iris diaphragm / rheostat（光圈（调对比度与光锥）/ 调光旋钮）；oil immersion（油镜（100× 白环，WD 0.14 mm））；lens paper（专用擦镜纸（清洁目镜与物镜防刮伤））\n- 词块：use coarse focus only at low powers (4x and 10x)（仅在低倍镜（4× 与 10×）下使用粗准焦） 例：Always use the coarse focus knob only at 4x and 10x, switching exclusively to fine focus at 40x. / 务必只在 4× 和 10× 低倍镜下使用粗准焦螺旋，转到 40× 后只允许使用细准焦。\n- 词块：decrease inversely as total magnification increases（随总放大倍数升高呈反比缩小（FOV）） 例：Both the field of view diameter and working distance decrease as total magnification increases. / 随着总放大倍数升高，视野直径与工作距离都会显著缩小。\n- 词块：estimate individual cell length from the FOV diameter（根据视野直径估算单个细胞长度） 例：We estimated individual cell length by dividing the FOV diameter by the number of cells spanning it. / 我们用视野直径除以横跨视野的细胞数量来估算单个细胞的长度。\n- 词块：soften cell walls with 1 M HCl for monolayer squashing（用 1 M 盐酸软化细胞壁以便单层压片） 例：Soaking fixed garlic root tips in 1 M HCl for 5 minutes softens cell walls so they squash into a monolayer. / 把固定后的大蒜根尖在 1 M 盐酸中浸泡 5 分钟可软化细胞壁，便于压成单层细胞。\n- 词块：stain condensed chromosomes with 0.8% gentian violet（用 0.8% 龙胆紫染液染凝缩染色体） 例：After washing off HCl, we stained the chromosomes with 0.8% gentian violet and rinsed away excess dye. / 洗去盐酸后，我们用 0.8% 龙胆紫给染色体染色，再冲洗去除多余浮色。\n- 词块：adjust the iris diaphragm to improve contrast（调节光圈以提升图像对比度） 例：Slightly closing the iris diaphragm improves contrast when viewing pale cell boundaries. / 观察较浅的细胞边界时，略微关小光圈可以有效提高图像对比度。\n- 词块：return to the 4x objective and coil the cord neatly（转回 4× 物镜并整齐盘放电源线） 例：Before storage, remove the slide, return to the 4x objective, lower the stage, and coil the cord beside the base. / 收纳显微镜前须取下玻片、转回 4× 物镜、降下载物台，并将电源线整齐盘放在底座旁。\n- 造句：在 40× 高倍镜下工作距离仅剩 0.6 mm，因此严禁使用粗准焦螺旋，只能用细准焦螺旋微调焦距。 → At the 40x objective, working distance drops to just 0.6 mm, so only the fine focus knob should be used to avoid crushing the slide.\n- 造句：随着总放大倍数增大，视野直径呈反比缩小，可用视野直径除以跨视野细胞数来估算单细胞长度。 → As total magnification increases, the field of view decreases inversely, and cell length is estimated by dividing the FOV diameter by the number of cells across it.\n- 造句：制备大蒜根尖压片时，3:1 乙醇:丙酮用于固定分裂态，1 M HCl 用于软化细胞壁，0.8% 龙胆紫用于染染色体。 → In garlic root-tip preparation, 3:1 ethanol:acetone fixes mitotic stages, 1 M HCl softens cell walls for squashing, and 0.8% gentian violet stains chromosomes.\n- 造句：因为细胞周期中约 90% 的时间处于间期，大蒜根尖镜下绝大多数细胞都呈现完整细胞核而无清晰染色体丝。 → Because interphase occupies roughly 90% of the cell cycle, most garlic root-tip cells under the microscope show intact nuclei without distinct chromosomes.","【自测】\n1. Using a `10×` ocular lens and the blue-banded `40×` high-dry objective, what is the total magnification, and which focus knob is allowed?\nA. 40×; coarse focus  B. 400×; coarse focus  C. 400×; fine focus ONLY  D. 1000×; fine focus ONLY\n   答  选 C（400×; fine focus ONLY）。总放大倍数 = $10 \\times 40 = 400\\times$；`40×` 物镜工作距离仅 `0.6 mm`，必须只用细准焦螺旋（fine focus）。\n2. Following the Lab 3 manual formula (`FOV = Field number / total magnification`) with a `10X/20` ocular at `400×` total magnification (`FOV = 0.05 mm = 50 µm`), you observe 5 garlic root-tip cells lined up end-to-end across the diameter of the field. What is the estimated length of one cell?\nA. 5 µm  B. 10 µm  C. 50 µm  D. 250 µm\n   答  选 B（10 µm）。先换算单位 `0.05 mm = 50 µm`，再除以跨视野细胞数：`50 µm ÷ 5 = 10 µm`。\n3. Why are fixed garlic root tips soaked in `1 M HCl` for 5 minutes before staining with `0.8% gentian violet`?\nA. To dissolve DNA so only cell walls remain\nB. To soften cell walls and intercellular pectin so the tissue squashes cleanly into a single-cell monolayer\nC. To turn chromosomes yellow like proline\nD. To glue multiple cell layers tightly together\n   答  选 B。`1 M HCl` 酸解软化植物细胞壁与中胶层，让根尖在橡皮头按压时能平铺成透光单层细胞；随后再水洗并用龙胆紫染出清晰染色体。\n4. [SAQ 英文踩分练习] State the proper microscope storage checklist (4 steps) at the end of Lab 3, and explain why most cells observed in a garlic root-tip squash appear in interphase rather than mitosis.\n   答  得分点 1（4 步收纳清单）：(1) Remove the slide from the stage; (2) rotate the nosepiece back to the `4x` scanning objective; (3) lower the stage completely; (4) switch off the light and coil the power cord neatly beside the microscope (do NOT wrap it around the base).\n（中文对照：（1）取下玻片；（2）转回 4× 物镜；（3）降下载物台；（4）关灯并将电源线整齐盘放于底座旁，切勿缠绕在底座上。）\n得分点 2（间期占多数原因）：Interphase (G1, S, and G2) accounts for roughly 90% of the total cell cycle, whereas mitosis (PMAT) is brief; therefore, a random snapshot fixed in 3:1 ethanol:acetone captures most cells in interphase (visible nucleus, uncondensed chromatin).\n（中文对照：间期占整个细胞周期约 90%，而有丝分裂期很短；因此固定液瞬间定格的视野里，绝大多数细胞都处于细胞核完整、染色质未凝缩的间期。）","【一页速记】\n1. 总放大 = 目镜 × 物镜；放大越高，FOV 越窄、WD 越短——4×/10× 用粗准焦定位，40×（0.6 mm）与 100×（0.14 mm）严禁碰粗准焦。\n2. 大蒜根尖制片四部曲：3:1 乙醇:丙酮固定（3 min）→ 1 M HCl 软化（5 min）→ 0.8% 龙胆紫染染色体（3 min）→ 橡皮垂直压成单层细胞。\n3. 收纳四步不可少：取片、回 4×、降台、电源线盘放一旁绝不缠底座；镜下间期占 ~90%，调小光圈可显著增强细胞轮廓对比度。"];window.__LEARN_META={"lessonId":"biol110/w4/4.4","courseId":"biol110","secId":"4.4","href":"courses/biol110/w4/4.4/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 4 周 减数分裂、孟德尔遗传、连锁作图与 Lab 3，4.4 Lab 3 专题：光学显微镜、大蒜根尖有丝分裂与分裂指数（Lab 3 · Basic Microscopy, Garlic Root Tip Mitosis & Field of View）。","course":"综合科学 · 生物学","section":"4.4 Lab 3 专题：光学显微镜、大蒜根尖有丝分裂与分裂指数","minutes":20};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：视野直径（FOV）公式与手册注意事项","ans":"Lab 3 手册按目镜刻字（如 <code class=\"ic\">10X/20</code>，其中 <code class=\"ic\">20</code> 为视场数 <strong>Field Number, FN</strong>）给出计算：<code class=\"ic\">FOV = Field number / total magnification</code>（如 <code class=\"ic\">4×</code> 物镜配 <code class=\"ic\">10×</code> 目镜得 <code class=\"ic\">20 / 40 = 0.5 mm</code>，<code class=\"ic\">40×</code> 得 <code class=\"ic\">20 / 400 = 0.05 mm</code>）。注：经典光学教材通常写 <code class=\"ic\">FN / M_objective</code>（相差目镜倍数 10×）；写本课 Lab 3 报告与预习测验时请与手册约定保持一致，并在标注中写清所用公式与单位换算（<code class=\"ic\">1 mm = 1000 µm</code>）。"},{"tag":"关键概念","title":"解释：有丝分裂指数（Mitotic Index, MI）","ans":"统计视野内正在分裂（P+M+A+T）的细胞占总计数细胞数的百分比：<code class=\"ic\">MI = (P + M + A + T) ÷ Total cells × 100%</code>。它直观反映组织增殖有多旺盛——根尖分生区或肿瘤组织的 MI 远高于成熟分化组织！"},{"tag":"实验排错 1","title":"压片放到 40× 下看，细胞像厚厚的紫色砖块叠了好几层，完全分不清单个细胞核和染色体","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>组织软化不足或压片太轻：① 1 M HCl 浸泡时间远短于 5 分钟导致果胶未解离；② 铅笔橡皮头按压力度不够；③ 取材切到距离根尖顶端太远的成熟伸长区而非分生区。</p><p style=\"margin:0\"><strong>验证：</strong>确保取最前端 1–2 mm 活跃分生区、严格 1 M HCl 软化满 5 分钟，并用铅笔橡皮头垂直稳健加压摊平为单层（切勿横向揉搓）。</p>"},{"tag":"实验排错 2","title":"4× 下能看到清晰的紫色细胞，一转到 40× 视野立刻全黑或完全找不到像","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>常见三类失误：① 转镜前没把目标细胞移到 4× 视野正中央（放大后目标掉出窄视野）；② 40× 物镜未卡到位（没听到清脆咔哒声）；③ 40× 下光通量下降但光圈（iris diaphragm）或调光旋钮（rheostat）太暗。</p><p style=\"margin:0\"><strong>验证：</strong>切回 4× 重新把目标居中，确认 40× 卡紧到位，适当开大光圈与亮度，仅微调细准焦螺旋即可迅速找回清晰焦面。</p>"},{"tag":"实验排错 3","title":"整个视野里全是刺眼白光，细胞轮廓发白几乎看不清，或盖玻片裂开细胞爆成一团紫浆","ans":"<p style=\"margin:0 0 6px\"><strong>原因：</strong>发白是因为光圈开得过大导致对比度尽失；破片/爆细胞则是铅笔橡皮压得过猛、或在 40× 下误拧了粗准焦螺旋把物镜顶碎玻片。</p><p style=\"margin:0\"><strong>验证：</strong>略微关小光圈（iris diaphragm）并调低亮度立刻恢复清晰边界；如盖玻片碎裂立刻停止观察、规范清理碎玻璃并重制压片，绝不在 40× 触碰粗准焦。</p>"},{"tag":"生物核心术语","title":"解释术语：compound light microscope（复式光学显微镜（分辨率 ~0.1 µm））","ans":"<p style=\"margin:0\">借助可见光与目镜/物镜两级放大观察样品的显微镜，分辨率约 0.1 µm（比肉眼高 1000 倍）。</p>"},{"tag":"生物核心术语","title":"解释术语：coarse focus / fine focus（粗准焦（仅 4×/10×）/ 细准焦（40×/100×））","ans":"<p style=\"margin:0\">粗准焦大幅升降载物台仅限 4×/10× 低倍镜使用；40× 和 100× 工作距离极窄，必须只用细准焦防止撞碎玻片与物镜。</p>"},{"tag":"生物核心术语","title":"解释术语：working distance (WD)（工作距离（物镜到盖玻片间距））","ans":"<p style=\"margin:0\">聚焦清晰时物镜前端与盖玻片之间的空隙：4× 为 25 mm、10× 为 6.7 mm、40× 仅 0.6 mm、100× 仅 0.14 mm。</p>"},{"tag":"生物核心术语","title":"解释术语：field of view (FOV) / field number（视野直径（随放大反比缩小）/ 视场数）","ans":"<p style=\"margin:0\">镜下可见圆形区域直径，与放大倍数成反比，是估算单个细胞真实尺寸的标尺。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：仅在低倍镜（4× 与 10×）下使用粗准焦","ans":"<p style=\"margin:0 0 4px\"><strong>use coarse focus only at low powers (4x and 10x)</strong></p><p style=\"margin:0 0 2px\">Always use the coarse focus knob only at 4x and 10x, switching exclusively to fine focus at 40x.</p><p style=\"margin:0;opacity:.8\">务必只在 4× 和 10× 低倍镜下使用粗准焦螺旋，转到 40× 后只允许使用细准焦。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：随总放大倍数升高呈反比缩小（FOV）","ans":"<p style=\"margin:0 0 4px\"><strong>decrease inversely as total magnification increases</strong></p><p style=\"margin:0 0 2px\">Both the field of view diameter and working distance decrease as total magnification increases.</p><p style=\"margin:0;opacity:.8\">随着总放大倍数升高，视野直径与工作距离都会显著缩小。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：根据视野直径估算单个细胞长度","ans":"<p style=\"margin:0 0 4px\"><strong>estimate individual cell length from the FOV diameter</strong></p><p style=\"margin:0 0 2px\">We estimated individual cell length by dividing the FOV diameter by the number of cells spanning it.</p><p style=\"margin:0;opacity:.8\">我们用视野直径除以横跨视野的细胞数量来估算单个细胞的长度。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：用 1 M 盐酸软化细胞壁以便单层压片","ans":"<p style=\"margin:0 0 4px\"><strong>soften cell walls with 1 M HCl for monolayer squashing</strong></p><p style=\"margin:0 0 2px\">Soaking fixed garlic root tips in 1 M HCl for 5 minutes softens cell walls so they squash into a monolayer.</p><p style=\"margin:0;opacity:.8\">把固定后的大蒜根尖在 1 M 盐酸中浸泡 5 分钟可软化细胞壁，便于压成单层细胞。</p>"},{"tag":"快问快答 1","title":"Using a <code class=\"ic\">10×</code> ocular lens and the <strong>blue-banded <code class=\"ic\">40×</code> high-dry objective</strong>, what is the <strong>total magnification</strong>, and which focus knob is allowed?\nA. 40×; coarse focus  B. 400×; coarse focus  C. <strong>400×; fine focus ONLY</strong>  D. 1000×; fine focus ONLY","ans":"<strong>选 C（400×; fine focus ONLY）</strong>。总放大倍数 = <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">10</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">40</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">400</span><span class=\"mord\">×</span></span></span></span>；<code class=\"ic\">40×</code> 物镜工作距离仅 <code class=\"ic\">0.6 mm</code>，必须只用细准焦螺旋（fine focus）。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"4.4",label:"§4.4 Lab 3 专题：光学显微镜、大蒜根尖有丝分裂与分裂指数",href:"courses/biol110/w4/4.4/index.html",courseRelHref:"w4/4.4/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -7790,7 +7966,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -7869,13 +8045,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -8088,12 +8296,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -8103,17 +8312,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -11061,25 +11276,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -11092,9 +11354,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

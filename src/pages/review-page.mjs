@@ -379,7 +379,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       <button type="button" class="is-on" data-rv-mode="queue">考点重测台</button>
       <button type="button" data-rv-mode="list">错因与微教训</button>
       <button type="button" data-rv-mode="a4">A4 错题急救单</button>
-      <button type="button" data-rv-mode="memory">术语/定理快闪 (${memoryBank.length})</button>
+      <button type="button" data-rv-mode="memory">术语/定理快闪 (<span id="rv-mem-total">${memoryBank.filter((m) => !m.legacyOnly).length}</span>)</button>
     </div>
     <div class="rv-rand-pill" id="rv-rand-pill">
       <span id="rv-rand-txt"></span>
@@ -564,7 +564,9 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   function getMemoryDueList(){
     var mMap=(window.LearnStore&&window.LearnStore.getMemoryMap)?window.LearnStore.getMemoryMap():{};
     var now=Date.now();
-    var pool=MEM_BANK.filter(function(m){return courseFilter==="all" || m.courseId===courseFilter;});
+    // 旧版对照题只为已有进度的用户保留。新用户复习拆分后的独立词条。
+    var active=MEM_BANK.filter(function(m){return !m.legacyOnly || mMap[m.key];});
+    var pool=active.filter(function(m){return courseFilter==="all" || m.courseId===courseFilter;});
     var due=pool.filter(function(m){
       var rec=mMap[m.key];
       return !rec || !rec.dueAt || rec.dueAt<=now || rec.grade==="again";
@@ -579,7 +581,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       if(pa!==pb) return pa-pb;
       return Number(ra&&ra.dueAt||0)-Number(rb&&rb.dueAt||0);
     });
-    return {all:pool,due:due,map:mMap};
+    return {all:pool,due:due,map:mMap,total:active.length};
   }
 
   function fmtDue(r){
@@ -607,6 +609,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     document.getElementById("kpi-repeat").textContent=String(st.repeatSkills||0);
     document.getElementById("kpi-ok").textContent=String(st.ok);
     document.getElementById("kpi-mem").textContent=String(memInfo.due.length);
+    document.getElementById("rv-mem-total").textContent=String(memInfo.total);
     var rp=document.getElementById("rv-rand-pill");
     var rt=document.getElementById("rv-rand-txt");
     if(rp && rt){
@@ -1280,7 +1283,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       return;
     }
     if(e.target.closest&&e.target.closest("#mem-review-all")){
-      var pool=MEM_BANK.filter(function(m){return courseFilter==="all"||m.courseId===courseFilter;});
+      var pool=getMemoryDueList().all;
       if(pool.length){
         var pick=pool[Math.floor(Math.random()*pool.length)];
         if(window.LearnStore && window.LearnStore.gradeMemory) window.LearnStore.gradeMemory(pick,"again");

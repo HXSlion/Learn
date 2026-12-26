@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -4924,12 +4944,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -5019,7 +5041,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5462,10 +5484,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5493,6 +5558,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5625,6 +5704,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5734,7 +5816,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>无论动物、真菌还是海藻，只要叫「受精（Fertilization）」，产物必是二倍体合子！</h2>
       </div>
     </div>
-    <p class="on-p">水螅出芽生殖（budding）这类无性生殖靠有丝分裂把亲代基因原封不动复印给后代，产生的全套一致个体叫<strong>克隆（clone）</strong>；而<strong>有性生殖（sexual reproduction）</strong>把父母双方在特定染色体位置——<strong>基因座（locus）</strong>——上的等位基因重新洗牌。把人体一个体细胞中期的 46 条染色体按大小和着丝粒位置两两配对排好照片，就得到<strong>核型图（karyotype）</strong>：其中 <strong>22 对</strong>男女共有叫<strong>常染色体（autosomes）</strong>，第 23 对叫<strong>性染色体（sex chromosomes：女性 XX，男性 XY）</strong>。每一对大小形态相同、一条来自父亲一条来自母亲的染色体，互称<strong>同源染色体（homologous chromosomes / homologs）</strong>。</p><p class="on-p">体细胞含有两套完整染色体组，叫<strong>二倍体（diploid, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">46</span></span></span></span>）</strong>；精子和卵子等配子只含一套染色体组，叫<strong>单倍体（haploid, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">23</span></span></span></span>，即 22 条常染色体 + 1 条性染色体：卵子必带 X，精子带 X 或 Y）</strong>。千万别落进错题本陷阱：问「人体哪些细胞含 46 条染色体？」绝不能选「全身所有细胞（all cells of the body）」，因为配子只有 23 条——正确选项永远是<strong>体细胞（如肝细胞 liver cell）</strong>！同样，模拟卷第 24 题考你兔子卵细胞 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">22</span></span></span></span>，体细胞立刻翻倍为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">44</span></span></span></span>。</p><p class="on-p">所有真核有性生殖生物都靠<strong>减数分裂（Meiosis，倍性减半 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>）</strong>和<strong>受精（Fertilization，倍性复原 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span></span></span></span>）</strong>交替运转，防止代代染色体翻倍爆炸。按多细胞阶段是二倍体还是单倍体，自然界演化出 <button type="button" class="gl-anchor" data-gl-key="b0-p2-life_cycles" data-press aria-expanded="false"><span>三类有性生活史</span><i class="gl-plus" aria-hidden="true"></i></button>——无论哪种生活史，记住一条不会动摇的底线：<strong>受精的直接产物永远是一个二倍体合子（diploid zygote）</strong>；而且像褐藻 <strong>Fucus</strong> 这种二倍体多细胞海藻（期末模拟卷第 2 题原题！），其完整有性周期必然同时包含 <strong>mitosis（长成多细胞）、meiosis（产配子）与 fertilization（精卵结合）</strong>三者缺一不可！</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">水螅出芽生殖（budding）这类无性生殖靠有丝分裂把亲代基因原封不动复印给后代，产生的全套一致个体叫<strong>克隆（clone）</strong>；而<strong>有性生殖（sexual reproduction）</strong>把父母双方在特定染色体位置——<strong>基因座（locus）</strong>——上的等位基因重新洗牌。把人体一个体细胞中期的 46 条染色体按大小和着丝粒位置两两配对排好照片，就得到<strong>核型图（karyotype）</strong>：其中 <strong>22 对</strong>男女共有叫<strong>常染色体（autosomes）</strong>，第 23 对叫<strong>性染色体（sex chromosomes：女性 XX，男性 XY）</strong>。每一对大小形态相同、一条来自父亲一条来自母亲的染色体，互称<strong>同源染色体（homologous chromosomes / homologs）</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">体细胞含有两套完整染色体组，叫<strong>二倍体（diploid, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">46</span></span></span></span>）</strong>；精子和卵子等配子只含一套染色体组，叫<strong>单倍体（haploid, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">23</span></span></span></span>，即 22 条常染色体 + 1 条性染色体：卵子必带 X，精子带 X 或 Y）</strong>。千万别落进错题本陷阱：问「人体哪些细胞含 46 条染色体？」绝不能选「全身所有细胞（all cells of the body）」，因为配子只有 23 条——正确选项永远是<strong>体细胞（如肝细胞 liver cell）</strong>！同样，模拟卷第 24 题考你兔子卵细胞 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">22</span></span></span></span>，体细胞立刻翻倍为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">44</span></span></span></span>。</p></div><div class="on-para" data-on-para="2"><p class="on-p">所有真核有性生殖生物都靠<strong>减数分裂（Meiosis，倍性减半 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>）</strong>和<strong>受精（Fertilization，倍性复原 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span></span></span></span>）</strong>交替运转，防止代代染色体翻倍爆炸。按多细胞阶段是二倍体还是单倍体，自然界演化出 <button type="button" class="gl-anchor" data-gl-key="b0-p2-life_cycles" data-press aria-expanded="false"><span>三类有性生活史</span><i class="gl-plus" aria-hidden="true"></i></button>——无论哪种生活史，记住一条不会动摇的底线：<strong>受精的直接产物永远是一个二倍体合子（diploid zygote）</strong>；而且像褐藻 <strong>Fucus</strong> 这种二倍体多细胞海藻（期末模拟卷第 2 题原题！），其完整有性周期必然同时包含 <strong>mitosis（长成多细胞）、meiosis（产配子）与 fertilization（精卵结合）</strong>三者缺一不可！</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p2-life_cycles">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5801,7 +5883,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>DNA 只复制 1 次、细胞连分 2 次：减数 I 才是倍性减半与变异爆发的主战场！</h2>
       </div>
     </div>
-    <p class="on-p">进入减数分裂前，细胞在间期 S 期同样只复制 <strong>1 次 DNA</strong>（变成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">4</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>）。接下来连续上演两场分裂——<strong>减数分裂 I（Meiosis I，减数核心：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>）</strong>与<strong>减数分裂 II（Meiosis II，均等拆分：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>，两次分裂之间绝不再复制 DNA！）</strong>。到底是什么让减数分裂跟有丝分裂完全不同？答案全藏在<strong>减数分裂 I 的三大独有事件</strong>里（这也是 DKU 期末模拟卷 SAQ 第 2 题的官方满分标准答案！）：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>前期 I（Prophase I）——<button type="button" class="gl-anchor" data-gl-key="b1-p1-synapsis_gloss" data-press aria-expanded="false"><span>联会与交叉互换（Synapsis & Crossing over）</span><i class="gl-plus" aria-hidden="true"></i></button></strong>：来自爸爸和妈妈的两条同源染色体不再各自为战，而是紧密贴合排齐拼成含 4 条染色单体的<strong>四分体（tetrad）</strong>。非姐妹染色单体在 X 形接触点——<strong>交叉（chiasmata）</strong>——精准剪断并互换对应 DNA 片段，直接拼出既带父方又带母方等位基因的<strong>重组染色体（recombinant chromosomes）</strong>（人类每条染色体平均发生 1–3 次互换！）。</div></li><li><span class="on-list-num">2</span><div><strong>中期 I（Metaphase I）——同源成对排赤道板（Alignment of homologous pairs at the metaphase plate）</strong>：不同于有丝分裂把所有染色体排成单列，中期 I 是<strong>同源染色体两两成对</strong>并排停在赤道板两侧，而且哪一对爸爸朝左、妈妈朝右完全独立随机！</div></li><li><span class="on-list-num">3</span><div><strong>后期 I（Anaphase I）——同源染色体分离（Separation of homologs during anaphase I）</strong>：这里藏着分子级的精妙开关——黏连蛋白只沿着<strong>染色体臂部（arms）被切开</strong>，让两条同源染色体分道扬镳奔向两极；但<strong>着丝粒（centromere）处的黏连蛋白完好无损</strong>，所以两条姐妹染色单体依然紧紧绑在一起！</div></li><li><span class="on-list-num">4</span><div><strong>末期 I + 胞质分裂</strong>：请把这道真实错题刻进脑海——<strong>减数 I 结束时生成的 2 个子细胞已经是单倍体（haploid, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>）了！</strong> 尽管此时每条染色体仍带两条姐妹染色单体，但同源染色体已经各奔东西，每胞只剩 1 套染色体组！</div></li></ol><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">进入减数分裂前，细胞在间期 S 期同样只复制 <strong>1 次 DNA</strong>（变成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">4</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>）。接下来连续上演两场分裂——<strong>减数分裂 I（Meiosis I，减数核心：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>）</strong>与<strong>减数分裂 II（Meiosis II，均等拆分：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>，两次分裂之间绝不再复制 DNA！）</strong>。到底是什么让减数分裂跟有丝分裂完全不同？答案全藏在<strong>减数分裂 I 的三大独有事件</strong>里（这也是 DKU 期末模拟卷 SAQ 第 2 题的官方满分标准答案！）：</p></div><div class="on-para" data-on-para="1"><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>前期 I（Prophase I）——<button type="button" class="gl-anchor" data-gl-key="b1-p1-synapsis_gloss" data-press aria-expanded="false"><span>联会与交叉互换（Synapsis & Crossing over）</span><i class="gl-plus" aria-hidden="true"></i></button></strong>：来自爸爸和妈妈的两条同源染色体不再各自为战，而是紧密贴合排齐拼成含 4 条染色单体的<strong>四分体（tetrad）</strong>。非姐妹染色单体在 X 形接触点——<strong>交叉（chiasmata）</strong>——精准剪断并互换对应 DNA 片段，直接拼出既带父方又带母方等位基因的<strong>重组染色体（recombinant chromosomes）</strong>（人类每条染色体平均发生 1–3 次互换！）。</div></li><li><span class="on-list-num">2</span><div><strong>中期 I（Metaphase I）——同源成对排赤道板（Alignment of homologous pairs at the metaphase plate）</strong>：不同于有丝分裂把所有染色体排成单列，中期 I 是<strong>同源染色体两两成对</strong>并排停在赤道板两侧，而且哪一对爸爸朝左、妈妈朝右完全独立随机！</div></li><li><span class="on-list-num">3</span><div><strong>后期 I（Anaphase I）——同源染色体分离（Separation of homologs during anaphase I）</strong>：这里藏着分子级的精妙开关——黏连蛋白只沿着<strong>染色体臂部（arms）被切开</strong>，让两条同源染色体分道扬镳奔向两极；但<strong>着丝粒（centromere）处的黏连蛋白完好无损</strong>，所以两条姐妹染色单体依然紧紧绑在一起！</div></li><li><span class="on-list-num">4</span><div><strong>末期 I + 胞质分裂</strong>：请把这道真实错题刻进脑海——<strong>减数 I 结束时生成的 2 个子细胞已经是单倍体（haploid, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>）了！</strong> 尽管此时每条染色体仍带两条姐妹染色单体，但同源染色体已经各奔东西，每胞只剩 1 套染色体组！</div></li></ol></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b1-p1-synapsis_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5814,7 +5896,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>「联会」是父源和母源同源染色体像拉拉链一样按基因座严丝合缝贴成四分体（4 条染色单体）；「交叉互换」则发生在<strong>非姐妹染色单体</strong>之间（绝不是同一条染色体的两条姐妹单体之间！），在 X 形交叉点（chiasma）交换等长 DNA 片段，制造全新的等位基因组合。</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">紧接着不经 DNA 复制，两个单倍体细胞直接跑进<strong>减数分裂 II（Meiosis II）</strong>：过程酷似一次单倍体版有丝分裂，但有一点不同——因为前期 I 发生过交叉互换，此时两条姐妹染色单体已不再 100% 相同。到了<strong>后期 II</strong>，着丝粒处的黏连蛋白终于被彻底剪开，姐妹染色单体分开奔向两极；末期 II 结束，1 个二倍体亲细胞最终产出 <strong>4 个遗传各不相同的单倍体子细胞（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>）</strong>。</p>
+              </div></div><div class="on-para" data-on-para="2"><p class="on-p">紧接着不经 DNA 复制，两个单倍体细胞直接跑进<strong>减数分裂 II（Meiosis II）</strong>：过程酷似一次单倍体版有丝分裂，但有一点不同——因为前期 I 发生过交叉互换，此时两条姐妹染色单体已不再 100% 相同。到了<strong>后期 II</strong>，着丝粒处的黏连蛋白终于被彻底剪开，姐妹染色单体分开奔向两极；末期 II 结束，1 个二倍体亲细胞最终产出 <strong>4 个遗传各不相同的单倍体子细胞（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>）</strong>。</p></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6062,7 +6144,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>别把 2n 当成 n！算全父系配子概率前，第一步先把二倍体除以 2</h2>
       </div>
     </div>
-    <p class="on-p">有性生殖之所以能造出千人千面的丰富个体供自然选择筛选，靠三大变异引擎叠加：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>独立分配（Independent Assortment）</strong>：中期 I 每一对同源染色体朝左还是朝右像抛硬币一样互相独立（各占 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/2</span></span></span></span>）。一个单倍体数为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 的物种，单靠这一招就能产出 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6644em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span></span></span></span></span></span></span> 种</strong>不同的染色体组合配子——人类 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">23</span></span></span></span>，光独立分配就能造出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">23</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">840</span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">万</span></span></span></span></span> 种不同配子！</div></li><li><span class="on-list-num">2</span><div><strong>交叉互换（Crossing Over）</strong>：前期 I 在单条染色体内部重新拼接父源和母源基因片段，把配子种类推向近乎无穷。</div></li><li><span class="on-list-num">3</span><div><strong>随机受精（Random Fertilization）</strong>：任意 1 个精子与任意 1 个卵子结合，哪怕不计交叉互换，一对人类夫妻就能拼出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">8.4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span></span></span></span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord"><span class="mord mathbf">70</span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">万亿</span></span></span></span></span></span> 种遗传各异的二倍体受精卵！</div></li></ol><p class="on-p">Pearson 错题本里最容易手滑的一类算术题：「某生物体细胞 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">6</span></span></span></span>（不考虑交叉互换），产生一个全部染色体都来自父方的配子概率是多少？」 审题第一秒<strong>先把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">6</span></span></span></span> 除以 2 算出单倍体对数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span></strong>！3 对同源染色体每一对都恰好把父源那条分进同一侧的概率，按乘法法则就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1/2</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathbf">1/8</span></span></span></span></span>（绝不是错看成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/4</span></span></span></span> 或 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1/2</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span></span></span></span></span></span></span></span>！）。</p>
+    <div class="on-para" data-on-para="0"><p class="on-p">有性生殖之所以能造出千人千面的丰富个体供自然选择筛选，靠三大变异引擎叠加：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>独立分配（Independent Assortment）</strong>：中期 I 每一对同源染色体朝左还是朝右像抛硬币一样互相独立（各占 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/2</span></span></span></span>）。一个单倍体数为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 的物种，单靠这一招就能产出 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6644em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span></span></span></span></span></span></span> 种</strong>不同的染色体组合配子——人类 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">23</span></span></span></span>，光独立分配就能造出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">23</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">840</span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">万</span></span></span></span></span> 种不同配子！</div></li><li><span class="on-list-num">2</span><div><strong>交叉互换（Crossing Over）</strong>：前期 I 在单条染色体内部重新拼接父源和母源基因片段，把配子种类推向近乎无穷。</div></li><li><span class="on-list-num">3</span><div><strong>随机受精（Random Fertilization）</strong>：任意 1 个精子与任意 1 个卵子结合，哪怕不计交叉互换，一对人类夫妻就能拼出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">8.4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span></span></span></span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord"><span class="mord mathbf">70</span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">万亿</span></span></span></span></span></span> 种遗传各异的二倍体受精卵！</div></li></ol></div><div class="on-para" data-on-para="1"><p class="on-p">Pearson 错题本里最容易手滑的一类算术题：「某生物体细胞 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">6</span></span></span></span>（不考虑交叉互换），产生一个全部染色体都来自父方的配子概率是多少？」 审题第一秒<strong>先把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">6</span></span></span></span> 除以 2 算出单倍体对数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span></strong>！3 对同源染色体每一对都恰好把父源那条分进同一侧的概率，按乘法法则就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1/2</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathbf">1/8</span></span></span></span></span>（绝不是错看成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/4</span></span></span></span> 或 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1/2</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span></span></span></span></span></span></span></span>！）。</p></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6332,10 +6414,13 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Ch13 减数分裂与遗传变异术语精讲、词块与 5 句考场 SAQ 造句</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (14)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (8)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (5)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (14)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (8)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (5)</button>
+        </div>
       </div>
     </div>
 
@@ -6343,7 +6428,8 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (14)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (5)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (5)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (9)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -6352,111 +6438,132 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">homologous chromosomes (homologs)</span></span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">homologous chromosomes (homologs)</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+
+          <button type="button" class="bo-speak-btn" data-bo-speak="homologous chromosomes (homologs)" aria-label="朗读 homologous chromosomes (homologs)"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-0" data-bo-jump="#card-0" data-press>↑ 正文：01 染色体组、同源染色体与三类有性…</a>
+        </span>
         <span class="bo-vdetail-zh">同源染色体（一对分别来自父母的对应染色体）</span>
       </div>
+
       <p class="bo-vdetail-def">形态、长度和基因座对应相同的一对染色体，一条来自父本、一条来自母本，可在同一基因座携带不同等位基因。</p>
       </div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-core="0">
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">locus (pl. loci)</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">基因座（基因在染色体上的特定位置）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="1" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">clone</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">克隆（无性生殖产生的遗传一致群体）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">karyotype</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">核型（中期染色体配对排列图谱）</span>
-      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="3" data-bo-core="1">
+      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="3" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">homologous chromosomes (homologs)</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">同源染色体（一对分别来自父母的对应染色体）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">autosome / sex chromosome</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">常染色体（人类 22 对）/ 性染色体（XX/XY）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">diploid (2n) / haploid (n)</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">二倍体（两套染色体）/ 单倍体（一套染色体）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">zygote</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">合子 / 受精卵（受精产物，恒为二倍体 2n）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">alternation of generations</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">世代交替（植物与部分藻类生活史）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">synapsis / tetrad</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">联会（前期 I 同源配对）/ 四分体</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">crossing over / chiasma (chiasmata)</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">交叉互换（非姐妹交换片段）/ 交叉点</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">recombinant chromosome</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">重组染色体（兼具父母双源等位基因）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">independent assortment</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">独立分配（中期 I 同源成对随机朝向）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">random fertilization</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">随机受精（放大配子组合多样性）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">somatic cell / gamete</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">体细胞（2n，如肝细胞）/ 配子（n，精卵）</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"locus (pl. loci)","ph":"","zh":"基因座（基因在染色体上的特定位置）","def":"","warn":"","core":false},{"en":"clone","ph":"","zh":"克隆（无性生殖产生的遗传一致群体）","def":"","warn":"","core":false},{"en":"karyotype","ph":"","zh":"核型（中期染色体配对排列图谱）","def":"","warn":"","core":false},{"en":"homologous chromosomes (homologs)","ph":"","zh":"同源染色体（一对分别来自父母的对应染色体）","def":"形态、长度和基因座对应相同的一对染色体，一条来自父本、一条来自母本，可在同一基因座携带不同等位基因。","warn":"","core":true},{"en":"autosome / sex chromosome","ph":"","zh":"常染色体（人类 22 对）/ 性染色体（XX/XY）","def":"","warn":"","core":false},{"en":"diploid (2n) / haploid (n)","ph":"","zh":"二倍体（两套染色体）/ 单倍体（一套染色体）","def":"体细胞为二倍体（人类 2n = 46），配子及减数 I 末期产物为单倍体（n = 23）。","warn":"减数 I 结束产出的 2 个细胞已经是单倍体（n），不要因为染色体仍成 X 形就误判成 2n！","core":true},{"en":"zygote","ph":"","zh":"合子 / 受精卵（受精产物，恒为二倍体 2n）","def":"","warn":"","core":false},{"en":"alternation of generations","ph":"","zh":"世代交替（植物与部分藻类生活史）","def":"同时包含多细胞二倍体孢子体（sporophyte，经减数分裂产单倍体孢子）和多细胞单倍体配子体（gametophyte，经有丝分裂产配子）的生活史。","warn":"","core":true},{"en":"synapsis / tetrad","ph":"","zh":"联会（前期 I 同源配对）/ 四分体","def":"","warn":"","core":false},{"en":"crossing over / chiasma (chiasmata)","ph":"","zh":"交叉互换（非姐妹交换片段）/ 交叉点","def":"减数前期 I 中同源染色体非姐妹染色单体在交叉点（chiasmata）断裂互换对应 DNA 片段，产生重组染色体的过程。","warn":"","core":true},{"en":"recombinant chromosome","ph":"","zh":"重组染色体（兼具父母双源等位基因）","def":"","warn":"","core":false},{"en":"independent assortment","ph":"","zh":"独立分配（中期 I 同源成对随机朝向）","def":"减数中期 I 各对同源染色体在赤道板上的左右朝向彼此独立，单独即可产生 2^n 种染色体组合的配子。","warn":"","core":true},{"en":"random fertilization","ph":"","zh":"随机受精（放大配子组合多样性）","def":"","warn":"","core":false},{"en":"somatic cell / gamete","ph":"","zh":"体细胞（2n，如肝细胞）/ 配子（n，精卵）","def":"","warn":"","core":false}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"locus (pl. loci)","enRaw":"locus (pl. loci)","aka":[],"ph":"","zh":"基因座（基因在染色体上的特定位置）","def":"","warn":"","tier":"bridge","core":false,"slug":"locus-pl-loci","anchorHash":"#card-0~p-0","anchorLabel":"01 染色体组、同源染色体与三类有性…"},{"en":"clone","enRaw":"clone","aka":[],"ph":"","zh":"克隆（无性生殖产生的遗传一致群体）","def":"","warn":"","tier":"bridge","core":false,"slug":"clone","anchorHash":"#card-0~p-0","anchorLabel":"01 染色体组、同源染色体与三类有性…"},{"en":"karyotype","enRaw":"karyotype","aka":[],"ph":"","zh":"核型（中期染色体配对排列图谱）","def":"","warn":"","tier":"bridge","core":false,"slug":"karyotype","anchorHash":"#card-0~p-0","anchorLabel":"01 染色体组、同源染色体与三类有性…"},{"en":"homologous chromosomes (homologs)","enRaw":"homologous chromosomes (homologs)","aka":[],"ph":"","zh":"同源染色体（一对分别来自父母的对应染色体）","def":"形态、长度和基因座对应相同的一对染色体，一条来自父本、一条来自母本，可在同一基因座携带不同等位基因。","warn":"","tier":"core","core":true,"slug":"homologous-chromosomes-homologs","anchorHash":"#card-0","anchorLabel":"01 染色体组、同源染色体与三类有性…"},{"en":"autosome / sex chromosome","enRaw":"autosome / sex chromosome","aka":[],"ph":"","zh":"常染色体（人类 22 对）/ 性染色体（XX/XY）","def":"","warn":"","tier":"bridge","core":false,"slug":"autosome-sex-chromosome","anchorHash":"#card-0~p-0","anchorLabel":"01 染色体组、同源染色体与三类有性…"},{"en":"diploid (2n) / haploid (n)","enRaw":"diploid (2n) / haploid (n)","aka":[],"ph":"","zh":"二倍体（两套染色体）/ 单倍体（一套染色体）","def":"体细胞为二倍体（人类 2n = 46），配子及减数 I 末期产物为单倍体（n = 23）。","warn":"减数 I 结束产出的 2 个细胞已经是单倍体（n），不要因为染色体仍成 X 形就误判成 2n！","tier":"core","core":true,"slug":"diploid-2n-haploid-n","anchorHash":"#card-0","anchorLabel":"01 染色体组、同源染色体与三类有性…"},{"en":"zygote","enRaw":"zygote","aka":[],"ph":"","zh":"合子 / 受精卵（受精产物，恒为二倍体 2n）","def":"","warn":"","tier":"bridge","core":false,"slug":"zygote","anchorHash":"#card-0","anchorLabel":"01 染色体组、同源染色体与三类有性…"},{"en":"alternation of generations","enRaw":"alternation of generations","aka":[],"ph":"","zh":"世代交替（植物与部分藻类生活史）","def":"同时包含多细胞二倍体孢子体（sporophyte，经减数分裂产单倍体孢子）和多细胞单倍体配子体（gametophyte，经有丝分裂产配子）的生活史。","warn":"","tier":"core","core":true,"slug":"alternation-of-generations","anchorHash":"#card-0~gl-b0-p2-life_cycles","anchorLabel":"01 染色体组、同源染色体与三类有性…"},{"en":"synapsis / tetrad","enRaw":"synapsis / tetrad","aka":[],"ph":"","zh":"联会（前期 I 同源配对）/ 四分体","def":"","warn":"","tier":"bridge","core":false,"slug":"synapsis-tetrad","anchorHash":"#card-1~gl-b1-p1-synapsis_gloss","anchorLabel":"02 减数分裂 I vs II"},{"en":"crossing over / chiasma (chiasmata)","enRaw":"crossing over / chiasma (chiasmata)","aka":[],"ph":"","zh":"交叉互换（非姐妹交换片段）/ 交叉点","def":"减数前期 I 中同源染色体非姐妹染色单体在交叉点（chiasmata）断裂互换对应 DNA 片段，产生重组染色体的过程。","warn":"","tier":"core","core":true,"slug":"crossing-over-chiasma-chiasmata","anchorHash":"#card-1~gl-b1-p1-synapsis_gloss","anchorLabel":"02 减数分裂 I vs II"},{"en":"recombinant chromosome","enRaw":"recombinant chromosome","aka":[],"ph":"","zh":"重组染色体（兼具父母双源等位基因）","def":"","warn":"","tier":"bridge","core":false,"slug":"recombinant-chromosome","anchorHash":"#card-1~p-1","anchorLabel":"02 减数分裂 I vs II"},{"en":"independent assortment","enRaw":"independent assortment","aka":[],"ph":"","zh":"独立分配（中期 I 同源成对随机朝向）","def":"减数中期 I 各对同源染色体在赤道板上的左右朝向彼此独立，单独即可产生 2^n 种染色体组合的配子。","warn":"","tier":"core","core":true,"slug":"independent-assortment","anchorHash":"#card-3~p-0","anchorLabel":"03 三大遗传变异引擎与 ^n 概率…"},{"en":"random fertilization","enRaw":"random fertilization","aka":[],"ph":"","zh":"随机受精（放大配子组合多样性）","def":"","warn":"","tier":"bridge","core":false,"slug":"random-fertilization","anchorHash":"#card-3~p-0","anchorLabel":"03 三大遗传变异引擎与 ^n 概率…"},{"en":"somatic cell / gamete","enRaw":"somatic cell / gamete","aka":[],"ph":"","zh":"体细胞（2n，如肝细胞）/ 配子（n，精卵）","def":"","warn":"","tier":"bridge","core":false,"slug":"somatic-cell-gamete","anchorHash":"#card-0~p-1","anchorLabel":"01 染色体组、同源染色体与三类有性…"}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -7189,21 +7296,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -7245,7 +7423,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 染色体组、同源染色体与三类有性生活史】无论动物、真菌还是海藻，只要叫「受精（Fertilization）」，产物必是二倍体合子！\n\n水螅出芽生殖（budding）这类无性生殖靠有丝分裂把亲代基因原封不动复印给后代，产生的全套一致个体叫克隆（clone）；而有性生殖（sexual reproduction）把父母双方在特定染色体位置——基因座（locus）——上的等位基因重新洗牌。把人体一个体细胞中期的 46 条染色体按大小和着丝粒位置两两配对排好照片，就得到核型图（karyotype）：其中 22 对男女共有叫常染色体（autosomes），第 23 对叫性染色体（sex chromosomes：女性 XX，男性 XY）。每一对大小形态相同、一条来自父亲一条来自母亲的染色体，互称同源染色体（homologous chromosomes / homologs）。\n\n体细胞含有两套完整染色体组，叫二倍体（diploid, $2n = 46$）；精子和卵子等配子只含一套染色体组，叫单倍体（haploid, $n = 23$，即 22 条常染色体 + 1 条性染色体：卵子必带 X，精子带 X 或 Y）。千万别落进错题本陷阱：问「人体哪些细胞含 46 条染色体？」绝不能选「全身所有细胞（all cells of the body）」，因为配子只有 23 条——正确选项永远是体细胞（如肝细胞 liver cell）！同样，模拟卷第 24 题考你兔子卵细胞 $n = 22$，体细胞立刻翻倍为 $2n = 44$。\n\n所有真核有性生殖生物都靠减数分裂（Meiosis，倍性减半 $2n \\to n$）和受精（Fertilization，倍性复原 $n + n \\to 2n$）交替运转，防止代代染色体翻倍爆炸。按多细胞阶段是二倍体还是单倍体，自然界演化出 三类有性生活史——无论哪种生活史，记住一条不会动摇的底线：受精的直接产物永远是一个二倍体合子（diploid zygote）；而且像褐藻 Fucus 这种二倍体多细胞海藻（期末模拟卷第 2 题原题！），其完整有性周期必然同时包含 mitosis（长成多细胞）、meiosis（产配子）与 fertilization（精卵结合）三者缺一不可！\n  - 真核生物三类有性生活史（Concept 13.2）：① 动物（Diplontic）：只有配子是单倍体，且配子不经有丝分裂直接受精；② 多数真菌与部分原生生物（Haplontic）：合子受精后立刻减数分裂，多细胞个体全是单倍体；③ 植物与部分藻类（世代交替 Alternation of Generations）：同时拥有多细胞二倍体孢子体（sporophyte）（减数分裂产单倍体孢子 spores）和多细胞单倍体配子体（gametophyte）（有丝分裂产配子，受精形成二倍体合子）。","【02 · 减数分裂 I vs II：黏连蛋白的两步剪裁艺术】DNA 只复制 1 次、细胞连分 2 次：减数 I 才是倍性减半与变异爆发的主战场！\n\n进入减数分裂前，细胞在间期 S 期同样只复制 1 次 DNA（变成 $2n, 4C$）。接下来连续上演两场分裂——减数分裂 I（Meiosis I，减数核心：$2n \\to n$）与减数分裂 II（Meiosis II，均等拆分：$n \\to n$，两次分裂之间绝不再复制 DNA！）。到底是什么让减数分裂跟有丝分裂完全不同？答案全藏在减数分裂 I 的三大独有事件里（这也是 DKU 期末模拟卷 SAQ 第 2 题的官方满分标准答案！）：\n\n1. 前期 I（Prophase I）——联会与交叉互换（Synapsis & Crossing over）：来自爸爸和妈妈的两条同源染色体不再各自为战，而是紧密贴合排齐拼成含 4 条染色单体的四分体（tetrad）。非姐妹染色单体在 X 形接触点——交叉（chiasmata）——精准剪断并互换对应 DNA 片段，直接拼出既带父方又带母方等位基因的重组染色体（recombinant chromosomes）（人类每条染色体平均发生 1–3 次互换！）。\n2. 中期 I（Metaphase I）——同源成对排赤道板（Alignment of homologous pairs at the metaphase plate）：不同于有丝分裂把所有染色体排成单列，中期 I 是同源染色体两两成对并排停在赤道板两侧，而且哪一对爸爸朝左、妈妈朝右完全独立随机！\n3. 后期 I（Anaphase I）——同源染色体分离（Separation of homologs during anaphase I）：这里藏着分子级的精妙开关——黏连蛋白只沿着染色体臂部（arms）被切开，让两条同源染色体分道扬镳奔向两极；但着丝粒（centromere）处的黏连蛋白完好无损，所以两条姐妹染色单体依然紧紧绑在一起！\n4. 末期 I + 胞质分裂：请把这道真实错题刻进脑海——减数 I 结束时生成的 2 个子细胞已经是单倍体（haploid, $n$）了！ 尽管此时每条染色体仍带两条姐妹染色单体，但同源染色体已经各奔东西，每胞只剩 1 套染色体组！\n  - 联会（Synapsis）与交叉互换（Crossing over）：「联会」是父源和母源同源染色体像拉拉链一样按基因座严丝合缝贴成四分体（4 条染色单体）；「交叉互换」则发生在非姐妹染色单体之间（绝不是同一条染色体的两条姐妹单体之间！），在 X 形交叉点（chiasma）交换等长 DNA 片段，制造全新的等位基因组合。\n\n紧接着不经 DNA 复制，两个单倍体细胞直接跑进减数分裂 II（Meiosis II）：过程酷似一次单倍体版有丝分裂，但有一点不同——因为前期 I 发生过交叉互换，此时两条姐妹染色单体已不再 100% 相同。到了后期 II，着丝粒处的黏连蛋白终于被彻底剪开，姐妹染色单体分开奔向两极；末期 II 结束，1 个二倍体亲细胞最终产出 4 个遗传各不相同的单倍体子细胞（$n$）。","【生物双语图解】有丝分裂 vs 减数分裂 I（同源分离 2n → n）vs 减数分裂 II（姐妹分离 n → n）全景对照\n记住末期 I 高频坑：减数 I 结束后倍性就已经从 2n 减半成 n（单倍体）了！减数 II 只是把仍连在一起的姐妹染色单体拆开。","【03 · 三大遗传变异引擎与 (1/2)^n 概率计算】别把 2n 当成 n！算全父系配子概率前，第一步先把二倍体除以 2\n\n有性生殖之所以能造出千人千面的丰富个体供自然选择筛选，靠三大变异引擎叠加：\n1. 独立分配（Independent Assortment）：中期 I 每一对同源染色体朝左还是朝右像抛硬币一样互相独立（各占 $1/2$）。一个单倍体数为 $n$ 的物种，单靠这一招就能产出 $2^n$ 种不同的染色体组合配子——人类 $n = 23$，光独立分配就能造出 $2^{23} \\approx 840\\text{ 万}$ 种不同配子！\n2. 交叉互换（Crossing Over）：前期 I 在单条染色体内部重新拼接父源和母源基因片段，把配子种类推向近乎无穷。\n3. 随机受精（Random Fertilization）：任意 1 个精子与任意 1 个卵子结合，哪怕不计交叉互换，一对人类夫妻就能拼出 $(8.4 \\times 10^6)^2 \\approx \\mathbf{70\\text{ 万亿}}$ 种遗传各异的二倍体受精卵！\n\nPearson 错题本里最容易手滑的一类算术题：「某生物体细胞 $2n = 6$（不考虑交叉互换），产生一个全部染色体都来自父方的配子概率是多少？」 审题第一秒先把 $2n = 6$ 除以 2 算出单倍体对数 $n = 3$！3 对同源染色体每一对都恰好把父源那条分进同一侧的概率，按乘法法则就是 $(1/2)^3 = \\mathbf{1/8}$（绝不是错看成 $1/4$ 或 $(1/2)^6$！）。","【批改找错】Ch13 减数分裂真实错题本批改（来自 Pearson 错题记录）\n- 原句：减数分裂 I（末期 I 与胞质分裂）结束后，由于每条染色体仍呈复制态 X 形，因此生成的 2 个子细胞依然是二倍体（diploid, 2n）。\n  订正：减数分裂 I 结束后产出的是 2 个单倍体（haploid, n）子细胞，但每条染色体仍由两条姐妹染色单体组成。（这是 Ch13 全章错误率最高的单题之一，务必把「单倍体复制态」刻进脑海！）\n- 原句：在植物世代交替生活史里，因为存在多细胞单倍体配子体（gametophyte），所以受精直接产出的可能是单倍体细胞。\n  订正：在所有有性生活史（包括植物世代交替）中，受精（fertilization）的直接产物永远是二倍体合子（diploid zygote）。（区分植物两个产物：减数分裂 → 单倍体孢子（spores）；受精 → 二倍体合子（zygote）。）\n- 原句：二倍体多细胞褐藻 Fucus 的有性周期只需要有丝分裂（mitosis）就能完成，不需要减数分裂和受精。\n  订正：二倍体多细胞褐藻 Fucus 的有性生活史同时包含有丝分裂（mitosis）、减数分裂（meiosis）与受精（fertilization）。（看到题干里出现「multicellular（多细胞）+ sexual cycle（有性周期）」，直接锁定 mitosis + meiosis + fertilization！）","【术语精讲与全英表达】Ch13 减数分裂与遗传变异术语精讲、词块与 5 句考场 SAQ 造句\n- 术语：homologous chromosomes (homologs)（同源染色体（一对分别来自父母的对应染色体））：形态、长度和基因座对应相同的一对染色体，一条来自父本、一条来自母本，可在同一基因座携带不同等位基因。\n- 术语：diploid (2n) / haploid (n)（二倍体（两套染色体）/ 单倍体（一套染色体））：体细胞为二倍体（人类 2n = 46），配子及减数 I 末期产物为单倍体（n = 23）。\n- 术语：alternation of generations（世代交替（植物与部分藻类生活史））：同时包含多细胞二倍体孢子体（sporophyte，经减数分裂产单倍体孢子）和多细胞单倍体配子体（gametophyte，经有丝分裂产配子）的生活史。\n- 术语：crossing over / chiasma (chiasmata)（交叉互换（非姐妹交换片段）/ 交叉点）：减数前期 I 中同源染色体非姐妹染色单体在交叉点（chiasmata）断裂互换对应 DNA 片段，产生重组染色体的过程。\n- 术语：independent assortment（独立分配（中期 I 同源成对随机朝向））：减数中期 I 各对同源染色体在赤道板上的左右朝向彼此独立，单独即可产生 2^n 种染色体组合的配子。\n- 词块：undergo synapsis and crossing over in prophase I（在前期 I 发生联会与交叉互换） 例：Homologous chromosomes undergo synapsis and crossing over during prophase I to produce recombinant chromosomes. / 同源染色体在前期 I 发生联会与交叉互换，产生重组染色体。\n- 词块：align as homologous pairs at the metaphase plate（以同源染色体对的形式排齐赤道板） 例：In metaphase I, chromosomes align as homologous pairs at the metaphase plate rather than in a single file. / 在中期 I，染色体以同源对的形式成对排齐赤道板，而不是像有丝分裂那样排成单列。\n- 词块：separate homologs while sister chromatids remain attached（分离同源染色体而姐妹染色单体保持相连） 例：During anaphase I, cohesin cleavage along chromosome arms separates homologs while sister chromatids remain attached at centromeres. / 在后期 I，染色体臂部黏连蛋白裂解使同源染色体分离，而姐妹染色单体仍在着丝粒处保持相连。\n- 词块：yield two haploid cells with duplicated chromosomes（产出两个染色体仍呈复制态的单倍体细胞） 例：Meiosis I yields two haploid cells whose chromosomes still consist of two sister chromatids. / 减数分裂 I 产出两个单倍体细胞，只是其中的每条染色体仍由两条姐妹染色单体组成。\n- 词块：produce four genetically distinct haploid daughter cells（产出四个遗传各异的单倍体子细胞） 例：By the end of meiosis II, one diploid parent cell produces four genetically distinct haploid daughter cells. / 到减数分裂 II 结束时，一个二倍体亲代细胞产出四个遗传各异的单倍体子细胞。\n- 词块：always produce a diploid zygote upon fertilization（受精时永远生成二倍体合子） 例：In every sexual life cycle, fertilization fuses two haploid gametes to produce a diploid zygote. / 在每一种有性生活史中，受精都将两个单倍体配子融合为一个二倍体合子。\n- 词块：contribute to genetic variation in sexual reproduction（为有性生殖的遗传变异做出贡献） 例：Independent assortment, crossing over, and random fertilization all contribute to genetic variation. / 独立分配、交叉互换和随机受精共同造就了有性生殖的巨大遗传多样性。\n- 词块：involve mitosis, meiosis, and fertilization（同时包含有丝分裂、减数分裂与受精） 例：The sexual life cycle of a multicellular diploid organism involves mitosis, meiosis, and fertilization. / 多细胞二倍体生物的有性生活史同时包含有丝分裂、减数分裂与受精。\n- 造句：减数分裂独有的三大事件都发生在减数 I：前期 I 交叉互换、中期 I 同源成对排赤道板、以及后期 I 同源染色体分离。 → Three events unique to meiosis occur in meiosis I: crossing over in prophase I, alignment of homologous pairs at metaphase I, and separation of homologs during anaphase I.\n- 造句：在后期 I 中，臂部黏连蛋白切开使同源染色体分离，但着丝粒处黏连蛋白保留使姐妹染色单体保持相连。 → In anaphase I, arm cohesins are cleaved to separate homologous chromosomes, while centromeric cohesins keep sister chromatids attached.\n- 造句：减数分裂 I 结束时生成的两个子细胞已经是单倍体，只是每条染色体仍由两条姐妹染色单体组成。 → The two daughter cells formed at the end of meiosis I are already haploid, even though each chromosome still consists of two sister chromatids.\n- 造句：独立分配、前期 I 的交叉互换以及随机受精是有性生殖产生巨大遗传变异的三大来源。 → Independent assortment, crossing over in prophase I, and random fertilization are the three major sources of genetic variation in sexual reproduction.\n- 造句：对于二倍体 2n = 6 的生物，仅靠独立分配可产生 8 种染色体组合配子，产生全父源配子的概率为 1/8。 → For an organism with 2n = 6, independent assortment alone yields 2^3 = 8 gamete combinations, so the probability of an all-paternal gamete is (1/2)^3 = 1/8.","【自测】\n1. [Mock Exam 真题] The sexual life cycle of the diploid, multicellular algal genus Fucus involves ______.\nA. mitosis, meiosis, and fertilization\nB. both mitosis and meiosis but not fertilization\nC. only meiosis and fertilization\nD. mitosis only\n   答  选 A（mitosis, meiosis, and fertilization）。多细胞个体生长靠有丝分裂（mitosis），二倍体产单倍体配子靠减数分裂（meiosis），有性生殖精卵结合恢复二倍体靠受精（fertilization）。\n2. [Mock Exam 真题] If a rabbit's ovum (egg cell) contains 22 chromosomes, how many chromosomes are present in a typical rabbit somatic cell?\nA. 11  B. 22  C. 44  D. 88\n   答  选 C（44）。卵细胞是单倍体配子（$n = 22$），体细胞是二倍体（$2n = 44$）。\n3. [Pearson 错题本原题] At the completion of telophase I and cytokinesis of meiosis, a diploid parent cell has produced ______.\nA. two diploid cells\nB. two haploid cells, each with duplicated chromosomes (sister chromatids)\nC. four haploid cells with single chromatids\nD. four diploid cells\n   答  选 B。减数 I 已将同源染色体彻底分进两个细胞，因此末期 I 产出的是 2 个单倍体（$n$）细胞，只是此时着丝粒黏连蛋白尚未切开、每条染色体仍带 2 条姐妹染色单体。\n4. [Pearson 错题本原题] For a species with `2n = 6` (ignoring crossing over), what is the probability that a single gamete contains only chromosomes inherited from the individual's father?\nA. 1/2  B. 1/4  C. 1/8  D. 1/64\n   答  选 C（1/8）。由 $2n = 6$ 先算单倍体同源对数 $n = 3$；每对同源染色体独立将父源那条分入该配子的概率为 $1/2$，3 对同时命中为 $(1/2)^3 = \\mathbf{1/8}$。\n5. [Mock Exam SAQ #2 真题] List the three unique events that occur during meiosis (and NOT during mitosis) and specify the exact stage of meiosis in which each event takes place.\n   答  官方幻灯片满分三要点（全在减数分裂 I！）：\n1. Crossing over (and synapsis) during prophase I — homologous chromosomes pair into tetrads and exchange corresponding DNA segments between nonsister chromatids.\n（中文对照：前期 I 的联会与交叉互换——同源染色体配对成四分体，非姐妹染色单体交换 DNA 片段。）\n2. Alignment of homologous pairs at the metaphase plate during metaphase I — homologs line up in pairs rather than individually.\n（中文对照：中期 I 同源染色体成对排齐赤道板，而非排成单列。）\n3. Separation of homologous chromosomes during anaphase I — arm cohesins cleave so homologs move to opposite poles while sister chromatids remain joined at centromeres.\n（中文对照：后期 I 同源染色体分离，而姐妹染色单体仍在着丝粒处保持相连。）","【一页速记】\n1. 人类体细胞 2n = 46（22 对常 + 1 对性），配子 n = 23；任何有性生活史中受精都产 2n 合子，多细胞有性生物必含 mitosis + meiosis + fertilization。\n2. 减数独有三事件全在减数 I：前期 I 联会交叉互换、中期 I 同源成对排赤道板、后期 I 臂部解黏分离同源；末期 I 产物已是单倍体（n）！\n3. 遗传变异三大来源为独立分配（2^n，全父源配子概率 (1/2)^n）、交叉互换与随机受精。"];window.__LEARN_META={"lessonId":"biol110/w4/4.1","courseId":"biol110","secId":"4.1","href":"courses/biol110/w4/4.1/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 4 周 减数分裂、孟德尔遗传、连锁作图与 Lab 3，4.1 有性生活史与减数分裂：三大特有事件与遗传变异（Ch13 · Sexual Life Cycles, Meiosis & Genetic Variation）。","course":"综合科学 · 生物学","section":"4.1 有性生活史与减数分裂：三大特有事件与遗传变异","minutes":27};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：真核生物三类有性生活史（Concept 13.2）","ans":"① <strong>动物（Diplontic）</strong>：只有配子是单倍体，且配子不经有丝分裂直接受精；② <strong>多数真菌与部分原生生物（Haplontic）</strong>：合子受精后立刻减数分裂，多细胞个体全是单倍体；③ <strong>植物与部分藻类（世代交替 Alternation of Generations）</strong>：同时拥有多细胞二倍体<strong>孢子体（sporophyte）</strong>（减数分裂产单倍体<strong>孢子 spores</strong>）和多细胞单倍体<strong>配子体（gametophyte）</strong>（有丝分裂产配子，受精形成二倍体合子）。"},{"tag":"关键概念","title":"解释：联会（Synapsis）与交叉互换（Crossing over）","ans":"「联会」是父源和母源同源染色体像拉拉链一样按基因座严丝合缝贴成四分体（4 条染色单体）；「交叉互换」则发生在<strong>非姐妹染色单体</strong>之间（绝不是同一条染色体的两条姐妹单体之间！），在 X 形交叉点（chiasma）交换等长 DNA 片段，制造全新的等位基因组合。"},{"tag":"易错批改 1","title":"这道真实 Pearson 错题（Q23）混淆了哪两个概念？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>减数分裂 I 结束后产出的是 2 个单倍体（haploid, n）子细胞，但每条染色体仍由两条姐妹染色单体组成。</p><p style=\"margin:0\">这是 Ch13 全章错误率最高的单题之一，务必把「单倍体复制态」刻进脑海！</p>"},{"tag":"易错批改 2","title":"无论在哪类生物的有性生活史中，受精（fertilization）的产物一定是什么？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>在所有有性生活史（包括植物世代交替）中，受精（fertilization）的直接产物永远是二倍体合子（diploid zygote）。</p><p style=\"margin:0\">区分植物两个产物：减数分裂 → 单倍体孢子（spores）；受精 → 二倍体合子（zygote）。</p>"},{"tag":"易错批改 3","title":"期末模拟卷第 2 题 & Pearson Q8 双重原题！二倍体多细胞有性生物必然包含哪三项？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>二倍体多细胞褐藻 Fucus 的有性生活史同时包含有丝分裂（mitosis）、减数分裂（meiosis）与受精（fertilization）。</p><p style=\"margin:0\">看到题干里出现「multicellular（多细胞）+ sexual cycle（有性周期）」，直接锁定 mitosis + meiosis + fertilization！</p>"},{"tag":"生物核心术语","title":"解释术语：homologous chromosomes (homologs)（同源染色体（一对分别来自父母的对应染色体））","ans":"<p style=\"margin:0\">形态、长度和基因座对应相同的一对染色体，一条来自父本、一条来自母本，可在同一基因座携带不同等位基因。</p>"},{"tag":"生物核心术语","title":"解释术语：diploid (2n) / haploid (n)（二倍体（两套染色体）/ 单倍体（一套染色体））","ans":"<p style=\"margin:0\">体细胞为二倍体（人类 2n = 46），配子及减数 I 末期产物为单倍体（n = 23）。</p>"},{"tag":"生物核心术语","title":"解释术语：alternation of generations（世代交替（植物与部分藻类生活史））","ans":"<p style=\"margin:0\">同时包含多细胞二倍体孢子体（sporophyte，经减数分裂产单倍体孢子）和多细胞单倍体配子体（gametophyte，经有丝分裂产配子）的生活史。</p>"},{"tag":"生物核心术语","title":"解释术语：crossing over / chiasma (chiasmata)（交叉互换（非姐妹交换片段）/ 交叉点）","ans":"<p style=\"margin:0\">减数前期 I 中同源染色体非姐妹染色单体在交叉点（chiasmata）断裂互换对应 DNA 片段，产生重组染色体的过程。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在前期 I 发生联会与交叉互换","ans":"<p style=\"margin:0 0 4px\"><strong>undergo synapsis and crossing over in prophase I</strong></p><p style=\"margin:0 0 2px\">Homologous chromosomes undergo synapsis and crossing over during prophase I to produce recombinant chromosomes.</p><p style=\"margin:0;opacity:.8\">同源染色体在前期 I 发生联会与交叉互换，产生重组染色体。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：以同源染色体对的形式排齐赤道板","ans":"<p style=\"margin:0 0 4px\"><strong>align as homologous pairs at the metaphase plate</strong></p><p style=\"margin:0 0 2px\">In metaphase I, chromosomes align as homologous pairs at the metaphase plate rather than in a single file.</p><p style=\"margin:0;opacity:.8\">在中期 I，染色体以同源对的形式成对排齐赤道板，而不是像有丝分裂那样排成单列。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：分离同源染色体而姐妹染色单体保持相连","ans":"<p style=\"margin:0 0 4px\"><strong>separate homologs while sister chromatids remain attached</strong></p><p style=\"margin:0 0 2px\">During anaphase I, cohesin cleavage along chromosome arms separates homologs while sister chromatids remain attached at centromeres.</p><p style=\"margin:0;opacity:.8\">在后期 I，染色体臂部黏连蛋白裂解使同源染色体分离，而姐妹染色单体仍在着丝粒处保持相连。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：产出两个染色体仍呈复制态的单倍体细胞","ans":"<p style=\"margin:0 0 4px\"><strong>yield two haploid cells with duplicated chromosomes</strong></p><p style=\"margin:0 0 2px\">Meiosis I yields two haploid cells whose chromosomes still consist of two sister chromatids.</p><p style=\"margin:0;opacity:.8\">减数分裂 I 产出两个单倍体细胞，只是其中的每条染色体仍由两条姐妹染色单体组成。</p>"},{"tag":"快问快答 1","title":"[Mock Exam 真题] The sexual life cycle of the diploid, multicellular algal genus Fucus involves ______.\nA. <strong>mitosis, meiosis, and fertilization</strong>\nB. both mitosis and meiosis but not fertilization\nC. only meiosis and fertilization\nD. mitosis only","ans":"<strong>选 A（mitosis, meiosis, and fertilization）</strong>。多细胞个体生长靠有丝分裂（mitosis），二倍体产单倍体配子靠减数分裂（meiosis），有性生殖精卵结合恢复二倍体靠受精（fertilization）。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"4.1",label:"§4.1 有性生活史与减数分裂：三大特有事件与遗传变异",href:"courses/biol110/w4/4.1/index.html",courseRelHref:"w4/4.1/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 染色体组、同源染色体与三类有性生活史】无论动物、真菌还是海藻，只要叫「受精（Fertilization）」，产物必是二倍体合子！\n\n水螅出芽生殖（budding）这类无性生殖靠有丝分裂把亲代基因原封不动复印给后代，产生的全套一致个体叫克隆（clone）；而有性生殖（sexual reproduction）把父母双方在特定染色体位置——基因座（locus）——上的等位基因重新洗牌。把人体一个体细胞中期的 46 条染色体按大小和着丝粒位置两两配对排好照片，就得到核型图（karyotype）：其中 22 对男女共有叫常染色体（autosomes），第 23 对叫性染色体（sex chromosomes：女性 XX，男性 XY）。每一对大小形态相同、一条来自父亲一条来自母亲的染色体，互称同源染色体（homologous chromosomes / homologs）。\n\n体细胞含有两套完整染色体组，叫二倍体（diploid, $2n = 46$）；精子和卵子等配子只含一套染色体组，叫单倍体（haploid, $n = 23$，即 22 条常染色体 + 1 条性染色体：卵子必带 X，精子带 X 或 Y）。千万别落进错题本陷阱：问「人体哪些细胞含 46 条染色体？」绝不能选「全身所有细胞（all cells of the body）」，因为配子只有 23 条——正确选项永远是体细胞（如肝细胞 liver cell）！同样，模拟卷第 24 题考你兔子卵细胞 $n = 22$，体细胞立刻翻倍为 $2n = 44$。\n\n所有真核有性生殖生物都靠减数分裂（Meiosis，倍性减半 $2n \\to n$）和受精（Fertilization，倍性复原 $n + n \\to 2n$）交替运转，防止代代染色体翻倍爆炸。按多细胞阶段是二倍体还是单倍体，自然界演化出 三类有性生活史——无论哪种生活史，记住一条不会动摇的底线：受精的直接产物永远是一个二倍体合子（diploid zygote）；而且像褐藻 Fucus 这种二倍体多细胞海藻（期末模拟卷第 2 题原题！），其完整有性周期必然同时包含 mitosis（长成多细胞）、meiosis（产配子）与 fertilization（精卵结合）三者缺一不可！\n  - 真核生物三类有性生活史（Concept 13.2）：① 动物（Diplontic）：只有配子是单倍体，且配子不经有丝分裂直接受精；② 多数真菌与部分原生生物（Haplontic）：合子受精后立刻减数分裂，多细胞个体全是单倍体；③ 植物与部分藻类（世代交替 Alternation of Generations）：同时拥有多细胞二倍体孢子体（sporophyte）（减数分裂产单倍体孢子 spores）和多细胞单倍体配子体（gametophyte）（有丝分裂产配子，受精形成二倍体合子）。","【02 · 减数分裂 I vs II：黏连蛋白的两步剪裁艺术】DNA 只复制 1 次、细胞连分 2 次：减数 I 才是倍性减半与变异爆发的主战场！\n\n进入减数分裂前，细胞在间期 S 期同样只复制 1 次 DNA（变成 $2n, 4C$）。接下来连续上演两场分裂——减数分裂 I（Meiosis I，减数核心：$2n \\to n$）与减数分裂 II（Meiosis II，均等拆分：$n \\to n$，两次分裂之间绝不再复制 DNA！）。到底是什么让减数分裂跟有丝分裂完全不同？答案全藏在减数分裂 I 的三大独有事件里（这也是 DKU 期末模拟卷 SAQ 第 2 题的官方满分标准答案！）：\n\n1. 前期 I（Prophase I）——联会与交叉互换（Synapsis & Crossing over）：来自爸爸和妈妈的两条同源染色体不再各自为战，而是紧密贴合排齐拼成含 4 条染色单体的四分体（tetrad）。非姐妹染色单体在 X 形接触点——交叉（chiasmata）——精准剪断并互换对应 DNA 片段，直接拼出既带父方又带母方等位基因的重组染色体（recombinant chromosomes）（人类每条染色体平均发生 1–3 次互换！）。\n2. 中期 I（Metaphase I）——同源成对排赤道板（Alignment of homologous pairs at the metaphase plate）：不同于有丝分裂把所有染色体排成单列，中期 I 是同源染色体两两成对并排停在赤道板两侧，而且哪一对爸爸朝左、妈妈朝右完全独立随机！\n3. 后期 I（Anaphase I）——同源染色体分离（Separation of homologs during anaphase I）：这里藏着分子级的精妙开关——黏连蛋白只沿着染色体臂部（arms）被切开，让两条同源染色体分道扬镳奔向两极；但着丝粒（centromere）处的黏连蛋白完好无损，所以两条姐妹染色单体依然紧紧绑在一起！\n4. 末期 I + 胞质分裂：请把这道真实错题刻进脑海——减数 I 结束时生成的 2 个子细胞已经是单倍体（haploid, $n$）了！ 尽管此时每条染色体仍带两条姐妹染色单体，但同源染色体已经各奔东西，每胞只剩 1 套染色体组！\n  - 联会（Synapsis）与交叉互换（Crossing over）：「联会」是父源和母源同源染色体像拉拉链一样按基因座严丝合缝贴成四分体（4 条染色单体）；「交叉互换」则发生在非姐妹染色单体之间（绝不是同一条染色体的两条姐妹单体之间！），在 X 形交叉点（chiasma）交换等长 DNA 片段，制造全新的等位基因组合。\n\n紧接着不经 DNA 复制，两个单倍体细胞直接跑进减数分裂 II（Meiosis II）：过程酷似一次单倍体版有丝分裂，但有一点不同——因为前期 I 发生过交叉互换，此时两条姐妹染色单体已不再 100% 相同。到了后期 II，着丝粒处的黏连蛋白终于被彻底剪开，姐妹染色单体分开奔向两极；末期 II 结束，1 个二倍体亲细胞最终产出 4 个遗传各不相同的单倍体子细胞（$n$）。","【生物双语图解】有丝分裂 vs 减数分裂 I（同源分离 2n → n）vs 减数分裂 II（姐妹分离 n → n）全景对照\n记住末期 I 高频坑：减数 I 结束后倍性就已经从 2n 减半成 n（单倍体）了！减数 II 只是把仍连在一起的姐妹染色单体拆开。","【03 · 三大遗传变异引擎与 (1/2)^n 概率计算】别把 2n 当成 n！算全父系配子概率前，第一步先把二倍体除以 2\n\n有性生殖之所以能造出千人千面的丰富个体供自然选择筛选，靠三大变异引擎叠加：\n1. 独立分配（Independent Assortment）：中期 I 每一对同源染色体朝左还是朝右像抛硬币一样互相独立（各占 $1/2$）。一个单倍体数为 $n$ 的物种，单靠这一招就能产出 $2^n$ 种不同的染色体组合配子——人类 $n = 23$，光独立分配就能造出 $2^{23} \\approx 840\\text{ 万}$ 种不同配子！\n2. 交叉互换（Crossing Over）：前期 I 在单条染色体内部重新拼接父源和母源基因片段，把配子种类推向近乎无穷。\n3. 随机受精（Random Fertilization）：任意 1 个精子与任意 1 个卵子结合，哪怕不计交叉互换，一对人类夫妻就能拼出 $(8.4 \\times 10^6)^2 \\approx \\mathbf{70\\text{ 万亿}}$ 种遗传各异的二倍体受精卵！\n\nPearson 错题本里最容易手滑的一类算术题：「某生物体细胞 $2n = 6$（不考虑交叉互换），产生一个全部染色体都来自父方的配子概率是多少？」 审题第一秒先把 $2n = 6$ 除以 2 算出单倍体对数 $n = 3$！3 对同源染色体每一对都恰好把父源那条分进同一侧的概率，按乘法法则就是 $(1/2)^3 = \\mathbf{1/8}$（绝不是错看成 $1/4$ 或 $(1/2)^6$！）。","【批改找错】Ch13 减数分裂真实错题本批改（来自 Pearson 错题记录）\n- 原句：减数分裂 I（末期 I 与胞质分裂）结束后，由于每条染色体仍呈复制态 X 形，因此生成的 2 个子细胞依然是二倍体（diploid, 2n）。\n  订正：减数分裂 I 结束后产出的是 2 个单倍体（haploid, n）子细胞，但每条染色体仍由两条姐妹染色单体组成。（这是 Ch13 全章错误率最高的单题之一，务必把「单倍体复制态」刻进脑海！）\n- 原句：在植物世代交替生活史里，因为存在多细胞单倍体配子体（gametophyte），所以受精直接产出的可能是单倍体细胞。\n  订正：在所有有性生活史（包括植物世代交替）中，受精（fertilization）的直接产物永远是二倍体合子（diploid zygote）。（区分植物两个产物：减数分裂 → 单倍体孢子（spores）；受精 → 二倍体合子（zygote）。）\n- 原句：二倍体多细胞褐藻 Fucus 的有性周期只需要有丝分裂（mitosis）就能完成，不需要减数分裂和受精。\n  订正：二倍体多细胞褐藻 Fucus 的有性生活史同时包含有丝分裂（mitosis）、减数分裂（meiosis）与受精（fertilization）。（看到题干里出现「multicellular（多细胞）+ sexual cycle（有性周期）」，直接锁定 mitosis + meiosis + fertilization！）","【术语精讲与全英表达】Ch13 减数分裂与遗传变异术语精讲、词块与 5 句考场 SAQ 造句\n- 核心术语：homologous chromosomes (homologs)（同源染色体（一对分别来自父母的对应染色体））：形态、长度和基因座对应相同的一对染色体，一条来自父本、一条来自母本，可在同一基因座携带不同等位基因。\n- 核心术语：diploid (2n) / haploid (n)（二倍体（两套染色体）/ 单倍体（一套染色体））：体细胞为二倍体（人类 2n = 46），配子及减数 I 末期产物为单倍体（n = 23）。\n- 核心术语：alternation of generations（世代交替（植物与部分藻类生活史））：同时包含多细胞二倍体孢子体（sporophyte，经减数分裂产单倍体孢子）和多细胞单倍体配子体（gametophyte，经有丝分裂产配子）的生活史。\n- 核心术语：crossing over / chiasma (chiasmata)（交叉互换（非姐妹交换片段）/ 交叉点）：减数前期 I 中同源染色体非姐妹染色单体在交叉点（chiasmata）断裂互换对应 DNA 片段，产生重组染色体的过程。\n- 核心术语：independent assortment（独立分配（中期 I 同源成对随机朝向））：减数中期 I 各对同源染色体在赤道板上的左右朝向彼此独立，单独即可产生 2^n 种染色体组合的配子。\n- 英汉衔接词：locus (pl. loci)（基因座（基因在染色体上的特定位置））；clone（克隆（无性生殖产生的遗传一致群体））；karyotype（核型（中期染色体配对排列图谱））；autosome / sex chromosome（常染色体（人类 22 对）/ 性染色体（XX/XY））；zygote（合子 / 受精卵（受精产物，恒为二倍体 2n））；synapsis / tetrad（联会（前期 I 同源配对）/ 四分体）；recombinant chromosome（重组染色体（兼具父母双源等位基因））；random fertilization（随机受精（放大配子组合多样性））；somatic cell / gamete（体细胞（2n，如肝细胞）/ 配子（n，精卵））\n- 词块：undergo synapsis and crossing over in prophase I（在前期 I 发生联会与交叉互换） 例：Homologous chromosomes undergo synapsis and crossing over during prophase I to produce recombinant chromosomes. / 同源染色体在前期 I 发生联会与交叉互换，产生重组染色体。\n- 词块：align as homologous pairs at the metaphase plate（以同源染色体对的形式排齐赤道板） 例：In metaphase I, chromosomes align as homologous pairs at the metaphase plate rather than in a single file. / 在中期 I，染色体以同源对的形式成对排齐赤道板，而不是像有丝分裂那样排成单列。\n- 词块：separate homologs while sister chromatids remain attached（分离同源染色体而姐妹染色单体保持相连） 例：During anaphase I, cohesin cleavage along chromosome arms separates homologs while sister chromatids remain attached at centromeres. / 在后期 I，染色体臂部黏连蛋白裂解使同源染色体分离，而姐妹染色单体仍在着丝粒处保持相连。\n- 词块：yield two haploid cells with duplicated chromosomes（产出两个染色体仍呈复制态的单倍体细胞） 例：Meiosis I yields two haploid cells whose chromosomes still consist of two sister chromatids. / 减数分裂 I 产出两个单倍体细胞，只是其中的每条染色体仍由两条姐妹染色单体组成。\n- 词块：produce four genetically distinct haploid daughter cells（产出四个遗传各异的单倍体子细胞） 例：By the end of meiosis II, one diploid parent cell produces four genetically distinct haploid daughter cells. / 到减数分裂 II 结束时，一个二倍体亲代细胞产出四个遗传各异的单倍体子细胞。\n- 词块：always produce a diploid zygote upon fertilization（受精时永远生成二倍体合子） 例：In every sexual life cycle, fertilization fuses two haploid gametes to produce a diploid zygote. / 在每一种有性生活史中，受精都将两个单倍体配子融合为一个二倍体合子。\n- 词块：contribute to genetic variation in sexual reproduction（为有性生殖的遗传变异做出贡献） 例：Independent assortment, crossing over, and random fertilization all contribute to genetic variation. / 独立分配、交叉互换和随机受精共同造就了有性生殖的巨大遗传多样性。\n- 词块：involve mitosis, meiosis, and fertilization（同时包含有丝分裂、减数分裂与受精） 例：The sexual life cycle of a multicellular diploid organism involves mitosis, meiosis, and fertilization. / 多细胞二倍体生物的有性生活史同时包含有丝分裂、减数分裂与受精。\n- 造句：减数分裂独有的三大事件都发生在减数 I：前期 I 交叉互换、中期 I 同源成对排赤道板、以及后期 I 同源染色体分离。 → Three events unique to meiosis occur in meiosis I: crossing over in prophase I, alignment of homologous pairs at metaphase I, and separation of homologs during anaphase I.\n- 造句：在后期 I 中，臂部黏连蛋白切开使同源染色体分离，但着丝粒处黏连蛋白保留使姐妹染色单体保持相连。 → In anaphase I, arm cohesins are cleaved to separate homologous chromosomes, while centromeric cohesins keep sister chromatids attached.\n- 造句：减数分裂 I 结束时生成的两个子细胞已经是单倍体，只是每条染色体仍由两条姐妹染色单体组成。 → The two daughter cells formed at the end of meiosis I are already haploid, even though each chromosome still consists of two sister chromatids.\n- 造句：独立分配、前期 I 的交叉互换以及随机受精是有性生殖产生巨大遗传变异的三大来源。 → Independent assortment, crossing over in prophase I, and random fertilization are the three major sources of genetic variation in sexual reproduction.\n- 造句：对于二倍体 2n = 6 的生物，仅靠独立分配可产生 8 种染色体组合配子，产生全父源配子的概率为 1/8。 → For an organism with 2n = 6, independent assortment alone yields 2^3 = 8 gamete combinations, so the probability of an all-paternal gamete is (1/2)^3 = 1/8.","【自测】\n1. [Mock Exam 真题] The sexual life cycle of the diploid, multicellular algal genus Fucus involves ______.\nA. mitosis, meiosis, and fertilization\nB. both mitosis and meiosis but not fertilization\nC. only meiosis and fertilization\nD. mitosis only\n   答  选 A（mitosis, meiosis, and fertilization）。多细胞个体生长靠有丝分裂（mitosis），二倍体产单倍体配子靠减数分裂（meiosis），有性生殖精卵结合恢复二倍体靠受精（fertilization）。\n2. [Mock Exam 真题] If a rabbit's ovum (egg cell) contains 22 chromosomes, how many chromosomes are present in a typical rabbit somatic cell?\nA. 11  B. 22  C. 44  D. 88\n   答  选 C（44）。卵细胞是单倍体配子（$n = 22$），体细胞是二倍体（$2n = 44$）。\n3. [Pearson 错题本原题] At the completion of telophase I and cytokinesis of meiosis, a diploid parent cell has produced ______.\nA. two diploid cells\nB. two haploid cells, each with duplicated chromosomes (sister chromatids)\nC. four haploid cells with single chromatids\nD. four diploid cells\n   答  选 B。减数 I 已将同源染色体彻底分进两个细胞，因此末期 I 产出的是 2 个单倍体（$n$）细胞，只是此时着丝粒黏连蛋白尚未切开、每条染色体仍带 2 条姐妹染色单体。\n4. [Pearson 错题本原题] For a species with `2n = 6` (ignoring crossing over), what is the probability that a single gamete contains only chromosomes inherited from the individual's father?\nA. 1/2  B. 1/4  C. 1/8  D. 1/64\n   答  选 C（1/8）。由 $2n = 6$ 先算单倍体同源对数 $n = 3$；每对同源染色体独立将父源那条分入该配子的概率为 $1/2$，3 对同时命中为 $(1/2)^3 = \\mathbf{1/8}$。\n5. [Mock Exam SAQ #2 真题] List the three unique events that occur during meiosis (and NOT during mitosis) and specify the exact stage of meiosis in which each event takes place.\n   答  官方幻灯片满分三要点（全在减数分裂 I！）：\n1. Crossing over (and synapsis) during prophase I — homologous chromosomes pair into tetrads and exchange corresponding DNA segments between nonsister chromatids.\n（中文对照：前期 I 的联会与交叉互换——同源染色体配对成四分体，非姐妹染色单体交换 DNA 片段。）\n2. Alignment of homologous pairs at the metaphase plate during metaphase I — homologs line up in pairs rather than individually.\n（中文对照：中期 I 同源染色体成对排齐赤道板，而非排成单列。）\n3. Separation of homologous chromosomes during anaphase I — arm cohesins cleave so homologs move to opposite poles while sister chromatids remain joined at centromeres.\n（中文对照：后期 I 同源染色体分离，而姐妹染色单体仍在着丝粒处保持相连。）","【一页速记】\n1. 人类体细胞 2n = 46（22 对常 + 1 对性），配子 n = 23；任何有性生活史中受精都产 2n 合子，多细胞有性生物必含 mitosis + meiosis + fertilization。\n2. 减数独有三事件全在减数 I：前期 I 联会交叉互换、中期 I 同源成对排赤道板、后期 I 臂部解黏分离同源；末期 I 产物已是单倍体（n）！\n3. 遗传变异三大来源为独立分配（2^n，全父源配子概率 (1/2)^n）、交叉互换与随机受精。"];window.__LEARN_META={"lessonId":"biol110/w4/4.1","courseId":"biol110","secId":"4.1","href":"courses/biol110/w4/4.1/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 4 周 减数分裂、孟德尔遗传、连锁作图与 Lab 3，4.1 有性生活史与减数分裂：三大特有事件与遗传变异（Ch13 · Sexual Life Cycles, Meiosis & Genetic Variation）。","course":"综合科学 · 生物学","section":"4.1 有性生活史与减数分裂：三大特有事件与遗传变异","minutes":27};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：真核生物三类有性生活史（Concept 13.2）","ans":"① <strong>动物（Diplontic）</strong>：只有配子是单倍体，且配子不经有丝分裂直接受精；② <strong>多数真菌与部分原生生物（Haplontic）</strong>：合子受精后立刻减数分裂，多细胞个体全是单倍体；③ <strong>植物与部分藻类（世代交替 Alternation of Generations）</strong>：同时拥有多细胞二倍体<strong>孢子体（sporophyte）</strong>（减数分裂产单倍体<strong>孢子 spores</strong>）和多细胞单倍体<strong>配子体（gametophyte）</strong>（有丝分裂产配子，受精形成二倍体合子）。"},{"tag":"关键概念","title":"解释：联会（Synapsis）与交叉互换（Crossing over）","ans":"「联会」是父源和母源同源染色体像拉拉链一样按基因座严丝合缝贴成四分体（4 条染色单体）；「交叉互换」则发生在<strong>非姐妹染色单体</strong>之间（绝不是同一条染色体的两条姐妹单体之间！），在 X 形交叉点（chiasma）交换等长 DNA 片段，制造全新的等位基因组合。"},{"tag":"易错批改 1","title":"这道真实 Pearson 错题（Q23）混淆了哪两个概念？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>减数分裂 I 结束后产出的是 2 个单倍体（haploid, n）子细胞，但每条染色体仍由两条姐妹染色单体组成。</p><p style=\"margin:0\">这是 Ch13 全章错误率最高的单题之一，务必把「单倍体复制态」刻进脑海！</p>"},{"tag":"易错批改 2","title":"无论在哪类生物的有性生活史中，受精（fertilization）的产物一定是什么？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>在所有有性生活史（包括植物世代交替）中，受精（fertilization）的直接产物永远是二倍体合子（diploid zygote）。</p><p style=\"margin:0\">区分植物两个产物：减数分裂 → 单倍体孢子（spores）；受精 → 二倍体合子（zygote）。</p>"},{"tag":"易错批改 3","title":"期末模拟卷第 2 题 & Pearson Q8 双重原题！二倍体多细胞有性生物必然包含哪三项？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>二倍体多细胞褐藻 Fucus 的有性生活史同时包含有丝分裂（mitosis）、减数分裂（meiosis）与受精（fertilization）。</p><p style=\"margin:0\">看到题干里出现「multicellular（多细胞）+ sexual cycle（有性周期）」，直接锁定 mitosis + meiosis + fertilization！</p>"},{"tag":"生物核心术语","title":"解释术语：homologous chromosomes (homologs)（同源染色体（一对分别来自父母的对应染色体））","ans":"<p style=\"margin:0\">形态、长度和基因座对应相同的一对染色体，一条来自父本、一条来自母本，可在同一基因座携带不同等位基因。</p>"},{"tag":"生物核心术语","title":"解释术语：diploid (2n) / haploid (n)（二倍体（两套染色体）/ 单倍体（一套染色体））","ans":"<p style=\"margin:0\">体细胞为二倍体（人类 2n = 46），配子及减数 I 末期产物为单倍体（n = 23）。</p>"},{"tag":"生物核心术语","title":"解释术语：alternation of generations（世代交替（植物与部分藻类生活史））","ans":"<p style=\"margin:0\">同时包含多细胞二倍体孢子体（sporophyte，经减数分裂产单倍体孢子）和多细胞单倍体配子体（gametophyte，经有丝分裂产配子）的生活史。</p>"},{"tag":"生物核心术语","title":"解释术语：crossing over / chiasma (chiasmata)（交叉互换（非姐妹交换片段）/ 交叉点）","ans":"<p style=\"margin:0\">减数前期 I 中同源染色体非姐妹染色单体在交叉点（chiasmata）断裂互换对应 DNA 片段，产生重组染色体的过程。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在前期 I 发生联会与交叉互换","ans":"<p style=\"margin:0 0 4px\"><strong>undergo synapsis and crossing over in prophase I</strong></p><p style=\"margin:0 0 2px\">Homologous chromosomes undergo synapsis and crossing over during prophase I to produce recombinant chromosomes.</p><p style=\"margin:0;opacity:.8\">同源染色体在前期 I 发生联会与交叉互换，产生重组染色体。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：以同源染色体对的形式排齐赤道板","ans":"<p style=\"margin:0 0 4px\"><strong>align as homologous pairs at the metaphase plate</strong></p><p style=\"margin:0 0 2px\">In metaphase I, chromosomes align as homologous pairs at the metaphase plate rather than in a single file.</p><p style=\"margin:0;opacity:.8\">在中期 I，染色体以同源对的形式成对排齐赤道板，而不是像有丝分裂那样排成单列。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：分离同源染色体而姐妹染色单体保持相连","ans":"<p style=\"margin:0 0 4px\"><strong>separate homologs while sister chromatids remain attached</strong></p><p style=\"margin:0 0 2px\">During anaphase I, cohesin cleavage along chromosome arms separates homologs while sister chromatids remain attached at centromeres.</p><p style=\"margin:0;opacity:.8\">在后期 I，染色体臂部黏连蛋白裂解使同源染色体分离，而姐妹染色单体仍在着丝粒处保持相连。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：产出两个染色体仍呈复制态的单倍体细胞","ans":"<p style=\"margin:0 0 4px\"><strong>yield two haploid cells with duplicated chromosomes</strong></p><p style=\"margin:0 0 2px\">Meiosis I yields two haploid cells whose chromosomes still consist of two sister chromatids.</p><p style=\"margin:0;opacity:.8\">减数分裂 I 产出两个单倍体细胞，只是其中的每条染色体仍由两条姐妹染色单体组成。</p>"},{"tag":"快问快答 1","title":"[Mock Exam 真题] The sexual life cycle of the diploid, multicellular algal genus Fucus involves ______.\nA. <strong>mitosis, meiosis, and fertilization</strong>\nB. both mitosis and meiosis but not fertilization\nC. only meiosis and fertilization\nD. mitosis only","ans":"<strong>选 A（mitosis, meiosis, and fertilization）</strong>。多细胞个体生长靠有丝分裂（mitosis），二倍体产单倍体配子靠减数分裂（meiosis），有性生殖精卵结合恢复二倍体靠受精（fertilization）。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"4.1",label:"§4.1 有性生活史与减数分裂：三大特有事件与遗传变异",href:"courses/biol110/w4/4.1/index.html",courseRelHref:"w4/4.1/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -8012,7 +8190,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -8091,13 +8269,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -8310,12 +8520,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -8325,17 +8536,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -11283,25 +11500,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -11314,9 +11578,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

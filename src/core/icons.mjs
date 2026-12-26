@@ -46,6 +46,7 @@ export const ICON_PATHS = {
   refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2"/>',
   code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+  volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
 };
 
 export function IC(name, cls = "") {

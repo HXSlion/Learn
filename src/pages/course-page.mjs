@@ -388,6 +388,7 @@ export function buildCoursePage({
   examFilename,
   examMeta,
   examsList,
+  glossaryMeta,
   katexCss,
   baseCss,
   probesHtml,
@@ -1097,7 +1098,10 @@ ${siteTopbar({ rel: REL, ctx: course.title })}
         <h3>关联学习入口</h3>
         <div class="rail-links">
           <a class="rail-link" href="${REL}review.html?course=${course.id}"><span>${IC("target")} 本课薄弱点与间隔复盘</span><span id="cp-rev-badge">→</span></a>
-          ${exams.map((exItem) => `<a class="rail-link" href="${exItem.file}"><span>${IC("zap")} ${exItem.shortTitle}</span><span>→</span></a>`).join("\n          ")}
+          ${[
+            glossaryMeta && `<a class="rail-link" href="${glossaryMeta.file}"><span>${IC("book")} 本课双语术语词典（${glossaryMeta.total} 词）</span><span>→</span></a>`,
+            ...exams.map((exItem) => `<a class="rail-link" href="${exItem.file}"><span>${IC("zap")} ${exItem.shortTitle}</span><span>→</span></a>`),
+          ].filter(Boolean).join("\n          ")}
           <a class="rail-link" href="${REL}plugin-guide.html"><span>${IC("puzzle")} 插件分级与注意事项</span><span>→</span></a>
           <a class="rail-link" href="${REL}settings.html" data-open-settings><span>${IC("settings")} 主题、字号与动效设置</span><span>→</span></a>
         </div>

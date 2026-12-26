@@ -1079,6 +1079,7 @@ async function runEngineSuite(engineName) {
       "/courses/math206/w7/7.3/index.html",
       "/courses/math206/exam-midterm1.html",
       "/courses/math206/exam-final.html",
+      "/courses/biol110/glossary.html",
       "/settings.html",
     ]) {
       await page.goto(`${baseUrl}${p}`, { waitUntil: "load" });
@@ -1276,6 +1277,47 @@ async function runEngineSuite(engineName) {
       return padOk && hasIsomorphicTitleVt && noStretchedDialVt && ringReused && hasSwapApi && offAttr;
     });
     check(engineName, homeFocusAndMorphOk, "首页焦点环留白、同构标题转场、进度环原地复用或 __labSwap API 校验失败");
+
+    // 9. BIOL 110 双层实心词库（core/bridge + aka）与课程专属词典页（glossary.html）端到端验证
+    await page.goto(`${baseUrl}/courses/biol110/w1/1.1/index.html`, { waitUntil: "load" });
+    const bioVocabOk = await page.evaluate(() => {
+      const dictLink = document.querySelector(".bo-dict-link");
+      const bridgeTab = document.querySelector('[data-vfilter="bridge"]');
+      const coreTab = document.querySelector('[data-vfilter="core"]');
+      if (!dictLink || !bridgeTab || !coreTab) return false;
+      bridgeTab.click();
+      const visCards = [].slice.call(document.querySelectorAll(".bo-vcard:not(.is-hidden)"));
+      const mbCard = visCards.find((c) => (c.textContent || "").includes("membrane-bound organelles"));
+      if (!mbCard) return false;
+      mbCard.click();
+      const detailTxt = (document.querySelector("[data-bo-vdetail]") || {}).textContent || "";
+      return detailTxt.includes("membrane-enclosed organelles") && !detailTxt.includes("本词为本节扩展高频词");
+    });
+    check(engineName, bioVocabOk, "BIOL 110 §1.1 双层实心词库（core/bridge、同义表达 aka 或本课词典入口）校验失败");
+
+    await page.goto(`${baseUrl}/courses/biol110/glossary.html#term-nucleus`, { waitUntil: "load" });
+    const glossaryOk = await page.evaluate(async () => {
+      const nuc = document.getElementById("term-nucleus");
+      const trailTxt = nuc ? (nuc.textContent || "") : "";
+      const hasUpgradeTrail = trailTxt.includes("§1.1 衔接") && trailTxt.includes("§1.4 精讲");
+      const weakBtn = nuc ? nuc.querySelector("[data-glp-weak]") : null;
+      if (weakBtn) weakBtn.click();
+      const weakTab = document.querySelector('[data-glp-tier="weak"]');
+      if (weakTab) weakTab.click();
+      const weakCountOk = document.querySelectorAll("#glp-list .glp-card").length === 1;
+      // 取消生疏并测试同义词瞬搜
+      const weakBtn2 = document.querySelector("#glp-list [data-glp-weak]");
+      if (weakBtn2) weakBtn2.click();
+      const allTab = document.querySelector('[data-glp-tier="all"]');
+      if (allTab) allTab.click();
+      const inp = document.getElementById("glp-q");
+      if (!inp) return false;
+      inp.value = "membrane-enclosed";
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      const akaHit = (document.getElementById("glp-list").textContent || "").includes("membrane-bound organelles");
+      return hasUpgradeTrail && weakCountOk && akaHit;
+    });
+    check(engineName, glossaryOk, "BIOL 110 课程词典页跨节升级溯源、生疏词本或同义词检索校验失败");
 
     check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);

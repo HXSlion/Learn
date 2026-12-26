@@ -543,7 +543,7 @@ body.xa.xa-night[data-palette="github-dark"]{
    依赖 tokens.css
    ============================================ */
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:var(--read-fs,16px)/var(--read-lh,1.9) var(--sans);-webkit-font-smoothing:antialiased;
   /* 中文排版：避免标点出现在行首（孤标点），避免最后一行只剩一个字 */
@@ -3154,11 +3154,31 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
 }
 .gs-empty{padding:24px 16px;text-align:center;color:var(--ink2);font:700 13.5px var(--sans)}
 
-/* 搜索深跳到某张卡片时的短暂纸墨高亮 */
+/* 搜索/词卡深跳到某张卡片或段落时的短暂纸墨高亮（零布局位移） */
 .edge-unit.is-search-hit > section,
 .edge-unit.is-search-hit > .tip,
 .edge-unit.is-search-hit > .fig-card{
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 42%,transparent)!important;
+  transition:box-shadow 420ms var(--ease-out);
+}
+html[data-style="brutalist"] .edge-unit.is-search-hit > section,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .tip,
+html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:0 0 0 3px var(--accent), 5px 5px 0 var(--line)!important;
+}
+.on-para{position:relative;border-radius:8px}
+.on-para::before{
+  content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:3px;border-radius:99px;
+  background:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity 360ms var(--ease-out);
+}
+.on-para.is-search-hit::before{opacity:1}
+.gl-fold.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+}
+.dg-detail.is-search-hit,
+.bv-tag-detail.is-search-hit{
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
   transition:box-shadow 420ms var(--ease-out);
 }
 </style>
@@ -5093,12 +5113,14 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   margin:0!important;font:800 clamp(20px,2.4vw,24px)/1.36 var(--round)!important;color:var(--ink);
   letter-spacing:-.018em;
 }
+.on-para{position:relative;margin:0 0 15px}
+.on-para:last-child,
+.on-para:has(+ .gl-stack:last-child){margin-bottom:0}
 .on-p{
   margin:0 0 15px;font-size:var(--read-fs,16px);line-height:1.88;letter-spacing:.012em;
   color:color-mix(in srgb,var(--ink) 86%,var(--bg));
 }
-.on-p:last-child,
-.on-p:has(+ .gl-stack:last-child){margin-bottom:0}
+.on-p:last-child{margin-bottom:0}
 .on-sec strong{font-weight:700;color:var(--ink)}
 .on-sec code.ic{
   background:color-mix(in srgb,var(--ink) 6%,transparent);
@@ -5188,7 +5210,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
 .gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-bg:var(--accent-soft);--cf-border:var(--accent)}
+.gl-fold.is-ping{--cf-border:var(--accent)}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -5631,10 +5653,53 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
   color:var(--ink);
 }
 html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+.bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bo-dict-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1.5px solid var(--lab-border-soft);background:var(--lab-surface-2);
+  color:var(--accent);font:800 12px/1.2 var(--sans);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
+}
+.bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
-.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:6px}
+.bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
+.bo-vdetail-tier{
+  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+}
+.bo-vdetail-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.bo-vdetail-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
+.bo-vdetail-aka{
+  margin:0 0 6px;font:700 12px/1.55 var(--sans);color:var(--ink2);
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.bo-vdetail-aka code{
+  font:700 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:1px 6px;border-radius:6px;background:var(--lab-surface);
+  border:1px solid var(--lab-border-soft);color:var(--ink);
+}
+.bo-speak-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bo-speak-btn.is-hidden{display:none}
+.bo-jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
+  background:var(--accent-soft);color:var(--accent);
+  font:700 11px/1.2 var(--sans);text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
+}
+.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
@@ -5662,6 +5727,20 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
   color:var(--accent);white-space:nowrap;
+}
+.bo-vbridge{
+  flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
+  background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  color:var(--ink2);white-space:nowrap;
+}
+.bo-vaka{
+  font:600 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.86;
+  overflow-wrap:anywhere;border-radius:5px;
+  transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
+}
+.bo-vgrid[data-mask="en"] .bo-vcard:not(.is-peek) .bo-vaka{
+  color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
+  border-radius:5px;-webkit-user-select:none;user-select:none;
 }
 .bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
@@ -5794,6 +5873,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -5903,7 +5985,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>S 期只把每条染色体变成「双股 X 形」，条数看着丝粒，绝不是变成 4N！</h2>
       </div>
     </div>
-    <p class="on-p">无论单细胞变形虫繁殖后代，还是受精卵长成由几十万亿细胞构成的人体、或者划破手指后皮肤愈合，全靠<strong>细胞分裂（cell division）</strong>精准复印整套遗传蓝图——<strong>基因组（genome）</strong>。人类普通体细胞（somatic cell）有 <strong>46 条染色体（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">46</span></span></span></span>）</strong>，生殖细胞配子（gametes）只有一半 <strong>23 条（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">23</span></span></span></span>）</strong>。DNA 缠绕组蛋白形成的松散复合体叫<strong>染色质（chromatin）</strong>，只有准备分裂搬家时才会紧紧拧成肉眼在显微镜下可见的短粗<strong>染色体（chromosomes）</strong>。</p><p class="on-p">整场细胞周期里，准备阶段——<strong>间期（Interphase）</strong>就占了约 <strong>90%</strong> 的时间，细分为 <strong>G1（生长与合成细胞器）→ S（DNA 合成复制）→ G2（最后备料准备分裂）</strong>，随后才进入短短的 <strong>M 期（有丝分裂 Mitosis + 胞质分裂 Cytokinesis）</strong>。期中考试最常拿流式细胞术（Flow Cytometry）的 <code class="ic">2C</code> 和 <code class="ic">4C</code> 双峰来考你 <button type="button" class="gl-anchor" data-gl-key="b0-p1-count_rule" data-press aria-expanded="false"><span>染色体条数（N）vs DNA 总量（C）</span><i class="gl-plus" aria-hidden="true"></i></button>：记住一条绝对不会出错的数法——<strong>数染色体条数永远数着丝粒（centromere）！</strong></p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">无论单细胞变形虫繁殖后代，还是受精卵长成由几十万亿细胞构成的人体、或者划破手指后皮肤愈合，全靠<strong>细胞分裂（cell division）</strong>精准复印整套遗传蓝图——<strong>基因组（genome）</strong>。人类普通体细胞（somatic cell）有 <strong>46 条染色体（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">46</span></span></span></span>）</strong>，生殖细胞配子（gametes）只有一半 <strong>23 条（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">23</span></span></span></span>）</strong>。DNA 缠绕组蛋白形成的松散复合体叫<strong>染色质（chromatin）</strong>，只有准备分裂搬家时才会紧紧拧成肉眼在显微镜下可见的短粗<strong>染色体（chromosomes）</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">整场细胞周期里，准备阶段——<strong>间期（Interphase）</strong>就占了约 <strong>90%</strong> 的时间，细分为 <strong>G1（生长与合成细胞器）→ S（DNA 合成复制）→ G2（最后备料准备分裂）</strong>，随后才进入短短的 <strong>M 期（有丝分裂 Mitosis + 胞质分裂 Cytokinesis）</strong>。期中考试最常拿流式细胞术（Flow Cytometry）的 <code class="ic">2C</code> 和 <code class="ic">4C</code> 双峰来考你 <button type="button" class="gl-anchor" data-gl-key="b0-p1-count_rule" data-press aria-expanded="false"><span>染色体条数（N）vs DNA 总量（C）</span><i class="gl-plus" aria-hidden="true"></i></button>：记住一条绝对不会出错的数法——<strong>数染色体条数永远数着丝粒（centromere）！</strong></p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-count_rule">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5970,7 +6052,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>分清前期与前中期、看懂后期「一拉一推」两股微管合力</h2>
       </div>
     </div>
-    <p class="on-p">进入 M 期后，<strong>有丝分裂纺锤体（mitotic spindle）</strong>由两极的<strong>中心体（centrosomes）</strong>放射出的微管织成（动物中心体周围还带有星状短微管 <strong>aster</strong>）。严格按 Campbell 五期走一遍慢动作：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>前期（Prophase）</strong>：染色质凝缩成清晰可见的 X 形染色体，核仁消失，纺锤体开始在核外组装、两个中心体移向两极——注意此时<strong>核膜还没碎</strong>！</div></li><li><span class="on-list-num">2</span><div><strong>前中期（Prometaphase）</strong>：<strong>核膜彻底碎裂</strong>！纺锤体微管长入核区，精准抓牢每条染色单体着丝粒上的蛋白质停机坪——<button type="button" class="gl-anchor" data-gl-key="b1-p0-kinetochore_trio" data-press aria-expanded="false"><span>动粒（Kinetochore）</span><i class="gl-plus" aria-hidden="true"></i></button>。</div></li><li><span class="on-list-num">3</span><div><strong>中期（Metaphase）</strong>：所有复制态染色体在两极拉锯平衡下，排成整齐的一条线停在细胞正中央的<strong>赤道板（metaphase plate）</strong>——此时染色体最凝缩、最适合拍照核型分析。</div></li></ol><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">进入 M 期后，<strong>有丝分裂纺锤体（mitotic spindle）</strong>由两极的<strong>中心体（centrosomes）</strong>放射出的微管织成（动物中心体周围还带有星状短微管 <strong>aster</strong>）。严格按 Campbell 五期走一遍慢动作：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>前期（Prophase）</strong>：染色质凝缩成清晰可见的 X 形染色体，核仁消失，纺锤体开始在核外组装、两个中心体移向两极——注意此时<strong>核膜还没碎</strong>！</div></li><li><span class="on-list-num">2</span><div><strong>前中期（Prometaphase）</strong>：<strong>核膜彻底碎裂</strong>！纺锤体微管长入核区，精准抓牢每条染色单体着丝粒上的蛋白质停机坪——<button type="button" class="gl-anchor" data-gl-key="b1-p0-kinetochore_trio" data-press aria-expanded="false"><span>动粒（Kinetochore）</span><i class="gl-plus" aria-hidden="true"></i></button>。</div></li><li><span class="on-list-num">3</span><div><strong>中期（Metaphase）</strong>：所有复制态染色体在两极拉锯平衡下，排成整齐的一条线停在细胞正中央的<strong>赤道板（metaphase plate）</strong>——此时染色体最凝缩、最适合拍照核型分析。</div></li></ol></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b1-p0-kinetochore_trio">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -5983,7 +6065,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p>这三个词长相极像却分属不同零件：<strong>Centromere（着丝粒）</strong>是染色体 DNA 的缩腰绑定区；<strong>Kinetochore（动粒）</strong>是长在着丝粒外侧、专门钩住纺锤丝的蛋白质挂钩；<strong>Centrosome（中心体）</strong>则是位于细胞南北两极、负责长出整张纺锤丝网的「微管组织中心」。</p>
                   </div>
                 </div>
-              </div></div><ol class="on-list"><li><span class="on-list-num">4</span><div><strong>后期（Anaphase）</strong>：最利落也最短暂的一幕！<strong>分离酶（separase）</strong>咔嚓切开黏连蛋白 cohesins，两条姐妹染色单体瞬间独立成为两条新染色体，被<strong>两股微管合力</strong>拉向相反两极——第一股是<strong>动粒微管（kinetochore microtubules）在动粒端拆解缩短（depolymerization）</strong>，像收鱼线一样把染色体拽向两极；第二股是来自两极重叠的<strong>非动粒微管（nonkinetochore microtubules）彼此反向滑行拉长</strong>，把整个细胞像拉面一样推长！</div></li><li><span class="on-list-num">5</span><div><strong>末期（Telophase）与胞质分裂（Cytokinesis）</strong>：两极重新围出新核膜、染色体松散回染色质。紧接着切开细胞质时，动物与植物走两条完全不同的路：无壁动物细胞靠肌动蛋白微丝收缩环从外向内勒出<strong>分裂沟（cleavage furrow）</strong>一分为二；有坚硬纤维素壁的植物细胞勒不动，只能让高尔基体囊泡在正中央排成队、从内向外融合成<strong>细胞板（cell plate）</strong>并长出新细胞壁！</div></li></ol>
+              </div></div><div class="on-para" data-on-para="1"><ol class="on-list"><li><span class="on-list-num">4</span><div><strong>后期（Anaphase）</strong>：最利落也最短暂的一幕！<strong>分离酶（separase）</strong>咔嚓切开黏连蛋白 cohesins，两条姐妹染色单体瞬间独立成为两条新染色体，被<strong>两股微管合力</strong>拉向相反两极——第一股是<strong>动粒微管（kinetochore microtubules）在动粒端拆解缩短（depolymerization）</strong>，像收鱼线一样把染色体拽向两极；第二股是来自两极重叠的<strong>非动粒微管（nonkinetochore microtubules）彼此反向滑行拉长</strong>，把整个细胞像拉面一样推长！</div></li><li><span class="on-list-num">5</span><div><strong>末期（Telophase）与胞质分裂（Cytokinesis）</strong>：两极重新围出新核膜、染色体松散回染色质。紧接着切开细胞质时，动物与植物走两条完全不同的路：无壁动物细胞靠肌动蛋白微丝收缩环从外向内勒出<strong>分裂沟（cleavage furrow）</strong>一分为二；有坚硬纤维素壁的植物细胞勒不动，只能让高尔基体囊泡在正中央排成队、从内向外融合成<strong>细胞板（cell plate）</strong>并长出新细胞壁！</div></li></ol></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6037,7 +6119,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h2>细胞不是傻傻不停分裂：三个安检门与 Cyclin-Cdk 定时钟如何拦住癌症？</h2>
       </div>
     </div>
-    <p class="on-p">细胞融合实验早已证明，控制分裂节奏的不是神秘力量，而是细胞质里漂浮的化学信号分子——把处于 M 期的细胞与 G1 期细胞融合，G1 细胞核立刻被迫提前凝缩进入分裂！这套细胞内「洗衣机定时器」的核心齿轮是一对搭档：<button type="button" class="gl-anchor" data-gl-key="b2-p0-mpf_gloss" data-press aria-expanded="false"><span>周期蛋白（Cyclin）+ 激酶（Cdk）= MPF</span><i class="gl-plus" aria-hidden="true"></i></button>。</p><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">细胞融合实验早已证明，控制分裂节奏的不是神秘力量，而是细胞质里漂浮的化学信号分子——把处于 M 期的细胞与 G1 期细胞融合，G1 细胞核立刻被迫提前凝缩进入分裂！这套细胞内「洗衣机定时器」的核心齿轮是一对搭档：<button type="button" class="gl-anchor" data-gl-key="b2-p0-mpf_gloss" data-press aria-expanded="false"><span>周期蛋白（Cyclin）+ 激酶（Cdk）= MPF</span><i class="gl-plus" aria-hidden="true"></i></button>。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b2-p0-mpf_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6050,7 +6132,7 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
                     <p><strong>Cdk（周期蛋白依赖性激酶）</strong>在细胞里浓度恒定，但平时像拔了钥匙的车发动不了；<strong>Cyclin（周期蛋白）</strong>浓度随周期大起大落，G2 期不断攒高并插进 Cdk 拼成活性 <strong>MPF（成熟促进因子）</strong>，一旦冲过阈值就磷酸化拆核膜启动 M 期；进入后期 Cyclin 被迅速降解，MPF 立刻熄火！</p>
                   </div>
                 </div>
-              </div></div><p class="on-p">定时器上装有三道严厉的<strong>检查点（Checkpoints）</strong>把关质量：<strong>G1 检查点（最核心的限制点）</strong>查营养、细胞大小与外界<strong>生长因子（growth factors）</strong>——一旦没放行，细胞便退出分裂周期进入静息不分裂的 <strong>G0 期</strong>（例如人体绝大多数成熟神经元与肌细胞）；<strong>G2 检查点</strong>查 S 期 DNA 有没有漏抄或抄坏；<strong>M 检查点</strong>则<strong>专门检查所有染色体的动粒是否都已稳稳挂上两极纺锤丝</strong>（注意：M 检查点不查 DNA 序列！只要有一条没挂好，分离酶就绝不放行进入后期，防止子细胞分错染色体）。</p><p class="on-p">正常动物细胞在培养皿里还遵守两项礼貌规矩：<strong>密度依赖性抑制（density-dependent inhibition，铺满一层挤满了就自动停手）</strong>和<strong>锚定依赖性（anchorage dependence，必须贴在培养皿或胞外基质表面才肯分裂）</strong>。当一个细胞发生<strong>转化（transformation）</strong>逃脱全部规矩、无视生长因子狂飙分裂（靠自己分泌生长因子、下游通路无配体也自激、或细胞周期控制蛋白本身突变），就会长成肿瘤：乖乖待在原位能手术切净的叫<strong>良性肿瘤（benign tumor）</strong>；一旦突破边界侵入周边组织并随血液淋巴扩散全身——即<strong>转移（metastasis）</strong>——就是致命的<strong>恶性肿瘤（malignant tumor，即癌症）</strong>。放疗之所以能精准杀伤局部癌细胞，正因为许多癌细胞早已丢掉了正常的 DNA 损伤修复能力！看下图把检查点与 2N/2C 曲线一次印牢：</p>
+              </div></div><div class="on-para" data-on-para="1"><p class="on-p">定时器上装有三道严厉的<strong>检查点（Checkpoints）</strong>把关质量：<strong>G1 检查点（最核心的限制点）</strong>查营养、细胞大小与外界<strong>生长因子（growth factors）</strong>——一旦没放行，细胞便退出分裂周期进入静息不分裂的 <strong>G0 期</strong>（例如人体绝大多数成熟神经元与肌细胞）；<strong>G2 检查点</strong>查 S 期 DNA 有没有漏抄或抄坏；<strong>M 检查点</strong>则<strong>专门检查所有染色体的动粒是否都已稳稳挂上两极纺锤丝</strong>（注意：M 检查点不查 DNA 序列！只要有一条没挂好，分离酶就绝不放行进入后期，防止子细胞分错染色体）。</p></div><div class="on-para" data-on-para="2"><p class="on-p">正常动物细胞在培养皿里还遵守两项礼貌规矩：<strong>密度依赖性抑制（density-dependent inhibition，铺满一层挤满了就自动停手）</strong>和<strong>锚定依赖性（anchorage dependence，必须贴在培养皿或胞外基质表面才肯分裂）</strong>。当一个细胞发生<strong>转化（transformation）</strong>逃脱全部规矩、无视生长因子狂飙分裂（靠自己分泌生长因子、下游通路无配体也自激、或细胞周期控制蛋白本身突变），就会长成肿瘤：乖乖待在原位能手术切净的叫<strong>良性肿瘤（benign tumor）</strong>；一旦突破边界侵入周边组织并随血液淋巴扩散全身——即<strong>转移（metastasis）</strong>——就是致命的<strong>恶性肿瘤（malignant tumor，即癌症）</strong>。放疗之所以能精准杀伤局部癌细胞，正因为许多癌细胞早已丢掉了正常的 DNA 损伤修复能力！看下图把检查点与 2N/2C 曲线一次印牢：</p></div>
     
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6325,10 +6407,13 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         <h3>Ch12 有丝分裂与细胞周期调控术语精讲、词块与 5 句考场 SAQ 造句</h3>
         <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
       </div>
-      <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
-        <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (17)</button>
-        <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (8)</button>
-        <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (5)</button>
+      <div class="bo-head-acts">
+        <a class="bo-dict-link" href="../../glossary.html" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课词典 ↗</span></a>
+        <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
+          <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (17)</button>
+          <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (8)</button>
+          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (5)</button>
+        </div>
       </div>
     </div>
 
@@ -6336,7 +6421,8 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
       <div class="bo-bar">
         <div class="bo-mask-row" data-bo-vfilter data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-vfilter="all">全部词 (17)</button>
-          <button type="button" class="bo-chip" data-vfilter="core">仅看核心精讲 (10)</button>
+          <button type="button" class="bo-chip" data-vfilter="core">核心精讲 (10)</button>
+          <button type="button" class="bo-chip" data-vfilter="bridge">英汉衔接 (7)</button>
         </div>
         <div class="bo-mask-row" data-bo-vmask data-slide-group data-slide-clip>
           <button type="button" class="bo-chip is-on" data-mask="none">双语全显</button>
@@ -6345,132 +6431,156 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
         </div>
       </div>
       <div class="bo-vdetail" data-bo-vdetail aria-live="polite"><div class="bo-vdetail-hd">
-        <span><span class="bo-vdetail-en">sister chromatids</span></span>
+        <span class="bo-vdetail-title">
+          <span class="bo-vdetail-en">sister chromatids</span>
+          <span class="bo-vdetail-tier is-core">核心精讲</span>
+
+          <button type="button" class="bo-speak-btn" data-bo-speak="sister chromatids" aria-label="朗读 sister chromatids"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>发音</span></button>
+          <a class="bo-jump-btn" href="#card-0~gl-b0-p1-count_rule" data-bo-jump="#card-0~gl-b0-p1-count_rule" data-press>↑ 正文：01 染色体计数黄金法则</a>
+        </span>
         <span class="bo-vdetail-zh">姐妹染色单体（S 期复制后的相同拷贝）</span>
       </div>
+
       <p class="bo-vdetail-def">S 期 DNA 复制后由同一条染色体产生的两条遗传完全相同的拷贝，靠黏连蛋白（cohesins）在着丝粒处绑在一起，后期分离进不同子细胞。</p>
       </div>
-      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-core="0">
+      <div class="bo-vgrid" data-bo-vgrid data-mask="none"><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="0" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">chromatin / chromosome</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">染色质（松散）/ 染色体（凝缩）</span>
-      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="1" data-bo-core="1">
+      </button><button type="button" class="bo-vcard is-sel" data-bo-peek data-bo-vi="1" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">sister chromatids</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">姐妹染色单体（S 期复制后的相同拷贝）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="2" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">centromere</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">着丝粒（姐妹最紧贴的 DNA 缩腰区）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="3" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">kinetochore</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">动粒（着丝粒上挂纺锤丝的蛋白复合体）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="4" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">centrosome / aster</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">中心体（微管组织中心）/ 星体微管</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="5" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">cohesin / separase</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">黏连蛋白 / 分离酶（后期切开姐妹）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="6" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">interphase (G1, S, G2)</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">间期（占周期 ~90%，S 期 DNA 翻倍）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="7" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">prophase / prometaphase</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">前期（核膜在）/ 前中期（核膜碎、微管挂动粒）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="8" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">metaphase plate</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">赤道板（中期染色体排齐平面）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="9" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">anaphase / telophase</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">后期（姐妹分离）/ 末期（核膜重建）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="10" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">cleavage furrow / cell plate</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">动物分裂沟（外→内）/ 植物细胞板（内→外）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="11" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">cyclin / Cdk / MPF</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">周期蛋白 / 依赖性激酶 / 成熟促进因子</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="12" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">G0 phase</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">G0 静息期（未过 G1 检查点退出分裂）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="13" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">M checkpoint</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">M 期检查点（检查全部动粒挂牢纺锤丝）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="14" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">density-dependent inhibition</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">密度依赖性抑制（铺满单层自动停分裂）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-core="0">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="15" data-bo-tier="bridge" data-bo-core="0">
         <span class="bo-vcard-top">
           <span class="bo-ven">anchorage dependence</span>
-          
+          <span class="bo-vbridge">衔接</span>
         </span>
-        
+
+
         <span class="bo-vzh">锚定依赖性（贴附基质才分裂）</span>
-      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-core="1">
+      </button><button type="button" class="bo-vcard" data-bo-peek data-bo-vi="16" data-bo-tier="core" data-bo-core="1">
         <span class="bo-vcard-top">
           <span class="bo-ven">benign vs malignant tumor / metastasis</span>
           <span class="bo-vcore">精讲</span>
         </span>
-        
+
+
         <span class="bo-vzh">良性肿瘤 vs 恶性肿瘤 / 转移扩散</span>
       </button></div>
-      <script type="application/json" data-bo-vdata>[{"en":"chromatin / chromosome","ph":"","zh":"染色质（松散）/ 染色体（凝缩）","def":"","warn":"","core":false},{"en":"sister chromatids","ph":"","zh":"姐妹染色单体（S 期复制后的相同拷贝）","def":"S 期 DNA 复制后由同一条染色体产生的两条遗传完全相同的拷贝，靠黏连蛋白（cohesins）在着丝粒处绑在一起，后期分离进不同子细胞。","warn":"","core":true},{"en":"centromere","ph":"","zh":"着丝粒（姐妹最紧贴的 DNA 缩腰区）","def":"复制态染色体上两条姐妹染色单体连接最紧密的特化 DNA 区域，也是数染色体条数的唯一标尺。","warn":"","core":true},{"en":"kinetochore","ph":"","zh":"动粒（着丝粒上挂纺锤丝的蛋白复合体）","def":"组装在着丝粒两侧的蛋白质结构，专门供动粒微管附着并在后期拉动染色单体移向两极。","warn":"","core":true},{"en":"centrosome / aster","ph":"","zh":"中心体（微管组织中心）/ 星体微管","def":"","warn":"","core":false},{"en":"cohesin / separase","ph":"","zh":"黏连蛋白 / 分离酶（后期切开姐妹）","def":"","warn":"","core":false},{"en":"interphase (G1, S, G2)","ph":"","zh":"间期（占周期 ~90%，S 期 DNA 翻倍）","def":"占细胞周期约 90% 的生长期与准备期：G1（2N, 2C）→ S 期复制 DNA（2N, 4C）→ G2 准备进入 M 期。","warn":"","core":true},{"en":"prophase / prometaphase","ph":"","zh":"前期（核膜在）/ 前中期（核膜碎、微管挂动粒）","def":"前期染色质凝缩但核膜完整；前中期核膜彻底碎裂，纺锤丝微管进入核区并附着到动粒上。","warn":"","core":true},{"en":"metaphase plate","ph":"","zh":"赤道板（中期染色体排齐平面）","def":"","warn":"","core":false},{"en":"anaphase / telophase","ph":"","zh":"后期（姐妹分离）/ 末期（核膜重建）","def":"","warn":"","core":false},{"en":"cleavage furrow / cell plate","ph":"","zh":"动物分裂沟（外→内）/ 植物细胞板（内→外）","def":"动物胞质分裂靠微丝环由外向内勒出分裂沟；植物因有硬细胞壁，靠高尔基体囊泡由内向外拼出细胞板。","warn":"","core":true},{"en":"cyclin / Cdk / MPF","ph":"","zh":"周期蛋白 / 依赖性激酶 / 成熟促进因子","def":"Cyclin 浓度周期性波动，与恒定浓度的 Cdk 结合形成活性 MPF，推动细胞跨过 G2 检查点进入 M 期。","warn":"","core":true},{"en":"G0 phase","ph":"","zh":"G0 静息期（未过 G1 检查点退出分裂）","def":"未能通过 G1 检查点的细胞退出的非分裂状态，多数成熟人体神经元和肌细胞终身停留于 G0 期。","warn":"","core":true},{"en":"M checkpoint","ph":"","zh":"M 期检查点（检查全部动粒挂牢纺锤丝）","def":"位于中期向后期过渡的关键闸门，专门确认每条染色体的动粒都正确连上纺锤体微管后才允许姐妹分离。","warn":"","core":true},{"en":"density-dependent inhibition","ph":"","zh":"密度依赖性抑制（铺满单层自动停分裂）","def":"","warn":"","core":false},{"en":"anchorage dependence","ph":"","zh":"锚定依赖性（贴附基质才分裂）","def":"","warn":"","core":false},{"en":"benign vs malignant tumor / metastasis","ph":"","zh":"良性肿瘤 vs 恶性肿瘤 / 转移扩散","def":"良性肿瘤停留在原发部位；恶性肿瘤（癌）侵入周边组织并经血液淋巴转移（metastasis）到远端器官。","warn":"","core":true}]</script>
+      <script type="application/json" data-bo-vdata>[{"en":"chromatin / chromosome","enRaw":"chromatin / chromosome","aka":[],"ph":"","zh":"染色质（松散）/ 染色体（凝缩）","def":"","warn":"","tier":"bridge","core":false,"slug":"chromatin-chromosome","anchorHash":"#card-0~gl-b0-p1-count_rule","anchorLabel":"01 染色体计数黄金法则"},{"en":"sister chromatids","enRaw":"sister chromatids","aka":[],"ph":"","zh":"姐妹染色单体（S 期复制后的相同拷贝）","def":"S 期 DNA 复制后由同一条染色体产生的两条遗传完全相同的拷贝，靠黏连蛋白（cohesins）在着丝粒处绑在一起，后期分离进不同子细胞。","warn":"","tier":"core","core":true,"slug":"sister-chromatids","anchorHash":"#card-0~gl-b0-p1-count_rule","anchorLabel":"01 染色体计数黄金法则"},{"en":"centromere","enRaw":"centromere","aka":[],"ph":"","zh":"着丝粒（姐妹最紧贴的 DNA 缩腰区）","def":"复制态染色体上两条姐妹染色单体连接最紧密的特化 DNA 区域，也是数染色体条数的唯一标尺。","warn":"","tier":"core","core":true,"slug":"centromere","anchorHash":"#card-1~gl-b1-p0-kinetochore_trio","anchorLabel":"02 有丝分裂五步舞与动植物胞质分裂"},{"en":"kinetochore","enRaw":"kinetochore","aka":[],"ph":"","zh":"动粒（着丝粒上挂纺锤丝的蛋白复合体）","def":"组装在着丝粒两侧的蛋白质结构，专门供动粒微管附着并在后期拉动染色单体移向两极。","warn":"","tier":"core","core":true,"slug":"kinetochore","anchorHash":"#card-1~gl-b1-p0-kinetochore_trio","anchorLabel":"02 有丝分裂五步舞与动植物胞质分裂"},{"en":"centrosome / aster","enRaw":"centrosome / aster","aka":[],"ph":"","zh":"中心体（微管组织中心）/ 星体微管","def":"","warn":"","tier":"bridge","core":false,"slug":"centrosome-aster","anchorHash":"#card-1~gl-b1-p0-kinetochore_trio","anchorLabel":"02 有丝分裂五步舞与动植物胞质分裂"},{"en":"cohesin / separase","enRaw":"cohesin / separase","aka":[],"ph":"","zh":"黏连蛋白 / 分离酶（后期切开姐妹）","def":"","warn":"","tier":"bridge","core":false,"slug":"cohesin-separase","anchorHash":"#card-4~node-ana","anchorLabel":"04 有丝分裂核心事件速查图"},{"en":"interphase (G1, S, G2)","enRaw":"interphase (G1, S, G2)","aka":[],"ph":"","zh":"间期（占周期 ~90%，S 期 DNA 翻倍）","def":"占细胞周期约 90% 的生长期与准备期：G1（2N, 2C）→ S 期复制 DNA（2N, 4C）→ G2 准备进入 M 期。","warn":"","tier":"core","core":true,"slug":"interphase-g1-s-g2","anchorHash":"#card-4~node-g1s","anchorLabel":"04 有丝分裂核心事件速查图"},{"en":"prophase / prometaphase","enRaw":"prophase / prometaphase","aka":[],"ph":"","zh":"前期（核膜在）/ 前中期（核膜碎、微管挂动粒）","def":"前期染色质凝缩但核膜完整；前中期核膜彻底碎裂，纺锤丝微管进入核区并附着到动粒上。","warn":"","tier":"core","core":true,"slug":"prophase-prometaphase","anchorHash":"#card-4~node-pm","anchorLabel":"04 有丝分裂核心事件速查图"},{"en":"metaphase plate","enRaw":"metaphase plate","aka":[],"ph":"","zh":"赤道板（中期染色体排齐平面）","def":"","warn":"","tier":"bridge","core":false,"slug":"metaphase-plate","anchorHash":"#card-4~node-pm","anchorLabel":"04 有丝分裂核心事件速查图"},{"en":"anaphase / telophase","enRaw":"anaphase / telophase","aka":[],"ph":"","zh":"后期（姐妹分离）/ 末期（核膜重建）","def":"","warn":"","tier":"bridge","core":false,"slug":"anaphase-telophase","anchorHash":"#card-4~node-ana","anchorLabel":"04 有丝分裂核心事件速查图"},{"en":"cleavage furrow / cell plate","enRaw":"cleavage furrow / cell plate","aka":[],"ph":"","zh":"动物分裂沟（外→内）/ 植物细胞板（内→外）","def":"动物胞质分裂靠微丝环由外向内勒出分裂沟；植物因有硬细胞壁，靠高尔基体囊泡由内向外拼出细胞板。","warn":"","tier":"core","core":true,"slug":"cleavage-furrow-cell-plate","anchorHash":"#card-1~p-1","anchorLabel":"02 有丝分裂五步舞与动植物胞质分裂"},{"en":"cyclin / Cdk / MPF","enRaw":"cyclin / Cdk / MPF","aka":[],"ph":"","zh":"周期蛋白 / 依赖性激酶 / 成熟促进因子","def":"Cyclin 浓度周期性波动，与恒定浓度的 Cdk 结合形成活性 MPF，推动细胞跨过 G2 检查点进入 M 期。","warn":"","tier":"core","core":true,"slug":"cyclin-cdk-mpf","anchorHash":"#card-2~gl-b2-p0-mpf_gloss","anchorLabel":"03 分子检查点、MPF 引擎与癌变…"},{"en":"G0 phase","enRaw":"G0 phase","aka":[],"ph":"","zh":"G0 静息期（未过 G1 检查点退出分裂）","def":"未能通过 G1 检查点的细胞退出的非分裂状态，多数成熟人体神经元和肌细胞终身停留于 G0 期。","warn":"","tier":"core","core":true,"slug":"g0-phase","anchorHash":"","anchorLabel":""},{"en":"M checkpoint","enRaw":"M checkpoint","aka":[],"ph":"","zh":"M 期检查点（检查全部动粒挂牢纺锤丝）","def":"位于中期向后期过渡的关键闸门，专门确认每条染色体的动粒都正确连上纺锤体微管后才允许姐妹分离。","warn":"","tier":"core","core":true,"slug":"m-checkpoint","anchorHash":"#card-6","anchorLabel":"06 Campbell 风格双语自测"},{"en":"density-dependent inhibition","enRaw":"density-dependent inhibition","aka":[],"ph":"","zh":"密度依赖性抑制（铺满单层自动停分裂）","def":"","warn":"","tier":"bridge","core":false,"slug":"density-dependent-inhibition","anchorHash":"#card-2~p-2","anchorLabel":"03 分子检查点、MPF 引擎与癌变…"},{"en":"anchorage dependence","enRaw":"anchorage dependence","aka":[],"ph":"","zh":"锚定依赖性（贴附基质才分裂）","def":"","warn":"","tier":"bridge","core":false,"slug":"anchorage-dependence","anchorHash":"#card-2~p-2","anchorLabel":"03 分子检查点、MPF 引擎与癌变…"},{"en":"benign vs malignant tumor / metastasis","enRaw":"benign vs malignant tumor / metastasis","aka":[],"ph":"","zh":"良性肿瘤 vs 恶性肿瘤 / 转移扩散","def":"良性肿瘤停留在原发部位；恶性肿瘤（癌）侵入周边组织并经血液淋巴转移（metastasis）到远端器官。","warn":"","tier":"core","core":true,"slug":"benign-vs-malignant-tumor-metastasis","anchorHash":"#card-2~p-2","anchorLabel":"03 分子检查点、MPF 引擎与癌变…"}]</script>
     </div>
 
     <div class="bo-pane" data-bo-pane="chunks">
@@ -7200,21 +7310,92 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
     }
   });
 
-  /* 卡片锚点高亮（从全局搜索跳转至 #card-N 时） */
-  function highlightHashCard(){
-    var m=(location.hash||"").match(/^#card-(\d+)$/);
-    if(!m) return;
-    var el=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
-    if(!el) return;
-    setTimeout(function(){
-      if(window.__labScrollTo) window.__labScrollTo(el);
-      else el.scrollIntoView({behavior:"smooth",block:"center"});
-      el.classList.add("is-search-hit");
-      setTimeout(function(){el.classList.remove("is-search-hit");},2200);
-    },120);
+  /* 统一精准锚点落地与智能展开（支持 #card-N、#card-N~p-M、#card-N~gl-UID、#card-N~node-ID、#card-N~pin-K） */
+  var hitTimer=0;
+  function clearSearchHit(){
+    clearTimeout(hitTimer);
+    document.querySelectorAll(".is-search-hit").forEach(function(n){n.classList.remove("is-search-hit");});
   }
-  highlightHashCard();
-  window.addEventListener("hashchange",highlightHashCard);
+  function jumpToAnchor(rawHash, instant){
+    var h=String(rawHash||location.hash||"");
+    var m=h.match(/^#card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/);
+    if(!m) return false;
+    var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
+    if(!unit) return false;
+    var subType=m[2]||"";
+    var subVal=m[3]?decodeURIComponent(m[3]):"";
+    var scrollTarget=unit;
+    var pulseTarget=unit;
+    var didExpand=false;
+
+    if(subType==="gl" && subVal){
+      var anc=unit.querySelector('[data-gl-key="'+subVal+'"]');
+      var box=unit.querySelector('[data-gl-box="'+subVal+'"]');
+      if(anc && !anc.classList.contains("is-open")){
+        anc.click();
+        didExpand=true;
+      }
+      if(anc) scrollTarget=anc;
+      else if(box) scrollTarget=box;
+      pulseTarget=box||anc||unit;
+    }else if(subType==="node" && subVal){
+      var nd=unit.querySelector('[data-dg-node="'+subVal+'"]');
+      if(nd){
+        try{nd.dispatchEvent(new MouseEvent("click",{bubbles:true}));}catch(e){}
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector(".dg-detail")||unit;
+    }else if(subType==="pin" && subVal){
+      var pinBtn=unit.querySelector('[data-bv-idx="'+subVal+'"]')||unit.querySelector('[data-bv-pin="'+subVal+'"]');
+      if(pinBtn){
+        pinBtn.click();
+        didExpand=true;
+      }
+      scrollTarget=unit;
+      pulseTarget=unit.querySelector("[data-bv-detail]")||unit;
+    }else if(subType==="p" && subVal){
+      var para=unit.querySelector('[data-on-para="'+subVal+'"]');
+      if(para){
+        scrollTarget=subVal==="0"?unit:para;
+        pulseTarget=para;
+      }
+    }
+
+    var doScrollAndPulse=function(){
+      var offset=window.innerWidth<=1180?128:92;
+      var rect=scrollTarget.getBoundingClientRect();
+      var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
+      if(instant){
+        window.scrollTo(0,targetY);
+      }else if(window.__labScrollTo){
+        window.__labScrollTo(targetY,{duration:480,allowGrow:true});
+      }else{
+        window.scrollTo(0,targetY);
+      }
+      clearSearchHit();
+      if(pulseTarget){
+        void pulseTarget.offsetWidth;
+        pulseTarget.classList.add("is-search-hit");
+        hitTimer=setTimeout(function(){pulseTarget.classList.remove("is-search-hit");},2400);
+      }
+    };
+    setTimeout(function(){
+      if(didExpand) requestAnimationFrame(doScrollAndPulse);
+      else doScrollAndPulse();
+    },40);
+    return true;
+  }
+  window.__learnJumpToAnchor=jumpToAnchor;
+  function runInitialHash(){
+    if(location.hash) jumpToAnchor(location.hash,false);
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",runInitialHash,{once:true});
+  }else{
+    setTimeout(runInitialHash,0);
+  }
+  window.addEventListener("hashchange",function(){jumpToAnchor(location.hash,false);});
 })();
 </script>
 <script>
@@ -7256,7 +7437,7 @@ document.addEventListener("DOMContentLoaded",function(){
   if(d>1)document.body.setAttribute("data-doc-overflow",d);
 });
 </script>
-<script>window.__LEARN_COPY=["【01 · 染色体计数黄金法则：2N / 2C 千万别数错！】S 期只把每条染色体变成「双股 X 形」，条数看着丝粒，绝不是变成 4N！\n\n无论单细胞变形虫繁殖后代，还是受精卵长成由几十万亿细胞构成的人体、或者划破手指后皮肤愈合，全靠细胞分裂（cell division）精准复印整套遗传蓝图——基因组（genome）。人类普通体细胞（somatic cell）有 46 条染色体（$2n = 46$），生殖细胞配子（gametes）只有一半 23 条（$n = 23$）。DNA 缠绕组蛋白形成的松散复合体叫染色质（chromatin），只有准备分裂搬家时才会紧紧拧成肉眼在显微镜下可见的短粗染色体（chromosomes）。\n\n整场细胞周期里，准备阶段——间期（Interphase）就占了约 90% 的时间，细分为 G1（生长与合成细胞器）→ S（DNA 合成复制）→ G2（最后备料准备分裂），随后才进入短短的 M 期（有丝分裂 Mitosis + 胞质分裂 Cytokinesis）。期中考试最常拿流式细胞术（Flow Cytometry）的 `2C` 和 `4C` 双峰来考你 染色体条数（N）vs DNA 总量（C）：记住一条绝对不会出错的数法——数染色体条数永远数着丝粒（centromere）！\n  - 2N / 2C → 2N / 4C → 2N / 2C 计数法：在 G1 期，每条染色体只有 1 条 DNA 单体，记作 `2N, 2C`。经过 S 期复制后，每条染色体由两条完全相同的姐妹染色单体（sister chromatids）靠黏连蛋白（cohesins）绑在一起、腰部最紧缩处叫着丝粒（centromere）——虽然 DNA 总量翻倍成了 `4C`，但因为共用 1 个着丝粒，它依然只算 1 条复制态染色体，所以 G2 期和中期细胞仍是 `2N, 4C`！直到后期姐妹被切开并完成胞质分裂，两个子细胞才恢复 `2N, 2C`。","【02 · 有丝分裂五步舞与动植物胞质分裂】分清前期与前中期、看懂后期「一拉一推」两股微管合力\n\n进入 M 期后，有丝分裂纺锤体（mitotic spindle）由两极的中心体（centrosomes）放射出的微管织成（动物中心体周围还带有星状短微管 aster）。严格按 Campbell 五期走一遍慢动作：\n1. 前期（Prophase）：染色质凝缩成清晰可见的 X 形染色体，核仁消失，纺锤体开始在核外组装、两个中心体移向两极——注意此时核膜还没碎！\n2. 前中期（Prometaphase）：核膜彻底碎裂！纺锤体微管长入核区，精准抓牢每条染色单体着丝粒上的蛋白质停机坪——动粒（Kinetochore）。\n3. 中期（Metaphase）：所有复制态染色体在两极拉锯平衡下，排成整齐的一条线停在细胞正中央的赤道板（metaphase plate）——此时染色体最凝缩、最适合拍照核型分析。\n  - 易混三胞胎：Centromere / Kinetochore / Centrosome：这三个词长相极像却分属不同零件：Centromere（着丝粒）是染色体 DNA 的缩腰绑定区；Kinetochore（动粒）是长在着丝粒外侧、专门钩住纺锤丝的蛋白质挂钩；Centrosome（中心体）则是位于细胞南北两极、负责长出整张纺锤丝网的「微管组织中心」。\n\n4. 后期（Anaphase）：最利落也最短暂的一幕！分离酶（separase）咔嚓切开黏连蛋白 cohesins，两条姐妹染色单体瞬间独立成为两条新染色体，被两股微管合力拉向相反两极——第一股是动粒微管（kinetochore microtubules）在动粒端拆解缩短（depolymerization），像收鱼线一样把染色体拽向两极；第二股是来自两极重叠的非动粒微管（nonkinetochore microtubules）彼此反向滑行拉长，把整个细胞像拉面一样推长！\n5. 末期（Telophase）与胞质分裂（Cytokinesis）：两极重新围出新核膜、染色体松散回染色质。紧接着切开细胞质时，动物与植物走两条完全不同的路：无壁动物细胞靠肌动蛋白微丝收缩环从外向内勒出分裂沟（cleavage furrow）一分为二；有坚硬纤维素壁的植物细胞勒不动，只能让高尔基体囊泡在正中央排成队、从内向外融合成细胞板（cell plate）并长出新细胞壁！","【03 · 分子检查点、MPF 引擎与癌变失控】细胞不是傻傻不停分裂：三个安检门与 Cyclin-Cdk 定时钟如何拦住癌症？\n\n细胞融合实验早已证明，控制分裂节奏的不是神秘力量，而是细胞质里漂浮的化学信号分子——把处于 M 期的细胞与 G1 期细胞融合，G1 细胞核立刻被迫提前凝缩进入分裂！这套细胞内「洗衣机定时器」的核心齿轮是一对搭档：周期蛋白（Cyclin）+ 激酶（Cdk）= MPF。\n  - Cyclin、Cdk 与 MPF 周期定时器：Cdk（周期蛋白依赖性激酶）在细胞里浓度恒定，但平时像拔了钥匙的车发动不了；Cyclin（周期蛋白）浓度随周期大起大落，G2 期不断攒高并插进 Cdk 拼成活性 MPF（成熟促进因子），一旦冲过阈值就磷酸化拆核膜启动 M 期；进入后期 Cyclin 被迅速降解，MPF 立刻熄火！\n\n定时器上装有三道严厉的检查点（Checkpoints）把关质量：G1 检查点（最核心的限制点）查营养、细胞大小与外界生长因子（growth factors）——一旦没放行，细胞便退出分裂周期进入静息不分裂的 G0 期（例如人体绝大多数成熟神经元与肌细胞）；G2 检查点查 S 期 DNA 有没有漏抄或抄坏；M 检查点则专门检查所有染色体的动粒是否都已稳稳挂上两极纺锤丝（注意：M 检查点不查 DNA 序列！只要有一条没挂好，分离酶就绝不放行进入后期，防止子细胞分错染色体）。\n\n正常动物细胞在培养皿里还遵守两项礼貌规矩：密度依赖性抑制（density-dependent inhibition，铺满一层挤满了就自动停手）和锚定依赖性（anchorage dependence，必须贴在培养皿或胞外基质表面才肯分裂）。当一个细胞发生转化（transformation）逃脱全部规矩、无视生长因子狂飙分裂（靠自己分泌生长因子、下游通路无配体也自激、或细胞周期控制蛋白本身突变），就会长成肿瘤：乖乖待在原位能手术切净的叫良性肿瘤（benign tumor）；一旦突破边界侵入周边组织并随血液淋巴扩散全身——即转移（metastasis）——就是致命的恶性肿瘤（malignant tumor，即癌症）。放疗之所以能精准杀伤局部癌细胞，正因为许多癌细胞早已丢掉了正常的 DNA 损伤修复能力！看下图把检查点与 2N/2C 曲线一次印牢：","【生物双语图解】细胞周期 G1/G2/M 三大分子检查点 + 2N/2C → 2N/4C → 2N/2C DNA 含量变化曲线\n记住两条高频考题答案：① 未过 G1 检查点进 G0 期；② M 检查点只查「纺锤丝是否挂牢动粒」，绝不是查 DNA 复制。","【结构关系图】点击 4 个核心节点，核对前中期分界、后期双力与检查点考法\n- 1. 间期（G1 → S → G2） (占 90% · 2N,2C → 2N,4C)：G1 检查点决定继续分裂还是退出进 G0 期；S 期完成 DNA 复制（产生姐妹染色单体，DNA 变 4C 但染色体条数仍为 2N）；G2 期积累 Cyclin 激活 MPF（Cyclin-Cdk）冲向 M 期。\n- 2. 前期 → 前中期 → 中期 (核膜碎裂 · 动粒挂丝 · 排赤道板)：前期染色质凝缩但核膜仍在；前中期核膜解体、微管抓牢着丝粒上的动粒（kinetochore）；中期全部复制态染色体排齐赤道板，接受 M 检查点核验。\n- 3. 后期（Anaphase） (切开黏连蛋白 · 双微管拉推)：分离酶（separase）切开 cohesins，姐妹染色单体分开变为独立染色体：动粒微管解聚缩短把染色体拉向两极，非动粒微管相互滑行把细胞两极推远。\n- 4. 末期 + 胞质分裂 (分裂沟（动物）vs 细胞板（植物）)：两极核膜重建，随后动物靠微丝收缩环从外向内勒出分裂沟（cleavage furrow），植物靠高尔基体囊泡从内向外融合成细胞板（cell plate），产出 2 个基因相同的 2N, 2C 子细胞。","【术语精讲与全英表达】Ch12 有丝分裂与细胞周期调控术语精讲、词块与 5 句考场 SAQ 造句\n- 术语：sister chromatids（姐妹染色单体（S 期复制后的相同拷贝））：S 期 DNA 复制后由同一条染色体产生的两条遗传完全相同的拷贝，靠黏连蛋白（cohesins）在着丝粒处绑在一起，后期分离进不同子细胞。\n- 术语：centromere（着丝粒（姐妹最紧贴的 DNA 缩腰区））：复制态染色体上两条姐妹染色单体连接最紧密的特化 DNA 区域，也是数染色体条数的唯一标尺。\n- 术语：kinetochore（动粒（着丝粒上挂纺锤丝的蛋白复合体））：组装在着丝粒两侧的蛋白质结构，专门供动粒微管附着并在后期拉动染色单体移向两极。\n- 术语：interphase (G1, S, G2)（间期（占周期 ~90%，S 期 DNA 翻倍））：占细胞周期约 90% 的生长期与准备期：G1（2N, 2C）→ S 期复制 DNA（2N, 4C）→ G2 准备进入 M 期。\n- 术语：prophase / prometaphase（前期（核膜在）/ 前中期（核膜碎、微管挂动粒））：前期染色质凝缩但核膜完整；前中期核膜彻底碎裂，纺锤丝微管进入核区并附着到动粒上。\n- 术语：cleavage furrow / cell plate（动物分裂沟（外→内）/ 植物细胞板（内→外））：动物胞质分裂靠微丝环由外向内勒出分裂沟；植物因有硬细胞壁，靠高尔基体囊泡由内向外拼出细胞板。\n- 术语：cyclin / Cdk / MPF（周期蛋白 / 依赖性激酶 / 成熟促进因子）：Cyclin 浓度周期性波动，与恒定浓度的 Cdk 结合形成活性 MPF，推动细胞跨过 G2 检查点进入 M 期。\n- 术语：G0 phase（G0 静息期（未过 G1 检查点退出分裂））：未能通过 G1 检查点的细胞退出的非分裂状态，多数成熟人体神经元和肌细胞终身停留于 G0 期。\n- 术语：M checkpoint（M 期检查点（检查全部动粒挂牢纺锤丝））：位于中期向后期过渡的关键闸门，专门确认每条染色体的动粒都正确连上纺锤体微管后才允许姐妹分离。\n- 术语：benign vs malignant tumor / metastasis（良性肿瘤 vs 恶性肿瘤 / 转移扩散）：良性肿瘤停留在原发部位；恶性肿瘤（癌）侵入周边组织并经血液淋巴转移（metastasis）到远端器官。\n- 词块：double DNA content without changing chromosome number（DNA 总量翻倍而染色体条数不变） 例：During S phase, DNA replication doubles the DNA content from 2C to 4C without changing the chromosome number (2N). / 在 S 期，DNA 复制使 DNA 总量从 2C 翻倍至 4C，但染色体条数（2N）保持不变。\n- 词块：fragment the nuclear envelope during prometaphase（在前中期使核膜碎裂） 例：The nuclear envelope fragments during prometaphase, allowing spindle microtubules to attach to kinetochores. / 核膜在前中期碎裂，使纺锤体微管得以附着到染色体的动粒上。\n- 词块：shorten kinetochore microtubules while elongating nonkinetochore ones（动粒微管缩短同时非动粒微管伸长） 例：In anaphase, kinetochore microtubules shorten to pull chromosomes apart while nonkinetochore microtubules push the poles farther apart. / 在后期，动粒微管缩短把染色体拉向两极，同时非动粒微管相互推挤使两极远离。\n- 词块：exit the cycle into the nondividing G0 phase（退出细胞周期进入不分裂的 G0 期） 例：If a mammalian cell does not receive a go-ahead signal at the G1 checkpoint, it exits into the nondividing G0 phase. / 如果哺乳动物细胞在 G1 检查点没有收到放行信号，就会退出周期进入不分裂的 G0 期。\n- 词块：ensure all kinetochores are properly attached to the spindle（确保全部动粒都正确挂上纺锤丝（M 检查点）） 例：The M checkpoint delays anaphase until all kinetochores are properly attached to spindle microtubules. / M 期检查点会推迟后期启动，直到所有动粒都正确附着到纺锤体微管上。\n- 词块：form a cleavage furrow vs build a cell plate（形成分裂沟对比建造细胞板） 例：Animal cells divide by forming a cleavage furrow, whereas plant cells assemble a cell plate from Golgi vesicles. / 动物细胞通过形成分裂沟分裂胞质，而植物细胞用高尔基体囊泡组装细胞板。\n- 词块：lose density-dependent inhibition and anchorage dependence（丧失密度依赖性抑制与锚定依赖性） 例：Cancer cells lose both density-dependent inhibition and anchorage dependence, piling up into tumors. / 癌细胞同时丧失了密度依赖性抑制和锚定依赖性，不断堆叠形成肿瘤。\n- 词块：spread to distant organs via metastasis（通过转移扩散至远端器官） 例：Unlike benign tumors, malignant tumor cells can invade nearby tissues and spread via metastasis. / 与良性肿瘤不同，恶性肿瘤细胞能侵入周边组织并通过转移扩散到远端器官。\n- 造句：在 S 期 DNA 复制后，每条染色体包含两条姐妹染色单体，DNA 总量变为 4C，但染色体条数仍为 2N。 → After DNA replication in S phase, each chromosome consists of two sister chromatids, doubling DNA content to 4C while chromosome number remains 2N.\n- 造句：后期由两股微管合力驱动：动粒微管解聚缩短拉动染色体，非动粒微管相互滑行把细胞两极推远。 → Anaphase is driven by two microtubule forces: kinetochore microtubules shorten to pull chromosomes poleward, while nonkinetochore microtubules elongate the cell.\n- 造句：如果细胞未在 G1 检查点收到放行信号，它会退出分裂周期进入不分裂的 G0 期。 → If a cell fails to receive a go-ahead signal at the G1 checkpoint, it exits the cell cycle into the nondividing G0 phase.\n- 造句：M 检查点确保所有染色体的动粒都已正确挂上纺锤丝，否则不会放行姐妹染色单体进入后期分离。 → The M checkpoint ensures that all kinetochores are properly attached to spindle microtubules before allowing sister chromatids to separate in anaphase.\n- 造句：动物细胞通过微丝收缩环向内勒出分裂沟完成胞质分裂，而植物细胞通过高尔基体囊泡向外融合建成细胞板。 → Animal cells complete cytokinesis via a cleavage furrow pinching inward, whereas plant cells form a cell plate growing outward from Golgi vesicles.","【自测】\n1. A diploid human somatic cell (`2n = 46`) has just completed S phase and entered G2. How many chromosomes and how many chromatids does it contain?\nA. 92 chromosomes, 92 chromatids\nB. 46 chromosomes, 92 sister chromatids\nC. 23 chromosomes, 46 chromatids\nD. 46 chromosomes, 46 chromatids\n   答  选 B（46 chromosomes, 92 sister chromatids）。记住黄金法则：数染色体条数看着丝粒！S 期后 46 条染色体每条都复制成 2 条姐妹染色单体，DNA 总量从 2C 翻倍到 4C（92 条单体），但染色体条数仍是 46 条（2N）。\n2. Which of the following statements about sister chromatids is FALSE?\nA. They are produced by DNA replication during S phase.\nB. They are initially held together by cohesin proteins along their lengths.\nC. Both sister chromatids of a chromosome normally end up in the same daughter cell after mitosis.\nD. They separate during anaphase when separase cleaves cohesins.\n   答  选 C（错误陈述！）。有丝分裂的核心就是把每对姐妹染色单体精准拉开，分送进两个不同的子细胞；如果两条进到同一个子细胞，就酿成了严重的不分离异常！\n3. During which stage of mitosis does the nuclear envelope fragment, allowing spindle microtubules to attach to kinetochores?\nA. Prophase  B. Prometaphase  C. Metaphase  D. Telophase\n   答  选 B（Prometaphase 前中期）。Campbell 严格区分前期与前中期：前期核膜还在，前中期核膜解体、微管才进核区挂上动粒。\n4. What specific event does the M checkpoint monitor before allowing a cell to enter anaphase?\nA. Whether S phase DNA replication has started\nB. Whether the cell has enough glucose for respiration\nC. Whether all chromosome kinetochores are properly attached to spindle microtubules\nD. Whether the cell plate has formed\n   答  选 C。M 检查点专门盯住「纺锤丝—动粒连接」，只要有一条染色体没挂牢就卡住不让分离酶切开黏连蛋白。\n5. [SAQ 英文踩分练习] Distinguish between a benign tumor and a malignant tumor, and explain two mechanisms by which cancer cells escape normal cell-cycle growth-factor controls.\n   答  得分点 1（良性 vs 恶性）：A benign tumor remains localized at its original site (usually removable by surgery), whereas a malignant tumor invades surrounding tissues and can spread to distant organs via metastasis.\n（中文对照：良性肿瘤停留在原发部位且常可手术切除；恶性肿瘤侵入周边组织并可通过转移扩散到全身远端器官。）\n得分点 2（摆脱生长因子的两种机制，任写 2 条）：Cancer cells may (1) synthesize their own growth factors (autocrine signaling), (2) have a signaling pathway that stays active even without a growth factor, or (3) carry an abnormal cell-cycle control system (e.g., broken checkpoints).\n（中文对照：癌细胞可能（1）自己分泌生长因子刺激自身；（2）受体或下游信号通路在没有生长因子时依然持续激活；（3）细胞周期检查点等控制系统本身突变失灵。）","【一页速记】\n1. 数染色体永远数着丝粒：S 期后细胞是 2N, 4C（46 条染色体、92 条姐妹染色单体），直到后期切开 cohesin 才平分恢复 2N, 2C。\n2. 前中期核膜碎裂并挂动粒，中期排赤道板，后期靠「动粒微管缩短拉 + 非动粒微管伸长推」分离；动物靠分裂沟、植物靠细胞板。\n3. MPF（Cyclin + Cdk）推入 M 期；G1 不过进 G0，M 检查点专查动粒挂丝；癌细胞摆脱密度/锚定依赖，恶性肿瘤能侵入并转移（metastasis）。"];window.__LEARN_META={"lessonId":"biol110/w3/3.4","courseId":"biol110","secId":"3.4","href":"courses/biol110/w3/3.4/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 3 周 细胞呼吸、光合作用、有丝分裂与 Lab 2，3.4 细胞周期与有丝分裂：分子检查点与癌变逻辑（Ch12 · Cell Cycle, Mitosis, Checkpoints & Cancer）。","course":"综合科学 · 生物学","section":"3.4 细胞周期与有丝分裂：分子检查点与癌变逻辑","minutes":25};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：2N / 2C → 2N / 4C → 2N / 2C 计数法","ans":"在 <strong>G1 期</strong>，每条染色体只有 1 条 DNA 单体，记作 <strong><code class=\"ic\">2N, 2C</code></strong>。经过 <strong>S 期</strong>复制后，每条染色体由两条完全相同的<strong>姐妹染色单体（sister chromatids）</strong>靠<strong>黏连蛋白（cohesins）</strong>绑在一起、腰部最紧缩处叫<strong>着丝粒（centromere）</strong>——虽然 DNA 总量翻倍成了 <strong><code class=\"ic\">4C</code></strong>，但因为共用 1 个着丝粒，它依然只算 <strong>1 条复制态染色体</strong>，所以 G2 期和中期细胞仍是 <strong><code class=\"ic\">2N, 4C</code></strong>！直到后期姐妹被切开并完成胞质分裂，两个子细胞才恢复 <strong><code class=\"ic\">2N, 2C</code></strong>。"},{"tag":"关键概念","title":"解释：易混三胞胎：Centromere / Kinetochore / Centrosome","ans":"这三个词长相极像却分属不同零件：<strong>Centromere（着丝粒）</strong>是染色体 DNA 的缩腰绑定区；<strong>Kinetochore（动粒）</strong>是长在着丝粒外侧、专门钩住纺锤丝的蛋白质挂钩；<strong>Centrosome（中心体）</strong>则是位于细胞南北两极、负责长出整张纺锤丝网的「微管组织中心」。"},{"tag":"关键概念","title":"解释：Cyclin、Cdk 与 MPF 周期定时器","ans":"<strong>Cdk（周期蛋白依赖性激酶）</strong>在细胞里浓度恒定，但平时像拔了钥匙的车发动不了；<strong>Cyclin（周期蛋白）</strong>浓度随周期大起大落，G2 期不断攒高并插进 Cdk 拼成活性 <strong>MPF（成熟促进因子）</strong>，一旦冲过阈值就磷酸化拆核膜启动 M 期；进入后期 Cyclin 被迅速降解，MPF 立刻熄火！"},{"tag":"生物核心术语","title":"解释术语：sister chromatids（姐妹染色单体（S 期复制后的相同拷贝））","ans":"<p style=\"margin:0\">S 期 DNA 复制后由同一条染色体产生的两条遗传完全相同的拷贝，靠黏连蛋白（cohesins）在着丝粒处绑在一起，后期分离进不同子细胞。</p>"},{"tag":"生物核心术语","title":"解释术语：centromere（着丝粒（姐妹最紧贴的 DNA 缩腰区））","ans":"<p style=\"margin:0\">复制态染色体上两条姐妹染色单体连接最紧密的特化 DNA 区域，也是数染色体条数的唯一标尺。</p>"},{"tag":"生物核心术语","title":"解释术语：kinetochore（动粒（着丝粒上挂纺锤丝的蛋白复合体））","ans":"<p style=\"margin:0\">组装在着丝粒两侧的蛋白质结构，专门供动粒微管附着并在后期拉动染色单体移向两极。</p>"},{"tag":"生物核心术语","title":"解释术语：interphase (G1, S, G2)（间期（占周期 ~90%，S 期 DNA 翻倍））","ans":"<p style=\"margin:0\">占细胞周期约 90% 的生长期与准备期：G1（2N, 2C）→ S 期复制 DNA（2N, 4C）→ G2 准备进入 M 期。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：DNA 总量翻倍而染色体条数不变","ans":"<p style=\"margin:0 0 4px\"><strong>double DNA content without changing chromosome number</strong></p><p style=\"margin:0 0 2px\">During S phase, DNA replication doubles the DNA content from 2C to 4C without changing the chromosome number (2N).</p><p style=\"margin:0;opacity:.8\">在 S 期，DNA 复制使 DNA 总量从 2C 翻倍至 4C，但染色体条数（2N）保持不变。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在前中期使核膜碎裂","ans":"<p style=\"margin:0 0 4px\"><strong>fragment the nuclear envelope during prometaphase</strong></p><p style=\"margin:0 0 2px\">The nuclear envelope fragments during prometaphase, allowing spindle microtubules to attach to kinetochores.</p><p style=\"margin:0;opacity:.8\">核膜在前中期碎裂，使纺锤体微管得以附着到染色体的动粒上。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：动粒微管缩短同时非动粒微管伸长","ans":"<p style=\"margin:0 0 4px\"><strong>shorten kinetochore microtubules while elongating nonkinetochore ones</strong></p><p style=\"margin:0 0 2px\">In anaphase, kinetochore microtubules shorten to pull chromosomes apart while nonkinetochore microtubules push the poles farther apart.</p><p style=\"margin:0;opacity:.8\">在后期，动粒微管缩短把染色体拉向两极，同时非动粒微管相互推挤使两极远离。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：退出细胞周期进入不分裂的 G0 期","ans":"<p style=\"margin:0 0 4px\"><strong>exit the cycle into the nondividing G0 phase</strong></p><p style=\"margin:0 0 2px\">If a mammalian cell does not receive a go-ahead signal at the G1 checkpoint, it exits into the nondividing G0 phase.</p><p style=\"margin:0;opacity:.8\">如果哺乳动物细胞在 G1 检查点没有收到放行信号，就会退出周期进入不分裂的 G0 期。</p>"},{"tag":"快问快答 1","title":"A diploid human somatic cell (<code class=\"ic\">2n = 46</code>) has just completed <strong>S phase</strong> and entered <strong>G2</strong>. How many <strong>chromosomes</strong> and how many <strong>chromatids</strong> does it contain?\nA. 92 chromosomes, 92 chromatids\nB. <strong>46 chromosomes, 92 sister chromatids</strong>\nC. 23 chromosomes, 46 chromatids\nD. 46 chromosomes, 46 chromatids","ans":"<strong>选 B（46 chromosomes, 92 sister chromatids）</strong>。记住黄金法则：数染色体条数看<strong>着丝粒</strong>！S 期后 46 条染色体每条都复制成 2 条姐妹染色单体，DNA 总量从 2C 翻倍到 4C（92 条单体），但染色体条数仍是 <strong>46 条（2N）</strong>。"},{"tag":"快问快答 2","title":"Which of the following statements about <strong>sister chromatids</strong> is <strong>FALSE</strong>?\nA. They are produced by DNA replication during S phase.\nB. They are initially held together by cohesin proteins along their lengths.\nC. <strong>Both sister chromatids of a chromosome normally end up in the same daughter cell after mitosis.</strong>\nD. They separate during anaphase when separase cleaves cohesins.","ans":"<strong>选 C（错误陈述！）</strong>。有丝分裂的核心就是把每对姐妹染色单体精准拉开，分送进<strong>两个不同的子细胞</strong>；如果两条进到同一个子细胞，就酿成了严重的不分离异常！"},{"tag":"快问快答 3","title":"During which stage of mitosis does the <strong>nuclear envelope fragment</strong>, allowing spindle microtubules to attach to <strong>kinetochores</strong>?\nA. Prophase  B. <strong>Prometaphase</strong>  C. Metaphase  D. Telophase","ans":"<strong>选 B（Prometaphase 前中期）</strong>。Campbell 严格区分前期与前中期：前期核膜还在，前中期核膜解体、微管才进核区挂上动粒。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"3.4",label:"§3.4 细胞周期与有丝分裂：分子检查点与癌变逻辑",href:"courses/biol110/w3/3.4/index.html",courseRelHref:"w3/3.4/index.html"}));}catch(e){}})();</script>
+<script>window.__LEARN_COPY=["【01 · 染色体计数黄金法则：2N / 2C 千万别数错！】S 期只把每条染色体变成「双股 X 形」，条数看着丝粒，绝不是变成 4N！\n\n无论单细胞变形虫繁殖后代，还是受精卵长成由几十万亿细胞构成的人体、或者划破手指后皮肤愈合，全靠细胞分裂（cell division）精准复印整套遗传蓝图——基因组（genome）。人类普通体细胞（somatic cell）有 46 条染色体（$2n = 46$），生殖细胞配子（gametes）只有一半 23 条（$n = 23$）。DNA 缠绕组蛋白形成的松散复合体叫染色质（chromatin），只有准备分裂搬家时才会紧紧拧成肉眼在显微镜下可见的短粗染色体（chromosomes）。\n\n整场细胞周期里，准备阶段——间期（Interphase）就占了约 90% 的时间，细分为 G1（生长与合成细胞器）→ S（DNA 合成复制）→ G2（最后备料准备分裂），随后才进入短短的 M 期（有丝分裂 Mitosis + 胞质分裂 Cytokinesis）。期中考试最常拿流式细胞术（Flow Cytometry）的 `2C` 和 `4C` 双峰来考你 染色体条数（N）vs DNA 总量（C）：记住一条绝对不会出错的数法——数染色体条数永远数着丝粒（centromere）！\n  - 2N / 2C → 2N / 4C → 2N / 2C 计数法：在 G1 期，每条染色体只有 1 条 DNA 单体，记作 `2N, 2C`。经过 S 期复制后，每条染色体由两条完全相同的姐妹染色单体（sister chromatids）靠黏连蛋白（cohesins）绑在一起、腰部最紧缩处叫着丝粒（centromere）——虽然 DNA 总量翻倍成了 `4C`，但因为共用 1 个着丝粒，它依然只算 1 条复制态染色体，所以 G2 期和中期细胞仍是 `2N, 4C`！直到后期姐妹被切开并完成胞质分裂，两个子细胞才恢复 `2N, 2C`。","【02 · 有丝分裂五步舞与动植物胞质分裂】分清前期与前中期、看懂后期「一拉一推」两股微管合力\n\n进入 M 期后，有丝分裂纺锤体（mitotic spindle）由两极的中心体（centrosomes）放射出的微管织成（动物中心体周围还带有星状短微管 aster）。严格按 Campbell 五期走一遍慢动作：\n1. 前期（Prophase）：染色质凝缩成清晰可见的 X 形染色体，核仁消失，纺锤体开始在核外组装、两个中心体移向两极——注意此时核膜还没碎！\n2. 前中期（Prometaphase）：核膜彻底碎裂！纺锤体微管长入核区，精准抓牢每条染色单体着丝粒上的蛋白质停机坪——动粒（Kinetochore）。\n3. 中期（Metaphase）：所有复制态染色体在两极拉锯平衡下，排成整齐的一条线停在细胞正中央的赤道板（metaphase plate）——此时染色体最凝缩、最适合拍照核型分析。\n  - 易混三胞胎：Centromere / Kinetochore / Centrosome：这三个词长相极像却分属不同零件：Centromere（着丝粒）是染色体 DNA 的缩腰绑定区；Kinetochore（动粒）是长在着丝粒外侧、专门钩住纺锤丝的蛋白质挂钩；Centrosome（中心体）则是位于细胞南北两极、负责长出整张纺锤丝网的「微管组织中心」。\n\n4. 后期（Anaphase）：最利落也最短暂的一幕！分离酶（separase）咔嚓切开黏连蛋白 cohesins，两条姐妹染色单体瞬间独立成为两条新染色体，被两股微管合力拉向相反两极——第一股是动粒微管（kinetochore microtubules）在动粒端拆解缩短（depolymerization），像收鱼线一样把染色体拽向两极；第二股是来自两极重叠的非动粒微管（nonkinetochore microtubules）彼此反向滑行拉长，把整个细胞像拉面一样推长！\n5. 末期（Telophase）与胞质分裂（Cytokinesis）：两极重新围出新核膜、染色体松散回染色质。紧接着切开细胞质时，动物与植物走两条完全不同的路：无壁动物细胞靠肌动蛋白微丝收缩环从外向内勒出分裂沟（cleavage furrow）一分为二；有坚硬纤维素壁的植物细胞勒不动，只能让高尔基体囊泡在正中央排成队、从内向外融合成细胞板（cell plate）并长出新细胞壁！","【03 · 分子检查点、MPF 引擎与癌变失控】细胞不是傻傻不停分裂：三个安检门与 Cyclin-Cdk 定时钟如何拦住癌症？\n\n细胞融合实验早已证明，控制分裂节奏的不是神秘力量，而是细胞质里漂浮的化学信号分子——把处于 M 期的细胞与 G1 期细胞融合，G1 细胞核立刻被迫提前凝缩进入分裂！这套细胞内「洗衣机定时器」的核心齿轮是一对搭档：周期蛋白（Cyclin）+ 激酶（Cdk）= MPF。\n  - Cyclin、Cdk 与 MPF 周期定时器：Cdk（周期蛋白依赖性激酶）在细胞里浓度恒定，但平时像拔了钥匙的车发动不了；Cyclin（周期蛋白）浓度随周期大起大落，G2 期不断攒高并插进 Cdk 拼成活性 MPF（成熟促进因子），一旦冲过阈值就磷酸化拆核膜启动 M 期；进入后期 Cyclin 被迅速降解，MPF 立刻熄火！\n\n定时器上装有三道严厉的检查点（Checkpoints）把关质量：G1 检查点（最核心的限制点）查营养、细胞大小与外界生长因子（growth factors）——一旦没放行，细胞便退出分裂周期进入静息不分裂的 G0 期（例如人体绝大多数成熟神经元与肌细胞）；G2 检查点查 S 期 DNA 有没有漏抄或抄坏；M 检查点则专门检查所有染色体的动粒是否都已稳稳挂上两极纺锤丝（注意：M 检查点不查 DNA 序列！只要有一条没挂好，分离酶就绝不放行进入后期，防止子细胞分错染色体）。\n\n正常动物细胞在培养皿里还遵守两项礼貌规矩：密度依赖性抑制（density-dependent inhibition，铺满一层挤满了就自动停手）和锚定依赖性（anchorage dependence，必须贴在培养皿或胞外基质表面才肯分裂）。当一个细胞发生转化（transformation）逃脱全部规矩、无视生长因子狂飙分裂（靠自己分泌生长因子、下游通路无配体也自激、或细胞周期控制蛋白本身突变），就会长成肿瘤：乖乖待在原位能手术切净的叫良性肿瘤（benign tumor）；一旦突破边界侵入周边组织并随血液淋巴扩散全身——即转移（metastasis）——就是致命的恶性肿瘤（malignant tumor，即癌症）。放疗之所以能精准杀伤局部癌细胞，正因为许多癌细胞早已丢掉了正常的 DNA 损伤修复能力！看下图把检查点与 2N/2C 曲线一次印牢：","【生物双语图解】细胞周期 G1/G2/M 三大分子检查点 + 2N/2C → 2N/4C → 2N/2C DNA 含量变化曲线\n记住两条高频考题答案：① 未过 G1 检查点进 G0 期；② M 检查点只查「纺锤丝是否挂牢动粒」，绝不是查 DNA 复制。","【结构关系图】点击 4 个核心节点，核对前中期分界、后期双力与检查点考法\n- 1. 间期（G1 → S → G2） (占 90% · 2N,2C → 2N,4C)：G1 检查点决定继续分裂还是退出进 G0 期；S 期完成 DNA 复制（产生姐妹染色单体，DNA 变 4C 但染色体条数仍为 2N）；G2 期积累 Cyclin 激活 MPF（Cyclin-Cdk）冲向 M 期。\n- 2. 前期 → 前中期 → 中期 (核膜碎裂 · 动粒挂丝 · 排赤道板)：前期染色质凝缩但核膜仍在；前中期核膜解体、微管抓牢着丝粒上的动粒（kinetochore）；中期全部复制态染色体排齐赤道板，接受 M 检查点核验。\n- 3. 后期（Anaphase） (切开黏连蛋白 · 双微管拉推)：分离酶（separase）切开 cohesins，姐妹染色单体分开变为独立染色体：动粒微管解聚缩短把染色体拉向两极，非动粒微管相互滑行把细胞两极推远。\n- 4. 末期 + 胞质分裂 (分裂沟（动物）vs 细胞板（植物）)：两极核膜重建，随后动物靠微丝收缩环从外向内勒出分裂沟（cleavage furrow），植物靠高尔基体囊泡从内向外融合成细胞板（cell plate），产出 2 个基因相同的 2N, 2C 子细胞。","【术语精讲与全英表达】Ch12 有丝分裂与细胞周期调控术语精讲、词块与 5 句考场 SAQ 造句\n- 核心术语：sister chromatids（姐妹染色单体（S 期复制后的相同拷贝））：S 期 DNA 复制后由同一条染色体产生的两条遗传完全相同的拷贝，靠黏连蛋白（cohesins）在着丝粒处绑在一起，后期分离进不同子细胞。\n- 核心术语：centromere（着丝粒（姐妹最紧贴的 DNA 缩腰区））：复制态染色体上两条姐妹染色单体连接最紧密的特化 DNA 区域，也是数染色体条数的唯一标尺。\n- 核心术语：kinetochore（动粒（着丝粒上挂纺锤丝的蛋白复合体））：组装在着丝粒两侧的蛋白质结构，专门供动粒微管附着并在后期拉动染色单体移向两极。\n- 核心术语：interphase (G1, S, G2)（间期（占周期 ~90%，S 期 DNA 翻倍））：占细胞周期约 90% 的生长期与准备期：G1（2N, 2C）→ S 期复制 DNA（2N, 4C）→ G2 准备进入 M 期。\n- 核心术语：prophase / prometaphase（前期（核膜在）/ 前中期（核膜碎、微管挂动粒））：前期染色质凝缩但核膜完整；前中期核膜彻底碎裂，纺锤丝微管进入核区并附着到动粒上。\n- 核心术语：cleavage furrow / cell plate（动物分裂沟（外→内）/ 植物细胞板（内→外））：动物胞质分裂靠微丝环由外向内勒出分裂沟；植物因有硬细胞壁，靠高尔基体囊泡由内向外拼出细胞板。\n- 核心术语：cyclin / Cdk / MPF（周期蛋白 / 依赖性激酶 / 成熟促进因子）：Cyclin 浓度周期性波动，与恒定浓度的 Cdk 结合形成活性 MPF，推动细胞跨过 G2 检查点进入 M 期。\n- 核心术语：G0 phase（G0 静息期（未过 G1 检查点退出分裂））：未能通过 G1 检查点的细胞退出的非分裂状态，多数成熟人体神经元和肌细胞终身停留于 G0 期。\n- 核心术语：M checkpoint（M 期检查点（检查全部动粒挂牢纺锤丝））：位于中期向后期过渡的关键闸门，专门确认每条染色体的动粒都正确连上纺锤体微管后才允许姐妹分离。\n- 核心术语：benign vs malignant tumor / metastasis（良性肿瘤 vs 恶性肿瘤 / 转移扩散）：良性肿瘤停留在原发部位；恶性肿瘤（癌）侵入周边组织并经血液淋巴转移（metastasis）到远端器官。\n- 英汉衔接词：chromatin / chromosome（染色质（松散）/ 染色体（凝缩））；centrosome / aster（中心体（微管组织中心）/ 星体微管）；cohesin / separase（黏连蛋白 / 分离酶（后期切开姐妹））；metaphase plate（赤道板（中期染色体排齐平面））；anaphase / telophase（后期（姐妹分离）/ 末期（核膜重建））；density-dependent inhibition（密度依赖性抑制（铺满单层自动停分裂））；anchorage dependence（锚定依赖性（贴附基质才分裂））\n- 词块：double DNA content without changing chromosome number（DNA 总量翻倍而染色体条数不变） 例：During S phase, DNA replication doubles the DNA content from 2C to 4C without changing the chromosome number (2N). / 在 S 期，DNA 复制使 DNA 总量从 2C 翻倍至 4C，但染色体条数（2N）保持不变。\n- 词块：fragment the nuclear envelope during prometaphase（在前中期使核膜碎裂） 例：The nuclear envelope fragments during prometaphase, allowing spindle microtubules to attach to kinetochores. / 核膜在前中期碎裂，使纺锤体微管得以附着到染色体的动粒上。\n- 词块：shorten kinetochore microtubules while elongating nonkinetochore ones（动粒微管缩短同时非动粒微管伸长） 例：In anaphase, kinetochore microtubules shorten to pull chromosomes apart while nonkinetochore microtubules push the poles farther apart. / 在后期，动粒微管缩短把染色体拉向两极，同时非动粒微管相互推挤使两极远离。\n- 词块：exit the cycle into the nondividing G0 phase（退出细胞周期进入不分裂的 G0 期） 例：If a mammalian cell does not receive a go-ahead signal at the G1 checkpoint, it exits into the nondividing G0 phase. / 如果哺乳动物细胞在 G1 检查点没有收到放行信号，就会退出周期进入不分裂的 G0 期。\n- 词块：ensure all kinetochores are properly attached to the spindle（确保全部动粒都正确挂上纺锤丝（M 检查点）） 例：The M checkpoint delays anaphase until all kinetochores are properly attached to spindle microtubules. / M 期检查点会推迟后期启动，直到所有动粒都正确附着到纺锤体微管上。\n- 词块：form a cleavage furrow vs build a cell plate（形成分裂沟对比建造细胞板） 例：Animal cells divide by forming a cleavage furrow, whereas plant cells assemble a cell plate from Golgi vesicles. / 动物细胞通过形成分裂沟分裂胞质，而植物细胞用高尔基体囊泡组装细胞板。\n- 词块：lose density-dependent inhibition and anchorage dependence（丧失密度依赖性抑制与锚定依赖性） 例：Cancer cells lose both density-dependent inhibition and anchorage dependence, piling up into tumors. / 癌细胞同时丧失了密度依赖性抑制和锚定依赖性，不断堆叠形成肿瘤。\n- 词块：spread to distant organs via metastasis（通过转移扩散至远端器官） 例：Unlike benign tumors, malignant tumor cells can invade nearby tissues and spread via metastasis. / 与良性肿瘤不同，恶性肿瘤细胞能侵入周边组织并通过转移扩散到远端器官。\n- 造句：在 S 期 DNA 复制后，每条染色体包含两条姐妹染色单体，DNA 总量变为 4C，但染色体条数仍为 2N。 → After DNA replication in S phase, each chromosome consists of two sister chromatids, doubling DNA content to 4C while chromosome number remains 2N.\n- 造句：后期由两股微管合力驱动：动粒微管解聚缩短拉动染色体，非动粒微管相互滑行把细胞两极推远。 → Anaphase is driven by two microtubule forces: kinetochore microtubules shorten to pull chromosomes poleward, while nonkinetochore microtubules elongate the cell.\n- 造句：如果细胞未在 G1 检查点收到放行信号，它会退出分裂周期进入不分裂的 G0 期。 → If a cell fails to receive a go-ahead signal at the G1 checkpoint, it exits the cell cycle into the nondividing G0 phase.\n- 造句：M 检查点确保所有染色体的动粒都已正确挂上纺锤丝，否则不会放行姐妹染色单体进入后期分离。 → The M checkpoint ensures that all kinetochores are properly attached to spindle microtubules before allowing sister chromatids to separate in anaphase.\n- 造句：动物细胞通过微丝收缩环向内勒出分裂沟完成胞质分裂，而植物细胞通过高尔基体囊泡向外融合建成细胞板。 → Animal cells complete cytokinesis via a cleavage furrow pinching inward, whereas plant cells form a cell plate growing outward from Golgi vesicles.","【自测】\n1. A diploid human somatic cell (`2n = 46`) has just completed S phase and entered G2. How many chromosomes and how many chromatids does it contain?\nA. 92 chromosomes, 92 chromatids\nB. 46 chromosomes, 92 sister chromatids\nC. 23 chromosomes, 46 chromatids\nD. 46 chromosomes, 46 chromatids\n   答  选 B（46 chromosomes, 92 sister chromatids）。记住黄金法则：数染色体条数看着丝粒！S 期后 46 条染色体每条都复制成 2 条姐妹染色单体，DNA 总量从 2C 翻倍到 4C（92 条单体），但染色体条数仍是 46 条（2N）。\n2. Which of the following statements about sister chromatids is FALSE?\nA. They are produced by DNA replication during S phase.\nB. They are initially held together by cohesin proteins along their lengths.\nC. Both sister chromatids of a chromosome normally end up in the same daughter cell after mitosis.\nD. They separate during anaphase when separase cleaves cohesins.\n   答  选 C（错误陈述！）。有丝分裂的核心就是把每对姐妹染色单体精准拉开，分送进两个不同的子细胞；如果两条进到同一个子细胞，就酿成了严重的不分离异常！\n3. During which stage of mitosis does the nuclear envelope fragment, allowing spindle microtubules to attach to kinetochores?\nA. Prophase  B. Prometaphase  C. Metaphase  D. Telophase\n   答  选 B（Prometaphase 前中期）。Campbell 严格区分前期与前中期：前期核膜还在，前中期核膜解体、微管才进核区挂上动粒。\n4. What specific event does the M checkpoint monitor before allowing a cell to enter anaphase?\nA. Whether S phase DNA replication has started\nB. Whether the cell has enough glucose for respiration\nC. Whether all chromosome kinetochores are properly attached to spindle microtubules\nD. Whether the cell plate has formed\n   答  选 C。M 检查点专门盯住「纺锤丝—动粒连接」，只要有一条染色体没挂牢就卡住不让分离酶切开黏连蛋白。\n5. [SAQ 英文踩分练习] Distinguish between a benign tumor and a malignant tumor, and explain two mechanisms by which cancer cells escape normal cell-cycle growth-factor controls.\n   答  得分点 1（良性 vs 恶性）：A benign tumor remains localized at its original site (usually removable by surgery), whereas a malignant tumor invades surrounding tissues and can spread to distant organs via metastasis.\n（中文对照：良性肿瘤停留在原发部位且常可手术切除；恶性肿瘤侵入周边组织并可通过转移扩散到全身远端器官。）\n得分点 2（摆脱生长因子的两种机制，任写 2 条）：Cancer cells may (1) synthesize their own growth factors (autocrine signaling), (2) have a signaling pathway that stays active even without a growth factor, or (3) carry an abnormal cell-cycle control system (e.g., broken checkpoints).\n（中文对照：癌细胞可能（1）自己分泌生长因子刺激自身；（2）受体或下游信号通路在没有生长因子时依然持续激活；（3）细胞周期检查点等控制系统本身突变失灵。）","【一页速记】\n1. 数染色体永远数着丝粒：S 期后细胞是 2N, 4C（46 条染色体、92 条姐妹染色单体），直到后期切开 cohesin 才平分恢复 2N, 2C。\n2. 前中期核膜碎裂并挂动粒，中期排赤道板，后期靠「动粒微管缩短拉 + 非动粒微管伸长推」分离；动物靠分裂沟、植物靠细胞板。\n3. MPF（Cyclin + Cdk）推入 M 期；G1 不过进 G0，M 检查点专查动粒挂丝；癌细胞摆脱密度/锚定依赖，恶性肿瘤能侵入并转移（metastasis）。"];window.__LEARN_META={"lessonId":"biol110/w3/3.4","courseId":"biol110","secId":"3.4","href":"courses/biol110/w3/3.4/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 3 周 细胞呼吸、光合作用、有丝分裂与 Lab 2，3.4 细胞周期与有丝分裂：分子检查点与癌变逻辑（Ch12 · Cell Cycle, Mitosis, Checkpoints & Cancer）。","course":"综合科学 · 生物学","section":"3.4 细胞周期与有丝分裂：分子检查点与癌变逻辑","minutes":25};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：2N / 2C → 2N / 4C → 2N / 2C 计数法","ans":"在 <strong>G1 期</strong>，每条染色体只有 1 条 DNA 单体，记作 <strong><code class=\"ic\">2N, 2C</code></strong>。经过 <strong>S 期</strong>复制后，每条染色体由两条完全相同的<strong>姐妹染色单体（sister chromatids）</strong>靠<strong>黏连蛋白（cohesins）</strong>绑在一起、腰部最紧缩处叫<strong>着丝粒（centromere）</strong>——虽然 DNA 总量翻倍成了 <strong><code class=\"ic\">4C</code></strong>，但因为共用 1 个着丝粒，它依然只算 <strong>1 条复制态染色体</strong>，所以 G2 期和中期细胞仍是 <strong><code class=\"ic\">2N, 4C</code></strong>！直到后期姐妹被切开并完成胞质分裂，两个子细胞才恢复 <strong><code class=\"ic\">2N, 2C</code></strong>。"},{"tag":"关键概念","title":"解释：易混三胞胎：Centromere / Kinetochore / Centrosome","ans":"这三个词长相极像却分属不同零件：<strong>Centromere（着丝粒）</strong>是染色体 DNA 的缩腰绑定区；<strong>Kinetochore（动粒）</strong>是长在着丝粒外侧、专门钩住纺锤丝的蛋白质挂钩；<strong>Centrosome（中心体）</strong>则是位于细胞南北两极、负责长出整张纺锤丝网的「微管组织中心」。"},{"tag":"关键概念","title":"解释：Cyclin、Cdk 与 MPF 周期定时器","ans":"<strong>Cdk（周期蛋白依赖性激酶）</strong>在细胞里浓度恒定，但平时像拔了钥匙的车发动不了；<strong>Cyclin（周期蛋白）</strong>浓度随周期大起大落，G2 期不断攒高并插进 Cdk 拼成活性 <strong>MPF（成熟促进因子）</strong>，一旦冲过阈值就磷酸化拆核膜启动 M 期；进入后期 Cyclin 被迅速降解，MPF 立刻熄火！"},{"tag":"生物核心术语","title":"解释术语：sister chromatids（姐妹染色单体（S 期复制后的相同拷贝））","ans":"<p style=\"margin:0\">S 期 DNA 复制后由同一条染色体产生的两条遗传完全相同的拷贝，靠黏连蛋白（cohesins）在着丝粒处绑在一起，后期分离进不同子细胞。</p>"},{"tag":"生物核心术语","title":"解释术语：centromere（着丝粒（姐妹最紧贴的 DNA 缩腰区））","ans":"<p style=\"margin:0\">复制态染色体上两条姐妹染色单体连接最紧密的特化 DNA 区域，也是数染色体条数的唯一标尺。</p>"},{"tag":"生物核心术语","title":"解释术语：kinetochore（动粒（着丝粒上挂纺锤丝的蛋白复合体））","ans":"<p style=\"margin:0\">组装在着丝粒两侧的蛋白质结构，专门供动粒微管附着并在后期拉动染色单体移向两极。</p>"},{"tag":"生物核心术语","title":"解释术语：interphase (G1, S, G2)（间期（占周期 ~90%，S 期 DNA 翻倍））","ans":"<p style=\"margin:0\">占细胞周期约 90% 的生长期与准备期：G1（2N, 2C）→ S 期复制 DNA（2N, 4C）→ G2 准备进入 M 期。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：DNA 总量翻倍而染色体条数不变","ans":"<p style=\"margin:0 0 4px\"><strong>double DNA content without changing chromosome number</strong></p><p style=\"margin:0 0 2px\">During S phase, DNA replication doubles the DNA content from 2C to 4C without changing the chromosome number (2N).</p><p style=\"margin:0;opacity:.8\">在 S 期，DNA 复制使 DNA 总量从 2C 翻倍至 4C，但染色体条数（2N）保持不变。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在前中期使核膜碎裂","ans":"<p style=\"margin:0 0 4px\"><strong>fragment the nuclear envelope during prometaphase</strong></p><p style=\"margin:0 0 2px\">The nuclear envelope fragments during prometaphase, allowing spindle microtubules to attach to kinetochores.</p><p style=\"margin:0;opacity:.8\">核膜在前中期碎裂，使纺锤体微管得以附着到染色体的动粒上。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：动粒微管缩短同时非动粒微管伸长","ans":"<p style=\"margin:0 0 4px\"><strong>shorten kinetochore microtubules while elongating nonkinetochore ones</strong></p><p style=\"margin:0 0 2px\">In anaphase, kinetochore microtubules shorten to pull chromosomes apart while nonkinetochore microtubules push the poles farther apart.</p><p style=\"margin:0;opacity:.8\">在后期，动粒微管缩短把染色体拉向两极，同时非动粒微管相互推挤使两极远离。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：退出细胞周期进入不分裂的 G0 期","ans":"<p style=\"margin:0 0 4px\"><strong>exit the cycle into the nondividing G0 phase</strong></p><p style=\"margin:0 0 2px\">If a mammalian cell does not receive a go-ahead signal at the G1 checkpoint, it exits into the nondividing G0 phase.</p><p style=\"margin:0;opacity:.8\">如果哺乳动物细胞在 G1 检查点没有收到放行信号，就会退出周期进入不分裂的 G0 期。</p>"},{"tag":"快问快答 1","title":"A diploid human somatic cell (<code class=\"ic\">2n = 46</code>) has just completed <strong>S phase</strong> and entered <strong>G2</strong>. How many <strong>chromosomes</strong> and how many <strong>chromatids</strong> does it contain?\nA. 92 chromosomes, 92 chromatids\nB. <strong>46 chromosomes, 92 sister chromatids</strong>\nC. 23 chromosomes, 46 chromatids\nD. 46 chromosomes, 46 chromatids","ans":"<strong>选 B（46 chromosomes, 92 sister chromatids）</strong>。记住黄金法则：数染色体条数看<strong>着丝粒</strong>！S 期后 46 条染色体每条都复制成 2 条姐妹染色单体，DNA 总量从 2C 翻倍到 4C（92 条单体），但染色体条数仍是 <strong>46 条（2N）</strong>。"},{"tag":"快问快答 2","title":"Which of the following statements about <strong>sister chromatids</strong> is <strong>FALSE</strong>?\nA. They are produced by DNA replication during S phase.\nB. They are initially held together by cohesin proteins along their lengths.\nC. <strong>Both sister chromatids of a chromosome normally end up in the same daughter cell after mitosis.</strong>\nD. They separate during anaphase when separase cleaves cohesins.","ans":"<strong>选 C（错误陈述！）</strong>。有丝分裂的核心就是把每对姐妹染色单体精准拉开，分送进<strong>两个不同的子细胞</strong>；如果两条进到同一个子细胞，就酿成了严重的不分离异常！"},{"tag":"快问快答 3","title":"During which stage of mitosis does the <strong>nuclear envelope fragment</strong>, allowing spindle microtubules to attach to <strong>kinetochores</strong>?\nA. Prophase  B. <strong>Prometaphase</strong>  C. Metaphase  D. Telophase","ans":"<strong>选 B（Prometaphase 前中期）</strong>。Campbell 严格区分前期与前中期：前期核膜还在，前中期核膜解体、微管才进核区挂上动粒。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"3.4",label:"§3.4 细胞周期与有丝分裂：分子检查点与癌变逻辑",href:"courses/biol110/w3/3.4/index.html",courseRelHref:"w3/3.4/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
   var MKEY="learn-motion";
@@ -8023,7 +8204,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
-  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+  var P={"sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77\"/>","moon":"<path d=\"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.4a2 2 0 0 1 2-2h2.2A4.8 4.8 0 0 0 22 10.5C22 5.8 17.5 2 12 2Z\"/>","type":"<path d=\"M4 7V4h16v3M9 20h6M12 4v16\"/>","sparkles":"<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\"/><path d=\"M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3\"/>","puzzle":"<path d=\"M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z\"/>","message":"<path d=\"M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6Z\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5\"/><path d=\"M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3\"/>","folder":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z\"/>","folderOpen":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L3 14V7Z\"/><path d=\"M3 19l2-7h16l-2 7H3Z\"/>","zap":"<path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\"/>","lock":"<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/>","clipboard":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","printer":"<path d=\"M6 9V3h12v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"7\" rx=\"1\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/>","image":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m21 15-4.5-4.5L7 20\"/>","share":"<path d=\"M12 3v12m0-12-4 4m4-4 4 4\"/><path d=\"M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6\"/>","lightbulb":"<path d=\"M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>","pen":"<path d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>","star":"<polygon points=\"12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5\"/>","pin":"<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>","hourglass":"<path d=\"M5 3h14M5 21h14M7 3v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V3M7 21v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3\"/>","checkCircle":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.4 2.4 4.8-5.4\"/>","alert":"<path d=\"M12 3 2.5 19.5A1.5 1.5 0 0 0 3.8 21h16.4a1.5 1.5 0 0 0 1.3-1.5L12 3Z\"/><path d=\"M12 9v5M12 17.5h.01\"/>","download":"<path d=\"M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","upload":"<path d=\"M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2\"/>","bookmark":"<path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z\"/>","layers":"<path d=\"m12 3 9 4.5-9 4.5-9-4.5L12 3Z\"/><path d=\"m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>","shield":"<path d=\"M12 3 4 6v6c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5V6l-8-3Z\"/>","eyeOff":"<path d=\"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.6 9.6 0 0 1 12 5c5 0 8.5 3.5 9.5 7-.4 1.3-1.2 2.6-2.3 3.7M6.3 6.3C4.3 7.7 3 9.7 2.5 12c1 3.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8\"/>","book":"<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z\"/><path d=\"M4 18.5A2.5 2.5 0 0 1 6.5 16H20\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>","filter":"<path d=\"M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>","refresh":"<path d=\"M21 12a9 9 0 1 1-2.64-6.36L21 8\"/><path d=\"M21 3v5h-5\"/>","key":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 3.2M17 6.2l2.2 2.2M14.5 8.7l2 2\"/>","code":"<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>","volume":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>"};
   return function(name,cls){
     return '<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[name]||P.info)+'</svg>';
   };
@@ -8102,13 +8283,45 @@ window.__learnIcon=window.__labIcon=(function(){
     }catch(e){}
     return {};
   }
-  function readMemoryMap(){
+  // c7e3482 的顺序号只在原学案内有意义，绝不能按新版词表位置解释。
+  var legacyBioKeys={"w1/1.1":["gloss-emergent","gloss-prok_euk","gloss-binomial","gloss-inductive","term-emergent-properties","term-reductionism","term-systems-biology","term-ecosystem","term-community","term-prokaryotic-cell","term-eukaryotic-cell","term-genome","term-proteome","term-negative-feedback","term-positive-feedback","term-natural-selection","term-inductive-reasoning","term-deductive-reasoning","term-scientific-theory","chunk-result-from-the-arrangement-and-interaction-of-parts","chunk-enclosed-by-a-nuclear-envelope","chunk-flow-unidirectionally-through-an-ecosystem","chunk-cycle-within-an-ecosystem","chunk-reduce-the-initial-stimulus","chunk-amplify-the-initial-response"],"w1/1.2":["gloss-condensation","gloss-hydrolysis","gloss-alpha_beta","gloss-glycogen_branch","gloss-cis_trans","term-dehydration-reaction","term-hydrolysis","term-glycosidic-linkage","term-glycogen","term-cellulose","term-chitin","term-lipid","term-ester-linkage","term-saturated-fatty-acid","term-unsaturated-fatty-acid","term-amphipathic","term-steroid-cholesterol","chunk-join-monomers-by-a-dehydration-reaction","chunk-break-down-polymers-by-hydrolysis","chunk-hydrolyze-alpha-but-not-beta-linkages","chunk-form-hydrogen-bonds-between-parallel-chains","chunk-pack-tightly-together-at-room-temperature","chunk-introduce-a-kink-in-the-hydrocarbon-chain"],"w1/1.3":["gloss-amino_acid","gloss-chaperonin","gloss-phosphodiester","gloss-purine_pyr","term-peptide-bond","term-secondary-structure","term-tertiary-structure","term-quaternary-structure","term-denaturation","term-chaperonin","term-nucleotide","term-phosphodiester-linkage","term-purine-a-g-pyrimidine-c-t-u","term-antiparallel","chunk-stabilized-by-hydrogen-bonds-along-the-backbone","chunk-driven-by-interactions-among-r-groups","chunk-disrupt-weak-noncovalent-interactions","chunk-lose-its-native-three-dimensional-conformation","chunk-assemble-from-multiple-polypeptide-subunits","chunk-run-in-opposite-5-to-3-directions"],"w1/1.4":["gloss-sa_v","gloss-free_bound","gloss-endo_ev","term-magnification-resolution","term-compartmentalization","term-chromatin-nucleolus","term-rough-er-smooth-er","term-golgi-apparatus-cisternae","term-lysosome-autophagy","term-endosymbiont-theory","term-mitochondrion-cristae-matrix","term-chloroplast-thylakoid-stroma","term-peroxisome","term-microtubule-tubulin","term-microfilament-actin-myosin","term-intermediate-filament","term-extracellular-matrix-ecm-integrin","term-tight-junction-desmosome-gap-junction","term-plasmodesmata","chunk-provide-distinct-local-environments","chunk-limit-maximum-cell-size","chunk-modify-sort-and-package-proteins","chunk-fuse-with-the-plasma-membrane","chunk-digest-macromolecules-in-an-acidic-lumen","chunk-detoxify-drugs-and-synthesize-lipids"],"w2/2.1":["gloss-cholesterol_buf","gloss-sidedness","gloss-osmosis_why","gloss-na_k_pump","gloss-cotransport","term-fluid-mosaic-model","term-integral-transmembrane-protein","term-peripheral-protein","term-cholesterol","term-selective-permeability","term-aquaporin","term-facilitated-diffusion","term-osmosis","term-tonicity","term-turgid-flaccid-plasmolysis","term-sodium-potassium-pump","term-electrochemical-gradient","term-electrogenic-pump-proton-pump","term-cotransport-cotransporter","term-exocytosis-endocytosis","chunk-restrain-phospholipid-movement-at-warm-temperatures","chunk-hinder-close-packing-at-low-temperatures","chunk-move-down-its-concentration-gradient","chunk-move-against-its-concentration-gradient","chunk-diffuse-out-of-the-cell-by-osmosis","chunk-pull-away-from-the-cell-wall-plasmolysis"],"w2/2.2":["gloss-sutherland","gloss-intracellular_tf","gloss-kinase_phos","term-quorum-sensing-biofilm","term-paracrine-signaling","term-synaptic-signaling-neurotransmitter","term-endocrine-hormonal-signaling","term-ligand","term-gpcr-g-protein-coupled-receptor","term-rtk-receptor-tyrosine-kinase","term-ligand-gated-ion-channel","term-intracellular-receptor","term-protein-kinase","term-protein-phosphatase","term-second-messenger","term-adenylyl-cyclase-camp","term-phospholipase-c-ip3-dag","chunk-bind-specifically-to-a-membrane-receptor","chunk-trigger-a-conformational-change-in-the-receptor","chunk-displace-gdp-with-gtp","chunk-hydrolyze-gtp-back-to-gdp","chunk-form-a-dimer-and-phosphorylate-each-other","chunk-diffuse-directly-across-the-plasma-membrane"],"w2/2.3":["gloss-scaffolding","gloss-ced9","term-cytoplasmic-response","term-nuclear-response","term-signal-amplification","term-signal-specificity","term-scaffolding-protein","term-signal-termination","term-apoptosis","term-necrosis","term-caspase","term-ced-9-ced-4-ced-3","term-insulin-glucagon","chunk-regulate-the-activity-of-existing-enzymes","chunk-turn-specific-genes-on-or-off","chunk-express-different-combinations-of-relay-proteins","chunk-hold-multiple-relay-proteins-together","chunk-package-cellular-debris-into-vesicles","chunk-prevent-digestive-enzymes-from-leaking-out"],"w2/2.4":["gloss-acc_prec","term-micropipette-pipette-tip","term-aspirate-dispense","term-first-stop-second-stop","term-gravimetric-calibration","term-accuracy-relative-error-error","term-precision-sd-rsd","term-systematic-error","term-random-error","term-biohazard-waste-sharps","chunk-evaluate-the-accuracy-and-precision-of","chunk-through-gravimetric-calibration","chunk-yield-a-mean-mass-of-with-an-rsd-of","chunk-correspond-to-a-relative-error-of","chunk-select-the-smallest-capacity-micropipette-that-covers","chunk-press-the-plunger-to-the-first-stop-before-immersing"],"w3/3.1":["gloss-oil_rig","gloss-nad_shuttle","term-catabolic-pathway","term-redox-reaction","term-oxidation-reduction","term-dehydrogenase","term-nad-nadh","term-substrate-level-phosphorylation","term-glycolysis","term-pyruvate-oxidation","term-citric-acid-cycle-krebs-cycle","chunk-become-more-oxidized-by-losing-electrons","chunk-transfer-a-phosphate-group-directly-to-adp","chunk-occur-in-the-cytosol-without-requiring-oxygen","chunk-yield-a-net-gain-of-two-atp","chunk-release-carbon-dioxide-during-pyruvate-oxidation","chunk-complete-the-breakdown-of-glucose-into-co2"],"w3/3.2":["gloss-pmf","gloss-deam","term-oxidative-phosphorylation","term-electron-transport-chain-etc","term-intermembrane-space","term-proton-motive-force","term-chemiosmosis","term-atp-synthase","term-fermentation","term-alcohol-fermentation","term-lactic-acid-fermentation","term-beta-oxidation","chunk-serve-as-the-final-electron-acceptor","chunk-pump-h-ions-from-the-matrix-into-the-intermembrane-space","chunk-flow-back-down-their-gradient-through-atp-synthase","chunk-regenerate-nad-to-keep-glycolysis-running","chunk-enter-the-electron-transport-chain-at-a-lower-energy-level","chunk-dissipate-the-proton-gradient-as-heat"],"w3/3.3":["gloss-carot","gloss-cyclic","term-stroma","term-thylakoid-granum-grana","term-carotenoids","term-absorption-spectrum-action-spectrum","term-photosystem-ii-p680-i-p700","term-linear-vs-cyclic-electron-flow","term-calvin-cycle-g3p","term-rubisco","term-photorespiration","term-c4-plant-bundle-sheath-cells","term-cam-plant","chunk-split-water-to-release-o2-as-a-byproduct","chunk-pump-h-into-the-thylakoid-space","chunk-generate-atp-and-nadph-on-the-stroma-side","chunk-produce-atp-only-without-nadph-or-o2","chunk-consume-9-atp-and-6-nadph-per-net-g3p","chunk-bind-o2-instead-of-co2-during-photorespiration"],"w3/3.4":["gloss-count_rule","gloss-kinetochore_trio","gloss-mpf_gloss","term-sister-chromatids","term-centromere","term-kinetochore","term-interphase-g1-s-g2","term-prophase-prometaphase","term-cleavage-furrow-cell-plate","term-cyclin-cdk-mpf","term-g0-phase","term-m-checkpoint","term-benign-vs-malignant-tumor-metastasis","chunk-double-dna-content-without-changing-chromosome-number","chunk-fragment-the-nuclear-envelope-during-prometaphase","chunk-shorten-kinetochore-microtubules-while-elongating-nonkinetochore-ones","chunk-exit-the-cycle-into-the-nondividing-g0-phase","chunk-ensure-all-kinetochores-are-properly-attached-to-the-spindle","chunk-form-a-cleavage-furrow-vs-build-a-cell-plate"],"w3/3.5":["gloss-beer","term-transmittance-t","term-absorbance-a","term-absorption-maximum-max","term-standard-curve","term-molarity-m-w-v","term-ruhemann-s-purple","term-glycine-proline-imino-acid","chunk-be-directly-proportional-to-solute-concentration","chunk-dissolve-in-solvent-and-bring-to-a-final-total-volume-of","chunk-measure-absorbance-at-the-absorption-maximum","chunk-subtract-background-absorbance-using-a-pbs-blank","chunk-avoid-extrapolating-beyond-the-standard-curve","chunk-prepare-reactions-in-triplicate-to-assess-precision"],"w4/4.1":["gloss-life_cycles","gloss-synapsis_gloss","term-homologous-chromosomes-homologs","term-diploid-2n-haploid-n","term-alternation-of-generations","term-crossing-over-chiasma-chiasmata","term-independent-assortment","chunk-undergo-synapsis-and-crossing-over-in-prophase-i","chunk-align-as-homologous-pairs-at-the-metaphase-plate","chunk-separate-homologs-while-sister-chromatids-remain-attached","chunk-yield-two-haploid-cells-with-duplicated-chromosomes","chunk-produce-four-genetically-distinct-haploid-daughter-cells","chunk-always-produce-a-diploid-zygote-upon-fertilization"],"w4/4.2":["gloss-testcross_gloss","gloss-epistasis_gloss","term-allele","term-testcross","term-incomplete-dominance","term-pleiotropy","term-epistasis","term-polygenic-inheritance-multifactorial","term-cystic-fibrosis-cf","term-tay-sachs-disease","term-sickle-cell-disease-heterozygote-advantage","chunk-cross-an-unknown-dominant-with-a-homozygous-recessive","chunk-apply-the-multiplication-rule-vs-addition-rule","chunk-exhibit-incomplete-dominance-at-the-biochemical-level","chunk-affect-multiple-phenotypic-traits-from-a-single-gene","chunk-alter-the-phenotypic-expression-of-a-gene-at-a-second-locus","chunk-produce-a-continuous-bell-shaped-distribution"],"w4/4.3":["gloss-xist_inact","gloss-nondisjunction_gloss","term-barr-body-mosaic","term-xist-gene","term-recombination-frequency-rf","term-genetic-map-map-unit-cm","term-nondisjunction","term-aneuploidy-trisomy-monosomy","term-klinefelter-xxy-turner-x0","term-deletion-duplication-inversion-translocation","term-genomic-imprinting","term-extranuclear-genes-maternal-inheritance","chunk-never-pass-an-x-linked-trait-from-father-to-son","chunk-express-xist-only-on-the-x-chromosome-to-be-inactivated","chunk-approach-a-maximum-recombination-frequency-of-50","chunk-yield-zero-normal-gametes-in-meiosis-i-nondisjunction","chunk-yield-two-normal-gametes-in-meiosis-ii-nondisjunction","chunk-exchange-segments-between-nonhomologous-chromosomes"],"w4/4.4":["gloss-mitotic_index_gloss","term-compound-light-microscope","term-coarse-focus-fine-focus","term-working-distance-wd","term-field-of-view-fov-field-number","term-fixative-ethanol-acetone-3-1","term-1-m-hcl-softening","term-gentian-violet-0-8","chunk-use-coarse-focus-only-at-low-powers-4x-and-10x","chunk-decrease-inversely-as-total-magnification-increases","chunk-estimate-individual-cell-length-from-the-fov-diameter","chunk-soften-cell-walls-with-1-m-hcl-for-monolayer-squashing","chunk-stain-condensed-chromosomes-with-0-8-gentian-violet","chunk-adjust-the-iris-diaphragm-to-improve-contrast"],"w5/5.1":["gloss-cscl_centrifuge","gloss-topoisomerase_gloss","gloss-okazaki_gloss","gloss-telomerase_gloss","term-transformation","term-semiconservative-replication","term-dna-polymerase","term-nucleotide-excision-repair-ner","chunk-synthesize-a-new-dna-strand-only-in-the-5-to-3-direction","chunk-unwind-the-double-helix-at-the-replication-fork","chunk-relieve-torsional-strain-ahead-of-the-fork","chunk-provide-a-free-3-oh-group-for-elongation","chunk-seal-the-sugar-phosphate-nicks-between-okazaki-fragments","chunk-confirm-semiconservative-replication-via-density-gradient"],"w5/5.2":["gloss-spliceosome_gloss","gloss-exon_shuffling_gloss","gloss-wobble_gloss","gloss-srp_gloss","term-rna-polymerase-ii-transcription-factors","chunk-read-the-template-strand-3-to-5-and-synthesize-rna-5-to-3","chunk-facilitate-nuclear-export-and-protect-mrna-from-degradation","chunk-excise-introns-and-join-exons-via-the-spliceosome","chunk-bind-a-stop-codon-at-the-a-site-and-hydrolyze-the-polypeptide","chunk-direct-the-ribosome-to-the-rough-er-membrane","chunk-alter-the-reading-frame-downstream-of-the-mutation"],"w5/5.3":["gloss-polycistronic_gloss","gloss-allolactose_gloss","gloss-aporepressor_gloss","gloss-cap_camp_gloss","term-inducer-allolactose","term-corepressor-tryptophan","term-cap-catabolite-activator-protein-camp","chunk-bind-to-the-operator-and-block-rna-polymerase","chunk-act-as-an-inducer-that-inactivates-the-repressor","chunk-act-as-a-corepressor-that-activates-the-trp-repressor","chunk-accumulate-camp-when-glucose-is-scarce","chunk-transcribe-constitutively-at-a-low-basal-level","chunk-coordinate-multiple-structural-genes-on-one-polycistronic-mrna"],"w5/5.4":["gloss-acetylation_gloss","gloss-mirna_sirna_gloss","gloss-proteasome_gloss","gloss-gain_loss_gloss","chunk-control-physical-access-to-dna-via-chromatin-packing","chunk-alter-gene-expression-without-changing-the-dna-sequence","chunk-open-chromatin-structure-and-increase-transcription","chunk-tag-unwanted-proteins-with-ubiquitin-for-proteasome-degradation","chunk-convert-a-proto-oncogene-into-an-oncogene-via-gain-of-function","chunk-disable-dna-repair-and-cell-cycle-braking-via-loss-of-function"],"w5/5.5":["gloss-beer_lambert_gloss","gloss-vmax_km_gloss","term-competitive-inhibitor","chunk-cleave-colorless-onpg-into-galactose-and-yellow-o-nitrophenol","chunk-inactivate-the-enzyme-and-stabilize-the-yellow-anion","chunk-account-for-spontaneous-substrate-hydrolysis","chunk-converge-to-the-same-vmax-at-high-substrate-concentrations","chunk-test-inhibitor-specificity-against-an-unrelated-enzyme","chunk-report-reaction-rate-as-a-min-rather-than-mol-min"],"w6/6.1":["gloss-palindromic_gloss","gloss-sticky_ends_gloss","gloss-cdna_gloss","gloss-taq_gloss","term-expression-vector-cdna","chunk-cut-palindromic-sites-to-produce-complementary-sticky-ends","chunk-use-intron-free-cdna-synthesized-by-reverse-transcriptase","chunk-cycle-through-denaturation-annealing-and-extension","chunk-migrate-toward-the-positive-electrode-through-a-molecular-sieve","chunk-define-target-boundaries-and-supply-free-3-oh-ends","chunk-verify-cloned-pcr-inserts-by-dna-sequencing"],"w6/6.2":["gloss-ddntp_gloss","gloss-gwas_str_gloss","chunk-terminate-strand-elongation-due-to-lacking-a-3-oh-group","chunk-direct-cas9-nuclease-to-make-a-targeted-double-strand-cut","chunk-produce-a-permanent-heritable-loss-of-function-knockout","chunk-verify-insert-orientation-and-rule-out-point-mutations-by-sequencing","chunk-reprogram-adult-cells-into-induced-pluripotent-stem-ips-cells","chunk-subtract-one-stop-codon-when-computing-polypeptide-length"],"w6/6.3":["gloss-competent_gloss","gloss-lactamase_gloss","term-beta-lactamase","chunk-take-up-exogenous-plasmid-dna-from-the-environment","chunk-encode-beta-lactamase-to-hydrolyze-and-inactivate-ampicillin","chunk-cleave-colorless-x-gal-into-an-insoluble-blue-pigment","chunk-disrupt-the-laczalpha-reading-frame-via-insertion-into-the-mcs","chunk-re-streak-colonies-onto-a-freshly-prepared-lb-amp-plate","chunk-allow-recovery-in-antibiotic-free-lb-to-express-ampr"],"w7/7.1":["gloss-obligate_parasite_gloss","gloss-prophage_provirus_gloss","gloss-prion_gloss","term-prion","chunk-integrate-into-the-bacterial-chromosome-as-a-prophage","chunk-excise-from-the-host-genome-upon-dna-damage-and-enter-the-lytic-cycle","chunk-transcribe-rna-into-dna-using-reverse-transcriptase","chunk-consist-solely-of-misfolded-infectious-protein-with-no-nucleic-acid","chunk-fail-to-act-on-viruses-due-to-lacking-peptidoglycan-and-bacterial-ribosomes","chunk-spread-between-plant-cells-through-plasmodesmata"],"w7/7.2":["gloss-gram_stain_gloss","gloss-analogous_gloss","gloss-f_r_plasmid_gloss","gloss-quorum_gloss","chunk-limit-antibiotic-entry-via-an-outer-membrane-containing-lps","chunk-take-up-free-dna-from-the-environment-without-cell-contact","chunk-transfer-bacterial-genes-accidentally-packaged-inside-a-phage","chunk-form-a-temporary-mating-bridge-via-a-retracting-sex-pilus","chunk-survive-harsh-conditions-as-a-metabolically-dormant-endospore","chunk-select-pre-existing-antibiotic-resistant-mutants"],"w7/7.3":["gloss-acid_growth_gloss","gloss-phytochrome_gloss","gloss-florigen_gloss","chunk-loosen-cellulose-cross-links-via-acid-activated-expansins","chunk-determine-shoot-vs-root-differentiation-by-the-auxin-to-cytokinin-ratio","chunk-measure-uninterrupted-critical-night-length-rather-than-day-length","chunk-trigger-stomatal-closure-during-drought-stress","chunk-drive-positive-feedback-fruit-ripening-and-leaf-abscission","chunk-transport-florigen-ft-protein-from-leaves-to-buds-via-phloem"],"w7/7.4":["gloss-epitope_gloss","gloss-clonal_selection_gloss","gloss-mhc_gloss","chunk-select-a-pre-existing-b-cell-clone-via-clonal-selection","chunk-recognize-viral-peptides-presented-on-class-i-mhc-molecules","chunk-mark-pathogens-via-neutralization-opsonization-and-complement-activation","chunk-mount-a-faster-stronger-and-longer-lasting-secondary-response","chunk-activate-helper-t-cells-via-exogenous-peptides-on-class-ii-mhc","chunk-release-histamine-from-mast-cells-to-trigger-local-inflammation"]};
+  function memoryKey(key){
+    var m=/^biol110\/(w\d+\/\d+\.\d+)::mem-([1-9]\d*)$/.exec(key);
+    var suffix=m && legacyBioKeys[m[1]] && legacyBioKeys[m[1]][Number(m[2])-1];
+    return suffix ? "biol110/"+m[1]+"::"+suffix : key;
+  }
+  function newerMemory(candidate,current){
+    return !current || Number(candidate.updatedAt||0)>Number(current.updatedAt||0);
+  }
+  // 先处理同一份快照内部的冲突。相同时间优先稳定键，保留整条记录，不重新调度。
+  function migrateMemory(map){
+    var changed=false;
+    Object.keys(map).forEach(function(oldKey){
+      var key=memoryKey(oldKey);
+      if(key===oldKey) return;
+      var rec=map[oldKey];
+      if(!rec || typeof rec!=="object" || Array.isArray(rec)) return;
+      if(newerMemory(rec,map[key])) map[key]=Object.assign({},rec,{key:key});
+      delete map[oldKey];
+      changed=true;
+    });
+    return changed;
+  }
+  function readMemoryMap(initOnly){
     try{
       var raw=localStorage.getItem(KEYS.memory);
-      if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"&&!Array.isArray(o)) return o;}
+      if(!raw) return {};
+      var hasOldKeys=/biol110\/w\d+\/\d+\.\d+::mem-/.test(raw);
+      if(initOnly && !hasOldKeys) return {};
+      var o=JSON.parse(raw);
+      if(o && typeof o==="object" && !Array.isArray(o)){
+        if(hasOldKeys && migrateMemory(o)) writeJson(KEYS.memory,o);
+        return o;
+      }
     }catch(e){}
     return {};
   }
+  readMemoryMap(true);
   function writeMemoryMap(map){
     writeJson(KEYS.memory,map);
     try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
@@ -8321,12 +8534,13 @@ window.__learnIcon=window.__labIcon=(function(){
     getMemoryMap:function(){return readMemoryMap();},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
+      var key=memoryKey(entry.key);
       var map=readMemoryMap();
-      var prev=map[entry.key]||null;
+      var prev=map[key]||null;
       var now=Date.now();
       var sched=scheduleMemory(prev,grade,now);
-      map[entry.key]=Object.assign({},prev||{},{
-        key:entry.key,
+      map[key]=Object.assign({},prev||{},{
+        key:key,
         courseId:entry.courseId||(prev&&prev.courseId)||"",
         grade:grade,
         reps:sched.reps,
@@ -8336,17 +8550,23 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       writeMemoryMap(map);
-      return map[entry.key];
+      return map[key];
     },
     importMemory:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
+      if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
+      var restored=Object.assign(Object.create(null),incoming);
+      migrateMemory(restored);
       var cur=readMemoryMap();
-      Object.keys(incoming).forEach(function(k){
-        var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+      var changed=false;
+      Object.keys(restored).forEach(function(k){
+        var inc=restored[k];
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        if(newerMemory(inc,cur[k])){
+          cur[k]=inc;
+          changed=true;
+        }
       });
-      writeMemoryMap(cur);
+      if(changed) writeMemoryMap(cur);
     }
   };
 })();
@@ -11521,25 +11741,72 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
+    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+    function speakTerm(raw){
+      if(!canSpeak || !raw) return;
+      try{
+        window.speechSynthesis.cancel();
+        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+        if(!clean) return;
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    if(!canSpeak && vDetail){
+      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
+    }
+    if(vDetail){
+      vDetail.addEventListener("click", function(e){
+        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
+        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
+        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
+        if(jb){
+          e.preventDefault();
+          var jh = jb.getAttribute("data-bo-jump");
+          if(jh && window.__learnJumpToAnchor){
+            try{ history.replaceState(null, "", jh); }catch(err){}
+            window.__learnJumpToAnchor(jh, false);
+          }
+        }
+      });
+    }
+
     function renderVDetail(idx, masked){
       if(!vDetail) return;
       if(masked){
         swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏精讲防剧透——点击下方任意词卡即可同时掀开答案并查看深度原理精讲。</p>';
+          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
         }, true);
         return;
       }
       var it = vItems[idx];
       if(!it) return;
+      var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
+      var akaHtml = (it.aka && it.aka.length)
+        ? '<div class="bo-vdetail-aka"><span>同义表达：</span>' + it.aka.map(function(a){ return '<code>' + a + '</code>'; }).join("") + '</div>'
+        : "";
+      var speakHtml = canSpeak
+        ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
+        : "";
+      var jumpHtml = it.anchorHash
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        : "";
       swapBox(vDetail, function(){
         vDetail.innerHTML =
           '<div class="bo-vdetail-hd">' +
-            '<span><span class="bo-vdetail-en">' + it.en + '</span>' + (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') + '</span>' +
+            '<span class="bo-vdetail-title">' +
+              '<span class="bo-vdetail-en">' + it.en + '</span>' +
+              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+              speakHtml +
+              jumpHtml +
+            '</span>' +
             '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
           '</div>' +
-          (it.def
-            ? '<p class="bo-vdetail-def">' + it.def + '</p>'
-            : '<p class="bo-vdetail-empty">本词为本节扩展高频词，结合正文语境与词块例句记忆拼写和中文释义即可。</p>') +
+          akaHtml +
+          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
           (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
       }, true);
     }
@@ -11552,9 +11819,16 @@ window.__learnIcon=window.__labIcon=(function(){
           vfRow.querySelectorAll("[data-vfilter]").forEach(function(x){ x.classList.toggle("is-on", x === fb); });
           if(window.__labSyncSlider) window.__labSyncSlider(fb);
           vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
-            var hide = mode === "core" && card.getAttribute("data-bo-core") !== "1";
+            var tier = card.getAttribute("data-bo-tier") || (card.getAttribute("data-bo-core") === "1" ? "core" : "bridge");
+            var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
+          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
+          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
+            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+            firstVis.classList.add("is-sel");
+            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
+          }
           replaySwap(vGrid);
         });
       });

@@ -112,6 +112,7 @@ def check(p, need_probe=True, light=False):
 def main():
     pages = sorted(glob.glob(os.path.join(ROOT, 'courses/*/*/*/index.html')))
     pages.extend(sorted(glob.glob(os.path.join(ROOT, 'courses/*/index.html'))))
+    pages.extend(sorted(glob.glob(os.path.join(ROOT, 'courses/*/glossary.html'))))
     pages.extend(sorted(glob.glob(os.path.join(ROOT, 'courses/*/exam-*.html'))))
     pages.extend(sorted(glob.glob(os.path.join(ROOT, 'courses/*/*/*/ask/*.html'))))
     pages.append(os.path.join(ROOT, 'index.html'))
