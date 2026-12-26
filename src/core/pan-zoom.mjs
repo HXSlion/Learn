@@ -194,6 +194,38 @@ export const PAN_ZOOM_JS = `
       zoomAt(scale*factor, null, null, animate!==false);
     }
 
+    /* 相机状态始终使用逻辑坐标，恢复捏合后的精度不经过 zoomAt 的取整。 */
+    function boundedScale(s){
+      return Math.max(effectiveMinScale(), Math.min(maxScale, s));
+    }
+
+    function setState(state, animate){
+      if(!state || ![state.scale, state.tx, state.ty].every(Number.isFinite)) return;
+      scale=boundedScale(state.scale);
+      var c=clampPos(state.tx, state.ty, scale);
+      tx=c.x;
+      ty=c.y;
+      isAtFit=false;
+      apply(animate);
+    }
+
+    function focusPoint(worldX, worldY, targetScale, animate){
+      var vs=viewSize();
+      var s=boundedScale(Number.isFinite(targetScale) ? targetScale : scale);
+      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false);
+    }
+
+    function focusRect(rect, options){
+      if(!rect || !(rect.w>0 && rect.h>0)) return;
+      options=options||{};
+      var vs=viewSize();
+      var p=options.padding!=null ? options.padding : options.pad;
+      p=Number.isFinite(p) ? Math.max(0,p) : pad;
+      var cap=Number.isFinite(options.maxScale) ? options.maxScale : maxScale;
+      var s=Math.min((vs.w-2*p)/rect.w, (vs.h-2*p)/rect.h, cap);
+      focusPoint(rect.x+rect.w/2, rect.y+rect.h/2, s, options.animate);
+    }
+
     function setNaturalSize(w, h, refit){
       if(w>40 && h>40){
         natW=w; natH=h;
@@ -363,6 +395,9 @@ export const PAN_ZOOM_JS = `
       fit: function(anim){ fit(anim!==false); },
       zoomBy: zoomBy,
       zoomAt: zoomAt,
+      setState: setState,
+      focusPoint: focusPoint,
+      focusRect: focusRect,
       setNaturalSize: setNaturalSize,
       getState: function(){ return { scale: scale, tx: tx, ty: ty }; },
       destroy: function(){
