@@ -395,7 +395,12 @@ export const READING_FLOW_JS = `
   document.addEventListener("learn:view",refreshStages);
   if(scrollPane && scrollPane.hasAttribute("data-read-mode")) scrollPane.addEventListener("learn:read-mode",refreshStages);
   if(window.ResizeObserver){
-    var stageObserver=new ResizeObserver(onScroll);
+    // 阶段刷新会改变导航项显隐和布局，避开当前 ResizeObserver 的尺寸派发周期。
+    var stageFrame=0;
+    var stageObserver=new ResizeObserver(function(){
+      if(stageFrame) return;
+      stageFrame=requestAnimationFrame(function(){stageFrame=0;onScroll();});
+    });
     anchors.forEach(function(anchor){stageObserver.observe(anchor);});
   }
   window.addEventListener("scroll",onScroll,{passive:true});

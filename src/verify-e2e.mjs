@@ -88,6 +88,245 @@ function check(engine, cond, msg) {
   }
 }
 
+// 独立上下文，确保插件、课程进度与主题不受旧用例的本地存储影响。
+async function verifyIntegration(browser, engine) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push(page.url() + " " + e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  page.setDefaultTimeout(6000);
+  const go = path => page.goto(baseUrl + path);
+  const test = (ok, msg) => check(engine, ok, msg);
+  const visible = selector => page.locator(selector).first().isVisible();
+  const count = selector => page.locator(selector).count();
+  const click = selector => page.locator(selector).first().click();
+  const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  try {
+    // 记录解析正文时的第一组主题属性，避免最后的运行时补色掩盖早水合回归。
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        if (!document.querySelector(".site-bar")) return;
+        window.earlyTheme = [document.body.dataset.palette, document.body.classList.contains("xa-night"),
+          document.documentElement.dataset.style, !!window.LearnStore];
+        observer.disconnect();
+      });
+      observer.observe(document, { childList: true, subtree: true });
+    });
+    await go("/settings.html");
+    await click('[data-sm="night"]');
+    await click('[data-bind-night="astrolabe"]');
+    for (const style of ["editorial", "brutalist"]) {
+      await click('[data-set-style="' + style + '"]');
+      await page.reload();
+      const appearance = await page.evaluate(style => {
+        const root = document.documentElement;
+        const [palette, night, earlyStyle, late] = window.earlyTheme || [];
+        const border = parseFloat(getComputedStyle(document.querySelector(".set-card")).borderTopWidth);
+        return !late && palette === "astrolabe" && night && earlyStyle === style && root.dataset.style === style &&
+          document.body.matches('body.xa.xa-night[data-palette="astrolabe"]') &&
+          getComputedStyle(document.body).getPropertyValue("--bg").trim().toUpperCase() === "#0C1024" &&
+          (style === "brutalist" ? border >= 1.9 : border <= 1.6) &&
+          root.dataset.motion === "off" && !root.matches(".is-theme-snap,[data-vt-radial],[data-vt-fade]");
+      }, style);
+      test(appearance, "天文星盘切换、早水合、减动或风格异常 " + style);
+    }
+    await click('[data-set-style="editorial"]');
+    await click('[data-tab="plugins"]');
+    await click('[data-pp="full"]');
+    await page.evaluate(() => localStorage.setItem("learn.exam.ck.final", JSON.stringify({ ck1: true })));
+    await go("/courses/cs201/exam-final.html");
+    await click('[data-pane="p-check"]');
+    const ck = page.locator('[data-ck="ck1"] input');
+    test(!await ck.isChecked(), "旧期末 ck1 归属不明却计入 CS 201");
+    await ck.check();
+    await click('[data-pane="p-sprint"]');
+    await click("#sp-start");
+    test(await visible("#sp-choices button"), "全开模式未启用限时判型");
+    await page.evaluate(() => window.LearnStore.setPlugins({ triage: false }));
+    test(!await visible("#sp-panel") && !await count("#sp-choices button") && await visible("#sp-hint"),
+      "关闭判型后计时题未清除或诊断树提示消失");
+    await go("/courses/math206/exam-final.html");
+    await click('[data-pane="p-check"]');
+    test(!await ck.isChecked(), "CS 201 期末安检污染 MATH 206");
+    await click('[data-ck="ck2"] input');
+    await go("/courses/cs201/exam-final.html");
+    test(await ck.isChecked() && !await page.isChecked('[data-ck="ck2"] input') && await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("learn.exam.ck.cs201.final")).ck1 &&
+      JSON.parse(localStorage.getItem("learn.exam.ck.math206.final")).ck2), "跨课期末隔离或存储键错误");
+
+    const lesson = "/courses/math105/ch7/7.1/index.html";
+    await go(lesson);
+    await click("[data-scratch-toggle]");
+    await click("button[data-open-ask]");
+    test(await visible(".scratch-fold.is-open") && await visible("#ask-drawer.is-open"), "草稿纸或追问未开启");
+    await page.evaluate(() => window.LearnStore.setPlugins({ ask: false, scratch: false }));
+    test(!await count("#ask-drawer.is-open,.scratch-fold.is-open"), "关闭插件后追问或草稿纸仍展开");
+
+    await go("/courses/math105/ch2/2.2/index.html");
+    await click("#btn-cloze");
+    const formula = page.locator(".xa-theorem > .fx[data-cloze]").first();
+    test(await formula.isVisible() && await formula.evaluate(el => {
+      const mask = getComputedStyle(el, "::before");
+      return mask.opacity === "1" && mask.backgroundImage.includes("gradient") && el.tabIndex === 0;
+    }), "红板未覆盖定理公式");
+    await formula.click();
+    test(await formula.evaluate(el => el.classList.contains("is-peek")), "定理公式红膜不可揭开");
+    await go("/settings.html");
+    await click('[data-tab="plugins"]');
+    await click('[data-pp="full"]');
+    await click('[data-pp="baseline"]');
+    test(await page.evaluate(() => Object.values(window.LearnStore.getPlugins()).every(v => !v)), "纯净模式未关闭所有可选插件");
+    await go(lesson);
+    test(await page.evaluate(() => ["button[data-open-ask]", "[data-scratch-toggle]"].every(selector => {
+      const buttons = [...document.querySelectorAll(selector)];
+      return buttons.length && buttons.every(b => b.disabled && !b.getClientRects().length);
+    })), "纯净模式仍可打开追问或草稿纸");
+    await go("/courses/biol110/exam-final.html");
+    await click('[data-pane="p-sprint"]');
+    test(!await visible("#sp-panel") && await page.isDisabled("#sp-start") && await visible("#sp-hint"), "纯净模式仍可判型");
+    await go("/settings.html");
+    await click('[data-tab="plugins"]');
+    await click('[data-pp="study"]');
+    console.log("  已检验天文星盘双风格 / 早水合 / 减动 / 期末隔离 / 插件开关 / 红板");
+
+    const course = "/courses/biol110/index.html";
+    const first = '.sm-node[data-node-id="biol110/w1/1.1"]';
+    await go(course);
+    test(await visible("#pane-atlas.is-on .sm-map") && await count(".sm-node") === 29 && await noOverflow(),
+      "桌面默认画布、节点数或宽度错误");
+    await click('[data-am="compact"]');
+    test(await visible("#pane-ledger.is-on") && !await count(".sm-map"), "章节目录未卸载画布");
+    await click('[data-am="atlas"]');
+    await click(".sm-fog");
+    test(await count(".sm-veil") > 0 && await count(".sm-fog[aria-checked=true]"), "闯关迷雾未标注前置");
+    await click(".sm-fog");
+    await click('[data-scope="midterm"]');
+    test(!await count(".sm-veil") && await count(".sm-node:not(.sm-muted)") === 17, "关闭迷雾或期中范围错误");
+    await click('[data-scope="final"]');
+    test(!await count(".sm-node.sm-muted") && await count('.sm-filter[data-scope="final"][aria-pressed="true"]'), "期末考纲未恢复全图");
+
+    // 真实按下节点拖动，检查相机跟手且没有误开浮卡。
+    const box = await page.locator(first).boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 32, y, { steps: 5 });
+    await page.mouse.up();
+    const moved = await page.locator(first).boundingBox();
+    test(Math.abs(moved.x - box.x - 32) < 2 && !await count(".sm-preview.sm-visible"), "画布拖拽位移或防误触异常");
+    await click('.sm-zoom[aria-label="放大"]');
+    const zoomed = await page.locator(first).boundingBox();
+    test(Math.abs(zoomed.width / box.width - 1.3) < .02, "相机缩放比例错误");
+    for (let i = 0; i < 2; i++) await click('.sm-zoom[aria-label="放大"]');
+    test(await count('.sm-map[data-lod="2"]') && await visible(first + " .sm-meta"), "语义缩放缺少概念块进度");
+    for (let i = 0; i < 3; i++) await click('.sm-zoom[aria-label="缩小"]');
+    await page.waitForTimeout(250); // 越过相机抬手后的 240ms 防误触窗口
+    await click(first);
+    test(await visible(".sm-preview.sm-visible .sm-open") && await count(".sm-preview .sm-link") === 4, "§1.1 预览概念块错误");
+    await click(".sm-preview .sm-link");
+    await page.waitForURL("**/biol110/w1/1.1/index.html?node=themes");
+    const current = () => page.getAttribute(".read-chip[aria-current]", "data-read-block");
+    const units = "#lesson-blocks > .edge-unit";
+    test(await current() === "themes" && await count(units + ":visible") === 2, "深链没有聚焦 §1.1 首块");
+    const original = await page.locator(units).first().elementHandle();
+    await click('[data-read-to="scroll"]');
+    test(await count(units + ":visible") === 9 && !await visible(".read-step") && await visible(".read-exits"),
+      "顺读未恢复全部正文和出口");
+    await click('[data-read-to="focus"]');
+    test(await original.evaluate(el => el === document.querySelector("#lesson-blocks > .edge-unit")) &&
+      !await visible(".read-exits"), "聚焦切换重建了正文或过早显示出口");
+    test(await page.evaluate(() => {
+      const write = Storage.prototype.setItem;
+      try {
+        Storage.prototype.setItem = function(key, value) {
+          if (key === "learn.nodes.v1") throw new Error("模拟进度存储失败");
+          return write.call(this, key, value);
+        };
+        document.querySelector("[data-read-next]").click();
+        return !document.querySelector(".read-chip.is-lit") && !!document.querySelector('[data-read-block="themes"][aria-current]');
+      } finally {
+        Storage.prototype.setItem = write;
+      }
+    }), "写入失败却点亮或跳过概念块");
+    for (const [i, id] of ["themes", "organization", "reasoning", "inquiry-review"].entries()) {
+      test(await current() === id, "聚焦步进位置错误 " + id);
+      await click("[data-read-next]");
+      test(await count(".read-chip.is-lit") === i + 1, "点亮数量异常 " + id);
+    }
+    test(await visible('.read-hop[href="../../w1/1.2/index.html"]') &&
+      await visible('.read-hop[href="../../w2/2.4/index.html"]') && await page.evaluate(() =>
+        window.LearnStore.getNode("biol110::node-themes-inquiry")?.status === "mastered" &&
+        sessionStorage.getItem("learn.skillmap.justLit.biol110") === "biol110/w1/1.1"), "完成进度、下一跳或 justLit 写入失败");
+    await click(".read-exit-head a");
+    await page.waitForURL(baseUrl + course);
+    test(await visible(first + '.sm-pulse[data-state="mastered"]') && await page.evaluate(() =>
+      !sessionStorage.getItem("learn.skillmap.justLit.biol110") &&
+      getComputedStyle(document.querySelector(".sm-pulse"), "::after").animationName === "none"),
+      "返回未消费 justLit、点亮持久化或减动失败");
+    await page.evaluate(() => {
+      localStorage.setItem("learn.notes.v1", JSON.stringify({ "biol110/w1/1.1": { 0: { starred: true } } }));
+      window.dispatchEvent(new CustomEvent("learn:notes", { detail: { lessonId: "biol110/w1/1.1" } }));
+    });
+    test(await visible(first + '[data-state="review"]'), "纸耳疑难没有刷新节点复盘状态");
+    await go("/courses/biol110/w1/1.1/index.html?node=themes#card-4");
+    test(await current() === "reasoning" && await visible('.edge-unit[data-idx="4"]'), "#card-4 未优先于 ?node=themes");
+    await page.evaluate(() => window.__learnJumpToAnchor("#card-2", true));
+    test(await current() === "organization" && await visible('.edge-unit[data-idx="2"]'), "同页搜索未显露隐藏块");
+    await click('[data-read-to="scroll"]');
+    await click(".read-hop");
+    await page.waitForURL("**/biol110/w1/1.2/index.html");
+    test(await page.evaluate(() => {
+      const key = "biol110::node-carbs-lipids";
+      const block = document.querySelector(".read-chip").dataset.readBlock;
+      window.LearnStore.upsertNode(key, { completedBlocks: [block] });
+      return document.querySelector(".read-chip").classList.contains("is-lit");
+    }), "同页 learn:nodes 事件未刷新概念块");
+
+    await go("/courses/biol110/w2/2.1/index.html?node=fluidity");
+    const figure = '[data-host-idx="2"][data-fig-preset="bio-membrane"]';
+    const host = '.edge-unit[data-idx="2"]';
+    test(await count(figure) === 1 && !await visible(figure) && !await visible(host), "非宿主块泄漏活模型");
+    await click('[data-read-block="tonicity"]');
+    test(await visible(figure + " canvas") && await visible(host), "宿主块未携带活模型");
+    await click('[data-read-block="pumps"]');
+    test(!await visible(figure) && !await visible(host), "离开宿主块后模型仍可见");
+    const sheet = "#mv-print .a4-sheet";
+    const printText = await page.locator(sheet).textContent();
+    await page.emulateMedia({ media: "print" });
+    test(!await visible("#mv-scroll") && await visible(sheet) && await count(sheet + " .a4-block:visible") === 6,
+      "聚焦态 A4 打印缺块或混入正文");
+    await page.emulateMedia({ media: "screen" });
+    await click('[data-read-to="scroll"]');
+    await click('[data-mv-view="print"]');
+    test(await visible(sheet) && await page.locator(sheet).textContent() === printText, "聚焦与顺读 A4 内容不一致");
+    console.log("  已检验桌面画布 / 迷雾与考纲 / 拖放缩放 / 预览 / 点亮往返 / 双模式 / 搜索 / 活模型 / A4");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await go(course);
+    test(await visible("#pane-ledger.is-on #skill-map-launch") && !await count(".sm-map") && await noOverflow(),
+      "手机未默认目录或页面横溢");
+    await click("#skill-map-launch");
+    await click("#skill-map-mobile .sm-fit");
+    test(await visible("#skill-map-dialog[open]") && await noOverflow() && await page.evaluate(() => {
+      const dlg = document.querySelector("#skill-map-dialog");
+      const stage = dlg.querySelector(".sm-stage").getBoundingClientRect();
+      const world = dlg.querySelector(".sm-world").getBoundingClientRect();
+      return dlg.scrollWidth <= dlg.clientWidth && dlg.offsetWidth >= innerWidth - 2 &&
+        world.width > 0 && world.height > 0 && world.left >= stage.left - 1 && world.top >= stage.top - 1 &&
+        world.right <= stage.right + 1 && world.bottom <= stage.bottom + 1;
+    }), "手机全屏弹窗或全图居中越界");
+    await click("#skill-map-close");
+    await page.waitForSelector("#skill-map-mobile .sm-map", { state: "detached" });
+    test(!await visible("#skill-map-dialog") && await noOverflow() &&
+      await page.evaluate(() => document.activeElement.id === "skill-map-launch"), "关闭画布未回焦或横溢");
+    console.log("  已检验手机目录 / 全屏画布 / 全图含容 / 关闭回焦");
+  } finally {
+    test(!errors.length, "整合用例页面或控制台报错 " + errors.join(" | "));
+    await ctx.close();
+  }
+}
+
 async function runEngineSuite(engineName) {
   const browserType = playwright[engineName];
   if (!browserType) {
@@ -104,7 +343,7 @@ async function runEngineSuite(engineName) {
     const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 } });
     const page = await ctx.newPage();
     const errs = [];
-    page.on("pageerror", (e) => errs.push("pageerror: " + e.message));
+    page.on("pageerror", (e) => errs.push("pageerror: " + page.url() + " " + e.message));
     page.on("console", (m) => {
       if (m.type() === "error") errs.push("console.error: " + m.text());
     });
@@ -765,7 +1004,7 @@ async function runEngineSuite(engineName) {
       const atlasExams = [].slice.call(document.querySelectorAll("#vmap-board .vm-exam-bar")).map((a) => a.getAttribute("href") || "");
       const ledgerExams = [].slice.call(document.querySelectorAll("#ledger-groups .l-exam-row")).map((a) => a.getAttribute("href") || "");
       const railExams = [].slice.call(document.querySelectorAll(".atlas-rail .rail-link")).map((a) => a.getAttribute("href") || "").filter((h) => h.includes("exam-"));
-      return heroExamCards === 0
+      return !document.querySelector("#skill-map-host,.sm-map") && !window.__labSkillMap && heroExamCards === 0
         && atlasExams.length === 2 && atlasExams[0].includes("exam-w1w2.html") && atlasExams[1].includes("exam-final.html")
         && ledgerExams.length === 2
         && railExams.length === 2;
@@ -820,7 +1059,7 @@ async function runEngineSuite(engineName) {
       const atlasExams = [].slice.call(document.querySelectorAll("#vmap-board .vm-exam-bar")).map((a) => a.getAttribute("href") || "");
       const ledgerExams = [].slice.call(document.querySelectorAll("#ledger-groups .l-exam-row")).map((a) => a.getAttribute("href") || "");
       const railExams = [].slice.call(document.querySelectorAll(".atlas-rail .rail-link")).map((a) => a.getAttribute("href") || "").filter((h) => h.includes("exam-"));
-      const examsEmbeddedOk = heroExamCards === 0
+      const examsEmbeddedOk = !document.querySelector("#skill-map-host,.sm-map") && !window.__labSkillMap && heroExamCards === 0
         && atlasExams.length === 2 && atlasExams[0].includes("exam-midterm1.html") && atlasExams[1].includes("exam-final.html")
         && ledgerExams.length === 2 && railExams.length === 2;
       const noFakeCh7 = !document.body.textContent.includes("第 7 章考前冲刺");
@@ -1121,7 +1360,7 @@ async function runEngineSuite(engineName) {
       check(engineName, ov.ok, `手机端 390px 横向溢出: ${p}${ov.info ? " (" + ov.info + ")" : ""}`);
     }
 
-    // 设置页 16 套主题（含 4 套编程代码主题 + OLED 曜石纯黑）切换校验
+    // 设置页 17 套主题（含天文星盘和 OLED 曜石纯黑）切换校验
     const themesRes = await page.evaluate(async () => {
       const waitUntil = async (fn, maxMs) => {
         const end = performance.now() + maxMs;
@@ -1132,7 +1371,7 @@ async function runEngineSuite(engineName) {
         return fn();
       };
       const cards = document.querySelectorAll(".pal-card");
-      if (cards.length !== 16) return { ok: false, cards: cards.length };
+      if (cards.length !== 17) return { ok: false, cards: cards.length };
       const mist = document.querySelector('[data-bind-day="mist"]');
       const oled = document.querySelector('[data-bind-night="oled-obsidian"]');
       const nightBtn = document.querySelector('[data-sm="night"]');
@@ -1146,7 +1385,7 @@ async function runEngineSuite(engineName) {
       const ok2 = await waitUntil(() => document.body.getAttribute("data-palette") === "oled-obsidian" && document.body.classList.contains("xa-night"), 2500);
       return { ok: ok1 && okNight && ok2, ok1, okNight, ok2, pal: document.body.getAttribute("data-palette"), night: document.body.classList.contains("xa-night") };
     });
-    check(engineName, themesRes.ok, `设置页 16 套主题渲染或 OLED 编程主题切换异常 (${JSON.stringify(themesRes)})`);
+    check(engineName, themesRes.ok, `设置页 17 套主题渲染或 OLED 编程主题切换异常 (${JSON.stringify(themesRes)})`);
 
     // 设置页双界面风格（柔和出版 ↔ 新粗野纸感）切换与跨页持久化校验 + 顶栏按钮边框一致性
     const styleSwitchOk = await page.evaluate(() => {
@@ -1365,6 +1604,7 @@ async function runEngineSuite(engineName) {
     check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);
     await ctx.close();
+    await verifyIntegration(browser, engineName);
   } finally {
     await browser.close();
   }

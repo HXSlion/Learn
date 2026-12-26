@@ -244,7 +244,7 @@ html[data-style="brutalist"] :is(.read-guide,.read-exits,.read-hop,.read-chip){
   display:grid;place-items:center;width:22px;height:22px;border-radius:50%;
   font:800 12px/1 var(--round);background:var(--lab-surface);color:var(--ink2);
 }
-.read-chip.is-lit b{background:var(--accent);color:var(--on-accent)}
+.read-chip.is-lit b{background:var(--night-pill-bg,var(--accent));color:var(--on-accent)}
 .read-chip:hover,.read-chip[aria-current="step"],.read-hop:hover{
   border-color:var(--accent);color:var(--accent);background:var(--accent-soft);
 }
@@ -305,10 +305,13 @@ function renderReadGuide({ blocks, courseMapHref }) {
 
 function renderReadFooter({ nextHops = [], courseMapHref }) {
   const sameWeek = (hop) => hop.sameChapter && hop.edgeType !== "lab";
-  const group = (title, hops) => hops.length ? `<small>${title}</small>
+  const group = (title, hops) => hops.length ? `
+        <small>${title}</small>
         <div class="read-links">${hops.map((hop) =>
           `<a class="read-hop" href="${esc(hop.href)}" data-press><span>§${esc(hop.secId)} · ${esc(hop.edgeLabel || (hop.edgeType === "lab" ? "Lab 支线" : "延伸学习"))}</span><b>${esc(hop.shortTitle)}</b></a>`
         ).join("")}</div>` : "";
+  const links = group("同周下一节", nextHops.filter(sameWeek)) +
+    group("跨周因果延伸 / Lab 支线", nextHops.filter(hop => !sameWeek(hop)));
   return `<div class="read-step" hidden>
         <button type="button" class="lab-btn is-ghost" data-read-prev data-press>← 上一块</button>
         <button type="button" class="lab-btn is-accent" data-read-next data-press>点亮本块并进入下一块 →</button>
@@ -316,9 +319,7 @@ function renderReadFooter({ nextHops = [], courseMapHref }) {
       </div>
       <nav class="read-exits" aria-label="知识出口">
         <div class="read-exit-head"><strong>${nextHops.length ? "后续解锁节点" : "本节学习结束"}</strong>
-          <a class="lab-btn is-accent" href="${esc(courseMapHref)}" data-press>返回课程星图 →</a></div>
-        ${group("同周下一节", nextHops.filter(sameWeek))}
-        ${group("跨周因果延伸 / Lab 支线", nextHops.filter((hop) => !sameWeek(hop)))}
+          <a class="lab-btn is-accent" href="${esc(courseMapHref)}" data-press>返回课程星图 →</a></div>${links}
       </nav>`;
 }
 
@@ -471,13 +472,19 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
     });
     if (!saved || saved.ok === false) {
       window.__learnToast?.("进度暂时无法保存，请检查浏览器存储");
-    } else if (missing < 0) {
+      refreshProgress();
+      return;
+    }
+    if (missing < 0) {
       try { sessionStorage.setItem("learn.skillmap.justLit." + courseId, id); } catch {}
       window.__learnToast?.("本节已点亮");
     }
     paintProgress();
     if (current + 1 < blocks.length) goTo(current + 1);
     else if (missing >= 0) goTo(missing);
+  });
+  window.addEventListener("learn:nodes", event => {
+    if (event.detail?.keys?.includes(storageKey)) refreshProgress();
   });
   window.addEventListener("storage", event => {
     if (event.key === "learn.nodes.v1" || event.key === null) refreshProgress();

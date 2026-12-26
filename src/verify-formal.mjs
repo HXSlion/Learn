@@ -488,7 +488,7 @@ runModelCheck({
   },
 });
 
-// 实检真实 store.mjs 插件元数据与 12 套主题 WCAG 对比度数学校验
+// 实检真实 store.mjs 插件元数据与 17 套主题 WCAG 对比度数学校验
 function hexLum(hex) {
   const h = hex.replace("#", "");
   const rgb = [0, 2, 4].map((i) => {
@@ -503,8 +503,18 @@ function contrastRatio(c1, c2) {
 }
 const dayPals = EYE_PALETTES.filter((p) => p.mode === "day");
 const nightPals = EYE_PALETTES.filter((p) => p.mode === "night");
-assert(dayPals.length === 8 && nightPals.length === 8, `store.mjs EYE_PALETTES 应保持 8 白昼 + 8 夜读（6 护眼 + 2 编程），当前 ${dayPals.length}+${nightPals.length}`);
+assert(dayPals.length === 8 && nightPals.length === 9, `应保持 8 白昼 + 9 夜读，当前 ${dayPals.length}+${nightPals.length}`);
+assert(EYE_PALETTES.length === 17 && new Set(EYE_PALETTES.map(p => p.id)).size === 17 &&
+  EYE_PALETTES.every(p => typeof p.id === "string" && p.id.trim()), "主题须有 17 个唯一且非空的 ID");
+const astro = nightPals.find(p => p.id === "astrolabe");
+assert(astro?.cat === "special", "astrolabe 必须是夜读限定主题");
 const tokensCss = fs.readFileSync(path.join(ROOT, "styleguide/tokens.css"), "utf8");
+const astroRule = tokensCss.replace(/\/\*[\s\S]*?\*\//g, "").match(/(?:^|})\s*body\.xa\.xa-night\[data-palette="astrolabe"\]\s*\{([^{}]+)\}/);
+assert(astroRule, 'tokens.css 缺少精确选择器 body.xa.xa-night[data-palette="astrolabe"]');
+const astroTokens = Object.fromEntries([...astroRule[1].matchAll(/--([\w-]+)\s*:\s*(#[\da-f]+)\s*;/gi)].map(([, k, v]) => [k, v]));
+for (const [name, field] of Object.entries({ bg: "bg", card: "card", ink: "ink", primary: "primary", "on-primary": "onPrimary", "night-pill-bg": "pillBg" })) {
+  assert(astroTokens[name]?.toUpperCase() === astro[field].toUpperCase(), `astrolabe --${name} 与对比度样本不一致`);
+}
 for (const p of EYE_PALETTES) {
   const crBg = contrastRatio(p.ink, p.bg);
   const crCard = contrastRatio(p.ink, p.card);
@@ -518,6 +528,7 @@ for (const p of EYE_PALETTES) {
     assert(tokensCss.includes(`data-palette="${p.id}"`), `tokens.css 缺少主题样式块: ${p.id}`);
   }
 }
+console.log("✔ 17 个唯一主题（8 昼 + 9 夜，含 astrolabe）· 正文 AAA / 胶囊与徽章 AA");
 assert(Array.isArray(PLUGINS_REGISTRY) && PLUGINS_REGISTRY.length >= 6, "store.mjs PLUGINS_REGISTRY 缺失或条目不足");
 assert(!PLUGINS_REGISTRY.some((p) => p.layer === "L1"), "INV-1: L1 基础阅读不得放入可关闭的 PLUGINS_REGISTRY");
 for (const p of PLUGINS_REGISTRY) {

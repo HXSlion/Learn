@@ -5,6 +5,50 @@ import fs from "node:fs";
 import path from "node:path";
 import { BIOL110_LEGACY_MEMORY } from "./core/biol110-legacy-memory.mjs";
 import { STORE_RUNTIME_JS } from "./core/store.mjs";
+import { compute } from "./core/node-mastery.mjs";
+
+function verifyNodeProgress(settings) {
+  assert.ok(settings.includes("store.importNodes(o.nodes)") && settings.includes("store.getNodeMap()"));
+  const saved = new Map(), events = [];
+  const win = { dispatchEvent: ({ type, detail }) => events.push({ type, detail }) };
+  const storage = {
+    getItem: k => saved.get(k) ?? null,
+    setItem(k, v) { saved.set(k, v); writes++; },
+  };
+  let writes = 0;
+  new Function("window", "localStorage", "CustomEvent", STORE_RUNTIME_JS)(win, storage,
+    class { constructor(type, { detail }) { Object.assign(this, { type, detail }); } });
+  const store = win.LearnStore;
+  const key = "biol110::node-themes-inquiry";
+  assert.equal(store.upsertNode("biol110/w1/1.1", { status: "mastered" }), null);
+  assert.equal(store.upsertNode(key, { completedBlocks: [0] }), null);
+  const rec = store.upsertNode(key, { status: "learning", completedBlocks: ["themes", "themes"] });
+  assert.deepEqual(rec.completedBlocks, ["themes"]);
+  assert.equal(rec.nodeId, "themes-inquiry");
+  assert.deepEqual(JSON.parse(saved.get("learn.nodes.v1")), { [key]: rec });
+  const backup = { [key]: { ...rec, status: "mastered", updatedAt: rec.updatedAt + 1 } };
+  assert.equal(store.importNodes(backup).changed, 1);
+  assert.equal(store.importNodes(backup).changed, 0);
+  assert.equal(store.importNodes({ [key]: rec }).changed, 0);
+  assert.equal(store.importNodes({ [key]: { ...rec, courseId: "cs201" } }).skipped, 1);
+  assert.equal(writes, 2);
+  assert.deepEqual(store.getNode(key), backup[key]);
+  assert.deepEqual(events, Array(2).fill({ type: "learn:nodes", detail: { keys: [key] } }));
+  const id = "biol110/w9/9.9"; // 调整章序不影响稳定键，星标疑难仍按当前学案地址定位。
+  const graph = { nodes: [{ id, storageKey: key, blocks: [{ id: "themes", blockIndices: [0] }] }] };
+  const nodesMap = store.getNodeMap();
+  assert.equal(compute(graph, { nodesMap }).byId[id].state, "mastered");
+  assert.equal(compute(graph, { nodesMap, notesMap: { [id]: { 0: { starred: true } } } }).byId[id].state, "review");
+
+  const defaults = store.getPlugins();
+  store.setPlugins({ ask: false, triage: true });
+  const expected = { ...defaults, ask: false, triage: true, scratch: false };
+  assert.deepEqual(store.setPlugins({ scratch: false, ask: "true", unknown: true }), expected);
+  assert.deepEqual(store.getPlugins(), expected);
+  assert.deepEqual(JSON.parse(saved.get("learn-plugins-v1")), expected);
+  assert.deepEqual(events.at(-1), { type: "learn:plugins", detail: expected });
+  console.log("✔ learn.nodes.v1 稳定键 / 导入幂等 / 进度与疑难 · 插件局部合并与事件通过");
+}
 
 const storageKey = "learn.memory.v1";
 function boot(initial = {}) {
@@ -87,5 +131,6 @@ export function verifyMemory(root) {
   assert.equal(graded.key, key);
   assert.equal(graded.reps, 74);
   assert.deepEqual(Object.keys(mixed.saved()), [key]);
-  console.log(`✔ BIOL 110 复盘迁移 ${n} 个旧键 · 加载 / 旧备份 / 幂等 / 冲突 / 评分通过`);
+  console.log(`✔ BIOL 110 复盘迁移 ${n}/449 个旧键 · 加载 / 旧备份 / 幂等 / 冲突 / 评分通过`);
+  verifyNodeProgress(settings);
 }

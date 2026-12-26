@@ -6,7 +6,7 @@
 </style>
 <style>/* ============================================
    Learn · 设计令牌（Design Tokens）
-   唯一真源：6 套 WCAG AA 护眼主题（3 白昼 + 3 夜读）、语义纸层与阅读排版令牌。
+   唯一真源：WCAG AA 护眼主题、语义纸层与阅读排版令牌。
    ============================================ */
 :root{
   /* ── 底色与文字（默认白昼：暖米宣纸 paper） ── */
@@ -537,6 +537,47 @@ body.xa.xa-night[data-palette="github-dark"]{
   --syn-cm:#8B949E;
 }
 
+/* ── 夜读限定：天文星盘 · 暗夜微光 ── */
+body.xa.xa-night[data-palette="astrolabe"]{
+  --bg:#0C1024;
+  --card:#171E38;
+  --ink:#E9EDFC;
+  --ink2:#AFBADA;
+  --line:#050715;
+  --line-soft:#2D3858;
+  --line-hair:#435275;
+  --accent:#81E2E3;
+  --accent-deep:#205866;
+  --accent-soft:#173347;
+  --on-accent:#F2FCFF;
+  --primary:#EDC47C;
+  --on-primary:#19162A;
+  --primary-bg:#30283A;
+  --primary-ink:#F5D59E;
+  --primary-ink-2:#F4EBDE;
+  --shadow:4px 4px 0 #030514;
+  --xa-mark:#FF9D91;
+  --xa-paper-2:#1E2845;
+  --xa-paper-3:#263252;
+  --xa-grid:#253450;
+  --xa-grid-major:#324967;
+  --lab-surface:#171E38;
+  --lab-surface-2:#1E2845;
+  --lab-surface-3:#263252;
+  --lab-border-soft:#38486C;
+  --night-pill-bg:#205866;
+  --syn-kw:#D5ABFF;
+  --syn-ty:#81E2E3;
+  --syn-fn:#EDC47C;
+  --syn-str:#A6E3BA;
+  --syn-num:#FFAF99;
+  --syn-ann:#F6AFD7;
+  --syn-cm:#A6B2D2;
+  --astro-ring:#EDC47C;
+  --astro-glow:#336D94;
+  --astro-star:#81E2E3;
+}
+
 /* ============================================
    Learn · 基础层（Base）
    重置 + 版式 + 三栏布局 + 响应式断点
@@ -551,6 +592,30 @@ body{margin:0;background:var(--bg);color:var(--ink);
   text-wrap:pretty;
   hanging-punctuation:allow-end;
   overflow-wrap:break-word}
+
+/* 星纹只铺在屏幕的页面底层，A4 及单独克隆的导出画布不带装饰。 */
+@media screen {
+  body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
+  body.xa.xa-night[data-palette="astrolabe"]::before,
+  body.xa.xa-night[data-palette="astrolabe"]::after{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  }
+  body.xa.xa-night[data-palette="astrolabe"]::before{
+    opacity:.25;
+    background:
+      radial-gradient(circle at 87% 22%,transparent 171px,var(--astro-ring) 171.5px,transparent 172px 185px,var(--astro-ring) 185.5px,transparent 186px 263px,var(--astro-star) 263.5px,transparent 264px),
+      radial-gradient(circle at 23% 61%,var(--astro-star) .65px,transparent 1.2px) 0 0/137px 157px,
+      radial-gradient(circle at 71% 32%,var(--astro-ring) .8px,transparent 1.4px) 0 0/229px 197px,
+      radial-gradient(ellipse at 87% 22%,var(--astro-glow),transparent 44%);
+  }
+  @supports (mask-image:radial-gradient(black,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]::after{
+      opacity:.16;
+      background:repeating-conic-gradient(at 87% 22%,var(--astro-ring) 0 .24deg,transparent .24deg 3deg);
+      mask-image:radial-gradient(circle at 87% 22%,transparent 173px,#000000 173px 181px,transparent 181px);
+    }
+  }
+}
 .katex{font-size:1.06em;line-height:1.35}
 /* 行内公式：含公式的段落多留一点行高，避免上下行贴太近 */
 p:has(.katex),li:has(.katex){line-height:2.05}
@@ -1775,7 +1840,7 @@ body.has-topbar{
 
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
-   - 两套与 16 套护眼/编程配色完全正交的界面皮肤：
+   - 两套与阅读、编程及限定配色完全正交的界面皮肤：
      1. 柔和出版（editorial，默认 · Stripe Docs × Craft 柔边轻影）
      2. 新粗野纸感（brutalist · 2px 实墨硬描边 + 实体硬投影印刷手账）
    - 由 EARLY_HYDRATE_SCRIPT 在首帧前向 <html> 注入 data-style="editorial|brutalist"
@@ -3254,6 +3319,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
 }
 </style>
 <style>
+body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-wmode="pad"],[data-rv-wmode="pad"]){display:none!important}
 .scratch-fold{margin-top:0}
 .scratch-fold.is-open{margin-top:14px}
 .scratch-wrap{
@@ -3343,6 +3409,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
 }
 </style>
 <style>
+.ea-wrap [hidden]{display:none!important}
 .ea-wrap{max-width:1100px;margin:0 auto;padding:24px 24px 88px}
 .ea-head{margin-bottom:20px}
 .ea-crumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font:800 12.5px var(--sans);color:var(--ink2)}
@@ -3649,7 +3716,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   .wall-fx .katex-display{font-size:.86em}
 }
 </style>
-</head><body class="xa has-topbar" data-rel="../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+</head><body class="xa has-topbar" data-rel="../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
 <header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
@@ -3677,7 +3744,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   <div class="arena-nav-bar">
     <div class="arena-tabs" id="arena-tabs" data-slide-group data-slide-clip role="tablist" aria-label="考前冲刺阶段">
       <button type="button" class="is-on" data-pane="p-wall" role="tab" aria-selected="true">1. 速览与易混拆雷</button>
-      <button type="button" data-pane="p-sprint" role="tab" aria-selected="false">2. 诊断树与 10 秒判型</button>
+      <button type="button" data-pane="p-sprint" role="tab" aria-selected="false">2. 诊断树</button>
       <button type="button" data-pane="p-coding" role="tab" aria-selected="false">3. 站内写码与批改 (8)</button>
       <button type="button" data-pane="p-graded" role="tab" aria-selected="false">4. L1–L3 分级盲测 (12)</button>
       <button type="button" data-pane="p-check" role="tab" aria-selected="false">5. 考前安检与薄弱闭环 <span class="arena-badge" id="weak-badge">0</span></button>
@@ -3801,7 +3868,8 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
       </div>
     </section>
 
-    <section class="ar-sec">
+    <p id="sp-hint" hidden>想练习每题 10 秒的限时判型？可前往<a href="../../settings.html#plugins">设置</a>开启「限时判型」。</p>
+    <section class="ar-sec" id="sp-panel" hidden>
       <div class="sprint-head">
         <div>
           <div class="lbl" style="margin-bottom:2px">10 秒闪电判型 · 错题自动加入薄弱清单</div>
@@ -4573,7 +4641,7 @@ public class CourseRoster {
           <h2>薄弱题型错题闭环清单</h2>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="lab-btn is-accent" id="go-redrill"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> 回到第 2 步继续冲刺</button>
+          <button type="button" class="lab-btn is-accent" id="go-redrill" hidden><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> 回到第 2 步继续冲刺</button>
           <button type="button" class="lab-btn is-ghost" id="clear-weak">清空已掌握项</button>
         </div>
       </div>
@@ -4842,6 +4910,7 @@ public class CourseRoster {
     if(!m) return false;
     var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
     if(!unit) return false;
+    if(typeof window.__labRevealBlock==="function") window.__labRevealBlock(Number(m[1]));
     var subType=m[2]||"";
     var subVal=m[3]?decodeURIComponent(m[3]):"";
     var scrollTarget=unit;
@@ -5747,6 +5816,7 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    nodes:"learn.nodes.v1",
     examDates:"learn.examDates.v1"
   };
   var DEFAULTS={
@@ -5774,6 +5844,65 @@ window.__learnIcon=window.__labIcon=(function(){
   }
   function writeJson(key,val){
     try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}
+  }
+  // 只在持久化成功后通知同页消费者。调用方可按 ok === false 显示保存失败。
+  function saveAndNotify(key,value,type,detail){
+    try{localStorage.setItem(key,JSON.stringify(value));}
+    catch(error){return {ok:false,error:error};}
+    if(window.dispatchEvent) window.dispatchEvent(new CustomEvent(type,{detail:detail}));
+    return {ok:true};
+  }
+  function plainObject(o){
+    return !!o && typeof o==="object" && (Object.getPrototypeOf(o)===null || Object.getPrototypeOf(o)===Object.prototype);
+  }
+  function safeId(id){
+    return typeof id==="string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(id) && id!=="constructor" && id!=="prototype";
+  }
+  function nodeIdentity(key){
+    if(typeof key!=="string") return null;
+    var parts=key.split("::node-");
+    if(parts.length!==2 || !safeId(parts[0]) || !safeId(parts[1]) || !/^[a-z0-9-]+$/.test(parts[1])) return null;
+    return {key:key,courseId:parts[0],nodeId:parts[1]};
+  }
+  function validTime(t){return Number.isSafeInteger(t) && t>=0;}
+  // 节点只存显式进度。块使用图谱中的稳定 block.id，不写入原学案下标。
+  function normalizeNode(key,rec){
+    var out=nodeIdentity(key);
+    if(!out || !plainObject(rec) || rec.key!==key || rec.courseId!==out.courseId || rec.nodeId!==out.nodeId) return null;
+    if(!["unvisited","learning","mastered"].includes(rec.status)) return null;
+    if(!validTime(rec.visitedAt) || !validTime(rec.updatedAt)) return null;
+    if(!Array.isArray(rec.completedBlocks)) return null;
+    var blocks=Array.from(new Set(rec.completedBlocks));
+    if(!blocks.every(safeId)) return null;
+    out.status=rec.status;
+    out.completedBlocks=blocks.sort();
+    out.visitedAt=rec.visitedAt;
+    out.updatedAt=rec.updatedAt;
+    if(rec.deletedAt!==undefined){
+      if(!validTime(rec.deletedAt)) return null;
+      out.deletedAt=rec.deletedAt;
+    }
+    return out;
+  }
+  function readNodeMap(forUpdate){
+    var map=Object.create(null);
+    try{
+      var raw=localStorage.getItem(KEYS.nodes);
+      if(raw==null) return map;
+      var data=JSON.parse(raw);
+      if(!plainObject(data)) throw new TypeError("Invalid node map");
+      Object.keys(data).forEach(function(key){
+        var rec=normalizeNode(key,data[key]);
+        if(rec) map[key]=rec;
+      });
+    }catch(error){
+      // 读取失败时允许空白展示，禁止把空快照写回覆盖原数据。
+      if(forUpdate) throw error;
+    }
+    return map;
+  }
+  function writeNodeMap(map,keys){
+    return saveAndNotify(KEYS.nodes,map,"learn:nodes",{keys:keys});
   }
   function readLedgerMap(){
     try{
@@ -5924,10 +6053,50 @@ window.__learnIcon=window.__labIcon=(function(){
       return next;
     },
     getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(st){
-      var next=Object.assign({},DEFAULTS.plugins,st||{});
-      writeJson(KEYS.plugins,next);
-      return next;
+    setPlugins:function(patch){
+      var next=this.getPlugins();
+      Object.keys(DEFAULTS.plugins).forEach(function(id){
+        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+      });
+      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
+      return result.ok?next:result;
+    },
+    getNodeMap:function(){return readNodeMap();},
+    getNode:function(key){return nodeIdentity(key)?readNodeMap()[key]||null:null;},
+    upsertNode:function(key,patch){
+      var id=nodeIdentity(key);
+      if(!id || !plainObject(patch)) return null;
+      var map;
+      try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
+      var prev=map[key]||Object.assign(id,{status:"unvisited",completedBlocks:[],visitedAt:0,updatedAt:0});
+      var next=Object.assign({},prev);
+      ["status","completedBlocks","visitedAt","deletedAt"].forEach(function(field){
+        if(Object.prototype.hasOwnProperty.call(patch,field)) next[field]=patch[field];
+      });
+      next=normalizeNode(key,next);
+      if(!next) return null;
+      if(JSON.stringify(prev)===JSON.stringify(next)) return map[key]||null;
+      next.updatedAt=Math.max(Date.now(),prev.updatedAt+1);
+      if(!validTime(next.updatedAt)) return {ok:false,error:new RangeError("Node timestamp overflow")};
+      map[key]=next;
+      var result=writeNodeMap(map,[key]);
+      return result.ok?next:result;
+    },
+    importNodes:function(incoming){
+      if(!plainObject(incoming)) return {ok:false,error:new TypeError("Invalid node map")};
+      var map;
+      try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
+      var changed=[], skipped=0;
+      Object.keys(incoming).forEach(function(key){
+        var rec=normalizeNode(key,incoming[key]);
+        if(!rec){skipped++;return;}
+        if(!map[key] || rec.updatedAt>map[key].updatedAt){
+          map[key]=rec;
+          changed.push(key);
+        }
+      });
+      var result=changed.length?writeNodeMap(map,changed):{ok:true};
+      return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped};
     },
     getCopyCfg:function(){return readJson(KEYS.copyCfg,DEFAULTS.copyCfg);},
     setCopyCfg:function(c){
@@ -6097,7 +6266,7 @@ window.__learnIcon=window.__labIcon=(function(){
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
   var STYLE_KEY="learn-style";
-  var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"}];
+  var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0C1024","card":"#171E38","accent":"#81E2E3","pillBg":"#205866","primary":"#EDC47C","onPrimary":"#19162A","ink":"#E9EDFC","desc":"限定深空靛蓝 + 暖黄铜金与星光青，画布自动点亮同心星盘刻度与暗夜星轨"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
 
   function getStyle(){
@@ -6458,6 +6627,29 @@ window.__learnIcon=window.__labIcon=(function(){
   var SKEY="learn.scratch.v1";
   var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
+  function scratchEnabled(){return window.LearnStore?.getPlugins?.()?.scratch!==false;}
+  window.__learnScratchEnabled=scratchEnabled;
+  window.__learnWatchScratch=function(apply){
+    function sync(){apply(scratchEnabled());}
+    window.addEventListener("learn:plugins",sync,true);
+    window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") sync();});
+    window.addEventListener("pageshow",sync);
+    sync();
+  };
+  window.__learnWatchScratch(function(enabled){
+    document.body.classList.toggle("pl-no-scratch",!enabled);
+    document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
+      btn.disabled=!enabled;
+      if(!enabled){
+        btn.classList.remove("is-accent");
+        btn.textContent="✎ 拉出草稿纸";
+        document.getElementById(btn.dataset.scratchToggle+"-fold")?.classList.remove("is-open");
+      }
+    });
+    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
+      if(wrap._stopScratch) wrap._stopScratch();
+    });
+  });
   function readPencilPref(){
     try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
   }
@@ -6494,7 +6686,7 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   function initScratch(wrap){
-    if(!wrap) return;
+    if(!wrap || !scratchEnabled()) return;
     if(wrap._inited){wrap._resize();return;}
     wrap._inited=true;
     var padId=wrap.id||"pad";
@@ -6620,6 +6812,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     canvas.addEventListener("pointerdown",function(e){
+      if(!scratchEnabled()) return;
       e.preventDefault();
       clearStraySelection();
       if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
@@ -6680,6 +6873,10 @@ window.__learnIcon=window.__labIcon=(function(){
       if(cur && !cur.erasing && cur.pts && cur.pts.length) savePadStrokes(padId,strokes);
       cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
+    wrap._stopScratch=function(){
+      penDown=spaceDown=overCanvas=false;
+      end(); // 收好正在书写的一笔，保留画布和本地记录
+    };
     canvas.addEventListener("pointerup",end);
     canvas.addEventListener("pointercancel",end);
 
@@ -6735,9 +6932,11 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     }
     wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
+      if(!scratchEnabled()) return;
       strokes.pop();redraw();savePadStrokes(padId,strokes);
     });
     wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
+      if(!scratchEnabled()) return;
       strokes=[];redraw();savePadStrokes(padId,strokes);
       wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
     });
@@ -6760,7 +6959,7 @@ window.__learnIcon=window.__labIcon=(function(){
   }
   window.__learnInitScratch=initScratch;
   window.__learnMountScratch=function(host, padId){
-    if(!host) return null;
+    if(!host || !scratchEnabled()) return null;
     var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
     var existing=host.querySelector(".scratch-wrap");
     if(existing && existing.id===safeId){
@@ -6775,6 +6974,7 @@ window.__learnIcon=window.__labIcon=(function(){
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){
+      if(!scratchEnabled()) return;
       var id=btn.getAttribute("data-scratch-toggle");
       var fold=document.getElementById(id+"-fold");
       var wrap=document.getElementById(id);
@@ -6791,6 +6991,7 @@ window.__learnIcon=window.__labIcon=(function(){
 (function(){
   var tabBar=document.getElementById("arena-tabs");
   function switchPane(paneId){
+    if(paneId!=="p-sprint") cancelSprint();
     tabBar.querySelectorAll("button").forEach(function(b){
       var on=b.getAttribute("data-pane")===paneId;
       b.classList.toggle("is-on",on);
@@ -6891,56 +7092,99 @@ window.__learnIcon=window.__labIcon=(function(){
   });
   showDt("root");
 
+  /* 旧键仅作只读备份。新键（包括空数组）优先，避免已移除的项目复活。 */
+  var examId="w1w2";
+  var courseId="cs201";
+  var ledgerPrefix=courseId+"/exam-"+examId+"::";
+  function examKey(kind){return "learn.exam."+kind+"."+courseId+"."+examId;}
+  function loadExam(kind,select,empty){
+    try{
+      var key=examKey(kind);
+      var raw=localStorage.getItem(key);
+      var legacy=raw===null;
+      if(legacy) raw=localStorage.getItem("learn.exam."+kind+"."+examId);
+      if(raw===null) return empty;
+      var data=select(JSON.parse(raw),legacy);
+      if(legacy){
+        try{localStorage.setItem(key,JSON.stringify(data));}catch(e){}
+      }
+      return data;
+    }catch(e){return empty;}
+  }
+  function loadAnswers(kind,items){
+    return loadExam(kind,function(saved,legacy){
+      var out={};
+      items.forEach(function(item){
+        var id=item.id;
+        /* CS 201 与 MATH 206 的期末均使用 ck1–ck8，旧布尔值无课程信息。 */
+        if(legacy && kind==="ck" && examId==="final" && /^ck[1-8]$/.test(id)) return;
+        if(typeof saved[id]===(kind==="ck"?"boolean":"string")) out[id]=saved[id];
+      });
+      return out;
+    },{});
+  }
+
   /* ── 薄弱清单 ── */
-  var WEAK_KEY="learn.exam.weak.w1w2";
+  var Q=[{"id":"cs-sp-1","sec":"§1.2","ansIdx":3,"promptHtml":"下面代码的最终输出是什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">double\u003c/span> x = \u003cspan class=\"tk-num\">5\u003c/span> / \u003cspan class=\"tk-num\">2\u003c/span>;\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(x + \u003cspan class=\"tk-str\">&quot; &quot;\u003c/span> + \u003cspan class=\"tk-num\">1\u003c/span> + \u003cspan class=\"tk-num\">2\u003c/span>);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["2.5 3","2.0 3","2.5 12","2.0 12"],"ansHtml":"2.0 12","expHtml":"\u003ccode class=\"ic\">5 / 2\u003c/code> 先整数截断得 \u003ccode class=\"ic\">2\u003c/code>，赋给 \u003ccode class=\"ic\">double\u003c/code> 变 \u003ccode class=\"ic\">2.0\u003c/code>；遇 \u003ccode class=\"ic\">\" \"\u003c/code> 后 \u003ccode class=\"ic\">+ 1\u003c/code>、\u003ccode class=\"ic\">+ 2\u003c/code> 全变字符串拼接，输出 \u003ccode class=\"ic\">2.0 12\u003c/code>。"},{"id":"cs-sp-2","sec":"§1.6","ansIdx":0,"promptHtml":"下面代码输出什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">int\u003c/span>[] a = {\u003cspan class=\"tk-num\">10\u003c/span>, \u003cspan class=\"tk-num\">20\u003c/span>};\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">for\u003c/span> (\u003cspan class=\"tk-ty\">int\u003c/span> v : a) { v = \u003cspan class=\"tk-num\">99\u003c/span>; }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(a[\u003cspan class=\"tk-num\">0\u003c/span>]);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["10","99","编译报错","ArrayIndexOutOfBounds"],"ansHtml":"10","expHtml":"for-each 的 \u003ccode class=\"ic\">v\u003c/code> 是局部拷贝，修改 \u003ccode class=\"ic\">v\u003c/code> 绝不改动堆数组 \u003ccode class=\"ic\">a\u003c/code>，故仍输出 \u003ccode class=\"ic\">10\u003c/code>。"},{"id":"cs-sp-3","sec":"§1.5","ansIdx":2,"promptHtml":"下面代码输出什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">String\u003c/span> s = \u003cspan class=\"tk-str\">&quot;dku&quot;\u003c/span>;\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">s.\u003cspan class=\"tk-fn\">toUpperCase\u003c/span>();\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(s);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["DKU","null","dku","编译报错"],"ansHtml":"dku","expHtml":"\u003ccode class=\"ic\">String\u003c/code> 不可变，\u003ccode class=\"ic\">s.toUpperCase()\u003c/code> 返回新字符串但未接住，原 \u003ccode class=\"ic\">s\u003c/code> 仍是 \u003ccode class=\"ic\">\"dku\"\u003c/code>。"},{"id":"cs-sp-4","sec":"§1.6","ansIdx":1,"promptHtml":"对于不规则二维数组，下面输出什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">int\u003c/span>[][] m = { {\u003cspan class=\"tk-num\">1\u003c/span>, \u003cspan class=\"tk-num\">2\u003c/span>}, {\u003cspan class=\"tk-num\">3\u003c/span>, \u003cspan class=\"tk-num\">4\u003c/span>, \u003cspan class=\"tk-num\">5\u003c/span>} };\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(m.length + \u003cspan class=\"tk-str\">&quot; &quot;\u003c/span> + m[\u003cspan class=\"tk-num\">1\u003c/span>].length);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["2 2","2 3","3 2","编译报错"],"ansHtml":"2 3","expHtml":"\u003ccode class=\"ic\">m.length\u003c/code> 是行数 \u003ccode class=\"ic\">2\u003c/code>，\u003ccode class=\"ic\">m[1].length\u003c/code> 是第 1 行 \u003ccode class=\"ic\">{3, 4, 5}\u003c/code> 的长度 \u003ccode class=\"ic\">3\u003c/code>。"},{"id":"cs-sp-5","sec":"§2.1","ansIdx":3,"promptHtml":"下列 \u003ccode class=\"ic\">Box\u003c/code> 构造器有什么结果？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">Box\u003c/span> {\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-ty\">int\u003c/span> w;\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-ty\">Box\u003c/span>(\u003cspan class=\"tk-ty\">int\u003c/span> w) { w = w; }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"4\">\u003cspan class=\"cb-no\">4\u003c/span>\u003cspan class=\"cb-tx\">}\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"5\">\u003cspan class=\"cb-no\">5\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// new Box(8).w 的值是？\u003c/span>\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["8","编译报错","NullPointerException","0"],"ansHtml":"0","expHtml":"形参 \u003ccode class=\"ic\">w\u003c/code> 遮蔽了字段 \u003ccode class=\"ic\">this.w\u003c/code>，\u003ccode class=\"ic\">w = w;\u003c/code> 没改到实例字段，对象字段保持默认值 \u003ccode class=\"ic\">0\u003c/code>。"},{"id":"cs-sp-6","sec":"§2.4","ansIdx":1,"promptHtml":"\u003ccode class=\"ic\">Dog extends Animal\u003c/code>，\u003ccode class=\"ic\">Dog\u003c/code> 重写了 \u003ccode class=\"ic\">speak()\u003c/code> 并新增 \u003ccode class=\"ic\">fetch()\u003c/code>。哪行编译失败？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">Animal\u003c/span> a = \u003cspan class=\"tk-kw\">new\u003c/span> \u003cspan class=\"tk-ty\">Dog\u003c/span>();\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">a.\u003cspan class=\"tk-fn\">speak\u003c/span>();  \u003cspan class=\"tk-cm\">// 行 A\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">a.\u003cspan class=\"tk-fn\">fetch\u003c/span>();  \u003cspan class=\"tk-cm\">// 行 B\u003c/span>\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["行 A 编译失败","行 B 编译失败","两行都编译通过","行 B 运行期抛异常"],"ansHtml":"行 B 编译失败","expHtml":"编译看左边声明类型 \u003ccode class=\"ic\">Animal\u003c/code>：\u003ccode class=\"ic\">Animal\u003c/code> 有 \u003ccode class=\"ic\">speak()\u003c/code> 故行 A 通过；\u003ccode class=\"ic\">Animal\u003c/code> 没有 \u003ccode class=\"ic\">fetch()\u003c/code> 故行 B 编译失败。"},{"id":"cs-sp-7","sec":"§2.4","ansIdx":0,"promptHtml":"\u003ccode class=\"ic\">Dog\u003c/code> 与 \u003ccode class=\"ic\">Cat\u003c/code> 均继承 \u003ccode class=\"ic\">Animal\u003c/code>。下面代码会发生什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">Animal\u003c/span> a = \u003cspan class=\"tk-kw\">new\u003c/span> \u003cspan class=\"tk-ty\">Cat\u003c/span>();\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">Dog\u003c/span> d = (\u003cspan class=\"tk-ty\">Dog\u003c/span>) a;\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["运行期抛 ClassCastException","编译报错","正常运行且 d 为 null","运行期抛 NullPointerException"],"ansHtml":"运行期抛 ClassCastException","expHtml":"\u003ccode class=\"ic\">Animal\u003c/code> 与 \u003ccode class=\"ic\">Dog\u003c/code> 有继承关系，编译器放行强转；运行期堆对象是 \u003ccode class=\"ic\">Cat\u003c/code> 非 \u003ccode class=\"ic\">Dog\u003c/code>，抛出 \u003ccode class=\"ic\">ClassCastException\u003c/code>。"},{"id":"cs-sp-8","sec":"§2.4","ansIdx":0,"promptHtml":"父类 \u003ccode class=\"ic\">P\u003c/code> 有 \u003ccode class=\"ic\">int x = 1;\u003c/code>，子类 \u003ccode class=\"ic\">C extends P\u003c/code> 有 \u003ccode class=\"ic\">int x = 2;\u003c/code>。执行后输出？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">P\u003c/span> { \u003cspan class=\"tk-ty\">int\u003c/span> x = \u003cspan class=\"tk-num\">1\u003c/span>; }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">C\u003c/span> \u003cspan class=\"tk-kw\">extends\u003c/span> \u003cspan class=\"tk-ty\">P\u003c/span> { \u003cspan class=\"tk-ty\">int\u003c/span> x = \u003cspan class=\"tk-num\">2\u003c/span>; }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">P\u003c/span> p = \u003cspan class=\"tk-kw\">new\u003c/span> \u003cspan class=\"tk-ty\">C\u003c/span>(); \u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(p.x);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["1","2","编译报错","0"],"ansHtml":"1","expHtml":"实例字段不走多态！编译期直接按左侧声明类型 \u003ccode class=\"ic\">P\u003c/code> 绑定，输出 \u003ccode class=\"ic\">1\u003c/code>。"},{"id":"cs-sp-9","sec":"§2.5","ansIdx":2,"promptHtml":"下面代码输出什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">Integer\u003c/span> a = \u003cspan class=\"tk-num\">200\u003c/span>, b = \u003cspan class=\"tk-num\">200\u003c/span>;\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>((a == b) + \u003cspan class=\"tk-str\">&quot; &quot;\u003c/span> + a.\u003cspan class=\"tk-fn\">equals\u003c/span>(b));\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["true true","false false","false true","编译报错"],"ansHtml":"false true","expHtml":"\u003ccode class=\"ic\">200\u003c/code> 超出 \u003ccode class=\"ic\">Integer\u003c/code> 缓存区 \u003ccode class=\"ic\">[-128, 127]\u003c/code>，故 \u003ccode class=\"ic\">a == b\u003c/code> 为 \u003ccode class=\"ic\">false\u003c/code>，\u003ccode class=\"ic\">a.equals(b)\u003c/code> 比数值为 \u003ccode class=\"ic\">true\u003c/code>。"},{"id":"cs-sp-10","sec":"§2.5","ansIdx":2,"promptHtml":"下列哪一行可以通过 \u003ccode class=\"ic\">javac\u003c/code> 编译？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// A: Box&lt;int&gt; b = new Box&lt;&gt;(1);\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// B: Box&lt;Object&gt; b = new Box&lt;String&gt;(&quot;s&quot;);\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// C: Box&lt;Integer&gt; b = new Box&lt;&gt;(1);\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"4\">\u003cspan class=\"cb-no\">4\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// D: Comparable&lt;String&gt; c = new Comparable&lt;&gt;();\u003c/span>\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["行 A","行 B","行 C","行 D"],"ansHtml":"行 C","expHtml":"行 A 用了基本类型、行 B 违反泛型不变性、行 D 试图 \u003ccode class=\"ic\">new\u003c/code> 接口——只有行 C（包装类 + 自动装箱）合法。"},{"id":"cs-sp-11","sec":"§1.1","ansIdx":1,"promptHtml":"把下面代码保存为 \u003ccode class=\"ic\">Test.java\u003c/code> 并运行 \u003ccode class=\"ic\">javac Test.java\u003c/code>，会发生什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// 文件名：Test.java\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">public\u003c/span> \u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">Hello\u003c/span> {\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-kw\">public\u003c/span> \u003cspan class=\"tk-kw\">static\u003c/span> \u003cspan class=\"tk-ty\">void\u003c/span> \u003cspan class=\"tk-fn\">main\u003c/span>(\u003cspan class=\"tk-ty\">String\u003c/span>[] args) {}\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"4\">\u003cspan class=\"cb-no\">4\u003c/span>\u003cspan class=\"cb-tx\">}\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["编译通过，生成 Hello.class","编译期报错：public 类名与文件名不符","运行期抛 ClassNotFoundException","编译通过但无输出"],"ansHtml":"编译期报错：public 类名与文件名不符","expHtml":"Java 强制规定 \u003ccode class=\"ic\">public class\u003c/code> 的类名必须与磁盘文件名严格一致（区分大小写），因此 \u003ccode class=\"ic\">javac\u003c/code> 在编译期直接拒绝。"},{"id":"cs-sp-12","sec":"§1.3","ansIdx":2,"promptHtml":"输入流为两行 \u003ccode class=\"ic\">42\u003c/code> 和 \u003ccode class=\"ic\">Alice\u003c/code>，下面代码读出的 \u003ccode class=\"ic\">name\u003c/code> 是什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">int\u003c/span> age = sc.\u003cspan class=\"tk-fn\">nextInt\u003c/span>();\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">String\u003c/span> name = sc.\u003cspan class=\"tk-fn\">nextLine\u003c/span>();\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["\"Alice\"","\"42\"","\"\"（空字符串）","InputMismatchException"],"ansHtml":"\"\"（空字符串）","expHtml":"\u003ccode class=\"ic\">nextInt()\u003c/code> 只吃掉数字 \u003ccode class=\"ic\">42\u003c/code>，把紧随其后的换行符 \u003ccode class=\"ic\">\\n\u003c/code> 留在缓冲区；紧接着的 \u003ccode class=\"ic\">nextLine()\u003c/code> 立刻读到这个残留换行符并吐出空串 \u003ccode class=\"ic\">\"\"\u003c/code>。"},{"id":"cs-sp-13","sec":"§1.4","ansIdx":2,"promptHtml":"执行下面两行后，\u003ccode class=\"ic\">nums[0]\u003c/code> 的值是多少？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">static\u003c/span> \u003cspan class=\"tk-ty\">void\u003c/span> \u003cspan class=\"tk-fn\">reset\u003c/span>(\u003cspan class=\"tk-ty\">int\u003c/span>[] a) { a = \u003cspan class=\"tk-kw\">new\u003c/span> \u003cspan class=\"tk-ty\">int\u003c/span>[]{\u003cspan class=\"tk-num\">9\u003c/span>, \u003cspan class=\"tk-num\">8\u003c/span>}; }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">int\u003c/span>[] nums = {\u003cspan class=\"tk-num\">1\u003c/span>, \u003cspan class=\"tk-num\">2\u003c/span>}; \u003cspan class=\"tk-fn\">reset\u003c/span>(nums);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["9","0","1","编译报错"],"ansHtml":"1","expHtml":"Java 按值传递引用拷贝。\u003ccode class=\"ic\">a = new int[]{9, 8}\u003c/code> 只改变了方法局部栈帧里 \u003ccode class=\"ic\">a\u003c/code> 的指向，调用方 \u003ccode class=\"ic\">nums\u003c/code> 仍指向原数组 \u003ccode class=\"ic\">{1, 2}\u003c/code>，故 \u003ccode class=\"ic\">nums[0]\u003c/code> 仍为 \u003ccode class=\"ic\">1\u003c/code>。"},{"id":"cs-sp-14","sec":"§2.2","ansIdx":3,"promptHtml":"下列 \u003ccode class=\"ic\">User\u003c/code> 类在 \u003ccode class=\"ic\">javac\u003c/code> 编译时会发生什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">User\u003c/span> {\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-kw\">private\u003c/span> \u003cspan class=\"tk-ty\">String\u003c/span> name = \u003cspan class=\"tk-str\">&quot;Ada&quot;\u003c/span>;\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-kw\">public\u003c/span> \u003cspan class=\"tk-kw\">static\u003c/span> \u003cspan class=\"tk-ty\">void\u003c/span> \u003cspan class=\"tk-fn\">hi\u003c/span>() { \u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(name); }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"4\">\u003cspan class=\"cb-no\">4\u003c/span>\u003cspan class=\"cb-tx\">}\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["输出 Ada","输出 null","运行期抛 NullPointerException","编译期报错：静态方法不能访问实例字段"],"ansHtml":"编译期报错：静态方法不能访问实例字段","expHtml":"\u003ccode class=\"ic\">static\u003c/code> 方法属于类本身，执行时根本没有具体对象（无 \u003ccode class=\"ic\">this\u003c/code>），因此编译器禁止在 \u003ccode class=\"ic\">static\u003c/code> 上下文中直接访问非静态字段 \u003ccode class=\"ic\">name\u003c/code>。"},{"id":"cs-sp-15","sec":"§2.3","ansIdx":1,"promptHtml":"下面父子类代码能通过编译吗？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">Base\u003c/span> { \u003cspan class=\"tk-ty\">Base\u003c/span>(\u003cspan class=\"tk-ty\">int\u003c/span> x) {} }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">Sub\u003c/span> \u003cspan class=\"tk-kw\">extends\u003c/span> \u003cspan class=\"tk-ty\">Base\u003c/span> {\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-ty\">Sub\u003c/span>() {}\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"4\">\u003cspan class=\"cb-no\">4\u003c/span>\u003cspan class=\"cb-tx\">}\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["编译通过","编译报错：Base 缺少无参构造器","运行期抛异常","只报警告但能运行"],"ansHtml":"编译报错：Base 缺少无参构造器","expHtml":"\u003ccode class=\"ic\">Base\u003c/code> 手写了带参构造器 \u003ccode class=\"ic\">Base(int x)\u003c/code>，编译器不再送默认无参构造器；而 \u003ccode class=\"ic\">Sub()\u003c/code> 首行默认隐式插入 \u003ccode class=\"ic\">super()\u003c/code>，找不到 \u003ccode class=\"ic\">Base()\u003c/code> 导致编译失败。"}];
+  var questions=new Map(Q.map(function(q){return [q.id,q];}));
+  var WEAK_KEY=examKey("weak");
   var defaultWeak=[{"id":"seed-cs-1","sec":"§1.4","reason":"高频失分点：分清「改堆对象内容」与「重指局部形参」。","ans":"值传递与引用别名","fresh":false},{"id":"seed-cs-2","sec":"§2.4","reason":"多态高频失分点：先查左侧声明类型，再看右侧真实对象，字段与 static 不多态。","ans":"编译看左边，运行看右边","fresh":false},{"id":"seed-cs-3","sec":"§2.5","reason":"契约高频失分点：重写必加 @Override，compareTo 用 Integer/Double.compare 防溢出。","ans":"泛型不变性与 equals(Object) 签名","fresh":false}];
-  var weakList=[];
-  try{
-    var savedW=JSON.parse(localStorage.getItem(WEAK_KEY)||"null");
-    weakList=Array.isArray(savedW)?savedW:defaultWeak.slice();
-  }catch(e){weakList=defaultWeak.slice();}
+  var seeds=new Set(defaultWeak.map(function(w){return w.id;}));
+  var weakList=loadExam("weak",function(saved,legacy){
+    var own=saved.filter(function(w){return w && (questions.has(w.id)||seeds.has(w.id));});
+    /* 混合键里只有其他课程的记录时，仍展示本卷的推荐项。 */
+    return legacy && examId==="final" && !own.length ? defaultWeak.slice() : own;
+  },defaultWeak.slice());
   function saveWeak(){try{localStorage.setItem(WEAK_KEY,JSON.stringify(weakList));}catch(e){}}
+  function isAttempt(w,ledger){
+    // MATH 105 的两条推荐恰好也有同 ID 真题，需有作答证据。
+    return questions.has(w.id) && (w.fresh || !seeds.has(w.id) || ledger[ledgerPrefix+w.id]?.kind==="triage");
+  }
   function renderWeak(){
     document.getElementById("weak-badge").textContent=String(weakList.length);
     var box=document.getElementById("weak-list");
     if(!weakList.length){
-      box.innerHTML='<div class="weak-item"><div class="weak-meta"><b>'+window.__labIcon("checkCircle")+' 当前薄弱清单已全部清零！</b><small>可以回第 2 步再刷一轮 5 秒判型检验手感。</small></div></div>';
+      box.innerHTML='<div class="weak-item"><div class="weak-meta"><b>'+window.__labIcon("checkCircle")+' 当前薄弱清单已全部清零！</b>'+(triageEnabled()?'<small>可以回第 2 步再刷一轮 10 秒判型检验手感。</small>':'')+'</div></div>';
       return;
     }
+    var ledger=window.LearnStore?.getLedger?.()||{};
     box.innerHTML=weakList.map(function(w,i){
+      var attempt=isAttempt(w,ledger);
+      var mastered=attempt && ledger[ledgerPrefix+w.id]?.state==="ok";
       return '<div class="weak-item'+(w.fresh?" is-fresh":"")+'">'+
         '<div class="weak-meta">'+
-          '<b>'+w.sec+' · '+w.ans+(w.fresh?' <span style="color:var(--primary-ink);font-size:12px">（刚刚错题新增）</span>':'')+'</b>'+
+          '<b>'+w.sec+' · '+w.ans+(!attempt?'（推荐）':mastered?'（已掌握）':'（待复盘）')+'</b>'+
           '<small>'+w.reason+'</small>'+
         '</div>'+
-        '<button type="button" class="lab-btn is-ghost" data-del-weak="'+i+'">✓ 已掌握移除</button>'+
+        '<button type="button" class="lab-btn is-ghost" data-del-weak="'+i+'">'+(attempt?'✓ 已掌握移除':'移除推荐')+'</button>'+
       '</div>';
     }).join("");
   }
   document.getElementById("weak-list").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-del-weak]");
     if(!b) return;
-    var removed=weakList.splice(Number(b.getAttribute("data-del-weak")),1)[0];
-    saveWeak();renderWeak();
-    if(removed && window.LearnStore && window.LearnStore.upsertLedger){
-      window.LearnStore.upsertLedger({
-        key:"cs201/exam-w1w2::"+removed.id,
-        courseId:"cs201",
-        state:"ok",
-        keepSchedule:false
-      });
+    var w=weakList[Number(b.getAttribute("data-del-weak"))];
+    if(!w) return;
+    var ledger=window.LearnStore?.getLedger?.()||{};
+    var attempt=isAttempt(w,ledger);
+    if(attempt && ledger[ledgerPrefix+w.id]?.state!=="ok"){
+      recordTriage(questions.get(w.id),"ok");
     }
-    if(window.__labToast) window.__labToast("已标记解决并同步至复盘台 ✓");
+    weakList=weakList.filter(function(item){return item!==w;});
+    saveWeak();renderWeak();
+    if(window.__labToast) window.__labToast(attempt?"已标记掌握 ✓":"已移除推荐项");
   });
   document.getElementById("clear-weak").addEventListener("click",function(){
-    weakList=[];saveWeak();renderWeak();
-    if(window.__labToast) window.__labToast("薄弱清单已清空");
+    var ledger=window.LearnStore?.getLedger?.()||{};
+    var before=weakList.length;
+    weakList=weakList.filter(function(w){
+      return !isAttempt(w,ledger) || ledger[ledgerPrefix+w.id]?.state!=="ok";
+    });
+    saveWeak();renderWeak();
+    if(window.__labToast) window.__labToast(before===weakList.length?"暂无已掌握项":"已移除已掌握项");
   });
-  document.getElementById("go-redrill").addEventListener("click",function(){switchPane("p-sprint");startSprint();});
-  renderWeak();
 
   /* ── 闪电判型冲刺 ── */
-  var Q=[{"id":"cs-sp-1","sec":"§1.2","ansIdx":3,"promptHtml":"下面代码的最终输出是什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">double\u003c/span> x = \u003cspan class=\"tk-num\">5\u003c/span> / \u003cspan class=\"tk-num\">2\u003c/span>;\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(x + \u003cspan class=\"tk-str\">&quot; &quot;\u003c/span> + \u003cspan class=\"tk-num\">1\u003c/span> + \u003cspan class=\"tk-num\">2\u003c/span>);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["2.5 3","2.0 3","2.5 12","2.0 12"],"ansHtml":"2.0 12","expHtml":"\u003ccode class=\"ic\">5 / 2\u003c/code> 先整数截断得 \u003ccode class=\"ic\">2\u003c/code>，赋给 \u003ccode class=\"ic\">double\u003c/code> 变 \u003ccode class=\"ic\">2.0\u003c/code>；遇 \u003ccode class=\"ic\">\" \"\u003c/code> 后 \u003ccode class=\"ic\">+ 1\u003c/code>、\u003ccode class=\"ic\">+ 2\u003c/code> 全变字符串拼接，输出 \u003ccode class=\"ic\">2.0 12\u003c/code>。"},{"id":"cs-sp-2","sec":"§1.6","ansIdx":0,"promptHtml":"下面代码输出什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">int\u003c/span>[] a = {\u003cspan class=\"tk-num\">10\u003c/span>, \u003cspan class=\"tk-num\">20\u003c/span>};\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">for\u003c/span> (\u003cspan class=\"tk-ty\">int\u003c/span> v : a) { v = \u003cspan class=\"tk-num\">99\u003c/span>; }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(a[\u003cspan class=\"tk-num\">0\u003c/span>]);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["10","99","编译报错","ArrayIndexOutOfBounds"],"ansHtml":"10","expHtml":"for-each 的 \u003ccode class=\"ic\">v\u003c/code> 是局部拷贝，修改 \u003ccode class=\"ic\">v\u003c/code> 绝不改动堆数组 \u003ccode class=\"ic\">a\u003c/code>，故仍输出 \u003ccode class=\"ic\">10\u003c/code>。"},{"id":"cs-sp-3","sec":"§1.5","ansIdx":2,"promptHtml":"下面代码输出什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">String\u003c/span> s = \u003cspan class=\"tk-str\">&quot;dku&quot;\u003c/span>;\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">s.\u003cspan class=\"tk-fn\">toUpperCase\u003c/span>();\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(s);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["DKU","null","dku","编译报错"],"ansHtml":"dku","expHtml":"\u003ccode class=\"ic\">String\u003c/code> 不可变，\u003ccode class=\"ic\">s.toUpperCase()\u003c/code> 返回新字符串但未接住，原 \u003ccode class=\"ic\">s\u003c/code> 仍是 \u003ccode class=\"ic\">\"dku\"\u003c/code>。"},{"id":"cs-sp-4","sec":"§1.6","ansIdx":1,"promptHtml":"对于不规则二维数组，下面输出什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">int\u003c/span>[][] m = { {\u003cspan class=\"tk-num\">1\u003c/span>, \u003cspan class=\"tk-num\">2\u003c/span>}, {\u003cspan class=\"tk-num\">3\u003c/span>, \u003cspan class=\"tk-num\">4\u003c/span>, \u003cspan class=\"tk-num\">5\u003c/span>} };\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(m.length + \u003cspan class=\"tk-str\">&quot; &quot;\u003c/span> + m[\u003cspan class=\"tk-num\">1\u003c/span>].length);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["2 2","2 3","3 2","编译报错"],"ansHtml":"2 3","expHtml":"\u003ccode class=\"ic\">m.length\u003c/code> 是行数 \u003ccode class=\"ic\">2\u003c/code>，\u003ccode class=\"ic\">m[1].length\u003c/code> 是第 1 行 \u003ccode class=\"ic\">{3, 4, 5}\u003c/code> 的长度 \u003ccode class=\"ic\">3\u003c/code>。"},{"id":"cs-sp-5","sec":"§2.1","ansIdx":3,"promptHtml":"下列 \u003ccode class=\"ic\">Box\u003c/code> 构造器有什么结果？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">Box\u003c/span> {\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-ty\">int\u003c/span> w;\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-ty\">Box\u003c/span>(\u003cspan class=\"tk-ty\">int\u003c/span> w) { w = w; }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"4\">\u003cspan class=\"cb-no\">4\u003c/span>\u003cspan class=\"cb-tx\">}\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"5\">\u003cspan class=\"cb-no\">5\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// new Box(8).w 的值是？\u003c/span>\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["8","编译报错","NullPointerException","0"],"ansHtml":"0","expHtml":"形参 \u003ccode class=\"ic\">w\u003c/code> 遮蔽了字段 \u003ccode class=\"ic\">this.w\u003c/code>，\u003ccode class=\"ic\">w = w;\u003c/code> 没改到实例字段，对象字段保持默认值 \u003ccode class=\"ic\">0\u003c/code>。"},{"id":"cs-sp-6","sec":"§2.4","ansIdx":1,"promptHtml":"\u003ccode class=\"ic\">Dog extends Animal\u003c/code>，\u003ccode class=\"ic\">Dog\u003c/code> 重写了 \u003ccode class=\"ic\">speak()\u003c/code> 并新增 \u003ccode class=\"ic\">fetch()\u003c/code>。哪行编译失败？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">Animal\u003c/span> a = \u003cspan class=\"tk-kw\">new\u003c/span> \u003cspan class=\"tk-ty\">Dog\u003c/span>();\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">a.\u003cspan class=\"tk-fn\">speak\u003c/span>();  \u003cspan class=\"tk-cm\">// 行 A\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">a.\u003cspan class=\"tk-fn\">fetch\u003c/span>();  \u003cspan class=\"tk-cm\">// 行 B\u003c/span>\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["行 A 编译失败","行 B 编译失败","两行都编译通过","行 B 运行期抛异常"],"ansHtml":"行 B 编译失败","expHtml":"编译看左边声明类型 \u003ccode class=\"ic\">Animal\u003c/code>：\u003ccode class=\"ic\">Animal\u003c/code> 有 \u003ccode class=\"ic\">speak()\u003c/code> 故行 A 通过；\u003ccode class=\"ic\">Animal\u003c/code> 没有 \u003ccode class=\"ic\">fetch()\u003c/code> 故行 B 编译失败。"},{"id":"cs-sp-7","sec":"§2.4","ansIdx":0,"promptHtml":"\u003ccode class=\"ic\">Dog\u003c/code> 与 \u003ccode class=\"ic\">Cat\u003c/code> 均继承 \u003ccode class=\"ic\">Animal\u003c/code>。下面代码会发生什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">Animal\u003c/span> a = \u003cspan class=\"tk-kw\">new\u003c/span> \u003cspan class=\"tk-ty\">Cat\u003c/span>();\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">Dog\u003c/span> d = (\u003cspan class=\"tk-ty\">Dog\u003c/span>) a;\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["运行期抛 ClassCastException","编译报错","正常运行且 d 为 null","运行期抛 NullPointerException"],"ansHtml":"运行期抛 ClassCastException","expHtml":"\u003ccode class=\"ic\">Animal\u003c/code> 与 \u003ccode class=\"ic\">Dog\u003c/code> 有继承关系，编译器放行强转；运行期堆对象是 \u003ccode class=\"ic\">Cat\u003c/code> 非 \u003ccode class=\"ic\">Dog\u003c/code>，抛出 \u003ccode class=\"ic\">ClassCastException\u003c/code>。"},{"id":"cs-sp-8","sec":"§2.4","ansIdx":0,"promptHtml":"父类 \u003ccode class=\"ic\">P\u003c/code> 有 \u003ccode class=\"ic\">int x = 1;\u003c/code>，子类 \u003ccode class=\"ic\">C extends P\u003c/code> 有 \u003ccode class=\"ic\">int x = 2;\u003c/code>。执行后输出？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">P\u003c/span> { \u003cspan class=\"tk-ty\">int\u003c/span> x = \u003cspan class=\"tk-num\">1\u003c/span>; }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">C\u003c/span> \u003cspan class=\"tk-kw\">extends\u003c/span> \u003cspan class=\"tk-ty\">P\u003c/span> { \u003cspan class=\"tk-ty\">int\u003c/span> x = \u003cspan class=\"tk-num\">2\u003c/span>; }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">P\u003c/span> p = \u003cspan class=\"tk-kw\">new\u003c/span> \u003cspan class=\"tk-ty\">C\u003c/span>(); \u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(p.x);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["1","2","编译报错","0"],"ansHtml":"1","expHtml":"实例字段不走多态！编译期直接按左侧声明类型 \u003ccode class=\"ic\">P\u003c/code> 绑定，输出 \u003ccode class=\"ic\">1\u003c/code>。"},{"id":"cs-sp-9","sec":"§2.5","ansIdx":2,"promptHtml":"下面代码输出什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">Integer\u003c/span> a = \u003cspan class=\"tk-num\">200\u003c/span>, b = \u003cspan class=\"tk-num\">200\u003c/span>;\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>((a == b) + \u003cspan class=\"tk-str\">&quot; &quot;\u003c/span> + a.\u003cspan class=\"tk-fn\">equals\u003c/span>(b));\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["true true","false false","false true","编译报错"],"ansHtml":"false true","expHtml":"\u003ccode class=\"ic\">200\u003c/code> 超出 \u003ccode class=\"ic\">Integer\u003c/code> 缓存区 \u003ccode class=\"ic\">[-128, 127]\u003c/code>，故 \u003ccode class=\"ic\">a == b\u003c/code> 为 \u003ccode class=\"ic\">false\u003c/code>，\u003ccode class=\"ic\">a.equals(b)\u003c/code> 比数值为 \u003ccode class=\"ic\">true\u003c/code>。"},{"id":"cs-sp-10","sec":"§2.5","ansIdx":2,"promptHtml":"下列哪一行可以通过 \u003ccode class=\"ic\">javac\u003c/code> 编译？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// A: Box&lt;int&gt; b = new Box&lt;&gt;(1);\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// B: Box&lt;Object&gt; b = new Box&lt;String&gt;(&quot;s&quot;);\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// C: Box&lt;Integer&gt; b = new Box&lt;&gt;(1);\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"4\">\u003cspan class=\"cb-no\">4\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// D: Comparable&lt;String&gt; c = new Comparable&lt;&gt;();\u003c/span>\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["行 A","行 B","行 C","行 D"],"ansHtml":"行 C","expHtml":"行 A 用了基本类型、行 B 违反泛型不变性、行 D 试图 \u003ccode class=\"ic\">new\u003c/code> 接口——只有行 C（包装类 + 自动装箱）合法。"},{"id":"cs-sp-11","sec":"§1.1","ansIdx":1,"promptHtml":"把下面代码保存为 \u003ccode class=\"ic\">Test.java\u003c/code> 并运行 \u003ccode class=\"ic\">javac Test.java\u003c/code>，会发生什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-cm\">// 文件名：Test.java\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">public\u003c/span> \u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">Hello\u003c/span> {\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-kw\">public\u003c/span> \u003cspan class=\"tk-kw\">static\u003c/span> \u003cspan class=\"tk-ty\">void\u003c/span> \u003cspan class=\"tk-fn\">main\u003c/span>(\u003cspan class=\"tk-ty\">String\u003c/span>[] args) {}\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"4\">\u003cspan class=\"cb-no\">4\u003c/span>\u003cspan class=\"cb-tx\">}\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["编译通过，生成 Hello.class","编译期报错：public 类名与文件名不符","运行期抛 ClassNotFoundException","编译通过但无输出"],"ansHtml":"编译期报错：public 类名与文件名不符","expHtml":"Java 强制规定 \u003ccode class=\"ic\">public class\u003c/code> 的类名必须与磁盘文件名严格一致（区分大小写），因此 \u003ccode class=\"ic\">javac\u003c/code> 在编译期直接拒绝。"},{"id":"cs-sp-12","sec":"§1.3","ansIdx":2,"promptHtml":"输入流为两行 \u003ccode class=\"ic\">42\u003c/code> 和 \u003ccode class=\"ic\">Alice\u003c/code>，下面代码读出的 \u003ccode class=\"ic\">name\u003c/code> 是什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">int\u003c/span> age = sc.\u003cspan class=\"tk-fn\">nextInt\u003c/span>();\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">String\u003c/span> name = sc.\u003cspan class=\"tk-fn\">nextLine\u003c/span>();\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["\"Alice\"","\"42\"","\"\"（空字符串）","InputMismatchException"],"ansHtml":"\"\"（空字符串）","expHtml":"\u003ccode class=\"ic\">nextInt()\u003c/code> 只吃掉数字 \u003ccode class=\"ic\">42\u003c/code>，把紧随其后的换行符 \u003ccode class=\"ic\">\\n\u003c/code> 留在缓冲区；紧接着的 \u003ccode class=\"ic\">nextLine()\u003c/code> 立刻读到这个残留换行符并吐出空串 \u003ccode class=\"ic\">\"\"\u003c/code>。"},{"id":"cs-sp-13","sec":"§1.4","ansIdx":2,"promptHtml":"执行下面两行后，\u003ccode class=\"ic\">nums[0]\u003c/code> 的值是多少？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">static\u003c/span> \u003cspan class=\"tk-ty\">void\u003c/span> \u003cspan class=\"tk-fn\">reset\u003c/span>(\u003cspan class=\"tk-ty\">int\u003c/span>[] a) { a = \u003cspan class=\"tk-kw\">new\u003c/span> \u003cspan class=\"tk-ty\">int\u003c/span>[]{\u003cspan class=\"tk-num\">9\u003c/span>, \u003cspan class=\"tk-num\">8\u003c/span>}; }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-ty\">int\u003c/span>[] nums = {\u003cspan class=\"tk-num\">1\u003c/span>, \u003cspan class=\"tk-num\">2\u003c/span>}; \u003cspan class=\"tk-fn\">reset\u003c/span>(nums);\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["9","0","1","编译报错"],"ansHtml":"1","expHtml":"Java 按值传递引用拷贝。\u003ccode class=\"ic\">a = new int[]{9, 8}\u003c/code> 只改变了方法局部栈帧里 \u003ccode class=\"ic\">a\u003c/code> 的指向，调用方 \u003ccode class=\"ic\">nums\u003c/code> 仍指向原数组 \u003ccode class=\"ic\">{1, 2}\u003c/code>，故 \u003ccode class=\"ic\">nums[0]\u003c/code> 仍为 \u003ccode class=\"ic\">1\u003c/code>。"},{"id":"cs-sp-14","sec":"§2.2","ansIdx":3,"promptHtml":"下列 \u003ccode class=\"ic\">User\u003c/code> 类在 \u003ccode class=\"ic\">javac\u003c/code> 编译时会发生什么？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">User\u003c/span> {\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-kw\">private\u003c/span> \u003cspan class=\"tk-ty\">String\u003c/span> name = \u003cspan class=\"tk-str\">&quot;Ada&quot;\u003c/span>;\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-kw\">public\u003c/span> \u003cspan class=\"tk-kw\">static\u003c/span> \u003cspan class=\"tk-ty\">void\u003c/span> \u003cspan class=\"tk-fn\">hi\u003c/span>() { \u003cspan class=\"tk-ty\">System\u003c/span>.out.\u003cspan class=\"tk-fn\">println\u003c/span>(name); }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"4\">\u003cspan class=\"cb-no\">4\u003c/span>\u003cspan class=\"cb-tx\">}\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["输出 Ada","输出 null","运行期抛 NullPointerException","编译期报错：静态方法不能访问实例字段"],"ansHtml":"编译期报错：静态方法不能访问实例字段","expHtml":"\u003ccode class=\"ic\">static\u003c/code> 方法属于类本身，执行时根本没有具体对象（无 \u003ccode class=\"ic\">this\u003c/code>），因此编译器禁止在 \u003ccode class=\"ic\">static\u003c/code> 上下文中直接访问非静态字段 \u003ccode class=\"ic\">name\u003c/code>。"},{"id":"cs-sp-15","sec":"§2.3","ansIdx":1,"promptHtml":"下面父子类代码能通过编译吗？","html":"\u003cpre class=\"ea-code-pre\" style=\"max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0\">\u003ccode>\u003cdiv class=\"cb-line\" data-line=\"1\">\u003cspan class=\"cb-no\">1\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">Base\u003c/span> { \u003cspan class=\"tk-ty\">Base\u003c/span>(\u003cspan class=\"tk-ty\">int\u003c/span> x) {} }\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"2\">\u003cspan class=\"cb-no\">2\u003c/span>\u003cspan class=\"cb-tx\">\u003cspan class=\"tk-kw\">class\u003c/span> \u003cspan class=\"tk-ty\">Sub\u003c/span> \u003cspan class=\"tk-kw\">extends\u003c/span> \u003cspan class=\"tk-ty\">Base\u003c/span> {\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"3\">\u003cspan class=\"cb-no\">3\u003c/span>\u003cspan class=\"cb-tx\">  \u003cspan class=\"tk-ty\">Sub\u003c/span>() {}\u003c/span>\u003c/div>\u003cdiv class=\"cb-line\" data-line=\"4\">\u003cspan class=\"cb-no\">4\u003c/span>\u003cspan class=\"cb-tx\">}\u003c/span>\u003c/div>\u003c/code>\u003c/pre>","optsHtml":["编译通过","编译报错：Base 缺少无参构造器","运行期抛异常","只报警告但能运行"],"ansHtml":"编译报错：Base 缺少无参构造器","expHtml":"\u003ccode class=\"ic\">Base\u003c/code> 手写了带参构造器 \u003ccode class=\"ic\">Base(int x)\u003c/code>，编译器不再送默认无参构造器；而 \u003ccode class=\"ic\">Sub()\u003c/code> 首行默认隐式插入 \u003ccode class=\"ic\">super()\u003c/code>，找不到 \u003ccode class=\"ic\">Base()\u003c/code> 导致编译失败。"}];
   var SPRINT_MS=10000;
   var qIdx=0, streak=0, okCnt=0, timer=null, leftMs=SPRINT_MS, locked=true;
   var stageEl=document.getElementById("sp-stage");
@@ -6949,16 +7193,45 @@ window.__learnIcon=window.__labIcon=(function(){
   var fillEl=document.getElementById("sp-fill");
   var barEl=document.getElementById("sp-bar");
 
+  function triageEnabled(){
+    return Q.length>0 && window.LearnStore?.getPlugins?.()?.triage===true;
+  }
+  function canSprint(){
+    return !document.hidden && document.getElementById("p-sprint").classList.contains("is-on") && triageEnabled();
+  }
+  function cancelSprint(){
+    clearInterval(timer);timer=null;
+    if(locked) return;
+    locked=true;
+    chEl.innerHTML="";
+    stageEl.innerHTML='<div class="sprint-tag">计时已停止，本题未计入错题。点击「重新开始」再练一轮。</div>';
+    fillEl.style.width="100%";barEl.classList.remove("is-hot");
+  }
+  function syncSprint(){
+    var enabled=triageEnabled();
+    if(!enabled) cancelSprint();
+    document.getElementById("sp-panel").hidden=!enabled;
+    document.getElementById("sp-hint").hidden=!Q.length || enabled;
+    document.getElementById("sp-start").disabled=!enabled;
+    var retry=document.getElementById("go-redrill");
+    retry.hidden=retry.disabled=!enabled;
+    var tab=tabBar.querySelector('[data-pane="p-sprint"]');
+    tab.textContent=enabled?"2. 诊断树与 10 秒判型":"2. 诊断树";
+    if(window.__labSyncSlider) window.__labSyncSlider(tabBar.querySelector("button.is-on"));
+    renderWeak();
+  }
   function addWeak(q, why){
-    if(!weakList.some(function(w){return w.id===q.id;})){
-      weakList.unshift({id:q.id,sec:q.sec,ans:q.ansHtml,reason:why+" — "+q.expHtml,fresh:true});
-      saveWeak();renderWeak();
-    }
+    weakList=weakList.filter(function(w){return w.id!==q.id;});
+    weakList.unshift({id:q.id,sec:q.sec,ans:q.ansHtml,reason:why+" — "+q.expHtml,fresh:true});
+    recordTriage(q,"pit",why);
+    saveWeak();renderWeak();
+  }
+  function recordTriage(q,state,why){
     if(window.LearnStore && window.LearnStore.upsertLedger){
       var secNum=String(q.sec||"").replace(/^§/,"").trim();
       window.LearnStore.upsertLedger({
-        key:"cs201/exam-w1w2::"+q.id,
-        courseId:"cs201",
+        key:ledgerPrefix+q.id,
+        courseId:courseId,
         courseTitle:"编程与数据结构（Java）",
         secId:secNum||"w1w2",
         secTitle:(q.sec||"考前判型")+" 闪电判型",
@@ -6966,14 +7239,15 @@ window.__learnIcon=window.__labIcon=(function(){
         skillTitle:(q.sec||"考前判型")+" · 判型信号",
         href:"courses/cs201/exam-w1w2.html",
         kind:"triage",
-        qPlain:why+" · "+(q.sec||""),
-        state:"pit",
-        errorTag:"gap",
+        qPlain:state==="pit"?why+" · "+(q.sec||""):undefined,
+        state:state,
+        errorTag:state==="pit"?"gap":undefined,
         keepSchedule:false
       });
     }
   }
   function showQuestion(){
+    if(!canSprint()) return cancelSprint();
     if(qIdx>=Q.length){
       clearInterval(timer);locked=true;
       stageEl.innerHTML='<div class="sprint-tag">本轮冲刺完成！</div><h3 style="margin:4px 0;font:800 22px var(--round)">答对 '+okCnt+' / '+Q.length+' 题</h3><div style="font-size:14px;color:var(--ink2)">所有错题已自动同步到「5. 考前安检与薄弱闭环」。</div>';
@@ -7000,7 +7274,8 @@ window.__learnIcon=window.__labIcon=(function(){
     },100);
   }
   function finishQuestion(btn, item, timedOut){
-    locked=true;clearInterval(timer);
+    if(locked || !canSprint()) return cancelSprint();
+    locked=true;clearInterval(timer);timer=null;
     var br=btn&&btn.getBoundingClientRect?btn.getBoundingClientRect():null;
     var pickedIdx=btn?Number(btn.getAttribute("data-opt")):-1;
     var right=!timedOut && pickedIdx===item.ansIdx;
@@ -7026,23 +7301,40 @@ window.__learnIcon=window.__labIcon=(function(){
     if(nx) nx.onclick=function(){qIdx++;showQuestion();};
   }
   function startSprint(){
+    if(!canSprint()) return;
     qIdx=0;streak=0;okCnt=0;
     document.getElementById("sp-streak").textContent="0";
     document.getElementById("sp-ok").textContent="0";
     document.getElementById("sp-start").textContent="↻ 重新开始";
     showQuestion();
   }
-  document.getElementById("sp-start").addEventListener("click",startSprint);
-  chEl.addEventListener("click",function(e){
-    var b=e.target.closest&&e.target.closest("button[data-opt]");
-    if(!b||locked) return;
-    finishQuestion(b,Q[qIdx],false);
+  syncSprint();
+  window.addEventListener("learn:plugins",syncSprint,true);
+  window.addEventListener("pageshow",syncSprint);
+  window.addEventListener("storage",function(e){
+    if(!e.key || e.key==="learn-plugins-v1") syncSprint();
+    else if(e.key==="learn.ledger.v1") renderWeak();
   });
+  window.addEventListener("pagehide",cancelSprint);
+  document.addEventListener("visibilitychange",function(){if(document.hidden) cancelSprint();});
+  if(Q.length){
+    document.getElementById("go-redrill").addEventListener("click",function(){
+      if(!triageEnabled() || document.hidden) return;
+      switchPane("p-sprint");startSprint();
+    });
+    document.getElementById("sp-start").addEventListener("click",startSprint);
+    chEl.addEventListener("click",function(e){
+      var b=e.target.closest&&e.target.closest("button[data-opt]");
+      if(!b||locked) return;
+      finishQuestion(b,Q[qIdx],false);
+    });
+  }
 
   /* ── 考前 60 秒自检表 ── */
-  var CK_KEY="learn.exam.ck.w1w2";
-  var ckState={};
-  try{ckState=JSON.parse(localStorage.getItem(CK_KEY)||"{}")||{};}catch(e){}
+  var CK_KEY=examKey("ck");
+  var ckState=loadAnswers("ck",Array.from(document.querySelectorAll("#ck-grid [data-ck]"),function(el){
+    return {id:el.dataset.ck};
+  }));
   function syncCk(triggerEl){
     var items=document.querySelectorAll("#ck-grid .ck-item");
     var done=0;
@@ -7075,9 +7367,8 @@ window.__learnIcon=window.__labIcon=(function(){
   var CODING=[{"id":"cs-code-1","title":"原地反转整数数组（reverseInPlace）","sec":"§1.6","prompt":"写一个静态方法 `public static void reverseInPlace(int[] arr)`，**不使用额外数组**把 `arr` 原地首尾翻转。要求正确处理 `arr == null` 或长度 `\u003c= 1` 的边界情况。","starter":"public static void reverseInPlace(int[] arr) {\n  // 1. 先检查 null 与短数组边界\n  // 2. 用双指针 l / r 原地交换\n\n}","hint":"用左右双指针 `l = 0`、`r = arr.length - 1`，只要 `l \u003c r` 就借助临时变量 `tmp` 交换 `arr[l]` 和 `arr[r]`，再同时向中间收拢（`l++`、`r--`）。注意奇数长度时最中间那个元素不需要自己和自己换。","rubric":["空值与短数组防崩（arr == null || arr.length \u003c= 1）","双指针或循环只走到 arr.length / 2（走到底会翻两次还原！）","三步临时变量交换（int tmp = arr[l]; ...）","时间 O(n) · 额外空间 O(1)"],"solution":"public static void reverseInPlace(int[] arr) {\n  if (arr == null || arr.length \u003c= 1) return;\n  int l = 0, r = arr.length - 1;\n  while (l \u003c r) {\n    int tmp = arr[l];\n    arr[l] = arr[r];\n    arr[r] = tmp;\n    l++;\n    r--;\n  }\n}","walkthrough":"1. **入口守卫**：先判 `arr == null`（防止访问 `.length` 直接抛 `NullPointerException`），再判 `arr.length \u003c= 1`（空数组或单元素数组反转前后完全相同，直接返回）。\n\n2. **原地改写合法性**：虽然 Java 是按值传递引用，但我们这里改的是堆上数组内部槽位 `arr[l]` 和 `arr[r]`，而不是重新 `arr = new int[...]`，所以调用方能立刻看到翻转结果。\n\n3. **为什么不能跑到 `arr.length`**：若改用单指针 `for (int i = 0; i \u003c arr.length; i++)` 去和 `arr[n - 1 - i]` 交换，前半段翻过去、后半段又翻回来，结果等于白干；`while (l \u003c r)` 恰好只走一半。","complexity":"时间复杂度 $O(n)$，额外空间复杂度 $O(1)$。"},{"id":"cs-code-2","title":"字母异位词判定（isAnagram · int[26] 频次桶）","sec":"§1.5–1.6","prompt":"写一个静态方法 `public static boolean isAnagram(String s, String t)`，判断两个仅含小写英文字母的字符串是否互为异位词（每个字母出现次数完全相同）。若任一为 `null` 返回 `false`，要求时间 $O(n)$。","starter":"public static boolean isAnagram(String s, String t) {\n  // 1. 判空与长度不等\n  // 2. int[26] 频次桶一加一减\n\n}","hint":"既然字母表固定只有 26 个小写字母 `'a'..'z'`，就可以用 `int[] freq = new int[26]` 代替排序。遍历一次同时给 `s.charAt(i) - 'a'` 加 1、给 `t.charAt(i) - 'a'` 减 1；最后 26 格全为 0 才是异位词。","rubric":["先判 s == null || t == null || s.length() != t.length() 返回 false","使用 int[26] 桶并正确以 ch - 'a' 映射下标","一加一减抵消后检查所有 26 格是否全为 0","时间 O(n) · 额外空间 O(1)"],"solution":"public static boolean isAnagram(String s, String t) {\n  if (s == null || t == null || s.length() != t.length()) return false;\n  int[] freq = new int[26];\n  for (int i = 0; i \u003c s.length(); i++) {\n    freq[s.charAt(i) - 'a']++;\n    freq[t.charAt(i) - 'a']--;\n  }\n  for (int c : freq) {\n    if (c != 0) return false;\n  }\n  return true;\n}","walkthrough":"1. **短路判空与长度**：`s == null || t == null` 放在最前面利用 `||` 短路保护，避免后面调用 `.length()` 崩掉；一旦长度不同，绝对不可能互为异位词，直接 $O(1)$ 返回 `false`。\n\n2. **字符转数组下标**：在 Java 中 `char` 本质是无符号 16 位编码，`'a'` 到 `'z'` 连续排列，所以 `ch - 'a'` 会精准落进 `0..25`。\n\n3. **一加一减净零检验**：同一个循环里把 `s` 的字符计正票、把 `t` 的字符计负票，只有每个字母正负完全抵消（26 个槽全是 `0`）才返回 `true`。","complexity":"时间复杂度 $O(n)$，额外空间 $O(1)$（固定长度 26 数组），远优于先转 `char[]` 排序的 $O(n \\log n)$。"},{"id":"cs-code-3","title":"继承与多态重写：DiscountedItem extends Item","sec":"§2.3–2.4","prompt":"已有父类 `Item`（含 `private String name`, `private double price`, 构造器 `Item(String name, double price)`, `public double getPrice()`）。从零写出：① 子类 `DiscountedItem extends Item`，新增折扣率 `rate`（`0.0..1.0`，例如 `0.2` 代表打八折），用 `super(...)` 初始化并重写 `getPrice()` 返回折后价；② 静态多态汇总方法 `public static double totalCost(Item[] cart)`（安全跳过 `null` 槽）。","starter":"public class DiscountedItem extends Item {\n  private double rate;\n\n  public DiscountedItem(String name, double price, double rate) {\n    // 1. 首行调 super(...) 并校验 rate\n  }\n\n  // 2. 重写 getPrice()\n\n  public static double totalCost(Item[] cart) {\n    // 3. 多态累加总价（防 null）\n  }\n}","hint":"因为父类 `price` 是 `private`，子类既不能直接写 `this.price = price`，也不能直接算 `price * (1 - rate)`——初始化必须第一行调 `super(name, price)`，算折后价必须调 `super.getPrice()`（千万别漏 `super.` 导致自己调自己爆栈！）。","rubric":["子类构造器首行正确调用 super(name, price) 并钳制 rate 在 [0, 1]","@Override public double getPrice() 通过 super.getPrice() * (1 - rate) 复用父类","totalCost(Item[] cart) 先判 cart == null，遍历跳过 null 槽并直接调用 item.getPrice()","全程无需 instanceof 分支，体现多态动态绑定"],"solution":"public class DiscountedItem extends Item {\n  private double rate;\n\n  public DiscountedItem(String name, double price, double rate) {\n    super(name, price);\n    this.rate = Math.max(0.0, Math.min(1.0, rate));\n  }\n\n  @Override\n  public double getPrice() {\n    return super.getPrice() * (1.0 - rate);\n  }\n\n  public static double totalCost(Item[] cart) {\n    if (cart == null) return 0.0;\n    double total = 0.0;\n    for (Item it : cart) {\n      if (it != null) total += it.getPrice();\n    }\n    return total;\n  }\n}","walkthrough":"1. **构造器首行铁律**：`super(name, price)` 必须是子类构造器的第一条语句，先把父类那半块 `Item` 对象建好，再钳制并初始化子类自己的 `rate`。\n\n2. **`super.getPrice()` 的必要性**：如果把 `return super.getPrice() * (1.0 - rate)` 漏写成 `return getPrice() * (1.0 - rate)`，动态绑定会无限调用子类自己，运行期直接 `StackOverflowError`。\n\n3. **多态的优雅之处**：`totalCost(Item[] cart)` 只声明父类数组 `Item[]`，循环里直接 `it.getPrice()`——遇到普通 `Item` 跑原价，遇到 `DiscountedItem` 自动动态派发到折后价，以后再加 `TaxedItem` 也一行不用改。","complexity":"时间 $O(n)$，额外空间 $O(1)$。"},{"id":"cs-code-4","title":"设计封装良好的 StudentGrade 类（封装 + static + 防御）","sec":"§2.1–2.2","prompt":"写出 `StudentGrade` 类：① `private` 字段 `name`（String）与 `score`（int，合法范围 `0–100`，越界自动钳制）；② `private static int totalStudents` 统计已创建学生数；③ 构造器、`isPassed()`（`>= 60`）与 `public static int getTotalStudents()`。","starter":"public class StudentGrade {\n  // 1. private 实例字段 + static 计数器\n\n  // 2. 构造器（校验 0..100 并累加计数器）\n\n  // 3. isPassed() 与 static getTotalStudents()\n\n}","hint":"分清哪些数据「每人一份」（`name`, `score` 是实例字段），哪些数据「全班共享一份」（`totalStudents` 是 `static` 字段）。构造器没有返回类型（绝对不要写 `void`），并在每次成功 `new` 时给 `totalStudents++`。","rubric":["字段全部 private 且构造器用 this. 避免遮蔽（且绝不写 void）","score 钳制在 [0, 100] 维护类不变量","totalStudents 声明为 static 并在构造器内自增","getTotalStudents() 声明为 static 方法"],"solution":"public class StudentGrade {\n  private String name;\n  private int score;\n  private static int totalStudents = 0;\n\n  public StudentGrade(String name, int score) {\n    this.name = (name == null) ? \"Unknown\" : name;\n    this.score = Math.max(0, Math.min(100, score));\n    totalStudents++;\n  }\n\n  public String getName() { return name; }\n  public int getScore() { return score; }\n  public boolean isPassed() { return score >= 60; }\n  public static int getTotalStudents() { return totalStudents; }\n}","walkthrough":"1. **维护类不变量（Class Invariant）**：把 `score` 设为 `private` 并仅在构造器里钳制到 `[0, 100]`，确保系统里永远不可能出现 `-20` 分或 `150` 分的非法学生对象。\n\n2. **`static` 计数器的作用域**：如果忘了把 `totalStudents` 标成 `static`，每个学生对象都会各自拥有一个从 0 变成 1 的私有计数器，永远统计不出总人数。\n\n3. **为什么 `getTotalStudents()` 也应为 `static`**：即使一个学生都还没 `new` 出来，外部依然可以通过 `StudentGrade.getTotalStudents()` 直接查询到 `0`。","complexity":"所有操作均 $O(1)$。"},{"id":"cs-code-5","title":"实现 Comparable\u003cTask> + 标准 equals(Object)","sec":"§2.5","prompt":"写出 `Task implements Comparable\u003cTask>` 类（含 `private String title`、`private int priority`）：① `compareTo` 按 `priority` **降序**排，同优先级按 `title` 字典序**升序**；② 正确重写 `equals(Object o)`（同 title 且同 priority 为相等）与 `hashCode()`。","starter":"import java.util.Objects;\n\npublic class Task implements Comparable\u003cTask> {\n  private String title;\n  private int priority;\n\n  public Task(String title, int priority) {\n    this.title = (title == null) ? \"\" : title;\n    this.priority = priority;\n  }\n\n  // 在此实现 compareTo、equals 和 hashCode\n}","hint":"降序比较写成 `Integer.compare(o.priority, this.priority)`（把 `o` 放前面！绝不用减法防溢出）；`equals` 参数类型必须是 `Object` 而非 `Task`，再用 `instanceof` 安全强转，并成对补上 `Objects.hash(...)`。","rubric":["类头正确写 implements Comparable\u003cTask>","compareTo 用 Integer.compare(o.priority, this.priority) 防溢出，再比 title","equals 签名严格为 @Override public boolean equals(Object o) 并先判 this==o 与 instanceof","配套重写 hashCode() 保持契约一致"],"solution":"import java.util.Objects;\n\npublic class Task implements Comparable\u003cTask> {\n  private String title;\n  private int priority;\n\n  public Task(String title, int priority) {\n    this.title = (title == null) ? \"\" : title;\n    this.priority = priority;\n  }\n\n  @Override\n  public int compareTo(Task o) {\n    int cmp = Integer.compare(o.priority, this.priority);\n    if (cmp != 0) return cmp;\n    return this.title.compareTo(o.title);\n  }\n\n  @Override\n  public boolean equals(Object o) {\n    if (this == o) return true;\n    if (!(o instanceof Task)) return false;\n    Task other = (Task) o;\n    return this.priority == other.priority\n        && Objects.equals(this.title, other.title);\n  }\n\n  @Override\n  public int hashCode() {\n    return Objects.hash(title, priority);\n  }\n}","walkthrough":"1. **为什么不能用 `o.priority - this.priority`**：当 `o.priority = 2_000_000_000` 而 `this.priority = -2_000_000_000` 时，两数相减会超出 `int` 上界发生有符号溢出变成负数，彻底颠倒排序方向！`Integer.compare` 用关系比较 `\u003c / == / >`，永远免疫溢出。\n\n2. **为什么 `equals` 签名必须是 `Object o`**：如果写成 `equals(Task o)`，只是在 `Task` 里新增了一个重载方法；当 `List.contains` 或 `HashSet` 以 `Object` 视图调用 `equals(Object)` 时，会绕过你的代码直接跑 `Object` 的地址比较 `==`！加上 `@Override` 能让编译器第一时间帮你抓出这个错误。\n\n3. **`equals` 与 `hashCode` 同生共死**：凡是 `a.equals(b) == true`，二者 `hashCode()` 必须相同，否则放进 `HashSet` / `HashMap` 会出现「明明相等却查不到」的幽灵 Bug。","complexity":"所有比较操作 $O(|title|)$。"},{"id":"cs-code-6","title":"不规则二维数组行求和（rowSums · 防空行越界）","sec":"§1.6","prompt":"写一个静态方法 `public static int[] rowSums(int[][] grid)`，返回一个长度为 `grid.length` 的一维数组，其中结果第 `r` 项等于 `grid[r]` 这一行所有元素之和。\n\n要求兼容**不规则二维数组**（每行列数不同），并安全处理 `grid == null`（返回空数组 `new int[0]`）以及某一行 `grid[r] == null`（该行和记为 `0`）。","starter":"public static int[] rowSums(int[][] grid) {\n  // 1. 判 grid == null\n  // 2. 分配结果数组并逐行累加（注意空行与不等长行）\n\n}","hint":"二维数组在 Java 里本质是「数组的数组」，每一行都是独立对象，所以内层循环上界必须写成 `grid[r].length`（绝不能写 `grid[0].length`），且进入内层循环前要先判断 `grid[r] == null`。","rubric":["先判 grid == null 返回 new int[0]","结果数组长度为 grid.length，外层遍历 r = 0 .. grid.length - 1","内层循环前判 grid[r] == null 跳过，且上界严格使用 grid[r].length","时间 O(总元素数) · 额外空间 O(行数)"],"solution":"public static int[] rowSums(int[][] grid) {\n  if (grid == null) return new int[0];\n  int[] sums = new int[grid.length];\n  for (int r = 0; r \u003c grid.length; r++) {\n    if (grid[r] == null) continue;\n    int sum = 0;\n    for (int c = 0; c \u003c grid[r].length; c++) {\n      sum += grid[r][c];\n    }\n    sums[r] = sum;\n  }\n  return sums;\n}","walkthrough":"1. **警惕不规则数组（Jagged Array）**：在 Java 中 `int[][] grid = { {1, 2}, null, {3, 4, 5, 6} };` 完全合法！如果习惯性照抄矩形矩阵模板写 `c \u003c grid[0].length`，遇到第 2 行会漏算后面元素，甚至如果第 0 行比后面长还会直接抛出 `ArrayIndexOutOfBoundsException`。\n\n2. **空行防御**：因为 `grid[r]` 本身是一个 `int[]` 引用，完全可能为 `null`。`if (grid[r] == null) continue;` 让 `sums[r]` 保持 Java 自动初始化的默认值 `0`，既干净又安全。","complexity":"设总元素数为 $N$、行数为 $R$，时间复杂度 $O(N + R)$，输出空间 $O(R)$。"},{"id":"cs-code-7","title":"组合与双向防御性拷贝：CourseRoster 类","sec":"§2.1–2.2","prompt":"写出 `CourseRoster` 类，内部用 `private String[] seats;` 和 `private int count;`（组合 `has-a` 关系）管理一门课的选课名单：\n\n① 构造器 `public CourseRoster(int capacity, String[] initial)`：保证 `capacity >= 1`，把 `initial` 中非 `null` 的名字依次复制进 `seats`（最多不超过 `capacity`），且外部后续修改 `initial` 数组不能污染内部 `seats`；\n\n② `public boolean enroll(String student)`：若 `student == null` 或名单已满返回 `false`，否则加入并递增 `count` 返回 `true`；\n\n③ `public String[] getRoster()`：返回当前已选学生（仅前 `count` 项）的**防御性拷贝**，确保调用方改返回值不会破坏内部数据。","starter":"import java.util.Arrays;\n\npublic class CourseRoster {\n  private String[] seats;\n  private int count;\n\n  public CourseRoster(int capacity, String[] initial) {\n    // 1. 分配内部数组并安全复制 initial 中的非空项\n  }\n\n  public boolean enroll(String student) {\n    // 2. 校验空值与满容量\n  }\n\n  public String[] getRoster() {\n    // 3. 返回仅含前 count 人的防御拷贝\n  }\n}","hint":"防御性拷贝要做到「进门拷一份，出门拷一份」：构造器不能直接写 `this.seats = initial;`（进门别名泄漏），`getRoster()` 不能直接写 `return seats;`（出门别名泄漏，而且还会把后面没用到的 `null` 空槽暴露出去），应该用 `Arrays.copyOf(seats, count)`。","rubric":["构造器独立 new String[Math.max(1, capacity)] 并拷贝 initial 有效项（不直接引用 initial）","enroll 正确检查 student == null || count >= seats.length 并安全写入 seats[count++]","getRoster() 使用 Arrays.copyOf(seats, count) 返回紧致防御副本","全部字段 private，彻底堵死进门与出门两处别名泄漏"],"solution":"import java.util.Arrays;\n\npublic class CourseRoster {\n  private String[] seats;\n  private int count;\n\n  public CourseRoster(int capacity, String[] initial) {\n    int cap = Math.max(1, capacity);\n    this.seats = new String[cap];\n    this.count = 0;\n    if (initial != null) {\n      for (String s : initial) {\n        if (s != null && count \u003c seats.length) {\n          seats[count++] = s;\n        }\n      }\n    }\n  }\n\n  public boolean enroll(String student) {\n    if (student == null || count >= seats.length) return false;\n    seats[count++] = student;\n    return true;\n  }\n\n  public String[] getRoster() {\n    return Arrays.copyOf(seats, count);\n  }\n}","walkthrough":"1. **为什么进门也要拷贝**：如果构造器直接写 `this.seats = initial`，调用方在外面执行 `initial[0] = null;` 就会绕过 `enroll` 的非空校验，把 `CourseRoster` 内部弄坏。\n\n2. **为什么只拷 `String` 引用本身就够了**：`Arrays.copyOf(seats, count)` 是浅拷贝数组，但因为 `String` 是**不可变对象**，拿到副本里的字符串引用也没法篡改原字符串的内容，所以拷贝外层数组就已经 100% 免疫外部篡改。\n\n3. **为什么拷贝长度用 `count` 而不是 `seats.length`**：内部数组后半段是预留的空槽（`null`），只拷 `count` 个既藏住了内部容量实现细节，又让调用方可以直接安全遍历返回的数组。","complexity":"构造器时间 $O(\\text{capacity} + |\\text{initial}|)$、空间 $O(\\text{capacity})$；`getRoster()` 为 $O(n)$；`enroll()` 为 $O(1)$。"},{"id":"cs-code-8","title":"泛型类 Pair\u003cK, V> 与有界泛型方法 maxOf","sec":"§2.5","prompt":"完成两部分泛型编码：\n\n① 写出不可变泛型二元组类 `public class Pair\u003cK, V>`（含 `private final K key; private final V value;`、构造器及 `getKey()` / `getValue()`）；\n\n② 在其中写一个泛型静态方法 `public static \u003cT extends Comparable\u003cT>> T maxOf(T[] arr)`，返回数组中的最大非 `null` 元素（若 `arr == null` 或全为 `null`/空数组，返回 `null`）。","starter":"public class Pair\u003cK, V> {\n  // 1. private final 字段、构造器与 getter\n\n  // 2. 静态泛型方法 maxOf\n  public static \u003cT extends Comparable\u003cT>> T maxOf(T[] arr) {\n\n  }\n}","hint":"泛型静态方法的类型参数 `\u003cT extends Comparable\u003cT>>` 必须写在**返回类型 `T` 的前面**；比较时不能写 `arr[i] > best`（Java 对象不能用 `>`），而要写 `arr[i].compareTo(best) > 0`，并且跳过数组里的 `null` 元素。","rubric":["Pair\u003cK, V> 正确声明双类型参数与 final 字段及 getter","静态方法签名完整写出 \u003cT extends Comparable\u003cT>> T maxOf(T[] arr)","正确处理 arr == null、空数组以及数组中间混杂的 null 元素","用 compareTo(best) > 0 而非 > 比较，且首元素不假设 arr[0] 一定非 null"],"solution":"public class Pair\u003cK, V> {\n  private final K key;\n  private final V value;\n\n  public Pair(K key, V value) {\n    this.key = key;\n    this.value = value;\n  }\n\n  public K getKey() { return key; }\n  public V getValue() { return value; }\n\n  public static \u003cT extends Comparable\u003cT>> T maxOf(T[] arr) {\n    if (arr == null) return null;\n    T best = null;\n    for (T item : arr) {\n      if (item == null) continue;\n      if (best == null || item.compareTo(best) > 0) {\n        best = item;\n      }\n    }\n    return best;\n  }\n}","walkthrough":"1. **为什么要加 `\u003cT extends Comparable\u003cT>>` 上界**：如果没有 `extends Comparable\u003cT>`，编译器只把 `T` 当成 `Object` 看待，你在方法里调用 `item.compareTo(best)` 会直接编译报错（`Object` 类根本没有 `compareTo` 方法）。\n\n2. **为什么不把 `best` 初始化为 `arr[0]`**：如果写成 `T best = arr[0]`，只要遇到空数组 `{}` 就会越界，遇到 `{null, \"b\", \"a\"}` 就会在 `compareTo(null)` 处抛 `NullPointerException`。初始化为 `T best = null`，再用 `if (best == null || item.compareTo(best) > 0)` 同时优雅处理了空数组、全 `null` 数组和首位为 `null` 三种边界！","complexity":"`Pair` 构造与 getter 均为 $O(1)$；`maxOf` 遍历一次数组，时间 $O(n)$、额外空间 $O(1)$。"}];
   var CODING_BY_ID={};
   CODING.forEach(function(c){CODING_BY_ID[c.id]=c;});
-  var CODE_DRAFT_KEY="learn.exam.code.w1w2";
-  var codeDrafts={};
-  try{codeDrafts=JSON.parse(localStorage.getItem(CODE_DRAFT_KEY)||"{}")||{};}catch(e){}
+  var CODE_DRAFT_KEY=examKey("code");
+  var codeDrafts=loadAnswers("code",CODING);
   function saveDrafts(){try{localStorage.setItem(CODE_DRAFT_KEY,JSON.stringify(codeDrafts));}catch(e){}}
   function escTxt(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 
@@ -7218,9 +7509,8 @@ window.__learnIcon=window.__labIcon=(function(){
     var gListEl=document.getElementById("grd-list");
     var gLvl="ALL";
     var gBlindSet=null;
-    var gDraftKey="learn.exam.grd.w1w2";
-    var gDrafts={};
-    try{gDrafts=JSON.parse(localStorage.getItem(gDraftKey)||"{}")||{};}catch(e){}
+    var gDraftKey=examKey("grd");
+    var gDrafts=loadAnswers("grd",GRADED);
     function saveGDrafts(){try{localStorage.setItem(gDraftKey,JSON.stringify(gDrafts));}catch(e){}}
 
     gradedPane.querySelectorAll("[data-gta]").forEach(function(ta){
@@ -7334,25 +7624,21 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     syncGradedStamps();
 
+    function switchWorkMode(sw){
+      var pad=sw.dataset.wmode==="pad";
+      if(pad && !window.__learnScratchEnabled()) return;
+      var grp=sw.closest("[data-gwork]");
+      var card=sw.closest(".grd-card");
+      grp.querySelectorAll("[data-wmode]").forEach(function(x){x.classList.toggle("is-on",x===sw);});
+      if(window.__labSyncSlider) window.__labSyncSlider(sw);
+      card.querySelector("[data-gta]").classList.toggle("is-off",pad);
+      var host=card.querySelector("[data-gpad]");
+      host.classList.toggle("is-on",pad);
+      if(pad) window.__learnMountScratch(host,"exam-"+examId+"-"+grp.dataset.gwork);
+    }
     gradedPane.addEventListener("click",function(e){
       var sw=e.target.closest&&e.target.closest("[data-wmode]");
-      if(sw){
-        var grp=sw.closest("[data-gwork]");
-        var gid=grp&&grp.getAttribute("data-gwork");
-        var wm=sw.getAttribute("data-wmode");
-        grp.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===sw);});
-        if(window.__labSyncSlider) window.__labSyncSlider(sw);
-        var ta=gradedPane.querySelector('[data-gta="'+gid+'"]');
-        var host=gradedPane.querySelector('[data-gpad="'+gid+'"]');
-        if(ta) ta.classList.toggle("is-off",wm==="pad");
-        if(host){
-          host.classList.toggle("is-on",wm==="pad");
-          if(wm==="pad" && window.__learnMountScratch){
-            window.__learnMountScratch(host,"exam-w1w2-"+gid);
-          }
-        }
-        return;
-      }
+      if(sw) return switchWorkMode(sw);
       var fBtn=e.target.closest&&e.target.closest("[data-gfold-btn]");
       if(fBtn){
         var fk=fBtn.getAttribute("data-gfold-btn");
@@ -7395,6 +7681,11 @@ window.__learnIcon=window.__labIcon=(function(){
           if(window.__labToast) window.__labToast("已同步至双轨复盘台 ✓");
         }
       }
+    });
+    window.__learnWatchScratch(function(enabled){
+      if(!enabled) gradedPane.querySelectorAll('[data-wmode="pad"].is-on').forEach(function(btn){
+        switchWorkMode(btn.closest("[data-gwork]").querySelector('[data-wmode="text"]'));
+      });
     });
     if(location.hash==="#p-graded") switchPane("p-graded");
   }

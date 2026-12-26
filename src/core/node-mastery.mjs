@@ -42,7 +42,7 @@ function createNodeMastery() {
     for (const node of nodes) {
       // id 是图上的地址，nodeId 是与标题、章序、布局无关的永久语义键。
       const courseId = node.courseId || graphData.courseId || node.id.split("/")[0];
-      const key = node.nodeKey || courseId + "::node-" + (node.nodeId || node.id);
+      const key = node.storageKey || node.nodeKey || courseId + "::node-" + (node.nodeId || node.id);
       const progress = live(nodesMap, key);
       const completed = new Set(list(progress?.completedBlocks));
       const blocks = list(node.blocks);

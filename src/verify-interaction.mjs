@@ -309,6 +309,7 @@ const scrollRailChecks = [
   ["src/pages/home-page.mjs", ".band-pills"],
   ["src/pages/home-page.mjs", ".v-pills"],
   ["src/pages/course-page.mjs", ".vmap-jumps"],
+  ["src/pages/section-page.mjs", ".read-track"],
   ["src/plugins/reading-flow.mjs", ".mob-stage-track"],
   ["src/pages/review-page.mjs", ".rv-skill-track"],
   ["src/pages/settings-page.mjs", ".set-nav-track"],

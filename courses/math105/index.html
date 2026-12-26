@@ -6,7 +6,7 @@
 </style>
 <style>/* ============================================
    Learn · 设计令牌（Design Tokens）
-   唯一真源：6 套 WCAG AA 护眼主题（3 白昼 + 3 夜读）、语义纸层与阅读排版令牌。
+   唯一真源：WCAG AA 护眼主题、语义纸层与阅读排版令牌。
    ============================================ */
 :root{
   /* ── 底色与文字（默认白昼：暖米宣纸 paper） ── */
@@ -537,6 +537,47 @@ body.xa.xa-night[data-palette="github-dark"]{
   --syn-cm:#8B949E;
 }
 
+/* ── 夜读限定：天文星盘 · 暗夜微光 ── */
+body.xa.xa-night[data-palette="astrolabe"]{
+  --bg:#0C1024;
+  --card:#171E38;
+  --ink:#E9EDFC;
+  --ink2:#AFBADA;
+  --line:#050715;
+  --line-soft:#2D3858;
+  --line-hair:#435275;
+  --accent:#81E2E3;
+  --accent-deep:#205866;
+  --accent-soft:#173347;
+  --on-accent:#F2FCFF;
+  --primary:#EDC47C;
+  --on-primary:#19162A;
+  --primary-bg:#30283A;
+  --primary-ink:#F5D59E;
+  --primary-ink-2:#F4EBDE;
+  --shadow:4px 4px 0 #030514;
+  --xa-mark:#FF9D91;
+  --xa-paper-2:#1E2845;
+  --xa-paper-3:#263252;
+  --xa-grid:#253450;
+  --xa-grid-major:#324967;
+  --lab-surface:#171E38;
+  --lab-surface-2:#1E2845;
+  --lab-surface-3:#263252;
+  --lab-border-soft:#38486C;
+  --night-pill-bg:#205866;
+  --syn-kw:#D5ABFF;
+  --syn-ty:#81E2E3;
+  --syn-fn:#EDC47C;
+  --syn-str:#A6E3BA;
+  --syn-num:#FFAF99;
+  --syn-ann:#F6AFD7;
+  --syn-cm:#A6B2D2;
+  --astro-ring:#EDC47C;
+  --astro-glow:#336D94;
+  --astro-star:#81E2E3;
+}
+
 /* ============================================
    Learn · 基础层（Base）
    重置 + 版式 + 三栏布局 + 响应式断点
@@ -551,6 +592,30 @@ body{margin:0;background:var(--bg);color:var(--ink);
   text-wrap:pretty;
   hanging-punctuation:allow-end;
   overflow-wrap:break-word}
+
+/* 星纹只铺在屏幕的页面底层，A4 及单独克隆的导出画布不带装饰。 */
+@media screen {
+  body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
+  body.xa.xa-night[data-palette="astrolabe"]::before,
+  body.xa.xa-night[data-palette="astrolabe"]::after{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  }
+  body.xa.xa-night[data-palette="astrolabe"]::before{
+    opacity:.25;
+    background:
+      radial-gradient(circle at 87% 22%,transparent 171px,var(--astro-ring) 171.5px,transparent 172px 185px,var(--astro-ring) 185.5px,transparent 186px 263px,var(--astro-star) 263.5px,transparent 264px),
+      radial-gradient(circle at 23% 61%,var(--astro-star) .65px,transparent 1.2px) 0 0/137px 157px,
+      radial-gradient(circle at 71% 32%,var(--astro-ring) .8px,transparent 1.4px) 0 0/229px 197px,
+      radial-gradient(ellipse at 87% 22%,var(--astro-glow),transparent 44%);
+  }
+  @supports (mask-image:radial-gradient(black,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]::after{
+      opacity:.16;
+      background:repeating-conic-gradient(at 87% 22%,var(--astro-ring) 0 .24deg,transparent .24deg 3deg);
+      mask-image:radial-gradient(circle at 87% 22%,transparent 173px,#000000 173px 181px,transparent 181px);
+    }
+  }
+}
 .katex{font-size:1.06em;line-height:1.35}
 /* 行内公式：含公式的段落多留一点行高，避免上下行贴太近 */
 p:has(.katex),li:has(.katex){line-height:2.05}
@@ -1775,7 +1840,7 @@ body.has-topbar{
 
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
-   - 两套与 16 套护眼/编程配色完全正交的界面皮肤：
+   - 两套与阅读、编程及限定配色完全正交的界面皮肤：
      1. 柔和出版（editorial，默认 · Stripe Docs × Craft 柔边轻影）
      2. 新粗野纸感（brutalist · 2px 实墨硬描边 + 实体硬投影印刷手账）
    - 由 EARLY_HYDRATE_SCRIPT 在首帧前向 <html> 注入 data-style="editorial|brutalist"
@@ -3546,7 +3611,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   .atlas-scrim{background:linear-gradient(180deg, color-mix(in srgb,var(--lab-surface) 94%,transparent) 0%, color-mix(in srgb,var(--lab-surface) 80%,transparent) 70%, color-mix(in srgb,var(--lab-surface) 58%,transparent) 100%)}
 }
 </style>
-</head><body class="xa has-topbar" data-rel="../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+</head><body class="xa has-topbar" data-rel="../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
 <header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
@@ -3862,6 +3927,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
     if(!m) return false;
     var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
     if(!unit) return false;
+    if(typeof window.__labRevealBlock==="function") window.__labRevealBlock(Number(m[1]));
     var subType=m[2]||"";
     var subVal=m[3]?decodeURIComponent(m[3]):"";
     var scrollTarget=unit;
@@ -4767,6 +4833,7 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    nodes:"learn.nodes.v1",
     examDates:"learn.examDates.v1"
   };
   var DEFAULTS={
@@ -4794,6 +4861,65 @@ window.__learnIcon=window.__labIcon=(function(){
   }
   function writeJson(key,val){
     try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}
+  }
+  // 只在持久化成功后通知同页消费者。调用方可按 ok === false 显示保存失败。
+  function saveAndNotify(key,value,type,detail){
+    try{localStorage.setItem(key,JSON.stringify(value));}
+    catch(error){return {ok:false,error:error};}
+    if(window.dispatchEvent) window.dispatchEvent(new CustomEvent(type,{detail:detail}));
+    return {ok:true};
+  }
+  function plainObject(o){
+    return !!o && typeof o==="object" && (Object.getPrototypeOf(o)===null || Object.getPrototypeOf(o)===Object.prototype);
+  }
+  function safeId(id){
+    return typeof id==="string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(id) && id!=="constructor" && id!=="prototype";
+  }
+  function nodeIdentity(key){
+    if(typeof key!=="string") return null;
+    var parts=key.split("::node-");
+    if(parts.length!==2 || !safeId(parts[0]) || !safeId(parts[1]) || !/^[a-z0-9-]+$/.test(parts[1])) return null;
+    return {key:key,courseId:parts[0],nodeId:parts[1]};
+  }
+  function validTime(t){return Number.isSafeInteger(t) && t>=0;}
+  // 节点只存显式进度。块使用图谱中的稳定 block.id，不写入原学案下标。
+  function normalizeNode(key,rec){
+    var out=nodeIdentity(key);
+    if(!out || !plainObject(rec) || rec.key!==key || rec.courseId!==out.courseId || rec.nodeId!==out.nodeId) return null;
+    if(!["unvisited","learning","mastered"].includes(rec.status)) return null;
+    if(!validTime(rec.visitedAt) || !validTime(rec.updatedAt)) return null;
+    if(!Array.isArray(rec.completedBlocks)) return null;
+    var blocks=Array.from(new Set(rec.completedBlocks));
+    if(!blocks.every(safeId)) return null;
+    out.status=rec.status;
+    out.completedBlocks=blocks.sort();
+    out.visitedAt=rec.visitedAt;
+    out.updatedAt=rec.updatedAt;
+    if(rec.deletedAt!==undefined){
+      if(!validTime(rec.deletedAt)) return null;
+      out.deletedAt=rec.deletedAt;
+    }
+    return out;
+  }
+  function readNodeMap(forUpdate){
+    var map=Object.create(null);
+    try{
+      var raw=localStorage.getItem(KEYS.nodes);
+      if(raw==null) return map;
+      var data=JSON.parse(raw);
+      if(!plainObject(data)) throw new TypeError("Invalid node map");
+      Object.keys(data).forEach(function(key){
+        var rec=normalizeNode(key,data[key]);
+        if(rec) map[key]=rec;
+      });
+    }catch(error){
+      // 读取失败时允许空白展示，禁止把空快照写回覆盖原数据。
+      if(forUpdate) throw error;
+    }
+    return map;
+  }
+  function writeNodeMap(map,keys){
+    return saveAndNotify(KEYS.nodes,map,"learn:nodes",{keys:keys});
   }
   function readLedgerMap(){
     try{
@@ -4944,10 +5070,50 @@ window.__learnIcon=window.__labIcon=(function(){
       return next;
     },
     getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(st){
-      var next=Object.assign({},DEFAULTS.plugins,st||{});
-      writeJson(KEYS.plugins,next);
-      return next;
+    setPlugins:function(patch){
+      var next=this.getPlugins();
+      Object.keys(DEFAULTS.plugins).forEach(function(id){
+        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+      });
+      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
+      return result.ok?next:result;
+    },
+    getNodeMap:function(){return readNodeMap();},
+    getNode:function(key){return nodeIdentity(key)?readNodeMap()[key]||null:null;},
+    upsertNode:function(key,patch){
+      var id=nodeIdentity(key);
+      if(!id || !plainObject(patch)) return null;
+      var map;
+      try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
+      var prev=map[key]||Object.assign(id,{status:"unvisited",completedBlocks:[],visitedAt:0,updatedAt:0});
+      var next=Object.assign({},prev);
+      ["status","completedBlocks","visitedAt","deletedAt"].forEach(function(field){
+        if(Object.prototype.hasOwnProperty.call(patch,field)) next[field]=patch[field];
+      });
+      next=normalizeNode(key,next);
+      if(!next) return null;
+      if(JSON.stringify(prev)===JSON.stringify(next)) return map[key]||null;
+      next.updatedAt=Math.max(Date.now(),prev.updatedAt+1);
+      if(!validTime(next.updatedAt)) return {ok:false,error:new RangeError("Node timestamp overflow")};
+      map[key]=next;
+      var result=writeNodeMap(map,[key]);
+      return result.ok?next:result;
+    },
+    importNodes:function(incoming){
+      if(!plainObject(incoming)) return {ok:false,error:new TypeError("Invalid node map")};
+      var map;
+      try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
+      var changed=[], skipped=0;
+      Object.keys(incoming).forEach(function(key){
+        var rec=normalizeNode(key,incoming[key]);
+        if(!rec){skipped++;return;}
+        if(!map[key] || rec.updatedAt>map[key].updatedAt){
+          map[key]=rec;
+          changed.push(key);
+        }
+      });
+      var result=changed.length?writeNodeMap(map,changed):{ok:true};
+      return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped};
     },
     getCopyCfg:function(){return readJson(KEYS.copyCfg,DEFAULTS.copyCfg);},
     setCopyCfg:function(c){
@@ -5117,7 +5283,7 @@ window.__learnIcon=window.__labIcon=(function(){
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
   var STYLE_KEY="learn-style";
-  var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"}];
+  var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0C1024","card":"#171E38","accent":"#81E2E3","pillBg":"#205866","primary":"#EDC47C","onPrimary":"#19162A","ink":"#E9EDFC","desc":"限定深空靛蓝 + 暖黄铜金与星光青，画布自动点亮同心星盘刻度与暗夜星轨"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
 
   function getStyle(){
@@ -5720,7 +5886,7 @@ function createLivingMathCanvas(canvas, getState){
 
   var COURSE={"id":"math105","code":"MATH 105","folderName":"数学核心","name":"微积分 II","en":"CALCULUS II","term":"2026 秋","color":"#15776F","nightColor":"#3D325D","canvasMode":"calculus","blurb":"共 5 大章、22 节离线精读学案；支持漫游图谱与极简清单双视图切换，并可按需开关 7 款学习插件。","defaultLastSecId":"7.1","defaultLastSec":"§7.1 分部积分","defaultLastHref":"ch7/7.1/index.html","exam":{"id":"ch7","file":"exam-ch7.html","href":"courses/math105/exam-ch7.html","title":"第 7 & 9 章考前冲刺与 5 秒判型中心","shortTitle":"第 7 & 9 章考前冲刺","afterChapter":"ch9","sprintSec":5,"sprintCount":8,"hasGraded":false,"gradedCount":0,"hasCoding":false,"codingCount":0},"exams":[{"id":"ch7","file":"exam-ch7.html","href":"courses/math105/exam-ch7.html","title":"第 7 & 9 章考前冲刺与 5 秒判型中心","shortTitle":"第 7 & 9 章考前冲刺","afterChapter":"ch9","sprintSec":5,"sprintCount":8,"hasGraded":false,"gradedCount":0,"hasCoding":false,"codingCount":0}],"chapters":[{"id":"ch2","no":"CH 02","title":"极限（期末复习）","sections":[{"sec":"2.1","title":"极限的四个工具","href":"ch2/2.1/index.html","badge":"","kw":"期末考极限题，九成是「先代入，代入失败再变形」。变形的一切目的，就是把「不能代入」变成「能代入」。 一句话 为什么「代入」几乎总是对的 多项式、有理式、三角、指数、对数，全都能代入 代入为什么会失败 不是「无意义」，是「还没算完」 核心工具 极限法则七条 两个特殊极限 复习目标 手把手 拿到一道极限题的决策流程 例题 1 · ★ 直接代入 例题 2 · ★★ 因式分解破 例题 3 · ★★ 有理化破根号 例题 4 · ★★★ 通分破「分式减分式」 例题 5 · ★★★ 分段点必须分左右 坑 八个高频错误 自测 八道题，覆盖四种变形 一页速记 带走这七条 对照表 按「型」选手法","minutes":90,"status":"published"},{"sec":"2.2","title":"夹逼定理与两个重要极限","href":"ch2/2.2/index.html","badge":"","kw":"有些极限拆不开、约不掉，比如 sin 除以 x。这时候不能硬算，要把它们「夹住」。 一句话 为什么需要它 有些函数天生不许你算 核心定理 夹逼定理（Squeeze Theorem） 核心结论 第一个重要极限 它为什么是 1 用单位圆和面积夹出来 第二个重要极限 例题 1 · ★ 标准夹逼 例题 2 · ★★ 凑成 例题 3 · ★★   型 例题 4 · ★★★ 换元凑形 例题 5 · ★★★ 复合角度 坑 七个常见错误 自测 七道题，覆盖夹逼与三角极限 一页速记 带走这七条 对照表 三角极限速查","minutes":75,"status":"published"},{"sec":"2.3","title":"无穷远处的极限","href":"ch2/2.3/index.html","badge":"","kw":"和   是两个完全不同的世界。极限值可以是有限的，而这里的   本身跑向无穷。 一句话 概念先理清 说的是什么 对照表 两种极限的区别 核心工具 基本事实 核心方法 有理式的三种结局 三种结局为什么 得 0，  得系数比，  发散 复习目标 手把手 求无穷远极限的四步 例题 1 · ★ 例题 2 · ★ 例题 3 · ★★ 例题 4 · ★★★ 带根号，必须分左右 例题 5 · ★★★ 求水平渐近线 例题 6 · ★★★ 有理化破根号型 坑 七个常见错误 自测 七道题，覆盖三种结局与根号 一页速记 带走这七条 三种结局速查","minutes":80,"status":"published"},{"sec":"2.4","title":"连续性与介值定理","href":"ch2/2.4/index.html","badge":"","kw":"极限问「靠近时去哪」，连续问「去的地方和站的地方是不是同一个」。这一节把极限和函数值绑在一起。 一句话 核心定义 在一点连续 理解它 为什么这个定义对应「不断」 单侧连续 怎么判 不用每次都套定义，有现成的结论 间断点分类 四种断裂方式 核心定理 介值定理（IVT） 复习目标 手把手 判定分段函数连续性的三步 例题 1 · ★ 三个条件逐条检查 例题 2 · ★★ 定参数使它连续 例题 3 · ★★ 双参数 例题 4 · ★★★ 用 IVT 证明有解 例题 5 · ★★★ IVT 找近似解 坑 七个常见错误 自测 七道题，覆盖判定、定参数、IVT 一页速记 带走这八条 对照表 四种间断点速查","minutes":80,"status":"published"},{"sec":"2.5","title":"混合题型与提高","href":"ch2/2.5/index.html","badge":"","kw":"前四节把工具分开练。这一节全部混在一起，按考试的样子出——关键是「先判型、再选招」，而不是拿到题就开始算。 一句话 先分清 七种未定式，只有这七种 总表 七种未定式与主要手法 核心技巧 把   化成 幂指型统一取对数 核心结论 增长速度排行榜 复习目标 手把手 综合题的解题顺序 例题 1 · ★★ 例题 2 · ★★★   需两次变形 例题 3 · ★★★ 幂指型 例题 4 · ★★★ 幂指型 例题 5 · ★★★ 综合：三角 + 根号 例题 6 · ★★★ 综合：根号差 + 无穷远 坑 八个综合题特有错误 自测 十道综合题，按考试难度 一页速记 带走这八条 对照表 期末考试速查表","minutes":100,"status":"published"}]},{"id":"ch4","no":"CH 04","title":"导数的应用","sections":[{"sec":"4.9","title":"原函数","href":"ch4/4.9/index.html","badge":"","kw":"求导的反方向：给你导数  ，倒推原来那个函数  。答案不是一条曲线，是一整族——靠一个   串起来，靠一个初值定下来。 一句话 为什么这节不一样 反着走没有机械步骤，得靠一张表 核心定义 原函数的定义，和那个 +C 为什么只差一个常数 凭什么敢说「再没有别的原函数了」 原函数表 Table 2：把求导公式倒着读 本节目标 手把手 求原函数的五步 例题 1 · ★ 逐项对表 例题 2 · ★★ 先化简再反导 例题 3 · ★★ 1/x 的那个绝对值 例题 4 · ★★ 三角行和符号 例题 5 · ★★★ 反导两次，配两个初值 例题 6 · ★★★ 只看 f 的图，画 F 的图 例题 7 · ★★★ 三个动作一次考完 坑 六个常见错误 自测 六道题，覆盖六种情形 一页速记 带走这五条 题型速查 看到什么，先做什么","minutes":75,"status":"published"}]},{"id":"ch5","no":"CH 05","title":"积分","sections":[{"sec":"5.1","title":"面积与距离问题","href":"ch5/5.1/index.html","badge":"活几何图","kw":"曲线围出来的面积没有公式。只能拿矩形去逼，再让矩形无限多——这个极限就是下一节的定积分。 活几何图 · 黎曼和动态面积逼近 ：切得越细，上下界如何夹逼真值？ 一句话 为什么要重来一遍 「面积」这个词，在曲线面前失效了 先手算一遍 四步太粗，一千步就几乎对上了 核心定义 面积的极限定义 本节目标 手把手 用定义算面积的五步 例题 1 · ★ 标准流程 例题 2 · ★ 换区间 例题 3 · ★★ 只有常数项 例题 4 · ★★ 三次方 例题 5 · ★★ 从表格估路程 例题 6 · ★★★ 单调递减时方向反过来 坑 六个常见错误 自测 六道题，覆盖四种情形 一页速记 带走这五条 题型速查 三种取法对照","minutes":90,"status":"published"},{"sec":"5.2","title":"定积分","href":"ch5/5.2/index.html","badge":"","kw":"上一节那个「矩形和取极限」太长了，给它一个名字和一个符号：∫。有了符号，才有八条性质可以拿来拆题。 一句话 为什么要发明这个符号 每次写 lim Σ 太啰嗦了 核心定义 定积分的定义 记号拆开看 、 、  各管什么 本节目标 手把手 用定义算定积分的四步 例题 1 · ★ 净面积（有正有负） 例题 2 · ★★ 从和反推积分 例题 3 · ★★ 用性质拆 例题 4 · ★★ 拼接区间 例题 5 · ★★★ 中点法估积分 例题 6 · ★★ 用比较性质夹 坑 六个常见错误 自测 六道题，覆盖定义、性质、估算 一页速记 带走这六条 题型速查 八条性质什么时候用","minutes":90,"status":"published"},{"sec":"5.3","title":"微积分基本定理","href":"ch5/5.3/index.html","badge":"","kw":"整门课最重要的一页。它说：求导和积分是互逆的。于是「算面积」这件苦活，变成了「找一个原函数」。 一句话 为什么叫「基本」 它把两门不同的学问接上了 核心定理 两个部分 第一部分凭什么成立 用「面积增量」解释 本节目标 手把手 用 FTC2 算定积分的四步 例题 1 · ★ 直接套 例题 2 · ★★ 上限是函数 例题 3 · ★★★ 上下限都是函数 例题 4 · ★★ FTC2 基本求值 例题 5 · ★★ 需要先化简 例题 6 · ★★★ 有间断点必须分段 坑 七个常见错误 自测 六道题，两半定理各一半 一页速记 带走这六条 题型速查 拿到题先看它是哪一类","minutes":90,"status":"published"},{"sec":"5.4","title":"不定积分与净变化定理","href":"ch5/5.4/index.html","badge":"","kw":"不定积分是**一族函数**，定积分是**一个数**。把 FTC2 反过来念——变率的积分等于净变化。 一句话 为什么还要一个新记号 「找一个原函数」写不成式子 核心记号 不定积分的定义 根本区别 一个是数，一个是函数族 净变化定理 FTC2 的另一种读法 本节目标 手把手 拿到一道积分题的五步 例题 1 · ★ 直接查表 例题 2 · ★ 先展开再积 例题 3 · ★★ 用恒等式改写 例题 4 · ★★ 混合三种类型 例题 5 · ★★ 定积分不带 C 例题 6 · ★★★ 位移还是路程 例题 7 · ★★★ 水库：净变化和最高点不是一回事 坑 六个常见错误 自测 六道题，三种题型 一页速记 带走这五条 题型速查 同一个定理，六种说法","minutes":90,"status":"published"},{"sec":"5.5","title":"换元法则","href":"ch5/5.5/index.html","badge":"","kw":"链式法则反过来用，就是换元。不定积分换完要回代，定积分换完要换限——这两件事千万别做反。 一句话 为什么要它 上一节的公式表，遇到这种题直接哑火 为什么成立 把   当成真的微分来用 核心公式 换元法则的两个版本 本节目标 手把手 换元的五步 例题 1 · ★ 凑微分 例题 2 · ★ 补上缺的常数 例题 3 · ★★ 根号里的内层 例题 4 · ★★ 定积分：换限 例题 5 · ★★ 负号系数与反向的限 例题 6 · ★★★ 先变形，再换元 例题 7 · ★★★ 对称区间 坑 六个常见错误 自测 六道题，把换元的四种情形都过一遍 一页速记 带走这五条 题型速查 看到这种结构，就令这个 u","minutes":90,"status":"published"}]},{"id":"ch7","no":"CH 07","title":"积分技巧","sections":[{"sec":"7.1","title":"分部积分","href":"ch7/7.1/index.html","badge":"公式解剖·AI 伴读","kw":"给乘积法则配一个积分版。它不把积分算出来，而是把积分换成一个你能算的。 分部积分到底交换了什么？ 一句话 这一节在干什么 给乘积法则配一个积分版 公式是怎么来的 · 第 1 步 从乘积法则出发 公式是怎么来的 · 第 2 步 移项得到公式 记号 、  版本：更好记 核心技能 · 选 谁求导后变简单，就选谁 LIATE 不是铁律 两种要打破它的情况 标准动作 四步，照抄 写题时的自检 每做完一道，问自己三个问题 本节目标 例题 1 · ★ 例题 2 · ★★ 例题 3 · ★★ 只有一个因子 例题 4 · ★★★ 循环型 例题 5 · ★★ 定积分 例题 6 · ★★★ 负号陷阱 例题 7 · ★★★ 递推公式 坑 六个常见错误 自测 六道题，覆盖全部题型 一页速记 带走这五条 四类必会题型 看到就照这个做 啥是「递推型」积分","minutes":90,"status":"published"},{"sec":"7.2","title":"三角积分","href":"ch7/7.2/index.html","badge":"","kw":"没有新方法，只有三条策略。凑出「一个因子 × 它的导数」，然后换元。 一句话 这一节在干什么 没有新方法，只有三条策略 先判断 三个分支 偶数情形必须背 三条半角公式 本节目标 手把手 四步判断法 例题 1 · ★★ 正弦奇次 例题 2 · ★★ 两边都奇 例题 3 · ★ 单独奇次 例题 4 · ★★ 经典偶数 例题 5 · ★★★ 降两次 正切与正割 另一套规则 例题 6 · ★★ n 偶 例题 7 · ★★★ 只有正切 两个不同频率 积化和差 例题 8 · ★★ 积化和差 例题 9 · ★★ 定积分归零 例题 10 · ★★★ 综合：先判断不降幂 例题 11 · ★★★ 综合：降幂 + 倍角 坑 六个常见错误 高频结论 三个值得直接记住的结果 自测 六道题，覆盖全部策略 一页速记 带走这五条 判断表 看到什么，走哪条路","minutes":90,"status":"published"},{"sec":"7.3","title":"三角换元","href":"ch7/7.3/index.html","badge":"","kw":"把根号「变没了」。三种形式，三种换元，一一对应。 一句话 这一节在干什么 把根号「变没了」 核心 · 三种形式 这张表必须背下来 为什么要有范围限制 唯一的实际价值：去掉绝对值 本节目标 手把手 五步，照抄 核心技能 换完要能「画回来」 例题 1 · ★★ a²−x² 型 例题 2 · ★★ a²+x² 型 例题 3 · ★★★ x²−a² 型 例题 4 · ★★★ 求椭圆面积 例题 5 · ★★★ 完整流程 例题 6 · ★★★ 需要清理系数 另一条路 双曲换元：可以但没必要 坑 六个常见错误 自测 六道题，先判断该不该用三角换元 一页速记 带走这五条","minutes":90,"status":"published"},{"sec":"7.4","title":"有理函数积分","href":"ch7/7.4/index.html","badge":"","kw":"把一个大分式拆成几个小分式，每一块都变成 ln 和 arctan。 一句话 这一节在干什么 把「不好积的」拆成「会积的」 先判断 四种情形，四种拆法 动手前先做的一件事 假分式要先做长除法 本节目标 手把手 五步，照抄 例题 1 · ★★ 不同的一次因式 例题 2 · ★★★ 假分式先长除 例题 3 · ★★★ 重复一次因式 例题 4 · ★★★ 三重因式 例题 5 · ★★★ 不可约二次（要配方） 例题 6 · ★★★ 二次因式带一次项 例题 7 · ★★★ 有理化换元 坑 六个常见错误 自测 六道题，覆盖四种情形 一页速记 带走这五条 判断表 看到什么，走哪条路","minutes":90,"status":"published"},{"sec":"7.5","title":"积分策略","href":"ch7/7.5/index.html","badge":"","kw":"没有新技巧，只有一张识别流程图。看到题，5 秒内决定用哪招。 一句话 这一节在干什么 从「学招式」到「选招式」 核心 · 四步法 拿到题先走这四步 分类表 看到这个形状，用这个方法 关键判断 「能化简」比什么都优先 本节目标 例题 1 · ★ 先化简 例题 2 · ★★ 明显换元 例题 3 · ★★ 分类：有理函数 例题 4 · ★★★ 先化简再分类 例题 5 · ★★★ 需要两步 例题 6 · ★★★ 分部两次后循环 坑 六个常见错误 自测 六道题，先说出用哪招 一页速记 带走这五条","minutes":75,"status":"published"},{"sec":"7.8","title":"反常积分","href":"ch7/7.8/index.html","badge":"","kw":"把「无限」塞进定积分：先用极限把无限变有限，再算普通的定积分。 一句话 这一节在干什么 两种「不正常」 核心定义 用极限来定义 两种类型 看清楚坏在哪 必须背的结论 -积分 本节目标 手把手 五步，照抄 例题 1 · ★★ 收敛的 Type 1 例题 2 · ★★ 发散的 Type 1 例题 3 · ★★★ Type 2（端点无界） 例题 4 · ★★★ Type 2 发散 例题 5 · ★★★ 两个坏点都有 比较判别法 算不出来时，就比大小 坑 六个常见错误 自测 六道题，先判断类型 一页速记 带走这五条","minutes":90,"status":"published"}]},{"id":"ch9","no":"CH 09","title":"微分方程","sections":[{"sec":"9.1","title":"微分方程建模","href":"ch9/9.1/index.html","badge":"","kw":"现实世界给的不是函数，是变化率。微分方程说的就是「你此刻增长得多快」，解出来才是「你现在有多少」。 一句话 为什么要学它 科学家手上的第一条式子，几乎都是微分方程 第一个模型 人口增长：增长率正比于人口本身 核心公式 指数增长模型 模型失效了 现实环境有承载上限 Logistic 模型（阻滞增长） 读懂 logistic 的形状 从 0 和 M 之间的任何初值出发，都被 M 吸过去 本节目标 手把手 从文字到方程的四步 例题 1 · ★ 验证解 例题 2 · ★★ 从描述写方程 例题 3 · ★★ logistic 的两个平衡解 例题 4 · ★★ 弹簧：二阶方程长什么样 例题 5 · ★★★ 通解 vs 特解 例题 6 · ★★★ RL 电路 坑 六个常见错误 自测 六道题，覆盖验证、建模、平衡解 一页速记 带走这六条 对照表 三个模型并排看","minutes":90,"status":"published"},{"sec":"9.2","title":"方向场与欧拉法","href":"ch9/9.2/index.html","badge":"活几何图","kw":"绝大多数微分方程解不出公式。但「解不出来」不等于「什么都不知道」——画一张方向场，能看见解的形状；跑一遍欧拉法，能算出解的数值。 活几何图 · 方向场与欧拉数值法 ：步长减半，误差为什么真的减半？ 一句话 为什么要绕开公式 「解不出来」是常态，不是例外 核心概念 方向场（direction field） 怎么画 先算一张斜率表，再照着描 斜率表 照着这张表画线段 核心公式 欧拉法（Euler's method） 欧拉法在干什么 它就是「沿切线走一小步，再修正方向」 本节目标 手把手 用欧拉法算三步 例题 1 · ★ 算斜率表 例题 2 · ★★ 欧拉法走一步 例题 3 · ★★ 走两步，方向要改 例题 4 · ★★★ 步长减半，精度提升 例题 5 · ★★ 自治方程可平移 例题 6 · ★★★ 从方向场读信息 坑 六个常见错误 自测 六道题，覆盖方向场与欧拉法 一页速记 带走这六条 对照表 三种手段对比","minutes":90,"status":"published"},{"sec":"9.3","title":"可分离方程","href":"ch9/9.3/index.html","badge":"活几何图","kw":"上一节只能画图猜形状，这一节终于能算出公式了——但只对一类方程有效：右边能拆成「只含 x」乘「只含 y」。 活几何图 · 正交轨道 90° 透视 点击或拖动画布任意点（松手即固定），实时验证双切线夹角 = 90° 一句话 为什么叫「可分离」 右边能拆成两半，一半只管 x，一半只管 y 核心方法 分离变量再积分 凭什么能这么干 链式法则给的合法性 本节目标 手把手 解可分离方程的四步 例题 1 · ★ 标准流程 例题 2 · ★★ 分离时要除，除之前先看 正交轨道 · 是什么 两条曲线「正交」= 交点处的切线互相垂直 核心公式 正交的斜率条件 求正交轨道的三步 例题 3 · ★ 先验证你会读图（圆与直线） 例题 4 · ★★★ 抛物线族的正交轨道（标准流程） 例题 5 · ★★★ 再来一次：双曲线族 混合问题 · 是什么 水箱里盐的增减，就是「流入减流出」 混合问题的通用方程 例题 6 · ★★★ 盐水箱（课本原例） 坑 八个常见错误 自测 八道题，覆盖判断、求解、正交轨道、混合问题 一页速记 带走这八条 对照表 四类一阶方程能不能用这一招 两类应用题怎么落地成可分离方程","minutes":120,"status":"published"},{"sec":"9.4","title":"人口增长模型","href":"ch9/9.4/index.html","badge":"","kw":"9.1 只是把方程列出来，这一节真正把它解出来。指数增长和 logistic 各有一个闭式解，而且都能拿真实数据检验。 一句话 和 9.1 什么关系 9.1 是「怎么写方程」，这里是「怎么解方程」 核心公式 自然增长律及其解 另一种写法 「相对增长率恒定」才是这个模型的真面目 logistic 方程及其解 手把手 解 logistic 的推导链 例题 1 · ★ 求 A 和 P(t) 例题 2 · ★★ 求特定时刻 例题 3 · ★★★ 反解时刻 例题 4 · ★★★ 用真实数据判断模型 坑 六个常见错误 自测 六道题，覆盖两个模型 S 形曲线的形状 为什么拐点恰好在 另外两个模型 课本最后还提了两个 logistic 的变体 一页速记 带走这六条 对照表 两个模型并排看","minutes":90,"status":"published"},{"sec":"9.5","title":"线性方程","href":"ch9/9.5/index.html","badge":"公式解剖","kw":"可分离方程不够用——很多方程右边拆不成乘积。但它们可能属于另一类「线性」，而线性方程有通用的解法：乘一个积分因子，左边自动变成乘积的导数。 一阶线性方程乘上积分因子后，左边如何严丝合缝合体？ 一句话 为什么还需要新方法 可分离是特例，线性才是常态 核心公式 积分因子 它为什么恰好凑成 不是巧合，是照着目标反推出来的 为什么不含 +C 积分因子的「任意常数」为什么可以随便扔 什么保证一定能解 解总是存在的——只要  、  连续 本节目标 手把手 解线性方程的五步 例题 1 · ★ 最干净的一道 例题 2 · ★★ 不是标准形 例题 3 · ★★★ RL 电路 例题 4 · ★★★   不是多项式 坑 六个常见错误 自测 六道题，覆盖标准形、积分因子、应用 一页速记 带走这六条 对照表 三种一阶方程的方法对照","minutes":90,"status":"published"}]}]};
   var SIBLINGS=[{"id":"math105","code":"MATH 105","href":"../math105/index.html"},{"id":"math206","code":"MATH 206","href":"../math206/index.html"}];
-  var PLUGINS=[{"id":"anatomy","name":"公式解剖"},{"id":"figure","name":"活几何图"},{"id":"scaffold","name":"分步例题"},{"id":"redsheet","name":"红板盲背"},{"id":"scratch","name":"草稿纸"},{"id":"ask","name":"AI 伴读"},{"id":"triage","name":"判型速测"}];
+  var PLUGINS=[{"id":"anatomy","name":"公式解剖"},{"id":"figure","name":"交互模型图"},{"id":"scaffold","name":"分步例题"},{"id":"redsheet","name":"红板盲背"},{"id":"scratch","name":"全局手写草稿纸"},{"id":"ask","name":"AI 伴读"},{"id":"triage","name":"限时判型（考试页）"}];
   var DONE_KEY="learn.course.done."+COURSE.id;
   var CIRC=2*Math.PI*34;
   var canvasCtrl=null;

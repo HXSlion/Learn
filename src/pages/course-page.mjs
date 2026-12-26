@@ -395,7 +395,7 @@ const GRAPH_SHELL_CSS = `
 #skill-map-host{--skill-map-height:clamp(480px,76svh,900px)}
 #skill-map-launch{display:none}
 #skill-map-dialog{
-  box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+  box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100%;height:100dvh;
   max-width:none;max-height:none;margin:0;border:0;border-radius:0;overflow:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background:var(--lab-surface);color:var(--ink);--skill-map-height:100%;
@@ -1096,7 +1096,7 @@ export function buildCoursePage({
     else renderAll();
   });
 
-  ${graphData ? "" : `document.getElementById("atlas-mode").addEventListener("click",function(e){
+${graphData ? "" : `  document.getElementById("atlas-mode").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("button[data-am]");
     if(!b) return;
     var mode=b.getAttribute("data-am");
@@ -1205,7 +1205,7 @@ export function buildCoursePage({
     if(window.__labToast) window.__labToast((st[pid]?"已开启插件：":"已关闭插件：")+b.querySelector("span").textContent);
   });
 
-  ${graphData ? "" : `window.addEventListener("resize",function(){renderVerticalMap(getDoneMap());});`}
+${graphData ? "" : `  window.addEventListener("resize",function(){renderVerticalMap(getDoneMap());});`}
   canvasCtrl=createLivingMathCanvas(document.getElementById("ah-canvas"),function(){return {course:COURSE};});
   renderAll();
   (function syncCourseReviewBadge(){

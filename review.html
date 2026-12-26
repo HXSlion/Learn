@@ -8,7 +8,7 @@
 </style>
 <style>/* ============================================
    Learn · 设计令牌（Design Tokens）
-   唯一真源：6 套 WCAG AA 护眼主题（3 白昼 + 3 夜读）、语义纸层与阅读排版令牌。
+   唯一真源：WCAG AA 护眼主题、语义纸层与阅读排版令牌。
    ============================================ */
 :root{
   /* ── 底色与文字（默认白昼：暖米宣纸 paper） ── */
@@ -539,6 +539,47 @@ body.xa.xa-night[data-palette="github-dark"]{
   --syn-cm:#8B949E;
 }
 
+/* ── 夜读限定：天文星盘 · 暗夜微光 ── */
+body.xa.xa-night[data-palette="astrolabe"]{
+  --bg:#0C1024;
+  --card:#171E38;
+  --ink:#E9EDFC;
+  --ink2:#AFBADA;
+  --line:#050715;
+  --line-soft:#2D3858;
+  --line-hair:#435275;
+  --accent:#81E2E3;
+  --accent-deep:#205866;
+  --accent-soft:#173347;
+  --on-accent:#F2FCFF;
+  --primary:#EDC47C;
+  --on-primary:#19162A;
+  --primary-bg:#30283A;
+  --primary-ink:#F5D59E;
+  --primary-ink-2:#F4EBDE;
+  --shadow:4px 4px 0 #030514;
+  --xa-mark:#FF9D91;
+  --xa-paper-2:#1E2845;
+  --xa-paper-3:#263252;
+  --xa-grid:#253450;
+  --xa-grid-major:#324967;
+  --lab-surface:#171E38;
+  --lab-surface-2:#1E2845;
+  --lab-surface-3:#263252;
+  --lab-border-soft:#38486C;
+  --night-pill-bg:#205866;
+  --syn-kw:#D5ABFF;
+  --syn-ty:#81E2E3;
+  --syn-fn:#EDC47C;
+  --syn-str:#A6E3BA;
+  --syn-num:#FFAF99;
+  --syn-ann:#F6AFD7;
+  --syn-cm:#A6B2D2;
+  --astro-ring:#EDC47C;
+  --astro-glow:#336D94;
+  --astro-star:#81E2E3;
+}
+
 /* ============================================
    Learn · 基础层（Base）
    重置 + 版式 + 三栏布局 + 响应式断点
@@ -553,6 +594,30 @@ body{margin:0;background:var(--bg);color:var(--ink);
   text-wrap:pretty;
   hanging-punctuation:allow-end;
   overflow-wrap:break-word}
+
+/* 星纹只铺在屏幕的页面底层，A4 及单独克隆的导出画布不带装饰。 */
+@media screen {
+  body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
+  body.xa.xa-night[data-palette="astrolabe"]::before,
+  body.xa.xa-night[data-palette="astrolabe"]::after{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  }
+  body.xa.xa-night[data-palette="astrolabe"]::before{
+    opacity:.25;
+    background:
+      radial-gradient(circle at 87% 22%,transparent 171px,var(--astro-ring) 171.5px,transparent 172px 185px,var(--astro-ring) 185.5px,transparent 186px 263px,var(--astro-star) 263.5px,transparent 264px),
+      radial-gradient(circle at 23% 61%,var(--astro-star) .65px,transparent 1.2px) 0 0/137px 157px,
+      radial-gradient(circle at 71% 32%,var(--astro-ring) .8px,transparent 1.4px) 0 0/229px 197px,
+      radial-gradient(ellipse at 87% 22%,var(--astro-glow),transparent 44%);
+  }
+  @supports (mask-image:radial-gradient(black,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]::after{
+      opacity:.16;
+      background:repeating-conic-gradient(at 87% 22%,var(--astro-ring) 0 .24deg,transparent .24deg 3deg);
+      mask-image:radial-gradient(circle at 87% 22%,transparent 173px,#000000 173px 181px,transparent 181px);
+    }
+  }
+}
 .katex{font-size:1.06em;line-height:1.35}
 /* 行内公式：含公式的段落多留一点行高，避免上下行贴太近 */
 p:has(.katex),li:has(.katex){line-height:2.05}
@@ -1777,7 +1842,7 @@ body.has-topbar{
 
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
-   - 两套与 16 套护眼/编程配色完全正交的界面皮肤：
+   - 两套与阅读、编程及限定配色完全正交的界面皮肤：
      1. 柔和出版（editorial，默认 · Stripe Docs × Craft 柔边轻影）
      2. 新粗野纸感（brutalist · 2px 实墨硬描边 + 实体硬投影印刷手账）
    - 由 EARLY_HYDRATE_SCRIPT 在首帧前向 <html> 注入 data-style="editorial|brutalist"
@@ -3185,6 +3250,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
 }
 </style>
 <style>
+body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-wmode="pad"],[data-rv-wmode="pad"]){display:none!important}
 .scratch-fold{margin-top:0}
 .scratch-fold.is-open{margin-top:14px}
 .scratch-wrap{
@@ -3606,7 +3672,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
 </style>
 </head>
 <body class="xa has-topbar" data-rel="">
-<script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+<script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
 <header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
@@ -3903,6 +3969,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
     if(!m) return false;
     var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
     if(!unit) return false;
+    if(typeof window.__labRevealBlock==="function") window.__labRevealBlock(Number(m[1]));
     var subType=m[2]||"";
     var subVal=m[3]?decodeURIComponent(m[3]):"";
     var scrollTarget=unit;
@@ -4775,6 +4842,7 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    nodes:"learn.nodes.v1",
     examDates:"learn.examDates.v1"
   };
   var DEFAULTS={
@@ -4802,6 +4870,65 @@ window.__learnIcon=window.__labIcon=(function(){
   }
   function writeJson(key,val){
     try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}
+  }
+  // 只在持久化成功后通知同页消费者。调用方可按 ok === false 显示保存失败。
+  function saveAndNotify(key,value,type,detail){
+    try{localStorage.setItem(key,JSON.stringify(value));}
+    catch(error){return {ok:false,error:error};}
+    if(window.dispatchEvent) window.dispatchEvent(new CustomEvent(type,{detail:detail}));
+    return {ok:true};
+  }
+  function plainObject(o){
+    return !!o && typeof o==="object" && (Object.getPrototypeOf(o)===null || Object.getPrototypeOf(o)===Object.prototype);
+  }
+  function safeId(id){
+    return typeof id==="string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(id) && id!=="constructor" && id!=="prototype";
+  }
+  function nodeIdentity(key){
+    if(typeof key!=="string") return null;
+    var parts=key.split("::node-");
+    if(parts.length!==2 || !safeId(parts[0]) || !safeId(parts[1]) || !/^[a-z0-9-]+$/.test(parts[1])) return null;
+    return {key:key,courseId:parts[0],nodeId:parts[1]};
+  }
+  function validTime(t){return Number.isSafeInteger(t) && t>=0;}
+  // 节点只存显式进度。块使用图谱中的稳定 block.id，不写入原学案下标。
+  function normalizeNode(key,rec){
+    var out=nodeIdentity(key);
+    if(!out || !plainObject(rec) || rec.key!==key || rec.courseId!==out.courseId || rec.nodeId!==out.nodeId) return null;
+    if(!["unvisited","learning","mastered"].includes(rec.status)) return null;
+    if(!validTime(rec.visitedAt) || !validTime(rec.updatedAt)) return null;
+    if(!Array.isArray(rec.completedBlocks)) return null;
+    var blocks=Array.from(new Set(rec.completedBlocks));
+    if(!blocks.every(safeId)) return null;
+    out.status=rec.status;
+    out.completedBlocks=blocks.sort();
+    out.visitedAt=rec.visitedAt;
+    out.updatedAt=rec.updatedAt;
+    if(rec.deletedAt!==undefined){
+      if(!validTime(rec.deletedAt)) return null;
+      out.deletedAt=rec.deletedAt;
+    }
+    return out;
+  }
+  function readNodeMap(forUpdate){
+    var map=Object.create(null);
+    try{
+      var raw=localStorage.getItem(KEYS.nodes);
+      if(raw==null) return map;
+      var data=JSON.parse(raw);
+      if(!plainObject(data)) throw new TypeError("Invalid node map");
+      Object.keys(data).forEach(function(key){
+        var rec=normalizeNode(key,data[key]);
+        if(rec) map[key]=rec;
+      });
+    }catch(error){
+      // 读取失败时允许空白展示，禁止把空快照写回覆盖原数据。
+      if(forUpdate) throw error;
+    }
+    return map;
+  }
+  function writeNodeMap(map,keys){
+    return saveAndNotify(KEYS.nodes,map,"learn:nodes",{keys:keys});
   }
   function readLedgerMap(){
     try{
@@ -4952,10 +5079,50 @@ window.__learnIcon=window.__labIcon=(function(){
       return next;
     },
     getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(st){
-      var next=Object.assign({},DEFAULTS.plugins,st||{});
-      writeJson(KEYS.plugins,next);
-      return next;
+    setPlugins:function(patch){
+      var next=this.getPlugins();
+      Object.keys(DEFAULTS.plugins).forEach(function(id){
+        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+      });
+      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
+      return result.ok?next:result;
+    },
+    getNodeMap:function(){return readNodeMap();},
+    getNode:function(key){return nodeIdentity(key)?readNodeMap()[key]||null:null;},
+    upsertNode:function(key,patch){
+      var id=nodeIdentity(key);
+      if(!id || !plainObject(patch)) return null;
+      var map;
+      try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
+      var prev=map[key]||Object.assign(id,{status:"unvisited",completedBlocks:[],visitedAt:0,updatedAt:0});
+      var next=Object.assign({},prev);
+      ["status","completedBlocks","visitedAt","deletedAt"].forEach(function(field){
+        if(Object.prototype.hasOwnProperty.call(patch,field)) next[field]=patch[field];
+      });
+      next=normalizeNode(key,next);
+      if(!next) return null;
+      if(JSON.stringify(prev)===JSON.stringify(next)) return map[key]||null;
+      next.updatedAt=Math.max(Date.now(),prev.updatedAt+1);
+      if(!validTime(next.updatedAt)) return {ok:false,error:new RangeError("Node timestamp overflow")};
+      map[key]=next;
+      var result=writeNodeMap(map,[key]);
+      return result.ok?next:result;
+    },
+    importNodes:function(incoming){
+      if(!plainObject(incoming)) return {ok:false,error:new TypeError("Invalid node map")};
+      var map;
+      try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
+      var changed=[], skipped=0;
+      Object.keys(incoming).forEach(function(key){
+        var rec=normalizeNode(key,incoming[key]);
+        if(!rec){skipped++;return;}
+        if(!map[key] || rec.updatedAt>map[key].updatedAt){
+          map[key]=rec;
+          changed.push(key);
+        }
+      });
+      var result=changed.length?writeNodeMap(map,changed):{ok:true};
+      return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped};
     },
     getCopyCfg:function(){return readJson(KEYS.copyCfg,DEFAULTS.copyCfg);},
     setCopyCfg:function(c){
@@ -5125,7 +5292,7 @@ window.__learnIcon=window.__labIcon=(function(){
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
   var STYLE_KEY="learn-style";
-  var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"}];
+  var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0C1024","card":"#171E38","accent":"#81E2E3","pillBg":"#205866","primary":"#EDC47C","onPrimary":"#19162A","ink":"#E9EDFC","desc":"限定深空靛蓝 + 暖黄铜金与星光青，画布自动点亮同心星盘刻度与暗夜星轨"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
 
   function getStyle(){
@@ -5486,6 +5653,29 @@ window.__learnIcon=window.__labIcon=(function(){
   var SKEY="learn.scratch.v1";
   var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
+  function scratchEnabled(){return window.LearnStore?.getPlugins?.()?.scratch!==false;}
+  window.__learnScratchEnabled=scratchEnabled;
+  window.__learnWatchScratch=function(apply){
+    function sync(){apply(scratchEnabled());}
+    window.addEventListener("learn:plugins",sync,true);
+    window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") sync();});
+    window.addEventListener("pageshow",sync);
+    sync();
+  };
+  window.__learnWatchScratch(function(enabled){
+    document.body.classList.toggle("pl-no-scratch",!enabled);
+    document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
+      btn.disabled=!enabled;
+      if(!enabled){
+        btn.classList.remove("is-accent");
+        btn.textContent="✎ 拉出草稿纸";
+        document.getElementById(btn.dataset.scratchToggle+"-fold")?.classList.remove("is-open");
+      }
+    });
+    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
+      if(wrap._stopScratch) wrap._stopScratch();
+    });
+  });
   function readPencilPref(){
     try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
   }
@@ -5522,7 +5712,7 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   function initScratch(wrap){
-    if(!wrap) return;
+    if(!wrap || !scratchEnabled()) return;
     if(wrap._inited){wrap._resize();return;}
     wrap._inited=true;
     var padId=wrap.id||"pad";
@@ -5648,6 +5838,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     canvas.addEventListener("pointerdown",function(e){
+      if(!scratchEnabled()) return;
       e.preventDefault();
       clearStraySelection();
       if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
@@ -5708,6 +5899,10 @@ window.__learnIcon=window.__labIcon=(function(){
       if(cur && !cur.erasing && cur.pts && cur.pts.length) savePadStrokes(padId,strokes);
       cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
+    wrap._stopScratch=function(){
+      penDown=spaceDown=overCanvas=false;
+      end(); // 收好正在书写的一笔，保留画布和本地记录
+    };
     canvas.addEventListener("pointerup",end);
     canvas.addEventListener("pointercancel",end);
 
@@ -5763,9 +5958,11 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     }
     wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
+      if(!scratchEnabled()) return;
       strokes.pop();redraw();savePadStrokes(padId,strokes);
     });
     wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
+      if(!scratchEnabled()) return;
       strokes=[];redraw();savePadStrokes(padId,strokes);
       wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
     });
@@ -5788,7 +5985,7 @@ window.__learnIcon=window.__labIcon=(function(){
   }
   window.__learnInitScratch=initScratch;
   window.__learnMountScratch=function(host, padId){
-    if(!host) return null;
+    if(!host || !scratchEnabled()) return null;
     var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
     var existing=host.querySelector(".scratch-wrap");
     if(existing && existing.id===safeId){
@@ -5803,6 +6000,7 @@ window.__learnIcon=window.__labIcon=(function(){
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){
+      if(!scratchEnabled()) return;
       var id=btn.getAttribute("data-scratch-toggle");
       var fold=document.getElementById(id+"-fold");
       var wrap=document.getElementById(id);
@@ -5836,7 +6034,13 @@ window.__learnIcon=window.__labIcon=(function(){
   var siblingSwaps={};
   var ansOpen=false;
   var workMode="text";
-  try{if(localStorage.getItem("learn.review.workMode")==="pad") workMode="pad";}catch(e){}
+  try{if(window.__learnScratchEnabled() && localStorage.getItem("learn.review.workMode")==="pad") workMode="pad";}catch(e){}
+  window.__learnWatchScratch(function(enabled){
+    if(!enabled && workMode==="pad"){
+      workMode="text";
+      syncQueueCardInPlace(getActiveQueueCtx());
+    }
+  });
   var workDraft="";
   var variantState={key:"",loading:false,text:"",err:""};
   var renderedQueueKey="";
@@ -6129,7 +6333,7 @@ window.__learnIcon=window.__labIcon=(function(){
     var pf=document.getElementById("rv-work-pad-fold");
     if(tf) tf.classList.toggle("is-open",workMode==="text");
     if(pf) pf.classList.toggle("is-open",workMode==="pad");
-    if(workMode==="pad" && window.__learnMountScratch){
+    if(workMode==="pad" && window.__learnScratchEnabled() && window.__learnMountScratch){
       var host=document.getElementById("rv-pad-host");
       if(host) window.__learnMountScratch(host,ctx.padId);
     }
@@ -6528,6 +6732,7 @@ window.__learnIcon=window.__labIcon=(function(){
     var wmBtn=e.target.closest&&e.target.closest("[data-rv-wmode]");
     if(wmBtn){
       var nextWm=wmBtn.getAttribute("data-rv-wmode")==="pad"?"pad":"text";
+      if(nextWm==="pad" && !window.__learnScratchEnabled()) return;
       if(nextWm!==workMode){
         workMode=nextWm;
         try{localStorage.setItem("learn.review.workMode",workMode);}catch(err){}
