@@ -8446,12 +8446,13 @@ window.__learnIcon=window.__labIcon=(function(){
     return out;
   }
   function writeJson(key,val){
-    try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}
+    try{localStorage.setItem(key,JSON.stringify(val));return {ok:true};}
+    catch(error){return {ok:false,error:error};}
   }
   // 只在持久化成功后通知同页消费者。调用方可按 ok === false 显示保存失败。
   function saveAndNotify(key,value,type,detail){
-    try{localStorage.setItem(key,JSON.stringify(value));}
-    catch(error){return {ok:false,error:error};}
+    var saved=writeJson(key,value);
+    if(!saved.ok) return saved;
     if(window.dispatchEvent) window.dispatchEvent(new CustomEvent(type,{detail:detail}));
     return {ok:true};
   }
@@ -8507,19 +8508,30 @@ window.__learnIcon=window.__labIcon=(function(){
   function writeNodeMap(map,keys){
     return saveAndNotify(KEYS.nodes,map,"learn:nodes",{keys:keys});
   }
-  function readLedgerMap(){
+  function hasProgress(rec){
+    return rec.deletedAt!==undefined || rec.status==="mastered" || rec.completedBlocks.length>0;
+  }
+  // 旧版自动访问也会刷新 updatedAt。无实质进度的访问不能压过点亮或删除操作。
+  function mergeNode(local,backup){
+    if(!local) return {record:backup};
+    var take=hasProgress(local)===hasProgress(backup) ? backup.updatedAt>local.updatedAt : hasProgress(backup);
+    var record=Object.assign({},take?backup:local,{visitedAt:Math.max(local.visitedAt,backup.visitedAt)});
+    var differs=local.status!==backup.status || local.deletedAt!==backup.deletedAt ||
+      JSON.stringify(local.completedBlocks)!==JSON.stringify(backup.completedBlocks);
+    return {record:record,conflict:!take && differs && hasProgress(local)};
+  }
+  function readLedger(){
     try{
       var raw=localStorage.getItem(KEYS.ledger);
-      if(raw){
-        var o=JSON.parse(raw);
-        if(o && typeof o==="object" && !Array.isArray(o)) return o;
-      }
-    }catch(e){}
-    return {};
+      var map=raw===null?{}:JSON.parse(raw);
+      if(!plainObject(map)) throw new TypeError("Invalid ledger");
+      return {ok:true,map:map};
+    }catch(error){return {ok:false,error:error,map:{}};}
   }
   function writeLedgerMap(map){
-    writeJson(KEYS.ledger,map);
-    try{document.dispatchEvent(new CustomEvent("learn:ledger"));}catch(e){}
+    var result=writeJson(KEYS.ledger,map);
+    if(result.ok && typeof document!=="undefined") document.dispatchEvent(new CustomEvent("learn:ledger"));
+    return result;
   }
   function normTag(tag){
     if(tag==="triage"||tag==="concept") return "gap";
@@ -8672,34 +8684,44 @@ window.__learnIcon=window.__labIcon=(function(){
       var map;
       try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
       var prev=map[key]||Object.assign(id,{status:"unvisited",completedBlocks:[],visitedAt:0,updatedAt:0});
+      var explicit=Object.hasOwn(patch,"status") || Object.hasOwn(patch,"completedBlocks") || Object.hasOwn(patch,"deletedAt");
       var next=Object.assign({},prev);
+      if(prev.deletedAt!==undefined && explicit && !Object.hasOwn(patch,"deletedAt")){
+        delete next.deletedAt;
+        next.completedBlocks=[];
+        next.status="learning";
+      }
       ["status","completedBlocks","visitedAt","deletedAt"].forEach(function(field){
         if(Object.prototype.hasOwnProperty.call(patch,field)) next[field]=patch[field];
       });
       next=normalizeNode(key,next);
       if(!next) return null;
+      next.visitedAt=Math.max(prev.visitedAt,next.visitedAt);
       if(JSON.stringify(prev)===JSON.stringify(next)) return map[key]||null;
-      next.updatedAt=Math.max(Date.now(),prev.updatedAt+1);
+      if(explicit) next.updatedAt=Math.max(Date.now(),prev.updatedAt+1);
       if(!validTime(next.updatedAt)) return {ok:false,error:new RangeError("Node timestamp overflow")};
       map[key]=next;
       var result=writeNodeMap(map,[key]);
       return result.ok?next:result;
     },
     importNodes:function(incoming){
-      if(!plainObject(incoming)) return {ok:false,error:new TypeError("Invalid node map")};
+      function failed(error){return {ok:false,error:error,changed:0,skipped:0,conflicts:0};}
+      if(!plainObject(incoming)) return failed(new TypeError("Invalid node map"));
       var map;
-      try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
-      var changed=[], skipped=0;
+      try{map=readNodeMap(true);}catch(error){return failed(error);}
+      var changed=[], skipped=0, conflicts=0;
       Object.keys(incoming).forEach(function(key){
         var rec=normalizeNode(key,incoming[key]);
         if(!rec){skipped++;return;}
-        if(!map[key] || rec.updatedAt>map[key].updatedAt){
-          map[key]=rec;
+        var merged=mergeNode(map[key],rec);
+        if(merged.conflict) conflicts++;
+        if(JSON.stringify(map[key])!==JSON.stringify(merged.record)){
+          map[key]=merged.record;
           changed.push(key);
-        }
+        }else if(!merged.conflict) skipped++;
       });
       var result=changed.length?writeNodeMap(map,changed):{ok:true};
-      return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped};
+      return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped,conflicts:conflicts};
     },
     getCopyCfg:function(){return readJson(KEYS.copyCfg,DEFAULTS.copyCfg);},
     setCopyCfg:function(c){
@@ -8729,13 +8751,17 @@ window.__learnIcon=window.__labIcon=(function(){
       var d=readExamDates();
       if(isoDate) d[courseId]=String(isoDate).slice(0,10);
       else delete d[courseId];
-      writeJson(KEYS.examDates,d);
-      try{document.dispatchEvent(new CustomEvent("learn:ledger"));}catch(e){}
+      var saved=writeJson(KEYS.examDates,d);
+      if(saved.ok && typeof document!=="undefined") document.dispatchEvent(new CustomEvent("learn:ledger"));
+      return saved;
     },
-    getLedger:function(){return readLedgerMap();},
+    getLedger:function(){return readLedger().map;},
+    getLedgerResult:readLedger,
     upsertLedger:function(entry){
       if(!entry || !entry.key) return null;
-      var map=readLedgerMap();
+      var snapshot=readLedger();
+      if(!snapshot.ok) return snapshot;
+      var map=snapshot.map;
       var prev=map[entry.key]||null;
       var now=Date.now();
       var courseId=entry.courseId||(prev&&prev.courseId)||"";
@@ -8775,30 +8801,34 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       map[entry.key]=merged;
-      writeLedgerMap(map);
-      return merged;
+      var saved=writeLedgerMap(map);
+      return saved.ok?Object.assign({},merged,{ok:true}):saved;
     },
     removeLedger:function(key){
       if(!key) return;
-      var map=readLedgerMap();
+      var snapshot=readLedger();
+      if(!snapshot.ok) return snapshot;
+      var map=snapshot.map;
       if(map[key]){
         delete map[key];
-        writeLedgerMap(map);
+        return writeLedgerMap(map);
       }
+      return {ok:true};
     },
     importLedger:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
-      var cur=readLedgerMap();
+      if(!plainObject(incoming)) return {ok:false,error:new TypeError("Invalid ledger backup")};
+      var snapshot=readLedger();
+      if(!snapshot.ok) return snapshot;
+      var cur=snapshot.map;
       Object.keys(incoming).forEach(function(k){
         var inc=incoming[k];
         if(!inc || !inc.key) return;
-        inc.errorTag=normTag(inc.errorTag);
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=Object.assign({},inc,{errorTag:normTag(inc.errorTag)});
       });
-      writeLedgerMap(cur);
+      return writeLedgerMap(cur);
     },
     getLedgerStats:function(courseId){
-      var map=readLedgerMap();
+      var map=readLedger().map;
       var now=Date.now();
       var out={total:0,dueNow:0,pit:0,fuzzy:0,ok:0,repeatSkills:0,byTag:{gap:0,logic:0,slip:0}};
       var skillMiss={};
@@ -12488,7 +12518,11 @@ window.__learnIcon=window.__labIcon=(function(){
   const exits = pane.querySelector(".read-exits");
   let current = 0;
   const store = window.LearnStore;
-  let done = new Set(store.getNode(storageKey)?.completedBlocks);
+  function currentProgress() {
+    const record = store.getNode(storageKey);
+    return record?.deletedAt == null ? record : null;
+  }
+  let done = new Set(currentProgress()?.completedBlocks);
 
   // shared 正文可能属于多个概念块，已可见时优先留在当前块。
   function ownerOf(idx) {
@@ -12507,7 +12541,7 @@ window.__learnIcon=window.__labIcon=(function(){
     guide.querySelector(".read-count").textContent = count + "/" + blocks.length + " 块已点亮";
   }
   function refreshProgress() {
-    done = new Set(store.getNode(storageKey)?.completedBlocks);
+    done = new Set(currentProgress()?.completedBlocks);
     paintProgress();
   }
 
@@ -12613,8 +12647,8 @@ window.__learnIcon=window.__labIcon=(function(){
   chips.forEach((chip, i) => chip.addEventListener("click", () => goTo(i)));
   prev.addEventListener("click", () => goTo(current - 1));
   next.addEventListener("click", () => {
-    const record = store.getNode(storageKey);
-    for (const blockId of record?.completedBlocks || []) done.add(blockId);
+    const record = currentProgress();
+    done = new Set(record?.completedBlocks);
     done.add(blocks[current].id);
     const missing = blocks.findIndex(block => !done.has(block.id));
     const mastered = missing < 0 || record?.status === "mastered";

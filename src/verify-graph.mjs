@@ -223,12 +223,24 @@ export function validateGraph(graph, { course, contents, exams }, file = "graph.
     }
   });
   const scopes = new Set(graph.exams.map(e => e.scope));
+  // 证据只引用试卷中显式声明的题号，跨卷同名题无法唯一映射到账本。
+  const questionIds = new Map();
+  for (const exam of exams.values()) {
+    for (const kind of ["sprint", "coding", "graded"]) {
+      for (const { id } of exam[kind] || []) {
+        if (id) questionIds.set(id, (questionIds.get(id) || 0) + 1);
+      }
+    }
+  }
   const overlay = graph.userOverlay ?? {};
   const entries = (items, p) => (items ?? []).map((item, i) => [item, `${p}[${i}]`]);
   const allNodes = [...entries(graph.nodes, "$.nodes"), ...entries(overlay.customNodes, "$.userOverlay.customNodes")];
   for (const [n, at] of allNodes) {
     unique(nodes, n.id, at + ".id", fail);
     unique(stable, n.nodeId, at + ".nodeId", fail);
+    n.evidence?.examRefs?.forEach((ref, i) => {
+      if (questionIds.get(ref) !== 1) fail(`${at}.evidence.examRefs[${i}]`, ref, "使用本课 exam-*.json 中唯一的判型、编程或分级题 ID");
+    });
     if (at.startsWith("$.userOverlay") && n.kind !== "custom") fail(at + ".kind", n.kind, "覆盖层节点请使用 custom");
     const group = graph.groups.find(g => g.id === n.groupId);
     if (!group || group.chapterId !== n.chapterId) {

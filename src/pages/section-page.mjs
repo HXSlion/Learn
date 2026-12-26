@@ -337,7 +337,11 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
   const exits = pane.querySelector(".read-exits");
   let current = 0;
   const store = window.LearnStore;
-  let done = new Set(store.getNode(storageKey)?.completedBlocks);
+  function currentProgress() {
+    const record = store.getNode(storageKey);
+    return record?.deletedAt == null ? record : null;
+  }
+  let done = new Set(currentProgress()?.completedBlocks);
 
   // shared 正文可能属于多个概念块，已可见时优先留在当前块。
   function ownerOf(idx) {
@@ -356,7 +360,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
     guide.querySelector(".read-count").textContent = count + "/" + blocks.length + " 块已点亮";
   }
   function refreshProgress() {
-    done = new Set(store.getNode(storageKey)?.completedBlocks);
+    done = new Set(currentProgress()?.completedBlocks);
     paintProgress();
   }
 
@@ -462,8 +466,8 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
   chips.forEach((chip, i) => chip.addEventListener("click", () => goTo(i)));
   prev.addEventListener("click", () => goTo(current - 1));
   next.addEventListener("click", () => {
-    const record = store.getNode(storageKey);
-    for (const blockId of record?.completedBlocks || []) done.add(blockId);
+    const record = currentProgress();
+    done = new Set(record?.completedBlocks);
     done.add(blocks[current].id);
     const missing = blocks.findIndex(block => !done.has(block.id));
     const mastered = missing < 0 || record?.status === "mastered";

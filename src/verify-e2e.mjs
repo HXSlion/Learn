@@ -327,6 +327,170 @@ async function verifyIntegration(browser, engine) {
   }
 }
 
+async function verifyPersistence(browser, engine) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  ctx.setDefaultTimeout(8000);
+  const errors = [];
+  ctx.on("page", p => {
+    p.on("pageerror", e => errors.push(p.url() + " " + e.message));
+    p.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  });
+  const test = (ok, msg) => check(engine, ok, msg);
+  try {
+    const a = await ctx.newPage(), b = await ctx.newPage();
+    const bio = baseUrl + "/courses/biol110/";
+    const final = bio + "exam-final.html";
+    // B 模拟后台页签，直到写入完毕才允许接收跨页通知。正确合并不能依赖及时收到通知。
+    await b.addInitScript(() => {
+      window.pauseExamEvents = true;
+      window.addEventListener("storage", e => {
+        if (window.pauseExamEvents) e.stopImmediatePropagation();
+      }, true);
+    });
+    await Promise.all([a.goto(final), b.goto(final)]);
+    const writeExam = (page, n) => page.evaluate(n => {
+      const ta = document.querySelector('[data-gta="bio-fn-' + n + '"]');
+      ta.value = "draft " + n;
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelector('[data-ck="fck' + n + '"] input').click();
+    }, n);
+    await writeExam(a, 1);
+    await writeExam(b, 2);
+    await a.waitForFunction(() => document.querySelector('[data-gta="bio-fn-2"]').value === "draft 2" &&
+      document.querySelector('[data-ck="fck2"] input').checked);
+    await a.bringToFront();
+    await a.evaluate(() => window.LearnStore.setPlugins({ triage: true }));
+    await a.click('[data-pane="p-sprint"]');
+    await a.click("#sp-start");
+    await a.click('#sp-choices [data-opt="1"]');
+    const weakBtn = '[data-del-weak="bio-fn-sp-1"]';
+    test(await a.locator(weakBtn).count() === 1 && !await b.locator(weakBtn).count(), "未构造出两页签薄弱清单差异");
+    await a.evaluate(() => {
+      const key = "learn.exam.weak.biol110.final";
+      const list = JSON.parse(localStorage.getItem(key));
+      list.push({ id: "bio-fn-sp-2", fresh: true });
+      localStorage.setItem(key, JSON.stringify(list));
+      window.LearnStore.upsertLedger({ key: "biol110/exam-final::bio-fn-sp-2", kind: "triage", state: "ok" });
+    });
+    await b.evaluate(() => document.querySelector("#clear-weak").click());
+    await b.reload();
+    test(await b.evaluate(() => [1, 2].every(n =>
+      document.querySelector('[data-gta="bio-fn-' + n + '"]').value === "draft " + n &&
+      document.querySelector('[data-ck="fck' + n + '"] input').checked)) && await b.locator(weakBtn).count() === 1 &&
+      !await b.locator('[data-del-weak="bio-fn-sp-2"]').count(),
+      "旧页签覆盖草稿、自检进度或误清未掌握项");
+    await b.evaluate(() => {
+      const key = "learn.exam.weak.biol110.final";
+      const list = JSON.parse(localStorage.getItem(key));
+      Object.assign(list.find(w => w.id === "bio-fn-sp-1"), { ans: "<i>伪答案</i>", reason: "伪解析", sec: "伪节号" });
+      localStorage.setItem(key, JSON.stringify(list));
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    const weakText = await b.locator("#weak-list").textContent();
+    test(weakText.includes("18%") && !/伪答案|伪解析|伪节号/.test(weakText), "薄弱清单未使用可信题库");
+    await b.bringToFront();
+    await b.click('[data-pane="p-check"]');
+    await b.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      window.ledgerEvents = 0;
+      document.addEventListener("learn:ledger", () => window.ledgerEvents++);
+      Storage.prototype.setItem = function(k, v) {
+        if (k === "learn.ledger.v1") throw new DOMException("Full", "QuotaExceededError");
+        return set.call(this, k, v);
+      };
+    });
+    await b.click(weakBtn);
+    test(await b.locator(weakBtn).count() === 1 && await b.evaluate(() =>
+      window.ledgerEvents === 0 && document.querySelector(".lab-toast")?.textContent.includes("账本未保存")),
+      "账本写入超额仍通知成功、移除错题或未提示");
+    await b.reload();
+    const ledgerKey = "biol110/exam-final::bio-fn-sp-1";
+    test(await b.evaluate(k => window.LearnStore.getLedger()[k]?.state === "pit", ledgerKey) &&
+      await b.locator(weakBtn).count() === 1, "写失败后重载未保留错题与 pit");
+    const ledger = await b.evaluate(() => {
+      const old = localStorage.getItem("learn.ledger.v1");
+      localStorage.setItem("learn.ledger.v1", "{broken");
+      return old;
+    });
+    await b.click('[data-pane="p-check"]');
+    await b.click(weakBtn);
+    test(await b.evaluate(key => window.LearnStore.upsertLedger({ key, state: "ok" }).ok === false &&
+      localStorage.getItem("learn.ledger.v1") === "{broken" &&
+      document.querySelector(".lab-toast")?.textContent.includes("读取失败"), ledgerKey) &&
+      await b.locator(weakBtn).count() === 1, "损坏账本被覆盖或错题丢失");
+    await b.evaluate(raw => localStorage.setItem("learn.ledger.v1", raw), ledger);
+    await b.click(weakBtn);
+    test(!await b.locator(weakBtn).count() && await b.evaluate(k => window.LearnStore.getLedger()[k]?.state === "ok", ledgerKey),
+      "恢复可写后重试未完成记账和移除");
+
+    const cs = baseUrl + "/courses/cs201/exam-final.html#p-coding";
+    await Promise.all([a.goto(cs), b.goto(cs)]);
+    await a.fill('[data-ced="cs-f-code-1"]', "first");
+    await b.fill('[data-ced="cs-f-code-2"]', "second");
+    await a.waitForFunction(() => document.querySelector('[data-ced="cs-f-code-2"]').value === "second");
+    await b.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    test(await b.inputValue('[data-ced="cs-f-code-1"]') === "first", "编程草稿未合并或 pageshow 未刷新");
+    await b.click('[data-c-reset="cs-f-code-2"]');
+    test(await b.evaluate(() => {
+      const drafts = JSON.parse(localStorage.getItem("learn.exam.code.cs201.final"));
+      return drafts["cs-f-code-1"] === "first" && !("cs-f-code-2" in drafts);
+    }), "重置编程模板误删其他题草稿");
+    await b.close();
+
+    const lesson = bio + "w1/1.1/index.html?node=themes";
+    const key = "biol110::node-themes-inquiry";
+    await a.goto(lesson);
+    const visit = await a.evaluate(k => window.LearnStore.getNode(k), key);
+    const backup = { key, courseId: "biol110", nodeId: "themes-inquiry", status: "mastered",
+      completedBlocks: ["themes", "organization", "reasoning", "inquiry-review"], visitedAt: 10, updatedAt: 20 };
+    await a.goto(baseUrl + "/settings.html");
+    await a.click('[data-tab="data"]');
+    const restore = async data => {
+      await a.fill("#set-json-io", JSON.stringify(data));
+      await a.click("#btn-json-import");
+      return a.locator(".lab-toast").textContent();
+    };
+    const summary = await restore({ nodes: { [key]: backup }, reading: { fs: "<i>sample</i>" } });
+    const restored = await a.evaluate(k => window.LearnStore.getNode(k), key);
+    test(visit.visitedAt > 20 && restored.status === "mastered" && restored.completedBlocks.length === 4 &&
+      restored.visitedAt === visit.visitedAt && summary.includes("节点更新 1"), "访问时间压过旧备份的有效掌握进度");
+    test(!await a.locator("#data-kv-grid i").count() && (await a.locator("#data-kv-grid").textContent()).includes("<i>sample</i>"),
+      "导入排版没有按纯文本显示");
+    const report = await restore({ reading: { fs: "16px" }, nodes: { bad: {},
+      [key]: { ...backup, status: "learning", completedBlocks: ["themes"], updatedAt: 15 } } });
+    test(report === await a.locator("#import-result").textContent() &&
+      report.includes("跳过相同或无效记录 1") && report.includes("冲突保留本地进度 1") &&
+      await a.evaluate(k => window.LearnStore.getNode(k).status === "mastered", key), "节点冲突与跳过数量报告错误");
+    await a.evaluate(k => window.LearnStore.upsertNode(k, { deletedAt: Date.now() }), key);
+    await a.goto(lesson);
+    test(!await a.locator(".read-chip.is-lit").count(), "仅访问就复活已删除的节点");
+    await a.click("[data-read-next]");
+    test(await a.evaluate(k => {
+      const rec = window.LearnStore.getNode(k);
+      return !("deletedAt" in rec) && rec.status === "learning" && rec.completedBlocks.join() === "themes";
+    }, key), "显式重新学习未清除墓碑或沿用了旧块进度");
+    await a.goto(bio + "index.html");
+    test(await a.evaluate(() => {
+      const button = document.querySelector("#r-pl-list button[data-pl]");
+      const before = button.getAttribute("aria-pressed");
+      const set = Storage.prototype.setItem;
+      try {
+        Storage.prototype.setItem = function(k, v) {
+          if (k === "learn-plugins-v1") throw new DOMException("Full", "QuotaExceededError");
+          return set.call(this, k, v);
+        };
+        button.click();
+        return button.isConnected && button.getAttribute("aria-pressed") === before &&
+          document.querySelector(".lab-toast")?.textContent.includes("插件设置未保存");
+      } finally { Storage.prototype.setItem = set; }
+    }), "课程页插件保存失败仍显示成功");
+    console.log("  已检验考试多页签 / 账本超额、损坏与重试 / 备份恢复、冲突与重学 / 导入文本与插件失败");
+  } finally {
+    test(!errors.length, "持久化回归页面异常 " + errors.join(" | "));
+    await ctx.close();
+  }
+}
+
 async function runEngineSuite(engineName) {
   const browserType = playwright[engineName];
   if (!browserType) {
@@ -1605,6 +1769,7 @@ async function runEngineSuite(engineName) {
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);
     await ctx.close();
     await verifyIntegration(browser, engineName);
+    await verifyPersistence(browser, engineName);
   } finally {
     await browser.close();
   }

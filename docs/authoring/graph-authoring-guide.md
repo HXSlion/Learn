@@ -22,12 +22,12 @@ node scripts/scaffold-graph.mjs biol110 --out "$env:TEMP/biol110-draft.json"
 
 ### 2. 对照原文精修节点、块和跨周关系
 
-- **分组与永久键**　`groupId` 引用 `groups[].id`，组的 `chapterId` 与节所属章一致。`id` 使用 `courseId/chapterId/secId`。`nodeId` 是 `learn.nodes.v1` 课内唯一的永久键，字符限 `[a-z0-9-]+`。脚手架仅建议初值。首次发布前，把依赖节号的回退名改成知识点名称。以后即使章节迁移也保留该键，同时更新地址和边端点。
+- **分组与永久键**　`groupId` 引用 `groups[].id`，组的 `chapterId` 与节所属章一致。`id` 使用 `courseId/chapterId/secId`。`nodeId` 是 `learn.nodes.v1` 课内唯一的永久键，须匹配 `[a-z0-9][a-z0-9-]*`，禁用 `constructor` 和 `prototype`。脚手架仅建议初值。首次发布前，把依赖节号的回退名改成知识点名称。以后即使章节迁移也保留该键，同时更新地址和边端点。
 - **卡片**　`shortTitle` 单行最多 24 个 Unicode 字符，优先写核心名词或可观察的动作。`subtitle` 可放英文术语，`summary` 改成一两句机制说明。检查 `kind` 是 `lesson` 还是 `lab`。每个已发布节必须有对应节点。`custom` 和 `milestone` 不能抵消缺节。
 - **原块**　原始索引从 0 开始，连续的叙事、互动、收尾块会分别自动聚合。按概念拆并时，把 `blockIndices` 和 `fingerprints` 当成配对数据一起移动。每个原块至少出现一次，同组不重复。跨组复用时在共享的块组上写 `"shared": true`。用该组共同解决的问题命名。
 - **指纹**　每个指纹取 UTF-8 原文 `title || docTitle || label || type` 的 SHA-256 小写十六进制前 10 位，不做去空格或翻译。`fingerprints` 可省略或为空数组。已有指纹报错时，对照新骨架确认索引和标题，保留漂移保护。
 - **边**　先删掉仅因课程相邻而存在的默认边。能说出“理解 B 需要用 A 的哪条机制”才保留 `A → B` 的 `prereq`。跨周也按同一标准。`label` 放动作，`reason` 写清依据，`weight` 非负，默认按 1 理解。每个节点最多 6 条出边，先删可经中间节点推得的边。需要远端课时，把 `externalRef` 设为与远端 `from` 或 `to` 相同的完整地址。本地只验证远端地址格式并画短引线，跨课目标需另行核实。
-- **考纲**　脚手架从考试标题识别周次或双章范围，否则暂按 `afterChapter` 及之前的章节推断。核对考试原文，`examScope` 填 `exams[].scope`，`afterGroup` 对应考试所在章。`tags` 放主题词，`evidence.examRefs` 只记核实过的证据。修改 `updatedAt` 为实际修订日期。
+- **考纲**　脚手架从考试标题识别周次或双章范围，否则暂按 `afterChapter` 及之前的章节推断。核对考试原文，`examScope` 填 `exams[].scope`，`afterGroup` 对应考试所在章。`tags` 放主题词，`evidence.examRefs` 仅填写本课 `exam-*.json` 中唯一的判型、编程或分级题 ID。修改 `updatedAt` 为实际修订日期。
 - **布局**　通常省略 `lane` 和 `rank`。组按 `order` 纵向排列，同序依文件顺序。组内 `prereq` 决定从左到右的最小列序，`rank` 可提高列下限，`lane` 指定首选行，均从 0 开始。同行同列冲突会顺延，实验默认走支线。
 
 例如，核对两节原文后，可用脂质结构解释跨周的膜运输机制。

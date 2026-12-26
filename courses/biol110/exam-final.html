@@ -5604,12 +5604,13 @@ window.__learnIcon=window.__labIcon=(function(){
     return out;
   }
   function writeJson(key,val){
-    try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}
+    try{localStorage.setItem(key,JSON.stringify(val));return {ok:true};}
+    catch(error){return {ok:false,error:error};}
   }
   // 只在持久化成功后通知同页消费者。调用方可按 ok === false 显示保存失败。
   function saveAndNotify(key,value,type,detail){
-    try{localStorage.setItem(key,JSON.stringify(value));}
-    catch(error){return {ok:false,error:error};}
+    var saved=writeJson(key,value);
+    if(!saved.ok) return saved;
     if(window.dispatchEvent) window.dispatchEvent(new CustomEvent(type,{detail:detail}));
     return {ok:true};
   }
@@ -5665,19 +5666,30 @@ window.__learnIcon=window.__labIcon=(function(){
   function writeNodeMap(map,keys){
     return saveAndNotify(KEYS.nodes,map,"learn:nodes",{keys:keys});
   }
-  function readLedgerMap(){
+  function hasProgress(rec){
+    return rec.deletedAt!==undefined || rec.status==="mastered" || rec.completedBlocks.length>0;
+  }
+  // 旧版自动访问也会刷新 updatedAt。无实质进度的访问不能压过点亮或删除操作。
+  function mergeNode(local,backup){
+    if(!local) return {record:backup};
+    var take=hasProgress(local)===hasProgress(backup) ? backup.updatedAt>local.updatedAt : hasProgress(backup);
+    var record=Object.assign({},take?backup:local,{visitedAt:Math.max(local.visitedAt,backup.visitedAt)});
+    var differs=local.status!==backup.status || local.deletedAt!==backup.deletedAt ||
+      JSON.stringify(local.completedBlocks)!==JSON.stringify(backup.completedBlocks);
+    return {record:record,conflict:!take && differs && hasProgress(local)};
+  }
+  function readLedger(){
     try{
       var raw=localStorage.getItem(KEYS.ledger);
-      if(raw){
-        var o=JSON.parse(raw);
-        if(o && typeof o==="object" && !Array.isArray(o)) return o;
-      }
-    }catch(e){}
-    return {};
+      var map=raw===null?{}:JSON.parse(raw);
+      if(!plainObject(map)) throw new TypeError("Invalid ledger");
+      return {ok:true,map:map};
+    }catch(error){return {ok:false,error:error,map:{}};}
   }
   function writeLedgerMap(map){
-    writeJson(KEYS.ledger,map);
-    try{document.dispatchEvent(new CustomEvent("learn:ledger"));}catch(e){}
+    var result=writeJson(KEYS.ledger,map);
+    if(result.ok && typeof document!=="undefined") document.dispatchEvent(new CustomEvent("learn:ledger"));
+    return result;
   }
   function normTag(tag){
     if(tag==="triage"||tag==="concept") return "gap";
@@ -5830,34 +5842,44 @@ window.__learnIcon=window.__labIcon=(function(){
       var map;
       try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
       var prev=map[key]||Object.assign(id,{status:"unvisited",completedBlocks:[],visitedAt:0,updatedAt:0});
+      var explicit=Object.hasOwn(patch,"status") || Object.hasOwn(patch,"completedBlocks") || Object.hasOwn(patch,"deletedAt");
       var next=Object.assign({},prev);
+      if(prev.deletedAt!==undefined && explicit && !Object.hasOwn(patch,"deletedAt")){
+        delete next.deletedAt;
+        next.completedBlocks=[];
+        next.status="learning";
+      }
       ["status","completedBlocks","visitedAt","deletedAt"].forEach(function(field){
         if(Object.prototype.hasOwnProperty.call(patch,field)) next[field]=patch[field];
       });
       next=normalizeNode(key,next);
       if(!next) return null;
+      next.visitedAt=Math.max(prev.visitedAt,next.visitedAt);
       if(JSON.stringify(prev)===JSON.stringify(next)) return map[key]||null;
-      next.updatedAt=Math.max(Date.now(),prev.updatedAt+1);
+      if(explicit) next.updatedAt=Math.max(Date.now(),prev.updatedAt+1);
       if(!validTime(next.updatedAt)) return {ok:false,error:new RangeError("Node timestamp overflow")};
       map[key]=next;
       var result=writeNodeMap(map,[key]);
       return result.ok?next:result;
     },
     importNodes:function(incoming){
-      if(!plainObject(incoming)) return {ok:false,error:new TypeError("Invalid node map")};
+      function failed(error){return {ok:false,error:error,changed:0,skipped:0,conflicts:0};}
+      if(!plainObject(incoming)) return failed(new TypeError("Invalid node map"));
       var map;
-      try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
-      var changed=[], skipped=0;
+      try{map=readNodeMap(true);}catch(error){return failed(error);}
+      var changed=[], skipped=0, conflicts=0;
       Object.keys(incoming).forEach(function(key){
         var rec=normalizeNode(key,incoming[key]);
         if(!rec){skipped++;return;}
-        if(!map[key] || rec.updatedAt>map[key].updatedAt){
-          map[key]=rec;
+        var merged=mergeNode(map[key],rec);
+        if(merged.conflict) conflicts++;
+        if(JSON.stringify(map[key])!==JSON.stringify(merged.record)){
+          map[key]=merged.record;
           changed.push(key);
-        }
+        }else if(!merged.conflict) skipped++;
       });
       var result=changed.length?writeNodeMap(map,changed):{ok:true};
-      return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped};
+      return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped,conflicts:conflicts};
     },
     getCopyCfg:function(){return readJson(KEYS.copyCfg,DEFAULTS.copyCfg);},
     setCopyCfg:function(c){
@@ -5887,13 +5909,17 @@ window.__learnIcon=window.__labIcon=(function(){
       var d=readExamDates();
       if(isoDate) d[courseId]=String(isoDate).slice(0,10);
       else delete d[courseId];
-      writeJson(KEYS.examDates,d);
-      try{document.dispatchEvent(new CustomEvent("learn:ledger"));}catch(e){}
+      var saved=writeJson(KEYS.examDates,d);
+      if(saved.ok && typeof document!=="undefined") document.dispatchEvent(new CustomEvent("learn:ledger"));
+      return saved;
     },
-    getLedger:function(){return readLedgerMap();},
+    getLedger:function(){return readLedger().map;},
+    getLedgerResult:readLedger,
     upsertLedger:function(entry){
       if(!entry || !entry.key) return null;
-      var map=readLedgerMap();
+      var snapshot=readLedger();
+      if(!snapshot.ok) return snapshot;
+      var map=snapshot.map;
       var prev=map[entry.key]||null;
       var now=Date.now();
       var courseId=entry.courseId||(prev&&prev.courseId)||"";
@@ -5933,30 +5959,34 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       map[entry.key]=merged;
-      writeLedgerMap(map);
-      return merged;
+      var saved=writeLedgerMap(map);
+      return saved.ok?Object.assign({},merged,{ok:true}):saved;
     },
     removeLedger:function(key){
       if(!key) return;
-      var map=readLedgerMap();
+      var snapshot=readLedger();
+      if(!snapshot.ok) return snapshot;
+      var map=snapshot.map;
       if(map[key]){
         delete map[key];
-        writeLedgerMap(map);
+        return writeLedgerMap(map);
       }
+      return {ok:true};
     },
     importLedger:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
-      var cur=readLedgerMap();
+      if(!plainObject(incoming)) return {ok:false,error:new TypeError("Invalid ledger backup")};
+      var snapshot=readLedger();
+      if(!snapshot.ok) return snapshot;
+      var cur=snapshot.map;
       Object.keys(incoming).forEach(function(k){
         var inc=incoming[k];
         if(!inc || !inc.key) return;
-        inc.errorTag=normTag(inc.errorTag);
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=Object.assign({},inc,{errorTag:normTag(inc.errorTag)});
       });
-      writeLedgerMap(cur);
+      return writeLedgerMap(cur);
     },
     getLedgerStats:function(courseId){
-      var map=readLedgerMap();
+      var map=readLedger().map;
       var now=Date.now();
       var out={total:0,dueNow:0,pit:0,fuzzy:0,ok:0,repeatSkills:0,byTag:{gap:0,logic:0,slip:0}};
       var skillMiss={};
@@ -6857,23 +6887,48 @@ window.__learnIcon=window.__labIcon=(function(){
   var examId="final";
   var courseId="biol110";
   var ledgerPrefix=courseId+"/exam-"+examId+"::";
-  function examKey(kind){return "learn.exam."+kind+"."+courseId+"."+examId;}
-  function loadExam(kind,select,empty){
-    try{
-      var key=examKey(kind);
-      var raw=localStorage.getItem(key);
-      var legacy=raw===null;
-      if(legacy) raw=localStorage.getItem("learn.exam."+kind+"."+examId);
-      if(raw===null) return empty;
-      var data=select(JSON.parse(raw),legacy);
-      if(legacy){
-        try{localStorage.setItem(key,JSON.stringify(data));}catch(e){}
-      }
-      return data;
-    }catch(e){return empty;}
+  var createRecord=function createExamRecord(storage, key, legacyKey, select, initial) {
+  function read(migrate) {
+    const raw = storage().getItem(key);
+    const legacy = raw === null;
+    const data = legacy ? storage().getItem(legacyKey) : raw;
+    if (data === null) return initial();
+    const value = select(JSON.parse(data), legacy);
+    if (legacy && migrate) {
+      try { storage().setItem(key, JSON.stringify(value)); } catch {} // 仍可从旧键读取
+    }
+    return value;
   }
-  function loadAnswers(kind,items){
-    return loadExam(kind,function(saved,legacy){
+  function update(edit) {
+    try {
+      const before = read(false);
+      const after = edit(before);
+      const json = JSON.stringify(after);
+      const changed = json !== JSON.stringify(before);
+      if (changed) storage().setItem(key, json);
+      return { ok: true, changed };
+    } catch (error) { return { ok: false, error }; }
+  }
+  return {
+    key, update,
+    load() { try { return read(true); } catch { return initial(); } },
+    set(id, value) {
+      return update(before => {
+        const after = { ...before };
+        if (value === undefined) delete after[id];
+        else after[id] = value;
+        return after;
+      });
+    },
+  };
+};
+  function examRecord(kind,select,initial){
+    var prefix="learn.exam."+kind+".";
+    return createRecord(function(){return localStorage;},prefix+courseId+"."+examId,prefix+examId,select,initial);
+  }
+  function answerRecord(kind,items){
+    return examRecord(kind,function(saved,legacy){
+      if(!saved || typeof saved!=="object" || Array.isArray(saved)) throw new TypeError("Invalid answers");
       var out={};
       items.forEach(function(item){
         var id=item.id;
@@ -6882,26 +6937,37 @@ window.__learnIcon=window.__labIcon=(function(){
         if(typeof saved[id]===(kind==="ck"?"boolean":"string")) out[id]=saved[id];
       });
       return out;
-    },{});
+    },function(){return {};});
+  }
+  function saved(result,label){
+    if(result?.ok) return true;
+    window.__labToast(label+"未保存，请检查本地数据和存储空间后重试");
+    return false;
+  }
+  function watchRecord(key,refresh){
+    window.addEventListener("storage",function(e){
+      if(!e.key || e.key===key) refresh();
+    });
+    window.addEventListener("pageshow",refresh);
+    refresh();
   }
 
   /* ── 薄弱清单 ── */
   var Q=[{"id":"bio-fn-sp-1","sec":"§5.1","ansIdx":0,"promptHtml":"[Practice Q33] A double-stranded DNA sample contains 32% adenine (A). What percentage of its bases are guanine (G)?","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["18%","32%","36%","68%"],"ansHtml":"18%","expHtml":"dsDNA 满足 A=T=32%，剩 36% 平分给 G 和 C，故 G = 18%。"},{"id":"bio-fn-sp-2","sec":"§5.1","ansIdx":1,"promptHtml":"[Practice Q34] A temperature-sensitive mutation inactivates DNA ligase at 37 °C. Which defect accumulates during replication?","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Failure to unwind parental strands","Accumulation of unjoined Okazaki fragments on the lagging strand","Loss of RNA polymerase binding","Failure to form telomeres in bacteria"],"ansHtml":"Accumulation of unjoined Okazaki fragments on the lagging strand","expHtml":"DNA ligase 负责封死后随链相邻冈崎片段的骨架缺口，失活导致未连接冈崎片段堆积。"},{"id":"bio-fn-sp-3","sec":"§5.2","ansIdx":0,"promptHtml":"[Practice Q35] A mutation destroys the splice site at the 3' end of intron 2. What is the most likely result?","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Intron 2 may remain in the mature mRNA, altering the polypeptide","No 5' cap is added","DNA replication halts","tRNAs cannot bind amino acids"],"ansHtml":"Intron 2 may remain in the mature mRNA, altering the polypeptide","expHtml":"剪接位点损坏导致剪接体切不掉 intron 2，内含子滞留于成熟 mRNA 中改变翻译结果。"},{"id":"bio-fn-sp-4","sec":"§5.2","ansIdx":1,"promptHtml":"[Practice Q36] Deleting the N-terminal signal peptide of a secreted protein causes it to:","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Be secreted twice as fast","Be synthesized on free ribosomes and remain in the cytosol","Move into the nucleus","Enter chloroplasts"],"ansHtml":"Be synthesized on free ribosomes and remain in the cytosol","expHtml":"失去信号肽后 SRP 无法识别，蛋白留在胞质游离核糖体合成，进不了内质网分泌途径。"},{"id":"bio-fn-sp-5","sec":"§5.3","ansIdx":2,"promptHtml":"[Practice Q37] A lacI- E. coli mutant (repressor cannot bind operator) is grown in glucose WITHOUT lactose. lac operon transcription is:","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Completely OFF","Maximal (fully induced)","Constitutively ON at a LOW level","Blocked by tryptophan"],"ansHtml":"Constitutively ON at a LOW level","expHtml":"虽无阻遏蛋白挡路，但有葡萄糖导致 cAMP 低、CAP 未助推，仅呈持续低水平转录！"},{"id":"bio-fn-sp-6","sec":"§5.4","ansIdx":1,"promptHtml":"[Mock Q14 红笔] BRCA1 and BRCA2 (DNA repair genes mutated in hereditary breast cancer) are classified as:","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Oncogenes","Tumor-suppressor genes","Bacterial operons","Viral capsid genes"],"ansHtml":"Tumor-suppressor genes","expHtml":"BRCA1 和 BRCA2 负责 DNA 损伤修复，失活突变致癌，属于经典抑癌基因。"},{"id":"bio-fn-sp-7","sec":"§5.4","ansIdx":0,"promptHtml":"[Practice Q38] A drug that blocks histone deacetylation (prevents acetyl removal) will most directly:","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Increase histone acetylation, open chromatin, and increase transcription of some genes","Condense all DNA into heterochromatin","Change the DNA base sequence","Destroy ribosomes"],"ansHtml":"Increase histone acetylation, open chromatin, and increase transcription of some genes","expHtml":"阻止去乙酰化 → 维持高乙酰化 → 染色质松开 → 相关基因转录上升。"},{"id":"bio-fn-sp-8","sec":"§5.4","ansIdx":1,"promptHtml":"[Practice Q39] A point mutation making the Ras G-protein permanently hyperactive converts a:","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Tumor-suppressor into an enhancer","Proto-oncogene into an oncogene via gain-of-function","Promoter into an operator","siRNA into a piRNA"],"ansHtml":"Proto-oncogene into an oncogene via gain-of-function","expHtml":"超活性 ras 属于获得性功能突变，将正常原癌基因转化为癌基因。"},{"id":"bio-fn-sp-9","sec":"§6.1","ansIdx":1,"promptHtml":"[Practice Q40] To express a functional human protein in E. coli without intron interference, insert:","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Raw human genomic DNA","Intron-free cDNA made from mature mRNA via reverse transcriptase","Purified histone octamers","Synthetic siRNA"],"ansHtml":"Intron-free cDNA made from mature mRNA via reverse transcriptase","expHtml":"细菌没有剪接体，必须插入从成熟 mRNA 逆转录得到的无内含子 cDNA。"},{"id":"bio-fn-sp-10","sec":"§6.1","ansIdx":2,"promptHtml":"[Practice Q42] On an agarose gel separating 0.4 kb, 1.2 kb, and 3.0 kb DNA fragments, which band stays closest to the wells?","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["0.4 kb","1.2 kb","3.0 kb","All travel together"],"ansHtml":"3.0 kb","expHtml":"凝胶作分子筛阻碍大片段迁移，因此最大的 3.0 kb 跑得最慢、离加样孔最近。"},{"id":"bio-fn-sp-11","sec":"§6.2","ansIdx":2,"promptHtml":"[Practice Q41] Which tool creates a DNA-encoded, permanently heritable loss-of-function gene knockout?","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["RNAi (siRNA)","qRT-PCR","CRISPR-Cas9","In situ hybridization"],"ansHtml":"CRISPR-Cas9","expHtml":"只有 CRISPR-Cas9 直接切割编辑基因组 DNA 实现永久可遗传敲除；RNAi 仅瞬时作用于 mRNA。"},{"id":"bio-fn-sp-12","sec":"§7.1","ansIdx":0,"promptHtml":"[Practice Q43] When a bacterium carrying a latent prophage suffers UV DNA damage, the prophage typically:","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Excises and enters the lytic cycle, lysing the host","Converts into a permanent provirus","Turns into a plasmid carrying AmpR","Becomes a prion"],"ansHtml":"Excises and enters the lytic cycle, lysing the host","expHtml":"DNA 损伤压力诱发温和噬菌体前噬菌体切出，转入裂解循环杀宿主释放新噬菌体。"},{"id":"bio-fn-sp-13","sec":"§7.1","ansIdx":2,"promptHtml":"[Practice Q44] A slow neurodegenerative agent resists boiling/disinfectants and contains NO DNA or RNA. It is a:","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Retrovirus","Viroid","Prion","Bacteriophage"],"ansHtml":"Prion","expHtml":"不含任何核酸、耐高温消毒剂的传染性错误折叠蛋白 = 朊病毒（Prion）。"},{"id":"bio-fn-sp-14","sec":"§7.2","ansIdx":0,"promptHtml":"[Practice Q45] Gram-negative bacteria resist many peptidoglycan-targeting antibiotics better than Gram-positive bacteria due to:","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["An outer membrane containing LPS that limits drug entry","Thicker peptidoglycan","Absence of ribosomes","Rapid endospore reproduction"],"ansHtml":"An outer membrane containing LPS that limits drug entry","expHtml":"革兰氏阴性菌薄肽聚糖外披含脂多糖（LPS）的外膜，阻挡抗生素进入。"},{"id":"bio-fn-sp-15","sec":"§7.2","ansIdx":2,"promptHtml":"[Practice Q46] DNA transfer requiring NO cell contact, requiring competence, and abolished by DNase is:","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Conjugation","Transduction","Transformation","Binary fission"],"ansHtml":"Transformation","expHtml":"摄取环境游离裸 DNA、无需接触且怕 DNase = 转化（Transformation）。"},{"id":"bio-fn-sp-16","sec":"§7.3","ansIdx":1,"promptHtml":"[Mock Q16 红笔] A short-day plant (critical night &gt; 12 h) will flower under which cycle?","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["8 h light / 16 h dark interrupted at hour 8 by 1 min white light","11 h light (1 min dark break) / 13 h uninterrupted dark","14 h light / 10 h dark","Continuous white light"],"ansHtml":"11 h light (1 min dark break) / 13 h uninterrupted dark","expHtml":"短日照植物要求连续黑夜 &gt;= 临界夜长，13 h 完整黑夜开花；16 h 黑夜中段闪白光被劈成两段 8 h 而不开花。"},{"id":"bio-fn-sp-17","sec":"§7.4","ansIdx":0,"promptHtml":"[Mock Q17] Which cells initiate a faster, stronger secondary immune response upon re-exposure?","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Memory cells","Neutrophils","Mast cells","Eosinophils"],"ansHtml":"Memory cells","expHtml":"长寿记忆 B/T 细胞驱动更快、峰更高、更持久的二次应答。"},{"id":"bio-fn-sp-18","sec":"§7.4","ansIdx":1,"promptHtml":"[Practice Q50] Which cells detect and kill epithelial cells actively replicating a virus INSIDE them?","html":"\u003cspan class=\"katex-display\">\u003cspan class=\"katex\">\u003cspan class=\"katex-html\" aria-hidden=\"true\">\u003c/span>\u003c/span>\u003c/span>","optsHtml":["Soluble IgE antibodies","Cytotoxic T cells recognizing viral peptides on Class I MHC","Helper T cells binding Class II MHC on epithelial cells","Macrophages secreting histamine"],"ansHtml":"Cytotoxic T cells recognizing viral peptides on Class I MHC","expHtml":"受感染的普通有核上皮细胞通过 Class I MHC 展示胞内病毒肽段，由杀伤 T 细胞识别并诱导凋亡。"}];
   var questions=new Map(Q.map(function(q){return [q.id,q];}));
-  var WEAK_KEY=examKey("weak");
   var defaultWeak=[{"id":"seed-bio-fn-1","sec":"§5.1–5.3","reason":"Ch16–18 期末占分最重：牢记两条新链一律 5'→3'、终止码迎释放因子非 tRNA、lacI⁻ 在高糖无乳糖下因缺 CAP 仅低表达。","ans":"复制叉 5'→3' 极性、剪接/信号肽与 lacI⁻ 高糖低表达","fresh":false},{"id":"seed-bio-fn-2","sec":"§5.5 & §6.3","reason":"10 分整题决定 A 档差距：Lab 4 必写 ΔA/min + Vmax 不变 Km 升；Lab 5 必写 β-lactamase + Plate D 异常新板划线复测。","ans":"两大 10 分实验分析：Lab 4 竞争性抑制与 Lab 5 pUC19 排错","fresh":false},{"id":"seed-bio-fn-3","sec":"§7.1–7.4","reason":"后半程易混重灾区：短日照=连续长夜（Mock Q16）；ABA 管休眠不管落叶；胞内病毒认 Class I MHC→杀伤 T；克隆选择选现成克隆。","ans":"临界夜长闪光、革兰氏 LPS 外膜、MHC I/II 与克隆选择","fresh":false}];
-  var seeds=new Set(defaultWeak.map(function(w){return w.id;}));
-  var weakList=loadExam("weak",function(saved,legacy){
+  var seeds=new Map(defaultWeak.map(function(w){return [w.id,w];}));
+  var weakRecord=examRecord("weak",function(saved,legacy){
     var own=saved.filter(function(w){return w && (questions.has(w.id)||seeds.has(w.id));});
     /* 混合键里只有其他课程的记录时，仍展示本卷的推荐项。 */
     return legacy && examId==="final" && !own.length ? defaultWeak.slice() : own;
-  },defaultWeak.slice());
-  function saveWeak(){try{localStorage.setItem(WEAK_KEY,JSON.stringify(weakList));}catch(e){}}
+  },function(){return defaultWeak.slice();});
   function isAttempt(w,ledger){
     // MATH 105 的两条推荐恰好也有同 ID 真题，需有作答证据。
     return questions.has(w.id) && (w.fresh || !seeds.has(w.id) || ledger[ledgerPrefix+w.id]?.kind==="triage");
   }
   function renderWeak(){
+    var weakList=weakRecord.load();
     document.getElementById("weak-badge").textContent=String(weakList.length);
     var box=document.getElementById("weak-list");
     if(!weakList.length){
@@ -6909,40 +6975,49 @@ window.__learnIcon=window.__labIcon=(function(){
       return;
     }
     var ledger=window.LearnStore?.getLedger?.()||{};
-    box.innerHTML=weakList.map(function(w,i){
+    box.innerHTML=weakList.map(function(w){
       var attempt=isAttempt(w,ledger);
-      var mastered=attempt && ledger[ledgerPrefix+w.id]?.state==="ok";
+      var mastered=attempt && !w.pending && ledger[ledgerPrefix+w.id]?.state==="ok";
+      // 本地记录只决定题号和状态。正文始终来自该卷编译的题库或推荐项。
+      var q=attempt?questions.get(w.id):seeds.get(w.id);
+      var reason=attempt?(w.timedOut?"判型超时 — ":"判型选错 — ")+q.expHtml:q.reason;
       return '<div class="weak-item'+(w.fresh?" is-fresh":"")+'">'+
         '<div class="weak-meta">'+
-          '<b>'+w.sec+' · '+w.ans+(!attempt?'（推荐）':mastered?'（已掌握）':'（待复盘）')+'</b>'+
-          '<small>'+w.reason+'</small>'+
+          '<b>'+escTxt(q.sec)+' · '+(attempt?q.ansHtml:q.ans)+(!attempt?'（推荐）':mastered?'（已掌握）':'（待复盘）')+'</b>'+
+          '<small>'+reason+'</small>'+
         '</div>'+
-        '<button type="button" class="lab-btn is-ghost" data-del-weak="'+i+'">'+(attempt?'✓ 已掌握移除':'移除推荐')+'</button>'+
+        '<button type="button" class="lab-btn is-ghost" data-del-weak="'+encodeURIComponent(w.id)+'">'+(attempt?'✓ 已掌握移除':'移除推荐')+'</button>'+
       '</div>';
     }).join("");
   }
   document.getElementById("weak-list").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-del-weak]");
     if(!b) return;
-    var w=weakList[Number(b.getAttribute("data-del-weak"))];
-    if(!w) return;
-    var ledger=window.LearnStore?.getLedger?.()||{};
+    var id=decodeURIComponent(b.dataset.delWeak);
+    var w=weakRecord.load().find(function(item){return item.id===id;});
+    if(!w) return renderWeak();
+    var snapshot=window.LearnStore.getLedgerResult();
+    if(!snapshot.ok) return window.__labToast("账本读取失败，已保留薄弱项，请检查本地数据");
+    var ledger=snapshot.map;
     var attempt=isAttempt(w,ledger);
-    if(attempt && ledger[ledgerPrefix+w.id]?.state!=="ok"){
-      recordTriage(questions.get(w.id),"ok");
+    if(attempt && (w.pending || ledger[ledgerPrefix+w.id]?.state!=="ok")){
+      if(!recordTriage(questions.get(w.id),"ok")) return;
     }
-    weakList=weakList.filter(function(item){return item!==w;});
-    saveWeak();renderWeak();
+    var result=weakRecord.update(function(list){return list.filter(function(item){return item.id!==id;});});
+    renderWeak();
+    if(!saved(result,"薄弱清单") || !result.changed) return;
     if(window.__labToast) window.__labToast(attempt?"已标记掌握 ✓":"已移除推荐项");
   });
   document.getElementById("clear-weak").addEventListener("click",function(){
-    var ledger=window.LearnStore?.getLedger?.()||{};
-    var before=weakList.length;
-    weakList=weakList.filter(function(w){
-      return !isAttempt(w,ledger) || ledger[ledgerPrefix+w.id]?.state!=="ok";
+    var snapshot=window.LearnStore.getLedgerResult();
+    if(!snapshot.ok) return window.__labToast("账本读取失败，已保留薄弱清单");
+    var result=weakRecord.update(function(list){
+      return list.filter(function(w){
+        return w.pending || !isAttempt(w,snapshot.map) || snapshot.map[ledgerPrefix+w.id]?.state!=="ok";
+      });
     });
-    saveWeak();renderWeak();
-    if(window.__labToast) window.__labToast(before===weakList.length?"暂无已掌握项":"已移除已掌握项");
+    renderWeak();
+    if(saved(result,"薄弱清单")) window.__labToast(result.changed?"已移除已掌握项":"暂无已掌握项");
   });
 
   /* ── 闪电判型冲刺 ── */
@@ -6982,15 +7057,18 @@ window.__learnIcon=window.__labIcon=(function(){
     renderWeak();
   }
   function addWeak(q, why){
-    weakList=weakList.filter(function(w){return w.id!==q.id;});
-    weakList.unshift({id:q.id,sec:q.sec,ans:q.ansHtml,reason:why+" — "+q.expHtml,fresh:true});
-    recordTriage(q,"pit",why);
-    saveWeak();renderWeak();
+    var weak={id:q.id,fresh:true,timedOut:why!=="判型选错"};
+    if(!recordTriage(q,"pit",why)) weak.pending=true;
+    var result=weakRecord.update(function(list){
+      return [weak].concat(list.filter(function(w){return w.id!==q.id;}));
+    });
+    saved(result,"薄弱清单");
+    renderWeak();
   }
   function recordTriage(q,state,why){
     if(window.LearnStore && window.LearnStore.upsertLedger){
       var secNum=String(q.sec||"").replace(/^§/,"").trim();
-      window.LearnStore.upsertLedger({
+      return saved(window.LearnStore.upsertLedger({
         key:ledgerPrefix+q.id,
         courseId:courseId,
         courseTitle:"综合科学 · 生物学",
@@ -7004,8 +7082,9 @@ window.__learnIcon=window.__labIcon=(function(){
         state:state,
         errorTag:state==="pit"?"gap":undefined,
         keepSchedule:false
-      });
+      }),"账本");
     }
+    return saved(null,"账本");
   }
   function showQuestion(){
     if(!canSprint()) return cancelSprint();
@@ -7074,7 +7153,7 @@ window.__learnIcon=window.__labIcon=(function(){
   window.addEventListener("pageshow",syncSprint);
   window.addEventListener("storage",function(e){
     if(!e.key || e.key==="learn-plugins-v1") syncSprint();
-    else if(e.key==="learn.ledger.v1") renderWeak();
+    else if(e.key===weakRecord.key || e.key==="learn.ledger.v1") renderWeak();
   });
   window.addEventListener("pagehide",cancelSprint);
   document.addEventListener("visibilitychange",function(){if(document.hidden) cancelSprint();});
@@ -7092,11 +7171,11 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   /* ── 考前 60 秒自检表 ── */
-  var CK_KEY=examKey("ck");
-  var ckState=loadAnswers("ck",Array.from(document.querySelectorAll("#ck-grid [data-ck]"),function(el){
+  var checks=answerRecord("ck",Array.from(document.querySelectorAll("#ck-grid [data-ck]"),function(el){
     return {id:el.dataset.ck};
   }));
   function syncCk(triggerEl){
+    var ckState=checks.load();
     var items=document.querySelectorAll("#ck-grid .ck-item");
     var done=0;
     items.forEach(function(lbl){
@@ -7117,33 +7196,49 @@ window.__learnIcon=window.__labIcon=(function(){
   document.getElementById("ck-grid").addEventListener("change",function(e){
     var inp=e.target;
     if(inp && inp.type==="checkbox"){
-      ckState[inp.value]=inp.checked;
-      try{localStorage.setItem(CK_KEY,JSON.stringify(ckState));}catch(err){}
-      syncCk(inp.parentElement);
+      var ok=saved(checks.set(inp.value,inp.checked),"自检进度");
+      syncCk(ok?inp.parentElement:null);
     }
   });
-  syncCk(null);
+  watchRecord(checks.key,function(){syncCk(null);});
 
   /* ── 站内写码与 BYOK Rubric 批改 ── */
   var CODING=[];
   var CODING_BY_ID={};
   CODING.forEach(function(c){CODING_BY_ID[c.id]=c;});
-  var CODE_DRAFT_KEY=examKey("code");
-  var codeDrafts=loadAnswers("code",CODING);
-  function saveDrafts(){try{localStorage.setItem(CODE_DRAFT_KEY,JSON.stringify(codeDrafts));}catch(e){}}
+  function bindDrafts(kind,items,attr){
+    var drafts=answerRecord(kind,items);
+    var fields=document.querySelectorAll("textarea["+attr+"]");
+    var unsaved=new Set();
+    function save(ta,reset){
+      var id=ta.getAttribute(attr);
+      var ok=saved(drafts.set(id,reset?undefined:ta.value),"草稿");
+      if(ok) unsaved.delete(id);
+      else if(!reset) unsaved.add(id);
+      return ok;
+    }
+    fields.forEach(function(ta){ta.addEventListener("input",function(){save(ta,false);});});
+    watchRecord(drafts.key,function(){
+      var latest=drafts.load();
+      fields.forEach(function(ta){
+        var id=ta.getAttribute(attr);
+        var text=latest[id]??ta.defaultValue;
+        if(!unsaved.has(id) && ta.value!==text) ta.value=text;
+      });
+    });
+    return save;
+  }
+  var saveCode=bindDrafts("code",CODING,"data-ced");
   function escTxt(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 
   document.querySelectorAll("[data-ced]").forEach(function(ta){
-    var cid=ta.getAttribute("data-ced");
-    if(typeof codeDrafts[cid]==="string") ta.value=codeDrafts[cid];
-    ta.addEventListener("input",function(){codeDrafts[cid]=ta.value;saveDrafts();});
     ta.addEventListener("keydown",function(e){
       if(e.key==="Tab"){
         e.preventDefault();
         var s=ta.selectionStart, end=ta.selectionEnd;
         ta.value=ta.value.slice(0,s)+"  "+ta.value.slice(end);
         ta.selectionStart=ta.selectionEnd=s+2;
-        codeDrafts[cid]=ta.value;saveDrafts();
+        saveCode(ta,false);
       }
     });
   });
@@ -7159,7 +7254,7 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     });
   }
-  syncCodingStamps();
+  watchRecord("learn.ledger.v1",syncCodingStamps);
 
   var codingPane=document.getElementById("p-coding");
   if(codingPane){
@@ -7190,8 +7285,8 @@ window.__learnIcon=window.__labIcon=(function(){
         var ta=document.querySelector('[data-ced="'+cid+'"]');
         var meta=CODING_BY_ID[cid];
         if(ta && meta){
+          if(!saveCode(ta,true)) return;
           ta.value=meta.starter||"";
-          delete codeDrafts[cid];saveDrafts();
           if(window.__learnToast) window.__learnToast("已重置为起始模板");
         }
         return;
@@ -7204,7 +7299,7 @@ window.__learnIcon=window.__labIcon=(function(){
         var rect=gBtn.getBoundingClientRect();
         if(meta){
           var secNum=String(meta.sec||"").replace(/^§/,"").trim();
-          window.LearnStore.upsertLedger({
+          if(!saved(window.LearnStore.upsertLedger({
             key:"biol110/exam-final::"+cid,
             courseId:"biol110",
             courseTitle:"综合科学 · 生物学",
@@ -7218,7 +7313,7 @@ window.__learnIcon=window.__labIcon=(function(){
             state:st,
             errorTag:st==="ok"?"":"logic",
             keepSchedule:false
-          });
+          }),"账本")) return;
           syncCodingStamps();
           if(st==="ok" && window.__labBurst) window.__labBurst(rect.left+rect.width/2,rect.top+rect.height/2);
           if(window.__learnToast) window.__learnToast("已同步至双轨复盘台");
@@ -7270,15 +7365,7 @@ window.__learnIcon=window.__labIcon=(function(){
     var gListEl=document.getElementById("grd-list");
     var gLvl="ALL";
     var gBlindSet=null;
-    var gDraftKey=examKey("grd");
-    var gDrafts=loadAnswers("grd",GRADED);
-    function saveGDrafts(){try{localStorage.setItem(gDraftKey,JSON.stringify(gDrafts));}catch(e){}}
-
-    gradedPane.querySelectorAll("[data-gta]").forEach(function(ta){
-      var gid=ta.getAttribute("data-gta");
-      if(typeof gDrafts[gid]==="string") ta.value=gDrafts[gid];
-      ta.addEventListener("input",function(){gDrafts[gid]=ta.value;saveGDrafts();});
-    });
+    bindDrafts("grd",GRADED,"data-gta");
 
     function applyGradedFilter(){
       var cards=gListEl.querySelectorAll(".grd-card");
@@ -7383,7 +7470,7 @@ window.__learnIcon=window.__labIcon=(function(){
         });
       });
     }
-    syncGradedStamps();
+    watchRecord("learn.ledger.v1",syncGradedStamps);
 
     function switchWorkMode(sw){
       var pad=sw.dataset.wmode==="pad";
@@ -7422,7 +7509,7 @@ window.__learnIcon=window.__labIcon=(function(){
         var rect=gBtn.getBoundingClientRect();
         if(meta){
           var secNum=String(meta.sec||"").replace(/^§/,"").trim();
-          window.LearnStore.upsertLedger({
+          if(!saved(window.LearnStore.upsertLedger({
             key:"biol110/exam-final::"+gid,
             courseId:"biol110",
             courseTitle:"综合科学 · 生物学",
@@ -7436,7 +7523,7 @@ window.__learnIcon=window.__labIcon=(function(){
             state:st,
             errorTag:st==="ok"?"":(meta.level==="L3"?"logic":"gap"),
             keepSchedule:false
-          });
+          }),"账本")) return;
           syncGradedStamps();
           if(st==="ok" && window.__labBurst) window.__labBurst(rect.left+rect.width/2,rect.top+rect.height/2);
           if(window.__labToast) window.__labToast("已同步至双轨复盘台 ✓");

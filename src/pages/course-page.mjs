@@ -1199,8 +1199,11 @@ ${graphData ? "" : `  document.getElementById("atlas-mode").addEventListener("cl
     if(!b || !window.LearnStore) return;
     var pid=b.getAttribute("data-pl");
     var st=window.LearnStore.getPlugins();
-    st[pid]=!st[pid];
-    window.LearnStore.setPlugins(st);
+    st=window.LearnStore.setPlugins({[pid]:!st[pid]});
+    if(st.ok===false){
+      window.__labToast("插件设置未保存，请检查浏览器存储空间或权限");
+      return;
+    }
     renderAll();
     if(window.__labToast) window.__labToast((st[pid]?"已开启插件：":"已关闭插件：")+b.querySelector("span").textContent);
   });

@@ -4268,6 +4268,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
             <button type="button" class="lab-btn" id="btn-json-import"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg> 从下方 JSON 恢复</button>
             <button type="button" class="lab-btn is-ghost" id="btn-factory-reset">↺ 恢复出厂默认</button>
           </div>
+          <div id="import-result" role="status"></div>
           <textarea class="json-box" id="set-json-io" placeholder="点击「生成并复制 JSON」导出配置，或粘贴备份后点击恢复…"></textarea>
         </article>
       </section>
@@ -5399,12 +5400,13 @@ window.__learnIcon=window.__labIcon=(function(){
     return out;
   }
   function writeJson(key,val){
-    try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}
+    try{localStorage.setItem(key,JSON.stringify(val));return {ok:true};}
+    catch(error){return {ok:false,error:error};}
   }
   // 只在持久化成功后通知同页消费者。调用方可按 ok === false 显示保存失败。
   function saveAndNotify(key,value,type,detail){
-    try{localStorage.setItem(key,JSON.stringify(value));}
-    catch(error){return {ok:false,error:error};}
+    var saved=writeJson(key,value);
+    if(!saved.ok) return saved;
     if(window.dispatchEvent) window.dispatchEvent(new CustomEvent(type,{detail:detail}));
     return {ok:true};
   }
@@ -5460,19 +5462,30 @@ window.__learnIcon=window.__labIcon=(function(){
   function writeNodeMap(map,keys){
     return saveAndNotify(KEYS.nodes,map,"learn:nodes",{keys:keys});
   }
-  function readLedgerMap(){
+  function hasProgress(rec){
+    return rec.deletedAt!==undefined || rec.status==="mastered" || rec.completedBlocks.length>0;
+  }
+  // 旧版自动访问也会刷新 updatedAt。无实质进度的访问不能压过点亮或删除操作。
+  function mergeNode(local,backup){
+    if(!local) return {record:backup};
+    var take=hasProgress(local)===hasProgress(backup) ? backup.updatedAt>local.updatedAt : hasProgress(backup);
+    var record=Object.assign({},take?backup:local,{visitedAt:Math.max(local.visitedAt,backup.visitedAt)});
+    var differs=local.status!==backup.status || local.deletedAt!==backup.deletedAt ||
+      JSON.stringify(local.completedBlocks)!==JSON.stringify(backup.completedBlocks);
+    return {record:record,conflict:!take && differs && hasProgress(local)};
+  }
+  function readLedger(){
     try{
       var raw=localStorage.getItem(KEYS.ledger);
-      if(raw){
-        var o=JSON.parse(raw);
-        if(o && typeof o==="object" && !Array.isArray(o)) return o;
-      }
-    }catch(e){}
-    return {};
+      var map=raw===null?{}:JSON.parse(raw);
+      if(!plainObject(map)) throw new TypeError("Invalid ledger");
+      return {ok:true,map:map};
+    }catch(error){return {ok:false,error:error,map:{}};}
   }
   function writeLedgerMap(map){
-    writeJson(KEYS.ledger,map);
-    try{document.dispatchEvent(new CustomEvent("learn:ledger"));}catch(e){}
+    var result=writeJson(KEYS.ledger,map);
+    if(result.ok && typeof document!=="undefined") document.dispatchEvent(new CustomEvent("learn:ledger"));
+    return result;
   }
   function normTag(tag){
     if(tag==="triage"||tag==="concept") return "gap";
@@ -5625,34 +5638,44 @@ window.__learnIcon=window.__labIcon=(function(){
       var map;
       try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
       var prev=map[key]||Object.assign(id,{status:"unvisited",completedBlocks:[],visitedAt:0,updatedAt:0});
+      var explicit=Object.hasOwn(patch,"status") || Object.hasOwn(patch,"completedBlocks") || Object.hasOwn(patch,"deletedAt");
       var next=Object.assign({},prev);
+      if(prev.deletedAt!==undefined && explicit && !Object.hasOwn(patch,"deletedAt")){
+        delete next.deletedAt;
+        next.completedBlocks=[];
+        next.status="learning";
+      }
       ["status","completedBlocks","visitedAt","deletedAt"].forEach(function(field){
         if(Object.prototype.hasOwnProperty.call(patch,field)) next[field]=patch[field];
       });
       next=normalizeNode(key,next);
       if(!next) return null;
+      next.visitedAt=Math.max(prev.visitedAt,next.visitedAt);
       if(JSON.stringify(prev)===JSON.stringify(next)) return map[key]||null;
-      next.updatedAt=Math.max(Date.now(),prev.updatedAt+1);
+      if(explicit) next.updatedAt=Math.max(Date.now(),prev.updatedAt+1);
       if(!validTime(next.updatedAt)) return {ok:false,error:new RangeError("Node timestamp overflow")};
       map[key]=next;
       var result=writeNodeMap(map,[key]);
       return result.ok?next:result;
     },
     importNodes:function(incoming){
-      if(!plainObject(incoming)) return {ok:false,error:new TypeError("Invalid node map")};
+      function failed(error){return {ok:false,error:error,changed:0,skipped:0,conflicts:0};}
+      if(!plainObject(incoming)) return failed(new TypeError("Invalid node map"));
       var map;
-      try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
-      var changed=[], skipped=0;
+      try{map=readNodeMap(true);}catch(error){return failed(error);}
+      var changed=[], skipped=0, conflicts=0;
       Object.keys(incoming).forEach(function(key){
         var rec=normalizeNode(key,incoming[key]);
         if(!rec){skipped++;return;}
-        if(!map[key] || rec.updatedAt>map[key].updatedAt){
-          map[key]=rec;
+        var merged=mergeNode(map[key],rec);
+        if(merged.conflict) conflicts++;
+        if(JSON.stringify(map[key])!==JSON.stringify(merged.record)){
+          map[key]=merged.record;
           changed.push(key);
-        }
+        }else if(!merged.conflict) skipped++;
       });
       var result=changed.length?writeNodeMap(map,changed):{ok:true};
-      return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped};
+      return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped,conflicts:conflicts};
     },
     getCopyCfg:function(){return readJson(KEYS.copyCfg,DEFAULTS.copyCfg);},
     setCopyCfg:function(c){
@@ -5682,13 +5705,17 @@ window.__learnIcon=window.__labIcon=(function(){
       var d=readExamDates();
       if(isoDate) d[courseId]=String(isoDate).slice(0,10);
       else delete d[courseId];
-      writeJson(KEYS.examDates,d);
-      try{document.dispatchEvent(new CustomEvent("learn:ledger"));}catch(e){}
+      var saved=writeJson(KEYS.examDates,d);
+      if(saved.ok && typeof document!=="undefined") document.dispatchEvent(new CustomEvent("learn:ledger"));
+      return saved;
     },
-    getLedger:function(){return readLedgerMap();},
+    getLedger:function(){return readLedger().map;},
+    getLedgerResult:readLedger,
     upsertLedger:function(entry){
       if(!entry || !entry.key) return null;
-      var map=readLedgerMap();
+      var snapshot=readLedger();
+      if(!snapshot.ok) return snapshot;
+      var map=snapshot.map;
       var prev=map[entry.key]||null;
       var now=Date.now();
       var courseId=entry.courseId||(prev&&prev.courseId)||"";
@@ -5728,30 +5755,34 @@ window.__learnIcon=window.__labIcon=(function(){
         updatedAt:now
       });
       map[entry.key]=merged;
-      writeLedgerMap(map);
-      return merged;
+      var saved=writeLedgerMap(map);
+      return saved.ok?Object.assign({},merged,{ok:true}):saved;
     },
     removeLedger:function(key){
       if(!key) return;
-      var map=readLedgerMap();
+      var snapshot=readLedger();
+      if(!snapshot.ok) return snapshot;
+      var map=snapshot.map;
       if(map[key]){
         delete map[key];
-        writeLedgerMap(map);
+        return writeLedgerMap(map);
       }
+      return {ok:true};
     },
     importLedger:function(incoming){
-      if(!incoming || typeof incoming!=="object") return;
-      var cur=readLedgerMap();
+      if(!plainObject(incoming)) return {ok:false,error:new TypeError("Invalid ledger backup")};
+      var snapshot=readLedger();
+      if(!snapshot.ok) return snapshot;
+      var cur=snapshot.map;
       Object.keys(incoming).forEach(function(k){
         var inc=incoming[k];
         if(!inc || !inc.key) return;
-        inc.errorTag=normTag(inc.errorTag);
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=inc;
+        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=Object.assign({},inc,{errorTag:normTag(inc.errorTag)});
       });
-      writeLedgerMap(cur);
+      return writeLedgerMap(cur);
     },
     getLedgerStats:function(courseId){
-      var map=readLedgerMap();
+      var map=readLedger().map;
       var now=Date.now();
       var out={total:0,dueNow:0,pit:0,fuzzy:0,ok:0,repeatSkills:0,byTag:{gap:0,logic:0,slip:0}};
       var skillMiss={};
@@ -6686,9 +6717,14 @@ window.__learnIcon=window.__labIcon=(function(){
       ["薄弱点账本",ls.total+" 题（到期 "+ls.dueNow+"）"],
       ["节点进度",Object.values(s.nodes).filter(function(n){return n.deletedAt===undefined;}).length+" 个节点"]
     ];
-    document.getElementById("data-kv-grid").innerHTML=items.map(function(kv){
-      return '<div class="data-kv"><span>'+kv[0]+'</span><b>'+kv[1]+'</b></div>';
-    }).join("");
+    document.getElementById("data-kv-grid").replaceChildren(...items.map(function(kv){
+      var row=document.createElement("div"), label=document.createElement("span"), value=document.createElement("b");
+      row.className="data-kv";
+      label.textContent=kv[0];
+      value.textContent=kv[1];
+      row.append(label,value);
+      return row;
+    }));
   }
   document.getElementById("btn-json-export").addEventListener("click",function(){
     var txt=JSON.stringify(buildSnapshot(),null,2);
@@ -6697,6 +6733,7 @@ window.__learnIcon=window.__labIcon=(function(){
     if(window.__learnToast) window.__learnToast("已生成并复制 JSON");
   });
   document.getElementById("btn-json-import").addEventListener("click",function(){
+    var status=document.getElementById("import-result");
     try{
       var o=JSON.parse(document.getElementById("set-json-io").value||"{}");
       if(o.theme){if(o.theme.style && api.setStyle) api.setStyle(o.theme.style);if(o.theme.dayDefault) api.setDayDefault(o.theme.dayDefault);if(o.theme.nightDefault) api.setNightDefault(o.theme.nightDefault);if(o.theme.mode) api.setMode(o.theme.mode);}
@@ -6711,19 +6748,23 @@ window.__learnIcon=window.__labIcon=(function(){
         if(o.ai.copyCfg) store.setCopyCfg(o.ai.copyCfg);
         if(o.ai.byok) store.setAiByok({enabled:!!o.ai.byok.enabled,provider:o.ai.byok.provider||"deepseek",baseUrl:o.ai.byok.baseUrl||"",model:o.ai.byok.model||""});
       }
-      if(o.ledger && store.importLedger) store.importLedger(o.ledger);
+      var ledgerResult=o.ledger && store.importLedger ? store.importLedger(o.ledger) : null;
       if(o.memory && store.importMemory) store.importMemory(o.memory);
       var nodesResult=o.nodes!==undefined && store.importNodes ? store.importNodes(o.nodes) : null;
       if(o.examDates && store.setExamDate){
         Object.keys(o.examDates).forEach(function(cid){store.setExamDate(cid,o.examDates[cid]);});
       }
       renderAll();
-      if(nodesResult && !nodesResult.ok){
-        window.__learnToast("节点进度未恢复，请检查备份格式和本地存储");
-      }else if(nodesResult && nodesResult.skipped){
-        window.__learnToast("恢复时跳过了 "+nodesResult.skipped+" 条无效节点记录");
-      }else if(pluginsSaved && window.__learnToast) window.__learnToast("已恢复全部配置");
-    }catch(err){if(window.__learnToast) window.__learnToast("JSON 格式有误");}
+      var report=[];
+      if(!pluginsSaved) report.push("插件设置未恢复");
+      if(ledgerResult && !ledgerResult.ok) report.push("账本未恢复，请检查原数据和本地存储");
+      if(nodesResult){
+        if(!nodesResult.ok) report.push("节点进度未恢复，请检查备份格式和本地存储");
+        else report.push("节点更新 "+nodesResult.changed+"，跳过相同或无效记录 "+nodesResult.skipped+"，冲突保留本地进度 "+nodesResult.conflicts);
+      }
+      status.textContent=report.join(" · ") || "已导入配置";
+    }catch(err){status.textContent="导入失败，请检查 JSON 格式和浏览器存储";}
+    window.__learnToast(status.textContent);
   });
   var resetArmed=false, resetTimer=null;
   document.getElementById("btn-factory-reset").addEventListener("click",function(e){

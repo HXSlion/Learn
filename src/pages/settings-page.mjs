@@ -815,6 +815,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
             <button type="button" class="lab-btn" id="btn-json-import">${IC("upload")} 从下方 JSON 恢复</button>
             <button type="button" class="lab-btn is-ghost" id="btn-factory-reset">↺ 恢复出厂默认</button>
           </div>
+          <div id="import-result" role="status"></div>
           <textarea class="json-box" id="set-json-io" placeholder="点击「生成并复制 JSON」导出配置，或粘贴备份后点击恢复…"></textarea>
         </article>
       </section>
@@ -1330,9 +1331,14 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       ["薄弱点账本",ls.total+" 题（到期 "+ls.dueNow+"）"],
       ["节点进度",Object.values(s.nodes).filter(function(n){return n.deletedAt===undefined;}).length+" 个节点"]
     ];
-    document.getElementById("data-kv-grid").innerHTML=items.map(function(kv){
-      return '<div class="data-kv"><span>'+kv[0]+'</span><b>'+kv[1]+'</b></div>';
-    }).join("");
+    document.getElementById("data-kv-grid").replaceChildren(...items.map(function(kv){
+      var row=document.createElement("div"), label=document.createElement("span"), value=document.createElement("b");
+      row.className="data-kv";
+      label.textContent=kv[0];
+      value.textContent=kv[1];
+      row.append(label,value);
+      return row;
+    }));
   }
   document.getElementById("btn-json-export").addEventListener("click",function(){
     var txt=JSON.stringify(buildSnapshot(),null,2);
@@ -1341,6 +1347,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     if(window.__learnToast) window.__learnToast("已生成并复制 JSON");
   });
   document.getElementById("btn-json-import").addEventListener("click",function(){
+    var status=document.getElementById("import-result");
     try{
       var o=JSON.parse(document.getElementById("set-json-io").value||"{}");
       if(o.theme){if(o.theme.style && api.setStyle) api.setStyle(o.theme.style);if(o.theme.dayDefault) api.setDayDefault(o.theme.dayDefault);if(o.theme.nightDefault) api.setNightDefault(o.theme.nightDefault);if(o.theme.mode) api.setMode(o.theme.mode);}
@@ -1355,19 +1362,23 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         if(o.ai.copyCfg) store.setCopyCfg(o.ai.copyCfg);
         if(o.ai.byok) store.setAiByok({enabled:!!o.ai.byok.enabled,provider:o.ai.byok.provider||"deepseek",baseUrl:o.ai.byok.baseUrl||"",model:o.ai.byok.model||""});
       }
-      if(o.ledger && store.importLedger) store.importLedger(o.ledger);
+      var ledgerResult=o.ledger && store.importLedger ? store.importLedger(o.ledger) : null;
       if(o.memory && store.importMemory) store.importMemory(o.memory);
       var nodesResult=o.nodes!==undefined && store.importNodes ? store.importNodes(o.nodes) : null;
       if(o.examDates && store.setExamDate){
         Object.keys(o.examDates).forEach(function(cid){store.setExamDate(cid,o.examDates[cid]);});
       }
       renderAll();
-      if(nodesResult && !nodesResult.ok){
-        window.__learnToast("节点进度未恢复，请检查备份格式和本地存储");
-      }else if(nodesResult && nodesResult.skipped){
-        window.__learnToast("恢复时跳过了 "+nodesResult.skipped+" 条无效节点记录");
-      }else if(pluginsSaved && window.__learnToast) window.__learnToast("已恢复全部配置");
-    }catch(err){if(window.__learnToast) window.__learnToast("JSON 格式有误");}
+      var report=[];
+      if(!pluginsSaved) report.push("插件设置未恢复");
+      if(ledgerResult && !ledgerResult.ok) report.push("账本未恢复，请检查原数据和本地存储");
+      if(nodesResult){
+        if(!nodesResult.ok) report.push("节点进度未恢复，请检查备份格式和本地存储");
+        else report.push("节点更新 "+nodesResult.changed+"，跳过相同或无效记录 "+nodesResult.skipped+"，冲突保留本地进度 "+nodesResult.conflicts);
+      }
+      status.textContent=report.join(" · ") || "已导入配置";
+    }catch(err){status.textContent="导入失败，请检查 JSON 格式和浏览器存储";}
+    window.__learnToast(status.textContent);
   });
   var resetArmed=false, resetTimer=null;
   document.getElementById("btn-factory-reset").addEventListener("click",function(e){

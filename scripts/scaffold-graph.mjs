@@ -31,7 +31,7 @@ function suggestKey(english, sec, used) {
   const stem = words.filter(w => !/^(a|an|and|the|of|in|to|for|with|or|on)$/.test(w)).slice(0, 4).join("-")
     || "section-" + sec.id.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   let key = stem;
-  for (let k = 2; used.has(key); k++) key = `${stem}-${k}`;
+  for (let k = 2; used.has(key) || key === "constructor" || key === "prototype"; k++) key = `${stem}-${k}`;
   used.add(key);
   return key;
 }

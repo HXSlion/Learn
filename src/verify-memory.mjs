@@ -6,6 +6,80 @@ import path from "node:path";
 import { BIOL110_LEGACY_MEMORY } from "./core/biol110-legacy-memory.mjs";
 import { STORE_RUNTIME_JS } from "./core/store.mjs";
 import { compute } from "./core/node-mastery.mjs";
+import { createExamRecord } from "./plugins/exam-arena.mjs";
+import { readCourseSources, validateGraph } from "./verify-graph.mjs";
+
+function verifyExamPersistence() {
+  const db = new Map(), events = [];
+  let writes = 0, full = false;
+  const storage = {
+    getItem: k => db.get(k) ?? null,
+    setItem(k, v) {
+      if (full && k === "learn.ledger.v1") throw new DOMException("Full", "QuotaExceededError");
+      db.set(k, v);
+      writes++;
+    },
+  };
+  const tab = (kind, initial = () => ({})) => createExamRecord(() => storage,
+    "learn.exam." + kind + ".biol110.final", "learn.exam." + kind + ".final", v => v, initial);
+  for (const kind of ["ck", "grd", "code"]) {
+    const a = tab(kind), b = tab(kind);
+    assert.deepEqual(b.load(), {});
+    const value = kind === "ck" ? true : "draft";
+    a.set("one", value);
+    b.set("two", value);
+    assert.deepEqual(a.load(), { one: value, two: value });
+    const before = writes;
+    assert.equal(b.set("two", value).changed, false);
+    assert.equal(writes, before);
+    a.set("one", undefined);
+    assert.deepEqual(b.load(), { two: value });
+  }
+  const a = tab("weak", () => []), b = tab("weak", () => []);
+  b.load();
+  a.update(() => [{ id: "pit" }, { id: "ok" }]);
+  b.update(list => list.filter(w => w.id !== "ok"));
+  assert.deepEqual(a.load(), [{ id: "pit" }]);
+  assert.equal(b.update(list => list.filter(w => w.id !== "ok")).changed, false);
+
+  const win = {}, doc = { dispatchEvent: e => events.push(e.type) };
+  new Function("window", "document", "localStorage", "CustomEvent", STORE_RUNTIME_JS)(
+    win, doc, storage, class { constructor(type) { this.type = type; } });
+  const store = win.LearnStore, ledger = "learn.ledger.v1";
+  const key = "biol110/exam-final::bio-fn-sp-1";
+  assert.equal(store.upsertLedger({ key, state: "pit" }).ok, true);
+  const before = db.get(ledger);
+  full = true;
+  const failed = store.upsertLedger({ key, state: "ok" });
+  assert.equal(failed.ok, false);
+  assert.equal(failed.error.name, "QuotaExceededError");
+  assert.equal(db.get(ledger), before);
+  full = false;
+  for (const raw of ["{broken", "", "null", "[]"]) {
+    db.set(ledger, raw);
+    assert.equal(store.getLedgerResult().ok, false);
+    assert.equal(store.upsertLedger({ key, state: "ok" }).ok, false);
+    assert.equal(store.importLedger(JSON.parse(before)).ok, false);
+    assert.equal(store.removeLedger(key).ok, false);
+    assert.equal(db.get(ledger), raw);
+  }
+  assert.deepEqual(events, ["learn:ledger"]);
+  console.log("✔ 考试多页签合并 / 单项删除 / 无变化不写 · 账本超额与损坏不覆盖、不通知");
+}
+
+function verifyGraphKeys(root) {
+  const dir = path.join(root, "courses/biol110");
+  const graph = JSON.parse(fs.readFileSync(path.join(dir, "graph.json"), "utf8"));
+  const sources = readCourseSources(dir);
+  for (const nodeId of ["-test", "constructor", "__proto__", "prototype"]) {
+    const bad = structuredClone(graph);
+    bad.nodes[0].nodeId = nodeId;
+    assert.ok(validateGraph(bad, sources).some(e => e.includes("$.nodes[0].nodeId")), nodeId);
+  }
+  graph.nodes[0].evidence = { examRefs: ["missing-question"] };
+  assert.ok(validateGraph(graph, sources).some(e => e.includes("$.nodes[0].evidence.examRefs[0]")));
+  console.log("✔ 图谱拒绝非法永久键、原型危险词及缺失考题引用");
+}
 
 function verifyNodeProgress(settings) {
   assert.ok(settings.includes("store.importNodes(o.nodes)") && settings.includes("store.getNodeMap()"));
@@ -39,6 +113,32 @@ function verifyNodeProgress(settings) {
   const nodesMap = store.getNodeMap();
   assert.equal(compute(graph, { nodesMap }).byId[id].state, "mastered");
   assert.equal(compute(graph, { nodesMap, notesMap: { [id]: { 0: { starred: true } } } }).byId[id].state, "review");
+
+  saved.delete("learn.nodes.v1");
+  const visit = store.upsertNode(key, { visitedAt: 900 });
+  assert.equal(visit.updatedAt, 0);
+  const mastered = { ...rec, status: "mastered", completedBlocks: ["themes", "organization", "reasoning", "inquiry-review"],
+    visitedAt: 100, updatedAt: 200 };
+  for (const updatedAt of [0, 900]) { // 同时覆盖旧版高时间戳的纯访问快照
+    saved.set("learn.nodes.v1", JSON.stringify({ [key]: { ...visit, updatedAt } }));
+    const result = store.importNodes({ [key]: mastered });
+    assert.deepEqual([result.changed, result.skipped, result.conflicts], [1, 0, 0]);
+    const restored = store.getNode(key);
+    assert.equal(restored.status, "mastered");
+    assert.equal(restored.completedBlocks.length, 4);
+    assert.equal(restored.visitedAt, 900);
+    assert.equal(store.upsertNode(key, { visitedAt: 1000 }).updatedAt, 200);
+    const conflict = store.importNodes({ [key]: { ...rec, updatedAt: 150 }, invalid: {} });
+    assert.deepEqual([conflict.changed, conflict.skipped, conflict.conflicts], [0, 1, 1]);
+    assert.equal(store.getNode(key).status, "mastered");
+  }
+  store.upsertNode(key, { deletedAt: 1100 });
+  assert.equal(store.upsertNode(key, { visitedAt: 1200 }).deletedAt, 1100);
+  assert.equal(store.importNodes({ [key]: mastered }).conflicts, 1);
+  const resumed = store.upsertNode(key, { status: "learning", completedBlocks: ["themes"] });
+  assert.ok(!Object.hasOwn(resumed, "deletedAt"));
+  assert.equal(compute(graph, { nodesMap: store.getNodeMap() }).byId[id].blockDone, 1);
+  console.log("✔ 先访问再恢复 mastered / 保留较新访问时间 / 冲突报告 / 显式重学清墓碑");
 
   const defaults = store.getPlugins();
   store.setPlugins({ ask: false, triage: true });
@@ -133,4 +233,6 @@ export function verifyMemory(root) {
   assert.deepEqual(Object.keys(mixed.saved()), [key]);
   console.log(`✔ BIOL 110 复盘迁移 ${n}/449 个旧键 · 加载 / 旧备份 / 幂等 / 冲突 / 评分通过`);
   verifyNodeProgress(settings);
+  verifyExamPersistence();
+  verifyGraphKeys(root);
 }
