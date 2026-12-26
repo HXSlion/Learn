@@ -3,25 +3,48 @@
   "chapter": "ch7",
   "section": "7.8",
   "meta": {
+    "layout": "open",
     "title": "反常积分",
     "titleEn": "Improper Integrals",
-    "dek": "把「无限」塞进定积分：先用极限把无限变有限，再算普通的定积分。",
-    "minutes": 90,
+    "dek": "当积分区间拉向无穷或函数冲上渐近线，用极限重新定义定积分：看透 p = 1 的衰减边界、多坏点拆分规矩与比较判别法的单向担保。",
+    "minutes": 36,
     "drills": 6,
     "prereq": "§7.5 积分策略"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "反常积分 = **把「无限」塞进定积分**。做法只有一个：**先用极限把无限变成有限，再算普通的定积分。**"
-    },
-    {
-      "type": "why",
-      "label": "这一节在干什么",
-      "title": "两种「不正常」",
-      "text": "定积分 $\\int_a^b f(x)dx$ 原本要求：区间是**有限的**，函数是**连续的**。这两种条件坏掉其中一个，就叫**反常积分**（improper integral）。",
-      "sub": "**第一种坏法**：区间无限，比如 $\\int_1^{\\infty}\\dfrac{dx}{x^2}$——叫 **Type 1**。\n\n**第二种坏法**：函数在某点跳到无穷，比如 $\\int_0^1\\dfrac{dx}{\\sqrt{x}}$ 在 $x=0$ 处无界——叫 **Type 2**。\n\n**这两种看起来完全不同，但处理方法是同一个**：把「坏点」换成变量 $t$，算有限部分，再让 $t$ 趋近坏点，最后取极限。"
+      "type": "narrative",
+      "label": "01 · 当定积分的两条默认前提坏掉一条",
+      "title": "「无限长」和「无限高」怎么塞进微积分基本定理里？",
+      "paragraphs": [
+        {
+          "text": "回顾我们以前算过的所有普通定积分 $\\int_a^b f(x)\\,dx$，它们其实都悄悄站在两条默认前提之上：**① 积分区间 $[a, b]$ 是有限长的；② 被积函数 $f(x)$ 在整个闭区间上有界（不会突然冲向 $\\pm\\infty$）**。只要这两条里坏掉任何一条，直接套牛顿-莱布尼茨公式就失去了合法依据，这样的积分叫做**反常积分（Improper Integral）**。",
+          "glosses": []
+        },
+        {
+          "text": "坏掉第 ① 条——区间往左边、右边或两端一直延伸到无穷（如 $\\int_1^\\infty \\frac{dx}{x^2}$）——叫做 {{improperType1}}；坏掉第 ② 条——区间本身有限，但函数在端点或区间**内部某一点**存在竖直渐近线（如 $\\int_0^1 \\frac{dx}{\\sqrt{x}}$ 在 $x=0$ 处爆到无穷）——叫做 {{improperType2}}。几何上，前者是区域「横向无限拉长」，后者是区域「纵向无限拉高」。",
+          "glosses": [
+            {
+              "key": "improperType1",
+              "inline": "Type I Improper Integral（无穷区间反常积分）",
+              "label": "Type I：积分限中含 +∞ 或 −∞",
+              "scope": "exam",
+              "body": "把 $\\infty$（或 $-\\infty$）暂且换成有限变量 $t$，先算出普通定积分，再取极限 $\\lim_{t\\to\\infty}$。如果上下限**同时**是 $-\\infty$ 与 $+\\infty$，必须在中间任选一点 $c$（常取 $0$）拆成两半，**两半各自都收敛**时整体才算收敛。"
+            },
+            {
+              "key": "improperType2",
+              "inline": "Type II Improper Integral（无界函数反常积分）",
+              "label": "Type II：区间有限但存在竖直渐近线（坏点）",
+              "scope": "exam",
+              "body": "同样把坏点换成 $t$ 再取**单侧极限**（从区间内部逼近，如坏点在左端点 $a$ 就写 $t\\to a^+$，在右端点 $b$ 就写 $t\\to b^-$）。特别警惕**藏在区间内部**的坏点（例如 $\\int_0^2 \\frac{dx}{x-1}$ 中的 $x=1$），务必先在坏点处切开成两个积分分别检验。"
+            }
+          ]
+        },
+        {
+          "text": "尽管两种「坏法」看起来截然不同，数学家给出的解题动作却惊人统一：**先躲开那个坏点，在有限、安全的区间 $[a, t]$ 上老老实实算完普通定积分，最后再让变量 $t$ 慢慢逼近坏点并求极限**。记住，反常积分从头到尾都是一道极限题——试卷上如果漏写 $\\lim$，就算最终数字算对了也会被狠狠扣分。",
+          "glosses": []
+        }
+      ]
     },
     {
       "type": "formula",
@@ -60,6 +83,47 @@
       "note": "**两种可能同时出现。** 比如 $\\int_1^{\\infty}\\dfrac{dx}{\\sqrt{x-1}}$——区间无限，且在 $x=1$ 处无界。这时要**在中间插一个点拆成两个积分**，两个都收敛才算收敛。"
     },
     {
+      "type": "narrative",
+      "label": "02 · p = 1 这条刀锋边界：衰减快慢决定有限还是无穷",
+      "title": "1/x 与 1/x² 长得几乎一模一样，为何一个面积无限、一个却只有 1？",
+      "paragraphs": [
+        {
+          "text": "当我们把 $t$ 推向无穷（或逼近竖直渐近线）时，只有两种结局，这就是 {{convDiv}}。最有戏剧性、也最值得在脑海里刻下几何画面的对照，莫过于 $\\int_1^\\infty \\frac{dx}{x}$ 与 $\\int_1^\\infty \\frac{dx}{x^2}$：两条曲线向右延伸时全都老老实实贴着 $x$ 轴滑向 $0$，可前者的面积是 $+\\infty$（发散），后者的面积却乖乖定格在 $1$（收敛）！",
+          "glosses": [
+            {
+              "key": "convDiv",
+              "inline": "Convergence & Divergence（收敛与发散）",
+              "label": "Convergent vs Divergent：极限存在且有限即收敛",
+              "scope": "exam",
+              "body": "定义出来的极限如果**存在且是一个有限实数**，称反常积分**收敛（convergent）**，极限值就是它的数值；如果极限为 $+\\infty$、$-\\infty$ 或根本不存在（例如来回振荡），则称**发散（divergent）**。"
+            }
+          ]
+        },
+        {
+          "text": "真正的分水岭恰好卡在指数 $p = 1$ 的地方——这就是全章最常用的基准尺子 {{pIntegral}}。直觉上，无穷远处要压住「无限长的尾巴」，曲线必须比 $1/x$ **落得更快**（即 $p > 1$）；反过来，靠近原点 $x = 0^+$ 时要压住「无限高的尖刺」，曲线反而必须比 $1/x$ **冲得更慢**（即 $p < 1$）。一个往右跑、一个往上冲，两边的 $p$-判别方向恰恰相反，只要拿 $\\frac{1}{x}$ 记住那条刀锋线，永远不会混淆。",
+          "glosses": [
+            {
+              "key": "pIntegral",
+              "inline": "p-Integral Test（p-积分基准判别）",
+              "label": "p-Integral Test：无穷远要求 p > 1，原点奇点要求 p < 1",
+              "scope": "exam",
+              "body": "**Type I**：$\\int_1^\\infty \\frac{dx}{x^p}$ 当且仅当 **$p > 1$** 时收敛（值 $\\frac{1}{p-1}$），$p \\le 1$ 发散；**Type II**：$\\int_0^1 \\frac{dx}{x^p}$ 当且仅当 **$p < 1$** 时收敛（值 $\\frac{1}{1-p}$），$p \\ge 1$ 发散。注意 $p = 1$ 在**两端都发散**，因为它的原函数 $\\ln x$ 在 $\\infty$ 与 $0^+$ 两处都会炸裂。"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：把 $y = 1/x$（$x \\ge 1$）绕 $x$ 轴旋转一周得到的「加布里埃尔号角（Gabriel's Horn）」，体积竟然有限而表面积却无限——这是真的吗？",
+          "a": "千真万确！它的体积积分含有 $\\pi \\int_1^\\infty \\left(\\frac{1}{x}\\right)^2 dx = \\pi \\int_1^\\infty \\frac{dx}{x^2} = \\pi$（**$p=2>1$ 收敛**）；而表面积积分像 $2\\pi \\int_1^\\infty \\frac{dx}{x}$（**$p=1$ 发散**）！常被拿来调侃说「你可以往这个无限长的小号里倒满有限的一桶油漆，却永远刷不完它的外壁」——核心原因正是 $p=1$ 与 $p=2$ 的本质差距。"
+        },
+        {
+          "q": "多问一句：$y = x$ 是奇函数，正负面积看起来正好抵消，为什么 $\\int_{-\\infty}^{\\infty} x\\,dx$ 不是 0 而是发散？",
+          "a": "因为标准定义要求在中间任选一点（比如 $0$）拆成 $\\int_{-\\infty}^0 x\\,dx + \\int_0^\\infty x\\,dx$，**两半必须各自独立收敛**！这里左边是 $-\\infty$，右边是 $+\\infty$，属于「$\\infty - \\infty$ 未定型」，直接判定发散。（如果你强行用对称区间 $\\lim_{t\\to\\infty}\\int_{-t}^t x\\,dx$ 得到 $0$，那是另一个叫 Cauchy Principal Value 的概念，并不是标准反常积分收敛！）"
+        }
+      ]
+    },
+    {
       "type": "formula",
       "label": "必须背的结论",
       "title": "$p$-积分",
@@ -70,6 +134,82 @@
         "tag": "反常积分判敛",
         "prompt": "反常 $p$-积分 $\\int_1^\\infty \\frac{dx}{x^p}$ 收敛的充要条件是什么？若积分区间换为 $(0,1]$ 呢？"
       }
+    },
+    {
+      "type": "diagram",
+      "label": "03 · 反常积分判敛与计算流程",
+      "title": "遇到反常积分先查坏点、再决定「硬算极限」还是「比大小」（点击节点看要点）",
+      "nodes": [
+        {
+          "id": "scan",
+          "title": "① 找全所有坏点",
+          "sub": "无穷限 + 端点/内部无界",
+          "col": 0,
+          "row": 0,
+          "tone": "accent",
+          "detail": "同时检查两件事：区间有没有 $\\pm\\infty$（Type I）？分母或对数在端点甚至区间**内部**有没有归零/爆破（Type II）？"
+        },
+        {
+          "id": "split",
+          "title": "② 多坏点必拆开",
+          "sub": "每段只留 1 个坏点",
+          "col": 1,
+          "row": 0,
+          "tone": "plain",
+          "detail": "如 $\\int_{-\\infty}^\\infty$ 或内部含 $x=1$ 的 $\\int_0^2 \\frac{dx}{x-1}$：必须在中间插点切开。只要有一段发散，整体立刻判定发散。"
+        },
+        {
+          "id": "lim",
+          "title": "③ 写成规范极限",
+          "sub": "替换坏点并标单侧",
+          "col": 2,
+          "row": 0,
+          "tone": "plain",
+          "detail": "有初等原函数就直接算：把坏点换成 $t$，写出 $\\lim_{t\\to\\infty}$ 或 $\\lim_{t\\to a^+}/\\lim_{t\\to b^-}$，算完有限定积分再求极限。"
+        },
+        {
+          "id": "pbench",
+          "title": "④a p-积分基准",
+          "sub": "Type I: p>1 · Type II: p<1",
+          "col": 0,
+          "row": 1,
+          "tone": "plain",
+          "detail": "当形状本身是 $1/x^p$（或平移 $1/(x-a)^p$）时直接套 $p$-积分结论，无需重算。"
+        },
+        {
+          "id": "comp",
+          "title": "④b 比较判别法",
+          "sub": "无初等原函数时比大小",
+          "col": 1,
+          "row": 1,
+          "tone": "warn",
+          "detail": "要求非负 $0 \\le g(x) \\le f(x)$：大的收敛 ⇒ 小的必收敛；小的发散 ⇒ 大的必发散。只保这两条单向箭头！"
+        }
+      ],
+      "edges": [
+        {
+          "from": "scan",
+          "to": "split",
+          "label": "≥2个坏点"
+        },
+        {
+          "from": "split",
+          "to": "lim",
+          "label": "逐段处理"
+        },
+        {
+          "from": "lim",
+          "to": "pbench",
+          "label": "认 p 值",
+          "style": "dashed"
+        },
+        {
+          "from": "lim",
+          "to": "comp",
+          "label": "积不出",
+          "style": "dashed"
+        }
+      ]
     },
     {
       "type": "goals",
@@ -225,42 +365,129 @@
       "verify": "**能直接认 $p$ 值时不要重算。** $p$-积分结论就是为了省时间。"
     },
     {
-      "type": "why",
-      "label": "比较判别法",
-      "title": "算不出来时，就比大小",
-      "text": "有时积分**没有初等原函数**（比如 $\\int_1^\\infty e^{-x^2}dx$），算不出来。但我们常常只关心**它收不收敛**。",
-      "sub": "**比较判别法**：如果 $0 \\leq g(x) \\leq f(x)$，那么\n\n- $\\int f$ **收敛** → $\\int g$ 也收敛（**大的收敛，小的必收敛**）\n- $\\int g$ **发散** → $\\int f$ 也发散（**小的发散，大的必发散**）\n\n**记忆方法**：**大的收敛能救小的；小的发散能罚大的。**\n\n另外两条要小心：大的发散**不能**推出小的发散；小的收敛**不能**推出大的收敛。"
-    },
-    {
-      "type": "pitlist",
-      "label": "坑",
-      "title": "六个常见错误",
-      "items": [
+      "type": "narrative",
+      "label": "04 · 算不出原函数怎么办？用不等式做「单向担保」",
+      "title": "比较判别法：我们往往只需要知道它「会不会爆掉」，不必算出具体值",
+      "paragraphs": [
         {
-          "title": "不写极限直接算",
-          "text": "**最严重的错误。** 反常积分的定义就是极限，直接套牛顿-莱布尼茨公式会得到错误答案。$\\Big[-\\dfrac{1}{x}\\Big]_1^{\\infty}$ 这种写法本身就不严谨。"
+          "text": "在 §7.5 末尾我们已经见过 $\\int_1^\\infty e^{-x^2}\\,dx$ 这样的非初等积分——它没有初等原函数，硬求极限根本走不通。可很多应用（比如判断某个概率密度总面积是不是有限）只问一句话：**收敛还是发散？** 这时请出 {{compTest}}，在被积函数非负（$0 \\le g(x) \\le f(x)$）的前提下，找一个你会判断的「参照物」夹住它。",
+          "glosses": [
+            {
+              "key": "compTest",
+              "inline": "Comparison Test for Integrals（积分比较判别法）",
+              "label": "Comparison Test：非负函数下的单向收敛/发散传递",
+              "scope": "exam",
+              "body": "设 $f, g$ 在 $[a, \\infty)$ 上连续且 $0 \\le g(x) \\le f(x)$：① 若 $\\int_a^\\infty f(x)\\,dx$ **收敛**，则较小的 $\\int_a^\\infty g(x)\\,dx$ 也收敛；② 若 $\\int_a^\\infty g(x)\\,dx$ **发散**，则较大的 $\\int_a^\\infty f(x)\\,dx$ 也发散。记牢：**大的收敛能兜底小的，小的发散能拖垮大的**；反过来没有任何结论！"
+            }
+          ]
         },
         {
-          "title": "Type 2 的极限写成了 $t\\to b$ 而不是 $t\\to b^-$",
-          "text": "$\\int_a^b$ 里 $b$ 是坏点时，只能**从内部**趋近：$t\\to b^-$。从右边来会超出积分区间。"
-        },
-        {
-          "title": "把 $p$-积分的方向记反",
-          "text": "**Type 1**（$\\int_1^\\infty$）：$p>1$ 收敛。**Type 2**（$\\int_0^1$）：$p<1$ 收敛。**方向相反！** 记不清就现算一遍 $\\int x^{-p}$。"
-        },
-        {
-          "title": "多个坏点时只检查了一个",
-          "text": "$\\int_{-\\infty}^{\\infty}$ 要在中间插点拆开，**两个都收敛才对**。$\\int_{-\\infty}^{\\infty}x\\,dx$ 不是 0，是**发散**（因为两个子积分都发散）。"
-        },
-        {
-          "title": "用比较判别法时方向搞反",
-          "text": "「大的收敛 → 小的收敛」和「小的发散 → 大的发散」是对的。**反过来不成立**：大的发散推不出小的发散，小的收敛推不出大的收敛。"
-        },
-        {
-          "title": "以为收敛就一定能算出值",
-          "text": "**能判断收敛 ≠ 能算出值。** $\\int_1^\\infty e^{-x^2}dx$ 收敛，但没有初等原函数，只能用数值方法。考试里「判断敛散性」通常不需要算出值。"
+          "text": "怎么挑参照物最顺手？遇到分式就只留分子分母的最高次幂（如 $\\frac{1}{x^2+1} \\le \\frac{1}{x^2}$）；遇到 $e^{-x^2}$（当 $x \\ge 1$ 时 $x^2 \\ge x$）就拿 $e^{-x}$ 当上界盖住它。记住永远先确认不等号方向跟「想证明的结论」对得上号，再下笔。",
+          "glosses": []
         }
       ]
+    },
+    {
+      "type": "proofSteps",
+      "label": "英文判敛论证示范",
+      "title": "点击右侧英文依据标签，看如何满分证明比较判别收敛",
+      "problem": "Determine whether $\\int_1^{\\infty} \\dfrac{\\cos^2 x}{x^2 + 1}\\,dx$ converges or diverges, justifying every step.",
+      "steps": [
+        {
+          "step": "Step 1",
+          "text": "For all $x \\ge 1$, the integrand is continuous and satisfies $0 \\le \\dfrac{\\cos^2 x}{x^2 + 1} \\le \\dfrac{1}{x^2}$.",
+          "tag": "Nonnegativity & Bound",
+          "key": "bound",
+          "note": "使用比较判别法的前提是**函数非负（$\\ge 0$）**！先写明 $0 \\le \\cos^2 x \\le 1$ 与 $x^2 + 1 > x^2$，不等式才站得住脚。"
+        },
+        {
+          "step": "Step 2",
+          "text": "The benchmark integral $\\int_1^{\\infty} \\dfrac{1}{x^2}\\,dx$ converges since it is a $p$-integral with $p = 2 > 1$.",
+          "tag": "by p-Integral Test",
+          "key": "ptest",
+          "note": "清晰点出基准积分 $\\int_1^\\infty x^{-2}\\,dx$ 收敛的理由是 Type I $p$-积分且 $p = 2 > 1$（不能光扔一句「显然收敛」）。"
+        },
+        {
+          "step": "Step 3",
+          "text": "Therefore, $\\int_1^{\\infty} \\dfrac{\\cos^2 x}{x^2 + 1}\\,dx$ converges.",
+          "tag": "by Comparison Test",
+          "key": "comp",
+          "note": "大函数积分收敛 → 小函数（非负）积分必然收敛。三步英文闭环，逻辑严密、无处扣分。"
+        }
+      ]
+    },
+    {
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "MATH 105 · §7.8 Improper Integrals Draft",
+      "docMeta": "反常积分高频失分草稿 · 共 3 处常见错误",
+      "lines": [
+        {
+          "no": 1,
+          "code": "Problem A: $\\int_0^2 \\frac{dx}{x - 1} = \\big[\\ln|x - 1|\\big]_0^2 = \\ln 1 - \\ln 1 = 0$.",
+          "bug": {
+            "prompt": "这道题的答案竟然算成了 $0$，犯了哪一个极隐蔽的错误？",
+            "opts": [
+              {
+                "text": "漏掉了藏在区间内部的坏点 $x = 1$！必须拆成 $\\int_0^1 + \\int_1^2$，由于各自发散，整体发散",
+                "ok": true,
+                "why": "这是考试最爱挖的 Type II 暗坑！不能跨过竖直渐近线直接套牛顿-莱布尼茨公式。"
+              },
+              {
+                "text": "应该是 $\\ln|2-1| + \\ln|0-1| = 2\\ln 1 = 0$",
+                "ok": false,
+                "why": "根本不能直接代入上下限！必须先把区间在奇点 $x=1$ 处切开并分别取单侧极限。"
+              }
+            ],
+            "fix": "Split at $x = 1$: $\\lim_{t\\to 1^-}\\int_0^t \\frac{dx}{x-1} + \\lim_{s\\to 1^+}\\int_s^2 \\frac{dx}{x-1}$. First term $\\to -\\infty$, so the integral **diverges**.",
+            "note": "遇到任何分式积分，第一眼永远先问：分母在区间端点或**内部**会不会变成 $0$？"
+          }
+        },
+        {
+          "no": 2,
+          "code": "Problem B: Evaluate $\\int_1^{\\infty} \\frac{dx}{x^2} = \\left[-\\frac{1}{x}\\right]_1^{\\infty} = -\\frac{1}{\\infty} + 1 = 1$.",
+          "bug": {
+            "prompt": "虽然最终数值碰巧是 $1$，阅卷老师为什么一定会在这行扣步骤分？",
+            "opts": [
+              {
+                "text": "反常积分的定义是极限，绝不能把 $\\infty$ 当成普通数字直接代进牛顿-莱布尼茨公式",
+                "ok": true,
+                "why": "规范写法必须把上限换成 $t$ 并显式写出 $\\lim_{t\\to\\infty}\\int_1^t x^{-2}\\,dx = \\lim_{t\\to\\infty}(-\\frac{1}{t} + 1) = 1$。"
+              },
+              {
+                "text": "原函数 $-\\frac{1}{x}$ 符号写错了，应该是 $+\\frac{1}{x}$",
+                "ok": false,
+                "why": "原函数 $-\\frac{1}{x}$ 完全正确，扣分原因是省略了极限记号。"
+              }
+            ],
+            "fix": "$\\int_1^{\\infty} \\frac{dx}{x^2} = \\lim_{t\\to\\infty}\\int_1^t x^{-2}\\,dx = \\lim_{t\\to\\infty}\\left(1 - \\frac{1}{t}\\right) = 1$.",
+            "note": "考场上少写一个 $\\lim$，常常直接损失 1–2 分规范分。"
+          }
+        },
+        {
+          "no": 3,
+          "code": "Problem C: Since $\\frac{1}{x^2+1} \\le \\frac{1}{x}$ and $\\int_1^{\\infty}\\frac{dx}{x}$ diverges, $\\int_1^{\\infty}\\frac{dx}{x^2+1}$ also diverges.",
+          "bug": {
+            "prompt": "这一行比较判别法的逻辑推理错在哪里？",
+            "opts": [
+              {
+                "text": "方向搞反了！「大的发散」推不出「小的发散」（事实上 $\\frac{1}{x^2+1} \\le \\frac{1}{x^2}$ 反而收敛）",
+                "ok": true,
+                "why": "非常清醒！只能用「大的收敛压小的收敛」或「小的发散顶大的发散」。比发散积分还小的函数完全可能收敛。"
+              },
+              {
+                "text": "不等式 $\\frac{1}{x^2+1} \\le \\frac{1}{x}$ 对 $x \\ge 1$ 不成立",
+                "ok": false,
+                "why": "当 $x \\ge 1$ 时 $x^2+1 > x$，所以不等式本身是对的；错的是拿「大的发散」去推「小的发散」。"
+              }
+            ],
+            "fix": "Compare with $\\frac{1}{x^2}$: $0 \\le \\frac{1}{x^2+1} \\le \\frac{1}{x^2}$. Since $\\int_1^{\\infty}\\frac{dx}{x^2}$ converges ($p=2>1$), $\\int_1^{\\infty}\\frac{dx}{x^2+1}$ **converges**.",
+            "note": "画条数轴想一想：比 $\\infty$ 小的数既可能是 $\\infty$，也完全可能是 $1$。"
+          }
+        }
+      ],
+      "goldTitle": "订正后的严谨规范写法",
+      "goldCode": "A) int_0^2 dx/(x-1): interior singularity at x = 1\n   Split into int_0^1 + int_1^2; first part diverges => Diverges.\n\nB) int_1^infty dx/x^2 = lim_{t->infty} int_1^t x^{-2} dx\n   = lim_{t->infty} (1 - 1/t) = 1 (Converges).\n\nC) 0 <= 1/(x^2 + 1) <= 1/x^2 for x >= 1.\n   Since int_1^infty dx/x^2 converges (p = 2 > 1),\n   by Comparison Test, int_1^infty dx/(x^2 + 1) converges."
     },
     {
       "type": "drill",

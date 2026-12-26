@@ -3,25 +3,49 @@
   "chapter": "ch7",
   "section": "7.2",
   "meta": {
+    "layout": "open",
     "title": "三角积分",
     "titleEn": "Trigonometric Integrals",
-    "dek": "没有新方法，只有三条策略。凑出「一个因子 × 它的导数」，然后换元。",
-    "minutes": 90,
+    "dek": "不靠死背口诀，用「留一个导数因子 + 换掉其余偶次幂」打通正弦余弦、正切正割与异角乘积，把三角积分顺滑退化成多项式积分。",
+    "minutes": 32,
     "drills": 6,
     "prereq": "§7.1 分部积分"
   },
   "blocks": [
     {
-      "type": "tip",
-      "label": "一句话",
-      "text": "凑出「一个因子 × 它的导数」，然后换元。**所有策略都在做同一件事：把三角积分变成幂函数积分。**"
-    },
-    {
-      "type": "why",
-      "label": "这一节在干什么",
-      "title": "没有新方法，只有三条策略",
-      "text": "这一节**不教你新技巧**。用的还是已经会的两样东西：**换元** + **三角恒等式**。真正要学的是「看到什么样的幂次，就走哪一条路」——一个判断流程。",
-      "sub": "为什么这类积分值得单独一节？因为 $\\int\\sin^5x\\cos^2x\\,dx$ 这种式子直接积分是做不到的，但它**恰好可以**通过「分离一个因子 + 换成另一种函数」变成多项式的积分。这套动作固定，学会了就是机械执行。"
+      "type": "narrative",
+      "label": "01 · 不发明新技巧，只玩「留一个、换其余」",
+      "title": "为什么三角函数的高次幂，几乎都能退化成小学生也会算的多项式？",
+      "paragraphs": [
+        {
+          "text": "刚做完分部积分，你可能会以为 §7.2 又要塞给你一套全新公式。好消息是：**这一节没有新方法**。它手里拿的还是两样老朋友——普通换元法，加上高中早就背熟的 {{pythId}}。面对 $\\int \\sin^5 x\\cos^2 x\\,dx$ 这种看起来吓人的幂次，核心策略只有一句话：**从式子里先揪出 1 个因子留给 $du$ 当微分，再把剩下的偶次幂全部换成另一种三角函数**。",
+          "glosses": [
+            {
+              "key": "pythId",
+              "inline": "Pythagorean Identities（勾股恒等式）",
+              "label": "Pythagorean Identities：三角函数互换的桥梁",
+              "scope": "exam",
+              "body": "最常用的两条：$\\sin^2 x + \\cos^2 x = 1$（让 $\\sin^2$ 与 $\\cos^2$ 无痛互换）与 $1 + \\tan^2 x = \\sec^2 x$（让 $\\tan^2$ 与 $\\sec^2$ 无痛互换）。只要指数剩的是**偶数**，就总能成对改写成对方。"
+            }
+          ]
+        },
+        {
+          "text": "正因为 $\\sin$ 与 $\\cos$ 互为导数（只差一个正负号），只要两个指数 $m, n$ 里**至少有一个是奇数**，你就可以把那个奇数次幂拆成「$1$ 次 + 偶数次」：那孤零零的 $1$ 次刚好凑成 $du$，剩下的偶数次全用勾股恒等式换到对面，整个三角积分瞬间退化成幂函数积分 $\\int (1-u^2)^k u^r\\,du$。",
+          "glosses": []
+        },
+        {
+          "text": "可要是 $m$ 和 $n$ **两个都是偶数**呢？就像 $\\int \\sin^2 x\\,dx$ 或 $\\int \\sin^2 x\\cos^4 x\\,dx$，你找不到任何「多出来的那一次」可以留给 $du$。这时只能请出 {{powerRed}}，把二次降成一次的倍角（$2x$）——代价是角度翻倍，但换来的是可以直接积出来的线性余弦项。",
+          "glosses": [
+            {
+              "key": "powerRed",
+              "inline": "Power-Reducing Formulas（降幂/半角公式）",
+              "label": "Power-Reducing Formulas：遇全偶次幂的唯一出口",
+              "scope": "exam",
+              "body": "来自二倍角余弦 $\\cos 2x = 1 - 2\\sin^2 x = 2\\cos^2 x - 1$ 的移项变形：$\\sin^2 x = \\frac{1-\\cos 2x}{2}$、$\\cos^2 x = \\frac{1+\\cos 2x}{2}$。如果降一次之后仍然出现平方项（比如 $\\sin^4 x$ 展开后冒出 $\\cos^2 2x$），不要犹豫，再降一次（角度再翻倍到 $4x$）。"
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "table",
@@ -62,6 +86,152 @@
       "memory": {
         "tag": "必背三角式",
         "prompt": "三角积分遇到偶次幂时必背的三条降幂/半角公式（$\\sin^2 x$、$\\cos^2 x$ 等）分别是什么？"
+      }
+    },
+    {
+      "type": "diagram",
+      "label": "02 · 三角积分判型速查图",
+      "title": "看到三角幂或倍角乘积，顺着分支 3 秒决定走法（点击节点看关键动作）",
+      "nodes": [
+        {
+          "id": "root",
+          "title": "三角积分形状",
+          "sub": "先看组合与奇偶性",
+          "col": 1,
+          "row": 0,
+          "tone": "accent",
+          "detail": "动手前先扫一眼：是 $\\sin/\\cos$ 组合、$\\tan/\\sec$ 组合，还是频率不同的 $\\sin mx\\cos nx$？先分家再决定拆因子还是用恒等式。"
+        },
+        {
+          "id": "sc",
+          "title": "sinᵐ cosⁿ",
+          "sub": "有奇拆奇 · 全偶降幂",
+          "col": 0,
+          "row": 1,
+          "tone": "plain",
+          "detail": "有奇数次就拆 1 个留作 $du$，剩余偶次用 $\\sin^2+\\cos^2=1$ 换到对面；全偶次则用 $\\sin^2=\\frac{1-\\cos 2x}{2}$ 等降幂，直到没平方为止。"
+        },
+        {
+          "id": "ts",
+          "title": "tanᵐ secⁿ",
+          "sub": "n偶拆sec² · m奇拆sec·tan",
+          "col": 1,
+          "row": 1,
+          "tone": "plain",
+          "detail": "$(\\tan)'=\\sec^2$ 且 $(\\sec)'=\\sec\\tan$。$n$ 偶留 $\\sec^2$ 换 $u=\\tan$；$m$ 奇留 $\\sec\\tan$ 换 $u=\\sec$；仅剩 $\\tan^m$ 则用 $\\tan^2=\\sec^2-1$ 主动造出 $\\sec^2$。"
+        },
+        {
+          "id": "ptos",
+          "title": "sin mx cos nx",
+          "sub": "不同频率 · 积化和差",
+          "col": 2,
+          "row": 1,
+          "tone": "warn",
+          "detail": "当两个角的频率 $m \\neq n$ 时，拆因子与半角公式都失效。用积化和差（系数 $\\frac12$，角度 $A-B$ 与 $A+B$）拆成两个单独的一次三角函数。"
+        }
+      ],
+      "edges": [
+        {
+          "from": "root",
+          "to": "sc",
+          "label": "同角幂"
+        },
+        {
+          "from": "root",
+          "to": "ts",
+          "label": "正切正割"
+        },
+        {
+          "from": "root",
+          "to": "ptos",
+          "label": "异角相乘",
+          "style": "dashed"
+        }
+      ]
+    },
+    {
+      "type": "narrative",
+      "label": "03 · 正切与正割、以及不同频率相乘",
+      "title": "为什么换成 tan 和 sec 后，奇偶判据的逻辑似乎「倒过来了」？",
+      "paragraphs": [
+        {
+          "text": "很多人死背「正弦余弦看奇数、正切正割看 $n$ 偶 $m$ 奇」，背两天就混成一锅粥。其实根本不用背口诀，只要写下这两条导数就一眼看穿：$(\\tan x)' = \\sec^2 x$ 与 $(\\sec x)' = \\sec x\\tan x$。这就是 {{secTanPair}} 的全部秘密——**你想让 $u = \\tan x$，手里就得留出两个 $\\sec$（所以 $n$ 必须是偶数）；你想让 $u = \\sec x$，手里就得留出一个 $\\sec$ 加一个 $\\tan$（所以 $m$ 必须是奇数，且 $n \\ge 1$）**。只要盯着「目标导数长什么样」，方向永远不可能记反。",
+          "glosses": [
+            {
+              "key": "secTanPair",
+              "inline": "Secant-Tangent Pairing（正割-正切配对）",
+              "label": "Secant-Tangent Pairing：由导数形态反推留下的微分块",
+              "scope": "exam",
+              "body": "配对 1：留 $\\sec^2 x\\,dx = d(\\tan x)$，其余偶次 $\\sec^2$ 换成 $1 + \\tan^2$；配对 2：留 $\\sec x\\tan x\\,dx = d(\\sec x)$，其余偶次 $\\tan^2$ 换成 $\\sec^2 - 1$。"
+            }
+          ]
+        },
+        {
+          "text": "最后一类则是两个不同频率相乘，例如 $\\int \\sin 4x\\cos 5x\\,dx$。这里既没有同角幂次，也不是正切正割，唯一动作是用 {{prodToSum}} 把「乘积」拆成「和或差」——一旦变成两个一次三角函数相加减，直接逐项积分即可。细心观察你还会发现：整数倍角在整周期上的乘积积分经常恰好归零，这背后正是信号分析里大名鼎鼎的 {{orthogonality}}。",
+          "glosses": [
+            {
+              "key": "prodToSum",
+              "inline": "Product-to-Sum Identities（积化和差）",
+              "label": "Product-to-Sum Identities：拆解异角乘积的标准工具",
+              "scope": "exam",
+              "body": "记住共同骨架：系数永远是 $\\frac{1}{2}$，括号里永远是差角 $(A-B)$ 与和角 $(A+B)$。$\\sin\\cos$ 拆成两个 $\\sin$ 相加；$\\cos\\cos$ 拆成两个 $\\cos$ 相加；$\\sin\\sin$ 拆成 $\\cos(A-B)-\\cos(A+B)$。"
+            },
+            {
+              "key": "orthogonality",
+              "inline": "Orthogonality（正交性）",
+              "label": "Orthogonality：为什么不同频率波形在整周期上积分常为 0",
+              "scope": "extra",
+              "body": "在 $[0, \\pi]$ 或 $[-\\pi, \\pi]$ 上，当 $m \\neq n$（正整数）时，$\\int_0^\\pi \\sin mx\\sin nx\\,dx = 0$。直观上，两种不同频率的波相乘后正负面积正好完全抵消——这是后续傅里叶级数把任意信号拆成不同频率正弦波的几何基础。"
+            }
+          ]
+        }
+      ],
+      "curiosities": [
+        {
+          "q": "多问一句：如果遇到 $\\int \\sec^3 x\\,dx$（$m=0$ 偶、$n=3$ 奇），两条 tan/sec 规则都撞不上怎么办？",
+          "a": "这是 §7.2 最著名的「钉子户」，它需要**回借 §7.1 的分部积分**！把 $\\sec^3 x$ 拆成 $\\sec x \\cdot \\sec^2 x$，令 $u = \\sec x$、$dv = \\sec^2 x\\,dx$（于是 $v = \\tan x$），得到 $\\sec x\\tan x - \\int \\sec x\\tan^2 x\\,dx$；再用 $\\tan^2 = \\sec^2 - 1$ 替换，右侧就会重新冒出 $-I$，移项解出 $I = \\frac{1}{2}(\\sec x\\tan x + \\ln|\\sec x + \\tan x|) + C$。"
+        },
+        {
+          "q": "多问一句：例题 2 里 $\\int \\sin^3 x\\cos^3 x\\,dx$ 用两条不同走法得到看起来完全不同的式子，算错了没有？",
+          "a": "完全没算错！不定积分允许**相差任意一个常数**。把 $\\frac{\\sin^4 x}{4} - \\frac{\\sin^6 x}{6}$ 里的 $\\sin^2 x$ 换成 $1 - \\cos^2 x$ 展开，所有含 $\\cos$ 的项会精确化成 $-\\frac{\\cos^4 x}{4} + \\frac{\\cos^6 x}{6}$，只多出一个纯常数 $\\frac{1}{12}$，直接被 $+C$ 吸收了。"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "label": "正切与正割",
+      "title": "另一套规则",
+      "text": "对 $\\int\\tan^m x\\sec^n x\\,dx$，规则类似但**判断的是「谁是偶数」，方向反过来**。",
+      "head": [
+        "情况",
+        "怎么做",
+        "为什么"
+      ],
+      "rows": [
+        [
+          "$n$ 是偶数",
+          "拆出 $\\sec^2x$，剩下的 $\\sec^2$ 换成 $1+\\tan^2$",
+          "$(\\tan x)' = \\sec^2x$，正好是 $du$（$u=\\tan x$）"
+        ],
+        [
+          "$m$ 是奇数",
+          "拆出 $\\sec x\\tan x$，剩下的 $\\tan^2$ 换成 $\\sec^2-1$",
+          "$(\\sec x)' = \\sec x\\tan x$，正好是 $du$（$u=\\sec x$）"
+        ]
+      ],
+      "note": "**两条必背的单独公式**：$\\int\\tan x\\,dx = \\ln|\\sec x| + C$，$\\int\\sec x\\,dx = \\ln|\\sec x+\\tan x| + C$。这两条不在基本积分表里，但 $\\tan^3x$、$\\sec^3x$ 这类题会用到。第一个用换元 $u=\\cos x$ 可得，第二个要分子分母同乘 $\\sec x+\\tan x$。"
+    },
+    {
+      "type": "formula",
+      "label": "核心公式 · 积化和差",
+      "title": "积化和差",
+      "latex": "\\sin A\\cos B = \\frac{1}{2}\\big[\\sin(A-B) + \\sin(A+B)\\big]",
+      "text": "还有一类：$\\int\\sin mx\\cos nx\\,dx$，$m\n\neq n$ 且都不是幂。这时候既不能拆因子也不能降幂，要用**积化和差**把乘积变成和差。",
+      "latex2": "\\sin A\\sin B = \\frac{1}{2}\\big[\\cos(A-B) - \\cos(A+B)\\big], \\qquad \\cos A\\cos B = \\frac{1}{2}\\big[\\cos(A-B) + \\cos(A+B)\\big]",
+      "warn": "**规律**：积变和，系数 $\\frac{1}{2}$，角度取 $A-B$ 和 $A+B$。「积」配「和差」，这叫积化和差。",
+      "memory": {
+        "tag": "必背三角式",
+        "prompt": "不同频率三角函数相乘（$\\sin A\\cos B$ 等）必背的积化和差公式是什么？"
       }
     },
     {
@@ -214,30 +384,6 @@
       "verify": "**规律**：每降一次，角度翻倍（$2x \\to 4x$），次数减半。$\\sin^4$ 降到 $\\cos 4x$ 是正常的。"
     },
     {
-      "type": "table",
-      "label": "正切与正割",
-      "title": "另一套规则",
-      "text": "对 $\\int\\tan^m x\\sec^n x\\,dx$，规则类似但**判断的是「谁是偶数」，方向反过来**。",
-      "head": [
-        "情况",
-        "怎么做",
-        "为什么"
-      ],
-      "rows": [
-        [
-          "$n$ 是偶数",
-          "拆出 $\\sec^2x$，剩下的 $\\sec^2$ 换成 $1+\\tan^2$",
-          "$(\\tan x)' = \\sec^2x$，正好是 $du$（$u=\\tan x$）"
-        ],
-        [
-          "$m$ 是奇数",
-          "拆出 $\\sec x\\tan x$，剩下的 $\\tan^2$ 换成 $\\sec^2-1$",
-          "$(\\sec x)' = \\sec x\\tan x$，正好是 $du$（$u=\\sec x$）"
-        ]
-      ],
-      "note": "**两条必背的单独公式**：$\\int\\tan x\\,dx = \\ln|\\sec x| + C$，$\\int\\sec x\\,dx = \\ln|\\sec x+\\tan x| + C$。这两条不在基本积分表里，但 $\\tan^3x$、$\\sec^3x$ 这类题会用到。第一个用换元 $u=\\cos x$ 可得，第二个要分子分母同乘 $\\sec x+\\tan x$。"
-    },
-    {
       "type": "example",
       "label": "例题 6 · ★★ n 偶",
       "stem": "求 $\\int \\tan^3x\\sec^4x\\,dx$",
@@ -281,19 +427,6 @@
         "= \\frac{\\tan^2x}{2} + \\ln|\\cos x| + C"
       ],
       "verify": "（写成 $\\ln|\\cos x|$ 是 $-\\ln|\\sec x|$ 的等价形式，两种都对。）**关键动作**：拆不出来时，用恒等式主动造一个 $\\sec^2$ 出来。这是正切类题的通用补丁。"
-    },
-    {
-      "type": "formula",
-      "label": "两个不同频率",
-      "title": "积化和差",
-      "latex": "\\sin A\\cos B = \\frac{1}{2}\\big[\\sin(A-B) + \\sin(A+B)\\big]",
-      "text": "还有一类：$\\int\\sin mx\\cos nx\\,dx$，$m\n\neq n$ 且都不是幂。这时候既不能拆因子也不能降幂，要用**积化和差**把乘积变成和差。",
-      "latex2": "\\sin A\\sin B = \\frac{1}{2}\\big[\\cos(A-B) - \\cos(A+B)\\big], \\qquad \\cos A\\cos B = \\frac{1}{2}\\big[\\cos(A-B) + \\cos(A+B)\\big]",
-      "warn": "**规律**：积变和，系数 $\\frac{1}{2}$，角度取 $A-B$ 和 $A+B$。「积」配「和差」，这叫积化和差。",
-      "memory": {
-        "tag": "必背三角式",
-        "prompt": "不同频率三角函数相乘（$\\sin A\\cos B$ 等）必背的积化和差公式是什么？"
-      }
     },
     {
       "type": "example",
@@ -380,35 +513,98 @@
       "verify": "**注意答案里有 $x$ 项**——被积函数在一个周期上不抵消，属于正常现象。如果算出「纯三角函数没有 $x$」，反而要怀疑算错。"
     },
     {
-      "type": "pitlist",
-      "label": "坑",
-      "title": "六个常见错误",
-      "items": [
+      "type": "redPen",
+      "paperKind": "math",
+      "docTitle": "MATH 105 · §7.2 Trigonometric Integrals Draft",
+      "docMeta": "三角积分高频失分草稿 · 共 4 处常见错误",
+      "lines": [
         {
-          "title": "把 $\\int\\sin^2x\\,dx$ 当成幂函数，写成 $\\frac{\\sin^3x}{3}$",
-          "text": "幂函数公式只适用于**变量**的幂，不适用于**函数值**的幂。\n\n⟦D:\\frac{d}{dx}\\frac{\\sin^3x}{3} = \\sin^2x\\cos x⟧\n\n多了一个 $\\cos x$。正确：$\\frac{x}{2} - \\frac{\\sin 2x}{4} + C$。**判据**：只有当被积式里**正好有这个函数的导数**时（如 $\\int\\sin^2x\\cos x\\,dx$），才能用幂公式。"
+          "no": 1,
+          "code": "Attempt A: $\\int \\sin^2 x\\,dx = \\frac{\\sin^3 x}{3} + C$.",
+          "bug": {
+            "prompt": "把 $\\sin^2 x$ 直接套幂函数积分公式，哪里出错了？",
+            "opts": [
+              {
+                "text": "缺少链式法则所需的导数因子 $\\cos x$！幂公式不能直接用在函数值的幂上",
+                "ok": true,
+                "why": "求导验证一目了然：$\\frac{d}{dx}\\left(\\frac{\\sin^3 x}{3}\\right) = \\sin^2 x\\cos x$，多出了一个 $\\cos x$。遇到全偶次幂必须用半角降幂公式。"
+              },
+              {
+                "text": "应该写成 $\\frac{\\sin^3 x}{3\\cos x} + C$",
+                "ok": false,
+                "why": "绝对不能把含 $x$ 的函数当常数除到分母外面！正确做法是用 $\\sin^2 x = \\frac{1 - \\cos 2x}{2}$ 降幂。"
+              }
+            ],
+            "fix": "$\\int \\sin^2 x\\,dx = \\int \\frac{1 - \\cos 2x}{2}\\,dx = \\frac{x}{2} - \\frac{\\sin 2x}{4} + C$.",
+            "note": "只有被积式里正好陪着 $\\cos x$（如 $\\int \\sin^2 x\\cos x\\,dx$），才能令 $u = \\sin x$ 直接套幂公式。"
+          }
         },
         {
-          "title": "$\\int\\sin^5x\\,dx$ 换元后漏了负号",
-          "text": "$u = \\cos x$ 时 $du = -\\sin x\\,dx$，所以 **$\\sin x\\,dx = -du$**，负号必须带到积分外面。如果选 $u = \\sin x$（$m$ 奇的情形），$du = +\\cos x\\,dx$，**没有负号**。口诀：**换 $\\cos$ 带负号，换 $\\sin$ 不带。**"
+          "no": 2,
+          "code": "Attempt B: $\\int \\sin^3 x\\,dx = \\int (1-\\cos^2 x)\\sin x\\,dx$. Let $u = \\cos x$, so $\\int (1-u^2)\\,du = \\cos x - \\frac{\\cos^3 x}{3} + C$.",
+          "bug": {
+            "prompt": "这一步换元过程藏着哪一个最高频的符号漏洞？",
+            "opts": [
+              {
+                "text": "令 $u = \\cos x$ 时 $du = -\\sin x\\,dx$，漏掉了前置的负号",
+                "ok": true,
+                "why": "太准了！$\\sin x\\,dx = -du$，正确结果是 $-\\cos x + \\frac{\\cos^3 x}{3} + C$。记住：换 $u = \\cos x$ 必带负号，换 $u = \\sin x$ 为正号。"
+              },
+              {
+                "text": "$\\sin^2 x$ 应该换成 $\\cos^2 x - 1$ 而不是 $1 - \\cos^2 x$",
+                "ok": false,
+                "why": "恒等式 $1 - \\cos^2 x = \\sin^2 x$ 完全正确，唯一漏掉的是 $du = -\\sin x\\,dx$ 的负号。"
+              }
+            ],
+            "fix": "Let $u = \\cos x$, $du = -\\sin x\\,dx \\Rightarrow -\\int (1 - u^2)\\,du = -\\cos x + \\frac{\\cos^3 x}{3} + C$.",
+            "note": "每次写完 $u = \\cos x$，立刻在下一行把 $-du$ 的负号圈出来。"
+          }
         },
         {
-          "title": "$\\int\\cos 2x\\,dx = \\sin 2x$（漏系数）",
-          "text": "少了 $\\frac{1}{2}$。正确是 $\\frac{\\sin 2x}{2}$，因为 $(\\sin 2x)' = 2\\cos 2x$。**凡是 $\\cos kx$、$\\sin kx$ 的积分，都要除以 $k$。** 降幂题里这个系数最高频出错。"
+          "no": 3,
+          "code": "Attempt C: $\\int \\frac{1 + \\cos 2x}{2}\\,dx = \\frac{1}{2}(x + \\sin 2x) + C$.",
+          "bug": {
+            "prompt": "降幂后对 $\\cos 2x$ 积分时漏掉了什么？",
+            "opts": [
+              {
+                "text": "对 $\\cos 2x$ 积分必须除以 $2$，得到 $\\frac{1}{2}\\sin 2x$",
+                "ok": true,
+                "why": "因为 $(\\sin 2x)' = 2\\cos 2x$，逆过来积分必补一个 $\\frac{1}{2}$。连续降幂出现 $\\cos 4x$ 时同理要除以 $4$。"
+              },
+              {
+                "text": "$\\cos 2x$ 的原函数应该是 $-\\sin 2x$",
+                "ok": false,
+                "why": "$(\\sin u)' = +\\cos u$，符号没错，错在漏了链式法则逆运算的 $\\frac{1}{2}$。"
+              }
+            ],
+            "fix": "$\\int \\frac{1 + \\cos 2x}{2}\\,dx = \\frac{1}{2}\\left(x + \\frac{\\sin 2x}{2}\\right) + C = \\frac{x}{2} + \\frac{\\sin 2x}{4} + C$.",
+            "note": "凡是 $\\cos kx$、$\\sin kx$ 的积分，顺手除以系数 $k$。"
+          }
         },
         {
-          "title": "两个都是偶数时，还硬去拆因子",
-          "text": "$\\int\\sin^2x\\cos^2x\\,dx$ 两边都是 2，**没有「多出来的一次」可拆**。正确：用 $\\sin x\\cos x = \\frac{1}{2}\\sin 2x$，于是 $\\sin^2x\\cos^2x = \\frac{1}{4}\\sin^2 2x$，再降一次幂。"
-        },
-        {
-          "title": "$\\int\\sec^2x\\,dx$ 写成 $\\frac{\\sec^3x}{3}$",
-          "text": "错。$\\int\\sec^2x\\,dx = \\tan x + C$（基本公式）。幂公式不能用在 $\\sec$ 上，因为 $(\\sec x)' = \\sec x\\tan x$，**不是 $\\sec x$**。"
-        },
-        {
-          "title": "积化和差的角度顺序反了",
-          "text": "顺序反了不会错，但要小心符号。$\\sin(A-B)$ 是奇函数，$\\sin(B-A) = -\\sin(A-B)$。安全做法：**先把 $A-B$ 按「大减小」算，再用奇偶性调整符号**。"
+          "no": 4,
+          "code": "Attempt D: $\\int \\sec^2 x\\,dx = \\frac{\\sec^3 x}{3} + C$.",
+          "bug": {
+            "prompt": "这一行把基本积分公式搞混了——错在哪？",
+            "opts": [
+              {
+                "text": "$\\int \\sec^2 x\\,dx$ 本身就是基本公式 $\\tan x + C$，不能套幂公式",
+                "ok": true,
+                "why": "因为 $(\\sec x)' = \\sec x\\tan x$ 而非 $\\sec x$，所以绝不能写成 $\\frac{\\sec^3 x}{3}$。"
+              },
+              {
+                "text": "正确答案应该是 $\\ln|\\sec x + \\tan x| + C$",
+                "ok": false,
+                "why": "$\\ln|\\sec x + \\tan x| + C$ 是 $\\int \\sec x\\,dx$（一次方）的积分，不是 $\\sec^2 x$ 的。"
+              }
+            ],
+            "fix": "$\\int \\sec^2 x\\,dx = \\tan x + C$.",
+            "note": "记住两张最容易混的牌：$\\int \\sec x\\,dx = \\ln|\\sec x + \\tan x| + C$，$\\int \\sec^2 x\\,dx = \\tan x + C$。"
+          }
         }
-      ]
+      ],
+      "goldTitle": "订正后的四条标准结果",
+      "goldCode": "A) int sin^2 x dx = x/2 - (sin 2x)/4 + C\nB) int sin^3 x dx = -cos x + (cos^3 x)/3 + C\nC) int (1 + cos 2x)/2 dx = x/2 + (sin 2x)/4 + C\nD) int sec^2 x dx = tan x + C"
     },
     {
       "type": "table",
