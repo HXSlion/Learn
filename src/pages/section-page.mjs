@@ -385,7 +385,8 @@ const LESSON_GRAPH_CSS = `
     [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:minmax(0,1fr) 26%;column-gap:7%}
     .read-track{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:auto;gap:54px 12%}
     .read-track[data-size] > .read-chip:nth-child(n){grid-row:auto}
-    .read-track[data-size="5"] > .read-chip:last-child{grid-column:2}
+    /* 奇数张时将末节点留在出口一侧，连线无需横穿上一行的卡片。 */
+    .read-track:is([data-size="3"],[data-size="5"]) > .read-chip:last-child{grid-column:2}
     .read-chip{padding:10px 12px}
     .read-banner{gap:16px}
     .read-banner .mv-seg button{padding-inline:8px}
@@ -396,7 +397,7 @@ const LESSON_GRAPH_CSS = `
     .read-banner h1{margin:9px 0}
     .lesson-dock-l .mv-seg button{padding-inline:7px;font-size:12px}
     .read-track{grid-template-columns:1fr;gap:42px;padding-inline:5%}
-    .read-track[data-size="5"] > .read-chip:last-child{grid-column:auto}
+    .read-track:is([data-size="3"],[data-size="5"]) > .read-chip:last-child{grid-column:auto}
     .read-chip:nth-child(odd){justify-self:start}
     .read-chip:nth-child(even){justify-self:end}
     #lesson-starmap-stage .read-exits{width:min(100%,300px);justify-self:center}
@@ -420,7 +421,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     --xa-mark:#333;--shadow:none;
   }
   #mv-scroll.is-on[data-read-mode] ~ #mv-print,
-  .read-guide,#lesson-starmap-stage,.read-head,.read-step,.read-exits,.side-edge-zone,.side-drawer-bd,
+  .read-guide,#lesson-starmap-stage,.read-head,.read-step,.read-exits,
   #lesson-blocks.is-cloze strong[data-cloze]::after,#lesson-blocks.is-cloze .fx[data-cloze]::before{display:none!important}
   #lesson-blocks.is-cloze strong[data-cloze]{display:inline;background:none;border:0;color:inherit;padding:0}
   #lesson-blocks :is(.ear-host,.fx,[data-plugin-slot]){box-shadow:none!important}
@@ -534,12 +535,15 @@ function installLessonWires(stage, chips, exits, observatory) {
     return { from, to, path };
   });
   function draw() {
-    if (!svg.clientWidth) return;
+    // 插件可在顺读或精读时切换，星图尚无宽度时也要同步桥线的挂载状态。
+    const visible = svg.clientWidth > 0;
     for (const { from, to, path } of edges) {
-      if (!to.offsetWidth) {
-        path.removeAttribute("d");
+      if (!to.isConnected) {
+        path.remove();
         continue;
       }
+      if (!path.isConnected) svg.append(path);
+      if (!visible || !to.offsetWidth) continue;
       const x = from.offsetLeft + from.offsetWidth, y = from.offsetTop + from.offsetHeight / 2;
       const u = to.offsetLeft, v = to.offsetTop + to.offsetHeight / 2;
       const mid = (x + u) / 2;
@@ -635,12 +639,8 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     wires.paint();
   }
 
-  function syncCanvases() {
-    // 静态或减弱动效的活模型没有连续绘制帧，resize 同时同步草稿纸。
-    if (content.querySelector('[data-fig-preset]:not([hidden]):not(.is-plugin-off)')) {
-      window.dispatchEvent(new Event("resize"));
-      return;
-    }
+  function syncScratchpads() {
+    // 活图自行监听 learn:read-mode 和打印布局，草稿纸只调整可见的实例。
     content.querySelectorAll(".scratch-wrap").forEach(pad => {
       if (pad._inited && pad._resize && pad.getClientRects().length) pad._resize();
     });
@@ -713,7 +713,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     wires.highlight();
     if (map) wires.draw();
     pane.dispatchEvent(new CustomEvent("learn:read-mode"));
-    if (!instant && !map) requestAnimationFrame(syncCanvases);
+    if (!instant && !map) requestAnimationFrame(syncScratchpads);
   }
 
   window.__labSetReadMode = function(mode) {
@@ -809,7 +809,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     if (event.detail === "scroll") {
       window.__labSyncSlider(modes[0], true);
       if (pane.dataset.readMode === "starmap") wires.draw();
-      else requestAnimationFrame(syncCanvases);
+      else requestAnimationFrame(syncScratchpads);
     }
   });
 

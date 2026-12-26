@@ -9,12 +9,14 @@
  *   5. 昼夜切换连点防重入（无 TimeoutError，无 is-theme-snap 残留）
  *   6. 活几何图拖拽 90° 正交读数与 L3 插件全局开关降级联动
  *
+ * Chromium 实际打印检查需 Poppler 的 pdftoppm、pdfimages。指定 E2E_PDF_DIR 可保留原件。
  * 用法：
  *   npm run verify:e2e                  # 跑 Chromium + WebKit
  *   E2E_ENGINES=webkit node src/verify-e2e.mjs
  *   E2E_ENGINES=chromium E2E_CHROMIUM_CHANNEL=chrome node src/verify-e2e.mjs
  */
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -658,6 +660,110 @@ async function checkCanvasBounds(page, engine) {
   }
 }
 
+// 先原生打印，避免先模拟 print 或进入顺读把隐藏画布预热。
+// 正本与摘掉目录的对照本逐像素比较，能识别文本仍在、但被固定抽屉遮住的情况。
+async function checkPrintedPDF(page, label, hasFigure) {
+  const pdf = await page.pdf({ format: "A4" });
+  if (process.env.E2E_PDF_DIR) {
+    fs.mkdirSync(process.env.E2E_PDF_DIR, { recursive: true });
+    fs.writeFileSync(path.join(process.env.E2E_PDF_DIR, label + ".pdf"), pdf);
+  }
+  const poppler = (tool, args, input) => execFileSync(tool, [...args, "-"], { input, maxBuffer: 32 << 20 });
+  const render = input => poppler("pdftoppm", ["-gray", "-scale-to", "480"], input);
+  const pixels = render(pdf);
+  const pages = pixels.toString("latin1").match(/P5\s+\d+ \d+\s+255\s/g)?.length || 0;
+  check("chromium", pages >= 2, label + " 未产生多页 A4");
+  const drawer = await page.locator("#course-side-drawer").elementHandle();
+  const marker = await drawer.evaluateHandle(el => {
+    const placeholder = document.createComment("drawer");
+    el.replaceWith(placeholder);
+    return placeholder;
+  });
+  try {
+    const reference = await page.pdf({ format: "A4" });
+    check("chromium", pixels.equals(render(reference)), label + " 目录影响了实际打印像素");
+  } finally {
+    await marker.evaluate((placeholder, el) => placeholder.replaceWith(el), drawer);
+  }
+  let ink = 0;
+  if (hasFigure) {
+    // Chrome 在打印期间同步重画时可直接输出矢量路径。另印一份保留布局但
+    // 隐去画布的对照，确认真实纸面上有图，兼容矢量和位图两种输出。
+    const hide = await page.addStyleTag({ content: "@media print{[data-fig-canvas]{visibility:hidden!important}}" });
+    const blank = render(await page.pdf({ format: "A4" }));
+    await hide.evaluate(el => el.remove());
+    if (blank.length === pixels.length) {
+      for (let i = 0; i < pixels.length; i++) if (Math.abs(pixels[i] - blank[i]) > 10) ink++;
+    }
+    check("chromium", ink > 300, label + " 纸面活图缺失，差异像素 " + ink);
+    const images = poppler("pdfimages", ["-list"], pdf).toString().trim().split(/\r?\n/);
+    for (const line of images) {
+      const [, , type, w, h] = line.trim().split(/\s+/);
+      if (type === "image") check("chromium", Number(w) > 32 || Number(h) > 32, label + " PDF 存在低分辨率色块 " + line);
+    }
+  }
+  console.log("  Chrome PDF " + label + " · " + pages + " 页渲染比对" + (hasFigure ? " · 活图差异像素 " + ink : ""));
+}
+
+async function verifyColdPrint(browser, engine) {
+  const cases = [
+    ["math105/ch7/7.1", "starmap"], ["math105/ch7/7.1", "print"],
+    ["math105/ch9/9.2", "starmap", "euler"], ["math105/ch9/9.2", "node", "euler"],
+    ["biol110/w2/2.1", "starmap", "bio-membrane"], ["biol110/w2/2.1", "node", "bio-membrane"],
+    ["math105/ch5/5.1", "starmap", "riemann"], ["math105/ch9/9.3", "starmap", "orthogonal"],
+  ];
+  for (const [id, mode, preset] of cases) {
+    const ctx = await browser.newContext({ viewport: { width: 794, height: 1123 }, reducedMotion: "reduce" });
+    const page = await ctx.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+    const label = id.split("/").at(-1) + "-" + mode;
+    const test = (ok, msg) => check(engine, ok, label + " " + msg);
+    const state = () => page.evaluate(() => JSON.stringify([document.querySelector(".mv-pane.is-on").id,
+      document.querySelector("#mv-scroll").dataset.readMode, document.querySelector(".read-chip[aria-current]")?.dataset.readBlock,
+      localStorage.getItem("learn.nodes.v1"), localStorage.getItem("learn-read-mode")]));
+    try {
+      await page.goto(baseUrl + "/courses/" + id + "/index.html");
+      test(await page.isVisible('#mv-scroll[data-read-mode="starmap"] .read-chip'), "未冷启在星图");
+      if (mode === "node") await page.locator(".read-chip").first().click();
+      if (mode === "print") await page.click('[data-mv-view="print"]');
+      const prior = await state();
+      if (preset) {
+        test(!await page.isVisible("[data-fig-canvas]") && await page.isVisible(
+          '#mv-scroll[data-read-mode="' + mode + '"]'), "冷启时提前显露了活图");
+        test(await page.locator("[data-fig-canvas]").evaluateAll(list => list.length &&
+          list.every(cv => cv.width >= 300 && cv.height >= 180)), "隐藏宿主首帧分辨率不足");
+      }
+      if (engine === "chromium") await checkPrintedPDF(page, label, !!preset);
+      await page.emulateMedia({ media: "print" });
+      test(await page.evaluate(() => innerWidth === 794 &&
+        ["#course-side-drawer", ".side-edge-zone", ".side-drawer-bd", "#btn-side-handle", "#btn-side-close"].every(sel => {
+          const s = getComputedStyle(document.querySelector(sel));
+          return s.display === "none" && s.visibility === "hidden";
+        })), "打印目录或控件仍占位");
+      test(await page.isVisible(mode === "print" ? "#mv-print .a4-sheet" : "#lesson-blocks .edge-unit"), "打印内容为空");
+      if (preset) {
+        await page.waitForFunction(() => [...document.querySelectorAll("[data-fig-canvas]")].every(cv =>
+          cv.clientWidth && Math.abs(cv.clientWidth - cv.width) <= 1 && Math.abs(cv.clientHeight - cv.height) <= 1));
+        const figures = await page.locator("[data-fig-canvas]").evaluateAll(list => list.map(cv => {
+          const rgba = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+          const pixels = new Uint32Array(rgba.buffer);
+          return { type: cv.closest("[data-fig-preset]").dataset.figPreset, w: cv.width, h: cv.height,
+            colored: pixels.some(value => value !== pixels[0]) };
+        }));
+        test(figures.some(f => f.type === preset) && figures.every(f => f.w >= 300 && f.h >= 180 && f.colored),
+          "活图尺寸或图形内容异常 " + JSON.stringify(figures));
+        console.log("  " + label + " · 冷启打印 " + JSON.stringify(figures));
+      }
+      await page.emulateMedia({ media: "screen" });
+      test(await state() === prior && !await page.isVisible("[data-fig-canvas]"), "打印后阅读模式、宿主或学习进度变化");
+    } finally {
+      test(!errors.length, errors.join(" | "));
+      await ctx.close();
+    }
+  }
+}
+
 async function verifyMapAndReader(browser, engine) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
   const page = await ctx.newPage(), errors = [];
@@ -688,7 +794,25 @@ async function verifyMapAndReader(browser, engine) {
         await card(origin).click();
         await page.mouse.move(1, 1);
         await checkSpotlight(page, engine, { nodes, edges }, origin, "选中");
-        await page.click(".sm-preview .sm-close");
+        await card(origin).hover();
+        const escape = async () => {
+          await page.keyboard.press("Escape");
+          test(await page.evaluate(() => document.activeElement.matches(".sm-node") &&
+            !document.querySelector(".sm-preview.sm-visible,.sm-map [data-spotlight],.sm-map .sm-hot,.sm-map .sm-active,.sm-map .sm-reticle")),
+          "Esc 未还焦或残留鼠标、键盘聚光");
+        };
+        await escape();
+        test(await card(origin).evaluate(el => el === document.activeElement && el.matches(":hover")), "静止鼠标 Esc 未还焦原卡");
+        await page.mouse.move(1, 1);
+        await card(origin).hover();
+        await checkSpotlight(page, engine, { nodes, edges }, origin, "重新悬停");
+        await page.mouse.move(1, 1);
+        await page.keyboard.press("ArrowRight");
+        test(await page.isVisible('.sm-node:focus[data-spotlight="self"]'), "方向键未恢复聚光");
+        await escape();
+        await page.keyboard.press("Enter");
+        test(await page.isVisible(".sm-preview.sm-visible"), "键盘回焦后不能再次打开预览");
+        await escape();
       }
       if (await page.getAttribute(".sm-fog", "aria-checked") !== "true") await page.click(".sm-fog");
       const unlocked = await page.locator(".sm-node:not(:has(.sm-veil))").evaluateAll(els => els.map(n => n.dataset.nodeId));
@@ -717,12 +841,49 @@ async function verifyMapAndReader(browser, engine) {
     console.log("  已检验悬停与选中聚光 / 冲刺虚线点击和拖动 / 极限缩放四角 / 四课唯一入口与五个 Lab 前置");
 
     await page.goto(baseUrl + "/index.html");
+    await page.setViewportSize({ width: 834, height: 1112 });
     for (const id of ["paper", "astrolabe"]) {
       await setPalette(id);
       test(await page.locator(".ex-canvas-stage").evaluate(el => el.offsetWidth > 0 &&
         [el, el.closest(".stage-exhibit")].every(n => [null, "::before", "::after"].every(p =>
           !/linear-gradient|url\(/.test(getComputedStyle(n, p).backgroundImage)))), id + " 首页学科展台仍有网格");
     }
+    for (const id of ["biol110", "cs201", "math105", "math206"]) {
+      await page.click('#ex-rail [data-cid="' + id + '"]');
+      await page.waitForFunction(id => document.querySelector(".ex-cta-primary").href.includes("/courses/" + id + "/"), id);
+      const overlap = await page.evaluate(() => {
+        const art = document.querySelector(".ex-illustration").getBoundingClientRect();
+        const copy = document.querySelector("#ex-copy").getBoundingClientRect();
+        if (!art.width || !art.height || !copy.width || !copy.height) return -1;
+        return Math.max(0, Math.min(art.right, copy.right) - Math.max(art.left, copy.left)) *
+          Math.max(0, Math.min(art.bottom, copy.bottom) - Math.max(art.top, copy.top));
+      });
+      test(overlap === 0, id + " 平板展台插画与说明重叠 " + overlap);
+    }
+    for (const lesson of ["math206/w3/3.3", "math206/w2/2.2"]) {
+      await go(lesson);
+      await page.locator(".read-chip").last().hover();
+      const collision = await page.evaluate(() => {
+        const svg = document.querySelector(".read-wires").getBoundingClientRect();
+        const cards = [...document.querySelectorAll(".read-chip")].map(el => el.getBoundingClientRect());
+        const wires = [...document.querySelectorAll(".read-wire")];
+        if (cards.length !== 3 || wires.length <= 2) return -1;
+        let length = 0;
+        for (const [i, wire] of wires.entries()) {
+          const total = wire.getTotalLength();
+          if (!total) return -1;
+          for (let s = 0; s < total; s += .25) {
+            const point = wire.getPointAtLength(s), x = point.x + svg.left, y = point.y + svg.top;
+            if (cards.some((r, j) => j !== Math.min(i, cards.length - 1) && j !== i + 1 &&
+              x > r.left && x < r.right && y > r.top && y < r.bottom)) length += .25;
+          }
+        }
+        return length;
+      });
+      test(collision === 0, lesson + " 平板连线穿过非端点卡片 " + collision + "px");
+    }
+    console.log("  已检验鼠标与键盘 Esc / 834×1112 四课展台与两节三节点出口");
+    await page.setViewportSize({ width: 1280, height: 800 });
     const lesson = "math105/ch7/7.1";
     await go(lesson);
     await mode("starmap");
@@ -1025,6 +1186,16 @@ async function verifyWave3(browser, engine) {
         !!(await page.locator(".sm-preview " + portal + " + .sm-reason").textContent()).trim(), "星桥角标或节点未打开跨课说明与链接");
     }
     const bridgeDOM = ".sm-bridge-badge,.sm-bridges,[data-bridge-id],[data-crossbridge-box]";
+    const bridgeWire = await lesson.locator(".read-wire").last().elementHandle();
+    const checkWires = async on => {
+      const geometry = await lesson.evaluate(({ bridgeWire, on }) => {
+        const paths = [...document.querySelectorAll(".read-wire")];
+        const targets = document.querySelectorAll(".read-chip,.read-hop").length - 1;
+        return paths.length === targets && paths.every(path => path.getAttribute("d") && path.getTotalLength() > 0) &&
+          bridgeWire.isConnected === on && (!on || paths.at(-1) === bridgeWire);
+      }, { bridgeWire, on });
+      test(geometry, "跨课出口与 SVG 连线未同步摘除或复用");
+    };
     for (const [i, on] of [true, false, true].entries()) {
       for (const p of [page, lesson]) {
         await p.waitForSelector(portal, { state: on ? "visible" : "hidden" });
@@ -1032,16 +1203,19 @@ async function verifyWave3(browser, engine) {
         if (on) test(await p.locator(portal).evaluate(a => a.getAttribute("href").startsWith("../") &&
           a.href === new URL("/courses/cs201/w3/3.4/index.html", document.baseURI).href), "桥相对路径错误");
       }
+      await checkWires(on);
       if (i < 2) await settings.click('[data-pl-toggle="crossbridge"]');
     }
     await settings.click('[data-pp="baseline"]');
     for (const p of [page, lesson]) await p.waitForSelector(bridgeDOM, { state: "detached" });
+    await checkWires(false);
     // 后续 7.1 还要验证 AI 伴读，推荐预设不包含该插件。
     await settings.click('[data-pp="full"]');
     for (const p of [page, lesson]) {
       await p.waitForSelector(portal);
       test(await p.locator(portal).count() === 1, "退出纯净模式重复挂载跨课桥");
     }
+    await checkWires(true);
     await page.click(portal);
     await page.waitForURL(baseUrl + target);
     await lesson.click(portal);
@@ -2799,6 +2973,7 @@ async function runEngineSuite(engineName) {
     check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);
     await ctx.close();
+    await verifyColdPrint(browser, engineName);
     await verifyMapAndReader(browser, engineName);
     await verifyIntegration(browser, engineName);
     await verifyPersistence(browser, engineName);

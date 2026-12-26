@@ -93,6 +93,7 @@ export const LIVING_FIGURES_CSS = `
 [data-plugin-slot="figure"].is-plugin-off{display:none!important}
 @media (max-width:900px){.fig-grid{grid-template-columns:minmax(0,1fr)}.fig-canvas-wrap{height:260px}}
 @media (max-width:560px){.fig-card{padding:16px 14px}.fig-seg button{padding:6px 9px;font-size:11.5px}}
+@media print{.fig-canvas-wrap{break-inside:avoid}}
 `;
 
 export function renderLivingFigure(cfg, { K, rich }) {
@@ -595,8 +596,11 @@ export const LIVING_FIGURES_JS = `
   }
   syncVisibility();
 
+  var printMedia=window.matchMedia("print");
+  var printing=printMedia.matches;
+  var pane=document.getElementById("mv-scroll");
   function colors(){
-    var cs=getComputedStyle(document.body);
+    var cs=getComputedStyle(printing && pane ? pane : document.body);
     return {
       ink:cs.getPropertyValue("--ink").trim()||"#1D1B3A",
       ink2:cs.getPropertyValue("--ink2").trim()||"#5D5A82",
@@ -605,13 +609,14 @@ export const LIVING_FIGURES_JS = `
       mark:cs.getPropertyValue("--xa-mark").trim()||"#B5322A",
       surface:cs.getPropertyValue("--lab-surface").trim()||"#FFFFFF",
       border:cs.getPropertyValue("--lab-border-soft").trim()||"rgba(29,27,58,.18)",
-      night:document.body.classList.contains("xa-night")
+      night:!printing && document.body.classList.contains("xa-night")
     };
   }
   function fitCanvas(cv){
-    var r=cv.parentElement.getBoundingClientRect();
-    var dpr=Math.min(window.devicePixelRatio||1,2);
-    var w=Math.max(10,r.width), h=Math.max(10,r.height);
+    // beforeprint 可能早于打印样式生效。未展开的宿主也须留有可直接印刷的首帧。
+    var w=cv.clientWidth, h=cv.clientHeight;
+    if(!w || !h){w=680;h=260;}
+    var dpr=Math.min(Math.max(window.devicePixelRatio||1,1),2);
     cv.width=Math.floor(w*dpr);
     cv.height=Math.floor(h*dpr);
     var ctx=cv.getContext("2d");
@@ -1691,7 +1696,7 @@ export const LIVING_FIGURES_JS = `
     }
 
     function step(now){
-      if(document.hidden){rafId=null;lastTs=0;return;}
+      if(document.hidden || printing || !cv.clientWidth){rafId=null;lastTs=0;return;}
       var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
         (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
       var dt=0.016;
@@ -1708,7 +1713,7 @@ export const LIVING_FIGURES_JS = `
     function kick(){
       updateReadout();
       draw();
-      if(!rafId && !document.hidden){lastTs=0;rafId=requestAnimationFrame(step);}
+      if(!rafId && !document.hidden && !printing && cv.clientWidth){lastTs=0;rafId=requestAnimationFrame(step);}
     }
 
     sFl.addEventListener("input",function(){updateReadout();draw();});
@@ -2787,8 +2792,24 @@ export const LIVING_FIGURES_JS = `
   });
 
   function redrawAll(){redrawers.forEach(function(fn){fn();});}
+  // 用同一批绘图闭包同步重画，不切换阅读模式、不替换 DOM 或重置交互参数。
+  function syncPrint(on){
+    printing=on;
+    redrawAll();
+  }
+  window.addEventListener("beforeprint",function(){syncPrint(true);});
+  window.addEventListener("afterprint",function(){syncPrint(false);});
+  printMedia.addEventListener("change",function(e){syncPrint(e.matches);});
+  // 覆盖首次显露、切回学案及打印布局晚于 beforeprint 的情况。
+  var observer=new ResizeObserver(function(entries){
+    if(entries.some(function(entry){return entry.contentRect.width>0;})) redrawAll();
+  });
+  document.querySelectorAll("[data-fig-canvas]").forEach(function(cv){observer.observe(cv);});
+  if(pane) pane.addEventListener("learn:read-mode",function(){
+    if(pane.querySelector('[data-fig-preset]:not([hidden]):not(.is-plugin-off)')) redrawAll();
+  });
   document.addEventListener("lab:theme",redrawAll);
   window.addEventListener("resize",redrawAll);
-  setTimeout(redrawAll,50);
+  redrawAll();
 })();
 `;

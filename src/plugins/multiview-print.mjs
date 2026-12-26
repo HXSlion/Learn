@@ -154,6 +154,10 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     background:#fff!important;color:#111!important;
     -webkit-print-color-adjust:exact;print-color-adjust:exact;
   }
+  /* 固定抽屉即使移到屏幕外也会在后续纸页重复绘制。两种打印入口都从排版中排除它。 */
+  #course-side-drawer,body.has-side-drawer .side,.side-edge-zone,.side-drawer-bd,#btn-side-handle,#btn-side-close{
+    display:none!important;visibility:hidden!important;
+  }
   .site-bar,.scroll-ribbon-wrap,.side,.rail,.mob-stage-bar,.lesson-dock,.crumb,.meta,h1,.en,.dek,#mv-scroll,#mv-deck,.ai-fab,.ask-drawer,.ask-backdrop,.lab-toast,.lab-tip,.a4-export-stage,dialog.a4-img-dlg{display:none!important}
   .app{display:block!important;padding:0!important;margin:0!important;max-width:none!important;min-height:0!important}
   .app > main{max-width:none!important;padding:0!important;margin:0!important;min-height:0!important}

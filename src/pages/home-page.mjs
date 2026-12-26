@@ -575,6 +575,9 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
 .fld-ck input{accent-color:var(--accent);width:15px;height:15px}
 
 @media (max-width:860px){
+  /* 插画绘制在画布右半幅，平板和手机都给它保留独立的一行。 */
+  .ex-illustration{position:relative;inset:auto;flex:none;width:168%;margin-left:-68%;height:clamp(124px,23vw,196px)}
+  .ex-scrim,.ex-ghost-no{display:none}
   .ex-main{grid-template-columns:minmax(0,1fr)}
   .ex-dial-card{align-self:flex-start;justify-self:start;width:auto}
   .home-quick{grid-template-columns:minmax(0,1fr)}
@@ -593,11 +596,7 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .band-bar{flex-wrap:wrap;gap:7px}
   .band-pills-wrap{flex:1 0 100%}
   .ex-canvas-stage{padding:18px 16px 22px;min-height:390px}
-  /* 画布在右半幅绘图。窄屏为插画单独留一行，让曲线完整露出，避开文字和操作区。 */
-  .ex-illustration{position:relative;inset:auto;flex:none;width:168%;margin-left:-68%;height:124px}
-  .ex-scrim{display:none}
   .ex-main{margin:4px 0 0;gap:16px}
-  .ex-ghost-no{display:none}
   .ex-dial-card{padding:10px 12px;gap:10px}
   .ex-ring-wrap,.ex-ring-wrap svg{width:52px;height:52px}
   .ex-ring-val{font-size:11px}

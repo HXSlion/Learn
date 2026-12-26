@@ -1212,6 +1212,11 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       openTimer = null;
       map.classList.remove("sm-enter");
       selected = null;
+      // 主动退出时，回焦只恢复键盘位置，不沿用静止指针和上次方向键的聚光。
+      if (restore) {
+        active = hovered = keyboard = null;
+        pathIds = [];
+      }
       if (restore && prior) {
         restoring = true;
         prior.card.focus({ preventScroll: true });
@@ -1220,7 +1225,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       preview.classList.remove("sm-visible");
       preview.setAttribute("aria-hidden", "true");
       preview.querySelector(".sm-bridges")?.remove();
-      if (prior) highlight();
+      if (restore || prior) highlight();
     }
 
     function focusNode(id, animate = true) {
@@ -1235,8 +1240,9 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       if (group) camera.focusRect(group, { padding: 16, maxScale: 1.18, animate });
     }
     function onKey(event) {
-      if (event.ctrlKey || event.metaKey || event.altKey || event.target.matches("input,textarea")) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
       const key = event.key;
+      if (key !== "Escape" && event.target.matches("input,textarea")) return;
       if (key === "Escape") closePreview(true);
       else if (key === "+" || key === "=") camera.zoomBy(1.3);
       else if (key === "-") camera.zoomBy(1 / 1.3);

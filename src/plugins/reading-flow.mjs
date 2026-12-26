@@ -224,7 +224,7 @@ body.is-focus .rail{display:none!important}
   body.is-focus .mob-stage-bar{display:flex}
   [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h,56px) + 70px)}
 }
-@media (max-width:860px){
+@media screen and (max-width:860px){
   .side-edge-zone{display:none!important}
   body.has-side-drawer .app{padding:0 18px}
   /* 移动端 / 触屏：Apple Books 式底部圆角目录面板，绝不与 iOS 左缘返回冲突 */
