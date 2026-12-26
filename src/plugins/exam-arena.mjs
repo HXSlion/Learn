@@ -1,9 +1,9 @@
 /* ============================================================
-   Learn · L3 页面引擎：考前冲刺与 5 秒判型中心（Exam Arena）
+   Learn · L3 页面引擎：考前冲刺与 限时判型中心（Exam Arena）
    - 输入：courses/<id>/exam-*.json（纯语义数据，无 HTML/CSS/JS）
    - 输出：courses/<id>/exam-*.html（离线自包含三阶段备考闭环）
      1. 整章高频公式、易错坑与识别信号墙 + 易混三胞胎同屏拆雷
-     2. 两步交互式诊断树（渲染前先采样按钮坐标防粒子飞边）+ 5 秒闪电判型冲刺
+     2. 两步交互式诊断树（渲染前先采样按钮坐标防粒子飞边）+ 限时闪电判型冲刺
      3. 自动汇入薄弱题型清单 + 考前 60 秒自检表（localStorage 持久化）
    ============================================================ */
 
@@ -26,6 +26,7 @@ const esc = (s) =>
     .replace(/"/g, "&quot;");
 
 const EXAM_ARENA_CSS = `
+.ea-wrap [hidden]{display:none!important}
 .ea-wrap{max-width:1100px;margin:0 auto;padding:24px 24px 88px}
 .ea-head{margin-bottom:20px}
 .ea-crumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font:800 12.5px var(--sans);color:var(--ink2)}
@@ -546,6 +547,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
 (function(){
   var tabBar=document.getElementById("arena-tabs");
   function switchPane(paneId){
+    if(paneId!=="p-sprint") cancelSprint();
     tabBar.querySelectorAll("button").forEach(function(b){
       var on=b.getAttribute("data-pane")===paneId;
       b.classList.toggle("is-on",on);
@@ -646,56 +648,99 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   });
   showDt("root");
 
+  /* 旧键仅作只读备份。新键（包括空数组）优先，避免已移除的项目复活。 */
+  var examId=${JSON.stringify(examData.id || "ch7")};
+  var courseId=${JSON.stringify(course.id)};
+  var ledgerPrefix=courseId+"/exam-"+examId+"::";
+  function examKey(kind){return "learn.exam."+kind+"."+courseId+"."+examId;}
+  function loadExam(kind,select,empty){
+    try{
+      var key=examKey(kind);
+      var raw=localStorage.getItem(key);
+      var legacy=raw===null;
+      if(legacy) raw=localStorage.getItem("learn.exam."+kind+"."+examId);
+      if(raw===null) return empty;
+      var data=select(JSON.parse(raw),legacy);
+      if(legacy){
+        try{localStorage.setItem(key,JSON.stringify(data));}catch(e){}
+      }
+      return data;
+    }catch(e){return empty;}
+  }
+  function loadAnswers(kind,items){
+    return loadExam(kind,function(saved,legacy){
+      var out={};
+      items.forEach(function(item){
+        var id=item.id;
+        /* CS 201 与 MATH 206 的期末均使用 ck1–ck8，旧布尔值无课程信息。 */
+        if(legacy && kind==="ck" && examId==="final" && /^ck[1-8]$/.test(id)) return;
+        if(typeof saved[id]===(kind==="ck"?"boolean":"string")) out[id]=saved[id];
+      });
+      return out;
+    },{});
+  }
+
   /* ── 薄弱清单 ── */
-  var WEAK_KEY="learn.exam.weak.${esc(examData.id || "ch7")}";
+  var Q=${JSON.stringify(sprintCompiled).replace(/</g, "\\u003c")};
+  var questions=new Map(Q.map(function(q){return [q.id,q];}));
+  var WEAK_KEY=examKey("weak");
   var defaultWeak=${JSON.stringify(weakSeedCompiled).replace(/</g, "\\u003c")};
-  var weakList=[];
-  try{
-    var savedW=JSON.parse(localStorage.getItem(WEAK_KEY)||"null");
-    weakList=Array.isArray(savedW)?savedW:defaultWeak.slice();
-  }catch(e){weakList=defaultWeak.slice();}
+  var seeds=new Set(defaultWeak.map(function(w){return w.id;}));
+  var weakList=loadExam("weak",function(saved,legacy){
+    var own=saved.filter(function(w){return w && (questions.has(w.id)||seeds.has(w.id));});
+    /* 混合键里只有其他课程的记录时，仍展示本卷的推荐项。 */
+    return legacy && examId==="final" && !own.length ? defaultWeak.slice() : own;
+  },defaultWeak.slice());
   function saveWeak(){try{localStorage.setItem(WEAK_KEY,JSON.stringify(weakList));}catch(e){}}
+  function isAttempt(w,ledger){
+    // MATH 105 的两条推荐恰好也有同 ID 真题，需有作答证据。
+    return questions.has(w.id) && (w.fresh || !seeds.has(w.id) || ledger[ledgerPrefix+w.id]?.kind==="triage");
+  }
   function renderWeak(){
     document.getElementById("weak-badge").textContent=String(weakList.length);
     var box=document.getElementById("weak-list");
     if(!weakList.length){
-      box.innerHTML='<div class="weak-item"><div class="weak-meta"><b>'+window.__labIcon("checkCircle")+' 当前薄弱清单已全部清零！</b><small>可以回第 2 步再刷一轮 5 秒判型检验手感。</small></div></div>';
+      box.innerHTML='<div class="weak-item"><div class="weak-meta"><b>'+window.__labIcon("checkCircle")+' 当前薄弱清单已全部清零！</b>'+(triageEnabled()?'<small>可以回第 2 步再刷一轮 ${sprintSec} 秒判型检验手感。</small>':'')+'</div></div>';
       return;
     }
+    var ledger=window.LearnStore?.getLedger?.()||{};
     box.innerHTML=weakList.map(function(w,i){
+      var attempt=isAttempt(w,ledger);
+      var mastered=attempt && ledger[ledgerPrefix+w.id]?.state==="ok";
       return '<div class="weak-item'+(w.fresh?" is-fresh":"")+'">'+
         '<div class="weak-meta">'+
-          '<b>'+w.sec+' · '+w.ans+(w.fresh?' <span style="color:var(--primary-ink);font-size:12px">（刚刚错题新增）</span>':'')+'</b>'+
+          '<b>'+w.sec+' · '+w.ans+(!attempt?'（推荐）':mastered?'（已掌握）':'（待复盘）')+'</b>'+
           '<small>'+w.reason+'</small>'+
         '</div>'+
-        '<button type="button" class="lab-btn is-ghost" data-del-weak="'+i+'">✓ 已掌握移除</button>'+
+        '<button type="button" class="lab-btn is-ghost" data-del-weak="'+i+'">'+(attempt?'✓ 已掌握移除':'移除推荐')+'</button>'+
       '</div>';
     }).join("");
   }
   document.getElementById("weak-list").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-del-weak]");
     if(!b) return;
-    var removed=weakList.splice(Number(b.getAttribute("data-del-weak")),1)[0];
-    saveWeak();renderWeak();
-    if(removed && window.LearnStore && window.LearnStore.upsertLedger){
-      window.LearnStore.upsertLedger({
-        key:${JSON.stringify(`${course.id}/exam-${examData.id || "ch7"}::`)}+removed.id,
-        courseId:${JSON.stringify(course.id)},
-        state:"ok",
-        keepSchedule:false
-      });
+    var w=weakList[Number(b.getAttribute("data-del-weak"))];
+    if(!w) return;
+    var ledger=window.LearnStore?.getLedger?.()||{};
+    var attempt=isAttempt(w,ledger);
+    if(attempt && ledger[ledgerPrefix+w.id]?.state!=="ok"){
+      recordTriage(questions.get(w.id),"ok");
     }
-    if(window.__labToast) window.__labToast("已标记解决并同步至复盘台 ✓");
+    weakList=weakList.filter(function(item){return item!==w;});
+    saveWeak();renderWeak();
+    if(window.__labToast) window.__labToast(attempt?"已标记掌握 ✓":"已移除推荐项");
   });
   document.getElementById("clear-weak").addEventListener("click",function(){
-    weakList=[];saveWeak();renderWeak();
-    if(window.__labToast) window.__labToast("薄弱清单已清空");
+    var ledger=window.LearnStore?.getLedger?.()||{};
+    var before=weakList.length;
+    weakList=weakList.filter(function(w){
+      return !isAttempt(w,ledger) || ledger[ledgerPrefix+w.id]?.state!=="ok";
+    });
+    saveWeak();renderWeak();
+    if(window.__labToast) window.__labToast(before===weakList.length?"暂无已掌握项":"已移除已掌握项");
   });
-  document.getElementById("go-redrill").addEventListener("click",function(){switchPane("p-sprint");startSprint();});
-  renderWeak();
 
   /* ── 闪电判型冲刺 ── */
-  var Q=${JSON.stringify(sprintCompiled).replace(/</g, "\\u003c")};
   var SPRINT_MS=${sprintSec * 1000};
   var qIdx=0, streak=0, okCnt=0, timer=null, leftMs=SPRINT_MS, locked=true;
   var stageEl=document.getElementById("sp-stage");
@@ -704,16 +749,45 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   var fillEl=document.getElementById("sp-fill");
   var barEl=document.getElementById("sp-bar");
 
+  function triageEnabled(){
+    return Q.length>0 && window.LearnStore?.getPlugins?.()?.triage===true;
+  }
+  function canSprint(){
+    return !document.hidden && document.getElementById("p-sprint").classList.contains("is-on") && triageEnabled();
+  }
+  function cancelSprint(){
+    clearInterval(timer);timer=null;
+    if(locked) return;
+    locked=true;
+    chEl.innerHTML="";
+    stageEl.innerHTML='<div class="sprint-tag">计时已停止，本题未计入错题。点击「重新开始」再练一轮。</div>';
+    fillEl.style.width="100%";barEl.classList.remove("is-hot");
+  }
+  function syncSprint(){
+    var enabled=triageEnabled();
+    if(!enabled) cancelSprint();
+    document.getElementById("sp-panel").hidden=!enabled;
+    document.getElementById("sp-hint").hidden=!Q.length || enabled;
+    document.getElementById("sp-start").disabled=!enabled;
+    var retry=document.getElementById("go-redrill");
+    retry.hidden=retry.disabled=!enabled;
+    var tab=tabBar.querySelector('[data-pane="p-sprint"]');
+    tab.textContent=enabled?"2. 诊断树与 ${sprintSec} 秒判型":"2. 诊断树";
+    if(window.__labSyncSlider) window.__labSyncSlider(tabBar.querySelector("button.is-on"));
+    renderWeak();
+  }
   function addWeak(q, why){
-    if(!weakList.some(function(w){return w.id===q.id;})){
-      weakList.unshift({id:q.id,sec:q.sec,ans:q.ansHtml,reason:why+" — "+q.expHtml,fresh:true});
-      saveWeak();renderWeak();
-    }
+    weakList=weakList.filter(function(w){return w.id!==q.id;});
+    weakList.unshift({id:q.id,sec:q.sec,ans:q.ansHtml,reason:why+" — "+q.expHtml,fresh:true});
+    recordTriage(q,"pit",why);
+    saveWeak();renderWeak();
+  }
+  function recordTriage(q,state,why){
     if(window.LearnStore && window.LearnStore.upsertLedger){
       var secNum=String(q.sec||"").replace(/^§/,"").trim();
       window.LearnStore.upsertLedger({
-        key:${JSON.stringify(`${course.id}/exam-${examData.id || "ch7"}::`)}+q.id,
-        courseId:${JSON.stringify(course.id)},
+        key:ledgerPrefix+q.id,
+        courseId:courseId,
         courseTitle:${JSON.stringify(course.title)},
         secId:secNum||${JSON.stringify(examData.id || "ch7")},
         secTitle:(q.sec||"考前判型")+" 闪电判型",
@@ -721,14 +795,15 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
         skillTitle:(q.sec||"考前判型")+" · 判型信号",
         href:${JSON.stringify(`courses/${course.id}/exam-${examData.id || "ch7"}.html`)},
         kind:"triage",
-        qPlain:why+" · "+(q.sec||""),
-        state:"pit",
-        errorTag:"gap",
+        qPlain:state==="pit"?why+" · "+(q.sec||""):undefined,
+        state:state,
+        errorTag:state==="pit"?"gap":undefined,
         keepSchedule:false
       });
     }
   }
   function showQuestion(){
+    if(!canSprint()) return cancelSprint();
     if(qIdx>=Q.length){
       clearInterval(timer);locked=true;
       stageEl.innerHTML='<div class="sprint-tag">本轮冲刺完成！</div><h3 style="margin:4px 0;font:800 22px var(--round)">答对 '+okCnt+' / '+Q.length+' 题</h3><div style="font-size:14px;color:var(--ink2)">所有错题已自动同步到「${3 + (hasCoding ? 1 : 0) + (hasGraded ? 1 : 0)}. 考前安检与薄弱闭环」。</div>';
@@ -755,7 +830,8 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     },100);
   }
   function finishQuestion(btn, item, timedOut){
-    locked=true;clearInterval(timer);
+    if(locked || !canSprint()) return cancelSprint();
+    locked=true;clearInterval(timer);timer=null;
     var br=btn&&btn.getBoundingClientRect?btn.getBoundingClientRect():null;
     var pickedIdx=btn?Number(btn.getAttribute("data-opt")):-1;
     var right=!timedOut && pickedIdx===item.ansIdx;
@@ -781,23 +857,40 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     if(nx) nx.onclick=function(){qIdx++;showQuestion();};
   }
   function startSprint(){
+    if(!canSprint()) return;
     qIdx=0;streak=0;okCnt=0;
     document.getElementById("sp-streak").textContent="0";
     document.getElementById("sp-ok").textContent="0";
     document.getElementById("sp-start").textContent="↻ 重新开始";
     showQuestion();
   }
-  document.getElementById("sp-start").addEventListener("click",startSprint);
-  chEl.addEventListener("click",function(e){
-    var b=e.target.closest&&e.target.closest("button[data-opt]");
-    if(!b||locked) return;
-    finishQuestion(b,Q[qIdx],false);
+  syncSprint();
+  window.addEventListener("learn:plugins",syncSprint,true);
+  window.addEventListener("pageshow",syncSprint);
+  window.addEventListener("storage",function(e){
+    if(!e.key || e.key==="learn-plugins-v1") syncSprint();
+    else if(e.key==="learn.ledger.v1") renderWeak();
   });
+  window.addEventListener("pagehide",cancelSprint);
+  document.addEventListener("visibilitychange",function(){if(document.hidden) cancelSprint();});
+  if(Q.length){
+    document.getElementById("go-redrill").addEventListener("click",function(){
+      if(!triageEnabled() || document.hidden) return;
+      switchPane("p-sprint");startSprint();
+    });
+    document.getElementById("sp-start").addEventListener("click",startSprint);
+    chEl.addEventListener("click",function(e){
+      var b=e.target.closest&&e.target.closest("button[data-opt]");
+      if(!b||locked) return;
+      finishQuestion(b,Q[qIdx],false);
+    });
+  }
 
   /* ── 考前 60 秒自检表 ── */
-  var CK_KEY="learn.exam.ck.${esc(examData.id || "ch7")}";
-  var ckState={};
-  try{ckState=JSON.parse(localStorage.getItem(CK_KEY)||"{}")||{};}catch(e){}
+  var CK_KEY=examKey("ck");
+  var ckState=loadAnswers("ck",Array.from(document.querySelectorAll("#ck-grid [data-ck]"),function(el){
+    return {id:el.dataset.ck};
+  }));
   function syncCk(triggerEl){
     var items=document.querySelectorAll("#ck-grid .ck-item");
     var done=0;
@@ -830,9 +923,8 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   var CODING=${JSON.stringify(codingMeta).replace(/</g, "\\u003c")};
   var CODING_BY_ID={};
   CODING.forEach(function(c){CODING_BY_ID[c.id]=c;});
-  var CODE_DRAFT_KEY="learn.exam.code.${esc(examData.id || "ch7")}";
-  var codeDrafts={};
-  try{codeDrafts=JSON.parse(localStorage.getItem(CODE_DRAFT_KEY)||"{}")||{};}catch(e){}
+  var CODE_DRAFT_KEY=examKey("code");
+  var codeDrafts=loadAnswers("code",CODING);
   function saveDrafts(){try{localStorage.setItem(CODE_DRAFT_KEY,JSON.stringify(codeDrafts));}catch(e){}}
   function escTxt(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 
@@ -973,9 +1065,8 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     var gListEl=document.getElementById("grd-list");
     var gLvl="ALL";
     var gBlindSet=null;
-    var gDraftKey="learn.exam.grd.${esc(examData.id || "ch1")}";
-    var gDrafts={};
-    try{gDrafts=JSON.parse(localStorage.getItem(gDraftKey)||"{}")||{};}catch(e){}
+    var gDraftKey=examKey("grd");
+    var gDrafts=loadAnswers("grd",GRADED);
     function saveGDrafts(){try{localStorage.setItem(gDraftKey,JSON.stringify(gDrafts));}catch(e){}}
 
     gradedPane.querySelectorAll("[data-gta]").forEach(function(ta){
@@ -1089,25 +1180,21 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     }
     syncGradedStamps();
 
+    function switchWorkMode(sw){
+      var pad=sw.dataset.wmode==="pad";
+      if(pad && !window.__learnScratchEnabled()) return;
+      var grp=sw.closest("[data-gwork]");
+      var card=sw.closest(".grd-card");
+      grp.querySelectorAll("[data-wmode]").forEach(function(x){x.classList.toggle("is-on",x===sw);});
+      if(window.__labSyncSlider) window.__labSyncSlider(sw);
+      card.querySelector("[data-gta]").classList.toggle("is-off",pad);
+      var host=card.querySelector("[data-gpad]");
+      host.classList.toggle("is-on",pad);
+      if(pad) window.__learnMountScratch(host,"exam-"+examId+"-"+grp.dataset.gwork);
+    }
     gradedPane.addEventListener("click",function(e){
       var sw=e.target.closest&&e.target.closest("[data-wmode]");
-      if(sw){
-        var grp=sw.closest("[data-gwork]");
-        var gid=grp&&grp.getAttribute("data-gwork");
-        var wm=sw.getAttribute("data-wmode");
-        grp.querySelectorAll("button").forEach(function(x){x.classList.toggle("is-on",x===sw);});
-        if(window.__labSyncSlider) window.__labSyncSlider(sw);
-        var ta=gradedPane.querySelector('[data-gta="'+gid+'"]');
-        var host=gradedPane.querySelector('[data-gpad="'+gid+'"]');
-        if(ta) ta.classList.toggle("is-off",wm==="pad");
-        if(host){
-          host.classList.toggle("is-on",wm==="pad");
-          if(wm==="pad" && window.__learnMountScratch){
-            window.__learnMountScratch(host,"exam-${esc(examData.id || "ch1")}-"+gid);
-          }
-        }
-        return;
-      }
+      if(sw) return switchWorkMode(sw);
       var fBtn=e.target.closest&&e.target.closest("[data-gfold-btn]");
       if(fBtn){
         var fk=fBtn.getAttribute("data-gfold-btn");
@@ -1151,6 +1238,11 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
         }
       }
     });
+    window.__learnWatchScratch(function(enabled){
+      if(!enabled) gradedPane.querySelectorAll('[data-wmode="pad"].is-on').forEach(function(btn){
+        switchWorkMode(btn.closest("[data-gwork]").querySelector('[data-wmode="text"]'));
+      });
+    });
     if(location.hash==="#p-graded") switchPane("p-graded");
   }
 })();
@@ -1183,7 +1275,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
   <div class="arena-nav-bar">
     <div class="arena-tabs" id="arena-tabs" data-slide-group data-slide-clip role="tablist" aria-label="考前冲刺阶段">
       <button type="button" class="is-on" data-pane="p-wall" role="tab" aria-selected="true">1. 速览与易混拆雷</button>
-      <button type="button" data-pane="p-sprint" role="tab" aria-selected="false">2. 诊断树与 ${sprintSec} 秒判型</button>
+      <button type="button" data-pane="p-sprint" role="tab" aria-selected="false">2. 诊断树</button>
       ${hasCoding ? `<button type="button" data-pane="p-coding" role="tab" aria-selected="false">3. 站内写码与批改 (${codingMeta.length})</button>` : ""}
       ${hasGraded ? `<button type="button" data-pane="p-graded" role="tab" aria-selected="false">${hasCoding ? "4" : "3"}. L1–L3 分级盲测 (${gradedMeta.length})</button>` : ""}
       <button type="button" data-pane="p-check" role="tab" aria-selected="false">${3 + (hasCoding ? 1 : 0) + (hasGraded ? 1 : 0)}. 考前安检与薄弱闭环 <span class="arena-badge" id="weak-badge">0</span></button>
@@ -1243,7 +1335,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       </div>
     </section>
 
-    <section class="ar-sec">
+    <p id="sp-hint" hidden>想练习每题 ${sprintSec} 秒的限时判型？可前往<a href="${REL}settings.html#plugins">设置</a>开启「限时判型」。</p>
+    <section class="ar-sec" id="sp-panel" hidden>
       <div class="sprint-head">
         <div>
           <div class="lbl" style="margin-bottom:2px">${sprintSec} 秒闪电判型 · 错题自动加入薄弱清单</div>
@@ -1324,7 +1417,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
           <h2>薄弱题型错题闭环清单</h2>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="lab-btn is-accent" id="go-redrill">${IC("zap")} 回到第 2 步继续冲刺</button>
+          <button type="button" class="lab-btn is-accent" id="go-redrill" hidden>${IC("zap")} 回到第 2 步继续冲刺</button>
           <button type="button" class="lab-btn is-ghost" id="clear-weak">清空已掌握项</button>
         </div>
       </div>

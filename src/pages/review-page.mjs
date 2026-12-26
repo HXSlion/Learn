@@ -435,7 +435,13 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   var siblingSwaps={};
   var ansOpen=false;
   var workMode="text";
-  try{if(localStorage.getItem("learn.review.workMode")==="pad") workMode="pad";}catch(e){}
+  try{if(window.__learnScratchEnabled() && localStorage.getItem("learn.review.workMode")==="pad") workMode="pad";}catch(e){}
+  window.__learnWatchScratch(function(enabled){
+    if(!enabled && workMode==="pad"){
+      workMode="text";
+      syncQueueCardInPlace(getActiveQueueCtx());
+    }
+  });
   var workDraft="";
   var variantState={key:"",loading:false,text:"",err:""};
   var renderedQueueKey="";
@@ -728,7 +734,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     var pf=document.getElementById("rv-work-pad-fold");
     if(tf) tf.classList.toggle("is-open",workMode==="text");
     if(pf) pf.classList.toggle("is-open",workMode==="pad");
-    if(workMode==="pad" && window.__learnMountScratch){
+    if(workMode==="pad" && window.__learnScratchEnabled() && window.__learnMountScratch){
       var host=document.getElementById("rv-pad-host");
       if(host) window.__learnMountScratch(host,ctx.padId);
     }
@@ -1127,6 +1133,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     var wmBtn=e.target.closest&&e.target.closest("[data-rv-wmode]");
     if(wmBtn){
       var nextWm=wmBtn.getAttribute("data-rv-wmode")==="pad"?"pad":"text";
+      if(nextWm==="pad" && !window.__learnScratchEnabled()) return;
       if(nextWm!==workMode){
         workMode=nextWm;
         try{localStorage.setItem("learn.review.workMode",workMode);}catch(err){}

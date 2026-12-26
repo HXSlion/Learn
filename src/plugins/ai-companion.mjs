@@ -93,6 +93,7 @@ export const AI_COMPANION_CSS = `
 .pinned-item b{color:var(--primary-ink)}
 
 /* ── 无粗黑边·干净纸缘滑出抽屉 ── */
+body.pl-no-ask :is(button[data-open-ask],.ask-drawer,.ask-backdrop){display:none!important}
 .ask-backdrop{
   position:fixed;inset:0;background:rgba(18,16,26,.40);z-index:110;
   -webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);
@@ -355,8 +356,10 @@ export const AI_COMPANION_JS = `
   try{var sp=JSON.parse(localStorage.getItem(PIN_KEY)||"[]");if(Array.isArray(sp)) pins=sp;}catch(e){}
   function savePins(){try{localStorage.setItem(PIN_KEY,JSON.stringify(pins));}catch(e){}}
 
+  function askEnabled(){return window.LearnStore?.getPlugins?.()?.ask!==false;}
   function renderPinnedOnCards(){
     document.querySelectorAll(".pinned-strip").forEach(function(s){s.remove();});
+    if(!askEnabled()) return;
     var byBlock={};
     pins.forEach(function(p){
       if(!byBlock[p.blockIdx]) byBlock[p.blockIdx]=[];
@@ -379,13 +382,12 @@ export const AI_COMPANION_JS = `
   }
   document.addEventListener("click",function(e){
     var u=e.target.closest&&e.target.closest("[data-unpin-id]");
-    if(!u) return;
+    if(!u || !askEnabled()) return;
     var pid=u.getAttribute("data-unpin-id");
     pins=pins.filter(function(p){return p.id!==pid;});
     savePins();
     renderPinnedOnCards();
   });
-  renderPinnedOnCards();
 
   /* 模型选择器同步 LearnStore */
   var modelWrap=document.getElementById("ask-model-wrap");
@@ -462,6 +464,7 @@ export const AI_COMPANION_JS = `
 
   var isDrawerOpen=false;
   function openAsk(slug, sessIdx){
+    if(!askEnabled()) return;
     if(slug){
       var found=ITEMS.findIndex(function(x){return x.slug===slug;});
       if(found>=0) curItemIdx=found;
@@ -487,6 +490,18 @@ export const AI_COMPANION_JS = `
     if(window.__labLockScroll) window.__labLockScroll(false);
   }
 
+  function syncAsk(){
+    var enabled=askEnabled();
+    document.body.classList.toggle("pl-no-ask",!enabled);
+    document.querySelectorAll("button[data-open-ask]").forEach(function(btn){btn.disabled=!enabled;});
+    if(!enabled) closeAsk();
+    renderPinnedOnCards();
+  }
+  window.addEventListener("learn:plugins",syncAsk,true);
+  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") syncAsk();});
+  window.addEventListener("pageshow",syncAsk);
+  syncAsk();
+
   document.getElementById("close-ask").addEventListener("click",closeAsk);
   backdrop.addEventListener("click",closeAsk);
   backdrop.addEventListener("touchmove",function(e){e.preventDefault();},{passive:false});
@@ -507,7 +522,7 @@ export const AI_COMPANION_JS = `
 
   bodyEl.addEventListener("click",function(e){
     var pinBtn=e.target.closest&&e.target.closest("[data-pin-id]");
-    if(!pinBtn) return;
+    if(!pinBtn || !askEnabled()) return;
     var pid=pinBtn.getAttribute("data-pin-id");
     var item=ITEMS[curItemIdx]||ITEMS[0];
     if(pins.some(function(p){return p.id===pid;})){
@@ -528,9 +543,7 @@ export const AI_COMPANION_JS = `
   /* 拦截本页追问入口：AI 伴读开启时无刷新滑出抽屉；关闭时回落为独立静态页 */
   document.addEventListener("click",function(e){
     var a=e.target.closest&&e.target.closest(".ask-foot-bar a, .ask-badge, [data-open-ask]");
-    if(!a) return;
-    var enabled=!window.LearnStore || window.LearnStore.getPlugins().ask!==false;
-    if(!enabled && a.tagName==="A") return;
+    if(!a || !askEnabled()) return;
     e.preventDefault();
     var slug=a.getAttribute("data-ask-slug")||ITEMS[0].slug;
     var si=Number(a.getAttribute("data-ask-sess")||"0")||0;

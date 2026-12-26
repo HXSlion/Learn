@@ -8,6 +8,7 @@
 import { IC } from "../core/icons.mjs";
 
 export const SCRATCHPAD_CSS = `
+body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-wmode="pad"],[data-rv-wmode="pad"]){display:none!important}
 .scratch-fold{margin-top:0}
 .scratch-fold.is-open{margin-top:14px}
 .scratch-wrap{
@@ -148,6 +149,29 @@ export const SCRATCHPAD_JS = `
   var SKEY="learn.scratch.v1";
   var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
+  function scratchEnabled(){return window.LearnStore?.getPlugins?.()?.scratch!==false;}
+  window.__learnScratchEnabled=scratchEnabled;
+  window.__learnWatchScratch=function(apply){
+    function sync(){apply(scratchEnabled());}
+    window.addEventListener("learn:plugins",sync,true);
+    window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") sync();});
+    window.addEventListener("pageshow",sync);
+    sync();
+  };
+  window.__learnWatchScratch(function(enabled){
+    document.body.classList.toggle("pl-no-scratch",!enabled);
+    document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
+      btn.disabled=!enabled;
+      if(!enabled){
+        btn.classList.remove("is-accent");
+        btn.textContent="✎ 拉出草稿纸";
+        document.getElementById(btn.dataset.scratchToggle+"-fold")?.classList.remove("is-open");
+      }
+    });
+    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
+      if(wrap._stopScratch) wrap._stopScratch();
+    });
+  });
   function readPencilPref(){
     try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
   }
@@ -184,7 +208,7 @@ export const SCRATCHPAD_JS = `
   }
 
   function initScratch(wrap){
-    if(!wrap) return;
+    if(!wrap || !scratchEnabled()) return;
     if(wrap._inited){wrap._resize();return;}
     wrap._inited=true;
     var padId=wrap.id||"pad";
@@ -310,6 +334,7 @@ export const SCRATCHPAD_JS = `
     }
 
     canvas.addEventListener("pointerdown",function(e){
+      if(!scratchEnabled()) return;
       e.preventDefault();
       clearStraySelection();
       if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
@@ -370,6 +395,10 @@ export const SCRATCHPAD_JS = `
       if(cur && !cur.erasing && cur.pts && cur.pts.length) savePadStrokes(padId,strokes);
       cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
+    wrap._stopScratch=function(){
+      penDown=spaceDown=overCanvas=false;
+      end(); // 收好正在书写的一笔，保留画布和本地记录
+    };
     canvas.addEventListener("pointerup",end);
     canvas.addEventListener("pointercancel",end);
 
@@ -425,9 +454,11 @@ export const SCRATCHPAD_JS = `
       });
     }
     wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
+      if(!scratchEnabled()) return;
       strokes.pop();redraw();savePadStrokes(padId,strokes);
     });
     wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
+      if(!scratchEnabled()) return;
       strokes=[];redraw();savePadStrokes(padId,strokes);
       wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
     });
@@ -450,7 +481,7 @@ export const SCRATCHPAD_JS = `
   }
   window.__learnInitScratch=initScratch;
   window.__learnMountScratch=function(host, padId){
-    if(!host) return null;
+    if(!host || !scratchEnabled()) return null;
     var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
     var existing=host.querySelector(".scratch-wrap");
     if(existing && existing.id===safeId){
@@ -465,6 +496,7 @@ export const SCRATCHPAD_JS = `
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){
+      if(!scratchEnabled()) return;
       var id=btn.getAttribute("data-scratch-toggle");
       var fold=document.getElementById(id+"-fold");
       var wrap=document.getElementById(id);

@@ -21,6 +21,7 @@ export const MULTIVIEW_CSS = `
 }
 .mv-seg button.is-on{color:var(--on-accent)}
 
+body.mv-alt :is(.redsheet-ctrl,.mob-stage-bar,.rail .box:has(#stage-list-desk)){display:none!important}
 .mv-pane{display:none}
 .mv-pane.is-on{display:block;animation:lab-pop-in 260ms var(--ease-out) both}
 
@@ -153,7 +154,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     background:#fff!important;color:#111!important;
     -webkit-print-color-adjust:exact;print-color-adjust:exact;
   }
-  .site-bar,.scroll-ribbon-wrap,.side,.rail,.mob-stage-bar,.lesson-dock,.crumb,.meta,h1,.en,.dek,#mv-scroll,#mv-deck,.ai-fab,.ai-drawer,.ai-backdrop,.lab-toast,.lab-tip,.a4-export-stage,dialog.a4-img-dlg{display:none!important}
+  .site-bar,.scroll-ribbon-wrap,.side,.rail,.mob-stage-bar,.lesson-dock,.crumb,.meta,h1,.en,.dek,#mv-scroll,#mv-deck,.ai-fab,.ask-drawer,.ask-backdrop,.lab-toast,.lab-tip,.a4-export-stage,dialog.a4-img-dlg{display:none!important}
   .app{display:block!important;padding:0!important;margin:0!important;max-width:none!important;min-height:0!important}
   .app > main{max-width:none!important;padding:0!important;margin:0!important;min-height:0!important}
   #mv-print{display:block!important;animation:none!important;margin:0!important;padding:0!important}
@@ -479,6 +480,8 @@ export const MULTIVIEW_JS = `
         var p=document.getElementById("mv-"+id);
         if(p) p.classList.toggle("is-on",id===v);
       });
+      document.body.classList.toggle("mv-alt",v!=="scroll");
+      document.dispatchEvent(new CustomEvent("learn:view",{detail:v}));
       if(printBtn) printBtn.style.display=v==="print"?"inline-flex":"none";
       if(exportImgBtn) exportImgBtn.style.display=v==="print"?"inline-flex":"none";
     });

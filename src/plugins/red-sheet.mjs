@@ -9,18 +9,18 @@ export const RED_SHEET_CSS = `
 body.pl-no-redsheet .redsheet-ctrl{display:none!important}
 .cloze-counter{font:800 12px var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums}
 
-#lesson-blocks.is-cloze strong{
+#lesson-blocks.is-cloze strong[data-cloze]{
   position:relative;display:inline-block;cursor:pointer;
   padding:0 5px;border-radius:6px;vertical-align:baseline;
   background:var(--primary-bg);color:var(--primary-ink);
   border:1.5px dashed transparent;
   transition:border-color var(--dur-mid),background var(--dur-mid);
 }
-#lesson-blocks.is-cloze .tip strong,
-#lesson-blocks.is-cloze .card.recap strong{
+#lesson-blocks.is-cloze .tip strong[data-cloze],
+#lesson-blocks.is-cloze .card.recap strong[data-cloze]{
   background:rgba(255,255,255,.18);color:var(--on-accent);
 }
-#lesson-blocks.is-cloze strong::after{
+#lesson-blocks.is-cloze strong[data-cloze]::after{
   content:"";position:absolute;inset:-2px;border-radius:6px;
   background:repeating-linear-gradient(-45deg,#B5322A 0 6px,#9A241D 6px 12px);
   border:1.5px solid var(--line);
@@ -29,23 +29,23 @@ body.pl-no-redsheet .redsheet-ctrl{display:none!important}
   transition-delay:var(--cloze-delay,0ms);
   pointer-events:none;
 }
-.xa-night #lesson-blocks.is-cloze strong::after{
+.xa-night #lesson-blocks.is-cloze strong[data-cloze]::after{
   background:repeating-linear-gradient(-45deg,#C4893D 0 6px,#A46E29 6px 12px);
 }
-#lesson-blocks.is-cloze strong:hover:not(.is-peek)::after{
+#lesson-blocks.is-cloze strong[data-cloze]:hover:not(.is-peek)::after{
   clip-path:inset(0 0 0 12% round 5px);
 }
-#lesson-blocks.is-cloze strong.is-peek{border-color:var(--xa-mark)}
-#lesson-blocks.is-cloze strong.is-peek::after{
+#lesson-blocks.is-cloze strong[data-cloze].is-peek{border-color:var(--xa-mark)}
+#lesson-blocks.is-cloze strong[data-cloze].is-peek::after{
   clip-path:inset(0 0 0 100% round 5px);opacity:0;transition-delay:0ms;
 }
 
 /* 核心公式块整片红膜滑揭（排除例题答案内已折叠的小推导） */
-#lesson-blocks.is-cloze .card > .fx{
+#lesson-blocks.is-cloze .fx[data-cloze]{
   position:relative;cursor:pointer;overflow:hidden;
   transition:border-color var(--dur-mid);
 }
-#lesson-blocks.is-cloze .card > .fx::before{
+#lesson-blocks.is-cloze .fx[data-cloze]::before{
   content:"点此向右掀开红膜检验公式 →";
   position:absolute;inset:0;z-index:4;
   display:grid;place-items:center;
@@ -54,24 +54,21 @@ body.pl-no-redsheet .redsheet-ctrl{display:none!important}
   clip-path:inset(0 0 0 0);
   transition:clip-path 420ms var(--ease-fold),opacity 240ms var(--ease-out);
 }
-.xa-night #lesson-blocks.is-cloze .card > .fx::before{
+.xa-night #lesson-blocks.is-cloze .fx[data-cloze]::before{
   color:#12101A;
   background:repeating-linear-gradient(-45deg,rgba(196,137,61,.95) 0 10px,rgba(164,110,41,.95) 10px 20px);
 }
-#lesson-blocks.is-cloze .card > .fx:hover:not(.is-peek)::before{
+#lesson-blocks.is-cloze .fx[data-cloze]:hover:not(.is-peek)::before{
   clip-path:inset(0 0 0 6%);
 }
-#lesson-blocks.is-cloze .card > .fx.is-peek{border-style:dashed;border-color:var(--accent)}
-#lesson-blocks.is-cloze .card > .fx.is-peek::before{
+#lesson-blocks.is-cloze .fx[data-cloze].is-peek{border-style:dashed;border-color:var(--accent)}
+#lesson-blocks.is-cloze .fx[data-cloze].is-peek::before{
   clip-path:inset(0 0 0 100%);opacity:0;pointer-events:none;
 }
 `;
 
 export const RED_SHEET_JS = `
 (function(){
-  var pl=window.LearnStore ? window.LearnStore.getPlugins() : {redsheet:true};
-  document.body.classList.toggle("pl-no-redsheet",!pl.redsheet);
-
   var host=document.getElementById("lesson-blocks");
   var btnCloze=document.getElementById("btn-cloze");
   var btnPeekAll=document.getElementById("btn-peek-all");
@@ -79,7 +76,44 @@ export const RED_SHEET_JS = `
   var counter=document.getElementById("cloze-counter");
   if(!host || !btnCloze) return;
 
-  var targets=[].slice.call(host.querySelectorAll("strong, .card > .fx"));
+  var selector="strong, .card > .fx, .xa-theorem > .fx";
+  var targets=[];
+  var oldTabIndex=new WeakMap();
+  function visible(el){
+    if(el.closest('button, [role="button"], [hidden], [inert], [aria-hidden="true"], .scratch-wrap, .pinned-strip, .ask-foot-bar, .smooth-fold:not(.is-open), details:not([open]) > :not(summary), .is-closing')) return false;
+    return el.getClientRects().length && getComputedStyle(el).visibility==="visible" &&
+      (!el.checkVisibility || el.checkVisibility({opacityProperty:true}));
+  }
+  function syncTargets(){
+    var next=host.classList.contains("is-cloze") ? Array.from(host.querySelectorAll(selector)).filter(visible) : [];
+    var current=new Set(next);
+    targets.forEach(function(el){
+      if(current.has(el)) return;
+      el.removeAttribute("data-cloze");
+      el.style.removeProperty("--cloze-delay");
+      el.classList.remove("is-peek");
+      var prev=oldTabIndex.get(el);
+      if(prev===null) el.removeAttribute("tabindex");
+      else el.setAttribute("tabindex",prev);
+      oldTabIndex.delete(el);
+    });
+    next.forEach(function(el,i){
+      if(oldTabIndex.has(el)) return;
+      oldTabIndex.set(el,el.getAttribute("tabindex"));
+      el.setAttribute("data-cloze","");
+      el.setAttribute("tabindex","0");
+      el.style.setProperty("--cloze-delay",(Math.min(i,12)*16)+"ms");
+    });
+    targets=next;
+    updateCount();
+  }
+  var frame=0;
+  function scheduleSync(){
+    if(!frame && host.classList.contains("is-cloze")){
+      frame=requestAnimationFrame(function(){frame=0;syncTargets();});
+    }
+  }
+  var observer=new MutationObserver(scheduleSync);
 
   function updateCount(){
     if(!counter) return;
@@ -93,33 +127,44 @@ export const RED_SHEET_JS = `
     counter.textContent="已撕膜 "+peeked+" / "+targets.length;
   }
 
-  btnCloze.addEventListener("click",function(){
-    var on=host.classList.toggle("is-cloze");
+  function setCloze(on){
+    observer.disconnect();
+    host.classList.toggle("is-cloze",on);
     btnCloze.setAttribute("aria-pressed",on?"true":"false");
     btnCloze.innerHTML=(window.__learnIcon?window.__learnIcon("eyeOff"):"")+(on?" 退出红板盲背":" 红板盲背");
     if(btnPeekAll) btnPeekAll.style.display=on?"inline-flex":"none";
     if(btnHideAll) btnHideAll.style.display=on?"inline-flex":"none";
     if(on){
-      targets.forEach(function(el,i){
-        el.style.setProperty("--cloze-delay",(Math.min(i,12)*16)+"ms");
-        el.classList.remove("is-peek");
-        el.setAttribute("tabindex","0");
-      });
+      observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","hidden","aria-hidden","style","inert"]});
+      observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
       if(window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
-    }else{
-      targets.forEach(function(el){
-        el.style.removeProperty("--cloze-delay");
-        el.classList.remove("is-peek");
-        el.removeAttribute("tabindex");
-      });
     }
-    updateCount();
+    syncTargets();
+  }
+  function syncRedSheet(){
+    var off=window.LearnStore?.getPlugins?.()?.redsheet===false;
+    document.body.classList.toggle("pl-no-redsheet",off);
+    btnCloze.disabled=off || document.body.classList.contains("mv-alt");
+    if(btnCloze.disabled && host.classList.contains("is-cloze")) setCloze(false);
+    else scheduleSync();
+  }
+  btnCloze.addEventListener("click",function(){
+    if(!btnCloze.disabled) setCloze(!host.classList.contains("is-cloze"));
   });
+  document.addEventListener("learn:view",syncRedSheet);
+  window.addEventListener("learn:plugins",syncRedSheet,true);
+  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") syncRedSheet();});
+  window.addEventListener("pageshow",syncRedSheet);
+  window.addEventListener("resize",scheduleSync);
+  // 长卷自身也有入场动画，首次点击可能发生在父面板仍为透明时。
+  (host.closest(".mv-pane") || host).addEventListener("animationend",scheduleSync);
+  host.addEventListener("transitionend",scheduleSync);
+  syncRedSheet();
 
   host.addEventListener("click",function(e){
     if(!host.classList.contains("is-cloze")) return;
-    var t=e.target.closest&&e.target.closest("strong, .card > .fx");
-    if(!t) return;
+    var t=e.target.closest&&e.target.closest("[data-cloze]");
+    if(!t || !visible(t)) return;
     t.style.setProperty("--cloze-delay","0ms");
     var nowPeek=t.classList.toggle("is-peek");
     updateCount();
@@ -132,11 +177,10 @@ export const RED_SHEET_JS = `
   host.addEventListener("keydown",function(e){
     if(!host.classList.contains("is-cloze")) return;
     if(e.key!=="Enter" && e.key!==" ") return;
-    var t=e.target.closest&&e.target.closest("strong, .card > .fx");
-    if(!t) return;
+    var t=e.target.closest&&e.target.closest("[data-cloze]");
+    if(!t || !visible(t)) return;
     e.preventDefault();
-    t.classList.toggle("is-peek");
-    updateCount();
+    t.click();
   });
   if(btnPeekAll){
     btnPeekAll.addEventListener("click",function(){

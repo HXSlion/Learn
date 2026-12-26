@@ -12,7 +12,25 @@ import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 
-export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonHref = "courses/math105/ch7/7.1/index.html" }) {
+export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonHref }) {
+  // 同一节号可能来自不同课程。链接和模拟共用经过核对的示例。
+  const examples = [
+    { name: "MATH 105 §7.1", href: "courses/math105/ch7/7.1/index.html", features: ["anatomy", "scaffold", "scratch", "redsheet", "ask"], note: "公式解剖、LIATE 与伴读追问" },
+    { name: "MATH 206 §1.4", href: "courses/math206/w1/1.4/index.html", features: ["anatomy", "figure", "scaffold", "scratch", "redsheet"], note: "贝叶斯交互图、分步例题与草稿纸" },
+    { name: "BIOL 110 §2.1", href: "courses/biol110/w2/2.1/index.html", features: ["figure", "redsheet"], note: "细胞膜交互图与红板盲背" },
+  ];
+  const sample = examples.find((e) => e.href === sampleLessonHref) || examples[0];
+  const conditions = { scaffold: "有例题", scratch: "有手写区", ask: "有追问记录", triage: "考卷有判型题", redsheet: "精读视图" };
+  const fallback = {
+    scaffold: "按题目内容分层，关闭时可展开普通解析。",
+    scratch: "没有例题的学案不显示入口。关闭后保留本地笔迹。",
+    ask: "没有追问记录时隐藏。关闭后仍可从正文打开静态追问页。",
+    triage: "无题时隐藏。关闭后仍可查看诊断树与薄弱清单。",
+    redsheet: "仅遮盖精读正文中可见的重点与核心公式。",
+  };
+  const plugins = PLUGINS_REGISTRY.map(({ id, name, layer }) => ({
+    id, layer, name: id === "triage" ? "限时判型" : name,
+  }));
   const pageCss = `
 .pg-wrap{max-width:1100px;margin:0 auto;padding:30px 24px 88px}
 .pg-top{
@@ -66,6 +84,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
 .mode-seg{
   display:inline-flex;padding:3px;gap:2px;border:2px solid var(--line);border-radius:11px;
   background:var(--lab-surface);--thumb-bg:var(--accent);--thumb-r:8px;
+  flex-wrap:wrap;
 }
 .xa-night .mode-seg{--thumb-bg:var(--night-pill-bg,var(--accent-deep))}
 .mode-seg button{border:0;border-radius:8px;background:transparent;color:var(--ink2);font:800 12px var(--sans);padding:6px 12px;cursor:pointer}
@@ -160,9 +179,9 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
         <a class="lab-btn" href="settings.html#plugins">← 返回插件管理</a>
         <h1>插件分类与注意事项</h1>
       </div>
-      <p class="pg-sub">不同插件对学案数据的要求不一样：有的开了就能用，有的需要这节学案先生成过对应内容。下面一页讲清。</p>
+      <p class="pg-sub">全局开关决定是否启用插件。具体能用哪些功能，还要看当前学案或考卷的内容。</p>
     </div>
-    <a class="lab-btn is-accent" href="${sampleLessonHref}">${IC("book")} 进入示例学案 →</a>
+    <a class="lab-btn is-accent" href="${sample.href}">${IC("book")} 进入 ${sample.name} →</a>
   </section>
 
   <section class="pg-sec m-reveal">
@@ -178,22 +197,22 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
       <article class="layer-card is-l2">
         <div class="layer-hd"><span class="layer-badge">L2</span><span class="layer-flag">随时开关</span></div>
         <h3>阅读小工具</h3>
-        <p>不依赖学案额外生成内容，打开后全站所有新旧学案立刻生效。</p>
-        <div class="layer-ex">包含：草稿纸 · 红板盲背 · 页边批注</div>
+        <p>红板盲背用于精读长卷。草稿纸可在学案例题、复盘题卡和考试分级盲测中使用。关闭后保留笔迹。</p>
+        <div class="layer-ex">草稿纸 · 红板盲背</div>
       </article>
 
       <article class="layer-card is-l3">
-        <div class="layer-hd"><span class="layer-badge">L3</span><span class="layer-flag">需学案生成</span></div>
+        <div class="layer-hd"><span class="layer-badge">L3</span><span class="layer-flag">需要对应内容</span></div>
         <h3>内容互动卡</h3>
-        <p>需要制作学案时同步生成对应数据。<b>只有生成过对应内容的学案，打开后才会显示。</b></p>
-        <div class="layer-ex">包含：公式解剖 · 活几何图 · 分步例题 · 判型速测</div>
+        <p>公式解剖、交互图和分步例题只在有相应内容的学案中显示。考试页的限时判型按考卷设定，每题 5、8 或 10 秒。</p>
+        <div class="layer-ex"><a href="courses/math206/exam-final.html">MATH 206 期末 · 第 2 步体验 8 秒判型 →</a></div>
       </article>
 
       <article class="layer-card">
         <div class="layer-hd"><span class="layer-badge">L4</span><span class="layer-flag">个人记录</span></div>
-        <h3>记录与同步</h3>
-        <p>随学习过程积累的个人追问、省流卡与错题。本地离线可读，联网后同步账号。</p>
-        <div class="layer-ex">包含：AI 伴读 · 薄弱清单</div>
+        <h3>AI 伴读</h3>
+        <p>有追问记录的学案可离线查看省流卡和原对话。钉选保存在当前浏览器，暂不支持账号同步或在线续问。</p>
+        <div class="layer-ex">省流卡 · 对话回看 · 钉选旁注</div>
       </article>
     </div>
   </section>
@@ -207,8 +226,8 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
           <p>开启 L3 插件后，有数据的学案就会正常展示；不会替老学案凭空造内容。</p>
         </div>
         <div class="caveat-item">
-          <b>${IC("checkCircle")} 缺数据时本节自动关闭</b>
-          <p>遇到没生成对应数据的学案，插件会在<b>这一节里自动关闭</b>，不会出现空框或报错。</p>
+          <b>${IC("checkCircle")} 缺数据时隐藏入口</b>
+          <p>这一节没有对应内容时，插件会自动隐藏，正文仍可正常阅读。</p>
         </div>
         <div class="caveat-item">
           <b>${IC("sliders")} 不影响其他章节</b>
@@ -218,12 +237,12 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
 
       <div class="sim-stage">
         <div class="sim-top">
-          <div style="font:800 13px var(--sans);color:var(--ink)">实景模拟（同步读取你当前的全局开关）：</div>
+          <div style="font:800 13px var(--sans);color:var(--ink)">用当前开关查看示例学案</div>
           <div class="mode-seg" id="pg-sim-seg" data-slide-group>
-            <button type="button" class="is-on" data-sc="full">§7.1 完整学案（数据齐全）</button>
-            <button type="button" data-sc="lite">§2.1 精简旧学案（缺少部分 L3 数据）</button>
+            ${examples.map((ex, i) => `<button type="button" class="${sample === ex ? "is-on" : ""}" data-sc="${i}">${ex.name}</button>`).join("")}
           </div>
         </div>
+        <a id="pg-sample" href="${sample.href}">${sample.note} →</a>
         <div class="sim-grid" id="pg-sim-grid"></div>
       </div>
     </div>
@@ -234,7 +253,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
     <div class="upg-grid">
       <article class="upg-card">
         <h3>${IC("zap")} 外观与功能更新（无需重新生成）</h3>
-        <p>绝大多数升级都属于这一类，全站已有学案自动同步变好：</p>
+        <p>更新站点后，已有学案也能用上这些改进。</p>
         <ul>
           <li>优化动画手感、排版细节或暗夜配色</li>
           <li>给草稿纸加粗细、给公式卡修复交互问题</li>
@@ -244,7 +263,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
         <h3>${IC("alert")} 内容结构升级（按需更新）</h3>
         <p>当插件新增了旧学案里没有的新字段时：</p>
         <ul>
-          <li>系统会优先自动兼容旧格式，绝不白屏报错</li>
+          <li>旧学案可继续阅读，新增互动可能需要补充数据</li>
           <li>只需对你想升级体验的重点章节按需重新生成即可</li>
         </ul>
       </article>
@@ -266,14 +285,14 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
           </tr>
         </thead>
         <tbody id="pg-reg-tbody">
-          ${PLUGINS_REGISTRY.map((p) => {
+          ${plugins.map((p) => {
             const d = PLUGIN_DETAILS[p.id];
             return `<tr data-rpid="${p.id}">
               <td data-col="name"><b>${p.name}</b></td>
               <td data-col="layer"><span class="pg-tag">${p.layer}</span></td>
-              <td data-col="cond" data-label="使用条件"><span class="pg-tag ${d.needsGen ? "is-gen" : "is-free"}">${d.needsGen ? "需学案生成" : "随时可用"}</span></td>
-              <td data-col="fb" data-label="缺数据时"><span>${d.fallback}</span></td>
-              <td data-col="off" data-label="离线可用" style="white-space:nowrap"><span>${d.offline}</span></td>
+              <td data-col="cond" data-label="使用条件"><span class="pg-tag ${d.needsGen ? "is-gen" : "is-free"}">${conditions[p.id] || "需学案生成"}</span></td>
+              <td data-col="fb" data-label="缺数据时"><span>${fallback[p.id] || d.fallback}</span></td>
+              <td data-col="off" data-label="离线可用" style="white-space:nowrap"><span>${p.id === "ask" ? "记录离线可读" : d.offline}</span></td>
               <td data-col="st" data-label="当前开关" class="pg-cur-st" style="white-space:nowrap">—</td>
             </tr>`;
           }).join("")}
@@ -286,29 +305,29 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
   const pageJs = `
 (function(){
   var store=window.LearnStore;
-  var REG=${JSON.stringify(PLUGINS_REGISTRY.map((p) => ({ ...p, ...PLUGIN_DETAILS[p.id] })))};
-  var SCENARIOS={
-    full:{anatomy:true,figure:true,scaffold:true,triage:true},
-    lite:{anatomy:false,figure:false,scaffold:true,triage:false}
-  };
-  var curSc="full";
+  var REG=${JSON.stringify(plugins)};
+  var SCENARIOS=${JSON.stringify(examples)};
+  var curSc=${examples.indexOf(sample)};
 
   function renderSim(){
     var st=store.getPlugins();
-    var hasData=SCENARIOS[curSc];
+    var example=SCENARIOS[curSc];
+    var link=document.getElementById("pg-sample");
+    link.href=example.href;
+    link.textContent=example.name+" · "+example.note+" →";
     document.getElementById("pg-sim-grid").innerHTML=REG.map(function(p){
       var userOn=!!st[p.id];
-      var dataReady=!p.needsGen || !!hasData[p.id];
+      var dataReady=example.features.includes(p.id);
       var cls="sim-pill", badgeCls="st-live", badgeTxt="本节生效", desc="";
       if(!userOn){
         cls+=" is-user-off";badgeCls="st-off";badgeTxt="全局关闭";
         desc="你在设置中关闭了它。";
       }else if(!dataReady){
-        cls+=" is-auto-off";badgeCls="st-skip";badgeTxt="缺数据 · 本节自动关闭";
-        desc="本节未生成对应内容，已自动隐藏，不影响其他节。";
+        cls+=" is-auto-off";badgeCls="st-skip";badgeTxt="本节无入口";
+        desc=p.id==="triage" ? "请到有判型题的考试页练习。" : "本节没有对应内容，其他学案的开关不受影响。";
       }else{
         cls+=" is-live";
-        desc=p.needsGen ? "本节已有对应数据，正常显示。" : "不依赖生成数据，直接使用。";
+        desc="本节已有对应内容，可以使用。";
       }
       return '<div class="'+cls+'">'+
         '<div class="sim-pill-hd"><b>'+p.name+'</b><span class="sim-st '+badgeCls+'">'+badgeTxt+'</span></div>'+
@@ -332,6 +351,9 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
     renderSim();
   });
 
+  window.addEventListener("learn:plugins",renderSim,true);
+  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") renderSim();});
+  window.addEventListener("pageshow",renderSim);
   renderSim();
 })();
 `;

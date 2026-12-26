@@ -147,6 +147,7 @@ body.is-focus .rail{display:none!important}
 .rail-pct span{font:700 12px var(--sans);color:var(--ink2)}
 .rail .xa-prog i{transition:width 140ms var(--ease-out)}
 
+.stage-list li[hidden],.mob-stage-track li[hidden]{display:none!important}
 .stage-list{
   position:relative;list-style:none;margin:0;padding:0;
   display:flex;flex-direction:column;gap:4px;
@@ -296,11 +297,16 @@ export const READING_FLOW_JS = `
   var mobList=document.getElementById("stage-list-mob");
   var deskLis=deskList?[].slice.call(deskList.querySelectorAll("li")):[];
   var mobLis=mobList?[].slice.call(mobList.querySelectorAll("li")):[];
-  var lastCur=-1;
+  var lastCur=null;
   var lockUntil=0;
 
+  function visibleAnchor(el){
+    return el.getBoundingClientRect().height>0 &&
+      !el.closest('[hidden],[inert],[aria-hidden="true"],.smooth-fold:not(.is-open)') &&
+      getComputedStyle(el).visibility==="visible";
+  }
   function setStage(idx, animateThumb){
-    if(idx<0 || idx===lastCur) return;
+    if(idx===lastCur) return;
     lastCur=idx;
     [deskLis,mobLis].forEach(function(list){
       list.forEach(function(li,i){
@@ -335,17 +341,19 @@ export const READING_FLOW_JS = `
       var rem=Math.max(0,Math.ceil((1-ratio)*totalMins));
       remEl.textContent=rem===0?"本节已读完 ✓":"剩余约 "+rem+" 分钟";
     }
-    if(!anchors.length || performance.now()<lockUntil) return;
+    if(!anchors.length || document.body.classList.contains("mv-alt")) return;
 
-    var curIdx=0;
-    if(window.scrollY<=20){
-      curIdx=0;
-    }else if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-32){
-      curIdx=anchors.length-1;
-    }else{
-      var anchorY=window.innerWidth<=1180?150:120;
-      anchors.forEach(function(s,i){if(s.getBoundingClientRect().top<=anchorY) curIdx=i;});
-    }
+    var curIdx=-1;
+    var bottom=window.scrollY>20 && window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-32;
+    var anchorY=window.innerWidth<=1180?150:120;
+    anchors.forEach(function(s,i){
+      var hidden=!visibleAnchor(s);
+      if(deskLis[i] && deskLis[i].hidden!==hidden) deskLis[i].hidden=hidden;
+      if(mobLis[i] && mobLis[i].hidden!==hidden) mobLis[i].hidden=hidden;
+      if(hidden) return;
+      if(curIdx<0 || bottom || (window.scrollY>20 && s.getBoundingClientRect().top<=anchorY)) curIdx=i;
+    });
+    if(performance.now()<lockUntil && anchors[lastCur] && visibleAnchor(anchors[lastCur])) return;
     setStage(curIdx,true);
   }
 
@@ -355,7 +363,7 @@ export const READING_FLOW_JS = `
     e.preventDefault();
     var id=a.getAttribute("data-stage-target");
     var idx=anchors.findIndex(function(s){return s.getAttribute("data-stage-anchor")===id;});
-    if(idx<0) return;
+    if(idx<0 || !visibleAnchor(anchors[idx])) return;
     var sec=anchors[idx];
     setStage(idx,true);
     var noMotion=window.__labMotionMode && window.__labMotionMode()==="off";
@@ -371,6 +379,15 @@ export const READING_FLOW_JS = `
   if(deskList) deskList.addEventListener("click",onStageClick);
   if(mobList) mobList.addEventListener("click",onStageClick);
 
+  document.addEventListener("learn:view",function(){
+    lockUntil=0;
+    lastCur=null;
+    onScroll();
+  });
+  if(window.ResizeObserver){
+    var stageObserver=new ResizeObserver(onScroll);
+    anchors.forEach(function(anchor){stageObserver.observe(anchor);});
+  }
   window.addEventListener("scroll",onScroll,{passive:true});
   window.addEventListener("resize",onScroll,{passive:true});
   onScroll();
