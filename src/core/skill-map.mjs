@@ -649,6 +649,8 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       // Store notifications can synchronously echo our own write. Keep any
       // active camera transition and the editor's focus intact in that case.
       if (publishing) return;
+      // Reprojection replaces node records, invalidating an in-flight drag.
+      if (moving) finishDrag({ pointerId: moving.id, type: "pointercancel" });
       overlay = next || {};
       const switching = camera && ["tree", "week"].includes(overlay.layoutMode) && mode !== overlay.layoutMode;
       if (switching) {
@@ -899,7 +901,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       e.stopImmediatePropagation();
       interrupt();
       const item = nodes.get(card.dataset.nodeId);
-      moving = { item, id: e.pointerId, sx: e.clientX, sy: e.clientY, x: item.n.x, y: item.n.y,
+      moving = { item, mode, base: { ...item.base }, id: e.pointerId, sx: e.clientX, sy: e.clientY, x: item.n.x, y: item.n.y,
         scale: camera.getState().scale };
       card.setPointerCapture(e.pointerId);
     }, true);
@@ -923,19 +925,20 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     });
     function finishDrag(e) {
       if (moving?.id !== e.pointerId) return;
-      const { item, dragged, x, y } = moving;
+      const { item, dragged, x, y, mode: dragMode, base } = moving;
       moving = null;
+      if (item.card.hasPointerCapture(e.pointerId)) item.card.releasePointerCapture(e.pointerId);
       if (!dragged) return;
       suppressUntil = Date.now() + 120;
       item.card.classList.remove("sm-dragging");
-      if (e.type !== "pointerup") {
+      if (e.type !== "pointerup" || dragMode !== mode || nodes.get(item.n.id) !== item) {
         Object.assign(item.n, { x, y });
         positionNode(item);
         item.incoming.forEach(redraw);
         item.outgoing.forEach(redraw);
         return;
       }
-      const { n, base } = item;
+      const { n } = item;
       savePositions({ [n.id]: { dx: n.x - base.x, dy: n.y - base.y } });
     }
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) stage.addEventListener(type, finishDrag);

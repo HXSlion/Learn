@@ -419,9 +419,7 @@ export const EDGE_EAR_JS = `
   var COPY=window.__LEARN_COPY||[];
   var META=window.__LEARN_META||{};
   var LESSON_ID=META.lessonId||location.pathname;
-  function saveAllNotes(all){
-    return window.LearnStore.saveLessonNotes(LESSON_ID,all[LESSON_ID]);
-  }
+  var store=window.LearnStore;
 
   function composeCopy(idx){
     var cfg=window.LearnStore ? window.LearnStore.getCopyCfg() : {includeHead:true,intro:"",footer:"我的问题"};
@@ -482,21 +480,37 @@ export const EDGE_EAR_JS = `
     else fallbackCopyBox(text);
   }
 
-  var allStore=window.LearnStore.getNotesMap();
-  if(!allStore[LESSON_ID]) allStore[LESSON_ID]={};
-  var lessonStore=allStore[LESSON_ID];
-  if(lessonStore.$legacy){
-    var archive=document.createElement("details");
+  var lessonStore=store.getNotesMap()[LESSON_ID]||{};
+  var units=new Map();
+  var archive=document.createElement("details");
+  archive.className="ear-archive";
+  function renderArchive(){
+    if(!lessonStore.$legacy){archive.remove();return;}
     var heading=document.createElement("summary");
     heading.textContent="旧版批注（已合并或拆分的内容）";
-    archive.append(heading);
+    archive.replaceChildren(heading);
     Object.entries(lessonStore.$legacy).forEach(function(pair){
       var row=document.createElement("p"),rec=pair[1];
-      row.textContent="原第 "+(Number(pair[0])+1)+" 块"+(rec.starred?" ★ ":" ")+(rec.notes||[]).join(" · ");
+      row.textContent="原第 "+(Number(pair[0])+1)+" 块"+(rec.starred?" ★ ":" ")+rec.notes.join(" · ");
       archive.append(row);
     });
-    document.getElementById("lesson-blocks")?.after(archive);
+    if(!archive.isConnected) document.getElementById("lesson-blocks")?.after(archive);
   }
+  function syncLesson(next){
+    var previous=lessonStore;
+    lessonStore=next;
+    if(JSON.stringify(previous.$legacy)!==JSON.stringify(next.$legacy)) renderArchive();
+    units.forEach(function(render,idx){
+      if(JSON.stringify(previous[idx])!==JSON.stringify(next[idx])) render();
+    });
+  }
+  renderArchive();
+  window.addEventListener("storage",function(e){
+    if(!e.key || e.key===store.KEYS.notes) syncLesson(store.getNotesMap()[LESSON_ID]||{});
+  });
+  window.addEventListener("pageshow",function(e){
+    if(e.persisted) syncLesson(store.getNotesMap()[LESSON_ID]||{});
+  });
 
   var activePopover=null;
   function closeActivePopover(){
@@ -542,16 +556,19 @@ export const EDGE_EAR_JS = `
     var starBtn=unit.querySelector('[data-ear-act="star"]');
     if(!card || !ear || !popover) return;
 
-    function getRec(){
-      if(!lessonStore[idx]) lessonStore[idx]={starred:false,notes:[]};
-      return lessonStore[idx];
+    function update(edit){
+      var latest=store.updateLessonNote(LESSON_ID,idx,edit);
+      if(!latest) return false;
+      syncLesson(latest);
+      return latest[idx];
     }
     function syncDockState(){
       var rec=lessonStore[idx];
       var count=(rec && Array.isArray(rec.notes))?rec.notes.length:0;
-      var hasNotes=count>0;
+      var editing=!!listEl?.querySelector(".m-edit-form");
+      var hasNotes=count>0 || editing;
       var openComp=!!(compFold && compFold.classList.contains("is-open"));
-      var collapsed=!!(rec && rec.collapsed);
+      var collapsed=!editing && !!(rec && rec.collapsed);
       unit.classList.toggle("has-margin",!!(hasNotes || openComp));
       if(dockFold) dockFold.classList.toggle("is-open",!!(hasNotes || openComp));
       if(dock) dock.classList.toggle("has-notes",hasNotes);
@@ -562,8 +579,7 @@ export const EDGE_EAR_JS = `
       if(ear) ear.classList.toggle("has-state",!!((rec && rec.starred) || hasNotes));
     }
     function startInlineEdit(noteEl, ni){
-      var rec=getRec();
-      var orig=rec.notes[ni]||"";
+      var orig=noteEl.querySelector("p").textContent;
       var editForm=document.createElement("form");
       editForm.className="m-edit-form";
       editForm.innerHTML=
@@ -579,17 +595,21 @@ export const EDGE_EAR_JS = `
       eta.value=orig;
       var applyEdit=function(){
         var next=eta.value.trim();
-        if(!next){renderUnit();return;}
-        rec.notes[ni]=next;
-        saveAllNotes(allStore);
-        renderUnit();
-        if(window.__learnToast) window.__learnToast("批注已更新");
+        if(!next){renderUnit(noteEl);return;}
+        var conflict=false;
+        if(!update(function(rec){
+          // A remote edit or deletion can change what this index refers to.
+          if(rec.notes[ni]===orig) rec.notes[ni]=next;
+          else {conflict=true;rec.notes.push(next);}
+        })) return;
+        renderUnit(noteEl);
+        if(window.__learnToast) window.__learnToast(conflict?"原批注已变更，修改已另存为新批注":"批注已更新");
       };
       editForm.addEventListener("submit",function(e){e.preventDefault();applyEdit();});
-      editForm.querySelector(".m-edit-cancel").addEventListener("click",function(){renderUnit();});
+      editForm.querySelector(".m-edit-cancel").addEventListener("click",function(){renderUnit(noteEl);});
       eta.addEventListener("keydown",function(e){
         if((e.ctrlKey || e.metaKey) && e.key==="Enter"){e.preventDefault();applyEdit();}
-        else if(e.key==="Escape"){e.preventDefault();renderUnit();}
+        else if(e.key==="Escape"){e.preventDefault();renderUnit(noteEl);}
       });
       if(window.__labSwap){
         window.__labSwap(noteEl,function(){noteEl.innerHTML="";noteEl.appendChild(editForm);},{height:true,dy:0});
@@ -617,7 +637,7 @@ export const EDGE_EAR_JS = `
         '</div>';
       return div;
     }
-    function renderUnit(){
+    function renderUnit(finished){
       var rec=lessonStore[idx]||{starred:false,notes:[]};
       card.classList.toggle("is-starred",!!rec.starred);
       if(starBtn){
@@ -626,14 +646,29 @@ export const EDGE_EAR_JS = `
         if(lbl) lbl.textContent=rec.starred?"已标疑难":"标为疑难";
       }
       if(listEl){
-        listEl.innerHTML="";
-        (rec.notes||[]).forEach(function(t,i){listEl.appendChild(createNoteNode(t,i));});
+        // Patch rows in place. Never detach an active textarea on storage events.
+        var rows=new Map();
+        Array.from(listEl.children).forEach(function(row){
+          var i=Number(row.dataset.noteIdx);
+          if(row!==finished && row.querySelector(".m-edit-form")) rows.set(i,row);
+          else if(i>=rec.notes.length) row.remove();
+          else {
+            if(row===finished || row.querySelector("p")?.textContent!==rec.notes[i]){
+              var next=createNoteNode(rec.notes[i],i);
+              row.replaceWith(next);
+              row=next;
+            }
+            rows.set(i,row);
+          }
+        });
+        rec.notes.forEach(function(t,i){
+          if(!rows.has(i)) listEl.insertBefore(createNoteNode(t,i),listEl.children[i]||null);
+        });
       }
       syncDockState();
     }
     function openComposer(){
-      var rec=getRec();
-      if(rec.collapsed){rec.collapsed=false;saveAllNotes(allStore);}
+      if(lessonStore[idx]?.collapsed) update(function(rec){rec.collapsed=false;});
       if(compFold) compFold.classList.add("is-open");
       syncDockState();
       if(ta){
@@ -696,22 +731,16 @@ export const EDGE_EAR_JS = `
     }
     if(toggleBtn){
       toggleBtn.addEventListener("click",function(){
-        var rec=getRec();
-        rec.collapsed=!rec.collapsed;
-        saveAllNotes(allStore);
-        syncDockState();
+        update(function(rec){rec.collapsed=!rec.collapsed;});
       });
     }
 
     if(starBtn){
       starBtn.addEventListener("click",function(){
-        var rec=getRec();
-        rec.starred=!rec.starred;
-        if(saveAllNotes(allStore)){
-          window.dispatchEvent(new CustomEvent("learn:notes",{detail:{lessonId:LESSON_ID}}));
-        }
+        var rec=update(function(latest){latest.starred=!latest.starred;});
+        if(!rec) return;
+        window.dispatchEvent(new CustomEvent("learn:notes",{detail:{lessonId:LESSON_ID}}));
         var r=starBtn.getBoundingClientRect();
-        renderUnit();
         if(rec.starred && window.__labBurst) window.__labBurst(r.left+r.width/2,r.top+r.height/2);
         if(window.__learnToast) window.__learnToast(rec.starred?"已标为疑难重点":"已取消疑难标记");
       });
@@ -721,12 +750,8 @@ export const EDGE_EAR_JS = `
       var submitNote=function(){
         var v=ta.value.trim();
         if(!v) return;
-        var rec=getRec();
-        rec.notes.push(v);
-        rec.collapsed=false;
+        if(!update(function(rec){rec.notes.push(v);rec.collapsed=false;})) return;
         ta.value="";
-        saveAllNotes(allStore);
-        if(listEl) listEl.appendChild(createNoteNode(v,rec.notes.length-1));
         closeComposer();
         if(window.__learnToast) window.__learnToast("批注已贴到卡片下方");
       };
@@ -750,12 +775,14 @@ export const EDGE_EAR_JS = `
         if(!d) return;
         var noteEl=d.closest(".m-note");
         var ni=Number(d.getAttribute("data-del"));
+        var original=noteEl.querySelector("p").textContent;
         noteEl.classList.add("is-leaving");
         setTimeout(function(){
-          var rec=getRec();
-          rec.notes.splice(ni,1);
-          saveAllNotes(allStore);
-          renderUnit();
+          noteEl.classList.remove("is-leaving");
+          if(!update(function(rec){
+            if(rec.notes[ni]!==original) return false;
+            rec.notes.splice(ni,1);
+          })) syncLesson(store.getNotesMap()[LESSON_ID]||{});
         },200);
       });
       listEl.addEventListener("dblclick",function(e){
@@ -766,6 +793,7 @@ export const EDGE_EAR_JS = `
       });
     }
 
+    units.set(idx,renderUnit);
     renderUnit();
   });
 })();

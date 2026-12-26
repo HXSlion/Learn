@@ -18,6 +18,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { STORE_RUNTIME_JS } from "./core/store.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -1139,6 +1140,126 @@ async function verifyBlindReview(browser, engine) {
     console.log("  已检验节内 Astrolabe 双风格、三层视差、反向双环、脉冲、减动、打印与侧面点击回焦");
   } finally {
     test(!errors.length, "盲审回归报错 " + errors.join(" | "));
+    await ctx.close();
+  }
+}
+
+// Keep both tabs open throughout each operation. Reloading before the edit
+// would hide a stale lesson snapshot or a drag bound to the wrong layout.
+async function verifyLiveUpdates(browser, engine) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  ctx.setDefaultTimeout(15000);
+  const errors = [];
+  ctx.on("page", p => {
+    p.on("pageerror", e => errors.push(e.message));
+    p.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  });
+  const test = (ok, msg) => check(engine, ok, msg);
+  const a = await ctx.newPage(), b = await ctx.newPage();
+  const lesson = "math105/ch2/2.2", bio = "biol110/w1/1.1", cs = "cs201/w1/1.1";
+  const course = id => baseUrl + "/courses/" + id + "/index.html";
+  const unit = idx => a.locator('.edge-unit[data-idx="' + idx + '"]');
+  const ear = async (idx, action) => {
+    await unit(idx).locator(".ear-trigger").click();
+    await unit(idx).locator('[data-ear-act="' + action + '"]').click();
+  };
+  const restore = async data => {
+    await b.fill("#set-json-io", JSON.stringify(data));
+    await b.click("#btn-json-import");
+    return b.textContent("#import-result");
+  };
+  const notes = () => a.evaluate(id => JSON.parse(localStorage.getItem("learn.notes.v1"))[id], lesson);
+  const overlay = () => a.evaluate(() => JSON.parse(localStorage.getItem("learn.overlay.v1")));
+  try {
+    await b.goto(baseUrl + "/settings.html#data");
+    await a.goto(baseUrl + "/review.html");
+    for (const p of [a, b]) test(await p.evaluate(js => !!window.LearnStore &&
+      [...document.scripts].some(s => s.textContent.includes(js)), STORE_RUNTIME_JS), "浏览器内联 Store 行尾或版本不匹配");
+    await a.goto(course(lesson) + "#card-7");
+    await ear(7, "note");
+    const draft = unit(7).locator(".m-composer textarea");
+    await draft.fill("待提交");
+    await restore({ notes: { [lesson]: {
+      0: { notes: ["A"] }, 1: { notes: ["B"] }, 6: { starred: true, notes: ["main example 1"] },
+      11: { starred: true, notes: ["removed chapter"] },
+    } } });
+    await unit(7).locator(".ear-host.is-starred").waitFor();
+    test(await draft.inputValue() === "待提交" && await unit(7).locator(".m-note p").textContent() === "main example 1" &&
+      (await a.textContent(".ear-archive")).includes("removed chapter"), "恢复后批注、星标、旧版归档或草稿未同步");
+    await ear(8, "star");
+    const saved = await notes();
+    test(saved.$edition === 2 && saved[7]?.starred && saved[7].notes[0] === "main example 1" &&
+      saved[8]?.starred && saved[0]?.notes.join() === "A,B" && Object.keys(saved.$legacy || {}).join() === "0,1,11" &&
+      saved.$legacy[11].notes[0] === "removed chapter", "未重载即标星覆盖同节恢复数据");
+    await unit(7).locator("[data-edit]").click();
+    const editing = unit(7).locator(".m-edit-form textarea");
+    await editing.fill("新版本");
+    await restore({ notes: { [lesson]: { 6: { notes: ["外部追加"] } } } });
+    await unit(7).getByText("外部追加", { exact: true }).waitFor();
+    test(await editing.inputValue() === "新版本" && await draft.inputValue() === "待提交", "外部追加丢失编辑内容");
+    await editing.press("Control+Enter");
+    await draft.press("Control+Enter");
+    test((await notes())[7].notes.join() === "新版本,外部追加,待提交", "同块更新覆盖外部追加内容");
+    await unit(7).locator('[data-del="0"]').click();
+    await restore({ notes: { [lesson]: { 6: { notes: ["删除期间追加"] } } } });
+    await a.waitForFunction(id => JSON.parse(localStorage.getItem("learn.notes.v1"))[id][7].notes.join() ===
+      "外部追加,待提交,删除期间追加", lesson);
+    await b.evaluate(() => localStorage.removeItem("learn.notes.v1"));
+    await a.waitForSelector(".ear-archive", { state: "detached" });
+    await restore({ notes: { [lesson]: { 6: { starred: true } } } });
+    await unit(7).locator(".ear-host.is-starred").waitFor();
+    await ear(7, "note");
+    await draft.fill("精简备份新增");
+    await draft.press("Control+Enter");
+    const slim = (await notes())[7];
+    test(slim.starred && slim.notes.join() === "精简备份新增", "仅星标备份不能新增批注");
+    console.log("  已检验 Store 行尾、无刷新恢复后标星、归档与草稿同步、同块编辑删除、仅星标备份");
+
+    const good = { layoutMode: "week", updatedAt: 10, notes: { [bio]: "保留" },
+      positions: { week: { [bio]: { dx: 11, dy: 9 } }, tree: { [bio]: { dx: 7, dy: 5 } } } };
+    const bad = { ...good, updatedAt: 20, positions: { ...good.positions, week: { [bio]: { dx: 1e100, dy: 0 } } } };
+    await b.evaluate(data => localStorage.setItem("learn.overlay.v1", JSON.stringify(data)), { biol110: bad });
+    await a.goto(course("cs201"));
+    const focus = async () => {
+      await a.keyboard.press("/");
+      await a.fill(".sm-search input", "1.1");
+      await a.press(".sm-search input", "Enter");
+      await a.waitForSelector(".sm-preview.sm-visible .sm-memo");
+    };
+    await focus();
+    await a.fill(".sm-memo", "未受影响");
+    await a.click(".sm-save");
+    const isolated = await overlay();
+    test(isolated.cs201?.notes[cs] === "未受影响" && !isolated.biol110.positions.week[bio] &&
+      isolated.biol110.positions.tree[bio].dy === 5 && isolated.biol110.notes[bio] === "保留", "本地坏坐标阻断他课或清空有效值");
+    test((await restore({ overlays: { biol110: good } })).includes("更新 1 门课") &&
+      (await overlay()).biol110.positions.week[bio]?.dx === 11, "正常备份不能修复已隔离坐标");
+    test((await restore({ overlays: { biol110: bad } })).includes("跳过 1") &&
+      (await overlay()).biol110.positions.week[bio]?.dx === 11, "越界备份未拒绝");
+    await Promise.all([a.goto(course("biol110")), b.goto(course("biol110"))]);
+    for (const next of ["tree", "week"]) {
+      await focus();
+      await a.click(".sm-preview .sm-close");
+      if (await a.getAttribute(".sm-arrange", "aria-pressed") !== "true") await a.click(".sm-arrange");
+      const node = a.locator('[data-node-id="' + bio + '"]');
+      await node.hover();
+      const box = await node.boundingBox();
+      await a.mouse.down();
+      await a.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2 + 14, { steps: 4 });
+      await a.waitForSelector(".sm-dragging");
+      await b.click('.sm-mode[data-mode="' + next + '"]');
+      await a.waitForSelector('.sm-map[data-layout="' + next + '"]');
+      test(!await a.locator(".sm-dragging").count(), "切换布局未即时取消拖动 " + next);
+      await a.mouse.up();
+      const rec = (await overlay()).biol110;
+      test(rec.layoutMode === next && JSON.stringify(rec.positions) === JSON.stringify(good.positions),
+        "松手覆盖目标布局偏移 " + next);
+    }
+    await a.reload();
+    test(JSON.stringify((await overlay()).biol110.positions) === JSON.stringify(good.positions), "双向切换后重载偏移变化");
+    console.log("  已检验本地极端坐标隔离、严格导入与拖动中双向切换布局");
+  } finally {
+    test(!errors.length, "实时更新页面报错 " + errors.join(" | "));
     await ctx.close();
   }
 }
@@ -2393,6 +2514,7 @@ async function runEngineSuite(engineName) {
     await verifyPersistence(browser, engineName);
     await verifyWave3(browser, engineName);
     await verifyBlindReview(browser, engineName);
+    await verifyLiveUpdates(browser, engineName);
   } finally {
     await browser.close();
   }

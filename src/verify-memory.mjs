@@ -230,16 +230,38 @@ function verifyOpenReadingUpgrade(root, cards) {
   for (const copy of [old, old, migrated]) assert.equal(store.importNotes(copy).changed, 0);
   assert.deepEqual(store.getNotesMap(), migrated);
   assert.equal(writes, 1);
+  const lesson = "math105/ch2/2.2";
+  saved = "{}";
+  const slim = { [lesson]: { 6: { starred: true }, 11: { notes: ["archive", null, 4] } } };
+  assert.equal(store.importNotes(slim).changed, 1);
+  assert.deepEqual(store.getNotesMap()[lesson][7].notes, []);
+  assert.deepEqual(store.getNotesMap()[lesson].$legacy[11].notes, ["archive"]);
+  // Simulate a write before the receiving tab was notified.
+  const latest = JSON.parse(saved);
+  latest[lesson][7].notes.push("external");
+  latest[lesson][8] = { notes: ["keep"] };
+  saved = JSON.stringify(latest);
+  store.updateLessonNote(lesson, 8, rec => { rec.starred = true; });
+  store.updateLessonNote(lesson, 7, rec => { rec.notes.push("new"); });
+  const merged = JSON.parse(saved)[lesson];
+  assert.deepEqual(merged[7], { starred: true, notes: ["external", "new"] });
+  assert.deepEqual(merged[8], { starred: true, notes: ["keep"] });
+  assert.deepEqual(merged.$legacy, latest[lesson].$legacy);
+  assert.equal(merged.$edition, 2);
+  console.log("✔ 精简备份规范化、通知前同节单字段更新、旧批注归档保留");
   console.log("✔ MATH 105 纸耳 22 节 388 块 · 134 道例题含 121 个移位 · 重载、归档与重复导入通过");
 }
 
 export function verifyMemory(root) {
-  // Git 在 Windows 检出时可能转成 CRLF，JS 模板字符串中的换行始终为 LF。
-  const readPage = (name) => fs.readFileSync(path.join(root, name), "utf8").replace(/\r\n/g, "\n");
+  // Function#toString 会保留检出文件的行尾。页面和内联脚本使用相同的文本约定。
+  const lf = text => text.replace(/\r\n?/g, "\n");
+  const runtime = lf(STORE_RUNTIME_JS);
+  assert.equal(STORE_RUNTIME_JS, runtime, "LearnStore 构建输出必须是 LF");
+  const readPage = name => lf(fs.readFileSync(path.join(root, name), "utf8"));
   const review = readPage("review.html");
   const settings = readPage("settings.html");
   for (const page of [review, settings]) {
-    assert.ok(page.includes(STORE_RUNTIME_JS), "复盘页或设置页的 LearnStore 未更新");
+    assert.ok(page.includes(runtime), "复盘页或设置页的 LearnStore 未更新");
   }
   assert.ok(settings.includes("store.importMemory(o.memory)") && settings.includes("store.getMemoryMap()"));
   const cards = JSON.parse(review.match(/var MEM_BANK=(\[.*\]);/)[1]);

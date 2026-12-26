@@ -8888,16 +8888,25 @@ window.__learnIcon=window.__labIcon=(function(){
   window.LearnStore={
     ...(function createLessonNotes(index, storage, key, notify) {
   const object = x => x && typeof x === "object" && !Array.isArray(x);
-  const valid = r => object(r) && (!("notes" in r) || (Array.isArray(r.notes) && r.notes.every(t => typeof t === "string")));
+  const normalize = rec => ({ ...rec, notes: Array.isArray(rec?.notes) ? rec.notes.filter(t => typeof t === "string") : [] });
+  function normalizeLesson(lesson) {
+    const result = { ...lesson };
+    for (const [i, rec] of Object.entries(lesson)) {
+      if (/^\d+$/.test(i)) result[i] = normalize(rec);
+      else if (i === "$legacy" && object(rec)) result[i] = normalizeLesson(rec);
+    }
+    return result;
+  }
   function combine(current, next) {
     if (!current || JSON.stringify(current) === JSON.stringify(next)) return next;
     const notes = [...(current.notes || [])];
     for (const text of next.notes || []) if (!notes.includes(text)) notes.push(text);
     return { ...next, ...current, starred: !!(current.starred || next.starred), notes };
   }
-  function convert(id, lesson) {
-    const targets = index[id];
-    if (!targets || lesson.$edition === 2) return lesson;
+  function convert(id, raw) {
+    const lesson = normalizeLesson(raw);
+    const targets = Object.hasOwn(index, id) && index[id];
+    if (!targets || lesson.$edition != null) return lesson;
     const result = { $edition: 2 };
     for (const [i, record] of Object.entries(lesson)) {
       const dest = targets[i];
@@ -8912,10 +8921,10 @@ window.__learnIcon=window.__labIcon=(function(){
     const map = JSON.parse(storage().getItem(key) ?? "{}");
     if (!object(map)) throw new Error("Invalid notes");
     let changed = false;
-    for (const id of Object.keys(index)) {
-      if (!map[id] || !object(map[id]) || map[id].$edition != null) continue;
-      map[id] = convert(id, map[id]);
-      changed = true;
+    for (const [id, lesson] of Object.entries(map)) {
+      if (!object(lesson)) continue;
+      if (Object.hasOwn(index, id) && lesson.$edition == null) changed = true;
+      map[id] = convert(id, lesson);
     }
     if (changed) {
       try { storage().setItem(key, JSON.stringify(map)); }
@@ -8929,10 +8938,10 @@ window.__learnIcon=window.__labIcon=(function(){
       const map = read();
       let changed = 0, skipped = 0;
       for (const [id, raw] of Object.entries(data)) {
-        const validGroup = g => object(g) && Object.entries(g).every(([i, r]) => /^\d+$/.test(i) && valid(r));
+        const validGroup = g => object(g) && Object.entries(g).every(([i, r]) => /^\d+$/.test(i) && object(r));
         if (!/^[\w.-]+\/[\w.-]+\/[\w.-]+$/.test(id) || !object(raw) ||
             !Object.entries(raw).every(([i,r]) => i === "$edition" ? r === 2 :
-              i === "$legacy" ? validGroup(r) : /^\d+$/.test(i) && valid(r))) { skipped++; continue; }
+              i === "$legacy" ? validGroup(r) : /^\d+$/.test(i) && object(r))) { skipped++; continue; }
         const incoming = convert(id, raw);
         const local = map[id] ||= {};
         const before = JSON.stringify(local);
@@ -8953,12 +8962,18 @@ window.__learnIcon=window.__labIcon=(function(){
   return {
     getNotesMap() { try { return read(); } catch { return {}; } },
     importNotes,
-    saveLessonNotes(id, lesson) {
+    // Never write a tab's cached lesson back over a newly restored backup.
+    updateLessonNote(id, idx, edit) {
       try {
+        if (!/^[\w.-]+\/[\w.-]+\/[\w.-]+$/.test(id) || !/^\d+$/.test(idx) || typeof edit !== "function") throw new Error("Invalid block");
         const map = read();
-        map[id] = index[id] ? { ...lesson, $edition: 2 } : lesson;
+        const lesson = map[id] ||= {};
+        if (index[id]) lesson.$edition = 2;
+        const rec = normalize(lesson[idx]);
+        if (edit(rec) === false) return false;
+        lesson[idx] = rec;
         storage().setItem(key, JSON.stringify(map));
-        return true;
+        return lesson;
       } catch { notify("批注未保存，请检查本地存储"); return false; }
     },
   };
@@ -9033,7 +9048,17 @@ window.__learnIcon=window.__labIcon=(function(){
         if (!address(course, id)) fail();
         if (type === "notes") {
           if (typeof value !== "string" || value.length > 480 || Array.from(value).length > 240) fail();
-        } else if (!only(value, ["dx", "dy"]) || !validOffset(value.dx) || !validOffset(value.dy)) fail();
+        } else {
+          if (!only(value, ["dx", "dy"])) fail();
+          if (!validOffset(value.dx) || !validOffset(value.dy)) {
+            // A bad local offset must not block unrelated edits. Discard its
+            // clock too, otherwise it would suppress valid older backups.
+            if (!local) fail();
+            delete values[id];
+            delete rec.clocks[type + ":" + id];
+            continue;
+          }
+        }
         rec.clocks[type + ":" + id] ||= [ts, ""];
       }
     }
@@ -9695,9 +9720,7 @@ window.__learnIcon=window.__labIcon=(function(){
   var COPY=window.__LEARN_COPY||[];
   var META=window.__LEARN_META||{};
   var LESSON_ID=META.lessonId||location.pathname;
-  function saveAllNotes(all){
-    return window.LearnStore.saveLessonNotes(LESSON_ID,all[LESSON_ID]);
-  }
+  var store=window.LearnStore;
 
   function composeCopy(idx){
     var cfg=window.LearnStore ? window.LearnStore.getCopyCfg() : {includeHead:true,intro:"",footer:"我的问题"};
@@ -9758,21 +9781,37 @@ window.__learnIcon=window.__labIcon=(function(){
     else fallbackCopyBox(text);
   }
 
-  var allStore=window.LearnStore.getNotesMap();
-  if(!allStore[LESSON_ID]) allStore[LESSON_ID]={};
-  var lessonStore=allStore[LESSON_ID];
-  if(lessonStore.$legacy){
-    var archive=document.createElement("details");
+  var lessonStore=store.getNotesMap()[LESSON_ID]||{};
+  var units=new Map();
+  var archive=document.createElement("details");
+  archive.className="ear-archive";
+  function renderArchive(){
+    if(!lessonStore.$legacy){archive.remove();return;}
     var heading=document.createElement("summary");
     heading.textContent="旧版批注（已合并或拆分的内容）";
-    archive.append(heading);
+    archive.replaceChildren(heading);
     Object.entries(lessonStore.$legacy).forEach(function(pair){
       var row=document.createElement("p"),rec=pair[1];
-      row.textContent="原第 "+(Number(pair[0])+1)+" 块"+(rec.starred?" ★ ":" ")+(rec.notes||[]).join(" · ");
+      row.textContent="原第 "+(Number(pair[0])+1)+" 块"+(rec.starred?" ★ ":" ")+rec.notes.join(" · ");
       archive.append(row);
     });
-    document.getElementById("lesson-blocks")?.after(archive);
+    if(!archive.isConnected) document.getElementById("lesson-blocks")?.after(archive);
   }
+  function syncLesson(next){
+    var previous=lessonStore;
+    lessonStore=next;
+    if(JSON.stringify(previous.$legacy)!==JSON.stringify(next.$legacy)) renderArchive();
+    units.forEach(function(render,idx){
+      if(JSON.stringify(previous[idx])!==JSON.stringify(next[idx])) render();
+    });
+  }
+  renderArchive();
+  window.addEventListener("storage",function(e){
+    if(!e.key || e.key===store.KEYS.notes) syncLesson(store.getNotesMap()[LESSON_ID]||{});
+  });
+  window.addEventListener("pageshow",function(e){
+    if(e.persisted) syncLesson(store.getNotesMap()[LESSON_ID]||{});
+  });
 
   var activePopover=null;
   function closeActivePopover(){
@@ -9818,16 +9857,19 @@ window.__learnIcon=window.__labIcon=(function(){
     var starBtn=unit.querySelector('[data-ear-act="star"]');
     if(!card || !ear || !popover) return;
 
-    function getRec(){
-      if(!lessonStore[idx]) lessonStore[idx]={starred:false,notes:[]};
-      return lessonStore[idx];
+    function update(edit){
+      var latest=store.updateLessonNote(LESSON_ID,idx,edit);
+      if(!latest) return false;
+      syncLesson(latest);
+      return latest[idx];
     }
     function syncDockState(){
       var rec=lessonStore[idx];
       var count=(rec && Array.isArray(rec.notes))?rec.notes.length:0;
-      var hasNotes=count>0;
+      var editing=!!listEl?.querySelector(".m-edit-form");
+      var hasNotes=count>0 || editing;
       var openComp=!!(compFold && compFold.classList.contains("is-open"));
-      var collapsed=!!(rec && rec.collapsed);
+      var collapsed=!editing && !!(rec && rec.collapsed);
       unit.classList.toggle("has-margin",!!(hasNotes || openComp));
       if(dockFold) dockFold.classList.toggle("is-open",!!(hasNotes || openComp));
       if(dock) dock.classList.toggle("has-notes",hasNotes);
@@ -9838,8 +9880,7 @@ window.__learnIcon=window.__labIcon=(function(){
       if(ear) ear.classList.toggle("has-state",!!((rec && rec.starred) || hasNotes));
     }
     function startInlineEdit(noteEl, ni){
-      var rec=getRec();
-      var orig=rec.notes[ni]||"";
+      var orig=noteEl.querySelector("p").textContent;
       var editForm=document.createElement("form");
       editForm.className="m-edit-form";
       editForm.innerHTML=
@@ -9855,17 +9896,21 @@ window.__learnIcon=window.__labIcon=(function(){
       eta.value=orig;
       var applyEdit=function(){
         var next=eta.value.trim();
-        if(!next){renderUnit();return;}
-        rec.notes[ni]=next;
-        saveAllNotes(allStore);
-        renderUnit();
-        if(window.__learnToast) window.__learnToast("批注已更新");
+        if(!next){renderUnit(noteEl);return;}
+        var conflict=false;
+        if(!update(function(rec){
+          // A remote edit or deletion can change what this index refers to.
+          if(rec.notes[ni]===orig) rec.notes[ni]=next;
+          else {conflict=true;rec.notes.push(next);}
+        })) return;
+        renderUnit(noteEl);
+        if(window.__learnToast) window.__learnToast(conflict?"原批注已变更，修改已另存为新批注":"批注已更新");
       };
       editForm.addEventListener("submit",function(e){e.preventDefault();applyEdit();});
-      editForm.querySelector(".m-edit-cancel").addEventListener("click",function(){renderUnit();});
+      editForm.querySelector(".m-edit-cancel").addEventListener("click",function(){renderUnit(noteEl);});
       eta.addEventListener("keydown",function(e){
         if((e.ctrlKey || e.metaKey) && e.key==="Enter"){e.preventDefault();applyEdit();}
-        else if(e.key==="Escape"){e.preventDefault();renderUnit();}
+        else if(e.key==="Escape"){e.preventDefault();renderUnit(noteEl);}
       });
       if(window.__labSwap){
         window.__labSwap(noteEl,function(){noteEl.innerHTML="";noteEl.appendChild(editForm);},{height:true,dy:0});
@@ -9893,7 +9938,7 @@ window.__learnIcon=window.__labIcon=(function(){
         '</div>';
       return div;
     }
-    function renderUnit(){
+    function renderUnit(finished){
       var rec=lessonStore[idx]||{starred:false,notes:[]};
       card.classList.toggle("is-starred",!!rec.starred);
       if(starBtn){
@@ -9902,14 +9947,29 @@ window.__learnIcon=window.__labIcon=(function(){
         if(lbl) lbl.textContent=rec.starred?"已标疑难":"标为疑难";
       }
       if(listEl){
-        listEl.innerHTML="";
-        (rec.notes||[]).forEach(function(t,i){listEl.appendChild(createNoteNode(t,i));});
+        // Patch rows in place. Never detach an active textarea on storage events.
+        var rows=new Map();
+        Array.from(listEl.children).forEach(function(row){
+          var i=Number(row.dataset.noteIdx);
+          if(row!==finished && row.querySelector(".m-edit-form")) rows.set(i,row);
+          else if(i>=rec.notes.length) row.remove();
+          else {
+            if(row===finished || row.querySelector("p")?.textContent!==rec.notes[i]){
+              var next=createNoteNode(rec.notes[i],i);
+              row.replaceWith(next);
+              row=next;
+            }
+            rows.set(i,row);
+          }
+        });
+        rec.notes.forEach(function(t,i){
+          if(!rows.has(i)) listEl.insertBefore(createNoteNode(t,i),listEl.children[i]||null);
+        });
       }
       syncDockState();
     }
     function openComposer(){
-      var rec=getRec();
-      if(rec.collapsed){rec.collapsed=false;saveAllNotes(allStore);}
+      if(lessonStore[idx]?.collapsed) update(function(rec){rec.collapsed=false;});
       if(compFold) compFold.classList.add("is-open");
       syncDockState();
       if(ta){
@@ -9972,22 +10032,16 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     if(toggleBtn){
       toggleBtn.addEventListener("click",function(){
-        var rec=getRec();
-        rec.collapsed=!rec.collapsed;
-        saveAllNotes(allStore);
-        syncDockState();
+        update(function(rec){rec.collapsed=!rec.collapsed;});
       });
     }
 
     if(starBtn){
       starBtn.addEventListener("click",function(){
-        var rec=getRec();
-        rec.starred=!rec.starred;
-        if(saveAllNotes(allStore)){
-          window.dispatchEvent(new CustomEvent("learn:notes",{detail:{lessonId:LESSON_ID}}));
-        }
+        var rec=update(function(latest){latest.starred=!latest.starred;});
+        if(!rec) return;
+        window.dispatchEvent(new CustomEvent("learn:notes",{detail:{lessonId:LESSON_ID}}));
         var r=starBtn.getBoundingClientRect();
-        renderUnit();
         if(rec.starred && window.__labBurst) window.__labBurst(r.left+r.width/2,r.top+r.height/2);
         if(window.__learnToast) window.__learnToast(rec.starred?"已标为疑难重点":"已取消疑难标记");
       });
@@ -9997,12 +10051,8 @@ window.__learnIcon=window.__labIcon=(function(){
       var submitNote=function(){
         var v=ta.value.trim();
         if(!v) return;
-        var rec=getRec();
-        rec.notes.push(v);
-        rec.collapsed=false;
+        if(!update(function(rec){rec.notes.push(v);rec.collapsed=false;})) return;
         ta.value="";
-        saveAllNotes(allStore);
-        if(listEl) listEl.appendChild(createNoteNode(v,rec.notes.length-1));
         closeComposer();
         if(window.__learnToast) window.__learnToast("批注已贴到卡片下方");
       };
@@ -10026,12 +10076,14 @@ window.__learnIcon=window.__labIcon=(function(){
         if(!d) return;
         var noteEl=d.closest(".m-note");
         var ni=Number(d.getAttribute("data-del"));
+        var original=noteEl.querySelector("p").textContent;
         noteEl.classList.add("is-leaving");
         setTimeout(function(){
-          var rec=getRec();
-          rec.notes.splice(ni,1);
-          saveAllNotes(allStore);
-          renderUnit();
+          noteEl.classList.remove("is-leaving");
+          if(!update(function(rec){
+            if(rec.notes[ni]!==original) return false;
+            rec.notes.splice(ni,1);
+          })) syncLesson(store.getNotesMap()[LESSON_ID]||{});
         },200);
       });
       listEl.addEventListener("dblclick",function(e){
@@ -10042,6 +10094,7 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     }
 
+    units.set(idx,renderUnit);
     renderUnit();
   });
 })();

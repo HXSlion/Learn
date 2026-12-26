@@ -592,6 +592,15 @@ for (const p of PLUGINS_REGISTRY) {
     store.importOverlays(older).skipped === 1 && !get().positions.tree[id] && !get().notes[id],
     "旧备份复活了已删除的便签或偏移");
   console.log("✔ 覆盖层异常时钟自愈、坐标拒绝与删除墓碑通过");
+  const polluted = JSON.parse(JSON.stringify(backup));
+  polluted.math105.positions.week[id].dx = 1e100;
+  saved.set(key, JSON.stringify(polluted).replace("1e+100", "1e500"));
+  assert(store.saveCourseOverlay("cs201", { notes: { "cs201/w1/1.1": "正常" } }).ok &&
+    !get().positions.week[id] && get().positions.tree[id].dy === 7 && get().notes[id] === "疑问",
+    "本地单个越界坐标阻断他课写入或误删有效数据");
+  assert(store.importOverlays(backup).changed === 1 && get().positions.week[id].dx === 12 &&
+    store.importOverlays(polluted).skipped === 1, "越界字段时钟阻断修复或意外放行无效备份");
+  console.log("✔ 本地非有限坐标逐项隔离、同钟备份修复与外部严格拒绝");
   const settings = fs.readFileSync(path.join(ROOT, "src/pages/settings-page.mjs"), "utf8");
   assert(settings.includes("overlays:store.getOverlayMap()") && settings.includes("store.importOverlays(o.overlays)"),
     "设置页未纳入覆盖层备份");

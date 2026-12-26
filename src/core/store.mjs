@@ -595,4 +595,4 @@ export const STORE_RUNTIME_JS = `
     }
   };
 })();
-`;
+`.replace(/\r\n?/g, "\n");

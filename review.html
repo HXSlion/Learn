@@ -5146,16 +5146,25 @@ window.__learnIcon=window.__labIcon=(function(){
   window.LearnStore={
     ...(function createLessonNotes(index, storage, key, notify) {
   const object = x => x && typeof x === "object" && !Array.isArray(x);
-  const valid = r => object(r) && (!("notes" in r) || (Array.isArray(r.notes) && r.notes.every(t => typeof t === "string")));
+  const normalize = rec => ({ ...rec, notes: Array.isArray(rec?.notes) ? rec.notes.filter(t => typeof t === "string") : [] });
+  function normalizeLesson(lesson) {
+    const result = { ...lesson };
+    for (const [i, rec] of Object.entries(lesson)) {
+      if (/^\d+$/.test(i)) result[i] = normalize(rec);
+      else if (i === "$legacy" && object(rec)) result[i] = normalizeLesson(rec);
+    }
+    return result;
+  }
   function combine(current, next) {
     if (!current || JSON.stringify(current) === JSON.stringify(next)) return next;
     const notes = [...(current.notes || [])];
     for (const text of next.notes || []) if (!notes.includes(text)) notes.push(text);
     return { ...next, ...current, starred: !!(current.starred || next.starred), notes };
   }
-  function convert(id, lesson) {
-    const targets = index[id];
-    if (!targets || lesson.$edition === 2) return lesson;
+  function convert(id, raw) {
+    const lesson = normalizeLesson(raw);
+    const targets = Object.hasOwn(index, id) && index[id];
+    if (!targets || lesson.$edition != null) return lesson;
     const result = { $edition: 2 };
     for (const [i, record] of Object.entries(lesson)) {
       const dest = targets[i];
@@ -5170,10 +5179,10 @@ window.__learnIcon=window.__labIcon=(function(){
     const map = JSON.parse(storage().getItem(key) ?? "{}");
     if (!object(map)) throw new Error("Invalid notes");
     let changed = false;
-    for (const id of Object.keys(index)) {
-      if (!map[id] || !object(map[id]) || map[id].$edition != null) continue;
-      map[id] = convert(id, map[id]);
-      changed = true;
+    for (const [id, lesson] of Object.entries(map)) {
+      if (!object(lesson)) continue;
+      if (Object.hasOwn(index, id) && lesson.$edition == null) changed = true;
+      map[id] = convert(id, lesson);
     }
     if (changed) {
       try { storage().setItem(key, JSON.stringify(map)); }
@@ -5187,10 +5196,10 @@ window.__learnIcon=window.__labIcon=(function(){
       const map = read();
       let changed = 0, skipped = 0;
       for (const [id, raw] of Object.entries(data)) {
-        const validGroup = g => object(g) && Object.entries(g).every(([i, r]) => /^\d+$/.test(i) && valid(r));
+        const validGroup = g => object(g) && Object.entries(g).every(([i, r]) => /^\d+$/.test(i) && object(r));
         if (!/^[\w.-]+\/[\w.-]+\/[\w.-]+$/.test(id) || !object(raw) ||
             !Object.entries(raw).every(([i,r]) => i === "$edition" ? r === 2 :
-              i === "$legacy" ? validGroup(r) : /^\d+$/.test(i) && valid(r))) { skipped++; continue; }
+              i === "$legacy" ? validGroup(r) : /^\d+$/.test(i) && object(r))) { skipped++; continue; }
         const incoming = convert(id, raw);
         const local = map[id] ||= {};
         const before = JSON.stringify(local);
@@ -5211,12 +5220,18 @@ window.__learnIcon=window.__labIcon=(function(){
   return {
     getNotesMap() { try { return read(); } catch { return {}; } },
     importNotes,
-    saveLessonNotes(id, lesson) {
+    // Never write a tab's cached lesson back over a newly restored backup.
+    updateLessonNote(id, idx, edit) {
       try {
+        if (!/^[\w.-]+\/[\w.-]+\/[\w.-]+$/.test(id) || !/^\d+$/.test(idx) || typeof edit !== "function") throw new Error("Invalid block");
         const map = read();
-        map[id] = index[id] ? { ...lesson, $edition: 2 } : lesson;
+        const lesson = map[id] ||= {};
+        if (index[id]) lesson.$edition = 2;
+        const rec = normalize(lesson[idx]);
+        if (edit(rec) === false) return false;
+        lesson[idx] = rec;
         storage().setItem(key, JSON.stringify(map));
-        return true;
+        return lesson;
       } catch { notify("批注未保存，请检查本地存储"); return false; }
     },
   };
@@ -5291,7 +5306,17 @@ window.__learnIcon=window.__labIcon=(function(){
         if (!address(course, id)) fail();
         if (type === "notes") {
           if (typeof value !== "string" || value.length > 480 || Array.from(value).length > 240) fail();
-        } else if (!only(value, ["dx", "dy"]) || !validOffset(value.dx) || !validOffset(value.dy)) fail();
+        } else {
+          if (!only(value, ["dx", "dy"])) fail();
+          if (!validOffset(value.dx) || !validOffset(value.dy)) {
+            // A bad local offset must not block unrelated edits. Discard its
+            // clock too, otherwise it would suppress valid older backups.
+            if (!local) fail();
+            delete values[id];
+            delete rec.clocks[type + ":" + id];
+            continue;
+          }
+        }
         rec.clocks[type + ":" + id] ||= [ts, ""];
       }
     }

@@ -43,7 +43,17 @@ export function createOverlayStore(win, storage, key, write, plain, only, safeId
         if (!address(course, id)) fail();
         if (type === "notes") {
           if (typeof value !== "string" || value.length > 480 || Array.from(value).length > 240) fail();
-        } else if (!only(value, ["dx", "dy"]) || !validOffset(value.dx) || !validOffset(value.dy)) fail();
+        } else {
+          if (!only(value, ["dx", "dy"])) fail();
+          if (!validOffset(value.dx) || !validOffset(value.dy)) {
+            // A bad local offset must not block unrelated edits. Discard its
+            // clock too, otherwise it would suppress valid older backups.
+            if (!local) fail();
+            delete values[id];
+            delete rec.clocks[type + ":" + id];
+            continue;
+          }
+        }
         rec.clocks[type + ":" + id] ||= [ts, ""];
       }
     }
