@@ -206,6 +206,8 @@ function matchVariantsInEmphasizedText(text, variants) {
   return matchVariantsInText(emParts.join(" | "), variants);
 }
 
+const glossHash = (bi, pi, key) => `#card-${bi}~gl-b${bi}-p${pi}-${key}`;
+
 /**
  * 单一事实来源：将某条词库记录解析到本节学案最权威的教学锚点（零脆弱数字下标）
  * - 可选 v.ref："gl:<key>" | "dg:<id>"（兼容 "node:<id>"）| "pin:<substr>" | "para:<唯一短语>" | "<块标题关键词>"
@@ -245,7 +247,7 @@ export function resolveTermAnchor(v, blocks = []) {
           if (g) {
             return {
               blockIdx: bi,
-              hash: `#card-${bi}~gl-b${bi}-p${pi}-${g.key}`,
+              hash: glossHash(bi, pi, g.key),
               label: formatBlockShortLabel(b),
               kind: "gloss",
             };
@@ -340,11 +342,10 @@ export function resolveTermAnchor(v, blocks = []) {
         for (let gi = 0; gi < glosses.length; gi++) {
           const g = glosses[gi];
           if (!g) continue;
-          const uid = `b${bi}-p${pi}-${g.key}`;
           if (matchVariantsInText(`${g.key || ""} ${g.inline || ""} ${g.label || ""}`, variants)) {
-            consider(0, bi, pi * 10 + gi, `#card-${bi}~gl-${uid}`, b, "gloss");
+            consider(0, bi, pi * 10 + gi, glossHash(bi, pi, g.key), b, "gloss");
           } else if (matchVariantsInText(g.body || "", variants)) {
-            consider(3, bi, pi * 10 + gi, `#card-${bi}~gl-${uid}`, b, "gloss");
+            consider(3, bi, pi * 10 + gi, glossHash(bi, pi, g.key), b, "gloss");
           }
         }
         const ptxt = p.text || "";
@@ -411,8 +412,63 @@ export function resolveTermAnchor(v, blocks = []) {
   };
 }
 
+/** 课程词典和复盘卡共用正文定位，不依赖词条在数组中的位置。 */
+export function glossaryRecord(v, ch, sec, anchor) {
+  return {
+    v,
+    chId: ch.id,
+    chTitle: ch.title,
+    secId: sec.id,
+    secTitle: sec.title,
+    lessonRelHref: `${ch.id}/${sec.id}/index.html${anchor?.hash || ""}`,
+    anchorLabel: anchor?.label || "",
+    anchorKind: anchor?.kind || "",
+  };
+}
+
+/** 按教学顺序读取独立词典。仅在全课主词、别名和本节锚点均未覆盖时，补录明确的双语行内卡。 */
+export function collectGlossarySource(entries, lessons) {
+  const bySection = new Map(lessons.map(({ section }) => [section.id, []]));
+  const names = new Set(entries.flatMap(splitTermVariants).map(normalizeTermKey));
+  for (const v of entries) {
+    const terms = bySection.get(v.secId);
+    if (!terms) throw new Error(`词典引用未知学案 §${v.secId}`);
+    terms.push(v);
+  }
+
+  const records = [];
+  for (const { chapter, section, content } of lessons) {
+    const covered = new Set();
+    const add = (v) => {
+      const anchor = resolveTermAnchor(v, content.blocks);
+      if (!anchor?.hash) throw new Error(`§${section.id} ${v.en}：${anchor?.refError || "未命中词典正文锚点"}`);
+      covered.add(anchor.hash);
+      records.push(glossaryRecord(v, chapter, section, anchor));
+    };
+    for (const v of bySection.get(section.id)) {
+      if (v.chapterId !== chapter.id) throw new Error(`§${section.id} ${v.en} 的 chapterId 不匹配`);
+      add(v);
+    }
+    for (const [bi, b] of content.blocks.entries()) {
+      if (b.type !== "narrative") continue;
+      for (const [pi, p] of b.paragraphs.entries()) {
+        for (const g of p.glosses || []) {
+          if (!g.body || covered.has(glossHash(bi, pi, g.key))) continue;
+          // 只识别「中文（English）」等明确配对，不能把内部 gloss.key 当成英文词头。
+          const pair = [g.inline, g.label].map((s) =>
+            String(s || "").trim().match(/^([^()（）]*[\u4e00-\u9fff][^()（）]*)[（(]([a-zA-Z][a-zA-Z0-9 '+.\/-]*)[）)]$/)
+          ).find(Boolean);
+          if (!pair || names.has(normalizeTermKey(pair[2]))) continue;
+          add({ zh: pair[1].trim(), en: pair[2].trim(), tier: "bridge", def: g.body, warn: g.warn, ref: `gl:${g.key}` });
+        }
+      }
+    }
+  }
+  return records;
+}
+
 /**
- * 构建期聚合某门课的全部 bioOutput.vocab → 去重课程词典数据：
+ * 构建期聚合某门课的全部词条 → 去重课程词典数据：
  * - 同词跨节出场时自动合并：若后续章节升级为 core，自动采用 core 的深度 def/warn，并记录全部出场脉络
  * - 保持首次出场顺序（周次/章节顺序），便于按教学脉络浏览
  */
@@ -513,16 +569,21 @@ export function aggregateCourseGlossary(rawEntries, { rich, hrich, plain }) {
     }
   }
 
+  // 含公式时索引已排版的可见文字，避免把 TeX 命令和分隔符写进离线搜索数据。
+  const searchable = (raw, html) => raw.includes("$") || raw.includes("⟦D:")
+    ? html.replace(/<[^>]+>/g, "").replace(/\u200b/g, "")
+    : plain ? plain(raw) : raw;
   for (const item of ordered) {
-    const plainDef = plain ? plain(item.defRaw) : item.defRaw;
-    const plainZh = plain ? plain(item.zhRaw) : item.zhRaw;
-    const plainWarn = plain ? plain(item.warnRaw) : item.warnRaw;
+    const def = searchable(item.defRaw, item.defHtml);
+    const warn = searchable(item.warnRaw, item.warnHtml);
+    item.zhPlain = searchable(item.zhRaw, item.zhHtml);
+    item.keywords = [...item.aka, def, warn].filter(Boolean).join(" ");
     item.searchBlob = [
       item.en,
       ...item.aka,
-      plainZh,
-      plainDef,
-      plainWarn,
+      item.zhPlain,
+      def,
+      warn,
       ...item.appearances.map((a) => `${a.secId} ${a.chId}`),
     ]
       .filter(Boolean)

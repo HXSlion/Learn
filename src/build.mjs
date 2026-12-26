@@ -31,7 +31,7 @@ import { buildPluginGuidePage } from "./pages/plugin-guide-page.mjs";
 import { buildReviewPage } from "./pages/review-page.mjs";
 import { buildCourseGlossaryPage } from "./pages/glossary-page.mjs";
 import { buildExamArenaPage } from "./plugins/exam-arena.mjs";
-import { aggregateCourseGlossary, isCoreVocab, resolveTermAnchor, slugifyTerm } from "./core/vocab-utils.mjs";
+import { aggregateCourseGlossary, collectGlossarySource, glossaryRecord, isCoreVocab, resolveTermAnchor, slugifyTerm } from "./core/vocab-utils.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -306,19 +306,9 @@ for (const course of courses) {
   });
   const examsList = examRecords.map((r) => r.meta);
   const lessons = [];
+  const pendingPlaceholders = [];
   let builtCourseGlossary = null;
   const courseRawVocab = [];
-  const courseHasGlossary = course.chapters.some((ch) =>
-    ch.sections.some((sec) => {
-      const fp = path.join(cDir, ch.id, sec.id, "content.json");
-      if (!fs.existsSync(fp)) return false;
-      try {
-        return fs.readFileSync(fp, "utf8").includes('"bioOutput"');
-      } catch {
-        return false;
-      }
-    })
-  );
 
   for (const ch of course.chapters) {
     ch.sections.forEach((sec, i) => {
@@ -491,16 +481,7 @@ for (const course of courses) {
               if (!v || !v.en) return;
               const anc = resolveTermAnchor(v, content.blocks || []);
               const anchorHash = anc && anc.hash ? anc.hash : "";
-              courseRawVocab.push({
-                v,
-                chId: ch.id,
-                chTitle: ch.title,
-                secId: sec.id,
-                secTitle: sec.title,
-                lessonRelHref: `${ch.id}/${sec.id}/index.html${anchorHash}`,
-                anchorLabel: anc && anc.label ? anc.label : "",
-                anchorKind: anc && anc.kind ? anc.kind : "",
-              });
+              courseRawVocab.push(glossaryRecord(v, ch, sec, anc));
               if (!isCoreVocab(v) || !v.def) return;
               memoryBank.push({
                 key: cardKey("term", slugifyTerm(v.en)),
@@ -640,19 +621,7 @@ for (const course of courses) {
         }
         built++;
       } else {
-        const html = renderPlaceholderPage({
-          course,
-          chapter: ch,
-          section: sec,
-          prev,
-          next,
-          examsList,
-          hasGlossary: courseHasGlossary,
-          katexCss: KATEX_CSS,
-          baseCss: BASE_CSS,
-          probesHtml: PROBES_HTML,
-        });
-        fs.writeFileSync(path.join(dir, "index.html"), html);
+        pendingPlaceholders.push({ dir, chapter: ch, section: sec, prev, next });
         placeholders++;
       }
     });
@@ -743,20 +712,6 @@ for (const course of courses) {
     examCount++;
   }
 
-  // 此时本课所有题目、可见记忆卡与考卷均已入库，学案和课程页共用一次布局。
-  const { graphData, lessonGraphMap } = projectCourseGraph(cDir, course, lessons, examRecords);
-  for (const { dir, lessonId, ...lesson } of lessons) {
-    const html = renderSectionPage({
-      course, ...lesson, askFor, examsList,
-      lessonGraph: lessonGraphMap?.get(lessonId) ?? null,
-      hasGlossary: courseHasGlossary,
-      math,
-      katexCss: KATEX_CSS,
-      baseCss: BASE_CSS,
-      probesHtml: PROBES_HTML,
-    });
-    fs.writeFileSync(path.join(dir, "index.html"), html);
-  }
   const firstExamMeta = examsList[0] || null;
   if (firstExamMeta) {
     examByCourse.set(course.id, firstExamMeta);
@@ -773,9 +728,25 @@ for (const course of courses) {
     });
   }
 
-  /* 构建课程专属双语术语词典（若本课包含 bioOutput 词库，100% 自动聚合去重） */
+  // 独立词典只参与词典页和深搜。所有复盘卡及其顺序键已在上面的学案扫描中生成。
+  const sourcePath = path.join(cDir, "glossary-terms.json");
+  if (fs.existsSync(sourcePath)) {
+    const source = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
+    if (source.schemaVersion !== 1 || source.courseId !== course.id || !Array.isArray(source.entries) || !source.entries.length) {
+      throw new Error(`${sourcePath}: 需要 schemaVersion 1、匹配的 courseId 和非空 entries[]`);
+    }
+    courseRawVocab.push(...collectGlossarySource(source.entries, lessons));
+  }
   if (courseRawVocab.length > 0) {
     const glossaryItems = aggregateCourseGlossary(courseRawVocab, math);
+    // 词卡由离线 JS 动态插入，静态 HTML 检查无法看到其中未配对的公式分隔符。
+    for (const it of glossaryItems) {
+      const visible = [it.en, ...it.aka, it.ph, it.zhHtml, it.defHtml, it.warnHtml].join(" ")
+        .replace(/<code\b[^>]*>[\s\S]*?<\/code>/gi, "").replace(/<[^>]+>/g, "");
+      if (/\$|\\[a-zA-Z]{2,}/.test(visible)) throw new Error(`${courseCode} ${it.en} 词条含未排版公式`);
+    }
+    const anchors = courseRawVocab.filter((r) => r.lessonRelHref.includes("#card-")).length;
+    console.log(`✔ ${courseCode} 双语词典 · ${glossaryItems.length} 词 · 正文锚点 ${anchors}/${courseRawVocab.length}`);
     const glossaryDataPayload = glossaryItems.map((it) => ({
       slug: it.slug,
       en: it.en,
@@ -829,15 +800,32 @@ for (const course of courses) {
     for (const it of glossaryItems) {
       const trail = it.appearances.map((a) => `§${a.secId}`).join(" → ");
       searchIndex.push({
-        t: cleanSnippet(`${it.en}${it.zhRaw ? ` · ${it.zhRaw}` : ""}`, 72),
+        t: cleanSnippet(`${it.en}${it.zhPlain ? ` · ${it.zhPlain}` : ""}`, 72),
         sub: `${course.title} · 词典 · ${trail}`,
-        kw: cleanSnippet([...it.aka, it.defRaw, it.warnRaw].filter(Boolean).join(" "), 140),
+        kw: cleanSnippet(it.keywords, 140),
         c: courseCode,
         k: it.tier === "core" ? "核心术语" : "英汉衔接",
         cat: "concept",
         h: `courses/${course.id}/glossary.html#term-${it.slug}`,
       });
     }
+  }
+
+  // 侧栏沿用 hasGlossary 接口，和课程主页共用实际构建结果。
+  const pageOptions = {
+    course, examsList, hasGlossary: Boolean(builtCourseGlossary),
+    katexCss: KATEX_CSS, baseCss: BASE_CSS, probesHtml: PROBES_HTML,
+  };
+  const { graphData, lessonGraphMap } = projectCourseGraph(cDir, course, lessons, examRecords);
+  for (const { dir, lessonId, ...lesson } of lessons) {
+    const html = renderSectionPage({
+      ...pageOptions, ...lesson, askFor, math,
+      lessonGraph: lessonGraphMap?.get(lessonId) ?? null,
+    });
+    fs.writeFileSync(path.join(dir, "index.html"), html);
+  }
+  for (const { dir, ...lesson } of pendingPlaceholders) {
+    fs.writeFileSync(path.join(dir, "index.html"), renderPlaceholderPage({ ...pageOptions, ...lesson }));
   }
 
   /* 构建静态课程主页（courses/<id>/index.html） */

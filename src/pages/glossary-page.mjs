@@ -1,7 +1,7 @@
 /* ============================================================
    Learn · 课程专属双语术语词典页（courses/<id>/glossary.html）
-   - 100% 构建期从各节 bioOutput.vocab 自动聚合去重（SSOT，零手工二次维护）
-   - 反孤立背词设计：默认按「核心精讲 × 教学周次」呈现，附同义表达 aka、易错提醒与跨节溯源直达
+   - 构建期从 bioOutput.vocab 或课程词典源聚合去重，释义与提醒已用 KaTeX 排版
+   - 默认按「核心精讲 × 课程顺序」呈现，附同义表达 aka、易错提醒与跨节溯源直达
    - 四态筛选（核心精讲 / 全部词 / 英汉衔接 / 生疏词）+ 中英同义瞬搜 + 遮盖快刷 + 离线朗读
    - 本地生疏本存 learn.glossary.v1，独立闭环，不污染 review.html 间隔复盘状态机
    ============================================================ */
@@ -104,7 +104,7 @@ html[data-style="brutalist"] .glp-seg{border:2px solid var(--line)}
 
 .glp-weeks{
   display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;
-  padding:4px 2px 5px;
+  padding:5px 2px;
 }
 .glp-weeks::-webkit-scrollbar{display:none}
 .glp-wk{
@@ -186,6 +186,7 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
 .glp-ico-btn.is-weak-on svg polygon{fill:currentColor}
 .glp-ico-btn.is-hidden{display:none}
 
+.glp-zh,.glp-def,.glp-warn{overflow-wrap:anywhere;overflow-x:auto}
 .glp-zh{
   font:800 13.8px/1.5 var(--sans);color:var(--accent);border-radius:5px;
   transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
@@ -273,20 +274,19 @@ export function buildCourseGlossaryPage({
   const coreCount = glossaryItems.filter((x) => x.tier === "core").length;
   const bridgeCount = glossaryItems.length - coreCount;
 
-  const weeks = [];
-  const seenCh = new Set();
-  for (const ch of course.chapters || []) {
-    if (!seenCh.has(ch.id)) {
-      seenCh.add(ch.id);
-      const shortLabel = ch.id.toUpperCase();
-      weeks.push({ id: ch.id, short: shortLabel, title: ch.title });
-    }
-  }
+  const appearances = glossaryItems.flatMap((it) => it.appearances);
+  const sectionCount = new Set(appearances.map((a) => a.secId)).size;
+  const covered = new Set(appearances.map((a) => a.chId));
+  const chapters = course.chapters.filter((ch) => covered.has(ch.id)).map(({ id, title }) => ({
+    id, title, short: id.toUpperCase().replace(/^CH(?=\d)/, "Ch"),
+  }));
+  const weekly = chapters.every((ch) => /^w\d+$/i.test(ch.id));
+  const unit = weekly ? "周次" : "章节";
 
   const clientJs = `
 (function(){
   var COURSE_ID=${JSON.stringify(course.id)};
-  var WEEKS=${JSON.stringify(weeks)};
+  var CHAPTERS=${JSON.stringify(chapters).replace(/</g, "\\u003c")};
   var WKEY="learn.glossary.v1";
   var SKEY="learn.glossary.state."+COURSE_ID;
   var ITEMS=Array.isArray(window.__LEARN_GLOSSARY_DATA)?window.__LEARN_GLOSSARY_DATA:[];
@@ -317,7 +317,7 @@ export function buildCourseGlossaryPage({
       var raw=JSON.parse(sessionStorage.getItem(SKEY)||"null");
       if(!raw || typeof raw!=="object") return false;
       if(raw.tier==="core"||raw.tier==="all"||raw.tier==="bridge"||raw.tier==="weak") state.tier=raw.tier;
-      if(typeof raw.week==="string") state.week=raw.week;
+      if(CHAPTERS.some(function(ch){return ch.id===raw.week;})) state.week=raw.week;
       if(raw.sort==="week"||raw.sort==="az") state.sort=raw.sort;
       if(raw.mask==="none"||raw.mask==="zh"||raw.mask==="en") state.mask=raw.mask;
       if(typeof raw.q==="string") state.q=raw.q;
@@ -326,11 +326,11 @@ export function buildCourseGlossaryPage({
     }catch(e){return false;}
   }
 
-  function loadWeak(){
+  function loadWeak(fallback){
     try{
       var raw=JSON.parse(localStorage.getItem(WKEY)||"{}");
       return (raw && typeof raw==="object")?raw:{};
-    }catch(e){return {};}
+    }catch(e){return fallback||{};}
   }
   function saveWeak(map){
     try{localStorage.setItem(WKEY,JSON.stringify(map));}catch(e){}
@@ -338,6 +338,8 @@ export function buildCourseGlossaryPage({
   var weakMap=loadWeak();
   function isWeak(slug){return !!weakMap[COURSE_ID+"::"+slug];}
   function toggleWeak(slug){
+    // 其他标签页可能刚保存了另一门课的标记。
+    weakMap=loadWeak(weakMap);
     var k=COURSE_ID+"::"+slug;
     if(weakMap[k]) delete weakMap[k];
     else weakMap[k]=Date.now();
@@ -399,7 +401,7 @@ export function buildCourseGlossaryPage({
         ? (multiApp ? ("§"+ap.secId+" "+tag+" · "+ap.anchorLabel+" ↗") : ("§"+ap.secId+" · "+ap.anchorLabel+" ↗"))
         : ("§"+ap.secId+" "+tag+" ↗");
       var tip="§"+ap.secId+"（"+tag+"）"+(ap.anchorLabel?" · 直达「"+ap.anchorLabel+"」":"");
-      return '<a class="'+cls+'" href="'+escHtml(ap.href)+'" title="'+escHtml(tip)+'">'+escHtml(txt)+'</a>';
+      return '<a class="'+cls+'" href="'+escHtml(ap.href)+'" aria-label="'+escHtml(tip)+'">'+escHtml(txt)+'</a>';
     }).join("");
     return '<article class="glp-card'+(wk?' is-weak':'')+'" id="term-'+escHtml(it.slug)+'" data-term-slug="'+escHtml(it.slug)+'">'+
       '<div class="glp-card-top">'+
@@ -482,7 +484,7 @@ export function buildCourseGlossaryPage({
           byWk[wid].push(it);
         });
         var parts=[];
-        WEEKS.forEach(function(w){
+        CHAPTERS.forEach(function(w){
           var arr=byWk[w.id];
           if(!arr || !arr.length) return;
           parts.push('<section class="glp-group"><div class="glp-group-hd"><h2>'+escHtml(w.title)+'</h2><span>'+arr.length+' 词</span></div><div class="glp-grid">'+arr.map(cardHtml).join("")+'</div></section>');
@@ -679,7 +681,7 @@ ${siteTopbar({ rel: REL, ctx: `${code} · 双语术语词典`, ctxShort: "术语
         <b>双语术语词典</b>
       </div>
       <h1>${esc(code)} 双语术语词典</h1>
-      <p>从全学期 ${course.chapters.reduce((a, c) => a + c.sections.length, 0)} 节学案自动聚合去重：默认聚焦<strong>核心精讲词</strong>，一键可切<strong>英汉衔接词</strong>与<strong>全部词</strong>，支持同义表达检索、跨节溯源直达与遮罩快刷。</p>
+      <p>收录《${esc(course.title)}》${chapters.length} ${weekly ? "周" : "章"}、${sectionCount} 节学案的术语。先看<strong>核心精讲词</strong>，也可切换到<strong>英汉衔接词</strong>或<strong>全部词</strong>。点击词条下方的节号，可回到原文。</p>
     </div>
     <div class="glp-head-acts">
       <a class="lab-btn" href="index.html" data-press>← 返回课程主页</a>
@@ -710,7 +712,7 @@ ${siteTopbar({ rel: REL, ctx: `${code} · 双语术语词典`, ctxShort: "术语
     <div class="glp-row">
       <div class="glp-search">
         <span style="color:var(--ink2);display:inline-flex">${IC("search")}</span>
-        <input type="search" id="glp-q" placeholder="搜英文、中文、同义词或节号（如 细胞核 / 1.1）…" aria-label="搜索双语术语">
+        <input type="search" id="glp-q" placeholder="搜英文、中文、同义词或节号…" aria-label="搜索双语术语">
         <button type="button" class="glp-clear" id="glp-clear">清空</button>
       </div>
       <div class="glp-seg" id="glp-tier-seg" data-slide-group data-slide-clip role="tablist" aria-label="按词条分层筛选">
@@ -721,13 +723,13 @@ ${siteTopbar({ rel: REL, ctx: `${code} · 双语术语词典`, ctxShort: "术语
       </div>
     </div>
     <div class="glp-row">
-      <div class="glp-weeks" id="glp-weeks" data-drag-scroll data-scroll-fade role="group" aria-label="按周次筛选">
-        <button type="button" class="glp-wk is-on" data-glp-wk="all">全部周次</button>
-        ${weeks.map((w) => `<button type="button" class="glp-wk" data-glp-wk="${esc(w.id)}">${esc(w.short)}</button>`).join("")}
+      <div class="glp-weeks" id="glp-weeks" data-drag-scroll data-scroll-fade role="group" aria-label="按${unit}筛选">
+        <button type="button" class="glp-wk is-on" data-glp-wk="all">全部${unit}</button>
+        ${chapters.map((w) => `<button type="button" class="glp-wk" data-glp-wk="${esc(w.id)}">${esc(w.short)}</button>`).join("")}
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <div class="glp-seg" id="glp-sort-seg" data-slide-group data-slide-clip role="group" aria-label="排序方式">
-          <button type="button" class="is-on" data-glp-sort="week">按周次</button>
+          <button type="button" class="is-on" data-glp-sort="week">按${unit}</button>
           <button type="button" data-glp-sort="az">A–Z</button>
         </div>
         <div class="glp-seg" id="glp-mask-seg" data-slide-group data-slide-clip role="group" aria-label="自测遮挡">

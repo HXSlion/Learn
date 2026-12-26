@@ -170,6 +170,86 @@ function readJson(absPath, relPath) {
   }
 }
 
+function glossaryStats() {
+  return { names: new Map(), keys: new Set(), count: 0, anchors: 0 };
+}
+
+// 独立词典与 bioOutput 共用主键、跨节别名和正文锚点规则。
+function validateVocab(relPath, tag, v, blocks, termNames, courseTerms, independent = false) {
+  if (!isNonEmptyStr(v?.en) || !isNonEmptyStr(v.zh)) {
+    fail(relPath, `${tag} 缺少 en 或 zh`);
+    return;
+  }
+  if ((courseTerms || v.tier != null) && v.tier !== "core" && v.tier !== "bridge") {
+    fail(relPath, `${tag} (${v.en}) 必须显式标注 tier ("core" | "bridge")`);
+  }
+  if (v.aka !== undefined && (!Array.isArray(v.aka) || (!independent && !v.aka.length) || !v.aka.every(isNonEmptyStr))) {
+    fail(relPath, `${tag}.aka 必须是非空字符串组成的数组`);
+    return;
+  }
+  if (courseTerms) {
+    const key = normalizeTermKey(v.en);
+    courseTerms.count++;
+    courseTerms.keys.add(key);
+    if (termNames.has(key)) fail(relPath, `${tag} (${v.en}) 本节主键重复`);
+    termNames.add(key);
+    const names = [v.en, ...(v.aka || [])];
+    if (new Set(names.map((s) => s.trim().toLowerCase())).size !== names.length) {
+      fail(relPath, `${tag} (${v.en}) 同义词重复或与主词相同`);
+    }
+    for (const name of names) {
+      const variant = normalizeTermKey(name);
+      const prev = courseTerms.names.get(variant);
+      if (!variant) {
+        fail(relPath, `${tag} (${v.en}) 词形「${name}」归一化后为空`);
+      } else if (prev && prev.key !== key) {
+        fail(relPath, `${tag} (${v.en}) 词形「${name}」与 ${prev.path} 的「${prev.en}」冲突`);
+      } else if (!prev) {
+        courseTerms.names.set(variant, { key, en: v.en, path: `${relPath} ${tag}` });
+      }
+    }
+    if (!isNonEmptyStr(v.def) || v.def.trim() === v.zh.trim() || v.def.trim() === v.en.trim()) {
+      fail(relPath, `${tag} (${v.en}) 禁止空壳词条，必须提供实心 def`);
+    }
+  }
+  if (v.ref !== undefined && (!isNonEmptyStr(v.ref) || /^\d+$/.test(v.ref.trim()))) {
+    fail(relPath, `${tag}.ref 必须是非空语义定位字符串（禁止数字下标）`);
+    return;
+  }
+  const anchor = resolveTermAnchor(v, blocks);
+  if (anchor?.refError) fail(relPath, `${tag} (${v.en}) 语义锚点无效: ${anchor.refError}`);
+  else if (courseTerms && !anchor?.hash) fail(relPath, `${tag} (${v.en}) 未命中正文讲解块，请补正文或语义 ref`);
+  else if (courseTerms) courseTerms.anchors++;
+}
+
+function validateGlossarySource(relPath, source, cid, published, stats) {
+  if (source?.schemaVersion !== 1) fail(relPath, "schemaVersion 必须为 1");
+  if (source?.courseId !== cid) fail(relPath, `courseId 必须为 ${cid}`);
+  if (!Array.isArray(source?.entries) || !source.entries.length) {
+    fail(relPath, "entries 必须是非空数组");
+    return;
+  }
+  const text = JSON.stringify(source);
+  for (const word of [...BANNED_CRAM_WORDS, ...BANNED_HOLLOW_NAMES]) {
+    if (text.includes(word)) fail(relPath, `包含禁用词汇「${word}」`);
+  }
+  source.entries.forEach((v, i) => {
+    const tag = `entries[${i}] §${v?.secId}`;
+    const lesson = published.get(v?.secId);
+    if (!lesson || v.chapterId !== lesson.chapterId) {
+      fail(relPath, `${tag} 的 chapterId/secId 与已发布学案不匹配`);
+      return;
+    }
+    for (const field of ["warn", "ph"]) {
+      if (v[field] !== undefined && !isNonEmptyStr(v[field])) fail(relPath, `${tag}.${field} 必须是非空字符串`);
+    }
+    validateVocab(relPath, tag, v, lesson.blocks, lesson.termNames, stats, true);
+  });
+  for (const [id, lesson] of published) {
+    if (!lesson.termNames.size) fail(relPath, `词典未覆盖已发布学案 §${id}`);
+  }
+}
+
 function validateContent(relPath, data, courseTerms) {
   checkedContents++;
   if (!data || typeof data !== "object") {
@@ -536,52 +616,7 @@ function validateContent(relPath, data, courseTerms) {
         if (![b.vocab, b.chunks, b.sentences].every(Array.isArray)) break;
         const termNames = new Set();
         b.vocab.forEach((v, vi) => {
-          if (!v || !isNonEmptyStr(v.en) || !isNonEmptyStr(v.zh)) {
-            fail(relPath, `${tag}.vocab[${vi}] 缺少 en 或 zh`);
-            return;
-          }
-          if (v.tier != null && v.tier !== "core" && v.tier !== "bridge") {
-            fail(relPath, `${tag}.vocab[${vi}].tier 仅允许 "core" | "bridge"，当前为 ${JSON.stringify(v.tier)}`);
-          }
-          if (v.aka != null && (!Array.isArray(v.aka) || !v.aka.length || !v.aka.every(isNonEmptyStr))) {
-            fail(relPath, `${tag}.vocab[${vi}].aka 必须是非空字符串数组`);
-          } else if (courseTerms) {
-            // 与课程词典按同一主键归并。允许跨节升级 tier，但同一别名只能指向一个主词。
-            const key = normalizeTermKey(v.en);
-            if (termNames.has(key)) fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 本节主键重复`);
-            termNames.add(key);
-            const names = [v.en, ...(v.aka || [])];
-            if (new Set(names.map((s) => s.trim().toLowerCase())).size !== names.length) {
-              fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 同义词重复或与主词相同`);
-            }
-            for (const name of names) {
-              const variant = normalizeTermKey(name);
-              const prev = courseTerms.get(variant);
-              if (!variant) {
-                fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 词形「${name}」归一化后为空`);
-              } else if (prev && prev.key !== key) {
-                fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 词形「${name}」与 ${prev.path} 的「${prev.en}」冲突`);
-              } else if (!prev) {
-                courseTerms.set(variant, { key, en: v.en, path: relPath });
-              }
-            }
-          }
-          if (v.ref != null && !isNonEmptyStr(v.ref)) {
-            fail(relPath, `${tag}.vocab[${vi}].ref 必须是非空语义定位字符串（禁止数字下标）`);
-          }
-          const resolvedAnc = resolveTermAnchor(v, data.blocks);
-          if (resolvedAnc && resolvedAnc.refError) {
-            fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 语义锚点无效: ${resolvedAnc.refError}`);
-          }
-          if (courseTerms) {
-            if (v.tier !== "core" && v.tier !== "bridge") {
-              fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 必须显式标注 tier ("core" | "bridge")`);
-            }
-            if (!isNonEmptyStr(v.def)) {
-              fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 禁止空壳词条，必须提供实心 def`);
-            }
-            if (!resolvedAnc?.hash && !resolvedAnc?.refError) fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 未命中正文讲解块，请补正文或语义 ref`);
-          }
+          validateVocab(relPath, `${tag}.vocab[${vi}]`, v, data.blocks, termNames, courseTerms);
         });
         const vocabChunkPool = [
           ...b.vocab.flatMap((v) => [...splitTermVariants(v), v?.def || "", v?.warn || ""]),
@@ -702,7 +737,9 @@ for (const cid of courseDirs) {
 
   const chIds = new Set();
   const secIds = new Set();
-  const courseTerms = cid === "biol110" ? new Map() : null;
+  const beforeLessons = errors;
+  const courseTerms = cid === "biol110" ? glossaryStats() : null;
+  const published = new Map();
   for (const ch of course.chapters) {
     if (!isNonEmptyStr(ch.id) || !isNonEmptyStr(ch.title)) {
       fail(cRel, "存在缺少 id/title 的 chapter");
@@ -725,8 +762,21 @@ for (const cid of courseDirs) {
       if (fs.existsSync(contentAbs)) {
         const contentData = readJson(contentAbs, contentRel);
         if (contentData) validateContent(contentRel, contentData, courseTerms);
+        if (sec.status === "published" && Array.isArray(contentData?.blocks)) {
+          published.set(sec.id, { chapterId: ch.id, blocks: contentData.blocks, termNames: new Set() });
+        }
       }
     }
+  }
+
+  const glossaryFile = path.join(COURSES_DIR, cid, "glossary-terms.json");
+  const stats = courseTerms || glossaryStats();
+  if (fs.existsSync(glossaryFile)) {
+    const rel = `courses/${cid}/glossary-terms.json`;
+    validateGlossarySource(rel, readJson(glossaryFile, rel), cid, published, stats);
+  }
+  if (stats.count && errors === beforeLessons) {
+    console.log(`  ✔ ${cid} 双语词典 · ${published.size} 节 · ${stats.keys.size} 词 · 正文锚点 ${stats.anchors}/${stats.count}`);
   }
 
   const examFiles = fs.readdirSync(path.join(COURSES_DIR, cid)).filter((f) => /^exam-.*\.json$/i.test(f));
