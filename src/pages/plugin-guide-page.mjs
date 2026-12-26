@@ -20,7 +20,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
     { name: "BIOL 110 §2.1", href: "courses/biol110/w2/2.1/index.html", features: ["figure", "redsheet"], note: "细胞膜交互图与红板盲背" },
   ];
   const sample = examples.find((e) => e.href === sampleLessonHref) || examples[0];
-  const conditions = { scaffold: "有例题", scratch: "有手写区", ask: "有追问记录", triage: "考卷有判型题", redsheet: "精读视图" };
+  const conditions = { scaffold: "有例题", scratch: "有手写区", ask: "有追问记录", triage: "考卷有判型题", redsheet: "精读视图", crossbridge: "有跨课桥且已安装目标课程" };
   const fallback = {
     scaffold: "按题目内容分层，关闭时可展开普通解析。",
     scratch: "没有例题的学案不显示入口。关闭后保留本地笔迹。",
@@ -205,6 +205,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
         <div class="layer-hd"><span class="layer-badge">L3</span><span class="layer-flag">需要对应内容</span></div>
         <h3>内容互动卡</h3>
         <p>公式解剖、交互图和分步例题只在有相应内容的学案中显示。考试页的限时判型按考卷设定，每题 5、8 或 10 秒。</p>
+        <p>跨课知识桥默认开启。从技能树画布边缘或学案页尾的「知识出口」，可以从二项分布跳到孟德尔遗传概率。关闭后两处入口同时隐藏。</p>
         <div class="layer-ex"><a href="courses/math206/exam-final.html">MATH 206 期末 · 第 2 步体验 8 秒判型 →</a></div>
       </article>
 
@@ -271,7 +272,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
   </section>
 
   <section class="pg-sec m-reveal">
-    <div class="pg-sec-hd"><h2>${IC("puzzle")} 全部插件一览</h2></div>
+    <div class="pg-sec-hd"><h2>${IC("puzzle")} 全部插件一览（${plugins.length} 项）</h2></div>
     <div class="pg-table-wrap">
       <table class="pg-table">
         <thead>
@@ -352,6 +353,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
   });
 
   window.addEventListener("learn:plugins",renderSim,true);
+  window.addEventListener("pageshow",renderSim);
   window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") renderSim();});
   window.addEventListener("pageshow",renderSim);
   renderSim();

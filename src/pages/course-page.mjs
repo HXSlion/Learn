@@ -417,8 +417,9 @@ const GRAPH_SHELL_CSS = `
 `;
 
 // 内联到离线课程页。相机只在可见的宿主中挂载，切换视图时先保存再释放。
-function installCourseGraph(graphData) {
+function installCourseGraph(graphData, courseBridges) {
   const { courseId, schemaVersion } = graphData;
+  const store = window.LearnStore;
   const stateKey = `learn.skillmap.state.${courseId}.v${schemaVersion}`;
   const litKey = "learn.skillmap.justLit." + courseId;
   const mobile = matchMedia("(max-width: 720px)");
@@ -445,7 +446,6 @@ function installCourseGraph(graphData) {
     skillMapCtrl = null;
   }
   function mastery() {
-    const store = window.LearnStore;
     let notesMap;
     try { notesMap = JSON.parse(localStorage.getItem("learn.notes.v1")); } catch {}
     return window.__labNodeMastery.compute(graphData, {
@@ -456,11 +456,33 @@ function installCourseGraph(graphData) {
   function refresh() {
     skillMapCtrl?.updateMastery(mastery());
   }
+  function syncBridges() {
+    skillMapCtrl?.setBridges?.(courseBridges, store.getPlugins().crossbridge !== false);
+  }
+  function currentOverlay() {
+    const overlay = store.getCourseOverlay(courseId);
+    if (!overlay.updatedAt && state.layoutMode === "tree") overlay.layoutMode = "tree";
+    return overlay;
+  }
+  function syncOverlay(event) {
+    if (!skillMapCtrl || (event?.detail?.courseIds && !event.detail.courseIds.includes(courseId))) return;
+    const overlay = currentOverlay();
+    state.layoutMode = overlay.layoutMode;
+    skillMapCtrl.setOverlay(overlay);
+  }
   function mount(target, justLitId) {
     if (skillMapCtrl) return;
+    const overlay = currentOverlay();
     skillMapCtrl = window.__labSkillMap.mount(target, graphData, {
       masteryMap: mastery(), fog: state.fog, examFilter: state.examFilter,
       activeId: state.activeId, justLitId,
+      overlay, layoutMode: overlay.layoutMode, bridges: courseBridges, showBridges: store.getPlugins().crossbridge !== false,
+      onOverlayChange(nextOverlay) {
+        const result = store.saveCourseOverlay(courseId, nextOverlay);
+        if (!result.ok) window.__labToast("画布布局或便签未保存，请检查数据和浏览器存储");
+        else save();
+        return result;
+      },
       onSelectNode(node) { state.activeId = node.id; save(); },
       onToggleFog(fog) { state.fog = fog; save(); },
       onExamFilterChange(filter) { state.examFilter = filter; save(); },
@@ -570,10 +592,20 @@ function installCourseGraph(graphData) {
   for (const type of ["learn:nodes", "learn:ledger", "learn:memory", "learn:notes", "storage"]) {
     window.addEventListener(type, refresh, true);
   }
+  window.addEventListener("learn:plugins", syncBridges);
+  window.addEventListener("learn:overlay", syncOverlay);
+  window.addEventListener("storage", event => {
+    if (!event.key || event.key === store.KEYS.plugins) syncBridges();
+    if (!event.key || event.key === store.KEYS.overlay) syncOverlay();
+  });
   window.addEventListener("pagehide", save);
   window.addEventListener("pageshow", event => {
     if (event.persisted) restore();
-    else refresh();
+    else {
+      refresh();
+      syncBridges();
+      syncOverlay();
+    }
   });
   restore();
   return refresh;
@@ -588,6 +620,7 @@ export function buildCoursePage({
   examsList,
   glossaryMeta,
   graphData = null,
+  courseBridges = [],
   katexCss,
   baseCss,
   probesHtml,
@@ -705,7 +738,7 @@ export function buildCoursePage({
     return {total:total,done:done,pct:Math.round(done/Math.max(1,total)*100)};
   }
 
-  ${graphData ? `const refreshSkillMap= (${installCourseGraph.toString()})(${JSON.stringify(graphData).replace(/</g, "\\u003c")});` : `function renderVerticalMap(doneMap){
+  ${graphData ? `const refreshSkillMap= (${installCourseGraph.toString()})(${JSON.stringify(graphData).replace(/</g, "\\u003c")}, ${JSON.stringify(courseBridges).replace(/</g, "\\u003c")});` : `function renderVerticalMap(doneMap){
     var board=document.getElementById("vmap-board");
     var W=Math.max(300, Math.floor(board.clientWidth || 760));
     var isMob=W < 540;
@@ -1053,6 +1086,11 @@ export function buildCoursePage({
       '</div>';
     }).join("");
 
+    renderPluginDock();
+    if(canvasCtrl) canvasCtrl.redraw();
+  }
+
+  function renderPluginDock(){
     var st=window.LearnStore?window.LearnStore.getPlugins():{};
     var onCnt=PLUGINS.filter(function(p){return !!st[p.id];}).length;
     document.getElementById("r-pl-cnt").textContent=onCnt+"/"+PLUGINS.length;
@@ -1074,8 +1112,10 @@ export function buildCoursePage({
     }else{
       moreBtn.style.display="none";
     }
-    if(canvasCtrl) canvasCtrl.redraw();
   }
+  window.addEventListener("learn:plugins",renderPluginDock);
+  window.addEventListener("storage",function(e){if(!e.key || e.key===window.LearnStore.KEYS.plugins) renderPluginDock();});
+  window.addEventListener("pageshow",function(e){if(e.persisted) renderPluginDock();});
 
   function toggleSectionDone(sec, anchorEl){
     var br=anchorEl&&anchorEl.getBoundingClientRect?anchorEl.getBoundingClientRect():null;
@@ -1204,7 +1244,6 @@ ${graphData ? "" : `  document.getElementById("atlas-mode").addEventListener("cl
       window.__labToast("插件设置未保存，请检查浏览器存储空间或权限");
       return;
     }
-    renderAll();
     if(window.__labToast) window.__labToast((st[pid]?"已开启插件：":"已关闭插件：")+b.querySelector("span").textContent);
   });
 

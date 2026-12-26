@@ -264,6 +264,7 @@ html[data-style="brutalist"] :is(.read-guide,.read-exits,.read-hop,.read-chip){
 }
 .read-hop span{font:700 12px/1.5 var(--sans);color:var(--accent)}
 .read-hop b{font:800 15px/1.45 var(--round)}
+.read-hop .bridge-reason{grid-column:1/-1;color:var(--ink2);font:400 14px/1.7 var(--sans)}
 .read-hop::after{content:"→";grid-column:2;grid-row:1/3;color:var(--accent)}
 .read-hop:hover{transform:translateY(-2px)}
 @media(max-width:1180px){
@@ -303,7 +304,7 @@ function renderReadGuide({ blocks, courseMapHref }) {
       </nav>`;
 }
 
-function renderReadFooter({ nextHops = [], courseMapHref }) {
+function renderReadFooter({ nextHops = [], courseMapHref, crossBridges = [] }) {
   const sameWeek = (hop) => hop.sameChapter && hop.edgeType !== "lab";
   const group = (title, hops) => hops.length ? `
         <small>${title}</small>
@@ -312,6 +313,17 @@ function renderReadFooter({ nextHops = [], courseMapHref }) {
         ).join("")}</div>` : "";
   const links = group("同周下一节", nextHops.filter(sameWeek)) +
     group("跨周因果延伸 / Lab 支线", nextHops.filter(hop => !sameWeek(hop)));
+  const bridges = crossBridges.filter(b => b?.targetShortTitle && /^(?:\.\.\/)+[\w./-]+\.html(?:[?#].*)?$/.test(b.targetHref));
+  const bridgeBox = bridges.length ? `
+        <div data-crossbridge-box hidden>
+          <small>跨课知识桥</small>
+          <div class="read-links">${bridges.map(b => `
+            <a class="read-hop" data-bridge-id="${esc(b.id)}" href="${esc(b.targetHref)}" data-press>
+              <span>${esc(b.targetCourseTitle)} · ${esc(b.targetShortTitle)}</span>
+              <b>${esc(b.label)}</b>
+              <span class="bridge-reason">${esc(b.reason)}</span>
+            </a>`).join("")}</div>
+        </div>` : "";
   return `<div class="read-step" hidden>
         <button type="button" class="lab-btn is-ghost" data-read-prev data-press>← 上一块</button>
         <button type="button" class="lab-btn is-accent" data-read-next data-press>点亮本块并进入下一块 →</button>
@@ -319,7 +331,7 @@ function renderReadFooter({ nextHops = [], courseMapHref }) {
       </div>
       <nav class="read-exits" aria-label="知识出口">
         <div class="read-exit-head"><strong>${nextHops.length ? "后续解锁节点" : "本节学习结束"}</strong>
-          <a class="lab-btn is-accent" href="${esc(courseMapHref)}" data-press>返回课程星图 →</a></div>${links}
+          <a class="lab-btn is-accent" href="${esc(courseMapHref)}" data-press>返回课程星图 →</a></div>${links}${bridgeBox}
       </nav>`;
 }
 
@@ -337,6 +349,16 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
   const exits = pane.querySelector(".read-exits");
   let current = 0;
   const store = window.LearnStore;
+  const bridgeBox = exits.querySelector("[data-crossbridge-box]");
+  if (bridgeBox) {
+    const syncBridges = () => { bridgeBox.hidden = store.getPlugins().crossbridge === false; };
+    window.addEventListener("learn:plugins", syncBridges);
+    window.addEventListener("storage", event => {
+      if (!event.key || event.key === store.KEYS.plugins) syncBridges();
+    });
+    window.addEventListener("pageshow", syncBridges);
+    syncBridges();
+  }
   function currentProgress() {
     const record = store.getNode(storageKey);
     return record?.deletedAt == null ? record : null;

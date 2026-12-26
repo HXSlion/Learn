@@ -1,7 +1,7 @@
 /* ============================================================
    Learn · 统一状态与注册表（LearnStore）
    - WCAG AA 护眼主题色盘（阅读、编程、限定）
-   - 7 款可开关插件注册表（L1–L4 四层边界）
+   - 8 款可开关插件注册表（L1–L4 四层边界）
    - 运行时 window.LearnStore：统一读写偏好，100% 兼容旧版 learn.copyCfg / learn-theme
    ============================================================ */
 
@@ -40,6 +40,7 @@ export const PLUGINS_REGISTRY = [
   { id: "scratch", layer: "L2", layerLabel: "随时可用", name: "全局手写草稿纸", desc: "在学案、复盘与考试页随时打开草稿纸，手写演算或画图。" },
   { id: "ask", layer: "L4", layerLabel: "同步记录", name: "AI 伴读", desc: "侧边打开省流卡与标注原对话，随时继续追问。" },
   { id: "triage", layer: "L3", layerLabel: "需试卷生成", name: "限时判型（考试页）", desc: "在试卷设定的时间内判断解题方法，错题自动记入薄弱清单。" },
+  { id: "crossbridge", layer: "L3", layerLabel: "需跨课数据", name: "跨课知识桥", desc: "在技能树画布边缘与学案页尾显示真实跨学科迁移入口，缺目标课时自动静默隐藏。" },
 ];
 
 export const PLUGIN_DETAILS = {
@@ -78,6 +79,11 @@ export const PLUGIN_DETAILS = {
     fallback: "试卷未生成判型题时自动隐藏测验入口。",
     offline: "完全离线",
   },
+  crossbridge: {
+    needsGen: true,
+    fallback: "仅安装单门课或无跨课桥数据时静默隐藏，绝不留悬空链接。",
+    offline: "完全离线",
+  },
 };
 
 export const AI_BYOK_PRESETS = [
@@ -106,12 +112,13 @@ export const STORE_RUNTIME_JS = `
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
     nodes:"learn.nodes.v1",
+    overlay:"learn.overlay.v1",
     examDates:"learn.examDates.v1"
   };
   var DEFAULTS={
     style:"editorial",
     reading:{fs:"16px",w:"780px",lh:"1.85"},
-    plugins:{anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:false},
+    plugins:{anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:false,crossbridge:true},
     copyCfg:{includeHead:true,intro:"",footer:"我的问题"},
     aiModel:"Gemini 2.5 Pro",
     aiByok:{enabled:false,provider:"deepseek",baseUrl:"https://api.deepseek.com/v1",model:"deepseek-chat",apiKey:""}
@@ -155,6 +162,50 @@ export const STORE_RUNTIME_JS = `
     return {key:key,courseId:parts[0],nodeId:parts[1]};
   }
   function validTime(t){return Number.isSafeInteger(t) && t>=0;}
+  function emptyOverlay(){
+    return {positions:{week:{},tree:{}},notes:{},layoutMode:"week",updatedAt:0};
+  }
+  function onlyFields(obj,fields){
+    return plainObject(obj) && Object.keys(obj).every(function(key){return fields.includes(key);});
+  }
+  // 兼容稳定 nodeId 和完整的 course/chapter/section 地址，不接受其他课程的地址。
+  function overlayEntries(courseId,entries,valid){
+    return plainObject(entries) && Object.keys(entries).every(function(key){
+      var parts=key.split("/");
+      return (parts.length===1 || (parts.length===3 && parts[0]===courseId)) &&
+        parts.every(safeId) && valid(entries[key]);
+    });
+  }
+  function validOverlay(courseId,rec){
+    return safeId(courseId) && onlyFields(rec,["positions","notes","layoutMode","updatedAt"]) &&
+      validTime(rec.updatedAt) && ["week","tree"].includes(rec.layoutMode) &&
+      onlyFields(rec.positions,["week","tree"]) && ["week","tree"].every(function(mode){
+        return overlayEntries(courseId,rec.positions[mode],function(p){
+          return onlyFields(p,["dx","dy"]) && Number.isFinite(p.dx) && Number.isFinite(p.dy);
+        });
+      }) && overlayEntries(courseId,rec.notes,function(note){
+        return typeof note==="string" && note.length<=480 && Array.from(note).length<=240;
+      });
+  }
+  function readOverlayMap(forUpdate){
+    var map=Object.create(null);
+    try{
+      var raw=localStorage.getItem(KEYS.overlay);
+      if(raw==null) return map;
+      var data=JSON.parse(raw);
+      if(!plainObject(data)) throw new TypeError("Invalid overlay map");
+      for(var id of Object.keys(data)){
+        if(validOverlay(id,data[id])) map[id]=data[id];
+        else if(forUpdate) throw new TypeError("Invalid course overlay");
+      }
+    }catch(error){
+      if(forUpdate) throw error;
+    }
+    return map;
+  }
+  function writeOverlays(map,courseIds){
+    return saveAndNotify(KEYS.overlay,map,"learn:overlay",{courseIds:courseIds});
+  }
   // 节点只存显式进度。块使用图谱中的稳定 block.id，不写入原学案下标。
   function normalizeNode(key,rec){
     var out=nodeIdentity(key);
@@ -361,6 +412,45 @@ export const STORE_RUNTIME_JS = `
       });
       var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
       return result.ok?next:result;
+    },
+    getOverlayMap:function(){return readOverlayMap();},
+    getCourseOverlay:function(courseId){
+      return (safeId(courseId) && readOverlayMap()[courseId]) || emptyOverlay();
+    },
+    saveCourseOverlay:function(courseId,patch){
+      try{
+        if(!safeId(courseId) || !onlyFields(patch,["positions","notes","layoutMode","updatedAt"]) ||
+           (Object.hasOwn(patch,"positions") && !onlyFields(patch.positions,["week","tree"])))
+          throw new TypeError("Invalid overlay patch");
+        var map=readOverlayMap(true), prev=map[courseId] || emptyOverlay();
+        // 每种布局和便签都是独立快照，传入空对象可清空该项，省略则保留。
+        var next={
+          positions:Object.assign({},prev.positions,patch.positions),
+          notes:Object.hasOwn(patch,"notes")?patch.notes:prev.notes,
+          layoutMode:Object.hasOwn(patch,"layoutMode")?patch.layoutMode:prev.layoutMode,
+          updatedAt:Math.max(Date.now(),prev.updatedAt+1)
+        };
+        if(!validOverlay(courseId,next)) throw new TypeError("Invalid course overlay");
+        map[courseId]=next;
+        return writeOverlays(map,[courseId]);
+      }catch(error){return {ok:false,error:error};}
+    },
+    importOverlays:function(incoming){
+      try{
+        if(!plainObject(incoming)) throw new TypeError("Invalid overlay backup");
+        var map=readOverlayMap(true), changed=[], skipped=0;
+        for(var id of Object.keys(incoming)){
+          var rec=incoming[id];
+          if(!validOverlay(id,rec) || (map[id] && rec.updatedAt<=map[id].updatedAt)){
+            skipped++;
+            continue;
+          }
+          map[id]=rec;
+          changed.push(id);
+        }
+        var result=changed.length?writeOverlays(map,changed):{ok:true};
+        return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped};
+      }catch(error){return {ok:false,error:error,changed:0,skipped:0};}
     },
     getNodeMap:function(){return readNodeMap();},
     getNode:function(key){return nodeIdentity(key)?readNodeMap()[key]||null:null;},

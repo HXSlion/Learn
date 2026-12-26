@@ -14,6 +14,7 @@ import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 
 export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScript }) {
+  const recommended = PLUGINS_REGISTRY.map(p => p.id).filter(id => id !== "ask" && id !== "triage");
   const dayReadPals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "reading");
   const dayCodePals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "code");
   const nightReadPals = EYE_PALETTES.filter((p) => p.mode === "night" && p.cat === "reading");
@@ -474,7 +475,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         <button type="button" class="set-nav-btn is-on" data-tab="theme" role="tab" aria-selected="true"><span class="set-nav-ico">${IC("palette")}</span><span>主题与风格</span></button>
         <button type="button" class="set-nav-btn" data-tab="reading" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("type")}</span><span>阅读排版</span></button>
         <button type="button" class="set-nav-btn" data-tab="motion" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("sparkles")}</span><span>动效手感</span></button>
-        <button type="button" class="set-nav-btn" data-tab="plugins" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("puzzle")}</span><span>插件管理</span><span class="set-nav-sub" id="nav-pl-cnt">3/7</span></button>
+        <button type="button" class="set-nav-btn" data-tab="plugins" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("puzzle")}</span><span>插件管理</span><span class="set-nav-sub" id="nav-pl-cnt">—/${PLUGINS_REGISTRY.length}</span></button>
         <button type="button" class="set-nav-btn" data-tab="ai" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("message")}</span><span>AI 模板</span></button>
         <button type="button" class="set-nav-btn" data-tab="data" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("database")}</span><span>数据备份</span></button>
       </div>
@@ -675,8 +676,8 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
             <input type="search" class="pl-search" id="set-pl-q" placeholder="⌕ 搜索插件或层级（如 L2 / 公式）…">
             <div class="pill-group" id="set-pl-presets">
               <button type="button" class="opt-pill" data-pp="baseline">纯净模式</button>
-              <button type="button" class="opt-pill" data-pp="study">推荐 (5)</button>
-              <button type="button" class="opt-pill" data-pp="full">全开 (7)</button>
+              <button type="button" class="opt-pill" data-pp="study">推荐 (${recommended.length})</button>
+              <button type="button" class="opt-pill" data-pp="full">全开 (${PLUGINS_REGISTRY.length})</button>
             </div>
           </div>
 
@@ -804,7 +805,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
           <div class="set-card-hd">
             <div>
               <h2>数据备份</h2>
-              <p>备份偏好、练习账本、记忆卡和节点进度。恢复出厂默认会保留学习记录。</p>
+              <p>备份偏好、练习账本、记忆卡、节点进度、画布布局和个人便签。恢复时，每门课的布局和便签一起按更新时间合并。恢复出厂默认会保留学习记录。</p>
             </div>
           </div>
 
@@ -1062,6 +1063,14 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
           '<div class="mp-ask-out" style="font-size:12px;line-height:1.65;color:var(--ink)"><b>递推型积分：</b>做两次分部后原式重现，移项合并即可求解。</div>';
       }
     },
+    crossbridge:{
+      name:"跨课知识桥",layer:"L3",badge:"需跨课数据",
+      desc:"从技能树画布边缘或学案页尾跳到另一门课，看看同一个方法还能解什么问题。",
+      note:"没有关联小节或未安装目标课程时自动隐藏。关闭后，画布和学案里的入口会一同消失。",
+      demo:function(){
+        return '<b>二项分布 → 孟德尔遗传</b><p>每只后代表现隐性性状的概率是 1/4。四只后代中恰好两只表现隐性性状，有几种排列？</p>';
+      }
+    },
     triage:{
       name:"限时判型（考试页）",layer:"L3",badge:"需试卷生成",
       desc:"按试卷设定的时限选择解题方法，错题自动归入薄弱清单。",
@@ -1174,11 +1183,11 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     var b=e.target.closest&&e.target.closest("[data-pp]");
     if(!b) return;
     var p=b.getAttribute("data-pp");
-    var st=p==="baseline"
-      ? {anatomy:false,figure:false,scaffold:false,redsheet:false,scratch:false,ask:false,triage:false}
-      : (p==="study"
-        ? {anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:false,triage:false}
-        : {anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:true});
+    var recommended=${JSON.stringify(recommended)};
+    var st={};
+    Object.keys(store.DEFAULTS.plugins).forEach(function(id){
+      st[id]=p==="full" || (p==="study" && recommended.includes(id));
+    });
     if(!savePlugins(st)) return;
     renderPluginsUI();
     if(window.__learnToast) window.__learnToast("已切换插件方案");
@@ -1314,6 +1323,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       ledger:store.getLedger(),
       memory:store.getMemoryMap?store.getMemoryMap():{},
       nodes:store.getNodeMap?store.getNodeMap():{},
+      overlays:store.getOverlayMap(),
       examDates:store.getExamDates?store.getExamDates():{}
     };
   }
@@ -1329,7 +1339,8 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       ["动效强度",s.motion.mode==="snappy"?"灵动":(s.motion.mode==="gentle"?"柔和":"无动效")],
       ["已开插件",onPl+" / "+Object.keys(s.plugins).length+" 款"],
       ["薄弱点账本",ls.total+" 题（到期 "+ls.dueNow+"）"],
-      ["节点进度",Object.values(s.nodes).filter(function(n){return n.deletedAt===undefined;}).length+" 个节点"]
+      ["节点进度",Object.values(s.nodes).filter(function(n){return n.deletedAt===undefined;}).length+" 个节点"],
+      ["画布布局与便签",Object.keys(s.overlays).length+" 门课"]
     ];
     document.getElementById("data-kv-grid").replaceChildren(...items.map(function(kv){
       var row=document.createElement("div"), label=document.createElement("span"), value=document.createElement("b");
@@ -1365,6 +1376,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       var ledgerResult=o.ledger && store.importLedger ? store.importLedger(o.ledger) : null;
       if(o.memory && store.importMemory) store.importMemory(o.memory);
       var nodesResult=o.nodes!==undefined && store.importNodes ? store.importNodes(o.nodes) : null;
+      var overlaysResult=o.overlays!==undefined ? store.importOverlays(o.overlays) : null;
       if(o.examDates && store.setExamDate){
         Object.keys(o.examDates).forEach(function(cid){store.setExamDate(cid,o.examDates[cid]);});
       }
@@ -1375,6 +1387,10 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       if(nodesResult){
         if(!nodesResult.ok) report.push("节点进度未恢复，请检查备份格式和本地存储");
         else report.push("节点更新 "+nodesResult.changed+"，跳过相同或无效记录 "+nodesResult.skipped+"，冲突保留本地进度 "+nodesResult.conflicts);
+      }
+      if(overlaysResult){
+        if(!overlaysResult.ok) report.push("画布布局与便签未恢复，请检查备份格式和本地存储");
+        else report.push("画布布局与便签更新 "+overlaysResult.changed+" 门课，跳过 "+overlaysResult.skipped+" 门课");
       }
       status.textContent=report.join(" · ") || "已导入配置";
     }catch(err){status.textContent="导入失败，请检查 JSON 格式和浏览器存储";}
@@ -1407,6 +1423,11 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   function renderAll(){
     renderThemeUI();renderReadingUI();renderMotionUI();renderPluginsUI();renderAiUI();renderByokUI();renderDataSnapshot();
   }
+  window.addEventListener("storage",function(e){
+    if(!e.key || e.key===store.KEYS.plugins) renderPluginsUI();
+    if(!e.key || e.key===store.KEYS.plugins || e.key===store.KEYS.overlay) renderDataSnapshot();
+  });
+  window.addEventListener("pageshow",function(e){if(e.persisted){renderPluginsUI();renderDataSnapshot();}});
   renderAll();
 })();
 `;
