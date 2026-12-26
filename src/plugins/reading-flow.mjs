@@ -1,11 +1,15 @@
 /* ============================================================
    Learn Plugin · 滚动阅读航图 + 移动 53px 吸顶阶段条 + 专注居中模式（L1/L2）
-   - 自动根据每节真实 blocks 归纳认知阶段（最多 5 阶），0 改旧 content.json
-   - 桌面（>1180px）：嵌入右栏 .rail，带实时进度百分比与磁吸滑块
-   - 平板/折叠/手机（<=1180px）：53px 吸顶横轨，外框 2px 锐利不模糊，内轨双向羽化
+   - 有概念图的学案在顺读顶部使用节点横轨
+   - 无图学案保留按学科归纳的阶段，桌面右栏、平板和手机吸顶横轨
    ============================================================ */
 
 export const READING_FLOW_CSS = `
+@media screen{
+  body:not(:has(#mv-scroll.is-on[data-read-mode="scroll"])) :is(.scroll-ribbon-wrap,.mob-stage-bar,.rail){display:none!important}
+  .mob-stage-bar.is-node-track{display:flex}
+  .is-node-track ~ #mv-scroll [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h,56px) + 72px)}
+}
 .scroll-ribbon-wrap{
   position:fixed;left:0;right:0;top:var(--topbar-h,56px);height:5px;z-index:79;
   background:var(--lab-surface-3);border-bottom:1.5px solid var(--line);
@@ -15,6 +19,7 @@ export const READING_FLOW_CSS = `
   height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);
   background:linear-gradient(90deg,var(--accent) 0 58%,var(--primary) 58% 84%,var(--xa-mark) 84% 100%);
 }
+html[data-motion="off"] .scroll-ribbon{animation:none}
 @media (prefers-reduced-motion:no-preference){
   @supports (animation-timeline:scroll()){
     @keyframes lab-grow-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -187,6 +192,7 @@ body.is-focus .rail{display:none!important}
   font:800 14px/1 var(--round);color:var(--accent);font-variant-numeric:tabular-nums;
 }
 .mob-stage-track{
+  position:relative;
   flex:1;min-width:0;display:flex;align-items:center;gap:4px;
   overflow-x:auto;scrollbar-width:none;padding:6px 10px 6px 6px;
   list-style:none;margin:0;
@@ -245,8 +251,16 @@ body.is-focus .rail{display:none!important}
 
 import { getArchetype } from "../core/archetypes.mjs";
 
-/** 根据本节实际存在的 blocks 与课程学科原型自动归纳认知阶段（0 改旧 content.json） */
-export function deriveStages(blocks = [], archetype = "math") {
+/** 星图、顺读共用构建器投影的概念块。无图学案才按学科与原文类型归纳阶段。 */
+export function deriveStages(blocks = [], archetype = "math", concepts = []) {
+  if (concepts.length) {
+    const stages = concepts.map(({ title, blockIndices }, i) => ({
+      id: `st-node-${i + 1}`,
+      label: `${String(i + 1).padStart(2, "0")} · ${title}`,
+      firstIdx: blockIndices[0],
+    }));
+    return { stages, anchorByBlockIdx: new Map(stages.map(st => [st.firstIdx, st.id])) };
+  }
   const arch = getArchetype(archetype);
   const stageDefs = arch.stages.map((s) => ({ key: s.key, label: s.label, types: new Set(s.types) }));
   const firstIdxByKey = new Map();
@@ -274,10 +288,11 @@ export function deriveStages(blocks = [], archetype = "math") {
 }
 
 export function renderStageListItems(stages) {
+  const escapeText = text => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return stages
     .map(
       (st, i) =>
-        `<li${i === 0 ? ' class="is-cur"' : ""}><a href="#${st.id}" data-stage-target="${st.id}"${i === 0 ? ' aria-current="location"' : ""}><i></i><span>${st.label}</span></a></li>`
+        `<li${i === 0 ? ' class="is-cur"' : ""}><a href="#${st.id}" data-stage-target="${st.id}"${i === 0 ? ' aria-current="location"' : ""}><i></i><span>${escapeText(st.label)}</span></a></li>`
     )
     .join("");
 }
@@ -285,7 +300,8 @@ export function renderStageListItems(stages) {
 export const READING_FLOW_JS = `
 (function(){
   var ribbon=document.getElementById("scroll-ribbon");
-  var nativeScrollAnim=CSS.supports&&CSS.supports("animation-timeline","scroll()");
+  var scrollTimeline=CSS.supports("animation-timeline","scroll()");
+  var reduced=matchMedia("(prefers-reduced-motion:reduce)");
   var pctDesk=document.getElementById("rail-pct-num");
   var pctMob=document.getElementById("mob-pct-num");
   var remEl=document.getElementById("rail-rem");
@@ -294,13 +310,14 @@ export const READING_FLOW_JS = `
 
   var anchors=[].slice.call(document.querySelectorAll("[data-stage-anchor]"));
   var scrollPane=document.getElementById("mv-scroll");
-  function readingBlock(){return scrollPane && ["starmap","focus"].includes(scrollPane.dataset.readMode);}
+  function inScrollView(){
+    return scrollPane && scrollPane.classList.contains("is-on") && scrollPane.dataset.readMode==="scroll";
+  }
   var deskList=document.getElementById("stage-list-desk");
   var mobList=document.getElementById("stage-list-mob");
   var deskLis=deskList?[].slice.call(deskList.querySelectorAll("li")):[];
   var mobLis=mobList?[].slice.call(mobList.querySelectorAll("li")):[];
   var lastCur=null;
-  var lockUntil=0;
 
   function visibleAnchor(el){
     return el.getBoundingClientRect().height>0 &&
@@ -322,7 +339,7 @@ export const READING_FLOW_JS = `
       });
     });
     if(deskList && deskList.__syncSlider) deskList.__syncSlider(!animateThumb);
-    if(window.innerWidth<=1180 && mobList && mobLis[idx]){
+    if(mobList && mobList.clientWidth && mobLis[idx]){
       var li=mobLis[idx];
       var destL=Math.max(0,li.offsetLeft-(mobList.clientWidth-li.offsetWidth)/2);
       if(window.__labScrollLeft) window.__labScrollLeft(mobList,destL,animateThumb?340:0);
@@ -332,11 +349,13 @@ export const READING_FLOW_JS = `
   }
 
   function onScroll(){
-    if(readingBlock()) return;
+    if(!inScrollView()) return;
     var max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
     var ratio=Math.max(0,Math.min(1,window.scrollY/max));
     var pct=Math.round(ratio*100);
-    if(!nativeScrollAnim && ribbon) ribbon.style.transform="scaleX("+ratio+")";
+    if(ribbon && (!scrollTimeline || reduced.matches || document.documentElement.dataset.motion==="off")){
+      ribbon.style.transform="scaleX("+ratio+")";
+    }
     if(pctDesk) pctDesk.textContent=pct+"%";
     if(pctMob) pctMob.textContent=pct+"%";
     if(barEl) barEl.style.width=pct+"%";
@@ -344,11 +363,11 @@ export const READING_FLOW_JS = `
       var rem=Math.max(0,Math.ceil((1-ratio)*totalMins));
       remEl.textContent=rem===0?"本节已读完 ✓":"剩余约 "+rem+" 分钟";
     }
-    if(!anchors.length || document.body.classList.contains("mv-alt")) return;
+    if(!anchors.length) return;
 
     var curIdx=-1;
     var bottom=window.scrollY>20 && window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-32;
-    var anchorY=window.innerWidth<=1180?150:120;
+    var anchorY=parseFloat(getComputedStyle(anchors[0]).scrollMarginTop)+8;
     anchors.forEach(function(s,i){
       var visible=visibleAnchor(s);
       var hidden=!visible;
@@ -357,42 +376,30 @@ export const READING_FLOW_JS = `
       if(!visible) return;
       if(curIdx<0 || bottom || (window.scrollY>20 && s.getBoundingClientRect().top<=anchorY)) curIdx=i;
     });
-    if(performance.now()<lockUntil && anchors[lastCur] && visibleAnchor(anchors[lastCur])) return;
     setStage(curIdx,true);
   }
 
   function onStageClick(e){
     var a=e.target.closest&&e.target.closest("a[data-stage-target]");
-    if(!a) return;
+    if(!a || !inScrollView()) return;
     e.preventDefault();
     var id=a.getAttribute("data-stage-target");
     var idx=anchors.findIndex(function(s){return s.getAttribute("data-stage-anchor")===id;});
     if(idx<0) return;
-    var fromFocus=readingBlock();
-    if(fromFocus && window.__labSetReadMode) window.__labSetReadMode("scroll");
     if(!visibleAnchor(anchors[idx])) return;
     var sec=anchors[idx];
-    setStage(idx,true);
-    var noMotion=window.__labMotionMode && window.__labMotionMode()==="off";
-    var maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-    var offset=window.innerWidth<=1180?124:80;
-    var targetY=idx===0 && !fromFocus?0:Math.min(maxScroll,Math.max(0,sec.getBoundingClientRect().top+window.scrollY-offset));
-    var scrollDur=0;
-    if(noMotion) window.scrollTo(0,targetY);
-    else if(window.__labScrollTo) scrollDur=window.__labScrollTo(targetY)||0;
-    else window.scrollTo({top:targetY,behavior:"smooth"});
-    lockUntil=performance.now()+(noMotion?120:Math.max(760,scrollDur+180));
+    var offset=parseFloat(getComputedStyle(sec).scrollMarginTop);
+    window.__labScrollTo(sec.getBoundingClientRect().top+window.scrollY-offset);
   }
   if(deskList) deskList.addEventListener("click",onStageClick);
   if(mobList) mobList.addEventListener("click",onStageClick);
 
   function refreshStages(){
-    lockUntil=0;
     lastCur=null;
     onScroll();
   }
   document.addEventListener("learn:view",refreshStages);
-  if(scrollPane && scrollPane.hasAttribute("data-read-mode")) scrollPane.addEventListener("learn:read-mode",refreshStages);
+  if(scrollPane) scrollPane.addEventListener("learn:read-mode",refreshStages);
   if(window.ResizeObserver){
     // 阶段刷新会改变导航项显隐和布局，避开当前 ResizeObserver 的尺寸派发周期。
     var stageFrame=0;

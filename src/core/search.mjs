@@ -398,7 +398,10 @@ export const GLOBAL_SEARCH_JS = `
     }
 
     var doScrollAndPulse=function(){
-      var offset=window.innerWidth<=1180?128:92;
+      var track=document.querySelector(".mob-stage-bar.is-node-track");
+      var offset=track && track.offsetHeight
+        ? parseFloat(getComputedStyle(track).top)+track.offsetHeight+16
+        : window.innerWidth<=1180?128:92;
       var rect=scrollTarget.getBoundingClientRect();
       var targetY=Math.max(0,Math.round(rect.top+window.scrollY-offset));
       if(instant){

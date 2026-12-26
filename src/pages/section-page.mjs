@@ -5,7 +5,7 @@ import { observatory } from "../core/observatory.mjs";
      1. 显性折页纸耳 + @container 自适应页边批注（替代旧 reveal.css/js）
      2. 三步防剧透例题适配器
      3. 无阴影无限拖动方格草稿纸
-     4. 顶部进度丝带 + 桌面右栏 / 移动 53px 吸顶阶段航图 + 专注居中模式
+     4. 节内星图、单节点精读、整节顺读与节点航图
      5. 红板撕膜盲背
      6. 自测三态印章 + FLIP 筛选
      7. 1:1 物理拖拽闪卡叠页 + A4 双栏省墨打印
@@ -207,27 +207,24 @@ const SECTION_PLUGINS_JS = [
 ].join("\n");
 
 const LESSON_GRAPH_CSS = `
-/* 搜索会同步测量正文。视图入场只改变透明度，景深仅作用于星图。 */
-@keyframes read-appear{from{opacity:0}to{opacity:1}}
+/* 导航和搜索会立即测量正文，转场不改变内容坐标。 */
+@keyframes read-appear{from{opacity:.32}to{opacity:1}}
 #mv-scroll[data-read-mode].is-on{animation-name:read-appear}
-.read-guide,.read-step,.read-head,.read-exit-head{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-}
-.read-guide{
-  padding:10px 14px;background:var(--lab-surface);border:1px solid var(--lab-border-soft);
-  border-radius:14px;margin-bottom:14px;scroll-margin-top:calc(var(--topbar-h,56px) + 16px);
-}
 .read-map{color:var(--accent);font:800 13px/1.5 var(--sans);text-decoration:none}
 .read-map:hover{text-decoration:underline}
 .read-count,.read-position,.read-exits small{
   font:700 12px/1.5 var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums;
 }
-.read-count{margin-left:16px}
-.read-head,.read-step,.read-track,.read-wires,[data-crossbridge-box][hidden]{display:none}
-.read-head{margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--lab-border-soft)}
-.read-head strong{font:800 18px/1.4 var(--round);flex:1}
-.read-step{padding-top:18px;border-top:1px solid var(--lab-border-soft);overflow-anchor:none}
-.read-step .lab-btn,.read-head .lab-btn{min-height:40px}
+.read-step,.read-head,.read-exit-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.read-head,.read-step,#lesson-starmap-stage,[data-crossbridge-box][hidden]{display:none}
+.read-head h1{font:800 19px/1.4 var(--round);letter-spacing:0;margin:0;outline:none}
+.read-position{margin-right:8px;white-space:nowrap;color:var(--accent)}
+.read-step{margin-top:40px;padding:28px 0;border-top:1px solid var(--lab-border-soft);overflow-anchor:none}
+.read-step .lab-btn{min-height:50px;padding:12px 18px;white-space:normal;line-height:1.55}
+.read-step [data-read-next]{flex:1 1 260px}
+.read-step [data-read-next][hidden]{display:none}
 .read-exits{margin-top:20px;color:var(--ink)}
 .read-exit-head strong{font:800 18px/1.4 var(--round)}
 .read-exits small{display:block;margin:16px 0 7px}
@@ -243,41 +240,47 @@ const LESSON_GRAPH_CSS = `
 .read-hop::after{content:"→";grid-column:2;grid-row:1/3;color:var(--accent)}
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
-  /* 仅星图借用全宽画布，保留原生 #btn-focus 和顺读的双栏状态。 */
-  body.has-side-drawer .app:has(#mv-scroll.is-on[data-read-mode="starmap"]){
-    grid-template-columns:minmax(0,1fr)!important;
+  /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
+  html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
+  body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
+    max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
   }
-  .app:has(#mv-scroll.is-on[data-read-mode="starmap"]) > .rail,
-  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) > :is(.en,.dek,.meta),
-  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) .crumb :is(.read-map,.read-map + span),
-  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) :is(.mob-stage-pct,#btn-focus){display:none}
-  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) > .mob-stage-bar{
-    display:flex;position:static;margin:0 0 8px;padding:0;height:auto;background:none;border:0;box-shadow:none;
+  main:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
+    padding:0!important;
   }
-  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) .lesson-dock{margin-bottom:10px}
-  [data-read-mode="starmap"] .read-guide{
-    position:sticky;top:calc(var(--topbar-h,56px) + 8px);z-index:36;
-  }
-  [data-read-mode="starmap"] .read-world{
-    display:grid;align-items:start;isolation:isolate;container-type:inline-size;overflow-anchor:none;
-  }
+  main:has(#mv-scroll.is-on:not([data-read-mode="scroll"])) > :is(.crumb,h1,.en,.dek,.meta),
+  body.mv-alt .read-guide,body.mv-alt .lesson-dock-r,
+  body:not(.mv-alt) .lesson-views :is([data-mv-view="scroll"],.lab-slider-thumb){display:none}
+  body.mv-alt .app:has(#mv-scroll){grid-template-columns:minmax(0,var(--read-max,760px))}
+  .lesson-views button:hover,.read-guide button:not(.is-on):hover{color:var(--ink);background:var(--accent-soft)}
+  [data-read-mode="starmap"] .read-sheet,
+  #lesson-blocks > .is-read-hidden{display:none!important}
+
   [data-read-mode="starmap"] #lesson-starmap-stage{
-    --orbit:var(--accent);--trace:color-mix(in srgb,var(--orbit) 46%,var(--lab-border-soft));
-    --paper:var(--lab-surface);--sky:color-mix(in srgb,var(--accent) 4%,var(--lab-surface-2));
-    grid-area:1/1;position:sticky;top:calc(var(--topbar-h,56px) + 82px);
-    display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,20%);gap:5%;
-    align-items:center;padding:36px 3%;min-height:clamp(370px,52vh,620px);
-    border:1px solid var(--lab-border-soft);border-radius:22px;isolation:isolate;overflow:clip;
-    background:radial-gradient(circle,color-mix(in srgb,var(--orbit) 19%,transparent) .85px,transparent 1px) center/18px 18px,
-      radial-gradient(ellipse at 44% 45%,color-mix(in srgb,var(--orbit) 8%,transparent),transparent 68%),var(--sky);
-    transition:transform 260ms var(--ease-apple),opacity 220ms var(--ease-out);
+    --orbit:var(--accent);--trace:color-mix(in srgb,var(--orbit) 42%,var(--lab-border-soft));
+    --paper:var(--lab-surface);--dot:color-mix(in srgb,var(--ink2) 16%,transparent);
+    --glow:color-mix(in srgb,var(--orbit) 8%,transparent);
+    position:relative;isolation:isolate;overflow:clip;overflow-anchor:none;
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(196px,21%);
+    grid-template-rows:auto 1fr;gap:32px 5%;align-items:center;
+    padding:clamp(22px,4vh,48px) 4% clamp(36px,7vh,88px);
+    min-height:calc(100vh - var(--topbar-h,56px));min-height:calc(100dvh - var(--topbar-h,56px));
+    background:radial-gradient(circle,var(--dot) .65px,transparent 1px) center/22px 22px,
+      radial-gradient(ellipse at 36% 55%,var(--glow),transparent 68%),var(--bg);
   }
-  #lesson-starmap-stage::before{
-    content:"";position:absolute;left:42%;top:50%;width:min(74%,680px);aspect-ratio:1;z-index:-1;
-    transform:translate(-50%,-50%);border-radius:50%;color:var(--orbit);opacity:.13;pointer-events:none;
-    border:1px solid;box-shadow:0 0 0 10px var(--sky),0 0 0 11px;
-    background:repeating-radial-gradient(circle,transparent 0 84px,currentColor 85px,transparent 86px);
+  .read-banner{grid-column:1/-1;display:flex;justify-content:space-between;align-items:start;gap:24px}
+  .read-trail{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--ink2);font:600 13px/1.5 var(--sans)}
+  .read-banner h1{font-size:clamp(24px,2.45vw,38px);margin:12px 0;letter-spacing:-.02em}
+  @media(min-width:1001px){.read-banner h1{text-wrap:balance}}
+  .read-count{
+    display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:99px;
+    color:var(--orbit);background:color-mix(in srgb,var(--orbit) 9%,var(--paper));
   }
+  .read-count::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) > .lesson-dock{display:none}
+  .read-banner .lesson-dock-l{flex:none;max-width:100%;align-items:flex-start}
+  #lesson-starmap-stage .mv-seg{background:var(--paper)}
+  #lesson-starmap-stage .mv-seg button{min-height:32px}
   .read-wires{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
   .read-wire{stroke:var(--trace);stroke-width:2;fill:none}
   .read-wire.is-lit,.read-wire.is-hot{stroke:var(--orbit)}
@@ -285,7 +288,7 @@ const LESSON_GRAPH_CSS = `
   .read-wires circle{fill:var(--orbit);filter:drop-shadow(0 0 5px var(--orbit))}
   .read-track{
     display:grid;padding:8px 0;grid-auto-flow:column;grid-template-columns:repeat(3,minmax(0,1fr));
-    grid-template-rows:repeat(2,92px);gap:72px 6%;align-items:center;justify-items:center;
+    grid-template-rows:repeat(2,minmax(110px,auto));gap:clamp(72px,12vh,160px) 6%;align-items:center;justify-items:center;
   }
   .read-track[data-size="3"] > *,
   .read-track[data-size="4"] > :is(:first-child,:last-child),
@@ -293,25 +296,25 @@ const LESSON_GRAPH_CSS = `
   .read-track[data-size="3"] > :nth-child(2){align-self:start}
   .read-chip{
     position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;
-    width:min(100%,228px);height:92px;padding:11px 16px;gap:4px 6px;cursor:pointer;
+    width:min(100%,234px);min-height:110px;padding:14px 18px;gap:7px 6px;cursor:pointer;
     color:var(--ink);font:700 12px/1.35 var(--sans);border-radius:14px;
     border:1.5px solid var(--trace);background:var(--paper);
     box-shadow:inset 0 1px 0 #ffffff24,0 5px 16px #13253e0d;
     -webkit-user-select:none;user-select:none;transition:transform 180ms var(--ease-out);
   }
   .read-chip > i{position:absolute;inset:-3px;border:2px solid var(--orbit);border-radius:inherit;pointer-events:none}
-  .read-chip b{grid-column:1/-1;font:800 clamp(14px,1.43cqw,17px)/1.3 var(--round);overflow-wrap:anywhere}
+  .read-chip b{grid-column:1/-1;font:800 clamp(14px,1.43vw,18px)/1.38 var(--round);overflow-wrap:anywhere}
   .read-chip small,.read-kind,.read-state{white-space:nowrap;font:inherit;color:var(--ink2)}
   .read-kind{font-family:var(--round);letter-spacing:.04em;color:var(--orbit)}
   .read-state{display:inline-flex;align-items:center;gap:6px}
-  .read-state::before,.read-chip::before,.read-chip::after,.read-exits .read-hop::before{
+  .read-state::before,.read-chip::before,.read-chip::after,#lesson-starmap-stage .read-hop::before{
     content:"";width:9px;height:9px;border-radius:50%;border:2px solid var(--trace);background:var(--lab-surface);
   }
-  .read-chip::before,.read-chip::after,.read-exits .read-hop::before{
+  .read-chip::before,.read-chip::after,#lesson-starmap-stage .read-hop::before{
     position:absolute;top:50%;left:0;transform:translate(-50%,-50%);
   }
   .read-chip::after{left:100%;background:var(--orbit)}
-  .read-chip.is-lit,.read-chip:is(:hover,:focus-visible),.read-exits .read-hop:is(:hover,:focus-visible){
+  .read-chip.is-lit,.read-chip:is(:hover,:focus-visible),#lesson-starmap-stage .read-hop:is(:hover,:focus-visible){
     border-color:var(--orbit);box-shadow:0 0 22px color-mix(in srgb,var(--orbit) 24%,transparent);
   }
   .read-chip:is(:hover,:focus-visible){transform:translateY(-2px)}
@@ -331,26 +334,29 @@ const LESSON_GRAPH_CSS = `
   [data-read-mode="starmap"] .read-hop span,[data-read-mode="starmap"] .read-hop::after{color:var(--orbit)}
   [data-read-mode="starmap"] .read-hop .bridge-reason{display:none}
   [data-read-mode="starmap"] .read-hop:is(:hover,:focus-visible) .bridge-reason{display:block;color:var(--ink2)}
-  [data-read-mode="scroll"] #lesson-starmap-stage{display:none}
-  [data-read-mode="scroll"] .read-hop::before{display:none}
-  [data-read-mode="starmap"]:not([data-node-open]) .read-sheet,
-  #lesson-blocks > .is-read-hidden{display:none!important}
-  [data-node-open] #lesson-starmap-stage{
-    transform:scale(.965);opacity:.58;filter:blur(3px);
+  /* 精读工具条随文滚走，不在固定顶栏下方叠加第二层遮挡。 */
+  body:has(#mv-scroll.is-on[data-read-mode="node"])::before{display:none}
+  main:has(#mv-scroll.is-on[data-read-mode="node"]) > .lesson-dock{
+    padding:16px 4%;margin:0;border:0;border-bottom:1px solid var(--lab-border-soft);
+    border-radius:0;background:var(--bg);box-shadow:none;gap:12px;
   }
-  [data-node-open] .read-sheet{
-    grid-area:1/1;justify-self:center;position:relative;min-width:0;width:min(100%,760px);margin:18px 0 30px;
-    padding:24px clamp(14px,3cqw,32px);border-radius:20px;border:1px solid var(--lab-border-soft);
-    background:var(--lab-surface);box-shadow:0 20px 56px #0b193524,0 3px 12px #0b193512;
+  main:has(#mv-scroll.is-on[data-read-mode="node"]) .read-head{display:flex;justify-content:flex-start;margin-right:auto}
+  main:has(#mv-scroll.is-on[data-read-mode="node"]) .lesson-dock-l{order:2}
+  main:has(#mv-scroll.is-on[data-read-mode="node"]) :is(.lesson-views,[data-read-to="starmap"],#btn-focus,[data-open-ask]){display:none}
+  [data-read-mode="node"]{background:var(--bg);padding:clamp(28px,5vh,60px) max(18px,4%) 56px;overflow-anchor:none}
+  [data-read-mode="node"] :is(.read-sheet,.read-exits){width:min(100%,760px);margin-inline:auto}
+  [data-read-mode="node"] .read-step{display:flex}
+  [data-read-mode="node"] .read-exits[hidden]{display:none}
+  [data-read-mode="node"] :is(.edge-unit,[data-host-idx],h2,.fx){scroll-margin-top:calc(var(--topbar-h,56px) + 24px)}
+  html[data-style="brutalist"] #lesson-starmap-stage{
+    --dot:color-mix(in srgb,var(--line) 18%,transparent);--glow:color-mix(in srgb,var(--orbit) 3%,transparent);
   }
-  [data-node-open] :is(.read-step,.read-head){display:flex}
-  html[data-style="brutalist"] :is(.read-guide,.read-hop,.read-chip,[data-node-open] .read-sheet){
-    border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);
+  html[data-style="brutalist"] :is(.read-hop,.read-chip,.read-count){
+    border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);border-radius:8px;
   }
   [data-palette="astrolabe"] [data-read-mode="starmap"] #lesson-starmap-stage{
-    --sky:var(--bg);--paper:var(--astro-glass);--orbit:var(--astro-gold);--trace:var(--astro-grid);
-    background:radial-gradient(circle,var(--astro-grid) .85px,transparent 1px) center/18px 18px,
-      radial-gradient(ellipse at 44% 45%,color-mix(in srgb,var(--astro-cyan) 10%,transparent),transparent 68%),var(--astro-sky);
+    --paper:var(--astro-glass);--orbit:var(--astro-gold);--trace:var(--astro-grid);
+    background:var(--astro-sky);
   }
   [data-palette="astrolabe"] [data-read-mode="starmap"] .read-hop b{color:var(--ink)}
   [data-palette="astrolabe"] .read-chip::before,[data-palette="astrolabe"] .read-chip::after{
@@ -365,54 +371,64 @@ const LESSON_GRAPH_CSS = `
   [data-palette="astrolabe"] #lesson-starmap-stage .read-chip:is(:hover,:focus-visible,[aria-current]){
     border-color:var(--astro-gold);box-shadow:0 0 20px var(--astro-grid);
   }
-  [data-palette="astrolabe"] .read-wire.is-hot{stroke:var(--astro-cyan);filter:drop-shadow(0 0 3px var(--astro-cyan))}
+  [data-palette="astrolabe"] .read-wire.is-hot{stroke:var(--orbit);filter:drop-shadow(0 0 3px var(--orbit))}
   @media(prefers-reduced-motion:no-preference){
     html:not([data-motion="off"]) [data-palette="astrolabe"] .read-wire.is-hot{
       stroke-dasharray:34 5 8 5;animation:astro-current 3s linear infinite;
     }
+    [data-read-mode="starmap"] #lesson-starmap-stage,
+    [data-read-mode="node"] .read-sheet{animation:read-appear var(--dur-mid) var(--ease-out)}
   }
-  @container (max-width:1000px){
-    [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:minmax(0,1fr) 26%;gap:7%}
-    .read-track{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:92px;gap:54px 12%}
+  @media(max-width:1000px){
+    [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:minmax(0,1fr) 26%;column-gap:7%}
+    .read-track{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:auto;gap:54px 12%}
     .read-track[data-size] > .read-chip:nth-child(n){grid-row:auto}
     .read-track[data-size="5"] > .read-chip:last-child{grid-column:2}
     .read-chip{padding:10px 12px}
+    .read-banner{gap:16px}
+    .read-banner .mv-seg button{padding-inline:8px}
   }
-  @container (max-width:670px){
-    [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:1fr;padding:30px 10%;gap:44px}
-    .read-track{grid-template-columns:1fr;gap:42px}
+  @media(max-width:720px){
+    [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:minmax(0,1fr);padding:24px 6% 48px;gap:42px}
+    .read-banner{flex-direction:column}
+    .read-banner h1{margin:9px 0}
+    .lesson-dock-l .mv-seg button{padding-inline:7px;font-size:12px}
+    .read-track{grid-template-columns:1fr;gap:42px;padding-inline:5%}
     .read-track[data-size="5"] > .read-chip:last-child{grid-column:auto}
     .read-chip:nth-child(odd){justify-self:start}
     .read-chip:nth-child(even){justify-self:end}
-    .read-exits{width:min(100%,300px);justify-self:center}
+    #lesson-starmap-stage .read-exits{width:min(100%,300px);justify-self:center}
+    .read-head{gap:8px;flex-basis:100%}
+    .read-head h1{font-size:17px}
+    .read-step .lab-btn{width:100%}
   }
-}
-@media(max-width:640px){
-  .read-guide{padding:9px;gap:6px}
-  .read-guide .mv-seg button{padding:7px 8px}
-  .read-count{display:block;margin:0;font-size:11px}
-  .read-head{gap:8px}
-  .read-head strong{flex-basis:100%;order:3}
-  .read-step .lab-btn{width:100%}
 }
 @media(prefers-reduced-motion:reduce){
   #lesson-starmap-stage *,#lesson-starmap-stage{animation:none!important;transition:none!important}
-  [data-node-open] #lesson-starmap-stage{filter:none;transform:none;transition:none}
 }
 html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){animation:none!important;transition:none!important}
-html[data-motion="off"] [data-node-open] #lesson-starmap-stage{filter:none;transform:none;transition:none}
 @media print{
   /* 浏览器直接打印学案时展开全部原块，显式 A4 视图仍打印双栏速记单。 */
-  #mv-scroll.is-on[data-read-mode]{display:block!important;animation:none!important}
+  #mv-scroll.is-on[data-read-mode]{
+    display:block!important;animation:none!important;background:white;color:#111;
+    --bg:#fff;--card:#fff;--ink:#111;--ink2:#333;--line:#444;--line-soft:#aaa;--line-hair:#ccc;
+    --xa-paper-2:#fff;--xa-paper-3:#fff;--lab-surface:#fff;--lab-surface-2:#fff;--lab-surface-3:#fff;
+    --lab-border-soft:#aaa;--accent:#222;--accent-deep:#111;--accent-soft:#fff;--on-accent:#fff;
+    --primary:#333;--primary-bg:#fff;--primary-ink:#111;--primary-ink-2:#111;--on-primary:#fff;
+    --xa-mark:#333;--shadow:none;
+  }
   #mv-scroll.is-on[data-read-mode] ~ #mv-print,
-  .read-guide,#lesson-starmap-stage,.read-head,.read-step,.read-exits{display:none!important}
+  .read-guide,#lesson-starmap-stage,.read-head,.read-step,.read-exits,.side-edge-zone,.side-drawer-bd,
+  #lesson-blocks.is-cloze strong[data-cloze]::after,#lesson-blocks.is-cloze .fx[data-cloze]::before{display:none!important}
+  #lesson-blocks.is-cloze strong[data-cloze]{display:inline;background:none;border:0;color:inherit;padding:0}
+  #lesson-blocks :is(.ear-host,.fx,[data-plugin-slot]){box-shadow:none!important}
   #mv-scroll .read-sheet{transform:none!important;opacity:1!important;animation:none!important}
   #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
 }
 `;
 
-function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges = [] }, lessonBlocks) {
-  const kinds = { concept: "概念", visual: "图解", lab: "实验", practice: "自测" };
+function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges = [] }, lessonBlocks, title, trail) {
+  const kinds = { concept: "概念", visual: "图解", lab: "实验", practice: "自测", review: "复习", interaction: "互动", code: "代码" };
   const chips = blocks.map((block, i) =>
     `<button type="button" class="read-chip" data-read-block="${esc(block.id)}" aria-controls="lesson-blocks" data-press>
       <span class="read-kind">${String(i + 1).padStart(2, "0")} · ${kinds[block.kind] || "概念"}</span>
@@ -439,30 +455,23 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
               <span class="bridge-reason">${esc(b.reason)}</span>
             </a>`).join("")}</div>
         </div>` : "";
-  return `<nav class="read-guide" aria-label="本节技能树">
-        <div><a class="read-map" href="${esc(courseMapHref)}">← 课程星图</a>
-          <span class="read-count" aria-live="polite">0/${blocks.length} 节点已点亮</span></div>
-        <div class="mv-seg" data-slide-group data-slide-clip role="group" aria-label="本节阅读模式">
-          <button type="button" data-read-to="starmap" aria-pressed="false">节内星图</button>
-          <button type="button" class="is-on" data-read-to="scroll" aria-pressed="true">整节顺读</button>
-        </div>
-      </nav>
-      <div class="read-world">
-        <section id="lesson-starmap-stage" aria-label="节内概念星图">
-          <div class="sm-sky" aria-hidden="true"></div>
-          <svg class="read-wires" aria-hidden="true"></svg>
-          <div class="read-track" data-size="${blocks.length}">${chips}</div>
-        </section>
-        <div class="read-sheet">
-          <div class="read-head">
-            <button type="button" class="lab-btn is-ghost" data-read-close data-press>← 返回本节星图</button>
-            <strong tabindex="-1"></strong><span class="read-position"></span>
+  return `<section id="lesson-starmap-stage" aria-label="节内概念星图">
+        <div class="sm-sky" aria-hidden="true"></div>
+        <svg class="read-wires" aria-hidden="true"></svg>
+        <header class="read-banner">
+          <div>
+            <div class="read-trail"><a class="read-map" href="${esc(courseMapHref)}">← 课程星图</a><span>${esc(trail)}</span></div>
+            <h1>${esc(title)}</h1>
+            <span class="read-count" aria-live="polite">0/${blocks.length} 节点已点亮</span>
           </div>
-          ${lessonBlocks}
-          <div class="read-step">
-            <button type="button" class="lab-btn is-ghost" data-read-return data-press>点亮并退回本节星图</button>
-            <button type="button" class="lab-btn is-accent" data-read-next data-press>点亮并直切下一节点 →</button>
-          </div>
+        </header>
+        <div class="read-track" data-size="${blocks.length}">${chips}</div>
+      </section>
+      <div class="read-sheet">
+        ${lessonBlocks}
+        <div class="read-step">
+          <button type="button" class="lab-btn is-ghost" data-read-return data-press>✓ 点亮并退回本节星图</button>
+          <button type="button" class="lab-btn is-accent" data-read-next data-press></button>
         </div>
       </div>
       <nav class="read-exits" aria-label="知识出口">
@@ -541,7 +550,7 @@ function installLessonWires(stage, chips, exits, observatory) {
     }
   }
   const observer = new ResizeObserver(draw);
-  [stage, chips[0], ...targets].forEach(el => observer.observe(el));
+  [stage, stage.querySelector(".read-banner"), chips[0], ...targets].forEach(el => observer.observe(el));
   function paint() {
     for (const { from, path } of edges) path.classList.toggle("is-lit", from.classList.contains("is-lit"));
   }
@@ -578,14 +587,15 @@ function installLessonWires(stage, chips, exits, observatory) {
 function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
-  const guide = pane.querySelector(".read-guide");
+  const dock = document.querySelector(".lesson-dock");
+  const tools = dock.querySelector(".lesson-dock-l");
+  const heading = dock.querySelector(".read-head h1");
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
   const chips = [...stage.querySelectorAll("[data-read-block]")];
   const wires = installWires(stage, chips, exits, observatory);
-  const modes = guide.querySelectorAll("[data-read-to]");
+  const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
-  const heading = sheet.querySelector(".read-head strong");
   const next = sheet.querySelector("[data-read-next]");
   const store = window.LearnStore;
   let current = 0;
@@ -619,7 +629,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
       chip.classList.toggle("is-lit", lit);
       chip.querySelector(".read-state").textContent = lit ? "已点亮" : "未学";
     });
-    guide.querySelector(".read-count").textContent = count + "/" + blocks.length + " 节点已点亮";
+    stage.querySelector(".read-count").textContent = count + "/" + blocks.length + " 节点已点亮";
     wires.paint();
   }
 
@@ -634,33 +644,59 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     });
   }
 
-  // 搜索与阶段导航在本次调用返回后立刻量坐标，禁止延后显隐或主动纵向滚动。
-  function show(mode, index = -1, instant = false) {
-    const map = mode === "starmap";
-    const open = map && !!blocks[index];
-    if (open) current = index;
-    const active = document.activeElement;
-    sheet._labSwapAnim?.cancel();
-    pane.dataset.readMode = mode;
-    // 只移动出口导航，顺读时放回文末，正文及其交互实例始终留在原位。
-    const exitHost = map ? stage : pane;
-    if (exits.parentElement !== exitHost) exitHost.append(exits);
-    if (open) pane.dataset.nodeOpen = "true";
-    else delete pane.dataset.nodeOpen;
-    stage.toggleAttribute("inert", open);
+  // 同一组按钮同时服务于星图、正文和多视图插件。切换到闪卡或 A4 时先移回可见的工具栏。
+  function placeTools() {
+    const onMap = pane.classList.contains("is-on") && pane.dataset.readMode === "starmap";
+    if (onMap && !stage.contains(tools)) stage.querySelector(".read-banner").append(tools);
+    if (!onMap && !dock.contains(tools)) dock.querySelector(".lesson-dock-r").before(tools);
+  }
+
+  // 红板只维护可见的遮罩。收起原块前记下已掀开的项，在宿主重新显示时还给插件。
+  const revealed = new Set();
+  function filterContent(indices) {
+    const cloze = content.classList.contains("is-cloze");
+    if (!cloze) revealed.clear();
     for (const el of content.children) {
       const idx = Number(el.dataset.hostIdx ?? el.dataset.idx);
-      const hide = map && (!open || !blocks[current].blockIndices.includes(idx));
-      if (hide === el.classList.contains("is-read-hidden")) continue;
-      if (hide) el.querySelector('.ear-trigger[aria-expanded="true"]')?.click();
+      const hide = indices != null && !indices.includes(idx);
+      if (hide === el.hidden) continue;
+      if (hide) {
+        el.querySelector('.ear-trigger[aria-expanded="true"]')?.click();
+        if (cloze) el.querySelectorAll("[data-cloze].is-peek").forEach(item => revealed.add(item));
+      }
       el.classList.toggle("is-read-hidden", hide);
       el.hidden = hide;
       el.toggleAttribute("inert", hide);
     }
+    for (const item of revealed) {
+      if (!item.closest(".is-read-hidden")) {
+        item.classList.add("is-peek");
+        revealed.delete(item);
+      }
+    }
+  }
+  dock.querySelector("#btn-cloze").addEventListener("click", () => revealed.clear());
+
+  const ordinal = n => String(n).padStart(2, "0");
+  const nodeTitle = index => chips[index].querySelector("b").textContent;
+
+  // 搜索在返回后立刻测量正文，显隐必须同步完成，滚动由调用者决定。
+  function show(mode, index = -1, instant = false) {
+    const map = mode === "starmap";
+    const open = mode === "node";
+    if (open) current = index;
+    pane.dataset.readMode = mode;
+    placeTools();
+    const exitHost = map ? stage : pane;
+    if (exits.parentElement !== exitHost) exitHost.append(exits);
+    stage.toggleAttribute("inert", !map);
+    exits.hidden = open && current < blocks.length - 1;
+    filterContent(open ? blocks[current].blockIndices : map ? [] : null);
     if (open) {
-      heading.textContent = chips[current].querySelector("b").textContent;
-      sheet.querySelector(".read-position").textContent = (current + 1) + "/" + blocks.length;
-      next.textContent = current === blocks.length - 1 ? "点亮本节完成 ✓" : "点亮并直切下一节点 →";
+      heading.querySelector(".read-position").textContent = ordinal(current + 1) + "/" + ordinal(blocks.length) + " · ";
+      heading.querySelector(".read-title").textContent = nodeTitle(current);
+      next.hidden = !blocks[current + 1];
+      if (!next.hidden) next.textContent = "点亮并继续下一节点 " + ordinal(current + 2) + " · " + nodeTitle(current + 1) + " →";
     }
     chips.forEach((chip, i) => {
       if (open && i === current) chip.setAttribute("aria-current", "step");
@@ -673,10 +709,9 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     });
     window.__labSyncSlider(modes[0], instant);
     wires.highlight();
-    if (map && !open) wires.draw();
-    if (!map && (stage.contains(active) || sheet.contains(active))) modes[1].focus({ preventScroll: true });
+    if (map) wires.draw();
     pane.dispatchEvent(new CustomEvent("learn:read-mode"));
-    if (!instant && (!map || open)) requestAnimationFrame(syncCanvases);
+    if (!instant && !map) requestAnimationFrame(syncCanvases);
   }
 
   window.__labSetReadMode = function(mode) {
@@ -692,68 +727,45 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     }
   };
 
-  function scrollToGuide() {
-    const offset = parseFloat(getComputedStyle(guide).scrollMarginTop);
-    window.__labScrollTo(window.scrollY + pane.getBoundingClientRect().top - offset, { duration: 360 });
+  function goTop() {
+    window.__labScrollTo(0, { duration: 260 });
   }
   function openNode(index) {
-    show("starmap", index);
+    show("node", index);
     heading.focus({ preventScroll: true });
-    window.__labSwap(sheet, null, { dy: 18 });
-    scrollToGuide();
+    goTop();
   }
   function closeNode(lit = false) {
     show("starmap");
     const chip = chips[current];
     chip.focus({ preventScroll: true });
-    const top = chip.getBoundingClientRect().top;
-    const offset = top - pane.getBoundingClientRect().top;
-    // 窄屏尾部节点退出时，节点和后续出口应同时留在视野内。
-    if (offset + chip.offsetHeight > innerHeight - 160) {
-      window.__labScrollTo(window.scrollY + top - innerHeight * .4, { duration: 300 });
-    } else scrollToGuide();
+    const rect = chip.getBoundingClientRect();
+    const y = window.scrollY + rect.bottom > innerHeight - 36 ? window.scrollY + rect.top - innerHeight * .4 : 0;
+    window.__labScrollTo(y, { duration: 260 });
     if (lit) wires.light(chip);
   }
   modes.forEach(button => button.addEventListener("click", () => {
     window.__labSetReadMode(button.dataset.readTo);
-    scrollToGuide();
+    button.focus({ preventScroll: true });
+    goTop();
   }));
   chips.forEach((chip, i) => chip.addEventListener("click", () => openNode(i)));
   stage.addEventListener("keydown", event => {
     const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
-    if (!step || pane.dataset.readMode !== "starmap") return;
+    if (!step || !event.target.matches(".read-chip,.read-hop")) return;
     const links = [...stage.querySelectorAll(".read-chip,.read-hop")].filter(el => el.offsetWidth);
     const target = links[links.indexOf(event.target) + step];
     if (!target) return;
     event.preventDefault();
     target.focus({ preventScroll: true });
     const rect = target.getBoundingClientRect();
-    if (rect.top < guide.getBoundingClientRect().bottom || rect.bottom > innerHeight) {
+    if (rect.top < document.querySelector(".site-bar").getBoundingClientRect().bottom || rect.bottom > innerHeight) {
       window.__labScrollTo(window.scrollY + rect.top - innerHeight / 2, { duration: 260 });
     }
   });
-  const world = stage.parentElement;
-  let backdropDown;
-  function outside(e) {
-    const rect = sheet.getBoundingClientRect();
-    return pane.dataset.nodeOpen && !sheet.contains(e.target) && (e.clientX < rect.left || e.clientX > rect.right);
-  }
-  world.addEventListener("pointerdown", e => {
-    backdropDown = e.isPrimary && e.button === 0 && outside(e) ? e : null;
-  });
-  world.addEventListener("pointermove", e => {
-    if (backdropDown && Math.hypot(e.clientX - backdropDown.clientX, e.clientY - backdropDown.clientY) > 6) backdropDown = null;
-  });
-  world.addEventListener("pointercancel", () => { backdropDown = null; });
-  world.addEventListener("click", e => {
-    const start = backdropDown;
-    backdropDown = null;
-    if (start && outside(e) && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) <= 6 &&
-        window.getSelection()?.isCollapsed !== false) closeNode();
-  });
-  sheet.querySelector("[data-read-close]").addEventListener("click", () => closeNode());
+  dock.querySelector("[data-read-close]").addEventListener("click", () => closeNode());
   window.addEventListener("keydown", event => {
-    if (event.key !== "Escape" || event.defaultPrevented || !pane.dataset.nodeOpen || !pane.classList.contains("is-on")) return;
+    if (event.key !== "Escape" || event.defaultPrevented || pane.dataset.readMode !== "node" || !pane.classList.contains("is-on")) return;
     if (document.querySelector("dialog[open],.ear-popover.is-open,.ask-drawer.is-open,body.is-side-open") ||
         event.target.closest?.("input,textarea,[contenteditable]")) return;
     closeNode();
@@ -762,8 +774,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
   function finish(advance) {
     const record = currentProgress();
     const done = new Set(record?.completedBlocks);
-    if (advance && current === blocks.length - 1) blocks.forEach(block => done.add(block.id));
-    else done.add(blocks[current].id);
+    done.add(blocks[current].id);
     const complete = blocks.every(block => done.has(block.id));
     const mastered = complete || record?.status === "mastered";
     const saved = store.upsertNode(storageKey, {
@@ -792,7 +803,12 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
-    if (event.detail === "scroll") requestAnimationFrame(syncCanvases);
+    placeTools();
+    if (event.detail === "scroll") {
+      window.__labSyncSlider(modes[0], true);
+      if (pane.dataset.readMode === "starmap") wires.draw();
+      else requestAnimationFrame(syncCanvases);
+    }
   });
 
   const requested = new URLSearchParams(location.search).get("node");
@@ -825,7 +841,9 @@ export function renderSectionPage({
 }) {
   const { K, inline, rich, hrich, paras, blockText } = math;
   const m = content.meta;
-  const { stages, anchorByBlockIdx } = deriveStages(content.blocks || [], inferArchetype(course));
+  const { stages, anchorByBlockIdx } = deriveStages(content.blocks || [], inferArchetype(course), lessonGraph?.blocks);
+  const chapterLabel = chapter.title.match(/^第\s*\d+\s*[周章]/)?.[0] || chapter.title;
+  const trail = `${course.title} · ${chapterLabel} · §${section.id}`;
 
   const hasAnatomy = Boolean(content.formulaAnatomy || content.liateLab);
   const hasFigure = Boolean(content.livingFigure && content.livingFigure.preset);
@@ -1138,7 +1156,7 @@ export function renderSectionPage({
   });
 
   const mobStageBar = stages.length
-    ? `<nav class="mob-stage-bar" aria-label="本节阶段航图">
+    ? `<nav class="mob-stage-bar${lessonGraph ? " is-node-track" : ""}" aria-label="本节阶段航图">
       <span class="mob-stage-pct" id="mob-pct-num">0%</span>
       <ul class="mob-stage-track" id="stage-list-mob" data-drag-scroll data-scroll-fade>${renderStageListItems(stages)}</ul>
     </nav>`
@@ -1146,9 +1164,17 @@ export function renderSectionPage({
 
   const lessonBlocks = `<div id="lesson-blocks">\n${body}\n      </div>`;
   const lessonDock = `<div class="lesson-dock">
+      ${lessonGraph ? `<div class="read-head">
+        <button type="button" class="lab-btn is-ghost" data-read-close data-press>← 返回本节星图</button>
+        <h1 tabindex="-1"><span class="read-position"></span><span class="read-title"></span></h1>
+      </div>` : ""}
       <div class="lesson-dock-l">
-        <div class="mv-seg" data-slide-group role="group" aria-label="切换学习视图">
-          <button type="button" class="is-on" data-mv-view="scroll">${lessonGraph ? "学案" : "精读长卷"}</button>
+        ${lessonGraph ? `<div class="read-guide mv-seg" data-slide-group data-slide-clip role="group" aria-label="本节阅读模式">
+          <button type="button" data-read-to="starmap" aria-pressed="false">节内星图</button>
+          <button type="button" class="is-on" data-read-to="scroll" aria-pressed="true">整节顺读</button>
+        </div>` : ""}
+        <div class="mv-seg${lessonGraph ? " lesson-views" : ""}" data-slide-group role="group" aria-label="切换学习视图">
+          <button type="button" class="is-on" data-mv-view="scroll">${lessonGraph ? "返回学案" : "精读长卷"}</button>
           ${flashcards.length ? `<button type="button" data-mv-view="deck">闪卡 (${flashcards.length})</button>` : ""}
           <button type="button" data-mv-view="print">A4 打印</button>
         </div>
@@ -1214,13 +1240,13 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `�
     </div>
     ${mobStageBar}
     ${lessonDock}
-    <section class="mv-pane is-on" id="mv-scroll"${lessonGraph ? ' data-read-mode="scroll"' : ""}>
-      ${lessonGraph ? renderLessonGraph(lessonGraph, lessonBlocks) : lessonBlocks}
+    <section class="mv-pane is-on" id="mv-scroll" data-read-mode="scroll">
+      ${lessonGraph ? renderLessonGraph(lessonGraph, lessonBlocks, m.title, trail) : lessonBlocks}
     </section>
     ${deckPane}
     <section class="mv-pane" id="mv-print">${a4Html}</section>
   </main>
-  ${rail(course, prev, next, stages, totalDrills)}
+  ${rail(course, prev, next, lessonGraph ? [] : stages, totalDrills)}
 </div>
 ${askDrawerHtml}
 ${siteSearchMount(REL)}
