@@ -5,12 +5,14 @@
  *   1. courses/<id>/course.json   —— 课纲元数据、章节/节 ID 唯一性、状态与内容文件一致性
  *   2. courses/<id>/<ch>/<sec>/content.json —— 15 种合法块类型结构、列对齐、节点连线闭环、livingFigure 预设白名单
  *   3. courses/<id>/exam-*.json   —— 诊断树跳转可达性、闪电判型 ansIdx 合法性、L1-L3 分级盲测题契约
+ *   4. courses/<id>/graph.json    —— 可选知识图谱的章节、块、边与布局校验
  *
  * 用法：node src/verify-schema.mjs
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyCourseGraph } from "./verify-graph.mjs";
 import { auditSvgString } from "./core/svg-primitives.mjs";
 import { renderBioVisualBlock, VALID_BIO_VISUAL_PRESETS } from "./plugins/bio-visuals.mjs";
 import { normalizeTermKey, resolveTermAnchor, splitTermVariants } from "./core/vocab-utils.mjs";
@@ -148,6 +150,7 @@ let checkedCourses = 0;
 let checkedContents = 0;
 let checkedExams = 0;
 let checkedBlocks = 0;
+let checkedGraphs = 0;
 
 function fail(fileRel, msg) {
   console.error(`  ✘ [${fileRel}] ${msg}`);
@@ -737,6 +740,20 @@ for (const cid of courseDirs) {
       validateExam(eRel, examData);
     }
   }
+
+  const dir = path.join(COURSES_DIR, cid);
+  const file = path.join(dir, "graph.json");
+  if (fs.existsSync(file)) {
+    const graphErrors = verifyCourseGraph(dir, course);
+    for (const message of graphErrors) fail(`courses/${cid}/graph.json`, message);
+    if (!graphErrors.length) {
+      checkedGraphs++;
+      const graph = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+      const lessons = graph.nodes.filter(n => n.kind === "lesson" || n.kind === "lab");
+      const covered = lessons.reduce((sum, n) => sum + new Set(n.blocks.flatMap(b => b.blockIndices)).size, 0);
+      console.log(`  ✔ ${cid}/graph.json · ${lessons.length} lessons (${covered} blocks) · ${graph.edges.length} edges`);
+    }
+  }
 }
 
 /* ── 科学矢量 SVG 静态容器安全边距硬闸门（防止手写硬框导致文字溢出/贴边） ── */
@@ -754,5 +771,5 @@ if (errors > 0) {
   process.exit(1);
 }
 console.log(
-  `  ✔ ${checkedCourses} courses · ${checkedContents} lessons (${checkedBlocks} blocks) · ${checkedExams} exams · ${checkedSvgs} sci-SVGs — 100% schema & geometry valid`
+  `  ✔ ${checkedCourses} courses · ${checkedContents} lessons (${checkedBlocks} blocks) · ${checkedExams} exams · ${checkedGraphs} graph${checkedGraphs === 1 ? "" : "s"} · ${checkedSvgs} sci-SVGs — 100% schema & geometry valid`
 );

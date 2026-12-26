@@ -17,6 +17,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMathRenderer } from "./core/render-math.mjs";
+import { EYE_PALETTES } from "./core/store.mjs";
+import { layoutGraph } from "./core/graph-layout.mjs";
+import { verifyCourseGraph } from "./verify-graph.mjs";
 import { MOTION_CSS, MOTION_JS } from "./core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "./core/theme.mjs";
 import { siteTopbar } from "./core/chrome.mjs";
@@ -173,6 +176,80 @@ const cleanSnippet = (s, max = 96) =>
     .trim()
     .slice(0, max);
 
+// 只投影已生成的实际题键与卡键。章节号、标题和题目的 sec 提示都不能代替证据归属。
+function projectCourseGraph(cDir, course, lessons, examRecords) {
+  const file = path.join(cDir, "graph.json");
+  if (!fs.existsSync(file)) return { graphData: null, lessonGraphMap: null };
+  const contents = new Map(lessons.map(({ lessonId, content }) => [lessonId, content]));
+  const exams = new Map(examRecords.map(({ examId, examData }) => [examId, examData]));
+  const errors = verifyCourseGraph(cDir, course, contents, exams);
+  if (errors.length) throw new Error(errors.join("\n"));
+
+  const graphJson = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+  const { schemaVersion, courseId, title } = graphJson;
+  const { groups, nodes, edges, exams: markers, width, height } = layoutGraph(graphJson);
+  const examKeys = new Map();
+  const evidenceByLesson = new Map(lessons.map(({ lessonId }) => [lessonId, { drillKeys: [], memoryKeys: [] }]));
+  for (const { key, courseId: cid, kind, lessonId } of practiceBank) {
+    if (cid !== courseId) continue;
+    if (kind === "drill") {
+      evidenceByLesson.get(lessonId).drillKeys.push(key);
+      continue;
+    }
+    const qId = key.slice(key.indexOf("::") + 2);
+    examKeys.set(qId, examKeys.has(qId) ? null : key);
+  }
+  for (const { key, courseId: cid, legacyOnly } of memoryBank) {
+    if (cid !== courseId || legacyOnly) continue;
+    const lessonId = key.slice(0, key.indexOf("::"));
+    evidenceByLesson.get(lessonId).memoryKeys.push(key);
+  }
+
+  const lessonGraphMap = new Map();
+  const projected = nodes.map((node) => {
+    const { id, nodeId, chapterId, secId, shortTitle, summary, kind, examScope = [], subtitle, groupId, x, y, w, h } = node;
+    const lessonId = id; // verifyCourseGraph 已校验 courseId/chapterId/secId 完整地址
+    const blocks = (node.blocks || []).map(({ id, title, blockIndices, kind }) => ({ id, title, blockIndices, kind }));
+    const base = {
+      id, nodeId, storageKey: `${courseId}::node-${nodeId}`, secId, chapterId, shortTitle, summary, kind, examScope, blocks,
+    };
+    const published = kind === "lesson" || kind === "lab";
+    if (published) {
+      lessonGraphMap.set(lessonId, {
+        courseId, ...base, courseMapHref: "../../index.html", prereqs: [], nextHops: [],
+      });
+    }
+    const { drillKeys = [], memoryKeys = [] } = evidenceByLesson.get(lessonId) || {};
+    const examRefs = (node.evidence?.examRefs || []).map((ref) => {
+      const key = examKeys.get(ref);
+      if (!key) throw new Error(`${file} ${id}.evidence.examRefs: 题号 ${ref} 不存在或对应多场考试`);
+      return key;
+    });
+    return {
+      ...base, subtitle, groupId, x, y, w, h, lessonId,
+      href: published ? `${chapterId}/${secId}/index.html` : undefined,
+      blockIndices: blocks.flatMap(b => b.blockIndices),
+      evidence: {
+        ledgerKeys: [...drillKeys, ...examRefs], memoryKeys,
+        requiredKeys: node.evidence?.requiredDrill ? drillKeys : [], examRefs,
+      },
+    };
+  });
+
+  // 学案仅携带与本节直接相连的已发布入口；保留每条边的方向、类型和标签。
+  function hop({ id, nodeId, secId, shortTitle, chapterId }, edge) {
+    return { id, nodeId, secId, shortTitle, href: `../../${chapterId}/${secId}/index.html`, edgeLabel: edge.label, edgeType: edge.type };
+  }
+  for (const edge of edges) {
+    const from = lessonGraphMap.get(edge.from), to = lessonGraphMap.get(edge.to);
+    if (!from || !to) continue;
+    to.prereqs.push(hop(from, edge));
+    from.nextHops.push({ ...hop(to, edge), sameChapter: from.chapterId === to.chapterId });
+  }
+  const graphData = { schemaVersion, courseId, title, groups, nodes: projected, edges, exams: markers, width, height };
+  return { graphData, lessonGraphMap };
+}
+
 for (const course of courses) {
   const courseCode = String(course.code || course.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2");
   searchIndex.push({
@@ -228,6 +305,7 @@ for (const course of courses) {
     };
   });
   const examsList = examRecords.map((r) => r.meta);
+  const lessons = [];
   let builtCourseGlossary = null;
   const courseRawVocab = [];
   const courseHasGlossary = course.chapters.some((ch) =>
@@ -554,23 +632,7 @@ for (const course of courses) {
           }
         });
 
-        const html = renderSectionPage({
-          course,
-          chapter: ch,
-          section: sec,
-          content,
-          prev,
-          next,
-          askFor,
-          sectionAsks,
-          examsList,
-          hasGlossary: courseHasGlossary,
-          math,
-          katexCss: KATEX_CSS,
-          baseCss: BASE_CSS,
-          probesHtml: PROBES_HTML,
-        });
-        fs.writeFileSync(path.join(dir, "index.html"), html);
+        lessons.push({ dir, lessonId: `${course.id}/${ch.id}/${sec.id}`, chapter: ch, section: sec, content, prev, next, sectionAsks });
         const f = flat.find((x) => x.courseId === course.id && x.section.id === sec.id);
         if (f) {
           f.hasContent = true;
@@ -680,6 +742,21 @@ for (const course of courses) {
     fs.writeFileSync(path.join(cDir, outName), html);
     examCount++;
   }
+
+  // 此时本课所有题目、可见记忆卡与考卷均已入库，学案和课程页共用一次布局。
+  const { graphData, lessonGraphMap } = projectCourseGraph(cDir, course, lessons, examRecords);
+  for (const { dir, lessonId, ...lesson } of lessons) {
+    const html = renderSectionPage({
+      course, ...lesson, askFor, examsList,
+      lessonGraph: lessonGraphMap?.get(lessonId) ?? null,
+      hasGlossary: courseHasGlossary,
+      math,
+      katexCss: KATEX_CSS,
+      baseCss: BASE_CSS,
+      probesHtml: PROBES_HTML,
+    });
+    fs.writeFileSync(path.join(dir, "index.html"), html);
+  }
   const firstExamMeta = examsList[0] || null;
   if (firstExamMeta) {
     examByCourse.set(course.id, firstExamMeta);
@@ -773,6 +850,7 @@ for (const course of courses) {
       examMeta: firstExamMeta,
       examsList,
       glossaryMeta: builtCourseGlossary,
+      graphData,
       katexCss: KATEX_CSS,
       baseCss: BASE_CSS,
       probesHtml: PROBES_HTML,
@@ -781,12 +859,12 @@ for (const course of courses) {
 }
 
 const sampleHref =
-  (flat.find((s) => s.section.id === "7.1" && s.hasContent) || flat.find((s) => s.hasContent) || flat[0])?.href ||
+  (flat.find((s) => s.course.id === "math105" && s.section.id === "7.1" && s.hasContent) || flat.find((s) => s.hasContent) || flat[0])?.href ||
   "index.html";
 
 searchIndex.push(
   { t: "薄弱点与间隔复盘台（错因诊断 · A4 急救单）", sub: "跨课汇总踩坑与到期重刷队列", kw: "错题 复盘 间隔重复 FSRS 薄弱点 急救单", c: "系统", k: "复盘", cat: "system", h: "review.html" },
-  { t: "统一设置中心（主题 · 排版 · 动效 · 插件 · BYOK）", sub: "12 套护眼色盘、直连模型配置与 JSON 备份", kw: "主题 夜读 护眼 动效 插件 BYOK DeepSeek API 备份", c: "系统", k: "设置", cat: "system", h: "settings.html" },
+  { t: "统一设置中心（主题 · 排版 · 动效 · 插件 · BYOK）", sub: `${EYE_PALETTES.length} 套护眼色盘、直连模型配置与 JSON 备份`, kw: "主题 夜读 护眼 动效 插件 BYOK DeepSeek API 备份", c: "系统", k: "设置", cat: "system", h: "settings.html" },
   { t: "插件分类与注意事项（L1–L4 说明）", sub: "查看各层插件能力边界与离线降级规则", kw: "插件 L1 L2 L3 L4 离线 协议", c: "系统", k: "指南", cat: "system", h: "plugin-guide.html" }
 );
 

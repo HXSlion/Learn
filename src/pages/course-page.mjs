@@ -13,6 +13,9 @@ import { PLUGINS_REGISTRY } from "../core/store.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { LIVING_CANVAS_JS } from "../core/living-canvas.mjs";
+import { PAN_ZOOM_CSS, PAN_ZOOM_JS } from "../core/pan-zoom.mjs";
+import { NODE_MASTERY_JS } from "../core/node-mastery.mjs";
+import { SKILL_MAP_CSS, SKILL_MAP_JS } from "../core/skill-map.mjs";
 
 const REL = "../../";
 
@@ -381,6 +384,201 @@ const COURSE_PAGE_CSS = `
 }
 `;
 
+const GRAPH_SHELL_CSS = `
+.atlas-grid.has-map{grid-template-columns:minmax(0,1fr)}
+.has-map .atlas-rail{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;
+  position:static;max-height:none;overflow:visible;padding:0;
+}
+.has-map .atlas-mode,.has-map .ledger-filters{padding:5px}
+.has-map .atlas-mode button{padding:7px 14px;font-size:13px}
+#skill-map-host{--skill-map-height:clamp(480px,76svh,900px)}
+#skill-map-launch{display:none}
+#skill-map-dialog{
+  box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+  max-width:none;max-height:none;margin:0;border:0;border-radius:0;overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:var(--lab-surface);color:var(--ink);--skill-map-height:100%;
+}
+#skill-map-dialog[open]{display:flex;flex-direction:column}
+#skill-map-dialog header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;font:800 15px var(--sans)}
+#skill-map-close{min-height:40px}
+#skill-map-mobile{min-height:0;flex:1}
+#skill-map-mobile .sm-map{border:0;border-top:var(--sm-edge);border-radius:0}
+@media(max-width:980px){
+  .has-map .atlas-rail{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:720px){
+  .has-map .atlas-mode{flex:1}
+  .has-map .atlas-mode button{flex:1;min-height:36px}
+  .has-map #atlas-mode-hint{display:none}
+  #skill-map-launch{display:flex;width:100%;min-height:48px;justify-content:center;align-items:center;margin-bottom:14px}
+}
+`;
+
+// 内联到离线课程页。相机只在可见的宿主中挂载，切换视图时先保存再释放。
+function installCourseGraph(graphData) {
+  const { courseId, schemaVersion } = graphData;
+  const stateKey = `learn.skillmap.state.${courseId}.v${schemaVersion}`;
+  const litKey = "learn.skillmap.justLit." + courseId;
+  const mobile = matchMedia("(max-width: 720px)");
+  const tabs = document.getElementById("atlas-mode");
+  const atlas = document.getElementById("pane-atlas");
+  const ledger = document.getElementById("pane-ledger");
+  const host = document.getElementById("skill-map-host");
+  const dialog = document.getElementById("skill-map-dialog");
+  const fullHost = document.getElementById("skill-map-mobile");
+  const launch = document.getElementById("skill-map-launch");
+  let skillMapCtrl, opener, saveTimer, mountFrame;
+  let state = {};
+
+  function save() {
+    clearTimeout(saveTimer);
+    if (skillMapCtrl) state.camera = skillMapCtrl.getCameraState();
+    state.fullscreen = dialog.open;
+    try { sessionStorage.setItem(stateKey, JSON.stringify(state)); } catch {}
+  }
+  function unmount() {
+    cancelAnimationFrame(mountFrame);
+    clearTimeout(saveTimer);
+    skillMapCtrl?.destroy();
+    skillMapCtrl = null;
+  }
+  function mastery() {
+    const store = window.LearnStore;
+    let notesMap;
+    try { notesMap = JSON.parse(localStorage.getItem("learn.notes.v1")); } catch {}
+    return window.__labNodeMastery.compute(graphData, {
+      nodesMap: store.getNodeMap(), ledgerMap: store.getLedger(),
+      memoryMap: store.getMemoryMap(), notesMap, now: Date.now(),
+    });
+  }
+  function refresh() {
+    skillMapCtrl?.updateMastery(mastery());
+  }
+  function mount(target, justLitId) {
+    if (skillMapCtrl) return;
+    skillMapCtrl = window.__labSkillMap.mount(target, graphData, {
+      masteryMap: mastery(), fog: state.fog, examFilter: state.examFilter,
+      activeId: state.activeId, justLitId,
+      onSelectNode(node) { state.activeId = node.id; save(); },
+      onToggleFog(fog) { state.fog = fog; save(); },
+      onExamFilterChange(filter) { state.examFilter = filter; save(); },
+      onCameraChange() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(save, 160);
+      },
+    });
+    if (state.camera) skillMapCtrl.restoreCameraState(state.camera);
+    if (justLitId) {
+      state.activeId = justLitId;
+      skillMapCtrl.focusNode(justLitId, true);
+      try { sessionStorage.removeItem(litKey); } catch {}
+      if (target === host) {
+        requestAnimationFrame(() => window.__labScrollTo(Math.max(0, host.getBoundingClientRect().top + scrollY - 84)));
+      }
+    }
+    save();
+  }
+
+  function showView(atlasOn) {
+    if (!atlasOn && skillMapCtrl && !dialog.open) {
+      save();
+      unmount();
+    }
+    atlas.classList.toggle("is-on", atlasOn);
+    ledger.classList.toggle("is-on", !atlasOn);
+    for (const tab of tabs.querySelectorAll("[data-am]")) {
+      const on = (tab.dataset.am === "atlas") === atlasOn;
+      tab.classList.toggle("is-on", on);
+      tab.setAttribute("aria-selected", String(on));
+    }
+    window.__labSyncSlider(tabs);
+    document.getElementById("atlas-mode-hint").textContent = atlasOn
+      ? "拖动画布，滚轮缩放，点击节点查看概念块" : "搜索章节，筛选学案或标记精读进度";
+    if (!atlasOn) window.__labSyncSlider(document.getElementById("ledger-filters"), true);
+  }
+  function fullscreen(trigger, justLitId) {
+    opener = trigger;
+    window.__labOpenDialog(dialog);
+    mountFrame = requestAnimationFrame(() => {
+      if (dialog.open && mobile.matches && fullHost.clientHeight) mount(fullHost, justLitId);
+    });
+  }
+  function desktop(justLitId) {
+    const atlasOn = !!justLitId || state.mode !== "compact";
+    showView(atlasOn);
+    if (atlasOn) mount(host, justLitId);
+  }
+  function restore() {
+    unmount();
+    let lit;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(stateKey));
+      if (saved && typeof saved === "object") state = saved;
+      lit = sessionStorage.getItem(litKey);
+    } catch {}
+    const justLitId = graphData.nodes.find(n => n.id === lit || n.nodeId === lit || n.storageKey === lit)?.id;
+    if (mobile.matches) {
+      showView(false);
+      if (justLitId || state.fullscreen || dialog.open) fullscreen(launch, justLitId);
+    } else if (dialog.open) window.__labCloseDialog(dialog);
+    else desktop(justLitId);
+  }
+
+  tabs.addEventListener("click", event => {
+    const tab = event.target.closest("button[data-am]");
+    if (!tab) return;
+    if (mobile.matches) {
+      if (tab.dataset.am === "atlas") fullscreen(tab);
+      return;
+    }
+    state.mode = tab.dataset.am;
+    desktop();
+    save();
+  });
+  launch.addEventListener("click", () => fullscreen(launch));
+  const close = () => window.__labCloseDialog(dialog);
+  document.getElementById("skill-map-close").addEventListener("click", close);
+  dialog.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  }, true);
+  dialog.addEventListener("close", () => {
+    save();
+    unmount();
+    if (!mobile.matches) desktop();
+    const focus = opener?.offsetWidth ? opener : tabs.querySelector(".is-on");
+    focus?.focus({ preventScroll: true });
+  });
+  mobile.addEventListener("change", () => {
+    if (dialog.open) close();
+    else if (mobile.matches) showView(false);
+    else desktop();
+  });
+  matchMedia("(orientation: portrait)").addEventListener("change", close);
+
+  // 在引擎开始景深推镜前保存。引擎负责减弱动效与 ?node= 深链导航。
+  for (const target of [host, fullHost]) {
+    target.addEventListener("click", event => {
+      if (event.target.closest(".sm-open,.sm-link")) save();
+    }, true);
+  }
+  for (const type of ["learn:nodes", "learn:ledger", "learn:memory", "learn:notes", "storage"]) {
+    window.addEventListener(type, refresh, true);
+  }
+  window.addEventListener("pagehide", save);
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) restore();
+    else refresh();
+  });
+  restore();
+  return refresh;
+}
+
 export function buildCoursePage({
   course,
   allCourses,
@@ -389,6 +587,7 @@ export function buildCoursePage({
   examMeta,
   examsList,
   glossaryMeta,
+  graphData = null,
   katexCss,
   baseCss,
   probesHtml,
@@ -506,7 +705,7 @@ export function buildCoursePage({
     return {total:total,done:done,pct:Math.round(done/Math.max(1,total)*100)};
   }
 
-  function renderVerticalMap(doneMap){
+  ${graphData ? `const refreshSkillMap= (${installCourseGraph.toString()})(${JSON.stringify(graphData).replace(/</g, "\\u003c")});` : `function renderVerticalMap(doneMap){
     var board=document.getElementById("vmap-board");
     var W=Math.max(300, Math.floor(board.clientWidth || 760));
     var isMob=W < 540;
@@ -736,7 +935,7 @@ export function buildCoursePage({
           '<a class="lab-btn is-accent" href="'+cur.href+'">翻开本节学案 →</a>'+
         '</div>';
     }
-  }
+  }`}
 
   function renderLedger(doneMap){
     var q=ledgerQuery.trim().toLowerCase();
@@ -842,7 +1041,7 @@ export function buildCoursePage({
         '<small>已精读 '+stats.done+' / '+stats.total+' 节</small>'+
       '</div>';
 
-    renderVerticalMap(doneMap);
+    ${graphData ? "refreshSkillMap();" : "renderVerticalMap(doneMap);"}
     renderLedger(doneMap);
 
     document.getElementById("dist-list").innerHTML=COURSE.chapters.map(function(ch){
@@ -897,7 +1096,7 @@ export function buildCoursePage({
     else renderAll();
   });
 
-  document.getElementById("atlas-mode").addEventListener("click",function(e){
+  ${graphData ? "" : `document.getElementById("atlas-mode").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("button[data-am]");
     if(!b) return;
     var mode=b.getAttribute("data-am");
@@ -975,7 +1174,7 @@ export function buildCoursePage({
   document.getElementById("const-inspector").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("#ci-toggle-done");
     if(b) toggleSectionDone(b.getAttribute("data-sec"),b);
-  });
+  });`}
 
   document.getElementById("ledger-filters").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-lf]");
@@ -1006,7 +1205,7 @@ export function buildCoursePage({
     if(window.__labToast) window.__labToast((st[pid]?"已开启插件：":"已关闭插件：")+b.querySelector("span").textContent);
   });
 
-  window.addEventListener("resize",function(){renderVerticalMap(getDoneMap());});
+  ${graphData ? "" : `window.addEventListener("resize",function(){renderVerticalMap(getDoneMap());});`}
   canvasCtrl=createLivingMathCanvas(document.getElementById("ah-canvas"),function(){return {course:COURSE};});
   renderAll();
   (function syncCourseReviewBadge(){
@@ -1026,7 +1225,7 @@ export function buildCoursePage({
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
-<style>${COURSE_PAGE_CSS}</style>
+<style>${COURSE_PAGE_CSS}${graphData ? PAN_ZOOM_CSS + SKILL_MAP_CSS + GRAPH_SHELL_CSS : ""}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: course.title })}
 <div class="cp-wrap">
@@ -1040,28 +1239,29 @@ ${siteTopbar({ rel: REL, ctx: course.title })}
     <div class="ah-body" id="ah-body"></div>
   </section>
 
-  <div class="atlas-grid">
+  <div class="atlas-grid${graphData ? " has-map" : ""}">
     <main>
       <div class="atlas-ctrl-bar">
-        <div style="font:800 13px var(--sans);color:var(--ink2)" id="atlas-mode-hint">✦ 纵向 S 弯图谱：点击章头可折叠已学章节</div>
-        <div class="atlas-mode" id="atlas-mode" data-slide-group role="tablist" aria-label="切换星轨图谱或实用清单">
-          <button type="button" class="is-on" data-am="atlas" role="tab" aria-selected="true">✦ 漫游图谱</button>
-          <button type="button" data-am="compact" role="tab" aria-selected="false">☰ 极简清单</button>
+        <div style="font:800 13px var(--sans);color:var(--ink2)" id="atlas-mode-hint">${graphData ? "" : "✦ 纵向 S 弯图谱：点击章头可折叠已学章节"}</div>
+        <div class="atlas-mode" id="atlas-mode" data-slide-group role="tablist" aria-label="${graphData ? "切换星图画布或章节目录" : "切换星轨图谱或实用清单"}">
+          <button type="button" class="is-on" data-am="atlas" role="tab" aria-selected="true">${graphData ? "星图画布" : "✦ 漫游图谱"}</button>
+          <button type="button" data-am="compact" role="tab" aria-selected="false">${graphData ? "章节目录" : "☰ 极简清单"}</button>
         </div>
       </div>
 
       <div class="mode-pane is-on" id="pane-atlas">
-        <section class="vmap-shell">
+        ${graphData ? '<div id="skill-map-host"></div>' : `<section class="vmap-shell">
           <div class="vmap-top">
             <div class="vmap-jumps" id="vmap-jumps" data-drag-scroll data-scroll-fade></div>
             <button type="button" class="lab-btn is-ghost" id="btn-fold-done" style="padding:4px 10px;font-size:11.5px">收起已通关章</button>
           </div>
           <div class="vmap-board" id="vmap-board"></div>
           <div class="const-inspector" id="const-inspector"></div>
-        </section>
+        </section>`}
       </div>
 
-      <div class="mode-pane" id="pane-ledger">
+      <div class="mode-pane" id="pane-ledger">${graphData ? `
+        <button type="button" class="lab-btn is-accent" id="skill-map-launch" aria-haspopup="dialog" aria-controls="skill-map-dialog">打开全屏知识星图</button>` : ""}
         <section class="ledger-shell">
           <div class="ledger-bar">
             <div class="ledger-filters" id="ledger-filters" data-slide-group data-slide-clip>
@@ -1109,10 +1309,17 @@ ${siteTopbar({ rel: REL, ctx: course.title })}
     </aside>
   </div>
 </div>
-${siteSearchMount(REL)}
+${graphData ? `<dialog id="skill-map-dialog" aria-labelledby="skill-map-title">
+  <header><span id="skill-map-title">知识星图</span><button type="button" class="lab-btn" id="skill-map-close" autofocus>关闭</button></header>
+  <div id="skill-map-mobile"></div>
+</dialog>
+` : ""}${siteSearchMount(REL)}
 ${probesHtml}
 <script>${MOTION_JS}</script>
-<script>${THEME_RUNTIME_JS}</script>
+<script>${THEME_RUNTIME_JS}</script>${graphData ? `
+<script>${PAN_ZOOM_JS}</script>
+<script>${NODE_MASTERY_JS}</script>
+<script>${SKILL_MAP_JS}</script>` : ""}
 <script>${courseJs}</script>
 </body></html>`;
 }
