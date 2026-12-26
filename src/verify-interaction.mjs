@@ -38,6 +38,14 @@ const bad = (msg) => { console.log("FAIL " + msg); fail++; };
 
 verifyMemory(ROOT);
 
+// 星图的旧科技青也不能藏在未激活的样式、模板或首屏配色中。
+for (const file of ["src/core/skill-map.mjs", "src/pages/section-page.mjs", "src/core/observatory.mjs",
+  "styleguide/tokens.css", "styleguide/base.css", "src/core/store.mjs"]) {
+  if (/#(?:81e2e3|205866)|rgba?\(\s*(?:129[,\s]+226[,\s]+227|32[,\s]+88[,\s]+102)\b/i.test(fs.readFileSync(path.join(ROOT, file), "utf8"))) {
+    bad(file + " 残留旧版天文星盘青色");
+  }
+}
+
 if (!pages.length) bad("没有找到任何课程页");
 
 const NODE_LEAK = [

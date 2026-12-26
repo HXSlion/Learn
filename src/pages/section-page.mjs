@@ -336,6 +336,8 @@ const LESSON_GRAPH_CSS = `
   [data-read-mode="starmap"] .read-hop:is(:hover,:focus-visible) .bridge-reason{display:block;color:var(--ink2)}
   /* 精读工具条随文滚走，不在固定顶栏下方叠加第二层遮挡。 */
   body:has(#mv-scroll.is-on[data-read-mode="node"])::before{display:none}
+  /* 沿用 has-topbar 的等高占位，精读时让全局导航和节点标题一起滚走。 */
+  body.has-topbar:has(#mv-scroll.is-on[data-read-mode="node"]) .site-bar{position:absolute}
   main:has(#mv-scroll.is-on[data-read-mode="node"]) > .lesson-dock{
     padding:16px 4%;margin:0;border:0;border-bottom:1px solid var(--lab-border-soft);
     border-radius:0;background:var(--bg);box-shadow:none;gap:12px;

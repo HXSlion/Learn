@@ -849,8 +849,9 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       for (const item of nodes.values()) {
         const { card, incoming, record } = item;
         // 已确认的前置进入复盘状态仍算解锁，优先采用掌握度引擎的判定。
-        item.missing = incoming.filter(l => l.a && l.edge.type === "prereq" &&
-          (record.prereqMissing?.includes(l.edge.from) ?? l.a.state !== "mastered"));
+        item.missing = incoming.filter(({ a, edge }) => a &&
+          (edge.type === "prereq" || (item.n.kind === "lab" && edge.type === "lab")) &&
+          (record.prereqMissing?.includes(edge.from) ?? a.state !== "mastered"));
         item.locked = fog && (record.locked ?? item.missing.length > 0);
         card.querySelector(".sm-veil")?.remove();
         const hint = item.locked ? "先掌握 " + (record.prereqMissing?.length || item.missing.length || 1) + " 个前置" : "";
@@ -1129,6 +1130,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
             focusNode(a.n.id);
             a.card.focus({ preventScroll: true });
           });
+          link.dataset.prereq = a.n.id;
           el(link, "", a.n.shortTitle);
           el(link, "", edge.reason || edge.label);
           icon(link, "arrow");
