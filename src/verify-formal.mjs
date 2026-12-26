@@ -512,7 +512,7 @@ const tokensCss = fs.readFileSync(path.join(ROOT, "styleguide/tokens.css"), "utf
 const astroRule = tokensCss.replace(/\/\*[\s\S]*?\*\//g, "").match(/(?:^|})\s*body\.xa\.xa-night\[data-palette="astrolabe"\]\s*\{([^{}]+)\}/);
 assert(astroRule, 'tokens.css 缺少精确选择器 body.xa.xa-night[data-palette="astrolabe"]');
 const astroTokens = Object.fromEntries([...astroRule[1].matchAll(/--([\w-]+)\s*:\s*(#[\da-f]+)\s*;/gi)].map(([, k, v]) => [k, v]));
-for (const [name, field] of Object.entries({ bg: "bg", card: "card", ink: "ink", primary: "primary", "on-primary": "onPrimary", "night-pill-bg": "pillBg" })) {
+for (const [name, field] of Object.entries({ bg: "bg", card: "card", ink: "ink", accent: "accent", primary: "primary", "on-primary": "onPrimary", "night-pill-bg": "pillBg" })) {
   assert(astroTokens[name]?.toUpperCase() === astro[field].toUpperCase(), `astrolabe --${name} 与对比度样本不一致`);
 }
 for (const p of EYE_PALETTES) {
@@ -529,7 +529,7 @@ for (const p of EYE_PALETTES) {
   }
 }
 console.log("✔ 17 个唯一主题（8 昼 + 9 夜，含 astrolabe）· 正文 AAA / 胶囊与徽章 AA");
-assert(Array.isArray(PLUGINS_REGISTRY) && PLUGINS_REGISTRY.length >= 6, "store.mjs PLUGINS_REGISTRY 缺失或条目不足");
+assert(Array.isArray(PLUGINS_REGISTRY) && PLUGINS_REGISTRY.length === 8 && PLUGINS_REGISTRY[7].id === "crossbridge" && PLUGINS_REGISTRY[7].layer === "L3", "store.mjs PLUGINS_REGISTRY 缺失或条目不足");
 assert(!PLUGINS_REGISTRY.some((p) => p.layer === "L1"), "INV-1: L1 基础阅读不得放入可关闭的 PLUGINS_REGISTRY");
 for (const p of PLUGINS_REGISTRY) {
   const det = PLUGIN_DETAILS[p.id];
@@ -540,6 +540,61 @@ for (const p of PLUGINS_REGISTRY) {
   }
   assert(STORE_RUNTIME_JS.includes(p.id + ":"), `STORE_RUNTIME_JS DEFAULTS.plugins 缺少默认键: ${p.id}`);
 }
+
+// 执行真实 Store。读空快照、拒绝非法备份和写入失败都不得发出成功事件。
+{
+  const events = [], saved = new Map();
+  const win = { dispatchEvent: e => events.push(e.type) };
+  let quota = false;
+  const storage = { getItem: k => saved.get(k) ?? null, setItem(k, v) {
+    if (quota) throw new DOMException("full", "QuotaExceededError");
+    saved.set(k, v);
+  } };
+  new Function("window", "localStorage", "CustomEvent", STORE_RUNTIME_JS)(win, storage,
+    class { constructor(type) { this.type = type; } });
+  const store = win.LearnStore, key = "learn.overlay.v1", id = "math105/ch2/2.2";
+  const get = () => store.getCourseOverlay("math105");
+  const put = patch => store.saveCourseOverlay("math105", patch);
+  assert(store.KEYS.overlay === key && store.getPlugins().crossbridge && get().layoutMode === "week" &&
+    !saved.size, "首次加载插件和画布不得写入存储");
+  const week = { [id]: { dx: 12, dy: -4 } }, tree = { [id]: { dx: -6, dy: 7 } };
+  assert(put({ positions: { week }, notes: { [id]: "疑问" } }).ok &&
+    put({ positions: { tree }, layoutMode: "tree" }).ok, "覆盖层增量写入失败");
+  const backup = store.getOverlayMap();
+  assert(get().positions.week[id].dy === -4 && get().notes[id] === "疑问" && get().layoutMode === "tree",
+    "跨布局写入破坏原布局或便签");
+  assert(put({ positions: { tree: {} }, notes: {} }).ok && !get().positions.tree[id] &&
+    get().positions.week[id].dx === 12 && !get().notes[id], "重置误删其他布局或未清除便签");
+  assert(store.importOverlays(backup).skipped === 1, "旧备份覆盖较新快照");
+  saved.delete(key);
+  assert(store.importOverlays(backup).changed === 1 && store.importOverlays(backup).skipped === 1 &&
+    store.importOverlays({ cs201: backup.math105 }).skipped === 1, "覆盖层备份幂等或课程隔离失败");
+  const original = saved.get(key);
+  quota = true;
+  assert(!put({ notes: {} }).ok && saved.get(key) === original, "超额写入破坏本地快照");
+  quota = false;
+  saved.set(key, "{");
+  assert(!put({ notes: {} }).ok && !store.importOverlays(backup).ok && saved.get(key) === "{" &&
+    events.length === 4 && events.every(t => t === "learn:overlay"), "损坏数据被覆盖或错误广播");
+  const settings = fs.readFileSync(path.join(ROOT, "src/pages/settings-page.mjs"), "utf8");
+  assert(settings.includes("overlays:store.getOverlayMap()") && settings.includes("store.importOverlays(o.overlays)"),
+    "设置页未纳入覆盖层备份");
+  console.log("✔ 第 8 个插件 crossbridge (L3) · learn.overlay.v1 分模式重置、备份隔离、幂等与失败保护");
+}
+
+for (const id of ["biol110", "cs201", "math105", "math206"]) {
+  const dir = path.join(ROOT, "courses", id);
+  const json = file => JSON.parse(fs.readFileSync(path.join(dir, file + ".json"), "utf8"));
+  const graph = json("graph");
+  const published = json("course").chapters.flatMap(ch => ch.sections.filter(s => s.status === "published")
+    .map(s => id + "/" + ch.id + "/" + s.id));
+  const vocab = id === "biol110" ? published.filter(addr =>
+    json(addr.slice(id.length + 1) + "/content").blocks.some(b => b.type === "bioOutput" && b.vocab.length))
+    : json("glossary-terms").entries.map(v => id + "/" + v.chapterId + "/" + v.secId);
+  assert(published.length && published.every(addr => vocab.includes(addr) && graph.nodes.some(n => n.id === addr)),
+    id + " 缺少已发布学案图谱或词典覆盖");
+}
+console.log("✔ 四门课图谱与双语词典覆盖已发布学案");
 
 /* ── 5. Spec 5: 活几何图数学不变量（1,500+ 属性测试）+ 交互状态机 ── */
 function computeOrthTangents(fam, opx, opy) {

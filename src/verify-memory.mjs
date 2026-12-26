@@ -93,6 +93,10 @@ function verifyNodeProgress(settings) {
   new Function("window", "localStorage", "CustomEvent", STORE_RUNTIME_JS)(win, storage,
     class { constructor(type, { detail }) { Object.assign(this, { type, detail }); } });
   const store = win.LearnStore;
+  assert.equal(writes, 0, "无旧数据时 LearnStore 初始化必须零写入");
+  store.getCourseOverlay("biol110");
+  store.getNodeMap();
+  assert.equal(writes, 0, "读取空图谱与覆盖层不得物化存储");
   const key = "biol110::node-themes-inquiry";
   assert.equal(store.upsertNode("biol110/w1/1.1", { status: "mastered" }), null);
   assert.equal(store.upsertNode(key, { completedBlocks: [0] }), null);
@@ -157,7 +161,7 @@ function boot(initial = {}) {
   const storage = {
     getItem: (k) => k === storageKey ? raw : null,
     setItem(k, value) {
-      assert.equal(k, storageKey);
+      assert.equal(k, storageKey, "旧键迁移只允许写 learn.memory.v1");
       raw = value;
       writes++;
     },

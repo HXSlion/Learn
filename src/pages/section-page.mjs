@@ -1,6 +1,6 @@
 /* ============================================================
    Learn · 学案正文页渲染器（Section Page）
-   - 零改存量 22 节 content.json，自动挂载全部 7 款 L1/L2 核心插件：
+   - 按学案数据挂载阅读功能和可选插件
      1. 显性折页纸耳 + @container 自适应页边批注（替代旧 reveal.css/js）
      2. 三步防剧透例题适配器
      3. 无阴影无限拖动方格草稿纸
@@ -347,14 +347,15 @@ const LESSON_GRAPH_CSS = `
     border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);
   }
   [data-palette="astrolabe"] [data-read-mode="starmap"] #lesson-starmap-stage{
-    --sky:#0b1424;--paper:linear-gradient(115deg,#223246ed,#101c2bf5);--orbit:#f2cb86;--trace:#a58956;
-    --ink:#f1e5ca;--ink2:#b6cbd8;--lab-surface:#172839;
+    --sky:var(--bg);--paper:var(--astro-glass);--orbit:var(--astro-gold);--trace:var(--astro-grid);
+    background:radial-gradient(circle,var(--astro-grid) .85px,transparent 1px) center/18px 18px,
+      radial-gradient(ellipse at 44% 45%,color-mix(in srgb,var(--astro-cyan) 10%,transparent),transparent 68%),var(--astro-sky);
   }
   [data-palette="astrolabe"] [data-read-mode="starmap"] .read-hop b{color:var(--ink)}
   [data-palette="astrolabe"] .read-chip::before,[data-palette="astrolabe"] .read-chip::after{
-    background:var(--orbit);box-shadow:0 0 10px #f4ce83aa;
+    background:var(--orbit);box-shadow:0 0 10px var(--astro-gold);
   }
-  [data-palette="astrolabe"] .read-wire.is-hot{stroke:#89edff}
+  [data-palette="astrolabe"] .read-wire.is-hot{stroke:var(--astro-cyan)}
   @container (max-width:1000px){
     [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:minmax(0,1fr) 26%;gap:7%}
     .read-track{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:92px;gap:54px 12%}
@@ -384,7 +385,11 @@ const LESSON_GRAPH_CSS = `
 }
 html[data-motion="off"] [data-node-open] #lesson-starmap-stage{filter:none;transform:none;transition:none}
 @media print{
-  .read-guide,#lesson-starmap-stage,.read-head,.read-step{display:none!important}
+  /* 浏览器直接打印学案时展开全部原块，显式 A4 视图仍打印双栏速记单。 */
+  #mv-scroll.is-on[data-read-mode]{display:block!important;animation:none!important}
+  #mv-scroll.is-on[data-read-mode] ~ #mv-print,
+  .read-guide,#lesson-starmap-stage,.read-head,.read-step,.read-exits{display:none!important}
+  #mv-scroll .read-sheet{transform:none!important;opacity:1!important;animation:none!important}
   #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
 }
 `;

@@ -12,10 +12,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyBridges } from "./verify-bridges.mjs";
 import { verifyCourseGraph } from "./verify-graph.mjs";
 import { auditSvgString } from "./core/svg-primitives.mjs";
 import { renderBioVisualBlock, VALID_BIO_VISUAL_PRESETS } from "./plugins/bio-visuals.mjs";
-import { normalizeTermKey, resolveTermAnchor, splitTermVariants } from "./core/vocab-utils.mjs";
+import { collectGlossarySource, normalizeTermKey, resolveTermAnchor, splitTermVariants } from "./core/vocab-utils.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -773,7 +774,18 @@ for (const cid of courseDirs) {
   const stats = courseTerms || glossaryStats();
   if (fs.existsSync(glossaryFile)) {
     const rel = `courses/${cid}/glossary-terms.json`;
-    validateGlossarySource(rel, readJson(glossaryFile, rel), cid, published, stats);
+    const source = readJson(glossaryFile, rel);
+    validateGlossarySource(rel, source, cid, published, stats);
+    if (errors === beforeLessons) {
+      const lessons = [...published].map(([id, { chapterId, blocks }]) =>
+        ({ chapter: { id: chapterId }, section: { id }, content: { blocks } }));
+      const explicit = new Set(source.entries);
+      for (const { v, secId } of collectGlossarySource(source.entries, lessons)) {
+        if (explicit.has(v)) continue;
+        const lesson = published.get(secId);
+        validateVocab(rel, `行内补词 §${secId}`, v, lesson.blocks, lesson.termNames, stats);
+      }
+    }
   }
   if (stats.count && errors === beforeLessons) {
     console.log(`  ✔ ${cid} 双语词典 · ${published.size} 节 · ${stats.keys.size} 词 · 正文锚点 ${stats.anchors}/${stats.count}`);
@@ -805,6 +817,10 @@ for (const cid of courseDirs) {
     }
   }
 }
+
+const bridgeErrors = verifyBridges(ROOT);
+for (const message of bridgeErrors) fail("courses/bridges.json", message);
+if (!bridgeErrors.length) console.log("  ✔ courses/bridges.json · 双端发布地址与图谱匹配");
 
 /* ── 科学矢量 SVG 静态容器安全边距硬闸门（防止手写硬框导致文字溢出/贴边） ── */
 let checkedSvgs = 0;

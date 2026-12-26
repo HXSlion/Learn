@@ -815,7 +815,11 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
       }
       hovered = keyboard = null;
       const prior = new Map(nodes);
-      for (const [id, entry] of prior) if (!list.has(id)) entry.card.remove();
+      for (const [id, entry] of prior) {
+        // 传送门是世界层的独立链接。复用节点时也必须先移除上一布局的入口。
+        for (const portal of entry.portals) portal.remove();
+        if (!list.has(id)) entry.card.remove();
+      }
       nodes.clear();
       fields.clear();
       edges.length = territories.length = 0;
@@ -969,9 +973,13 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
     }
 
     function publish(next) {
-      overlay = { ...next, layoutMode: mode };
+      const candidate = { ...next, layoutMode: mode };
       publishing = true;
-      try { opts.onOverlayChange?.(overlay); }
+      try {
+        if (opts.onOverlayChange?.(candidate)?.ok === false) return false;
+        overlay = candidate;
+        return true;
+      }
       finally { publishing = false; }
     }
 
@@ -1083,7 +1091,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
       const term = query.value.trim().toLowerCase().replace(/^§\s*/, "");
       const hits = [];
       for (const { n } of nodes.values()) {
-        const fields = [n.secId, n.shortTitle, n.title, n.subtitle, n.nodeId, n.tags, n.keywords,
+        const fields = [n.secId, n.shortTitle, n.title, n.subtitle, n.chapterId, n.nodeId, n.tags, n.keywords,
           n.blocks?.map(b => b.title), n.summary].flat().filter(Boolean);
         const index = fields.findIndex(field => String(field).toLowerCase().includes(term));
         if (index >= 0) hits.push({ n, index: term && term === n.secId ? -1 : index });
@@ -1163,11 +1171,11 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
       memo.addEventListener("blur", saveNote);
       function saveNote() {
         if (memo.value === item.note) return;
-        markNote(item, memo.value);
         const notes = { ...overlay.notes };
-        if (item.note) notes[n.id] = item.note;
+        if (memo.value) notes[n.id] = memo.value;
         else delete notes[n.id];
-        publish({ ...overlay, notes });
+        // 写入失败时保留编辑框和上次成功的标记，允许原文重试。
+        if (publish({ ...overlay, notes })) markNote(item, memo.value);
       }
       if (missing.length) {
         el(body, "sm-kicker", locked ? "先掌握以下前置即可解锁" : "建议先学");

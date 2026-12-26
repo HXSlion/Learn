@@ -18,7 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMathRenderer } from "./core/render-math.mjs";
 import { EYE_PALETTES } from "./core/store.mjs";
-import { layoutGraph } from "./core/graph-layout.mjs";
+import { layoutBothModes } from "./core/graph-layout.mjs";
 import { verifyCourseGraph } from "./verify-graph.mjs";
 import { MOTION_CSS, MOTION_JS } from "./core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "./core/theme.mjs";
@@ -159,6 +159,28 @@ for (const cid of courseIds) {
   }
 }
 
+// 两端都在本次构建的发布清单中才生成入口。用站内相对路径兼容 file: 和 Pages 子目录。
+const publishedById = new Map(flat.filter(r => r.section.status === "published").map(r =>
+  [`${r.courseId}/${r.chapter.id}/${r.section.id}`, r]));
+const bridgeFile = path.join(coursesDir, "bridges.json");
+const bridgeIndex = new Map();
+if (fs.existsSync(bridgeFile)) {
+  const { bridges } = JSON.parse(fs.readFileSync(bridgeFile, "utf8").replace(/^\uFEFF/, ""));
+  for (const bridge of bridges) {
+    for (const [localId, targetId] of [[bridge.from, bridge.to], [bridge.to, bridge.from]]) {
+      const local = publishedById.get(localId), target = publishedById.get(targetId);
+      if (!local || !target) continue;
+      if (!bridgeIndex.has(localId)) bridgeIndex.set(localId, []);
+      bridgeIndex.get(localId).push({
+        ...bridge, localId, targetCourseId: target.courseId,
+        targetCourseTitle: target.course.code || target.course.title,
+        targetShortTitle: target.section.id + " " + target.section.title,
+        targetHref: path.posix.relative(path.posix.dirname(local.href), target.href),
+      });
+    }
+  }
+}
+
 const sectionMetaByCourse = new Map();
 const examByCourse = new Map();
 const searchIndex = [];
@@ -187,7 +209,9 @@ function projectCourseGraph(cDir, course, lessons, examRecords) {
 
   const graphJson = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
   const { schemaVersion, courseId, title } = graphJson;
-  const { groups, nodes, edges, exams: markers, width, height } = layoutGraph(graphJson);
+  const layouts = layoutBothModes(graphJson);
+  const { groups, nodes, edges, exams: markers, width, height } = layouts.week;
+  const courseBridges = [];
   const examKeys = new Map();
   const evidenceByLesson = new Map(lessons.map(({ lessonId }) => [lessonId, { drillKeys: [], memoryKeys: [] }]));
   for (const { key, courseId: cid, kind, lessonId } of practiceBank) {
@@ -211,11 +235,16 @@ function projectCourseGraph(cDir, course, lessons, examRecords) {
     const lessonId = id; // verifyCourseGraph 已校验 courseId/chapterId/secId 完整地址
     const blocks = (node.blocks || []).map(({ id, title, blockIndices, kind }) => ({ id, title, blockIndices, kind }));
     const base = {
-      id, nodeId, storageKey: `${courseId}::node-${nodeId}`, secId, chapterId, shortTitle, summary, kind, examScope, blocks,
+      id, nodeId, storageKey: `${courseId}::node-${nodeId}`, secId, chapterId, shortTitle, summary, kind, tags: node.tags || [], examScope, blocks,
     };
     const published = kind === "lesson" || kind === "lab";
     if (published) {
+      const crossBridges = bridgeIndex.get(lessonId) || [];
+      for (const bridge of crossBridges) {
+        courseBridges.push({ ...bridge, targetHref: path.posix.join(chapterId, secId, bridge.targetHref) });
+      }
       lessonGraphMap.set(lessonId, {
+        crossBridges,
         courseId, ...base, courseMapHref: "../../index.html", prereqs: [], nextHops: [],
       });
     }
@@ -246,8 +275,12 @@ function projectCourseGraph(cDir, course, lessons, examRecords) {
     to.prereqs.push(hop(from, edge));
     from.nextHops.push({ ...hop(to, edge), sameChapter: from.chapterId === to.chapterId });
   }
-  const graphData = { schemaVersion, courseId, title, groups, nodes: projected, edges, exams: markers, width, height };
-  return { graphData, lessonGraphMap };
+  // 两个布局只携带几何，防止源 evidence 覆盖精确的题键和卡键。
+  for (const layout of Object.values(layouts)) {
+    layout.nodes = layout.nodes.map(({ id, x, y, w, h, ports }) => ({ id, x, y, w, h, ports }));
+  }
+  const graphData = { layouts, schemaVersion, courseId, title, groups, nodes: projected, edges, exams: markers, width, height };
+  return { graphData, lessonGraphMap, courseBridges };
 }
 
 for (const course of courses) {
@@ -816,13 +849,16 @@ for (const course of courses) {
     course, examsList, hasGlossary: Boolean(builtCourseGlossary),
     katexCss: KATEX_CSS, baseCss: BASE_CSS, probesHtml: PROBES_HTML,
   };
-  const { graphData, lessonGraphMap } = projectCourseGraph(cDir, course, lessons, examRecords);
+  const { graphData, lessonGraphMap, courseBridges } = projectCourseGraph(cDir, course, lessons, examRecords);
   for (const { dir, lessonId, ...lesson } of lessons) {
     const html = renderSectionPage({
       ...pageOptions, ...lesson, askFor, math,
       lessonGraph: lessonGraphMap?.get(lessonId) ?? null,
     });
-    fs.writeFileSync(path.join(dir, "index.html"), html);
+    // 可选模板为空时不留下整行缩进。保留预格式文本、编辑器和内联脚本的原文。
+    const page = html.replace(/<(pre|textarea|script|style)\b[^>]*>[\s\S]*?<\/\1>|^[ \t]+$/gim,
+      (match, tag) => tag ? match : "");
+    fs.writeFileSync(path.join(dir, "index.html"), page);
   }
   for (const { dir, ...lesson } of pendingPlaceholders) {
     fs.writeFileSync(path.join(dir, "index.html"), renderPlaceholderPage({ ...pageOptions, ...lesson }));
@@ -838,7 +874,7 @@ for (const course of courses) {
       examMeta: firstExamMeta,
       examsList,
       glossaryMeta: builtCourseGlossary,
-      graphData,
+      graphData, courseBridges,
       katexCss: KATEX_CSS,
       baseCss: BASE_CSS,
       probesHtml: PROBES_HTML,

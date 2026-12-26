@@ -105,10 +105,18 @@ const extraPages = [
   path.join(ROOT, "design", "playground", "index.html"),
 ];
 const searchIdxPath = path.join(ROOT, "search-index.js");
+let indexed = new Set();
 if (!fs.existsSync(searchIdxPath)) {
   bad("缺少离线全站深搜索引 search-index.js");
 } else {
-  try { new Function(fs.readFileSync(searchIdxPath, "utf8")); }
+  try {
+    const target = {};
+    new Function("window", fs.readFileSync(searchIdxPath, "utf8"))(target);
+    indexed = new Set(target.__LEARN_SEARCH_INDEX.map(e => e.h));
+    for (const href of indexed) {
+      if (!fs.existsSync(path.join(ROOT, href.split("#")[0]))) bad("深搜链接缺失 " + href);
+    }
+  }
   catch (e) { bad("search-index.js 语法错误: " + e.message); }
 }
 for (const course of fs.readdirSync(path.join(ROOT, "courses"))) {
@@ -118,12 +126,25 @@ for (const course of fs.readdirSync(path.join(ROOT, "courses"))) {
   extraPages.push(path.join(cdir, "index.html"));
   const glPage = path.join(cdir, "glossary.html");
   const glData = path.join(cdir, "glossary-data.js");
+  if ((course === "biol110" || fs.existsSync(path.join(cdir, "glossary-terms.json"))) &&
+      !fs.existsSync(glPage)) bad(course + " 未生成词典页");
   if (fs.existsSync(glPage)) {
     extraPages.push(glPage);
     if (!fs.existsSync(glData)) {
       bad(`courses/${course}/glossary.html 缺少离线词典数据 glossary-data.js`);
     } else {
-      try { new Function(fs.readFileSync(glData, "utf8")); }
+      try {
+        const target = {};
+        new Function("window", fs.readFileSync(glData, "utf8"))(target);
+        const terms = target.__LEARN_GLOSSARY_DATA;
+        if (course === "biol110" && terms.length !== 733) bad("BIOL 110 词典应有 733 词");
+        if (!fs.readFileSync(path.join(cdir, "index.html"), "utf8").includes('href="glossary.html"'))
+          bad(course + " 主页词典入口缺失");
+        for (const term of terms) {
+          const href = `courses/${course}/glossary.html#term-${term.slug}`;
+          if (!indexed.has(href)) bad("词典深搜未收录 " + href);
+        }
+      }
       catch (e) { bad(`courses/${course}/glossary-data.js 语法错误: ` + e.message); }
     }
   }

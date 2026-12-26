@@ -573,9 +573,12 @@ body.xa.xa-night[data-palette="astrolabe"]{
   --syn-num:#FFAF99;
   --syn-ann:#F6AFD7;
   --syn-cm:#A6B2D2;
-  --astro-ring:#EDC47C;
-  --astro-glow:#336D94;
-  --astro-star:#81E2E3;
+  /* 课程与节内星图共用的仪表材质。 */
+  --astro-gold:var(--primary);
+  --astro-cyan:var(--accent);
+  --astro-glass:linear-gradient(122deg,#243557e8,#141e39ed 64%,#10172fea);
+  --astro-grid:rgba(237,196,124,.28);
+  --astro-sky:linear-gradient(155deg,#111a34,#080e20 65%,#10152b);
 }
 
 /* ============================================
@@ -593,27 +596,47 @@ body{margin:0;background:var(--bg);color:var(--ink);
   hanging-punctuation:allow-end;
   overflow-wrap:break-word}
 
-/* 星纹只铺在屏幕的页面底层，A4 及单独克隆的导出画布不带装饰。 */
+/* 低亮度侧光只留在页面边缘。刻度画在卡片底色上，不改变正文或风格预设的边框。 */
 @media screen {
   body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
-  body.xa.xa-night[data-palette="astrolabe"]::before,
-  body.xa.xa-night[data-palette="astrolabe"]::after{
-    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  }
   body.xa.xa-night[data-palette="astrolabe"]::before{
-    opacity:.25;
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
-      radial-gradient(circle at 87% 22%,transparent 171px,var(--astro-ring) 171.5px,transparent 172px 185px,var(--astro-ring) 185.5px,transparent 186px 263px,var(--astro-star) 263.5px,transparent 264px),
-      radial-gradient(circle at 23% 61%,var(--astro-star) .65px,transparent 1.2px) 0 0/137px 157px,
-      radial-gradient(circle at 71% 32%,var(--astro-ring) .8px,transparent 1.4px) 0 0/229px 197px,
-      radial-gradient(ellipse at 87% 22%,var(--astro-glow),transparent 44%);
+      radial-gradient(circle at 23% 61%,#bde7ff49 .55px,transparent 1px) 0 0/137px 157px,
+      radial-gradient(circle at 71% 32%,#edc47c52 .7px,transparent 1.2px) 0 0/229px 197px,
+      radial-gradient(ellipse at 100% 12%,#39648c29,transparent 43%),
+      radial-gradient(ellipse at 0 92%,#55418224,transparent 40%);
   }
-  @supports (mask-image:radial-gradient(black,transparent)){
-    body.xa.xa-night[data-palette="astrolabe"]::after{
-      opacity:.16;
-      background:repeating-conic-gradient(at 87% 22%,var(--astro-ring) 0 .24deg,transparent .24deg 3deg);
-      mask-image:radial-gradient(circle at 87% 22%,transparent 173px,#000000 173px 181px,transparent 181px);
-    }
+  body.xa.xa-night[data-palette="astrolabe"] .site-bar{
+    background-image:linear-gradient(90deg,transparent,var(--astro-grid) 18%,#edc47c99 36%,var(--astro-grid) 58%,#81e2e351,transparent);
+    background-repeat:no-repeat;background-size:100% 1px;background-position:bottom;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] :is(.set-card,.glp-card,main section.card:not(.recap),.xa-theorem){
+    background-image:
+      linear-gradient(90deg,transparent,#81e2e33b 30%,transparent 86%),
+      linear-gradient(174deg,#a2caff0a,transparent 56px);
+    background-size:100% 1px,100% 100%;background-repeat:no-repeat;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] :is(.set-card-hd,.glp-card-top,.read-guide,main section.card > h2){
+    background-image:
+      repeating-linear-gradient(90deg,var(--astro-grid) 0 1px,transparent 1px 6px),
+      linear-gradient(90deg,transparent,var(--astro-grid));
+    background-size:61px 4px,105px 1px;background-position:right bottom;background-repeat:no-repeat;
+  }
+}
+@media print {
+  body.xa.xa-night[data-palette="astrolabe"]{
+    --bg:#fff;--card:#fff;--ink:#111;--ink2:#222;--line:#222;
+    --xa-paper-2:#fff;--xa-paper-3:#fff;--lab-surface:#fff;--lab-surface-2:#fff;--lab-surface-3:#fff;
+    --accent:#111;--primary:#111;--on-primary:#fff;--accent-soft:#fff;--primary-bg:#fff;
+    --night-pill-bg:#fff;--on-accent:#111;--lab-border-soft:#999;
+    background:white!important;color:black!important;padding-top:0!important;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar){display:none!important}
+  body.xa.xa-night[data-palette="astrolabe"] *,
+  body.xa.xa-night[data-palette="astrolabe"] *::before,
+  body.xa.xa-night[data-palette="astrolabe"] *::after{
+    animation:none!important;transition:none!important;
   }
 }
 .katex{font-size:1.06em;line-height:1.35}
@@ -710,6 +733,7 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   main{padding-top:16px}
   h1{font-size:clamp(28px,8vw,40px)}
 }
+
 /* ============================================
    Learn · 组件层（Components）
    所有内容区块的样式。依赖 tokens.css。
@@ -5326,6 +5350,194 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
   .cl-inline-fix,.cl-drawer{margin-left:12px;margin-right:12px}
   .on-sec-tools{opacity:.85}
 }
+
+
+/* 搜索会同步测量正文。视图入场只改变透明度，景深仅作用于星图。 */
+@keyframes read-appear{from{opacity:0}to{opacity:1}}
+#mv-scroll[data-read-mode].is-on{animation-name:read-appear}
+.read-guide,.read-step,.read-head,.read-exit-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.read-guide{
+  padding:10px 14px;background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  border-radius:14px;margin-bottom:14px;scroll-margin-top:calc(var(--topbar-h,56px) + 16px);
+}
+.read-map{color:var(--accent);font:800 13px/1.5 var(--sans);text-decoration:none}
+.read-map:hover{text-decoration:underline}
+.read-count,.read-position,.read-exits small{
+  font:700 12px/1.5 var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums;
+}
+.read-count{margin-left:16px}
+.read-head,.read-step,.read-track,.read-wires,[data-crossbridge-box][hidden]{display:none}
+.read-head{margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--lab-border-soft)}
+.read-head strong{font:800 18px/1.4 var(--round);flex:1}
+.read-step{padding-top:18px;border-top:1px solid var(--lab-border-soft);overflow-anchor:none}
+.read-step .lab-btn,.read-head .lab-btn{min-height:40px}
+.read-exits{margin-top:20px;color:var(--ink)}
+.read-exit-head strong{font:800 18px/1.4 var(--round)}
+.read-exits small{display:block;margin:16px 0 7px}
+.read-links{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+.read-hop{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center;
+  padding:11px 14px;border:1px solid var(--lab-border-soft);border-radius:12px;
+  background:var(--lab-surface);color:var(--ink);text-decoration:none;overflow-wrap:anywhere;
+}
+.read-hop span{font:700 12px/1.45 var(--sans);color:var(--accent)}
+.read-hop b{font:800 15px/1.4 var(--round)}
+.read-hop .bridge-reason{grid-column:1/-1;color:var(--ink2);font:400 14px/1.7 var(--sans)}
+.read-hop::after{content:"→";grid-column:2;grid-row:1/3;color:var(--accent)}
+.read-hop:hover{border-color:var(--accent)}
+@media screen{
+  /* 仅星图借用全宽画布，保留原生 #btn-focus 和顺读的双栏状态。 */
+  body.has-side-drawer .app:has(#mv-scroll.is-on[data-read-mode="starmap"]){
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  .app:has(#mv-scroll.is-on[data-read-mode="starmap"]) > .rail,
+  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) > :is(.en,.dek,.meta),
+  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) .crumb :is(.read-map,.read-map + span),
+  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) :is(.mob-stage-pct,#btn-focus){display:none}
+  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) > .mob-stage-bar{
+    display:flex;position:static;margin:0 0 8px;padding:0;height:auto;background:none;border:0;box-shadow:none;
+  }
+  main:has(#mv-scroll.is-on[data-read-mode="starmap"]) .lesson-dock{margin-bottom:10px}
+  [data-read-mode="starmap"] .read-guide{
+    position:sticky;top:calc(var(--topbar-h,56px) + 8px);z-index:36;
+  }
+  [data-read-mode="starmap"] .read-world{
+    display:grid;align-items:start;isolation:isolate;container-type:inline-size;overflow-anchor:none;
+  }
+  [data-read-mode="starmap"] #lesson-starmap-stage{
+    --orbit:var(--accent);--trace:color-mix(in srgb,var(--orbit) 46%,var(--lab-border-soft));
+    --paper:var(--lab-surface);--sky:color-mix(in srgb,var(--accent) 4%,var(--lab-surface-2));
+    grid-area:1/1;position:sticky;top:calc(var(--topbar-h,56px) + 82px);
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,20%);gap:5%;
+    align-items:center;padding:36px 3%;min-height:clamp(370px,52vh,620px);
+    border:1px solid var(--lab-border-soft);border-radius:22px;isolation:isolate;overflow:clip;
+    background:radial-gradient(circle,color-mix(in srgb,var(--orbit) 19%,transparent) .85px,transparent 1px) center/18px 18px,
+      radial-gradient(ellipse at 44% 45%,color-mix(in srgb,var(--orbit) 8%,transparent),transparent 68%),var(--sky);
+    transition:transform 260ms var(--ease-apple),opacity 220ms var(--ease-out);
+  }
+  #lesson-starmap-stage::before{
+    content:"";position:absolute;left:42%;top:50%;width:min(74%,680px);aspect-ratio:1;z-index:-1;
+    transform:translate(-50%,-50%);border-radius:50%;color:var(--orbit);opacity:.13;pointer-events:none;
+    border:1px solid;box-shadow:0 0 0 10px var(--sky),0 0 0 11px;
+    background:repeating-radial-gradient(circle,transparent 0 84px,currentColor 85px,transparent 86px);
+  }
+  .read-wires{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+  .read-wire{stroke:var(--trace);stroke-width:2;fill:none}
+  .read-wire.is-lit,.read-wire.is-hot{stroke:var(--orbit)}
+  .read-wire.is-hot{stroke-width:3}
+  .read-wires circle{fill:var(--orbit);filter:drop-shadow(0 0 5px var(--orbit))}
+  .read-track{
+    display:grid;padding:8px 0;grid-auto-flow:column;grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:repeat(2,92px);gap:72px 6%;align-items:center;justify-items:center;
+  }
+  .read-track[data-size="3"] > *,
+  .read-track[data-size="4"] > :is(:first-child,:last-child),
+  .read-track[data-size="5"] > :nth-child(3){grid-row:span 2}
+  .read-track[data-size="3"] > :nth-child(2){align-self:start}
+  .read-chip{
+    position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;
+    width:min(100%,228px);height:92px;padding:11px 16px;gap:4px 6px;cursor:pointer;
+    color:var(--ink);font:700 12px/1.35 var(--sans);border-radius:14px;
+    border:1.5px solid var(--trace);background:var(--paper);
+    box-shadow:inset 0 1px 0 #ffffff24,0 5px 16px #13253e0d;
+    -webkit-user-select:none;user-select:none;transition:transform 180ms var(--ease-out);
+  }
+  .read-chip > i{position:absolute;inset:-3px;border:2px solid var(--orbit);border-radius:inherit;pointer-events:none}
+  .read-chip b{grid-column:1/-1;font:800 clamp(14px,1.43cqw,17px)/1.3 var(--round);overflow-wrap:anywhere}
+  .read-chip small,.read-kind,.read-state{white-space:nowrap;font:inherit;color:var(--ink2)}
+  .read-kind{font-family:var(--round);letter-spacing:.04em;color:var(--orbit)}
+  .read-state{display:inline-flex;align-items:center;gap:6px}
+  .read-state::before,.read-chip::before,.read-chip::after,.read-exits .read-hop::before{
+    content:"";width:9px;height:9px;border-radius:50%;border:2px solid var(--trace);background:var(--lab-surface);
+  }
+  .read-chip::before,.read-chip::after,.read-exits .read-hop::before{
+    position:absolute;top:50%;left:0;transform:translate(-50%,-50%);
+  }
+  .read-chip::after{left:100%;background:var(--orbit)}
+  .read-chip.is-lit,.read-chip:is(:hover,:focus-visible),.read-exits .read-hop:is(:hover,:focus-visible){
+    border-color:var(--orbit);box-shadow:0 0 22px color-mix(in srgb,var(--orbit) 24%,transparent);
+  }
+  .read-chip:is(:hover,:focus-visible){transform:translateY(-2px)}
+  .is-lit .read-state{color:var(--orbit)}
+  .is-lit .read-state::before,.read-chip.is-lit::before,.read-chip.is-lit::after{
+    background:var(--orbit);border-color:var(--orbit);box-shadow:0 0 10px var(--orbit);
+  }
+  [data-read-mode="starmap"] .read-exits{margin:0;min-width:0;display:grid;gap:12px}
+  [data-read-mode="starmap"] .read-exit-head{display:none}
+  [data-read-mode="starmap"] .read-exits small{margin:0 0 7px;letter-spacing:.08em}
+  [data-read-mode="starmap"] .read-links{grid-template-columns:1fr}
+  [data-read-mode="starmap"] .read-hop{
+    position:relative;background:var(--paper);border-color:var(--trace);
+    box-shadow:0 0 16px color-mix(in srgb,var(--orbit) 10%,transparent);
+  }
+  [data-read-mode="starmap"] .read-hop[data-bridge-id]{border-style:dashed}
+  [data-read-mode="starmap"] .read-hop span,[data-read-mode="starmap"] .read-hop::after{color:var(--orbit)}
+  [data-read-mode="starmap"] .read-hop .bridge-reason{display:none}
+  [data-read-mode="starmap"] .read-hop:is(:hover,:focus-visible) .bridge-reason{display:block;color:var(--ink2)}
+  [data-read-mode="scroll"] #lesson-starmap-stage{display:none}
+  [data-read-mode="scroll"] .read-hop::before{display:none}
+  [data-read-mode="starmap"]:not([data-node-open]) .read-sheet,
+  #lesson-blocks > .is-read-hidden{display:none!important}
+  [data-node-open] #lesson-starmap-stage{
+    transform:scale(.965);opacity:.58;filter:blur(3px);
+  }
+  [data-node-open] .read-sheet{
+    grid-area:1/1;justify-self:center;position:relative;min-width:0;width:min(100%,760px);margin:18px 0 30px;
+    padding:24px clamp(14px,3cqw,32px);border-radius:20px;border:1px solid var(--lab-border-soft);
+    background:var(--lab-surface);box-shadow:0 20px 56px #0b193524,0 3px 12px #0b193512;
+  }
+  [data-node-open] :is(.read-step,.read-head){display:flex}
+  html[data-style="brutalist"] :is(.read-guide,.read-hop,.read-chip,[data-node-open] .read-sheet){
+    border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);
+  }
+  [data-palette="astrolabe"] [data-read-mode="starmap"] #lesson-starmap-stage{
+    --sky:var(--bg);--paper:var(--astro-glass);--orbit:var(--astro-gold);--trace:var(--astro-grid);
+    background:radial-gradient(circle,var(--astro-grid) .85px,transparent 1px) center/18px 18px,
+      radial-gradient(ellipse at 44% 45%,color-mix(in srgb,var(--astro-cyan) 10%,transparent),transparent 68%),var(--astro-sky);
+  }
+  [data-palette="astrolabe"] [data-read-mode="starmap"] .read-hop b{color:var(--ink)}
+  [data-palette="astrolabe"] .read-chip::before,[data-palette="astrolabe"] .read-chip::after{
+    background:var(--orbit);box-shadow:0 0 10px var(--astro-gold);
+  }
+  [data-palette="astrolabe"] .read-wire.is-hot{stroke:var(--astro-cyan)}
+  @container (max-width:1000px){
+    [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:minmax(0,1fr) 26%;gap:7%}
+    .read-track{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:92px;gap:54px 12%}
+    .read-track[data-size] > .read-chip:nth-child(n){grid-row:auto}
+    .read-track[data-size="5"] > .read-chip:last-child{grid-column:2}
+    .read-chip{padding:10px 12px}
+  }
+  @container (max-width:670px){
+    [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:1fr;padding:30px 10%;gap:44px}
+    .read-track{grid-template-columns:1fr;gap:42px}
+    .read-track[data-size="5"] > .read-chip:last-child{grid-column:auto}
+    .read-chip:nth-child(odd){justify-self:start}
+    .read-chip:nth-child(even){justify-self:end}
+    .read-exits{width:min(100%,300px);justify-self:center}
+  }
+}
+@media(max-width:640px){
+  .read-guide{padding:9px;gap:6px}
+  .read-guide .mv-seg button{padding:7px 8px}
+  .read-count{display:block;margin:0;font-size:11px}
+  .read-head{gap:8px}
+  .read-head strong{flex-basis:100%;order:3}
+  .read-step .lab-btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  [data-node-open] #lesson-starmap-stage{filter:none;transform:none;transition:none}
+}
+html[data-motion="off"] [data-node-open] #lesson-starmap-stage{filter:none;transform:none;transition:none}
+@media print{
+  /* 浏览器直接打印学案时展开全部原块，显式 A4 视图仍打印双栏速记单。 */
+  #mv-scroll.is-on[data-read-mode]{display:block!important;animation:none!important}
+  #mv-scroll.is-on[data-read-mode] ~ #mv-print,
+  .read-guide,#lesson-starmap-stage,.read-head,.read-step,.read-exits{display:none!important}
+  #mv-scroll .read-sheet{transform:none!important;opacity:1!important;animation:none!important}
+  #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
+}
 </style>
 </head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
@@ -5355,6 +5567,9 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">概率与统计 ↗</a></div>
+    <ul class="tree tree-exams" style="margin-bottom:10px">
+      <li class="tree-exam"><a href="../../../../courses/math206/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
+    </ul>
     <div class="grp">第 0 周 零基础热身、中英符号桥与级数工具包</div>
       <ul class="tree">
         <li><a href="../../../../courses/math206/w0/0.0/index.html">0.0 高中计数、集合运算与中英符号桥</a></li>
@@ -5416,14 +5631,14 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
       </ul>
   </aside>
   <main>
-    <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">概率与统计</a><span>/</span><span>第 3 周 期望、方差、MGF 与连续/联合分布</span><span>/</span><b>3.1</b></div>
+    <div class="crumb"><a class="read-map" href="../../index.html">← 课程星图</a><span>/</span><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">概率与统计</a><span>/</span><span>第 3 周 期望、方差、MGF 与连续/联合分布</span><span>/</span><b>3.1</b></div>
     <h1>离散期望、公平定价、LOTUS 与方差</h1>
     <div class="en xa-latin">3.1 · Discrete Expectation, Fair Pricing, LOTUS & Variance</div>
     <p class="dek">承接第 2 周的离散分布：用「1 kg 砝码的物理质心」和「赌场公平票价」讲透期望 E[X]、免求新分布的 LOTUS 法则、无需独立也成立的期望线性性、方差快捷公式，以及非独立变量不能直接加方差的经典反例。</p>
     <div class="meta">
       <span class="pill hi">28 分钟</span>
       <span class="pill">4 道自测</span>
-      
+
     </div>
     <nav class="mob-stage-bar" aria-label="本节阶段航图">
       <span class="mob-stage-pct" id="mob-pct-num">0%</span>
@@ -5432,7 +5647,7 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     <div class="lesson-dock">
       <div class="lesson-dock-l">
         <div class="mv-seg" data-slide-group role="group" aria-label="切换学习视图">
-          <button type="button" class="is-on" data-mv-view="scroll">精读长卷</button>
+          <button type="button" class="is-on" data-mv-view="scroll">学案</button>
           <button type="button" data-mv-view="deck">闪卡 (11)</button>
           <button type="button" data-mv-view="print">A4 打印</button>
         </div>
@@ -5445,12 +5660,46 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-peek-all" style="display:none;padding:6px 9px">全部掀开</button>
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
-        
+
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
       </div>
     </div>
-    <section class="mv-pane is-on" id="mv-scroll">
-      <div id="lesson-blocks">
+    <section class="mv-pane is-on" id="mv-scroll" data-read-mode="scroll">
+      <nav class="read-guide" aria-label="本节技能树">
+        <div><a class="read-map" href="../../index.html">← 课程星图</a>
+          <span class="read-count" aria-live="polite">0/4 节点已点亮</span></div>
+        <div class="mv-seg" data-slide-group data-slide-clip role="group" aria-label="本节阅读模式">
+          <button type="button" data-read-to="starmap" aria-pressed="false">节内星图</button>
+          <button type="button" class="is-on" data-read-to="scroll" aria-pressed="true">整节顺读</button>
+        </div>
+      </nav>
+      <div class="read-world">
+        <section id="lesson-starmap-stage" aria-label="节内概念星图">
+          <svg class="read-wires" aria-hidden="true"></svg>
+          <div class="read-track" data-size="4"><button type="button" class="read-chip" data-read-block="moments" aria-controls="lesson-blocks" data-press>
+      <span class="read-kind">01 · 概念</span>
+      <span class="read-state">未学</span>
+      <b>从加权平均到平方偏差</b><small>3 个内容块</small>
+    </button><button type="button" class="read-chip" data-read-block="examples" aria-controls="lesson-blocks" data-press>
+      <span class="read-kind">02 · 概念</span>
+      <span class="read-state">未学</span>
+      <b>均值为何是最佳常数预测</b><small>1 个内容块</small>
+    </button><button type="button" class="read-chip" data-read-block="linearity" aria-controls="lesson-blocks" data-press>
+      <span class="read-kind">03 · 概念</span>
+      <span class="read-state">未学</span>
+      <b>拆解停止游戏和错账单收益</b><small>1 个内容块</small>
+    </button><button type="button" class="read-chip" data-read-block="check" aria-controls="lesson-blocks" data-press>
+      <span class="read-kind">04 · 自测</span>
+      <span class="read-state">未学</span>
+      <b>检验期望线性与方差缩放</b><small>4 个内容块</small>
+    </button></div>
+        </section>
+        <div class="read-sheet">
+          <div class="read-head">
+            <button type="button" class="lab-btn is-ghost" data-read-close data-press>← 返回本节星图</button>
+            <strong tabindex="-1"></strong><span class="read-position"></span>
+          </div>
+          <div id="lesson-blocks">
 <div class="edge-unit" data-idx="0" id="st-intuition" data-stage-anchor="st-intuition">
   <div class="edge-grid">
     <section class="on-sec ear-host is-quiet-host" data-on-sec="0"><span class="ear-star-pill" aria-hidden="true">★ 疑难标记</span>
@@ -5494,7 +5743,7 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
                   </div>
                 </div>
               </div></div>
-    
+
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
       <div class="smooth-fold-in">
@@ -5943,7 +6192,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
       </div>
     </div>
     <div class="on-para" data-on-para="0"><p class="on-p">下面这份草稿已知 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>，连续做了 3 个常用计算，里面藏着 <strong>3 处几乎每次期中都有人踩的错</strong>：</p></div>
-    
+
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
       <div class="smooth-fold-in">
@@ -6018,7 +6267,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
           <span class="cl-text"><span class="cl-text-inner">(a) Since <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span> and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>, we get <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">]</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">9</span></span></span></span>.</span></span>
           <span class="cl-mark" data-cl-mark aria-hidden="true">批改</span>
         </button>
-        
+
         <div class="smooth-fold is-card-fold cl-inline-fix" data-cl-inline-fix>
           <div class="smooth-fold-in">
             <div class="cl-diff-inner">
@@ -6032,7 +6281,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
           <div class="cl-diag-inner">
             <div class="cl-diag-q"><strong>找错判断：</strong>第 1 行直接把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">]</span></span></span></span> 写成了 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">]</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>，少了什么？</div>
             <div class="cl-diag-opts">
-              
+
                 <button type="button" class="cl-opt" data-ok="1" data-why="一针见血！只有当 &lt;span class=&quot;katex&quot;&gt;&lt;span class=&quot;katex-html&quot; aria-hidden=&quot;true&quot;&gt;&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;strut&quot; style=&quot;height:1em;vertical-align:-0.25em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mop&quot;&gt;&lt;span class=&quot;mord mathrm&quot;&gt;Var&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mopen&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;mord mathnormal&quot; style=&quot;margin-right:0.0785em;&quot;&gt;X&lt;/span&gt;&lt;span class=&quot;mclose&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right:0.2778em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mrel&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right:0.2778em;&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;strut&quot; style=&quot;height:0.6444em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;0&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;（即 &lt;span class=&quot;katex&quot;&gt;&lt;span class=&quot;katex-html&quot; aria-hidden=&quot;true&quot;&gt;&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;strut&quot; style=&quot;height:0.6833em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord mathnormal&quot; style=&quot;margin-right:0.0785em;&quot;&gt;X&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt; 是常数）时才有 &lt;span class=&quot;katex&quot;&gt;&lt;span class=&quot;katex-html&quot; aria-hidden=&quot;true&quot;&gt;&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;strut&quot; style=&quot;height:1.0641em;vertical-align:-0.25em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord mathnormal&quot; style=&quot;margin-right:0.0576em;&quot;&gt;E&lt;/span&gt;&lt;span class=&quot;mopen&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathnormal&quot; style=&quot;margin-right:0.0785em;&quot;&gt;X&lt;/span&gt;&lt;span class=&quot;msupsub&quot;&gt;&lt;span class=&quot;vlist-t&quot;&gt;&lt;span class=&quot;vlist-r&quot;&gt;&lt;span class=&quot;vlist&quot; style=&quot;height:0.8141em;&quot;&gt;&lt;span style=&quot;top:-3.063em;margin-right:0.05em;&quot;&gt;&lt;span class=&quot;pstrut&quot; style=&quot;height:2.7em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;sizing reset-size6 size3 mtight&quot;&gt;&lt;span class=&quot;mord mtight&quot;&gt;2&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mclose&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right:0.2778em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mrel&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right:0.2778em;&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;strut&quot; style=&quot;height:1.0641em;vertical-align:-0.25em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mopen&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;mord mathnormal&quot; style=&quot;margin-right:0.0576em;&quot;&gt;E&lt;/span&gt;&lt;span class=&quot;mopen&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;mord mathnormal&quot; style=&quot;margin-right:0.0785em;&quot;&gt;X&lt;/span&gt;&lt;span class=&quot;mclose&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;mclose&quot;&gt;&lt;span class=&quot;mclose&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;msupsub&quot;&gt;&lt;span class=&quot;vlist-t&quot;&gt;&lt;span class=&quot;vlist-r&quot;&gt;&lt;span class=&quot;vlist&quot; style=&quot;height:0.8141em;&quot;&gt;&lt;span style=&quot;top:-3.063em;margin-right:0.05em;&quot;&gt;&lt;span class=&quot;pstrut&quot; style=&quot;height:2.7em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;sizing reset-size6 size3 mtight&quot;&gt;&lt;span class=&quot;mord mtight&quot;&gt;2&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;。" data-press>
                   <span class="cl-opt-k">A</span>
                   <span>漏加了方差！由 Var(X) = E[X²] - (E[X])²，应为 E[X²] = Var(X) + (E[X])² = 4 + 9 = 13</span>
@@ -6052,7 +6301,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
           <span class="cl-text"><span class="cl-text-inner">(b) By linearity of variance, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord">−</span><span class="mord">2</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">5</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">−</span><span class="mord">2</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">5</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord">8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">5</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord">3</span></span></span></span>.</span></span>
           <span class="cl-mark" data-cl-mark aria-hidden="true">批改</span>
         </button>
-        
+
         <div class="smooth-fold is-card-fold cl-inline-fix" data-cl-inline-fix>
           <div class="smooth-fold-in">
             <div class="cl-diff-inner">
@@ -6066,7 +6315,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
           <div class="cl-diag-inner">
             <div class="cl-diag-q"><strong>找错判断：</strong>第 2 行犯了方差最致命的两个错误（居然还算出了负方差！）——错在哪？</div>
             <div class="cl-diag-opts">
-              
+
                 <button type="button" class="cl-opt" data-ok="1" data-why="完美纠偏！一旦看到方差算成负数，100% 是把系数直接提出来没平方，或者没扔掉常数项。" data-press>
                   <span class="cl-opt-k">A</span>
                   <span>方差不是线性算子！常数 +5 在方差中消失，系数 -2 提出必须平方成 (-2)² = 4，结果应为 4 × 4 = 16</span>
@@ -6086,7 +6335,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
           <span class="cl-text"><span class="cl-text-inner">(c) Let <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span></span></span> (identical copy of <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span></span></span>). Then <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span>.</span></span>
           <span class="cl-mark" data-cl-mark aria-hidden="true">批改</span>
         </button>
-        
+
         <div class="smooth-fold is-card-fold cl-inline-fix" data-cl-inline-fix>
           <div class="smooth-fold-in">
             <div class="cl-diff-inner">
@@ -6100,7 +6349,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
           <div class="cl-diag-inner">
             <div class="cl-diag-q"><strong>找错判断：</strong>第 3 行里 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span></span></span></span> 就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span></span></span> 本身，为什么不能写 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mclose">)</span></span></span></span>？</div>
             <div class="cl-diag-opts">
-              
+
                 <button type="button" class="cl-opt" data-ok="1" data-why="太清晰了！只有当两个变量&lt;strong&gt;独立&lt;/strong&gt;时方差才能相加；把同一个随机变量翻倍放大，风险（方差）会暴增到 4 倍而不是 2 倍！" data-press>
                   <span class="cl-opt-k">A</span>
                   <span>X 和它自己完全不独立！X + Y = 2X，故 Var(2X) = 2² Var(X) = 16，不是 8</span>
@@ -6181,7 +6430,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
           <button type="button" data-dfilter="pit">仅卡死/错解</button>
         </div>
       </div>
-      
+
       <div class="drill-meter" aria-label="自测掌握分布">
         <div class="dm-ok" style="width:0%"></div>
         <div class="dm-fuzzy" style="width:0%"></div>
@@ -6192,7 +6441,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
           <div class="drill-row">
             <div class="drill-q">
               <div class="drill-stem"><b>1.</b> 设 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span></span></span> 均匀取 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">3</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">4</span><span class="mclose">}</span></span></span></span>（各占 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/4</span></span></span></span>），求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">]</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">]</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">)</span></span></span></span>。</div>
-              
+
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
@@ -6200,7 +6449,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
               <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
-          
+
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
               <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
@@ -6227,7 +6476,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
           <div class="drill-row">
             <div class="drill-q">
               <div class="drill-stem"><b>2.</b> 反复抛一枚正面概率为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.25</span></span></span></span> 的硬币，直到出现<strong>反面</strong>停止，你获得 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord text"><span class="mord cjk_fallback">正面次数</span></span><span class="mclose">)</span></span></span></span> 美元（W3 Slides 1 课堂题）。求公平入场票价。</div>
-              
+
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
@@ -6235,7 +6484,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
               <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
-          
+
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
               <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
@@ -6262,7 +6511,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
           <div class="drill-row">
             <div class="drill-q">
               <div class="drill-stem"><b>3.</b> 已知 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">4</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">9</span></span></span></span>，求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord">3</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">5</span><span class="mclose">]</span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord">3</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">5</span><span class="mclose">)</span></span></span></span> 以及标准差 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">2</span><span class="mord mathnormal mtight" style="margin-right:0.0785em;">X</span><span class="mbin mtight">+</span><span class="mord mtight">10</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span></span></span></span>。</div>
-              
+
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
@@ -6270,7 +6519,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
               <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
-          
+
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
               <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
@@ -6297,7 +6546,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
           <div class="drill-row">
             <div class="drill-q">
               <div class="drill-stem"><b>4.</b> 比较：Geometric 两套定义（失败次数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8193em;vertical-align:-0.136em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 与总试次 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7804em;vertical-align:-0.136em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>）的期望相差 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>，它们的方差相差多少？为什么？</div>
-              
+
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
               <button type="button" class="stamp-btn" data-val="ok">✓ 独立做通</button>
@@ -6305,7 +6554,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
               <button type="button" class="stamp-btn" data-val="pit">✕ 卡死/错解</button>
             </div>
           </div>
-          
+
           <div class="smooth-fold is-pop err-tag-fold" data-err-fold>
             <div class="smooth-fold-in">
               <div class="err-tag-bar" role="group" aria-label="记录错因与一句话教训">
@@ -6378,7 +6627,7 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
         <button type="button" class="ear-act" role="menuitem" data-ear-act="star"><span class="ear-act-ico"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6 12 2.5"/></svg></span><span class="ear-act-lbl">标为疑难</span></button>
       </div>
       <div class="lbl">本节带走 3 句话</div>
-      
+
       <ul><li>期望 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">]</span></span></span></span> 既是数轴砝码的物理质心、也是赌局公平票价和均方误差最小的常数预测；算 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">)]</span></span></span></span> 直接用 LOTUS，无需先求新分布。</li><li>期望的线性性 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mopen">[</span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mclose">]</span></span></span></span> <strong>不要求独立</strong>；但方差缩放满足 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">b</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mclose">)</span></span></span></span>，且非独立变量绝不能直接相加方差。</li><li>下一节（§3.2）我们处理离散期望里最硬核的两块内容：当值域无穷大时如何判断期望收不收敛，以及如何用矩母函数（MGF）一键求导算出任意阶矩。</li></ul>
     </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6417,6 +6666,22 @@ Hence <span class="katex"><span class="katex-html" aria-hidden="true"><span clas
   </div>
 </div>
       </div>
+          <div class="read-step">
+            <button type="button" class="lab-btn is-ghost" data-read-return data-press>点亮并退回本节星图</button>
+            <button type="button" class="lab-btn is-accent" data-read-next data-press>点亮并直切下一节点 →</button>
+          </div>
+        </div>
+      </div>
+      <nav class="read-exits" aria-label="知识出口">
+        <div class="read-exit-head"><strong>后续解锁章节</strong>
+          <a class="lab-btn is-accent" href="../../index.html" data-press>返回课程星图 →</a>
+        </div>
+
+        <div><small>同周下一节</small>
+        <div class="read-links"><a class="read-hop" href="../../w3/3.2/index.html" data-press><span>§3.2 · 指数取期望</span><b>级数收敛与矩母函数</b></a><a class="read-hop" href="../../w3/3.5/index.html" data-press><span>§3.5 · 从和到积分</span><b>连续期望、方差与重尾</b></a></div></div>
+        <div><small>跨周因果延伸 / Lab 支线</small>
+        <div class="read-links"><a class="read-hop" href="../../w7/7.2/index.html" data-press><span>§7.2 · 按次数计价</span><b>稀有事件与泊松分布</b></a></div></div>
+      </nav>
     </section>
     <section class="mv-pane" id="mv-deck">
       <div class="deck-stage">
@@ -7603,12 +7868,13 @@ window.__learnIcon=window.__labIcon=(function(){
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
     nodes:"learn.nodes.v1",
+    overlay:"learn.overlay.v1",
     examDates:"learn.examDates.v1"
   };
   var DEFAULTS={
     style:"editorial",
     reading:{fs:"16px",w:"780px",lh:"1.85"},
-    plugins:{anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:false},
+    plugins:{anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:false,crossbridge:true},
     copyCfg:{includeHead:true,intro:"",footer:"我的问题"},
     aiModel:"Gemini 2.5 Pro",
     aiByok:{enabled:false,provider:"deepseek",baseUrl:"https://api.deepseek.com/v1",model:"deepseek-chat",apiKey:""}
@@ -7652,6 +7918,50 @@ window.__learnIcon=window.__labIcon=(function(){
     return {key:key,courseId:parts[0],nodeId:parts[1]};
   }
   function validTime(t){return Number.isSafeInteger(t) && t>=0;}
+  function emptyOverlay(){
+    return {positions:{week:{},tree:{}},notes:{},layoutMode:"week",updatedAt:0};
+  }
+  function onlyFields(obj,fields){
+    return plainObject(obj) && Object.keys(obj).every(function(key){return fields.includes(key);});
+  }
+  // 兼容稳定 nodeId 和完整的 course/chapter/section 地址，不接受其他课程的地址。
+  function overlayEntries(courseId,entries,valid){
+    return plainObject(entries) && Object.keys(entries).every(function(key){
+      var parts=key.split("/");
+      return (parts.length===1 || (parts.length===3 && parts[0]===courseId)) &&
+        parts.every(safeId) && valid(entries[key]);
+    });
+  }
+  function validOverlay(courseId,rec){
+    return safeId(courseId) && onlyFields(rec,["positions","notes","layoutMode","updatedAt"]) &&
+      validTime(rec.updatedAt) && ["week","tree"].includes(rec.layoutMode) &&
+      onlyFields(rec.positions,["week","tree"]) && ["week","tree"].every(function(mode){
+        return overlayEntries(courseId,rec.positions[mode],function(p){
+          return onlyFields(p,["dx","dy"]) && Number.isFinite(p.dx) && Number.isFinite(p.dy);
+        });
+      }) && overlayEntries(courseId,rec.notes,function(note){
+        return typeof note==="string" && note.length<=480 && Array.from(note).length<=240;
+      });
+  }
+  function readOverlayMap(forUpdate){
+    var map=Object.create(null);
+    try{
+      var raw=localStorage.getItem(KEYS.overlay);
+      if(raw==null) return map;
+      var data=JSON.parse(raw);
+      if(!plainObject(data)) throw new TypeError("Invalid overlay map");
+      for(var id of Object.keys(data)){
+        if(validOverlay(id,data[id])) map[id]=data[id];
+        else if(forUpdate) throw new TypeError("Invalid course overlay");
+      }
+    }catch(error){
+      if(forUpdate) throw error;
+    }
+    return map;
+  }
+  function writeOverlays(map,courseIds){
+    return saveAndNotify(KEYS.overlay,map,"learn:overlay",{courseIds:courseIds});
+  }
   // 节点只存显式进度。块使用图谱中的稳定 block.id，不写入原学案下标。
   function normalizeNode(key,rec){
     var out=nodeIdentity(key);
@@ -7858,6 +8168,45 @@ window.__learnIcon=window.__labIcon=(function(){
       });
       var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
       return result.ok?next:result;
+    },
+    getOverlayMap:function(){return readOverlayMap();},
+    getCourseOverlay:function(courseId){
+      return (safeId(courseId) && readOverlayMap()[courseId]) || emptyOverlay();
+    },
+    saveCourseOverlay:function(courseId,patch){
+      try{
+        if(!safeId(courseId) || !onlyFields(patch,["positions","notes","layoutMode","updatedAt"]) ||
+           (Object.hasOwn(patch,"positions") && !onlyFields(patch.positions,["week","tree"])))
+          throw new TypeError("Invalid overlay patch");
+        var map=readOverlayMap(true), prev=map[courseId] || emptyOverlay();
+        // 每种布局和便签都是独立快照，传入空对象可清空该项，省略则保留。
+        var next={
+          positions:Object.assign({},prev.positions,patch.positions),
+          notes:Object.hasOwn(patch,"notes")?patch.notes:prev.notes,
+          layoutMode:Object.hasOwn(patch,"layoutMode")?patch.layoutMode:prev.layoutMode,
+          updatedAt:Math.max(Date.now(),prev.updatedAt+1)
+        };
+        if(!validOverlay(courseId,next)) throw new TypeError("Invalid course overlay");
+        map[courseId]=next;
+        return writeOverlays(map,[courseId]);
+      }catch(error){return {ok:false,error:error};}
+    },
+    importOverlays:function(incoming){
+      try{
+        if(!plainObject(incoming)) throw new TypeError("Invalid overlay backup");
+        var map=readOverlayMap(true), changed=[], skipped=0;
+        for(var id of Object.keys(incoming)){
+          var rec=incoming[id];
+          if(!validOverlay(id,rec) || (map[id] && rec.updatedAt<=map[id].updatedAt)){
+            skipped++;
+            continue;
+          }
+          map[id]=rec;
+          changed.push(id);
+        }
+        var result=changed.length?writeOverlays(map,changed):{ok:true};
+        return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped};
+      }catch(error){return {ok:false,error:error,changed:0,skipped:0};}
     },
     getNodeMap:function(){return readNodeMap();},
     getNode:function(key){return nodeIdentity(key)?readNodeMap()[key]||null:null;},
@@ -9470,7 +9819,7 @@ window.__learnIcon=window.__labIcon=(function(){
 
   var anchors=[].slice.call(document.querySelectorAll("[data-stage-anchor]"));
   var scrollPane=document.getElementById("mv-scroll");
-  function readingBlock(){return scrollPane && scrollPane.dataset.readMode==="focus";}
+  function readingBlock(){return scrollPane && ["starmap","focus"].includes(scrollPane.dataset.readMode);}
   var deskList=document.getElementById("stage-list-desk");
   var mobList=document.getElementById("stage-list-mob");
   var deskLis=deskList?[].slice.call(deskList.querySelectorAll("li")):[];
@@ -9508,6 +9857,7 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   function onScroll(){
+    if(readingBlock()) return;
     var max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
     var ratio=Math.max(0,Math.min(1,window.scrollY/max));
     var pct=Math.round(ratio*100);
@@ -9524,11 +9874,9 @@ window.__learnIcon=window.__labIcon=(function(){
     var curIdx=-1;
     var bottom=window.scrollY>20 && window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-32;
     var anchorY=window.innerWidth<=1180?150:120;
-    var focused=readingBlock();
     anchors.forEach(function(s,i){
-      // 聚焦态保留完整的阶段导航，只用当前可见锚点计算高亮。
-      var visible=!(focused && s.hidden) && visibleAnchor(s);
-      var hidden=!visible && !(focused && s.classList.contains("is-read-hidden"));
+      var visible=visibleAnchor(s);
+      var hidden=!visible;
       if(deskLis[i] && deskLis[i].hidden!==hidden) deskLis[i].hidden=hidden;
       if(mobLis[i] && mobLis[i].hidden!==hidden) mobLis[i].hidden=hidden;
       if(!visible) return;
@@ -10793,5 +11141,268 @@ window.__learnIcon=window.__labIcon=(function(){
     renderSentence();
   });
 })();
-</script>
+
+(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires) {
+  const pane = document.getElementById("mv-scroll");
+  const content = document.getElementById("lesson-blocks");
+  const guide = pane.querySelector(".read-guide");
+  const stage = pane.querySelector("#lesson-starmap-stage");
+  const exits = pane.querySelector(".read-exits");
+  const chips = [...stage.querySelectorAll("[data-read-block]")];
+  const wires = installWires(stage, chips, exits);
+  const modes = guide.querySelectorAll("[data-read-to]");
+  const sheet = pane.querySelector(".read-sheet");
+  const heading = sheet.querySelector(".read-head strong");
+  const next = sheet.querySelector("[data-read-next]");
+  const store = window.LearnStore;
+  let current = 0;
+  const bridgeBox = exits.querySelector("[data-crossbridge-box]");
+  if (bridgeBox) {
+    const syncBridges = () => { bridgeBox.hidden = store.getPlugins().crossbridge === false; };
+    window.addEventListener("learn:plugins", syncBridges);
+    window.addEventListener("storage", event => {
+      if (!event.key || event.key === store.KEYS.plugins) syncBridges();
+    });
+    window.addEventListener("pageshow", syncBridges);
+    syncBridges();
+  }
+  function currentProgress() {
+    const record = store.getNode(storageKey);
+    return record?.deletedAt == null ? record : null;
+  }
+  function refreshProgress() {
+    const done = new Set(currentProgress()?.completedBlocks);
+    let count = 0;
+    chips.forEach((chip, i) => {
+      const lit = done.has(blocks[i].id);
+      if (lit) count++;
+      chip.classList.toggle("is-lit", lit);
+      chip.querySelector(".read-state").textContent = lit ? "已点亮" : "未学";
+    });
+    guide.querySelector(".read-count").textContent = count + "/" + blocks.length + " 节点已点亮";
+    wires.paint();
+  }
+
+  function syncCanvases() {
+    // 静态或减弱动效的活模型没有连续绘制帧，resize 同时同步草稿纸。
+    if (content.querySelector('[data-fig-preset]:not([hidden]):not(.is-plugin-off)')) {
+      window.dispatchEvent(new Event("resize"));
+      return;
+    }
+    content.querySelectorAll(".scratch-wrap").forEach(pad => {
+      if (pad._inited && pad._resize && pad.getClientRects().length) pad._resize();
+    });
+  }
+
+  // 搜索与阶段导航在本次调用返回后立刻量坐标，禁止延后显隐或主动纵向滚动。
+  function show(mode, index = -1, instant = false) {
+    const map = mode === "starmap";
+    const open = map && !!blocks[index];
+    if (open) current = index;
+    const active = document.activeElement;
+    sheet._labSwapAnim?.cancel();
+    pane.dataset.readMode = mode;
+    // 只移动出口导航，顺读时放回文末，正文及其交互实例始终留在原位。
+    const exitHost = map ? stage : pane;
+    if (exits.parentElement !== exitHost) exitHost.append(exits);
+    if (open) pane.dataset.nodeOpen = "true";
+    else delete pane.dataset.nodeOpen;
+    stage.toggleAttribute("inert", open);
+    for (const el of content.children) {
+      const idx = Number(el.dataset.hostIdx ?? el.dataset.idx);
+      const hide = map && (!open || !blocks[current].blockIndices.includes(idx));
+      if (hide === el.classList.contains("is-read-hidden")) continue;
+      if (hide) el.querySelector('.ear-trigger[aria-expanded="true"]')?.click();
+      el.classList.toggle("is-read-hidden", hide);
+      el.hidden = hide;
+      el.toggleAttribute("inert", hide);
+    }
+    if (open) {
+      heading.textContent = chips[current].querySelector("b").textContent;
+      sheet.querySelector(".read-position").textContent = (current + 1) + "/" + blocks.length;
+      next.textContent = current === blocks.length - 1 ? "点亮本节完成 ✓" : "点亮并直切下一节点 →";
+    }
+    chips.forEach((chip, i) => {
+      if (open && i === current) chip.setAttribute("aria-current", "step");
+      else chip.removeAttribute("aria-current");
+    });
+    modes.forEach(button => {
+      const on = button.dataset.readTo === mode;
+      button.classList.toggle("is-on", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+    window.__labSyncSlider(modes[0], instant);
+    if (map && !open) wires.draw();
+    if (!map && (stage.contains(active) || sheet.contains(active))) modes[1].focus({ preventScroll: true });
+    pane.dispatchEvent(new CustomEvent("learn:read-mode"));
+    if (!instant && (!map || open)) requestAnimationFrame(syncCanvases);
+  }
+
+  window.__labSetReadMode = function(mode) {
+    if (mode === "focus") mode = "starmap";
+    if (mode !== "scroll" && mode !== "starmap") return;
+    try { localStorage.setItem("learn-read-mode", mode); } catch {}
+    show(mode);
+  };
+  window.__labRevealBlock = function(blockIdx) {
+    if (!pane.classList.contains("is-on")) document.querySelector('[data-mv-view="scroll"]').click();
+    if (pane.dataset.readMode !== "scroll" && content.querySelector('.edge-unit[data-idx="' + Number(blockIdx) + '"]')) {
+      show("scroll");
+    }
+  };
+
+  function scrollToGuide() {
+    const offset = parseFloat(getComputedStyle(guide).scrollMarginTop);
+    window.__labScrollTo(window.scrollY + pane.getBoundingClientRect().top - offset, { duration: 360 });
+  }
+  function openNode(index) {
+    show("starmap", index);
+    heading.focus({ preventScroll: true });
+    window.__labSwap(sheet, null, { dy: 18 });
+    scrollToGuide();
+  }
+  function closeNode(lit = false) {
+    show("starmap");
+    const chip = chips[current];
+    chip.focus({ preventScroll: true });
+    const top = chip.getBoundingClientRect().top;
+    const offset = top - pane.getBoundingClientRect().top;
+    // 窄屏尾部节点退出时，节点和后续出口应同时留在视野内。
+    if (offset + chip.offsetHeight > innerHeight - 160) {
+      window.__labScrollTo(window.scrollY + top - innerHeight * .4, { duration: 300 });
+    } else scrollToGuide();
+    if (lit) wires.light(chip);
+  }
+  modes.forEach(button => button.addEventListener("click", () => {
+    window.__labSetReadMode(button.dataset.readTo);
+    scrollToGuide();
+  }));
+  chips.forEach((chip, i) => chip.addEventListener("click", () => openNode(i)));
+  stage.addEventListener("keydown", event => {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+    if (!step || pane.dataset.readMode !== "starmap") return;
+    const links = [...stage.querySelectorAll(".read-chip,.read-hop")].filter(el => el.offsetWidth);
+    const target = links[links.indexOf(event.target) + step];
+    if (!target) return;
+    event.preventDefault();
+    target.focus({ preventScroll: true });
+    const rect = target.getBoundingClientRect();
+    if (rect.top < guide.getBoundingClientRect().bottom || rect.bottom > innerHeight) {
+      window.__labScrollTo(window.scrollY + rect.top - innerHeight / 2, { duration: 260 });
+    }
+  });
+  sheet.querySelector("[data-read-close]").addEventListener("click", () => closeNode());
+  window.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || !pane.dataset.nodeOpen || !pane.classList.contains("is-on")) return;
+    if (document.querySelector("dialog[open],.ear-popover.is-open,.ask-drawer.is-open,body.is-side-open") ||
+        event.target.closest?.("input,textarea,[contenteditable]")) return;
+    closeNode();
+  }, true);
+
+  function finish(advance) {
+    const record = currentProgress();
+    const done = new Set(record?.completedBlocks);
+    if (advance && current === blocks.length - 1) blocks.forEach(block => done.add(block.id));
+    else done.add(blocks[current].id);
+    const complete = blocks.every(block => done.has(block.id));
+    const mastered = complete || record?.status === "mastered";
+    const saved = store.upsertNode(storageKey, {
+      courseId, nodeId, completedBlocks: [...done], status: mastered ? "mastered" : "learning", visitedAt: Date.now(),
+    });
+    if (!saved || saved.ok === false) {
+      window.__learnToast?.("进度暂时无法保存，请检查浏览器存储");
+      refreshProgress();
+      return;
+    }
+    if (complete) {
+      try { sessionStorage.setItem("learn.skillmap.justLit." + courseId, id); } catch {}
+      window.__learnToast?.("本节已点亮");
+    }
+    refreshProgress();
+    if (advance && current + 1 < blocks.length) openNode(current + 1);
+    else closeNode(true);
+  }
+  sheet.querySelector("[data-read-return]").addEventListener("click", () => finish(false));
+  next.addEventListener("click", () => finish(true));
+  window.addEventListener("learn:nodes", event => {
+    if (event.detail?.keys?.includes(storageKey)) refreshProgress();
+  });
+  window.addEventListener("storage", event => {
+    if (event.key === "learn.nodes.v1" || event.key === null) refreshProgress();
+  });
+  window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
+  document.addEventListener("learn:view", event => {
+    if (event.detail === "scroll") requestAnimationFrame(syncCanvases);
+  });
+
+  const requested = new URLSearchParams(location.search).get("node");
+  const index = blocks.findIndex(block => block.id === requested);
+  let scroll = matchMedia("(max-width:720px)").matches;
+  try { scroll ||= localStorage.getItem("learn-read-mode") === "scroll"; } catch {}
+  refreshProgress();
+  if (/^#card-\d+/.test(location.hash)) show("scroll", -1, true);
+  else if (index >= 0) openNode(index);
+  else show(scroll ? "scroll" : "starmap", -1, true);
+  store.upsertNode(storageKey, { visitedAt: Date.now() });
+})({"courseId":"math206","id":"math206/w3/3.1","nodeId":"discrete-moments","storageKey":"math206::node-discrete-moments","blocks":[{"id":"moments","blockIndices":[0,1,2]},{"id":"examples","blockIndices":[3]},{"id":"linearity","blockIndices":[4]},{"id":"check","blockIndices":[5,6,7,8]}]}, function installLessonWires(stage, chips, exits) {
+  const svg = stage.querySelector(".read-wires");
+  function append(tag) {
+    const el = document.createElementNS(svg.namespaceURI, tag);
+    svg.append(el);
+    return el;
+  }
+  const targets = [...chips.slice(1), ...exits.querySelectorAll(".read-hop")];
+  const edges = targets.map((to, i) => {
+    const from = chips[Math.min(i, chips.length - 1)];
+    const path = append("path");
+    path.classList.add("read-wire");
+    const highlight = () => path.classList.toggle("is-hot", [from, to].some(el => el.matches(":hover,:focus-visible")));
+    for (const el of [from, to]) {
+      for (const event of ["mouseenter", "mouseleave", "focus", "blur"]) el.addEventListener(event, highlight);
+    }
+    return { from, to, path };
+  });
+  function draw() {
+    if (!svg.clientWidth) return;
+    for (const { from, to, path } of edges) {
+      if (!to.offsetWidth) {
+        path.removeAttribute("d");
+        continue;
+      }
+      const x = from.offsetLeft + from.offsetWidth, y = from.offsetTop + from.offsetHeight / 2;
+      const u = to.offsetLeft, v = to.offsetTop + to.offsetHeight / 2;
+      const mid = (x + u) / 2;
+      // 同列折返时通过行间留白连到下一张卡左侧。
+      const bend = to.classList.contains("read-hop") ? y + 74 : (y + v) / 2;
+      const turn = Math.min(40, (stage.clientWidth - x) * 1.1, u * 1.1);
+      const d = u > x ? `C${mid} ${y} ${mid} ${v} ${u} ${v}` :
+        `C${x + turn} ${y} ${x + turn} ${bend} ${x} ${bend} H${u} C${u - turn} ${bend} ${u - turn} ${v} ${u} ${v}`;
+      path.setAttribute("d", `M${x} ${y} ${d}`);
+    }
+  }
+  const observer = new ResizeObserver(draw);
+  [stage, chips[0], ...targets].forEach(el => observer.observe(el));
+  function paint() {
+    for (const { from, path } of edges) path.classList.toggle("is-lit", from.classList.contains("is-lit"));
+  }
+  function light(chip) {
+    if (document.documentElement.dataset.motion === "off" || window.__labMotionMode() === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const halo = document.createElement("i");
+    chip.append(halo);
+    halo.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.22)" }],
+      { duration: 850, easing: "ease-out" }).finished.finally(() => halo.remove());
+    for (const { from, path } of edges) {
+      if (from !== chip || !path.hasAttribute("d")) continue;
+      const star = append("circle");
+      star.setAttribute("r", 4);
+      const length = path.getTotalLength();
+      const frames = Array.from({ length: 41 }, (_, i) => {
+        const p = path.getPointAtLength(length * i / 40);
+        return { transform: `translate(${p.x}px,${p.y}px)`, opacity: i === 0 || i === 40 ? 0 : 1 };
+      });
+      star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.finally(() => star.remove());
+    }
+  }
+  return { draw, paint, light };
+});</script>
 </body></html>

@@ -479,7 +479,9 @@ function installCourseGraph(graphData, courseBridges) {
       overlay, layoutMode: overlay.layoutMode, bridges: courseBridges, showBridges: store.getPlugins().crossbridge !== false,
       onOverlayChange(nextOverlay) {
         const result = store.saveCourseOverlay(courseId, nextOverlay);
-        if (!result.ok) window.__labToast("画布布局或便签未保存，请检查数据和浏览器存储");
+        if (!result.ok) window.__labToast(result.error?.name === "QuotaExceededError"
+          ? "画布布局或便签未保存，存储空间不足。请先复制便签，清理空间后重试"
+          : "画布布局或便签未保存。请先复制便签，检查本地数据格式和存储权限");
         else save();
         return result;
       },
@@ -679,7 +681,7 @@ export function buildCoursePage({
     canvasMode: course.canvasMode || "calculus",
     blurb:
       course.blurb ||
-      `共 ${chapters.length} 大章、${chapters.reduce((a, ch) => a + ch.sections.length, 0)} 节离线精读学案；支持漫游图谱与极简清单双视图切换，并可按需开关 7 款学习插件。`,
+      `共 ${chapters.length} 大章、${chapters.reduce((a, ch) => a + ch.sections.length, 0)} 节离线精读学案。可在${graphData ? "星图画布和章节目录" : "漫游图谱和极简清单"}之间切换，按需开关 ${PLUGINS_REGISTRY.length} 款学习插件。`,
     defaultLastSecId: defaultResume.sec,
     defaultLastSec: `§${defaultResume.sec} ${defaultResume.title}`,
     defaultLastHref: defaultResume.href,
