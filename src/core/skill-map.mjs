@@ -63,27 +63,6 @@ export const SKILL_MAP_CSS = `
   background-image:radial-gradient(circle,var(--sm-hair) .9px,transparent 1.15px),
     radial-gradient(circle,color-mix(in srgb,var(--accent) 32%,transparent) 1.3px,transparent 1.6px);
 }
-@media screen {
-  [data-palette="astrolabe"] .sm-sky{
-    color:var(--astro-ring,var(--accent));opacity:.55;
-    background:radial-gradient(circle at center,color-mix(in srgb,currentColor 15%,transparent),transparent 65%);
-  }
-  [data-palette="astrolabe"] .sm-sky::before,[data-palette="astrolabe"] .sm-sky::after{
-    content:"";position:absolute;left:50%;top:50%;width:min(84%,680px);aspect-ratio:1;
-    transform:translate(-50%,-50%);border-radius:50%;
-  }
-  [data-palette="astrolabe"] .sm-sky::before{
-    background:repeating-conic-gradient(currentColor 0deg .16deg,transparent .16deg 3deg);
-    -webkit-mask:radial-gradient(circle,transparent 66%,black 66% 69%,transparent 69%);
-    mask:radial-gradient(circle,transparent 66%,black 66% 69%,transparent 69%);
-  }
-  [data-palette="astrolabe"] .sm-sky::after{
-    border:1px solid var(--sm-hair);box-shadow:0 0 32px color-mix(in srgb,currentColor 16%,transparent);
-    background:radial-gradient(circle at 80% 10%,currentColor 1.6px,transparent 3px),
-      radial-gradient(circle at 25% 77%,currentColor 1.3px,transparent 3px),
-      repeating-radial-gradient(circle,transparent 0 50px,color-mix(in srgb,currentColor 35%,transparent) 51px,transparent 52px 92px);
-  }
-}
 /* 领地与节点共用逻辑坐标，连线路径独立为一个 SVG 图层。 */
 .sm-world{font-size:calc(16px * var(--pz-ss,1));line-height:1.25}
 .sm-group,.sm-map .sm-node,.sm-label,.sm-wires{position:absolute}
@@ -212,17 +191,6 @@ export const SKILL_MAP_CSS = `
 .sm-map .sm-overview .sm-head{font-size:1.72em;padding:.62em}
 .sm-overview .sm-head :is(.sm-count,.sm-ring){display:none}
 .sm-map .sm-overview .sm-wire.sm-trunk{stroke-width:6}
-@media screen{
-  [data-palette="astrolabe"] .sm-stage{background:radial-gradient(ellipse at 50% 36%,#192e42,#0a1120);color:#f1e5ca;--ink2:#aec2cd}
-  [data-palette="astrolabe"] .sm-group{background:#12223559;border-color:#dfba752e}
-  [data-palette="astrolabe"] .sm-node[data-state]{background:linear-gradient(115deg,#223246eb,#101c2bf0);
-    border-color:#d8b57588;box-shadow:0 .35em 1em #0003,inset 0 1px #ffedb319;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
-  [data-palette="astrolabe"] .sm-node .sm-port{background:#ffe1a5;border-color:#b99962;box-shadow:0 0 .65em #f4ce83aa}
-  [data-palette="astrolabe"] .sm-wire.sm-hot{stroke:#e7bc74}
-  [data-palette="astrolabe"] .sm-wire.sm-hot .sm-flow{stroke:#89edff;opacity:1}
-  [data-palette="astrolabe"] .sm-node.sm-hot{border-color:#91e7ec}
-  [data-palette="astrolabe"] .sm-sky{color:#efc990}
-}
 
 .sm-mini{
   position:absolute;bottom:12px;right:12px;width:clamp(94px,15%,144px);height:auto;aspect-ratio:1.7;
@@ -284,6 +252,142 @@ html[data-style="brutalist"] .sm-map :is(.sm-node,.sm-label,.sm-open){
 html[data-style="brutalist"] .sm-map .sm-port{border-radius:0;border-color:var(--line);background:var(--line);box-shadow:none}
 html[data-style="brutalist"] .sm-map .sm-head{font-weight:900}
 html[data-style="brutalist"] .sm-map .sm-wire{stroke-width:3}
+/* 天文台仪轨只在屏幕上显影，普通色盘沿用原来的点阵。 */
+.sm-sky,.sm-reticle{display:none}
+@media screen{
+  body.xa.xa-night[data-palette="astrolabe"] .sm-stage{
+    background:var(--astro-sky);
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-dots{visibility:hidden}
+  body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
+    display:block;overflow:hidden;color:var(--astro-gold);
+  }
+  .sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
+  .sm-sky > *{
+    position:absolute;left:calc(var(--tile-w) / -2);top:calc(var(--tile-h) / -2);
+    width:calc(100% + var(--tile-w));height:calc(100% + var(--tile-h));
+    transform-origin:calc(var(--tile-w) / 2) calc(var(--tile-h) / 2);
+  }
+  .sm-nebula{
+    background:
+      radial-gradient(ellipse 32% 42% at 61% 62%,#475eb44d,transparent),
+      radial-gradient(ellipse 26% 34% at 27% 26%,#d4944d20,transparent);
+    background-size:var(--tile-w) var(--tile-h);
+  }
+  .sm-twinkle{opacity:.72}
+  @keyframes astro-twinkle{0%,100%{opacity:.42}50%{opacity:.94}}
+  @keyframes astro-orbit{to{transform:rotate(1turn)}}
+  @keyframes astro-current{to{stroke-dashoffset:-104}}
+  @keyframes astro-lock{from{opacity:0}}
+  html[data-motion="off"] .sm-sky > *{transform:none!important}
+  @media (prefers-reduced-motion:reduce){
+    .sm-sky > *{transform:none!important}
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-map{
+    --sm-hair:var(--astro-grid);
+    --sm-paper:#141d36ec;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-group{
+    background:linear-gradient(160deg,#23385557,#151d3224);border-color:#abcff832;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state]{
+    --tone:var(--astro-cyan);--halo:#81e2e330;--relief:0 .36em .9em #03081580;
+    background:#151f38;background-image:var(--astro-glass);
+    border-color:var(--tone);
+    box-shadow:inset 0 0 0 1px var(--astro-grid),var(--relief),0 0 1.2em var(--halo);
+  }
+  @supports (backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px)){
+    body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state]{
+      background-color:transparent;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    }
+  }
+  /* 四角分划，保留文字和进度条的净空。 */
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state]::before{
+    --hair:linear-gradient(currentColor,currentColor);
+    inset:.38em;width:auto;height:auto;border-radius:0;pointer-events:none;color:var(--tone);opacity:.72;
+    background:
+      var(--hair) left top,var(--hair) right top,var(--hair) left bottom,var(--hair) right bottom,
+      var(--hair) left top,var(--hair) right top,var(--hair) left bottom,var(--hair) right bottom;
+    background-size:.49em 1px,.49em 1px,.49em 1px,.49em 1px,1px .4em,1px .4em,1px .4em,1px .4em;
+    background-repeat:no-repeat;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="unvisited"]{
+    --tone:#a7b8da;--halo:transparent;border-style:dashed;border-color:#6378a7;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="learning"]::after{
+    content:"";position:absolute;top:-1px;left:12%;width:76%;height:2px;pointer-events:none;
+    background:linear-gradient(90deg,transparent,#c8ffff 50%,transparent);
+    box-shadow:0 0 .6em var(--astro-cyan);border-radius:50%;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="mastered"]{
+    --tone:var(--astro-gold);--halo:#edb45d52;
+    background-image:linear-gradient(135deg,#edc47c1c,transparent 58%),var(--astro-glass);
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="mastered"] .sm-ring::after{
+    color:var(--on-primary);background:var(--astro-gold);
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="review"]{
+    --tone:#ffab8d;--halo:#ee785c24;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="review"] .sm-ring{
+    animation:astro-twinkle 5.6s ease-in-out infinite;box-shadow:0 0 .55em #ff926baa;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="review"] .sm-ring::after{background:var(--tone)}
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node .sm-port{
+    border-color:var(--tone);background:var(--card);box-shadow:0 0 .42em var(--halo);
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node:is([data-state="mastered"],.sm-hot) .sm-port{
+    background:var(--tone);box-shadow:0 0 .64em var(--tone);
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="mastered"] .sm-port::after{
+    content:"";position:absolute;inset:-.5em;background:#fff4c8;
+    clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);
+  }
+  html[data-style="brutalist"] body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state]{
+    --relief:.22em .22em 0 var(--line);
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-node.sm-active{
+    outline-color:var(--astro-gold);outline-width:.09em;border-color:var(--astro-gold);
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
+    display:block;position:absolute;left:-18%;top:-33%;width:136%;height:166%;max-width:none;
+    color:var(--astro-gold);fill:none;stroke:currentColor;animation:astro-lock 180ms var(--sm-ease);
+    /* 挖去卡片本体，缩放、拖动与切布局时刻度均不穿过文字。 */
+    clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,12% 18%,12% 82%,88% 82%,88% 18%,12% 18%);
+  }
+  .sm-reticle g{transform-origin:center;animation:astro-orbit 72s linear infinite}
+  .sm-reticle .sm-vernier{animation:astro-orbit 48s linear infinite reverse}
+  body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot{stroke:var(--astro-cyan)}
+  body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot > path:first-child{
+    filter:drop-shadow(0 0 2.5px #81e2e380);
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot .sm-flow{
+    stroke:var(--astro-gold);opacity:1;stroke-width:4;stroke-dasharray:9 9 2 32;
+    animation:astro-current 2.9s linear infinite;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot.sm-upstream{stroke:var(--astro-gold)}
+  body.xa.xa-night[data-palette="astrolabe"] .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:var(--astro-cyan)}
+  @media (prefers-reduced-motion:no-preference){
+    .sm-twinkle{animation:astro-twinkle var(--period) ease-in-out infinite}
+    body.xa.xa-night[data-palette="astrolabe"] .sm-node[data-state="learning"]::after{
+      animation:astro-glint 5.8s ease-in-out infinite;
+    }
+    @keyframes astro-glint{
+      0%,100%{opacity:.44;transform:translateX(-22%) scaleX(.42)}
+      50%{opacity:1;transform:translateX(22%) scaleX(.52)}
+    }
+  }
+}
+@media print{
+  body.xa.xa-night[data-palette="astrolabe"] .sm-map{
+    --syn-fn:#222;--syn-str:#222;--syn-kw:#222;--syn-num:#222;
+  }
+  body.xa.xa-night[data-palette="astrolabe"] .sm-map .sm-muted{opacity:1}
+  body.xa.xa-night[data-palette="astrolabe"] :is(.sm-sky,.sm-reticle,.sm-dots,.sm-flow,.sm-mini,.sm-hud,.sm-preview){display:none!important}
+  body.xa.xa-night[data-palette="astrolabe"] :is(.sm-map,.sm-stage,.sm-node,.sm-label,.sm-group){
+    background:white!important;color:black!important;box-shadow:none!important;
+  }
+}
 html[data-motion="off"] .sm-map *,html[data-motion="off"] .sm-map *::before,html[data-motion="off"] .sm-map *::after{
   animation:none!important;transition:none!important;
 }
@@ -339,6 +443,106 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const reduced = () => document.documentElement.dataset.motion === "off" ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // 星穹按视口平铺。平移每超过半个周期就回卷一格，超长课程也不需要世界尺寸的位图。
+  function observatory(sky, uid) {
+    const layers = [];
+    function layer(item, depth, w, h) {
+      item.style.setProperty("--tile-w", w + "px");
+      item.style.setProperty("--tile-h", h + "px");
+      layers.push({ item, depth, w, h });
+      return item;
+    }
+    function tile(root, name, w, h, seconds) {
+      const id = uid + "-" + name;
+      const pattern = svg(root, "pattern", { id, width: w, height: h, patternUnits: "userSpaceOnUse" });
+      const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
+      if (seconds) {
+        field.classList.add("sm-twinkle");
+        field.style.setProperty("--period", seconds + "s");
+      }
+      return pattern;
+    }
+
+    layer(el(sky, "sm-nebula"), .12, 1080, 760);
+    const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .28, 640, 492);
+    const dust = tile(stars, "dust", 640, 492);
+    // 固定种子，按亮度合并为三条点路径。只有亮星分组做透明度呼吸。
+    let seed = 9217;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (const [count, size, color] of [[185, 1, "#cedaff80"], [60, 1.5, "#adf3f493"], [22, 2, "#ffe0a8bd"]]) {
+      let d = "";
+      for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * 640) + " " + Math.floor(random() * 492) + "h.01";
+      svg(dust, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
+    }
+    for (const [i, seconds] of [4.8, 6.3, 7.6].entries()) {
+      const lights = tile(stars, "light" + i, 640, 492, seconds);
+      const fill = i === 1 ? "var(--astro-cyan)" : "#ffdfa5";
+      for (const [x, y] of [[53 + 203 * i, 97 + 52 * i], [216 + 174 * i, 430 - 69 * i]]) {
+        svg(lights, "circle", { cx: x, cy: y, r: 5, fill, opacity: .09 });
+        svg(lights, "path", { d: "M" + x + " " + y + "m0-7 1 6 5 1-5 1-1 7-1-7-5-1 5-1Z", fill });
+      }
+    }
+
+    const grid = layer(svg(sky, "svg", { class: "sm-graticule" }), .45, 960, 640);
+    const chart = tile(grid, "grid", 960, 640);
+    const arcs = svg(chart, "g", { fill: "none", "stroke-width": .72 });
+    for (const x of [80, 240, 400, 560, 720, 880]) {
+      svg(arcs, "path", { d: "M" + x + " 0c-70 107-70 213 0 320s70 213 0 320",
+        stroke: "var(--astro-cyan)", opacity: .16 });
+    }
+    for (const y of [80, 240, 400, 560]) {
+      const ruled = y === 80 || y === 400;
+      let d = "", ticks = "";
+      for (let x = 0; x <= 960; x += 8) {
+        const angle = x * Math.PI / 480;
+        const v = (y + 64 * Math.sin(angle)).toFixed(2);
+        d += (x ? "L" : "M") + x + " " + v;
+        if (!ruled || x % 16 || x === 960) continue;
+        const length = x % 80 ? 3 : 7;
+        ticks += "M" + x + " " + v + "l" + (-.42 * Math.cos(angle) * length).toFixed(2) + " " + length;
+        if (x % 240 === 80) {
+          svg(chart, "text", { x: x + 5, y: v - 7, fill: "currentColor", "font-size": 10,
+            opacity: .58 }).textContent = (x - 80) / 8 + "°";
+          svg(chart, "path", { d: "M" + x + " " + v + "m0-4 3 4-3 4-3-4Z", fill: "currentColor", opacity: .55 });
+        }
+      }
+      svg(arcs, "path", { d: d + ticks, stroke: ruled ? "currentColor" : "var(--astro-cyan)", opacity: ruled ? .32 : .14 });
+    }
+
+    // 仅一枚游标，随焦点迁移。与节点共用局部坐标，天然跟随拖动及布局过渡。
+    const reticle = svg(document.createDocumentFragment(), "svg", {
+      class: "sm-reticle", viewBox: "-150 -150 300 300", preserveAspectRatio: "none", "aria-hidden": true,
+    });
+    const dial = svg(reticle, "g", {});
+    svg(dial, "circle", { r: 136, opacity: .68 });
+    svg(dial, "circle", { r: 140, pathLength: 360, "stroke-width": 6, "stroke-dasharray": ".45 2.55", opacity: .76 });
+    svg(dial, "circle", { r: 142, pathLength: 360, "stroke-width": 12, "stroke-dasharray": ".8 14.2" });
+    const cursor = svg(reticle, "g", { class: "sm-vernier" });
+    svg(cursor, "circle", { r: 126, pathLength: 360, "stroke-dasharray": "34 11", opacity: .7 });
+    for (const angle of [0, 90, 180, 270]) {
+      svg(cursor, "path", { d: "M-5-132H5L0-121Z M-13-128v-5 M13-128v-5", fill: "currentColor", transform: "rotate(" + angle + ")" });
+    }
+
+    const wrap = (v, period) => v - Math.round(v / period) * period;
+    return {
+      sync(scale, tx, ty) {
+        for (const { item, depth, w, h } of layers) {
+          const z = 1 + scale * depth * .46;
+          const x = wrap(tx * depth, w * z), y = wrap(ty * depth, h * z);
+          item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
+        }
+      },
+      lock(card) {
+        if (!card) reticle.remove();
+        else if (reticle.parentNode !== card) card.append(reticle);
+      },
+      destroy() {
+        reticle.remove();
+        sky.replaceChildren();
+      },
+    };
+  }
 
   function mount(hostEl, graphData, opts = {}) {
     instances.get(hostEl)?.destroy();
@@ -400,7 +604,23 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
     stage.setAttribute("role", "group");
     stage.setAttribute("aria-label", "方向键切换节点，回车预览，加减号缩放，0 全图居中");
     const dots = el(stage, "sm-dots");
-    el(stage, "sm-sky");
+    const sky = el(stage, "sm-sky");
+    sky.setAttribute("aria-hidden", "true");
+    let astro;
+    function syncPalette() {
+      const enabled = document.body.matches('body.xa.xa-night[data-palette="astrolabe"]');
+      if (enabled === !!astro) return;
+      astro?.destroy();
+      astro = enabled ? observatory(sky, uid) : null;
+      if (camera) {
+        const { scale, tx, ty } = camera.getState();
+        syncView(scale, tx, ty);
+        highlight();
+      }
+    }
+    const paletteObserver = new MutationObserver(syncPalette);
+    paletteObserver.observe(document.body, { attributes: true, attributeFilter: ["data-palette", "class"] });
+    syncPalette();
     const world = el(stage, "pz-world sm-world", null, "div");
     const backdrop = el(world, "sm-layer", null, "div");
     const fields = new Map();
@@ -636,7 +856,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
 
     // 分开沿入边、出边遍历，避免走回同一前置的其他分支。环与多重边均只处理一次。
     function trace(origin) {
-      const ids = new Set(), links = new Set();
+      const ids = new Set(), links = new Set(), incoming = astro ? new Set() : null;
       for (const upstream of [true, false]) {
         const queue = [origin], seen = new Set(queue);
         for (const entry of queue) {
@@ -644,6 +864,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
           for (const link of upstream ? entry.incoming : entry.outgoing) {
             if (link.edge.type !== "prereq" && entry !== origin) continue;
             links.add(link);
+            if (upstream) incoming?.add(link);
             const next = upstream ? link.a : link.b;
             if (!next) continue;
             if (link.edge.type !== "prereq") {
@@ -657,12 +878,13 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
           }
         }
       }
-      return { ids, links };
+      return { ids, links, incoming };
     }
     function highlight() {
       const origin = nodes.get(hovered || selected || keyboard);
-      const { ids, links } = origin ? trace(origin) : { ids: new Set(pathIds), links: new Set() };
+      const { ids, links, incoming } = origin ? trace(origin) : { ids: new Set(pathIds) };
       const main = origin?.n.id || active;
+      astro?.lock(nodes.get(main)?.card);
       for (const { card, n, state, dot } of nodes.values()) {
         const hot = ids.has(n.id);
         const match = scope === "all" || (scope === "review" ? state === "review" : n.examScope?.includes(scope));
@@ -679,6 +901,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
         const hot = origin ? links.has(link) : ids.has(edge.from) && ids.has(edge.to);
         const muted = ids.size ? !hot : a?.card.classList.contains("sm-muted") || b?.card.classList.contains("sm-muted");
         wire.classList.toggle("sm-hot", hot);
+        wire.classList.toggle("sm-upstream", !!incoming?.has(link));
         wire.classList.toggle("sm-muted", !!muted);
         label?.classList.toggle("sm-hot", !!origin && hot);
         label?.classList.toggle("sm-quiet", !!muted);
@@ -1116,9 +1339,12 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
         map.dataset.lod = String(lod);
       }
       world.classList.toggle("sm-overview", scale < .23);
-      const unit = 15 + scale * 9;
-      dots.style.backgroundSize = unit + "px " + unit + "px," + unit * 4 + "px " + unit * 4 + "px";
-      dots.style.backgroundPosition = tx * .36 + "px " + ty * .36 + "px," + tx * .6 + "px " + ty * .6 + "px";
+      if (astro) astro.sync(scale, tx, ty);
+      else {
+        const unit = 15 + scale * 9;
+        dots.style.backgroundSize = unit + "px " + unit + "px," + unit * 4 + "px " + unit * 4 + "px";
+        dots.style.backgroundPosition = tx * .36 + "px " + ty * .36 + "px," + tx * .6 + "px " + ty * .6 + "px";
+      }
       const text = Math.round(scale * 100) + "%";
       if (scaleText.textContent !== text) scaleText.textContent = text;
       const x = clamp(-tx / scale, 0, width), y = clamp(-ty / scale, 0, height);
@@ -1152,6 +1378,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }) {
       restoreCameraState(state) { camera.setState(state, false); },
       destroy() {
         clearTimeout(openTimer);
+        paletteObserver.disconnect();
         cancelAnimationFrame(cameraFrame);
         document.removeEventListener("keydown", shortcuts, true);
         clearTimeout(switchTimer);
