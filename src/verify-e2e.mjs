@@ -12,6 +12,7 @@
  * 用法：
  *   npm run verify:e2e                  # 跑 Chromium + WebKit
  *   E2E_ENGINES=webkit node src/verify-e2e.mjs
+ *   E2E_ENGINES=chromium E2E_CHROMIUM_CHANNEL=chrome node src/verify-e2e.mjs
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -41,6 +42,12 @@ function startStaticServer() {
       let rel = decodeURIComponent(cleanUrl).replace(/^\/+/, "");
       if (!rel || rel.endsWith("/")) rel += "index.html";
       const filePath = path.resolve(SERVE_ROOT, rel);
+      // 桌面 Chrome 会自行请求站点图标。本站未提供时明确返回无内容。
+      if (rel === "favicon.ico" && !fs.existsSync(filePath)) {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
       if (!filePath.startsWith(SERVE_ROOT) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
         res.writeHead(404);
         res.end("Not Found");
@@ -88,7 +95,9 @@ async function runEngineSuite(engineName) {
     return;
   }
   console.log(`\n── Engine: ${engineName.toUpperCase()} ──`);
-  const browser = await browserType.launch({ headless: true });
+  const channel = engineName === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
+  const browser = await browserType.launch({ headless: true, channel });
+  console.log(`  ${channel || engineName} ${browser.version()}`);
 
   try {
     /* 1. iPad 横屏 (1180x820)：§9.5 草稿纸 + 例题 WAAPI 折展 + 航图平滑滚动 + 昼夜连点 */
@@ -1319,6 +1328,40 @@ async function runEngineSuite(engineName) {
     });
     check(engineName, glossaryOk, "BIOL 110 课程词典页跨节升级溯源、生疏词本或同义词检索校验失败");
 
+    // 每节仅解析一次生成的 HTML，按 search.mjs 的选择器核对每次出场的实际目标。
+    const anchors = await page.evaluate(async () => {
+      const entries = window.__LEARN_GLOSSARY_DATA;
+      const byPage = new Map();
+      const misses = [];
+      let total = 0;
+      for (const entry of entries) {
+        for (const { href } of entry.appearances) {
+          const [path, hash] = href.split("#");
+          if (!byPage.has(path)) byPage.set(path, []);
+          byPage.get(path).push({ href, hash });
+          total++;
+        }
+      }
+      const selectors = { p: "data-on-para", node: "data-dg-node", gl: "data-gl-key", pin: "data-bv-idx" };
+      for (const [path, links] of byPage) {
+        const html = await (await fetch(path)).text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        for (const { href, hash } of links) {
+          const match = /^card-(\d+)(?:~(p|gl|node|pin)-(.+))?$/.exec(hash);
+          const unit = match && doc.querySelector(`.edge-unit[data-idx="${match[1]}"]`);
+          if (!unit) { misses.push(href); continue; }
+          const [, , type, value] = match;
+          if (!type) continue;
+          const id = CSS.escape(decodeURIComponent(value));
+          if (!unit.querySelector(`[${selectors[type]}="${id}"]`) &&
+              !(type === "pin" && unit.querySelector(`[data-bv-pin="${id}"]`))) misses.push(href);
+        }
+      }
+      return { terms: entries.length, lessons: byPage.size, total, misses };
+    });
+    console.log(`  BIOL 110 · ${anchors.lessons} 节 · ${anchors.terms} 词 · DOM 锚点 ${anchors.total - anchors.misses.length}/${anchors.total}`);
+    check(engineName, anchors.total > 0 && !anchors.misses.length, `词典锚点缺失: ${anchors.misses.join(", ")}`);
+
     check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);
     await ctx.close();
@@ -1337,8 +1380,8 @@ try {
 
 console.log("\n==================================================================");
 if (failures) {
-  console.error(`✘ Playwright 双引擎回归发现 ${failures} 处问题`);
+  console.error(`✘ Playwright (${engines.join(" + ")}) 回归发现 ${failures} 处问题`);
   process.exit(1);
 } else {
-  console.log(`✔ Playwright 双引擎 (${engines.join(" + ")}) 全部通过`);
+  console.log(`✔ Playwright (${engines.join(" + ")}) 全部通过`);
 }

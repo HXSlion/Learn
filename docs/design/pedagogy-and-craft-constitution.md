@@ -108,7 +108,7 @@
 ## 第七篇 · 全英专业课表达训练闭环规范
 
 针对全英文授课与笔试课程（如 BIOL 110），学案内置统一的 `bioOutput` 与双语自测闭环：
-1. **词库与核心术语精讲合一**：不再在同一页并列重复的「术语表」和「词库」，而是把核心术语的详细释义（`def`）与易混警报（`warn`）直接并入 `bioOutput.vocab`，默认支持「全部词 / 仅看核心精讲」筛选与点击展开展板，且在「遮英文自测 / 遮中文自测」模式下同步防剧透；所有带 `def` 的术语自动同步进 `review.html` 术语快闪库与全站离线索引。
+1. **词库与核心术语精讲合一**：不再在同一页并列重复的「术语表」和「词库」，而是把核心术语的详细释义（`def`）与易混警报（`warn`）直接并入 `bioOutput.vocab`，默认支持「全部词 / 仅看核心精讲」筛选与点击展开展板，且在「遮英文自测 / 遮中文自测」模式下同步防剧透；BIOL 110 的两层词条均进入课程词典与全站离线索引，只有 `tier: "core"` 进入 `review.html` 术语快闪库（见 ADR #10）。
 2. **高频因果词块双语同步遮罩**：每条词块同时配有英文例句（`ex`）与自然中文例句（`exZh`）；开启「遮英文自测」时，词块本体与下方英文例句同步遮挡，逼真练出英文因果连接力。
 3. **英文简答题（SAQ）默认纯英题干 + 折叠中文题意**：简答题题干保持考场原汁原味的全英呈现，但为每道开放简答题提供可选的 `qZh` 折叠开关（「中文题意」↔「收起中文」），解析内同步给出英文得分点与对应中文对照，兼顾真实考场感与无痛理解。
 
@@ -135,3 +135,7 @@
      7. **ADR（2026-12 本土 5-Skill 蒸馏架构）**：借鉴 `emilkowalski/skills`（`emil-design-eng` / `review-animations` / `choreograph` / `gestures`）与 `mattpocock/skills`（`diagnosing-bugs` / `improve-codebase-architecture` / `teach` / `grill-with-docs` / `retro` / `writing-for-agents`）的核心方法论，但**明确拒绝直接原样装入 30+ 外部通用 Skill**（避免 React/Framer Motion/Jira 假设冲突与系统提示词膨胀），全部去框架化蒸馏进 `.agents/skills/` 下 5 个 `<=90` 行高密度本土 Skill。
      8. **ADR（2026-12 `research-visuals` 双轨蒸馏与透明 WebP 剖面规范）**：将 `google-gemini/demolab` 的 `research-visuals` 装入本机全局插件库供独立调研使用，但在 Learn 站内**否决**“把 HTML/SVG 截成静态 2× PNG”与“直接入库无损 RGBA PNG”的报告式做法（会破坏 16 套日夜主题、丧失 `sci-mask` 自测并导致静态仓库暴涨 5×~8×）；仅将「减法无盒光晕标签 `sciHaloLabel` + 渐进式 `bio-plate` 透明 WebP 抠图（`cutout: true`、`<=260 KB`、日/夜自适应底光与极细引线）」蒸馏进 `svg-primitives.mjs`、`bio-visuals.mjs` 与 `learn-pedagogy-retro/SKILL.md`，以 `w1/1.4` 细胞剖面单图试点验收。
      9. **ADR（2026-12 端云分层视觉管线、Alpha 质检门禁与 `{{gloss}}` 考纲分层）**：**否决**针对单图硬调 RGB 阈值抠图与在移动端塞入 400 MB 神经网络模型的做法（二阶不可泛化、三阶造成永久人工 QA 税与包体爆炸）；确立三层产品架构：① 逻辑/通路图走代码矢量 SVG/Canvas；② 3D 透明标本图由云端生图+云端 MIT 商用开源抠图（BiRefNet/BEN2，严禁自托管 CC-BY-NC 的 RMBG 2.0）或原生 RGBA 管线产出（禁烤死文字/浅灰箭头），并强制过 `src/verify-assets.py` 确定性门禁（体积 `<=260 KB`、白边 `<=6%`、内部啃穿孔洞 `<=25`）；③ 含浅色细箭头/虚线或未过门禁的图统一走 `scenePlate: true` 柔和图版（移动端用户自传图默认 `scenePlate`，按需调系统 Vision / ML Kit）。同时为行内 `{{gloss}}` 新增可选 `scope: "exam" | "extra"`（缺省 `"exam"`，对照真实考卷保守偏向考纲）：考纲词保持强调色与 `考纲` 徽标并入复盘台，课外词弱化中性色与 `了解` 徽标并自动跳过 `memoryBank` 背诵队列（保留站内搜索）。
+     10. **ADR #10（2026-12 BIOL 110 双层术语、定位与进度兼容）**：各节 `bioOutput.vocab` 是课程词典的唯一数据源。每词显式标 `tier`，精讲 `core` 与衔接 `bridge` 均须给出实质定义 `def`，仅精讲词进入术语复盘。
+         `aka` 只收同义表达，相关或对照概念分列，同形异义词用限定语区分。构建按 `normalizeTermKey(en)` 跨节合并，保留每次出场及层级，优先采用精讲释义。
+         每次出场须定位到本节具体讲解。自动匹配有歧义时用 `ref` 指向 `gl:<key>`、`dg:<id>`（兼容 `node:`）、`pin:<标注>` 或 `para:<唯一短语>`，禁止数字下标和首页回退。SAQ 得分词须在本节词条或词块中以完整词或短语出现。
+         复盘按小节和内容身份生成稳定键，冻结旧顺序映射。加载及导入时迁移 `learn.memory.v1` 的 449 个旧键，冲突保留较新的整条记录。拆词后用 `legacyTermGroups` 保留原组合题，仅已有进度时复习原题。

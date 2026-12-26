@@ -13,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { auditSvgString } from "./core/svg-primitives.mjs";
 import { renderBioVisualBlock, VALID_BIO_VISUAL_PRESETS } from "./plugins/bio-visuals.mjs";
-import { resolveTermAnchor, splitTermVariants } from "./core/vocab-utils.mjs";
+import { normalizeTermKey, resolveTermAnchor, splitTermVariants } from "./core/vocab-utils.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -167,7 +167,7 @@ function readJson(absPath, relPath) {
   }
 }
 
-function validateContent(relPath, data) {
+function validateContent(relPath, data, courseTerms) {
   checkedContents++;
   if (!data || typeof data !== "object") {
     fail(relPath, "根节点必须是 JSON 对象");
@@ -218,6 +218,9 @@ function validateContent(relPath, data) {
   if (!Array.isArray(data.blocks) || data.blocks.length === 0) {
     fail(relPath, "blocks 必须是非空数组");
     return;
+  }
+  if (courseTerms && data.blocks.filter((b) => b?.type === "bioOutput").length !== 1) {
+    fail(relPath, "每节必须有且仅有一个 bioOutput 词库与表达训练块");
   }
 
   /* ── 新一代开放叙事学案（meta.layout === "open"）写作宪法硬门禁 ── */
@@ -524,12 +527,12 @@ function validateContent(relPath, data) {
         break;
       }
       case "bioOutput": {
-        if (!Array.isArray(b.vocab) || b.vocab.length < 10) fail(relPath, `${tag} (bioOutput) vocab[] 至少需 10 个核心词`);
+        if (!Array.isArray(b.vocab) || b.vocab.length < 10) fail(relPath, `${tag} (bioOutput) vocab[] 至少需 10 个词条`);
         if (!Array.isArray(b.chunks) || b.chunks.length < 6) fail(relPath, `${tag} (bioOutput) chunks[] 至少需 6 组词块`);
         if (!Array.isArray(b.sentences) || b.sentences.length < 4) fail(relPath, `${tag} (bioOutput) sentences[] 至少需 4 句整句练习`);
-        const isStrictVocabLesson = /^courses[\\/]biol110[\\/]w1[\\/]/i.test(relPath);
-        const termNames = new Set((b.vocab || []).map((v) => String(v?.en || "").trim().toLowerCase()));
-        (b.vocab || []).forEach((v, vi) => {
+        if (![b.vocab, b.chunks, b.sentences].every(Array.isArray)) break;
+        const termNames = new Set();
+        b.vocab.forEach((v, vi) => {
           if (!v || !isNonEmptyStr(v.en) || !isNonEmptyStr(v.zh)) {
             fail(relPath, `${tag}.vocab[${vi}] 缺少 en 或 zh`);
             return;
@@ -537,10 +540,28 @@ function validateContent(relPath, data) {
           if (v.tier != null && v.tier !== "core" && v.tier !== "bridge") {
             fail(relPath, `${tag}.vocab[${vi}].tier 仅允许 "core" | "bridge"，当前为 ${JSON.stringify(v.tier)}`);
           }
-          if (v.aka != null && (!Array.isArray(v.aka) || !v.aka.every(isNonEmptyStr))) {
+          if (v.aka != null && (!Array.isArray(v.aka) || !v.aka.length || !v.aka.every(isNonEmptyStr))) {
             fail(relPath, `${tag}.vocab[${vi}].aka 必须是非空字符串数组`);
-          } else if (isStrictVocabLesson && v.aka?.some((a) => termNames.has(a.trim().toLowerCase()))) {
-            fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 不能把本节独立词条列为同义词`);
+          } else if (courseTerms) {
+            // 与课程词典按同一主键归并。允许跨节升级 tier，但同一别名只能指向一个主词。
+            const key = normalizeTermKey(v.en);
+            if (termNames.has(key)) fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 本节主键重复`);
+            termNames.add(key);
+            const names = [v.en, ...(v.aka || [])];
+            if (new Set(names.map((s) => s.trim().toLowerCase())).size !== names.length) {
+              fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 同义词重复或与主词相同`);
+            }
+            for (const name of names) {
+              const variant = normalizeTermKey(name);
+              const prev = courseTerms.get(variant);
+              if (!variant) {
+                fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 词形「${name}」归一化后为空`);
+              } else if (prev && prev.key !== key) {
+                fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 词形「${name}」与 ${prev.path} 的「${prev.en}」冲突`);
+              } else if (!prev) {
+                courseTerms.set(variant, { key, en: v.en, path: relPath });
+              }
+            }
           }
           if (v.ref != null && !isNonEmptyStr(v.ref)) {
             fail(relPath, `${tag}.vocab[${vi}].ref 必须是非空语义定位字符串（禁止数字下标）`);
@@ -549,28 +570,28 @@ function validateContent(relPath, data) {
           if (resolvedAnc && resolvedAnc.refError) {
             fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 语义锚点无效: ${resolvedAnc.refError}`);
           }
-          if (isStrictVocabLesson) {
+          if (courseTerms) {
             if (v.tier !== "core" && v.tier !== "bridge") {
               fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 必须显式标注 tier ("core" | "bridge")`);
             }
             if (!isNonEmptyStr(v.def)) {
               fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 禁止空壳词条，必须提供实心 def`);
             }
-            if (!resolvedAnc) fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 未命中正文讲解块，请补正文或语义 ref`);
+            if (!resolvedAnc?.hash && !resolvedAnc?.refError) fail(relPath, `${tag}.vocab[${vi}] (${v.en}) 未命中正文讲解块，请补正文或语义 ref`);
           }
         });
         const vocabChunkPool = [
-          ...(b.vocab || []).flatMap((v) => [...splitTermVariants(v), v?.def || "", v?.warn || ""]),
-          ...(b.chunks || []).flatMap((c) => [c?.en || "", c?.ex || ""]),
+          ...b.vocab.flatMap((v) => [...splitTermVariants(v), v?.def || "", v?.warn || ""]),
+          ...b.chunks.flatMap((c) => [c?.en || "", c?.ex || ""]),
         ]
           .join("\n")
           .toLowerCase();
-        (b.sentences || []).forEach((s, si) => {
+        b.sentences.forEach((s, si) => {
           if (!s || !isNonEmptyStr(s.zh) || !isNonEmptyStr(s.en) || !Array.isArray(s.keywords) || s.keywords.length < 2) {
             fail(relPath, `${tag}.sentences[${si}] 缺少 zh/en/keywords(>=2)`);
             return;
           }
-          if (isStrictVocabLesson) {
+          if (courseTerms) {
             for (const kw of s.keywords) {
               const norm = String(kw || "").trim().toLowerCase();
               // 完整英文词或短语，避免 express 被 expression、chemicals 被 biochemicals 误放行。
@@ -678,6 +699,7 @@ for (const cid of courseDirs) {
 
   const chIds = new Set();
   const secIds = new Set();
+  const courseTerms = cid === "biol110" ? new Map() : null;
   for (const ch of course.chapters) {
     if (!isNonEmptyStr(ch.id) || !isNonEmptyStr(ch.title)) {
       fail(cRel, "存在缺少 id/title 的 chapter");
@@ -699,7 +721,7 @@ for (const cid of courseDirs) {
       }
       if (fs.existsSync(contentAbs)) {
         const contentData = readJson(contentAbs, contentRel);
-        if (contentData) validateContent(contentRel, contentData);
+        if (contentData) validateContent(contentRel, contentData, courseTerms);
       }
     }
   }

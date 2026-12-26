@@ -208,7 +208,7 @@ function matchVariantsInEmphasizedText(text, variants) {
 
 /**
  * 单一事实来源：将某条词库记录解析到本节学案最权威的教学锚点（零脆弱数字下标）
- * - 可选 v.ref："gl:<key>" | "node:<id>" | "pin:<substr>" | "para:<唯一短语>" | "<块标题关键词>"
+ * - 可选 v.ref："gl:<key>" | "dg:<id>"（兼容 "node:<id>"）| "pin:<substr>" | "para:<唯一短语>" | "<块标题关键词>"
  * - 否则按定义密度优先级自动扫描非 bioOutput 块：
  *   gloss 标题(0) > diagram 节点(1) > bioVisual 标注点(2) > gloss 正文(3)
  *   > narrative 加粗/括号定义段(4) > narrative 段落(5) > table(6) > bioVisual(7) > 其他讲解块(8) > drill/recap(9)
@@ -254,8 +254,8 @@ export function resolveTermAnchor(v, blocks = []) {
       }
       return { refError: `v.ref="${ref}" 未找到对应 gloss.key` };
     }
-    if (ref.startsWith("node:")) {
-      const want = ref.slice(5).trim();
+    if (ref.startsWith("dg:") || ref.startsWith("node:")) {
+      const want = ref.slice(ref.indexOf(":") + 1).trim();
       for (let bi = 0; bi < blocks.length; bi++) {
         const b = blocks[bi];
         if (!b || b.type !== "diagram") continue;

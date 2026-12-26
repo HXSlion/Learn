@@ -25,8 +25,10 @@ function boot(initial = {}) {
 }
 
 export function verifyMemory(root) {
-  const review = fs.readFileSync(path.join(root, "review.html"), "utf8");
-  const settings = fs.readFileSync(path.join(root, "settings.html"), "utf8");
+  // Git 在 Windows 检出时可能转成 CRLF，JS 模板字符串中的换行始终为 LF。
+  const readPage = (name) => fs.readFileSync(path.join(root, name), "utf8").replace(/\r\n/g, "\n");
+  const review = readPage("review.html");
+  const settings = readPage("settings.html");
   for (const page of [review, settings]) {
     assert.ok(page.includes(STORE_RUNTIME_JS), "复盘页或设置页的 LearnStore 未更新");
   }
