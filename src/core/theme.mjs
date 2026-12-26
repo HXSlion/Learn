@@ -1,5 +1,5 @@
 /* ============================================================
-   Learn · 昼夜与 6 护眼主题引擎（Theme Engine）
+   Learn · 昼夜与护眼主题引擎（Theme Engine）
    - 首屏防闪白早注脚本（EARLY_HYDRATE_SCRIPT）
    - 白昼默认主题 + 夜读默认主题独立绑定
    - 850ms 柔雾幕布 / 680ms 交叉溶解 View Transition

@@ -16,6 +16,7 @@ import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../../src/core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "../../src/core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../../src/core/theme.mjs";
 import { createMathRenderer } from "../../src/core/render-math.mjs";
+import { EYE_PALETTES } from "../../src/core/store.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
@@ -110,7 +111,7 @@ ${siteTopbar({ rel: REL, ctx: "组件活沙盒" })}
   <header class="pg-hd">
     <div>
       <h1>直连主站组件活沙盒</h1>
-      <p>直接引入主站真实的 <code>styleguide/</code> 与 <code>src/core/</code>，天然同步 6 套昼夜主题、阅读字号栏宽与 3 档动效。开发新组件时，直接在下方对应页面外壳中挂载试验即可。</p>
+      <p>直接引入主站真实的 <code>styleguide/</code> 与 <code>src/core/</code>，天然同步 ${EYE_PALETTES.length} 套昼夜主题、阅读字号栏宽与 3 档动效。开发新组件时，直接在下方对应页面外壳中挂载试验即可。</p>
     </div>
     <div class="pg-shell-seg" id="pg-shell-seg" data-slide-group role="tablist" aria-label="切换页面外壳">
       <button type="button" class="is-on" data-shell="lesson" role="tab" aria-selected="true">${IC("book")} 学案正文壳</button>
@@ -126,7 +127,7 @@ ${siteTopbar({ rel: REL, ctx: "组件活沙盒" })}
         <div class="lbl">真实正文卡片对照 · 自动响应字号与行距</div>
         <h2>示例公式与排版基准</h2>
         <div class="fx xa-eq" data-no="(1)">${K("\\int u\\,dv = uv - \\int v\\,du", true)}</div>
-        <p class="sub">${rich("在这里试验新学案插件（L2 挂件 / L3 互动卡），直接继承主站 <code>--read-fs</code>、<code>--read-max</code> 与 6 套护眼主题。")}</p>
+        <p class="sub">${rich("在这里试验新学案插件（L2 挂件 / L3 互动卡），直接继承主站 <code>--read-fs</code>、<code>--read-max</code> 与全部护眼主题。")}</p>
       </article>
       <div class="pg-slot">
         <h3>新学案组件挂载槽</h3>

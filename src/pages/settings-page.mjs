@@ -14,12 +14,13 @@ import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 
 export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScript }) {
-  const dayReadPals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat !== "code");
+  const dayReadPals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "reading");
   const dayCodePals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "code");
-  const nightReadPals = EYE_PALETTES.filter((p) => p.mode === "night" && p.cat !== "code");
+  const nightReadPals = EYE_PALETTES.filter((p) => p.mode === "night" && p.cat === "reading");
   const nightCodePals = EYE_PALETTES.filter((p) => p.mode === "night" && p.cat === "code");
+  const nightSpecialPals = EYE_PALETTES.filter((p) => p.mode === "night" && p.cat === "special");
   const dayPals = [...dayReadPals, ...dayCodePals];
-  const nightPals = [...nightReadPals, ...nightCodePals];
+  const nightPals = [...nightReadPals, ...nightCodePals, ...nightSpecialPals];
 
   const pageCss = `
 .set-wrap{max-width:1160px;margin:0 auto;padding:30px 24px 88px}
@@ -71,7 +72,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .set-card-hd h2{margin:0 0 3px;font:800 18px/1.3 var(--round);color:var(--ink)}
 .set-card-hd p{margin:0;font-size:13.5px;line-height:1.65;color:var(--ink2)}
 
-/* ── 1. 主题配色：6 张独立真色小画窗 ── */
+/* ── 1. 主题配色：独立真色小画窗 ── */
 .mode-seg{
   display:inline-flex;padding:3px;gap:2px;border:2px solid var(--line);border-radius:11px;
   background:var(--lab-surface);--thumb-bg:var(--accent);--thumb-r:8px;
@@ -93,6 +94,11 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   font:800 11.5px var(--sans);letter-spacing:.05em;color:var(--ink2);
 }
 .theme-sub-lbl.is-code{color:var(--accent)}
+.theme-sub-lbl.is-special{color:var(--primary-ink)}
+@media screen{
+  .pal-astro{width:78px;height:32px;pointer-events:none}
+}
+@media print{.pal-astro{display:none}}
 .pal-mini-code{
   display:flex;align-items:center;gap:6px;font:700 11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
@@ -432,6 +438,13 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     const isCode = p.cat === "code" && Array.isArray(p.syn);
     const miniInner = isCode
       ? `<span class="pal-mini-code"><i style="font-style:normal;color:${p.syn[0]}">static</i> <i style="font-style:normal;color:${p.syn[1]}">int</i> <i style="font-style:normal;color:${p.syn[3]}">sum</i>(<i style="font-style:normal;color:${p.syn[2]}">"ok"</i>)</span><span class="pal-mini-bar"></span>`
+      : p.id === "astrolabe"
+      ? `<span class="pal-mini-txt">暗夜微光</span>
+         <svg class="pal-astro" viewBox="0 0 78 32" aria-hidden="true" fill="none" stroke="${p.primary}">
+           <circle cx="39" cy="16" r="15" stroke-dasharray="1 2.14"/><circle cx="39" cy="16" r="12"/>
+           <ellipse cx="39" cy="16" rx="37" ry="7" transform="rotate(-12 39 16)" stroke="${p.accent}"/>
+           <circle cx="39" cy="16" r="3" fill="${p.primary}"/><circle cx="61" cy="6" r="2" fill="${p.accent}" stroke="none"/>
+         </svg>`
       : `<span class="pal-mini-txt">§7.1 分部积分</span><span class="pal-mini-bar"></span>`;
     return `<button type="button" class="pal-card" ${attr} style="--p-bg:${p.bg};--p-card:${p.card};--p-ac:${p.accent};--p-pill:${p.pillBg || p.accent};--p-ink:${p.ink}">
       <div class="pal-mini-win">
@@ -474,7 +487,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
           <div class="set-card-hd">
             <div>
               <h2>界面风格</h2>
-              <p>全站外观质感独立于 16 套主题色盘，可与任意白昼或夜读配色自由组合。</p>
+              <p>全站外观质感独立于 ${EYE_PALETTES.length} 套主题色盘，可与任意白昼或夜读配色自由组合。</p>
             </div>
           </div>
 
@@ -521,6 +534,8 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
               ${nightReadPals.map((p) => renderPalCard(p, "night")).join("")}
               <div class="theme-sub-lbl is-code"><span>编程代码 · IDE 风格</span><span>${nightCodePals.length} 套</span></div>
               ${nightCodePals.map((p) => renderPalCard(p, "night")).join("")}
+              <div class="theme-sub-lbl is-special"><span>限定主题</span><span>${nightSpecialPals.length} 套</span></div>
+              ${nightSpecialPals.map((p) => renderPalCard(p, "night")).join("")}
             </div>
           </div>
         </article>
@@ -789,7 +804,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
           <div class="set-card-hd">
             <div>
               <h2>数据备份</h2>
-              <p>将当前全部偏好导出为 JSON，随时在其他设备恢复。</p>
+              <p>备份偏好、练习账本、记忆卡和节点进度。恢复出厂默认会保留学习记录。</p>
             </div>
           </div>
 
@@ -999,16 +1014,16 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       }
     },
     figure:{
-      name:"活几何图",layer:"L3",badge:"需学案生成",
-      desc:"直接在学案里拖动滑块观察曲线、方向场或面积逼近，无需跳出页面。",
-      note:"L3 内容生成类：仅在包含几何图参数的学案中显示，无图章节自动隐藏。",
+      name:"交互模型图",layer:"L3",badge:"需学案生成",
+      desc:"在学案里调节参数，观察数学曲线、概率分布或生物过程的动态变化。",
+      note:"仅在提供模型数据的学案中显示。",
       demo:function(){
         return '<svg viewBox="0 0 220 76" style="width:100%;height:72px;border-radius:8px;background:var(--lab-surface-2);border:1px solid var(--lab-border-soft)">'+
-          '<path d="M12 60 Q 65 14, 118 38 T 208 24" fill="none" stroke="var(--accent)" stroke-width="2.5"/>'+
-          '<circle cx="118" cy="38" r="5" fill="var(--primary)" stroke="var(--lab-surface)" stroke-width="2"/>'+
-          '<line x1="86" y1="26" x2="150" y2="50" stroke="var(--primary)" stroke-width="1.8" stroke-dasharray="4 3"/>'+
+          '<path d="M10 64 Q110 -36 210 64" fill="none" stroke="var(--accent)" stroke-width="2.5"/>'+
+          '<g transform="translate(110 14)"><path d="M-28 0H28" stroke="var(--primary)" stroke-width="1.8" stroke-dasharray="4 3"/>'+
+          '<circle r="5" fill="var(--primary)" stroke="var(--lab-surface)" stroke-width="2"/></g>'+
         '</svg>'+
-        '<div style="font-size:11.5px;color:var(--ink2)">曲线与切线自动跟随当前白昼/夜读主题配色。</div>';
+        '<label style="font-size:12px;color:var(--ink2)">移动切点，观察斜率 <input type="range" min="-75" max="75" value="0" data-mp-tangent></label>';
       }
     },
     scaffold:{
@@ -1029,12 +1044,12 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       }
     },
     scratch:{
-      name:"草稿纸",layer:"L2",badge:"随时可用",
-      desc:"在例题下方随时展开方格草稿纸，支持多笔触、橡皮与无限拖动画布。",
-      note:"L2 纯前端工具：任意学案随时展开，笔迹保存在本地。",
+      name:"全局手写草稿纸",layer:"L2",badge:"随时可用",
+      desc:"在学案、复盘与考试页打开方格画布，手写演算、画图或擦除笔迹。",
+      note:"笔迹保存在本机，离线也能用。",
       demo:function(){
         return '<div class="mp-grid-pad"><svg viewBox="0 0 200 60" style="width:92%;height:56px"><path d="M18 42 Q 48 12, 78 36 T 138 22 T 182 34" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" opacity=".82"/></svg></div>'+
-          '<div style="font-size:11.5px;color:var(--ink2)">自动适配白昼/夜读墨色，演算不刺眼。</div>';
+          '<div style="font-size:11.5px;color:var(--ink2)">手写示意 · 学案、复盘和考试中的笔迹随昼夜配色切换。</div>';
       }
     },
     ask:{
@@ -1047,11 +1062,11 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       }
     },
     triage:{
-      name:"判型速测",layer:"L3",badge:"需学案生成",
-      desc:"5 秒内判断题目该用哪种方法，练出考场第一反应，答错自动归入薄弱清单。",
-      note:"L3 内容生成类：若本节未生成判型题，自动隐藏测验入口。",
+      name:"限时判型（考试页）",layer:"L3",badge:"需试卷生成",
+      desc:"按试卷设定的时限选择解题方法，错题自动归入薄弱清单。",
+      note:"试卷没有判型题时自动隐藏入口。这里的试答不计时、不记分。",
       demo:function(){
-        return '<div style="font-size:12.5px;color:var(--ink);margin-bottom:5px">试测：遇到 '+TRIAGE_Q+' 第一反应选？</div>'+
+        return '<div style="font-size:12.5px;color:var(--ink);margin-bottom:5px">考试判型试答 · 遇到 '+TRIAGE_Q+' 选哪种方法？</div>'+
           '<div style="display:flex;gap:6px;flex-wrap:wrap" data-mp-quiz>'+
             '<button type="button" class="opt-pill" data-ok="1" style="padding:4px 10px">分部积分</button>'+
             '<button type="button" class="opt-pill" data-ok="0" style="padding:4px 10px">直接换元</button>'+
@@ -1090,6 +1105,12 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     else setPv();
   }
   function wirePreviewInteractions(root){
+    root.addEventListener("input",function(e){
+      if(!e.target.matches("[data-mp-tangent]")) return;
+      var x=Number(e.target.value);
+      var tangent=e.target.closest(".pl-pv-box").querySelector("svg g");
+      tangent.setAttribute("transform","translate("+(110+x)+" "+(14+x*x/200)+") rotate("+(Math.atan(x/100)*180/Math.PI)+")");
+    });
     root.addEventListener("click",function(e){
       var ap=e.target.closest&&e.target.closest("[data-mp-anat] .mp-pill");
       if(ap){
@@ -1124,14 +1145,18 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   wirePreviewInteractions(document.getElementById("pl-pv-stage"));
   wirePreviewInteractions(document.getElementById("set-pl-list"));
 
+  function savePlugins(patch){
+    var result=store.setPlugins(patch);
+    if(result.ok!==false) return true;
+    if(window.__learnToast) window.__learnToast("插件设置未保存，请检查浏览器存储空间或权限");
+    return false;
+  }
   document.getElementById("set-pl-list").addEventListener("click",function(e){
     var sw=e.target.closest&&e.target.closest("[data-pl-toggle]");
     if(sw){
       e.stopPropagation();
       var id=sw.getAttribute("data-pl-toggle");
-      var st=store.getPlugins();
-      st[id]=!st[id];
-      store.setPlugins(st);
+      if(!savePlugins({[id]:!store.getPlugins()[id]})) return;
       selPlugin=id;
       renderPluginsUI();
       return;
@@ -1153,7 +1178,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       : (p==="study"
         ? {anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:false,triage:false}
         : {anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:true});
-    store.setPlugins(st);
+    if(!savePlugins(st)) return;
     renderPluginsUI();
     if(window.__learnToast) window.__learnToast("已切换插件方案");
   });
@@ -1287,6 +1312,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       ai:{model:store.getAiModel(),copyCfg:store.getCopyCfg(),byok:store.getAiByokSafe()},
       ledger:store.getLedger(),
       memory:store.getMemoryMap?store.getMemoryMap():{},
+      nodes:store.getNodeMap?store.getNodeMap():{},
       examDates:store.getExamDates?store.getExamDates():{}
     };
   }
@@ -1300,8 +1326,9 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       ["夜读主题",api.find(s.theme.nightDefault).name],
       ["阅读排版",s.reading.fs+" / "+s.reading.w+" / "+s.reading.lh],
       ["动效强度",s.motion.mode==="snappy"?"灵动":(s.motion.mode==="gentle"?"柔和":"无动效")],
-      ["已开插件",onPl+" / 7 款"],
-      ["薄弱点账本",ls.total+" 题（到期 "+ls.dueNow+"）"]
+      ["已开插件",onPl+" / "+Object.keys(s.plugins).length+" 款"],
+      ["薄弱点账本",ls.total+" 题（到期 "+ls.dueNow+"）"],
+      ["节点进度",Object.values(s.nodes).filter(function(n){return n.deletedAt===undefined;}).length+" 个节点"]
     ];
     document.getElementById("data-kv-grid").innerHTML=items.map(function(kv){
       return '<div class="data-kv"><span>'+kv[0]+'</span><b>'+kv[1]+'</b></div>';
@@ -1322,7 +1349,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         if(o.motion.mode && window.__labSetMotion) window.__labSetMotion(o.motion.mode);
         if(o.motion.prefs && window.__labSetMotionPref){["radial","reveal","ribbon"].forEach(function(k){if(typeof o.motion.prefs[k]==="boolean") window.__labSetMotionPref(k,o.motion.prefs[k]);});}
       }
-      if(o.plugins) store.setPlugins(o.plugins);
+      var pluginsSaved=!o.plugins || savePlugins(o.plugins);
       if(o.ai){
         if(o.ai.model) store.setAiModel(o.ai.model);
         if(o.ai.copyCfg) store.setCopyCfg(o.ai.copyCfg);
@@ -1330,11 +1357,16 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       }
       if(o.ledger && store.importLedger) store.importLedger(o.ledger);
       if(o.memory && store.importMemory) store.importMemory(o.memory);
+      var nodesResult=o.nodes!==undefined && store.importNodes ? store.importNodes(o.nodes) : null;
       if(o.examDates && store.setExamDate){
         Object.keys(o.examDates).forEach(function(cid){store.setExamDate(cid,o.examDates[cid]);});
       }
       renderAll();
-      if(window.__learnToast) window.__learnToast("已恢复全部配置");
+      if(nodesResult && !nodesResult.ok){
+        window.__learnToast("节点进度未恢复，请检查备份格式和本地存储");
+      }else if(nodesResult && nodesResult.skipped){
+        window.__learnToast("恢复时跳过了 "+nodesResult.skipped+" 条无效节点记录");
+      }else if(pluginsSaved && window.__learnToast) window.__learnToast("已恢复全部配置");
     }catch(err){if(window.__learnToast) window.__learnToast("JSON 格式有误");}
   });
   var resetArmed=false, resetTimer=null;
@@ -1353,12 +1385,12 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     api.setReading(store.DEFAULTS.reading);
     if(window.__labSetMotion) window.__labSetMotion("snappy");
     if(window.__labSetMotionPref){window.__labSetMotionPref("radial",true);window.__labSetMotionPref("reveal",true);window.__labSetMotionPref("ribbon",true);}
-    store.setPlugins(store.DEFAULTS.plugins);
+    var pluginsSaved=savePlugins(store.DEFAULTS.plugins);
     store.setCopyCfg(store.DEFAULTS.copyCfg);
     store.setAiModel(store.DEFAULTS.aiModel);
     try{localStorage.removeItem("learn-custom-folders-v1");}catch(err){}
     renderAll();
-    if(window.__learnToast) window.__learnToast("已恢复出厂默认");
+    if(pluginsSaved && window.__learnToast) window.__learnToast("已恢复出厂默认");
   });
 
   function renderAll(){

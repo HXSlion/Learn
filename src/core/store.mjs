@@ -1,6 +1,6 @@
 /* ============================================================
    Learn · 统一状态与注册表（LearnStore）
-   - 12 套 WCAG AA 护眼主题色盘（6 白昼 + 6 夜读）
+   - WCAG AA 护眼主题色盘（阅读、编程、限定）
    - 7 款可开关插件注册表（L1–L4 四层边界）
    - 运行时 window.LearnStore：统一读写偏好，100% 兼容旧版 learn.copyCfg / learn-theme
    ============================================================ */
@@ -24,6 +24,7 @@ export const EYE_PALETTES = [
   { id: "plum", name: "绯樱暮夜", mode: "night", cat: "reading", bg: "#1C1418", card: "#271C22", accent: "#E096A8", pillBg: "#6E2F46", primary: "#E5B567", onPrimary: "#1C1418", ink: "#EAE0E3", desc: "复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对" },
   { id: "oled-obsidian", name: "OLED 曜石纯黑", mode: "night", cat: "code", bg: "#07080B", card: "#111319", accent: "#7EB6FF", pillBg: "#224B85", primary: "#F09362", onPrimary: "#0D0F14", ink: "#ECEFF4", syn: ["#C792EA", "#82AAFF", "#C3E88D", "#7FDBCA"], desc: "近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码" },
   { id: "github-dark", name: "GitHub 深黑极客", mode: "night", cat: "code", bg: "#0D1117", card: "#161B22", accent: "#58A6FF", pillBg: "#1F5599", primary: "#F78166", onPrimary: "#0D1117", ink: "#E6EDF3", syn: ["#FF7B72", "#79C0FF", "#A5D6FF", "#D2A8FF"], desc: "GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透" },
+  { id: "astrolabe", name: "天文星盘", mode: "night", cat: "special", bg: "#0C1024", card: "#171E38", accent: "#81E2E3", pillBg: "#205866", primary: "#EDC47C", onPrimary: "#19162A", ink: "#E9EDFC", desc: "限定深空靛蓝 + 暖黄铜金与星光青，画布自动点亮同心星盘刻度与暗夜星轨" },
 ];
 
 export const STYLE_PRESETS = [
@@ -33,12 +34,12 @@ export const STYLE_PRESETS = [
 
 export const PLUGINS_REGISTRY = [
   { id: "anatomy", layer: "L3", layerLabel: "需学案生成", name: "公式解剖", desc: "点击公式里的每个符号，高亮看清它在式子里的作用。" },
-  { id: "figure", layer: "L3", layerLabel: "需学案生成", name: "活几何图", desc: "可拖动参数的动态数学插图，直观理解曲线变化。" },
+  { id: "figure", layer: "L3", layerLabel: "需学案生成", name: "交互模型图", desc: "调节参数，观察数学、概率与生物动态模型的变化。" },
   { id: "scaffold", layer: "L3", layerLabel: "需学案生成", name: "分步例题", desc: "按提示、步骤、详解逐层翻看，不提前剧透答案。" },
   { id: "redsheet", layer: "L2", layerLabel: "随时可用", name: "红板盲背", desc: "盖上红膜遮住重点，点一下逐条翻开自测记忆。" },
-  { id: "scratch", layer: "L2", layerLabel: "随时可用", name: "草稿纸", desc: "在例题下方展开方格画布，随手手写演算。" },
+  { id: "scratch", layer: "L2", layerLabel: "随时可用", name: "全局手写草稿纸", desc: "在学案、复盘与考试页随时打开草稿纸，手写演算或画图。" },
   { id: "ask", layer: "L4", layerLabel: "同步记录", name: "AI 伴读", desc: "侧边打开省流卡与标注原对话，随时继续追问。" },
-  { id: "triage", layer: "L3", layerLabel: "需学案生成", name: "判型速测", desc: "5 秒快速判断解题思路，错题自动记入薄弱清单。" },
+  { id: "triage", layer: "L3", layerLabel: "需试卷生成", name: "限时判型（考试页）", desc: "在试卷设定的时间内判断解题方法，错题自动记入薄弱清单。" },
 ];
 
 export const PLUGIN_DETAILS = {
@@ -49,7 +50,7 @@ export const PLUGIN_DETAILS = {
   },
   figure: {
     needsGen: true,
-    fallback: "本节没有配图参数时自动隐藏，不留空白框。",
+    fallback: "本节没有交互模型数据时自动隐藏，不留空白框。",
     offline: "完全离线",
   },
   scaffold: {
@@ -64,7 +65,7 @@ export const PLUGIN_DETAILS = {
   },
   scratch: {
     needsGen: false,
-    fallback: "不依赖生成数据，笔迹按章节存在本地。",
+    fallback: "不依赖生成数据，学案、复盘与考试页的笔迹保存在本地。",
     offline: "完全离线",
   },
   ask: {
@@ -74,7 +75,7 @@ export const PLUGIN_DETAILS = {
   },
   triage: {
     needsGen: true,
-    fallback: "本节未生成判型题时自动隐藏测验入口。",
+    fallback: "试卷未生成判型题时自动隐藏测验入口。",
     offline: "完全离线",
   },
 };
@@ -104,6 +105,7 @@ export const STORE_RUNTIME_JS = `
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    nodes:"learn.nodes.v1",
     examDates:"learn.examDates.v1"
   };
   var DEFAULTS={
@@ -131,6 +133,65 @@ export const STORE_RUNTIME_JS = `
   }
   function writeJson(key,val){
     try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}
+  }
+  // 只在持久化成功后通知同页消费者。调用方可按 ok === false 显示保存失败。
+  function saveAndNotify(key,value,type,detail){
+    try{localStorage.setItem(key,JSON.stringify(value));}
+    catch(error){return {ok:false,error:error};}
+    if(window.dispatchEvent) window.dispatchEvent(new CustomEvent(type,{detail:detail}));
+    return {ok:true};
+  }
+  function plainObject(o){
+    return !!o && typeof o==="object" && (Object.getPrototypeOf(o)===null || Object.getPrototypeOf(o)===Object.prototype);
+  }
+  function safeId(id){
+    return typeof id==="string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(id) && id!=="constructor" && id!=="prototype";
+  }
+  function nodeIdentity(key){
+    if(typeof key!=="string") return null;
+    var parts=key.split("::node-");
+    if(parts.length!==2 || !safeId(parts[0]) || !safeId(parts[1]) || !/^[a-z0-9-]+$/.test(parts[1])) return null;
+    return {key:key,courseId:parts[0],nodeId:parts[1]};
+  }
+  function validTime(t){return Number.isSafeInteger(t) && t>=0;}
+  // 节点只存显式进度。块使用图谱中的稳定 block.id，不写入原学案下标。
+  function normalizeNode(key,rec){
+    var out=nodeIdentity(key);
+    if(!out || !plainObject(rec) || rec.key!==key || rec.courseId!==out.courseId || rec.nodeId!==out.nodeId) return null;
+    if(!["unvisited","learning","mastered"].includes(rec.status)) return null;
+    if(!validTime(rec.visitedAt) || !validTime(rec.updatedAt)) return null;
+    if(!Array.isArray(rec.completedBlocks)) return null;
+    var blocks=Array.from(new Set(rec.completedBlocks));
+    if(!blocks.every(safeId)) return null;
+    out.status=rec.status;
+    out.completedBlocks=blocks.sort();
+    out.visitedAt=rec.visitedAt;
+    out.updatedAt=rec.updatedAt;
+    if(rec.deletedAt!==undefined){
+      if(!validTime(rec.deletedAt)) return null;
+      out.deletedAt=rec.deletedAt;
+    }
+    return out;
+  }
+  function readNodeMap(forUpdate){
+    var map=Object.create(null);
+    try{
+      var raw=localStorage.getItem(KEYS.nodes);
+      if(raw==null) return map;
+      var data=JSON.parse(raw);
+      if(!plainObject(data)) throw new TypeError("Invalid node map");
+      Object.keys(data).forEach(function(key){
+        var rec=normalizeNode(key,data[key]);
+        if(rec) map[key]=rec;
+      });
+    }catch(error){
+      // 读取失败时允许空白展示，禁止把空快照写回覆盖原数据。
+      if(forUpdate) throw error;
+    }
+    return map;
+  }
+  function writeNodeMap(map,keys){
+    return saveAndNotify(KEYS.nodes,map,"learn:nodes",{keys:keys});
   }
   function readLedgerMap(){
     try{
@@ -281,10 +342,50 @@ export const STORE_RUNTIME_JS = `
       return next;
     },
     getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(st){
-      var next=Object.assign({},DEFAULTS.plugins,st||{});
-      writeJson(KEYS.plugins,next);
-      return next;
+    setPlugins:function(patch){
+      var next=this.getPlugins();
+      Object.keys(DEFAULTS.plugins).forEach(function(id){
+        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+      });
+      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
+      return result.ok?next:result;
+    },
+    getNodeMap:function(){return readNodeMap();},
+    getNode:function(key){return nodeIdentity(key)?readNodeMap()[key]||null:null;},
+    upsertNode:function(key,patch){
+      var id=nodeIdentity(key);
+      if(!id || !plainObject(patch)) return null;
+      var map;
+      try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
+      var prev=map[key]||Object.assign(id,{status:"unvisited",completedBlocks:[],visitedAt:0,updatedAt:0});
+      var next=Object.assign({},prev);
+      ["status","completedBlocks","visitedAt","deletedAt"].forEach(function(field){
+        if(Object.prototype.hasOwnProperty.call(patch,field)) next[field]=patch[field];
+      });
+      next=normalizeNode(key,next);
+      if(!next) return null;
+      if(JSON.stringify(prev)===JSON.stringify(next)) return map[key]||null;
+      next.updatedAt=Math.max(Date.now(),prev.updatedAt+1);
+      if(!validTime(next.updatedAt)) return {ok:false,error:new RangeError("Node timestamp overflow")};
+      map[key]=next;
+      var result=writeNodeMap(map,[key]);
+      return result.ok?next:result;
+    },
+    importNodes:function(incoming){
+      if(!plainObject(incoming)) return {ok:false,error:new TypeError("Invalid node map")};
+      var map;
+      try{map=readNodeMap(true);}catch(error){return {ok:false,error:error};}
+      var changed=[], skipped=0;
+      Object.keys(incoming).forEach(function(key){
+        var rec=normalizeNode(key,incoming[key]);
+        if(!rec){skipped++;return;}
+        if(!map[key] || rec.updatedAt>map[key].updatedAt){
+          map[key]=rec;
+          changed.push(key);
+        }
+      });
+      var result=changed.length?writeNodeMap(map,changed):{ok:true};
+      return {ok:result.ok,error:result.error,changed:result.ok?changed.length:0,skipped:skipped};
     },
     getCopyCfg:function(){return readJson(KEYS.copyCfg,DEFAULTS.copyCfg);},
     setCopyCfg:function(c){

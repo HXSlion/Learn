@@ -12,6 +12,7 @@ import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { LIVING_CANVAS_JS } from "../core/living-canvas.mjs";
+import { EYE_PALETTES, STYLE_PRESETS, PLUGINS_REGISTRY } from "../core/store.mjs";
 
 const SVG_MOTIFS = {
   calculus: `<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 42h52M12 46V8"/><path d="M14 38c10-2 14-26 24-26s12 18 20 14"/><rect x="20" y="24" width="6" height="18" fill="currentColor" opacity=".16" stroke-width="1.4"/><rect x="27" y="16" width="6" height="26" fill="currentColor" opacity=".16" stroke-width="1.4"/><rect x="34" y="13" width="6" height="29" fill="currentColor" opacity=".16" stroke-width="1.4"/></svg>`,
@@ -67,14 +68,15 @@ function buildCourseModel(courses, flat, examByCourse) {
 
     const rawEx = examByCourse.get(c.id);
     const exObj = typeof rawEx === "string" ? { href: rawEx, shortTitle: "考前冲刺", title: "考前冲刺" } : (rawEx || null);
+    const sprintLabel = exObj?.sprintSec ? `${exObj.sprintSec} 秒判型` : "限时判型";
     const examSub = exObj
       ? (exObj.hasGraded && exObj.hasCoding
-          ? `高频坑拆雷 · ${exObj.sprintSec || 10} 秒判型 · ${exObj.codingCount} 写码 + ${exObj.gradedCount} 盲测`
+          ? `高频坑拆雷 · ${sprintLabel} · ${exObj.codingCount} 写码 + ${exObj.gradedCount} 盲测`
           : exObj.hasGraded
-          ? `公式拆雷 · ${exObj.sprintSec || 5} 秒判型 · L1–L3 分级盲测 (${exObj.gradedCount} 题)`
+          ? `公式拆雷 · ${sprintLabel} · L1–L3 分级盲测 (${exObj.gradedCount} 题)`
           : exObj.hasCoding
-          ? `高频坑拆雷 · ${exObj.sprintSec || 10} 秒判型 · 站内写码 (${exObj.codingCount} 题)`
-          : `公式拆雷 · 两步决策树 · ${exObj.sprintSec || 5} 秒判型`)
+          ? `高频坑拆雷 · ${sprintLabel} · 站内写码 (${exObj.codingCount} 题)`
+          : `公式拆雷 · 两步决策树 · ${sprintLabel}`)
       : "";
 
     return {
@@ -112,7 +114,7 @@ function buildCourseModel(courses, flat, examByCourse) {
     });
     if (c.examHref) {
       searchPool.push({
-        t: `${c.name} · 考前冲刺与 5 秒判型`,
+        t: `${c.name} · 考前冲刺与限时判型`,
         course: c.code,
         kind: "备考",
         href: c.examHref,
@@ -1209,7 +1211,7 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
   <div class="home-quick">
     <a class="hq-card" href="review.html"><div class="hq-meta"><b>${IC("target")} 考点错题与双轨复盘台</b><small>考点盲测与换壳变式 · 三类错因诊断 · 术语定理快闪</small></div><span class="hq-arr">→</span></a>
     ${firstExamCourse ? `<a class="hq-card" id="hq-exam" href="${firstExamCourse.examHref}"><div class="hq-meta"><b data-hq-exam-title>${IC("zap")} ${firstExamCourse.examTitle}</b><small data-hq-exam-sub>${firstExamCourse.examSub}</small></div><span class="hq-arr">→</span></a>` : ""}
-    <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、风格与插件</b><small>16 套配色主题、2 套界面风格与 7 款学习插件</small></div><span class="hq-arr">→</span></a>
+    <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、风格与插件</b><small>${EYE_PALETTES.length} 套配色主题、${STYLE_PRESETS.length} 套界面风格与 ${PLUGINS_REGISTRY.length} 款学习插件</small></div><span class="hq-arr">→</span></a>
   </div>
 </div>
 
