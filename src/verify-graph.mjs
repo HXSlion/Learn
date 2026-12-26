@@ -165,24 +165,40 @@ function checkEdges(nodes, edges, courseId, fail) {
 }
 
 function checkGeometry(graph, nodes, fail) {
-  const { width, height, groups, nodes: cards, conflicts, exams } = layoutGraph(graph);
+  for (const mode of ["week", "tree"]) {
+    const layout = layoutGraph(graph, { mode });
+    checkLayout(layout, nodes, (at, value, fix) => fail(at, value, `[${mode}] ${fix}`));
+  }
+}
+
+function checkLayout(layout, nodes, fail) {
+  const { mode, width, height, groups, nodes: cards, edges, conflicts, exams, branches } = layout;
   const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
   const world = { x: 0, y: 0, w: width, h: height };
+  const finitePoint = p => Number.isFinite(p?.x) && Number.isFinite(p?.y);
+  const validBox = b => finitePoint(b) && [b.w, b.h].every(v => Number.isFinite(v) && v > 0);
+  if (!validBox(world)) fail("$", world, "画布宽高必须为正有限数");
+  if (cards.length !== nodes.size) fail("$.nodes", cards.length, "检查遗漏的节点");
+  if (mode === "tree" && groups.length) fail("$.groups", groups.length, "知识树不应保留周次组框");
+  for (const b of [...groups, ...branches, ...exams]) {
+    if (!validBox(b) || !inside(b, world) || (b.anchor && !finitePoint(b.anchor))) {
+      fail("$", b.id, "组框、分支或里程碑越界，检查坐标及宽高");
+    }
+  }
+  for (const e of edges) {
+    const coords = e.path.replace(/[MC]/g, " ").trim().split(/\s+/).map(Number);
+    if (!coords.every(Number.isFinite) || !finitePoint(e.labelPos) || (e.via && !e.via.every(finitePoint))) {
+      fail("$.edges", e.id, "检查连线路径与标签坐标");
+    }
+  }
   for (const { id, other, offset } of conflicts) {
     fail(`$.userOverlay.positions[${show(id)}]`, offset, `${other ? "节点重叠 " + other : "超出组框安全范围"}，减小或清除偏移`);
   }
-  for (const group of groups) {
-    const i = graph.groups.findIndex(g => g.id === group.id);
-    if (!inside(group, world)) fail(`$.groups[${i}]`, group, "组框越界，检查 rank/lane 和覆盖层");
-  }
-  for (const exam of exams) {
-    const i = graph.exams.findIndex(e => e.id === exam.id);
-    if (!inside(exam, world)) fail(`$.exams[${i}]`, exam, "里程碑越界，检查 afterGroup");
-  }
   for (const [i, card] of cards.entries()) {
-    const group = groups.find(g => g.id === card.groupId);
+    const group = mode === "week" ? groups.find(g => g.id === card.groupId) : world;
     const p = nodes.get(card.id);
-    if (!inside(card, group)) fail(p, card.id, `节点越界，检查组 ${group.id} 的 rank/lane 和覆盖层`);
+    if (!validBox(card) || !group || !inside(card, group) || !inside(card, world) ||
+        !Object.values(card.ports).every(finitePoint)) fail(p, card.id, "节点或端口坐标无效、越界，检查分层和偏移");
     for (let j = 0; j < i; j++) {
       const b = cards[j];
       if (card.x < b.x + b.w && card.x + card.w > b.x && card.y < b.y + b.h && card.y + card.h > b.y) {

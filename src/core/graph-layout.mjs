@@ -1,188 +1,337 @@
-/** Pure ESM. World units are independent of viewport, zoom and devicePixelRatio. */
-const PAD = 48, INSET = 60, HEADER = 72, GAP = 88;
-const W = 264, H = 120, STEP_X = W + 104, STEP_Y = H + 76;
-const point = (x, y) => ({ x, y });
-const intersects = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w &&
-  a.y < b.y + b.h && b.y < a.y + a.h;
+/** Pure world geometry. The offline map embeds this same engine for live routing. */
+export function createLayoutEngine() {
+  const W = 228, H = 92, PAD = 56, TOP = 80, STEP = H + 52, STRIDE = W + 122;
+  const point = (x, y) => ({ x, y });
+  const intersects = (a, b) => a.x < b.x + W && b.x < a.x + W && a.y < b.y + H && b.y < a.y + H;
 
-// The ordered group is the outer layer. Longest prerequisite paths within
-// each group determine columns, so a new week starts on the left again.
-function cells(members, edges) {
-  const ranks = new Map(members.map(n => [n.id, n.rank ?? 0]));
-  const next = new Map(members.map(n => [n.id, []]));
-  const degree = new Map(members.map(n => [n.id, 0]));
-  for (const { from, to, type } of edges) {
-    if (type !== "prereq" || !next.has(from) || !next.has(to)) continue;
-    next.get(from).push(to);
-    degree.set(to, degree.get(to) + 1);
+  function ports({ x, y, w, h }) {
+    return {
+      in: point(x, y + h / 2), out: point(x + w, y + h / 2),
+      top: point(x + w / 2, y), bottom: point(x + w / 2, y + h)
+    };
   }
-  const queue = members.filter(n => !degree.get(n.id)).map(n => n.id);
-  for (const id of queue) {
-    for (const child of next.get(id)) {
-      ranks.set(child, Math.max(ranks.get(child), ranks.get(id) + 1));
-      degree.set(child, degree.get(child) - 1);
-      if (!degree.get(child)) queue.push(child);
-    }
-  }
-  // Reserve explicit lanes before assigning unconstrained cards. Ties are
-  // stable in source order. A prerequisite wins over an impossible rank.
-  const used = new Set();
-  const result = new Map();
-  const priority = n => n.lane != null ? 0 : n.kind === "lab" ? 2 : 1;
-  for (const n of [...members].sort((a, b) => priority(a) - priority(b))) {
-    const rank = ranks.get(n.id);
-    let lane = n.lane ?? (n.kind === "lab" ? 1 : 0);
-    while (used.has(`${rank}/${lane}`)) lane++;
-    used.add(`${rank}/${lane}`);
-    result.set(n.id, { rank, lane });
-  }
-  return result;
-}
 
-function ports({ x, y, w, h }) {
-  return {
-    in: point(x, y + h / 2), out: point(x + w, y + h / 2),
-    top: point(x + w / 2, y), bottom: point(x + w / 2, y + h)
-  };
-}
-
-// Test the final positions as a batch so a swap or a multi-card drag works.
-// Rollbacks can expose a new collision at the previous location. Each pass
-// discards at least one move, eventually reaching the safe base grid.
-function applyOffsets(cards, positions, frame, conflicts) {
-  if (!positions) return cards;
-  const moved = cards.map(card => {
-    const offset = positions[card.id];
-    if (!offset || (offset.dx === 0 && offset.dy === 0)) return card;
-    const x = card.x + offset.dx, y = card.y + offset.dy;
-    if (x < frame.x + 28 || y < frame.y + HEADER + 28 ||
-        !Number.isSafeInteger(Math.ceil(x + W + INSET)) ||
-        !Number.isSafeInteger(Math.ceil(y + H + INSET))) {
-      conflicts.push({ id: card.id, offset });
-      return card;
-    }
-    return { ...card, x, y };
-  });
-  let changed;
-  do {
-    changed = false;
-    for (let i = moved.length - 1; i >= 0; i--) {
-      if (moved[i] === cards[i]) continue;
-      const hit = moved.find(other => other !== moved[i] && intersects(moved[i], other));
-      if (!hit) continue;
-      const { id } = cards[i];
-      conflicts.push({ id, other: hit.id, offset: positions[id] });
-      moved[i] = cards[i];
-      changed = true;
-    }
-  } while (changed);
-  return moved;
-}
-
-function cubic(a, b, c, d) {
-  const path = `M ${a.x} ${a.y} C ${b.x} ${b.y} ${c.x} ${c.y} ${d.x} ${d.y}`;
-  const mid = k => (a[k] + 3 * b[k] + 3 * c[k] + d[k]) / 8;
-  return { path, labelPos: point(mid("x"), mid("y")) };
-}
-
-// Round each bend of a route through the gaps between rows and columns.
-function rounded(points, labelPos) {
-  const toward = (a, b) => {
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const t = Math.min(0.5, 26 / Math.hypot(dx, dy));
-    return `${a.x + dx * t} ${a.y + dy * t}`;
-  };
-  let path = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 1; i < points.length - 1; i++) {
-    const p = points[i];
-    path += ` L ${toward(p, points[i - 1])} C ${p.x} ${p.y} ${p.x} ${p.y} ${toward(p, points[i + 1])}`;
+  function cubic(a, b, c, d) {
+    const mid = k => (a[k] + 3 * b[k] + 3 * c[k] + d[k]) / 8;
+    return { path: `M ${a.x} ${a.y} C ${b.x} ${b.y} ${c.x} ${c.y} ${d.x} ${d.y}`,
+      labelPos: point(mid("x"), mid("y")) };
   }
-  const end = points[points.length - 1];
-  return { path: path + ` L ${end.x} ${end.y}`, labelPos };
-}
 
-function route(a, b, groupMap, rail) {
-  const right = a.x < b.x, down = a.y < b.y;
-  const s = right ? a.ports.out : a.ports.in;
-  const t = right ? b.ports.in : b.ports.out;
-  const lab = a.kind === "lab" || b.kind === "lab";
-  if (a.groupId !== b.groupId) {
-    // Exit through the nearest row gutter, then arc around intervening groups.
-    const start = down ? a.ports.bottom : a.ports.top;
-    const end = down ? b.ports.top : b.ports.bottom;
-    const sy = start.y + (down ? 34 : -34), ey = end.y + (down ? -34 : 34);
-    return rounded([start, point(start.x, sy), point(rail, sy), point(rail, ey),
-      point(end.x, ey), end], point(rail, (sy + ey) / 2));
-  }
-  if (Math.abs(a.x - b.x) <= STEP_X && Math.abs(a.x - b.x) > W && Math.abs(a.y - b.y) <= STEP_Y) {
-    const x = (s.x + t.x) / 2;
-    const bend = lab && s.y === t.y ? 32 : 0;
-    return cubic(s, point(x, s.y + bend), point(x, t.y + bend), t);
-  }
-  if (a.x === b.x && Math.abs(a.y - b.y) <= STEP_Y) {
-    const start = down ? a.ports.bottom : a.ports.top;
-    const end = down ? b.ports.top : b.ports.bottom;
-    const y = (start.y + end.y) / 2;
-    return cubic(start, point(start.x + 24, y), point(end.x + 24, y), end);
-  }
-  const g = groupMap.get(a.groupId);
-  const y = lab ? g.y + g.h - 28 : g.y + HEADER + 26;
-  const sx = s.x + (right ? 36 : -36), tx = t.x + (right ? -36 : 36);
-  return rounded([s, point(sx, s.y), point(sx, y), point(tx, y),
-    point(tx, t.y), t], point((sx + tx) / 2, y));
-}
-
-/**
- * Returns fresh group/node/edge/exam arrays including their source fields.
- * opts.userOverlay replaces the embedded overlay. Invalid drags are reported
- * in conflicts and never cause overlapping or out-of-frame output.
- */
-export function layoutGraph(graphData, opts = {}) {
-  const overlay = opts.userOverlay ?? graphData.userOverlay ?? {};
-  const source = [...graphData.nodes, ...(overlay.customNodes ?? [])];
-  const links = [...graphData.edges, ...(overlay.customEdges ?? [])];
-  const groups = [], nodes = [], exams = [], conflicts = [];
-  let y = PAD, right = PAD;
-  for (const group of [...graphData.groups].sort((a, b) => a.order - b.order)) {
-    const members = source.filter(n => n.groupId === group.id);
-    const grid = cells(members, links);
-    const frame = { ...group, x: PAD, y, w: INSET * 2 + W, h: HEADER + INSET * 2 };
-    const cards = members.map(n => {
-      const { rank, lane } = grid.get(n.id);
-      return { ...n, rank, lane, x: PAD + INSET + rank * STEP_X,
-        y: y + HEADER + INSET + lane * STEP_Y, w: W, h: H };
-    });
-    for (const card of applyOffsets(cards, overlay.positions, frame, conflicts)) {
-      card.ports = ports(card);
-      frame.w = Math.max(frame.w, card.x + W + INSET - PAD);
-      frame.h = Math.max(frame.h, card.y + H + INSET - y);
-      nodes.push(card);
-    }
-    groups.push(frame);
-    right = Math.max(right, frame.x + frame.w);
-    y += frame.h + GAP;
-    for (const exam of graphData.exams ?? []) {
-      if (exam.afterGroup !== group.id) continue;
-      exams.push({ ...exam, x: PAD + (frame.w - W) / 2, y, w: W, h: 80 });
-      y += 80 + GAP;
-    }
-  }
-  const byId = new Map(nodes.map(n => [n.id, n]));
-  const groupMap = new Map(groups.map(g => [g.id, g]));
-  let rails = 0;
-  const edges = links.map(edge => {
-    const a = byId.get(edge.from), b = byId.get(edge.to);
+  // A corridor and any virtual layer waypoints travel with the edge. During a
+  // drag only its endpoints change. No DOM measurements or graph scans needed.
+  function routeEdge(edge, a, b) {
     if (!a || !b) {
-      // A remote endpoint has no local coordinates. Draw an outward stub.
-      const local = a ?? b;
-      if (!local || !edge.externalRef) throw new Error(`Unknown endpoint: ${edge.id}`);
-      const p = local.ports.out, q = point(p.x + 44, p.y);
-      return { ...edge, ...(a ? cubic(p, p, q, q) : cubic(q, q, p, p)) };
+      if (!(a || b) || !edge.externalRef) throw new Error(`Unknown endpoint: ${edge.id}`);
+      const p = ports(a || b).out, q = point(p.x + 40, p.y);
+      return a ? cubic(p, p, q, q) : cubic(q, q, p, p);
     }
-    const rail = a.groupId === b.groupId ? 0 : right + 52 + 32 * rails++;
-    return { ...edge, ...route(a, b, groupMap, rail) };
-  });
-  const width = right + (rails ? 52 + 32 * rails : 0) + PAD;
-  const height = y - GAP + PAD;
-  return { groups, nodes, edges, exams, width, height, padding: PAD, conflicts };
+    const dir = b.x >= a.x ? 1 : -1;
+    const s = ports(a)[dir > 0 ? "out" : "in"], t = ports(b)[dir > 0 ? "in" : "out"];
+    if (edge.corridor != null && Math.abs(a.x - b.x) > W + 60) {
+      const y = edge.corridor, x = (s.x + t.x) / 2;
+      const gap = Math.min(48, Math.abs(t.x - s.x) / 4) * dir;
+      const left = s.x + gap, right = t.x - gap;
+      const arch = Math.sign((s.y + t.y) / 2 - y) * 16;
+      return {
+        path: `M ${s.x} ${s.y} C ${left} ${s.y} ${left} ${y + arch} ${left + gap} ${y + arch}` +
+          ` C ${x} ${y - arch / 3} ${x} ${y - arch / 3} ${right - gap} ${y + arch}` +
+          ` C ${right} ${y + arch} ${right} ${t.y} ${t.x} ${t.y}`,
+        labelPos: point(x, y)
+      };
+    }
+    if (Math.abs(a.x - b.x) < W && Math.abs(a.y - b.y) < STEP * 1.45) {
+      const down = a.y < b.y;
+      const start = ports(a)[down ? "bottom" : "top"], end = ports(b)[down ? "top" : "bottom"];
+      const y = (start.y + end.y) / 2;
+      return cubic(start, point(start.x + 18, y), point(end.x + 18, y), end);
+    }
+    if (Math.abs(a.x - b.x) < W) {
+      const p = ports(a).out, q = ports(b).out, x = Math.max(p.x, q.x) + 58;
+      return cubic(p, point(x, p.y), point(x, q.y), q);
+    }
+    const waypoints = (edge.via || []).filter(p => dir * (p.x - s.x) > 0 && dir * (t.x - p.x) > 0);
+    const points = [s, ...waypoints, t];
+    let path = "", labelPos;
+    for (let i = 1; i < points.length; i++) {
+      const p = points[i - 1], q = points[i], bend = (q.x - p.x) * .5;
+      const lift = edge.type === "cross" ? -26 : 0;
+      const segment = cubic(p, point(p.x + bend, p.y + lift), point(q.x - bend, q.y + lift), q);
+      path += path ? segment.path.slice(segment.path.indexOf(" C")) : segment.path;
+      if (i === Math.ceil((points.length - 1) / 2)) labelPos = segment.labelPos;
+    }
+    return { path, labelPos };
+  }
+
+  // Validate as a batch so swaps are possible. Reverting a move can invalidate
+  // another one, but each pass removes at least one offset until stable.
+  function applyOffsets(cards, positions, frame, conflicts) {
+    if (!positions) return;
+    const moved = new Map();
+    for (const n of cards) {
+      const offset = positions[n.id];
+      if (!offset) continue;
+      const x = n.x + offset.dx, y = n.y + offset.dy;
+      if (![offset.dx, offset.dy].every(Number.isFinite) ||
+          ![x, y].every(v => Number.isSafeInteger(Math.ceil(v + W + PAD))) ||
+          x < frame.x + 10 || y < frame.y + (frame.id ? TOP - 20 : 10)) {
+        conflicts.push({ id: n.id, offset });
+      } else if (x !== n.x || y !== n.y) {
+        moved.set(n, point(n.x, n.y));
+        Object.assign(n, { x, y });
+      }
+    }
+    let changed;
+    do {
+      changed = false;
+      for (const [n, original] of moved) {
+        const hit = cards.find(b => n !== b && intersects(n, b));
+        if (!hit) continue;
+        conflicts.push({ id: n.id, other: hit.id, offset: positions[n.id] });
+        Object.assign(n, original);
+        moved.delete(n);
+        changed = true;
+      }
+    } while (changed);
+  }
+
+  // Kahn traversal with longest-path ranks. A practical is a leaf on its
+  // first theory link unless it already has an explicit prerequisite.
+  function layers(nodes, edges, tree) {
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const incoming = new Map(nodes.map(n => [n, 0]));
+    const children = new Map(nodes.map(n => [n, []]));
+    const deps = edges.filter(e => e.type === "prereq" && byId.has(e.from) && byId.has(e.to));
+    if (tree) {
+      for (const n of nodes) {
+        if (n.kind !== "lab" || deps.some(e => e.to === n.id || e.from === n.id)) continue;
+        const primary = edges.find(e => e.type === "lab" && e.to === n.id && byId.has(e.from) && byId.get(e.from).kind !== "lab");
+        if (primary) deps.push(primary);
+      }
+    }
+    for (const edge of deps) {
+      const a = byId.get(edge.from), b = byId.get(edge.to);
+      children.get(a).push(b);
+      incoming.set(b, incoming.get(b) + 1);
+    }
+    for (const n of nodes) n.rank = 0;
+    const order = nodes.filter(n => !incoming.get(n));
+    for (const n of order) {
+      for (const b of children.get(n)) {
+        b.rank = Math.max(b.rank, n.rank + 1);
+        incoming.set(b, incoming.get(b) - 1);
+        if (!incoming.get(b)) order.push(b);
+      }
+    }
+    if (order.length !== nodes.length) throw new Error("Cyclic prerequisites");
+    return { byId, deps, order, children };
+  }
+
+  function weekLayout(groups, nodes, edges, exams, positions, conflicts) {
+    const index = new Map(groups.map((g, i) => [g.id, g.order ?? i]));
+    const weeks = new Map(nodes.map(n => [n.id, index.get(n.groupId)]));
+    const spans = edges.filter(e => Math.abs(weeks.get(e.to) - weeks.get(e.from)) >= 2);
+    const margin = PAD + Math.ceil(spans.length / 2) * 24;
+    let x = PAD, bottom = margin + TOP;
+    for (const g of groups) {
+      const cards = nodes.filter(n => n.groupId === g.id);
+      const { order } = layers(cards, edges, false);
+      order.sort((a, b) => (a.kind === "lab") - (b.kind === "lab") || a.rank - b.rank || (a.lane || 0) - (b.lane || 0));
+      const rows = cards.length > 6 ? Math.ceil(cards.length / 2) : Math.max(1, cards.length);
+      Object.assign(g, { x, y: margin, w: W + 80, h: TOP + 36 });
+      order.forEach((n, i) => {
+        n.x = x + 40 + Math.floor(i / rows) * STRIDE;
+        n.y = margin + TOP + (i % rows) * STEP;
+      });
+      applyOffsets(cards, positions, g, conflicts);
+      for (const n of cards) {
+        g.w = Math.max(g.w, n.x + W + 40 - x);
+        g.h = Math.max(g.h, n.y + H + 36 - margin);
+      }
+      bottom = Math.max(bottom, g.y + g.h);
+      x += g.w + 64;
+      for (const exam of exams.filter(e => e.afterGroup === g.id)) {
+        Object.assign(exam, { x: x - 32, y: margin, w: 72 });
+        x += exam.w;
+      }
+    }
+    for (const exam of exams) exam.h = bottom - margin;
+    // Shorter journeys to the nearest gutter get first choice, with equal
+    // capacity above and below. Longer spans run farther from the groups.
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const cost = e => byId.get(e.from).y + byId.get(e.to).y;
+    const span = e => Math.abs(weeks.get(e.to) - weeks.get(e.from));
+    spans.sort((a, b) => cost(a) - cost(b));
+    const top = spans.splice(0, Math.ceil(spans.length / 2));
+    for (const side of [top, spans]) {
+      side.sort((a, b) => span(a) - span(b)).forEach((e, i) => {
+        const gap = 48 + i * 24;
+        e.corridor = side === top ? margin - gap : bottom + gap;
+      });
+    }
+    return { groups, exams, branches: [], width: x - 32 + PAD, height: bottom + margin };
+  }
+
+  // Subdivide long edges before barycenter sweeps so every inversion is
+  // measured at the layer boundary where it actually occurs.
+  function treeLayout(nodes, edges, positions, conflicts) {
+    const { byId, deps, order, children } = layers(nodes, edges, true);
+    const columns = Array.from({ length: Math.max(0, ...nodes.map(n => n.rank)) + 1 }, () => []);
+    const parents = new Map(), next = new Map(), via = new Map();
+    function insert(n) {
+      columns[n.rank].push(n);
+      parents.set(n, []);
+      next.set(n, []);
+    }
+    nodes.forEach(insert);
+    for (const edge of deps) {
+      let a = byId.get(edge.from);
+      const b = byId.get(edge.to), virtual = [];
+      for (let rank = a.rank + 1; rank < b.rank; rank++) {
+        const waypoint = { rank };
+        insert(waypoint);
+        virtual.push(waypoint);
+      }
+      if (virtual.length) via.set(edge, virtual);
+      for (const end of [...virtual, b]) {
+        next.get(a).push(end);
+        parents.get(end).push(a);
+        a = end;
+      }
+    }
+    const mean = (list, f) => list.reduce((sum, n) => sum + f(n), 0) / list.length;
+    const crossings = () => {
+      let count = 0;
+      for (const col of columns) {
+        const dest = col.map(n => next.get(n).map(b => columns[b.rank].indexOf(b)));
+        dest.forEach((targets, i) => {
+          for (const x of targets) for (let j = 0; j < i; j++) {
+            for (const y of dest[j]) if (y > x) count++;
+          }
+        });
+      }
+      return count;
+    };
+    const before = crossings();
+    let after = before, best = columns.map(col => col.slice());
+    for (let pass = 0; pass < 8; pass++) {
+      const backward = pass % 2, neighbors = backward ? next : parents;
+      for (const col of backward ? [...columns].reverse() : columns) {
+        const center = new Map(col.map((n, i) => {
+          const near = neighbors.get(n);
+          const score = near.length ? mean(near, b => columns[b.rank].indexOf(b)) : i;
+          return [n, score + (n.kind === "lab" ? .25 : 0)];
+        }));
+        col.sort((a, b) => center.get(a) - center.get(b));
+      }
+      const score = crossings();
+      if (score < after || pass === 0 && score === after) {
+        after = score;
+        best = columns.map(col => col.slice());
+      }
+    }
+
+    // Compact sparse layers around their neighbours without changing order.
+    // Pool adjacent violations of the minimum vertical separation.
+    for (const col of best) col.forEach((n, i) => { n.y = (i - (col.length - 1) / 2) * STEP; });
+    for (let pass = 0; pass < 6; pass++) {
+      for (const col of pass % 2 ? [...best].reverse() : best) {
+        const pools = [];
+        col.forEach((n, i) => {
+          const near = [...parents.get(n), ...next.get(n)];
+          const target = near.length ? mean(near, b => b.y) : n.y;
+          const pool = { total: target + (n.kind === "lab" ? STEP : 0) - STEP * i, size: 1 };
+          while (pools.length && pools.at(-1).total / pools.at(-1).size > pool.total / pool.size) {
+            const prev = pools.pop();
+            pool.total += prev.total;
+            pool.size += prev.size;
+          }
+          pools.push(pool);
+        });
+        let i = 0;
+        for (const p of pools) for (let j = 0; j < p.size; j++, i++) col[i].y = p.total / p.size + i * STEP;
+      }
+    }
+    const top = Math.min(0, ...best.flat().map(n => n.y));
+    for (const n of best.flat()) {
+      n.x = PAD + STRIDE * n.rank;
+      n.y = TOP + Math.round(n.y - top);
+    }
+    for (const [edge, points] of via) edge.via = points.map(n => point(n.x + W / 2, n.y + H / 2));
+    applyOffsets(nodes, positions, { x: 0, y: 0 }, conflicts);
+
+    // Split at the first substantial forks. At joins prefer a branch root
+    // to keep a short tributary connected to the lessons it introduces.
+    const seeds = new Set(order.filter(n => !parents.get(n).length && n.kind !== "lab").slice(0, 4));
+    for (const n of order) {
+      const forks = children.get(n).filter(b => b.kind !== "lab" && b.rank === n.rank + 1);
+      if (forks.length > 1 && seeds.size < 3) {
+        for (const b of forks.slice(1)) {
+          if (seeds.size === 4) break;
+          seeds.add(b);
+        }
+      }
+    }
+    // A single chain may still describe several author-defined subjects.
+    if (seeds.size === 1) {
+      const lanes = new Set([...seeds].map(n => n.lane));
+      for (const n of order) {
+        if (seeds.size === 4) break;
+        if (n.kind === "lab" || n.lane == null || lanes.has(n.lane)) continue;
+        lanes.add(n.lane);
+        seeds.add(n);
+      }
+    }
+    const owner = new Map(), branches = [];
+    const source = new Map();
+    for (const edge of deps) {
+      const a = byId.get(edge.from), b = byId.get(edge.to);
+      if (!source.has(b) || seeds.has(a)) source.set(b, a);
+    }
+    for (const n of order) {
+      let branch = owner.get(source.get(n));
+      if (seeds.has(n) || !branches.length) {
+        branch = { id: "branch-" + branches.length, title: n.shortTitle, members: [], x: n.x, y: n.y };
+        branches.push(branch);
+      }
+      branch ||= branches[0];
+      branch.members.push(n.id);
+      owner.set(n, branch);
+    }
+    for (const branch of branches) {
+      const members = branch.members.map(id => byId.get(id));
+      branch.anchor = point(branch.x, Math.max(0, branch.y - 38));
+      branch.x = Math.max(0, Math.min(...members.map(n => n.x)) - 40);
+      branch.y = Math.max(0, Math.min(...members.map(n => n.y)) - 48);
+      branch.w = Math.max(...members.map(n => n.x)) + W + 40 - branch.x;
+      branch.h = Math.max(...members.map(n => n.y)) + H + 48 - branch.y;
+    }
+    return { groups: [], exams: [], branches, crossings: { before, after },
+      width: Math.max(PAD, ...nodes.map(n => n.x)) + W + PAD,
+      height: Math.max(TOP, ...best.flat().map(n => n.y)) + H + PAD };
+  }
+
+  function layoutGraph(graphData, opts = {}) {
+    const mode = opts.mode === "tree" ? "tree" : "week";
+    const overlay = opts.userOverlay ?? graphData.userOverlay ?? {};
+    const positions = overlay.positions?.[mode] || overlay.positions;
+    const nodes = [...graphData.nodes, ...(overlay.customNodes ?? [])].map(n => ({ ...n, w: W, h: H }));
+    const edges = [...graphData.edges, ...(overlay.customEdges ?? [])].map(({ via, corridor, ...edge }) => edge);
+    const groups = graphData.groups.map(g => ({ ...g })).sort((a, b) => a.order - b.order);
+    const exams = (graphData.exams || []).map(e => ({ ...e }));
+    const conflicts = [];
+    const geometry = mode === "week" ? weekLayout(groups, nodes, edges, exams, positions, conflicts)
+      : treeLayout(nodes, edges, positions, conflicts);
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    for (const n of nodes) n.ports = ports(n);
+    for (const e of edges) Object.assign(e, routeEdge(e, byId.get(e.from), byId.get(e.to)));
+    return { ...geometry, mode, nodes, edges, padding: PAD, conflicts };
+  }
+
+  return { layoutGraph, ports, routeEdge };
+}
+
+export const { layoutGraph } = createLayoutEngine();
+export function layoutBothModes(graphData, opts = {}) {
+  return { week: layoutGraph(graphData, { ...opts, mode: "week" }),
+    tree: layoutGraph(graphData, { ...opts, mode: "tree" }) };
 }

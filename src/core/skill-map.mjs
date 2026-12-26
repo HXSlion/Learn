@@ -1,3 +1,5 @@
+import { createLayoutEngine } from "./graph-layout.mjs";
+
 /* Learn · 技能树。页面同时注入 PAN_ZOOM_CSS / PAN_ZOOM_JS。
    世界层用百分比定位，文字与控件按 --pz-ss 超采样。相机移动不重绘拓扑。 */
 export const SKILL_MAP_CSS = `
@@ -29,6 +31,20 @@ export const SKILL_MAP_CSS = `
 .sm-hud{justify-content:space-between;gap:2px 8px;flex-wrap:wrap;padding:6px 10px;border-bottom:var(--sm-edge);font-size:13px;font-weight:700}
 .sm-filters,.sm-actions{gap:3px}
 .sm-actions{margin-left:auto}
+.sm-tools,.sm-modes{display:flex;align-items:center;gap:2px}
+.sm-modes{border-radius:var(--sm-pill);padding:5px;background:var(--lab-surface-2);--thumb-r:var(--sm-pill);--thumb-bg:var(--sm-action)}
+.sm-modes button{min-height:30px}
+.sm-modes .is-on,.sm-map .sm-arrange[aria-pressed="true"]{background:var(--sm-action);color:var(--on-accent)}
+.sm-map [hidden]{display:none!important}
+.sm-search{position:absolute;z-index:5;top:8px;right:8px;width:min(320px,calc(100% - 16px));max-height:calc(100% - 16px);
+  overflow:auto;padding:10px;border-radius:var(--sm-radius);border:var(--sm-edge);background:var(--lab-surface);box-shadow:var(--sm-shadow)}
+.sm-search input,.sm-memo{width:100%;background:var(--lab-surface-2);color:inherit;border:var(--sm-edge);
+  border-radius:10px;padding:8px 10px;font:500 16px/1.4 var(--sans);resize:none}
+.sm-map .sm-result{width:100%;display:flex;gap:12px;align-items:center;min-height:40px;padding:6px 10px;border-radius:8px}
+.sm-result:is(:hover,:focus-visible){background:var(--accent-soft)}
+.sm-row .sm-save{color:var(--accent);font-size:13px;padding:6px}
+.sm-memo{font-size:14px}
+.sm-search .sm-row{margin-bottom:6px}
 .sm-hud button,.sm-map .sm-close{
   min-width:36px;min-height:36px;padding:0 10px;justify-content:center;gap:6px;
   border-radius:var(--sm-pill);white-space:nowrap;transition:background-color 160ms var(--sm-ease),color 160ms;
@@ -71,22 +87,23 @@ export const SKILL_MAP_CSS = `
 /* 领地与节点共用逻辑坐标，连线路径独立为一个 SVG 图层。 */
 .sm-world{font-size:calc(16px * var(--pz-ss,1));line-height:1.25}
 .sm-group,.sm-map .sm-node,.sm-label,.sm-wires{position:absolute}
-.sm-group{
-  --tone:var(--accent);border:var(--sm-edge);border-radius:1.25em;
-  background:color-mix(in srgb,var(--tone) 6%,color-mix(in srgb,var(--lab-surface) 58%,transparent));
+.sm-group,.sm-branch{
+  --tone:var(--accent);border:1px solid color-mix(in srgb,var(--tone) 20%,transparent);border-radius:1.5em;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--tone) 8%,transparent),transparent),
+    color-mix(in srgb,var(--lab-surface) 36%,transparent);
 }
-.sm-group::before{
-  content:"";position:absolute;inset:0 1.2em auto;height:.22em;border-radius:var(--sm-pill);
-  background:linear-gradient(to right,var(--tone) var(--done),var(--sm-hair) var(--done));
-}
+.sm-watermark{position:absolute;right:.1em;top:-.06em;opacity:.09;color:var(--tone);font:900 4.8em/1 var(--round);pointer-events:none}
+.sm-branch{position:absolute;pointer-events:none;border:0;background:radial-gradient(ellipse closest-side,
+  color-mix(in srgb,var(--tone) 16%,transparent),transparent)}
+.sm-branch-name{position:absolute;color:var(--tone);font-size:.87em;font-weight:800;letter-spacing:.08em;white-space:nowrap}
 .sm-group .sm-head{
-  position:relative;display:flex;align-items:center;gap:.5em;max-width:100%;padding:.72em 1em;
-  z-index:1;border-radius:inherit;font-weight:800;font-size:1.22em;
+  position:relative;display:flex;align-items:center;gap:.52em;max-width:100%;padding:1.15em 1.35em;
+  z-index:1;border-radius:inherit;font-weight:750;font-size:1.07em;
 }
 .sm-head:hover{color:var(--tone)}
 .sm-cut{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sm-count{flex:none;color:var(--tone);font:700 .8em var(--round);font-variant-numeric:tabular-nums}
-.sm-group-sub,.sm-sub{color:var(--ink2);font-size:.78em;font-weight:500}
+.sm-sub{color:var(--ink2);font-size:.78em;font-weight:500}
 .sm-ring{
   position:relative;flex:none;width:1.1em;height:1.1em;border-radius:50%;
   background:conic-gradient(var(--tone) var(--done),var(--lab-border-soft) 0);
@@ -94,9 +111,9 @@ export const SKILL_MAP_CSS = `
 .sm-ring::after{content:"";position:absolute;inset:19%;background:var(--lab-surface);border-radius:inherit}
 .sm-wires{inset:0;pointer-events:none;overflow:visible;fill:none}
 .sm-wire,.sm-label,.sm-map .sm-node{transition:opacity 185ms var(--sm-ease)}
-.sm-wire{stroke:var(--ink2);stroke-width:2;stroke-linecap:round;opacity:.65}
-.sm-wire[data-type="cross"]{stroke:var(--syn-kw);stroke-dasharray:7 6}
-.sm-wire[data-type="lab"]{stroke:var(--syn-fn);stroke-dasharray:1 6;stroke-width:2.6}
+.sm-wire{stroke:var(--ink2);stroke-width:2.2;stroke-linecap:round;opacity:.60}
+.sm-wire[data-type="cross"]{opacity:.2;stroke:var(--syn-kw);stroke-dasharray:7 6}
+.sm-wire[data-type="lab"]{opacity:.2;stroke:var(--syn-fn);stroke-dasharray:1 6;stroke-width:2.6}
 .sm-wire.sm-lit,.sm-wire.sm-hot{stroke:var(--accent);opacity:1}
 .sm-wire.sm-hot{stroke-width:3}
 .sm-flow{opacity:0;stroke:var(--accent);stroke-width:5;stroke-dasharray:3 29}
@@ -104,20 +121,37 @@ export const SKILL_MAP_CSS = `
 .sm-hot .sm-flow{opacity:.72;animation-duration:1.3s}
 @keyframes sm-current{to{stroke-dashoffset:-64}}
 .sm-label{
-  pointer-events:none;transform:translate(-50%,-50%);padding:.25em .58em;border-radius:var(--sm-pill);
+  z-index:3;opacity:0;max-width:12em;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;pointer-events:none;transform:translate(-50%,-50%);padding:.25em .58em;border-radius:var(--sm-pill);
   color:var(--ink2);background:var(--lab-surface);font-size:.7em;font-weight:700;box-shadow:0 0 0 1px var(--sm-hair);
 }
-.sm-label.sm-hot{color:var(--accent);background:var(--accent-soft)}
+.sm-label.sm-hot{opacity:1;color:var(--accent);background:var(--accent-soft)}
 .sm-map .sm-exam{
-  position:absolute;display:grid;place-items:center;text-decoration:none;
-  border:var(--sm-edge);border-radius:var(--sm-pill);box-shadow:var(--sm-shadow);
-  background:var(--primary-bg);color:var(--primary-ink);font-weight:800;
+  position:absolute;display:flex;justify-content:center;text-decoration:none;align-items:flex-start;
+  color:var(--accent);font-weight:800;
 }
+.sm-exam::before{content:"";position:absolute;height:100%;border-left:.12em dashed currentColor;opacity:.42}
+.sm-exam span{position:relative;padding:.72em .45em;border-radius:var(--sm-pill);writing-mode:vertical-rl;
+  background:var(--lab-surface);border:1px solid currentColor;box-shadow:var(--sm-shadow);letter-spacing:.18em}
 .sm-map .sm-node{
-  --tone:var(--accent);display:flex;flex-direction:column;justify-content:center;gap:.34em;
-  padding:0 .95em;background:var(--lab-surface);border:var(--sm-edge);border-radius:.88em;box-shadow:var(--sm-shadow);
+  --tone:var(--accent);left:0;top:0;display:flex;flex-direction:column;justify-content:center;gap:.38em;
+  padding:0 1.05em;background:var(--lab-surface);border:var(--sm-edge);border-radius:.8em;box-shadow:var(--sm-shadow);
 }
+.sm-node::before{content:"";position:absolute;left:0;top:14%;height:72%;width:.1875em;border-radius:.2em;background:var(--tone)}
+.sm-map.sm-switching .sm-node{transition:transform 320ms var(--sm-ease),opacity 185ms var(--sm-ease)}
+.sm-switching :is(.sm-wires,.sm-group,.sm-branch,.sm-bridge){animation:sm-appear 320ms var(--sm-ease)}
+@keyframes sm-appear{0%,35%{opacity:0}}
+.sm-map.sm-editing .sm-node{cursor:grab}
+.sm-map .sm-node.sm-dragging{cursor:grabbing;z-index:4;transition:none}
+.sm-map .sm-bridge{position:absolute;z-index:2;display:flex;align-items:center;gap:.4em;font-size:.73em;padding:.38em .75em;
+  background:var(--lab-surface);color:var(--accent);border:1px solid currentColor;border-radius:var(--sm-pill);
+  text-decoration:none;box-shadow:0 0 1em color-mix(in srgb,currentColor 20%,transparent)}
+.sm-reason{position:absolute;top:110%;left:0;min-width:15em;padding:.65em;background:var(--lab-surface);
+  box-shadow:var(--sm-shadow);border-radius:.5em;color:var(--ink);visibility:hidden}
+.sm-bridge:is(:hover,:focus-visible){z-index:5}
+.sm-bridge:is(:hover,:focus-visible) .sm-reason{visibility:visible}
 .sm-node[data-state="unvisited"]{--tone:var(--ink2);background:var(--sm-paper)}
+.sm-node[data-state="unvisited"]::before{background:var(--field,var(--tone))}
+.sm-node[data-state="unvisited"] .sm-code{color:var(--field,var(--tone))}
 .sm-node[data-state="mastered"]{
   background:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));border-color:var(--accent);
   box-shadow:var(--sm-shadow),0 0 1em color-mix(in srgb,var(--accent) 20%,transparent);
@@ -140,13 +174,13 @@ export const SKILL_MAP_CSS = `
 @keyframes sm-pulse{from{opacity:.9;transform:scale(.98)}to{opacity:0;transform:scale(1.21)}}
 .sm-row,.sm-meta{gap:.45em;width:100%;min-width:0}
 .sm-row{font-weight:800}
-.sm-row .sm-ring{margin-left:auto}
-.sm-node > .sm-sub{width:100%;font-size:.82em}
+.sm-node > .sm-sub{width:100%;font-size:.77em}
 .sm-node .sm-row{font-size:1.08em}
-.sm-code{color:var(--tone);font:750 .73em/1 var(--round);letter-spacing:.08em}
-.sm-code::before{content:"";display:inline-block;width:1.4em;height:.22em;vertical-align:middle;margin-right:.54em;background:currentColor}
+.sm-code{margin-right:auto;font:700 1.1em/1 ui-monospace,monospace;letter-spacing:.04em}
+.sm-week{padding:.2em .45em;border-radius:.4em;background:var(--lab-surface-3);color:var(--ink2)}
+.sm-map[data-layout="week"] .sm-week{display:none}
 .sm-port{
-  pointer-events:none;position:absolute;top:50%;left:0;width:.73em;height:.73em;border-radius:50%;
+  pointer-events:none;position:absolute;top:50%;left:0;width:.62em;height:.62em;border-radius:50%;box-shadow:0 0 0 .22em color-mix(in srgb,var(--tone) 13%,transparent);
   transform:translate(-50%,-50%);border:.14em solid var(--tone);background:var(--lab-surface);
 }
 .sm-port.sm-out{left:100%;background:var(--tone);box-shadow:inset 0 0 0 .08em var(--lab-surface)}
@@ -154,33 +188,41 @@ export const SKILL_MAP_CSS = `
 .sm-blocks{gap:.18em}
 .sm-blocks i{width:.6em;height:.6em;background:var(--lab-border-soft);border-radius:.1em}
 .sm-blocks i.sm-filled{background:var(--tone)}
-.sm-badge{margin-left:auto}
 .sm-note-mark{position:absolute;right:-.32em;top:-.36em;color:var(--primary);background:var(--lab-surface);border-radius:50%;padding:.12em;line-height:0}
 .sm-veil{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.45em;
   border-radius:inherit;font-size:.85em;background:color-mix(in srgb,var(--lab-surface-2) 74%,transparent);
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);font-weight:700;
 }
-.sm-map .sm-muted{opacity:.19}
-.sm-map .sm-wire.sm-muted{opacity:.12}
+.sm-map .sm-muted,.sm-map .sm-wire.sm-muted{opacity:.18}
 .sm-map .sm-quiet{opacity:0;pointer-events:none}
-.sm-map[data-lod="0"] .sm-head{font-size:1.32em;padding:.45em .8em}
-.sm-map[data-lod="0"] .sm-group::before{height:.36em}
-.sm-map[data-lod="0"] .sm-node{border-radius:var(--sm-pill);box-shadow:none}
-.sm-map[data-lod="0"] .sm-row{font-size:1.18em}
-.sm-map[data-lod="0"] .sm-wire.sm-trunk{stroke-width:4}
-.sm-map[data-lod="0"] :is(.sm-group-sub,.sm-sub,.sm-port,.sm-label,.sm-code),
-.sm-map:not([data-lod="2"]) .sm-meta,.sm-map[data-lod="1"] .sm-label:not(.sm-key){visibility:hidden;position:absolute;opacity:0}
-.sm-map[data-lod="0"] .sm-node{border-color:var(--tone)}
-.sm-map .sm-overview .sm-head{
-  position:absolute;top:0;transform:translateY(-44%);font-size:var(--sm-caption);padding:.2em .48em;
-  border-radius:var(--sm-pill);background:var(--lab-surface);gap:.32em;
-}
+.sm-map[data-lod="0"] .sm-head{font-size:1.35em;padding:.85em .75em}
+.sm-map[data-lod="0"] .sm-node{box-shadow:none;gap:.25em}
+.sm-map[data-lod="0"] .sm-row{font-size:1.28em}
+.sm-map[data-lod="0"] :is(.sm-sub,.sm-blocks){display:none}
+.sm-map[data-lod="0"] .sm-meta{font-size:1em}
+.sm-map[data-lod="0"] .sm-wire{stroke-width:3.6}
+.sm-map[data-lod="0"] .sm-label{font-size:1.08em}
+.sm-map[data-lod="0"] .sm-branch-name{font-size:1.38em}
+.sm-map[data-lod="0"] .sm-branch{opacity:.8}
 .sm-overview .sm-node .sm-row,.sm-overview .sm-node .sm-veil,.sm-overview .sm-note-mark{visibility:hidden}
-.sm-overview .sm-node[data-state]{background:var(--tone)}
-.sm-overview .sm-node[data-state="unvisited"]{background:var(--lab-border-soft)}
-.sm-overview .sm-node[data-state="learning"]{background:linear-gradient(90deg,var(--accent) var(--done),var(--lab-border-soft) 0)}
-.sm-map .sm-overview .sm-wire.sm-trunk{stroke-width:7}
+.sm-overview .sm-node .sm-meta{position:absolute;inset:0;justify-content:center}
+.sm-overview .sm-meta > :not(.sm-code){display:none}
+.sm-overview .sm-code{font-size:2em;margin:0}
+.sm-map .sm-overview .sm-head{font-size:1.72em;padding:.62em}
+.sm-overview .sm-head :is(.sm-count,.sm-ring){display:none}
+.sm-map .sm-overview .sm-wire.sm-trunk{stroke-width:6}
+@media screen{
+  [data-palette="astrolabe"] .sm-stage{background:radial-gradient(ellipse at 50% 36%,#192e42,#0a1120);color:#f1e5ca;--ink2:#aec2cd}
+  [data-palette="astrolabe"] .sm-group{background:#12223559;border-color:#dfba752e}
+  [data-palette="astrolabe"] .sm-node[data-state]{background:linear-gradient(115deg,#223246eb,#101c2bf0);
+    border-color:#d8b57588;box-shadow:0 .35em 1em #0003,inset 0 1px #ffedb319;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+  [data-palette="astrolabe"] .sm-node .sm-port{background:#ffe1a5;border-color:#b99962;box-shadow:0 0 .65em #f4ce83aa}
+  [data-palette="astrolabe"] .sm-wire.sm-hot{stroke:#e7bc74}
+  [data-palette="astrolabe"] .sm-wire.sm-hot .sm-flow{stroke:#89edff;opacity:1}
+  [data-palette="astrolabe"] .sm-node.sm-hot{border-color:#91e7ec}
+  [data-palette="astrolabe"] .sm-sky{color:#efc990}
+}
 
 .sm-mini{
   position:absolute;bottom:12px;right:12px;width:clamp(94px,15%,144px);height:auto;aspect-ratio:1.7;
@@ -219,21 +261,27 @@ export const SKILL_MAP_CSS = `
 .sm-map.sm-enter .sm-preview{opacity:0;transform:translateZ(32px)}
 .sm-map{container-type:inline-size}
 @container (max-width:550px){
-  .sm-hud{padding:5px 8px}
+  .sm-hud{padding:5px 8px;gap:0}
+  .sm-modes button,.sm-tools button{padding:0 6px}
+  .sm-tools{margin-left:auto}
+  .sm-hud{font-size:12px}
+  .sm-hud button{min-width:32px}
+  .sm-actions button{padding:0 6px}
   .sm-actions,.sm-filters{width:100%;justify-content:space-between}
   .sm-filters button{flex:1;min-height:38px}
   .sm-actions button[role="switch"]{margin-right:auto}
-  .sm-frame .sm-preview{top:auto;bottom:8px;left:8px;width:calc(100% - 16px);max-height:76%;--sm-origin:50% 0}
+  .sm-frame .sm-preview{top:auto;bottom:8px;left:8px;width:calc(100% - 16px);max-height:54%;--sm-origin:50% 0}
+  .sm-frame .sm-preview.sm-located{max-height:37%}
   .sm-mini{bottom:8px;right:8px}
 }
 html[data-style="brutalist"] .sm-map{
   --sm-edge:2px solid var(--line);--sm-hair:color-mix(in srgb,var(--line) 25%,transparent);
   --sm-shadow:3px 3px 0 var(--line);--sm-radius:6px;--sm-pill:4px;--sm-paper:var(--lab-surface);
 }
-html[data-style="brutalist"] .sm-map :is(.sm-node,.sm-group,.sm-label,.sm-open,.sm-filters [aria-pressed="true"]){
+html[data-style="brutalist"] .sm-map :is(.sm-node,.sm-label,.sm-open){
   border:var(--sm-edge);border-radius:var(--sm-radius);box-shadow:var(--sm-shadow);
 }
-html[data-style="brutalist"] .sm-map .sm-port{border-radius:0;border-color:var(--line)}
+html[data-style="brutalist"] .sm-map .sm-port{border-radius:0;border-color:var(--line);background:var(--line);box-shadow:none}
 html[data-style="brutalist"] .sm-map .sm-head{font-weight:900}
 html[data-style="brutalist"] .sm-map .sm-wire{stroke-width:3}
 html[data-motion="off"] .sm-map *,html[data-motion="off"] .sm-map *::before,html[data-motion="off"] .sm-map *::after{
@@ -245,12 +293,13 @@ html[data-motion="off"] .sm-map *,html[data-motion="off"] .sm-map *::before,html
 `;
 
 // 用函数源码内联，图谱与用户便签仅通过 DOM 文本节点写入。
-function installSkillMap() {
+function installSkillMap({ layoutGraph, routeEdge, ports }) {
   if (window.__labSkillMap) return;
   const instances = new WeakMap();
   const scopes = { all: "全部", midterm: "期中", final: "期末", review: "待复盘" };
   const states = { unvisited: "未学习", learning: "学习中", mastered: "已掌握", review: "待复盘" };
   const paths = {
+    search: "M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0",
     plus: "M5 12h14M12 5v14", minus: "M5 12h14", close: "M6 6l12 12M6 18 18 6",
     fit: "M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M9 10h6v4H9Z",
     arrow: "M4 12h16m-6-6 6 6-6 6", note: "M4 4h16v11l-5 5H4ZM14 20v-6h6M8 9h7",
@@ -294,7 +343,14 @@ function installSkillMap() {
   function mount(hostEl, graphData, opts = {}) {
     instances.get(hostEl)?.destroy();
     const uid = "sm-" + ++serial;
-    const groups = graphData.groups || [];
+    const layouts = { ...graphData.layouts };
+    layouts.week ||= graphData.width ? graphData : layoutGraph(graphData, { userOverlay: {} });
+    const metadata = new Map((graphData.nodes || layouts.week.nodes).map(n => [n.id, n]));
+    const weeks = new Map(layouts.week.groups.map((g, i) => [g.id, "W" + (i + 1)]));
+    let mode = (opts.layoutMode ?? opts.overlay?.layoutMode) === "tree" ? "tree" : "week";
+    let layout, groups, overlay, moving, switchTimer, publishing, suppressUntil = 0;
+    let bridges = opts.bridges || [], showBridges = opts.showBridges ?? true;
+    let arranging = false;
     const nodes = new Map(), edges = [], territories = [];
     let mastery = opts.masteryMap, fog = !!opts.fog;
     let scope = Object.hasOwn(scopes, opts.examFilter) ? opts.examFilter : "all";
@@ -303,6 +359,26 @@ function installSkillMap() {
     const map = el(hostEl, "sm-map", null, "section");
     map.setAttribute("aria-label", graphData.title || "技能树");
     const hud = el(map, "sm-hud", null, "div");
+    const modes = el(hud, "sm-modes");
+    modes.setAttribute("data-slide-group", "");
+    modes.setAttribute("data-slide-clip", "");
+    modes.setAttribute("role", "group");
+    modes.setAttribute("aria-label", "画布布局");
+    for (const [key, name] of [["week", "周次流图"], ["tree", "知识树"]]) {
+      button(modes, "sm-mode", name, () => setLayoutMode(key)).dataset.mode = key;
+    }
+    const tools = el(hud, "sm-tools");
+    const searchButton = button(tools, "sm-find", "搜索节点 (/)", openSearch, "search");
+    const arrange = button(tools, "sm-arrange", "整理布局", () => {
+      arranging = !arranging;
+      arrange.setAttribute("aria-pressed", String(arranging));
+      map.classList.toggle("sm-editing", arranging);
+      reset.hidden = !arranging;
+      closePreview(false);
+    });
+    arrange.setAttribute("aria-pressed", "false");
+    const reset = button(tools, "sm-reset", "复原默认", () => savePositions({}, true));
+    reset.hidden = true;
     const filters = el(hud, "sm-filters");
     filters.setAttribute("role", "group");
     filters.setAttribute("aria-label", "考纲与复盘");
@@ -326,6 +402,17 @@ function installSkillMap() {
     const dots = el(stage, "sm-dots");
     el(stage, "sm-sky");
     const world = el(stage, "pz-world sm-world", null, "div");
+    const backdrop = el(world, "sm-layer", null, "div");
+    const fields = new Map();
+    const finder = el(frame, "sm-search", null, "div");
+    finder.hidden = true;
+    const searchRow = el(finder, "sm-row");
+    const query = el(searchRow, "", null, "input");
+    query.type = "search";
+    query.placeholder = "节号、标题、关键词或标签";
+    query.setAttribute("aria-label", "搜索节点");
+    button(searchRow, "sm-close", "关闭搜索", closeSearch, "close");
+    const results = el(finder, "sm-results", null, "div");
     const mini = svg(frame, "svg", { class: "sm-mini", "aria-hidden": true, preserveAspectRatio: "none" });
     const preview = el(frame, "sm-preview", null, "aside");
     preview.id = uid + "-preview";
@@ -342,19 +429,20 @@ function installSkillMap() {
     }
 
     function drawGroup(g, index) {
-      const box = el(world, "sm-group", null, "div");
+      const box = el(backdrop, "sm-group", null, "div");
       box.dataset.groupId = g.id;
       const tones = ["accent", "syn-fn", "syn-kw", "syn-num", "syn-str"];
       const tone = ({ primary: "primary", neutral: "ink2", accent: "accent" })[g.tone] || tones[index % tones.length];
       box.style.setProperty("--tone", "var(--" + tone + ")");
+      fields.set(g.id, "var(--" + tone + ")");
       place(box, g.x, g.y, g.w, g.h);
       svg(mini, "rect", { class: "sm-region", x: g.x, y: g.y, width: g.w, height: g.h, rx: 36 });
+      el(box, "sm-watermark", weeks.get(g.id));
       const head = button(box, "sm-head", "", () => focusGroup(g.id));
       head.setAttribute("data-no-press", "");
       el(head, "sm-ring");
       el(head, "sm-cut", g.title);
       const count = el(head, "sm-count");
-      if (g.subtitle) el(head, "sm-cut sm-group-sub", g.subtitle);
       box.addEventListener("dblclick", event => {
         event.stopPropagation();
         if (event.target === box) focusGroup(g.id);
@@ -362,124 +450,188 @@ function installSkillMap() {
       territories.push({ box, count, group: g, members: [] });
     }
 
-    function drawNode(n, note, moved) {
-      const card = button(world, "sm-node", "", () => select(n.id));
-      card.dataset.nodeId = n.id;
-      card.setAttribute("data-no-press", "");
-      card.setAttribute("aria-controls", preview.id);
-      place(card, n.x, n.y, n.w, n.h);
-      if (n.secId) el(card, "sm-code", (n.kind === "lab" ? "LAB " : "§ ") + n.secId);
-      const row = el(card, "sm-row");
-      el(row, "sm-cut", n.shortTitle);
-      el(row, "sm-ring");
-      if (n.subtitle) el(card, "sm-sub sm-cut", n.subtitle);
+    function positionNode(item) {
+      const { n, card, dot } = item;
+      n.ports = ports(n);
+      card.style.transform = `translate(${n.x / 16}em,${n.y / 16}em)`;
+      dot.setAttribute("x", n.x);
+      dot.setAttribute("y", n.y);
+      for (const [i, portal] of item.portals.entries()) place(portal, n.x + 4, n.y + n.h + 5 + i * 29);
+    }
+
+    function markNote(item, note) {
+      item.note = note || "";
+      item.card.querySelector(".sm-note-mark")?.remove();
+      if (item.note) icon(el(item.card, "sm-note-mark"), "note");
+    }
+
+    function drawNode(n, note, prior) {
+      const card = prior?.card || button(world, "sm-node", "", () => {
+        if (Date.now() >= suppressUntil) select(n.id);
+      });
+      if (!prior) {
+        card.dataset.nodeId = n.id;
+        card.setAttribute("data-no-press", "");
+        card.setAttribute("aria-controls", preview.id);
+        card.addEventListener("pointerenter", e => {
+          if (e.pointerType === "touch" || e.buttons || moving || map.classList.contains("sm-switching")) return;
+          hovered = n.id;
+          highlight();
+        });
+        card.addEventListener("pointerleave", () => {
+          if (hovered !== n.id) return;
+          hovered = null;
+          highlight();
+        });
+      }
+      card.replaceChildren();
+      card.style.setProperty("--field", fields.get(n.id) || fields.get(n.groupId) || "var(--ink2)");
+      card.style.width = n.w / 16 + "em";
+      card.style.height = n.h / 16 + "em";
       const meta = el(card, "sm-meta");
+      el(meta, "sm-code", (n.kind === "lab" ? "LAB " : "§") + (n.secId || ""));
+      el(meta, "sm-ring");
       const cells = el(meta, "sm-blocks");
       for (const block of n.blocks || []) el(cells, "", null, "i");
       const progress = el(meta, "");
-      const badges = [n.examScope || []].flat().map(key => scopes[key] || key);
-      if (n.kind === "lab") badges.unshift("Lab");
-      el(meta, "sm-cut sm-badge", badges.join(" · "));
+      el(meta, "sm-week", weeks.get(n.groupId));
+      el(el(card, "sm-row"), "sm-cut", n.shortTitle);
+      const sub = n.subtitle || n.tags?.join(" · ");
+      if (sub) el(card, "sm-sub sm-cut", sub);
       el(card, "sm-port");
       el(card, "sm-port sm-out");
-      if (note) icon(el(card, "sm-note-mark"), "note");
-      const dot = svg(mini, "rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 16 });
-      const entry = { n, card, note, moved, cells, progress, dot, incoming: [], outgoing: [] };
+      const dot = svg(mini, "rect", { width: n.w, height: n.h, rx: 16 });
+      const entry = { n, card, cells, progress, dot, portals: [], incoming: [], outgoing: [] };
+      positionNode(entry);
+      markNote(entry, note);
       nodes.set(n.id, entry);
       territories.find(t => t.group.id === n.groupId)?.members.push(entry);
-      card.addEventListener("pointerenter", e => {
-        if (e.pointerType === "touch" || e.buttons) return;
-        hovered = n.id;
-        highlight();
-      });
-      card.addEventListener("pointerleave", () => {
-        if (hovered !== n.id) return;
-        hovered = null;
-        highlight();
-      });
+    }
+
+    function redraw(link) {
+      const { edge, a, b, wire, label } = link;
+      const { path, labelPos } = routeEdge(edge, a?.n, b?.n);
+      for (const segment of wire.children) segment.setAttribute("d", path);
+      if (label) place(label, labelPos.x, labelPos.y);
     }
 
     function drawEdge(wires, edge) {
       const a = nodes.get(edge.from), b = nodes.get(edge.to);
-      let { path, labelPos } = edge;
-      if (a && b && (!path || a.moved || b.moved)) {
-        const dir = midX(a.n) <= midX(b.n) ? 1 : -1;
-        const x = midX(a.n) + dir * a.n.w / 2, y = midY(a.n);
-        const u = midX(b.n) - dir * b.n.w / 2, v = midY(b.n);
-        const bend = dir * Math.max(48, Math.abs(u - x) / 2);
-        path = `M${x},${y} C${x + bend},${y} ${u - bend},${v} ${u},${v}`;
-        labelPos = { x: (x + u) / 2, y: (y + v) / 2 };
-      }
-      if (!path) return;
+      if ((!a || !b) && (!edge.externalRef || !(a || b))) return;
       const trunk = a?.n.groupId !== b?.n.groupId;
       const wire = svg(wires, "g", { class: "sm-wire" + (trunk ? " sm-trunk" : ""),
         "data-type": edge.type, "data-edge-id": edge.id });
-      const line = svg(wire, "path", { d: path });
+      const line = svg(wire, "path", {});
       if (edge.type === "prereq") line.setAttribute("marker-end", "url(#" + uid + "-arrow)");
-      svg(wire, "path", { class: "sm-flow", d: path });
-      let label;
-      if (edge.label && labelPos) {
-        label = el(world, "sm-label" + (trunk || edge.weight > 1 || edge.type === "prereq" ? " sm-key" : ""), edge.label);
-        place(label, labelPos.x, labelPos.y);
-      }
+      svg(wire, "path", { class: "sm-flow" });
+      const label = edge.label ? el(backdrop, "sm-label", edge.label) : null;
       const link = { edge, wire, label, a, b };
+      redraw(link);
       edges.push(link);
-      if (a && b) {
-        a.outgoing.push(link);
-        b.incoming.push(link);
-      }
+      a?.outgoing.push(link);
+      b?.incoming.push(link);
     }
 
-    // 只在拓扑改变时替换世界内容。用户覆盖层不回写作者图谱。
-    function setOverlay(overlay) {
-      const { positions = {}, customNodes = [], customEdges = [], notes = {} } = overlay || {};
+    function transition() {
+      if (reduced()) return;
+      clearTimeout(switchTimer);
+      map.classList.add("sm-switching");
+      switchTimer = setTimeout(() => map.classList.remove("sm-switching"), 330);
+    }
+
+    function setLayoutMode(next) {
+      if (next === mode || !["week", "tree"].includes(next)) return;
+      setOverlay({ ...overlay, layoutMode: next });
+      opts.onLayoutModeChange?.(mode);
+      if (!opts.onLayoutModeChange) publish(overlay);
+    }
+
+    function drawBranch(branch, i) {
+      const tone = "var(--" + ["syn-fn", "syn-str", "syn-kw", "accent"][i % 4] + ")";
+      for (const id of branch.members || []) fields.set(id, tone);
+      const cloud = el(backdrop, "sm-branch");
+      cloud.style.setProperty("--tone", tone);
+      place(cloud, branch.x, branch.y, branch.w, branch.h);
+      const name = el(backdrop, "sm-branch-name", "0" + (i + 1) + "  /  " + branch.title);
+      name.style.setProperty("--tone", tone);
+      place(name, branch.anchor?.x ?? branch.x, branch.anchor?.y ?? branch.y);
+    }
+
+    function setOverlay(next) {
+      // Store notifications can synchronously echo our own write. Keep any
+      // active camera transition and the editor's focus intact in that case.
+      if (publishing) return;
+      overlay = next || {};
+      const switching = camera && ["tree", "week"].includes(overlay.layoutMode) && mode !== overlay.layoutMode;
+      if (switching) {
+        closePreview(false);
+        mode = overlay.layoutMode;
+        transition();
+      }
+      if (mode === "tree") layouts.tree ||= layoutGraph(layouts.week, { mode, userOverlay: {} });
+      layout = layouts[mode];
+      groups = layout.groups || [];
+      map.dataset.layout = mode;
+      for (const btn of modes.querySelectorAll("[data-mode]")) {
+        btn.classList.toggle("is-on", btn.dataset.mode === mode);
+        btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
+      }
+      window.__labSyncSlider?.(modes, !camera);
+      const { positions = {}, customNodes = [], customEdges = [], notes = {} } = overlay;
+      const offsets = positions[mode] || positions;
+      width = layout.width;
+      height = layout.height;
       const list = new Map();
-      width = graphData.width;
-      height = graphData.height;
-      let nextY = height;
-      for (const source of [...graphData.nodes, ...customNodes]) {
+      for (const source of [...layout.nodes, ...customNodes]) {
         if (list.has(source.id)) continue;
-        const pos = positions[source.id] || {};
-        const x = pos.x ?? (source.x ?? 48) + (pos.dx || 0);
-        const y = pos.y ?? (source.y ?? nextY) + (pos.dy || 0);
-        const moved = x !== source.x || y !== source.y;
-        const n = moved ? { ...source, x, y, w: source.w || 264, h: source.h || 120 } : source;
-        if (source.y == null) nextY = y + n.h + 40;
-        if (moved) {
-          width = Math.max(width, x + n.w + 24);
-          height = Math.max(height, y + n.h + 24);
-        }
-        list.set(n.id, { n, moved });
+        const pos = offsets[source.id] || {};
+        const base = { x: source.x ?? 48, y: source.y ?? height };
+        const x = base.x + (Number.isFinite(pos.dx) ? pos.dx : 0);
+        const y = base.y + (Number.isFinite(pos.dy) ? pos.dy : 0);
+        const n = { ...metadata.get(source.id), ...source, x, y, w: source.w || 228, h: source.h || 92 };
+        width = Math.max(width, x + n.w + 8);
+        height = Math.max(height, y + n.h + 8);
+        list.set(n.id, { n, base });
       }
       hovered = keyboard = null;
+      const prior = new Map(nodes);
+      for (const [id, entry] of prior) if (!list.has(id)) entry.card.remove();
       nodes.clear();
+      fields.clear();
       edges.length = territories.length = 0;
-      world.replaceChildren();
+      backdrop.replaceChildren();
       mini.replaceChildren();
-      // 两轴分别映射至小地图，长图也能用满触控区域。
       mini.setAttribute("viewBox", "0 0 " + width + " " + height);
       groups.forEach(drawGroup);
-      const wires = svg(world, "svg", { class: "sm-wires", viewBox: "0 0 " + width + " " + height, "aria-hidden": true });
+      layout.branches?.forEach(drawBranch);
+      const wires = svg(backdrop, "svg", { class: "sm-wires", width: "100%", height: "100%",
+        viewBox: "0 0 " + width + " " + height, "aria-hidden": true });
       const arrow = svg(svg(wires, "defs", {}), "marker", { id: uid + "-arrow", orient: "auto",
         markerWidth: 10, markerHeight: 10, refX: 9, refY: 5, markerUnits: "userSpaceOnUse", overflow: "visible" });
       svg(arrow, "path", { d: "M-7 0 2 5-7 10Z", fill: "var(--accent)", stroke: "none" });
-      for (const { n, moved } of list.values()) drawNode(n, notes[n.id], moved);
+      for (const { n, base } of list.values()) {
+        drawNode(n, notes[n.id], prior.get(n.id));
+        nodes.get(n.id).base = base;
+      }
       const seen = new Set();
-      for (const edge of [...graphData.edges, ...customEdges]) {
+      for (const edge of [...layout.edges, ...customEdges]) {
         if (!seen.has(edge.id)) drawEdge(wires, edge);
         seen.add(edge.id);
       }
-      for (const exam of graphData.exams || []) {
+      for (const exam of layout.exams || []) {
         if (!Number.isFinite(exam.x)) continue;
         const href = /^exam-[\w.-]+\.html$/.test(exam.href) ? exam.href : null;
-        const link = el(world, "sm-exam", exam.title + (href ? " →" : ""), href ? "a" : "span");
+        const link = el(backdrop, "sm-exam", null, href ? "a" : "span");
+        el(link, "", exam.title + (href ? " →" : ""));
         if (href) link.href = href;
         place(link, exam.x, exam.y, exam.w, exam.h);
       }
+      setBridges(bridges, showBridges);
       viewport = svg(mini, "rect", { class: "sm-window" });
       if (!nodes.has(selected)) closePreview(false);
       updateMastery(mastery);
       camera?.setNaturalSize(width, height, false);
+      if (switching) camera.fit(!reduced());
     }
 
     // 分开沿入边、出边遍历，避免走回同一前置的其他分支。环与多重边均只处理一次。
@@ -490,8 +642,14 @@ function installSkillMap() {
         for (const entry of queue) {
           ids.add(entry.n.id);
           for (const link of upstream ? entry.incoming : entry.outgoing) {
+            if (link.edge.type !== "prereq" && entry !== origin) continue;
             links.add(link);
             const next = upstream ? link.a : link.b;
+            if (!next) continue;
+            if (link.edge.type !== "prereq") {
+              ids.add(next.n.id);
+              continue;
+            }
             if (!seen.has(next)) {
               seen.add(next);
               queue.push(next);
@@ -522,7 +680,7 @@ function installSkillMap() {
         const muted = ids.size ? !hot : a?.card.classList.contains("sm-muted") || b?.card.classList.contains("sm-muted");
         wire.classList.toggle("sm-hot", hot);
         wire.classList.toggle("sm-muted", !!muted);
-        label?.classList.toggle("sm-hot", hot);
+        label?.classList.toggle("sm-hot", !!origin && hot);
         label?.classList.toggle("sm-quiet", !!muted);
       }
     }
@@ -539,7 +697,7 @@ function installSkillMap() {
         const done = clamp(record.blockDone ?? (state === "mastered" ? total : 0), 0, total);
         const ratio = state === "mastered" ? 1 : done / (total || 1);
         card.style.setProperty("--done", ratio * 100 + "%");
-        progress.textContent = total ? done + "/" + total + " 块" : states[state];
+        progress.textContent = total ? done + "/" + total : states[state];
         Array.from(cells.children).forEach((cell, i) => cell.classList.toggle("sm-filled", i < done));
       }
       for (const { box, members, count } of territories) {
@@ -558,7 +716,7 @@ function installSkillMap() {
       for (const item of nodes.values()) {
         const { card, incoming, n, state, record } = item;
         // 已确认的前置进入复盘状态仍算解锁，优先采用掌握度引擎的判定。
-        item.missing = incoming.filter(l => l.edge.type === "prereq" &&
+        item.missing = incoming.filter(l => l.a && l.edge.type === "prereq" &&
           (record.prereqMissing?.includes(l.edge.from) ?? l.a.state !== "mastered"));
         item.locked = fog && (record.locked ?? item.missing.length > 0);
         card.querySelector(".sm-veil")?.remove();
@@ -586,6 +744,157 @@ function installSkillMap() {
       highlight();
       opts.onExamFilterChange?.(scope);
     }
+
+    function publish(next) {
+      overlay = { ...next, layoutMode: mode };
+      publishing = true;
+      try { opts.onOverlayChange?.(overlay); }
+      finally { publishing = false; }
+    }
+
+    function savePositions(offsets, animate) {
+      const old = overlay.positions || {};
+      const legacy = !old.week && !old.tree ? old : {};
+      const positions = { week: old.week || legacy, tree: old.tree || legacy, [mode]: offsets };
+      if (animate) {
+        transition();
+        setOverlay({ ...overlay, positions });
+      }
+      publish({ ...overlay, positions });
+    }
+
+    function setBridges(next = [], show = true) {
+      bridges = next || [];
+      showBridges = show;
+      for (const item of nodes.values()) {
+        for (const portal of item.portals) portal.remove();
+        item.portals.length = 0;
+      }
+      if (!show) return;
+      for (const bridge of bridges) {
+        const item = nodes.get(bridge.localId || bridge.sourceId || bridge.localNodeId || bridge.sourceNodeId ||
+          bridge.nodeId || bridge.from) || nodes.get(bridge.from) || nodes.get(bridge.to);
+        if (!item || !bridge.targetHref) continue;
+        let url;
+        try { url = new URL(bridge.targetHref, document.baseURI); } catch { continue; }
+        if (!["file:", "https:", "http:"].includes(url.protocol)) continue;
+        const portal = el(world, "sm-bridge", null, "a");
+        portal.dataset.bridgeId = bridge.id;
+        portal.href = bridge.targetHref;
+        const title = [bridge.targetCourseTitle || bridge.targetCourseId, bridge.targetShortTitle || bridge.label].filter(Boolean);
+        el(portal, "sm-cut", "↗ " + title.join(" · "));
+        if (bridge.reason) el(portal, "sm-reason", bridge.reason);
+        portal.style.maxWidth = (item.n.w - 8) / width * 100 + "%";
+        item.portals.push(portal);
+        positionNode(item);
+      }
+    }
+
+    // Capture before pan-zoom receives pointerdown. Threshold is in screen
+    // pixels, while the stored delta and live routing use world units.
+    stage.addEventListener("pointerdown", e => {
+      if (moving) return e.stopImmediatePropagation();
+      const card = e.target.closest(".sm-node");
+      if (!arranging || !card || !e.isPrimary || e.button !== 0) return;
+      e.stopImmediatePropagation();
+      interrupt();
+      const item = nodes.get(card.dataset.nodeId);
+      moving = { item, id: e.pointerId, sx: e.clientX, sy: e.clientY, x: item.n.x, y: item.n.y,
+        scale: camera.getState().scale };
+      card.setPointerCapture(e.pointerId);
+    }, true);
+    stage.addEventListener("wheel", e => {
+      if (!moving) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, { capture: true, passive: false });
+    stage.addEventListener("pointermove", e => {
+      if (moving?.id !== e.pointerId) return;
+      const { item, sx, sy, x, y, scale } = moving;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moving.dragged && Math.hypot(dx, dy) <= 6) return;
+      moving.dragged = true;
+      item.card.classList.add("sm-dragging");
+      item.n.x = clamp(x + dx / scale, 8, width - item.n.w - 8);
+      item.n.y = clamp(y + dy / scale, 8, height - item.n.h - 8);
+      positionNode(item);
+      item.incoming.forEach(redraw);
+      item.outgoing.forEach(redraw);
+    });
+    function finishDrag(e) {
+      if (moving?.id !== e.pointerId) return;
+      const { item, dragged, x, y } = moving;
+      moving = null;
+      if (!dragged) return;
+      suppressUntil = Date.now() + 120;
+      item.card.classList.remove("sm-dragging");
+      if (e.type !== "pointerup") {
+        Object.assign(item.n, { x, y });
+        positionNode(item);
+        item.incoming.forEach(redraw);
+        item.outgoing.forEach(redraw);
+        return;
+      }
+      const { n, base } = item;
+      const old = overlay.positions || {};
+      const offsets = { ...(old[mode] || (!old.week && !old.tree ? old : {})) };
+      offsets[n.id] = { dx: n.x - base.x, dy: n.y - base.y };
+      savePositions(offsets, false);
+    }
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) stage.addEventListener(type, finishDrag);
+
+    function closeSearch() {
+      finder.hidden = true;
+      searchButton.focus({ preventScroll: true });
+    }
+    function openSearch() {
+      closePreview(false);
+      finder.hidden = false;
+      query.value = "";
+      matches();
+      if (window.__labFocusSmooth) window.__labFocusSmooth(query, { container: finder });
+      else query.focus({ preventScroll: true });
+    }
+    function matches() {
+      results.replaceChildren();
+      const term = query.value.trim().toLowerCase().replace(/^§\s*/, "");
+      const hits = [];
+      for (const { n } of nodes.values()) {
+        const fields = [n.secId, n.shortTitle, n.title, n.subtitle, n.nodeId, n.tags, n.keywords,
+          n.blocks?.map(b => b.title), n.summary].flat().filter(Boolean);
+        const index = fields.findIndex(field => String(field).toLowerCase().includes(term));
+        if (index >= 0) hits.push({ n, index: term && term === n.secId ? -1 : index });
+      }
+      for (const { n } of hits.sort((a, b) => a.index - b.index).slice(0, 6)) {
+        const btn = button(results, "sm-result", "", () => {
+          closeSearch();
+          hovered = null;
+          focusNode(n.id, true);
+          select(n.id, true);
+        });
+        el(btn, "sm-kicker", n.secId);
+        el(btn, "sm-cut", n.shortTitle);
+      }
+      if (!hits.length) el(results, "sm-result", "未找到相关节点");
+    }
+    query.addEventListener("input", matches);
+    query.addEventListener("keydown", e => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      e.preventDefault();
+      results.querySelector("button")?.click();
+    });
+    // The mobile dialog also captures Escape, so handle search one level earlier.
+    function shortcuts(e) {
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (e.key === "Escape" && !finder.hidden) closeSearch();
+      else if (e.key === "/" && !e.target.closest("input,textarea,select,[contenteditable]") &&
+          (map.contains(e.target) || (map.getBoundingClientRect().bottom > 0 && map.getBoundingClientRect().top < innerHeight))) {
+        openSearch();
+      } else return;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    document.addEventListener("keydown", shortcuts, true);
 
     function openNode(item, blockId) {
       if (openTimer) return;
@@ -619,7 +928,24 @@ function installSkillMap() {
       el(body, "", n.shortTitle, "strong");
       if (item.record.reviewReasons?.length) el(body, "sm-note", item.record.reviewReasons.join(" · "), "p");
       if (n.summary || n.subtitle) el(body, "", n.summary || n.subtitle, "p");
-      if (note) el(body, "sm-note", note, "p");
+      const memoRow = el(body, "sm-row");
+      el(memoRow, "sm-kicker", "节点备忘");
+      button(memoRow, "sm-save", "保存", saveNote);
+      const memo = el(body, "sm-memo", null, "textarea");
+      memo.rows = 2;
+      memo.maxLength = 240;
+      memo.value = note;
+      memo.setAttribute("aria-label", "节点备忘");
+      memo.placeholder = "写下疑问或学习提示…";
+      memo.addEventListener("blur", saveNote);
+      function saveNote() {
+        if (memo.value === item.note) return;
+        markNote(item, memo.value);
+        const notes = { ...overlay.notes };
+        if (item.note) notes[n.id] = item.note;
+        else delete notes[n.id];
+        publish({ ...overlay, notes });
+      }
       if (missing.length) {
         el(body, "sm-kicker", locked ? "先掌握以下前置即可解锁" : "建议先学");
         for (const { a, edge } of missing) {
@@ -632,8 +958,8 @@ function installSkillMap() {
           el(link, "", edge.reason || edge.label);
           icon(link, "arrow");
         }
-      } else if (incoming.length) {
-        const why = incoming.find(l => l.edge.type === "prereq") || incoming[0];
+      } else if (incoming.some(l => l.a)) {
+        const why = incoming.find(l => l.a && l.edge.type === "prereq") || incoming.find(l => l.a);
         el(body, "", why.a.n.shortTitle + " · " + (why.edge.reason || why.edge.label || "关联知识"), "p");
       }
       if (n.blocks?.length) el(body, "sm-kicker", "概念块");
@@ -645,11 +971,12 @@ function installSkillMap() {
       });
       if (n.href || opts.onOpenNode) icon(button(preview, "sm-open", "进入学习", () => openNode(item)), "arrow");
     }
-    function select(id) {
+    function select(id, located = false) {
       const item = nodes.get(id);
       selected = active = id;
       const rect = item.card.getBoundingClientRect(), bounds = frame.getBoundingClientRect();
       preview.classList.toggle("sm-left", rect.left + rect.width / 2 > bounds.left + bounds.width / 2);
+      preview.classList.toggle("sm-located", located);
       renderPreview(item);
       preview.setAttribute("aria-hidden", "false");
       preview.classList.add("sm-visible");
@@ -685,7 +1012,7 @@ function installSkillMap() {
       if (group) camera.focusRect(group, { padding: 16, maxScale: 1.18, animate });
     }
     function onKey(event) {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.target.matches("input,textarea")) return;
       const key = event.key;
       if (key === "Escape") closePreview(true);
       else if (key === "+" || key === "=") camera.zoomBy(1.3);
@@ -708,7 +1035,7 @@ function installSkillMap() {
       const group = btn.closest(".sm-group");
       if (group) focusGroup(group.dataset.groupId);
       if (btn.matches(".sm-exam")) {
-        const exam = graphData.exams.find(e => e.href === btn.getAttribute("href"));
+        const exam = layout.exams.find(e => e.href === btn.getAttribute("href"));
         if (exam) camera.focusRect(exam, { maxScale: 1.1 });
       }
       if (!btn.dataset.nodeId) return;
@@ -788,8 +1115,7 @@ function installSkillMap() {
         lod = next;
         map.dataset.lod = String(lod);
       }
-      world.classList.toggle("sm-overview", scale < .34);
-      if (scale < .34) world.style.setProperty("--sm-caption", Math.min(9, .75 / scale) + "em");
+      world.classList.toggle("sm-overview", scale < .23);
       const unit = 15 + scale * 9;
       dots.style.backgroundSize = unit + "px " + unit + "px," + unit * 4 + "px " + unit * 4 + "px";
       dots.style.backgroundPosition = tx * .36 + "px " + ty * .36 + "px," + tx * .6 + "px " + ty * .6 + "px";
@@ -802,13 +1128,13 @@ function installSkillMap() {
       viewport.setAttribute("height", clamp((vh - ty) / scale, y, height) - y);
     }
 
-    setOverlay(opts.overlay || graphData.userOverlay);
+    setOverlay(opts.overlay || opts.userOverlay || graphData.userOverlay);
     setExamFilter(scope);
     camera = window.__labPanZoom(stage, world, {
       natW: width, natH: height, minScale: .02, maxScale: 2.8, maxFitScale: 1.2, pad: 16, onChange: onCamera,
     });
     if (nodes.has(active)) focusNode(active, false);
-    else if (camera.getState().scale < .4 && nodes.size) {
+    else if (camera.getState().scale < .28 && nodes.size) {
       const first = nodes.values().next().value.n;
       const group = groups.find(g => g.id === first.groupId);
       if (group && (stage.clientWidth - 32) / group.w >= .62) focusGroup(group.id, false);
@@ -817,7 +1143,7 @@ function installSkillMap() {
     nodes.get(opts.justLitId)?.card.classList.add("sm-pulse");
 
     const controller = {
-      updateMastery, setFog, setExamFilter, setOverlay, focusNode, focusGroup,
+      updateMastery, setFog, setExamFilter, setOverlay, setLayoutMode, setBridges, focusNode, focusGroup,
       highlightPath(nodeIds) {
         pathIds = Array.from(nodeIds || []).filter(id => nodes.has(id));
         highlight();
@@ -827,6 +1153,8 @@ function installSkillMap() {
       destroy() {
         clearTimeout(openTimer);
         cancelAnimationFrame(cameraFrame);
+        document.removeEventListener("keydown", shortcuts, true);
+        clearTimeout(switchTimer);
         camera.destroy();
         map.remove();
         if (instances.get(hostEl) === controller) instances.delete(hostEl);
@@ -837,4 +1165,4 @@ function installSkillMap() {
   }
   window.__labSkillMap = { mount };
 }
-export const SKILL_MAP_JS = `(${installSkillMap.toString()})();`;
+export const SKILL_MAP_JS = `(${installSkillMap.toString()})((${createLayoutEngine.toString()})());`;
