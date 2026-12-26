@@ -37,9 +37,11 @@ function createNodeMastery() {
     const byId = Object.create(null);
     const summary = { total: nodes.length, mastered: 0, learning: 0, review: 0, unvisited: 0 };
     const milestones = new Set();
+    const labIds = new Set();
     const due = (rec) => Number.isSafeInteger(rec.dueAt) && rec.dueAt > 0 && rec.dueAt <= now;
 
     for (const node of nodes) {
+      if (node.kind === "lab") labIds.add(node.id);
       // id 是图上的地址，nodeId 是与标题、章序、布局无关的永久语义键。
       const courseId = node.courseId || graphData.courseId || node.id.split("/")[0];
       const key = node.storageKey || node.nodeKey || courseId + "::node-" + (node.nodeId || node.id);
@@ -98,9 +100,13 @@ function createNodeMastery() {
     }
 
     for (const { type, from, to } of list(graphData.edges)) {
-      if (type !== "prereq" || !byId[to] || milestones.has(from)) continue;
-      byId[to].locked = true;
-      byId[to].prereqMissing.push(from);
+      // 实验还需掌握所有挂载的理论课节，跨节关联不参与解锁。
+      if (type !== "prereq" && !(type === "lab" && labIds.has(to))) continue;
+      const target = byId[to];
+      if (!target || milestones.has(from)) continue;
+      target.prereqMissing.push(from);
+      // 已开始、待复盘或已掌握的节点保留前置提示，但不再蒙雾。
+      target.locked = target.state === "unvisited";
     }
     return { byId, summary };
   }
