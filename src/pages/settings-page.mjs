@@ -440,11 +440,11 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     const miniInner = isCode
       ? `<span class="pal-mini-code"><i style="font-style:normal;color:${p.syn[0]}">static</i> <i style="font-style:normal;color:${p.syn[1]}">int</i> <i style="font-style:normal;color:${p.syn[3]}">sum</i>(<i style="font-style:normal;color:${p.syn[2]}">"ok"</i>)</span><span class="pal-mini-bar"></span>`
       : p.id === "astrolabe"
-      ? `<span class="pal-mini-txt">暗夜微光</span>
-         <svg class="pal-astro" viewBox="0 0 78 32" aria-hidden="true" fill="none" stroke="${p.primary}">
-           <circle cx="39" cy="16" r="15" stroke-dasharray="1 2.14"/><circle cx="39" cy="16" r="12"/>
-           <ellipse cx="39" cy="16" rx="37" ry="7" transform="rotate(-12 39 16)" stroke="${p.accent}"/>
-           <circle cx="39" cy="16" r="3" fill="${p.primary}"/><circle cx="61" cy="6" r="2" fill="${p.accent}" stroke="none"/>
+      ? `<span class="pal-mini-txt">暖金星图</span>
+         <svg class="pal-astro" viewBox="0 0 78 32" aria-hidden="true" fill="${p.ink}">
+           <path d="M6 9 19 6 31 11 43 18 60 26 72 13 48 8 43 18" fill="none" stroke="${p.primary}" stroke-opacity=".6"/>
+           <path d="M6 9h.1M19 6h.1M31 11h.1M43 18h.1M60 26h.1M72 13h.1M48 8h.1" stroke="${p.ink}" stroke-width="3" stroke-linecap="round"/>
+           <path d="M19 1l1 4 4 1-4 1-1 4-1-4-4-1 4-1ZM72 7l1 5 4 1-4 1-1 5-1-5-4-1 4-1Z" fill="${p.primary}"/>
          </svg>`
       : `<span class="pal-mini-txt">§7.1 分部积分</span><span class="pal-mini-bar"></span>`;
     return `<button type="button" class="pal-card" ${attr} style="--p-bg:${p.bg};--p-card:${p.card};--p-ac:${p.accent};--p-pill:${p.pillBg || p.accent};--p-ink:${p.ink}">

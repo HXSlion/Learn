@@ -26,7 +26,7 @@ export const EYE_PALETTES = [
   { id: "plum", name: "绯樱暮夜", mode: "night", cat: "reading", bg: "#1C1418", card: "#271C22", accent: "#E096A8", pillBg: "#6E2F46", primary: "#E5B567", onPrimary: "#1C1418", ink: "#EAE0E3", desc: "复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对" },
   { id: "oled-obsidian", name: "OLED 曜石纯黑", mode: "night", cat: "code", bg: "#07080B", card: "#111319", accent: "#7EB6FF", pillBg: "#224B85", primary: "#F09362", onPrimary: "#0D0F14", ink: "#ECEFF4", syn: ["#C792EA", "#82AAFF", "#C3E88D", "#7FDBCA"], desc: "近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码" },
   { id: "github-dark", name: "GitHub 深黑极客", mode: "night", cat: "code", bg: "#0D1117", card: "#161B22", accent: "#58A6FF", pillBg: "#1F5599", primary: "#F78166", onPrimary: "#0D1117", ink: "#E6EDF3", syn: ["#FF7B72", "#79C0FF", "#A5D6FF", "#D2A8FF"], desc: "GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透" },
-  { id: "astrolabe", name: "天文星盘", mode: "night", cat: "special", bg: "#0C1024", card: "#171E38", accent: "#81E2E3", pillBg: "#205866", primary: "#EDC47C", onPrimary: "#19162A", ink: "#E9EDFC", desc: "限定深空靛蓝 + 暖黄铜金与星光青，画布自动点亮同心星盘刻度与暗夜星轨" },
+  { id: "astrolabe", name: "天文星盘", mode: "night", cat: "special", bg: "#0B0F20", card: "#131830", accent: "#E8C782", pillBg: "#45395A", primary: "#E6C27A", onPrimary: "#171324", ink: "#F4EFE3", desc: "深靛夜空中，暖金细线串起北斗七星，伴你静心夜读" },
 ];
 
 export const STYLE_PRESETS = [

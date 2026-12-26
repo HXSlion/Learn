@@ -10,82 +10,82 @@ export function observatory(sky, uid) {
   function layer(item, depth, w, h) {
     item.style.setProperty("--tile-w", w + "px");
     item.style.setProperty("--tile-h", h + "px");
-    layers.push({ item, depth, w, h });
-    return item;
+    const plane = { item, depth, w, h };
+    layers.push(plane);
+    return plane;
   }
-  function tile(root, name, w, h, seconds) {
+  function tile({ item: root, w, h }, name, seconds = 0, delay = 0) {
     const id = uid + "-" + name;
     const pattern = svg(root, "pattern", { id, width: w, height: h, patternUnits: "userSpaceOnUse" });
     const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
     if (seconds) {
       field.classList.add("sm-twinkle");
       field.style.setProperty("--period", seconds + "s");
+      field.style.setProperty("--phase", -delay + "s");
     }
     return pattern;
   }
 
-  const nebula = layer(document.createElement("span"), .12, 1080, 760);
-  nebula.className = "sm-nebula";
-  sky.append(nebula);
-  const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .28, 640, 492);
-  const dust = tile(stars, "dust", 640, 492);
-  // 固定种子，按亮度合并为三条点路径。只有亮星分组做透明度呼吸。
+  const nebula = layer(document.createElement("span"), .10, 1080, 760);
+  nebula.item.className = "sm-nebula";
+  sky.append(nebula.item);
+
+  // 星图从半个图幅处开始显示。让北斗落在窄屏左上方，其余星座散布在不同方位。
+  const chart = layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
+  const thread = tile(chart, "thread");
+  const lights = [tile(chart, "gold", 9, 2), tile(chart, "ivory", 13, 9)];
+  const flare = "M0-6Q.6-.7 4.6 0Q.6.7 0 6Q-.6.7-4.6 0Q-.6-.7 0-6Z";
+  const glow = svg(chart.item, "radialGradient", { id: uid + "-glow" });
+  svg(glow, "stop", { "stop-color": "currentColor", "stop-opacity": .38 });
+  svg(glow, "stop", { offset: 1, "stop-color": "currentColor", "stop-opacity": 0 });
+  function constellation(points, bright, strands = [points.map((_, i) => i)]) {
+    const line = indices => "M" + indices.map(i => points[i].join(" ")).join("L");
+    const d = strands.map(line).join("");
+    svg(thread, "path", { d, fill: "none", stroke: "currentColor", "stroke-opacity": .22, "stroke-width": .95 });
+    points.forEach(([cx, cy], i) => {
+      const phase = bright.indexOf(i);
+      const major = phase !== -1;
+      svg(thread, "circle", { cx, cy, r: major ? 1.65 : 1.15, fill: "var(--ink)", opacity: major ? .86 : .58 });
+      if (!major) return;
+      const group = lights[phase % lights.length];
+      svg(group, "circle", { cx, cy, r: 11, fill: "url(#" + uid + "-glow)" });
+      svg(group, "path", { d: flare, transform: "translate(" + cx + " " + cy + ")", fill: i % 2 ? "var(--ink)" : "currentColor" });
+    });
+  }
+  // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
+  constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
+  constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
+  constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
+  constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
+  constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+
+  // 星尘按亮度合并路径。只让两簇较亮的微粒漂移，动画数量与视口大小无关。
+  const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
   let seed = 9217;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (const [count, size, color] of [[185, 1, "#cedaff80"], [60, 1.5, "#adf3f493"], [22, 2, "#ffe0a8bd"]]) {
+  function scatter(pattern, count, size, color) {
     let d = "";
-    for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * 640) + " " + Math.floor(random() * 492) + "h.01";
-    svg(dust, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
+    for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * stars.w) + " " + Math.floor(random() * stars.h) + "h.01";
+    svg(pattern, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
   }
-  for (const [i, seconds] of [4.8, 6.3, 7.6].entries()) {
-    const lights = tile(stars, "light" + i, 640, 492, seconds);
-    const fill = i === 1 ? "var(--astro-cyan)" : "#ffdfa5";
-    for (const [x, y] of [[53 + 203 * i, 97 + 52 * i], [216 + 174 * i, 430 - 69 * i]]) {
-      svg(lights, "circle", { cx: x, cy: y, r: 5, fill, opacity: .09 });
-      svg(lights, "path", { d: "M" + x + " " + y + "m0-7 1 6 5 1-5 1-1 7-1-7-5-1 5-1Z", fill });
-    }
+  scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
+  scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
+  scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+
+  // 外框跟随卡片宽高，四角星芒独立使用正方形视口，避免宽节点把星芒拉长。
+  const reticle = svg(document.createDocumentFragment(), "svg", { class: "sm-reticle", "aria-hidden": true });
+  const frame = svg(reticle, "g", { fill: "none", stroke: "currentColor" });
+  svg(frame, "rect", { width: "100%", height: "100%", rx: "1em", "stroke-width": ".07em" });
+  const corners = svg(reticle, "g", { class: "sm-vernier", fill: "currentColor" });
+  for (const x of [0, 100]) for (const y of [0, 100]) {
+    const corner = svg(corners, "svg", { x: x + "%", y: y + "%", width: "1em", height: "1em",
+      viewBox: "0 0 12 12", overflow: "visible" });
+    svg(corner, "path", { d: flare, transform: "translate(" + (x ? -3 : 3) + " " + (y ? -3 : 3) + ")" });
   }
 
-  const grid = layer(svg(sky, "svg", { class: "sm-graticule" }), .45, 960, 640);
-  const chart = tile(grid, "grid", 960, 640);
-  const arcs = svg(chart, "g", { fill: "none", "stroke-width": .72 });
-  for (const x of [80, 240, 400, 560, 720, 880]) {
-    svg(arcs, "path", { d: "M" + x + " 0c-70 107-70 213 0 320s70 213 0 320",
-      stroke: "var(--astro-cyan)", opacity: .16 });
-  }
-  for (const y of [80, 240, 400, 560]) {
-    const ruled = y === 80 || y === 400;
-    let d = "", ticks = "";
-    for (let x = 0; x <= 960; x += 8) {
-      const angle = x * Math.PI / 480;
-      const v = (y + 64 * Math.sin(angle)).toFixed(2);
-      d += (x ? "L" : "M") + x + " " + v;
-      if (!ruled || x % 16 || x === 960) continue;
-      const length = x % 80 ? 3 : 7;
-      ticks += "M" + x + " " + v + "l" + (-.42 * Math.cos(angle) * length).toFixed(2) + " " + length;
-      if (x % 240 === 80) {
-        svg(chart, "text", { x: x + 5, y: v - 7, fill: "currentColor", "font-size": 10,
-          opacity: .58 }).textContent = (x - 80) / 8 + "°";
-        svg(chart, "path", { d: "M" + x + " " + v + "m0-4 3 4-3 4-3-4Z", fill: "currentColor", opacity: .55 });
-      }
-    }
-    svg(arcs, "path", { d: d + ticks, stroke: ruled ? "currentColor" : "var(--astro-cyan)", opacity: ruled ? .32 : .14 });
-  }
-
-  // 仅一枚游标，随焦点迁移。与节点共用局部坐标，天然跟随拖动及布局过渡。
-  const reticle = svg(document.createDocumentFragment(), "svg", {
-    class: "sm-reticle", viewBox: "-150 -150 300 300", preserveAspectRatio: "none", "aria-hidden": true,
-  });
-  const dial = svg(reticle, "g", {});
-  svg(dial, "circle", { r: 136, opacity: .68 });
-  svg(dial, "circle", { r: 140, pathLength: 360, "stroke-width": 6, "stroke-dasharray": ".45 2.55", opacity: .76 });
-  svg(dial, "circle", { r: 142, pathLength: 360, "stroke-width": 12, "stroke-dasharray": ".8 14.2" });
-  const cursor = svg(reticle, "g", { class: "sm-vernier" });
-  svg(cursor, "circle", { r: 126, pathLength: 360, "stroke-dasharray": "34 11", opacity: .7 });
-  for (const angle of [0, 90, 180, 270]) {
-    svg(cursor, "path", { d: "M-5-132H5L0-121Z M-13-128v-5 M13-128v-5", fill: "currentColor", transform: "rotate(" + angle + ")" });
-  }
-
+  // 课程图自带方向标记。节内连线按目标节点顺序排列，第一条指向第二张卡片。
+  const lessonWires = sky.parentElement?.querySelector(".read-wires");
+  let incoming;
   const wrap = (v, period) => v - Math.round(v / period) * period;
   return {
     sync(scale, tx, ty) {
@@ -96,10 +96,18 @@ export function observatory(sky, uid) {
       }
     },
     lock(card) {
-      if (!card) reticle.remove();
-      else if (reticle.parentNode !== card) card.append(reticle);
+      if (reticle.parentNode === card) return;
+      incoming?.classList.remove("sm-upstream");
+      if (!card) return reticle.remove();
+      card.append(reticle);
+      if (lessonWires) {
+        const index = [...card.parentElement.children].indexOf(card);
+        incoming = lessonWires.children[index - 1];
+        incoming?.classList.add("sm-upstream");
+      }
     },
     destroy() {
+      incoming?.classList.remove("sm-upstream");
       reticle.remove();
       sky.replaceChildren();
     },

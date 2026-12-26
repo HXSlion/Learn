@@ -185,14 +185,13 @@ const HOME_CSS = `
   position:relative;min-height:430px;overflow:hidden;
   display:flex;flex-direction:column;justify-content:space-between;
   padding:24px 32px 26px;
-  background-image:
-    repeating-linear-gradient(to right,var(--xa-grid) 0 1px,transparent 1px 40px),
-    repeating-linear-gradient(to bottom,var(--xa-grid) 0 1px,transparent 1px 40px);
+  background:radial-gradient(ellipse 48% 78% at 76% 50%,color-mix(in srgb,var(--accent) 8%,transparent),transparent),var(--bg);
 }
-.ex-canvas-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.ex-illustration{position:absolute;inset:0 0 20% 13%}
+.ex-illustration canvas{width:100%;height:100%;display:block;pointer-events:none}
 .ex-scrim{
   position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(96deg, var(--bg) 0%, var(--bg) 38%, color-mix(in srgb,var(--bg) 74%,transparent) 56%, transparent 82%);
+  background:linear-gradient(96deg,var(--bg) 39%,color-mix(in srgb,var(--bg) 62%,transparent) 50%,transparent 69%);
 }
 .ex-hud-top{
   position:relative;z-index:2;
@@ -287,7 +286,7 @@ const HOME_CSS = `
   transition:all var(--dur-fast);
 }
 .band-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.band-pill i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.band-pill i{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--band)}
 .band-pill:hover{background:var(--primary-bg);color:var(--ink)}
 .band-pill.is-on{
   background:var(--accent-soft);border:2px solid var(--accent);color:var(--accent-deep);
@@ -368,6 +367,10 @@ const HOME_CSS = `
 .v-mini-ring svg{width:28px;height:28px;transform:rotate(-90deg)}
 .v-mini-ring circle.bg{fill:none;stroke:var(--lab-border-soft);stroke-width:3}
 .v-mini-ring circle.fg{fill:none;stroke:var(--tc,var(--accent));stroke-width:3;stroke-linecap:round}
+[data-palette="astrolabe"] .v-mini-ring circle.fg{stroke:var(--astro-mist)}
+[data-palette="astrolabe"] .v-pill.is-on circle.fg{stroke:var(--astro-gold)}
+[data-palette="astrolabe"] .band-pill i{background:var(--astro-mist)}
+[data-palette="astrolabe"] :is(.folder-box:not(.is-new),.dossier)::before{background:var(--night-pill-bg)}
 .v-mini-ring span{position:absolute;inset:0;display:grid;place-items:center;font:800 9px/1 ui-monospace,monospace;color:var(--ink)}
 .v-pill-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
 .v-pill-code{font:800 10px/1 ui-monospace,monospace;letter-spacing:.08em;color:var(--ink2)}
@@ -590,6 +593,14 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .band-bar{flex-wrap:wrap;gap:7px}
   .band-pills-wrap{flex:1 0 100%}
   .ex-canvas-stage{padding:18px 16px 22px;min-height:390px}
+  /* 画布在右半幅绘图。窄屏为插画单独留一行，让曲线完整露出，避开文字和操作区。 */
+  .ex-illustration{position:relative;inset:auto;flex:none;width:168%;margin-left:-68%;height:124px}
+  .ex-scrim{display:none}
+  .ex-main{margin:4px 0 0;gap:16px}
+  .ex-ghost-no{display:none}
+  .ex-dial-card{padding:10px 12px;gap:10px}
+  .ex-ring-wrap,.ex-ring-wrap svg{width:52px;height:52px}
+  .ex-ring-val{font-size:11px}
   .ex-copy{width:100%;max-width:100%;min-width:0}
   .ex-kicker{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
   .ex-title-wrap{flex-direction:column;align-items:flex-start;gap:4px;width:100%}
@@ -599,7 +610,6 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .ex-cta-row{flex-wrap:nowrap;gap:8px}
   .ex-cta-primary{padding:11px 15px;font-size:13.5px;white-space:nowrap}
   .ex-cta-row .lab-btn{padding:10px 13px!important;font-size:13px!important;white-space:nowrap}
-  .ex-scrim{background:linear-gradient(180deg, color-mix(in srgb,var(--bg) 93%,transparent) 0%, color-mix(in srgb,var(--bg) 80%,transparent) 65%, color-mix(in srgb,var(--bg) 55%,transparent) 100%)}
   .stage-binder{padding:18px 14px 28px}
   .fld-cks{grid-template-columns:1fr}
 }
@@ -807,7 +817,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
         '<button type="button" class="band-pill'+(activeBand==="all"?" is-on":"")+'" data-band="all">全部课程 ('+BASE_COURSES.length+')</button>'+
         folders.map(function(f){
           var cnt=coursesInFolder(f.id).length;
-          return '<button type="button" class="band-pill'+(activeBand===f.id?" is-on":"")+'" data-band="'+f.id+'"><i style="background:'+fCol(f)+'"></i>'+f.name+' ('+cnt+')</button>';
+          return '<button type="button" class="band-pill'+(activeBand===f.id?" is-on":"")+'" data-band="'+f.id+'"><i style="--band:'+fCol(f)+'"></i>'+f.name+' ('+cnt+')</button>';
         }).join("");
     }else{
       bandEl.querySelectorAll("[data-band]").forEach(function(b){
@@ -1147,11 +1157,11 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
     <!-- 视图 A：动态学科展台 -->
     <section class="hf-view stage-exhibit is-on" id="view-a">
       <div class="ex-canvas-stage">
-        <canvas id="ex-canvas" aria-hidden="true"></canvas>
-        <div class="ex-scrim" aria-hidden="true"></div>
         <div class="ex-hud-top">
           <span class="ex-live-dot"><i></i><span id="ex-hud-code">ALL</span></span>
         </div>
+        <div class="ex-illustration" aria-hidden="true"><canvas id="ex-canvas"></canvas></div>
+        <div class="ex-scrim" aria-hidden="true"></div>
         <div class="ex-main">
           <div class="ex-copy" id="ex-copy"></div>
           <div class="ex-dial-card" id="ex-dial"></div>
