@@ -293,6 +293,8 @@ export const READING_FLOW_JS = `
   var totalMins=Number((window.__LEARN_META&&window.__LEARN_META.minutes)||25);
 
   var anchors=[].slice.call(document.querySelectorAll("[data-stage-anchor]"));
+  var scrollPane=document.getElementById("mv-scroll");
+  function readingBlock(){return scrollPane && scrollPane.dataset.readMode==="focus";}
   var deskList=document.getElementById("stage-list-desk");
   var mobList=document.getElementById("stage-list-mob");
   var deskLis=deskList?[].slice.call(deskList.querySelectorAll("li")):[];
@@ -346,11 +348,14 @@ export const READING_FLOW_JS = `
     var curIdx=-1;
     var bottom=window.scrollY>20 && window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-32;
     var anchorY=window.innerWidth<=1180?150:120;
+    var focused=readingBlock();
     anchors.forEach(function(s,i){
-      var hidden=!visibleAnchor(s);
+      // 聚焦态保留完整的阶段导航，只用当前可见锚点计算高亮。
+      var visible=!(focused && s.hidden) && visibleAnchor(s);
+      var hidden=!visible && !(focused && s.classList.contains("is-read-hidden"));
       if(deskLis[i] && deskLis[i].hidden!==hidden) deskLis[i].hidden=hidden;
       if(mobLis[i] && mobLis[i].hidden!==hidden) mobLis[i].hidden=hidden;
-      if(hidden) return;
+      if(!visible) return;
       if(curIdx<0 || bottom || (window.scrollY>20 && s.getBoundingClientRect().top<=anchorY)) curIdx=i;
     });
     if(performance.now()<lockUntil && anchors[lastCur] && visibleAnchor(anchors[lastCur])) return;
@@ -363,13 +368,16 @@ export const READING_FLOW_JS = `
     e.preventDefault();
     var id=a.getAttribute("data-stage-target");
     var idx=anchors.findIndex(function(s){return s.getAttribute("data-stage-anchor")===id;});
-    if(idx<0 || !visibleAnchor(anchors[idx])) return;
+    if(idx<0) return;
+    var fromFocus=readingBlock();
+    if(fromFocus && window.__labSetReadMode) window.__labSetReadMode("scroll");
+    if(!visibleAnchor(anchors[idx])) return;
     var sec=anchors[idx];
     setStage(idx,true);
     var noMotion=window.__labMotionMode && window.__labMotionMode()==="off";
     var maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
     var offset=window.innerWidth<=1180?124:80;
-    var targetY=idx===0?0:Math.min(maxScroll,Math.max(0,sec.getBoundingClientRect().top+window.scrollY-offset));
+    var targetY=idx===0 && !fromFocus?0:Math.min(maxScroll,Math.max(0,sec.getBoundingClientRect().top+window.scrollY-offset));
     var scrollDur=0;
     if(noMotion) window.scrollTo(0,targetY);
     else if(window.__labScrollTo) scrollDur=window.__labScrollTo(targetY)||0;
@@ -379,11 +387,13 @@ export const READING_FLOW_JS = `
   if(deskList) deskList.addEventListener("click",onStageClick);
   if(mobList) mobList.addEventListener("click",onStageClick);
 
-  document.addEventListener("learn:view",function(){
+  function refreshStages(){
     lockUntil=0;
     lastCur=null;
     onScroll();
-  });
+  }
+  document.addEventListener("learn:view",refreshStages);
+  if(scrollPane && scrollPane.hasAttribute("data-read-mode")) scrollPane.addEventListener("learn:read-mode",refreshStages);
   if(window.ResizeObserver){
     var stageObserver=new ResizeObserver(onScroll);
     anchors.forEach(function(anchor){stageObserver.observe(anchor);});

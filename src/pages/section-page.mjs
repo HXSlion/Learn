@@ -205,6 +205,311 @@ const SECTION_PLUGINS_JS = [
   MULTIVIEW_JS,
 ].join("\n");
 
+const LESSON_GRAPH_CSS = `
+/* 搜索从闪卡或打印视图切回时，入场动画不能改变锚点的测量坐标。 */
+@keyframes read-appear{from{opacity:0}to{opacity:1}}
+#mv-scroll[data-read-mode].is-on{animation-name:read-appear}
+.read-guide,.read-exits{
+  padding:14px 16px;background:var(--lab-surface);color:var(--ink);
+  border:1.5px solid var(--lab-border-soft);border-radius:16px;
+}
+html[data-style="brutalist"] :is(.read-guide,.read-exits,.read-hop,.read-chip){
+  border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);
+}
+.read-guide{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+  gap:12px;margin-bottom:24px;scroll-margin-top:calc(var(--topbar-h,56px) + 22px);
+}
+.read-map{color:var(--accent);font:800 13px/1.5 var(--sans);text-decoration:none}
+.read-map:hover{text-decoration:underline}
+.read-count,.read-position,.read-exits small{
+  display:block;font:700 12px/1.5 var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums;
+}
+.read-track{
+  display:flex;align-items:center;position:relative;overflow-x:auto;scrollbar-width:none;
+  padding:8px 12px;min-width:0;
+}
+.read-track::-webkit-scrollbar{display:none}
+.read-chip{
+  position:relative;flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 7px;
+  border:1.5px solid var(--lab-border-soft);border-radius:999px;background:var(--lab-surface-2);
+  color:var(--ink2);cursor:pointer;font:700 13px/1.35 var(--sans);white-space:nowrap;
+  transition:background-color var(--dur-fast),color var(--dur-fast),border-color var(--dur-fast);
+}
+.read-chip + .read-chip{margin-left:18px}
+.read-chip + .read-chip::before{
+  content:"";position:absolute;right:100%;width:19px;height:2px;background:var(--lab-border-soft);
+}
+.read-chip b{
+  display:grid;place-items:center;width:22px;height:22px;border-radius:50%;
+  font:800 12px/1 var(--round);background:var(--lab-surface);color:var(--ink2);
+}
+.read-chip.is-lit b{background:var(--accent);color:var(--on-accent)}
+.read-chip:hover,.read-chip[aria-current="step"],.read-hop:hover{
+  border-color:var(--accent);color:var(--accent);background:var(--accent-soft);
+}
+.read-step,.read-exit-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.read-step{padding:16px 0;border-top:1px solid var(--lab-border-soft);overflow-anchor:none}
+.read-step .lab-btn,.read-exits .lab-btn{min-height:38px}
+.read-step button:disabled{opacity:.55;cursor:default;transform:none}
+.read-exits{margin-top:20px;padding:20px}
+.read-exit-head strong{font:800 19px/1.4 var(--round)}
+.read-exits small{margin:16px 0 7px}
+.read-links{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+.read-hop{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;
+  padding:13px 15px;border:1.5px solid var(--lab-border-soft);border-radius:12px;
+  background:var(--lab-surface-2);color:var(--ink);text-decoration:none;overflow-wrap:anywhere;
+  transition:background-color var(--dur-fast),border-color var(--dur-fast),transform var(--dur-fast) var(--ease-out);
+}
+.read-hop span{font:700 12px/1.5 var(--sans);color:var(--accent)}
+.read-hop b{font:800 15px/1.45 var(--round)}
+.read-hop::after{content:"→";grid-column:2;grid-row:1/3;color:var(--accent)}
+.read-hop:hover{transform:translateY(-2px)}
+@media(max-width:1180px){
+  .read-guide{scroll-margin-top:calc(var(--topbar-h,56px) + 72px)}
+}
+@media(max-width:680px){
+  .read-guide{grid-template-columns:1fr auto;padding:12px;gap:6px}
+  .read-track{grid-column:1/-1;grid-row:2;padding:8px}
+  .read-guide .mv-seg button{padding:7px 8px}
+  .read-position{display:none}
+  .read-step{gap:6px}
+  .read-step .lab-btn{padding:8px}
+  .read-exits{padding:14px}
+}
+.read-step[hidden],.read-exits[hidden]{display:none!important}
+@media screen{
+  #mv-scroll[data-read-mode="focus"] #lesson-blocks > .is-read-hidden{display:none!important}
+}
+@media print{
+  .read-guide,.read-step,.read-exits{display:none!important}
+  #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
+}
+`;
+
+function renderReadGuide({ blocks, courseMapHref }) {
+  const chips = blocks.map((block, i) =>
+    `<button type="button" class="read-chip" data-read-block="${esc(block.id)}" data-press><b aria-hidden="true">${i + 1}</b>${esc(block.title)}</button>`
+  ).join("");
+  return `<nav class="read-guide" aria-label="本节技能树">
+        <div><a class="read-map" href="${esc(courseMapHref)}">← 课程星图</a>
+          <span class="read-count" aria-live="polite">0/${blocks.length} 块已点亮</span></div>
+        <div class="read-track" data-drag-scroll data-scroll-fade>${chips}</div>
+        <div class="mv-seg" data-slide-group data-slide-clip role="group" aria-label="本节阅读模式">
+          <button type="button" class="is-on" data-read-to="scroll" aria-pressed="true">顺读整节</button>
+          <button type="button" data-read-to="focus" aria-pressed="false">聚焦节点</button>
+        </div>
+      </nav>`;
+}
+
+function renderReadFooter({ nextHops = [], courseMapHref }) {
+  const sameWeek = (hop) => hop.sameChapter && hop.edgeType !== "lab";
+  const group = (title, hops) => hops.length ? `<small>${title}</small>
+        <div class="read-links">${hops.map((hop) =>
+          `<a class="read-hop" href="${esc(hop.href)}" data-press><span>§${esc(hop.secId)} · ${esc(hop.edgeLabel || (hop.edgeType === "lab" ? "Lab 支线" : "延伸学习"))}</span><b>${esc(hop.shortTitle)}</b></a>`
+        ).join("")}</div>` : "";
+  return `<div class="read-step" hidden>
+        <button type="button" class="lab-btn is-ghost" data-read-prev data-press>← 上一块</button>
+        <button type="button" class="lab-btn is-accent" data-read-next data-press>点亮本块并进入下一块 →</button>
+        <span class="read-position"></span>
+      </div>
+      <nav class="read-exits" aria-label="知识出口">
+        <div class="read-exit-head"><strong>${nextHops.length ? "后续解锁节点" : "本节学习结束"}</strong>
+          <a class="lab-btn is-accent" href="${esc(courseMapHref)}" data-press>返回课程星图 →</a></div>
+        ${group("同周下一节", nextHops.filter(sameWeek))}
+        ${group("跨周因果延伸 / Lab 支线", nextHops.filter((hop) => !sameWeek(hop)))}
+      </nav>`;
+}
+
+// 只在有图学案中内联。概念块使用稳定 id，正文、搜索和纸耳始终使用原始下标。
+function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }) {
+  const pane = document.getElementById("mv-scroll");
+  const content = document.getElementById("lesson-blocks");
+  const guide = pane.querySelector(".read-guide");
+  const track = guide.querySelector(".read-track");
+  const chips = [...track.querySelectorAll("[data-read-block]")];
+  const modes = guide.querySelectorAll("[data-read-to]");
+  const step = pane.querySelector(".read-step");
+  const prev = step.querySelector("[data-read-prev]");
+  const next = step.querySelector("[data-read-next]");
+  const exits = pane.querySelector(".read-exits");
+  let current = 0;
+  const store = window.LearnStore;
+  let done = new Set(store.getNode(storageKey)?.completedBlocks);
+
+  // shared 正文可能属于多个概念块，已可见时优先留在当前块。
+  function ownerOf(idx) {
+    return blocks[current].blockIndices.includes(idx) ? current : blocks.findIndex(b => b.blockIndices.includes(idx));
+  }
+
+  function paintProgress() {
+    let count = 0;
+    chips.forEach((chip, i) => {
+      const lit = done.has(blocks[i].id);
+      if (lit) count++;
+      chip.classList.toggle("is-lit", lit);
+      chip.querySelector("b").textContent = lit ? "✓" : i + 1;
+      chip.setAttribute("aria-label", (i + 1) + ". " + chip.lastChild.textContent + (lit ? "，已点亮" : ""));
+    });
+    guide.querySelector(".read-count").textContent = count + "/" + blocks.length + " 块已点亮";
+  }
+  function refreshProgress() {
+    done = new Set(store.getNode(storageKey)?.completedBlocks);
+    paintProgress();
+  }
+
+  function syncCanvases() {
+    // 活模型通过 resize 重绘（静态或减弱动效时没有连续绘制帧），该事件也会同步草稿纸。
+    if (content.querySelector('[data-fig-preset]:not([hidden]):not(.is-plugin-off)')) {
+      window.dispatchEvent(new Event("resize"));
+      return;
+    }
+    content.querySelectorAll(".scratch-wrap").forEach(pad => {
+      if (pad._inited && pad._resize && pad.getClientRects().length) pad._resize();
+    });
+  }
+  function centerChip(instant) {
+    const chip = chips[current];
+    window.__labScrollLeft(track, chip.offsetLeft - (track.clientWidth - chip.offsetWidth) / 2, instant ? 0 : 260);
+  }
+
+  // 搜索与阶段导航在本次调用返回后立刻量坐标，禁止延后显隐或主动纵向滚动。
+  function show(mode, index, instant = false) {
+    const focus = mode === "focus";
+    current = index;
+    pane.dataset.readMode = mode;
+    const last = current === blocks.length - 1;
+    const active = document.activeElement;
+    if ((step.contains(active) && (!focus || index === 0 && active === prev)) ||
+        (exits.contains(active) && focus && !last)) {
+      (focus ? chips[current] : modes[0]).focus({ preventScroll: true });
+    }
+    for (const el of content.children) {
+      const idx = Number(el.dataset.hostIdx ?? el.dataset.idx);
+      const hide = focus && !blocks[current].blockIndices.includes(idx);
+      if (hide === el.classList.contains("is-read-hidden")) continue;
+      if (hide) {
+        if (el.contains(active)) chips[current].focus({ preventScroll: true });
+        el.querySelector('.ear-trigger[aria-expanded="true"]')?.click();
+      }
+      el.classList.toggle("is-read-hidden", hide);
+      el.hidden = hide;
+      el.toggleAttribute("inert", hide);
+    }
+    step.hidden = !focus;
+    exits.hidden = focus && !last;
+    prev.disabled = current === 0;
+    next.textContent = last ? "点亮本节完成 ✓" : "点亮本块并进入下一块 →";
+    step.querySelector(".read-position").textContent = (current + 1) + " / " + blocks.length;
+    chips.forEach((chip, i) => {
+      if (focus && i === current) chip.setAttribute("aria-current", "step");
+      else chip.removeAttribute("aria-current");
+    });
+    modes.forEach(button => {
+      const on = button.dataset.readTo === mode;
+      button.classList.toggle("is-on", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+    window.__labSyncSlider(modes[0], instant);
+    if (focus) centerChip(instant);
+    pane.dispatchEvent(new CustomEvent("learn:read-mode"));
+    if (!instant) requestAnimationFrame(syncCanvases);
+  }
+
+  function remember(mode) {
+    try { localStorage.setItem("learn-read-mode", mode); } catch {}
+  }
+  window.__labSetReadMode = function(mode) {
+    if (mode !== "scroll" && mode !== "focus") return;
+    remember(mode);
+    show(mode, current);
+  };
+  window.__labRevealBlock = function(blockIdx) {
+    if (!pane.classList.contains("is-on")) document.querySelector('[data-mv-view="scroll"]').click();
+    const index = ownerOf(Number(blockIdx));
+    if (index < 0) show("scroll", current);
+    else if (index !== current) show(pane.dataset.readMode, index);
+  };
+
+  function scrollToGuide() {
+    const offset = parseFloat(getComputedStyle(guide).scrollMarginTop);
+    return window.__labScrollTo(window.scrollY + guide.getBoundingClientRect().top - offset, { duration: 480 });
+  }
+  let releaseHeight;
+  function goTo(index) {
+    if (!blocks[index]) return;
+    // 从长块底部切到短块时保留滚动空间，避免浏览器先把 scrollY 硬截到新页底。
+    clearTimeout(releaseHeight);
+    const top = guide.getBoundingClientRect().top;
+    pane.style.minHeight = Math.max(0, window.innerHeight - top) + "px";
+    remember("focus");
+    show("focus", index);
+    chips[index].focus({ preventScroll: true });
+    window.__labSwap(content, null, { dy: 0 });
+    const duration = scrollToGuide();
+    releaseHeight = setTimeout(() => { pane.style.minHeight = ""; }, duration + 50);
+  }
+  modes.forEach(button => button.addEventListener("click", () => {
+    const mode = button.dataset.readTo;
+    if (mode === "focus") goTo(current);
+    else {
+      window.__labSetReadMode("scroll");
+      window.__labSwap(content, null, { dy: 0 });
+    }
+  }));
+  chips.forEach((chip, i) => chip.addEventListener("click", () => goTo(i)));
+  prev.addEventListener("click", () => goTo(current - 1));
+  next.addEventListener("click", () => {
+    const record = store.getNode(storageKey);
+    for (const blockId of record?.completedBlocks || []) done.add(blockId);
+    done.add(blocks[current].id);
+    const missing = blocks.findIndex(block => !done.has(block.id));
+    const mastered = missing < 0 || record?.status === "mastered";
+    const saved = store.upsertNode(storageKey, {
+      courseId, nodeId, completedBlocks: [...done], status: mastered ? "mastered" : "learning", visitedAt: Date.now(),
+    });
+    if (!saved || saved.ok === false) {
+      window.__learnToast?.("进度暂时无法保存，请检查浏览器存储");
+    } else if (missing < 0) {
+      try { sessionStorage.setItem("learn.skillmap.justLit." + courseId, id); } catch {}
+      window.__learnToast?.("本节已点亮");
+    }
+    paintProgress();
+    if (current + 1 < blocks.length) goTo(current + 1);
+    else if (missing >= 0) goTo(missing);
+  });
+  window.addEventListener("storage", event => {
+    if (event.key === "learn.nodes.v1" || event.key === null) refreshProgress();
+  });
+  window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
+  document.addEventListener("learn:view", event => {
+    if (event.detail !== "scroll") return;
+    if (pane.dataset.readMode === "focus") centerChip(true);
+    requestAnimationFrame(syncCanvases);
+  });
+
+  const requested = new URLSearchParams(location.search).get("node");
+  let focus = false;
+  if (requested !== null) {
+    current = blocks.findIndex(block => block.id === requested);
+    focus = current >= 0;
+    if (!focus) current = 0;
+  } else {
+    try { focus = localStorage.getItem("learn-read-mode") === "focus"; } catch {}
+  }
+  const card = location.hash.match(/^#card-(\d+)(?:~(?:p|gl|node|pin)-.+)?$/);
+  if (card) {
+    const index = ownerOf(Number(card[1]));
+    if (index < 0) focus = false;
+    else current = index;
+  }
+  paintProgress();
+  show(focus ? "focus" : "scroll", current, true);
+  if (focus && requested !== null && !card) scrollToGuide();
+  store.upsertNode(storageKey, { visitedAt: Date.now() });
+}
+
 export function renderSectionPage({
   course,
   chapter,
@@ -216,6 +521,7 @@ export function renderSectionPage({
   sectionAsks = [],
   examsList = [],
   hasGlossary = false,
+  lessonGraph = null,
   math,
   katexCss,
   baseCss,
@@ -250,7 +556,7 @@ export function renderSectionPage({
   const pushAfter = (idx, html) => {
     if (!html) return;
     if (!afterSlot.has(idx)) afterSlot.set(idx, []);
-    afterSlot.get(idx).push(html);
+    afterSlot.get(idx).push(lessonGraph ? html.replace(/^<section /, `<section data-host-idx="${idx}" `) : html);
   };
   if (content.formulaAnatomy) {
     const at = Number.isInteger(content.formulaAnatomy.insertAfterBlock) ? content.formulaAnatomy.insertAfterBlock : 2;
@@ -498,6 +804,13 @@ export function renderSectionPage({
     l3CssParts.push(OPEN_NARRATIVE_CSS);
     l3JsParts.push(OPEN_NARRATIVE_JS);
   }
+  // 等插图、画布等插件按正常宽度完成初始化，再按概念块收起正文。
+  if (lessonGraph) {
+    const { courseId, id, nodeId, storageKey, blocks } = lessonGraph;
+    const data = { courseId, id, nodeId, storageKey, blocks: blocks.map(({ id, blockIndices }) => ({ id, blockIndices })) };
+    l3CssParts.push(LESSON_GRAPH_CSS);
+    l3JsParts.push(`(${initLessonGraph.toString()})(${JSON.stringify(data).replace(/</g, "\\u003c")});`);
+  }
   const askDrawerHtml = hasAsk ? renderAiCompanionDrawer(sectionAsks, { K }) : "";
   const lastVisitJs = `(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:${JSON.stringify(course.id)},sec:${JSON.stringify(section.id)},label:${JSON.stringify("§" + section.id + " " + section.title)},href:${JSON.stringify(`courses/${course.id}/${chapter.id}/${section.id}/index.html`)},courseRelHref:${JSON.stringify(`${chapter.id}/${section.id}/index.html`)}}));}catch(e){}})();`;
 
@@ -593,7 +906,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `�
 <div class="app">
   ${sidebar(course, section.id, examsList, hasGlossary)}
   <main>
-    <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
+    <div class="crumb">${lessonGraph ? `<a class="read-map" href="${esc(lessonGraph.courseMapHref)}">← 课程星图</a><span>/</span>` : ""}<a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
     <h1>${esc(m.title)}</h1>
     <div class="en xa-latin">${section.id} · ${m.titleEn}</div>
     <p class="dek">${rich(m.dek)}</p>
@@ -604,10 +917,10 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `�
     </div>
     ${mobStageBar}
     ${lessonDock}
-    <section class="mv-pane is-on" id="mv-scroll">
+    <section class="mv-pane is-on" id="mv-scroll"${lessonGraph ? ' data-read-mode="scroll"' : ""}>${lessonGraph ? "\n      " + renderReadGuide(lessonGraph) : ""}
       <div id="lesson-blocks">
 ${body}
-      </div>
+      </div>${lessonGraph ? "\n      " + renderReadFooter(lessonGraph) : ""}
     </section>
     ${deckPane}
     <section class="mv-pane" id="mv-print">${a4Html}</section>

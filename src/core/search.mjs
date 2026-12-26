@@ -356,6 +356,7 @@ export const GLOBAL_SEARCH_JS = `
     if(!m) return false;
     var unit=document.querySelector('.edge-unit[data-idx="'+m[1]+'"]');
     if(!unit) return false;
+    if(typeof window.__labRevealBlock==="function") window.__labRevealBlock(Number(m[1]));
     var subType=m[2]||"";
     var subVal=m[3]?decodeURIComponent(m[3]):"";
     var scrollTarget=unit;

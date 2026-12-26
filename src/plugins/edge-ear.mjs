@@ -425,7 +425,7 @@ export const EDGE_EAR_JS = `
     try{return JSON.parse(localStorage.getItem(NKEY)||"{}")||{};}catch(e){return {};}
   }
   function saveAllNotes(all){
-    try{localStorage.setItem(NKEY,JSON.stringify(all));}catch(e){}
+    try{localStorage.setItem(NKEY,JSON.stringify(all));return true;}catch(e){return false;}
   }
 
   function composeCopy(idx){
@@ -700,7 +700,9 @@ export const EDGE_EAR_JS = `
       starBtn.addEventListener("click",function(){
         var rec=getRec();
         rec.starred=!rec.starred;
-        saveAllNotes(allStore);
+        if(saveAllNotes(allStore)){
+          window.dispatchEvent(new CustomEvent("learn:notes",{detail:{lessonId:LESSON_ID}}));
+        }
         var r=starBtn.getBoundingClientRect();
         renderUnit();
         if(rec.starred && window.__labBurst) window.__labBurst(r.left+r.width/2,r.top+r.height/2);
