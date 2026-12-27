@@ -7,7 +7,7 @@
      2. 任意缩放倍率下支持鼠标左键 / 单指自由拖拽平移 + 软边界夹紧（永不拖丢）
      3. 滚轮 / 触控板捏合 / 移动端双指捏合以指针为中心无级缩放 + 空白区双击切放大/适应
      4. >6px 拖拽阈值 + 捕获期 click 抑制（拖拽绝不误点节点/标注）
-     5. 仅在交互中启用 will-change:transform，停稳 140ms 后自动释放以保持矢量字锐利
+     5. 仅在交互中启用 will-change:transform，停稳 70ms 后自动释放以保持矢量字锐利
      6. 完整 destroy() 生命周期，关窗零全局事件泄漏
    ============================================================ */
 
@@ -99,17 +99,21 @@ export const PAN_ZOOM_JS = `
     syncWorldBacking();
 
     var scale=1, tx=0, ty=0, isAtFit=true;
-    var settleTimer=0;
+    var settleTimer=0, inputFrame=0, animationFrame=0, animationEnd=0;
     var suppressUntil=0;
     var pointers=new Map();
     var singleDrag=null;
     var pinch=null;
 
+    /* 首次 fit 必须同步。之后尺寸由观察器维护，只有需要指针锚点时才刷新屏幕原点。 */
+    var view={w:stage.clientWidth, h:stage.clientHeight};
+    var origin=null;
+    function invalidateOrigin(){ origin=null; }
+    function stageOrigin(){
+      return origin || (origin=stage.getBoundingClientRect());
+    }
     function viewSize(){
-      return {
-        w: Math.max(200, stage.clientWidth || 640),
-        h: Math.max(160, stage.clientHeight || 380)
-      };
+      return {w:Math.max(200,view.w || 640), h:Math.max(160,view.h || 380)};
     }
 
     function clampPos(nx, ny, s){
@@ -125,21 +129,73 @@ export const PAN_ZOOM_JS = `
       };
     }
 
-    function markInteracting(){
-      world.classList.add("is-interacting");
+    function settle(){
       clearTimeout(settleTimer);
       settleTimer=setTimeout(function(){
+        if(inputFrame) return;
         world.classList.remove("is-interacting");
+        stage.classList.remove("is-interacting");
+        invalidateOrigin();
+        if(opts.onSettle) opts.onSettle();
       }, 70);
     }
 
+    /* 仅在 CSS 推镜期间跟踪合成矩阵。新手势接管画面所在位置，不能从终点起拖。 */
+    function visibleState(){
+      var m=new DOMMatrixReadOnly(getComputedStyle(world).transform);
+      return {scale:m.a*ss, tx:m.e, ty:m.f};
+    }
+    function interrupt(defer){
+      if(!animationFrame) return;
+      var current=visibleState();
+      scale=current.scale; tx=current.tx; ty=current.ty;
+      isAtFit=false;
+      cancelAnimationFrame(animationFrame);
+      animationFrame=0;
+      if(!defer) apply(false);
+    }
+    function follow(){
+      var current=visibleState();
+      if(performance.now()<animationEnd && (Math.abs(current.scale-scale)>.0001 ||
+          Math.abs(current.tx-tx)>.05 || Math.abs(current.ty-ty)>.05)){
+        if(opts.onFrame) opts.onFrame(current.scale,current.tx,current.ty,view);
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        animationFrame=0;
+        world.classList.remove("is-anim");
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
+    }
+
+    /* 输入按事件顺序在逻辑坐标中累积，只合并写屏。按钮、恢复和末帧仍可同步提交。 */
+    function queueInput(){
+      if(!inputFrame) inputFrame=requestAnimationFrame(flushInput);
+    }
+    function flushInput(){
+      if(inputFrame) apply(false);
+    }
     function apply(animate){
+      cancelAnimationFrame(inputFrame);
+      cancelAnimationFrame(animationFrame);
+      inputFrame=animationFrame=0;
       var wantAnim=!!(animate && !noMotion());
       world.classList.toggle("is-anim", wantAnim);
-      if(!wantAnim) markInteracting();
+      if(!world.classList.contains("is-interacting")){
+        world.classList.add("is-interacting");
+        stage.classList.add("is-interacting");
+      }
       /* 全程单一 2D translate+scale 语法（按逻辑 scale / ss 输出），杜绝 translate3d↔translate 停手 0.5px 抖动 */
       var cssScale=scale / ss;
       world.style.transform="translate("+tx.toFixed(2)+"px,"+ty.toFixed(2)+"px) scale("+cssScale.toFixed(5)+")";
+      if(wantAnim){
+        clearTimeout(settleTimer);
+        animationEnd=performance.now()+500;
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
       if(onChange) onChange(scale, tx, ty);
     }
 
@@ -174,7 +230,7 @@ export const PAN_ZOOM_JS = `
       apply(animate);
     }
 
-    function zoomAt(nextScale, ax, ay, animate){
+    function zoomAt(nextScale, ax, ay, animate, defer){
       var lo=effectiveMinScale();
       var s1=Math.max(lo, Math.min(maxScale, Math.round(nextScale*1000)/1000));
       var vs=viewSize();
@@ -187,7 +243,8 @@ export const PAN_ZOOM_JS = `
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
     function zoomBy(factor, animate){
@@ -199,20 +256,21 @@ export const PAN_ZOOM_JS = `
       return Math.max(effectiveMinScale(), Math.min(maxScale, s));
     }
 
-    function setState(state, animate){
+    function setState(state, animate, defer){
       if(!state || ![state.scale, state.tx, state.ty].every(Number.isFinite)) return;
       scale=boundedScale(state.scale);
       var c=clampPos(state.tx, state.ty, scale);
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
-    function focusPoint(worldX, worldY, targetScale, animate){
+    function focusPoint(worldX, worldY, targetScale, animate, defer){
       var vs=viewSize();
       var s=boundedScale(Number.isFinite(targetScale) ? targetScale : scale);
-      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false);
+      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false, defer);
     }
 
     function focusRect(rect, options){
@@ -236,7 +294,7 @@ export const PAN_ZOOM_JS = `
     }
 
     function stagePt(e){
-      var r=stage.getBoundingClientRect();
+      var r=stageOrigin();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     }
 
@@ -250,8 +308,9 @@ export const PAN_ZOOM_JS = `
     function onPointerDown(e){
       if(e.pointerType==="mouse" && e.button!==0) return;
       if(e.target && e.target.closest && e.target.closest("[data-pz-ignore]")) return;
+      invalidateOrigin();
+      interrupt(false);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      world.classList.remove("is-anim");
 
       if(pointers.size===1){
         singleDrag={
@@ -265,7 +324,7 @@ export const PAN_ZOOM_JS = `
         pinch=null;
       }else if(pointers.size===2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
@@ -289,14 +348,15 @@ export const PAN_ZOOM_JS = `
 
       if(pinch && pointers.size>=2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
         var s1=Math.max(effectiveMinScale(), Math.min(maxScale, pinch.s0 * (dist / pinch.dist0)));
         var c=clampPos(mx - pinch.wx0*s1, my - pinch.wy0*s1, s1);
         scale=s1; tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
 
@@ -311,45 +371,44 @@ export const PAN_ZOOM_JS = `
           var c2=clampPos(singleDrag.tx0 + dx, singleDrag.ty0 + dy, scale);
           tx=c2.x; ty=c2.y;
           isAtFit=false;
-          apply(false);
+          queueInput();
         }
       }
     }
 
     function onPointerEnd(e){
       if(!pointers.has(e.pointerId)) return;
+      flushInput();
       pointers.delete(e.pointerId);
-      if(singleDrag && e.pointerId===singleDrag.id){
-        if(singleDrag.moved){
-          suppressUntil=Date.now()+120;
-        }
-        singleDrag=null;
-      }
+      if(singleDrag && e.pointerId===singleDrag.id) singleDrag=null;
       if(pointers.size < 2) pinch=null;
       if(pointers.size===0){
+        if(stage.classList.contains("is-panning")) suppressUntil=Date.now()+120;
         stage.classList.remove("is-panning");
       }
     }
 
     function onWheel(e){
       e.preventDefault();
+      interrupt(true);
       var pt=stagePt(e);
       if(e.ctrlKey || e.metaKey){
         var factorCtrl=Math.exp(-Math.max(-180, Math.min(180, e.deltaY)) * 0.008);
-        zoomAt(scale * factorCtrl, pt.x, pt.y, false);
+        zoomAt(scale * factorCtrl, pt.x, pt.y, false, true);
         return;
       }
       var isTrackpadPan=(e.deltaMode===0 && Math.abs(e.deltaX) > 1);
       if(isTrackpadPan){
         var c=clampPos(tx - e.deltaX, ty - e.deltaY, scale);
         tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
       var normDy=(e.deltaMode===1) ? e.deltaY * 28 : e.deltaY;
       var clamped=Math.max(-180, Math.min(180, normDy));
       var factor=Math.exp(-clamped * 0.0018);
-      zoomAt(scale * factor, pt.x, pt.y, false);
+      zoomAt(scale * factor, pt.x, pt.y, false, true);
     }
 
     function onDblClick(e){
@@ -363,7 +422,13 @@ export const PAN_ZOOM_JS = `
       }
     }
 
-    function onResize(){
+    function onResize(entries){
+      invalidateOrigin();
+      var rect=entries[0] && entries[0].contentRect;
+      var w=rect ? Math.round(rect.width) : stage.clientWidth;
+      var h=rect ? Math.round(rect.height) : stage.clientHeight;
+      if(view.w===w && view.h===h) return;
+      view={w:w,h:h};
       if(isAtFit){
         fit(false);
         return;
@@ -380,7 +445,14 @@ export const PAN_ZOOM_JS = `
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerEnd);
     window.addEventListener("pointercancel", onPointerEnd);
-    window.addEventListener("resize", onResize, { passive: true });
+    var viewport=window.visualViewport;
+    var resize=typeof ResizeObserver==="undefined" ? onResize : invalidateOrigin;
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("scroll", invalidateOrigin, true);
+    if(viewport){
+      viewport.addEventListener("scroll", invalidateOrigin);
+      viewport.addEventListener("resize", invalidateOrigin);
+    }
 
     var ro=null;
     if(typeof ResizeObserver!=="undefined"){
@@ -397,11 +469,17 @@ export const PAN_ZOOM_JS = `
       zoomAt: zoomAt,
       setState: setState,
       focusPoint: focusPoint,
+      flushInput: flushInput,
+      interrupt: function(){ interrupt(false); },
       focusRect: focusRect,
       setNaturalSize: setNaturalSize,
       getState: function(){ return { scale: scale, tx: tx, ty: ty }; },
       destroy: function(){
         clearTimeout(settleTimer);
+        cancelAnimationFrame(inputFrame);
+        cancelAnimationFrame(animationFrame);
+        world.classList.remove("is-interacting","is-anim");
+        stage.classList.remove("is-interacting","is-panning");
         stage.removeEventListener("click", onClickCapture, true);
         stage.removeEventListener("pointerdown", onPointerDown);
         stage.removeEventListener("wheel", onWheel);
@@ -409,7 +487,12 @@ export const PAN_ZOOM_JS = `
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerEnd);
         window.removeEventListener("pointercancel", onPointerEnd);
-        window.removeEventListener("resize", onResize);
+        window.removeEventListener("resize", resize);
+        window.removeEventListener("scroll", invalidateOrigin, true);
+        if(viewport){
+          viewport.removeEventListener("scroll", invalidateOrigin);
+          viewport.removeEventListener("resize", invalidateOrigin);
+        }
         if(ro) ro.disconnect();
       }
     };
