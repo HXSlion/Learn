@@ -5,6 +5,7 @@
    - 严格离线 file:// 相对路径，自动记录并回到来源学案页
    ============================================================ */
 
+import fs from "node:fs";
 import { IC } from "../core/icons.mjs";
 import { EYE_PALETTES, STYLE_PRESETS, PLUGINS_REGISTRY, AI_BYOK_PRESETS } from "../core/store.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
@@ -13,7 +14,35 @@ import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 
-export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScript }) {
+// 兼容未传课程清单的构建入口。仅列出本地已安装的课程，不猜测插件能力。
+function installedCourses() {
+  const root = new URL("../../courses/", import.meta.url);
+  return fs.readdirSync(root)
+    .filter(id => !id.startsWith("_") && fs.existsSync(new URL(id + "/course.json", root)))
+    .map(id => ({ id }));
+}
+
+function pluginCourseRow(course) {
+  const id = course.courseId || course.id;
+  if (!id || !/^[a-z0-9_-]{1,40}$/.test(id)) return "";
+  const code = String(course.code || id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const caps = course.plugins;
+  const count = caps && PLUGINS_REGISTRY.filter(p => caps[p.id]?.supported).length;
+  return `<div class="pl-course" data-course-id="${id}">
+    <div class="pl-course-info">
+      <b>${code}</b>${caps ? `<span>· 配备 ${count}/${PLUGINS_REGISTRY.length}</span>` : ""}
+      <span class="pl-source"></span>
+    </div>
+    <div class="pl-actions">
+      <button type="button" class="opt-pill" data-pl-reset="${id}" aria-label="${code} 恢复默认预设" disabled>恢复默认</button>
+      <a href="courses/${id}/index.html#r-pl-list" aria-label="前往 ${code} 星图配置插件">去星图配置 →</a>
+    </div>
+  </div>`;
+}
+
+export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScript, courses, courseCapabilities }, capabilities) {
+  const pluginCourses = courseCapabilities ?? capabilities ?? courses ?? installedCourses();
   const recommended = PLUGINS_REGISTRY.map(p => p.id).filter(id => id !== "ask" && id !== "triage");
   const dayReadPals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "reading");
   const dayCodePals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "code");
@@ -235,14 +264,25 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 /* ── 3. 动效手感 ── */
 .motion-tier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .motion-tier{
-  display:flex;flex-direction:column;gap:4px;padding:12px 14px;
+  display:flex;flex-direction:column;gap:6px;padding:14px;
   border:2px solid var(--lab-border-soft);border-radius:14px;background:var(--lab-surface-2);
-  color:var(--ink);cursor:pointer;text-align:left;transition:all var(--dur-fast);
+  color:var(--ink);cursor:pointer;text-align:left;
+  transition:background-color var(--dur-fast),border-color var(--dur-fast),box-shadow var(--dur-fast);
 }
 .motion-tier:hover{border-color:var(--line)}
 .motion-tier.is-on{border-color:var(--ink);background:var(--lab-surface);box-shadow:3px 3px 0 var(--ink)}
-.motion-tier b{font:800 14px var(--round)}
-.motion-tier small{font-size:12px;line-height:1.5;color:var(--ink2)}
+.motion-tier b{display:flex;align-items:center;justify-content:space-between;width:100%;font:800 15px var(--round)}
+.motion-tier b::after{
+  content:"";width:14px;height:14px;box-sizing:border-box;border-radius:50%;
+  border:1.5px solid var(--line-hair);background:var(--lab-surface);
+}
+.motion-tier.is-on b::after{border:4px solid var(--accent)}
+.motion-tier small,#pane-motion .sw-row small,#pane-plugins .sw-row small{
+  display:block;font-size:12.5px;line-height:1.6;color:var(--ink2);
+}
+#pane-motion .sw-row small,#pane-plugins .sw-row small{margin-top:4px}
+.set-feedback{font:700 13px/1.6 var(--sans);color:var(--ink);overflow-wrap:anywhere}
+.set-feedback:empty{display:none}
 
 .sw-row{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -263,45 +303,28 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .sw-btn[aria-checked="true"]{background:var(--accent)}
 .xa-night .sw-btn[aria-checked="true"]{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
 .sw-btn[aria-checked="true"]::after{transform:translateX(18px);background:var(--on-accent)}
-
-.motion-sandbox{
-  border:2px dashed var(--line-hair);border-radius:16px;padding:15px;background:var(--bg);
-  display:flex;flex-direction:column;gap:12px;
-}
-.ms-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#ms-fold.is-pop.is-open{margin-top:2px}
-#ms-fold.is-pop > .smooth-fold-in > .ms-fold-drawer{
-  transform-origin:left top;
-  transform:translate3d(-10px,-6px,0) scale(.93);
-}
-#ms-fold.is-pop.is-open > .smooth-fold-in > .ms-fold-drawer{
-  transform:translate3d(0,0,0) scale(1);
-}
-.ms-fold-drawer{
-  display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;
-  background:var(--lab-surface);border:2px solid var(--line);border-radius:12px;
-}
-.ms-fold-drawer .ear-act{
-  padding:5px 11px;border:2px solid var(--line);border-radius:999px;
-  background:var(--lab-surface-2);color:var(--ink);font:800 12px var(--sans);
-  box-shadow:2px 2px 0 var(--line);cursor:pointer;
-  opacity:0;transform:translateX(-6px) scale(.95);
-  transition:opacity 170ms var(--ease-out),transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
-  transition-delay:0ms;
-}
-.smooth-fold.is-open .ms-fold-drawer .ear-act{opacity:1;transform:translateX(0) scale(1)}
-.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(2){transition-delay:28ms}
-.smooth-fold.is-open .ms-fold-drawer .ear-act:nth-child(3){transition-delay:56ms}
-.ms-fold-drawer .ear-act:hover{transition-delay:0ms}
-.ms-stamp-badge{
-  display:inline-flex;align-items:center;padding:5px 12px;border:2px solid var(--line);
-  border-radius:10px;background:var(--primary);color:var(--on-primary,#fff);font:800 12.5px var(--round);
-  box-shadow:2px 2px 0 var(--line);
-}
-.ms-stamp-badge.is-pop{animation:lab-stamp-press 340ms var(--ease-out) both}
+:is(#pane-motion,#pane-plugins) .sw-btn::before{content:"";position:absolute;inset:-12px -4px}
+:is(#pane-motion,#pane-plugins) .sw-btn[aria-checked="false"]::after{background:var(--ink2);border-color:transparent}
 
 /* ── 4. 插件管理（左精简列表 + 右实时交互预览） ── */
-.pl-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pl-purity{background:var(--primary-bg);border-color:var(--primary)}
+.pl-purity b{display:flex;align-items:center;gap:6px;font-size:15px}
+.pl-course,.pl-actions,.pl-course-info,.pl-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pl-toolbar,.pl-course{justify-content:space-between}
+.pl-course{padding:10px 0;border-bottom:1px solid var(--lab-border-soft);font:700 12.5px var(--sans);color:var(--ink2)}
+.pl-course:first-child{padding-top:0}
+.pl-course b{min-width:85px;font:800 14px var(--round);color:var(--ink)}
+.pl-source{padding:4px 9px;border-radius:999px;background:var(--lab-surface-2);font-size:11.5px}
+.pl-source.is-custom{background:var(--primary-bg);color:var(--primary-ink)}
+.pl-actions a{padding:6px 0;color:var(--ink);text-underline-offset:3px}
+.pl-actions button:disabled{opacity:.55;cursor:default;background:var(--lab-surface-2);border-color:var(--lab-border-soft)}
+.pl-sync-note{font-size:13px;color:var(--ink2)}
+@media (max-width:620px){
+  .motion-tier{padding:10px 12px;gap:3px}
+  .pl-actions{width:100%;justify-content:space-between}
+  #pane-plugins .set-card,#pane-motion .set-card{padding:16px}
+  #set-pl-sync{width:100%;justify-content:center}
+}
 .pl-search{
   flex:1;min-width:170px;padding:7px 11px;border:2px solid var(--line);border-radius:10px;
   background:var(--bg);color:var(--ink);font:700 13px var(--sans);
@@ -600,84 +623,84 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
           <div class="set-card-hd">
             <div>
               <h2>动效手感</h2>
-              <p>选择全局动画强度，下方可直接点击试用。</p>
+              <p>选择界面响应方式，切换后立即生效。</p>
             </div>
           </div>
 
-          <div class="motion-tier-grid" id="motion-tiers">
+          <div class="motion-tier-grid" id="motion-tiers" role="group" aria-label="界面动效">
             <button type="button" class="motion-tier" data-mt="snappy">
-              <b>✦ 灵动</b>
-              <small>轻快弹簧回弹与细腻微反馈</small>
+              <b>灵动</b>
+              <small>轻快的弹性反馈，过渡顺滑。</small>
             </button>
             <button type="button" class="motion-tier" data-mt="gentle">
-              <b>○ 柔和</b>
-              <small>短时长平滑过渡，无弹跳</small>
+              <b>柔和</b>
+              <small>过渡时间更短，缓动更平稳。</small>
             </button>
             <button type="button" class="motion-tier" data-mt="off">
-              <b>— 无动效</b>
-              <small>关闭全部动画，瞬时响应</small>
+              <b>无动效</b>
+              <small>减少界面弹跳与过渡动画，响应更利落。可在下方单独保留星光。</small>
             </button>
           </div>
 
           <div class="ctrl-rows">
             <div class="sw-row">
-              <div><b>昼夜切换幕布过渡</b><small>自上而下柔和浸润，关闭后改为全屏柔缓渐变</small></div>
-              <button type="button" class="sw-btn" role="switch" data-mp="radial" aria-checked="true"></button>
+              <div>
+                <b id="ambient-label">主题星空氛围微动效</b>
+                <small id="ambient-desc">让暖金星图和阅读页边的星光缓慢微烁。选「无动效」也可开启，系统启用「减少动态效果」时自动关闭。</small>
+              </div>
+              <button type="button" class="sw-btn" role="switch" data-mp="ambient" aria-checked="true" aria-labelledby="ambient-label" aria-describedby="ambient-desc"></button>
             </div>
             <div class="sw-row">
-              <div><b>滚动入场浮现</b><small>向下浏览卡片时温和淡入</small></div>
-              <button type="button" class="sw-btn" role="switch" data-mp="reveal" aria-checked="true"></button>
-            </div>
-            <div class="sw-row">
-              <div><b>顶部阅读进度条</b><small>在长学案顶部显示细线进度</small></div>
-              <button type="button" class="sw-btn" role="switch" data-mp="ribbon" aria-checked="true"></button>
+              <div>
+                <b id="radial-label">昼夜切换幕布过渡</b>
+                <small id="radial-desc">切换昼夜时，幕布从上方柔和铺开。关闭后改为平滑淡变。选了无动效时直接切换。</small>
+              </div>
+              <button type="button" class="sw-btn" role="switch" data-mp="radial" aria-checked="true" aria-labelledby="radial-label" aria-describedby="radial-desc"></button>
             </div>
           </div>
-
-          <div class="motion-sandbox">
-            <div class="ms-row">
-              <button type="button" class="lab-btn" id="ms-fold-btn">${IC("folderOpen")} 测试工具栏展开</button>
-              <button type="button" class="lab-btn" id="ms-stamp-btn">${IC("bookmark")} 测试印章回弹</button>
-              <span class="ms-stamp-badge" id="ms-stamp">✓ 已掌握</span>
-            </div>
-            <div class="smooth-fold is-pop" id="ms-fold">
-              <div class="smooth-fold-in">
-                <div class="ms-fold-drawer">
-                  <button type="button" class="ear-act">${IC("clipboard")} 复制给 AI</button>
-                  <button type="button" class="ear-act">✎ 写批注</button>
-                  <button type="button" class="ear-act">☆ 标疑难</button>
-                </div>
-              </div>
-            </div>
-            <div class="ms-row">
-              <span style="font:800 12px var(--sans);color:var(--ink2)">分段滑块：</span>
-              <div class="mode-seg" id="ms-demo-seg" data-slide-group>
-                <button type="button" class="is-on" data-ds="1">直觉</button>
-                <button type="button" data-ds="2">解剖</button>
-                <button type="button" data-ds="3">练习</button>
-              </div>
-            </div>
-          </div>
+          <div class="set-feedback" role="status" id="motion-result"></div>
         </article>
       </section>
 
       <!-- 4. 插件管理 -->
       <section class="set-pane" id="pane-plugins">
         <article class="set-card">
+          <div class="sw-row pl-purity">
+            <div>
+              <b id="purity-label">${IC("shield")} 全局纯净模式</b>
+              <small id="purity-desc">暂停全站可选插件，保留基础阅读（L1）。关闭后，各课自动恢复原配置。</small>
+            </div>
+            <button type="button" class="sw-btn" id="set-pl-purity" role="switch" aria-checked="false" aria-labelledby="purity-label" aria-describedby="purity-desc"></button>
+          </div>
           <div class="set-card-hd">
             <div>
-              <h2>插件管理</h2>
-              <p>点选任意插件查看功能介绍与实景预览，按需开关。</p>
+              <h2>各课程插件</h2>
+              <p>前往课程星图单独设置，或恢复为跟随默认预设。</p>
             </div>
-            <a class="lab-btn is-ghost" href="plugin-guide.html">${IC("info")} 分类与注意事项 →</a>
+          </div>
+          <div id="set-pl-courses">${pluginCourses.map(pluginCourseRow).join("")}</div>
+          <div class="pl-toolbar">
+            <span class="pl-sync-note" id="pl-sync-note">同步会清除所有课程的独立设置，统一采用下方预设。</span>
+            <button type="button" class="lab-btn is-accent" id="set-pl-sync" aria-describedby="pl-sync-note">${IC("layers")} 一键同步到全部课程</button>
+          </div>
+          <div class="set-feedback" id="pl-result" role="status"></div>
+        </article>
+
+        <article class="set-card">
+          <div class="set-card-hd">
+            <div>
+              <h2>新课默认插件预设</h2>
+              <p>新课和未单独设置的插件会跟随这里的选择。已有的单课设置会保留。</p>
+              <p id="pl-paused" hidden>纯净模式已开启。下方显示保存的预设，关闭纯净模式后生效。</p>
+            </div>
+            <a class="lab-btn is-ghost" href="plugin-guide.html">${IC("info")} 插件说明 →</a>
           </div>
 
           <div class="pl-toolbar">
-            <input type="search" class="pl-search" id="set-pl-q" placeholder="⌕ 搜索插件或层级（如 L2 / 公式）…">
+            <input type="search" class="pl-search" id="set-pl-q" aria-label="搜索插件或层级" placeholder="搜索插件或层级">
             <div class="pill-group" id="set-pl-presets">
-              <button type="button" class="opt-pill" data-pp="baseline">纯净模式</button>
-              <button type="button" class="opt-pill" data-pp="study">推荐 (${recommended.length})</button>
-              <button type="button" class="opt-pill" data-pp="full">全开 (${PLUGINS_REGISTRY.length})</button>
+              <button type="button" class="opt-pill" data-pp="study">推荐方案 (${recommended.length})</button>
+              <button type="button" class="opt-pill" data-pp="full">全开方案 (${PLUGINS_REGISTRY.length})</button>
             </div>
           </div>
 
@@ -805,7 +828,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
           <div class="set-card-hd">
             <div>
               <h2>数据备份</h2>
-              <p>备份偏好、练习账本、记忆卡、节点进度、画布布局和个人便签。恢复时，每门课的布局和便签一起按更新时间合并。恢复出厂默认会保留学习记录。</p>
+              <p>备份偏好、插件预设与各课设置，以及练习账本、记忆卡、节点进度、画布布局和便签。导入时只恢复备份中列出的课程插件设置，布局和便签按更新时间合并。恢复出厂默认会清除所有课程的插件设置，保留学习记录。</p>
             </div>
           </div>
 
@@ -816,7 +839,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
             <button type="button" class="lab-btn" id="btn-json-import">${IC("upload")} 从下方 JSON 恢复</button>
             <button type="button" class="lab-btn is-ghost" id="btn-factory-reset">↺ 恢复出厂默认</button>
           </div>
-          <div id="import-result" role="status"></div>
+          <div id="import-result" class="set-feedback" role="status"></div>
           <textarea class="json-box" id="set-json-io" placeholder="点击「生成并复制 JSON」导出配置，或粘贴备份后点击恢复…"></textarea>
         </article>
       </section>
@@ -839,16 +862,21 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   }catch(e){}
 
   var nav=document.getElementById("set-nav");
-  function switchTab(tabId){
+  function switchTab(tabId,animate){
     nav.querySelectorAll(".set-nav-btn").forEach(function(b){
       var on=b.getAttribute("data-tab")===tabId;
       b.classList.toggle("is-on",on);
       b.setAttribute("aria-selected",on?"true":"false");
     });
+    if(nav.scrollWidth>nav.clientWidth){
+      var active=nav.querySelector(".is-on").getBoundingClientRect();
+      var rail=nav.getBoundingClientRect();
+      window.__labScrollLeft(nav,nav.scrollLeft+active.left-rail.left+(active.width-rail.width)/2,animate?180:0);
+    }
     document.querySelectorAll(".set-pane").forEach(function(p){
       p.classList.toggle("is-on",p.id==="pane-"+tabId);
     });
-    if(tabId==="motion" || tabId==="theme"){
+    if(tabId==="theme"){
       requestAnimationFrame(function(){
         var pane=document.getElementById("pane-"+tabId);
         if(pane && window.__labInitSliders) window.__labInitSliders(pane);
@@ -863,7 +891,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     var b=e.target.closest&&e.target.closest(".set-nav-btn");
     if(b){
       var t=b.getAttribute("data-tab");
-      switchTab(t);
+      switchTab(t,true);
       try{history.replaceState(null,"","#"+t);}catch(err){}
     }
   });
@@ -959,38 +987,41 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 
   /* 3. 动效手感 */
   function renderMotionUI(){
-    var m=window.__labMotionMode?window.__labMotionMode():"snappy";
-    var p=window.__labMotionPrefs?window.__labMotionPrefs():{radial:true,reveal:true,ribbon:true};
-    document.querySelectorAll("#motion-tiers button").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-mt")===m);});
-    document.querySelectorAll("[data-mp]").forEach(function(sw){sw.setAttribute("aria-checked",p[sw.getAttribute("data-mp")]?"true":"false");});
+    var mode=window.__labMotionMode(), prefs=window.__labMotionPrefs();
+    document.querySelectorAll("#motion-tiers button").forEach(function(b){
+      var on=b.dataset.mt===mode;
+      b.classList.toggle("is-on",on);
+      b.setAttribute("aria-pressed",String(on));
+    });
+    document.querySelectorAll("#pane-motion [data-mp]").forEach(function(sw){
+      sw.setAttribute("aria-checked",String(prefs[sw.dataset.mp]));
+    });
   }
-  document.getElementById("motion-tiers").addEventListener("click",function(e){
-    var b=e.target.closest&&e.target.closest("[data-mt]");
-    if(b && window.__labSetMotion){window.__labSetMotion(b.getAttribute("data-mt"));renderMotionUI();}
-  });
+  // 保留旧版备份里的阅读进度条与入场偏好。写入失败时继续尝试其余项。
+  function saveMotion(motion){
+    var ok=true;
+    if(motion.mode && !window.__labSetMotion(motion.mode).ok) ok=false;
+    ["ambient","radial","reveal","ribbon"].forEach(function(k){
+      if(typeof motion.prefs?.[k]==="boolean" && !window.__labSetMotionPref(k,motion.prefs[k]).ok) ok=false;
+    });
+    return ok;
+  }
   document.getElementById("pane-motion").addEventListener("click",function(e){
-    var sw=e.target.closest&&e.target.closest("[data-mp]");
-    if(sw && window.__labSetMotionPref){
-      window.__labSetMotionPref(sw.getAttribute("data-mp"),sw.getAttribute("aria-checked")!=="true");
-      renderMotionUI();
-    }
-  });
-  document.getElementById("ms-fold-btn").addEventListener("click",function(){document.getElementById("ms-fold").classList.toggle("is-open");});
-  document.getElementById("ms-stamp-btn").addEventListener("click",function(){
-    var st=document.getElementById("ms-stamp");
-    st.classList.remove("is-pop");void st.offsetWidth;st.classList.add("is-pop");
-    var r=st.getBoundingClientRect();
-    if(window.__labBurst) window.__labBurst(r.left+r.width/2,r.top+r.height/2);
-  });
-  document.getElementById("ms-demo-seg").addEventListener("click",function(e){
-    var b=e.target.closest&&e.target.closest("[data-ds]");
+    var b=e.target.closest("[data-mt],[data-mp]");
     if(!b) return;
-    document.querySelectorAll("#ms-demo-seg button").forEach(function(x){x.classList.toggle("is-on",x===b);});
-    if(window.__labSyncSlider) window.__labSyncSlider(b);
+    var key=b.dataset.mp;
+    var ok=saveMotion(key ? {prefs:{[key]:!window.__labMotionPrefs()[key]}} : {mode:b.dataset.mt});
+    document.getElementById("motion-result").textContent=ok?"":"动效设置未保存，请检查浏览器存储空间或权限。";
   });
 
+
   /* 4. 插件管理 */
-  var selPlugin="anatomy";
+  var selPlugin;
+  var courseRows=Array.from(document.querySelectorAll("#set-pl-courses [data-course-id]"));
+  var courseIds=courseRows.map(function(row){return row.dataset.courseId;});
+  var recommended=${JSON.stringify(recommended)};
+  var purityButton=document.getElementById("set-pl-purity");
+  var pluginStatus=document.getElementById("pl-result");
   var PV_META={
     core:{
       name:"基础阅读",layer:"L1",badge:"始终开启",
@@ -1092,26 +1123,48 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       '<div class="pl-pv-box">'+m.demo()+'</div>'+
       '<div class="pl-pv-note">'+m.note+'</div>';
   }
-  function renderPluginsUI(animatePv){
-    var st=store.getPlugins();
-    var onCnt=0, total=0;
-    document.querySelectorAll("#set-pl-list .pl-item").forEach(function(item){
-      var id=item.getAttribute("data-pid");
-      var isSel=id===selPlugin;
-      item.classList.toggle("is-sel",isSel);
-      var mob=item.querySelector(".pl-mob-pv");
-      if(mob) mob.innerHTML=isSel?buildPreviewHtml(id):"";
-      if(id==="core") return;
-      total++;
-      var on=!!st[id];
-      if(on) onCnt++;
-      var sw=item.querySelector("[data-pl-toggle]");
-      if(sw) sw.setAttribute("aria-checked",on?"true":"false");
+  function preset(p){
+    var st={};
+    Object.keys(store.DEFAULTS.plugins).forEach(function(id){
+      st[id]=p==="full" || recommended.includes(id);
     });
-    document.getElementById("nav-pl-cnt").textContent=onCnt+"/"+total;
+    return st;
+  }
+  function renderPluginsUI(){
+    // 纯净模式只暂停运行，列表始终显示保存的预设。
+    var st=store.getGlobalPlugins(), pure=store.getGlobalPurity();
+    purityButton.setAttribute("aria-checked",String(pure));
+    document.getElementById("pl-paused").hidden=!pure;
+    document.getElementById("nav-pl-cnt").textContent=pure?"纯净":Object.values(st).filter(Boolean).length+"/"+Object.keys(st).length;
+    document.querySelectorAll("#set-pl-list [data-pl-toggle]").forEach(function(sw){
+      sw.setAttribute("aria-checked",String(st[sw.dataset.plToggle]));
+    });
+    document.querySelectorAll("#set-pl-presets [data-pp]").forEach(function(b){
+      var plan=preset(b.dataset.pp);
+      var active=Object.keys(plan).every(function(id){return plan[id]===st[id];});
+      b.classList.toggle("is-on",active);
+      b.setAttribute("aria-pressed",String(active));
+    });
+    courseRows.forEach(function(row){
+      var custom=Object.keys(store.getCoursePluginOverrides(row.dataset.courseId)).length>0;
+      var badge=row.querySelector(".pl-source");
+      badge.textContent=custom?"独立设置":"跟随默认";
+      badge.classList.toggle("is-custom",custom);
+      row.querySelector("[data-pl-reset]").disabled=!custom;
+    });
+  }
+  function selectPlugin(pid){
+    if(pid===selPlugin) return;
+    selPlugin=pid;
+    document.querySelectorAll("#set-pl-list .pl-item").forEach(function(item){
+      var selected=item.dataset.pid===pid;
+      item.classList.toggle("is-sel",selected);
+      var mob=item.querySelector(".pl-mob-pv");
+      if(selected && !mob.hasChildNodes()) mob.innerHTML=buildPreviewHtml(pid);
+    });
     var pvStage=document.getElementById("pl-pv-stage");
-    var setPv=function(){pvStage.innerHTML=buildPreviewHtml(selPlugin);};
-    if(animatePv && window.__labSwap) window.__labSwap(pvStage,setPv);
+    var setPv=function(){pvStage.innerHTML=buildPreviewHtml(pid);};
+    if(pvStage.hasChildNodes() && window.__labSwap) window.__labSwap(pvStage,setPv);
     else setPv();
   }
   function wirePreviewInteractions(root){
@@ -1155,42 +1208,57 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   wirePreviewInteractions(document.getElementById("pl-pv-stage"));
   wirePreviewInteractions(document.getElementById("set-pl-list"));
 
-  function savePlugins(patch){
-    var result=store.setPlugins(patch);
-    if(result.ok!==false) return true;
-    if(window.__learnToast) window.__learnToast("插件设置未保存，请检查浏览器存储空间或权限");
-    return false;
+  selectPlugin("anatomy");
+  function pluginError(result){
+    if(!result.failed) return "插件备份无效，请检查版本、课程编号和插件开关值。";
+    var keys=store.KEYS;
+    var failed=result.failed.map(function(item){
+      if(item.key===keys.plugins) return "默认预设";
+      if(item.key===keys.pluginPurity) return "全局纯净模式";
+      var id=item.key.slice(keys.coursePluginsPrefix.length);
+      var row=courseRows.find(function(r){return r.dataset.courseId===id;});
+      return row?row.querySelector("b").textContent:(id||"课程列表");
+    });
+    return (result.changed.length?"已部分更新。":"")+"未能更新"+failed.join("、")+"，请检查本地数据、存储空间或权限。";
   }
+  function reportPlugin(message){
+    pluginStatus.textContent=message;
+    window.__learnToast(message);
+  }
+  function savePlugins(patch){
+    var result=store.setGlobalPlugins(patch);
+    if(result.ok===false){
+      reportPlugin("插件预设未保存，请检查本地数据、存储空间或权限。");
+      return false;
+    }
+    return true;
+  }
+  purityButton.addEventListener("click",function(){
+    var on=!store.getGlobalPurity();
+    if(!store.setGlobalPurity(on).ok) reportPlugin("纯净模式未保存，请检查存储空间或权限。");
+    else reportPlugin(on?"已暂停可选插件，保留各课设置。":"已按各课设置恢复插件。");
+  });
+  document.getElementById("set-pl-sync").addEventListener("click",function(){
+    var result=store.applyPluginsToAllCourses(store.getGlobalPlugins(),courseIds);
+    reportPlugin(result.ok?"全部课程已同步，今后将跟随默认预设。":pluginError(result));
+  });
+  document.getElementById("set-pl-courses").addEventListener("click",function(e){
+    var b=e.target.closest("[data-pl-reset]");
+    if(!b) return;
+    var code=b.closest(".pl-course").querySelector("b").textContent;
+    var result=store.clearPluginOverride(b.dataset.plReset);
+    reportPlugin(code+(result.ok?" 已恢复默认预设。":" 未能恢复，请检查存储空间或权限。"));
+  });
   document.getElementById("set-pl-list").addEventListener("click",function(e){
-    var sw=e.target.closest&&e.target.closest("[data-pl-toggle]");
-    if(sw){
-      e.stopPropagation();
-      var id=sw.getAttribute("data-pl-toggle");
-      if(!savePlugins({[id]:!store.getPlugins()[id]})) return;
-      selPlugin=id;
-      renderPluginsUI();
-      return;
-    }
-    var row=e.target.closest&&e.target.closest(".pl-row");
-    if(row){
-      var nextPid=row.closest(".pl-item").getAttribute("data-pid");
-      if(nextPid===selPlugin) return;
-      selPlugin=nextPid;
-      renderPluginsUI(true);
-    }
+    var row=e.target.closest(".pl-row");
+    if(!row) return;
+    var id=row.closest(".pl-item").dataset.pid;
+    if(e.target.closest("[data-pl-toggle]") && !savePlugins({[id]:!store.getGlobalPlugins()[id]})) return;
+    selectPlugin(id);
   });
   document.getElementById("set-pl-presets").addEventListener("click",function(e){
-    var b=e.target.closest&&e.target.closest("[data-pp]");
-    if(!b) return;
-    var p=b.getAttribute("data-pp");
-    var recommended=${JSON.stringify(recommended)};
-    var st={};
-    Object.keys(store.DEFAULTS.plugins).forEach(function(id){
-      st[id]=p==="full" || (p==="study" && recommended.includes(id));
-    });
-    if(!savePlugins(st)) return;
-    renderPluginsUI();
-    if(window.__learnToast) window.__learnToast("已切换插件方案");
+    var b=e.target.closest("[data-pp]");
+    if(b && savePlugins(preset(b.dataset.pp))) window.__learnToast("已更新默认预设，保留单课设置");
   });
   document.getElementById("set-pl-q").addEventListener("input",function(e){
     var q=(e.target.value||"").trim().toLowerCase();
@@ -1318,7 +1386,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       theme:{mode:api.getMode(),dayDefault:api.getDayDefault(),nightDefault:api.getNightDefault(),style:api.getStyle?api.getStyle():"editorial"},
       reading:api.getReading(),
       motion:{mode:window.__labMotionMode(),prefs:window.__labMotionPrefs()},
-      plugins:store.getPlugins(),
+      ...store.exportPluginsSnapshot(courseIds),
       ai:{model:store.getAiModel(),copyCfg:store.getCopyCfg(),byok:store.getAiByokSafe()},
       ledger:store.getLedger(),
       memory:store.getMemoryMap?store.getMemoryMap():{},
@@ -1329,19 +1397,20 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     };
   }
   function renderDataSnapshot(){
-    var s=buildSnapshot();
-    var onPl=Object.keys(s.plugins).filter(function(k){return s.plugins[k];}).length;
+    // 摘要只读需要的字段。损坏的单课键不应中断设置页初始化。
+    var reading=api.getReading(), mode=window.__labMotionMode();
+    var plugins=Object.values(store.getGlobalPlugins());
     var ls=store.getLedgerStats();
     var items=[
-      ["界面风格",api.findStyle?api.findStyle(s.theme.style||"editorial").name:"柔和出版"],
-      ["白昼主题",api.find(s.theme.dayDefault).name],
-      ["夜读主题",api.find(s.theme.nightDefault).name],
-      ["阅读排版",s.reading.fs+" / "+s.reading.w+" / "+s.reading.lh],
-      ["动效强度",s.motion.mode==="snappy"?"灵动":(s.motion.mode==="gentle"?"柔和":"无动效")],
-      ["已开插件",onPl+" / "+Object.keys(s.plugins).length+" 款"],
+      ["界面风格",api.findStyle(api.getStyle()).name],
+      ["白昼主题",api.find(api.getDayDefault()).name],
+      ["夜读主题",api.find(api.getNightDefault()).name],
+      ["阅读排版",reading.fs+" / "+reading.w+" / "+reading.lh],
+      ["动效强度",mode==="snappy"?"灵动":(mode==="gentle"?"柔和":"无动效")],
+      ["默认插件",plugins.filter(Boolean).length+" / "+plugins.length+" 款"+(store.getGlobalPurity()?" · 纯净模式":"")],
       ["薄弱点账本",ls.total+" 题（到期 "+ls.dueNow+"）"],
-      ["节点进度",Object.values(s.nodes).filter(function(n){return n.deletedAt===undefined;}).length+" 个节点"],
-      ["画布布局与便签",Object.keys(s.overlays).length+" 门课"]
+      ["节点进度",Object.values(store.getNodeMap()).filter(function(n){return n.deletedAt===undefined;}).length+" 个节点"],
+      ["画布布局与便签",Object.keys(store.getOverlayMap()).length+" 门课"]
     ];
     document.getElementById("data-kv-grid").replaceChildren(...items.map(function(kv){
       var row=document.createElement("div"), label=document.createElement("span"), value=document.createElement("b");
@@ -1352,23 +1421,38 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       return row;
     }));
   }
-  document.getElementById("btn-json-export").addEventListener("click",function(){
-    var txt=JSON.stringify(buildSnapshot(),null,2);
+  var statusEl=document.getElementById("import-result");
+  document.getElementById("btn-json-export").addEventListener("click",async function(){
+    var txt;
+    try{
+      txt=JSON.stringify(buildSnapshot(),null,2);
+    }catch(err){
+      statusEl.textContent="未能生成完整备份，请检查本地插件数据和存储权限。";
+      return;
+    }
     document.getElementById("set-json-io").value=txt;
-    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(function(){});
-    if(window.__learnToast) window.__learnToast("已生成并复制 JSON");
+    statusEl.textContent="";
+    try{
+      await navigator.clipboard.writeText(txt);
+      window.__learnToast("已生成并复制 JSON");
+    }catch(err){
+      window.__learnToast("已生成 JSON，请从下方手动复制");
+    }
   });
   document.getElementById("btn-json-import").addEventListener("click",function(){
-    var status=document.getElementById("import-result");
     try{
-      var o=JSON.parse(document.getElementById("set-json-io").value||"{}");
+      var o=JSON.parse(document.getElementById("set-json-io").value);
+      if(!o || typeof o!=="object" || Array.isArray(o)) throw new TypeError("Invalid backup");
+      var report=[];
+      // 旧版只有 plugins，v2 同时带有真实默认值、纯净状态和逐课稀疏表。
+      if(o.plugins!==undefined || o.version!==undefined || o.courses!==undefined){
+        var pluginsResult=store.importPluginsSnapshot(o);
+        if(!pluginsResult.ok) report.push(pluginError(pluginsResult));
+        else report.push(o.version===2?"已恢复预设、纯净模式和备份中的课程设置":"已恢复默认插件预设");
+      }
       if(o.theme){if(o.theme.style && api.setStyle) api.setStyle(o.theme.style);if(o.theme.dayDefault) api.setDayDefault(o.theme.dayDefault);if(o.theme.nightDefault) api.setNightDefault(o.theme.nightDefault);if(o.theme.mode) api.setMode(o.theme.mode);}
       if(o.reading) api.setReading(o.reading);
-      if(o.motion){
-        if(o.motion.mode && window.__labSetMotion) window.__labSetMotion(o.motion.mode);
-        if(o.motion.prefs && window.__labSetMotionPref){["radial","reveal","ribbon"].forEach(function(k){if(typeof o.motion.prefs[k]==="boolean") window.__labSetMotionPref(k,o.motion.prefs[k]);});}
-      }
-      var pluginsSaved=!o.plugins || savePlugins(o.plugins);
+      if(o.motion && !saveMotion(o.motion)) report.push("部分动效设置未恢复，请检查备份和本地存储");
       if(o.ai){
         if(o.ai.model) store.setAiModel(o.ai.model);
         if(o.ai.copyCfg) store.setCopyCfg(o.ai.copyCfg);
@@ -1383,8 +1467,6 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         Object.keys(o.examDates).forEach(function(cid){store.setExamDate(cid,o.examDates[cid]);});
       }
       renderAll();
-      var report=[];
-      if(!pluginsSaved) report.push("插件设置未恢复");
       if(ledgerResult && !ledgerResult.ok) report.push("账本未恢复，请检查原数据和本地存储");
       if(nodesResult){
         if(!nodesResult.ok) report.push("节点进度未恢复，请检查备份格式和本地存储");
@@ -1395,9 +1477,9 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         if(!overlaysResult.ok) report.push("画布布局与便签未恢复，请检查备份格式和本地存储");
         else report.push("画布布局与便签更新 "+overlaysResult.changed+" 门课，跳过 "+overlaysResult.skipped+" 门课");
       }
-      status.textContent=report.join(" · ") || "已导入配置";
-    }catch(err){status.textContent="导入失败，请检查 JSON 格式和浏览器存储";}
-    window.__learnToast(status.textContent);
+      statusEl.textContent=report.join(" · ") || "已导入配置";
+    }catch(err){statusEl.textContent="导入失败，请检查 JSON 格式和浏览器存储";}
+    window.__learnToast(statusEl.textContent);
   });
   var resetArmed=false, resetTimer=null;
   document.getElementById("btn-factory-reset").addEventListener("click",function(e){
@@ -1413,24 +1495,44 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     api.setDayDefault("paper");api.setNightDefault("rose");api.setMode("day");
     if(api.setStyle) api.setStyle("editorial");
     api.setReading(store.DEFAULTS.reading);
-    if(window.__labSetMotion) window.__labSetMotion("snappy");
-    if(window.__labSetMotionPref){window.__labSetMotionPref("radial",true);window.__labSetMotionPref("reveal",true);window.__labSetMotionPref("ribbon",true);}
-    var pluginsSaved=savePlugins(store.DEFAULTS.plugins);
+    var report=[];
+    var pluginsResult=store.resetAllPlugins(courseIds);
+    if(!pluginsResult.ok) report.push(pluginError(pluginsResult));
+    if(!saveMotion({mode:"snappy",prefs:{ambient:true,radial:true,reveal:true,ribbon:true}})){
+      report.push("部分动效设置未重置，请检查存储空间或权限");
+    }
     store.setCopyCfg(store.DEFAULTS.copyCfg);
     store.setAiModel(store.DEFAULTS.aiModel);
     try{localStorage.removeItem("learn-custom-folders-v1");}catch(err){}
     renderAll();
-    if(pluginsSaved && window.__learnToast) window.__learnToast("已恢复出厂默认");
+    statusEl.textContent=report.join(" · ") || "已恢复出厂默认";
+    window.__learnToast(statusEl.textContent);
   });
 
   function renderAll(){
     renderThemeUI();renderReadingUI();renderMotionUI();renderPluginsUI();renderAiUI();renderByokUI();renderDataSnapshot();
   }
-  window.addEventListener("storage",function(e){
-    if(!e.key || e.key===store.KEYS.plugins) renderPluginsUI();
-    if(!e.key || e.key===store.KEYS.plugins || e.key===store.KEYS.overlay) renderDataSnapshot();
+  function refreshData(){
+    if(document.getElementById("pane-data").classList.contains("is-on")) renderDataSnapshot();
+  }
+  function refreshPlugins(){
+    pluginStatus.textContent="";
+    renderPluginsUI();
+    refreshData();
+  }
+  // motion 运行时对 storage、pageshow 和系统减少动态偏好的变化统一派发 lab:motion。
+  document.addEventListener("lab:motion",function(){
+    document.getElementById("motion-result").textContent="";
+    renderMotionUI();
+    refreshData();
   });
-  window.addEventListener("pageshow",function(e){if(e.persisted){renderPluginsUI();renderDataSnapshot();}});
+  window.addEventListener("learn:plugins",refreshPlugins);
+  window.addEventListener("storage",function(e){
+    var keys=store.KEYS;
+    if(!e.key || e.key===keys.plugins || e.key===keys.pluginPurity || e.key.startsWith(keys.coursePluginsPrefix)) refreshPlugins();
+    else if(e.key===keys.overlay) refreshData();
+  });
+  window.addEventListener("pageshow",refreshPlugins);
   renderAll();
 })();
 `;
