@@ -181,12 +181,61 @@ if (fs.existsSync(bridgeFile)) {
   }
 }
 
-const sectionMetaByCourse = new Map();
 const examByCourse = new Map();
 const searchIndex = [];
 const practiceBank = [];
 const memoryBank = [];
+const courseCapabilities = [];
 let examCount = 0;
+
+// 只检查顺读正文的最终标记。未命中插入点的插件、未知模型预设和打印副本不计入覆盖。
+function lessonCapabilities(page, lesson, graph) {
+  const start = page.indexOf('<div id="lesson-blocks">');
+  const end = page.indexOf(graph ? '<div class="read-step">' : '<section class="mv-pane"', start);
+  const body = start < 0 ? "" : page.slice(start, end < 0 ? page.indexOf("</main>", start) : end);
+  // section-page 的核心公式是 .card / .xa-theorem 内标题之后的 .fx.xa-eq。
+  // 关闭的例题解答、控件中的加粗文本不属于顺读可遮目标。
+  const reading = body.replace(/<(details|button)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+  return {
+    anatomy: body.includes('data-plugin-slot="anatomy"'),
+    figure: body.includes('data-plugin-slot="figure"'),
+    scaffold: body.includes('data-scaf="'),
+    redsheet: /<strong\b|class="fx xa-eq"/.test(reading),
+    scratch: body.includes('class="scratch-wrap"') && body.includes("data-scratch-toggle="),
+    ask: lesson.sectionAsks.length > 0,
+    crossbridge: !!graph?.crossBridges.length,
+  };
+}
+
+function summarizeCapabilities(course, code, slots, exams, scratchExams) {
+  const coverage = (id, description, missing) => {
+    const count = slots.filter(row => row[id]).length;
+    return { supported: count > 0, count, note: count ? `${count} 节${description}` : missing };
+  };
+  const sprint = exams.filter(ex => ex.sprintCount > 0);
+  const questions = sprint.reduce((total, ex) => total + ex.sprintCount, 0);
+  const scratchLessons = slots.filter(row => row.scratch).length;
+  const review = practiceBank.some(q => q.courseId === course.id);
+  const hosts = [
+    scratchLessons && `${scratchLessons} 节学案`,
+    scratchExams && `${scratchExams} 套考卷`,
+    review && "复盘有题时可用",
+  ].filter(Boolean);
+  return {
+    courseId: course.id, code, title: course.title, href: `courses/${course.id}/index.html`,
+    plugins: {
+      anatomy: coverage("anatomy", "含公式解剖或 LIATE 练习", "暂无公式拆解或 LIATE 练习"),
+      figure: coverage("figure", "含交互模型", "暂无可调参数的交互模型"),
+      scaffold: coverage("scaffold", "含例题解析", "学案中暂无例题"),
+      redsheet: coverage("redsheet", "可遮盖重点", "暂无可遮盖的重点"),
+      // count 优先按节，只有试卷时按卷，复盘动态可用性在说明中单列。
+      scratch: { supported: hosts.length > 0, count: scratchLessons || scratchExams, note: hosts.join(" · ") || "暂无手写练习" },
+      ask: coverage("ask", "有追问记录", "暂无与学案关联的追问记录"),
+      triage: { supported: sprint.length > 0, count: sprint.length, note: questions ? `${sprint.length} 套考卷 · ${questions} 道判型题` : "暂无限时判型题" },
+      crossbridge: coverage("crossbridge", "可跨课跳转", "暂无两端均已发布的知识桥"),
+    },
+  };
+}
 
 const cleanSnippet = (s, max = 96) =>
   String(s || "")
@@ -294,10 +343,7 @@ for (const course of courses) {
     cat: "section",
     h: `courses/${course.id}/index.html`,
   });
-  const secMeta = new Map();
-  sectionMetaByCourse.set(course.id, secMeta);
-
-  /* 先扫描本课程全部考前冲刺元数据（供学案侧边目录、课程漫游图谱/极简清单、右栏共享） */
+  /* 学案侧边目录与课程页共用考卷元数据。 */
   const cDir = path.join(coursesDir, course.id);
   const lastChapterId = course.chapters[course.chapters.length - 1]?.id || "";
   const examRank = (f) => (/final/i.test(f) ? 1 : 0);
@@ -338,6 +384,7 @@ for (const course of courses) {
     };
   });
   const examsList = examRecords.map((r) => r.meta);
+  let scratchExams = 0;
   const lessons = [];
   const pendingPlaceholders = [];
   let builtCourseGlossary = null;
@@ -356,16 +403,6 @@ for (const course of courses) {
       if (fs.existsSync(cPath)) {
         const content = JSON.parse(fs.readFileSync(cPath, "utf8"));
         math.auditText(course, ch, sec, content);
-        const badges = [];
-        if (content.formulaAnatomy || content.liateLab) badges.push("公式解剖");
-        if (content.livingFigure) badges.push("活几何图");
-        if ((content.blocks || []).some((b) => b.type === "trace")) badges.push("单步推演");
-        if ((content.blocks || []).some((b) => b.type === "diagram")) badges.push("结构图");
-        if ((content.blocks || []).some((b) => b.type === "codeDissect")) badges.push("代码拆解");
-        if ((content.blocks || []).some((b) => b.type === "redPen")) badges.push("批改找错");
-        if ((content.blocks || []).some((b) => b.type === "labControl")) badges.push("实验对照");
-        if ((content.blocks || []).some((b) => b.type === "bioOutput")) badges.push("英文造句");
-        if (sectionAsks.length) badges.push("AI 伴读");
         const kwParts = [
           content.meta?.dek || "",
           content.formulaAnatomy?.heading || "",
@@ -375,7 +412,6 @@ for (const course of courses) {
           ...sectionAsks.map((a) => a.data?.title || ""),
         ];
         const kw = [...new Set(kwParts.map((x) => String(x).replace(/\$[^$]*\$/g, " ").trim()).filter(Boolean))].join(" ");
-        secMeta.set(sec.id, { badge: badges.slice(0, 2).join("·"), kw });
 
         const secHref = `courses/${course.id}/${ch.id}/${sec.id}/index.html`;
         searchIndex.push({
@@ -741,6 +777,7 @@ for (const course of courses) {
       baseCss: BASE_CSS,
       probesHtml: PROBES_HTML,
     });
+    if (rec.meta.hasGraded && html.includes('class="grd-scratch-host"')) scratchExams++;
     fs.writeFileSync(path.join(cDir, outName), html);
     examCount++;
   }
@@ -850,11 +887,13 @@ for (const course of courses) {
     katexCss: KATEX_CSS, baseCss: BASE_CSS, probesHtml: PROBES_HTML,
   };
   const { graphData, lessonGraphMap, courseBridges } = projectCourseGraph(cDir, course, lessons, examRecords);
+  const slots = [];
   for (const { dir, lessonId, ...lesson } of lessons) {
+    const lessonGraph = lessonGraphMap?.get(lessonId) ?? null;
     const html = renderSectionPage({
-      ...pageOptions, ...lesson, askFor, math,
-      lessonGraph: lessonGraphMap?.get(lessonId) ?? null,
+      ...pageOptions, ...lesson, askFor, math, lessonGraph,
     });
+    slots.push(lessonCapabilities(html, lesson, lessonGraph));
     // 清理模板行末空白。保留预格式文本、编辑器和内联脚本的原文。
     const page = html.replace(/<(pre|textarea|script|style)\b[^>]*>[\s\S]*?<\/\1>|[ \t]+$/gim,
       (match, tag) => tag ? match : "");
@@ -865,16 +904,17 @@ for (const course of courses) {
   }
 
   /* 构建静态课程主页（courses/<id>/index.html） */
+  const courseCap = summarizeCapabilities(course, courseCode, slots, examsList, scratchExams);
+  courseCapabilities.push(courseCap);
   fs.writeFileSync(
     path.join(cDir, "index.html"),
     buildCoursePage({
       course,
       allCourses: courses,
-      sectionMetaById: secMeta,
       examMeta: firstExamMeta,
       examsList,
       glossaryMeta: builtCourseGlossary,
-      graphData, courseBridges,
+      graphData, courseBridges, courseCap,
       katexCss: KATEX_CSS,
       baseCss: BASE_CSS,
       probesHtml: PROBES_HTML,
@@ -914,11 +954,11 @@ fs.writeFileSync(
 );
 fs.writeFileSync(
   path.join(ROOT, "settings.html"),
-  buildSettingsPage({ katexCss: KATEX_CSS, baseCss: BASE_CSS, K: math.K, rich: math.rich, docOverflowScript: DOC_OVERFLOW })
+  buildSettingsPage({ katexCss: KATEX_CSS, baseCss: BASE_CSS, K: math.K, rich: math.rich, docOverflowScript: DOC_OVERFLOW, courseCapabilities }, courseCapabilities)
 );
 fs.writeFileSync(
   path.join(ROOT, "plugin-guide.html"),
-  buildPluginGuidePage({ baseCss: BASE_CSS, docOverflowScript: DOC_OVERFLOW, sampleLessonHref: sampleHref })
+  buildPluginGuidePage({ baseCss: BASE_CSS, docOverflowScript: DOC_OVERFLOW, sampleLessonHref: sampleHref, courseCapabilities }, courseCapabilities)
 );
 
 if (math.doubleBs.length) {
