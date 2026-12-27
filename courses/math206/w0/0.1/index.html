@@ -578,6 +578,7 @@ body.xa.xa-night[data-palette="astrolabe"]{
   --astro-mist:#CEC2E2;
   --astro-glass:linear-gradient(135deg,#282843f5,#181f3df7 58%,#131830fa);
   --astro-grid:rgba(230,194,122,.29);
+  --astro-margin-opacity:.40;
   --astro-sky:linear-gradient(148deg,#14172f,#0a0d1c 60%,#151329);
 }
 
@@ -599,7 +600,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 /* 书页边缘的暮紫与金色散光，正文区域只保留轻微的纸面明暗。 */
 @media screen {
   body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
-  body.xa.xa-night[data-palette="astrolabe"]::before{
+  body.xa.xa-night[data-palette="astrolabe"]:not(:has(> .reading-sky))::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
       radial-gradient(circle at 23% 61%,#f4efe349 .55px,transparent 1px) 0 0/137px 157px,
@@ -631,7 +632,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
     --night-pill-bg:#fff;--on-accent:#111;--lab-border-soft:#999;
     background:white!important;color:black!important;padding-top:0!important;
   }
-  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim){display:none!important}
+  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim,.reading-sky,.sm-sky,.sm-reticle){display:none!important}
   body.xa.xa-night[data-palette="astrolabe"] *,
   body.xa.xa-night[data-palette="astrolabe"] *::before,
   body.xa.xa-night[data-palette="astrolabe"] *::after{
@@ -734,9 +735,32 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
 }
 
 
+.reading-sky,.sm-sky,.sm-reticle{display:none}
+.reading-sky,.reading-sky *,.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
+
+/* 顺读的固定星光。只提升网格中的正文和右栏，不改变目录抽屉与遮罩的层级。 */
+@media screen and (min-width:1020px){
+  body.xa.xa-night[data-palette="astrolabe"] > .reading-sky{
+    --clear-half:max(410px,calc(var(--read-max,780px) / 2 + 20px + var(--rail-half,0px)));
+    --margin-mask:linear-gradient(to right,
+      #000 calc(50% - var(--clear-half) - 64px),transparent calc(50% - var(--clear-half)),
+      transparent calc(50% + var(--clear-half)),#000 calc(50% + var(--clear-half) + 64px));
+    position:fixed;inset:var(--nav-h,var(--topbar-h,56px)) 0 0;z-index:0;
+    width:100%;height:calc(100% - var(--nav-h,var(--topbar-h,56px)));
+    color:var(--astro-gold);opacity:var(--astro-margin-opacity);
+    -webkit-mask-image:var(--margin-mask);mask-image:var(--margin-mask);
+  }
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .reading-sky{display:block}
+    body.xa.xa-night[data-palette="astrolabe"] > .reading-sky ~ .app:has(#mv-scroll.is-on[data-read-mode="scroll"]) > :is(main,.rail){z-index:1}
+  }
+}
+@media screen and (min-width:1181px){
+  /* 双栏整体居中，连同右栏与 40px 栏距一起留白。 */
+  body.has-side-drawer:not(.is-focus) > .reading-sky{--rail-half:calc((var(--w-rail) + 40px) / 2)}
+}
+
 /* 课程画布与节内星图共用同一片星野。半幅余量配合 observatory 的平移回卷。 */
-.sm-sky,.sm-reticle{display:none}
-.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
 @media screen{
   body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
     display:block;overflow:hidden;color:var(--astro-gold);
@@ -753,6 +777,14 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
     background-size:var(--tile-w) var(--tile-h);
   }
   .sm-twinkle{opacity:.74}
+  .is-breathing .sm-twinkle{will-change:opacity}
+  @media (prefers-reduced-motion:no-preference){
+    .sm-map:has(.sm-stage.is-interacting) > .sm-sky > *,
+    .sm-stage.is-interacting .sm-sky > *,
+    .sm-stage.is-anim .sm-sky > *,
+    .sm-stage:has(.sm-world.is-interacting) .sm-sky > *,
+    .sm-sky.is-flying > *{will-change:transform}
+  }
   body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
     display:block;position:absolute;inset:-.46em;width:calc(100% + .92em);height:calc(100% + .92em);
     overflow:visible;max-width:none;color:var(--astro-gold);filter:drop-shadow(0 0 .24em #e6c27a66);
@@ -808,24 +840,20 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   body.xa.xa-night[data-palette="astrolabe"] .sm-map .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:#eee7ff}
 
   @keyframes astro-twinkle{0%,100%{opacity:.48}50%{opacity:.93}}
-  @keyframes astro-drift{50%{transform:translate(2px,-4px)}}
   @keyframes astro-current{to{stroke-dashoffset:-104}}
   @keyframes astro-lock{from{opacity:0}}
   @media (prefers-reduced-motion:no-preference){
     html:not([data-motion="off"]) body.xa.xa-night[data-palette="astrolabe"] #lesson-starmap-stage .read-wire.is-hot{
       stroke-dasharray:44 3 2 3;animation-duration:4.8s;
     }
-    html:not([data-motion="off"]) .sm-twinkle{
-      animation:astro-twinkle var(--period) ease-in-out var(--phase) infinite;
-    }
-    html:not([data-motion="off"]) .sm-stars .sm-twinkle{
-      animation-name:astro-twinkle,astro-drift;
-    }
     html:not([data-motion="off"]) .sm-reticle{animation:astro-lock 200ms var(--ease-out)}
     html:not([data-motion="off"]) .sm-reticle > g{animation:astro-twinkle 8s ease-in-out infinite}
     html:not([data-motion="off"]) .sm-reticle .sm-vernier{animation-direction:reverse;animation-delay:-4s}
   }
-  html[data-motion="off"] .sm-sky > *{transform:none!important}
+  /* 关闭交互动效仅取消视差。星烁单独服从 ambient 和系统减动。 */
+  html[data-motion="off"] .sm-sky > *,
+  [data-ambient="off"] .sm-sky > *{transform:none!important;will-change:auto!important}
+  [data-ambient="off"] :is(.sm-reticle,.sm-reticle > g){animation:none!important}
   html[data-motion="off"] [data-palette="astrolabe"] .sm-flow{display:none}
   @media (prefers-reduced-motion:reduce){
     .sm-sky > *{transform:none!important}
@@ -2822,9 +2850,9 @@ body.has-topbar{
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
 html[data-motion="gentle"]{
-  --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1,.36,1);
-  --ease-bounce:cubic-bezier(.22,1,.36,1);
+  --ease-fold:var(--ease-out);
+  --ease-spring:var(--ease-out);
+  --ease-bounce:var(--ease-out);
   --dur-micro:120ms;
   --dur-fast:140ms;
   --dur-swap:170ms;
@@ -3172,6 +3200,17 @@ html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not
   animation:lab-cas-in 380ms var(--ease-fold) calc(var(--ci,0) * 40ms) both;
 }
 .is-shaking{animation:lab-shake-no 380ms var(--ease-out)}
+/* 柔和档单向淡入，终点沿用印章自身角度，避免硬编码的过冲与左右抖动。 */
+@keyframes lab-gentle-stamp{from{opacity:0;scale:.96}}
+@keyframes lab-gentle-feedback{from{opacity:.72}}
+html[data-motion="gentle"] .drill-stamp-seal.is-slamming,
+html[data-motion="gentle"] .ms-stamp-badge.is-pop{
+  animation:lab-gentle-stamp var(--dur-mid) var(--ease-out);
+}
+html[data-motion="gentle"] .is-shaking,
+html[data-motion="gentle"] .scratch-wrap.is-sweeping{
+  animation:lab-gentle-feedback var(--dur-mid) var(--ease-out);
+}
 
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
 [data-drag-scroll]{cursor:grab}
@@ -3788,8 +3827,6 @@ body.pl-no-scaffold .scaf-meter,
 body.pl-no-scaffold .scaf-layers,
 body.pl-no-scaffold [data-scaf-reset]{display:none!important}
 body.pl-no-scaffold .scaf-classic{display:block}
-body.pl-no-scratch [data-scratch-toggle],
-body.pl-no-scratch .scratch-fold{display:none!important}
 
 @media (max-width:700px){
   .scaf-meter{grid-template-columns:minmax(0,1fr)}
@@ -5661,6 +5698,16 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     .read-step .lab-btn{width:100%}
   }
 }
+/* 精读是单栏布局。沿用顺读的固定星光与遮罩，去掉右栏占位和整页不透明底色。 */
+@media screen and (min-width:1020px){
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="node"]) > .reading-sky{
+      display:block;--rail-half:0px;
+    }
+    body[data-palette="astrolabe"] > .reading-sky ~ .app > main:has(#mv-scroll.is-on[data-read-mode="node"]){z-index:1}
+    body[data-palette="astrolabe"] #mv-scroll[data-read-mode="node"]{background:transparent}
+  }
+}
 @media(prefers-reduced-motion:reduce){
   #lesson-starmap-stage *,#lesson-starmap-stage{animation:none!important;transition:none!important}
 }
@@ -5684,7 +5731,37 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
   #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
 }
 </style>
-</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
+  }
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
+      }
+    } catch {}
+    return prefs;
+  }
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
+  }
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -6883,40 +6960,40 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>window.__LEARN_COPY=["【01 · 条件概率、全概率与贝叶斯的直觉唤醒】高中选择性必修三第 7 章其实已经把这三件事全讲过一遍\n\n很多同学到了大学会误以为「全概率公式」和「贝叶斯公式」是大学全新冒出来的硬核内容，其实在国内人教A版高中数学选择性必修三的第 7.1 节里，这三块已经完整出现过，只是当时大多用具体例题和树状图带过，隔了一两年难免模糊。我们在第 1 周会用公理重新严密推导一遍，开课前先花 5 分钟把脑子里的旧画面重新点亮。\n\n先把四个最容易混在一起的概念重新理顺：\n1. 互斥（Disjoint）vs 独立（Independent）：互斥说的是「有你没我」（$A \\cap B = \\emptyset$，比如掷一颗骰子同时掷出 1 和 2）；独立说的是「你发不发生完全不影响我的概率」（$P(A \\cap B) = P(A)P(B)$，比如连掷两次硬币，第一次正面与第二次正面）。只要两个事件概率都大于 $0$，互斥就一定不独立——知道 $A$ 发生了，$B$ 的概率瞬间掉成 $0$，影响大极了！\n2. 条件概率 $P(B \\mid A)$：竖线右边是「已经知道发生的新条件」。原本全集是 $S$，现在已知 $A$ 发生，世界立刻缩小到 $A$ 里面，于是 $B$ 在这个新世界里的占比就是 $P(B \\mid A) = \\dfrac{P(A \\cap B)}{P(A)}$（高中常省写交号记成 $P(AB)$，大学更常写成 $P(A \\cap B)$）。\n3. 全概率公式（由因推果）：把大事件 $B$ 按几种互不重叠的来路 $A_1, A_2, \\dots, A_n$ 拆开算，再按各来路占比做加权平均：$P(B) = \\sum_{i=1}^n P(A_i) P(B \\mid A_i)$。\n4. 贝叶斯公式（由果溯因）：已知结果 $B$ 已经发生了，反问「它来自第 $k$ 条来路 $A_k$ 的概率有多大」——拿第 $k$ 条树枝的重量除以所有通往 $B$ 的树枝总和即可：$P(A_k \\mid B) = \\dfrac{P(A_k)P(B \\mid A_k)}{\\sum_{i=1}^n P(A_i)P(B \\mid A_i)}$。\n\n【多问一句】多问一句：既然高中都学过条件概率、全概率和贝叶斯，那 MATH 206 第 1 周还要重学什么？\n高中的出发点默认是「有限个等可能结果（古典概型）」，没法严谨处理无穷次试验或连续区间落点；大学第 1 周会先把地基换成 Kolmogorov 三条公理，再证明这些公式对任意离散、连续、甚至无穷样本空间全都成立，并且训练你用全英文规范写出每一步的证明依据。","【02 · 离散随机变量、分布列、期望与方差】把「结果」翻译成数字，再用两个数字概括它的中心与波动\n\n高中选修三第 7.2–7.3 节引入了随机变量（Random Variable） $X$：本质就是给随机试验的每个结果贴上一个实数标签（比如连掷 3 次硬币出现正面的次数 $X \\in \\{0, 1, 2, 3\\}$）。把 $X$ 每个可能取值 $x_i$ 以及对应的概率 $p_i = P(X = x_i)$ 列成一张表，高中叫「分布列」，大学英文叫 概率质量函数（PMF）。检验一张分布列写得对不对，永远先核对两条底线：每项概率 $p_i \\ge 0$，且所有概率加起来必须恰好等于 $1$。\n  - Probability Mass Function：大学版的「离散分布列」：高中习惯把离散随机变量的取值和概率画成两行表格叫「分布列」；大学里把它写成一个函数 $p_X(x) = P(X = x)$，称为 Probability Mass Function（PMF），可以想象成在数轴的各个点上放上总重为 1 kg 的小砝码。\n\n为了用两个数字快速描述一张分布列的全貌，高中教了两个最核心的数字特征——大学里只有方差的字母从 $D(X)$ 改成了 $\\operatorname{Var}(X)$：\n1. 数学期望 / 均值（Expectation / Mean）：$E(X) = \\sum_i x_i p_i$。直觉上它是大量重复试验后的长期平均数，也是把各点概率当重量时整根数轴的物理重心。\n2. 方差（Variance）与标准差（Standard Deviation）：$\\operatorname{Var}(X) = E\\big[(X - \\mu)^2\\big] = \\sum_i (x_i - \\mu)^2 p_i$（其中 $\\mu = E(X)$），用来衡量取值偏离重心的离散程度；开根号 $\\sigma = \\sqrt{\\operatorname{Var}(X)}$ 叫标准差，量纲与原数据一致。手算时最省力的变形公式你肯定眼熟：$\\operatorname{Var}(X) = E(X^2) - [E(X)]^2$（「平方的期望减去期望的平方」）。\n\n如果把数据整体做线性缩放和平移 $Y = aX + b$（比如把全班成绩先乘以 $2$ 再整体加 $10$ 分），期望和方差的变化规律非常直觉：重心跟着一起缩放和平移，所以 $E(aX + b) = a E(X) + b$；但整体加 $10$ 分并不会拉大或缩小同学之间的差距（常数 $+b$ 对波动毫无影响），而乘以 $a$ 会把偏离距离放大 $|a|$ 倍、平方后方差放大 $a^2$ 倍，因此 $\\operatorname{Var}(aX + b) = a^2 \\operatorname{Var}(X)$。\n  - 方差的缩放与平移规律（高频易错点）：注意两件事：① 加减常数 $b$ 完全不改变方差（整条分布平移不会变宽或变窄）；② 乘以系数 $a$（哪怕 $a$ 是负数，比如 $-X$），外面出来的是平方 $a^2$，绝不是 $a$！所以 $\\operatorname{Var}(-X) = (-1)^2 \\operatorname{Var}(X) = \\operatorname{Var}(X)$。","【03 · 高中三大老朋友分布与大学衔接预告】二项分布、超几何分布、正态分布：先分清谁适用什么场景\n\n高中选修三第 7.4–7.5 节已经带你认识了概率论里出场率最高的三位老朋友。先不用急着背复杂推导，只要把它们的适用场景与核心结论重新对上号，后面第 2–3 周学起来就会倍感亲切：\n1. 二项分布（Binomial Distribution，$X \\sim B(n, p)$）：把同一件只有「成功 / 失败」两种结果的独立试验重复做 $n$ 次（每次成功概率恒为 $p$，相当于有放回抽样），数一共成功了多少次。恰好成功 $k$ 次的概率是 $P(X = k) = \\binom{n}{k} p^k (1 - p)^{n - k}$，期望 $E(X) = np$，方差 $\\operatorname{Var}(X) = np(1 - p)$。\n2. 超几何分布（Hypergeometric Distribution）：盒子里有 $N$ 个球，其中 $M$ 个红球，不放回一口气摸出 $n$ 个球，数摸到几个红球。因为不放回，每次摸完剩下的红球比例都会变，不再满足独立同概率，所以不能直接套二项分布，而是靠组合数算：$P(X = k) = \\dfrac{\\binom{M}{k}\\binom{N-M}{n-k}}{\\binom{N}{n}}$。当总体 $N$ 非常大而抽样数 $n$ 很小时（比如全国人口抽查 100 人），不放回几乎和有放回没区别，超几何分布会非常接近二项分布。\n3. 正态分布（Normal Distribution，$X \\sim N(\\mu, \\sigma^2)$）：高中见过的那条左右对称的钟形曲线。参数 $\\mu$ 决定钟形的中心位置（对称轴），$\\sigma$ 决定胖瘦（$\\sigma$ 越小越瘦高，越集中在 $\\mu$ 附近）。高中常记的 $3\\sigma$ 经验法则：数据落在 $(\\mu - \\sigma, \\mu + \\sigma)$ 内的概率约 $68.3\\%$，落在 $(\\mu - 2\\sigma, \\mu + 2\\sigma)$ 内约 $95.4\\%$，落在 $(\\mu - 3\\sigma, \\mu + 3\\sigma)$ 内约 $99.7\\%$。\n\n顺手给你标一张「高中 → MATH 206 升级地图」：第 1 周我们会把条件概率、全概率、贝叶斯和独立性建立在严格公理之上；第 2 周会在二项分布、超几何分布之外，加入高中没教的几何分布（Geometric）与泊松分布（Poisson）；第 3 周会正式用积分讲透连续密度函数、正态分布标准化 $Z = \\frac{X - \\mu}{\\sigma}$ 与指数分布。现在你心里已经有了整幅骨架，后面每一周都是在往这副骨架上添血肉。","【对照表】一眼区分二项、超几何与正态分布（第 2–3 周会深入展开）\n| 分布名称 | 典型画面 | 核心特征 / 记法 | 最易混点 |\n| --- | --- | --- | --- |\n| 二项分布 Binomial | 独立重复做 $n$ 次、每次成功率恒为 $p$（有放回） | $X \\sim B(n, p)$，$E=np$，$\\operatorname{Var}=np(1-p)$ | 每次试验必须独立且 $p$ 不变 |\n| 超几何分布 Hypergeometric | 有限总体 $N$ 个球（含 $M$ 红）不放回抽 $n$ 个 | $P(X=k)=\\frac{\\binom{M}{k}\\binom{N-M}{n-k}}{\\binom{N}{n}}$ | 不放回导致前后不再独立，别误套 $B(n,p)$ |\n| 正态分布 Normal | 身高、测量误差等连续钟形曲线 | $X \\sim N(\\mu, \\sigma^2)$，对称轴 $\\mu$，$3\\sigma$ 覆 $99.7\\%$ | 大学里括号第二位写方差 $\\sigma^2$，开根号才是标准差 $\\sigma$ |","【例题】热身例题 · 高中期望、方差线性变换与二项/超几何辨析\n\n题干\n先回忆二项分布的期望和方差公式，再套用线性变换规律求 $E(Y)$ 与 $\\operatorname{Var}(Y)$。\n\n解答\n1. 先求 $X$ 的期望与方差  $$E(X) = 10 \\times 0.4 = 4, \\qquad \\operatorname{Var}(X) = 10 \\times 0.4 \\times (1 - 0.4) = 2.4$$\n2. 再套用 $Y = 3X - 5$ 的线性性质  $$E(Y) = 3 E(X) - 5 = 3 \\times 4 - 5 = 7$$\n$$\\operatorname{Var}(Y) = 3^2 \\operatorname{Var}(X) = 9 \\times 2.4 = 21.6$$\n\n验算\n常见错解是把 $\\operatorname{Var}(3X-5)$ 算成 $3 \\times 2.4 - 5 = 2.2$（既忘了平方又乱减了 5），务必避开！","【自测】\n1. 两个概率均大于 $0$ 的事件 $A$ 和 $B$ 如果互斥（$A \\cap B = \\emptyset$），它们可能是相互独立的吗？\n   答  绝对不可能。互斥意味着 $P(A \\cap B) = 0$，但 $P(A)P(B) > 0$，两者不可能相等；直觉上，知道 $A$ 发生立刻判了 $B$ 死刑，彼此影响极大。\n2. 已知 $E(X) = 2$，$\\operatorname{Var}(X) = 5$，求 $E(X^2)$ 和 $\\operatorname{Var}(4 - 2X)$。\n   答  由 $\\operatorname{Var}(X) = E(X^2) - [E(X)]^2$ 得 $E(X^2) = 5 + 2^2 = 9$；由方差线性性质得 $\\operatorname{Var}(4 - 2X) = (-2)^2 \\operatorname{Var}(X) = 4 \\times 5 = 20$。\n3. 箱子里有 6 件正品、4 件次品，不放回随机抽 3 件，求抽到次品数 $X$ 的分布属于二项分布还是超几何分布？如果改成有放回抽 3 次呢？\n   答  不放回抽样属于超几何分布（每次抽完次品比例都会变化）；改成有放回且每次独立抽，就变成二项分布 $B(3, 0.4)$。\n4. 某批零件尺寸 $X \\sim N(50, 4)$，问它的标准差 $\\sigma$ 是多少？根据 $3\\sigma$ 原则，落在 $(46, 54)$ 内的概率大约是多少？\n   答  括号第二位是方差 $\\sigma^2 = 4$，所以标准差 $\\sigma = \\mathbf{2}$（不是 4！）。区间 $(46, 54) = (50 - 2\\sigma, 50 + 2\\sigma)$，对应概率约 $95.4\\%$。","【一页速记】\n1. 条件概率缩小样本空间，全概率由因推果加权汇总，贝叶斯由果溯因算单条树枝占比；互斥与独立是两码事。\n2. 离散分布列即大学 PMF；期望 $E(aX+b)=aE(X)+b$，方差 $\\operatorname{Var}(aX+b)=a^2\\operatorname{Var}(X)$，且 $\\operatorname{Var}(X)=E(X^2)-[E(X)]^2$。\n3. 有放回独立重复看二项 $B(n,p)$，有限总体不放回看超几何，钟形连续曲线 $N(\\mu,\\sigma^2)$ 记清括号第二位是方差 $\\sigma^2$。"];window.__LEARN_META={"lessonId":"math206/w0/0.1","courseId":"math206","secId":"0.1","href":"courses/math206/w0/0.1/index.html","head":"我在自学概率与统计（Probability and Statistics: The Science of Uncertainty），教材 Evans & Rosenthal · 对标 DKU 7 周课表（W1–W7）。\n当前是第 0 周 零基础热身、中英符号桥与级数工具包，0.1 高中概率主线全唤醒：条件、全概率、贝叶斯与三大分布（High-School Probability Refresher: Conditional, Bayes, Expectation & Classic Distributions）。","course":"概率与统计","section":"0.1 高中概率主线全唤醒：条件、全概率、贝叶斯与三大分布","minutes":24};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：Probability Mass Function：大学版的「离散分布列」","ans":"高中习惯把离散随机变量的取值和概率画成两行表格叫「分布列」；大学里把它写成一个函数 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">p</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3283em;\"><span style=\"top:-2.55em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.0785em;\">X</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">x</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\">x</span><span class=\"mclose\">)</span></span></span></span>，称为 <strong>Probability Mass Function（PMF）</strong>，可以想象成在数轴的各个点上放上总重为 1 kg 的小砝码。"},{"tag":"关键概念","title":"解释：方差的缩放与平移规律（高频易错点）","ans":"注意两件事：① 加减常数 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6944em;\"></span><span class=\"mord mathnormal\">b</span></span></span></span> <strong>完全不改变方差</strong>（整条分布平移不会变宽或变窄）；② 乘以系数 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\">a</span></span></span></span>（哪怕 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\">a</span></span></span></span> 是负数，比如 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7667em;vertical-align:-0.0833em;\"></span><span class=\"mord\">−</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span></span></span></span>），外面出来的是平方 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">a</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span></span></span></span>，<strong>绝不是 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\">a</span></span></span></span></strong>！所以 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord\">−</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord\">−</span><span class=\"mord\">1</span><span class=\"mclose\"><span class=\"mclose\">)</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">)</span></span></span></span>。"},{"tag":"快问快答 1","title":"两个概率均大于 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span> 的事件 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\">A</span></span></span></span> 和 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0502em;\">B</span></span></span></span> 如果互斥（<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\">A</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">∩</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0502em;\">B</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8056em;vertical-align:-0.0556em;\"></span><span class=\"mord\">∅</span></span></span></span>），它们可能是相互独立的吗？","ans":"<strong>绝对不可能</strong>。互斥意味着 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">A</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">∩</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0502em;\">B</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span>，但 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">A</span><span class=\"mclose\">)</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0502em;\">B</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">&gt;</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span>，两者不可能相等；直觉上，知道 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\">A</span></span></span></span> 发生立刻判了 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0502em;\">B</span></span></span></span> 死刑，彼此影响极大。"},{"tag":"快问快答 2","title":"已知 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">2</span></span></span></span>，<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">5</span></span></span></span>，求 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">(</span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mclose\">)</span></span></span></span> 和 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord\">4</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">2</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">)</span></span></span></span>。","ans":"由 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">(</span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">)</span><span class=\"mclose\"><span class=\"mclose\">]</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span></span></span></span> 得 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">(</span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">5</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\"><span class=\"mord\">2</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">9</span></span></span></span>；由方差线性性质得 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord\">4</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">2</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord\">−</span><span class=\"mord\">2</span><span class=\"mclose\"><span class=\"mclose\">)</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">4</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">5</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">20</span></span></span></span>。"},{"tag":"快问快答 3","title":"箱子里有 6 件正品、4 件次品，<strong>不放回</strong>随机抽 3 件，求抽到次品数 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span></span></span></span> 的分布属于二项分布还是超几何分布？如果改成<strong>有放回</strong>抽 3 次呢？","ans":"不放回抽样属于<strong>超几何分布</strong>（每次抽完次品比例都会变化）；改成有放回且每次独立抽，就变成<strong>二项分布 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0502em;\">B</span><span class=\"mopen\">(</span><span class=\"mord\">3</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\">0.4</span><span class=\"mclose\">)</span></span></span></span></strong>。"},{"tag":"快问快答 4","title":"某批零件尺寸 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">∼</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mopen\">(</span><span class=\"mord\">50</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\">4</span><span class=\"mclose\">)</span></span></span></span>，问它的标准差 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">σ</span></span></span></span> 是多少？根据 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">3</span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">σ</span></span></span></span> 原则，落在 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord\">46</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\">54</span><span class=\"mclose\">)</span></span></span></span> 内的概率大约是多少？","ans":"括号第二位是方差 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">σ</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">4</span></span></span></span>，所以标准差 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">σ</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord mathbf\">2</span></span></span></span>（不是 4！）。区间 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord\">46</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\">54</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord\">50</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8389em;vertical-align:-0.1944em;\"></span><span class=\"mord\">2</span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">σ</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\">50</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">2</span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">σ</span><span class=\"mclose\">)</span></span></span></span>，对应概率约 <strong><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8056em;vertical-align:-0.0556em;\"></span><span class=\"mord\">95.4%</span></span></span></span></strong>。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"math206",sec:"0.1",label:"§0.1 高中概率主线全唤醒：条件、全概率、贝叶斯与三大分布",href:"courses/math206/w0/0.1/index.html",courseRelHref:"w0/0.1/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
-  var MKEY="learn-motion";
-  var MPKEY="learn-motion-prefs";
-  var MODES=["snappy","gentle","off"];
-  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
-
-  function prefersReduced(){
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const {MKEY,MPKEY,MODES,media,prefersReduced,getMode,getPrefs,hydrate}=(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
   }
-  function getMode(){
-    try{
-      var s=localStorage.getItem(MKEY);
-      if(s && MLABELS[s]) return s;
-    }catch(e){}
-    return prefersReduced()?"off":"snappy";
-  }
-  function getPrefs(){
-    var def={radial:true,reveal:true,ribbon:true};
-    try{
-      var o=JSON.parse(localStorage.getItem(MPKEY)||"null");
-      if(o && typeof o==="object"){
-        if(typeof o.radial==="boolean") def.radial=o.radial;
-        if(typeof o.reveal==="boolean") def.reveal=o.reveal;
-        if(typeof o.ribbon==="boolean") def.ribbon=o.ribbon;
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
       }
-    }catch(e){}
-    return def;
+    } catch {}
+    return prefs;
   }
-  function applyPrefs(p){
-    document.documentElement.setAttribute("data-radial",p.radial?"on":"off");
-    document.documentElement.setAttribute("data-reveal",p.reveal?"on":"off");
-    document.documentElement.setAttribute("data-ribbon",p.ribbon?"on":"off");
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
   }
-  function applyMode(m){
-    document.documentElement.setAttribute("data-motion",m);
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})();
+  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
+  function syncMotion(){
+    var state=hydrate(), m=state.mode;
     if(m==="off"){
       document.querySelectorAll(".m-reveal:not(.is-in)").forEach(function(n){n.classList.add("is-in");});
     }
@@ -6924,33 +7001,41 @@ document.addEventListener("DOMContentLoaded",function(){
       b.textContent=MLABELS[m];
       b.setAttribute("aria-label","切换动效强度：当前 "+MLABELS[m]);
     });
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:m,prefs:getPrefs()}}));
+    document.dispatchEvent(new CustomEvent("lab:motion",{detail:state}));
+  }
+  function saveMotion(key,value){
+    try{localStorage.setItem(key,value);}
+    catch(error){return {ok:false,error:error};}
+    syncMotion();
+    return {ok:true};
   }
   window.__labMotionMode=getMode;
   window.__labSetMotion=function(m){
-    if(!MLABELS[m]) return;
-    try{localStorage.setItem(MKEY,m);}catch(err){}
-    applyMode(m);
+    if(!MODES.includes(m)) return {ok:false,error:new TypeError("Invalid motion mode")};
+    return saveMotion(MKEY,m);
   };
   window.__labMotionPrefs=getPrefs;
   window.__labSetMotionPref=function(key,val){
     var p=getPrefs();
+    if(!Object.hasOwn(p,key)) return {ok:false,error:new TypeError("Invalid motion preference")};
     p[key]=!!val;
-    try{localStorage.setItem(MPKEY,JSON.stringify(p));}catch(err){}
-    applyPrefs(p);
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:getMode(),prefs:p}}));
+    return saveMotion(MPKEY,JSON.stringify(p));
   };
-  applyPrefs(getPrefs());
-  applyMode(getMode());
+  window.addEventListener("storage",function(e){
+    if(e.key===null || e.key===MKEY || e.key===MPKEY) syncMotion();
+  });
+  window.addEventListener("pageshow",syncMotion);
+  if(media && media.addEventListener) media.addEventListener("change",syncMotion);
+  else if(media && media.addListener) media.addListener(syncMotion);
+  syncMotion();
 
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-lab-motion]");
     if(!b) return;
     var cur=getMode();
     var next=MODES[(MODES.indexOf(cur)+1)%MODES.length];
-    try{localStorage.setItem(MKEY,next);}catch(err){}
-    applyMode(next);
-    if(window.__labToast) window.__labToast("动效模式："+MLABELS[next]);
+    var result=window.__labSetMotion(next);
+    if(window.__labToast) window.__labToast(result.ok?"动效模式："+MLABELS[next]:"动效设置保存失败");
   });
 
   /* ── 1. iOS 级滑动指示胶囊 ── */
@@ -7237,10 +7322,11 @@ document.addEventListener("DOMContentLoaded",function(){
       if(cfg.onComplete) cfg.onComplete();
       return {stop:function(){stopped=true;}};
     }
-    if(getMode()==="gentle"){k=380;d=36;}
+    // 从静止开始临界阻尼归位，避免拖拽释放速度把元素带过终点。
+    if(getMode()==="gentle"){k=380*m;d=2*Math.sqrt(k*m);v=0;}
     function tick(now){
       if(stopped) return;
-      var dt=Math.min(0.032,(now-last)/1000);
+      var dt=Math.max(0,Math.min(0.032,(now-last)/1000));
       last=now;
       var steps=2, h=dt/steps;
       for(var i=0;i<steps;i++){
@@ -7666,6 +7752,8 @@ window.__learnIcon=window.__labIcon=(function(){
     motion:"learn-motion",
     motionPrefs:"learn-motion-prefs",
     plugins:"learn-plugins-v1",
+    coursePluginsPrefix:"learn-plugins-v2.",
+    pluginPurity:"learn-plugins-purity-v1",
     copyCfg:"learn.copyCfg",
     aiModel:"learn-ai-model",
     aiByok:"learn-ai-byok-v1",
@@ -8019,15 +8107,193 @@ window.__learnIcon=window.__labIcon=(function(){
       writeJson(KEYS.reading,next);
       return next;
     },
-    getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(patch){
-      var next=this.getPlugins();
-      Object.keys(DEFAULTS.plugins).forEach(function(id){
-        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+    ...(function createPluginStore(win, storage, keys, defaults, plain) {
+  const globalKey = keys.plugins, prefix = keys.coursePluginsPrefix, purityKey = keys.pluginPurity;
+  const ids = Object.keys(defaults);
+  const validCourse = id => typeof id === "string" && /^[a-z0-9_-]{1,40}$/.test(id)
+    && !["__proto__", "prototype", "constructor"].includes(id);
+  const validPatch = obj => plain(obj) && Object.keys(obj).every(id => ids.includes(id) && typeof obj[id] === "boolean");
+  const invalid = () => ({ ok: false, error: new TypeError("Invalid plugin preferences") });
+
+  // 旧版 patch 和磁盘数据只取白名单内的自有布尔属性。
+  function filter(obj) {
+    const out = {};
+    for (const id of ids) {
+      if (obj && Object.hasOwn(obj, id) && typeof obj[id] === "boolean") out[id] = obj[id];
+    }
+    return out;
+  }
+  function read(key, strict = false) {
+    try { return filter(JSON.parse(storage().getItem(key) || "{}")); }
+    catch (error) {
+      if (strict) throw error;
+      return {};
+    }
+  }
+  function getGlobalPlugins() {
+    return { ...defaults, ...read(globalKey) };
+  }
+  function getCoursePluginOverrides(courseId) {
+    return validCourse(courseId) ? read(prefix + courseId) : {};
+  }
+  function getGlobalPurity() {
+    try { return storage().getItem(purityKey) === "1"; }
+    catch { return false; }
+  }
+  function getPlugins(courseId) {
+    if (getGlobalPurity()) return Object.fromEntries(ids.map(id => [id, false]));
+    return { ...getGlobalPlugins(), ...getCoursePluginOverrides(courseId) };
+  }
+  // 事件 detail 始终是完整的八项有效值。批操作只通知一次，附带成功的存储键。
+  function notify(changed, courseId) {
+    if (!changed.length || !win.dispatchEvent) return;
+    const event = new CustomEvent("learn:plugins", { detail: getPlugins(courseId) });
+    event.pluginKeys = changed;
+    win.dispatchEvent(event);
+  }
+  function save(key, value) {
+    if (value === null) storage().removeItem(key);
+    else storage().setItem(key, JSON.stringify(value));
+  }
+  function saveCourse(key, overrides) {
+    save(key, Object.keys(overrides).length ? overrides : null);
+  }
+  function commit(key, action, courseId) {
+    let result;
+    try { result = action(); }
+    catch (error) { return { ok: false, error }; }
+    notify([key], courseId);
+    return result ?? { ok: true };
+  }
+  function mergeGlobal(patch, strict = true) {
+    const next = { ...defaults, ...read(globalKey, strict), ...patch };
+    save(globalKey, next);
+    return next;
+  }
+  function setGlobalPlugins(patch) {
+    if (!validPatch(patch)) return invalid();
+    return commit(globalKey, () => mergeGlobal(patch));
+  }
+  function setPlugins(patch, courseId) {
+    // v1 允许混合 patch，忽略未知键及非布尔值，损坏的旧 JSON 也可从默认值恢复。
+    if (courseId === undefined) return commit(globalKey, () => mergeGlobal(filter(patch), false));
+    if (!validCourse(courseId) || !validPatch(patch)) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      // 和默认值相同也保留显式选择，只有 clear 才恢复继承。
+      saveCourse(key, { ...read(key, true), ...patch });
+      return getPlugins(courseId);
+    }, courseId);
+  }
+  function clearPluginOverride(courseId, pluginId) {
+    if (!validCourse(courseId) || (pluginId !== undefined && !ids.includes(pluginId))) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      if (pluginId === undefined) return save(key, null);
+      const next = read(key, true);
+      delete next[pluginId];
+      saveCourse(key, next);
+    }, courseId);
+  }
+  function setGlobalPurity(on) {
+    if (typeof on !== "boolean") return invalid();
+    return commit(purityKey, () => save(purityKey, on ? 1 : null));
+  }
+  function watchPlugins(scopeProvider, callback) {
+    function sync(event) {
+      const courseId = typeof scopeProvider === "function" ? scopeProvider() : scopeProvider;
+      const changed = event.type === "storage" ? [event.key] : event.pluginKeys;
+      if (changed && !changed.some(key => key === null || key === globalKey || key === purityKey ||
+          (validCourse(courseId) && key === prefix + courseId))) return;
+      callback(getPlugins(courseId), event);
+    }
+    const types = ["learn:plugins", "storage", "pageshow"];
+    types.forEach(type => win.addEventListener(type, sync));
+    return () => types.forEach(type => win.removeEventListener(type, sync));
+  }
+
+  // 先收集再删除，避免 Storage 的下标移动漏项。工厂恢复也清除非法后缀的残留键。
+  function courseKeys(known = [], reset = false) {
+    const found = new Set();
+    for (const id of known) if (validCourse(id)) found.add(prefix + id);
+    const db = storage();
+    for (let i = 0; i < db.length; i++) {
+      const key = db.key(i);
+      if (key?.startsWith(prefix) && (reset || validCourse(key.slice(prefix.length)))) found.add(key);
+    }
+    return found;
+  }
+  function batch(run) {
+    const changed = [], failed = [];
+    function attempt(key, action) {
+      try {
+        if (action() !== false) changed.push(key);
+        return true;
+      } catch (error) {
+        failed.push({ key, error });
+        return false;
+      }
+    }
+    try { run(attempt); }
+    catch (error) { failed.push({ key: prefix, error }); }
+    notify(changed);
+    return { ok: !failed.length, changed, failed, error: failed[0]?.error };
+  }
+  function applyPluginsToAllCourses(patch, known) {
+    if (!validPatch(patch)) return invalid();
+    const fields = Object.keys(patch);
+    return batch(attempt => {
+      // 全局写入失败时保留全部覆盖，避免回落到旧默认值。
+      if (!attempt(globalKey, () => mergeGlobal(patch))) return;
+      for (const key of courseKeys(known)) attempt(key, () => {
+        const next = read(key, true);
+        if (!fields.some(id => Object.hasOwn(next, id))) return false;
+        for (const id of fields) delete next[id];
+        saveCourse(key, next);
       });
-      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
-      return result.ok?next:result;
-    },
+    });
+  }
+  function exportPluginsSnapshot(known) {
+    const global = { ...defaults, ...read(globalKey, true) }, courses = {};
+    for (const key of courseKeys(known)) {
+      const overrides = read(key, true);
+      if (Object.keys(overrides).length) courses[key.slice(prefix.length)] = overrides;
+    }
+    return { version: 2, global, globalPurity: storage().getItem(purityKey) === "1", courses, plugins: { ...global } };
+  }
+  // v1 只合并全局值。v2 逐课还原稀疏表，默认保留未列出的课程，replace 才清除它们。
+  function importPluginsSnapshot(payload, options = {}) {
+    if (!plain(payload)) return invalid();
+    if (payload.version === undefined || payload.version === 1) {
+      if (!validPatch(payload.plugins)) return invalid();
+      return batch(attempt => attempt(globalKey, () => mergeGlobal(payload.plugins)));
+    }
+    const { global, globalPurity, courses } = payload;
+    if (payload.version !== 2 || !validPatch(global) || typeof globalPurity !== "boolean" || !plain(courses) ||
+        !Object.entries(courses).every(([id, map]) => validCourse(id) && validPatch(map))) return invalid();
+    return batch(attempt => {
+      attempt(globalKey, () => save(globalKey, { ...defaults, ...global }));
+      attempt(purityKey, () => save(purityKey, globalPurity ? 1 : null));
+      for (const [id, map] of Object.entries(courses)) {
+        const key = prefix + id;
+        attempt(key, () => saveCourse(key, map));
+      }
+      if (options.replace) {
+        for (const key of courseKeys(options.knownCourseIds)) {
+          if (!Object.hasOwn(courses, key.slice(prefix.length))) attempt(key, () => save(key, null));
+        }
+      }
+    });
+  }
+  function resetAllPlugins(known) {
+    return batch(attempt => {
+      for (const key of [globalKey, purityKey, ...courseKeys(known, true)]) attempt(key, () => save(key, null));
+    });
+  }
+  return { getPlugins, setPlugins, getGlobalPlugins, setGlobalPlugins, getCoursePluginOverrides,
+    getGlobalPurity, setGlobalPurity, clearPluginOverride, watchPlugins, applyPluginsToAllCourses,
+    exportPluginsSnapshot, importPluginsSnapshot, resetAllPlugins };
+})(window,()=>localStorage,KEYS,DEFAULTS.plugins,plainObject),
     ...(function createOverlayStore(win, storage, key, write, plain, only, safeId) {
   const modes = ["week", "tree"];
   const pendingOps = new Map();
@@ -9123,9 +9389,13 @@ window.__learnIcon=window.__labIcon=(function(){
 
 
 (function(){
-  var pl=window.LearnStore ? window.LearnStore.getPlugins() : {scaffold:true,scratch:true};
-  document.body.classList.toggle("pl-no-scaffold",!pl.scaffold);
-  document.body.classList.toggle("pl-no-scratch",!pl.scratch);
+  var courseId=window.__LEARN_META?.courseId;
+  function syncScaffold(plugins){
+    // 两种解析都保留各自的展开进度，切换时不重建例题或草稿纸。
+    document.body.classList.toggle("pl-no-scaffold",plugins.scaffold===false);
+  }
+  syncScaffold(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncScaffold);
 
   /* 跨内核 1:1 临界阻尼 <details> 折展器（彻底替代 Safari 不支持的 ::details-content / interpolate-size） */
   function isDetLogicalOpen(det){
@@ -9249,16 +9519,15 @@ window.__learnIcon=window.__labIcon=(function(){
   var SKEY="learn.scratch.v1";
   var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
-  function scratchEnabled(){return window.LearnStore?.getPlugins?.()?.scratch!==false;}
+  var lessonCourse=window.__LEARN_META?.courseId;
+  function scratchEnabled(courseId=lessonCourse){
+    return window.LearnStore.getPlugins(courseId).scratch!==false;
+  }
   window.__learnScratchEnabled=scratchEnabled;
-  window.__learnWatchScratch=function(apply){
-    function sync(){apply(scratchEnabled());}
-    window.addEventListener("learn:plugins",sync,true);
-    window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") sync();});
-    window.addEventListener("pageshow",sync);
-    sync();
-  };
-  window.__learnWatchScratch(function(enabled){
+  function syncScratch(enabled){
+    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
+      wrap._stopScratch?.();
+    });
     document.body.classList.toggle("pl-no-scratch",!enabled);
     document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
       btn.disabled=!enabled;
@@ -9268,10 +9537,23 @@ window.__learnIcon=window.__labIcon=(function(){
         document.getElementById(btn.dataset.scratchToggle+"-fold")?.classList.remove("is-open");
       }
     });
-    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
-      if(wrap._stopScratch) wrap._stopScratch();
+    return enabled;
+  }
+  // 换题不产生存储事件，复盘台在渲染新题前也走同一条显隐路径。
+  window.__learnSyncScratch=function(courseId){
+    return syncScratch(scratchEnabled(courseId));
+  };
+  window.__learnWatchScratch=function(scopeProvider,apply){
+    var initial=typeof scopeProvider==="function"?scopeProvider():scopeProvider;
+    var enabled=window.__learnSyncScratch(initial);
+    if(apply) apply(enabled);
+    return window.LearnStore.watchPlugins(scopeProvider,function(plugins){
+      var next=syncScratch(plugins.scratch!==false);
+      if(apply) apply(next);
     });
-  });
+  };
+  // 考试和复盘稍后由各自的宿主注册，不能再叠加全局订阅。
+  if(lessonCourse) window.__learnWatchScratch(lessonCourse);
   function readPencilPref(){
     try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
   }
@@ -9307,8 +9589,8 @@ window.__learnIcon=window.__labIcon=(function(){
     };
   }
 
-  function initScratch(wrap){
-    if(!wrap || !scratchEnabled()) return;
+  function initScratch(wrap,courseId=lessonCourse){
+    if(!wrap || !scratchEnabled(courseId)) return;
     if(wrap._inited){wrap._resize();return;}
     wrap._inited=true;
     var padId=wrap.id||"pad";
@@ -9434,7 +9716,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     canvas.addEventListener("pointerdown",function(e){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       e.preventDefault();
       clearStraySelection();
       if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
@@ -9496,6 +9778,7 @@ window.__learnIcon=window.__labIcon=(function(){
       cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
     wrap._stopScratch=function(){
+      if(activePid!==null && canvas.hasPointerCapture?.(activePid)) canvas.releasePointerCapture(activePid);
       penDown=spaceDown=overCanvas=false;
       end(); // 收好正在书写的一笔，保留画布和本地记录
     };
@@ -9554,49 +9837,57 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     }
     wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes.pop();redraw();savePadStrokes(padId,strokes);
     });
     wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes=[];redraw();savePadStrokes(padId,strokes);
       wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
     });
     var overCanvas=false;
     box.addEventListener("pointerenter",function(){overCanvas=true;});
     box.addEventListener("pointerleave",function(){overCanvas=false;});
+    // 复盘换题时旧画布会被移出文档，须同时释放挂在全局的监听。
+    var lifetime=new AbortController();
+    var options={signal:lifetime.signal};
+    wrap._disposeScratch=function(){
+      wrap._stopScratch();
+      lifetime.abort();
+    };
     window.addEventListener("keydown",function(e){
       if(e.code==="Space" && overCanvas && (wrap.closest(".is-open") || wrap.hasAttribute("data-scratch-live"))){
         e.preventDefault();spaceDown=true;syncCursor();
       }
-    });
+    },options);
     window.addEventListener("keyup",function(e){
       if(e.code==="Space" && spaceDown){spaceDown=false;syncCursor();}
-    });
-    document.addEventListener("lab:theme",redraw);
-    window.addEventListener("resize",resize);
+    },options);
+    document.addEventListener("lab:theme",redraw,options);
+    window.addEventListener("resize",resize,options);
     syncGridBg();
     setTimeout(resize,60);
     setTimeout(resize,380);
   }
   window.__learnInitScratch=initScratch;
-  window.__learnMountScratch=function(host, padId){
-    if(!host || !scratchEnabled()) return null;
+  window.__learnMountScratch=function(host, padId, courseId=lessonCourse){
+    if(!host || !scratchEnabled(courseId)) return null;
     var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
     var existing=host.querySelector(".scratch-wrap");
     if(existing && existing.id===safeId){
-      initScratch(existing);
+      initScratch(existing,courseId);
       return existing;
     }
+    existing?._disposeScratch?.();
     host.innerHTML=("\u003cdiv class=\"scratch-wrap\" id=\"__PAD_ID__\" data-scratch-live>\n            \u003cdiv class=\"scratch-bar\">\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"墨色\">\n                \u003cbutton type=\"button\" class=\"pen-swatch is-on\" data-pen=\"ink\" data-tip=\"主墨笔\" aria-label=\"主墨笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"accent\" data-tip=\"强调笔\" aria-label=\"强调笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"mark\" data-tip=\"批改笔\" aria-label=\"批改笔\">\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"笔画粗细\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"1.6\">\u003cspan class=\"sz-dot\" style=\"width:4px;height:4px\">\u003c/span>细\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-size=\"2.8\">\u003cspan class=\"sz-dot\" style=\"width:7px;height:7px\">\u003c/span>中\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"5.2\">\u003cspan class=\"sz-dot\" style=\"width:10px;height:10px\">\u003c/span>粗\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"hi\">荧光\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"交互工具\">\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-tool=\"draw\">✎ 写\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"erase\">⌫ 擦\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"pan\" data-tip=\"拖动画布（按住空格也可拖）\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>\u003c/svg> 拖动\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-pencil-only aria-pressed=\"false\" data-tip=\"开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>\u003c/svg> 仅笔写\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-tall=\"__PAD_ID__\">⇕ 加高\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-undo=\"__PAD_ID__\">撤销\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-clear=\"__PAD_ID__\">清空\u003c/button>\n              \u003c/div>\n            \u003c/div>\n            \u003cdiv class=\"scratch-canvas-box\">\n              \u003ccanvas>\u003c/canvas>\n              \u003cdiv class=\"scratch-hud\">\n                \u003cbutton type=\"button\" class=\"pan-badge\" data-scratch-home=\"__PAD_ID__\">⌖ 回到原点 (\u003cspan data-pan-xy>0, 0\u003c/span>)\u003c/button>\n                \u003cspan data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布\u003c/span>\n              \u003c/div>\n            \u003c/div>\n          \u003c/div>").replace(/__PAD_ID__/g,safeId);
     var wrap=host.querySelector(".scratch-wrap");
-    if(wrap) initScratch(wrap);
+    if(wrap) initScratch(wrap,courseId);
     return wrap;
   };
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(lessonCourse)) return;
       var id=btn.getAttribute("data-scratch-toggle");
       var fold=document.getElementById(id+"-fold");
       var wrap=document.getElementById(id);
@@ -10107,7 +10398,7 @@ window.__learnIcon=window.__labIcon=(function(){
     counter.textContent="已撕膜 "+peeked+" / "+targets.length;
   }
 
-  function setCloze(on){
+  function setCloze(on, restoring){
     observer.disconnect();
     host.classList.toggle("is-cloze",on);
     btnCloze.setAttribute("aria-pressed",on?"true":"false");
@@ -10117,29 +10408,38 @@ window.__learnIcon=window.__labIcon=(function(){
     if(on){
       observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","hidden","aria-hidden","style","inert"]});
       observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
-      if(window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
+      if(!restoring && window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
     }
     syncTargets();
   }
-  function syncRedSheet(){
-    var off=window.LearnStore?.getPlugins?.()?.redsheet===false;
+  var courseId=window.__LEARN_META?.courseId;
+  var suspended=null;
+  function syncRedSheet(plugins){
+    var off=plugins.redsheet===false;
     document.body.classList.toggle("pl-no-redsheet",off);
     btnCloze.disabled=off || document.body.classList.contains("mv-alt");
-    if(btnCloze.disabled && host.classList.contains("is-cloze")) setCloze(false);
-    else scheduleSync();
+    if(btnCloze.disabled && host.classList.contains("is-cloze")){
+      // 只恢复被开关暂停的盲背，不把普通阅读自动切成红板。
+      if(off) suspended=new Set(targets.filter(function(el){return el.classList.contains("is-peek");}));
+      setCloze(false);
+    }else if(!btnCloze.disabled && suspended){
+      setCloze(true,true);
+      targets.forEach(function(el){if(suspended.has(el)) el.classList.add("is-peek");});
+      suspended=null;
+      updateCount();
+    }else scheduleSync();
   }
   btnCloze.addEventListener("click",function(){
     if(!btnCloze.disabled) setCloze(!host.classList.contains("is-cloze"));
   });
-  document.addEventListener("learn:view",syncRedSheet);
-  window.addEventListener("learn:plugins",syncRedSheet,true);
-  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") syncRedSheet();});
-  window.addEventListener("pageshow",syncRedSheet);
+  function refreshRedSheet(){syncRedSheet(window.LearnStore.getPlugins(courseId));}
+  document.addEventListener("learn:view",refreshRedSheet);
+  window.LearnStore.watchPlugins(courseId,syncRedSheet);
   window.addEventListener("resize",scheduleSync);
   // 长卷自身也有入场动画，首次点击可能发生在父面板仍为透明时。
   (host.closest(".mv-pane") || host).addEventListener("animationend",scheduleSync);
   host.addEventListener("transitionend",scheduleSync);
-  syncRedSheet();
+  refreshRedSheet();
 
   host.addEventListener("click",function(e){
     if(!host.classList.contains("is-cloze")) return;
@@ -11177,7 +11477,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 })();
 
-(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory) {
+(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -11186,7 +11486,7 @@ window.__learnIcon=window.__labIcon=(function(){
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
   const chips = [...stage.querySelectorAll("[data-read-block]")];
-  const wires = installWires(stage, chips, exits, observatory);
+  const wires = installWires(stage, chips, exits, observatory, mountReadingSky);
   const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
   const next = sheet.querySelector("[data-read-next]");
@@ -11194,20 +11494,16 @@ window.__learnIcon=window.__labIcon=(function(){
   let current = 0;
   const bridgeBox = exits.querySelector("[data-crossbridge-box]");
   if (bridgeBox) {
-    const syncBridges = () => {
-      if (store.getPlugins().crossbridge === false) bridgeBox.remove();
+    const syncBridges = plugins => {
+      if (plugins.crossbridge === false) bridgeBox.remove();
       else if (!bridgeBox.isConnected || bridgeBox.hidden) {
         bridgeBox.hidden = false;
         exits.append(bridgeBox);
       }
       wires.draw();
     };
-    window.addEventListener("learn:plugins", syncBridges);
-    window.addEventListener("storage", event => {
-      if (!event.key || event.key === store.KEYS.plugins) syncBridges();
-    });
-    window.addEventListener("pageshow", syncBridges);
-    syncBridges();
+    store.watchPlugins(courseId, syncBridges);
+    syncBridges(store.getPlugins(courseId));
   }
   function currentProgress() {
     const record = store.getNode(storageKey);
@@ -11275,6 +11571,7 @@ window.__learnIcon=window.__labIcon=(function(){
     const open = mode === "node";
     if (open) current = index;
     pane.dataset.readMode = mode;
+    wires.syncSky();
     placeTools();
     const exitHost = map ? stage : pane;
     if (exits.parentElement !== exitHost) exitHost.append(exits);
@@ -11392,6 +11689,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
+    wires.syncSky();
     placeTools();
     if (event.detail === "scroll") {
       window.__labSyncSlider(modes[0], true);
@@ -11409,15 +11707,27 @@ window.__learnIcon=window.__labIcon=(function(){
   else if (index >= 0) openNode(index);
   else show(scroll ? "scroll" : "starmap", -1, true);
   store.upsertNode(storageKey, { visitedAt: Date.now() });
-})({"courseId":"math206","id":"math206/w0/0.1","nodeId":"probability-refresher","storageKey":"math206::node-probability-refresher","blocks":[{"id":"paths","blockIndices":[0]},{"id":"moments","blockIndices":[1]},{"id":"models","blockIndices":[2,3,4]},{"id":"check","blockIndices":[5,6]}]}, function installLessonWires(stage, chips, exits, observatory) {
+})({"courseId":"math206","id":"math206/w0/0.1","nodeId":"probability-refresher","storageKey":"math206::node-probability-refresher","blocks":[{"id":"paths","blockIndices":[0]},{"id":"moments","blockIndices":[1]},{"id":"models","blockIndices":[2,3,4]},{"id":"check","blockIndices":[5,6]}]}, function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
   const sky = stage.querySelector(".sm-sky");
+  const pane = stage.closest("#mv-scroll");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let instrument, frame;
+  let instrument, margins, frame;
+  function syncSky() {
+    const active = pane.classList.contains("is-on");
+    const map = pane.dataset.readMode === "starmap";
+    if (active && map) instrument?.resume();
+    else instrument?.pause();
+    if (active && !map) margins?.resume();
+    else margins?.pause();
+  }
   function syncPalette() {
     const enabled = document.body.dataset.palette === "astrolabe";
     if (enabled === !!instrument) return;
     instrument?.destroy();
+    margins?.destroy();
     instrument = enabled ? observatory(sky, "lesson-sky") : null;
+    margins = enabled ? mountReadingSky(document.body, observatory) : null;
+    syncSky();
     instrument?.sync(.65, 0, 0);
   }
   syncPalette();
@@ -11498,7 +11808,7 @@ window.__learnIcon=window.__labIcon=(function(){
     halo.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.22)" }],
       { duration: 850, easing: "ease-out" }).finished.catch(() => {}).finally(() => halo.remove());
     for (const { from, path } of edges) {
-      if (from !== chip || !path.hasAttribute("d")) continue;
+      if (from !== chip || !path.isConnected || !path.hasAttribute("d")) continue;
       const star = append("circle");
       star.setAttribute("r", 4);
       const length = path.getTotalLength();
@@ -11509,15 +11819,15 @@ window.__learnIcon=window.__labIcon=(function(){
       star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.catch(() => {}).finally(() => star.remove());
     }
   }
-  return { draw, paint, light, highlight };
-}, function observatory(sky, uid) {
+  return { draw, paint, light, highlight, syncSky };
+}, function observatory(sky, uid, reading = false) {
   function svg(parent, tag, attrs) {
     const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
     parent.append(item);
     return item;
   }
-  const layers = [];
+  const layers = [], pulses = [];
   function layer(item, depth, w, h) {
     item.style.setProperty("--tile-w", w + "px");
     item.style.setProperty("--tile-h", h + "px");
@@ -11531,18 +11841,20 @@ window.__learnIcon=window.__labIcon=(function(){
     const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
     if (seconds) {
       field.classList.add("sm-twinkle");
-      field.style.setProperty("--period", seconds + "s");
-      field.style.setProperty("--phase", -delay + "s");
+      pulses.push({ field, period: seconds * 1000, phase: delay * 1000 });
     }
     return pattern;
   }
 
-  const nebula = layer(document.createElement("span"), .10, 1080, 760);
-  nebula.item.className = "sm-nebula";
-  sky.append(nebula.item);
+  if (!reading) {
+    const nebula = layer(document.createElement("span"), .10, 1080, 760);
+    nebula.item.className = "sm-nebula";
+    sky.append(nebula.item);
+  }
 
   // 星图从半个图幅处开始显示。让北斗落在窄屏左上方，其余星座散布在不同方位。
-  const chart = layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
+  const chart = reading ? { item: sky, w: 480, h: 760 } :
+    layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
   const thread = tile(chart, "thread");
   const lights = [tile(chart, "gold", 9, 2), tile(chart, "ivory", 13, 9)];
   const flare = "M0-6Q.6-.7 4.6 0Q.6.7 0 6Q-.6.7-4.6 0Q-.6-.7 0-6Z";
@@ -11563,15 +11875,23 @@ window.__learnIcon=window.__labIcon=(function(){
       svg(group, "path", { d: flare, transform: "translate(" + cx + " " + cy + ")", fill: i % 2 ? "var(--ink)" : "currentColor" });
     });
   }
-  // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
-  constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
-  constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
-  constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
-  constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
-  constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  if (reading) {
+    // 窄页边以纵向星座为主，星尘和连线共用一张图幅。
+    constellation([[34,86],[65,117],[74,151],[77,192],[91,242],[42,254],[37,201]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[67,556],[105,527],[76,489],[117,456],[93,418]], [2,4]);
+    constellation([[310,283],[272,321],[238,363],[191,420],[223,308],[308,392]], [2,3], [[0,1,2,3],[4,2,5]]);
+    constellation([[393,547],[425,578],[444,626],[404,648],[379,603]], [0,3], [[0,1,2,3,4,1]]);
+  } else {
+    // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
+    constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
+    constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
+    constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
+    constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  }
 
-  // 星尘按亮度合并路径。只让两簇较亮的微粒漂移，动画数量与视口大小无关。
-  const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
+  // 星尘按亮度合并路径，采样开销与视口大小无关。
+  const stars = reading ? chart : layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
   let seed = 9217;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function scatter(pattern, count, size, color) {
@@ -11579,9 +11899,114 @@ window.__learnIcon=window.__labIcon=(function(){
     for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * stars.w) + " " + Math.floor(random() * stars.h) + "h.01";
     svg(pattern, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
   }
-  scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
-  scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
-  scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  if (reading) {
+    scatter(thread, 98, 1.2, "#f4efe38c");
+    scatter(lights[0], 29, 1.6, "currentColor");
+    scatter(lights[1], 17, 1.8, "var(--ink)");
+  } else {
+    scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
+    scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
+    scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  }
+
+  // 所有星簇共用一个采样时钟。仅写 opacity，绝不移动 SVG pattern 的填充矩形。
+  const root = document.documentElement;
+  const media = matchMedia("screen and (prefers-reduced-motion: no-preference)");
+  const events = new AbortController();
+  const options = { signal: events.signal, passive: true };
+  const start = performance.now();
+  let timer, pointerFrame, paused = false, away = false, running = false;
+  let visible = !window.IntersectionObserver;
+  function sample() {
+    const elapsed = performance.now() - start;
+    for (const { field, period, phase } of pulses) {
+      const angle = (elapsed + phase) * 2 * Math.PI / period;
+      field.style.opacity = (.705 - .225 * Math.cos(angle)).toFixed(4);
+    }
+    timer = setTimeout(sample, 1000 / 12);
+  }
+  function syncAmbient() {
+    const enabled = !events.signal.aborted && visible && !paused && !away && !document.hidden &&
+      media.matches && document.body.dataset.palette === "astrolabe" &&
+      root.dataset.ambient !== "off" && document.body.dataset.ambient !== "off";
+    if (running === enabled) return;
+    running = enabled;
+    sky.classList.toggle("is-breathing", running);
+    if (running) {
+      sample();
+      syncParallax();
+    } else {
+      clearTimeout(timer);
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = null;
+    }
+  }
+  const viewport = window.IntersectionObserver && new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1];
+    visible = entry.isIntersecting && entry.intersectionRatio > 0;
+    syncAmbient();
+  }, { threshold: [0, .000001] });
+  viewport?.observe(sky);
+  const preferences = new MutationObserver(syncAmbient);
+  preferences.observe(root, { attributeFilter: ["data-ambient"] });
+  preferences.observe(document.body, { attributeFilter: ["data-palette", "data-ambient"] });
+  media.addEventListener("change", syncAmbient, options);
+  document.addEventListener("visibilitychange", syncAmbient, options);
+  window.addEventListener("pagehide", () => { away = true; syncAmbient(); }, options);
+  window.addEventListener("pageshow", () => { away = false; syncAmbient(); }, options);
+  const controller = {
+    syncAmbient,
+    pause() { paused = true; syncAmbient(); },
+    resume() { paused = false; syncAmbient(); },
+    destroy() {
+      events.abort();
+      syncAmbient();
+      viewport?.disconnect();
+      preferences.disconnect();
+      if (reading) sky.remove();
+      else sky.replaceChildren();
+    },
+  };
+
+  // 每移动半个图幅就回卷一格。鼠标只附加少量偏移，不读布局，也不干预相机。
+  let scale = 0, tx = 0, ty = 0, dx = 0, dy = 0;
+  const wrap = (v, period) => v - Math.round(v / period) * period;
+  function syncParallax() {
+    if (!running) return;
+    for (const { item, depth, w, h } of layers) {
+      const z = 1 + scale * depth * .46;
+      const x = wrap((tx + dx) * depth, w * z), y = wrap((ty + dy) * depth, h * z);
+      item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
+    }
+  }
+  syncAmbient();
+  if (reading) return controller;
+
+  // 全屏课程把星野放在地图根节点，切换主题后也要监听原来的相机舞台。
+  const stage = sky.closest(".sm-map")?.querySelector(".sm-stage") ?? sky.parentElement;
+  if (stage.matches(".sm-stage")) {
+    function pointer(e) {
+      if (!running || e.pointerType !== "mouse" || e.buttons || root.dataset.motion === "off") return;
+      const reset = e.type === "pointerleave";
+      dx = reset ? 0 : (e.clientX / innerWidth - .5) * 18;
+      dy = reset ? 0 : (e.clientY / innerHeight - .5) * 12;
+      if (pointerFrame == null) pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = null;
+        syncParallax();
+      });
+    }
+    stage.addEventListener("pointermove", pointer, options);
+    stage.addEventListener("pointerleave", pointer, options);
+    // 相机的 is-anim 可在推镜后保留。只在实际过渡期间缓存星空。
+    function transition(e) {
+      if (e.propertyName === "transform" && e.target.matches(".sm-world")) {
+        sky.classList.toggle("is-flying", e.type === "transitionrun");
+      }
+    }
+    for (const type of ["transitionrun", "transitionend", "transitioncancel"]) {
+      stage.addEventListener(type, transition, options);
+    }
+  }
 
   // 外框跟随卡片宽高，四角星芒独立使用正方形视口，避免宽节点把星芒拉长。
   const reticle = svg(document.createDocumentFragment(), "svg", { class: "sm-reticle", "aria-hidden": true });
@@ -11595,16 +12020,25 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   // 课程图自带方向标记。节内连线按目标节点顺序排列，第一条指向第二张卡片。
-  const lessonWires = sky.parentElement?.querySelector(".read-wires");
+  const lessonWires = stage.querySelector(".read-wires");
   let incoming;
-  const wrap = (v, period) => v - Math.round(v / period) * period;
+  // 旧地图控制器销毁时直接移除整张图，即使已在屏外也要释放全局监听。
+  const map = stage.closest(".sm-map");
+  const removal = map && new MutationObserver(() => { if (!sky.isConnected) destroy(); });
+  if (map?.parentElement) removal.observe(map.parentElement, { childList: true });
+  function destroy() {
+    removal?.disconnect();
+    incoming?.classList.remove("sm-upstream");
+    reticle.remove();
+    sky.classList.remove("is-flying");
+    controller.destroy();
+  }
   return {
-    sync(scale, tx, ty) {
-      for (const { item, depth, w, h } of layers) {
-        const z = 1 + scale * depth * .46;
-        const x = wrap(tx * depth, w * z), y = wrap(ty * depth, h * z);
-        item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
-      }
+    ...controller,
+    destroy,
+    sync(zoom, x, y) {
+      scale = zoom; tx = x; ty = y;
+      syncParallax();
     },
     lock(card) {
       if (reticle.parentNode === card) return;
@@ -11617,11 +12051,16 @@ window.__learnIcon=window.__labIcon=(function(){
         incoming?.classList.add("sm-upstream");
       }
     },
-    destroy() {
-      incoming?.classList.remove("sm-upstream");
-      reticle.remove();
-      sky.replaceChildren();
-    },
   };
+}, function mountReadingSky(root = document.body, create = observatory) {
+  const existing = root.querySelector(":scope > .reading-sky");
+  if (existing) return existing.controller;
+  const sky = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  sky.setAttribute("class", "reading-sky");
+  sky.setAttribute("aria-hidden", "true");
+  sky.setAttribute("focusable", "false");
+  root.prepend(sky);
+  sky.controller = create(sky, "reading-sky", true);
+  return sky.controller;
 });</script>
 </body></html>

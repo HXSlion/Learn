@@ -578,6 +578,7 @@ body.xa.xa-night[data-palette="astrolabe"]{
   --astro-mist:#CEC2E2;
   --astro-glass:linear-gradient(135deg,#282843f5,#181f3df7 58%,#131830fa);
   --astro-grid:rgba(230,194,122,.29);
+  --astro-margin-opacity:.40;
   --astro-sky:linear-gradient(148deg,#14172f,#0a0d1c 60%,#151329);
 }
 
@@ -599,7 +600,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 /* 书页边缘的暮紫与金色散光，正文区域只保留轻微的纸面明暗。 */
 @media screen {
   body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
-  body.xa.xa-night[data-palette="astrolabe"]::before{
+  body.xa.xa-night[data-palette="astrolabe"]:not(:has(> .reading-sky))::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
       radial-gradient(circle at 23% 61%,#f4efe349 .55px,transparent 1px) 0 0/137px 157px,
@@ -631,7 +632,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
     --night-pill-bg:#fff;--on-accent:#111;--lab-border-soft:#999;
     background:white!important;color:black!important;padding-top:0!important;
   }
-  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim){display:none!important}
+  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim,.reading-sky,.sm-sky,.sm-reticle){display:none!important}
   body.xa.xa-night[data-palette="astrolabe"] *,
   body.xa.xa-night[data-palette="astrolabe"] *::before,
   body.xa.xa-night[data-palette="astrolabe"] *::after{
@@ -734,9 +735,32 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
 }
 
 
+.reading-sky,.sm-sky,.sm-reticle{display:none}
+.reading-sky,.reading-sky *,.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
+
+/* 顺读的固定星光。只提升网格中的正文和右栏，不改变目录抽屉与遮罩的层级。 */
+@media screen and (min-width:1020px){
+  body.xa.xa-night[data-palette="astrolabe"] > .reading-sky{
+    --clear-half:max(410px,calc(var(--read-max,780px) / 2 + 20px + var(--rail-half,0px)));
+    --margin-mask:linear-gradient(to right,
+      #000 calc(50% - var(--clear-half) - 64px),transparent calc(50% - var(--clear-half)),
+      transparent calc(50% + var(--clear-half)),#000 calc(50% + var(--clear-half) + 64px));
+    position:fixed;inset:var(--nav-h,var(--topbar-h,56px)) 0 0;z-index:0;
+    width:100%;height:calc(100% - var(--nav-h,var(--topbar-h,56px)));
+    color:var(--astro-gold);opacity:var(--astro-margin-opacity);
+    -webkit-mask-image:var(--margin-mask);mask-image:var(--margin-mask);
+  }
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .reading-sky{display:block}
+    body.xa.xa-night[data-palette="astrolabe"] > .reading-sky ~ .app:has(#mv-scroll.is-on[data-read-mode="scroll"]) > :is(main,.rail){z-index:1}
+  }
+}
+@media screen and (min-width:1181px){
+  /* 双栏整体居中，连同右栏与 40px 栏距一起留白。 */
+  body.has-side-drawer:not(.is-focus) > .reading-sky{--rail-half:calc((var(--w-rail) + 40px) / 2)}
+}
+
 /* 课程画布与节内星图共用同一片星野。半幅余量配合 observatory 的平移回卷。 */
-.sm-sky,.sm-reticle{display:none}
-.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
 @media screen{
   body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
     display:block;overflow:hidden;color:var(--astro-gold);
@@ -753,6 +777,14 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
     background-size:var(--tile-w) var(--tile-h);
   }
   .sm-twinkle{opacity:.74}
+  .is-breathing .sm-twinkle{will-change:opacity}
+  @media (prefers-reduced-motion:no-preference){
+    .sm-map:has(.sm-stage.is-interacting) > .sm-sky > *,
+    .sm-stage.is-interacting .sm-sky > *,
+    .sm-stage.is-anim .sm-sky > *,
+    .sm-stage:has(.sm-world.is-interacting) .sm-sky > *,
+    .sm-sky.is-flying > *{will-change:transform}
+  }
   body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
     display:block;position:absolute;inset:-.46em;width:calc(100% + .92em);height:calc(100% + .92em);
     overflow:visible;max-width:none;color:var(--astro-gold);filter:drop-shadow(0 0 .24em #e6c27a66);
@@ -808,24 +840,20 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   body.xa.xa-night[data-palette="astrolabe"] .sm-map .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:#eee7ff}
 
   @keyframes astro-twinkle{0%,100%{opacity:.48}50%{opacity:.93}}
-  @keyframes astro-drift{50%{transform:translate(2px,-4px)}}
   @keyframes astro-current{to{stroke-dashoffset:-104}}
   @keyframes astro-lock{from{opacity:0}}
   @media (prefers-reduced-motion:no-preference){
     html:not([data-motion="off"]) body.xa.xa-night[data-palette="astrolabe"] #lesson-starmap-stage .read-wire.is-hot{
       stroke-dasharray:44 3 2 3;animation-duration:4.8s;
     }
-    html:not([data-motion="off"]) .sm-twinkle{
-      animation:astro-twinkle var(--period) ease-in-out var(--phase) infinite;
-    }
-    html:not([data-motion="off"]) .sm-stars .sm-twinkle{
-      animation-name:astro-twinkle,astro-drift;
-    }
     html:not([data-motion="off"]) .sm-reticle{animation:astro-lock 200ms var(--ease-out)}
     html:not([data-motion="off"]) .sm-reticle > g{animation:astro-twinkle 8s ease-in-out infinite}
     html:not([data-motion="off"]) .sm-reticle .sm-vernier{animation-direction:reverse;animation-delay:-4s}
   }
-  html[data-motion="off"] .sm-sky > *{transform:none!important}
+  /* 关闭交互动效仅取消视差。星烁单独服从 ambient 和系统减动。 */
+  html[data-motion="off"] .sm-sky > *,
+  [data-ambient="off"] .sm-sky > *{transform:none!important;will-change:auto!important}
+  [data-ambient="off"] :is(.sm-reticle,.sm-reticle > g){animation:none!important}
   html[data-motion="off"] [data-palette="astrolabe"] .sm-flow{display:none}
   @media (prefers-reduced-motion:reduce){
     .sm-sky > *{transform:none!important}
@@ -2822,9 +2850,9 @@ body.has-topbar{
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
 html[data-motion="gentle"]{
-  --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1,.36,1);
-  --ease-bounce:cubic-bezier(.22,1,.36,1);
+  --ease-fold:var(--ease-out);
+  --ease-spring:var(--ease-out);
+  --ease-bounce:var(--ease-out);
   --dur-micro:120ms;
   --dur-fast:140ms;
   --dur-swap:170ms;
@@ -3172,6 +3200,17 @@ html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not
   animation:lab-cas-in 380ms var(--ease-fold) calc(var(--ci,0) * 40ms) both;
 }
 .is-shaking{animation:lab-shake-no 380ms var(--ease-out)}
+/* 柔和档单向淡入，终点沿用印章自身角度，避免硬编码的过冲与左右抖动。 */
+@keyframes lab-gentle-stamp{from{opacity:0;scale:.96}}
+@keyframes lab-gentle-feedback{from{opacity:.72}}
+html[data-motion="gentle"] .drill-stamp-seal.is-slamming,
+html[data-motion="gentle"] .ms-stamp-badge.is-pop{
+  animation:lab-gentle-stamp var(--dur-mid) var(--ease-out);
+}
+html[data-motion="gentle"] .is-shaking,
+html[data-motion="gentle"] .scratch-wrap.is-sweeping{
+  animation:lab-gentle-feedback var(--dur-mid) var(--ease-out);
+}
 
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
 [data-drag-scroll]{cursor:grab}
@@ -3788,8 +3827,6 @@ body.pl-no-scaffold .scaf-meter,
 body.pl-no-scaffold .scaf-layers,
 body.pl-no-scaffold [data-scaf-reset]{display:none!important}
 body.pl-no-scaffold .scaf-classic{display:block}
-body.pl-no-scratch [data-scratch-toggle],
-body.pl-no-scratch .scratch-fold{display:none!important}
 
 @media (max-width:700px){
   .scaf-meter{grid-template-columns:minmax(0,1fr)}
@@ -6078,6 +6115,16 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     .read-step .lab-btn{width:100%}
   }
 }
+/* 精读是单栏布局。沿用顺读的固定星光与遮罩，去掉右栏占位和整页不透明底色。 */
+@media screen and (min-width:1020px){
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="node"]) > .reading-sky{
+      display:block;--rail-half:0px;
+    }
+    body[data-palette="astrolabe"] > .reading-sky ~ .app > main:has(#mv-scroll.is-on[data-read-mode="node"]){z-index:1}
+    body[data-palette="astrolabe"] #mv-scroll[data-read-mode="node"]{background:transparent}
+  }
+}
 @media(prefers-reduced-motion:reduce){
   #lesson-starmap-stage *,#lesson-starmap-stage{animation:none!important;transition:none!important}
 }
@@ -6101,7 +6148,37 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
   #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
 }
 </style>
-</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
+  }
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
+      }
+    } catch {}
+    return prefs;
+  }
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
+  }
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -7886,40 +7963,40 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>window.__LEARN_COPY=["【01 · DNA 测序、表达定量工具与 CRISPR-Cas9 vs RNAi】分清读 DNA、查 mRNA 表达、以及「改 DNA 永久敲除」与「切 mRNA 瞬时沉默」\n\n想把一段未知基因读出来或查它在哪个器官表达，现代分子工具箱按任务分清三条赛道：\n1. 读 DNA 序列：\n   - 桑格双脱氧测序（Sanger / dideoxy chain-termination sequencing）：反应里混入少量带荧光颜色的 双脱氧核苷酸（ddNTP）——DNA 聚合酶一旦不小心掺进一枚 ddNTP，下游就再也接不上新核苷酸，链当场终止！把所有不同长度的终止片段按大小做毛细管电泳读颜色，就能逐字还原序列（读长较长、精度高，适合验证单个质粒克隆）。\n   - 二代测序（NGS, Next-Generation Sequencing）：采用边合成边测序（sequencing by synthesis），数百万条短片段（~300 nt）海量并行读取，速度极快、成本暴跌，让个人全基因组测序成为现实。\n2. 查基因表达（读 mRNA）：\n   - 原位杂交（in situ hybridization）：用荧光核酸探针直接给完整胚胎/切片染色，一眼看出某 mRNA 在空间哪个部位表达；\n   - RT-PCR（逆转录成 cDNA 再 PCR，定性查有没有表达）→ qRT-PCR（实时荧光定量，不用跑胶直接精确测单基因表达量）→ RNA-seq（基于 NGS 一次性量化成千上万个基因的表达全景，甚至无需预先知道基因组！）。\n  - 双脱氧核苷酸（ddNTP · 链终止原理）：普通 DNA 原料 dNTP（脱氧核苷三磷酸）仅 2' 碳缺氧，3' 碳仍留着 `-OH` 钩子继续往下接链；ddNTP（双脱氧）把 3' 碳的 `-OH` 也拆掉了！它能正常配对掺进去，但一掺进去就没有 3'-OH 钩子了，整条新链瞬间卡停在那个碱基位置并亮出对应荧光色。\n\n3. 研究基因功能（Practice Q41 & SAQ Q7c 核心对比！）：\n   - CRISPR-Cas9 基因编辑：源于细菌反制噬菌体的适应性防御系统。人工设计一段约 20 nt 的引导 RNA（guide RNA / sgRNA），领着 Cas9 核酸酶精准定位目标基因（紧邻 PAM 识别短序列（`5'-NGG-3'`）），直接把 DNA 双链切断！细胞用易错途径硬修时会产生随机插删，造成永久、可遗传的基因敲除（heritable knockout）；若同时提供正确 DNA 修复模板，还能把致病突变精准改回正常（如 2018 年起针对镰刀型贫血的 CRISPR 骨髓干细胞疗法，以及能让改造基因在野生种群超速扩散的基因驱动 gene drive）。\n   - RNAi（RNA 干扰）：导入合成双链 siRNA 降解目标 mRNA 或阻断翻译——绝不改写 DNA！因此一旦题目强调「需要DNA 编码、可稳定遗传给子代细胞的功能丧失」，答案必选 CRISPR-Cas9，绝不是瞬时的 RNAi！\n  - PAM 序列（Protospacer Adjacent Motif）：Cas9 蛋白在茫茫 DNA 海洋里找靶点时，第一眼先扫的是 3 碱基路标 `5'-NGG-3'`（N 代表任意碱基）。只有看到 PAM，Cas9 才会停下来核对旁边 20 nt 是否和 sgRNA 互补并下刀——细菌当年就是靠这一招避免切到自己基因库里的 CRISPR 档案！","【生物双语图解】CRISPR-Cas9 vs RNAi 本质对比、Sanger ddNTP 链终止原理与 Assignment 3 引物方向\n点击「遮名自测」重点抽考：CRISPR 与 RNAi 作用层面的区别、ddNTP 缺失的关键基团，以及反向引物必须做反向互补且按 5'→3' 书写。","【02 · 干细胞、克隆、医学应用与 GWAS / STR 法医鉴定】全能、多能、成体与 iPS 四级干细胞怎么排？为什么多莉羊效率那么低？\n\n把 Ch19 后半段的医学与应用考点按逻辑一次收拢：\n- 生物体克隆（Organismal cloning）：成熟植物细胞具全能性（totipotent），单个根细胞去分化就能长出整株胡萝卜。动物体细胞则失去全能性，必须做体细胞核移植（nuclear transplantation）（如 1997 年克隆羊 Dolly 与克隆猫 CC），但克隆成功率极低且常伴发育缺陷，原因是高度分化的供体细胞核已经带满 DNA 甲基化等表观遗传重编程障碍（成年细胞核里大量基因已被甲基化沉默，放进卵细胞后很难全部彻底「洗白归零」）。\n- 干细胞潜能梯度：胚胎早期细胞全能（totipotent） → 胚胎干细胞（ES cells）为多能（pluripotent，能变体内几乎任何细胞，但涉伦理争议）→ 成体干细胞（adult stem cells）为专能/多向（multipotent，如骨髓造血干细胞只造血细胞）→ 诱导多能干细胞（iPS cells，山中伸弥 & Gurdon 2012 诺奖）：向患者自身皮肤细胞转入 4 个主调控基因即可逆转为多能干细胞，可减少对胚胎的依赖，自体来源也有助于降低免疫排斥风险。（区分为治病造组织的治疗性克隆 therapeutic cloning vs 造完整婴儿的生殖性克隆 reproductive cloning）。\n- 基因医学与法医：基因治疗（gene therapy）最适合骨髓造血干细胞（持续分裂自更新；早期逆转录病毒随机插进原癌基因旁曾诱发白血病，如今向更精准的 CRISPR 演进）；靶向药 Imatinib（格列卫）精准抑制慢性粒细胞白血病（CML）异常酪氨酸激酶；GWAS（单碱基位点 SNPs）与法医 STR 基因指纹；农业端还有生物修复（bioremediation，用微生物清理油污重金属）与 C4 水稻计划。\n  - GWAS（SNPs）vs 法医 STR 基因指纹：GWAS（全基因组关联分析）通过比对成千上万患者与健康人基因组里单个碱基不同的标记位点（SNPs，大多在非编码区，因与致病基因位置邻近而一起遗传），圈出疾病风险基因区；STRs（短串联重复序列）则是类似 `AGATAGAT...` 的短句重复，不同人重复次数天差地别，测十几个位点的重复次数就能当法医亲子鉴定与平反冤案的唯一「基因身份证」。","【03 · DKU Assignment 3 实战：人类凝血因子 X（F10）分子克隆全案】手把手走一遍 29 bp BLAST → CDS 算蛋白长度 → 正反向引物 5'→3' 设计！\n\nDKU BIOL 110 的 Assignment 3 把整章 Ch19 串联成了一次真实科研项目，掌握这 4 个计算与设计步骤，期末遇到同类实验设计题稳拿满分：\n1. BLAST 定位与异构体：拿到一段 29 bp 未知序列 `5'-AGATGGCGACCAGTGTGAGACCAGTCCTT-3'`，用短序列 BLASTn（NCBI 在线碱基比对搜索引擎）比对人类参考转录本库 `refseq_rna`，100% 命中 凝血因子 X 基因 `F10` 的最长转录本 `NM_000504.4`（variant 1）（同基因的 variant 2/3 是可变剪接产生的不同异构体）。\n2. 找准 CDS（编码区序列） 与精确算蛋白长度：查注释得编码区 CDS = `58..1524`（以 `ATG` 起、`TGA` 终）。注意 mRNA 前 57 个碱基里可能出现其他 `ATG`，不能随便把第一个 ATG 当起始密码子，必须以正确阅读框的注释 CDS 为准！\n   - 含终止码总长 = $1524 - 58 + 1 = 1467\\text{ bp}$（恰好被 3 整除，无内部提前终止码）；\n   - 氨基酸总数 = $(1467 \\div 3) - 1 = \\mathbf{488\\text{ aa}}$（千万别忘记减去最后 1 个不编码氨基酸的终止密码子 `TGA`！）。\n3. 设计一对 20–25 nt 的正反向 PCR 引物（核心硬规：两条引物一律按 `5' → 3'` 书写！）：\n   - 正向引物（Forward primer）：直接取编码链 CDS 起始 24 nt → `5'-ATGGGGCGCCCACTGCACCTCGTC-3'`；\n   - 反向引物（Reverse primer）：先取编码链末端 24 nt `5'-ATAACGTCCTCTCCATTAAAGTGA-3'`，求互补链 `3'-TATTGCAGGAGAGGTAATTTCACT-5'`，再倒过来按 5'→3' 写出反向互补序列 → `5'-TCACTTTAATGGAGAGGACGTTAT-3'`！扩增产物预期长 1467 bp。\n4. 10 步克隆闭环与两个必考追问：从肝脏提取总 RNA（去 gDNA）→ 逆转录得 cDNA → 带 5' 端侧翼限制酶切位点的引物 PCR（确保酶切位点不在 F10 内部！）→ 跑胶回收 → 限制酶切 + DNA Ligase 连接进表达质粒 → 转化筛选 → 最后必须 DNA 测序！\n   - 为什么不用人类基因组 DNA（gDNA）？ 因为人类 gDNA 含内含子，必须用成熟 mRNA 反转录的 cDNA；\n   - 为什么跑胶看到精准的 1467 bp 条带仍不能证明克隆成功？ 因为凝胶电泳只看总长度，查不出插入片段是否装反了方向，也查不出 PCR 引入的单碱基点突变/移码误差——唯有测序才能最终定案！\n  - CDS 编码序列（Coding Sequence）：一条成熟 mRNA 两头还有不翻译成蛋白的 5' UTR 和 3' UTR 缓冲区；CDS（Coding Sequence）专指中间从起始密码子 `ATG` 到终止密码子（`TAA/TAG/TGA`）真正被核糖体翻译成蛋白质的那一段核心区间，算氨基酸数时必须用 `CDS 总长 ÷ 3 − 1`。","【批改找错】Ch19（下）与 Assignment 3 克隆设计 5 处高危错误批改\n- 原句：Sanger 双脱氧测序之所以能在特定碱基处停下，是因为 ddNTP 缺少 5' 端磷酸基团，导致 DNA 聚合酶无法继续延伸。\n  订正：Sanger 测序依赖缺少 3'-OH 的荧光标记 ddNTP，一旦掺入就终止链延伸。（dd = dideoxy（双脱氧）：2' 碳和 3' 碳都没有氧原子（-OH）！）\n- 原句：若要在一个细胞系中制造可稳定遗传给所有子代细胞的永久基因敲除，最合适的技术是导入合成 siRNA 做 RNAi。\n  订正：CRISPR-Cas9 直接切割并永久编辑 DNA（可遗传），而 RNAi 仅在 mRNA 层面瞬时降低表达。（考试见关键字 heritable / permanent DNA knockout 立刻选 CRISPR-Cas9！）\n- 原句：设计 F10 基因的反向 PCR 引物时，直接把编码链最后 24 个碱基按原样抄下来，或者只写互补链 3'→5' 提交给合成公司即可。\n  订正：反向引物必须取编码链末端的「反向互补序列」，且正反两条引物都按 5'→3' 方向提交合成。（口诀：Forward = 照抄编码链头（5'→3'）；Reverse = 编码链尾取「反向互补」（5'→3'）。）\n- 原句：已知人类 F10 基因的完整 CDS 长度（含终止密码子 TGA）为 1467 bp，因此它编码的蛋白质恰好含 1467 ÷ 3 = 489 个氨基酸。\n  订正：已知 CDS 长度 1467 bp（含终止密码子），编码蛋白长度为 1467 ÷ 3 − 1 = 488 个氨基酸。（注意看题干说明 CDS 是否包含终止密码子（NCBI GenBank 标注的 CDS 默认含终止密码子，故必减 1）。）","【术语精讲与全英表达】Ch19（下）测序、CRISPR、干细胞与克隆设计术语、词块与 4 句 SAQ 造句\n- 核心术语：Sanger sequencing / dideoxy sequencing / chain-termination sequencing（桑格测序）：利用双脱氧核苷酸终止 DNA 链延伸的测序方法。按片段长度依次读取末端碱基，就能推断新链序列。\n- 核心术语：ddNTP / dideoxynucleoside triphosphate（双脱氧核苷三磷酸）：糖环的 2′ 和 3′ 位都缺少羟基的核苷酸。掺入新链后，末端缺少形成下一个磷酸二酯键所需的 3′-OH。\n- 核心术语：RT-PCR / reverse transcription PCR（逆转录 PCR）：把 RNA 逆转录为 cDNA 后再扩增的检测方法。检测到相应产物可作为样本中存在目标转录本的证据。\n- 核心术语：qRT-PCR / RT-qPCR（实时定量逆转录 PCR）：逆转录后在扩增过程中追踪荧光信号，据此估算样本中目标 RNA 的起始量。\n- 核心术语：CRISPR-Cas9（CRISPR-Cas9 基因编辑系统）：由引导 RNA 识别互补序列、Cas9 核酸酶切割 DNA 的系统。修复产生的序列变化可能使基因失活，并随细胞分裂传递。\n- 核心术语：guide RNA / gRNA（引导 RNA）：通过碱基互补配对决定 Cas 蛋白识别哪段核酸的 RNA，是系统中负责序列识别的组分。\n- 核心术语：RNAi / RNA interference（RNA 干扰）：小 RNA 引导蛋白复合体识别互补的 mRNA，促进其降解或抑制翻译，从而降低表达量，靶基因的 DNA 序列保持不变。\n- 核心术语：GWAS / genome-wide association study（全基因组关联研究）：在群体中检验全基因组大量遗传变异与某一性状的统计关联，以定位可能影响该性状的基因组区域。\n- 核心术语：totipotent（全能的）：形容单个细胞具有发育成完整个体的潜能。在哺乳动物中，这还包括形成胚外组织的能力。\n- 核心术语：pluripotent（多能的）：形容细胞可分化为三个胚层的多种细胞，但通常无法独自形成发育成完整个体所需的全部胚外组织。\n- 核心术语：multipotent（多向分化的）：形容干细胞的分化范围限于若干相关细胞类型。例如造血干细胞能产生多种血细胞。\n- 核心术语：iPS cells / induced pluripotent stem cells / iPSCs（诱导多能干细胞）：分化后的体细胞经过重编程（reprogramming）重新获得多能性而形成的细胞。使用自体来源细胞有助于降低免疫排斥（immune rejection）风险。\n- 核心术语：reverse complement（反向互补序列）：与给定核酸链反向平行且逐位互补的另一条链按 5′→3′ 方向读出的序列。\n- 英汉衔接词：next-generation sequencing（新一代测序）；in situ hybridization（原位杂交）；RNA-seq（RNA 测序）；sgRNA（单链引导 RNA）；SNP（单核苷酸多态性）；STR（短串联重复序列）；coding sequence（编码序列）\n- 词块：terminate strand elongation due to lacking a 3'-OH group（因缺少 3'-OH 基团而终止链延伸（ddNTP）） 例：In Sanger sequencing, incorporation of a fluorescent ddNTP lacking a 3'-OH group terminates DNA strand elongation. / 在桑格测序中，掺入缺少 3'-OH 基团的荧光 ddNTP 会立即终止 DNA 链延伸。\n- 词块：direct Cas9 nuclease to make a targeted double-strand cut（引导 Cas9 核酸酶在目标 DNA 位点制造双链切割） 例：A complementary guide RNA directs the Cas9 nuclease to a specific DNA sequence to make a targeted double-strand cut. / 互补的引导 RNA 把 Cas9 核酸酶领到特定 DNA 序列处制造定向双链切割。\n- 词块：produce a permanent, heritable loss-of-function knockout（产生永久且可遗传的功能丧失敲除） 例：Unlike transient RNAi knockdown of mRNA, CRISPR-Cas9 edits genomic DNA to produce a permanent, heritable knockout. / 不同于瞬时沉默 mRNA 的 RNAi，CRISPR-Cas9 编辑基因组 DNA 以产生永久可遗传的敲除。\n- 词块：verify insert orientation and rule out point mutations by sequencing（通过测序确认插入方向并排除点突变） 例：Seeing the expected 1467 bp gel band cannot detect reversed orientation or point mutations, so DNA sequencing is essential. / 看到预期的 1467 bp 电泳条带无法查出反向插入或点突变，因此 DNA 测序必不可少。\n- 词块：reprogram adult cells into induced pluripotent stem (iPS) cells（将成体细胞重编程为诱导多能干细胞（iPS）） 例：Reprogramming adult skin cells into iPS cells avoids using embryos and may reduce immune rejection when donor and recipient are the same person. / 将成人皮肤细胞重编程为 iPS 细胞无需使用胚胎，自体来源还有助于降低免疫排斥风险。\n- 词块：subtract one stop codon when computing polypeptide length（计算多肽氨基酸长度时扣除 1 个终止密码子） 例：For an annotated 1467 bp CDS ending in TGA, divide by 3 and subtract one stop codon to obtain 488 amino acids. / 对于以 TGA 结尾的 1467 bp 编码区，除以 3 后必须减去 1 个终止密码子才得到 488 个氨基酸。\n- 造句：CRISPR-Cas9 利用引导 RNA 把 Cas9 核酸酶精准领到目标基因切开 DNA 双链，从而实现永久可遗传的基因敲除或修复。 → CRISPR-Cas9 uses a guide RNA to direct the Cas9 nuclease to cut both strands of a target gene, enabling permanent, heritable gene knockout or repair.\n- 造句：不同于只瞬时降解 mRNA 的 RNAi，CRISPR-Cas9 直接改写基因组 DNA 序列。 → Unlike RNAi, which only transiently degrades or blocks mRNA, CRISPR-Cas9 directly alters the genomic DNA sequence.\n- 造句：在克隆验证中，仅靠凝胶电泳看到预期长度条带不足以确认成功，仍需测序排除反向插入和 PCR 引入的碱基错误。 → In cloning verification, an expected gel band size alone is insufficient because it cannot detect reversed insert orientation or PCR-induced base mutations; DNA sequencing is required.\n- 造句：iPS 细胞由成体体细胞经主调控基因重编程获得，具备胚胎干细胞般的多能性，自体使用时可能降低免疫排斥风险。 → iPS cells are generated by reprogramming adult somatic cells with master regulatory genes, providing ES-like pluripotency and potentially reducing immune rejection in autologous use.","【自测】\n1. [Practice Paper Q41 原题] A researcher wants to create a DNA-encoded, permanently heritable loss-of-function mutation in a specific mouse gene. Which technique should be chosen?\nA. Synthetic siRNA (RNAi)\nB. In situ hybridization\nC. CRISPR-Cas9 genome editing\nD. Gel electrophoresis\n   答  选 C（CRISPR-Cas9）。要求「DNA 层面永久可遗传的功能丧失」必须编辑 DNA 双链，只有 CRISPR-Cas9 能做到（RNAi 仅瞬时作用于 mRNA）。\n2. In Sanger (dideoxy) DNA sequencing, why does strand synthesis stop whenever a fluorescent ddNTP is incorporated?\nA. A ddNTP lacks a 3'-OH group, preventing formation of the next phosphodiester bond.\nB. A ddNTP lacks a phosphate group at the 5' end.\nC. A ddNTP degrades the DNA template.\nD. A ddNTP prevents primers from annealing.\n   答  选 A。双脱氧核苷酸（ddNTP）缺少 3'-OH，一旦接上就封死后续延伸。\n3. Which molecular markers are routinely compared in forensic genetic profiling (such as Innocence Project exonerations) because their repeat counts vary greatly between individuals?\nA. TATA boxes  B. STRs (short tandem repeats)  C. Ribosomal rRNA genes  D. Ubiquitin tags\n   答  选 B（STRs 短串联重复序列）。不同个体在特定基因座上的 STR 重复次数差异极大，配合 PCR 与电泳即可形成高辨识度 DNA 指纹。\n4. [Assignment 3 计算] A human mRNA has an annotated CDS from nucleotide 58 to 1524 (inclusive, ending with stop codon `TGA`). How many amino acids are in the translated polypeptide, and how must the reverse PCR primer be written?\nA. `489 aa`; identical to the last 24 nt of the coding strand\nB. `488 aa` (`1467 ÷ 3 − 1`); the 5'→3' reverse complement of the last 24 nt of the coding strand\nC. `488 aa`; written 3'→5' without complementing\nD. `508 aa`; starting from the very first `ATG` in the 5' UTR\n   答  选 B。CDS 长 $1524 - 58 + 1 = 1467\\text{ bp}$，除以 3 得 489 个密码子，扣除 1 个终止密码子 = 488 aa；反向引物必取编码链末端的 5'→3' 反向互补序列。\n5. [Practice Paper SAQ Q7c 原题] Briefly explain how the CRISPR-Cas9 system generates a targeted gene knockout, and give one concrete biomedical or research application.\n   答  得分点 1 · 机制（1 分）：An engineered guide RNA (sgRNA) base-pairs with a complementary target DNA sequence and directs the Cas9 nuclease to make a double-strand DNA cut; the cell's error-prone repair introduces small insertions/deletions (frameshift), producing a heritable gene knockout.\n（中文：人工引导 RNA 互补定位目标 DNA，引领 Cas9 核酸酶切开 DNA 双链；细胞易错修复引入插删移码，形成可遗传基因敲除。）\n得分点 2 · 应用（0.5 分）：For example, correcting the mutated β-globin gene in hematopoietic stem cells to treat sickle-cell disease (or knocking out a gene in model organisms to determine its physiological function).\n（中文：例如编辑造血干细胞致病基因治疗镰刀型贫血，或在模式生物中敲除基因以研究其功能。）","【一页速记】\n1. Sanger 靠缺 3'-OH 的 ddNTP 链终止，NGS 靠海量并行边合成边测序；查表达分空间（原位杂交）、单基因定量（qRT-PCR）与全转录组（RNA-seq）。\n2. CRISPR-Cas9 直接切改 DNA 实现永久可遗传敲除/修复，RNAi 仅在 mRNA 层面瞬时沉默；iPS 细胞靠 4 个主控基因把成体细胞重编程为多能态，绕开伦理与免疫排斥。\n3. 克隆实战谨记三条：算蛋白长必减终止密码子、反向引物必写 5'→3' 反向互补、跑胶条带正确绝不等于序列无误（必做 DNA 测序）。"];window.__LEARN_META={"lessonId":"biol110/w6/6.2","courseId":"biol110","secId":"6.2","href":"courses/biol110/w6/6.2/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 6 周 DNA 技术、基因编辑与 Lab 5 细菌转化，6.2 测序、CRISPR-Cas9 基因编辑与分子实验设计（Ch19 (Part 2) · Sequencing, CRISPR-Cas9 & Molecular Design）。","course":"综合科学 · 生物学","section":"6.2 测序、CRISPR-Cas9 基因编辑与分子实验设计","minutes":26};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：双脱氧核苷酸（ddNTP · 链终止原理）","ans":"普通 DNA 原料 dNTP（脱氧核苷三磷酸）仅 2' 碳缺氧，3' 碳仍留着 <code class=\"ic\">-OH</code> 钩子继续往下接链；<strong>ddNTP（双脱氧）把 3' 碳的 <code class=\"ic\">-OH</code> 也拆掉了</strong>！它能正常配对掺进去，但一掺进去就没有 3'-OH 钩子了，整条新链瞬间卡停在那个碱基位置并亮出对应荧光色。"},{"tag":"关键概念","title":"解释：PAM 序列（Protospacer Adjacent Motif）","ans":"Cas9 蛋白在茫茫 DNA 海洋里找靶点时，第一眼先扫的是 3 碱基路标 <strong><code class=\"ic\">5'-NGG-3'</code></strong>（N 代表任意碱基）。只有看到 PAM，Cas9 才会停下来核对旁边 20 nt 是否和 sgRNA 互补并下刀——细菌当年就是靠这一招避免切到自己基因库里的 CRISPR 档案！"},{"tag":"关键概念","title":"解释：GWAS（SNPs）vs 法医 STR 基因指纹","ans":"<strong>GWAS（全基因组关联分析）</strong>通过比对成千上万患者与健康人基因组里单个碱基不同的标记位点（<strong>SNPs</strong>，大多在非编码区，因与致病基因位置邻近而一起遗传），圈出疾病风险基因区；<strong>STRs（短串联重复序列）</strong>则是类似 <code class=\"ic\">AGATAGAT...</code> 的短句重复，不同人重复次数天差地别，测十几个位点的重复次数就能当法医亲子鉴定与平反冤案的唯一「基因身份证」。"},{"tag":"关键概念","title":"解释：CDS 编码序列（Coding Sequence）","ans":"一条成熟 mRNA 两头还有不翻译成蛋白的 5' UTR 和 3' UTR 缓冲区；<strong>CDS（Coding Sequence）</strong>专指中间从起始密码子 <code class=\"ic\">ATG</code> 到终止密码子（<code class=\"ic\">TAA/TAG/TGA</code>）真正被核糖体翻译成蛋白质的那一段核心区间，算氨基酸数时必须用 <code class=\"ic\">CDS 总长 ÷ 3 − 1</code>。"},{"tag":"易错批改 1","title":"ddNTP 到底缺的是 5' 端还是 3' 端的关键基团？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>Sanger 测序依赖缺少 3'-OH 的荧光标记 ddNTP，一旦掺入就终止链延伸。</p><p style=\"margin:0\">dd = dideoxy（双脱氧）：2' 碳和 3' 碳都没有氧原子（-OH）！</p>"},{"tag":"易错批改 2","title":"Practice Paper Q41 原题陷阱！RNAi 能制造永久可遗传的 DNA 敲除吗？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>CRISPR-Cas9 直接切割并永久编辑 DNA（可遗传），而 RNAi 仅在 mRNA 层面瞬时降低表达。</p><p style=\"margin:0\">考试见关键字 heritable / permanent DNA knockout 立刻选 CRISPR-Cas9！</p>"},{"tag":"易错批改 3","title":"Assignment 3 扣分重灾区！反向引物必须做哪两步变换？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>反向引物必须取编码链末端的「反向互补序列」，且正反两条引物都按 5'→3' 方向提交合成。</p><p style=\"margin:0\">口诀：Forward = 照抄编码链头（5'→3'）；Reverse = 编码链尾取「反向互补」（5'→3'）。</p>"},{"tag":"易错批改 4","title":"经典的「多算 1 个氨基酸」坑！哪里多加了 1？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>已知 CDS 长度 1467 bp（含终止密码子），编码蛋白长度为 1467 ÷ 3 − 1 = 488 个氨基酸。</p><p style=\"margin:0\">注意看题干说明 CDS 是否包含终止密码子（NCBI GenBank 标注的 CDS 默认含终止密码子，故必减 1）。</p>"},{"tag":"生物核心术语","title":"解释术语：Sanger sequencing（桑格测序）","ans":"<p style=\"margin:0\">利用双脱氧核苷酸终止 DNA 链延伸的测序方法。按片段长度依次读取末端碱基，就能推断新链序列。</p>"},{"tag":"生物核心术语","title":"解释术语：ddNTP（双脱氧核苷三磷酸）","ans":"<p style=\"margin:0\">糖环的 2′ 和 3′ 位都缺少羟基的核苷酸。掺入新链后，末端缺少形成下一个磷酸二酯键所需的 3′-OH。</p>"},{"tag":"生物核心术语","title":"解释术语：RT-PCR（逆转录 PCR）","ans":"<p style=\"margin:0\">把 RNA 逆转录为 cDNA 后再扩增的检测方法。检测到相应产物可作为样本中存在目标转录本的证据。</p>"},{"tag":"生物核心术语","title":"解释术语：qRT-PCR（实时定量逆转录 PCR）","ans":"<p style=\"margin:0\">逆转录后在扩增过程中追踪荧光信号，据此估算样本中目标 RNA 的起始量。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：因缺少 3'-OH 基团而终止链延伸（ddNTP）","ans":"<p style=\"margin:0 0 4px\"><strong>terminate strand elongation due to lacking a 3'-OH group</strong></p><p style=\"margin:0 0 2px\">In Sanger sequencing, incorporation of a fluorescent ddNTP lacking a 3'-OH group terminates DNA strand elongation.</p><p style=\"margin:0;opacity:.8\">在桑格测序中，掺入缺少 3'-OH 基团的荧光 ddNTP 会立即终止 DNA 链延伸。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：引导 Cas9 核酸酶在目标 DNA 位点制造双链切割","ans":"<p style=\"margin:0 0 4px\"><strong>direct Cas9 nuclease to make a targeted double-strand cut</strong></p><p style=\"margin:0 0 2px\">A complementary guide RNA directs the Cas9 nuclease to a specific DNA sequence to make a targeted double-strand cut.</p><p style=\"margin:0;opacity:.8\">互补的引导 RNA 把 Cas9 核酸酶领到特定 DNA 序列处制造定向双链切割。</p>"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"6.2",label:"§6.2 测序、CRISPR-Cas9 基因编辑与分子实验设计",href:"courses/biol110/w6/6.2/index.html",courseRelHref:"w6/6.2/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
-  var MKEY="learn-motion";
-  var MPKEY="learn-motion-prefs";
-  var MODES=["snappy","gentle","off"];
-  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
-
-  function prefersReduced(){
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const {MKEY,MPKEY,MODES,media,prefersReduced,getMode,getPrefs,hydrate}=(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
   }
-  function getMode(){
-    try{
-      var s=localStorage.getItem(MKEY);
-      if(s && MLABELS[s]) return s;
-    }catch(e){}
-    return prefersReduced()?"off":"snappy";
-  }
-  function getPrefs(){
-    var def={radial:true,reveal:true,ribbon:true};
-    try{
-      var o=JSON.parse(localStorage.getItem(MPKEY)||"null");
-      if(o && typeof o==="object"){
-        if(typeof o.radial==="boolean") def.radial=o.radial;
-        if(typeof o.reveal==="boolean") def.reveal=o.reveal;
-        if(typeof o.ribbon==="boolean") def.ribbon=o.ribbon;
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
       }
-    }catch(e){}
-    return def;
+    } catch {}
+    return prefs;
   }
-  function applyPrefs(p){
-    document.documentElement.setAttribute("data-radial",p.radial?"on":"off");
-    document.documentElement.setAttribute("data-reveal",p.reveal?"on":"off");
-    document.documentElement.setAttribute("data-ribbon",p.ribbon?"on":"off");
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
   }
-  function applyMode(m){
-    document.documentElement.setAttribute("data-motion",m);
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})();
+  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
+  function syncMotion(){
+    var state=hydrate(), m=state.mode;
     if(m==="off"){
       document.querySelectorAll(".m-reveal:not(.is-in)").forEach(function(n){n.classList.add("is-in");});
     }
@@ -7927,33 +8004,41 @@ document.addEventListener("DOMContentLoaded",function(){
       b.textContent=MLABELS[m];
       b.setAttribute("aria-label","切换动效强度：当前 "+MLABELS[m]);
     });
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:m,prefs:getPrefs()}}));
+    document.dispatchEvent(new CustomEvent("lab:motion",{detail:state}));
+  }
+  function saveMotion(key,value){
+    try{localStorage.setItem(key,value);}
+    catch(error){return {ok:false,error:error};}
+    syncMotion();
+    return {ok:true};
   }
   window.__labMotionMode=getMode;
   window.__labSetMotion=function(m){
-    if(!MLABELS[m]) return;
-    try{localStorage.setItem(MKEY,m);}catch(err){}
-    applyMode(m);
+    if(!MODES.includes(m)) return {ok:false,error:new TypeError("Invalid motion mode")};
+    return saveMotion(MKEY,m);
   };
   window.__labMotionPrefs=getPrefs;
   window.__labSetMotionPref=function(key,val){
     var p=getPrefs();
+    if(!Object.hasOwn(p,key)) return {ok:false,error:new TypeError("Invalid motion preference")};
     p[key]=!!val;
-    try{localStorage.setItem(MPKEY,JSON.stringify(p));}catch(err){}
-    applyPrefs(p);
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:getMode(),prefs:p}}));
+    return saveMotion(MPKEY,JSON.stringify(p));
   };
-  applyPrefs(getPrefs());
-  applyMode(getMode());
+  window.addEventListener("storage",function(e){
+    if(e.key===null || e.key===MKEY || e.key===MPKEY) syncMotion();
+  });
+  window.addEventListener("pageshow",syncMotion);
+  if(media && media.addEventListener) media.addEventListener("change",syncMotion);
+  else if(media && media.addListener) media.addListener(syncMotion);
+  syncMotion();
 
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-lab-motion]");
     if(!b) return;
     var cur=getMode();
     var next=MODES[(MODES.indexOf(cur)+1)%MODES.length];
-    try{localStorage.setItem(MKEY,next);}catch(err){}
-    applyMode(next);
-    if(window.__labToast) window.__labToast("动效模式："+MLABELS[next]);
+    var result=window.__labSetMotion(next);
+    if(window.__labToast) window.__labToast(result.ok?"动效模式："+MLABELS[next]:"动效设置保存失败");
   });
 
   /* ── 1. iOS 级滑动指示胶囊 ── */
@@ -8240,10 +8325,11 @@ document.addEventListener("DOMContentLoaded",function(){
       if(cfg.onComplete) cfg.onComplete();
       return {stop:function(){stopped=true;}};
     }
-    if(getMode()==="gentle"){k=380;d=36;}
+    // 从静止开始临界阻尼归位，避免拖拽释放速度把元素带过终点。
+    if(getMode()==="gentle"){k=380*m;d=2*Math.sqrt(k*m);v=0;}
     function tick(now){
       if(stopped) return;
-      var dt=Math.min(0.032,(now-last)/1000);
+      var dt=Math.max(0,Math.min(0.032,(now-last)/1000));
       last=now;
       var steps=2, h=dt/steps;
       for(var i=0;i<steps;i++){
@@ -8669,6 +8755,8 @@ window.__learnIcon=window.__labIcon=(function(){
     motion:"learn-motion",
     motionPrefs:"learn-motion-prefs",
     plugins:"learn-plugins-v1",
+    coursePluginsPrefix:"learn-plugins-v2.",
+    pluginPurity:"learn-plugins-purity-v1",
     copyCfg:"learn.copyCfg",
     aiModel:"learn-ai-model",
     aiByok:"learn-ai-byok-v1",
@@ -9022,15 +9110,193 @@ window.__learnIcon=window.__labIcon=(function(){
       writeJson(KEYS.reading,next);
       return next;
     },
-    getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(patch){
-      var next=this.getPlugins();
-      Object.keys(DEFAULTS.plugins).forEach(function(id){
-        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+    ...(function createPluginStore(win, storage, keys, defaults, plain) {
+  const globalKey = keys.plugins, prefix = keys.coursePluginsPrefix, purityKey = keys.pluginPurity;
+  const ids = Object.keys(defaults);
+  const validCourse = id => typeof id === "string" && /^[a-z0-9_-]{1,40}$/.test(id)
+    && !["__proto__", "prototype", "constructor"].includes(id);
+  const validPatch = obj => plain(obj) && Object.keys(obj).every(id => ids.includes(id) && typeof obj[id] === "boolean");
+  const invalid = () => ({ ok: false, error: new TypeError("Invalid plugin preferences") });
+
+  // 旧版 patch 和磁盘数据只取白名单内的自有布尔属性。
+  function filter(obj) {
+    const out = {};
+    for (const id of ids) {
+      if (obj && Object.hasOwn(obj, id) && typeof obj[id] === "boolean") out[id] = obj[id];
+    }
+    return out;
+  }
+  function read(key, strict = false) {
+    try { return filter(JSON.parse(storage().getItem(key) || "{}")); }
+    catch (error) {
+      if (strict) throw error;
+      return {};
+    }
+  }
+  function getGlobalPlugins() {
+    return { ...defaults, ...read(globalKey) };
+  }
+  function getCoursePluginOverrides(courseId) {
+    return validCourse(courseId) ? read(prefix + courseId) : {};
+  }
+  function getGlobalPurity() {
+    try { return storage().getItem(purityKey) === "1"; }
+    catch { return false; }
+  }
+  function getPlugins(courseId) {
+    if (getGlobalPurity()) return Object.fromEntries(ids.map(id => [id, false]));
+    return { ...getGlobalPlugins(), ...getCoursePluginOverrides(courseId) };
+  }
+  // 事件 detail 始终是完整的八项有效值。批操作只通知一次，附带成功的存储键。
+  function notify(changed, courseId) {
+    if (!changed.length || !win.dispatchEvent) return;
+    const event = new CustomEvent("learn:plugins", { detail: getPlugins(courseId) });
+    event.pluginKeys = changed;
+    win.dispatchEvent(event);
+  }
+  function save(key, value) {
+    if (value === null) storage().removeItem(key);
+    else storage().setItem(key, JSON.stringify(value));
+  }
+  function saveCourse(key, overrides) {
+    save(key, Object.keys(overrides).length ? overrides : null);
+  }
+  function commit(key, action, courseId) {
+    let result;
+    try { result = action(); }
+    catch (error) { return { ok: false, error }; }
+    notify([key], courseId);
+    return result ?? { ok: true };
+  }
+  function mergeGlobal(patch, strict = true) {
+    const next = { ...defaults, ...read(globalKey, strict), ...patch };
+    save(globalKey, next);
+    return next;
+  }
+  function setGlobalPlugins(patch) {
+    if (!validPatch(patch)) return invalid();
+    return commit(globalKey, () => mergeGlobal(patch));
+  }
+  function setPlugins(patch, courseId) {
+    // v1 允许混合 patch，忽略未知键及非布尔值，损坏的旧 JSON 也可从默认值恢复。
+    if (courseId === undefined) return commit(globalKey, () => mergeGlobal(filter(patch), false));
+    if (!validCourse(courseId) || !validPatch(patch)) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      // 和默认值相同也保留显式选择，只有 clear 才恢复继承。
+      saveCourse(key, { ...read(key, true), ...patch });
+      return getPlugins(courseId);
+    }, courseId);
+  }
+  function clearPluginOverride(courseId, pluginId) {
+    if (!validCourse(courseId) || (pluginId !== undefined && !ids.includes(pluginId))) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      if (pluginId === undefined) return save(key, null);
+      const next = read(key, true);
+      delete next[pluginId];
+      saveCourse(key, next);
+    }, courseId);
+  }
+  function setGlobalPurity(on) {
+    if (typeof on !== "boolean") return invalid();
+    return commit(purityKey, () => save(purityKey, on ? 1 : null));
+  }
+  function watchPlugins(scopeProvider, callback) {
+    function sync(event) {
+      const courseId = typeof scopeProvider === "function" ? scopeProvider() : scopeProvider;
+      const changed = event.type === "storage" ? [event.key] : event.pluginKeys;
+      if (changed && !changed.some(key => key === null || key === globalKey || key === purityKey ||
+          (validCourse(courseId) && key === prefix + courseId))) return;
+      callback(getPlugins(courseId), event);
+    }
+    const types = ["learn:plugins", "storage", "pageshow"];
+    types.forEach(type => win.addEventListener(type, sync));
+    return () => types.forEach(type => win.removeEventListener(type, sync));
+  }
+
+  // 先收集再删除，避免 Storage 的下标移动漏项。工厂恢复也清除非法后缀的残留键。
+  function courseKeys(known = [], reset = false) {
+    const found = new Set();
+    for (const id of known) if (validCourse(id)) found.add(prefix + id);
+    const db = storage();
+    for (let i = 0; i < db.length; i++) {
+      const key = db.key(i);
+      if (key?.startsWith(prefix) && (reset || validCourse(key.slice(prefix.length)))) found.add(key);
+    }
+    return found;
+  }
+  function batch(run) {
+    const changed = [], failed = [];
+    function attempt(key, action) {
+      try {
+        if (action() !== false) changed.push(key);
+        return true;
+      } catch (error) {
+        failed.push({ key, error });
+        return false;
+      }
+    }
+    try { run(attempt); }
+    catch (error) { failed.push({ key: prefix, error }); }
+    notify(changed);
+    return { ok: !failed.length, changed, failed, error: failed[0]?.error };
+  }
+  function applyPluginsToAllCourses(patch, known) {
+    if (!validPatch(patch)) return invalid();
+    const fields = Object.keys(patch);
+    return batch(attempt => {
+      // 全局写入失败时保留全部覆盖，避免回落到旧默认值。
+      if (!attempt(globalKey, () => mergeGlobal(patch))) return;
+      for (const key of courseKeys(known)) attempt(key, () => {
+        const next = read(key, true);
+        if (!fields.some(id => Object.hasOwn(next, id))) return false;
+        for (const id of fields) delete next[id];
+        saveCourse(key, next);
       });
-      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
-      return result.ok?next:result;
-    },
+    });
+  }
+  function exportPluginsSnapshot(known) {
+    const global = { ...defaults, ...read(globalKey, true) }, courses = {};
+    for (const key of courseKeys(known)) {
+      const overrides = read(key, true);
+      if (Object.keys(overrides).length) courses[key.slice(prefix.length)] = overrides;
+    }
+    return { version: 2, global, globalPurity: storage().getItem(purityKey) === "1", courses, plugins: { ...global } };
+  }
+  // v1 只合并全局值。v2 逐课还原稀疏表，默认保留未列出的课程，replace 才清除它们。
+  function importPluginsSnapshot(payload, options = {}) {
+    if (!plain(payload)) return invalid();
+    if (payload.version === undefined || payload.version === 1) {
+      if (!validPatch(payload.plugins)) return invalid();
+      return batch(attempt => attempt(globalKey, () => mergeGlobal(payload.plugins)));
+    }
+    const { global, globalPurity, courses } = payload;
+    if (payload.version !== 2 || !validPatch(global) || typeof globalPurity !== "boolean" || !plain(courses) ||
+        !Object.entries(courses).every(([id, map]) => validCourse(id) && validPatch(map))) return invalid();
+    return batch(attempt => {
+      attempt(globalKey, () => save(globalKey, { ...defaults, ...global }));
+      attempt(purityKey, () => save(purityKey, globalPurity ? 1 : null));
+      for (const [id, map] of Object.entries(courses)) {
+        const key = prefix + id;
+        attempt(key, () => saveCourse(key, map));
+      }
+      if (options.replace) {
+        for (const key of courseKeys(options.knownCourseIds)) {
+          if (!Object.hasOwn(courses, key.slice(prefix.length))) attempt(key, () => save(key, null));
+        }
+      }
+    });
+  }
+  function resetAllPlugins(known) {
+    return batch(attempt => {
+      for (const key of [globalKey, purityKey, ...courseKeys(known, true)]) attempt(key, () => save(key, null));
+    });
+  }
+  return { getPlugins, setPlugins, getGlobalPlugins, setGlobalPlugins, getCoursePluginOverrides,
+    getGlobalPurity, setGlobalPurity, clearPluginOverride, watchPlugins, applyPluginsToAllCourses,
+    exportPluginsSnapshot, importPluginsSnapshot, resetAllPlugins };
+})(window,()=>localStorage,KEYS,DEFAULTS.plugins,plainObject),
     ...(function createOverlayStore(win, storage, key, write, plain, only, safeId) {
   const modes = ["week", "tree"];
   const pendingOps = new Map();
@@ -10126,9 +10392,13 @@ window.__learnIcon=window.__labIcon=(function(){
 
 
 (function(){
-  var pl=window.LearnStore ? window.LearnStore.getPlugins() : {scaffold:true,scratch:true};
-  document.body.classList.toggle("pl-no-scaffold",!pl.scaffold);
-  document.body.classList.toggle("pl-no-scratch",!pl.scratch);
+  var courseId=window.__LEARN_META?.courseId;
+  function syncScaffold(plugins){
+    // 两种解析都保留各自的展开进度，切换时不重建例题或草稿纸。
+    document.body.classList.toggle("pl-no-scaffold",plugins.scaffold===false);
+  }
+  syncScaffold(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncScaffold);
 
   /* 跨内核 1:1 临界阻尼 <details> 折展器（彻底替代 Safari 不支持的 ::details-content / interpolate-size） */
   function isDetLogicalOpen(det){
@@ -10252,16 +10522,15 @@ window.__learnIcon=window.__labIcon=(function(){
   var SKEY="learn.scratch.v1";
   var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
-  function scratchEnabled(){return window.LearnStore?.getPlugins?.()?.scratch!==false;}
+  var lessonCourse=window.__LEARN_META?.courseId;
+  function scratchEnabled(courseId=lessonCourse){
+    return window.LearnStore.getPlugins(courseId).scratch!==false;
+  }
   window.__learnScratchEnabled=scratchEnabled;
-  window.__learnWatchScratch=function(apply){
-    function sync(){apply(scratchEnabled());}
-    window.addEventListener("learn:plugins",sync,true);
-    window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") sync();});
-    window.addEventListener("pageshow",sync);
-    sync();
-  };
-  window.__learnWatchScratch(function(enabled){
+  function syncScratch(enabled){
+    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
+      wrap._stopScratch?.();
+    });
     document.body.classList.toggle("pl-no-scratch",!enabled);
     document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
       btn.disabled=!enabled;
@@ -10271,10 +10540,23 @@ window.__learnIcon=window.__labIcon=(function(){
         document.getElementById(btn.dataset.scratchToggle+"-fold")?.classList.remove("is-open");
       }
     });
-    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
-      if(wrap._stopScratch) wrap._stopScratch();
+    return enabled;
+  }
+  // 换题不产生存储事件，复盘台在渲染新题前也走同一条显隐路径。
+  window.__learnSyncScratch=function(courseId){
+    return syncScratch(scratchEnabled(courseId));
+  };
+  window.__learnWatchScratch=function(scopeProvider,apply){
+    var initial=typeof scopeProvider==="function"?scopeProvider():scopeProvider;
+    var enabled=window.__learnSyncScratch(initial);
+    if(apply) apply(enabled);
+    return window.LearnStore.watchPlugins(scopeProvider,function(plugins){
+      var next=syncScratch(plugins.scratch!==false);
+      if(apply) apply(next);
     });
-  });
+  };
+  // 考试和复盘稍后由各自的宿主注册，不能再叠加全局订阅。
+  if(lessonCourse) window.__learnWatchScratch(lessonCourse);
   function readPencilPref(){
     try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
   }
@@ -10310,8 +10592,8 @@ window.__learnIcon=window.__labIcon=(function(){
     };
   }
 
-  function initScratch(wrap){
-    if(!wrap || !scratchEnabled()) return;
+  function initScratch(wrap,courseId=lessonCourse){
+    if(!wrap || !scratchEnabled(courseId)) return;
     if(wrap._inited){wrap._resize();return;}
     wrap._inited=true;
     var padId=wrap.id||"pad";
@@ -10437,7 +10719,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     canvas.addEventListener("pointerdown",function(e){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       e.preventDefault();
       clearStraySelection();
       if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
@@ -10499,6 +10781,7 @@ window.__learnIcon=window.__labIcon=(function(){
       cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
     wrap._stopScratch=function(){
+      if(activePid!==null && canvas.hasPointerCapture?.(activePid)) canvas.releasePointerCapture(activePid);
       penDown=spaceDown=overCanvas=false;
       end(); // 收好正在书写的一笔，保留画布和本地记录
     };
@@ -10557,49 +10840,57 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     }
     wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes.pop();redraw();savePadStrokes(padId,strokes);
     });
     wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes=[];redraw();savePadStrokes(padId,strokes);
       wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
     });
     var overCanvas=false;
     box.addEventListener("pointerenter",function(){overCanvas=true;});
     box.addEventListener("pointerleave",function(){overCanvas=false;});
+    // 复盘换题时旧画布会被移出文档，须同时释放挂在全局的监听。
+    var lifetime=new AbortController();
+    var options={signal:lifetime.signal};
+    wrap._disposeScratch=function(){
+      wrap._stopScratch();
+      lifetime.abort();
+    };
     window.addEventListener("keydown",function(e){
       if(e.code==="Space" && overCanvas && (wrap.closest(".is-open") || wrap.hasAttribute("data-scratch-live"))){
         e.preventDefault();spaceDown=true;syncCursor();
       }
-    });
+    },options);
     window.addEventListener("keyup",function(e){
       if(e.code==="Space" && spaceDown){spaceDown=false;syncCursor();}
-    });
-    document.addEventListener("lab:theme",redraw);
-    window.addEventListener("resize",resize);
+    },options);
+    document.addEventListener("lab:theme",redraw,options);
+    window.addEventListener("resize",resize,options);
     syncGridBg();
     setTimeout(resize,60);
     setTimeout(resize,380);
   }
   window.__learnInitScratch=initScratch;
-  window.__learnMountScratch=function(host, padId){
-    if(!host || !scratchEnabled()) return null;
+  window.__learnMountScratch=function(host, padId, courseId=lessonCourse){
+    if(!host || !scratchEnabled(courseId)) return null;
     var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
     var existing=host.querySelector(".scratch-wrap");
     if(existing && existing.id===safeId){
-      initScratch(existing);
+      initScratch(existing,courseId);
       return existing;
     }
+    existing?._disposeScratch?.();
     host.innerHTML=("\u003cdiv class=\"scratch-wrap\" id=\"__PAD_ID__\" data-scratch-live>\n            \u003cdiv class=\"scratch-bar\">\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"墨色\">\n                \u003cbutton type=\"button\" class=\"pen-swatch is-on\" data-pen=\"ink\" data-tip=\"主墨笔\" aria-label=\"主墨笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"accent\" data-tip=\"强调笔\" aria-label=\"强调笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"mark\" data-tip=\"批改笔\" aria-label=\"批改笔\">\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"笔画粗细\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"1.6\">\u003cspan class=\"sz-dot\" style=\"width:4px;height:4px\">\u003c/span>细\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-size=\"2.8\">\u003cspan class=\"sz-dot\" style=\"width:7px;height:7px\">\u003c/span>中\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"5.2\">\u003cspan class=\"sz-dot\" style=\"width:10px;height:10px\">\u003c/span>粗\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"hi\">荧光\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"交互工具\">\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-tool=\"draw\">✎ 写\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"erase\">⌫ 擦\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"pan\" data-tip=\"拖动画布（按住空格也可拖）\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>\u003c/svg> 拖动\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-pencil-only aria-pressed=\"false\" data-tip=\"开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>\u003c/svg> 仅笔写\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-tall=\"__PAD_ID__\">⇕ 加高\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-undo=\"__PAD_ID__\">撤销\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-clear=\"__PAD_ID__\">清空\u003c/button>\n              \u003c/div>\n            \u003c/div>\n            \u003cdiv class=\"scratch-canvas-box\">\n              \u003ccanvas>\u003c/canvas>\n              \u003cdiv class=\"scratch-hud\">\n                \u003cbutton type=\"button\" class=\"pan-badge\" data-scratch-home=\"__PAD_ID__\">⌖ 回到原点 (\u003cspan data-pan-xy>0, 0\u003c/span>)\u003c/button>\n                \u003cspan data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布\u003c/span>\n              \u003c/div>\n            \u003c/div>\n          \u003c/div>").replace(/__PAD_ID__/g,safeId);
     var wrap=host.querySelector(".scratch-wrap");
-    if(wrap) initScratch(wrap);
+    if(wrap) initScratch(wrap,courseId);
     return wrap;
   };
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(lessonCourse)) return;
       var id=btn.getAttribute("data-scratch-toggle");
       var fold=document.getElementById(id+"-fold");
       var wrap=document.getElementById(id);
@@ -11110,7 +11401,7 @@ window.__learnIcon=window.__labIcon=(function(){
     counter.textContent="已撕膜 "+peeked+" / "+targets.length;
   }
 
-  function setCloze(on){
+  function setCloze(on, restoring){
     observer.disconnect();
     host.classList.toggle("is-cloze",on);
     btnCloze.setAttribute("aria-pressed",on?"true":"false");
@@ -11120,29 +11411,38 @@ window.__learnIcon=window.__labIcon=(function(){
     if(on){
       observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","hidden","aria-hidden","style","inert"]});
       observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
-      if(window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
+      if(!restoring && window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
     }
     syncTargets();
   }
-  function syncRedSheet(){
-    var off=window.LearnStore?.getPlugins?.()?.redsheet===false;
+  var courseId=window.__LEARN_META?.courseId;
+  var suspended=null;
+  function syncRedSheet(plugins){
+    var off=plugins.redsheet===false;
     document.body.classList.toggle("pl-no-redsheet",off);
     btnCloze.disabled=off || document.body.classList.contains("mv-alt");
-    if(btnCloze.disabled && host.classList.contains("is-cloze")) setCloze(false);
-    else scheduleSync();
+    if(btnCloze.disabled && host.classList.contains("is-cloze")){
+      // 只恢复被开关暂停的盲背，不把普通阅读自动切成红板。
+      if(off) suspended=new Set(targets.filter(function(el){return el.classList.contains("is-peek");}));
+      setCloze(false);
+    }else if(!btnCloze.disabled && suspended){
+      setCloze(true,true);
+      targets.forEach(function(el){if(suspended.has(el)) el.classList.add("is-peek");});
+      suspended=null;
+      updateCount();
+    }else scheduleSync();
   }
   btnCloze.addEventListener("click",function(){
     if(!btnCloze.disabled) setCloze(!host.classList.contains("is-cloze"));
   });
-  document.addEventListener("learn:view",syncRedSheet);
-  window.addEventListener("learn:plugins",syncRedSheet,true);
-  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") syncRedSheet();});
-  window.addEventListener("pageshow",syncRedSheet);
+  function refreshRedSheet(){syncRedSheet(window.LearnStore.getPlugins(courseId));}
+  document.addEventListener("learn:view",refreshRedSheet);
+  window.LearnStore.watchPlugins(courseId,syncRedSheet);
   window.addEventListener("resize",scheduleSync);
   // 长卷自身也有入场动画，首次点击可能发生在父面板仍为透明时。
   (host.closest(".mv-pane") || host).addEventListener("animationend",scheduleSync);
   host.addEventListener("transitionend",scheduleSync);
-  syncRedSheet();
+  refreshRedSheet();
 
   host.addEventListener("click",function(e){
     if(!host.classList.contains("is-cloze")) return;
@@ -11533,17 +11833,21 @@ window.__learnIcon=window.__labIcon=(function(){
     syncWorldBacking();
 
     var scale=1, tx=0, ty=0, isAtFit=true;
-    var settleTimer=0;
+    var settleTimer=0, inputFrame=0, animationFrame=0, animationEnd=0;
     var suppressUntil=0;
     var pointers=new Map();
     var singleDrag=null;
     var pinch=null;
 
+    /* 首次 fit 必须同步。之后尺寸由观察器维护，只有需要指针锚点时才刷新屏幕原点。 */
+    var view={w:stage.clientWidth, h:stage.clientHeight};
+    var origin=null;
+    function invalidateOrigin(){ origin=null; }
+    function stageOrigin(){
+      return origin || (origin=stage.getBoundingClientRect());
+    }
     function viewSize(){
-      return {
-        w: Math.max(200, stage.clientWidth || 640),
-        h: Math.max(160, stage.clientHeight || 380)
-      };
+      return {w:Math.max(200,view.w || 640), h:Math.max(160,view.h || 380)};
     }
 
     function clampPos(nx, ny, s){
@@ -11559,21 +11863,73 @@ window.__learnIcon=window.__labIcon=(function(){
       };
     }
 
-    function markInteracting(){
-      world.classList.add("is-interacting");
+    function settle(){
       clearTimeout(settleTimer);
       settleTimer=setTimeout(function(){
+        if(inputFrame) return;
         world.classList.remove("is-interacting");
+        stage.classList.remove("is-interacting");
+        invalidateOrigin();
+        if(opts.onSettle) opts.onSettle();
       }, 70);
     }
 
+    /* 仅在 CSS 推镜期间跟踪合成矩阵。新手势接管画面所在位置，不能从终点起拖。 */
+    function visibleState(){
+      var m=new DOMMatrixReadOnly(getComputedStyle(world).transform);
+      return {scale:m.a*ss, tx:m.e, ty:m.f};
+    }
+    function interrupt(defer){
+      if(!animationFrame) return;
+      var current=visibleState();
+      scale=current.scale; tx=current.tx; ty=current.ty;
+      isAtFit=false;
+      cancelAnimationFrame(animationFrame);
+      animationFrame=0;
+      if(!defer) apply(false);
+    }
+    function follow(){
+      var current=visibleState();
+      if(performance.now()<animationEnd && (Math.abs(current.scale-scale)>.0001 ||
+          Math.abs(current.tx-tx)>.05 || Math.abs(current.ty-ty)>.05)){
+        if(opts.onFrame) opts.onFrame(current.scale,current.tx,current.ty,view);
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        animationFrame=0;
+        world.classList.remove("is-anim");
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
+    }
+
+    /* 输入按事件顺序在逻辑坐标中累积，只合并写屏。按钮、恢复和末帧仍可同步提交。 */
+    function queueInput(){
+      if(!inputFrame) inputFrame=requestAnimationFrame(flushInput);
+    }
+    function flushInput(){
+      if(inputFrame) apply(false);
+    }
     function apply(animate){
+      cancelAnimationFrame(inputFrame);
+      cancelAnimationFrame(animationFrame);
+      inputFrame=animationFrame=0;
       var wantAnim=!!(animate && !noMotion());
       world.classList.toggle("is-anim", wantAnim);
-      if(!wantAnim) markInteracting();
+      if(!world.classList.contains("is-interacting")){
+        world.classList.add("is-interacting");
+        stage.classList.add("is-interacting");
+      }
       /* 全程单一 2D translate+scale 语法（按逻辑 scale / ss 输出），杜绝 translate3d↔translate 停手 0.5px 抖动 */
       var cssScale=scale / ss;
       world.style.transform="translate("+tx.toFixed(2)+"px,"+ty.toFixed(2)+"px) scale("+cssScale.toFixed(5)+")";
+      if(wantAnim){
+        clearTimeout(settleTimer);
+        animationEnd=performance.now()+500;
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
       if(onChange) onChange(scale, tx, ty);
     }
 
@@ -11608,7 +11964,7 @@ window.__learnIcon=window.__labIcon=(function(){
       apply(animate);
     }
 
-    function zoomAt(nextScale, ax, ay, animate){
+    function zoomAt(nextScale, ax, ay, animate, defer){
       var lo=effectiveMinScale();
       var s1=Math.max(lo, Math.min(maxScale, Math.round(nextScale*1000)/1000));
       var vs=viewSize();
@@ -11621,7 +11977,8 @@ window.__learnIcon=window.__labIcon=(function(){
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
     function zoomBy(factor, animate){
@@ -11633,20 +11990,21 @@ window.__learnIcon=window.__labIcon=(function(){
       return Math.max(effectiveMinScale(), Math.min(maxScale, s));
     }
 
-    function setState(state, animate){
+    function setState(state, animate, defer){
       if(!state || ![state.scale, state.tx, state.ty].every(Number.isFinite)) return;
       scale=boundedScale(state.scale);
       var c=clampPos(state.tx, state.ty, scale);
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
-    function focusPoint(worldX, worldY, targetScale, animate){
+    function focusPoint(worldX, worldY, targetScale, animate, defer){
       var vs=viewSize();
       var s=boundedScale(Number.isFinite(targetScale) ? targetScale : scale);
-      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false);
+      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false, defer);
     }
 
     function focusRect(rect, options){
@@ -11670,7 +12028,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     function stagePt(e){
-      var r=stage.getBoundingClientRect();
+      var r=stageOrigin();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     }
 
@@ -11684,8 +12042,9 @@ window.__learnIcon=window.__labIcon=(function(){
     function onPointerDown(e){
       if(e.pointerType==="mouse" && e.button!==0) return;
       if(e.target && e.target.closest && e.target.closest("[data-pz-ignore]")) return;
+      invalidateOrigin();
+      interrupt(false);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      world.classList.remove("is-anim");
 
       if(pointers.size===1){
         singleDrag={
@@ -11699,7 +12058,7 @@ window.__learnIcon=window.__labIcon=(function(){
         pinch=null;
       }else if(pointers.size===2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
@@ -11723,14 +12082,15 @@ window.__learnIcon=window.__labIcon=(function(){
 
       if(pinch && pointers.size>=2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
         var s1=Math.max(effectiveMinScale(), Math.min(maxScale, pinch.s0 * (dist / pinch.dist0)));
         var c=clampPos(mx - pinch.wx0*s1, my - pinch.wy0*s1, s1);
         scale=s1; tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
 
@@ -11745,45 +12105,44 @@ window.__learnIcon=window.__labIcon=(function(){
           var c2=clampPos(singleDrag.tx0 + dx, singleDrag.ty0 + dy, scale);
           tx=c2.x; ty=c2.y;
           isAtFit=false;
-          apply(false);
+          queueInput();
         }
       }
     }
 
     function onPointerEnd(e){
       if(!pointers.has(e.pointerId)) return;
+      flushInput();
       pointers.delete(e.pointerId);
-      if(singleDrag && e.pointerId===singleDrag.id){
-        if(singleDrag.moved){
-          suppressUntil=Date.now()+120;
-        }
-        singleDrag=null;
-      }
+      if(singleDrag && e.pointerId===singleDrag.id) singleDrag=null;
       if(pointers.size < 2) pinch=null;
       if(pointers.size===0){
+        if(stage.classList.contains("is-panning")) suppressUntil=Date.now()+120;
         stage.classList.remove("is-panning");
       }
     }
 
     function onWheel(e){
       e.preventDefault();
+      interrupt(true);
       var pt=stagePt(e);
       if(e.ctrlKey || e.metaKey){
         var factorCtrl=Math.exp(-Math.max(-180, Math.min(180, e.deltaY)) * 0.008);
-        zoomAt(scale * factorCtrl, pt.x, pt.y, false);
+        zoomAt(scale * factorCtrl, pt.x, pt.y, false, true);
         return;
       }
       var isTrackpadPan=(e.deltaMode===0 && Math.abs(e.deltaX) > 1);
       if(isTrackpadPan){
         var c=clampPos(tx - e.deltaX, ty - e.deltaY, scale);
         tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
       var normDy=(e.deltaMode===1) ? e.deltaY * 28 : e.deltaY;
       var clamped=Math.max(-180, Math.min(180, normDy));
       var factor=Math.exp(-clamped * 0.0018);
-      zoomAt(scale * factor, pt.x, pt.y, false);
+      zoomAt(scale * factor, pt.x, pt.y, false, true);
     }
 
     function onDblClick(e){
@@ -11797,7 +12156,13 @@ window.__learnIcon=window.__labIcon=(function(){
       }
     }
 
-    function onResize(){
+    function onResize(entries){
+      invalidateOrigin();
+      var rect=entries[0] && entries[0].contentRect;
+      var w=rect ? Math.round(rect.width) : stage.clientWidth;
+      var h=rect ? Math.round(rect.height) : stage.clientHeight;
+      if(view.w===w && view.h===h) return;
+      view={w:w,h:h};
       if(isAtFit){
         fit(false);
         return;
@@ -11814,7 +12179,14 @@ window.__learnIcon=window.__labIcon=(function(){
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerEnd);
     window.addEventListener("pointercancel", onPointerEnd);
-    window.addEventListener("resize", onResize, { passive: true });
+    var viewport=window.visualViewport;
+    var resize=typeof ResizeObserver==="undefined" ? onResize : invalidateOrigin;
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("scroll", invalidateOrigin, true);
+    if(viewport){
+      viewport.addEventListener("scroll", invalidateOrigin);
+      viewport.addEventListener("resize", invalidateOrigin);
+    }
 
     var ro=null;
     if(typeof ResizeObserver!=="undefined"){
@@ -11831,11 +12203,17 @@ window.__learnIcon=window.__labIcon=(function(){
       zoomAt: zoomAt,
       setState: setState,
       focusPoint: focusPoint,
+      flushInput: flushInput,
+      interrupt: function(){ interrupt(false); },
       focusRect: focusRect,
       setNaturalSize: setNaturalSize,
       getState: function(){ return { scale: scale, tx: tx, ty: ty }; },
       destroy: function(){
         clearTimeout(settleTimer);
+        cancelAnimationFrame(inputFrame);
+        cancelAnimationFrame(animationFrame);
+        world.classList.remove("is-interacting","is-anim");
+        stage.classList.remove("is-interacting","is-panning");
         stage.removeEventListener("click", onClickCapture, true);
         stage.removeEventListener("pointerdown", onPointerDown);
         stage.removeEventListener("wheel", onWheel);
@@ -11843,7 +12221,12 @@ window.__learnIcon=window.__labIcon=(function(){
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerEnd);
         window.removeEventListener("pointercancel", onPointerEnd);
-        window.removeEventListener("resize", onResize);
+        window.removeEventListener("resize", resize);
+        window.removeEventListener("scroll", invalidateOrigin, true);
+        if(viewport){
+          viewport.removeEventListener("scroll", invalidateOrigin);
+          viewport.removeEventListener("resize", invalidateOrigin);
+        }
         if(ro) ro.disconnect();
       }
     };
@@ -12847,7 +13230,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 })();
 
-(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory) {
+(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -12856,7 +13239,7 @@ window.__learnIcon=window.__labIcon=(function(){
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
   const chips = [...stage.querySelectorAll("[data-read-block]")];
-  const wires = installWires(stage, chips, exits, observatory);
+  const wires = installWires(stage, chips, exits, observatory, mountReadingSky);
   const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
   const next = sheet.querySelector("[data-read-next]");
@@ -12864,20 +13247,16 @@ window.__learnIcon=window.__labIcon=(function(){
   let current = 0;
   const bridgeBox = exits.querySelector("[data-crossbridge-box]");
   if (bridgeBox) {
-    const syncBridges = () => {
-      if (store.getPlugins().crossbridge === false) bridgeBox.remove();
+    const syncBridges = plugins => {
+      if (plugins.crossbridge === false) bridgeBox.remove();
       else if (!bridgeBox.isConnected || bridgeBox.hidden) {
         bridgeBox.hidden = false;
         exits.append(bridgeBox);
       }
       wires.draw();
     };
-    window.addEventListener("learn:plugins", syncBridges);
-    window.addEventListener("storage", event => {
-      if (!event.key || event.key === store.KEYS.plugins) syncBridges();
-    });
-    window.addEventListener("pageshow", syncBridges);
-    syncBridges();
+    store.watchPlugins(courseId, syncBridges);
+    syncBridges(store.getPlugins(courseId));
   }
   function currentProgress() {
     const record = store.getNode(storageKey);
@@ -12945,6 +13324,7 @@ window.__learnIcon=window.__labIcon=(function(){
     const open = mode === "node";
     if (open) current = index;
     pane.dataset.readMode = mode;
+    wires.syncSky();
     placeTools();
     const exitHost = map ? stage : pane;
     if (exits.parentElement !== exitHost) exitHost.append(exits);
@@ -13062,6 +13442,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
+    wires.syncSky();
     placeTools();
     if (event.detail === "scroll") {
       window.__labSyncSlider(modes[0], true);
@@ -13079,15 +13460,27 @@ window.__learnIcon=window.__labIcon=(function(){
   else if (index >= 0) openNode(index);
   else show(scroll ? "scroll" : "starmap", -1, true);
   store.upsertNode(storageKey, { visitedAt: Date.now() });
-})({"courseId":"biol110","id":"biol110/w6/6.2","nodeId":"sequencing-editing","storageKey":"biol110::node-sequencing-editing","blocks":[{"id":"technology-map","blockIndices":[0,1]},{"id":"stem-cells","blockIndices":[2]},{"id":"evidence","blockIndices":[3,4]},{"id":"analysis-review","blockIndices":[5,6,7]}]}, function installLessonWires(stage, chips, exits, observatory) {
+})({"courseId":"biol110","id":"biol110/w6/6.2","nodeId":"sequencing-editing","storageKey":"biol110::node-sequencing-editing","blocks":[{"id":"technology-map","blockIndices":[0,1]},{"id":"stem-cells","blockIndices":[2]},{"id":"evidence","blockIndices":[3,4]},{"id":"analysis-review","blockIndices":[5,6,7]}]}, function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
   const sky = stage.querySelector(".sm-sky");
+  const pane = stage.closest("#mv-scroll");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let instrument, frame;
+  let instrument, margins, frame;
+  function syncSky() {
+    const active = pane.classList.contains("is-on");
+    const map = pane.dataset.readMode === "starmap";
+    if (active && map) instrument?.resume();
+    else instrument?.pause();
+    if (active && !map) margins?.resume();
+    else margins?.pause();
+  }
   function syncPalette() {
     const enabled = document.body.dataset.palette === "astrolabe";
     if (enabled === !!instrument) return;
     instrument?.destroy();
+    margins?.destroy();
     instrument = enabled ? observatory(sky, "lesson-sky") : null;
+    margins = enabled ? mountReadingSky(document.body, observatory) : null;
+    syncSky();
     instrument?.sync(.65, 0, 0);
   }
   syncPalette();
@@ -13168,7 +13561,7 @@ window.__learnIcon=window.__labIcon=(function(){
     halo.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.22)" }],
       { duration: 850, easing: "ease-out" }).finished.catch(() => {}).finally(() => halo.remove());
     for (const { from, path } of edges) {
-      if (from !== chip || !path.hasAttribute("d")) continue;
+      if (from !== chip || !path.isConnected || !path.hasAttribute("d")) continue;
       const star = append("circle");
       star.setAttribute("r", 4);
       const length = path.getTotalLength();
@@ -13179,15 +13572,15 @@ window.__learnIcon=window.__labIcon=(function(){
       star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.catch(() => {}).finally(() => star.remove());
     }
   }
-  return { draw, paint, light, highlight };
-}, function observatory(sky, uid) {
+  return { draw, paint, light, highlight, syncSky };
+}, function observatory(sky, uid, reading = false) {
   function svg(parent, tag, attrs) {
     const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
     parent.append(item);
     return item;
   }
-  const layers = [];
+  const layers = [], pulses = [];
   function layer(item, depth, w, h) {
     item.style.setProperty("--tile-w", w + "px");
     item.style.setProperty("--tile-h", h + "px");
@@ -13201,18 +13594,20 @@ window.__learnIcon=window.__labIcon=(function(){
     const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
     if (seconds) {
       field.classList.add("sm-twinkle");
-      field.style.setProperty("--period", seconds + "s");
-      field.style.setProperty("--phase", -delay + "s");
+      pulses.push({ field, period: seconds * 1000, phase: delay * 1000 });
     }
     return pattern;
   }
 
-  const nebula = layer(document.createElement("span"), .10, 1080, 760);
-  nebula.item.className = "sm-nebula";
-  sky.append(nebula.item);
+  if (!reading) {
+    const nebula = layer(document.createElement("span"), .10, 1080, 760);
+    nebula.item.className = "sm-nebula";
+    sky.append(nebula.item);
+  }
 
   // 星图从半个图幅处开始显示。让北斗落在窄屏左上方，其余星座散布在不同方位。
-  const chart = layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
+  const chart = reading ? { item: sky, w: 480, h: 760 } :
+    layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
   const thread = tile(chart, "thread");
   const lights = [tile(chart, "gold", 9, 2), tile(chart, "ivory", 13, 9)];
   const flare = "M0-6Q.6-.7 4.6 0Q.6.7 0 6Q-.6.7-4.6 0Q-.6-.7 0-6Z";
@@ -13233,15 +13628,23 @@ window.__learnIcon=window.__labIcon=(function(){
       svg(group, "path", { d: flare, transform: "translate(" + cx + " " + cy + ")", fill: i % 2 ? "var(--ink)" : "currentColor" });
     });
   }
-  // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
-  constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
-  constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
-  constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
-  constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
-  constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  if (reading) {
+    // 窄页边以纵向星座为主，星尘和连线共用一张图幅。
+    constellation([[34,86],[65,117],[74,151],[77,192],[91,242],[42,254],[37,201]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[67,556],[105,527],[76,489],[117,456],[93,418]], [2,4]);
+    constellation([[310,283],[272,321],[238,363],[191,420],[223,308],[308,392]], [2,3], [[0,1,2,3],[4,2,5]]);
+    constellation([[393,547],[425,578],[444,626],[404,648],[379,603]], [0,3], [[0,1,2,3,4,1]]);
+  } else {
+    // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
+    constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
+    constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
+    constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
+    constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  }
 
-  // 星尘按亮度合并路径。只让两簇较亮的微粒漂移，动画数量与视口大小无关。
-  const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
+  // 星尘按亮度合并路径，采样开销与视口大小无关。
+  const stars = reading ? chart : layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
   let seed = 9217;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function scatter(pattern, count, size, color) {
@@ -13249,9 +13652,114 @@ window.__learnIcon=window.__labIcon=(function(){
     for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * stars.w) + " " + Math.floor(random() * stars.h) + "h.01";
     svg(pattern, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
   }
-  scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
-  scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
-  scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  if (reading) {
+    scatter(thread, 98, 1.2, "#f4efe38c");
+    scatter(lights[0], 29, 1.6, "currentColor");
+    scatter(lights[1], 17, 1.8, "var(--ink)");
+  } else {
+    scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
+    scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
+    scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  }
+
+  // 所有星簇共用一个采样时钟。仅写 opacity，绝不移动 SVG pattern 的填充矩形。
+  const root = document.documentElement;
+  const media = matchMedia("screen and (prefers-reduced-motion: no-preference)");
+  const events = new AbortController();
+  const options = { signal: events.signal, passive: true };
+  const start = performance.now();
+  let timer, pointerFrame, paused = false, away = false, running = false;
+  let visible = !window.IntersectionObserver;
+  function sample() {
+    const elapsed = performance.now() - start;
+    for (const { field, period, phase } of pulses) {
+      const angle = (elapsed + phase) * 2 * Math.PI / period;
+      field.style.opacity = (.705 - .225 * Math.cos(angle)).toFixed(4);
+    }
+    timer = setTimeout(sample, 1000 / 12);
+  }
+  function syncAmbient() {
+    const enabled = !events.signal.aborted && visible && !paused && !away && !document.hidden &&
+      media.matches && document.body.dataset.palette === "astrolabe" &&
+      root.dataset.ambient !== "off" && document.body.dataset.ambient !== "off";
+    if (running === enabled) return;
+    running = enabled;
+    sky.classList.toggle("is-breathing", running);
+    if (running) {
+      sample();
+      syncParallax();
+    } else {
+      clearTimeout(timer);
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = null;
+    }
+  }
+  const viewport = window.IntersectionObserver && new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1];
+    visible = entry.isIntersecting && entry.intersectionRatio > 0;
+    syncAmbient();
+  }, { threshold: [0, .000001] });
+  viewport?.observe(sky);
+  const preferences = new MutationObserver(syncAmbient);
+  preferences.observe(root, { attributeFilter: ["data-ambient"] });
+  preferences.observe(document.body, { attributeFilter: ["data-palette", "data-ambient"] });
+  media.addEventListener("change", syncAmbient, options);
+  document.addEventListener("visibilitychange", syncAmbient, options);
+  window.addEventListener("pagehide", () => { away = true; syncAmbient(); }, options);
+  window.addEventListener("pageshow", () => { away = false; syncAmbient(); }, options);
+  const controller = {
+    syncAmbient,
+    pause() { paused = true; syncAmbient(); },
+    resume() { paused = false; syncAmbient(); },
+    destroy() {
+      events.abort();
+      syncAmbient();
+      viewport?.disconnect();
+      preferences.disconnect();
+      if (reading) sky.remove();
+      else sky.replaceChildren();
+    },
+  };
+
+  // 每移动半个图幅就回卷一格。鼠标只附加少量偏移，不读布局，也不干预相机。
+  let scale = 0, tx = 0, ty = 0, dx = 0, dy = 0;
+  const wrap = (v, period) => v - Math.round(v / period) * period;
+  function syncParallax() {
+    if (!running) return;
+    for (const { item, depth, w, h } of layers) {
+      const z = 1 + scale * depth * .46;
+      const x = wrap((tx + dx) * depth, w * z), y = wrap((ty + dy) * depth, h * z);
+      item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
+    }
+  }
+  syncAmbient();
+  if (reading) return controller;
+
+  // 全屏课程把星野放在地图根节点，切换主题后也要监听原来的相机舞台。
+  const stage = sky.closest(".sm-map")?.querySelector(".sm-stage") ?? sky.parentElement;
+  if (stage.matches(".sm-stage")) {
+    function pointer(e) {
+      if (!running || e.pointerType !== "mouse" || e.buttons || root.dataset.motion === "off") return;
+      const reset = e.type === "pointerleave";
+      dx = reset ? 0 : (e.clientX / innerWidth - .5) * 18;
+      dy = reset ? 0 : (e.clientY / innerHeight - .5) * 12;
+      if (pointerFrame == null) pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = null;
+        syncParallax();
+      });
+    }
+    stage.addEventListener("pointermove", pointer, options);
+    stage.addEventListener("pointerleave", pointer, options);
+    // 相机的 is-anim 可在推镜后保留。只在实际过渡期间缓存星空。
+    function transition(e) {
+      if (e.propertyName === "transform" && e.target.matches(".sm-world")) {
+        sky.classList.toggle("is-flying", e.type === "transitionrun");
+      }
+    }
+    for (const type of ["transitionrun", "transitionend", "transitioncancel"]) {
+      stage.addEventListener(type, transition, options);
+    }
+  }
 
   // 外框跟随卡片宽高，四角星芒独立使用正方形视口，避免宽节点把星芒拉长。
   const reticle = svg(document.createDocumentFragment(), "svg", { class: "sm-reticle", "aria-hidden": true });
@@ -13265,16 +13773,25 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   // 课程图自带方向标记。节内连线按目标节点顺序排列，第一条指向第二张卡片。
-  const lessonWires = sky.parentElement?.querySelector(".read-wires");
+  const lessonWires = stage.querySelector(".read-wires");
   let incoming;
-  const wrap = (v, period) => v - Math.round(v / period) * period;
+  // 旧地图控制器销毁时直接移除整张图，即使已在屏外也要释放全局监听。
+  const map = stage.closest(".sm-map");
+  const removal = map && new MutationObserver(() => { if (!sky.isConnected) destroy(); });
+  if (map?.parentElement) removal.observe(map.parentElement, { childList: true });
+  function destroy() {
+    removal?.disconnect();
+    incoming?.classList.remove("sm-upstream");
+    reticle.remove();
+    sky.classList.remove("is-flying");
+    controller.destroy();
+  }
   return {
-    sync(scale, tx, ty) {
-      for (const { item, depth, w, h } of layers) {
-        const z = 1 + scale * depth * .46;
-        const x = wrap(tx * depth, w * z), y = wrap(ty * depth, h * z);
-        item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
-      }
+    ...controller,
+    destroy,
+    sync(zoom, x, y) {
+      scale = zoom; tx = x; ty = y;
+      syncParallax();
     },
     lock(card) {
       if (reticle.parentNode === card) return;
@@ -13287,11 +13804,16 @@ window.__learnIcon=window.__labIcon=(function(){
         incoming?.classList.add("sm-upstream");
       }
     },
-    destroy() {
-      incoming?.classList.remove("sm-upstream");
-      reticle.remove();
-      sky.replaceChildren();
-    },
   };
+}, function mountReadingSky(root = document.body, create = observatory) {
+  const existing = root.querySelector(":scope > .reading-sky");
+  if (existing) return existing.controller;
+  const sky = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  sky.setAttribute("class", "reading-sky");
+  sky.setAttribute("aria-hidden", "true");
+  sky.setAttribute("focusable", "false");
+  root.prepend(sky);
+  sky.controller = create(sky, "reading-sky", true);
+  return sky.controller;
 });</script>
 </body></html>

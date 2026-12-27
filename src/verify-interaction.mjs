@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { EARLY_MOTION_JS } from "./core/motion.mjs";
 import { verifyMemory } from "./verify-memory.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -37,6 +38,32 @@ let fail = 0;
 const bad = (msg) => { console.log("FAIL " + msg); fail++; };
 
 verifyMemory(ROOT);
+
+// 沿用旧偏好时 ambient 缺省开启。手感与氛围独立，系统减动拥有最终优先级。
+for (const reduced of [true, false]) for (const mode of ["off", "gentle", "snappy"]) {
+  for (const ambient of [undefined, true, false]) {
+    const attrs = {}, prefs = { "learn-motion": mode, "learn-motion-prefs": JSON.stringify({ ambient, radial: false }) };
+    new Function("window", "document", "localStorage", EARLY_MOTION_JS)(
+      { matchMedia: () => ({ matches: reduced }) },
+      { documentElement: { setAttribute(k, v) { attrs[k] = v; } } }, { getItem: k => prefs[k] });
+    if (attrs["data-motion"] !== mode || attrs["data-radial"] !== "off" ||
+        attrs["data-ambient"] !== (reduced || ambient === false ? "off" : "on")) bad("首屏手感、氛围与系统减动耦合");
+  }
+}
+const built = name => fs.readFileSync(path.join(ROOT, name), "utf8").replace(/\r\n?/g, "\n");
+const settingsPage = built("settings.html");
+const scenarios = JSON.parse(built("plugin-guide.html").match(/var SCENARIOS=(.+);/)[1]);
+for (const [id, count] of Object.entries({ biol110: 5, cs201: 5, math206: 7, math105: 8 })) {
+  const page = built("courses/" + id + "/index.html");
+  const rows = [...page.matchAll(/<button [^>]*class="cp-switch" data-pl="(\w+)"[^>]*>/g)];
+  const caps = scenarios.find(c => c.courseId === id)?.coverage;
+  const summary = settingsPage.split('class="pl-course" data-course-id="' + id + '"')[1]?.split("</div>")[0];
+  if (rows.length !== 8 || rows.filter(([row]) => !row.includes("disabled")).length !== count ||
+      rows.some(([row, key]) => caps?.[key]?.supported !== !row.includes("disabled")) ||
+      !summary?.includes("配备 " + count + "/8") || !page.includes("配备 " + count + "/8 · 仅影响本课程") ||
+      !page.includes("store.watchPlugins(COURSE.id, syncPlugins)"))
+    bad(id + " 课程、设置、说明页插件清单不一致");
+}
 
 // 星图的旧科技青也不能藏在未激活的样式、模板或首屏配色中。
 for (const file of ["src/core/skill-map.mjs", "src/pages/section-page.mjs", "src/core/observatory.mjs",

@@ -186,6 +186,7 @@ const searchIndex = [];
 const practiceBank = [];
 const memoryBank = [];
 const courseCapabilities = [];
+const coursePages = [];
 let examCount = 0;
 
 // 只检查顺读正文的最终标记。未命中插入点的插件、未知模型预设和打印副本不计入覆盖。
@@ -904,22 +905,16 @@ for (const course of courses) {
   }
 
   /* 构建静态课程主页（courses/<id>/index.html） */
-  const courseCap = summarizeCapabilities(course, courseCode, slots, examsList, scratchExams);
-  courseCapabilities.push(courseCap);
-  fs.writeFileSync(
-    path.join(cDir, "index.html"),
-    buildCoursePage({
-      course,
-      allCourses: courses,
-      examMeta: firstExamMeta,
-      examsList,
-      glossaryMeta: builtCourseGlossary,
-      graphData, courseBridges, courseCap,
-      katexCss: KATEX_CSS,
-      baseCss: BASE_CSS,
-      probesHtml: PROBES_HTML,
-    })
-  );
+  courseCapabilities.push(summarizeCapabilities(course, courseCode, slots, examsList, scratchExams));
+  coursePages.push({ cDir, course, examMeta: firstExamMeta, examsList, glossaryMeta: builtCourseGlossary, graphData, courseBridges });
+}
+
+// 三个入口共用完整清单，避免课程遍历顺序影响可见能力。
+for (const { cDir, ...page } of coursePages) {
+  fs.writeFileSync(path.join(cDir, "index.html"), buildCoursePage({
+    ...page, allCourses: courses, courseCapabilities,
+    katexCss: KATEX_CSS, baseCss: BASE_CSS, probesHtml: PROBES_HTML,
+  }));
 }
 
 const sampleHref =
@@ -954,11 +949,11 @@ fs.writeFileSync(
 );
 fs.writeFileSync(
   path.join(ROOT, "settings.html"),
-  buildSettingsPage({ katexCss: KATEX_CSS, baseCss: BASE_CSS, K: math.K, rich: math.rich, docOverflowScript: DOC_OVERFLOW, courseCapabilities }, courseCapabilities)
+  buildSettingsPage({ katexCss: KATEX_CSS, baseCss: BASE_CSS, K: math.K, rich: math.rich, docOverflowScript: DOC_OVERFLOW, courseCapabilities })
 );
 fs.writeFileSync(
   path.join(ROOT, "plugin-guide.html"),
-  buildPluginGuidePage({ baseCss: BASE_CSS, docOverflowScript: DOC_OVERFLOW, sampleLessonHref: sampleHref, courseCapabilities }, courseCapabilities)
+  buildPluginGuidePage({ baseCss: BASE_CSS, docOverflowScript: DOC_OVERFLOW, sampleLessonHref: sampleHref, courseCapabilities })
 );
 
 if (math.doubleBs.length) {

@@ -578,6 +578,7 @@ body.xa.xa-night[data-palette="astrolabe"]{
   --astro-mist:#CEC2E2;
   --astro-glass:linear-gradient(135deg,#282843f5,#181f3df7 58%,#131830fa);
   --astro-grid:rgba(230,194,122,.29);
+  --astro-margin-opacity:.40;
   --astro-sky:linear-gradient(148deg,#14172f,#0a0d1c 60%,#151329);
 }
 
@@ -599,7 +600,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 /* 书页边缘的暮紫与金色散光，正文区域只保留轻微的纸面明暗。 */
 @media screen {
   body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
-  body.xa.xa-night[data-palette="astrolabe"]::before{
+  body.xa.xa-night[data-palette="astrolabe"]:not(:has(> .reading-sky))::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
       radial-gradient(circle at 23% 61%,#f4efe349 .55px,transparent 1px) 0 0/137px 157px,
@@ -631,7 +632,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
     --night-pill-bg:#fff;--on-accent:#111;--lab-border-soft:#999;
     background:white!important;color:black!important;padding-top:0!important;
   }
-  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim){display:none!important}
+  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim,.reading-sky,.sm-sky,.sm-reticle){display:none!important}
   body.xa.xa-night[data-palette="astrolabe"] *,
   body.xa.xa-night[data-palette="astrolabe"] *::before,
   body.xa.xa-night[data-palette="astrolabe"] *::after{
@@ -734,9 +735,32 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
 }
 
 
+.reading-sky,.sm-sky,.sm-reticle{display:none}
+.reading-sky,.reading-sky *,.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
+
+/* 顺读的固定星光。只提升网格中的正文和右栏，不改变目录抽屉与遮罩的层级。 */
+@media screen and (min-width:1020px){
+  body.xa.xa-night[data-palette="astrolabe"] > .reading-sky{
+    --clear-half:max(410px,calc(var(--read-max,780px) / 2 + 20px + var(--rail-half,0px)));
+    --margin-mask:linear-gradient(to right,
+      #000 calc(50% - var(--clear-half) - 64px),transparent calc(50% - var(--clear-half)),
+      transparent calc(50% + var(--clear-half)),#000 calc(50% + var(--clear-half) + 64px));
+    position:fixed;inset:var(--nav-h,var(--topbar-h,56px)) 0 0;z-index:0;
+    width:100%;height:calc(100% - var(--nav-h,var(--topbar-h,56px)));
+    color:var(--astro-gold);opacity:var(--astro-margin-opacity);
+    -webkit-mask-image:var(--margin-mask);mask-image:var(--margin-mask);
+  }
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .reading-sky{display:block}
+    body.xa.xa-night[data-palette="astrolabe"] > .reading-sky ~ .app:has(#mv-scroll.is-on[data-read-mode="scroll"]) > :is(main,.rail){z-index:1}
+  }
+}
+@media screen and (min-width:1181px){
+  /* 双栏整体居中，连同右栏与 40px 栏距一起留白。 */
+  body.has-side-drawer:not(.is-focus) > .reading-sky{--rail-half:calc((var(--w-rail) + 40px) / 2)}
+}
+
 /* 课程画布与节内星图共用同一片星野。半幅余量配合 observatory 的平移回卷。 */
-.sm-sky,.sm-reticle{display:none}
-.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
 @media screen{
   body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
     display:block;overflow:hidden;color:var(--astro-gold);
@@ -753,6 +777,14 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
     background-size:var(--tile-w) var(--tile-h);
   }
   .sm-twinkle{opacity:.74}
+  .is-breathing .sm-twinkle{will-change:opacity}
+  @media (prefers-reduced-motion:no-preference){
+    .sm-map:has(.sm-stage.is-interacting) > .sm-sky > *,
+    .sm-stage.is-interacting .sm-sky > *,
+    .sm-stage.is-anim .sm-sky > *,
+    .sm-stage:has(.sm-world.is-interacting) .sm-sky > *,
+    .sm-sky.is-flying > *{will-change:transform}
+  }
   body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
     display:block;position:absolute;inset:-.46em;width:calc(100% + .92em);height:calc(100% + .92em);
     overflow:visible;max-width:none;color:var(--astro-gold);filter:drop-shadow(0 0 .24em #e6c27a66);
@@ -808,24 +840,20 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   body.xa.xa-night[data-palette="astrolabe"] .sm-map .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:#eee7ff}
 
   @keyframes astro-twinkle{0%,100%{opacity:.48}50%{opacity:.93}}
-  @keyframes astro-drift{50%{transform:translate(2px,-4px)}}
   @keyframes astro-current{to{stroke-dashoffset:-104}}
   @keyframes astro-lock{from{opacity:0}}
   @media (prefers-reduced-motion:no-preference){
     html:not([data-motion="off"]) body.xa.xa-night[data-palette="astrolabe"] #lesson-starmap-stage .read-wire.is-hot{
       stroke-dasharray:44 3 2 3;animation-duration:4.8s;
     }
-    html:not([data-motion="off"]) .sm-twinkle{
-      animation:astro-twinkle var(--period) ease-in-out var(--phase) infinite;
-    }
-    html:not([data-motion="off"]) .sm-stars .sm-twinkle{
-      animation-name:astro-twinkle,astro-drift;
-    }
     html:not([data-motion="off"]) .sm-reticle{animation:astro-lock 200ms var(--ease-out)}
     html:not([data-motion="off"]) .sm-reticle > g{animation:astro-twinkle 8s ease-in-out infinite}
     html:not([data-motion="off"]) .sm-reticle .sm-vernier{animation-direction:reverse;animation-delay:-4s}
   }
-  html[data-motion="off"] .sm-sky > *{transform:none!important}
+  /* 关闭交互动效仅取消视差。星烁单独服从 ambient 和系统减动。 */
+  html[data-motion="off"] .sm-sky > *,
+  [data-ambient="off"] .sm-sky > *{transform:none!important;will-change:auto!important}
+  [data-ambient="off"] :is(.sm-reticle,.sm-reticle > g){animation:none!important}
   html[data-motion="off"] [data-palette="astrolabe"] .sm-flow{display:none}
   @media (prefers-reduced-motion:reduce){
     .sm-sky > *{transform:none!important}
@@ -2822,9 +2850,9 @@ body.has-topbar{
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
 html[data-motion="gentle"]{
-  --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1,.36,1);
-  --ease-bounce:cubic-bezier(.22,1,.36,1);
+  --ease-fold:var(--ease-out);
+  --ease-spring:var(--ease-out);
+  --ease-bounce:var(--ease-out);
   --dur-micro:120ms;
   --dur-fast:140ms;
   --dur-swap:170ms;
@@ -3172,6 +3200,17 @@ html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not
   animation:lab-cas-in 380ms var(--ease-fold) calc(var(--ci,0) * 40ms) both;
 }
 .is-shaking{animation:lab-shake-no 380ms var(--ease-out)}
+/* 柔和档单向淡入，终点沿用印章自身角度，避免硬编码的过冲与左右抖动。 */
+@keyframes lab-gentle-stamp{from{opacity:0;scale:.96}}
+@keyframes lab-gentle-feedback{from{opacity:.72}}
+html[data-motion="gentle"] .drill-stamp-seal.is-slamming,
+html[data-motion="gentle"] .ms-stamp-badge.is-pop{
+  animation:lab-gentle-stamp var(--dur-mid) var(--ease-out);
+}
+html[data-motion="gentle"] .is-shaking,
+html[data-motion="gentle"] .scratch-wrap.is-sweeping{
+  animation:lab-gentle-feedback var(--dur-mid) var(--ease-out);
+}
 
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
 [data-drag-scroll]{cursor:grab}
@@ -3788,8 +3827,6 @@ body.pl-no-scaffold .scaf-meter,
 body.pl-no-scaffold .scaf-layers,
 body.pl-no-scaffold [data-scaf-reset]{display:none!important}
 body.pl-no-scaffold .scaf-classic{display:block}
-body.pl-no-scratch [data-scratch-toggle],
-body.pl-no-scratch .scratch-fold{display:none!important}
 
 @media (max-width:700px){
   .scaf-meter{grid-template-columns:minmax(0,1fr)}
@@ -5661,6 +5698,16 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     .read-step .lab-btn{width:100%}
   }
 }
+/* 精读是单栏布局。沿用顺读的固定星光与遮罩，去掉右栏占位和整页不透明底色。 */
+@media screen and (min-width:1020px){
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="node"]) > .reading-sky{
+      display:block;--rail-half:0px;
+    }
+    body[data-palette="astrolabe"] > .reading-sky ~ .app > main:has(#mv-scroll.is-on[data-read-mode="node"]){z-index:1}
+    body[data-palette="astrolabe"] #mv-scroll[data-read-mode="node"]{background:transparent}
+  }
+}
 @media(prefers-reduced-motion:reduce){
   #lesson-starmap-stage *,#lesson-starmap-stage{animation:none!important;transition:none!important}
 }
@@ -5684,7 +5731,37 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
   #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
 }
 </style>
-</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
+  }
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
+      }
+    } catch {}
+    return prefs;
+  }
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
+  }
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -7175,40 +7252,40 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>window.__LEARN_COPY=["【01 · 把连续时间切成无穷多极短的碎片，Binomial 就会蜕变成 Poisson】一颗神经元平均每秒发放 λ 次脉冲，在 T 秒内恰好发放 x 次的概率是多少？\n\n在 §2.3 学 Binomial$(n, p)$ 时，实验的轮数 $n$ 总是明明白白数得清的——比如抛 10 次硬币、抽 20 件产品。但自然界和工程里有大量事件并不按「第 1 轮、第 2 轮」发生，而是在连续流淌的时间 $[0, T]$ 里随时随机冒出来：大脑神经元发放脉冲、手机断网期间收到的消息、急诊室一小时来的病人、湖边钓鱼三小时鱼咬钩的次数。这里根本没有「总试次 $n$」，我们只知道一个平均发生速率 $\\lambda$（例如每分钟 $2$ 条，注意 $\\lambda$ 的量纲是 $\\text{时间}^{-1}$，所以乘以时长 $T$ 得到的 $\\mu = \\lambda T$ 恰好是无量纲的平均发生次数！）。\n\nProf. Grange 在 Week 7 Slides Poisson 里用物理学家最爱的「时间离散化（Time Discretization）」思路，把连续问题一秒变回了我们已经烂熟于心的 Binomial：把 $[0, T]$ 等分成 $K$ 个极短的独立微元（每片宽 $\\Delta t = T / K$）。只要 $K$ 极大，每片里几乎不可能发生 2 次以上事件，且恰好发生 1 次的概率是 $p = \\lambda \\Delta t = \\frac{\\lambda T}{K}$。\n\n于是 $[0, T]$ 内的总发生次数 $N_K$ 就严格服从 $\\text{Binomial}\\!\\left(K, \\frac{\\lambda T}{K}\\right)$！接着保持平均总次数 $\\mu = \\lambda T$ 不变，让切片数 $K \\to \\infty$（切片越来越细直到彻底回归连续时间），二项分布的公式就蜕变成概率论里最清爽优美的计数分布——Poisson(μ) 分布（泊松分布）！\n  - 稀有独立事件的计数分布：P(N = k) = e^{-μ} μᵏ / k!（k = 0, 1, 2, …）：参数 $\\mu = \\lambda T > 0$ 是该时间段内的期望总次数。记住它的三大独门标记：① 取值从 $k = 0$ 开始（$0! = 1$，所以零次发生的概率是 $e^{-\\mu}$）；② 归一化靠微积分里的指数泰勒展开 $\\sum_{k=0}^\\infty \\frac{\\mu^k}{k!} = e^\\mu$；③ 均值与方差严格相等：$E[N] = \\operatorname{Var}(N) = \\mu$！\n\n这个极限证明同时送给你一个实用的近似法则：泊松近似二项分布。当二项分布 $\\text{Binomial}(n, p)$ 的试次 $n$ 极大（如 $n \\ge 50$）、单次概率 $p$ 极小（如 $p \\le 0.05$）、而乘积 $\\mu = np$ 大小适中时，组合数 $\\binom{n}{k}$ 算起来极其恐怖，直接用 $\\text{Poisson}(\\mu = np)$ 近似几乎分毫不差（例如 500 页书每页出错率 $0.004$，直接按 $\\mu = 2$ 算 Poisson！）。","【英文证明示范】点击右侧依据标签，记牢把组合数拆成 3 个因子的标准步骤\nFix $\\mu = \\lambda T > 0$ and any integer $x \\ge 0$. Prove that as $K \\to \\infty$, $\\binom{K}{x}\\left(\\frac{\\mu}{K}\\right)^x \\left(1 - \\frac{\\mu}{K}\\right)^{K - x} \\longrightarrow e^{-\\mu}\\dfrac{\\mu^x}{x!}$.\nStep 1: Expand the binomial coefficient and pair the $x$ factors of $K$ in the denominator with the $x$ falling factors in the numerator: $\\binom{K}{x}\\left(\\frac{\\mu}{K}\\right)^x = \\dfrac{\\mu^x}{x!}\\prod_{j=0}^{x-1}\\left(1 - \\dfrac{j}{K}\\right)$. [factor out μˣ / x!]\nStep 2: Split the remaining power as $\\left(1 - \\dfrac{\\mu}{K}\\right)^{K - x} = \\left(1 - \\dfrac{\\mu}{K}\\right)^K \\left(1 - \\dfrac{\\mu}{K}\\right)^{-x}$. [split exponent K − x]\nStep 3: For fixed $x$ and $\\mu$, as $K \\to \\infty$, $\\prod_{j=0}^{x-1}(1 - j/K) \\to 1$, $(1 - \\mu/K)^{-x} \\to 1$, and $\\left(1 - \\frac{\\mu}{K}\\right)^K \\to e^{-\\mu}$. [standard e⁻ᵘ limit]\nStep 4: Multiplying the limits together yields $\\lim_{K\\to\\infty} P(N_K = x) = e^{-\\mu}\\dfrac{\\mu^x}{x!}$. [product of limits]","【02 · 考场实战必防的两大陷阱与分段期望巧技】先统一 λ 与 T 的时间单位；遇分段无穷期望时，拆成「全局通式 + 有限点修正」\n\n在历年 DKU 期末考的 Poisson 真题里，最冤枉的失分有两处：\n1. 时间单位没统一：题目故意给速率 $\\lambda = 2$ 条/分钟，紧接着问「断网 90 秒」内收到几条消息！千万别傻傻算 $2 \\times 90 = 180$，第一笔先写清单位换算：$T = 90\\text{ s} = 1.5\\text{ min} \\implies \\mu = \\lambda T = 2 \\times 1.5 = 3$！\n2. 补集算 $P(N \\ge m)$ 漏掉 $k = 0$：Poisson 值域从 $0$ 起步！算 $1 - P(N \\le 3)$ 时括号里一共是 $k = 0, 1, 2, 3$ 四项，开头那个 $3^0/0! = 1$ 绝对不能忘！\n\n此外，2025 秋 Final Q10 考了一道极漂亮的分段收益题（钓鱼前 3 条每条卖 $1$ 元，超过 3 条部分每条卖 $0.5$ 元）。如果硬按定义展开 $\\sum_{k=4}^\\infty (1.5 + 0.5k) e^{-3} 3^k / k!$，极容易算错！教你一招专治一切分段无穷期望的通用妙法：把分段收益 $Y(k)$ 写成「尾部无穷多项服从的全局线性通式」加上「仅在前面有限几个点非零的修正差值」——无穷级数瞬间化为已知的 $E[N] = \\mu$ 加上短短 3 项有限和，下面例题 2 亲手演练一遍！","【核心公式】分布律、均值等于方差以及独立可加性\n$$\\begin{gathered} P(N = k) = e^{-\\mu}\\frac{\\mu^k}{k!} \\; (k = 0, 1, 2, \\dots; \\; \\mu = \\lambda T > 0) \\\\ E[N] = \\mu, \\qquad \\operatorname{Var}(N) = \\mu, \\qquad m_N(s) = \\exp\\!\\big(\\mu(e^s - 1)\\big) \\end{gathered}$$\n如何一秒验证 $E[N] = \\mu$ 与 $\\operatorname{Var}(N) = \\mu$？既可以对矩母函数 $m_N(s) = \\exp(\\mu(e^s - 1))$ 求导得 $m_N'(0) = \\mu, \\; m_N''(0) = \\mu + \\mu^2$，也可以直接用移位指标求阶乘矩：$E[N(N-1)] = \\sum_{k=2}^\\infty k(k-1)e^{-\\mu}\\frac{\\mu^k}{k!} = \\mu^2 e^{-\\mu}\\sum_{p=0}^\\infty \\frac{\\mu^p}{p!} = \\mu^2$，从而 $\\operatorname{Var}(N) = E[N(N-1)] + E[N] - (E[N])^2 = \\mu^2 + \\mu - \\mu^2 = \\mu$！\n$$N_1 \\sim \\text{Pois}(\\mu_1) \\perp N_2 \\sim \\text{Pois}(\\mu_2) \\implies N_1 + N_2 \\sim \\text{Pois}(\\mu_1 + \\mu_2)$$\n注意  经典概念辨析：两个独立 Poisson 相加仍是 Poisson（参数相加）；但把单个 Poisson 乘以 2 得到的 $2N$ 绝不是 $\\text{Poisson}(2\\mu)$——因为 $2N$ 只能取偶数，且方差为 $4\\mu \\neq 2\\mu$！","【例题】例题 1（DKU 2025 春 Final Q6 原味）· 社交软件断网 90 秒收到新消息概率\n\n题干\n一名活跃用户在社交软件上平均每分钟收到 $2$ 条独立消息（服从速率恒定的 Poisson 过程）。手机突然断网了 $90$ 秒。求恢复联网后看到至少 $4$ 条新消息的概率（保留含 $e$ 的精确最简式）。\n\n解答\n1. 第一步：统一时间单位算出无量纲参数 $\\mu = \\lambda T$：  速率 $\\lambda = 2\\text{ 条/分钟}$，断网时长 $T = 90\\text{ 秒} = 1.5\\text{ 分钟}$。故收到消息条数 $N \\sim \\text{Poisson}(\\mu)$，其中：$$\\mu = \\lambda T = 2 \\times 1.5 = \\mathbf{3}$$\n2. 第二步：用补集把无穷尾部 $N \\ge 4$ 转化为 4 项有限和：  $$P(N \\ge 4) = 1 - P(N \\le 3) = 1 - e^{-3}\\left(\\frac{3^0}{0!} + \\frac{3^1}{1!} + \\frac{3^2}{2!} + \\frac{3^3}{3!}\\right)$$\n3. 第三步：仔细合并括号内分数（注意 $3^3 / 3! = 27 / 6 = 9 / 2$）：  $$1 + 3 + \\frac{9}{2} + \\frac{9}{2} = 4 + 9 = 13 \\implies P(N \\ge 4) = \\mathbf{1 - 13 e^{-3}} \\approx 0.3528$$\n\n验算\n量级检验：$e^{-3} \\approx 0.04979$，$13 e^{-3} \\approx 0.6472$，$1 - 0.6472 = 0.3528 \\in (0, 1)$，与平均 3 条消息时「达到 4 条或更多」约占 1/3 的直觉完全一致！","【例题】例题 2（DKU 2025 秋 Final Q10 原味）· 湖边钓鱼分段收益的精确期望\n\n题干\n你在湖边钓鱼 $3$ 小时，鱼咬钩速率为 $\\lambda = 1\\text{ 条/小时}$（Poisson 过程），设总钓获条数为 $N$。渔场按阶梯收购：前 $3$ 条每条付 $1$ 美元，超过 $3$ 条的部分每条付 $0.5$ 美元（即 $N \\le 3$ 时收益 $Y = N$；$N \\ge 4$ 时收益 $Y = 3 + 0.5(N - 3)$）。求你的期望总收益 $E[Y]$（化简为含 $e^{-3}$ 的精确式）。\n\n解答\n1. 第一步：把分段函数改写成「尾部通式 + 仅 3 个点的有限修正」：  钓获数 $N \\sim \\text{Poisson}(\\mu = 1 \\times 3 = 3)$，故 $E[N] = 3$。观察当 $k \\ge 4$ 时 $Y(k) = 1.5 + 0.5k$，而且神奇的是当 $k = 3$ 时 $1.5 + 0.5(3) = 3$ 也恰好吻合！\n于是对所有非负整数 $k \\ge 0$，算出真实收益与全局线性通式 $1.5 + 0.5k$ 的差值 $\\Delta(k) = Y(k) - (1.5 + 0.5k)$：\n- $k = 0$：$\\Delta(0) = 0 - 1.5 = \\mathbf{-1.5}$；\n- $k = 1$：$\\Delta(1) = 1 - 2.0 = \\mathbf{-1.0}$；\n- $k = 2$：$\\Delta(2) = 2 - 2.5 = \\mathbf{-0.5}$（切忌把符号写反成 $+0.5$！）；\n- $k \\ge 3$：$\\Delta(k) = \\mathbf{0}$！\n2. 第二步：用期望线性性一秒消除无穷级数：  $$\\begin{aligned} E[Y] &= E[1.5 + 0.5 N] - 1.5 P(N=0) - 1.0 P(N=1) - 0.5 P(N=2) \\\\ &= (1.5 + 0.5 \\times 3) - e^{-3}\\left(1.5 \\cdot 1 + 1.0 \\cdot 3 + 0.5 \\cdot \\frac{9}{2}\\right) \\end{aligned}$$\n3. 第三步：精算分数收尾：  括号内 $= 1.5 + 3 + 2.25 = 6.75 = \\frac{27}{4}$，故：$$E[Y] = \\mathbf{3 - \\frac{27}{4}e^{-3}} \\approx 2.6639\\text{ 美元}$$\n\n验算\n交叉验算（换另一种拆法：与全价 $N$ 对比折扣损失 $N - Y$）：当 $k \\ge 4$ 时少拿 $0.5(k - 3)$，故 $E[N - Y] = 0.5\\sum_{k=4}^\\infty (k - 3) P(N=k) = 0.5\\big(E[N - 3] - \\sum_{k=0}^3 (k - 3) P(N=k)\\big) = 0 - 0.5(-3\\cdot 1 - 2\\cdot 3 - 1\\cdot 4.5)e^{-3} = \\frac{27}{4}e^{-3}$，再次确认 $E[Y] = 3 - \\frac{27}{4}e^{-3}$ 铁板钉钉！","【例题】例题 3（2024 秋 Final Q7 + 2024 春 Final Q5）· Poisson 与 CLT 跨章联动 & 移位级数期望\n\n题干\n①（2024 秋 Final Q7）某诊所有 $N = 9{,}000$ 位独立患者，每人一年补牙次数服从 $\\text{Poisson}(\\lambda = 1)$。求单人至少补 1 颗牙的概率，并用 CLT 写出全年「需要补牙的患者总人数 $F \\le 2{,}000$」的 $\\Phi$ 近似；②（2024 春 Final Q5）手机平均每小时收 $3$ 条消息（Poisson 过程），在 $20$ 分钟内若收 $0$ 条则赢 $10$ 美元，若收 $k \\ge 1$ 条则输 $k(k+1)$ 美元，求这局游戏的公平期望收益。\n\n解答\n1. 解 ①（Poisson 定单人概率 + Binomial 接 CLT）：  单人至少补 1 颗牙的概率为 $p = 1 - P(X = 0) = \\mathbf{1 - e^{-1}} \\approx 0.6321$。\n全诊所需要补牙的人数 $F \\sim \\text{Binomial}(9000, p)$，总均值 $9000(1 - e^{-1}) \\approx 5689.1$，总方差 $9000(1 - e^{-1})e^{-1} \\approx 2092.9$。套 CLT：$$P(F \\le 2000) \\approx \\mathbf{\\Phi\\!\\left(\\frac{2000 - 9000(1 - e^{-1})}{\\sqrt{9000\\,e^{-1}(1 - e^{-1})}}\\right)} \\approx \\Phi(-80.6) \\approx 0$$\n2. 解 ②（先统一单位得 $\\mu = 1$，再用二阶矩快捷式秒算级数！）：  $20\\text{ min} = 1/3\\text{ h} \\implies \\mu = 3 \\times (1/3) = 1$，故 $N \\sim \\text{Poisson}(1)$。注意 $k = 0$ 时 $k(k+1) = 0$，因此收益可以写成全局式 $Y = 10\\,I_{\\{N=0\\}} - N(N + 1)$！\n回忆 $E[N] = 1, \\; E[N^2] = \\operatorname{Var}(N) + (E[N])^2 = 1 + 1 = 2$，故 $E[N(N+1)] = E[N^2] + E[N] = 2 + 1 = 3$！一行得答案：$$E[Y] = 10 P(N = 0) - E[N(N + 1)] = \\mathbf{10 e^{-1} - 3} \\approx 0.6788\\text{ 美元}$$\n\n验算\n看第②题多省力：利用 $E[N^2] = \\mu + \\mu^2$ 把看似吓人的无穷级数 $\\sum_{k=1}^\\infty \\frac{k(k+1)}{k!} e^{-1}$ 两步心算就变成了 $3$！","【坑】Poisson 分布计算最常丢分的 4 个细节\n1. 速率 λ 和时长 T 单位不一致就直接相乘\n   「每分钟 2 条 × 90 秒」「每小时 3 条 × 20 分钟」必须先换算成同一时间单位，确保 $\\mu = \\lambda T$ 无量纲！\n2. 用补集算 P(N ≥ m) 时漏掉 k = 0 这一项\n   永远记住 Poisson 从 $0$ 起步，$P(N = 0) = e^{-\\mu}$ 必不可少。\n3. 误以为 2N 依然服从 Poisson(2μ)\n   只有两个独立 Poisson 相加才服从 $\\text{Poisson}(\\mu_1 + \\mu_2)$；单个变量翻倍 $2N$ 破坏了均值等于方差的特征。\n4. 算分段期望时硬拆无穷级数导致边界项符号出错\n   优先使用「尾部通式 + 有限点修正」或直接借助 $E[N] = \\mu, \\; E[N^2] = \\mu + \\mu^2$。","【自测】\n1. 某网站平均每分钟收到 $4$ 次点击（Poisson 过程），求 $30$ 秒内恰好收到 $2$ 次点击的概率。\n   答  统一单位：$30\\text{ s} = 0.5\\text{ min} \\implies \\mu = 4 \\times 0.5 = 2$。故 $P(N = 2) = e^{-2}\\frac{2^2}{2!} = \\mathbf{2 e^{-2}}$。\n2. 若 $N \\sim \\text{Poisson}(5)$，直接写出 $E[N]$、$\\operatorname{Var}(N)$ 和二阶矩 $E[N^2]$。\n   答  $E[N] = \\mathbf{5}$，$\\operatorname{Var}(N) = \\mathbf{5}$，$E[N^2] = \\operatorname{Var}(N) + (E[N])^2 = 5 + 25 = \\mathbf{30}$。\n3. 一本 500 页的教材每页独立出现排印错误的概率为 $0.004$，用 Poisson 近似求全书至少出现 $1$ 处排印错误的概率。\n   答  $\\mu = np = 500 \\times 0.004 = 2$，故 $P(N \\ge 1) = 1 - P(N = 0) = \\mathbf{1 - e^{-2}} \\approx 86.5\\%$。\n4. 已知 $X \\sim \\text{Poisson}(2)$ 与 $Y \\sim \\text{Poisson}(3)$ 相互独立，求 $P(X + Y = 1)$，并说明 $2X$ 是否服从 $\\text{Poisson}(4)$。\n   答  $X + Y \\sim \\text{Poisson}(5)$，故 $P(X + Y = 1) = e^{-5}\\frac{5^1}{1!} = \\mathbf{5 e^{-5}}$。$2X$ 不服从 $\\text{Poisson}(4)$，因为它只能取偶数且 $\\operatorname{Var}(2X) = 8 \\neq E[2X] = 4$。","【一页速记】\n1. 把时间区间 $[0, T]$ 切成 $K \\to \\infty$ 份独立微元，二项分布 $\\text{Binomial}(K, \\lambda T/K)$ 严格收敛为 $\\text{Poisson}(\\lambda T)$，其 PMF 为 $e^{-\\mu}\\mu^k / k!$（$k \\ge 0$）。\n2. Poisson 独有特征是 $E[N] = \\operatorname{Var}(N) = \\mu$；实战第一秒先统一 $\\lambda$ 与 $T$ 的时间单位，补集别漏 $k = 0$，分段期望善用「全局线性通式 + 有限点修正」。\n3. 现在我们知道了「固定时间 $T$ 内发生多少次」服从 Poisson($\\lambda T$)——那么反过来问「为了等第 1 次事件发生，我要等多久？」呢？最后一节 §7.3，我们揭晓它与第 3 周 Exponential($\\lambda$) 的时空对偶奇迹，并串联整门课的全部知识地图！"];window.__LEARN_META={"lessonId":"math206/w7/7.2","courseId":"math206","secId":"7.2","href":"courses/math206/w7/7.2/index.html","head":"我在自学概率与统计（Probability and Statistics: The Science of Uncertainty），教材 Evans & Rosenthal · 对标 DKU 7 周课表（W1–W7）。\n当前是第 7 周 贝叶斯推断与 Poisson 过程应用，7.2 时间离散化极限与 Poisson 分布（Time-Discretization Limit & the Poisson Distribution）。","course":"概率与统计","section":"7.2 时间离散化极限与 Poisson 分布","minutes":28};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：稀有独立事件的计数分布：P(N = k) = e^{-μ} μᵏ / k!（k = 0, 1, 2, …）","ans":"参数 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7335em;vertical-align:-0.0391em;\"></span><span class=\"mord mathnormal\">λ</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">T</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">&gt;</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span> 是该时间段内的期望总次数。记住它的三大独门标记：① <strong>取值从 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6944em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span> 开始</strong>（<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6944em;\"></span><span class=\"mord\">0</span><span class=\"mclose\">!</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">1</span></span></span></span>，所以零次发生的概率是 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7713em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.7713em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mathnormal mtight\">μ</span></span></span></span></span></span></span></span></span></span></span></span>）；② 归一化靠微积分里的指数泰勒展开 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1.44em;vertical-align:-0.345em;\"></span><span class=\"mop\"><span class=\"mop op-symbol small-op\" style=\"position:relative;top:0em;\">∑</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8043em;\"><span style=\"top:-2.4003em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.0315em;\">k</span><span class=\"mrel mtight\">=</span><span class=\"mord mtight\">0</span></span></span></span><span style=\"top:-3.2029em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">∞</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.2997em;\"><span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.095em;\"><span style=\"top:-2.655em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.0315em;\">k</span><span class=\"mclose mtight\">!</span></span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.4461em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\"><span class=\"mord mathnormal mtight\">μ</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.927em;\"><span style=\"top:-2.931em;margin-right:0.0714em;\"><span class=\"pstrut\" style=\"height:2.5em;\"></span><span class=\"sizing reset-size3 size1 mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.0315em;\">k</span></span></span></span></span></span></span></span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.345em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6644em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.6644em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mathnormal mtight\">μ</span></span></span></span></span></span></span></span></span></span></span>；③ <strong>均值与方差严格相等</strong>：<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">]</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">μ</span></span></span></span>！"},{"tag":"核心公式","title":"分布律、均值等于方差以及独立可加性","ans":"<div style=\"margin:6px 0;text-align:center\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:3.7221em;vertical-align:-1.6111em;\"></span><span class=\"mord\"><span class=\"mtable\"><span class=\"col-align-c\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:2.1111em;\"><span style=\"top:-4.1111em;\"><span class=\"pstrut\" style=\"height:3.5261em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8213em;\"><span style=\"top:-3.113em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mathnormal mtight\">μ</span></span></span></span></span></span></span></span></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.5261em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mclose\">!</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8491em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.0315em;\">k</span></span></span></span></span></span></span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\">0</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\">1</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\">2</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"minner\">…</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mpunct\">;</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord mathnormal\">λ</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">T</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">&gt;</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\">0</span><span class=\"mclose\">)</span></span></span><span style=\"top:-2.2751em;\"><span class=\"pstrut\" style=\"height:3.5261em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">]</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:2em;\"></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:2em;\"></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">m</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3283em;\"><span style=\"top:-2.55em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.109em;\">N</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">s</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mop\">exp</span><span class=\"mspace\" style=\"margin-right:-0.1667em;\"></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\"><span class=\"delimsizing size1\">(</span></span><span class=\"mord mathnormal\">μ</span><span class=\"mopen\">(</span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.7144em;\"><span style=\"top:-3.113em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mathnormal mtight\">s</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mord\">1</span><span class=\"mclose\">)</span><span class=\"mord\"><span class=\"delimsizing size1\">)</span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.6111em;\"><span></span></span></span></span></span></span></span></span></span></span></span></div><div style=\"margin:6px 0;text-align:center\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8333em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:-0.109em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">1</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">∼</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord text\"><span class=\"mord\">Pois</span></span><span class=\"mopen\">(</span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">1</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">⊥</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8333em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:-0.109em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">∼</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord text\"><span class=\"mord\">Pois</span></span><span class=\"mopen\">(</span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">⟹</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8333em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:-0.109em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">1</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8333em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:-0.109em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">∼</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord text\"><span class=\"mord\">Pois</span></span><span class=\"mopen\">(</span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">1</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mclose\">)</span></span></span></span></span></div><p style=\"margin:6px 0 0\">如何一秒验证 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">]</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">μ</span></span></span></span> 与 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">μ</span></span></span></span>？既可以对矩母函数 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">m</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3283em;\"><span style=\"top:-2.55em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.109em;\">N</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">s</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\">exp</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">μ</span><span class=\"mopen\">(</span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.6644em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mathnormal mtight\">s</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">1</span><span class=\"mclose\">))</span></span></span></span> 求导得 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1.0272em;vertical-align:-0.2753em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">m</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.7519em;\"><span style=\"top:-2.4247em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.109em;\">N</span></span></span><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">′</span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.2753em;\"><span></span></span></span></span></span></span><span class=\"mopen\">(</span><span class=\"mord\">0</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0272em;vertical-align:-0.2753em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">m</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.7519em;\"><span style=\"top:-2.4247em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.109em;\">N</span></span></span><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">′′</span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.2753em;\"><span></span></span></span></span></span></span><span class=\"mopen\">(</span><span class=\"mord\">0</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7778em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0085em;vertical-align:-0.1944em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span></span></span></span>，也可以直接用移位指标求阶乘矩：<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">1</span><span class=\"mclose\">)]</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.104em;vertical-align:-0.2997em;\"></span><span class=\"mop\"><span class=\"mop op-symbol small-op\" style=\"position:relative;top:0em;\">∑</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8043em;\"><span style=\"top:-2.4003em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.0315em;\">k</span><span class=\"mrel mtight\">=</span><span class=\"mord mtight\">2</span></span></span></span><span style=\"top:-3.2029em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">∞</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.2997em;\"><span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.44em;vertical-align:-0.345em;\"></span><span class=\"mord\">1</span><span class=\"mclose\">)</span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.7713em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mathnormal mtight\">μ</span></span></span></span></span></span></span></span></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.095em;\"><span style=\"top:-2.655em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.0315em;\">k</span><span class=\"mclose mtight\">!</span></span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.4461em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\"><span class=\"mord mathnormal mtight\">μ</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.927em;\"><span style=\"top:-2.931em;margin-right:0.0714em;\"><span class=\"pstrut\" style=\"height:2.5em;\"></span><span class=\"sizing reset-size3 size1 mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.0315em;\">k</span></span></span></span></span></span></span></span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.345em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.4442em;vertical-align:-0.4811em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.7713em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mathnormal mtight\">μ</span></span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mop\"><span class=\"mop op-symbol small-op\" style=\"position:relative;top:0em;\">∑</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8043em;\"><span style=\"top:-2.4003em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mathnormal mtight\">p</span><span class=\"mrel mtight\">=</span><span class=\"mord mtight\">0</span></span></span></span><span style=\"top:-3.2029em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">∞</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.4358em;\"><span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.9631em;\"><span style=\"top:-2.655em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mathnormal mtight\">p</span><span class=\"mclose mtight\">!</span></span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.4461em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\"><span class=\"mord mathnormal mtight\">μ</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.7385em;\"><span style=\"top:-2.931em;margin-right:0.0714em;\"><span class=\"pstrut\" style=\"height:2.5em;\"></span><span class=\"sizing reset-size3 size1 mtight\"><span class=\"mord mathnormal mtight\">p</span></span></span></span></span></span></span></span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.4811em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0085em;vertical-align:-0.1944em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span></span></span></span>，从而 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">1</span><span class=\"mclose\">)]</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">]</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">]</span><span class=\"mclose\"><span class=\"mclose\">)</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0085em;vertical-align:-0.1944em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7778em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0085em;vertical-align:-0.1944em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">μ</span></span></span></span>！</p>"},{"tag":"高频坑 01","title":"速率 λ 和时长 T 单位不一致就直接相乘","ans":"「每分钟 2 条 × 90 秒」「每小时 3 条 × 20 分钟」必须先换算成同一时间单位，确保 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6944em;\"></span><span class=\"mord mathnormal\">λ</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">T</span></span></span></span> 无量纲！"},{"tag":"高频坑 02","title":"用补集算 P(N ≥ m) 时漏掉 k = 0 这一项","ans":"永远记住 Poisson 从 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span> 起步，<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">0</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7713em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.7713em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mathnormal mtight\">μ</span></span></span></span></span></span></span></span></span></span></span></span> 必不可少。"},{"tag":"高频坑 03","title":"误以为 2N 依然服从 Poisson(2μ)","ans":"只有两个<strong>独立</strong> Poisson 相加才服从 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord text\"><span class=\"mord\">Poisson</span></span><span class=\"mopen\">(</span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">1</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mclose\">)</span></span></span></span>；单个变量翻倍 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord\">2</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span></span></span></span> 破坏了均值等于方差的特征。"},{"tag":"高频坑 04","title":"算分段期望时硬拆无穷级数导致边界项符号出错","ans":"优先使用「尾部通式 + 有限点修正」或直接借助 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">]</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mclose\">]</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7778em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0085em;vertical-align:-0.1944em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">μ</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span></span></span></span>。"},{"tag":"快问快答 1","title":"某网站平均每分钟收到 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">4</span></span></span></span> 次点击（Poisson 过程），求 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">30</span></span></span></span> 秒内恰好收到 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">2</span></span></span></span> 次点击的概率。","ans":"统一单位：<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">30</span><span class=\"mord text\"><span class=\"mord\"> s</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6919em;vertical-align:-0.024em;\"></span><span class=\"mord\">0.5</span><span class=\"mord text\"><span class=\"mord\"> min</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">⟹</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">4</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0.5</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">2</span></span></span></span>。故 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">2</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.3629em;vertical-align:-0.345em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.0179em;\"><span style=\"top:-2.655em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">2</span><span class=\"mclose mtight\">!</span></span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.394em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">2</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8913em;\"><span style=\"top:-2.931em;margin-right:0.0714em;\"><span class=\"pstrut\" style=\"height:2.5em;\"></span><span class=\"sizing reset-size3 size1 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.345em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\"><span class=\"mord mathbf\">2</span><span class=\"mord\"><span class=\"mord mathbf\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mathbf mtight\">2</span></span></span></span></span></span></span></span></span></span></span></span></span>。"},{"tag":"快问快答 2","title":"若 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">∼</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord text\"><span class=\"mord\">Poisson</span></span><span class=\"mopen\">(</span><span class=\"mord\">5</span><span class=\"mclose\">)</span></span></span></span>，直接写出 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">]</span></span></span></span>、<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">)</span></span></span></span> 和二阶矩 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mclose\">]</span></span></span></span>。","ans":"<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">]</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord mathbf\">5</span></span></span></span>，<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord mathbf\">5</span></span></span></span>，<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mclose\">]</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mclose\">]</span><span class=\"mclose\"><span class=\"mclose\">)</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">5</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">25</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\"><span class=\"mord mathbf\">30</span></span></span></span></span>。"},{"tag":"快问快答 3","title":"一本 500 页的教材每页独立出现排印错误的概率为 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0.004</span></span></span></span>，用 Poisson 近似求全书至少出现 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">1</span></span></span></span> 处排印错误的概率。","ans":"<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">μ</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">n</span><span class=\"mord mathnormal\">p</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">500</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0.004</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">2</span></span></span></span>，故 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">≥</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">1</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">1</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">N</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">0</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8974em;vertical-align:-0.0833em;\"></span><span class=\"mord\"><span class=\"mord mathbf\">1</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mord\"><span class=\"mord mathbf\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mathbf mtight\">2</span></span></span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">≈</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8056em;vertical-align:-0.0556em;\"></span><span class=\"mord\">86.5%</span></span></span></span>。"},{"tag":"快问快答 4","title":"已知 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">∼</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord text\"><span class=\"mord\">Poisson</span></span><span class=\"mopen\">(</span><span class=\"mord\">2</span><span class=\"mclose\">)</span></span></span></span> 与 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.2222em;\">Y</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">∼</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord text\"><span class=\"mord\">Poisson</span></span><span class=\"mopen\">(</span><span class=\"mord\">3</span><span class=\"mclose\">)</span></span></span></span> 相互独立，求 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.2222em;\">Y</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">1</span><span class=\"mclose\">)</span></span></span></span>，并说明 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord\">2</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span></span></span></span> 是否服从 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord text\"><span class=\"mord\">Poisson</span></span><span class=\"mopen\">(</span><span class=\"mord\">4</span><span class=\"mclose\">)</span></span></span></span>。","ans":"<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7667em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.2222em;\">Y</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">∼</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord text\"><span class=\"mord\">Poisson</span></span><span class=\"mopen\">(</span><span class=\"mord\">5</span><span class=\"mclose\">)</span></span></span></span>，故 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.2222em;\">Y</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">1</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1.3629em;vertical-align:-0.345em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">5</span></span></span></span></span></span></span></span></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.0179em;\"><span style=\"top:-2.655em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">1</span><span class=\"mclose mtight\">!</span></span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.394em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">5</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8913em;\"><span style=\"top:-2.931em;margin-right:0.0714em;\"><span class=\"pstrut\" style=\"height:2.5em;\"></span><span class=\"sizing reset-size3 size1 mtight\"><span class=\"mord mtight\">1</span></span></span></span></span></span></span></span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.345em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\"><span class=\"mord mathbf\">5</span><span class=\"mord\"><span class=\"mord mathbf\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mathbf mtight\">5</span></span></span></span></span></span></span></span></span></span></span></span></span>。<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord\">2</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span></span></span></span> <strong>不服从</strong> <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord text\"><span class=\"mord\">Poisson</span></span><span class=\"mopen\">(</span><span class=\"mord\">4</span><span class=\"mclose\">)</span></span></span></span>，因为它只能取偶数且 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mop\"><span class=\"mord mathrm\">Var</span></span><span class=\"mopen\">(</span><span class=\"mord\">2</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8889em;vertical-align:-0.1944em;\"></span><span class=\"mord\">8</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\"><span class=\"mrel\"><span class=\"mord vbox\"><span class=\"thinbox\"><span class=\"rlap\"><span class=\"strut\" style=\"height:0.8889em;vertical-align:-0.1944em;\"></span><span class=\"inner\"><span class=\"mord\"><span class=\"mrel\"></span></span></span><span class=\"fix\"></span></span></span></span></span><span class=\"mspace nobreak\"></span><span class=\"mrel\">=</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0576em;\">E</span><span class=\"mopen\">[</span><span class=\"mord\">2</span><span class=\"mord mathnormal\" style=\"margin-right:0.0785em;\">X</span><span class=\"mclose\">]</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">4</span></span></span></span>。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"math206",sec:"7.2",label:"§7.2 时间离散化极限与 Poisson 分布",href:"courses/math206/w7/7.2/index.html",courseRelHref:"w7/7.2/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
-  var MKEY="learn-motion";
-  var MPKEY="learn-motion-prefs";
-  var MODES=["snappy","gentle","off"];
-  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
-
-  function prefersReduced(){
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const {MKEY,MPKEY,MODES,media,prefersReduced,getMode,getPrefs,hydrate}=(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
   }
-  function getMode(){
-    try{
-      var s=localStorage.getItem(MKEY);
-      if(s && MLABELS[s]) return s;
-    }catch(e){}
-    return prefersReduced()?"off":"snappy";
-  }
-  function getPrefs(){
-    var def={radial:true,reveal:true,ribbon:true};
-    try{
-      var o=JSON.parse(localStorage.getItem(MPKEY)||"null");
-      if(o && typeof o==="object"){
-        if(typeof o.radial==="boolean") def.radial=o.radial;
-        if(typeof o.reveal==="boolean") def.reveal=o.reveal;
-        if(typeof o.ribbon==="boolean") def.ribbon=o.ribbon;
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
       }
-    }catch(e){}
-    return def;
+    } catch {}
+    return prefs;
   }
-  function applyPrefs(p){
-    document.documentElement.setAttribute("data-radial",p.radial?"on":"off");
-    document.documentElement.setAttribute("data-reveal",p.reveal?"on":"off");
-    document.documentElement.setAttribute("data-ribbon",p.ribbon?"on":"off");
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
   }
-  function applyMode(m){
-    document.documentElement.setAttribute("data-motion",m);
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})();
+  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
+  function syncMotion(){
+    var state=hydrate(), m=state.mode;
     if(m==="off"){
       document.querySelectorAll(".m-reveal:not(.is-in)").forEach(function(n){n.classList.add("is-in");});
     }
@@ -7216,33 +7293,41 @@ document.addEventListener("DOMContentLoaded",function(){
       b.textContent=MLABELS[m];
       b.setAttribute("aria-label","切换动效强度：当前 "+MLABELS[m]);
     });
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:m,prefs:getPrefs()}}));
+    document.dispatchEvent(new CustomEvent("lab:motion",{detail:state}));
+  }
+  function saveMotion(key,value){
+    try{localStorage.setItem(key,value);}
+    catch(error){return {ok:false,error:error};}
+    syncMotion();
+    return {ok:true};
   }
   window.__labMotionMode=getMode;
   window.__labSetMotion=function(m){
-    if(!MLABELS[m]) return;
-    try{localStorage.setItem(MKEY,m);}catch(err){}
-    applyMode(m);
+    if(!MODES.includes(m)) return {ok:false,error:new TypeError("Invalid motion mode")};
+    return saveMotion(MKEY,m);
   };
   window.__labMotionPrefs=getPrefs;
   window.__labSetMotionPref=function(key,val){
     var p=getPrefs();
+    if(!Object.hasOwn(p,key)) return {ok:false,error:new TypeError("Invalid motion preference")};
     p[key]=!!val;
-    try{localStorage.setItem(MPKEY,JSON.stringify(p));}catch(err){}
-    applyPrefs(p);
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:getMode(),prefs:p}}));
+    return saveMotion(MPKEY,JSON.stringify(p));
   };
-  applyPrefs(getPrefs());
-  applyMode(getMode());
+  window.addEventListener("storage",function(e){
+    if(e.key===null || e.key===MKEY || e.key===MPKEY) syncMotion();
+  });
+  window.addEventListener("pageshow",syncMotion);
+  if(media && media.addEventListener) media.addEventListener("change",syncMotion);
+  else if(media && media.addListener) media.addListener(syncMotion);
+  syncMotion();
 
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-lab-motion]");
     if(!b) return;
     var cur=getMode();
     var next=MODES[(MODES.indexOf(cur)+1)%MODES.length];
-    try{localStorage.setItem(MKEY,next);}catch(err){}
-    applyMode(next);
-    if(window.__labToast) window.__labToast("动效模式："+MLABELS[next]);
+    var result=window.__labSetMotion(next);
+    if(window.__labToast) window.__labToast(result.ok?"动效模式："+MLABELS[next]:"动效设置保存失败");
   });
 
   /* ── 1. iOS 级滑动指示胶囊 ── */
@@ -7529,10 +7614,11 @@ document.addEventListener("DOMContentLoaded",function(){
       if(cfg.onComplete) cfg.onComplete();
       return {stop:function(){stopped=true;}};
     }
-    if(getMode()==="gentle"){k=380;d=36;}
+    // 从静止开始临界阻尼归位，避免拖拽释放速度把元素带过终点。
+    if(getMode()==="gentle"){k=380*m;d=2*Math.sqrt(k*m);v=0;}
     function tick(now){
       if(stopped) return;
-      var dt=Math.min(0.032,(now-last)/1000);
+      var dt=Math.max(0,Math.min(0.032,(now-last)/1000));
       last=now;
       var steps=2, h=dt/steps;
       for(var i=0;i<steps;i++){
@@ -7958,6 +8044,8 @@ window.__learnIcon=window.__labIcon=(function(){
     motion:"learn-motion",
     motionPrefs:"learn-motion-prefs",
     plugins:"learn-plugins-v1",
+    coursePluginsPrefix:"learn-plugins-v2.",
+    pluginPurity:"learn-plugins-purity-v1",
     copyCfg:"learn.copyCfg",
     aiModel:"learn-ai-model",
     aiByok:"learn-ai-byok-v1",
@@ -8311,15 +8399,193 @@ window.__learnIcon=window.__labIcon=(function(){
       writeJson(KEYS.reading,next);
       return next;
     },
-    getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(patch){
-      var next=this.getPlugins();
-      Object.keys(DEFAULTS.plugins).forEach(function(id){
-        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+    ...(function createPluginStore(win, storage, keys, defaults, plain) {
+  const globalKey = keys.plugins, prefix = keys.coursePluginsPrefix, purityKey = keys.pluginPurity;
+  const ids = Object.keys(defaults);
+  const validCourse = id => typeof id === "string" && /^[a-z0-9_-]{1,40}$/.test(id)
+    && !["__proto__", "prototype", "constructor"].includes(id);
+  const validPatch = obj => plain(obj) && Object.keys(obj).every(id => ids.includes(id) && typeof obj[id] === "boolean");
+  const invalid = () => ({ ok: false, error: new TypeError("Invalid plugin preferences") });
+
+  // 旧版 patch 和磁盘数据只取白名单内的自有布尔属性。
+  function filter(obj) {
+    const out = {};
+    for (const id of ids) {
+      if (obj && Object.hasOwn(obj, id) && typeof obj[id] === "boolean") out[id] = obj[id];
+    }
+    return out;
+  }
+  function read(key, strict = false) {
+    try { return filter(JSON.parse(storage().getItem(key) || "{}")); }
+    catch (error) {
+      if (strict) throw error;
+      return {};
+    }
+  }
+  function getGlobalPlugins() {
+    return { ...defaults, ...read(globalKey) };
+  }
+  function getCoursePluginOverrides(courseId) {
+    return validCourse(courseId) ? read(prefix + courseId) : {};
+  }
+  function getGlobalPurity() {
+    try { return storage().getItem(purityKey) === "1"; }
+    catch { return false; }
+  }
+  function getPlugins(courseId) {
+    if (getGlobalPurity()) return Object.fromEntries(ids.map(id => [id, false]));
+    return { ...getGlobalPlugins(), ...getCoursePluginOverrides(courseId) };
+  }
+  // 事件 detail 始终是完整的八项有效值。批操作只通知一次，附带成功的存储键。
+  function notify(changed, courseId) {
+    if (!changed.length || !win.dispatchEvent) return;
+    const event = new CustomEvent("learn:plugins", { detail: getPlugins(courseId) });
+    event.pluginKeys = changed;
+    win.dispatchEvent(event);
+  }
+  function save(key, value) {
+    if (value === null) storage().removeItem(key);
+    else storage().setItem(key, JSON.stringify(value));
+  }
+  function saveCourse(key, overrides) {
+    save(key, Object.keys(overrides).length ? overrides : null);
+  }
+  function commit(key, action, courseId) {
+    let result;
+    try { result = action(); }
+    catch (error) { return { ok: false, error }; }
+    notify([key], courseId);
+    return result ?? { ok: true };
+  }
+  function mergeGlobal(patch, strict = true) {
+    const next = { ...defaults, ...read(globalKey, strict), ...patch };
+    save(globalKey, next);
+    return next;
+  }
+  function setGlobalPlugins(patch) {
+    if (!validPatch(patch)) return invalid();
+    return commit(globalKey, () => mergeGlobal(patch));
+  }
+  function setPlugins(patch, courseId) {
+    // v1 允许混合 patch，忽略未知键及非布尔值，损坏的旧 JSON 也可从默认值恢复。
+    if (courseId === undefined) return commit(globalKey, () => mergeGlobal(filter(patch), false));
+    if (!validCourse(courseId) || !validPatch(patch)) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      // 和默认值相同也保留显式选择，只有 clear 才恢复继承。
+      saveCourse(key, { ...read(key, true), ...patch });
+      return getPlugins(courseId);
+    }, courseId);
+  }
+  function clearPluginOverride(courseId, pluginId) {
+    if (!validCourse(courseId) || (pluginId !== undefined && !ids.includes(pluginId))) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      if (pluginId === undefined) return save(key, null);
+      const next = read(key, true);
+      delete next[pluginId];
+      saveCourse(key, next);
+    }, courseId);
+  }
+  function setGlobalPurity(on) {
+    if (typeof on !== "boolean") return invalid();
+    return commit(purityKey, () => save(purityKey, on ? 1 : null));
+  }
+  function watchPlugins(scopeProvider, callback) {
+    function sync(event) {
+      const courseId = typeof scopeProvider === "function" ? scopeProvider() : scopeProvider;
+      const changed = event.type === "storage" ? [event.key] : event.pluginKeys;
+      if (changed && !changed.some(key => key === null || key === globalKey || key === purityKey ||
+          (validCourse(courseId) && key === prefix + courseId))) return;
+      callback(getPlugins(courseId), event);
+    }
+    const types = ["learn:plugins", "storage", "pageshow"];
+    types.forEach(type => win.addEventListener(type, sync));
+    return () => types.forEach(type => win.removeEventListener(type, sync));
+  }
+
+  // 先收集再删除，避免 Storage 的下标移动漏项。工厂恢复也清除非法后缀的残留键。
+  function courseKeys(known = [], reset = false) {
+    const found = new Set();
+    for (const id of known) if (validCourse(id)) found.add(prefix + id);
+    const db = storage();
+    for (let i = 0; i < db.length; i++) {
+      const key = db.key(i);
+      if (key?.startsWith(prefix) && (reset || validCourse(key.slice(prefix.length)))) found.add(key);
+    }
+    return found;
+  }
+  function batch(run) {
+    const changed = [], failed = [];
+    function attempt(key, action) {
+      try {
+        if (action() !== false) changed.push(key);
+        return true;
+      } catch (error) {
+        failed.push({ key, error });
+        return false;
+      }
+    }
+    try { run(attempt); }
+    catch (error) { failed.push({ key: prefix, error }); }
+    notify(changed);
+    return { ok: !failed.length, changed, failed, error: failed[0]?.error };
+  }
+  function applyPluginsToAllCourses(patch, known) {
+    if (!validPatch(patch)) return invalid();
+    const fields = Object.keys(patch);
+    return batch(attempt => {
+      // 全局写入失败时保留全部覆盖，避免回落到旧默认值。
+      if (!attempt(globalKey, () => mergeGlobal(patch))) return;
+      for (const key of courseKeys(known)) attempt(key, () => {
+        const next = read(key, true);
+        if (!fields.some(id => Object.hasOwn(next, id))) return false;
+        for (const id of fields) delete next[id];
+        saveCourse(key, next);
       });
-      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
-      return result.ok?next:result;
-    },
+    });
+  }
+  function exportPluginsSnapshot(known) {
+    const global = { ...defaults, ...read(globalKey, true) }, courses = {};
+    for (const key of courseKeys(known)) {
+      const overrides = read(key, true);
+      if (Object.keys(overrides).length) courses[key.slice(prefix.length)] = overrides;
+    }
+    return { version: 2, global, globalPurity: storage().getItem(purityKey) === "1", courses, plugins: { ...global } };
+  }
+  // v1 只合并全局值。v2 逐课还原稀疏表，默认保留未列出的课程，replace 才清除它们。
+  function importPluginsSnapshot(payload, options = {}) {
+    if (!plain(payload)) return invalid();
+    if (payload.version === undefined || payload.version === 1) {
+      if (!validPatch(payload.plugins)) return invalid();
+      return batch(attempt => attempt(globalKey, () => mergeGlobal(payload.plugins)));
+    }
+    const { global, globalPurity, courses } = payload;
+    if (payload.version !== 2 || !validPatch(global) || typeof globalPurity !== "boolean" || !plain(courses) ||
+        !Object.entries(courses).every(([id, map]) => validCourse(id) && validPatch(map))) return invalid();
+    return batch(attempt => {
+      attempt(globalKey, () => save(globalKey, { ...defaults, ...global }));
+      attempt(purityKey, () => save(purityKey, globalPurity ? 1 : null));
+      for (const [id, map] of Object.entries(courses)) {
+        const key = prefix + id;
+        attempt(key, () => saveCourse(key, map));
+      }
+      if (options.replace) {
+        for (const key of courseKeys(options.knownCourseIds)) {
+          if (!Object.hasOwn(courses, key.slice(prefix.length))) attempt(key, () => save(key, null));
+        }
+      }
+    });
+  }
+  function resetAllPlugins(known) {
+    return batch(attempt => {
+      for (const key of [globalKey, purityKey, ...courseKeys(known, true)]) attempt(key, () => save(key, null));
+    });
+  }
+  return { getPlugins, setPlugins, getGlobalPlugins, setGlobalPlugins, getCoursePluginOverrides,
+    getGlobalPurity, setGlobalPurity, clearPluginOverride, watchPlugins, applyPluginsToAllCourses,
+    exportPluginsSnapshot, importPluginsSnapshot, resetAllPlugins };
+})(window,()=>localStorage,KEYS,DEFAULTS.plugins,plainObject),
     ...(function createOverlayStore(win, storage, key, write, plain, only, safeId) {
   const modes = ["week", "tree"];
   const pendingOps = new Map();
@@ -9415,9 +9681,13 @@ window.__learnIcon=window.__labIcon=(function(){
 
 
 (function(){
-  var pl=window.LearnStore ? window.LearnStore.getPlugins() : {scaffold:true,scratch:true};
-  document.body.classList.toggle("pl-no-scaffold",!pl.scaffold);
-  document.body.classList.toggle("pl-no-scratch",!pl.scratch);
+  var courseId=window.__LEARN_META?.courseId;
+  function syncScaffold(plugins){
+    // 两种解析都保留各自的展开进度，切换时不重建例题或草稿纸。
+    document.body.classList.toggle("pl-no-scaffold",plugins.scaffold===false);
+  }
+  syncScaffold(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncScaffold);
 
   /* 跨内核 1:1 临界阻尼 <details> 折展器（彻底替代 Safari 不支持的 ::details-content / interpolate-size） */
   function isDetLogicalOpen(det){
@@ -9541,16 +9811,15 @@ window.__learnIcon=window.__labIcon=(function(){
   var SKEY="learn.scratch.v1";
   var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
-  function scratchEnabled(){return window.LearnStore?.getPlugins?.()?.scratch!==false;}
+  var lessonCourse=window.__LEARN_META?.courseId;
+  function scratchEnabled(courseId=lessonCourse){
+    return window.LearnStore.getPlugins(courseId).scratch!==false;
+  }
   window.__learnScratchEnabled=scratchEnabled;
-  window.__learnWatchScratch=function(apply){
-    function sync(){apply(scratchEnabled());}
-    window.addEventListener("learn:plugins",sync,true);
-    window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") sync();});
-    window.addEventListener("pageshow",sync);
-    sync();
-  };
-  window.__learnWatchScratch(function(enabled){
+  function syncScratch(enabled){
+    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
+      wrap._stopScratch?.();
+    });
     document.body.classList.toggle("pl-no-scratch",!enabled);
     document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
       btn.disabled=!enabled;
@@ -9560,10 +9829,23 @@ window.__learnIcon=window.__labIcon=(function(){
         document.getElementById(btn.dataset.scratchToggle+"-fold")?.classList.remove("is-open");
       }
     });
-    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
-      if(wrap._stopScratch) wrap._stopScratch();
+    return enabled;
+  }
+  // 换题不产生存储事件，复盘台在渲染新题前也走同一条显隐路径。
+  window.__learnSyncScratch=function(courseId){
+    return syncScratch(scratchEnabled(courseId));
+  };
+  window.__learnWatchScratch=function(scopeProvider,apply){
+    var initial=typeof scopeProvider==="function"?scopeProvider():scopeProvider;
+    var enabled=window.__learnSyncScratch(initial);
+    if(apply) apply(enabled);
+    return window.LearnStore.watchPlugins(scopeProvider,function(plugins){
+      var next=syncScratch(plugins.scratch!==false);
+      if(apply) apply(next);
     });
-  });
+  };
+  // 考试和复盘稍后由各自的宿主注册，不能再叠加全局订阅。
+  if(lessonCourse) window.__learnWatchScratch(lessonCourse);
   function readPencilPref(){
     try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
   }
@@ -9599,8 +9881,8 @@ window.__learnIcon=window.__labIcon=(function(){
     };
   }
 
-  function initScratch(wrap){
-    if(!wrap || !scratchEnabled()) return;
+  function initScratch(wrap,courseId=lessonCourse){
+    if(!wrap || !scratchEnabled(courseId)) return;
     if(wrap._inited){wrap._resize();return;}
     wrap._inited=true;
     var padId=wrap.id||"pad";
@@ -9726,7 +10008,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     canvas.addEventListener("pointerdown",function(e){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       e.preventDefault();
       clearStraySelection();
       if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
@@ -9788,6 +10070,7 @@ window.__learnIcon=window.__labIcon=(function(){
       cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
     wrap._stopScratch=function(){
+      if(activePid!==null && canvas.hasPointerCapture?.(activePid)) canvas.releasePointerCapture(activePid);
       penDown=spaceDown=overCanvas=false;
       end(); // 收好正在书写的一笔，保留画布和本地记录
     };
@@ -9846,49 +10129,57 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     }
     wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes.pop();redraw();savePadStrokes(padId,strokes);
     });
     wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes=[];redraw();savePadStrokes(padId,strokes);
       wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
     });
     var overCanvas=false;
     box.addEventListener("pointerenter",function(){overCanvas=true;});
     box.addEventListener("pointerleave",function(){overCanvas=false;});
+    // 复盘换题时旧画布会被移出文档，须同时释放挂在全局的监听。
+    var lifetime=new AbortController();
+    var options={signal:lifetime.signal};
+    wrap._disposeScratch=function(){
+      wrap._stopScratch();
+      lifetime.abort();
+    };
     window.addEventListener("keydown",function(e){
       if(e.code==="Space" && overCanvas && (wrap.closest(".is-open") || wrap.hasAttribute("data-scratch-live"))){
         e.preventDefault();spaceDown=true;syncCursor();
       }
-    });
+    },options);
     window.addEventListener("keyup",function(e){
       if(e.code==="Space" && spaceDown){spaceDown=false;syncCursor();}
-    });
-    document.addEventListener("lab:theme",redraw);
-    window.addEventListener("resize",resize);
+    },options);
+    document.addEventListener("lab:theme",redraw,options);
+    window.addEventListener("resize",resize,options);
     syncGridBg();
     setTimeout(resize,60);
     setTimeout(resize,380);
   }
   window.__learnInitScratch=initScratch;
-  window.__learnMountScratch=function(host, padId){
-    if(!host || !scratchEnabled()) return null;
+  window.__learnMountScratch=function(host, padId, courseId=lessonCourse){
+    if(!host || !scratchEnabled(courseId)) return null;
     var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
     var existing=host.querySelector(".scratch-wrap");
     if(existing && existing.id===safeId){
-      initScratch(existing);
+      initScratch(existing,courseId);
       return existing;
     }
+    existing?._disposeScratch?.();
     host.innerHTML=("\u003cdiv class=\"scratch-wrap\" id=\"__PAD_ID__\" data-scratch-live>\n            \u003cdiv class=\"scratch-bar\">\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"墨色\">\n                \u003cbutton type=\"button\" class=\"pen-swatch is-on\" data-pen=\"ink\" data-tip=\"主墨笔\" aria-label=\"主墨笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"accent\" data-tip=\"强调笔\" aria-label=\"强调笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"mark\" data-tip=\"批改笔\" aria-label=\"批改笔\">\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"笔画粗细\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"1.6\">\u003cspan class=\"sz-dot\" style=\"width:4px;height:4px\">\u003c/span>细\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-size=\"2.8\">\u003cspan class=\"sz-dot\" style=\"width:7px;height:7px\">\u003c/span>中\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"5.2\">\u003cspan class=\"sz-dot\" style=\"width:10px;height:10px\">\u003c/span>粗\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"hi\">荧光\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"交互工具\">\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-tool=\"draw\">✎ 写\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"erase\">⌫ 擦\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"pan\" data-tip=\"拖动画布（按住空格也可拖）\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>\u003c/svg> 拖动\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-pencil-only aria-pressed=\"false\" data-tip=\"开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>\u003c/svg> 仅笔写\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-tall=\"__PAD_ID__\">⇕ 加高\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-undo=\"__PAD_ID__\">撤销\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-clear=\"__PAD_ID__\">清空\u003c/button>\n              \u003c/div>\n            \u003c/div>\n            \u003cdiv class=\"scratch-canvas-box\">\n              \u003ccanvas>\u003c/canvas>\n              \u003cdiv class=\"scratch-hud\">\n                \u003cbutton type=\"button\" class=\"pan-badge\" data-scratch-home=\"__PAD_ID__\">⌖ 回到原点 (\u003cspan data-pan-xy>0, 0\u003c/span>)\u003c/button>\n                \u003cspan data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布\u003c/span>\n              \u003c/div>\n            \u003c/div>\n          \u003c/div>").replace(/__PAD_ID__/g,safeId);
     var wrap=host.querySelector(".scratch-wrap");
-    if(wrap) initScratch(wrap);
+    if(wrap) initScratch(wrap,courseId);
     return wrap;
   };
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(lessonCourse)) return;
       var id=btn.getAttribute("data-scratch-toggle");
       var fold=document.getElementById(id+"-fold");
       var wrap=document.getElementById(id);
@@ -10399,7 +10690,7 @@ window.__learnIcon=window.__labIcon=(function(){
     counter.textContent="已撕膜 "+peeked+" / "+targets.length;
   }
 
-  function setCloze(on){
+  function setCloze(on, restoring){
     observer.disconnect();
     host.classList.toggle("is-cloze",on);
     btnCloze.setAttribute("aria-pressed",on?"true":"false");
@@ -10409,29 +10700,38 @@ window.__learnIcon=window.__labIcon=(function(){
     if(on){
       observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","hidden","aria-hidden","style","inert"]});
       observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
-      if(window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
+      if(!restoring && window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
     }
     syncTargets();
   }
-  function syncRedSheet(){
-    var off=window.LearnStore?.getPlugins?.()?.redsheet===false;
+  var courseId=window.__LEARN_META?.courseId;
+  var suspended=null;
+  function syncRedSheet(plugins){
+    var off=plugins.redsheet===false;
     document.body.classList.toggle("pl-no-redsheet",off);
     btnCloze.disabled=off || document.body.classList.contains("mv-alt");
-    if(btnCloze.disabled && host.classList.contains("is-cloze")) setCloze(false);
-    else scheduleSync();
+    if(btnCloze.disabled && host.classList.contains("is-cloze")){
+      // 只恢复被开关暂停的盲背，不把普通阅读自动切成红板。
+      if(off) suspended=new Set(targets.filter(function(el){return el.classList.contains("is-peek");}));
+      setCloze(false);
+    }else if(!btnCloze.disabled && suspended){
+      setCloze(true,true);
+      targets.forEach(function(el){if(suspended.has(el)) el.classList.add("is-peek");});
+      suspended=null;
+      updateCount();
+    }else scheduleSync();
   }
   btnCloze.addEventListener("click",function(){
     if(!btnCloze.disabled) setCloze(!host.classList.contains("is-cloze"));
   });
-  document.addEventListener("learn:view",syncRedSheet);
-  window.addEventListener("learn:plugins",syncRedSheet,true);
-  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") syncRedSheet();});
-  window.addEventListener("pageshow",syncRedSheet);
+  function refreshRedSheet(){syncRedSheet(window.LearnStore.getPlugins(courseId));}
+  document.addEventListener("learn:view",refreshRedSheet);
+  window.LearnStore.watchPlugins(courseId,syncRedSheet);
   window.addEventListener("resize",scheduleSync);
   // 长卷自身也有入场动画，首次点击可能发生在父面板仍为透明时。
   (host.closest(".mv-pane") || host).addEventListener("animationend",scheduleSync);
   host.addEventListener("transitionend",scheduleSync);
-  syncRedSheet();
+  refreshRedSheet();
 
   host.addEventListener("click",function(e){
     if(!host.classList.contains("is-cloze")) return;
@@ -11469,7 +11769,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 })();
 
-(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory) {
+(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -11478,7 +11778,7 @@ window.__learnIcon=window.__labIcon=(function(){
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
   const chips = [...stage.querySelectorAll("[data-read-block]")];
-  const wires = installWires(stage, chips, exits, observatory);
+  const wires = installWires(stage, chips, exits, observatory, mountReadingSky);
   const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
   const next = sheet.querySelector("[data-read-next]");
@@ -11486,20 +11786,16 @@ window.__learnIcon=window.__labIcon=(function(){
   let current = 0;
   const bridgeBox = exits.querySelector("[data-crossbridge-box]");
   if (bridgeBox) {
-    const syncBridges = () => {
-      if (store.getPlugins().crossbridge === false) bridgeBox.remove();
+    const syncBridges = plugins => {
+      if (plugins.crossbridge === false) bridgeBox.remove();
       else if (!bridgeBox.isConnected || bridgeBox.hidden) {
         bridgeBox.hidden = false;
         exits.append(bridgeBox);
       }
       wires.draw();
     };
-    window.addEventListener("learn:plugins", syncBridges);
-    window.addEventListener("storage", event => {
-      if (!event.key || event.key === store.KEYS.plugins) syncBridges();
-    });
-    window.addEventListener("pageshow", syncBridges);
-    syncBridges();
+    store.watchPlugins(courseId, syncBridges);
+    syncBridges(store.getPlugins(courseId));
   }
   function currentProgress() {
     const record = store.getNode(storageKey);
@@ -11567,6 +11863,7 @@ window.__learnIcon=window.__labIcon=(function(){
     const open = mode === "node";
     if (open) current = index;
     pane.dataset.readMode = mode;
+    wires.syncSky();
     placeTools();
     const exitHost = map ? stage : pane;
     if (exits.parentElement !== exitHost) exitHost.append(exits);
@@ -11684,6 +11981,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
+    wires.syncSky();
     placeTools();
     if (event.detail === "scroll") {
       window.__labSyncSlider(modes[0], true);
@@ -11701,15 +11999,27 @@ window.__learnIcon=window.__labIcon=(function(){
   else if (index >= 0) openNode(index);
   else show(scroll ? "scroll" : "starmap", -1, true);
   store.upsertNode(storageKey, { visitedAt: Date.now() });
-})({"courseId":"math206","id":"math206/w7/7.2","nodeId":"poisson-distribution","storageKey":"math206::node-poisson-distribution","blocks":[{"id":"limit","blockIndices":[0,1]},{"id":"rate","blockIndices":[2,3]},{"id":"examples","blockIndices":[4,5]},{"id":"approximation","blockIndices":[6]},{"id":"check","blockIndices":[7,8,9]}]}, function installLessonWires(stage, chips, exits, observatory) {
+})({"courseId":"math206","id":"math206/w7/7.2","nodeId":"poisson-distribution","storageKey":"math206::node-poisson-distribution","blocks":[{"id":"limit","blockIndices":[0,1]},{"id":"rate","blockIndices":[2,3]},{"id":"examples","blockIndices":[4,5]},{"id":"approximation","blockIndices":[6]},{"id":"check","blockIndices":[7,8,9]}]}, function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
   const sky = stage.querySelector(".sm-sky");
+  const pane = stage.closest("#mv-scroll");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let instrument, frame;
+  let instrument, margins, frame;
+  function syncSky() {
+    const active = pane.classList.contains("is-on");
+    const map = pane.dataset.readMode === "starmap";
+    if (active && map) instrument?.resume();
+    else instrument?.pause();
+    if (active && !map) margins?.resume();
+    else margins?.pause();
+  }
   function syncPalette() {
     const enabled = document.body.dataset.palette === "astrolabe";
     if (enabled === !!instrument) return;
     instrument?.destroy();
+    margins?.destroy();
     instrument = enabled ? observatory(sky, "lesson-sky") : null;
+    margins = enabled ? mountReadingSky(document.body, observatory) : null;
+    syncSky();
     instrument?.sync(.65, 0, 0);
   }
   syncPalette();
@@ -11790,7 +12100,7 @@ window.__learnIcon=window.__labIcon=(function(){
     halo.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.22)" }],
       { duration: 850, easing: "ease-out" }).finished.catch(() => {}).finally(() => halo.remove());
     for (const { from, path } of edges) {
-      if (from !== chip || !path.hasAttribute("d")) continue;
+      if (from !== chip || !path.isConnected || !path.hasAttribute("d")) continue;
       const star = append("circle");
       star.setAttribute("r", 4);
       const length = path.getTotalLength();
@@ -11801,15 +12111,15 @@ window.__learnIcon=window.__labIcon=(function(){
       star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.catch(() => {}).finally(() => star.remove());
     }
   }
-  return { draw, paint, light, highlight };
-}, function observatory(sky, uid) {
+  return { draw, paint, light, highlight, syncSky };
+}, function observatory(sky, uid, reading = false) {
   function svg(parent, tag, attrs) {
     const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
     parent.append(item);
     return item;
   }
-  const layers = [];
+  const layers = [], pulses = [];
   function layer(item, depth, w, h) {
     item.style.setProperty("--tile-w", w + "px");
     item.style.setProperty("--tile-h", h + "px");
@@ -11823,18 +12133,20 @@ window.__learnIcon=window.__labIcon=(function(){
     const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
     if (seconds) {
       field.classList.add("sm-twinkle");
-      field.style.setProperty("--period", seconds + "s");
-      field.style.setProperty("--phase", -delay + "s");
+      pulses.push({ field, period: seconds * 1000, phase: delay * 1000 });
     }
     return pattern;
   }
 
-  const nebula = layer(document.createElement("span"), .10, 1080, 760);
-  nebula.item.className = "sm-nebula";
-  sky.append(nebula.item);
+  if (!reading) {
+    const nebula = layer(document.createElement("span"), .10, 1080, 760);
+    nebula.item.className = "sm-nebula";
+    sky.append(nebula.item);
+  }
 
   // 星图从半个图幅处开始显示。让北斗落在窄屏左上方，其余星座散布在不同方位。
-  const chart = layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
+  const chart = reading ? { item: sky, w: 480, h: 760 } :
+    layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
   const thread = tile(chart, "thread");
   const lights = [tile(chart, "gold", 9, 2), tile(chart, "ivory", 13, 9)];
   const flare = "M0-6Q.6-.7 4.6 0Q.6.7 0 6Q-.6.7-4.6 0Q-.6-.7 0-6Z";
@@ -11855,15 +12167,23 @@ window.__learnIcon=window.__labIcon=(function(){
       svg(group, "path", { d: flare, transform: "translate(" + cx + " " + cy + ")", fill: i % 2 ? "var(--ink)" : "currentColor" });
     });
   }
-  // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
-  constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
-  constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
-  constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
-  constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
-  constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  if (reading) {
+    // 窄页边以纵向星座为主，星尘和连线共用一张图幅。
+    constellation([[34,86],[65,117],[74,151],[77,192],[91,242],[42,254],[37,201]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[67,556],[105,527],[76,489],[117,456],[93,418]], [2,4]);
+    constellation([[310,283],[272,321],[238,363],[191,420],[223,308],[308,392]], [2,3], [[0,1,2,3],[4,2,5]]);
+    constellation([[393,547],[425,578],[444,626],[404,648],[379,603]], [0,3], [[0,1,2,3,4,1]]);
+  } else {
+    // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
+    constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
+    constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
+    constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
+    constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  }
 
-  // 星尘按亮度合并路径。只让两簇较亮的微粒漂移，动画数量与视口大小无关。
-  const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
+  // 星尘按亮度合并路径，采样开销与视口大小无关。
+  const stars = reading ? chart : layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
   let seed = 9217;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function scatter(pattern, count, size, color) {
@@ -11871,9 +12191,114 @@ window.__learnIcon=window.__labIcon=(function(){
     for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * stars.w) + " " + Math.floor(random() * stars.h) + "h.01";
     svg(pattern, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
   }
-  scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
-  scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
-  scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  if (reading) {
+    scatter(thread, 98, 1.2, "#f4efe38c");
+    scatter(lights[0], 29, 1.6, "currentColor");
+    scatter(lights[1], 17, 1.8, "var(--ink)");
+  } else {
+    scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
+    scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
+    scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  }
+
+  // 所有星簇共用一个采样时钟。仅写 opacity，绝不移动 SVG pattern 的填充矩形。
+  const root = document.documentElement;
+  const media = matchMedia("screen and (prefers-reduced-motion: no-preference)");
+  const events = new AbortController();
+  const options = { signal: events.signal, passive: true };
+  const start = performance.now();
+  let timer, pointerFrame, paused = false, away = false, running = false;
+  let visible = !window.IntersectionObserver;
+  function sample() {
+    const elapsed = performance.now() - start;
+    for (const { field, period, phase } of pulses) {
+      const angle = (elapsed + phase) * 2 * Math.PI / period;
+      field.style.opacity = (.705 - .225 * Math.cos(angle)).toFixed(4);
+    }
+    timer = setTimeout(sample, 1000 / 12);
+  }
+  function syncAmbient() {
+    const enabled = !events.signal.aborted && visible && !paused && !away && !document.hidden &&
+      media.matches && document.body.dataset.palette === "astrolabe" &&
+      root.dataset.ambient !== "off" && document.body.dataset.ambient !== "off";
+    if (running === enabled) return;
+    running = enabled;
+    sky.classList.toggle("is-breathing", running);
+    if (running) {
+      sample();
+      syncParallax();
+    } else {
+      clearTimeout(timer);
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = null;
+    }
+  }
+  const viewport = window.IntersectionObserver && new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1];
+    visible = entry.isIntersecting && entry.intersectionRatio > 0;
+    syncAmbient();
+  }, { threshold: [0, .000001] });
+  viewport?.observe(sky);
+  const preferences = new MutationObserver(syncAmbient);
+  preferences.observe(root, { attributeFilter: ["data-ambient"] });
+  preferences.observe(document.body, { attributeFilter: ["data-palette", "data-ambient"] });
+  media.addEventListener("change", syncAmbient, options);
+  document.addEventListener("visibilitychange", syncAmbient, options);
+  window.addEventListener("pagehide", () => { away = true; syncAmbient(); }, options);
+  window.addEventListener("pageshow", () => { away = false; syncAmbient(); }, options);
+  const controller = {
+    syncAmbient,
+    pause() { paused = true; syncAmbient(); },
+    resume() { paused = false; syncAmbient(); },
+    destroy() {
+      events.abort();
+      syncAmbient();
+      viewport?.disconnect();
+      preferences.disconnect();
+      if (reading) sky.remove();
+      else sky.replaceChildren();
+    },
+  };
+
+  // 每移动半个图幅就回卷一格。鼠标只附加少量偏移，不读布局，也不干预相机。
+  let scale = 0, tx = 0, ty = 0, dx = 0, dy = 0;
+  const wrap = (v, period) => v - Math.round(v / period) * period;
+  function syncParallax() {
+    if (!running) return;
+    for (const { item, depth, w, h } of layers) {
+      const z = 1 + scale * depth * .46;
+      const x = wrap((tx + dx) * depth, w * z), y = wrap((ty + dy) * depth, h * z);
+      item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
+    }
+  }
+  syncAmbient();
+  if (reading) return controller;
+
+  // 全屏课程把星野放在地图根节点，切换主题后也要监听原来的相机舞台。
+  const stage = sky.closest(".sm-map")?.querySelector(".sm-stage") ?? sky.parentElement;
+  if (stage.matches(".sm-stage")) {
+    function pointer(e) {
+      if (!running || e.pointerType !== "mouse" || e.buttons || root.dataset.motion === "off") return;
+      const reset = e.type === "pointerleave";
+      dx = reset ? 0 : (e.clientX / innerWidth - .5) * 18;
+      dy = reset ? 0 : (e.clientY / innerHeight - .5) * 12;
+      if (pointerFrame == null) pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = null;
+        syncParallax();
+      });
+    }
+    stage.addEventListener("pointermove", pointer, options);
+    stage.addEventListener("pointerleave", pointer, options);
+    // 相机的 is-anim 可在推镜后保留。只在实际过渡期间缓存星空。
+    function transition(e) {
+      if (e.propertyName === "transform" && e.target.matches(".sm-world")) {
+        sky.classList.toggle("is-flying", e.type === "transitionrun");
+      }
+    }
+    for (const type of ["transitionrun", "transitionend", "transitioncancel"]) {
+      stage.addEventListener(type, transition, options);
+    }
+  }
 
   // 外框跟随卡片宽高，四角星芒独立使用正方形视口，避免宽节点把星芒拉长。
   const reticle = svg(document.createDocumentFragment(), "svg", { class: "sm-reticle", "aria-hidden": true });
@@ -11887,16 +12312,25 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   // 课程图自带方向标记。节内连线按目标节点顺序排列，第一条指向第二张卡片。
-  const lessonWires = sky.parentElement?.querySelector(".read-wires");
+  const lessonWires = stage.querySelector(".read-wires");
   let incoming;
-  const wrap = (v, period) => v - Math.round(v / period) * period;
+  // 旧地图控制器销毁时直接移除整张图，即使已在屏外也要释放全局监听。
+  const map = stage.closest(".sm-map");
+  const removal = map && new MutationObserver(() => { if (!sky.isConnected) destroy(); });
+  if (map?.parentElement) removal.observe(map.parentElement, { childList: true });
+  function destroy() {
+    removal?.disconnect();
+    incoming?.classList.remove("sm-upstream");
+    reticle.remove();
+    sky.classList.remove("is-flying");
+    controller.destroy();
+  }
   return {
-    sync(scale, tx, ty) {
-      for (const { item, depth, w, h } of layers) {
-        const z = 1 + scale * depth * .46;
-        const x = wrap(tx * depth, w * z), y = wrap(ty * depth, h * z);
-        item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
-      }
+    ...controller,
+    destroy,
+    sync(zoom, x, y) {
+      scale = zoom; tx = x; ty = y;
+      syncParallax();
     },
     lock(card) {
       if (reticle.parentNode === card) return;
@@ -11909,11 +12343,16 @@ window.__learnIcon=window.__labIcon=(function(){
         incoming?.classList.add("sm-upstream");
       }
     },
-    destroy() {
-      incoming?.classList.remove("sm-upstream");
-      reticle.remove();
-      sky.replaceChildren();
-    },
   };
+}, function mountReadingSky(root = document.body, create = observatory) {
+  const existing = root.querySelector(":scope > .reading-sky");
+  if (existing) return existing.controller;
+  const sky = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  sky.setAttribute("class", "reading-sky");
+  sky.setAttribute("aria-hidden", "true");
+  sky.setAttribute("focusable", "false");
+  root.prepend(sky);
+  sky.controller = create(sky, "reading-sky", true);
+  return sky.controller;
 });</script>
 </body></html>

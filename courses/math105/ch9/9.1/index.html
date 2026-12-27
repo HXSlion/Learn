@@ -578,6 +578,7 @@ body.xa.xa-night[data-palette="astrolabe"]{
   --astro-mist:#CEC2E2;
   --astro-glass:linear-gradient(135deg,#282843f5,#181f3df7 58%,#131830fa);
   --astro-grid:rgba(230,194,122,.29);
+  --astro-margin-opacity:.40;
   --astro-sky:linear-gradient(148deg,#14172f,#0a0d1c 60%,#151329);
 }
 
@@ -599,7 +600,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 /* 书页边缘的暮紫与金色散光，正文区域只保留轻微的纸面明暗。 */
 @media screen {
   body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
-  body.xa.xa-night[data-palette="astrolabe"]::before{
+  body.xa.xa-night[data-palette="astrolabe"]:not(:has(> .reading-sky))::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
       radial-gradient(circle at 23% 61%,#f4efe349 .55px,transparent 1px) 0 0/137px 157px,
@@ -631,7 +632,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
     --night-pill-bg:#fff;--on-accent:#111;--lab-border-soft:#999;
     background:white!important;color:black!important;padding-top:0!important;
   }
-  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim){display:none!important}
+  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim,.reading-sky,.sm-sky,.sm-reticle){display:none!important}
   body.xa.xa-night[data-palette="astrolabe"] *,
   body.xa.xa-night[data-palette="astrolabe"] *::before,
   body.xa.xa-night[data-palette="astrolabe"] *::after{
@@ -734,9 +735,32 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
 }
 
 
+.reading-sky,.sm-sky,.sm-reticle{display:none}
+.reading-sky,.reading-sky *,.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
+
+/* 顺读的固定星光。只提升网格中的正文和右栏，不改变目录抽屉与遮罩的层级。 */
+@media screen and (min-width:1020px){
+  body.xa.xa-night[data-palette="astrolabe"] > .reading-sky{
+    --clear-half:max(410px,calc(var(--read-max,780px) / 2 + 20px + var(--rail-half,0px)));
+    --margin-mask:linear-gradient(to right,
+      #000 calc(50% - var(--clear-half) - 64px),transparent calc(50% - var(--clear-half)),
+      transparent calc(50% + var(--clear-half)),#000 calc(50% + var(--clear-half) + 64px));
+    position:fixed;inset:var(--nav-h,var(--topbar-h,56px)) 0 0;z-index:0;
+    width:100%;height:calc(100% - var(--nav-h,var(--topbar-h,56px)));
+    color:var(--astro-gold);opacity:var(--astro-margin-opacity);
+    -webkit-mask-image:var(--margin-mask);mask-image:var(--margin-mask);
+  }
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .reading-sky{display:block}
+    body.xa.xa-night[data-palette="astrolabe"] > .reading-sky ~ .app:has(#mv-scroll.is-on[data-read-mode="scroll"]) > :is(main,.rail){z-index:1}
+  }
+}
+@media screen and (min-width:1181px){
+  /* 双栏整体居中，连同右栏与 40px 栏距一起留白。 */
+  body.has-side-drawer:not(.is-focus) > .reading-sky{--rail-half:calc((var(--w-rail) + 40px) / 2)}
+}
+
 /* 课程画布与节内星图共用同一片星野。半幅余量配合 observatory 的平移回卷。 */
-.sm-sky,.sm-reticle{display:none}
-.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
 @media screen{
   body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
     display:block;overflow:hidden;color:var(--astro-gold);
@@ -753,6 +777,14 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
     background-size:var(--tile-w) var(--tile-h);
   }
   .sm-twinkle{opacity:.74}
+  .is-breathing .sm-twinkle{will-change:opacity}
+  @media (prefers-reduced-motion:no-preference){
+    .sm-map:has(.sm-stage.is-interacting) > .sm-sky > *,
+    .sm-stage.is-interacting .sm-sky > *,
+    .sm-stage.is-anim .sm-sky > *,
+    .sm-stage:has(.sm-world.is-interacting) .sm-sky > *,
+    .sm-sky.is-flying > *{will-change:transform}
+  }
   body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
     display:block;position:absolute;inset:-.46em;width:calc(100% + .92em);height:calc(100% + .92em);
     overflow:visible;max-width:none;color:var(--astro-gold);filter:drop-shadow(0 0 .24em #e6c27a66);
@@ -808,24 +840,20 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   body.xa.xa-night[data-palette="astrolabe"] .sm-map .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:#eee7ff}
 
   @keyframes astro-twinkle{0%,100%{opacity:.48}50%{opacity:.93}}
-  @keyframes astro-drift{50%{transform:translate(2px,-4px)}}
   @keyframes astro-current{to{stroke-dashoffset:-104}}
   @keyframes astro-lock{from{opacity:0}}
   @media (prefers-reduced-motion:no-preference){
     html:not([data-motion="off"]) body.xa.xa-night[data-palette="astrolabe"] #lesson-starmap-stage .read-wire.is-hot{
       stroke-dasharray:44 3 2 3;animation-duration:4.8s;
     }
-    html:not([data-motion="off"]) .sm-twinkle{
-      animation:astro-twinkle var(--period) ease-in-out var(--phase) infinite;
-    }
-    html:not([data-motion="off"]) .sm-stars .sm-twinkle{
-      animation-name:astro-twinkle,astro-drift;
-    }
     html:not([data-motion="off"]) .sm-reticle{animation:astro-lock 200ms var(--ease-out)}
     html:not([data-motion="off"]) .sm-reticle > g{animation:astro-twinkle 8s ease-in-out infinite}
     html:not([data-motion="off"]) .sm-reticle .sm-vernier{animation-direction:reverse;animation-delay:-4s}
   }
-  html[data-motion="off"] .sm-sky > *{transform:none!important}
+  /* 关闭交互动效仅取消视差。星烁单独服从 ambient 和系统减动。 */
+  html[data-motion="off"] .sm-sky > *,
+  [data-ambient="off"] .sm-sky > *{transform:none!important;will-change:auto!important}
+  [data-ambient="off"] :is(.sm-reticle,.sm-reticle > g){animation:none!important}
   html[data-motion="off"] [data-palette="astrolabe"] .sm-flow{display:none}
   @media (prefers-reduced-motion:reduce){
     .sm-sky > *{transform:none!important}
@@ -2822,9 +2850,9 @@ body.has-topbar{
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
 html[data-motion="gentle"]{
-  --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1,.36,1);
-  --ease-bounce:cubic-bezier(.22,1,.36,1);
+  --ease-fold:var(--ease-out);
+  --ease-spring:var(--ease-out);
+  --ease-bounce:var(--ease-out);
   --dur-micro:120ms;
   --dur-fast:140ms;
   --dur-swap:170ms;
@@ -3172,6 +3200,17 @@ html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not
   animation:lab-cas-in 380ms var(--ease-fold) calc(var(--ci,0) * 40ms) both;
 }
 .is-shaking{animation:lab-shake-no 380ms var(--ease-out)}
+/* 柔和档单向淡入，终点沿用印章自身角度，避免硬编码的过冲与左右抖动。 */
+@keyframes lab-gentle-stamp{from{opacity:0;scale:.96}}
+@keyframes lab-gentle-feedback{from{opacity:.72}}
+html[data-motion="gentle"] .drill-stamp-seal.is-slamming,
+html[data-motion="gentle"] .ms-stamp-badge.is-pop{
+  animation:lab-gentle-stamp var(--dur-mid) var(--ease-out);
+}
+html[data-motion="gentle"] .is-shaking,
+html[data-motion="gentle"] .scratch-wrap.is-sweeping{
+  animation:lab-gentle-feedback var(--dur-mid) var(--ease-out);
+}
 
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
 [data-drag-scroll]{cursor:grab}
@@ -3788,8 +3827,6 @@ body.pl-no-scaffold .scaf-meter,
 body.pl-no-scaffold .scaf-layers,
 body.pl-no-scaffold [data-scaf-reset]{display:none!important}
 body.pl-no-scaffold .scaf-classic{display:block}
-body.pl-no-scratch [data-scratch-toggle],
-body.pl-no-scratch .scratch-fold{display:none!important}
 
 @media (max-width:700px){
   .scaf-meter{grid-template-columns:minmax(0,1fr)}
@@ -5661,6 +5698,16 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     .read-step .lab-btn{width:100%}
   }
 }
+/* 精读是单栏布局。沿用顺读的固定星光与遮罩，去掉右栏占位和整页不透明底色。 */
+@media screen and (min-width:1020px){
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="node"]) > .reading-sky{
+      display:block;--rail-half:0px;
+    }
+    body[data-palette="astrolabe"] > .reading-sky ~ .app > main:has(#mv-scroll.is-on[data-read-mode="node"]){z-index:1}
+    body[data-palette="astrolabe"] #mv-scroll[data-read-mode="node"]{background:transparent}
+  }
+}
 @media(prefers-reduced-motion:reduce){
   #lesson-starmap-stage *,#lesson-starmap-stage{animation:none!important;transition:none!important}
 }
@@ -5684,7 +5731,37 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
   #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
 }
 </style>
-</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
+  }
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
+      }
+    } catch {}
+    return prefs;
+  }
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
+  }
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -7941,40 +8018,40 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>window.__LEARN_COPY=["【01 · 方程里藏着变化率规律】从「求导」掉转方向：已知变有多快，反推现在有多少\n\n学微积分前半程时，我们一直站在顺流的方向：手里先握着一个已知函数 $f(x)$，求导算出它的瞬时变化率 $f'(x)$。可真走到物理实验室、生物培养箱和工程现场，大自然偏偏不按这个顺序出牌——物理学家先测量出粒子此刻的受力与加速度，生物学家先观察到菌落每小时繁殖的速率，工程师先量出水箱此刻漏水的快慢。我们手里握着的几乎永远是「此刻怎么变」，想反过来追问「过一段时间后变成了多少」。\n\n把这种反向追问写成数学等式，就是微分方程（Differential Equation）——一个同时包含未知函数和它导数的方程。其实第 5 章的不定积分就是它最温和的特例：$\\dfrac{dy}{dx} = f(x)$ 的右边只含 $x$，直接积分就能把原函数找回来。真正让第 9 章变得有趣的地方在于，现实里方程的右边常常同时含 $x$ 和 $y$（比如增长速度取决于「现在已经有多少人」），这时没法直接对 $x$ 积分，必须先看懂方程本身的结构。\n\n区分一道微分方程题目时，先看清两个基础标尺：方程里出现的最高阶导数决定了它的 阶数（Order），而把所有可能满足方程的函数写成一族带任意常数的公式叫做通解；要想从这一整族曲线里挑出符合某次实验的那唯一一条，还必须补上一个初始条件，组成 初值问题（Initial Value Problem, IVP）。\n  - Order of a Differential Equation（微分方程的阶）：方程里出现的最高阶导数是几阶，它就是几阶微分方程。例如 $\\dfrac{dP}{dt} = kP$ 是一阶（需要 1 个初始条件确定唯一解），弹簧方程 $m\\dfrac{d^2x}{dt^2} = -kx$ 是二阶（需要 2 个初始条件，如初始位置 $x(0)$ 和初速度 $x'(0)$）。\n  - Initial Value Problem（IVP · 微分方程 + 初值条件）：单看一个微分方程，通常得到的是带任意常数 $C$ 的通解（general solution），几何上是一整族互不相交的曲线。一旦同时给出某时刻的具体数值（如 $P(0) = P_0$ 或 $y(1) = 5$），就把常数 $C$ 唯一确定下来，得到特解（particular solution）。两者打包在一起，在 DKU 英文试卷里叫 Initial Value Problem (IVP)。","【02 · 第一个模型：指数增长与衰减】人口越多，每小时新增就越多：试出第一个解\n\n先看最简单的理想场景：把一群细菌放进食物充足、没有天敌、也没有拥挤限制的培养皿。设 $P(t)$ 是 $t$ 时刻的数量。既然每个个体都在以同样的节奏分裂繁殖，那么「总量越多，这一刻新增得就越快」——翻译成数学语言就是「增长率正比于当前人口本身」：$$\\frac{dP}{dt} = kP$$ 这里 $k$ 是一个待定的比例常数（需要靠实验数据反解）。\n\n哪怕暂时还没学任何正式求解套路，我们也能凭直觉猜出解的模样：什么函数的导数，刚好等于它自己的常数倍？ 指数函数 $e^{kt}$！试着令 $P(t) = Ce^{kt}$，两边求导立刻验证：$P'(t) = C \\cdot ke^{kt} = k\\bigl(Ce^{kt}\\bigr) = kP(t)$。再代入 $t = 0$，得到 $P(0) = Ce^{0} = C$——原来常数 $C$ 不是随手写的符号，它就是初始人口。当 $k > 0$ 时模型描述增长，当 $k < 0$ 时则是放射性衰变或药物代谢这类衰减过程。\n\n【多问一句】多问一句：如果某细菌满足 dP/dt = 0.2P，这代表它每小时增长恰好 20% 吗？\n并不完全相等，而且会稍微多一点！$k = 0.2$ 表示的是瞬时相对变化率，但新生出来的细菌在同一小时内也会继续分裂（类似连续复利）。所以经过 $t = 1$ 小时后，人口变成了 $P(0)e^{0.2} \\approx 1.2214 P(0)$，实际增幅约 $22.14\\%$ 而不是 $20\\%$。只有 $k$ 非常小时（如 $0.01$），$e^k \\approx 1 + k$ 两者才几乎一致。","【核心公式】指数增长模型\n$$\\frac{dP}{dt}=kP$$\n代入 $t=0$：$P(0)=Ce^{k\\cdot 0}=C$。所以常数 $C$ 就是初始人口。$k>0$ 时是增长，$k<0$ 时是衰减（放射性衰变、药物代谢都是同一个式子）。\n$$P(t)=Ce^{kt}$$\n注意  人口只有正值，所以实际只取 $C>0$ 那半边。数学上 $C<0$ 也是解，但它不对应任何真实人口。","【03 · 环境有限时：阻滞增长与平衡解】当资源不再无限，曲线如何从疯狂飙升拐成温柔的 S 形？\n\n指数模型在早期非常准，但它暗藏一个荒唐的预言：只要时间足够长，任何细菌或兔群都会冲破地球质量。现实世界总有食物、空间和天敌的天花板——当种群数量靠近某个环境上限 $M$ 时，增长必然放慢；万一不小心超过了 $M$，种群甚至会回落。于是我们需要在原方程后面乘上一个「刹车因子」：$$\\frac{dP}{dt} = kP\\left(1 - \\frac{P}{M}\\right)$$\n\n读懂这个 Logistic 模型与承载容量（Carrying Capacity）（最初由 Verhulst 在 19 世纪提出）的关键，是看括号 $\\left(1 - \\dfrac{P}{M}\\right)$ 在不同阶段的符号变化：当 $P$ 远小于 $M$ 时，分数 $P/M \\approx 0$，括号接近 $1$，方程退化回 $kP$（早期仍像指数一样猛冲）；当 $P$ 越来越靠近 $M$ 时，刹车因子趋近 $0$，增长速度自然放缓；而如果某次投毒或迁入让 $P > M$，括号立刻翻负，$dP/dt < 0$，人口乖乖往回降。\n  - Logistic Model & Carrying Capacity（承载容量 M，部分教材记作 K）：方程中的上限参数 $M$ 叫做承载容量（carrying capacity）——环境长期能够养活的最大种群规模。提示：Stewart 微积分教材（即本课）统一用字母 $M$，但生物课与许多英文教材常写作 $K$，见到 $kP(1 - P/K)$ 时认出是同一个模型即可。\n  - 历史注记：1838 年 Verhulst 的阻滞方程：比利时数学家 Pierre-François Verhulst 在 1838–1845 年研究欧洲人口统计表时，发现 Malthus 的纯指数预测严重失真，于是引入了自我抑制项 $-kP^2/M$ 并给曲线起名为 logistic，一直沿用至今。\n\n顺着这个刹车机制，不用解出公式也能一眼看穿整张解曲线的骨架：只要让右边为零，就能找到两个永远静止不动的常数解 $P(t) \\equiv 0$ 和 $P(t) \\equiv M$，它们叫做 平衡解（Equilibrium Solution）。从 $0 < P(0) < M$ 出发的任何曲线都会被 $0$ 推开、缓慢加速到 $M/2$ 附近最陡，再逐渐贴近 $M$；从 $P(0) > M$ 出发的曲线也会被拉回 $M$。因此 $M$ 叫稳定平衡，$0$ 叫不稳定平衡——一条水平虚线就把整个未来的去向分得清清楚楚。\n  - Equilibrium Solution：令变化率为 0 的常数解：如果某个常数函数 $P(t) \\equiv c$ 代入方程后左边导数为 $0$、右边也为 $0$，它就是平衡解。若附近出发的曲线都朝它靠拢，叫稳定平衡（stable equilibrium）（如 $P \\equiv M$）；若稍微偏离一点就越走越远，叫不稳定平衡（unstable equilibrium）（如 $P \\equiv 0$）。\n\n【多问一句】多问一句：如果某个种群恰好从 0 < P(0) < M 出发，它会在有限时间里「刚好撞上」P = M 吗？\n在光滑的连续数学模型里不会。越靠近 $M$，括号 $(1 - P/M)$ 越小，增长速度按比例萎缩——就像每次只走完剩下距离的一半，所以曲线只会无限逼近水平线 $P = M$ 却永不穿过去（这一现象也叫解曲线在光滑方程下不会相交）。实际生态里当然会有随机波动，但模型抓住了「接近饱和时阻力越来越大」的本质。","【核心公式】Logistic 模型（阻滞增长）\n$$\\frac{dP}{dt}=kP\\left(1-\\frac{P}{M}\\right)$$\n由 Verhulst 在 1840 年代推广，用来刻画受资源约束的人口变化。$M$ 是承载容量（部分教材写作 $K$）。\n注意  常数解：$P(t)\\equiv 0$ 和 $P(t)\\equiv M$ 都是解——因为右边有一个因子为零。这类常数解叫平衡解（equilibrium solution）。","【步骤】\n1. 定变量  先声明谁是自变量、谁是未知函数。时间是自变量几乎总是对的；$P$、$x$、$I$ 这些是未知函数。\n2. 写变化率  把「增长 / 减少 / 变化」这个词翻译成导数：$\\dfrac{dP}{dt}$、$\\dfrac{dx}{dt}$、$\\dfrac{dI}{dt}$。\n3. 写「正比于」  「$A$ 正比于 $B$」就是 $A=kB$，$k$ 是待定常数。这一句几乎覆盖了所有物理建模的第一句话。\n4. 补边界条件  方程只给出一族解。要定下唯一那一个，必须再给一个初始值，比如 $P(0)=P_0$。","【英文证明示范】不解方程，三步看懂为什么 P ≡ M 是稳定平衡\nFor $\\dfrac{dP}{dt} = kP\\left(1 - \\dfrac{P}{M}\\right)$ with $k > 0, M > 0$, justify why $P \\equiv M$ is a stable equilibrium solution.\nStep 1: Set $P(t) \\equiv M$. Then $\\text{LHS} = \\dfrac{dM}{dt} = 0$ and $\\text{RHS} = kM(1 - M/M) = 0$. [equilibrium check]\nStep 2: When $0 < P < M$, both $kP > 0$ and $(1 - P/M) > 0$, so $\\dfrac{dP}{dt} > 0$ (increasing toward $M$). [sign below M]\nStep 3: When $P > M$, $kP > 0$ while $(1 - P/M) < 0$, so $\\dfrac{dP}{dt} < 0$ (decreasing back to $M$). [sign above M]","【例题】例题 1 · ★ 验证解\n\n题干\n验证 $P(t)=Ce^{kt}$ 是 $\\dfrac{dP}{dt}=kP$ 的解，并说明 $C$ 的物理意义。\n\n解答\n1. 求导：  $P'(t)=C\\cdot ke^{kt}$。\n2. 比右边：  $kP(t)=k\\cdot Ce^{kt}=Cke^{kt}$。两式相同，验证通过。\n3. 定常数：  令 $t=0$，$P(0)=Ce^{0}=C$。所以 $C$ 是初始人口。\n\n$$P(t)=P(0)\\,e^{kt}$$\n\n验算\n「猜一个解再验证」是微分方程最基础的解法。考试里很多题不要求你解，只要求你验证某个函数是不是解——那更简单，直接代进去看两边等不等。","【例题】例题 2 · ★★ 从描述写方程\n\n题干\n某细菌培养在理想条件下，每小时的数量增长量正比于当时的数量。写出微分方程并解出来。$t=0$ 时有 100 个，$t=3$ 时有 400 个，求 $k$。\n\n解答\n1. 写方程：  「增长量正比于当时数量」→ $\\dfrac{dP}{dt}=kP$。\n2. 通解：  $P(t)=Ce^{kt}$，$C=P(0)=100$。\n3. 代初值：  $P(3)=100e^{3k}=400$，即 $e^{3k}=4$。\n4. 解 $k$：  两边取对数，$3k=\\ln 4$，$k=\\dfrac{\\ln 4}{3}\\approx0.462$。\n\n$$P(t)=100\\,e^{\\frac{\\ln 4}{3}t}=100\\cdot 4^{t/3}$$\n\n验算\n注意最后那个等价形式：$e^{(\\ln4)t/3}=4^{t/3}$。因为 $e^{a\\ln b}=b^{a}$。写成 $4^{t/3}$ 更好读——每 3 小时翻 4 倍，一眼就能心算。","【例题】例题 3 · ★★ logistic 的两个平衡解\n\n题干\n对方程 $\\dfrac{dP}{dt}=kP\\left(1-\\dfrac{P}{M}\\right)$，验证 $P\\equiv0$ 和 $P\\equiv M$ 都是解，并说明它们的稳定性。\n\n解答\n1. 代 $P\\equiv0$：  左边 $=0$；右边 $=k\\cdot0\\cdot(1-0)=0$。成立。\n2. 代 $P\\equiv M$：  左边 $=0$（常数函数导数为 0）；右边 $=kM\\left(1-\\dfrac{M}{M}\\right)=kM\\cdot0=0$。成立。\n3. 稳定性：  从 $00$，解离开 0 走向 $M$；从 $P>M$ 出发，$\\dfrac{dP}{dt}<0$，解也回到 $M$。所以 $M$ 稳定，$0$ 不稳定。\n\n$$P\\equiv 0 \\;(\\text{不稳定}) \\qquad P\\equiv M \\;(\\text{稳定})$$\n\n验算\n为什么先看平衡解：它们把整个相空间分成几段，每段的走向由「导数的符号」决定。这一步不需要解方程——只看右边什么时候为 0、什么时候为正为负，就能画出所有解曲线的走向。","【例题】例题 4 · ★★ 弹簧：二阶方程长什么样\n\n题干\n质量 $m$ 的物体挂在竖直弹簧下端，胡克定律给出回复力 $-kx$。写出运动方程并说明它的阶数。\n\n解答\n1. 牛顿第二定律：  力 $=ma$，而加速度是位移的二阶导 $\\dfrac{d^2x}{dt^2}$。所以 $m\\dfrac{d^2x}{dt^2}=-kx$。\n2. 改写：  $\\dfrac{d^2x}{dt^2}=-\\dfrac{k}{m}x$。\n3. 读意思：  「二阶导等于原函数的负数倍」——这正是正弦 / 余弦的性质。所以解是振荡的。\n4. 判阶数：  方程里出现的最高阶导数是二阶，所以它是二阶微分方程。\n\n$$m\\dfrac{d^2x}{dt^2}=-kx \\quad\\Longleftrightarrow\\quad x(t)=A\\cos\\omega t+B\\sin\\omega t,\\;\\; \\omega=\\sqrt{k/m}$$\n\n验算\n这一章只解一阶方程，弹簧方程列出来是为了让你认识「二阶长什么样」。它的解法属于第 17 章，这里只要会说「最高阶是二，所以是二阶」就够。","【例题】例题 5 · ★★★ 通解 vs 特解\n\n题干\n$\\dfrac{dy}{dx}=2x$，求通解；若再要求 $y(1)=5$，求特解。\n\n解答\n1. 通解：  直接积分：$y=\\int 2x\\,dx=x^2+C$。$C$ 任意，所以这是一族抛物线。\n2. 代初值：  $y(1)=1+C=5$，得 $C=4$。\n3. 特解：  满足初值的那一条是 $y=x^2+4$。\n\n$$\\text{通解 } y=x^2+C \\qquad \\text{特解 } y=x^2+4$$\n\n验算\n术语要分清：不带初值条件的是通解（一族），带初值的是特解（一条）。题目说「求 $y(0)=1$ 的解」时，那个初值条件是解题的一部分，不能漏。","【例题】例题 6 · ★★★ RL 电路\n\n题干\n含电阻 $R$ 和电感 $L$ 的电路，外加电压 $E(t)$。用基尔霍夫电压定律写出电流 $I(t)$ 满足的方程。\n\n解答\n1. 两个压降：  电阻上 $RI$（欧姆定律）；电感上 $L\\dfrac{dI}{dt}$。\n2. 基尔霍夫律：  各压降之和 $=$ 外加电压，即 $L\\dfrac{dI}{dt}+RI=E(t)$。\n3. $E$ 为常数时：  这是可分离的一阶方程，解为 $I(t)=\\dfrac{E}{R}\\left(1-e^{-Rt/L}\\right)$（设 $I(0)=0$）。\n\n$$L\\dfrac{dI}{dt}+RI=E(t)$$\n\n验算\n物理模型的价值在于「系数有含义」：$L/R$ 是时间常数，决定电流爬升多快；$E/R$ 是最终稳态电流。看到答案里的 $\\dfrac{E}{R}$ 就知道它一定对——因为电感在直流稳态下相当于短路。","【批改找错】MATH 105 · §9.1 建模草稿\n- 原句：某放射性物质衰变速率正比于当前质量 $m(t)$，故建模为 $\\dfrac{dm}{dt} = km$（$k > 0$）。\n  订正：若约定 $k > 0$，应写为 $\\dfrac{dm}{dt} = -km$（其通解为 $m(t) = m_0 e^{-kt}$）。（写完方程立刻用常识查符号：质量 $m > 0$ 时，衰变应该让 $dm/dt < 0$。）\n- 原句：受资源上限 $M$ 限制的种群阻滞模型写作 $\\dfrac{dP}{dt} = kP \\cdot 1 - \\dfrac{P}{M}$。\n  订正：应补齐括号：$\\dfrac{dP}{dt} = kP\\left(1 - \\dfrac{P}{M}\\right)$，确保 $P \\equiv 0$ 与 $P \\equiv M$ 都是平衡解。（检查阻滞模型最快的办法：分别代入 $P = 0$ 和 $P = M$，看右边是否同时归零。）\n- 原句：解完 $\\dfrac{dy}{dx} = 2x$ 得唯一解 $y = x^2$；而 $P \\equiv M$ 只是无意义的常数，不算解。\n  订正：无初值时通解为 $y = x^2 + C$（需初值条件才得特解）；且 $P \\equiv M$ 是具有核心生态意义的稳定平衡解。（阶数 = 确定唯一特解所需的初始条件个数（一阶需 1 个，二阶需 2 个）。）","【自测】\n1. 验证 $y=3e^{-2x}$ 是 $\\dfrac{dy}{dx}=-2y$ 的解。\n   答  $y'=-6e^{-2x}$；$-2y=-2\\cdot3e^{-2x}=-6e^{-2x}$。两边相同，成立。验证题只要代入比两边。\n2. 求 $\\dfrac{dy}{dx}=6x^2$ 满足 $y(0)=2$ 的解。\n   答  $y=2x^3+C$，代入得 $C=2$，所以 $y=2x^3+2$。先积分再定常数，顺序不能反。\n3. 写出「某物质衰变速率正比于当前质量」的微分方程。\n   答  $\\dfrac{dm}{dt}=-km$（$k>0$）。负号表示减少，这是最容易漏的地方——「正比于」本身不含方向，方向要从「衰变」这个词读出来。\n4. 某人口满足 $\\dfrac{dP}{dt}=0.02P$，$P(0)=5000$，求 $P(10)$。\n   答  $P=5000e^{0.02t}$，$P(10)=5000e^{0.2}\\approx5000\\times1.2214\\approx6107$。先写通解再代 $t$，不要一步一步乘。\n5. logistic 方程里 $P=M$ 时 $\\dfrac{dP}{dt}$ 等于多少？这意味着什么？\n   答  等于 0。意味着人口停在承载容量上不再变化——这就是「稳定平衡」，现实里的长期状态。\n6. $\\dfrac{d^2y}{dx^2}+9y=0$ 是几阶？需要几个初始条件？\n   答  二阶（最高是 $\\dfrac{d^2y}{dx^2}$），需要 2 个初始条件（通常给 $y(0)$ 和 $y'(0)$）。阶数 $=$ 需要的初始条件个数，这条规律一阶也成立。","【一页速记】\n1. 微分方程 = 含未知函数及其导数的方程，解它是「反向求导」。\n2. 「正比于」写成 $A=kB$，$k$ 待定；「增长 / 减少」的符号要自己读出来。\n3. $\\dfrac{dP}{dt}=kP$ 的解是 $P=Ce^{kt}$，$C=P(0)$。\n4. logistic：$\\dfrac{dP}{dt}=kP\\left(1-\\dfrac{P}{M}\\right)$，两个平衡解 $0$（不稳定）和 $M$（稳定）。\n5. 通解带常数、特解带初值；没有初值条件就写不出唯一解。\n6. 阶数 = 最高阶导数的阶，也等于需要的初始条件个数。","【对照表】三个模型并排看\n| 模型 | 方程 | 解的样子 | 长期行为 |\n| --- | --- | --- | --- |\n| 指数增长 | $\\dfrac{dP}{dt}=kP$ | $P=Ce^{kt}$ | 无限增长（或无限趋零） |\n| logistic | $\\dfrac{dP}{dt}=kP\\left(1-\\dfrac{P}{M}\\right)$ | S 形曲线 | 趋近上限 $M$ |\n| 弹簧（二阶） | $m\\dfrac{d^2x}{dt^2}=-kx$ | 正弦 + 余弦 | 来回振荡，不衰减 |\n看方程猜形状：右边和 $P$ 成正比 → 指数；右边有「减项」→ S 形趋稳；右边是「负的原函数」→ 振荡。这三条能让你在不解方程的情况下说出解的大致样子。"];window.__LEARN_META={"lessonId":"math105/ch9/9.1","courseId":"math105","secId":"9.1","href":"courses/math105/ch9/9.1/index.html","head":"我在自学微积分 II（Calculus II），教材 Stewart, Early Transcendentals 9e。\n当前是第 9 章 微分方程，9.1 微分方程建模（Modeling with Differential Equations）。","course":"微积分 II","section":"9.1 微分方程建模","minutes":32};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：Order of a Differential Equation（微分方程的阶）","ans":"方程里出现的<strong>最高阶导数是几阶</strong>，它就是几阶微分方程。例如 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0574em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3714em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">t</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6944em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span></span></span></span> 是一阶（需要 <strong>1 个</strong>初始条件确定唯一解），弹簧方程 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.1771em;vertical-align:-0.686em;\"></span><span class=\"mord mathnormal\">m</span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.4911em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord\"><span class=\"mord mathnormal\">t</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.7401em;\"><span style=\"top:-2.989em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mord mathnormal\">x</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7778em;vertical-align:-0.0833em;\"></span><span class=\"mord\">−</span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mord mathnormal\">x</span></span></span></span> 是二阶（需要 <strong>2 个</strong>初始条件，如初始位置 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\">x</span><span class=\"mopen\">(</span><span class=\"mord\">0</span><span class=\"mclose\">)</span></span></span></span> 和初速度 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1.0019em;vertical-align:-0.25em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">x</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.7519em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">′</span></span></span></span></span></span></span></span></span><span class=\"mopen\">(</span><span class=\"mord\">0</span><span class=\"mclose\">)</span></span></span></span>）。"},{"tag":"关键概念","title":"解释：Initial Value Problem（IVP · 微分方程 + 初值条件）","ans":"单看一个微分方程，通常得到的是带任意常数 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">C</span></span></span></span> 的<strong>通解（general solution）</strong>，几何上是一整族互不相交的曲线。一旦同时给出某时刻的具体数值（如 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord\">0</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8333em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">0</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span></span></span></span> 或 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">y</span><span class=\"mopen\">(</span><span class=\"mord\">1</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">5</span></span></span></span>），就把常数 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">C</span></span></span></span> 唯一确定下来，得到<strong>特解（particular solution）</strong>。两者打包在一起，在 DKU 英文试卷里叫 <strong>Initial Value Problem (IVP)</strong>。"},{"tag":"核心公式","title":"指数增长模型","ans":"<div style=\"margin:6px 0;text-align:center\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0574em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3714em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">t</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6944em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span></span></span></span></span></div><div style=\"margin:6px 0;text-align:center\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">t</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8991em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">C</span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8991em;\"><span style=\"top:-3.113em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.0315em;\">k</span><span class=\"mord mathnormal mtight\">t</span></span></span></span></span></span></span></span></span></span></span></span></span></div><p style=\"margin:6px 0 0\">代入 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6151em;\"></span><span class=\"mord mathnormal\">t</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span>：<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord\">0</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8491em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">C</span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8491em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mathnormal mtight\" style=\"margin-right:0.0315em;\">k</span><span class=\"mbin mtight\">⋅</span><span class=\"mord mtight\">0</span></span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">C</span></span></span></span>。所以<strong>常数 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">C</span></span></span></span> 就是初始人口</strong>。<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7335em;vertical-align:-0.0391em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">&gt;</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span> 时是增长，<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7335em;vertical-align:-0.0391em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">&lt;</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span> 时是衰减（放射性衰变、药物代谢都是同一个式子）。</p>"},{"tag":"关键概念","title":"解释：Logistic Model & Carrying Capacity（承载容量 M，部分教材记作 K）","ans":"方程中的上限参数 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">M</span></span></span></span> 叫做<strong>承载容量（carrying capacity）</strong>——环境长期能够养活的最大种群规模。提示：Stewart 微积分教材（即本课）统一用字母 <strong><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">M</span></span></span></span></strong>，但生物课与许多英文教材常写作 <strong><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">K</span></span></span></span></strong>，见到 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord\">1</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mord\">/</span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">K</span><span class=\"mclose\">)</span></span></span></span> 时认出是同一个模型即可。"},{"tag":"关键概念","title":"解释：历史注记：1838 年 Verhulst 的阻滞方程","ans":"比利时数学家 Pierre-François Verhulst 在 1838–1845 年研究欧洲人口统计表时，发现 Malthus 的纯指数预测严重失真，于是引入了自我抑制项 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1.0641em;vertical-align:-0.25em;\"></span><span class=\"mord\">−</span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mord\">/</span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">M</span></span></span></span> 并给曲线起名为 <strong>logistic</strong>，一直沿用至今。"},{"tag":"关键概念","title":"解释：Equilibrium Solution：令变化率为 0 的常数解","ans":"如果某个常数函数 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">t</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">≡</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\">c</span></span></span></span> 代入方程后左边导数为 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span>、右边也为 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span>，它就是<strong>平衡解</strong>。若附近出发的曲线都朝它靠拢，叫<strong>稳定平衡（stable equilibrium）</strong>（如 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">≡</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">M</span></span></span></span>）；若稍微偏离一点就越走越远，叫<strong>不稳定平衡（unstable equilibrium）</strong>（如 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">≡</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span>）。"},{"tag":"核心公式","title":"Logistic 模型（阻滞增长）","ans":"<div style=\"margin:6px 0;text-align:center\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0574em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3714em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">t</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.4em;vertical-align:-0.95em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"minner\"><span class=\"mopen delimcenter\" style=\"top:0em;\"><span class=\"delimsizing size3\">(</span></span><span class=\"mord\">1</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3603em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">M</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mclose delimcenter\" style=\"top:0em;\"><span class=\"delimsizing size3\">)</span></span></span></span></span></span></span></div><p style=\"margin:6px 0 0\">由 Verhulst 在 1840 年代推广，用来刻画受资源约束的人口变化。<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">M</span></span></span></span> 是承载容量（部分教材写作 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">K</span></span></span></span>）。</p>"},{"tag":"易错批改 1","title":"第 1 步把「衰变」翻译成了哪个方向的方程？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>若约定 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7335em;vertical-align:-0.0391em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">&gt;</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span>，应写为 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0574em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3714em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">t</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">m</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7778em;vertical-align:-0.0833em;\"></span><span class=\"mord\">−</span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mord mathnormal\">m</span></span></span></span>（其通解为 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\">m</span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">t</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.9991em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">m</span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-left:0em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">0</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8491em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mathnormal mtight\" style=\"margin-right:0.0315em;\">k</span><span class=\"mord mathnormal mtight\">t</span></span></span></span></span></span></span></span></span></span></span></span>）。</p><p style=\"margin:0\">写完方程立刻用常识查符号：质量 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.5782em;vertical-align:-0.0391em;\"></span><span class=\"mord mathnormal\">m</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">&gt;</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span> 时，衰变应该让 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">m</span><span class=\"mord\">/</span><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">t</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">&lt;</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span>。</p>"},{"tag":"易错批改 2","title":"第 2 步少了一对非常关键的符号，造成什么后果？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>应补齐括号：<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0574em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3714em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">t</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.4em;vertical-align:-0.95em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"minner\"><span class=\"mopen delimcenter\" style=\"top:0em;\"><span class=\"delimsizing size3\">(</span></span><span class=\"mord\">1</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3603em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">M</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mclose delimcenter\" style=\"top:0em;\"><span class=\"delimsizing size3\">)</span></span></span></span></span></span>，确保 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">≡</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span> 与 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">≡</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">M</span></span></span></span> 都是平衡解。</p><p style=\"margin:0\">检查阻滞模型最快的办法：分别代入 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span> 和 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">M</span></span></span></span>，看右边是否同时归零。</p>"},{"tag":"易错批改 3","title":"第 3 步同时踩了两个概念坑，最准确的纠正是哪一项？","ans":"<p style=\"margin:0 0 6px\"><strong>订正：</strong>无初值时通解为 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">y</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8974em;vertical-align:-0.0833em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">x</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">C</span></span></span></span>（需初值条件才得特解）；且 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">≡</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.109em;\">M</span></span></span></span> 是具有核心生态意义的稳定平衡解。</p><p style=\"margin:0\">阶数 = 确定唯一特解所需的初始条件个数（一阶需 1 个，二阶需 2 个）。</p>"},{"tag":"快问快答 1","title":"验证 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">y</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\">3</span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">2</span><span class=\"mord mathnormal mtight\">x</span></span></span></span></span></span></span></span></span></span></span></span> 是 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0574em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3714em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">x</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">y</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8389em;vertical-align:-0.1944em;\"></span><span class=\"mord\">−</span><span class=\"mord\">2</span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">y</span></span></span></span> 的解。","ans":"<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.9463em;vertical-align:-0.1944em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">y</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.7519em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">′</span></span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8974em;vertical-align:-0.0833em;\"></span><span class=\"mord\">−</span><span class=\"mord\">6</span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">2</span><span class=\"mord mathnormal mtight\">x</span></span></span></span></span></span></span></span></span></span></span></span>；<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8389em;vertical-align:-0.1944em;\"></span><span class=\"mord\">−</span><span class=\"mord\">2</span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">y</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">−</span><span class=\"mord\">2</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">⋅</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\">3</span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">2</span><span class=\"mord mathnormal mtight\">x</span></span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8974em;vertical-align:-0.0833em;\"></span><span class=\"mord\">−</span><span class=\"mord\">6</span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">2</span><span class=\"mord mathnormal mtight\">x</span></span></span></span></span></span></span></span></span></span></span></span>。两边相同，成立。<strong>验证题只要代入比两边</strong>。"},{"tag":"快问快答 2","title":"求 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0574em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3714em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">x</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">y</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\">6</span><span class=\"mord\"><span class=\"mord mathnormal\">x</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span></span></span></span> 满足 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">y</span><span class=\"mopen\">(</span><span class=\"mord\">0</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">2</span></span></span></span> 的解。","ans":"<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">y</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8974em;vertical-align:-0.0833em;\"></span><span class=\"mord\">2</span><span class=\"mord\"><span class=\"mord mathnormal\">x</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">3</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">C</span></span></span></span>，代入得 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0715em;\">C</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">2</span></span></span></span>，所以 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.625em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0359em;\">y</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8974em;vertical-align:-0.0833em;\"></span><span class=\"mord\">2</span><span class=\"mord\"><span class=\"mord mathnormal\">x</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">3</span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">2</span></span></span></span>。<strong>先积分再定常数</strong>，顺序不能反。"},{"tag":"快问快答 3","title":"写出「某物质衰变速率正比于当前质量」的微分方程。","ans":"<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0574em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3714em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">t</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">m</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7778em;vertical-align:-0.0833em;\"></span><span class=\"mord\">−</span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mord mathnormal\">m</span></span></span></span>（<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7335em;vertical-align:-0.0391em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0315em;\">k</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">&gt;</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">0</span></span></span></span>）。<strong>负号表示减少</strong>，这是最容易漏的地方——「正比于」本身不含方向，方向要从「衰变」这个词读出来。"},{"tag":"快问快答 4","title":"某人口满足 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0574em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3714em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\">t</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">d</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord\">0.02</span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span></span></span></span>，<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord\">0</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">5000</span></span></span></span>，求 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord\">10</span><span class=\"mclose\">)</span></span></span></span>。","ans":"<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\">5000</span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">0.02</span><span class=\"mord mathnormal mtight\">t</span></span></span></span></span></span></span></span></span></span></span></span>，<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.1389em;\">P</span><span class=\"mopen\">(</span><span class=\"mord\">10</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8141em;\"></span><span class=\"mord\">5000</span><span class=\"mord\"><span class=\"mord mathnormal\">e</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">0.2</span></span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">≈</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">5000</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">1.2214</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">≈</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6444em;\"></span><span class=\"mord\">6107</span></span></span></span>。<strong>先写通解再代 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6151em;\"></span><span class=\"mord mathnormal\">t</span></span></span></span></strong>，不要一步一步乘。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"math105",sec:"9.1",label:"§9.1 微分方程建模",href:"courses/math105/ch9/9.1/index.html",courseRelHref:"ch9/9.1/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
-  var MKEY="learn-motion";
-  var MPKEY="learn-motion-prefs";
-  var MODES=["snappy","gentle","off"];
-  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
-
-  function prefersReduced(){
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const {MKEY,MPKEY,MODES,media,prefersReduced,getMode,getPrefs,hydrate}=(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
   }
-  function getMode(){
-    try{
-      var s=localStorage.getItem(MKEY);
-      if(s && MLABELS[s]) return s;
-    }catch(e){}
-    return prefersReduced()?"off":"snappy";
-  }
-  function getPrefs(){
-    var def={radial:true,reveal:true,ribbon:true};
-    try{
-      var o=JSON.parse(localStorage.getItem(MPKEY)||"null");
-      if(o && typeof o==="object"){
-        if(typeof o.radial==="boolean") def.radial=o.radial;
-        if(typeof o.reveal==="boolean") def.reveal=o.reveal;
-        if(typeof o.ribbon==="boolean") def.ribbon=o.ribbon;
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
       }
-    }catch(e){}
-    return def;
+    } catch {}
+    return prefs;
   }
-  function applyPrefs(p){
-    document.documentElement.setAttribute("data-radial",p.radial?"on":"off");
-    document.documentElement.setAttribute("data-reveal",p.reveal?"on":"off");
-    document.documentElement.setAttribute("data-ribbon",p.ribbon?"on":"off");
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
   }
-  function applyMode(m){
-    document.documentElement.setAttribute("data-motion",m);
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})();
+  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
+  function syncMotion(){
+    var state=hydrate(), m=state.mode;
     if(m==="off"){
       document.querySelectorAll(".m-reveal:not(.is-in)").forEach(function(n){n.classList.add("is-in");});
     }
@@ -7982,33 +8059,41 @@ document.addEventListener("DOMContentLoaded",function(){
       b.textContent=MLABELS[m];
       b.setAttribute("aria-label","切换动效强度：当前 "+MLABELS[m]);
     });
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:m,prefs:getPrefs()}}));
+    document.dispatchEvent(new CustomEvent("lab:motion",{detail:state}));
+  }
+  function saveMotion(key,value){
+    try{localStorage.setItem(key,value);}
+    catch(error){return {ok:false,error:error};}
+    syncMotion();
+    return {ok:true};
   }
   window.__labMotionMode=getMode;
   window.__labSetMotion=function(m){
-    if(!MLABELS[m]) return;
-    try{localStorage.setItem(MKEY,m);}catch(err){}
-    applyMode(m);
+    if(!MODES.includes(m)) return {ok:false,error:new TypeError("Invalid motion mode")};
+    return saveMotion(MKEY,m);
   };
   window.__labMotionPrefs=getPrefs;
   window.__labSetMotionPref=function(key,val){
     var p=getPrefs();
+    if(!Object.hasOwn(p,key)) return {ok:false,error:new TypeError("Invalid motion preference")};
     p[key]=!!val;
-    try{localStorage.setItem(MPKEY,JSON.stringify(p));}catch(err){}
-    applyPrefs(p);
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:getMode(),prefs:p}}));
+    return saveMotion(MPKEY,JSON.stringify(p));
   };
-  applyPrefs(getPrefs());
-  applyMode(getMode());
+  window.addEventListener("storage",function(e){
+    if(e.key===null || e.key===MKEY || e.key===MPKEY) syncMotion();
+  });
+  window.addEventListener("pageshow",syncMotion);
+  if(media && media.addEventListener) media.addEventListener("change",syncMotion);
+  else if(media && media.addListener) media.addListener(syncMotion);
+  syncMotion();
 
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-lab-motion]");
     if(!b) return;
     var cur=getMode();
     var next=MODES[(MODES.indexOf(cur)+1)%MODES.length];
-    try{localStorage.setItem(MKEY,next);}catch(err){}
-    applyMode(next);
-    if(window.__labToast) window.__labToast("动效模式："+MLABELS[next]);
+    var result=window.__labSetMotion(next);
+    if(window.__labToast) window.__labToast(result.ok?"动效模式："+MLABELS[next]:"动效设置保存失败");
   });
 
   /* ── 1. iOS 级滑动指示胶囊 ── */
@@ -8295,10 +8380,11 @@ document.addEventListener("DOMContentLoaded",function(){
       if(cfg.onComplete) cfg.onComplete();
       return {stop:function(){stopped=true;}};
     }
-    if(getMode()==="gentle"){k=380;d=36;}
+    // 从静止开始临界阻尼归位，避免拖拽释放速度把元素带过终点。
+    if(getMode()==="gentle"){k=380*m;d=2*Math.sqrt(k*m);v=0;}
     function tick(now){
       if(stopped) return;
-      var dt=Math.min(0.032,(now-last)/1000);
+      var dt=Math.max(0,Math.min(0.032,(now-last)/1000));
       last=now;
       var steps=2, h=dt/steps;
       for(var i=0;i<steps;i++){
@@ -8724,6 +8810,8 @@ window.__learnIcon=window.__labIcon=(function(){
     motion:"learn-motion",
     motionPrefs:"learn-motion-prefs",
     plugins:"learn-plugins-v1",
+    coursePluginsPrefix:"learn-plugins-v2.",
+    pluginPurity:"learn-plugins-purity-v1",
     copyCfg:"learn.copyCfg",
     aiModel:"learn-ai-model",
     aiByok:"learn-ai-byok-v1",
@@ -9077,15 +9165,193 @@ window.__learnIcon=window.__labIcon=(function(){
       writeJson(KEYS.reading,next);
       return next;
     },
-    getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(patch){
-      var next=this.getPlugins();
-      Object.keys(DEFAULTS.plugins).forEach(function(id){
-        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+    ...(function createPluginStore(win, storage, keys, defaults, plain) {
+  const globalKey = keys.plugins, prefix = keys.coursePluginsPrefix, purityKey = keys.pluginPurity;
+  const ids = Object.keys(defaults);
+  const validCourse = id => typeof id === "string" && /^[a-z0-9_-]{1,40}$/.test(id)
+    && !["__proto__", "prototype", "constructor"].includes(id);
+  const validPatch = obj => plain(obj) && Object.keys(obj).every(id => ids.includes(id) && typeof obj[id] === "boolean");
+  const invalid = () => ({ ok: false, error: new TypeError("Invalid plugin preferences") });
+
+  // 旧版 patch 和磁盘数据只取白名单内的自有布尔属性。
+  function filter(obj) {
+    const out = {};
+    for (const id of ids) {
+      if (obj && Object.hasOwn(obj, id) && typeof obj[id] === "boolean") out[id] = obj[id];
+    }
+    return out;
+  }
+  function read(key, strict = false) {
+    try { return filter(JSON.parse(storage().getItem(key) || "{}")); }
+    catch (error) {
+      if (strict) throw error;
+      return {};
+    }
+  }
+  function getGlobalPlugins() {
+    return { ...defaults, ...read(globalKey) };
+  }
+  function getCoursePluginOverrides(courseId) {
+    return validCourse(courseId) ? read(prefix + courseId) : {};
+  }
+  function getGlobalPurity() {
+    try { return storage().getItem(purityKey) === "1"; }
+    catch { return false; }
+  }
+  function getPlugins(courseId) {
+    if (getGlobalPurity()) return Object.fromEntries(ids.map(id => [id, false]));
+    return { ...getGlobalPlugins(), ...getCoursePluginOverrides(courseId) };
+  }
+  // 事件 detail 始终是完整的八项有效值。批操作只通知一次，附带成功的存储键。
+  function notify(changed, courseId) {
+    if (!changed.length || !win.dispatchEvent) return;
+    const event = new CustomEvent("learn:plugins", { detail: getPlugins(courseId) });
+    event.pluginKeys = changed;
+    win.dispatchEvent(event);
+  }
+  function save(key, value) {
+    if (value === null) storage().removeItem(key);
+    else storage().setItem(key, JSON.stringify(value));
+  }
+  function saveCourse(key, overrides) {
+    save(key, Object.keys(overrides).length ? overrides : null);
+  }
+  function commit(key, action, courseId) {
+    let result;
+    try { result = action(); }
+    catch (error) { return { ok: false, error }; }
+    notify([key], courseId);
+    return result ?? { ok: true };
+  }
+  function mergeGlobal(patch, strict = true) {
+    const next = { ...defaults, ...read(globalKey, strict), ...patch };
+    save(globalKey, next);
+    return next;
+  }
+  function setGlobalPlugins(patch) {
+    if (!validPatch(patch)) return invalid();
+    return commit(globalKey, () => mergeGlobal(patch));
+  }
+  function setPlugins(patch, courseId) {
+    // v1 允许混合 patch，忽略未知键及非布尔值，损坏的旧 JSON 也可从默认值恢复。
+    if (courseId === undefined) return commit(globalKey, () => mergeGlobal(filter(patch), false));
+    if (!validCourse(courseId) || !validPatch(patch)) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      // 和默认值相同也保留显式选择，只有 clear 才恢复继承。
+      saveCourse(key, { ...read(key, true), ...patch });
+      return getPlugins(courseId);
+    }, courseId);
+  }
+  function clearPluginOverride(courseId, pluginId) {
+    if (!validCourse(courseId) || (pluginId !== undefined && !ids.includes(pluginId))) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      if (pluginId === undefined) return save(key, null);
+      const next = read(key, true);
+      delete next[pluginId];
+      saveCourse(key, next);
+    }, courseId);
+  }
+  function setGlobalPurity(on) {
+    if (typeof on !== "boolean") return invalid();
+    return commit(purityKey, () => save(purityKey, on ? 1 : null));
+  }
+  function watchPlugins(scopeProvider, callback) {
+    function sync(event) {
+      const courseId = typeof scopeProvider === "function" ? scopeProvider() : scopeProvider;
+      const changed = event.type === "storage" ? [event.key] : event.pluginKeys;
+      if (changed && !changed.some(key => key === null || key === globalKey || key === purityKey ||
+          (validCourse(courseId) && key === prefix + courseId))) return;
+      callback(getPlugins(courseId), event);
+    }
+    const types = ["learn:plugins", "storage", "pageshow"];
+    types.forEach(type => win.addEventListener(type, sync));
+    return () => types.forEach(type => win.removeEventListener(type, sync));
+  }
+
+  // 先收集再删除，避免 Storage 的下标移动漏项。工厂恢复也清除非法后缀的残留键。
+  function courseKeys(known = [], reset = false) {
+    const found = new Set();
+    for (const id of known) if (validCourse(id)) found.add(prefix + id);
+    const db = storage();
+    for (let i = 0; i < db.length; i++) {
+      const key = db.key(i);
+      if (key?.startsWith(prefix) && (reset || validCourse(key.slice(prefix.length)))) found.add(key);
+    }
+    return found;
+  }
+  function batch(run) {
+    const changed = [], failed = [];
+    function attempt(key, action) {
+      try {
+        if (action() !== false) changed.push(key);
+        return true;
+      } catch (error) {
+        failed.push({ key, error });
+        return false;
+      }
+    }
+    try { run(attempt); }
+    catch (error) { failed.push({ key: prefix, error }); }
+    notify(changed);
+    return { ok: !failed.length, changed, failed, error: failed[0]?.error };
+  }
+  function applyPluginsToAllCourses(patch, known) {
+    if (!validPatch(patch)) return invalid();
+    const fields = Object.keys(patch);
+    return batch(attempt => {
+      // 全局写入失败时保留全部覆盖，避免回落到旧默认值。
+      if (!attempt(globalKey, () => mergeGlobal(patch))) return;
+      for (const key of courseKeys(known)) attempt(key, () => {
+        const next = read(key, true);
+        if (!fields.some(id => Object.hasOwn(next, id))) return false;
+        for (const id of fields) delete next[id];
+        saveCourse(key, next);
       });
-      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
-      return result.ok?next:result;
-    },
+    });
+  }
+  function exportPluginsSnapshot(known) {
+    const global = { ...defaults, ...read(globalKey, true) }, courses = {};
+    for (const key of courseKeys(known)) {
+      const overrides = read(key, true);
+      if (Object.keys(overrides).length) courses[key.slice(prefix.length)] = overrides;
+    }
+    return { version: 2, global, globalPurity: storage().getItem(purityKey) === "1", courses, plugins: { ...global } };
+  }
+  // v1 只合并全局值。v2 逐课还原稀疏表，默认保留未列出的课程，replace 才清除它们。
+  function importPluginsSnapshot(payload, options = {}) {
+    if (!plain(payload)) return invalid();
+    if (payload.version === undefined || payload.version === 1) {
+      if (!validPatch(payload.plugins)) return invalid();
+      return batch(attempt => attempt(globalKey, () => mergeGlobal(payload.plugins)));
+    }
+    const { global, globalPurity, courses } = payload;
+    if (payload.version !== 2 || !validPatch(global) || typeof globalPurity !== "boolean" || !plain(courses) ||
+        !Object.entries(courses).every(([id, map]) => validCourse(id) && validPatch(map))) return invalid();
+    return batch(attempt => {
+      attempt(globalKey, () => save(globalKey, { ...defaults, ...global }));
+      attempt(purityKey, () => save(purityKey, globalPurity ? 1 : null));
+      for (const [id, map] of Object.entries(courses)) {
+        const key = prefix + id;
+        attempt(key, () => saveCourse(key, map));
+      }
+      if (options.replace) {
+        for (const key of courseKeys(options.knownCourseIds)) {
+          if (!Object.hasOwn(courses, key.slice(prefix.length))) attempt(key, () => save(key, null));
+        }
+      }
+    });
+  }
+  function resetAllPlugins(known) {
+    return batch(attempt => {
+      for (const key of [globalKey, purityKey, ...courseKeys(known, true)]) attempt(key, () => save(key, null));
+    });
+  }
+  return { getPlugins, setPlugins, getGlobalPlugins, setGlobalPlugins, getCoursePluginOverrides,
+    getGlobalPurity, setGlobalPurity, clearPluginOverride, watchPlugins, applyPluginsToAllCourses,
+    exportPluginsSnapshot, importPluginsSnapshot, resetAllPlugins };
+})(window,()=>localStorage,KEYS,DEFAULTS.plugins,plainObject),
     ...(function createOverlayStore(win, storage, key, write, plain, only, safeId) {
   const modes = ["week", "tree"];
   const pendingOps = new Map();
@@ -10181,9 +10447,13 @@ window.__learnIcon=window.__labIcon=(function(){
 
 
 (function(){
-  var pl=window.LearnStore ? window.LearnStore.getPlugins() : {scaffold:true,scratch:true};
-  document.body.classList.toggle("pl-no-scaffold",!pl.scaffold);
-  document.body.classList.toggle("pl-no-scratch",!pl.scratch);
+  var courseId=window.__LEARN_META?.courseId;
+  function syncScaffold(plugins){
+    // 两种解析都保留各自的展开进度，切换时不重建例题或草稿纸。
+    document.body.classList.toggle("pl-no-scaffold",plugins.scaffold===false);
+  }
+  syncScaffold(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncScaffold);
 
   /* 跨内核 1:1 临界阻尼 <details> 折展器（彻底替代 Safari 不支持的 ::details-content / interpolate-size） */
   function isDetLogicalOpen(det){
@@ -10307,16 +10577,15 @@ window.__learnIcon=window.__labIcon=(function(){
   var SKEY="learn.scratch.v1";
   var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
-  function scratchEnabled(){return window.LearnStore?.getPlugins?.()?.scratch!==false;}
+  var lessonCourse=window.__LEARN_META?.courseId;
+  function scratchEnabled(courseId=lessonCourse){
+    return window.LearnStore.getPlugins(courseId).scratch!==false;
+  }
   window.__learnScratchEnabled=scratchEnabled;
-  window.__learnWatchScratch=function(apply){
-    function sync(){apply(scratchEnabled());}
-    window.addEventListener("learn:plugins",sync,true);
-    window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") sync();});
-    window.addEventListener("pageshow",sync);
-    sync();
-  };
-  window.__learnWatchScratch(function(enabled){
+  function syncScratch(enabled){
+    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
+      wrap._stopScratch?.();
+    });
     document.body.classList.toggle("pl-no-scratch",!enabled);
     document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
       btn.disabled=!enabled;
@@ -10326,10 +10595,23 @@ window.__learnIcon=window.__labIcon=(function(){
         document.getElementById(btn.dataset.scratchToggle+"-fold")?.classList.remove("is-open");
       }
     });
-    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
-      if(wrap._stopScratch) wrap._stopScratch();
+    return enabled;
+  }
+  // 换题不产生存储事件，复盘台在渲染新题前也走同一条显隐路径。
+  window.__learnSyncScratch=function(courseId){
+    return syncScratch(scratchEnabled(courseId));
+  };
+  window.__learnWatchScratch=function(scopeProvider,apply){
+    var initial=typeof scopeProvider==="function"?scopeProvider():scopeProvider;
+    var enabled=window.__learnSyncScratch(initial);
+    if(apply) apply(enabled);
+    return window.LearnStore.watchPlugins(scopeProvider,function(plugins){
+      var next=syncScratch(plugins.scratch!==false);
+      if(apply) apply(next);
     });
-  });
+  };
+  // 考试和复盘稍后由各自的宿主注册，不能再叠加全局订阅。
+  if(lessonCourse) window.__learnWatchScratch(lessonCourse);
   function readPencilPref(){
     try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
   }
@@ -10365,8 +10647,8 @@ window.__learnIcon=window.__labIcon=(function(){
     };
   }
 
-  function initScratch(wrap){
-    if(!wrap || !scratchEnabled()) return;
+  function initScratch(wrap,courseId=lessonCourse){
+    if(!wrap || !scratchEnabled(courseId)) return;
     if(wrap._inited){wrap._resize();return;}
     wrap._inited=true;
     var padId=wrap.id||"pad";
@@ -10492,7 +10774,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     canvas.addEventListener("pointerdown",function(e){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       e.preventDefault();
       clearStraySelection();
       if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
@@ -10554,6 +10836,7 @@ window.__learnIcon=window.__labIcon=(function(){
       cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
     wrap._stopScratch=function(){
+      if(activePid!==null && canvas.hasPointerCapture?.(activePid)) canvas.releasePointerCapture(activePid);
       penDown=spaceDown=overCanvas=false;
       end(); // 收好正在书写的一笔，保留画布和本地记录
     };
@@ -10612,49 +10895,57 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     }
     wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes.pop();redraw();savePadStrokes(padId,strokes);
     });
     wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes=[];redraw();savePadStrokes(padId,strokes);
       wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
     });
     var overCanvas=false;
     box.addEventListener("pointerenter",function(){overCanvas=true;});
     box.addEventListener("pointerleave",function(){overCanvas=false;});
+    // 复盘换题时旧画布会被移出文档，须同时释放挂在全局的监听。
+    var lifetime=new AbortController();
+    var options={signal:lifetime.signal};
+    wrap._disposeScratch=function(){
+      wrap._stopScratch();
+      lifetime.abort();
+    };
     window.addEventListener("keydown",function(e){
       if(e.code==="Space" && overCanvas && (wrap.closest(".is-open") || wrap.hasAttribute("data-scratch-live"))){
         e.preventDefault();spaceDown=true;syncCursor();
       }
-    });
+    },options);
     window.addEventListener("keyup",function(e){
       if(e.code==="Space" && spaceDown){spaceDown=false;syncCursor();}
-    });
-    document.addEventListener("lab:theme",redraw);
-    window.addEventListener("resize",resize);
+    },options);
+    document.addEventListener("lab:theme",redraw,options);
+    window.addEventListener("resize",resize,options);
     syncGridBg();
     setTimeout(resize,60);
     setTimeout(resize,380);
   }
   window.__learnInitScratch=initScratch;
-  window.__learnMountScratch=function(host, padId){
-    if(!host || !scratchEnabled()) return null;
+  window.__learnMountScratch=function(host, padId, courseId=lessonCourse){
+    if(!host || !scratchEnabled(courseId)) return null;
     var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
     var existing=host.querySelector(".scratch-wrap");
     if(existing && existing.id===safeId){
-      initScratch(existing);
+      initScratch(existing,courseId);
       return existing;
     }
+    existing?._disposeScratch?.();
     host.innerHTML=("\u003cdiv class=\"scratch-wrap\" id=\"__PAD_ID__\" data-scratch-live>\n            \u003cdiv class=\"scratch-bar\">\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"墨色\">\n                \u003cbutton type=\"button\" class=\"pen-swatch is-on\" data-pen=\"ink\" data-tip=\"主墨笔\" aria-label=\"主墨笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"accent\" data-tip=\"强调笔\" aria-label=\"强调笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"mark\" data-tip=\"批改笔\" aria-label=\"批改笔\">\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"笔画粗细\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"1.6\">\u003cspan class=\"sz-dot\" style=\"width:4px;height:4px\">\u003c/span>细\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-size=\"2.8\">\u003cspan class=\"sz-dot\" style=\"width:7px;height:7px\">\u003c/span>中\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"5.2\">\u003cspan class=\"sz-dot\" style=\"width:10px;height:10px\">\u003c/span>粗\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"hi\">荧光\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"交互工具\">\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-tool=\"draw\">✎ 写\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"erase\">⌫ 擦\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"pan\" data-tip=\"拖动画布（按住空格也可拖）\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>\u003c/svg> 拖动\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-pencil-only aria-pressed=\"false\" data-tip=\"开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>\u003c/svg> 仅笔写\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-tall=\"__PAD_ID__\">⇕ 加高\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-undo=\"__PAD_ID__\">撤销\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-clear=\"__PAD_ID__\">清空\u003c/button>\n              \u003c/div>\n            \u003c/div>\n            \u003cdiv class=\"scratch-canvas-box\">\n              \u003ccanvas>\u003c/canvas>\n              \u003cdiv class=\"scratch-hud\">\n                \u003cbutton type=\"button\" class=\"pan-badge\" data-scratch-home=\"__PAD_ID__\">⌖ 回到原点 (\u003cspan data-pan-xy>0, 0\u003c/span>)\u003c/button>\n                \u003cspan data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布\u003c/span>\n              \u003c/div>\n            \u003c/div>\n          \u003c/div>").replace(/__PAD_ID__/g,safeId);
     var wrap=host.querySelector(".scratch-wrap");
-    if(wrap) initScratch(wrap);
+    if(wrap) initScratch(wrap,courseId);
     return wrap;
   };
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(lessonCourse)) return;
       var id=btn.getAttribute("data-scratch-toggle");
       var fold=document.getElementById(id+"-fold");
       var wrap=document.getElementById(id);
@@ -11165,7 +11456,7 @@ window.__learnIcon=window.__labIcon=(function(){
     counter.textContent="已撕膜 "+peeked+" / "+targets.length;
   }
 
-  function setCloze(on){
+  function setCloze(on, restoring){
     observer.disconnect();
     host.classList.toggle("is-cloze",on);
     btnCloze.setAttribute("aria-pressed",on?"true":"false");
@@ -11175,29 +11466,38 @@ window.__learnIcon=window.__labIcon=(function(){
     if(on){
       observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","hidden","aria-hidden","style","inert"]});
       observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
-      if(window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
+      if(!restoring && window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
     }
     syncTargets();
   }
-  function syncRedSheet(){
-    var off=window.LearnStore?.getPlugins?.()?.redsheet===false;
+  var courseId=window.__LEARN_META?.courseId;
+  var suspended=null;
+  function syncRedSheet(plugins){
+    var off=plugins.redsheet===false;
     document.body.classList.toggle("pl-no-redsheet",off);
     btnCloze.disabled=off || document.body.classList.contains("mv-alt");
-    if(btnCloze.disabled && host.classList.contains("is-cloze")) setCloze(false);
-    else scheduleSync();
+    if(btnCloze.disabled && host.classList.contains("is-cloze")){
+      // 只恢复被开关暂停的盲背，不把普通阅读自动切成红板。
+      if(off) suspended=new Set(targets.filter(function(el){return el.classList.contains("is-peek");}));
+      setCloze(false);
+    }else if(!btnCloze.disabled && suspended){
+      setCloze(true,true);
+      targets.forEach(function(el){if(suspended.has(el)) el.classList.add("is-peek");});
+      suspended=null;
+      updateCount();
+    }else scheduleSync();
   }
   btnCloze.addEventListener("click",function(){
     if(!btnCloze.disabled) setCloze(!host.classList.contains("is-cloze"));
   });
-  document.addEventListener("learn:view",syncRedSheet);
-  window.addEventListener("learn:plugins",syncRedSheet,true);
-  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") syncRedSheet();});
-  window.addEventListener("pageshow",syncRedSheet);
+  function refreshRedSheet(){syncRedSheet(window.LearnStore.getPlugins(courseId));}
+  document.addEventListener("learn:view",refreshRedSheet);
+  window.LearnStore.watchPlugins(courseId,syncRedSheet);
   window.addEventListener("resize",scheduleSync);
   // 长卷自身也有入场动画，首次点击可能发生在父面板仍为透明时。
   (host.closest(".mv-pane") || host).addEventListener("animationend",scheduleSync);
   host.addEventListener("transitionend",scheduleSync);
-  syncRedSheet();
+  refreshRedSheet();
 
   host.addEventListener("click",function(e){
     if(!host.classList.contains("is-cloze")) return;
@@ -12235,7 +12535,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 })();
 
-(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory) {
+(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -12244,7 +12544,7 @@ window.__learnIcon=window.__labIcon=(function(){
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
   const chips = [...stage.querySelectorAll("[data-read-block]")];
-  const wires = installWires(stage, chips, exits, observatory);
+  const wires = installWires(stage, chips, exits, observatory, mountReadingSky);
   const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
   const next = sheet.querySelector("[data-read-next]");
@@ -12252,20 +12552,16 @@ window.__learnIcon=window.__labIcon=(function(){
   let current = 0;
   const bridgeBox = exits.querySelector("[data-crossbridge-box]");
   if (bridgeBox) {
-    const syncBridges = () => {
-      if (store.getPlugins().crossbridge === false) bridgeBox.remove();
+    const syncBridges = plugins => {
+      if (plugins.crossbridge === false) bridgeBox.remove();
       else if (!bridgeBox.isConnected || bridgeBox.hidden) {
         bridgeBox.hidden = false;
         exits.append(bridgeBox);
       }
       wires.draw();
     };
-    window.addEventListener("learn:plugins", syncBridges);
-    window.addEventListener("storage", event => {
-      if (!event.key || event.key === store.KEYS.plugins) syncBridges();
-    });
-    window.addEventListener("pageshow", syncBridges);
-    syncBridges();
+    store.watchPlugins(courseId, syncBridges);
+    syncBridges(store.getPlugins(courseId));
   }
   function currentProgress() {
     const record = store.getNode(storageKey);
@@ -12333,6 +12629,7 @@ window.__learnIcon=window.__labIcon=(function(){
     const open = mode === "node";
     if (open) current = index;
     pane.dataset.readMode = mode;
+    wires.syncSky();
     placeTools();
     const exitHost = map ? stage : pane;
     if (exits.parentElement !== exitHost) exitHost.append(exits);
@@ -12450,6 +12747,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
+    wires.syncSky();
     placeTools();
     if (event.detail === "scroll") {
       window.__labSyncSlider(modes[0], true);
@@ -12467,15 +12765,27 @@ window.__learnIcon=window.__labIcon=(function(){
   else if (index >= 0) openNode(index);
   else show(scroll ? "scroll" : "starmap", -1, true);
   store.upsertNode(storageKey, { visitedAt: Date.now() });
-})({"courseId":"math105","id":"math105/ch9/9.1","nodeId":"differential-models","storageKey":"math105::node-differential-models","blocks":[{"id":"rate","blockIndices":[0,1,2]},{"id":"feedback","blockIndices":[3,4,5,6]},{"id":"examples","blockIndices":[7,8,9,10,11,12]},{"id":"check","blockIndices":[13,14,15,16]}]}, function installLessonWires(stage, chips, exits, observatory) {
+})({"courseId":"math105","id":"math105/ch9/9.1","nodeId":"differential-models","storageKey":"math105::node-differential-models","blocks":[{"id":"rate","blockIndices":[0,1,2]},{"id":"feedback","blockIndices":[3,4,5,6]},{"id":"examples","blockIndices":[7,8,9,10,11,12]},{"id":"check","blockIndices":[13,14,15,16]}]}, function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
   const sky = stage.querySelector(".sm-sky");
+  const pane = stage.closest("#mv-scroll");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let instrument, frame;
+  let instrument, margins, frame;
+  function syncSky() {
+    const active = pane.classList.contains("is-on");
+    const map = pane.dataset.readMode === "starmap";
+    if (active && map) instrument?.resume();
+    else instrument?.pause();
+    if (active && !map) margins?.resume();
+    else margins?.pause();
+  }
   function syncPalette() {
     const enabled = document.body.dataset.palette === "astrolabe";
     if (enabled === !!instrument) return;
     instrument?.destroy();
+    margins?.destroy();
     instrument = enabled ? observatory(sky, "lesson-sky") : null;
+    margins = enabled ? mountReadingSky(document.body, observatory) : null;
+    syncSky();
     instrument?.sync(.65, 0, 0);
   }
   syncPalette();
@@ -12556,7 +12866,7 @@ window.__learnIcon=window.__labIcon=(function(){
     halo.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.22)" }],
       { duration: 850, easing: "ease-out" }).finished.catch(() => {}).finally(() => halo.remove());
     for (const { from, path } of edges) {
-      if (from !== chip || !path.hasAttribute("d")) continue;
+      if (from !== chip || !path.isConnected || !path.hasAttribute("d")) continue;
       const star = append("circle");
       star.setAttribute("r", 4);
       const length = path.getTotalLength();
@@ -12567,15 +12877,15 @@ window.__learnIcon=window.__labIcon=(function(){
       star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.catch(() => {}).finally(() => star.remove());
     }
   }
-  return { draw, paint, light, highlight };
-}, function observatory(sky, uid) {
+  return { draw, paint, light, highlight, syncSky };
+}, function observatory(sky, uid, reading = false) {
   function svg(parent, tag, attrs) {
     const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
     parent.append(item);
     return item;
   }
-  const layers = [];
+  const layers = [], pulses = [];
   function layer(item, depth, w, h) {
     item.style.setProperty("--tile-w", w + "px");
     item.style.setProperty("--tile-h", h + "px");
@@ -12589,18 +12899,20 @@ window.__learnIcon=window.__labIcon=(function(){
     const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
     if (seconds) {
       field.classList.add("sm-twinkle");
-      field.style.setProperty("--period", seconds + "s");
-      field.style.setProperty("--phase", -delay + "s");
+      pulses.push({ field, period: seconds * 1000, phase: delay * 1000 });
     }
     return pattern;
   }
 
-  const nebula = layer(document.createElement("span"), .10, 1080, 760);
-  nebula.item.className = "sm-nebula";
-  sky.append(nebula.item);
+  if (!reading) {
+    const nebula = layer(document.createElement("span"), .10, 1080, 760);
+    nebula.item.className = "sm-nebula";
+    sky.append(nebula.item);
+  }
 
   // 星图从半个图幅处开始显示。让北斗落在窄屏左上方，其余星座散布在不同方位。
-  const chart = layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
+  const chart = reading ? { item: sky, w: 480, h: 760 } :
+    layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
   const thread = tile(chart, "thread");
   const lights = [tile(chart, "gold", 9, 2), tile(chart, "ivory", 13, 9)];
   const flare = "M0-6Q.6-.7 4.6 0Q.6.7 0 6Q-.6.7-4.6 0Q-.6-.7 0-6Z";
@@ -12621,15 +12933,23 @@ window.__learnIcon=window.__labIcon=(function(){
       svg(group, "path", { d: flare, transform: "translate(" + cx + " " + cy + ")", fill: i % 2 ? "var(--ink)" : "currentColor" });
     });
   }
-  // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
-  constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
-  constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
-  constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
-  constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
-  constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  if (reading) {
+    // 窄页边以纵向星座为主，星尘和连线共用一张图幅。
+    constellation([[34,86],[65,117],[74,151],[77,192],[91,242],[42,254],[37,201]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[67,556],[105,527],[76,489],[117,456],[93,418]], [2,4]);
+    constellation([[310,283],[272,321],[238,363],[191,420],[223,308],[308,392]], [2,3], [[0,1,2,3],[4,2,5]]);
+    constellation([[393,547],[425,578],[444,626],[404,648],[379,603]], [0,3], [[0,1,2,3,4,1]]);
+  } else {
+    // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
+    constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
+    constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
+    constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
+    constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  }
 
-  // 星尘按亮度合并路径。只让两簇较亮的微粒漂移，动画数量与视口大小无关。
-  const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
+  // 星尘按亮度合并路径，采样开销与视口大小无关。
+  const stars = reading ? chart : layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
   let seed = 9217;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function scatter(pattern, count, size, color) {
@@ -12637,9 +12957,114 @@ window.__learnIcon=window.__labIcon=(function(){
     for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * stars.w) + " " + Math.floor(random() * stars.h) + "h.01";
     svg(pattern, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
   }
-  scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
-  scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
-  scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  if (reading) {
+    scatter(thread, 98, 1.2, "#f4efe38c");
+    scatter(lights[0], 29, 1.6, "currentColor");
+    scatter(lights[1], 17, 1.8, "var(--ink)");
+  } else {
+    scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
+    scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
+    scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  }
+
+  // 所有星簇共用一个采样时钟。仅写 opacity，绝不移动 SVG pattern 的填充矩形。
+  const root = document.documentElement;
+  const media = matchMedia("screen and (prefers-reduced-motion: no-preference)");
+  const events = new AbortController();
+  const options = { signal: events.signal, passive: true };
+  const start = performance.now();
+  let timer, pointerFrame, paused = false, away = false, running = false;
+  let visible = !window.IntersectionObserver;
+  function sample() {
+    const elapsed = performance.now() - start;
+    for (const { field, period, phase } of pulses) {
+      const angle = (elapsed + phase) * 2 * Math.PI / period;
+      field.style.opacity = (.705 - .225 * Math.cos(angle)).toFixed(4);
+    }
+    timer = setTimeout(sample, 1000 / 12);
+  }
+  function syncAmbient() {
+    const enabled = !events.signal.aborted && visible && !paused && !away && !document.hidden &&
+      media.matches && document.body.dataset.palette === "astrolabe" &&
+      root.dataset.ambient !== "off" && document.body.dataset.ambient !== "off";
+    if (running === enabled) return;
+    running = enabled;
+    sky.classList.toggle("is-breathing", running);
+    if (running) {
+      sample();
+      syncParallax();
+    } else {
+      clearTimeout(timer);
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = null;
+    }
+  }
+  const viewport = window.IntersectionObserver && new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1];
+    visible = entry.isIntersecting && entry.intersectionRatio > 0;
+    syncAmbient();
+  }, { threshold: [0, .000001] });
+  viewport?.observe(sky);
+  const preferences = new MutationObserver(syncAmbient);
+  preferences.observe(root, { attributeFilter: ["data-ambient"] });
+  preferences.observe(document.body, { attributeFilter: ["data-palette", "data-ambient"] });
+  media.addEventListener("change", syncAmbient, options);
+  document.addEventListener("visibilitychange", syncAmbient, options);
+  window.addEventListener("pagehide", () => { away = true; syncAmbient(); }, options);
+  window.addEventListener("pageshow", () => { away = false; syncAmbient(); }, options);
+  const controller = {
+    syncAmbient,
+    pause() { paused = true; syncAmbient(); },
+    resume() { paused = false; syncAmbient(); },
+    destroy() {
+      events.abort();
+      syncAmbient();
+      viewport?.disconnect();
+      preferences.disconnect();
+      if (reading) sky.remove();
+      else sky.replaceChildren();
+    },
+  };
+
+  // 每移动半个图幅就回卷一格。鼠标只附加少量偏移，不读布局，也不干预相机。
+  let scale = 0, tx = 0, ty = 0, dx = 0, dy = 0;
+  const wrap = (v, period) => v - Math.round(v / period) * period;
+  function syncParallax() {
+    if (!running) return;
+    for (const { item, depth, w, h } of layers) {
+      const z = 1 + scale * depth * .46;
+      const x = wrap((tx + dx) * depth, w * z), y = wrap((ty + dy) * depth, h * z);
+      item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
+    }
+  }
+  syncAmbient();
+  if (reading) return controller;
+
+  // 全屏课程把星野放在地图根节点，切换主题后也要监听原来的相机舞台。
+  const stage = sky.closest(".sm-map")?.querySelector(".sm-stage") ?? sky.parentElement;
+  if (stage.matches(".sm-stage")) {
+    function pointer(e) {
+      if (!running || e.pointerType !== "mouse" || e.buttons || root.dataset.motion === "off") return;
+      const reset = e.type === "pointerleave";
+      dx = reset ? 0 : (e.clientX / innerWidth - .5) * 18;
+      dy = reset ? 0 : (e.clientY / innerHeight - .5) * 12;
+      if (pointerFrame == null) pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = null;
+        syncParallax();
+      });
+    }
+    stage.addEventListener("pointermove", pointer, options);
+    stage.addEventListener("pointerleave", pointer, options);
+    // 相机的 is-anim 可在推镜后保留。只在实际过渡期间缓存星空。
+    function transition(e) {
+      if (e.propertyName === "transform" && e.target.matches(".sm-world")) {
+        sky.classList.toggle("is-flying", e.type === "transitionrun");
+      }
+    }
+    for (const type of ["transitionrun", "transitionend", "transitioncancel"]) {
+      stage.addEventListener(type, transition, options);
+    }
+  }
 
   // 外框跟随卡片宽高，四角星芒独立使用正方形视口，避免宽节点把星芒拉长。
   const reticle = svg(document.createDocumentFragment(), "svg", { class: "sm-reticle", "aria-hidden": true });
@@ -12653,16 +13078,25 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   // 课程图自带方向标记。节内连线按目标节点顺序排列，第一条指向第二张卡片。
-  const lessonWires = sky.parentElement?.querySelector(".read-wires");
+  const lessonWires = stage.querySelector(".read-wires");
   let incoming;
-  const wrap = (v, period) => v - Math.round(v / period) * period;
+  // 旧地图控制器销毁时直接移除整张图，即使已在屏外也要释放全局监听。
+  const map = stage.closest(".sm-map");
+  const removal = map && new MutationObserver(() => { if (!sky.isConnected) destroy(); });
+  if (map?.parentElement) removal.observe(map.parentElement, { childList: true });
+  function destroy() {
+    removal?.disconnect();
+    incoming?.classList.remove("sm-upstream");
+    reticle.remove();
+    sky.classList.remove("is-flying");
+    controller.destroy();
+  }
   return {
-    sync(scale, tx, ty) {
-      for (const { item, depth, w, h } of layers) {
-        const z = 1 + scale * depth * .46;
-        const x = wrap(tx * depth, w * z), y = wrap(ty * depth, h * z);
-        item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
-      }
+    ...controller,
+    destroy,
+    sync(zoom, x, y) {
+      scale = zoom; tx = x; ty = y;
+      syncParallax();
     },
     lock(card) {
       if (reticle.parentNode === card) return;
@@ -12675,11 +13109,16 @@ window.__learnIcon=window.__labIcon=(function(){
         incoming?.classList.add("sm-upstream");
       }
     },
-    destroy() {
-      incoming?.classList.remove("sm-upstream");
-      reticle.remove();
-      sky.replaceChildren();
-    },
   };
+}, function mountReadingSky(root = document.body, create = observatory) {
+  const existing = root.querySelector(":scope > .reading-sky");
+  if (existing) return existing.controller;
+  const sky = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  sky.setAttribute("class", "reading-sky");
+  sky.setAttribute("aria-hidden", "true");
+  sky.setAttribute("focusable", "false");
+  root.prepend(sky);
+  sky.controller = create(sky, "reading-sky", true);
+  return sky.controller;
 });</script>
 </body></html>

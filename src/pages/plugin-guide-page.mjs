@@ -20,15 +20,12 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
     { name: "BIOL 110 §2.1", href: "courses/biol110/w2/2.1/index.html", features: ["figure", "redsheet"], note: "细胞膜交互图与红板盲背" },
     { name: "CS 201 §3.4", href: "courses/cs201/w3/3.4/index.html", features: ["scaffold", "scratch", "redsheet", "crossbridge"], note: "算法复杂度例题与跨课知识桥" },
   ];
-  const capabilities = Array.isArray(courseCapabilities)
-    ? Object.fromEntries(courseCapabilities.map(c => [c.courseId, c.plugins]))
-    : courseCapabilities || {};
-  const scenarios = samples.map(ex => {
+  const capabilities = new Map(courseCapabilities.map(c => [c.courseId, c.plugins]));
+  const examples = samples.flatMap(ex => {
     const courseId = ex.href.split("/")[1];
-    return { ...ex, courseId, coverage: capabilities[courseId] };
+    const coverage = capabilities.get(courseId);
+    return coverage ? [{ ...ex, courseId, coverage }] : [];
   });
-  const installed = scenarios.filter(ex => ex.coverage);
-  const examples = installed.length ? installed : scenarios;
   const sample = examples.find((e) => e.href === sampleLessonHref) || examples[0];
   const conditions = { scaffold: "有例题", scratch: "有手写区", ask: "有追问记录", triage: "考卷有判型题", redsheet: "精读视图", crossbridge: "有跨课桥且已安装目标课程" };
   const fallback = {
@@ -332,21 +329,22 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
     function source(id){
       return pure?"全局纯净":Object.hasOwn(overrides,id)?"本课设置":"沿用全局";
     }
-    document.getElementById("pg-scope").textContent=example.name.split(" §")[0]+" · "+(pure?"全局纯净已暂停可选插件。":"下表显示本课开关及来源，具体入口见上方示例。");
+    var count=REG.filter(function(p){return example.coverage[p.id].supported;}).length;
+    document.getElementById("pg-scope").textContent=example.name.split(" §")[0]+" · 配备 "+count+"/"+REG.length+" · "+(pure?"全局纯净已暂停可选插件。":"下表显示本课开关及来源，具体入口见上方示例。");
     var link=document.getElementById("pg-sample");
     link.href=example.href;
     link.textContent=example.name+" · "+example.note+" →";
     document.getElementById("pg-sim-grid").innerHTML=REG.map(function(p){
       var userOn=!!st[p.id];
-      var supported=example.coverage?.[p.id]?.supported!==false;
+      var supported=example.coverage[p.id].supported;
       var dataReady=supported && example.features.includes(p.id);
       var cls="sim-pill", badgeCls="st-live", badgeTxt="本节生效", desc="";
-      if(!userOn){
-        cls+=" is-user-off";badgeCls="st-off";badgeTxt=pure?"已暂停":"已关闭";
-        desc=pure?"退出纯净后恢复原设置。":"可在插件管理中开启。";
-      }else if(!supported){
+      if(!supported){
         cls+=" is-auto-off";badgeCls="st-skip";badgeTxt="本课无入口";
         desc="当前课程暂未提供对应内容。";
+      }else if(!userOn){
+        cls+=" is-user-off";badgeCls="st-off";badgeTxt=pure?"已暂停":"已关闭";
+        desc=pure?"退出纯净后恢复原设置。":"可在插件管理中开启。";
       }else if(!dataReady){
         cls+=" is-auto-off";badgeCls="st-skip";badgeTxt="本节无入口";
         desc=p.id==="triage" ? "请到有判型题的考试页练习。" : "本节没有对应内容，其他学案的开关不受影响。";
@@ -363,6 +361,10 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
     document.querySelectorAll("#pg-reg-tbody tr[data-rpid]").forEach(function(tr){
       var id=tr.getAttribute("data-rpid"), on=!!st[id];
       var cell=tr.querySelector(".pg-cur-st");
+      if(!example.coverage[id].supported){
+        cell.textContent="本课未配备";
+        return;
+      }
       if(cell) cell.innerHTML='<span class="sim-st '+(on?'st-live':'st-off')+'">'+(pure?'已暂停':on?'已开启':'已关闭')+'</span> '+source(id);
     });
   }

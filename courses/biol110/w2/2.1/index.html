@@ -578,6 +578,7 @@ body.xa.xa-night[data-palette="astrolabe"]{
   --astro-mist:#CEC2E2;
   --astro-glass:linear-gradient(135deg,#282843f5,#181f3df7 58%,#131830fa);
   --astro-grid:rgba(230,194,122,.29);
+  --astro-margin-opacity:.40;
   --astro-sky:linear-gradient(148deg,#14172f,#0a0d1c 60%,#151329);
 }
 
@@ -599,7 +600,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 /* 书页边缘的暮紫与金色散光，正文区域只保留轻微的纸面明暗。 */
 @media screen {
   body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
-  body.xa.xa-night[data-palette="astrolabe"]::before{
+  body.xa.xa-night[data-palette="astrolabe"]:not(:has(> .reading-sky))::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
       radial-gradient(circle at 23% 61%,#f4efe349 .55px,transparent 1px) 0 0/137px 157px,
@@ -631,7 +632,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
     --night-pill-bg:#fff;--on-accent:#111;--lab-border-soft:#999;
     background:white!important;color:black!important;padding-top:0!important;
   }
-  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim){display:none!important}
+  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim,.reading-sky,.sm-sky,.sm-reticle){display:none!important}
   body.xa.xa-night[data-palette="astrolabe"] *,
   body.xa.xa-night[data-palette="astrolabe"] *::before,
   body.xa.xa-night[data-palette="astrolabe"] *::after{
@@ -734,9 +735,32 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
 }
 
 
+.reading-sky,.sm-sky,.sm-reticle{display:none}
+.reading-sky,.reading-sky *,.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
+
+/* 顺读的固定星光。只提升网格中的正文和右栏，不改变目录抽屉与遮罩的层级。 */
+@media screen and (min-width:1020px){
+  body.xa.xa-night[data-palette="astrolabe"] > .reading-sky{
+    --clear-half:max(410px,calc(var(--read-max,780px) / 2 + 20px + var(--rail-half,0px)));
+    --margin-mask:linear-gradient(to right,
+      #000 calc(50% - var(--clear-half) - 64px),transparent calc(50% - var(--clear-half)),
+      transparent calc(50% + var(--clear-half)),#000 calc(50% + var(--clear-half) + 64px));
+    position:fixed;inset:var(--nav-h,var(--topbar-h,56px)) 0 0;z-index:0;
+    width:100%;height:calc(100% - var(--nav-h,var(--topbar-h,56px)));
+    color:var(--astro-gold);opacity:var(--astro-margin-opacity);
+    -webkit-mask-image:var(--margin-mask);mask-image:var(--margin-mask);
+  }
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .reading-sky{display:block}
+    body.xa.xa-night[data-palette="astrolabe"] > .reading-sky ~ .app:has(#mv-scroll.is-on[data-read-mode="scroll"]) > :is(main,.rail){z-index:1}
+  }
+}
+@media screen and (min-width:1181px){
+  /* 双栏整体居中，连同右栏与 40px 栏距一起留白。 */
+  body.has-side-drawer:not(.is-focus) > .reading-sky{--rail-half:calc((var(--w-rail) + 40px) / 2)}
+}
+
 /* 课程画布与节内星图共用同一片星野。半幅余量配合 observatory 的平移回卷。 */
-.sm-sky,.sm-reticle{display:none}
-.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
 @media screen{
   body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
     display:block;overflow:hidden;color:var(--astro-gold);
@@ -753,6 +777,14 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
     background-size:var(--tile-w) var(--tile-h);
   }
   .sm-twinkle{opacity:.74}
+  .is-breathing .sm-twinkle{will-change:opacity}
+  @media (prefers-reduced-motion:no-preference){
+    .sm-map:has(.sm-stage.is-interacting) > .sm-sky > *,
+    .sm-stage.is-interacting .sm-sky > *,
+    .sm-stage.is-anim .sm-sky > *,
+    .sm-stage:has(.sm-world.is-interacting) .sm-sky > *,
+    .sm-sky.is-flying > *{will-change:transform}
+  }
   body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
     display:block;position:absolute;inset:-.46em;width:calc(100% + .92em);height:calc(100% + .92em);
     overflow:visible;max-width:none;color:var(--astro-gold);filter:drop-shadow(0 0 .24em #e6c27a66);
@@ -808,24 +840,20 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   body.xa.xa-night[data-palette="astrolabe"] .sm-map .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:#eee7ff}
 
   @keyframes astro-twinkle{0%,100%{opacity:.48}50%{opacity:.93}}
-  @keyframes astro-drift{50%{transform:translate(2px,-4px)}}
   @keyframes astro-current{to{stroke-dashoffset:-104}}
   @keyframes astro-lock{from{opacity:0}}
   @media (prefers-reduced-motion:no-preference){
     html:not([data-motion="off"]) body.xa.xa-night[data-palette="astrolabe"] #lesson-starmap-stage .read-wire.is-hot{
       stroke-dasharray:44 3 2 3;animation-duration:4.8s;
     }
-    html:not([data-motion="off"]) .sm-twinkle{
-      animation:astro-twinkle var(--period) ease-in-out var(--phase) infinite;
-    }
-    html:not([data-motion="off"]) .sm-stars .sm-twinkle{
-      animation-name:astro-twinkle,astro-drift;
-    }
     html:not([data-motion="off"]) .sm-reticle{animation:astro-lock 200ms var(--ease-out)}
     html:not([data-motion="off"]) .sm-reticle > g{animation:astro-twinkle 8s ease-in-out infinite}
     html:not([data-motion="off"]) .sm-reticle .sm-vernier{animation-direction:reverse;animation-delay:-4s}
   }
-  html[data-motion="off"] .sm-sky > *{transform:none!important}
+  /* 关闭交互动效仅取消视差。星烁单独服从 ambient 和系统减动。 */
+  html[data-motion="off"] .sm-sky > *,
+  [data-ambient="off"] .sm-sky > *{transform:none!important;will-change:auto!important}
+  [data-ambient="off"] :is(.sm-reticle,.sm-reticle > g){animation:none!important}
   html[data-motion="off"] [data-palette="astrolabe"] .sm-flow{display:none}
   @media (prefers-reduced-motion:reduce){
     .sm-sky > *{transform:none!important}
@@ -2822,9 +2850,9 @@ body.has-topbar{
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
 html[data-motion="gentle"]{
-  --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1,.36,1);
-  --ease-bounce:cubic-bezier(.22,1,.36,1);
+  --ease-fold:var(--ease-out);
+  --ease-spring:var(--ease-out);
+  --ease-bounce:var(--ease-out);
   --dur-micro:120ms;
   --dur-fast:140ms;
   --dur-swap:170ms;
@@ -3172,6 +3200,17 @@ html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not
   animation:lab-cas-in 380ms var(--ease-fold) calc(var(--ci,0) * 40ms) both;
 }
 .is-shaking{animation:lab-shake-no 380ms var(--ease-out)}
+/* 柔和档单向淡入，终点沿用印章自身角度，避免硬编码的过冲与左右抖动。 */
+@keyframes lab-gentle-stamp{from{opacity:0;scale:.96}}
+@keyframes lab-gentle-feedback{from{opacity:.72}}
+html[data-motion="gentle"] .drill-stamp-seal.is-slamming,
+html[data-motion="gentle"] .ms-stamp-badge.is-pop{
+  animation:lab-gentle-stamp var(--dur-mid) var(--ease-out);
+}
+html[data-motion="gentle"] .is-shaking,
+html[data-motion="gentle"] .scratch-wrap.is-sweeping{
+  animation:lab-gentle-feedback var(--dur-mid) var(--ease-out);
+}
 
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
 [data-drag-scroll]{cursor:grab}
@@ -3788,8 +3827,6 @@ body.pl-no-scaffold .scaf-meter,
 body.pl-no-scaffold .scaf-layers,
 body.pl-no-scaffold [data-scaf-reset]{display:none!important}
 body.pl-no-scaffold .scaf-classic{display:block}
-body.pl-no-scratch [data-scratch-toggle],
-body.pl-no-scratch .scratch-fold{display:none!important}
 
 @media (max-width:700px){
   .scaf-meter{grid-template-columns:minmax(0,1fr)}
@@ -6157,6 +6194,16 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     .read-step .lab-btn{width:100%}
   }
 }
+/* 精读是单栏布局。沿用顺读的固定星光与遮罩，去掉右栏占位和整页不透明底色。 */
+@media screen and (min-width:1020px){
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="node"]) > .reading-sky{
+      display:block;--rail-half:0px;
+    }
+    body[data-palette="astrolabe"] > .reading-sky ~ .app > main:has(#mv-scroll.is-on[data-read-mode="node"]){z-index:1}
+    body[data-palette="astrolabe"] #mv-scroll[data-read-mode="node"]{background:transparent}
+  }
+}
 @media(prefers-reduced-motion:reduce){
   #lesson-starmap-stage *,#lesson-starmap-stage{animation:none!important;transition:none!important}
 }
@@ -6180,7 +6227,37 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
   #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
 }
 </style>
-</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
+  }
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
+      }
+    } catch {}
+    return prefs;
+  }
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
+  }
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -8247,40 +8324,40 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>window.__LEARN_COPY=["【01 · 流动镶嵌模型与温度缓冲机制】为什么胆固醇在体温下让膜变稳、天冷了反倒帮膜防冻？\n\n描绘质膜（plasma membrane）的标准蓝图叫流动镶嵌模型（Fluid Mosaic Model）：底布是一层靠疏水效应自发拼成的磷脂双分子层（phospholipid bilayer），上面像马赛克一样镶嵌着各色功能蛋白。磷脂分子之间没有共价键焊死，因此能在各自那一侧高频侧向移动（lateral movement），但极少跨层翻转（flip-flop，因为亲水头穿过疏水芯阻力太大）。膜蛋白分两派：浅浅贴在膜表面的叫外周蛋白（peripheral proteins）；嵌入疏水核心的叫整合蛋白（integral proteins），其中贯穿整个脂双层的称为跨膜蛋白（transmembrane proteins），它们同样是两亲分子（amphipathic），埋在膜内的区段往往由非极性氨基酸盘成 α 螺旋。\n\n细胞膜的流动性必须拿捏在「像沙拉油一样顺滑」的黄金区间：太稠了转运蛋白动弹不得，太稀了膜会漏水解体。生物演化出两招调温：第一招调脂肪酸尾链——极寒水域的鱼类和入秋后的冬小麦会大幅提高不饱和脂肪酸尾链（unsaturated tails）的比例，靠 cis 双键弯折顶开间距防冻；第二招就是在动物细胞膜里塞进 胆固醇（Cholesterol）的双向缓冲。\n  - 胆固醇的双向温度缓冲（Bidirectional Fluidity Buffer）：别死记「胆固醇增加/降低流动性」——它看温度办事！在温暖体温（如 $37\\,^\\circ\\text{C}$）下，刚性四环插在磷脂之间限制磷脂乱跑，防止膜稀得散架；在低温下，它又像楔子一样阻碍磷脂尾链紧密排齐凝固，维持膜不结冰。植物则用类似固醇履行同等职责。\n\n磷脂只是通用底布，决定一块膜到底能干嘛的是镶在上面的膜蛋白（六大功能：运输、酶催化、信号转导、细胞识别、胞间连接、锚定骨架与 ECM）。比如膜外侧的 糖脂（Glycolipids）与糖蛋白（Glycoproteins） 就像细胞的身份证，免疫系统靠它分辨敌我；但也可能被病毒钻空子——HIV 病毒必须同时认准人体免疫细胞表面的 CD4 受体和共受体 CCR5 才能钻进细胞，天生缺少 CCR5 蛋白的人因此对 HIV 有天然抗性。\n  - 细胞膜的两面不对称性（Sidedness）从哪来？：质膜的内外两面成分截然不同，负责细胞身份识别的短糖链只出现在膜外表面。原因就在上节的内膜快递线：糖链是在 ER 和高尔基体囊腔内侧接上去的；当囊泡与质膜融合胞吐时，原本朝向腔内的那一面正好翻到了细胞外侧！","【02 · 选择透过性与渗透压的底层逻辑】不是「水喜欢往浓的地方钻」，而是溶质把自由水扣留住了\n\n磷脂双分子层的内部是一层厚实的疏水油芯，这天然造就了选择透过性（selective permeability）：小分子非极性/疏水物质（如 $\\text{O}_2$、$\\text{CO}_2$、烃类）能溶于脂芯，直接穿过膜进行简单扩散（simple diffusion）；相反，带电离子（$\\text{Na}^+$、$\\text{K}^+$、$\\text{H}^+$）和较大极性分子（如葡萄糖）被疏水芯死死挡在门外，甚至连水分子这种极性小分子直接穿脂双层也很慢，因此活细胞在膜上插满了由四个亚基拼成的水通道蛋白（aquaporins），每秒能让约 30 亿个水分子高速通行。\n\n所有被动运输（passive transport）都不花细胞一点 ATP，完全靠分子热运动顺着浓度梯度（concentration gradient）往下溜，直到两边进出速率相等的动态平衡（dynamic equilibrium）。而水分子隔着半透膜发生的特殊扩散就叫渗透（osmosis），驱动力就是 自由水（Free Water）梯度。淡水草履虫靠伸缩泡排出持续渗入的水，这是渗透调节（osmoregulation）的例子。考试最爱拿渗度（tonicity，外界非穿透溶质浓度相对细胞内的高低）来考动物细胞和植物细胞的截然不同结局——在低渗（hypotonic）外液中，动物细胞可能胀破（lyse），植物细胞则因膨压（turgor pressure）增大而饱满（turgid）。在等渗（isotonic）外液中，植物细胞缺乏膨压而松弛（flaccid）。在高渗（hypertonic）外液中，动物细胞皱缩（shrivel），植物细胞可能发生质壁分离（plasmolysis）。\n  - 渗透（Osmosis）的真正微观驱动力：把糖或盐倒进水里，极性水分子会立刻围上去给溶质穿「水合外壳」，这些被绑住的水不能自由乱撞了。因此溶质浓度低的一侧 = 自由水浓度高，溶质浓度高的一侧 = 自由水浓度低。在两侧压力相同且溶质不能透膜时，水从低溶质浓度一侧净流向高溶质浓度一侧。若一侧压力升高，例如植物细胞吸水后膨压增大，压力差就能抵消渗透作用，水不再净流动。\n\n【多问一句】多问一句：为什么淡水里的草履虫（Paramecium）泡在极低渗的河水里却不会胀破？\n淡水相对草履虫胞内是极强的低渗溶液（hypotonic），水会一刻不停地往它体内灌。草履虫演化出了专门的伸缩泡（contractile vacuole），像抽水机一样不断耗能把渗进来的多余水分泵出体外——这正是 osmoregulation（渗透调节） 的经典考例！","【对照表】低渗 / 等渗 / 高渗：有细胞壁和没细胞壁，命运完全不同\n| 外界溶液（Tonicity） | 相对胞内溶质 | 水净流向 | 动物细胞（无壁） | 植物细胞（有壁） |\n| --- | --- | --- | --- | --- |\n| Hypotonic（低渗） | 外界更低 | 外界 → 细胞内 | 吸水胀破（Lysed） | 细胞壁顶住膨压 → Turgid（膨胀最佳） |\n| Isotonic（等渗） | 内外相等 | 双向平衡，净流 0 | Normal（形态正常最佳） | 缺少膨压变软 → Flaccid（萎蔫） |\n| Hypertonic（高渗） | 外界更高 | 细胞内 → 外界 | 失水皱缩（Shriveled） | 膜收缩与壁分离 → Plasmolysis（质壁分离） |","【03 · 易化扩散、主动运输与协同转运】都需要蛋白帮忙，为什么有的免费过、有的必须烧 ATP 变构、有的还能「搭顺风车」？\n\n亲水离子和葡萄糖被磷脂疏水芯拦在门外，必须请膜上的转运蛋白（transport proteins）搭桥。它们长成两种截然不同的造型：通道蛋白（channel proteins）像穿山隧道，在油芯里挖出一条亲水走廊（例如每秒过 30 亿个水分子的 aquaporin，以及受电压或化学配体开关的门控离子通道 gated channels）；载体蛋白（carrier proteins）则像地铁旋转门，必须先和目标溶质像钥匙配锁一样紧密结合（极度挑剔：葡萄糖载体连结构异构体果糖都不认！），再翻转自身三维构象把它送到膜另一侧。但只要物质仍是从高浓度顺着梯度流向低浓度、零 ATP 消耗，无论走通道还是走载体，都叫易化扩散（facilitated diffusion），本质仍属被动运输！\n\n真正的分水岭出现在细胞想「逆水行舟」的时候——比如动物细胞要把本就稀少的胞内 $\\text{Na}^+$ 硬推向高浓度的胞外，同时把稀少的胞外 $\\text{K}^+$ 硬拉进高浓度的胞内。这种逆浓度梯度（against the gradient）的搬运叫主动运输（active transport），它必须耗能（常直接水解 ATP），而且只能由载体蛋白完成——因为通道只是一条静态隧道，打开闸门物质只会顺坡倒灌，绝不可能自己往高处爬！\n\n那 ATP 究竟是怎么帮载体蛋白把离子「逆坡推出去」的？看动物细胞最核心的生电泵（electrogenic pump）——钠钾泵（3 Na+ 出 · 2 K+ 进 · 1 ATP）就全懂了：ATP 不是在旁边烧火加热，而是把末端带负电的磷酸基团直接共价贴到泵蛋白上（磷酸化 phosphorylation）。这个磷酸基团的电荷瞬间拧动了泵的三维构象：开口从朝内翻成朝外，对 $\\text{Na}^+$ 的亲和力骤降而对 $\\text{K}^+$ 的亲和力大增，于是 3 个 $\\text{Na}^+$ 被毫不留情地甩到胞外、2 个 $\\text{K}^+$ 顺势落座；随后磷酸脱落（去磷酸化 dephosphorylation），泵弹回原形把 $\\text{K}^+$ 放进胞内。每转一圈净移出 1 个正电荷，日积月累就在膜两侧充出了内负外正的膜电位（membrane potential）！对带电离子而言，既受浓度差推力（chemical force），又受膜电压拉力（electrical force），两股合力合称电化学梯度（electrochemical gradient）。而植物、真菌和细菌的主力生电泵则是直接把 $\\text{H}^+$ 泵出胞外的质子泵（proton pump）。\n  - 钠钾泵（Na+/K+ Pump）6 步循环与 3:2 计量：① 胞内 3 个 $\\text{Na}^+$ 结合高亲和位点 → ② ATP 转移一个磷酸基团给泵（phosphorylation）→ ③ 泵翻开构象，对 $\\text{Na}^+$ 亲和力骤降，3 个 $\\text{Na}^+$ 释放到胞外 → ④ 胞外 2 个 $\\text{K}^+$ 结合新位点 → ⑤ 磷酸脱落（dephosphorylation）→ ⑥ 泵恢复原形，2 个 $\\text{K}^+$ 释放进胞内。净结果每花 1 ATP 净移出 1 个正电荷，使胞内带负电！\n\n有了跨膜电化学梯度，细胞就相当于建起了一座「抽水蓄能水电站」——这就是精妙的 协同转运（Cotransport）。植物想把叶子合成的蔗糖逆梯度塞进筛管运往全身，如果给蔗糖载体直接装 ATP 引擎太费事；于是它先靠质子泵烧 ATP 把大量 $\\text{H}^+$ 抽到胞外高处存起势能，再在旁边摆一台 H+/sucrose cotransporter（协同转运蛋白）——它规定：只有 $\\text{H}^+$ 和蔗糖同时落座门才翻转！当胞外高浓度的 $\\text{H}^+$ 顺着陡峭电化学梯度欢快冲回胞内时，就像奔腾的瀑布带动水车一样，顺手把蔗糖逆浓度梯度硬拉进了细胞。所以协同转运虽然自己不直接水解 ATP，但一旦用毒药关掉上游质子泵，梯度一塌，蔗糖装运立刻停摆。\n  - 协同转运（Cotransport / Secondary Active Transport）：把一种离子的顺梯度下坡扩散（释放势能）与另一种溶质的逆梯度上坡运输偶联在同一个蛋白上。植物靠 $\\text{H}^+$ 回流装蔗糖；动物小肠上皮细胞吸收葡萄糖时，也是先靠钠钾泵维持胞外高 $\\text{Na}^+$，再借 $\\text{Na}^+$ 顺梯度回流把葡萄糖逆梯度拉进小肠细胞（这也解释了为什么口服补液盐里必须同时加盐和糖！）。\n\n最后，如果是整粒胰岛素蛋白、多糖颗粒甚至一整只细菌，它们比任何通道和载体大出成百上千倍，绝不可能穿过单个蛋白。细胞只能动用耗能的大分子批量运输（bulk transport），靠磷脂膜自身变形、出芽和融合打包进出：胞内囊泡移向质膜融合往外吐叫胞吐（exocytosis）；质膜向内凹陷掐断成囊泡往里吞叫胞吞（endocytosis），细分三类——伸出伪足吞细菌大颗粒叫 phagocytosis（吞噬），不挑食地随手喝一口胞外液滴叫 pinocytosis（胞饮），而先靠膜表面专属受体精准钩住目标配体（如血液里运输胆固醇的 LDL 颗粒）聚成凹坑再内陷的叫 receptor-mediated endocytosis（受体介导胞吞）——它既挑剔又高效，一旦人体先天缺少 LDL 受体，胆固醇清不进细胞堆积在血管里，就会引发家族性高胆固醇血症。结合下面两张图解，把六种渗度形态、钠钾泵、协同转运与大分子吞吐全部串成一套直观画面：","【生物双语图解】动植物细胞 6 种渗度形态全景图 + 钠钾泵（3 Na+ 出 / 2 K+ 进 / 1 ATP）循环示意图\n上图把 02B 渗度表的六个英文状态词直接画成细胞形态；下图直观标出钠钾泵净移出 +1 正电荷如何造就内负外正的膜电位。","【生物双语图解】质子泵蓄能 + H+/蔗糖协同转运（Cotransport）与大分子批量运输（胞吐 / 三类胞吞）\n上图直观拆解「质子泵先烧 ATP 造梯度 → 协同蛋白借 H+ 顺坡回流拉蔗糖逆坡入胞」的接力逻辑；下图一图区分胞吐与三类胞吞。","【对照表】做题 3 秒判定法：看分子极性 → 看方向是否逆梯度 → 看是否直接耗 ATP\n| 运输方式 | 耗能？ | 需蛋白？ | 浓度方向 | 典型代表与考法 |\n| --- | --- | --- | --- | --- |\n| Simple Diffusion（简单扩散） | 否（被动） | 否 | 顺梯度（高 → 低） | $\\text{O}_2$、$\\text{CO}_2$、疏水小分子直接穿脂双层 |\n| Facilitated Diffusion（易化扩散） | 否（被动） | 是（Channel 或 Carrier） | 顺梯度（高 → 低） | 水（aquaporin）、离子（ion channel）、葡萄糖（carrier） |\n| Active Transport（主动运输） | 是（直接烧 ATP） | 是（仅 Carrier） | 逆梯度（低 → 高） | 动物 $\\text{Na}^+/\\text{K}^+$ 泵（3 出 2 进）；植物/真菌/细菌 $\\text{H}^+$ 质子泵 |\n| Cotransport（协同转运） | 间接耗 ATP（借梯度） | 是（Cotransporter） | 一顺带一逆 | 植物 $\\text{H}^+$/sucrose 装入叶脉；小肠 $\\text{Na}^+$/glucose 吸收 |\n| Bulk Transport（胞吞/胞吐） | 是（耗能） | 靠膜变形融合（受体介导胞吞还需膜受体与包被蛋白） | 大分子/颗粒进出 | Exocytosis（分泌胰岛素）；Endocytosis（吞噬/胞饮/受体介导） |","【术语精讲与全英表达】Ch08 细胞膜与运输核心术语精讲、动宾词块与 6 句考场 SAQ 造句\n- 核心术语：fluid mosaic model（流动镶嵌模型）：描述细胞膜由侧向流动的磷脂双分子层与镶嵌其中的多种功能蛋白构成的动态结构模型。\n- 核心术语：integral protein / integral membrane protein（整合膜蛋白）：部分结构嵌入脂双层疏水核心的膜蛋白。只有贯穿整个双层的成员才属于跨膜蛋白。\n- 核心术语：transmembrane protein（跨膜蛋白）：横跨脂双层一次或多次、在膜两面都露出部分结构的整合膜蛋白。跨膜区常含疏水氨基酸。\n- 核心术语：peripheral protein（外周蛋白（仅附着膜表面））：不插入脂双层油芯、仅通过非共价力附着在膜内外表面（常连到细胞骨架或整合蛋白）的蛋白。\n- 核心术语：cholesterol（胆固醇（高温限动、低温防凝缓冲器））：动物细胞膜中的固醇。温暖时通过限制磷脂运动（restraining phospholipid movement）降低流动性，低温时阻碍脂肪酸尾紧密排列。\n- 核心术语：selective permeability（选择透过性）：膜对不同物质的通透程度不同。小型非极性分子易穿过脂双层，离子通常需要转运蛋白（transport proteins）才能通过。\n- 核心术语：aquaporin（水通道蛋白（四亚基高速过水））：在膜中形成亲水孔道、加快水分子双向通过的蛋白质。水净移动的方向取决于膜两侧的水势差。\n- 核心术语：passive transport（被动运输）：溶质顺浓度梯度或电化学梯度净移动，无需细胞额外供能。简单扩散和易化扩散都属于被动运输。\n- 核心术语：facilitated diffusion（易化扩散（顺梯度、需蛋白、零耗能））：溶质借助通道或载体顺梯度跨膜的被动运输。对离子而言，净移动方向由电化学梯度决定。\n- 核心术语：osmosis（渗透（自由水经半透膜扩散））：水经选择透过性膜从水势较高处向水势较低处净移动。在压力相同时，水流向有效溶质浓度较高的一侧。\n- 核心术语：tonicity（渗度（外界非穿透溶质相对浓度））：外液使细胞因渗透而改变体积的能力，取决于外液与胞内非穿透性溶质的有效浓度差。\n- 核心术语：hypotonic（低渗的）：相对细胞，外液中非穿透性溶质的有效浓度较低，水净流入细胞。\n- 核心术语：isotonic（等渗的）：外液与胞内非穿透性溶质的有效浓度相等，水仍可双向通过，净流量为零。\n- 核心术语：hypertonic（高渗的）：相对细胞，外液中非穿透性溶质的有效浓度较高，水净流出细胞（water moves out）。\n- 核心术语：turgid（饱满的）：植物细胞吸水后，原生质体向细胞壁施压，使细胞保持坚挺的状态。\n- 核心术语：flaccid（松弛的）：植物细胞缺乏膨压、失去坚挺支撑的状态，常见于等渗环境。\n- 核心术语：plasmolysis（质壁分离）：植物细胞在高渗环境中失水，原生质体收缩，质膜从细胞壁内侧脱离。\n- 核心术语：active transport（主动运输）：利用能量逆浓度或电化学梯度转运溶质。能量可直接来自 ATP 水解，也可来自另一种离子的顺梯度移动。\n- 核心术语：sodium-potassium pump / Na+/K+-ATPase（钠钾泵（3 Na+ 出 / 2 K+ 进 / 1 ATP））：动物细胞膜上的生电泵，每水解 1 个 ATP 向外运送三个钠离子（three Na+），向内运送两个钾离子（two K+），净移出一个正电荷。\n- 核心术语：electrochemical gradient（电化学梯度（化学浓度 + 电学合力））：驱动带电离子跨膜扩散的两股合力：该离子自身的化学浓度梯度 + 跨膜电压（膜电位）的电学力。\n- 核心术语：electrogenic pump（生电泵）：每轮转运使净电荷跨膜移动、因而对膜电位有贡献的主动转运蛋白。钠钾泵每轮净移出一个正电荷。\n- 核心术语：proton pump（质子泵）：利用能量逆电化学梯度转运质子的膜蛋白。植物质膜上的质子泵水解 ATP，向外泵出质子，建立 H+ gradient（质子梯度）。\n- 核心术语：cotransport（协同转运）：同一载体将两种溶质的跨膜移动偶联起来。例如质子顺梯度回流可驱动蔗糖逆梯度进入植物细胞。\n- 核心术语：cotransporter（协同转运蛋白）：将不同溶质的转运偶联在一起的膜载体。例如植物的质子与蔗糖同向转运蛋白需同时结合两种底物才转变构象。\n- 核心术语：exocytosis（胞吐）：胞内囊泡与质膜融合，将囊泡腔内的物质释放到胞外，囊泡膜随之并入质膜。\n- 核心术语：endocytosis（胞吞）：质膜包围胞外物质并形成向内脱离的囊泡。受体介导的胞吞可选择性摄取与受体结合的 LDL 颗粒。\n- 英汉衔接词：phospholipid bilayer（磷脂双分子层）；amphipathic（两亲性的（亲水头 + 疏水尾））；glycolipid（糖脂）；glycoprotein（糖蛋白）；channel protein（通道蛋白）；carrier protein（载体蛋白）；simple diffusion（简单扩散）；lyse（裂解）；shrivel（皱缩）；turgor pressure（膨压）；osmoregulation（渗透调节（如草履虫伸缩泡））；membrane potential（膜电位）\n- 词块：restrain phospholipid movement at warm temperatures（在较高温度下限制磷脂运动） 例：At 37 °C, cholesterol restrains phospholipid movement to prevent excessive fluidity. / 在 37 °C 时，胆固醇限制磷脂过度运动，防止细胞膜变得过于稀薄。\n- 词块：hinder close packing at low temperatures（在低温下阻碍紧密堆积） 例：At low temperatures, cholesterol and unsaturated tails hinder close packing. / 在低温环境下，胆固醇和不饱和脂肪酸尾会阻碍磷脂紧密堆积凝固。\n- 词块：move down its concentration gradient（顺着自身浓度梯度移动） 例：During passive transport, solutes move down their concentration gradient without ATP. / 在被动运输过程中，溶质顺着自身浓度梯度移动，不消耗 ATP。\n- 词块：move against its concentration gradient（逆着浓度梯度移动（主动运输）） 例：Active transport pumps solutes against their concentration gradient using energy from ATP. / 主动运输消耗 ATP 提供的能量，将溶质逆浓度梯度泵送跨膜。\n- 词块：diffuse out of the cell by osmosis（通过渗透扩散出细胞） 例：In a hypertonic solution, water diffuses out of the cell by osmosis. / 在高渗溶液中，水分子通过渗透作用净扩散出细胞。\n- 词块：pull away from the cell wall (plasmolysis)（从细胞壁拉脱分离（质壁分离）） 例：Water loss causes the plant plasma membrane to pull away from the cell wall. / 大量失水会导致植物细胞的质膜收缩并与细胞壁分离。\n- 词块：prevent the cell from lysing（防止细胞吸水胀破） 例：In a hypotonic solution, the rigid cell wall resists turgor pressure and prevents the plant cell from lysing. / 在低渗溶液中，坚韧的细胞壁抵抗膨压，防止植物细胞吸水胀破。\n- 词块：undergo a conformational change（发生构象改变（载体/泵核心动词）） 例：Phosphorylation causes the sodium-potassium pump to undergo a conformational change. / 磷酸化会引发钠钾泵发生构象改变，从而将钠离子释放到胞外。\n- 词块：generate a voltage across the membrane（在膜两侧产生电压差（生电泵）） 例：An electrogenic pump generates a voltage across the membrane by exporting net positive charge. / 生电泵通过向胞外净运出正电荷，在细胞膜两侧建立起跨膜电压。\n- 词块：couple downhill diffusion with uphill transport（把顺坡扩散与逆坡运输偶联起来） 例：A cotransporter couples the downhill diffusion of H+ with the uphill transport of sucrose. / 协同转运蛋白把 H+ 的顺坡回流与蔗糖的逆坡装入偶联在一起。\n- 造句：把植物细胞放进高渗溶液中时，水经渗透净流出细胞，导致质膜收缩与细胞壁分离，即发生质壁分离。 → When a plant cell is placed in a hypertonic solution, water moves out of the cell by osmosis, causing the plasma membrane to pull away from the cell wall in a process called plasmolysis.\n- 造句：在低渗溶液中，动物细胞因缺少细胞壁而吸水胀破，而植物细胞在细胞壁膨压支撑下保持最佳膨胀状态。 → In a hypotonic solution, an animal cell takes up water and lyses due to lacking a cell wall, whereas a plant cell becomes turgid as its cell wall resists bursting.\n- 造句：胆固醇在动物细胞膜中起双向温度缓冲作用：温暖时限制磷脂运动，低温时阻止磷脂紧密堆积。 → Cholesterol buffers membrane fluidity in animal cells by restraining phospholipid movement at warm temperatures and hindering close packing at low temperatures.\n- 造句：易化扩散和主动运输都需要转运蛋白，但易化扩散顺梯度不耗能，而主动运输逆梯度消耗 ATP。 → Both facilitated diffusion and active transport require transport proteins, but facilitated diffusion moves solutes down their gradient without ATP whereas active transport moves them against their gradient using ATP.\n- 造句：钠钾泵每水解一分子 ATP，把 3 个 Na+ 泵出胞外、把 2 个 K+ 泵入胞内，净移出一个正电荷从而建立膜电位。 → For each ATP hydrolyzed, the sodium-potassium pump exports three Na+ ions and imports two K+ ions, generating a membrane potential by moving a net positive charge out.\n- 造句：植物用质子泵耗 ATP 建立 H+ 电化学梯度，再由协同转运蛋白把 H+ 顺梯度回流与蔗糖逆梯度装入偶联起来。 → Plant cells use a proton pump powered by ATP to build an H+ gradient, and a cotransporter couples the downhill diffusion of H+ with the uphill active transport of sucrose.","【自测】\n1. In an animal-cell plasma membrane warmed from a cool temperature to 37 °C, what is the effect of cholesterol?\nA. It breaks all covalent bonds in phospholipids.\nB. It restrains phospholipid movement, preventing the membrane from becoming overly fluid.\nC. It converts all saturated tails into unsaturated tails.\nD. It increases fluidity at every temperature without exception.\n   答  选 B。胆固醇是双向缓冲器：温暖时（37 °C）限制磷脂过度乱动，防止膜太稀；低温时阻碍磷脂紧密堆积，防止膜凝固。\n2. A plant cell is placed into a hypertonic sucrose solution. What will happen to the cell?\nA. Water enters the cell until it lyses.\nB. Water enters the cell and it becomes turgid.\nC. Water leaves the cell, causing plasmolysis (the plasma membrane pulls away from the cell wall).\nD. There is no net water movement and the cell becomes flaccid.\n   答  选 C（plasmolysis 质壁分离）。高渗溶液（hypertonic）意味着胞外溶质浓度高于胞内，自由水从胞内净流向胞外；动物细胞会皱缩（shrivel），有细胞壁的植物细胞则原生质体萎缩与细胞壁分离（plasmolysis）。\n3. Which statement accurately distinguishes facilitated diffusion from active transport?\nA. Facilitated diffusion does not require transport proteins.\nB. Active transport uses channel proteins, whereas facilitated diffusion uses only carrier proteins.\nC. Both require transport proteins, but facilitated diffusion moves solutes down their gradient without ATP, whereas active transport moves solutes against their gradient using energy.\nD. Only facilitated diffusion exhibits substrate specificity.\n   答  选 C。两者都需要转运蛋白且都有专一性；核心分界在于方向与能量：易化扩散顺梯度不耗能（通道/载体皆可），主动运输逆梯度耗能（且仅由载体蛋白完成）。\n4. During one complete cycle of the sodium-potassium pump, how many ions are moved and in which direction?\nA. 2 Na+ out, 3 K+ in  B. 3 Na+ out, 2 K+ in  C. 3 Na+ in, 2 K+ out  D. 1 Na+ out, 1 K+ in\n   答  选 B（3 Na+ out, 2 K+ in）。每水解 1 分子 ATP，泵出 3 个 $\\text{Na}^+$、泵入 2 个 $\\text{K}^+$，净移出 1 个正电荷，使胞内相对胞外带负电（electrogenic）。\n5. [SAQ 英文踩分练习] How does a plant cell load sucrose against its concentration gradient using cotransport, and why is a proton pump essential for this process?\n   答  得分点 1（建立梯度）：A proton pump uses ATP to actively pump H+ ions out of the cell, creating an electrochemical H+ gradient across the plasma membrane.\n（中文对照：质子泵消耗 ATP 把 H+ 主动泵出细胞外，在质膜两侧建立起 H+ 电化学梯度。）\n得分点 2（偶联转运）：A H+/sucrose cotransporter couples the downhill diffusion of H+ back into the cell with the uphill (active) transport of sucrose against its concentration gradient into the cell. Without the proton pump, the H+ gradient dissipates and sucrose loading stops.\n（中文对照：H+/蔗糖协同转运蛋白将 H+ 顺梯度回流胞内的过程与蔗糖逆浓度梯度装入胞内的主动运输偶联在一起；如果没有质子泵持续维持，H+ 梯度就会消失，蔗糖装入随之停止。）","【一页速记】\n1. 膜流动性靠两招稳住：不饱和顺式双键弯折防冻，胆固醇高温限动、低温防凝；膜外糖脂/糖蛋白的不对称分布（sidedness）源于 ER/高尔基体囊泡融合。\n2. 自由水永远从低溶质区流向高溶质区：低渗令动物细胞胀破、植物细胞 turgid 最佳；等渗令动物正常、植物 flaccid；高渗令动物皱缩、植物 plasmolysis。\n3. 易化扩散顺梯度零耗能（通道/载体），主动运输逆梯度耗 ATP（仅载体：动物 3 Na+ 出 / 2 K+ 进，植物 H+ 泵），协同转运借梯度搭顺风车，大分子走胞吞胞吐。"];window.__LEARN_META={"lessonId":"biol110/w2/2.1","courseId":"biol110","secId":"2.1","href":"courses/biol110/w2/2.1/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 2 周 细胞膜运输、细胞信号传导与 Lab 1，2.1 细胞膜：流动镶嵌模型、渗透压与跨膜运输（Ch08 · Fluid Mosaic Model, Osmosis & Membrane Transport）。","course":"综合科学 · 生物学","section":"2.1 细胞膜：流动镶嵌模型、渗透压与跨膜运输","minutes":26};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：胆固醇的双向温度缓冲（Bidirectional Fluidity Buffer）","ans":"别死记「胆固醇增加/降低流动性」——它看温度办事！在温暖体温（如 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord\">37</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord\"><span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.6741em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">∘</span></span></span></span></span></span></span></span><span class=\"mord text\"><span class=\"mord\">C</span></span></span></span></span>）下，刚性四环插在磷脂之间<strong>限制磷脂乱跑</strong>，防止膜稀得散架；在低温下，它又像楔子一样<strong>阻碍磷脂尾链紧密排齐凝固</strong>，维持膜不结冰。植物则用类似固醇履行同等职责。"},{"tag":"关键概念","title":"解释：细胞膜的两面不对称性（Sidedness）从哪来？","ans":"质膜的内外两面成分截然不同，负责细胞身份识别的短糖链只出现在<strong>膜外表面</strong>。原因就在上节的内膜快递线：糖链是在 ER 和高尔基体<strong>囊腔内侧</strong>接上去的；当囊泡与质膜融合胞吐时，原本朝向腔内的那一面正好翻到了细胞外侧！"},{"tag":"关键概念","title":"解释：渗透（Osmosis）的真正微观驱动力","ans":"把糖或盐倒进水里，极性水分子会立刻围上去给溶质穿「水合外壳」，这些被绑住的水不能自由乱撞了。因此<strong>溶质浓度低的一侧 = 自由水浓度高</strong>，<strong>溶质浓度高的一侧 = 自由水浓度低</strong>。在两侧压力相同且溶质不能透膜时，水从低溶质浓度一侧净流向高溶质浓度一侧。若一侧压力升高，例如植物细胞吸水后膨压增大，压力差就能抵消渗透作用，水不再净流动。"},{"tag":"关键概念","title":"解释：钠钾泵（Na+/K+ Pump）6 步循环与 3:2 计量","ans":"① 胞内 3 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 结合高亲和位点 → ② ATP 转移一个磷酸基团给泵（<strong>phosphorylation</strong>）→ ③ 泵翻开构象，对 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 亲和力骤降，<strong>3 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 释放到胞外</strong> → ④ 胞外 2 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">K</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 结合新位点 → ⑤ 磷酸脱落（<strong>dephosphorylation</strong>）→ ⑥ 泵恢复原形，<strong>2 个 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">K</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 释放进胞内</strong>。净结果每花 1 ATP 净移出 1 个正电荷，使胞内带负电！"},{"tag":"关键概念","title":"解释：协同转运（Cotransport / Secondary Active Transport）","ans":"把一种离子的顺梯度下坡扩散（释放势能）与另一种溶质的逆梯度上坡运输偶联在同一个蛋白上。植物靠 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">H</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 回流装蔗糖；动物小肠上皮细胞吸收葡萄糖时，也是先靠钠钾泵维持胞外高 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span>，再借 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">Na</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 顺梯度回流把葡萄糖逆梯度拉进小肠细胞（这也解释了为什么口服补液盐里必须同时加盐和糖！）。"},{"tag":"生物核心术语","title":"解释术语：fluid mosaic model（流动镶嵌模型）","ans":"<p style=\"margin:0\">描述细胞膜由侧向流动的磷脂双分子层与镶嵌其中的多种功能蛋白构成的动态结构模型。</p>"},{"tag":"生物核心术语","title":"解释术语：integral protein（整合膜蛋白）","ans":"<p style=\"margin:0\">部分结构嵌入脂双层疏水核心的膜蛋白。只有贯穿整个双层的成员才属于跨膜蛋白。</p>"},{"tag":"生物核心术语","title":"解释术语：transmembrane protein（跨膜蛋白）","ans":"<p style=\"margin:0\">横跨脂双层一次或多次、在膜两面都露出部分结构的整合膜蛋白。跨膜区常含疏水氨基酸。</p>"},{"tag":"生物核心术语","title":"解释术语：peripheral protein（外周蛋白（仅附着膜表面））","ans":"<p style=\"margin:0\">不插入脂双层油芯、仅通过非共价力附着在膜内外表面（常连到细胞骨架或整合蛋白）的蛋白。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在较高温度下限制磷脂运动","ans":"<p style=\"margin:0 0 4px\"><strong>restrain phospholipid movement at warm temperatures</strong></p><p style=\"margin:0 0 2px\">At 37 °C, cholesterol restrains phospholipid movement to prevent excessive fluidity.</p><p style=\"margin:0;opacity:.8\">在 37 °C 时，胆固醇限制磷脂过度运动，防止细胞膜变得过于稀薄。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在低温下阻碍紧密堆积","ans":"<p style=\"margin:0 0 4px\"><strong>hinder close packing at low temperatures</strong></p><p style=\"margin:0 0 2px\">At low temperatures, cholesterol and unsaturated tails hinder close packing.</p><p style=\"margin:0;opacity:.8\">在低温环境下，胆固醇和不饱和脂肪酸尾会阻碍磷脂紧密堆积凝固。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：顺着自身浓度梯度移动","ans":"<p style=\"margin:0 0 4px\"><strong>move down its concentration gradient</strong></p><p style=\"margin:0 0 2px\">During passive transport, solutes move down their concentration gradient without ATP.</p><p style=\"margin:0;opacity:.8\">在被动运输过程中，溶质顺着自身浓度梯度移动，不消耗 ATP。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：逆着浓度梯度移动（主动运输）","ans":"<p style=\"margin:0 0 4px\"><strong>move against its concentration gradient</strong></p><p style=\"margin:0 0 2px\">Active transport pumps solutes against their concentration gradient using energy from ATP.</p><p style=\"margin:0;opacity:.8\">主动运输消耗 ATP 提供的能量，将溶质逆浓度梯度泵送跨膜。</p>"},{"tag":"快问快答 1","title":"In an animal-cell plasma membrane warmed from a cool temperature to <strong>37 °C</strong>, what is the effect of <strong>cholesterol</strong>?\nA. It breaks all covalent bonds in phospholipids.\nB. It restrains phospholipid movement, preventing the membrane from becoming overly fluid.\nC. It converts all saturated tails into unsaturated tails.\nD. It increases fluidity at every temperature without exception.","ans":"<strong>选 B</strong>。胆固醇是双向缓冲器：<strong>温暖时（37 °C）限制磷脂过度乱动</strong>，防止膜太稀；<strong>低温时阻碍磷脂紧密堆积</strong>，防止膜凝固。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"2.1",label:"§2.1 细胞膜：流动镶嵌模型、渗透压与跨膜运输",href:"courses/biol110/w2/2.1/index.html",courseRelHref:"w2/2.1/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
-  var MKEY="learn-motion";
-  var MPKEY="learn-motion-prefs";
-  var MODES=["snappy","gentle","off"];
-  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
-
-  function prefersReduced(){
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const {MKEY,MPKEY,MODES,media,prefersReduced,getMode,getPrefs,hydrate}=(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
   }
-  function getMode(){
-    try{
-      var s=localStorage.getItem(MKEY);
-      if(s && MLABELS[s]) return s;
-    }catch(e){}
-    return prefersReduced()?"off":"snappy";
-  }
-  function getPrefs(){
-    var def={radial:true,reveal:true,ribbon:true};
-    try{
-      var o=JSON.parse(localStorage.getItem(MPKEY)||"null");
-      if(o && typeof o==="object"){
-        if(typeof o.radial==="boolean") def.radial=o.radial;
-        if(typeof o.reveal==="boolean") def.reveal=o.reveal;
-        if(typeof o.ribbon==="boolean") def.ribbon=o.ribbon;
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
       }
-    }catch(e){}
-    return def;
+    } catch {}
+    return prefs;
   }
-  function applyPrefs(p){
-    document.documentElement.setAttribute("data-radial",p.radial?"on":"off");
-    document.documentElement.setAttribute("data-reveal",p.reveal?"on":"off");
-    document.documentElement.setAttribute("data-ribbon",p.ribbon?"on":"off");
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
   }
-  function applyMode(m){
-    document.documentElement.setAttribute("data-motion",m);
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})();
+  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
+  function syncMotion(){
+    var state=hydrate(), m=state.mode;
     if(m==="off"){
       document.querySelectorAll(".m-reveal:not(.is-in)").forEach(function(n){n.classList.add("is-in");});
     }
@@ -8288,33 +8365,41 @@ document.addEventListener("DOMContentLoaded",function(){
       b.textContent=MLABELS[m];
       b.setAttribute("aria-label","切换动效强度：当前 "+MLABELS[m]);
     });
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:m,prefs:getPrefs()}}));
+    document.dispatchEvent(new CustomEvent("lab:motion",{detail:state}));
+  }
+  function saveMotion(key,value){
+    try{localStorage.setItem(key,value);}
+    catch(error){return {ok:false,error:error};}
+    syncMotion();
+    return {ok:true};
   }
   window.__labMotionMode=getMode;
   window.__labSetMotion=function(m){
-    if(!MLABELS[m]) return;
-    try{localStorage.setItem(MKEY,m);}catch(err){}
-    applyMode(m);
+    if(!MODES.includes(m)) return {ok:false,error:new TypeError("Invalid motion mode")};
+    return saveMotion(MKEY,m);
   };
   window.__labMotionPrefs=getPrefs;
   window.__labSetMotionPref=function(key,val){
     var p=getPrefs();
+    if(!Object.hasOwn(p,key)) return {ok:false,error:new TypeError("Invalid motion preference")};
     p[key]=!!val;
-    try{localStorage.setItem(MPKEY,JSON.stringify(p));}catch(err){}
-    applyPrefs(p);
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:getMode(),prefs:p}}));
+    return saveMotion(MPKEY,JSON.stringify(p));
   };
-  applyPrefs(getPrefs());
-  applyMode(getMode());
+  window.addEventListener("storage",function(e){
+    if(e.key===null || e.key===MKEY || e.key===MPKEY) syncMotion();
+  });
+  window.addEventListener("pageshow",syncMotion);
+  if(media && media.addEventListener) media.addEventListener("change",syncMotion);
+  else if(media && media.addListener) media.addListener(syncMotion);
+  syncMotion();
 
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-lab-motion]");
     if(!b) return;
     var cur=getMode();
     var next=MODES[(MODES.indexOf(cur)+1)%MODES.length];
-    try{localStorage.setItem(MKEY,next);}catch(err){}
-    applyMode(next);
-    if(window.__labToast) window.__labToast("动效模式："+MLABELS[next]);
+    var result=window.__labSetMotion(next);
+    if(window.__labToast) window.__labToast(result.ok?"动效模式："+MLABELS[next]:"动效设置保存失败");
   });
 
   /* ── 1. iOS 级滑动指示胶囊 ── */
@@ -8601,10 +8686,11 @@ document.addEventListener("DOMContentLoaded",function(){
       if(cfg.onComplete) cfg.onComplete();
       return {stop:function(){stopped=true;}};
     }
-    if(getMode()==="gentle"){k=380;d=36;}
+    // 从静止开始临界阻尼归位，避免拖拽释放速度把元素带过终点。
+    if(getMode()==="gentle"){k=380*m;d=2*Math.sqrt(k*m);v=0;}
     function tick(now){
       if(stopped) return;
-      var dt=Math.min(0.032,(now-last)/1000);
+      var dt=Math.max(0,Math.min(0.032,(now-last)/1000));
       last=now;
       var steps=2, h=dt/steps;
       for(var i=0;i<steps;i++){
@@ -9030,6 +9116,8 @@ window.__learnIcon=window.__labIcon=(function(){
     motion:"learn-motion",
     motionPrefs:"learn-motion-prefs",
     plugins:"learn-plugins-v1",
+    coursePluginsPrefix:"learn-plugins-v2.",
+    pluginPurity:"learn-plugins-purity-v1",
     copyCfg:"learn.copyCfg",
     aiModel:"learn-ai-model",
     aiByok:"learn-ai-byok-v1",
@@ -9383,15 +9471,193 @@ window.__learnIcon=window.__labIcon=(function(){
       writeJson(KEYS.reading,next);
       return next;
     },
-    getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(patch){
-      var next=this.getPlugins();
-      Object.keys(DEFAULTS.plugins).forEach(function(id){
-        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+    ...(function createPluginStore(win, storage, keys, defaults, plain) {
+  const globalKey = keys.plugins, prefix = keys.coursePluginsPrefix, purityKey = keys.pluginPurity;
+  const ids = Object.keys(defaults);
+  const validCourse = id => typeof id === "string" && /^[a-z0-9_-]{1,40}$/.test(id)
+    && !["__proto__", "prototype", "constructor"].includes(id);
+  const validPatch = obj => plain(obj) && Object.keys(obj).every(id => ids.includes(id) && typeof obj[id] === "boolean");
+  const invalid = () => ({ ok: false, error: new TypeError("Invalid plugin preferences") });
+
+  // 旧版 patch 和磁盘数据只取白名单内的自有布尔属性。
+  function filter(obj) {
+    const out = {};
+    for (const id of ids) {
+      if (obj && Object.hasOwn(obj, id) && typeof obj[id] === "boolean") out[id] = obj[id];
+    }
+    return out;
+  }
+  function read(key, strict = false) {
+    try { return filter(JSON.parse(storage().getItem(key) || "{}")); }
+    catch (error) {
+      if (strict) throw error;
+      return {};
+    }
+  }
+  function getGlobalPlugins() {
+    return { ...defaults, ...read(globalKey) };
+  }
+  function getCoursePluginOverrides(courseId) {
+    return validCourse(courseId) ? read(prefix + courseId) : {};
+  }
+  function getGlobalPurity() {
+    try { return storage().getItem(purityKey) === "1"; }
+    catch { return false; }
+  }
+  function getPlugins(courseId) {
+    if (getGlobalPurity()) return Object.fromEntries(ids.map(id => [id, false]));
+    return { ...getGlobalPlugins(), ...getCoursePluginOverrides(courseId) };
+  }
+  // 事件 detail 始终是完整的八项有效值。批操作只通知一次，附带成功的存储键。
+  function notify(changed, courseId) {
+    if (!changed.length || !win.dispatchEvent) return;
+    const event = new CustomEvent("learn:plugins", { detail: getPlugins(courseId) });
+    event.pluginKeys = changed;
+    win.dispatchEvent(event);
+  }
+  function save(key, value) {
+    if (value === null) storage().removeItem(key);
+    else storage().setItem(key, JSON.stringify(value));
+  }
+  function saveCourse(key, overrides) {
+    save(key, Object.keys(overrides).length ? overrides : null);
+  }
+  function commit(key, action, courseId) {
+    let result;
+    try { result = action(); }
+    catch (error) { return { ok: false, error }; }
+    notify([key], courseId);
+    return result ?? { ok: true };
+  }
+  function mergeGlobal(patch, strict = true) {
+    const next = { ...defaults, ...read(globalKey, strict), ...patch };
+    save(globalKey, next);
+    return next;
+  }
+  function setGlobalPlugins(patch) {
+    if (!validPatch(patch)) return invalid();
+    return commit(globalKey, () => mergeGlobal(patch));
+  }
+  function setPlugins(patch, courseId) {
+    // v1 允许混合 patch，忽略未知键及非布尔值，损坏的旧 JSON 也可从默认值恢复。
+    if (courseId === undefined) return commit(globalKey, () => mergeGlobal(filter(patch), false));
+    if (!validCourse(courseId) || !validPatch(patch)) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      // 和默认值相同也保留显式选择，只有 clear 才恢复继承。
+      saveCourse(key, { ...read(key, true), ...patch });
+      return getPlugins(courseId);
+    }, courseId);
+  }
+  function clearPluginOverride(courseId, pluginId) {
+    if (!validCourse(courseId) || (pluginId !== undefined && !ids.includes(pluginId))) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      if (pluginId === undefined) return save(key, null);
+      const next = read(key, true);
+      delete next[pluginId];
+      saveCourse(key, next);
+    }, courseId);
+  }
+  function setGlobalPurity(on) {
+    if (typeof on !== "boolean") return invalid();
+    return commit(purityKey, () => save(purityKey, on ? 1 : null));
+  }
+  function watchPlugins(scopeProvider, callback) {
+    function sync(event) {
+      const courseId = typeof scopeProvider === "function" ? scopeProvider() : scopeProvider;
+      const changed = event.type === "storage" ? [event.key] : event.pluginKeys;
+      if (changed && !changed.some(key => key === null || key === globalKey || key === purityKey ||
+          (validCourse(courseId) && key === prefix + courseId))) return;
+      callback(getPlugins(courseId), event);
+    }
+    const types = ["learn:plugins", "storage", "pageshow"];
+    types.forEach(type => win.addEventListener(type, sync));
+    return () => types.forEach(type => win.removeEventListener(type, sync));
+  }
+
+  // 先收集再删除，避免 Storage 的下标移动漏项。工厂恢复也清除非法后缀的残留键。
+  function courseKeys(known = [], reset = false) {
+    const found = new Set();
+    for (const id of known) if (validCourse(id)) found.add(prefix + id);
+    const db = storage();
+    for (let i = 0; i < db.length; i++) {
+      const key = db.key(i);
+      if (key?.startsWith(prefix) && (reset || validCourse(key.slice(prefix.length)))) found.add(key);
+    }
+    return found;
+  }
+  function batch(run) {
+    const changed = [], failed = [];
+    function attempt(key, action) {
+      try {
+        if (action() !== false) changed.push(key);
+        return true;
+      } catch (error) {
+        failed.push({ key, error });
+        return false;
+      }
+    }
+    try { run(attempt); }
+    catch (error) { failed.push({ key: prefix, error }); }
+    notify(changed);
+    return { ok: !failed.length, changed, failed, error: failed[0]?.error };
+  }
+  function applyPluginsToAllCourses(patch, known) {
+    if (!validPatch(patch)) return invalid();
+    const fields = Object.keys(patch);
+    return batch(attempt => {
+      // 全局写入失败时保留全部覆盖，避免回落到旧默认值。
+      if (!attempt(globalKey, () => mergeGlobal(patch))) return;
+      for (const key of courseKeys(known)) attempt(key, () => {
+        const next = read(key, true);
+        if (!fields.some(id => Object.hasOwn(next, id))) return false;
+        for (const id of fields) delete next[id];
+        saveCourse(key, next);
       });
-      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
-      return result.ok?next:result;
-    },
+    });
+  }
+  function exportPluginsSnapshot(known) {
+    const global = { ...defaults, ...read(globalKey, true) }, courses = {};
+    for (const key of courseKeys(known)) {
+      const overrides = read(key, true);
+      if (Object.keys(overrides).length) courses[key.slice(prefix.length)] = overrides;
+    }
+    return { version: 2, global, globalPurity: storage().getItem(purityKey) === "1", courses, plugins: { ...global } };
+  }
+  // v1 只合并全局值。v2 逐课还原稀疏表，默认保留未列出的课程，replace 才清除它们。
+  function importPluginsSnapshot(payload, options = {}) {
+    if (!plain(payload)) return invalid();
+    if (payload.version === undefined || payload.version === 1) {
+      if (!validPatch(payload.plugins)) return invalid();
+      return batch(attempt => attempt(globalKey, () => mergeGlobal(payload.plugins)));
+    }
+    const { global, globalPurity, courses } = payload;
+    if (payload.version !== 2 || !validPatch(global) || typeof globalPurity !== "boolean" || !plain(courses) ||
+        !Object.entries(courses).every(([id, map]) => validCourse(id) && validPatch(map))) return invalid();
+    return batch(attempt => {
+      attempt(globalKey, () => save(globalKey, { ...defaults, ...global }));
+      attempt(purityKey, () => save(purityKey, globalPurity ? 1 : null));
+      for (const [id, map] of Object.entries(courses)) {
+        const key = prefix + id;
+        attempt(key, () => saveCourse(key, map));
+      }
+      if (options.replace) {
+        for (const key of courseKeys(options.knownCourseIds)) {
+          if (!Object.hasOwn(courses, key.slice(prefix.length))) attempt(key, () => save(key, null));
+        }
+      }
+    });
+  }
+  function resetAllPlugins(known) {
+    return batch(attempt => {
+      for (const key of [globalKey, purityKey, ...courseKeys(known, true)]) attempt(key, () => save(key, null));
+    });
+  }
+  return { getPlugins, setPlugins, getGlobalPlugins, setGlobalPlugins, getCoursePluginOverrides,
+    getGlobalPurity, setGlobalPurity, clearPluginOverride, watchPlugins, applyPluginsToAllCourses,
+    exportPluginsSnapshot, importPluginsSnapshot, resetAllPlugins };
+})(window,()=>localStorage,KEYS,DEFAULTS.plugins,plainObject),
     ...(function createOverlayStore(win, storage, key, write, plain, only, safeId) {
   const modes = ["week", "tree"];
   const pendingOps = new Map();
@@ -10487,9 +10753,13 @@ window.__learnIcon=window.__labIcon=(function(){
 
 
 (function(){
-  var pl=window.LearnStore ? window.LearnStore.getPlugins() : {scaffold:true,scratch:true};
-  document.body.classList.toggle("pl-no-scaffold",!pl.scaffold);
-  document.body.classList.toggle("pl-no-scratch",!pl.scratch);
+  var courseId=window.__LEARN_META?.courseId;
+  function syncScaffold(plugins){
+    // 两种解析都保留各自的展开进度，切换时不重建例题或草稿纸。
+    document.body.classList.toggle("pl-no-scaffold",plugins.scaffold===false);
+  }
+  syncScaffold(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncScaffold);
 
   /* 跨内核 1:1 临界阻尼 <details> 折展器（彻底替代 Safari 不支持的 ::details-content / interpolate-size） */
   function isDetLogicalOpen(det){
@@ -10613,16 +10883,15 @@ window.__learnIcon=window.__labIcon=(function(){
   var SKEY="learn.scratch.v1";
   var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
-  function scratchEnabled(){return window.LearnStore?.getPlugins?.()?.scratch!==false;}
+  var lessonCourse=window.__LEARN_META?.courseId;
+  function scratchEnabled(courseId=lessonCourse){
+    return window.LearnStore.getPlugins(courseId).scratch!==false;
+  }
   window.__learnScratchEnabled=scratchEnabled;
-  window.__learnWatchScratch=function(apply){
-    function sync(){apply(scratchEnabled());}
-    window.addEventListener("learn:plugins",sync,true);
-    window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") sync();});
-    window.addEventListener("pageshow",sync);
-    sync();
-  };
-  window.__learnWatchScratch(function(enabled){
+  function syncScratch(enabled){
+    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
+      wrap._stopScratch?.();
+    });
     document.body.classList.toggle("pl-no-scratch",!enabled);
     document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
       btn.disabled=!enabled;
@@ -10632,10 +10901,23 @@ window.__learnIcon=window.__labIcon=(function(){
         document.getElementById(btn.dataset.scratchToggle+"-fold")?.classList.remove("is-open");
       }
     });
-    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
-      if(wrap._stopScratch) wrap._stopScratch();
+    return enabled;
+  }
+  // 换题不产生存储事件，复盘台在渲染新题前也走同一条显隐路径。
+  window.__learnSyncScratch=function(courseId){
+    return syncScratch(scratchEnabled(courseId));
+  };
+  window.__learnWatchScratch=function(scopeProvider,apply){
+    var initial=typeof scopeProvider==="function"?scopeProvider():scopeProvider;
+    var enabled=window.__learnSyncScratch(initial);
+    if(apply) apply(enabled);
+    return window.LearnStore.watchPlugins(scopeProvider,function(plugins){
+      var next=syncScratch(plugins.scratch!==false);
+      if(apply) apply(next);
     });
-  });
+  };
+  // 考试和复盘稍后由各自的宿主注册，不能再叠加全局订阅。
+  if(lessonCourse) window.__learnWatchScratch(lessonCourse);
   function readPencilPref(){
     try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
   }
@@ -10671,8 +10953,8 @@ window.__learnIcon=window.__labIcon=(function(){
     };
   }
 
-  function initScratch(wrap){
-    if(!wrap || !scratchEnabled()) return;
+  function initScratch(wrap,courseId=lessonCourse){
+    if(!wrap || !scratchEnabled(courseId)) return;
     if(wrap._inited){wrap._resize();return;}
     wrap._inited=true;
     var padId=wrap.id||"pad";
@@ -10798,7 +11080,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     canvas.addEventListener("pointerdown",function(e){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       e.preventDefault();
       clearStraySelection();
       if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
@@ -10860,6 +11142,7 @@ window.__learnIcon=window.__labIcon=(function(){
       cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
     wrap._stopScratch=function(){
+      if(activePid!==null && canvas.hasPointerCapture?.(activePid)) canvas.releasePointerCapture(activePid);
       penDown=spaceDown=overCanvas=false;
       end(); // 收好正在书写的一笔，保留画布和本地记录
     };
@@ -10918,49 +11201,57 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     }
     wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes.pop();redraw();savePadStrokes(padId,strokes);
     });
     wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes=[];redraw();savePadStrokes(padId,strokes);
       wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
     });
     var overCanvas=false;
     box.addEventListener("pointerenter",function(){overCanvas=true;});
     box.addEventListener("pointerleave",function(){overCanvas=false;});
+    // 复盘换题时旧画布会被移出文档，须同时释放挂在全局的监听。
+    var lifetime=new AbortController();
+    var options={signal:lifetime.signal};
+    wrap._disposeScratch=function(){
+      wrap._stopScratch();
+      lifetime.abort();
+    };
     window.addEventListener("keydown",function(e){
       if(e.code==="Space" && overCanvas && (wrap.closest(".is-open") || wrap.hasAttribute("data-scratch-live"))){
         e.preventDefault();spaceDown=true;syncCursor();
       }
-    });
+    },options);
     window.addEventListener("keyup",function(e){
       if(e.code==="Space" && spaceDown){spaceDown=false;syncCursor();}
-    });
-    document.addEventListener("lab:theme",redraw);
-    window.addEventListener("resize",resize);
+    },options);
+    document.addEventListener("lab:theme",redraw,options);
+    window.addEventListener("resize",resize,options);
     syncGridBg();
     setTimeout(resize,60);
     setTimeout(resize,380);
   }
   window.__learnInitScratch=initScratch;
-  window.__learnMountScratch=function(host, padId){
-    if(!host || !scratchEnabled()) return null;
+  window.__learnMountScratch=function(host, padId, courseId=lessonCourse){
+    if(!host || !scratchEnabled(courseId)) return null;
     var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
     var existing=host.querySelector(".scratch-wrap");
     if(existing && existing.id===safeId){
-      initScratch(existing);
+      initScratch(existing,courseId);
       return existing;
     }
+    existing?._disposeScratch?.();
     host.innerHTML=("\u003cdiv class=\"scratch-wrap\" id=\"__PAD_ID__\" data-scratch-live>\n            \u003cdiv class=\"scratch-bar\">\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"墨色\">\n                \u003cbutton type=\"button\" class=\"pen-swatch is-on\" data-pen=\"ink\" data-tip=\"主墨笔\" aria-label=\"主墨笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"accent\" data-tip=\"强调笔\" aria-label=\"强调笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"mark\" data-tip=\"批改笔\" aria-label=\"批改笔\">\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"笔画粗细\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"1.6\">\u003cspan class=\"sz-dot\" style=\"width:4px;height:4px\">\u003c/span>细\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-size=\"2.8\">\u003cspan class=\"sz-dot\" style=\"width:7px;height:7px\">\u003c/span>中\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"5.2\">\u003cspan class=\"sz-dot\" style=\"width:10px;height:10px\">\u003c/span>粗\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"hi\">荧光\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"交互工具\">\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-tool=\"draw\">✎ 写\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"erase\">⌫ 擦\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"pan\" data-tip=\"拖动画布（按住空格也可拖）\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>\u003c/svg> 拖动\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-pencil-only aria-pressed=\"false\" data-tip=\"开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>\u003c/svg> 仅笔写\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-tall=\"__PAD_ID__\">⇕ 加高\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-undo=\"__PAD_ID__\">撤销\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-clear=\"__PAD_ID__\">清空\u003c/button>\n              \u003c/div>\n            \u003c/div>\n            \u003cdiv class=\"scratch-canvas-box\">\n              \u003ccanvas>\u003c/canvas>\n              \u003cdiv class=\"scratch-hud\">\n                \u003cbutton type=\"button\" class=\"pan-badge\" data-scratch-home=\"__PAD_ID__\">⌖ 回到原点 (\u003cspan data-pan-xy>0, 0\u003c/span>)\u003c/button>\n                \u003cspan data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布\u003c/span>\n              \u003c/div>\n            \u003c/div>\n          \u003c/div>").replace(/__PAD_ID__/g,safeId);
     var wrap=host.querySelector(".scratch-wrap");
-    if(wrap) initScratch(wrap);
+    if(wrap) initScratch(wrap,courseId);
     return wrap;
   };
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(lessonCourse)) return;
       var id=btn.getAttribute("data-scratch-toggle");
       var fold=document.getElementById(id+"-fold");
       var wrap=document.getElementById(id);
@@ -11471,7 +11762,7 @@ window.__learnIcon=window.__labIcon=(function(){
     counter.textContent="已撕膜 "+peeked+" / "+targets.length;
   }
 
-  function setCloze(on){
+  function setCloze(on, restoring){
     observer.disconnect();
     host.classList.toggle("is-cloze",on);
     btnCloze.setAttribute("aria-pressed",on?"true":"false");
@@ -11481,29 +11772,38 @@ window.__learnIcon=window.__labIcon=(function(){
     if(on){
       observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","hidden","aria-hidden","style","inert"]});
       observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
-      if(window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
+      if(!restoring && window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
     }
     syncTargets();
   }
-  function syncRedSheet(){
-    var off=window.LearnStore?.getPlugins?.()?.redsheet===false;
+  var courseId=window.__LEARN_META?.courseId;
+  var suspended=null;
+  function syncRedSheet(plugins){
+    var off=plugins.redsheet===false;
     document.body.classList.toggle("pl-no-redsheet",off);
     btnCloze.disabled=off || document.body.classList.contains("mv-alt");
-    if(btnCloze.disabled && host.classList.contains("is-cloze")) setCloze(false);
-    else scheduleSync();
+    if(btnCloze.disabled && host.classList.contains("is-cloze")){
+      // 只恢复被开关暂停的盲背，不把普通阅读自动切成红板。
+      if(off) suspended=new Set(targets.filter(function(el){return el.classList.contains("is-peek");}));
+      setCloze(false);
+    }else if(!btnCloze.disabled && suspended){
+      setCloze(true,true);
+      targets.forEach(function(el){if(suspended.has(el)) el.classList.add("is-peek");});
+      suspended=null;
+      updateCount();
+    }else scheduleSync();
   }
   btnCloze.addEventListener("click",function(){
     if(!btnCloze.disabled) setCloze(!host.classList.contains("is-cloze"));
   });
-  document.addEventListener("learn:view",syncRedSheet);
-  window.addEventListener("learn:plugins",syncRedSheet,true);
-  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") syncRedSheet();});
-  window.addEventListener("pageshow",syncRedSheet);
+  function refreshRedSheet(){syncRedSheet(window.LearnStore.getPlugins(courseId));}
+  document.addEventListener("learn:view",refreshRedSheet);
+  window.LearnStore.watchPlugins(courseId,syncRedSheet);
   window.addEventListener("resize",scheduleSync);
   // 长卷自身也有入场动画，首次点击可能发生在父面板仍为透明时。
   (host.closest(".mv-pane") || host).addEventListener("animationend",scheduleSync);
   host.addEventListener("transitionend",scheduleSync);
-  syncRedSheet();
+  refreshRedSheet();
 
   host.addEventListener("click",function(e){
     if(!host.classList.contains("is-cloze")) return;
@@ -11857,13 +12157,20 @@ window.__learnIcon=window.__labIcon=(function(){
 </script>
 <script>
 (function(){
-  function syncVisibility(){
-    var on=!window.LearnStore || window.LearnStore.getPlugins().figure!==false;
+  var courseId=window.__LEARN_META?.courseId;
+  var enabled, stoppers=[], redrawers=[];
+  function syncVisibility(plugins){
+    var on=plugins.figure!==false;
+    if(enabled===on) return;
+    enabled=on;
     document.querySelectorAll('[data-plugin-slot="figure"]').forEach(function(el){
       el.classList.toggle("is-plugin-off",!on);
     });
+    if(on) redrawAll();
+    else stoppers.forEach(function(stop){stop();});
   }
-  syncVisibility();
+  syncVisibility(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncVisibility);
 
   var printMedia=window.matchMedia("print");
   var printing=printMedia.matches;
@@ -11892,8 +12199,6 @@ window.__learnIcon=window.__labIcon=(function(){
     ctx.setTransform(dpr,0,0,dpr,0,0);
     return {ctx:ctx,w:w,h:h};
   }
-
-  var redrawers=[];
 
   /* ── 1. Euler 方向场 ── */
   document.querySelectorAll('[data-fig-preset="euler"]').forEach(function(root){
@@ -12965,7 +13270,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     function step(now){
-      if(document.hidden || printing || !cv.clientWidth){rafId=null;lastTs=0;return;}
+      if(!enabled || document.hidden || printing || !cv.clientWidth){rafId=null;lastTs=0;return;}
       var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
         (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
       var dt=0.016;
@@ -12980,6 +13285,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     function kick(){
+      if(!enabled) return;
       updateReadout();
       draw();
       if(!rafId && !document.hidden && !printing && cv.clientWidth){lastTs=0;rafId=requestAnimationFrame(step);}
@@ -13007,6 +13313,10 @@ window.__learnIcon=window.__labIcon=(function(){
         kick();
       });
     }
+    stoppers.push(function(){
+      if(rafId!==null) cancelAnimationFrame(rafId);
+      rafId=null;lastTs=0;
+    });
     document.addEventListener("visibilitychange",function(){if(!document.hidden) kick();});
     redrawers.push(kick);
     kick();
@@ -13355,8 +13665,15 @@ window.__learnIcon=window.__labIcon=(function(){
       return xs;
     }
 
+    function stopTransition(){
+      if(animRaf) cancelAnimationFrame(animRaf);
+      animRaf=0;
+      anim=null;
+    }
+    stoppers.push(stopTransition);
     function startSeqTransition(fromSeq, toSeq){
-      if(animRaf){ cancelAnimationFrame(animRaf); animRaf=0; }
+      stopTransition();
+      if(!enabled) return;
       if(!motionAllowed() || !lastMetrics || fromSeq===toSeq){
         anim=null;
         prevSeq=toSeq;
@@ -14060,7 +14377,7 @@ window.__learnIcon=window.__labIcon=(function(){
     kick(false);
   });
 
-  function redrawAll(){redrawers.forEach(function(fn){fn();});}
+  function redrawAll(){if(enabled) redrawers.forEach(function(fn){fn();});}
   // 用同一批绘图闭包同步重画，不切换阅读模式、不替换 DOM 或重置交互参数。
   function syncPrint(on){
     printing=on;
@@ -14121,17 +14438,21 @@ window.__learnIcon=window.__labIcon=(function(){
     syncWorldBacking();
 
     var scale=1, tx=0, ty=0, isAtFit=true;
-    var settleTimer=0;
+    var settleTimer=0, inputFrame=0, animationFrame=0, animationEnd=0;
     var suppressUntil=0;
     var pointers=new Map();
     var singleDrag=null;
     var pinch=null;
 
+    /* 首次 fit 必须同步。之后尺寸由观察器维护，只有需要指针锚点时才刷新屏幕原点。 */
+    var view={w:stage.clientWidth, h:stage.clientHeight};
+    var origin=null;
+    function invalidateOrigin(){ origin=null; }
+    function stageOrigin(){
+      return origin || (origin=stage.getBoundingClientRect());
+    }
     function viewSize(){
-      return {
-        w: Math.max(200, stage.clientWidth || 640),
-        h: Math.max(160, stage.clientHeight || 380)
-      };
+      return {w:Math.max(200,view.w || 640), h:Math.max(160,view.h || 380)};
     }
 
     function clampPos(nx, ny, s){
@@ -14147,21 +14468,73 @@ window.__learnIcon=window.__labIcon=(function(){
       };
     }
 
-    function markInteracting(){
-      world.classList.add("is-interacting");
+    function settle(){
       clearTimeout(settleTimer);
       settleTimer=setTimeout(function(){
+        if(inputFrame) return;
         world.classList.remove("is-interacting");
+        stage.classList.remove("is-interacting");
+        invalidateOrigin();
+        if(opts.onSettle) opts.onSettle();
       }, 70);
     }
 
+    /* 仅在 CSS 推镜期间跟踪合成矩阵。新手势接管画面所在位置，不能从终点起拖。 */
+    function visibleState(){
+      var m=new DOMMatrixReadOnly(getComputedStyle(world).transform);
+      return {scale:m.a*ss, tx:m.e, ty:m.f};
+    }
+    function interrupt(defer){
+      if(!animationFrame) return;
+      var current=visibleState();
+      scale=current.scale; tx=current.tx; ty=current.ty;
+      isAtFit=false;
+      cancelAnimationFrame(animationFrame);
+      animationFrame=0;
+      if(!defer) apply(false);
+    }
+    function follow(){
+      var current=visibleState();
+      if(performance.now()<animationEnd && (Math.abs(current.scale-scale)>.0001 ||
+          Math.abs(current.tx-tx)>.05 || Math.abs(current.ty-ty)>.05)){
+        if(opts.onFrame) opts.onFrame(current.scale,current.tx,current.ty,view);
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        animationFrame=0;
+        world.classList.remove("is-anim");
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
+    }
+
+    /* 输入按事件顺序在逻辑坐标中累积，只合并写屏。按钮、恢复和末帧仍可同步提交。 */
+    function queueInput(){
+      if(!inputFrame) inputFrame=requestAnimationFrame(flushInput);
+    }
+    function flushInput(){
+      if(inputFrame) apply(false);
+    }
     function apply(animate){
+      cancelAnimationFrame(inputFrame);
+      cancelAnimationFrame(animationFrame);
+      inputFrame=animationFrame=0;
       var wantAnim=!!(animate && !noMotion());
       world.classList.toggle("is-anim", wantAnim);
-      if(!wantAnim) markInteracting();
+      if(!world.classList.contains("is-interacting")){
+        world.classList.add("is-interacting");
+        stage.classList.add("is-interacting");
+      }
       /* 全程单一 2D translate+scale 语法（按逻辑 scale / ss 输出），杜绝 translate3d↔translate 停手 0.5px 抖动 */
       var cssScale=scale / ss;
       world.style.transform="translate("+tx.toFixed(2)+"px,"+ty.toFixed(2)+"px) scale("+cssScale.toFixed(5)+")";
+      if(wantAnim){
+        clearTimeout(settleTimer);
+        animationEnd=performance.now()+500;
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
       if(onChange) onChange(scale, tx, ty);
     }
 
@@ -14196,7 +14569,7 @@ window.__learnIcon=window.__labIcon=(function(){
       apply(animate);
     }
 
-    function zoomAt(nextScale, ax, ay, animate){
+    function zoomAt(nextScale, ax, ay, animate, defer){
       var lo=effectiveMinScale();
       var s1=Math.max(lo, Math.min(maxScale, Math.round(nextScale*1000)/1000));
       var vs=viewSize();
@@ -14209,7 +14582,8 @@ window.__learnIcon=window.__labIcon=(function(){
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
     function zoomBy(factor, animate){
@@ -14221,20 +14595,21 @@ window.__learnIcon=window.__labIcon=(function(){
       return Math.max(effectiveMinScale(), Math.min(maxScale, s));
     }
 
-    function setState(state, animate){
+    function setState(state, animate, defer){
       if(!state || ![state.scale, state.tx, state.ty].every(Number.isFinite)) return;
       scale=boundedScale(state.scale);
       var c=clampPos(state.tx, state.ty, scale);
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
-    function focusPoint(worldX, worldY, targetScale, animate){
+    function focusPoint(worldX, worldY, targetScale, animate, defer){
       var vs=viewSize();
       var s=boundedScale(Number.isFinite(targetScale) ? targetScale : scale);
-      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false);
+      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false, defer);
     }
 
     function focusRect(rect, options){
@@ -14258,7 +14633,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     function stagePt(e){
-      var r=stage.getBoundingClientRect();
+      var r=stageOrigin();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     }
 
@@ -14272,8 +14647,9 @@ window.__learnIcon=window.__labIcon=(function(){
     function onPointerDown(e){
       if(e.pointerType==="mouse" && e.button!==0) return;
       if(e.target && e.target.closest && e.target.closest("[data-pz-ignore]")) return;
+      invalidateOrigin();
+      interrupt(false);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      world.classList.remove("is-anim");
 
       if(pointers.size===1){
         singleDrag={
@@ -14287,7 +14663,7 @@ window.__learnIcon=window.__labIcon=(function(){
         pinch=null;
       }else if(pointers.size===2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
@@ -14311,14 +14687,15 @@ window.__learnIcon=window.__labIcon=(function(){
 
       if(pinch && pointers.size>=2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
         var s1=Math.max(effectiveMinScale(), Math.min(maxScale, pinch.s0 * (dist / pinch.dist0)));
         var c=clampPos(mx - pinch.wx0*s1, my - pinch.wy0*s1, s1);
         scale=s1; tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
 
@@ -14333,45 +14710,44 @@ window.__learnIcon=window.__labIcon=(function(){
           var c2=clampPos(singleDrag.tx0 + dx, singleDrag.ty0 + dy, scale);
           tx=c2.x; ty=c2.y;
           isAtFit=false;
-          apply(false);
+          queueInput();
         }
       }
     }
 
     function onPointerEnd(e){
       if(!pointers.has(e.pointerId)) return;
+      flushInput();
       pointers.delete(e.pointerId);
-      if(singleDrag && e.pointerId===singleDrag.id){
-        if(singleDrag.moved){
-          suppressUntil=Date.now()+120;
-        }
-        singleDrag=null;
-      }
+      if(singleDrag && e.pointerId===singleDrag.id) singleDrag=null;
       if(pointers.size < 2) pinch=null;
       if(pointers.size===0){
+        if(stage.classList.contains("is-panning")) suppressUntil=Date.now()+120;
         stage.classList.remove("is-panning");
       }
     }
 
     function onWheel(e){
       e.preventDefault();
+      interrupt(true);
       var pt=stagePt(e);
       if(e.ctrlKey || e.metaKey){
         var factorCtrl=Math.exp(-Math.max(-180, Math.min(180, e.deltaY)) * 0.008);
-        zoomAt(scale * factorCtrl, pt.x, pt.y, false);
+        zoomAt(scale * factorCtrl, pt.x, pt.y, false, true);
         return;
       }
       var isTrackpadPan=(e.deltaMode===0 && Math.abs(e.deltaX) > 1);
       if(isTrackpadPan){
         var c=clampPos(tx - e.deltaX, ty - e.deltaY, scale);
         tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
       var normDy=(e.deltaMode===1) ? e.deltaY * 28 : e.deltaY;
       var clamped=Math.max(-180, Math.min(180, normDy));
       var factor=Math.exp(-clamped * 0.0018);
-      zoomAt(scale * factor, pt.x, pt.y, false);
+      zoomAt(scale * factor, pt.x, pt.y, false, true);
     }
 
     function onDblClick(e){
@@ -14385,7 +14761,13 @@ window.__learnIcon=window.__labIcon=(function(){
       }
     }
 
-    function onResize(){
+    function onResize(entries){
+      invalidateOrigin();
+      var rect=entries[0] && entries[0].contentRect;
+      var w=rect ? Math.round(rect.width) : stage.clientWidth;
+      var h=rect ? Math.round(rect.height) : stage.clientHeight;
+      if(view.w===w && view.h===h) return;
+      view={w:w,h:h};
       if(isAtFit){
         fit(false);
         return;
@@ -14402,7 +14784,14 @@ window.__learnIcon=window.__labIcon=(function(){
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerEnd);
     window.addEventListener("pointercancel", onPointerEnd);
-    window.addEventListener("resize", onResize, { passive: true });
+    var viewport=window.visualViewport;
+    var resize=typeof ResizeObserver==="undefined" ? onResize : invalidateOrigin;
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("scroll", invalidateOrigin, true);
+    if(viewport){
+      viewport.addEventListener("scroll", invalidateOrigin);
+      viewport.addEventListener("resize", invalidateOrigin);
+    }
 
     var ro=null;
     if(typeof ResizeObserver!=="undefined"){
@@ -14419,11 +14808,17 @@ window.__learnIcon=window.__labIcon=(function(){
       zoomAt: zoomAt,
       setState: setState,
       focusPoint: focusPoint,
+      flushInput: flushInput,
+      interrupt: function(){ interrupt(false); },
       focusRect: focusRect,
       setNaturalSize: setNaturalSize,
       getState: function(){ return { scale: scale, tx: tx, ty: ty }; },
       destroy: function(){
         clearTimeout(settleTimer);
+        cancelAnimationFrame(inputFrame);
+        cancelAnimationFrame(animationFrame);
+        world.classList.remove("is-interacting","is-anim");
+        stage.classList.remove("is-interacting","is-panning");
         stage.removeEventListener("click", onClickCapture, true);
         stage.removeEventListener("pointerdown", onPointerDown);
         stage.removeEventListener("wheel", onWheel);
@@ -14431,7 +14826,12 @@ window.__learnIcon=window.__labIcon=(function(){
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerEnd);
         window.removeEventListener("pointercancel", onPointerEnd);
-        window.removeEventListener("resize", onResize);
+        window.removeEventListener("resize", resize);
+        window.removeEventListener("scroll", invalidateOrigin, true);
+        if(viewport){
+          viewport.removeEventListener("scroll", invalidateOrigin);
+          viewport.removeEventListener("resize", invalidateOrigin);
+        }
         if(ro) ro.disconnect();
       }
     };
@@ -15435,7 +15835,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 })();
 
-(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory) {
+(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -15444,7 +15844,7 @@ window.__learnIcon=window.__labIcon=(function(){
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
   const chips = [...stage.querySelectorAll("[data-read-block]")];
-  const wires = installWires(stage, chips, exits, observatory);
+  const wires = installWires(stage, chips, exits, observatory, mountReadingSky);
   const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
   const next = sheet.querySelector("[data-read-next]");
@@ -15452,20 +15852,16 @@ window.__learnIcon=window.__labIcon=(function(){
   let current = 0;
   const bridgeBox = exits.querySelector("[data-crossbridge-box]");
   if (bridgeBox) {
-    const syncBridges = () => {
-      if (store.getPlugins().crossbridge === false) bridgeBox.remove();
+    const syncBridges = plugins => {
+      if (plugins.crossbridge === false) bridgeBox.remove();
       else if (!bridgeBox.isConnected || bridgeBox.hidden) {
         bridgeBox.hidden = false;
         exits.append(bridgeBox);
       }
       wires.draw();
     };
-    window.addEventListener("learn:plugins", syncBridges);
-    window.addEventListener("storage", event => {
-      if (!event.key || event.key === store.KEYS.plugins) syncBridges();
-    });
-    window.addEventListener("pageshow", syncBridges);
-    syncBridges();
+    store.watchPlugins(courseId, syncBridges);
+    syncBridges(store.getPlugins(courseId));
   }
   function currentProgress() {
     const record = store.getNode(storageKey);
@@ -15533,6 +15929,7 @@ window.__learnIcon=window.__labIcon=(function(){
     const open = mode === "node";
     if (open) current = index;
     pane.dataset.readMode = mode;
+    wires.syncSky();
     placeTools();
     const exitHost = map ? stage : pane;
     if (exits.parentElement !== exitHost) exitHost.append(exits);
@@ -15650,6 +16047,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
+    wires.syncSky();
     placeTools();
     if (event.detail === "scroll") {
       window.__labSyncSlider(modes[0], true);
@@ -15667,15 +16065,27 @@ window.__learnIcon=window.__labIcon=(function(){
   else if (index >= 0) openNode(index);
   else show(scroll ? "scroll" : "starmap", -1, true);
   store.upsertNode(storageKey, { visitedAt: Date.now() });
-})({"courseId":"biol110","id":"biol110/w2/2.1","nodeId":"membrane-transport","storageKey":"biol110::node-membrane-transport","blocks":[{"id":"fluidity","blockIndices":[0]},{"id":"tonicity","blockIndices":[1,2]},{"id":"pumps","blockIndices":[3,4]},{"id":"cotransport","blockIndices":[5,6]},{"id":"transport-review","blockIndices":[7,8,9]}]}, function installLessonWires(stage, chips, exits, observatory) {
+})({"courseId":"biol110","id":"biol110/w2/2.1","nodeId":"membrane-transport","storageKey":"biol110::node-membrane-transport","blocks":[{"id":"fluidity","blockIndices":[0]},{"id":"tonicity","blockIndices":[1,2]},{"id":"pumps","blockIndices":[3,4]},{"id":"cotransport","blockIndices":[5,6]},{"id":"transport-review","blockIndices":[7,8,9]}]}, function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
   const sky = stage.querySelector(".sm-sky");
+  const pane = stage.closest("#mv-scroll");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let instrument, frame;
+  let instrument, margins, frame;
+  function syncSky() {
+    const active = pane.classList.contains("is-on");
+    const map = pane.dataset.readMode === "starmap";
+    if (active && map) instrument?.resume();
+    else instrument?.pause();
+    if (active && !map) margins?.resume();
+    else margins?.pause();
+  }
   function syncPalette() {
     const enabled = document.body.dataset.palette === "astrolabe";
     if (enabled === !!instrument) return;
     instrument?.destroy();
+    margins?.destroy();
     instrument = enabled ? observatory(sky, "lesson-sky") : null;
+    margins = enabled ? mountReadingSky(document.body, observatory) : null;
+    syncSky();
     instrument?.sync(.65, 0, 0);
   }
   syncPalette();
@@ -15756,7 +16166,7 @@ window.__learnIcon=window.__labIcon=(function(){
     halo.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.22)" }],
       { duration: 850, easing: "ease-out" }).finished.catch(() => {}).finally(() => halo.remove());
     for (const { from, path } of edges) {
-      if (from !== chip || !path.hasAttribute("d")) continue;
+      if (from !== chip || !path.isConnected || !path.hasAttribute("d")) continue;
       const star = append("circle");
       star.setAttribute("r", 4);
       const length = path.getTotalLength();
@@ -15767,15 +16177,15 @@ window.__learnIcon=window.__labIcon=(function(){
       star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.catch(() => {}).finally(() => star.remove());
     }
   }
-  return { draw, paint, light, highlight };
-}, function observatory(sky, uid) {
+  return { draw, paint, light, highlight, syncSky };
+}, function observatory(sky, uid, reading = false) {
   function svg(parent, tag, attrs) {
     const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
     parent.append(item);
     return item;
   }
-  const layers = [];
+  const layers = [], pulses = [];
   function layer(item, depth, w, h) {
     item.style.setProperty("--tile-w", w + "px");
     item.style.setProperty("--tile-h", h + "px");
@@ -15789,18 +16199,20 @@ window.__learnIcon=window.__labIcon=(function(){
     const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
     if (seconds) {
       field.classList.add("sm-twinkle");
-      field.style.setProperty("--period", seconds + "s");
-      field.style.setProperty("--phase", -delay + "s");
+      pulses.push({ field, period: seconds * 1000, phase: delay * 1000 });
     }
     return pattern;
   }
 
-  const nebula = layer(document.createElement("span"), .10, 1080, 760);
-  nebula.item.className = "sm-nebula";
-  sky.append(nebula.item);
+  if (!reading) {
+    const nebula = layer(document.createElement("span"), .10, 1080, 760);
+    nebula.item.className = "sm-nebula";
+    sky.append(nebula.item);
+  }
 
   // 星图从半个图幅处开始显示。让北斗落在窄屏左上方，其余星座散布在不同方位。
-  const chart = layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
+  const chart = reading ? { item: sky, w: 480, h: 760 } :
+    layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
   const thread = tile(chart, "thread");
   const lights = [tile(chart, "gold", 9, 2), tile(chart, "ivory", 13, 9)];
   const flare = "M0-6Q.6-.7 4.6 0Q.6.7 0 6Q-.6.7-4.6 0Q-.6-.7 0-6Z";
@@ -15821,15 +16233,23 @@ window.__learnIcon=window.__labIcon=(function(){
       svg(group, "path", { d: flare, transform: "translate(" + cx + " " + cy + ")", fill: i % 2 ? "var(--ink)" : "currentColor" });
     });
   }
-  // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
-  constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
-  constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
-  constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
-  constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
-  constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  if (reading) {
+    // 窄页边以纵向星座为主，星尘和连线共用一张图幅。
+    constellation([[34,86],[65,117],[74,151],[77,192],[91,242],[42,254],[37,201]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[67,556],[105,527],[76,489],[117,456],[93,418]], [2,4]);
+    constellation([[310,283],[272,321],[238,363],[191,420],[223,308],[308,392]], [2,3], [[0,1,2,3],[4,2,5]]);
+    constellation([[393,547],[425,578],[444,626],[404,648],[379,603]], [0,3], [[0,1,2,3,4,1]]);
+  } else {
+    // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
+    constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
+    constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
+    constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
+    constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  }
 
-  // 星尘按亮度合并路径。只让两簇较亮的微粒漂移，动画数量与视口大小无关。
-  const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
+  // 星尘按亮度合并路径，采样开销与视口大小无关。
+  const stars = reading ? chart : layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
   let seed = 9217;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function scatter(pattern, count, size, color) {
@@ -15837,9 +16257,114 @@ window.__learnIcon=window.__labIcon=(function(){
     for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * stars.w) + " " + Math.floor(random() * stars.h) + "h.01";
     svg(pattern, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
   }
-  scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
-  scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
-  scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  if (reading) {
+    scatter(thread, 98, 1.2, "#f4efe38c");
+    scatter(lights[0], 29, 1.6, "currentColor");
+    scatter(lights[1], 17, 1.8, "var(--ink)");
+  } else {
+    scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
+    scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
+    scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  }
+
+  // 所有星簇共用一个采样时钟。仅写 opacity，绝不移动 SVG pattern 的填充矩形。
+  const root = document.documentElement;
+  const media = matchMedia("screen and (prefers-reduced-motion: no-preference)");
+  const events = new AbortController();
+  const options = { signal: events.signal, passive: true };
+  const start = performance.now();
+  let timer, pointerFrame, paused = false, away = false, running = false;
+  let visible = !window.IntersectionObserver;
+  function sample() {
+    const elapsed = performance.now() - start;
+    for (const { field, period, phase } of pulses) {
+      const angle = (elapsed + phase) * 2 * Math.PI / period;
+      field.style.opacity = (.705 - .225 * Math.cos(angle)).toFixed(4);
+    }
+    timer = setTimeout(sample, 1000 / 12);
+  }
+  function syncAmbient() {
+    const enabled = !events.signal.aborted && visible && !paused && !away && !document.hidden &&
+      media.matches && document.body.dataset.palette === "astrolabe" &&
+      root.dataset.ambient !== "off" && document.body.dataset.ambient !== "off";
+    if (running === enabled) return;
+    running = enabled;
+    sky.classList.toggle("is-breathing", running);
+    if (running) {
+      sample();
+      syncParallax();
+    } else {
+      clearTimeout(timer);
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = null;
+    }
+  }
+  const viewport = window.IntersectionObserver && new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1];
+    visible = entry.isIntersecting && entry.intersectionRatio > 0;
+    syncAmbient();
+  }, { threshold: [0, .000001] });
+  viewport?.observe(sky);
+  const preferences = new MutationObserver(syncAmbient);
+  preferences.observe(root, { attributeFilter: ["data-ambient"] });
+  preferences.observe(document.body, { attributeFilter: ["data-palette", "data-ambient"] });
+  media.addEventListener("change", syncAmbient, options);
+  document.addEventListener("visibilitychange", syncAmbient, options);
+  window.addEventListener("pagehide", () => { away = true; syncAmbient(); }, options);
+  window.addEventListener("pageshow", () => { away = false; syncAmbient(); }, options);
+  const controller = {
+    syncAmbient,
+    pause() { paused = true; syncAmbient(); },
+    resume() { paused = false; syncAmbient(); },
+    destroy() {
+      events.abort();
+      syncAmbient();
+      viewport?.disconnect();
+      preferences.disconnect();
+      if (reading) sky.remove();
+      else sky.replaceChildren();
+    },
+  };
+
+  // 每移动半个图幅就回卷一格。鼠标只附加少量偏移，不读布局，也不干预相机。
+  let scale = 0, tx = 0, ty = 0, dx = 0, dy = 0;
+  const wrap = (v, period) => v - Math.round(v / period) * period;
+  function syncParallax() {
+    if (!running) return;
+    for (const { item, depth, w, h } of layers) {
+      const z = 1 + scale * depth * .46;
+      const x = wrap((tx + dx) * depth, w * z), y = wrap((ty + dy) * depth, h * z);
+      item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
+    }
+  }
+  syncAmbient();
+  if (reading) return controller;
+
+  // 全屏课程把星野放在地图根节点，切换主题后也要监听原来的相机舞台。
+  const stage = sky.closest(".sm-map")?.querySelector(".sm-stage") ?? sky.parentElement;
+  if (stage.matches(".sm-stage")) {
+    function pointer(e) {
+      if (!running || e.pointerType !== "mouse" || e.buttons || root.dataset.motion === "off") return;
+      const reset = e.type === "pointerleave";
+      dx = reset ? 0 : (e.clientX / innerWidth - .5) * 18;
+      dy = reset ? 0 : (e.clientY / innerHeight - .5) * 12;
+      if (pointerFrame == null) pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = null;
+        syncParallax();
+      });
+    }
+    stage.addEventListener("pointermove", pointer, options);
+    stage.addEventListener("pointerleave", pointer, options);
+    // 相机的 is-anim 可在推镜后保留。只在实际过渡期间缓存星空。
+    function transition(e) {
+      if (e.propertyName === "transform" && e.target.matches(".sm-world")) {
+        sky.classList.toggle("is-flying", e.type === "transitionrun");
+      }
+    }
+    for (const type of ["transitionrun", "transitionend", "transitioncancel"]) {
+      stage.addEventListener(type, transition, options);
+    }
+  }
 
   // 外框跟随卡片宽高，四角星芒独立使用正方形视口，避免宽节点把星芒拉长。
   const reticle = svg(document.createDocumentFragment(), "svg", { class: "sm-reticle", "aria-hidden": true });
@@ -15853,16 +16378,25 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   // 课程图自带方向标记。节内连线按目标节点顺序排列，第一条指向第二张卡片。
-  const lessonWires = sky.parentElement?.querySelector(".read-wires");
+  const lessonWires = stage.querySelector(".read-wires");
   let incoming;
-  const wrap = (v, period) => v - Math.round(v / period) * period;
+  // 旧地图控制器销毁时直接移除整张图，即使已在屏外也要释放全局监听。
+  const map = stage.closest(".sm-map");
+  const removal = map && new MutationObserver(() => { if (!sky.isConnected) destroy(); });
+  if (map?.parentElement) removal.observe(map.parentElement, { childList: true });
+  function destroy() {
+    removal?.disconnect();
+    incoming?.classList.remove("sm-upstream");
+    reticle.remove();
+    sky.classList.remove("is-flying");
+    controller.destroy();
+  }
   return {
-    sync(scale, tx, ty) {
-      for (const { item, depth, w, h } of layers) {
-        const z = 1 + scale * depth * .46;
-        const x = wrap(tx * depth, w * z), y = wrap(ty * depth, h * z);
-        item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
-      }
+    ...controller,
+    destroy,
+    sync(zoom, x, y) {
+      scale = zoom; tx = x; ty = y;
+      syncParallax();
     },
     lock(card) {
       if (reticle.parentNode === card) return;
@@ -15875,11 +16409,16 @@ window.__learnIcon=window.__labIcon=(function(){
         incoming?.classList.add("sm-upstream");
       }
     },
-    destroy() {
-      incoming?.classList.remove("sm-upstream");
-      reticle.remove();
-      sky.replaceChildren();
-    },
   };
+}, function mountReadingSky(root = document.body, create = observatory) {
+  const existing = root.querySelector(":scope > .reading-sky");
+  if (existing) return existing.controller;
+  const sky = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  sky.setAttribute("class", "reading-sky");
+  sky.setAttribute("aria-hidden", "true");
+  sky.setAttribute("focusable", "false");
+  root.prepend(sky);
+  sky.controller = create(sky, "reading-sky", true);
+  return sky.controller;
 });</script>
 </body></html>

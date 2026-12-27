@@ -578,6 +578,7 @@ body.xa.xa-night[data-palette="astrolabe"]{
   --astro-mist:#CEC2E2;
   --astro-glass:linear-gradient(135deg,#282843f5,#181f3df7 58%,#131830fa);
   --astro-grid:rgba(230,194,122,.29);
+  --astro-margin-opacity:.40;
   --astro-sky:linear-gradient(148deg,#14172f,#0a0d1c 60%,#151329);
 }
 
@@ -599,7 +600,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 /* 书页边缘的暮紫与金色散光，正文区域只保留轻微的纸面明暗。 */
 @media screen {
   body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
-  body.xa.xa-night[data-palette="astrolabe"]::before{
+  body.xa.xa-night[data-palette="astrolabe"]:not(:has(> .reading-sky))::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
       radial-gradient(circle at 23% 61%,#f4efe349 .55px,transparent 1px) 0 0/137px 157px,
@@ -631,7 +632,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
     --night-pill-bg:#fff;--on-accent:#111;--lab-border-soft:#999;
     background:white!important;color:black!important;padding-top:0!important;
   }
-  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim){display:none!important}
+  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim,.reading-sky,.sm-sky,.sm-reticle){display:none!important}
   body.xa.xa-night[data-palette="astrolabe"] *,
   body.xa.xa-night[data-palette="astrolabe"] *::before,
   body.xa.xa-night[data-palette="astrolabe"] *::after{
@@ -734,9 +735,32 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
 }
 
 
+.reading-sky,.sm-sky,.sm-reticle{display:none}
+.reading-sky,.reading-sky *,.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
+
+/* 顺读的固定星光。只提升网格中的正文和右栏，不改变目录抽屉与遮罩的层级。 */
+@media screen and (min-width:1020px){
+  body.xa.xa-night[data-palette="astrolabe"] > .reading-sky{
+    --clear-half:max(410px,calc(var(--read-max,780px) / 2 + 20px + var(--rail-half,0px)));
+    --margin-mask:linear-gradient(to right,
+      #000 calc(50% - var(--clear-half) - 64px),transparent calc(50% - var(--clear-half)),
+      transparent calc(50% + var(--clear-half)),#000 calc(50% + var(--clear-half) + 64px));
+    position:fixed;inset:var(--nav-h,var(--topbar-h,56px)) 0 0;z-index:0;
+    width:100%;height:calc(100% - var(--nav-h,var(--topbar-h,56px)));
+    color:var(--astro-gold);opacity:var(--astro-margin-opacity);
+    -webkit-mask-image:var(--margin-mask);mask-image:var(--margin-mask);
+  }
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .reading-sky{display:block}
+    body.xa.xa-night[data-palette="astrolabe"] > .reading-sky ~ .app:has(#mv-scroll.is-on[data-read-mode="scroll"]) > :is(main,.rail){z-index:1}
+  }
+}
+@media screen and (min-width:1181px){
+  /* 双栏整体居中，连同右栏与 40px 栏距一起留白。 */
+  body.has-side-drawer:not(.is-focus) > .reading-sky{--rail-half:calc((var(--w-rail) + 40px) / 2)}
+}
+
 /* 课程画布与节内星图共用同一片星野。半幅余量配合 observatory 的平移回卷。 */
-.sm-sky,.sm-reticle{display:none}
-.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
 @media screen{
   body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
     display:block;overflow:hidden;color:var(--astro-gold);
@@ -753,6 +777,14 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
     background-size:var(--tile-w) var(--tile-h);
   }
   .sm-twinkle{opacity:.74}
+  .is-breathing .sm-twinkle{will-change:opacity}
+  @media (prefers-reduced-motion:no-preference){
+    .sm-map:has(.sm-stage.is-interacting) > .sm-sky > *,
+    .sm-stage.is-interacting .sm-sky > *,
+    .sm-stage.is-anim .sm-sky > *,
+    .sm-stage:has(.sm-world.is-interacting) .sm-sky > *,
+    .sm-sky.is-flying > *{will-change:transform}
+  }
   body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
     display:block;position:absolute;inset:-.46em;width:calc(100% + .92em);height:calc(100% + .92em);
     overflow:visible;max-width:none;color:var(--astro-gold);filter:drop-shadow(0 0 .24em #e6c27a66);
@@ -808,24 +840,20 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   body.xa.xa-night[data-palette="astrolabe"] .sm-map .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:#eee7ff}
 
   @keyframes astro-twinkle{0%,100%{opacity:.48}50%{opacity:.93}}
-  @keyframes astro-drift{50%{transform:translate(2px,-4px)}}
   @keyframes astro-current{to{stroke-dashoffset:-104}}
   @keyframes astro-lock{from{opacity:0}}
   @media (prefers-reduced-motion:no-preference){
     html:not([data-motion="off"]) body.xa.xa-night[data-palette="astrolabe"] #lesson-starmap-stage .read-wire.is-hot{
       stroke-dasharray:44 3 2 3;animation-duration:4.8s;
     }
-    html:not([data-motion="off"]) .sm-twinkle{
-      animation:astro-twinkle var(--period) ease-in-out var(--phase) infinite;
-    }
-    html:not([data-motion="off"]) .sm-stars .sm-twinkle{
-      animation-name:astro-twinkle,astro-drift;
-    }
     html:not([data-motion="off"]) .sm-reticle{animation:astro-lock 200ms var(--ease-out)}
     html:not([data-motion="off"]) .sm-reticle > g{animation:astro-twinkle 8s ease-in-out infinite}
     html:not([data-motion="off"]) .sm-reticle .sm-vernier{animation-direction:reverse;animation-delay:-4s}
   }
-  html[data-motion="off"] .sm-sky > *{transform:none!important}
+  /* 关闭交互动效仅取消视差。星烁单独服从 ambient 和系统减动。 */
+  html[data-motion="off"] .sm-sky > *,
+  [data-ambient="off"] .sm-sky > *{transform:none!important;will-change:auto!important}
+  [data-ambient="off"] :is(.sm-reticle,.sm-reticle > g){animation:none!important}
   html[data-motion="off"] [data-palette="astrolabe"] .sm-flow{display:none}
   @media (prefers-reduced-motion:reduce){
     .sm-sky > *{transform:none!important}
@@ -2822,9 +2850,9 @@ body.has-topbar{
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
 html[data-motion="gentle"]{
-  --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1,.36,1);
-  --ease-bounce:cubic-bezier(.22,1,.36,1);
+  --ease-fold:var(--ease-out);
+  --ease-spring:var(--ease-out);
+  --ease-bounce:var(--ease-out);
   --dur-micro:120ms;
   --dur-fast:140ms;
   --dur-swap:170ms;
@@ -3172,6 +3200,17 @@ html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not
   animation:lab-cas-in 380ms var(--ease-fold) calc(var(--ci,0) * 40ms) both;
 }
 .is-shaking{animation:lab-shake-no 380ms var(--ease-out)}
+/* 柔和档单向淡入，终点沿用印章自身角度，避免硬编码的过冲与左右抖动。 */
+@keyframes lab-gentle-stamp{from{opacity:0;scale:.96}}
+@keyframes lab-gentle-feedback{from{opacity:.72}}
+html[data-motion="gentle"] .drill-stamp-seal.is-slamming,
+html[data-motion="gentle"] .ms-stamp-badge.is-pop{
+  animation:lab-gentle-stamp var(--dur-mid) var(--ease-out);
+}
+html[data-motion="gentle"] .is-shaking,
+html[data-motion="gentle"] .scratch-wrap.is-sweeping{
+  animation:lab-gentle-feedback var(--dur-mid) var(--ease-out);
+}
 
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
 [data-drag-scroll]{cursor:grab}
@@ -3788,8 +3827,6 @@ body.pl-no-scaffold .scaf-meter,
 body.pl-no-scaffold .scaf-layers,
 body.pl-no-scaffold [data-scaf-reset]{display:none!important}
 body.pl-no-scaffold .scaf-classic{display:block}
-body.pl-no-scratch [data-scratch-toggle],
-body.pl-no-scratch .scratch-fold{display:none!important}
 
 @media (max-width:700px){
   .scaf-meter{grid-template-columns:minmax(0,1fr)}
@@ -6247,6 +6284,16 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     .read-step .lab-btn{width:100%}
   }
 }
+/* 精读是单栏布局。沿用顺读的固定星光与遮罩，去掉右栏占位和整页不透明底色。 */
+@media screen and (min-width:1020px){
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="node"]) > .reading-sky{
+      display:block;--rail-half:0px;
+    }
+    body[data-palette="astrolabe"] > .reading-sky ~ .app > main:has(#mv-scroll.is-on[data-read-mode="node"]){z-index:1}
+    body[data-palette="astrolabe"] #mv-scroll[data-read-mode="node"]{background:transparent}
+  }
+}
 @media(prefers-reduced-motion:reduce){
   #lesson-starmap-stage *,#lesson-starmap-stage{animation:none!important;transition:none!important}
 }
@@ -6270,7 +6317,37 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
   #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
 }
 </style>
-</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
+  }
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
+      }
+    } catch {}
+    return prefs;
+  }
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
+  }
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -7911,40 +7988,40 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>window.__LEARN_COPY=["【01 · 为什么细胞不「一把火烧完」葡萄糖？】氧化还原（OIL RIG）与 NAD+ 电子摆渡车：一步步把高能电子安全卸下来\n\n如果把一勺葡萄糖直接倒进烧杯里点火燃烧，化学方程式与细胞呼吸一模一样：$\\text{C}_6\\text{H}_{12}\\text{O}_6 + 6\\,\\text{O}_2 \\to 6\\,\\text{CO}_2 + 6\\,\\text{H}_2\\text{O} + \\text{Energy}$。这是一场典型的分解代谢（catabolic pathway）和放能反应（exergonic reaction）。但活细胞绝不能这么干——一瞬间把全部能量炸成热能，细胞里的酶早就变性报废了。演化的天才之处在于把这场剧烈燃烧拆成几十道温和的小台阶，让电子顺着阶梯一步步往下落，每落一步就把释放的自由能存进 ATP 这种通用能量硬币。\n\n要看懂后面整整两周的细胞呼吸和光合作用，先得把化学里的 氧化还原反应（Redox Reactions） 彻底刻进直觉。在葡萄糖分子里，大量电子被碳原子和氢原子平分，离原子核较远、处于高势能状态；而氧气（$\\text{O}_2$）里的氧原子电负性极强，像一块超级磁铁死死拉住电子。只要电子从碳-氢键搬家到氧原子怀抱（生成 $\\text{H}_2\\text{O}$），势能骤降，就能释放出大量可用于合成 ATP 的能量！期末模拟卷第 4 题就考过最朴素的定义：一个分子变得更被氧化（more oxidized），本质上是它失去了电子（loses an electron），而不是失去质子或改变形状。\n  - 氧化还原速记（OIL RIG）：英文黄金口诀 OIL RIG：Oxidation Is Loss of electrons（氧化 = 失电子），Reduction Is Gain of electrons（还原 = 得电子）。在细胞呼吸中，葡萄糖把电子交出去，是还原剂（reducing agent），自身被氧化成 $\\text{CO}_2$；$\\text{O}_2$ 抢走电子，是强氧化剂（oxidizing agent），自身被还原成 $\\text{H}_2\\text{O}$。\n\n既然细胞不让葡萄糖直接撞上氧气，那谁来一趟趟替它搬运高能电子？答案是辅酶 电子摆渡车 NAD+ / NADH。在糖酵解和柠檬酸循环里，脱氢酶（dehydrogenase）像一只精准的机械臂，从食物分子上摘下 2 个氢原子（即 `2 个电子 + 2 个质子 H+`），把其中 `2 个电子 + 1 个 H+` 稳稳装上 $\\text{NAD}^+$ 变成满载高能电子的 NADH，剩下的 1 个 $\\text{H}^+$ 放进溶液。你可以把 $\\text{NAD}^+$ 想象成空着货厢的电车，装满电子就变成 NADH（另一款同款摆渡车是 FAD → FADH2），拉着宝贵的高能电子奔向线粒体内膜去换取海量 ATP！\n  - NAD+ 与底物水平磷酸化（两种造 ATP 方式）：$\\text{NAD}^+$ 本身是氧化剂，接住 `2 e- + 1 H+` 后被还原为满载能量的 NADH。顺便区分本课两种合成 ATP 的机制：底物水平磷酸化（substrate-level phosphorylation）是酶直接把某个有机底物上的磷酸基团搬给 ADP 拼成 ATP（糖酵解和柠檬酸循环各只靠它造 2 个 ATP）；真正占产量 ~90% 的则是下节的氧化磷酸化（oxidative phosphorylation）。\n\n【多问一句】多问一句：既然糖酵解在所有生物里都在跑，为什么不能开发一种「抑制糖酵解酶（如磷酸葡萄糖异构酶）」的抗生素来安全杀死人体内的细菌？\n这是 DKU 期末模拟卷第 10 题的经典活题！因为糖酵解（glycolysis）是最古老的通用代谢通路，早在几十亿年前地球还没有氧气、真核细胞还没出现时就已定型。人类细胞和细菌在细胞质溶胶里用的是几乎同源的糖酵解酶——你用药物把这条通路堵死，细菌死的同时人体自身细胞也会立刻断电中毒！","【02 · 第一站：糖酵解（Glycolysis）——胞质里的「劈柴车间」】不进线粒体、不要氧气、也不放一粒 CO2：6 碳糖劈成两半净赚 2 ATP\n\n细胞呼吸的第一站叫糖酵解（glycolysis，字面意思就是「劈开糖」），全程发生在细胞质溶胶（cytosol）里——它完全不需要线粒体，也不管外界有没有氧气（所以厌氧细菌和人类红细胞都能照常跑糖酵解）。整条 10 步流水线分成界限分明的上下半场：\n\n上半场叫能量投入期（Energy Investment Phase）：细胞像开店先垫付启动资金一样，先花掉 2 分子 ATP 把稳定的 6 碳葡萄糖磷酸化激活并劈成两半（两个 3 碳糖）。下半场叫能量回收期（Energy Payoff Phase）：这两段 3 碳骨架被氧化脱氢，靠底物水平磷酸化一口气赚回 4 分子 ATP，同时给 2 辆空车装上电子变成 2 NADH，并脱出 2 $\\text{H}_2\\text{O}$，最终剩下 2 分子丙酮酸（pyruvate，各含 3 个碳）。\n\n拿出账本算净账（记住考试全按 1 分子葡萄糖算！）：投入 2 ATP、收回 4 ATP，因此净产 2 ATP + 2 NADH + 2 丙酮酸 + 2 $\\text{H}_2\\text{O}$。这里藏着两个期中高频易错点：第一，糖酵解全程释放 0 分子 $\\text{CO}_2$——葡萄糖原本的 6 个碳原子一个没少，全部乖乖待在 2 个 3 碳丙酮酸里；第二，糖酵解的 2 ATP 只是开胃小菜，葡萄糖绝大部分化学能此刻依然封存在那 2 个丙酮酸和 2 个 NADH 里！","【03 · 第二站：丙酮酸氧化与柠檬酸循环（线粒体基质）】进门先「剪碳挂通行证」，再转两圈把 6 个碳彻底拆成 CO2 与满车电子\n\n只要环境里有氧气，2 分子丙酮酸就会经主动运输穿过线粒体双层膜，进入线粒体基质（mitochondrial matrix）。在进入主循环前，丙酮酸脱氢酶（pyruvate dehydrogenase）这个多酶复合体会给每个 3 碳丙酮酸做一次「三步进门安检」——这叫丙酮酸氧化（Pyruvate Oxidation）：① 剪掉 1 个羧基，以 $\\text{CO}_2$ 形式放出（这是呼吸过程第一次释放 $\\text{CO}_2$！）；② 剩下的 2 碳碎片被氧化，顺手把电子装给 $\\text{NAD}^+$ 产 1 个 NADH；③ 挂上含硫的辅酶 A（CoA），制成高活性的 2 碳分子 乙酰辅酶 A（Acetyl CoA）。因为 1 个葡萄糖劈出了 2 个丙酮酸，这步总计产出：2 Acetyl CoA + 2 $\\text{CO}_2$ + 2 NADH，注意它不产一粒 ATP（0 ATP）！\n\n接着，2 分子乙酰 CoA 依次驶入同样位于线粒体基质的柠檬酸循环（Citric Acid Cycle，又称 Krebs Cycle）。每一圈的开场非常优雅：2 碳乙酰基甩掉 CoA，与循环里常驻的 4 碳分子草酰乙酸（oxaloacetate）牵手拼成 6 碳的柠檬酸（citrate）；随后经过 7 步连续酶促拆解，依次剪掉 2 个 $\\text{CO}_2$，重新变回 4 碳草酰乙酸迎接下一辆乙酰 CoA——所以才叫「循环」！每转 1 圈（消耗 1 个 Acetyl CoA），能收割 `1 ATP + 3 NADH + 1 FADH2 + 2 CO2`。\n\n但期末考题几乎总按 1 分子葡萄糖发问——千万记得乘以 2 圈！2 圈柠檬酸循环净产：2 ATP（底物水平磷酸化）+ 6 NADH + 2 FADH2 + 4 $\\text{CO}_2$。算算碳原子去向：丙酮酸氧化放的 `2 CO2` 加上柠檬酸循环放的 `4 CO2`，正好等于 `6 CO2`——至此，葡萄糖原本的 6 个碳已彻底拆解完毕！请牢记模拟卷第 21 题的终极结论：柠檬酸循环最大的能量成就，绝不是那区区 2 个 ATP，而是收割了海量高能电子载体（NADH 与 FADH2）。看下面两张图，把三站场所与精确数字一次印进脑海：","【生物双语图解】细胞呼吸三站场所与 1 分子葡萄糖净产出总账（胞质 → 基质 → 内膜）\n牢记场所三连击：糖酵解在胞质溶胶（Cytosol），丙酮酸氧化与柠檬酸循环在线粒体基质（Matrix），氧化磷酸化在线粒体内膜（Cristae）。","【结构关系图】点击 4 个关键节点，逐一核对每站的场所、碳数变化与期中高频陷阱\n- 1. 糖酵解 Glycolysis (胞质 · 6C → 2×3C · 0 CO2)：场所：细胞质溶胶（cytosol）。无需氧气，原核与真核生物共有。投入 2 ATP、收回 4 ATP，净产 2 丙酮酸 + 2 ATP（底物水平磷酸化）+ 2 NADH + 2 H2O。全部 6 个碳都留在 2 分子丙酮酸中，不释放 CO2。\n- 2. 丙酮酸氧化 (基质 · 2×3C → 2×2C + 2 CO2)：场所：线粒体基质（mitochondrial matrix），由丙酮酸脱氢酶催化。每分子葡萄糖对应的 2 分子丙酮酸共脱去 2 CO2，生成 2 NADH 和 2 分子乙酰辅酶 A（acetyl CoA），直接产 0 ATP。\n- 3. 柠檬酸循环（×2 圈） (基质 · 4 CO2 · 6 NADH · 2 FADH2)：场所：线粒体基质。2C 乙酰基与 4C 草酰乙酸（oxaloacetate）合成 6C 柠檬酸（citrate）。每分子葡萄糖转 2 圈，共放出 4 CO2（与前步凑齐 6 CO2），净产 2 ATP、6 NADH 与 2 FADH2。\n- 4. 氧化磷酸化（下节） (内膜 · 10 NADH + 2 FADH2 → ~28 ATP)：场所：线粒体内膜（inner membrane / cristae）。把前三步攒下的全部 10 NADH 和 2 FADH2 里的电子逐级交给 O2 生成 H2O，靠质子梯度驱动 ATP 合酶造出约 28 ATP（占总产量 ~90%）。","【术语精讲与全英表达】Ch10（上）氧化还原、糖酵解与柠檬酸循环术语精讲、词块与 5 句考场 SAQ 造句\n- 核心术语：catabolic pathway（分解代谢通路（拆大分子放能））：把复杂有机物分解成简单分子并释放能量的代谢路径（细胞呼吸即典型分解放能通路）。\n- 核心术语：redox reaction（氧化还原反应（电子转移））：涉及一个或多个电子从供体（还原剂）转移到受体（氧化剂）的化学反应，是细胞呼吸提取能量的本质。\n- 核心术语：oxidation（氧化）：物质失去电子（loss of electrons）、氧化数升高的过程。例如细胞呼吸中葡萄糖的碳逐步被氧化成 CO2。\n- 核心术语：reduction（还原）：物质获得电子（gain of electrons）、氧化数降低的过程。有氧呼吸末端，氧接受电子并结合质子生成水。\n- 核心术语：dehydrogenase（脱氢酶）：催化底物脱氢并将电子交给受体的酶（enzyme）。以 NAD+ 为受体时，两个电子和一个质子随氢负离子转给 NAD+。\n- 核心术语：NAD+（氧化型烟酰胺腺嘌呤二核苷酸）：可接受两个电子和一个质子形成 NADH 的辅酶。糖酵解持续进行需要不断再生这种氧化型受体。\n- 核心术语：NADH（还原型烟酰胺腺嘌呤二核苷酸）：NAD+ 接受电子后生成的还原型辅酶，可向呼吸链等途径提供电子，重新氧化为 NAD+。\n- 核心术语：substrate-level phosphorylation（底物水平磷酸化（酶直接转磷酸））：酶将底物的磷酸基团直接转给 ADP 或 GDP，生成 ATP 或 GTP 的过程。在糖酵解中，这一反应不需要电子传递链。\n- 核心术语：glycolysis（糖酵解（胞质，6C→2丙酮酸））：在胞质溶胶中将一分子葡萄糖分解为两分子丙酮酸的十步通路，不直接消耗氧，净产两个 ATP 和两个 NADH（two NADH）。\n- 核心术语：pyruvate oxidation（丙酮酸氧化（基质，释 2 CO2，0 ATP））：在原核胞质或真核线粒体基质中，丙酮酸脱氢酶将 2 分子丙酮酸转化为 2 Acetyl CoA、2 CO2 与 2 NADH（不直接产 ATP）。\n- 核心术语：citric acid cycle (Krebs cycle) / Krebs cycle / TCA cycle（柠檬酸循环）：乙酰基进入后经一系列氧化和脱羧反应再生草酰乙酸的循环。每轮释放 2 CO2，生成 3 NADH、1 FADH2 及 1 ATP 或 GTP。\n- 英汉衔接词：exergonic reaction（放能反应（自由能下降））；oxidizing agent（氧化剂）；reducing agent（还原剂）；FADH2（还原型黄素腺嘌呤二核苷酸）；pyruvate（丙酮酸（3 碳糖酵解终产物））；acetyl CoA（乙酰辅酶 A（2 碳燃料入口））；oxaloacetate（草酰乙酸）；citrate（柠檬酸根）；mitochondrial matrix（线粒体基质（丙酮酸氧化与 CAC 场所））\n- 词块：become more oxidized by losing electrons（通过失去电子而变得更被氧化） 例：During cellular respiration, glucose becomes oxidized by losing electrons to NAD+. / 在细胞呼吸中，葡萄糖通过把电子交给 NAD+ 而被氧化。\n- 词块：transfer a phosphate group directly to ADP（将磷酸基团直接转移给 ADP） 例：Substrate-level phosphorylation transfers a phosphate group directly from a substrate to ADP. / 底物水平磷酸化把磷酸基团从底物直接转移给 ADP 以生成 ATP。\n- 词块：occur in the cytosol without requiring oxygen（在细胞质溶胶中进行且不需要氧气） 例：Many bacteria and human cells share the same pathway of glycolysis. It occurs in the cytosol without requiring oxygen or mitochondria. / 许多细菌和人体细胞共有同一条糖酵解通路。它发生在细胞质溶胶中，既不需要氧气也不需要线粒体。\n- 词块：yield a net gain of two ATP（净产出两分子 ATP） 例：Investing two ATP and producing four ATP yields a net gain of two ATP per glucose. / 投入 2 分子 ATP 并产出 4 分子 ATP，每分子葡萄糖净赚 2 分子 ATP。\n- 词块：release carbon dioxide during pyruvate oxidation（在丙酮酸氧化阶段释放二氧化碳） 例：The first carbon dioxide molecules are released during pyruvate oxidation in the mitochondrial matrix. / 第一批二氧化碳是在线粒体基质的丙酮酸氧化阶段释放出来的。\n- 词块：complete the breakdown of glucose into CO2（完成把葡萄糖彻底分解为 CO2 的过程） 例：Two turns of the citric acid cycle complete the breakdown of one glucose molecule into six CO2. / 两圈柠檬酸循环完成了将一分子葡萄糖彻底拆解为六分子 CO2 的过程。\n- 词块：harvest high-energy electrons in NADH and FADH2（用 NADH 和 FADH2 收割高能电子） 例：The primary energy role of the citric acid cycle is to harvest high-energy electrons in NADH and FADH2. / 柠檬酸循环最主要的能量任务是用 NADH 和 FADH2 收割高能电子。\n- 词块：release energy in controlled steps（分步可控地释放能量） 例：Cellular respiration releases energy in controlled steps rather than in a single explosive reaction. / 细胞呼吸分步可控地释放能量，而不是在一次剧烈反应中全部放完。\n- 造句：在氧化还原反应中，失去电子的过程叫氧化，得到电子的过程叫还原。 → In a redox reaction, oxidation is the loss of electrons from a molecule, whereas reduction is the gain of electrons.\n- 造句：糖酵解发生在细胞质溶胶中，不依赖氧气也不释放二氧化碳，每分子葡萄糖净产 2 丙酮酸、2 ATP 和 2 NADH。 → Glycolysis occurs in the cytosol without oxygen or CO2 release, yielding a net of two pyruvate, two ATP, and two NADH per glucose.\n- 造句：底物水平磷酸化是由酶直接把底物分子上的磷酸基团转移给 ADP 来合成 ATP。 → Substrate-level phosphorylation synthesizes ATP when an enzyme directly transfers a phosphate group from a substrate molecule to ADP.\n- 造句：柠檬酸循环在线粒体基质中运行，它最主要的能量成就是大量生成携带高能电子的 NADH 和 FADH2。 → Operating in the mitochondrial matrix, the citric acid cycle's major energy accomplishment is generating large amounts of NADH and FADH2.\n- 造句：抑制糖酵解酶的药物不能安全用作抗菌药，因为人类细胞与细菌共享同源的糖酵解通路。 → A drug that inhibits a glycolysis enzyme cannot safely treat bacterial infections because human cells share the same ancient glycolysis pathway.","【自测】\n1. [Mock Exam 真题] A molecule becomes more oxidized when it ______.\nA. gains an electron\nB. loses an electron\nC. gains a hydrogen ion (H+)\nD. changes shape\n   答  选 B（loses an electron）。按 OIL RIG（Oxidation Is Loss, Reduction Is Gain），氧化的化学本质就是失去电子；失去电子时往往伴随脱氢，但核心判据永远是电子的得失。\n2. [Mock Exam 真题] Which of the following is the major energy-related accomplishment of the citric acid cycle?\nA. Direct consumption of O2\nB. Production of 32 ATP molecules directly\nC. Formation of NADH and FADH2 to carry high-energy electrons to the ETC\nD. Splitting of glucose into two pyruvate molecules\n   答  选 C。柠檬酸循环每分子葡萄糖只通过底物水平磷酸化直接产 2 个 ATP，且不直接消耗 O2；它真正的能量大头是收割了 6 NADH + 2 FADH2，送到线粒体内膜去换取 ~28 个 ATP！\n3. [Mock Exam 真题] A new drug strongly inhibits phosphoglucoisomerase, an enzyme in glycolysis. Why would this drug be unsafe as an antibiotic for treating bacterial infections in humans?\nA. Bacteria do not perform glycolysis.\nB. Human cells also rely on glycolysis, so the drug would poison the patient's own cells.\nC. Glycolysis only occurs inside plant chloroplasts.\nD. Phosphoglucoisomerase is only active in the presence of oxygen.\n   答  选 B。糖酵解是所有生物共享的古老代谢通路（发生在胞质溶胶），人类细胞同样高度依赖它；抑制通用糖酵解酶会敌我不分地毒害宿主细胞。\n4. For one molecule of glucose processed completely through glycolysis, pyruvate oxidation, and the citric acid cycle (before oxidative phosphorylation), what are the total CO2 and total net ATP produced so far?\nA. 2 CO2 and 2 ATP  B. 4 CO2 and 4 ATP  C. 6 CO2 and 4 ATP  D. 6 CO2 and 32 ATP\n   答  选 C（6 CO2 and 4 ATP）。逐站相加：糖酵解 `0 CO2 + 2 ATP`，丙酮酸氧化 `2 CO2 + 0 ATP`，柠檬酸循环（2 圈！）`4 CO2 + 2 ATP` → 合计 `6 CO2` 与 `4 ATP`（全部来自底物水平磷酸化）。\n5. [SAQ 英文踩分练习] Identify the exact cellular location of glycolysis, pyruvate oxidation, and the citric acid cycle in a eukaryotic cell, and state the net products per glucose of the citric acid cycle (2 turns).\n   答  得分点 1（场所）：Glycolysis occurs in the cytosol; both pyruvate oxidation and the citric acid cycle occur in the mitochondrial matrix.\n（中文对照：糖酵解发生在细胞质溶胶；丙酮酸氧化与柠檬酸循环均发生在线粒体基质。）\n得分点 2（2 圈柠檬酸循环净产物）：Per glucose molecule (two turns), the citric acid cycle produces 4 CO2, 6 NADH, 2 FADH2, and 2 ATP (via substrate-level phosphorylation).\n（中文对照：按 1 分子葡萄糖计，两圈柠檬酸循环共产生 4 CO2、6 NADH、2 FADH2 和 2 ATP。）","【一页速记】\n1. 氧化是失电子、还原是得电子（OIL RIG）；细胞呼吸把电子分步交给 NAD+ 与 FAD 变成 NADH / FADH2，避免能量一次烧成废热。\n2. 糖酵解在胞质溶胶中把 6C 葡萄糖劈成 2 个丙酮酸，无需 O2、释放 0 CO2，净产 2 ATP 与 2 NADH。\n3. 丙酮酸氧化（放 2 CO2、2 NADH、0 ATP）与两圈柠檬酸循环（放 4 CO2、6 NADH、2 FADH2、2 ATP）均在线粒体基质进行，最大价值是攒满高能电子载体。"];window.__LEARN_META={"lessonId":"biol110/w3/3.1","courseId":"biol110","secId":"3.1","href":"courses/biol110/w3/3.1/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 3 周 细胞呼吸、光合作用、有丝分裂与 Lab 2，3.1 细胞呼吸（上）：氧化还原、糖酵解与柠檬酸循环（Ch10 (Part 1) · Redox (OIL RIG), Glycolysis & Citric Acid Cycle）。","course":"综合科学 · 生物学","section":"3.1 细胞呼吸（上）：氧化还原、糖酵解与柠檬酸循环","minutes":28};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：氧化还原速记（OIL RIG）","ans":"英文黄金口诀 <strong>OIL RIG</strong>：<strong>O</strong>xidation <strong>I</strong>s <strong>L</strong>oss of electrons（氧化 = 失电子），<strong>R</strong>eduction <strong>I</strong>s <strong>G</strong>ain of electrons（还原 = 得电子）。在细胞呼吸中，葡萄糖把电子交出去，是<strong>还原剂（reducing agent）</strong>，自身被<strong>氧化</strong>成 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8333em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">CO</span></span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span></span></span></span>；<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8333em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">O</span></span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span></span></span></span> 抢走电子，是强<strong>氧化剂（oxidizing agent）</strong>，自身被<strong>还原</strong>成 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8333em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">H</span></span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mord text\"><span class=\"mord\">O</span></span></span></span></span>。"},{"tag":"关键概念","title":"解释：NAD+ 与底物水平磷酸化（两种造 ATP 方式）","ans":"<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8446em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">NAD</span></span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8446em;\"><span style=\"top:-3.1362em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mbin mtight\">+</span></span></span></span></span></span></span></span></span></span></span> 本身是氧化剂，接住 <code class=\"ic\">2 e- + 1 H+</code> 后被还原为满载能量的 <strong>NADH</strong>。顺便区分本课两种合成 ATP 的机制：<strong>底物水平磷酸化（substrate-level phosphorylation）</strong>是酶直接把某个有机底物上的磷酸基团搬给 ADP 拼成 ATP（糖酵解和柠檬酸循环各只靠它造 2 个 ATP）；真正占产量 ~90% 的则是下节的<strong>氧化磷酸化（oxidative phosphorylation）</strong>。"},{"tag":"生物核心术语","title":"解释术语：catabolic pathway（分解代谢通路（拆大分子放能））","ans":"<p style=\"margin:0\">把复杂有机物分解成简单分子并释放能量的代谢路径（细胞呼吸即典型分解放能通路）。</p>"},{"tag":"生物核心术语","title":"解释术语：redox reaction（氧化还原反应（电子转移））","ans":"<p style=\"margin:0\">涉及一个或多个电子从供体（还原剂）转移到受体（氧化剂）的化学反应，是细胞呼吸提取能量的本质。</p>"},{"tag":"生物核心术语","title":"解释术语：oxidation（氧化）","ans":"<p style=\"margin:0\">物质失去电子（loss of electrons）、氧化数升高的过程。例如细胞呼吸中葡萄糖的碳逐步被氧化成 CO2。</p>"},{"tag":"生物核心术语","title":"解释术语：reduction（还原）","ans":"<p style=\"margin:0\">物质获得电子（gain of electrons）、氧化数降低的过程。有氧呼吸末端，氧接受电子并结合质子生成水。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：通过失去电子而变得更被氧化","ans":"<p style=\"margin:0 0 4px\"><strong>become more oxidized by losing electrons</strong></p><p style=\"margin:0 0 2px\">During cellular respiration, glucose becomes oxidized by losing electrons to NAD+.</p><p style=\"margin:0;opacity:.8\">在细胞呼吸中，葡萄糖通过把电子交给 NAD+ 而被氧化。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：将磷酸基团直接转移给 ADP","ans":"<p style=\"margin:0 0 4px\"><strong>transfer a phosphate group directly to ADP</strong></p><p style=\"margin:0 0 2px\">Substrate-level phosphorylation transfers a phosphate group directly from a substrate to ADP.</p><p style=\"margin:0;opacity:.8\">底物水平磷酸化把磷酸基团从底物直接转移给 ADP 以生成 ATP。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在细胞质溶胶中进行且不需要氧气","ans":"<p style=\"margin:0 0 4px\"><strong>occur in the cytosol without requiring oxygen</strong></p><p style=\"margin:0 0 2px\">Many bacteria and human cells share the same pathway of glycolysis. It occurs in the cytosol without requiring oxygen or mitochondria.</p><p style=\"margin:0;opacity:.8\">许多细菌和人体细胞共有同一条糖酵解通路。它发生在细胞质溶胶中，既不需要氧气也不需要线粒体。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：净产出两分子 ATP","ans":"<p style=\"margin:0 0 4px\"><strong>yield a net gain of two ATP</strong></p><p style=\"margin:0 0 2px\">Investing two ATP and producing four ATP yields a net gain of two ATP per glucose.</p><p style=\"margin:0;opacity:.8\">投入 2 分子 ATP 并产出 4 分子 ATP，每分子葡萄糖净赚 2 分子 ATP。</p>"},{"tag":"快问快答 1","title":"[Mock Exam 真题] A molecule becomes <strong>more oxidized</strong> when it ______.\nA. gains an electron\nB. <strong>loses an electron</strong>\nC. gains a hydrogen ion (H+)\nD. changes shape","ans":"<strong>选 B（loses an electron）</strong>。按 <strong>OIL RIG</strong>（Oxidation Is Loss, Reduction Is Gain），氧化的化学本质就是失去电子；失去电子时往往伴随脱氢，但核心判据永远是电子的得失。"},{"tag":"快问快答 2","title":"[Mock Exam 真题] Which of the following is the <strong>major energy-related accomplishment</strong> of the <strong>citric acid cycle</strong>?\nA. Direct consumption of O2\nB. Production of 32 ATP molecules directly\nC. <strong>Formation of NADH and FADH2</strong> to carry high-energy electrons to the ETC\nD. Splitting of glucose into two pyruvate molecules","ans":"<strong>选 C</strong>。柠檬酸循环每分子葡萄糖只通过底物水平磷酸化直接产 2 个 ATP，且不直接消耗 O2；它真正的能量大头是收割了 <strong>6 NADH + 2 FADH2</strong>，送到线粒体内膜去换取 ~28 个 ATP！"},{"tag":"快问快答 3","title":"[Mock Exam 真题] A new drug strongly inhibits <strong>phosphoglucoisomerase</strong>, an enzyme in <strong>glycolysis</strong>. Why would this drug be unsafe as an antibiotic for treating bacterial infections in humans?\nA. Bacteria do not perform glycolysis.\nB. <strong>Human cells also rely on glycolysis</strong>, so the drug would poison the patient's own cells.\nC. Glycolysis only occurs inside plant chloroplasts.\nD. Phosphoglucoisomerase is only active in the presence of oxygen.","ans":"<strong>选 B</strong>。糖酵解是所有生物共享的古老代谢通路（发生在胞质溶胶），人类细胞同样高度依赖它；抑制通用糖酵解酶会敌我不分地毒害宿主细胞。"},{"tag":"快问快答 4","title":"For <strong>one molecule of glucose</strong> processed completely through <strong>glycolysis, pyruvate oxidation, and the citric acid cycle</strong> (before oxidative phosphorylation), what are the <strong>total CO2</strong> and <strong>total net ATP</strong> produced so far?\nA. 2 CO2 and 2 ATP  B. 4 CO2 and 4 ATP  C. <strong>6 CO2 and 4 ATP</strong>  D. 6 CO2 and 32 ATP","ans":"<strong>选 C（6 CO2 and 4 ATP）</strong>。逐站相加：糖酵解 <code class=\"ic\">0 CO2 + 2 ATP</code>，丙酮酸氧化 <code class=\"ic\">2 CO2 + 0 ATP</code>，柠檬酸循环（2 圈！）<code class=\"ic\">4 CO2 + 2 ATP</code> → 合计 <code class=\"ic\">6 CO2</code> 与 <code class=\"ic\">4 ATP</code>（全部来自底物水平磷酸化）。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"3.1",label:"§3.1 细胞呼吸（上）：氧化还原、糖酵解与柠檬酸循环",href:"courses/biol110/w3/3.1/index.html",courseRelHref:"w3/3.1/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
-  var MKEY="learn-motion";
-  var MPKEY="learn-motion-prefs";
-  var MODES=["snappy","gentle","off"];
-  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
-
-  function prefersReduced(){
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const {MKEY,MPKEY,MODES,media,prefersReduced,getMode,getPrefs,hydrate}=(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
   }
-  function getMode(){
-    try{
-      var s=localStorage.getItem(MKEY);
-      if(s && MLABELS[s]) return s;
-    }catch(e){}
-    return prefersReduced()?"off":"snappy";
-  }
-  function getPrefs(){
-    var def={radial:true,reveal:true,ribbon:true};
-    try{
-      var o=JSON.parse(localStorage.getItem(MPKEY)||"null");
-      if(o && typeof o==="object"){
-        if(typeof o.radial==="boolean") def.radial=o.radial;
-        if(typeof o.reveal==="boolean") def.reveal=o.reveal;
-        if(typeof o.ribbon==="boolean") def.ribbon=o.ribbon;
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
       }
-    }catch(e){}
-    return def;
+    } catch {}
+    return prefs;
   }
-  function applyPrefs(p){
-    document.documentElement.setAttribute("data-radial",p.radial?"on":"off");
-    document.documentElement.setAttribute("data-reveal",p.reveal?"on":"off");
-    document.documentElement.setAttribute("data-ribbon",p.ribbon?"on":"off");
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
   }
-  function applyMode(m){
-    document.documentElement.setAttribute("data-motion",m);
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})();
+  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
+  function syncMotion(){
+    var state=hydrate(), m=state.mode;
     if(m==="off"){
       document.querySelectorAll(".m-reveal:not(.is-in)").forEach(function(n){n.classList.add("is-in");});
     }
@@ -7952,33 +8029,41 @@ document.addEventListener("DOMContentLoaded",function(){
       b.textContent=MLABELS[m];
       b.setAttribute("aria-label","切换动效强度：当前 "+MLABELS[m]);
     });
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:m,prefs:getPrefs()}}));
+    document.dispatchEvent(new CustomEvent("lab:motion",{detail:state}));
+  }
+  function saveMotion(key,value){
+    try{localStorage.setItem(key,value);}
+    catch(error){return {ok:false,error:error};}
+    syncMotion();
+    return {ok:true};
   }
   window.__labMotionMode=getMode;
   window.__labSetMotion=function(m){
-    if(!MLABELS[m]) return;
-    try{localStorage.setItem(MKEY,m);}catch(err){}
-    applyMode(m);
+    if(!MODES.includes(m)) return {ok:false,error:new TypeError("Invalid motion mode")};
+    return saveMotion(MKEY,m);
   };
   window.__labMotionPrefs=getPrefs;
   window.__labSetMotionPref=function(key,val){
     var p=getPrefs();
+    if(!Object.hasOwn(p,key)) return {ok:false,error:new TypeError("Invalid motion preference")};
     p[key]=!!val;
-    try{localStorage.setItem(MPKEY,JSON.stringify(p));}catch(err){}
-    applyPrefs(p);
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:getMode(),prefs:p}}));
+    return saveMotion(MPKEY,JSON.stringify(p));
   };
-  applyPrefs(getPrefs());
-  applyMode(getMode());
+  window.addEventListener("storage",function(e){
+    if(e.key===null || e.key===MKEY || e.key===MPKEY) syncMotion();
+  });
+  window.addEventListener("pageshow",syncMotion);
+  if(media && media.addEventListener) media.addEventListener("change",syncMotion);
+  else if(media && media.addListener) media.addListener(syncMotion);
+  syncMotion();
 
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-lab-motion]");
     if(!b) return;
     var cur=getMode();
     var next=MODES[(MODES.indexOf(cur)+1)%MODES.length];
-    try{localStorage.setItem(MKEY,next);}catch(err){}
-    applyMode(next);
-    if(window.__labToast) window.__labToast("动效模式："+MLABELS[next]);
+    var result=window.__labSetMotion(next);
+    if(window.__labToast) window.__labToast(result.ok?"动效模式："+MLABELS[next]:"动效设置保存失败");
   });
 
   /* ── 1. iOS 级滑动指示胶囊 ── */
@@ -8265,10 +8350,11 @@ document.addEventListener("DOMContentLoaded",function(){
       if(cfg.onComplete) cfg.onComplete();
       return {stop:function(){stopped=true;}};
     }
-    if(getMode()==="gentle"){k=380;d=36;}
+    // 从静止开始临界阻尼归位，避免拖拽释放速度把元素带过终点。
+    if(getMode()==="gentle"){k=380*m;d=2*Math.sqrt(k*m);v=0;}
     function tick(now){
       if(stopped) return;
-      var dt=Math.min(0.032,(now-last)/1000);
+      var dt=Math.max(0,Math.min(0.032,(now-last)/1000));
       last=now;
       var steps=2, h=dt/steps;
       for(var i=0;i<steps;i++){
@@ -8694,6 +8780,8 @@ window.__learnIcon=window.__labIcon=(function(){
     motion:"learn-motion",
     motionPrefs:"learn-motion-prefs",
     plugins:"learn-plugins-v1",
+    coursePluginsPrefix:"learn-plugins-v2.",
+    pluginPurity:"learn-plugins-purity-v1",
     copyCfg:"learn.copyCfg",
     aiModel:"learn-ai-model",
     aiByok:"learn-ai-byok-v1",
@@ -9047,15 +9135,193 @@ window.__learnIcon=window.__labIcon=(function(){
       writeJson(KEYS.reading,next);
       return next;
     },
-    getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(patch){
-      var next=this.getPlugins();
-      Object.keys(DEFAULTS.plugins).forEach(function(id){
-        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+    ...(function createPluginStore(win, storage, keys, defaults, plain) {
+  const globalKey = keys.plugins, prefix = keys.coursePluginsPrefix, purityKey = keys.pluginPurity;
+  const ids = Object.keys(defaults);
+  const validCourse = id => typeof id === "string" && /^[a-z0-9_-]{1,40}$/.test(id)
+    && !["__proto__", "prototype", "constructor"].includes(id);
+  const validPatch = obj => plain(obj) && Object.keys(obj).every(id => ids.includes(id) && typeof obj[id] === "boolean");
+  const invalid = () => ({ ok: false, error: new TypeError("Invalid plugin preferences") });
+
+  // 旧版 patch 和磁盘数据只取白名单内的自有布尔属性。
+  function filter(obj) {
+    const out = {};
+    for (const id of ids) {
+      if (obj && Object.hasOwn(obj, id) && typeof obj[id] === "boolean") out[id] = obj[id];
+    }
+    return out;
+  }
+  function read(key, strict = false) {
+    try { return filter(JSON.parse(storage().getItem(key) || "{}")); }
+    catch (error) {
+      if (strict) throw error;
+      return {};
+    }
+  }
+  function getGlobalPlugins() {
+    return { ...defaults, ...read(globalKey) };
+  }
+  function getCoursePluginOverrides(courseId) {
+    return validCourse(courseId) ? read(prefix + courseId) : {};
+  }
+  function getGlobalPurity() {
+    try { return storage().getItem(purityKey) === "1"; }
+    catch { return false; }
+  }
+  function getPlugins(courseId) {
+    if (getGlobalPurity()) return Object.fromEntries(ids.map(id => [id, false]));
+    return { ...getGlobalPlugins(), ...getCoursePluginOverrides(courseId) };
+  }
+  // 事件 detail 始终是完整的八项有效值。批操作只通知一次，附带成功的存储键。
+  function notify(changed, courseId) {
+    if (!changed.length || !win.dispatchEvent) return;
+    const event = new CustomEvent("learn:plugins", { detail: getPlugins(courseId) });
+    event.pluginKeys = changed;
+    win.dispatchEvent(event);
+  }
+  function save(key, value) {
+    if (value === null) storage().removeItem(key);
+    else storage().setItem(key, JSON.stringify(value));
+  }
+  function saveCourse(key, overrides) {
+    save(key, Object.keys(overrides).length ? overrides : null);
+  }
+  function commit(key, action, courseId) {
+    let result;
+    try { result = action(); }
+    catch (error) { return { ok: false, error }; }
+    notify([key], courseId);
+    return result ?? { ok: true };
+  }
+  function mergeGlobal(patch, strict = true) {
+    const next = { ...defaults, ...read(globalKey, strict), ...patch };
+    save(globalKey, next);
+    return next;
+  }
+  function setGlobalPlugins(patch) {
+    if (!validPatch(patch)) return invalid();
+    return commit(globalKey, () => mergeGlobal(patch));
+  }
+  function setPlugins(patch, courseId) {
+    // v1 允许混合 patch，忽略未知键及非布尔值，损坏的旧 JSON 也可从默认值恢复。
+    if (courseId === undefined) return commit(globalKey, () => mergeGlobal(filter(patch), false));
+    if (!validCourse(courseId) || !validPatch(patch)) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      // 和默认值相同也保留显式选择，只有 clear 才恢复继承。
+      saveCourse(key, { ...read(key, true), ...patch });
+      return getPlugins(courseId);
+    }, courseId);
+  }
+  function clearPluginOverride(courseId, pluginId) {
+    if (!validCourse(courseId) || (pluginId !== undefined && !ids.includes(pluginId))) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      if (pluginId === undefined) return save(key, null);
+      const next = read(key, true);
+      delete next[pluginId];
+      saveCourse(key, next);
+    }, courseId);
+  }
+  function setGlobalPurity(on) {
+    if (typeof on !== "boolean") return invalid();
+    return commit(purityKey, () => save(purityKey, on ? 1 : null));
+  }
+  function watchPlugins(scopeProvider, callback) {
+    function sync(event) {
+      const courseId = typeof scopeProvider === "function" ? scopeProvider() : scopeProvider;
+      const changed = event.type === "storage" ? [event.key] : event.pluginKeys;
+      if (changed && !changed.some(key => key === null || key === globalKey || key === purityKey ||
+          (validCourse(courseId) && key === prefix + courseId))) return;
+      callback(getPlugins(courseId), event);
+    }
+    const types = ["learn:plugins", "storage", "pageshow"];
+    types.forEach(type => win.addEventListener(type, sync));
+    return () => types.forEach(type => win.removeEventListener(type, sync));
+  }
+
+  // 先收集再删除，避免 Storage 的下标移动漏项。工厂恢复也清除非法后缀的残留键。
+  function courseKeys(known = [], reset = false) {
+    const found = new Set();
+    for (const id of known) if (validCourse(id)) found.add(prefix + id);
+    const db = storage();
+    for (let i = 0; i < db.length; i++) {
+      const key = db.key(i);
+      if (key?.startsWith(prefix) && (reset || validCourse(key.slice(prefix.length)))) found.add(key);
+    }
+    return found;
+  }
+  function batch(run) {
+    const changed = [], failed = [];
+    function attempt(key, action) {
+      try {
+        if (action() !== false) changed.push(key);
+        return true;
+      } catch (error) {
+        failed.push({ key, error });
+        return false;
+      }
+    }
+    try { run(attempt); }
+    catch (error) { failed.push({ key: prefix, error }); }
+    notify(changed);
+    return { ok: !failed.length, changed, failed, error: failed[0]?.error };
+  }
+  function applyPluginsToAllCourses(patch, known) {
+    if (!validPatch(patch)) return invalid();
+    const fields = Object.keys(patch);
+    return batch(attempt => {
+      // 全局写入失败时保留全部覆盖，避免回落到旧默认值。
+      if (!attempt(globalKey, () => mergeGlobal(patch))) return;
+      for (const key of courseKeys(known)) attempt(key, () => {
+        const next = read(key, true);
+        if (!fields.some(id => Object.hasOwn(next, id))) return false;
+        for (const id of fields) delete next[id];
+        saveCourse(key, next);
       });
-      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
-      return result.ok?next:result;
-    },
+    });
+  }
+  function exportPluginsSnapshot(known) {
+    const global = { ...defaults, ...read(globalKey, true) }, courses = {};
+    for (const key of courseKeys(known)) {
+      const overrides = read(key, true);
+      if (Object.keys(overrides).length) courses[key.slice(prefix.length)] = overrides;
+    }
+    return { version: 2, global, globalPurity: storage().getItem(purityKey) === "1", courses, plugins: { ...global } };
+  }
+  // v1 只合并全局值。v2 逐课还原稀疏表，默认保留未列出的课程，replace 才清除它们。
+  function importPluginsSnapshot(payload, options = {}) {
+    if (!plain(payload)) return invalid();
+    if (payload.version === undefined || payload.version === 1) {
+      if (!validPatch(payload.plugins)) return invalid();
+      return batch(attempt => attempt(globalKey, () => mergeGlobal(payload.plugins)));
+    }
+    const { global, globalPurity, courses } = payload;
+    if (payload.version !== 2 || !validPatch(global) || typeof globalPurity !== "boolean" || !plain(courses) ||
+        !Object.entries(courses).every(([id, map]) => validCourse(id) && validPatch(map))) return invalid();
+    return batch(attempt => {
+      attempt(globalKey, () => save(globalKey, { ...defaults, ...global }));
+      attempt(purityKey, () => save(purityKey, globalPurity ? 1 : null));
+      for (const [id, map] of Object.entries(courses)) {
+        const key = prefix + id;
+        attempt(key, () => saveCourse(key, map));
+      }
+      if (options.replace) {
+        for (const key of courseKeys(options.knownCourseIds)) {
+          if (!Object.hasOwn(courses, key.slice(prefix.length))) attempt(key, () => save(key, null));
+        }
+      }
+    });
+  }
+  function resetAllPlugins(known) {
+    return batch(attempt => {
+      for (const key of [globalKey, purityKey, ...courseKeys(known, true)]) attempt(key, () => save(key, null));
+    });
+  }
+  return { getPlugins, setPlugins, getGlobalPlugins, setGlobalPlugins, getCoursePluginOverrides,
+    getGlobalPurity, setGlobalPurity, clearPluginOverride, watchPlugins, applyPluginsToAllCourses,
+    exportPluginsSnapshot, importPluginsSnapshot, resetAllPlugins };
+})(window,()=>localStorage,KEYS,DEFAULTS.plugins,plainObject),
     ...(function createOverlayStore(win, storage, key, write, plain, only, safeId) {
   const modes = ["week", "tree"];
   const pendingOps = new Map();
@@ -10151,9 +10417,13 @@ window.__learnIcon=window.__labIcon=(function(){
 
 
 (function(){
-  var pl=window.LearnStore ? window.LearnStore.getPlugins() : {scaffold:true,scratch:true};
-  document.body.classList.toggle("pl-no-scaffold",!pl.scaffold);
-  document.body.classList.toggle("pl-no-scratch",!pl.scratch);
+  var courseId=window.__LEARN_META?.courseId;
+  function syncScaffold(plugins){
+    // 两种解析都保留各自的展开进度，切换时不重建例题或草稿纸。
+    document.body.classList.toggle("pl-no-scaffold",plugins.scaffold===false);
+  }
+  syncScaffold(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncScaffold);
 
   /* 跨内核 1:1 临界阻尼 <details> 折展器（彻底替代 Safari 不支持的 ::details-content / interpolate-size） */
   function isDetLogicalOpen(det){
@@ -10277,16 +10547,15 @@ window.__learnIcon=window.__labIcon=(function(){
   var SKEY="learn.scratch.v1";
   var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
-  function scratchEnabled(){return window.LearnStore?.getPlugins?.()?.scratch!==false;}
+  var lessonCourse=window.__LEARN_META?.courseId;
+  function scratchEnabled(courseId=lessonCourse){
+    return window.LearnStore.getPlugins(courseId).scratch!==false;
+  }
   window.__learnScratchEnabled=scratchEnabled;
-  window.__learnWatchScratch=function(apply){
-    function sync(){apply(scratchEnabled());}
-    window.addEventListener("learn:plugins",sync,true);
-    window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") sync();});
-    window.addEventListener("pageshow",sync);
-    sync();
-  };
-  window.__learnWatchScratch(function(enabled){
+  function syncScratch(enabled){
+    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
+      wrap._stopScratch?.();
+    });
     document.body.classList.toggle("pl-no-scratch",!enabled);
     document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
       btn.disabled=!enabled;
@@ -10296,10 +10565,23 @@ window.__learnIcon=window.__labIcon=(function(){
         document.getElementById(btn.dataset.scratchToggle+"-fold")?.classList.remove("is-open");
       }
     });
-    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
-      if(wrap._stopScratch) wrap._stopScratch();
+    return enabled;
+  }
+  // 换题不产生存储事件，复盘台在渲染新题前也走同一条显隐路径。
+  window.__learnSyncScratch=function(courseId){
+    return syncScratch(scratchEnabled(courseId));
+  };
+  window.__learnWatchScratch=function(scopeProvider,apply){
+    var initial=typeof scopeProvider==="function"?scopeProvider():scopeProvider;
+    var enabled=window.__learnSyncScratch(initial);
+    if(apply) apply(enabled);
+    return window.LearnStore.watchPlugins(scopeProvider,function(plugins){
+      var next=syncScratch(plugins.scratch!==false);
+      if(apply) apply(next);
     });
-  });
+  };
+  // 考试和复盘稍后由各自的宿主注册，不能再叠加全局订阅。
+  if(lessonCourse) window.__learnWatchScratch(lessonCourse);
   function readPencilPref(){
     try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
   }
@@ -10335,8 +10617,8 @@ window.__learnIcon=window.__labIcon=(function(){
     };
   }
 
-  function initScratch(wrap){
-    if(!wrap || !scratchEnabled()) return;
+  function initScratch(wrap,courseId=lessonCourse){
+    if(!wrap || !scratchEnabled(courseId)) return;
     if(wrap._inited){wrap._resize();return;}
     wrap._inited=true;
     var padId=wrap.id||"pad";
@@ -10462,7 +10744,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     canvas.addEventListener("pointerdown",function(e){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       e.preventDefault();
       clearStraySelection();
       if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
@@ -10524,6 +10806,7 @@ window.__learnIcon=window.__labIcon=(function(){
       cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
     wrap._stopScratch=function(){
+      if(activePid!==null && canvas.hasPointerCapture?.(activePid)) canvas.releasePointerCapture(activePid);
       penDown=spaceDown=overCanvas=false;
       end(); // 收好正在书写的一笔，保留画布和本地记录
     };
@@ -10582,49 +10865,57 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     }
     wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes.pop();redraw();savePadStrokes(padId,strokes);
     });
     wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes=[];redraw();savePadStrokes(padId,strokes);
       wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
     });
     var overCanvas=false;
     box.addEventListener("pointerenter",function(){overCanvas=true;});
     box.addEventListener("pointerleave",function(){overCanvas=false;});
+    // 复盘换题时旧画布会被移出文档，须同时释放挂在全局的监听。
+    var lifetime=new AbortController();
+    var options={signal:lifetime.signal};
+    wrap._disposeScratch=function(){
+      wrap._stopScratch();
+      lifetime.abort();
+    };
     window.addEventListener("keydown",function(e){
       if(e.code==="Space" && overCanvas && (wrap.closest(".is-open") || wrap.hasAttribute("data-scratch-live"))){
         e.preventDefault();spaceDown=true;syncCursor();
       }
-    });
+    },options);
     window.addEventListener("keyup",function(e){
       if(e.code==="Space" && spaceDown){spaceDown=false;syncCursor();}
-    });
-    document.addEventListener("lab:theme",redraw);
-    window.addEventListener("resize",resize);
+    },options);
+    document.addEventListener("lab:theme",redraw,options);
+    window.addEventListener("resize",resize,options);
     syncGridBg();
     setTimeout(resize,60);
     setTimeout(resize,380);
   }
   window.__learnInitScratch=initScratch;
-  window.__learnMountScratch=function(host, padId){
-    if(!host || !scratchEnabled()) return null;
+  window.__learnMountScratch=function(host, padId, courseId=lessonCourse){
+    if(!host || !scratchEnabled(courseId)) return null;
     var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
     var existing=host.querySelector(".scratch-wrap");
     if(existing && existing.id===safeId){
-      initScratch(existing);
+      initScratch(existing,courseId);
       return existing;
     }
+    existing?._disposeScratch?.();
     host.innerHTML=("\u003cdiv class=\"scratch-wrap\" id=\"__PAD_ID__\" data-scratch-live>\n            \u003cdiv class=\"scratch-bar\">\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"墨色\">\n                \u003cbutton type=\"button\" class=\"pen-swatch is-on\" data-pen=\"ink\" data-tip=\"主墨笔\" aria-label=\"主墨笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"accent\" data-tip=\"强调笔\" aria-label=\"强调笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"mark\" data-tip=\"批改笔\" aria-label=\"批改笔\">\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"笔画粗细\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"1.6\">\u003cspan class=\"sz-dot\" style=\"width:4px;height:4px\">\u003c/span>细\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-size=\"2.8\">\u003cspan class=\"sz-dot\" style=\"width:7px;height:7px\">\u003c/span>中\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"5.2\">\u003cspan class=\"sz-dot\" style=\"width:10px;height:10px\">\u003c/span>粗\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"hi\">荧光\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"交互工具\">\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-tool=\"draw\">✎ 写\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"erase\">⌫ 擦\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"pan\" data-tip=\"拖动画布（按住空格也可拖）\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>\u003c/svg> 拖动\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-pencil-only aria-pressed=\"false\" data-tip=\"开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>\u003c/svg> 仅笔写\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-tall=\"__PAD_ID__\">⇕ 加高\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-undo=\"__PAD_ID__\">撤销\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-clear=\"__PAD_ID__\">清空\u003c/button>\n              \u003c/div>\n            \u003c/div>\n            \u003cdiv class=\"scratch-canvas-box\">\n              \u003ccanvas>\u003c/canvas>\n              \u003cdiv class=\"scratch-hud\">\n                \u003cbutton type=\"button\" class=\"pan-badge\" data-scratch-home=\"__PAD_ID__\">⌖ 回到原点 (\u003cspan data-pan-xy>0, 0\u003c/span>)\u003c/button>\n                \u003cspan data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布\u003c/span>\n              \u003c/div>\n            \u003c/div>\n          \u003c/div>").replace(/__PAD_ID__/g,safeId);
     var wrap=host.querySelector(".scratch-wrap");
-    if(wrap) initScratch(wrap);
+    if(wrap) initScratch(wrap,courseId);
     return wrap;
   };
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(lessonCourse)) return;
       var id=btn.getAttribute("data-scratch-toggle");
       var fold=document.getElementById(id+"-fold");
       var wrap=document.getElementById(id);
@@ -11135,7 +11426,7 @@ window.__learnIcon=window.__labIcon=(function(){
     counter.textContent="已撕膜 "+peeked+" / "+targets.length;
   }
 
-  function setCloze(on){
+  function setCloze(on, restoring){
     observer.disconnect();
     host.classList.toggle("is-cloze",on);
     btnCloze.setAttribute("aria-pressed",on?"true":"false");
@@ -11145,29 +11436,38 @@ window.__learnIcon=window.__labIcon=(function(){
     if(on){
       observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","hidden","aria-hidden","style","inert"]});
       observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
-      if(window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
+      if(!restoring && window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
     }
     syncTargets();
   }
-  function syncRedSheet(){
-    var off=window.LearnStore?.getPlugins?.()?.redsheet===false;
+  var courseId=window.__LEARN_META?.courseId;
+  var suspended=null;
+  function syncRedSheet(plugins){
+    var off=plugins.redsheet===false;
     document.body.classList.toggle("pl-no-redsheet",off);
     btnCloze.disabled=off || document.body.classList.contains("mv-alt");
-    if(btnCloze.disabled && host.classList.contains("is-cloze")) setCloze(false);
-    else scheduleSync();
+    if(btnCloze.disabled && host.classList.contains("is-cloze")){
+      // 只恢复被开关暂停的盲背，不把普通阅读自动切成红板。
+      if(off) suspended=new Set(targets.filter(function(el){return el.classList.contains("is-peek");}));
+      setCloze(false);
+    }else if(!btnCloze.disabled && suspended){
+      setCloze(true,true);
+      targets.forEach(function(el){if(suspended.has(el)) el.classList.add("is-peek");});
+      suspended=null;
+      updateCount();
+    }else scheduleSync();
   }
   btnCloze.addEventListener("click",function(){
     if(!btnCloze.disabled) setCloze(!host.classList.contains("is-cloze"));
   });
-  document.addEventListener("learn:view",syncRedSheet);
-  window.addEventListener("learn:plugins",syncRedSheet,true);
-  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") syncRedSheet();});
-  window.addEventListener("pageshow",syncRedSheet);
+  function refreshRedSheet(){syncRedSheet(window.LearnStore.getPlugins(courseId));}
+  document.addEventListener("learn:view",refreshRedSheet);
+  window.LearnStore.watchPlugins(courseId,syncRedSheet);
   window.addEventListener("resize",scheduleSync);
   // 长卷自身也有入场动画，首次点击可能发生在父面板仍为透明时。
   (host.closest(".mv-pane") || host).addEventListener("animationend",scheduleSync);
   host.addEventListener("transitionend",scheduleSync);
-  syncRedSheet();
+  refreshRedSheet();
 
   host.addEventListener("click",function(e){
     if(!host.classList.contains("is-cloze")) return;
@@ -11558,17 +11858,21 @@ window.__learnIcon=window.__labIcon=(function(){
     syncWorldBacking();
 
     var scale=1, tx=0, ty=0, isAtFit=true;
-    var settleTimer=0;
+    var settleTimer=0, inputFrame=0, animationFrame=0, animationEnd=0;
     var suppressUntil=0;
     var pointers=new Map();
     var singleDrag=null;
     var pinch=null;
 
+    /* 首次 fit 必须同步。之后尺寸由观察器维护，只有需要指针锚点时才刷新屏幕原点。 */
+    var view={w:stage.clientWidth, h:stage.clientHeight};
+    var origin=null;
+    function invalidateOrigin(){ origin=null; }
+    function stageOrigin(){
+      return origin || (origin=stage.getBoundingClientRect());
+    }
     function viewSize(){
-      return {
-        w: Math.max(200, stage.clientWidth || 640),
-        h: Math.max(160, stage.clientHeight || 380)
-      };
+      return {w:Math.max(200,view.w || 640), h:Math.max(160,view.h || 380)};
     }
 
     function clampPos(nx, ny, s){
@@ -11584,21 +11888,73 @@ window.__learnIcon=window.__labIcon=(function(){
       };
     }
 
-    function markInteracting(){
-      world.classList.add("is-interacting");
+    function settle(){
       clearTimeout(settleTimer);
       settleTimer=setTimeout(function(){
+        if(inputFrame) return;
         world.classList.remove("is-interacting");
+        stage.classList.remove("is-interacting");
+        invalidateOrigin();
+        if(opts.onSettle) opts.onSettle();
       }, 70);
     }
 
+    /* 仅在 CSS 推镜期间跟踪合成矩阵。新手势接管画面所在位置，不能从终点起拖。 */
+    function visibleState(){
+      var m=new DOMMatrixReadOnly(getComputedStyle(world).transform);
+      return {scale:m.a*ss, tx:m.e, ty:m.f};
+    }
+    function interrupt(defer){
+      if(!animationFrame) return;
+      var current=visibleState();
+      scale=current.scale; tx=current.tx; ty=current.ty;
+      isAtFit=false;
+      cancelAnimationFrame(animationFrame);
+      animationFrame=0;
+      if(!defer) apply(false);
+    }
+    function follow(){
+      var current=visibleState();
+      if(performance.now()<animationEnd && (Math.abs(current.scale-scale)>.0001 ||
+          Math.abs(current.tx-tx)>.05 || Math.abs(current.ty-ty)>.05)){
+        if(opts.onFrame) opts.onFrame(current.scale,current.tx,current.ty,view);
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        animationFrame=0;
+        world.classList.remove("is-anim");
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
+    }
+
+    /* 输入按事件顺序在逻辑坐标中累积，只合并写屏。按钮、恢复和末帧仍可同步提交。 */
+    function queueInput(){
+      if(!inputFrame) inputFrame=requestAnimationFrame(flushInput);
+    }
+    function flushInput(){
+      if(inputFrame) apply(false);
+    }
     function apply(animate){
+      cancelAnimationFrame(inputFrame);
+      cancelAnimationFrame(animationFrame);
+      inputFrame=animationFrame=0;
       var wantAnim=!!(animate && !noMotion());
       world.classList.toggle("is-anim", wantAnim);
-      if(!wantAnim) markInteracting();
+      if(!world.classList.contains("is-interacting")){
+        world.classList.add("is-interacting");
+        stage.classList.add("is-interacting");
+      }
       /* 全程单一 2D translate+scale 语法（按逻辑 scale / ss 输出），杜绝 translate3d↔translate 停手 0.5px 抖动 */
       var cssScale=scale / ss;
       world.style.transform="translate("+tx.toFixed(2)+"px,"+ty.toFixed(2)+"px) scale("+cssScale.toFixed(5)+")";
+      if(wantAnim){
+        clearTimeout(settleTimer);
+        animationEnd=performance.now()+500;
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
       if(onChange) onChange(scale, tx, ty);
     }
 
@@ -11633,7 +11989,7 @@ window.__learnIcon=window.__labIcon=(function(){
       apply(animate);
     }
 
-    function zoomAt(nextScale, ax, ay, animate){
+    function zoomAt(nextScale, ax, ay, animate, defer){
       var lo=effectiveMinScale();
       var s1=Math.max(lo, Math.min(maxScale, Math.round(nextScale*1000)/1000));
       var vs=viewSize();
@@ -11646,7 +12002,8 @@ window.__learnIcon=window.__labIcon=(function(){
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
     function zoomBy(factor, animate){
@@ -11658,20 +12015,21 @@ window.__learnIcon=window.__labIcon=(function(){
       return Math.max(effectiveMinScale(), Math.min(maxScale, s));
     }
 
-    function setState(state, animate){
+    function setState(state, animate, defer){
       if(!state || ![state.scale, state.tx, state.ty].every(Number.isFinite)) return;
       scale=boundedScale(state.scale);
       var c=clampPos(state.tx, state.ty, scale);
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
-    function focusPoint(worldX, worldY, targetScale, animate){
+    function focusPoint(worldX, worldY, targetScale, animate, defer){
       var vs=viewSize();
       var s=boundedScale(Number.isFinite(targetScale) ? targetScale : scale);
-      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false);
+      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false, defer);
     }
 
     function focusRect(rect, options){
@@ -11695,7 +12053,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     function stagePt(e){
-      var r=stage.getBoundingClientRect();
+      var r=stageOrigin();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     }
 
@@ -11709,8 +12067,9 @@ window.__learnIcon=window.__labIcon=(function(){
     function onPointerDown(e){
       if(e.pointerType==="mouse" && e.button!==0) return;
       if(e.target && e.target.closest && e.target.closest("[data-pz-ignore]")) return;
+      invalidateOrigin();
+      interrupt(false);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      world.classList.remove("is-anim");
 
       if(pointers.size===1){
         singleDrag={
@@ -11724,7 +12083,7 @@ window.__learnIcon=window.__labIcon=(function(){
         pinch=null;
       }else if(pointers.size===2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
@@ -11748,14 +12107,15 @@ window.__learnIcon=window.__labIcon=(function(){
 
       if(pinch && pointers.size>=2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
         var s1=Math.max(effectiveMinScale(), Math.min(maxScale, pinch.s0 * (dist / pinch.dist0)));
         var c=clampPos(mx - pinch.wx0*s1, my - pinch.wy0*s1, s1);
         scale=s1; tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
 
@@ -11770,45 +12130,44 @@ window.__learnIcon=window.__labIcon=(function(){
           var c2=clampPos(singleDrag.tx0 + dx, singleDrag.ty0 + dy, scale);
           tx=c2.x; ty=c2.y;
           isAtFit=false;
-          apply(false);
+          queueInput();
         }
       }
     }
 
     function onPointerEnd(e){
       if(!pointers.has(e.pointerId)) return;
+      flushInput();
       pointers.delete(e.pointerId);
-      if(singleDrag && e.pointerId===singleDrag.id){
-        if(singleDrag.moved){
-          suppressUntil=Date.now()+120;
-        }
-        singleDrag=null;
-      }
+      if(singleDrag && e.pointerId===singleDrag.id) singleDrag=null;
       if(pointers.size < 2) pinch=null;
       if(pointers.size===0){
+        if(stage.classList.contains("is-panning")) suppressUntil=Date.now()+120;
         stage.classList.remove("is-panning");
       }
     }
 
     function onWheel(e){
       e.preventDefault();
+      interrupt(true);
       var pt=stagePt(e);
       if(e.ctrlKey || e.metaKey){
         var factorCtrl=Math.exp(-Math.max(-180, Math.min(180, e.deltaY)) * 0.008);
-        zoomAt(scale * factorCtrl, pt.x, pt.y, false);
+        zoomAt(scale * factorCtrl, pt.x, pt.y, false, true);
         return;
       }
       var isTrackpadPan=(e.deltaMode===0 && Math.abs(e.deltaX) > 1);
       if(isTrackpadPan){
         var c=clampPos(tx - e.deltaX, ty - e.deltaY, scale);
         tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
       var normDy=(e.deltaMode===1) ? e.deltaY * 28 : e.deltaY;
       var clamped=Math.max(-180, Math.min(180, normDy));
       var factor=Math.exp(-clamped * 0.0018);
-      zoomAt(scale * factor, pt.x, pt.y, false);
+      zoomAt(scale * factor, pt.x, pt.y, false, true);
     }
 
     function onDblClick(e){
@@ -11822,7 +12181,13 @@ window.__learnIcon=window.__labIcon=(function(){
       }
     }
 
-    function onResize(){
+    function onResize(entries){
+      invalidateOrigin();
+      var rect=entries[0] && entries[0].contentRect;
+      var w=rect ? Math.round(rect.width) : stage.clientWidth;
+      var h=rect ? Math.round(rect.height) : stage.clientHeight;
+      if(view.w===w && view.h===h) return;
+      view={w:w,h:h};
       if(isAtFit){
         fit(false);
         return;
@@ -11839,7 +12204,14 @@ window.__learnIcon=window.__labIcon=(function(){
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerEnd);
     window.addEventListener("pointercancel", onPointerEnd);
-    window.addEventListener("resize", onResize, { passive: true });
+    var viewport=window.visualViewport;
+    var resize=typeof ResizeObserver==="undefined" ? onResize : invalidateOrigin;
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("scroll", invalidateOrigin, true);
+    if(viewport){
+      viewport.addEventListener("scroll", invalidateOrigin);
+      viewport.addEventListener("resize", invalidateOrigin);
+    }
 
     var ro=null;
     if(typeof ResizeObserver!=="undefined"){
@@ -11856,11 +12228,17 @@ window.__learnIcon=window.__labIcon=(function(){
       zoomAt: zoomAt,
       setState: setState,
       focusPoint: focusPoint,
+      flushInput: flushInput,
+      interrupt: function(){ interrupt(false); },
       focusRect: focusRect,
       setNaturalSize: setNaturalSize,
       getState: function(){ return { scale: scale, tx: tx, ty: ty }; },
       destroy: function(){
         clearTimeout(settleTimer);
+        cancelAnimationFrame(inputFrame);
+        cancelAnimationFrame(animationFrame);
+        world.classList.remove("is-interacting","is-anim");
+        stage.classList.remove("is-interacting","is-panning");
         stage.removeEventListener("click", onClickCapture, true);
         stage.removeEventListener("pointerdown", onPointerDown);
         stage.removeEventListener("wheel", onWheel);
@@ -11868,7 +12246,12 @@ window.__learnIcon=window.__labIcon=(function(){
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerEnd);
         window.removeEventListener("pointercancel", onPointerEnd);
-        window.removeEventListener("resize", onResize);
+        window.removeEventListener("resize", resize);
+        window.removeEventListener("scroll", invalidateOrigin, true);
+        if(viewport){
+          viewport.removeEventListener("scroll", invalidateOrigin);
+          viewport.removeEventListener("resize", invalidateOrigin);
+        }
         if(ro) ro.disconnect();
       }
     };
@@ -13099,7 +13482,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 })();
 
-(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory) {
+(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -13108,7 +13491,7 @@ window.__learnIcon=window.__labIcon=(function(){
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
   const chips = [...stage.querySelectorAll("[data-read-block]")];
-  const wires = installWires(stage, chips, exits, observatory);
+  const wires = installWires(stage, chips, exits, observatory, mountReadingSky);
   const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
   const next = sheet.querySelector("[data-read-next]");
@@ -13116,20 +13499,16 @@ window.__learnIcon=window.__labIcon=(function(){
   let current = 0;
   const bridgeBox = exits.querySelector("[data-crossbridge-box]");
   if (bridgeBox) {
-    const syncBridges = () => {
-      if (store.getPlugins().crossbridge === false) bridgeBox.remove();
+    const syncBridges = plugins => {
+      if (plugins.crossbridge === false) bridgeBox.remove();
       else if (!bridgeBox.isConnected || bridgeBox.hidden) {
         bridgeBox.hidden = false;
         exits.append(bridgeBox);
       }
       wires.draw();
     };
-    window.addEventListener("learn:plugins", syncBridges);
-    window.addEventListener("storage", event => {
-      if (!event.key || event.key === store.KEYS.plugins) syncBridges();
-    });
-    window.addEventListener("pageshow", syncBridges);
-    syncBridges();
+    store.watchPlugins(courseId, syncBridges);
+    syncBridges(store.getPlugins(courseId));
   }
   function currentProgress() {
     const record = store.getNode(storageKey);
@@ -13197,6 +13576,7 @@ window.__learnIcon=window.__labIcon=(function(){
     const open = mode === "node";
     if (open) current = index;
     pane.dataset.readMode = mode;
+    wires.syncSky();
     placeTools();
     const exitHost = map ? stage : pane;
     if (exits.parentElement !== exitHost) exitHost.append(exits);
@@ -13314,6 +13694,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
+    wires.syncSky();
     placeTools();
     if (event.detail === "scroll") {
       window.__labSyncSlider(modes[0], true);
@@ -13331,15 +13712,27 @@ window.__learnIcon=window.__labIcon=(function(){
   else if (index >= 0) openNode(index);
   else show(scroll ? "scroll" : "starmap", -1, true);
   store.upsertNode(storageKey, { visitedAt: Date.now() });
-})({"courseId":"biol110","id":"biol110/w3/3.1","nodeId":"respiration-redox","storageKey":"biol110::node-respiration-redox","blocks":[{"id":"redox","blockIndices":[0]},{"id":"carbon","blockIndices":[1,2]},{"id":"yields","blockIndices":[3,4]},{"id":"respiration-review","blockIndices":[5,6,7]}]}, function installLessonWires(stage, chips, exits, observatory) {
+})({"courseId":"biol110","id":"biol110/w3/3.1","nodeId":"respiration-redox","storageKey":"biol110::node-respiration-redox","blocks":[{"id":"redox","blockIndices":[0]},{"id":"carbon","blockIndices":[1,2]},{"id":"yields","blockIndices":[3,4]},{"id":"respiration-review","blockIndices":[5,6,7]}]}, function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
   const sky = stage.querySelector(".sm-sky");
+  const pane = stage.closest("#mv-scroll");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let instrument, frame;
+  let instrument, margins, frame;
+  function syncSky() {
+    const active = pane.classList.contains("is-on");
+    const map = pane.dataset.readMode === "starmap";
+    if (active && map) instrument?.resume();
+    else instrument?.pause();
+    if (active && !map) margins?.resume();
+    else margins?.pause();
+  }
   function syncPalette() {
     const enabled = document.body.dataset.palette === "astrolabe";
     if (enabled === !!instrument) return;
     instrument?.destroy();
+    margins?.destroy();
     instrument = enabled ? observatory(sky, "lesson-sky") : null;
+    margins = enabled ? mountReadingSky(document.body, observatory) : null;
+    syncSky();
     instrument?.sync(.65, 0, 0);
   }
   syncPalette();
@@ -13420,7 +13813,7 @@ window.__learnIcon=window.__labIcon=(function(){
     halo.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.22)" }],
       { duration: 850, easing: "ease-out" }).finished.catch(() => {}).finally(() => halo.remove());
     for (const { from, path } of edges) {
-      if (from !== chip || !path.hasAttribute("d")) continue;
+      if (from !== chip || !path.isConnected || !path.hasAttribute("d")) continue;
       const star = append("circle");
       star.setAttribute("r", 4);
       const length = path.getTotalLength();
@@ -13431,15 +13824,15 @@ window.__learnIcon=window.__labIcon=(function(){
       star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.catch(() => {}).finally(() => star.remove());
     }
   }
-  return { draw, paint, light, highlight };
-}, function observatory(sky, uid) {
+  return { draw, paint, light, highlight, syncSky };
+}, function observatory(sky, uid, reading = false) {
   function svg(parent, tag, attrs) {
     const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
     parent.append(item);
     return item;
   }
-  const layers = [];
+  const layers = [], pulses = [];
   function layer(item, depth, w, h) {
     item.style.setProperty("--tile-w", w + "px");
     item.style.setProperty("--tile-h", h + "px");
@@ -13453,18 +13846,20 @@ window.__learnIcon=window.__labIcon=(function(){
     const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
     if (seconds) {
       field.classList.add("sm-twinkle");
-      field.style.setProperty("--period", seconds + "s");
-      field.style.setProperty("--phase", -delay + "s");
+      pulses.push({ field, period: seconds * 1000, phase: delay * 1000 });
     }
     return pattern;
   }
 
-  const nebula = layer(document.createElement("span"), .10, 1080, 760);
-  nebula.item.className = "sm-nebula";
-  sky.append(nebula.item);
+  if (!reading) {
+    const nebula = layer(document.createElement("span"), .10, 1080, 760);
+    nebula.item.className = "sm-nebula";
+    sky.append(nebula.item);
+  }
 
   // 星图从半个图幅处开始显示。让北斗落在窄屏左上方，其余星座散布在不同方位。
-  const chart = layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
+  const chart = reading ? { item: sky, w: 480, h: 760 } :
+    layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
   const thread = tile(chart, "thread");
   const lights = [tile(chart, "gold", 9, 2), tile(chart, "ivory", 13, 9)];
   const flare = "M0-6Q.6-.7 4.6 0Q.6.7 0 6Q-.6.7-4.6 0Q-.6-.7 0-6Z";
@@ -13485,15 +13880,23 @@ window.__learnIcon=window.__labIcon=(function(){
       svg(group, "path", { d: flare, transform: "translate(" + cx + " " + cy + ")", fill: i % 2 ? "var(--ink)" : "currentColor" });
     });
   }
-  // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
-  constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
-  constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
-  constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
-  constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
-  constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  if (reading) {
+    // 窄页边以纵向星座为主，星尘和连线共用一张图幅。
+    constellation([[34,86],[65,117],[74,151],[77,192],[91,242],[42,254],[37,201]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[67,556],[105,527],[76,489],[117,456],[93,418]], [2,4]);
+    constellation([[310,283],[272,321],[238,363],[191,420],[223,308],[308,392]], [2,3], [[0,1,2,3],[4,2,5]]);
+    constellation([[393,547],[425,578],[444,626],[404,648],[379,603]], [0,3], [[0,1,2,3,4,1]]);
+  } else {
+    // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
+    constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
+    constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
+    constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
+    constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  }
 
-  // 星尘按亮度合并路径。只让两簇较亮的微粒漂移，动画数量与视口大小无关。
-  const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
+  // 星尘按亮度合并路径，采样开销与视口大小无关。
+  const stars = reading ? chart : layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
   let seed = 9217;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function scatter(pattern, count, size, color) {
@@ -13501,9 +13904,114 @@ window.__learnIcon=window.__labIcon=(function(){
     for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * stars.w) + " " + Math.floor(random() * stars.h) + "h.01";
     svg(pattern, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
   }
-  scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
-  scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
-  scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  if (reading) {
+    scatter(thread, 98, 1.2, "#f4efe38c");
+    scatter(lights[0], 29, 1.6, "currentColor");
+    scatter(lights[1], 17, 1.8, "var(--ink)");
+  } else {
+    scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
+    scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
+    scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  }
+
+  // 所有星簇共用一个采样时钟。仅写 opacity，绝不移动 SVG pattern 的填充矩形。
+  const root = document.documentElement;
+  const media = matchMedia("screen and (prefers-reduced-motion: no-preference)");
+  const events = new AbortController();
+  const options = { signal: events.signal, passive: true };
+  const start = performance.now();
+  let timer, pointerFrame, paused = false, away = false, running = false;
+  let visible = !window.IntersectionObserver;
+  function sample() {
+    const elapsed = performance.now() - start;
+    for (const { field, period, phase } of pulses) {
+      const angle = (elapsed + phase) * 2 * Math.PI / period;
+      field.style.opacity = (.705 - .225 * Math.cos(angle)).toFixed(4);
+    }
+    timer = setTimeout(sample, 1000 / 12);
+  }
+  function syncAmbient() {
+    const enabled = !events.signal.aborted && visible && !paused && !away && !document.hidden &&
+      media.matches && document.body.dataset.palette === "astrolabe" &&
+      root.dataset.ambient !== "off" && document.body.dataset.ambient !== "off";
+    if (running === enabled) return;
+    running = enabled;
+    sky.classList.toggle("is-breathing", running);
+    if (running) {
+      sample();
+      syncParallax();
+    } else {
+      clearTimeout(timer);
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = null;
+    }
+  }
+  const viewport = window.IntersectionObserver && new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1];
+    visible = entry.isIntersecting && entry.intersectionRatio > 0;
+    syncAmbient();
+  }, { threshold: [0, .000001] });
+  viewport?.observe(sky);
+  const preferences = new MutationObserver(syncAmbient);
+  preferences.observe(root, { attributeFilter: ["data-ambient"] });
+  preferences.observe(document.body, { attributeFilter: ["data-palette", "data-ambient"] });
+  media.addEventListener("change", syncAmbient, options);
+  document.addEventListener("visibilitychange", syncAmbient, options);
+  window.addEventListener("pagehide", () => { away = true; syncAmbient(); }, options);
+  window.addEventListener("pageshow", () => { away = false; syncAmbient(); }, options);
+  const controller = {
+    syncAmbient,
+    pause() { paused = true; syncAmbient(); },
+    resume() { paused = false; syncAmbient(); },
+    destroy() {
+      events.abort();
+      syncAmbient();
+      viewport?.disconnect();
+      preferences.disconnect();
+      if (reading) sky.remove();
+      else sky.replaceChildren();
+    },
+  };
+
+  // 每移动半个图幅就回卷一格。鼠标只附加少量偏移，不读布局，也不干预相机。
+  let scale = 0, tx = 0, ty = 0, dx = 0, dy = 0;
+  const wrap = (v, period) => v - Math.round(v / period) * period;
+  function syncParallax() {
+    if (!running) return;
+    for (const { item, depth, w, h } of layers) {
+      const z = 1 + scale * depth * .46;
+      const x = wrap((tx + dx) * depth, w * z), y = wrap((ty + dy) * depth, h * z);
+      item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
+    }
+  }
+  syncAmbient();
+  if (reading) return controller;
+
+  // 全屏课程把星野放在地图根节点，切换主题后也要监听原来的相机舞台。
+  const stage = sky.closest(".sm-map")?.querySelector(".sm-stage") ?? sky.parentElement;
+  if (stage.matches(".sm-stage")) {
+    function pointer(e) {
+      if (!running || e.pointerType !== "mouse" || e.buttons || root.dataset.motion === "off") return;
+      const reset = e.type === "pointerleave";
+      dx = reset ? 0 : (e.clientX / innerWidth - .5) * 18;
+      dy = reset ? 0 : (e.clientY / innerHeight - .5) * 12;
+      if (pointerFrame == null) pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = null;
+        syncParallax();
+      });
+    }
+    stage.addEventListener("pointermove", pointer, options);
+    stage.addEventListener("pointerleave", pointer, options);
+    // 相机的 is-anim 可在推镜后保留。只在实际过渡期间缓存星空。
+    function transition(e) {
+      if (e.propertyName === "transform" && e.target.matches(".sm-world")) {
+        sky.classList.toggle("is-flying", e.type === "transitionrun");
+      }
+    }
+    for (const type of ["transitionrun", "transitionend", "transitioncancel"]) {
+      stage.addEventListener(type, transition, options);
+    }
+  }
 
   // 外框跟随卡片宽高，四角星芒独立使用正方形视口，避免宽节点把星芒拉长。
   const reticle = svg(document.createDocumentFragment(), "svg", { class: "sm-reticle", "aria-hidden": true });
@@ -13517,16 +14025,25 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   // 课程图自带方向标记。节内连线按目标节点顺序排列，第一条指向第二张卡片。
-  const lessonWires = sky.parentElement?.querySelector(".read-wires");
+  const lessonWires = stage.querySelector(".read-wires");
   let incoming;
-  const wrap = (v, period) => v - Math.round(v / period) * period;
+  // 旧地图控制器销毁时直接移除整张图，即使已在屏外也要释放全局监听。
+  const map = stage.closest(".sm-map");
+  const removal = map && new MutationObserver(() => { if (!sky.isConnected) destroy(); });
+  if (map?.parentElement) removal.observe(map.parentElement, { childList: true });
+  function destroy() {
+    removal?.disconnect();
+    incoming?.classList.remove("sm-upstream");
+    reticle.remove();
+    sky.classList.remove("is-flying");
+    controller.destroy();
+  }
   return {
-    sync(scale, tx, ty) {
-      for (const { item, depth, w, h } of layers) {
-        const z = 1 + scale * depth * .46;
-        const x = wrap(tx * depth, w * z), y = wrap(ty * depth, h * z);
-        item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
-      }
+    ...controller,
+    destroy,
+    sync(zoom, x, y) {
+      scale = zoom; tx = x; ty = y;
+      syncParallax();
     },
     lock(card) {
       if (reticle.parentNode === card) return;
@@ -13539,11 +14056,16 @@ window.__learnIcon=window.__labIcon=(function(){
         incoming?.classList.add("sm-upstream");
       }
     },
-    destroy() {
-      incoming?.classList.remove("sm-upstream");
-      reticle.remove();
-      sky.replaceChildren();
-    },
   };
+}, function mountReadingSky(root = document.body, create = observatory) {
+  const existing = root.querySelector(":scope > .reading-sky");
+  if (existing) return existing.controller;
+  const sky = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  sky.setAttribute("class", "reading-sky");
+  sky.setAttribute("aria-hidden", "true");
+  sky.setAttribute("focusable", "false");
+  root.prepend(sky);
+  sky.controller = create(sky, "reading-sky", true);
+  return sky.controller;
 });</script>
 </body></html>

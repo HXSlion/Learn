@@ -5,7 +5,6 @@
    - 严格离线 file:// 相对路径，自动记录并回到来源学案页
    ============================================================ */
 
-import fs from "node:fs";
 import { IC } from "../core/icons.mjs";
 import { EYE_PALETTES, STYLE_PRESETS, PLUGINS_REGISTRY, AI_BYOK_PRESETS } from "../core/store.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
@@ -14,24 +13,16 @@ import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 
-// 兼容未传课程清单的构建入口。仅列出本地已安装的课程，不猜测插件能力。
-function installedCourses() {
-  const root = new URL("../../courses/", import.meta.url);
-  return fs.readdirSync(root)
-    .filter(id => !id.startsWith("_") && fs.existsSync(new URL(id + "/course.json", root)))
-    .map(id => ({ id }));
-}
-
 function pluginCourseRow(course) {
   const id = course.courseId || course.id;
   if (!id || !/^[a-z0-9_-]{1,40}$/.test(id)) return "";
   const code = String(course.code || id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const caps = course.plugins;
-  const count = caps && PLUGINS_REGISTRY.filter(p => caps[p.id]?.supported).length;
+  const count = PLUGINS_REGISTRY.filter(p => caps[p.id].supported).length;
   return `<div class="pl-course" data-course-id="${id}">
     <div class="pl-course-info">
-      <b>${code}</b>${caps ? `<span>· 配备 ${count}/${PLUGINS_REGISTRY.length}</span>` : ""}
+      <b>${code}</b><span>· 配备 ${count}/${PLUGINS_REGISTRY.length}</span>
       <span class="pl-source"></span>
     </div>
     <div class="pl-actions">
@@ -41,8 +32,7 @@ function pluginCourseRow(course) {
   </div>`;
 }
 
-export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScript, courses, courseCapabilities }, capabilities) {
-  const pluginCourses = courseCapabilities ?? capabilities ?? courses ?? installedCourses();
+export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScript, courseCapabilities }) {
   const recommended = PLUGINS_REGISTRY.map(p => p.id).filter(id => id !== "ask" && id !== "triage");
   const dayReadPals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "reading");
   const dayCodePals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "code");
@@ -678,7 +668,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
               <p>前往课程星图单独设置，或恢复为跟随默认预设。</p>
             </div>
           </div>
-          <div id="set-pl-courses">${pluginCourses.map(pluginCourseRow).join("")}</div>
+          <div id="set-pl-courses">${courseCapabilities.map(pluginCourseRow).join("")}</div>
           <div class="pl-toolbar">
             <span class="pl-sync-note" id="pl-sync-note">同步会清除所有课程的独立设置，统一采用下方预设。</span>
             <button type="button" class="lab-btn is-accent" id="set-pl-sync" aria-describedby="pl-sync-note">${IC("layers")} 一键同步到全部课程</button>

@@ -252,12 +252,49 @@ function verifyOpenReadingUpgrade(root, cards) {
   console.log("✔ MATH 105 纸耳 22 节 388 块 · 134 道例题含 121 个移位 · 重载、归档与重复导入通过");
 }
 
+function verifyPluginScopes() {
+  for (const eol of ["\n", "\r\n"]) {
+    const win = new EventTarget(), data = new Map();
+    const db = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v),
+      removeItem: k => data.delete(k), key: i => [...data.keys()][i], get length() { return data.size; } };
+    new Function("window", "localStorage", "CustomEvent", STORE_RUNTIME_JS.replace(/\n/g, eol))(
+      win, db, class extends Event { constructor(type, init) { super(type); this.detail = init.detail; } });
+    const api = win.LearnStore, updates = [];
+    let course = "biol110";
+    const stop = api.watchPlugins(() => course, (p, e) => updates.push([course, p.scratch, e.type]));
+    api.setPlugins({ scratch: false }, course);
+    api.setPlugins({ scratch: true }, "cs201");
+    assert.deepEqual(updates, [["biol110", false, "learn:plugins"]]);
+    course = "cs201";
+    api.setGlobalPlugins({ scratch: false });
+    assert.deepEqual(updates.at(-1), [course, true, "learn:plugins"]);
+    const snapshot = api.exportPluginsSnapshot();
+    api.setGlobalPurity(true);
+    assert.ok(["cs201", "biol110"].every(id => Object.values(api.getPlugins(id)).every(v => !v)));
+    assert.equal(updates.at(-1)[1], false);
+    api.setGlobalPurity(false);
+    assert.deepEqual(api.exportPluginsSnapshot(), snapshot);
+    const key = "learn-plugins-v2.cs201";
+    data.delete(key);
+    win.dispatchEvent(Object.assign(new Event("storage"), { key }));
+    assert.deepEqual(updates.at(-1), [course, false, "storage"]);
+    win.dispatchEvent(new Event("pageshow"));
+    assert.equal(updates.at(-1)[2], "pageshow");
+    stop();
+    assert.ok(api.importPluginsSnapshot(snapshot).ok);
+    assert.deepEqual(api.exportPluginsSnapshot(), snapshot);
+    assert.equal(updates.length, 6);
+  }
+  console.log("✔ LF / CRLF · 分课继承、纯净还原、动态 watchPlugins 与退订");
+}
+
 export function verifyMemory(root) {
   // Function#toString 会保留检出文件的行尾。页面和内联脚本使用相同的文本约定。
   const lf = text => text.replace(/\r\n?/g, "\n");
   const runtime = lf(STORE_RUNTIME_JS);
   assert.equal(STORE_RUNTIME_JS, runtime, "LearnStore 构建输出必须是 LF");
   const readPage = name => lf(fs.readFileSync(path.join(root, name), "utf8"));
+  verifyPluginScopes();
   const review = readPage("review.html");
   const settings = readPage("settings.html");
   for (const page of [review, settings]) {

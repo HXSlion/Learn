@@ -578,6 +578,7 @@ body.xa.xa-night[data-palette="astrolabe"]{
   --astro-mist:#CEC2E2;
   --astro-glass:linear-gradient(135deg,#282843f5,#181f3df7 58%,#131830fa);
   --astro-grid:rgba(230,194,122,.29);
+  --astro-margin-opacity:.40;
   --astro-sky:linear-gradient(148deg,#14172f,#0a0d1c 60%,#151329);
 }
 
@@ -599,7 +600,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 /* 书页边缘的暮紫与金色散光，正文区域只保留轻微的纸面明暗。 */
 @media screen {
   body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
-  body.xa.xa-night[data-palette="astrolabe"]::before{
+  body.xa.xa-night[data-palette="astrolabe"]:not(:has(> .reading-sky))::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
       radial-gradient(circle at 23% 61%,#f4efe349 .55px,transparent 1px) 0 0/137px 157px,
@@ -631,7 +632,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
     --night-pill-bg:#fff;--on-accent:#111;--lab-border-soft:#999;
     background:white!important;color:black!important;padding-top:0!important;
   }
-  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim){display:none!important}
+  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim,.reading-sky,.sm-sky,.sm-reticle){display:none!important}
   body.xa.xa-night[data-palette="astrolabe"] *,
   body.xa.xa-night[data-palette="astrolabe"] *::before,
   body.xa.xa-night[data-palette="astrolabe"] *::after{
@@ -734,9 +735,32 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
 }
 
 
+.reading-sky,.sm-sky,.sm-reticle{display:none}
+.reading-sky,.reading-sky *,.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
+
+/* 顺读的固定星光。只提升网格中的正文和右栏，不改变目录抽屉与遮罩的层级。 */
+@media screen and (min-width:1020px){
+  body.xa.xa-night[data-palette="astrolabe"] > .reading-sky{
+    --clear-half:max(410px,calc(var(--read-max,780px) / 2 + 20px + var(--rail-half,0px)));
+    --margin-mask:linear-gradient(to right,
+      #000 calc(50% - var(--clear-half) - 64px),transparent calc(50% - var(--clear-half)),
+      transparent calc(50% + var(--clear-half)),#000 calc(50% + var(--clear-half) + 64px));
+    position:fixed;inset:var(--nav-h,var(--topbar-h,56px)) 0 0;z-index:0;
+    width:100%;height:calc(100% - var(--nav-h,var(--topbar-h,56px)));
+    color:var(--astro-gold);opacity:var(--astro-margin-opacity);
+    -webkit-mask-image:var(--margin-mask);mask-image:var(--margin-mask);
+  }
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .reading-sky{display:block}
+    body.xa.xa-night[data-palette="astrolabe"] > .reading-sky ~ .app:has(#mv-scroll.is-on[data-read-mode="scroll"]) > :is(main,.rail){z-index:1}
+  }
+}
+@media screen and (min-width:1181px){
+  /* 双栏整体居中，连同右栏与 40px 栏距一起留白。 */
+  body.has-side-drawer:not(.is-focus) > .reading-sky{--rail-half:calc((var(--w-rail) + 40px) / 2)}
+}
+
 /* 课程画布与节内星图共用同一片星野。半幅余量配合 observatory 的平移回卷。 */
-.sm-sky,.sm-reticle{display:none}
-.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
 @media screen{
   body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
     display:block;overflow:hidden;color:var(--astro-gold);
@@ -753,6 +777,14 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
     background-size:var(--tile-w) var(--tile-h);
   }
   .sm-twinkle{opacity:.74}
+  .is-breathing .sm-twinkle{will-change:opacity}
+  @media (prefers-reduced-motion:no-preference){
+    .sm-map:has(.sm-stage.is-interacting) > .sm-sky > *,
+    .sm-stage.is-interacting .sm-sky > *,
+    .sm-stage.is-anim .sm-sky > *,
+    .sm-stage:has(.sm-world.is-interacting) .sm-sky > *,
+    .sm-sky.is-flying > *{will-change:transform}
+  }
   body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
     display:block;position:absolute;inset:-.46em;width:calc(100% + .92em);height:calc(100% + .92em);
     overflow:visible;max-width:none;color:var(--astro-gold);filter:drop-shadow(0 0 .24em #e6c27a66);
@@ -808,24 +840,20 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   body.xa.xa-night[data-palette="astrolabe"] .sm-map .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:#eee7ff}
 
   @keyframes astro-twinkle{0%,100%{opacity:.48}50%{opacity:.93}}
-  @keyframes astro-drift{50%{transform:translate(2px,-4px)}}
   @keyframes astro-current{to{stroke-dashoffset:-104}}
   @keyframes astro-lock{from{opacity:0}}
   @media (prefers-reduced-motion:no-preference){
     html:not([data-motion="off"]) body.xa.xa-night[data-palette="astrolabe"] #lesson-starmap-stage .read-wire.is-hot{
       stroke-dasharray:44 3 2 3;animation-duration:4.8s;
     }
-    html:not([data-motion="off"]) .sm-twinkle{
-      animation:astro-twinkle var(--period) ease-in-out var(--phase) infinite;
-    }
-    html:not([data-motion="off"]) .sm-stars .sm-twinkle{
-      animation-name:astro-twinkle,astro-drift;
-    }
     html:not([data-motion="off"]) .sm-reticle{animation:astro-lock 200ms var(--ease-out)}
     html:not([data-motion="off"]) .sm-reticle > g{animation:astro-twinkle 8s ease-in-out infinite}
     html:not([data-motion="off"]) .sm-reticle .sm-vernier{animation-direction:reverse;animation-delay:-4s}
   }
-  html[data-motion="off"] .sm-sky > *{transform:none!important}
+  /* 关闭交互动效仅取消视差。星烁单独服从 ambient 和系统减动。 */
+  html[data-motion="off"] .sm-sky > *,
+  [data-ambient="off"] .sm-sky > *{transform:none!important;will-change:auto!important}
+  [data-ambient="off"] :is(.sm-reticle,.sm-reticle > g){animation:none!important}
   html[data-motion="off"] [data-palette="astrolabe"] .sm-flow{display:none}
   @media (prefers-reduced-motion:reduce){
     .sm-sky > *{transform:none!important}
@@ -2822,9 +2850,9 @@ body.has-topbar{
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
 html[data-motion="gentle"]{
-  --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1,.36,1);
-  --ease-bounce:cubic-bezier(.22,1,.36,1);
+  --ease-fold:var(--ease-out);
+  --ease-spring:var(--ease-out);
+  --ease-bounce:var(--ease-out);
   --dur-micro:120ms;
   --dur-fast:140ms;
   --dur-swap:170ms;
@@ -3172,6 +3200,17 @@ html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not
   animation:lab-cas-in 380ms var(--ease-fold) calc(var(--ci,0) * 40ms) both;
 }
 .is-shaking{animation:lab-shake-no 380ms var(--ease-out)}
+/* 柔和档单向淡入，终点沿用印章自身角度，避免硬编码的过冲与左右抖动。 */
+@keyframes lab-gentle-stamp{from{opacity:0;scale:.96}}
+@keyframes lab-gentle-feedback{from{opacity:.72}}
+html[data-motion="gentle"] .drill-stamp-seal.is-slamming,
+html[data-motion="gentle"] .ms-stamp-badge.is-pop{
+  animation:lab-gentle-stamp var(--dur-mid) var(--ease-out);
+}
+html[data-motion="gentle"] .is-shaking,
+html[data-motion="gentle"] .scratch-wrap.is-sweeping{
+  animation:lab-gentle-feedback var(--dur-mid) var(--ease-out);
+}
 
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
 [data-drag-scroll]{cursor:grab}
@@ -3788,8 +3827,6 @@ body.pl-no-scaffold .scaf-meter,
 body.pl-no-scaffold .scaf-layers,
 body.pl-no-scaffold [data-scaf-reset]{display:none!important}
 body.pl-no-scaffold .scaf-classic{display:block}
-body.pl-no-scratch [data-scratch-toggle],
-body.pl-no-scratch .scratch-fold{display:none!important}
 
 @media (max-width:700px){
   .scaf-meter{grid-template-columns:minmax(0,1fr)}
@@ -6157,6 +6194,16 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     .read-step .lab-btn{width:100%}
   }
 }
+/* 精读是单栏布局。沿用顺读的固定星光与遮罩，去掉右栏占位和整页不透明底色。 */
+@media screen and (min-width:1020px){
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="node"]) > .reading-sky{
+      display:block;--rail-half:0px;
+    }
+    body[data-palette="astrolabe"] > .reading-sky ~ .app > main:has(#mv-scroll.is-on[data-read-mode="node"]){z-index:1}
+    body[data-palette="astrolabe"] #mv-scroll[data-read-mode="node"]{background:transparent}
+  }
+}
 @media(prefers-reduced-motion:reduce){
   #lesson-starmap-stage *,#lesson-starmap-stage{animation:none!important;transition:none!important}
 }
@@ -6180,7 +6227,37 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
   #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
 }
 </style>
-</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
+  }
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
+      }
+    } catch {}
+    return prefs;
+  }
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
+  }
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -7848,40 +7925,40 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>window.__LEARN_COPY=["【01 · 中心法则、三联体密码子与真核/原核时空差异】64 个密码子为什么「简并却毫不歧义」？原核边抄边译，真核分屋而治\n\n基因表达遵循中心法则（Central Dogma）：`DNA → RNA → Protein`。DNA 上只有 4 种碱基，却要指定 20 种氨基酸，因此遗传密码采用 三联体密码子（triplet code）：$4^3 = 64$ 个密码子，其中 61 个编码氨基酸（`AUG` 既编码甲硫氨酸 Met 又是起始密码子 start codon），剩下 3 个（`UAA`, `UAG`, `UGA`）是终止密码子（stop codons）。请记牢密码子的四大性质：\n- 简并性 / 冗余性（Redundant）：多种密码子可编码同一个氨基酸（例如 `UUU` 和 `UUC` 都编码 Phe）；\n- 无歧义性（Unambiguous）：任何 1 个密码子永远只对应 1 种氨基酸，绝不会脚踏两条船；\n- 非重叠、无逗号（Nonoverlapping）：从起始密码子 `AUG` 确立阅读框（reading frame）后，三个三个连续读到底；\n- 几乎通用（Nearly universal）：从细菌到人类几乎共用同一本密码表（这正是下一周能把人类胰岛素基因转进大肠杆菌表达的理论前提！）。\n\n还要对比原核与真核的空间节奏：原核细菌没有核膜，因此转录与翻译在胞质中同步偶联（coupled）——mRNA 刚抄出前半截，核糖体就已经冲上去开译了；真核细胞有核膜隔离，转录在细胞核先产出初级转录本（primary transcript / pre-mRNA），必须经过完整的 RNA 加工（RNA processing）变成成熟 mRNA 后再运出核孔，到细胞质核糖体翻译。","【生物双语图解】真核核内转录与三步 RNA 加工 → 胞质核糖体 A/P/E 三槽翻译与 SRP 分泌停靠\n点击「遮名自测」重点抽考：5' 帽与 Poly-A 尾的三大功能、剪接体与核酶、以及 A 位迎新/终止与 P 位持肽的分工。","【02 · 转录（Transcription）与真核 RNA 三步精加工】RNA 聚合酶不需要引物！分清模板链 vs 编码链，以及为什么内含子突变能毁掉整条蛋白\n\n与 DNA 复制不同，RNA 聚合酶（RNA polymerase）能够白手起家直接开写，不需要任何引物（no primer needed）！它按反向平行原则沿 3'→5' 读取 DNA 模板链（template strand），沿 5'→3' 合成 RNA；因此另一条没当模板的 DNA 编码链（coding / nontemplate strand）序列与合成出的 mRNA 完全一致（只需把 `T` 换成 `U`）。\n- 起始（Initiation）：识别 DNA 上的启动子（promoter）。细菌 RNA 聚合酶借助 σ 因子直接结合启动子（Mock Exam Q12 教师红笔订正点：细菌不需要真核那种通用转录因子增强亲和力！）；真核启动子上游常含 `TATA box`，必须先由多种通用转录因子（general transcription factors）落座，再招募 RNA 聚合酶 II（RNA Pol II）组成转录起始复合物。\n- 延伸（Elongation）：真核速率约 40 nt/s，在约 10–20 nt 的局部转录泡内往 RNA 3' 端逐个加核苷酸，抄完后 DNA 双螺旋自动恢复闭合。\n- 终止（Termination）：细菌遇到 DNA 终止子序列（terminator）直接脱落；真核 RNA Pol II 抄过多聚腺苷酸化信号（polyadenylation signal, `AAUAAA`）后继续往前滑行约 10–35 nt 才被蛋白切下释放。\n\n刚出炉的真核 pre-mRNA 还要在核内完成三大精加工，才能成为合格的成熟 mRNA：\n1. 5' 加帽（5' cap，修饰鸟嘌呤 G） + 3' 加多聚 A 尾（poly-A tail，50–250 个 A）：牢记这俩配件的三大功能——① 护航 mRNA 穿过核孔出口；② 防止胞质水解酶把它啃碎；③ 帮助核糖体小亚基识别结合。\n2. RNA 剪接（RNA splicing）：由剪接体（Spliceosome） 精准切掉非编码的内含子（introns），把保留的外显子（exons）拼起来，其中也可包含非翻译区。关键知识点：剪接体里真正负责催化切割的是其中的小 RNA——像这样具有酶催化活性的 RNA 分子称为核酶（ribozyme）（核糖体里催化肽键形成的 rRNA 也是核酶！）。\n3. 可变剪接（Alternative RNA splicing）与外显子改组（Exon shuffling）：同一份基因在不同组织中可以选择性保留不同外显子组合，使人类仅凭约 2 万个基因就能造出远超 10 万种不同蛋白！反过来（Practice Q35 原题）：如果 intron 2（第 2 段内含子）末端的剪接位点发生突变，剪接体认不出切口、切不掉 intron 2，它就会残留在成熟 mRNA 中，导致翻译出的氨基酸序列改变或提前终止！\n  - 剪接体（Spliceosome · 含 snRNP）：由小核 RNA（snRNA）和蛋白质拼装成的「分子剪刀复合体」（snRNP = small nuclear ribonucleoprotein）。它专门识别内含子两端的特定短标记，把内含子套成套索剪下扔掉，再把相邻外显子无缝接好。\n  - 外显子改组（Exon shuffling）：每个外显子通常正好对应蛋白质里一个独立的功能模块（结构域 domain）。在进化长河中，内含子充当了安全缓冲带，让减数分裂重组更容易把不同基因的外显子像乐高积木一样重新混搭，拼出带全新功能的新蛋白！","【03 · 核糖体翻译（Translation）、SRP 分泌靶向与四大点突变】tRNA 怎么装货、核糖体三槽怎么轮转、终止密码子绝不配 tRNA！\n\n翻译把核酸语言译成氨基酸语言，主角是 tRNA 与 核糖体（ribosome）：\n- tRNA 精准装货：每条 tRNA 约 80 nt，折叠成 L 形，3' 端挂特定氨基酸，另一端露 3 碱基反密码子（anticodon）与 mRNA 密码子反向平行配对。把正确氨基酸装上对应 tRNA 的质检员叫氨酰 tRNA 合成酶（aminoacyl-tRNA synthetase，20 种氨基酸各配一种，消耗 ATP）。另外密码子第 3 位碱基配对存在一定弹性，叫摆动配对（Wobble）——这解释了为什么细胞不用造齐 61 种 tRNA，也解释了为何第 3 位碱基突变常为同义突变！\n- 核糖体三槽轮转（沿 mRNA 5'→3' 读，多肽按 N→C 生长）：\n  1. 起始：小亚基结合 mRNA 与携带 Met 的起始 tRNA（精准对准 `AUG`，直接落入 P 位）→ 耗 GTP 盖上大亚基；\n  2. 延伸三步曲：新氨酰 tRNA 进 A 位（Aminoacyl）核对密码子（耗 GTP）→ 大亚基 rRNA（核酶！）把 P 位（Peptidyl）的整条旧肽链转移接到 A 位新氨基酸上形成肽键 → 耗 GTP 易位（translocation），原 P 位空载 tRNA 移进 E 位（Exit）离场，新持肽 tRNA 移入 P 位，空出 A 位迎下一位；\n  3. 终止（高频陷阱！）：当 A 位遇到 `UAA / UAG / UGA` 时，进来的绝不是 tRNA，而是释放因子（release factor，一种形状模仿 tRNA 的蛋白质）！它往肽链末端塞进一分子水（水解），把成品多肽从 P 位 tRNA 上释放，整台核糖体解体。\n  - 摆动配对（Wobble pairing）：mRNA 密码子的前 2 位碱基与 tRNA 反密码子必须严格按 A–U、G–C 精准配对，但第 3 位碱基在空间上允许「轻微摆动」宽容（比如 tRNA 反密码子 5' 端的 U 既能配 A 也能配 G，某些修饰碱基甚至能配 3 种）。因此同一种 tRNA 能兼职识别 2–3 个同义密码子，细胞只需约 45 种 tRNA 就能覆盖全部 61 个密码子。\n\n蛋白造好后去哪？先记准事实：游离核糖体与粗面内质网附着核糖体在结构上完全相同、随时互换！决定一条蛋白去胞质还是进分泌快递线，全看多肽 N 端有没有一段约 20 个氨基酸的信号肽（Signal peptide）与信号识别颗粒（SRP）（Practice Q36 原题：如果人为删掉分泌蛋白的信号肽，它就会留在胞质游离核糖体上合成，永远进不了内膜系统！）。此外，一条 mRNA 上常同时排着一串核糖体像流水线一样批量生产，叫多聚核糖体（polyribosome）；细菌核糖体与真核核糖体在结构上的微小差异，正是四环素、链霉素等抗生素选择性杀菌而不伤人体细胞的分子基础。\n- 最后请在上方中心法则与点突变模拟器中逐个点击体验四大突变：核苷酸替换（substitution）分为同义（silent，氨基酸不变）、错义（missense，换了氨基酸，如镰刀型贫血）、无义（nonsense，提前变 STOP 截断蛋白）；而非 3 倍数的插入或缺失（insertion/deletion）会引发移码突变（frameshift），下游所有密码子全线错读，破坏力通常最大！\n  - 信号肽与 SRP（Signal Peptide & SRP）：分泌蛋白或膜蛋白刚从核糖体探出头的前 ~20 个氨基酸就是「邮政编码」（信号肽）。胞质里巡逻的信号识别颗粒（SRP）一旦认出这段编码，立刻先喊停翻译，把整台核糖体拖到粗面内质网膜的蛋白通道上停靠，再恢复翻译，一边合成一边直接把新肽链塞进内质网腔。","【术语精讲与全英表达】Ch17 转录、剪接、翻译与突变核心术语、词块与 4 句 SAQ 造句\n- 核心术语：template strand（模板链）：转录时 RNA 聚合酶沿 3′→5′ 方向读取的 DNA 链，决定新生 RNA 的互补碱基序列。\n- 核心术语：promoter（启动子）：供转录起始复合物组装的 DNA 区域，帮助确定从何处、沿哪个方向开始转录。\n- 核心术语：RNA polymerase II / RNA Pol II（RNA 聚合酶 II）：真核细胞核中合成蛋白质编码基因初级转录本的酶。它以 DNA 为模板，无需引物即可沿 5′→3′ 方向合成 RNA。\n- 核心术语：transcription factors（转录因子）：参与调节转录的蛋白质。其中通用转录因子在启动子处协助招募和定位 RNA 聚合酶 II，特异性转录因子调节特定基因的表达。\n- 核心术语：5' cap（5′ 端帽）：真核 mRNA 的 5′ 端通过特殊的 5′–5′ 键连接的修饰鸟苷，可保护转录本并参与出核和翻译起始。\n- 核心术语：3' poly-A tail / poly(A) tail（3′ 多聚 A 尾）：多数真核 mRNA 在 3′ 端切割后添加的一串腺苷酸，可增强稳定性，并促进出核和翻译。\n- 核心术语：spliceosome（剪接体）：由多种小核核糖核蛋白和其他蛋白组装的复合体，识别剪接位点，切除内含子并连接外显子。\n- 核心术语：alternative RNA splicing（可变剪接）：同一基因的初级转录本通过选择不同的剪接位点形成不同成熟 RNA，因而可能编码多种蛋白质。\n- 核心术语：aminoacyl-tRNA synthetase（氨酰 tRNA 合成酶）：利用 ATP 将特定氨基酸连接到相应 tRNA 的 3′ 端，使密码子的识别与正确氨基酸的递送相匹配。\n- 核心术语：wobble（摆动配对）：密码子第 3 位与反密码子第 1 位之间允许某些非标准配对，使一种 tRNA 能识别多个同义密码子。\n- 核心术语：release factor（释放因子）：识别核糖体 A 位终止密码子的蛋白质，促使多肽与 P 位 tRNA 之间的连接水解，释放多肽。\n- 核心术语：signal peptide（信号肽）：引导新生多肽到达特定细胞区室的短氨基酸序列。典型分泌蛋白的 N 端信号肽引导多肽进入内膜系统（endomembrane system）。\n- 核心术语：SRP / signal recognition particle（信号识别颗粒）：识别胞质溶胶（cytosol）中游离核糖体（free ribosome）上新露出的内质网信号肽，并将核糖体与新生链引向内质网膜的核糖核蛋白复合物。\n- 核心术语：nonsense mutation（无义突变）：原本编码氨基酸的密码子变成终止密码子，使翻译提前结束，可产生截短的多肽（truncated polypeptide）。\n- 核心术语：frameshift mutation（移码突变）：编码区插入或缺失的核苷酸数不是 3 的倍数，使下游碱基重新分成三联体，常引入提前终止密码子。\n- 英汉衔接词：coding strand（编码链）；TATA box（TATA 盒）；intron（内含子）；exon（外显子）；ribozyme（核酶）；anticodon（反密码子）；A site（氨酰位）；P site（肽酰位）；E site（出口位）；silent mutation（同义突变）；missense mutation（错义突变）\n- 词块：read the template strand 3' to 5' and synthesize RNA 5' to 3'（沿 3'→5' 读模板并沿 5'→3' 合成 RNA） 例：RNA polymerase requires no primer; it reads the DNA template strand 3' to 5' and synthesizes mRNA 5' to 3'. / RNA 聚合酶不需要引物，它沿 3'→5' 读取 DNA 模板链并沿 5'→3' 合成 mRNA。\n- 词块：facilitate nuclear export and protect mRNA from degradation（促进出核并保护 mRNA 免遭降解） 例：The 5' cap and 3' poly-A tail facilitate nuclear export, protect mRNA from degradation, and aid ribosome attachment. / 5' 帽与 3' 多聚 A 尾能促进出核、保护 mRNA 不被降解并帮助核糖体结合。\n- 词块：excise introns and join exons via the spliceosome（经剪接体切除内含子并拼接外显子） 例：In eukaryotic nuclei, the spliceosome excises introns and joins exons to generate a mature mRNA. / 在真核细胞核中，剪接体切除内含子并连接外显子以产生成熟 mRNA。\n- 词块：bind a stop codon at the A site and hydrolyze the polypeptide（在 A 位结合终止密码子并水解多肽（释放因子）） 例：When a stop codon reaches the A site, a release factor—not a tRNA—binds and promotes hydrolysis of the polypeptide. / 当终止密码子到达 A 位时，是释放因子（而不是 tRNA）结合上来并促使多肽水解脱链。\n- 词块：direct the ribosome to the rough ER membrane（引导核糖体停靠粗面内质网膜（信号肽 + SRP）） 例：A signal recognition particle (SRP) binds the signal peptide and directs the ribosome to a translocation complex on the rough ER. / 信号识别颗粒（SRP）结合信号肽，引导核糖体停靠到粗面内质网的转运复合体上。\n- 词块：alter the reading frame downstream of the mutation（打乱突变位点下游的全部阅读框（移码突变）） 例：An insertion or deletion not in a multiple of three causes a frameshift mutation that alters every codon downstream. / 非 3 倍数的碱基插入或缺失会造成移码突变，使下游每一个密码子全部改变。\n- 造句：真核转录始于通用转录因子结合启动子的 TATA 盒并招募 RNA 聚合酶 II，该酶无需引物，沿 3'→5' 读取模板链并沿 5'→3' 合成 RNA。 → Eukaryotic transcription initiates when general transcription factors bind the TATA box in the promoter and recruit RNA polymerase II, which needs no primer and reads the template strand 3' to 5' to synthesize RNA 5' to 3'.\n- 造句：5' 帽与 3' 多聚 A 尾共同促进 mRNA 运出细胞核、保护其免遭酶解，并协助核糖体结合起始翻译。 → The 5' cap and 3' poly-A tail facilitate export of mature mRNA from the nucleus, protect it from hydrolytic enzymes, and help ribosomes attach for translation.\n- 造句：如果分泌蛋白缺失信号肽，SRP 就无法识别它，该蛋白只会在胞质游离核糖体上合成而无法进入内膜系统。 → If a secreted protein lacks its signal peptide, SRP cannot recognize it, so translation stays on free cytosolic ribosomes and the protein never enters the endomembrane system.\n- 造句：无义突变把编码氨基酸的密码子变成终止密码子导致肽链提前截断，而移码突变由非 3 倍数的插入或缺失引起。 → A nonsense mutation converts an amino-acid codon into a premature stop codon causing a truncated polypeptide, whereas a frameshift mutation results from an insertion or deletion not in a multiple of three.","【自测】\n1. [Practice Paper Q35 原题] A point mutation destroys the splice recognition sequence at the 3' end of intron 2 in a human gene. What is the most likely immediate consequence?\nA. Transcription fails to initiate at the TATA box.\nB. Intron 2 may remain in the mature mRNA, altering the translated amino-acid sequence (or creating a premature stop).\nC. The 5' cap cannot be added to the transcript.\nD. tRNAs can no longer bind to the ribosome A site.\n   答  选 B。剪接位点被破坏后，剪接体无法准确切除 intron 2，导致这段内含子被滞留在成熟 mRNA 里，进而改变翻译序列或引入提前终止密码子。\n2. [Practice Paper Q36 原题] A researcher deletes the DNA sequence encoding the N-terminal signal peptide of a normally secreted digestive enzyme. Where will this mutated protein most likely end up?\nA. Secreted faster via exocytosis.\nB. Trapped inside the Golgi apparatus.\nC. Imported into the mitochondrial matrix.\nD. Synthesized on free ribosomes and remaining in the cytosol, unable to enter the ER.\n   答  选 D。没有信号肽，SRP 就无法把核糖体领到粗面内质网膜上，翻译全程留在胞质游离核糖体完成，蛋白彻底进不了内膜分泌路线。\n3. During translation termination, what directly enters the ribosomal A site when a stop codon (`UAA`, `UAG`, or `UGA`) is encountered?\nA. A special stop-tRNA carrying no amino acid\nB. A release factor protein that promotes hydrolysis of the bond between the polypeptide and the P-site tRNA\nC. Aminoacyl-tRNA synthetase\nD. The spliceosome\n   答  选 B。千万别落入「终止 tRNA」的陷阱！识别终止密码子并加水切断肽链的是蛋白质——释放因子（release factor）。\n4. A single nucleotide insertion occurs immediately after the start codon `AUG` in the coding region of a gene. Which type of mutation has occurred?\nA. Silent mutation  B. Missense substitution  C. Frameshift mutation (disrupting all downstream codons)  D. In-frame deletion\n   答  选 C（移码突变）。在起始密码子后仅插入 1 个碱基（非 3 的倍数），下游所有三联体分组全部错位，通常引发大面积错读或提前终止。\n5. [Practice Paper SAQ Q6a 原题] Outline the three stages of eukaryotic transcription (initiation, elongation, termination), explicitly explaining the roles of the template strand vs coding strand, promoter / TATA box, and general transcription factors.\n   答  得分点 1 · Initiation（起始）：General transcription factors recognize and bind the TATA box within the DNA promoter, recruiting RNA polymerase II to form the transcription initiation complex (no primer needed).\n（中文：通用转录因子识别启动子内的 TATA 盒，招募 RNA 聚合酶 II 组装起始复合物，无需引物。）\n得分点 2 · Elongation（延伸与双链角色）：RNA Pol II unwinds DNA locally, reads the template strand 3'→5', and adds ribonucleotides to the 3' end to synthesize pre-mRNA 5'→3'; the opposite coding (nontemplate) strand matches the mRNA sequence (with T in place of U).\n（中文：沿 3'→5' 读模板链、沿 5'→3' 写前体 mRNA；编码链与 mRNA 序列一致，仅 T 换 U。）\n得分点 3 · Termination（终止）：RNA Pol II transcribes a polyadenylation signal (`AAUAAA`), and the pre-mRNA transcript is cleaved and released 10–35 nucleotides downstream.\n（中文：抄过 AAUAAA 多聚腺苷酸化信号后，在其下游 10–35 nt 处切下释放前体 mRNA。）","【一页速记】\n1. RNA 聚合酶无需引物，读模板 3'→5'、写 RNA 5'→3'；真核核内必须加 5' 帽与 3' Poly-A 尾，并经剪接体（核酶）切除内含子、拼接外显子。\n2. 翻译中氨酰 tRNA 合成酶耗 ATP 精准配货；核糖体 P 位持肽、A 位迎新（遇终止码迎释放因子而非 tRNA）、E 位离场；信号肽 + SRP 决定蛋白是否进 ER 分泌线。\n3. 替换分同义（靠简并/摆动）、错义（改氨基酸）与无义（变 STOP 截断）；非 3 倍数插删酿成移码突变，破坏力最剧烈。"];window.__LEARN_META={"lessonId":"biol110/w5/5.2","courseId":"biol110","secId":"5.2","href":"courses/biol110/w5/5.2/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 5 周 DNA 复制、中心法则、基因表达调控与 Lab 4，5.2 基因表达：转录、真核 RNA 加工与核糖体翻译（Ch17 · Transcription, RNA Processing, Translation & Point Mutations）。","course":"综合科学 · 生物学","section":"5.2 基因表达：转录、真核 RNA 加工与核糖体翻译","minutes":28};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：剪接体（Spliceosome · 含 snRNP）","ans":"由小核 RNA（snRNA）和蛋白质拼装成的「分子剪刀复合体」（snRNP = small nuclear ribonucleoprotein）。它专门识别内含子两端的特定短标记，把内含子套成套索剪下扔掉，再把相邻外显子无缝接好。"},{"tag":"关键概念","title":"解释：外显子改组（Exon shuffling）","ans":"每个外显子通常正好对应蛋白质里一个独立的功能模块（结构域 domain）。在进化长河中，内含子充当了安全缓冲带，让减数分裂重组更容易把不同基因的外显子像乐高积木一样重新混搭，拼出带全新功能的新蛋白！"},{"tag":"关键概念","title":"解释：摆动配对（Wobble pairing）","ans":"mRNA 密码子的前 2 位碱基与 tRNA 反密码子必须严格按 A–U、G–C 精准配对，但第 3 位碱基在空间上允许「轻微摆动」宽容（比如 tRNA 反密码子 5' 端的 U 既能配 A 也能配 G，某些修饰碱基甚至能配 3 种）。因此同一种 tRNA 能兼职识别 2–3 个同义密码子，细胞只需约 45 种 tRNA 就能覆盖全部 61 个密码子。"},{"tag":"关键概念","title":"解释：信号肽与 SRP（Signal Peptide & SRP）","ans":"分泌蛋白或膜蛋白刚从核糖体探出头的前 ~20 个氨基酸就是「邮政编码」（信号肽）。胞质里巡逻的<strong>信号识别颗粒（SRP）</strong>一旦认出这段编码，立刻先喊停翻译，把整台核糖体拖到粗面内质网膜的蛋白通道上停靠，再恢复翻译，一边合成一边直接把新肽链塞进内质网腔。"},{"tag":"生物核心术语","title":"解释术语：template strand（模板链）","ans":"<p style=\"margin:0\">转录时 RNA 聚合酶沿 3′→5′ 方向读取的 DNA 链，决定新生 RNA 的互补碱基序列。</p>"},{"tag":"生物核心术语","title":"解释术语：promoter（启动子）","ans":"<p style=\"margin:0\">供转录起始复合物组装的 DNA 区域，帮助确定从何处、沿哪个方向开始转录。</p>"},{"tag":"生物核心术语","title":"解释术语：RNA polymerase II（RNA 聚合酶 II）","ans":"<p style=\"margin:0\">真核细胞核中合成蛋白质编码基因初级转录本的酶。它以 DNA 为模板，无需引物即可沿 5′→3′ 方向合成 RNA。</p>"},{"tag":"生物核心术语","title":"解释术语：transcription factors（转录因子）","ans":"<p style=\"margin:0\">参与调节转录的蛋白质。其中通用转录因子在启动子处协助招募和定位 RNA 聚合酶 II，特异性转录因子调节特定基因的表达。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：沿 3'→5' 读模板并沿 5'→3' 合成 RNA","ans":"<p style=\"margin:0 0 4px\"><strong>read the template strand 3' to 5' and synthesize RNA 5' to 3'</strong></p><p style=\"margin:0 0 2px\">RNA polymerase requires no primer; it reads the DNA template strand 3' to 5' and synthesizes mRNA 5' to 3'.</p><p style=\"margin:0;opacity:.8\">RNA 聚合酶不需要引物，它沿 3'→5' 读取 DNA 模板链并沿 5'→3' 合成 mRNA。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：促进出核并保护 mRNA 免遭降解","ans":"<p style=\"margin:0 0 4px\"><strong>facilitate nuclear export and protect mRNA from degradation</strong></p><p style=\"margin:0 0 2px\">The 5' cap and 3' poly-A tail facilitate nuclear export, protect mRNA from degradation, and aid ribosome attachment.</p><p style=\"margin:0;opacity:.8\">5' 帽与 3' 多聚 A 尾能促进出核、保护 mRNA 不被降解并帮助核糖体结合。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：经剪接体切除内含子并拼接外显子","ans":"<p style=\"margin:0 0 4px\"><strong>excise introns and join exons via the spliceosome</strong></p><p style=\"margin:0 0 2px\">In eukaryotic nuclei, the spliceosome excises introns and joins exons to generate a mature mRNA.</p><p style=\"margin:0;opacity:.8\">在真核细胞核中，剪接体切除内含子并连接外显子以产生成熟 mRNA。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：在 A 位结合终止密码子并水解多肽（释放因子）","ans":"<p style=\"margin:0 0 4px\"><strong>bind a stop codon at the A site and hydrolyze the polypeptide</strong></p><p style=\"margin:0 0 2px\">When a stop codon reaches the A site, a release factor—not a tRNA—binds and promotes hydrolysis of the polypeptide.</p><p style=\"margin:0;opacity:.8\">当终止密码子到达 A 位时，是释放因子（而不是 tRNA）结合上来并促使多肽水解脱链。</p>"},{"tag":"快问快答 1","title":"[Practice Paper Q35 原题] A point mutation destroys the <strong>splice recognition sequence</strong> at the 3' end of <strong>intron 2</strong> in a human gene. What is the most likely immediate consequence?\nA. Transcription fails to initiate at the TATA box.\nB. <strong>Intron 2 may remain in the mature mRNA, altering the translated amino-acid sequence (or creating a premature stop).</strong>\nC. The 5' cap cannot be added to the transcript.\nD. tRNAs can no longer bind to the ribosome A site.","ans":"<strong>选 B</strong>。剪接位点被破坏后，剪接体无法准确切除 intron 2，导致这段内含子被滞留在成熟 mRNA 里，进而改变翻译序列或引入提前终止密码子。"},{"tag":"快问快答 2","title":"[Practice Paper Q36 原题] A researcher deletes the DNA sequence encoding the <strong>N-terminal signal peptide</strong> of a normally secreted digestive enzyme. Where will this mutated protein most likely end up?\nA. Secreted faster via exocytosis.\nB. Trapped inside the Golgi apparatus.\nC. Imported into the mitochondrial matrix.\nD. <strong>Synthesized on free ribosomes and remaining in the cytosol, unable to enter the ER.</strong>","ans":"<strong>选 D</strong>。没有信号肽，SRP 就无法把核糖体领到粗面内质网膜上，翻译全程留在胞质游离核糖体完成，蛋白彻底进不了内膜分泌路线。"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"5.2",label:"§5.2 基因表达：转录、真核 RNA 加工与核糖体翻译",href:"courses/biol110/w5/5.2/index.html",courseRelHref:"w5/5.2/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
-  var MKEY="learn-motion";
-  var MPKEY="learn-motion-prefs";
-  var MODES=["snappy","gentle","off"];
-  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
-
-  function prefersReduced(){
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const {MKEY,MPKEY,MODES,media,prefersReduced,getMode,getPrefs,hydrate}=(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
   }
-  function getMode(){
-    try{
-      var s=localStorage.getItem(MKEY);
-      if(s && MLABELS[s]) return s;
-    }catch(e){}
-    return prefersReduced()?"off":"snappy";
-  }
-  function getPrefs(){
-    var def={radial:true,reveal:true,ribbon:true};
-    try{
-      var o=JSON.parse(localStorage.getItem(MPKEY)||"null");
-      if(o && typeof o==="object"){
-        if(typeof o.radial==="boolean") def.radial=o.radial;
-        if(typeof o.reveal==="boolean") def.reveal=o.reveal;
-        if(typeof o.ribbon==="boolean") def.ribbon=o.ribbon;
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
       }
-    }catch(e){}
-    return def;
+    } catch {}
+    return prefs;
   }
-  function applyPrefs(p){
-    document.documentElement.setAttribute("data-radial",p.radial?"on":"off");
-    document.documentElement.setAttribute("data-reveal",p.reveal?"on":"off");
-    document.documentElement.setAttribute("data-ribbon",p.ribbon?"on":"off");
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
   }
-  function applyMode(m){
-    document.documentElement.setAttribute("data-motion",m);
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})();
+  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
+  function syncMotion(){
+    var state=hydrate(), m=state.mode;
     if(m==="off"){
       document.querySelectorAll(".m-reveal:not(.is-in)").forEach(function(n){n.classList.add("is-in");});
     }
@@ -7889,33 +7966,41 @@ document.addEventListener("DOMContentLoaded",function(){
       b.textContent=MLABELS[m];
       b.setAttribute("aria-label","切换动效强度：当前 "+MLABELS[m]);
     });
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:m,prefs:getPrefs()}}));
+    document.dispatchEvent(new CustomEvent("lab:motion",{detail:state}));
+  }
+  function saveMotion(key,value){
+    try{localStorage.setItem(key,value);}
+    catch(error){return {ok:false,error:error};}
+    syncMotion();
+    return {ok:true};
   }
   window.__labMotionMode=getMode;
   window.__labSetMotion=function(m){
-    if(!MLABELS[m]) return;
-    try{localStorage.setItem(MKEY,m);}catch(err){}
-    applyMode(m);
+    if(!MODES.includes(m)) return {ok:false,error:new TypeError("Invalid motion mode")};
+    return saveMotion(MKEY,m);
   };
   window.__labMotionPrefs=getPrefs;
   window.__labSetMotionPref=function(key,val){
     var p=getPrefs();
+    if(!Object.hasOwn(p,key)) return {ok:false,error:new TypeError("Invalid motion preference")};
     p[key]=!!val;
-    try{localStorage.setItem(MPKEY,JSON.stringify(p));}catch(err){}
-    applyPrefs(p);
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:getMode(),prefs:p}}));
+    return saveMotion(MPKEY,JSON.stringify(p));
   };
-  applyPrefs(getPrefs());
-  applyMode(getMode());
+  window.addEventListener("storage",function(e){
+    if(e.key===null || e.key===MKEY || e.key===MPKEY) syncMotion();
+  });
+  window.addEventListener("pageshow",syncMotion);
+  if(media && media.addEventListener) media.addEventListener("change",syncMotion);
+  else if(media && media.addListener) media.addListener(syncMotion);
+  syncMotion();
 
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-lab-motion]");
     if(!b) return;
     var cur=getMode();
     var next=MODES[(MODES.indexOf(cur)+1)%MODES.length];
-    try{localStorage.setItem(MKEY,next);}catch(err){}
-    applyMode(next);
-    if(window.__labToast) window.__labToast("动效模式："+MLABELS[next]);
+    var result=window.__labSetMotion(next);
+    if(window.__labToast) window.__labToast(result.ok?"动效模式："+MLABELS[next]:"动效设置保存失败");
   });
 
   /* ── 1. iOS 级滑动指示胶囊 ── */
@@ -8202,10 +8287,11 @@ document.addEventListener("DOMContentLoaded",function(){
       if(cfg.onComplete) cfg.onComplete();
       return {stop:function(){stopped=true;}};
     }
-    if(getMode()==="gentle"){k=380;d=36;}
+    // 从静止开始临界阻尼归位，避免拖拽释放速度把元素带过终点。
+    if(getMode()==="gentle"){k=380*m;d=2*Math.sqrt(k*m);v=0;}
     function tick(now){
       if(stopped) return;
-      var dt=Math.min(0.032,(now-last)/1000);
+      var dt=Math.max(0,Math.min(0.032,(now-last)/1000));
       last=now;
       var steps=2, h=dt/steps;
       for(var i=0;i<steps;i++){
@@ -8631,6 +8717,8 @@ window.__learnIcon=window.__labIcon=(function(){
     motion:"learn-motion",
     motionPrefs:"learn-motion-prefs",
     plugins:"learn-plugins-v1",
+    coursePluginsPrefix:"learn-plugins-v2.",
+    pluginPurity:"learn-plugins-purity-v1",
     copyCfg:"learn.copyCfg",
     aiModel:"learn-ai-model",
     aiByok:"learn-ai-byok-v1",
@@ -8984,15 +9072,193 @@ window.__learnIcon=window.__labIcon=(function(){
       writeJson(KEYS.reading,next);
       return next;
     },
-    getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(patch){
-      var next=this.getPlugins();
-      Object.keys(DEFAULTS.plugins).forEach(function(id){
-        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+    ...(function createPluginStore(win, storage, keys, defaults, plain) {
+  const globalKey = keys.plugins, prefix = keys.coursePluginsPrefix, purityKey = keys.pluginPurity;
+  const ids = Object.keys(defaults);
+  const validCourse = id => typeof id === "string" && /^[a-z0-9_-]{1,40}$/.test(id)
+    && !["__proto__", "prototype", "constructor"].includes(id);
+  const validPatch = obj => plain(obj) && Object.keys(obj).every(id => ids.includes(id) && typeof obj[id] === "boolean");
+  const invalid = () => ({ ok: false, error: new TypeError("Invalid plugin preferences") });
+
+  // 旧版 patch 和磁盘数据只取白名单内的自有布尔属性。
+  function filter(obj) {
+    const out = {};
+    for (const id of ids) {
+      if (obj && Object.hasOwn(obj, id) && typeof obj[id] === "boolean") out[id] = obj[id];
+    }
+    return out;
+  }
+  function read(key, strict = false) {
+    try { return filter(JSON.parse(storage().getItem(key) || "{}")); }
+    catch (error) {
+      if (strict) throw error;
+      return {};
+    }
+  }
+  function getGlobalPlugins() {
+    return { ...defaults, ...read(globalKey) };
+  }
+  function getCoursePluginOverrides(courseId) {
+    return validCourse(courseId) ? read(prefix + courseId) : {};
+  }
+  function getGlobalPurity() {
+    try { return storage().getItem(purityKey) === "1"; }
+    catch { return false; }
+  }
+  function getPlugins(courseId) {
+    if (getGlobalPurity()) return Object.fromEntries(ids.map(id => [id, false]));
+    return { ...getGlobalPlugins(), ...getCoursePluginOverrides(courseId) };
+  }
+  // 事件 detail 始终是完整的八项有效值。批操作只通知一次，附带成功的存储键。
+  function notify(changed, courseId) {
+    if (!changed.length || !win.dispatchEvent) return;
+    const event = new CustomEvent("learn:plugins", { detail: getPlugins(courseId) });
+    event.pluginKeys = changed;
+    win.dispatchEvent(event);
+  }
+  function save(key, value) {
+    if (value === null) storage().removeItem(key);
+    else storage().setItem(key, JSON.stringify(value));
+  }
+  function saveCourse(key, overrides) {
+    save(key, Object.keys(overrides).length ? overrides : null);
+  }
+  function commit(key, action, courseId) {
+    let result;
+    try { result = action(); }
+    catch (error) { return { ok: false, error }; }
+    notify([key], courseId);
+    return result ?? { ok: true };
+  }
+  function mergeGlobal(patch, strict = true) {
+    const next = { ...defaults, ...read(globalKey, strict), ...patch };
+    save(globalKey, next);
+    return next;
+  }
+  function setGlobalPlugins(patch) {
+    if (!validPatch(patch)) return invalid();
+    return commit(globalKey, () => mergeGlobal(patch));
+  }
+  function setPlugins(patch, courseId) {
+    // v1 允许混合 patch，忽略未知键及非布尔值，损坏的旧 JSON 也可从默认值恢复。
+    if (courseId === undefined) return commit(globalKey, () => mergeGlobal(filter(patch), false));
+    if (!validCourse(courseId) || !validPatch(patch)) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      // 和默认值相同也保留显式选择，只有 clear 才恢复继承。
+      saveCourse(key, { ...read(key, true), ...patch });
+      return getPlugins(courseId);
+    }, courseId);
+  }
+  function clearPluginOverride(courseId, pluginId) {
+    if (!validCourse(courseId) || (pluginId !== undefined && !ids.includes(pluginId))) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      if (pluginId === undefined) return save(key, null);
+      const next = read(key, true);
+      delete next[pluginId];
+      saveCourse(key, next);
+    }, courseId);
+  }
+  function setGlobalPurity(on) {
+    if (typeof on !== "boolean") return invalid();
+    return commit(purityKey, () => save(purityKey, on ? 1 : null));
+  }
+  function watchPlugins(scopeProvider, callback) {
+    function sync(event) {
+      const courseId = typeof scopeProvider === "function" ? scopeProvider() : scopeProvider;
+      const changed = event.type === "storage" ? [event.key] : event.pluginKeys;
+      if (changed && !changed.some(key => key === null || key === globalKey || key === purityKey ||
+          (validCourse(courseId) && key === prefix + courseId))) return;
+      callback(getPlugins(courseId), event);
+    }
+    const types = ["learn:plugins", "storage", "pageshow"];
+    types.forEach(type => win.addEventListener(type, sync));
+    return () => types.forEach(type => win.removeEventListener(type, sync));
+  }
+
+  // 先收集再删除，避免 Storage 的下标移动漏项。工厂恢复也清除非法后缀的残留键。
+  function courseKeys(known = [], reset = false) {
+    const found = new Set();
+    for (const id of known) if (validCourse(id)) found.add(prefix + id);
+    const db = storage();
+    for (let i = 0; i < db.length; i++) {
+      const key = db.key(i);
+      if (key?.startsWith(prefix) && (reset || validCourse(key.slice(prefix.length)))) found.add(key);
+    }
+    return found;
+  }
+  function batch(run) {
+    const changed = [], failed = [];
+    function attempt(key, action) {
+      try {
+        if (action() !== false) changed.push(key);
+        return true;
+      } catch (error) {
+        failed.push({ key, error });
+        return false;
+      }
+    }
+    try { run(attempt); }
+    catch (error) { failed.push({ key: prefix, error }); }
+    notify(changed);
+    return { ok: !failed.length, changed, failed, error: failed[0]?.error };
+  }
+  function applyPluginsToAllCourses(patch, known) {
+    if (!validPatch(patch)) return invalid();
+    const fields = Object.keys(patch);
+    return batch(attempt => {
+      // 全局写入失败时保留全部覆盖，避免回落到旧默认值。
+      if (!attempt(globalKey, () => mergeGlobal(patch))) return;
+      for (const key of courseKeys(known)) attempt(key, () => {
+        const next = read(key, true);
+        if (!fields.some(id => Object.hasOwn(next, id))) return false;
+        for (const id of fields) delete next[id];
+        saveCourse(key, next);
       });
-      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
-      return result.ok?next:result;
-    },
+    });
+  }
+  function exportPluginsSnapshot(known) {
+    const global = { ...defaults, ...read(globalKey, true) }, courses = {};
+    for (const key of courseKeys(known)) {
+      const overrides = read(key, true);
+      if (Object.keys(overrides).length) courses[key.slice(prefix.length)] = overrides;
+    }
+    return { version: 2, global, globalPurity: storage().getItem(purityKey) === "1", courses, plugins: { ...global } };
+  }
+  // v1 只合并全局值。v2 逐课还原稀疏表，默认保留未列出的课程，replace 才清除它们。
+  function importPluginsSnapshot(payload, options = {}) {
+    if (!plain(payload)) return invalid();
+    if (payload.version === undefined || payload.version === 1) {
+      if (!validPatch(payload.plugins)) return invalid();
+      return batch(attempt => attempt(globalKey, () => mergeGlobal(payload.plugins)));
+    }
+    const { global, globalPurity, courses } = payload;
+    if (payload.version !== 2 || !validPatch(global) || typeof globalPurity !== "boolean" || !plain(courses) ||
+        !Object.entries(courses).every(([id, map]) => validCourse(id) && validPatch(map))) return invalid();
+    return batch(attempt => {
+      attempt(globalKey, () => save(globalKey, { ...defaults, ...global }));
+      attempt(purityKey, () => save(purityKey, globalPurity ? 1 : null));
+      for (const [id, map] of Object.entries(courses)) {
+        const key = prefix + id;
+        attempt(key, () => saveCourse(key, map));
+      }
+      if (options.replace) {
+        for (const key of courseKeys(options.knownCourseIds)) {
+          if (!Object.hasOwn(courses, key.slice(prefix.length))) attempt(key, () => save(key, null));
+        }
+      }
+    });
+  }
+  function resetAllPlugins(known) {
+    return batch(attempt => {
+      for (const key of [globalKey, purityKey, ...courseKeys(known, true)]) attempt(key, () => save(key, null));
+    });
+  }
+  return { getPlugins, setPlugins, getGlobalPlugins, setGlobalPlugins, getCoursePluginOverrides,
+    getGlobalPurity, setGlobalPurity, clearPluginOverride, watchPlugins, applyPluginsToAllCourses,
+    exportPluginsSnapshot, importPluginsSnapshot, resetAllPlugins };
+})(window,()=>localStorage,KEYS,DEFAULTS.plugins,plainObject),
     ...(function createOverlayStore(win, storage, key, write, plain, only, safeId) {
   const modes = ["week", "tree"];
   const pendingOps = new Map();
@@ -10088,9 +10354,13 @@ window.__learnIcon=window.__labIcon=(function(){
 
 
 (function(){
-  var pl=window.LearnStore ? window.LearnStore.getPlugins() : {scaffold:true,scratch:true};
-  document.body.classList.toggle("pl-no-scaffold",!pl.scaffold);
-  document.body.classList.toggle("pl-no-scratch",!pl.scratch);
+  var courseId=window.__LEARN_META?.courseId;
+  function syncScaffold(plugins){
+    // 两种解析都保留各自的展开进度，切换时不重建例题或草稿纸。
+    document.body.classList.toggle("pl-no-scaffold",plugins.scaffold===false);
+  }
+  syncScaffold(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncScaffold);
 
   /* 跨内核 1:1 临界阻尼 <details> 折展器（彻底替代 Safari 不支持的 ::details-content / interpolate-size） */
   function isDetLogicalOpen(det){
@@ -10214,16 +10484,15 @@ window.__learnIcon=window.__labIcon=(function(){
   var SKEY="learn.scratch.v1";
   var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
-  function scratchEnabled(){return window.LearnStore?.getPlugins?.()?.scratch!==false;}
+  var lessonCourse=window.__LEARN_META?.courseId;
+  function scratchEnabled(courseId=lessonCourse){
+    return window.LearnStore.getPlugins(courseId).scratch!==false;
+  }
   window.__learnScratchEnabled=scratchEnabled;
-  window.__learnWatchScratch=function(apply){
-    function sync(){apply(scratchEnabled());}
-    window.addEventListener("learn:plugins",sync,true);
-    window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") sync();});
-    window.addEventListener("pageshow",sync);
-    sync();
-  };
-  window.__learnWatchScratch(function(enabled){
+  function syncScratch(enabled){
+    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
+      wrap._stopScratch?.();
+    });
     document.body.classList.toggle("pl-no-scratch",!enabled);
     document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
       btn.disabled=!enabled;
@@ -10233,10 +10502,23 @@ window.__learnIcon=window.__labIcon=(function(){
         document.getElementById(btn.dataset.scratchToggle+"-fold")?.classList.remove("is-open");
       }
     });
-    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
-      if(wrap._stopScratch) wrap._stopScratch();
+    return enabled;
+  }
+  // 换题不产生存储事件，复盘台在渲染新题前也走同一条显隐路径。
+  window.__learnSyncScratch=function(courseId){
+    return syncScratch(scratchEnabled(courseId));
+  };
+  window.__learnWatchScratch=function(scopeProvider,apply){
+    var initial=typeof scopeProvider==="function"?scopeProvider():scopeProvider;
+    var enabled=window.__learnSyncScratch(initial);
+    if(apply) apply(enabled);
+    return window.LearnStore.watchPlugins(scopeProvider,function(plugins){
+      var next=syncScratch(plugins.scratch!==false);
+      if(apply) apply(next);
     });
-  });
+  };
+  // 考试和复盘稍后由各自的宿主注册，不能再叠加全局订阅。
+  if(lessonCourse) window.__learnWatchScratch(lessonCourse);
   function readPencilPref(){
     try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
   }
@@ -10272,8 +10554,8 @@ window.__learnIcon=window.__labIcon=(function(){
     };
   }
 
-  function initScratch(wrap){
-    if(!wrap || !scratchEnabled()) return;
+  function initScratch(wrap,courseId=lessonCourse){
+    if(!wrap || !scratchEnabled(courseId)) return;
     if(wrap._inited){wrap._resize();return;}
     wrap._inited=true;
     var padId=wrap.id||"pad";
@@ -10399,7 +10681,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     canvas.addEventListener("pointerdown",function(e){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       e.preventDefault();
       clearStraySelection();
       if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
@@ -10461,6 +10743,7 @@ window.__learnIcon=window.__labIcon=(function(){
       cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
     wrap._stopScratch=function(){
+      if(activePid!==null && canvas.hasPointerCapture?.(activePid)) canvas.releasePointerCapture(activePid);
       penDown=spaceDown=overCanvas=false;
       end(); // 收好正在书写的一笔，保留画布和本地记录
     };
@@ -10519,49 +10802,57 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     }
     wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes.pop();redraw();savePadStrokes(padId,strokes);
     });
     wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes=[];redraw();savePadStrokes(padId,strokes);
       wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
     });
     var overCanvas=false;
     box.addEventListener("pointerenter",function(){overCanvas=true;});
     box.addEventListener("pointerleave",function(){overCanvas=false;});
+    // 复盘换题时旧画布会被移出文档，须同时释放挂在全局的监听。
+    var lifetime=new AbortController();
+    var options={signal:lifetime.signal};
+    wrap._disposeScratch=function(){
+      wrap._stopScratch();
+      lifetime.abort();
+    };
     window.addEventListener("keydown",function(e){
       if(e.code==="Space" && overCanvas && (wrap.closest(".is-open") || wrap.hasAttribute("data-scratch-live"))){
         e.preventDefault();spaceDown=true;syncCursor();
       }
-    });
+    },options);
     window.addEventListener("keyup",function(e){
       if(e.code==="Space" && spaceDown){spaceDown=false;syncCursor();}
-    });
-    document.addEventListener("lab:theme",redraw);
-    window.addEventListener("resize",resize);
+    },options);
+    document.addEventListener("lab:theme",redraw,options);
+    window.addEventListener("resize",resize,options);
     syncGridBg();
     setTimeout(resize,60);
     setTimeout(resize,380);
   }
   window.__learnInitScratch=initScratch;
-  window.__learnMountScratch=function(host, padId){
-    if(!host || !scratchEnabled()) return null;
+  window.__learnMountScratch=function(host, padId, courseId=lessonCourse){
+    if(!host || !scratchEnabled(courseId)) return null;
     var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
     var existing=host.querySelector(".scratch-wrap");
     if(existing && existing.id===safeId){
-      initScratch(existing);
+      initScratch(existing,courseId);
       return existing;
     }
+    existing?._disposeScratch?.();
     host.innerHTML=("\u003cdiv class=\"scratch-wrap\" id=\"__PAD_ID__\" data-scratch-live>\n            \u003cdiv class=\"scratch-bar\">\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"墨色\">\n                \u003cbutton type=\"button\" class=\"pen-swatch is-on\" data-pen=\"ink\" data-tip=\"主墨笔\" aria-label=\"主墨笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"accent\" data-tip=\"强调笔\" aria-label=\"强调笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"mark\" data-tip=\"批改笔\" aria-label=\"批改笔\">\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"笔画粗细\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"1.6\">\u003cspan class=\"sz-dot\" style=\"width:4px;height:4px\">\u003c/span>细\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-size=\"2.8\">\u003cspan class=\"sz-dot\" style=\"width:7px;height:7px\">\u003c/span>中\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"5.2\">\u003cspan class=\"sz-dot\" style=\"width:10px;height:10px\">\u003c/span>粗\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"hi\">荧光\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"交互工具\">\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-tool=\"draw\">✎ 写\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"erase\">⌫ 擦\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"pan\" data-tip=\"拖动画布（按住空格也可拖）\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>\u003c/svg> 拖动\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-pencil-only aria-pressed=\"false\" data-tip=\"开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>\u003c/svg> 仅笔写\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-tall=\"__PAD_ID__\">⇕ 加高\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-undo=\"__PAD_ID__\">撤销\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-clear=\"__PAD_ID__\">清空\u003c/button>\n              \u003c/div>\n            \u003c/div>\n            \u003cdiv class=\"scratch-canvas-box\">\n              \u003ccanvas>\u003c/canvas>\n              \u003cdiv class=\"scratch-hud\">\n                \u003cbutton type=\"button\" class=\"pan-badge\" data-scratch-home=\"__PAD_ID__\">⌖ 回到原点 (\u003cspan data-pan-xy>0, 0\u003c/span>)\u003c/button>\n                \u003cspan data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布\u003c/span>\n              \u003c/div>\n            \u003c/div>\n          \u003c/div>").replace(/__PAD_ID__/g,safeId);
     var wrap=host.querySelector(".scratch-wrap");
-    if(wrap) initScratch(wrap);
+    if(wrap) initScratch(wrap,courseId);
     return wrap;
   };
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(lessonCourse)) return;
       var id=btn.getAttribute("data-scratch-toggle");
       var fold=document.getElementById(id+"-fold");
       var wrap=document.getElementById(id);
@@ -11072,7 +11363,7 @@ window.__learnIcon=window.__labIcon=(function(){
     counter.textContent="已撕膜 "+peeked+" / "+targets.length;
   }
 
-  function setCloze(on){
+  function setCloze(on, restoring){
     observer.disconnect();
     host.classList.toggle("is-cloze",on);
     btnCloze.setAttribute("aria-pressed",on?"true":"false");
@@ -11082,29 +11373,38 @@ window.__learnIcon=window.__labIcon=(function(){
     if(on){
       observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","hidden","aria-hidden","style","inert"]});
       observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
-      if(window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
+      if(!restoring && window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
     }
     syncTargets();
   }
-  function syncRedSheet(){
-    var off=window.LearnStore?.getPlugins?.()?.redsheet===false;
+  var courseId=window.__LEARN_META?.courseId;
+  var suspended=null;
+  function syncRedSheet(plugins){
+    var off=plugins.redsheet===false;
     document.body.classList.toggle("pl-no-redsheet",off);
     btnCloze.disabled=off || document.body.classList.contains("mv-alt");
-    if(btnCloze.disabled && host.classList.contains("is-cloze")) setCloze(false);
-    else scheduleSync();
+    if(btnCloze.disabled && host.classList.contains("is-cloze")){
+      // 只恢复被开关暂停的盲背，不把普通阅读自动切成红板。
+      if(off) suspended=new Set(targets.filter(function(el){return el.classList.contains("is-peek");}));
+      setCloze(false);
+    }else if(!btnCloze.disabled && suspended){
+      setCloze(true,true);
+      targets.forEach(function(el){if(suspended.has(el)) el.classList.add("is-peek");});
+      suspended=null;
+      updateCount();
+    }else scheduleSync();
   }
   btnCloze.addEventListener("click",function(){
     if(!btnCloze.disabled) setCloze(!host.classList.contains("is-cloze"));
   });
-  document.addEventListener("learn:view",syncRedSheet);
-  window.addEventListener("learn:plugins",syncRedSheet,true);
-  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") syncRedSheet();});
-  window.addEventListener("pageshow",syncRedSheet);
+  function refreshRedSheet(){syncRedSheet(window.LearnStore.getPlugins(courseId));}
+  document.addEventListener("learn:view",refreshRedSheet);
+  window.LearnStore.watchPlugins(courseId,syncRedSheet);
   window.addEventListener("resize",scheduleSync);
   // 长卷自身也有入场动画，首次点击可能发生在父面板仍为透明时。
   (host.closest(".mv-pane") || host).addEventListener("animationend",scheduleSync);
   host.addEventListener("transitionend",scheduleSync);
-  syncRedSheet();
+  refreshRedSheet();
 
   host.addEventListener("click",function(e){
     if(!host.classList.contains("is-cloze")) return;
@@ -11458,13 +11758,20 @@ window.__learnIcon=window.__labIcon=(function(){
 </script>
 <script>
 (function(){
-  function syncVisibility(){
-    var on=!window.LearnStore || window.LearnStore.getPlugins().figure!==false;
+  var courseId=window.__LEARN_META?.courseId;
+  var enabled, stoppers=[], redrawers=[];
+  function syncVisibility(plugins){
+    var on=plugins.figure!==false;
+    if(enabled===on) return;
+    enabled=on;
     document.querySelectorAll('[data-plugin-slot="figure"]').forEach(function(el){
       el.classList.toggle("is-plugin-off",!on);
     });
+    if(on) redrawAll();
+    else stoppers.forEach(function(stop){stop();});
   }
-  syncVisibility();
+  syncVisibility(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncVisibility);
 
   var printMedia=window.matchMedia("print");
   var printing=printMedia.matches;
@@ -11493,8 +11800,6 @@ window.__learnIcon=window.__labIcon=(function(){
     ctx.setTransform(dpr,0,0,dpr,0,0);
     return {ctx:ctx,w:w,h:h};
   }
-
-  var redrawers=[];
 
   /* ── 1. Euler 方向场 ── */
   document.querySelectorAll('[data-fig-preset="euler"]').forEach(function(root){
@@ -12566,7 +12871,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     function step(now){
-      if(document.hidden || printing || !cv.clientWidth){rafId=null;lastTs=0;return;}
+      if(!enabled || document.hidden || printing || !cv.clientWidth){rafId=null;lastTs=0;return;}
       var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
         (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
       var dt=0.016;
@@ -12581,6 +12886,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     function kick(){
+      if(!enabled) return;
       updateReadout();
       draw();
       if(!rafId && !document.hidden && !printing && cv.clientWidth){lastTs=0;rafId=requestAnimationFrame(step);}
@@ -12608,6 +12914,10 @@ window.__learnIcon=window.__labIcon=(function(){
         kick();
       });
     }
+    stoppers.push(function(){
+      if(rafId!==null) cancelAnimationFrame(rafId);
+      rafId=null;lastTs=0;
+    });
     document.addEventListener("visibilitychange",function(){if(!document.hidden) kick();});
     redrawers.push(kick);
     kick();
@@ -12956,8 +13266,15 @@ window.__learnIcon=window.__labIcon=(function(){
       return xs;
     }
 
+    function stopTransition(){
+      if(animRaf) cancelAnimationFrame(animRaf);
+      animRaf=0;
+      anim=null;
+    }
+    stoppers.push(stopTransition);
     function startSeqTransition(fromSeq, toSeq){
-      if(animRaf){ cancelAnimationFrame(animRaf); animRaf=0; }
+      stopTransition();
+      if(!enabled) return;
       if(!motionAllowed() || !lastMetrics || fromSeq===toSeq){
         anim=null;
         prevSeq=toSeq;
@@ -13661,7 +13978,7 @@ window.__learnIcon=window.__labIcon=(function(){
     kick(false);
   });
 
-  function redrawAll(){redrawers.forEach(function(fn){fn();});}
+  function redrawAll(){if(enabled) redrawers.forEach(function(fn){fn();});}
   // 用同一批绘图闭包同步重画，不切换阅读模式、不替换 DOM 或重置交互参数。
   function syncPrint(on){
     printing=on;
@@ -13722,17 +14039,21 @@ window.__learnIcon=window.__labIcon=(function(){
     syncWorldBacking();
 
     var scale=1, tx=0, ty=0, isAtFit=true;
-    var settleTimer=0;
+    var settleTimer=0, inputFrame=0, animationFrame=0, animationEnd=0;
     var suppressUntil=0;
     var pointers=new Map();
     var singleDrag=null;
     var pinch=null;
 
+    /* 首次 fit 必须同步。之后尺寸由观察器维护，只有需要指针锚点时才刷新屏幕原点。 */
+    var view={w:stage.clientWidth, h:stage.clientHeight};
+    var origin=null;
+    function invalidateOrigin(){ origin=null; }
+    function stageOrigin(){
+      return origin || (origin=stage.getBoundingClientRect());
+    }
     function viewSize(){
-      return {
-        w: Math.max(200, stage.clientWidth || 640),
-        h: Math.max(160, stage.clientHeight || 380)
-      };
+      return {w:Math.max(200,view.w || 640), h:Math.max(160,view.h || 380)};
     }
 
     function clampPos(nx, ny, s){
@@ -13748,21 +14069,73 @@ window.__learnIcon=window.__labIcon=(function(){
       };
     }
 
-    function markInteracting(){
-      world.classList.add("is-interacting");
+    function settle(){
       clearTimeout(settleTimer);
       settleTimer=setTimeout(function(){
+        if(inputFrame) return;
         world.classList.remove("is-interacting");
+        stage.classList.remove("is-interacting");
+        invalidateOrigin();
+        if(opts.onSettle) opts.onSettle();
       }, 70);
     }
 
+    /* 仅在 CSS 推镜期间跟踪合成矩阵。新手势接管画面所在位置，不能从终点起拖。 */
+    function visibleState(){
+      var m=new DOMMatrixReadOnly(getComputedStyle(world).transform);
+      return {scale:m.a*ss, tx:m.e, ty:m.f};
+    }
+    function interrupt(defer){
+      if(!animationFrame) return;
+      var current=visibleState();
+      scale=current.scale; tx=current.tx; ty=current.ty;
+      isAtFit=false;
+      cancelAnimationFrame(animationFrame);
+      animationFrame=0;
+      if(!defer) apply(false);
+    }
+    function follow(){
+      var current=visibleState();
+      if(performance.now()<animationEnd && (Math.abs(current.scale-scale)>.0001 ||
+          Math.abs(current.tx-tx)>.05 || Math.abs(current.ty-ty)>.05)){
+        if(opts.onFrame) opts.onFrame(current.scale,current.tx,current.ty,view);
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        animationFrame=0;
+        world.classList.remove("is-anim");
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
+    }
+
+    /* 输入按事件顺序在逻辑坐标中累积，只合并写屏。按钮、恢复和末帧仍可同步提交。 */
+    function queueInput(){
+      if(!inputFrame) inputFrame=requestAnimationFrame(flushInput);
+    }
+    function flushInput(){
+      if(inputFrame) apply(false);
+    }
     function apply(animate){
+      cancelAnimationFrame(inputFrame);
+      cancelAnimationFrame(animationFrame);
+      inputFrame=animationFrame=0;
       var wantAnim=!!(animate && !noMotion());
       world.classList.toggle("is-anim", wantAnim);
-      if(!wantAnim) markInteracting();
+      if(!world.classList.contains("is-interacting")){
+        world.classList.add("is-interacting");
+        stage.classList.add("is-interacting");
+      }
       /* 全程单一 2D translate+scale 语法（按逻辑 scale / ss 输出），杜绝 translate3d↔translate 停手 0.5px 抖动 */
       var cssScale=scale / ss;
       world.style.transform="translate("+tx.toFixed(2)+"px,"+ty.toFixed(2)+"px) scale("+cssScale.toFixed(5)+")";
+      if(wantAnim){
+        clearTimeout(settleTimer);
+        animationEnd=performance.now()+500;
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
       if(onChange) onChange(scale, tx, ty);
     }
 
@@ -13797,7 +14170,7 @@ window.__learnIcon=window.__labIcon=(function(){
       apply(animate);
     }
 
-    function zoomAt(nextScale, ax, ay, animate){
+    function zoomAt(nextScale, ax, ay, animate, defer){
       var lo=effectiveMinScale();
       var s1=Math.max(lo, Math.min(maxScale, Math.round(nextScale*1000)/1000));
       var vs=viewSize();
@@ -13810,7 +14183,8 @@ window.__learnIcon=window.__labIcon=(function(){
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
     function zoomBy(factor, animate){
@@ -13822,20 +14196,21 @@ window.__learnIcon=window.__labIcon=(function(){
       return Math.max(effectiveMinScale(), Math.min(maxScale, s));
     }
 
-    function setState(state, animate){
+    function setState(state, animate, defer){
       if(!state || ![state.scale, state.tx, state.ty].every(Number.isFinite)) return;
       scale=boundedScale(state.scale);
       var c=clampPos(state.tx, state.ty, scale);
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
-    function focusPoint(worldX, worldY, targetScale, animate){
+    function focusPoint(worldX, worldY, targetScale, animate, defer){
       var vs=viewSize();
       var s=boundedScale(Number.isFinite(targetScale) ? targetScale : scale);
-      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false);
+      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false, defer);
     }
 
     function focusRect(rect, options){
@@ -13859,7 +14234,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     function stagePt(e){
-      var r=stage.getBoundingClientRect();
+      var r=stageOrigin();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     }
 
@@ -13873,8 +14248,9 @@ window.__learnIcon=window.__labIcon=(function(){
     function onPointerDown(e){
       if(e.pointerType==="mouse" && e.button!==0) return;
       if(e.target && e.target.closest && e.target.closest("[data-pz-ignore]")) return;
+      invalidateOrigin();
+      interrupt(false);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      world.classList.remove("is-anim");
 
       if(pointers.size===1){
         singleDrag={
@@ -13888,7 +14264,7 @@ window.__learnIcon=window.__labIcon=(function(){
         pinch=null;
       }else if(pointers.size===2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
@@ -13912,14 +14288,15 @@ window.__learnIcon=window.__labIcon=(function(){
 
       if(pinch && pointers.size>=2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
         var s1=Math.max(effectiveMinScale(), Math.min(maxScale, pinch.s0 * (dist / pinch.dist0)));
         var c=clampPos(mx - pinch.wx0*s1, my - pinch.wy0*s1, s1);
         scale=s1; tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
 
@@ -13934,45 +14311,44 @@ window.__learnIcon=window.__labIcon=(function(){
           var c2=clampPos(singleDrag.tx0 + dx, singleDrag.ty0 + dy, scale);
           tx=c2.x; ty=c2.y;
           isAtFit=false;
-          apply(false);
+          queueInput();
         }
       }
     }
 
     function onPointerEnd(e){
       if(!pointers.has(e.pointerId)) return;
+      flushInput();
       pointers.delete(e.pointerId);
-      if(singleDrag && e.pointerId===singleDrag.id){
-        if(singleDrag.moved){
-          suppressUntil=Date.now()+120;
-        }
-        singleDrag=null;
-      }
+      if(singleDrag && e.pointerId===singleDrag.id) singleDrag=null;
       if(pointers.size < 2) pinch=null;
       if(pointers.size===0){
+        if(stage.classList.contains("is-panning")) suppressUntil=Date.now()+120;
         stage.classList.remove("is-panning");
       }
     }
 
     function onWheel(e){
       e.preventDefault();
+      interrupt(true);
       var pt=stagePt(e);
       if(e.ctrlKey || e.metaKey){
         var factorCtrl=Math.exp(-Math.max(-180, Math.min(180, e.deltaY)) * 0.008);
-        zoomAt(scale * factorCtrl, pt.x, pt.y, false);
+        zoomAt(scale * factorCtrl, pt.x, pt.y, false, true);
         return;
       }
       var isTrackpadPan=(e.deltaMode===0 && Math.abs(e.deltaX) > 1);
       if(isTrackpadPan){
         var c=clampPos(tx - e.deltaX, ty - e.deltaY, scale);
         tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
       var normDy=(e.deltaMode===1) ? e.deltaY * 28 : e.deltaY;
       var clamped=Math.max(-180, Math.min(180, normDy));
       var factor=Math.exp(-clamped * 0.0018);
-      zoomAt(scale * factor, pt.x, pt.y, false);
+      zoomAt(scale * factor, pt.x, pt.y, false, true);
     }
 
     function onDblClick(e){
@@ -13986,7 +14362,13 @@ window.__learnIcon=window.__labIcon=(function(){
       }
     }
 
-    function onResize(){
+    function onResize(entries){
+      invalidateOrigin();
+      var rect=entries[0] && entries[0].contentRect;
+      var w=rect ? Math.round(rect.width) : stage.clientWidth;
+      var h=rect ? Math.round(rect.height) : stage.clientHeight;
+      if(view.w===w && view.h===h) return;
+      view={w:w,h:h};
       if(isAtFit){
         fit(false);
         return;
@@ -14003,7 +14385,14 @@ window.__learnIcon=window.__labIcon=(function(){
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerEnd);
     window.addEventListener("pointercancel", onPointerEnd);
-    window.addEventListener("resize", onResize, { passive: true });
+    var viewport=window.visualViewport;
+    var resize=typeof ResizeObserver==="undefined" ? onResize : invalidateOrigin;
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("scroll", invalidateOrigin, true);
+    if(viewport){
+      viewport.addEventListener("scroll", invalidateOrigin);
+      viewport.addEventListener("resize", invalidateOrigin);
+    }
 
     var ro=null;
     if(typeof ResizeObserver!=="undefined"){
@@ -14020,11 +14409,17 @@ window.__learnIcon=window.__labIcon=(function(){
       zoomAt: zoomAt,
       setState: setState,
       focusPoint: focusPoint,
+      flushInput: flushInput,
+      interrupt: function(){ interrupt(false); },
       focusRect: focusRect,
       setNaturalSize: setNaturalSize,
       getState: function(){ return { scale: scale, tx: tx, ty: ty }; },
       destroy: function(){
         clearTimeout(settleTimer);
+        cancelAnimationFrame(inputFrame);
+        cancelAnimationFrame(animationFrame);
+        world.classList.remove("is-interacting","is-anim");
+        stage.classList.remove("is-interacting","is-panning");
         stage.removeEventListener("click", onClickCapture, true);
         stage.removeEventListener("pointerdown", onPointerDown);
         stage.removeEventListener("wheel", onWheel);
@@ -14032,7 +14427,12 @@ window.__learnIcon=window.__labIcon=(function(){
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerEnd);
         window.removeEventListener("pointercancel", onPointerEnd);
-        window.removeEventListener("resize", onResize);
+        window.removeEventListener("resize", resize);
+        window.removeEventListener("scroll", invalidateOrigin, true);
+        if(viewport){
+          viewport.removeEventListener("scroll", invalidateOrigin);
+          viewport.removeEventListener("resize", invalidateOrigin);
+        }
         if(ro) ro.disconnect();
       }
     };
@@ -15036,7 +15436,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 })();
 
-(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory) {
+(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -15045,7 +15445,7 @@ window.__learnIcon=window.__labIcon=(function(){
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
   const chips = [...stage.querySelectorAll("[data-read-block]")];
-  const wires = installWires(stage, chips, exits, observatory);
+  const wires = installWires(stage, chips, exits, observatory, mountReadingSky);
   const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
   const next = sheet.querySelector("[data-read-next]");
@@ -15053,20 +15453,16 @@ window.__learnIcon=window.__labIcon=(function(){
   let current = 0;
   const bridgeBox = exits.querySelector("[data-crossbridge-box]");
   if (bridgeBox) {
-    const syncBridges = () => {
-      if (store.getPlugins().crossbridge === false) bridgeBox.remove();
+    const syncBridges = plugins => {
+      if (plugins.crossbridge === false) bridgeBox.remove();
       else if (!bridgeBox.isConnected || bridgeBox.hidden) {
         bridgeBox.hidden = false;
         exits.append(bridgeBox);
       }
       wires.draw();
     };
-    window.addEventListener("learn:plugins", syncBridges);
-    window.addEventListener("storage", event => {
-      if (!event.key || event.key === store.KEYS.plugins) syncBridges();
-    });
-    window.addEventListener("pageshow", syncBridges);
-    syncBridges();
+    store.watchPlugins(courseId, syncBridges);
+    syncBridges(store.getPlugins(courseId));
   }
   function currentProgress() {
     const record = store.getNode(storageKey);
@@ -15134,6 +15530,7 @@ window.__learnIcon=window.__labIcon=(function(){
     const open = mode === "node";
     if (open) current = index;
     pane.dataset.readMode = mode;
+    wires.syncSky();
     placeTools();
     const exitHost = map ? stage : pane;
     if (exits.parentElement !== exitHost) exitHost.append(exits);
@@ -15251,6 +15648,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
+    wires.syncSky();
     placeTools();
     if (event.detail === "scroll") {
       window.__labSyncSlider(modes[0], true);
@@ -15268,15 +15666,27 @@ window.__learnIcon=window.__labIcon=(function(){
   else if (index >= 0) openNode(index);
   else show(scroll ? "scroll" : "starmap", -1, true);
   store.upsertNode(storageKey, { visitedAt: Date.now() });
-})({"courseId":"biol110","id":"biol110/w5/5.2","nodeId":"gene-expression","storageKey":"biol110::node-gene-expression","blocks":[{"id":"genetic-code","blockIndices":[0,1]},{"id":"transcription","blockIndices":[2]},{"id":"translation","blockIndices":[3]},{"id":"expression-review","blockIndices":[4,5,6]}]}, function installLessonWires(stage, chips, exits, observatory) {
+})({"courseId":"biol110","id":"biol110/w5/5.2","nodeId":"gene-expression","storageKey":"biol110::node-gene-expression","blocks":[{"id":"genetic-code","blockIndices":[0,1]},{"id":"transcription","blockIndices":[2]},{"id":"translation","blockIndices":[3]},{"id":"expression-review","blockIndices":[4,5,6]}]}, function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
   const sky = stage.querySelector(".sm-sky");
+  const pane = stage.closest("#mv-scroll");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let instrument, frame;
+  let instrument, margins, frame;
+  function syncSky() {
+    const active = pane.classList.contains("is-on");
+    const map = pane.dataset.readMode === "starmap";
+    if (active && map) instrument?.resume();
+    else instrument?.pause();
+    if (active && !map) margins?.resume();
+    else margins?.pause();
+  }
   function syncPalette() {
     const enabled = document.body.dataset.palette === "astrolabe";
     if (enabled === !!instrument) return;
     instrument?.destroy();
+    margins?.destroy();
     instrument = enabled ? observatory(sky, "lesson-sky") : null;
+    margins = enabled ? mountReadingSky(document.body, observatory) : null;
+    syncSky();
     instrument?.sync(.65, 0, 0);
   }
   syncPalette();
@@ -15357,7 +15767,7 @@ window.__learnIcon=window.__labIcon=(function(){
     halo.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.22)" }],
       { duration: 850, easing: "ease-out" }).finished.catch(() => {}).finally(() => halo.remove());
     for (const { from, path } of edges) {
-      if (from !== chip || !path.hasAttribute("d")) continue;
+      if (from !== chip || !path.isConnected || !path.hasAttribute("d")) continue;
       const star = append("circle");
       star.setAttribute("r", 4);
       const length = path.getTotalLength();
@@ -15368,15 +15778,15 @@ window.__learnIcon=window.__labIcon=(function(){
       star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.catch(() => {}).finally(() => star.remove());
     }
   }
-  return { draw, paint, light, highlight };
-}, function observatory(sky, uid) {
+  return { draw, paint, light, highlight, syncSky };
+}, function observatory(sky, uid, reading = false) {
   function svg(parent, tag, attrs) {
     const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
     parent.append(item);
     return item;
   }
-  const layers = [];
+  const layers = [], pulses = [];
   function layer(item, depth, w, h) {
     item.style.setProperty("--tile-w", w + "px");
     item.style.setProperty("--tile-h", h + "px");
@@ -15390,18 +15800,20 @@ window.__learnIcon=window.__labIcon=(function(){
     const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
     if (seconds) {
       field.classList.add("sm-twinkle");
-      field.style.setProperty("--period", seconds + "s");
-      field.style.setProperty("--phase", -delay + "s");
+      pulses.push({ field, period: seconds * 1000, phase: delay * 1000 });
     }
     return pattern;
   }
 
-  const nebula = layer(document.createElement("span"), .10, 1080, 760);
-  nebula.item.className = "sm-nebula";
-  sky.append(nebula.item);
+  if (!reading) {
+    const nebula = layer(document.createElement("span"), .10, 1080, 760);
+    nebula.item.className = "sm-nebula";
+    sky.append(nebula.item);
+  }
 
   // 星图从半个图幅处开始显示。让北斗落在窄屏左上方，其余星座散布在不同方位。
-  const chart = layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
+  const chart = reading ? { item: sky, w: 480, h: 760 } :
+    layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
   const thread = tile(chart, "thread");
   const lights = [tile(chart, "gold", 9, 2), tile(chart, "ivory", 13, 9)];
   const flare = "M0-6Q.6-.7 4.6 0Q.6.7 0 6Q-.6.7-4.6 0Q-.6-.7 0-6Z";
@@ -15422,15 +15834,23 @@ window.__learnIcon=window.__labIcon=(function(){
       svg(group, "path", { d: flare, transform: "translate(" + cx + " " + cy + ")", fill: i % 2 ? "var(--ink)" : "currentColor" });
     });
   }
-  // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
-  constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
-  constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
-  constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
-  constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
-  constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  if (reading) {
+    // 窄页边以纵向星座为主，星尘和连线共用一张图幅。
+    constellation([[34,86],[65,117],[74,151],[77,192],[91,242],[42,254],[37,201]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[67,556],[105,527],[76,489],[117,456],[93,418]], [2,4]);
+    constellation([[310,283],[272,321],[238,363],[191,420],[223,308],[308,392]], [2,3], [[0,1,2,3],[4,2,5]]);
+    constellation([[393,547],[425,578],[444,626],[404,648],[379,603]], [0,3], [[0,1,2,3,4,1]]);
+  } else {
+    // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
+    constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
+    constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
+    constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
+    constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  }
 
-  // 星尘按亮度合并路径。只让两簇较亮的微粒漂移，动画数量与视口大小无关。
-  const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
+  // 星尘按亮度合并路径，采样开销与视口大小无关。
+  const stars = reading ? chart : layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
   let seed = 9217;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function scatter(pattern, count, size, color) {
@@ -15438,9 +15858,114 @@ window.__learnIcon=window.__labIcon=(function(){
     for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * stars.w) + " " + Math.floor(random() * stars.h) + "h.01";
     svg(pattern, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
   }
-  scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
-  scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
-  scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  if (reading) {
+    scatter(thread, 98, 1.2, "#f4efe38c");
+    scatter(lights[0], 29, 1.6, "currentColor");
+    scatter(lights[1], 17, 1.8, "var(--ink)");
+  } else {
+    scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
+    scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
+    scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  }
+
+  // 所有星簇共用一个采样时钟。仅写 opacity，绝不移动 SVG pattern 的填充矩形。
+  const root = document.documentElement;
+  const media = matchMedia("screen and (prefers-reduced-motion: no-preference)");
+  const events = new AbortController();
+  const options = { signal: events.signal, passive: true };
+  const start = performance.now();
+  let timer, pointerFrame, paused = false, away = false, running = false;
+  let visible = !window.IntersectionObserver;
+  function sample() {
+    const elapsed = performance.now() - start;
+    for (const { field, period, phase } of pulses) {
+      const angle = (elapsed + phase) * 2 * Math.PI / period;
+      field.style.opacity = (.705 - .225 * Math.cos(angle)).toFixed(4);
+    }
+    timer = setTimeout(sample, 1000 / 12);
+  }
+  function syncAmbient() {
+    const enabled = !events.signal.aborted && visible && !paused && !away && !document.hidden &&
+      media.matches && document.body.dataset.palette === "astrolabe" &&
+      root.dataset.ambient !== "off" && document.body.dataset.ambient !== "off";
+    if (running === enabled) return;
+    running = enabled;
+    sky.classList.toggle("is-breathing", running);
+    if (running) {
+      sample();
+      syncParallax();
+    } else {
+      clearTimeout(timer);
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = null;
+    }
+  }
+  const viewport = window.IntersectionObserver && new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1];
+    visible = entry.isIntersecting && entry.intersectionRatio > 0;
+    syncAmbient();
+  }, { threshold: [0, .000001] });
+  viewport?.observe(sky);
+  const preferences = new MutationObserver(syncAmbient);
+  preferences.observe(root, { attributeFilter: ["data-ambient"] });
+  preferences.observe(document.body, { attributeFilter: ["data-palette", "data-ambient"] });
+  media.addEventListener("change", syncAmbient, options);
+  document.addEventListener("visibilitychange", syncAmbient, options);
+  window.addEventListener("pagehide", () => { away = true; syncAmbient(); }, options);
+  window.addEventListener("pageshow", () => { away = false; syncAmbient(); }, options);
+  const controller = {
+    syncAmbient,
+    pause() { paused = true; syncAmbient(); },
+    resume() { paused = false; syncAmbient(); },
+    destroy() {
+      events.abort();
+      syncAmbient();
+      viewport?.disconnect();
+      preferences.disconnect();
+      if (reading) sky.remove();
+      else sky.replaceChildren();
+    },
+  };
+
+  // 每移动半个图幅就回卷一格。鼠标只附加少量偏移，不读布局，也不干预相机。
+  let scale = 0, tx = 0, ty = 0, dx = 0, dy = 0;
+  const wrap = (v, period) => v - Math.round(v / period) * period;
+  function syncParallax() {
+    if (!running) return;
+    for (const { item, depth, w, h } of layers) {
+      const z = 1 + scale * depth * .46;
+      const x = wrap((tx + dx) * depth, w * z), y = wrap((ty + dy) * depth, h * z);
+      item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
+    }
+  }
+  syncAmbient();
+  if (reading) return controller;
+
+  // 全屏课程把星野放在地图根节点，切换主题后也要监听原来的相机舞台。
+  const stage = sky.closest(".sm-map")?.querySelector(".sm-stage") ?? sky.parentElement;
+  if (stage.matches(".sm-stage")) {
+    function pointer(e) {
+      if (!running || e.pointerType !== "mouse" || e.buttons || root.dataset.motion === "off") return;
+      const reset = e.type === "pointerleave";
+      dx = reset ? 0 : (e.clientX / innerWidth - .5) * 18;
+      dy = reset ? 0 : (e.clientY / innerHeight - .5) * 12;
+      if (pointerFrame == null) pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = null;
+        syncParallax();
+      });
+    }
+    stage.addEventListener("pointermove", pointer, options);
+    stage.addEventListener("pointerleave", pointer, options);
+    // 相机的 is-anim 可在推镜后保留。只在实际过渡期间缓存星空。
+    function transition(e) {
+      if (e.propertyName === "transform" && e.target.matches(".sm-world")) {
+        sky.classList.toggle("is-flying", e.type === "transitionrun");
+      }
+    }
+    for (const type of ["transitionrun", "transitionend", "transitioncancel"]) {
+      stage.addEventListener(type, transition, options);
+    }
+  }
 
   // 外框跟随卡片宽高，四角星芒独立使用正方形视口，避免宽节点把星芒拉长。
   const reticle = svg(document.createDocumentFragment(), "svg", { class: "sm-reticle", "aria-hidden": true });
@@ -15454,16 +15979,25 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   // 课程图自带方向标记。节内连线按目标节点顺序排列，第一条指向第二张卡片。
-  const lessonWires = sky.parentElement?.querySelector(".read-wires");
+  const lessonWires = stage.querySelector(".read-wires");
   let incoming;
-  const wrap = (v, period) => v - Math.round(v / period) * period;
+  // 旧地图控制器销毁时直接移除整张图，即使已在屏外也要释放全局监听。
+  const map = stage.closest(".sm-map");
+  const removal = map && new MutationObserver(() => { if (!sky.isConnected) destroy(); });
+  if (map?.parentElement) removal.observe(map.parentElement, { childList: true });
+  function destroy() {
+    removal?.disconnect();
+    incoming?.classList.remove("sm-upstream");
+    reticle.remove();
+    sky.classList.remove("is-flying");
+    controller.destroy();
+  }
   return {
-    sync(scale, tx, ty) {
-      for (const { item, depth, w, h } of layers) {
-        const z = 1 + scale * depth * .46;
-        const x = wrap(tx * depth, w * z), y = wrap(ty * depth, h * z);
-        item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
-      }
+    ...controller,
+    destroy,
+    sync(zoom, x, y) {
+      scale = zoom; tx = x; ty = y;
+      syncParallax();
     },
     lock(card) {
       if (reticle.parentNode === card) return;
@@ -15476,11 +16010,16 @@ window.__learnIcon=window.__labIcon=(function(){
         incoming?.classList.add("sm-upstream");
       }
     },
-    destroy() {
-      incoming?.classList.remove("sm-upstream");
-      reticle.remove();
-      sky.replaceChildren();
-    },
   };
+}, function mountReadingSky(root = document.body, create = observatory) {
+  const existing = root.querySelector(":scope > .reading-sky");
+  if (existing) return existing.controller;
+  const sky = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  sky.setAttribute("class", "reading-sky");
+  sky.setAttribute("aria-hidden", "true");
+  sky.setAttribute("focusable", "false");
+  root.prepend(sky);
+  sky.controller = create(sky, "reading-sky", true);
+  return sky.controller;
 });</script>
 </body></html>

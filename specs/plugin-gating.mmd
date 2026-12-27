@@ -2,18 +2,36 @@
 %% Subsystem: src/core/store.mjs + src/pages/section-page.mjs + L2/L3 plugins
 %% Formal Invariants (checked exhaustively by src/verify-formal.mjs):
 %%   INV-1: L1 (baseline) is ALWAYS effectiveVisible=true and cannot be toggled off.
-%%   INV-2: For L3 plugins, entering a lesson with hasData==false sets effectiveVisible=false WITHOUT mutating persisted globalToggle.
-%%   INV-3: Navigating from hasData==false back to hasData==true restores effectiveVisible == globalToggle.
-%%   INV-4: When globalToggle==false (for L2/L3/L4), effectiveVisible is ALWAYS false regardless of hasData.
+%%   INV-2: For L3 plugins, entering a lesson with hasData==false sets effectiveVisible=false WITHOUT mutating persisted defaults or course overrides.
+%%   INV-3: Navigating from hasData==false back to hasData==true restores effectiveVisible == resolvedToggle.
+%%   INV-4: When resolvedToggle==false (for L2/L3/L4), effectiveVisible is ALWAYS false regardless of hasData.
 
+%%   INV-5: resolvedToggle = !purity && (learn-plugins-v2.<courseId>[id] ?? global[id]).
+%%          Explicit true/false survives preset changes. Clearing a key resumes inheritance.
+%%   INV-6: A course write cannot affect another course. Sync clears only the patched fields.
+%%   INV-7: Purity masks L2–L4 without changing defaults or overrides. Toggling twice is identity.
+%%   INV-8: Failed writes neither notify nor replace the failed key. Failed default sync preserves overrides.
+%%   INV-9: Reject invalid snapshots before writing. v1 merges defaults only. v2 restores named courses
+%%          and purity, preserving omitted courses in merge mode. Every state can toggle purity.
 stateDiagram-v2
-    [*] --> ActiveVisible
+    state "Per-course preference" as Preference {
+        [*] --> Inherit
+        Inherit --> Override : set boolean
+        Override --> Override : edit or change default
+        Override --> Inherit : clear or sync field
+    }
+    state "Global mask" as Mask {
+        [*] --> Resolve
+        Resolve --> Muted : purity on
+        Muted --> Resolve : purity off / resolve current preferences
+    }
 
     state "L3 Plugin Resolution" as L3 {
-        ActiveVisible --> AutoHiddenNoData : navigate_lesson [hasData==false] / keep globalToggle=true
-        AutoHiddenNoData --> ActiveVisible : navigate_lesson [hasData==true && globalToggle==true]
-        ActiveVisible --> GloballyOff : user_disable / globalToggle=false
-        AutoHiddenNoData --> GloballyOff : user_disable / globalToggle=false
-        GloballyOff --> ActiveVisible : user_enable [hasData==true] / globalToggle=true
-        GloballyOff --> AutoHiddenNoData : user_enable [hasData==false] / globalToggle=true
+        [*] --> ActiveVisible
+        ActiveVisible --> AutoHiddenNoData : navigate_lesson [hasData==false] / keep resolvedToggle=true
+        AutoHiddenNoData --> ActiveVisible : navigate_lesson [hasData==true && resolvedToggle==true]
+        ActiveVisible --> ResolvedOff : user_disable / resolvedToggle=false
+        AutoHiddenNoData --> ResolvedOff : user_disable / resolvedToggle=false
+        ResolvedOff --> ActiveVisible : user_enable [hasData==true] / resolvedToggle=true
+        ResolvedOff --> AutoHiddenNoData : user_enable [hasData==false] / resolvedToggle=true
     }

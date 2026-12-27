@@ -161,7 +161,8 @@ export function observatory(sky, uid, reading = false) {
   syncAmbient();
   if (reading) return controller;
 
-  const stage = sky.parentElement;
+  // 全屏课程把星野放在地图根节点，切换主题后也要监听原来的相机舞台。
+  const stage = sky.closest(".sm-map")?.querySelector(".sm-stage") ?? sky.parentElement;
   if (stage.matches(".sm-stage")) {
     function pointer(e) {
       if (!running || e.pointerType !== "mouse" || e.buttons || root.dataset.motion === "off") return;

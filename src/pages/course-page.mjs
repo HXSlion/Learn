@@ -321,7 +321,10 @@ function installCoursePage(COURSE, graphData, courseBridges) {
       if (enabled) count++;
     }
     byId("cp-pure").hidden = !pure;
-    byId("r-pl-cnt").textContent = pure ? "纯净模式" : count + "/" + switches.length;
+    const counter = byId("r-pl-cnt");
+    counter.textContent = pure ? "纯净模式" : count + "/" + switches.length;
+    counter.closest("button").setAttribute("aria-label", pure
+      ? "本课插件，纯净模式" : "本课插件，已开启 " + count + " 项，共配备 " + switches.length + " 项");
     if (bridgesOn === plugins.crossbridge) return;
     bridgesOn = plugins.crossbridge;
     map?.setBridges(courseBridges, bridgesOn);
@@ -501,7 +504,17 @@ function installCoursePage(COURSE, graphData, courseBridges) {
   window.addEventListener("pageshow", event => {
     if (event.persisted) { restore(); syncOverlay(); }
   });
+  function openLinkedPlugins() {
+    if (!["#r-pl-list", "#plugins"].includes(location.hash)) return;
+    const trigger = root.querySelector('[aria-controls="cp-plugins"]');
+    if (panelTrigger !== trigger) trigger.click();
+    else byId("cp-plugins").focus({ preventScroll: true });
+    // 消费一次性入口，避免浏览器原生锚点滚动抢走面板焦点。
+    history.replaceState(history.state, "", location.pathname + location.search);
+  }
   restore();
+  openLinkedPlugins();
+  window.addEventListener("hashchange", openLinkedPlugins);
 }
 
 const esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -509,15 +522,16 @@ const esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<"
 const json = value => JSON.stringify(value).replaceAll("<", "\\u003c");
 
 function pluginPanel(courseCap) {
+  const count = PLUGINS_REGISTRY.filter(p => courseCap.plugins[p.id].supported).length;
   const rows = PLUGINS_REGISTRY.map(({ id, name, layer }) => {
-    const cap = courseCap?.plugins[id];
-    return `<button type="button" class="cp-switch" data-pl="${id}" role="switch" aria-checked="false" ${cap?.supported ? "" : "disabled"}>
-      <b class="cp-tier">${layer}</b><span>${esc(name)}<small>${esc(cap?.note || "暂无配备数据")}</small></span>
-      ${cap?.supported ? '<i aria-hidden="true"></i>' : '<b class="cp-chip">本课未配备</b>'}
+    const cap = courseCap.plugins[id];
+    return `<button type="button" class="cp-switch" data-pl="${id}" role="switch" aria-checked="false" ${cap.supported ? "" : "disabled"}>
+      <b class="cp-tier">${layer}</b><span>${esc(name)}<small>${esc(cap.note)}</small></span>
+      ${cap.supported ? '<i aria-hidden="true"></i>' : '<b class="cp-chip">本课未配备</b>'}
     </button>`;
   });
   return `<section class="cp-panel" id="cp-plugins" aria-labelledby="cp-pl-heading" tabindex="-1" hidden>
-    <div class="cp-row"><div><h2 id="cp-pl-heading">本课插件开关</h2><small>仅影响本课程</small></div>
+    <div class="cp-row"><div><h2 id="cp-pl-heading">本课插件开关</h2><small>配备 ${count}/${PLUGINS_REGISTRY.length} · 仅影响本课程</small></div>
       <a href="${REL}settings.html">全局设置 →</a>
     </div>
     <div class="cp-row" id="cp-pure" hidden>全局纯净模式已暂停所有插件<button type="button" id="cp-unmute">关闭全局纯净模式</button></div>
@@ -572,12 +586,14 @@ function renderCatalog(course, graph, exams, bridges) {
 }
 
 export function buildCoursePage({
-  course, allCourses, courseCap, examFilename, examMeta, examsList, glossaryMeta,
+  course, allCourses, courseCapabilities, examFilename, examMeta, examsList, glossaryMeta,
   graphData = null, courseBridges = [], katexCss, baseCss, probesHtml,
 }) {
   const ex = examMeta || (examFilename && { file: examFilename, shortTitle: "考前冲刺" });
   const exams = examsList?.length ? examsList : ex ? [ex] : [];
-  const code = courseCap?.code || course.code || course.id;
+  const courseCap = courseCapabilities.find(c => c.courseId === course.id);
+  if (!courseCap) throw new Error("缺少课程插件清单 " + course.id);
+  const code = courseCap.code;
   const mapBridges = courseBridges.map(bridge => {
     const target = allCourses?.find(c => c.id === bridge.targetCourseId);
     const targetCourseTitle = target ? [target.code, target.title].filter(Boolean).join(" · ") : bridge.targetCourseTitle;
@@ -633,5 +649,5 @@ ${probesHtml}
 <script>${NODE_MASTERY_JS}</script>
 <script>${SKILL_MAP_JS}</script>
 <script>(${installCoursePage.toString()})(${json({ id: course.id })}, ${json(graphData)}, ${json(mapBridges)});</script>
-</body></html>`;
+</body></html>`.replace(/^[ \t]+$/gm, "");
 }

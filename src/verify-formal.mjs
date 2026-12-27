@@ -241,9 +241,10 @@ for (const tok of ["__labLockScroll", "__labOpenDialog", "__labCloseDialog", "la
   assert(motionSrc.includes(tok), `motion.mjs 缺少全局弹层锁屏/动效或折展防裁切锚点: ${tok}`);
 }
 const earSrc = fs.readFileSync(path.join(ROOT, "src/plugins/edge-ear.mjs"), "utf8");
-const setSrc = fs.readFileSync(path.join(ROOT, "src/pages/settings-page.mjs"), "utf8");
+const examSrc = fs.readFileSync(path.join(ROOT, "src/plugins/exam-arena.mjs"), "utf8");
 assert(earSrc.includes('class="ear-popover"') && !earSrc.includes("ear-drawer-fold") && earSrc.includes("smooth-fold m-dock-fold") && earSrc.includes("smooth-fold m-composer-fold") && earSrc.includes("--ear-safe-r"), "edge-ear.mjs 工具栏必须使用零推挤锚定 .ear-popover、统一 --ear-safe-r 安全区与底部 .smooth-fold 贴边便签脚条");
-assert(setSrc.includes('class="smooth-fold is-pop" id="ms-fold"'), "settings-page.mjs 动效预览工具栏必须与主站一致使用 .smooth-fold.is-pop");
+assert(examSrc.includes('class="smooth-fold is-pop" data-gfold=') && examSrc.includes('data-gfold-btn=') &&
+  examSrc.includes('fold.classList.toggle("is-open")'), "考试分步提示与解答须以 .smooth-fold.is-pop 折展");
 assert(mvSrc.includes("smooth-fold is-pop fc-ans-fold"), "multiview-print.mjs 闪卡答案区必须使用 .smooth-fold.is-pop");
 assert(!scratchSrc.includes("is-pop scratch-fold"), "scratchpad.mjs 高画板不得启用 is-pop，防止展开瞬时压住下方正文");
 assert(mvSrc.includes("__labOpenDialog") && mvSrc.includes("__labCloseDialog"), "multiview-print.mjs 高清预览弹层必须走 __labOpenDialog / __labCloseDialog");
@@ -443,16 +444,16 @@ assert(!scafNoComments.includes("::details-content"), "scaffold-example.mjs 禁�
 runModelCheck({
   name: "4. plugin-gating (L1-L4)",
   initialStates: [
-    { tier: "L1", globalToggle: true, hasData: true, effectiveVisible: true },
-    { tier: "L2", globalToggle: true, hasData: true, effectiveVisible: true },
-    { tier: "L3", globalToggle: true, hasData: true, effectiveVisible: true },
-    { tier: "L4", globalToggle: true, hasData: true, effectiveVisible: true },
+    { tier: "L1", resolvedToggle: true, hasData: true, effectiveVisible: true },
+    { tier: "L2", resolvedToggle: true, hasData: true, effectiveVisible: true },
+    { tier: "L3", resolvedToggle: true, hasData: true, effectiveVisible: true },
+    { tier: "L4", resolvedToggle: true, hasData: true, effectiveVisible: true },
   ],
   step(s) {
     const out = [];
-    const resolve = (tier, globalToggle, hasData) => {
+    const resolve = (tier, resolvedToggle, hasData) => {
       if (tier === "L1") return true;
-      if (!globalToggle) return false;
+      if (!resolvedToggle) return false;
       if (tier === "L3" && !hasData) return false;
       return true;
     };
@@ -460,15 +461,15 @@ runModelCheck({
     for (const hasData of [true, false]) {
       out.push({
         action: `navigate_hasData_${hasData}`,
-        next: { ...s, hasData, effectiveVisible: resolve(s.tier, s.globalToggle, hasData) },
+        next: { ...s, hasData, effectiveVisible: resolve(s.tier, s.resolvedToggle, hasData) },
       });
     }
-    // 用户在设置中心切换全局开关（L1 锁定不可关）
+    // 4b 解析后的开关切换（L1 锁定不可关）
     if (s.tier !== "L1") {
-      const nextGlobal = !s.globalToggle;
+      const nextToggle = !s.resolvedToggle;
       out.push({
-        action: `user_toggle_${nextGlobal}`,
-        next: { ...s, globalToggle: nextGlobal, effectiveVisible: resolve(s.tier, nextGlobal, s.hasData) },
+        action: `user_toggle_${nextToggle}`,
+        next: { ...s, resolvedToggle: nextToggle, effectiveVisible: resolve(s.tier, nextToggle, s.hasData) },
       });
     }
     return out;
@@ -476,17 +477,91 @@ runModelCheck({
   checkState(s) {
     if (s.tier === "L1" && !s.effectiveVisible) return "INV-1: L1 基础阅读被错误关闭";
     if (s.tier === "L3" && !s.hasData && s.effectiveVisible) return "INV-2: L3 缺数据未自动隐藏";
-    if (s.tier !== "L1" && !s.globalToggle && s.effectiveVisible) return "INV-4: 全局关闭后仍可见";
-    if (s.tier === "L3" && s.hasData && s.globalToggle && !s.effectiveVisible) return "INV-3: 切回有数据节未能恢复显示";
+    if (s.tier !== "L1" && !s.resolvedToggle && s.effectiveVisible) return "INV-4: 解析为关闭后仍可见";
+    if (s.tier === "L3" && s.hasData && s.resolvedToggle && !s.effectiveVisible) return "INV-3: 切回有数据节未能恢复显示";
     return null;
   },
   checkTransition(prev, action, next) {
-    if (action.startsWith("navigate_") && prev.globalToggle !== next.globalToggle) {
-      return "INV-2: 切换学案导航意外篡改了用户的全局插件开关";
+    if (action.startsWith("navigate_") && prev.resolvedToggle !== next.resolvedToggle) {
+      return "INV-2: 切换学案导航意外篡改了解析后的插件开关";
     }
     return null;
   },
 });
+
+// 4b 把一个可选插件投影到两课。每条边从同一磁盘快照调用真实 Store，
+// 用独立的三值模型（继承 / 显式关 / 显式开）核对落盘、有效值与失败通知。
+{
+  const db = new Map();
+  let quota, notices;
+  const win = { dispatchEvent() { notices++; } };
+  const write = (key, value) => {
+    if (quota) throw new DOMException("full", "QuotaExceededError");
+    if (value === null) db.delete(key);
+    else db.set(key, value);
+  };
+  const storage = { getItem: k => db.get(k) ?? null, setItem: write, removeItem: k => write(k, null),
+    key: i => [...db.keys()][i], get length() { return db.size; } };
+  new Function("window", "localStorage", "CustomEvent", STORE_RUNTIME_JS)(win, storage, class {});
+  const api = win.LearnStore;
+  const key = id => "learn-plugins-v2." + id;
+  const patch = scratch => ({ scratch });
+  const initial = { global: true, a: null, b: null, pure: false };
+  runModelCheck({
+    name: "4b. plugin scopes (Store)",
+    initialStates: [initial],
+    step(s) {
+      const edges = [];
+      function exercise(action, change, op, reject = false, full = false) {
+        db.clear();
+        db.set("learn-plugins-v1", JSON.stringify(patch(s.global)));
+        if (s.pure) db.set("learn-plugins-purity-v1", "1");
+        for (const id of ["a", "b"]) if (s[id] !== null) db.set(key(id), JSON.stringify(patch(s[id])));
+        const before = JSON.stringify([...db]);
+        notices = 0;
+        quota = full;
+        const result = op();
+        quota = false;
+        const next = { ...s, ...change };
+        assert((result.ok === false) === reject, action + " 返回状态错误");
+        if (reject) assert(!notices && before === JSON.stringify([...db]), action + " 拒绝写入却改值或通知");
+        assert(api.getGlobalPlugins().scratch === next.global && api.getGlobalPurity() === next.pure, action + " 全局状态错误");
+        for (const id of ["a", "b"]) {
+          const raw = next[id] === null ? undefined : JSON.stringify(patch(next[id]));
+          assert(db.get(key(id)) === raw, action + " 稀疏覆盖错误 " + id);
+          assert(api.getPlugins(id).scratch === (!next.pure && (next[id] ?? next.global)), action + " 有效开关错误 " + id);
+        }
+        edges.push({ action, next });
+      }
+      for (const id of ["a", "b"]) {
+        for (const value of [false, true]) exercise("set " + id, { [id]: value }, () => api.setPlugins(patch(value), id));
+        exercise("clear " + id, { [id]: null }, () => api.clearPluginOverride(id));
+      }
+      const global = !s.global, pure = !s.pure;
+      const v2 = { version: 2, global: patch(global), globalPurity: pure, courses: { a: patch(global) } };
+      exercise("default", { global }, () => api.setGlobalPlugins(patch(global)));
+      exercise("sync", { global, a: null, b: null }, () => api.applyPluginsToAllCourses(patch(global)));
+      exercise("purity", { pure }, () => api.setGlobalPurity(pure));
+      exercise("v1", { global }, () => api.importPluginsSnapshot({ version: 1, plugins: patch(global) }));
+      exercise("v2", { global, pure, a: global }, () => api.importPluginsSnapshot(v2));
+      exercise("bad v1", {}, () => api.importPluginsSnapshot({ version: 1, plugins: patch(1) }), true);
+      exercise("bad v2", {}, () => api.importPluginsSnapshot({ ...v2, courses: { a: {}, constructor: {} } }), true);
+      exercise("quota course", {}, () => api.setPlugins(patch(true), "a"), true, true);
+      exercise("quota sync", {}, () => api.applyPluginsToAllCourses(patch(global)), true, true);
+      exercise("quota purity", {}, () => api.setGlobalPurity(pure), true, true);
+      return edges;
+    },
+    checkState: () => null, // 每条入边均已核对真实落盘和可见性
+    checkLiveness(states, edges) {
+      if (states.size !== 36) return "未覆盖全部两课配置";
+      for (const [k, out] of edges) {
+        const toggle = out.find(e => e.action === "purity");
+        if (!toggle || !edges.get(toggle.nextKey).some(e => e.action === "purity" && e.nextKey === k))
+          return "死锁或总闸不可逆";
+      }
+    },
+  });
+}
 
 // 实检真实 store.mjs 插件元数据与 17 套主题 WCAG 对比度数学校验
 function hexLum(hex) {

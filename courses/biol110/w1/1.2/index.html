@@ -578,6 +578,7 @@ body.xa.xa-night[data-palette="astrolabe"]{
   --astro-mist:#CEC2E2;
   --astro-glass:linear-gradient(135deg,#282843f5,#181f3df7 58%,#131830fa);
   --astro-grid:rgba(230,194,122,.29);
+  --astro-margin-opacity:.40;
   --astro-sky:linear-gradient(148deg,#14172f,#0a0d1c 60%,#151329);
 }
 
@@ -599,7 +600,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 /* 书页边缘的暮紫与金色散光，正文区域只保留轻微的纸面明暗。 */
 @media screen {
   body.xa.xa-night[data-palette="astrolabe"]{isolation:isolate}
-  body.xa.xa-night[data-palette="astrolabe"]::before{
+  body.xa.xa-night[data-palette="astrolabe"]:not(:has(> .reading-sky))::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
       radial-gradient(circle at 23% 61%,#f4efe349 .55px,transparent 1px) 0 0/137px 157px,
@@ -631,7 +632,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
     --night-pill-bg:#fff;--on-accent:#111;--lab-border-soft:#999;
     background:white!important;color:black!important;padding-top:0!important;
   }
-  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim){display:none!important}
+  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim,.reading-sky,.sm-sky,.sm-reticle){display:none!important}
   body.xa.xa-night[data-palette="astrolabe"] *,
   body.xa.xa-night[data-palette="astrolabe"] *::before,
   body.xa.xa-night[data-palette="astrolabe"] *::after{
@@ -734,9 +735,32 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
 }
 
 
+.reading-sky,.sm-sky,.sm-reticle{display:none}
+.reading-sky,.reading-sky *,.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
+
+/* 顺读的固定星光。只提升网格中的正文和右栏，不改变目录抽屉与遮罩的层级。 */
+@media screen and (min-width:1020px){
+  body.xa.xa-night[data-palette="astrolabe"] > .reading-sky{
+    --clear-half:max(410px,calc(var(--read-max,780px) / 2 + 20px + var(--rail-half,0px)));
+    --margin-mask:linear-gradient(to right,
+      #000 calc(50% - var(--clear-half) - 64px),transparent calc(50% - var(--clear-half)),
+      transparent calc(50% + var(--clear-half)),#000 calc(50% + var(--clear-half) + 64px));
+    position:fixed;inset:var(--nav-h,var(--topbar-h,56px)) 0 0;z-index:0;
+    width:100%;height:calc(100% - var(--nav-h,var(--topbar-h,56px)));
+    color:var(--astro-gold);opacity:var(--astro-margin-opacity);
+    -webkit-mask-image:var(--margin-mask);mask-image:var(--margin-mask);
+  }
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .reading-sky{display:block}
+    body.xa.xa-night[data-palette="astrolabe"] > .reading-sky ~ .app:has(#mv-scroll.is-on[data-read-mode="scroll"]) > :is(main,.rail){z-index:1}
+  }
+}
+@media screen and (min-width:1181px){
+  /* 双栏整体居中，连同右栏与 40px 栏距一起留白。 */
+  body.has-side-drawer:not(.is-focus) > .reading-sky{--rail-half:calc((var(--w-rail) + 40px) / 2)}
+}
+
 /* 课程画布与节内星图共用同一片星野。半幅余量配合 observatory 的平移回卷。 */
-.sm-sky,.sm-reticle{display:none}
-.sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *{pointer-events:none}
 @media screen{
   body.xa.xa-night[data-palette="astrolabe"] .sm-sky{
     display:block;overflow:hidden;color:var(--astro-gold);
@@ -753,6 +777,14 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
     background-size:var(--tile-w) var(--tile-h);
   }
   .sm-twinkle{opacity:.74}
+  .is-breathing .sm-twinkle{will-change:opacity}
+  @media (prefers-reduced-motion:no-preference){
+    .sm-map:has(.sm-stage.is-interacting) > .sm-sky > *,
+    .sm-stage.is-interacting .sm-sky > *,
+    .sm-stage.is-anim .sm-sky > *,
+    .sm-stage:has(.sm-world.is-interacting) .sm-sky > *,
+    .sm-sky.is-flying > *{will-change:transform}
+  }
   body.xa.xa-night[data-palette="astrolabe"] .sm-reticle{
     display:block;position:absolute;inset:-.46em;width:calc(100% + .92em);height:calc(100% + .92em);
     overflow:visible;max-width:none;color:var(--astro-gold);filter:drop-shadow(0 0 .24em #e6c27a66);
@@ -808,24 +840,20 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   body.xa.xa-night[data-palette="astrolabe"] .sm-map .sm-wire.sm-hot.sm-upstream .sm-flow{stroke:#eee7ff}
 
   @keyframes astro-twinkle{0%,100%{opacity:.48}50%{opacity:.93}}
-  @keyframes astro-drift{50%{transform:translate(2px,-4px)}}
   @keyframes astro-current{to{stroke-dashoffset:-104}}
   @keyframes astro-lock{from{opacity:0}}
   @media (prefers-reduced-motion:no-preference){
     html:not([data-motion="off"]) body.xa.xa-night[data-palette="astrolabe"] #lesson-starmap-stage .read-wire.is-hot{
       stroke-dasharray:44 3 2 3;animation-duration:4.8s;
     }
-    html:not([data-motion="off"]) .sm-twinkle{
-      animation:astro-twinkle var(--period) ease-in-out var(--phase) infinite;
-    }
-    html:not([data-motion="off"]) .sm-stars .sm-twinkle{
-      animation-name:astro-twinkle,astro-drift;
-    }
     html:not([data-motion="off"]) .sm-reticle{animation:astro-lock 200ms var(--ease-out)}
     html:not([data-motion="off"]) .sm-reticle > g{animation:astro-twinkle 8s ease-in-out infinite}
     html:not([data-motion="off"]) .sm-reticle .sm-vernier{animation-direction:reverse;animation-delay:-4s}
   }
-  html[data-motion="off"] .sm-sky > *{transform:none!important}
+  /* 关闭交互动效仅取消视差。星烁单独服从 ambient 和系统减动。 */
+  html[data-motion="off"] .sm-sky > *,
+  [data-ambient="off"] .sm-sky > *{transform:none!important;will-change:auto!important}
+  [data-ambient="off"] :is(.sm-reticle,.sm-reticle > g){animation:none!important}
   html[data-motion="off"] [data-palette="astrolabe"] .sm-flow{display:none}
   @media (prefers-reduced-motion:reduce){
     .sm-sky > *{transform:none!important}
@@ -2822,9 +2850,9 @@ body.has-topbar{
 
 /* 三档全局动效强度：柔和 / 无动效（严禁 0.01ms，必须 transition:none 防止 Chromium grid-row 卡死） */
 html[data-motion="gentle"]{
-  --ease-fold:cubic-bezier(.22,1,.36,1);
-  --ease-spring:cubic-bezier(.22,1,.36,1);
-  --ease-bounce:cubic-bezier(.22,1,.36,1);
+  --ease-fold:var(--ease-out);
+  --ease-spring:var(--ease-out);
+  --ease-bounce:var(--ease-out);
   --dur-micro:120ms;
   --dur-fast:140ms;
   --dur-swap:170ms;
@@ -3172,6 +3200,17 @@ html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not
   animation:lab-cas-in 380ms var(--ease-fold) calc(var(--ci,0) * 40ms) both;
 }
 .is-shaking{animation:lab-shake-no 380ms var(--ease-out)}
+/* 柔和档单向淡入，终点沿用印章自身角度，避免硬编码的过冲与左右抖动。 */
+@keyframes lab-gentle-stamp{from{opacity:0;scale:.96}}
+@keyframes lab-gentle-feedback{from{opacity:.72}}
+html[data-motion="gentle"] .drill-stamp-seal.is-slamming,
+html[data-motion="gentle"] .ms-stamp-badge.is-pop{
+  animation:lab-gentle-stamp var(--dur-mid) var(--ease-out);
+}
+html[data-motion="gentle"] .is-shaking,
+html[data-motion="gentle"] .scratch-wrap.is-sweeping{
+  animation:lab-gentle-feedback var(--dur-mid) var(--ease-out);
+}
 
 /* ══ 9. 通用鼠标 / Apple Pencil / 滚轮横向拖轨 + 双向柔边羽化（严禁挂在带边框外盒上） ══ */
 [data-drag-scroll]{cursor:grab}
@@ -3788,8 +3827,6 @@ body.pl-no-scaffold .scaf-meter,
 body.pl-no-scaffold .scaf-layers,
 body.pl-no-scaffold [data-scaf-reset]{display:none!important}
 body.pl-no-scaffold .scaf-classic{display:block}
-body.pl-no-scratch [data-scratch-toggle],
-body.pl-no-scratch .scratch-fold{display:none!important}
 
 @media (max-width:700px){
   .scaf-meter{grid-template-columns:minmax(0,1fr)}
@@ -6078,6 +6115,16 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     .read-step .lab-btn{width:100%}
   }
 }
+/* 精读是单栏布局。沿用顺读的固定星光与遮罩，去掉右栏占位和整页不透明底色。 */
+@media screen and (min-width:1020px){
+  @supports (mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent)){
+    body.xa.xa-night[data-palette="astrolabe"]:has(#mv-scroll.is-on[data-read-mode="node"]) > .reading-sky{
+      display:block;--rail-half:0px;
+    }
+    body[data-palette="astrolabe"] > .reading-sky ~ .app > main:has(#mv-scroll.is-on[data-read-mode="node"]){z-index:1}
+    body[data-palette="astrolabe"] #mv-scroll[data-read-mode="node"]{background:transparent}
+  }
+}
 @media(prefers-reduced-motion:reduce){
   #lesson-starmap-stage *,#lesson-starmap-stage{animation:none!important;transition:none!important}
 }
@@ -6101,7 +6148,37 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
   #lesson-blocks > .is-read-hidden:not(.is-plugin-off){display:block!important}
 }
 </style>
-</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}var mm=localStorage.getItem("learn-motion");if(mm)document.documentElement.setAttribute("data-motion",mm);}catch(e){}</script>
+</head><body class="xa has-topbar has-side-drawer is-open-layout" data-rel="../../../../"><script>(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
+  }
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
+      }
+    } catch {}
+    return prefs;
+  }
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
+  }
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -8113,40 +8190,40 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>window.__LEARN_COPY=["【01 · 乐高拼装的统一化学机制】三大聚合物共用同一套「脱水拼、加水拆」反应，唯一例外是脂质\n\n活细胞里有成千上万种形态迥异的大分子（macromolecules），按化学家族分只有四大类：碳水化合物（carbohydrates）、脂质（lipids）、蛋白质（proteins）和核酸（nucleic acids）。先记住全章第一个必考反直觉点：其中只有碳水化合物里的多糖、蛋白质和核酸是由相似重复积木（单体 monomer）串成的真正聚合物（polymer）；脂质（lipids）是唯一不包含聚合物的大分子类别——它由甘油、脂肪酸或稠合四环等不同零件拼成，没有首尾重复的单体链。\n\n虽然糖、蛋白、核酸的单体长得完全不同，细胞拼装和拆解它们用的却是同一对可逆化学动作：把单体连成聚合物叫 脱水缩合（Dehydration Reaction），需要专门的酶催化且消耗能量；反过来，消化食物时把长链切回小分子单体叫 水解反应（Hydrolysis）——也就是把水分子重新掰成 `-H` 和 `-OH` 塞回断裂处。每拼 $n$ 个单体成一条链，形成 $n-1$ 个共价键并脱去 $n-1$ 分子水；反过来彻底水解它，也刚好消耗 $n-1$ 分子水。\n  - 化学衔接：为什么拼积木一定要脱一分子水？：生物单体末端往往带着羟基（`-OH`）或氢原子（`-H`）。当酶把两个单体凑到一起时，从一边摘下一个 `-OH`、另一边摘下一个 `-H`，两者结合成一分子 $\\text{H}_2\\text{O}$ 离开，腾出来的成键位点立刻拼成一条稳固的共价键（covalent bond）。记住口诀：建长链、吐出水（dehydration）。\n  - 水解反应（Hydrolysis）：词根 `hydro-`（水）+ `-lysis`（裂解）。把一分子水拆成 `-H` 与 `-OH` 分别补到断键两端，从而把大分子聚合物拆回可吸收的单体。胃肠道里消化淀粉的淀粉酶（amylase）和消化乳糖的乳糖酶（lactase）都属于水解酶（hydrolytic enzymes）。\n\n【多问一句】多问一句：高中化学里单糖分子式常写 $\\text{C}_6\\text{H}_{12}\\text{O}_6$，那两分子葡萄糖拼成麦芽糖，分子式为什么是 $\\text{C}_{12}\\text{H}_{22}\\text{O}_{11}$ 而不是 $\\text{C}_{12}\\text{H}_{24}\\text{O}_{12}$？\n正好就是因为发生了一次 dehydration reaction！两分子 $\\text{C}_6\\text{H}_{12}\\text{O}_6$ 相加本来是 $\\text{C}_{12}\\text{H}_{24}\\text{O}_{12}$，但形成那条 glycosidic linkage（糖苷键）时必须脱去一分子 $\\text{H}_2\\text{O}$，所以少了 2 个氢、1 个氧，得到 $\\text{C}_{12}\\text{H}_{22}\\text{O}_{11}$。这个小算术在 Campbell 选择题里经常变着花样考。","【02 · 碳水化合物：能源与建材的双重身份】为什么淀粉能当粮食，同样由葡萄糖拼成的纤维素却成了硬木头？\n\n碳水化合物从最小单元单糖（monosaccharides）起步，通式接近 $(\\text{CH}_2\\text{O})_n$，最核心的代表是细胞燃料葡萄糖（glucose，$\\text{C}_6\\text{H}_{12}\\text{O}_6$）。分类按两把尺子：一是碳骨架碳数（三碳 triose、五碳 pentose 如核糖、六碳 hexose 如葡萄糖/果糖/半乳糖），二是羰基（carbonyl group, $\\text{C=O}$）的位置——在碳链末端叫醛糖（aldose，如 glucose），在碳链中间叫酮糖（ketose，如 fructose）。在水溶液中，五碳和六碳单糖大多会自动首尾相接卷成环状（ring form）。\n\n两个单糖通过糖苷键（glycosidic linkage）连成二糖（disaccharide）：麦芽糖（maltose = 2 分子 glucose）、蔗糖（sucrose = glucose + fructose，植物韧皮部运输糖的常见形态）、乳糖（lactose = glucose + galactose，注意 Lab 4 会专门测乳糖酶分解它）。当成百上千个单糖连成多糖（polysaccharide）时，功能立刻分化为储能（storage）与结构支撑（structural）两大阵营，而决定命运的开关正是 $\\alpha$-葡萄糖与 $\\beta$-葡萄糖。\n  - 化学衔接：环状葡萄糖的 α 与 β 构型差在哪？：D-葡萄糖在水溶液中关环时，1 号碳上的羟基（`-OH`）可以朝环平面下方（相对 6 号碳 `-CH2OH` 位于异侧，称 $\\alpha$ 构型），也可以朝环平面上方（与 `-CH2OH` 同侧，称 $\\beta$ 构型）。这个碳成键后的构型决定它形成的是 α 糖苷键（alpha-glycosidic linkage）还是 β 糖苷键（beta-glycosidic linkage），进而影响多糖链的形状。\n\n用 $\\alpha$-葡萄糖 拼出的多糖（植物的淀粉 starch，包括以 α-1,4 键相连的直链淀粉（amylose）和带有 α-1,6 分支点的支链淀粉（amylopectin），以及储存在动物肝脏与肌肉中的 糖原（Glycogen）高度分支），链条自然卷曲成松散的螺旋（helix），而且人类消化酶的活性位点恰好能卡住 $\\alpha$ 糖苷键把它们水解供能。但换成 $\\beta$-葡萄糖 拼出的植物细胞壁成分纤维素（cellulose）时，每个葡萄糖单体都必须相对前一个翻转 $180^\\circ$，整条链拉得笔直且零分支；相邻的直链之间靠密密麻麻的氢键（hydrogen bonds）抱成粗壮的微纤丝（microfibrils），抗拉强度惊人。人体消化酶根本认不出 $\\beta$ 糖苷键，所以纤维素只能作为膳食纤维（insoluble fiber）穿肠而过，只有牛和白蚁靠肠道共生微生物才能消化它。另一种结构多糖是几丁质（chitin），存在于节肢动物外骨骼和真菌细胞壁中，特点是它的葡萄糖单体上多接了一个含氮（nitrogen）的侧基。\n  - 为什么动物糖原比植物淀粉分支密得多？：水解酶只能从多糖链的自由末端一颗颗切下葡萄糖。动物随时要逃跑或搏斗，需要瞬间爆发式供糖——分支越多，暴露出的自由末端就越多，几十个酶可以同时开工，把糖原瞬间切回葡萄糖！","【生物双语图解】一眼看懂 α/β 糖苷键如何决定螺旋 vs 直链，以及顺式双键弯折（cis-kink）与两亲磷脂\n左：α 键同侧相连卷成易水解螺旋（淀粉/糖原），β 键每环翻转 180° 拉成氢键微纤丝（纤维素）；右：顺式双键折弯撑开链距，磷脂去一尾换磷酸头变两亲。","【对照表】考试高频配对：四种多糖的定位、构型与生物学角色\n| 多糖名称 | 功能类别 | 单体与键型特征 | 存在位置与核心考法 |\n| --- | --- | --- | --- |\n| Starch（淀粉） | 植物储能（Storage） | $\\alpha$-glucose；含直链（amylose）与支链（amylopectin） | 储存在植物叶绿体与质体（plastids）颗粒中；可被人类淀粉酶水解 |\n| Glycogen（糖原） | 动物储能（Storage） | $\\alpha$-glucose；比淀粉分支更密集 | 主要储存在动物肝脏（liver）与骨骼肌（muscle）；高分支实现快速供能 |\n| Cellulose（纤维素） | 植物结构（Structural） | $\\beta$-glucose（$\\beta$-1,4 键）；直链无分支，链间大量氢键 | 植物细胞壁主骨架；人类缺乏水解 $\\beta$ 键的酶，靠草食动物共生菌消化 |\n| Chitin（几丁质） | 动物/真菌结构 | 含氮修饰葡萄糖（N-acetylglucosamine，同样为 $\\beta$-1,4 键） | 节肢动物外骨骼、真菌细胞壁；含氮元素是常考辨识点 |","【04 · 脂质：疏水效应、饱和度与细胞膜基石】不是「油讨厌水」，而是水分子太爱抱团把油挤了出去\n\n脂质（lipids）之所以归为一类，不是因为它们长相相似，而是因为它们都富含非极性碳氢键（$\\text{C-H}$），几乎不与水混溶（疏水 hydrophobic）。先纠正一个常见化学直觉：油滴在水中聚在一起并不是油分子之间有强大的排斥力或魔力，而是因为 极性与氢键（Polarity & H-bonds）——水分子彼此形成密集氢键网，非极性的烃链插不进去、也没法带电荷与水形成氢键，就被水网顺手「挤」到一块儿，这叫疏水效应（hydrophobic effect）。\n  - 化学衔接：为什么 C–H 链非极性而 O–H 极性很强？：氧原子电负性远高于氢，把共用电子强烈拉向自己，使水分子带明显正负局部电荷，能彼此拉起氢键；而碳与氢电负性几乎相等，$\\text{C-H}$ 键电子均匀分布、没有局部电荷，水分子抓不住它。模拟卷第 3 题明确考了：磷脂脂肪酸尾链疏水，是因为 they have no charges to which water molecules can adhere。\n\n生物学里最重要的三类脂质，各自承担完全不同的任务：\n1. 脂肪（Fats / Triacylglycerols，甘油三酯）：由 1 分子三碳甘油（glycerol） + 3 条长链脂肪酸（fatty acids）经 3 次脱水缩合形成 3 条酯键（ester linkages）拼成。因为碳氢键极多、含氧少，每克脂肪氧化释放的能量是糖类的两倍以上，非常适合长期储能、缓冲脏器（cushion）与保暖（insulate）。\n2. 磷脂（Phospholipids）：把脂肪里的第 3 条脂肪酸换成一个带负电的磷酸基团（phosphate group，常再接一个如胆碱 choline 的小极性基团）！这一下造就了生命史上最重要的两亲分子（amphipathic molecule）——一头亲水（hydrophilic head）、两条尾巴疏水（hydrophobic tails）。把磷脂倒进水里，它不需要任何酶就能自发头朝水、尾对尾拼成磷脂双分子层（phospholipid bilayer），也就是所有细胞膜的骨架。\n3. 类固醇（Steroids）：完全不含脂肪酸，骨架是四个稠合碳环（four fused rings）。最著名的代表是胆固醇（cholesterol）——它既是动物细胞膜流动性的双向缓冲器（§2.1 细讲），也是合成雌激素、睾酮等类固醇激素的前体。\n\n对比饱和脂肪与不饱和脂肪时，别只背「固态/液态」，要把分子几何因果连起来：相同碳链长度下，饱和甘油三酯因为没有双键、挂载了更多的氢原子且碳链笔直，分子间范德华力贴合紧密；而不饱和脂肪酸的 顺式双键折弯（cis-kink） 硬生生把相邻分子撑开。这个几何直觉下一周讲细胞膜耐寒适应时会直接复用！\n  - 饱和 vs 顺式不饱和 vs 反式脂肪（Trans Fats）：饱和脂肪酸（saturated）没有 $\\text{C=C}$ 双键，氢原子塞满、碳链笔直，像筷子一样能紧挨堆叠，室温下成固态（动物脂肪）。天然不饱和脂肪酸（unsaturated）的 $\\text{C=C}$ 多为顺式（cis），在碳链中折出一个弯角（kink），彼此挤不紧，室温下呈液态（植物油/鱼油）。部分氢化（partial hydrogenation）使一部分双键变成单键，还可能把其余顺式双键转为反式。含反式不饱和脂肪酸的脂肪称为反式脂肪（trans fat），其反式双键两侧的碳链方向相反，链形较直。","【公理与前提】如果改掉碳水化合物或脂质里的一个微小结构，宏观功能会怎样翻车？\n- Dehydration vs Hydrolysis（拼链出水 · 拆链耗水）：三种聚合物（糖/蛋白/核酸）均靠脱水缩合建共价键、靠水解酶加水断键。\n- α vs β Glycosidic Linkage（空间键型决定消化命运）：α 键卷成螺旋用于储能（淀粉/糖原）；β 键拉成直链抱团作建材（纤维素）。\n- Amphipathic Self-Assembly（两亲结构自发成膜）：磷脂去一条尾巴换磷酸头，靠疏水效应在水中自发组装成双分子层。\n- 去掉前提：把甘油三酯里的「第 3 条脂肪酸」换成带负电的磷酸基团 → 分子立刻从纯粹疏水的「油滴」变成一头亲水、两尾疏水的两亲性磷脂（amphipathic phospholipid）！它不再聚成无序油珠，而会在水中自发排成规则的双分子层（bilayer），把细胞内外隔开。（结构决定功能：只改一个取代基，就从「长期储能油脂」跃迁成了「生命边界的细胞膜材料」。）\n- 去掉前提：把植物油（不饱和脂肪）做「部分人工氢化（partial hydrogenation）」并产生反式双键 → 顺式双键（cis double bond）被加氢或异构化后，弯折（kink）消失，碳链重新变直并紧挨堆叠，室温下从液态油变成半固态人造黄油；且副产的反式脂肪（trans fat）比饱和脂肪更易诱发动脉斑块与心血管疾病（注意：如果是彻底完全氢化，双键会全部消失变成纯饱和脂肪）。（判断熔点高低不只看「有没有双键」，还要看双键是不是能制造弯折的 cis 构型。）\n- 去掉前提：让只吃米饭的人类改为只吃纯纤维素（同样是 100% 葡萄糖聚合物） → 尽管纤维素里藏着海量葡萄糖，但人类消化道里的淀粉酶活性位点只契合 $\\alpha$-糖苷键，完全切不动 $\\beta$-糖苷键，人体无法获取能量、最终会饿死。（生物酶对三维空间构型高度专一，同样的化学元素与单体，键角翻转就能彻底改变生理命运。）","【术语精讲与全英表达】Ch05（上）糖类与脂质核心术语精讲、动宾词块与 6 句考场 SAQ 造句\n- 核心术语：dehydration reaction / dehydration synthesis（脱水缩合反应（建键出水））：两个单体结合形成共价键时脱去一分子水的合成反应，是细胞构建糖类、蛋白质与核酸聚合物的通用机制。\n- 核心术语：hydrolysis（水解反应（加水断键））：加入水分子切断单体间的共价键，将聚合物拆回单体的反应（食物消化的核心生化机制；动词形式为 hydrolyze）。\n- 核心术语：glycosidic linkage / glycosidic bond（糖苷键（α / β 构型））：糖的异头碳与另一基团形成的共价键，连接两个单糖时可具有 α 或 β 构型。人体能消化淀粉，却缺少切开纤维素 β-1,4 键的酶。\n- 核心术语：glycogen（动物糖原（高度分支，存肝与肌））：动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。\n- 核心术语：cellulose（纤维素（β-1,4 直链，植物细胞壁））：植物细胞壁中的 β-葡萄糖直链结构多糖，相邻链靠氢键聚成强韧微纤丝，人类消化酶无法水解。\n- 核心术语：chitin（几丁质（含氮结构多糖））：节肢动物外骨骼和真菌细胞壁中的含氮结构多糖（常考与纤维素的区别：单体带含氮侧基）。\n- 核心术语：lipid（脂质（唯一非聚合物大分子类））：不形成重复单体长链的一类疏水生物大分子，核心成员包括脂肪（甘油三酯）、磷脂与类固醇。\n- 核心术语：ester linkage（酯键（连甘油与脂肪酸））：连接甘油的羟基与脂肪酸羧基的共价键，三条脂肪酸经三个酯键接在甘油上构成甘油三酯（triacylglycerol）。\n- 核心术语：saturated fatty acid（饱和脂肪酸（无双键、链直固态））：烃链不含 C=C 双键、挂满最多氢原子、碳链笔直能紧密堆叠，因此室温下多呈固态（如动物脂肪）。\n- 核心术语：unsaturated fatty acid（不饱和脂肪酸（含 cis 双键弯折））：烃链含一个或多个碳碳双键的脂肪酸。天然脂肪酸的双键多为顺式（cis），常使链弯折（kink），相邻分子不易紧密排列。\n- 核心术语：phospholipid（磷脂（两亲分子、细胞膜骨架））：由 1 分子甘油、2 条疏水脂肪酸尾与 1 个亲水磷酸头构成的脂质，入水后自发组装成磷脂双分子层（bilayer）。\n- 核心术语：amphipathic（两亲性的（亲水头 + 疏水尾））：同一分子同时拥有亲水区（hydrophilic）和疏水区（hydrophobic），如磷脂和多数跨膜蛋白；磷脂入水后因此自发拼成双分子层。\n- 核心术语：steroid（类固醇）：以四个稠合碳环为共同骨架的一类脂质，环上连接的不同基团使其具有不同功能。\n- 英汉衔接词：macromolecule（生物大分子）；polymer（聚合物（重复单体串成的长链））；monomer（单体（构成聚合物的基本积木））；carbohydrate（碳水化合物（糖类））；monosaccharide（单糖（如葡萄糖、果糖））；disaccharide（二糖（蔗糖、乳糖、麦芽糖））；polysaccharide（多糖（淀粉、糖原、纤维素、几丁质））；starch（植物淀粉（直链 / 支链））；triacylglycerol（甘油三酯（脂肪：1 甘油 + 3 脂肪酸））；glycerol（甘油（三碳三羟基醇））；fatty acid（脂肪酸）；partial hydrogenation（部分氢化）；hydrophobic（疏水的）；hydrophilic（亲水的）；trans fat（反式脂肪）；alpha-glycosidic linkage（α 糖苷键）；beta-glycosidic linkage（β 糖苷键）；saturated fat（饱和脂肪）；unsaturated fat（不饱和脂肪）；cis double bond（顺式双键）；kink（烃链弯折）；phospholipid bilayer（磷脂双分子层）；cholesterol（胆固醇）；glucose（葡萄糖）；fructose（果糖）；sucrose（蔗糖）；lactose（乳糖）；maltose（麦芽糖）；amylose（直链淀粉）；amylopectin（支链淀粉）；nonpolar（非极性的）；polar（极性的）\n- 词块：join monomers by a dehydration reaction（经脱水缩合连接单体） 例：Cells join monomers into polymers by a dehydration reaction that removes water. / 细胞通过脱去水分子的脱水缩合反应将单体连成聚合物。\n- 词块：break down polymers by hydrolysis（通过水解拆解聚合物） 例：Digestive enzymes break down dietary polymers by hydrolysis. / 消化酶通过水解反应把食物中的聚合物拆解成单体。\n- 词块：hydrolyze alpha but not beta linkages（只能水解 α 键而不能水解 β 键） 例：Human enzymes hydrolyze alpha-glycosidic linkages in starch but not beta linkages in cellulose. / 人体酶能水解淀粉中的 α-糖苷键，但无法水解纤维素中的 β-糖苷键。\n- 词块：form hydrogen bonds between parallel chains（在平行直链间形成氢键） 例：Cellulose molecules form hydrogen bonds between parallel chains to build strong microfibrils. / 纤维素分子在平行直链之间形成氢键，捆扎成强韧的微纤丝。\n- 词块：pack tightly together at room temperature（室温下紧密堆积） 例：Straight saturated fatty acids pack tightly together and remain solid at room temperature. / 笔直的饱和脂肪酸能够紧密堆积，因此在室温下保持固态。\n- 词块：introduce a kink in the hydrocarbon chain（在烃链中引入弯折） 例：A cis double bond introduces a kink in the hydrocarbon chain, preventing tight packing. / 顺式双键会在烃链上折出一个弯角，从而阻止分子紧密堆积。\n- 词块：have no charges to adhere to water（没有可与水黏附的电荷） 例：Hydrocarbon tails are hydrophobic because they have no charges to which water can adhere. / 烃尾呈疏水性，是因为它们没有可供水分子黏附的电荷。\n- 词块：self-assemble into a phospholipid bilayer（自发组装成磷脂双分子层） 例：In water, amphipathic phospholipids self-assemble into a bilayer with tails shielded inside. / 在水中，两亲性磷脂会自发组装成双分子层，把疏水尾藏在内部。\n- 词块：linked to glycerol by ester linkages（通过酯键与甘油相连） 例：Three fatty acids are linked to glycerol by ester linkages to form a triacylglycerol. / 三条脂肪酸通过酯键与甘油相连，构成一分子甘油三酯。\n- 词块：consist of four fused carbon rings（由四个稠合碳环构成） 例：Steroids are lipids characterized by a carbon skeleton consisting of four fused rings. / 类固醇是一类以四个稠合碳环为碳骨架特征的脂质。\n- 词块：remove water to form a bond（脱去水分子形成化学键） 例：Dehydration reactions remove water to form a bond between monomers. / 脱水缩合反应脱去水分子，使单体之间形成化学键。\n- 词块：break a bond by adding water（通过加水断键） 例：During hydrolysis, enzymes break a bond by adding water. / 在酶促水解中，酶通过加水使化学键断裂。\n- 词块：contain more hydrogen atoms（含有更多氢原子） 例：Saturated fatty acids have no carbon-carbon double bonds and contain more hydrogen atoms than unsaturated ones of the same chain length. / 饱和脂肪酸没有碳碳双键，比同链长的不饱和脂肪酸含有更多氢原子。\n- 词块：remain liquid at room temperature（在室温下保持液态） 例：A kink prevents tight packing, helping oils remain liquid at room temperature. / 烃链弯折阻碍紧密堆积，使油在室温下更容易保持液态。\n- 造句：细胞通过脱去一分子水的脱水缩合连接单体构建聚合物，再通过加水水解将其拆回单体。 → Cells link monomers into polymers via dehydration reactions that remove water, and break them apart via hydrolysis by adding water.\n- 造句：人类消化酶可以水解淀粉中的 α-糖苷键，但无法水解纤维素中的 β-糖苷键。 → Human digestive enzymes can hydrolyze alpha-glycosidic linkages in starch, but cannot hydrolyze the beta-glycosidic linkages in cellulose.\n- 造句：等长碳链下，饱和甘油三酯没有双键、含氢原子更多、链直紧密堆叠因而在室温下呈固态。 → For carbon skeletons of equal length, saturated fats lack double bonds, contain more hydrogen atoms, and pack tightly as solids at room temperature.\n- 造句：天然不饱和脂肪酸中的顺式双键在烃链上造出弯折，阻止分子紧密堆积，因而室温下呈液态。 → A cis double bond in an unsaturated fatty acid creates a kink in the hydrocarbon tail that prevents tight packing, keeping oils liquid at room temperature.\n- 造句：磷脂的脂肪酸尾链呈疏水性，因为非极性烃链没有可供水分子黏附形成氢键的电荷。 → The fatty acid tails of a phospholipid are hydrophobic because their nonpolar hydrocarbon chains have no charges to which water molecules can adhere.\n- 造句：磷脂因具两亲性，在水中会自发组装成双分子层，亲水磷酸头朝向水相、疏水尾链躲在内部。 → Because phospholipids are amphipathic, they self-assemble in water into a bilayer with hydrophilic heads facing water and hydrophobic tails shielded inside.","【自测】\n1. [Mock Exam 真题] Nutritionally, saturated triacylglycerols are considered less healthful than unsaturated triacylglycerols. What is the difference between them?\nA. Saturated triacylglycerols have more double bonds.\nB. Saturated triacylglycerols are liquid at room temperature.\nC. For carbon skeletons of equal length, saturated triacylglycerols have more hydrogen atoms than unsaturated triacylglycerols do.\nD. Saturated triacylglycerols are fats; unsaturated triacylglycerols are carbohydrates.\n   答  选 C。饱和（saturated）这个词本义就是「被氢原子饱和」——碳链中没有 $\\text{C=C}$ 双键，每个碳都挂满了最多数量的氢原子，因此在碳链等长时比不饱和甘油三酯含氢更多。A、B 都说反了，D 类别错误。\n2. [Mock Exam 真题] The fatty acid tails of a phospholipid are ______ because they ______.\nA. hydrophobic; dissolve easily in water\nB. hydrophilic; consist of units assembled by dehydration reactions\nC. hydrophobic; have no charges to which water molecules can adhere\nD. hydrophilic; are easily hydrolyzed into their monomers\n   答  选 C。磷脂的脂肪酸尾链是由非极性 $\\text{C-H}$ 键构成的烃链，不带能与水分子形成氢键的电荷，因此呈疏水性（hydrophobic）。\n3. [Mock Exam 真题] Some lipids are formed when fatty acids are linked to glycerol. These subunits are linked together by ______.\nA. phosphodiester linkages  B. ester linkages  C. peptide bonds  D. glycosidic linkages\n   答  选 B（ester linkages，酯键）。快速串联四大共价键对应表：糖类 = glycosidic linkage；脂肪 = ester linkage；蛋白质 = peptide bond；核酸 = phosphodiester linkage。\n4. Which of the following classes of biological molecules does NOT include true polymers built from repeating monomers?\nA. Carbohydrates  B. Proteins  C. Lipids  D. Nucleic acids\n   答  选 C（Lipids）。这是 Ch05 Concept 5.1 最爱考的唯一例外：脂质不形成重复单体的聚合物长链。\n5. Why can humans readily digest starch and glycogen, yet cannot digest cellulose, even though all three are polymers of glucose?\nA. Cellulose contains nitrogen atoms that block human enzymes.\nB. Human digestive enzymes can hydrolyze α-glycosidic linkages in starch/glycogen, but cannot hydrolyze the β-glycosidic linkages in cellulose.\nC. Cellulose is too hydrophobic to dissolve in saliva.\nD. Starch and glycogen are held together by peptide bonds.\n   答  选 B。三者单体都是葡萄糖，差别在 $\\alpha$ vs $\\beta$ 糖苷键的三维构型；人体淀粉酶活性位点专一识别 $\\alpha$ 键，无法催化 $\\beta$ 键水解。注：含氮的多糖是 chitin（几丁质），不是纤维素（A 错）。","【一页速记】\n1. 糖、蛋白、核酸都是聚合物，统一用「脱水缩合（dehydration）建键、水解（hydrolysis）断键」；唯有脂质不是聚合物。\n2. 葡萄糖拼 α 键成螺旋储能（植物 starch / 动物高分支 glycogen），拼 β 键成直链建材（cellulose，人不可消化）；chitin 含氮作节肢动物外骨骼与真菌壁。\n3. 脂肪用酯键（ester linkage）拼 1 甘油 + 3 脂肪酸；饱和无双键含氢多呈固态，不饱和有 cis 弯折呈液态；磷脂去 1 尾换磷酸头变两亲分子，自发成膜；类固醇是四稠合碳环。"];window.__LEARN_META={"lessonId":"biol110/w1/1.2","courseId":"biol110","secId":"1.2","href":"courses/biol110/w1/1.2/index.html","head":"我在自学综合科学 · 生物学（Integrated Science: Biology），教材 Campbell Biology: A Global Approach (12th Global Ed.) · Prof. Jianbo Yue。\n当前是第 1 周 生命主题、生物大分子与细胞结构，1.2 生物大分子（上）：脱水缩合、碳水化合物与脂质（Ch05 (Part 1) · Polymers, Carbohydrates & Lipids）。","course":"综合科学 · 生物学","section":"1.2 生物大分子（上）：脱水缩合、碳水化合物与脂质","minutes":25};window.__LEARN_FLASHCARDS=[{"tag":"关键概念","title":"解释：化学衔接：为什么拼积木一定要脱一分子水？","ans":"生物单体末端往往带着羟基（<code class=\"ic\">-OH</code>）或氢原子（<code class=\"ic\">-H</code>）。当酶把两个单体凑到一起时，从一边摘下一个 <code class=\"ic\">-OH</code>、另一边摘下一个 <code class=\"ic\">-H</code>，两者结合成一分子 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8333em;vertical-align:-0.15em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">H</span></span><span class=\"msupsub\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.3011em;\"><span style=\"top:-2.55em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.15em;\"><span></span></span></span></span></span></span><span class=\"mord text\"><span class=\"mord\">O</span></span></span></span></span> 离开，腾出来的成键位点立刻拼成一条稳固的<strong>共价键（covalent bond）</strong>。记住口诀：<strong>建长链、吐出水（dehydration）</strong>。"},{"tag":"关键概念","title":"解释：水解反应（Hydrolysis）","ans":"词根 <code class=\"ic\">hydro-</code>（水）+ <code class=\"ic\">-lysis</code>（裂解）。把一分子水拆成 <code class=\"ic\">-H</code> 与 <code class=\"ic\">-OH</code> 分别补到断键两端，从而把大分子聚合物拆回可吸收的单体。胃肠道里消化淀粉的淀粉酶（amylase）和消化乳糖的乳糖酶（lactase）都属于水解酶（hydrolytic enzymes）。"},{"tag":"关键概念","title":"解释：化学衔接：环状葡萄糖的 α 与 β 构型差在哪？","ans":"D-葡萄糖在水溶液中关环时，1 号碳上的羟基（<code class=\"ic\">-OH</code>）可以朝环平面下方（相对 6 号碳 <code class=\"ic\">-CH2OH</code> 位于异侧，称 <strong><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0037em;\">α</span></span></span></span> 构型</strong>），也可以朝环平面上方（与 <code class=\"ic\">-CH2OH</code> 同侧，称 <strong><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8889em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\" style=\"margin-right:0.0528em;\">β</span></span></span></span> 构型</strong>）。这个碳成键后的构型决定它形成的是 α 糖苷键（alpha-glycosidic linkage）还是 β 糖苷键（beta-glycosidic linkage），进而影响多糖链的形状。"},{"tag":"关键概念","title":"解释：为什么动物糖原比植物淀粉分支密得多？","ans":"水解酶只能从多糖链的<strong>自由末端</strong>一颗颗切下葡萄糖。动物随时要逃跑或搏斗，需要瞬间爆发式供糖——分支越多，暴露出的自由末端就越多，几十个酶可以同时开工，把糖原瞬间切回葡萄糖！"},{"tag":"关键概念","title":"解释：化学衔接：为什么 C–H 链非极性而 O–H 极性很强？","ans":"氧原子电负性远高于氢，把共用电子强烈拉向自己，使水分子带明显正负局部电荷，能彼此拉起氢键；而碳与氢电负性几乎相等，<span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord text\"><span class=\"mord\">C-H</span></span></span></span></span> 键电子均匀分布、没有局部电荷，水分子抓不住它。模拟卷第 3 题明确考了：磷脂脂肪酸尾链疏水，是因为 <strong>they have no charges to which water molecules can adhere</strong>。"},{"tag":"关键概念","title":"解释：饱和 vs 顺式不饱和 vs 反式脂肪（Trans Fats）","ans":"<strong>饱和脂肪酸（saturated）</strong>没有 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord text\"><span class=\"mord\">C=C</span></span></span></span></span> 双键，氢原子塞满、碳链笔直，像筷子一样能紧挨堆叠，室温下成固态（动物脂肪）。天然<strong>不饱和脂肪酸（unsaturated）</strong>的 <span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6833em;\"></span><span class=\"mord text\"><span class=\"mord\">C=C</span></span></span></span></span> 多为顺式（cis），在碳链中折出一个弯角（kink），彼此挤不紧，室温下呈液态（植物油/鱼油）。部分氢化（partial hydrogenation）使一部分双键变成单键，还可能把其余顺式双键转为反式。含反式不饱和脂肪酸的脂肪称为<strong>反式脂肪（trans fat）</strong>，其反式双键两侧的碳链方向相反，链形较直。"},{"tag":"公理与前提","title":"Dehydration vs Hydrolysis（拼链出水 · 拆链耗水）的内容是什么？","ans":"三种聚合物（糖/蛋白/核酸）均靠脱水缩合建共价键、靠水解酶加水断键。"},{"tag":"公理与前提","title":"α vs β Glycosidic Linkage（空间键型决定消化命运）的内容是什么？","ans":"α 键卷成螺旋用于储能（淀粉/糖原）；β 键拉成直链抱团作建材（纤维素）。"},{"tag":"公理与前提","title":"Amphipathic Self-Assembly（两亲结构自发成膜）的内容是什么？","ans":"磷脂去一条尾巴换磷酸头，靠疏水效应在水中自发组装成双分子层。"},{"tag":"生物核心术语","title":"解释术语：dehydration reaction（脱水缩合反应（建键出水））","ans":"<p style=\"margin:0\">两个单体结合形成共价键时脱去一分子水的合成反应，是细胞构建糖类、蛋白质与核酸聚合物的通用机制。</p>"},{"tag":"生物核心术语","title":"解释术语：hydrolysis（水解反应（加水断键））","ans":"<p style=\"margin:0\">加入水分子切断单体间的共价键，将聚合物拆回单体的反应（食物消化的核心生化机制；动词形式为 hydrolyze）。</p>"},{"tag":"生物核心术语","title":"解释术语：glycosidic linkage（糖苷键（α / β 构型））","ans":"<p style=\"margin:0\">糖的异头碳与另一基团形成的共价键，连接两个单糖时可具有 α 或 β 构型。人体能消化淀粉，却缺少切开纤维素 β-1,4 键的酶。</p>"},{"tag":"生物核心术语","title":"解释术语：glycogen（动物糖原（高度分支，存肝与肌））","ans":"<p style=\"margin:0\">动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。</p>"},{"tag":"英文学术词块","title":"用英文写出该生物表达：经脱水缩合连接单体","ans":"<p style=\"margin:0 0 4px\"><strong>join monomers by a dehydration reaction</strong></p><p style=\"margin:0 0 2px\">Cells join monomers into polymers by a dehydration reaction that removes water.</p><p style=\"margin:0;opacity:.8\">细胞通过脱去水分子的脱水缩合反应将单体连成聚合物。</p>"}];(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:"biol110",sec:"1.2",label:"§1.2 生物大分子（上）：脱水缩合、碳水化合物与脂质",href:"courses/biol110/w1/1.2/index.html",courseRelHref:"w1/1.2/index.html"}));}catch(e){}})();</script>
 <script>
 (function(){
-  var MKEY="learn-motion";
-  var MPKEY="learn-motion-prefs";
-  var MODES=["snappy","gentle","off"];
-  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
-
-  function prefersReduced(){
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const {MKEY,MPKEY,MODES,media,prefersReduced,getMode,getPrefs,hydrate}=(function motionSettings() {
+  const MKEY = "learn-motion", MPKEY = "learn-motion-prefs";
+  const MODES = ["snappy", "gentle", "off"];
+  const media = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)");
+  const prefersReduced = () => !!media?.matches;
+  function getMode() {
+    try {
+      const mode = localStorage.getItem(MKEY);
+      if (MODES.includes(mode)) return mode;
+    } catch {}
+    return prefersReduced() ? "off" : "snappy";
   }
-  function getMode(){
-    try{
-      var s=localStorage.getItem(MKEY);
-      if(s && MLABELS[s]) return s;
-    }catch(e){}
-    return prefersReduced()?"off":"snappy";
-  }
-  function getPrefs(){
-    var def={radial:true,reveal:true,ribbon:true};
-    try{
-      var o=JSON.parse(localStorage.getItem(MPKEY)||"null");
-      if(o && typeof o==="object"){
-        if(typeof o.radial==="boolean") def.radial=o.radial;
-        if(typeof o.reveal==="boolean") def.reveal=o.reveal;
-        if(typeof o.ribbon==="boolean") def.ribbon=o.ribbon;
+  function getPrefs() {
+    const prefs = { radial: true, reveal: true, ribbon: true, ambient: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(MPKEY) || "null");
+      for (const key of Object.keys(prefs)) {
+        if (typeof saved?.[key] === "boolean") prefs[key] = saved[key];
       }
-    }catch(e){}
-    return def;
+    } catch {}
+    return prefs;
   }
-  function applyPrefs(p){
-    document.documentElement.setAttribute("data-radial",p.radial?"on":"off");
-    document.documentElement.setAttribute("data-reveal",p.reveal?"on":"off");
-    document.documentElement.setAttribute("data-ribbon",p.ribbon?"on":"off");
+  function hydrate() {
+    const mode = getMode(), prefs = getPrefs(), root = document.documentElement;
+    root.setAttribute("data-motion", mode);
+    for (const key of ["radial", "reveal", "ribbon"]) root.setAttribute("data-" + key, prefs[key] ? "on" : "off");
+    root.setAttribute("data-ambient", prefs.ambient !== false && !prefersReduced() ? "on" : "off");
+    return { mode, prefs };
   }
-  function applyMode(m){
-    document.documentElement.setAttribute("data-motion",m);
+  return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
+})();
+  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
+  function syncMotion(){
+    var state=hydrate(), m=state.mode;
     if(m==="off"){
       document.querySelectorAll(".m-reveal:not(.is-in)").forEach(function(n){n.classList.add("is-in");});
     }
@@ -8154,33 +8231,41 @@ document.addEventListener("DOMContentLoaded",function(){
       b.textContent=MLABELS[m];
       b.setAttribute("aria-label","切换动效强度：当前 "+MLABELS[m]);
     });
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:m,prefs:getPrefs()}}));
+    document.dispatchEvent(new CustomEvent("lab:motion",{detail:state}));
+  }
+  function saveMotion(key,value){
+    try{localStorage.setItem(key,value);}
+    catch(error){return {ok:false,error:error};}
+    syncMotion();
+    return {ok:true};
   }
   window.__labMotionMode=getMode;
   window.__labSetMotion=function(m){
-    if(!MLABELS[m]) return;
-    try{localStorage.setItem(MKEY,m);}catch(err){}
-    applyMode(m);
+    if(!MODES.includes(m)) return {ok:false,error:new TypeError("Invalid motion mode")};
+    return saveMotion(MKEY,m);
   };
   window.__labMotionPrefs=getPrefs;
   window.__labSetMotionPref=function(key,val){
     var p=getPrefs();
+    if(!Object.hasOwn(p,key)) return {ok:false,error:new TypeError("Invalid motion preference")};
     p[key]=!!val;
-    try{localStorage.setItem(MPKEY,JSON.stringify(p));}catch(err){}
-    applyPrefs(p);
-    document.dispatchEvent(new CustomEvent("lab:motion",{detail:{mode:getMode(),prefs:p}}));
+    return saveMotion(MPKEY,JSON.stringify(p));
   };
-  applyPrefs(getPrefs());
-  applyMode(getMode());
+  window.addEventListener("storage",function(e){
+    if(e.key===null || e.key===MKEY || e.key===MPKEY) syncMotion();
+  });
+  window.addEventListener("pageshow",syncMotion);
+  if(media && media.addEventListener) media.addEventListener("change",syncMotion);
+  else if(media && media.addListener) media.addListener(syncMotion);
+  syncMotion();
 
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-lab-motion]");
     if(!b) return;
     var cur=getMode();
     var next=MODES[(MODES.indexOf(cur)+1)%MODES.length];
-    try{localStorage.setItem(MKEY,next);}catch(err){}
-    applyMode(next);
-    if(window.__labToast) window.__labToast("动效模式："+MLABELS[next]);
+    var result=window.__labSetMotion(next);
+    if(window.__labToast) window.__labToast(result.ok?"动效模式："+MLABELS[next]:"动效设置保存失败");
   });
 
   /* ── 1. iOS 级滑动指示胶囊 ── */
@@ -8467,10 +8552,11 @@ document.addEventListener("DOMContentLoaded",function(){
       if(cfg.onComplete) cfg.onComplete();
       return {stop:function(){stopped=true;}};
     }
-    if(getMode()==="gentle"){k=380;d=36;}
+    // 从静止开始临界阻尼归位，避免拖拽释放速度把元素带过终点。
+    if(getMode()==="gentle"){k=380*m;d=2*Math.sqrt(k*m);v=0;}
     function tick(now){
       if(stopped) return;
-      var dt=Math.min(0.032,(now-last)/1000);
+      var dt=Math.max(0,Math.min(0.032,(now-last)/1000));
       last=now;
       var steps=2, h=dt/steps;
       for(var i=0;i<steps;i++){
@@ -8896,6 +8982,8 @@ window.__learnIcon=window.__labIcon=(function(){
     motion:"learn-motion",
     motionPrefs:"learn-motion-prefs",
     plugins:"learn-plugins-v1",
+    coursePluginsPrefix:"learn-plugins-v2.",
+    pluginPurity:"learn-plugins-purity-v1",
     copyCfg:"learn.copyCfg",
     aiModel:"learn-ai-model",
     aiByok:"learn-ai-byok-v1",
@@ -9249,15 +9337,193 @@ window.__learnIcon=window.__labIcon=(function(){
       writeJson(KEYS.reading,next);
       return next;
     },
-    getPlugins:function(){return readJson(KEYS.plugins,DEFAULTS.plugins);},
-    setPlugins:function(patch){
-      var next=this.getPlugins();
-      Object.keys(DEFAULTS.plugins).forEach(function(id){
-        if(patch && Object.prototype.hasOwnProperty.call(patch,id) && typeof patch[id]==="boolean") next[id]=patch[id];
+    ...(function createPluginStore(win, storage, keys, defaults, plain) {
+  const globalKey = keys.plugins, prefix = keys.coursePluginsPrefix, purityKey = keys.pluginPurity;
+  const ids = Object.keys(defaults);
+  const validCourse = id => typeof id === "string" && /^[a-z0-9_-]{1,40}$/.test(id)
+    && !["__proto__", "prototype", "constructor"].includes(id);
+  const validPatch = obj => plain(obj) && Object.keys(obj).every(id => ids.includes(id) && typeof obj[id] === "boolean");
+  const invalid = () => ({ ok: false, error: new TypeError("Invalid plugin preferences") });
+
+  // 旧版 patch 和磁盘数据只取白名单内的自有布尔属性。
+  function filter(obj) {
+    const out = {};
+    for (const id of ids) {
+      if (obj && Object.hasOwn(obj, id) && typeof obj[id] === "boolean") out[id] = obj[id];
+    }
+    return out;
+  }
+  function read(key, strict = false) {
+    try { return filter(JSON.parse(storage().getItem(key) || "{}")); }
+    catch (error) {
+      if (strict) throw error;
+      return {};
+    }
+  }
+  function getGlobalPlugins() {
+    return { ...defaults, ...read(globalKey) };
+  }
+  function getCoursePluginOverrides(courseId) {
+    return validCourse(courseId) ? read(prefix + courseId) : {};
+  }
+  function getGlobalPurity() {
+    try { return storage().getItem(purityKey) === "1"; }
+    catch { return false; }
+  }
+  function getPlugins(courseId) {
+    if (getGlobalPurity()) return Object.fromEntries(ids.map(id => [id, false]));
+    return { ...getGlobalPlugins(), ...getCoursePluginOverrides(courseId) };
+  }
+  // 事件 detail 始终是完整的八项有效值。批操作只通知一次，附带成功的存储键。
+  function notify(changed, courseId) {
+    if (!changed.length || !win.dispatchEvent) return;
+    const event = new CustomEvent("learn:plugins", { detail: getPlugins(courseId) });
+    event.pluginKeys = changed;
+    win.dispatchEvent(event);
+  }
+  function save(key, value) {
+    if (value === null) storage().removeItem(key);
+    else storage().setItem(key, JSON.stringify(value));
+  }
+  function saveCourse(key, overrides) {
+    save(key, Object.keys(overrides).length ? overrides : null);
+  }
+  function commit(key, action, courseId) {
+    let result;
+    try { result = action(); }
+    catch (error) { return { ok: false, error }; }
+    notify([key], courseId);
+    return result ?? { ok: true };
+  }
+  function mergeGlobal(patch, strict = true) {
+    const next = { ...defaults, ...read(globalKey, strict), ...patch };
+    save(globalKey, next);
+    return next;
+  }
+  function setGlobalPlugins(patch) {
+    if (!validPatch(patch)) return invalid();
+    return commit(globalKey, () => mergeGlobal(patch));
+  }
+  function setPlugins(patch, courseId) {
+    // v1 允许混合 patch，忽略未知键及非布尔值，损坏的旧 JSON 也可从默认值恢复。
+    if (courseId === undefined) return commit(globalKey, () => mergeGlobal(filter(patch), false));
+    if (!validCourse(courseId) || !validPatch(patch)) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      // 和默认值相同也保留显式选择，只有 clear 才恢复继承。
+      saveCourse(key, { ...read(key, true), ...patch });
+      return getPlugins(courseId);
+    }, courseId);
+  }
+  function clearPluginOverride(courseId, pluginId) {
+    if (!validCourse(courseId) || (pluginId !== undefined && !ids.includes(pluginId))) return invalid();
+    const key = prefix + courseId;
+    return commit(key, () => {
+      if (pluginId === undefined) return save(key, null);
+      const next = read(key, true);
+      delete next[pluginId];
+      saveCourse(key, next);
+    }, courseId);
+  }
+  function setGlobalPurity(on) {
+    if (typeof on !== "boolean") return invalid();
+    return commit(purityKey, () => save(purityKey, on ? 1 : null));
+  }
+  function watchPlugins(scopeProvider, callback) {
+    function sync(event) {
+      const courseId = typeof scopeProvider === "function" ? scopeProvider() : scopeProvider;
+      const changed = event.type === "storage" ? [event.key] : event.pluginKeys;
+      if (changed && !changed.some(key => key === null || key === globalKey || key === purityKey ||
+          (validCourse(courseId) && key === prefix + courseId))) return;
+      callback(getPlugins(courseId), event);
+    }
+    const types = ["learn:plugins", "storage", "pageshow"];
+    types.forEach(type => win.addEventListener(type, sync));
+    return () => types.forEach(type => win.removeEventListener(type, sync));
+  }
+
+  // 先收集再删除，避免 Storage 的下标移动漏项。工厂恢复也清除非法后缀的残留键。
+  function courseKeys(known = [], reset = false) {
+    const found = new Set();
+    for (const id of known) if (validCourse(id)) found.add(prefix + id);
+    const db = storage();
+    for (let i = 0; i < db.length; i++) {
+      const key = db.key(i);
+      if (key?.startsWith(prefix) && (reset || validCourse(key.slice(prefix.length)))) found.add(key);
+    }
+    return found;
+  }
+  function batch(run) {
+    const changed = [], failed = [];
+    function attempt(key, action) {
+      try {
+        if (action() !== false) changed.push(key);
+        return true;
+      } catch (error) {
+        failed.push({ key, error });
+        return false;
+      }
+    }
+    try { run(attempt); }
+    catch (error) { failed.push({ key: prefix, error }); }
+    notify(changed);
+    return { ok: !failed.length, changed, failed, error: failed[0]?.error };
+  }
+  function applyPluginsToAllCourses(patch, known) {
+    if (!validPatch(patch)) return invalid();
+    const fields = Object.keys(patch);
+    return batch(attempt => {
+      // 全局写入失败时保留全部覆盖，避免回落到旧默认值。
+      if (!attempt(globalKey, () => mergeGlobal(patch))) return;
+      for (const key of courseKeys(known)) attempt(key, () => {
+        const next = read(key, true);
+        if (!fields.some(id => Object.hasOwn(next, id))) return false;
+        for (const id of fields) delete next[id];
+        saveCourse(key, next);
       });
-      var result=saveAndNotify(KEYS.plugins,next,"learn:plugins",next);
-      return result.ok?next:result;
-    },
+    });
+  }
+  function exportPluginsSnapshot(known) {
+    const global = { ...defaults, ...read(globalKey, true) }, courses = {};
+    for (const key of courseKeys(known)) {
+      const overrides = read(key, true);
+      if (Object.keys(overrides).length) courses[key.slice(prefix.length)] = overrides;
+    }
+    return { version: 2, global, globalPurity: storage().getItem(purityKey) === "1", courses, plugins: { ...global } };
+  }
+  // v1 只合并全局值。v2 逐课还原稀疏表，默认保留未列出的课程，replace 才清除它们。
+  function importPluginsSnapshot(payload, options = {}) {
+    if (!plain(payload)) return invalid();
+    if (payload.version === undefined || payload.version === 1) {
+      if (!validPatch(payload.plugins)) return invalid();
+      return batch(attempt => attempt(globalKey, () => mergeGlobal(payload.plugins)));
+    }
+    const { global, globalPurity, courses } = payload;
+    if (payload.version !== 2 || !validPatch(global) || typeof globalPurity !== "boolean" || !plain(courses) ||
+        !Object.entries(courses).every(([id, map]) => validCourse(id) && validPatch(map))) return invalid();
+    return batch(attempt => {
+      attempt(globalKey, () => save(globalKey, { ...defaults, ...global }));
+      attempt(purityKey, () => save(purityKey, globalPurity ? 1 : null));
+      for (const [id, map] of Object.entries(courses)) {
+        const key = prefix + id;
+        attempt(key, () => saveCourse(key, map));
+      }
+      if (options.replace) {
+        for (const key of courseKeys(options.knownCourseIds)) {
+          if (!Object.hasOwn(courses, key.slice(prefix.length))) attempt(key, () => save(key, null));
+        }
+      }
+    });
+  }
+  function resetAllPlugins(known) {
+    return batch(attempt => {
+      for (const key of [globalKey, purityKey, ...courseKeys(known, true)]) attempt(key, () => save(key, null));
+    });
+  }
+  return { getPlugins, setPlugins, getGlobalPlugins, setGlobalPlugins, getCoursePluginOverrides,
+    getGlobalPurity, setGlobalPurity, clearPluginOverride, watchPlugins, applyPluginsToAllCourses,
+    exportPluginsSnapshot, importPluginsSnapshot, resetAllPlugins };
+})(window,()=>localStorage,KEYS,DEFAULTS.plugins,plainObject),
     ...(function createOverlayStore(win, storage, key, write, plain, only, safeId) {
   const modes = ["week", "tree"];
   const pendingOps = new Map();
@@ -10353,9 +10619,13 @@ window.__learnIcon=window.__labIcon=(function(){
 
 
 (function(){
-  var pl=window.LearnStore ? window.LearnStore.getPlugins() : {scaffold:true,scratch:true};
-  document.body.classList.toggle("pl-no-scaffold",!pl.scaffold);
-  document.body.classList.toggle("pl-no-scratch",!pl.scratch);
+  var courseId=window.__LEARN_META?.courseId;
+  function syncScaffold(plugins){
+    // 两种解析都保留各自的展开进度，切换时不重建例题或草稿纸。
+    document.body.classList.toggle("pl-no-scaffold",plugins.scaffold===false);
+  }
+  syncScaffold(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncScaffold);
 
   /* 跨内核 1:1 临界阻尼 <details> 折展器（彻底替代 Safari 不支持的 ::details-content / interpolate-size） */
   function isDetLogicalOpen(det){
@@ -10479,16 +10749,15 @@ window.__learnIcon=window.__labIcon=(function(){
   var SKEY="learn.scratch.v1";
   var PENCIL_KEY="learn.scratch.pencilOnly";
   var LESSON_ID=(window.__LEARN_META&&window.__LEARN_META.lessonId)||location.pathname;
-  function scratchEnabled(){return window.LearnStore?.getPlugins?.()?.scratch!==false;}
+  var lessonCourse=window.__LEARN_META?.courseId;
+  function scratchEnabled(courseId=lessonCourse){
+    return window.LearnStore.getPlugins(courseId).scratch!==false;
+  }
   window.__learnScratchEnabled=scratchEnabled;
-  window.__learnWatchScratch=function(apply){
-    function sync(){apply(scratchEnabled());}
-    window.addEventListener("learn:plugins",sync,true);
-    window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") sync();});
-    window.addEventListener("pageshow",sync);
-    sync();
-  };
-  window.__learnWatchScratch(function(enabled){
+  function syncScratch(enabled){
+    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
+      wrap._stopScratch?.();
+    });
     document.body.classList.toggle("pl-no-scratch",!enabled);
     document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
       btn.disabled=!enabled;
@@ -10498,10 +10767,23 @@ window.__learnIcon=window.__labIcon=(function(){
         document.getElementById(btn.dataset.scratchToggle+"-fold")?.classList.remove("is-open");
       }
     });
-    if(!enabled) document.querySelectorAll(".scratch-wrap").forEach(function(wrap){
-      if(wrap._stopScratch) wrap._stopScratch();
+    return enabled;
+  }
+  // 换题不产生存储事件，复盘台在渲染新题前也走同一条显隐路径。
+  window.__learnSyncScratch=function(courseId){
+    return syncScratch(scratchEnabled(courseId));
+  };
+  window.__learnWatchScratch=function(scopeProvider,apply){
+    var initial=typeof scopeProvider==="function"?scopeProvider():scopeProvider;
+    var enabled=window.__learnSyncScratch(initial);
+    if(apply) apply(enabled);
+    return window.LearnStore.watchPlugins(scopeProvider,function(plugins){
+      var next=syncScratch(plugins.scratch!==false);
+      if(apply) apply(next);
     });
-  });
+  };
+  // 考试和复盘稍后由各自的宿主注册，不能再叠加全局订阅。
+  if(lessonCourse) window.__learnWatchScratch(lessonCourse);
   function readPencilPref(){
     try{return localStorage.getItem(PENCIL_KEY);}catch(e){return null;}
   }
@@ -10537,8 +10819,8 @@ window.__learnIcon=window.__labIcon=(function(){
     };
   }
 
-  function initScratch(wrap){
-    if(!wrap || !scratchEnabled()) return;
+  function initScratch(wrap,courseId=lessonCourse){
+    if(!wrap || !scratchEnabled(courseId)) return;
     if(wrap._inited){wrap._resize();return;}
     wrap._inited=true;
     var padId=wrap.id||"pad";
@@ -10664,7 +10946,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     canvas.addEventListener("pointerdown",function(e){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       e.preventDefault();
       clearStraySelection();
       if(e.pointerType==="mouse" && e.button!==0 && e.button!==1) return;
@@ -10726,6 +11008,7 @@ window.__learnIcon=window.__labIcon=(function(){
       cur=null;panning=false;panStart=null;activePid=null;syncCursor();
     }
     wrap._stopScratch=function(){
+      if(activePid!==null && canvas.hasPointerCapture?.(activePid)) canvas.releasePointerCapture(activePid);
       penDown=spaceDown=overCanvas=false;
       end(); // 收好正在书写的一笔，保留画布和本地记录
     };
@@ -10784,49 +11067,57 @@ window.__learnIcon=window.__labIcon=(function(){
       });
     }
     wrap.querySelector("[data-scratch-undo]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes.pop();redraw();savePadStrokes(padId,strokes);
     });
     wrap.querySelector("[data-scratch-clear]").addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(courseId)) return;
       strokes=[];redraw();savePadStrokes(padId,strokes);
       wrap.classList.remove("is-sweeping");void wrap.offsetWidth;wrap.classList.add("is-sweeping");
     });
     var overCanvas=false;
     box.addEventListener("pointerenter",function(){overCanvas=true;});
     box.addEventListener("pointerleave",function(){overCanvas=false;});
+    // 复盘换题时旧画布会被移出文档，须同时释放挂在全局的监听。
+    var lifetime=new AbortController();
+    var options={signal:lifetime.signal};
+    wrap._disposeScratch=function(){
+      wrap._stopScratch();
+      lifetime.abort();
+    };
     window.addEventListener("keydown",function(e){
       if(e.code==="Space" && overCanvas && (wrap.closest(".is-open") || wrap.hasAttribute("data-scratch-live"))){
         e.preventDefault();spaceDown=true;syncCursor();
       }
-    });
+    },options);
     window.addEventListener("keyup",function(e){
       if(e.code==="Space" && spaceDown){spaceDown=false;syncCursor();}
-    });
-    document.addEventListener("lab:theme",redraw);
-    window.addEventListener("resize",resize);
+    },options);
+    document.addEventListener("lab:theme",redraw,options);
+    window.addEventListener("resize",resize,options);
     syncGridBg();
     setTimeout(resize,60);
     setTimeout(resize,380);
   }
   window.__learnInitScratch=initScratch;
-  window.__learnMountScratch=function(host, padId){
-    if(!host || !scratchEnabled()) return null;
+  window.__learnMountScratch=function(host, padId, courseId=lessonCourse){
+    if(!host || !scratchEnabled(courseId)) return null;
     var safeId=String(padId||"pad").replace(/[^a-zA-Z0-9_-]/g,"_");
     var existing=host.querySelector(".scratch-wrap");
     if(existing && existing.id===safeId){
-      initScratch(existing);
+      initScratch(existing,courseId);
       return existing;
     }
+    existing?._disposeScratch?.();
     host.innerHTML=("\u003cdiv class=\"scratch-wrap\" id=\"__PAD_ID__\" data-scratch-live>\n            \u003cdiv class=\"scratch-bar\">\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"墨色\">\n                \u003cbutton type=\"button\" class=\"pen-swatch is-on\" data-pen=\"ink\" data-tip=\"主墨笔\" aria-label=\"主墨笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"accent\" data-tip=\"强调笔\" aria-label=\"强调笔\">\u003c/button>\n                \u003cbutton type=\"button\" class=\"pen-swatch\" data-pen=\"mark\" data-tip=\"批改笔\" aria-label=\"批改笔\">\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"笔画粗细\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"1.6\">\u003cspan class=\"sz-dot\" style=\"width:4px;height:4px\">\u003c/span>细\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-size=\"2.8\">\u003cspan class=\"sz-dot\" style=\"width:7px;height:7px\">\u003c/span>中\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-size=\"5.2\">\u003cspan class=\"sz-dot\" style=\"width:10px;height:10px\">\u003c/span>粗\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"hi\">荧光\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\" role=\"group\" aria-label=\"交互工具\">\n                \u003cbutton type=\"button\" class=\"tool-chip is-on\" data-tool=\"draw\">✎ 写\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"erase\">⌫ 擦\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-tool=\"pan\" data-tip=\"拖动画布（按住空格也可拖）\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.4-1.4a2 2 0 0 0-2.8 2.8l4.5 4.8A4 4 0 0 0 9.2 22H15a5 5 0 0 0 5-5v-6a2 2 0 0 0-2-2Z\"/>\u003c/svg> 拖动\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-pencil-only aria-pressed=\"false\" data-tip=\"开启后仅手写笔作画，单指平移画布，自动屏蔽手掌误触\">\u003csvg class=\"li\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>\u003c/svg> 仅笔写\u003c/button>\n              \u003c/div>\n              \u003cdiv class=\"scratch-grp\">\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-tall=\"__PAD_ID__\">⇕ 加高\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-undo=\"__PAD_ID__\">撤销\u003c/button>\n                \u003cbutton type=\"button\" class=\"tool-chip\" data-scratch-clear=\"__PAD_ID__\">清空\u003c/button>\n              \u003c/div>\n            \u003c/div>\n            \u003cdiv class=\"scratch-canvas-box\">\n              \u003ccanvas>\u003c/canvas>\n              \u003cdiv class=\"scratch-hud\">\n                \u003cbutton type=\"button\" class=\"pan-badge\" data-scratch-home=\"__PAD_ID__\">⌖ 回到原点 (\u003cspan data-pan-xy>0, 0\u003c/span>)\u003c/button>\n                \u003cspan data-scratch-hint>直接演算 · 按住空格或点「拖动」平移画布\u003c/span>\n              \u003c/div>\n            \u003c/div>\n          \u003c/div>").replace(/__PAD_ID__/g,safeId);
     var wrap=host.querySelector(".scratch-wrap");
-    if(wrap) initScratch(wrap);
+    if(wrap) initScratch(wrap,courseId);
     return wrap;
   };
 
   document.querySelectorAll("[data-scratch-toggle]").forEach(function(btn){
     btn.addEventListener("click",function(){
-      if(!scratchEnabled()) return;
+      if(!scratchEnabled(lessonCourse)) return;
       var id=btn.getAttribute("data-scratch-toggle");
       var fold=document.getElementById(id+"-fold");
       var wrap=document.getElementById(id);
@@ -11337,7 +11628,7 @@ window.__learnIcon=window.__labIcon=(function(){
     counter.textContent="已撕膜 "+peeked+" / "+targets.length;
   }
 
-  function setCloze(on){
+  function setCloze(on, restoring){
     observer.disconnect();
     host.classList.toggle("is-cloze",on);
     btnCloze.setAttribute("aria-pressed",on?"true":"false");
@@ -11347,29 +11638,38 @@ window.__learnIcon=window.__labIcon=(function(){
     if(on){
       observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","hidden","aria-hidden","style","inert"]});
       observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
-      if(window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
+      if(!restoring && window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
     }
     syncTargets();
   }
-  function syncRedSheet(){
-    var off=window.LearnStore?.getPlugins?.()?.redsheet===false;
+  var courseId=window.__LEARN_META?.courseId;
+  var suspended=null;
+  function syncRedSheet(plugins){
+    var off=plugins.redsheet===false;
     document.body.classList.toggle("pl-no-redsheet",off);
     btnCloze.disabled=off || document.body.classList.contains("mv-alt");
-    if(btnCloze.disabled && host.classList.contains("is-cloze")) setCloze(false);
-    else scheduleSync();
+    if(btnCloze.disabled && host.classList.contains("is-cloze")){
+      // 只恢复被开关暂停的盲背，不把普通阅读自动切成红板。
+      if(off) suspended=new Set(targets.filter(function(el){return el.classList.contains("is-peek");}));
+      setCloze(false);
+    }else if(!btnCloze.disabled && suspended){
+      setCloze(true,true);
+      targets.forEach(function(el){if(suspended.has(el)) el.classList.add("is-peek");});
+      suspended=null;
+      updateCount();
+    }else scheduleSync();
   }
   btnCloze.addEventListener("click",function(){
     if(!btnCloze.disabled) setCloze(!host.classList.contains("is-cloze"));
   });
-  document.addEventListener("learn:view",syncRedSheet);
-  window.addEventListener("learn:plugins",syncRedSheet,true);
-  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") syncRedSheet();});
-  window.addEventListener("pageshow",syncRedSheet);
+  function refreshRedSheet(){syncRedSheet(window.LearnStore.getPlugins(courseId));}
+  document.addEventListener("learn:view",refreshRedSheet);
+  window.LearnStore.watchPlugins(courseId,syncRedSheet);
   window.addEventListener("resize",scheduleSync);
   // 长卷自身也有入场动画，首次点击可能发生在父面板仍为透明时。
   (host.closest(".mv-pane") || host).addEventListener("animationend",scheduleSync);
   host.addEventListener("transitionend",scheduleSync);
-  syncRedSheet();
+  refreshRedSheet();
 
   host.addEventListener("click",function(e){
     if(!host.classList.contains("is-cloze")) return;
@@ -11760,17 +12060,21 @@ window.__learnIcon=window.__labIcon=(function(){
     syncWorldBacking();
 
     var scale=1, tx=0, ty=0, isAtFit=true;
-    var settleTimer=0;
+    var settleTimer=0, inputFrame=0, animationFrame=0, animationEnd=0;
     var suppressUntil=0;
     var pointers=new Map();
     var singleDrag=null;
     var pinch=null;
 
+    /* 首次 fit 必须同步。之后尺寸由观察器维护，只有需要指针锚点时才刷新屏幕原点。 */
+    var view={w:stage.clientWidth, h:stage.clientHeight};
+    var origin=null;
+    function invalidateOrigin(){ origin=null; }
+    function stageOrigin(){
+      return origin || (origin=stage.getBoundingClientRect());
+    }
     function viewSize(){
-      return {
-        w: Math.max(200, stage.clientWidth || 640),
-        h: Math.max(160, stage.clientHeight || 380)
-      };
+      return {w:Math.max(200,view.w || 640), h:Math.max(160,view.h || 380)};
     }
 
     function clampPos(nx, ny, s){
@@ -11786,21 +12090,73 @@ window.__learnIcon=window.__labIcon=(function(){
       };
     }
 
-    function markInteracting(){
-      world.classList.add("is-interacting");
+    function settle(){
       clearTimeout(settleTimer);
       settleTimer=setTimeout(function(){
+        if(inputFrame) return;
         world.classList.remove("is-interacting");
+        stage.classList.remove("is-interacting");
+        invalidateOrigin();
+        if(opts.onSettle) opts.onSettle();
       }, 70);
     }
 
+    /* 仅在 CSS 推镜期间跟踪合成矩阵。新手势接管画面所在位置，不能从终点起拖。 */
+    function visibleState(){
+      var m=new DOMMatrixReadOnly(getComputedStyle(world).transform);
+      return {scale:m.a*ss, tx:m.e, ty:m.f};
+    }
+    function interrupt(defer){
+      if(!animationFrame) return;
+      var current=visibleState();
+      scale=current.scale; tx=current.tx; ty=current.ty;
+      isAtFit=false;
+      cancelAnimationFrame(animationFrame);
+      animationFrame=0;
+      if(!defer) apply(false);
+    }
+    function follow(){
+      var current=visibleState();
+      if(performance.now()<animationEnd && (Math.abs(current.scale-scale)>.0001 ||
+          Math.abs(current.tx-tx)>.05 || Math.abs(current.ty-ty)>.05)){
+        if(opts.onFrame) opts.onFrame(current.scale,current.tx,current.ty,view);
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        animationFrame=0;
+        world.classList.remove("is-anim");
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
+    }
+
+    /* 输入按事件顺序在逻辑坐标中累积，只合并写屏。按钮、恢复和末帧仍可同步提交。 */
+    function queueInput(){
+      if(!inputFrame) inputFrame=requestAnimationFrame(flushInput);
+    }
+    function flushInput(){
+      if(inputFrame) apply(false);
+    }
     function apply(animate){
+      cancelAnimationFrame(inputFrame);
+      cancelAnimationFrame(animationFrame);
+      inputFrame=animationFrame=0;
       var wantAnim=!!(animate && !noMotion());
       world.classList.toggle("is-anim", wantAnim);
-      if(!wantAnim) markInteracting();
+      if(!world.classList.contains("is-interacting")){
+        world.classList.add("is-interacting");
+        stage.classList.add("is-interacting");
+      }
       /* 全程单一 2D translate+scale 语法（按逻辑 scale / ss 输出），杜绝 translate3d↔translate 停手 0.5px 抖动 */
       var cssScale=scale / ss;
       world.style.transform="translate("+tx.toFixed(2)+"px,"+ty.toFixed(2)+"px) scale("+cssScale.toFixed(5)+")";
+      if(wantAnim){
+        clearTimeout(settleTimer);
+        animationEnd=performance.now()+500;
+        animationFrame=requestAnimationFrame(follow);
+      }else{
+        if(opts.onFrame) opts.onFrame(scale,tx,ty,view);
+        settle();
+      }
       if(onChange) onChange(scale, tx, ty);
     }
 
@@ -11835,7 +12191,7 @@ window.__learnIcon=window.__labIcon=(function(){
       apply(animate);
     }
 
-    function zoomAt(nextScale, ax, ay, animate){
+    function zoomAt(nextScale, ax, ay, animate, defer){
       var lo=effectiveMinScale();
       var s1=Math.max(lo, Math.min(maxScale, Math.round(nextScale*1000)/1000));
       var vs=viewSize();
@@ -11848,7 +12204,8 @@ window.__learnIcon=window.__labIcon=(function(){
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
     function zoomBy(factor, animate){
@@ -11860,20 +12217,21 @@ window.__learnIcon=window.__labIcon=(function(){
       return Math.max(effectiveMinScale(), Math.min(maxScale, s));
     }
 
-    function setState(state, animate){
+    function setState(state, animate, defer){
       if(!state || ![state.scale, state.tx, state.ty].every(Number.isFinite)) return;
       scale=boundedScale(state.scale);
       var c=clampPos(state.tx, state.ty, scale);
       tx=c.x;
       ty=c.y;
       isAtFit=false;
-      apply(animate);
+      if(defer) queueInput();
+      else apply(animate);
     }
 
-    function focusPoint(worldX, worldY, targetScale, animate){
+    function focusPoint(worldX, worldY, targetScale, animate, defer){
       var vs=viewSize();
       var s=boundedScale(Number.isFinite(targetScale) ? targetScale : scale);
-      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false);
+      setState({scale:s, tx:vs.w/2-worldX*s, ty:vs.h/2-worldY*s}, animate!==false, defer);
     }
 
     function focusRect(rect, options){
@@ -11897,7 +12255,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     function stagePt(e){
-      var r=stage.getBoundingClientRect();
+      var r=stageOrigin();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     }
 
@@ -11911,8 +12269,9 @@ window.__learnIcon=window.__labIcon=(function(){
     function onPointerDown(e){
       if(e.pointerType==="mouse" && e.button!==0) return;
       if(e.target && e.target.closest && e.target.closest("[data-pz-ignore]")) return;
+      invalidateOrigin();
+      interrupt(false);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      world.classList.remove("is-anim");
 
       if(pointers.size===1){
         singleDrag={
@@ -11926,7 +12285,7 @@ window.__learnIcon=window.__labIcon=(function(){
         pinch=null;
       }else if(pointers.size===2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
@@ -11950,14 +12309,15 @@ window.__learnIcon=window.__labIcon=(function(){
 
       if(pinch && pointers.size>=2){
         var pts=Array.from(pointers.values());
-        var rect=stage.getBoundingClientRect();
+        var rect=stageOrigin();
         var mx=(pts[0].x + pts[1].x)/2 - rect.left;
         var my=(pts[0].y + pts[1].y)/2 - rect.top;
         var dist=Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
         var s1=Math.max(effectiveMinScale(), Math.min(maxScale, pinch.s0 * (dist / pinch.dist0)));
         var c=clampPos(mx - pinch.wx0*s1, my - pinch.wy0*s1, s1);
         scale=s1; tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
 
@@ -11972,45 +12332,44 @@ window.__learnIcon=window.__labIcon=(function(){
           var c2=clampPos(singleDrag.tx0 + dx, singleDrag.ty0 + dy, scale);
           tx=c2.x; ty=c2.y;
           isAtFit=false;
-          apply(false);
+          queueInput();
         }
       }
     }
 
     function onPointerEnd(e){
       if(!pointers.has(e.pointerId)) return;
+      flushInput();
       pointers.delete(e.pointerId);
-      if(singleDrag && e.pointerId===singleDrag.id){
-        if(singleDrag.moved){
-          suppressUntil=Date.now()+120;
-        }
-        singleDrag=null;
-      }
+      if(singleDrag && e.pointerId===singleDrag.id) singleDrag=null;
       if(pointers.size < 2) pinch=null;
       if(pointers.size===0){
+        if(stage.classList.contains("is-panning")) suppressUntil=Date.now()+120;
         stage.classList.remove("is-panning");
       }
     }
 
     function onWheel(e){
       e.preventDefault();
+      interrupt(true);
       var pt=stagePt(e);
       if(e.ctrlKey || e.metaKey){
         var factorCtrl=Math.exp(-Math.max(-180, Math.min(180, e.deltaY)) * 0.008);
-        zoomAt(scale * factorCtrl, pt.x, pt.y, false);
+        zoomAt(scale * factorCtrl, pt.x, pt.y, false, true);
         return;
       }
       var isTrackpadPan=(e.deltaMode===0 && Math.abs(e.deltaX) > 1);
       if(isTrackpadPan){
         var c=clampPos(tx - e.deltaX, ty - e.deltaY, scale);
         tx=c.x; ty=c.y;
-        apply(false);
+        isAtFit=false;
+        queueInput();
         return;
       }
       var normDy=(e.deltaMode===1) ? e.deltaY * 28 : e.deltaY;
       var clamped=Math.max(-180, Math.min(180, normDy));
       var factor=Math.exp(-clamped * 0.0018);
-      zoomAt(scale * factor, pt.x, pt.y, false);
+      zoomAt(scale * factor, pt.x, pt.y, false, true);
     }
 
     function onDblClick(e){
@@ -12024,7 +12383,13 @@ window.__learnIcon=window.__labIcon=(function(){
       }
     }
 
-    function onResize(){
+    function onResize(entries){
+      invalidateOrigin();
+      var rect=entries[0] && entries[0].contentRect;
+      var w=rect ? Math.round(rect.width) : stage.clientWidth;
+      var h=rect ? Math.round(rect.height) : stage.clientHeight;
+      if(view.w===w && view.h===h) return;
+      view={w:w,h:h};
       if(isAtFit){
         fit(false);
         return;
@@ -12041,7 +12406,14 @@ window.__learnIcon=window.__labIcon=(function(){
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerEnd);
     window.addEventListener("pointercancel", onPointerEnd);
-    window.addEventListener("resize", onResize, { passive: true });
+    var viewport=window.visualViewport;
+    var resize=typeof ResizeObserver==="undefined" ? onResize : invalidateOrigin;
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("scroll", invalidateOrigin, true);
+    if(viewport){
+      viewport.addEventListener("scroll", invalidateOrigin);
+      viewport.addEventListener("resize", invalidateOrigin);
+    }
 
     var ro=null;
     if(typeof ResizeObserver!=="undefined"){
@@ -12058,11 +12430,17 @@ window.__learnIcon=window.__labIcon=(function(){
       zoomAt: zoomAt,
       setState: setState,
       focusPoint: focusPoint,
+      flushInput: flushInput,
+      interrupt: function(){ interrupt(false); },
       focusRect: focusRect,
       setNaturalSize: setNaturalSize,
       getState: function(){ return { scale: scale, tx: tx, ty: ty }; },
       destroy: function(){
         clearTimeout(settleTimer);
+        cancelAnimationFrame(inputFrame);
+        cancelAnimationFrame(animationFrame);
+        world.classList.remove("is-interacting","is-anim");
+        stage.classList.remove("is-interacting","is-panning");
         stage.removeEventListener("click", onClickCapture, true);
         stage.removeEventListener("pointerdown", onPointerDown);
         stage.removeEventListener("wheel", onWheel);
@@ -12070,7 +12448,12 @@ window.__learnIcon=window.__labIcon=(function(){
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerEnd);
         window.removeEventListener("pointercancel", onPointerEnd);
-        window.removeEventListener("resize", onResize);
+        window.removeEventListener("resize", resize);
+        window.removeEventListener("scroll", invalidateOrigin, true);
+        if(viewport){
+          viewport.removeEventListener("scroll", invalidateOrigin);
+          viewport.removeEventListener("resize", invalidateOrigin);
+        }
         if(ro) ro.disconnect();
       }
     };
@@ -13074,7 +13457,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 })();
 
-(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory) {
+(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -13083,7 +13466,7 @@ window.__learnIcon=window.__labIcon=(function(){
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
   const chips = [...stage.querySelectorAll("[data-read-block]")];
-  const wires = installWires(stage, chips, exits, observatory);
+  const wires = installWires(stage, chips, exits, observatory, mountReadingSky);
   const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
   const next = sheet.querySelector("[data-read-next]");
@@ -13091,20 +13474,16 @@ window.__learnIcon=window.__labIcon=(function(){
   let current = 0;
   const bridgeBox = exits.querySelector("[data-crossbridge-box]");
   if (bridgeBox) {
-    const syncBridges = () => {
-      if (store.getPlugins().crossbridge === false) bridgeBox.remove();
+    const syncBridges = plugins => {
+      if (plugins.crossbridge === false) bridgeBox.remove();
       else if (!bridgeBox.isConnected || bridgeBox.hidden) {
         bridgeBox.hidden = false;
         exits.append(bridgeBox);
       }
       wires.draw();
     };
-    window.addEventListener("learn:plugins", syncBridges);
-    window.addEventListener("storage", event => {
-      if (!event.key || event.key === store.KEYS.plugins) syncBridges();
-    });
-    window.addEventListener("pageshow", syncBridges);
-    syncBridges();
+    store.watchPlugins(courseId, syncBridges);
+    syncBridges(store.getPlugins(courseId));
   }
   function currentProgress() {
     const record = store.getNode(storageKey);
@@ -13172,6 +13551,7 @@ window.__learnIcon=window.__labIcon=(function(){
     const open = mode === "node";
     if (open) current = index;
     pane.dataset.readMode = mode;
+    wires.syncSky();
     placeTools();
     const exitHost = map ? stage : pane;
     if (exits.parentElement !== exitHost) exitHost.append(exits);
@@ -13289,6 +13669,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
+    wires.syncSky();
     placeTools();
     if (event.detail === "scroll") {
       window.__labSyncSlider(modes[0], true);
@@ -13306,15 +13687,27 @@ window.__learnIcon=window.__labIcon=(function(){
   else if (index >= 0) openNode(index);
   else show(scroll ? "scroll" : "starmap", -1, true);
   store.upsertNode(storageKey, { visitedAt: Date.now() });
-})({"courseId":"biol110","id":"biol110/w1/1.2","nodeId":"carbs-lipids","storageKey":"biol110::node-carbs-lipids","blocks":[{"id":"polymers","blockIndices":[0,1]},{"id":"glycosidic-bonds","blockIndices":[2,3]},{"id":"amphipathic","blockIndices":[4,5]},{"id":"structure-review","blockIndices":[6,7,8]}]}, function installLessonWires(stage, chips, exits, observatory) {
+})({"courseId":"biol110","id":"biol110/w1/1.2","nodeId":"carbs-lipids","storageKey":"biol110::node-carbs-lipids","blocks":[{"id":"polymers","blockIndices":[0,1]},{"id":"glycosidic-bonds","blockIndices":[2,3]},{"id":"amphipathic","blockIndices":[4,5]},{"id":"structure-review","blockIndices":[6,7,8]}]}, function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
   const sky = stage.querySelector(".sm-sky");
+  const pane = stage.closest("#mv-scroll");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let instrument, frame;
+  let instrument, margins, frame;
+  function syncSky() {
+    const active = pane.classList.contains("is-on");
+    const map = pane.dataset.readMode === "starmap";
+    if (active && map) instrument?.resume();
+    else instrument?.pause();
+    if (active && !map) margins?.resume();
+    else margins?.pause();
+  }
   function syncPalette() {
     const enabled = document.body.dataset.palette === "astrolabe";
     if (enabled === !!instrument) return;
     instrument?.destroy();
+    margins?.destroy();
     instrument = enabled ? observatory(sky, "lesson-sky") : null;
+    margins = enabled ? mountReadingSky(document.body, observatory) : null;
+    syncSky();
     instrument?.sync(.65, 0, 0);
   }
   syncPalette();
@@ -13395,7 +13788,7 @@ window.__learnIcon=window.__labIcon=(function(){
     halo.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.22)" }],
       { duration: 850, easing: "ease-out" }).finished.catch(() => {}).finally(() => halo.remove());
     for (const { from, path } of edges) {
-      if (from !== chip || !path.hasAttribute("d")) continue;
+      if (from !== chip || !path.isConnected || !path.hasAttribute("d")) continue;
       const star = append("circle");
       star.setAttribute("r", 4);
       const length = path.getTotalLength();
@@ -13406,15 +13799,15 @@ window.__learnIcon=window.__labIcon=(function(){
       star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.catch(() => {}).finally(() => star.remove());
     }
   }
-  return { draw, paint, light, highlight };
-}, function observatory(sky, uid) {
+  return { draw, paint, light, highlight, syncSky };
+}, function observatory(sky, uid, reading = false) {
   function svg(parent, tag, attrs) {
     const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
     parent.append(item);
     return item;
   }
-  const layers = [];
+  const layers = [], pulses = [];
   function layer(item, depth, w, h) {
     item.style.setProperty("--tile-w", w + "px");
     item.style.setProperty("--tile-h", h + "px");
@@ -13428,18 +13821,20 @@ window.__learnIcon=window.__labIcon=(function(){
     const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
     if (seconds) {
       field.classList.add("sm-twinkle");
-      field.style.setProperty("--period", seconds + "s");
-      field.style.setProperty("--phase", -delay + "s");
+      pulses.push({ field, period: seconds * 1000, phase: delay * 1000 });
     }
     return pattern;
   }
 
-  const nebula = layer(document.createElement("span"), .10, 1080, 760);
-  nebula.item.className = "sm-nebula";
-  sky.append(nebula.item);
+  if (!reading) {
+    const nebula = layer(document.createElement("span"), .10, 1080, 760);
+    nebula.item.className = "sm-nebula";
+    sky.append(nebula.item);
+  }
 
   // 星图从半个图幅处开始显示。让北斗落在窄屏左上方，其余星座散布在不同方位。
-  const chart = layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
+  const chart = reading ? { item: sky, w: 480, h: 760 } :
+    layer(svg(sky, "svg", { class: "sm-graticule" }), .24, 936, 600);
   const thread = tile(chart, "thread");
   const lights = [tile(chart, "gold", 9, 2), tile(chart, "ivory", 13, 9)];
   const flare = "M0-6Q.6-.7 4.6 0Q.6.7 0 6Q-.6.7-4.6 0Q-.6-.7 0-6Z";
@@ -13460,15 +13855,23 @@ window.__learnIcon=window.__labIcon=(function(){
       svg(group, "path", { d: flare, transform: "translate(" + cx + " " + cy + ")", fill: i % 2 ? "var(--ink)" : "currentColor" });
     });
   }
-  // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
-  constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
-  constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
-  constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
-  constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
-  constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  if (reading) {
+    // 窄页边以纵向星座为主，星尘和连线共用一张图幅。
+    constellation([[34,86],[65,117],[74,151],[77,192],[91,242],[42,254],[37,201]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[67,556],[105,527],[76,489],[117,456],[93,418]], [2,4]);
+    constellation([[310,283],[272,321],[238,363],[191,420],[223,308],[308,392]], [2,3], [[0,1,2,3],[4,2,5]]);
+    constellation([[393,547],[425,578],[444,626],[404,648],[379,603]], [0,3], [[0,1,2,3,4,1]]);
+  } else {
+    // 北斗七星、仙后座、天琴座、猎户座与天鹅座。分支复用已有星点。
+    constellation([[510,352],[558,338],[599,354],[641,379],[699,406],[737,355],[657,346]], [1,5], [[0,1,2,3,4,5,6,3]]);
+    constellation([[90,382],[148,425],[163,369],[221,401],[257,345]], [2,4]);
+    constellation([[355,112],[381,141],[442,151],[423,200],[365,187]], [0,3], [[0,1,2,3,4,1]]);
+    constellation([[801,65],[839,147],[864,135],[888,121],[896,51],[809,211],[905,194]], [0,6], [[0,1,2,3,4],[5,1],[3,6]]);
+    constellation([[519,229],[569,194],[616,169],[693,125],[579,110],[661,222]], [2,3], [[0,1,2,3],[4,2,5]]);
+  }
 
-  // 星尘按亮度合并路径。只让两簇较亮的微粒漂移，动画数量与视口大小无关。
-  const stars = layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
+  // 星尘按亮度合并路径，采样开销与视口大小无关。
+  const stars = reading ? chart : layer(svg(sky, "svg", { class: "sm-stars" }), .40, 640, 492);
   let seed = 9217;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function scatter(pattern, count, size, color) {
@@ -13476,9 +13879,114 @@ window.__learnIcon=window.__labIcon=(function(){
     for (let i = 0; i < count; i++) d += "M" + Math.floor(random() * stars.w) + " " + Math.floor(random() * stars.h) + "h.01";
     svg(pattern, "path", { d, stroke: color, "stroke-width": size, "stroke-linecap": "round" });
   }
-  scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
-  scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
-  scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  if (reading) {
+    scatter(thread, 98, 1.2, "#f4efe38c");
+    scatter(lights[0], 29, 1.6, "currentColor");
+    scatter(lights[1], 17, 1.8, "var(--ink)");
+  } else {
+    scatter(tile(stars, "dust"), 126, 1, "#f4efe35c");
+    scatter(tile(stars, "motes", 14, 6), 45, 1.5, "#e6c27ab5");
+    scatter(tile(stars, "embers", 19, 13), 21, 1.8, "#fff6e2b5");
+  }
+
+  // 所有星簇共用一个采样时钟。仅写 opacity，绝不移动 SVG pattern 的填充矩形。
+  const root = document.documentElement;
+  const media = matchMedia("screen and (prefers-reduced-motion: no-preference)");
+  const events = new AbortController();
+  const options = { signal: events.signal, passive: true };
+  const start = performance.now();
+  let timer, pointerFrame, paused = false, away = false, running = false;
+  let visible = !window.IntersectionObserver;
+  function sample() {
+    const elapsed = performance.now() - start;
+    for (const { field, period, phase } of pulses) {
+      const angle = (elapsed + phase) * 2 * Math.PI / period;
+      field.style.opacity = (.705 - .225 * Math.cos(angle)).toFixed(4);
+    }
+    timer = setTimeout(sample, 1000 / 12);
+  }
+  function syncAmbient() {
+    const enabled = !events.signal.aborted && visible && !paused && !away && !document.hidden &&
+      media.matches && document.body.dataset.palette === "astrolabe" &&
+      root.dataset.ambient !== "off" && document.body.dataset.ambient !== "off";
+    if (running === enabled) return;
+    running = enabled;
+    sky.classList.toggle("is-breathing", running);
+    if (running) {
+      sample();
+      syncParallax();
+    } else {
+      clearTimeout(timer);
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = null;
+    }
+  }
+  const viewport = window.IntersectionObserver && new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1];
+    visible = entry.isIntersecting && entry.intersectionRatio > 0;
+    syncAmbient();
+  }, { threshold: [0, .000001] });
+  viewport?.observe(sky);
+  const preferences = new MutationObserver(syncAmbient);
+  preferences.observe(root, { attributeFilter: ["data-ambient"] });
+  preferences.observe(document.body, { attributeFilter: ["data-palette", "data-ambient"] });
+  media.addEventListener("change", syncAmbient, options);
+  document.addEventListener("visibilitychange", syncAmbient, options);
+  window.addEventListener("pagehide", () => { away = true; syncAmbient(); }, options);
+  window.addEventListener("pageshow", () => { away = false; syncAmbient(); }, options);
+  const controller = {
+    syncAmbient,
+    pause() { paused = true; syncAmbient(); },
+    resume() { paused = false; syncAmbient(); },
+    destroy() {
+      events.abort();
+      syncAmbient();
+      viewport?.disconnect();
+      preferences.disconnect();
+      if (reading) sky.remove();
+      else sky.replaceChildren();
+    },
+  };
+
+  // 每移动半个图幅就回卷一格。鼠标只附加少量偏移，不读布局，也不干预相机。
+  let scale = 0, tx = 0, ty = 0, dx = 0, dy = 0;
+  const wrap = (v, period) => v - Math.round(v / period) * period;
+  function syncParallax() {
+    if (!running) return;
+    for (const { item, depth, w, h } of layers) {
+      const z = 1 + scale * depth * .46;
+      const x = wrap((tx + dx) * depth, w * z), y = wrap((ty + dy) * depth, h * z);
+      item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
+    }
+  }
+  syncAmbient();
+  if (reading) return controller;
+
+  // 全屏课程把星野放在地图根节点，切换主题后也要监听原来的相机舞台。
+  const stage = sky.closest(".sm-map")?.querySelector(".sm-stage") ?? sky.parentElement;
+  if (stage.matches(".sm-stage")) {
+    function pointer(e) {
+      if (!running || e.pointerType !== "mouse" || e.buttons || root.dataset.motion === "off") return;
+      const reset = e.type === "pointerleave";
+      dx = reset ? 0 : (e.clientX / innerWidth - .5) * 18;
+      dy = reset ? 0 : (e.clientY / innerHeight - .5) * 12;
+      if (pointerFrame == null) pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = null;
+        syncParallax();
+      });
+    }
+    stage.addEventListener("pointermove", pointer, options);
+    stage.addEventListener("pointerleave", pointer, options);
+    // 相机的 is-anim 可在推镜后保留。只在实际过渡期间缓存星空。
+    function transition(e) {
+      if (e.propertyName === "transform" && e.target.matches(".sm-world")) {
+        sky.classList.toggle("is-flying", e.type === "transitionrun");
+      }
+    }
+    for (const type of ["transitionrun", "transitionend", "transitioncancel"]) {
+      stage.addEventListener(type, transition, options);
+    }
+  }
 
   // 外框跟随卡片宽高，四角星芒独立使用正方形视口，避免宽节点把星芒拉长。
   const reticle = svg(document.createDocumentFragment(), "svg", { class: "sm-reticle", "aria-hidden": true });
@@ -13492,16 +14000,25 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   // 课程图自带方向标记。节内连线按目标节点顺序排列，第一条指向第二张卡片。
-  const lessonWires = sky.parentElement?.querySelector(".read-wires");
+  const lessonWires = stage.querySelector(".read-wires");
   let incoming;
-  const wrap = (v, period) => v - Math.round(v / period) * period;
+  // 旧地图控制器销毁时直接移除整张图，即使已在屏外也要释放全局监听。
+  const map = stage.closest(".sm-map");
+  const removal = map && new MutationObserver(() => { if (!sky.isConnected) destroy(); });
+  if (map?.parentElement) removal.observe(map.parentElement, { childList: true });
+  function destroy() {
+    removal?.disconnect();
+    incoming?.classList.remove("sm-upstream");
+    reticle.remove();
+    sky.classList.remove("is-flying");
+    controller.destroy();
+  }
   return {
-    sync(scale, tx, ty) {
-      for (const { item, depth, w, h } of layers) {
-        const z = 1 + scale * depth * .46;
-        const x = wrap(tx * depth, w * z), y = wrap(ty * depth, h * z);
-        item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
-      }
+    ...controller,
+    destroy,
+    sync(zoom, x, y) {
+      scale = zoom; tx = x; ty = y;
+      syncParallax();
     },
     lock(card) {
       if (reticle.parentNode === card) return;
@@ -13514,11 +14031,16 @@ window.__learnIcon=window.__labIcon=(function(){
         incoming?.classList.add("sm-upstream");
       }
     },
-    destroy() {
-      incoming?.classList.remove("sm-upstream");
-      reticle.remove();
-      sky.replaceChildren();
-    },
   };
+}, function mountReadingSky(root = document.body, create = observatory) {
+  const existing = root.querySelector(":scope > .reading-sky");
+  if (existing) return existing.controller;
+  const sky = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  sky.setAttribute("class", "reading-sky");
+  sky.setAttribute("aria-hidden", "true");
+  sky.setAttribute("focusable", "false");
+  root.prepend(sky);
+  sky.controller = create(sky, "reading-sky", true);
+  return sky.controller;
 });</script>
 </body></html>
