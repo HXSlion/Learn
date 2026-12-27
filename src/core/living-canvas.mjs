@@ -1,5 +1,5 @@
 /* ============================================================
-   Learn · 实时数学艺术画布引擎（纯原生 Canvas 2D · 零依赖 · 60fps）
+   Learn · 实时数学艺术画布引擎（纯原生 Canvas 2D · 零依赖）
    - 供多课程首页（学科展台）与课程主页（Hero 封面）共享
    - 自动响应 6 套白昼/夜读主题与三档动效开关（data-motion="off" 时静帧省电）
    ============================================================ */
@@ -8,17 +8,19 @@ export const LIVING_CANVAS_JS = `
 function createLivingMathCanvas(canvas, getState){
   if(!canvas) return {redraw:function(){}};
   var ctx=canvas.getContext("2d");
+  var host=canvas.parentElement;
   var mx=0.5, my=0.5, tx=0.5, ty=0.5;
-  var t=0, raf=null, lastTs=0;
+  var t=0, raf=null, lastTs=null;
+  var inView=!window.IntersectionObserver, pageActive=true;
+  var dim=null, colors=null, dpr=0;
 
-  function palette(c){
+  function palette(){
     var night=document.body.classList.contains("xa-night");
     var cs=getComputedStyle(document.body);
     var accent=cs.getPropertyValue("--accent").trim()||(night?"#B69BD9":"#15776F");
     var primary=cs.getPropertyValue("--primary").trim()||(night?"#F6C177":"#FF6A3D");
     return {
       night:night,
-      main:night?(c.nightColor||accent):(c.color||accent),
       accent:primary,
       ink:cs.getPropertyValue("--ink").trim()||(night?"#E6DFCE":"#1D1B3A"),
       ink2:cs.getPropertyValue("--ink2").trim()||(night?"#9C93AE":"#5D5A82"),
@@ -26,19 +28,9 @@ function createLivingMathCanvas(canvas, getState){
     };
   }
 
-  function resize(){
-    var host=canvas.parentElement;
-    if(!host) return {w:600,h:400};
-    var r=host.getBoundingClientRect();
-    var dpr=Math.min(window.devicePixelRatio||1,2);
-    var w=Math.max(10,Math.floor(r.width));
-    var h=Math.max(10,Math.floor(r.height));
-    if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){
-      canvas.width=Math.floor(w*dpr);
-      canvas.height=Math.floor(h*dpr);
-    }
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    return {w:w,h:h};
+  function resize(rect){
+    dim={w:Math.floor(rect.width),h:Math.floor(rect.height)};
+    redraw();
   }
 
   function drawCalculus(w,h,p,time){
@@ -258,11 +250,10 @@ function createLivingMathCanvas(canvas, getState){
 
   function frame(dt){
     var st=getState();
-    var dim=resize();
     ctx.clearRect(0,0,dim.w,dim.h);
-    var k=1-Math.exp(-5*(dt||0.016));
+    var k=1-Math.exp(-5*dt);
     mx+=(tx-mx)*k;my+=(ty-my)*k;
-    var p=palette(st.course||{});
+    var p=colors;
     var m=(st.course&&st.course.canvasMode)||"calculus";
     if(m==="linalg") drawLinalg(dim.w,dim.h,p,t);
     else if(m==="prob") drawProb(dim.w,dim.h,p,t);
@@ -271,26 +262,63 @@ function createLivingMathCanvas(canvas, getState){
     else drawCalculus(dim.w,dim.h,p,t);
   }
 
+  function stop(){
+    if(raf!==null) cancelAnimationFrame(raf);
+    raf=null;
+    lastTs=null;
+  }
+  function visible(){
+    return pageActive && !document.hidden && inView && dim && dim.w>0 && dim.h>0;
+  }
   function loop(now){
-    if(document.hidden){raf=null;lastTs=0;return;}
-    var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
-      (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
-    var dt=0.016;
-    if(typeof now==="number"){
-      if(lastTs>0) dt=Math.min(0.05,Math.max(0,(now-lastTs)/1000));
-      lastTs=now;
-    }
-    if(!reduced) t+=dt;
+    raf=null;
+    if(!visible()){stop();return;}
+    var dt=lastTs===null?0:Math.min(0.05,Math.max(0,(now-lastTs)/1000));
+    lastTs=now;
+    t+=dt;
     frame(dt);
-    if(!reduced) raf=requestAnimationFrame(loop);
-    else{raf=null;lastTs=0;}
+    raf=requestAnimationFrame(loop);
   }
 
-  document.addEventListener("visibilitychange",function(){
-    if(!document.hidden && !raf){lastTs=0;raf=requestAnimationFrame(loop);}
+  // 尺寸、调色板和偏好只在事件中更新。离屏时只记失效，恢复后再分配位图。
+  function redraw(){
+    if(!visible()){stop();return;}
+    var ratio=Math.min(window.devicePixelRatio||1,2);
+    var w=Math.floor(dim.w*ratio), h=Math.floor(dim.h*ratio);
+    if(canvas.width!==w || canvas.height!==h || dpr!==ratio){
+      if(canvas.width!==w) canvas.width=w;
+      if(canvas.height!==h) canvas.height=h;
+      dpr=ratio;
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    if(!colors) colors=palette();
+    var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
+      (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+    if(reduced) stop();
+    frame(0);
+    if(!reduced && raf===null) raf=requestAnimationFrame(loop);
+  }
+  document.addEventListener("visibilitychange",redraw);
+  window.addEventListener("pagehide",function(){pageActive=false;stop();});
+  window.addEventListener("pageshow",function(){pageActive=true;redraw();});
+  document.addEventListener("lab:motion",redraw);
+  document.addEventListener("lab:theme",function(){colors=null;redraw();});
+  if(window.IntersectionObserver){
+    new IntersectionObserver(function(entries){
+      inView=entries[entries.length-1].isIntersecting;
+      redraw();
+    }).observe(canvas);
+  }
+  if(window.ResizeObserver){
+    new ResizeObserver(function(entries){resize(entries[0].contentRect);}).observe(canvas);
+  }else{
+    resize((host||canvas).getBoundingClientRect());
+  }
+  window.addEventListener("resize",function(){
+    if(!window.ResizeObserver) resize((host||canvas).getBoundingClientRect());
+    else if(dpr!==Math.min(window.devicePixelRatio||1,2)) redraw();
   });
 
-  var host=canvas.parentElement;
   if(host){
     host.addEventListener("pointermove",function(e){
       var r=host.getBoundingClientRect();
@@ -299,9 +327,6 @@ function createLivingMathCanvas(canvas, getState){
     });
     host.addEventListener("pointerleave",function(){tx=0.5;ty=0.5;});
   }
-  window.addEventListener("resize",function(){frame(0);});
-  document.addEventListener("lab:theme",function(){frame(0);});
-  raf=requestAnimationFrame(loop);
-  return {redraw:function(){frame(0);if(!raf){lastTs=0;raf=requestAnimationFrame(loop);}}};
+  return {redraw:redraw};
 }
 `;
