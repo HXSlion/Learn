@@ -1838,9 +1838,41 @@ async function verifyM6(browser, engine) {
           return issues;
         });
         test(!defects.length, id + " " + width + " 画布重叠或越界 " + defects);
+        const labels = id === "math105" ? "Ch2,Ch4,Ch5,Ch7,Ch9" :
+          id === "math206" ? "W0,W1,W2,W3,W4,W5,W6,W7" : "W1,W2,W3,W4,W5,W6,W7";
+        test(await page.locator(".sm-watermark").evaluateAll((els, labels) => els.map(e => e.textContent).join() === labels &&
+          els.every(e => +getComputedStyle(e).opacity >= .16), labels), id + " 章节水印错位或过暗");
+        if (width === 390) {
+          for (const pure of [true, false]) {
+            const clipped = await page.evaluate(async pure => {
+              window.LearnStore.setGlobalPurity(pure);
+              await document.fonts.ready;
+              const failures = [];
+              const dock = document.querySelector(".cp-dock");
+              const tabs = dock.querySelector(".atlas-mode"), links = dock.querySelector(".cp-links");
+              if (document.documentElement.scrollWidth > innerWidth || dock.scrollWidth > dock.clientWidth ||
+                  tabs.scrollWidth > tabs.clientWidth || tabs.getBoundingClientRect().right > links.getBoundingClientRect().left)
+                failures.push("工具坞横溢");
+              for (const button of dock.querySelectorAll(".atlas-mode button,.cp-links > :is(a,button)")) {
+                const bounds = button.parentElement.getBoundingClientRect();
+                const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+                while (walker.nextNode()) {
+                  const node = walker.currentNode;
+                  if (!node.textContent.trim() || node.parentElement.closest("svg") || !node.parentElement.getClientRects().length) continue;
+                  const range = document.createRange();
+                  range.selectNodeContents(node);
+                  const r = range.getBoundingClientRect();
+                  if (!r.width || r.left < bounds.left || r.right > bounds.right || r.top < bounds.top || r.bottom > bounds.bottom ||
+                      !button.contains(document.elementFromPoint(r.right - 1, r.top + r.height / 2))) failures.push(node.textContent);
+                }
+              }
+              return failures;
+            }, pure);
+            test(!clipped.length, id + " 390px 纯净=" + pure + " 文字裁切 " + clipped);
+          }
+          console.log("  M6 " + id + " 390×844 纯净开关 / 水印 " + labels);
+        }
         if (id !== "biol110") continue;
-        test(await page.locator(".sm-watermark").evaluateAll(els => els.map(e => e.textContent).join() === "W1,W2,W3,W4,W5,W6,W7" &&
-          els.every(e => +getComputedStyle(e).opacity >= .16)), "周次水印缺失或过暗");
         await page.click('[data-am="compact"]');
         await page.locator(".cp-index").nth(2).click();
         await page.waitForFunction(() => document.querySelectorAll(".cp-index")[2].getAttribute("aria-current") === "location");
@@ -1967,6 +1999,9 @@ async function verifyM6(browser, engine) {
     await math.close();
     // 另用连续绘制的膜模型实测关闭时停帧。
     await page.goto(course("biol110/w2/2.1"));
+    // 关闭第三页后 Chrome 可能把设置页放在前台，令学案 rAF 限频至 1 Hz。
+    // 保持学案在前台，区分滚出视口与被其他页签遮住这两种休眠原因。
+    await page.bringToFront();
     await page.evaluate(() => window.__labSetMotion("snappy"));
     await page.click('[data-read-to="scroll"]');
     await page.locator(".fig-card").scrollIntoViewIfNeeded();
@@ -1976,6 +2011,27 @@ async function verifyM6(browser, engine) {
       new MutationObserver(() => window.draws++).observe(cv, { attributes: true, attributeFilter: ["width"] });
     });
     await page.waitForFunction(() => window.draws > 2);
+    const measure = async (label, active) => {
+      await page.waitForTimeout(350);
+      const count = await page.evaluate(async () => {
+        const start = window.draws;
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        return window.draws - start;
+      });
+      console.log("  M6 膜模型 " + label + " · 1 秒重绘 " + count);
+      test(active ? count > 1 : count === 0, "膜模型 " + label + " 重绘次数异常 " + count);
+    };
+    await measure("可见", true);
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await page.waitForFunction(() => document.querySelector("[data-fig-canvas]").getBoundingClientRect().bottom < 0);
+    await measure("离屏", false);
+    await page.locator(".fig-card").scrollIntoViewIfNeeded();
+    await measure("回到视口", true);
+    for (const mode of ["off", "snappy"]) {
+      await settings.evaluate(mode => window.__labSetMotion(mode), mode);
+      await page.waitForFunction(m => document.documentElement.dataset.motion === m, mode);
+      await measure("跨页签 " + mode, mode !== "off");
+    }
     await update("biol110", { figure: false });
     await page.waitForSelector(".fig-card.is-plugin-off", { state: "attached" });
     const frozen = await page.evaluate(() => window.draws);
@@ -2059,6 +2115,138 @@ async function verifyM6(browser, engine) {
   }
 }
 
+// 两个独立脚本上下文共享真实 localStorage。每轮先验收实时状态，再重载两页核对持久值。
+async function verifyPluginRaces(browser, engine) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  const errors = [];
+  ctx.on("page", p => {
+    p.on("pageerror", e => errors.push(e.message));
+    p.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+  });
+  const test = (ok, msg) => check(engine, ok, "M6 " + msg);
+  const tabs = await Promise.all([ctx.newPage(), ctx.newPage()]);
+  const [a, b] = tabs;
+  const both = fn => Promise.all(tabs.map(fn));
+  const url = id => baseUrl + "/courses/" + id + "/index.html";
+  const read = (tab, global) => tab.evaluate(global => {
+    const api = window.LearnStore;
+    const disk = JSON.parse(localStorage.getItem(global ? api.KEYS.plugins : api.KEYS.coursePluginsPrefix + "math206"));
+    const snapshot = api.exportPluginsSnapshot();
+    const saved = global ? snapshot.global : snapshot.courses.math206;
+    const ok = disk && Object.keys(disk).length === (global ? 8 : 2) &&
+      Object.values(disk).every(value => typeof value === "boolean") &&
+      ["figure", "scratch"].every(id => disk[id] === false && saved?.[id] === false &&
+        document.querySelector('[data-pl="' + id + '"]').getAttribute("aria-checked") === "false") &&
+      !document.querySelector("#cp-error").textContent;
+    return ok ? null : { disk, saved };
+  }, global);
+  try {
+    await both(p => p.goto(url("math206") + "#r-pl-list"));
+    for (const [mode, rounds] of [["UI", 15], ["API", 18], ["global", 15]]) {
+      const global = mode === "global";
+      let lost = 0;
+      for (let round = 0; round < rounds; round++) {
+        await a.evaluate(global => {
+          const api = window.LearnStore;
+          api.clearPluginOverride("math206");
+          if (global) api.setGlobalPlugins({ figure: true, scratch: true });
+        }, global);
+        await both(p => p.waitForFunction(() => ["figure", "scratch"].every(id =>
+          document.querySelector('[data-pl="' + id + '"]').getAttribute("aria-checked") === "true")));
+        if (mode === "UI") await both(p => p.evaluate(() => {
+          if (document.getElementById("cp-plugins").hidden) document.querySelector('[aria-controls="cp-plugins"]').click();
+        }));
+        const at = Date.now() + 80;
+        await both((p, i) => p.evaluate(async ({ mode, at, id }) => {
+          if (mode === "UI") {
+            const button = document.querySelector('[data-pl="' + id + '"]');
+            await new Promise(r => setTimeout(r, Math.max(0, at - Date.now())));
+            button.click();
+          } else if (mode === "global") window.LearnStore.setGlobalPlugins({ [id]: false });
+          else window.LearnStore.setPlugins({ [id]: false }, "math206");
+        }, { mode, at, id: i ? "scratch" : "figure" }));
+        await a.waitForTimeout(150);
+        const live = await both(p => read(p, global));
+        await both(p => p.reload());
+        const persisted = await both(p => read(p, global));
+        if ([...live, ...persisted].some(Boolean)) {
+          lost++;
+          if (lost === 1) console.log({ mode, round, live, persisted });
+        }
+      }
+      test(!lost, mode + " 插件并发丢写 " + lost + "/" + rounds);
+      console.log("  M6 插件 " + mode + " · " + rounds + " 轮 · UI / 磁盘 / 快照 / 重载丢写 " + lost);
+    }
+
+    // 远端明确覆盖、清除、同步、导入、恢复出厂都不能被刚才的补丁撤销。
+    await a.evaluate(() => window.LearnStore.resetAllPlugins());
+    for (const action of ["overwrite", "clear", "sync", "import", "reset"]) {
+      await a.evaluate(() => window.LearnStore.setPlugins({ figure: false, scratch: false }, "math206"));
+      const expected = await b.evaluate(action => {
+        const api = window.LearnStore;
+        if (action === "overwrite") api.setPlugins({ figure: true }, "math206");
+        if (action === "clear") api.clearPluginOverride("math206", "figure");
+        if (action === "sync") api.applyPluginsToAllCourses({ figure: true, scratch: true });
+        if (action === "import") api.importPluginsSnapshot({ version: 2, global: {}, globalPurity: false, courses: { math206: { anatomy: false } } });
+        if (action === "reset") api.resetAllPlugins();
+        return api.exportPluginsSnapshot();
+      }, action);
+      await a.waitForTimeout(120);
+      const states = await both(p => p.evaluate(() => window.LearnStore.exportPluginsSnapshot()));
+      test(states.every(s => isDeepStrictEqual(s, expected)) && expected.courses.math206?.figure !== false, action + " 恢复了旧插件意图");
+    }
+    test(await a.evaluate(() => {
+      const api = window.LearnStore, saved = Storage.prototype.setItem;
+      let notified = 0;
+      const listener = () => notified++;
+      addEventListener("learn:plugins", listener);
+      try {
+        Storage.prototype.setItem = function(k, v) {
+          if ([api.KEYS.plugins, api.KEYS.coursePluginsPrefix + "math206"].includes(k)) throw new DOMException("full", "QuotaExceededError");
+          return saved.call(this, k, v);
+        };
+        return [api.setPlugins({ figure: false }, "math206"), api.setGlobalPlugins({ scratch: false })]
+          .every(r => r.ok === false && r.error.name === "QuotaExceededError") &&
+          !notified && api.getPlugins("math206").figure && api.getPlugins("math206").scratch;
+      } finally {
+        Storage.prototype.setItem = saved;
+        removeEventListener("learn:plugins", listener);
+      }
+    }), "插件写失败仍修改值或通知订阅者");
+
+    const id = "biol110/w1/1.1";
+    await both(p => p.goto(url("biol110")));
+    const save = value => b.evaluate(({ id, value }) =>
+      window.LearnStore.saveCourseOverlay("biol110", { notes: { [id]: value } }).ok, { id, value });
+    const disk = async value => (await both(p => p.evaluate(id =>
+      JSON.parse(localStorage.getItem("learn.overlay.v1")).biol110.notes[id], id))).every(note => note === value);
+    await a.click('.sm-node[data-node-id="' + id + '"]');
+    await a.fill(".sm-memo", "draftA");
+    for (const value of ["savedB", "savedB2"]) {
+      test(await save(value), "页签 B 保存失败 " + value);
+      await a.waitForFunction(({ id, value }) =>
+        window.LearnStore.getCourseOverlay("biol110").notes[id] === value, { id, value });
+      await a.waitForTimeout(120);
+      if (value === "savedB") {
+        test(await a.isVisible(".sm-memo:focus") && await a.inputValue(".sm-memo") === "draftA", "远端保存打断便签编辑");
+        await a.click(".sm-fold");
+        await a.waitForSelector(".sm-ear");
+      } else {
+        await a.click(".sm-ear");
+        test(await a.inputValue(".sm-memo") === "draftA", "收起期间外部更新丢失未提交草稿");
+      }
+      test(await disk(value), "折叠或展开误提交草稿，覆盖 " + value);
+    }
+    await a.click(".sm-save");
+    await b.waitForFunction(id => window.LearnStore.getCourseOverlay("biol110").notes[id] === "draftA", id);
+    test(await disk("draftA"), "显式保存未提交草稿");
+    console.log("  M6 远端改写、清除、同步、导入、重置 / 配额失败零通知 / 折叠保留 draftA 与 savedB、savedB2");
+  } finally {
+    test(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+}
+
 async function runEngineSuite(engineName) {
   const browserType = playwright[engineName];
   if (!browserType) {
@@ -2071,6 +2259,7 @@ async function runEngineSuite(engineName) {
   console.log(`  ${channel || engineName} ${browser.version()}`);
 
   try {
+    await verifyPluginRaces(browser, engineName);
     await verifyM6(browser, engineName);
     /* 1. iPad 横屏 (1180x820)：§9.5 草稿纸 + 例题 WAAPI 折展 + 航图平滑滚动 + 昼夜连点 */
     const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 } });

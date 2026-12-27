@@ -4051,8 +4051,11 @@ body[data-palette="astrolabe"] #skill-map-host .sm-stage{background:none}
   #skill-map-host .sm-filters{width:100%}
   #skill-map-host .sm-filters button{flex:1}
 }
-@media(max-width:410px){
-  .cp-links>a,.cp-links>button,.atlas-mode button{padding-inline:5px}
+@media(max-width:430px){
+  .atlas-mode,.cp-links{flex:none}
+  .cp-dock{gap:4px}
+  #r-pl-cnt[data-pure] .cp-long{display:none}
+  .cp-links>a,.cp-links>button,.atlas-mode button{padding-inline:4px}
   #cp-rev-badge{display:none}
   .cp-meta{gap:6px 8px;font-size:11.5px}
   .cp-chip{font-size:11px}
@@ -6070,8 +6073,11 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     return out;
   }
+  function decode(raw) {
+    return filter(JSON.parse(raw || "{}"));
+  }
   function read(key, strict = false) {
-    try { return filter(JSON.parse(storage().getItem(key) || "{}")); }
+    try { return decode(storage().getItem(key)); }
     catch (error) {
       if (strict) throw error;
       return {};
@@ -6098,10 +6104,77 @@ window.__learnIcon=window.__labIcon=(function(){
     event.pluginKeys = changed;
     win.dispatchEvent(event);
   }
+  // 只在内存短暂保留已成功提交的补丁。磁盘仍是纯布尔表，清除与整表恢复是边界。
+  const pendingPluginOps = new Map();
+  const mergeWindow = 1500;
+  function forget(key) {
+    const op = pendingPluginOps.get(key);
+    if (op) win.clearTimeout?.(op.timer);
+    pendingPluginOps.delete(key);
+  }
   function save(key, value) {
     if (value === null) storage().removeItem(key);
     else storage().setItem(key, JSON.stringify(value));
+    forget(key);
   }
+  function patchPlugins(key, patch, strict = true) {
+    const before = storage().getItem(key);
+    let base;
+    try { base = decode(before); }
+    catch (error) {
+      if (strict) throw error;
+      base = {};
+    }
+    const next = { ...(key === globalKey ? defaults : {}), ...base, ...patch };
+    const prior = pendingPluginOps.get(key);
+    saveCourse(key, next);
+    if (Object.keys(patch).length && win.addEventListener) {
+      const at = Date.now();
+      const op = { before, after: JSON.stringify(next), at, fields: { ...patch } };
+      // 在远端写入与事件到达之间，本页可能连续修改多个字段。每笔保留自己的基点。
+      const recent = prior?.after === before ? prior.edits.filter(e => at - e.at < mergeWindow) : [];
+      const pending = { after: op.after, edits: [...recent, op] };
+      pendingPluginOps.set(key, pending);
+      pending.timer = win.setTimeout?.(() => forget(key), mergeWindow);
+    }
+    return next;
+  }
+
+  // A、B 同读 S，依次写入 A、B。引擎向 B 投递 S→A 时，盘上已是 B。
+  // 只让最后落盘的一方用 A 作底重放自己的字段。另一方和旁观页绝不反写，
+  // 否则无法区分旧快照漏字段与用户有意清除。以存储提交顺序裁决同字段。
+  function reconcilePlugins(event) {
+    const { key, oldValue, newValue } = event;
+    if (!pendingPluginOps.size) return;
+    try {
+      if (event.storageArea && event.storageArea !== storage()) return;
+      if (key == null) {
+        for (const k of pendingPluginOps.keys()) forget(k);
+        return;
+      }
+      const pending = pendingPluginOps.get(key);
+      if (!pending) return;
+      const latest = storage().getItem(key);
+      if (latest !== pending.after || newValue == null) {
+        forget(key);
+        return;
+      }
+      const now = Date.now();
+      const start = pending.edits.findLastIndex(e => e.before === oldValue && now - e.at < mergeWindow);
+      if (start < 0 || newValue === latest) return;
+      forget(key);
+      const merged = { ...(key === globalKey ? defaults : {}), ...decode(newValue) };
+      for (const edit of pending.edits.slice(start)) Object.assign(merged, edit.fields);
+      const current = decode(latest);
+      if (ids.some(id => merged[id] !== current[id]) && storage().getItem(key) === latest) {
+        save(key, merged);
+      }
+    } catch {
+      forget(key);
+      win.__labToast?.("插件设置未能合并，请检查存储空间并重试");
+    }
+  }
+  win.addEventListener?.("storage", reconcilePlugins);
   function saveCourse(key, overrides) {
     save(key, Object.keys(overrides).length ? overrides : null);
   }
@@ -6112,23 +6185,23 @@ window.__learnIcon=window.__labIcon=(function(){
     notify([key], courseId);
     return result ?? { ok: true };
   }
-  function mergeGlobal(patch, strict = true) {
-    const next = { ...defaults, ...read(globalKey, strict), ...patch };
+  function mergeGlobal(patch) {
+    const next = { ...defaults, ...read(globalKey, true), ...patch };
     save(globalKey, next);
     return next;
   }
   function setGlobalPlugins(patch) {
     if (!validPatch(patch)) return invalid();
-    return commit(globalKey, () => mergeGlobal(patch));
+    return commit(globalKey, () => patchPlugins(globalKey, patch));
   }
   function setPlugins(patch, courseId) {
     // v1 允许混合 patch，忽略未知键及非布尔值，损坏的旧 JSON 也可从默认值恢复。
-    if (courseId === undefined) return commit(globalKey, () => mergeGlobal(filter(patch), false));
+    if (courseId === undefined) return commit(globalKey, () => patchPlugins(globalKey, filter(patch), false));
     if (!validCourse(courseId) || !validPatch(patch)) return invalid();
     const key = prefix + courseId;
     return commit(key, () => {
       // 和默认值相同也保留显式选择，只有 clear 才恢复继承。
-      saveCourse(key, { ...read(key, true), ...patch });
+      patchPlugins(key, patch);
       return getPlugins(courseId);
     }, courseId);
   }
@@ -7589,7 +7662,10 @@ window.__learnIcon=window.__labIcon=(function(){
     const layouts = { ...graphData.layouts };
     layouts.week ||= graphData.width ? graphData : layoutGraph(graphData, { userOverlay: {} });
     const metadata = new Map((graphData.nodes || layouts.week.nodes).map(n => [n.id, n]));
-    const weeks = new Map(layouts.week.groups.map((g, i) => [g.id, "W" + (i + 1)]));
+    const groupLabels = new Map(layouts.week.groups.map(g => {
+      const id = g.chapterId || g.id;
+      return [g.id, id.replace(/^w(?=[0-9])/, "W").replace(/^ch(?=[0-9])/, "Ch")];
+    }));
     let mode = (opts.layoutMode ?? opts.overlay?.layoutMode) === "tree" ? "tree" : "week";
     const drafts = opts.drafts || new Map();
     let layout, groups, overlay, moving, switchTimer, publishing, suppressUntil = 0;
@@ -7709,7 +7785,7 @@ window.__learnIcon=window.__labIcon=(function(){
       fields.set(g.id, "var(--" + tone + ")");
       place(box, g.x, g.y, g.w, g.h);
       svg(miniWorld, "rect", { class: "sm-region", x: g.x, y: g.y, width: g.w, height: g.h, rx: 36 });
-      el(box, "sm-watermark", weeks.get(g.id));
+      el(box, "sm-watermark", groupLabels.get(g.id));
       const head = button(box, "sm-head", "", () => focusGroup(g.id));
       head.setAttribute("data-no-press", "");
       el(head, "sm-ring");
@@ -7771,7 +7847,7 @@ window.__learnIcon=window.__labIcon=(function(){
       const cells = el(meta, "sm-blocks");
       for (const block of n.blocks || []) el(cells, "", null, "i");
       const progress = el(meta, "");
-      el(meta, "sm-week", weeks.get(n.groupId));
+      el(meta, "sm-week", groupLabels.get(n.groupId));
       el(el(card, "sm-row"), "sm-cut", n.shortTitle);
       const sub = n.subtitle || n.tags?.join(" · ");
       if (sub) el(card, "sm-sub sm-cut", sub);
@@ -8367,8 +8443,32 @@ window.__learnIcon=window.__labIcon=(function(){
       memo.setAttribute("aria-label", "节点备忘");
       memo.placeholder = "写下疑问或学习提示…";
       memo.addEventListener("input", () => drafts.set(n.id, memo.value));
+      // Safari 点按钮时先以空 relatedTarget 触发 blur。按下时标记意图，
+      // 不依赖按钮取得焦点。取消、拖出释放和无 click 的手势都要复位。
+      let folding = false;
+      function endFold() {
+        folding = false;
+        window.removeEventListener("pointerup", endFold, true);
+        window.removeEventListener("pointercancel", endFold, true);
+        window.removeEventListener("mouseup", endFold, true);
+        clearTimeout(foldTimeout);
+      }
+      let foldTimeout;
+      function beginFold(e) {
+        if (e.button !== 0 || e.isPrimary === false) return;
+        folding = true;
+        window.addEventListener("pointerup", endFold, true);
+        window.addEventListener("pointercancel", endFold, true);
+        window.addEventListener("mouseup", endFold, true);
+        clearTimeout(foldTimeout);
+        foldTimeout = setTimeout(endFold, 1500);
+      }
+      fold.addEventListener("pointerdown", beginFold);
+      fold.addEventListener("mousedown", beginFold);
+      fold.addEventListener("click", endFold);
       memo.addEventListener("blur", e => {
-        if (e.relatedTarget !== fold && e.relatedTarget !== ear) saveNote();
+        if (folding || e.relatedTarget === fold || e.relatedTarget === ear) return;
+        saveNote();
       });
       function saveNote() {
         const current = nodes.get(n.id);
@@ -9394,7 +9494,14 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     byId("cp-pure").hidden = !pure;
     const counter = byId("r-pl-cnt");
-    counter.textContent = pure ? "纯净模式" : count + "/" + switches.length;
+    counter.textContent = pure ? "纯净" : count + "/" + switches.length;
+    counter.toggleAttribute("data-pure", pure);
+    if (pure) {
+      const suffix = document.createElement("span");
+      suffix.className = "cp-long";
+      suffix.textContent = "模式";
+      counter.append(suffix);
+    }
     counter.closest("button").setAttribute("aria-label", pure
       ? "本课插件，纯净模式" : "本课插件，已开启 " + count + " 项，共配备 " + switches.length + " 项");
     if (bridgesOn === plugins.crossbridge) return;

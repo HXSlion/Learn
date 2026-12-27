@@ -1700,26 +1700,32 @@ export const LIVING_FIGURES_JS = `
       }
     }
 
-    function step(now){
-      if(!enabled || document.hidden || printing || !cv.clientWidth){rafId=null;lastTs=0;return;}
-      var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
-        (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
-      var dt=0.016;
-      if(typeof now==="number"){
-        if(lastTs>0) dt=Math.min(0.05,Math.max(0,(now-lastTs)/1000));
-        lastTs=now;
-      }
-      if(!reduced) phase+=dt;
-      draw();
-      if(!reduced) rafId=requestAnimationFrame(step);
-      else{rafId=null;lastTs=0;}
+    var inView=!window.IntersectionObserver, away=false, firstFrame=true;
+    var reduceMotion=window.matchMedia("(prefers-reduced-motion:reduce)");
+    function stop(){
+      if(rafId!==null) cancelAnimationFrame(rafId);
+      rafId=null;lastTs=0;
     }
-
+    function canAnimate(){
+      return enabled && inView && !away && !document.hidden && !printing &&
+        !reduceMotion.matches && window.__labMotionMode?.()!=="off" && cv.clientWidth>0;
+    }
+    function step(now){
+      rafId=null;
+      if(!canAnimate()){lastTs=0;return;}
+      if(lastTs) phase+=Math.min(0.05,Math.max(0,(now-lastTs)/1000));
+      lastTs=now;
+      draw();
+      rafId=requestAnimationFrame(step);
+    }
     function kick(){
-      if(!enabled) return;
+      if(!canAnimate()) stop();
+      // 隐藏宿主也要有一次完整首帧。后续离屏休眠，打印时再按纸张尺寸同步重绘。
+      if(!enabled || (!firstFrame && !printing && (away || document.hidden || !inView || !cv.clientWidth))) return;
       updateReadout();
       draw();
-      if(!rafId && !document.hidden && !printing && cv.clientWidth){lastTs=0;rafId=requestAnimationFrame(step);}
+      firstFrame=false;
+      if(rafId===null && canAnimate()) rafId=requestAnimationFrame(step);
     }
 
     sFl.addEventListener("input",function(){updateReadout();draw();});
@@ -1744,11 +1750,19 @@ export const LIVING_FIGURES_JS = `
         kick();
       });
     }
-    stoppers.push(function(){
-      if(rafId!==null) cancelAnimationFrame(rafId);
-      rafId=null;lastTs=0;
-    });
-    document.addEventListener("visibilitychange",function(){if(!document.hidden) kick();});
+    stoppers.push(stop);
+    if(window.IntersectionObserver){
+      var viewport=new IntersectionObserver(function(entries){
+        var entry=entries[entries.length-1];
+        inView=entry.isIntersecting && entry.intersectionRatio>0;
+        kick();
+      },{threshold:[0,0.000001]});
+      viewport.observe(cv);
+    }
+    document.addEventListener("visibilitychange",kick);
+    document.addEventListener("lab:motion",kick);
+    window.addEventListener("pagehide",function(){away=true;stop();});
+    window.addEventListener("pageshow",function(){away=false;kick();});
     redrawers.push(kick);
     kick();
   });

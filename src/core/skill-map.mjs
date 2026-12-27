@@ -466,7 +466,10 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     const layouts = { ...graphData.layouts };
     layouts.week ||= graphData.width ? graphData : layoutGraph(graphData, { userOverlay: {} });
     const metadata = new Map((graphData.nodes || layouts.week.nodes).map(n => [n.id, n]));
-    const weeks = new Map(layouts.week.groups.map((g, i) => [g.id, "W" + (i + 1)]));
+    const groupLabels = new Map(layouts.week.groups.map(g => {
+      const id = g.chapterId || g.id;
+      return [g.id, id.replace(/^w(?=[0-9])/, "W").replace(/^ch(?=[0-9])/, "Ch")];
+    }));
     let mode = (opts.layoutMode ?? opts.overlay?.layoutMode) === "tree" ? "tree" : "week";
     const drafts = opts.drafts || new Map();
     let layout, groups, overlay, moving, switchTimer, publishing, suppressUntil = 0;
@@ -586,7 +589,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       fields.set(g.id, "var(--" + tone + ")");
       place(box, g.x, g.y, g.w, g.h);
       svg(miniWorld, "rect", { class: "sm-region", x: g.x, y: g.y, width: g.w, height: g.h, rx: 36 });
-      el(box, "sm-watermark", weeks.get(g.id));
+      el(box, "sm-watermark", groupLabels.get(g.id));
       const head = button(box, "sm-head", "", () => focusGroup(g.id));
       head.setAttribute("data-no-press", "");
       el(head, "sm-ring");
@@ -648,7 +651,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       const cells = el(meta, "sm-blocks");
       for (const block of n.blocks || []) el(cells, "", null, "i");
       const progress = el(meta, "");
-      el(meta, "sm-week", weeks.get(n.groupId));
+      el(meta, "sm-week", groupLabels.get(n.groupId));
       el(el(card, "sm-row"), "sm-cut", n.shortTitle);
       const sub = n.subtitle || n.tags?.join(" · ");
       if (sub) el(card, "sm-sub sm-cut", sub);
@@ -1244,8 +1247,32 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       memo.setAttribute("aria-label", "节点备忘");
       memo.placeholder = "写下疑问或学习提示…";
       memo.addEventListener("input", () => drafts.set(n.id, memo.value));
+      // Safari 点按钮时先以空 relatedTarget 触发 blur。按下时标记意图，
+      // 不依赖按钮取得焦点。取消、拖出释放和无 click 的手势都要复位。
+      let folding = false;
+      function endFold() {
+        folding = false;
+        window.removeEventListener("pointerup", endFold, true);
+        window.removeEventListener("pointercancel", endFold, true);
+        window.removeEventListener("mouseup", endFold, true);
+        clearTimeout(foldTimeout);
+      }
+      let foldTimeout;
+      function beginFold(e) {
+        if (e.button !== 0 || e.isPrimary === false) return;
+        folding = true;
+        window.addEventListener("pointerup", endFold, true);
+        window.addEventListener("pointercancel", endFold, true);
+        window.addEventListener("mouseup", endFold, true);
+        clearTimeout(foldTimeout);
+        foldTimeout = setTimeout(endFold, 1500);
+      }
+      fold.addEventListener("pointerdown", beginFold);
+      fold.addEventListener("mousedown", beginFold);
+      fold.addEventListener("click", endFold);
       memo.addEventListener("blur", e => {
-        if (e.relatedTarget !== fold && e.relatedTarget !== ear) saveNote();
+        if (folding || e.relatedTarget === fold || e.relatedTarget === ear) return;
+        saveNote();
       });
       function saveNote() {
         const current = nodes.get(n.id);

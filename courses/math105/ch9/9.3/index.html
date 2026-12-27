@@ -9560,8 +9560,11 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     return out;
   }
+  function decode(raw) {
+    return filter(JSON.parse(raw || "{}"));
+  }
   function read(key, strict = false) {
-    try { return filter(JSON.parse(storage().getItem(key) || "{}")); }
+    try { return decode(storage().getItem(key)); }
     catch (error) {
       if (strict) throw error;
       return {};
@@ -9588,10 +9591,77 @@ window.__learnIcon=window.__labIcon=(function(){
     event.pluginKeys = changed;
     win.dispatchEvent(event);
   }
+  // 只在内存短暂保留已成功提交的补丁。磁盘仍是纯布尔表，清除与整表恢复是边界。
+  const pendingPluginOps = new Map();
+  const mergeWindow = 1500;
+  function forget(key) {
+    const op = pendingPluginOps.get(key);
+    if (op) win.clearTimeout?.(op.timer);
+    pendingPluginOps.delete(key);
+  }
   function save(key, value) {
     if (value === null) storage().removeItem(key);
     else storage().setItem(key, JSON.stringify(value));
+    forget(key);
   }
+  function patchPlugins(key, patch, strict = true) {
+    const before = storage().getItem(key);
+    let base;
+    try { base = decode(before); }
+    catch (error) {
+      if (strict) throw error;
+      base = {};
+    }
+    const next = { ...(key === globalKey ? defaults : {}), ...base, ...patch };
+    const prior = pendingPluginOps.get(key);
+    saveCourse(key, next);
+    if (Object.keys(patch).length && win.addEventListener) {
+      const at = Date.now();
+      const op = { before, after: JSON.stringify(next), at, fields: { ...patch } };
+      // 在远端写入与事件到达之间，本页可能连续修改多个字段。每笔保留自己的基点。
+      const recent = prior?.after === before ? prior.edits.filter(e => at - e.at < mergeWindow) : [];
+      const pending = { after: op.after, edits: [...recent, op] };
+      pendingPluginOps.set(key, pending);
+      pending.timer = win.setTimeout?.(() => forget(key), mergeWindow);
+    }
+    return next;
+  }
+
+  // A、B 同读 S，依次写入 A、B。引擎向 B 投递 S→A 时，盘上已是 B。
+  // 只让最后落盘的一方用 A 作底重放自己的字段。另一方和旁观页绝不反写，
+  // 否则无法区分旧快照漏字段与用户有意清除。以存储提交顺序裁决同字段。
+  function reconcilePlugins(event) {
+    const { key, oldValue, newValue } = event;
+    if (!pendingPluginOps.size) return;
+    try {
+      if (event.storageArea && event.storageArea !== storage()) return;
+      if (key == null) {
+        for (const k of pendingPluginOps.keys()) forget(k);
+        return;
+      }
+      const pending = pendingPluginOps.get(key);
+      if (!pending) return;
+      const latest = storage().getItem(key);
+      if (latest !== pending.after || newValue == null) {
+        forget(key);
+        return;
+      }
+      const now = Date.now();
+      const start = pending.edits.findLastIndex(e => e.before === oldValue && now - e.at < mergeWindow);
+      if (start < 0 || newValue === latest) return;
+      forget(key);
+      const merged = { ...(key === globalKey ? defaults : {}), ...decode(newValue) };
+      for (const edit of pending.edits.slice(start)) Object.assign(merged, edit.fields);
+      const current = decode(latest);
+      if (ids.some(id => merged[id] !== current[id]) && storage().getItem(key) === latest) {
+        save(key, merged);
+      }
+    } catch {
+      forget(key);
+      win.__labToast?.("插件设置未能合并，请检查存储空间并重试");
+    }
+  }
+  win.addEventListener?.("storage", reconcilePlugins);
   function saveCourse(key, overrides) {
     save(key, Object.keys(overrides).length ? overrides : null);
   }
@@ -9602,23 +9672,23 @@ window.__learnIcon=window.__labIcon=(function(){
     notify([key], courseId);
     return result ?? { ok: true };
   }
-  function mergeGlobal(patch, strict = true) {
-    const next = { ...defaults, ...read(globalKey, strict), ...patch };
+  function mergeGlobal(patch) {
+    const next = { ...defaults, ...read(globalKey, true), ...patch };
     save(globalKey, next);
     return next;
   }
   function setGlobalPlugins(patch) {
     if (!validPatch(patch)) return invalid();
-    return commit(globalKey, () => mergeGlobal(patch));
+    return commit(globalKey, () => patchPlugins(globalKey, patch));
   }
   function setPlugins(patch, courseId) {
     // v1 允许混合 patch，忽略未知键及非布尔值，损坏的旧 JSON 也可从默认值恢复。
-    if (courseId === undefined) return commit(globalKey, () => mergeGlobal(filter(patch), false));
+    if (courseId === undefined) return commit(globalKey, () => patchPlugins(globalKey, filter(patch), false));
     if (!validCourse(courseId) || !validPatch(patch)) return invalid();
     const key = prefix + courseId;
     return commit(key, () => {
       // 和默认值相同也保留显式选择，只有 clear 才恢复继承。
-      saveCourse(key, { ...read(key, true), ...patch });
+      patchPlugins(key, patch);
       return getPlugins(courseId);
     }, courseId);
   }
@@ -13342,26 +13412,32 @@ window.__learnIcon=window.__labIcon=(function(){
       }
     }
 
-    function step(now){
-      if(!enabled || document.hidden || printing || !cv.clientWidth){rafId=null;lastTs=0;return;}
-      var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
-        (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
-      var dt=0.016;
-      if(typeof now==="number"){
-        if(lastTs>0) dt=Math.min(0.05,Math.max(0,(now-lastTs)/1000));
-        lastTs=now;
-      }
-      if(!reduced) phase+=dt;
-      draw();
-      if(!reduced) rafId=requestAnimationFrame(step);
-      else{rafId=null;lastTs=0;}
+    var inView=!window.IntersectionObserver, away=false, firstFrame=true;
+    var reduceMotion=window.matchMedia("(prefers-reduced-motion:reduce)");
+    function stop(){
+      if(rafId!==null) cancelAnimationFrame(rafId);
+      rafId=null;lastTs=0;
     }
-
+    function canAnimate(){
+      return enabled && inView && !away && !document.hidden && !printing &&
+        !reduceMotion.matches && window.__labMotionMode?.()!=="off" && cv.clientWidth>0;
+    }
+    function step(now){
+      rafId=null;
+      if(!canAnimate()){lastTs=0;return;}
+      if(lastTs) phase+=Math.min(0.05,Math.max(0,(now-lastTs)/1000));
+      lastTs=now;
+      draw();
+      rafId=requestAnimationFrame(step);
+    }
     function kick(){
-      if(!enabled) return;
+      if(!canAnimate()) stop();
+      // 隐藏宿主也要有一次完整首帧。后续离屏休眠，打印时再按纸张尺寸同步重绘。
+      if(!enabled || (!firstFrame && !printing && (away || document.hidden || !inView || !cv.clientWidth))) return;
       updateReadout();
       draw();
-      if(!rafId && !document.hidden && !printing && cv.clientWidth){lastTs=0;rafId=requestAnimationFrame(step);}
+      firstFrame=false;
+      if(rafId===null && canAnimate()) rafId=requestAnimationFrame(step);
     }
 
     sFl.addEventListener("input",function(){updateReadout();draw();});
@@ -13386,11 +13462,19 @@ window.__learnIcon=window.__labIcon=(function(){
         kick();
       });
     }
-    stoppers.push(function(){
-      if(rafId!==null) cancelAnimationFrame(rafId);
-      rafId=null;lastTs=0;
-    });
-    document.addEventListener("visibilitychange",function(){if(!document.hidden) kick();});
+    stoppers.push(stop);
+    if(window.IntersectionObserver){
+      var viewport=new IntersectionObserver(function(entries){
+        var entry=entries[entries.length-1];
+        inView=entry.isIntersecting && entry.intersectionRatio>0;
+        kick();
+      },{threshold:[0,0.000001]});
+      viewport.observe(cv);
+    }
+    document.addEventListener("visibilitychange",kick);
+    document.addEventListener("lab:motion",kick);
+    window.addEventListener("pagehide",function(){away=true;stop();});
+    window.addEventListener("pageshow",function(){away=false;kick();});
     redrawers.push(kick);
     kick();
   });

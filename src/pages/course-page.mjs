@@ -198,8 +198,11 @@ body[data-palette="astrolabe"] #skill-map-host .sm-stage{background:none}
   #skill-map-host .sm-filters{width:100%}
   #skill-map-host .sm-filters button{flex:1}
 }
-@media(max-width:410px){
-  .cp-links>a,.cp-links>button,.atlas-mode button{padding-inline:5px}
+@media(max-width:430px){
+  .atlas-mode,.cp-links{flex:none}
+  .cp-dock{gap:4px}
+  #r-pl-cnt[data-pure] .cp-long{display:none}
+  .cp-links>a,.cp-links>button,.atlas-mode button{padding-inline:4px}
   #cp-rev-badge{display:none}
   .cp-meta{gap:6px 8px;font-size:11.5px}
   .cp-chip{font-size:11px}
@@ -322,7 +325,14 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     }
     byId("cp-pure").hidden = !pure;
     const counter = byId("r-pl-cnt");
-    counter.textContent = pure ? "纯净模式" : count + "/" + switches.length;
+    counter.textContent = pure ? "纯净" : count + "/" + switches.length;
+    counter.toggleAttribute("data-pure", pure);
+    if (pure) {
+      const suffix = document.createElement("span");
+      suffix.className = "cp-long";
+      suffix.textContent = "模式";
+      counter.append(suffix);
+    }
     counter.closest("button").setAttribute("aria-label", pure
       ? "本课插件，纯净模式" : "本课插件，已开启 " + count + " 项，共配备 " + switches.length + " 项");
     if (bridgesOn === plugins.crossbridge) return;
