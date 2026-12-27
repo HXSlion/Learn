@@ -2,7 +2,7 @@
    Learn · L3 插件：公式语义解剖 + LIATE 选 u 实验台 + 行内 Popover
    - 仅在声明 formulaAnatomy / liateLab 能力的学案页按需内联
    - 3 语义色族（输入 / 变换 / 结果）× 无限编号 ①–N，支持 4 部件 / 6 部件 / 任意长度
-   - 受 LearnStore.getPlugins().anatomy 控制：关闭时自动隐藏，不留空框
+   - 受本课 anatomy 开关控制，关闭时自动隐藏，不留空框
    ============================================================ */
 
 const esc = (s) =>
@@ -302,13 +302,15 @@ export function renderLiateLab(lab, { K, rich }) {
 
 export const FORMULA_ANATOMY_JS = `
 (function(){
-  function syncVisibility(){
-    var on=!window.LearnStore || window.LearnStore.getPlugins().anatomy!==false;
+  var courseId=window.__LEARN_META?.courseId;
+  function syncVisibility(plugins){
     document.querySelectorAll('[data-plugin-slot="anatomy"]').forEach(function(el){
-      el.classList.toggle("is-plugin-off",!on);
+      // hidden 与 inert 由精读节点过滤独立管理。
+      el.classList.toggle("is-plugin-off",plugins.anatomy===false);
     });
   }
-  syncVisibility();
+  syncVisibility(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncVisibility);
 
   document.querySelectorAll("[data-anat-root]").forEach(function(root){
     function focusId(id){

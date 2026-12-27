@@ -12,13 +12,23 @@ import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 
-export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonHref }) {
+export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonHref, courseCapabilities }) {
   // 同一节号可能来自不同课程。链接和模拟共用经过核对的示例。
-  const examples = [
+  const samples = [
     { name: "MATH 105 §7.1", href: "courses/math105/ch7/7.1/index.html", features: ["anatomy", "scaffold", "scratch", "redsheet", "ask"], note: "公式解剖、LIATE 与伴读追问" },
     { name: "MATH 206 §1.4", href: "courses/math206/w1/1.4/index.html", features: ["anatomy", "figure", "scaffold", "scratch", "redsheet"], note: "贝叶斯交互图、分步例题与草稿纸" },
     { name: "BIOL 110 §2.1", href: "courses/biol110/w2/2.1/index.html", features: ["figure", "redsheet"], note: "细胞膜交互图与红板盲背" },
+    { name: "CS 201 §3.4", href: "courses/cs201/w3/3.4/index.html", features: ["scaffold", "scratch", "redsheet", "crossbridge"], note: "算法复杂度例题与跨课知识桥" },
   ];
+  const capabilities = Array.isArray(courseCapabilities)
+    ? Object.fromEntries(courseCapabilities.map(c => [c.courseId, c.plugins]))
+    : courseCapabilities || {};
+  const scenarios = samples.map(ex => {
+    const courseId = ex.href.split("/")[1];
+    return { ...ex, courseId, coverage: capabilities[courseId] };
+  });
+  const installed = scenarios.filter(ex => ex.coverage);
+  const examples = installed.length ? installed : scenarios;
   const sample = examples.find((e) => e.href === sampleLessonHref) || examples[0];
   const conditions = { scaffold: "有例题", scratch: "有手写区", ask: "有追问记录", triage: "考卷有判型题", redsheet: "精读视图", crossbridge: "有跨课桥且已安装目标课程" };
   const fallback = {
@@ -28,8 +38,9 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
     triage: "无题时隐藏。关闭后仍可查看诊断树与薄弱清单。",
     redsheet: "仅遮盖精读正文中可见的重点与核心公式。",
   };
+  const shortNames = { triage: "限时判型", scratch: "手写草稿纸" };
   const plugins = PLUGINS_REGISTRY.map(({ id, name, layer }) => ({
-    id, layer, name: id === "triage" ? "限时判型" : name,
+    id, layer, name: shortNames[id] || name,
   }));
   const pageCss = `
 .pg-wrap{max-width:1100px;margin:0 auto;padding:30px 24px 88px}
@@ -179,7 +190,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
         <a class="lab-btn" href="settings.html#plugins">← 返回插件管理</a>
         <h1>插件分类与注意事项</h1>
       </div>
-      <p class="pg-sub">全局开关决定是否启用插件。具体能用哪些功能，还要看当前学案或考卷的内容。</p>
+      <p class="pg-sub">各课默认沿用全局设置。单独调整一门课后，以本课设置为准。开启全局纯净会暂停所有可选插件，退出后恢复各课原有设置。</p>
     </div>
     <a class="lab-btn is-accent" href="${sample.href}">${IC("book")} 进入 ${sample.name} →</a>
   </section>
@@ -197,7 +208,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
       <article class="layer-card is-l2">
         <div class="layer-hd"><span class="layer-badge">L2</span><span class="layer-flag">随时开关</span></div>
         <h3>阅读小工具</h3>
-        <p>红板盲背用于精读长卷。草稿纸可在学案例题、复盘题卡和考试分级盲测中使用。关闭后保留笔迹。</p>
+        <p>红板盲背可遮住正文重点。草稿纸可在学案例题、复盘题卡和考试分级盲测中使用。混合复盘时，手写入口跟随当前题目所属课程。关闭后保留笔迹。</p>
         <div class="layer-ex">草稿纸 · 红板盲背</div>
       </article>
 
@@ -205,7 +216,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
         <div class="layer-hd"><span class="layer-badge">L3</span><span class="layer-flag">需要对应内容</span></div>
         <h3>内容互动卡</h3>
         <p>公式解剖、交互图和分步例题只在有相应内容的学案中显示。考试页的限时判型按考卷设定，每题 5、8 或 10 秒。</p>
-        <p>跨课知识桥默认开启。从技能树画布边缘或学案页尾的「知识出口」，可以从二项分布跳到孟德尔遗传概率。关闭后两处入口同时隐藏。</p>
+        <p>跨课知识桥默认开启。你可以从二项分布跳到孟德尔遗传概率。关闭本课的知识桥会隐藏本课星图和学案页尾的入口，另一门课的设置保持不变。</p>
         <div class="layer-ex"><a href="courses/math206/exam-final.html">MATH 206 期末 · 第 2 步体验 8 秒判型 →</a></div>
       </article>
 
@@ -232,7 +243,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
         </div>
         <div class="caveat-item">
           <b>${IC("sliders")} 不影响其他章节</b>
-          <p>你的全局开关不会被改掉，翻到下一节有数据的学案时会自动恢复显示。</p>
+          <p>缺少内容不会改动开关。翻到有对应内容的学案，已开启的插件会自动显示。</p>
         </div>
       </div>
 
@@ -272,7 +283,9 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
   </section>
 
   <section class="pg-sec m-reveal">
-    <div class="pg-sec-hd"><h2>${IC("puzzle")} 全部插件一览（${plugins.length} 项）</h2></div>
+    <div class="pg-sec-hd"><h2>${IC("puzzle")} 全部插件一览（${plugins.length} 项）</h2>
+      <p class="pg-sub" id="pg-scope" aria-live="polite"></p>
+    </div>
     <div class="pg-table-wrap">
       <table class="pg-table">
         <thead>
@@ -307,22 +320,33 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
 (function(){
   var store=window.LearnStore;
   var REG=${JSON.stringify(plugins)};
-  var SCENARIOS=${JSON.stringify(examples)};
+  var SCENARIOS=${JSON.stringify(examples).replace(/</g, "\\u003c")};
   var curSc=${examples.indexOf(sample)};
 
+  function selectedCourse(){return SCENARIOS[curSc].courseId;}
   function renderSim(){
-    var st=store.getPlugins();
     var example=SCENARIOS[curSc];
+    var st=store.getPlugins(example.courseId);
+    var overrides=store.getCoursePluginOverrides(example.courseId);
+    var pure=store.getGlobalPurity();
+    function source(id){
+      return pure?"全局纯净":Object.hasOwn(overrides,id)?"本课设置":"沿用全局";
+    }
+    document.getElementById("pg-scope").textContent=example.name.split(" §")[0]+" · "+(pure?"全局纯净已暂停可选插件。":"下表显示本课开关及来源，具体入口见上方示例。");
     var link=document.getElementById("pg-sample");
     link.href=example.href;
     link.textContent=example.name+" · "+example.note+" →";
     document.getElementById("pg-sim-grid").innerHTML=REG.map(function(p){
       var userOn=!!st[p.id];
-      var dataReady=example.features.includes(p.id);
+      var supported=example.coverage?.[p.id]?.supported!==false;
+      var dataReady=supported && example.features.includes(p.id);
       var cls="sim-pill", badgeCls="st-live", badgeTxt="本节生效", desc="";
       if(!userOn){
-        cls+=" is-user-off";badgeCls="st-off";badgeTxt="全局关闭";
-        desc="你在设置中关闭了它。";
+        cls+=" is-user-off";badgeCls="st-off";badgeTxt=pure?"已暂停":"已关闭";
+        desc=pure?"退出纯净后恢复原设置。":"可在插件管理中开启。";
+      }else if(!supported){
+        cls+=" is-auto-off";badgeCls="st-skip";badgeTxt="本课无入口";
+        desc="当前课程暂未提供对应内容。";
       }else if(!dataReady){
         cls+=" is-auto-off";badgeCls="st-skip";badgeTxt="本节无入口";
         desc=p.id==="triage" ? "请到有判型题的考试页练习。" : "本节没有对应内容，其他学案的开关不受影响。";
@@ -332,14 +356,14 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
       }
       return '<div class="'+cls+'">'+
         '<div class="sim-pill-hd"><b>'+p.name+'</b><span class="sim-st '+badgeCls+'">'+badgeTxt+'</span></div>'+
-        '<small>'+desc+'</small>'+
+        '<small>'+source(p.id)+' · '+desc+'</small>'+
       '</div>';
     }).join("");
 
     document.querySelectorAll("#pg-reg-tbody tr[data-rpid]").forEach(function(tr){
-      var on=!!st[tr.getAttribute("data-rpid")];
+      var id=tr.getAttribute("data-rpid"), on=!!st[id];
       var cell=tr.querySelector(".pg-cur-st");
-      if(cell) cell.innerHTML=on?'<span class="sim-st st-live">已开启</span>':'<span class="sim-st st-off">已关闭</span>';
+      if(cell) cell.innerHTML='<span class="sim-st '+(on?'st-live':'st-off')+'">'+(pure?'已暂停':on?'已开启':'已关闭')+'</span> '+source(id);
     });
   }
 
@@ -352,10 +376,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
     renderSim();
   });
 
-  window.addEventListener("learn:plugins",renderSim,true);
-  window.addEventListener("pageshow",renderSim);
-  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") renderSim();});
-  window.addEventListener("pageshow",renderSim);
+  store.watchPlugins(selectedCourse,renderSim);
   renderSim();
 })();
 `;

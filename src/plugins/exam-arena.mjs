@@ -798,7 +798,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   var barEl=document.getElementById("sp-bar");
 
   function triageEnabled(){
-    return Q.length>0 && window.LearnStore?.getPlugins?.()?.triage===true;
+    return Q.length>0 && window.LearnStore.getPlugins(courseId).triage===true;
   }
   function canSprint(){
     return !document.hidden && document.getElementById("p-sprint").classList.contains("is-on") && triageEnabled();
@@ -917,11 +917,9 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     showQuestion();
   }
   syncSprint();
-  window.addEventListener("learn:plugins",syncSprint,true);
-  window.addEventListener("pageshow",syncSprint);
+  window.LearnStore.watchPlugins(courseId,syncSprint);
   window.addEventListener("storage",function(e){
-    if(!e.key || e.key==="learn-plugins-v1") syncSprint();
-    else if(e.key===weakRecord.key || e.key==="learn.ledger.v1") renderWeak();
+    if(e.key===weakRecord.key || e.key==="learn.ledger.v1") renderWeak();
   });
   window.addEventListener("pagehide",cancelSprint);
   document.addEventListener("visibilitychange",function(){if(document.hidden) cancelSprint();});
@@ -1242,7 +1240,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
 
     function switchWorkMode(sw){
       var pad=sw.dataset.wmode==="pad";
-      if(pad && !window.__learnScratchEnabled()) return;
+      if(pad && !window.__learnScratchEnabled(courseId)) return;
       var grp=sw.closest("[data-gwork]");
       var card=sw.closest(".grd-card");
       grp.querySelectorAll("[data-wmode]").forEach(function(x){x.classList.toggle("is-on",x===sw);});
@@ -1250,7 +1248,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
       card.querySelector("[data-gta]").classList.toggle("is-off",pad);
       var host=card.querySelector("[data-gpad]");
       host.classList.toggle("is-on",pad);
-      if(pad) window.__learnMountScratch(host,"exam-"+examId+"-"+grp.dataset.gwork);
+      if(pad) window.__learnMountScratch(host,"exam-"+examId+"-"+grp.dataset.gwork,courseId);
     }
     gradedPane.addEventListener("click",function(e){
       var sw=e.target.closest&&e.target.closest("[data-wmode]");
@@ -1298,7 +1296,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
         }
       }
     });
-    window.__learnWatchScratch(function(enabled){
+    window.__learnWatchScratch(courseId,function(enabled){
       if(!enabled) gradedPane.querySelectorAll('[data-wmode="pad"].is-on').forEach(function(btn){
         switchWorkMode(btn.closest("[data-gwork]").querySelector('[data-wmode="text"]'));
       });

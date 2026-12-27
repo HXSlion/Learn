@@ -434,14 +434,8 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   var curSlotKey=null;
   var siblingSwaps={};
   var ansOpen=false;
-  var workMode="text";
-  try{if(window.__learnScratchEnabled() && localStorage.getItem("learn.review.workMode")==="pad") workMode="pad";}catch(e){}
-  window.__learnWatchScratch(function(enabled){
-    if(!enabled && workMode==="pad"){
-      workMode="text";
-      syncQueueCardInPlace(getActiveQueueCtx());
-    }
-  });
+  var preferredWorkMode="text";
+  try{if(localStorage.getItem("learn.review.workMode")==="pad") preferredWorkMode="pad";}catch(e){}
   var workDraft="";
   var variantState={key:"",loading:false,text:"",err:""};
   var renderedQueueKey="";
@@ -695,6 +689,12 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     return {q:q,slotItem:slotItem,item:item,isSwapped:isSwapped,isRepeat:isRepeat,padId:padId,renderKey:slotItem.key+"::"+(isSwapped?swappedKey:"")};
   }
 
+  // 以实际显示的题目为准，混排、兄弟题和筛选都不能用筛选值替代课程。
+  function activeCourse(){return getActiveQueueCtx().item?.courseId;}
+  function effectiveWorkMode(item){
+    return window.__learnScratchEnabled(item.courseId)?preferredWorkMode:"text";
+  }
+
   /* 原地非破坏同步当前题卡内的所有交互状态（绝不重建 DOM 或清空草稿纸） */
   function syncQueueCardInPlace(ctx){
     var stage=document.querySelector("#rv-stage-host .rv-stage");
@@ -720,6 +720,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     if(ansBtn) ansBtn.textContent=ansOpen?"收起解析":"核对标准解析";
 
     /* 2. 文字思路 ↔ 草稿纸 滑动胶囊 + 折展切换（懒挂载、零清空） */
+    var workMode=effectiveWorkMode(item);
     var sw=stage.querySelector(".rv-work-sw");
     if(sw){
       var activeBtn=null;
@@ -734,9 +735,9 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     var pf=document.getElementById("rv-work-pad-fold");
     if(tf) tf.classList.toggle("is-open",workMode==="text");
     if(pf) pf.classList.toggle("is-open",workMode==="pad");
-    if(workMode==="pad" && window.__learnScratchEnabled() && window.__learnMountScratch){
+    if(workMode==="pad" && window.__learnMountScratch){
       var host=document.getElementById("rv-pad-host");
-      if(host) window.__learnMountScratch(host,ctx.padId);
+      if(host) window.__learnMountScratch(host,ctx.padId,item.courseId);
     }
 
     /* 3. BYOK 变式题平滑折展 */
@@ -761,6 +762,8 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     var host=document.getElementById("rv-stage-host");
     if(!host) return;
     var ctx=getActiveQueueCtx();
+    if(forceRebuild || renderedQueueKey!==ctx.renderKey) host.querySelector(".scratch-wrap")?._disposeScratch?.();
+    window.__learnSyncScratch(ctx.item?.courseId);
     if(!ctx.q.length){
       curSlotKey=null;
       if(renderedQueueKey!=="__EMPTY__" || forceRebuild){
@@ -784,6 +787,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
 
     renderedQueueKey=ctx.renderKey;
     var item=ctx.item, slotItem=ctx.slotItem, isSwapped=ctx.isSwapped, isRepeat=ctx.isRepeat;
+    var workMode=effectiveWorkMode(item);
     var sib=findSiblingFor(item,slotItem.key);
     var srcLabel=item.kind==="triage"?"考前判型":(item.kind==="problem"?"后训练题":"学案自测");
     var byokReady=!!(window.LearnAI && window.LearnAI.isReady && window.LearnAI.isReady());
@@ -1133,11 +1137,12 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     var wmBtn=e.target.closest&&e.target.closest("[data-rv-wmode]");
     if(wmBtn){
       var nextWm=wmBtn.getAttribute("data-rv-wmode")==="pad"?"pad":"text";
-      if(nextWm==="pad" && !window.__learnScratchEnabled()) return;
-      if(nextWm!==workMode){
-        workMode=nextWm;
-        try{localStorage.setItem("learn.review.workMode",workMode);}catch(err){}
-        syncQueueCardInPlace(getActiveQueueCtx());
+      var ctx=getActiveQueueCtx();
+      if(!ctx.item || !window.__learnScratchEnabled(ctx.item.courseId)) return;
+      if(nextWm!==preferredWorkMode){
+        preferredWorkMode=nextWm;
+        try{localStorage.setItem("learn.review.workMode",preferredWorkMode);}catch(err){}
+        syncQueueCardInPlace(ctx);
       }
       return;
     }
@@ -1327,6 +1332,9 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   });
 
   hydrateFromDrills();
+  window.__learnWatchScratch(activeCourse,function(){
+    if(mode==="queue") syncQueueCardInPlace(getActiveQueueCtx());
+  });
   renderAll({instantSliders:true,forceRebuild:true});
 })();
 `;

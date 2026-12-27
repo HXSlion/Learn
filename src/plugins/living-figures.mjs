@@ -6,7 +6,7 @@
      3. 点击拖拽 + 松手固定（禁用无条件 hover 跟随，PC/iPad/手机一致）
      4. 高分屏 DPR 同步与 resize 重绘
      5. 全 6 套白昼/夜读主题色板响应（监听 lab:theme）
-     6. 仅在声明 livingFigure 能力的学案页按需内联，受 LearnStore.getPlugins().figure 控制
+     6. 仅在声明 livingFigure 能力的学案页按需内联，受本课 figure 开关控制
    ============================================================ */
 
 const esc = (s) =>
@@ -588,13 +588,20 @@ export function renderLivingFigure(cfg, { K, rich }) {
 
 export const LIVING_FIGURES_JS = `
 (function(){
-  function syncVisibility(){
-    var on=!window.LearnStore || window.LearnStore.getPlugins().figure!==false;
+  var courseId=window.__LEARN_META?.courseId;
+  var enabled, stoppers=[], redrawers=[];
+  function syncVisibility(plugins){
+    var on=plugins.figure!==false;
+    if(enabled===on) return;
+    enabled=on;
     document.querySelectorAll('[data-plugin-slot="figure"]').forEach(function(el){
       el.classList.toggle("is-plugin-off",!on);
     });
+    if(on) redrawAll();
+    else stoppers.forEach(function(stop){stop();});
   }
-  syncVisibility();
+  syncVisibility(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncVisibility);
 
   var printMedia=window.matchMedia("print");
   var printing=printMedia.matches;
@@ -623,8 +630,6 @@ export const LIVING_FIGURES_JS = `
     ctx.setTransform(dpr,0,0,dpr,0,0);
     return {ctx:ctx,w:w,h:h};
   }
-
-  var redrawers=[];
 
   /* ── 1. Euler 方向场 ── */
   document.querySelectorAll('[data-fig-preset="euler"]').forEach(function(root){
@@ -1696,7 +1701,7 @@ export const LIVING_FIGURES_JS = `
     }
 
     function step(now){
-      if(document.hidden || printing || !cv.clientWidth){rafId=null;lastTs=0;return;}
+      if(!enabled || document.hidden || printing || !cv.clientWidth){rafId=null;lastTs=0;return;}
       var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
         (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
       var dt=0.016;
@@ -1711,6 +1716,7 @@ export const LIVING_FIGURES_JS = `
     }
 
     function kick(){
+      if(!enabled) return;
       updateReadout();
       draw();
       if(!rafId && !document.hidden && !printing && cv.clientWidth){lastTs=0;rafId=requestAnimationFrame(step);}
@@ -1738,6 +1744,10 @@ export const LIVING_FIGURES_JS = `
         kick();
       });
     }
+    stoppers.push(function(){
+      if(rafId!==null) cancelAnimationFrame(rafId);
+      rafId=null;lastTs=0;
+    });
     document.addEventListener("visibilitychange",function(){if(!document.hidden) kick();});
     redrawers.push(kick);
     kick();
@@ -2086,8 +2096,15 @@ export const LIVING_FIGURES_JS = `
       return xs;
     }
 
+    function stopTransition(){
+      if(animRaf) cancelAnimationFrame(animRaf);
+      animRaf=0;
+      anim=null;
+    }
+    stoppers.push(stopTransition);
     function startSeqTransition(fromSeq, toSeq){
-      if(animRaf){ cancelAnimationFrame(animRaf); animRaf=0; }
+      stopTransition();
+      if(!enabled) return;
       if(!motionAllowed() || !lastMetrics || fromSeq===toSeq){
         anim=null;
         prevSeq=toSeq;
@@ -2791,7 +2808,7 @@ export const LIVING_FIGURES_JS = `
     kick(false);
   });
 
-  function redrawAll(){redrawers.forEach(function(fn){fn();});}
+  function redrawAll(){if(enabled) redrawers.forEach(function(fn){fn();});}
   // 用同一批绘图闭包同步重画，不切换阅读模式、不替换 DOM 或重置交互参数。
   function syncPrint(on){
     printing=on;

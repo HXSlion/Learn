@@ -356,7 +356,7 @@ export const AI_COMPANION_JS = `
   try{var sp=JSON.parse(localStorage.getItem(PIN_KEY)||"[]");if(Array.isArray(sp)) pins=sp;}catch(e){}
   function savePins(){try{localStorage.setItem(PIN_KEY,JSON.stringify(pins));}catch(e){}}
 
-  function askEnabled(){return window.LearnStore?.getPlugins?.()?.ask!==false;}
+  function askEnabled(){return window.LearnStore.getPlugins(meta.courseId).ask!==false;}
   function renderPinnedOnCards(){
     document.querySelectorAll(".pinned-strip").forEach(function(s){s.remove();});
     if(!askEnabled()) return;
@@ -497,9 +497,7 @@ export const AI_COMPANION_JS = `
     if(!enabled) closeAsk();
     renderPinnedOnCards();
   }
-  window.addEventListener("learn:plugins",syncAsk,true);
-  window.addEventListener("storage",function(e){if(!e.key || e.key==="learn-plugins-v1") syncAsk();});
-  window.addEventListener("pageshow",syncAsk);
+  window.LearnStore.watchPlugins(meta.courseId,syncAsk);
   syncAsk();
 
   document.getElementById("close-ask").addEventListener("click",closeAsk);

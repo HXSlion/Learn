@@ -1,7 +1,7 @@
 /* ============================================================
    Learn Plugin · 分步防剧透例题适配器（L3 零改旧 JSON 适配）
    - 自动将存量 example.answer[] / answerLatex[] / verify 拆成 3 阶防剧透卡片
-   - 内嵌草稿纸触发按钮（受 LearnStore.getPlugins().scratch 开关控制）
+   - 内嵌草稿纸触发按钮，由 scratchpad 统一控制
    - 关闭 scaffold 插件时自动优雅退回传统单层「看答案」折叠
    ============================================================ */
 
@@ -85,8 +85,6 @@ body.pl-no-scaffold .scaf-meter,
 body.pl-no-scaffold .scaf-layers,
 body.pl-no-scaffold [data-scaf-reset]{display:none!important}
 body.pl-no-scaffold .scaf-classic{display:block}
-body.pl-no-scratch [data-scratch-toggle],
-body.pl-no-scratch .scratch-fold{display:none!important}
 
 @media (max-width:700px){
   .scaf-meter{grid-template-columns:minmax(0,1fr)}
@@ -203,9 +201,13 @@ export function renderScaffoldExample(b, exIdx, { K, rich }) {
 
 export const SCAFFOLD_JS = `
 (function(){
-  var pl=window.LearnStore ? window.LearnStore.getPlugins() : {scaffold:true,scratch:true};
-  document.body.classList.toggle("pl-no-scaffold",!pl.scaffold);
-  document.body.classList.toggle("pl-no-scratch",!pl.scratch);
+  var courseId=window.__LEARN_META?.courseId;
+  function syncScaffold(plugins){
+    // 两种解析都保留各自的展开进度，切换时不重建例题或草稿纸。
+    document.body.classList.toggle("pl-no-scaffold",plugins.scaffold===false);
+  }
+  syncScaffold(window.LearnStore.getPlugins(courseId));
+  window.LearnStore.watchPlugins(courseId,syncScaffold);
 
   /* 跨内核 1:1 临界阻尼 <details> 折展器（彻底替代 Safari 不支持的 ::details-content / interpolate-size） */
   function isDetLogicalOpen(det){
