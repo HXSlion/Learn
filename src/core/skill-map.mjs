@@ -1,4 +1,458 @@
-import { createMapRenderer } from "./skill-map-renderer.mjs";
+// Shared by the inline course and lesson controllers. Card geometry and
+// paint resources use CSS/world pixels, never the physical bitmap dimensions.
+export function createMapRenderer(canvas, lesson = false) {
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const tau = 2 * Math.PI;
+  let colors, fonts, card, halo, wash, sky, stars, dots, curtain, dpr, w, h, top;
+  let mist, reticle, flares, spark, offsetX, offsetY, parallaxScale, glows, rings, resizes = 0;
+  let twinkles;
+  const dustLayer = { depth: .12, width: 448, height: 430 };
+  const constellations = { depth: .24, width: 1344, height: 860 };
+  const height = lesson ? 110 : 92;
+  const hues = ["#E8AB65", "#AE8FE8", "#68B594", "#DB8195", "#819EE8", "#CAAD50", "#B978BE", "#6BAAAB"];
+  // Small detached sprites only. The viewport is the sole scene-sized bitmap.
+  function light(color, opacity) {
+    const sprite = document.createElement("canvas");
+    sprite.width = 96;
+    sprite.height = 64;
+    const c = sprite.getContext("2d");
+    c.scale(48, 32);
+    const glow = c.createRadialGradient(1, 1, 0, 1, 1, 1);
+    glow.addColorStop(0, color + "ff");
+    glow.addColorStop(.55, color + "72");
+    glow.addColorStop(1, color + "00");
+    c.globalAlpha = opacity;
+    c.fillStyle = glow;
+    c.fillRect(0, 0, 2, 2);
+    return sprite;
+  }
+  let frames = 0, culled = 0, duration = 0, phase = 0, baked = 0;
+  const lock = new Path2D("M2 7h12v9H2Z M5 7V4a3 3 0 0 1 6 0v3 M8 10v3");
+  function box(x, y, width, height, r) {
+    const path = new Path2D();
+    path.roundRect(x, y, width, height, r);
+    return path;
+  }
+  function stroke(path, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke(path);
+  }
+  function dot(x, y, r, color) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, tau);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  function text(str, x, y, font, color, maxWidth) {
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.fillText(str, x, y, maxWidth);
+  }
+  function prepare(item) {
+    const { n } = item;
+    const title = n.shortTitle;
+    ctx.font = fonts.title;
+    item.lines = [title];
+    if (ctx.measureText(title).width > 202) {
+      let cut = 1, cost = Infinity;
+      for (let i = 1; i < title.length; i++) {
+        const a = ctx.measureText(title.slice(0, i)).width, b = ctx.measureText(title.slice(i)).width;
+        const splitWord = /[A-Za-z0-9]/.test(title[i - 1]) && /[A-Za-z0-9、，。]/.test(title[i]);
+        const score = Math.max(a, b) + (splitWord || /[、，。]/.test(title[i]) ? 60 : 0);
+        if (score < cost) { cut = i; cost = score; }
+      }
+      item.lines = [title.slice(0, cut), title.slice(cut)];
+    }
+    ctx.font = fonts.sub;
+    const sub = n.subtitle || n.tags?.join("、") || n.summary || n.shortTitle;
+    let end = sub.length;
+    while (end && ctx.measureText(sub.slice(0, end) + (end < sub.length ? "…" : "")).width > 202) end--;
+    item.sub = sub.slice(0, end) + (end < sub.length ? "…" : "");
+  }
+  function theme() {
+    const css = getComputedStyle(canvas);
+    const read = key => css.getPropertyValue("--" + key).trim();
+    const astro = document.body.dataset.palette === "astrolabe";
+    const bold = document.documentElement.dataset.style === "brutalist";
+    colors = {
+      astro, bold, bg: read("bg"), ink: read("ink"), muted: read("ink2"),
+      paper: read("lab-surface"), accent: astro ? "#E8C782" : read("accent"),
+      border: astro ? "#837A96" : read("line-hair"), line: read("line"),
+      review: read("primary-ink"), upstream: astro ? "#CEC2E2" : read("syn-kw"),
+    };
+    const face = read("sans");
+    fonts = { title: "750 17px " + face, sub: "500 12px " + face, meta: "700 12px " + face,
+      group: "750 18px " + face, code: "800 13px " + face, mark: "800 29px " + face };
+    card = box(0, 0, 228, height, bold ? 4 : 14);
+    mist = lesson ? [] : hues.map(tone => light(tone, astro ? .54 : .38));
+    if (astro) {
+      spark = light(colors.accent, .58);
+      reticle = box(-5, -5, 238, height + 10, bold ? 7 : 18);
+      reticle.addPath(box(-9, -9, 246, height + 18, bold ? 10 : 22));
+      flares = new Path2D();
+      for (const x of [-3, 231]) for (const y of [-3, height + 3]) {
+        flares.moveTo(x, y - 8);
+        for (const [dx, dy] of [[1.6,-1.6],[7,0],[1.6,1.6],[0,8],[-1.6,1.6],[-7,0],[-1.6,-1.6]])
+          flares.lineTo(x + dx, y + dy);
+        flares.closePath();
+      }
+    }
+    halo = box(-5, -5, 238, height + 10, bold ? 6 : 18);
+    wash = ctx.createLinearGradient(0, 0, 200, 92);
+    wash.addColorStop(0, "#302A40");
+    wash.addColorStop(.55, "#1C213D");
+    wash.addColorStop(1, "#161B34");
+    sky = null;
+    if (w) background();
+  }
+
+  function instrument(alpha) {
+    rings++;
+    ctx.globalAlpha = alpha * .8;
+    stroke(reticle, colors.accent, 1.2);
+    ctx.globalAlpha = alpha;
+    for (const x of [-3, 231]) for (const y of [-3, height + 3])
+      ctx.drawImage(spark, x - 16, y - 16, 32, 32);
+    ctx.fillStyle = colors.accent;
+    ctx.fill(flares);
+  }
+
+  function background() {
+    curtain = ctx.createLinearGradient(0, 0, 0, top + 48);
+    // Keep the RGB channels at the transparent endpoint. Interpolating
+    // towards transparent black leaves a grey band on light paper themes.
+    ctx.fillStyle = colors.bg;
+    const backgroundHex = ctx.fillStyle;
+    for (const [y, alpha] of [[0, 1], [top, .96], [top + 14, .72], [top + 33, .25], [top + 48, 0]]) {
+      curtain.addColorStop(y / (top + 48), backgroundHex + Math.round(alpha * 255).toString(16).padStart(2, "0"));
+    }
+    if (!colors.astro) {
+      dots = new Path2D();
+      for (let y = 0; y < h + 36; y += 18) for (let x = 0; x < w + 36; x += 18) dots.rect(x, y, 1.2, 1.2);
+      return;
+    }
+    if (sky) return;
+    baked++;
+    sky = document.createElement("canvas");
+    sky.width = Math.min(480, Math.ceil(w / 2));
+    sky.height = Math.min(480, Math.ceil(h / 2));
+    const c = sky.getContext("2d");
+    c.scale(sky.width, sky.height);
+    c.fillStyle = colors.bg;
+    c.fillRect(0, 0, 1, 1);
+    for (const [x, y, r, color] of [[.75, .4, .46, "#85568938"], [.31, .72, .38, "#CD924218"], [.2, .25, .48, "#53649130"]]) {
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, color);
+      g.addColorStop(1, color.slice(0, 7) + "00");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 1, 1);
+    }
+    let seed = 42;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    stars = Array.from({ length: 3 }, (_, i) => {
+      const dust = new Path2D(), lines = new Path2D(), flecks = [];
+      const x = 64 + i * 470, y = [224, 635, 360][i];
+      const pins = new Path2D();
+      const points = [[[0, 0], [35, -12], [58, 2], [88, 6], [104, 43], [155, 30], [142, -8], [88, 6]],
+        [[0, 0], [38, 29], [69, -8], [96, 18], [137, -16]],
+        [[0, 0], [37, 54], [88, 20], [58, -22], [0, 0], [-33, 35]]][i];
+      for (const [dx, dy] of points) {
+        lines.lineTo(x + dx, y + dy);
+        pins.moveTo(x + dx + 1.7, y + dy);
+        pins.arc(x + dx, y + dy, 1.7, 0, tau);
+      }
+      for (let j = 0; j < 19; j++) {
+        const r = .55 + random() * .8;
+        const dx = random() * dustLayer.width, dy = random() * dustLayer.height;
+        dust.rect(dx, dy, r, r);
+        if (r > 1) flecks.push([dx + r / 2, dy + r / 2]);
+      }
+      // Repeat each cohort in one path. A pan changes two transforms only.
+      function repeat(path, { width: tw, height: th }) {
+        const tiles = new Path2D();
+        for (let j = 0; j < h / .89 + th; j += th)
+          for (let i = 0; i < w / .89 + tw; i += tw)
+            tiles.addPath(path, { e: i, f: j });
+        return tiles;
+      }
+      return { lines: repeat(lines, constellations), pins: repeat(pins, constellations), dust: repeat(dust, dustLayer),
+        flecks, vertices: points.map(([dx, dy]) => [x + dx, y + dy]) };
+    });
+  }
+  function resize(width, height, hud) {
+    // Keep native DPR on phones to avoid a second full-screen resampling pass.
+    const ratio = Math.min(devicePixelRatio || 1, 3, 2560 / width, 2560 / height);
+    if (w === width && h === height && dpr === ratio && top === hud) return;
+    if (w !== width || h !== height) sky = null;
+    w = width; h = height; top = hud; dpr = ratio;
+    const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) resizes++;
+    if (canvas.width !== pw) canvas.width = pw;
+    if (canvas.height !== ph) canvas.height = ph;
+    // The nebula is low frequency. Text and lines stay vector-sharp.
+    ctx.imageSmoothingEnabled = false;
+    background();
+  }
+  // Satellite layers wrap independently. Zoom around the viewport centre,
+  // including when the camera moves with ambient animation switched off.
+  function layer(tx, ty, scale, field) {
+    const { depth, width: tw, height: th } = field;
+    const near = field === constellations;
+    const z = 1 + depth * .44 * (scale - 1);
+    const x = tx * depth + w * .5 * (1 - z), y = ty * depth + h * .5 * (1 - z);
+    if (near) { offsetX = x; offsetY = y; parallaxScale = z; }
+    const left = x - Math.ceil(x / (tw * z)) * tw * z;
+    const start = y - Math.ceil(y / (th * z)) * th * z;
+    ctx.save();
+    field.x = left; field.y = start; field.z = z;
+    ctx.translate(left, start);
+    ctx.scale(z, z);
+    ctx.fillStyle = colors.accent;
+    for (let k = 0; k < stars.length; k++) {
+      const star = stars[k], pulse = Math.sin(phase * .91 + k * 2.1);
+      if (near) {
+        ctx.globalAlpha = .24 + pulse * .06;
+        stroke(star.lines, colors.accent, .9);
+        ctx.globalAlpha = .38;
+        ctx.setLineDash([10, 106]);
+        ctx.lineDashOffset = -phase * 8;
+        stroke(star.lines, "#FFF1C9", 1);
+        ctx.setLineDash([]);
+      }
+      ctx.globalAlpha = .63 + pulse * .21;
+      ctx.fill(near ? star.pins : star.dust);
+    }
+    ctx.restore();
+  }
+  function ground({ scale, tx, ty }, ambient, time) {
+    phase = ambient ? time / 1000 : 0;
+    if (sky) {
+      ctx.drawImage(sky, 0, 0, w, h);
+      layer(tx, ty, scale, dustLayer);
+      layer(tx, ty, scale, constellations);
+    } else {
+      ctx.fillStyle = colors.bg;
+      ctx.fillRect(0, 0, w, h);
+      const unit = 18 + 7 * scale;
+      ctx.save();
+      ctx.translate(tx % unit, ty % unit);
+      ctx.scale(unit / 18, unit / 18);
+      ctx.fillStyle = colors.muted;
+      ctx.globalAlpha = .22;
+      ctx.fill(dots);
+      ctx.restore();
+    }
+  }
+  function group(g, fade) {
+    const { ink, muted, accent, bold } = colors;
+    ctx.globalAlpha = fade * .065;
+    ctx.fillStyle = accent;
+    ctx.fill(g.path);
+    ctx.globalAlpha = fade * (bold ? .72 : .32);
+    stroke(g.path, muted, bold ? 2.4 : 1.6);
+    ctx.globalAlpha = fade * .62;
+    text(g.mark, g.x + 16, g.y + 39, fonts.mark, accent, 59);
+    ctx.globalAlpha = fade;
+    text(g.title, g.x + 84, g.y + 39, fonts.group, ink, g.w - 148);
+    text(g.count, g.x + g.w - 48, g.y + 39, fonts.code, muted, 38);
+  }
+  function wire(link, fade) {
+    const { accent, upstream, muted, paper, ink, astro } = colors;
+    const { path, edge, hot } = link;
+    const tone = link.upstream ? upstream : accent;
+    ctx.globalAlpha = fade * link.opacity;
+    stroke(path, hot || link.lit ? tone : muted, hot ? 3.1 : edge.type === "prereq" ? 2.2 : 1.35);
+    if (!hot) return;
+    if (astro || lesson) {
+      ctx.setLineDash([2, 57]);
+      ctx.lineDashOffset = -phase * 25;
+      stroke(path, astro ? "#FFF1C9" : ink, 4.5);
+      ctx.setLineDash([]);
+    }
+    if (edge.label) {
+      const { x, y } = edge.labelPos;
+      ctx.fillStyle = paper;
+      ctx.fill(link.tag);
+      text(edge.label, x - 34, y, fonts.meta, ink, 68);
+    }
+  }
+  function lessonCard(item, hot, lit) {
+    const { ink, muted, paper, accent, bold, astro, border } = colors;
+    const { lines, code, sub, bridge, href } = item;
+    if (astro && (hot || lit)) instrument(hot ? 1 : .68);
+    ctx.fillStyle = astro && !bold ? wash : paper;
+    ctx.fill(card);
+    if (bridge) ctx.setLineDash([6, 5]);
+    stroke(card, hot || lit ? accent : bold ? ink : border, hot || bold ? 2.6 : 1.6);
+    if (bridge) ctx.setLineDash([]);
+    text(code, 14, 19, fonts.code, accent, href ? 176 : 115);
+    if (href) text("→", 194, 19, fonts.title, accent, 21);
+    else {
+      dot(164, 19, 4, lit ? accent : muted);
+      text(lit ? "已点亮" : "未学", 174, 19, fonts.meta, lit ? accent : muted, 44);
+    }
+    text(lines[0], 14, lines.length > 1 ? 45 : 55, fonts.title, ink, 200);
+    if (lines.length > 1) text(lines[1], 14, 66, fonts.title, ink, 200);
+    text(sub, 14, 91, fonts.sub, muted, 200);
+    dot(0, 55, 4, accent);
+    if (!href) dot(228, 55, 4, accent);
+  }
+  function node(item, glow) {
+    const { ink, muted, paper, accent, bold, astro, border, review, bg } = colors;
+    const { n, lines, state, current, level, opacity, locked } = item;
+    const mastered = state === "mastered";
+    const tone = state === "review" ? review : accent;
+    const hot = current || level === "direct";
+    ctx.save();
+    ctx.translate(n.x, n.y);
+    if (lesson) {
+      lessonCard(item, current, item.lit);
+      ctx.restore();
+      return;
+    }
+    if (glow) {
+      ctx.globalAlpha = opacity * glow;
+      ctx.drawImage(mist[item.hue % mist.length], -46, 48, 320, 94);
+      glows++;
+    }
+    if (astro && current) instrument(opacity);
+    else if (mastered || hot) {
+      ctx.globalAlpha = opacity * (current ? 1 : mastered ? .36 : .6);
+      stroke(halo, tone, current ? 2.6 : mastered ? 5 : 1.7);
+    }
+    if (bold) {
+      ctx.globalAlpha = opacity;
+      ctx.fillStyle = colors.line;
+      ctx.translate(3, 3);
+      ctx.fill(card);
+      ctx.translate(-3, -3);
+    }
+    ctx.globalAlpha = opacity;
+    ctx.fillStyle = astro && !bold ? wash : paper;
+    ctx.fill(card);
+    stroke(card, hot || state !== "unvisited" ? tone : bold && !astro ? ink : border, hot || mastered || bold ? 2.6 : 1.5);
+    text(item.code, 13, 16, fonts.code, tone, 65);
+    dot(86, 16, 3.6, state === "unvisited" ? muted : tone);
+    text(item.progress, 95, 16, fonts.meta, ink, 36);
+    if (item.week) text(item.week, 134, 16, fonts.meta, muted, 31);
+    if (item.bridges.length) text("✦ +" + item.bridges.length, 183, 16, fonts.meta, accent, 33);
+    if (item.note) dot(172, 16, 3, tone);
+    text(lines[0], 13, lines.length > 1 ? 36 : 46, fonts.title, ink, 202);
+    if (lines.length > 1) text(lines[1], 13, 56, fonts.title, ink, 202);
+    text(item.sub, 13, 77, fonts.sub, muted, 202);
+    if (locked) {
+      ctx.globalAlpha = opacity * .88;
+      ctx.fillStyle = bg;
+      ctx.fill(card);
+      ctx.globalAlpha = opacity;
+      ctx.translate(45, 37);
+      stroke(lock, accent, 1.8);
+      text(item.hint, 24, 9, fonts.code, ink, 128);
+    }
+    ctx.restore();
+  }
+  // At rest only recolour the cores of bright stars. Snap to whole physical
+  // pixels and overwrite them opaquely, so neither alpha nor blur accumulates.
+  // A phase offset per vertex carries the pulse along each constellation.
+  function prepareTwinkles(view, scene) {
+    const paths = Array.from({ length: 8 }, () => new Path2D());
+    const obstacles = [...scene.nodes.values()].map(item => item.n).concat(scene.branches, scene.exams,
+      scene.groups.map(g => ({ x: g.x, y: g.y, w: g.w, h: 62 })));
+    const { tx, ty, scale } = view;
+    function collect(field, points, seed, size) {
+      const side = Math.max(1, Math.round(size * dpr * field.z));
+      for (let i = 0; i < points.length; i++) {
+        const [dx, dy] = points[i];
+        for (let y = field.y + dy * field.z; y < h; y += field.height * field.z) {
+          if (y < top + 48) continue;
+          for (let x = field.x + dx * field.z; x < w; x += field.width * field.z) {
+            if (x < 0) continue;
+            const u = (x - tx) / scale, v = (y - ty) / scale;
+            if (obstacles.some(r => u >= r.x - 12 && u <= r.x + r.w + 12 && v >= r.y - 12 && v <= r.y + r.h + 12)) continue;
+            paths[(seed + i) % 8].rect(Math.round(x * dpr - side / 2), Math.round(y * dpr - side / 2), side, side);
+          }
+        }
+      }
+    }
+    stars.forEach(({ flecks, vertices }, i) => {
+      collect(dustLayer, flecks, i * 3, .8);
+      collect(constellations, vertices, i * 3, 1.8);
+    });
+    return paths;
+  }
+  function breathe(view, scene, time) {
+    phase = time / 1000;
+    ctx.resetTransform();
+    twinkles ??= prepareTwinkles(view, scene);
+    for (let i = 0; i < twinkles.length; i++) {
+      const k = .64 + .19 * Math.cos(phase * .93 - i * tau / 8);
+      ctx.fillStyle = "rgb(" + Math.round(232 * k) + "," + Math.round(199 * k) + "," + Math.round(130 * k) + ")";
+      ctx.fill(twinkles[i]);
+    }
+  }
+  function draw(view, scene, ambient, time, idle = false) {
+    const start = performance.now();
+    const { scale, tx, ty } = view;
+    const x0 = (-tx - 12) / scale, x1 = (w - tx + 12) / scale;
+    const y0 = (-ty - 12) / scale, y1 = (h - ty + 12) / scale;
+    // Active edges use their vector dash animation. Other idle ticks leave
+    // labels, cards, glows and the entire nebula untouched.
+    if (idle && ambient && sky && !scene.edges.some(e => e.hot)) {
+      breathe(view, scene, time);
+      frames++;
+      duration = performance.now() - start;
+      return;
+    }
+    twinkles = null;
+    culled = rings = glows = 0;
+    function visible(r) {
+      if (r.x <= x1 && r.y <= y1 && r.x + r.w >= x0 && r.y + r.h >= y0) return true;
+      culled++;
+      return false;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.textBaseline = "middle";
+    ctx.lineCap = "round";
+    ground(view, ambient, time);
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.scale(scale, scale);
+    function guides(data, fade) {
+      if (fade <= 0) return;
+      for (const g of data.groups) if (visible(g)) group(g, fade);
+      ctx.globalAlpha = fade;
+      for (const b of data.branches) if (visible(b)) text(b.title, b.x, b.y + 14, fonts.group, colors.accent, b.w);
+      for (const e of data.edges) if (visible(e)) wire(e, fade);
+      for (const exam of data.exams) if (visible(exam.rule)) {
+        ctx.globalAlpha = .42 * fade;
+        ctx.setLineDash([4, 8]);
+        stroke(exam.path, colors.accent, 1.5);
+        ctx.setLineDash([]);
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = colors.paper;
+        ctx.fill(exam.pill);
+        stroke(exam.pill, colors.accent, 1.7);
+        text(exam.title, exam.x + 10, exam.y + 17, fonts.code, colors.accent, exam.w - 20);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (scene.previous) guides(scene.previous, Math.max(0, 1 - scene.progress * 2));
+    guides(scene, scene.previous ? Math.max(0, scene.progress * 2 - 1) : 1);
+    const glow = scene.tree ? scene.progress : scene.previous ? 1 - scene.progress : 0;
+    for (const item of scene.nodes.values()) if (visible(item.n)) node(item, glow);
+    ctx.restore();
+    ctx.fillStyle = curtain;
+    ctx.fillRect(0, 0, w, top + 48);
+    frames++;
+    duration = performance.now() - start;
+  }
+  return { theme, prepare, draw, resize, box,
+    stats: () => ({ frames, culled, duration, phase, baked, dpr, canvasSize: [Math.round(w * dpr), Math.round(h * dpr)],
+      colors: { ...colors }, curtain: top + 48, resizes, glows, rings,
+      parallax: sky && { x: offsetX, y: offsetY, scale: parallaxScale } }) };
+}
+
 
 export const SKILL_MAP_CSS = `
 .sm-map{
@@ -202,6 +656,7 @@ function installSkillMap(createRenderer) {
     const uid = "sm-" + ++serial;
     const layouts = { ...graphData.layouts };
     const metadata = new Map((graphData.nodes || layouts.week.nodes).map(n => [n.id, n]));
+    const hueByGroup = new Map(layouts.week.groups.map((g, i) => [g.id, i]));
     const groupLabels = new Map(layouts.week.groups.map(g => {
       const id = g.chapterId || g.id;
       return [g.id, id.replace(/^w(?=[0-9])/, "W").replace(/^ch(?=[0-9])/, "Ch")];
@@ -215,12 +670,12 @@ function installSkillMap(createRenderer) {
     let hudTop = 0, bottom = 0, lastScale, lastAction;
     const pointers = new Map();
     const media = matchMedia("(prefers-reduced-motion: reduce)");
-    const nodes = new Map(), edges = [];
+    let nodes = new Map(), edges;
     let bridges = opts.bridges || [], showBridges = opts.showBridges ?? true;
     let mastery = opts.masteryMap, fog = !!opts.fog;
     let scope = Object.hasOwn(scopes, opts.examFilter) ? opts.examFilter : "all";
     let active = opts.activeId || opts.justLitId, hovered, selected, keyboard;
-    let peekId, peekTimer;
+    let peekId, peekTimer, lastSwitch = -Infinity;
     const map = el(hostEl, "sm-map", null, "section");
     map.setAttribute("aria-label", graphData.title || "技能树");
     const hud = el(map, "sm-hud", null, "div");
@@ -322,6 +777,10 @@ function installSkillMap(createRenderer) {
         if (selected) refreshPreview(nodes.get(selected));
         return;
       }
+      const previous = scene, from = snapshot();
+      const now = performance.now();
+      const fly = ready && !paused && !document.hidden && !reduced() && !scene.previous && now - lastSwitch >= 260;
+      if (scene) lastSwitch = now;
       if (scene) {
         closePreview(false);
         pointers.clear();
@@ -336,10 +795,12 @@ function installSkillMap(createRenderer) {
         btn.classList.toggle("is-on", btn.dataset.mode === mode);
         btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
       }
-      window.__labSyncSlider?.(modes, !scene);
-      nodes.clear();
-      edges.length = 0;
-      miniWorld.replaceChildren();
+      // The physical slider reads offsets. Defer it past the layout-control
+      // style change, keeping the animation itself free of DOM measurements.
+      if (scene) requestAnimationFrame(() => window.__labSyncSlider?.(modes));
+      else window.__labSyncSlider?.(modes, true);
+      nodes = new Map();
+      edges = [];
       const groups = layout.groups.map(g => ({ ...g, mark: groupLabels.get(g.id),
         path: renderer.box(g.x, g.y, g.w, g.h, 21), members: [] }));
       // Some courses have an extra short tributary. Label the root and the
@@ -354,11 +815,14 @@ function installSkillMap(createRenderer) {
         path.lineTo(midX(rule), rule.y + rule.h);
         return { ...rule, rule, x, y, w: 118, h: 34, path, pill: renderer.box(x, y, 118, 34, 17) };
       });
-      scene = { groups, branches, exams, nodes, edges };
+      scene = { groups, branches, exams, nodes, edges, tree: mode === "tree", progress: 1 };
       for (const data of layout.nodes) {
         const n = { ...metadata.get(data.id), ...data };
-        const dot = svg(miniWorld, "rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 16 });
+        const dot = previous?.nodes.get(n.id)?.dot || svg(miniWorld, "rect", { width: n.w, height: n.h, rx: 16 });
+        dot.setAttribute("x", n.x);
+        dot.setAttribute("y", n.y);
         const item = { n, dot, code: (n.kind === "lab" ? "LAB " : "§") + n.secId,
+          hue: hueByGroup.get(n.groupId) ?? 0,
           week: mode === "tree" ? groupLabels.get(n.groupId) : null,
           incoming: [], outgoing: [], bridges: [], note: overlay.notes?.[n.id] || "" };
         renderer.prepare(item);
@@ -381,7 +845,21 @@ function installSkillMap(createRenderer) {
       setBridges(bridges, showBridges);
       updateMastery(mastery);
       syncMiniBase();
-      if (ready) fit(false, true);
+      if (ready) {
+        lastCamera = null;
+        if (fly) {
+          fitted = true;
+          tween = { start: performance.now(), from, next: framing(true), flight: true };
+          scene.previous = previous;
+          for (const { n } of nodes.values()) {
+            const old = previous.nodes.get(n.id)?.n || n;
+            n.fromX = old.x; n.fromY = old.y;
+            n.toX = n.x; n.toY = n.y;
+          }
+          interpolate(0);
+          invalidate();
+        } else fit(false, true);
+      }
     }
 
     // 分开沿入边、出边遍历，避免走回同一前置的其他分支。环与多重边均只处理一次。
@@ -834,13 +1312,32 @@ function installSkillMap(createRenderer) {
       const { scale, tx, ty } = view;
       return { scale, tx, ty };
     }
+    function interpolate(t) {
+      const p = t < .5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3;
+      for (const { n } of nodes.values()) {
+        n.x = n.fromX + (n.toX - n.fromX) * p;
+        n.y = n.fromY + (n.toY - n.fromY) * p;
+      }
+      scene.progress = t;
+      if (t === 1) scene.previous = null;
+      return p;
+    }
+    function finishFlight() {
+      if (!scene?.previous) return;
+      interpolate(1);
+      Object.assign(view, tween.next);
+      tween = null;
+      invalidate();
+    }
     function setCamera(next, animate = false) {
+      finishFlight();
       fitted = undefined;
       tween = animate && !reduced() ? { start: performance.now(), from: snapshot(), next } : null;
       if (!tween) Object.assign(view, next);
       invalidate();
     }
     function zoom(x, y, factor, animate = false) {
+      finishFlight();
       const from = animate && tween ? tween.next : view;
       const scale = clamp(from.scale * factor, .02, 2.8);
       setCamera({ scale, tx: x - (x - from.tx) * scale / from.scale,
@@ -898,6 +1395,7 @@ function installSkillMap(createRenderer) {
     canvas.addEventListener("pointerdown", e => {
       if (e.button !== 0 || pointers.size === 2) return;
       tabbing = false;
+      finishFlight();
       tween = null;
       if (peekId) closePreview(false);
       hover(null);
@@ -1029,29 +1527,38 @@ function installSkillMap(createRenderer) {
       }
     }
 
-    let lastCamera;
+    let lastCamera, idle = false;
     function invalidate() {
+      idle = false;
       if (!raf && ready && !paused && !document.hidden) raf = requestAnimationFrame(paint);
     }
     function paint(time) {
       raf = null;
       if (tween) {
-        const t = clamp((time - tween.start) / 220, 0, 1);
+        const t = clamp((time - tween.start) / (tween.flight ? 260 : 220), 0, 1);
+        const remaining = tween.flight ? 1 - interpolate(t) : (1 - t) ** 3;
         for (const key of ["scale", "tx", "ty"]) {
-          view[key] = tween.next[key] + (tween.from[key] - tween.next[key]) * (1 - t) ** 3;
+          view[key] = tween.next[key] + (tween.from[key] - tween.next[key]) * remaining;
         }
         if (t === 1) tween = null;
       }
-      renderer.draw(view, scene, ambient, time);
-      if (!lastCamera || view.tx !== lastCamera.tx || view.ty !== lastCamera.ty || view.scale !== lastCamera.scale) {
+      renderer.draw(view, scene, ambient, time, idle);
+      if (!tween?.flight && (!lastCamera || view.tx !== lastCamera.tx || view.ty !== lastCamera.ty || view.scale !== lastCamera.scale)) {
         syncWindow();
         lastCamera = snapshot();
         opts.onCameraChange?.(lastCamera);
       }
       if (tween) invalidate();
-      if (ambient && !timer) timer = setTimeout(() => { timer = null; invalidate(); }, 1000 / 12);
+      else if (ambient && !timer) timer = setTimeout(() => {
+        timer = null;
+        if (!raf && !paused && !document.hidden) {
+          idle = true;
+          raf = requestAnimationFrame(paint);
+        }
+      }, Math.max(0, time + 78 - performance.now()));
     }
     function stop() {
+      finishFlight();
       cancelAnimationFrame(raf);
       clearTimeout(timer);
       clearTimeout(peekTimer);
@@ -1070,7 +1577,7 @@ function installSkillMap(createRenderer) {
         renderer.theme();
         for (const item of nodes.values()) renderer.prepare(item);
       }
-      ambient = body.palette === "astrolabe" && !media.matches && root.ambient !== "off" && body.ambient !== "off";
+      ambient = body.palette === "astrolabe" && root.motion !== "off" && !media.matches && root.ambient !== "off" && body.ambient !== "off";
       if (!ambient) { clearTimeout(timer); timer = null; }
       if (tween && reduced()) setCamera(tween.next);
       invalidate();
@@ -1099,6 +1606,7 @@ function installSkillMap(createRenderer) {
       lastCamera = null;
       cancelAnimationFrame(raf);
       raf = null;
+      idle = false;
       if (!document.hidden) paint(performance.now());
     }
     preferences();
@@ -1135,12 +1643,12 @@ function installSkillMap(createRenderer) {
       get edges() { return edges.map(({ edge, hot, opacity, upstream }) =>
         ({ id: edge.id, path: edge.path, type: edge.type, hot, opacity, upstream })); },
       stats: () => ({ ...renderer.stats(), ambient, paused, pending: !!raf, timer: !!timer, animating: !!tween,
-        selected, cursor, hovered }),
+        selected, cursor, hovered, flight: !!scene.previous, progress: scene.progress }),
     });
     window.__learnSkillMap = probe;
     const controller = {
       updateMastery, setOverlay, setBridges, focusNode,
-      getCameraState: () => ({ ...snapshot(), narrow: view.w < 720 }),
+      getCameraState: () => ({ ...(tween?.flight ? tween.next : snapshot()), narrow: view.w < 720 }),
       dismissSearch() { finder.hidden = true; },
       pause(value) {
         paused = value;

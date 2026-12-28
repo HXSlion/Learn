@@ -1,3 +1,4 @@
+import { createMapRenderer } from "../core/skill-map.mjs";
 import { observatory, mountReadingSky, READING_SKY_JS } from "../core/observatory.mjs";
 /* ============================================================
    Learn · 学案正文页渲染器（Section Page）
@@ -186,6 +187,84 @@ function rail(course, prev, next, stages, totalDrills) {
   </aside>`;
 }
 
+const MOBILE_TOOLS_CSS = `
+.lesson-tools{display:none}
+@media screen and (width < 720px){
+  body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
+  body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
+  body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
+  body.xa .app main > .dek{margin-bottom:12px;line-height:1.55;font-size:.96em}
+  body.xa .app main > .mob-stage-bar{margin-bottom:10px}
+  body.xa .app main > .meta{gap:6px;margin-bottom:12px}
+  body.xa .app main > .meta .pill{padding:3px 8px;font-size:12px}
+  body.xa .app main > .lesson-dock{padding:6px;gap:5px;margin-bottom:12px}
+  .lesson-dock-l{position:relative;width:100%;gap:4px}
+  body:not(.mv-alt) .lesson-dock-l{flex-wrap:nowrap;align-items:center;justify-content:space-between}
+  .lesson-dock-l .mv-seg{gap:1px;padding:2px;min-width:0}
+  .lesson-dock-l .mv-seg button{padding:4px clamp(4px,1.55vw,10px);min-height:30px;font-size:12px}
+  body:not(.mv-alt) .lesson-dock-l .lesson-tools{display:inline-flex;min-height:36px;align-items:center;
+    justify-content:center;padding:5px 8px;white-space:nowrap;font-size:12px}
+  .lesson-tools[aria-expanded="true"]{color:var(--accent);background:var(--accent-soft)}
+  .lesson-dock-l .lesson-dock-r{
+    display:none;position:absolute;right:0;top:calc(100% + 7px);z-index:25;
+    width:min(220px,85vw);max-height:52dvh;overflow:auto;overscroll-behavior:contain;
+    padding:10px;gap:6px;border:1px solid var(--lab-border-soft);border-radius:14px;
+    background:var(--lab-surface);box-shadow:0 8px 28px #080d2826;transform-origin:top right;
+  }
+  .lesson-dock-l .lesson-tools[aria-expanded="true"] + .lesson-dock-r{display:grid}
+  .lesson-dock-r > button{justify-content:flex-start;min-height:36px;font-size:13px}
+  .lesson-dock-r [data-mv-view="print"]{color:var(--ink);background:var(--lab-surface-2);
+    border:1px solid var(--lab-border-soft);border-radius:10px;font:700 13px var(--sans);text-align:left;padding:6px 12px}
+  .read-banner .lesson-dock-r > :not([data-mv-view="print"]){display:none!important}
+  .lesson-dock-l:has(.lesson-tools[aria-expanded="true"]){z-index:26}
+}
+@media screen and (max-width:365px){
+  .lesson-dock-l .mv-seg button{padding-inline:3px;font-size:11px}
+  body:not(.mv-alt) .lesson-dock-l .lesson-tools{padding-inline:5px;font-size:11px}
+}
+`;
+
+// 移动原按钮以保留插件监听器、红板状态和多视图选择。宽屏恢复原位。
+function installMobileTools() {
+  const left = document.querySelector(".lesson-dock-l");
+  const dock = document.querySelector(".lesson-dock");
+  const menu = dock.querySelector(".lesson-dock-r");
+  const trigger = left.querySelector(".lesson-tools");
+  const print = left.querySelector('[data-mv-view="print"]');
+  const views = print.parentElement;
+  const small = matchMedia("(width < 720px)");
+  const expanded = () => trigger.getAttribute("aria-expanded") === "true";
+  function close() { trigger.setAttribute("aria-expanded", "false"); }
+  function place() {
+    close();
+    if (small.matches && !document.body.classList.contains("mv-alt")) {
+      left.append(menu);
+      menu.append(print);
+    } else {
+      dock.append(menu);
+      views.append(print);
+    }
+    window.__labSyncSlider?.(views, true);
+  }
+  trigger.addEventListener("click", () => trigger.setAttribute("aria-expanded", String(!expanded())));
+  document.addEventListener("click", e => {
+    if (expanded() && !trigger.contains(e.target) && !menu.contains(e.target)) close();
+  }, true);
+  document.addEventListener("focusin", e => {
+    if (expanded() && !trigger.contains(e.target) && !menu.contains(e.target)) close();
+  });
+  window.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !expanded()) return;
+    e.preventDefault();
+    close();
+    trigger.focus({ preventScroll: true });
+  }, true);
+  document.addEventListener("learn:view", place);
+  document.getElementById("mv-scroll").addEventListener("learn:read-mode", close);
+  small.addEventListener("change", place);
+  place();
+}
+
 const SECTION_PLUGINS_CSS = [
   EDGE_EAR_CSS,
   SCAFFOLD_CSS,
@@ -194,6 +273,7 @@ const SECTION_PLUGINS_CSS = [
   READING_FLOW_CSS,
   RED_SHEET_CSS,
   MULTIVIEW_CSS,
+  MOBILE_TOOLS_CSS,
 ].join("\n");
 
 const SECTION_PLUGINS_JS = [
@@ -258,14 +338,13 @@ const LESSON_GRAPH_CSS = `
 
   [data-read-mode="starmap"] #lesson-starmap-stage{
     --orbit:var(--accent);--trace:color-mix(in srgb,var(--orbit) 42%,var(--lab-border-soft));
-    --paper:var(--lab-surface);--dot:color-mix(in srgb,var(--ink2) 16%,transparent);
+    --paper:var(--lab-surface);
     --glow:color-mix(in srgb,var(--orbit) 8%,transparent);
     position:relative;isolation:isolate;overflow:clip;overflow-anchor:none;
-    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(160px,1fr) auto;
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(160px,1fr);
     height:calc(100vh - var(--topbar-h,56px));height:calc(100dvh - var(--topbar-h,56px));
     min-height:min-content;
-    background:radial-gradient(circle,var(--dot) .65px,transparent 1px) center/22px 22px,
-      radial-gradient(ellipse at 36% 55%,var(--glow),transparent 68%),var(--bg);
+    background:var(--bg);
   }
   .read-banner{padding:clamp(16px,4vh,48px) 4% 0;display:flex;justify-content:space-between;align-items:start;gap:24px}
   .read-trail{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--ink2);font:600 13px/1.5 var(--sans)}
@@ -280,13 +359,17 @@ const LESSON_GRAPH_CSS = `
   .read-banner .lesson-dock-l{flex:none;max-width:100%;align-items:flex-start}
   #lesson-starmap-stage .mv-seg{background:var(--paper)}
   #lesson-starmap-stage .mv-seg button{min-height:32px}
-  .pz-stage.lsm-stage{min-height:0;background:transparent;overflow:clip}
-  .lsm-world{
-    display:grid;grid-template-columns:minmax(0,1fr) minmax(196px,21%);gap:5%;align-items:center;
-    width:clamp(1060px,94%,1220px);padding:12px 32px;
+  .lsm-canvas{
+    position:absolute;inset:0;width:100%;height:100%;z-index:-1;
+    touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:grab;
   }
+  .lsm-canvas:active{cursor:grabbing}
+  .lsm-canvas:focus-visible{outline:2px solid var(--orbit);outline-offset:-3px}
+  .lsm-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .read-banner{pointer-events:none}
+  .read-banner :is(a,button,.lesson-dock-l){pointer-events:auto}
   .lsm-controls{
-    display:flex;align-items:center;justify-self:start;gap:2px;padding:4px;margin:0 4% max(16px,env(safe-area-inset-bottom));
+    position:absolute;bottom:0;left:0;display:flex;align-items:center;gap:2px;padding:4px;margin:0 4% max(16px,env(safe-area-inset-bottom));
     background:var(--paper);border:1px solid var(--trace);border-radius:14px;box-shadow:0 3px 12px #13253e12;
     color:var(--ink);font:700 13px/1 var(--sans);font-variant-numeric:tabular-nums;
   }
@@ -300,60 +383,7 @@ const LESSON_GRAPH_CSS = `
   @media(pointer:coarse){
     .lsm-controls button{min-width:44px;min-height:44px}
   }
-  /* 拖动途中也让端口留在原位，不叠加通用按钮的按压缩放。 */
-  .lsm-world :is(.read-chip,.read-hop){will-change:auto;scale:none;transform:none}
-  .read-wires{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
-  .read-wire{stroke:var(--trace);stroke-width:2;fill:none}
-  .read-wire.is-lit,.read-wire.is-hot{stroke:var(--orbit)}
-  .read-wire.is-hot{stroke-width:3}
-  .read-wires circle{fill:var(--orbit)}
-  .read-track{
-    display:grid;padding:8px 0;grid-auto-flow:column;grid-template-columns:repeat(3,minmax(0,1fr));
-    grid-template-rows:repeat(2,minmax(110px,auto));gap:clamp(72px,12vh,160px) 6%;align-items:center;justify-items:center;
-  }
-  .read-track[data-size="3"] > *,
-  .read-track[data-size="4"] > :is(:first-child,:last-child),
-  .read-track[data-size="5"] > :nth-child(3){grid-row:span 2}
-  .read-track[data-size="3"] > :nth-child(2){align-self:start}
-  .read-chip{
-    position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;
-    width:min(100%,234px);min-height:110px;padding:14px 18px;gap:7px 6px;cursor:pointer;
-    color:var(--ink);font:700 12px/1.35 var(--sans);border-radius:14px;
-    border:1.5px solid var(--trace);background:var(--paper);
-    box-shadow:inset 0 1px 0 #ffffff24,0 5px 16px #13253e0d;
-    -webkit-user-select:none;user-select:none;
-  }
-  .read-chip > i{position:absolute;inset:-3px;border:2px solid var(--orbit);border-radius:inherit;pointer-events:none}
-  .read-chip b{grid-column:1/-1;font:800 clamp(14px,1.43vw,18px)/1.38 var(--round);overflow-wrap:anywhere}
-  .read-chip small,.read-kind,.read-state{white-space:nowrap;font:inherit;color:var(--ink2)}
-  .read-kind{font-family:var(--round);letter-spacing:.04em;color:var(--orbit)}
-  .read-state{display:inline-flex;align-items:center;gap:6px}
-  .read-state::before,.read-chip::before,.read-chip::after,#lesson-starmap-stage .read-hop::before{
-    content:"";width:9px;height:9px;border-radius:50%;border:2px solid var(--trace);background:var(--lab-surface);
-  }
-  .read-chip::before,.read-chip::after,#lesson-starmap-stage .read-hop::before{
-    position:absolute;top:50%;left:0;transform:translate(-50%,-50%);
-  }
-  .read-chip::after{left:100%;background:var(--orbit)}
-  .read-chip.is-lit,.read-chip:is(:hover,:focus-visible),#lesson-starmap-stage .read-hop:is(:hover,:focus-visible){
-    border-color:var(--orbit);box-shadow:0 0 22px color-mix(in srgb,var(--orbit) 24%,transparent);
-  }
-  .read-chip:focus{outline:2px solid var(--orbit);outline-offset:4px}
-  .is-lit .read-state{color:var(--orbit)}
-  .is-lit .read-state::before,.read-chip.is-lit::before,.read-chip.is-lit::after{
-    background:var(--orbit);border-color:var(--orbit);box-shadow:0 0 10px var(--orbit);
-  }
-  [data-read-mode="starmap"] .read-exits{margin:0;min-width:0;display:grid;gap:12px}
-  [data-read-mode="starmap"] .read-exit-head{display:none}
-  [data-read-mode="starmap"] .read-exits small{margin:0 0 7px;letter-spacing:.08em}
-  [data-read-mode="starmap"] .read-links{grid-template-columns:1fr}
-  [data-read-mode="starmap"] .read-hop{
-    position:relative;background:var(--paper);border-color:var(--trace);
-    box-shadow:0 0 16px color-mix(in srgb,var(--orbit) 10%,transparent);
-  }
-  [data-read-mode="starmap"] .read-hop[data-bridge-id]{border-style:dashed}
-  [data-read-mode="starmap"] .read-hop span,[data-read-mode="starmap"] .read-hop::after{color:var(--orbit)}
-  [data-read-mode="starmap"] .read-hop .bridge-reason{color:var(--ink2);font-size:12px}
+  [data-read-mode="starmap"] .read-exits{display:none}
   /* 精读工具条随文滚走，不在固定顶栏下方叠加第二层遮挡。 */
   body:has(#mv-scroll.is-on[data-read-mode="node"])::before{display:none}
   /* 沿用 has-topbar 的等高占位，精读时让全局导航和节点标题一起滚走。 */
@@ -370,55 +400,24 @@ const LESSON_GRAPH_CSS = `
   [data-read-mode="node"] .read-step{display:flex}
   [data-read-mode="node"] .read-exits[hidden]{display:none}
   [data-read-mode="node"] :is(.edge-unit,[data-host-idx],h2,.fx){scroll-margin-top:calc(var(--topbar-h,56px) + 24px)}
-  html[data-style="brutalist"] #lesson-starmap-stage{
-    --dot:color-mix(in srgb,var(--line) 18%,transparent);--glow:color-mix(in srgb,var(--orbit) 3%,transparent);
-  }
-  html[data-style="brutalist"] :is(.read-hop,.read-chip,.read-count){
+  html[data-style="brutalist"] :is(.read-hop,.read-count){
     border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);border-radius:8px;
   }
   [data-palette="astrolabe"] [data-read-mode="starmap"] #lesson-starmap-stage{
     --paper:var(--astro-glass);--orbit:var(--astro-gold);--trace:var(--astro-grid);
     background:var(--astro-sky);
   }
-  [data-palette="astrolabe"] [data-read-mode="starmap"] .read-hop b{color:var(--ink)}
-  [data-palette="astrolabe"] .read-chip::before,[data-palette="astrolabe"] .read-chip::after{
-    background:var(--orbit);box-shadow:0 0 10px var(--astro-gold);
-  }
-  #lesson-starmap-stage .sm-sky{position:absolute;inset:0;z-index:-2}
-  [data-palette="astrolabe"] #lesson-starmap-stage .read-chip{
-    border:1px solid color-mix(in srgb,var(--astro-gold) 64%,transparent);
-    background:var(--astro-glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-    box-shadow:inset 0 1px 0 #ffffff21,0 5px 20px #070c2080;
-  }
-  [data-palette="astrolabe"] #lesson-starmap-stage .read-chip:is(:hover,:focus-visible,[aria-current]){
-    border-color:var(--astro-gold);box-shadow:0 0 20px var(--astro-grid);
-  }
-  #lesson-starmap-stage .lsm-world :is(.read-wire.is-hot,.sm-reticle){filter:none!important}
   @media(prefers-reduced-motion:no-preference){
-    html:not([data-motion="off"]) [data-palette="astrolabe"] .read-wire.is-hot{
-      stroke-dasharray:34 5 8 5;animation:astro-current 3s linear infinite;
-    }
     [data-read-mode="starmap"] #lesson-starmap-stage,
     [data-read-mode="node"] .read-sheet{animation:read-appear var(--dur-mid) var(--ease-out)}
   }
   @media(max-width:1000px){
-    .lsm-world{width:clamp(760px,100% - 48px,940px);grid-template-columns:minmax(0,1fr) 26%;column-gap:7%}
-    .read-track{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:auto;gap:54px 12%}
-    .read-track[data-size] > .read-chip:nth-child(n){grid-row:auto}
-    /* 奇数张时将末节点留在出口一侧，连线无需横穿上一行的卡片。 */
-    .read-track:is([data-size="3"],[data-size="5"]) > .read-chip:last-child{grid-column:2}
-    .read-chip{padding:10px 12px}
     .read-banner{gap:16px}
     .read-banner .mv-seg button{padding-inline:8px}
   }
   @media(max-width:720px){
-    .lsm-world{width:460px;grid-template-columns:minmax(0,1fr);gap:42px}
-    .read-banner{flex-direction:column;padding:16px 5% 0}
-    .read-banner h1{margin:9px 0}
-    .lesson-dock-l .mv-seg button{padding-inline:7px;font-size:12px}
-    .read-track{gap:42px 10%;grid-template-rows:auto}
-    .read-chip{min-height:96px}
-    #lesson-starmap-stage .read-exits{width:340px;justify-self:center}
+    .read-banner{gap:9px;flex-direction:column;padding:12px 4% 0}
+    .read-banner h1{margin:6px 0;font-size:21px}
     .read-head{gap:8px;flex-basis:100%}
     .read-head h1{font-size:17px}
     .read-step .lab-btn{width:100%}
@@ -459,14 +458,6 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
 `;
 
 function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges = [] }, lessonBlocks, title, trail) {
-  const kinds = { concept: "概念", visual: "图解", lab: "实验", practice: "自测", review: "复习", interaction: "互动", code: "代码" };
-  const chips = blocks.map((block, i) =>
-    `<button type="button" class="read-chip" data-read-block="${esc(block.id)}" aria-controls="lesson-blocks" data-press>
-      <span class="read-kind">${String(i + 1).padStart(2, "0")} ${kinds[block.kind] || "概念"}</span>
-      <span class="read-state">未学</span>
-      <b>${esc(block.title)}</b><small>${block.blockIndices.length} 个内容块</small>
-    </button>`
-  ).join("");
   const sameWeek = (hop) => hop.sameChapter && hop.edgeType !== "lab";
   const group = (title, hops) => hops.length ? `
         <div><small>${title}</small>
@@ -487,7 +478,9 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
             </a>`).join("")}</div>
         </div>` : "";
   return `<section id="lesson-starmap-stage" aria-label="节内概念星图">
-        <div class="sm-sky" aria-hidden="true"></div>
+        <canvas class="lsm-canvas" tabindex="0" role="application" aria-controls="lesson-blocks"
+          aria-label="节内星图，方向键切换节点和出口，回车进入，加减号缩放，0 回中"></canvas>
+        <span class="lsm-live" aria-live="polite"></span>
         <header class="read-banner">
           <div>
             <div class="read-trail"><a class="read-map" href="${esc(courseMapHref)}">← 课程星图</a><span>${esc(trail)}</span></div>
@@ -495,12 +488,6 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
             <span class="read-count" aria-live="polite">0/${blocks.length} 节点已点亮</span>
           </div>
         </header>
-        <div class="pz-stage lsm-stage">
-          <div class="pz-world lsm-world">
-            <svg class="read-wires" aria-hidden="true"></svg>
-            <div class="read-track" data-size="${blocks.length}">${chips}</div>
-          </div>
-        </div>
         <div class="lsm-controls" data-pz-ignore role="group" aria-label="星图缩放">
           <button type="button" data-lsm="out" aria-label="缩小" aria-keyshortcuts="-" data-press>−</button>
           <output aria-label="缩放比例">100%</output>
@@ -523,187 +510,346 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
       </nav>`;
 }
 
-// 连线按实际卡片端口测量，避免主题字体、跨课出口或平板分栏改变后错位。
-function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
-  const sky = stage.querySelector(".sm-sky");
+// 只投影概念块与当前启用的出口。正文和原生链接留在顺读/精读的原位置。
+function installLessonCanvas(stage, blocks, exits, open, createRenderer, observatory, mountReadingSky) {
   const pane = stage.closest("#mv-scroll");
-  const viewport = stage.querySelector(".lsm-stage");
-  const world = viewport.querySelector(".lsm-world");
+  const canvas = stage.querySelector(".lsm-canvas");
+  const banner = stage.querySelector(".read-banner");
   const controls = stage.querySelector(".lsm-controls");
   const percent = controls.querySelector("output").firstChild;
+  const live = stage.querySelector(".lsm-live");
+  const renderer = createRenderer(canvas, true);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let instrument, margins, camera, size, saved;
-  const onMap = () => pane.classList.contains("is-on") && pane.dataset.readMode === "starmap";
-  function syncSky() {
-    if (onMap()) instrument?.resume();
-    else instrument?.pause();
-    if (pane.classList.contains("is-on") && !onMap()) margins?.resume();
-    else margins?.pause();
+  const print = matchMedia("print");
+  const kinds = { concept: "概念", visual: "图解", lab: "实验", practice: "自测", review: "复习", interaction: "互动", code: "代码" };
+  const scene = { nodes: [], edges: [], groups: [], branches: [], exams: [] };
+  const view = { scale: 1, tx: 0, ty: 0, w: 0, h: 0 };
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const pointers = new Map();
+  let palette, margins, ambient, reduced, gesture, tween, timer, raf, idle = false;
+  let selected = -1, hovered = -1, lit = new Set();
+  let top = 0, bottom = 0, width, height, active = false, ready = false, pendingFocus;
+  const camera = () => ({ scale: view.scale, tx: view.tx, ty: view.ty });
+  function invalidate() {
+    idle = false;
+    if (active && ready && !raf) raf = requestAnimationFrame(paint);
   }
-  function syncPalette() {
-    const enabled = document.body.dataset.palette === "astrolabe";
-    if (enabled === !!instrument) return;
-    instrument?.destroy();
-    margins?.destroy();
-    instrument = enabled ? observatory(sky, "lesson-sky") : null;
-    margins = enabled ? mountReadingSky(document.body, observatory) : null;
-    syncSky();
-    if (camera) {
-      const { scale, tx, ty } = camera.getState();
-      instrument?.sync(scale, tx, ty);
-      highlight();
+  function highlight() {
+    const target = hovered >= 0 ? hovered : selected;
+    for (const [i, item] of scene.nodes.entries()) {
+      item.current = i === target;
+      item.lit = lit.has(item.n.id);
     }
-  }
-  function highlight(event) {
-    if (!camera) return;
-    const active = event?.type === "focus" && event.target.matches(".read-chip") ? event.target :
-      chips.find(el => el.matches(":hover")) || chips.find(el => el.matches(":focus"));
-    instrument?.lock(active, edges.find(edge => edge.to === active)?.path);
-    for (const { path, from, to } of edges) {
-      path.classList.toggle("is-hot", from === active || to === active ||
-        to.matches(".read-hop:is(:hover,:focus-visible)"));
+    for (const e of scene.edges) {
+      e.upstream = e.to === target;
+      e.hot = e.upstream || e.from === target;
+      e.lit = scene.nodes[e.from].lit;
+      e.opacity = e.hot ? 1 : e.lit ? .86 : .52;
     }
+    invalidate();
   }
-  const svg = world.querySelector(".read-wires");
-  function append(tag) {
-    const el = document.createElementNS(svg.namespaceURI, tag);
-    svg.append(el);
-    return el;
+  function hover(i) {
+    if (hovered === i) return;
+    hovered = i;
+    canvas.style.cursor = i >= 0 ? "pointer" : "";
+    highlight();
   }
-  const targets = [...chips.slice(1), ...exits.querySelectorAll(".read-hop")];
-  const edges = targets.map((to, i) => {
-    const from = chips[Math.min(i, chips.length - 1)];
-    const path = append("path");
-    path.classList.add("read-wire");
-    return { from, to, path };
-  });
-  for (const el of [chips[0], ...targets]) {
-    for (const event of ["mouseenter", "mouseleave", "focus", "blur"]) el.addEventListener(event, highlight);
-  }
-  function draw(refit = false) {
-    // 插件可在顺读或精读时切换，星图尚无宽度时也要同步桥线的挂载状态。
-    for (const { to, path } of edges) {
-      if (!to.isConnected) path.remove();
-      else if (!path.isConnected) svg.append(path);
+  function layout() {
+    const compact = view.w < 720;
+    const hops = [...exits.querySelectorAll(".read-hop")].filter(a => !a.closest("[data-crossbridge-box][hidden]"));
+    const count = blocks.length;
+    const cols = compact ? 1 : Math.min(3, count);
+    const positions = count === 4 ? [[0, 0], [1, -1], [1, 1], [2, 0]] :
+      count === 5 ? [[0, -1], [0, 1], [1, 0], [2, -1], [2, 1]] : null;
+    width = cols * 306 + 228;
+    height = 110 + Math.max(compact ? (count - 1) * 164 : 204, (hops.length - 1) * 146);
+    scene.edges = [];
+    scene.nodes = [];
+    function add(x, y, id, code, shortTitle, subtitle, link) {
+      const n = { id, x, y, w: 228, h: 110, shortTitle, subtitle };
+      const item = { n, code, href: link?.href, bridge: link?.hasAttribute("data-bridge-id") };
+      renderer.prepare(item);
+      scene.nodes.push(item);
     }
-    if (!onMap()) return;
-    const w = world.offsetWidth, h = world.offsetHeight;
-    const vw = viewport.clientWidth, vh = viewport.clientHeight;
-    if (!w || !h || !vw || !vh) return;
-    // 网格容器不定位，卡片与出口直接以 world 为 offsetParent。缩放、平移均无需重画。
-    for (const { from, to, path } of edges) {
-      if (!to.offsetWidth) continue;
-      const x = from.offsetLeft + from.offsetWidth, y = from.offsetTop + from.offsetHeight / 2;
-      const u = to.offsetLeft, v = to.offsetTop + to.offsetHeight / 2;
-      const mid = (x + u) / 2;
-      // 同列折返时通过行间留白连到下一张卡左侧。
-      const bend = to.classList.contains("read-hop") ? from.offsetTop + from.offsetHeight + 24 : (y + v) / 2;
-      const turn = Math.min(40, (w - x) * 1.1, u * 1.1);
-      const d = u > x ? `C${mid} ${y} ${mid} ${v} ${u} ${v}` :
-        `C${x + turn} ${y} ${x + turn} ${bend} ${x} ${bend} H${u} C${u - turn} ${bend} ${u - turn} ${v} ${u} ${v}`;
-      const line = `M${x} ${y} ${d}`;
-      if (path.getAttribute("d") !== line) path.setAttribute("d", line);
+    blocks.forEach((block, i) => {
+      const [column, row] = compact ? [0, (i - (count - 1) / 2) * 164] :
+        positions ? [positions[i][0], positions[i][1] * 102] : [Math.floor(i * cols / count), i % 2 ? -102 : 102];
+      add(column * 306, (height - 110) / 2 + row, block.id,
+        String(i + 1).padStart(2, "0") + "   " + (kinds[block.kind] || "概念"), block.title, block.blockIndices.length + " 个内容块");
+    });
+    hops.forEach((a, i) => {
+      const title = a.querySelector("b").textContent;
+      const bridge = a.hasAttribute("data-bridge-id");
+      const label = a.querySelector("span").textContent;
+      const group = a.parentElement.previousElementSibling?.textContent;
+      const code = bridge ? "跨课知识桥" : group || "本节终点";
+      add(cols * 306, (height - 110) / 2 + (i - (hops.length - 1) / 2) * 146, a.href,
+        code, title, label, a);
+    });
+    for (let to = 1; to < scene.nodes.length; to++) {
+      const from = Math.min(to, count) - 1;
+      const a = scene.nodes[from].n, b = scene.nodes[to].n;
+      const path = new Path2D();
+      const x = a.x + a.w, y = a.y + 55, u = b.x, v = b.y + 55;
+      if (u > x) {
+        const mid = (x + u) / 2;
+        path.moveTo(x, y);
+        path.bezierCurveTo(mid, y, mid, v, u, v);
+      } else {
+        const mid = (y + v) / 2;
+        path.moveTo(x, y);
+        path.bezierCurveTo(x + 40, y, x + 40, mid, x, mid);
+        path.lineTo(u, mid);
+        path.bezierCurveTo(u - 40, mid, u - 40, v, u, v);
+      }
+      scene.edges.push({ from, to, path, edge: { type: "prereq" },
+        x: Math.min(x, u) - 40, y: Math.min(y, v) - 5, w: Math.abs(x - u) + 80, h: Math.abs(y - v) + 10 });
     }
-    const nextSize = [w, h, vw, vh].join("/");
-    if (!camera) {
-      camera = window.__labPanZoom(viewport, world, {
-        naturalLayout: true, natW: w, natH: h, minScale: .45, maxScale: 2.2, pad: 24,
-        onFrame(scale, tx, ty) { instrument?.sync(scale, tx, ty); },
-        onChange(scale) {
-          const value = Math.round(scale * 100) + "%";
-          if (percent.data !== value) percent.data = value;
-        },
-      });
-      if (saved && size === nextSize && !refit) camera.setState(saved, false);
-      saved = null;
-      window.addEventListener("keydown", onZoomKey);
-      highlight();
-    } else if (size !== nextSize || refit) {
-      camera.setNaturalSize(w, h, true);
-    }
-    size = nextSize;
+    if (selected >= count) selected = -1;
+    hover(-1);
+    highlight();
+    if (ready) fit(false);
   }
-  const observer = new ResizeObserver(() => draw());
+  function move(next, smooth = false) {
+    const { scale } = next;
+    next.tx = clamp(next.tx, 48 - width * scale, view.w - 48);
+    next.ty = clamp(next.ty, top + 32 - height * scale, view.h - bottom - 32);
+    tween = smooth && !reduced ? { start: performance.now(), from: camera(), next } : null;
+    if (!tween) Object.assign(view, next);
+    invalidate();
+  }
+  function fit(smooth) {
+    const space = view.h - top - bottom;
+    const scale = clamp(Math.min((view.w - 32) / (width + 64), (space - 28) / height), .45, 1.15);
+    move({ scale, tx: (view.w - scale * width) / 2, ty: top + (space - height * scale) / 2 }, smooth);
+  }
+  function zoom(x, y, factor, smooth = false) {
+    const from = smooth && tween ? tween.next : view;
+    const scale = clamp(from.scale * factor, .45, 2.2);
+    move({ scale, tx: x - (x - from.tx) * scale / from.scale, ty: y - (y - from.ty) * scale / from.scale }, smooth);
+  }
+  function control(action) {
+    if (action === "fit") fit(true);
+    else zoom(view.w / 2, (top + view.h - bottom) / 2, action === "in" ? 1.3 : 1 / 1.3, true);
+  }
+  function paint(time) {
+    raf = null;
+    if (!active || !ready) return;
+    if (tween) {
+      const t = clamp((time - tween.start) / 200, 0, 1);
+      for (const k of ["scale", "tx", "ty"])
+        view[k] = tween.next[k] + (tween.from[k] - tween.next[k]) * (1 - t) ** 3;
+      if (t === 1) tween = null;
+    }
+    renderer.draw(view, scene, ambient, time, idle);
+    const value = Math.round(view.scale * 100) + "%";
+    if (percent.data !== value) percent.data = value;
+    if (tween) invalidate();
+    else if (ambient && !timer) timer = setTimeout(() => {
+      timer = null;
+      if (!raf && active) {
+        idle = true;
+        raf = requestAnimationFrame(paint);
+      }
+    }, Math.max(0, time + 78 - performance.now()));
+  }
+  function measure() {
+    if (!active) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    const head = banner.offsetHeight + 14, foot = controls.offsetHeight + 20;
+    const changed = !ready || w !== view.w || h !== view.h || top !== head || bottom !== foot;
+    const rebuild = !ready || (w < 720) !== (view.w < 720);
+    view.w = w; view.h = h; top = head; bottom = foot;
+    renderer.resize(w, h, Math.max(0, top - 26));
+    ready = true;
+    if (rebuild) layout();
+    else if (changed) fit(false);
+    if (pendingFocus != null) {
+      reveal(pendingFocus);
+      pendingFocus = null;
+    }
+    cancelAnimationFrame(raf);
+    idle = false;
+    paint(performance.now());
+  }
   function sync() {
-    syncSky();
-    if (onMap()) {
-      for (const el of [viewport, world, chips[0], ...targets]) observer.observe(el);
-      draw();
-    } else {
-      observer.disconnect();
-      if (camera && pane.dataset.readMode === "node") saved = camera.getState();
-      if (pane.dataset.readMode !== "node") saved = null;
-      camera?.destroy();
-      camera = null;
-      instrument?.lock(null);
-      window.removeEventListener("keydown", onZoomKey);
+    const reading = pane.classList.contains("is-on") && !document.hidden && !print.matches;
+    const wasActive = active;
+    active = reading && pane.dataset.readMode === "starmap";
+    if (active && !wasActive) {
+      // Hidden tabs can miss the initial size callback, or rotate offscreen.
+      resize.unobserve(canvas);
+      resize.observe(canvas);
+    }
+    if (reading && !active) margins?.resume();
+    else margins?.pause();
+    if (active) invalidate();
+    else {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      raf = timer = tween = null;
+      pointers.clear();
+      hover(-1);
     }
   }
-  function zoom(action) {
-    if (action === "fit") camera.fit();
-    else camera.zoomBy(action === "in" ? 1.3 : 1 / 1.3);
+  function preferences() {
+    const root = document.documentElement.dataset, body = document.body.dataset;
+    reduced = reduce.matches || root.motion === "off";
+    const astro = body.palette === "astrolabe";
+    ambient = astro && !reduced && root.ambient !== "off" && body.ambient !== "off";
+    if (!ambient) { clearTimeout(timer); timer = null; }
+    if (reduced && tween) move(tween.next);
+    if (palette !== body.palette + "/" + root.style) {
+      palette = body.palette + "/" + root.style;
+      renderer.theme();
+      for (const item of scene.nodes) renderer.prepare(item);
+      if (astro && !margins) margins = mountReadingSky(document.body, observatory);
+      if (!astro && margins) { margins.destroy(); margins = null; }
+    }
+    sync();
   }
-  function onZoomKey(event) {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing ||
-        event.target.closest?.("input,textarea,select,[contenteditable]") ||
-        document.querySelector("dialog[open],.ask-drawer.is-open,body.is-side-open")) return;
-    const action = { "+": "in", "=": "in", "-": "out", "0": "fit" }[event.key];
-    if (!action) return;
-    event.preventDefault();
-    zoom(action);
-  }
-  controls.addEventListener("click", event => {
-    if (camera && event.target.dataset.lsm) zoom(event.target.dataset.lsm);
+  const resize = new ResizeObserver(measure);
+  for (const el of [canvas, banner, controls]) resize.observe(el);
+  const prefs = new MutationObserver(preferences);
+  prefs.observe(document.body, { attributeFilter: ["data-palette", "data-ambient"] });
+  prefs.observe(document.documentElement, { attributeFilter: ["data-style", "data-motion", "data-ambient"] });
+  reduce.addEventListener("change", preferences);
+  print.addEventListener("change", sync);
+  document.addEventListener("visibilitychange", sync);
+  canvas.addEventListener("contextrestored", invalidate);
+  preferences();
+  document.fonts.ready.then(() => {
+    for (const item of scene.nodes) renderer.prepare(item);
+    invalidate();
   });
-  viewport.addEventListener("dragstart", event => event.preventDefault());
-  function reveal(card) {
-    if (!camera) return;
-    const { scale, tx, ty } = camera.getState();
-    const x = card.offsetLeft, y = card.offsetTop, w = card.offsetWidth, h = card.offsetHeight;
-    if (tx + scale * x < 12 || ty + scale * y < 12 || tx + scale * (x + w) > viewport.clientWidth - 12 ||
-        ty + scale * (y + h) > viewport.clientHeight - 12) {
-      camera.focusRect({ x, y, w, h }, { maxScale: scale });
-    }
-  }
-  viewport.addEventListener("focusin", event => {
-    if (event.target.matches(":is(.read-chip,.read-hop):focus-visible")) reveal(event.target);
-  });
-  syncPalette();
-  new MutationObserver(syncPalette).observe(document.body, { attributes: true, attributeFilter: ["data-palette"] });
-  document.fonts.ready.then(() => draw(true));
-  function paint() {
-    for (const { from, path } of edges) path.classList.toggle("is-lit", from.classList.contains("is-lit"));
-  }
-  const stopEffects = () => {
-    if (reduce.matches || document.documentElement.dataset.motion === "off") {
-      for (const animation of stage.getAnimations({ subtree: true })) animation.cancel();
-    }
+
+  const local = e => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
-  reduce.addEventListener("change", stopEffects);
-  new MutationObserver(stopEffects).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
-  function light(chip) {
-    if (document.documentElement.dataset.motion === "off" || window.__labMotionMode() === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const halo = document.createElement("i");
-    chip.append(halo);
-    halo.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.22)" }],
-      { duration: 850, easing: "ease-out" }).finished.catch(() => {}).finally(() => halo.remove());
-    for (const { from, path } of edges) {
-      if (from !== chip || !path.isConnected || !path.hasAttribute("d")) continue;
-      const star = append("circle");
-      star.setAttribute("r", 4);
-      const length = path.getTotalLength();
-      const frames = Array.from({ length: 41 }, (_, i) => {
-        const p = path.getPointAtLength(length * i / 40);
-        return { transform: `translate(${p.x}px,${p.y}px)`, opacity: i === 0 || i === 40 ? 0 : 1 };
-      });
-      star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.catch(() => {}).finally(() => star.remove());
+  function hit(point) {
+    if (point.y < top - 14) return -1;
+    const x = (point.x - view.tx) / view.scale, y = (point.y - view.ty) / view.scale;
+    return scene.nodes.findIndex(({ n }) => x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h);
+  }
+  function project(i) {
+    const n = scene.nodes[i]?.n;
+    if (!n) return null;
+    const r = canvas.getBoundingClientRect();
+    const x = r.x + view.tx + n.x * view.scale, y = r.y + view.ty + n.y * view.scale;
+    const width = n.w * view.scale, height = n.h * view.scale;
+    return { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height };
+  }
+  function activate(i) {
+    if (i < 0) return;
+    selected = i;
+    if (i < blocks.length) open(i);
+    else location.assign(scene.nodes[i].href);
+  }
+  function centroid() {
+    const [a, b] = pointers.values();
+    if (!b) return a;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+  }
+  function rebase(drag) {
+    gesture = { ...camera(), ...centroid(), drag };
+  }
+  canvas.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || pointers.size >= 2) return;
+    tween = null;
+    hover(-1);
+    if (e.isTrusted) canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, local(e));
+    rebase(pointers.size === 2);
+  });
+  canvas.addEventListener("pointermove", e => {
+    const point = local(e);
+    if (!pointers.has(e.pointerId)) {
+      if (!pointers.size && !e.buttons && e.pointerType !== "touch") hover(hit(point));
+      return;
+    }
+    pointers.set(e.pointerId, point);
+    const { x, y, distance } = centroid();
+    const g = gesture;
+    if (distance) {
+      const scale = clamp(g.scale * distance / g.distance, .45, 2.2);
+      move({ scale, tx: x - (g.x - g.tx) * scale / g.scale, ty: y - (g.y - g.ty) * scale / g.scale });
+    } else if (g.drag || Math.hypot(x - g.x, y - g.y) > 6) {
+      g.drag = true;
+      move({ scale: g.scale, tx: g.tx + x - g.x, ty: g.ty + y - g.y });
+    }
+  });
+  canvas.addEventListener("pointerleave", () => hover(-1));
+  function release(e) {
+    if (!pointers.delete(e.pointerId)) return;
+    if (pointers.size) return rebase(true);
+    const point = local(e);
+    if (e.type === "pointerup" && !gesture.drag && Math.hypot(point.x - gesture.x, point.y - gesture.y) <= 6 &&
+        hit(gesture) === hit(point)) activate(hit(point));
+  }
+  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(name, release);
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    const { x, y } = local(e);
+    const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? view.h : 1);
+    zoom(x, y, Math.exp(-delta * (e.ctrlKey ? .008 : .0016)));
+  }, { passive: false });
+  canvas.addEventListener("dblclick", e => {
+    const { x, y } = local(e);
+    zoom(x, y, 1.6, true);
+  });
+  controls.addEventListener("click", e => {
+    if (e.target.dataset.lsm) control(e.target.dataset.lsm);
+  });
+  function reveal(i) {
+    // Direct ?node= links can enter reading before the first visible map.
+    if (!ready) { pendingFocus = i; return; }
+    const item = scene.nodes[i];
+    if (!item) return;
+    selected = i;
+    hovered = -1;
+    highlight();
+    canvas.focus({ preventScroll: true });
+    live.textContent = [item.code, item.n.shortTitle, item.href ? item.sub : item.lit ? "已点亮" : "未学"].join("，");
+    const { x, y, w, h } = item.n;
+    const { tx, ty, scale } = view;
+    if (tx + x * scale < 12 || tx + (x + w) * scale > view.w - 12 ||
+        ty + y * scale < top || ty + (y + h) * scale > view.h - bottom) {
+      move({ scale, tx: view.w / 2 - (x + w / 2) * scale, ty: (view.h + top - bottom) / 2 - (y + h / 2) * scale }, true);
     }
   }
-  return { draw, paint, light, reveal, sync };
+  canvas.addEventListener("focus", () => {
+    if (canvas.matches(":focus-visible") && selected < 0 && !pointers.size) reveal(0);
+  });
+  window.addEventListener("keydown", e => {
+    if (!active || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing ||
+        e.target.closest?.("input,textarea,select,[contenteditable]") ||
+        document.querySelector("dialog[open],.ask-drawer.is-open,body.is-side-open")) return;
+    const action = { "+": "in", "=": "in", "-": "out", "0": "fit" }[e.key];
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+    if (action) control(action);
+    else if (e.target !== canvas) return;
+    else if (step) reveal(clamp(selected + step, 0, scene.nodes.length - 1));
+    else if (e.key === "Enter" || e.key === " ") activate(Math.max(0, selected));
+    else return;
+    e.preventDefault();
+  });
+  window.__learnLessonMap = Object.freeze({
+    get scale() { return view.scale; }, get tx() { return view.tx; }, get ty() { return view.ty; },
+    get camera() { return camera(); },
+    getNodeRect: i => i >= 0 && i < blocks.length ? project(i) : null,
+    getExitRect: i => i >= 0 ? project(blocks.length + i) : null,
+    get nodes() { return scene.nodes.slice(0, blocks.length).map(({ n, lit }) => ({ id: n.id, lit })); },
+    get exits() { return scene.nodes.slice(blocks.length).map(({ href, code, bridge }) => ({ href, code, bridge })); },
+    stats: () => ({ ...renderer.stats(), selected, hovered, ambient, paused: !active, pending: !!raf,
+      timer: !!timer, animating: !!tween, edges: scene.edges.length, hot: scene.edges.filter(e => e.hot).length }),
+  });
+  return { sync, layout, reveal, progress(done) { lit = done; highlight(); } };
 }
 
 // 只在有图学案中内联。概念块使用稳定 id，正文、搜索和纸耳始终使用原始下标。
-function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWires, observatory, mountReadingSky) {
+function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCanvas, createRenderer, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -711,8 +857,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
   const heading = dock.querySelector(".read-head h1");
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
-  const chips = [...stage.querySelectorAll("[data-read-block]")];
-  const wires = installWires(stage, chips, exits, observatory, mountReadingSky);
+  const mapView = installCanvas(stage, blocks, exits, openNode, createRenderer, observatory, mountReadingSky);
   const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
   const next = sheet.querySelector("[data-read-next]");
@@ -728,7 +873,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
         bridgeBox.hidden = false;
         exits.append(bridgeBox);
       } else return;
-      wires.draw(true);
+      mapView.layout();
     };
     store.watchPlugins(courseId, syncBridges);
     syncBridges(store.getPlugins(courseId));
@@ -739,15 +884,9 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
   }
   function refreshProgress() {
     const done = new Set(currentProgress()?.completedBlocks);
-    let count = 0;
-    chips.forEach((chip, i) => {
-      const lit = done.has(blocks[i].id);
-      if (lit) count++;
-      chip.classList.toggle("is-lit", lit);
-      chip.querySelector(".read-state").textContent = lit ? "已点亮" : "未学";
-    });
+    const count = blocks.filter(block => done.has(block.id)).length;
     stage.querySelector(".read-count").textContent = count + "/" + blocks.length + " 节点已点亮";
-    wires.paint();
+    mapView.progress(done);
   }
 
   function syncScratchpads() {
@@ -761,7 +900,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
   function placeTools() {
     const onMap = pane.classList.contains("is-on") && pane.dataset.readMode === "starmap";
     if (onMap && !stage.contains(tools)) stage.querySelector(".read-banner").append(tools);
-    if (!onMap && !dock.contains(tools)) dock.querySelector(".lesson-dock-r").before(tools);
+    if (!onMap && !dock.contains(tools)) dock.insertBefore(tools, dock.querySelector(":scope > .lesson-dock-r"));
   }
 
   // 红板只维护可见的遮罩。收起原块前记下已掀开的项，在宿主重新显示时还给插件。
@@ -791,7 +930,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
   dock.querySelector("#btn-cloze").addEventListener("click", () => revealed.clear());
 
   const ordinal = n => String(n).padStart(2, "0");
-  const nodeTitle = index => chips[index].querySelector("b").textContent;
+  const nodeTitle = index => blocks[index].title;
 
   // 搜索在返回后立刻测量正文，显隐必须同步完成，滚动由调用者决定。
   function show(mode, index = -1, instant = false) {
@@ -800,10 +939,8 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     if (open) current = index;
     pane.dataset.readMode = mode;
     placeTools();
-    const exitHost = map ? stage.querySelector(".lsm-world") : pane;
-    if (exits.parentElement !== exitHost) exitHost.append(exits);
     stage.toggleAttribute("inert", !map);
-    exits.hidden = open && current < blocks.length - 1;
+    exits.hidden = map || (open && current < blocks.length - 1);
     filterContent(open ? blocks[current].blockIndices : map ? [] : null);
     if (open) {
       heading.querySelector(".read-position").textContent = ordinal(current + 1) + "/" + ordinal(blocks.length);
@@ -811,17 +948,13 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
       next.hidden = !blocks[current + 1];
       if (!next.hidden) next.textContent = "点亮并继续下一节点 " + ordinal(current + 2) + " " + nodeTitle(current + 1) + " →";
     }
-    chips.forEach((chip, i) => {
-      if (open && i === current) chip.setAttribute("aria-current", "step");
-      else chip.removeAttribute("aria-current");
-    });
     modes.forEach(button => {
       const on = button.dataset.readTo === mode;
       button.classList.toggle("is-on", on);
       button.setAttribute("aria-pressed", String(on));
     });
     window.__labSyncSlider(modes[0], instant);
-    wires.sync();
+    mapView.sync();
     pane.dispatchEvent(new CustomEvent("learn:read-mode"));
     if (!instant && !map) requestAnimationFrame(syncScratchpads);
   }
@@ -847,30 +980,16 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     heading.focus({ preventScroll: true });
     goTop();
   }
-  function closeNode(lit = false) {
+  function closeNode() {
     show("starmap");
-    const chip = chips[current];
-    chip.focus({ preventScroll: true });
-    wires.reveal(chip);
+    mapView.reveal(current);
     goTop();
-    if (lit) wires.light(chip);
   }
   modes.forEach(button => button.addEventListener("click", () => {
     window.__labSetReadMode(button.dataset.readTo);
     button.focus({ preventScroll: true });
     goTop();
   }));
-  chips.forEach((chip, i) => chip.addEventListener("click", () => openNode(i)));
-  stage.addEventListener("keydown", event => {
-    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
-    if (!step || !event.target.matches(".read-chip,.read-hop")) return;
-    const links = [...stage.querySelectorAll(".read-chip,.read-hop")].filter(el => el.offsetWidth);
-    const target = links[links.indexOf(event.target) + step];
-    if (!target) return;
-    event.preventDefault();
-    target.focus({ preventScroll: true });
-    wires.reveal(target);
-  });
   dock.querySelector("[data-read-close]").addEventListener("click", () => closeNode());
   window.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented || pane.dataset.readMode !== "node" || !pane.classList.contains("is-on")) return;
@@ -899,7 +1018,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     }
     refreshProgress();
     if (advance && current + 1 < blocks.length) openNode(current + 1);
-    else closeNode(true);
+    else closeNode();
   }
   sheet.querySelector("[data-read-return]").addEventListener("click", () => finish(false));
   next.addEventListener("click", () => finish(true));
@@ -912,7 +1031,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
     placeTools();
-    wires.sync();
+    mapView.sync();
     if (event.detail === "scroll") {
       window.__labSyncSlider(modes[0], true);
       if (pane.dataset.readMode !== "starmap") requestAnimationFrame(syncScratchpads);
@@ -921,7 +1040,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
 
   const requested = new URLSearchParams(location.search).get("node");
   const index = blocks.findIndex(block => block.id === requested);
-  let scroll = matchMedia("(max-width:720px)").matches;
+  let scroll = matchMedia("(width < 720px)").matches;
   try { scroll ||= localStorage.getItem("learn-read-mode") === "scroll"; } catch {}
   refreshProgress();
   if (/^#card-\d+/.test(location.hash)) show("scroll", -1, true);
@@ -1210,7 +1329,7 @@ export function renderSectionPage({
     l3CssParts.push(TRACE_STEPPER_CSS);
     l3JsParts.push(TRACE_STEPPER_JS);
   }
-  if (lessonGraph || hasDiagram || hasBioVisual) {
+  if (hasDiagram || hasBioVisual) {
     l3CssParts.push(PAN_ZOOM_CSS);
     l3JsParts.push(PAN_ZOOM_JS);
   }
@@ -1229,12 +1348,13 @@ export function renderSectionPage({
   // 等插图、画布等插件按正常宽度完成初始化，再按概念块收起正文。
   if (lessonGraph) {
     const { courseId, id, nodeId, storageKey, blocks } = lessonGraph;
-    const data = { courseId, id, nodeId, storageKey, blocks: blocks.map(({ id, blockIndices }) => ({ id, blockIndices })) };
+    const data = { courseId, id, nodeId, storageKey, blocks: blocks.map(({ id, blockIndices, kind, title }) => ({ id, blockIndices, kind, title })) };
     l3CssParts.push(LESSON_GRAPH_CSS);
-    l3JsParts.push(`(${initLessonGraph.toString()})(${JSON.stringify(data).replace(/</g, "\\u003c")}, ${installLessonWires.toString()}, ${observatory.toString()}, ${mountReadingSky.toString()});`);
+    l3JsParts.push(`(${initLessonGraph.toString()})(${JSON.stringify(data).replace(/</g, "\\u003c")}, ${installLessonCanvas.toString()}, ${createMapRenderer.toString()}, ${observatory.toString()}, ${mountReadingSky.toString()});`);
   } else {
     l3JsParts.push(READING_SKY_JS);
   }
+  l3JsParts.push(`(${installMobileTools.toString()})();`);
   const askDrawerHtml = hasAsk ? renderAiCompanionDrawer(sectionAsks, { K }) : "";
   const lastVisitJs = `(function(){try{localStorage.setItem("learn.lastSection",JSON.stringify({courseId:${JSON.stringify(course.id)},sec:${JSON.stringify(section.id)},label:${JSON.stringify("§" + section.id + " " + section.title)},href:${JSON.stringify(`courses/${course.id}/${chapter.id}/${section.id}/index.html`)},courseRelHref:${JSON.stringify(`${chapter.id}/${section.id}/index.html`)}}));}catch(e){}})();`;
 
@@ -1290,8 +1410,9 @@ export function renderSectionPage({
         </div>
         <button type="button" class="lab-btn" id="btn-do-print" style="display:none">${IC("printer")} 立即打印 A4</button>
         <button type="button" class="lab-btn is-accent" id="btn-do-export-img" style="display:none" data-h2c-src="${REL}styleguide/vendor/html2canvas.min.js" data-a4-file="${esc(`${course.title}-§${section.id}-${content.meta.title}-A4速记单.png`)}">${IC("image")} 导出高清图片</button>
+        <button type="button" class="lab-btn is-ghost lesson-tools" aria-expanded="false" aria-controls="lesson-tools-panel">工具 ▾</button>
       </div>
-      <div class="lesson-dock-r">
+      <div class="lesson-dock-r" id="lesson-tools-panel">
         ${hasDeepNotes ? `<button type="button" class="switch-pill" id="btn-open-all-notes" aria-pressed="false" data-press>展开全部补充</button>` : ""}
         <button type="button" class="switch-pill redsheet-ctrl" id="btn-cloze" aria-pressed="false">${IC("eyeOff")} 红板盲背</button>
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-peek-all" style="display:none;padding:6px 9px">全部掀开</button>
