@@ -72,13 +72,9 @@ body.has-topbar main.cp-wrap{
   color:var(--ink);background:color-mix(in srgb,var(--lab-surface) 97%,transparent);box-shadow:0 16px 48px #0b17252e;
   white-space:normal;transform-origin:top right;scrollbar-width:thin;
 }
-@media(prefers-reduced-motion:no-preference){
-  html:not([data-motion="off"]) .cp-panel{animation:cp-open 180ms var(--ease-apple)}
-}
 @media(prefers-reduced-motion:reduce){
   .cp-head *,.cp-head *::after{transition:none!important;animation:none!important}
 }
-@keyframes cp-open{from{opacity:0;transform:translateY(-5px) scale(.98)}}
 [data-course-view="map"] .cp-panel{max-height:calc(100dvh - var(--hud-top) - var(--hud-bottom))}
 .cp-menu{width:min(330px,calc(100vw - 2 * var(--gutter) - 18px));padding:9px}
 .cp-menu :is(a,button),.cp-panel .sm-tools button{width:100%;min-height:42px;padding:8px 12px;border-radius:12px;text-align:left}
@@ -216,6 +212,12 @@ body.has-topbar main.cp-wrap{
   .cp-entry p{font-size:14px;margin:10px 0 15px}
   .cp-meta{font-size:12px;gap:6px 10px}
 }
+@media(max-width:720px){
+  #skill-map-host .sm-preview,#skill-map-host .sm-preview.sm-left{
+    top:auto;bottom:var(--hud-bottom);left:var(--gutter);right:var(--gutter);width:auto;
+    max-height:min(52dvh,calc(100% - var(--hud-top) - var(--hud-bottom)));
+  }
+}
 @media(max-width:550px){
   body.has-topbar main.cp-wrap{--hud-bottom:76px}
   .cp-wrap[data-course-view="map"] .cp-head{gap:4px;padding-block:2px 4px}
@@ -227,8 +229,6 @@ body.has-topbar main.cp-wrap{
   .cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock>.cp-trigger{padding-inline:7px}
   .cp-dock .cp-long,.sm-mode .sm-long{display:none}
   .cp-trigger::after{margin-left:3px}
-  #skill-map-host .sm-preview{top:auto;bottom:var(--hud-bottom);max-height:min(47%,calc(100% - var(--hud-top) - var(--hud-bottom)))}
-  #skill-map-host .sm-preview.sm-located{max-height:32%}
   .cp-meta{gap:6px 8px;font-size:11.5px}
   .cp-chip{font-size:11px}
 }
@@ -311,7 +311,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     if (!panelTrigger) return;
     const trigger = panelTrigger;
     panelTrigger = null;
-    byId(trigger.getAttribute("aria-controls")).hidden = true;
+    window.__labPanel(byId(trigger.getAttribute("aria-controls")), false);
     trigger.setAttribute("aria-expanded", "false");
     more.setAttribute("aria-expanded", "false");
     if (returnFocus) (trigger === pluginsButton ? more : trigger).focus({ preventScroll: true });
@@ -323,7 +323,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     if (trigger === pluginsButton) more.setAttribute("aria-expanded", "true");
     trigger.setAttribute("aria-expanded", "true");
     const panel = byId(trigger.getAttribute("aria-controls"));
-    panel.hidden = false;
+    window.__labPanel(panel, true);
     panel.scrollTop = 0;
     panel.focus({ preventScroll: true });
   }

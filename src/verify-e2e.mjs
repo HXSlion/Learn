@@ -964,7 +964,7 @@ async function verifyMapAndReader(browser, engine) {
             art.width >= 200 && art.width < copy.width && art.left > copy.left && art.top < copy.top &&
             layer.position === "absolute" && layer.maskImage !== "none" && getComputedStyle(canvas).pointerEvents === "none" &&
             document.querySelector("#ex-rail").getBoundingClientRect().bottom + scrollY <= innerHeight;
-          return fits && Math.abs(art.width / art.height - 15 / 8) < .01 &&
+          return !/2026\s*秋/.test(document.body.innerText) && fits && Math.abs(art.width / art.height - 15 / 8) < .01 &&
             art.left >= 0 && art.right <= innerWidth && separate(dial) && copy.width > 0 && copy.height > 0 &&
             top.scrollWidth <= top.clientWidth && document.documentElement.scrollWidth <= innerWidth &&
             ![...document.querySelectorAll("#hf-coord,#ex-hud-code,#band-stat,.ex-kicker,.ex-tagline")].some(el => el.textContent.includes("·")) &&
@@ -2117,7 +2117,7 @@ async function verifyM6(browser, engine) {
     }
     const drag = await opacity();
     await page.mouse.up();
-    await page.waitForFunction(x => Math.abs(window.__learnSkillMap.stats().parallax.x - x - 48 * .24) < .5, initialSky.x);
+    await page.waitForFunction(x => Math.abs(window.__learnSkillMap.stats().parallax.x - x - 48 * .22) < .5, initialSky.x);
     for (let i = 0; i < 6; i++) {
       await page.mouse.wheel(0, -20);
       await page.waitForTimeout(40);
@@ -3843,6 +3843,16 @@ async function verifyM9Framing(browser, engine) {
             continue;
           }
 
+          // Layout changes retain the caller's zoom. Exercise the explicit
+          // full-map and focus actions before testing mobile entry framing.
+          if (mode === "tree") {
+            if (await page.getAttribute(".sm-fit", "data-action") === "all") {
+              await page.tap(".sm-fit");
+              await settled();
+            }
+            await page.tap(".sm-fit");
+            await settled();
+          }
           // 两布局的首个可见标题均须避开渐隐区；用原分辨率局部截图验证字迹。
           const header = await page.evaluate(mode => {
             const m = window.__learnSkillMap;
@@ -3978,7 +3988,11 @@ async function verifyM9(browser, engine) {
       context.fillText = (...args) => { state.texts.push(args[0]); write(...args); };
       const hud = [".sm-actions", ".sm-mini", ".cp-title", ".cp-dock"].map(sel => document.querySelector(sel));
       window.audit = () => {
-        const s = m.stats(), n = m.nodes[0];
+        const s = m.stats(), n = m.mode === "week" ? m.nodes[0] :
+          m.nodes.find(node => {
+            const r = m.getNodeRect(node.id);
+            return r.x >= 0 && r.right <= innerWidth && r.y >= s.curtain && r.bottom < innerHeight - 76;
+          }) || m.nodes[0];
         const r = m.getNodeRect(n.id);
         const middle = [r.x + r.width / 2, r.y + r.height / 2];
         const ok = c.isConnected && !context.isContextLost?.() && !state.sizes &&
@@ -4011,7 +4025,9 @@ async function verifyM9(browser, engine) {
         const ranges = [".sm-actions", ".sm-mini", ".cp-title", ".cp-dock"].map(sel =>
           document.querySelector(sel).getBoundingClientRect());
         const m = window.__learnSkillMap;
-        ranges.push(m.getNodeRect(m.nodes[0].id));
+        const focus = m.mode === "tree" && m.nodes.map(n => m.getNodeRect(n.id)).find(r => r.x >= 0 && r.right <= innerWidth &&
+          r.y >= m.stats().curtain && r.bottom < innerHeight - 76);
+        ranges.push(focus || m.getNodeRect(m.nodes[0].id));
         return ranges.map(r => {
           const data = c.getImageData(r.x * d, r.y * d, r.width * d, r.height * d).data;
           let lit = 0;
@@ -4107,7 +4123,7 @@ async function verifyM9(browser, engine) {
       await new Promise(resolve => setTimeout(resolve, 550));
       return m.stats().frames - start;
     });
-    test(ticks >= 2 && ticks <= 8, "12Hz 氛围绘制次数 " + ticks);
+    test(ticks >= 8 && ticks <= 19, "30Hz 氛围绘制次数 " + ticks);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForFunction(() => !window.__learnSkillMap.stats().ambient && !window.__learnSkillMap.stats().pending);
     const still = await mapStats(page);
@@ -4175,6 +4191,12 @@ async function verifyM9(browser, engine) {
     await page.waitForSelector("#pane-ledger[hidden]", { state: "attached" });
     for (const mode of ["week", "tree"]) {
       await page.tap('[data-mode="' + mode + '"]');
+      if (mode === "tree") {
+        await page.tap(".sm-fit");
+        await settle();
+        await page.tap(".sm-fit");
+        await settle();
+      }
       const r = await mapCard(page, "biol110/w3/3.1").boundingBox();
       test(r.x >= 0 && r.x + r.width <= 390 && r.y >= 166 && r.y + r.height <= 768 && r.height >= 44, mode + " 续读卡未完整呈现");
     }
@@ -4185,6 +4207,10 @@ async function verifyM9(browser, engine) {
         for (const mode of ["week", "tree"]) {
           await wide.click('[data-mode="' + mode + '"]');
           await mapReady(wide);
+          if (mode === "tree") {
+            await wide.click(".sm-fit");
+            await mapReady(wide);
+          }
           const r = await wide.evaluate(() => window.__learnSkillMap.world);
           test(r.width > 0 && r.x >= 0 && r.x + r.width <= width && r.y >= 56 && r.y + r.height <= height,
             width + " " + mode + " 全览越界 " + JSON.stringify(r));
@@ -4260,13 +4286,16 @@ async function verifyM7(browser, engine) {
     test(seams.every(v => v < .6), "55 / 194px 横线像素占比 " + seams);
     for (const [trigger, panel, other] of [["#cp-filter-btn", "#cp-filter", "#cp-tools"], ["#cp-more", "#cp-tools", "#cp-filter"]]) {
       await page.click(trigger);
+      await page.waitForSelector(other, { state: "hidden" });
       test(await shown(panel + ":focus") && !await shown(other), trigger + " 未互斥打开");
       await esc();
+      await page.waitForSelector(panel, { state: "hidden" });
       test(await shown(trigger + ":focus") && !await shown(panel), trigger + " Esc 未还焦");
       await page.click(trigger);
     }
     await page.keyboard.press("/");
     await page.waitForSelector(".sm-search input:focus");
+    await page.waitForSelector(".cp-panel:not([hidden])", { state: "detached" });
     test(!await shown("#cp-tools") && !await shown("#cp-filter"), "搜索未收起 HUD 菜单");
     await esc();
     test(await shown("#cp-filter-btn:focus"), "搜索关闭后未还焦");
@@ -4310,8 +4339,8 @@ async function verifyM7(browser, engine) {
       return { running, reverse, resized, glows, samples: samples.length, final: m.mode, weekGlows: m.stats().glows,
         moved: Math.abs(end.x - start.x) > 1 && (!middle.length || middle.some(s => s.x !== start.x && s.x !== end.x)) };
     });
-    test(flight.running && flight.reverse && flight.moved && !flight.resized && flight.glows === 29 &&
-      !flight.weekGlows && flight.final === "week", "M10 布局飞行、底雾或缓冲异常 " + JSON.stringify(flight));
+    test(flight.running && flight.reverse && flight.moved && !flight.resized && flight.glows > 0 && flight.glows < 29 &&
+      !flight.weekGlows && flight.final === "week", "M11 布局飞行、分支色晕或缓冲异常 " + JSON.stringify(flight));
     await switchView("compact");
     const paused = await mapStats(page);
     test(paused.paused && !paused.pending && !paused.timer, "目录转场完成后未暂停画布");
@@ -4341,7 +4370,7 @@ async function verifyM7(browser, engine) {
     await page.mouse.up();
     const moved = await chip.boundingBox(), pan = await sky();
     test(Math.abs(moved.x - before.x - 32) < 2 && Math.abs(moved.y - before.y - 18) < 2 &&
-      Math.abs(pan.x - stars.x - .24 * 32) < .5 && Math.abs(pan.y - stars.y - .24 * 18) < .5 && !await shown(".read-sheet"),
+      Math.abs(pan.x - stars.x - .22 * 32) < .5 && Math.abs(pan.y - stars.y - .22 * 18) < .5 && !await shown(".read-sheet"),
       "节内拖动位移、星野视差或防误点异常");
     await page.click('[data-lsm="in"]');
     await settled();
@@ -4611,7 +4640,7 @@ async function verifyM10(browser, engine) {
       if (phone) {
         test(await page.isVisible('#mv-scroll[data-read-mode="scroll"] .read-sheet'), "手机未默认顺读");
         await click(menu);
-        test(await page.evaluate(() => ["#btn-open-all-notes", "#btn-cloze", "#btn-focus", '[data-mv-view="print"]']
+        test(await page.evaluate(() => ["#btn-open-all-notes", "#btn-cloze", "#btn-focus", '[data-mv-view="deck"]', '[data-mv-view="print"]']
           .every(sel => document.querySelector(sel).offsetWidth)), "手机工具浮层缺项");
         await page.keyboard.press("Escape");
         test(await menu.evaluate(el => el === document.activeElement && el.getAttribute("aria-expanded") === "false"),
@@ -4637,7 +4666,7 @@ async function verifyM10(browser, engine) {
               Math.min(a.bottom, b.bottom) <= Math.max(a.top, b.top) + 1));
           return safe && document.documentElement.scrollWidth <= innerWidth &&
             document.querySelector("#lesson-blocks").getBoundingClientRect().top < innerHeight - 60 &&
-            (phone ? rects.length === 4 && rects.every(r => Math.abs(r.top - rects[0].top) < 6) &&
+            (phone ? rects.length === 3 && rects.every(r => Math.abs(r.top - rects[0].top) < 6) &&
               parseFloat(getComputedStyle(document.body).fontSize) === 15 :
               !document.querySelector(".lesson-tools").offsetWidth && !!document.querySelector("#btn-cloze").offsetWidth);
         }, phone), palette + " 学案首屏、排版或工具条裁切");
@@ -4734,6 +4763,260 @@ async function verifyM10(browser, engine) {
   }
 }
 
+async function verifyM11(browser, engine) {
+  const test = (ok, msg) => check(engine, ok, "M11 " + msg);
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  const go = id => page.goto(baseUrl + "/courses/" + id + "/index.html");
+  const ids = EYE_PALETTES.map(p => p.id);
+  async function slide(button, rail, fade = false) {
+    const event = await page.evaluate(async ({ button, rail, fade }) => {
+      const el = document.querySelector(button);
+      const thumb = document.querySelector(rail + " .lab-slider-thumb");
+      el.click();
+      await new Promise(requestAnimationFrame);
+      const morph = !fade || ["#lesson-starmap-stage", ".read-sheet"].every(sel =>
+        document.querySelector(sel).getAnimations().some(a => {
+          const frames = a.effect.getKeyframes();
+          return a.effect.getTiming().duration === 220 && frames[0].opacity !== frames.at(-1).opacity &&
+            frames[0].transform !== frames.at(-1).transform;
+        }));
+      return { morph, running: thumb.getAnimations().some(a => a.transitionProperty === "transform") };
+    }, { button, rail, fade });
+    test(event.running && event.morph, button + " 滑块或阅读转场未启动 " + JSON.stringify(event));
+    await page.waitForFunction(rail => !document.querySelector(rail + " .lab-slider-thumb").getAnimations().length, rail);
+    test(await page.evaluate(rail => {
+      const box = sel => document.querySelector(rail + " " + sel).getBoundingClientRect();
+      const a = box(".is-on"), b = box(".lab-slider-thumb");
+      return a.width > 0 && Math.abs(a.x - b.x) < 1 && Math.abs(a.width - b.width) < 1;
+    }, rail), button + " 滑块未停在激活项");
+  }
+  async function panel(trigger, selector) {
+    const result = await page.evaluate(async ({ trigger, selector }) => {
+      const p = document.querySelector(selector), button = document.querySelector(trigger);
+      const sample = async open => {
+        if (open) button.click();
+        else window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        const motion = p.getAnimations().find(a => a.effect.getTiming().duration === 170);
+        const frames = motion?.effect.getKeyframes();
+        const ok = frames && !p.hidden && p.inert !== open && +frames[0].opacity === +!open &&
+          +frames.at(-1).opacity === +open && frames[0].transform !== frames.at(-1).transform;
+        await motion?.finished;
+        await new Promise(requestAnimationFrame);
+        return !!ok && p.hidden !== open;
+      };
+      return [await sample(true), await sample(false)];
+    }, { trigger, selector });
+    test(result.every(Boolean), selector + " 浮层双向动画 " + result);
+  }
+  try {
+    await go("biol110");
+    await mapReady(page);
+    // Observe real draw calls, including the layer order and stripe geometry.
+    const problems = await page.evaluate(async ids => {
+      const m = window.__learnSkillMap, ctx = document.querySelector(".sm-canvas").getContext("2d");
+      const failures = [];
+      let bars, gradients, clouds, labels;
+      for (const key of ["fillRect", "fill", "drawImage", "fillText"]) {
+        const original = ctx[key];
+        ctx[key] = function(...args) {
+          if (key === "fillRect" && args[0] === 4 && args[2] === 3) bars.push(this.fillStyle);
+          if (key === "fill" && this.fillStyle instanceof CanvasGradient) gradients++;
+          if (key === "drawImage" && args[0].width === 96 && args[3] >= 400 && !bars.length) clouds++;
+          if (key === "fillText" && /^§|^LAB /.test(args[0])) labels.push(this.fillStyle);
+          return original.apply(this, args);
+        };
+      }
+      const frame = () => new Promise(requestAnimationFrame);
+      for (const id of ids) {
+        for (const mode of ["week", "tree"]) {
+          bars = []; labels = []; gradients = clouds = 0;
+          window.__labSetPalette(id, null, null, { instant: true });
+          document.querySelector('[data-mode="' + mode + '"]').click();
+          document.querySelector(".sm-fit").click();
+          await frame(); await frame();
+          const { colors } = m.stats();
+          const tones = colors.chapters.map(v => v.toLowerCase());
+          const valid = bars.length >= m.nodes.length && new Set(bars).size === 5 && labels.length === bars.length &&
+            bars.every((b, i) => {
+              const chapter = tones.indexOf(b.toLowerCase());
+              return chapter >= 0 && colors.labels[chapter].toLowerCase() === labels[i].toLowerCase();
+            });
+          if (!valid || (mode === "week" ? gradients < m.groups.length || clouds : clouds < 3))
+            failures.push([id, mode, bars.length, new Set(bars).size, gradients, clouds]);
+        }
+      }
+      for (const key of ["fillRect", "fill", "drawImage", "fillText"]) delete ctx[key];
+      return failures;
+    }, ids);
+    test(!problems.length, "章节色条、节号、渐变或整枝星云 " + JSON.stringify(problems));
+    await page.evaluate(() => window.__labSetPalette("astrolabe", null, null, { instant: true }));
+    await page.click('[data-mode="week"]');
+    await page.click(".sm-fit");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => window.__labSetMotion("snappy"));
+    await page.waitForFunction(() => window.__learnSkillMap.stats().lights > 0);
+    const sky = await page.evaluate(async () => {
+      const m = window.__learnSkillMap, samples = [], start = performance.now();
+      const ctx = document.querySelector(".sm-canvas").getContext("2d"), draw = ctx.drawImage;
+      const motes = new Set(), flares = new Set();
+      ctx.drawImage = function(...args) {
+        if (args.length === 5 && args[3] === 4) motes.add(args[1]);
+        if (args.length === 5 && args[3] === 24) flares.add(this.globalAlpha);
+        return draw.apply(this, args);
+      };
+      let previous = m.stats();
+      const phases = new Set();
+      while (performance.now() - start < 1000) {
+        await new Promise(requestAnimationFrame);
+        const s = m.stats();
+        if (previous.frames === s.frames) continue;
+        phases.add(s.phase);
+        samples.push(s.duration);
+        previous = s;
+      }
+      delete ctx.drawImage;
+      return { groups: previous.constellations, lights: previous.lights, frames: phases.size,
+        drifting: motes.size > previous.lights, pulsing: flares.size > previous.lights,
+        median: samples.sort((a, b) => a - b)[samples.length >> 1], max: samples.at(-1) };
+    });
+    test(sky.drifting && sky.pulsing && sky.groups >= 5 && sky.lights > 10 && sky.frames >= 17 && sky.frames <= 36 && sky.median < .5,
+      "星穹 " + JSON.stringify(sky));
+    const hidden = await page.evaluate(async () => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      const m = window.__learnSkillMap, before = m.stats();
+      await new Promise(resolve => setTimeout(resolve, 220));
+      const after = m.stats();
+      delete document.hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+      return before.frames === after.frames && !after.pending && !after.timer;
+    });
+    test(hidden, "页面隐藏后星穹仍在运行");
+    await page.click('.sm-zoom[aria-label="放大"]');
+    await mapReady(page);
+    const id = "biol110/w3/3.1";
+    await mapCard(page, id).click();
+    const before = await mapCard(page, id).boundingBox();
+    await slide('[data-mode="tree"]', ".sm-modes");
+    const after = await mapCard(page, id).boundingBox();
+    test(["x", "y", "width"].every(k => Math.abs(after[k] - before[k]) < .05), "切树丢失选中锚点或倍率");
+    await slide('[data-mode="week"]', ".sm-modes");
+    test(Math.abs((await mapCard(page, id).boundingBox()).width - before.width) < .05, "切周丢失倍率");
+    await panel("#cp-filter-btn", "#cp-filter");
+    await panel("#cp-more", "#cp-tools");
+    await page.click("#cp-more");
+    await panel('[aria-controls="cp-plugins"]', "#cp-plugins");
+
+    const heights = [];
+    for (const width of [390, 650, 720]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.click('[data-am="atlas"]');
+      await mapReady(page);
+      await page.keyboard.press("/");
+      await page.fill(".sm-search input", "1.2");
+      await page.press(".sm-search input", "Enter");
+      await mapReady(page);
+      const preview = page.locator(".sm-preview.sm-visible");
+      const h = (await preview.boundingBox()).height;
+      heights.push(h);
+      test(h <= 844 * .24 && await preview.locator(".sm-open").isVisible() &&
+        !await preview.locator(".sm-memo").isVisible(), width + " 轻预览异常 " + h);
+      await page.click(".sm-details");
+      await page.fill(".sm-memo", "草稿 " + width);
+      await page.waitForFunction(() => !document.querySelector(".sm-preview").getAnimations().length);
+      const expanded = (await preview.boundingBox()).height;
+      test(expanded <= 844 * .52 + 1 && expanded > h && await page.isVisible(".sm-related [data-prereq]") &&
+        await page.isVisible(".sm-save"), width + " 详情缺失或高度越界");
+      for (const dy of [48, -48]) {
+        const grip = await page.locator(".sm-grip").boundingBox();
+        await page.mouse.move(grip.x + 12, grip.y + 6);
+        await page.mouse.down();
+        await page.mouse.move(grip.x + 12, grip.y + 6 + dy);
+        await page.mouse.up();
+        await page.waitForFunction(() => !document.querySelector(".sm-preview").getAnimations().length);
+        test(await page.isVisible(".sm-memo") === (dy < 0), width + " 滑动展开/收起失败");
+      }
+      await page.click(".sm-fold");
+      await page.click(".sm-ear");
+      test(await page.inputValue(".sm-memo") === "草稿 " + width, width + " 草稿丢失");
+      await page.keyboard.press("Escape");
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await go("biol110/w5/5.1");
+    await panel(".lesson-tools", ".lesson-dock-r");
+    await slide('[data-read-to="starmap"]', ".read-guide", true);
+    await slide('[data-read-to="scroll"]', ".read-guide", true);
+    test(await page.locator("#lesson-blocks").count() === 1 && await page.evaluate(() =>
+      [...document.querySelectorAll(".lesson-dock-l button")].filter(b => b.offsetWidth)
+        .map(b => b.dataset.readTo || b.classList.contains("lesson-tools") && "tools").join() === "starmap,scroll,tools"),
+      "移动工具栏未收齐或正文重复");
+    await page.click(".lesson-tools");
+    await slide('[data-mv-view="deck"]', ".lesson-views");
+    await page.hover('[data-mv-view="deck"]');
+    const poor = await page.evaluate(async ids => {
+      const bad = [];
+      const lum = css => css.match(/\d+/g).slice(0, 3).reduce((sum, s, i) => {
+        const v = +s / 255;
+        return sum + [.2126,.7152,.0722][i] * (v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+      }, .05);
+      const button = document.querySelector(".lesson-views .is-on");
+      const thumb = document.querySelector(".lesson-views .lab-slider-thumb");
+      for (const id of ids) {
+        window.__labSetPalette(id, null, null, { instant: true });
+        await new Promise(requestAnimationFrame);
+        const ratio = lum(getComputedStyle(button).color) / lum(getComputedStyle(thumb).backgroundColor);
+        if (!button.matches(":hover") || ratio < 4.5) bad.push([id, ratio]);
+      }
+      return bad;
+    }, ids);
+    test(!poor.length, "激活闪卡悬停对比度 " + JSON.stringify(poor));
+    await slide('[data-mv-view="print"]', ".lesson-views");
+    await page.click('[data-mv-view="scroll"]');
+    test(await page.evaluate(() => document.querySelector(".lesson-views .lab-slider-thumb").getAnimations()
+      .some(a => a.transitionProperty === "transform")), "返回学案缺少滑动");
+    await page.waitForSelector(".lesson-tools");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.evaluate(() => localStorage.removeItem("learn-read-mode"));
+    const terminals = ["biol110", "math105", "cs201", "math206"].flatMap(course => {
+      const { nodes, edges } = readGraph(course);
+      return nodes.filter(n => !edges.some(e => e.from === n.id)).map(n => n.id);
+    });
+    test(terminals.length >= 17 && terminals.includes("biol110/w7/7.4") && terminals.includes("math206/w7/7.3"),
+      "终点覆盖不足 " + terminals);
+    const times = [];
+    for (const id of terminals) {
+      await go(id);
+      await lessonReady(page);
+      const sample = await page.evaluate(async () => {
+        const m = window.__learnLessonMap, c = document.querySelector(".lsm-canvas"), ctx = c.getContext("2d");
+        const fill = ctx.fillText, headers = [], samples = [];
+        ctx.fillText = function(text, x, y, max) {
+          if (y === 19 && max === 176) headers.push(text);
+          return fill.apply(this, arguments);
+        };
+        const bounds = c.getBoundingClientRect();
+        for (const target of [.5, .51, .5, .49, .5]) {
+          c.dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, deltaY: Math.log(m.scale / target) / .008,
+            clientX: bounds.width / 2, clientY: bounds.y + bounds.height / 2, cancelable: true }));
+          await new Promise(requestAnimationFrame);
+          if (Math.abs(m.scale - .5) < .001) samples.push(m.stats().duration);
+        }
+        return { headers, median: samples.sort((a,b) => a - b)[1] };
+      });
+      times.push(sample.median);
+      test(sample.headers.includes("本节终点") && sample.headers.every(h => h.length <= 28) && sample.median < 2,
+        id + " 终点顶标或 50% 绘制异常 " + JSON.stringify(sample).slice(0, 140));
+    }
+    console.log("  M11 " + JSON.stringify({ palettes: ids.length, sky, heights, terminals, medianMs50: times }));
+    test(!errors.length, errors.join(" | "));
+  } finally { await page.close(); }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -4769,7 +5052,7 @@ async function runEngineSuite(engine) {
     console.log(`[timing] cpus=${cpus} E2E_WORKERS=${slots}`);
     const results = await Promise.allSettled(Array.from({ length: slots }, runStages));
     // DPR 3 连续整屏光栅化独占一轮，避免与打印、截图和交互动效争用 CPU。
-    stages.push(verifyM9, verifyM10);
+    stages.push(verifyM9, verifyM10, verifyM11);
     await runStages(null, slots);
     const errors = results.filter(r => r.status === "rejected").map(r => r.reason);
     if (errors.length) throw new AggregateError(errors, `${engine} 阶段异常`);

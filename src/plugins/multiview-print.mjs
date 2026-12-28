@@ -475,11 +475,10 @@ export const MULTIVIEW_JS = `
   var printBtn=document.getElementById("btn-do-print");
   var exportImgBtn=document.getElementById("btn-do-export-img");
   var viewBtns=[].slice.call(document.querySelectorAll("[data-mv-view]"));
+  var viewGeneration=0;
   viewBtns.forEach(function(b){
-    b.addEventListener("click",function(){
-      var v=b.getAttribute("data-mv-view");
-      viewBtns.forEach(function(x){x.classList.toggle("is-on",x===b);});
-      if(window.__labSyncSlider) window.__labSyncSlider(b);
+    function showView(){
+      var v=b.dataset.mvView;
       ["scroll","deck","print"].forEach(function(id){
         var p=document.getElementById("mv-"+id);
         if(p) p.classList.toggle("is-on",id===v);
@@ -488,6 +487,29 @@ export const MULTIVIEW_JS = `
       document.dispatchEvent(new CustomEvent("learn:view",{detail:v}));
       if(printBtn) printBtn.style.display=v==="print"?"inline-flex":"none";
       if(exportImgBtn) exportImgBtn.style.display=v==="print"?"inline-flex":"none";
+      // The alt rail is now visible and mobile actions have returned to it.
+      var rail=b.closest("[data-slide-group]");
+      if(rail && v!=="scroll" && rail.querySelector('[data-mv-view="scroll"].is-on'))
+        window.__labSyncSlider(rail,true);
+      viewBtns.forEach(function(x){x.classList.toggle("is-on",x===b);});
+      if(rail) window.__labSyncSlider(b,false);
+    }
+    b.addEventListener("click",function(event){
+      var id=++viewGeneration;
+      // On a human return click let the last slide finish before the rail
+      // disappears. Programmatic navigation must reveal content synchronously.
+      if(event.isTrusted && b.dataset.mvView==="scroll" && document.body.classList.contains("mv-alt")){
+        viewBtns.forEach(function(x){x.classList.toggle("is-on",x===b);});
+        window.__labSyncSlider(b,false);
+        var thumb=b.parentElement.querySelector(".lab-slider-thumb");
+        var slide=thumb && thumb.getAnimations().find(function(a){return a.transitionProperty==="transform";});
+        if(slide){
+          var finish=function(){if(viewGeneration===id) showView();};
+          slide.finished.then(finish,finish);
+          return;
+        }
+      }
+      showView();
     });
   });
   if(printBtn) printBtn.addEventListener("click",function(){window.print();});

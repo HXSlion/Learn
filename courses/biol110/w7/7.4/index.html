@@ -3313,6 +3313,7 @@ dialog.lab-dlg.is-closing::backdrop{
 }
 
 @media (prefers-reduced-motion:reduce){
+  [data-slide-group] > .lab-slider-thumb{transition:none!important}
   .m-reveal{opacity:1!important;transform:none!important}
   html[data-vt-radial="on"]::view-transition-new(root){animation:none!important}
   .ink-spark,.ink-ring{display:none!important}
@@ -4642,16 +4643,16 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     justify-content:center;padding:5px 8px;white-space:nowrap;font-size:12px}
   .lesson-tools[aria-expanded="true"]{color:var(--accent);background:var(--accent-soft)}
   .lesson-dock-l .lesson-dock-r{
-    display:none;position:absolute;right:0;top:calc(100% + 7px);z-index:25;
+    display:grid;position:absolute;right:0;top:calc(100% + 7px);z-index:25;
     width:min(220px,85vw);max-height:52dvh;overflow:auto;overscroll-behavior:contain;
     padding:10px;gap:6px;border:1px solid var(--lab-border-soft);border-radius:14px;
     background:var(--lab-surface);box-shadow:0 8px 28px #080d2826;transform-origin:top right;
   }
-  .lesson-dock-l .lesson-tools[aria-expanded="true"] + .lesson-dock-r{display:grid}
+  .lesson-dock-l .lesson-dock-r[hidden],body:not(.mv-alt) .lesson-dock-l .mv-seg:has([data-mv-view]){display:none}
   .lesson-dock-r > button{justify-content:flex-start;min-height:36px;font-size:13px}
-  .lesson-dock-r [data-mv-view="print"]{color:var(--ink);background:var(--lab-surface-2);
+  .lesson-dock-r [data-mv-view]{color:var(--ink);background:var(--lab-surface-2);
     border:1px solid var(--lab-border-soft);border-radius:10px;font:700 13px var(--sans);text-align:left;padding:6px 12px}
-  .read-banner .lesson-dock-r > :not([data-mv-view="print"]){display:none!important}
+  .read-banner .lesson-dock-r > :not([data-mv-view]){display:none!important}
   .lesson-dock-l:has(.lesson-tools[aria-expanded="true"]){z-index:26}
 }
 @media screen and (max-width:365px){
@@ -6253,11 +6254,16 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
   body.mv-alt .read-guide,body.mv-alt .lesson-dock-r,
   body:not(.mv-alt) .lesson-views :is([data-mv-view="scroll"],.lab-slider-thumb){display:none}
   body.mv-alt .app:has(#mv-scroll){grid-template-columns:minmax(0,var(--read-max,760px))}
-  .lesson-views button:hover,.read-guide button:not(.is-on):hover{color:var(--ink);background:var(--accent-soft)}
+  .lesson-views button:not(.is-on):hover,.read-guide button:not(.is-on):hover{color:var(--ink);background:var(--accent-soft)}
   [data-read-mode="starmap"] .read-sheet,
   #lesson-blocks > .is-read-hidden{display:none!important}
 
-  [data-read-mode="starmap"] #lesson-starmap-stage{
+  #lesson-starmap-stage.read-leaving,.read-sheet.read-leaving{
+    display:block;position:fixed!important;inset:var(--topbar-h,56px) 0 0;z-index:2;
+    overflow:clip;pointer-events:none;background:var(--bg);
+  }
+  [data-read-mode="starmap"] .read-sheet.read-leaving{display:block;margin:0 auto;top:var(--sheet-top);width:var(--sheet-width)}
+  [data-read-mode="starmap"] #lesson-starmap-stage,#lesson-starmap-stage.read-leaving{
     --orbit:var(--accent);--trace:color-mix(in srgb,var(--orbit) 42%,var(--lab-border-soft));
     --paper:var(--lab-surface);
     --glow:color-mix(in srgb,var(--orbit) 8%,transparent);
@@ -6329,8 +6335,7 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     background:var(--astro-sky);
   }
   @media(prefers-reduced-motion:no-preference){
-    [data-read-mode="starmap"] #lesson-starmap-stage,
-    [data-read-mode="node"] .read-sheet{animation:read-appear var(--dur-mid) var(--ease-out)}
+    html:not([data-motion="off"]) [data-read-mode="node"] .read-sheet{animation:read-appear var(--dur-mid) var(--ease-out)}
   }
   @media(max-width:1000px){
     .read-banner{gap:16px}
@@ -7657,7 +7662,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <div class="read-exit-head"><strong>本节学习结束</strong>
 
         </div>
-        <a class="read-hop" href="../../index.html"><span>本节终点</span><b>返回课程星图</b></a>
+        <a class="read-hop" data-exit-group="本节终点" href="../../index.html"><span>本节终点</span><b>返回课程星图</b></a>
       </nav>
     </section>
     <section class="mv-pane" id="mv-deck">
@@ -8162,6 +8167,33 @@ document.addEventListener("DOMContentLoaded",function(){
     if(window.__labToast) window.__labToast(result.ok?"动效模式："+MLABELS[next]:"动效设置保存失败");
   });
 
+  // Ignore outgoing panels for hit testing immediately. Keep their pixels
+  // until the animation finishes. An interrupted transition starts in place.
+  window.__labPanel=function(panel,open,instant){
+    var old=panel._panelMotion;
+    if(!old && panel.hidden===!open) return;
+    var style=old && getComputedStyle(panel);
+    var from=old && {opacity:style.opacity,transform:style.transform};
+    if(old) old.cancel();
+    panel._panelMotion=null;
+    panel.inert=!open;
+    if(instant || document.documentElement.dataset.motion==="off" || prefersReduced()){
+      panel.hidden=!open;
+      return;
+    }
+    panel.hidden=false;
+    var closed={opacity:0,transform:"translateY(-6px) scale(.98)"};
+    var shown={opacity:1,transform:"none"};
+    var motion=panel.animate([from || (open?closed:shown),open?shown:closed],
+      {duration:170,easing:"cubic-bezier(.22,1,.36,1)"});
+    panel._panelMotion=motion;
+    motion.onfinish=function(){
+      if(panel._panelMotion!==motion) return;
+      panel._panelMotion=null;
+      panel.hidden=!open;
+    };
+  };
+
   /* ── 1. iOS 级滑动指示胶囊 ── */
   function installSlider(group){
     if(!group) return;
@@ -8192,6 +8224,10 @@ document.addEventListener("DOMContentLoaded",function(){
       var w=Math.max(0,active.offsetWidth-inset*2);
       var h=Math.max(0,active.offsetHeight-inset*2);
       if(w===0 || h===0) return;
+      // Explicit sync already accounts for a new parent or breakpoint.
+      // Do not let ResizeObserver snap the very same transition to its end.
+      lastW=group.clientWidth;
+      lastH=group.clientHeight;
       if(instant){
         var prev=t.style.transition;
         t.style.transition="none";
@@ -11725,11 +11761,10 @@ window.__learnIcon=window.__labIcon=(function(){
   var printBtn=document.getElementById("btn-do-print");
   var exportImgBtn=document.getElementById("btn-do-export-img");
   var viewBtns=[].slice.call(document.querySelectorAll("[data-mv-view]"));
+  var viewGeneration=0;
   viewBtns.forEach(function(b){
-    b.addEventListener("click",function(){
-      var v=b.getAttribute("data-mv-view");
-      viewBtns.forEach(function(x){x.classList.toggle("is-on",x===b);});
-      if(window.__labSyncSlider) window.__labSyncSlider(b);
+    function showView(){
+      var v=b.dataset.mvView;
       ["scroll","deck","print"].forEach(function(id){
         var p=document.getElementById("mv-"+id);
         if(p) p.classList.toggle("is-on",id===v);
@@ -11738,6 +11773,29 @@ window.__learnIcon=window.__labIcon=(function(){
       document.dispatchEvent(new CustomEvent("learn:view",{detail:v}));
       if(printBtn) printBtn.style.display=v==="print"?"inline-flex":"none";
       if(exportImgBtn) exportImgBtn.style.display=v==="print"?"inline-flex":"none";
+      // The alt rail is now visible and mobile actions have returned to it.
+      var rail=b.closest("[data-slide-group]");
+      if(rail && v!=="scroll" && rail.querySelector('[data-mv-view="scroll"].is-on'))
+        window.__labSyncSlider(rail,true);
+      viewBtns.forEach(function(x){x.classList.toggle("is-on",x===b);});
+      if(rail) window.__labSyncSlider(b,false);
+    }
+    b.addEventListener("click",function(event){
+      var id=++viewGeneration;
+      // On a human return click let the last slide finish before the rail
+      // disappears. Programmatic navigation must reveal content synchronously.
+      if(event.isTrusted && b.dataset.mvView==="scroll" && document.body.classList.contains("mv-alt")){
+        viewBtns.forEach(function(x){x.classList.toggle("is-on",x===b);});
+        window.__labSyncSlider(b,false);
+        var thumb=b.parentElement.querySelector(".lab-slider-thumb");
+        var slide=thumb && thumb.getAnimations().find(function(a){return a.transitionProperty==="transform";});
+        if(slide){
+          var finish=function(){if(viewGeneration===id) showView();};
+          slide.finished.then(finish,finish);
+          return;
+        }
+      }
+      showView();
     });
   });
   if(printBtn) printBtn.addEventListener("click",function(){window.print();});
@@ -13897,7 +13955,30 @@ window.__learnIcon=window.__labIcon=(function(){
   const nodeTitle = index => blocks[index].title;
 
   // 搜索在返回后立刻测量正文，显隐必须同步完成，滚动由调用者决定。
+  let swap, scrollPosition = 0;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  function finishSwap() {
+    if (!swap) return;
+    for (const animation of swap) animation.cancel();
+    swap = null;
+    stage.classList.remove("read-leaving");
+    sheet.classList.remove("read-leaving");
+    if (pane.dataset.readMode === "starmap") filterContent([]);
+  }
+  reduce.addEventListener("change", finishSwap);
+  document.addEventListener("lab:motion", finishSwap);
   function show(mode, index = -1, instant = false) {
+    finishSwap();
+    const previous = pane.dataset.readMode;
+    const crossfade = !instant && previous !== mode && ![previous, mode].includes("node") &&
+      !reduce.matches && document.documentElement.dataset.motion !== "off" && pane.classList.contains("is-on");
+    const leaving = mode === "starmap" ? sheet : stage;
+    if (crossfade) {
+      const rect = leaving.getBoundingClientRect();
+      leaving.style.setProperty("--sheet-width", rect.width + "px");
+      leaving.style.setProperty("--sheet-top", rect.top + "px");
+      leaving.classList.add("read-leaving");
+    }
     const map = mode === "starmap";
     const open = mode === "node";
     if (open) current = index;
@@ -13905,9 +13986,13 @@ window.__learnIcon=window.__labIcon=(function(){
     if (open) pane.dataset.readBlock = blocks[current].id;
     else delete pane.dataset.readBlock;
     placeTools();
+    // Reparenting cancels CSS transitions. Seed the old stop in the new
+    // coordinate system before toggling either button.
+    if (crossfade) window.__labSyncSlider(modes[0], true);
     stage.toggleAttribute("inert", !map);
+    sheet.toggleAttribute("inert", map);
     exits.hidden = map || (open && current < blocks.length - 1);
-    filterContent(open ? blocks[current].blockIndices : map ? [] : null);
+    if (!map || !crossfade) filterContent(open ? blocks[current].blockIndices : map ? [] : null);
     if (open) {
       heading.querySelector(".read-position").textContent = ordinal(current + 1) + "/" + ordinal(blocks.length);
       heading.querySelector(".read-title").textContent = nodeTitle(current);
@@ -13921,6 +14006,15 @@ window.__learnIcon=window.__labIcon=(function(){
     });
     window.__labSyncSlider(modes[0], instant);
     mapView.sync();
+    if (crossfade) {
+      const options = { duration: 220, easing: "cubic-bezier(.22,1,.36,1)" };
+      const solid = { opacity: 1, transform: "none" };
+      const faded = { opacity: 0, transform: "scale(.988)" };
+      const out = leaving.animate([solid, faded], options);
+      const into = (map ? stage : sheet).animate([faded, solid], options);
+      swap = [out, into];
+      out.onfinish = () => { if (swap?.[0] === out) finishSwap(); };
+    }
     pane.dispatchEvent(new CustomEvent("learn:read-mode"));
     if (!instant && !map) requestAnimationFrame(syncScratchpads);
   }
@@ -13952,9 +14046,14 @@ window.__learnIcon=window.__labIcon=(function(){
     goTop();
   }
   modes.forEach(button => button.addEventListener("click", () => {
-    window.__labSetReadMode(button.dataset.readTo);
+    const mode = button.dataset.readTo;
+    if (mode === pane.dataset.readMode) return;
+    if (pane.dataset.readMode === "scroll") scrollPosition = scrollY;
+    const restore = mode === "scroll" && pane.dataset.readMode === "starmap";
+    window.__labSetReadMode(mode);
     button.focus({ preventScroll: true });
-    goTop();
+    if (restore) window.scrollTo({ top: scrollPosition, behavior: "instant" });
+    else goTop();
   }));
   dock.querySelector("[data-read-close]").addEventListener("click", () => closeNode());
   window.addEventListener("keydown", event => {
@@ -13996,6 +14095,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
+    finishSwap();
     placeTools();
     mapView.sync();
     if (event.detail === "scroll") {
@@ -14081,10 +14181,8 @@ window.__learnIcon=window.__labIcon=(function(){
     });
     hops.forEach((a, i) => {
       const title = a.querySelector("b").textContent;
-      const bridge = a.hasAttribute("data-bridge-id");
-      const label = a.querySelector("span").textContent;
-      const group = a.parentElement.previousElementSibling?.textContent;
-      const code = bridge ? "跨课知识桥" : group || "本节终点";
+      const label = a.querySelector("span")?.textContent?.trim();
+      const code = (a.dataset.exitGroup || label || "本节终点").slice(0, 28);
       add(cols * 306, (height - 110) / 2 + (i - (hops.length - 1) / 2) * 146, a.href,
         code, title, label, a);
     });
@@ -14139,13 +14237,13 @@ window.__learnIcon=window.__labIcon=(function(){
     const value = Math.round(view.scale * 100) + "%";
     if (percent.data !== value) percent.data = value;
     if (tween) invalidate();
-    else if (ambient && !timer) timer = setTimeout(() => {
+    else if (ambient && !timer) timer = renderer.nextAmbient(time => {
       timer = null;
       if (!raf && active) {
         idle = true;
-        raf = requestAnimationFrame(paint);
+        paint(time);
       }
-    }, Math.max(0, time + 78 - performance.now()));
+    });
   }
   function measure() {
     if (!active) return;
@@ -14181,7 +14279,7 @@ window.__learnIcon=window.__labIcon=(function(){
     if (active) invalidate();
     else {
       cancelAnimationFrame(raf);
-      clearTimeout(timer);
+      timer?.();
       raf = timer = tween = null;
       pointers.clear();
       hover(-1);
@@ -14192,7 +14290,7 @@ window.__learnIcon=window.__labIcon=(function(){
     reduced = reduce.matches || root.motion === "off";
     const astro = body.palette === "astrolabe";
     ambient = astro && !reduced && root.ambient !== "off" && body.ambient !== "off";
-    if (!ambient) { clearTimeout(timer); timer = null; }
+    if (!ambient) { timer?.(); timer = null; }
     if (reduced && tween) move(tween.next);
     if (palette !== body.palette + "/" + root.style) {
       palette = body.palette + "/" + root.style;
@@ -14345,12 +14443,13 @@ window.__learnIcon=window.__labIcon=(function(){
   const ctx = canvas.getContext("2d", { alpha: false });
   const tau = 2 * Math.PI;
   let colors, fonts, card, halo, wash, sky, stars, dots, curtain, dpr, w, h, top;
-  let mist, reticle, flares, spark, offsetX, offsetY, parallaxScale, glows, rings, resizes = 0;
-  let twinkles;
-  const dustLayer = { depth: .12, width: 448, height: 430 };
-  const constellations = { depth: .24, width: 1344, height: 860 };
+  let clouds, badge, reticle, flares, spark, offsetX, offsetY, parallaxScale, glows, rings, resizes = 0;
+  let twinkles, starSprite, mote, shimmer;
+  const far = { depth: .10, width: 480, height: 620 };
+  const constellations = { depth: .22, width: 960, height: 620 };
+  const near = { depth: .36, width: 480, height: 620 };
   const height = lesson ? 110 : 92;
-  const hues = ["#E8AB65", "#AE8FE8", "#68B594", "#DB8195", "#819EE8", "#CAAD50", "#B978BE", "#6BAAAB"];
+  const chapter = index => colors.chapters[index % colors.chapters.length];
   // Small detached sprites only. The viewport is the sole scene-sized bitmap.
   function light(color, opacity) {
     const sprite = document.createElement("canvas");
@@ -14417,18 +14516,39 @@ window.__learnIcon=window.__labIcon=(function(){
     const astro = document.body.dataset.palette === "astrolabe";
     const bold = document.documentElement.dataset.style === "brutalist";
     colors = {
+      chapters: ["accent", "syn-fn", "syn-kw", "syn-num", "syn-str"].map(read),
       astro, bold, bg: read("bg"), ink: read("ink"), muted: read("ink2"),
       paper: read("lab-surface"), accent: astro ? "#E8C782" : read("accent"),
       border: astro ? "#837A96" : read("line-hair"), line: read("line"),
       review: read("primary-ink"), upstream: astro ? "#CEC2E2" : read("syn-kw"),
     };
+    // Paper and Latte alias accent and function. Nudge close neighbours
+    // toward keyword ink, retaining the palette's own hue family.
+    const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const mix = (a, b, t) => "#" + rgb(a).map((v, i) =>
+      Math.round(v + (rgb(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+    const [first, second, keyword] = colors.chapters;
+    if (Math.hypot(...rgb(first).map((v, i) => v - rgb(second)[i])) < 48)
+      colors.chapters[1] = mix(second, keyword, .48);
+    // Small section numbers need more contrast than large washes.
+    const luminance = hex => rgb(hex).reduce((sum, v, i) => sum + [.2126, .7152, .0722][i] *
+      (v <= 10 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4), .05);
+    const bg = luminance(colors.paper);
+    colors.labels = colors.chapters.map(tone => {
+      for (let i = 0; i < 8; i++) {
+        const ratio = luminance(tone) / bg;
+        if (Math.max(ratio, 1 / ratio) >= 5) break;
+        tone = mix(tone, colors.ink, .12);
+      }
+      return tone;
+    });
     const face = read("sans");
     fonts = { title: "750 17px " + face, sub: "500 12px " + face, meta: "700 12px " + face,
       group: "750 18px " + face, code: "800 13px " + face, mark: "800 29px " + face };
     card = box(0, 0, 228, height, bold ? 4 : 14);
-    mist = lesson ? [] : hues.map(tone => light(tone, astro ? .54 : .38));
+    clouds = lesson ? [] : colors.chapters.map(tone => light(tone, .21));
+    badge = box(131, 6, 37, 20, 7);
     if (astro) {
-      spark = light(colors.accent, .58);
       reticle = box(-5, -5, 238, height + 10, bold ? 7 : 18);
       reticle.addPath(box(-9, -9, 246, height + 18, bold ? 10 : 22));
       flares = new Path2D();
@@ -14491,34 +14611,66 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     let seed = 42;
     const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    stars = Array.from({ length: 3 }, (_, i) => {
-      const dust = new Path2D(), lines = new Path2D(), flecks = [];
-      const x = 64 + i * 470, y = [224, 635, 360][i];
-      const pins = new Path2D();
-      const points = [[[0, 0], [35, -12], [58, 2], [88, 6], [104, 43], [155, 30], [142, -8], [88, 6]],
-        [[0, 0], [38, 29], [69, -8], [96, 18], [137, -16]],
-        [[0, 0], [37, 54], [88, 20], [58, -22], [0, 0], [-33, 35]]][i];
-      for (const [dx, dy] of points) {
-        lines.lineTo(x + dx, y + dy);
-        pins.moveTo(x + dx + 1.7, y + dy);
-        pins.arc(x + dx, y + dy, 1.7, 0, tau);
+    // Aligned to a common 960 × 620 period. Two smaller dust tiles
+    // repeat twice per period, each at its own parallax depth.
+    const tile = (width, height) => {
+      const el = document.createElement("canvas");
+      el.width = width; el.height = height;
+      return el.getContext("2d");
+    };
+    const gold = colors.accent;
+    spark = light(gold, .58);
+    mote = light("#FFF1CB", .95);
+    const pin = tile(64, 64);
+    pin.drawImage(spark, 0, 0, 64, 64);
+    pin.fillStyle = "#FFE5AC";
+    pin.fill(new Path2D("M32 5 L35 28 53 32 35 36 32 59 29 36 11 32 29 28 Z"));
+    pin.beginPath();
+    pin.arc(32, 32, 5, 0, tau);
+    pin.fill();
+    starSprite = pin.canvas;
+    for (const field of [far, near]) {
+      const dust = tile(field.width, field.height);
+      field.points = [];
+      for (let i = 0; i < (field === far ? 44 : 28); i++) {
+        const x = 4 + random() * (field.width - 8), y = 4 + random() * (field.height - 8);
+        const r = (field === far ? .65 : .9) + random() * .95;
+        dust.fillStyle = gold;
+        dust.globalAlpha = .38 + random() * .5;
+        dust.fillRect(x, y, r, r);
+        if (i % 3 === 0) field.points.push([x, y]);
       }
-      for (let j = 0; j < 19; j++) {
-        const r = .55 + random() * .8;
-        const dx = random() * dustLayer.width, dy = random() * dustLayer.height;
-        dust.rect(dx, dy, r, r);
-        if (r > 1) flecks.push([dx + r / 2, dy + r / 2]);
+      field.sprite = dust.canvas;
+    }
+    // Dipper, Lyra, Cassiopeia, Orion, Cygnus and the northern crown.
+    // A negative index lifts the pen for independent segments.
+    stars = [
+      [34, 174, [[0,14],[33,0],[63,12],[91,15],[106,54],[155,42],[148,4]], [0,1,2,3,4,5,6,3]],
+      [315, 64, [[4,0],[30,38],[80,23],[101,68],[51,83]], [0,1,2,3,4,1]],
+      [691, 167, [[0,25],[41,55],[73,8],[104,37],[147,0]], [0,1,2,3,4]],
+      [232, 356, [[0,0],[79,14],[48,50],[35,57],[22,63],[7,110],[78,128]], [0,1,2,3,4,0,-1,4,5,6,2]],
+      [513, 411, [[0,90],[52,60],[94,32],[144,0],[35,8],[85,107]], [0,1,2,3,-1,4,1,5]],
+      [781, 490, [[0,0],[14,33],[42,54],[77,52],[102,30],[112,4]], [0,1,2,3,4,5]],
+    ].map(([x, y, points, order]) => {
+      const plate = tile(384, 320);
+      plate.scale(2, 2);
+      plate.translate(16, 16);
+      plate.beginPath();
+      let pen = false;
+      for (const index of order) {
+        if (index < 0) { pen = false; continue; }
+        if (pen) plate.lineTo(...points[index]);
+        else plate.moveTo(...points[index]);
+        pen = true;
       }
-      // Repeat each cohort in one path. A pan changes two transforms only.
-      function repeat(path, { width: tw, height: th }) {
-        const tiles = new Path2D();
-        for (let j = 0; j < h / .89 + th; j += th)
-          for (let i = 0; i < w / .89 + tw; i += tw)
-            tiles.addPath(path, { e: i, f: j });
-        return tiles;
-      }
-      return { lines: repeat(lines, constellations), pins: repeat(pins, constellations), dust: repeat(dust, dustLayer),
-        flecks, vertices: points.map(([dx, dy]) => [x + dx, y + dy]) };
+      plate.strokeStyle = gold + "73";
+      plate.lineWidth = 1;
+      plate.stroke();
+      points.forEach(([u,v], i) => {
+        const r = i % 3 ? 7 : 12;
+        plate.drawImage(starSprite, u - r, v - r, 2 * r, 2 * r);
+      });
+      return { x, y, points, sprite: plate.canvas };
     });
   }
   function resize(width, height, hud) {
@@ -14539,30 +14691,29 @@ window.__learnIcon=window.__labIcon=(function(){
   // including when the camera moves with ambient animation switched off.
   function layer(tx, ty, scale, field) {
     const { depth, width: tw, height: th } = field;
-    const near = field === constellations;
     const z = 1 + depth * .44 * (scale - 1);
     const x = tx * depth + w * .5 * (1 - z), y = ty * depth + h * .5 * (1 - z);
-    if (near) { offsetX = x; offsetY = y; parallaxScale = z; }
-    const left = x - Math.ceil(x / (tw * z)) * tw * z;
-    const start = y - Math.ceil(y / (th * z)) * th * z;
+    if (field === constellations) { offsetX = x; offsetY = y; parallaxScale = z; }
+    field.x = x - Math.ceil(x / (tw * z)) * tw * z;
+    field.y = y - Math.ceil(y / (th * z)) * th * z;
+    field.z = z;
     ctx.save();
-    field.x = left; field.y = start; field.z = z;
-    ctx.translate(left, start);
+    ctx.translate(field.x, field.y);
     ctx.scale(z, z);
-    ctx.fillStyle = colors.accent;
-    for (let k = 0; k < stars.length; k++) {
-      const star = stars[k], pulse = Math.sin(phase * .91 + k * 2.1);
-      if (near) {
-        ctx.globalAlpha = .24 + pulse * .06;
-        stroke(star.lines, colors.accent, .9);
-        ctx.globalAlpha = .38;
-        ctx.setLineDash([10, 106]);
-        ctx.lineDashOffset = -phase * 8;
-        stroke(star.lines, "#FFF1C9", 1);
-        ctx.setLineDash([]);
+    for (let j = 0; j * z + field.y < h; j += th) {
+      for (let i = 0; i * z + field.x < w; i += tw) {
+        if (field.sprite) {
+          ctx.drawImage(field.sprite, i, j);
+          continue;
+        }
+        for (const star of stars) {
+          const u = i + star.x - 16, v = j + star.y - 16;
+          if (u * z + field.x >= w || (u + 192) * z + field.x < 0 ||
+              v * z + field.y >= h || (v + 160) * z + field.y < top) continue;
+          ctx.globalAlpha = .72 + .07 * Math.sin(phase * 1.4 + star.x);
+          ctx.drawImage(star.sprite, u, v, 192, 160);
+        }
       }
-      ctx.globalAlpha = .63 + pulse * .21;
-      ctx.fill(near ? star.pins : star.dust);
     }
     ctx.restore();
   }
@@ -14570,8 +14721,10 @@ window.__learnIcon=window.__labIcon=(function(){
     phase = ambient ? time / 1000 : 0;
     if (sky) {
       ctx.drawImage(sky, 0, 0, w, h);
-      layer(tx, ty, scale, dustLayer);
+      ctx.imageSmoothingEnabled = true;
+      layer(tx, ty, scale, far);
       layer(tx, ty, scale, constellations);
+      layer(tx, ty, scale, near);
     } else {
       ctx.fillStyle = colors.bg;
       ctx.fillRect(0, 0, w, h);
@@ -14586,13 +14739,20 @@ window.__learnIcon=window.__labIcon=(function(){
     }
   }
   function group(g, fade) {
-    const { ink, muted, accent, bold } = colors;
-    ctx.globalAlpha = fade * .065;
-    ctx.fillStyle = accent;
+    const { ink, muted, bold } = colors;
+    const accent = chapter(g.hue);
+    if (g.tone !== accent) {
+      g.tone = accent;
+      g.fill = ctx.createLinearGradient(g.x, g.y, g.x + g.w, g.y + g.h);
+      g.fill.addColorStop(0, accent + "25");
+      g.fill.addColorStop(1, accent + "07");
+    }
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = g.fill;
     ctx.fill(g.path);
-    ctx.globalAlpha = fade * (bold ? .72 : .32);
-    stroke(g.path, muted, bold ? 2.4 : 1.6);
-    ctx.globalAlpha = fade * .62;
+    ctx.globalAlpha = fade * (bold ? .76 : .5);
+    stroke(g.path, accent, bold ? 2.4 : 1.6);
+    ctx.globalAlpha = fade * .92;
     text(g.mark, g.x + 16, g.y + 39, fonts.mark, accent, 59);
     ctx.globalAlpha = fade;
     text(g.title, g.x + 84, g.y + 39, fonts.group, ink, g.w - 148);
@@ -14639,7 +14799,7 @@ window.__learnIcon=window.__labIcon=(function(){
     dot(0, 55, 4, accent);
     if (!href) dot(228, 55, 4, accent);
   }
-  function node(item, glow) {
+  function node(item) {
     const { ink, muted, paper, accent, bold, astro, border, review, bg } = colors;
     const { n, lines, state, current, level, opacity, locked } = item;
     const mastered = state === "mastered";
@@ -14651,11 +14811,6 @@ window.__learnIcon=window.__labIcon=(function(){
       lessonCard(item, current, item.lit);
       ctx.restore();
       return;
-    }
-    if (glow) {
-      ctx.globalAlpha = opacity * glow;
-      ctx.drawImage(mist[item.hue % mist.length], -46, 48, 320, 94);
-      glows++;
     }
     if (astro && current) instrument(opacity);
     else if (mastered || hot) {
@@ -14673,10 +14828,20 @@ window.__learnIcon=window.__labIcon=(function(){
     ctx.fillStyle = astro && !bold ? wash : paper;
     ctx.fill(card);
     stroke(card, hot || state !== "unvisited" ? tone : bold && !astro ? ink : border, hot || mastered || bold ? 2.6 : 1.5);
-    text(item.code, 13, 16, fonts.code, tone, 65);
+    const stripe = chapter(item.hue);
+    const label = colors.labels[item.hue % colors.labels.length];
+    ctx.fillStyle = stripe;
+    ctx.fillRect(4, 14, 3, height - 28);
+    text(item.code, 13, 16, fonts.code, label, 65);
     dot(86, 16, 3.6, state === "unvisited" ? muted : tone);
     text(item.progress, 95, 16, fonts.meta, ink, 36);
-    if (item.week) text(item.week, 134, 16, fonts.meta, muted, 31);
+    if (item.week) {
+      ctx.globalAlpha = opacity * .13;
+      ctx.fillStyle = stripe;
+      ctx.fill(badge);
+      ctx.globalAlpha = opacity;
+      text(item.week, 135, 16, fonts.meta, label, 29);
+    }
     if (item.bridges.length) text("✦ +" + item.bridges.length, 183, 16, fonts.meta, accent, 33);
     if (item.note) dot(172, 16, 3, tone);
     text(lines[0], 13, lines.length > 1 ? 36 : 46, fonts.title, ink, 202);
@@ -14693,58 +14858,92 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     ctx.restore();
   }
-  // At rest only recolour the cores of bright stars. Snap to whole physical
-  // pixels and overwrite them opaquely, so neither alpha nor blur accumulates.
-  // A phase offset per vertex carries the pulse along each constellation.
+  // Cache just the pixels under moving lights. Restoring every patch
+  // before compositing avoids both trails and alpha buildup at overlaps.
   function prepareTwinkles(view, scene) {
-    const paths = Array.from({ length: 8 }, () => new Path2D());
+    const patches = [];
     const obstacles = [...scene.nodes.values()].map(item => item.n).concat(scene.branches, scene.exams,
       scene.groups.map(g => ({ x: g.x, y: g.y, w: g.w, h: 62 })));
     const { tx, ty, scale } = view;
-    function collect(field, points, seed, size) {
-      const side = Math.max(1, Math.round(size * dpr * field.z));
-      for (let i = 0; i < points.length; i++) {
-        const [dx, dy] = points[i];
-        for (let y = field.y + dy * field.z; y < h; y += field.height * field.z) {
-          if (y < top + 48) continue;
-          for (let x = field.x + dx * field.z; x < w; x += field.width * field.z) {
+    function collect(field, points, ox, oy, kind) {
+      const z = field.z;
+      points.forEach(([u, v], i) => {
+        const dx = kind === 2 ? (points[1][0] - u) * z : 0;
+        const dy = kind === 2 ? (points[1][1] - v) * z : 0;
+        if (kind === 2 && i) return;
+        const r = kind === 2 ? 8 : 13;
+        for (let y = field.y + (v + oy) * z; y < h; y += field.height * z) {
+          if (y < top + 48 + r) continue;
+          for (let x = field.x + (u + ox) * z; x < w; x += field.width * z) {
             if (x < 0) continue;
-            const u = (x - tx) / scale, v = (y - ty) / scale;
-            if (obstacles.some(r => u >= r.x - 12 && u <= r.x + r.w + 12 && v >= r.y - 12 && v <= r.y + r.h + 12)) continue;
-            paths[(seed + i) % 8].rect(Math.round(x * dpr - side / 2), Math.round(y * dpr - side / 2), side, side);
+            const left = x + Math.min(0, dx) - r, right = x + Math.max(0, dx) + r;
+            const start = y + Math.min(0, dy) - r, end = y + Math.max(0, dy) + r;
+            if (obstacles.some(b => left < tx + (b.x + b.w) * scale && right > tx + b.x * scale &&
+                start < ty + (b.y + b.h) * scale && end > ty + b.y * scale)) continue;
+            patches.push({ x, y, dx, dy, kind, seed: i * 2.3 + ox, left: Math.floor(left * dpr),
+              top: Math.floor(start * dpr), w: Math.ceil((right - left) * dpr), h: Math.ceil((end - start) * dpr) });
           }
         }
-      }
+      });
     }
-    stars.forEach(({ flecks, vertices }, i) => {
-      collect(dustLayer, flecks, i * 3, .8);
-      collect(constellations, vertices, i * 3, 1.8);
-    });
-    return paths;
+    for (const field of [far, near]) collect(field, field.points, 0, 0, 0);
+    for (const s of stars) {
+      collect(constellations, s.points, s.x, s.y, 1);
+      collect(constellations, s.points, s.x, s.y, 2);
+    }
+    let x = 0, y = 0, row = 0;
+    for (const p of patches) {
+      if (x + p.w > 1024) { x = 0; y += row; row = 0; }
+      p.u = x; p.v = y; x += p.w; row = Math.max(row, p.h);
+    }
+    const atlas = document.createElement("canvas");
+    atlas.width = 1024; atlas.height = Math.max(1, y + row);
+    const c = atlas.getContext("2d");
+    for (const p of patches) c.drawImage(canvas, p.left, p.top, p.w, p.h, p.u, p.v, p.w, p.h);
+    return { atlas, patches, rays: patches.filter(p => p.kind === 2) };
   }
   function breathe(view, scene, time) {
     phase = time / 1000;
     ctx.resetTransform();
-    twinkles ??= prepareTwinkles(view, scene);
-    for (let i = 0; i < twinkles.length; i++) {
-      const k = .64 + .19 * Math.cos(phase * .93 - i * tau / 8);
-      ctx.fillStyle = "rgb(" + Math.round(232 * k) + "," + Math.round(199 * k) + "," + Math.round(130 * k) + ")";
-      ctx.fill(twinkles[i]);
+    if (!twinkles) twinkles = prepareTwinkles(view, scene);
+    else for (const p of twinkles.patches)
+      ctx.drawImage(twinkles.atlas, p.u, p.v, p.w, p.h, p.left, p.top, p.w, p.h);
+    ctx.scale(dpr, dpr);
+    const ray = twinkles.rays[Math.floor(phase / 6) % twinkles.rays.length];
+    shimmer = 0;
+    for (const p of twinkles.patches) {
+      if (p.kind === 0) {
+        const x = p.x + 9 * Math.sin(phase * .21 + p.seed);
+        const y = p.y + 5 * Math.cos(phase * .17 + p.seed);
+        ctx.globalAlpha = .76;
+        ctx.drawImage(mote, x - 2, y - 2, 4, 4);
+      } else if (p.kind === 1) {
+        ctx.globalAlpha = .34 + .31 * Math.sin(phase * 1.4 + p.seed);
+        ctx.drawImage(starSprite, p.x - 12, p.y - 12, 24, 24);
+      } else {
+        const t = (phase % 6) / 2.6;
+        if (p !== ray || t >= 1) continue;
+        shimmer++;
+        ctx.globalAlpha = .52 * Math.sin(Math.PI * t);
+        const x = p.x + t * p.dx, y = p.y + t * p.dy;
+        ctx.drawImage(spark, x - 7, y - 7, 14, 14);
+        ctx.drawImage(mote, x - 3, y - 3, 6, 6);
+      }
     }
+    ctx.globalAlpha = 1;
   }
   function draw(view, scene, ambient, time, idle = false) {
     const start = performance.now();
     const { scale, tx, ty } = view;
     const x0 = (-tx - 12) / scale, x1 = (w - tx + 12) / scale;
     const y0 = (-ty - 12) / scale, y1 = (h - ty + 12) / scale;
-    // Active edges use their vector dash animation. Other idle ticks leave
-    // labels, cards, glows and the entire nebula untouched.
-    if (idle && ambient && sky && !scene.edges.some(e => e.hot)) {
+    if (idle && ambient && sky) {
       breathe(view, scene, time);
       frames++;
       duration = performance.now() - start;
       return;
     }
+    due = start + 1000 / 30;
     twinkles = null;
     culled = rings = glows = 0;
     function visible(r) {
@@ -14761,6 +14960,12 @@ window.__learnIcon=window.__labIcon=(function(){
     ctx.scale(scale, scale);
     function guides(data, fade) {
       if (fade <= 0) return;
+      ctx.globalAlpha = fade;
+      for (const cloud of data.clouds || []) if (visible(cloud)) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(clouds[cloud.hue % clouds.length], cloud.x, cloud.y, cloud.w, cloud.h);
+        glows++;
+      }
       for (const g of data.groups) if (visible(g)) group(g, fade);
       ctx.globalAlpha = fade;
       for (const b of data.branches) if (visible(b)) text(b.title, b.x, b.y + 14, fonts.group, colors.accent, b.w);
@@ -14780,17 +14985,31 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     if (scene.previous) guides(scene.previous, Math.max(0, 1 - scene.progress * 2));
     guides(scene, scene.previous ? Math.max(0, scene.progress * 2 - 1) : 1);
-    const glow = scene.tree ? scene.progress : scene.previous ? 1 - scene.progress : 0;
-    for (const item of scene.nodes.values()) if (visible(item.n)) node(item, glow);
+    for (const item of scene.nodes.values()) if (visible(item.n)) node(item);
     ctx.restore();
     ctx.fillStyle = curtain;
     ctx.fillRect(0, 0, w, top + 48);
     frames++;
     duration = performance.now() - start;
   }
-  return { theme, prepare, draw, resize, box,
+  // Schedule against elapsed wall time. Under GPU load the RAF timestamp
+  // can be a frame behind now, so a relative timeout may double the rate.
+  let due = 0;
+  function nextAmbient(paint) {
+    const period = 1000 / 30;
+    let handle = requestAnimationFrame(tick);
+    function tick(time) {
+      const now = performance.now();
+      if (now < due - 2) { handle = requestAnimationFrame(tick); return; }
+      due = Math.max(due + period, now + period * .6);
+      paint(time);
+    }
+    return () => cancelAnimationFrame(handle);
+  }
+  return { theme, prepare, draw, resize, box, nextAmbient,
     stats: () => ({ frames, culled, duration, phase, baked, dpr, canvasSize: [Math.round(w * dpr), Math.round(h * dpr)],
-      colors: { ...colors }, curtain: top + 48, resizes, glows, rings,
+      constellations: sky ? stars.length : 0, lights: twinkles?.patches.length || 0, shimmer,
+      colors: { ...colors, chapters: [...colors.chapters], labels: [...colors.labels] }, curtain: top + 48, resizes, glows, rings,
       parallax: sky && { x: offsetX, y: offsetY, scale: parallaxScale } }) };
 }, function observatory(sky, uid, reading = false) {
   function svg(parent, tag, attrs) {
@@ -15082,21 +15301,27 @@ window.__learnIcon=window.__labIcon=(function(){
   const trigger = left.querySelector(".lesson-tools");
   const print = left.querySelector('[data-mv-view="print"]');
   const views = print.parentElement;
+  const actions = [...views.querySelectorAll('[data-mv-view]:not([data-mv-view="scroll"])')];
   const small = matchMedia("(width < 720px)");
   const expanded = () => trigger.getAttribute("aria-expanded") === "true";
-  function close() { trigger.setAttribute("aria-expanded", "false"); }
-  function place() {
-    close();
-    if (small.matches && !document.body.classList.contains("mv-alt")) {
-      left.append(menu);
-      menu.append(print);
-    } else {
-      dock.append(menu);
-      views.append(print);
-    }
-    window.__labSyncSlider?.(views, true);
+  function toggle(open) {
+    trigger.setAttribute("aria-expanded", String(open));
+    window.__labPanel(menu, open);
   }
-  trigger.addEventListener("click", () => trigger.setAttribute("aria-expanded", String(!expanded())));
+  function close() { if (expanded()) toggle(false); }
+  function place() {
+    const compact = small.matches && !document.body.classList.contains("mv-alt");
+    trigger.setAttribute("aria-expanded", "false");
+    window.__labPanel(menu, !compact, true);
+    if (compact) {
+      left.append(menu);
+      menu.prepend(...actions);
+    } else {
+      if (menu.parentElement !== dock) dock.append(menu);
+      if (print.parentElement !== views) views.append(...actions);
+    }
+  }
+  trigger.addEventListener("click", () => toggle(!expanded()));
   function closeOutside(e) {
     if (expanded() && !trigger.contains(e.target) && !menu.contains(e.target)) close();
   }

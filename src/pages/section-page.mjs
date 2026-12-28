@@ -206,16 +206,16 @@ const MOBILE_TOOLS_CSS = `
     justify-content:center;padding:5px 8px;white-space:nowrap;font-size:12px}
   .lesson-tools[aria-expanded="true"]{color:var(--accent);background:var(--accent-soft)}
   .lesson-dock-l .lesson-dock-r{
-    display:none;position:absolute;right:0;top:calc(100% + 7px);z-index:25;
+    display:grid;position:absolute;right:0;top:calc(100% + 7px);z-index:25;
     width:min(220px,85vw);max-height:52dvh;overflow:auto;overscroll-behavior:contain;
     padding:10px;gap:6px;border:1px solid var(--lab-border-soft);border-radius:14px;
     background:var(--lab-surface);box-shadow:0 8px 28px #080d2826;transform-origin:top right;
   }
-  .lesson-dock-l .lesson-tools[aria-expanded="true"] + .lesson-dock-r{display:grid}
+  .lesson-dock-l .lesson-dock-r[hidden],body:not(.mv-alt) .lesson-dock-l .mv-seg:has([data-mv-view]){display:none}
   .lesson-dock-r > button{justify-content:flex-start;min-height:36px;font-size:13px}
-  .lesson-dock-r [data-mv-view="print"]{color:var(--ink);background:var(--lab-surface-2);
+  .lesson-dock-r [data-mv-view]{color:var(--ink);background:var(--lab-surface-2);
     border:1px solid var(--lab-border-soft);border-radius:10px;font:700 13px var(--sans);text-align:left;padding:6px 12px}
-  .read-banner .lesson-dock-r > :not([data-mv-view="print"]){display:none!important}
+  .read-banner .lesson-dock-r > :not([data-mv-view]){display:none!important}
   .lesson-dock-l:has(.lesson-tools[aria-expanded="true"]){z-index:26}
 }
 @media screen and (max-width:365px){
@@ -232,21 +232,27 @@ function installMobileTools() {
   const trigger = left.querySelector(".lesson-tools");
   const print = left.querySelector('[data-mv-view="print"]');
   const views = print.parentElement;
+  const actions = [...views.querySelectorAll('[data-mv-view]:not([data-mv-view="scroll"])')];
   const small = matchMedia("(width < 720px)");
   const expanded = () => trigger.getAttribute("aria-expanded") === "true";
-  function close() { trigger.setAttribute("aria-expanded", "false"); }
-  function place() {
-    close();
-    if (small.matches && !document.body.classList.contains("mv-alt")) {
-      left.append(menu);
-      menu.append(print);
-    } else {
-      dock.append(menu);
-      views.append(print);
-    }
-    window.__labSyncSlider?.(views, true);
+  function toggle(open) {
+    trigger.setAttribute("aria-expanded", String(open));
+    window.__labPanel(menu, open);
   }
-  trigger.addEventListener("click", () => trigger.setAttribute("aria-expanded", String(!expanded())));
+  function close() { if (expanded()) toggle(false); }
+  function place() {
+    const compact = small.matches && !document.body.classList.contains("mv-alt");
+    trigger.setAttribute("aria-expanded", "false");
+    window.__labPanel(menu, !compact, true);
+    if (compact) {
+      left.append(menu);
+      menu.prepend(...actions);
+    } else {
+      if (menu.parentElement !== dock) dock.append(menu);
+      if (print.parentElement !== views) views.append(...actions);
+    }
+  }
+  trigger.addEventListener("click", () => toggle(!expanded()));
   function closeOutside(e) {
     if (expanded() && !trigger.contains(e.target) && !menu.contains(e.target)) close();
   }
@@ -333,11 +339,16 @@ const LESSON_GRAPH_CSS = `
   body.mv-alt .read-guide,body.mv-alt .lesson-dock-r,
   body:not(.mv-alt) .lesson-views :is([data-mv-view="scroll"],.lab-slider-thumb){display:none}
   body.mv-alt .app:has(#mv-scroll){grid-template-columns:minmax(0,var(--read-max,760px))}
-  .lesson-views button:hover,.read-guide button:not(.is-on):hover{color:var(--ink);background:var(--accent-soft)}
+  .lesson-views button:not(.is-on):hover,.read-guide button:not(.is-on):hover{color:var(--ink);background:var(--accent-soft)}
   [data-read-mode="starmap"] .read-sheet,
   #lesson-blocks > .is-read-hidden{display:none!important}
 
-  [data-read-mode="starmap"] #lesson-starmap-stage{
+  #lesson-starmap-stage.read-leaving,.read-sheet.read-leaving{
+    display:block;position:fixed!important;inset:var(--topbar-h,56px) 0 0;z-index:2;
+    overflow:clip;pointer-events:none;background:var(--bg);
+  }
+  [data-read-mode="starmap"] .read-sheet.read-leaving{display:block;margin:0 auto;top:var(--sheet-top);width:var(--sheet-width)}
+  [data-read-mode="starmap"] #lesson-starmap-stage,#lesson-starmap-stage.read-leaving{
     --orbit:var(--accent);--trace:color-mix(in srgb,var(--orbit) 42%,var(--lab-border-soft));
     --paper:var(--lab-surface);
     --glow:color-mix(in srgb,var(--orbit) 8%,transparent);
@@ -409,8 +420,7 @@ const LESSON_GRAPH_CSS = `
     background:var(--astro-sky);
   }
   @media(prefers-reduced-motion:no-preference){
-    [data-read-mode="starmap"] #lesson-starmap-stage,
-    [data-read-mode="node"] .read-sheet{animation:read-appear var(--dur-mid) var(--ease-out)}
+    html:not([data-motion="off"]) [data-read-mode="node"] .read-sheet{animation:read-appear var(--dur-mid) var(--ease-out)}
   }
   @media(max-width:1000px){
     .read-banner{gap:16px}
@@ -463,7 +473,7 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
   const group = (title, hops) => hops.length ? `
         <div><small>${title}</small>
         <div class="read-links">${hops.map((hop) =>
-          `<a class="read-hop" href="${esc(hop.href)}" data-press><span>§${esc(hop.secId)} ${esc(hop.edgeLabel || (hop.edgeType === "lab" ? "Lab 支线" : "延伸学习"))}</span><b>${esc(hop.shortTitle)}</b></a>`
+          `<a class="read-hop" data-exit-group="${esc(title)}" href="${esc(hop.href)}" data-press><span>§${esc(hop.secId)} ${esc(hop.edgeLabel || (hop.edgeType === "lab" ? "Lab 支线" : "延伸学习"))}</span><b>${esc(hop.shortTitle)}</b></a>`
         ).join("")}</div></div>` : "";
   const links = group("同周下一节", nextHops.filter(sameWeek)) +
     group("跨周因果延伸 / Lab 支线", nextHops.filter(hop => !sameWeek(hop)));
@@ -472,7 +482,7 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
         <div data-crossbridge-box hidden>
           <small>跨课知识桥</small>
           <div class="read-links">${bridges.map(b => `
-            <a class="read-hop" data-bridge-id="${esc(b.id)}" href="${esc(b.targetHref)}" data-press>
+            <a class="read-hop" data-exit-group="跨课知识桥" data-bridge-id="${esc(b.id)}" href="${esc(b.targetHref)}" data-press>
               <span>${esc(b.targetCourseTitle)} ${esc(b.targetShortTitle)}</span>
               <b>${esc(b.label)}</b>
               <span class="bridge-reason">${esc(b.reason)}</span>
@@ -507,7 +517,7 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
         <div class="read-exit-head"><strong>${nextHops.length ? "后续解锁章节" : "本节学习结束"}</strong>
           ${links ? `<a class="lab-btn is-accent" href="${esc(courseMapHref)}" data-press>返回课程星图 →</a>` : ""}
         </div>
-        ${links || `<a class="read-hop" href="${esc(courseMapHref)}"><span>本节终点</span><b>返回课程星图</b></a>`}${bridgeBox}
+        ${links || `<a class="read-hop" data-exit-group="本节终点" href="${esc(courseMapHref)}"><span>本节终点</span><b>返回课程星图</b></a>`}${bridgeBox}
       </nav>`;
 }
 
@@ -580,10 +590,8 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     });
     hops.forEach((a, i) => {
       const title = a.querySelector("b").textContent;
-      const bridge = a.hasAttribute("data-bridge-id");
-      const label = a.querySelector("span").textContent;
-      const group = a.parentElement.previousElementSibling?.textContent;
-      const code = bridge ? "跨课知识桥" : group || "本节终点";
+      const label = a.querySelector("span")?.textContent?.trim();
+      const code = (a.dataset.exitGroup || label || "本节终点").slice(0, 28);
       add(cols * 306, (height - 110) / 2 + (i - (hops.length - 1) / 2) * 146, a.href,
         code, title, label, a);
     });
@@ -638,13 +646,13 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     const value = Math.round(view.scale * 100) + "%";
     if (percent.data !== value) percent.data = value;
     if (tween) invalidate();
-    else if (ambient && !timer) timer = setTimeout(() => {
+    else if (ambient && !timer) timer = renderer.nextAmbient(time => {
       timer = null;
       if (!raf && active) {
         idle = true;
-        raf = requestAnimationFrame(paint);
+        paint(time);
       }
-    }, Math.max(0, time + 78 - performance.now()));
+    });
   }
   function measure() {
     if (!active) return;
@@ -680,7 +688,7 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     if (active) invalidate();
     else {
       cancelAnimationFrame(raf);
-      clearTimeout(timer);
+      timer?.();
       raf = timer = tween = null;
       pointers.clear();
       hover(-1);
@@ -691,7 +699,7 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     reduced = reduce.matches || root.motion === "off";
     const astro = body.palette === "astrolabe";
     ambient = astro && !reduced && root.ambient !== "off" && body.ambient !== "off";
-    if (!ambient) { clearTimeout(timer); timer = null; }
+    if (!ambient) { timer?.(); timer = null; }
     if (reduced && tween) move(tween.next);
     if (palette !== body.palette + "/" + root.style) {
       palette = body.palette + "/" + root.style;
@@ -927,7 +935,30 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
   const nodeTitle = index => blocks[index].title;
 
   // 搜索在返回后立刻测量正文，显隐必须同步完成，滚动由调用者决定。
+  let swap, scrollPosition = 0;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  function finishSwap() {
+    if (!swap) return;
+    for (const animation of swap) animation.cancel();
+    swap = null;
+    stage.classList.remove("read-leaving");
+    sheet.classList.remove("read-leaving");
+    if (pane.dataset.readMode === "starmap") filterContent([]);
+  }
+  reduce.addEventListener("change", finishSwap);
+  document.addEventListener("lab:motion", finishSwap);
   function show(mode, index = -1, instant = false) {
+    finishSwap();
+    const previous = pane.dataset.readMode;
+    const crossfade = !instant && previous !== mode && ![previous, mode].includes("node") &&
+      !reduce.matches && document.documentElement.dataset.motion !== "off" && pane.classList.contains("is-on");
+    const leaving = mode === "starmap" ? sheet : stage;
+    if (crossfade) {
+      const rect = leaving.getBoundingClientRect();
+      leaving.style.setProperty("--sheet-width", rect.width + "px");
+      leaving.style.setProperty("--sheet-top", rect.top + "px");
+      leaving.classList.add("read-leaving");
+    }
     const map = mode === "starmap";
     const open = mode === "node";
     if (open) current = index;
@@ -935,9 +966,13 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
     if (open) pane.dataset.readBlock = blocks[current].id;
     else delete pane.dataset.readBlock;
     placeTools();
+    // Reparenting cancels CSS transitions. Seed the old stop in the new
+    // coordinate system before toggling either button.
+    if (crossfade) window.__labSyncSlider(modes[0], true);
     stage.toggleAttribute("inert", !map);
+    sheet.toggleAttribute("inert", map);
     exits.hidden = map || (open && current < blocks.length - 1);
-    filterContent(open ? blocks[current].blockIndices : map ? [] : null);
+    if (!map || !crossfade) filterContent(open ? blocks[current].blockIndices : map ? [] : null);
     if (open) {
       heading.querySelector(".read-position").textContent = ordinal(current + 1) + "/" + ordinal(blocks.length);
       heading.querySelector(".read-title").textContent = nodeTitle(current);
@@ -951,6 +986,15 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
     });
     window.__labSyncSlider(modes[0], instant);
     mapView.sync();
+    if (crossfade) {
+      const options = { duration: 220, easing: "cubic-bezier(.22,1,.36,1)" };
+      const solid = { opacity: 1, transform: "none" };
+      const faded = { opacity: 0, transform: "scale(.988)" };
+      const out = leaving.animate([solid, faded], options);
+      const into = (map ? stage : sheet).animate([faded, solid], options);
+      swap = [out, into];
+      out.onfinish = () => { if (swap?.[0] === out) finishSwap(); };
+    }
     pane.dispatchEvent(new CustomEvent("learn:read-mode"));
     if (!instant && !map) requestAnimationFrame(syncScratchpads);
   }
@@ -982,9 +1026,14 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
     goTop();
   }
   modes.forEach(button => button.addEventListener("click", () => {
-    window.__labSetReadMode(button.dataset.readTo);
+    const mode = button.dataset.readTo;
+    if (mode === pane.dataset.readMode) return;
+    if (pane.dataset.readMode === "scroll") scrollPosition = scrollY;
+    const restore = mode === "scroll" && pane.dataset.readMode === "starmap";
+    window.__labSetReadMode(mode);
     button.focus({ preventScroll: true });
-    goTop();
+    if (restore) window.scrollTo({ top: scrollPosition, behavior: "instant" });
+    else goTop();
   }));
   dock.querySelector("[data-read-close]").addEventListener("click", () => closeNode());
   window.addEventListener("keydown", event => {
@@ -1026,6 +1075,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
+    finishSwap();
     placeTools();
     mapView.sync();
     if (event.detail === "scroll") {

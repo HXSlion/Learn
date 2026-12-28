@@ -97,6 +97,10 @@ for (const p of pages) {
   // 节内横轨已由视口画布替代。检查构建结果中的真实控件、数据与焦点边界。
   const expected = graphNodes.get(p);
   if (expected || h.includes('id="lesson-starmap-stage"')) {
+    const hops = [...h.matchAll(/<a class="read-hop"([^>]*)>/g)];
+    if (!hops.length || hops.some(([, attrs]) => !/data-exit-group="[^"]{1,28}"/.test(attrs)) ||
+        h.includes("a.parentElement.previousElementSibling"))
+      bad(rel + " 节内出口缺少独立短标签");
     const stage = h.match(/<section id="lesson-starmap-stage"[^>]*>([\s\S]*?)<\/section>/)?.[1] || "";
     const model = h.match(/<script type="application\/json" id="lesson-map-data">([\s\S]*?)<\/script>/)?.[1];
     if ((stage.match(/<canvas\b/g) || []).length !== 1 || !stage.includes('class="lsm-canvas" tabindex="0"') ||

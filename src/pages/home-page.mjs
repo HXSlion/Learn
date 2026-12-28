@@ -71,7 +71,6 @@ function buildCourseModel(courses, flat, examByCourse) {
       code: String(c.code || c.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2"),
       name: c.title,
       en: String(c.titleEn || "").toUpperCase(),
-      term: c.term || "",
       color: c.color || "#15776F",
       nightColor: c.nightColor || "#3D325D",
       canvasMode: mode,
@@ -718,7 +717,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var vtId=String(c.id||"").replace(/[^a-zA-Z0-9_-]/g,"-");
     copyEl.innerHTML=
       '<div class="ex-ghost-no" aria-hidden="true">'+c.idx+'</div>'+
-      '<div class="ex-kicker"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+escH(fld.name)+'</span><span>'+c.code+'</span>'+(c.term?'<span>'+c.term+'</span>':'')+'</div>'+
+      '<div class="ex-kicker"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+escH(fld.name)+'</span><span>'+c.code+'</span>'+'</div>'+
       '<div class="ex-title-wrap"><h1 class="ex-title" style="view-transition-name:vt-ct-'+vtId+'">'+c.name+'</h1><span class="ex-en">'+c.en+'</span></div>'+
       '<p class="ex-tagline">'+c.tagline+'</p>'+
       '<div class="ex-last-pill"><span>上次停在：</span><b>'+escH(prog.lastSec)+'</b></div>'+

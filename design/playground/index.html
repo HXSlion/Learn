@@ -2452,6 +2452,7 @@ dialog.lab-dlg.is-closing::backdrop{
 }
 
 @media (prefers-reduced-motion:reduce){
+  [data-slide-group] > .lab-slider-thumb{transition:none!important}
   .m-reveal{opacity:1!important;transform:none!important}
   html[data-vt-radial="on"]::view-transition-new(root){animation:none!important}
   .ink-spark,.ink-ring{display:none!important}
@@ -3124,6 +3125,33 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
     if(window.__labToast) window.__labToast(result.ok?"动效模式："+MLABELS[next]:"动效设置保存失败");
   });
 
+  // Ignore outgoing panels for hit testing immediately. Keep their pixels
+  // until the animation finishes. An interrupted transition starts in place.
+  window.__labPanel=function(panel,open,instant){
+    var old=panel._panelMotion;
+    if(!old && panel.hidden===!open) return;
+    var style=old && getComputedStyle(panel);
+    var from=old && {opacity:style.opacity,transform:style.transform};
+    if(old) old.cancel();
+    panel._panelMotion=null;
+    panel.inert=!open;
+    if(instant || document.documentElement.dataset.motion==="off" || prefersReduced()){
+      panel.hidden=!open;
+      return;
+    }
+    panel.hidden=false;
+    var closed={opacity:0,transform:"translateY(-6px) scale(.98)"};
+    var shown={opacity:1,transform:"none"};
+    var motion=panel.animate([from || (open?closed:shown),open?shown:closed],
+      {duration:170,easing:"cubic-bezier(.22,1,.36,1)"});
+    panel._panelMotion=motion;
+    motion.onfinish=function(){
+      if(panel._panelMotion!==motion) return;
+      panel._panelMotion=null;
+      panel.hidden=!open;
+    };
+  };
+
   /* ── 1. iOS 级滑动指示胶囊 ── */
   function installSlider(group){
     if(!group) return;
@@ -3154,6 +3182,10 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
       var w=Math.max(0,active.offsetWidth-inset*2);
       var h=Math.max(0,active.offsetHeight-inset*2);
       if(w===0 || h===0) return;
+      // Explicit sync already accounts for a new parent or breakpoint.
+      // Do not let ResizeObserver snap the very same transition to its end.
+      lastW=group.clientWidth;
+      lastH=group.clientHeight;
       if(instant){
         var prev=t.style.transition;
         t.style.transition="none";
