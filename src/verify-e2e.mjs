@@ -11,14 +11,15 @@
  *
  * Chromium 实际打印检查需 Poppler 的 pdftoppm、pdfimages。指定 E2E_PDF_DIR 可保留原件。
  * 用法：
- *   npm run verify:e2e                  # 跑 Chromium + WebKit
+ *   npm run verify:e2e                  # 默认全量跑 Chromium + WebKit
+ *   E2E_PROFILE=ci npm run verify:e2e   # 缩短重复压力测试与穷举巡检
  *   E2E_ENGINES=webkit node src/verify-e2e.mjs
  *   E2E_ENGINES=chromium E2E_CHROMIUM_CHANNEL=chrome node src/verify-e2e.mjs
  */
 import fs from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import http from "node:http";
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { EYE_PALETTES, STORE_RUNTIME_JS } from "./core/store.mjs";
@@ -42,7 +43,9 @@ const MIME = {
 
 function startStaticServer() {
   return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
+    // CI 同一份只读站点会被多个进程反复加载。共享文件读取，保留每次真实 HTTP 导航和重载。
+    const files = new Map();
+    const server = http.createServer(async (req, res) => {
       const cleanUrl = (req.url || "/").split("?")[0].split("#")[0];
       let rel = decodeURIComponent(cleanUrl).replace(/^\/+/, "");
       if (!rel || rel.endsWith("/")) rel += "index.html";
@@ -53,14 +56,25 @@ function startStaticServer() {
         res.end();
         return;
       }
-      if (!filePath.startsWith(SERVE_ROOT) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      if (!filePath.startsWith(SERVE_ROOT + path.sep) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
         res.writeHead(404);
         res.end("Not Found");
         return;
       }
       const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
-      fs.createReadStream(filePath).pipe(res);
+      res.setHeader("Content-Type", MIME[ext] || "application/octet-stream");
+      if (!ci) {
+        fs.createReadStream(filePath).pipe(res);
+        return;
+      }
+      try {
+        if (!files.has(filePath)) files.set(filePath, fs.promises.readFile(filePath));
+        res.end(await files.get(filePath));
+      } catch (error) {
+        console.error(error);
+        res.writeHead(500);
+        res.end("Read failed");
+      }
     });
     server.listen(0, "127.0.0.1", () => {
       const { port } = server.address();
@@ -69,19 +83,26 @@ function startStaticServer() {
   });
 }
 
+const profile = process.env.E2E_PROFILE ?? "full";
+if (!["ci", "full"].includes(profile)) {
+  console.error(`✘ E2E_PROFILE 必须为 ci 或 full，收到 ${JSON.stringify(profile)}`);
+  process.exit(1);
+}
+const ci = profile === "ci";
+const engines = (process.env.E2E_ENGINES ?? "chromium,webkit").split(",").map(s => s.trim());
+if (engines.some(name => !["chromium", "webkit", "firefox"].includes(name))) {
+  console.error(`✘ E2E_ENGINES 包含空值或未知引擎 ${JSON.stringify(engines)}`);
+  process.exit(1);
+}
+
 let playwright;
 try {
   playwright = await import("playwright");
 } catch {
   console.error("✘ 未安装 playwright。本地按需运行请先执行：");
-  console.error("  npm install --no-save playwright && npx playwright install chromium webkit");
+  console.error("  npm ci && npx playwright install chromium webkit");
   process.exit(1);
 }
-
-const engines = (process.env.E2E_ENGINES || "chromium,webkit")
-  .split(",")
-  .map((s) => s.trim())
-  .filter(Boolean);
 
 const { server, baseUrl } = await startStaticServer();
 let failures = 0;
@@ -372,7 +393,7 @@ async function verifyPersistence(browser, engine) {
   });
   const test = (ok, msg) => check(engine, ok, msg);
   try {
-    const a = await ctx.newPage(), b = await ctx.newPage();
+    const [a, b] = await Promise.all([ctx.newPage(), ctx.newPage()]);
     const bio = baseUrl + "/courses/biol110/";
     const final = bio + "exam-final.html";
     // B 的界面刻意停在旧快照。A 的 evaluate 返回并不保证 B 已能读到同一份存储。
@@ -661,6 +682,14 @@ async function checkCanvasBounds(page, engine) {
   }
 }
 
+// Poppler 输出较大，异步收集，避免阻塞本地 HTTP 和其他页签的 Playwright 事件。
+const runTool = promisify(execFile);
+async function poppler(tool, args, input) {
+  const task = runTool(tool, [...args, "-"], { encoding: "buffer", maxBuffer: 32 << 20, windowsHide: true });
+  task.child.stdin.end(input);
+  return (await task).stdout;
+}
+
 // 先原生打印，避免先模拟 print 或进入顺读把隐藏画布预热。
 // 正本与摘掉目录的对照本逐像素比较，能识别文本仍在、但被固定抽屉遮住的情况。
 async function checkPrintedPDF(page, label, hasFigure) {
@@ -669,9 +698,8 @@ async function checkPrintedPDF(page, label, hasFigure) {
     fs.mkdirSync(process.env.E2E_PDF_DIR, { recursive: true });
     fs.writeFileSync(path.join(process.env.E2E_PDF_DIR, label + ".pdf"), pdf);
   }
-  const poppler = (tool, args, input) => execFileSync(tool, [...args, "-"], { input, maxBuffer: 32 << 20 });
   const render = input => poppler("pdftoppm", ["-gray", "-scale-to", "480"], input);
-  const pixels = render(pdf);
+  const pixels = await render(pdf);
   const pages = pixels.toString("latin1").match(/P5\s+\d+ \d+\s+255\s/g)?.length || 0;
   check("chromium", pages >= 2, label + " 未产生多页 A4");
   const drawer = await page.locator("#course-side-drawer").elementHandle();
@@ -682,7 +710,7 @@ async function checkPrintedPDF(page, label, hasFigure) {
   });
   try {
     const reference = await page.pdf({ format: "A4" });
-    check("chromium", pixels.equals(render(reference)), label + " 目录影响了实际打印像素");
+    check("chromium", pixels.equals(await render(reference)), label + " 目录影响了实际打印像素");
   } finally {
     await marker.evaluate((placeholder, el) => placeholder.replaceWith(el), drawer);
   }
@@ -691,13 +719,13 @@ async function checkPrintedPDF(page, label, hasFigure) {
     // Chrome 在打印期间同步重画时可直接输出矢量路径。另印一份保留布局但
     // 隐去画布的对照，确认真实纸面上有图，兼容矢量和位图两种输出。
     const hide = await page.addStyleTag({ content: "@media print{[data-fig-canvas]{visibility:hidden!important}}" });
-    const blank = render(await page.pdf({ format: "A4" }));
+    const blank = await render(await page.pdf({ format: "A4" }));
     await hide.evaluate(el => el.remove());
     if (blank.length === pixels.length) {
       for (let i = 0; i < pixels.length; i++) if (Math.abs(pixels[i] - blank[i]) > 10) ink++;
     }
     check("chromium", ink > 300, label + " 纸面活图缺失，差异像素 " + ink);
-    const images = poppler("pdfimages", ["-list"], pdf).toString().trim().split(/\r?\n/);
+    const images = (await poppler("pdfimages", ["-list"], pdf)).toString().trim().split(/\r?\n/);
     for (const line of images) {
       const [, , type, w, h] = line.trim().split(/\s+/);
       if (type === "image") check("chromium", Number(w) > 32 || Number(h) > 32, label + " PDF 存在低分辨率色块 " + line);
@@ -708,11 +736,13 @@ async function checkPrintedPDF(page, label, hasFigure) {
 
 async function verifyColdPrint(browser, engine) {
   const cases = [
-    ["math105/ch7/7.1", "starmap"], ["math105/ch7/7.1", "print"],
-    ["math105/ch9/9.2", "starmap", "euler"], ["math105/ch9/9.2", "node", "euler"],
-    ["biol110/w2/2.1", "starmap", "bio-membrane"], ["biol110/w2/2.1", "node", "bio-membrane"],
-    ["math105/ch5/5.1", "starmap", "riemann"], ["math105/ch9/9.3", "starmap", "orthogonal"],
+    ["math105/ch7/7.1", "starmap"], ["math105/ch9/9.2", "node", "euler"],
+    ["biol110/w2/2.1", "starmap", "bio-membrane"], ["math105/ch5/5.1", "starmap", "riemann"],
   ];
+  if (!ci) cases.push(
+    ["math105/ch7/7.1", "print"], ["math105/ch9/9.2", "starmap", "euler"],
+    ["biol110/w2/2.1", "node", "bio-membrane"], ["math105/ch9/9.3", "starmap", "orthogonal"],
+  );
   for (const [id, mode, preset] of cases) {
     const ctx = await browser.newContext({ viewport: { width: 794, height: 1123 }, reducedMotion: "reduce" });
     const page = await ctx.newPage(), errors = [];
@@ -752,7 +782,7 @@ async function verifyColdPrint(browser, engine) {
           return { type: cv.closest("[data-fig-preset]").dataset.figPreset, w: cv.width, h: cv.height,
             colored: pixels.some(value => value !== pixels[0]) };
         }));
-        test(figures.some(f => f.type === preset) && figures.every(f => f.w >= 300 && f.h >= 180 && f.colored),
+        test(figures.some(f => f.type === preset) && figures.every(f => f.w === 742 && f.h === 256 && f.colored),
           "活图尺寸或图形内容异常 " + JSON.stringify(figures));
         console.log("  " + label + " · 冷启打印 " + JSON.stringify(figures));
       }
@@ -1064,7 +1094,7 @@ async function verifyWave3(browser, engine) {
             rects.slice(i + 1).every(b => a.right <= b.left + .5 || b.right <= a.left + .5 ||
               a.bottom <= b.top + .5 || b.bottom <= a.top + .5));
         }, { nodes: nodes.length, edges: edges.length }), id + " " + layout + " 缺边、节点碰撞或横溢");
-        const through = await page.evaluate(edges => {
+        const through = await page.evaluate(({ edges, step }) => {
           const wires = document.querySelector(".sm-wires"), rect = wires.getBoundingClientRect();
           const sx = wires.viewBox.baseVal.width / rect.width, sy = wires.viewBox.baseVal.height / rect.height;
           const cards = [...document.querySelectorAll(".sm-node")].map(el => {
@@ -1077,14 +1107,14 @@ async function verifyWave3(browser, engine) {
             const edge = edges.find(e => e.id === wire.dataset.edgeId);
             const path = wire.firstElementChild, length = path.getTotalLength();
             const others = cards.filter(c => c.id !== edge.from && c.id !== edge.to);
-            for (let i = 1; i < length; i += 4) {
+            for (let i = 1; i < length; i += step) {
               const { x, y } = path.getPointAtLength(i);
               for (const c of others) if (x > c.x + 4 && x < c.x + c.w - 4 && y > c.y + 4 && y < c.y + c.h - 4)
                 hits.add(edge.id + "/" + c.id);
             }
           }
           return [...hits];
-        }, edges);
+        }, { edges, step: ci ? 16 : 4 });
         test(!through.length, id + " " + layout + " 连线穿卡 " + through.join(", "));
         console.log("  " + id + " " + layout + " · SVG 穿卡 " + through.length);
         await focus(target.secId);
@@ -1165,13 +1195,11 @@ async function verifyWave3(browser, engine) {
     test(Object.keys(backup).length === 4 && await page.evaluate(expected =>
       JSON.stringify(window.LearnStore.getOverlayMap()) === JSON.stringify(expected), backup), "设置页覆盖层 JSON 往返失败");
 
-    const settings = await ctx.newPage(), lesson = await ctx.newPage();
-    await settings.goto(baseUrl + "/settings.html");
-    await settings.click('[data-tab="plugins"]');
-    await go(course("math105"));
-    await focus("2.3");
+    const [settings, lesson] = await Promise.all([ctx.newPage(), ctx.newPage()]);
     const local = course("math105/ch2/2.3"), target = course("cs201/w3/3.4");
-    await lesson.goto(baseUrl + local);
+    await Promise.all([settings.goto(baseUrl + "/settings.html"), go(course("math105")), lesson.goto(baseUrl + local)]);
+    await settings.click('[data-tab="plugins"]');
+    await focus("2.3");
     const portal = '[data-bridge-id="limit-asymptotics"]';
     const source = page.locator('[data-node-id="math105/ch2/2.3"]');
     const badge = source.locator(".sm-bridge-badge");
@@ -1224,8 +1252,7 @@ async function verifyWave3(browser, engine) {
     await lesson.waitForURL(baseUrl + target);
     await lesson.click(portal);
     await lesson.waitForURL(baseUrl + local);
-    await settings.close();
-    await lesson.close();
+    await Promise.all([settings.close(), lesson.close()]);
     console.log("  已检验设置页 JSON 往返 / 画布与节内跨页签开关 / 双向跨课跳转");
     // 四课词卡和深搜共用同一次学案解析，检查最终 HTML 中的真实目标。
     for (const id of courses) {
@@ -1233,7 +1260,7 @@ async function verifyWave3(browser, engine) {
       await click('[data-glp-tier="all"]');
       await page.addScriptTag({ url: baseUrl + "/search-index.js" });
       const sections = readGraph(id).nodes;
-      const anchors = await page.evaluate(async ({ id, sections }) => {
+      const anchors = await page.evaluate(async ({ id, sections, ci }) => {
         const entries = window.__LEARN_GLOSSARY_DATA;
         const byPage = new Map(), misses = [];
         let total = 0, deep = 0;
@@ -1257,8 +1284,15 @@ async function verifyWave3(browser, engine) {
           }
         }
         const selectors = { p: "data-on-para", node: "data-dg-node", gl: "data-gl-key", pin: "data-bv-idx" };
-        for (const [path, links] of byPage) {
-          const html = await (await fetch(path)).text();
+        // 两档均核对全部词卡与索引。CI 在首、中、末节解析正文，全量每批最多并发取四节。
+        const sample = ci && new Set([sections[0], sections[Math.floor(sections.length / 2)], sections.at(-1)]
+          .map(n => n.id.slice(id.length + 1) + "/index.html"));
+        const paths = [...byPage.keys()].filter(path => !sample || sample.has(path));
+        async function verifyLesson(path) {
+          const links = byPage.get(path);
+          const response = await fetch(path);
+          if (!response.ok) throw new Error(path + " HTTP " + response.status);
+          const html = await response.text();
           const doc = new DOMParser().parseFromString(html, "text/html");
           const blocks = sections.find(n => n.id + "/index.html" === id + "/" + path)?.blocks;
           const track = [...doc.querySelectorAll("#stage-list-mob [data-stage-target]")];
@@ -1282,17 +1316,19 @@ async function verifyWave3(browser, engine) {
                 !(type === "pin" && unit.querySelector('[data-bv-pin="' + key + '"]'))) misses.push(href);
           }
         }
+        for (let i = 0; i < paths.length; i += 4) await Promise.all(paths.slice(i, i + 4).map(verifyLesson));
         const list = document.querySelector("#glp-list");
         const raw = /\$|\\[a-zA-Z]{2,}/.test(list.innerText);
-        return { terms: entries.length, lessons: byPage.size, total, deep, misses, raw,
+        return { terms: entries.length, lessons: byPage.size, parsed: paths.length, total, deep, misses, raw,
           rendered: list.querySelectorAll(".glp-card").length, math: list.querySelectorAll(".katex").length };
-      }, { id, sections });
-      test(anchors.lessons === sections.length, id + " 航图核验未覆盖全部学案");
+      }, { id, sections, ci });
+      test(anchors.lessons === sections.length && anchors.parsed === (ci ? 3 : sections.length),
+        id + " 学案索引或正文抽检缺失");
       test(anchors.terms === anchors.rendered && anchors.terms > 0 && !anchors.raw &&
         (!id.startsWith("math") || anchors.math > 0), id + " 词条渲染缺失或公式泄漏");
       test(anchors.total && anchors.deep && !anchors.misses.length, id + " 词典或深搜缺失 " + anchors.misses.slice(0, 8));
-      console.log("  " + id + " · " + anchors.lessons + " 节 · " + anchors.terms + " 词 · 正文 " +
-        anchors.total + " · 深搜正文 " + anchors.deep + " · DOM 未命中 " + anchors.misses.length);
+      console.log("  " + id + " · DOM 解析 " + anchors.parsed + "/" + anchors.lessons + " 节 · " +
+        anchors.terms + " 词 · 正文链接 " + anchors.total + " · 深搜链接 " + anchors.deep + " · DOM 未命中 " + anchors.misses.length);
       const mark = page.locator("[data-glp-weak]").first();
       test(await page.textContent("#kpi-weak") === "0", id + " 生疏词串课");
       const slug = await mark.getAttribute("data-glp-weak");
@@ -1469,7 +1505,7 @@ async function verifyBlindReview(browser, engine) {
       localStorage.setItem("learn.lastSection", JSON.stringify({ courseId: "biol110", sec: "1.1",
         label: "伪造标题", courseRelHref: 'bad" data-injected="1' }));
     });
-    const a = await open(course("biol110")), b = await open(course("biol110")), c = await open(course("cs201"));
+    const [a, b, c] = await Promise.all([open(course("biol110")), open(course("biol110")), open(course("cs201"))]);
     test(await a.evaluate(() => {
       const link = document.querySelector(".ah-resume-card");
       return !link.hasAttribute("data-injected") && !link.textContent.includes("伪造标题") &&
@@ -1479,8 +1515,8 @@ async function verifyBlindReview(browser, engine) {
     await focus(b, "1.2");
     await focus(c, "1.1");
     await save(a, "seed");
-    await race(a, b, 10, second, "同课");
-    await race(a, c, 18, cs, "跨课");
+    await race(a, b, ci ? 3 : 10, second, "同课");
+    await race(a, c, ci ? 4 : 18, cs, "跨课");
 
     await a.evaluate(() => {
       window.memoRef = document.querySelector(".sm-memo");
@@ -1538,13 +1574,13 @@ async function verifyBlindReview(browser, engine) {
     console.log("  已检验旧题调度、标准夹逼纸耳、书签、待重试草稿、并发删改与备份边界");
 
     const url = pathToFileURL(path.join(SERVE_ROOT, "courses/biol110/index.html")).href;
-    const localA = await open(url), localB = await open(url);
+    const [localA, localB] = await Promise.all([open(url), open(url)]);
     await focus(localA, "1.1");
     await focus(localB, "1.2");
-    await race(localA, localB, 4, second, "file 同课");
+    await race(localA, localB, ci ? 2 : 4, second, "file 同课");
     const localC = await open(pathToFileURL(path.join(SERVE_ROOT, "courses/cs201/index.html")).href);
     await focus(localC, "1.1");
-    await race(localA, localC, 5, cs, "file 跨课");
+    await race(localA, localC, ci ? 2 : 5, cs, "file 跨课");
     await Promise.all([localA.close(), localB.close(), localC.close()]);
     await settings.click('[data-tab="theme"]');
     await settings.click('[data-sm="night"]');
@@ -1620,7 +1656,7 @@ async function verifyLiveUpdates(browser, engine) {
     p.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   });
   const test = (ok, msg) => check(engine, ok, msg);
-  const a = await ctx.newPage(), b = await ctx.newPage();
+  const [a, b] = await Promise.all([ctx.newPage(), ctx.newPage()]);
   const lesson = "math105/ch2/2.2", bio = "biol110/w1/1.1", cs = "cs201/w1/1.1";
   const course = id => baseUrl + "/courses/" + id + "/index.html";
   const unit = idx => a.locator('.edge-unit[data-idx="' + idx + '"]');
@@ -1636,8 +1672,7 @@ async function verifyLiveUpdates(browser, engine) {
   const notes = () => a.evaluate(id => JSON.parse(localStorage.getItem("learn.notes.v1"))[id], lesson);
   const overlay = () => a.evaluate(() => JSON.parse(localStorage.getItem("learn.overlay.v1")));
   try {
-    await b.goto(baseUrl + "/settings.html#data");
-    await a.goto(baseUrl + "/review.html");
+    await Promise.all([b.goto(baseUrl + "/settings.html#data"), a.goto(baseUrl + "/review.html")]);
     for (const p of [a, b]) test(await p.evaluate(js => !!window.LearnStore &&
       [...document.scripts].some(s => s.textContent.includes(js)), STORE_RUNTIME_JS), "浏览器内联 Store 行尾或版本不匹配");
     await a.goto(course(lesson) + "#card-7");
@@ -1778,7 +1813,7 @@ async function verifyM6(browser, engine) {
   });
   const test = (ok, msg) => check(engine, ok, "M6 " + msg);
   const course = id => baseUrl + "/courses/" + id + "/index.html";
-  const page = await ctx.newPage(), settings = await ctx.newPage();
+  const [page, settings] = await Promise.all([ctx.newPage(), ctx.newPage()]);
   const trigger = '[aria-controls="cp-plugins"]';
   const click = sel => settings.click(sel);
   const snapshot = () => settings.evaluate(() => window.LearnStore.exportPluginsSnapshot());
@@ -2011,14 +2046,15 @@ async function verifyM6(browser, engine) {
       new MutationObserver(() => window.draws++).observe(cv, { attributes: true, attributeFilter: ["width"] });
     });
     await page.waitForFunction(() => window.draws > 2);
+    const sampleMs = ci ? 400 : 1000;
     const measure = async (label, active) => {
       await page.waitForTimeout(350);
-      const count = await page.evaluate(async () => {
+      const count = await page.evaluate(async ms => {
         const start = window.draws;
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise(resolve => setTimeout(resolve, ms));
         return window.draws - start;
-      });
-      console.log("  M6 膜模型 " + label + " · 1 秒重绘 " + count);
+      }, sampleMs);
+      console.log("  M6 膜模型 " + label + " · " + sampleMs + "ms 重绘 " + count);
       test(active ? count > 1 : count === 0, "膜模型 " + label + " 重绘次数异常 " + count);
     };
     await measure("可见", true);
@@ -2158,7 +2194,8 @@ async function verifyPluginRaces(browser, engine) {
   }
   try {
     await both(p => p.goto(url("math206") + "#r-pl-list"));
-    for (const [mode, rounds] of [["UI", 15], ["API", 18], ["global", 15]]) {
+    for (const [mode, fullRounds] of [["UI", 15], ["API", 18], ["global", 15]]) {
+      const rounds = ci ? 4 : fullRounds;
       const global = mode === "global";
       let lost = 0;
       for (let round = 0; round < rounds; round++) {
@@ -2327,22 +2364,10 @@ async function verifyPluginRaces(browser, engine) {
   }
 }
 
-async function runEngineSuite(engineName) {
-  const browserType = playwright[engineName];
-  if (!browserType) {
-    check(engineName, false, `不支持的浏览器引擎: ${engineName}`);
-    return;
-  }
-  console.log(`\n── Engine: ${engineName.toUpperCase()} ──`);
-  const channel = engineName === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
-  const browser = await browserType.launch({ headless: true, channel });
-  console.log(`  ${channel || engineName} ${browser.version()}`);
-
+async function verifyResponsive(browser, engineName) {
+  const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 } });
   try {
-    await verifyPluginRaces(browser, engineName);
-    await verifyM6(browser, engineName);
     /* 1. iPad 横屏 (1180x820)：§9.5 草稿纸 + 例题 WAAPI 折展 + 航图平滑滚动 + 昼夜连点 */
-    const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 } });
     const page = await ctx.newPage();
     const errs = [];
     page.on("pageerror", (e) => errs.push("pageerror: " + page.url() + " " + e.message));
@@ -3266,7 +3291,15 @@ async function runEngineSuite(engineName) {
     }
 
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const p of [
+    // 设置页必须最后访问，紧接着要在同一页验收主题切换。
+    const mobilePaths = ci ? [
+      "/index.html", "/review.html",
+      ...["biol110", "cs201", "math105", "math206"].flatMap(id => [
+        `/courses/${id}/index.html`, `/courses/${readGraph(id).nodes[0].id}/index.html`,
+        `/courses/${id}/glossary.html`, `/courses/${id}/exam-${id === "math105" ? "ch7" : "final"}.html`,
+      ]),
+      "/settings.html",
+    ] : [
       "/index.html",
       "/review.html",
       "/courses/math105/index.html",
@@ -3332,7 +3365,9 @@ async function runEngineSuite(engineName) {
       "/courses/math206/exam-final.html",
       "/courses/biol110/glossary.html",
       "/settings.html",
-    ]) {
+    ];
+    console.log("  手机端 390px 巡检 " + mobilePaths.length + " 页");
+    for (const p of mobilePaths) {
       await page.goto(`${baseUrl}${p}`, { waitUntil: "load" });
       const ov = await page.evaluate(() => {
         const sw = document.documentElement.scrollWidth;
@@ -3572,16 +3607,47 @@ async function runEngineSuite(engineName) {
 
     check(engineName, errs.length === 0, `控制台/页面报错: ${errs.join(" | ")}`);
     if (!errs.length) console.log(`  ✔ [${engineName}] 草稿纸/折展/滚动/昼夜/活几何/三端零横滚全绿`);
-    await ctx.close();
-    await verifyColdPrint(browser, engineName);
-    await verifyMapAndReader(browser, engineName);
-    await verifyIntegration(browser, engineName);
-    await verifyPersistence(browser, engineName);
-    await verifyWave3(browser, engineName);
-    await verifyBlindReview(browser, engineName);
-    await verifyLiveUpdates(browser, engineName);
   } finally {
-    await browser.close();
+    await ctx.close();
+  }
+}
+
+const timings = [];
+const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
+async function runEngineSuite(engine) {
+  console.log(`\n── Engine: ${engine.toUpperCase()} · Profile: ${profile} ──`);
+  const start = performance.now();
+  const channel = engine === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
+  // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
+  // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
+  const stages = [verifyResponsive, verifyWave3, verifyM6, verifyIntegration, verifyMapAndReader,
+    verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
+  async function runStages(_, index) {
+    const browser = await playwright[engine].launch({ headless: true, channel });
+    try {
+      if (index === 0) console.log(`  ${channel || engine} ${browser.version()}`);
+      while (stages.length) {
+        const stage = stages.shift();
+        const since = performance.now();
+        console.log(`[timing] ${stage.name} start`);
+        try {
+          await stage(browser, engine);
+        } finally {
+          const elapsed = seconds(since);
+          timings.push({ engine, stage: stage.name, seconds: elapsed });
+          console.log(`[timing] ${stage.name}: ${elapsed}s`);
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+  try {
+    const results = await Promise.allSettled(Array.from({ length: ci ? 4 : 1 }, runStages));
+    const errors = results.filter(r => r.status === "rejected").map(r => r.reason);
+    if (errors.length) throw new AggregateError(errors, `${engine} 阶段异常`);
+  } finally {
+    timings.push({ engine, stage: "total", seconds: seconds(start) });
   }
 }
 
@@ -3591,6 +3657,8 @@ try {
   }
 } finally {
   server.close();
+  console.log(`\n[timing] E2E_PROFILE=${profile}`);
+  console.table(timings);
 }
 
 console.log("\n==================================================================");

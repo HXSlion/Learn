@@ -4,11 +4,21 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      e2e_profile:
+        description: E2E profile
+        type: choice
+        options: [ci, full]
+        default: full
+        required: true
+  schedule:
+    - cron: '0 19 * * 0'
+
+env:
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -22,7 +32,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Install
         run: npm ci
@@ -31,10 +41,7 @@ jobs:
         run: node src/verify-schema.mjs
 
       - name: Build
-        run: |
-          node src/build.mjs
-          node src/ask.mjs
-          node design/playground/build.mjs
+        run: npm run build
 
       - name: Verify
         run: python src/verify.py
@@ -57,37 +64,77 @@ jobs:
           cp -r design _site/
           touch _site/.nojekyll
 
-      # Playwright Chromium + WebKit 双引擎真机冒烟（直接面向 _site/ 发布包验收，不过不部署）。
-      - name: Install Playwright package
-        id: pw-pkg
-        run: |
-          npm install --no-save playwright@latest
-          echo "ver=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        id: pw-cache
-        uses: actions/cache@v4
+      - uses: actions/upload-artifact@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ steps.pw-pkg.outputs.ver }}-ubuntu24
+          name: _site
+          path: _site
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Install Playwright browsers (Chromium + WebKit)
+  e2e:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    container:
+      # Keep in sync with the pinned playwright devDependency.
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --shm-size=1g
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: _site
+          path: _site
+      - name: Check container and install dependencies
         run: |
-          npx playwright install --with-deps chromium webkit
-          sudo apt-get install -y poppler-utils
+          test -w .
+          test -f _site/.nojekyll
+          node --version
+          npm --version
+          npm ci
+      - name: Ensure Poppler for real PDF checks
+        if: matrix.engine == 'chromium'
+        run: |
+          if ! command -v pdftoppm >/dev/null || ! command -v pdfimages >/dev/null; then
+            run_apt() {
+              if [ "$(id -u)" -eq 0 ]; then apt-get "$@"; else sudo apt-get "$@"; fi
+            }
+            run_apt update
+            run_apt install -y --no-install-recommends poppler-utils
+          fi
 
-      - name: Verify dual-engine E2E (Chromium + WebKit on _site)
+      - name: Verify staged site
         env:
           E2E_ROOT: _site
+          E2E_ENGINES: ${{ matrix.engine }}
+          E2E_PROFILE: ${{ inputs.e2e_profile || (github.event_name == 'schedule' && 'full' || 'ci') }}
         run: node src/verify-e2e.mjs
 
+  package-pages:
+    needs: [build, e2e]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: _site
+          path: _site
+      - run: test -f _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
   deploy:
-    needs: build
+    needs: package-pages
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
