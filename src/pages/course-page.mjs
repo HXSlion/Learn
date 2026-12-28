@@ -4,7 +4,6 @@ import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { PLUGINS_REGISTRY } from "../core/store.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
-import { PAN_ZOOM_CSS, PAN_ZOOM_JS } from "../core/pan-zoom.mjs";
 import { NODE_MASTERY_JS } from "../core/node-mastery.mjs";
 import { SKILL_MAP_CSS, SKILL_MAP_JS } from "../core/skill-map.mjs";
 
@@ -15,7 +14,7 @@ html:has([data-course-view="map"]){scrollbar-gutter:auto}
 body.has-topbar{--nav-h:var(--topbar-h,56px);--cp-gutter:clamp(12px,2.5vw,42px)}
 body.has-topbar main.cp-wrap{
   --gutter:var(--cp-gutter);--tint:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));
-  --hud-top:calc(var(--nav-h) + var(--head-h,110px));--hud-bottom:90px;--hud-feather:52px;
+  --hud-top:calc(var(--nav-h) + var(--head-h,110px));--hud-bottom:90px;
   --hud-ink:color-mix(in srgb,var(--accent) 70%,var(--ink));
   --hair:color-mix(in srgb,var(--ink) 14%,transparent);
   --paper:color-mix(in srgb,var(--lab-surface) 94%,transparent);
@@ -50,6 +49,7 @@ body.has-topbar main.cp-wrap{
   border:1px solid var(--hair);border-radius:999px;padding:5px;background:var(--paper);box-shadow:var(--lift);
 }
 .cp-dock .lab-slider-thumb{will-change:auto;transition-property:transform,opacity}
+[data-course-view="map"] :is(.cp-title,.cp-dock,.sm-actions,.sm-mini){box-shadow:none}
 [data-course-view="map"] .cp-title{border-radius:20px;padding:12px 16px}
 .cp-dock :is(.atlas-mode,.sm-modes){
   gap:2px;padding:0;border-radius:99px;background:var(--lab-surface-2);--thumb-bg:var(--action);--thumb-r:999px;
@@ -71,7 +71,6 @@ body.has-topbar main.cp-wrap{
   border:1px solid var(--hair);border-radius:20px;padding:14px;overflow:auto;overscroll-behavior:contain;
   color:var(--ink);background:color-mix(in srgb,var(--lab-surface) 97%,transparent);box-shadow:0 16px 48px #0b17252e;
   white-space:normal;transform-origin:top right;scrollbar-width:thin;
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
 }
 @media(prefers-reduced-motion:no-preference){
   html:not([data-motion="off"]) .cp-panel{animation:cp-open 180ms var(--ease-apple)}
@@ -121,17 +120,7 @@ body.has-topbar main.cp-wrap{
 #pane-atlas{position:fixed;inset:0;z-index:0}
 #skill-map-host{height:100%;--skill-map-height:100%}
 #skill-map-host .sm-map{border:none;border-radius:0;box-shadow:none;background:var(--bg)}
-/* 与实测 HUD 底边同移。仅遮盖舞台，视口外的菜单和预览不参与遮罩。 */
-#skill-map-host .sm-stage::after{
-  content:"";position:absolute;inset:0 0 auto;height:calc(var(--hud-top) + var(--hud-feather));
-  pointer-events:none;background:linear-gradient(to bottom,
-    var(--bg),color-mix(in srgb,var(--bg) 98%,transparent) var(--hud-top),
-    color-mix(in srgb,var(--bg) 85%,transparent) calc(100% - 40px),
-    color-mix(in srgb,var(--bg) 50%,transparent) calc(100% - 26px),
-    color-mix(in srgb,var(--bg) 14%,transparent) calc(100% - 12px),transparent);
-}
-#skill-map-host .sm-mini{backdrop-filter:none;-webkit-backdrop-filter:none}
-#skill-map-host .sm-hud{position:absolute;inset:0;pointer-events:none;padding:0;background:none;box-shadow:none;border:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#skill-map-host .sm-hud{position:absolute;inset:0;pointer-events:none;padding:0;background:none;box-shadow:none;border:none}
 #skill-map-host .sm-actions{position:absolute;bottom:18px;left:var(--gutter);width:auto;pointer-events:auto}
 #skill-map-host .sm-mini{bottom:16px;width:106px;right:var(--gutter)}
 #skill-map-host :is(.sm-preview,.sm-search){
@@ -261,7 +250,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
   const pluginsButton = root.querySelector('[aria-controls="cp-plugins"]');
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const catalog = byId("pane-ledger");
-  const mobile = matchMedia("(max-width: 720px)");
+  const mobile = matchMedia("(max-width: 719px)");
   const rail = catalog.querySelector(".vmap-jumps");
   const chapters = [...catalog.querySelectorAll(".cp-chapter")];
   const links = [...rail.querySelectorAll(".cp-index")];
@@ -469,9 +458,10 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     const narrow = (host.clientWidth || innerWidth) < 720;
     const changedEntry = narrow && saved && saved.resumeId !== resumeId;
     if (changedEntry) delete state.activeId;
-    const camera = !justLitId && saved && [saved.scale, saved.tx, saved.ty].every(Number.isFinite) &&
+    const camera = !justLitId && saved && saved.scale >= .02 && saved.scale <= 2.8 &&
+      [saved.scale, saved.tx, saved.ty].every(Number.isFinite) &&
       (!state.layoutMode || state.layoutMode === overlay.layoutMode) &&
-      !changedEntry && !!saved.narrow === narrow && (!narrow || saved.scale >= .45) ? saved : null;
+      !changedEntry && !!saved.narrow === narrow ? saved : null;
     state.layoutMode = overlay.layoutMode;
     map = window.__labSkillMap.mount(host, graphData, {
       hud: { layout, filter: byId("cp-filter"), trigger: filter, head, onSearch: closePanel },
@@ -535,6 +525,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     window.__labSyncSlider(tabs, !animate);
     const mounted = !!map;
     if (isMap && !map) mount(lit);
+    else map?.pause(!isMap);
     measureHead();
     if (lit) {
       state.activeId = lit;
@@ -548,12 +539,6 @@ function installCoursePage(COURSE, graphData, courseBridges) {
       if (token !== generation) return;
       animations.forEach(a => a.cancel());
       animations = [];
-      // 卸载前在原视口中保存相机，隐藏后的宿主宽度为零。
-      if (!isMap && map) {
-        save();
-        map.destroy();
-        map = null;
-      }
       outgoing.hidden = true;
       // 动画中若已转往其他控件，不能把焦点抢回来。
       if (trigger && (document.activeElement === trigger || document.activeElement === document.body)) {
@@ -624,6 +609,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     if (!event.key || [ledger, memory, notes, nodes].includes(event.key)) refresh();
   });
   window.addEventListener("pagehide", save);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
   window.addEventListener("pageshow", event => {
     if (event.persisted) { restore(); syncOverlay(); }
   });
@@ -734,7 +720,7 @@ export function buildCoursePage({
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
-<style>${PAN_ZOOM_CSS}${SKILL_MAP_CSS}${COURSE_PAGE_CSS}</style>
+<style>${SKILL_MAP_CSS}${COURSE_PAGE_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, homeLabel: "← 学习空间" })}
 <main class="cp-wrap">
@@ -770,7 +756,6 @@ ${siteSearchMount(REL)}
 ${probesHtml}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>
-<script>${PAN_ZOOM_JS}</script>
 <script>${NODE_MASTERY_JS}</script>
 <script>${SKILL_MAP_JS}</script>
 <script>(${installCoursePage.toString()})(${json({ id: course.id })}, ${json(graphData)}, ${json(mapBridges)});</script>

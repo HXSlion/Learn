@@ -55,6 +55,8 @@ const settingsPage = built("settings.html");
 const scenarios = JSON.parse(built("plugin-guide.html").match(/var SCENARIOS=(.+);/)[1]);
 for (const [id, count] of Object.entries({ biol110: 5, cs201: 5, math206: 7, math105: 8 })) {
   const page = built("courses/" + id + "/index.html");
+  if (!page.includes("sm-canvas") || !page.includes("new Path2D(edge.path)") ||
+      /sm-(?:world|arrange|reset|overview)|dataset\.lod\b/.test(page)) bad(id + " 课程星图单视口契约失效");
   const rows = [...page.matchAll(/<button [^>]*class="cp-switch" data-pl="(\w+)"[^>]*>/g)];
   const caps = scenarios.find(c => c.courseId === id)?.coverage;
   const summary = settingsPage.split('class="pl-course" data-course-id="' + id + '"')[1]?.split("</div>")[0];
@@ -66,7 +68,7 @@ for (const [id, count] of Object.entries({ biol110: 5, cs201: 5, math206: 7, mat
 }
 
 // 星图的旧科技青也不能藏在未激活的样式、模板或首屏配色中。
-for (const file of ["src/core/skill-map.mjs", "src/pages/section-page.mjs", "src/core/observatory.mjs",
+for (const file of ["src/core/skill-map.mjs", "src/core/skill-map-renderer.mjs", "src/pages/section-page.mjs", "src/core/observatory.mjs",
   "styleguide/tokens.css", "styleguide/base.css", "src/core/store.mjs"]) {
   if (/#(?:81e2e3|205866)|rgba?\(\s*(?:129[,\s]+226[,\s]+227|32[,\s]+88[,\s]+102)\b/i.test(fs.readFileSync(path.join(ROOT, file), "utf8"))) {
     bad(file + " 残留旧版天文星盘青色");
