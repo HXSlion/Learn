@@ -141,7 +141,7 @@ export function renderGlobalSearchModal() {
   <div class="gs-list" id="learn-gsearch-list" role="listbox"></div>
   <div class="gs-foot">
     <span id="learn-gsearch-stat">全站离线索引已就绪</span>
-    <span>↑↓ 选择 · Enter 直达 · ESC 关闭</span>
+    <span>↑↓ 选择　Enter 直达　Esc 关闭</span>
   </div>
 </dialog>`;
 }
@@ -254,7 +254,7 @@ export const GLOBAL_SEARCH_JS = `
           '<span class="gs-row-t">'+hiText(it.t,terms)+'</span>'+
           (it.sub?'<span class="gs-row-sub">'+escHtml(it.sub)+'</span>':'')+
         '</div>'+
-        '<span class="gs-tag">'+escHtml((it.c?it.c+" · ":"")+(it.k||""))+'</span>'+
+        '<span class="gs-tag">'+escHtml((it.c?it.c+" ":"")+(it.k||""))+'</span>'+
       '</a>';
     }).join("");
     if(statEl){

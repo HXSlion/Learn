@@ -462,7 +462,7 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
   const kinds = { concept: "概念", visual: "图解", lab: "实验", practice: "自测", review: "复习", interaction: "互动", code: "代码" };
   const chips = blocks.map((block, i) =>
     `<button type="button" class="read-chip" data-read-block="${esc(block.id)}" aria-controls="lesson-blocks" data-press>
-      <span class="read-kind">${String(i + 1).padStart(2, "0")} · ${kinds[block.kind] || "概念"}</span>
+      <span class="read-kind">${String(i + 1).padStart(2, "0")} ${kinds[block.kind] || "概念"}</span>
       <span class="read-state">未学</span>
       <b>${esc(block.title)}</b><small>${block.blockIndices.length} 个内容块</small>
     </button>`
@@ -471,7 +471,7 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
   const group = (title, hops) => hops.length ? `
         <div><small>${title}</small>
         <div class="read-links">${hops.map((hop) =>
-          `<a class="read-hop" href="${esc(hop.href)}" data-press><span>§${esc(hop.secId)} · ${esc(hop.edgeLabel || (hop.edgeType === "lab" ? "Lab 支线" : "延伸学习"))}</span><b>${esc(hop.shortTitle)}</b></a>`
+          `<a class="read-hop" href="${esc(hop.href)}" data-press><span>§${esc(hop.secId)} ${esc(hop.edgeLabel || (hop.edgeType === "lab" ? "Lab 支线" : "延伸学习"))}</span><b>${esc(hop.shortTitle)}</b></a>`
         ).join("")}</div></div>` : "";
   const links = group("同周下一节", nextHops.filter(sameWeek)) +
     group("跨周因果延伸 / Lab 支线", nextHops.filter(hop => !sameWeek(hop)));
@@ -481,7 +481,7 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
           <small>跨课知识桥</small>
           <div class="read-links">${bridges.map(b => `
             <a class="read-hop" data-bridge-id="${esc(b.id)}" href="${esc(b.targetHref)}" data-press>
-              <span>${esc(b.targetCourseTitle)} · ${esc(b.targetShortTitle)}</span>
+              <span>${esc(b.targetCourseTitle)} ${esc(b.targetShortTitle)}</span>
               <b>${esc(b.label)}</b>
               <span class="bridge-reason">${esc(b.reason)}</span>
             </a>`).join("")}</div>
@@ -806,10 +806,10 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     exits.hidden = open && current < blocks.length - 1;
     filterContent(open ? blocks[current].blockIndices : map ? [] : null);
     if (open) {
-      heading.querySelector(".read-position").textContent = ordinal(current + 1) + "/" + ordinal(blocks.length) + " · ";
+      heading.querySelector(".read-position").textContent = ordinal(current + 1) + "/" + ordinal(blocks.length);
       heading.querySelector(".read-title").textContent = nodeTitle(current);
       next.hidden = !blocks[current + 1];
-      if (!next.hidden) next.textContent = "点亮并继续下一节点 " + ordinal(current + 2) + " · " + nodeTitle(current + 1) + " →";
+      if (!next.hidden) next.textContent = "点亮并继续下一节点 " + ordinal(current + 2) + " " + nodeTitle(current + 1) + " →";
     }
     chips.forEach((chip, i) => {
       if (open && i === current) chip.setAttribute("aria-current", "step");
@@ -951,7 +951,7 @@ export function renderSectionPage({
   const m = content.meta;
   const { stages, anchorByBlockIdx } = deriveStages(content.blocks || [], inferArchetype(course), lessonGraph?.blocks);
   const chapterLabel = chapter.title.match(/^第\s*\d+\s*[周章]/)?.[0] || chapter.title;
-  const trail = `${course.title} · ${chapterLabel} · §${section.id}`;
+  const trail = `${course.title} ${chapterLabel} §${section.id}`;
 
   const hasAnatomy = Boolean(content.formulaAnatomy || content.liateLab);
   const hasFigure = Boolean(content.livingFigure && content.livingFigure.preset);
@@ -1308,7 +1308,7 @@ export function renderSectionPage({
         <div class="deck-tip">${IC("lightbulb")} 左右拖拽卡片即可刷卡（右滑记住了，左滑放回重练），轻拉松手弹性回正</div>
         <div class="fc-stack" id="fc-stack"></div>
         <div class="fc-meta">
-          <span id="fc-progress">待复习 ${flashcards.length} 张 · 已掌握 0 张</span>
+          <span id="fc-progress">待复习 ${flashcards.length} 张，已掌握 0 张</span>
           <button type="button" class="lab-btn is-ghost" id="fc-reset" style="padding:5px 11px">重洗牌堆</button>
         </div>
       </div>
@@ -1318,7 +1318,7 @@ export function renderSectionPage({
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(m.title)} · ${esc(course.title)}</title>
+<title>${esc(m.title)} ${esc(course.title)}</title>
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
@@ -1327,7 +1327,7 @@ export function renderSectionPage({
 ${l3CssParts.length ? `<style>${l3CssParts.join("\n")}</style>` : ""}
 </head><body class="xa has-topbar has-side-drawer${isOpenLayout ? " is-open-layout" : ""}" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
-${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `§${section.id} 目录`, ctxButton: true })}
+${siteTopbar({ rel: REL, ctx: `${course.title} §${section.id}`, ctxShort: `§${section.id} 目录`, ctxButton: true })}
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -1341,7 +1341,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}`, ctxShort: `�
   <main>
     <div class="crumb">${lessonGraph ? `<a class="read-map" href="${esc(lessonGraph.courseMapHref)}">← 课程星图</a><span>/</span>` : ""}<a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
     <h1>${esc(m.title)}</h1>
-    <div class="en xa-latin">${section.id} · ${m.titleEn}</div>
+    <div class="en xa-latin">${section.id} ${m.titleEn}</div>
     <p class="dek">${rich(m.dek)}</p>
     <div class="meta">
       <span class="pill hi">${m.minutes ?? section.minutes ?? 60} 分钟</span>
@@ -1373,19 +1373,19 @@ export function renderPlaceholderPage({ course, chapter, section, prev, next, ex
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(section.title)} · ${esc(course.title)}</title>
+<title>${esc(section.title)} ${esc(course.title)}</title>
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
-${siteTopbar({ rel: REL, ctx: `${course.title} · §${section.id}` })}
+${siteTopbar({ rel: REL, ctx: `${course.title} §${section.id}` })}
 <div class="app">
   ${sidebar(course, section.id, examsList, hasGlossary)}
   <main>
     <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
     <h1>${esc(section.title)}</h1>
-    <div class="en">${section.id} · ${section.titleEn || ""}</div>
+    <div class="en">${section.id} ${section.titleEn || ""}</div>
     <p class="dek">这一节还在制作中。</p>
     <div class="tip"><div class="lbl">状态</div><p>结构已就位，补上 content.json 后重新构建即可。</p></div>
   </main>

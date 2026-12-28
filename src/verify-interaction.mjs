@@ -60,7 +60,7 @@ for (const [id, count] of Object.entries({ biol110: 5, cs201: 5, math206: 7, mat
   const summary = settingsPage.split('class="pl-course" data-course-id="' + id + '"')[1]?.split("</div>")[0];
   if (rows.length !== 8 || rows.filter(([row]) => !row.includes("disabled")).length !== count ||
       rows.some(([row, key]) => caps?.[key]?.supported !== !row.includes("disabled")) ||
-      !summary?.includes("配备 " + count + "/8") || !page.includes("配备 " + count + "/8 · 仅影响本课程") ||
+      !summary?.includes("配备 " + count + "/8") || !page.includes("配备 " + count + "/8，仅影响本课程") ||
       !page.includes("store.watchPlugins(COURSE.id, syncPlugins)"))
     bad(id + " 课程、设置、说明页插件清单不一致");
 }

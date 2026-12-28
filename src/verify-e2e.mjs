@@ -229,16 +229,19 @@ async function verifyIntegration(browser, engine) {
     test(await visible("#pane-atlas.is-on .sm-map") && await count(".sm-node") === 29 && await noOverflow(),
       "桌面默认画布、节点数或宽度错误");
     await click('[data-am="compact"]');
+    await page.waitForSelector(".sm-map", { state: "detached" });
     test(await visible("#pane-ledger.is-on") && !await count(".sm-map"), "章节目录未卸载画布");
     await click('[data-am="atlas"]');
     await click(".sm-fog");
     test(await count(".sm-veil") > 0 && await count(".sm-fog[aria-checked=true]"), "闯关迷雾未标注前置");
     await click(".sm-fog");
+    await click("#cp-filter-btn");
     await click('[data-scope="midterm"]');
     test(!await count(".sm-veil") && await count(".sm-node:not(.sm-muted)") === 17, "关闭迷雾或期中范围错误");
     await click('[data-scope="final"]');
     test(!await count(".sm-node.sm-muted") && await count('.sm-filter[data-scope="final"][aria-pressed="true"]'), "期末考纲未恢复全图");
 
+    await page.keyboard.press("Escape");
     // 真实按下节点拖动，检查相机跟手且没有误开浮卡。
     const box = await page.locator(first).boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -373,6 +376,7 @@ async function verifyIntegration(browser, engine) {
         world.right <= stage.right + 1 && world.bottom <= stage.bottom + 1;
     }), "手机全图居中越界");
     await click('[data-am="compact"]');
+    await page.waitForSelector(".sm-map", { state: "detached" });
     test(!await count(".sm-map") && await noOverflow() &&
       await visible('[data-am="compact"][aria-pressed="true"]'), "切回目录未卸载画布或横溢");
     console.log("  已检验手机目录 / 全屏画布 / 全图含容 / 切回目录");
@@ -596,7 +600,7 @@ function celestialMap(root) {
   const cyan = /#(?:81e2e3|205866)|rgba?\((?:129,\s*226,\s*227|32,\s*88,\s*102)\b/i;
   const elements = [root, ...root.querySelectorAll(".sm-node,.read-chip,.sm-wire,.sm-flow,.read-wire,.sm-sky *, .sm-reticle *")];
   return document.body.matches('.xa-night[data-palette="astrolabe"]') &&
-    style(root).backgroundImage.includes("linear-gradient") &&
+    style(lesson ? root : root.querySelector(".sm-stage")).backgroundImage.includes("linear-gradient") &&
     sky?.children.length === 3 && sky.offsetWidth > 0 && sky.querySelectorAll(".sm-graticule pattern path").length >= 5 &&
     star?.getBoundingClientRect().width > 0 && star.querySelectorAll(".sm-vernier path").length === 4 &&
     style(star).color === "rgb(230, 194, 122)" && style(star.querySelector(".sm-vernier")).animationName === "astro-twinkle" &&
@@ -879,18 +883,34 @@ async function verifyMapAndReader(browser, engine) {
         [el, el.closest(".stage-exhibit")].every(n => [null, "::before", "::after"].every(p =>
           !/linear-gradient|url\(/.test(getComputedStyle(n, p).backgroundImage)))), id + " 首页学科展台仍有网格");
     }
-    for (const id of ["biol110", "cs201", "math105", "math206"]) {
-      await page.click('#ex-rail [data-cid="' + id + '"]');
-      await page.waitForFunction(id => document.querySelector(".ex-cta-primary").href.includes("/courses/" + id + "/"), id);
-      const overlap = await page.evaluate(() => {
-        const art = document.querySelector(".ex-illustration").getBoundingClientRect();
-        const copy = document.querySelector("#ex-copy").getBoundingClientRect();
-        if (!art.width || !art.height || !copy.width || !copy.height) return -1;
-        return Math.max(0, Math.min(art.right, copy.right) - Math.max(art.left, copy.left)) *
-          Math.max(0, Math.min(art.bottom, copy.bottom) - Math.max(art.top, copy.top));
-      });
-      test(overlap === 0, id + " 平板展台插画与说明重叠 " + overlap);
+    for (const [width, height] of [[1440, 900], [1024, 768], [834, 1112], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      for (const id of ["biol110", "cs201", "math105", "math206"]) {
+        await page.click('#ex-rail [data-cid="' + id + '"]');
+        await page.waitForFunction(id => document.querySelector(".ex-cta-primary").href.includes("/courses/" + id + "/"), id);
+        const ok = await page.evaluate(() => {
+          const canvas = document.querySelector("#ex-canvas");
+          const art = canvas.getBoundingClientRect(), copy = document.querySelector("#ex-copy").getBoundingClientRect();
+          const top = document.querySelector(".site-bar");
+          const dial = document.querySelector("#ex-dial").getBoundingClientRect();
+          const separate = r => art.left >= r.right || art.right <= r.left || art.bottom <= r.top || art.top >= r.bottom;
+          // 手机恢复旧版的右上水印。只能在文字背后显影，不得挤走课程轨或拦截续读。
+          const layer = getComputedStyle(canvas.parentElement);
+          const fits = innerWidth > 640 ? art.width >= 290 && separate(copy) && dial.width > 0 :
+            dial.height === 0 && document.querySelector(".vernier-bay").getBoundingClientRect().top - copy.bottom <= 24 &&
+            art.width >= 200 && art.width < copy.width && art.left > copy.left && art.top < copy.top &&
+            layer.position === "absolute" && layer.maskImage !== "none" && getComputedStyle(canvas).pointerEvents === "none" &&
+            document.querySelector("#ex-rail").getBoundingClientRect().bottom + scrollY <= innerHeight;
+          return fits && Math.abs(art.width / art.height - 15 / 8) < .01 &&
+            art.left >= 0 && art.right <= innerWidth && separate(dial) && copy.width > 0 && copy.height > 0 &&
+            top.scrollWidth <= top.clientWidth && document.documentElement.scrollWidth <= innerWidth &&
+            ![...document.querySelectorAll("#hf-coord,#ex-hud-code,#band-stat,.ex-kicker,.ex-tagline")].some(el => el.textContent.includes("·")) &&
+            !/linear-gradient|url\(/.test(getComputedStyle(canvas.parentElement).backgroundImage);
+        });
+        test(ok, id + " " + width + " 展台画幅、文案、顶栏或横向溢出异常");
+      }
     }
+    await page.setViewportSize({ width: 834, height: 1112 });
     for (const lesson of ["math206/w3/3.3", "math206/w2/2.2"]) {
       await go(lesson);
       await page.locator(".read-chip").last().hover();
@@ -913,7 +933,7 @@ async function verifyMapAndReader(browser, engine) {
       });
       test(collision === 0, lesson + " 平板连线穿过非端点卡片 " + collision + "px");
     }
-    console.log("  已检验鼠标与键盘 Esc / 834×1112 四课展台与两节三节点出口");
+    console.log("  已检验鼠标与键盘 Esc / 四尺寸四课展台与两节三节点出口");
     await page.setViewportSize({ width: 1280, height: 800 });
     const lesson = "math105/ch7/7.1";
     await go(lesson);
@@ -1165,7 +1185,9 @@ async function verifyWave3(browser, engine) {
           !!document.querySelector(".sm-wire.sm-muted") && !!document.querySelector(".sm-label.sm-quiet") &&
           Number(getComputedStyle(document.querySelector(".sm-label.sm-hot")).opacity) === 1),
           id + " " + layout + " 悬停未降噪");
+        await click("#cp-filter-btn");
         await click(".sm-arrange");
+        await page.keyboard.press("Escape");
         const before = await card.boundingBox();
         await drag(card, 14, 9);
         const after = await card.boundingBox();
@@ -1177,11 +1199,13 @@ async function verifyWave3(browser, engine) {
         test(Math.abs((await card.boundingBox()).x - after.x) < 2 && await card.locator(".sm-note-mark").count() === 1,
           id + " " + layout + " 重载未保留偏移或便签");
       }
+      await click("#cp-filter-btn");
       await click(".sm-arrange");
       await click(".sm-reset");
       const reset = await overlay(id);
       test(!reset.positions.tree[target.id] && reset.positions.week[target.id], id + " 重置树状布局污染周次布局");
       await mode("week");
+      await click("#cp-filter-btn");
       await click(".sm-reset");
       test(!Object.keys((await overlay(id)).positions.week).length, id + " 周次布局复原失败");
       console.log("  " + id + " · 双布局 / 双向聚光 / 搜索 / 拖拽重载与复原 / 节点便签");
@@ -1300,7 +1324,7 @@ async function verifyWave3(browser, engine) {
           if (!blocks || track.length !== blocks.length || chips.length !== blocks.length ||
               blocks.some(({ id, title, blockIndices }, i) =>
                 chips[i].dataset.readBlock !== id || chips[i].querySelector("b").textContent !== title ||
-                track[i].textContent !== String(i + 1).padStart(2, "0") + " · " + title ||
+                track[i].textContent !== String(i + 1).padStart(2, "0") + " " + title ||
                 doc.getElementById(track[i].dataset.stageTarget)?.dataset.idx !== String(blockIndices[0]))) {
             misses.push(path + " 节点航图");
           }
@@ -1740,7 +1764,11 @@ async function verifyLiveUpdates(browser, engine) {
     for (const next of ["tree", "week"]) {
       await focus();
       await a.click(".sm-preview .sm-close");
-      if (await a.getAttribute(".sm-arrange", "aria-pressed") !== "true") await a.click(".sm-arrange");
+      if (await a.getAttribute(".sm-arrange", "aria-pressed") !== "true") {
+        await a.click("#cp-filter-btn");
+        await a.click(".sm-arrange");
+        await a.keyboard.press("Escape");
+      }
       const node = a.locator('[data-node-id="' + bio + '"]');
       await node.hover();
       const box = await node.boundingBox();
@@ -1814,7 +1842,7 @@ async function verifyM6(browser, engine) {
   const test = (ok, msg) => check(engine, ok, "M6 " + msg);
   const course = id => baseUrl + "/courses/" + id + "/index.html";
   const [page, settings] = await Promise.all([ctx.newPage(), ctx.newPage()]);
-  const trigger = '[aria-controls="cp-plugins"]';
+  const trigger = "#cp-more";
   const click = sel => settings.click(sel);
   const snapshot = () => settings.evaluate(() => window.LearnStore.exportPluginsSnapshot());
   try {
@@ -1852,15 +1880,19 @@ async function verifyM6(browser, engine) {
         await page.setViewportSize({ width, height });
         await page.click('[data-am="atlas"]');
         await page.waitForSelector(".sm-stage");
+        await page.click("#cp-more");
+        test(await page.isVisible("#r-pl-cnt") && await page.isVisible('#cp-tools [aria-controls="cp-plugins"]') &&
+          await page.isVisible('#cp-tools a[href*="review.html"]'), id + " 课程工具入口缺失");
+        await page.keyboard.press("Escape");
         const defects = await page.evaluate(async () => {
           await document.fonts.ready;
           const rect = sel => document.querySelector(sel).getBoundingClientRect();
           const map = rect(".sm-map"), issues = [];
           if (document.querySelector(".atlas-hero,.atlas-rail,.ah-exam-card,#ah-switch,.mastery-dist") ||
-              !rect("#cp-resume").width || !rect(".cp-title h1").width || !rect("#r-pl-cnt").width ||
-              document.documentElement.scrollWidth > innerWidth || Math.abs(map.top - rect(".site-bar").bottom) > 1 ||
+              !rect("#cp-resume").width || !rect(".cp-title h1").width || !rect("#cp-more").width || !rect("#cp-filter-btn").width || rect("#cp-tools").width || rect("#cp-filter").width ||
+              document.documentElement.scrollWidth > innerWidth || Math.abs(map.top) > 1 ||
               map.left > 1 || map.width < innerWidth - 1 || Math.abs(map.bottom - innerHeight) > 1) issues.push("全屏与标题");
-          const sels = [".cp-title", ".atlas-mode", ".cp-links", ".sm-modes", ".sm-tools", ".sm-filters", ".sm-actions", ".sm-mini", ".sm-stage"];
+          const sels = [".cp-title", ".atlas-mode", ".sm-modes", "#cp-filter-btn", "#cp-more", ".sm-actions", ".sm-mini"];
           for (const [i, sel] of sels.entries()) {
             const a = rect(sel);
             if (!a.width || a.left < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) issues.push(sel);
@@ -1884,11 +1916,11 @@ async function verifyM6(browser, engine) {
               await document.fonts.ready;
               const failures = [];
               const dock = document.querySelector(".cp-dock");
-              const tabs = dock.querySelector(".atlas-mode"), links = dock.querySelector(".cp-links");
+              const tabs = dock.querySelector(".atlas-mode"), links = dock.querySelector("#cp-more");
               if (document.documentElement.scrollWidth > innerWidth || dock.scrollWidth > dock.clientWidth ||
                   tabs.scrollWidth > tabs.clientWidth || tabs.getBoundingClientRect().right > links.getBoundingClientRect().left)
                 failures.push("工具坞横溢");
-              for (const button of dock.querySelectorAll(".atlas-mode button,.cp-links > :is(a,button)")) {
+              for (const button of dock.querySelectorAll(".atlas-mode button,.sm-modes button,.cp-trigger")) {
                 const bounds = button.parentElement.getBoundingClientRect();
                 const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
                 while (walker.nextNode()) {
@@ -1979,18 +2011,18 @@ async function verifyM6(browser, engine) {
       test(await memo.evaluate((el, id) => el.isConnected && el.value === "草稿 " + id && el.closest(".sm-visible") !== null, id),
         "耳标展开丢失原草稿");
       await preview.locator(".sm-fold").click();
-      if (left) await page.click(".sm-stage", { position: { x: 5, y: 5 } });
+      if (left) await page.click(".sm-stage", { position: { x: 5, y: 210 } });
       else await page.keyboard.press("Escape");
       test(!await page.isVisible(".sm-ear") && !await page.locator(".sm-visible,.sm-node[data-spotlight],.sm-reticle").count(),
         "退出折叠预览残留聚光 " + left);
     }
     const stage = await page.locator(".sm-stage").boundingBox();
-    await page.mouse.move(stage.x + 15, stage.y + 12);
+    await page.mouse.move(stage.x + 15, stage.y + 210);
     const opacity = () => page.locator(".sm-sky .sm-twinkle").first().evaluate(el => el.style.opacity);
     await page.mouse.down();
     const idle = await opacity();
     for (let i = 1; i <= 6; i++) {
-      await page.mouse.move(stage.x + 15 + i * 8, stage.y + 12);
+      await page.mouse.move(stage.x + 15 + i * 8, stage.y + 210);
       await page.waitForTimeout(40);
     }
     const drag = await opacity();
@@ -2206,7 +2238,10 @@ async function verifyPluginRaces(browser, engine) {
         }, global);
         await both(async p => {
           // 课程脚本先注册 watchPlugins、同步计数，再处理抽屉深链。等待实际可用的按钮。
-          if (mode === "UI" && !await p.isVisible("#cp-plugins")) await p.click('[aria-controls="cp-plugins"]');
+          if (mode === "UI" && !await p.isVisible("#cp-plugins")) {
+            await p.click("#cp-more");
+            await p.click('[aria-controls="cp-plugins"]');
+          }
           await p.waitForFunction(ui => {
             const api = window.LearnStore;
             if (!api || !document.querySelector("#r-pl-cnt")?.textContent) return false;
@@ -3065,20 +3100,10 @@ async function verifyResponsive(browser, engineName) {
     });
     check(engineName, csFinalExamOk, "CS 201 期末冲刺场写码参考解折展或账本同步异常");
 
-    /* 5. MATH 206 概率统计：动态考前入口 + §0.0热身 + 3 个概率几何活画布 + L1-L3 分级盲测场 */
+    /* 5. MATH 206 概率统计：首页复盘入口 + §0.0热身 + 3 个概率几何活画布 + L1-L3 分级盲测场 */
     await page.goto(`${baseUrl}/index.html`, { waitUntil: "load" });
-    const homeExamSyncOk = await page.evaluate(() => {
-      const hq = document.getElementById("hq-exam");
-      if (!hq) return false;
-      const t0 = hq.textContent || "";
-      if (t0.includes("第 7 章考前冲刺") && hq.getAttribute("href").includes("cs201")) return false;
-      const m206Pill = document.querySelector('[data-cid="math206"]');
-      if (m206Pill) m206Pill.click();
-      const hrefAfter = hq.getAttribute("href") || "";
-      const txtAfter = hq.textContent || "";
-      return hrefAfter.includes("math206/exam-midterm1.html") && txtAfter.includes("MATH 206");
-    });
-    check(engineName, homeExamSyncOk, "首页快捷考前冲刺卡未动态跟随选中课程或残留错误「第 7 章」文案");
+    check(engineName, !await page.locator(".home-quick,.hq-card,#hq-exam").count() &&
+      await page.isVisible('.hf-top a[href="review.html"]'), "首页应移除三卡并保留独立复盘入口");
 
     await page.goto(`${baseUrl}/courses/math206/index.html`, { waitUntil: "load" });
     const m206CourseOk = await page.evaluate(() => {
@@ -3612,6 +3637,226 @@ async function verifyResponsive(browser, engineName) {
   }
 }
 
+// 在实际渲染层检查旧接缝。除几何外，还要防止顶栏边框或通栏底色盖住延伸的星野。
+async function verifyM7(browser, engine) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(12000);
+  const test = (ok, msg) => check(engine, ok, "M7 " + msg);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  const go = path => page.goto(baseUrl + path);
+  const esc = () => page.keyboard.press("Escape");
+  const shown = sel => page.isVisible(sel);
+  try {
+    await go("/index.html");
+    test(!await shown("#home-review-bar") && await shown('.hf-review[href="review.html"]'), "空账本入口异常");
+    await page.evaluate(() => window.LearnStore.upsertLedger({
+      key: "biol110/exam-final::bio-fn-sp-2", kind: "triage", state: "pit",
+    }));
+    test(await shown('#home-review-bar a[href="review.html"]'), "有错题后未出现提醒");
+    await go("/settings.html");
+    await page.click('[data-sm="night"]');
+    await page.waitForSelector("body.xa-night");
+    await page.click('[data-bind-night="astrolabe"]');
+    await page.waitForSelector('body.xa-night[data-palette="astrolabe"]');
+    await page.evaluate(() => window.__labSetMotion("snappy"));
+    await go("/courses/biol110/index.html");
+    await page.waitForSelector(".sm-ready .sm-sky.is-breathing");
+    test(await page.evaluate(() => {
+      const full = [".sm-map", ".sm-stage", ".sm-sky"].every(sel => {
+        const r = document.querySelector(sel).getBoundingClientRect();
+        return r.top <= 0 && r.bottom >= innerHeight && r.left <= 0 && r.right >= innerWidth;
+      });
+      const clear = [".site-bar", ".cp-head"].every(sel => {
+        const s = getComputedStyle(document.querySelector(sel));
+        return s.backgroundColor === "rgba(0, 0, 0, 0)" && s.backgroundImage === "none" &&
+          s.borderBottomWidth === "0px" && s.boxShadow === "none";
+      });
+      return full && clear && document.querySelectorAll(".cp-head > :is(.cp-title,.cp-dock)").length === 2;
+    }), "星野未贯穿全屏，或顶部两簇 HUD 有横缝");
+    const png = (await page.screenshot()).toString("base64");
+    const seams = await page.evaluate(async png => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + png;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const c = canvas.getContext("2d");
+      c.drawImage(image, 0, 0);
+      return [55, 194].map(y => {
+        const w = canvas.width, data = c.getImageData(0, y - 2, w, 5).data;
+        let max = 0;
+        for (let row = 0; row < 4; row++) {
+          let changed = 0;
+          for (let i = row * w * 4; i < (row + 1) * w * 4; i += 4) {
+            if ([0, 1, 2].some(k => Math.abs(data[i+k] - data[i+k+w*4]) > 4)) changed++;
+          }
+          max = Math.max(max, changed / w);
+        }
+        return max;
+      });
+    }, png);
+    test(seams.every(v => v < .6), "55 / 194px 横线像素占比 " + seams);
+    for (const [trigger, panel, other] of [["#cp-filter-btn", "#cp-filter", "#cp-tools"], ["#cp-more", "#cp-tools", "#cp-filter"]]) {
+      await page.click(trigger);
+      test(await shown(panel + ":focus") && !await shown(other), trigger + " 未互斥打开");
+      await esc();
+      test(await shown(trigger + ":focus") && !await shown(panel), trigger + " Esc 未还焦");
+      await page.click(trigger);
+    }
+    await page.keyboard.press("/");
+    await page.waitForSelector(".sm-search input:focus");
+    test(!await shown("#cp-tools") && !await shown("#cp-filter"), "搜索未收起 HUD 菜单");
+    await esc();
+    test(await shown("#cp-filter-btn:focus"), "搜索关闭后未还焦");
+
+    // 以触控板缩放事件从两侧驶入滞回区，记录实际 CSS 过渡和 DOM 槽位。
+    const levels = await page.evaluate(async () => {
+      const map = document.querySelector(".sm-map"), stage = map.querySelector(".sm-stage");
+      const world = map.querySelector(".sm-world");
+      const fields = [".sm-sub", ".sm-blocks"].map(sel => map.querySelector(".sm-node " + sel));
+      const frame = () => new Promise(requestAnimationFrame);
+      const result = [];
+      for (const target of [.57, .60, .63, .60, .57]) {
+        const scale = new DOMMatrixReadOnly(getComputedStyle(world).transform).a * Number(world.style.getPropertyValue("--pz-ss"));
+        stage.dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, deltaY: Math.log(scale / target) / .008,
+          clientX: innerWidth / 2, clientY: innerHeight / 2, bubbles: true, cancelable: true }));
+        await frame();
+        const visible = fields.every(el => el.isConnected && el.getClientRects().length && getComputedStyle(el).display !== "none");
+        const fading = fields.every(el => el.getAnimations().some(a => a.transitionProperty === "opacity"));
+        await Promise.all(fields.flatMap(el => el.getAnimations().map(a => a.finished)));
+        result.push([map.dataset.lod, visible, fading, fields.map(el => Number(getComputedStyle(el).opacity))]);
+      }
+      return result;
+    });
+    test(levels.every(([lod, visible, fading, alphas], i) => lod === "00110"[i] && visible &&
+      (![2, 4].includes(i) || fading) && alphas.every(a => a === +lod)), "LOD 硬切或滞回异常 " + JSON.stringify(levels));
+
+    const switchView = async mode => {
+      const catalog = mode === "compact";
+      test(await page.evaluate(mode => {
+        document.querySelector('[data-am="' + mode + '"]').click();
+        return ["#pane-atlas", "#pane-ledger"].every(sel => {
+          const pane = document.querySelector(sel);
+          const incoming = (sel === "#pane-atlas") === (mode === "atlas");
+          return !pane.hidden && pane.inert !== incoming && pane.getAnimations().some(a => {
+            const frames = a.effect.getKeyframes();
+            return a.effect.getTiming().duration === 220 && Number(frames[0].opacity) === +!incoming &&
+              Number(frames.at(-1).opacity) === +incoming;
+          });
+        });
+      }, mode), mode + " 未同步交叉淡入淡出");
+      await page.waitForSelector(catalog ? "#pane-atlas[hidden]" : "#pane-ledger[hidden]", { state: "attached" });
+    };
+    await switchView("compact");
+    test(!await page.locator(".sm-map").count(), "目录转场完成后未卸载画布");
+    const y = await page.evaluate(() => { window.scrollTo(0, 760); return scrollY; });
+    await switchView("atlas");
+    await switchView("compact");
+    test(y > 0 && await page.evaluate(y => Math.abs(scrollY - y) <= 1, y), "目录阅读位置丢失");
+    console.log("  M7 课程星图横缝像素占比 " + seams.join(" / ") + "，HUD、LOD 与 220ms 转场及目录定位已检查");
+
+    const lesson = "/courses/biol110/w3/3.1/index.html";
+    await go(lesson);
+    await page.waitForSelector("#lesson-starmap-stage .sm-sky.is-breathing");
+    const world = page.locator(".lsm-world");
+    const chip = page.locator(".read-chip").first();
+    const settled = () => page.waitForFunction(() => !document.querySelector(".lsm-world").getAnimations().length);
+    const sky = () => page.locator("#lesson-starmap-stage .sm-sky > *").evaluateAll(els => els.map(el => el.style.transform));
+    await page.evaluate(() => document.fonts.ready);
+    await chip.hover();
+    const before = await world.boundingBox(), stars = await sky();
+    const box = await chip.boundingBox();
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 32, box.y + box.height / 2 + 18, { steps: 5 });
+    await page.mouse.up();
+    const moved = await world.boundingBox(), pan = await sky();
+    test(Math.abs(moved.x - before.x - 32) < 2 && Math.abs(moved.y - before.y - 18) < 2 &&
+      stars.length === 3 && pan.every((v, i) => v !== stars[i]) && !await shown(".read-sheet"),
+      "节内拖动位移、星野视差或防误点异常");
+    await page.click('[data-lsm="in"]');
+    await settled();
+    test(Math.abs((await world.boundingBox()).width / before.width - 1.3) < .01, "节内放大比例错误");
+    await page.keyboard.press("0");
+    await settled();
+    const centered = async () => {
+      const r = await world.boundingBox();
+      return ["x", "y", "width", "height"].every(k => Math.abs(r[k] - before[k]) < 1);
+    };
+    test(await centered(), "0 未回中");
+    await page.keyboard.press("-");
+    await settled();
+    test((await world.boundingBox()).width < before.width, "键盘缩小无效");
+    await page.click('[data-lsm="fit"]');
+    await settled();
+    test(await centered(), "按钮未回中");
+    await chip.click();
+    await page.waitForSelector('#mv-scroll[data-read-mode="node"] .read-sheet');
+    await page.click('[data-read-to="scroll"]');
+    await page.waitForSelector(".reading-sky.is-breathing");
+    const progress = await page.evaluate(async () => {
+      const labels = ["rail-pct-num", "mob-pct-num", "rail-rem"].map(id => document.getElementById(id));
+      const texts = labels.map(el => el.firstChild);
+      const sky = document.querySelector(".reading-sky");
+      const result = { changes: 0, replacements: 0, writes: 0, resumed: 0, starts: 0, positions: [] };
+      const textObserver = new MutationObserver(records => {
+        for (const r of records) {
+          if (r.type === "childList") result.replacements++;
+          else result.changes++;
+        }
+      });
+      labels.forEach(el => textObserver.observe(el, { subtree: true, childList: true, characterData: true }));
+      const skyObserver = new MutationObserver(records => { result.writes += records.length; });
+      const start = () => {
+        result.starts++;
+        skyObserver.observe(sky, { attributes: true, subtree: true, childList: true, characterData: true });
+      };
+      window.addEventListener("learn:scroll-start", start);
+      const frame = () => new Promise(requestAnimationFrame);
+      for (const n of [4, 1, 3, 2, 4, 1]) {
+        const done = new Promise(resolve => window.addEventListener("learn:scroll-end", resolve, { once: true }));
+        document.querySelector('#stage-list-mob [data-stage-target="st-node-' + n + '"]').click();
+        if (result.starts !== result.positions.length + 1) break;
+        await done;
+        await frame();
+        skyObserver.disconnect();
+        result.positions.push(scrollY);
+      }
+      window.removeEventListener("learn:scroll-start", start);
+      textObserver.disconnect();
+      result.same = labels.every((el, i) => el.firstChild === texts[i] && texts[i] instanceof Text);
+      const resumed = new MutationObserver(records => { result.resumed += records.length; });
+      resumed.observe(sky, { attributes: true, subtree: true, attributeFilter: ["style"] });
+      await new Promise(resolve => setTimeout(resolve, 480));
+      resumed.disconnect();
+      return result;
+    });
+    console.log("  M7 BIOL §3.1 " + JSON.stringify(progress));
+    test(progress.same && progress.changes > 0 && progress.replacements === 0 && progress.writes === 0 &&
+      progress.resumed > 0 && progress.starts === 6 && new Set(progress.positions.map(y => Math.round(y))).size === 4,
+      "顺读进度文字复用、跳转位置或星空停写与恢复异常");
+    await page.click('[data-mv-view="print"]');
+    await page.emulateMedia({ media: "print" });
+    test(await shown("#mv-print .a4-sheet") && !await shown(".lsm-stage") && !await shown(".lsm-controls"), "A4 混入节内星图");
+    await page.emulateMedia({ media: "screen" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => localStorage.removeItem("learn-read-mode"));
+    await go(lesson);
+    await page.waitForSelector('#mv-scroll[data-read-mode="scroll"]');
+    await page.mouse.move(195, 420);
+    await page.mouse.wheel(0, 360);
+    await page.waitForFunction(() => scrollY > 100);
+    test(!await shown(".lsm-stage") && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      "手机默认顺读被星图截获或横溢");
+  } finally {
+    test(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -3620,7 +3865,7 @@ async function runEngineSuite(engine) {
   const channel = engine === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
-  const stages = [verifyResponsive, verifyWave3, verifyM6, verifyIntegration, verifyMapAndReader,
+  const stages = [verifyResponsive, verifyWave3, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
     verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   async function runStages(_, index) {
     const browser = await playwright[engine].launch({ headless: true, channel });

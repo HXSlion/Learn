@@ -370,7 +370,7 @@ export function renderA4Sheet(course, chapter, section, content, { K, rich, hric
         );
       }
     } else if (b.type === "premiseTest") {
-      const rows = (b.axioms || []).map((ax) => `<li><b>${hrich(ax.en)}（${hrich(ax.zh)}）</b>：${ax.math ? K(ax.math, false) + " · " : ""}${rich(ax.desc || "")}</li>`);
+      const rows = (b.axioms || []).map((ax) => `<li><b>${hrich(ax.en)}（${hrich(ax.zh)}）</b>：${ax.math ? K(ax.math, false) + " " : ""}${rich(ax.desc || "")}</li>`);
       if (rows.length) {
         pushBlock(
           `<div class="a4-block"><b>${hrich(b.title || b.label || "核心公理与前提")}</b><ul>${rows.join("")}</ul></div>`,
@@ -391,7 +391,7 @@ export function renderA4Sheet(course, chapter, section, content, { K, rich, hric
       const bugs = (b.lines || []).filter((l) => l && l.bug);
       if (bugs.length) {
         pushBlock(
-          `<div class="a4-block"><b>批改找错对照 · ${hrich(b.docTitle || "")}</b><ul>` +
+          `<div class="a4-block"><b>批改找错对照 ${hrich(b.docTitle || "")}</b><ul>` +
             bugs.map((l) => `<li><b>错：</b>${rich(l.code)} → <b>改：</b>${rich(l.bug.fix)}（${rich(l.bug.note || "")}）</li>`).join("") +
             `</ul></div>`,
           75 + bugs.reduce((a, l) => a + 45 + textLen(l.code) + textLen(l.bug.fix), 0)
@@ -458,8 +458,8 @@ export function renderA4Sheet(course, chapter, section, content, { K, rich, hric
   return `<div class="a4-sheet">
     <div class="a4-hd">
       <div>
-        <h2>${course.title} · §${section.id} ${content.meta.title}</h2>
-        <span>${chapter.title} · ${content.meta.titleEn || ""}</span>
+        <h2>${course.title} §${section.id} ${content.meta.title}</h2>
+        <span>${chapter.title} ${content.meta.titleEn || ""}</span>
       </div>
       <span>A4 双栏速记单</span>
     </div>
@@ -653,7 +653,7 @@ export const MULTIVIEW_JS = `
   }
 
   function renderDeck(){
-    if(progEl) progEl.textContent="待复习 "+queue.length+" 张 · 已掌握 "+mastered+" 张";
+    if(progEl) progEl.textContent="待复习 "+queue.length+" 张，已掌握 "+mastered+" 张";
     if(!queue.length){
       stackEl.innerHTML='<div class="fc-card" data-d="0" style="align-items:center;justify-content:center;text-align:center;animation:lab-pop-in 320ms var(--ease-out) both"><div class="lbl">全部刷完 ✓</div><div class="fc-q">本节闪卡已全部过关！</div><button type="button" class="lab-btn is-accent" id="fc-again-all">再来一轮</button></div>';
       var ag=document.getElementById("fc-again-all");

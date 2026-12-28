@@ -12,6 +12,7 @@ function createLivingMathCanvas(canvas, getState){
   var mx=0.5, my=0.5, tx=0.5, ty=0.5;
   var t=0, raf=null, lastTs=null;
   var inView=!window.IntersectionObserver, pageActive=true;
+  var LW=450, LH=240;
   var dim=null, colors=null, dpr=0;
 
   function palette(){
@@ -29,14 +30,15 @@ function createLivingMathCanvas(canvas, getState){
   }
 
   function resize(rect){
-    dim={w:Math.floor(rect.width),h:Math.floor(rect.height)};
+    var w=rect.width, h=rect.height, scale=Math.min(w/LW,h/LH);
+    dim={w:w,h:h,scale:scale,x:(w-LW*scale)/2,y:(h-LH*scale)/2};
     redraw();
   }
 
   function drawCalculus(w,h,p,time){
-    var ox=w*0.44, aw=w*0.54, cy=h*0.54;
+    var ox=w*0.06, aw=w*0.88, cy=h*0.54;
     ctx.lineWidth=1.25;
-    for(var gx=ox;gx<w-16;gx+=28){
+    for(var gx=ox;gx<=ox+aw;gx+=28){
       for(var gy=26;gy<h-26;gy+=28){
         var nx=(gx-ox)/Math.max(1,aw)*4.2;
         var ny=(cy-gy)/Math.max(1,h)*3.2;
@@ -74,7 +76,7 @@ function createLivingMathCanvas(canvas, getState){
     var tpx=ox+tu*aw, tpy=curveY(tu);
     var du=0.01;
     var dy=(curveY(tu+du)-curveY(tu-du))/(2*du*aw);
-    var tlen=68;
+    var tlen=Math.min(68, 84/Math.sqrt(1+dy*dy));
     ctx.strokeStyle=p.accent;ctx.lineWidth=2.2;ctx.globalAlpha=0.9;
     ctx.beginPath();ctx.moveTo(tpx-tlen,tpy-dy*tlen);ctx.lineTo(tpx+tlen,tpy+dy*tlen);ctx.stroke();
     ctx.fillStyle=p.accent;ctx.strokeStyle=p.ink;ctx.lineWidth=2;
@@ -83,7 +85,7 @@ function createLivingMathCanvas(canvas, getState){
   }
 
   function drawLinalg(w,h,p,time){
-    var cx=w*0.72, cy=h*0.52;
+    var cx=w*0.5, cy=h*0.52;
     var shear=0.38*Math.sin(time*0.7)+(mx-0.5)*0.42;
     var stretch=1.18+0.14*Math.cos(time*0.6)+(my-0.5)*0.2;
     var unit=Math.min(w,h)*0.11;
@@ -117,7 +119,7 @@ function createLivingMathCanvas(canvas, getState){
   }
 
   function drawProb(w,h,p,time){
-    var ox=w*0.42, aw=w*0.56, baseY=h*0.78;
+    var ox=w*0.06, aw=w*0.88, baseY=h*0.78;
     var curves=[
       {mu:0.36+Math.sin(time*0.5)*0.04, sig:0.13, amp:0.46, col:p.hi, fill:0.15},
       {mu:0.56+(mx-0.5)*0.12, sig:0.16, amp:0.38, col:p.accent, fill:0.14},
@@ -140,7 +142,7 @@ function createLivingMathCanvas(canvas, getState){
   }
 
   function drawAlgo(w,h,p,time){
-    var ox=w*0.44, aw=w*0.52;
+    var ox=0, aw=w;
     var nodes=[
       {x:0.50,y:0.18},{x:0.26,y:0.42},{x:0.74,y:0.40},
       {x:0.14,y:0.72},{x:0.40,y:0.70},{x:0.62,y:0.74},{x:0.88,y:0.68},
@@ -179,7 +181,7 @@ function createLivingMathCanvas(canvas, getState){
   }
 
   function drawBio(w,h,p,time){
-    var ox=w*0.43, aw=w*0.54, cy=h*0.50;
+    var ox=w*0.06, aw=w*0.88, cy=h*0.50;
     var amp=Math.min(h*0.24,78);
     var freq=Math.PI*2.35;
     var phase=time*0.75+(mx-0.5)*1.15;
@@ -250,16 +252,21 @@ function createLivingMathCanvas(canvas, getState){
 
   function frame(dt){
     var st=getState();
-    ctx.clearRect(0,0,dim.w,dim.h);
+    // 抵消物理位图像素取整。清空整张位图，再以同一逻辑比例居中绘制所有学科。
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.scale(canvas.width/dim.w,canvas.height/dim.h);
+    ctx.translate(dim.x,dim.y);
+    ctx.scale(dim.scale,dim.scale);
     var k=1-Math.exp(-5*dt);
     mx+=(tx-mx)*k;my+=(ty-my)*k;
     var p=colors;
     var m=(st.course&&st.course.canvasMode)||"calculus";
-    if(m==="linalg") drawLinalg(dim.w,dim.h,p,t);
-    else if(m==="prob") drawProb(dim.w,dim.h,p,t);
-    else if(m==="algo") drawAlgo(dim.w,dim.h,p,t);
-    else if(m==="bio") drawBio(dim.w,dim.h,p,t);
-    else drawCalculus(dim.w,dim.h,p,t);
+    if(m==="linalg") drawLinalg(LW,LH,p,t);
+    else if(m==="prob") drawProb(LW,LH,p,t);
+    else if(m==="algo") drawAlgo(LW,LH,p,t);
+    else if(m==="bio") drawBio(LW,LH,p,t);
+    else drawCalculus(LW,LH,p,t);
   }
 
   function stop(){
@@ -289,7 +296,6 @@ function createLivingMathCanvas(canvas, getState){
       if(canvas.width!==w) canvas.width=w;
       if(canvas.height!==h) canvas.height=h;
       dpr=ratio;
-      ctx.setTransform(dpr,0,0,dpr,0,0);
     }
     if(!colors) colors=palette();
     var reduced=(window.__labMotionMode && window.__labMotionMode()==="off") ||
@@ -321,9 +327,11 @@ function createLivingMathCanvas(canvas, getState){
 
   if(host){
     host.addEventListener("pointermove",function(e){
-      var r=host.getBoundingClientRect();
-      tx=Math.max(0,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width)));
-      ty=Math.max(0,Math.min(1,(e.clientY-r.top)/Math.max(1,r.height)));
+      if(!dim || !dim.scale) return;
+      var r=canvas.getBoundingClientRect();
+      if(!r.width || !r.height) return;
+      tx=Math.max(0,Math.min(1,((e.clientX-r.left)*dim.w/r.width-dim.x)/(dim.scale*LW)));
+      ty=Math.max(0,Math.min(1,((e.clientY-r.top)*dim.h/r.height-dim.y)/(dim.scale*LH)));
     });
     host.addEventListener("pointerleave",function(){tx=0.5;ty=0.5;});
   }

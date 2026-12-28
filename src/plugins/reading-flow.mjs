@@ -257,7 +257,7 @@ export function deriveStages(blocks = [], archetype = "math", concepts = []) {
   if (concepts.length) {
     const stages = concepts.map(({ title, blockIndices }, i) => ({
       id: `st-node-${i + 1}`,
-      label: `${String(i + 1).padStart(2, "0")} · ${title}`,
+      label: `${String(i + 1).padStart(2, "0")} ${title}`,
       firstIdx: blockIndices[0],
     }));
     return { stages, anchorByBlockIdx: new Map(stages.map(st => [st.firstIdx, st.id])) };

@@ -12,8 +12,6 @@ import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { LIVING_CANVAS_JS } from "../core/living-canvas.mjs";
-import { EYE_PALETTES, STYLE_PRESETS, PLUGINS_REGISTRY } from "../core/store.mjs";
-
 const SVG_MOTIFS = {
   calculus: `<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 42h52M12 46V8"/><path d="M14 38c10-2 14-26 24-26s12 18 20 14"/><rect x="20" y="24" width="6" height="18" fill="currentColor" opacity=".16" stroke-width="1.4"/><rect x="27" y="16" width="6" height="26" fill="currentColor" opacity=".16" stroke-width="1.4"/><rect x="34" y="13" width="6" height="29" fill="currentColor" opacity=".16" stroke-width="1.4"/></svg>`,
   linalg: `<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 42L26 12h26L38 42H12z" fill="currentColor" opacity=".1"/><path d="M12 42l22-18M12 42l26-6"/><circle cx="34" cy="24" r="2.8" fill="currentColor"/><circle cx="38" cy="36" r="2.8" fill="currentColor"/></svg>`,
@@ -66,19 +64,7 @@ function buildCourseModel(courses, flat, examByCourse) {
       .map((ch) => String(ch.title || "").replace(/^第\s*\d+\s*章\s*/, "").replace(/（.*?）/g, "").trim())
       .filter(Boolean);
 
-    const rawEx = examByCourse.get(c.id);
-    const exObj = typeof rawEx === "string" ? { href: rawEx, shortTitle: "考前冲刺", title: "考前冲刺" } : (rawEx || null);
-    const sprintLabel = exObj?.sprintSec ? `${exObj.sprintSec} 秒判型` : "限时判型";
-    const examSub = exObj
-      ? (exObj.hasGraded && exObj.hasCoding
-          ? `高频坑拆雷 · ${sprintLabel} · ${exObj.codingCount} 写码 + ${exObj.gradedCount} 盲测`
-          : exObj.hasGraded
-          ? `公式拆雷 · ${sprintLabel} · L1–L3 分级盲测 (${exObj.gradedCount} 题)`
-          : exObj.hasCoding
-          ? `高频坑拆雷 · ${sprintLabel} · 站内写码 (${exObj.codingCount} 题)`
-          : `公式拆雷 · 两步决策树 · ${sprintLabel}`)
-      : "";
-
+    const exam = examByCourse.get(c.id);
     return {
       id: c.id,
       idx: String(idx + 1).padStart(2, "0"),
@@ -91,11 +77,9 @@ function buildCourseModel(courses, flat, examByCourse) {
       canvasMode: mode,
       svgMotif: SVG_MOTIFS[mode] || SVG_MOTIFS.calculus,
       folderId: fld.id,
-      tagline: c.tagline || chapNames.join(" · "),
+      tagline: c.tagline?.replace(/\s+·\s+/g, "、") || chapNames.join("、"),
       courseHref: `courses/${c.id}/index.html`,
-      examHref: exObj ? exObj.href : "",
-      examTitle: exObj ? `${String(c.code || c.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2")} · ${exObj.shortTitle}` : "",
-      examSub,
+      examHref: typeof exam === "string" ? exam : exam?.href || "",
       defaultLastSec: defaultResume ? `§${defaultResume.section.id} ${defaultResume.section.title}` : "开始学习",
       defaultLastHref: defaultResume ? defaultResume.href : `courses/${c.id}/index.html`,
       totalCount,
@@ -107,14 +91,14 @@ function buildCourseModel(courses, flat, examByCourse) {
   const searchPool = [];
   for (const c of courseList) {
     searchPool.push({
-      t: `${c.code} · ${c.name}（课程主页）`,
+      t: `${c.code} ${c.name}（课程主页）`,
       course: c.code,
       kind: "课程",
       href: c.courseHref,
     });
     if (c.examHref) {
       searchPool.push({
-        t: `${c.name} · 考前冲刺与限时判型`,
+        t: `${c.name} 考前冲刺与限时判型`,
         course: c.code,
         kind: "备考",
         href: c.examHref,
@@ -125,7 +109,7 @@ function buildCourseModel(courses, flat, examByCourse) {
     const code = String(s.course.code || s.courseId).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2");
     searchPool.push({
       t: `§${s.section.id} ${s.section.title}`,
-      sub: `${s.chapter.title} · ${s.section.titleEn || ""}`,
+      sub: `${s.chapter.title} ${s.section.titleEn || ""}`,
       kw: s.kw || "",
       course: code,
       kind: "学案",
@@ -133,7 +117,7 @@ function buildCourseModel(courses, flat, examByCourse) {
     });
   }
   searchPool.push(
-    { t: "统一设置中心（主题 · 排版 · 动效 · 插件）", course: "系统", kind: "设置", href: "settings.html" },
+    { t: "统一设置中心（主题、排版、动效、插件）", course: "系统", kind: "设置", href: "settings.html" },
     { t: "插件分类与注意事项（L1–L4 说明）", course: "系统", kind: "指南", href: "plugin-guide.html" }
   );
 
@@ -187,12 +171,8 @@ const HOME_CSS = `
   padding:24px 32px 26px;
   background:radial-gradient(ellipse 48% 78% at 76% 50%,color-mix(in srgb,var(--accent) 8%,transparent),transparent),var(--bg);
 }
-.ex-illustration{position:absolute;inset:0 0 20% 13%}
-.ex-illustration canvas{width:100%;height:100%;display:block;pointer-events:none}
-.ex-scrim{
-  position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(96deg,var(--bg) 39%,color-mix(in srgb,var(--bg) 62%,transparent) 50%,transparent 69%);
-}
+.ex-illustration{position:relative;width:min(100%,430px);aspect-ratio:15/8;justify-self:center}
+.ex-illustration canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ex-hud-top{
   position:relative;z-index:2;
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
@@ -206,7 +186,7 @@ const HOME_CSS = `
 
 .ex-main{
   position:relative;z-index:2;
-  display:grid;grid-template-columns:minmax(0,1.2fr) auto;gap:24px;align-items:end;
+  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px 24px;align-items:end;
   margin:18px 0 8px;
 }
 .ex-ghost-no{
@@ -214,7 +194,7 @@ const HOME_CSS = `
   font:800 clamp(92px,12vw,146px)/1 var(--round);letter-spacing:-.05em;color:var(--ink);opacity:.06;pointer-events:none;
 }
 .xa-night .ex-ghost-no{opacity:.09}
-.ex-copy{display:flex;flex-direction:column;gap:9px;max-width:540px}
+.ex-copy{grid-area:1/1/3/2;display:flex;flex-direction:column;gap:9px;max-width:540px}
 .ex-kicker{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font:800 12px ui-monospace,monospace;color:var(--accent);letter-spacing:.08em}
 .ex-folder-tag{
   display:inline-flex;align-items:center;gap:5px;
@@ -248,7 +228,7 @@ const HOME_CSS = `
 .ex-cta-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
 
 .ex-dial-card{
-  background:var(--lab-surface);border:2px solid var(--line);border-radius:18px;
+  justify-self:end;background:var(--lab-surface);border:2px solid var(--line);border-radius:18px;
   box-shadow:4px 4px 0 var(--line);padding:14px 16px;
   display:flex;align-items:center;gap:14px;
 }
@@ -520,7 +500,7 @@ const HOME_CSS = `
 .dos-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1.5px solid var(--line-hair);font:800 12.5px var(--sans);color:var(--accent)}
 .dos-foot small{font-weight:700;color:var(--ink2)}
 
-/* ── 跨课到期复盘条 + 快捷入口行 ── */
+/* ── 跨课到期复盘条 ── */
 .home-review-bar{
   display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
   margin-top:18px;padding:13px 18px;border:2px solid var(--line);border-radius:16px;
@@ -532,22 +512,10 @@ const HOME_CSS = `
   font:800 11.5px/1 var(--sans);padding:5px 9px;border-radius:999px;
   background:var(--primary);color:var(--on-primary,#fff);border:1.5px solid var(--line);
 }
-.home-quick{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;
-  margin-top:20px;
-}
-.hq-card{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:15px 18px;border:2px solid var(--line);border-radius:16px;
-  background:var(--lab-surface);box-shadow:3px 3px 0 var(--line);
-  text-decoration:none;color:var(--ink);
-  transition:transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast),background var(--dur-fast);
-}
-.hq-card:hover{background:var(--primary-bg);transform:translate(-1px,-2px);box-shadow:5px 5px 0 var(--line)}
-.hq-meta{display:flex;flex-direction:column;gap:3px;min-width:0}
-.hq-meta b{font:800 14.5px/1.3 var(--round);color:var(--ink);display:inline-flex;align-items:center;gap:7px}
-.hq-meta small{font:600 12.5px/1.5 var(--sans);color:var(--ink2)}
-.hq-arr{font:800 15px var(--round);color:var(--accent);flex:0 0 auto}
+.hf-review{display:inline-flex;align-items:center;gap:5px;min-height:32px;font:700 13px var(--sans);text-decoration:none;color:var(--accent)}
+.hf-review:hover{text-decoration:underline}
+#ex-hud-code,.hf-coord{display:inline-flex;gap:12px}
+#ex-hud-code span+span{color:var(--ink2)}
 
 /* ── ⌘K 全局搜索 & 新建文件夹弹层 ── */
 dialog.cmd-dlg, dialog.fld-dlg{
@@ -575,12 +543,10 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
 .fld-ck input{accent-color:var(--accent);width:15px;height:15px}
 
 @media (max-width:860px){
-  /* 插画绘制在画布右半幅，平板和手机都给它保留独立的一行。 */
-  .ex-illustration{position:relative;inset:auto;flex:none;width:168%;margin-left:-68%;height:clamp(124px,23vw,196px)}
-  .ex-scrim,.ex-ghost-no{display:none}
-  .ex-main{grid-template-columns:minmax(0,1fr)}
-  .ex-dial-card{align-self:flex-start;justify-self:start;width:auto}
-  .home-quick{grid-template-columns:minmax(0,1fr)}
+  .ex-ghost-no{display:none}
+  .ex-main{grid-template-columns:minmax(0,1fr);gap:16px}
+  .ex-copy{grid-area:auto;max-width:100%}
+  .ex-dial-card{justify-self:start}
   .v-step{display:none}
   .vernier-scale{margin:0 4px 8px}
   .vernier-bay{padding:12px 12px 14px}
@@ -595,12 +561,17 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .hf-coord,#band-stat{display:none}
   .band-bar{flex-wrap:wrap;gap:7px}
   .band-pills-wrap{flex:1 0 100%}
-  .ex-canvas-stage{padding:18px 16px 22px;min-height:390px}
-  .ex-main{margin:4px 0 0;gap:16px}
-  .ex-dial-card{padding:10px 12px;gap:10px}
-  .ex-ring-wrap,.ex-ring-wrap svg{width:52px;height:52px}
-  .ex-ring-val{font-size:11px}
-  .ex-copy{width:100%;max-width:100%;min-width:0}
+  /* 延续早期展台的三段透光率。背景只在右上方显影，不占文流，也不截获操作。 */
+  .ex-canvas-stage{padding:18px 16px 22px;min-height:0}
+  .ex-main{display:contents}
+  .ex-illustration{
+    position:absolute;inset:0;width:100%;height:214px;aspect-ratio:auto;pointer-events:none;
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.07),rgba(0,0,0,.20) 65%,rgba(0,0,0,.45));
+  }
+  .ex-illustration canvas{inset:50% 0 auto auto;width:68%;height:auto;aspect-ratio:15/8;transform:translateY(-50%)}
+  .ex-copy{position:relative;isolation:isolate;min-width:0;margin-top:18px}
+  .ex-ghost-no{display:block}
+  .ex-dial-card{display:none}
   .ex-kicker{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
   .ex-title-wrap{flex-direction:column;align-items:flex-start;gap:4px;width:100%}
   .ex-title{font-size:clamp(24px,6.4vw,30px);line-height:1.18;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -616,8 +587,6 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
 
 export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, probesHtml }) {
   const { courseList, defaultFolders, searchPool } = buildCourseModel(courses, flat, examByCourse);
-  const firstExamCourse = courseList.find((c) => c.examHref) || null;
-
   const homeJs = `
 (function(){
   ${LIVING_CANVAS_JS}
@@ -642,7 +611,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     }
     return BASE_COURSES.filter(function(c){return c.folderId===fid;});
   }
-  function escH(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function escH(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   function folderOf(c){
     return BASE_FOLDERS.find(function(f){return f.id===c.folderId;}) || {name:"未分组",color:c.color,nightColor:c.nightColor};
   }
@@ -732,8 +701,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var bayTopBefore=bayEl?bayEl.getBoundingClientRect().top:null;
     var folders=allFolders();
     var coord=document.getElementById("hf-coord");
-    if(coord) coord.textContent=folders.length+" FOLDERS · "+BASE_COURSES.length+" COURSE"+(BASE_COURSES.length>1?"S":"");
-
+    if(coord) coord.innerHTML="<span>"+folders.length+" FOLDERS</span><span>"+BASE_COURSES.length+" COURSE"+(BASE_COURSES.length>1?"S":"")+"</span>";
     var list=currentList();
     var c=currentCourse();
     if(!c) return;
@@ -742,27 +710,15 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var fld=folderOf(c);
     var prog=readCourseProgress(c);
 
-    var hqEx=document.getElementById("hq-exam");
-    if(hqEx){
-      var exTarget=c.examHref?c:(BASE_COURSES.find(function(x){return x.examHref;})||null);
-      if(exTarget){
-        hqEx.href=exTarget.examHref;
-        var bEl=hqEx.querySelector("[data-hq-exam-title]");
-        var sEl=hqEx.querySelector("[data-hq-exam-sub]");
-        if(bEl) bEl.innerHTML=window.__labIcon("zap")+" "+exTarget.examTitle;
-        if(sEl) sEl.textContent=exTarget.examSub;
-      }
-    }
-
     var bandName=activeBand==="all"?"全部课程":((folders.find(function(f){return f.id===activeBand;})||{}).name||"分组");
-    document.getElementById("ex-hud-code").textContent=bandName+" · "+(activeIdx+1)+" / "+list.length+" · "+c.code;
-    document.getElementById("band-stat").textContent=bandName+" · "+list.length+" 门课";
+    document.getElementById("ex-hud-code").innerHTML="<span>"+escH(bandName)+"</span><span>"+(activeIdx+1)+" / "+list.length+"</span><span>"+escH(c.code)+"</span>";
+    document.getElementById("band-stat").textContent=bandName+" "+list.length+" 门课";
 
     var copyEl=document.getElementById("ex-copy");
     var vtId=String(c.id||"").replace(/[^a-zA-Z0-9_-]/g,"-");
     copyEl.innerHTML=
       '<div class="ex-ghost-no" aria-hidden="true">'+c.idx+'</div>'+
-      '<div class="ex-kicker"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+fld.name+'</span><span>'+c.code+'</span>'+(c.term?'<span>·</span><span>'+c.term+'</span>':'')+'</div>'+
+      '<div class="ex-kicker"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+escH(fld.name)+'</span><span>'+c.code+'</span>'+(c.term?'<span>'+c.term+'</span>':'')+'</div>'+
       '<div class="ex-title-wrap"><h1 class="ex-title" style="view-transition-name:vt-ct-'+vtId+'">'+c.name+'</h1><span class="ex-en">'+c.en+'</span></div>'+
       '<p class="ex-tagline">'+c.tagline+'</p>'+
       '<div class="ex-last-pill"><span>上次停在：</span><b>'+escH(prog.lastSec)+'</b></div>'+
@@ -777,7 +733,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var ringValTxt=prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount);
     var metaSmall=prog.doneCount>0?"MASTERY PROGRESS":"PUBLISHED LESSONS";
     var metaBold=prog.doneCount>0?("已精读 "+prog.doneCount+" / "+c.totalCount+" 节"):("已上线 "+c.readyCount+" / "+c.totalCount+" 节");
-    var metaSpan="共 "+c.chapterCount+" 大章 · 点击左侧进入";
+    var metaSpan="共 "+c.chapterCount+" 章";
     var fgCircle=dialEl.querySelector(".ex-ring-fg");
     if(!fgCircle){
       dialEl.innerHTML=
@@ -857,7 +813,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       }).join("");
       if(!multi){
         pillsHtml+='<div class="v-pill is-slot" aria-label="多课程拓展位">'+
-          '<div class="v-pill-txt"><span class="v-pill-code">更多课程</span><span class="v-pill-name">预留拓展位 · 后续课程将自动显示在这里</span></div>'+
+          '<div class="v-pill-txt"><span class="v-pill-code">更多课程</span><span class="v-pill-name">新课程将在这里显示</span></div>'+
         '</div>';
       }
       railEl.innerHTML=pillsHtml;
@@ -902,14 +858,14 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       var fld=folderOf(c);
       var prog=readCourseProgress(c);
       var barPct=prog.doneCount>0?prog.pct:Math.round(c.readyCount/Math.max(1,c.totalCount)*100);
-      return '<a class="dossier" data-cid="'+c.id+'" href="'+c.courseHref+'" data-tab="'+c.idx+' · '+c.code+' · '+fld.name+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
+      return '<a class="dossier" data-cid="'+c.id+'" href="'+c.courseHref+'" data-tab="'+c.idx+' '+c.code+' '+escH(fld.name)+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
         '<div class="dos-top">'+
           '<div><div class="dos-en">'+c.en+'</div><h3 class="dos-name">'+c.name+'</h3></div>'+
           '<div class="dos-motif">'+c.svgMotif+'</div>'+
         '</div>'+
         '<div class="dos-last">上次：<b>'+escH(prog.lastSec)+'</b></div>'+
         '<div class="dos-prog-row"><div class="dos-bar"><i style="width:'+barPct+'%"></i></div><span class="dos-pct">'+(prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount))+'</span></div>'+
-        '<div class="dos-foot"><small>'+c.readyCount+' / '+c.totalCount+' 节 · '+c.chapterCount+' 章</small><span>进入课程主页 →</span></div>'+
+        '<div class="dos-foot"><small>'+c.readyCount+' / '+c.totalCount+' 节，'+c.chapterCount+' 章</small><span>进入课程主页 →</span></div>'+
       '</a>';
     }).join("")+'</div>';
   }
@@ -982,7 +938,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     if(!name) return;
     var ids=[].slice.call(document.querySelectorAll("#fld-cks input:checked")).map(function(i){return i.value;});
     if(!ids.length && BASE_COURSES[0]) ids=[BASE_COURSES[0].id];
-    var nf={id:"usr-"+Date.now(),name:name,en:"CUSTOM",color:"#B5322A",nightColor:"#6B3A4E",desc:"自定义归组 · "+ids.length+" 门课程",courseIds:ids};
+    var nf={id:"usr-"+Date.now(),name:name,en:"CUSTOM",color:"#B5322A",nightColor:"#6B3A4E",desc:"自定义归组，"+ids.length+" 门课程",courseIds:ids};
     customFolders.push(nf);
     try{localStorage.setItem(FLD_KEY,JSON.stringify(customFolders));}catch(err){}
     activeBand=nf.id;
@@ -1119,7 +1075,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     if(st.dueNow>0 || st.pit>0 || st.fuzzy>0){
       bar.classList.add("is-show");
       if(badge) badge.textContent=st.dueNow>0?("待重测 "+st.dueNow+" 题"):("未通关 "+(st.pit+st.fuzzy)+" 题");
-      if(txt) txt.textContent="解题错题账本：卡死 "+st.pit+" 题 · 卡步 "+st.fuzzy+" 题 · 惯犯考点 "+(st.repeatSkills||0)+" 个";
+      if(txt) txt.textContent="解题错题账本：卡死 "+st.pit+" 题，卡步 "+st.fuzzy+" 题，惯犯考点 "+(st.repeatSkills||0)+" 个";
     }else{
       bar.classList.remove("is-show");
     }
@@ -1132,7 +1088,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Learn · 我的学习空间</title>
+<title>Learn 我的学习空间</title>
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
@@ -1145,7 +1101,8 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
     <div class="hf-top">
       <div class="hf-brand-group">
         <span class="hf-title">课程工作台</span>
-        <span class="hf-coord" id="hf-coord">1 FOLDER · 1 COURSE</span>
+        <span class="hf-coord" id="hf-coord"></span>
+        <a class="hf-review" href="review.html">${IC("target")}复盘</a>
       </div>
       <div class="view-switch" id="view-switch" data-slide-group role="tablist" aria-label="切换主页视图模式">
         <button type="button" class="is-on" data-view="a" role="tab" aria-selected="true">✦ 学科展台</button>
@@ -1159,9 +1116,8 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
         <div class="ex-hud-top">
           <span class="ex-live-dot"><i></i><span id="ex-hud-code">ALL</span></span>
         </div>
-        <div class="ex-illustration" aria-hidden="true"><canvas id="ex-canvas"></canvas></div>
-        <div class="ex-scrim" aria-hidden="true"></div>
         <div class="ex-main">
+          <div class="ex-illustration" aria-hidden="true"><canvas id="ex-canvas"></canvas></div>
           <div class="ex-copy" id="ex-copy"></div>
           <div class="ex-dial-card" id="ex-dial"></div>
         </div>
@@ -1214,13 +1170,6 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
       <span id="hrb-txt">跨课薄弱点账本已同步</span>
     </div>
     <a class="lab-btn is-accent" href="review.html" style="padding:6px 13px;font-size:12.5px">立即进入复盘台 →</a>
-  </div>
-
-  <!-- 快捷入口 -->
-  <div class="home-quick">
-    <a class="hq-card" href="review.html"><div class="hq-meta"><b>${IC("target")} 考点错题与双轨复盘台</b><small>考点盲测与换壳变式 · 三类错因诊断 · 术语定理快闪</small></div><span class="hq-arr">→</span></a>
-    ${firstExamCourse ? `<a class="hq-card" id="hq-exam" href="${firstExamCourse.examHref}"><div class="hq-meta"><b data-hq-exam-title>${IC("zap")} ${firstExamCourse.examTitle}</b><small data-hq-exam-sub>${firstExamCourse.examSub}</small></div><span class="hq-arr">→</span></a>` : ""}
-    <a class="hq-card" href="settings.html" data-open-settings><div class="hq-meta"><b>${IC("settings")} 主题、风格与插件</b><small>${EYE_PALETTES.length} 套配色主题、${STYLE_PRESETS.length} 套界面风格与 ${PLUGINS_REGISTRY.length} 款学习插件</small></div><span class="hq-arr">→</span></a>
   </div>
 </div>
 

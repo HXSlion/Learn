@@ -608,7 +608,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
       radial-gradient(ellipse at 100% 12%,#80649823,transparent 43%),
       radial-gradient(ellipse at 0 92%,#c7924c10,transparent 40%);
   }
-  body.xa.xa-night[data-palette="astrolabe"] .site-bar{
+  body.xa.xa-night[data-palette="astrolabe"]:not([data-cp-atlas]) .site-bar{
     background-image:linear-gradient(90deg,transparent,var(--astro-grid) 18%,#e6c27a88 36%,var(--astro-grid) 58%,transparent);
     background-repeat:no-repeat;background-size:100% 1px;background-position:bottom;
   }
@@ -632,7 +632,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
     --night-pill-bg:#fff;--on-accent:#111;--lab-border-soft:#999;
     background:white!important;color:black!important;padding-top:0!important;
   }
-  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.ex-scrim,.reading-sky,.sm-sky,.sm-reticle){display:none!important}
+  body.xa.xa-night[data-palette="astrolabe"] :is(.site-bar,.atlas-hero canvas,.atlas-ctrl-bar,.ex-illustration,.reading-sky,.sm-sky,.sm-reticle){display:none!important}
   body.xa.xa-night[data-palette="astrolabe"] *,
   body.xa.xa-night[data-palette="astrolabe"] *::before,
   body.xa.xa-night[data-palette="astrolabe"] *::after{
@@ -2023,12 +2023,29 @@ body.has-topbar{
   }
 
   /* ── 全局顶栏与进度丝带 ── */
-  html:not([data-style="brutalist"]) .site-bar{
+  html:not([data-style="brutalist"]) body:not([data-cp-atlas]) .site-bar{
     border-bottom:1px solid var(--lab-border-soft);
     background:color-mix(in srgb,var(--bg) 88%,transparent);
     -webkit-backdrop-filter:blur(10px);
     backdrop-filter:blur(10px);
   }
+  /* 课程画布的顶栏只在控件下铺玻璃，空白区域让给相机手势。 */
+  body[data-cp-atlas] .site-bar{
+    background:none;border:0;box-shadow:none;pointer-events:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  body[data-cp-atlas] .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
+  body[data-cp-atlas] :is(.site-brand,.site-actions){
+    pointer-events:auto;border-radius:99px;border:1px solid var(--lab-border-soft);
+    background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  }
+  body[data-cp-atlas] .site-brand{padding:9px 14px}
+  body[data-cp-atlas] .site-actions{gap:2px;padding:3px}
+  html body[data-cp-atlas] .site-bar .site-actions .lab-btn{
+    background:transparent;border:0;border-radius:99px;box-shadow:none;color:var(--ink);min-height:32px;
+  }
+  html body[data-cp-atlas] .site-bar .site-actions .lab-btn:hover{background:var(--lab-surface-3)}
   html:not([data-style="brutalist"]) .site-brand .dot,
   html:not([data-style="brutalist"]) .brand .dot{
     border-width:1.5px;
@@ -2205,11 +2222,10 @@ body.has-topbar{
     box-shadow:0 6px 18px rgba(18,16,32,.14);
   }
 
-  /* ── 首页：学科展台 / 文件夹墙 / 快捷入口 ── */
+  /* ── 首页：学科展台 / 文件夹墙 / 复盘提醒 ── */
   html:not([data-style="brutalist"]) .home-frame,
   html:not([data-style="brutalist"]) .ex-dial-card,
   html:not([data-style="brutalist"]) .home-review-bar,
-  html:not([data-style="brutalist"]) .hq-card,
   html:not([data-style="brutalist"]) .folder-box,
   html:not([data-style="brutalist"]) .dossier{
     border-width:1.5px;
@@ -2267,8 +2283,7 @@ body.has-topbar{
     border-color:var(--lab-border-soft);
   }
   html:not([data-style="brutalist"]) .folder-box:hover,
-  html:not([data-style="brutalist"]) .dossier:hover,
-  html:not([data-style="brutalist"]) .hq-card:hover{
+  html:not([data-style="brutalist"]) .dossier:hover{
     transform:translateY(-3px);
     border-color:color-mix(in srgb,var(--accent) 42%,var(--lab-border-soft));
     box-shadow:var(--st-sh-hover);
@@ -2983,7 +2998,7 @@ html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not
   outline-offset:2px;
 }
 /* 成熟产品单层纸隙外晕焦点环：杜绝与胶囊/按钮自身描边撞成双框 */
-:where(.band-pill,.v-pill,.lab-btn,.opt-pill,.switch-pill,.ah-sw,.vmap-j,.l-pill,.rv-chip,.rv-sk-pill,.rv-tbtn,.rv-gbtn,.fig-chip-btn,.stamp-btn,.choice-btn,.gs-chip,.set-nav-btn,.motion-tier,.pal-card,.style-card,.folder-box,.dossier,.hq-card,.vm-chap-hd,.ear-act,.v-step):focus-visible{
+:where(.band-pill,.v-pill,.lab-btn,.opt-pill,.switch-pill,.ah-sw,.vmap-j,.l-pill,.rv-chip,.rv-sk-pill,.rv-tbtn,.rv-gbtn,.fig-chip-btn,.stamp-btn,.choice-btn,.gs-chip,.set-nav-btn,.motion-tier,.pal-card,.style-card,.folder-box,.dossier,.vm-chap-hd,.ear-act,.v-step):focus-visible{
   outline:none;
   box-shadow:0 0 0 2px var(--lab-surface),0 0 0 4px var(--accent)!important;
 }
@@ -3784,7 +3799,7 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
   <div class="gs-list" id="learn-gsearch-list" role="listbox"></div>
   <div class="gs-foot">
     <span id="learn-gsearch-stat">全站离线索引已就绪</span>
-    <span>↑↓ 选择 · Enter 直达 · ESC 关闭</span>
+    <span>↑↓ 选择　Enter 直达　Esc 关闭</span>
   </div>
 </dialog>
 <script defer src="../../search-index.js" id="learn-search-script"></script>
@@ -3890,7 +3905,7 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
           '<span class="gs-row-t">'+hiText(it.t,terms)+'</span>'+
           (it.sub?'<span class="gs-row-sub">'+escHtml(it.sub)+'</span>':'')+
         '</div>'+
-        '<span class="gs-tag">'+escHtml((it.c?it.c+" · ":"")+(it.k||""))+'</span>'+
+        '<span class="gs-tag">'+escHtml((it.c?it.c+" ":"")+(it.k||""))+'</span>'+
       '</a>';
     }).join("");
     if(statEl){
@@ -4467,10 +4482,14 @@ document.addEventListener("DOMContentLoaded",function(){
     return {stop:function(){stopped=true;}};
   };
 
-  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 640–1040ms + 柔和三次缓动，零 Safari scrollIntoView 闪烁） ── */
+  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 柔和三次缓动） ── */
   var scrollRaf=0;
+  function finishLabScroll(){
+    scrollRaf=0;
+    window.dispatchEvent(new Event("learn:scroll-end"));
+  }
   function cancelLabScroll(){
-    if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0;}
+    if(scrollRaf){cancelAnimationFrame(scrollRaf);finishLabScroll();}
   }
   window.addEventListener("wheel",cancelLabScroll,{passive:true});
   window.addEventListener("touchstart",cancelLabScroll,{passive:true});
@@ -4492,9 +4511,9 @@ document.addEventListener("DOMContentLoaded",function(){
     var dist=Math.abs(delta);
     if(dist<2){window.scrollTo(0,dest);return 0;}
     var autoDur=mode==="gentle"
-      ? Math.round(Math.max(520,Math.min(820,420+Math.sqrt(dist)*8)))
-      : Math.round(Math.max(640,Math.min(1040,520+Math.sqrt(dist)*11)));
-    var dur=(opts&&opts.duration)?Math.max(240,Math.min(1200,opts.duration)):autoDur;
+      ? Math.round(Math.max(320,Math.min(420,300+Math.sqrt(dist)*2)))
+      : Math.round(Math.max(340,Math.min(480,320+Math.sqrt(dist)*3)));
+    var dur=(opts&&opts.duration)?Math.max(320,Math.min(1200,opts.duration)):autoDur;
     var t0=0;
     /* 柔和三次缓动（峰值速度仅为五次方的 48%，起止圆润、中段不瞬移） */
     function ease(p){return p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;}
@@ -4503,9 +4522,10 @@ document.addEventListener("DOMContentLoaded",function(){
       var p=Math.min(1,(now-t0)/dur);
       window.scrollTo(0,startY+delta*ease(p));
       if(p<1) scrollRaf=requestAnimationFrame(step);
-      else scrollRaf=0;
+      else finishLabScroll();
     }
     scrollRaf=requestAnimationFrame(step);
+    window.dispatchEvent(new Event("learn:scroll-start"));
     return dur;
   };
   /* ── 4.6 聚焦与滚动解耦原语（防原生 el.focus() 0ms 视口外硬跳 + 预判嵌套 .smooth-fold 最终高度同帧编排） ── */

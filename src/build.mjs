@@ -230,9 +230,9 @@ function summarizeCapabilities(course, code, slots, exams, scratchExams) {
       scaffold: coverage("scaffold", "含例题解析", "学案中暂无例题"),
       redsheet: coverage("redsheet", "可遮盖重点", "暂无可遮盖的重点"),
       // count 优先按节，只有试卷时按卷，复盘动态可用性在说明中单列。
-      scratch: { supported: hosts.length > 0, count: scratchLessons || scratchExams, note: hosts.join(" · ") || "暂无手写练习" },
+      scratch: { supported: hosts.length > 0, count: scratchLessons || scratchExams, note: hosts.join("、") || "暂无手写练习" },
       ask: coverage("ask", "有追问记录", "暂无与学案关联的追问记录"),
-      triage: { supported: sprint.length > 0, count: sprint.length, note: questions ? `${sprint.length} 套考卷 · ${questions} 道判型题` : "暂无限时判型题" },
+      triage: { supported: sprint.length > 0, count: sprint.length, note: questions ? `${sprint.length} 套考卷 ${questions} 道判型题` : "暂无限时判型题" },
       crossbridge: coverage("crossbridge", "可跨课跳转", "暂无两端均已发布的知识桥"),
     },
   };
@@ -336,7 +336,7 @@ function projectCourseGraph(cDir, course, lessons, examRecords) {
 for (const course of courses) {
   const courseCode = String(course.code || course.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2");
   searchIndex.push({
-    t: `${courseCode} · ${course.title}（课程主页）`,
+    t: `${courseCode} ${course.title}（课程主页）`,
     sub: course.titleEn || "",
     kw: course.textbook || "",
     c: courseCode,
@@ -417,7 +417,7 @@ for (const course of courses) {
         const secHref = `courses/${course.id}/${ch.id}/${sec.id}/index.html`;
         searchIndex.push({
           t: `§${sec.id} ${sec.title}`,
-          sub: `${ch.title} · ${sec.titleEn || ""}`,
+          sub: `${ch.title} ${sec.titleEn || ""}`,
           kw: cleanSnippet(kw, 240),
           c: courseCode,
           k: "学案",
@@ -472,7 +472,7 @@ for (const course of courses) {
               });
               searchIndex.push({
                 t: cleanSnippet(it.term, 72),
-                sub: `${course.title} · §${sec.id} ${sec.title}`,
+                sub: `${course.title} §${sec.id} ${sec.title}`,
                 kw: cleanSnippet(it.def, 120),
                 c: courseCode,
                 k: "术语",
@@ -486,7 +486,7 @@ for (const course of courses) {
             if (nTitle) {
               searchIndex.push({
                 t: nTitle,
-                sub: `${course.title} · §${sec.id} ${sec.title}`,
+                sub: `${course.title} §${sec.id} ${sec.title}`,
                 kw: cleanSnippet(b.paragraphs.map((p) => p.text || "").join(" "), 140),
                 c: courseCode,
                 k: "精讲",
@@ -514,7 +514,7 @@ for (const course of courses) {
                 }
                 searchIndex.push({
                   t: cleanSnippet(g.label, 72),
-                  sub: `${course.title} · §${sec.id} ${sec.title}`,
+                  sub: `${course.title} §${sec.id} ${sec.title}`,
                   kw: cleanSnippet(g.body, 120),
                   c: courseCode,
                   k: isExtra ? "了解" : "术语",
@@ -528,7 +528,7 @@ for (const course of courses) {
               if (!ln || !ln.bug) return;
               searchIndex.push({
                 t: cleanSnippet(ln.bug.prompt || ln.code, 72),
-                sub: `${course.title} · §${sec.id} 批改找错`,
+                sub: `${course.title} §${sec.id} 批改找错`,
                 kw: cleanSnippet((ln.bug.fix || "") + " " + (ln.bug.note || ""), 130),
                 c: courseCode,
                 k: "避坑",
@@ -540,7 +540,7 @@ for (const course of courses) {
             const title = cleanSnippet(b.title || b.label || "术语精讲与全英表达训练", 72);
             searchIndex.push({
               t: title,
-              sub: `${course.title} · §${sec.id} ${sec.title}`,
+              sub: `${course.title} §${sec.id} ${sec.title}`,
               kw: cleanSnippet([...(b.vocab || []).map((v) => v.en), ...(b.chunks || []).map((c) => c.en)].join(" "), 160),
               c: courseCode,
               k: "表达",
@@ -609,7 +609,7 @@ for (const course of courses) {
               const kindMap = { formula: "公式", table: "对照表", recap: "速记", steps: "步骤", code: "代码", trace: "推演", diagram: "结构图", labControl: "实验", bioVisual: "图解" };
               searchIndex.push({
                 t: title,
-                sub: `${course.title} · §${sec.id} ${sec.title}`,
+                sub: `${course.title} §${sec.id} ${sec.title}`,
                 kw: cleanSnippet(b.text || b.scenario || b.caption || b.warn || b.note || (Array.isArray(b.items) ? b.items.join(" ") : ""), 140),
                 c: courseCode,
                 k: kindMap[b.type] || "概念",
@@ -624,7 +624,7 @@ for (const course of courses) {
               if (pt) {
                 searchIndex.push({
                   t: pt,
-                  sub: `${course.title} · §${sec.id} ${sec.title}`,
+                  sub: `${course.title} §${sec.id} ${sec.title}`,
                   kw: cleanSnippet(pit.text || "", 120),
                   c: courseCode,
                   k: "避坑",
@@ -638,7 +638,7 @@ for (const course of courses) {
             if (exT) {
               searchIndex.push({
                 t: exT,
-                sub: `${course.title} · §${sec.id} ${sec.title}`,
+                sub: `${course.title} §${sec.id} ${sec.title}`,
                 kw: cleanSnippet(b.stem || "", 130),
                 c: courseCode,
                 k: "例题",
@@ -671,7 +671,7 @@ for (const course of courses) {
               if (qPlain) {
                 searchIndex.push({
                   t: qPlain,
-                  sub: `${course.title} · §${sec.id} ${sec.title}`,
+                  sub: `${course.title} §${sec.id} ${sec.title}`,
                   kw: cleanSnippet(it.a || "", 90),
                   c: courseCode,
                   k: "自测",
@@ -789,7 +789,7 @@ for (const course of courses) {
   }
   for (const exMeta of examsList) {
     searchIndex.push({
-      t: `${course.title} · ${exMeta.shortTitle}`,
+      t: `${course.title} ${exMeta.shortTitle}`,
       sub: `${courseCode} ${exMeta.hasGraded && exMeta.hasCoding ? "站内写码、L1–L3 分级盲测与考前冲刺" : exMeta.hasGraded ? "L1–L3 分级盲测与考前冲刺" : exMeta.hasCoding ? "站内写码与判型冲刺" : "限时判型与考前自检"}`,
       kw: "考前 冲刺 判型 错题 决策树 分级 盲测 L1 L2 L3 期末 期中",
       c: courseCode,
@@ -860,8 +860,8 @@ for (const course of courses) {
       bridgeCount: glossaryItems.length - coreCnt,
     };
     searchIndex.push({
-      t: `${course.title} · 双语术语词典（${glossaryItems.length} 词）`,
-      sub: `${courseCode} 核心精讲 ${coreCnt} 词 · 英汉衔接 ${glossaryItems.length - coreCnt} 词 · 同义检索与快刷`,
+      t: `${course.title} 双语术语词典（${glossaryItems.length} 词）`,
+      sub: `${courseCode} 核心精讲 ${coreCnt} 词 英汉衔接 ${glossaryItems.length - coreCnt} 词 同义检索与快刷`,
       kw: "词典 术语 词汇 双语 glossary 英汉 核心精讲 衔接 生疏词",
       c: courseCode,
       k: "词典",
@@ -871,8 +871,8 @@ for (const course of courses) {
     for (const it of glossaryItems) {
       const trail = it.appearances.map((a) => `§${a.secId}`).join(" → ");
       searchIndex.push({
-        t: cleanSnippet(`${it.en}${it.zhPlain ? ` · ${it.zhPlain}` : ""}`, 72),
-        sub: `${course.title} · 词典 · ${trail}`,
+        t: cleanSnippet(`${it.en}${it.zhPlain ? ` ${it.zhPlain}` : ""}`, 72),
+        sub: `${course.title} 词典 ${trail}`,
         kw: cleanSnippet(it.keywords, 140),
         c: courseCode,
         k: it.tier === "core" ? "核心术语" : "英汉衔接",
@@ -922,8 +922,8 @@ const sampleHref =
   "index.html";
 
 searchIndex.push(
-  { t: "薄弱点与间隔复盘台（错因诊断 · A4 急救单）", sub: "跨课汇总踩坑与到期重刷队列", kw: "错题 复盘 间隔重复 FSRS 薄弱点 急救单", c: "系统", k: "复盘", cat: "system", h: "review.html" },
-  { t: "统一设置中心（主题 · 排版 · 动效 · 插件 · BYOK）", sub: `${EYE_PALETTES.length} 套护眼色盘、直连模型配置与 JSON 备份`, kw: "主题 夜读 护眼 动效 插件 BYOK DeepSeek API 备份", c: "系统", k: "设置", cat: "system", h: "settings.html" },
+  { t: "薄弱点与间隔复盘台（错因诊断、A4 急救单）", sub: "跨课汇总踩坑与到期重刷队列", kw: "错题 复盘 间隔重复 FSRS 薄弱点 急救单", c: "系统", k: "复盘", cat: "system", h: "review.html" },
+  { t: "统一设置中心（主题、排版、动效、插件、BYOK）", sub: `${EYE_PALETTES.length} 套护眼色盘、直连模型配置与 JSON 备份`, kw: "主题 夜读 护眼 动效 插件 BYOK DeepSeek API 备份", c: "系统", k: "设置", cat: "system", h: "settings.html" },
   { t: "插件分类与注意事项（L1–L4 说明）", sub: "查看各层插件能力边界与离线降级规则", kw: "插件 L1 L2 L3 L4 离线 协议", c: "系统", k: "指南", cat: "system", h: "plugin-guide.html" }
 );
 

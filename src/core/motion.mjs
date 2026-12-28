@@ -159,7 +159,7 @@ html[data-style="brutalist"] :where(button:not([data-no-press]):not(.bv-pin):not
   outline-offset:2px;
 }
 /* 成熟产品单层纸隙外晕焦点环：杜绝与胶囊/按钮自身描边撞成双框 */
-:where(.band-pill,.v-pill,.lab-btn,.opt-pill,.switch-pill,.ah-sw,.vmap-j,.l-pill,.rv-chip,.rv-sk-pill,.rv-tbtn,.rv-gbtn,.fig-chip-btn,.stamp-btn,.choice-btn,.gs-chip,.set-nav-btn,.motion-tier,.pal-card,.style-card,.folder-box,.dossier,.hq-card,.vm-chap-hd,.ear-act,.v-step):focus-visible{
+:where(.band-pill,.v-pill,.lab-btn,.opt-pill,.switch-pill,.ah-sw,.vmap-j,.l-pill,.rv-chip,.rv-sk-pill,.rv-tbtn,.rv-gbtn,.fig-chip-btn,.stamp-btn,.choice-btn,.gs-chip,.set-nav-btn,.motion-tier,.pal-card,.style-card,.folder-box,.dossier,.vm-chap-hd,.ear-act,.v-step):focus-visible{
   outline:none;
   box-shadow:0 0 0 2px var(--lab-surface),0 0 0 4px var(--accent)!important;
 }

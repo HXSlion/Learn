@@ -632,7 +632,7 @@ function pluginPanel(courseCap) {
   });
   return `<section class="cp-panel" id="cp-plugins" aria-labelledby="cp-pl-heading" tabindex="-1" hidden>
     <button type="button" class="cp-back" id="cp-back">← 更多工具</button>
-    <div class="cp-row"><div><h2 id="cp-pl-heading">本课插件开关</h2><small>配备 ${count}/${PLUGINS_REGISTRY.length} · 仅影响本课程</small></div>
+    <div class="cp-row"><div><h2 id="cp-pl-heading">本课插件开关</h2><small>配备 ${count}/${PLUGINS_REGISTRY.length}，仅影响本课程</small></div>
       <a href="${REL}settings.html">全局设置 →</a>
     </div>
     <div class="cp-row" id="cp-pure" hidden>全局纯净模式已暂停所有插件<button type="button" id="cp-unmute">关闭全局纯净模式</button></div>
@@ -668,7 +668,7 @@ function renderCatalog(course, graph, exams, bridges) {
           ${node ? `<span>${node.blocks.length} 个概念块</span>` : ""}
           ${s.minutes ? `<span>约 ${esc(s.minutes)} 分钟</span>` : ""}
           ${node?.kind === "lab" ? '<span class="cp-chip">Lab</span>' : ""}
-          ${scope.length ? `<span class="cp-chip">${esc(scope.join(" · "))}</span>` : ""}
+          ${scope.length ? `<span class="cp-chip">${esc(scope.join("、"))}</span>` : ""}
           ${targets.has(id) ? '<span class="cp-chip cp-bridge">跨课桥</span>' : ""}
         </div>
       </a>`;
@@ -697,13 +697,13 @@ export function buildCoursePage({
   const code = courseCap.code;
   const mapBridges = courseBridges.map(bridge => {
     const target = allCourses?.find(c => c.id === bridge.targetCourseId);
-    const targetCourseTitle = target ? [target.code, target.title].filter(Boolean).join(" · ") : bridge.targetCourseTitle;
+    const targetCourseTitle = target ? [target.code, target.title].filter(Boolean).join(" ") : bridge.targetCourseTitle;
     return { ...bridge, targetCourseTitle };
   });
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(course.title)} · 课程主页 · Learn</title>
+<title>${esc(course.title)} 课程主页 Learn</title>
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>

@@ -663,7 +663,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       const progress = el(meta, "");
       el(meta, "sm-week", groupLabels.get(n.groupId));
       el(el(card, "sm-row"), "sm-cut", n.shortTitle);
-      const sub = n.subtitle || n.tags?.join(" · ");
+      const sub = n.subtitle || n.tags?.join("、");
       if (sub) el(card, "sm-sub sm-cut", sub);
       el(card, "sm-port");
       el(card, "sm-port sm-out");
@@ -1039,7 +1039,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
         link.dataset.bridgeId = bridge.id;
         link.href = bridge.targetHref;
         el(link, "", [bridge.targetCourseTitle || bridge.targetCourseId, bridge.targetShortTitle || bridge.label]
-          .filter(Boolean).join(" · "));
+          .filter(Boolean).join(" "));
         icon(link, "arrow");
         if (bridge.reason) el(section, "sm-reason", bridge.reason, "p");
       }
@@ -1205,9 +1205,9 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
         memo.value = memo.defaultValue = item.note;
       }
       preview.querySelector(".sm-kicker").textContent =
-        [n.secId, states[state], n.blocks?.length && progress.textContent].filter(Boolean).join("  ·  ");
+        [n.secId, states[state], n.blocks?.length && progress.textContent].filter(Boolean).join("  ");
       const reasons = preview.querySelector(".sm-note");
-      reasons.textContent = item.record.reviewReasons?.join(" · ") || "";
+      reasons.textContent = item.record.reviewReasons?.join("、") || "";
       reasons.hidden = !reasons.textContent;
       const body = preview.querySelector(".sm-related");
       body.replaceChildren();
@@ -1226,7 +1226,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
         }
       } else if (incoming.some(l => l.a)) {
         const why = incoming.find(l => l.a && l.edge.type === "prereq") || incoming.find(l => l.a);
-        el(body, "", why.a.n.shortTitle + " · " + (why.edge.reason || why.edge.label || "关联知识"), "p");
+        el(body, "", why.a.n.shortTitle + " " + (why.edge.reason || why.edge.label || "关联知识"), "p");
       }
       if (n.blocks?.length) el(body, "sm-kicker", "概念块");
       (n.blocks || []).forEach((block, i) => {

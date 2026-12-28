@@ -9,6 +9,7 @@
  * 用法：node src/verify-formal.mjs
  */
 import fs from "node:fs";
+import { LIVING_CANVAS_JS } from "./core/living-canvas.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { EYE_PALETTES, PLUGINS_REGISTRY, PLUGIN_DETAILS, STORE_RUNTIME_JS } from "./core/store.mjs";
@@ -748,6 +749,52 @@ for (const id of ["biol110", "cs201", "math105", "math206"]) {
     id + " 缺少已发布学案图谱或词典覆盖");
 }
 console.log("✔ 四门课图谱与双语词典覆盖已发布学案");
+
+// 运行真实画布脚本。用相同逻辑点驱动两帧，比较独立于设备像素和留白的绘图指令。
+{
+  const boot = new Function("window", "document", "getComputedStyle", "requestAnimationFrame",
+    LIVING_CANVAS_JS + "\nreturn createLivingMathCanvas;");
+  function sample(canvasMode, width, height, devicePixelRatio, u, v) {
+    let tick, move, sx, sy, x, y;
+    const noop = () => {};
+    const commands = [];
+    const ctx = {
+      setTransform(a, b, c, d, e, f) { sx = a; sy = d; x = e; y = f; },
+      scale(a, b) { sx *= a; sy *= b; },
+      translate(a, b) { x += a * sx; y += b * sy; },
+      clearRect() { commands.length = 0; },
+      beginPath: noop, closePath: noop, stroke: noop, fill: noop,
+    };
+    for (const cmd of ["moveTo", "lineTo", "arc", "fillRect", "strokeRect"]) {
+      ctx[cmd] = (...args) => commands.push([cmd, ...args]);
+    }
+    const host = {
+      getBoundingClientRect: () => ({ left: 11, top: 19, width, height }),
+      addEventListener(type, fn) { if (type === "pointermove") move = fn; },
+    };
+    const canvas = { parentElement: host, getContext: () => ctx, getBoundingClientRect: host.getBoundingClientRect };
+    const create = boot({ devicePixelRatio, addEventListener: noop },
+      { body: { classList: { contains: () => false } }, addEventListener: noop },
+      () => ({ getPropertyValue: () => "" }), fn => { tick = fn; return 1; });
+    create(canvas, () => ({ course: { canvasMode } }));
+    const scale = Math.min(width / 450, height / 240);
+    move({ clientX: 11 + width / 2 + (u - .5) * 450 * scale, clientY: 19 + height / 2 + (v - .5) * 240 * scale });
+    tick(0);
+    tick(40);
+    const dx = width / canvas.width, dy = height / canvas.height;
+    assert(Math.abs(sx * dx - scale) < 1e-8 && Math.abs(sy * dy - scale) < 1e-8 &&
+      Math.abs((x + 225 * sx) * dx - width / 2) < 1e-8 && Math.abs((y + 120 * sy) * dy - height / 2) < 1e-8,
+      canvasMode + " 画布未等比居中");
+    return JSON.stringify(commands, (_, n) => typeof n === "number" ? n.toFixed(7) : n);
+  }
+  for (const mode of ["bio", "algo", "calculus", "prob", "linalg"]) {
+    const reference = sample(mode, 450, 240, 1, .25, .75);
+    assert(reference !== sample(mode, 450, 240, 1, .5, .5), mode + " 指针失效");
+    for (const [w, h, dpr] of [[1192, 191.5, 1.25], [132.25, 298, 3], [430, 229.328, 2]]) {
+      assert(reference === sample(mode, w, h, dpr, .25, .75), mode + " 跨屏逻辑绘图或指针反投影失真");
+    }
+  }
+}
 
 /* ── 5. Spec 5: 活几何图数学不变量（1,500+ 属性测试）+ 交互状态机 ── */
 function computeOrthTangents(fam, opx, opy) {
