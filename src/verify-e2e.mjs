@@ -3703,6 +3703,177 @@ async function verifyResponsive(browser, engineName) {
   }
 }
 
+// M8 盲审。读取呈现在屏幕上的矩阵与文字范围，避免仅凭缩放读数或存储值判定通过。
+async function verifyM8Framing(browser, engine) {
+  const test = (ok, message) => check(engine, ok, "M8 取景 " + message);
+  const courses = ["biol110", "cs201", "math105", "math206"];
+  function camera() {
+    const world = document.querySelector(".sm-world");
+    const m = new DOMMatrixReadOnly(getComputedStyle(world).transform);
+    return [m.a * Number(world.style.getPropertyValue("--pz-ss")), m.e, m.f];
+  }
+  function titles({ cards, groups }) {
+    const bad = [];
+    if (document.querySelectorAll(".sm-node .sm-row .sm-cut").length !== cards ||
+        document.querySelectorAll(".sm-head .sm-cut").length !== groups) bad.push("缺少标题");
+    for (const label of document.querySelectorAll(".sm-head .sm-cut,.sm-node .sm-row .sm-cut")) {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const r = label.getBoundingClientRect();
+      const box = label.closest(".sm-node,.sm-group").getBoundingClientRect();
+      const lines = [...range.getClientRects()];
+      if (!r.width || !lines.length || lines.length > (label.closest(".sm-head") ? 1 : 2) || lines.some(t =>
+        t.width > r.width + .1 || t.left < box.left - .1 || t.right > box.right + .1 ||
+        t.top < box.top - .1 || t.bottom > box.bottom + .1)) bad.push(label.innerText);
+    }
+    return bad;
+  }
+  const results = [];
+  for (const [width, height, dpr] of [[390, 844, 3], [834, 1112, 2], [1440, 900, 1], [1440, 900, 2]]) {
+    const phone = width === 390;
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr,
+      isMobile: phone, hasTouch: width < 1000, reducedMotion: dpr === 1 ? "no-preference" : "reduce" });
+    const settled = () => page.waitForFunction(() => document.querySelector("#pane-ledger[hidden]") &&
+      document.querySelector(".sm-ready .sm-world:not(.is-anim):not(.is-interacting)"));
+    try {
+      await page.addInitScript(() => localStorage.setItem("learn-palette", "astrolabe"));
+      for (const course of courses) {
+        const id = [course, width, dpr].join("/");
+        const graph = readGraph(course);
+        const checkTitles = mode => page.evaluate(titles, {
+          cards: graph.nodes.length, groups: mode === "week" ? graph.groups.length : 0,
+        });
+        await page.goto(baseUrl + "/courses/" + course + "/index.html");
+        if (phone) await page.tap('[data-am="atlas"]');
+        await settled();
+        await page.evaluate(() => document.fonts.ready);
+        if (!phone) {
+          const bad = await checkTitles("week");
+          test(!bad.length, id + " 标题越界 " + bad);
+          if (course === "math105" && width === 1440) {
+            const before = await page.evaluate(camera);
+            await page.mouse.dblclick(770, 390);
+            await settled();
+            const after = await page.evaluate(camera);
+            const drift = Math.hypot(...[770, 390].map((p, i) =>
+              (p - before[i+1]) * after[0] / before[0] + after[i+1] - p));
+            test(after[0] > before[0] && drift < .1, id + " 双击偏移 " + drift);
+            await page.mouse.dblclick(770, 390);
+            await settled();
+            const back = await page.evaluate(camera);
+            test(before.every((v, i) => Math.abs(v - back[i]) < .05), id + " 双击回中偏离 HUD 全览");
+            results.push([id, "dblclick", drift]);
+          }
+          if (course !== "biol110" && course !== "math105") continue;
+        }
+        for (const mode of ["week", "tree"]) {
+          if (mode === "tree") await page.click('[data-mode="tree"]');
+          await settled();
+          const tag = id + "/" + mode;
+          if (!phone) {
+            const initial = await page.evaluate(camera);
+            await page.click('.sm-zoom[aria-label="放大"]');
+            await settled();
+            const zoomed = await page.evaluate(camera);
+            await page.mouse.move(width * .51, height * .54);
+            await page.mouse.down();
+            await page.mouse.move(width * .51 + 61, height * .54 + 29, { steps: 4 });
+            await page.mouse.up();
+            await settled();
+            const before = await page.evaluate(camera);
+            test(before[0] > initial[0] && Math.abs(before[1] - zoomed[1] - 61) < 1 &&
+              Math.abs(before[2] - zoomed[2] - 29) < 1, tag + " 未实际缩放平移");
+            await page.click('[data-am="compact"]');
+            await page.waitForSelector(".sm-map", { state: "detached" });
+            await page.click('[data-am="atlas"]');
+            await settled();
+            const after = await page.evaluate(camera);
+            const delta = before.map((v, i) => Math.abs(v - after[i]));
+            test(delta[0] < .0001 && delta[1] < .05 && delta[2] < .05, tag + " 目录往返漂移 " + delta);
+            results.push([tag, "restore", delta]);
+            continue;
+          }
+
+          // 两布局的首个可见标题均须避开渐隐区；用原分辨率局部截图验证字迹。
+          const header = await page.evaluate(mode => {
+            const stage = document.querySelector(".sm-stage");
+            const edge = stage.getBoundingClientRect().top + parseFloat(getComputedStyle(stage, "::after").height);
+            const labels = document.querySelectorAll(mode === "week" ? ".sm-head .sm-cut" : ".sm-branch-name");
+            const first = [...labels].filter(el => {
+              const r = el.getBoundingClientRect();
+              return r.left >= 0 && r.right <= innerWidth && r.bottom > 0;
+            }).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+            if (!first) return null;
+            const { x, y, width, height } = first.getBoundingClientRect();
+            const top = first.closest(".sm-group")?.getBoundingClientRect().top ?? y;
+            return { clip: { x, y, width, height }, top, edge, text: first.textContent };
+          }, mode);
+          test(header && header.top >= header.edge && header.clip.y + header.clip.height < height - 76,
+            tag + " 组头进入幕布 " + JSON.stringify(header));
+          if (header && header.clip.y > 0 && header.clip.y < height) {
+            const data = await page.screenshot({ clip: header.clip });
+            const contrast = await page.evaluate(async png => {
+              const image = new Image();
+              image.src = "data:image/png;base64," + png;
+              await image.decode();
+              const c = document.createElement("canvas").getContext("2d");
+              c.canvas.width = image.width;
+              c.canvas.height = image.height;
+              c.drawImage(image, 0, 0);
+              const pixels = c.getImageData(0, 0, image.width, image.height).data;
+              let min = 255, max = 0;
+              for (let i = 0; i < pixels.length; i += 4) {
+                const luma = .299 * pixels[i] + .587 * pixels[i+1] + .114 * pixels[i+2];
+                min = Math.min(min, luma);
+                max = Math.max(max, luma);
+              }
+              return Math.round(max - min);
+            }, data.toString("base64"));
+            test(contrast >= 85, tag + " 组头灰度极差 " + contrast);
+            results.push([tag, header.text, header.top, contrast]);
+          }
+          for (const target of [.72, 1]) {
+            const s = (await page.evaluate(camera))[0];
+            if (target === 1) {
+              await page.locator(".sm-stage").evaluate((stage, s) => stage.dispatchEvent(new WheelEvent("wheel", {
+                ctrlKey: true, deltaY: Math.log(s) / .008, clientX: 170, clientY: 390, cancelable: true,
+              })), s);
+              await page.evaluate(() => new Promise(requestAnimationFrame));
+              await settled();
+            }
+            const bad = await checkTitles(mode);
+            test(Math.abs((await page.evaluate(camera))[0] - target) < .001 && !bad.length, tag + " " + target + " 标题越界 " + bad);
+          }
+          if (mode === "week") {
+            await page.tap(".sm-fit");
+            await settled();
+            const targets = await page.evaluate(() => {
+              const group = document.querySelector(".sm-group");
+              const mark = group.querySelector(".sm-watermark").getBoundingClientRect();
+              const name = group.querySelector(".sm-cut").getBoundingClientRect();
+              const center = r => [r.x + r.width / 2, r.y + r.height / 2];
+              const label = center(mark), blank = center(name);
+              return { label, blank, hit: !!document.elementFromPoint(...label)?.closest("button"),
+                ghost: !!document.elementFromPoint(...blank)?.closest("button") };
+            });
+            const before = await page.evaluate(camera);
+            await page.mouse.click(...targets.blank);
+            await settled();
+            const blankScale = (await page.evaluate(camera))[0];
+            await page.touchscreen.tap(...targets.label);
+            await settled();
+            const focused = await page.evaluate(camera);
+            test(targets.hit && !targets.ghost && blankScale === before[0] && focused[0] > before[0],
+              tag + " 全览热区错位 " + JSON.stringify({ targets, before, blankScale, focused }));
+            test((await page.locator(".sm-group").first().boundingBox()).y >= header.edge, tag + " 聚焦后组头进入幕布");
+          }
+        }
+      }
+    } finally { await page.close(); }
+  }
+  console.log("  M8 取景实测 " + JSON.stringify(results));
+}
+
 // M8 同时检查逻辑坐标、可点击的文字、合成层和浏览器实际截图。DOM 完整不能证明没有白帧。
 async function verifyM8(browser, engine) {
   const test = (ok, msg) => check(engine, ok, "M8 " + msg);
@@ -4372,7 +4543,7 @@ async function runEngineSuite(engine) {
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
   const stages = [verifyResponsive, verifyWave3, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
-    verifyM8, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
+    verifyM8, verifyM8Framing, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   async function runStages(_, index) {
     const browser = await playwright[engine].launch({ headless: true, channel });
     try {

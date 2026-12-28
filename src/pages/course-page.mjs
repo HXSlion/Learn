@@ -15,7 +15,7 @@ html:has([data-course-view="map"]){scrollbar-gutter:auto}
 body.has-topbar{--nav-h:var(--topbar-h,56px);--cp-gutter:clamp(12px,2.5vw,42px)}
 body.has-topbar main.cp-wrap{
   --gutter:var(--cp-gutter);--tint:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));
-  --hud-top:calc(var(--nav-h) + var(--head-h,110px));--hud-bottom:90px;
+  --hud-top:calc(var(--nav-h) + var(--head-h,110px));--hud-bottom:90px;--hud-feather:52px;
   --hud-ink:color-mix(in srgb,var(--accent) 70%,var(--ink));
   --hair:color-mix(in srgb,var(--ink) 14%,transparent);
   --paper:color-mix(in srgb,var(--lab-surface) 94%,transparent);
@@ -123,7 +123,7 @@ body.has-topbar main.cp-wrap{
 #skill-map-host .sm-map{border:none;border-radius:0;box-shadow:none;background:var(--bg)}
 /* 与实测 HUD 底边同移。仅遮盖舞台，视口外的菜单和预览不参与遮罩。 */
 #skill-map-host .sm-stage::after{
-  content:"";position:absolute;inset:0 0 auto;height:calc(var(--hud-top) + 52px);
+  content:"";position:absolute;inset:0 0 auto;height:calc(var(--hud-top) + var(--hud-feather));
   pointer-events:none;background:linear-gradient(to bottom,
     var(--bg),color-mix(in srgb,var(--bg) 98%,transparent) var(--hud-top),
     color-mix(in srgb,var(--bg) 85%,transparent) calc(100% - 40px),
@@ -448,7 +448,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
 
   function save() {
     clearTimeout(saveTimer);
-    if (map) state.camera = { ...map.getCameraState(), resumeId, narrow: host.clientWidth < 720 };
+    if (map) state.camera = { ...map.getCameraState(), resumeId };
     if (!catalog.hidden && !catalog.inert) state.catalogY = scrollY;
     try { sessionStorage.setItem(stateKey, JSON.stringify(state)); } catch {}
   }
@@ -466,7 +466,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
   function mount(justLitId) {
     const overlay = currentOverlay();
     const saved = state.camera;
-    const narrow = host.clientWidth < 720;
+    const narrow = (host.clientWidth || innerWidth) < 720;
     const changedEntry = narrow && saved && saved.resumeId !== resumeId;
     if (changedEntry) delete state.activeId;
     const camera = !justLitId && saved && [saved.scale, saved.tx, saved.ty].every(Number.isFinite) &&
@@ -548,12 +548,13 @@ function installCoursePage(COURSE, graphData, courseBridges) {
       if (token !== generation) return;
       animations.forEach(a => a.cancel());
       animations = [];
-      outgoing.hidden = true;
+      // 卸载前在原视口中保存相机，隐藏后的宿主宽度为零。
       if (!isMap && map) {
         save();
         map.destroy();
         map = null;
       }
+      outgoing.hidden = true;
       // 动画中若已转往其他控件，不能把焦点抢回来。
       if (trigger && (document.activeElement === trigger || document.activeElement === document.body)) {
         const box = !isMap && catalogFocus?.getBoundingClientRect();

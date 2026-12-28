@@ -3566,7 +3566,7 @@ html[data-style="brutalist"] .sm-world.pz-large{
     color-mix(in srgb,var(--lab-surface) 36%,transparent);
 }
 .sm-watermark{
-  position:absolute;right:.22em;top:.12em;color:var(--tone);font:900 3.35em/1 var(--round);pointer-events:none;
+  position:absolute;right:.22em;top:.12em;color:var(--tone);font:900 3.13em/1 var(--round);pointer-events:none;
   opacity:calc(var(--sm-watermark,.13) + .55 * var(--sm-overview-t));
 }
 .xa-night .sm-watermark{--sm-watermark:.17}
@@ -3574,10 +3574,13 @@ html[data-style="brutalist"] .sm-world.pz-large{
   color-mix(in srgb,var(--tone) 16%,transparent),transparent)}
 .sm-branch-name{position:absolute;color:var(--tone);font-size:.87em;font-weight:800;letter-spacing:.08em;white-space:nowrap}
 .sm-group .sm-head{
-  position:relative;display:flex;align-items:center;gap:.52em;max-width:74%;padding:1.15em .4em 1.15em 1.15em;
+  position:relative;display:flex;align-items:center;gap:.52em;width:100%;padding:1.15em .4em 1.15em 1.15em;
   z-index:1;border-radius:inherit;font-weight:750;font-size:1.07em;
 }
 .sm-head:hover{color:var(--tone)}
+/* 同一语义按钮，概览只让可见章号接收点击，空白仍可平移。 */
+.sm-overview .sm-head{pointer-events:none}
+.sm-overview .sm-watermark{pointer-events:auto}
 .sm-cut{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sm-count{flex:none;color:var(--tone);font:700 .8em var(--round);font-variant-numeric:tabular-nums}
 .sm-sub{color:var(--ink2);font-size:.78em;font-weight:500}
@@ -3612,8 +3615,8 @@ html[data-style="brutalist"] .sm-world.pz-large{
 .sm-exam:is(:hover,:focus-visible){background:var(--accent-soft)}
 .sm-exam.sm-short{font-size:1em;max-width:8em;height:2.04em;padding-inline:.7em}
 .sm-map .sm-node{
-  --tone:var(--accent);left:0;top:0;display:flex;flex-direction:column;justify-content:center;gap:.38em;
-  padding:0 1.05em;background:var(--lab-surface);border:var(--sm-edge);border-radius:.8em;box-shadow:var(--sm-shadow);
+  --tone:var(--accent);left:0;top:0;display:flex;flex-direction:column;justify-content:center;gap:.24em;
+  padding:0 .8em;background:var(--lab-surface);border:var(--sm-edge);border-radius:.8em;box-shadow:var(--sm-shadow);
 }
 .sm-node::before{content:"";position:absolute;left:0;top:14%;height:72%;width:.1875em;border-radius:.2em;background:var(--tone)}
 .sm-map.sm-switching .sm-node{transition:transform 320ms var(--sm-ease),opacity 185ms var(--sm-ease)}
@@ -3662,8 +3665,8 @@ html[data-style="brutalist"] .sm-world.pz-large{
 .sm-row,.sm-meta{gap:.45em;width:100%;min-width:0}
 .sm-row{font-weight:800}
 .sm-node > .sm-sub{width:100%;font-size:.77em}
-.sm-node .sm-row{font-size:1.08em}
-@media(max-width:719px){.sm-node .sm-row{font-size:1.16em}}
+.sm-node .sm-row{font-size:1.08em;line-height:1.12;flex:none}
+.sm-node .sm-row .sm-cut{white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
 .sm-code{margin-right:auto;font:700 1.1em/1 ui-monospace,monospace;letter-spacing:.04em}
 .sm-week{padding:.2em .45em;border-radius:.4em;background:var(--lab-surface-3);color:var(--ink2)}
 .sm-map[data-layout="week"] .sm-week{display:none}
@@ -3708,7 +3711,7 @@ html[data-style="brutalist"] .sm-world.pz-large{
   transition:none;transform:translateY(calc(.4em * var(--sm-simple-t))) scale(calc(1 + .06 * var(--sm-simple-t)));
 }
 .sm-node :is(.sm-row,.sm-veil,.sm-note-mark),.sm-meta > :not(.sm-code,.sm-bridge-badge,.sm-blocks),
-.sm-group .sm-head{opacity:calc(1 - var(--sm-overview-t))}
+.sm-head > :not(.sm-watermark){opacity:calc(1 - var(--sm-overview-t))}
 .sm-node .sm-code{
   transform:translate(calc((7.7em - 50%) * var(--sm-overview-t)),calc(1.7em * var(--sm-overview-t)))
     scale(calc(1 + .45 * var(--sm-overview-t)));
@@ -3912,7 +3915,7 @@ html:has([data-course-view="map"]){scrollbar-gutter:auto}
 body.has-topbar{--nav-h:var(--topbar-h,56px);--cp-gutter:clamp(12px,2.5vw,42px)}
 body.has-topbar main.cp-wrap{
   --gutter:var(--cp-gutter);--tint:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));
-  --hud-top:calc(var(--nav-h) + var(--head-h,110px));--hud-bottom:90px;
+  --hud-top:calc(var(--nav-h) + var(--head-h,110px));--hud-bottom:90px;--hud-feather:52px;
   --hud-ink:color-mix(in srgb,var(--accent) 70%,var(--ink));
   --hair:color-mix(in srgb,var(--ink) 14%,transparent);
   --paper:color-mix(in srgb,var(--lab-surface) 94%,transparent);
@@ -4020,7 +4023,7 @@ body.has-topbar main.cp-wrap{
 #skill-map-host .sm-map{border:none;border-radius:0;box-shadow:none;background:var(--bg)}
 /* 与实测 HUD 底边同移。仅遮盖舞台，视口外的菜单和预览不参与遮罩。 */
 #skill-map-host .sm-stage::after{
-  content:"";position:absolute;inset:0 0 auto;height:calc(var(--hud-top) + 52px);
+  content:"";position:absolute;inset:0 0 auto;height:calc(var(--hud-top) + var(--hud-feather));
   pointer-events:none;background:linear-gradient(to bottom,
     var(--bg),color-mix(in srgb,var(--bg) 98%,transparent) var(--hud-top),
     color-mix(in srgb,var(--bg) 85%,transparent) calc(100% - 40px),
@@ -7306,6 +7309,11 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     function computeFit(){
+      // 支持带 HUD 的视口。双击放大判定和回中必须使用同一全览基准。
+      if(opts.fitState){
+        var state=opts.fitState();
+        return {s:state.scale,x:state.tx,y:state.ty};
+      }
       var vs=viewSize();
       var availW=Math.max(120, vs.w - pad*2);
       var availH=Math.max(100, vs.h - pad*2);
@@ -7822,7 +7830,7 @@ window.__learnIcon=window.__labIcon=(function(){
     let scope = Object.hasOwn(scopes, opts.examFilter) ? opts.examFilter : "all";
     let active = opts.activeId || opts.justLitId, hovered, selected, keyboard;
     let pathIds = [], width, height, camera, lod, openTimer, miniDrag, restoring;
-    let view, cap, overview;
+    let view, cap, overview, lastWidth = hostEl.clientWidth || innerWidth;
     const capped = new Set();
     let peekId, peekTimer;
     const map = el(hostEl, "sm-map", null, "section");
@@ -7946,13 +7954,13 @@ window.__learnIcon=window.__labIcon=(function(){
       fields.set(g.id, "var(--" + tone + ")");
       place(box, g.x, g.y, g.w, g.h);
       svg(miniWorld, "rect", { class: "sm-region", x: g.x, y: g.y, width: g.w, height: g.h, rx: 36 });
-      el(box, "sm-watermark", groupLabels.get(g.id));
       const head = button(box, "sm-head", "", () => focusGroup(g.id));
       head.setAttribute("data-no-press", "");
+      el(head, "sm-watermark", groupLabels.get(g.id)).setAttribute("aria-hidden", "true");
       el(head, "sm-ring");
       el(head, "sm-cut", g.title);
       const count = el(head, "sm-count");
-      box.addEventListener("dblclick", event => {
+      if (!opts.hud) box.addEventListener("dblclick", event => {
         event.stopPropagation();
         if (event.target === box) focusGroup(g.id);
       });
@@ -8740,15 +8748,18 @@ window.__learnIcon=window.__labIcon=(function(){
 
     // 只给自动取景留白，拖动、捏合、缩略图仍共用整块舞台的逻辑坐标。
     function insets() {
-      if (!opts.hud) return { top: 0, bottom: 0 };
+      if (!opts.hud) return { top: 0, bottom: 0, feather: 0 };
       const { head } = opts.hud;
       const top = parseFloat(getComputedStyle(head).top) + head.offsetHeight;
-      const bottom = parseFloat(getComputedStyle(map).getPropertyValue("--hud-bottom"));
-      return { top, bottom };
+      const style = getComputedStyle(map);
+      const bottom = parseFloat(style.getPropertyValue("--hud-bottom"));
+      const feather = parseFloat(style.getPropertyValue("--hud-feather")) || 0;
+      return { top, bottom, feather };
     }
     function frameState(rect, pad, limit) {
-      const { top, bottom } = insets();
-      const w = stage.clientWidth, h = stage.clientHeight - top - bottom;
+      const { top: hud, bottom, feather } = insets();
+      const w = stage.clientWidth, top = hud + (w < 720 ? feather : 0);
+      const h = stage.clientHeight - top - bottom;
       const scale = Math.min(limit, Math.max(100, w - 2 * pad) / rect.w, Math.max(80, h - 2 * pad) / rect.h);
       return { scale, tx: w / 2 - midX(rect) * scale, ty: top + h / 2 - midY(rect) * scale };
     }
@@ -8762,14 +8773,17 @@ window.__learnIcon=window.__labIcon=(function(){
           [...nodes.values()].find(item => !item.incoming.length) || nodes.values().next().value;
         const { n } = entry;
         const group = groups.find(g => g.id === n.groupId);
-        // 入口靠边时把空白留给相邻列。长周只偏移到仍能完整看见续读卡的位置。
+        // 入口靠边时把空白留给相邻列。
         const s = clamp((w - 40) / 480, .55, .72);
-        const { top, bottom } = insets();
+        const { top, bottom, feather } = insets();
         const h = stage.clientHeight - top - bottom;
-        const room = Math.max(0, (h - 72) / (2 * s) - n.h / 2);
-        const y = group ? clamp(midY(group), midY(n) - room, midY(n) + room) : midY(n);
+        // 优先居中整周；长周仍让组头和续读卡同时可见。末排放不下组头时保住续读卡。
+        const entryTop = top + feather + 8;
+        const low = entryTop - (group?.y ?? n.y) * s;
+        const high = top + h - 16 - (n.y + n.h) * s;
+        const ty = clamp(top + h / 2 - midY(group || n) * s, low <= high ? low : entryTop - n.y * s, high);
         const x = clamp(midX(n), (w / 2 - 12) / s, width - (w / 2 - 12) / s);
-        return { scale: s, tx: w / 2 - x * s, ty: top + h / 2 - y * s };
+        return { scale: s, tx: w / 2 - x * s, ty };
       }
       return frameState({ x: 0, y: 0, w: width, h: height }, 16, 1.2);
     }
@@ -8942,6 +8956,7 @@ window.__learnIcon=window.__labIcon=(function(){
 
     // 相机回调只改固定数量的视口属性，LOD 在回退方向保留 0.04 滞回区。
     function syncView(scale, tx, ty, { w, h }) {
+      if (w > 0) lastWidth = w;
       view = { scale, tx, ty, w, h };
       if (centerText) {
         const action = w >= 720 ? "center" : width * scale <= w - 30 ? "focus" : "all";
@@ -8978,7 +8993,7 @@ window.__learnIcon=window.__labIcon=(function(){
     const initialState = opts.hud && (opts.camera || (stage.clientWidth >= 720 && nodes.has(active)
       ? frameState(nodes.get(active).n, 22, 1.32) : framing(true)));
     camera = window.__labPanZoom(stage, world, {
-      vectorWorld: true, initialState,
+      vectorWorld: true, initialState, fitState: opts.hud ? () => framing(false) : null,
       natW: width, natH: height, minScale: .02, maxScale: 2.8, maxFitScale: 1.2, pad: 16, onFrame: syncView,
       onSettle: () => syncBackground(true),
       onChange(scale, tx, ty) {
@@ -9011,7 +9026,7 @@ window.__learnIcon=window.__labIcon=(function(){
         pathIds = Array.from(nodeIds || []).filter(id => nodes.has(id));
         highlight();
       },
-      fit, getCameraState: camera.getState,
+      fit, getCameraState: () => ({ ...camera.getState(), narrow: lastWidth < 720 }),
       dismissSearch() { finder.hidden = true; },
       restoreCameraState(state) { camera.setState(state, false); },
       destroy() {
@@ -9880,7 +9895,7 @@ window.__learnIcon=window.__labIcon=(function(){
 
   function save() {
     clearTimeout(saveTimer);
-    if (map) state.camera = { ...map.getCameraState(), resumeId, narrow: host.clientWidth < 720 };
+    if (map) state.camera = { ...map.getCameraState(), resumeId };
     if (!catalog.hidden && !catalog.inert) state.catalogY = scrollY;
     try { sessionStorage.setItem(stateKey, JSON.stringify(state)); } catch {}
   }
@@ -9898,7 +9913,7 @@ window.__learnIcon=window.__labIcon=(function(){
   function mount(justLitId) {
     const overlay = currentOverlay();
     const saved = state.camera;
-    const narrow = host.clientWidth < 720;
+    const narrow = (host.clientWidth || innerWidth) < 720;
     const changedEntry = narrow && saved && saved.resumeId !== resumeId;
     if (changedEntry) delete state.activeId;
     const camera = !justLitId && saved && [saved.scale, saved.tx, saved.ty].every(Number.isFinite) &&
@@ -9980,12 +9995,13 @@ window.__learnIcon=window.__labIcon=(function(){
       if (token !== generation) return;
       animations.forEach(a => a.cancel());
       animations = [];
-      outgoing.hidden = true;
+      // 卸载前在原视口中保存相机，隐藏后的宿主宽度为零。
       if (!isMap && map) {
         save();
         map.destroy();
         map = null;
       }
+      outgoing.hidden = true;
       // 动画中若已转往其他控件，不能把焦点抢回来。
       if (trigger && (document.activeElement === trigger || document.activeElement === document.body)) {
         const box = !isMap && catalogFocus?.getBoundingClientRect();
