@@ -22,7 +22,7 @@ function pluginCourseRow(course) {
   const count = PLUGINS_REGISTRY.filter(p => caps[p.id].supported).length;
   return `<div class="pl-course" data-course-id="${id}">
     <div class="pl-course-info">
-      <b>${code}</b><span>· 配备 ${count}/${PLUGINS_REGISTRY.length}</span>
+      <b>${code}</b><span>配备 ${count}/${PLUGINS_REGISTRY.length}</span>
       <span class="pl-source"></span>
     </div>
     <div class="pl-actions">
@@ -509,7 +509,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
             ${STYLE_PRESETS.map(
               (st) => `<button type="button" class="style-card is-${st.id}" data-set-style="${st.id}" aria-pressed="false">
                 <div class="st-mini" aria-hidden="true">
-                  <div class="st-mini-l"><b>${st.id === "editorial" ? "§1.1 柔和书卷" : "§1.1 印刷手账"}</b><span>${st.id === "editorial" ? "1.5px 柔边 · 轻弥散影" : "2px 实墨线 · 实体硬投影"}</span></div>
+                  <div class="st-mini-l"><b>${st.id === "editorial" ? "§1.1 柔和书卷" : "§1.1 印刷手账"}</b><span>${st.id === "editorial" ? "1.5px 柔边，轻弥散影" : "2px 实墨线，实体硬投影"}</span></div>
                   <span class="st-mini-btn">继续学 →</span>
                 </div>
                 <div class="st-meta">
@@ -539,14 +539,14 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
               <div class="theme-col-hd"><span>${IC("sun")} 白昼默认</span><small>${dayPals.length} 套浅色</small></div>
               <div class="theme-sub-lbl"><span>纸面护眼</span><span>${dayReadPals.length} 套</span></div>
               ${dayReadPals.map((p) => renderPalCard(p, "day")).join("")}
-              <div class="theme-sub-lbl is-code"><span>编程代码 · IDE 风格</span><span>${dayCodePals.length} 套</span></div>
+              <div class="theme-sub-lbl is-code"><span>编程代码 IDE 风格</span><span>${dayCodePals.length} 套</span></div>
               ${dayCodePals.map((p) => renderPalCard(p, "day")).join("")}
             </div>
             <div class="theme-col">
               <div class="theme-col-hd"><span>${IC("moon")} 夜读默认</span><small>${nightPals.length} 套暗色</small></div>
               <div class="theme-sub-lbl"><span>纸面护眼</span><span>${nightReadPals.length} 套</span></div>
               ${nightReadPals.map((p) => renderPalCard(p, "night")).join("")}
-              <div class="theme-sub-lbl is-code"><span>编程代码 · IDE 风格</span><span>${nightCodePals.length} 套</span></div>
+              <div class="theme-sub-lbl is-code"><span>编程代码 IDE 风格</span><span>${nightCodePals.length} 套</span></div>
               ${nightCodePals.map((p) => renderPalCard(p, "night")).join("")}
               <div class="theme-sub-lbl is-special"><span>限定主题</span><span>${nightSpecialPals.length} 套</span></div>
               ${nightSpecialPals.map((p) => renderPalCard(p, "night")).join("")}
@@ -772,7 +772,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         <article class="set-card">
           <div class="set-card-hd">
             <div>
-              <h2>${IC("key")} 本地直连模型（BYOK · 可选）</h2>
+              <h2>${IC("key")} 本地直连模型（BYOK，可选）</h2>
               <p>供未来 CS 代码走查、推导批改与实时变式题使用；不填也能 100% 离线使用全部基础功能。</p>
             </div>
             <button type="button" class="lab-btn is-accent" id="btn-byok-test">${IC("zap")} 测试连通性</button>
@@ -841,7 +841,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 (function(){
   var api=window.__learnThemeApi;
   var store=window.LearnStore;
-  var SAMPLE_CARD="【例题】例题 1 · 净面积（有正有负）\\n题干：求定积分 int_0^3 (x^3 - 6x) dx。\\n…";
+  var SAMPLE_CARD="【例题】例题 1 净面积（有正有负）\\n题干：求定积分 int_0^3 (x^3 - 6x) dx。\\n…";
   var FORMULA_HTML=${JSON.stringify(K("\\int u\\,dv = uv - \\int v\\,du", false))};
   var TRIAGE_Q=${JSON.stringify(K("\\int x e^x\\,dx", false))};
 
@@ -910,7 +910,6 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 
     document.getElementById("set-pair-pill").innerHTML=
       '<span>'+curSt.name+'</span>'+
-      '<span style="opacity:.35">·</span>'+
       '<i style="background:'+dayP.bg+'"></i><span>'+window.__learnIcon("sun")+' '+dayP.name+'</span>'+
       '<span style="opacity:.4">/</span>'+
       '<i style="background:'+nightP.bg+'"></i><span>'+window.__learnIcon("moon")+' '+nightP.name+'</span>';
@@ -965,7 +964,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     document.querySelectorAll("#rg-fs button").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-fs")===r.fs);});
     document.querySelectorAll("#rg-w button").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-w")===r.w);});
     document.querySelectorAll("#rg-lh button").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-lh")===r.lh);});
-    document.getElementById("read-pv-meta").textContent="当前："+r.fs+" · 栏宽 "+r.w+" · 行距 "+r.lh;
+    document.getElementById("read-pv-meta").textContent="当前："+r.fs+"，栏宽 "+r.w+"，行距 "+r.lh;
   }
   document.getElementById("rg-fs").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-fs]");if(b){api.setReading({fs:b.getAttribute("data-fs")});renderReadingUI();}});
   document.getElementById("rg-w").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-w]");if(b){api.setReading({w:b.getAttribute("data-w")});renderReadingUI();}});
@@ -1054,8 +1053,8 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       desc:"将例题解答拆成「方向提示 → 核心步骤 → 完整解答」三层，保护独立思考过程。",
       note:"L3 内容生成类：若旧学案未分步，会自动退回普通折叠解析，不会报错。",
       demo:function(){
-        return '<details class="mp-det"><summary>第 1 步 · 思路提示</summary><p>把 ln x 看成 (ln x)·1，令 u = ln x。</p></details>'+
-          '<details class="mp-det"><summary>第 2 步 · 核心推导</summary><p>x ln x − ∫ x·(1/x) dx = x ln x − x + C。</p></details>';
+        return '<details class="mp-det"><summary>第 1 步 思路提示</summary><p>把 ln x 看成 (ln x)·1，令 u = ln x。</p></details>'+
+          '<details class="mp-det"><summary>第 2 步 核心推导</summary><p>x ln x − ∫ x·(1/x) dx = x ln x − x + C。</p></details>';
       }
     },
     redsheet:{
@@ -1072,7 +1071,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       note:"笔迹保存在本机，离线也能用。",
       demo:function(){
         return '<div class="mp-grid-pad"><svg viewBox="0 0 200 60" style="width:92%;height:56px"><path d="M18 42 Q 48 12, 78 36 T 138 22 T 182 34" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" opacity=".82"/></svg></div>'+
-          '<div style="font-size:11.5px;color:var(--ink2)">手写示意 · 学案、复盘和考试中的笔迹随昼夜配色切换。</div>';
+          '<div style="font-size:11.5px;color:var(--ink2)">手写示意，学案、复盘和考试中的笔迹随昼夜配色切换。</div>';
       }
     },
     ask:{
@@ -1097,7 +1096,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       desc:"按试卷设定的时限选择解题方法，错题自动归入薄弱清单。",
       note:"试卷没有判型题时自动隐藏入口。这里的试答不计时、不记分。",
       demo:function(){
-        return '<div style="font-size:12.5px;color:var(--ink);margin-bottom:5px">考试判型试答 · 遇到 '+TRIAGE_Q+' 选哪种方法？</div>'+
+        return '<div style="font-size:12.5px;color:var(--ink);margin-bottom:5px">考试判型试答 遇到 '+TRIAGE_Q+' 选哪种方法？</div>'+
           '<div style="display:flex;gap:6px;flex-wrap:wrap" data-mp-quiz>'+
             '<button type="button" class="opt-pill" data-ok="1" style="padding:4px 10px">分部积分</button>'+
             '<button type="button" class="opt-pill" data-ok="0" style="padding:4px 10px">直接换元</button>'+
@@ -1359,7 +1358,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     stEl.textContent="状态：正在向 "+cfg.model+" 发送连通测试…";
     stEl.style.color="var(--ink2)";
     window.LearnAI.testConnection(cfg).then(function(r){
-      stEl.textContent="状态：连通成功（"+r.model+" · "+r.ms+" ms）";
+      stEl.textContent="状态：连通成功（"+r.model+" "+r.ms+" ms）";
       stEl.style.color="var(--accent)";
       if(window.__learnToast) window.__learnToast("BYOK 接口连通成功");
     }).catch(function(err){
@@ -1397,7 +1396,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       ["夜读主题",api.find(api.getNightDefault()).name],
       ["阅读排版",reading.fs+" / "+reading.w+" / "+reading.lh],
       ["动效强度",mode==="snappy"?"灵动":(mode==="gentle"?"柔和":"无动效")],
-      ["默认插件",plugins.filter(Boolean).length+" / "+plugins.length+" 款"+(store.getGlobalPurity()?" · 纯净模式":"")],
+      ["默认插件",plugins.filter(Boolean).length+" / "+plugins.length+" 款"+(store.getGlobalPurity()?"，纯净模式":"")],
       ["薄弱点账本",ls.total+" 题（到期 "+ls.dueNow+"）"],
       ["节点进度",Object.values(store.getNodeMap()).filter(function(n){return n.deletedAt===undefined;}).length+" 个节点"],
       ["画布布局与便签",Object.keys(store.getOverlayMap()).length+" 门课"]
@@ -1467,7 +1466,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         if(!overlaysResult.ok) report.push("画布布局与便签未恢复，请检查备份格式和本地存储");
         else report.push("画布布局与便签更新 "+overlaysResult.changed+" 门课，跳过 "+overlaysResult.skipped+" 门课");
       }
-      statusEl.textContent=report.join(" · ") || "已导入配置";
+      statusEl.textContent=report.join("，") || "已导入配置";
     }catch(err){statusEl.textContent="导入失败，请检查 JSON 格式和浏览器存储";}
     window.__learnToast(statusEl.textContent);
   });
@@ -1495,7 +1494,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     store.setAiModel(store.DEFAULTS.aiModel);
     try{localStorage.removeItem("learn-custom-folders-v1");}catch(err){}
     renderAll();
-    statusEl.textContent=report.join(" · ") || "已恢复出厂默认";
+    statusEl.textContent=report.join("，") || "已恢复出厂默认";
     window.__learnToast(statusEl.textContent);
   });
 
@@ -1532,7 +1531,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>设置 · Learn</title>
+<title>设置 Learn</title>
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>

@@ -398,9 +398,9 @@ export function buildCourseGlossaryPage({
       var cls=ap.tier==="core"?"glp-sec-link is-core-app":"glp-sec-link";
       var tag=ap.tier==="core"?"精讲":"衔接";
       var txt=ap.anchorLabel
-        ? (multiApp ? ("§"+ap.secId+" "+tag+" · "+ap.anchorLabel+" ↗") : ("§"+ap.secId+" · "+ap.anchorLabel+" ↗"))
+        ? (multiApp ? ("§"+ap.secId+" "+tag+" "+ap.anchorLabel+" ↗") : ("§"+ap.secId+" "+ap.anchorLabel+" ↗"))
         : ("§"+ap.secId+" "+tag+" ↗");
-      var tip="§"+ap.secId+"（"+tag+"）"+(ap.anchorLabel?" · 直达「"+ap.anchorLabel+"」":"");
+      var tip="§"+ap.secId+"（"+tag+"）"+(ap.anchorLabel?"，直达「"+ap.anchorLabel+"」":"");
       return '<a class="'+cls+'" href="'+escHtml(ap.href)+'" aria-label="'+escHtml(tip)+'">'+escHtml(txt)+'</a>';
     }).join("");
     return '<article class="glp-card'+(wk?' is-weak':'')+'" id="term-'+escHtml(it.slug)+'" data-term-slug="'+escHtml(it.slug)+'">'+
@@ -452,7 +452,7 @@ export function buildCourseGlossaryPage({
       listEl.setAttribute("data-mask",state.mask);
       if(statEl){
         var modeTxt=state.tier==="core"?"核心精讲":(state.tier==="bridge"?"英汉衔接":(state.tier==="weak"?"生疏词本":"全部词条"));
-        statEl.textContent="当前显示 "+filtered.length+" / "+ITEMS.length+" 词 · "+modeTxt+(state.mask!=="none"?" · 点击卡片掀开答案":"");
+        statEl.textContent="当前显示 "+filtered.length+" / "+ITEMS.length+" 词，"+modeTxt+(state.mask!=="none"?"，点击卡片掀开答案":"");
       }
       if(!filtered.length){
         var emptyTxt=state.tier==="weak"
@@ -540,7 +540,7 @@ export function buildCourseGlossaryPage({
     if(statEl){
       var modeTxt=state.tier==="core"?"核心精讲":(state.tier==="bridge"?"英汉衔接":(state.tier==="weak"?"生疏词本":"全部词条"));
       var cnt=listEl.querySelectorAll(".glp-card").length;
-      statEl.textContent="当前显示 "+cnt+" / "+ITEMS.length+" 词 · "+modeTxt+(state.mask!=="none"?" · 点击卡片掀开答案":"");
+      statEl.textContent="当前显示 "+cnt+" / "+ITEMS.length+" 词，"+modeTxt+(state.mask!=="none"?"，点击卡片掀开答案":"");
     }
   });
   document.getElementById("glp-weeks").addEventListener("click",function(e){
@@ -664,14 +664,14 @@ export function buildCourseGlossaryPage({
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(course.title)} · 双语术语词典 · Learn</title>
+<title>${esc(course.title)} 双语术语词典 Learn</title>
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
 <style>${GLOSSARY_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
-${siteTopbar({ rel: REL, ctx: `${code} · 双语术语词典`, ctxShort: "术语词典" })}
+${siteTopbar({ rel: REL, ctx: `${code} 双语术语词典`, ctxShort: "术语词典" })}
 <div class="glp-wrap">
   <header class="glp-head">
     <div>

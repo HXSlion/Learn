@@ -405,9 +405,14 @@ export const READING_FLOW_JS = `
     var id=a.getAttribute("data-stage-target");
     var idx=anchors.findIndex(function(s){return s.getAttribute("data-stage-anchor")===id;});
     if(idx<0) return;
-    // 点击可能发生在折展与下一次 ResizeObserver 之间，使用此刻的目标位置。
-    var target=measureAnchor(anchors[idx],window.scrollY);
-    if(target!==null) window.__labScrollTo(target);
+    // 上游折展会推移锚点，滚动结束前始终依据真实位置和吸顶留白定位。
+    window.__labScrollTo(function(){
+      return inScrollView()?measureAnchor(anchors[idx],window.scrollY):null;
+    },{onComplete:function(){
+      if(pendingFrame) cancelAnimationFrame(pendingFrame);
+      dirty=true;
+      updateProgress();
+    }});
   }
   if(deskList) deskList.addEventListener("click",onStageClick);
   if(mobList) mobList.addEventListener("click",onStageClick);

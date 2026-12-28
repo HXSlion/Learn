@@ -13,12 +13,13 @@
  * 用法：
  *   npm run verify:e2e                  # 默认全量跑 Chromium + WebKit
  *   E2E_PROFILE=ci npm run verify:e2e   # 缩短重复压力测试与穷举巡检
- *   E2E_ENGINES=webkit node src/verify-e2e.mjs
+ *   E2E_WORKERS=2 E2E_ENGINES=webkit node src/verify-e2e.mjs  # 覆写每个引擎的并行槽数
  *   E2E_ENGINES=chromium E2E_CHROMIUM_CHANNEL=chrome node src/verify-e2e.mjs
  */
 import fs from "node:fs";
 import { execFile } from "node:child_process";
 import http from "node:http";
+import os from "node:os";
 import { isDeepStrictEqual, promisify } from "node:util";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -89,6 +90,12 @@ if (!["ci", "full"].includes(profile)) {
   process.exit(1);
 }
 const ci = profile === "ci";
+const cpus = os.availableParallelism?.() || os.cpus().length;
+const workers = Number(process.env.E2E_WORKERS ?? (ci ? Math.min(4, Math.max(2, cpus)) : 1));
+if (!Number.isSafeInteger(workers) || workers < 1) {
+  console.error("✘ E2E_WORKERS 必须为正整数");
+  process.exit(1);
+}
 const engines = (process.env.E2E_ENGINES ?? "chromium,webkit").split(",").map(s => s.trim());
 if (engines.some(name => !["chromium", "webkit", "firefox"].includes(name))) {
   console.error(`✘ E2E_ENGINES 包含空值或未知引擎 ${JSON.stringify(engines)}`);
@@ -3857,6 +3864,122 @@ async function verifyM7(browser, engine) {
   }
 }
 
+// 真实跨文档点击，不能用直接 goto 复盘页或仅检查地址替代。
+async function verifyReviewEntry(browser, engine) {
+  for (const width of [390, 640, 641, 834, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: width === 834 ? 1112 : width === 1440 ? 900 : 844 } });
+    const errors = [];
+    page.on("crash", () => errors.push("crash"));
+    page.on("pageerror", e => errors.push(e.message));
+    try {
+      await page.goto(baseUrl + "/index.html");
+      await page.evaluate(() => document.fonts.ready);
+      await Promise.all([
+        page.waitForURL("**/review.html", { waitUntil: "load" }),
+        page.click(".hf-review"),
+      ]);
+      await page.waitForSelector("#rv-course-seg");
+      await page.click('#rv-course-seg [data-rv-course="biol110"]');
+      check(engine, await page.isVisible('#rv-course-seg [data-rv-course="biol110"].is-on'),
+        width + "px 复盘页课程切换不可用");
+    } finally {
+      check(engine, !errors.length, width + "px 首页进入复盘 " + errors.join(" | "));
+      await page.close();
+    }
+  }
+}
+
+// 模拟先切换上游折展，再从吸顶航图跳到第二阶段。点击坐标预先测量，避免自动等待折展结束。
+async function verifyMovingStage(browser, engine) {
+  for (const [width, height] of [[1440, 900], [834, 1112], [390, 844]]) {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "no-preference" });
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    const test = (ok, msg) => check(engine, ok, width + "px §3.1 " + msg);
+    try {
+      await page.addInitScript(() => localStorage.setItem("learn-palette", "astrolabe"));
+      await page.goto(baseUrl + "/courses/biol110/w3/3.1/index.html");
+      if (await page.isVisible(".lsm-stage")) await page.click('[data-read-to="scroll"]');
+      await page.waitForSelector('body.xa-night[data-palette="astrolabe"] #mv-scroll[data-read-mode="scroll"]');
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        for (const el of document.querySelectorAll("#lesson-blocks [data-on-fold-btn], #lesson-blocks [data-gl-key]")) {
+          if (el.offsetWidth && el.getAttribute("aria-expanded") !== "true") el.click();
+        }
+      });
+      const settle = () => page.evaluate(async () => {
+        await new Promise(requestAnimationFrame);
+        await Promise.all(document.querySelector("#lesson-blocks").getAnimations({ subtree: true })
+          .filter(a => a.timeline === document.timeline && Number.isFinite(a.effect.getTiming().iterations))
+          .map(a => a.finished.catch(() => {})));
+      });
+      await settle();
+      for (const action of ["收起", "展开", "静置", "打断"]) {
+        const toggling = action === "收起" || action === "展开";
+        const [fold, stage] = await page.evaluate(async toggling => {
+          const f = document.querySelector("#lesson-blocks [data-on-fold-btn]");
+          const a = document.querySelector('#stage-list-mob [data-stage-target="st-node-2"]');
+          window.scrollTo(0, scrollY + f.getBoundingClientRect().top - 310);
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const center = el => {
+            const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+            if (!el.contains(document.elementFromPoint(x, y))) throw new Error("点击位置被遮挡 " + el.textContent);
+            return [x, y];
+          };
+          window.stageProbe = {};
+          if (toggling) f.addEventListener("click", () => { window.stageProbe.fold = performance.now(); }, { once: true });
+          a.addEventListener("click", () => {
+            const probe = window.stageProbe;
+            if (toggling) {
+              probe.delay = performance.now() - probe.fold;
+              probe.expanded = f.getAttribute("aria-expanded");
+            }
+            const target = document.querySelector('[data-stage-anchor="st-node-2"]');
+            probe.initial = target.getBoundingClientRect().top + scrollY;
+            window.addEventListener("learn:scroll-end", () => {
+              probe.end = a.getAttribute("aria-current");
+              probe.finished = true;
+            }, { once: true });
+          }, { once: true });
+          return [center(f), center(a)];
+        }, toggling);
+        if (toggling) {
+          await page.mouse.click(...fold);
+          await page.waitForTimeout(100);
+        }
+        await page.mouse.click(...stage);
+        if (action === "打断") {
+          await page.mouse.move(width / 2, height / 2);
+          await page.mouse.wheel(0, -100);
+          await page.waitForTimeout(160);
+        }
+        await page.waitForFunction(() => window.stageProbe.finished, null, { timeout: 8000 });
+        await settle();
+        const result = await page.evaluate(() => {
+          const el = document.querySelector('[data-stage-anchor="st-node-2"]');
+          const top = el.getBoundingClientRect().top;
+          return { ...window.stageProbe, top, bar: document.querySelector(".mob-stage-bar").getBoundingClientRect().bottom,
+            delta: top + scrollY - window.stageProbe.initial, gap: top - parseFloat(getComputedStyle(el).scrollMarginTop),
+            current: document.querySelector('#stage-list-mob [aria-current="location"]')?.dataset.stageTarget };
+        });
+        if (toggling) test(result.delay > 0 && result.expanded === String(action === "展开"), action + " 未实际切换折展");
+        if (action === "打断") {
+          await page.waitForTimeout(550);
+          const after = await page.evaluate(() => document.querySelector('[data-stage-anchor="st-node-2"]').getBoundingClientRect().top);
+          test(result.gap > 50 && Math.abs(after - result.top) <= 3, "滚轮打断后回拉 " + JSON.stringify({ result, after }));
+        } else {
+          test(Math.abs(result.gap) <= 3 && result.top >= result.bar && result.end === "location" && result.current === "st-node-2",
+            action + " 定位或高亮错误 " + JSON.stringify(result));
+        }
+        console.log("  §3.1 " + width + " " + action + " " + JSON.stringify(result));
+      }
+    } finally {
+      test(!errors.length, errors.join(" | "));
+      await page.close();
+    }
+  }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -3866,7 +3989,7 @@ async function runEngineSuite(engine) {
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
   const stages = [verifyResponsive, verifyWave3, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
-    verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
+    verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   async function runStages(_, index) {
     const browser = await playwright[engine].launch({ headless: true, channel });
     try {
@@ -3888,7 +4011,9 @@ async function runEngineSuite(engine) {
     }
   }
   try {
-    const results = await Promise.allSettled(Array.from({ length: ci ? 4 : 1 }, runStages));
+    const slots = Math.min(workers, stages.length);
+    console.log(`[timing] cpus=${cpus} E2E_WORKERS=${slots}`);
+    const results = await Promise.allSettled(Array.from({ length: slots }, runStages));
     const errors = results.filter(r => r.status === "rejected").map(r => r.reason);
     if (errors.length) throw new AggregateError(errors, `${engine} 阶段异常`);
   } finally {

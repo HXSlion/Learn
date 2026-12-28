@@ -8347,6 +8347,23 @@ document.addEventListener("DOMContentLoaded",function(){
   window.addEventListener("storage",function(e){
     if(e.key===null || e.key===MKEY || e.key===MPKEY) syncMotion();
   });
+  // 复盘页不参与跨文档转场。来源同步退出，避免 Chromium 因两端配置不一致中止快照。
+  if(window.navigation){
+    var reviewOptOut;
+    function resetReviewTransition(){
+      if(reviewOptOut){reviewOptOut.remove();reviewOptOut=null;}
+    }
+    window.navigation.addEventListener("navigate",function(e){
+      resetReviewTransition();
+      var dest=new URL(e.destination.url);
+      if(e.destination.sameDocument||dest.origin!==location.origin||!dest.pathname.endsWith("/review.html")) return;
+      reviewOptOut=document.createElement("style");
+      reviewOptOut.textContent="@view-transition{navigation:none}";
+      document.head.appendChild(reviewOptOut);
+      e.signal.addEventListener("abort",resetReviewTransition,{once:true});
+    });
+    window.addEventListener("pageshow",resetReviewTransition);
+  }
   window.addEventListener("pageshow",syncMotion);
   if(media && media.addEventListener) media.addEventListener("change",syncMotion);
   else if(media && media.addListener) media.addListener(syncMotion);
@@ -8670,33 +8687,45 @@ document.addEventListener("DOMContentLoaded",function(){
   };
 
   /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 柔和三次缓动） ── */
-  var scrollRaf=0;
+  var scrollRaf=0, trackingAnchor=false;
   function finishLabScroll(){
     scrollRaf=0;
+    trackingAnchor=false;
     window.dispatchEvent(new Event("learn:scroll-end"));
   }
   function cancelLabScroll(){
     if(scrollRaf){cancelAnimationFrame(scrollRaf);finishLabScroll();}
   }
-  window.addEventListener("wheel",cancelLabScroll,{passive:true});
-  window.addEventListener("touchstart",cancelLabScroll,{passive:true});
+  function cancelAnchorScroll(){
+    if(trackingAnchor) cancelLabScroll();
+  }
+  window.addEventListener("wheel",cancelLabScroll,{passive:true,capture:true});
+  window.addEventListener("touchstart",cancelLabScroll,{passive:true,capture:true});
+  window.addEventListener("pointerdown",cancelAnchorScroll,true);
+  window.addEventListener("learn:view",cancelAnchorScroll,true);
+  window.addEventListener("learn:read-mode",cancelAnchorScroll,true);
   window.addEventListener("keydown",function(e){
-    if(e.key==="ArrowUp"||e.key==="ArrowDown"||e.key==="PageUp"||e.key==="PageDown"||e.key==="Home"||e.key==="End"||e.key===" ") cancelLabScroll();
-  });
+    if(trackingAnchor||e.key==="ArrowUp"||e.key==="ArrowDown"||e.key==="PageUp"||e.key==="PageDown"||e.key==="Home"||e.key==="End"||e.key===" ") cancelLabScroll();
+  },true);
   window.__labScrollTo=function(targetY, opts){
     cancelLabScroll();
-    var rawDest=Math.max(0,Number(targetY)||0);
-    var maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-    var dest=(opts&&opts.allowGrow)?rawDest:Math.min(maxY,rawDest);
+    var dynamic=typeof targetY==="function";
+    function destination(){
+      var y=dynamic?targetY():targetY;
+      if(dynamic && !Number.isFinite(y)) return null;
+      var raw=Math.max(0,Number(y)||0);
+      return opts&&opts.allowGrow?raw:Math.min(Math.max(0,document.documentElement.scrollHeight-window.innerHeight),raw);
+    }
+    var dest=destination();
+    if(dest===null) return 0;
+    var startY=window.scrollY||window.pageYOffset||0;
+    var dist=Math.abs(dest-startY);
     var mode=getMode();
-    if(mode==="off" || prefersReduced()){
+    if(mode==="off" || prefersReduced() || (!dynamic && dist<2)){
       window.scrollTo(0,dest);
+      if(opts&&opts.onComplete) opts.onComplete();
       return 0;
     }
-    var startY=window.scrollY||window.pageYOffset||0;
-    var delta=dest-startY;
-    var dist=Math.abs(delta);
-    if(dist<2){window.scrollTo(0,dest);return 0;}
     var autoDur=mode==="gentle"
       ? Math.round(Math.max(320,Math.min(420,300+Math.sqrt(dist)*2)))
       : Math.round(Math.max(340,Math.min(480,320+Math.sqrt(dist)*3)));
@@ -8707,10 +8736,17 @@ document.addEventListener("DOMContentLoaded",function(){
     function step(now){
       if(!t0) t0=now;
       var p=Math.min(1,(now-t0)/dur);
-      window.scrollTo(0,startY+delta*ease(p));
+      // 只重测当前锚点。最后一帧也以最新布局为准，不留下异步回拉。
+      if(dynamic) dest=destination();
+      if(dest===null){finishLabScroll();return;}
+      window.scrollTo(0,p===1?dest:startY+(dest-startY)*ease(p));
       if(p<1) scrollRaf=requestAnimationFrame(step);
-      else finishLabScroll();
+      else{
+        if(opts&&opts.onComplete) opts.onComplete();
+        finishLabScroll();
+      }
     }
+    trackingAnchor=dynamic;
     scrollRaf=requestAnimationFrame(step);
     window.dispatchEvent(new Event("learn:scroll-start"));
     return dur;
@@ -11645,9 +11681,14 @@ window.__learnIcon=window.__labIcon=(function(){
     var id=a.getAttribute("data-stage-target");
     var idx=anchors.findIndex(function(s){return s.getAttribute("data-stage-anchor")===id;});
     if(idx<0) return;
-    // 点击可能发生在折展与下一次 ResizeObserver 之间，使用此刻的目标位置。
-    var target=measureAnchor(anchors[idx],window.scrollY);
-    if(target!==null) window.__labScrollTo(target);
+    // 上游折展会推移锚点，滚动结束前始终依据真实位置和吸顶留白定位。
+    window.__labScrollTo(function(){
+      return inScrollView()?measureAnchor(anchors[idx],window.scrollY):null;
+    },{onComplete:function(){
+      if(pendingFrame) cancelAnimationFrame(pendingFrame);
+      dirty=true;
+      updateProgress();
+    }});
   }
   if(deskList) deskList.addEventListener("click",onStageClick);
   if(mobList) mobList.addEventListener("click",onStageClick);

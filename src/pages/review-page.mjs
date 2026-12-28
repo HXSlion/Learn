@@ -392,7 +392,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       <span class="rv-flbl">课程</span>
       <div class="rv-seg is-sm" id="rv-course-seg" data-slide-group data-slide-clip role="group" aria-label="按课程筛选">
         <button type="button" class="is-on" data-rv-course="all">全部课程</button>
-        ${courseList.map((c) => `<button type="button" data-rv-course="${c.id}">${c.code} · ${c.title}</button>`).join("")}
+        ${courseList.map((c) => `<button type="button" data-rv-course="${c.id}">${c.code} ${c.title}</button>`).join("")}
       </div>
       <button type="button" class="rv-chip is-on" id="rv-blind-toggle" data-press aria-pressed="true" data-tip="遮住章节标题，模拟考场独立判型" style="margin-left:auto">${IC("eyeOff")} 隐藏章节名</button>
     </div>
@@ -586,7 +586,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
 
   function fmtDue(r){
     if(r.state==="pit") return "待立即重测";
-    if(Number(r.missCount||0)>=2 && Number(r.cleanStreak||0)<2) return "惯犯考点 · 需再通 1 次";
+    if(Number(r.missCount||0)>=2 && Number(r.cleanStreak||0)<2) return "惯犯考点，还需通过 1 次";
     if(!r.dueAt) return "待安排";
     var diff=r.dueAt-Date.now();
     if(diff<=0) return "已到期";
@@ -614,7 +614,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     var rt=document.getElementById("rv-rand-txt");
     if(rp && rt){
       if(Array.isArray(randomPool) && randomPool.length){
-        rt.textContent="盲抽摸底 · 剩 "+randomPool.length+" 题";
+        rt.textContent="盲抽摸底，剩 "+randomPool.length+" 题";
         rp.classList.add("is-show");
       }else{
         rp.classList.remove("is-show");
@@ -637,7 +637,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     var tg=TAG_MAP[item.errorTag];
     return [
       "请为我出一道「同考点、换壳变形」的大学练习题，用于检验我是否真正掌握方法而非背原题数字：",
-      "- 课程与考点：" + (item.courseTitle||"") + " · " + (item.skillTitle||item.secTitle||""),
+      "- 课程与考点：" + (item.courseTitle||"") + " " + (item.skillTitle||item.secTitle||""),
       "- 原题参考：" + (item.qPlain||""),
       tg ? ("- 我的易错根因：" + tg.label + "（请针对这个薄弱点设计适度陷阱或边界条件）") : "",
       item.takeaway ? ("- 我的历史教训：" + item.takeaway) : "",
@@ -705,7 +705,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     if(ctxBadge){
       ctxBadge.textContent=(blindMode && !ansOpen)
         ? "章节已隐藏"
-        : ((item.courseTitle||"")+" · "+(item.skillTitle||("§"+(item.secId||""))));
+        : ((item.courseTitle||"")+" "+(item.skillTitle||("§"+(item.secId||""))));
     }
     var topLink=document.getElementById("rv-top-src-link");
     if(topLink) topLink.classList.toggle("is-hide",blindMode && !ansOpen);
@@ -833,7 +833,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
           '<div class="rv-ans-box">'+
             '<div>'+(item.aHtml||"请点击下方链接回到原学案查看完整解析。")+'</div>'+
             '<div class="rv-source-bar">'+
-              '<span>出处：'+escHtml((item.courseTitle||"")+" · "+(item.skillTitle||item.secTitle||""))+'</span>'+
+              '<span>出处：'+escHtml((item.courseTitle||"")+" "+(item.skillTitle||item.secTitle||""))+'</span>'+
               (item.href?'<a href="'+item.href+'" style="color:var(--accent);font-weight:800;text-decoration:none">回原学案 →</a>':'')+
             '</div>'+
           '</div>'+
@@ -907,8 +907,8 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
           return '<article class="rv-item st-'+r.state+'" data-rv-item="'+escHtml(r.key)+'">'+
             '<div class="rv-item-hd">'+
               '<div class="rv-card-meta">'+
-                '<span class="rv-badge'+(r.state==="pit"||isRep?" is-pit":"")+'">'+(isRep?"惯犯 · ":"")+stateLabel(r.state)+'</span>'+
-                '<span class="rv-badge">'+(r.courseTitle||"")+' · '+escHtml(r.skillTitle||("§"+(r.secId||"")))+'</span>'+
+                '<span class="rv-badge'+(r.state==="pit"||isRep?" is-pit":"")+'">'+(isRep?"惯犯 ":"")+stateLabel(r.state)+'</span>'+
+                '<span class="rv-badge">'+(r.courseTitle||"")+' '+escHtml(r.skillTitle||("§"+(r.secId||"")))+'</span>'+
                 (tg?'<span class="rv-badge is-pit">'+tg.label+'</span>':'')+
               '</div>'+
               (r.href?'<a class="lab-btn is-ghost" href="'+r.href+'" style="padding:4px 9px;font-size:12px">原学案 →</a>':'')+
@@ -916,7 +916,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
             '<div class="rv-item-q">'+(r.qHtml||escHtml(r.qPlain)||"")+'</div>'+
             (r.takeaway?'<div class="rv-item-rule">教训：'+escHtml(r.takeaway)+'</div>':'')+
             '<div class="rv-item-foot">'+
-              '<span>'+fmtDue(r)+' · 错 '+(r.missCount||0)+' 次 · 连对 '+(r.cleanStreak||0)+' 次</span>'+
+              '<span>'+fmtDue(r)+'，错 '+(r.missCount||0)+' 次，连对 '+(r.cleanStreak||0)+' 次</span>'+
               '<button type="button" class="lab-btn is-ghost" data-rv-remove="'+escHtml(r.key)+'" style="padding:3px 8px;font-size:11.5px">移出记录</button>'+
             '</div>'+
           '</article>';
@@ -937,15 +937,15 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     }
     var today=new Date().toISOString().slice(0,10);
     el.innerHTML='<div class="rv-a4-bar">'+
-      '<span style="font:700 13px var(--sans);color:var(--ink2)">共 '+weak.length+' 道未通关错题 · 自动双栏打印</span>'+
+      '<span style="font:700 13px var(--sans);color:var(--ink2)">共 '+weak.length+' 道未通关错题，自动双栏打印</span>'+
       '<button type="button" class="lab-btn is-accent" id="rv-do-print">'+window.__learnIcon("printer")+' 立即打印 A4 急救单</button>'+
     '</div>'+
     '<div class="rv-a4-sheet">'+
-      '<div class="rv-a4-hd"><h2>Learn · 考前错题急救单</h2><span>共 '+weak.length+' 题 · '+today+'</span></div>'+
+      '<div class="rv-a4-hd"><h2>Learn 考前错题急救单</h2><span>共 '+weak.length+' 题 '+today+'</span></div>'+
       '<div class="rv-a4-cols">'+weak.map(function(r,idx){
         var tg=TAG_MAP[r.errorTag];
         return '<div class="rv-a4-card">'+
-          '<div class="a4-m"><span>#'+(idx+1)+' · '+escHtml((r.courseTitle||"")+" "+(r.skillTitle||("§"+(r.secId||""))))+'</span><span>'+(tg?tg.short:stateLabel(r.state))+'</span></div>'+
+          '<div class="a4-m"><span>#'+(idx+1)+' '+escHtml((r.courseTitle||"")+" "+(r.skillTitle||("§"+(r.secId||""))))+'</span><span>'+(tg?tg.short:stateLabel(r.state))+'</span></div>'+
           (r.takeaway?'<div class="a4-rule">教训：'+escHtml(r.takeaway)+'</div>':'')+
           '<div>'+(r.qHtml||escHtml(r.qPlain)||"")+'</div>'+
           (r.aHtml?'<div class="a4-a"><b>解析：</b>'+r.aHtml+'</div>':'')+
@@ -993,7 +993,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       '<div class="rv-card-top">'+
         '<div class="rv-card-meta">'+
           '<span class="rv-badge is-due">原子记忆轨</span>'+
-          '<span class="rv-badge">'+escHtml(card.courseTitle+" · §"+card.secId)+'</span>'+
+          '<span class="rv-badge">'+escHtml(card.courseTitle+" §"+card.secId)+'</span>'+
           '<span style="font:700 12px var(--sans);color:var(--ink2)">待刷 '+info.due.length+' / '+info.all.length+' 张</span>'+
         '</div>'+
         '<a class="lab-btn is-ghost" href="'+card.href+'" style="padding:5px 10px;font-size:12px">原学案 →</a>'+
@@ -1344,10 +1344,13 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>考点错题与双轨复盘台 · Learn</title>
+<title>考点错题与双轨复盘台 Learn</title>
 <style>${katexCss}</style>
 <style>${baseCss}</style>
-<style>${MOTION_CSS}</style>
+<style>${MOTION_CSS}
+/* 窄屏 WebKit 从首页进入复盘时，跨文档快照可能导致页面崩溃。 */
+@view-transition{navigation:none}
+</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
 <style>${SCRATCHPAD_CSS}</style>
 <style>${REVIEW_CSS}</style>

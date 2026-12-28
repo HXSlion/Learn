@@ -199,14 +199,14 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
         <div class="layer-hd"><span class="layer-badge">L1</span><span class="layer-flag">始终开启</span></div>
         <h3>基础阅读</h3>
         <p>正文、公式、主题配色与学习进度。哪怕关掉全部插件，也能清爽完整地学完每一节。</p>
-        <div class="layer-ex">包含：正文卡片 · 数学公式 · 昼夜主题 · 阅读进度</div>
+        <div class="layer-ex">正文卡片、数学公式、昼夜主题、阅读进度</div>
       </article>
 
       <article class="layer-card is-l2">
         <div class="layer-hd"><span class="layer-badge">L2</span><span class="layer-flag">随时开关</span></div>
         <h3>阅读小工具</h3>
         <p>红板盲背可遮住正文重点。草稿纸可在学案例题、复盘题卡和考试分级盲测中使用。混合复盘时，手写入口跟随当前题目所属课程。关闭后保留笔迹。</p>
-        <div class="layer-ex">草稿纸 · 红板盲背</div>
+        <div class="layer-ex">草稿纸、红板盲背</div>
       </article>
 
       <article class="layer-card is-l3">
@@ -214,14 +214,14 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
         <h3>内容互动卡</h3>
         <p>公式解剖、交互图和分步例题只在有相应内容的学案中显示。考试页的限时判型按考卷设定，每题 5、8 或 10 秒。</p>
         <p>跨课知识桥默认开启。你可以从二项分布跳到孟德尔遗传概率。关闭本课的知识桥会隐藏本课星图和学案页尾的入口，另一门课的设置保持不变。</p>
-        <div class="layer-ex"><a href="courses/math206/exam-final.html">MATH 206 期末 · 第 2 步体验 8 秒判型 →</a></div>
+        <div class="layer-ex"><a href="courses/math206/exam-final.html">MATH 206 期末第 2 步体验 8 秒判型 →</a></div>
       </article>
 
       <article class="layer-card">
         <div class="layer-hd"><span class="layer-badge">L4</span><span class="layer-flag">个人记录</span></div>
         <h3>AI 伴读</h3>
         <p>有追问记录的学案可离线查看省流卡和原对话。钉选保存在当前浏览器，暂不支持账号同步或在线续问。</p>
-        <div class="layer-ex">省流卡 · 对话回看 · 钉选旁注</div>
+        <div class="layer-ex">省流卡、对话回看、钉选旁注</div>
       </article>
     </div>
   </section>
@@ -330,10 +330,10 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
       return pure?"全局纯净":Object.hasOwn(overrides,id)?"本课设置":"沿用全局";
     }
     var count=REG.filter(function(p){return example.coverage[p.id].supported;}).length;
-    document.getElementById("pg-scope").textContent=example.name.split(" §")[0]+" · 配备 "+count+"/"+REG.length+" · "+(pure?"全局纯净已暂停可选插件。":"下表显示本课开关及来源，具体入口见上方示例。");
+    document.getElementById("pg-scope").textContent=example.name.split(" §")[0]+" 配备 "+count+"/"+REG.length+"。"+(pure?"全局纯净已暂停可选插件。":"下表显示本课开关及来源，具体入口见上方示例。");
     var link=document.getElementById("pg-sample");
     link.href=example.href;
-    link.textContent=example.name+" · "+example.note+" →";
+    link.textContent=example.name+" "+example.note+" →";
     document.getElementById("pg-sim-grid").innerHTML=REG.map(function(p){
       var userOn=!!st[p.id];
       var supported=example.coverage[p.id].supported;
@@ -354,7 +354,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
       }
       return '<div class="'+cls+'">'+
         '<div class="sim-pill-hd"><b>'+p.name+'</b><span class="sim-st '+badgeCls+'">'+badgeTxt+'</span></div>'+
-        '<small>'+source(p.id)+' · '+desc+'</small>'+
+        '<small>'+source(p.id)+' '+desc+'</small>'+
       '</div>';
     }).join("");
 
@@ -388,7 +388,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>插件分类与注意事项 · Learn</title>
+<title>插件分类与注意事项 Learn</title>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
