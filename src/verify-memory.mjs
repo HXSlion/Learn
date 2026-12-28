@@ -257,8 +257,10 @@ function verifyPluginScopes() {
     const win = new EventTarget(), data = new Map();
     const db = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v),
       removeItem: k => data.delete(k), key: i => [...data.keys()][i], get length() { return data.size; } };
-    new Function("window", "localStorage", "CustomEvent", STORE_RUNTIME_JS.replace(/\n/g, eol))(
-      win, db, class extends Event { constructor(type, init) { super(type); this.detail = init.detail; } });
+    let now = Date.now();
+    new Function("window", "localStorage", "CustomEvent", "Date", STORE_RUNTIME_JS.replace(/\n/g, eol))(
+      win, db, class extends Event { constructor(type, init) { super(type); this.detail = init.detail; } },
+      class extends Date { static now() { return now; } });
     const api = win.LearnStore, updates = [];
     let course = "biol110";
     const stop = api.watchPlugins(() => course, (p, e) => updates.push([course, p.scratch, e.type]));
@@ -284,8 +286,29 @@ function verifyPluginScopes() {
     assert.ok(api.importPluginsSnapshot(snapshot).ok);
     assert.deepEqual(api.exportPluginsSnapshot(), snapshot);
     assert.equal(updates.length, 6);
+
+    // 两页同读空表，另页先落盘，但其事件在本页连续编辑后才到达。
+    // 推进时钟而不休眠，防止重新引入固定 TTL 导致静默丢写。
+    for (const scope of ["math206", undefined]) {
+      api.resetAllPlugins();
+      const target = scope ? api.KEYS.coursePluginsPrefix + scope : api.KEYS.plugins;
+      const remote = JSON.stringify({ ...(scope ? {} : api.getGlobalPlugins()), figure: false });
+      const deliver = () => win.dispatchEvent(Object.assign(new Event("storage"), {
+        key: target, storageArea: db, oldValue: null, newValue: remote,
+      }));
+      api.setPlugins({ scratch: false }, scope);
+      api.setPlugins({ anatomy: false }, scope);
+      now += 60_000;
+      deliver();
+      const disk = JSON.parse(db.getItem(target));
+      assert.deepEqual([disk.figure, disk.scratch, disk.anatomy], [false, false, false]);
+      api.clearPluginOverride("math206");
+      api.resetAllPlugins();
+      deliver();
+      assert.equal(db.getItem(target), null, "晚到事件不得复活已清空的配置");
+    }
   }
-  console.log("✔ LF / CRLF · 分课继承、纯净还原、动态 watchPlugins 与退订");
+  console.log("✔ LF / CRLF · 分课继承、纯净还原、动态 watchPlugins 与退订、迟到 60 秒的分课及全局补丁");
 }
 
 export function verifyMemory(root) {

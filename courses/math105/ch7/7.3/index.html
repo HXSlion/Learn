@@ -9235,18 +9235,13 @@ window.__learnIcon=window.__labIcon=(function(){
     event.pluginKeys = changed;
     win.dispatchEvent(event);
   }
-  // 只在内存短暂保留已成功提交的补丁。磁盘仍是纯布尔表，清除与整表恢复是边界。
+  // storage 任务可能被主线程阻塞。只依据写前和写后快照判定并发，不能按墙钟过期。
+  // 这些信息仅存于内存，显式清除、同步和整表恢复成功后使旧补丁失效。
   const pendingPluginOps = new Map();
-  const mergeWindow = 1500;
-  function forget(key) {
-    const op = pendingPluginOps.get(key);
-    if (op) win.clearTimeout?.(op.timer);
-    pendingPluginOps.delete(key);
-  }
   function save(key, value) {
     if (value === null) storage().removeItem(key);
     else storage().setItem(key, JSON.stringify(value));
-    forget(key);
+    pendingPluginOps.delete(key);
   }
   function patchPlugins(key, patch, strict = true) {
     const before = storage().getItem(key);
@@ -9260,13 +9255,14 @@ window.__learnIcon=window.__labIcon=(function(){
     const prior = pendingPluginOps.get(key);
     saveCourse(key, next);
     if (Object.keys(patch).length && win.addEventListener) {
-      const at = Date.now();
-      const op = { before, after: JSON.stringify(next), at, fields: { ...patch } };
-      // 在远端写入与事件到达之间，本页可能连续修改多个字段。每笔保留自己的基点。
-      const recent = prior?.after === before ? prior.edits.filter(e => at - e.at < mergeWindow) : [];
-      const pending = { after: op.after, edits: [...recent, op] };
+      // 相同基点只保留最后一次使用的序号，每个字段只保留最后一次显式操作。
+      // 中间若读到了外部新值，就从该值重新开始记录，避免重放更早的本地选择。
+      const pending = prior?.after === before ? prior : { bases: new Map(), fields: new Map(), sequence: 0 };
+      pending.after = JSON.stringify(next);
+      const sequence = ++pending.sequence;
+      pending.bases.set(before, sequence);
+      for (const [id, value] of Object.entries(patch)) pending.fields.set(id, { sequence, value });
       pendingPluginOps.set(key, pending);
-      pending.timer = win.setTimeout?.(() => forget(key), mergeWindow);
     }
     return next;
   }
@@ -9280,28 +9276,29 @@ window.__learnIcon=window.__labIcon=(function(){
     try {
       if (event.storageArea && event.storageArea !== storage()) return;
       if (key == null) {
-        for (const k of pendingPluginOps.keys()) forget(k);
+        pendingPluginOps.clear();
         return;
       }
       const pending = pendingPluginOps.get(key);
       if (!pending) return;
       const latest = storage().getItem(key);
-      if (latest !== pending.after || newValue == null) {
-        forget(key);
+      if (latest !== pending.after || newValue == null || newValue === latest) {
+        pendingPluginOps.delete(key);
         return;
       }
-      const now = Date.now();
-      const start = pending.edits.findLastIndex(e => e.before === oldValue && now - e.at < mergeWindow);
-      if (start < 0 || newValue === latest) return;
-      forget(key);
+      const start = pending.bases.get(oldValue);
+      if (start === undefined) return;
+      pendingPluginOps.delete(key);
       const merged = { ...(key === globalKey ? defaults : {}), ...decode(newValue) };
-      for (const edit of pending.edits.slice(start)) Object.assign(merged, edit.fields);
+      for (const [id, edit] of pending.fields) {
+        if (edit.sequence >= start) merged[id] = edit.value;
+      }
       const current = decode(latest);
       if (ids.some(id => merged[id] !== current[id]) && storage().getItem(key) === latest) {
         save(key, merged);
       }
     } catch {
-      forget(key);
+      pendingPluginOps.delete(key);
       win.__labToast?.("插件设置未能合并，请检查存储空间并重试");
     }
   }

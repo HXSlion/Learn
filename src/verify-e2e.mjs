@@ -2132,14 +2132,30 @@ async function verifyPluginRaces(browser, engine) {
     const api = window.LearnStore;
     const disk = JSON.parse(localStorage.getItem(global ? api.KEYS.plugins : api.KEYS.coursePluginsPrefix + "math206"));
     const snapshot = api.exportPluginsSnapshot();
-    const saved = global ? snapshot.global : snapshot.courses.math206;
-    const ok = disk && Object.keys(disk).length === (global ? 8 : 2) &&
+    const saved = global ? snapshot.global : snapshot.courses.math206 ?? null;
+    const ui = Object.fromEntries(["figure", "scratch"].map(id =>
+      [id, document.querySelector('[data-pl="' + id + '"]')?.getAttribute("aria-checked") ?? null]));
+    const error = document.querySelector("#cp-error").textContent;
+    const ok = !!disk && Object.keys(disk).length === (global ? 8 : 2) &&
       Object.values(disk).every(value => typeof value === "boolean") &&
-      ["figure", "scratch"].every(id => disk[id] === false && saved?.[id] === false &&
-        document.querySelector('[data-pl="' + id + '"]').getAttribute("aria-checked") === "false") &&
-      !document.querySelector("#cp-error").textContent;
-    return ok ? null : { disk, saved };
+      Object.keys(ui).every(id => disk[id] === false && saved?.[id] === false && ui[id] === "false") && !error;
+    return { ok, disk, saved, ui, error };
   }, global);
+  // 只轮询读数，不重发点击、不刷新。写入、补丁合并和回传 UI 可以分属三次任务。
+  // 两页必须在同一次采样中都满足原断言，并保持到下一次采样。
+  async function waitForLive(global) {
+    const start = performance.now();
+    let previousOK = false;
+    for (;;) {
+      const states = await both(p => read(p, global));
+      const ready = states.every(s => s.ok);
+      const elapsed = performance.now() - start;
+      if ((ready && previousOK && elapsed >= 150) || states.some(s => s.error) || elapsed >= 5000)
+        return { states, elapsed: Math.round(elapsed), ok: ready && previousOK && elapsed >= 150 };
+      previousOK = ready;
+      await a.waitForTimeout(50);
+    }
+  }
   try {
     await both(p => p.goto(url("math206") + "#r-pl-list"));
     for (const [mode, rounds] of [["UI", 15], ["API", 18], ["global", 15]]) {
@@ -2151,11 +2167,21 @@ async function verifyPluginRaces(browser, engine) {
           api.clearPluginOverride("math206");
           if (global) api.setGlobalPlugins({ figure: true, scratch: true });
         }, global);
-        await both(p => p.waitForFunction(() => ["figure", "scratch"].every(id =>
-          document.querySelector('[data-pl="' + id + '"]').getAttribute("aria-checked") === "true")));
-        if (mode === "UI") await both(p => p.evaluate(() => {
-          if (document.getElementById("cp-plugins").hidden) document.querySelector('[aria-controls="cp-plugins"]').click();
-        }));
+        await both(async p => {
+          // 课程脚本先注册 watchPlugins、同步计数，再处理抽屉深链。等待实际可用的按钮。
+          if (mode === "UI" && !await p.isVisible("#cp-plugins")) await p.click('[aria-controls="cp-plugins"]');
+          await p.waitForFunction(ui => {
+            const api = window.LearnStore;
+            if (!api || !document.querySelector("#r-pl-cnt")?.textContent) return false;
+            if (ui && !document.querySelector('[aria-controls="cp-plugins"][aria-expanded="true"]')) return false;
+            const plugins = api.getPlugins("math206");
+            return ["figure", "scratch"].every(id => {
+              const button = document.querySelector('.cp-switch[data-pl="' + id + '"]');
+              return plugins[id] && button?.getAttribute("aria-checked") === "true" &&
+                !button.disabled && (!ui || button.getClientRects().length > 0);
+            });
+          }, mode === "UI");
+        });
         const at = Date.now() + 80;
         await both((p, i) => p.evaluate(async ({ mode, at, id }) => {
           if (mode === "UI") {
@@ -2165,13 +2191,12 @@ async function verifyPluginRaces(browser, engine) {
           } else if (mode === "global") window.LearnStore.setGlobalPlugins({ [id]: false });
           else window.LearnStore.setPlugins({ [id]: false }, "math206");
         }, { mode, at, id: i ? "scratch" : "figure" }));
-        await a.waitForTimeout(150);
-        const live = await both(p => read(p, global));
+        const live = await waitForLive(global);
         await both(p => p.reload());
         const persisted = await both(p => read(p, global));
-        if ([...live, ...persisted].some(Boolean)) {
+        if (!live.ok || !persisted.every(s => s.ok)) {
           lost++;
-          if (lost === 1) console.log({ mode, round, live, persisted });
+          console.error(JSON.stringify({ engine, mode, round, elapsedMs: live.elapsed, live: live.states, persisted }));
         }
       }
       test(!lost, mode + " 插件并发丢写 " + lost + "/" + rounds);
