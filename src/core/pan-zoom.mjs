@@ -89,8 +89,10 @@ export const PAN_ZOOM_JS = `
       return ssVal;
     }
 
-    var ss=computeSuperSample(natW, natH);
+    var ss=1;
     function syncWorldBacking(){
+      /* 自适应 HTML 网格由 CSS 决定自然宽高，不能放大底布或写死测得的高度。 */
+      if(opts.naturalLayout) return;
       ss=computeSuperSample(natW, natH);
       world.style.width=(natW * ss).toFixed(1)+"px";
       world.style.height=(natH * ss).toFixed(1)+"px";
@@ -313,6 +315,8 @@ export const PAN_ZOOM_JS = `
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
       if(pointers.size===1){
+        /* 短窗只拦截上一手势派生的 click，新一次按下已是独立点击。 */
+        suppressUntil=0;
         singleDrag={
           id: e.pointerId,
           sx: e.clientX,

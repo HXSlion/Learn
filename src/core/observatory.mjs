@@ -96,7 +96,24 @@ export function observatory(sky, uid, reading = false) {
   const start = performance.now();
   let timer, pointerFrame, paused = false, away = false, running = false;
   let visible = !window.IntersectionObserver;
+  // 保持遮罩与星点当前帧不动。程序滚动的首尾缓动可能连续多帧没有原生 scroll。
+  let scrolling = false, cooldown;
+  if (reading) {
+    const hold = event => {
+      if (event.type === "scroll" && scrolling) return;
+      scrolling = event.type === "learn:scroll-start";
+      clearTimeout(timer);
+      clearTimeout(cooldown);
+      if (!scrolling) cooldown = setTimeout(() => {
+        cooldown = null;
+        if (running) sample();
+        else syncAmbient();
+      }, 180);
+    };
+    for (const type of ["scroll", "learn:scroll-start", "learn:scroll-end"]) window.addEventListener(type, hold, options);
+  }
   function sample() {
+    if (scrolling || cooldown) return;
     const elapsed = performance.now() - start;
     for (const { field, period, phase } of pulses) {
       const angle = (elapsed + phase) * 2 * Math.PI / period;
@@ -108,7 +125,8 @@ export function observatory(sky, uid, reading = false) {
     const enabled = !events.signal.aborted && visible && !paused && !away && !document.hidden &&
       media.matches && document.body.dataset.palette === "astrolabe" &&
       root.dataset.ambient !== "off" && document.body.dataset.ambient !== "off";
-    if (running === enabled) return;
+    // 首次相交回调也可能晚于第一次滚动，等冷却后再挂上星烁样式。
+    if (running === enabled || (enabled && (scrolling || cooldown))) return;
     running = enabled;
     sky.classList.toggle("is-breathing", running);
     if (running) {
@@ -139,6 +157,7 @@ export function observatory(sky, uid, reading = false) {
     resume() { paused = false; syncAmbient(); },
     destroy() {
       events.abort();
+      clearTimeout(cooldown);
       syncAmbient();
       viewport?.disconnect();
       preferences.disconnect();
@@ -162,8 +181,8 @@ export function observatory(sky, uid, reading = false) {
   if (reading) return controller;
 
   // 全屏课程把星野放在地图根节点，切换主题后也要监听原来的相机舞台。
-  const stage = sky.closest(".sm-map")?.querySelector(".sm-stage") ?? sky.parentElement;
-  if (stage.matches(".sm-stage")) {
+  const stage = sky.closest(".sm-map")?.querySelector(".sm-stage") ?? sky.parentElement.querySelector(".lsm-stage") ?? sky.parentElement;
+  if (stage.matches(".sm-stage,.lsm-stage")) {
     function pointer(e) {
       if (!running || e.pointerType !== "mouse" || e.buttons || root.dataset.motion === "off") return;
       const reset = e.type === "pointerleave";
@@ -178,7 +197,7 @@ export function observatory(sky, uid, reading = false) {
     stage.addEventListener("pointerleave", pointer, options);
     // 相机的 is-anim 可在推镜后保留。只在实际过渡期间缓存星空。
     function transition(e) {
-      if (e.propertyName === "transform" && e.target.matches(".sm-world")) {
+      if (e.propertyName === "transform" && e.target.matches(".sm-world,.lsm-world")) {
         sky.classList.toggle("is-flying", e.type === "transitionrun");
       }
     }
@@ -198,8 +217,7 @@ export function observatory(sky, uid, reading = false) {
     svg(corner, "path", { d: flare, transform: "translate(" + (x ? -3 : 3) + " " + (y ? -3 : 3) + ")" });
   }
 
-  // 课程图自带方向标记。节内连线按目标节点顺序排列，第一条指向第二张卡片。
-  const lessonWires = stage.querySelector(".read-wires");
+  // 课程图自带方向标记。节内由连线控制器传入实际来路，不依赖 SVG 子节点顺序。
   let incoming;
   // 旧地图控制器销毁时直接移除整张图，即使已在屏外也要释放全局监听。
   const map = stage.closest(".sm-map");
@@ -219,16 +237,13 @@ export function observatory(sky, uid, reading = false) {
       scale = zoom; tx = x; ty = y;
       syncParallax();
     },
-    lock(card) {
-      if (reticle.parentNode === card) return;
+    lock(card, upstream) {
+      if (reticle.parentNode === card && incoming === upstream) return;
       incoming?.classList.remove("sm-upstream");
+      incoming = upstream;
       if (!card) return reticle.remove();
       card.append(reticle);
-      if (lessonWires) {
-        const index = [...card.parentElement.children].indexOf(card);
-        incoming = lessonWires.children[index - 1];
-        incoming?.classList.add("sm-upstream");
-      }
+      incoming?.classList.add("sm-upstream");
     },
   };
 }
@@ -241,6 +256,7 @@ export function mountReadingSky(root = document.body, create = observatory) {
   sky.setAttribute("class", "reading-sky");
   sky.setAttribute("aria-hidden", "true");
   sky.setAttribute("focusable", "false");
+  sky.style.cssText = "contain:strict;transform:translate3d(0,0,0);will-change:auto;filter:none";
   root.prepend(sky);
   sky.controller = create(sky, "reading-sky", true);
   return sky.controller;

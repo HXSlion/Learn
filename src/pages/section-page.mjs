@@ -175,7 +175,7 @@ function rail(course, prev, next, stages, totalDrills) {
         <strong id="rail-pct-num">0%</strong>
         <span id="rail-rem">开始阅读</span>
       </div>
-      <div class="xa-prog"><i id="rail-bar" style="width:0%"></i><i class="rest"></i></div>
+      <div class="xa-prog"><i id="rail-bar"></i><i class="rest"></i></div>
     </div>
     ${stageBox}
     ${drillBox}
@@ -261,14 +261,13 @@ const LESSON_GRAPH_CSS = `
     --paper:var(--lab-surface);--dot:color-mix(in srgb,var(--ink2) 16%,transparent);
     --glow:color-mix(in srgb,var(--orbit) 8%,transparent);
     position:relative;isolation:isolate;overflow:clip;overflow-anchor:none;
-    display:grid;grid-template-columns:minmax(0,1fr) minmax(196px,21%);
-    grid-template-rows:auto 1fr;gap:32px 5%;align-items:center;
-    padding:clamp(22px,4vh,48px) 4% clamp(36px,7vh,88px);
-    min-height:calc(100vh - var(--topbar-h,56px));min-height:calc(100dvh - var(--topbar-h,56px));
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(160px,1fr) auto;
+    height:calc(100vh - var(--topbar-h,56px));height:calc(100dvh - var(--topbar-h,56px));
+    min-height:min-content;
     background:radial-gradient(circle,var(--dot) .65px,transparent 1px) center/22px 22px,
       radial-gradient(ellipse at 36% 55%,var(--glow),transparent 68%),var(--bg);
   }
-  .read-banner{grid-column:1/-1;display:flex;justify-content:space-between;align-items:start;gap:24px}
+  .read-banner{padding:clamp(16px,4vh,48px) 4% 0;display:flex;justify-content:space-between;align-items:start;gap:24px}
   .read-trail{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--ink2);font:600 13px/1.5 var(--sans)}
   .read-banner h1{font-size:clamp(24px,2.45vw,38px);margin:12px 0;letter-spacing:-.02em}
   @media(min-width:1001px){.read-banner h1{text-wrap:balance}}
@@ -281,11 +280,33 @@ const LESSON_GRAPH_CSS = `
   .read-banner .lesson-dock-l{flex:none;max-width:100%;align-items:flex-start}
   #lesson-starmap-stage .mv-seg{background:var(--paper)}
   #lesson-starmap-stage .mv-seg button{min-height:32px}
+  .pz-stage.lsm-stage{min-height:0;background:transparent;overflow:clip}
+  .lsm-world{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(196px,21%);gap:5%;align-items:center;
+    width:clamp(1060px,94%,1220px);padding:12px 32px;
+  }
+  .lsm-controls{
+    display:flex;align-items:center;justify-self:start;gap:2px;padding:4px;margin:0 4% max(16px,env(safe-area-inset-bottom));
+    background:var(--paper);border:1px solid var(--trace);border-radius:14px;box-shadow:0 3px 12px #13253e12;
+    color:var(--ink);font:700 13px/1 var(--sans);font-variant-numeric:tabular-nums;
+  }
+  .lsm-controls output{min-width:5ch;text-align:center}
+  .lsm-controls button{
+    min-width:38px;min-height:38px;padding:0 9px;border:0;border-radius:10px;background:transparent;
+    color:inherit;cursor:pointer;font:inherit;touch-action:manipulation;
+  }
+  .lsm-controls button:not([data-lsm="fit"]){font-size:20px}
+  .lsm-controls button:is(:hover,:focus-visible){color:var(--orbit);background:var(--glow)}
+  @media(pointer:coarse){
+    .lsm-controls button{min-width:44px;min-height:44px}
+  }
+  /* 拖动途中也让端口留在原位，不叠加通用按钮的按压缩放。 */
+  .lsm-world :is(.read-chip,.read-hop){will-change:auto;scale:none;transform:none}
   .read-wires{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
   .read-wire{stroke:var(--trace);stroke-width:2;fill:none}
   .read-wire.is-lit,.read-wire.is-hot{stroke:var(--orbit)}
   .read-wire.is-hot{stroke-width:3}
-  .read-wires circle{fill:var(--orbit);filter:drop-shadow(0 0 5px var(--orbit))}
+  .read-wires circle{fill:var(--orbit)}
   .read-track{
     display:grid;padding:8px 0;grid-auto-flow:column;grid-template-columns:repeat(3,minmax(0,1fr));
     grid-template-rows:repeat(2,minmax(110px,auto));gap:clamp(72px,12vh,160px) 6%;align-items:center;justify-items:center;
@@ -300,7 +321,7 @@ const LESSON_GRAPH_CSS = `
     color:var(--ink);font:700 12px/1.35 var(--sans);border-radius:14px;
     border:1.5px solid var(--trace);background:var(--paper);
     box-shadow:inset 0 1px 0 #ffffff24,0 5px 16px #13253e0d;
-    -webkit-user-select:none;user-select:none;transition:transform 180ms var(--ease-out);
+    -webkit-user-select:none;user-select:none;
   }
   .read-chip > i{position:absolute;inset:-3px;border:2px solid var(--orbit);border-radius:inherit;pointer-events:none}
   .read-chip b{grid-column:1/-1;font:800 clamp(14px,1.43vw,18px)/1.38 var(--round);overflow-wrap:anywhere}
@@ -317,7 +338,7 @@ const LESSON_GRAPH_CSS = `
   .read-chip.is-lit,.read-chip:is(:hover,:focus-visible),#lesson-starmap-stage .read-hop:is(:hover,:focus-visible){
     border-color:var(--orbit);box-shadow:0 0 22px color-mix(in srgb,var(--orbit) 24%,transparent);
   }
-  .read-chip:is(:hover,:focus-visible){transform:translateY(-2px)}
+  .read-chip:focus{outline:2px solid var(--orbit);outline-offset:4px}
   .is-lit .read-state{color:var(--orbit)}
   .is-lit .read-state::before,.read-chip.is-lit::before,.read-chip.is-lit::after{
     background:var(--orbit);border-color:var(--orbit);box-shadow:0 0 10px var(--orbit);
@@ -332,8 +353,7 @@ const LESSON_GRAPH_CSS = `
   }
   [data-read-mode="starmap"] .read-hop[data-bridge-id]{border-style:dashed}
   [data-read-mode="starmap"] .read-hop span,[data-read-mode="starmap"] .read-hop::after{color:var(--orbit)}
-  [data-read-mode="starmap"] .read-hop .bridge-reason{display:none}
-  [data-read-mode="starmap"] .read-hop:is(:hover,:focus-visible) .bridge-reason{display:block;color:var(--ink2)}
+  [data-read-mode="starmap"] .read-hop .bridge-reason{color:var(--ink2);font-size:12px}
   /* 精读工具条随文滚走，不在固定顶栏下方叠加第二层遮挡。 */
   body:has(#mv-scroll.is-on[data-read-mode="node"])::before{display:none}
   /* 沿用 has-topbar 的等高占位，精读时让全局导航和节点标题一起滚走。 */
@@ -373,7 +393,7 @@ const LESSON_GRAPH_CSS = `
   [data-palette="astrolabe"] #lesson-starmap-stage .read-chip:is(:hover,:focus-visible,[aria-current]){
     border-color:var(--astro-gold);box-shadow:0 0 20px var(--astro-grid);
   }
-  [data-palette="astrolabe"] .read-wire.is-hot{stroke:var(--orbit);filter:drop-shadow(0 0 3px var(--orbit))}
+  #lesson-starmap-stage .lsm-world :is(.read-wire.is-hot,.sm-reticle){filter:none!important}
   @media(prefers-reduced-motion:no-preference){
     html:not([data-motion="off"]) [data-palette="astrolabe"] .read-wire.is-hot{
       stroke-dasharray:34 5 8 5;animation:astro-current 3s linear infinite;
@@ -382,7 +402,7 @@ const LESSON_GRAPH_CSS = `
     [data-read-mode="node"] .read-sheet{animation:read-appear var(--dur-mid) var(--ease-out)}
   }
   @media(max-width:1000px){
-    [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:minmax(0,1fr) 26%;column-gap:7%}
+    .lsm-world{width:clamp(760px,100% - 48px,940px);grid-template-columns:minmax(0,1fr) 26%;column-gap:7%}
     .read-track{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:auto;gap:54px 12%}
     .read-track[data-size] > .read-chip:nth-child(n){grid-row:auto}
     /* 奇数张时将末节点留在出口一侧，连线无需横穿上一行的卡片。 */
@@ -392,15 +412,13 @@ const LESSON_GRAPH_CSS = `
     .read-banner .mv-seg button{padding-inline:8px}
   }
   @media(max-width:720px){
-    [data-read-mode="starmap"] #lesson-starmap-stage{grid-template-columns:minmax(0,1fr);padding:24px 6% 48px;gap:42px}
-    .read-banner{flex-direction:column}
+    .lsm-world{width:460px;grid-template-columns:minmax(0,1fr);gap:42px}
+    .read-banner{flex-direction:column;padding:16px 5% 0}
     .read-banner h1{margin:9px 0}
     .lesson-dock-l .mv-seg button{padding-inline:7px;font-size:12px}
-    .read-track{grid-template-columns:1fr;gap:42px;padding-inline:5%}
-    .read-track:is([data-size="3"],[data-size="5"]) > .read-chip:last-child{grid-column:auto}
-    .read-chip:nth-child(odd){justify-self:start}
-    .read-chip:nth-child(even){justify-self:end}
-    #lesson-starmap-stage .read-exits{width:min(100%,300px);justify-self:center}
+    .read-track{gap:42px 10%;grid-template-rows:auto}
+    .read-chip{min-height:96px}
+    #lesson-starmap-stage .read-exits{width:340px;justify-self:center}
     .read-head{gap:8px;flex-basis:100%}
     .read-head h1{font-size:17px}
     .read-step .lab-btn{width:100%}
@@ -470,7 +488,6 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
         </div>` : "";
   return `<section id="lesson-starmap-stage" aria-label="节内概念星图">
         <div class="sm-sky" aria-hidden="true"></div>
-        <svg class="read-wires" aria-hidden="true"></svg>
         <header class="read-banner">
           <div>
             <div class="read-trail"><a class="read-map" href="${esc(courseMapHref)}">← 课程星图</a><span>${esc(trail)}</span></div>
@@ -478,7 +495,18 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
             <span class="read-count" aria-live="polite">0/${blocks.length} 节点已点亮</span>
           </div>
         </header>
-        <div class="read-track" data-size="${blocks.length}">${chips}</div>
+        <div class="pz-stage lsm-stage">
+          <div class="pz-world lsm-world">
+            <svg class="read-wires" aria-hidden="true"></svg>
+            <div class="read-track" data-size="${blocks.length}">${chips}</div>
+          </div>
+        </div>
+        <div class="lsm-controls" data-pz-ignore role="group" aria-label="星图缩放">
+          <button type="button" data-lsm="out" aria-label="缩小" aria-keyshortcuts="-" data-press>−</button>
+          <output aria-label="缩放比例">100%</output>
+          <button type="button" data-lsm="in" aria-label="放大" aria-keyshortcuts="+" data-press>+</button>
+          <button type="button" data-lsm="fit" aria-keyshortcuts="0" data-press>回中</button>
+        </div>
       </section>
       <div class="read-sheet">
         ${lessonBlocks}
@@ -499,14 +527,17 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
 function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
   const sky = stage.querySelector(".sm-sky");
   const pane = stage.closest("#mv-scroll");
+  const viewport = stage.querySelector(".lsm-stage");
+  const world = viewport.querySelector(".lsm-world");
+  const controls = stage.querySelector(".lsm-controls");
+  const percent = controls.querySelector("output").firstChild;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let instrument, margins, frame;
+  let instrument, margins, camera, size, saved;
+  const onMap = () => pane.classList.contains("is-on") && pane.dataset.readMode === "starmap";
   function syncSky() {
-    const active = pane.classList.contains("is-on");
-    const map = pane.dataset.readMode === "starmap";
-    if (active && map) instrument?.resume();
+    if (onMap()) instrument?.resume();
     else instrument?.pause();
-    if (active && !map) margins?.resume();
+    if (pane.classList.contains("is-on") && !onMap()) margins?.resume();
     else margins?.pause();
   }
   function syncPalette() {
@@ -517,30 +548,23 @@ function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
     instrument = enabled ? observatory(sky, "lesson-sky") : null;
     margins = enabled ? mountReadingSky(document.body, observatory) : null;
     syncSky();
-    instrument?.sync(.65, 0, 0);
-  }
-  syncPalette();
-  new MutationObserver(syncPalette).observe(document.body, { attributes: true, attributeFilter: ["data-palette"] });
-  function parallax(e) {
-    if (!instrument || reduce.matches || document.documentElement.dataset.motion === "off") return;
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      const rect = stage.getBoundingClientRect();
-      const x = e ? (e.clientX - rect.left) / rect.width - .5 : 0;
-      const y = e ? (e.clientY - rect.top) / rect.height - .5 : 0;
-      if (rect.width && rect.height) instrument?.sync(.65, x * 54, y * 36);
-    });
-  }
-  stage.addEventListener("pointermove", parallax, { passive: true });
-  stage.addEventListener("pointerleave", () => parallax(null));
-  function highlight() {
-    const active = chips.find(el => el.matches("[aria-current]")) || chips.find(el => el.matches(":hover,:focus-visible"));
-    instrument?.lock(active);
-    for (const { path, from, to } of edges) {
-      path.classList.toggle("is-hot", from === active || to === active || to.matches(":hover,:focus-visible"));
+    if (camera) {
+      const { scale, tx, ty } = camera.getState();
+      instrument?.sync(scale, tx, ty);
+      highlight();
     }
   }
-  const svg = stage.querySelector(".read-wires");
+  function highlight(event) {
+    if (!camera) return;
+    const active = event?.type === "focus" && event.target.matches(".read-chip") ? event.target :
+      chips.find(el => el.matches(":hover")) || chips.find(el => el.matches(":focus"));
+    instrument?.lock(active, edges.find(edge => edge.to === active)?.path);
+    for (const { path, from, to } of edges) {
+      path.classList.toggle("is-hot", from === active || to === active ||
+        to.matches(".read-hop:is(:hover,:focus-visible)"));
+    }
+  }
+  const svg = world.querySelector(".read-wires");
   function append(tag) {
     const el = document.createElementNS(svg.namespaceURI, tag);
     svg.append(el);
@@ -551,40 +575,107 @@ function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
     const from = chips[Math.min(i, chips.length - 1)];
     const path = append("path");
     path.classList.add("read-wire");
-    for (const el of [from, to]) {
-      for (const event of ["mouseenter", "mouseleave", "focus", "blur"]) el.addEventListener(event, highlight);
-    }
     return { from, to, path };
   });
-  function draw() {
+  for (const el of [chips[0], ...targets]) {
+    for (const event of ["mouseenter", "mouseleave", "focus", "blur"]) el.addEventListener(event, highlight);
+  }
+  function draw(refit = false) {
     // 插件可在顺读或精读时切换，星图尚无宽度时也要同步桥线的挂载状态。
-    const visible = svg.clientWidth > 0;
+    for (const { to, path } of edges) {
+      if (!to.isConnected) path.remove();
+      else if (!path.isConnected) svg.append(path);
+    }
+    if (!onMap()) return;
+    const w = world.offsetWidth, h = world.offsetHeight;
+    const vw = viewport.clientWidth, vh = viewport.clientHeight;
+    if (!w || !h || !vw || !vh) return;
+    // 网格容器不定位，卡片与出口直接以 world 为 offsetParent。缩放、平移均无需重画。
     for (const { from, to, path } of edges) {
-      if (!to.isConnected) {
-        path.remove();
-        continue;
-      }
-      if (!path.isConnected) svg.append(path);
-      if (!visible || !to.offsetWidth) continue;
+      if (!to.offsetWidth) continue;
       const x = from.offsetLeft + from.offsetWidth, y = from.offsetTop + from.offsetHeight / 2;
       const u = to.offsetLeft, v = to.offsetTop + to.offsetHeight / 2;
       const mid = (x + u) / 2;
       // 同列折返时通过行间留白连到下一张卡左侧。
-      const bend = to.classList.contains("read-hop") ? y + 74 : (y + v) / 2;
-      const turn = Math.min(40, (stage.clientWidth - x) * 1.1, u * 1.1);
+      const bend = to.classList.contains("read-hop") ? from.offsetTop + from.offsetHeight + 24 : (y + v) / 2;
+      const turn = Math.min(40, (w - x) * 1.1, u * 1.1);
       const d = u > x ? `C${mid} ${y} ${mid} ${v} ${u} ${v}` :
         `C${x + turn} ${y} ${x + turn} ${bend} ${x} ${bend} H${u} C${u - turn} ${bend} ${u - turn} ${v} ${u} ${v}`;
-      path.setAttribute("d", `M${x} ${y} ${d}`);
+      const line = `M${x} ${y} ${d}`;
+      if (path.getAttribute("d") !== line) path.setAttribute("d", line);
+    }
+    const nextSize = [w, h, vw, vh].join("/");
+    if (!camera) {
+      camera = window.__labPanZoom(viewport, world, {
+        naturalLayout: true, natW: w, natH: h, minScale: .45, maxScale: 2.2, pad: 24,
+        onFrame(scale, tx, ty) { instrument?.sync(scale, tx, ty); },
+        onChange(scale) {
+          const value = Math.round(scale * 100) + "%";
+          if (percent.data !== value) percent.data = value;
+        },
+      });
+      if (saved && size === nextSize && !refit) camera.setState(saved, false);
+      saved = null;
+      window.addEventListener("keydown", onZoomKey);
+      highlight();
+    } else if (size !== nextSize || refit) {
+      camera.setNaturalSize(w, h, true);
+    }
+    size = nextSize;
+  }
+  const observer = new ResizeObserver(() => draw());
+  function sync() {
+    syncSky();
+    if (onMap()) {
+      for (const el of [viewport, world, chips[0], ...targets]) observer.observe(el);
+      draw();
+    } else {
+      observer.disconnect();
+      if (camera && pane.dataset.readMode === "node") saved = camera.getState();
+      if (pane.dataset.readMode !== "node") saved = null;
+      camera?.destroy();
+      camera = null;
+      instrument?.lock(null);
+      window.removeEventListener("keydown", onZoomKey);
     }
   }
-  const observer = new ResizeObserver(draw);
-  [stage, stage.querySelector(".read-banner"), chips[0], ...targets].forEach(el => observer.observe(el));
+  function zoom(action) {
+    if (action === "fit") camera.fit();
+    else camera.zoomBy(action === "in" ? 1.3 : 1 / 1.3);
+  }
+  function onZoomKey(event) {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing ||
+        event.target.closest?.("input,textarea,select,[contenteditable]") ||
+        document.querySelector("dialog[open],.ask-drawer.is-open,body.is-side-open")) return;
+    const action = { "+": "in", "=": "in", "-": "out", "0": "fit" }[event.key];
+    if (!action) return;
+    event.preventDefault();
+    zoom(action);
+  }
+  controls.addEventListener("click", event => {
+    if (camera && event.target.dataset.lsm) zoom(event.target.dataset.lsm);
+  });
+  viewport.addEventListener("dragstart", event => event.preventDefault());
+  function reveal(card) {
+    if (!camera) return;
+    const { scale, tx, ty } = camera.getState();
+    const x = card.offsetLeft, y = card.offsetTop, w = card.offsetWidth, h = card.offsetHeight;
+    if (tx + scale * x < 12 || ty + scale * y < 12 || tx + scale * (x + w) > viewport.clientWidth - 12 ||
+        ty + scale * (y + h) > viewport.clientHeight - 12) {
+      camera.focusRect({ x, y, w, h }, { maxScale: scale });
+    }
+  }
+  viewport.addEventListener("focusin", event => {
+    if (event.target.matches(":is(.read-chip,.read-hop):focus-visible")) reveal(event.target);
+  });
+  syncPalette();
+  new MutationObserver(syncPalette).observe(document.body, { attributes: true, attributeFilter: ["data-palette"] });
+  document.fonts.ready.then(() => draw(true));
   function paint() {
     for (const { from, path } of edges) path.classList.toggle("is-lit", from.classList.contains("is-lit"));
   }
   const stopEffects = () => {
     if (reduce.matches || document.documentElement.dataset.motion === "off") {
-      cancelAnimationFrame(frame);
       for (const animation of stage.getAnimations({ subtree: true })) animation.cancel();
     }
   };
@@ -608,7 +699,7 @@ function installLessonWires(stage, chips, exits, observatory, mountReadingSky) {
       star.animate(frames, { duration: 820, easing: "ease-in-out" }).finished.catch(() => {}).finally(() => star.remove());
     }
   }
-  return { draw, paint, light, highlight, syncSky };
+  return { draw, paint, light, reveal, sync };
 }
 
 // 只在有图学案中内联。概念块使用稳定 id，正文、搜索和纸耳始终使用原始下标。
@@ -630,12 +721,14 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
   const bridgeBox = exits.querySelector("[data-crossbridge-box]");
   if (bridgeBox) {
     const syncBridges = plugins => {
-      if (plugins.crossbridge === false) bridgeBox.remove();
-      else if (!bridgeBox.isConnected || bridgeBox.hidden) {
+      if (plugins.crossbridge === false) {
+        if (!bridgeBox.isConnected) return;
+        bridgeBox.remove();
+      } else if (!bridgeBox.isConnected || bridgeBox.hidden) {
         bridgeBox.hidden = false;
         exits.append(bridgeBox);
-      }
-      wires.draw();
+      } else return;
+      wires.draw(true);
     };
     store.watchPlugins(courseId, syncBridges);
     syncBridges(store.getPlugins(courseId));
@@ -706,9 +799,8 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     const open = mode === "node";
     if (open) current = index;
     pane.dataset.readMode = mode;
-    wires.syncSky();
     placeTools();
-    const exitHost = map ? stage : pane;
+    const exitHost = map ? stage.querySelector(".lsm-world") : pane;
     if (exits.parentElement !== exitHost) exitHost.append(exits);
     stage.toggleAttribute("inert", !map);
     exits.hidden = open && current < blocks.length - 1;
@@ -729,8 +821,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
       button.setAttribute("aria-pressed", String(on));
     });
     window.__labSyncSlider(modes[0], instant);
-    wires.highlight();
-    if (map) wires.draw();
+    wires.sync();
     pane.dispatchEvent(new CustomEvent("learn:read-mode"));
     if (!instant && !map) requestAnimationFrame(syncScratchpads);
   }
@@ -760,9 +851,8 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     show("starmap");
     const chip = chips[current];
     chip.focus({ preventScroll: true });
-    const rect = chip.getBoundingClientRect();
-    const y = window.scrollY + rect.bottom > innerHeight - 36 ? window.scrollY + rect.top - innerHeight * .4 : 0;
-    window.__labScrollTo(y, { duration: 260 });
+    wires.reveal(chip);
+    goTop();
     if (lit) wires.light(chip);
   }
   modes.forEach(button => button.addEventListener("click", () => {
@@ -779,10 +869,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
     if (!target) return;
     event.preventDefault();
     target.focus({ preventScroll: true });
-    const rect = target.getBoundingClientRect();
-    if (rect.top < document.querySelector(".site-bar").getBoundingClientRect().bottom || rect.bottom > innerHeight) {
-      window.__labScrollTo(window.scrollY + rect.top - innerHeight / 2, { duration: 260 });
-    }
+    wires.reveal(target);
   });
   dock.querySelector("[data-read-close]").addEventListener("click", () => closeNode());
   window.addEventListener("keydown", event => {
@@ -824,12 +911,11 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installWi
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
-    wires.syncSky();
     placeTools();
+    wires.sync();
     if (event.detail === "scroll") {
       window.__labSyncSlider(modes[0], true);
-      if (pane.dataset.readMode === "starmap") wires.draw();
-      else requestAnimationFrame(syncScratchpads);
+      if (pane.dataset.readMode !== "starmap") requestAnimationFrame(syncScratchpads);
     }
   });
 
@@ -1124,7 +1210,7 @@ export function renderSectionPage({
     l3CssParts.push(TRACE_STEPPER_CSS);
     l3JsParts.push(TRACE_STEPPER_JS);
   }
-  if (hasDiagram || hasBioVisual) {
+  if (lessonGraph || hasDiagram || hasBioVisual) {
     l3CssParts.push(PAN_ZOOM_CSS);
     l3JsParts.push(PAN_ZOOM_JS);
   }

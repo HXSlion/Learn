@@ -865,10 +865,14 @@ export const MOTION_JS = `
     return {stop:function(){stopped=true;}};
   };
 
-  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 640–1040ms + 柔和三次缓动，零 Safari scrollIntoView 闪烁） ── */
+  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 柔和三次缓动） ── */
   var scrollRaf=0;
+  function finishLabScroll(){
+    scrollRaf=0;
+    window.dispatchEvent(new Event("learn:scroll-end"));
+  }
   function cancelLabScroll(){
-    if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0;}
+    if(scrollRaf){cancelAnimationFrame(scrollRaf);finishLabScroll();}
   }
   window.addEventListener("wheel",cancelLabScroll,{passive:true});
   window.addEventListener("touchstart",cancelLabScroll,{passive:true});
@@ -890,9 +894,9 @@ export const MOTION_JS = `
     var dist=Math.abs(delta);
     if(dist<2){window.scrollTo(0,dest);return 0;}
     var autoDur=mode==="gentle"
-      ? Math.round(Math.max(520,Math.min(820,420+Math.sqrt(dist)*8)))
-      : Math.round(Math.max(640,Math.min(1040,520+Math.sqrt(dist)*11)));
-    var dur=(opts&&opts.duration)?Math.max(240,Math.min(1200,opts.duration)):autoDur;
+      ? Math.round(Math.max(320,Math.min(420,300+Math.sqrt(dist)*2)))
+      : Math.round(Math.max(340,Math.min(480,320+Math.sqrt(dist)*3)));
+    var dur=(opts&&opts.duration)?Math.max(320,Math.min(1200,opts.duration)):autoDur;
     var t0=0;
     /* 柔和三次缓动（峰值速度仅为五次方的 48%，起止圆润、中段不瞬移） */
     function ease(p){return p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;}
@@ -901,9 +905,10 @@ export const MOTION_JS = `
       var p=Math.min(1,(now-t0)/dur);
       window.scrollTo(0,startY+delta*ease(p));
       if(p<1) scrollRaf=requestAnimationFrame(step);
-      else scrollRaf=0;
+      else finishLabScroll();
     }
     scrollRaf=requestAnimationFrame(step);
+    window.dispatchEvent(new Event("learn:scroll-start"));
     return dur;
   };
   /* ── 4.6 聚焦与滚动解耦原语（防原生 el.focus() 0ms 视口外硬跳 + 预判嵌套 .smooth-fold 最终高度同帧编排） ── */

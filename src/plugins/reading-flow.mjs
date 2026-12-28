@@ -150,7 +150,8 @@ body.is-focus .rail{display:none!important}
 .rail-pct{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:7px}
 .rail-pct strong{font:800 22px/1 var(--round);color:var(--accent);font-variant-numeric:tabular-nums}
 .rail-pct span{font:700 12px var(--sans);color:var(--ink2)}
-.rail .xa-prog i{transition:width 140ms var(--ease-out)}
+.rail .xa-prog{position:relative}
+#rail-bar{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);transition:transform 140ms var(--ease-out)}
 
 .stage-list li[hidden],.mob-stage-track li[hidden]{display:none!important}
 .stage-list{
@@ -302,9 +303,13 @@ export const READING_FLOW_JS = `
   var ribbon=document.getElementById("scroll-ribbon");
   var scrollTimeline=CSS.supports("animation-timeline","scroll()");
   var reduced=matchMedia("(prefers-reduced-motion:reduce)");
-  var pctDesk=document.getElementById("rail-pct-num");
-  var pctMob=document.getElementById("mob-pct-num");
-  var remEl=document.getElementById("rail-rem");
+  // 模板已提供初始文字，保留 Text 实例，避免滚动时反复触发子树样式失效。
+  var pctDesk=document.getElementById("rail-pct-num")?.firstChild;
+  var pctMob=document.getElementById("mob-pct-num")?.firstChild;
+  var remaining=document.getElementById("rail-rem")?.firstChild;
+  function writeText(node,next){
+    if(node && node.data!==next) node.data=next;
+  }
   var barEl=document.getElementById("rail-bar");
   var totalMins=Number((window.__LEARN_META&&window.__LEARN_META.minutes)||25);
 
@@ -319,12 +324,15 @@ export const READING_FLOW_JS = `
   var mobLis=mobList?[].slice.call(mobList.querySelectorAll("li")):[];
   var lastCur=null;
 
-  function visibleAnchor(el){
-    return el.getBoundingClientRect().height>0 &&
-      !el.closest('[hidden],[inert],[aria-hidden="true"],.smooth-fold:not(.is-open)') &&
-      getComputedStyle(el).visibility==="visible";
+  var positions=[], dirty=true, lastHeight=0, lastPct=-1, pendingFrame=0;
+  function measureAnchor(el,y){
+    if(el.closest('[hidden],[inert],[aria-hidden="true"],.smooth-fold:not(.is-open)')) return null;
+    var rect=el.getBoundingClientRect();
+    var style=getComputedStyle(el);
+    if(!rect.height || style.visibility!=="visible") return null;
+    return y+rect.top-(parseFloat(style.scrollMarginTop)||0);
   }
-  function setStage(idx, animateThumb){
+  function setStage(idx){
     if(idx===lastCur) return;
     lastCur=idx;
     [deskLis,mobLis].forEach(function(list){
@@ -338,45 +346,56 @@ export const READING_FLOW_JS = `
         }
       });
     });
-    if(deskList && deskList.__syncSlider) deskList.__syncSlider(!animateThumb);
-    if(mobList && mobList.clientWidth && mobLis[idx]){
-      var li=mobLis[idx];
-      var destL=Math.max(0,li.offsetLeft-(mobList.clientWidth-li.offsetWidth)/2);
-      if(window.__labScrollLeft) window.__labScrollLeft(mobList,destL,animateThumb?340:0);
-      else mobList.scrollLeft=destL;
-      if(mobList.__syncScrollFade) requestAnimationFrame(mobList.__syncScrollFade);
-    }
+    // 字重和显隐会改变导航项的位置，等下一帧再量横轨和滑块。
+    requestAnimationFrame(function(){
+      if(idx!==lastCur || !inScrollView()) return;
+      if(mobList && mobList.clientWidth && mobLis[idx]){
+        var li=mobLis[idx];
+        var destL=Math.max(0,li.offsetLeft-(mobList.clientWidth-li.offsetWidth)/2);
+        window.__labScrollLeft(mobList,destL,340);
+        if(mobList.__syncScrollFade) requestAnimationFrame(mobList.__syncScrollFade);
+      }else if(deskList && deskList.__syncSlider) deskList.__syncSlider(false);
+    });
   }
 
-  function onScroll(){
+  function updateProgress(){
+    pendingFrame=0;
     if(!inScrollView()) return;
-    var max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
-    var ratio=Math.max(0,Math.min(1,window.scrollY/max));
+    var height=document.documentElement.scrollHeight;
+    var max=Math.max(1,height-window.innerHeight);
+    var y=window.scrollY;
+    var ratio=Math.max(0,Math.min(1,y/max));
     var pct=Math.round(ratio*100);
+    var refresh=dirty || height!==lastHeight;
+    if(refresh){
+      positions=anchors.map(function(el){return measureAnchor(el,y);});
+      dirty=false;
+      lastHeight=height;
+    }
+    var curIdx=-1;
+    var bottom=y>20 && y>=max-32;
+    positions.forEach(function(top,i){
+      if(top!==null && (curIdx<0 || bottom || (y>20 && top<=y+8))) curIdx=i;
+    });
+
+    // 以下只提交变更，不再读取布局。
     if(ribbon && (!scrollTimeline || reduced.matches || document.documentElement.dataset.motion==="off")){
       ribbon.style.transform="scaleX("+ratio+")";
     }
-    if(pctDesk) pctDesk.textContent=pct+"%";
-    if(pctMob) pctMob.textContent=pct+"%";
-    if(barEl) barEl.style.width=pct+"%";
-    if(remEl){
-      var rem=Math.max(0,Math.ceil((1-ratio)*totalMins));
-      remEl.textContent=rem===0?"本节已读完 ✓":"剩余约 "+rem+" 分钟";
+    if(pct!==lastPct){
+      lastPct=pct;
+      writeText(pctDesk,pct+"%");
+      writeText(pctMob,pct+"%");
+      if(barEl) barEl.style.transform="scaleX("+pct/100+")";
     }
-    if(!anchors.length) return;
-
-    var curIdx=-1;
-    var bottom=window.scrollY>20 && window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-32;
-    var anchorY=parseFloat(getComputedStyle(anchors[0]).scrollMarginTop)+8;
-    anchors.forEach(function(s,i){
-      var visible=visibleAnchor(s);
-      var hidden=!visible;
+    var rem=Math.ceil((1-ratio)*totalMins);
+    writeText(remaining,rem===0?"本节已读完 ✓":"剩余约 "+rem+" 分钟");
+    if(refresh) positions.forEach(function(top,i){
+      var hidden=top===null;
       if(deskLis[i] && deskLis[i].hidden!==hidden) deskLis[i].hidden=hidden;
       if(mobLis[i] && mobLis[i].hidden!==hidden) mobLis[i].hidden=hidden;
-      if(!visible) return;
-      if(curIdx<0 || bottom || (window.scrollY>20 && s.getBoundingClientRect().top<=anchorY)) curIdx=i;
     });
-    setStage(curIdx,true);
+    if(anchors.length) setStage(curIdx);
   }
 
   function onStageClick(e){
@@ -386,31 +405,37 @@ export const READING_FLOW_JS = `
     var id=a.getAttribute("data-stage-target");
     var idx=anchors.findIndex(function(s){return s.getAttribute("data-stage-anchor")===id;});
     if(idx<0) return;
-    if(!visibleAnchor(anchors[idx])) return;
-    var sec=anchors[idx];
-    var offset=parseFloat(getComputedStyle(sec).scrollMarginTop);
-    window.__labScrollTo(sec.getBoundingClientRect().top+window.scrollY-offset);
+    // 点击可能发生在折展与下一次 ResizeObserver 之间，使用此刻的目标位置。
+    var target=measureAnchor(anchors[idx],window.scrollY);
+    if(target!==null) window.__labScrollTo(target);
   }
   if(deskList) deskList.addEventListener("click",onStageClick);
   if(mobList) mobList.addEventListener("click",onStageClick);
 
+  function onScroll(){
+    if(!pendingFrame && inScrollView()) pendingFrame=requestAnimationFrame(updateProgress);
+  }
+  function invalidate(){
+    dirty=true;
+    onScroll();
+  }
   function refreshStages(){
     lastCur=null;
-    onScroll();
+    invalidate();
   }
   document.addEventListener("learn:view",refreshStages);
   if(scrollPane) scrollPane.addEventListener("learn:read-mode",refreshStages);
   if(window.ResizeObserver){
-    // 阶段刷新会改变导航项显隐和布局，避开当前 ResizeObserver 的尺寸派发周期。
-    var stageFrame=0;
-    var stageObserver=new ResizeObserver(function(){
-      if(stageFrame) return;
-      stageFrame=requestAnimationFrame(function(){stageFrame=0;onScroll();});
-    });
-    anchors.forEach(function(anchor){stageObserver.observe(anchor);});
+    // 非锚点块的展开也会推移后续阶段，两个块同时折展时总高度可能不变。
+    var stageObserver=new ResizeObserver(invalidate);
+    document.querySelectorAll("#lesson-blocks > *").forEach(function(block){stageObserver.observe(block);});
+    if(scrollPane) stageObserver.observe(scrollPane);
   }
+  document.fonts.ready.then(invalidate);
+  window.addEventListener("learn:plugins",invalidate);
+  window.addEventListener("pageshow",refreshStages);
   window.addEventListener("scroll",onScroll,{passive:true});
-  window.addEventListener("resize",onScroll,{passive:true});
+  window.addEventListener("resize",refreshStages,{passive:true});
   onScroll();
 
   /* 专注居中模式（FLIP 平滑居中） */
