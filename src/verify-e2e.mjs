@@ -1474,21 +1474,46 @@ async function verifyBlindReview(browser, engine) {
   };
   const save = (p, text) => p.evaluate(text => {
     document.querySelector(".sm-memo").value = text;
+    let published = false;
+    const onSave = () => { published = true; };
+    window.addEventListener("learn:overlay", onSave);
     document.querySelector(".sm-save").click();
-    return localStorage.getItem("learn.overlay.v1")?.includes(text);
+    window.removeEventListener("learn:overlay", onSave);
+    return published && (!text || localStorage.getItem("learn.overlay.v1")?.includes(text));
   }, text);
   const read = p => p.evaluate(() => JSON.parse(localStorage.getItem("learn.overlay.v1")));
   const bio = "biol110/w1/1.1", second = "biol110/w1/1.2", cs = "cs201/w1/1.1";
   const course = id => baseUrl + "/courses/" + id + "/index.html";
+  // setItem 成功只保证当前写入完成。等跨页签 storage 合并收敛，再用稳定的整份快照验证导入。
+  async function converge(pages, matches, stableMs) {
+    const start = performance.now();
+    let stableSince, previous, first;
+    for (;;) {
+      const snapshots = await Promise.all(pages.map(read));
+      const disk = snapshots[0], now = performance.now();
+      first ??= disk;
+      if (matches(disk) && snapshots.every(map => isDeepStrictEqual(map, disk))) {
+        if (!isDeepStrictEqual(previous, disk)) stableSince = now;
+        previous = disk;
+        if (now - stableSince >= stableMs) return { disk, ms: Math.round(now - start), first };
+      } else {
+        previous = undefined;
+      }
+      if (now - start >= 5000) return { disk, ms: Math.round(now - start), first, timeout: snapshots };
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+  }
   async function race(a, b, rounds, id, label) {
     let lost = 0;
     for (let i = 0; i < rounds; i++) {
       const text = label + "-" + i;
       const immediate = await Promise.all([save(a, text + "-A"), save(b, text + "-B")]);
-      await a.waitForTimeout(150);
-      const disk = await read(a);
-      if (!immediate.every(Boolean) || disk.biol110?.notes[bio] !== text + "-A" ||
-          disk[id.split("/")[0]]?.notes[id] !== text + "-B") lost++;
+      const result = await converge([a, b], disk => disk.biol110?.notes[bio] === text + "-A" &&
+        disk[id.split("/")[0]]?.notes[id] === text + "-B", 150);
+      if (!immediate.every(Boolean) || result.timeout) {
+        lost++;
+        console.error("  overlay race " + JSON.stringify({ text, immediate, result }));
+      }
     }
     test(!lost, label + " 并发丢写 " + lost + "/" + rounds);
     console.log("  " + label + " · 并发 " + rounds + " 轮 · 丢写 " + lost);
@@ -1564,7 +1589,9 @@ async function verifyBlindReview(browser, engine) {
     await a.waitForSelector(".sm-bridge", { state: "detached" });
     await save(c, "other course");
     await save(b, "other node");
-    await a.waitForTimeout(200);
+    const external = await converge([a, b, c], map => map.cs201?.notes[cs] === "other course" &&
+      map.biol110?.notes[second] === "other node", 200);
+    test(!external.timeout, "外部更新未同步 " + JSON.stringify(external));
     test(await a.evaluate(() => {
       window.retrySave();
       return window.memoRef === document.querySelector(".sm-memo") && window.memoRef.value === "quota draft" &&
@@ -1573,30 +1600,48 @@ async function verifyBlindReview(browser, engine) {
     await a.click(".sm-save");
     await a.fill(".sm-memo", "editing");
     await save(b, "during edit");
-    await a.waitForTimeout(180);
-    test(await a.inputValue(".sm-memo") === "editing" && (await read(a)).biol110.notes[bio] === "quota draft",
-      "未提交编辑被外部更新清空或重试失败");
+    const retry = await converge([a, b], map => map.biol110?.notes[bio] === "quota draft" &&
+      map.biol110.notes[second] === "during edit", 180);
+    test(!retry.timeout && await a.inputValue(".sm-memo") === "editing",
+      "未提交编辑被外部更新清空或重试失败 " + JSON.stringify(retry));
     await settings.click('[data-pl-toggle="crossbridge"]');
     await settings.click('[data-tab="data"]');
     const put = (p, patch) => p.evaluate(data => window.LearnStore.saveCourseOverlay("biol110", data).ok, patch);
-    await put(a, { positions: { week: { [bio]: { dx: 10, dy: 8 } } } });
-    await Promise.all([save(a, ""), save(b, "kept"), put(c, { positions: { week: {} } })]);
-    await a.waitForTimeout(180);
-    const after = (await read(a)).biol110;
-    test(!after.notes[bio] && after.notes[second] === "kept" && !after.positions.week[bio], "并发删除或布局重置回退");
+    const seeded = await put(a, { positions: { week: { [bio]: { dx: 10, dy: 8 } } } });
+    const pages = [a, b, c, settings];
+    const seed = await converge(pages, map => {
+      const offset = map.biol110?.positions.week[bio];
+      return offset?.dx === 10 && offset.dy === 8 && map.biol110.notes[second] === "during edit";
+    }, 0);
+    test(seeded && !seed.timeout, "布局重置前未同步初始偏移 " + JSON.stringify(seed));
+    const actions = await Promise.all([save(a, ""), save(b, "kept"), put(c, { positions: { week: {} } })]);
+    const merged = await converge(pages, map => {
+      const rec = map.biol110;
+      return rec && !Object.hasOwn(rec.notes, bio) && rec.notes[second] === "kept" &&
+        !Object.hasOwn(rec.positions.week, bio) && rec.clocks["week:*"] && rec.clocks["notes:" + bio];
+    }, 180);
+    const after = merged.disk.biol110;
+    const diagnostic = { actions, ms: merged.ms, first: merged.first.biol110, after, timeout: merged.timeout };
+    console.log("  overlay merge " + JSON.stringify(diagnostic));
+    test(actions.every(Boolean) && !merged.timeout, "并发删除或布局重置回退 " + JSON.stringify(diagnostic));
     const rec = { updatedAt: Date.now() + 1000, layoutMode: "week",
       positions: { tree: {}, week: {} }, notes: { [bio]: "imported" } };
     for (const bad of [{ ...rec, updatedAt: Number.MAX_SAFE_INTEGER },
       { ...rec, clocks: { layoutMode: [Number.MAX_SAFE_INTEGER, "bad"] } },
       { ...rec, positions: { tree: {}, week: { [bio]: { dx: 1e100, dy: -1e100 } } } }]) {
-      test((await restore({ overlays: { biol110: bad } })).includes("跳过 1") &&
-        JSON.stringify((await read(a)).biol110) === JSON.stringify(after), "异常时间戳或坐标覆盖有效记录");
+      const status = await restore({ overlays: { biol110: bad } });
+      const actual = await Promise.all(pages.map(read));
+      const unchanged = actual.every(map => isDeepStrictEqual(map, merged.disk));
+      console.log("  overlay reject " + JSON.stringify({ bad, status, unchanged }));
+      test(status.includes("更新 0 门课，跳过 1 门课") && unchanged &&
+        JSON.stringify(actual[0].biol110) === JSON.stringify(after),
+        "异常时间戳或坐标覆盖有效记录 " + JSON.stringify({ bad, status, expected: merged.disk, actual }));
     }
     await settings.fill("#set-json-io", JSON.stringify({ overlays: { biol110: rec } }));
     await Promise.all([settings.evaluate(() => document.querySelector("#btn-json-import").click()), save(b, "new second")]);
-    await a.waitForTimeout(200);
-    const combined = (await read(a)).biol110;
-    test(combined.notes[bio] === "imported" && combined.notes[second] === "new second", "导入与并发保存未合并");
+    const combined = await converge(pages, map => map.biol110?.notes[bio] === "imported" &&
+      map.biol110.notes[second] === "new second", 200);
+    test(!combined.timeout, "导入与并发保存未合并 " + JSON.stringify(combined));
     test(await save(a, "after MAX") && await put(b, { positions: { week: { [second]: { dx: 7, dy: 6 } } } }),
       "异常导入后保存便签或拖动锁死");
     await save(a, "");
@@ -3816,34 +3861,65 @@ async function verifyM7(browser, engine) {
         }
       });
       labels.forEach(el => textObserver.observe(el, { subtree: true, childList: true, characterData: true }));
-      const skyObserver = new MutationObserver(records => { result.writes += records.length; });
-      const start = () => {
-        result.starts++;
-        skyObserver.observe(sky, { attributes: true, subtree: true, childList: true, characterData: true });
+      // 用实际事件划分观察窗口。结束到下一帧可能超过 180ms，期间的星烁属于静止期。
+      let active = null, endedAt, target;
+      result.hops = [];
+      const countSky = records => {
+        if (active) {
+          active.writes += records.length;
+          result.writes += records.length;
+        } else if (result.hops.length) {
+          const hop = result.hops.at(-1);
+          for (const r of records) {
+            if (r.attributeName !== "style" || !r.target.matches(".sm-twinkle")) continue;
+            hop.idleWrites++;
+            hop.resumedAtMs ??= Math.round(performance.now() - endedAt);
+          }
+        }
       };
-      window.addEventListener("learn:scroll-start", start);
+      const skyObserver = new MutationObserver(countSky);
+      skyObserver.observe(sky, { attributes: true, subtree: true, childList: true, characterData: true });
+      const start = () => {
+        // 同一任务内的变更可能还在微任务队列。先计入原窗口，再切换状态。
+        countSky(skyObserver.takeRecords());
+        result.starts++;
+        active = { stage: target, start: performance.now(), writes: 0, idleWrites: 0 };
+        result.hops.push(active);
+      };
+      const end = () => {
+        if (!active) return;
+        countSky(skyObserver.takeRecords());
+        endedAt = performance.now();
+        active.durationMs = Math.round(endedAt - active.start);
+        active.y = scrollY;
+        active = null;
+      };
+      window.addEventListener("learn:scroll-start", start, true);
       const frame = () => new Promise(requestAnimationFrame);
-      for (const n of [4, 1, 3, 2, 4, 1]) {
-        const done = new Promise(resolve => window.addEventListener("learn:scroll-end", resolve, { once: true }));
-        document.querySelector('#stage-list-mob [data-stage-target="st-node-' + n + '"]').click();
+      for (target of [4, 1, 3, 2, 4, 1]) {
+        const done = new Promise(resolve => window.addEventListener("learn:scroll-end", () => {
+          end();
+          resolve();
+        }, { once: true }));
+        document.querySelector('#stage-list-mob [data-stage-target="st-node-' + target + '"]').click();
         if (result.starts !== result.positions.length + 1) break;
         await done;
         await frame();
-        skyObserver.disconnect();
         result.positions.push(scrollY);
       }
-      window.removeEventListener("learn:scroll-start", start);
+      window.removeEventListener("learn:scroll-start", start, true);
       textObserver.disconnect();
       result.same = labels.every((el, i) => el.firstChild === texts[i] && texts[i] instanceof Text);
-      const resumed = new MutationObserver(records => { result.resumed += records.length; });
-      resumed.observe(sky, { attributes: true, subtree: true, attributeFilter: ["style"] });
       await new Promise(resolve => setTimeout(resolve, 480));
-      resumed.disconnect();
+      countSky(skyObserver.takeRecords());
+      skyObserver.disconnect();
+      result.resumed = result.hops.at(-1)?.idleWrites ?? 0;
       return result;
     });
     console.log("  M7 BIOL §3.1 " + JSON.stringify(progress));
     test(progress.same && progress.changes > 0 && progress.replacements === 0 && progress.writes === 0 &&
-      progress.resumed > 0 && progress.starts === 6 && new Set(progress.positions.map(y => Math.round(y))).size === 4,
+      progress.resumed > 0 && progress.starts === 6 && progress.hops.every(h => h.durationMs > 0 && h.writes === 0) &&
+      new Set(progress.positions.map(y => Math.round(y))).size === 4,
       "顺读进度文字复用、跳转位置或星空停写与恢复异常");
     await page.click('[data-mv-view="print"]');
     await page.emulateMedia({ media: "print" });
