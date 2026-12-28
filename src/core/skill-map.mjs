@@ -58,7 +58,8 @@ export const SKILL_MAP_CSS = `
 [aria-checked="true"] .sm-switch{background:var(--accent)}
 [aria-checked="true"] .sm-switch::before{background:var(--on-accent);transform:translateX(11px)}
 .sm-scale{contain:layout size;width:5ch;height:1em;white-space:nowrap;text-align:center;font:700 12px/1 var(--round);font-variant-numeric:tabular-nums}
-.sm-frame{position:relative;display:flex;flex:1;min-height:0;overflow:hidden;perspective:950px}
+.sm-frame{position:relative;display:flex;flex:1;min-height:0;overflow:hidden}
+.sm-enter .sm-frame{perspective:950px}
 .sm-map .sm-stage{min-height:0;overflow:clip;background:transparent;outline-offset:-4px}
 .sm-sky,.sm-dots{position:absolute;inset:0;pointer-events:none}
 .sm-dots{overflow:hidden}
@@ -74,19 +75,30 @@ export const SKILL_MAP_CSS = `
 .sm-stage.is-interacting .sm-dots > span{will-change:transform}
 /* 领地与节点共用逻辑坐标，连线路径独立为一个 SVG 图层。 */
 .sm-world{font-size:calc(16px * var(--pz-ss,1));line-height:1.25}
+.sm-world.pz-large{
+  --sm-edge:calc(1.5px * var(--pz-ss)) solid var(--sm-hair);
+  --sm-shadow:0 .375em 1.125em color-mix(in srgb,var(--ink) 8%,transparent);
+}
+.sm-world.pz-large :is(.sm-group,.sm-bridge-badge,.sm-exam){border-width:calc(1px * var(--pz-ss))}
+html[data-style="brutalist"] .sm-world.pz-large{
+  --sm-edge:calc(2px * var(--pz-ss)) solid var(--line);--sm-shadow:.19em .19em 0 var(--line);
+}
 .sm-group,.sm-map .sm-node,.sm-label,.sm-wires{position:absolute}
 .sm-group,.sm-branch{
   --tone:var(--accent);border:1px solid color-mix(in srgb,var(--tone) 20%,transparent);border-radius:1.5em;
   background:linear-gradient(160deg,color-mix(in srgb,var(--tone) 8%,transparent),transparent),
     color-mix(in srgb,var(--lab-surface) 36%,transparent);
 }
-.sm-watermark{position:absolute;right:.1em;top:-.06em;opacity:.13;color:var(--tone);font:900 4.8em/1 var(--round);pointer-events:none}
-.xa-night .sm-watermark{opacity:.17}
+.sm-watermark{
+  position:absolute;right:.22em;top:.12em;color:var(--tone);font:900 3.35em/1 var(--round);pointer-events:none;
+  opacity:calc(var(--sm-watermark,.13) + .55 * var(--sm-overview-t));
+}
+.xa-night .sm-watermark{--sm-watermark:.17}
 .sm-branch{position:absolute;pointer-events:none;border:0;background:radial-gradient(ellipse closest-side,
   color-mix(in srgb,var(--tone) 16%,transparent),transparent)}
 .sm-branch-name{position:absolute;color:var(--tone);font-size:.87em;font-weight:800;letter-spacing:.08em;white-space:nowrap}
 .sm-group .sm-head{
-  position:relative;display:flex;align-items:center;gap:.52em;max-width:100%;padding:1.15em 1.35em;
+  position:relative;display:flex;align-items:center;gap:.52em;max-width:74%;padding:1.15em .4em 1.15em 1.15em;
   z-index:1;border-radius:inherit;font-weight:750;font-size:1.07em;
 }
 .sm-head:hover{color:var(--tone)}
@@ -129,8 +141,6 @@ export const SKILL_MAP_CSS = `
 }
 .sm-node::before{content:"";position:absolute;left:0;top:14%;height:72%;width:.1875em;border-radius:.2em;background:var(--tone)}
 .sm-map.sm-switching .sm-node{transition:transform 320ms var(--sm-ease),opacity 185ms var(--sm-ease)}
-.sm-switching :is(.sm-wires,.sm-group,.sm-branch){animation:sm-appear 320ms var(--sm-ease)}
-@keyframes sm-appear{0%,35%{opacity:0}}
 .sm-map.sm-editing .sm-node{cursor:grab}
 .sm-map .sm-node.sm-dragging{cursor:grabbing;z-index:4;transition:none}
 .sm-bridge-badge{
@@ -177,6 +187,7 @@ export const SKILL_MAP_CSS = `
 .sm-row{font-weight:800}
 .sm-node > .sm-sub{width:100%;font-size:.77em}
 .sm-node .sm-row{font-size:1.08em}
+@media(max-width:719px){.sm-node .sm-row{font-size:1.16em}}
 .sm-code{margin-right:auto;font:700 1.1em/1 ui-monospace,monospace;letter-spacing:.04em}
 .sm-week{padding:.2em .45em;border-radius:.4em;background:var(--lab-surface-3);color:var(--ink2)}
 .sm-map[data-layout="week"] .sm-week{display:none}
@@ -197,20 +208,35 @@ export const SKILL_MAP_CSS = `
 }
 .sm-map .sm-muted,.sm-map .sm-wire.sm-muted{opacity:.18}
 .sm-map .sm-quiet{opacity:0;pointer-events:none}
-/* 各级共用同一套文字槽位。只移动字层，不改变卡片或邻接边的几何。 */
-.sm-ready .sm-node :is(.sm-row,.sm-sub,.sm-veil,.sm-note-mark),
-.sm-ready .sm-meta > :not(.sm-bridge-badge),.sm-ready .sm-head :is(.sm-count,.sm-ring){
+/* 概览只推进一个共享进度。逐个过渡 29 张卡的子元素会同时申请数百个合成层。 */
+@property --sm-overview-t{syntax:"<number>";inherits:true;initial-value:0}
+.sm-map{--sm-overview-t:0;--sm-simple-t:0}
+.sm-map.sm-ready{transition:--sm-overview-t 200ms var(--sm-ease)}
+.sm-map:has(.sm-overview){--sm-overview-t:1}
+.sm-ready .sm-node :is(.sm-sub,.sm-blocks){
   transition:opacity 220ms cubic-bezier(.22,1,.36,1),transform 220ms cubic-bezier(.22,1,.36,1);
 }
+.sm-ready .sm-node .sm-row{transition:transform 220ms var(--sm-ease)}
 .sm-map[data-lod="0"] .sm-node .sm-row{transform:translateY(.4em) scale(1.06)}
 .sm-map[data-lod="0"] .sm-node :is(.sm-sub,.sm-blocks){
-  opacity:0;transform:translateY(4px);pointer-events:none;
+  opacity:0;transform:translateY(.32em);pointer-events:none;
 }
-.sm-overview .sm-node :is(.sm-row,.sm-veil,.sm-note-mark),
-.sm-overview .sm-meta > :not(.sm-code,.sm-bridge-badge),
-.sm-overview .sm-head :is(.sm-count,.sm-ring){opacity:0;pointer-events:none}
-.sm-overview .sm-node .sm-code{transform:translate(calc(7.7em - 50%),1.7em) scale(1.65);transform-origin:center}
-.sm-map[data-lod="0"] .sm-overview .sm-node .sm-row{transform:translateY(.75em)}
+/* 高密度大图在 60% 附近也共享插值，不为每个副标题、进度条单独建层。 */
+@property --sm-simple-t{syntax:"<number>";inherits:true;initial-value:0}
+.sm-map[data-lod="0"]{--sm-simple-t:1}
+.sm-map.sm-ready:has(.pz-large){transition-property:--sm-overview-t,--sm-simple-t}
+.sm-map[data-lod] .pz-large .sm-node :is(.sm-sub,.sm-blocks){
+  transition:none;opacity:calc(1 - var(--sm-simple-t));transform:translateY(calc(.32em * var(--sm-simple-t)));
+}
+.sm-map[data-lod] .pz-large .sm-node .sm-row{
+  transition:none;transform:translateY(calc(.4em * var(--sm-simple-t))) scale(calc(1 + .06 * var(--sm-simple-t)));
+}
+.sm-node :is(.sm-row,.sm-veil,.sm-note-mark),.sm-meta > :not(.sm-code,.sm-bridge-badge,.sm-blocks),
+.sm-group .sm-head{opacity:calc(1 - var(--sm-overview-t))}
+.sm-node .sm-code{
+  transform:translate(calc((7.7em - 50%) * var(--sm-overview-t)),calc(1.7em * var(--sm-overview-t)))
+    scale(calc(1 + .45 * var(--sm-overview-t)));
+}
 .sm-mini{
   position:absolute;bottom:12px;right:12px;width:clamp(94px,15%,144px);height:auto;aspect-ratio:1.7;
   touch-action:none;-webkit-touch-callout:none;cursor:crosshair;overflow:hidden;
@@ -399,11 +425,11 @@ html[data-style="brutalist"] .sm-map .sm-wire{stroke-width:3}
     background:white!important;color:black!important;box-shadow:none!important;
   }
 }
-html[data-motion="off"] .sm-map *,html[data-motion="off"] .sm-map *::before,html[data-motion="off"] .sm-map *::after{
+html[data-motion="off"] .sm-map,html[data-motion="off"] .sm-map *,html[data-motion="off"] .sm-map *::before,html[data-motion="off"] .sm-map *::after{
   animation:none!important;transition:none!important;
 }
 @media (prefers-reduced-motion:reduce){
-  .sm-map *,.sm-map *::before,.sm-map *::after{animation:none!important;transition:none!important}
+  .sm-map,.sm-map *,.sm-map *::before,.sm-map *::after{animation:none!important;transition:none!important}
 }
 `;
 
@@ -529,8 +555,8 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     button(actions, "sm-zoom", "缩小", () => camera.zoomBy(1 / 1.3), "minus");
     const scaleText = el(actions, "sm-scale");
     button(actions, "sm-zoom", "放大", () => camera.zoomBy(1.3), "plus");
-    const center = button(actions, "sm-fit", "全图居中", () => fit(), "fit");
-    if (opts.hud) center.append("回中");
+    const center = button(actions, "sm-fit", "全图居中", () => fit(true, center.dataset.action === "focus"), "fit");
+    const centerText = opts.hud && el(center, "", "回中");
     const frame = el(map, "sm-frame", null, "div");
     const stage = el(frame, "pz-stage sm-stage", null, "div");
     stage.tabIndex = 0;
@@ -651,22 +677,28 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
           if (peekId) scheduleHide();
         });
       }
-      card.replaceChildren();
       card.style.setProperty("--field", fields.get(n.id) || fields.get(n.groupId) || "var(--ink2)");
       card.style.width = n.w / 16 + "em";
       card.style.height = n.h / 16 + "em";
-      const meta = el(card, "sm-meta");
-      el(meta, "sm-code", (n.kind === "lab" ? "LAB " : "§") + (n.secId || ""));
-      el(meta, "sm-ring");
-      const cells = el(meta, "sm-blocks");
-      for (const block of n.blocks || []) el(cells, "", null, "i");
-      const progress = el(meta, "");
-      el(meta, "sm-week", groupLabels.get(n.groupId));
-      el(el(card, "sm-row"), "sm-cut", n.shortTitle);
-      const sub = n.subtitle || n.tags?.join("、");
-      if (sub) el(card, "sm-sub sm-cut", sub);
-      el(card, "sm-port");
-      el(card, "sm-port sm-out");
+      // 两套布局共享课程元数据。保留文字槽位、焦点与星芒，只重投影几何。
+      let { meta, cells, progress } = prior || {};
+      if (!prior || !metadata.has(n.id)) {
+        card.replaceChildren();
+        meta = el(card, "sm-meta");
+        el(meta, "sm-code", (n.kind === "lab" ? "LAB " : "§") + (n.secId || ""));
+        el(meta, "sm-ring");
+        cells = el(meta, "sm-blocks");
+        for (const block of n.blocks || []) el(cells, "", null, "i");
+        progress = el(meta, "");
+        el(meta, "sm-week", groupLabels.get(n.groupId));
+        el(el(card, "sm-row"), "sm-cut", n.shortTitle);
+        const sub = n.subtitle || n.tags?.join("、");
+        if (sub) el(card, "sm-sub sm-cut", sub);
+        el(card, "sm-port");
+        el(card, "sm-port sm-out");
+      } else {
+        prior.badge?.remove();
+      }
       const dot = svg(miniWorld, "rect", { width: n.w, height: n.h, rx: 16 });
       const entry = { n, card, meta, cells, progress, dot, level: null, bridges: [], incoming: [], outgoing: [] };
       positionNode(entry);
@@ -736,7 +768,9 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       if (switching) {
         closePreview(false);
         mode = overlay.layoutMode;
-        transition();
+        // 布局的坐标系不同。禁止从旧节点坐标插值到新 SVG，连同相机一次落位。
+        clearTimeout(switchTimer);
+        map.classList.remove("sm-switching");
       }
       if (mode === "tree") layouts.tree ||= layoutGraph(layouts.week, { mode, userOverlay: {} });
       layout = layouts[mode];
@@ -809,8 +843,10 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       if (!nodes.has(selected)) closePreview(false);
       updateMastery(mastery);
       syncMiniBase();
-      camera?.setNaturalSize(width, height, false);
-      if (switching) fit(!reduced());
+      if (switching && opts.hud) {
+        camera.setNaturalSize(width, height, framing(true));
+        fitted = { ...camera.getState(), initial: true };
+      } else camera?.setNaturalSize(width, height, !!switching);
     }
 
     // 分开沿入边、出边遍历，避免走回同一前置的其他分支。环与多重边均只处理一次。
@@ -1389,23 +1425,37 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       const bottom = parseFloat(getComputedStyle(map).getPropertyValue("--hud-bottom"));
       return { top, bottom };
     }
-    function frameRect(rect, pad, limit, animate) {
+    function frameState(rect, pad, limit) {
       const { top, bottom } = insets();
       const w = stage.clientWidth, h = stage.clientHeight - top - bottom;
       const scale = Math.min(limit, Math.max(100, w - 2 * pad) / rect.w, Math.max(80, h - 2 * pad) / rect.h);
-      camera.setState({ scale, tx: w / 2 - midX(rect) * scale, ty: top + h / 2 - midY(rect) * scale }, animate);
+      return { scale, tx: w / 2 - midX(rect) * scale, ty: top + h / 2 - midY(rect) * scale };
+    }
+    function frameRect(rect, pad, limit, animate) {
+      camera.setState(frameState(rect, pad, limit), animate);
+    }
+    function framing(initial) {
+      const w = stage.clientWidth;
+      if (initial && w < 720 && nodes.size) {
+        const entry = nodes.get(active) || nodes.get(opts.resumeId?.()) ||
+          [...nodes.values()].find(item => !item.incoming.length) || nodes.values().next().value;
+        const { n } = entry;
+        const group = groups.find(g => g.id === n.groupId);
+        // 入口靠边时把空白留给相邻列。长周只偏移到仍能完整看见续读卡的位置。
+        const s = clamp((w - 40) / 480, .55, .72);
+        const { top, bottom } = insets();
+        const h = stage.clientHeight - top - bottom;
+        const room = Math.max(0, (h - 72) / (2 * s) - n.h / 2);
+        const y = group ? clamp(midY(group), midY(n) - room, midY(n) + room) : midY(n);
+        const x = clamp(midX(n), (w / 2 - 12) / s, width - (w / 2 - 12) / s);
+        return { scale: s, tx: w / 2 - x * s, ty: top + h / 2 - y * s };
+      }
+      return frameState({ x: 0, y: 0, w: width, h: height }, 16, 1.2);
     }
     let fitted;
     function fit(animate = true, initial = false) {
       if (!opts.hud) return camera.fit(animate);
-      const [first, second] = groups;
-      // 窄屏先看首周，竖屏平板先看前两周。回中始终容纳全图。
-      if (initial && mode === "week" && first && stage.clientWidth <= 1000) {
-        const last = stage.clientWidth > 720 && second ? second : first;
-        frameRect({ ...first, w: last.x + last.w - first.x, h: Math.max(first.h, last.h) }, 20, 1.18, false);
-      } else {
-        frameRect({ x: 0, y: 0, w: width, h: height }, 16, 1.2, animate);
-      }
+      camera.setState(framing(initial), animate);
       fitted = { ...camera.getState(), initial };
     }
     function refit() {
@@ -1572,6 +1622,14 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     // 相机回调只改固定数量的视口属性，LOD 在回退方向保留 0.04 滞回区。
     function syncView(scale, tx, ty, { w, h }) {
       view = { scale, tx, ty, w, h };
+      if (centerText) {
+        const action = w >= 720 ? "center" : width * scale <= w - 30 ? "focus" : "all";
+        if (center.dataset.action !== action) {
+          center.dataset.action = action;
+          centerText.textContent = action === "center" ? "回中" : action === "focus" ? "聚焦" : "全览";
+          center.setAttribute("aria-label", action === "focus" ? "聚焦当前学习区" : "全图居中");
+        }
+      }
       // 标签高约 33 个逻辑像素。放大时限制屏幕尺寸，极矮视口内不超过画布的 15%。
       const nextCap = Math.min(1, h * .15 / 33) / Math.max(scale, 1);
       if (cap !== nextCap) {
@@ -1596,7 +1654,10 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     setExamFilter(scope);
     updateFilterMark();
     if (!miniObserver) measureMini();
+    const initialState = opts.hud && (opts.camera || (stage.clientWidth >= 720 && nodes.has(active)
+      ? frameState(nodes.get(active).n, 22, 1.32) : framing(true)));
     camera = window.__labPanZoom(stage, world, {
+      vectorWorld: true, initialState,
       natW: width, natH: height, minScale: .02, maxScale: 2.8, maxFitScale: 1.2, pad: 16, onFrame: syncView,
       onSettle: () => syncBackground(true),
       onChange(scale, tx, ty) {
@@ -1611,8 +1672,9 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       fitObserver.observe(stage);
       fitObserver.observe(opts.hud.head);
     }
-    if (nodes.has(active)) focusNode(active, false);
-    else if (opts.hud) fit(false, true);
+    if (opts.hud) {
+      if (!opts.camera && (stage.clientWidth < 720 || !nodes.has(active))) fitted = { ...camera.getState(), initial: true };
+    } else if (nodes.has(active)) focusNode(active, false);
     else if (camera.getState().scale < .28 && nodes.size) {
       const first = nodes.values().next().value.n;
       const group = groups.find(g => g.id === first.groupId);

@@ -169,11 +169,34 @@ export function observatory(sky, uid, reading = false) {
   // 每移动半个图幅就回卷一格。鼠标只附加少量偏移，不读布局，也不干预相机。
   let scale = 0, tx = 0, ty = 0, dx = 0, dy = 0;
   const wrap = (v, period) => v - Math.round(v / period) * period;
+  // 高 DPR 全屏画布不能再为三层视差各多铺一整幅纹理。保留北斗的初始方位，
+  // 将移动限制在四周 32px 余量内。图案本身仍按原尺寸重复。
+  let compact = false;
+  function sizeSky() {
+    const next = Math.max(innerWidth + 1080, innerHeight + 760) * devicePixelRatio > 3600;
+    if (compact === next) return;
+    compact = next;
+    sky.classList.toggle("sm-bounded", compact);
+    for (const { item, w, h } of layers) {
+      const x = 32 - w / 2, y = 32 - h / 2;
+      item.style.backgroundPosition = compact ? x + "px " + y + "px" : "";
+      for (const pattern of item.querySelectorAll("pattern")) {
+        if (compact) pattern.setAttribute("patternTransform", "translate(" + x + " " + y + ")");
+        else pattern.removeAttribute("patternTransform");
+      }
+    }
+    syncParallax();
+  }
+  if (sky.closest(".sm-map")) {
+    sizeSky();
+    window.addEventListener("resize", sizeSky, options);
+  }
   function syncParallax() {
     if (!running) return;
     for (const { item, depth, w, h } of layers) {
-      const z = 1 + scale * depth * .46;
-      const x = wrap((tx + dx) * depth, w * z), y = wrap((ty + dy) * depth, h * z);
+      const z = 1 + scale * depth * (compact ? .06 : .46);
+      const x = compact ? 30 * Math.sin((tx + dx) * depth / 120) : wrap((tx + dx) * depth, w * z);
+      const y = compact ? 30 * Math.sin((ty + dy) * depth / 120) : wrap((ty + dy) * depth, h * z);
       item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
     }
   }
@@ -227,6 +250,7 @@ export function observatory(sky, uid, reading = false) {
     removal?.disconnect();
     incoming?.classList.remove("sm-upstream");
     reticle.remove();
+    sky.classList.remove("sm-bounded");
     sky.classList.remove("is-flying");
     controller.destroy();
   }

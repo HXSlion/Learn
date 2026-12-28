@@ -6,7 +6,7 @@
 
 import { IC } from "./icons.mjs";
 
-export function siteTopbar({ rel = "", ctx = "", ctxShort = "", ctxButton = false, active = "", showSearch = true } = {}) {
+export function siteTopbar({ rel = "", ctx = "", ctxShort = "", ctxButton = false, active = "", showSearch = true, homeLabel = "" } = {}) {
   const isSettings = active === "settings";
   const searchBtn = showSearch
     ? `<button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索">${IC("search")}<span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>`
@@ -19,7 +19,7 @@ export function siteTopbar({ rel = "", ctx = "", ctxShort = "", ctxButton = fals
   return `<header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
-      <a class="site-brand" href="${rel}index.html"><span class="dot"></span><span>Learn</span></a>
+      <a class="site-brand" href="${rel}index.html"><span class="dot"></span><span>Learn</span>${homeLabel ? `<span class="site-home">${homeLabel}</span>` : ""}</a>
       ${ctxHtml}
     </div>
     <div class="site-actions">

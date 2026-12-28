@@ -770,6 +770,10 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
     width:calc(100% + var(--tile-w));height:calc(100% + var(--tile-h));
     transform-origin:calc(var(--tile-w) / 2) calc(var(--tile-h) / 2);
   }
+  .sm-sky.sm-bounded > *{
+    left:-32px;top:-32px;width:calc(100% + 64px);height:calc(100% + 64px);
+    transform-origin:32px 32px;
+  }
   .sm-nebula{
     background:
       radial-gradient(ellipse 35% 42% at 61% 47%,#8e6fb032,transparent),
@@ -2029,7 +2033,7 @@ body.has-topbar{
     -webkit-backdrop-filter:blur(10px);
     backdrop-filter:blur(10px);
   }
-  /* 课程画布的顶栏只在控件下铺玻璃，空白区域让给相机手势。 */
+  /* 课程画布已有渐隐幕布，顶栏不再实时采样下方移动的画布。 */
   body[data-cp-atlas] .site-bar{
     background:none;border:0;box-shadow:none;pointer-events:none;
     -webkit-backdrop-filter:none;backdrop-filter:none;
@@ -2038,7 +2042,11 @@ body.has-topbar{
   body[data-cp-atlas] :is(.site-brand,.site-actions){
     pointer-events:auto;border-radius:99px;border:1px solid var(--lab-border-soft);
     background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
-    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  }
+  .site-home{display:none}
+  @media(max-width:719px){
+    .site-brand:has(.site-home)>:not(.site-home){display:none}
+    .site-brand .site-home{display:inline;font:700 13px/1.4 var(--sans)}
   }
   body[data-cp-atlas] .site-brand{padding:9px 14px}
   body[data-cp-atlas] .site-actions{gap:2px;padding:3px}
@@ -4698,7 +4706,7 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
 .pz-world{
   position:absolute;left:0;top:0;transform-origin:0 0;
 }
-.pz-world.is-interacting{will-change:transform}
+.pz-world.is-interacting:not(.pz-large){will-change:transform}
 .pz-world.is-anim{
   transition:transform var(--dur-mid,220ms) var(--ease-apple,cubic-bezier(.22,1,.36,1));
 }
@@ -11276,20 +11284,21 @@ window.__learnIcon=window.__labIcon=(function(){
     var pad=Number(opts.pad!=null ? opts.pad : 24);
     var onChange=typeof opts.onChange==="function" ? opts.onChange : null;
 
-    /* 按设备物理像素预算动态计算超采样基布系数 ss（<=2800px 物理宽，防 iOS Safari 显存暴涨，同时 200% 内高速缩放零模糊） */
+    /* 只有全矢量、按比例排版的世界允许 ss < 1。位图与图解保留原始尺寸，
+       但同样不把超预算的整张图强制提升为合成层。 */
     function computeSuperSample(w, h){
-      var dpr=Math.max(1, Math.min(3, window.devicePixelRatio || 1));
-      var maxPhys=2800;
-      var maxDim=Math.max(w, h, 1);
-      var budgetSs=maxPhys / (maxDim * dpr);
-      var ssVal=Math.max(1, Math.min(2, Math.floor(budgetSs * 20) / 20));
-      return ssVal;
+      var dpr=Math.max(1,window.devicePixelRatio || 1);
+      var pixels=Math.max(w,h)*dpr;
+      world.classList.toggle("pz-large",pixels>3600);
+      if(opts.vectorWorld && pixels>3600) return 3584/pixels;
+      return dpr>=2 ? 1 : Math.max(1, Math.min(2, Math.floor(2800/pixels*20)/20));
     }
 
-    var ss=1;
+    var ss=1, backingDpr;
     function syncWorldBacking(){
       /* 自适应 HTML 网格由 CSS 决定自然宽高，不能放大底布或写死测得的高度。 */
       if(opts.naturalLayout) return;
+      backingDpr=window.devicePixelRatio;
       ss=computeSuperSample(natW, natH);
       world.style.width=(natW * ss).toFixed(1)+"px";
       world.style.height=(natH * ss).toFixed(1)+"px";
@@ -11487,7 +11496,8 @@ window.__learnIcon=window.__labIcon=(function(){
       if(w>40 && h>40){
         natW=w; natH=h;
         syncWorldBacking();
-        if(refit) fit(false);
+        if(refit && typeof refit==="object") setState(refit,false);
+        else if(refit) fit(false);
         else apply(false);
       }
     }
@@ -11625,6 +11635,10 @@ window.__learnIcon=window.__labIcon=(function(){
 
     function onResize(entries){
       invalidateOrigin();
+      if(!opts.naturalLayout && backingDpr!==window.devicePixelRatio){
+        syncWorldBacking();
+        apply(false);
+      }
       var rect=entries[0] && entries[0].contentRect;
       var w=rect ? Math.round(rect.width) : stage.clientWidth;
       var h=rect ? Math.round(rect.height) : stage.clientHeight;
@@ -11647,7 +11661,10 @@ window.__learnIcon=window.__labIcon=(function(){
     window.addEventListener("pointerup", onPointerEnd);
     window.addEventListener("pointercancel", onPointerEnd);
     var viewport=window.visualViewport;
-    var resize=typeof ResizeObserver==="undefined" ? onResize : invalidateOrigin;
+    function resize(){
+      if(typeof ResizeObserver==="undefined" || (!opts.naturalLayout && backingDpr!==window.devicePixelRatio)) onResize([]);
+      else invalidateOrigin();
+    }
     window.addEventListener("resize", resize, { passive: true });
     window.addEventListener("scroll", invalidateOrigin, true);
     if(viewport){
@@ -11662,7 +11679,8 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     /* 同步完成首次适应落位（在弹窗 is-open 前执行，确保 0px 瞬移） */
-    fit(false);
+    if(opts.initialState) setState(opts.initialState,false);
+    else fit(false);
 
     return {
       fit: function(anim){ fit(anim!==false); },
@@ -12957,11 +12975,34 @@ window.__learnIcon=window.__labIcon=(function(){
   // 每移动半个图幅就回卷一格。鼠标只附加少量偏移，不读布局，也不干预相机。
   let scale = 0, tx = 0, ty = 0, dx = 0, dy = 0;
   const wrap = (v, period) => v - Math.round(v / period) * period;
+  // 高 DPR 全屏画布不能再为三层视差各多铺一整幅纹理。保留北斗的初始方位，
+  // 将移动限制在四周 32px 余量内。图案本身仍按原尺寸重复。
+  let compact = false;
+  function sizeSky() {
+    const next = Math.max(innerWidth + 1080, innerHeight + 760) * devicePixelRatio > 3600;
+    if (compact === next) return;
+    compact = next;
+    sky.classList.toggle("sm-bounded", compact);
+    for (const { item, w, h } of layers) {
+      const x = 32 - w / 2, y = 32 - h / 2;
+      item.style.backgroundPosition = compact ? x + "px " + y + "px" : "";
+      for (const pattern of item.querySelectorAll("pattern")) {
+        if (compact) pattern.setAttribute("patternTransform", "translate(" + x + " " + y + ")");
+        else pattern.removeAttribute("patternTransform");
+      }
+    }
+    syncParallax();
+  }
+  if (sky.closest(".sm-map")) {
+    sizeSky();
+    window.addEventListener("resize", sizeSky, options);
+  }
   function syncParallax() {
     if (!running) return;
     for (const { item, depth, w, h } of layers) {
-      const z = 1 + scale * depth * .46;
-      const x = wrap((tx + dx) * depth, w * z), y = wrap((ty + dy) * depth, h * z);
+      const z = 1 + scale * depth * (compact ? .06 : .46);
+      const x = compact ? 30 * Math.sin((tx + dx) * depth / 120) : wrap((tx + dx) * depth, w * z);
+      const y = compact ? 30 * Math.sin((ty + dy) * depth / 120) : wrap((ty + dy) * depth, h * z);
       item.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + z + ")";
     }
   }
@@ -13015,6 +13056,7 @@ window.__learnIcon=window.__labIcon=(function(){
     removal?.disconnect();
     incoming?.classList.remove("sm-upstream");
     reticle.remove();
+    sky.classList.remove("sm-bounded");
     sky.classList.remove("is-flying");
     controller.destroy();
   }

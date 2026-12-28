@@ -23,7 +23,7 @@ export const PAN_ZOOM_CSS = `
 .pz-world{
   position:absolute;left:0;top:0;transform-origin:0 0;
 }
-.pz-world.is-interacting{will-change:transform}
+.pz-world.is-interacting:not(.pz-large){will-change:transform}
 .pz-world.is-anim{
   transition:transform var(--dur-mid,220ms) var(--ease-apple,cubic-bezier(.22,1,.36,1));
 }
@@ -79,20 +79,21 @@ export const PAN_ZOOM_JS = `
     var pad=Number(opts.pad!=null ? opts.pad : 24);
     var onChange=typeof opts.onChange==="function" ? opts.onChange : null;
 
-    /* 按设备物理像素预算动态计算超采样基布系数 ss（<=2800px 物理宽，防 iOS Safari 显存暴涨，同时 200% 内高速缩放零模糊） */
+    /* 只有全矢量、按比例排版的世界允许 ss < 1。位图与图解保留原始尺寸，
+       但同样不把超预算的整张图强制提升为合成层。 */
     function computeSuperSample(w, h){
-      var dpr=Math.max(1, Math.min(3, window.devicePixelRatio || 1));
-      var maxPhys=2800;
-      var maxDim=Math.max(w, h, 1);
-      var budgetSs=maxPhys / (maxDim * dpr);
-      var ssVal=Math.max(1, Math.min(2, Math.floor(budgetSs * 20) / 20));
-      return ssVal;
+      var dpr=Math.max(1,window.devicePixelRatio || 1);
+      var pixels=Math.max(w,h)*dpr;
+      world.classList.toggle("pz-large",pixels>3600);
+      if(opts.vectorWorld && pixels>3600) return 3584/pixels;
+      return dpr>=2 ? 1 : Math.max(1, Math.min(2, Math.floor(2800/pixels*20)/20));
     }
 
-    var ss=1;
+    var ss=1, backingDpr;
     function syncWorldBacking(){
       /* 自适应 HTML 网格由 CSS 决定自然宽高，不能放大底布或写死测得的高度。 */
       if(opts.naturalLayout) return;
+      backingDpr=window.devicePixelRatio;
       ss=computeSuperSample(natW, natH);
       world.style.width=(natW * ss).toFixed(1)+"px";
       world.style.height=(natH * ss).toFixed(1)+"px";
@@ -290,7 +291,8 @@ export const PAN_ZOOM_JS = `
       if(w>40 && h>40){
         natW=w; natH=h;
         syncWorldBacking();
-        if(refit) fit(false);
+        if(refit && typeof refit==="object") setState(refit,false);
+        else if(refit) fit(false);
         else apply(false);
       }
     }
@@ -428,6 +430,10 @@ export const PAN_ZOOM_JS = `
 
     function onResize(entries){
       invalidateOrigin();
+      if(!opts.naturalLayout && backingDpr!==window.devicePixelRatio){
+        syncWorldBacking();
+        apply(false);
+      }
       var rect=entries[0] && entries[0].contentRect;
       var w=rect ? Math.round(rect.width) : stage.clientWidth;
       var h=rect ? Math.round(rect.height) : stage.clientHeight;
@@ -450,7 +456,10 @@ export const PAN_ZOOM_JS = `
     window.addEventListener("pointerup", onPointerEnd);
     window.addEventListener("pointercancel", onPointerEnd);
     var viewport=window.visualViewport;
-    var resize=typeof ResizeObserver==="undefined" ? onResize : invalidateOrigin;
+    function resize(){
+      if(typeof ResizeObserver==="undefined" || (!opts.naturalLayout && backingDpr!==window.devicePixelRatio)) onResize([]);
+      else invalidateOrigin();
+    }
     window.addEventListener("resize", resize, { passive: true });
     window.addEventListener("scroll", invalidateOrigin, true);
     if(viewport){
@@ -465,7 +474,8 @@ export const PAN_ZOOM_JS = `
     }
 
     /* 同步完成首次适应落位（在弹窗 is-open 前执行，确保 0px 瞬移） */
-    fit(false);
+    if(opts.initialState) setState(opts.initialState,false);
+    else fit(false);
 
     return {
       fit: function(anim){ fit(anim!==false); },

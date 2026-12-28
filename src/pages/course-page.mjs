@@ -48,8 +48,8 @@ body.has-topbar main.cp-wrap{
 .cp-dock{position:relative;font:700 13px/1.3 var(--sans);white-space:nowrap;gap:6px}
 .cp-dock,.cp-wrap .sm-actions,[data-course-view="map"] .cp-title{
   border:1px solid var(--hair);border-radius:999px;padding:5px;background:var(--paper);box-shadow:var(--lift);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
 }
+.cp-dock .lab-slider-thumb{will-change:auto;transition-property:transform,opacity}
 [data-course-view="map"] .cp-title{border-radius:20px;padding:12px 16px}
 .cp-dock :is(.atlas-mode,.sm-modes){
   gap:2px;padding:0;border-radius:99px;background:var(--lab-surface-2);--thumb-bg:var(--action);--thumb-r:999px;
@@ -121,6 +121,16 @@ body.has-topbar main.cp-wrap{
 #pane-atlas{position:fixed;inset:0;z-index:0}
 #skill-map-host{height:100%;--skill-map-height:100%}
 #skill-map-host .sm-map{border:none;border-radius:0;box-shadow:none;background:var(--bg)}
+/* 与实测 HUD 底边同移。仅遮盖舞台，视口外的菜单和预览不参与遮罩。 */
+#skill-map-host .sm-stage::after{
+  content:"";position:absolute;inset:0 0 auto;height:calc(var(--hud-top) + 52px);
+  pointer-events:none;background:linear-gradient(to bottom,
+    var(--bg),color-mix(in srgb,var(--bg) 98%,transparent) var(--hud-top),
+    color-mix(in srgb,var(--bg) 85%,transparent) calc(100% - 40px),
+    color-mix(in srgb,var(--bg) 50%,transparent) calc(100% - 26px),
+    color-mix(in srgb,var(--bg) 14%,transparent) calc(100% - 12px),transparent);
+}
+#skill-map-host .sm-mini{backdrop-filter:none;-webkit-backdrop-filter:none}
 #skill-map-host .sm-hud{position:absolute;inset:0;pointer-events:none;padding:0;background:none;box-shadow:none;border:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 #skill-map-host .sm-actions{position:absolute;bottom:18px;left:var(--gutter);width:auto;pointer-events:auto}
 #skill-map-host .sm-mini{bottom:16px;width:106px;right:var(--gutter)}
@@ -216,6 +226,11 @@ body.has-topbar main.cp-wrap{
 }
 @media(max-width:550px){
   body.has-topbar main.cp-wrap{--hud-bottom:76px}
+  .cp-wrap[data-course-view="map"] .cp-head{gap:4px;padding-block:2px 4px}
+  .cp-wrap[data-course-view="map"] .cp-title{gap:3px;padding:5px 10px}
+  .cp-wrap[data-course-view="map"] .cp-title h1{font-size:16px}
+  .cp-wrap[data-course-view="map"] .cp-dock{padding-block:2px}
+  .cp-wrap[data-course-view="map"] .cp-controls>*{padding-block:4px}
   .cp-dock{width:100%;justify-content:space-between;gap:2px;padding:4px}
   .cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock>.cp-trigger{padding-inline:7px}
   .cp-dock .cp-long,.sm-mode .sm-long{display:none}
@@ -255,7 +270,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
   const stateKey = "learn.skillmap.state." + COURSE.id + ".v" + graphData?.schemaVersion;
   const litKey = "learn.skillmap.justLit." + COURSE.id;
   const drafts = new Map();
-  let state = {}, map, saveTimer, panelTrigger, activeChapter, catalogFocus;
+  let state = {}, map, saveTimer, panelTrigger, activeChapter, catalogFocus, resumeId;
 
   function resume() {
     // 本地书签只作精确匹配，链接、节号均取自构建时发布的目录。
@@ -265,6 +280,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
       a.dataset.sec === last.sec && a.getAttribute("href") === last.courseRelHref);
     const link = byId("cp-resume");
     const entry = previous || published[0];
+    resumeId = entry?.dataset.lesson;
     link.hidden = !entry;
     if (!entry) return;
     link.href = entry.getAttribute("href");
@@ -432,7 +448,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
 
   function save() {
     clearTimeout(saveTimer);
-    if (map) state.camera = map.getCameraState();
+    if (map) state.camera = { ...map.getCameraState(), resumeId, narrow: host.clientWidth < 720 };
     if (!catalog.hidden && !catalog.inert) state.catalogY = scrollY;
     try { sessionStorage.setItem(stateKey, JSON.stringify(state)); } catch {}
   }
@@ -449,9 +465,18 @@ function installCoursePage(COURSE, graphData, courseBridges) {
   }
   function mount(justLitId) {
     const overlay = currentOverlay();
+    const saved = state.camera;
+    const narrow = host.clientWidth < 720;
+    const changedEntry = narrow && saved && saved.resumeId !== resumeId;
+    if (changedEntry) delete state.activeId;
+    const camera = !justLitId && saved && [saved.scale, saved.tx, saved.ty].every(Number.isFinite) &&
+      (!state.layoutMode || state.layoutMode === overlay.layoutMode) &&
+      !changedEntry && !!saved.narrow === narrow && (!narrow || saved.scale >= .45) ? saved : null;
+    state.layoutMode = overlay.layoutMode;
     map = window.__labSkillMap.mount(host, graphData, {
       hud: { layout, filter: byId("cp-filter"), trigger: filter, head, onSearch: closePanel },
-      masteryMap: mastery(), fog: state.fog, examFilter: state.examFilter, activeId: state.activeId, justLitId,
+      masteryMap: mastery(), fog: state.fog, examFilter: state.examFilter, activeId: justLitId || state.activeId, justLitId,
+      resumeId: () => resumeId, camera,
       overlay, drafts, layoutMode: overlay.layoutMode, bridges: courseBridges, showBridges: bridgesOn,
       onOverlayChange(patch) {
         const result = store.saveCourseOverlay(COURSE.id, patch);
@@ -466,7 +491,6 @@ function installCoursePage(COURSE, graphData, courseBridges) {
       onExamFilterChange(filter) { state.examFilter = filter; save(); },
       onCameraChange() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 160); },
     });
-    if (state.camera) map.restoreCameraState(state.camera);
   }
 
   // 两个面板共用一个滚动文档。目录淡出期间保留原卷轴，星图始终以视口为坐标系。
@@ -509,11 +533,12 @@ function installCoursePage(COURSE, graphData, courseBridges) {
       button.setAttribute("aria-pressed", String(selected));
     }
     window.__labSyncSlider(tabs, !animate);
-    measureHead();
+    const mounted = !!map;
     if (isMap && !map) mount(lit);
+    measureHead();
     if (lit) {
       state.activeId = lit;
-      map.focusNode(lit, false);
+      if (mounted) map.focusNode(lit, false);
       try { sessionStorage.removeItem(litKey); } catch {}
     }
     // 先定位再淡入，避免目录显示第一章后才突然跳回阅读处。
@@ -710,7 +735,7 @@ export function buildCoursePage({
 <style>${GLOBAL_SEARCH_CSS}</style>
 <style>${PAN_ZOOM_CSS}${SKILL_MAP_CSS}${COURSE_PAGE_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
-${siteTopbar({ rel: REL })}
+${siteTopbar({ rel: REL, homeLabel: "← 学习空间" })}
 <main class="cp-wrap">
   <header class="cp-head">
     <div class="cp-title">

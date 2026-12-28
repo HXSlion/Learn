@@ -3703,6 +3703,296 @@ async function verifyResponsive(browser, engineName) {
   }
 }
 
+// M8 同时检查逻辑坐标、可点击的文字、合成层和浏览器实际截图。DOM 完整不能证明没有白帧。
+async function verifyM8(browser, engine) {
+  const test = (ok, msg) => check(engine, ok, "M8 " + msg);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3,
+    isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  const course = baseUrl + "/courses/biol110/index.html";
+  const png = async () => (await page.screenshot()).toString("base64");
+  const settle = () => page.waitForFunction(() => !document.querySelector(".sm-world").matches(".is-anim,.is-interacting"));
+  const fit = async () => { await page.tap(".sm-fit"); await settle(); };
+  try {
+    await ctx.addInitScript(() => {
+      localStorage.setItem("learn-palette", "astrolabe");
+      document.addEventListener("touchstart", e => { window.m8Touch = e.isTrusted; }, { once: true });
+    });
+    await page.goto(course);
+    await page.tap('[data-am="atlas"]');
+    await page.waitForSelector("#pane-ledger[hidden]", { state: "attached" });
+    await page.waitForSelector(".sm-ready .sm-sky.is-breathing");
+    // 仅在星图工作期间记录 Chromium 实际绘制层，排除普通文档的长目录滚动面。
+    const raster = { peakLayers: 0, maxLayer: 0, tiles: 0, maxTile: 0, oom: false };
+    let cdp;
+    if (engine === "chromium") {
+      cdp = await ctx.newCDPSession(page);
+      await cdp.send("DOM.enable");
+      await cdp.send("DOM.getDocument");
+      cdp.on("LayerTree.layerTreeDidChange", data => {
+        const drawn = (data.layers || []).filter(layer => layer.drawsContent);
+        raster.peakLayers = Math.max(raster.peakLayers, drawn.length);
+        for (const layer of drawn) {
+          raster.maxLayer = Math.max(raster.maxLayer, layer.width * 3, layer.height * 3);
+        }
+      });
+      await cdp.send("LayerTree.enable");
+      // LayerTree 提供 CSS 边界。另从实际合成器快照读取存活的光栅瓦片，不能把两者混用。
+      cdp.on("Tracing.dataCollected", ({ value }) => {
+        for (const event of value) {
+          if (event.name !== "LayerTreeHostImpl:snapshot") continue;
+          const snap = event.args?.snapshot;
+          if (snap?.activation_state?.tile_manager?.did_oom_on_last_assign) raster.oom = true;
+          for (const tile of snap?.active_tiles || []) if (tile.has_resource) {
+            raster.tiles++;
+            raster.maxTile = Math.max(raster.maxTile, tile.content_rect[2], tile.content_rect[3]);
+          }
+        }
+      });
+    }
+    const cold = await page.evaluate(async () => {
+      const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)];
+      const world = $(".sm-world"), stage = $(".sm-stage"), map = $(".sm-map");
+      const hud = all(".cp-dock :is(.atlas-mode button,.sm-mode,.cp-trigger)");
+      function labelBox(el) {
+        const range = document.createRange();
+        range.selectNodeContents([...el.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim()));
+        return range.getBoundingClientRect();
+      }
+      const rect = el => el.getBoundingClientRect();
+      const frame = () => new Promise(requestAnimationFrame);
+      const scale = () => new DOMMatrixReadOnly(getComputedStyle(world).transform).a *
+        Number(world.style.getPropertyValue("--pz-ss"));
+      const cards = all(".sm-node");
+      const issues = new Set();
+      let frames = 0, backing = 0;
+      function audit(mode) {
+        frames++;
+        const bounds = rect(world), top = rect($(".cp-head")).bottom;
+        if (mode && (map.dataset.layout !== mode || scale() < .45 || scale() > .85)) issues.add("取景 " + mode);
+        const nodes = all(".sm-node");
+        if (nodes.length !== 29 || new Set(nodes.map(n => n.dataset.nodeId)).size !== 29 ||
+          !cards.every(n => n.isConnected) || all(".sm-mini g rect:not(.sm-region)").length !== 29) issues.add("节点数量或复用");
+        if (nodes.some(n => {
+          const r = rect(n), s = getComputedStyle(n);
+          return !r.width || !r.height || s.visibility !== "visible" || !+s.opacity ||
+            r.left < bounds.left - 1 || r.right > bounds.right + 1 || r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1;
+        })) issues.add("节点越界或隐藏");
+        const wires = $(".sm-wires"), box = rect(wires);
+        if (!+getComputedStyle(wires).opacity || Math.abs(box.width - bounds.width) > 1 ||
+          Math.abs(box.height - bounds.height) > 1) issues.add("连线不同步");
+        if (!nodes.some(n => {
+          const r = rect(n);
+          return r.left >= 0 && r.right <= innerWidth && r.top >= top && r.bottom <= innerHeight - 76;
+        })) issues.add("舞台空白");
+        for (const el of [world, ...all(".sm-sky > *")]) {
+          backing = Math.max(backing, devicePixelRatio * Math.max(el.clientWidth, el.clientHeight));
+        }
+        if (backing > 3600 || getComputedStyle(world).willChange !== "auto") issues.add("超预算 " + backing);
+        for (const el of hud) {
+          const text = labelBox(el), r = rect(el), s = getComputedStyle(el);
+          if (!text.width || !text.height || text.left < r.left - 1 || text.right > r.right + 1 ||
+              !el.contains(document.elementFromPoint(text.x + text.width / 2, text.y + text.height / 2)) ||
+              s.visibility !== "visible" || +s.opacity !== 1) issues.add("HUD " + el.innerText);
+        }
+        for (const group of all(".sm-group")) {
+          const edge = Math.max(...[...group.querySelectorAll(".sm-watermark,.sm-head")].map(x => rect(x).bottom));
+          const first = Math.min(...nodes.map(rect).filter(r => r.left > rect(group).left && r.right < rect(group).right).map(r => r.top));
+          if (!(edge < first)) issues.add("周次标题挤压");
+        }
+      }
+      // 截图内逐一取文字像素，既查 HUD 空胶囊也查全览时仅某几列未绘制。
+      async function pixels(data, overview) {
+        const img = new Image();
+        img.src = "data:image/png;base64," + data;
+        await img.decode();
+        const c = document.createElement("canvas").getContext("2d");
+        c.canvas.width = img.width;
+        c.canvas.height = img.height;
+        c.drawImage(img, 0, 0);
+        const factor = img.width / innerWidth;
+        const ink = r => {
+          const pixels = c.getImageData(r.x * factor, r.y * factor, r.width * factor, r.height * factor).data;
+          let light = 0;
+          for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > 115 && pixels[i + 1] > 95) light++;
+          return light;
+        };
+        const letters = hud.map(el => ink(labelBox(el)));
+        const boxes = all(overview ? ".sm-code" : ".sm-node .sm-row").map(rect).filter(r =>
+          r.x > 0 && r.right < innerWidth && r.y > rect($(".cp-head")).bottom && r.bottom < innerHeight - 76);
+        return { letters, cards: boxes.map(ink), factor };
+      }
+      window.m8 = { audit, scale, frame, pixels, stage, world, summary: () => ({ frames, backing, issues: [...issues] }) };
+      audit("week");
+      const start = world.style.transform;
+      await document.fonts.ready;
+      await frame(); await frame();
+      const home = $(".site-brand"), b = rect(home);
+      return { scale: scale(), ready: start === world.style.transform, dpr: devicePixelRatio,
+        touch: window.m8Touch, height: rect($(".cp-head")).bottom,
+        labels: hud.map(el => el.innerText.trim()), home: home.innerText.includes("学习空间") &&
+          home.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) && home.pathname === "/index.html" };
+    });
+    test(cold.dpr === 3 && cold.touch && cold.ready && cold.home && cold.height < 180 &&
+      cold.labels.join() === "星图,目录,周次,知识树,筛选,更多", "冷启与入口 " + JSON.stringify(cold));
+    const painted = async (tag, overview = false) => {
+      const result = await page.evaluate(([data, overview]) => window.m8.pixels(data, overview), [await png(), overview]);
+      test(result.factor === 3 && result.letters.every(v => v > 12) &&
+        (overview ? result.cards.length === 29 : result.cards.length > 0) && result.cards.every(v => v > 0),
+      tag + " 实绘缺失 " + JSON.stringify(result));
+    };
+    // 只在首轮往返采集高开销的调试快照，图层事件和截图覆盖六次切换及捏合。
+    await cdp?.send("Tracing.start", { categories: "disabled-by-default-cc.debug", transferMode: "ReportEvents" });
+    for (let i = 0; i < 6; i++) {
+      const mode = i % 2 ? "week" : "tree";
+      await page.evaluate(async mode => {
+        const { frame, audit } = window.m8;
+        document.querySelector('[data-mode="' + mode + '"]').click();
+        audit(mode);
+        for (let j = 0; j < 4; j++) { await frame(); audit(mode); }
+      }, mode);
+      if (cdp && i === 1) {
+        const done = new Promise(resolve => cdp.once("Tracing.tracingComplete", resolve));
+        await cdp.send("Tracing.end");
+        await done;
+      }
+      await painted(mode + i);
+      if (i >= 4) {
+        await fit();
+        await page.waitForFunction(() => +getComputedStyle(document.querySelector(".sm-node .sm-row")).opacity === 0);
+        await painted(mode + " 全览", true);
+        await fit();
+        await page.evaluate(mode => window.m8.audit(mode), mode);
+      }
+    }
+    // 双指以入口卡为中心，反复穿越 21% / 25% 滞回区，随后上推到顶栏。
+    const levels = await page.evaluate(async () => {
+      const { stage, frame, scale, audit, world } = window.m8;
+      const r = document.querySelector(".sm-node").getBoundingClientRect();
+      const x = r.x + r.width / 2, y = r.y + r.height / 2;
+      const send = (type, id, x, y) => stage.dispatchEvent(new PointerEvent("pointer" + type, {
+        pointerType: "touch", pointerId: id, clientX: x, clientY: y, bubbles: true,
+      }));
+      const pair = (type, distance) => { send(type, 21, x - distance, y); send(type, 22, x + distance, y); };
+      const start = scale(), levels = [];
+      pair("down", 125);
+      window.m8.pair = pair;
+      window.m8.send = send;
+      for (const s of [.55, .32, .24, .20, .23, .26, .24]) {
+        pair("move", 125 * s / start);
+        await frame();
+        audit();
+        levels.push([scale(), world.classList.contains("sm-overview")]);
+      }
+      return levels;
+    });
+    test(levels.map(([, flag]) => +flag).join("") === "0001100" && Math.abs(levels.at(-1)[0] - .24) < .01,
+      "LOD 滞回 " + JSON.stringify(levels));
+    await painted("24% 捏合");
+    const zoom = await page.evaluate(async () => {
+      const { frame, pair, send, audit, scale } = window.m8;
+      pair("move", 149);
+      await frame();
+      audit();
+      pair("up", 149);
+      const card = document.querySelector(".sm-node").getBoundingClientRect();
+      send("down", 23, 190, 530);
+      send("move", 23, 190, 530 - card.top + 4);
+      send("up", 23, 190, 530 - card.top + 4);
+      await frame();
+      audit();
+      return scale();
+    });
+    test(zoom >= .8 && zoom <= .9, "上滑倍率 " + zoom);
+    await settle();
+    await painted("上滑");
+    const normal = await png();
+    await page.evaluate(() => { window.m8.world.style.visibility = "hidden"; });
+    const empty = await png();
+    const mask = await page.evaluate(async ([normal, empty]) => {
+      const { world, stage } = window.m8;
+      world.style.visibility = "";
+      const top = Math.floor(document.querySelector(".cp-head").getBoundingClientRect().bottom);
+      const scrim = getComputedStyle(stage, "::after");
+      const card = document.querySelector(".sm-node").getBoundingClientRect();
+      const image = async data => {
+        const img = new Image();
+        img.src = "data:image/png;base64," + data;
+        await img.decode();
+        const c = document.createElement("canvas").getContext("2d");
+        c.canvas.width = img.width; c.canvas.height = img.height;
+        c.drawImage(img, 0, 0);
+        return c.getImageData(0, 0, img.width, img.height).data;
+      };
+      const a = await image(normal), b = await image(empty), w = 390 * 3;
+      const diff = (i, j, data) => Math.max(...[0, 1, 2].map(k => Math.abs(a[i+k] - data[j+k])));
+      let leak = 0, detail = 0;
+      for (let i = 0; i < w * 3 * 620 * 4; i += 4) {
+        if (i < w * 3 * top * 4) leak = Math.max(leak, diff(i, i, b));
+        else if (diff(i, i, b) > 30) detail++;
+      }
+      const seams = [55, 194].map(y => {
+        let peak = 0;
+        for (let row = y * 3 - 6; row < y * 3 + 6; row++) {
+          let changed = 0;
+          for (let i = row*w*4; i < (row+1)*w*4; i += 4) if (diff(i, i+4*w, a) > 4) changed++;
+          peak = Math.max(peak, changed / w);
+        }
+        return peak;
+      });
+      return { leak, detail, seams, covered: card.top < 10 && card.bottom > 55 && scrim.pointerEvents === "none" &&
+        parseFloat(scrim.height) >= top + 48 && scrim.backgroundImage.includes("linear-gradient") };
+    }, [normal, empty]);
+    test(mask.covered && mask.leak < 12 && mask.detail > 500 && mask.seams.every(v => v < .6), "遮挡或硬缝 " + JSON.stringify(mask));
+    const summary = await page.evaluate(() => window.m8.summary());
+    test(!summary.issues.length && summary.frames >= 39, JSON.stringify(summary));
+    if (cdp) {
+      await cdp.detach();
+      test(raster.peakLayers > 0 && raster.peakLayers < 128 && raster.maxLayer <= 4096 &&
+        raster.tiles > 0 && raster.maxTile > 0 && raster.maxTile <= 4096 && !raster.oom, "合成器 " + JSON.stringify(raster));
+    }
+    console.log("  M8 390×844 DPR3 " + JSON.stringify({ cold, summary, mask, raster: cdp ? raster : undefined }));
+    const themes = await page.evaluate(ids => {
+      const s = window.m8.stage;
+      return ids.filter(id => {
+        window.__labSetPalette(id, null, null, { instant: true });
+        const mask = getComputedStyle(s, "::after");
+        return document.body.dataset.palette !== id || !mask.backgroundImage.includes("linear-gradient") ||
+          mask.pointerEvents !== "none" || mask.getPropertyValue("--bg") !== getComputedStyle(document.body).getPropertyValue("--bg");
+      });
+    }, EYE_PALETTES.map(p => p.id));
+    test(!themes.length, "色盘幕布 " + themes);
+    await page.evaluate(() => {
+      const lesson = document.querySelector('[data-sec="3.1"]');
+      localStorage.setItem("learn.lastSection", JSON.stringify({ courseId: "biol110", sec: "3.1", courseRelHref: lesson.getAttribute("href") }));
+    });
+    await page.reload();
+    await page.tap('[data-am="atlas"]');
+    await page.waitForSelector("#pane-ledger[hidden]", { state: "attached" });
+    for (const mode of ["week", "tree"]) {
+      await page.tap('[data-mode="' + mode + '"]');
+      const r = await page.locator('[data-node-id="biol110/w3/3.1"]').boundingBox();
+      test(r.x >= 0 && r.x + r.width <= 390 && r.y >= 166 && r.y + r.height <= 768 && r.height >= 44, mode + " 续读卡未完整呈现");
+    }
+    for (const [width, height] of [[1440, 900], [834, 1112]]) {
+      const wide = await browser.newPage({ viewport: { width, height }, hasTouch: width === 834 });
+      try {
+        await wide.goto(course);
+        for (const mode of ["week", "tree"]) {
+          await wide.click('[data-mode="' + mode + '"]');
+          const r = await wide.locator(".sm-world").boundingBox();
+          test(r.width > 0 && r.x >= 0 && r.x + r.width <= width && r.y >= 56 && r.y + r.height <= height,
+            width + " " + mode + " 全览越界 " + JSON.stringify(r));
+        }
+      } finally { await wide.close(); }
+    }
+    test(!errors.length, "页面或控制台报错 " + errors.join(" | "));
+  } finally { await ctx.close(); }
+}
+
 // 在实际渲染层检查旧接缝。除几何外，还要防止顶栏边框或通栏底色盖住延伸的星野。
 async function verifyM7(browser, engine) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" });
@@ -4082,7 +4372,7 @@ async function runEngineSuite(engine) {
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
   const stages = [verifyResponsive, verifyWave3, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
-    verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
+    verifyM8, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   async function runStages(_, index) {
     const browser = await playwright[engine].launch({ headless: true, channel });
     try {
