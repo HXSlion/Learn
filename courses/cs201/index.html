@@ -72,6 +72,16 @@
   --syn-cm:#6B7280;
 }
 
+/* 设置在 html 上写入阅读档位。先在根节点按比例换算，正文再继承手机值。 */
+@media screen and (max-width:720px){
+  :root{
+    --mobile-fs:calc(var(--read-fs) * 15 / 16);
+    --mobile-lh:max(1.55,calc(var(--read-lh) * 1.68 / 1.85));
+    --topbar-h:50px;--lab-bar-h:var(--topbar-h);
+  }
+  body{--read-fs:var(--mobile-fs);--read-lh:var(--mobile-lh)}
+}
+
 /* ── 白昼护眼 2：豆沙护眼绿（sage · 低蓝光 Kindle 护眼） ── */
 body.xa[data-palette="sage"]{
   --bg:#ECF4EC;
@@ -732,6 +742,22 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   .crumb{margin-bottom:14px;font-size:13px}
   main{padding-top:16px}
   h1{font-size:clamp(28px,8vw,40px)}
+}
+
+@media screen and (max-width:720px){
+  body.xa .app > main > h1{font-size:clamp(1.38rem,5.6vw,1.65rem);margin-bottom:6px}
+  body.xa .app > main > .crumb{font-size:12px;gap:4px;margin-bottom:10px}
+  body.xa .app > main > .en{font-size:12.5px;margin-bottom:10px}
+  body.xa .app > main > .dek{font-size:1em;line-height:var(--read-lh);margin-bottom:14px}
+  body.xa .app > main > .meta{margin-bottom:16px;gap:6px}
+  body.xa .app > main > .meta .pill{font-size:12px;padding:3px 10px}
+  body.xa .app > main > .lesson-dock{padding:6px 9px;gap:6px;margin-bottom:20px}
+  body.xa .scroll-ribbon-wrap{height:4px}
+  body.xa .mob-stage-bar{height:44px;padding:3px 6px 3px 10px;gap:7px;margin-bottom:12px}
+  body.xa .mob-stage-pct{font-size:13px;padding-right:8px}
+  body.xa .mob-stage-track{padding-block:4px}
+  body.xa .mob-stage-track a{padding:5px 8px;font-size:12px}
+  body.xa [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h) + 62px)}
 }
 
 
@@ -1950,6 +1976,14 @@ body.has-topbar{
   .site-ctx-btn{font-size:12px;padding:5px 8px;background:var(--lab-surface-2);border-color:var(--lab-border-soft);color:var(--ink)}
   .lab-btn{padding:6px 10px;font-size:12px}
   .site-set-lbl{display:none}
+}
+@media screen and (max-width:720px){
+  .site-bar-in{padding-inline:12px}
+  .site-bar-l,.site-actions{gap:6px}
+  .site-brand{font-size:16px;gap:6px}
+  .site-ctx-btn,.lab-btn{gap:4px;padding:5px 8px;min-height:30px}
+  .site-bar .lab-btn{min-height:34px}
+  .pill{font-size:12px;padding:3px 10px}
 }
 @media (max-width:520px){
   .site-ctx-full{display:none}
@@ -3672,14 +3706,17 @@ body.has-topbar main.cp-wrap{
   display:grid;grid-template-columns:246px minmax(0,780px);gap:clamp(30px,5vw,72px);
   align-items:start;justify-content:space-between;padding:16px var(--gutter) 12vh;
 }
+.vmap-jumps[data-slide-group]{position:sticky}
 .vmap-jumps{
-  position:sticky;top:calc(var(--hud-top) + 20px);max-height:calc(100vh - var(--hud-top) - 40px);
+  --thumb-bg:var(--action);--thumb-r:999px;
+  top:calc(var(--hud-top) + 20px);max-height:calc(100vh - var(--hud-top) - 40px);
   padding:6px;display:flex;flex-direction:column;gap:6px;overflow:auto;scrollbar-width:thin;
 }
-.cp-index{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:12px 14px;border-radius:14px;font:700 13px/1.6 var(--sans)}
+.cp-index{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:12px 22px;border-radius:999px;font:700 13px/1.6 var(--sans)}
 .cp-index span{grid-column:1/-1;color:var(--ink2);font-weight:500}
 .cp-index small{font:700 12px/1.4 ui-monospace,monospace}
-.cp-index:hover,.cp-index[aria-current]{background:var(--tint);color:var(--accent)}
+.cp-index:hover{background:var(--tint);color:var(--accent)}
+.cp-index[aria-current]{background:var(--action);color:var(--on-accent)}
 .cp-index[aria-current] span{color:inherit}
 .cp-flow{min-width:0;overflow-wrap:anywhere}
 .cp-chapter{display:grid;gap:20px;scroll-margin-top:calc(var(--hud-top) + 20px)}
@@ -3883,7 +3920,7 @@ body.has-topbar main.cp-wrap{
   </header>
   <div id="pane-atlas" hidden><div id="skill-map-host"></div></div>
   <div class="cp-catalog" id="pane-ledger" hidden>
-    <nav class="vmap-jumps" aria-label="章节索引" data-drag-scroll><a class="cp-index" href="#chapter-w1" aria-label="第 1 周 Java 零基础起跑、内存模型与数组算法">
+    <nav class="vmap-jumps" aria-label="章节索引" data-drag-scroll data-slide-group><a class="cp-index" href="#chapter-w1" aria-label="第 1 周 Java 零基础起跑、内存模型与数组算法">
       第 1 周<small>0/6</small><span>Java 零基础起跑、内存模型与数组算法</span></a>
 <a class="cp-index" href="#chapter-w2" aria-label="第 2 周 面向对象设计（OOD）、多态与接口契约">
       第 2 周<small>0/5</small><span>面向对象设计（OOD）、多态与接口契约</span></a>
@@ -5033,7 +5070,7 @@ document.addEventListener("DOMContentLoaded",function(){
     return {stop:function(){stopped=true;}};
   };
 
-  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 柔和三次缓动） ── */
+  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 四次缓入缓出） ── */
   var scrollRaf=0, trackingAnchor=false;
   function finishLabScroll(){
     scrollRaf=0;
@@ -5073,13 +5110,10 @@ document.addEventListener("DOMContentLoaded",function(){
       if(opts&&opts.onComplete) opts.onComplete();
       return 0;
     }
-    var autoDur=mode==="gentle"
-      ? Math.round(Math.max(320,Math.min(420,300+Math.sqrt(dist)*2)))
-      : Math.round(Math.max(340,Math.min(480,320+Math.sqrt(dist)*3)));
+    var autoDur=Math.round(Math.min(820,550+Math.sqrt(dist)*(mode==="gentle"?5:4)));
     var dur=(opts&&opts.duration)?Math.max(320,Math.min(1200,opts.duration)):autoDur;
     var t0=0;
-    /* 柔和三次缓动（峰值速度仅为五次方的 48%，起止圆润、中段不瞬移） */
-    function ease(p){return p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;}
+    function ease(p){return p<0.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2;}
     function step(now){
       if(!t0) t0=now;
       var p=Math.min(1,(now-t0)/dur);
@@ -6982,6 +7016,7 @@ window.__learnIcon=window.__labIcon=(function(){
     const uid = "sm-" + ++serial;
     const layouts = { ...graphData.layouts };
     const metadata = new Map((graphData.nodes || layouts.week.nodes).map(n => [n.id, n]));
+    const hueByGroup = new Map(layouts.week.groups.map((g, i) => [g.id, i]));
     const groupLabels = new Map(layouts.week.groups.map(g => {
       const id = g.chapterId || g.id;
       return [g.id, id.replace(/^w(?=[0-9])/, "W").replace(/^ch(?=[0-9])/, "Ch")];
@@ -6995,12 +7030,12 @@ window.__learnIcon=window.__labIcon=(function(){
     let hudTop = 0, bottom = 0, lastScale, lastAction;
     const pointers = new Map();
     const media = matchMedia("(prefers-reduced-motion: reduce)");
-    const nodes = new Map(), edges = [];
+    let nodes = new Map(), edges;
     let bridges = opts.bridges || [], showBridges = opts.showBridges ?? true;
     let mastery = opts.masteryMap, fog = !!opts.fog;
     let scope = Object.hasOwn(scopes, opts.examFilter) ? opts.examFilter : "all";
     let active = opts.activeId || opts.justLitId, hovered, selected, keyboard;
-    let peekId, peekTimer;
+    let peekId, peekTimer, lastSwitch = -Infinity;
     const map = el(hostEl, "sm-map", null, "section");
     map.setAttribute("aria-label", graphData.title || "技能树");
     const hud = el(map, "sm-hud", null, "div");
@@ -7102,6 +7137,10 @@ window.__learnIcon=window.__labIcon=(function(){
         if (selected) refreshPreview(nodes.get(selected));
         return;
       }
+      const previous = scene, from = snapshot();
+      const now = performance.now();
+      const fly = ready && !paused && !document.hidden && !reduced() && !scene.previous && now - lastSwitch >= 260;
+      if (scene) lastSwitch = now;
       if (scene) {
         closePreview(false);
         pointers.clear();
@@ -7116,10 +7155,12 @@ window.__learnIcon=window.__labIcon=(function(){
         btn.classList.toggle("is-on", btn.dataset.mode === mode);
         btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
       }
-      window.__labSyncSlider?.(modes, !scene);
-      nodes.clear();
-      edges.length = 0;
-      miniWorld.replaceChildren();
+      // The physical slider reads offsets. Defer it past the layout-control
+      // style change, keeping the animation itself free of DOM measurements.
+      if (scene) requestAnimationFrame(() => window.__labSyncSlider?.(modes));
+      else window.__labSyncSlider?.(modes, true);
+      nodes = new Map();
+      edges = [];
       const groups = layout.groups.map(g => ({ ...g, mark: groupLabels.get(g.id),
         path: renderer.box(g.x, g.y, g.w, g.h, 21), members: [] }));
       // Some courses have an extra short tributary. Label the root and the
@@ -7134,11 +7175,14 @@ window.__learnIcon=window.__labIcon=(function(){
         path.lineTo(midX(rule), rule.y + rule.h);
         return { ...rule, rule, x, y, w: 118, h: 34, path, pill: renderer.box(x, y, 118, 34, 17) };
       });
-      scene = { groups, branches, exams, nodes, edges };
+      scene = { groups, branches, exams, nodes, edges, tree: mode === "tree", progress: 1 };
       for (const data of layout.nodes) {
         const n = { ...metadata.get(data.id), ...data };
-        const dot = svg(miniWorld, "rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 16 });
+        const dot = previous?.nodes.get(n.id)?.dot || svg(miniWorld, "rect", { width: n.w, height: n.h, rx: 16 });
+        dot.setAttribute("x", n.x);
+        dot.setAttribute("y", n.y);
         const item = { n, dot, code: (n.kind === "lab" ? "LAB " : "§") + n.secId,
+          hue: hueByGroup.get(n.groupId) ?? 0,
           week: mode === "tree" ? groupLabels.get(n.groupId) : null,
           incoming: [], outgoing: [], bridges: [], note: overlay.notes?.[n.id] || "" };
         renderer.prepare(item);
@@ -7161,7 +7205,21 @@ window.__learnIcon=window.__labIcon=(function(){
       setBridges(bridges, showBridges);
       updateMastery(mastery);
       syncMiniBase();
-      if (ready) fit(false, true);
+      if (ready) {
+        lastCamera = null;
+        if (fly) {
+          fitted = true;
+          tween = { start: performance.now(), from, next: framing(true), flight: true };
+          scene.previous = previous;
+          for (const { n } of nodes.values()) {
+            const old = previous.nodes.get(n.id)?.n || n;
+            n.fromX = old.x; n.fromY = old.y;
+            n.toX = n.x; n.toY = n.y;
+          }
+          interpolate(0);
+          invalidate();
+        } else fit(false, true);
+      }
     }
 
     // 分开沿入边、出边遍历，避免走回同一前置的其他分支。环与多重边均只处理一次。
@@ -7614,13 +7672,32 @@ window.__learnIcon=window.__labIcon=(function(){
       const { scale, tx, ty } = view;
       return { scale, tx, ty };
     }
+    function interpolate(t) {
+      const p = t < .5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3;
+      for (const { n } of nodes.values()) {
+        n.x = n.fromX + (n.toX - n.fromX) * p;
+        n.y = n.fromY + (n.toY - n.fromY) * p;
+      }
+      scene.progress = t;
+      if (t === 1) scene.previous = null;
+      return p;
+    }
+    function finishFlight() {
+      if (!scene?.previous) return;
+      interpolate(1);
+      Object.assign(view, tween.next);
+      tween = null;
+      invalidate();
+    }
     function setCamera(next, animate = false) {
+      finishFlight();
       fitted = undefined;
       tween = animate && !reduced() ? { start: performance.now(), from: snapshot(), next } : null;
       if (!tween) Object.assign(view, next);
       invalidate();
     }
     function zoom(x, y, factor, animate = false) {
+      finishFlight();
       const from = animate && tween ? tween.next : view;
       const scale = clamp(from.scale * factor, .02, 2.8);
       setCamera({ scale, tx: x - (x - from.tx) * scale / from.scale,
@@ -7678,6 +7755,7 @@ window.__learnIcon=window.__labIcon=(function(){
     canvas.addEventListener("pointerdown", e => {
       if (e.button !== 0 || pointers.size === 2) return;
       tabbing = false;
+      finishFlight();
       tween = null;
       if (peekId) closePreview(false);
       hover(null);
@@ -7809,29 +7887,38 @@ window.__learnIcon=window.__labIcon=(function(){
       }
     }
 
-    let lastCamera;
+    let lastCamera, idle = false;
     function invalidate() {
+      idle = false;
       if (!raf && ready && !paused && !document.hidden) raf = requestAnimationFrame(paint);
     }
     function paint(time) {
       raf = null;
       if (tween) {
-        const t = clamp((time - tween.start) / 220, 0, 1);
+        const t = clamp((time - tween.start) / (tween.flight ? 260 : 220), 0, 1);
+        const remaining = tween.flight ? 1 - interpolate(t) : (1 - t) ** 3;
         for (const key of ["scale", "tx", "ty"]) {
-          view[key] = tween.next[key] + (tween.from[key] - tween.next[key]) * (1 - t) ** 3;
+          view[key] = tween.next[key] + (tween.from[key] - tween.next[key]) * remaining;
         }
         if (t === 1) tween = null;
       }
-      renderer.draw(view, scene, ambient, time);
-      if (!lastCamera || view.tx !== lastCamera.tx || view.ty !== lastCamera.ty || view.scale !== lastCamera.scale) {
+      renderer.draw(view, scene, ambient, time, idle);
+      if (!tween?.flight && (!lastCamera || view.tx !== lastCamera.tx || view.ty !== lastCamera.ty || view.scale !== lastCamera.scale)) {
         syncWindow();
         lastCamera = snapshot();
         opts.onCameraChange?.(lastCamera);
       }
       if (tween) invalidate();
-      if (ambient && !timer) timer = setTimeout(() => { timer = null; invalidate(); }, 1000 / 12);
+      else if (ambient && !timer) timer = setTimeout(() => {
+        timer = null;
+        if (!raf && !paused && !document.hidden) {
+          idle = true;
+          raf = requestAnimationFrame(paint);
+        }
+      }, Math.max(0, time + 78 - performance.now()));
     }
     function stop() {
+      finishFlight();
       cancelAnimationFrame(raf);
       clearTimeout(timer);
       clearTimeout(peekTimer);
@@ -7850,7 +7937,7 @@ window.__learnIcon=window.__labIcon=(function(){
         renderer.theme();
         for (const item of nodes.values()) renderer.prepare(item);
       }
-      ambient = body.palette === "astrolabe" && !media.matches && root.ambient !== "off" && body.ambient !== "off";
+      ambient = body.palette === "astrolabe" && root.motion !== "off" && !media.matches && root.ambient !== "off" && body.ambient !== "off";
       if (!ambient) { clearTimeout(timer); timer = null; }
       if (tween && reduced()) setCamera(tween.next);
       invalidate();
@@ -7879,6 +7966,7 @@ window.__learnIcon=window.__labIcon=(function(){
       lastCamera = null;
       cancelAnimationFrame(raf);
       raf = null;
+      idle = false;
       if (!document.hidden) paint(performance.now());
     }
     preferences();
@@ -7915,12 +8003,12 @@ window.__learnIcon=window.__labIcon=(function(){
       get edges() { return edges.map(({ edge, hot, opacity, upstream }) =>
         ({ id: edge.id, path: edge.path, type: edge.type, hot, opacity, upstream })); },
       stats: () => ({ ...renderer.stats(), ambient, paused, pending: !!raf, timer: !!timer, animating: !!tween,
-        selected, cursor, hovered }),
+        selected, cursor, hovered, flight: !!scene.previous, progress: scene.progress }),
     });
     window.__learnSkillMap = probe;
     const controller = {
       updateMastery, setOverlay, setBridges, focusNode,
-      getCameraState: () => ({ ...snapshot(), narrow: view.w < 720 }),
+      getCameraState: () => ({ ...(tween?.flight ? tween.next : snapshot()), narrow: view.w < 720 }),
       dismissSearch() { finder.hidden = true; },
       pause(value) {
         paused = value;
@@ -7951,10 +8039,32 @@ window.__learnIcon=window.__labIcon=(function(){
     return controller;
   }
   window.__labSkillMap = { mount };
-})(function createMapRenderer(canvas) {
+})(function createMapRenderer(canvas, lesson = false) {
   const ctx = canvas.getContext("2d", { alpha: false });
   const tau = 2 * Math.PI;
   let colors, fonts, card, halo, wash, sky, stars, dots, curtain, dpr, w, h, top;
+  let mist, reticle, flares, spark, offsetX, offsetY, parallaxScale, glows, rings, resizes = 0;
+  let twinkles;
+  const dustLayer = { depth: .12, width: 448, height: 430 };
+  const constellations = { depth: .24, width: 1344, height: 860 };
+  const height = lesson ? 110 : 92;
+  const hues = ["#E8AB65", "#AE8FE8", "#68B594", "#DB8195", "#819EE8", "#CAAD50", "#B978BE", "#6BAAAB"];
+  // Small detached sprites only. The viewport is the sole scene-sized bitmap.
+  function light(color, opacity) {
+    const sprite = document.createElement("canvas");
+    sprite.width = 96;
+    sprite.height = 64;
+    const c = sprite.getContext("2d");
+    c.scale(48, 32);
+    const glow = c.createRadialGradient(1, 1, 0, 1, 1, 1);
+    glow.addColorStop(0, color + "ff");
+    glow.addColorStop(.55, color + "72");
+    glow.addColorStop(1, color + "00");
+    c.globalAlpha = opacity;
+    c.fillStyle = glow;
+    c.fillRect(0, 0, 2, 2);
+    return sprite;
+  }
   let frames = 0, culled = 0, duration = 0, phase = 0, baked = 0;
   const lock = new Path2D("M2 7h12v9H2Z M5 7V4a3 3 0 0 1 6 0v3 M8 10v3");
   function box(x, y, width, height, r) {
@@ -8013,14 +8123,38 @@ window.__learnIcon=window.__labIcon=(function(){
     const face = read("sans");
     fonts = { title: "750 17px " + face, sub: "500 12px " + face, meta: "700 12px " + face,
       group: "750 18px " + face, code: "800 13px " + face, mark: "800 29px " + face };
-    card = box(0, 0, 228, 92, bold ? 4 : 14);
-    halo = box(-5, -5, 238, 102, bold ? 6 : 18);
+    card = box(0, 0, 228, height, bold ? 4 : 14);
+    mist = lesson ? [] : hues.map(tone => light(tone, astro ? .54 : .38));
+    if (astro) {
+      spark = light(colors.accent, .58);
+      reticle = box(-5, -5, 238, height + 10, bold ? 7 : 18);
+      reticle.addPath(box(-9, -9, 246, height + 18, bold ? 10 : 22));
+      flares = new Path2D();
+      for (const x of [-3, 231]) for (const y of [-3, height + 3]) {
+        flares.moveTo(x, y - 8);
+        for (const [dx, dy] of [[1.6,-1.6],[7,0],[1.6,1.6],[0,8],[-1.6,1.6],[-7,0],[-1.6,-1.6]])
+          flares.lineTo(x + dx, y + dy);
+        flares.closePath();
+      }
+    }
+    halo = box(-5, -5, 238, height + 10, bold ? 6 : 18);
     wash = ctx.createLinearGradient(0, 0, 200, 92);
     wash.addColorStop(0, "#302A40");
     wash.addColorStop(.55, "#1C213D");
     wash.addColorStop(1, "#161B34");
     sky = null;
     if (w) background();
+  }
+
+  function instrument(alpha) {
+    rings++;
+    ctx.globalAlpha = alpha * .8;
+    stroke(reticle, colors.accent, 1.2);
+    ctx.globalAlpha = alpha;
+    for (const x of [-3, 231]) for (const y of [-3, height + 3])
+      ctx.drawImage(spark, x - 16, y - 16, 32, 32);
+    ctx.fillStyle = colors.accent;
+    ctx.fill(flares);
   }
 
   function background() {
@@ -8056,21 +8190,33 @@ window.__learnIcon=window.__labIcon=(function(){
     let seed = 42;
     const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     stars = Array.from({ length: 3 }, (_, i) => {
-      const dust = new Path2D(), lines = new Path2D();
-      const x = (.12 + i * .34) * w, y = (.34 + (i % 2) * .41) * h;
+      const dust = new Path2D(), lines = new Path2D(), flecks = [];
+      const x = 64 + i * 470, y = [224, 635, 360][i];
+      const pins = new Path2D();
       const points = [[[0, 0], [35, -12], [58, 2], [88, 6], [104, 43], [155, 30], [142, -8], [88, 6]],
         [[0, 0], [38, 29], [69, -8], [96, 18], [137, -16]],
         [[0, 0], [37, 54], [88, 20], [58, -22], [0, 0], [-33, 35]]][i];
       for (const [dx, dy] of points) {
         lines.lineTo(x + dx, y + dy);
-        dust.moveTo(x + dx + 1.7, y + dy);
-        dust.arc(x + dx, y + dy, 1.7, 0, tau);
+        pins.moveTo(x + dx + 1.7, y + dy);
+        pins.arc(x + dx, y + dy, 1.7, 0, tau);
       }
-      for (let j = 0; j < w * h / 5800; j++) {
-        const r = .55 + random() * .72;
-        dust.rect(random() * (w + 140) - 70, random() * (h + 140) - 70, r, r);
+      for (let j = 0; j < 19; j++) {
+        const r = .55 + random() * .8;
+        const dx = random() * dustLayer.width, dy = random() * dustLayer.height;
+        dust.rect(dx, dy, r, r);
+        if (r > 1) flecks.push([dx + r / 2, dy + r / 2]);
       }
-      return { lines, dust, depth: .025 + .035 * i };
+      // Repeat each cohort in one path. A pan changes two transforms only.
+      function repeat(path, { width: tw, height: th }) {
+        const tiles = new Path2D();
+        for (let j = 0; j < h / .89 + th; j += th)
+          for (let i = 0; i < w / .89 + tw; i += tw)
+            tiles.addPath(path, { e: i, f: j });
+        return tiles;
+      }
+      return { lines: repeat(lines, constellations), pins: repeat(pins, constellations), dust: repeat(dust, dustLayer),
+        flecks, vertices: points.map(([dx, dy]) => [x + dx, y + dy]) };
     });
   }
   function resize(width, height, hud) {
@@ -8080,30 +8226,50 @@ window.__learnIcon=window.__labIcon=(function(){
     if (w !== width || h !== height) sky = null;
     w = width; h = height; top = hud; dpr = ratio;
     const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) resizes++;
     if (canvas.width !== pw) canvas.width = pw;
     if (canvas.height !== ph) canvas.height = ph;
-    // The only bitmap is a low-frequency nebula. Text and lines are vector
-    // draws, so disabling full-screen bitmap interpolation cannot blur them.
+    // The nebula is low frequency. Text and lines stay vector-sharp.
     ctx.imageSmoothingEnabled = false;
     background();
   }
+  // Satellite layers wrap independently. Zoom around the viewport centre,
+  // including when the camera moves with ambient animation switched off.
+  function layer(tx, ty, scale, field) {
+    const { depth, width: tw, height: th } = field;
+    const near = field === constellations;
+    const z = 1 + depth * .44 * (scale - 1);
+    const x = tx * depth + w * .5 * (1 - z), y = ty * depth + h * .5 * (1 - z);
+    if (near) { offsetX = x; offsetY = y; parallaxScale = z; }
+    const left = x - Math.ceil(x / (tw * z)) * tw * z;
+    const start = y - Math.ceil(y / (th * z)) * th * z;
+    ctx.save();
+    field.x = left; field.y = start; field.z = z;
+    ctx.translate(left, start);
+    ctx.scale(z, z);
+    ctx.fillStyle = colors.accent;
+    for (let k = 0; k < stars.length; k++) {
+      const star = stars[k], pulse = Math.sin(phase * .91 + k * 2.1);
+      if (near) {
+        ctx.globalAlpha = .24 + pulse * .06;
+        stroke(star.lines, colors.accent, .9);
+        ctx.globalAlpha = .38;
+        ctx.setLineDash([10, 106]);
+        ctx.lineDashOffset = -phase * 8;
+        stroke(star.lines, "#FFF1C9", 1);
+        ctx.setLineDash([]);
+      }
+      ctx.globalAlpha = .63 + pulse * .21;
+      ctx.fill(near ? star.pins : star.dust);
+    }
+    ctx.restore();
+  }
   function ground({ scale, tx, ty }, ambient, time) {
-    phase = ambient ? Math.floor(time * .012) / 12 : 0;
+    phase = ambient ? time / 1000 : 0;
     if (sky) {
       ctx.drawImage(sky, 0, 0, w, h);
-      for (const { depth, lines, dust } of stars) {
-        ctx.save();
-        if (ambient) {
-          ctx.translate(52 * Math.sin(tx * depth / 52), 52 * Math.sin(ty * depth / 52));
-          ctx.scale(1 + depth * .3 * (scale - 1), 1 + depth * .3 * (scale - 1));
-        }
-        ctx.globalAlpha = .19;
-        stroke(lines, colors.accent, .85);
-        ctx.globalAlpha = .63 + .21 * Math.sin(phase * .94 + depth * 58);
-        ctx.fillStyle = colors.accent;
-        ctx.fill(dust);
-        ctx.restore();
-      }
+      layer(tx, ty, scale, dustLayer);
+      layer(tx, ty, scale, constellations);
     } else {
       ctx.fillStyle = colors.bg;
       ctx.fillRect(0, 0, w, h);
@@ -8117,30 +8283,30 @@ window.__learnIcon=window.__labIcon=(function(){
       ctx.restore();
     }
   }
-  function group(g) {
+  function group(g, fade) {
     const { ink, muted, accent, bold } = colors;
-    ctx.globalAlpha = .065;
+    ctx.globalAlpha = fade * .065;
     ctx.fillStyle = accent;
     ctx.fill(g.path);
-    ctx.globalAlpha = bold ? .72 : .32;
+    ctx.globalAlpha = fade * (bold ? .72 : .32);
     stroke(g.path, muted, bold ? 2.4 : 1.6);
-    ctx.globalAlpha = .62;
+    ctx.globalAlpha = fade * .62;
     text(g.mark, g.x + 16, g.y + 39, fonts.mark, accent, 59);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = fade;
     text(g.title, g.x + 84, g.y + 39, fonts.group, ink, g.w - 148);
     text(g.count, g.x + g.w - 48, g.y + 39, fonts.code, muted, 38);
   }
-  function wire(link) {
+  function wire(link, fade) {
     const { accent, upstream, muted, paper, ink, astro } = colors;
     const { path, edge, hot } = link;
     const tone = link.upstream ? upstream : accent;
-    ctx.globalAlpha = link.opacity;
+    ctx.globalAlpha = fade * link.opacity;
     stroke(path, hot || link.lit ? tone : muted, hot ? 3.1 : edge.type === "prereq" ? 2.2 : 1.35);
     if (!hot) return;
-    if (astro) {
+    if (astro || lesson) {
       ctx.setLineDash([2, 57]);
       ctx.lineDashOffset = -phase * 25;
-      stroke(path, "#FFF1C9", 4.5);
+      stroke(path, astro ? "#FFF1C9" : ink, 4.5);
       ctx.setLineDash([]);
     }
     if (edge.label) {
@@ -8150,7 +8316,28 @@ window.__learnIcon=window.__labIcon=(function(){
       text(edge.label, x - 34, y, fonts.meta, ink, 68);
     }
   }
-  function node(item) {
+  function lessonCard(item, hot, lit) {
+    const { ink, muted, paper, accent, bold, astro, border } = colors;
+    const { lines, code, sub, bridge, href } = item;
+    if (astro && (hot || lit)) instrument(hot ? 1 : .68);
+    ctx.fillStyle = astro && !bold ? wash : paper;
+    ctx.fill(card);
+    if (bridge) ctx.setLineDash([6, 5]);
+    stroke(card, hot || lit ? accent : bold ? ink : border, hot || bold ? 2.6 : 1.6);
+    if (bridge) ctx.setLineDash([]);
+    text(code, 14, 19, fonts.code, accent, href ? 176 : 115);
+    if (href) text("→", 194, 19, fonts.title, accent, 21);
+    else {
+      dot(164, 19, 4, lit ? accent : muted);
+      text(lit ? "已点亮" : "未学", 174, 19, fonts.meta, lit ? accent : muted, 44);
+    }
+    text(lines[0], 14, lines.length > 1 ? 45 : 55, fonts.title, ink, 200);
+    if (lines.length > 1) text(lines[1], 14, 66, fonts.title, ink, 200);
+    text(sub, 14, 91, fonts.sub, muted, 200);
+    dot(0, 55, 4, accent);
+    if (!href) dot(228, 55, 4, accent);
+  }
+  function node(item, glow) {
     const { ink, muted, paper, accent, bold, astro, border, review, bg } = colors;
     const { n, lines, state, current, level, opacity, locked } = item;
     const mastered = state === "mastered";
@@ -8158,7 +8345,18 @@ window.__learnIcon=window.__labIcon=(function(){
     const hot = current || level === "direct";
     ctx.save();
     ctx.translate(n.x, n.y);
-    if (mastered || hot) {
+    if (lesson) {
+      lessonCard(item, current, item.lit);
+      ctx.restore();
+      return;
+    }
+    if (glow) {
+      ctx.globalAlpha = opacity * glow;
+      ctx.drawImage(mist[item.hue % mist.length], -46, 48, 320, 94);
+      glows++;
+    }
+    if (astro && current) instrument(opacity);
+    else if (mastered || hot) {
       ctx.globalAlpha = opacity * (current ? 1 : mastered ? .36 : .6);
       stroke(halo, tone, current ? 2.6 : mastered ? 5 : 1.7);
     }
@@ -8193,12 +8391,60 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     ctx.restore();
   }
-  function draw(view, scene, ambient, time) {
+  // At rest only recolour the cores of bright stars. Snap to whole physical
+  // pixels and overwrite them opaquely, so neither alpha nor blur accumulates.
+  // A phase offset per vertex carries the pulse along each constellation.
+  function prepareTwinkles(view, scene) {
+    const paths = Array.from({ length: 8 }, () => new Path2D());
+    const obstacles = [...scene.nodes.values()].map(item => item.n).concat(scene.branches, scene.exams,
+      scene.groups.map(g => ({ x: g.x, y: g.y, w: g.w, h: 62 })));
+    const { tx, ty, scale } = view;
+    function collect(field, points, seed, size) {
+      const side = Math.max(1, Math.round(size * dpr * field.z));
+      for (let i = 0; i < points.length; i++) {
+        const [dx, dy] = points[i];
+        for (let y = field.y + dy * field.z; y < h; y += field.height * field.z) {
+          if (y < top + 48) continue;
+          for (let x = field.x + dx * field.z; x < w; x += field.width * field.z) {
+            if (x < 0) continue;
+            const u = (x - tx) / scale, v = (y - ty) / scale;
+            if (obstacles.some(r => u >= r.x - 12 && u <= r.x + r.w + 12 && v >= r.y - 12 && v <= r.y + r.h + 12)) continue;
+            paths[(seed + i) % 8].rect(Math.round(x * dpr - side / 2), Math.round(y * dpr - side / 2), side, side);
+          }
+        }
+      }
+    }
+    stars.forEach(({ flecks, vertices }, i) => {
+      collect(dustLayer, flecks, i * 3, .8);
+      collect(constellations, vertices, i * 3, 1.8);
+    });
+    return paths;
+  }
+  function breathe(view, scene, time) {
+    phase = time / 1000;
+    ctx.resetTransform();
+    twinkles ??= prepareTwinkles(view, scene);
+    for (let i = 0; i < twinkles.length; i++) {
+      const k = .64 + .19 * Math.cos(phase * .93 - i * tau / 8);
+      ctx.fillStyle = "rgb(" + Math.round(232 * k) + "," + Math.round(199 * k) + "," + Math.round(130 * k) + ")";
+      ctx.fill(twinkles[i]);
+    }
+  }
+  function draw(view, scene, ambient, time, idle = false) {
     const start = performance.now();
     const { scale, tx, ty } = view;
     const x0 = (-tx - 12) / scale, x1 = (w - tx + 12) / scale;
     const y0 = (-ty - 12) / scale, y1 = (h - ty + 12) / scale;
-    culled = 0;
+    // Active edges use their vector dash animation. Other idle ticks leave
+    // labels, cards, glows and the entire nebula untouched.
+    if (idle && ambient && sky && !scene.edges.some(e => e.hot)) {
+      breathe(view, scene, time);
+      frames++;
+      duration = performance.now() - start;
+      return;
+    }
+    twinkles = null;
+    culled = rings = glows = 0;
     function visible(r) {
       if (r.x <= x1 && r.y <= y1 && r.x + r.w >= x0 && r.y + r.h >= y0) return true;
       culled++;
@@ -8211,22 +8457,29 @@ window.__learnIcon=window.__labIcon=(function(){
     ctx.save();
     ctx.translate(tx, ty);
     ctx.scale(scale, scale);
-    for (const g of scene.groups) if (visible(g)) group(g);
-    for (const b of scene.branches) if (visible(b)) text(b.title, b.x, b.y + 14, fonts.group, colors.accent, b.w);
-    for (const e of scene.edges) if (visible(e)) wire(e);
-    ctx.globalAlpha = 1;
-    for (const exam of scene.exams) if (visible(exam.rule)) {
-      ctx.globalAlpha = .42;
-      ctx.setLineDash([4, 8]);
-      stroke(exam.path, colors.accent, 1.5);
-      ctx.setLineDash([]);
+    function guides(data, fade) {
+      if (fade <= 0) return;
+      for (const g of data.groups) if (visible(g)) group(g, fade);
+      ctx.globalAlpha = fade;
+      for (const b of data.branches) if (visible(b)) text(b.title, b.x, b.y + 14, fonts.group, colors.accent, b.w);
+      for (const e of data.edges) if (visible(e)) wire(e, fade);
+      for (const exam of data.exams) if (visible(exam.rule)) {
+        ctx.globalAlpha = .42 * fade;
+        ctx.setLineDash([4, 8]);
+        stroke(exam.path, colors.accent, 1.5);
+        ctx.setLineDash([]);
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = colors.paper;
+        ctx.fill(exam.pill);
+        stroke(exam.pill, colors.accent, 1.7);
+        text(exam.title, exam.x + 10, exam.y + 17, fonts.code, colors.accent, exam.w - 20);
+      }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = colors.paper;
-      ctx.fill(exam.pill);
-      stroke(exam.pill, colors.accent, 1.7);
-      text(exam.title, exam.x + 10, exam.y + 17, fonts.code, colors.accent, exam.w - 20);
     }
-    for (const item of scene.nodes.values()) if (visible(item.n)) node(item);
+    if (scene.previous) guides(scene.previous, Math.max(0, 1 - scene.progress * 2));
+    guides(scene, scene.previous ? Math.max(0, scene.progress * 2 - 1) : 1);
+    const glow = scene.tree ? scene.progress : scene.previous ? 1 - scene.progress : 0;
+    for (const item of scene.nodes.values()) if (visible(item.n)) node(item, glow);
     ctx.restore();
     ctx.fillStyle = curtain;
     ctx.fillRect(0, 0, w, top + 48);
@@ -8235,7 +8488,8 @@ window.__learnIcon=window.__labIcon=(function(){
   }
   return { theme, prepare, draw, resize, box,
     stats: () => ({ frames, culled, duration, phase, baked, dpr, canvasSize: [Math.round(w * dpr), Math.round(h * dpr)],
-      colors: { ...colors }, curtain: top + 48 }) };
+      colors: { ...colors }, curtain: top + 48, resizes, glows, rings,
+      parallax: sky && { x: offsetX, y: offsetY, scale: parallaxScale } }) };
 });</script>
 <script>(function installCoursePage(COURSE, graphData, courseBridges) {
   const store = window.LearnStore;
@@ -8403,8 +8657,9 @@ window.__learnIcon=window.__labIcon=(function(){
 
   // 目录使用原生锚点地址。滚动只读章节位置，切章时才更新索引和滚动条。
   catalog.addEventListener("focusin", event => { catalogFocus = event.target; });
+  let jumping = false;
   function markChapter() {
-    if (catalog.hidden || catalog.inert || !chapters.length) return;
+    if (jumping || catalog.hidden || catalog.inert || !chapters.length) return;
     const top = parseFloat(getComputedStyle(chapters[0]).scrollMarginTop) + 3;
     let index = 0;
     for (let i = 1; i < chapters.length; i++) {
@@ -8412,21 +8667,37 @@ window.__learnIcon=window.__labIcon=(function(){
       index = i;
     }
     if (scrollY + innerHeight >= document.documentElement.scrollHeight - 1) index = links.length - 1;
-    const current = links[index];
+    selectChapter(links[index]);
+  }
+  function selectChapter(current) {
     if (current === activeChapter) return;
+    const instant = !activeChapter;
     activeChapter?.removeAttribute("aria-current");
+    activeChapter?.classList.remove("is-on");
     activeChapter = current;
     current.setAttribute("aria-current", "location");
+    current.classList.add("is-on");
+    window.__labSyncSlider(rail, instant);
     const box = current.getBoundingClientRect(), bounds = rail.getBoundingClientRect();
-    if (box.left < bounds.left || box.right > bounds.right) rail.scrollLeft += box.left - bounds.left - 6;
+    if (box.left < bounds.left || box.right > bounds.right) window.__labScrollLeft(rail, current.offsetLeft - 6, instant ? 0 : 300);
     if (box.top < bounds.top || box.bottom > bounds.bottom) rail.scrollTop += box.top - bounds.top - 6;
   }
   function jump(i, instant = false) {
     const target = chapters[i];
     const top = target.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(target).scrollMarginTop);
     if (instant) window.scrollTo(0, top);
-    else window.__labScrollTo(top);
+    else {
+      // 先取消上一次跳转，再锁定本次目标，避免滑块沿途逐章停靠。
+      jumping = !!window.__labScrollTo(top);
+      selectChapter(links[i]);
+      if (!jumping) markChapter();
+    }
   }
+  window.addEventListener("learn:scroll-end", () => {
+    if (!jumping) return;
+    jumping = false;
+    markChapter();
+  });
   links.forEach((link, i) => link.addEventListener("click", event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -8434,7 +8705,10 @@ window.__learnIcon=window.__labIcon=(function(){
     jump(i);
   }));
   window.addEventListener("scroll", markChapter, { passive: true });
-  window.addEventListener("resize", () => { activeChapter?.removeAttribute("aria-current"); activeChapter = null; markChapter(); });
+  window.addEventListener("resize", () => {
+    markChapter();
+    if (!catalog.hidden) window.__labSyncSlider(rail, true);
+  });
 
   function save() {
     clearTimeout(saveTimer);

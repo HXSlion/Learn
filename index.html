@@ -72,6 +72,16 @@
   --syn-cm:#6B7280;
 }
 
+/* 设置在 html 上写入阅读档位。先在根节点按比例换算，正文再继承手机值。 */
+@media screen and (max-width:720px){
+  :root{
+    --mobile-fs:calc(var(--read-fs) * 15 / 16);
+    --mobile-lh:max(1.55,calc(var(--read-lh) * 1.68 / 1.85));
+    --topbar-h:50px;--lab-bar-h:var(--topbar-h);
+  }
+  body{--read-fs:var(--mobile-fs);--read-lh:var(--mobile-lh)}
+}
+
 /* ── 白昼护眼 2：豆沙护眼绿（sage · 低蓝光 Kindle 护眼） ── */
 body.xa[data-palette="sage"]{
   --bg:#ECF4EC;
@@ -732,6 +742,22 @@ body.has-topbar .rail{top:var(--topbar-h,56px);max-height:calc(100vh - var(--top
   .crumb{margin-bottom:14px;font-size:13px}
   main{padding-top:16px}
   h1{font-size:clamp(28px,8vw,40px)}
+}
+
+@media screen and (max-width:720px){
+  body.xa .app > main > h1{font-size:clamp(1.38rem,5.6vw,1.65rem);margin-bottom:6px}
+  body.xa .app > main > .crumb{font-size:12px;gap:4px;margin-bottom:10px}
+  body.xa .app > main > .en{font-size:12.5px;margin-bottom:10px}
+  body.xa .app > main > .dek{font-size:1em;line-height:var(--read-lh);margin-bottom:14px}
+  body.xa .app > main > .meta{margin-bottom:16px;gap:6px}
+  body.xa .app > main > .meta .pill{font-size:12px;padding:3px 10px}
+  body.xa .app > main > .lesson-dock{padding:6px 9px;gap:6px;margin-bottom:20px}
+  body.xa .scroll-ribbon-wrap{height:4px}
+  body.xa .mob-stage-bar{height:44px;padding:3px 6px 3px 10px;gap:7px;margin-bottom:12px}
+  body.xa .mob-stage-pct{font-size:13px;padding-right:8px}
+  body.xa .mob-stage-track{padding-block:4px}
+  body.xa .mob-stage-track a{padding:5px 8px;font-size:12px}
+  body.xa [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h) + 62px)}
 }
 
 
@@ -1950,6 +1976,14 @@ body.has-topbar{
   .site-ctx-btn{font-size:12px;padding:5px 8px;background:var(--lab-surface-2);border-color:var(--lab-border-soft);color:var(--ink)}
   .lab-btn{padding:6px 10px;font-size:12px}
   .site-set-lbl{display:none}
+}
+@media screen and (max-width:720px){
+  .site-bar-in{padding-inline:12px}
+  .site-bar-l,.site-actions{gap:6px}
+  .site-brand{font-size:16px;gap:6px}
+  .site-ctx-btn,.lab-btn{gap:4px;padding:5px 8px;min-height:30px}
+  .site-bar .lab-btn{min-height:34px}
+  .pill{font-size:12px;padding:3px 10px}
 }
 @media (max-width:520px){
   .site-ctx-full{display:none}
@@ -4755,7 +4789,7 @@ document.addEventListener("DOMContentLoaded",function(){
     return {stop:function(){stopped=true;}};
   };
 
-  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 柔和三次缓动） ── */
+  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 四次缓入缓出） ── */
   var scrollRaf=0, trackingAnchor=false;
   function finishLabScroll(){
     scrollRaf=0;
@@ -4795,13 +4829,10 @@ document.addEventListener("DOMContentLoaded",function(){
       if(opts&&opts.onComplete) opts.onComplete();
       return 0;
     }
-    var autoDur=mode==="gentle"
-      ? Math.round(Math.max(320,Math.min(420,300+Math.sqrt(dist)*2)))
-      : Math.round(Math.max(340,Math.min(480,320+Math.sqrt(dist)*3)));
+    var autoDur=Math.round(Math.min(820,550+Math.sqrt(dist)*(mode==="gentle"?5:4)));
     var dur=(opts&&opts.duration)?Math.max(320,Math.min(1200,opts.duration)):autoDur;
     var t0=0;
-    /* 柔和三次缓动（峰值速度仅为五次方的 48%，起止圆润、中段不瞬移） */
-    function ease(p){return p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;}
+    function ease(p){return p<0.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2;}
     function step(now){
       if(!t0) t0=now;
       var p=Math.min(1,(now-t0)/dur);

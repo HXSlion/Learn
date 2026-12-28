@@ -142,6 +142,31 @@ const mapCard = (page, id) => {
     state: () => page.evaluate(id => window.__learnSkillMap.nodes.find(n => n.id === id), id) };
 };
 
+const lessonReady = page => page.waitForFunction(() => {
+  const s = window.__learnLessonMap?.stats();
+  return s?.frames && !s.pending && !s.animating && !s.paused && document.querySelector(".lsm-canvas")?.offsetWidth;
+});
+const lessonMap = page => page.evaluate(() => window.__learnLessonMap.stats());
+const litNodes = page => page.evaluate(() => window.__learnLessonMap.nodes.filter(n => n.lit).length);
+function lessonCard(page, key = 0, exit = false) {
+  const boundingBox = async () => {
+    await lessonReady(page);
+    const rect = await page.evaluate(({ key, exit }) => {
+      const m = window.__learnLessonMap;
+      const list = exit ? m.exits : m.nodes;
+      const i = typeof key === "string" ? list.findIndex(x => exit ? x.href === key : x.id === key) : key;
+      return exit ? m.getExitRect(i) : m.getNodeRect(i);
+    }, { key, exit });
+    if (!rect) throw new Error("星图缺少目标 " + key + " " + page.url());
+    return rect;
+  };
+  async function point(action) {
+    const r = await boundingBox();
+    await page.mouse[action](r.x + r.width / 2, r.y + r.height / 2);
+  }
+  return { boundingBox, click: () => point("click"), hover: () => point("move") };
+}
+
 async function verifyIntegration(browser, engine) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
   const page = await ctx.newPage();
@@ -214,7 +239,7 @@ async function verifyIntegration(browser, engine) {
 
     const lesson = "/courses/math105/ch7/7.1/index.html";
     await go(lesson);
-    test(await visible('#mv-scroll[data-read-mode="starmap"] .read-chip'), "桌面未默认节内星图");
+    test(await visible('#mv-scroll[data-read-mode="starmap"] .lsm-canvas'), "桌面未默认节内星图");
     await click('[data-read-to="scroll"]');
     await click("[data-scratch-toggle]");
     await click("button[data-open-ask]");
@@ -288,7 +313,7 @@ async function verifyIntegration(browser, engine) {
     test(await visible(".sm-preview.sm-visible .sm-open") && await count(".sm-preview .sm-link") === 4, "§1.1 预览概念块错误");
     await click(".sm-preview .sm-link");
     await page.waitForURL("**/biol110/w1/1.1/index.html?node=themes");
-    const current = () => page.getAttribute(".read-chip[aria-current]", "data-read-block");
+    const current = () => page.getAttribute("#mv-scroll", "data-read-block");
     const units = "#lesson-blocks > .edge-unit";
     test(await current() === "themes" && await count(units + ":visible") === 2, "深链没有聚焦 §1.1 首块");
     const original = await page.locator(units).first().elementHandle();
@@ -296,7 +321,7 @@ async function verifyIntegration(browser, engine) {
     test(await count(units + ":visible") === 9 && !await visible(".read-step") && await visible(".read-exits"),
       "顺读未恢复全部正文和出口");
     await click('[data-read-to="starmap"]');
-    await click('[data-read-block="themes"]');
+    await lessonCard(page, "themes").click();
     test(await original.evaluate(el => el === document.querySelector("#lesson-blocks > .edge-unit")) &&
       await visible(".read-sheet") && await count("#lesson-starmap-stage[inert]") === 1 &&
       Math.abs((await page.locator(".read-sheet").boundingBox()).width - 760) < 1, "精读切换重建正文、面板宽度或星图隔离异常");
@@ -308,7 +333,8 @@ async function verifyIntegration(browser, engine) {
           return write.call(this, key, value);
         };
         document.querySelector("[data-read-next]").click();
-        return !document.querySelector(".read-chip.is-lit") && !!document.querySelector('[data-read-block="themes"][aria-current]');
+        return !window.__learnLessonMap.nodes.some(n => n.lit) &&
+          document.querySelector("#mv-scroll").dataset.readBlock === "themes";
       } finally {
         Storage.prototype.setItem = write;
       }
@@ -318,10 +344,12 @@ async function verifyIntegration(browser, engine) {
       const last = id === "inquiry-review";
       test(await visible("[data-read-next]") === !last, "末节点应只保留点亮退回");
       await click(last ? "[data-read-return]" : "[data-read-next]");
-      test(await count(".read-chip.is-lit") === i + 1, "点亮数量异常 " + id);
+      test(await litNodes(page) === i + 1, "点亮数量异常 " + id);
     }
-    test(await visible('.read-hop[href="../../w1/1.2/index.html"]') &&
-      await visible('.read-hop[href="../../w2/2.4/index.html"]') && await page.evaluate(() =>
+    await lessonReady(page);
+    test(await page.evaluate(() => ["w1/1.2", "w2/2.4"].every(path =>
+      window.__learnLessonMap.exits.some(({ href }, i) => href.endsWith("/" + path + "/index.html") &&
+        window.__learnLessonMap.getExitRect(i)?.width > 0)) &&
         window.LearnStore.getNode("biol110::node-themes-inquiry")?.status === "mastered" &&
         sessionStorage.getItem("learn.skillmap.justLit.biol110") === "biol110/w1/1.1"), "完成进度、下一跳或 justLit 写入失败");
     await click('[data-read-to="scroll"]');
@@ -348,9 +376,9 @@ async function verifyIntegration(browser, engine) {
     await page.waitForURL("**/biol110/w1/1.2/index.html");
     test(await page.evaluate(() => {
       const key = "biol110::node-carbs-lipids";
-      const block = document.querySelector(".read-chip").dataset.readBlock;
+      const block = window.__learnLessonMap.nodes[0].id;
       window.LearnStore.upsertNode(key, { completedBlocks: [block] });
-      return document.querySelector(".read-chip").classList.contains("is-lit");
+      return window.__learnLessonMap.nodes[0].lit;
     }), "同页 learn:nodes 事件未刷新概念块");
 
     await go("/courses/biol110/w2/2.1/index.html?node=fluidity");
@@ -358,10 +386,10 @@ async function verifyIntegration(browser, engine) {
     const host = '.edge-unit[data-idx="2"]';
     test(await count(figure) === 1 && !await visible(figure) && !await visible(host), "非宿主块泄漏活模型");
     await click("[data-read-close]");
-    await click('[data-read-block="tonicity"]');
+    await lessonCard(page, "tonicity").click();
     test(await visible(figure + " canvas") && await visible(host), "宿主块未携带活模型");
     await click("[data-read-close]");
-    await click('[data-read-block="pumps"]');
+    await lessonCard(page, "pumps").click();
     test(!await visible(figure) && !await visible(host), "离开宿主块后模型仍可见");
     const sheet = "#mv-print .a4-sheet";
     const printText = await page.locator(sheet).textContent();
@@ -583,7 +611,7 @@ async function verifyPersistence(browser, engine) {
       await a.evaluate(k => window.LearnStore.getNode(k).status === "mastered", key), "节点冲突与跳过数量报告错误");
     await a.evaluate(k => window.LearnStore.upsertNode(k, { deletedAt: Date.now() }), key);
     await a.goto(lesson);
-    test(!await a.locator(".read-chip.is-lit").count(), "仅访问就复活已删除的节点");
+    test(!await litNodes(a), "仅访问就复活已删除的节点");
     await a.click("[data-read-next]");
     test(await a.evaluate(k => {
       const rec = window.LearnStore.getNode(k);
@@ -611,29 +639,27 @@ async function verifyPersistence(browser, engine) {
   }
 }
 
-// 两张图都须有可见的四角星芒、三层星野、暖金去路和暮紫来路。
-function celestialMap(root) {
-  const style = el => getComputedStyle(el);
-  const hot = ".read-wire.is-hot";
-  const incoming = root.querySelector(hot + ".sm-upstream");
-  const outgoing = root.querySelector(hot + ":not(.sm-upstream)");
-  const sky = root.querySelector(".sm-sky");
-  const star = root.querySelector(".sm-reticle");
-  const cyan = /#(?:81e2e3|205866)|rgba?\((?:129,\s*226,\s*227|32,\s*88,\s*102)\b/i;
-  const elements = [root, ...root.querySelectorAll(".read-chip,.read-wire,.sm-sky *, .sm-reticle *")];
-  return document.body.matches('.xa-night[data-palette="astrolabe"]') &&
-    style(root).backgroundImage.includes("linear-gradient") &&
-    sky?.children.length === 3 && sky.offsetWidth > 0 && sky.querySelectorAll(".sm-graticule pattern path").length >= 5 &&
-    star?.getBoundingClientRect().width > 0 && star.querySelectorAll(".sm-vernier path").length === 4 &&
-    style(star).color === "rgb(230, 194, 122)" && style(star.querySelector(".sm-vernier")).animationName === "astro-twinkle" &&
-    incoming && outgoing && style(incoming).stroke === "rgb(206, 194, 226)" && style(outgoing).stroke === "rgb(230, 194, 122)" &&
-    [incoming, outgoing].every(line => style(line).animationName === "astro-current") &&
-    [...root.querySelectorAll(".sm-sky,.sm-sky *,.sm-reticle,.sm-reticle *,.read-wires")]
-      .every(n => style(n).pointerEvents === "none") &&
-    elements.every(el => [null, "::before", "::after"].every(pseudo => {
-      const s = getComputedStyle(el, pseudo);
-      return !cyan.test([s.color, s.background, s.borderColor, s.boxShadow, s.stroke, s.fill, s.filter].join(" "));
-    }));
+// 读取与 Path2D 共用的路径字符串，在脱离文档的几何对象上独立采样。
+function checkLessonWires() {
+  const m = window.__learnLessonMap;
+  const canvas = document.querySelector(".lsm-canvas").getBoundingClientRect();
+  const cards = m.nodes.map((_, i) => m.getNodeRect(i)).concat(m.exits.map((_, i) => m.getExitRect(i)));
+  if (!m.nodes.length || m.edges.length !== cards.length - 1) return false;
+  return m.edges.every(({ from, to, d }, i) => {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    const length = path.getTotalLength();
+    if (!length || to !== i + 1 || from !== Math.min(i, m.nodes.length - 1)) return false;
+    for (let s = 0; s <= length; s = Math.min(length, s + .25)) {
+      const p = path.getPointAtLength(s);
+      const x = canvas.x + m.tx + p.x * m.scale, y = canvas.y + m.ty + p.y * m.scale;
+      const port = s === 0 ? cards[from] : s === length ? cards[to] : null;
+      if (port && Math.hypot(x - (s === 0 ? port.right : port.left), y - port.top - port.height / 2) > .5) return false;
+      if (cards.some((r, j) => j !== from && j !== to && x > r.left && x < r.right && y > r.top && y < r.bottom)) return false;
+      if (s === length) break;
+    }
+    return true;
+  });
 }
 
 // 从原始边分别求祖先和后继，独立验证聚光层次。祖先的其他下游不属于本链。
@@ -782,12 +808,12 @@ async function verifyColdPrint(browser, engine) {
     const label = id.split("/").at(-1) + "-" + mode;
     const test = (ok, msg) => check(engine, ok, label + " " + msg);
     const state = () => page.evaluate(() => JSON.stringify([document.querySelector(".mv-pane.is-on").id,
-      document.querySelector("#mv-scroll").dataset.readMode, document.querySelector(".read-chip[aria-current]")?.dataset.readBlock,
+      document.querySelector("#mv-scroll").dataset.readMode, document.querySelector("#mv-scroll").dataset.readBlock,
       localStorage.getItem("learn.nodes.v1"), localStorage.getItem("learn-read-mode")]));
     try {
       await page.goto(baseUrl + "/courses/" + id + "/index.html");
-      test(await page.isVisible('#mv-scroll[data-read-mode="starmap"] .read-chip'), "未冷启在星图");
-      if (mode === "node") await page.locator(".read-chip").first().click();
+      test(await page.isVisible('#mv-scroll[data-read-mode="starmap"] .lsm-canvas'), "未冷启在星图");
+      if (mode === "node") await lessonCard(page).click();
       if (mode === "print") await page.click('[data-mv-view="print"]');
       const prior = await state();
       if (preset) {
@@ -950,25 +976,9 @@ async function verifyMapAndReader(browser, engine) {
     await page.setViewportSize({ width: 834, height: 1112 });
     for (const lesson of ["math206/w3/3.3", "math206/w2/2.2"]) {
       await go(lesson);
-      await page.locator(".read-chip").last().hover();
-      const collision = await page.evaluate(() => {
-        const svg = document.querySelector(".read-wires").getBoundingClientRect();
-        const cards = [...document.querySelectorAll(".read-chip")].map(el => el.getBoundingClientRect());
-        const wires = [...document.querySelectorAll(".read-wire")];
-        if (cards.length !== 3 || wires.length <= 2) return -1;
-        let length = 0;
-        for (const [i, wire] of wires.entries()) {
-          const total = wire.getTotalLength();
-          if (!total) return -1;
-          for (let s = 0; s < total; s += .25) {
-            const point = wire.getPointAtLength(s), x = point.x + svg.left, y = point.y + svg.top;
-            if (cards.some((r, j) => j !== Math.min(i, cards.length - 1) && j !== i + 1 &&
-              x > r.left && x < r.right && y > r.top && y < r.bottom)) length += .25;
-          }
-        }
-        return length;
-      });
-      test(collision === 0, lesson + " 平板连线穿过非端点卡片 " + collision + "px");
+      await lessonCard(page, 2).hover();
+      test(await page.evaluate(() => window.__learnLessonMap.nodes.length === 3) && await page.evaluate(checkLessonWires),
+        lesson + " 平板三节点星图端口或非端点碰撞");
     }
     console.log("  已检验鼠标与键盘 Esc / 四尺寸四课展台与两节三节点出口");
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -992,11 +1002,13 @@ async function verifyMapAndReader(browser, engine) {
     test(EYE_PALETTES.length === 17, "主题数量错误");
     for (const { id } of EYE_PALETTES) {
       await setPalette(id);
+      await lessonReady(page);
       test(await page.locator("#lesson-starmap-stage").evaluate((el, astro) => {
         const s = getComputedStyle(el);
-        return !/repeating-|url\(/.test(s.backgroundImage) &&
-          (astro ? s.backgroundImage.includes("linear-gradient") && el.querySelector(".sm-sky").offsetWidth > 0 :
-            !s.backgroundImage.includes("linear-gradient") && !el.querySelector(".sm-sky").offsetWidth) &&
+        const { colors, parallax } = window.__learnLessonMap.stats();
+        return !/repeating-|url\(/.test(s.backgroundImage) && colors.astro === astro && !!parallax === astro &&
+          colors.bg === getComputedStyle(document.body).getPropertyValue("--bg").trim() &&
+          el.querySelectorAll("canvas").length === 1 && el.querySelector(".lsm-canvas").offsetWidth > 0 &&
           ["::before", "::after"].every(p => {
             const decor = getComputedStyle(el, p);
             return decor.content === "none" || (decor.backgroundImage === "none" && decor.boxShadow === "none" && !parseFloat(decor.borderWidth));
@@ -1012,7 +1024,7 @@ async function verifyMapAndReader(browser, engine) {
       await page.emulateMedia({ media: "screen" });
     };
     await checkPrint();
-    await page.click(".read-chip");
+    await lessonCard(page).click();
     await mode("node");
     test(await page.evaluate(() => {
       const sheet = document.querySelector(".read-sheet");
@@ -1029,7 +1041,8 @@ async function verifyMapAndReader(browser, engine) {
     await checkPrint();
     await page.click("[data-read-next]");
     await mode("node");
-    test(await page.locator(".read-chip").nth(1).getAttribute("aria-current") === "step", "点亮未直达下一节点");
+    test(await page.evaluate(() => document.querySelector("#mv-scroll").dataset.readBlock ===
+      window.__learnLessonMap.nodes[1].id), "点亮未直达下一节点");
     await page.click("[data-read-return]");
     await mode("starmap");
     await page.click('[data-read-to="scroll"]');
@@ -1042,7 +1055,7 @@ async function verifyMapAndReader(browser, engine) {
     const block = readGraph("math105").nodes.find(n => n.id === lesson).blocks.find(b => b.blockIndices.includes(idx));
     const handles = await page.locator(".scratch-fold.is-open canvas,.ear-trigger,#btn-cloze").elementHandles();
     await page.click('[data-read-to="starmap"]');
-    await page.click('[data-read-block="' + block.id + '"]');
+    await lessonCard(page, block.id).click();
     const ear = page.locator(".edge-unit:not([hidden]) .ear-trigger").first();
     await ear.click();
     test(await page.isVisible(".ear-popover.is-open") && await page.isVisible(".scratch-fold.is-open canvas"), "精读纸耳或草稿纸不可操作");
@@ -1108,6 +1121,7 @@ async function verifyWave3(browser, engine) {
       await drag(node, -32, 6);
       await page.mouse.move(1, 1);
       await node.hover();
+      await page.waitForFunction(() => window.__learnSkillMap.stats().rings > 0);
       const after = await mapStats(page);
       test(after.baked === before.baked && after.baked === 1 && before.phase !== after.phase &&
         after.colors.bold === (style === "brutalist") && after.colors.accent === "#E8C782" && after.culled > 0 &&
@@ -1255,19 +1269,21 @@ async function verifyWave3(browser, engine) {
         !!(await page.locator(".sm-preview " + portal + " + .sm-reason").textContent()).trim(), "星桥角标或节点未打开跨课说明与链接");
     }
     const bridgeDOM = ".sm-bridges,[data-bridge-id],[data-crossbridge-box]";
-    const bridgeWire = await lesson.locator(".read-wire").last().elementHandle();
+    await lessonReady(lesson);
+    const surface = await lesson.locator(".lsm-canvas").elementHandle();
     const checkWires = async on => {
-      const geometry = await lesson.evaluate(({ bridgeWire, on }) => {
-        const paths = [...document.querySelectorAll(".read-wire")];
-        const targets = document.querySelectorAll(".read-chip,.read-hop").length - 1;
-        return paths.length === targets && paths.every(path => path.getAttribute("d") && path.getTotalLength() > 0) &&
-          bridgeWire.isConnected === on && (!on || paths.at(-1) === bridgeWire);
-      }, { bridgeWire, on });
-      test(geometry, "跨课出口与 SVG 连线未同步摘除或复用");
+      await lessonReady(lesson);
+      const geometry = await surface.evaluate((canvas, on) => {
+        const m = window.__learnLessonMap;
+        return canvas === document.querySelector(".lsm-canvas") &&
+          m.exits.filter(e => e.bridge).length === Number(on) && (!on || m.exits.at(-1).bridge) &&
+          m.exits.length === document.querySelectorAll(".read-hop").length && !m.getExitRect(m.exits.length);
+      }, on);
+      test(geometry && await lesson.evaluate(checkLessonWires), "跨课出口、命中区与连线未同步摘除或复用");
     };
     for (const [i, on] of [true, false, true].entries()) {
       for (const p of [page, lesson]) {
-        await p.waitForSelector(portal, { state: on ? "visible" : "hidden" });
+        await p.waitForSelector(portal, { state: on ? (p === lesson ? "attached" : "visible") : "detached" });
         if (!on) test(!await p.locator(bridgeDOM).count(), "停用桥后残留 DOM");
         if (on) test(await p.locator(portal).evaluate(a => a.getAttribute("href").startsWith("../") &&
           a.href === new URL("/courses/cs201/w3/3.4/index.html", document.baseURI).href), "桥相对路径错误");
@@ -1283,15 +1299,15 @@ async function verifyWave3(browser, engine) {
     await settings.click('#set-pl-purity');
     await settings.click('[data-pp="full"]');
     for (const p of [page, lesson]) {
-      await p.waitForSelector(portal);
+      await p.waitForSelector(portal, { state: p === lesson ? "attached" : "visible" });
       test(await p.locator(portal).count() === 1, "退出纯净模式重复挂载跨课桥");
     }
     await checkWires(true);
     await page.click(portal);
     await page.waitForURL(baseUrl + target);
-    await lesson.click(portal);
+    await lessonCard(lesson, baseUrl + target, true).click();
     await lesson.waitForURL(baseUrl + target);
-    await lesson.click(portal);
+    await lessonCard(lesson, baseUrl + local, true).click();
     await lesson.waitForURL(baseUrl + local);
     await Promise.all([settings.close(), lesson.close()]);
     console.log("  已检验设置页 JSON 往返 / 画布与节内跨页签开关 / 双向跨课跳转");
@@ -1337,10 +1353,11 @@ async function verifyWave3(browser, engine) {
           const doc = new DOMParser().parseFromString(html, "text/html");
           const blocks = sections.find(n => n.id + "/index.html" === id + "/" + path)?.blocks;
           const track = [...doc.querySelectorAll("#stage-list-mob [data-stage-target]")];
-          const chips = [...doc.querySelectorAll(".read-chip")];
+          const chips = JSON.parse(doc.getElementById("lesson-map-data").textContent).blocks;
           if (!blocks || track.length !== blocks.length || chips.length !== blocks.length ||
+              doc.querySelectorAll("#lesson-starmap-stage > canvas.lsm-canvas").length !== 1 ||
               blocks.some(({ id, title, blockIndices }, i) =>
-                chips[i].dataset.readBlock !== id || chips[i].querySelector("b").textContent !== title ||
+                chips[i].id !== id || chips[i].title !== title || chips[i].blockIndices.join() !== blockIndices.join() ||
                 track[i].textContent !== String(i + 1).padStart(2, "0") + " " + title ||
                 doc.getElementById(track[i].dataset.stageTarget)?.dataset.idx !== String(blockIndices[0]))) {
             misses.push(path + " 节点航图");
@@ -1396,13 +1413,13 @@ async function verifyWave3(browser, engine) {
       const { blocks } = readGraph("math105").nodes.find(n => n.id === addr);
       await page.evaluate(() => localStorage.removeItem("learn-read-mode"));
       await go(course(addr));
-      await page.waitForSelector('#mv-scroll[data-read-mode="starmap"] .read-chip');
+      await page.waitForSelector('#mv-scroll[data-read-mode="starmap"] .lsm-canvas');
       if (sec === "2.2") {
-        await click(".read-chip");
+        await lessonCard(page).click();
         await click("[data-read-return]");
-        test(await page.isVisible(".read-chip.is-lit") && !await page.isVisible(".read-sheet"),
+        test(await litNodes(page) > 0 && await page.isVisible(".lsm-canvas") && !await page.isVisible(".read-sheet"),
           "点亮后未返回星图");
-        await click(".read-chip");
+        await lessonCard(page).click();
         await click("#btn-cloze");
         await click("[data-read-close]");
       }
@@ -1413,7 +1430,7 @@ async function verifyWave3(browser, engine) {
         test(indices.length === (sec === "2.2" ? 3 : 1), sec + " 保留块数量错误 " + selector);
         for (const [i, idx] of indices.entries()) {
           const block = blocks.find(b => b.blockIndices.includes(idx));
-          await click('[data-read-block="' + block.id + '"]');
+          await lessonCard(page, block.id).click();
           const root = page.locator("#lesson-blocks " + selector).nth(i);
           test(await root.isVisible(), sec + " 星图未显示宿主块 " + idx);
           hosts.set(await root.elementHandle(), selector);
@@ -1676,21 +1693,27 @@ async function verifyBlindReview(browser, engine) {
     for (const style of ["editorial", "brutalist"]) {
       await settings.click('[data-set-style="' + style + '"]');
       const lessonPage = await open(course("math105/ch7/7.1"));
-      const chip = lessonPage.locator(".read-chip").first();
+      const chip = lessonCard(lessonPage);
       const stage = lessonPage.locator("#lesson-starmap-stage");
-      const sky = () => stage.locator(".sm-sky > *").evaluateAll(els => els.map(el => getComputedStyle(el).transform));
-      await stage.waitFor();
-      const before = await sky();
-      await lessonPage.locator(".read-chip").nth(1).hover();
-      await lessonPage.waitForFunction(initial => [...document.querySelectorAll(".sm-sky > *")].every((el, i) =>
-        getComputedStyle(el).transform !== initial[i]), before);
-      test(before.length === 3 && new Set(await sky()).size === 3 && await stage.evaluate(celestialMap) && await stage.evaluate(el => {
-        const rings = [...el.querySelectorAll(".read-chip .sm-reticle > g")];
-        return rings.length === 2 && new Set(rings.map(r => getComputedStyle(r).animationDirection)).size === 2;
-      }), style + " 节内视差、星芒、双色流光、色值或装饰层异常");
+      await lessonReady(lessonPage);
+      const before = await lessonMap(lessonPage);
+      await lessonPage.keyboard.press("+");
+      await lessonReady(lessonPage);
+      await lessonCard(lessonPage, 1).hover();
+      await lessonPage.waitForFunction(() => window.__learnLessonMap.stats().hovered === 1 && window.__learnLessonMap.stats().rings);
+      test(await lessonPage.evaluate(before => {
+        const m = window.__learnLessonMap, s = m.stats(), edges = m.edges.filter(e => e.hot);
+        return s.colors.astro && s.ambient && s.phase !== before.phase && s.parallax.scale !== before.parallax.scale &&
+          s.parallax.x !== before.parallax.x && s.parallax.y !== before.parallax.y && s.colors.accent === "#E8C782" &&
+          s.colors.upstream === "#CEC2E2" && edges.some(e => e.upstream) && edges.some(e => !e.upstream) &&
+          !/#79c2d0|#81e2e3|#205866/i.test(JSON.stringify(s.colors)) && s.rings > 0 &&
+          !document.querySelector("#lesson-starmap-stage .sm-sky,#lesson-starmap-stage svg.read-wires");
+      }, before), style + " 节内视差、星芒、双色流光或装饰层异常");
       await lessonPage.evaluate(() => { window.__labSetMotion("off"); window.__labSetMotionPref("ambient", false); });
-      await lessonPage.waitForFunction(() => !document.querySelector("#lesson-starmap-stage").getAnimations({ subtree: true }).length);
-      test((await sky()).every(v => v === "none"), "节内关闭动效仍有视差");
+      await lessonPage.keyboard.press("0");
+      await lessonReady(lessonPage);
+      const still = await lessonMap(lessonPage);
+      test(!still.timer && !still.ambient && !still.phase, "节内关闭动效仍有背景重绘");
       await chip.click();
       await lessonPage.waitForSelector(".read-sheet");
       await lessonPage.evaluate(() => window.scrollTo(0, 300));
@@ -1713,7 +1736,8 @@ async function verifyBlindReview(browser, engine) {
       await lessonPage.mouse.click(x, y);
       test(await lessonPage.isVisible(".read-sheet"), "精读页侧面点击误关");
       await lessonPage.keyboard.press("Escape");
-      test(!await lessonPage.isVisible(".read-sheet") && await chip.evaluate(n => document.activeElement === n),
+      test(!await lessonPage.isVisible(".read-sheet") && await lessonPage.evaluate(() =>
+        document.activeElement.matches(".lsm-canvas") && window.__learnLessonMap.stats().selected === 0),
         "精读 Esc 未返回星图或未回焦");
       await lessonPage.evaluate(() => { window.__labSetMotionPref("ambient", true); window.__labSetMotion("snappy"); });
       await lessonPage.emulateMedia({ reducedMotion: "reduce" });
@@ -1997,7 +2021,14 @@ async function verifyM6(browser, engine) {
         if (id !== "biol110") continue;
         await page.click('[data-am="compact"]');
         await page.locator(".cp-index").nth(2).click();
-        await page.waitForFunction(() => document.querySelectorAll(".cp-index")[2].getAttribute("aria-current") === "location");
+        await page.waitForFunction(() => {
+          const rail = document.querySelector(".vmap-jumps[data-slide-group]");
+          const target = rail?.querySelectorAll(".cp-index")[2];
+          const thumb = rail?.querySelector(".lab-slider-thumb");
+          if (!thumb || target.getAttribute("aria-current") !== "location" || !target.classList.contains("is-on")) return false;
+          const a = target.getBoundingClientRect(), b = thumb.getBoundingClientRect();
+          return ["top", "left", "width", "height"].every(k => Math.abs(a[k] - b[k]) <= 1);
+        });
         test(await page.evaluate(() => {
           const nav = document.querySelector(".vmap-jumps"), rail = nav.getBoundingClientRect();
           const cards = [...document.querySelectorAll(".cp-entry")].map(e => e.getBoundingClientRect());
@@ -2041,6 +2072,9 @@ async function verifyM6(browser, engine) {
     await page.evaluate(() => window.__labSetPalette("paper"));
     await page.waitForFunction(() => !window.__learnSkillMap.stats().colors.astro);
     await page.evaluate(() => window.__labSetPalette("astrolabe"));
+    await page.waitForFunction(() => window.__learnSkillMap.stats().colors.astro);
+    test(!(await mapStats(page)).ambient, "关闭界面动效时星图仍在自动绘制");
+    await page.evaluate(() => window.__labSetMotion("snappy"));
     await page.waitForFunction(() => window.__learnSkillMap.stats().ambient);
     for (const left of [false, true]) {
       const id = await page.evaluate(left => {
@@ -2075,6 +2109,7 @@ async function verifyM6(browser, engine) {
     await page.mouse.move(stage.x + 15, stage.y + 210);
     const opacity = async () => (await mapStats(page)).phase;
     await page.mouse.down();
+    const initialSky = (await mapStats(page)).parallax;
     const idle = await opacity();
     for (let i = 1; i <= 6; i++) {
       await page.mouse.move(stage.x + 15 + i * 8, stage.y + 210);
@@ -2082,11 +2117,12 @@ async function verifyM6(browser, engine) {
     }
     const drag = await opacity();
     await page.mouse.up();
+    await page.waitForFunction(x => Math.abs(window.__learnSkillMap.stats().parallax.x - x - 48 * .24) < .5, initialSky.x);
     for (let i = 0; i < 6; i++) {
       await page.mouse.wheel(0, -20);
       await page.waitForTimeout(40);
     }
-    test(idle !== drag && drag !== await opacity(), "平移或缩放中星光停止");
+    test(idle !== drag && drag !== await opacity() && (await mapStats(page)).parallax.scale !== initialSky.scale, "平移或缩放中星光停止");
     console.log("  M6 插件深链 / 分课隔离 / 默认、纯净、同步 / 两侧耳标草稿与聚光 / 连续星光");
 
     const math = await ctx.newPage();
@@ -2187,10 +2223,10 @@ async function verifyM6(browser, engine) {
     await page.goto(course("math105/ch7/7.1"));
     // 上一节已持久化顺读偏好。先显式切回星图，再验证三种阅读状态。
     await page.click('[data-read-to="starmap"]');
-    await page.waitForSelector('#mv-scroll[data-read-mode="starmap"] .read-chip');
+    await page.waitForSelector('#mv-scroll[data-read-mode="starmap"] .lsm-canvas');
     const sky = page.locator(".reading-sky");
     test(await sky.count() === 1 && !await sky.isVisible(), "星图模式泄漏阅读页星光");
-    await page.locator(".read-chip").first().click();
+    await lessonCard(page).click();
     for (const name of ["node", "scroll"]) {
       if (name === "scroll") await page.click('[data-read-to="scroll"]');
       await page.waitForSelector('#mv-scroll[data-read-mode="' + name + '"]');
@@ -2480,7 +2516,7 @@ async function verifyResponsive(browser, engineName) {
     });
 
     await page.goto(`${baseUrl}/courses/math105/ch9/9.5/index.html`, { waitUntil: "load" });
-    check(engineName, await page.isVisible('#mv-scroll[data-read-mode="starmap"] .read-chip'), "iPad 未默认星图");
+    check(engineName, await page.isVisible('#mv-scroll[data-read-mode="starmap"] .lsm-canvas'), "iPad 未默认星图");
     await page.click('[data-read-to="scroll"]');
     const ov1 = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     check(engineName, ov1, "9.5 iPad 横屏发生横向溢出");
@@ -3083,7 +3119,7 @@ async function verifyResponsive(browser, engineName) {
       const isOpen = document.body.classList.contains("is-open-layout");
       const glBtn = document.querySelector("[data-gl-key]");
       if (glBtn) glBtn.click();
-      const glOpen = !!document.querySelector(".gl-fold.is-open");
+      const glOpen = !!document.querySelector(".term-popup[open] .gl-fold.is-open");
       const cmpBtn = document.querySelector('[data-on-view="compare"]');
       if (cmpBtn) cmpBtn.click();
       const cmpOpen = !!document.querySelector('[data-on-pane="compare"].is-on');
@@ -4066,9 +4102,11 @@ async function verifyM9(browser, engine) {
         raster.tiles > 0 && raster.maxTile > 0 && raster.maxTile <= 4096 && !raster.oom, "合成器 " + JSON.stringify(raster));
     }
     console.log("  M9 390×844 DPR3 " + JSON.stringify({ summary, drift, medianMs, p95, raster: cdp ? raster : undefined }));
-    const idle = await mapStats(page);
-    await page.waitForTimeout(550);
-    const ticks = (await mapStats(page)).frames - idle.frames;
+    const ticks = await page.evaluate(async () => {
+      const m = window.__learnSkillMap, start = m.stats().frames;
+      await new Promise(resolve => setTimeout(resolve, 550));
+      return m.stats().frames - start;
+    });
     test(ticks >= 2 && ticks <= 8, "12Hz 氛围绘制次数 " + ticks);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForFunction(() => !window.__learnSkillMap.stats().ambient && !window.__learnSkillMap.stats().pending);
@@ -4233,6 +4271,7 @@ async function verifyM7(browser, engine) {
     await esc();
     test(await shown("#cp-filter-btn:focus"), "搜索关闭后未还焦");
 
+    const savedCamera = await page.evaluate(() => window.__learnSkillMap.camera);
     const switchView = async mode => {
       const catalog = mode === "compact";
       test(await page.evaluate(mode => {
@@ -4249,45 +4288,74 @@ async function verifyM7(browser, engine) {
       }, mode), mode + " 未同步交叉淡入淡出");
       await page.waitForSelector(catalog ? "#pane-atlas[hidden]" : "#pane-ledger[hidden]", { state: "attached" });
     };
+    const flight = await page.evaluate(async () => {
+      const m = window.__learnSkillMap, id = m.nodes[0].id, start = m.getNodeRect(id);
+      const canvas = document.querySelector(".sm-canvas");
+      let resized = false;
+      const observer = new MutationObserver(() => { resized = true; });
+      observer.observe(canvas, { attributeFilter: ["width", "height"] });
+      document.querySelector('.sm-mode[data-mode="tree"]').click();
+      const running = m.stats().flight;
+      const samples = [];
+      while (m.stats().flight) {
+        await new Promise(requestAnimationFrame);
+        samples.push({ ...m.getNodeRect(id), t: m.stats().progress });
+      }
+      const end = m.getNodeRect(id), glows = m.stats().glows;
+      document.querySelector('.sm-mode[data-mode="week"]').click();
+      const reverse = m.stats().flight;
+      while (m.stats().flight) await new Promise(requestAnimationFrame);
+      observer.disconnect();
+      const middle = samples.filter(s => s.t > 0 && s.t < 1);
+      return { running, reverse, resized, glows, samples: samples.length, final: m.mode, weekGlows: m.stats().glows,
+        moved: Math.abs(end.x - start.x) > 1 && (!middle.length || middle.some(s => s.x !== start.x && s.x !== end.x)) };
+    });
+    test(flight.running && flight.reverse && flight.moved && !flight.resized && flight.glows === 29 &&
+      !flight.weekGlows && flight.final === "week", "M10 布局飞行、底雾或缓冲异常 " + JSON.stringify(flight));
     await switchView("compact");
-    test((await mapStats(page)).paused, "目录转场完成后未暂停画布");
+    const paused = await mapStats(page);
+    test(paused.paused && !paused.pending && !paused.timer, "目录转场完成后未暂停画布");
     const y = await page.evaluate(() => { window.scrollTo(0, 760); return scrollY; });
+    await page.waitForTimeout(200);
+    test((await mapStats(page)).frames === paused.frames, "隐藏画布未停止");
     await switchView("atlas");
+    await mapReady(page);
+    test(await page.evaluate(camera => Object.entries(camera).every(([key, value]) =>
+      Math.abs(window.__learnSkillMap.camera[key] - value) < .01), savedCamera), "目录往返丢失相机");
     await switchView("compact");
     test(y > 0 && await page.evaluate(y => Math.abs(scrollY - y) <= 1, y), "目录阅读位置丢失");
     console.log("  M7 课程星图横缝像素占比 " + seams.join(" / ") + "，HUD 与 220ms 转场及目录定位已检查");
 
     const lesson = "/courses/biol110/w3/3.1/index.html";
     await go(lesson);
-    await page.waitForSelector("#lesson-starmap-stage .sm-sky.is-breathing");
-    const world = page.locator(".lsm-world");
-    const chip = page.locator(".read-chip").first();
-    const settled = () => page.waitForFunction(() => !document.querySelector(".lsm-world").getAnimations().length);
-    const sky = () => page.locator("#lesson-starmap-stage .sm-sky > *").evaluateAll(els => els.map(el => el.style.transform));
+    const chip = lessonCard(page);
+    const settled = () => lessonReady(page);
+    const sky = async () => (await lessonMap(page)).parallax;
+    await settled();
     await page.evaluate(() => document.fonts.ready);
     await chip.hover();
-    const before = await world.boundingBox(), stars = await sky();
+    const before = await chip.boundingBox(), stars = await sky();
     const box = await chip.boundingBox();
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 32, box.y + box.height / 2 + 18, { steps: 5 });
     await page.mouse.up();
-    const moved = await world.boundingBox(), pan = await sky();
+    const moved = await chip.boundingBox(), pan = await sky();
     test(Math.abs(moved.x - before.x - 32) < 2 && Math.abs(moved.y - before.y - 18) < 2 &&
-      stars.length === 3 && pan.every((v, i) => v !== stars[i]) && !await shown(".read-sheet"),
+      Math.abs(pan.x - stars.x - .24 * 32) < .5 && Math.abs(pan.y - stars.y - .24 * 18) < .5 && !await shown(".read-sheet"),
       "节内拖动位移、星野视差或防误点异常");
     await page.click('[data-lsm="in"]');
     await settled();
-    test(Math.abs((await world.boundingBox()).width / before.width - 1.3) < .01, "节内放大比例错误");
+    test(Math.abs((await chip.boundingBox()).width / before.width - 1.3) < .01, "节内放大比例错误");
     await page.keyboard.press("0");
     await settled();
     const centered = async () => {
-      const r = await world.boundingBox();
+      const r = await chip.boundingBox();
       return ["x", "y", "width", "height"].every(k => Math.abs(r[k] - before[k]) < 1);
     };
     test(await centered(), "0 未回中");
     await page.keyboard.press("-");
     await settled();
-    test((await world.boundingBox()).width < before.width, "键盘缩小无效");
+    test((await chip.boundingBox()).width < before.width, "键盘缩小无效");
     await page.click('[data-lsm="fit"]');
     await settled();
     test(await centered(), "按钮未回中");
@@ -4369,16 +4437,22 @@ async function verifyM7(browser, engine) {
       "顺读进度文字复用、跳转位置或星空停写与恢复异常");
     await page.click('[data-mv-view="print"]');
     await page.emulateMedia({ media: "print" });
-    test(await shown("#mv-print .a4-sheet") && !await shown(".lsm-stage") && !await shown(".lsm-controls"), "A4 混入节内星图");
+    test(await shown("#mv-print .a4-sheet") && !await shown(".lsm-canvas") && !await shown(".lsm-controls"), "A4 混入节内星图");
     await page.emulateMedia({ media: "screen" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => localStorage.removeItem("learn-read-mode"));
     await go(lesson);
     await page.waitForSelector('#mv-scroll[data-read-mode="scroll"]');
-    await page.mouse.move(195, 420);
+    // 紧凑排版后旧的固定落点在横滑阶段栏上。滚动必须从正文发起。
+    const yBody = await page.locator("#lesson-blocks").evaluate(el => {
+      const y = (el.getBoundingClientRect().top + innerHeight) / 2;
+      return el.contains(document.elementFromPoint(innerWidth / 2, y)) ? y : -1;
+    });
+    test(yBody > 0, "手机首屏没有可滚动正文");
+    await page.mouse.move(195, yBody);
     await page.mouse.wheel(0, 360);
     await page.waitForFunction(() => scrollY > 100);
-    test(!await shown(".lsm-stage") && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    test(!await shown(".lsm-canvas") && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       "手机默认顺读被星图截获或横溢");
   } finally {
     test(!errors.length, errors.join(" | "));
@@ -4424,11 +4498,17 @@ async function verifyMovingStage(browser, engine) {
     try {
       await page.addInitScript(() => localStorage.setItem("learn-palette", "astrolabe"));
       await page.goto(baseUrl + "/courses/biol110/w3/3.1/index.html");
-      if (await page.isVisible(".lsm-stage")) await page.click('[data-read-to="scroll"]');
+      if (await page.isVisible(".lsm-canvas")) await page.click('[data-read-to="scroll"]');
       await page.waitForSelector('body.xa-night[data-palette="astrolabe"] #mv-scroll[data-read-mode="scroll"]');
       await page.evaluate(async () => {
         await document.fonts.ready;
-        for (const el of document.querySelectorAll("#lesson-blocks [data-on-fold-btn], #lesson-blocks [data-gl-key]")) {
+        const scroll = window.__labScrollTo;
+        window.__labScrollTo = (target, opts) => {
+          const ms = scroll(target, opts);
+          if (typeof target === "function" && window.stageProbe) window.stageProbe.ms = ms;
+          return ms;
+        };
+        for (const el of document.querySelectorAll("#lesson-blocks [data-on-fold-btn]")) {
           if (el.offsetWidth && el.getAttribute("aria-expanded") !== "true") el.click();
         }
       });
@@ -4479,6 +4559,7 @@ async function verifyMovingStage(browser, engine) {
         }
         await stage.click();
         const start = await page.evaluate(() => window.stageProbe);
+        test(start.ms >= 550 && start.ms <= 820, "自动滚动时长异常 " + start.ms);
         if (!start.started) throw new Error(width + "px " + action + " 航图未开始滚动 " + JSON.stringify(start));
         if (action === "打断") {
           await page.mouse.move(width / 2, height / 2);
@@ -4498,13 +4579,154 @@ async function verifyMovingStage(browser, engine) {
         if (action === "打断") {
           await page.waitForTimeout(550);
           const after = await page.evaluate(() => document.querySelector('[data-stage-anchor="st-node-2"]').getBoundingClientRect().top);
-          test(result.gap > 50 && Math.abs(after - result.top) <= 3, "滚轮打断后回拉 " + JSON.stringify({ result, after }));
+          test(result.gap > 50 && Math.abs(after - result.top) <= 1, "滚轮打断后回拉 " + JSON.stringify({ result, after }));
         } else {
-          test(Math.abs(result.gap) <= 3 && result.top >= result.bar && result.end === "location" && result.current === "st-node-2",
+          test(Math.abs(result.gap) <= 1 && result.top >= result.bar && result.end === "location" && result.current === "st-node-2",
             action + " 定位或高亮错误 " + JSON.stringify(result));
         }
         console.log("  §3.1 " + width + " " + action + " " + JSON.stringify(result));
       }
+    } finally {
+      test(!errors.length, errors.join(" | "));
+      await page.close();
+    }
+  }
+}
+
+// 与 M9 的整屏采样错峰。每个宽度只加载一次，复用同一份学案切换昼夜。
+async function verifyM10(browser, engine) {
+  const address = baseUrl + "/courses/biol110/w5/5.1/index.html";
+  for (const [width, height] of [[1440, 900], [834, 1112], [390, 844]]) {
+    const phone = width === 390;
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: phone ? 3 : 1,
+      hasTouch: phone, isMobile: phone, reducedMotion: "reduce" });
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+    const test = (ok, msg) => check(engine, ok, "M10 " + width + " " + msg);
+    const click = loc => phone ? loc.tap() : loc.click();
+    try {
+      await page.goto(address);
+      const menu = page.locator(".lesson-tools");
+      if (phone) {
+        test(await page.isVisible('#mv-scroll[data-read-mode="scroll"] .read-sheet'), "手机未默认顺读");
+        await click(menu);
+        test(await page.evaluate(() => ["#btn-open-all-notes", "#btn-cloze", "#btn-focus", '[data-mv-view="print"]']
+          .every(sel => document.querySelector(sel).offsetWidth)), "手机工具浮层缺项");
+        await page.keyboard.press("Escape");
+        test(await menu.evaluate(el => el === document.activeElement && el.getAttribute("aria-expanded") === "false"),
+          "工具浮层 Esc 未关闭或未回焦");
+        await click(menu);
+        await page.touchscreen.tap(22, 145);
+        test(!await page.isVisible("#btn-cloze"), "点外部未收起工具");
+      } else await page.click('[data-read-to="scroll"]');
+      for (const palette of ["paper", "astrolabe"]) {
+        await page.evaluate(async id => {
+          window.__labSetPalette(id, null, null, { instant: true });
+          window.scrollTo(0, 0);
+          await document.fonts.ready;
+          await new Promise(requestAnimationFrame);
+        }, palette);
+        test(await page.evaluate(phone => {
+          const dock = document.querySelector(".lesson-dock");
+          const buttons = [...dock.querySelectorAll("button")].filter(b => b.offsetWidth);
+          const rects = buttons.map(b => b.getBoundingClientRect());
+          const safe = rects.every((a, i) => a.left >= 0 && a.right <= innerWidth &&
+            buttons[i].scrollWidth <= buttons[i].clientWidth + 1 && rects.slice(i + 1).every(b =>
+              Math.min(a.right, b.right) <= Math.max(a.left, b.left) + 1 ||
+              Math.min(a.bottom, b.bottom) <= Math.max(a.top, b.top) + 1));
+          return safe && document.documentElement.scrollWidth <= innerWidth &&
+            document.querySelector("#lesson-blocks").getBoundingClientRect().top < innerHeight - 60 &&
+            (phone ? rects.length === 4 && rects.every(r => Math.abs(r.top - rects[0].top) < 6) &&
+              parseFloat(getComputedStyle(document.body).fontSize) === 15 :
+              !document.querySelector(".lesson-tools").offsetWidth && !!document.querySelector("#btn-cloze").offsetWidth);
+        }, phone), palette + " 学案首屏、排版或工具条裁切");
+        const words = await page.locator(".bo-ven").evaluateAll(es => es.filter(el =>
+          /^(topoisomerase|proofreading)$/i.test(el.textContent.trim())).map(el =>
+          el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight)));
+        test(words.length === 2 && words.every(n => n > 0 && n < 1.1), palette + " 词条断词 " + words);
+        const gloss = page.locator('[data-gl-key$="okazaki_gloss"]').first();
+        const word = page.locator(".bo-vcard").filter({ hasText: "proofreading" }).first();
+        for (const target of [word, gloss]) {
+          await target.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - innerHeight * .43));
+          const y = await page.evaluate(() => scrollY);
+          await click(target);
+          const popup = page.locator(".term-popup[open]");
+          await popup.waitFor();
+          const anchor = await target.boundingBox();
+          test(await popup.evaluate((el, { phone, anchor }) => {
+            const r = el.getBoundingClientRect(), box = el.querySelector(".term-content");
+            return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + .5 && r.bottom <= innerHeight + .5 &&
+              box.scrollWidth <= box.clientWidth + 1 && /proofreading|冈崎片段/i.test(el.textContent) &&
+              (phone ? el.matches(":modal") && Math.abs(r.bottom - innerHeight) < 1 && r.height <= innerHeight * .46 + 1 :
+                !el.matches(":modal") && Math.min(Math.abs(r.top - anchor.y - anchor.height), Math.abs(r.bottom - anchor.y)) <= 13);
+          }, { phone, anchor }), palette + " 释义位置、内容或模态异常");
+          await click(popup.locator(".term-close"));
+          await popup.waitFor({ state: "detached" });
+          test(await page.evaluate(y => Math.abs(scrollY - y) < 1, y), palette + " 关闭释义跳滚");
+        }
+        await page.locator("[data-bv-zoom]").first().click();
+        const primase = page.locator(".bv-modal-target .sci-mask-body").filter({ hasText: "Primase" }).first();
+        const contrast = await primase.evaluate(el => {
+          const ctx = document.createElement("canvas").getContext("2d");
+          function luma(sel) {
+            ctx.fillStyle = getComputedStyle(el.querySelector(sel)).fill;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map(x => x / 255)
+              .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+            return .2126 * r + .7152 * g + .0722 * b + .05;
+          }
+          const a = luma("rect"), b = luma("text");
+          return a === .05 ? 0 : Math.max(a / b, b / a);
+        });
+        test(contrast >= 4.5, palette + " Primase 纯黑底或对比度不足 " + contrast);
+        await page.click("[data-bvm-close]");
+        await page.waitForSelector(".bv-modal[open]", { state: "hidden" });
+        // 程序化换阅读模式也应释放原生模态约束，不能只依靠外部点击。
+        await click(gloss);
+        await page.waitForSelector(".term-popup[open]");
+        await page.evaluate(() => window.__labSetReadMode("starmap"));
+        await lessonReady(page);
+        test(!await page.locator(".term-popup").count() && await page.evaluate(checkLessonWires),
+          palette + " 星图残留释义或连线异常");
+        if (palette === "paper") await page.click('[data-read-to="scroll"]');
+      }
+      if (phone) {
+        const pinch = await page.evaluate(async () => {
+          const m = window.__learnLessonMap, c = document.querySelector(".lsm-canvas");
+          const ctx = c.getContext("2d"), initial = m.scale, r = m.getNodeRect(0);
+          const x = r.x + r.width / 2, y = r.y + r.height / 2;
+          let resets = 0, drift = 0;
+          const observer = new MutationObserver(records => { resets += records.length; });
+          observer.observe(c, { attributeFilter: ["width", "height"] });
+          const pair = (type, d) => [-1, 1].forEach((sign, i) => c.dispatchEvent(new PointerEvent("pointer" + type,
+            { pointerType: "touch", pointerId: 12 + i, clientX: x + sign * d, clientY: y, bubbles: true })));
+          pair("down", 40);
+          let ok = m.stats().dpr === 3 && Math.max(c.width, c.height) <= 2560;
+          for (const d of [56, 84, 62, 40]) {
+            const before = m.stats().frames;
+            pair("move", d);
+            await new Promise(requestAnimationFrame);
+            const b = m.getNodeRect(0);
+            drift = Math.max(drift, Math.hypot(b.x + b.width / 2 - x, b.y + b.height / 2 - y));
+            ok &&= m.stats().frames > before && !ctx.isContextLost?.() && Math.abs(m.scale - initial * d / 40) < .01;
+          }
+          pair("up", 40);
+          observer.disconnect();
+          return { ok, resets, drift, active: !m.stats().paused };
+        });
+        test(pinch.ok && pinch.active && !pinch.resets && pinch.drift < .01, "DPR3 捏合异常 " + JSON.stringify(pinch));
+        await lessonCard(page).click();
+        await page.waitForSelector('#mv-scroll[data-read-mode="node"] .read-sheet');
+        await page.keyboard.press("Escape");
+        await lessonReady(page);
+        test(await page.evaluate(() => document.activeElement.matches(".lsm-canvas") &&
+          window.__learnLessonMap.stats().selected === 0), "Esc 回焦错误");
+        const href = await page.evaluate(() => window.__learnLessonMap.exits[0].href);
+        await lessonCard(page, 0, true).click();
+        await page.waitForURL(href);
+      }
+      console.log("  M10 §5.1 " + width + " 双主题工具栏、释义与 Primase" + (phone ? " / DPR3 星图" : ""));
     } finally {
       test(!errors.length, errors.join(" | "));
       await page.close();
@@ -4547,7 +4769,7 @@ async function runEngineSuite(engine) {
     console.log(`[timing] cpus=${cpus} E2E_WORKERS=${slots}`);
     const results = await Promise.allSettled(Array.from({ length: slots }, runStages));
     // DPR 3 连续整屏光栅化独占一轮，避免与打印、截图和交互动效争用 CPU。
-    stages.push(verifyM9);
+    stages.push(verifyM9, verifyM10);
     await runStages(null, slots);
     const errors = results.filter(r => r.status === "rejected").map(r => r.reason);
     if (errors.length) throw new AggregateError(errors, `${engine} 阶段异常`);

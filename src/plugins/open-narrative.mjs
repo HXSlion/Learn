@@ -1557,6 +1557,11 @@ export const OPEN_NARRATIVE_JS = `
   /* 单点释义与“全部展开”分离，后者仍使用原文中的可打印折展卡。 */
   var activeTerm = null;
   var mobileTerm = matchMedia("(width < 768px)");
+  // 释义挂在 body。原文换页或进入打印时立即释放模态和焦点约束。
+  function dismissTerm(){ if(activeTerm) activeTerm.close(false, true); }
+  document.addEventListener("learn:read-mode", dismissTerm, true);
+  document.addEventListener("learn:view", dismissTerm);
+  window.addEventListener("beforeprint", dismissTerm);
   function openTerm(trigger, content, label){
     if(activeTerm){
       var same = activeTerm.trigger === trigger;

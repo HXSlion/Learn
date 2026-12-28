@@ -247,12 +247,13 @@ function installMobileTools() {
     window.__labSyncSlider?.(views, true);
   }
   trigger.addEventListener("click", () => trigger.setAttribute("aria-expanded", String(!expanded())));
-  document.addEventListener("click", e => {
+  function closeOutside(e) {
     if (expanded() && !trigger.contains(e.target) && !menu.contains(e.target)) close();
-  }, true);
-  document.addEventListener("focusin", e => {
-    if (expanded() && !trigger.contains(e.target) && !menu.contains(e.target)) close();
-  });
+  }
+  // Mobile WebKit does not always dispatch click on plain text.
+  document.addEventListener("pointerdown", closeOutside, true);
+  document.addEventListener("click", closeOutside, true);
+  document.addEventListener("focusin", closeOutside);
   window.addEventListener("keydown", e => {
     if (e.key !== "Escape" || !expanded()) return;
     e.preventDefault();
@@ -589,20 +590,12 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     for (let to = 1; to < scene.nodes.length; to++) {
       const from = Math.min(to, count) - 1;
       const a = scene.nodes[from].n, b = scene.nodes[to].n;
-      const path = new Path2D();
       const x = a.x + a.w, y = a.y + 55, u = b.x, v = b.y + 55;
-      if (u > x) {
-        const mid = (x + u) / 2;
-        path.moveTo(x, y);
-        path.bezierCurveTo(mid, y, mid, v, u, v);
-      } else {
-        const mid = (y + v) / 2;
-        path.moveTo(x, y);
-        path.bezierCurveTo(x + 40, y, x + 40, mid, x, mid);
-        path.lineTo(u, mid);
-        path.bezierCurveTo(u - 40, mid, u - 40, v, u, v);
-      }
-      scene.edges.push({ from, to, path, edge: { type: "prereq" },
+      const mid = u > x ? (x + u) / 2 : (y + v) / 2;
+      const d = `M${x} ${y} ` + (u > x
+        ? `C${mid} ${y} ${mid} ${v} ${u} ${v}`
+        : `C${x + 40} ${y} ${x + 40} ${mid} ${x} ${mid} H${u} C${u - 40} ${mid} ${u - 40} ${v} ${u} ${v}`);
+      scene.edges.push({ from, to, d, path: new Path2D(d), edge: { type: "prereq" },
         x: Math.min(x, u) - 40, y: Math.min(y, v) - 5, w: Math.abs(x - u) + 80, h: Math.abs(y - v) + 10 });
     }
     if (selected >= count) selected = -1;
@@ -840,7 +833,8 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     get camera() { return camera(); },
     getNodeRect: i => i >= 0 && i < blocks.length ? project(i) : null,
     getExitRect: i => i >= 0 ? project(blocks.length + i) : null,
-    get nodes() { return scene.nodes.slice(0, blocks.length).map(({ n, lit }) => ({ id: n.id, lit })); },
+    get nodes() { return blocks.map(({ id, title }) => ({ id, title, lit: lit.has(id) })); },
+    get edges() { return scene.edges.map(({ from, to, d, hot, upstream }) => ({ from, to, d, hot, upstream })); },
     get exits() { return scene.nodes.slice(blocks.length).map(({ href, code, bridge }) => ({ href, code, bridge })); },
     stats: () => ({ ...renderer.stats(), selected, hovered, ambient, paused: !active, pending: !!raf,
       timer: !!timer, animating: !!tween, edges: scene.edges.length, hot: scene.edges.filter(e => e.hot).length }),
@@ -938,6 +932,8 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
     const open = mode === "node";
     if (open) current = index;
     pane.dataset.readMode = mode;
+    if (open) pane.dataset.readBlock = blocks[current].id;
+    else delete pane.dataset.readBlock;
     placeTools();
     stage.toggleAttribute("inert", !map);
     exits.hidden = map || (open && current < blocks.length - 1);
@@ -1345,12 +1341,14 @@ export function renderSectionPage({
     l3CssParts.push(OPEN_NARRATIVE_CSS);
     l3JsParts.push(OPEN_NARRATIVE_JS);
   }
+  let mapData = "";
   // 等插图、画布等插件按正常宽度完成初始化，再按概念块收起正文。
   if (lessonGraph) {
     const { courseId, id, nodeId, storageKey, blocks } = lessonGraph;
     const data = { courseId, id, nodeId, storageKey, blocks: blocks.map(({ id, blockIndices, kind, title }) => ({ id, blockIndices, kind, title })) };
+    mapData = `<script type="application/json" id="lesson-map-data">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
     l3CssParts.push(LESSON_GRAPH_CSS);
-    l3JsParts.push(`(${initLessonGraph.toString()})(${JSON.stringify(data).replace(/</g, "\\u003c")}, ${installLessonCanvas.toString()}, ${createMapRenderer.toString()}, ${observatory.toString()}, ${mountReadingSky.toString()});`);
+    l3JsParts.push(`(${initLessonGraph.toString()})(JSON.parse(document.getElementById("lesson-map-data").textContent), ${installLessonCanvas.toString()}, ${createMapRenderer.toString()}, ${observatory.toString()}, ${mountReadingSky.toString()});`);
   } else {
     l3JsParts.push(READING_SKY_JS);
   }
@@ -1486,6 +1484,7 @@ ${probesHtml}
 <script>${MOTION_JS}</script>
 <script>${THEME_RUNTIME_JS}</script>
 <script>${SECTION_PLUGINS_JS}</script>
+${mapData}
 ${l3JsParts.length ? `<script>${l3JsParts.join("\n")}</script>` : ""}
 </body></html>`;
 }

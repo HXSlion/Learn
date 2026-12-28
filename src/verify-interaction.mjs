@@ -19,11 +19,16 @@ import { verifyMemory } from "./verify-memory.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 
-const pages = [];
+const pages = [], graphNodes = new Map();
 for (const course of fs.readdirSync(path.join(ROOT, "courses"))) {
   if (course.startsWith("_")) continue;
   const cdir = path.join(ROOT, "courses", course);
   if (!fs.existsSync(path.join(cdir, "course.json"))) continue;
+  const graph = path.join(cdir, "graph.json");
+  if (fs.existsSync(graph)) {
+    for (const n of JSON.parse(fs.readFileSync(graph, "utf8")).nodes)
+      graphNodes.set(path.join(ROOT, "courses", n.id, "index.html"), n);
+  }
   for (const ch of fs.readdirSync(cdir)) {
     const chdir = path.join(cdir, ch);
     if (!fs.statSync(chdir).isDirectory()) continue;
@@ -55,6 +60,7 @@ const settingsPage = built("settings.html");
 const scenarios = JSON.parse(built("plugin-guide.html").match(/var SCENARIOS=(.+);/)[1]);
 for (const [id, count] of Object.entries({ biol110: 5, cs201: 5, math206: 7, math105: 8 })) {
   const page = built("courses/" + id + "/index.html");
+  if (!/<nav class="vmap-jumps"[^>]*data-slide-group/.test(page)) bad(id + " 目录缺周次滑块");
   if (!page.includes("sm-canvas") || !page.includes("new Path2D(edge.path)") ||
       /sm-(?:world|arrange|reset|overview)|dataset\.lod\b/.test(page)) bad(id + " 课程星图单视口契约失效");
   const rows = [...page.matchAll(/<button [^>]*class="cp-switch" data-pl="(\w+)"[^>]*>/g)];
@@ -87,6 +93,28 @@ const NODE_LEAK = [
 for (const p of pages) {
   const rel = path.relative(ROOT, p);
   const h = fs.readFileSync(p, "utf8");
+
+  // 节内横轨已由视口画布替代。检查构建结果中的真实控件、数据与焦点边界。
+  const expected = graphNodes.get(p);
+  if (expected || h.includes('id="lesson-starmap-stage"')) {
+    const stage = h.match(/<section id="lesson-starmap-stage"[^>]*>([\s\S]*?)<\/section>/)?.[1] || "";
+    const model = h.match(/<script type="application\/json" id="lesson-map-data">([\s\S]*?)<\/script>/)?.[1];
+    if ((stage.match(/<canvas\b/g) || []).length !== 1 || !stage.includes('class="lsm-canvas" tabindex="0"') ||
+        /lsm-world|read-track|read-chip|read-wires|sm-sky/.test(stage) ||
+        (h.match(/id="lesson-blocks"/g) || []).length !== 1 || !h.includes("window.__learnLessonMap = Object.freeze") ||
+        !/\.lsm-canvas:focus-visible\{[^}]*outline-offset:-[3-9]px/.test(h) ||
+        !/\.lsm-canvas\{[^}]*touch-action:none;[^}]*-webkit-touch-callout:none/.test(h) ||
+        !["out", "in", "fit"].every(action => stage.includes('data-lsm="' + action + '"')))
+      bad(rel + " 节内单画布、键盘焦点或缩放控件契约失效");
+    try {
+      const { blocks } = JSON.parse(model);
+      if (!expected || !blocks.length || blocks.length !== expected.blocks.length ||
+          blocks.some(({ id, title, kind, blockIndices }, i) => {
+            const b = expected.blocks[i];
+            return id !== b.id || title !== b.title || kind !== b.kind || JSON.stringify(blockIndices) !== JSON.stringify(b.blockIndices);
+          })) bad(rel + " 节内节点数据与图谱不一致");
+    } catch { bad(rel + " 节内画布数据解析失败"); }
+  }
 
   // 1) 页面里不能残留 Node 源码
   for (const leak of NODE_LEAK) {
@@ -367,7 +395,6 @@ const scrollRailChecks = [
   ["src/pages/home-page.mjs", ".band-pills"],
   ["src/pages/home-page.mjs", ".v-pills"],
   ["src/pages/course-page.mjs", ".vmap-jumps"],
-  ["src/pages/section-page.mjs", ".read-track"],
   ["src/plugins/reading-flow.mjs", ".mob-stage-track"],
   ["src/pages/review-page.mjs", ".rv-skill-track"],
   ["src/pages/settings-page.mjs", ".set-nav-track"],
