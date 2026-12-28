@@ -8878,8 +8878,10 @@ window.__learnIcon=window.__labIcon=(function(){
       pending.after = JSON.stringify(next);
       const sequence = ++pending.sequence;
       pending.bases.set(before, sequence);
+      // 相同值重写或一轮切换后回到原值，不能再把当前值当作并发写入的起点。
+      pending.bases.delete(pending.after);
       for (const [id, value] of Object.entries(patch)) pending.fields.set(id, { sequence, value });
-      pendingPluginOps.set(key, pending);
+      if (pending.bases.size) pendingPluginOps.set(key, pending);
     }
     return next;
   }
@@ -8898,14 +8900,14 @@ window.__learnIcon=window.__labIcon=(function(){
       }
       const pending = pendingPluginOps.get(key);
       if (!pending) return;
-      const latest = storage().getItem(key);
-      if (latest !== pending.after || newValue == null || newValue === latest) {
-        pendingPluginOps.delete(key);
-        return;
-      }
+      // 一笔待合并记录只能消费一次。oldValue 已是本页写后值，说明远端在此
+      // 基础上继续写入。即使最新值又回到了原值，也不能把中间态重放到盘上。
+      pendingPluginOps.delete(key);
+      if (newValue == null || oldValue === pending.after || newValue === pending.after) return;
       const start = pending.bases.get(oldValue);
       if (start === undefined) return;
-      pendingPluginOps.delete(key);
+      const latest = storage().getItem(key);
+      if (latest !== pending.after) return;
       const merged = { ...(key === globalKey ? defaults : {}), ...decode(newValue) };
       for (const [id, edit] of pending.fields) {
         if (edit.sequence >= start) merged[id] = edit.value;

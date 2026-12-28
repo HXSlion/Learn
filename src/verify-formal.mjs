@@ -563,6 +563,59 @@ runModelCheck({
   });
 }
 
+// Spec 4b 的双页签补充。复用实际 Store 和同一份存储，枚举两个字段的初始值、
+// 远端操作及事件到达次序。先完成远端写入再投递，模拟 WebKit 合批更新。
+{
+  const priorFailures = failures;
+  const boot = new Function("window", "localStorage", "CustomEvent", STORE_RUNTIME_JS);
+  let cases = 0;
+  for (const scope of ["math206", undefined]) for (const figure of [true, false]) for (const scratch of [true, false]) {
+    for (const action of ["overwrite", "follow", "roundtrip", "noop", "parallel"]) {
+      for (const order of ["fifo", "reverse", "duplicate", "missing-old"]) {
+        const db = new Map(), key = scope ? "learn-plugins-v2." + scope : "learn-plugins-v1";
+        const storage = { getItem: k => db.get(k) ?? null, setItem: (k, v) => db.set(k, v), removeItem: k => db.delete(k) };
+        const tab = () => {
+          const win = new EventTarget();
+          boot(win, storage, class extends Event {});
+          return { write: patch => win.LearnStore.setPlugins(patch, scope),
+            deliver: event => win.dispatchEvent(Object.assign(new Event("storage"), { key, storageArea: storage, ...event })) };
+        };
+        const a = tab(), b = tab(), events = [];
+        a.write({ figure, scratch });
+        const initial = db.get(key);
+        const remote = patch => {
+          const oldValue = db.get(key);
+          b.write(patch);
+          events.push({ oldValue, newValue: db.get(key) });
+        };
+        if (action === "parallel") {
+          remote({ figure: !figure });
+          db.set(key, initial); // A 仍读到相同基点，写在 B 之后
+          a.write({ scratch: !scratch });
+        } else {
+          if (action !== "noop") a.write({ scratch: !scratch });
+          a.write({ scratch });
+          remote({ figure: !figure });
+          if (action === "follow") remote({ scratch: !scratch });
+          if (action === "roundtrip" || action === "noop") remote({ figure });
+        }
+        const serial = db.get(key);
+        if (order === "reverse") events.reverse();
+        if (order === "duplicate") events.push(...events);
+        for (const event of events) {
+          // 真实并发必须有共同基点证据。缺失 oldValue 只在串行覆盖路径模拟。
+          a.deliver(order === "missing-old" && action !== "parallel" ? { ...event, oldValue: null } : event);
+          const got = JSON.parse(db.get(key));
+          const ok = action === "parallel" ? got.figure === !figure && got.scratch === !scratch : db.get(key) === serial;
+          assert(ok, "INV-10 插件覆盖或合并错误 " + JSON.stringify({ scope, action, order, figure, scratch, got }));
+        }
+        cases++;
+      }
+    }
+  }
+  if (failures === priorFailures) console.log("  ✔ 4b. plugin event ordering    " + cases + " two-tab cases checked");
+}
+
 // 实检真实 store.mjs 插件元数据与 17 套主题 WCAG 对比度数学校验
 function hexLum(hex) {
   const h = hex.replace("#", "");

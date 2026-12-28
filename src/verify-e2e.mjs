@@ -2203,22 +2203,77 @@ async function verifyPluginRaces(browser, engine) {
       console.log("  M6 插件 " + mode + " · " + rounds + " 轮 · UI / 磁盘 / 快照 / 重载丢写 " + lost);
     }
 
-    // 远端明确覆盖、清除、同步、导入、恢复出厂都不能被刚才的补丁撤销。
+    // 期望值来自操作语义。B 同步返回的导出可能早于另一页的 storage 通知和合并。
+    const failuresBeforeOverwrite = failures;
+    const defaults = await a.evaluate(() => window.LearnStore.DEFAULTS.plugins);
+    const inspect = () => both(p => p.evaluate(() => {
+      const api = window.LearnStore;
+      const ui = Object.fromEntries(["figure", "scratch", "anatomy"].map(id =>
+        [id, document.querySelector('[data-pl="' + id + '"]').getAttribute("aria-checked")]));
+      return { saved: api.exportPluginsSnapshot(), ui, error: document.querySelector("#cp-error").textContent,
+        disk: JSON.parse(localStorage.getItem(api.KEYS.coursePluginsPrefix + "math206")) };
+    }));
+    async function expectOverrides(action, entries) {
+      const expected = { version: 2, global: defaults, globalPurity: false, plugins: defaults,
+        courses: entries ? { math206: entries } : {} };
+      const start = performance.now();
+      let stableSince, initial;
+      for (;;) {
+        const states = await inspect();
+        initial ??= states;
+        const elapsed = performance.now() - start;
+        const good = states.every(s => !s.error && isDeepStrictEqual(s.disk, entries) &&
+          isDeepStrictEqual(s.saved, expected) && Object.entries(s.ui).every(([id, on]) =>
+            on === String(entries?.[id] ?? defaults[id])));
+        if (!good) stableSince = undefined;
+        else stableSince ??= elapsed;
+        if (good && elapsed - stableSince >= 150) return;
+        if (states.some(s => s.error) || elapsed >= 5000) {
+          console.error(JSON.stringify({ engine, action, expected, initial, states, elapsedMs: Math.round(elapsed) }));
+          test(false, action + " 恢复了旧插件意图或未收敛");
+          return;
+        }
+        await a.waitForTimeout(50);
+      }
+    }
+    const seed = { figure: false, scratch: false };
+    const set = (p, patch) => p.evaluate(patch => window.LearnStore.setPlugins(patch, "math206"), patch);
     await a.evaluate(() => window.LearnStore.resetAllPlugins());
-    for (const action of ["overwrite", "clear", "sync", "import", "reset"]) {
-      await a.evaluate(() => window.LearnStore.setPlugins({ figure: false, scratch: false }, "math206"));
-      const expected = await b.evaluate(action => {
+    await expectOverrides("初始重置", null);
+    // 保留紧邻的两次跨页写入，不能先等待 A 的事件在 B 上被处理。
+    await set(a, seed);
+    await set(b, { figure: true });
+    await expectOverrides("overwrite", { figure: true, scratch: false });
+    await set(b, { scratch: true });
+    await expectOverrides("overwrite 后续改手写", { figure: true, scratch: true });
+
+    // A 的写后值也曾是旧基点。B 在一个任务里切走再切回，投递第一条时
+    // 磁盘已经回到相同值，不能重放中间的 figure:false。
+    await a.evaluate(() => {
+      window.LearnStore.setPlugins({ scratch: false }, "math206");
+      window.LearnStore.setPlugins({ scratch: true }, "math206");
+    });
+    await expectOverrides("本地往返", { figure: true, scratch: true });
+    await b.evaluate(() => {
+      window.LearnStore.setPlugins({ figure: false }, "math206");
+      window.LearnStore.setPlugins({ figure: true }, "math206");
+    });
+    await expectOverrides("远端往返", { figure: true, scratch: true });
+    await both(p => p.reload());
+    await expectOverrides("覆盖重载", { figure: true, scratch: true });
+    if (failures === failuresBeforeOverwrite) console.log("  M6 同字段覆盖 / 后续手写变更 / 双页连续往返与重载通过");
+
+    for (const action of ["clear", "sync", "import", "reset"]) {
+      await set(a, seed);
+      await expectOverrides(action + " 写前", action === "reset" ? { ...seed, anatomy: false } : seed);
+      await b.evaluate(action => {
         const api = window.LearnStore;
-        if (action === "overwrite") api.setPlugins({ figure: true }, "math206");
         if (action === "clear") api.clearPluginOverride("math206", "figure");
         if (action === "sync") api.applyPluginsToAllCourses({ figure: true, scratch: true });
         if (action === "import") api.importPluginsSnapshot({ version: 2, global: {}, globalPurity: false, courses: { math206: { anatomy: false } } });
         if (action === "reset") api.resetAllPlugins();
-        return api.exportPluginsSnapshot();
       }, action);
-      await a.waitForTimeout(120);
-      const states = await both(p => p.evaluate(() => window.LearnStore.exportPluginsSnapshot()));
-      test(states.every(s => isDeepStrictEqual(s, expected)) && expected.courses.math206?.figure !== false, action + " 恢复了旧插件意图");
+      await expectOverrides(action, action === "clear" ? { scratch: false } : action === "import" ? { anatomy: false } : null);
     }
     test(await a.evaluate(() => {
       const api = window.LearnStore, saved = Storage.prototype.setItem;
