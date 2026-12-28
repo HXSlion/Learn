@@ -156,7 +156,7 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
 .glp-term-head{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:3px}
 .glp-term-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .glp-en{
-  font:800 15.5px/1.35 var(--round);color:var(--ink);overflow-wrap:anywhere;
+  font:800 15.5px/1.35 var(--round);color:var(--ink);max-width:100%;word-break:normal;overflow-wrap:break-word;hyphens:auto;
   border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
 }
 .glp-ph{
@@ -407,7 +407,7 @@ export function buildCourseGlossaryPage({
       '<div class="glp-card-top">'+
         '<div class="glp-term-head">'+
           '<div class="glp-term-line">'+
-            '<span class="glp-en">'+escHtml(it.en)+'</span>'+
+            '<span class="glp-en" lang="en">'+escHtml(it.en)+'</span>'+
             '<span class="glp-tier '+(it.tier==='core'?'is-core':'is-bridge')+'">'+(it.tier==='core'?'核心精讲':'英汉衔接')+'</span>'+
             (it.ph?'<span class="glp-ph">'+escHtml(it.ph)+'</span>':'')+
           '</div>'+

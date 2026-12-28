@@ -136,14 +136,17 @@ body.has-topbar main.cp-wrap{
   display:grid;grid-template-columns:246px minmax(0,780px);gap:clamp(30px,5vw,72px);
   align-items:start;justify-content:space-between;padding:16px var(--gutter) 12vh;
 }
+.vmap-jumps[data-slide-group]{position:sticky}
 .vmap-jumps{
-  position:sticky;top:calc(var(--hud-top) + 20px);max-height:calc(100vh - var(--hud-top) - 40px);
+  --thumb-bg:var(--action);--thumb-r:999px;
+  top:calc(var(--hud-top) + 20px);max-height:calc(100vh - var(--hud-top) - 40px);
   padding:6px;display:flex;flex-direction:column;gap:6px;overflow:auto;scrollbar-width:thin;
 }
-.cp-index{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:12px 14px;border-radius:14px;font:700 13px/1.6 var(--sans)}
+.cp-index{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:12px 22px;border-radius:999px;font:700 13px/1.6 var(--sans)}
 .cp-index span{grid-column:1/-1;color:var(--ink2);font-weight:500}
 .cp-index small{font:700 12px/1.4 ui-monospace,monospace}
-.cp-index:hover,.cp-index[aria-current]{background:var(--tint);color:var(--accent)}
+.cp-index:hover{background:var(--tint);color:var(--accent)}
+.cp-index[aria-current]{background:var(--action);color:var(--on-accent)}
 .cp-index[aria-current] span{color:inherit}
 .cp-flow{min-width:0;overflow-wrap:anywhere}
 .cp-chapter{display:grid;gap:20px;scroll-margin-top:calc(var(--hud-top) + 20px)}
@@ -402,8 +405,9 @@ function installCoursePage(COURSE, graphData, courseBridges) {
 
   // 目录使用原生锚点地址。滚动只读章节位置，切章时才更新索引和滚动条。
   catalog.addEventListener("focusin", event => { catalogFocus = event.target; });
+  let jumping = false;
   function markChapter() {
-    if (catalog.hidden || catalog.inert || !chapters.length) return;
+    if (jumping || catalog.hidden || catalog.inert || !chapters.length) return;
     const top = parseFloat(getComputedStyle(chapters[0]).scrollMarginTop) + 3;
     let index = 0;
     for (let i = 1; i < chapters.length; i++) {
@@ -411,21 +415,37 @@ function installCoursePage(COURSE, graphData, courseBridges) {
       index = i;
     }
     if (scrollY + innerHeight >= document.documentElement.scrollHeight - 1) index = links.length - 1;
-    const current = links[index];
+    selectChapter(links[index]);
+  }
+  function selectChapter(current) {
     if (current === activeChapter) return;
+    const instant = !activeChapter;
     activeChapter?.removeAttribute("aria-current");
+    activeChapter?.classList.remove("is-on");
     activeChapter = current;
     current.setAttribute("aria-current", "location");
+    current.classList.add("is-on");
+    window.__labSyncSlider(rail, instant);
     const box = current.getBoundingClientRect(), bounds = rail.getBoundingClientRect();
-    if (box.left < bounds.left || box.right > bounds.right) rail.scrollLeft += box.left - bounds.left - 6;
+    if (box.left < bounds.left || box.right > bounds.right) window.__labScrollLeft(rail, current.offsetLeft - 6, instant ? 0 : 300);
     if (box.top < bounds.top || box.bottom > bounds.bottom) rail.scrollTop += box.top - bounds.top - 6;
   }
   function jump(i, instant = false) {
     const target = chapters[i];
     const top = target.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(target).scrollMarginTop);
     if (instant) window.scrollTo(0, top);
-    else window.__labScrollTo(top);
+    else {
+      // 先取消上一次跳转，再锁定本次目标，避免滑块沿途逐章停靠。
+      jumping = !!window.__labScrollTo(top);
+      selectChapter(links[i]);
+      if (!jumping) markChapter();
+    }
   }
+  window.addEventListener("learn:scroll-end", () => {
+    if (!jumping) return;
+    jumping = false;
+    markChapter();
+  });
   links.forEach((link, i) => link.addEventListener("click", event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -433,7 +453,10 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     jump(i);
   }));
   window.addEventListener("scroll", markChapter, { passive: true });
-  window.addEventListener("resize", () => { activeChapter?.removeAttribute("aria-current"); activeChapter = null; markChapter(); });
+  window.addEventListener("resize", () => {
+    markChapter();
+    if (!catalog.hidden) window.__labSyncSlider(rail, true);
+  });
 
   function save() {
     clearTimeout(saveTimer);
@@ -693,7 +716,7 @@ function renderCatalog(course, graph, exams, bridges) {
     </section>`);
   }
   return `<div class="cp-catalog" id="pane-ledger" hidden>
-    <nav class="vmap-jumps" aria-label="章节索引" data-drag-scroll>${index.join("\n")}</nav>
+    <nav class="vmap-jumps" aria-label="章节索引" data-drag-scroll data-slide-group>${index.join("\n")}</nav>
     <div class="cp-flow" id="ledger-groups">${sections.join("\n")}</div>
   </div>`;
 }

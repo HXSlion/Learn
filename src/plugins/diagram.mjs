@@ -540,8 +540,37 @@ export function renderDiagramBlock(b, idx, { rich, hrich }) {
   </section>`;
 }
 
+// 两种看图器共用。先收集全部局部 ID，再处理前向引用、内联样式和嵌套定义。
+export function cloneFigure(source) {
+  const copy = source.cloneNode(true);
+  const ids = new Map();
+  for (const node of copy.querySelectorAll("[id]")) {
+    const base = node.id + "-modal-";
+    let n = 1;
+    while (document.getElementById(base + n)) n++;
+    ids.set(node.id, base + n);
+    node.id = base + n;
+  }
+  if (!ids.size) return copy;
+  const urls = value => value.replace(/url\(\s*(['"]?)#([^'")\s]+)\1\s*\)/g,
+    (match, quote, id) => ids.has(id) ? "url(#" + ids.get(id) + ")" : match);
+  for (const node of [copy, ...copy.querySelectorAll("*")]) {
+    for (const attr of node.attributes) {
+      const value = attr.value;
+      if (attr.localName === "href" && value.startsWith("#") && ids.has(value.slice(1))) {
+        attr.value = "#" + ids.get(value.slice(1));
+      } else if (attr.name === "aria-labelledby" || attr.name === "aria-describedby") {
+        attr.value = value.replace(/\S+/g, id => ids.get(id) || id);
+      } else if (value.includes("url(")) attr.value = urls(value);
+    }
+    if (node.localName === "style") node.textContent = urls(node.textContent);
+  }
+  return copy;
+}
+
 export const DIAGRAM_JS = `
 (function(){
+  ${cloneFigure.toString()}
   function wireDiagramSvg(root, details, onSelect){
     var activeId="";
     function apply(id){
@@ -662,18 +691,7 @@ export const DIAGRAM_JS = `
       '</div>';
     modal.querySelector(".dg-modal-title").textContent=title;
 
-    var clone=srcSvg.cloneNode(true);
-    var marker=clone.querySelector("marker[id]");
-    if(marker){
-      var oldId=marker.getAttribute("id");
-      var newId=oldId+"-modal-"+Math.floor(Math.random()*1e5);
-      marker.setAttribute("id",newId);
-      clone.querySelectorAll("[marker-end]").forEach(function(p){
-        if(p.getAttribute("marker-end")==="url(#"+oldId+")"){
-          p.setAttribute("marker-end","url(#"+newId+")");
-        }
-      });
-    }
+    var clone=cloneFigure(srcSvg);
     clone.querySelectorAll(".is-on,.is-dim,.is-hi").forEach(function(el){
       el.classList.remove("is-on","is-dim","is-hi");
     });

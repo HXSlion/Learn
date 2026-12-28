@@ -17,28 +17,35 @@ import {
   sciMask,
 } from "../core/svg-primitives.mjs";
 import { W2_SVG_PRESETS } from "./bio-visuals-w2-svgs.mjs";
+import { cloneFigure } from "./diagram.mjs";
 
 export const BIO_VISUALS_CSS = `
-.bv-card{
+.bv-card,.bv-modal-target{
   --sci-carbon:#3F4A59;--sci-carbon-soft:#E9EEF4;
-  --sci-atp:#B4690E;--sci-atp-soft:#FDF2DC;
+  --sci-atp:#94520A;--sci-atp-soft:#FDF2DC;
   --sci-nadph:#1D5FA7;--sci-nadph-soft:#E3EFFC;
   --sci-bio:#1F7A5A;--sci-bio-soft:#E2F4EC;
   --sci-phos:#B84233;--sci-phos-soft:#FBE8E5;
   --sci-mat:#7C3AED;--sci-mat-soft:#EFE8FD;
+}
+.bv-card{
   background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);
   border-radius:18px;padding:20px 22px;margin:20px 0;
   box-shadow:0 4px 18px rgba(0,0,0,.045);
 }
-body.xa-night .bv-card{
+body.xa-night :is(.bv-card,.bv-modal-target){
   --sci-carbon:#B8C4D4;--sci-carbon-soft:color-mix(in srgb,#B8C4D4 15%,var(--lab-surface));
   --sci-atp:#F4B852;--sci-atp-soft:color-mix(in srgb,#F4B852 16%,var(--lab-surface));
   --sci-nadph:#6BB2FF;--sci-nadph-soft:color-mix(in srgb,#6BB2FF 16%,var(--lab-surface));
   --sci-bio:#56C99A;--sci-bio-soft:color-mix(in srgb,#56C99A 16%,var(--lab-surface));
   --sci-phos:#F27E6F;--sci-phos-soft:color-mix(in srgb,#F27E6F 16%,var(--lab-surface));
   --sci-mat:#B993FF;--sci-mat-soft:color-mix(in srgb,#B993FF 17%,var(--lab-surface));
-  box-shadow:0 8px 24px rgba(0,0,0,.24);
 }
+body.xa-night .bv-card{box-shadow:0 8px 24px rgba(0,0,0,.24)}
+/* 夜读的强调色是亮底。只调整紧随实色图形的反白标签，保留深底上的白字。 */
+body.xa-night .bv-svg :is(rect,circle):is([fill="var(--primary)"],[fill="var(--accent)"])
+  + text:is([fill="#fff" i],[fill="var(--on-accent)"]){fill:var(--on-primary)}
+.bv-svg path[stroke]:not([fill]){fill:none}
 html[data-style="brutalist"] .bv-card{
   border:2px solid var(--line)!important;box-shadow:var(--shadow)!important;
 }
@@ -2306,6 +2313,7 @@ export function renderBioVisualBlock(b, { rich, hrich }) {
 
 export const BIO_VISUALS_JS = `
 (function(){
+  ${cloneFigure.toString()}
   function wireSciMasks(container){
     container.querySelectorAll("[data-sci-mask]").forEach(function(g){
       function toggleReveal(){
@@ -2451,7 +2459,7 @@ export const BIO_VISUALS_JS = `
 
         var plateImg = null;
         if(srcSvg){
-          target.appendChild(srcSvg.cloneNode(true));
+          target.appendChild(cloneFigure(srcSvg));
           if(stage && stage.classList.contains("is-sci-masked")){
             target.classList.add("is-sci-masked");
           }
@@ -2497,7 +2505,7 @@ export const BIO_VISUALS_JS = `
           plateBox.setAttribute("data-bv-has-labels", hasLabels ? "1" : "0");
           if(initPlateMode === "off") plateBox.classList.add("is-pins-off");
           if(srcStage){
-            var stageClone = srcStage.cloneNode(true);
+            var stageClone = cloneFigure(srcStage);
             plateBox.appendChild(stageClone);
             plateImg = stageClone.querySelector("img");
           }

@@ -210,8 +210,7 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 /* 外框随动折展夹注（无底边腰斩，收起态严格 0px 占位避免撑出大空白） */
 .gl-stack{margin:0;display:flex;flex-direction:column}
 .gl-fold{--cf-bg:var(--lab-surface-2);--cf-border:var(--lab-border-soft);--cf-r:13px}
-.gl-fold.is-open{margin:6px 0 12px}
-.gl-fold.is-ping{--cf-border:var(--accent)}
+.gl-stack .gl-fold.is-open{margin:6px 0 12px}
 .gl-card-inner{padding:12px 16px}
 .gl-card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
@@ -647,13 +646,63 @@ html[data-style="brutalist"] .bo-mask-row,html[data-style="brutalist"] .bo-snav{
 }
 .bo-chip:hover{color:var(--ink)}
 .bo-chip.is-on{background:var(--accent-soft);color:var(--accent)}
-.bo-vdetail{
-  padding:13px 15px;border-radius:13px;margin-bottom:11px;
-  border:1.5px solid color-mix(in srgb,var(--accent) 34%,var(--lab-border-soft));
-  background:color-mix(in srgb,var(--accent-soft) 52%,var(--lab-surface));
-  color:var(--ink);
+/* 单词释义独立于正文、折展与横滚容器，保留原文位置。 */
+.term-popup{
+  position:fixed;inset:auto;z-index:180;margin:0;padding:0;border:1px solid var(--lab-border-soft);
+  width:min(390px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);
+  background:var(--lab-surface);color:var(--ink);border-radius:17px;overflow:visible;
+  box-shadow:0 12px 42px rgba(12,15,32,.2);overscroll-behavior:contain;
+  transform-origin:var(--tip) 0;opacity:0;transform:translateY(-5px) scale(.985);
+  transition:transform 200ms var(--ease-apple),opacity 160ms var(--ease-out);
 }
-html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
+html[data-style="brutalist"] .term-popup{border:2px solid var(--line);box-shadow:var(--shadow)}
+.term-popup::before{
+  content:"";position:absolute;left:var(--tip);top:-7px;width:12px;height:12px;
+  background:inherit;border:inherit;border-bottom:0;border-right:0;transform:translateX(-50%) rotate(45deg);
+}
+.term-popup.is-above{transform-origin:var(--tip) 100%;transform:translateY(5px) scale(.985)}
+.term-popup.is-above::before{top:auto;bottom:-7px;transform:translateX(-50%) rotate(225deg)}
+.term-content{
+  padding:18px;max-height:inherit;overflow:auto;overscroll-behavior:contain;
+  overflow-wrap:break-word;word-break:normal;border-radius:inherit;
+}
+.term-close{
+  position:absolute;right:8px;top:8px;display:grid;place-items:center;padding:0;
+  width:32px;height:32px;border:0;border-radius:50%;background:var(--lab-surface-2);
+  color:var(--ink);font:500 21px/1 var(--sans);cursor:pointer;
+}
+.term-close:hover{background:var(--accent-soft)}
+.term-content :is(.gl-card-hd,.bo-vdetail-hd){padding-right:30px;margin-bottom:10px}
+.term-content .gl-card-inner{padding:0}
+html[data-style="brutalist"] body.is-open-layout .term-content .gl-fold.is-open{box-shadow:none}
+.term-content .gl-card-hd strong{font-size:16px}
+.term-content :is(.gl-card-inner p,.bo-vdetail-def){font-size:var(--read-fs);line-height:1.68;color:var(--ink)}
+.term-content :is(.bo-jump-btn,.bo-speak-btn){min-height:30px;font-size:12px}
+.bo-vcore,.bo-chip.is-on,.gl-anchor:not(.is-extra),
+.term-content :is(.bo-vdetail-en,.bo-jump-btn,.bo-vdetail-tier.is-core,.gl-scope.is-exam){
+  color:color-mix(in srgb,var(--accent) 72%,var(--ink));
+}
+@media (width < 768px){
+  html:has(.term-popup[open]){overflow:hidden;overscroll-behavior:none}
+  .term-popup{
+    inset:auto 0 0;width:100%;max-height:46dvh;border-radius:22px 22px 0 0;
+    transform:translateY(100%);transition-duration:260ms,180ms;
+  }
+  .term-popup::backdrop{background:rgba(12,15,32,.3);opacity:0;transition:opacity 180ms var(--ease-out)}
+  .term-popup.is-visible::backdrop{opacity:1}
+  .term-popup::before{display:none}
+  .term-grip{display:grid;place-items:center;height:24px;touch-action:none;-webkit-touch-callout:none}
+  .term-grip::before{content:"";width:38px;height:4px;border-radius:99px;background:var(--ink2);opacity:.45}
+  .term-content{padding:3px 20px calc(20px + env(safe-area-inset-bottom,0px));max-height:calc(46dvh - 28px)}
+  .term-close{width:36px;height:36px;top:12px;right:12px}
+  .term-content :is(.bo-jump-btn,.bo-speak-btn){min-height:34px}
+}
+.term-popup.is-visible{opacity:1;transform:none}
+html[data-motion="off"] .term-popup::backdrop{transition:none}
+@media (prefers-reduced-motion:reduce){
+  .term-popup,.term-popup::backdrop{transition:none}
+}
+@media print{.term-popup,.term-popup::backdrop{display:none!important}}
 .bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bo-dict-link{
   display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
@@ -663,9 +712,9 @@ html[data-style="brutalist"] .bo-vdetail{border:2px solid var(--line)}
 }
 .bo-dict-link:hover{border-color:var(--accent);background:var(--accent-soft)}
 html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
-.bo-vdetail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
-.bo-vdetail-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
-.bo-vdetail-en{font:800 15px/1.35 var(--round);color:var(--accent)}
+.bo-vdetail-hd,.bo-vdetail-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bo-vdetail-actions{margin-top:14px}
+.bo-vdetail-en{font:800 16px/1.35 var(--round);max-width:100%;hyphens:auto}
 .bo-vdetail-zh{font:700 13.5px/1.4 var(--sans);color:var(--ink)}
 .bo-vdetail-ph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);margin-left:2px}
 .bo-vdetail-tier{
@@ -690,7 +739,6 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
   transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
 }
 .bo-speak-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-.bo-speak-btn.is-hidden{display:none}
 .bo-jump-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:3px;
   padding:2px 8px;border-radius:999px;
@@ -700,14 +748,14 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
   -webkit-user-select:none;user-select:none;
   transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
 }
-.bo-jump-btn:hover{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
-.bo-vdetail-def{margin:0;font-size:13.3px;line-height:1.78;color:var(--ink)}
+.term-content .bo-jump-btn:hover{border-color:var(--accent);background:var(--night-pill-bg,var(--accent));color:var(--on-accent)}
+.bo-vdetail-def{margin:0}
 .bo-vdetail-warn{
   margin:7px 0 0;padding:6px 10px;border-radius:8px;
   background:var(--primary-bg);border-left:3px solid var(--primary);
   font-size:12.5px;line-height:1.65;color:var(--primary-ink);
 }
-.bo-vdetail-empty{margin:0;font:700 12.8px/1.6 var(--sans);color:var(--ink2)}
+
 .bo-vgrid{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px;
 }
@@ -723,11 +771,11 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
   box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent);
 }
 .bo-vcard.is-hidden{display:none}
-.bo-vcard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.bo-vcard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:5px;flex-wrap:wrap}
 .bo-vcore{
   flex:0 0 auto;font:800 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
   background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
-  color:var(--accent);white-space:nowrap;
+  white-space:nowrap;
 }
 .bo-vbridge{
   flex:0 0 auto;font:700 10px/1.1 var(--sans);padding:2px 6px;border-radius:999px;
@@ -743,7 +791,7 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
   color:transparent;background:color-mix(in srgb,var(--accent) 16%,var(--lab-surface));
   border-radius:5px;-webkit-user-select:none;user-select:none;
 }
-.bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
+.bo-ven{font:800 13.5px/1.35 var(--sans);color:var(--ink);max-width:100%;overflow-wrap:break-word;word-break:normal;hyphens:auto;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vph{font:600 11.5px ui-monospace,monospace;color:var(--ink2);opacity:.82;border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vzh{font:600 12.5px/1.5 var(--sans);color:var(--ink2);border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple)}
 .bo-vgrid[data-mask="zh"] .bo-vcard:not(.is-peek) .bo-vzh,
@@ -827,7 +875,16 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
   padding:9px 12px;border-radius:9px;background:var(--lab-surface-2);
   border-left:3px solid var(--accent);font:700 13.5px/1.75 var(--sans);color:var(--ink);
 }
-@media (max-width:640px){
+@media screen and (max-width:720px){
+  .on-p,.on-list li,.on-ulist li{font-size:var(--read-fs);line-height:var(--read-lh)}
+  .on-sec h2{font-size:19px!important}
+  .on-para,.on-p{margin-bottom:12px}
+  .gl-anchor{max-width:100%}
+}
+@media (width < 768px){
+  .bo-vcard{padding:9px 10px}
+  .bo-ven{font-size:clamp(12.5px,3.4vw,14px)}
+  .bo-chip{padding:5px 8px}
   .bo-card{padding:16px 14px}
   .bo-vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bo-cgrid{grid-template-columns:minmax(0,1fr)}
@@ -869,7 +926,7 @@ export function renderNarrativeBlock(b, blockIdx, { rich, hrich }) {
           const label = g ? g.inline || g.label : key;
           const isCode = !!(g && g.isCode);
           const isExtra = !!(g && g.scope === "extra");
-          const btn = `<button type="button" class="gl-anchor${isCode ? " is-code" : ""}${isExtra ? " is-extra" : ""}" data-gl-key="${esc(uid)}" data-press aria-expanded="false"><span>${isCode ? esc(label) : hrich(label)}</span><i class="gl-plus" aria-hidden="true"></i></button>`;
+          const btn = `<button type="button" class="gl-anchor${isCode ? " is-code" : ""}${isExtra ? " is-extra" : ""}" data-gl-key="${esc(uid)}" data-press aria-haspopup="dialog" aria-expanded="false"><span>${isCode ? esc(label) : hrich(label)}</span><i class="gl-plus" aria-hidden="true"></i></button>`;
           out = out.replace(`⟦GL:${idx}⟧`, btn);
         });
         return out;
@@ -1338,9 +1395,6 @@ export function renderBioOutputBlock(b, { rich, hrich, glossaryHref = "", blocks
   const sentences = Array.isArray(b.sentences) ? b.sentences : [];
   const coreCount = vocab.filter((v) => isCoreVocab(v)).length;
   const bridgeCount = vocab.length - coreCount;
-  const firstCoreIdx = vocab.findIndex((v) => isCoreVocab(v));
-  const firstDefIdx = firstCoreIdx >= 0 ? firstCoreIdx : 0;
-
   const vocabPayload = vocab.map((v) => {
     const tier = getVocabTier(v);
     const aka = Array.isArray(v.aka) ? v.aka.map((x) => String(x || "").trim()).filter(Boolean) : [];
@@ -1363,9 +1417,9 @@ export function renderBioOutputBlock(b, { rich, hrich, glossaryHref = "", blocks
 
   const vocabHtml = vocabPayload
     .map(
-      (vp, vi) => `<button type="button" class="bo-vcard${vi === firstDefIdx ? " is-sel" : ""}" data-bo-peek data-bo-vi="${vi}" data-bo-tier="${vp.tier}" data-bo-core="${vp.core ? "1" : "0"}">
+      (vp, vi) => `<button type="button" class="bo-vcard" aria-haspopup="dialog" aria-expanded="false" data-bo-peek data-bo-vi="${vi}" data-bo-tier="${vp.tier}" data-bo-core="${vp.core ? "1" : "0"}">
         <span class="bo-vcard-top">
-          <span class="bo-ven">${vp.en}</span>
+          <span class="bo-ven" lang="en">${vp.en}</span>
           ${vp.core ? `<span class="bo-vcore">精讲</span>` : `<span class="bo-vbridge">衔接</span>`}
         </span>
         ${vp.aka.length ? `<span class="bo-vaka">= ${vp.aka.join(" / ")}</span>` : ""}
@@ -1374,23 +1428,6 @@ export function renderBioOutputBlock(b, { rich, hrich, glossaryHref = "", blocks
       </button>`
     )
     .join("");
-
-  const firstItem = vocabPayload[firstDefIdx];
-  const initialDetailHtml = firstItem
-    ? `<div class="bo-vdetail-hd">
-        <span class="bo-vdetail-title">
-          <span class="bo-vdetail-en">${firstItem.en}</span>
-          <span class="bo-vdetail-tier ${firstItem.core ? "is-core" : "is-bridge"}">${firstItem.core ? "核心精讲" : "英汉衔接"}</span>
-          ${firstItem.ph ? `<span class="bo-vdetail-ph">${firstItem.ph}</span>` : ""}
-          <button type="button" class="bo-speak-btn" data-bo-speak="${esc(firstItem.enRaw)}" aria-label="朗读 ${firstItem.en}">${IC("volume")}<span>发音</span></button>
-          ${firstItem.anchorHash ? `<a class="bo-jump-btn" href="${esc(firstItem.anchorHash)}" data-bo-jump="${esc(firstItem.anchorHash)}" data-press>↑ 正文：${esc(firstItem.anchorLabel || "定位讲解")}</a>` : ""}
-        </span>
-        <span class="bo-vdetail-zh">${firstItem.zh}</span>
-      </div>
-      ${firstItem.aka.length ? `<div class="bo-vdetail-aka"><span>同义表达：</span>${firstItem.aka.map((a) => `<code>${a}</code>`).join("")}</div>` : ""}
-      ${firstItem.def ? `<p class="bo-vdetail-def">${firstItem.def}</p>` : `<p class="bo-vdetail-def">${firstItem.zh}。</p>`}
-      ${firstItem.warn ? `<div class="bo-vdetail-warn"><strong>易错提醒：</strong>${firstItem.warn}</div>` : ""}`
-    : `<p class="bo-vdetail-empty">点击下方任意词卡查看详细概念解释。</p>`;
 
   const chunksHtml = chunks
     .map(
@@ -1442,7 +1479,6 @@ export function renderBioOutputBlock(b, { rich, hrich, glossaryHref = "", blocks
           <button type="button" class="bo-chip" data-mask="en">遮英文练拼写</button>
         </div>
       </div>
-      <div class="bo-vdetail" data-bo-vdetail aria-live="polite">${initialDetailHtml}</div>
       <div class="bo-vgrid" data-bo-vgrid data-mask="none">${vocabHtml}</div>
       <script type="application/json" data-bo-vdata>${JSON.stringify(vocabPayload).replace(/</g, "\\u003c")}</script>
     </div>
@@ -1518,31 +1554,127 @@ export const OPEN_NARRATIVE_JS = `
     syncOnFold(wrap, !wrap.classList.contains("is-open"));
   });
 
-  /* ── 2. 行内克制原词夹注开关（外框随动折展） ── */
-  function setGloss(key, open, ping){
+  /* 单点释义与“全部展开”分离，后者仍使用原文中的可打印折展卡。 */
+  var activeTerm = null;
+  var mobileTerm = matchMedia("(width < 768px)");
+  function openTerm(trigger, content, label){
+    if(activeTerm){
+      var same = activeTerm.trigger === trigger;
+      activeTerm.close(false);
+      if(same) return;
+    }
+    var sheet = mobileTerm.matches;
+    var popup = document.createElement("dialog");
+    popup.className = "term-popup";
+    popup.setAttribute("aria-label", label);
+    popup.innerHTML = '<div class="term-grip" aria-hidden="true"></div><button type="button" class="term-close" aria-label="关闭释义">×</button><div class="term-content"></div>';
+    var scroller = popup.querySelector(".term-content");
+    scroller.appendChild(content);
+    var inline = trigger.hasAttribute("data-gl-key");
+    var selected = inline ? "is-open" : "is-sel";
+    var wasOpen = trigger.classList.contains(selected);
+    var listeners = new AbortController();
+    var signal = listeners.signal;
+    var seen = false;
+    function close(restore, immediate){
+      if(signal.aborted) return;
+      listeners.abort();
+      activeTerm = null;
+      trigger.classList.toggle(selected, wasOpen);
+      trigger.setAttribute("aria-expanded", String(wasOpen));
+      popup.classList.remove("is-visible");
+      popup.style.pointerEvents = "none";
+      function finish(){
+        popup.close();
+        popup.remove();
+        if(restore && trigger.isConnected && !activeTerm) trigger.focus({preventScroll:true});
+      }
+      if(immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+      else setTimeout(finish, sheet ? 260 : 200);
+    }
+    function position(){
+      if(mobileTerm.matches !== sheet){ close(false, true); return; }
+      if(sheet) return;
+      var r = trigger.getBoundingClientRect();
+      var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      // 深搜先触发 click，再滚向锚点。进入视口之后才因滚离而关闭。
+      if(r.bottom > 0 && r.top < vh && r.width) seen = true;
+      else if(seen){ close(false); return; }
+      var w = popup.offsetWidth;
+      var center = r.left + r.width/2;
+      var left = Math.max(12, Math.min(center - w/2, vw - w - 12));
+      var below = vh - r.bottom - 24, above = r.top - 24;
+      var flip = below < scroller.scrollHeight && above > below;
+      popup.classList.toggle("is-above", flip);
+      popup.style.maxHeight = Math.min(vh - 28, Math.max(100, flip ? above : below)) + "px";
+      popup.style.left = left + "px";
+      popup.style.setProperty("--tip", Math.min(w - 22, Math.max(22, center - left)) + "px");
+      var top = flip ? r.top - popup.offsetHeight - 12 : r.bottom + 12;
+      popup.style.top = Math.max(12, Math.min(top, vh - popup.offsetHeight - 12)) + "px";
+    }
+    activeTerm = {trigger:trigger, close:close};
+    trigger.classList.add(selected);
+    trigger.setAttribute("aria-expanded","true");
+    document.body.appendChild(popup);
+    // 原生模态负责焦点约束。避免固定 body 改写 scrollY 和吸顶阶段栏。
+    if(sheet) popup.showModal();
+    else popup.show();
+    position();
+    void popup.offsetWidth;
+    popup.classList.add("is-visible");
+    popup.querySelector(".term-close").onclick = function(){close(true);};
+    popup.addEventListener("cancel", function(e){e.preventDefault(); close(true);});
+    window.addEventListener("resize", position, {signal:signal});
+    if(sheet){
+      popup.addEventListener("click", function(e){if(e.target === popup) close(true);});
+      var start;
+      popup.addEventListener("touchstart", function(e){
+        start = e.touches.length === 1 && (scroller.scrollTop <= 0 || !scroller.contains(e.target)) ? e.touches[0] : null;
+      }, {passive:true});
+      popup.addEventListener("touchmove", function(e){
+        if(e.touches.length !== 1) start = null;
+        if(start && e.touches[0].clientY > start.clientY && e.cancelable) e.preventDefault();
+      }, {passive:false});
+      popup.addEventListener("touchend", function(e){
+        if(!start) return;
+        var end = e.changedTouches[0], dy = end.clientY - start.clientY;
+        if(dy > 34 && dy > Math.abs(end.clientX - start.clientX)) close(true);
+        start = null;
+      });
+    }else{
+      window.addEventListener("scroll", position, {signal:signal, passive:true});
+      document.addEventListener("pointerdown", function(e){
+        if(!popup.contains(e.target) && !trigger.contains(e.target)) close(false);
+      }, {signal:signal, capture:true});
+      document.addEventListener("keydown", function(e){
+        if(e.key === "Escape"){ e.preventDefault(); close(true); }
+      }, {signal:signal, capture:true});
+    }
+  }
+  function setGloss(key, open){
     var box = document.querySelector('[data-gl-box="'+key+'"]');
     var anc = document.querySelector('[data-gl-key="'+key+'"]');
     if(box) box.classList.toggle("is-open", open);
     if(anc){
       anc.classList.toggle("is-open", open);
-      anc.setAttribute("aria-expanded", open ? "true" : "false");
-    }
-    if(open && ping && box){
-      box.classList.add("is-ping");
-      setTimeout(function(){ box.classList.remove("is-ping"); }, 480);
+      anc.setAttribute("aria-expanded", String(open));
     }
   }
   document.addEventListener("click", function(e){
-    var anc = e.target.closest && e.target.closest("[data-gl-key]");
+    var anc = e.target.closest("[data-gl-key]");
     if(anc){
       var key = anc.getAttribute("data-gl-key");
-      setGloss(key, !anc.classList.contains("is-open"), true);
-      return;
+      var original = document.querySelector('[data-gl-box="'+key+'"]');
+      if(!original) return;
+      var card = document.createElement("div");
+      card.className = "gl-fold is-open";
+      card.classList.toggle("is-extra", original.classList.contains("is-extra"));
+      card.appendChild(original.querySelector(".gl-card-inner").cloneNode(true));
+      card.querySelector(".gl-close").remove();
+      openTerm(anc, card, card.querySelector("strong").textContent);
     }
-    var cls = e.target.closest && e.target.closest("[data-gl-close]");
-    if(cls){
-      setGloss(cls.getAttribute("data-gl-close"), false, false);
-    }
+    var cls = e.target.closest("[data-gl-close]");
+    if(cls) setGloss(cls.getAttribute("data-gl-close"), false);
   });
 
   /* ── 3. 页首轻按钮：展开全部补充 / 收起全部补充 ── */
@@ -1554,7 +1686,7 @@ export const OPEN_NARRATIVE_JS = `
       allBtn.setAttribute("aria-pressed", allOpen ? "true" : "false");
       allBtn.textContent = allOpen ? "收起全部补充" : "展开全部补充";
       document.querySelectorAll("[data-gl-key]").forEach(function(a){
-        setGloss(a.getAttribute("data-gl-key"), allOpen, false);
+        setGloss(a.getAttribute("data-gl-key"), allOpen);
       });
       document.querySelectorAll("[data-deep-fold]").forEach(function(f){
         syncOnFold(f, allOpen);
@@ -1858,7 +1990,6 @@ export const OPEN_NARRATIVE_JS = `
     });
 
     var vDataEl = root.querySelector("[data-bo-vdata]");
-    var vDetail = root.querySelector("[data-bo-vdetail]");
     var vGrid = root.querySelector("[data-bo-vgrid]");
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
@@ -1876,33 +2007,7 @@ export const OPEN_NARRATIVE_JS = `
         window.speechSynthesis.speak(u);
       }catch(e){}
     }
-    if(!canSpeak && vDetail){
-      vDetail.querySelectorAll("[data-bo-speak]").forEach(function(sb){ sb.classList.add("is-hidden"); });
-    }
-    if(vDetail){
-      vDetail.addEventListener("click", function(e){
-        var sb = e.target.closest && e.target.closest("[data-bo-speak]");
-        if(sb){ speakTerm(sb.getAttribute("data-bo-speak")); return; }
-        var jb = e.target.closest && e.target.closest("[data-bo-jump]");
-        if(jb){
-          e.preventDefault();
-          var jh = jb.getAttribute("data-bo-jump");
-          if(jh && window.__learnJumpToAnchor){
-            try{ history.replaceState(null, "", jh); }catch(err){}
-            window.__learnJumpToAnchor(jh, false);
-          }
-        }
-      });
-    }
-
-    function renderVDetail(idx, masked){
-      if(!vDetail) return;
-      if(masked){
-        swapBox(vDetail, function(){
-          vDetail.innerHTML = '<p class="bo-vdetail-empty">自测遮挡模式已隐藏释义防剧透——点击下方任意词卡即可同时掀开答案并查看精讲与同义表达。</p>';
-        }, true);
-        return;
-      }
+    function renderVDetail(card, idx){
       var it = vItems[idx];
       if(!it) return;
       var volIco = window.__learnIcon ? window.__learnIcon("volume") : "";
@@ -1913,24 +2018,33 @@ export const OPEN_NARRATIVE_JS = `
         ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
         : "";
       var jumpHtml = it.anchorHash
-        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" data-press>↑ 正文：' + escHtml(it.anchorLabel || "定位讲解") + '</a>'
+        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" title="' + escHtml(it.anchorLabel || "定位讲解") + '" data-press>↑ 正文</a>'
         : "";
-      swapBox(vDetail, function(){
-        vDetail.innerHTML =
-          '<div class="bo-vdetail-hd">' +
-            '<span class="bo-vdetail-title">' +
-              '<span class="bo-vdetail-en">' + it.en + '</span>' +
-              '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
-              (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
-              speakHtml +
-              jumpHtml +
-            '</span>' +
-            '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
-          '</div>' +
-          akaHtml +
-          '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
-          (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '');
-      }, true);
+      var detail = document.createElement("div");
+      detail.setAttribute("data-bo-vdetail", "");
+      detail.innerHTML =
+        '<div class="bo-vdetail-hd">' +
+          '<span class="bo-vdetail-en" lang="en">' + it.en + '</span>' +
+          '<span class="bo-vdetail-zh">' + it.zh + '</span>' +
+          '<span class="bo-vdetail-tier ' + (it.core ? 'is-core' : 'is-bridge') + '">' + (it.core ? '核心精讲' : '英汉衔接') + '</span>' +
+          (it.ph ? '<span class="bo-vdetail-ph">' + it.ph + '</span>' : '') +
+        '</div>' +
+        akaHtml +
+        '<p class="bo-vdetail-def">' + (it.def || (it.zh + '。')) + '</p>' +
+        (it.warn ? '<div class="bo-vdetail-warn"><strong>易错提醒：</strong>' + it.warn + '</div>' : '') +
+        (speakHtml || jumpHtml ? '<div class="bo-vdetail-actions">' + speakHtml + jumpHtml + '</div>' : '');
+      detail.addEventListener("click", function(e){
+        if(e.target.closest("[data-bo-speak]")) speakTerm(it.enRaw);
+        if(e.target.closest("[data-bo-jump]")){
+          activeTerm.close(false, true);
+          if(window.__learnJumpToAnchor){
+            e.preventDefault();
+            try{ history.replaceState(null, "", it.anchorHash); }catch(err){}
+            window.__learnJumpToAnchor(it.anchorHash, false);
+          }
+        }
+      });
+      openTerm(card, detail, it.enRaw);
     }
 
     var vfRow = root.querySelector("[data-bo-vfilter]");
@@ -1945,12 +2059,6 @@ export const OPEN_NARRATIVE_JS = `
             var hide = (mode === "core" && tier !== "core") || (mode === "bridge" && tier !== "bridge");
             card.classList.toggle("is-hidden", hide);
           });
-          var firstVis = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
-          if(firstVis && (vGrid.getAttribute("data-mask") || "none") === "none"){
-            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
-            firstVis.classList.add("is-sel");
-            renderVDetail(Number(firstVis.getAttribute("data-bo-vi")), false);
-          }
           replaySwap(vGrid);
         });
       });
@@ -1965,37 +2073,15 @@ export const OPEN_NARRATIVE_JS = `
           vGrid.querySelectorAll(".is-peek").forEach(function(x){ x.classList.remove("is-peek"); });
           vmRow.querySelectorAll("[data-mask]").forEach(function(x){ x.classList.toggle("is-on", x === b); });
           if(window.__labSyncSlider) window.__labSyncSlider(b);
-          if(m !== "none"){
-            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
-            renderVDetail(-1, true);
-          }else{
-            var sel = vGrid.querySelector(".bo-vcard:not(.is-hidden)");
-            if(sel){
-              sel.classList.add("is-sel");
-              renderVDetail(Number(sel.getAttribute("data-bo-vi")), false);
-            }
-          }
         });
       });
       vGrid.querySelectorAll(".bo-vcard").forEach(function(card){
         card.addEventListener("click", function(){
-          var maskMode = vGrid.getAttribute("data-mask") || "none";
-          var vi = Number(card.getAttribute("data-bo-vi"));
-          if(maskMode !== "none"){
-            var willPeek = !card.classList.contains("is-peek");
-            card.classList.toggle("is-peek", willPeek);
-            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
-            if(willPeek){
-              card.classList.add("is-sel");
-              renderVDetail(vi, false);
-            }else{
-              renderVDetail(-1, true);
-            }
-          }else{
-            vGrid.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
-            card.classList.add("is-sel");
-            renderVDetail(vi, false);
+          if(vGrid.dataset.mask !== "none" && !card.classList.toggle("is-peek")){
+            if(activeTerm) activeTerm.close(false);
+            return;
           }
+          renderVDetail(card, Number(card.dataset.boVi));
         });
       });
     }

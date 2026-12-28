@@ -891,7 +891,7 @@ export const MOTION_JS = `
     return {stop:function(){stopped=true;}};
   };
 
-  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 柔和三次缓动） ── */
+  /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 四次缓入缓出） ── */
   var scrollRaf=0, trackingAnchor=false;
   function finishLabScroll(){
     scrollRaf=0;
@@ -931,13 +931,10 @@ export const MOTION_JS = `
       if(opts&&opts.onComplete) opts.onComplete();
       return 0;
     }
-    var autoDur=mode==="gentle"
-      ? Math.round(Math.max(320,Math.min(420,300+Math.sqrt(dist)*2)))
-      : Math.round(Math.max(340,Math.min(480,320+Math.sqrt(dist)*3)));
+    var autoDur=Math.round(Math.min(820,550+Math.sqrt(dist)*(mode==="gentle"?5:4)));
     var dur=(opts&&opts.duration)?Math.max(320,Math.min(1200,opts.duration)):autoDur;
     var t0=0;
-    /* 柔和三次缓动（峰值速度仅为五次方的 48%，起止圆润、中段不瞬移） */
-    function ease(p){return p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;}
+    function ease(p){return p<0.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2;}
     function step(now){
       if(!t0) t0=now;
       var p=Math.min(1,(now-t0)/dur);
