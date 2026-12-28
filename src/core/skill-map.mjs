@@ -57,7 +57,7 @@ export const SKILL_MAP_CSS = `
 .sm-switch::before{content:"";width:11px;height:11px;border-radius:inherit;background:var(--lab-surface);transition:transform 180ms var(--sm-ease)}
 [aria-checked="true"] .sm-switch{background:var(--accent)}
 [aria-checked="true"] .sm-switch::before{background:var(--on-accent);transform:translateX(11px)}
-.sm-scale{width:5ch;white-space:nowrap;text-align:center;font:700 12px/1 var(--round);font-variant-numeric:tabular-nums}
+.sm-scale{contain:layout size;width:5ch;height:1em;white-space:nowrap;text-align:center;font:700 12px/1 var(--round);font-variant-numeric:tabular-nums}
 .sm-frame{position:relative;display:flex;flex:1;min-height:0;overflow:hidden;perspective:950px}
 .sm-map .sm-stage{min-height:0;overflow:clip;background:transparent;outline-offset:-4px}
 .sm-sky,.sm-dots{position:absolute;inset:0;pointer-events:none}
@@ -185,7 +185,7 @@ export const SKILL_MAP_CSS = `
   transform:translate(-50%,-50%);border:.14em solid var(--tone);background:var(--lab-surface);
 }
 .sm-port.sm-out{left:100%;background:var(--tone);box-shadow:inset 0 0 0 .08em var(--lab-surface)}
-.sm-meta{font-size:.71em;font-weight:700;color:var(--tone);white-space:nowrap;overflow:hidden}
+.sm-meta{font-size:.71em;font-weight:700;color:var(--tone);white-space:nowrap}
 .sm-blocks{gap:.18em}
 .sm-blocks i{width:.6em;height:.6em;background:var(--lab-border-soft);border-radius:.1em}
 .sm-blocks i.sm-filled{background:var(--tone)}
@@ -197,25 +197,20 @@ export const SKILL_MAP_CSS = `
 }
 .sm-map .sm-muted,.sm-map .sm-wire.sm-muted{opacity:.18}
 .sm-map .sm-quiet{opacity:0;pointer-events:none}
-.sm-map[data-lod="0"] .sm-head{font-size:1.35em;padding:.85em .75em}
-.sm-map[data-lod="0"] .sm-node{box-shadow:none;gap:.25em}
-.sm-map[data-lod="0"] .sm-row{font-size:1.28em}
-.sm-map[data-lod="0"] :is(.sm-sub,.sm-blocks){display:none}
-.sm-map[data-lod="0"] .sm-meta{font-size:1em}
-/* 树状图还需容纳周次以及较长的 LAB 节号。 */
-.sm-map[data-lod="0"][data-layout="tree"] .sm-meta:has(.sm-bridge-badge){font-size:.82em}
-.sm-map[data-lod="0"] .sm-wire{stroke-width:3.6}
-.sm-map[data-lod="0"] .sm-label{font-size:1.08em}
-.sm-map[data-lod="0"] .sm-branch-name{font-size:1.38em}
-.sm-map[data-lod="0"] .sm-branch{opacity:.8}
-.sm-overview .sm-node .sm-row,.sm-overview .sm-node .sm-veil,.sm-overview .sm-note-mark{visibility:hidden}
-.sm-overview .sm-node .sm-meta{position:absolute;inset:0;justify-content:center}
-.sm-overview .sm-meta > :not(.sm-code,.sm-bridge-badge){display:none}
-.sm-overview .sm-code{font-size:2em;margin:0}
-.sm-map .sm-overview .sm-head{font-size:1.72em;padding:.62em}
-.sm-overview .sm-head :is(.sm-count,.sm-ring){display:none}
-.sm-map .sm-overview .sm-wire.sm-trunk{stroke-width:6}
-
+/* 各级共用同一套文字槽位。只移动字层，不改变卡片或邻接边的几何。 */
+.sm-ready .sm-node :is(.sm-row,.sm-sub,.sm-veil,.sm-note-mark),
+.sm-ready .sm-meta > :not(.sm-bridge-badge),.sm-ready .sm-head :is(.sm-count,.sm-ring){
+  transition:opacity 220ms cubic-bezier(.22,1,.36,1),transform 220ms cubic-bezier(.22,1,.36,1);
+}
+.sm-map[data-lod="0"] .sm-node .sm-row{transform:translateY(.4em) scale(1.06)}
+.sm-map[data-lod="0"] .sm-node :is(.sm-sub,.sm-blocks){
+  opacity:0;transform:translateY(4px);pointer-events:none;
+}
+.sm-overview .sm-node :is(.sm-row,.sm-veil,.sm-note-mark),
+.sm-overview .sm-meta > :not(.sm-code,.sm-bridge-badge),
+.sm-overview .sm-head :is(.sm-count,.sm-ring){opacity:0;pointer-events:none}
+.sm-overview .sm-node .sm-code{transform:translate(calc(7.7em - 50%),1.7em) scale(1.65);transform-origin:center}
+.sm-map[data-lod="0"] .sm-overview .sm-node .sm-row{transform:translateY(.75em)}
 .sm-mini{
   position:absolute;bottom:12px;right:12px;width:clamp(94px,15%,144px);height:auto;aspect-ratio:1.7;
   touch-action:none;-webkit-touch-callout:none;cursor:crosshair;overflow:hidden;
@@ -492,25 +487,40 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     modes.setAttribute("role", "group");
     modes.setAttribute("aria-label", "画布布局");
     for (const [key, name] of [["week", "周次流图"], ["tree", "知识树"]]) {
-      button(modes, "sm-mode", name, () => setLayoutMode(key)).dataset.mode = key;
+      const control = button(modes, "sm-mode", name, () => setLayoutMode(key));
+      control.dataset.mode = key;
+      if (opts.hud && key === "week") {
+        control.setAttribute("aria-label", name);
+        control.textContent = "周次";
+        el(control, "sm-long", "流图");
+      }
     }
     const tools = el(hud, "sm-tools");
-    const searchButton = button(tools, "sm-find", "搜索节点 (/)", openSearch, "search");
+    const searchButton = button(tools, "sm-find", "本图搜索 (/)", openSearch, "search");
+    if (opts.hud) {
+      searchButton.append("本图搜索");
+      el(searchButton, "", "/", "kbd");
+    }
     const arrange = button(tools, "sm-arrange", "整理布局", () => {
       arranging = !arranging;
       arrange.setAttribute("aria-pressed", String(arranging));
       map.classList.toggle("sm-editing", arranging);
       reset.hidden = !arranging;
+      updateFilterMark();
       closePreview(false);
     });
     arrange.setAttribute("aria-pressed", "false");
-    const reset = button(tools, "sm-reset", "复原默认", () => savePositions({}));
+    const reset = button(tools, "sm-reset", "复原位置", () => savePositions({}));
     reset.hidden = true;
     const filters = el(hud, "sm-filters");
     filters.setAttribute("role", "group");
     filters.setAttribute("aria-label", "考纲与复盘");
     for (const [key, name] of Object.entries(scopes)) {
       button(filters, "sm-filter", name, () => setExamFilter(key)).dataset.scope = key;
+    }
+    if (opts.hud) {
+      opts.hud.layout.append(modes);
+      opts.hud.filter.append(filters, tools);
     }
     const actions = el(hud, "sm-actions");
     const toggle = button(actions, "sm-fog", "闯关迷雾", () => setFog(!fog));
@@ -519,8 +529,8 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     button(actions, "sm-zoom", "缩小", () => camera.zoomBy(1 / 1.3), "minus");
     const scaleText = el(actions, "sm-scale");
     button(actions, "sm-zoom", "放大", () => camera.zoomBy(1.3), "plus");
-    button(actions, "sm-fit", "全图居中", () => camera.fit(), "fit");
-
+    const center = button(actions, "sm-fit", "全图居中", () => fit(), "fit");
+    if (opts.hud) center.append("回中");
     const frame = el(map, "sm-frame", null, "div");
     const stage = el(frame, "pz-stage sm-stage", null, "div");
     stage.tabIndex = 0;
@@ -800,7 +810,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       updateMastery(mastery);
       syncMiniBase();
       camera?.setNaturalSize(width, height, false);
-      if (switching) camera.fit(!reduced());
+      if (switching) fit(!reduced());
     }
 
     // 分开沿入边、出边遍历，避免走回同一前置的其他分支。环与多重边均只处理一次。
@@ -943,11 +953,15 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       refreshFog();
       opts.onToggleFog?.(fog);
     }
+    function updateFilterMark() {
+      opts.hud?.trigger.toggleAttribute("data-mark", scope !== "all" || arranging);
+    }
     function setExamFilter(next) {
       if (!Object.hasOwn(scopes, next)) return;
       for (const btn of filters.children) btn.setAttribute("aria-pressed", String(next === btn.dataset.scope));
       if (scope === next) return;
       scope = next;
+      updateFilterMark();
       highlight();
       opts.onExamFilterChange?.(scope);
     }
@@ -1110,9 +1124,10 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
 
     function closeSearch() {
       finder.hidden = true;
-      searchButton.focus({ preventScroll: true });
+      (opts.hud?.trigger || searchButton).focus({ preventScroll: true });
     }
     function openSearch() {
+      opts.hud?.onSearch();
       closePreview(false);
       finder.hidden = false;
       query.value = "";
@@ -1150,7 +1165,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
     });
     // The mobile dialog also captures Escape, so handle search one level earlier.
     function shortcuts(e) {
-      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || map.closest("[inert]")) return;
       if (e.key === "Escape" && !finder.hidden) closeSearch();
       else if (e.key === "Escape" && (selected || peekId || keyboard || hovered)) closePreview(true);
       else if (e.key === "/" && !e.target.closest("input,textarea,select,[contenteditable]") &&
@@ -1366,16 +1381,48 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       if (restore || prior) highlight();
     }
 
+    // 只给自动取景留白，拖动、捏合、缩略图仍共用整块舞台的逻辑坐标。
+    function insets() {
+      if (!opts.hud) return { top: 0, bottom: 0 };
+      const { head } = opts.hud;
+      const top = parseFloat(getComputedStyle(head).top) + head.offsetHeight;
+      const bottom = parseFloat(getComputedStyle(map).getPropertyValue("--hud-bottom"));
+      return { top, bottom };
+    }
+    function frameRect(rect, pad, limit, animate) {
+      const { top, bottom } = insets();
+      const w = stage.clientWidth, h = stage.clientHeight - top - bottom;
+      const scale = Math.min(limit, Math.max(100, w - 2 * pad) / rect.w, Math.max(80, h - 2 * pad) / rect.h);
+      camera.setState({ scale, tx: w / 2 - midX(rect) * scale, ty: top + h / 2 - midY(rect) * scale }, animate);
+    }
+    let fitted;
+    function fit(animate = true, initial = false) {
+      if (!opts.hud) return camera.fit(animate);
+      const [first, second] = groups;
+      // 窄屏先看首周，竖屏平板先看前两周。回中始终容纳全图。
+      if (initial && mode === "week" && first && stage.clientWidth <= 1000) {
+        const last = stage.clientWidth > 720 && second ? second : first;
+        frameRect({ ...first, w: last.x + last.w - first.x, h: Math.max(first.h, last.h) }, 20, 1.18, false);
+      } else {
+        frameRect({ x: 0, y: 0, w: width, h: height }, 16, 1.2, animate);
+      }
+      fitted = { ...camera.getState(), initial };
+    }
+    function refit() {
+      if (!fitted || map.closest("[inert]")) return;
+      const { scale, tx, ty } = camera.getState();
+      if (scale === fitted.scale && tx === fitted.tx && ty === fitted.ty) fit(false, fitted.initial);
+    }
     function focusNode(id, animate = true) {
       const item = nodes.get(id);
       if (!item) return;
       active = id;
-      camera.focusRect(item.n, { padding: 22, maxScale: 1.32, animate });
+      frameRect(item.n, 22, 1.32, animate);
       highlight();
     }
     function focusGroup(id, animate = true) {
       const group = groups.find(g => g.id === id);
-      if (group) camera.focusRect(group, { padding: 16, maxScale: 1.18, animate });
+      if (group) frameRect(group, 16, 1.18, animate);
     }
     function onKey(event) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
@@ -1384,7 +1431,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       if (key === "Escape") closePreview(true);
       else if (key === "+" || key === "=") camera.zoomBy(1.3);
       else if (key === "-") camera.zoomBy(1 / 1.3);
-      else if (key === "0") camera.fit();
+      else if (key === "0") fit();
       else if (stage.contains(event.target) && key.startsWith("Arrow") && nodes.size) {
         const ids = [...nodes.keys()];
         const i = ids.indexOf(event.target.dataset.nodeId || active);
@@ -1403,7 +1450,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       if (group) focusGroup(group.dataset.groupId);
       if (btn.matches(".sm-exam")) {
         const exam = layout.exams.find(e => e.href === btn.getAttribute("href"));
-        if (exam) camera.focusRect({ ...exam, h: 32 }, { maxScale: 1.1 });
+        if (exam) frameRect({ ...exam, h: 32 }, 16, 1.1, true);
       }
       if (!btn.dataset.nodeId) return;
       hovered = null;
@@ -1412,8 +1459,9 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       if (selected && selected !== keyboard) closePreview(false);
       const { x, y, w, h } = nodes.get(keyboard).n;
       const { scale, tx, ty } = view;
-      if (tx + x * scale < 0 || tx + (x + w) * scale > view.w || ty + y * scale < 0 ||
-          ty + (y + h) * scale > view.h || scale < .62) focusNode(keyboard);
+      const { top, bottom } = insets();
+      if (tx + x * scale < 0 || tx + (x + w) * scale > view.w || ty + y * scale < top ||
+          ty + (y + h) * scale > view.h - bottom || scale < .62) focusNode(keyboard);
       else highlight();
     });
     stage.addEventListener("focusout", () => {
@@ -1535,25 +1583,36 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
         lod = next;
         map.dataset.lod = String(lod);
       }
-      if (overview !== (scale < .23)) {
-        overview = scale < .23;
+      const nextOverview = overview ? scale <= .25 : scale < .21;
+      if (overview !== nextOverview) {
+        overview = nextOverview;
         world.classList.toggle("sm-overview", overview);
       }
       astro?.sync(scale, tx, ty);
       syncBackground();
-      const text = Math.round(scale * 100) + "%";
-      if (scaleText.textContent !== text) scaleText.textContent = text;
     }
 
     setOverlay(opts.overlay || opts.userOverlay || graphData.userOverlay);
     setExamFilter(scope);
+    updateFilterMark();
     if (!miniObserver) measureMini();
     camera = window.__labPanZoom(stage, world, {
       natW: width, natH: height, minScale: .02, maxScale: 2.8, maxFitScale: 1.2, pad: 16, onFrame: syncView,
       onSettle: () => syncBackground(true),
-      onChange: (scale, tx, ty) => opts.onCameraChange?.({ scale, tx, ty }),
+      onChange(scale, tx, ty) {
+        // 按钮推镜只提交一次目标读数，逐帧跟随合成矩阵时不改文字。
+        const text = Math.round(scale * 100) + "%";
+        if (scaleText.textContent !== text) scaleText.textContent = text;
+        opts.onCameraChange?.({ scale, tx, ty });
+      },
     });
+    const fitObserver = opts.hud && window.ResizeObserver ? new ResizeObserver(refit) : null;
+    if (fitObserver) {
+      fitObserver.observe(stage);
+      fitObserver.observe(opts.hud.head);
+    }
     if (nodes.has(active)) focusNode(active, false);
+    else if (opts.hud) fit(false, true);
     else if (camera.getState().scale < .28 && nodes.size) {
       const first = nodes.values().next().value.n;
       const group = groups.find(g => g.id === first.groupId);
@@ -1561,6 +1620,7 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
       else camera.focusPoint(Math.max(midX(first), view.w / 1.96 - 32), midY(first), .98, false);
     }
     nodes.get(opts.justLitId)?.card.classList.add("sm-pulse");
+    const readyFrame = requestAnimationFrame(() => map.classList.add("sm-ready"));
 
     const controller = {
       updateMastery, setFog, setExamFilter, setOverlay, setLayoutMode, setBridges, focusNode, focusGroup,
@@ -1568,13 +1628,16 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
         pathIds = Array.from(nodeIds || []).filter(id => nodes.has(id));
         highlight();
       },
-      fit: camera.fit, getCameraState: camera.getState,
+      fit, getCameraState: camera.getState,
+      dismissSearch() { finder.hidden = true; },
       restoreCameraState(state) { camera.setState(state, false); },
       destroy() {
+        cancelAnimationFrame(readyFrame);
         clearTimeout(openTimer);
         clearTimeout(peekTimer);
         paletteObserver.disconnect();
         miniObserver?.disconnect();
+        fitObserver?.disconnect();
         window.removeEventListener("resize", measureMini);
         window.removeEventListener("scroll", invalidateMini, true);
         window.removeEventListener("resize", invalidateMini);
@@ -1584,6 +1647,9 @@ function installSkillMap({ layoutGraph, routeEdge, ports }, observatory) {
         document.removeEventListener("keydown", shortcuts, true);
         clearTimeout(switchTimer);
         camera.destroy();
+        modes.remove();
+        filters.remove();
+        tools.remove();
         map.remove();
         if (instances.get(hostEl) === controller) instances.delete(hostEl);
       },
