@@ -614,6 +614,43 @@ runModelCheck({
       }
     }
   }
+  // 两个真实 Store，各自有尚未刷新的 Storage 副本。显式区分同字段覆盖和同基点并发。
+  for (const scenario of ["observed", "sibling", "follow-scratch"]) {
+    const key = "learn-plugins-v2.math206";
+    let disk = null;
+    function replica() {
+      const win = new EventTarget();
+      let local = disk;
+      const storage = {
+        getItem: k => k === key ? local : null,
+        setItem(k, value) { if (k === key) local = disk = value; },
+      };
+      boot(win, storage, class extends Event {});
+      return {
+        write(patch) { win.LearnStore.setPlugins(patch, "math206"); },
+        refresh() { local = disk; },
+        deliver(oldValue, newValue) {
+          local = disk;
+          win.dispatchEvent(Object.assign(new Event("storage"), { key, oldValue, newValue, storageArea: storage }));
+        },
+      };
+    }
+    const a = replica(), b = replica();
+    a.write({ figure: false, scratch: false });
+    const seed = disk;
+    // B 可以先读到值，稍后才收到事件。另测两页都从空表开始、B 最后提交。
+    if (scenario !== "sibling") b.refresh();
+    b.write({ figure: true });
+    const overwrite = disk;
+    if (scenario === "follow-scratch") a.write({ scratch: true }); // A 还没读到 B 的新值
+    b.deliver(null, seed);
+    a.deliver(seed, overwrite);
+    const expected = { figure: true, scratch: scenario === "follow-scratch" };
+    const got = JSON.parse(disk);
+    assert(got.figure === expected.figure && got.scratch === expected.scratch,
+      "INV-10 延迟投递吞掉同字段覆盖 " + JSON.stringify({ scenario, seed, overwrite, expected, got }));
+    cases++;
+  }
   if (failures === priorFailures) console.log("  ✔ 4b. plugin event ordering    " + cases + " two-tab cases checked");
 }
 

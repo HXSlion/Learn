@@ -2364,9 +2364,23 @@ async function verifyPluginRaces(browser, engine) {
     const set = (p, patch) => p.evaluate(patch => window.LearnStore.setPlugins(patch, "math206"), patch);
     await a.evaluate(() => window.LearnStore.resetAllPlugins());
     await expectOverrides("初始重置", null);
-    // 保留紧邻的两次跨页写入，不能先等待 A 的事件在 B 上被处理。
+    // 同字段「覆盖」需要因果顺序。A 的 setItem 返回时，B 的 Storage 副本可能仍为空。
+    // 在 B 读到旧值的同一任务里写一次，不依赖 storage 事件或 UI 已刷新。
+    // 不同字段的并发写入继续由上面的 UI / API / global 三组独立覆盖。
     await set(a, seed);
-    await set(b, { figure: true });
+    await b.waitForFunction(seed => {
+      const api = window.LearnStore;
+      const current = api.getCoursePluginOverrides("math206");
+      return current.figure === seed.figure && current.scratch === seed.scratch;
+    }, seed, { polling: 25, timeout: 5000 });
+    const overwrite = await b.evaluate(() => {
+      const api = window.LearnStore;
+      const before = api.getCoursePluginOverrides("math206");
+      api.setPlugins({ figure: true }, "math206");
+      return { before, after: api.getCoursePluginOverrides("math206") };
+    });
+    test(isDeepStrictEqual(overwrite.before, seed) && isDeepStrictEqual(overwrite.after, { figure: true, scratch: false }),
+      "overwrite 覆盖前后存储值错误 " + JSON.stringify(overwrite));
     await expectOverrides("overwrite", { figure: true, scratch: false });
     await set(b, { scratch: true });
     await expectOverrides("overwrite 后续改手写", { figure: true, scratch: true });
@@ -3946,7 +3960,10 @@ async function verifyReviewEntry(browser, engine) {
     const page = await browser.newPage({ viewport: { width, height: width === 834 ? 1112 : width === 1440 ? 900 : 844 } });
     const errors = [];
     page.on("crash", () => errors.push("crash"));
-    page.on("pageerror", e => errors.push(e.message));
+    page.on("pageerror", e => errors.push({ type: "pageerror", name: e.name, message: e.message, stack: e.stack, url: page.url() }));
+    page.on("console", m => {
+      if (m.type() === "error") errors.push({ type: "console.error", message: m.text(), location: m.location() });
+    });
     try {
       await page.goto(baseUrl + "/index.html");
       await page.evaluate(() => document.fonts.ready);
@@ -3959,7 +3976,7 @@ async function verifyReviewEntry(browser, engine) {
       check(engine, await page.isVisible('#rv-course-seg [data-rv-course="biol110"].is-on'),
         width + "px 复盘页课程切换不可用");
     } finally {
-      check(engine, !errors.length, width + "px 首页进入复盘 " + errors.join(" | "));
+      check(engine, !errors.length, width + "px 首页进入复盘 " + JSON.stringify(errors));
       await page.close();
     }
   }

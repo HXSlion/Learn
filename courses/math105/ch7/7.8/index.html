@@ -8409,7 +8409,16 @@ document.addEventListener("DOMContentLoaded",function(){
   window.addEventListener("storage",function(e){
     if(e.key===null || e.key===MKEY || e.key===MPKEY) syncMotion();
   });
-  // 复盘页不参与跨文档转场。来源同步退出，避免 Chromium 因两端配置不一致中止快照。
+  // 复盘页不参与跨文档转场。先同步更新来源样式，若浏览器已选定快照，
+  // 在旧文档的 pageswap 阶段跳过这一次转场，避免目标页拒绝接管。
+  function opensReview(url){
+    if(!url) return false;
+    var dest=new URL(url,location.href);
+    return dest.origin===location.origin && dest.pathname.endsWith("/review.html");
+  }
+  window.addEventListener("pageswap",function(e){
+    if(e.viewTransition && opensReview(e.activation?.entry?.url)) e.viewTransition.skipTransition();
+  });
   if(window.navigation){
     var reviewOptOut;
     function resetReviewTransition(){
@@ -8417,11 +8426,11 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     window.navigation.addEventListener("navigate",function(e){
       resetReviewTransition();
-      var dest=new URL(e.destination.url);
-      if(e.destination.sameDocument||dest.origin!==location.origin||!dest.pathname.endsWith("/review.html")) return;
+      if(e.destination.sameDocument||!opensReview(e.destination.url)) return;
       reviewOptOut=document.createElement("style");
       reviewOptOut.textContent="@view-transition{navigation:none}";
       document.head.appendChild(reviewOptOut);
+      void document.documentElement.offsetWidth;
       e.signal.addEventListener("abort",resetReviewTransition,{once:true});
     });
     window.addEventListener("pageshow",resetReviewTransition);
