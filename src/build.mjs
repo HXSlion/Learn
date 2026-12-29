@@ -304,12 +304,14 @@ function projectCourseGraph(cDir, course, lessons, examRecords) {
       if (!key) throw new Error(`${file} ${id}.evidence.examRefs: 题号 ${ref} 不存在或对应多场考试`);
       return key;
     });
+    const ledgerKeys = [...drillKeys, ...examRefs];
+    if (published) lessonGraphMap.get(lessonId).ledgerKeys = ledgerKeys;
     return {
       ...base, subtitle, groupId, x, y, w, h, lessonId,
       href: published ? `${chapterId}/${secId}/index.html` : undefined,
       blockIndices: blocks.flatMap(b => b.blockIndices),
       evidence: {
-        ledgerKeys: [...drillKeys, ...examRefs], memoryKeys,
+        ledgerKeys, memoryKeys,
         requiredKeys: node.evidence?.requiredDrill ? drillKeys : [], examRefs,
       },
     };

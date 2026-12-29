@@ -663,9 +663,9 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   // 固定打印内容，切换屏幕筛选或盲测不会漏印其他组。
   const printBlock = (item, title) => `<article class="a4-block">
     <h3>${title}</h3>${coreContent(item)}
-    ${item.desc ? `<div>${lines(item.desc)}</div>` : ""}
-    ${item.diff ? `<div><strong>辨析　</strong>${lines(item.diff)}</div>` : ""}
-    ${item.pit ? `<div><strong>易错　</strong>${lines(item.pit)}</div>` : ""}
+${item.desc ? `    <div>${lines(item.desc)}</div>` : ""}
+${item.diff ? `    <div><strong>辨析　</strong>${lines(item.diff)}</div>` : ""}
+${item.pit ? `    <div><strong>易错　</strong>${lines(item.pit)}</div>` : ""}
   </article>`;
   const printSheet = `<section class="a4-sheet">
     <h1>${esc(course.title)} · ${hrich(examData.shortTitle || examData.title)} · A4 速记单</h1>

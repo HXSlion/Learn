@@ -871,7 +871,7 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
 }
 
 // 只在有图学案中内联。概念块使用稳定 id，正文、搜索和纸耳始终使用原始下标。
-function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCanvas, createRenderer, observatory, mountReadingSky) {
+function initLessonGraph({ courseId, id, nodeId, storageKey, blocks, ledgerKeys }, installCanvas, createRenderer, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -905,7 +905,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
     return record?.deletedAt == null ? record : null;
   }
   const drillKeys = [...content.querySelectorAll("[data-drill]")].map(el => id + "::" + el.dataset.drill);
-  store.registerProgressNodes?.([{ id, courseId, nodeId, storageKey, evidence: { ledgerKeys: drillKeys } }]);
+  store.registerProgressNodes([{ id, courseId, nodeId, storageKey, evidence: { ledgerKeys } }]);
   function refreshProgress() {
     const done = new Set(currentProgress()?.completedBlocks);
     const count = blocks.filter(block => done.has(block.id)).length;
@@ -924,31 +924,11 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
     if (refreshProgress()) finish(false, true);
   }));
   document.addEventListener("learn:ledger", refreshProgress);
-  function resetLocalLesson() {
-    const snapshot = store.getLedgerResult();
-    if (!snapshot.ok) return snapshot;
-    // 旧章印会在下次加载时补录到账本，先清本节缓存。
-    const legacy = JSON.parse(localStorage.getItem("learn.drills.v1") || "{}");
-    if (legacy?.[id]) {
-      delete legacy[id];
-      localStorage.setItem("learn.drills.v1", JSON.stringify(legacy));
-    }
-    const node = store.upsertNode(storageKey, { status: "unvisited", completedBlocks: [], deletedAt: Date.now() });
-    if (!node || node.ok === false) return { ok: false };
-    for (const key of Object.keys(snapshot.map)) {
-      if (key.startsWith(id + "::") && !store.removeLedger(key)?.ok) return { ok: false };
-    }
-    return { ok: true };
-  }
   dock.querySelector("[data-reset-lesson]").addEventListener("click", () => {
-    if (!confirm("重学本节？将清除本节内容块进度和自测记录，保留笔记与其他章节。")) return;
-    try {
-      const result = store.resetLessonProgress
-        ? store.resetLessonProgress(courseId, nodeId, storageKey)
-        : resetLocalLesson();
-      if (result?.ok) return location.reload();
-    } catch {}
-    window.__labToast("未能完全重置，请检查本地存储后重试");
+    if (!confirm("重学本节？本节进度和关联练习记录将重置，记忆卡与笔记保留。")) return;
+    const result = store.resetLessonProgress(courseId, nodeId, storageKey);
+    if (result.ok) return location.reload();
+    window.__labToast("重置失败，请检查本地存储");
   });
 
   function syncScratchpads() {
@@ -1458,7 +1438,7 @@ export function renderSectionPage({
   // 等插图、画布等插件按正常宽度完成初始化，再按概念块收起正文。
   if (lessonGraph) {
     const { courseId, id, nodeId, storageKey, blocks } = lessonGraph;
-    const data = { courseId, id, nodeId, storageKey, blocks: blocks.map(({ id, blockIndices, kind, title }) => ({ id, blockIndices, kind, title })) };
+    const data = { courseId, id, nodeId, storageKey, ledgerKeys: lessonGraph.ledgerKeys, blocks: blocks.map(({ id, blockIndices, kind, title }) => ({ id, blockIndices, kind, title })) };
     mapData = `<script type="application/json" id="lesson-map-data">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
     l3CssParts.push(LESSON_GRAPH_CSS);
     l3JsParts.push(`(${initLessonGraph.toString()})(JSON.parse(document.getElementById("lesson-map-data").textContent), ${installLessonCanvas.toString()}, ${createMapRenderer.toString()}, ${observatory.toString()}, ${mountReadingSky.toString()});`);
@@ -1583,7 +1563,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} §${section.id}`, ctxShort: `§${
     <div class="meta">
       <span class="pill hi">${m.minutes ?? section.minutes ?? 60} 分钟</span>
       <span class="pill">${m.drills ?? section.drills ?? totalDrills} 道自测</span>
-      ${m.prereq ? `<span class="pill">前置：${m.prereq.replace("§", "")}</span>` : ""}
+      ${m.prereq ? `<span class="pill">前置：${esc(m.prereq)}</span>` : ""}
     </div>
     ${mobStageBar}
     ${lessonDock}
