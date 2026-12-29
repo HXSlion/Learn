@@ -5459,6 +5459,148 @@ async function verifyM13(browser, engine) {
   } finally { await page.close(); }
 }
 
+// Capture the actual canvas calls, including the optional fillText width. Keep
+// instrumentation inside this isolated browser context and out of the hot path.
+async function verifyM14(browser, engine) {
+  const test = (ok, message) => check(engine, ok, "M14 " + message);
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.setDefaultTimeout(9000);
+  await page.addInitScript(() => {
+    const boxes = new WeakMap(), proto = CanvasRenderingContext2D.prototype;
+    const { roundRect } = Path2D.prototype, { setTransform, stroke, fillText } = proto;
+    Path2D.prototype.roundRect = function(x, y, w, h, r) {
+      boxes.set(this, { x, y, w, h, r });
+      return roundRect.apply(this, arguments);
+    };
+    const map = ctx => ctx.canvas.classList.contains("sm-canvas");
+    proto.setTransform = function() {
+      if (map(this)) window.paintLog = { strokes: [], labels: [] };
+      return setTransform.apply(this, arguments);
+    };
+    proto.stroke = function(path) {
+      if (map(this)) {
+        const { e, f } = this.getTransform();
+        window.paintLog.strokes.push({ ...boxes.get(path), tx: e, ty: f,
+          width: this.lineWidth, color: this.strokeStyle.toLowerCase(), alpha: this.globalAlpha });
+      }
+      return stroke.apply(this, arguments);
+    };
+    proto.fillText = function(text, x, y, max) {
+      if (map(this)) window.paintLog.labels.push({ text, x, y, max, align: this.textAlign, w: this.measureText(text).width });
+      return fillText.apply(this, arguments);
+    };
+  });
+  const painted = () => page.waitForFunction(() => !window.__learnSkillMap.stats().pending);
+  try {
+    let count = 0;
+    for (const course of ["cs201", "math105", "math206", "biol110"]) {
+      await page.goto(baseUrl + "/courses/" + course + "/index.html");
+      await mapReady(page);
+      await page.evaluate(() => window.__labSetPalette("paper", null, null, { instant: true }));
+      await page.mouse.move(1, 1);
+      await painted();
+      const { exams } = readGraph(course);
+      for (const { id, title, afterGroup } of exams) {
+        const name = course + "/" + id;
+        const layout = await page.evaluate(({ id, title, afterGroup }) => {
+          const m = window.__learnSkillMap, box = m.getExamRect(id), s = m.scale;
+          const groups = m.groups, i = groups.findIndex(g => g.id === afterGroup);
+          const left = m.getGroupRect(afterGroup).right, right = groups[i + 1] ? m.getGroupRect(groups[i + 1].id).left : m.world.right;
+          const label = window.paintLog.labels.find(t => t.text === title);
+          const pill = window.paintLog.strokes.find(p => p.h === 36 && Math.abs(p.x * s + m.tx - box.left) < .1);
+          const x = box.left + box.width / 2, y = box.top + box.height / 2;
+          return { x, y, height: box.height, w: box.width / s, gap: Math.min(box.left - left, right - box.right) / s,
+            centered: label?.align === "center" && Math.abs(label.x * s + m.tx - x) < .1 &&
+              Math.abs(label.y * s + m.ty - y) < .1 && label.max === undefined && box.width / s - label.w >= 52,
+            warm: pill?.color === m.stats().colors.review.toLowerCase() && pill.width === 1.5 };
+        }, { id, title, afterGroup });
+        test(layout.w >= 123.99 && layout.gap >= 22 && layout.height > 0 && layout.height <= 44 &&
+          layout.centered && layout.warm, name + " 冲刺排版 " + JSON.stringify(layout));
+        await page.mouse.move(layout.x, layout.y);
+        await painted();
+        test(await page.evaluate(id => window.__learnSkillMap.stats().hoveredExam === id &&
+          document.querySelector(".sm-canvas").style.cursor === "pointer" &&
+          window.paintLog.strokes.filter(p => p.h === 36 && p.width > 2).length === 1, id), name + " 悬停无反馈");
+        await page.mouse.move(layout.x, layout.y + 50);
+        await painted();
+        test(await page.evaluate(() => !window.__learnSkillMap.stats().hoveredExam &&
+          window.paintLog.strokes.every(p => p.h !== 36 || p.width === 1.5)), name + " 离开未复原");
+        count++;
+      }
+      if (!exams.some(e => e.scope === "midterm")) continue;
+      await page.click("#cp-filter-btn");
+      for (const scope of ["midterm", "final", "all"]) {
+        await page.click('.sm-filter[data-scope="' + scope + '"]');
+        await painted();
+        test(await page.evaluate(({ scope, exams }) => {
+          const m = window.__learnSkillMap;
+          return exams.every(e => {
+            const box = m.getExamRect(e.id);
+            const p = window.paintLog.strokes.find(p => p.h === 36 && Math.abs(p.x * m.scale + m.tx - box.left) < .1);
+            return p && (scope === "all" ? p.alpha === 1 && p.width === 1.5 :
+              scope === e.scope ? p.alpha === 1 && p.width > 2 : Math.abs(p.alpha - .28) < .01);
+          });
+        }, { scope, exams }), course + " 冲刺筛选 " + scope);
+      }
+      await page.keyboard.press("Escape");
+    }
+    test(count === 7, "四课冲刺数量 " + count);
+    const id = "biol110/w1/1.2";
+    await page.evaluate(() => window.LearnStore.upsertNode("biol110::node-cell-endomembrane", { status: "mastered" }));
+    await page.waitForFunction(() => window.__learnSkillMap.nodes.some(n => n.state === "mastered"));
+    await mapCard(page, id).click();
+    await page.mouse.move(1, 1);
+    const issues = await page.evaluate(async ({ palettes, id }) => {
+      const m = window.__learnSkillMap, issues = [];
+      for (const palette of palettes) {
+        window.__labSetPalette(palette, null, null, { instant: true });
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const { colors, rings, dpr } = m.stats(), { strokes } = window.paintLog;
+        const at = (key, p) => {
+          const r = m.getNodeRect(key);
+          return Math.hypot(p.tx / dpr - r.left, p.ty / dpr - r.top) < .2;
+        };
+        const cards = strokes.filter(p => p.w === 228 && p.h === 92);
+        const halos = strokes.filter(p => p.w > 228 && p.h > 92 && p.x < 0);
+        const astro = palette === "astrolabe";
+        if (halos.length !== 1 || !at(id, halos[0]) || (astro ? rings !== 1 : Math.abs(halos[0].width - 2.4) > .01) ||
+            !cards.some(p => at(id, p) && Math.abs(p.width - 2.8) < .01)) issues.push([palette, "焦点外环"]);
+        for (const [sec, rel, tone] of [["1.1", "up", colors.upstream], ["1.3", "down", colors.accent]]) {
+          const n = m.nodes.find(n => n.id === "biol110/w1/" + sec);
+          const card = cards.find(p => at(n.id, p));
+          if (n.rel !== rel || n.opacity !== 1 || !card || card.width < 1.8 || card.width > 2 ||
+              card.color !== tone.toLowerCase() || !strokes.some(p => Math.abs(p.width - 3.1) < .01 && p.color === card.color))
+            issues.push([palette, sec, "邻接描边", card]);
+        }
+        const mastered = m.nodes.find(n => n.state === "mastered");
+        if (mastered.current || !cards.some(p => at(mastered.id, p) && p.width === 2) ||
+            strokes.some(p => p.width === 5)) issues.push([palette, "已掌握"]);
+      }
+      return issues;
+    }, { palettes: EYE_PALETTES.map(p => p.id), id });
+    test(!issues.length, "卡片分层 " + JSON.stringify(issues));
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('[data-am="atlas"]');
+    await mapReady(page);
+    await page.click('.sm-mode[data-mode="tree"]');
+    await mapReady(page);
+    await page.click("#cp-filter-btn");
+    const links = page.locator(".cp-tree-exams a");
+    test(await links.evaluateAll(links => !window.__learnSkillMap.exams.length && links.length === 2 && links.every(a => {
+      const r = a.getBoundingClientRect();
+      return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top > document.querySelector(".cp-dock").getBoundingClientRect().bottom &&
+        r.bottom < document.querySelector(".sm-modes").getBoundingClientRect().top;
+    })), "手机知识树冲刺入口遮挡");
+    await links.filter({ hasText: "期中冲刺" }).click();
+    await page.waitForURL("**/exam-midterm.html");
+    test(!errors.length, errors.join(" | "));
+    console.log("  M14 已检验 17 色盘聚光、方向与掌握描边 / 四课 7 场冲刺排版、悬停与筛选 / 手机知识树直达");
+  } finally { await page.close(); }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -5467,7 +5609,7 @@ async function runEngineSuite(engine) {
   const channel = engine === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
-  const stages = [verifyResponsive, verifyWave3, verifyM13, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
+  const stages = [verifyResponsive, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
     verifyM9Framing, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   async function runStages(_, index) {
     const browser = await playwright[engine].launch({ headless: true, channel });

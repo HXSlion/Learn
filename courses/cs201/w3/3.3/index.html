@@ -13752,6 +13752,8 @@ window.__learnIcon=window.__labIcon=(function(){
   }
   let frames = 0, culled = 0, duration = 0, phase = 0, baked = 0;
   const lock = new Path2D("M2 7h12v9H2Z M5 7V4a3 3 0 0 1 6 0v3 M8 10v3");
+  const bolt = new Path2D("M2 -8L-6 1H-1L-2 8L6 -1H1Z");
+  const arrow = new Path2D("M-4 4L4 -4M-3 -4H4V3");
   function box(x, y, width, height, r) {
     const path = new Path2D();
     path.roundRect(x, y, width, height, r);
@@ -13818,6 +13820,7 @@ window.__learnIcon=window.__labIcon=(function(){
     const luminance = hex => rgb(hex).reduce((sum, v, i) => sum + [.2126, .7152, .0722][i] *
       (v <= 10 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4), .05);
     const bg = luminance(colors.paper);
+    colors.dark = bg < .45;
     colors.labels = colors.chapters.map(tone => {
       for (let i = 0; i < 8; i++) {
         const ratio = luminance(tone) / bg;
@@ -13828,7 +13831,8 @@ window.__learnIcon=window.__labIcon=(function(){
     });
     const face = read("sans");
     fonts = { title: "750 17px " + face, sub: "500 12px " + face, meta: "700 12px " + face,
-      group: "750 18px " + face, code: "800 13px " + face, mark: "800 29px " + face };
+      group: "750 18px " + face, code: "800 13px " + face, mark: "800 29px " + face,
+      exam: "700 14px " + face };
     card = box(0, 0, cardW, height, bold ? 4 : 14);
     // Cool through warm, keeping every wash inside the current palette.
     clouds = lesson ? [] : (astro ? [2, 4, 3] : [1, 2, 3]).map(i => light(chapter(i), bg < .45 ? .18 : .14));
@@ -14103,7 +14107,6 @@ window.__learnIcon=window.__labIcon=(function(){
     const { n, lines, state, current, level, opacity, locked } = item;
     const mastered = state === "mastered";
     const tone = state === "review" ? review : accent;
-    const hot = current || level === "direct";
     ctx.save();
     ctx.translate(n.x, n.y);
     if (lesson) {
@@ -14111,10 +14114,10 @@ window.__learnIcon=window.__labIcon=(function(){
       ctx.restore();
       return;
     }
-    if (astro && current) instrument(opacity);
-    else if (mastered || hot) {
-      ctx.globalAlpha = opacity * (current ? 1 : mastered ? .36 : .6);
-      stroke(halo, tone, current ? 2.6 : mastered ? 5 : 1.7);
+    if (current) {
+      ctx.globalAlpha = opacity;
+      if (astro) instrument(opacity);
+      else stroke(halo, tone, 2.4);
     }
     if (bold) {
       ctx.globalAlpha = opacity;
@@ -14126,7 +14129,10 @@ window.__learnIcon=window.__labIcon=(function(){
     ctx.globalAlpha = opacity;
     ctx.fillStyle = astro && !bold ? wash : paper;
     ctx.fill(card);
-    stroke(card, hot || state !== "unvisited" ? tone : bold && !astro ? ink : border, hot || mastered || bold ? 2.6 : 1.5);
+    if (current) stroke(card, tone, 2.8);
+    else if (level === "direct") stroke(card, item.rel === "up" ? colors.upstream : accent, 1.9);
+    else if (mastered) stroke(card, tone, 2);
+    else stroke(card, state !== "unvisited" ? tone : bold && !astro ? ink : border, bold ? 2.6 : 1.5);
     const stripe = chapter(item.hue);
     const label = colors.labels[item.hue % colors.labels.length];
     ctx.fillStyle = stripe;
@@ -14179,6 +14185,54 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     ctx.restore();
   }
+  function prepareExam(rule) {
+    ctx.font = fonts.exam;
+    const w = Math.ceil(Math.max(124, ctx.measureText(rule.title).width + 60)), h = 36;
+    const cx = rule.x + rule.w / 2, x = cx - w / 2, y = rule.y + 39 - h / 2;
+    const start = y + h + 6, end = rule.y + rule.h;
+    const path = new Path2D(), ticks = new Path2D();
+    path.moveTo(cx, start);
+    path.lineTo(cx, end);
+    for (const at of [start, end]) {
+      ticks.moveTo(cx - 4, at);
+      ticks.lineTo(cx + 4, at);
+    }
+    return { ...rule, rule, x, y, w, h, path, ticks, pill: box(x, y, w, h, colors.bold ? 4 : h / 2) };
+  }
+  function milestone(exam, fade) {
+    const { review, bold, dark } = colors;
+    const { x, y, w, h, pill, hovered, matched } = exam;
+    const alpha = fade * (exam.dim && !hovered ? .28 : 1);
+    ctx.save();
+    ctx.globalAlpha = alpha * .24;
+    ctx.setLineDash([4, 8]);
+    stroke(exam.path, review, 1.5);
+    ctx.setLineDash([]);
+    stroke(exam.ticks, review, 1.5);
+    ctx.globalAlpha = alpha;
+    if (bold) {
+      ctx.translate(3, 3);
+      ctx.fillStyle = colors.line;
+      ctx.fill(pill);
+      ctx.translate(-3, -3);
+    }
+    ctx.globalAlpha = alpha * (dark && !bold ? .84 : 1);
+    ctx.fillStyle = colors.paper;
+    ctx.fill(pill);
+    ctx.globalAlpha = alpha * (hovered ? .26 : matched ? .20 : dark ? .14 : .11);
+    ctx.fillStyle = review;
+    ctx.fill(pill);
+    ctx.globalAlpha = alpha;
+    stroke(pill, review, (bold ? 2 : 1.5) + (hovered || matched ? .75 : 0));
+    ctx.font = fonts.exam;
+    ctx.textAlign = "center";
+    ctx.fillText(exam.title, x + w / 2, y + h / 2);
+    ctx.translate(x + 17, y + h / 2);
+    ctx.fill(bolt);
+    ctx.translate(w - 34, 0);
+    stroke(arrow, review, 1.8);
+    ctx.restore();
+  }
   function draw(view, scene, ambient, time) {
     const start = performance.now();
     const { scale, tx, ty } = view;
@@ -14210,17 +14264,7 @@ window.__learnIcon=window.__labIcon=(function(){
       ctx.globalAlpha = fade;
       for (const b of data.branches) if (visible(b)) text(b.title, b.x, b.y + 14, fonts.group, colors.accent, b.w);
       for (const e of data.edges) if (visible(e)) wire(e, fade);
-      for (const exam of data.exams) if (visible(exam.rule)) {
-        ctx.globalAlpha = .42 * fade;
-        ctx.setLineDash([4, 8]);
-        stroke(exam.path, colors.accent, 1.5);
-        ctx.setLineDash([]);
-        ctx.globalAlpha = fade;
-        ctx.fillStyle = colors.paper;
-        ctx.fill(exam.pill);
-        stroke(exam.pill, colors.accent, 1.7);
-        text(exam.title, exam.x + 10, exam.y + 17, fonts.code, colors.accent, exam.w - 20);
-      }
+      for (const exam of data.exams) if (visible(exam.rule)) milestone(exam, fade);
       ctx.globalAlpha = 1;
     }
     if (scene.previous) guides(scene.previous, Math.max(0, 1 - scene.progress * 2));
@@ -14245,7 +14289,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     return () => cancelAnimationFrame(handle);
   }
-  return { theme, prepare, draw, resize, box, nextAmbient,
+  return { theme, prepare, prepareExam, draw, resize, box, nextAmbient,
     stats: () => ({ frames, culled, duration, phase, baked, dpr, canvasSize: [Math.round(w * dpr), Math.round(h * dpr)],
       constellations: sky ? visibleStars : 0, lights: sky ? lights : 0, skyMs,
       colors: { ...colors, chapters: [...colors.chapters], labels: [...colors.labels] }, resizes, glows, rings,

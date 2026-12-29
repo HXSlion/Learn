@@ -87,6 +87,12 @@ body.has-topbar main.cp-wrap{
 .cp-panel .sm-filters{margin:0 0 10px;padding:4px;border-radius:99px;background:var(--lab-surface-2)}
 .cp-panel .sm-filter{min-height:34px;flex:1;border-radius:99px;white-space:nowrap}
 #cp-filter{width:min(302px,calc(100vw - 2 * var(--gutter)));padding:10px}
+.cp-tree-exams{display:none}
+#cp-layout:has([data-mode="tree"].is-on) ~ #cp-filter .cp-tree-exams{display:block}
+.cp-tree-exams a{display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:42px;border-radius:12px;color:var(--primary-ink)}
+.cp-tree-exams a:is(:hover,:focus-visible){background:var(--lab-surface-2)}
+.cp-tree-exams a::after{content:"↗";margin-left:auto}
+.cp-tree-exams svg{width:16px;height:16px}
 #cp-exams:not(:empty){margin-block:4px;padding-block:4px;border-block:1px solid var(--hair)}
 #cp-exams a{font-weight:600}
 .cp-panel .cp-back{color:var(--hud-ink);margin-bottom:10px;padding:6px}
@@ -805,7 +811,10 @@ ${siteTopbar({ rel: REL, homeLabel: "← 学习空间" })}
       <div class="cp-map-tools" hidden>
         <div id="cp-layout"></div>
         <button type="button" class="cp-trigger" id="cp-filter-btn" aria-controls="cp-filter" aria-expanded="false">筛选</button>
-        <section class="cp-panel" id="cp-filter" aria-label="筛选与画布操作" tabindex="-1" hidden></section>
+        <section class="cp-panel" id="cp-filter" aria-label="筛选与画布操作" tabindex="-1" hidden>
+          <nav class="cp-tree-exams" aria-label="考前冲刺">${(graphData?.exams || []).map(e =>
+            `<a href="${esc(e.href)}">${IC("zap")}${esc(e.title)}</a>`).join("")}</nav>
+        </section>
       </div>
       <button type="button" class="cp-trigger" id="cp-more" aria-label="更多工具" aria-controls="cp-tools" aria-expanded="false">更多<span class="cp-long">工具</span></button>
       <nav class="cp-panel cp-menu cp-links" id="cp-tools" aria-label="课程工具" hidden tabindex="-1">

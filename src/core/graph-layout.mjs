@@ -166,10 +166,16 @@ export function createLayoutEngine() {
         g.h = Math.max(g.h, n.y + H + 36 - margin);
       }
       bottom = Math.max(bottom, g.y + g.h);
-      x += g.w + 64;
-      for (const exam of exams.filter(e => e.afterGroup === g.id)) {
-        Object.assign(exam, { x: x - 32, y: margin, w: 72 });
-        x += exam.w;
+      x += g.w + 32;
+      const markers = exams.filter(e => e.afterGroup === g.id);
+      if (!markers.length) x += 32;
+      for (const exam of markers) {
+        // Reserve a conservative 14px advance before the browser can measure
+        // the actual font. Keep the same gutter on either side of the marker.
+        const advance = Array.from(exam.title).reduce((sum, c) =>
+          sum + (/\s/.test(c) ? 5 : /[0-9]/.test(c) ? 10 : 14), 0);
+        Object.assign(exam, { x, y: margin, w: Math.max(124, advance + 60) });
+        x += exam.w + 32;
       }
     }
     for (const exam of exams) exam.h = bottom - margin;

@@ -28,6 +28,8 @@ export function createMapRenderer(canvas, lesson = false) {
   }
   let frames = 0, culled = 0, duration = 0, phase = 0, baked = 0;
   const lock = new Path2D("M2 7h12v9H2Z M5 7V4a3 3 0 0 1 6 0v3 M8 10v3");
+  const bolt = new Path2D("M2 -8L-6 1H-1L-2 8L6 -1H1Z");
+  const arrow = new Path2D("M-4 4L4 -4M-3 -4H4V3");
   function box(x, y, width, height, r) {
     const path = new Path2D();
     path.roundRect(x, y, width, height, r);
@@ -94,6 +96,7 @@ export function createMapRenderer(canvas, lesson = false) {
     const luminance = hex => rgb(hex).reduce((sum, v, i) => sum + [.2126, .7152, .0722][i] *
       (v <= 10 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4), .05);
     const bg = luminance(colors.paper);
+    colors.dark = bg < .45;
     colors.labels = colors.chapters.map(tone => {
       for (let i = 0; i < 8; i++) {
         const ratio = luminance(tone) / bg;
@@ -104,7 +107,8 @@ export function createMapRenderer(canvas, lesson = false) {
     });
     const face = read("sans");
     fonts = { title: "750 17px " + face, sub: "500 12px " + face, meta: "700 12px " + face,
-      group: "750 18px " + face, code: "800 13px " + face, mark: "800 29px " + face };
+      group: "750 18px " + face, code: "800 13px " + face, mark: "800 29px " + face,
+      exam: "700 14px " + face };
     card = box(0, 0, cardW, height, bold ? 4 : 14);
     // Cool through warm, keeping every wash inside the current palette.
     clouds = lesson ? [] : (astro ? [2, 4, 3] : [1, 2, 3]).map(i => light(chapter(i), bg < .45 ? .18 : .14));
@@ -379,7 +383,6 @@ export function createMapRenderer(canvas, lesson = false) {
     const { n, lines, state, current, level, opacity, locked } = item;
     const mastered = state === "mastered";
     const tone = state === "review" ? review : accent;
-    const hot = current || level === "direct";
     ctx.save();
     ctx.translate(n.x, n.y);
     if (lesson) {
@@ -387,10 +390,10 @@ export function createMapRenderer(canvas, lesson = false) {
       ctx.restore();
       return;
     }
-    if (astro && current) instrument(opacity);
-    else if (mastered || hot) {
-      ctx.globalAlpha = opacity * (current ? 1 : mastered ? .36 : .6);
-      stroke(halo, tone, current ? 2.6 : mastered ? 5 : 1.7);
+    if (current) {
+      ctx.globalAlpha = opacity;
+      if (astro) instrument(opacity);
+      else stroke(halo, tone, 2.4);
     }
     if (bold) {
       ctx.globalAlpha = opacity;
@@ -402,7 +405,10 @@ export function createMapRenderer(canvas, lesson = false) {
     ctx.globalAlpha = opacity;
     ctx.fillStyle = astro && !bold ? wash : paper;
     ctx.fill(card);
-    stroke(card, hot || state !== "unvisited" ? tone : bold && !astro ? ink : border, hot || mastered || bold ? 2.6 : 1.5);
+    if (current) stroke(card, tone, 2.8);
+    else if (level === "direct") stroke(card, item.rel === "up" ? colors.upstream : accent, 1.9);
+    else if (mastered) stroke(card, tone, 2);
+    else stroke(card, state !== "unvisited" ? tone : bold && !astro ? ink : border, bold ? 2.6 : 1.5);
     const stripe = chapter(item.hue);
     const label = colors.labels[item.hue % colors.labels.length];
     ctx.fillStyle = stripe;
@@ -455,6 +461,54 @@ export function createMapRenderer(canvas, lesson = false) {
     }
     ctx.restore();
   }
+  function prepareExam(rule) {
+    ctx.font = fonts.exam;
+    const w = Math.ceil(Math.max(124, ctx.measureText(rule.title).width + 60)), h = 36;
+    const cx = rule.x + rule.w / 2, x = cx - w / 2, y = rule.y + 39 - h / 2;
+    const start = y + h + 6, end = rule.y + rule.h;
+    const path = new Path2D(), ticks = new Path2D();
+    path.moveTo(cx, start);
+    path.lineTo(cx, end);
+    for (const at of [start, end]) {
+      ticks.moveTo(cx - 4, at);
+      ticks.lineTo(cx + 4, at);
+    }
+    return { ...rule, rule, x, y, w, h, path, ticks, pill: box(x, y, w, h, colors.bold ? 4 : h / 2) };
+  }
+  function milestone(exam, fade) {
+    const { review, bold, dark } = colors;
+    const { x, y, w, h, pill, hovered, matched } = exam;
+    const alpha = fade * (exam.dim && !hovered ? .28 : 1);
+    ctx.save();
+    ctx.globalAlpha = alpha * .24;
+    ctx.setLineDash([4, 8]);
+    stroke(exam.path, review, 1.5);
+    ctx.setLineDash([]);
+    stroke(exam.ticks, review, 1.5);
+    ctx.globalAlpha = alpha;
+    if (bold) {
+      ctx.translate(3, 3);
+      ctx.fillStyle = colors.line;
+      ctx.fill(pill);
+      ctx.translate(-3, -3);
+    }
+    ctx.globalAlpha = alpha * (dark && !bold ? .84 : 1);
+    ctx.fillStyle = colors.paper;
+    ctx.fill(pill);
+    ctx.globalAlpha = alpha * (hovered ? .26 : matched ? .20 : dark ? .14 : .11);
+    ctx.fillStyle = review;
+    ctx.fill(pill);
+    ctx.globalAlpha = alpha;
+    stroke(pill, review, (bold ? 2 : 1.5) + (hovered || matched ? .75 : 0));
+    ctx.font = fonts.exam;
+    ctx.textAlign = "center";
+    ctx.fillText(exam.title, x + w / 2, y + h / 2);
+    ctx.translate(x + 17, y + h / 2);
+    ctx.fill(bolt);
+    ctx.translate(w - 34, 0);
+    stroke(arrow, review, 1.8);
+    ctx.restore();
+  }
   function draw(view, scene, ambient, time) {
     const start = performance.now();
     const { scale, tx, ty } = view;
@@ -486,17 +540,7 @@ export function createMapRenderer(canvas, lesson = false) {
       ctx.globalAlpha = fade;
       for (const b of data.branches) if (visible(b)) text(b.title, b.x, b.y + 14, fonts.group, colors.accent, b.w);
       for (const e of data.edges) if (visible(e)) wire(e, fade);
-      for (const exam of data.exams) if (visible(exam.rule)) {
-        ctx.globalAlpha = .42 * fade;
-        ctx.setLineDash([4, 8]);
-        stroke(exam.path, colors.accent, 1.5);
-        ctx.setLineDash([]);
-        ctx.globalAlpha = fade;
-        ctx.fillStyle = colors.paper;
-        ctx.fill(exam.pill);
-        stroke(exam.pill, colors.accent, 1.7);
-        text(exam.title, exam.x + 10, exam.y + 17, fonts.code, colors.accent, exam.w - 20);
-      }
+      for (const exam of data.exams) if (visible(exam.rule)) milestone(exam, fade);
       ctx.globalAlpha = 1;
     }
     if (scene.previous) guides(scene.previous, Math.max(0, 1 - scene.progress * 2));
@@ -521,7 +565,7 @@ export function createMapRenderer(canvas, lesson = false) {
     }
     return () => cancelAnimationFrame(handle);
   }
-  return { theme, prepare, draw, resize, box, nextAmbient,
+  return { theme, prepare, prepareExam, draw, resize, box, nextAmbient,
     stats: () => ({ frames, culled, duration, phase, baked, dpr, canvasSize: [Math.round(w * dpr), Math.round(h * dpr)],
       constellations: sky ? visibleStars : 0, lights: sky ? lights : 0, skyMs,
       colors: { ...colors, chapters: [...colors.chapters], labels: [...colors.labels] }, resizes, glows, rings,
@@ -778,7 +822,7 @@ function installSkillMap(createRenderer) {
     let bridges = opts.bridges || [], showBridges = opts.showBridges ?? true;
     let mastery = opts.masteryMap, fog = !!opts.fog;
     let scope = Object.hasOwn(scopes, opts.examFilter) ? opts.examFilter : "all";
-    let active = opts.activeId || opts.justLitId, hovered, selected, keyboard;
+    let active = opts.activeId || opts.justLitId, hovered, hoveredExam, selected, keyboard;
     let peekId, peekTimer, lastSwitch = -Infinity;
     const map = el(hostEl, "sm-map", null, "section");
     map.setAttribute("aria-label", graphData.title || "技能树");
@@ -811,7 +855,8 @@ function installSkillMap(createRenderer) {
     }
     if (opts.hud) {
       opts.hud.layout.append(modes);
-      opts.hud.filter.append(filters, tools);
+      opts.hud.filter.prepend(filters);
+      opts.hud.filter.append(tools);
     }
     const actions = el(hud, "sm-actions");
     const toggle = button(actions, "sm-fog", "闯关迷雾", () => setFog(!fog));
@@ -897,7 +942,8 @@ function installSkillMap(createRenderer) {
       if (scene) {
         closePreview(false);
         pointers.clear();
-        hovered = keyboard = null;
+        hovered = hoveredExam = keyboard = null;
+        canvas.style.cursor = "";
       }
       mode = nextMode;
       const layout = layouts[mode];
@@ -921,13 +967,7 @@ function installSkillMap(createRenderer) {
       const forks = layout.branches.slice(1).sort((a, b) => b.members.length - a.members.length).slice(0, 2);
       const branches = layout.branches.filter((b, i) => !i || forks.includes(b)).map((b, i) => ({ id: b.id, ...b.anchor, w: 228, h: 30,
         title: "0" + (i + 1) + "  /  " + b.title }));
-      const exams = layout.exams.map(rule => {
-        const x = midX(rule) - 59, y = rule.y + 18;
-        const path = new Path2D();
-        path.moveTo(midX(rule), rule.y);
-        path.lineTo(midX(rule), rule.y + rule.h);
-        return { ...rule, rule, x, y, w: 118, h: 34, path, pill: renderer.box(x, y, 118, 34, 17) };
-      });
+      const exams = layout.exams.map(renderer.prepareExam);
       // Chapters live on the cards. The three stage washes follow horizontal
       // progress across the entire tree, independent of fork membership.
       const clouds = [];
@@ -993,7 +1033,7 @@ function installSkillMap(createRenderer) {
     function trace(origin) {
       // 节点记录及其入边、出边随 setOverlay 一起替换，闭包也只在本版拓扑内复用。
       if (origin.trace) return origin.trace;
-      const ids = new Set(), links = new Set(), direct = new Set([origin.n.id]);
+      const ids = new Set(), links = new Set(), direct = new Map();
       for (const upstream of [true, false]) {
         const queue = [origin], seen = new Set(queue);
         for (const entry of queue) {
@@ -1002,7 +1042,10 @@ function installSkillMap(createRenderer) {
             links.add(link);
             const next = upstream ? link.a : link.b;
             if (!next) continue;
-            if (entry === origin) direct.add(next.n.id);
+            if (entry === origin) {
+              const id = next.n.id, dir = upstream ? "up" : "down";
+              direct.set(id, direct.has(id) && direct.get(id) !== dir ? "both" : dir);
+            }
             if (!seen.has(next)) {
               seen.add(next);
               queue.push(next);
@@ -1022,11 +1065,17 @@ function installSkillMap(createRenderer) {
         const { n, state } = item;
         const match = scope === "all" || (scope === "review" ? state === "review" : n.examScope?.includes(scope));
         item.current = n.id === main;
-        item.level = chain && (item.current ? "self" : chain.direct.has(n.id) ? "direct" : chain.ids.has(n.id) ? "chain" : "dim");
+        item.rel = item.current ? "self" : chain?.direct.get(n.id) ?? null;
+        item.level = chain && (item.current ? "self" : item.rel ? "direct" : chain.ids.has(n.id) ? "chain" : "dim");
         item.muted = chain ? !chain.ids.has(n.id) : !match;
         item.opacity = item.muted ? .10 : item.level === "chain" ? .32 : 1;
         item.dot.style.opacity = item.opacity;
         item.dot.classList.toggle("sm-active", item.current);
+      }
+      for (const exam of scene.exams) {
+        exam.hovered = hoveredExam === exam.id;
+        exam.matched = scope === exam.scope;
+        exam.dim = (scope === "midterm" || scope === "final") && !exam.matched;
       }
       for (const link of edges) {
         const { edge, a, b } = link;
@@ -1533,7 +1582,7 @@ function installSkillMap(createRenderer) {
       const inside = (r, h = r.h) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + h;
       for (const { n } of nodes.values()) if (inside(n)) return { node: n.id };
       for (const g of scene.groups) if (inside(g, 70)) return { group: g.id };
-      for (const e of scene.exams) if (inside(e)) return { exam: e.href };
+      for (const exam of scene.exams) if (inside(exam)) return { exam };
       return null;
     }
     function activate(point) {
@@ -1541,7 +1590,7 @@ function installSkillMap(createRenderer) {
       if (target?.node) return select(target.node);
       closePreview(true);
       if (target?.group) focusGroup(target.group);
-      if (target?.exam && /^exam-[\w.-]+\.html$/.test(target.exam)) location.assign(target.exam);
+      if (target?.exam && /^exam-[\w.-]+\.html$/.test(target.exam.href)) location.assign(target.exam.href);
     }
     // The stage is fixed at viewport (0,0). Pinch and pan each use a frozen
     // origin. Rebase on pointer-count changes, including a surviving finger.
@@ -1555,9 +1604,12 @@ function installSkillMap(createRenderer) {
     function rebase(drag) {
       gesture = { ...snapshot(), ...centroid(), drag };
     }
-    function hover(id) {
-      if (hovered === id) return;
+    function hover(target) {
+      const id = target?.node, exam = target?.exam?.id;
+      canvas.style.cursor = target ? "pointer" : "";
+      if (hovered === id && hoveredExam === exam) return;
       hovered = id;
+      hoveredExam = exam;
       highlight();
       peekBridge(nodes.get(id));
     }
@@ -1577,9 +1629,7 @@ function installSkillMap(createRenderer) {
       const point = position(e);
       if (!pointers.has(e.pointerId)) {
         if (!pointers.size && !e.buttons && e.pointerType !== "touch") {
-          const target = hit(point);
-          hover(target?.node);
-          canvas.style.cursor = target ? "pointer" : "";
+          hover(hit(point));
         }
         return;
       }
@@ -1743,6 +1793,7 @@ function installSkillMap(createRenderer) {
         palette = next;
         renderer.theme();
         for (const item of nodes.values()) renderer.prepare(item);
+        for (const exam of scene?.exams || []) Object.assign(exam, renderer.prepareExam(exam.rule));
       }
       ambient = body.palette === "astrolabe" && root.motion !== "off" && !media.matches && root.ambient !== "off" && body.ambient !== "off";
       if (!ambient) { timer?.(); timer = null; }
@@ -1803,13 +1854,13 @@ function installSkillMap(createRenderer) {
         return Array.from(nodes.values(), item => ({
           id: item.n.id, state: item.state, progress: item.progress, code: item.code, week: item.week,
           lines: [...item.lines], sub: item.sub, note: !!item.note, hint: item.hint, bridges: item.bridges.length,
-          level: item.level, muted: item.muted, opacity: item.opacity, current: item.current,
+          level: item.level, rel: item.rel, muted: item.muted, opacity: item.opacity, current: item.current,
         }));
       },
       get edges() { return edges.map(({ edge, hot, opacity, upstream }) =>
         ({ id: edge.id, path: edge.path, type: edge.type, hot, opacity, upstream })); },
       stats: () => ({ ...renderer.stats(), safeTop: hudTop + 48, ambient, paused, pending: !!raf, timer: !!timer, animating: !!tween,
-        selected, cursor, hovered, flight: !!scene.previous, progress: scene.progress }),
+        selected, cursor, hovered, hoveredExam, flight: !!scene.previous, progress: scene.progress }),
     });
     window.__learnSkillMap = probe;
     const controller = {
@@ -1821,7 +1872,7 @@ function installSkillMap(createRenderer) {
         paused = value;
         if (paused) {
           closePreview(false);
-          hovered = keyboard = null;
+          hovered = hoveredExam = keyboard = null;
           highlight();
         }
         visibility();
