@@ -1685,10 +1685,20 @@ async function verifyBlindReview(browser, engine) {
     const combined = await converge(pages, map => map.biol110?.notes[bio] === "imported" &&
       map.biol110.notes[second] === "new second", 200);
     test(!combined.timeout, "导入与并发保存未合并 " + JSON.stringify(combined));
-    test(await save(a, "after MAX") && await put(b, { positions: { week: { [second]: { dx: 7, dy: 6 } } } }),
-      "异常导入后保存便签或拖动锁死");
-    await save(a, "");
-    test(!(await read(a)).biol110.notes[bio], "异常导入后无法删除便签");
+    // WebKit 各页签的 localStorage 可暂时不同。B 写偏移时带回的旧便签可能晚于 A 的删除到达。
+    // 先确认两个写入都落稳，再要求删除事件、更新的墓碑和其余字段在四页签一致。
+    const offset = { dx: 7, dy: 6 };
+    const intact = rec => rec?.notes[second] === "new second" && isDeepStrictEqual(rec.positions.week[second], offset);
+    const saved = await save(a, "after MAX");
+    const moved = await put(b, { positions: { week: { [second]: offset } } });
+    const written = await converge(pages, map => intact(map.biol110) && map.biol110.notes[bio] === "after MAX", 200);
+    test(saved && moved && !written.timeout, "异常导入后保存便签或拖动锁死 " + JSON.stringify({ saved, moved, written }));
+    const stamp = rec => rec?.clocks?.["notes:" + bio]?.[0];
+    const beforeDelete = stamp(written.disk.biol110);
+    const published = await save(a, "");
+    const removed = await converge(pages, map => intact(map.biol110) && !Object.hasOwn(map.biol110.notes, bio) &&
+      stamp(map.biol110) > beforeDelete, 200);
+    test(published && !removed.timeout, "异常导入后无法删除便签 " + JSON.stringify({ published, beforeDelete, removed }));
     await Promise.all([a.close(), b.close(), c.close()]);
     console.log("  已检验旧题调度、标准夹逼纸耳、书签、待重试草稿、并发删改与备份边界");
 
