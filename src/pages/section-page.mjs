@@ -45,6 +45,7 @@ import {
 import {
   LIVING_FIGURES_CSS,
   LIVING_FIGURES_JS,
+  BINARY_HEAP_JS,
   renderLivingFigure,
 } from "../plugins/living-figures.mjs";
 import {
@@ -152,6 +153,7 @@ function sidebar(course, curId, examsList = [], hasGlossary = false) {
 }
 
 function rail(course, prev, next, stages, totalDrills) {
+  const link = sec => sec ? `<a class="read-map" href="${REL}${esc(sec.href)}">§${esc(sec.id)}</a>` : "—";
   const stageBox = stages.length
     ? `<div class="box">
       <h4>认知阶段航图</h4>
@@ -182,14 +184,20 @@ function rail(course, prev, next, stages, totalDrills) {
     ${stageBox}
     ${drillBox}
     <div class="box"><h4>章节跳转</h4>
-      <div class="row"><span>上一节</span><b>${prev ? prev.id : "—"}</b></div>
-      <div class="row"><span>下一节</span><b>${next ? next.id : "—"}</b></div></div>
+      <div class="row"><span>上一节</span><b>${link(prev)}</b></div>
+      <div class="row"><span>下一节</span><b>${link(next)}</b></div></div>
     ${next ? `<a class="nextbtn" href="${REL}${next.href}">进入下一节 →</a>` : `<span class="nextbtn" style="opacity:.45;cursor:default">已是最后一节</span>`}
   </aside>`;
 }
 
 const MOBILE_TOOLS_CSS = `
 .lesson-tools{display:none}
+.lesson-neighbors{display:none}
+@media screen and (max-width:1180px){
+  [data-read-mode="scroll"] .lesson-neighbors{display:flex;justify-content:space-between;gap:10px;margin-top:24px}
+  .lesson-neighbors > *{font:700 14px/1.6 var(--sans);padding:10px 0;color:var(--ink2)}
+  .lesson-neighbors a{color:var(--accent)}
+}
 @media screen and (width < 720px){
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
@@ -216,7 +224,7 @@ const MOBILE_TOOLS_CSS = `
   .lesson-dock-r > button{justify-content:flex-start;min-height:36px;font-size:13px}
   .lesson-dock-r [data-mv-view]{color:var(--ink);background:var(--lab-surface-2);
     border:1px solid var(--lab-border-soft);border-radius:10px;font:700 13px var(--sans);text-align:left;padding:6px 12px}
-  .read-banner .lesson-dock-r > :not([data-mv-view]){display:none!important}
+  .read-banner .lesson-dock-r > :not([data-mv-view],[data-reset-lesson]){display:none!important}
   .lesson-dock-l:has(.lesson-tools[aria-expanded="true"]){z-index:26}
 }
 @media screen and (max-width:365px){
@@ -300,6 +308,10 @@ const LESSON_GRAPH_CSS = `
 #mv-scroll[data-read-mode].is-on{animation-name:read-appear}
 .read-map{color:var(--accent);font:800 13px/1.5 var(--sans);text-decoration:none}
 .read-map:hover{text-decoration:underline}
+.lesson-progress{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
+.lesson-progress button{background:none;border:0;padding:4px 0;color:var(--accent);cursor:pointer;font:700 13px/1.5 var(--sans);text-align:left;text-decoration:underline}
+.lesson-progress button[hidden],[data-read-mode="node"] .lesson-progress{display:none}
+.read-sheet > .lesson-progress{margin-bottom:16px}
 .read-count,.read-position,.read-exits small{
   font:700 12px/1.5 var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums;
 }
@@ -365,7 +377,7 @@ const LESSON_GRAPH_CSS = `
   @media(min-width:1001px){.read-banner h1{text-wrap:balance}}
   .read-count{
     display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:99px;
-    color:var(--orbit);background:color-mix(in srgb,var(--orbit) 9%,var(--paper));
+    color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--lab-surface));
   }
   .read-count::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
   main:has(#mv-scroll.is-on[data-read-mode="starmap"]) > .lesson-dock{display:none}
@@ -464,7 +476,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     --xa-mark:#333;--shadow:none;
   }
   #mv-scroll.is-on[data-read-mode] ~ #mv-print,
-  .read-guide,#lesson-starmap-stage,.read-head,.read-step,.read-exits,
+  .read-guide,#lesson-starmap-stage,.read-head,.read-step,.read-exits,.lesson-progress,
   #lesson-blocks.is-cloze strong[data-cloze]::after,#lesson-blocks.is-cloze .fx[data-cloze]::before{display:none!important}
   #lesson-blocks.is-cloze strong[data-cloze]{display:inline;background:none;border:0;color:inherit;padding:0}
   #lesson-blocks :is(.ear-host,.fx,[data-plugin-slot]){box-shadow:none!important}
@@ -473,15 +485,21 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
 }
 `;
 
-function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges = [] }, lessonBlocks, title, trail) {
-  const sameWeek = (hop) => hop.sameChapter && hop.edgeType !== "lab";
+function renderLessonGraph({ chapterId, blocks, courseMapHref, nextHops = [], crossBridges = [] }, lessonBlocks, title, trail) {
+  const unit = chapterId.startsWith("w") ? "周" : "章";
+  const progress = `<div class="lesson-progress">
+    <span class="read-count" aria-live="polite">内容块点亮 0/${blocks.length}</span>
+    <button type="button" data-light-all hidden>本节自测已全通，一键点亮全部内容块</button>
+  </div>`;
   const group = (title, hops) => hops.length ? `
         <div><small>${title}</small>
         <div class="read-links">${hops.map((hop) =>
-          `<a class="read-hop" data-exit-group="${esc(title)}" href="${esc(hop.href)}" data-press><span>§${esc(hop.secId)} ${esc(hop.edgeLabel || (hop.edgeType === "lab" ? "Lab 支线" : "延伸学习"))}</span><b>${esc(hop.shortTitle)}</b></a>`
+          `<a class="read-hop" data-exit-group="${esc(title)}" href="${esc(hop.href)}" data-press><span>§${esc(hop.secId)} ${esc(hop.edgeLabel || (hop.kind === "lab" ? "Lab 支线" : "延伸学习"))}</span><b>${esc(hop.shortTitle)}</b></a>`
         ).join("")}</div></div>` : "";
-  const links = group("同周下一节", nextHops.filter(sameWeek)) +
-    group("跨周因果延伸 / Lab 支线", nextHops.filter(hop => !sameWeek(hop)));
+  const lessons = nextHops.filter(hop => hop.kind !== "lab");
+  const links = group(`同${unit}下一节`, lessons.filter(hop => hop.sameChapter)) +
+    group(`跨${unit}延伸`, lessons.filter(hop => !hop.sameChapter)) +
+    group("Lab 支线", nextHops.filter(hop => hop.kind === "lab"));
   const bridges = crossBridges.filter(b => b?.targetShortTitle && /^(?:\.\.\/)+[\w./-]+\.html(?:[?#].*)?$/.test(b.targetHref));
   const bridgeBox = bridges.length ? `
         <div data-crossbridge-box hidden>
@@ -501,7 +519,7 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
           <div>
             <div class="read-trail"><a class="read-map" href="${esc(courseMapHref)}">← 课程星图</a><span>${esc(trail)}</span></div>
             <h1>${esc(title)}</h1>
-            <span class="read-count" aria-live="polite">0/${blocks.length} 节点已点亮</span>
+            ${progress}
           </div>
         </header>
         <div class="lsm-controls" data-pz-ignore role="group" aria-label="星图缩放">
@@ -512,6 +530,7 @@ function renderLessonGraph({ blocks, courseMapHref, nextHops = [], crossBridges 
         </div>
       </section>
       <div class="read-sheet">
+        ${progress}
         ${lessonBlocks}
         <div class="read-step">
           <button type="button" class="lab-btn is-ghost" data-read-return data-press>✓ 点亮并退回本节星图</button>
@@ -885,12 +904,52 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
     const record = store.getNode(storageKey);
     return record?.deletedAt == null ? record : null;
   }
+  const drillKeys = [...content.querySelectorAll("[data-drill]")].map(el => id + "::" + el.dataset.drill);
+  store.registerProgressNodes?.([{ id, courseId, nodeId, storageKey, evidence: { ledgerKeys: drillKeys } }]);
   function refreshProgress() {
     const done = new Set(currentProgress()?.completedBlocks);
     const count = blocks.filter(block => done.has(block.id)).length;
-    stage.querySelector(".read-count").textContent = count + "/" + blocks.length + " 节点已点亮";
+    const ledger = store.getLedger();
+    const ok = drillKeys.filter(key => ledger[key]?.state === "ok").length;
+    const tests = drillKeys.length ? " · 自测掌握 " + ok + "/" + drillKeys.length : "";
+    pane.querySelectorAll(".read-count").forEach(el => {
+      el.textContent = "内容块点亮 " + count + "/" + blocks.length + tests;
+    });
+    const canLight = drillKeys.length > 0 && ok === drillKeys.length && count < blocks.length;
+    pane.querySelectorAll("[data-light-all]").forEach(btn => { btn.hidden = !canLight; });
     mapView.progress(done);
+    return canLight;
   }
+  pane.querySelectorAll("[data-light-all]").forEach(btn => btn.addEventListener("click", () => {
+    if (refreshProgress()) finish(false, true);
+  }));
+  document.addEventListener("learn:ledger", refreshProgress);
+  function resetLocalLesson() {
+    const snapshot = store.getLedgerResult();
+    if (!snapshot.ok) return snapshot;
+    // 旧章印会在下次加载时补录到账本，先清本节缓存。
+    const legacy = JSON.parse(localStorage.getItem("learn.drills.v1") || "{}");
+    if (legacy?.[id]) {
+      delete legacy[id];
+      localStorage.setItem("learn.drills.v1", JSON.stringify(legacy));
+    }
+    const node = store.upsertNode(storageKey, { status: "unvisited", completedBlocks: [], deletedAt: Date.now() });
+    if (!node || node.ok === false) return { ok: false };
+    for (const key of Object.keys(snapshot.map)) {
+      if (key.startsWith(id + "::") && !store.removeLedger(key)?.ok) return { ok: false };
+    }
+    return { ok: true };
+  }
+  dock.querySelector("[data-reset-lesson]").addEventListener("click", () => {
+    if (!confirm("重学本节？将清除本节内容块进度和自测记录，保留笔记与其他章节。")) return;
+    try {
+      const result = store.resetLessonProgress
+        ? store.resetLessonProgress(courseId, nodeId, storageKey)
+        : resetLocalLesson();
+      if (result?.ok) return location.reload();
+    } catch {}
+    window.__labToast("未能完全重置，请检查本地存储后重试");
+  });
 
   function syncScratchpads() {
     // 活图自行监听 learn:read-mode 和打印布局，草稿纸只调整可见的实例。
@@ -1044,10 +1103,11 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
     closeNode();
   }, true);
 
-  function finish(advance) {
+  function finish(advance, all = false) {
     const record = currentProgress();
     const done = new Set(record?.completedBlocks);
-    done.add(blocks[current].id);
+    if (all) blocks.forEach(block => done.add(block.id));
+    else done.add(blocks[current].id);
     const complete = blocks.every(block => done.has(block.id));
     const mastered = complete || record?.status === "mastered";
     const saved = store.upsertNode(storageKey, {
@@ -1063,6 +1123,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
       window.__learnToast?.("本节已点亮");
     }
     refreshProgress();
+    if (all) return;
     if (advance && current + 1 < blocks.length) openNode(current + 1);
     else closeNode();
   }
@@ -1072,7 +1133,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks }, installCa
     if (event.detail?.keys?.includes(storageKey)) refreshProgress();
   });
   window.addEventListener("storage", event => {
-    if (event.key === "learn.nodes.v1" || event.key === null) refreshProgress();
+    if (event.key === "learn.nodes.v1" || event.key === "learn.ledger.v1" || event.key === null) refreshProgress();
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshProgress(); });
   document.addEventListener("learn:view", event => {
@@ -1360,6 +1421,7 @@ export function renderSectionPage({
   }
   if (hasFigure) {
     l3CssParts.push(LIVING_FIGURES_CSS);
+    if (content.livingFigure.preset === "binaryHeap") l3JsParts.push(BINARY_HEAP_JS);
     l3JsParts.push(LIVING_FIGURES_JS);
   }
   if (hasAsk) {
@@ -1441,7 +1503,11 @@ export function renderSectionPage({
     </nav>`
     : "";
 
-  const lessonBlocks = `<div id="lesson-blocks">\n${body}\n      </div>`;
+  const neighbors = `<nav class="lesson-neighbors" aria-label="按课程顺序阅读">
+    ${prev ? `<a href="${REL}${esc(prev.href)}">← 上一节 §${esc(prev.id)}</a>` : "<span>上一节 —</span>"}
+    ${next ? `<a href="${REL}${esc(next.href)}">下一节 §${esc(next.id)} →</a>` : "<span>已是最后一节</span>"}
+  </nav>`;
+  const lessonBlocks = `<div id="lesson-blocks">\n${body}\n      </div>${neighbors}`;
   const lessonDock = `<div class="lesson-dock">
       ${lessonGraph ? `<div class="read-head">
         <button type="button" class="lab-btn is-ghost" data-read-close data-press>← 返回本节星图</button>
@@ -1469,6 +1535,7 @@ export function renderSectionPage({
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
         ${hasAsk ? `<button type="button" class="lab-btn is-accent" data-open-ask data-ask-slug="${esc(sectionAsks[0].slug)}" style="padding:6px 11px;font-size:12.5px">↳ AI 伴读</button>` : ""}
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
+        ${lessonGraph ? `<button type="button" class="switch-pill" data-reset-lesson>重学本节</button>` : ""}
       </div>
     </div>`;
 

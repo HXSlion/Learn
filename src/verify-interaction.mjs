@@ -58,7 +58,7 @@ for (const reduced of [true, false]) for (const mode of ["off", "gentle", "snapp
 const built = name => fs.readFileSync(path.join(ROOT, name), "utf8").replace(/\r\n?/g, "\n");
 const settingsPage = built("settings.html");
 const scenarios = JSON.parse(built("plugin-guide.html").match(/var SCENARIOS=(.+);/)[1]);
-for (const [id, count] of Object.entries({ biol110: 5, cs201: 5, math206: 7, math105: 8 })) {
+for (const [id, count] of Object.entries({ biol110: 5, cs201: 6, math206: 7, math105: 8 })) {
   const page = built("courses/" + id + "/index.html");
   if (!/<nav class="vmap-jumps"[^>]*data-slide-group/.test(page)) bad(id + " 目录缺周次滑块");
   if (!page.includes("sm-canvas") || !page.includes("new Path2D(edge.path)") ||

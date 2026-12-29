@@ -16,6 +16,145 @@ const esc = (s) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
+// 在构建时执行同一套零基最小堆算法，为前进、回退和打印保留不可变快照。
+function heapSteps(mode) {
+  const a = mode === "floyd" ? [9, 5, 8, 6, 2, 4, 3] : [3, 5, 4, 9, 7, 8, 10];
+  const steps = [];
+  const record = (text, i, j) => steps.push({ text, i, j, heap: a.slice() });
+  function swap(i, j) {
+    [a[i], a[j]] = [a[j], a[i]];
+    record(`交换下标 ${i} 和 ${j}。现在 ${a[j]} 到了 heap[${j}]。`, j, i);
+  }
+  function down(i) {
+    while (2 * i + 1 < a.length) {
+      const left = 2 * i + 1, right = left + 1;
+      const child = right < a.length && a[right] < a[left] ? right : left;
+      const choice = right < a.length ? `孩子 ${a[left]} 和 ${a[right]} 中选较小的 ${a[child]}` : `只有左孩子 ${a[left]}`;
+      const stop = a[i] <= a[child];
+      record(`${choice}。${a[i]} ${stop ? "≤" : ">"} ${a[child]}，${stop ? "停止下沉" : "下一步交换"}。`, i, child);
+      if (stop) return;
+      swap(i, child);
+      i = child;
+    }
+    record(`${a[i]} 已到叶节点，停止下沉。`, i);
+  }
+  if (mode === "offer") {
+    record("先找下一处空位。新元素 2 会成为 heap[3] 的左孩子。", 3);
+    let i = a.push(2) - 1;
+    record(`将 2 追加到 heap[${i}]，保持完全二叉树的形状。`, i);
+    while (i > 0) {
+      const p = Math.floor((i - 1) / 2);
+      record(`比较 ${a[i]} 与父节点 ${a[p]}。${a[i] < a[p] ? "孩子更小，下一步交换" : "父节点更小或相等，停止上浮"}。`, i, p);
+      if (a[i] >= a[p]) break;
+      swap(i, p);
+      i = p;
+    }
+    record("2 到达堆顶，上浮结束。沿途每个父节点都不大于孩子。", i);
+  } else if (mode === "poll") {
+    record(`先取出最小值 ${a[0]}，再用末尾的 ${a.at(-1)} 补位。`, 0);
+    a[0] = a.pop();
+    record(`堆的长度减为 ${a.length}。从新堆顶 ${a[0]} 开始向下检查。`, 0);
+    down(0);
+  } else {
+    const last = Math.floor(a.length / 2) - 1;
+    record(`叶节点本身就是堆。从最后一个非叶节点 ⌊${a.length}/2⌋ − 1 = ${last} 开始。`, last);
+    for (let i = last; i >= 0; i--) {
+      record(`轮到 heap[${i}]。左右子树都已成堆，只需让 ${a[i]} 下沉。`, i);
+      down(i);
+    }
+    record("建堆完成。约一半的节点是叶子，越高的节点越少，所有下沉距离之和为 O(n)。", 0);
+  }
+  return steps;
+}
+
+function installBinaryHeap(root) {
+  const $ = selector => root.querySelector(selector);
+  const scenes = JSON.parse($("[data-heap-steps]").textContent);
+  const tree = $(".heap-tree"), cells = $(".heap-array");
+  let mode = "offer", index = 0, selected = null;
+  const parent = i => Math.floor((i - 1) / 2);
+  function draw() {
+    const steps = scenes[mode], frame = steps[index], a = frame.heap;
+    const i = selected ?? frame.i, p = parent(i), l = 2 * i + 1, r = l + 1;
+    const marked = k => k === i ? "is-current" : (selected === null ? k === frame.j : [p,l,r].includes(k)) ? "is-related" : "";
+    const coords = a.map((_, k) => {
+      const level = Math.floor(Math.log2(k + 1)), first = 2 ** level;
+      return { x: 480 * (k + 1.5 - first) / first, y: 30 + 76 * level };
+    });
+    const edges = coords.slice(1).map(({x,y}, k) => {
+      const from = parent(k + 1), start = coords[from];
+      const hot = (from === i && marked(k+1)) || (k+1 === i && marked(from));
+      return `<path class="${hot ? "is-active" : ""}" d="M${start.x},${start.y} Q${x},${start.y + 24} ${x},${y}"/>`;
+    });
+    tree.setAttribute("viewBox", mode === "offer" ? "0 0 480 290" : "0 0 480 216");
+    const preview = mode === "offer" && index === 0
+      ? '<path d="M60 204 L30 256" stroke-dasharray="4 4"/><text x="76" y="265" class="heap-index">插入 2</text>' : "";
+    tree.innerHTML = preview + edges.join("") + coords.map(({x,y}, k) =>
+      `<g transform="translate(${x} ${y})" data-heap-index="${k}" class="${marked(k)}" role="button" aria-label="heap[${k}] = ${a[k]}">
+        <circle r="22"/><text y="7">${a[k]}</text><text class="heap-index" y="-7" x="${x < 240 ? 39 : -39}">[${k}]</text>
+      </g>`).join("");
+    // 数组格兼作键盘入口，检查父子关系时保留焦点。
+    if (cells.children.length !== a.length) {
+      cells.innerHTML = a.map((_, k) => `<button type="button" data-heap-index="${k}"><small>[${k}]</small><span></span></button>`).join("");
+    }
+    Array.from(cells.children).forEach((cell,k) => {
+      cell.className = marked(k);
+      cell.lastElementChild.textContent = a[k];
+      cell.setAttribute("aria-pressed", String(k === selected));
+      cell.setAttribute("aria-label", `heap[${k}] = ${a[k]}`);
+    });
+    const at = k => a[k] == null ? "无" : `[${k}] = ${a[k]}`;
+    $(".heap-relations").textContent = `当前 ${at(i)}　父 ${at(p)}　左 ${at(l)}　右 ${at(r)}`;
+    $(".heap-step").textContent = `${index+1} / ${steps.length}　${frame.text}`;
+    $("[data-heap-prev]").disabled = index === 0;
+    $("[data-heap-next]").disabled = index === steps.length - 1;
+    root.querySelectorAll("[data-heap-mode]").forEach(btn => {
+      const active = btn.dataset.heapMode === mode;
+      btn.classList.toggle("is-on", active);
+      btn.setAttribute("aria-pressed",String(active));
+    });
+  }
+  root.addEventListener("click", e => {
+    const btn = e.target.closest("button,[data-heap-index]");
+    if (!btn) return;
+    if (btn.hasAttribute("data-heap-index")) {
+      const k = Number(btn.dataset.heapIndex);
+      selected = selected === k ? null : k;
+    } else {
+      selected = null;
+      if (btn.dataset.heapMode) mode = btn.dataset.heapMode;
+      if (btn.hasAttribute("data-heap-prev")) index--;
+      else if (btn.hasAttribute("data-heap-next")) index++;
+      else index = 0;
+    }
+    draw();
+  });
+  draw();
+  // A4 与导出图片共用首帧快照，切换场景不会把建堆中间态当作合法堆。
+  const column = document.querySelector("#mv-print .a4-col-l");
+  if (column) {
+    const block = document.createElement("div");
+    block.className = "a4-block heap-static";
+    block.dataset.pluginSlot = "figure";
+    const snapshot = tree.cloneNode(true);
+    snapshot.setAttribute("viewBox","0 0 480 216");
+    snapshot.querySelectorAll(":scope > .heap-index,[stroke-dasharray]").forEach(el => el.remove());
+    snapshot.querySelectorAll("g").forEach(g => {
+      g.removeAttribute("role");
+      g.removeAttribute("data-heap-index");
+      g.removeAttribute("class");
+    });
+    block.innerHTML = "<b>最小堆与层序数组</b>";
+    block.append(snapshot);
+    const note = document.createElement("p");
+    note.textContent = "heap = [" + scenes.offer[0].heap.join(", ") + "]。插入 2 后沿下标 7 → 3 → 1 → 0 上浮。";
+    block.append(note);
+    column.prepend(block);
+  }
+}
+
+export const BINARY_HEAP_JS = `document.querySelectorAll('[data-fig-preset="binaryHeap"]').forEach(${installBinaryHeap.toString()});`;
+
 export const LIVING_FIGURES_CSS = `
 .fig-card{
   background:var(--lab-surface);border:2px solid var(--line);border-radius:var(--r-lg);
@@ -91,6 +230,32 @@ export const LIVING_FIGURES_CSS = `
 .fig-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 
 [data-plugin-slot="figure"].is-plugin-off{display:none!important}
+.heap-views{max-width:540px;margin:0 auto;color:var(--ink)}
+.heap-tree{display:block;width:100%;font:800 22px var(--round);text-anchor:middle;fill:var(--ink)}
+.heap-tree path{fill:none;stroke:var(--ink2);stroke-width:1.6}
+.heap-tree path.is-active{stroke:var(--accent);stroke-width:4}
+.heap-tree g{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.heap-figure .fig-chip-btn{min-height:34px}
+.heap-static .heap-tree{--ink:#111;--ink2:#333;--lab-surface:white;--line:#111;pointer-events:none}
+.heap-tree circle{fill:var(--lab-surface);stroke:var(--line);stroke-width:2}
+.heap-tree .heap-index{font:700 15px monospace;fill:var(--ink2);paint-order:stroke;stroke:var(--lab-surface);stroke-width:4px}
+.heap-array{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}
+.heap-array button{background:var(--lab-surface);border:2px solid var(--lab-border-soft);border-radius:8px;font:750 16px/1.5 monospace;color:var(--ink);padding:5px 0;cursor:pointer}
+.heap-array small{display:block;font:700 11px/1.4 monospace}
+.heap-tree .is-current circle,.heap-array .is-current{fill:var(--night-pill-bg,var(--accent));background:var(--night-pill-bg,var(--accent));stroke:var(--accent);border-color:var(--accent)}
+.heap-tree .is-current,.heap-array .is-current{fill:var(--on-accent);color:var(--on-accent)}
+.heap-tree .is-related circle,.heap-array .is-related{fill:var(--primary-bg);stroke:var(--accent);stroke-width:4;border-color:var(--accent);background:var(--primary-bg)}
+.heap-relations{margin:10px 0;font:700 13px/1.65 var(--sans);font-variant-numeric:tabular-nums}
+.heap-step{line-height:1.65;min-height:3.3em}
+.heap-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.heap-actions button:disabled{opacity:.45;cursor:default}
+.heap-actions [data-heap-reset]{margin-left:auto}
+@media print{
+  .heap-figure{break-inside:avoid}
+  .heap-figure .heap-actions,.heap-figure .fig-preset-row,.heap-figure .heap-help{display:none}
+  .heap-tree .is-current circle,.heap-array .is-current{fill:white;background:white;stroke-width:4}
+  .heap-tree .is-current,.heap-array .is-current{fill:#111;color:#111}
+}
 @media (max-width:900px){.fig-grid{grid-template-columns:minmax(0,1fr)}.fig-canvas-wrap{height:260px}}
 @media (max-width:560px){.fig-card{padding:16px 14px}.fig-seg button{padding:6px 9px;font-size:11.5px}}
 @media print{.fig-canvas-wrap{break-inside:avoid}}
@@ -99,6 +264,37 @@ export const LIVING_FIGURES_CSS = `
 export function renderLivingFigure(cfg, { K, rich }) {
   if (!cfg || !cfg.preset) return "";
   const preset = cfg.preset;
+
+  if (preset === "binaryHeap") {
+    const scenes = Object.fromEntries(["offer","poll","floyd"].map(mode => [mode,heapSteps(mode)]));
+    return `<section class="fig-card heap-figure" data-plugin-slot="figure" data-fig-preset="binaryHeap">
+      <div class="fig-head"><h2>${esc(cfg.title)}</h2>
+        <div class="fig-preset-row" role="group" aria-label="最小堆操作">
+          <button type="button" class="fig-chip-btn" data-heap-mode="offer">offer(2) 上浮</button>
+          <button type="button" class="fig-chip-btn" data-heap-mode="poll">poll() 下沉</button>
+          <button type="button" class="fig-chip-btn" data-heap-mode="floyd">Floyd 建堆 O(n)</button>
+        </div>
+      </div>
+      <div class="heap-views">
+        <svg class="heap-tree" viewBox="0 0 480 290" aria-label="完全二叉树，方括号内为数组下标"></svg>
+        <div class="heap-array" role="group" aria-label="heap 数组"></div>
+        <div class="heap-relations" aria-live="polite"></div>
+      </div>
+      <div class="fig-panel">
+        <div class="heap-step" aria-live="polite"></div>
+        <div class="heap-actions">
+          <button type="button" class="lab-btn is-ghost" data-heap-prev>上一步</button>
+          <button type="button" class="lab-btn is-accent" data-heap-next>下一步</button>
+          <button type="button" class="lab-btn is-ghost" data-heap-reset>重置</button>
+        </div>
+      </div>
+      <div class="fig-legend"><span class="heap-help">点树节点或数组格查看父子关系，再点一次返回当前步骤。</span>
+        <span>非根节点的父下标 ${K("\\lfloor(i-1)/2\\rfloor", false)}</span>
+        <span>左右孩子 ${K("2i+1,\\ 2i+2", false)}，越界即不存在。</span>
+      </div>
+      <script type="application/json" data-heap-steps>${JSON.stringify(scenes).replace(/</g, "\\u003c")}</script>
+    </section>`;
+  }
 
   if (preset === "euler") {
     return `<section class="fig-card" data-plugin-slot="figure" data-fig-preset="euler">

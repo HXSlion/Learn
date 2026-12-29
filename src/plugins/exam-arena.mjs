@@ -64,6 +64,28 @@ const esc = (s) =>
 
 const EXAM_ARENA_CSS = `
 .ea-wrap [hidden]{display:none!important}
+.arena-print{margin-left:auto}
+.a4-sheet{display:none}
+@page{size:A4 portrait;margin:10mm}
+@media print{
+  html,body.xa.has-topbar{margin:0!important;padding:0!important;background:white!important;color:#111!important}
+  body.xa > :not(.a4-sheet),.site-bar,.arena-nav-bar,.arena-pane,.wall-seg,button,body::before,body::after{display:none!important}
+  .a4-sheet{display:block;width:100%;font:10.5px/1.38 var(--sans);overflow-wrap:anywhere}
+  .a4-sheet *{color:#111!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important}
+  .a4-sheet h1{font:800 17px/1.3 var(--sans);margin:0 0 6px}
+  .a4-sheet h2{font:800 14px/1.4 var(--sans);margin:8px 0 5px;border-bottom:1.5px solid;break-after:avoid}
+  .a4-sheet h3{font:800 12px/1.4 var(--sans);margin:0 0 3px}
+  .a4-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px;align-items:start}
+  .a4-block{min-width:0;break-inside:avoid;page-break-inside:avoid;border:1px solid #aaa;border-radius:5px;padding:5px 6px}
+  .a4-sheet .a4-block :is(.ea-bio-fx,.wall-points,.ea-example,.katex-display){font-size:inherit;line-height:inherit;margin:2px 0;border:0;gap:2px;overflow:visible}
+  .a4-sheet .a4-block .ea-example{padding:0}
+  .a4-sheet .a4-block .ea-code-pre{font-size:9.5px;line-height:1.35;overflow:visible}
+  .a4-sheet .cb-no{display:none}
+  .a4-sheet .wall-points li::marker{color:#111}
+  .a4-sheet .a4-block .cb-line{padding:0}
+  .a4-sheet .katex-display > .katex{font-size:.92em}
+  .a4-check{break-inside:avoid;padding-left:1.3em;text-indent:-1.3em}
+}
 .ea-wrap{hanging-punctuation:none;max-width:1100px;margin:0 auto;padding:24px 24px 88px}
 .ea-head{margin-bottom:20px}
 .ea-crumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font:800 12.5px var(--sans);color:var(--ink2)}
@@ -230,8 +252,9 @@ const EXAM_ARENA_CSS = `
 .weak-list{display:flex;flex-direction:column;gap:10px;max-height:330px;overflow-y:auto;scrollbar-width:thin;padding:6px 8px 10px 6px}
 .weak-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 16px;border:2px solid var(--line);border-radius:13px;background:var(--lab-surface-2)}
 .weak-item.is-fresh{background:var(--primary-bg)}
-.weak-meta{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.weak-meta{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 220px;overflow-wrap:anywhere}
 .weak-meta b{font:800 14.5px var(--round);color:var(--ink)}
+.weak-meta .weak-source{font:700 12px var(--sans);color:var(--accent);margin-right:8px}
 .weak-meta small,.weak-reason{font-size:13px;color:var(--ink2);line-height:1.55}
 
 .ck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
@@ -267,13 +290,15 @@ const EXAM_ARENA_CSS = `
   padding:3px 9px;border:1.5px solid var(--lab-border-soft);border-radius:999px;
   background:var(--lab-surface);color:var(--ink2);font:700 11.5px var(--sans);
 }
-.code-ed{
-  width:100%;box-sizing:border-box;min-height:156px;resize:vertical;
-  padding:11px 13px;border:2px solid var(--line);border-radius:12px;
-  background:var(--bg);color:var(--ink);
-  font:600 13.5px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;
-}
-.code-ed:focus{outline:none;border-color:var(--accent)}
+.code-editor{display:grid;grid-template-columns:auto minmax(0,1fr);border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.code-editor:focus-within{border-color:var(--accent)}
+.code-lines,.code-ed{box-sizing:border-box;font:500 14px/24px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:12px;margin:0}
+.code-lines{height:0;min-height:100%;min-width:4ch;white-space:pre;text-align:right;overflow:hidden;color:var(--ink2);background:var(--lab-surface);border-right:1px solid var(--lab-border-soft);-webkit-user-select:none;user-select:none}
+.code-ed{width:100%;min-height:220px;max-height:max(360px,75vh);resize:none;border:0;outline:none;background:transparent;color:var(--ink);tab-size:2;white-space:pre}
+.code-prob .code-rubric{display:grid;gap:8px}
+.code-rubric label{display:flex;align-items:baseline;gap:9px;cursor:pointer;overflow-wrap:anywhere}
+.code-rubric input{accent-color:var(--accent);flex:none}
+.code-rubric output{font-weight:800;color:var(--accent)}
 .code-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .code-grade-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
 .code-st-btn{
@@ -569,16 +594,15 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
           <span class="wall-sec">${esc(c.sec)}</span>
         </div>
         <div style="font-size:14px;line-height:1.8;color:var(--ink)">${paras(rich(c.prompt))}</div>
-        ${
-          c.rubric.length
-            ? `<div class="code-rubric">${c.rubric.map((r) => `<span class="code-rchip">评分点：${lines(r)}</span>`).join("")}</div>`
-            : ""
-        }
-        <textarea class="code-ed" data-ced="${esc(c.id)}" spellcheck="false" aria-label="${esc(c.title)} 代码编辑框">${esc(c.starter)}</textarea>
+        <div class="code-editor">
+          <div class="code-lines" aria-hidden="true"></div>
+          <textarea class="code-ed" data-ced="${esc(c.id)}" wrap="off" spellcheck="false" aria-label="${esc(c.title)} 代码编辑框">${esc(c.starter)}</textarea>
+        </div>
         <div class="code-acts">
           <button type="button" class="lab-btn is-accent" data-c-judge="${esc(c.id)}">${IC("sparkles")} AI 按 Rubric 批改</button>
           ${c.hint ? `<button type="button" class="lab-btn is-ghost" data-c-hint-toggle="${esc(c.id)}">思路提示</button>` : ""}
           <button type="button" class="lab-btn is-ghost" data-c-sol-toggle="${esc(c.id)}">核对参考代码</button>
+          ${c.rubric.length ? `<button type="button" class="lab-btn is-ghost" data-c-rubric aria-expanded="false" aria-controls="rubric-${idx}">核对评分点与逐项自评</button>` : ""}
           <button type="button" class="lab-btn is-ghost" data-c-reset="${esc(c.id)}">重置模板</button>
           <div class="code-grade-bar" role="group" aria-label="记录本题掌握状态">
             <button type="button" class="code-st-btn" data-press data-cid="${esc(c.id)}" data-cgrade="pit">✕ 还不会</button>
@@ -586,6 +610,12 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
             <button type="button" class="code-st-btn" data-press data-cid="${esc(c.id)}" data-cgrade="ok">✓ 独立完成</button>
           </div>
         </div>
+        ${c.rubric.length ? `<div class="smooth-fold" id="rubric-${idx}" inert>
+          <div class="smooth-fold-in"><div class="code-fold-box code-rubric">
+            <output aria-live="polite"></output>
+            ${c.rubric.map((r,i) => `<label><input type="checkbox" value="${esc(c.id)}:${i}"><span>${lines(r)}</span></label>`).join("")}
+          </div></div>
+        </div>` : ""}
         ${
           c.hint
             ? `<div class="smooth-fold" data-c-hint-fold="${esc(c.id)}"><div class="smooth-fold-in"><div class="code-fold-box"><b>思路拆解提示：</b>${rich(c.hint)}</div></div></div>`
@@ -630,8 +660,26 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     .map((t, i) => `<button type="button" class="${i === 0 ? "is-on" : ""}" data-bk="${esc(t.key)}">${rich(t.label)}</button>`)
     .join("");
 
+  // 固定打印内容，切换屏幕筛选或盲测不会漏印其他组。
+  const printBlock = (item, title) => `<article class="a4-block">
+    <h3>${title}</h3>${coreContent(item)}
+    ${item.desc ? `<div>${lines(item.desc)}</div>` : ""}
+    ${item.diff ? `<div><strong>辨析　</strong>${lines(item.diff)}</div>` : ""}
+    ${item.pit ? `<div><strong>易错　</strong>${lines(item.pit)}</div>` : ""}
+  </article>`;
+  const printSheet = `<section class="a4-sheet">
+    <h1>${esc(course.title)} · ${hrich(examData.shortTitle || examData.title)} · A4 速记单</h1>
+    <h2>高频考点</h2>
+    <div class="a4-cols">${(examData.wall || []).map(w => printBlock(w, (w.sec ? "§" + esc(w.sec) + "　" : "") + hrich(w.name))).join("")}</div>
+    <h2>易混概念对照</h2>
+    <div class="a4-cols">${Object.values(examData.busters || {}).flat().map(it => printBlock(it, hrich(it.title))).join("")}</div>
+    <h2>考前自检</h2>
+    <div class="a4-cols">${(examData.checks || []).map(c => `<div class="a4-check">□　${lines(c.text)}</div>`).join("")}</div>
+  </section>`;
+
   const examJs = `
 (function(){
+  document.getElementById("arena-print").addEventListener("click",function(){window.print();});
   var tabBar=document.getElementById("arena-tabs");
   function switchPane(paneId){
     if(paneId!=="p-sprint") cancelSprint();
@@ -644,6 +692,8 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     document.querySelectorAll(".arena-pane").forEach(function(p){
       p.classList.toggle("is-on",p.id===paneId);
     });
+    if(paneId==="p-coding") document.querySelectorAll("[data-ced]").forEach(sizeEditor);
+    if(paneId==="p-check") renderWeak();
   }
   tabBar.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("button[data-pane]");
@@ -747,7 +797,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
         var id=item.id;
         /* CS 201 与 MATH 206 的期末均使用 ck1–ck8，旧布尔值无课程信息。 */
         if(legacy && kind==="ck" && examId==="final" && /^ck[1-8]$/.test(id)) return;
-        if(typeof saved[id]===(kind==="ck"?"boolean":"string")) out[id]=saved[id];
+        if(typeof saved[id]===(kind==="ck"||kind==="rubric"?"boolean":"string")) out[id]=saved[id];
       });
       return out;
     },function(){return {};});
@@ -768,6 +818,12 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   /* ── 薄弱清单 ── */
   var Q=${JSON.stringify(sprintCompiled).replace(/</g, "\\u003c")};
   var questions=new Map(Q.map(function(q){return [q.id,q];}));
+  var CODING=${JSON.stringify(codingMeta).replace(/</g, "\\u003c")};
+  var GRADED=${JSON.stringify(gradedMeta).replace(/</g, "\\u003c")};
+  // 旧账本中盲测、写码均为 problem，按本卷题库确定题型和可信标题。
+  var exercises=new Map();
+  GRADED.forEach(function(q){exercises.set(q.id,{q:q,pane:"p-graded",source:"盲测"});});
+  CODING.forEach(function(q){exercises.set(q.id,{q:q,pane:"p-coding",source:"写码"});});
   var defaultWeak=${JSON.stringify(weakSeedCompiled).replace(/</g, "\\u003c")};
   var seeds=new Map(defaultWeak.map(function(w){return [w.id,w];}));
   var weakRecord=examRecord("weak",function(saved,legacy){
@@ -780,15 +836,30 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     return questions.has(w.id) && (w.fresh || !seeds.has(w.id) || ledger[ledgerPrefix+w.id]?.kind==="triage");
   }
   function renderWeak(){
-    var weakList=weakRecord.load();
-    document.getElementById("weak-badge").textContent=String(weakList.length);
+    var ledger=window.LearnStore.getLedger();
+    var pending=Array.from(exercises.values()).filter(function(item){
+      var state=ledger[ledgerPrefix+item.q.id]?.state;
+      return state==="pit" || state==="fuzzy";
+    });
+    var unique=new Set(pending.map(function(item){return item.q.id;}));
+    var weakList=weakRecord.load().filter(function(w){
+      if(unique.has(w.id)) return false;
+      unique.add(w.id);
+      return true;
+    });
+    document.getElementById("weak-badge").textContent=String(unique.size);
     var box=document.getElementById("weak-list");
-    if(!weakList.length){
+    if(!unique.size){
       box.innerHTML='<div class="weak-item"><div class="weak-meta"><b>'+window.__labIcon("checkCircle")+' 暂时没有待复习的题目。</b>'+(triageEnabled()?'<small>可以回到第 2 步再练一轮。</small>':'')+'</div></div>';
       return;
     }
-    var ledger=window.LearnStore?.getLedger?.()||{};
-    box.innerHTML=weakList.map(function(w){
+    var practiceHtml=pending.map(function(item){
+      var q=item.q, state=ledger[ledgerPrefix+q.id].state;
+      return '<div class="weak-item"><div class="weak-meta"><b><span class="weak-source">'+item.source+'</span>'+
+        escTxt(q.title)+'</b><small>'+escTxt(q.level||q.sec)+' · '+(state==="pit"?"还不会":"需提示")+'</small></div>'+
+        '<button type="button" class="lab-btn is-ghost" data-retry="'+encodeURIComponent(q.id)+'">回到原题</button></div>';
+    }).join("");
+    box.innerHTML=practiceHtml+weakList.map(function(w){
       var attempt=isAttempt(w,ledger);
       var mastered=attempt && !w.pending && ledger[ledgerPrefix+w.id]?.state==="ok";
       // 本地记录只决定题号和状态。正文始终来自该卷编译的题库或推荐项。
@@ -796,7 +867,8 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
       var reason=attempt?(w.timedOut?"超时　":"选错　")+q.expHtml:q.reason;
       return '<div class="weak-item'+(w.fresh?" is-fresh":"")+'">'+
         '<div class="weak-meta">'+
-          '<b>'+escTxt(q.sec)+' · '+(attempt?q.ansHtml:q.ans)+(!attempt?'（推荐）':mastered?'（已掌握）':'（待复盘）')+'</b>'+
+          '<b><span class="weak-source">'+(attempt?'判型':'推荐')+'</span>'+escTxt(q.sec)+' · '+(attempt?q.ansHtml:q.ans)+(!attempt?'':mastered?'（已掌握）':'（待复盘）')+'</b>'+
+          (attempt?'<div class="weak-reason">'+(q.promptHtml||q.html)+'</div>':'')+
           '<div class="weak-reason">'+reason+'</div>'+
         '</div>'+
         '<button type="button" class="lab-btn is-ghost" data-del-weak="'+encodeURIComponent(w.id)+'">'+(attempt?'✓ 已掌握移除':'移除推荐')+'</button>'+
@@ -804,6 +876,19 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     }).join("");
   }
   document.getElementById("weak-list").addEventListener("click",function(e){
+    var retry=e.target.closest("[data-retry]");
+    if(retry){
+      var item=exercises.get(decodeURIComponent(retry.dataset.retry));
+      if(!item) return;
+      switchPane(item.pane);
+      var graded=item.pane==="p-graded";
+      var card=document.querySelector((graded?'[data-gcard="':'[data-cprob="')+CSS.escape(item.q.id)+'"]');
+      if(card.classList.contains("is-hidden")) document.querySelector('[data-glvl="ALL"]').click();
+      card.tabIndex=-1;
+      card.focus({preventScroll:true});
+      card.scrollIntoView({block:"center"});
+      return;
+    }
     var b=e.target.closest&&e.target.closest("[data-del-weak]");
     if(!b) return;
     var id=decodeURIComponent(b.dataset.delWeak);
@@ -861,6 +946,9 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     if(!enabled) cancelSprint();
     document.getElementById("sp-panel").hidden=!enabled;
     document.getElementById("sp-hint").hidden=!Q.length || enabled;
+    var pure=window.LearnStore.getGlobalPurity();
+    document.getElementById("sp-enable").hidden=pure;
+    document.getElementById("sp-pure").hidden=!pure;
     document.getElementById("sp-start").disabled=!enabled;
     var retry=document.getElementById("go-redrill");
     retry.hidden=retry.disabled=!enabled;
@@ -961,7 +1049,16 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     document.getElementById("sp-start").textContent="↻ 重新开始";
     showQuestion();
   }
+  document.getElementById("sp-enable").addEventListener("click",function(){
+    if(window.LearnStore.getGlobalPurity()) return syncSprint();
+    var result=window.LearnStore.setPlugins({triage:true},courseId);
+    if(result?.ok===false) return window.__labToast("开启失败，请检查本地存储后重试");
+    syncSprint();
+    document.getElementById("sp-start").focus();
+  });
   syncSprint();
+  document.addEventListener("learn:ledger",renderWeak);
+  window.addEventListener("pageshow",renderWeak);
   window.LearnStore.watchPlugins(courseId,syncSprint);
   window.addEventListener("storage",function(e){
     if(e.key===weakRecord.key || e.key==="learn.ledger.v1") renderWeak();
@@ -1014,7 +1111,6 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   watchRecord(checks.key,function(){syncCk(null);});
 
   /* ── 站内写码与 BYOK Rubric 批改 ── */
-  var CODING=${JSON.stringify(codingMeta).replace(/</g, "\\u003c")};
   var CODING_BY_ID={};
   CODING.forEach(function(c){CODING_BY_ID[c.id]=c;});
   function bindDrafts(kind,items,attr){
@@ -1035,6 +1131,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
         var id=ta.getAttribute(attr);
         var text=latest[id]??ta.defaultValue;
         if(!unsaved.has(id) && ta.value!==text) ta.value=text;
+        if(kind==="code") sizeEditor(ta);
       });
     });
     return save;
@@ -1042,7 +1139,25 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   var saveCode=bindDrafts("code",CODING,"data-ced");
   function escTxt(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 
+  function sizeEditor(ta){
+    var gutter=ta.previousElementSibling;
+    var count=ta.value.split("\\n").length;
+    if(gutter.dataset.count!==String(count)){
+      gutter.dataset.count=String(count);
+      gutter.textContent=Array.from({length:count},function(_,i){return i+1;}).join("\\n");
+    }
+    if(!ta.clientWidth) return;
+    var scroll=ta.scrollTop;
+    ta.style.height="auto";
+    var scrollbar=ta.offsetHeight-ta.clientHeight;
+    ta.style.height=(ta.scrollHeight+scrollbar)+"px";
+    gutter.style.paddingBottom=(12+scrollbar)+"px";
+    ta.scrollTop=scroll;
+    gutter.scrollTop=ta.scrollTop;
+  }
   document.querySelectorAll("[data-ced]").forEach(function(ta){
+    ta.addEventListener("input",function(){sizeEditor(ta);});
+    ta.addEventListener("scroll",function(){ta.previousElementSibling.scrollTop=ta.scrollTop;});
     ta.addEventListener("keydown",function(e){
       if(e.key==="Tab"){
         e.preventDefault();
@@ -1050,6 +1165,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
         ta.value=ta.value.slice(0,s)+"  "+ta.value.slice(end);
         ta.selectionStart=ta.selectionEnd=s+2;
         saveCode(ta,false);
+        sizeEditor(ta);
       }
     });
   });
@@ -1069,7 +1185,31 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
 
   var codingPane=document.getElementById("p-coding");
   if(codingPane){
+    var rubricBoxes=codingPane.querySelectorAll(".code-rubric input");
+    var rubricRecord=answerRecord("rubric",Array.from(rubricBoxes,function(input){return {id:input.value};}));
+    function refreshRubrics(){
+      var values=rubricRecord.load();
+      rubricBoxes.forEach(function(input){input.checked=values[input.value]===true;});
+      codingPane.querySelectorAll(".code-rubric").forEach(function(box){
+        box.querySelector("output").textContent="已自评 "+box.querySelectorAll(":checked").length+" / "+box.querySelectorAll("input").length+" 项";
+      });
+    }
+    watchRecord(rubricRecord.key,refreshRubrics);
+    rubricBoxes.forEach(function(input){
+      input.addEventListener("change",function(){
+        saved(rubricRecord.set(input.value,input.checked || undefined),"评分点");
+        refreshRubrics();
+      });
+    });
     codingPane.addEventListener("click",function(e){
+      var rubricBtn=e.target.closest("[data-c-rubric]");
+      if(rubricBtn){
+        var fold=document.getElementById(rubricBtn.getAttribute("aria-controls"));
+        var open=fold.classList.toggle("is-open");
+        fold.inert=!open;
+        rubricBtn.setAttribute("aria-expanded",String(open));
+        return;
+      }
       var hintBtn=e.target.closest&&e.target.closest("[data-c-hint-toggle]");
       if(hintBtn){
         var cid=hintBtn.getAttribute("data-c-hint-toggle");
@@ -1098,6 +1238,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
         if(ta && meta){
           if(!saveCode(ta,true)) return;
           ta.value=meta.starter||"";
+          sizeEditor(ta);
           if(window.__learnToast) window.__learnToast("已重置为起始模板");
         }
         return;
@@ -1168,7 +1309,6 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   if(location.hash==="#p-coding" && codingPane) switchPane("p-coding");
 
   /* ── L1–L3 分级盲测实战台 ── */
-  var GRADED=${JSON.stringify(gradedMeta).replace(/</g, "\\u003c")};
   var GRADED_BY_ID={};
   GRADED.forEach(function(g){GRADED_BY_ID[g.id]=g;});
   var gradedPane=document.getElementById("p-graded");
@@ -1383,6 +1523,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       ${hasGraded ? `<button type="button" data-pane="p-graded" role="tab" aria-selected="false">${hasCoding ? "4" : "3"}. L1–L3 分级盲测 (${gradedMeta.length})</button>` : ""}
       <button type="button" data-pane="p-check" role="tab" aria-selected="false">${3 + (hasCoding ? 1 : 0) + (hasGraded ? 1 : 0)}. 考前自检与错题 <span class="arena-badge" id="weak-badge">0</span></button>
     </div>
+    <button type="button" class="lab-btn is-ghost arena-print" id="arena-print">${IC("printer")} 打印 A4 速记单</button>
     <a class="lab-btn is-ghost" href="index.html" style="padding:6px 12px;font-size:12.5px">← 回课程主页</a>
   </div>
 
@@ -1438,7 +1579,10 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       </div>
     </section>
 
-    <p id="sp-hint" hidden>想练习每题 ${sprintSec} 秒的限时判型？可前往<a href="${REL}settings.html#plugins">设置</a>开启「限时判型」。</p>
+    <p id="sp-hint" hidden>每题 ${sprintSec} 秒，练习快速判型。
+      <button type="button" class="lab-btn is-accent" id="sp-enable">开启本课限时快判</button>
+      <span id="sp-pure" hidden>请先在<a href="${REL}settings.html#plugins">设置</a>中退出纯净模式。</span>
+    </p>
     <section class="ar-sec" id="sp-panel" hidden>
       <div class="sprint-head">
         <div>
@@ -1516,12 +1660,13 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">限时练习记录与推荐题目</div>
+          <div class="lbl" style="margin-bottom:2px">本卷错题与推荐题目</div>
           <h2>待复习的题目</h2>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="lab-btn is-accent" id="go-redrill" hidden>${IC("zap")} 回到第 2 步继续冲刺</button>
           <button type="button" class="lab-btn is-ghost" id="clear-weak">清空已掌握项</button>
+          <a class="lab-btn is-ghost" href="${REL}review.html?course=${esc(course.id)}">复盘台 →</a>
         </div>
       </div>
       <div class="weak-list" id="weak-list"></div>
@@ -1540,6 +1685,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
     </section>
   </div>
 </div>
+${printSheet}
 ${siteSearchMount(REL)}
 ${probesHtml}
 <script>${MOTION_JS}</script>

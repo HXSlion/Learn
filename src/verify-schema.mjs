@@ -52,6 +52,7 @@ const BANNED_CRAM_WORDS = ["锁死", "铁律", "秒杀", "神技", "核武器", 
 const BANNED_HOLLOW_NAMES = ["诊疗室", "工作台", "试演", "深挖", "基线", "三层抽屉"];
 const LEAKED_PRESET_SLUG_RE = /\b(?:bio-(?:membrane|punnett|dogma|operon|plate|cell-cutaway)|prob-(?:bayes|binom|normal))\b/;
 const VALID_FIGURE_PRESETS = new Set([
+  "binaryHeap",
   "euler",
   "orthogonal",
   "riemann",
@@ -767,6 +768,7 @@ for (const cid of courseDirs) {
   const beforeLessons = errors;
   const courseTerms = cid === "biol110" ? glossaryStats() : null;
   const published = new Map();
+  const prereqs = [];
   for (const ch of course.chapters) {
     if (!isNonEmptyStr(ch.id) || !isNonEmptyStr(ch.title)) {
       fail(cRel, "存在缺少 id/title 的 chapter");
@@ -789,11 +791,18 @@ for (const cid of courseDirs) {
       if (fs.existsSync(contentAbs)) {
         const contentData = readJson(contentAbs, contentRel);
         if (contentData) validateContent(contentRel, contentData, courseTerms);
+        for (const [, id] of String(contentData?.meta?.prereq || "").matchAll(/§\s*(\d+\.\d+)/g)) {
+          prereqs.push({ contentRel, id });
+        }
         if (sec.status === "published" && Array.isArray(contentData?.blocks)) {
           published.set(sec.id, { chapterId: ch.id, blocks: contentData.blocks, termNames: new Set() });
         }
       }
     }
+  }
+
+  for (const { contentRel, id } of prereqs) {
+    if (!published.has(id)) fail(contentRel, `meta.prereq 中的 §${id} 不在本课已发布小节中`);
   }
 
   const glossaryFile = path.join(COURSES_DIR, cid, "glossary-terms.json");

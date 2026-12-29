@@ -316,8 +316,8 @@ function projectCourseGraph(cDir, course, lessons, examRecords) {
   });
 
   // 学案仅携带与本节直接相连的已发布入口；保留每条边的方向、类型和标签。
-  function hop({ id, nodeId, secId, shortTitle, chapterId }, edge) {
-    return { id, nodeId, secId, shortTitle, href: `../../${chapterId}/${secId}/index.html`, edgeLabel: edge.label, edgeType: edge.type };
+  function hop({ id, nodeId, secId, shortTitle, chapterId, kind }, edge) {
+    return { id, nodeId, secId, shortTitle, kind, href: `../../${chapterId}/${secId}/index.html`, edgeLabel: edge.label, edgeType: edge.type };
   }
   for (const edge of edges) {
     const from = lessonGraphMap.get(edge.from), to = lessonGraphMap.get(edge.to);
@@ -390,13 +390,18 @@ for (const course of courses) {
   const pendingPlaceholders = [];
   let builtCourseGlossary = null;
   const courseRawVocab = [];
+  const courseFlat = course.chapters.flatMap(ch => ch.sections.map(({ id }) => ({
+    id, href: `courses/${course.id}/${ch.id}/${id}/index.html`,
+  })));
+  let sectionIndex = 0;
 
   for (const ch of course.chapters) {
-    ch.sections.forEach((sec, i) => {
+    ch.sections.forEach((sec) => {
       const dir = path.join(coursesDir, course.id, ch.id, sec.id);
       const cPath = path.join(dir, "content.json");
-      const prev = i > 0 ? { id: ch.sections[i - 1].id, href: `courses/${course.id}/${ch.id}/${ch.sections[i - 1].id}/index.html` } : null;
-      const next = i < ch.sections.length - 1 ? { id: ch.sections[i + 1].id, href: `courses/${course.id}/${ch.id}/${ch.sections[i + 1].id}/index.html` } : null;
+      const prev = courseFlat[sectionIndex - 1] ?? null;
+      const next = courseFlat[sectionIndex + 1] ?? null;
+      sectionIndex++;
       const sectionAsks = asksForSection(course.id, ch.id, sec.id);
 
       fs.mkdirSync(dir, { recursive: true });
