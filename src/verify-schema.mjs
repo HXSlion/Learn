@@ -681,12 +681,9 @@ function validateExam(relPath, data) {
   for (const [key, items] of Object.entries(data.busters || {})) {
     validateExamPoints(relPath, items, `busters.${key}`);
   }
-  // 旧卷迁移期间可显式预检，七份文案合入后改为默认执行。
-  if (process.env.LEARN_STRICT_EXAM_COPY === "1") {
-    const copy = JSON.stringify(data);
-    for (const word of BANNED_CRAM_WORDS) {
-      if (copy.includes(word)) fail(relPath, `冲刺页包含禁用教辅腔词汇「${word}」`);
-    }
+  const copy = JSON.stringify(data);
+  for (const word of [...BANNED_CRAM_WORDS, ...BANNED_HOLLOW_NAMES]) {
+    if (copy.includes(word)) fail(relPath, `冲刺页包含禁用词汇「${word}」`);
   }
   if (!data.decisionTree || !data.decisionTree.root) {
     fail(relPath, "decisionTree 缺少 root 节点");

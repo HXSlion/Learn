@@ -1001,7 +1001,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     if(done===items.length && triggerEl && window.__labBurst){
       var br=triggerEl.getBoundingClientRect();
       window.__labBurst(br.left+br.width/2, br.top+br.height/2, 12);
-      if(window.__labToast) window.__labToast("全部考前自检项通过！考场稳赢 ✓");
+      if(window.__labToast) window.__labToast("已完成全部考前自检 ✓");
     }
   }
   document.getElementById("ck-grid").addEventListener("change",function(e){

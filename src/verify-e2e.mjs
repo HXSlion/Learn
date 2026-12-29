@@ -5280,6 +5280,25 @@ async function verifyM13(browser, engine) {
     for (const [width, height] of [[1280, 800], [390, 844]]) {
       await page.setViewportSize({ width, height });
       await page.goto(baseUrl + "/courses/biol110/index.html");
+      await page.evaluate(() => window.__labSetPalette("astrolabe", null, null, { instant: true }));
+      await page.click('[data-am="atlas"]');
+      await mapReady(page);
+      test(await page.evaluate(() => {
+        const m = window.__learnSkillMap, canvas = document.querySelector(".sm-canvas");
+        const first = m.getNodeRect("biol110/w1/1.1"), { safeTop, dpr } = m.stats();
+        const hud = document.querySelector(".cp-head").getBoundingClientRect().bottom;
+        const clear = [".site-bar", ".cp-head"].every(sel => {
+          const css = getComputedStyle(document.querySelector(sel));
+          return css.borderBottomWidth === "0px" && css.boxShadow === "none" && css.backgroundImage === "none" &&
+            css.backgroundColor === "rgba(0, 0, 0, 0)";
+        });
+        // 只读画布首行区域，不让 DOM 胶囊或首屏节点代替星野通过测试。
+        const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, Math.round(48 * dpr)).data;
+        let bright = 0;
+        for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > 60) bright++;
+        return clear && bright > 0 && canvas.getBoundingClientRect().top === 0 && safeTop >= hud + 47 &&
+          first.top >= safeTop && first.bottom < innerHeight && first.left >= 0 && first.right <= innerWidth;
+      }), width + " 首屏星野、悬浮胶囊或首卡构图");
       await page.click('[data-am="compact"]');
       await page.waitForSelector(".cp-index.is-on");
       const issues = await page.evaluate(async ids => {
@@ -5297,6 +5316,8 @@ async function verifyM13(browser, engine) {
         };
         const style = s => getComputedStyle(document.querySelector(s));
         const issues = [], desktop = innerWidth >= 861;
+        const probe = document.createElement("span");
+        document.body.append(probe);
         for (const id of ids) {
           window.__labSetPalette(id, null, null, { instant: true });
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -5306,15 +5327,26 @@ async function verifyM13(browser, engine) {
             const ratio = luminance(item.color) / luminance(thumb.backgroundColor, item.backgroundColor);
             if (Math.max(ratio, 1 / ratio) < 4.5) issues.push([id, item.color, ratio]);
           }
-          if (desktop && (thumb.borderRadius !== "12px" || main.borderLeftWidth !== "0px" ||
+          const rect = sel => document.querySelector(sel).getBoundingClientRect();
+          const a = rect(".cp-index.is-on"), b = rect(".vmap-jumps .lab-slider-thumb");
+          if (["top", "left", "width", "height"].some(key => Math.abs(a[key] - b[key]) > 1))
+            issues.push([id, "滑块错位"]);
+          const tint = document.body.classList.contains("xa-night") ? 15 : 10;
+          probe.style.backgroundColor = "color-mix(in srgb,var(--accent) " + tint + "%,var(--lab-surface))";
+          if (desktop && (thumb.backgroundColor !== getComputedStyle(probe).backgroundColor ||
+              main.borderRadius !== "12px" || thumb.borderRadius !== "12px" || main.borderLeftWidth !== "0px" ||
+              badge.backgroundColor === "rgba(0, 0, 0, 0)" || badge.borderTopWidth !== "1px" ||
               badge.borderRadius !== "6px" || thumb.borderTopWidth !== "1px" || sub.display === "none" ||
               getComputedStyle(document.querySelector(".cp-index.is-on"), "::before").content !== "none"))
             issues.push([id, "选中态"]);
           if (!desktop && (sub.display !== "none" || parseFloat(thumb.borderRadius) < 30)) issues.push([id, "手机胶囊"]);
           const bar = style(".site-bar");
           if (bar.boxShadow !== "none" || bar.borderBottomColor !== "rgba(0, 0, 0, 0)" ||
-              (bar.backgroundImage !== "none") !== (id === "astrolabe")) issues.push([id, "静止顶栏"]);
+              (id === "astrolabe" ? bar.backgroundSize !== "100% 1px" ||
+                (bar.backgroundImage.match(/linear-gradient/g) || []).length !== 1 : bar.backgroundImage !== "none"))
+            issues.push([id, "静止顶栏"]);
         }
+        probe.remove();
         return issues;
       }, EYE_PALETTES.map(p => p.id));
       test(!issues.length, width + " 色盘 " + JSON.stringify(issues));
@@ -5332,7 +5364,41 @@ async function verifyM13(browser, engine) {
       }), "新粗野顶栏描边");
     }
 
-    // 合成试题覆盖旧卷没有的字段组合，不改动课程源文件。
+    // 逐卷核对发布 HTML 与源数据。遍历实际选项卡，包含运行时才插入的对照内容。
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const file of ["biol110/exam-midterm", "biol110/exam-final", "math105/exam-ch7", "math206/exam-midterm1",
+      "math206/exam-final", "cs201/exam-w1w2", "cs201/exam-final"]) {
+      const source = JSON.parse(fs.readFileSync(path.join(SERVE_ROOT, "courses", file + ".json"), "utf8"));
+      await page.goto(baseUrl + "/courses/" + file + ".html");
+      const issues = await page.evaluate(({ wall, busters }) => {
+        const bad = [];
+        function inspect(selector, entries, label) {
+          const cards = [...document.querySelectorAll(selector)];
+          if (cards.length !== entries.length) bad.push(label + " 数量");
+          entries.forEach((item, i) => {
+            const card = cards[i];
+            if (!card) return;
+            const visible = sel => !!card.querySelector(sel)?.getClientRects().length;
+            const lead = card.querySelector(".ea-bio-fx"), list = card.querySelector(".wall-points");
+            if ((item.summary && (!visible(".ea-bio-fx") || +getComputedStyle(lead).fontWeight >= 700)) ||
+                !visible(".wall-points") || list.children.length !== item.points.length || +getComputedStyle(list).fontWeight !== 400 ||
+                (item.fx && !visible(".ea-example .katex")) || (item.code && !visible(".ea-example pre code")) ||
+                (item.desc && !visible(".buster-desc")) || (item.diff && !visible(".buster-diff")) ||
+                /\*\*|`/.test(card.textContent)) bad.push(label + "[" + i + "]");
+          });
+        }
+        inspect(".wall-card", wall, "wall");
+        for (const tab of document.querySelectorAll("#buster-seg button")) {
+          tab.click();
+          inspect(".buster-col", busters[tab.dataset.bk], tab.dataset.bk);
+        }
+        if (/\*\*|`/.test(document.querySelector(".ea-wrap").textContent)) bad.push("Markdown");
+        return bad;
+      }, { wall: source.wall, busters: source.busters });
+      test(!issues.length, file + " 主旨、要点、公式、代码或行内标记 " + issues.join(", "));
+    }
+
+    // 合成试题另测同一卡同时含公式和代码、旧版降级、换行及独立存储。
     const text = "**重点** 与 `x < y`", answer = text + "\n下一行\n\n第二段";
     const item = { summary: "一句话", points: [text, "另一个要点"], fx: "x<y", code: "if (x < y) return Math.max(left.getValue(), right.getValue());" };
     const examData = {
@@ -5375,7 +5441,14 @@ async function verifyM13(browser, engine) {
         click(".dt-opt");
         window.LearnStore.setPlugins({ triage: true });
         click("#sp-start");
-        click('[data-opt="0"]');
+        click('[data-opt="1"]');
+        click('[data-pane="p-check"]');
+        const checkbox = el('[data-ck="c"] input');
+        if (!checkbox.checked) checkbox.click();
+        const read = key => JSON.parse(localStorage.getItem(key));
+        if (!read("learn.exam.ck.biol110.preview")?.c ||
+            !read("learn.exam.weak.biol110.preview")?.some(row => row.id === "q") ||
+            read("learn.ledger.v1")?.["biol110/exam-preview::q"]?.state !== "pit") return false;
         return [".wall-points", ".wall-pit", ".wall-sig", ".buster-fx", ".buster-diff", ".ck-item", "#dt-res",
           ".grd-sol-body", ".code-rchip", ".sp-exp"].every(formatted) && paragraphs(".grd-sol-body") && paragraphs(".sp-exp") &&
           !/\*\*|`/.test(el(".ea-wrap").textContent);

@@ -2028,12 +2028,23 @@ body.has-topbar{
 
   /* ── 全局顶栏与进度丝带 ── */
   html:not([data-style="brutalist"]) body:not([data-cp-atlas]) .site-bar{
-    border-bottom:1px solid var(--lab-border-soft);
-    background:color-mix(in srgb,var(--bg) 88%,transparent);
+    border-bottom:1px solid transparent;box-shadow:none;
+    transition:box-shadow .22s ease,border-color .22s ease;
+    background-color:color-mix(in srgb,var(--bg) 88%,transparent);
     -webkit-backdrop-filter:blur(10px);
     backdrop-filter:blur(10px);
   }
-  /* 课程画布已有渐隐幕布，顶栏不再实时采样下方移动的画布。 */
+  html:not([data-style="brutalist"]) body:not([data-cp-atlas]) .site-bar.is-scrolled{
+    box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent),
+               0 6px 18px color-mix(in srgb,var(--ink) 4%,transparent);
+  }
+  html:not([data-style="brutalist"]) body.xa-night:not([data-cp-atlas]) .site-bar.is-scrolled{
+    box-shadow:0 6px 18px rgb(0 0 0 / 14%);
+  }
+  @media(prefers-reduced-motion:reduce){
+    html:not([data-style="brutalist"]) body:not([data-cp-atlas]) .site-bar{transition:none}
+  }
+  /* 画布上仅胶囊接收点击，其余区域可拖拽和缩放。 */
   body[data-cp-atlas] .site-bar{
     background:none;border:0;box-shadow:none;pointer-events:none;
     -webkit-backdrop-filter:none;backdrop-filter:none;
@@ -2061,7 +2072,7 @@ body.has-topbar{
   }
   html:not([data-style="brutalist"]) .scroll-ribbon-wrap{
     height:3.5px;
-    border-bottom:1px solid var(--lab-border-soft);
+    border-bottom:0;
   }
 
   /* ── 通用按钮、胶囊与分段控件 ── */
@@ -2706,9 +2717,11 @@ body.has-topbar{
     border-color:var(--lab-border-soft);
     box-shadow:none;
   }
+  html:not([data-style="brutalist"]) :is(.wall-card,.buster-col,.ck-item){
+    border-width:1px;box-shadow:none;
+  }
   html:not([data-style="brutalist"]) .wall-card:hover{
-    transform:translateY(-2px);
-    box-shadow:var(--st-sh-hover);
+    transform:none;box-shadow:var(--st-sh-sm);
   }
   html:not([data-style="brutalist"]) .set-nav-btn.is-on,
   html:not([data-style="brutalist"]) .motion-tier.is-on,
@@ -3630,7 +3643,7 @@ body.has-topbar main.cp-wrap{
 }
 .cp-head a,.cp-catalog a{text-decoration:none;color:inherit}
 .cp-head button{appearance:none;border:0;padding:0;background:none;cursor:pointer;font:inherit;color:inherit}
-.cp-head :is(a,button,.cp-panel){pointer-events:auto}
+.cp-head :is(a,button,.cp-panel,.cp-dock),[data-course-view="map"] .cp-title{pointer-events:auto}
 .cp-head :focus-visible{outline:2px solid var(--hud-ink);outline-offset:-2px}
 .cp-title{align-items:start;flex-direction:column;gap:8px;padding:12px 16px;white-space:nowrap}
 .cp-line b{font:750 12px/1.4 ui-monospace,monospace;letter-spacing:.06em;color:var(--hud-ink)}
@@ -3745,6 +3758,26 @@ body.has-topbar main.cp-wrap{
 .cp-index:hover{background:var(--tint);color:var(--accent)}
 .cp-index[aria-current]{background:var(--action);color:var(--on-accent)}
 .cp-index[aria-current] span{color:inherit}
+@media(min-width:861px){
+  .vmap-jumps{
+    --thumb-r:12px;--index-tint:10%;--index-bg:color-mix(in srgb,var(--accent) var(--index-tint),var(--lab-surface));
+    --index-ink:color-mix(in srgb,var(--accent) 40%,var(--ink));
+  }
+  .xa-night .vmap-jumps{--index-tint:15%}
+  /* 在滑块自身设置令牌，避免继承夜间通用的实色胶囊。 */
+  .vmap-jumps > .lab-slider-thumb{
+    --thumb-bg:var(--index-bg);--thumb-border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);
+    --thumb-shadow:0 1px 3px color-mix(in srgb,var(--ink) 5%,transparent);
+  }
+  .cp-index{border-radius:var(--thumb-r);gap:5px 8px;padding:12px 16px}
+  .cp-index small{padding:1px 7px;border:1px solid transparent;border-radius:6px;color:var(--ink2);font-weight:600}
+  .cp-index.is-on{background:var(--index-bg);color:var(--index-ink);font-weight:800}
+  .cp-index.is-on small{
+    background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--index-ink);
+    border-color:color-mix(in srgb,var(--accent) 26%,transparent);
+  }
+  .cp-index.is-on span{color:var(--ink)}
+}
 .cp-flow{min-width:0;overflow-wrap:anywhere}
 .cp-chapter{display:grid;gap:20px;scroll-margin-top:calc(var(--hud-top) + 20px)}
 .cp-chapter+.cp-chapter{margin-top:64px}
@@ -3917,7 +3950,7 @@ body.has-topbar main.cp-wrap{
       <nav class="cp-panel cp-menu cp-links" id="cp-tools" aria-label="课程工具" hidden tabindex="-1">
         <a href="glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>词典</a>
         <a href="../../review.html?course=biol110"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>分课复盘<small id="cp-rev-badge"></small></a>
-        <div id="cp-exams"><a href="exam-midterm.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W1–W4 期中实战（12 盲测 + 15 快判）</a><a href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>期末全真实战（15 盲测 + 18 快判）</a></div>
+        <div id="cp-exams"><a href="exam-midterm.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W1–W4 期中复习（12 盲测 + 15 快判）</a><a href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>期末全书复习（15 盲测 + 18 快判）</a></div>
         <button type="button" aria-expanded="false" aria-controls="cp-plugins"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z"/></svg>本课插件<small id="r-pl-cnt"></small> →</button>
       </nav>
       <section class="cp-panel" id="cp-plugins" aria-labelledby="cp-pl-heading" tabindex="-1" hidden>
@@ -4193,7 +4226,7 @@ body.has-topbar main.cp-wrap{
 
         </div>
       </a>
-<a class="l-exam-row" href="exam-midterm.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> W1–W4 期中实战（12 盲测 + 15 快判）</a>
+<a class="l-exam-row" href="exam-midterm.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> W1–W4 期中复习（12 盲测 + 15 快判）</a>
     </section>
 <section class="cp-chapter" id="chapter-w5">
       <h2><span>第 5 周</span>DNA 复制、中心法则、基因表达调控与 Lab 4</h2><a class="cp-entry" href="w5/5.1/index.html" data-sec="5.1" data-lesson="biol110/w5/5.1" data-published="true">
@@ -4344,7 +4377,7 @@ body.has-topbar main.cp-wrap{
 
         </div>
       </a>
-<a class="l-exam-row" href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> 期末全真实战（15 盲测 + 18 快判）</a>
+<a class="l-exam-row" href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> 期末全书复习（15 盲测 + 18 快判）</a>
     </section></div>
   </div>
 </main>
@@ -4725,6 +4758,18 @@ document.addEventListener("DOMContentLoaded",function(){
   }
   return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
 })();
+  const bar=document.querySelector(".site-bar");
+  if(bar){
+    let scrolled=false;
+    function syncTopbar(){
+      const next=window.scrollY>8;
+      if(next===scrolled) return;
+      scrolled=next;
+      bar.classList.toggle("is-scrolled",next);
+    }
+    syncTopbar();
+    window.addEventListener("scroll",syncTopbar,{passive:true});
+  }
   var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
   function syncMotion(){
     var state=hydrate(), m=state.mode;
@@ -7294,7 +7339,8 @@ window.__learnIcon=window.__labIcon=(function(){
         lastCamera = null;
         const target = nodes.get(anchor.id).n, scale = from.scale;
         const x = clamp(from.tx + midX(anchor) * scale, 12, view.w - 12);
-        const y = clamp(from.ty + midY(anchor) * scale, hudTop + 60, view.h - bottom - 12);
+        const inset = Math.min(target.h * scale / 2 + 12, (view.h - bottom - hudTop) / 2);
+        const y = clamp(from.ty + midY(anchor) * scale, hudTop + inset, view.h - bottom - inset);
         const next = { scale, tx: x - midX(target) * scale, ty: y - midY(target) * scale };
         fitted = undefined;
         if (fly) {
@@ -7841,7 +7887,7 @@ window.__learnIcon=window.__labIcon=(function(){
     function pan(tx, ty) {
       const { scale, w, h } = view;
       setCamera({ scale, tx: clamp(tx, Math.min(48, width * scale) - width * scale, w - 48),
-        ty: clamp(ty, hudTop + Math.min(48, height * scale) - height * scale, h - bottom - 24) });
+        ty: clamp(ty, Math.min(48, height * scale) - height * scale, h - bottom - 24) });
     }
     function project(rect) {
       if (!rect) return null;
@@ -7853,7 +7899,6 @@ window.__learnIcon=window.__labIcon=(function(){
     function hit(pos) {
       const x = (pos.x - view.tx) / view.scale, y = (pos.y - view.ty) / view.scale;
       const inside = (r, h = r.h) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + h;
-      if (pos.y < hudTop) return null;
       for (const { n } of nodes.values()) if (inside(n)) return { node: n.id };
       for (const g of scene.groups) if (inside(g, 70)) return { group: g.id };
       for (const e of scene.exams) if (inside(e)) return { exam: e.href };
@@ -8078,7 +8123,7 @@ window.__learnIcon=window.__labIcon=(function(){
       const head = opts.hud.head;
       hudTop = parseFloat(getComputedStyle(head).top) + head.offsetHeight;
       bottom = parseFloat(getComputedStyle(map).getPropertyValue("--hud-bottom"));
-      renderer.resize(w, h, hudTop);
+      renderer.resize(w, h);
       miniW = mini.clientWidth - 2 * miniPad;
       miniH = mini.clientHeight - 2 * miniPad;
       syncMiniBase();
@@ -8131,7 +8176,7 @@ window.__learnIcon=window.__labIcon=(function(){
       },
       get edges() { return edges.map(({ edge, hot, opacity, upstream }) =>
         ({ id: edge.id, path: edge.path, type: edge.type, hot, opacity, upstream })); },
-      stats: () => ({ ...renderer.stats(), ambient, paused, pending: !!raf, timer: !!timer, animating: !!tween,
+      stats: () => ({ ...renderer.stats(), safeTop: hudTop + 48, ambient, paused, pending: !!raf, timer: !!timer, animating: !!tween,
         selected, cursor, hovered, flight: !!scene.previous, progress: scene.progress }),
     });
     window.__learnSkillMap = probe;
@@ -8172,7 +8217,7 @@ window.__learnIcon=window.__labIcon=(function(){
 })(function createMapRenderer(canvas, lesson = false) {
   const ctx = canvas.getContext("2d", { alpha: false });
   const tau = 2 * Math.PI;
-  let colors, fonts, card, halo, wash, sky, stars, dots, curtain, dpr, w, h, top;
+  let colors, fonts, card, halo, wash, sky, stars, dots, dpr, w, h;
   let clouds, reticle, flares, spark, offsetX, offsetY, parallaxScale, glows, rings, resizes = 0;
   let major, minor, visibleStars, lights, skyMs;
   const dust = [{ depth: .10, count: 62 }, { depth: .36, count: 36 }];
@@ -8309,14 +8354,6 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   function background() {
-    curtain = ctx.createLinearGradient(0, 0, 0, top + 48);
-    // Keep the RGB channels at the transparent endpoint. Interpolating
-    // towards transparent black leaves a grey band on light paper themes.
-    ctx.fillStyle = colors.bg;
-    const backgroundHex = ctx.fillStyle;
-    for (const [y, alpha] of [[0, 1], [top, .96], [top + 14, .72], [top + 33, .25], [top + 48, 0]]) {
-      curtain.addColorStop(y / (top + 48), backgroundHex + Math.round(alpha * 255).toString(16).padStart(2, "0"));
-    }
     if (!colors.astro) {
       dots = new Path2D();
       for (let y = 0; y < h + 36; y += 18) for (let x = 0; x < w + 36; x += 18) dots.rect(x, y, 1.2, 1.2);
@@ -8325,12 +8362,11 @@ window.__learnIcon=window.__labIcon=(function(){
     if (sky) return;
     baked++;
     sky = document.createElement("canvas");
-    // Native opaque blit below the HUD avoids resampling millions of pixels
+    // Native full-viewport blit avoids resampling millions of pixels
     // per frame on WebKit. Cap the detached background at 10 MB.
-    const rows = Math.max(1, canvas.height - Math.round(top * dpr));
-    const density = Math.min(1, Math.sqrt(2500000 / (canvas.width * rows)));
+    const density = Math.min(1, Math.sqrt(2500000 / (canvas.width * canvas.height)));
     sky.width = Math.max(1, Math.floor(canvas.width * density));
-    sky.height = Math.max(1, Math.floor(rows * density));
+    sky.height = Math.max(1, Math.floor(canvas.height * density));
     const c = sky.getContext("2d", { alpha: false });
     c.scale(sky.width, sky.height);
     c.fillStyle = colors.bg;
@@ -8404,12 +8440,12 @@ window.__learnIcon=window.__labIcon=(function(){
       return { x, y, path, points, width: Math.max(...points.map(p => p[0])), height: Math.max(...points.map(p => p[1])) };
     });
   }
-  function resize(width, height, hud) {
+  function resize(width, height) {
     // Keep native DPR on phones to avoid a second full-screen resampling pass.
     const ratio = Math.min(devicePixelRatio || 1, 3, 2560 / width, 2560 / height);
-    if (w === width && h === height && dpr === ratio && top === hud) return;
+    if (w === width && h === height && dpr === ratio) return;
     sky = null;
-    w = width; h = height; top = hud; dpr = ratio;
+    w = width; h = height; dpr = ratio;
     const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
     if (canvas.width !== pw || canvas.height !== ph) resizes++;
     if (canvas.width !== pw) canvas.width = pw;
@@ -8436,8 +8472,7 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     ctx.save();
     ctx.resetTransform();
-    const start = Math.round(top * dpr);
-    ctx.drawImage(sky, 0, start, canvas.width, canvas.height - start);
+    ctx.drawImage(sky, 0, 0, canvas.width, canvas.height);
     ctx.scale(dpr, dpr);
     ctx.imageSmoothingEnabled = true;
     // Smooth shoulder at 36.5%, approaching .48 for an overview and 1.14 up close.
@@ -8452,7 +8487,7 @@ window.__learnIcon=window.__labIcon=(function(){
       ctx.globalAlpha = d < .2 ? .54 : .78;
       const ratio = dpr * size / 480;
       for (let x = dx - Math.ceil(dx / size) * size; x < w; x += size) {
-        for (let y = dy - Math.ceil((dy - top) / size) * size; y < h; y += size) {
+        for (let y = dy - Math.ceil(dy / size) * size; y < h; y += size) {
           ctx.setTransform(ratio, 0, 0, ratio, x * dpr, y * dpr);
           ctx.fill(field.path);
         }
@@ -8462,17 +8497,17 @@ window.__learnIcon=window.__labIcon=(function(){
 
     // Spread the six motifs across one repeating plate. Only their centres
     // follow the aspect ratio, so a tall phone never stretches the figures.
-    const portrait = w < h - top;
+    const portrait = w < h;
     const spacing = portrait ? 1.62 : 1.55;
-    const tw = Math.max(490, w * spacing) * z, th = Math.max(360, (h - top) * spacing) * z;
+    const tw = Math.max(490, w * spacing) * z, th = Math.max(360, h * spacing) * z;
     visibleStars = lights = 0;
     for (const star of stars) {
       const u = (star.x + star.width / 2) / 960, v = (star.y + star.height / 2) / 620;
       const x0 = offsetX + (portrait ? v : u) * tw, y0 = offsetY + (portrait ? u : v) * th;
       const rx = star.width * z / 2, ry = star.height * z / 2;
       for (let cx = x0 - Math.floor((x0 + rx + 10) / tw) * tw; cx < w + rx + 10; cx += tw) {
-        for (let cy = y0 - Math.floor((y0 - top + ry + 10) / th) * th; cy < h + ry + 10; cy += th) {
-          if (cx >= 0 && cx < w && cy >= top + 48 && cy < h) visibleStars++;
+        for (let cy = y0 - Math.floor((y0 + ry + 10) / th) * th; cy < h + ry + 10; cy += th) {
+          if (cx >= 0 && cx < w && cy >= 0 && cy < h) visibleStars++;
           const x = cx - rx, y = cy - ry;
           ctx.save();
           ctx.translate(x, y);
@@ -8651,9 +8686,6 @@ window.__learnIcon=window.__labIcon=(function(){
     renderSky(ambient ? time : 0, view);
     skyMs = performance.now() - start;
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, top, w, h - top);
-    ctx.clip();
     ctx.translate(tx, ty);
     ctx.scale(scale, scale);
     function guides(data, fade) {
@@ -8685,10 +8717,6 @@ window.__learnIcon=window.__labIcon=(function(){
     guides(scene, scene.previous ? Math.max(0, scene.progress * 2 - 1) : 1);
     for (const item of scene.nodes.values()) if (visible(item.n)) node(item);
     ctx.restore();
-    ctx.fillStyle = colors.bg;
-    ctx.fillRect(0, 0, w, top);
-    ctx.fillStyle = curtain;
-    ctx.fillRect(0, top, w, 48);
     frames++;
     duration = performance.now() - start;
   }
@@ -8710,7 +8738,7 @@ window.__learnIcon=window.__labIcon=(function(){
   return { theme, prepare, draw, resize, box, nextAmbient,
     stats: () => ({ frames, culled, duration, phase, baked, dpr, canvasSize: [Math.round(w * dpr), Math.round(h * dpr)],
       constellations: sky ? visibleStars : 0, lights: sky ? lights : 0, skyMs,
-      colors: { ...colors, chapters: [...colors.chapters], labels: [...colors.labels] }, curtain: top + 48, resizes, glows, rings,
+      colors: { ...colors, chapters: [...colors.chapters], labels: [...colors.labels] }, resizes, glows, rings,
       parallax: sky && { x: offsetX, y: offsetY, scale: parallaxScale } }) };
 });</script>
 <script>(function installCoursePage(COURSE, graphData, courseBridges) {
