@@ -2639,18 +2639,20 @@ async function verifyResponsive(browser, engineName) {
     });
     check(engineName, foldCloseOk, "例题折叠收起后状态未回正");
 
-    // 动画时钟从首个 rAF 才开始。按实际呈现帧取样，避免 220ms 的定时器
-    // 在软渲染繁忙时先于首帧或晚于整段滚动执行。
+    // 生产滚动以首个 rAF 为时钟原点。保留每帧的相对时间和位置，
+    // 以便区分缓入后长时间未调度与连续帧内直接跳到终点。
     const scrollCheck = await page.evaluate(() => {
       window.scrollTo(0, 0);
       const a = document.querySelector('#stage-list-mob [data-stage-target="st-node-4"]');
+      const target = document.querySelector('[data-stage-anchor="st-node-4"]');
       return new Promise((resolve, reject) => {
         const samples = [];
         const timeout = setTimeout(() => reject(new Error("航图滚动未结束 " + JSON.stringify(samples))), 8000);
         window.addEventListener("learn:scroll-start", () => {
-          let raf;
-          const sample = () => {
-            samples.push(scrollY);
+          let raf, first;
+          const sample = now => {
+            first ??= now;
+            samples.push({ ms: Math.round(now - first), y: scrollY });
             raf = requestAnimationFrame(sample);
           };
           raf = requestAnimationFrame(sample);
@@ -2658,14 +2660,16 @@ async function verifyResponsive(browser, engineName) {
           window.addEventListener("learn:scroll-end", () => {
             clearTimeout(timeout);
             cancelAnimationFrame(raf);
-            resolve({ samples, endY: scrollY, current: a.getAttribute("aria-current") });
+            const gap = target.getBoundingClientRect().top - parseFloat(getComputedStyle(target).scrollMarginTop);
+            resolve({ samples, elapsed: first == null ? 0 : Math.round(performance.now() - first),
+              gap, endY: scrollY, current: a.getAttribute("aria-current") });
           }, { once: true });
         }, { once: true });
         a.click();
       });
     });
-    check(engineName, scrollCheck.endY > 200 && scrollCheck.current === "location" &&
-      scrollCheck.samples.some(y => y > 10 && y < scrollCheck.endY * .85),
+    check(engineName, scrollCheck.endY > 200 && scrollCheck.current === "location" && Math.abs(scrollCheck.gap) <= 1 &&
+      scrollCheck.samples.some(({ y }) => y > 10 && y < scrollCheck.endY * .85),
       "航图跳转缺少在途帧或未到位 " + JSON.stringify(scrollCheck));
 
     // 昼夜连点重入安全（含 WebKit 60ms 内连点：必须回到初始白昼态且零残留 is-theme-snap）
@@ -5609,8 +5613,12 @@ async function runEngineSuite(engine) {
   const channel = engine === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
-  const stages = [verifyResponsive, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
+  const stages = [verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
     verifyM9Framing, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
+  const serial = [verifyM9, verifyM10, verifyM11, verifyM12];
+  // WebKit 多槽冷启动抢核时，§9.5 航图可能从缓入的 1px 直接跨过整段采样窗口。
+  // 与高 DPR 光栅化一样独占执行，仍须实际观察到在途帧。
+  (engine === "webkit" ? serial : stages).unshift(verifyResponsive);
   async function runStages(_, index) {
     const browser = await playwright[engine].launch({ headless: true, channel });
     try {
@@ -5636,7 +5644,7 @@ async function runEngineSuite(engine) {
     console.log(`[timing] cpus=${cpus} E2E_WORKERS=${slots}`);
     const results = await Promise.allSettled(Array.from({ length: slots }, runStages));
     // DPR 3 连续整屏光栅化独占一轮，避免与打印、截图和交互动效争用 CPU。
-    stages.push(verifyM9, verifyM10, verifyM11, verifyM12);
+    stages.push(...serial);
     await runStages(null, slots);
     const errors = results.filter(r => r.status === "rejected").map(r => r.reason);
     if (errors.length) throw new AggregateError(errors, `${engine} 阶段异常`);
