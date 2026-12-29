@@ -9,6 +9,13 @@ import { SKILL_MAP_CSS, SKILL_MAP_JS } from "../core/skill-map.mjs";
 
 const REL = "../../";
 
+// build.mjs 先生成各课程页，再生成首页和设置页。按本次构建的对象共享已校验的
+// graph.json 投影，保留题库和卡库的完整证据键，不依赖生成的 HTML 或浏览器请求。
+const progressNodes = new WeakMap();
+export function courseProgressNodes(course) {
+  return progressNodes.get(course) || [];
+}
+
 const COURSE_PAGE_CSS = `
 html:has([data-course-view="map"]){scrollbar-gutter:auto}
 body.has-topbar{--nav-h:var(--topbar-h,56px);--cp-gutter:clamp(12px,2.5vw,42px)}
@@ -178,6 +185,11 @@ body.has-topbar main.cp-wrap{
 .cp-chapter h2{margin:0 0 6px;font:800 clamp(22px,2vw,28px)/1.48 var(--round);text-wrap:balance}
 .cp-chapter h2 span{display:flex;align-items:center;gap:16px;font:750 13px/1.8 var(--sans);color:var(--accent);margin-bottom:8px;letter-spacing:.12em}
 .cp-chapter h2 span::after{content:"";height:1px;flex:1;background:var(--hair)}
+.cp-card{display:grid;position:relative}
+.cp-card:has(.cp-relearn:not([hidden])) .cp-meta{padding-right:76px}
+.cp-relearn,.sm-preview .sm-relearn{color:var(--ink2);font:650 12px/1.5 var(--sans);padding:7px;border:0;background:none;cursor:pointer}
+.cp-relearn{position:absolute;right:16px;bottom:18px}
+.cp-relearn:hover,.sm-preview .sm-relearn:hover{color:var(--accent);text-decoration:underline}
 .cp-entry,.l-exam-row{
   padding:26px clamp(22px,3vw,36px);border:1px solid var(--hair);border-radius:18px;background:var(--paper);box-shadow:var(--lift);
   transition:border-color 180ms,box-shadow 180ms;
@@ -260,8 +272,14 @@ body.has-topbar main.cp-wrap{
     --panel-offset:6px;top:auto;bottom:calc(100% + 10px);left:-1px;right:auto;transform-origin:bottom left;
   }
   #skill-map-host .sm-preview,#skill-map-host .sm-preview.sm-left{
-    top:auto;bottom:var(--hud-bottom);left:var(--gutter);right:var(--gutter);width:auto;
-    max-height:min(52dvh,calc(100% - var(--hud-top) - var(--hud-bottom)));
+    top:auto;bottom:12px;left:var(--gutter);right:var(--gutter);width:auto;
+    max-height:min(52dvh,calc(100% - var(--hud-top) - 24px));
+  }
+  #skill-map-host :is(.sm-mini,.sm-actions),.cp-dock .cp-map-tools{
+    transition:opacity 150ms,translate 180ms var(--ease-out),visibility 0s;
+  }
+  .cp-wrap:has(#skill-map-host .sm-preview.sm-visible:not(.sm-folded)) :is(.sm-mini,.sm-actions,.cp-map-tools){
+    opacity:0;visibility:hidden;translate:0 var(--hud-bottom);pointer-events:none;transition-delay:0s,0s,150ms;
   }
 }
 @media(max-width:550px){
@@ -320,11 +338,30 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     link.textContent = (previous ? "继续上次：§" + entry.dataset.sec : "从 §" + entry.dataset.sec + " 开始") + " →";
   }
 
+  const byLesson = new Map(graphData?.nodes.map(node => [node.id, node]));
+  store.registerProgressNodes(byLesson.values());
+  function relearn(node) {
+    if (!node || !confirm("重学 §" + node.secId + "？本节进度和关联练习记录将重置，记忆卡与笔记保留。")) return;
+    const result = store.resetLessonProgress(COURSE.id, node.nodeId, node.storageKey);
+    window.__labToast(result.ok ? "已重置本节进度和练习记录" : "重置失败，请检查本地存储");
+  }
+  catalog.addEventListener("click", event => {
+    const button = event.target.closest(".cp-relearn");
+    if (button) relearn(byLesson.get(button.dataset.resetLesson));
+  });
+
   function mastery() {
-    return window.__labNodeMastery.compute(graphData, {
-      nodesMap: store.getNodeMap(), ledgerMap: store.getLedger(), memoryMap: store.getMemoryMap(),
-      notesMap: store.getNotesMap(), now: Date.now(),
+    const nodesMap = store.getNodeMap(), ledgerMap = store.getLedger();
+    const data = window.__labNodeMastery.compute(graphData, {
+      nodesMap, ledgerMap, memoryMap: store.getMemoryMap(), notesMap: store.getNotesMap(), now: Date.now(),
     });
+    // 仅有记忆卡或疑难批注时，重学不会改变状态，不显示无效操作。
+    for (const node of byLesson.values()) {
+      const progress = nodesMap[node.storageKey];
+      data.byId[node.id].canRelearn = !!(progress && progress.deletedAt == null ||
+        node.evidence.ledgerKeys.some(key => ledgerMap[key]));
+    }
+    return data;
   }
   function refresh() {
     const data = mastery();
@@ -338,6 +375,8 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     for (const entry of entries) {
       const badge = entry.querySelector(".cp-state");
       const status = data.byId[entry.dataset.lesson]?.state || "unvisited";
+      const reset = entry.nextElementSibling;
+      if (reset) reset.hidden = !data.byId[entry.dataset.lesson]?.canRelearn;
       badge.dataset.state = status;
       badge.textContent = labels[status];
     }
@@ -546,6 +585,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
         else save();
         return result;
       },
+      onRelearn: relearn,
       onSelectNode(node) { state.activeId = node.id; save(); },
       onToggleFog(fog) { state.fog = fog; save(); },
       onExamFilterChange(filter) { state.examFilter = filter; save(); },
@@ -742,7 +782,7 @@ function renderCatalog(course, graph, exams, bridges) {
       const node = nodes.get(id);
       const scope = (node?.examScope || []).map(key =>
         ({ midterm: "期中", final: "期末" })[key] || scopes.get(key) || key);
-      return `<a class="cp-entry" href="${esc(rel)}/index.html" data-sec="${esc(s.id)}" data-lesson="${esc(id)}" data-published="${s.status === "published"}">
+      return `<div class="cp-card"><a class="cp-entry" href="${esc(rel)}/index.html" data-sec="${esc(s.id)}" data-lesson="${esc(id)}" data-published="${s.status === "published"}">
         <h3><span>§${esc(s.id)}</span>${esc(s.title)}</h3>
         <p>${esc(node?.summary || s.titleEn)}</p>
         <div class="cp-meta">
@@ -753,7 +793,9 @@ function renderCatalog(course, graph, exams, bridges) {
           ${scope.length ? `<span class="cp-chip">${esc(scope.join("、"))}</span>` : ""}
           ${targets.has(id) ? '<span class="cp-chip cp-bridge">跨课桥</span>' : ""}
         </div>
-      </a>`;
+      </a>
+      ${node ? `<button type="button" class="cp-relearn" data-reset-lesson="${esc(id)}" hidden>重学本节</button>` : ""}
+      </div>`;
     });
     for (const ex of exams.filter(ex => ex.afterChapter === ch.id)) {
       cards.push(`<a class="l-exam-row" href="${esc(ex.file)}">${IC("zap")} ${esc(ex.shortTitle)}</a>`);
@@ -779,6 +821,11 @@ export function buildCoursePage({
   const courseCap = courseCapabilities.find(c => c.courseId === course.id);
   if (!courseCap) throw new Error("缺少课程插件清单 " + course.id);
   const code = courseCap.code;
+  const nodes = (graphData?.nodes || []).map(({ id, nodeId, storageKey, blocks, evidence }) => ({
+    id, nodeId, storageKey, blocks: blocks.map(({ id, blockIndices }) => ({ id, blockIndices })), evidence,
+  }));
+  progressNodes.set(course, nodes);
+  progressNodes.set(courseCap, nodes);
   const mapBridges = courseBridges.map(bridge => {
     const target = allCourses?.find(c => c.id === bridge.targetCourseId);
     const targetCourseTitle = target ? [target.code, target.title].filter(Boolean).join(" ") : bridge.targetCourseTitle;

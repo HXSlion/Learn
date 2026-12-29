@@ -381,7 +381,7 @@ export const STORE_RUNTIME_JS = `
   var DEFAULTS={
     style:"editorial",
     reading:{fs:"16px",w:"780px",lh:"1.85"},
-    plugins:{anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:false,crossbridge:true},
+    plugins:{anatomy:true,figure:true,scaffold:true,redsheet:true,scratch:true,ask:true,triage:true,crossbridge:true},
     copyCfg:{includeHead:true,intro:"",footer:"我的问题"},
     aiModel:"Gemini 2.5 Pro",
     aiByok:{enabled:false,provider:"deepseek",baseUrl:"https://api.deepseek.com/v1",model:"deepseek-chat",apiKey:""}
@@ -495,6 +495,70 @@ export const STORE_RUNTIME_JS = `
     if(result.ok && typeof document!=="undefined") document.dispatchEvent(new CustomEvent("learn:ledger"));
     return result;
   }
+  function commitProgress(writes){
+    var previous=[];
+    try{
+      for(var [name,value] of writes){
+        var raw=localStorage.getItem(name);
+        localStorage.setItem(name,JSON.stringify(value));
+        previous.push([name,raw]);
+      }
+    }catch(error){
+      for(var [name,raw] of previous.reverse()){
+        if(raw===null) localStorage.removeItem(name);
+        else localStorage.setItem(name,raw);
+      }
+      throw error;
+    }
+  }
+  // 重学仅重置节点与练习。稳定 nodeId 和学案地址不同，必须由图谱提供精确映射。
+  var progressNodes=new Map();
+  function resetProgress(courseId,key){
+    if(!safeId(courseId)) return {ok:false};
+    try{
+      var nodes=readNodeMap(true), snapshot=readLedger();
+      if(!snapshot.ok) return snapshot;
+      var ledger=snapshot.map, lesson=progressNodes.get(key);
+      var lessonId=lesson?.id, nodeId=nodeIdentity(key)?.nodeId;
+      var evidence=new Set(lesson?.evidence?.ledgerKeys);
+      var keys=key?[key]:Array.from(new Set([...Object.keys(nodes),...progressNodes.keys()]))
+        .filter(k=>nodeIdentity(k)?.courseId===courseId);
+      var now=Date.now();
+      for(var k of keys){
+        var time=Math.max(now,(nodes[k]?.updatedAt||0)+1);
+        if(!validTime(time)) throw new RangeError("Node timestamp overflow");
+        nodes[k]=Object.assign(nodeIdentity(k),{status:"unvisited",completedBlocks:[],visitedAt:0,updatedAt:time,deletedAt:time});
+      }
+      var matches=id=>key?id===lessonId && !!lessonId:id.startsWith(courseId+"/");
+      var changed=false;
+      for(var [k,record] of Object.entries(ledger)){
+        if(!record || (record.courseId && record.courseId!==courseId)) continue;
+        var address=k.split("::")[0];
+        var inScope=key
+          ? evidence.has(k) || matches(address) || matches(record.lessonId) || (record.courseId===courseId && record.nodeId===nodeId)
+          : record.courseId===courseId || matches(address);
+        if(!inScope) continue;
+        var time=Math.max(now,Number(record.updatedAt||0)+1);
+        if(!validTime(time)) throw new RangeError("Ledger timestamp overflow");
+        ledger[k]={key:k,courseId:courseId,state:"none",updatedAt:time,deletedAt:time};
+        changed=true;
+      }
+      // 旧版盖章在打开学案时会自动补录。同步清空相同学案，避免旧状态再次入账。
+      var drillsKey="learn.drills.v1", drills=JSON.parse(localStorage.getItem(drillsKey)||"{}");
+      if(!plainObject(drills)) throw new TypeError("Invalid drills");
+      var addresses=Object.keys(drills).filter(matches);
+      for(var id of addresses) drills[id]={};
+      var writes=[];
+      if(addresses.length) writes.push([drillsKey,drills]);
+      if(changed) writes.push([KEYS.ledger,ledger]);
+      if(keys.length) writes.push([KEYS.nodes,nodes]);
+      commitProgress(writes);
+      // localStorage 自动向其他标签页发送 storage，同页沿用现有事件。
+      if(keys.length && window.dispatchEvent) window.dispatchEvent(new CustomEvent("learn:nodes",{detail:{keys:keys}}));
+      if(changed && typeof document!=="undefined") document.dispatchEvent(new CustomEvent("learn:ledger"));
+      return {ok:true};
+    }catch(error){return {ok:false,error:error};}
+  }
   function normTag(tag){
     if(tag==="triage"||tag==="concept") return "gap";
     if(tag==="boundary") return "logic";
@@ -548,8 +612,9 @@ export const STORE_RUNTIME_JS = `
   }
   readMemoryMap(true);
   function writeMemoryMap(map){
-    writeJson(KEYS.memory,map);
-    try{document.dispatchEvent(new CustomEvent("learn:memory"));}catch(e){}
+    var saved=writeJson(KEYS.memory,map);
+    if(saved.ok && typeof document!=="undefined") document.dispatchEvent(new CustomEvent("learn:memory"));
+    return saved;
   }
   /* 自适应重测间隔：未设考试日走常规稳步节奏；设定目标考试日后自动把薄弱项压缩进考前窗口 */
   function schedulePractice(prev, state, courseId, now){
@@ -632,6 +697,18 @@ export const STORE_RUNTIME_JS = `
     },
     ...(${createPluginStore.toString()})(window,()=>localStorage,KEYS,DEFAULTS.plugins,plainObject),
     ...(${createOverlayStore.toString()})(window,()=>localStorage,KEYS.overlay,writeOverlays,plainObject,onlyFields,safeId),
+    registerProgressNodes:function(nodes){
+      for(var node of nodes){
+        var id=nodeIdentity(node.storageKey);
+        if(id && node.id.startsWith(id.courseId+"/")) progressNodes.set(node.storageKey,node);
+      }
+    },
+    resetLessonProgress:function(courseId,nodeId,storageKey){
+      var id=nodeIdentity(storageKey);
+      if(!id || id.courseId!==courseId || id.nodeId!==nodeId) return {ok:false};
+      return resetProgress(courseId,storageKey);
+    },
+    resetCourseProgress:function(courseId){return resetProgress(courseId);},
     getNodeMap:function(){return readNodeMap();},
     getNode:function(key){return nodeIdentity(key)?readNodeMap()[key]||null:null;},
     upsertNode:function(key,patch){
@@ -711,15 +788,19 @@ export const STORE_RUNTIME_JS = `
       if(saved.ok && typeof document!=="undefined") document.dispatchEvent(new CustomEvent("learn:ledger"));
       return saved;
     },
-    getLedger:function(){return readLedger().map;},
+    getLedger:function(){
+      return Object.fromEntries(Object.entries(readLedger().map).filter(([,rec])=>rec?.deletedAt==null));
+    },
     getLedgerResult:readLedger,
     upsertLedger:function(entry){
       if(!entry || !entry.key) return null;
       var snapshot=readLedger();
       if(!snapshot.ok) return snapshot;
       var map=snapshot.map;
-      var prev=map[entry.key]||null;
-      var now=Date.now();
+      var old=map[entry.key];
+      var prev=old?.deletedAt==null?old:null;
+      var now=Math.max(Date.now(),Number(old?.deletedAt||0)+1);
+      if(!validTime(now)) return {ok:false,error:new RangeError("Ledger timestamp overflow")};
       var courseId=entry.courseId||(prev&&prev.courseId)||"";
       var state=entry.state||(prev&&prev.state)||"none";
       var keepSchedule=entry.keepSchedule===true && prev && prev.state===state;
@@ -765,7 +846,7 @@ export const STORE_RUNTIME_JS = `
       var snapshot=readLedger();
       if(!snapshot.ok) return snapshot;
       var map=snapshot.map;
-      if(map[key]){
+      if(map[key] && map[key].deletedAt==null){
         delete map[key];
         return writeLedgerMap(map);
       }
@@ -775,13 +856,33 @@ export const STORE_RUNTIME_JS = `
       if(!plainObject(incoming)) return {ok:false,error:new TypeError("Invalid ledger backup")};
       var snapshot=readLedger();
       if(!snapshot.ok) return snapshot;
-      var cur=snapshot.map;
+      var cur=snapshot.map, cleared=[];
       Object.keys(incoming).forEach(function(k){
         var inc=incoming[k];
-        if(!inc || !inc.key) return;
-        if(!cur[k] || Number(inc.updatedAt||0)>=Number(cur[k].updatedAt||0)) cur[k]=Object.assign({},inc,{errorTag:normTag(inc.errorTag)});
+        if(!inc || inc.key!==k || k==="__proto__") return;
+        var delta=Number(inc.updatedAt||0)-Number(cur[k]?.updatedAt||0);
+        if(!cur[k] || delta>0 || (delta===0 && cur[k].deletedAt==null)){
+          cur[k]=Object.assign({},inc,{errorTag:normTag(inc.errorTag)});
+          if(inc.deletedAt!=null) cleared.push(k);
+        }
       });
-      return writeLedgerMap(cur);
+      if(!cleared.length) return writeLedgerMap(cur);
+      // 从另一台设备恢复墓碑时，也要阻止本机旧盖章自动补录。
+      try{
+        var drillsKey="learn.drills.v1", raw=localStorage.getItem(drillsKey);
+        var drills=raw && JSON.parse(raw), changed=false;
+        for(var key of cleared){
+          var [lessonId,drillId]=key.split("::");
+          if(drills && Object.hasOwn(drills,lessonId) && plainObject(drills[lessonId]) && Object.hasOwn(drills[lessonId],drillId)){
+            drills[lessonId][drillId]="none";
+            changed=true;
+          }
+        }
+        if(!changed) return writeLedgerMap(cur);
+        commitProgress([[drillsKey,drills],[KEYS.ledger,cur]]);
+        if(typeof document!=="undefined") document.dispatchEvent(new CustomEvent("learn:ledger"));
+        return {ok:true};
+      }catch(error){return {ok:false,error:error};}
     },
     getLedgerStats:function(courseId){
       var map=readLedger().map;
@@ -790,7 +891,7 @@ export const STORE_RUNTIME_JS = `
       var skillMiss={};
       Object.keys(map).forEach(function(k){
         var it=map[k];
-        if(!it || !it.state || it.state==="none") return;
+        if(!it || it.deletedAt!=null || !it.state || it.state==="none") return;
         if(courseId && it.courseId!==courseId) return;
         out.total++;
         if(it.state==="pit") out.pit++;
@@ -809,6 +910,7 @@ export const STORE_RUNTIME_JS = `
       return out;
     },
     getMemoryMap:function(){return readMemoryMap();},
+    previewMemoryInterval:function(prev,grade){return scheduleMemory(prev,grade,0).intervalDays;},
     gradeMemory:function(entry, grade){
       if(!entry || !entry.key) return null;
       var key=memoryKey(entry.key);
@@ -843,7 +945,7 @@ export const STORE_RUNTIME_JS = `
           changed=true;
         }
       });
-      if(changed) writeMemoryMap(cur);
+      return changed?writeMemoryMap(cur):{ok:true};
     }
   };
 })();

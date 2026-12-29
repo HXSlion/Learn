@@ -987,6 +987,10 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     }
     renderedMemKey=card.key;
     var rec=info.map[card.key];
+    function nextReview(grade){
+      var days=window.LearnStore.previewMemoryInterval(rec,grade);
+      return days===0?"本轮重现":days+" 天后";
+    }
     var mAnim=nextMemAnim||"lab-swap-in";
     nextMemAnim="lab-swap-in";
     el.innerHTML='<article class="mem-stage '+mAnim+'">'+
@@ -1009,9 +1013,9 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
             (card.warnHtml?'<div class="mem-back-warn">前提 / 易坑：'+card.warnHtml+'</div>':'')+
           '</div>'+
           '<div class="rv-grade-row">'+
-            '<button type="button" class="rv-gbtn g-pit" data-press data-mem-grade="again"><b>没想起 / 背错前提</b><small>本轮重现</small></button>'+
-            '<button type="button" class="rv-gbtn" data-press data-mem-grade="hard"><b>想了很久才挤出</b><small>1 天后</small></button>'+
-            '<button type="button" class="rv-gbtn g-ok" data-press data-mem-grade="good"><b>脱口而出</b><small>'+(rec&&rec.reps?"拉长间隔":"3 天后")+'</small></button>'+
+            '<button type="button" class="rv-gbtn g-pit" data-press data-mem-grade="again"><b>重来</b><small>'+nextReview("again")+'</small></button>'+
+            '<button type="button" class="rv-gbtn" data-press data-mem-grade="hard"><b>模糊</b><small>'+nextReview("hard")+'</small></button>'+
+            '<button type="button" class="rv-gbtn g-ok" data-press data-mem-grade="good"><b>脱口而出</b><small>'+nextReview("good")+'</small></button>'+
           '</div>'+
         '</div>'+
       '</div>'+
@@ -1331,6 +1335,11 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     }
   });
 
+  window.addEventListener("storage",function(event){
+    if(mode==="memory" && (!event.key || event.key===window.LearnStore.KEYS.memory)){
+      renderMemoryPane(true);
+    }
+  });
   hydrateFromDrills();
   window.__learnWatchScratch(activeCourse,function(){
     if(mode==="queue") syncQueueCardInPlace(getActiveQueueCtx());

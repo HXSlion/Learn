@@ -5,6 +5,7 @@
    - 严格离线 file:// 相对路径，自动记录并回到来源学案页
    ============================================================ */
 
+import { courseProgressNodes } from "./course-page.mjs";
 import { IC } from "../core/icons.mjs";
 import { EYE_PALETTES, STYLE_PRESETS, PLUGINS_REGISTRY, AI_BYOK_PRESETS } from "../core/store.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
@@ -29,11 +30,22 @@ function pluginCourseRow(course) {
       <button type="button" class="opt-pill" data-pl-reset="${id}" aria-label="${code} 恢复默认预设" disabled>恢复默认</button>
       <a href="courses/${id}/index.html#r-pl-list" aria-label="前往 ${code} 星图配置插件">去星图配置 →</a>
     </div>
+    <details class="pl-course-matrix">
+      <summary>配置插件</summary>
+      <div class="pl-cells">
+        ${PLUGINS_REGISTRY.map(p => `<div class="pl-cell">
+          <button type="button" role="switch" aria-checked="false" data-course-plugin="${p.id}" ${caps[p.id].supported ? "" : "disabled"}>
+            ${p.name}<small>${caps[p.id].supported ? "" : "未配备"}</small>
+          </button>
+          <button type="button" data-pl-inherit="${p.id}" aria-label="${code} ${p.name} 恢复默认" hidden>跟随默认</button>
+        </div>`).join("")}
+      </div>
+    </details>
   </div>`;
 }
 
 export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScript, courseCapabilities }) {
-  const recommended = PLUGINS_REGISTRY.map(p => p.id).filter(id => id !== "ask" && id !== "triage");
+  const recommended = PLUGINS_REGISTRY.map(p => p.id).filter(id => id !== "ask");
   const dayReadPals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "reading");
   const dayCodePals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "code");
   const nightReadPals = EYE_PALETTES.filter((p) => p.mode === "night" && p.cat === "reading");
@@ -303,6 +315,16 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .pl-toolbar,.pl-course{justify-content:space-between}
 .pl-course{padding:10px 0;border-bottom:1px solid var(--lab-border-soft);font:700 12.5px var(--sans);color:var(--ink2)}
 .pl-course:first-child{padding-top:0}
+.pl-course-matrix{flex-basis:100%;min-width:0}
+.pl-course-matrix summary{cursor:pointer;color:var(--accent);padding:4px 0}
+.pl-cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr));gap:8px;margin-top:8px}
+.pl-cell{border:1px solid var(--lab-border-soft);border-radius:12px;display:grid;align-content:start}
+.pl-cell button{background:none;border:0;color:var(--ink);font:700 12px var(--sans);padding:9px;cursor:pointer;border-radius:11px}
+.pl-cell small{display:block;margin-top:5px;color:var(--ink2);font-size:11px}
+.pl-cell button[aria-checked="true"]{background:var(--primary-bg);color:var(--accent)}
+.pl-cell button:disabled{cursor:default;opacity:.55}
+.pl-cell [data-pl-inherit]{font-size:11px;color:var(--accent);text-decoration:underline}
+.pl-cell button:enabled:hover{box-shadow:inset 0 0 0 1px var(--accent)}
 .pl-course b{min-width:85px;font:800 14px var(--round);color:var(--ink)}
 .pl-source{padding:4px 9px;border-radius:999px;background:var(--lab-surface-2);font-size:11.5px}
 .pl-source.is-custom{background:var(--primary-bg);color:var(--primary-ink)}
@@ -665,7 +687,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
           <div class="set-card-hd">
             <div>
               <h2>各课程插件</h2>
-              <p>前往课程星图单独设置，或恢复为跟随默认预设。</p>
+              <p>展开课程可单独开关插件，也可以恢复为跟随默认预设。</p>
             </div>
           </div>
           <div id="set-pl-courses">${courseCapabilities.map(pluginCourseRow).join("")}</div>
@@ -825,12 +847,24 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
           <div class="data-kv-grid" id="data-kv-grid"></div>
 
           <div style="display:flex;gap:9px;flex-wrap:wrap">
-            <button type="button" class="lab-btn is-accent" id="btn-json-export">${IC("download")} 生成并复制 JSON</button>
+            <button type="button" class="lab-btn is-accent" id="btn-json-download">${IC("download")} 下载 .json 备份文件</button>
+            <button type="button" class="lab-btn" id="btn-json-file">${IC("upload")} 选择 .json 文件恢复</button>
+            <input type="file" id="set-json-file" accept=".json,application/json" hidden>
+            <button type="button" class="lab-btn" id="btn-json-export">${IC("download")} 生成并复制 JSON</button>
             <button type="button" class="lab-btn" id="btn-json-import">${IC("upload")} 从下方 JSON 恢复</button>
             <button type="button" class="lab-btn is-ghost" id="btn-factory-reset">↺ 恢复出厂默认</button>
           </div>
           <div id="import-result" class="set-feedback" role="status"></div>
           <textarea class="json-box" id="set-json-io" placeholder="点击「生成并复制 JSON」导出配置，或粘贴备份后点击恢复…"></textarea>
+        </article>
+        <article class="set-card">
+          <h2>按课程重置进度</h2>
+          <p>重置所选课程的节点进度和练习账本。保留记忆卡、笔记、画布和偏好设置。</p>
+          <div style="display:flex;gap:9px;flex-wrap:wrap">
+            <select class="lab-btn" id="reset-course" aria-label="选择要重置的课程"></select>
+            <button type="button" class="lab-btn" id="btn-reset-course">重置所选课程</button>
+          </div>
+          <div class="set-feedback" role="status" id="reset-course-result"></div>
         </article>
       </section>
     </main>
@@ -1008,6 +1042,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   var selPlugin;
   var courseRows=Array.from(document.querySelectorAll("#set-pl-courses [data-course-id]"));
   var courseIds=courseRows.map(function(row){return row.dataset.courseId;});
+  store.registerProgressNodes(${JSON.stringify(courseCapabilities.flatMap(c => courseProgressNodes(c).map(({ id, storageKey }) => ({ id, storageKey }))))});
   var recommended=${JSON.stringify(recommended)};
   var purityButton=document.getElementById("set-pl-purity");
   var pluginStatus=document.getElementById("pl-result");
@@ -1135,7 +1170,16 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       b.setAttribute("aria-pressed",String(active));
     });
     courseRows.forEach(function(row){
-      var custom=Object.keys(store.getCoursePluginOverrides(row.dataset.courseId)).length>0;
+      var overrides=store.getCoursePluginOverrides(row.dataset.courseId);
+      var custom=Object.keys(overrides).length>0;
+      row.querySelectorAll("[data-course-plugin]").forEach(function(button){
+        var id=button.dataset.coursePlugin;
+        var inherited=!Object.hasOwn(overrides,id);
+        var on=!button.disabled && (overrides[id]??st[id]);
+        button.setAttribute("aria-checked",String(on));
+        if(!button.disabled) button.querySelector("small").textContent=(on?"开启":"关闭")+(inherited?" · 默认":" · 独立");
+        button.nextElementSibling.hidden=inherited || button.disabled;
+      });
       var badge=row.querySelector(".pl-source");
       badge.textContent=custom?"独立设置":"跟随默认";
       badge.classList.toggle("is-custom",custom);
@@ -1232,11 +1276,13 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     reportPlugin(result.ok?"全部课程已同步，今后将跟随默认预设。":pluginError(result));
   });
   document.getElementById("set-pl-courses").addEventListener("click",function(e){
-    var b=e.target.closest("[data-pl-reset]");
-    if(!b) return;
-    var code=b.closest(".pl-course").querySelector("b").textContent;
-    var result=store.clearPluginOverride(b.dataset.plReset);
-    reportPlugin(code+(result.ok?" 已恢复默认预设。":" 未能恢复，请检查存储空间或权限。"));
+    var b=e.target.closest("[data-pl-reset],[data-course-plugin],[data-pl-inherit]");
+    if(!b || b.disabled) return;
+    var row=b.closest(".pl-course"), cid=row.dataset.courseId, id=b.dataset.coursePlugin;
+    var result=id ? store.setPlugins({[id]:b.getAttribute("aria-checked")!=="true"},cid)
+      : store.clearPluginOverride(cid,b.dataset.plInherit);
+    if(result.ok===false) reportPlugin("未能更新，请检查存储空间或权限。");
+    else if(!id) reportPlugin(row.querySelector("b").textContent+" 已恢复默认预设。");
   });
   document.getElementById("set-pl-list").addEventListener("click",function(e){
     var row=e.target.closest(".pl-row");
@@ -1368,7 +1414,22 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   });
 
   /* 6. 数据备份 */
+  var resetCourse=document.getElementById("reset-course");
+  courseRows.forEach(function(row){resetCourse.add(new Option(row.querySelector("b").textContent,row.dataset.courseId));});
+  document.getElementById("btn-reset-course").addEventListener("click",function(){
+    var label=resetCourse.selectedOptions[0].text;
+    if(!confirm("确认重置 "+label+" 的全部节点进度和练习账本？重置后，合并旧备份不会恢复这些记录。")) return;
+    var result=store.resetCourseProgress(resetCourse.value);
+    document.getElementById("reset-course-result").textContent=result.ok?label+" 已重置":"重置失败，请检查本地存储";
+    renderDataSnapshot();
+  });
+  function recordBackup(){
+    try{localStorage.setItem("learn.lastBackupAt",new Date().toISOString());}catch(err){return;}
+    renderDataSnapshot();
+  }
   function buildSnapshot(){
+    var ledger=store.getLedgerResult();
+    if(!ledger.ok) throw ledger.error;
     return {
       schema:"learn.preferences.v2",
       exportedAt:new Date().toISOString(),
@@ -1377,7 +1438,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       motion:{mode:window.__labMotionMode(),prefs:window.__labMotionPrefs()},
       ...store.exportPluginsSnapshot(courseIds),
       ai:{model:store.getAiModel(),copyCfg:store.getCopyCfg(),byok:store.getAiByokSafe()},
-      ledger:store.getLedger(),
+      ledger:ledger.map,
       memory:store.getMemoryMap?store.getMemoryMap():{},
       nodes:store.getNodeMap?store.getNodeMap():{},
       notes:store.getNotesMap(),
@@ -1389,8 +1450,10 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     // 摘要只读需要的字段。损坏的单课键不应中断设置页初始化。
     var reading=api.getReading(), mode=window.__labMotionMode();
     var plugins=Object.values(store.getGlobalPlugins());
-    var ls=store.getLedgerStats();
+    var ls=store.getLedgerStats(), last;
+    try{last=Date.parse(localStorage.getItem("learn.lastBackupAt"));}catch(e){}
     var items=[
+      ["上次备份时间",last?new Date(last).toLocaleString("zh-CN"):"暂无"],
       ["界面风格",api.findStyle(api.getStyle()).name],
       ["白昼主题",api.find(api.getDayDefault()).name],
       ["夜读主题",api.find(api.getNightDefault()).name],
@@ -1411,7 +1474,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     }));
   }
   var statusEl=document.getElementById("import-result");
-  document.getElementById("btn-json-export").addEventListener("click",async function(){
+  async function exportBackup(download){
     var txt;
     try{
       txt=JSON.stringify(buildSnapshot(),null,2);
@@ -1421,17 +1484,48 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     }
     document.getElementById("set-json-io").value=txt;
     statusEl.textContent="";
+    if(download){
+      var url;
+      try{
+        var a=document.createElement("a");
+        url=URL.createObjectURL(new Blob([txt],{type:"application/json"}));
+        a.href=url;
+        a.download="learn-backup-"+new Date().toLocaleDateString("sv-SE")+".json";
+        a.click();
+        recordBackup();
+        statusEl.textContent="已生成 "+a.download;
+      }catch(err){statusEl.textContent="无法下载，请复制下方 JSON。";}
+      finally{if(url) setTimeout(function(){URL.revokeObjectURL(url);},1000);}
+      return;
+    }
+    recordBackup();
     try{
       await navigator.clipboard.writeText(txt);
       window.__learnToast("已生成并复制 JSON");
     }catch(err){
       window.__learnToast("已生成 JSON，请从下方手动复制");
     }
+  }
+  document.getElementById("btn-json-export").addEventListener("click",function(){exportBackup(false);});
+  document.getElementById("btn-json-download").addEventListener("click",function(){exportBackup(true);});
+  var fileInput=document.getElementById("set-json-file");
+  document.getElementById("btn-json-file").addEventListener("click",function(){fileInput.click();});
+  fileInput.addEventListener("change",async function(){
+    var file=fileInput.files[0];
+    if(!file) return;
+    fileInput.value="";
+    try{
+      document.getElementById("set-json-io").value=await file.text();
+      restoreBackup();
+    }catch(err){statusEl.textContent="读取文件失败，请重新选择备份。";}
   });
-  document.getElementById("btn-json-import").addEventListener("click",function(){
+  document.getElementById("btn-json-import").addEventListener("click",restoreBackup);
+  function restoreBackup(){
     try{
       var o=JSON.parse(document.getElementById("set-json-io").value);
       if(!o || typeof o!=="object" || Array.isArray(o)) throw new TypeError("Invalid backup");
+      var fields=["plugins","global","courses","theme","reading","motion","ai","ledger","memory","nodes","notes","overlays","examDates"];
+      if(!fields.some(k=>o[k]) || fields.some(k=>k in o && (!o[k] || typeof o[k]!=="object" || Array.isArray(o[k])))) throw new TypeError("Invalid backup");
       var report=[];
       // 旧版只有 plugins，v2 同时带有真实默认值、纯净状态和逐课稀疏表。
       if(o.plugins!==undefined || o.version!==undefined || o.courses!==undefined){
@@ -1441,19 +1535,23 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       }
       if(o.theme){if(o.theme.style && api.setStyle) api.setStyle(o.theme.style);if(o.theme.dayDefault) api.setDayDefault(o.theme.dayDefault);if(o.theme.nightDefault) api.setNightDefault(o.theme.nightDefault);if(o.theme.mode) api.setMode(o.theme.mode);}
       if(o.reading) api.setReading(o.reading);
-      if(o.motion && !saveMotion(o.motion)) report.push("部分动效设置未恢复，请检查备份和本地存储");
+      var motionFailed=o.motion && !saveMotion(o.motion);
+      if(motionFailed) report.push("部分动效设置未恢复，请检查备份和本地存储");
       if(o.ai){
         if(o.ai.model) store.setAiModel(o.ai.model);
         if(o.ai.copyCfg) store.setCopyCfg(o.ai.copyCfg);
         if(o.ai.byok) store.setAiByok({enabled:!!o.ai.byok.enabled,provider:o.ai.byok.provider||"deepseek",baseUrl:o.ai.byok.baseUrl||"",model:o.ai.byok.model||""});
       }
       var ledgerResult=o.ledger && store.importLedger ? store.importLedger(o.ledger) : null;
-      if(o.memory && store.importMemory) store.importMemory(o.memory);
+      var memoryResult=o.memory && store.importMemory(o.memory);
+      if(memoryResult && !memoryResult.ok) report.push("记忆卡未恢复，请检查本地存储");
       var nodesResult=o.nodes!==undefined && store.importNodes ? store.importNodes(o.nodes) : null;
       var notesResult=o.notes!==undefined ? store.importNotes(o.notes) : null;
       var overlaysResult=o.overlays!==undefined ? store.importOverlays(o.overlays) : null;
       if(o.examDates && store.setExamDate){
-        Object.keys(o.examDates).forEach(function(cid){store.setExamDate(cid,o.examDates[cid]);});
+        var datesFailed=Object.keys(o.examDates).map(function(cid){return store.setExamDate(cid,o.examDates[cid]);})
+          .some(function(result){return !result?.ok;});
+        if(datesFailed) report.push("部分考试日期未恢复，请检查本地存储");
       }
       renderAll();
       if(ledgerResult && !ledgerResult.ok) report.push("账本未恢复，请检查原数据和本地存储");
@@ -1466,10 +1564,11 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         if(!overlaysResult.ok) report.push("画布布局与便签未恢复，请检查备份格式和本地存储");
         else report.push("画布布局与便签更新 "+overlaysResult.changed+" 门课，跳过 "+overlaysResult.skipped+" 门课");
       }
+      if(!motionFailed && !datesFailed && ![pluginsResult,memoryResult,ledgerResult,nodesResult,notesResult,overlaysResult].some(r=>r && !r.ok)) recordBackup();
       statusEl.textContent=report.join("，") || "已导入配置";
     }catch(err){statusEl.textContent="导入失败，请检查 JSON 格式和浏览器存储";}
     window.__learnToast(statusEl.textContent);
-  });
+  }
   var resetArmed=false, resetTimer=null;
   document.getElementById("btn-factory-reset").addEventListener("click",function(e){
     var b=e.currentTarget;
@@ -1519,7 +1618,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   window.addEventListener("storage",function(e){
     var keys=store.KEYS;
     if(!e.key || e.key===keys.plugins || e.key===keys.pluginPurity || e.key.startsWith(keys.coursePluginsPrefix)) refreshPlugins();
-    else if(e.key===keys.overlay) refreshData();
+    else if([keys.overlay,keys.ledger,keys.nodes,"learn.lastBackupAt"].includes(e.key)) refreshData();
   });
   window.addEventListener("pageshow",refreshPlugins);
   renderAll();

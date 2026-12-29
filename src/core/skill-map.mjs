@@ -342,7 +342,7 @@ export function createMapRenderer(canvas, lesson = false) {
     const { path, edge, hot } = link;
     const tone = link.upstream ? upstream : accent;
     ctx.globalAlpha = fade * link.opacity;
-    stroke(path, hot || link.lit ? tone : muted, hot ? 3.1 : edge.type === "prereq" ? 2.2 : 1.35);
+    stroke(path, hot || link.lit ? tone : muted, hot ? 3.1 : link.quiet ? 1.1 : edge.type === "prereq" ? 2.2 : 1.35);
     if (!hot) return;
     if (astro || lesson) {
       ctx.setLineDash([2, 57]);
@@ -832,12 +832,13 @@ function installSkillMap(createRenderer) {
     modes.setAttribute("data-slide-clip", "");
     modes.setAttribute("role", "group");
     modes.setAttribute("aria-label", "画布布局");
-    for (const [key, name] of [["week", "周次流图"], ["tree", "知识树"]]) {
+    const unit = layouts.week.groups.every(g => g.id.startsWith("ch")) ? "章节" : "周次";
+    for (const [key, name] of [["week", unit + "流图"], ["tree", "知识树"]]) {
       const control = button(modes, "sm-mode", name, () => setLayoutMode(key));
       control.dataset.mode = key;
       if (opts.hud && key === "week") {
         control.setAttribute("aria-label", name);
-        control.textContent = "周次";
+        control.textContent = unit;
         el(control, "sm-long", "流图");
       }
     }
@@ -927,15 +928,6 @@ function installSkillMap(createRenderer) {
         return;
       }
       const previous = scene, from = snapshot();
-      let anchor = nodes.get(selected)?.n;
-      if (ready && !anchor) {
-        let best = Infinity;
-        for (const { n } of nodes.values()) {
-          const d = Math.hypot(midX(n) * from.scale + from.tx - view.w / 2,
-            midY(n) * from.scale + from.ty - view.h / 2);
-          if (d < best) { best = d; anchor = n; }
-        }
-      }
       const now = performance.now();
       const fly = ready && !paused && !document.hidden && !reduced() && !scene.previous && now - lastSwitch >= 260;
       if (scene) lastSwitch = now;
@@ -1009,12 +1001,7 @@ function installSkillMap(createRenderer) {
       syncMiniBase();
       if (ready) {
         lastCamera = null;
-        const target = nodes.get(anchor.id).n, scale = from.scale;
-        const x = clamp(from.tx + midX(anchor) * scale, 12, view.w - 12);
-        const inset = Math.min(target.h * scale / 2 + 12, (view.h - bottom - hudTop) / 2);
-        const y = clamp(from.ty + midY(anchor) * scale, hudTop + inset, view.h - bottom - inset);
-        const next = { scale, tx: x - midX(target) * scale, ty: y - midY(target) * scale };
-        fitted = undefined;
+        const next = framing(false);
         if (fly) {
           tween = { start: performance.now(), from, next, flight: true };
           scene.previous = previous;
@@ -1026,6 +1013,7 @@ function installSkillMap(createRenderer) {
           interpolate(0);
           invalidate();
         } else setCamera(next);
+        fitted = false;
       }
     }
 
@@ -1082,8 +1070,9 @@ function installSkillMap(createRenderer) {
         link.hot = !!origin && (a === origin || b === origin);
         link.upstream = !!origin && b === origin;
         link.lit = edge.type === "prereq" && a?.state === "mastered";
+        link.quiet = !origin && Math.abs(a?.hue - b?.hue) >= 2;
         link.opacity = link.hot ? 1 : chain ? chain.links.has(link) ? .32 : .10 :
-          a?.muted || b?.muted ? .1 : link.lit ? .95 : edge.type === "prereq" ? .68 : .32;
+          a?.muted || b?.muted ? .1 : link.quiet ? (edge.type === "prereq" ? .22 : .20) : link.lit ? .95 : edge.type === "prereq" ? .68 : .32;
       }
       invalidate();
     }
@@ -1286,6 +1275,8 @@ function installSkillMap(createRenderer) {
       }
       preview.querySelector(".sm-kicker").textContent =
         [item.code, states[state], n.blocks?.length && progress].filter(Boolean).join("  ");
+      const reset = preview.querySelector(".sm-relearn");
+      if (reset) reset.hidden = !item.record.canRelearn;
       const reasons = preview.querySelector(".sm-note");
       reasons.textContent = item.record.reviewReasons?.join("、") || "";
       reasons.hidden = !reasons.textContent;
@@ -1419,6 +1410,7 @@ function installSkillMap(createRenderer) {
         memo.defaultValue = memo.value;
         markNote(current, memo.value);
       }
+      if (opts.onRelearn) button(body, "sm-relearn", "重学本节", () => opts.onRelearn(n));
       el(body, "sm-related", null, "div");
       refreshPreview(item);
       if (n.href || opts.onOpenNode) {

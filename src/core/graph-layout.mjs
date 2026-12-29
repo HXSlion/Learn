@@ -153,7 +153,7 @@ export function createLayoutEngine() {
     for (const g of groups) {
       const cards = nodes.filter(n => n.groupId === g.id);
       const { order } = layers(cards, edges, false);
-      order.sort((a, b) => (a.kind === "lab") - (b.kind === "lab") || a.rank - b.rank || (a.lane || 0) - (b.lane || 0));
+      order.sort((a, b) => (a.kind === "lab") - (b.kind === "lab") || String(a.secId).localeCompare(String(b.secId), "en", { numeric: true }));
       const rows = cards.length > 6 ? Math.ceil(cards.length / 2) : Math.max(1, cards.length);
       Object.assign(g, { x, y: margin, w: W + 80, h: TOP + 36 });
       order.forEach((n, i) => {

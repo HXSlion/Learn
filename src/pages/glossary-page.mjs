@@ -250,9 +250,25 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
   .glp-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:600px){
-  .glp-wrap{padding:18px 14px 72px}
-  .glp-toolbar{padding:11px 12px}
-  .glp-card{padding:12px 13px}
+  .glp-wrap{padding:12px 14px 72px}
+  .glp-head{padding:0;margin-bottom:8px;border:0;gap:6px}
+  .glp-head h1{font-size:18px;margin:0}
+  .glp-crumb,.glp-head p{display:none}
+  .glp-head-acts .lab-btn{font-size:12px;padding:6px 9px}
+  .glp-kpis{display:flex;gap:0;align-items:center;white-space:nowrap;margin:8px 0}
+  .glp-kpis .glp-kpi,html[data-style="brutalist"] .glp-kpi{
+    padding:0;border:0;box-shadow:none;background:none;flex-direction:row;align-items:baseline;gap:3px;
+  }
+  .glp-kpi b{font-size:14px}
+  .glp-kpi small{font-size:0;order:1}
+  .glp-kpi small::after{content:attr(data-short);font-size:12px}
+  .glp-kpi+.glp-kpi::before{content:"·";margin:0 clamp(1px,1vw,6px);color:var(--ink2)}
+  /* 仅搜索框随页面吸顶，筛选项和周次随内容滚走。 */
+  .glp-toolbar,.glp-toolbar>.glp-row:first-child{display:contents}
+  .glp-toolbar>.glp-row:last-child{margin:10px 0}
+  .glp-search{position:sticky;top:var(--topbar-h);z-index:5;margin-bottom:10px;background:var(--lab-surface)}
+  .glp-search input{font-size:16px}
+  .glp-card{padding:12px 13px;scroll-margin-top:calc(var(--topbar-h) + 56px)}
   .glp-seg{max-width:100%}
   .glp-seg button{padding:5px 7px;font-size:11px}
   #glp-tier-seg{width:100%;justify-content:space-between;flex-wrap:nowrap}
@@ -691,19 +707,19 @@ ${siteTopbar({ rel: REL, ctx: `${code} 双语术语词典`, ctxShort: "术语词
 
   <section class="glp-kpis" aria-label="词典概览">
     <div class="glp-kpi">
-      <small>去重总词条</small>
+      <small data-short="词">去重总词条</small>
       <b>${glossaryItems.length}</b>
     </div>
     <div class="glp-kpi is-core">
-      <small>核心概念精讲</small>
+      <small data-short="精讲">核心概念精讲</small>
       <b>${coreCount}</b>
     </div>
     <div class="glp-kpi">
-      <small>英汉衔接必备</small>
+      <small data-short="衔接">英汉衔接必备</small>
       <b>${bridgeCount}</b>
     </div>
     <div class="glp-kpi is-weak">
-      <small>我标为生疏</small>
+      <small data-short="生疏">我标为生疏</small>
       <b id="kpi-weak">0</b>
     </div>
   </section>

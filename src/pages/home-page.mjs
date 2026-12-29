@@ -6,6 +6,8 @@
    - 100% 离线相对路径，兼容 file:// 与任意子目录静态托管
    ============================================================ */
 
+import { courseProgressNodes } from "./course-page.mjs";
+import { NODE_MASTERY_JS } from "../core/node-mastery.mjs";
 import { IC } from "../core/icons.mjs";
 import { siteTopbar } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
@@ -67,6 +69,7 @@ function buildCourseModel(courses, flat, examByCourse) {
     const exam = examByCourse.get(c.id);
     return {
       id: c.id,
+      nodes: courseProgressNodes(c),
       idx: String(idx + 1).padStart(2, "0"),
       code: String(c.code || c.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2"),
       name: c.title,
@@ -549,10 +552,16 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .v-step{display:none}
   .vernier-scale{margin:0 4px 8px}
   .vernier-bay{padding:12px 12px 14px}
-  .v-pills{padding:5px 14px 8px 4px;gap:8px}
+  .v-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 6px 8px 4px;gap:8px}
+  .v-pill{min-width:0;gap:7px;padding:10px 8px}
+  .v-pill-extra{display:none}
+  .v-pill-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:13px}
+  .band-pills.has-r{mask-image:linear-gradient(to right,#000 calc(100% - 38px),transparent)}
+  .band-pills.has-l.has-r{mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 38px),transparent)}
 }
 @media (max-width:640px){
   .home-wrap{padding:14px 14px 72px}
+  .v-pills{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hf-top{padding:12px 14px;gap:10px}
   .hf-brand-group{order:1;margin-right:auto}
   .view-switch{order:2;width:100%;display:grid;grid-template-columns:1fr 1fr}
@@ -588,8 +597,9 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
   const { courseList, defaultFolders, searchPool } = buildCourseModel(courses, flat, examByCourse);
   const homeJs = `
 (function(){
+  ${NODE_MASTERY_JS}
   ${LIVING_CANVAS_JS}
-  var BASE_COURSES=${JSON.stringify(courseList)};
+  var BASE_COURSES=${JSON.stringify(courseList).replaceAll("<","\\u003c")};
   var BASE_FOLDERS=${JSON.stringify(defaultFolders)};
   var SEARCH=${JSON.stringify(searchPool)};
   var VIEW_KEY="learn-home-view-ac";
@@ -615,25 +625,31 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     return BASE_FOLDERS.find(function(f){return f.id===c.folderId;}) || {name:"未分组",color:c.color,nightColor:c.nightColor};
   }
 
-  /* 读取每门课实时学习进度与上次停驻小节 */
-  function readCourseProgress(c){
-    var doneCount=0;
-    try{
-      var dm=JSON.parse(localStorage.getItem("learn.course.done."+c.id)||"null");
-      if(dm && typeof dm==="object"){
-        for(var k in dm){if(dm[k]) doneCount++;}
-      }
-    }catch(e){}
-    var lastSec=c.defaultLastSec, lastHref=c.defaultLastHref;
-    try{
-      var ls=JSON.parse(localStorage.getItem("learn.lastSection")||"null");
-      if(ls && ls.courseId===c.id && ls.href && ls.label){
-        lastSec=ls.label;
-        lastHref=ls.href;
-      }
-    }catch(e){}
-    var pct=c.totalCount?Math.round(doneCount/c.totalCount*100):0;
-    return {doneCount:doneCount,pct:pct,lastSec:lastSec,lastHref:lastHref};
+  // 一批课程共用同一个快照与时间戳。游标拖动时只读计算结果。
+  var progress=new Map();
+  function refreshProgress(){
+    var store=window.LearnStore, last;
+    var snapshots={
+      nodesMap:store.getNodeMap(),ledgerMap:store.getLedger(),memoryMap:store.getMemoryMap(),
+      notesMap:store.getNotesMap(),now:Date.now()
+    };
+    try{last=JSON.parse(localStorage.getItem("learn.lastSection"));}catch(e){}
+    BASE_COURSES.forEach(function(c){
+      var summary=window.__labNodeMastery.compute(c,snapshots).summary;
+      var resume=last?.courseId===c.id && last.label && c.nodes.some(function(n){
+        return last.href==="courses/"+n.id+"/index.html";
+      });
+      progress.set(c.id,{
+        doneCount:summary.mastered,total:summary.total,
+        fraction:summary.total?summary.mastered/summary.total:0,
+        pct:summary.total?Math.round(summary.mastered/summary.total*100):0,
+        prefix:resume?"上次停在：":"推荐起点：",action:resume?"直接续读本节":"开始学习本节",
+        lastSec:resume?last.label:c.defaultLastSec,
+        lastHref:resume?last.href:c.defaultLastHref
+      });
+    });
+    renderAll();
+    syncHomeReviewBar();
   }
 
   var activeBand="all";
@@ -707,7 +723,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     activeCourseId=c.id;
     var activeIdx=list.findIndex(function(x){return x.id===c.id;});
     var fld=folderOf(c);
-    var prog=readCourseProgress(c);
+    var prog=progress.get(c.id);
 
     var bandName=activeBand==="all"?"全部课程":((folders.find(function(f){return f.id===activeBand;})||{}).name||"分组");
     document.getElementById("ex-hud-code").innerHTML="<span>"+escH(bandName)+"</span><span>"+(activeIdx+1)+" / "+list.length+"</span><span>"+escH(c.code)+"</span>";
@@ -720,18 +736,17 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       '<div class="ex-kicker"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+escH(fld.name)+'</span><span>'+c.code+'</span>'+'</div>'+
       '<div class="ex-title-wrap"><h1 class="ex-title" style="view-transition-name:vt-ct-'+vtId+'">'+c.name+'</h1><span class="ex-en">'+c.en+'</span></div>'+
       '<p class="ex-tagline">'+c.tagline+'</p>'+
-      '<div class="ex-last-pill"><span>上次停在：</span><b>'+escH(prog.lastSec)+'</b></div>'+
+      '<div class="ex-last-pill"><span>'+prog.prefix+'</span><b>'+escH(prog.lastSec)+'</b></div>'+
       '<div class="ex-cta-row">'+
         '<a class="ex-cta-primary" href="'+c.courseHref+'">进入课程空间 →</a>'+
-        '<a class="lab-btn" href="'+prog.lastHref+'" style="padding:11px 16px;font-size:13.5px">直接续读本节</a>'+
+        '<a class="lab-btn" href="'+prog.lastHref+'" style="padding:11px 16px;font-size:13.5px">'+prog.action+'</a>'+
       '</div>';
 
-    var ringPct=prog.doneCount>0?prog.pct:Math.round(c.readyCount/Math.max(1,c.totalCount)*100);
-    var offset=CIRC*(1-ringPct/100);
+    var offset=CIRC*(1-prog.fraction);
     var dialEl=document.getElementById("ex-dial");
-    var ringValTxt=prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount);
-    var metaSmall=prog.doneCount>0?"MASTERY PROGRESS":"PUBLISHED LESSONS";
-    var metaBold=prog.doneCount>0?("已精读 "+prog.doneCount+" / "+c.totalCount+" 节"):("已上线 "+c.readyCount+" / "+c.totalCount+" 节");
+    var ringValTxt=prog.pct+"%";
+    var metaSmall="MASTERY PROGRESS";
+    var metaBold="已掌握 "+prog.doneCount+" / "+prog.total+" 节";
     var metaSpan="共 "+c.chapterCount+" 章";
     var fgCircle=dialEl.querySelector(".ex-ring-fg");
     if(!fgCircle){
@@ -764,14 +779,14 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     }
 
     var bandEl=document.getElementById("band-pills");
-    var nextBandKey=folders.map(function(f){return f.id+":"+coursesInFolder(f.id).length;}).join("|")+"|"+(isNight()?"n":"d");
+    var nextBandKey=folders.map(function(f){return f.id+":"+f.name+":"+coursesInFolder(f.id).length;}).join("|")+"|"+(isNight()?"n":"d");
     if(nextBandKey!==lastBandKey){
       lastBandKey=nextBandKey;
       bandEl.innerHTML=
         '<button type="button" class="band-pill'+(activeBand==="all"?" is-on":"")+'" data-band="all">全部课程 ('+BASE_COURSES.length+')</button>'+
         folders.map(function(f){
           var cnt=coursesInFolder(f.id).length;
-          return '<button type="button" class="band-pill'+(activeBand===f.id?" is-on":"")+'" data-band="'+f.id+'"><i style="--band:'+fCol(f)+'"></i>'+f.name+' ('+cnt+')</button>';
+          return '<button type="button" class="band-pill'+(activeBand===f.id?" is-on":"")+'" data-band="'+f.id+'"><i style="--band:'+fCol(f)+'"></i>'+escH(f.name)+' ('+cnt+')</button>';
         }).join("");
     }else{
       bandEl.querySelectorAll("[data-band]").forEach(function(b){
@@ -789,16 +804,15 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
 
     var MINI_C=2*Math.PI*11;
     var railEl=document.getElementById("ex-rail");
-    var nextRailKey=list.map(function(item){return item.id;}).join("|")+"|"+(isNight()?"n":"d");
+    var nextRailKey=list.map(function(item){return item.id+":"+progress.get(item.id).doneCount;}).join("|")+"|"+(isNight()?"n":"d");
     if(nextRailKey!==lastRailKey){
       var railChanged=!!lastRailKey;
       lastRailKey=nextRailKey;
       var pillsHtml=list.map(function(item,ii){
         var on=item.id===c.id;
-        var ip=readCourseProgress(item);
-        var rPct=ip.doneCount>0?ip.pct:100;
-        var mOff=MINI_C*(1-rPct/100);
-        return '<button type="button" class="v-pill'+(on?" is-on":"")+(railChanged && animateSwap?" is-enter":"")+'" role="tab" aria-selected="'+(on?"true":"false")+'" data-cid="'+item.id+'" style="--tc:'+cMain(item)+';--vi:'+ii+'">'+
+        var ip=progress.get(item.id);
+        var mOff=MINI_C*(1-ip.fraction);
+        return '<button type="button" class="v-pill'+(on?" is-on":"")+(railChanged && animateSwap?" is-enter":"")+'" role="tab" aria-selected="'+(on?"true":"false")+'" aria-label="'+escH(item.code+" "+item.name+" 已掌握 "+ip.doneCount+"/"+ip.total)+'" data-cid="'+item.id+'" style="--tc:'+cMain(item)+';--vi:'+ii+'">'+
           '<div class="v-mini-ring">'+
             '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="bg" cx="14" cy="14" r="11"></circle><circle class="fg" cx="14" cy="14" r="11" stroke-dasharray="'+MINI_C.toFixed(1)+'" stroke-dashoffset="'+mOff.toFixed(1)+'"></circle></svg>'+
             '<span>'+item.idx+'</span>'+
@@ -807,7 +821,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
             '<span class="v-pill-code">'+item.code+'</span>'+
             '<span class="v-pill-name">'+item.name+'</span>'+
           '</div>'+
-          '<span class="v-pill-extra">'+(ip.doneCount>0?(ip.pct+"%"):(item.readyCount+" 节"))+'</span>'+
+          '<span class="v-pill-extra">'+ip.pct+"%"+'</span>'+
         '</button>';
       }).join("");
       if(!multi){
@@ -855,15 +869,14 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
   function renderDossierCards(list){
     return '<div class="binder-grid">'+list.map(function(c,ci){
       var fld=folderOf(c);
-      var prog=readCourseProgress(c);
-      var barPct=prog.doneCount>0?prog.pct:Math.round(c.readyCount/Math.max(1,c.totalCount)*100);
+      var prog=progress.get(c.id);
       return '<a class="dossier" data-cid="'+c.id+'" href="'+c.courseHref+'" data-tab="'+c.idx+' '+c.code+' '+escH(fld.name)+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
         '<div class="dos-top">'+
           '<div><div class="dos-en">'+c.en+'</div><h3 class="dos-name">'+c.name+'</h3></div>'+
           '<div class="dos-motif">'+c.svgMotif+'</div>'+
         '</div>'+
-        '<div class="dos-last">上次：<b>'+escH(prog.lastSec)+'</b></div>'+
-        '<div class="dos-prog-row"><div class="dos-bar"><i style="width:'+barPct+'%"></i></div><span class="dos-pct">'+(prog.doneCount>0?(prog.pct+"%"):(c.readyCount+"/"+c.totalCount))+'</span></div>'+
+        '<div class="dos-last">'+prog.prefix+'<b>'+escH(prog.lastSec)+'</b></div>'+
+        '<div class="dos-prog-row"><div class="dos-bar"><i style="width:'+prog.pct+'%"></i></div><span class="dos-pct">'+prog.pct+"%"+'</span></div>'+
         '<div class="dos-foot"><small>'+c.readyCount+' / '+c.totalCount+' 节，'+c.chapterCount+' 章</small><span>进入课程主页 →</span></div>'+
       '</a>';
     }).join("")+'</div>';
@@ -890,8 +903,8 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
         stEl.innerHTML=
           '<div class="folder-crumb">'+
             '<button type="button" class="lab-btn" id="btn-back-folders" style="padding:4px 10px">← 全部文件夹</button>'+
-            '<span>/</span><span class="fc-title" data-fld-hd="'+f.id+'">'+window.__labIcon("folder")+' '+f.name+'（'+list.length+' 门课）</span>'+
-            (isCustom?'<button type="button" class="lab-btn is-ghost" data-del-folder="'+f.id+'" style="margin-left:auto;padding:4px 10px;font-size:12px">删除此文件夹</button>':'')+
+            '<span>/</span><span class="fc-title" data-fld-hd="'+f.id+'">'+window.__labIcon("folder")+' '+escH(f.name)+'（'+list.length+' 门课）</span>'+
+            (isCustom?'<button type="button" class="lab-btn is-ghost" data-edit-folder="'+f.id+'" style="margin-left:auto;padding:4px 10px;font-size:12px">编辑</button><button type="button" class="lab-btn is-ghost" data-del-folder="'+f.id+'" style="padding:4px 10px;font-size:12px">删除此文件夹</button>':'')+
           '</div>'+
           (list.length ? renderDossierCards(list) : '<div style="padding:28px;text-align:center;color:var(--ink2)">这个文件夹暂时还没有课程。</div>');
         return;
@@ -902,7 +915,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
         var list=coursesInFolder(f.id);
         return '<button type="button" class="folder-box" data-open-folder="'+f.id+'" data-ftab="DIR 0'+(idx+1)+' // '+(f.en||"CUSTOM")+'" style="--fc:'+fCol(f)+';--bi:'+idx+'">'+
           '<div class="fb-top">'+
-            '<div><h3>'+window.__labIcon("folder")+' '+f.name+'</h3><p>'+(f.desc||"自定义课程分组文件夹")+'</p></div>'+
+            '<div><h3>'+window.__labIcon("folder")+' '+escH(f.name)+'</h3><p>'+(f.desc||"自定义课程分组文件夹")+'</p></div>'+
             '<span class="fb-cnt">'+list.length+' 门课</span>'+
           '</div>'+
           '<div class="fb-chips">'+list.map(function(c){return '<span class="fb-chip">'+c.code+' '+c.name+'</span>';}).join("")+'</div>'+
@@ -918,15 +931,25 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
 
   /* ── 新建自定义文件夹 ── */
   var fldDlg=document.getElementById("fld-dlg");
-  function openNewFolderModal(){
-    document.getElementById("fld-name").value="";
+  var editingFolder;
+  function openNewFolderModal(id){
+    editingFolder=customFolders.find(function(f){return f.id===id;});
+    document.getElementById("fld-title").textContent=editingFolder?"编辑课程文件夹":"新建课程文件夹";
+    fldDlg.querySelector("[type=submit]").textContent=editingFolder?"保存修改":"创建并切换 ✓";
+    document.getElementById("fld-name").value=editingFolder?.name||"";
     document.getElementById("fld-cks").innerHTML=BASE_COURSES.map(function(c){
-      return '<label class="fld-ck"><input type="checkbox" value="'+c.id+'" checked>'+c.code+' '+c.name+'</label>';
+      var checked=editingFolder?.courseIds.includes(c.id)?" checked":"";
+      return '<label class="fld-ck"><input type="checkbox" value="'+c.id+'"'+checked+'>'+escH(c.code+" "+c.name)+'</label>';
     }).join("");
     if(window.__labOpenDialog) window.__labOpenDialog(fldDlg);
     else fldDlg.showModal();
     setTimeout(function(){document.getElementById("fld-name").focus();},60);
   }
+  fldDlg.querySelectorAll("[data-fld-select]").forEach(function(button){
+    button.addEventListener("click",function(){
+      fldDlg.querySelectorAll("#fld-cks input").forEach(function(input){input.checked=button.dataset.fldSelect==="all";});
+    });
+  });
   function closeFld(){if(window.__labCloseDialog) window.__labCloseDialog(fldDlg); else fldDlg.close();}
   document.getElementById("close-fld").addEventListener("click",closeFld);
   document.getElementById("cancel-fld").addEventListener("click",closeFld);
@@ -936,16 +959,17 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var name=document.getElementById("fld-name").value.trim();
     if(!name) return;
     var ids=[].slice.call(document.querySelectorAll("#fld-cks input:checked")).map(function(i){return i.value;});
-    if(!ids.length && BASE_COURSES[0]) ids=[BASE_COURSES[0].id];
-    var nf={id:"usr-"+Date.now(),name:name,en:"CUSTOM",color:"#B5322A",nightColor:"#6B3A4E",desc:"自定义归组，"+ids.length+" 门课程",courseIds:ids};
-    customFolders.push(nf);
-    try{localStorage.setItem(FLD_KEY,JSON.stringify(customFolders));}catch(err){}
-    activeBand=nf.id;
+    var nf={id:editingFolder?.id||"usr-"+Date.now(),name:name,en:"CUSTOM",color:"#B5322A",nightColor:"#6B3A4E",desc:"自定义归组，"+ids.length+" 门课程",courseIds:ids};
+    var next=editingFolder?customFolders.map(function(f){return f===editingFolder?nf:f;}):customFolders.concat(nf);
+    try{localStorage.setItem(FLD_KEY,JSON.stringify(next));}catch(err){window.__labToast("保存失败，请检查本地存储");return;}
+    customFolders=next;
+    activeBand=ids.length?nf.id:"all";
     if(ids[0]) activeCourseId=ids[0];
-    openFolderId=nf.id;
     closeFld();
-    renderAll();
-    if(window.__labToast) window.__labToast("已创建文件夹「"+name+"」并同步视图 ✓");
+    setBinderMode("folders",nf.id);
+    renderExhibit();
+    if(!ids.length) setView("c",true);
+    if(window.__labToast) window.__labToast((editingFolder?"已更新":"已创建")+"文件夹「"+name+"」");
   });
 
   /* ── 游标拖拽（多课时激活） ── */
@@ -990,11 +1014,15 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
   scaleEl.addEventListener("pointerup",stopScrub);
   scaleEl.addEventListener("pointercancel",stopScrub);
 
-  document.getElementById("btn-new-folder-a").addEventListener("click",openNewFolderModal);
+  document.getElementById("btn-new-folder-a").addEventListener("click",function(){openNewFolderModal();});
   document.getElementById("band-pills").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-band]");
     if(!b) return;
     var nextBand=b.getAttribute("data-band");
+    if(!coursesInFolder(nextBand).length){
+      openNewFolderModal(nextBand);
+      return;
+    }
     if(nextBand===activeBand) return;
     activeBand=nextBand;
     var list=currentList();
@@ -1021,18 +1049,21 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     activeCourseId=list[(idx+1)%list.length].id;
     renderExhibit(true,true);
   });
-  document.getElementById("c-mode-seg").addEventListener("click",function(e){
-    var b=e.target.closest&&e.target.closest("[data-cm]");
-    if(!b) return;
-    var nextMode=b.getAttribute("data-cm");
-    if(nextMode===cMode && !openFolderId) return;
+  function setBinderMode(nextMode,folderId){
     cMode=nextMode;
-    openFolderId=null;
-    document.querySelectorAll("#c-mode-seg button").forEach(function(x){x.classList.toggle("is-on",x===b);});
-    if(window.__labSyncSlider) window.__labSyncSlider(b);
-    renderBinderStage(cMode==="flat"?"enter":"back");
+    openFolderId=folderId;
+    document.querySelectorAll("#c-mode-seg button").forEach(function(b){
+      var active=b.dataset.cm===cMode;
+      b.classList.toggle("is-on",active);
+      if(active && window.__labSyncSlider) window.__labSyncSlider(b);
+    });
+    renderBinderStage(cMode==="flat" || folderId?"enter":"back");
+  }
+  document.getElementById("c-mode-seg").addEventListener("click",function(e){
+    var b=e.target.closest("[data-cm]");
+    if(b && (b.dataset.cm!==cMode || openFolderId)) setBinderMode(b.dataset.cm,null);
   });
-  document.getElementById("btn-new-folder-c").addEventListener("click",openNewFolderModal);
+  document.getElementById("btn-new-folder-c").addEventListener("click",function(){openNewFolderModal();});
   document.getElementById("binder-stage").addEventListener("click",function(e){
     if(e.target.closest && e.target.closest("#btn-new-folder-box")){openNewFolderModal();return;}
     if(e.target.closest && e.target.closest("#btn-back-folders")){
@@ -1040,6 +1071,8 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       renderBinderStage("back");
       return;
     }
+    var edit=e.target.closest("[data-edit-folder]");
+    if(edit){openNewFolderModal(edit.dataset.editFolder);return;}
     var del=e.target.closest&&e.target.closest("[data-del-folder]");
     if(del){
       var did=del.getAttribute("data-del-folder");
@@ -1060,7 +1093,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
 
   function renderAll(){renderExhibit();renderBinderStage();}
   canvasCtrl=createLivingMathCanvas(document.getElementById("ex-canvas"),function(){return {course:currentCourse()};});
-  renderAll();
+  refreshProgress();
   document.addEventListener("lab:theme",renderAll);
   try{if(localStorage.getItem(VIEW_KEY)==="c") setView("c",false);}catch(e){}
 
@@ -1079,8 +1112,14 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       bar.classList.remove("is-show");
     }
   }
-  syncHomeReviewBar();
-  document.addEventListener("learn:ledger",syncHomeReviewBar);
+  window.addEventListener("pageshow",refreshProgress);
+  window.addEventListener("storage",function(event){
+    var keys=window.LearnStore.KEYS;
+    if(!event.key || [keys.nodes,keys.ledger,keys.memory,keys.notes,"learn.lastSection"].includes(event.key)) refreshProgress();
+  });
+  ["learn:nodes","learn:ledger","learn:memory","learn:notes"].forEach(function(type){
+    window.addEventListener(type,refreshProgress,true);
+  });
 })();
 `;
 
@@ -1173,18 +1212,22 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
 </div>
 
 <!-- 新建自定义文件夹 -->
-<dialog class="fld-dlg lab-dlg" id="fld-dlg" aria-label="新建课程文件夹">
+<dialog class="fld-dlg lab-dlg" id="fld-dlg" aria-labelledby="fld-title">
   <div class="fld-hd">
-    <h3>${IC("folder")} 新建课程文件夹</h3>
+    <h3>${IC("folder")} <span id="fld-title">新建课程文件夹</span></h3>
     <button type="button" class="lab-btn is-ghost" id="close-fld" style="padding:4px 9px">✕</button>
   </div>
   <form class="fld-body" id="fld-form">
     <div>
-      <label style="display:block;font:800 12.5px var(--sans);margin-bottom:6px">文件夹名称</label>
+      <label for="fld-name" style="display:block;font:800 12.5px var(--sans);margin-bottom:6px">文件夹名称</label>
       <input class="fld-input" id="fld-name" placeholder="例如：期末突击组 / 2026 秋季必修" required maxlength="18">
     </div>
     <div>
-      <label style="display:block;font:800 12.5px var(--sans);margin-bottom:6px">勾选放入该文件夹的课程</label>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font:800 12.5px var(--sans)">
+        <span style="margin-right:auto">选择课程</span>
+        <button type="button" class="lab-btn is-ghost" data-fld-select="all">全选</button>
+        <button type="button" class="lab-btn is-ghost" data-fld-select="none">清空</button>
+      </div>
       <div class="fld-cks" id="fld-cks"></div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px">
