@@ -45,6 +45,7 @@ body.has-topbar main.cp-wrap{
 .cp-controls a,.cp-controls a:hover{color:var(--on-accent);background:var(--action)}
 .cp-controls a:hover{box-shadow:var(--lift)}
 .cp-dock{position:relative;font:700 13px/1.3 var(--sans);white-space:nowrap;gap:6px}
+.cp-map-tools{display:contents}
 .cp-dock,.cp-wrap .sm-actions,[data-course-view="map"] .cp-title{
   border:1px solid var(--hair);border-radius:999px;padding:5px;background:var(--paper);box-shadow:var(--lift);
 }
@@ -54,7 +55,7 @@ body.has-topbar main.cp-wrap{
 .cp-dock :is(.atlas-mode,.sm-modes){
   gap:2px;padding:0;border-radius:99px;background:var(--lab-surface-2);--thumb-bg:var(--action);--thumb-r:999px;
 }
-.cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock>.cp-trigger{
+.cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock .cp-trigger{
   position:relative;min-height:36px;padding:0 12px;border-radius:99px;
 }
 .cp-dock button:not(.is-on,[aria-pressed="true"]):enabled:hover,.cp-trigger[aria-expanded="true"],.cp-menu a:hover{background:var(--tint);color:var(--hud-ink)}
@@ -132,7 +133,8 @@ body.has-topbar main.cp-wrap{
   display:grid;grid-template-columns:246px minmax(0,780px);gap:clamp(30px,5vw,72px);
   align-items:start;justify-content:space-between;padding:16px var(--gutter) 12vh;
 }
-.vmap-jumps[data-slide-group]{position:sticky}
+.cp-index-rail{display:contents}
+.vmap-jumps[data-slide-group]{position:sticky;overflow:auto}
 .vmap-jumps{
   --thumb-bg:var(--action);--thumb-r:999px;
   top:calc(var(--hud-top) + 20px);max-height:calc(100vh - var(--hud-top) - 40px);
@@ -169,7 +171,7 @@ body.has-topbar main.cp-wrap{
 
 @media(max-width:1050px){
   .cp-dock{gap:4px;font-size:12px}
-  .cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock>.cp-trigger{padding-inline:8px}
+  .cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock .cp-trigger{padding-inline:8px}
   .cp-title h1{font-size:18px}
   .cp-controls{font-size:12px;gap:6px}
   .cp-controls>*{padding-inline:9px}
@@ -178,13 +180,19 @@ body.has-topbar main.cp-wrap{
   .cp-line{gap:6px}
   .cp-line b{font-size:11px}
   .cp-title h1{font-size:16px}
-  .cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock>.cp-trigger{padding-inline:6px}
+  .cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock .cp-trigger{padding-inline:6px}
 }
 @media(max-width:860px){
+  html:has([data-course-view="catalog"]){scrollbar-gutter:auto}
   .cp-catalog{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:0}
-  .vmap-jumps{
-    flex-direction:row;z-index:4;top:var(--hud-top);background:var(--bg);padding:8px 6px;
-    scrollbar-width:none;border-bottom:1px solid var(--hair);
+  /* 分隔线独立于内层轨道的左右遮罩。 */
+  .cp-index-rail{
+    display:block;position:sticky;z-index:4;top:var(--hud-top);margin-inline:calc(-1 * var(--gutter));
+    min-width:0;background:var(--bg);border-bottom:1px solid var(--hair);
+  }
+  .vmap-jumps[data-slide-group]{
+    top:0;flex-direction:row;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+    padding-block:8px;padding-inline:var(--gutter);scroll-padding-inline:var(--gutter);
   }
   .cp-index{flex:none;display:flex;gap:8px;padding:9px 14px;border-radius:30px}
   .cp-index span{display:none}
@@ -213,27 +221,34 @@ body.has-topbar main.cp-wrap{
   .cp-meta{font-size:12px;gap:6px 10px}
 }
 @media(max-width:720px){
+  body.has-topbar main.cp-wrap{--hud-bottom:138px}
+  .cp-dock{width:100%;gap:2px;padding:4px}
+  .cp-dock #cp-more{margin-left:auto}
+  .cp-dock .cp-long,.sm-mode .sm-long{display:none}
+  .cp-dock .cp-map-tools{
+    display:flex;align-items:center;gap:6px;position:fixed;bottom:calc(var(--hud-bottom) - 56px);left:var(--gutter);
+    padding:4px;border:1px solid var(--hair);border-radius:999px;background:var(--paper);
+  }
+  .cp-dock .sm-modes>button,.cp-dock .cp-map-tools>.cp-trigger,.cp-dock .atlas-mode>button,.cp-dock #cp-more{padding-inline:12px}
+  .cp-map-tools #cp-filter{
+    --panel-offset:6px;top:auto;bottom:calc(100% + 10px);left:-1px;right:auto;transform-origin:bottom left;
+  }
   #skill-map-host .sm-preview,#skill-map-host .sm-preview.sm-left{
     top:auto;bottom:var(--hud-bottom);left:var(--gutter);right:var(--gutter);width:auto;
     max-height:min(52dvh,calc(100% - var(--hud-top) - var(--hud-bottom)));
   }
 }
 @media(max-width:550px){
-  body.has-topbar main.cp-wrap{--hud-bottom:76px}
   .cp-wrap[data-course-view="map"] .cp-head{gap:4px;padding-block:2px 4px}
   .cp-wrap[data-course-view="map"] .cp-title{gap:3px;padding:5px 10px}
   .cp-wrap[data-course-view="map"] .cp-title h1{font-size:16px}
   .cp-wrap[data-course-view="map"] .cp-dock{padding-block:2px}
   .cp-wrap[data-course-view="map"] .cp-controls>*{padding-block:4px}
-  .cp-dock{width:100%;justify-content:space-between;gap:2px;padding:4px}
-  .cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock>.cp-trigger{padding-inline:7px}
-  .cp-dock .cp-long,.sm-mode .sm-long{display:none}
   .cp-trigger::after{margin-left:3px}
   .cp-meta{gap:6px 8px;font-size:11.5px}
   .cp-chip{font-size:11px}
 }
 @media(max-width:370px){
-  .cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock>.cp-trigger{padding-inline:4px}
   #skill-map-host .sm-actions .sm-switch{display:none}
 }
 `;
@@ -319,6 +334,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
   function openPanel(trigger) {
     closePanel();
     map?.dismissSearch();
+    if (trigger === filter && matchMedia("(max-width:720px)").matches) map?.foldPreview();
     panelTrigger = trigger;
     if (trigger === pluginsButton) more.setAttribute("aria-expanded", "true");
     trigger.setAttribute("aria-expanded", "true");
@@ -417,8 +433,8 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     if (scrollY + innerHeight >= document.documentElement.scrollHeight - 1) index = links.length - 1;
     selectChapter(links[index]);
   }
-  function selectChapter(current) {
-    if (current === activeChapter) return;
+  function selectChapter(current, explicit = false) {
+    if (!explicit && current === activeChapter) return;
     const instant = !activeChapter;
     activeChapter?.removeAttribute("aria-current");
     activeChapter?.classList.remove("is-on");
@@ -427,7 +443,12 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     current.classList.add("is-on");
     window.__labSyncSlider(rail, instant);
     const box = current.getBoundingClientRect(), bounds = rail.getBoundingClientRect();
-    if (box.left < bounds.left || box.right > bounds.right) window.__labScrollLeft(rail, current.offsetLeft - 6, instant ? 0 : 300);
+    if (rail.scrollWidth > rail.clientWidth) {
+      const pad = parseFloat(getComputedStyle(rail).scrollPaddingInlineStart) || 0;
+      const index = links.indexOf(current);
+      if (index === 0 || index === links.length - 1 || box.left < bounds.left + 22 || box.right > bounds.right - 22)
+        window.__labScrollLeft(rail, index === 0 ? 0 : current.offsetLeft - pad, instant ? 0 : 300);
+    }
     if (box.top < bounds.top || box.bottom > bounds.bottom) rail.scrollTop += box.top - bounds.top - 6;
   }
   function jump(i, instant = false) {
@@ -437,7 +458,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     else {
       // 先取消上一次跳转，再锁定本次目标，避免滑块沿途逐章停靠。
       jumping = !!window.__labScrollTo(top);
-      selectChapter(links[i]);
+      selectChapter(links[i], true);
       if (!jumping) markChapter();
     }
   }
@@ -535,7 +556,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     root.dataset.courseView = isMap ? "map" : "catalog";
     if (isMap) document.body.dataset.cpAtlas = "1";
     else delete document.body.dataset.cpAtlas;
-    layout.hidden = filter.hidden = !isMap;
+    layout.parentElement.hidden = !isMap;
     outgoing.inert = true;
     incoming.hidden = incoming.inert = false;
     outgoing.classList.remove("is-on");
@@ -716,7 +737,9 @@ function renderCatalog(course, graph, exams, bridges) {
     </section>`);
   }
   return `<div class="cp-catalog" id="pane-ledger" hidden>
-    <nav class="vmap-jumps" aria-label="章节索引" data-drag-scroll data-slide-group>${index.join("\n")}</nav>
+    <div class="cp-index-rail">
+      <nav class="vmap-jumps" aria-label="章节索引" data-drag-scroll data-scroll-fade data-slide-group data-slide-clip>${index.join("\n")}</nav>
+    </div>
     <div class="cp-flow" id="ledger-groups">${sections.join("\n")}</div>
   </div>`;
 }
@@ -759,9 +782,11 @@ ${siteTopbar({ rel: REL, homeLabel: "← 学习空间" })}
         <button type="button" data-am="atlas" aria-label="星图画布" aria-controls="pane-atlas">星图<span class="cp-long">画布</span></button>
         <button type="button" data-am="compact" aria-label="章节目录" aria-controls="pane-ledger"><span class="cp-long">章节</span>目录</button>
       </div>
-      <div id="cp-layout" hidden></div>
-      <button type="button" class="cp-trigger" id="cp-filter-btn" aria-controls="cp-filter" aria-expanded="false" hidden>筛选</button>
-      <section class="cp-panel" id="cp-filter" aria-label="筛选与画布操作" tabindex="-1" hidden></section>
+      <div class="cp-map-tools" hidden>
+        <div id="cp-layout"></div>
+        <button type="button" class="cp-trigger" id="cp-filter-btn" aria-controls="cp-filter" aria-expanded="false">筛选</button>
+        <section class="cp-panel" id="cp-filter" aria-label="筛选与画布操作" tabindex="-1" hidden></section>
+      </div>
       <button type="button" class="cp-trigger" id="cp-more" aria-label="更多工具" aria-controls="cp-tools" aria-expanded="false">更多<span class="cp-long">工具</span></button>
       <nav class="cp-panel cp-menu cp-links" id="cp-tools" aria-label="课程工具" hidden tabindex="-1">
         ${glossaryMeta ? `<a href="${esc(glossaryMeta.file)}">${IC("book")}词典</a>` : ""}

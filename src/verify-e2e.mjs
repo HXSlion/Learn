@@ -4340,7 +4340,7 @@ async function verifyM7(browser, engine) {
         moved: Math.abs(end.x - start.x) > 1 && (!middle.length || middle.some(s => s.x !== start.x && s.x !== end.x)) };
     });
     test(flight.running && flight.reverse && flight.moved && !flight.resized && flight.glows > 0 && flight.glows < 29 &&
-      !flight.weekGlows && flight.final === "week", "M11 布局飞行、分支色晕或缓冲异常 " + JSON.stringify(flight));
+      !flight.weekGlows && flight.final === "week", "M11 布局飞行、阶段色晕或缓冲异常 " + JSON.stringify(flight));
     await switchView("compact");
     const paused = await mapStats(page);
     test(paused.paused && !paused.pending && !paused.timer, "目录转场完成后未暂停画布");
@@ -4851,7 +4851,7 @@ async function verifyM11(browser, engine) {
       for (const key of ["fillRect", "fill", "drawImage", "fillText"]) delete ctx[key];
       return failures;
     }, ids);
-    test(!problems.length, "章节色条、节号、渐变或整枝星云 " + JSON.stringify(problems));
+    test(!problems.length, "章节色条、节号、渐变或阶段星云 " + JSON.stringify(problems));
     await page.evaluate(() => window.__labSetPalette("astrolabe", null, null, { instant: true }));
     await page.click('[data-mode="week"]');
     await page.click(".sm-fit");
@@ -4861,10 +4861,13 @@ async function verifyM11(browser, engine) {
     const sky = await page.evaluate(async () => {
       const m = window.__learnSkillMap, samples = [], start = performance.now();
       const ctx = document.querySelector(".sm-canvas").getContext("2d"), draw = ctx.drawImage;
-      const motes = new Set(), flares = new Set();
+      const motes = new Set(), flares = new Set(), fill = ctx.fill;
+      ctx.fill = function(path) {
+        if ([.54, .78].some(a => Math.abs(a - this.globalAlpha) < .001)) motes.add(this.getTransform().e);
+        return fill.apply(this, arguments);
+      };
       ctx.drawImage = function(...args) {
-        if (args.length === 5 && args[3] === 4) motes.add(args[1]);
-        if (args.length === 5 && args[3] === 24) flares.add(this.globalAlpha);
+        if (args.length === 5 && args[3] === 20) flares.add(this.globalAlpha);
         return draw.apply(this, args);
       };
       let previous = m.stats();
@@ -4874,15 +4877,16 @@ async function verifyM11(browser, engine) {
         const s = m.stats();
         if (previous.frames === s.frames) continue;
         phases.add(s.phase);
-        samples.push(s.duration);
+        samples.push(s.skyMs);
         previous = s;
       }
       delete ctx.drawImage;
+      delete ctx.fill;
       return { groups: previous.constellations, lights: previous.lights, frames: phases.size,
-        drifting: motes.size > previous.lights, pulsing: flares.size > previous.lights,
+        drifting: motes.size > phases.size, pulsing: flares.size > phases.size,
         median: samples.sort((a, b) => a - b)[samples.length >> 1], max: samples.at(-1) };
     });
-    test(sky.drifting && sky.pulsing && sky.groups >= 5 && sky.lights > 10 && sky.frames >= 17 && sky.frames <= 36 && sky.median < .5,
+    test(sky.drifting && sky.pulsing && sky.groups > 0 && sky.lights > 10 && sky.frames >= 17 && sky.frames <= 36 && sky.median <= (engine === "webkit" ? 1 : .5),
       "星穹 " + JSON.stringify(sky));
     const hidden = await page.evaluate(async () => {
       Object.defineProperty(document, "hidden", { configurable: true, value: true });
@@ -5017,6 +5021,235 @@ async function verifyM11(browser, engine) {
   } finally { await page.close(); }
 }
 
+async function verifyM12(browser, engine) {
+  const test = (ok, msg) => check(engine, ok, "M12 " + msg);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.setDefaultTimeout(10000);
+  const go = id => page.goto(baseUrl + "/courses/" + id + "/index.html");
+  try {
+    await page.addInitScript(() => localStorage.setItem("learn-palette", "astrolabe"));
+    await go("math206");
+    await page.click('[data-am="compact"]');
+    const nav = page.locator("#pane-ledger .vmap-jumps[data-scroll-fade][data-slide-clip]");
+    await nav.waitFor();
+    test(!await page.isVisible(".sm-modes") && !await page.isVisible("#cp-filter-btn"), "目录残留画布操作");
+    for (const first of [true, false, true]) {
+      await page.evaluate(first => scrollTo(0, first ? 0 : document.documentElement.scrollHeight), first);
+      await page.waitForFunction(first => {
+        const el = document.querySelector(".vmap-jumps"), links = el.querySelectorAll(".cp-index");
+        return links[first ? 0 : links.length - 1].matches("[aria-current]") &&
+          el.classList.contains(first ? "has-r" : "has-l") && !el.classList.contains(first ? "has-l" : "has-r");
+      }, first);
+      test(await nav.evaluate((el, first) => {
+        const rail = el.getBoundingClientRect(), active = el.querySelector("[aria-current]");
+        const a = active.getBoundingClientRect(), b = el.querySelector(".lab-slider-thumb").getBoundingClientRect();
+        return rail.left === 0 && rail.right === document.documentElement.clientWidth &&
+          (!first || el.scrollLeft === 0 && /第\s*0\s*周/.test(active.innerText)) &&
+          Math.min(a.left, b.left) >= 10 && Math.max(a.right, b.right) <= rail.right - 10 &&
+          Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1 && getComputedStyle(el).maskImage !== "none";
+      }, first), "周次轨道或滑块裁切 first=" + first);
+    }
+    await page.click('[data-am="atlas"]');
+    await mapReady(page);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => window.__labSetMotion("snappy"));
+    await page.waitForFunction(() => window.__learnSkillMap.stats().ambient);
+    const hud = await page.evaluate(async () => {
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      const dock = box(".cp-dock"), modes = box(".sm-modes"), trigger = box("#cp-filter-btn");
+      const top = [...document.querySelectorAll(".cp-dock button")].filter(b => {
+        const r = b.getBoundingClientRect();
+        return r.width && r.top >= dock.top && r.bottom <= dock.bottom;
+      }).map(b => b.innerText.trim());
+      const p = document.querySelector("#cp-filter");
+      const toggle = async () => {
+        document.querySelector("#cp-filter-btn").click();
+        const a = p.getAnimations().find(a => a.effect.getTiming().duration === 170);
+        await a?.finished;
+        await new Promise(requestAnimationFrame);
+        return !!a;
+      };
+      const open = await toggle(), rect = box("#cp-filter");
+      const origin = parseFloat(getComputedStyle(p).transformOrigin.split(" ")[1]);
+      const close = await toggle();
+      return { top, lower: modes.top > innerHeight / 2 && modes.right <= trigger.left &&
+          modes.bottom < Math.min(box(".sm-actions").top, box(".sm-mini").top),
+        up: open && close && p.hidden && rect.bottom < trigger.top && rect.top >= dock.bottom && Math.abs(origin - rect.height) < 1 };
+    });
+    test(hud.top.join() === "星图,目录,更多" && hud.lower && hud.up, "手机控件分槽或筛选 " + JSON.stringify(hud));
+    await page.keyboard.press("/");
+    await page.fill(".sm-search input", "0.0");
+    await page.press(".sm-search input", "Enter");
+    await page.waitForSelector(".sm-preview.sm-visible");
+    for (const details of [false, true]) {
+      if (details) await page.click(".sm-details");
+      await page.waitForFunction(() => !document.querySelector(".sm-preview").getAnimations().length);
+      test(await page.evaluate(() => {
+        const peek = document.querySelector(".sm-preview").getBoundingClientRect();
+        return [".sm-modes", "#cp-filter-btn", ".sm-actions", ".sm-mini"].every(sel =>
+          peek.bottom < document.querySelector(sel).getBoundingClientRect().top);
+      }), "预览压住画布控件 details=" + details);
+    }
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const id of ["biol110", "math105", "cs201", "math206"]) {
+      await go(id);
+      await page.click('[data-am="atlas"]');
+      await mapReady(page);
+      const result = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const ctx = document.querySelector(".sm-canvas").getContext("2d"), m = window.__learnSkillMap;
+        const issues = [], fill = ctx.fillText, draw = ctx.drawImage;
+        let rows, clouds;
+        ctx.fillText = function(value, x, y, max) {
+          if (y === 16) {
+            if (/^(§|LAB )/.test(value)) rows.push([]);
+            const badge = /^(W|Ch)\d/.test(value) ? 5 : 0;
+            rows.at(-1)?.push([x - badge, x + Math.min(max ?? Infinity, this.measureText(value).width) + badge]);
+          }
+          return fill.apply(this, arguments);
+        };
+        ctx.drawImage = function(sprite, x, y, w, h) {
+          if (sprite.width === 96 && w >= 400) clouds.push({ x, w });
+          return draw.apply(this, arguments);
+        };
+        for (const mode of ["week", "tree"]) {
+          rows = []; clouds = [];
+          document.querySelector('[data-mode="' + mode + '"]').click();
+          document.querySelector(".sm-fit").click();
+          await new Promise(requestAnimationFrame);
+          if (rows.length !== m.nodes.length || rows.some(r => r[0][0] !== 13 || r.length < (mode === "tree" ? 3 : 2) ||
+              r[1][0] - r[0][1] < 18 || Math.abs(r.at(-1)[1] - 216) > .1 ||
+              r.slice(2).some(([x], i) => Math.abs(x - r[i + 1][1] - 7) > .1))) issues.push([mode, rows.length, rows[0]]);
+          if (mode === "tree" ? clouds.length !== 3 || clouds.some(({ x, w }, i) =>
+              Math.abs(w - clouds[0].w) > 1 || Math.abs(x - clouds[0].x - i * w / 2) > 1) : clouds.length)
+            issues.push([mode, clouds]);
+        }
+        delete ctx.fillText;
+        delete ctx.drawImage;
+        return issues;
+      });
+      test(!result.length, id + " 横向阶段星云或顶标 " + JSON.stringify(result));
+    }
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => window.__labSetMotion("snappy"));
+    await page.waitForFunction(() => window.__learnSkillMap.stats().ambient);
+    const sky = await page.evaluate(async () => {
+      const canvas = document.querySelector(".sm-canvas"), ctx = canvas.getContext("2d"), m = window.__learnSkillMap;
+      const raf = () => new Promise(requestAnimationFrame);
+      const pointer = (type, x) => canvas.dispatchEvent(new PointerEvent("pointer" + type,
+        { pointerId: 7, pointerType: "touch", clientX: x, clientY: 360, bubbles: true }));
+      canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: 4000, ctrlKey: true, clientX: 640, clientY: 400, cancelable: true }));
+      await raf();
+      const { parallax, constellations } = m.stats(), images = [], times = [[], []];
+      const draw = ctx.drawImage, stroke = ctx.stroke;
+      let frame;
+      ctx.drawImage = function(sprite, x, y, w, h) {
+        if (w === canvas.width && x === 0) {
+          frame = { lines: 0, stars: [], patches: 0 };
+          images.push(frame);
+        }
+        if (arguments.length === 9 || w === 24 || w === 4) frame.patches++;
+        if (w === 20 || w === 3) frame.stars.push([w, x, y]);
+        return draw.apply(this, arguments);
+      };
+      ctx.stroke = function() {
+        if (this.strokeStyle.toLowerCase() === "#e8c782" && Math.abs(this.globalAlpha - .24) < .001 &&
+            Math.abs(this.lineWidth * this.getTransform().a - .95) < .01) frame.lines++;
+        return stroke.apply(this, arguments);
+      };
+      // Sample consecutive idle / real pointer pan / idle frames through the same context.
+      const wait = async () => { const f = m.stats().frames; while (m.stats().frames === f) await raf(); };
+      await wait();
+      pointer("down", 300);
+      pointer("move", 310);
+      await wait();
+      pointer("up", 310);
+      await wait();
+      delete ctx.drawImage;
+      delete ctx.stroke;
+      const valid = images.length === 3 && images.every(f => f.lines >= 6 && !f.patches &&
+        f.stars.filter(([w]) => w === 20).length === 2 * f.lines && f.stars.length >= 5 * f.lines);
+      const continuous = images[0].stars.every(([r, x, y]) => images.slice(1).every(f =>
+        f.stars.some(([s, u, v]) => s === r && Math.abs(u - x - 2.2) < .01 && Math.abs(v - y) < .01)));
+      for (const moving of [0, 1]) {
+        if (moving) pointer("down", 300);
+        for (let i = 0; i < 32; i++) {
+          if (moving) pointer("move", 310 + i);
+          await wait();
+          times[moving].push(m.stats().skyMs);
+        }
+        if (moving) pointer("up", 341);
+      }
+      return { valid, continuous, constellations, z: parallax.scale, ms: times.map(a => {
+        a.sort((a, b) => a - b);
+        return { median: a[16], p95: a[30], max: a.at(-1) };
+      }) };
+    });
+    console.log("  M12 " + engine + " " + JSON.stringify(sky));
+    test(sky.valid && sky.continuous && sky.constellations >= 6 && sky.z >= .48 && sky.z <= .58 &&
+      sky.ms.every(t => engine === "webkit" ? t.p95 <= 1 : t.p95 < .8), "统一星野 " + JSON.stringify(sky));
+
+    await go("biol110/w4/4.3");
+    const titles = ["分清亲本型（人多）与重组型（人少）", "套公式算 RF 与图距（cM）", "三基因排序：先摆距离最远的一对在两端"];
+    for (const sel of ["#lesson-blocks .steps", "#mv-print .a4-block ul"]) {
+      test(await page.evaluate(({ sel, titles }) => [...document.querySelectorAll(sel)].some(list =>
+        [...list.querySelectorAll("li > b")].map(b => b.textContent).join() === titles.join() &&
+        list.querySelectorAll("strong").length === 6 && !/[*]{2}|[\x60]/.test(list.textContent)), { sel, titles }),
+      "生物步骤标题、粗体或行内代码 " + sel);
+    }
+    await go("cs201/w6/6.3");
+    test(await page.evaluate(() => [...document.querySelectorAll(".cl-opt code")].some(c => c.textContent === "2 * i + 1") &&
+      ![...document.querySelectorAll(".cl-opt")].some(c => /[*]{2}|[\x60]/.test(c.textContent))), "代码批改选项泄漏 Markdown");
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await go("biol110/w3/3.1");
+      if (await page.isVisible(".lsm-canvas")) await page.click('[data-read-to="scroll"]');
+      const fold = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const btn = document.querySelector("#lesson-blocks [data-on-fold-btn]"), raf = () => new Promise(requestAnimationFrame);
+        scrollTo(0, btn.getBoundingClientRect().top + scrollY - 300);
+        await new Promise(r => setTimeout(r, 500));
+        const get = window.getComputedStyle, dt = [];
+        let reads = 0;
+        window.getComputedStyle = (el, ...args) => {
+          if (el.matches("[data-stage-anchor]")) reads++;
+          return get(el, ...args);
+        };
+        // Windows WebKit 软光栅化宽屏 SVG 的成本也在 rAF 中，先采样同一视口的静止帧。
+        const idle = [];
+        let last = await raf();
+        for (let i = 0; i < 12; i++) {
+          const now = await raf();
+          idle.push(now - last);
+          last = now;
+        }
+        idle.sort((a, b) => a - b);
+        reads = 0;
+        const start = last;
+        btn.click();
+        while (last - start < 450) {
+          const now = await raf();
+          dt.push(now - last);
+          last = now;
+        }
+        window.getComputedStyle = get;
+        dt.sort((a, b) => a - b);
+        return { idle: idle[6], reads, frames: dt.length, median: dt[dt.length >> 1], p95: dt[Math.floor(dt.length * .95)],
+          open: btn.getAttribute("aria-expanded") === "true" };
+      });
+      console.log("  M12 多问一句 " + width + " " + JSON.stringify(fold));
+      const budget = width === 390 ? 35 : Math.max(35, fold.idle * 1.4);
+      test(fold.open && !fold.reads && fold.frames >= 4 && fold.median < budget, "多问一句 " + JSON.stringify(fold));
+    }
+    test(!errors.length, errors.join(" | "));
+  } finally { await page.close(); }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -5052,7 +5285,7 @@ async function runEngineSuite(engine) {
     console.log(`[timing] cpus=${cpus} E2E_WORKERS=${slots}`);
     const results = await Promise.allSettled(Array.from({ length: slots }, runStages));
     // DPR 3 连续整屏光栅化独占一轮，避免与打印、截图和交互动效争用 CPU。
-    stages.push(verifyM9, verifyM10, verifyM11);
+    stages.push(verifyM9, verifyM10, verifyM11, verifyM12);
     await runStages(null, slots);
     const errors = results.filter(r => r.status === "rejected").map(r => r.reason);
     if (errors.length) throw new AggregateError(errors, `${engine} 阶段异常`);

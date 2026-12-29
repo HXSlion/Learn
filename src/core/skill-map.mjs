@@ -4,14 +4,13 @@ export function createMapRenderer(canvas, lesson = false) {
   const ctx = canvas.getContext("2d", { alpha: false });
   const tau = 2 * Math.PI;
   let colors, fonts, card, halo, wash, sky, stars, dots, curtain, dpr, w, h, top;
-  let clouds, badge, reticle, flares, spark, offsetX, offsetY, parallaxScale, glows, rings, resizes = 0;
-  let twinkles, starSprite, mote, shimmer;
-  const far = { depth: .10, width: 480, height: 620 };
-  const constellations = { depth: .22, width: 960, height: 620 };
-  const near = { depth: .36, width: 480, height: 620 };
+  let clouds, reticle, flares, spark, offsetX, offsetY, parallaxScale, glows, rings, resizes = 0;
+  let major, minor, visibleStars, lights, skyMs;
+  const dust = [{ depth: .10, count: 62 }, { depth: .36, count: 36 }];
+  const cardW = 228;
   const height = lesson ? 110 : 92;
   const chapter = index => colors.chapters[index % colors.chapters.length];
-  // Small detached sprites only. The viewport is the sole scene-sized bitmap.
+  // Marks and stage glows are small detached sprites. Only the viewport is composited.
   function light(color, opacity) {
     const sprite = document.createElement("canvas");
     sprite.width = 96;
@@ -106,9 +105,9 @@ export function createMapRenderer(canvas, lesson = false) {
     const face = read("sans");
     fonts = { title: "750 17px " + face, sub: "500 12px " + face, meta: "700 12px " + face,
       group: "750 18px " + face, code: "800 13px " + face, mark: "800 29px " + face };
-    card = box(0, 0, 228, height, bold ? 4 : 14);
-    clouds = lesson ? [] : colors.chapters.map(tone => light(tone, .21));
-    badge = box(131, 6, 37, 20, 7);
+    card = box(0, 0, cardW, height, bold ? 4 : 14);
+    // Cool through warm, keeping every wash inside the current palette.
+    clouds = lesson ? [] : (astro ? [2, 4, 3] : [1, 2, 3]).map(i => light(chapter(i), bg < .45 ? .18 : .14));
     if (astro) {
       reticle = box(-5, -5, 238, height + 10, bold ? 7 : 18);
       reticle.addPath(box(-9, -9, 246, height + 18, bold ? 10 : 22));
@@ -157,9 +156,13 @@ export function createMapRenderer(canvas, lesson = false) {
     if (sky) return;
     baked++;
     sky = document.createElement("canvas");
-    sky.width = Math.min(480, Math.ceil(w / 2));
-    sky.height = Math.min(480, Math.ceil(h / 2));
-    const c = sky.getContext("2d");
+    // Native opaque blit below the HUD avoids resampling millions of pixels
+    // per frame on WebKit. Cap the detached background at 10 MB.
+    const rows = Math.max(1, canvas.height - Math.round(top * dpr));
+    const density = Math.min(1, Math.sqrt(2500000 / (canvas.width * rows)));
+    sky.width = Math.max(1, Math.floor(canvas.width * density));
+    sky.height = Math.max(1, Math.floor(rows * density));
+    const c = sky.getContext("2d", { alpha: false });
     c.scale(sky.width, sky.height);
     c.fillStyle = colors.bg;
     c.fillRect(0, 0, 1, 1);
@@ -172,8 +175,6 @@ export function createMapRenderer(canvas, lesson = false) {
     }
     let seed = 42;
     const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    // Aligned to a common 960 × 620 period. Two smaller dust tiles
-    // repeat twice per period, each at its own parallax depth.
     const tile = (width, height) => {
       const el = document.createElement("canvas");
       el.width = width; el.height = height;
@@ -181,27 +182,37 @@ export function createMapRenderer(canvas, lesson = false) {
     };
     const gold = colors.accent;
     spark = light(gold, .58);
-    mote = light("#FFF1CB", .95);
-    const pin = tile(64, 64);
-    pin.drawImage(spark, 0, 0, 64, 64);
-    pin.fillStyle = "#FFE5AC";
-    pin.fill(new Path2D("M32 5 L35 28 53 32 35 36 32 59 29 36 11 32 29 28 Z"));
-    pin.beginPath();
-    pin.arc(32, 32, 5, 0, tau);
-    pin.fill();
-    starSprite = pin.canvas;
-    for (const field of [far, near]) {
-      const dust = tile(field.width, field.height);
-      field.points = [];
-      for (let i = 0; i < (field === far ? 44 : 28); i++) {
-        const x = 4 + random() * (field.width - 8), y = 4 + random() * (field.height - 8);
-        const r = (field === far ? .65 : .9) + random() * .95;
-        dust.fillStyle = gold;
-        dust.globalAlpha = .38 + random() * .5;
-        dust.fillRect(x, y, r, r);
-        if (i % 3 === 0) field.points.push([x, y]);
+    // Supersample at bake time. Sprite sizes stay in CSS pixels at every zoom.
+    function pin(bright) {
+      const size = bright ? 20 : 3, c = tile(size * 4, size * 4);
+      c.scale(4, 4);
+      c.translate(size / 2, size / 2);
+      if (bright) {
+        const glow = c.createRadialGradient(0, 0, 0, 0, 0, 10);
+        glow.addColorStop(0, gold + "52");
+        glow.addColorStop(1, gold + "00");
+        c.fillStyle = glow;
+        c.fillRect(-10, -10, 20, 20);
+        c.fillStyle = gold;
+        c.fill(new Path2D("M0-6Q.6-.7 4.6 0Q.6.7 0 6Q-.6.7-4.6 0Q-.6-.7 0-6Z"));
       }
-      field.sprite = dust.canvas;
+      c.beginPath();
+      c.arc(0, 0, bright ? 1.65 : 1.15, 0, tau);
+      c.fillStyle = bright ? "#FFF1CB" : gold;
+      c.fill();
+      return c.canvas;
+    }
+    major = pin(true);
+    minor = pin(false);
+    for (const field of dust) {
+      // Sparse points are much cheaper than two screenfuls of transparent
+      // texels. One prebuilt path per layer, translated as a unit.
+      field.path = new Path2D();
+      for (let i = 0; i < field.count; i++) {
+        const x = 1 + random() * 478, y = 1 + random() * 478, r = .5 + .21 * random();
+        field.path.moveTo(x + r, y);
+        field.path.arc(x, y, r, 0, tau);
+      }
     }
     // Dipper, Lyra, Cassiopeia, Orion, Cygnus and the northern crown.
     // A negative index lifts the pen for independent segments.
@@ -213,32 +224,22 @@ export function createMapRenderer(canvas, lesson = false) {
       [513, 411, [[0,90],[52,60],[94,32],[144,0],[35,8],[85,107]], [0,1,2,3,-1,4,1,5]],
       [781, 490, [[0,0],[14,33],[42,54],[77,52],[102,30],[112,4]], [0,1,2,3,4,5]],
     ].map(([x, y, points, order]) => {
-      const plate = tile(384, 320);
-      plate.scale(2, 2);
-      plate.translate(16, 16);
-      plate.beginPath();
+      const path = new Path2D();
       let pen = false;
       for (const index of order) {
         if (index < 0) { pen = false; continue; }
-        if (pen) plate.lineTo(...points[index]);
-        else plate.moveTo(...points[index]);
+        if (pen) path.lineTo(...points[index]);
+        else path.moveTo(...points[index]);
         pen = true;
       }
-      plate.strokeStyle = gold + "73";
-      plate.lineWidth = 1;
-      plate.stroke();
-      points.forEach(([u,v], i) => {
-        const r = i % 3 ? 7 : 12;
-        plate.drawImage(starSprite, u - r, v - r, 2 * r, 2 * r);
-      });
-      return { x, y, points, sprite: plate.canvas };
+      return { x, y, path, points, width: Math.max(...points.map(p => p[0])), height: Math.max(...points.map(p => p[1])) };
     });
   }
   function resize(width, height, hud) {
     // Keep native DPR on phones to avoid a second full-screen resampling pass.
     const ratio = Math.min(devicePixelRatio || 1, 3, 2560 / width, 2560 / height);
     if (w === width && h === height && dpr === ratio && top === hud) return;
-    if (w !== width || h !== height) sky = null;
+    sky = null;
     w = width; h = height; top = hud; dpr = ratio;
     const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
     if (canvas.width !== pw || canvas.height !== ph) resizes++;
@@ -248,45 +249,10 @@ export function createMapRenderer(canvas, lesson = false) {
     ctx.imageSmoothingEnabled = false;
     background();
   }
-  // Satellite layers wrap independently. Zoom around the viewport centre,
-  // including when the camera moves with ambient animation switched off.
-  function layer(tx, ty, scale, field) {
-    const { depth, width: tw, height: th } = field;
-    const z = 1 + depth * .44 * (scale - 1);
-    const x = tx * depth + w * .5 * (1 - z), y = ty * depth + h * .5 * (1 - z);
-    if (field === constellations) { offsetX = x; offsetY = y; parallaxScale = z; }
-    field.x = x - Math.ceil(x / (tw * z)) * tw * z;
-    field.y = y - Math.ceil(y / (th * z)) * th * z;
-    field.z = z;
-    ctx.save();
-    ctx.translate(field.x, field.y);
-    ctx.scale(z, z);
-    for (let j = 0; j * z + field.y < h; j += th) {
-      for (let i = 0; i * z + field.x < w; i += tw) {
-        if (field.sprite) {
-          ctx.drawImage(field.sprite, i, j);
-          continue;
-        }
-        for (const star of stars) {
-          const u = i + star.x - 16, v = j + star.y - 16;
-          if (u * z + field.x >= w || (u + 192) * z + field.x < 0 ||
-              v * z + field.y >= h || (v + 160) * z + field.y < top) continue;
-          ctx.globalAlpha = .72 + .07 * Math.sin(phase * 1.4 + star.x);
-          ctx.drawImage(star.sprite, u, v, 192, 160);
-        }
-      }
-    }
-    ctx.restore();
-  }
-  function ground({ scale, tx, ty }, ambient, time) {
-    phase = ambient ? time / 1000 : 0;
-    if (sky) {
-      ctx.drawImage(sky, 0, 0, w, h);
-      ctx.imageSmoothingEnabled = true;
-      layer(tx, ty, scale, far);
-      layer(tx, ty, scale, constellations);
-      layer(tx, ty, scale, near);
-    } else {
+  function renderSky(now, cam) {
+    const { tx, ty, scale } = cam;
+    phase = now / 1000;
+    if (!sky) {
       ctx.fillStyle = colors.bg;
       ctx.fillRect(0, 0, w, h);
       const unit = 18 + 7 * scale;
@@ -297,7 +263,65 @@ export function createMapRenderer(canvas, lesson = false) {
       ctx.globalAlpha = .22;
       ctx.fill(dots);
       ctx.restore();
+      return;
     }
+    ctx.save();
+    ctx.resetTransform();
+    const start = Math.round(top * dpr);
+    ctx.drawImage(sky, 0, start, canvas.width, canvas.height - start);
+    ctx.scale(dpr, dpr);
+    ctx.imageSmoothingEnabled = true;
+    // Smooth shoulder at 36.5%, approaching .48 for an overview and 1.14 up close.
+    const z = parallaxScale = .48 + .66 * scale ** 2 / (.365 ** 2 + scale ** 2);
+    offsetX = tx * .22 + w * .5 * (1 - z);
+    offsetY = ty * .22 + h * .5 * (1 - z);
+    for (const field of dust) {
+      const d = field.depth, size = 480 * (1 + d * (z - 1));
+      const dx = tx * d + 11 * Math.sin(phase * .17 + d * 9);
+      const dy = ty * d + 7 * Math.cos(phase * .13 + d * 9);
+      ctx.fillStyle = colors.accent;
+      ctx.globalAlpha = d < .2 ? .54 : .78;
+      const ratio = dpr * size / 480;
+      for (let x = dx - Math.ceil(dx / size) * size; x < w; x += size) {
+        for (let y = dy - Math.ceil((dy - top) / size) * size; y < h; y += size) {
+          ctx.setTransform(ratio, 0, 0, ratio, x * dpr, y * dpr);
+          ctx.fill(field.path);
+        }
+      }
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Spread the six motifs across one repeating plate. Only their centres
+    // follow the aspect ratio, so a tall phone never stretches the figures.
+    const portrait = w < h - top;
+    const spacing = portrait ? 1.62 : 1.55;
+    const tw = Math.max(490, w * spacing) * z, th = Math.max(360, (h - top) * spacing) * z;
+    visibleStars = lights = 0;
+    for (const star of stars) {
+      const u = (star.x + star.width / 2) / 960, v = (star.y + star.height / 2) / 620;
+      const x0 = offsetX + (portrait ? v : u) * tw, y0 = offsetY + (portrait ? u : v) * th;
+      const rx = star.width * z / 2, ry = star.height * z / 2;
+      for (let cx = x0 - Math.floor((x0 + rx + 10) / tw) * tw; cx < w + rx + 10; cx += tw) {
+        for (let cy = y0 - Math.floor((y0 - top + ry + 10) / th) * th; cy < h + ry + 10; cy += th) {
+          if (cx >= 0 && cx < w && cy >= top + 48 && cy < h) visibleStars++;
+          const x = cx - rx, y = cy - ry;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(z, z);
+          ctx.globalAlpha = .24;
+          stroke(star.path, colors.accent, .95 / z);
+          ctx.restore();
+          for (let i = 0; i < star.points.length; i++) {
+            const point = star.points[i], bright = i === 0 || i === 3;
+            const size = bright ? 20 : 3;
+            ctx.globalAlpha = (bright ? .82 : .59) + .15 * Math.sin(phase * 1.4 + star.x + i * 2.3);
+            ctx.drawImage(bright ? major : minor, x + point[0] * z - size / 2, y + point[1] * z - size / 2, size, size);
+            lights++;
+          }
+        }
+      }
+    }
+    ctx.restore();
   }
   function group(g, fade) {
     const { ink, muted, bold } = colors;
@@ -393,18 +417,40 @@ export function createMapRenderer(canvas, lesson = false) {
     const label = colors.labels[item.hue % colors.labels.length];
     ctx.fillStyle = stripe;
     ctx.fillRect(4, 14, 3, height - 28);
-    text(item.code, 13, 16, fonts.code, label, 65);
-    dot(86, 16, 3.6, state === "unvisited" ? muted : tone);
-    text(item.progress, 95, 16, fonts.meta, ink, 36);
+    // Text metrics are stable until a palette/font, progress or bridge change.
+    const bridge = item.bridges.length ? "✦ +" + item.bridges.length : "";
+    let row = item.row;
+    if (!row || row.font !== fonts || row.bridge !== bridge || row.progress !== item.progress) {
+      ctx.font = fonts.meta;
+      const width = value => ctx.measureText(value).width;
+      let right = cardW - 12;
+      function pack(w) {
+        const x = right - w;
+        right = x - 7;
+        return x;
+      }
+      row = item.row = { font: fonts, bridge, progress: item.progress };
+      if (bridge) row.bridgeX = pack(width(bridge));
+      if (item.week) {
+        const w = width(item.week) + 10;
+        row.weekX = pack(w);
+        row.badge = box(row.weekX, 6, w, 20, 7);
+      }
+      row.progressX = pack(width(item.progress) + 12) + 12;
+      row.noteX = right - 3;
+    }
+    text(item.code, 13, 16, fonts.code, label, (item.note ? row.noteX - 3 : row.progressX - 12) - 20);
+    if (item.note) dot(row.noteX, 16, 3, tone);
+    dot(row.progressX - 8, 16, 3.6, state === "unvisited" ? muted : tone);
+    text(item.progress, row.progressX, 16, fonts.meta, ink);
     if (item.week) {
       ctx.globalAlpha = opacity * .13;
       ctx.fillStyle = stripe;
-      ctx.fill(badge);
+      ctx.fill(row.badge);
       ctx.globalAlpha = opacity;
-      text(item.week, 135, 16, fonts.meta, label, 29);
+      text(item.week, row.weekX + 5, 16, fonts.meta, label);
     }
-    if (item.bridges.length) text("✦ +" + item.bridges.length, 183, 16, fonts.meta, accent, 33);
-    if (item.note) dot(172, 16, 3, tone);
+    if (bridge) text(bridge, row.bridgeX, 16, fonts.meta, accent);
     text(lines[0], 13, lines.length > 1 ? 36 : 46, fonts.title, ink, 202);
     if (lines.length > 1) text(lines[1], 13, 56, fonts.title, ink, 202);
     text(item.sub, 13, 77, fonts.sub, muted, 202);
@@ -419,93 +465,11 @@ export function createMapRenderer(canvas, lesson = false) {
     }
     ctx.restore();
   }
-  // Cache just the pixels under moving lights. Restoring every patch
-  // before compositing avoids both trails and alpha buildup at overlaps.
-  function prepareTwinkles(view, scene) {
-    const patches = [];
-    const obstacles = [...scene.nodes.values()].map(item => item.n).concat(scene.branches, scene.exams,
-      scene.groups.map(g => ({ x: g.x, y: g.y, w: g.w, h: 62 })));
-    const { tx, ty, scale } = view;
-    function collect(field, points, ox, oy, kind) {
-      const z = field.z;
-      points.forEach(([u, v], i) => {
-        const dx = kind === 2 ? (points[1][0] - u) * z : 0;
-        const dy = kind === 2 ? (points[1][1] - v) * z : 0;
-        if (kind === 2 && i) return;
-        const r = kind === 2 ? 8 : 13;
-        for (let y = field.y + (v + oy) * z; y < h; y += field.height * z) {
-          if (y < top + 48 + r) continue;
-          for (let x = field.x + (u + ox) * z; x < w; x += field.width * z) {
-            if (x < 0) continue;
-            const left = x + Math.min(0, dx) - r, right = x + Math.max(0, dx) + r;
-            const start = y + Math.min(0, dy) - r, end = y + Math.max(0, dy) + r;
-            if (obstacles.some(b => left < tx + (b.x + b.w) * scale && right > tx + b.x * scale &&
-                start < ty + (b.y + b.h) * scale && end > ty + b.y * scale)) continue;
-            patches.push({ x, y, dx, dy, kind, seed: i * 2.3 + ox, left: Math.floor(left * dpr),
-              top: Math.floor(start * dpr), w: Math.ceil((right - left) * dpr), h: Math.ceil((end - start) * dpr) });
-          }
-        }
-      });
-    }
-    for (const field of [far, near]) collect(field, field.points, 0, 0, 0);
-    for (const s of stars) {
-      collect(constellations, s.points, s.x, s.y, 1);
-      collect(constellations, s.points, s.x, s.y, 2);
-    }
-    let x = 0, y = 0, row = 0;
-    for (const p of patches) {
-      if (x + p.w > 1024) { x = 0; y += row; row = 0; }
-      p.u = x; p.v = y; x += p.w; row = Math.max(row, p.h);
-    }
-    const atlas = document.createElement("canvas");
-    atlas.width = 1024; atlas.height = Math.max(1, y + row);
-    const c = atlas.getContext("2d");
-    for (const p of patches) c.drawImage(canvas, p.left, p.top, p.w, p.h, p.u, p.v, p.w, p.h);
-    return { atlas, patches, rays: patches.filter(p => p.kind === 2) };
-  }
-  function breathe(view, scene, time) {
-    phase = time / 1000;
-    ctx.resetTransform();
-    if (!twinkles) twinkles = prepareTwinkles(view, scene);
-    else for (const p of twinkles.patches)
-      ctx.drawImage(twinkles.atlas, p.u, p.v, p.w, p.h, p.left, p.top, p.w, p.h);
-    ctx.scale(dpr, dpr);
-    const ray = twinkles.rays[Math.floor(phase / 6) % twinkles.rays.length];
-    shimmer = 0;
-    for (const p of twinkles.patches) {
-      if (p.kind === 0) {
-        const x = p.x + 9 * Math.sin(phase * .21 + p.seed);
-        const y = p.y + 5 * Math.cos(phase * .17 + p.seed);
-        ctx.globalAlpha = .76;
-        ctx.drawImage(mote, x - 2, y - 2, 4, 4);
-      } else if (p.kind === 1) {
-        ctx.globalAlpha = .34 + .31 * Math.sin(phase * 1.4 + p.seed);
-        ctx.drawImage(starSprite, p.x - 12, p.y - 12, 24, 24);
-      } else {
-        const t = (phase % 6) / 2.6;
-        if (p !== ray || t >= 1) continue;
-        shimmer++;
-        ctx.globalAlpha = .52 * Math.sin(Math.PI * t);
-        const x = p.x + t * p.dx, y = p.y + t * p.dy;
-        ctx.drawImage(spark, x - 7, y - 7, 14, 14);
-        ctx.drawImage(mote, x - 3, y - 3, 6, 6);
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-  function draw(view, scene, ambient, time, idle = false) {
+  function draw(view, scene, ambient, time) {
     const start = performance.now();
     const { scale, tx, ty } = view;
     const x0 = (-tx - 12) / scale, x1 = (w - tx + 12) / scale;
     const y0 = (-ty - 12) / scale, y1 = (h - ty + 12) / scale;
-    if (idle && ambient && sky) {
-      breathe(view, scene, time);
-      frames++;
-      duration = performance.now() - start;
-      return;
-    }
-    due = start + 1000 / 30;
-    twinkles = null;
     culled = rings = glows = 0;
     function visible(r) {
       if (r.x <= x1 && r.y <= y1 && r.x + r.w >= x0 && r.y + r.h >= y0) return true;
@@ -515,8 +479,12 @@ export function createMapRenderer(canvas, lesson = false) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textBaseline = "middle";
     ctx.lineCap = "round";
-    ground(view, ambient, time);
+    renderSky(ambient ? time : 0, view);
+    skyMs = performance.now() - start;
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, top, w, h - top);
+    ctx.clip();
     ctx.translate(tx, ty);
     ctx.scale(scale, scale);
     function guides(data, fade) {
@@ -524,7 +492,7 @@ export function createMapRenderer(canvas, lesson = false) {
       ctx.globalAlpha = fade;
       for (const cloud of data.clouds || []) if (visible(cloud)) {
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(clouds[cloud.hue % clouds.length], cloud.x, cloud.y, cloud.w, cloud.h);
+        ctx.drawImage(clouds[cloud.hue], cloud.x, cloud.y, cloud.w, cloud.h);
         glows++;
       }
       for (const g of data.groups) if (visible(g)) group(g, fade);
@@ -548,8 +516,10 @@ export function createMapRenderer(canvas, lesson = false) {
     guides(scene, scene.previous ? Math.max(0, scene.progress * 2 - 1) : 1);
     for (const item of scene.nodes.values()) if (visible(item.n)) node(item);
     ctx.restore();
+    ctx.fillStyle = colors.bg;
+    ctx.fillRect(0, 0, w, top);
     ctx.fillStyle = curtain;
-    ctx.fillRect(0, 0, w, top + 48);
+    ctx.fillRect(0, top, w, 48);
     frames++;
     duration = performance.now() - start;
   }
@@ -558,6 +528,7 @@ export function createMapRenderer(canvas, lesson = false) {
   let due = 0;
   function nextAmbient(paint) {
     const period = 1000 / 30;
+    if (due < performance.now() - period) due = performance.now() + period;
     let handle = requestAnimationFrame(tick);
     function tick(time) {
       const now = performance.now();
@@ -569,7 +540,7 @@ export function createMapRenderer(canvas, lesson = false) {
   }
   return { theme, prepare, draw, resize, box, nextAmbient,
     stats: () => ({ frames, culled, duration, phase, baked, dpr, canvasSize: [Math.round(w * dpr), Math.round(h * dpr)],
-      constellations: sky ? stars.length : 0, lights: twinkles?.patches.length || 0, shimmer,
+      constellations: sky ? visibleStars : 0, lights: sky ? lights : 0, skyMs,
       colors: { ...colors, chapters: [...colors.chapters], labels: [...colors.labels] }, curtain: top + 48, resizes, glows, rings,
       parallax: sky && { x: offsetX, y: offsetY, scale: parallaxScale } }) };
 }
@@ -974,10 +945,15 @@ function installSkillMap(createRenderer) {
         path.lineTo(midX(rule), rule.y + rule.h);
         return { ...rule, rule, x, y, w: 118, h: 34, path, pill: renderer.box(x, y, 118, 34, 17) };
       });
-      // Branch geometry already encloses every member, including tributaries
-      // too small to carry a label. Feather beyond the outer cards.
-      const clouds = layout.branches.map(({ x, y, w, h }, hue) =>
-        ({ hue, x: x - 88, y: y - 80, w: w + 176, h: h + 160 }));
+      // Chapters live on the cards. The three stage washes follow horizontal
+      // progress across the entire tree, independent of fork membership.
+      const clouds = [];
+      if (mode === "tree") {
+        const left = Math.min(...layout.nodes.map(n => n.x));
+        const step = (Math.max(...layout.nodes.map(n => n.x + n.w)) - left) / 3;
+        for (let hue = 0; hue < 3; hue++)
+          clouds.push({ hue, x: left + (hue - .5) * step, y: -height * .22, w: step * 2, h: height * 1.44 });
+      }
       scene = { groups, branches, clouds, exams, nodes, edges, progress: 1 };
       for (const data of layout.nodes) {
         const n = { ...metadata.get(data.id), ...data };
@@ -1737,9 +1713,8 @@ function installSkillMap(createRenderer) {
       }
     }
 
-    let lastCamera, idle = false;
+    let lastCamera;
     function invalidate() {
-      idle = false;
       if (!raf && ready && !paused && !document.hidden) raf = requestAnimationFrame(paint);
     }
     function paint(time) {
@@ -1752,7 +1727,7 @@ function installSkillMap(createRenderer) {
         }
         if (t === 1) tween = null;
       }
-      renderer.draw(view, scene, ambient, time, idle);
+      renderer.draw(view, scene, ambient, time);
       if (!tween?.flight && (!lastCamera || view.tx !== lastCamera.tx || view.ty !== lastCamera.ty || view.scale !== lastCamera.scale)) {
         syncWindow();
         lastCamera = snapshot();
@@ -1762,7 +1737,6 @@ function installSkillMap(createRenderer) {
       else if (ambient && !timer) timer = renderer.nextAmbient(time => {
         timer = null;
         if (!raf && !paused && !document.hidden) {
-          idle = true;
           paint(time);
         }
       });
@@ -1816,7 +1790,6 @@ function installSkillMap(createRenderer) {
       lastCamera = null;
       cancelAnimationFrame(raf);
       raf = null;
-      idle = false;
       if (!document.hidden) paint(performance.now());
     }
     preferences();
@@ -1860,6 +1833,7 @@ function installSkillMap(createRenderer) {
       updateMastery, setOverlay, setBridges, focusNode,
       getCameraState: () => ({ ...(tween?.flight ? tween.next : snapshot()), narrow: view.w < 720 }),
       dismissSearch() { finder.hidden = true; },
+      foldPreview() { foldPreview(true); },
       pause(value) {
         paused = value;
         if (paused) {

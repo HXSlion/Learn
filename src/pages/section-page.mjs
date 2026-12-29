@@ -34,6 +34,7 @@ import {
   MULTIVIEW_JS,
   extractFlashcards,
   renderA4Sheet,
+  normalizeStep,
 } from "../plugins/multiview-print.mjs";
 import {
   FORMULA_ANATOMY_CSS,
@@ -537,12 +538,11 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
   const view = { scale: 1, tx: 0, ty: 0, w: 0, h: 0 };
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const pointers = new Map();
-  let palette, margins, ambient, reduced, gesture, tween, timer, raf, idle = false;
+  let palette, margins, ambient, reduced, gesture, tween, timer, raf;
   let selected = -1, hovered = -1, lit = new Set();
   let top = 0, bottom = 0, width, height, active = false, ready = false, pendingFocus;
   const camera = () => ({ scale: view.scale, tx: view.tx, ty: view.ty });
   function invalidate() {
-    idle = false;
     if (active && ready && !raf) raf = requestAnimationFrame(paint);
   }
   function highlight() {
@@ -642,14 +642,13 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
         view[k] = tween.next[k] + (tween.from[k] - tween.next[k]) * (1 - t) ** 3;
       if (t === 1) tween = null;
     }
-    renderer.draw(view, scene, ambient, time, idle);
+    renderer.draw(view, scene, ambient, time);
     const value = Math.round(view.scale * 100) + "%";
     if (percent.data !== value) percent.data = value;
     if (tween) invalidate();
     else if (ambient && !timer) timer = renderer.nextAmbient(time => {
       timer = null;
       if (!raf && active) {
-        idle = true;
         paint(time);
       }
     });
@@ -671,7 +670,6 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
       pendingFocus = null;
     }
     cancelAnimationFrame(raf);
-    idle = false;
     paint(performance.now());
   }
   function sync() {
@@ -1112,7 +1110,7 @@ export function renderSectionPage({
   baseCss,
   probesHtml,
 }) {
-  const { K, inline, rich, hrich, paras, blockText } = math;
+  const { K, rich, hrich, paras, blockText } = math;
   const m = content.meta;
   const { stages, anchorByBlockIdx } = deriveStages(content.blocks || [], inferArchetype(course), lessonGraph?.blocks);
   const chapterLabel = chapter.title.match(/^第\s*\d+\s*[周章]/)?.[0] || chapter.title;
@@ -1237,7 +1235,7 @@ export function renderSectionPage({
     steps: (b) => `<section class="card">
       <div class="lbl">${rich(b.label || "手把手")}</div>
       ${b.title ? `<h2>${hrich(b.title)}</h2>` : ""}
-      <ol class="steps">${b.steps.map((s) => `<li><b>${inline(s.b)}</b>${rich(s.text)}</li>`).join("")}</ol>
+      <ol class="steps">${b.steps.map(normalizeStep).map(s => `<li><b>${rich(s.b)}</b>${rich(s.text)}</li>`).join("")}</ol>
     </section>`,
 
     example: (b) => renderScaffoldExample(b, ++exCounter, { K, rich }),

@@ -242,16 +242,15 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
 .on-fold{
   margin:0;border-radius:var(--cf-r,13px);
   background:var(--lab-surface-2);
-  box-shadow:inset 0 0 0 1.5px var(--lab-border-soft);
-  transition:box-shadow var(--dur-mid) var(--ease-out),background-color var(--dur-mid) var(--ease-out);
+  contain:layout style;
+  border:1.5px solid var(--lab-border-soft);
+  transition:border-color var(--dur-mid) var(--ease-out),background-color var(--dur-mid) var(--ease-out);
 }
-.on-fold:hover{
-  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 44%,var(--lab-border-soft));
-}
-.on-fold.is-open{
-  background:var(--lab-surface-2);
-  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft));
-}
+.on-fold:hover{border-color:color-mix(in srgb,var(--accent) 44%,var(--lab-border-soft))}
+.on-fold.is-open{border-color:color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft))}
+/* 粗野风沿用 style-presets 的内描边和外投影。 */
+html[data-style="brutalist"] body.is-open-layout .on-fold{border:0}
+@media print{.on-fold{contain:none}}
 .on-fold-btn{
   width:100%;text-align:left;border:0;background:transparent;cursor:pointer;
   display:flex;align-items:center;gap:10px;padding:11px 16px;min-height:44px;
@@ -1239,7 +1238,7 @@ export function renderRedPenBlock(b, { rich, hrich }) {
                   (o, oi) => `
                 <button type="button" class="cl-opt" data-ok="${o.ok ? "1" : "0"}" data-why="${esc(rich(o.why))}" data-press>
                   <span class="cl-opt-k">${String.fromCharCode(65 + oi)}</span>
-                  <span>${isMath ? inlineFmt(o.text) : esc(o.text)}</span>
+                  <span>${inlineFmt(o.text)}</span>
                 </button>`
                 )
                 .join("")}

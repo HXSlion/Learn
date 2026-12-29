@@ -325,12 +325,18 @@ export const READING_FLOW_JS = `
   var lastCur=null;
 
   var positions=[], dirty=true, lastHeight=0, lastPct=-1, pendingFrame=0;
+  var margins=new WeakMap(), stageTimer;
   function measureAnchor(el,y){
     if(el.closest('[hidden],[inert],[aria-hidden="true"],.smooth-fold:not(.is-open)')) return null;
     var rect=el.getBoundingClientRect();
-    var style=getComputedStyle(el);
-    if(!rect.height || style.visibility!=="visible") return null;
-    return y+rect.top-(parseFloat(style.scrollMarginTop)||0);
+    if(!rect.height) return null;
+    // 跳转仍逐帧追踪目标，只有吸顶留白可跨帧复用。
+    if(!margins.has(el)){
+      var style=getComputedStyle(el);
+      if(style.visibility!=="visible") return null;
+      margins.set(el,parseFloat(style.scrollMarginTop)||0);
+    }
+    return y+rect.top-margins.get(el);
   }
   function setStage(idx){
     if(idx===lastCur) return;
@@ -425,6 +431,8 @@ export const READING_FLOW_JS = `
     onScroll();
   }
   function refreshStages(){
+    clearTimeout(stageTimer);
+    margins=new WeakMap();
     lastCur=null;
     invalidate();
   }
@@ -432,7 +440,10 @@ export const READING_FLOW_JS = `
   if(scrollPane) scrollPane.addEventListener("learn:read-mode",refreshStages);
   if(window.ResizeObserver){
     // 非锚点块的展开也会推移后续阶段，两个块同时折展时总高度可能不变。
-    var stageObserver=new ResizeObserver(invalidate);
+    var stageObserver=new ResizeObserver(function(){
+      clearTimeout(stageTimer);
+      stageTimer=setTimeout(invalidate,120);
+    });
     document.querySelectorAll("#lesson-blocks > *").forEach(function(block){stageObserver.observe(block);});
     if(scrollPane) stageObserver.observe(scrollPane);
   }

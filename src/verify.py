@@ -5,7 +5,7 @@
 用法：
     node src/build.mjs && python src/verify.py
 
-检查十一项（任何一项不为 0 就 FAIL）：
+检查十三项（任何一项不为 0 就 FAIL）：
   1. 横向溢出   data-overflow-x 属性（构建时注入的探针会标出来）
   2. 裸 $       KaTeX 没渲染掉的美元符号
   3. 裸命令     文本里残留的 LaTeX 反斜杠命令
@@ -17,7 +17,10 @@
   9. 原生提示   正文内严禁出现丑陋的原生 OS title="..." 弹窗属性
  10. 彩色表情   正文内严禁混入彩色 Emoji（统一用 2px 线性 SVG 图标）
  11. WebKit护盾 严禁 Chromium 独占折叠/裸 user-select/裸 touch-action/硬编码 0.016 步进
+ 12. 资产       体积与 cutout Alpha 抠图质检
+ 13. Markdown   正文不得泄漏成对粗体或行内代码标记
 """
+from html import unescape
 import io, glob, re, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,6 +47,11 @@ def check(p, need_probe=True, light=False):
     if txt_plain.count('$'): bad.append(f'泄漏$={txt_plain.count(chr(36))}')
     cmd = len(re.findall(r'\\[a-zA-Z]{2,}', txt_plain))
     if cmd: bad.append(f'泄漏命令={cmd}')
+
+    # 复用剔除脚本、样式、SVG、数学源码和代码块后的正文，覆盖 HTML 实体。
+    markdown = re.search(r'\*\*.+?\*\*|`[^`\n]+`', unescape(txt_plain))
+    if markdown:
+        bad.append(f'泄漏Markdown={markdown.group()[:72]!r}')
 
     # 轻量页（如纯文本说明页）不内联 KaTeX 字体，其余全部检查
     if not light:

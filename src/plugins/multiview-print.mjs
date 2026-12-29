@@ -308,6 +308,11 @@ export function extractFlashcards(content, { K, rich, hrich }) {
   return cards.slice(0, 14);
 }
 
+// 学案与打印共用步骤字段映射，旧版 t/b 分别为标题和正文。
+export function normalizeStep(s) {
+  return s.t == null ? s : { b: s.t, text: s.b };
+}
+
 /** 自动编译 A4 省墨双栏复习单（0 改 content.json） */
 export function renderA4Sheet(course, chapter, section, content, { K, rich, hrich }) {
   const items = [];
@@ -328,7 +333,7 @@ export function renderA4Sheet(course, chapter, section, content, { K, rich, hric
         65 + fxCnt * 95 + textLen(b.warn)
       );
     } else if (b.type === "steps") {
-      const rows = b.steps || [];
+      const rows = (b.steps || []).map(normalizeStep);
       pushBlock(
         `<div class="a4-block"><b>${hrich(b.title || b.label || "标准步骤")}</b><ul>` +
           rows.map((s) => `<li><b>${rich(s.b)}</b> ${rich(s.text)}</li>`).join("") +
