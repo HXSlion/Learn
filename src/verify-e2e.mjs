@@ -2668,8 +2668,10 @@ async function verifyResponsive(browser, engineName) {
         a.click();
       });
     });
+    // WebKit 长帧可能跨过整段中程。缓出也算在途，但要排除终点舍入和原地重复帧。
+    const [firstMoving, ...laterMoving] = scrollCheck.samples.filter(({ y }) => y > 0 && y < scrollCheck.endY - 2);
     check(engineName, scrollCheck.endY > 200 && scrollCheck.current === "location" && Math.abs(scrollCheck.gap) <= 1 &&
-      scrollCheck.samples.some(({ y }) => y > 10 && y < scrollCheck.endY * .85),
+      scrollCheck.elapsed >= 350 && laterMoving.some(({ ms, y }) => ms > firstMoving.ms && y > firstMoving.y && y > 10),
       "航图跳转缺少在途帧或未到位 " + JSON.stringify(scrollCheck));
 
     // 昼夜连点重入安全（含 WebKit 60ms 内连点：必须回到初始白昼态且零残留 is-theme-snap）
