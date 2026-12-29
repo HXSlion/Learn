@@ -3,7 +3,7 @@
 export function createMapRenderer(canvas, lesson = false) {
   const ctx = canvas.getContext("2d", { alpha: false });
   const tau = 2 * Math.PI;
-  let colors, fonts, card, halo, wash, sky, stars, dots, curtain, dpr, w, h, top;
+  let colors, fonts, card, halo, wash, sky, stars, dots, dpr, w, h;
   let clouds, reticle, flares, spark, offsetX, offsetY, parallaxScale, glows, rings, resizes = 0;
   let major, minor, visibleStars, lights, skyMs;
   const dust = [{ depth: .10, count: 62 }, { depth: .36, count: 36 }];
@@ -140,14 +140,6 @@ export function createMapRenderer(canvas, lesson = false) {
   }
 
   function background() {
-    curtain = ctx.createLinearGradient(0, 0, 0, top + 48);
-    // Keep the RGB channels at the transparent endpoint. Interpolating
-    // towards transparent black leaves a grey band on light paper themes.
-    ctx.fillStyle = colors.bg;
-    const backgroundHex = ctx.fillStyle;
-    for (const [y, alpha] of [[0, 1], [top, .96], [top + 14, .72], [top + 33, .25], [top + 48, 0]]) {
-      curtain.addColorStop(y / (top + 48), backgroundHex + Math.round(alpha * 255).toString(16).padStart(2, "0"));
-    }
     if (!colors.astro) {
       dots = new Path2D();
       for (let y = 0; y < h + 36; y += 18) for (let x = 0; x < w + 36; x += 18) dots.rect(x, y, 1.2, 1.2);
@@ -156,12 +148,11 @@ export function createMapRenderer(canvas, lesson = false) {
     if (sky) return;
     baked++;
     sky = document.createElement("canvas");
-    // Native opaque blit below the HUD avoids resampling millions of pixels
+    // Native full-viewport blit avoids resampling millions of pixels
     // per frame on WebKit. Cap the detached background at 10 MB.
-    const rows = Math.max(1, canvas.height - Math.round(top * dpr));
-    const density = Math.min(1, Math.sqrt(2500000 / (canvas.width * rows)));
+    const density = Math.min(1, Math.sqrt(2500000 / (canvas.width * canvas.height)));
     sky.width = Math.max(1, Math.floor(canvas.width * density));
-    sky.height = Math.max(1, Math.floor(rows * density));
+    sky.height = Math.max(1, Math.floor(canvas.height * density));
     const c = sky.getContext("2d", { alpha: false });
     c.scale(sky.width, sky.height);
     c.fillStyle = colors.bg;
@@ -235,12 +226,12 @@ export function createMapRenderer(canvas, lesson = false) {
       return { x, y, path, points, width: Math.max(...points.map(p => p[0])), height: Math.max(...points.map(p => p[1])) };
     });
   }
-  function resize(width, height, hud) {
+  function resize(width, height) {
     // Keep native DPR on phones to avoid a second full-screen resampling pass.
     const ratio = Math.min(devicePixelRatio || 1, 3, 2560 / width, 2560 / height);
-    if (w === width && h === height && dpr === ratio && top === hud) return;
+    if (w === width && h === height && dpr === ratio) return;
     sky = null;
-    w = width; h = height; top = hud; dpr = ratio;
+    w = width; h = height; dpr = ratio;
     const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
     if (canvas.width !== pw || canvas.height !== ph) resizes++;
     if (canvas.width !== pw) canvas.width = pw;
@@ -267,8 +258,7 @@ export function createMapRenderer(canvas, lesson = false) {
     }
     ctx.save();
     ctx.resetTransform();
-    const start = Math.round(top * dpr);
-    ctx.drawImage(sky, 0, start, canvas.width, canvas.height - start);
+    ctx.drawImage(sky, 0, 0, canvas.width, canvas.height);
     ctx.scale(dpr, dpr);
     ctx.imageSmoothingEnabled = true;
     // Smooth shoulder at 36.5%, approaching .48 for an overview and 1.14 up close.
@@ -283,7 +273,7 @@ export function createMapRenderer(canvas, lesson = false) {
       ctx.globalAlpha = d < .2 ? .54 : .78;
       const ratio = dpr * size / 480;
       for (let x = dx - Math.ceil(dx / size) * size; x < w; x += size) {
-        for (let y = dy - Math.ceil((dy - top) / size) * size; y < h; y += size) {
+        for (let y = dy - Math.ceil(dy / size) * size; y < h; y += size) {
           ctx.setTransform(ratio, 0, 0, ratio, x * dpr, y * dpr);
           ctx.fill(field.path);
         }
@@ -293,17 +283,17 @@ export function createMapRenderer(canvas, lesson = false) {
 
     // Spread the six motifs across one repeating plate. Only their centres
     // follow the aspect ratio, so a tall phone never stretches the figures.
-    const portrait = w < h - top;
+    const portrait = w < h;
     const spacing = portrait ? 1.62 : 1.55;
-    const tw = Math.max(490, w * spacing) * z, th = Math.max(360, (h - top) * spacing) * z;
+    const tw = Math.max(490, w * spacing) * z, th = Math.max(360, h * spacing) * z;
     visibleStars = lights = 0;
     for (const star of stars) {
       const u = (star.x + star.width / 2) / 960, v = (star.y + star.height / 2) / 620;
       const x0 = offsetX + (portrait ? v : u) * tw, y0 = offsetY + (portrait ? u : v) * th;
       const rx = star.width * z / 2, ry = star.height * z / 2;
       for (let cx = x0 - Math.floor((x0 + rx + 10) / tw) * tw; cx < w + rx + 10; cx += tw) {
-        for (let cy = y0 - Math.floor((y0 - top + ry + 10) / th) * th; cy < h + ry + 10; cy += th) {
-          if (cx >= 0 && cx < w && cy >= top + 48 && cy < h) visibleStars++;
+        for (let cy = y0 - Math.floor((y0 + ry + 10) / th) * th; cy < h + ry + 10; cy += th) {
+          if (cx >= 0 && cx < w && cy >= 0 && cy < h) visibleStars++;
           const x = cx - rx, y = cy - ry;
           ctx.save();
           ctx.translate(x, y);
@@ -482,9 +472,6 @@ export function createMapRenderer(canvas, lesson = false) {
     renderSky(ambient ? time : 0, view);
     skyMs = performance.now() - start;
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, top, w, h - top);
-    ctx.clip();
     ctx.translate(tx, ty);
     ctx.scale(scale, scale);
     function guides(data, fade) {
@@ -516,10 +503,6 @@ export function createMapRenderer(canvas, lesson = false) {
     guides(scene, scene.previous ? Math.max(0, scene.progress * 2 - 1) : 1);
     for (const item of scene.nodes.values()) if (visible(item.n)) node(item);
     ctx.restore();
-    ctx.fillStyle = colors.bg;
-    ctx.fillRect(0, 0, w, top);
-    ctx.fillStyle = curtain;
-    ctx.fillRect(0, top, w, 48);
     frames++;
     duration = performance.now() - start;
   }
@@ -541,7 +524,7 @@ export function createMapRenderer(canvas, lesson = false) {
   return { theme, prepare, draw, resize, box, nextAmbient,
     stats: () => ({ frames, culled, duration, phase, baked, dpr, canvasSize: [Math.round(w * dpr), Math.round(h * dpr)],
       constellations: sky ? visibleStars : 0, lights: sky ? lights : 0, skyMs,
-      colors: { ...colors, chapters: [...colors.chapters], labels: [...colors.labels] }, curtain: top + 48, resizes, glows, rings,
+      colors: { ...colors, chapters: [...colors.chapters], labels: [...colors.labels] }, resizes, glows, rings,
       parallax: sky && { x: offsetX, y: offsetY, scale: parallaxScale } }) };
 }
 
@@ -988,7 +971,8 @@ function installSkillMap(createRenderer) {
         lastCamera = null;
         const target = nodes.get(anchor.id).n, scale = from.scale;
         const x = clamp(from.tx + midX(anchor) * scale, 12, view.w - 12);
-        const y = clamp(from.ty + midY(anchor) * scale, hudTop + 60, view.h - bottom - 12);
+        const inset = Math.min(target.h * scale / 2 + 12, (view.h - bottom - hudTop) / 2);
+        const y = clamp(from.ty + midY(anchor) * scale, hudTop + inset, view.h - bottom - inset);
         const next = { scale, tx: x - midX(target) * scale, ty: y - midY(target) * scale };
         fitted = undefined;
         if (fly) {
@@ -1535,7 +1519,7 @@ function installSkillMap(createRenderer) {
     function pan(tx, ty) {
       const { scale, w, h } = view;
       setCamera({ scale, tx: clamp(tx, Math.min(48, width * scale) - width * scale, w - 48),
-        ty: clamp(ty, hudTop + Math.min(48, height * scale) - height * scale, h - bottom - 24) });
+        ty: clamp(ty, Math.min(48, height * scale) - height * scale, h - bottom - 24) });
     }
     function project(rect) {
       if (!rect) return null;
@@ -1547,7 +1531,6 @@ function installSkillMap(createRenderer) {
     function hit(pos) {
       const x = (pos.x - view.tx) / view.scale, y = (pos.y - view.ty) / view.scale;
       const inside = (r, h = r.h) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + h;
-      if (pos.y < hudTop) return null;
       for (const { n } of nodes.values()) if (inside(n)) return { node: n.id };
       for (const g of scene.groups) if (inside(g, 70)) return { group: g.id };
       for (const e of scene.exams) if (inside(e)) return { exam: e.href };
@@ -1772,7 +1755,7 @@ function installSkillMap(createRenderer) {
       const head = opts.hud.head;
       hudTop = parseFloat(getComputedStyle(head).top) + head.offsetHeight;
       bottom = parseFloat(getComputedStyle(map).getPropertyValue("--hud-bottom"));
-      renderer.resize(w, h, hudTop);
+      renderer.resize(w, h);
       miniW = mini.clientWidth - 2 * miniPad;
       miniH = mini.clientHeight - 2 * miniPad;
       syncMiniBase();
@@ -1825,7 +1808,7 @@ function installSkillMap(createRenderer) {
       },
       get edges() { return edges.map(({ edge, hot, opacity, upstream }) =>
         ({ id: edge.id, path: edge.path, type: edge.type, hot, opacity, upstream })); },
-      stats: () => ({ ...renderer.stats(), ambient, paused, pending: !!raf, timer: !!timer, animating: !!tween,
+      stats: () => ({ ...renderer.stats(), safeTop: hudTop + 48, ambient, paused, pending: !!raf, timer: !!timer, animating: !!tween,
         selected, cursor, hovered, flight: !!scene.previous, progress: scene.progress }),
     });
     window.__learnSkillMap = probe;

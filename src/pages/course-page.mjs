@@ -31,7 +31,7 @@ body.has-topbar main.cp-wrap{
 }
 .cp-head a,.cp-catalog a{text-decoration:none;color:inherit}
 .cp-head button{appearance:none;border:0;padding:0;background:none;cursor:pointer;font:inherit;color:inherit}
-.cp-head :is(a,button,.cp-panel){pointer-events:auto}
+.cp-head :is(a,button,.cp-panel,.cp-dock),[data-course-view="map"] .cp-title{pointer-events:auto}
 .cp-head :focus-visible{outline:2px solid var(--hud-ink);outline-offset:-2px}
 .cp-title{align-items:start;flex-direction:column;gap:8px;padding:12px 16px;white-space:nowrap}
 .cp-line b{font:750 12px/1.4 ui-monospace,monospace;letter-spacing:.06em;color:var(--hud-ink)}
@@ -146,6 +146,26 @@ body.has-topbar main.cp-wrap{
 .cp-index:hover{background:var(--tint);color:var(--accent)}
 .cp-index[aria-current]{background:var(--action);color:var(--on-accent)}
 .cp-index[aria-current] span{color:inherit}
+@media(min-width:861px){
+  .vmap-jumps{
+    --thumb-r:12px;--index-tint:10%;--index-bg:color-mix(in srgb,var(--accent) var(--index-tint),var(--lab-surface));
+    --index-ink:color-mix(in srgb,var(--accent) 40%,var(--ink));
+  }
+  .xa-night .vmap-jumps{--index-tint:15%}
+  /* 在滑块自身设置令牌，避免继承夜间通用的实色胶囊。 */
+  .vmap-jumps > .lab-slider-thumb{
+    --thumb-bg:var(--index-bg);--thumb-border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);
+    --thumb-shadow:0 1px 3px color-mix(in srgb,var(--ink) 5%,transparent);
+  }
+  .cp-index{border-radius:var(--thumb-r);gap:5px 8px;padding:12px 16px}
+  .cp-index small{padding:1px 7px;border:1px solid transparent;border-radius:6px;color:var(--ink2);font-weight:600}
+  .cp-index.is-on{background:var(--index-bg);color:var(--index-ink);font-weight:800}
+  .cp-index.is-on small{
+    background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--index-ink);
+    border-color:color-mix(in srgb,var(--accent) 26%,transparent);
+  }
+  .cp-index.is-on span{color:var(--ink)}
+}
 .cp-flow{min-width:0;overflow-wrap:anywhere}
 .cp-chapter{display:grid;gap:20px;scroll-margin-top:calc(var(--hud-top) + 20px)}
 .cp-chapter+.cp-chapter{margin-top:64px}

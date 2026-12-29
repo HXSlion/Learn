@@ -2,8 +2,8 @@
    Learn · L3 页面引擎：考前冲刺与 限时判型中心（Exam Arena）
    - 输入：courses/<id>/exam-*.json（纯语义数据，无 HTML/CSS/JS）
    - 输出：courses/<id>/exam-*.html（离线自包含三阶段备考闭环）
-     1. 整章高频公式、易错坑与识别信号墙 + 易混三胞胎同屏拆雷
-     2. 两步交互式诊断树（渲染前先采样按钮坐标防粒子飞边）+ 限时闪电判型冲刺
+     1. 高频考点与易混概念对照
+     2. 选择题干线索（渲染前先采样按钮坐标防粒子飞边）+ 限时闪电判型冲刺
      3. 自动汇入薄弱题型清单 + 考前 60 秒自检表（localStorage 持久化）
    ============================================================ */
 
@@ -64,13 +64,13 @@ const esc = (s) =>
 
 const EXAM_ARENA_CSS = `
 .ea-wrap [hidden]{display:none!important}
-.ea-wrap{max-width:1100px;margin:0 auto;padding:24px 24px 88px}
+.ea-wrap{hanging-punctuation:none;max-width:1100px;margin:0 auto;padding:24px 24px 88px}
 .ea-head{margin-bottom:20px}
 .ea-crumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font:800 12.5px var(--sans);color:var(--ink2)}
 .ea-crumb a{color:var(--accent);text-decoration:none}
 .ea-crumb a:hover{text-decoration:underline}
 .ea-head h1{margin:0 0 8px;font:800 clamp(24px,4vw,34px)/1.22 var(--round);color:var(--ink)}
-.ea-sub{margin:0;font-size:14.5px;line-height:1.8;color:var(--ink2);max-width:56em}
+.ea-sub{margin:0;font-size:14.5px;line-height:1.8;color:var(--ink2);max-width:68ch;text-wrap:pretty}
 
 .arena-nav-bar{
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
@@ -124,7 +124,7 @@ const EXAM_ARENA_CSS = `
 .wall-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .wall-card{
   background:var(--lab-surface-2);border:2px solid var(--line);border-radius:14px;
-  padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0;
+  padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0;
   transition:transform var(--dur-spring) var(--ease-spring),box-shadow var(--dur-fast);
 }
 .wall-card:hover{transform:translate(-1px,-2px);box-shadow:3px 4px 0 var(--line)}
@@ -134,29 +134,47 @@ const EXAM_ARENA_CSS = `
   background:var(--lab-surface);color:var(--accent);text-decoration:none;white-space:nowrap;flex:none;
 }
 .wall-sec:hover{background:var(--primary-bg)}
-.wall-card h3{margin:0;font:800 16px/1.3 var(--round);color:var(--ink)}
-.wall-fx{
+.wall-card h3{margin:0;font:750 17px/1.45 var(--round);color:var(--ink)}
+.wall-fx,.buster-fx{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.ea-example{
   background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);border-radius:10px;
-  padding:11px 14px;overflow-x:auto;text-align:center;
+  padding:12px;overflow-x:auto;text-align:center;
 }
 .wall-fx .katex-display{margin:0;padding:1px 0;font-size:.96em}
-.wall-fx .ea-code-pre{text-align:left}
-.ea-bio-fx{text-align:left;font:700 13.5px/1.7 var(--sans);color:var(--ink)}
-.ea-bio-stem{text-align:left;max-width:620px;width:100%;font:700 15px/1.75 var(--sans);color:var(--ink);background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);border-radius:12px;padding:14px 16px}
-.wall-pit{font-size:13px;line-height:1.65;color:var(--xa-mark);background:var(--primary-bg);border-radius:8px;padding:7px 9px}
-.xa-night .wall-pit{background:rgba(246,193,119,.1);color:#F6C177}
-.wall-sig{font-size:13px;line-height:1.65;color:var(--ink2)}
-
-.buster-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ea-example .ea-code-pre{padding:0}
+.ea-bio-fx,.wall-points,.buster-desc{font:400 14.5px/1.72 var(--sans);color:var(--ink);overflow-wrap:anywhere}
+.ea-bio-fx.is-lead{font-weight:600}
+.buster-fx:empty{display:none}
+.wall-points{padding:0 0 0 1.25em;margin:0;display:grid;gap:7px}
+.wall-points li{padding-inline-start:3px}
+.wall-points li::marker{color:var(--accent)}
+.ea-wrap code.ic{font-weight:500;background:color-mix(in srgb,var(--accent) 6%,var(--lab-surface));border:0}
+.ea-wrap strong code.ic{font-weight:700}
+.ea-bio-stem{text-align:left;max-width:620px;width:100%;font:500 15px/1.75 var(--sans);color:var(--ink);background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);border-radius:12px;padding:14px 16px}
+.wall-pit,.wall-sig,.buster-diff{font:400 14px/1.72 var(--sans);color:var(--ink);overflow-wrap:anywhere}
+.wall-pit{
+  --warm:#ce8529;background:color-mix(in srgb,var(--warm) 8%,var(--lab-surface));
+  border:1px solid color-mix(in srgb,var(--warm) 24%,transparent);border-radius:10px;padding:10px 12px;
+}
+.wall-pit b,.wall-sig b,.buster-diff b{
+  display:table;margin-bottom:5px;font:700 12px/1.6 var(--sans);
+  color:color-mix(in srgb,var(--accent) 55%,var(--ink));
+}
+.wall-pit b{
+  padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--warm) 15%,transparent);
+  color:color-mix(in srgb,#914809 65%,var(--ink));
+}
+.xa-night .wall-pit b{color:#ffda9f}
+.wall-sig{padding-inline:2px}
+.buster-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .buster-col{
   background:var(--lab-surface-2);border:2px solid var(--line);border-radius:14px;
-  padding:15px 16px;display:flex;flex-direction:column;gap:9px;min-width:0;
+  padding:18px 16px;display:flex;flex-direction:column;gap:14px;min-width:0;
 }
-.buster-col h4{margin:0;font:800 15px var(--round);color:var(--accent)}
-.buster-fx{background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:10px 10px;text-align:center;overflow-x:auto}
+.buster-col h4{margin:0;font:750 16px/1.45 var(--round);color:var(--ink)}
 .buster-fx .katex-display{margin:0;font-size:.92em}
-.buster-col p{margin:0;font-size:13.5px;line-height:1.7;color:var(--ink2)}
-.buster-diff{margin-top:auto;padding-top:8px;border-top:1.5px dashed var(--lab-border-soft);font:800 12.5px/1.55 var(--sans);color:var(--ink)}
+.buster-fx .ea-example{padding:10px}
+.buster-diff{margin-top:auto;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 9%,var(--lab-surface))}
 
 .dt-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:stretch}
 .dt-box{background:var(--lab-surface-2);border:2px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
@@ -205,24 +223,28 @@ const EXAM_ARENA_CSS = `
 }
 .sprint-fb.on{display:block;animation:lab-pop-in 240ms var(--ease-spring) both}
 .sprint-fb b{color:var(--ink)}
+.sp-exp{margin:10px 0;color:var(--ink);max-width:72ch}
+.sp-exp p,.grd-fold-box p{margin:0}
+.sp-exp p+p,.grd-fold-box p+p{margin-top:.75em}
 
 .weak-list{display:flex;flex-direction:column;gap:10px;max-height:330px;overflow-y:auto;scrollbar-width:thin;padding:6px 8px 10px 6px}
 .weak-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 16px;border:2px solid var(--line);border-radius:13px;background:var(--lab-surface-2)}
 .weak-item.is-fresh{background:var(--primary-bg)}
 .weak-meta{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
 .weak-meta b{font:800 14.5px var(--round);color:var(--ink)}
-.weak-meta small{font-size:13px;color:var(--ink2);line-height:1.55}
+.weak-meta small,.weak-reason{font-size:13px;color:var(--ink2);line-height:1.55}
 
-.ck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+.ck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
 .ck-item{
   display:flex;align-items:flex-start;gap:10px;padding:12px 14px;
   border:2px solid var(--line);border-radius:12px;background:var(--lab-surface-2);
   cursor:pointer;transition:background var(--dur-fast);
 }
 .ck-item:hover{background:var(--primary-bg)}
-.ck-item input{width:18px;height:18px;margin-top:2px;accent-color:var(--accent);flex:0 0 auto;cursor:pointer}
-.ck-item.is-done{opacity:.58;background:var(--lab-surface);border-style:dashed}
-.ck-item.is-done span{color:var(--ink2)}
+.ck-item > span{font:400 14.5px/1.75 var(--sans);color:var(--ink);min-width:0}
+.ck-item input{width:18px;height:18px;margin:4px 0 0;accent-color:var(--accent);flex:0 0 auto;cursor:pointer}
+.ck-item.is-done{background:var(--lab-surface);border-style:dashed}
+.ck-item.is-done > span{color:var(--ink2)}
 .ck-prog{height:10px;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:var(--lab-surface-2);margin-bottom:14px}
 .ck-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width 320ms var(--ease-spring)}
 
@@ -231,6 +253,8 @@ const EXAM_ARENA_CSS = `
   margin:0;padding:8px 0;text-align:left;overflow-x:auto;
   font:600 11.8px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);
 }
+.ea-code-pre .cb-line{min-width:0;padding-right:4px}
+.ea-code-pre .cb-tx{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .code-prob-list{display:flex;flex-direction:column;gap:18px}
 .code-prob{
   border:2px solid var(--line);border-radius:16px;background:var(--lab-surface-2);
@@ -289,7 +313,7 @@ const EXAM_ARENA_CSS = `
 .grd-list{display:flex;flex-direction:column;gap:16px}
 .grd-card{
   border:2px solid var(--line);border-radius:16px;background:var(--lab-surface-2);
-  padding:17px 19px;display:flex;flex-direction:column;gap:12px;
+  padding:20px;display:flex;flex-direction:column;gap:16px;
 }
 .grd-card.is-hidden{display:none}
 .grd-card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -338,15 +362,16 @@ const EXAM_ARENA_CSS = `
 .grd-hint-btn:hover{background:var(--primary-bg)}
 .grd-hint-btn.is-on{background:var(--accent);color:var(--on-accent)}
 .xa-night .grd-hint-btn.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
+.grd-card .smooth-fold-in{min-width:0}
 .grd-fold-box{
   margin-top:8px;padding:14px 16px;border:1.5px dashed var(--lab-border-soft);border-radius:11px;
   background:var(--lab-surface);font-size:14px;line-height:1.82;color:var(--ink);
 }
 .grd-fold-box.is-sol{border-style:solid;border-color:var(--accent)}
-.grd-fold-box b,.grd-fold-box strong{color:var(--ink)}
+.grd-fold-box > b,.grd-fold-box strong{color:var(--ink)}
 .grd-fold-lbl{display:inline-block;margin-bottom:6px;font:800 13.5px var(--round);color:var(--accent)}
-.grd-sol-body p{margin:0 0 9px}
-.grd-sol-body p:last-child{margin-bottom:0}
+.grd-sol-body,.grd-stem{max-width:76ch}
+.grd-fold-box .wall-pit{margin-top:14px}
 .grd-sol-body .mlist{margin:6px 0 10px;padding-left:20px}
 .grd-sol-body .mlist li{margin-bottom:5px}
 .grd-sol-body .fxblock{margin:9px 0}
@@ -365,8 +390,16 @@ const EXAM_ARENA_CSS = `
 }
 @media (max-width:640px){
   .ea-wrap{padding:14px 14px 72px}
+  .arena-nav-bar{padding:10px}
+  .arena-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .arena-tabs button{justify-content:center;font-size:12.5px;padding:10px 4px;line-height:1.45}
+  .arena-tabs button:last-child:nth-of-type(odd){grid-column:1/-1}
   .ar-sec{padding:16px 14px}
-  .wall-fx{padding:9px 10px}
+  .wall-card,.buster-col,.grd-card{padding:14px}
+  .ea-example{padding:10px}
+  .ea-code-pre .cb-no{flex-basis:26px;padding-right:8px}
+  #wall-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  #wall-seg button{padding:9px 4px}
   .wall-fx .katex-display{font-size:.86em}
 }
 `;
@@ -374,39 +407,56 @@ const EXAM_ARENA_CSS = `
 export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, probesHtml }) {
   const { K, rich, hrich, paras } = math;
 
+  // 先编译行内代码与公式，避免把其中的换行当成段落边界。
+  const lines = text => rich(text || "").replace(/\r?\n/g, "<br>");
+  const prose = text => rich(text || "").replace(/\r\n?/g, "\n").split(/\n{2,}/)
+    .map(part => paras(/^\s*(?:[-*+]|\d+[.)])\s+/m.test(part) ? part : part.replace(/\n/g, "<br>")))
+    .join("");
+  function coreContent({ summary, points, fx, code, lang }) {
+    const rows = (summary || "").split(/\r?\n+/).map(row => row.trim()).filter(Boolean);
+    const lead = (points?.length || rows.length === 1) ? rows.shift() : "";
+    const items = [...rows, ...(points || [])];
+    return [
+      lead && `<div class="ea-bio-fx${items.length ? " is-lead" : ""}">${rich(lead)}</div>`,
+      items.length ? `<ul class="wall-points">${items.map(p => `<li>${lines(p)}</li>`).join("")}</ul>` : "",
+      fx && `<div class="ea-example">${K(fx, true)}</div>`,
+      code && `<div class="ea-example"><pre class="ea-code-pre"><code>${renderCodeLines(code, lang || "java")}</code></pre></div>`,
+    ].join("");
+  }
+
   const wallHtml = (examData.wall || [])
     .map(
       (w) => `<article class="wall-card">
         <div class="wall-head">
           <h3>${hrich(w.name)}</h3>
-          ${w.href ? `<a class="wall-sec" href="${esc(w.href)}">§${esc(w.sec)} →</a>` : `<span class="wall-sec">§${esc(w.sec)}</span>`}
+          ${w.href ? `<a class="wall-sec" href="${esc(w.href)}">§${esc(w.sec)} →</a>` : w.sec ? `<span class="wall-sec">§${esc(w.sec)}</span>` : ""}
         </div>
-        <div class="wall-fx" data-part="formula">${w.code ? `<pre class="ea-code-pre"><code>${renderCodeLines(w.code, w.lang || "java")}</code></pre>` : (w.summary ? `<div class="ea-bio-fx">${rich(w.summary)}</div>` : K(w.fx || "", true))}</div>
-        <div class="wall-pit" data-part="pit"><b>易错坑：</b>${rich(w.pit || "")}</div>
-        <div class="wall-sig" data-part="sig"><b>识别信号：</b>${rich(w.sig || "")}</div>
+        <div class="wall-fx" data-part="formula">${coreContent(w)}</div>
+        ${w.pit ? `<div class="wall-pit" data-part="pit"><b>容易踩的坑</b>${lines(w.pit)}</div>` : ""}
+        ${w.sig ? `<div class="wall-sig" data-part="sig"><b>题干线索</b>${lines(w.sig)}</div>` : ""}
       </article>`
     )
     .join("");
 
-  const bustersCompiled = {};
+  const bustersCompiled = Object.create(null);
   for (const [bk, list] of Object.entries(examData.busters || {})) {
-    bustersCompiled[bk] = list.map((it) => ({
-      title: rich(it.title || ""),
-      fx: it.code ? `<pre class="ea-code-pre"><code>${renderCodeLines(it.code, it.lang || "java")}</code></pre>` : (it.summary ? `<div class="ea-bio-fx">${rich(it.summary)}</div>` : K(it.fx || "", true)),
-      desc: rich(it.desc || ""),
-      diff: rich(it.diff || ""),
-    }));
+    bustersCompiled[bk] = list.map(it => `<article class="buster-col">
+      <h4>${hrich(it.title)}</h4>
+      <div class="buster-fx">${coreContent(it)}</div>
+      ${it.desc ? `<div class="buster-desc">${lines(it.desc)}</div>` : ""}
+      ${it.diff ? `<div class="buster-diff"><b>核心区别</b>${lines(it.diff)}</div>` : ""}
+    </article>`).join("");
   }
 
   const dtCompiled = {};
   for (const [k, node] of Object.entries(examData.decisionTree || {})) {
     dtCompiled[k] = {
-      q: rich(node.q || ""),
+      q: lines(node.q),
       opts: (node.opts || []).map((o) => ({
-        label: rich(o.label || ""),
+        label: lines(o.label),
         next: o.next || null,
         res: o.res
-          ? { tag: rich(o.res.tag || ""), title: rich(o.res.title || ""), tip: rich(o.res.tip || "") }
+          ? { tag: rich(o.res.tag || ""), title: rich(o.res.title || ""), tip: lines(o.res.tip) }
           : null,
       })),
     };
@@ -420,10 +470,10 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     promptHtml: q.prompt ? rich(q.prompt) : "",
     html: q.code
       ? `<pre class="ea-code-pre" style="max-width:620px;width:100%;background:var(--lab-surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 0"><code>${renderCodeLines(q.code, q.lang || "java")}</code></pre>`
-      : (q.stem ? `<div class="ea-bio-stem">${rich(q.stem)}</div>` : K(q.tex || "", true)),
+      : (q.stem ? `<div class="ea-bio-stem">${lines(q.stem)}</div>` : K(q.tex || "", true)),
     optsHtml: (q.opts || []).map((o) => rich(o)),
     ansHtml: rich((q.opts || [])[q.ansIdx] || ""),
-    expHtml: rich(q.exp || ""),
+    expHtml: prose(q.exp),
   }));
 
   const codingList = Array.isArray(examData.coding) ? examData.coding : [];
@@ -433,7 +483,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   const gradedMeta = gradedList.map((g, idx) => ({
     id: g.id || `grd-${idx + 1}`,
     level: g.level || "L1",
-    title: g.title || `实战题 ${idx + 1}`,
+    title: g.title || `练习 ${idx + 1}`,
     sec: g.sec || "",
     skill: g.skill || g.title || "",
     stem: g.stem || "",
@@ -448,14 +498,14 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   const isBioCourse = course.archetype === "bio";
   const lvlLabel = isBioCourse
     ? { L1: "L1 概念机制 MCQ", L2: "L2 英文简答 SAQ", L3: "L3 实验分析与排错" }
-    : { L1: "L1 基础套路", L2: "L2 综合变形", L3: "L3 综合拔高" };
-  const h1Label = hasCoding ? "定位考点" : (isBioCourse ? "锁定机制/术语" : "模型判型");
-  const h2Label = hasCoding ? "追踪与拆解起手" : (isBioCourse ? "因果链与踩分结构" : "列式起手");
+    : { L1: "L1 基础练习", L2: "L2 综合变形", L3: "L3 综合拔高" };
+  const h1Label = hasCoding ? "定位考点" : (isBioCourse ? "辨认机制或术语" : "模型判型");
+  const h2Label = hasCoding ? "跟踪执行步骤" : (isBioCourse ? "梳理因果关系" : "如何列式");
   const grdPh = hasCoding
-    ? "先写代码追踪步骤、输出预测或设计要点（自动本地暂存），卡壳再逐阶点提示…"
+    ? "先写代码追踪步骤、输出预测或设计要点。草稿会保存在本机，需要时可以查看提示。"
     : (isBioCourse
-      ? "先独立写英文关键词、因果推理或实验排查思路（自动本地暂存），卡壳再逐阶点提示…"
-      : "先写模型判型与列式起手（自动本地暂存），卡壳再逐阶点提示…");
+      ? "先独立写英文关键词、因果推理或实验排查思路。草稿会保存在本机，需要时可以查看提示。"
+      : "先写下适用的模型和算式。草稿会保存在本机，需要时可以查看提示。");
   const gradedHtml = gradedMeta
     .map(
       (g, idx) => `<article class="grd-card" data-gcard="${esc(g.id)}" data-glevel="${esc(g.level)}">
@@ -466,16 +516,16 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
           </div>
           ${g.sec ? `<span class="wall-sec grd-sec-tag">${esc(g.sec)}</span>` : ""}
         </div>
-        <div class="grd-stem">${paras(rich(g.stem))}${g.code ? `<div class="grd-code"><pre class="ea-code-pre"><code>${renderCodeLines(g.code, g.lang)}</code></pre></div>` : ""}</div>
+        <div class="grd-stem">${prose(g.stem)}${g.code ? `<div class="grd-code"><pre class="ea-code-pre"><code>${renderCodeLines(g.code, g.lang)}</code></pre></div>` : ""}</div>
         <div class="grd-work-hd">
           <div class="grd-work-sw" data-slide-group data-slide-clip data-gwork="${esc(g.id)}" role="group" aria-label="切换作答区">
             <button type="button" class="is-on" data-press data-wmode="text">文字草稿</button>
             <button type="button" data-press data-wmode="pad">手写草稿纸</button>
           </div>
           <div class="code-grade-bar" role="group" aria-label="记录本题掌握状态">
-            <button type="button" class="code-st-btn" data-press data-gid="${esc(g.id)}" data-ggrade="pit">✕ 卡死</button>
-            <button type="button" class="code-st-btn" data-press data-gid="${esc(g.id)}" data-ggrade="fuzzy">△ 看提示才通</button>
-            <button type="button" class="code-st-btn" data-press data-gid="${esc(g.id)}" data-ggrade="ok">✓ 独立做通</button>
+            <button type="button" class="code-st-btn" data-press data-gid="${esc(g.id)}" data-ggrade="pit">✕ 还不会</button>
+            <button type="button" class="code-st-btn" data-press data-gid="${esc(g.id)}" data-ggrade="fuzzy">△ 需要提示</button>
+            <button type="button" class="code-st-btn" data-press data-gid="${esc(g.id)}" data-ggrade="ok">✓ 独立完成</button>
           </div>
         </div>
         <textarea class="grd-ta" data-gta="${esc(g.id)}" placeholder="${esc(grdPh)}"></textarea>
@@ -487,21 +537,21 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
         </div>
         ${
           g.hint1
-            ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h1"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 1 · ${h1Label}：</b>${rich(g.hint1)}</div></div></div>`
+            ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h1"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 1 · ${h1Label}：</b>${prose(g.hint1)}</div></div></div>`
             : ""
         }
         ${
           g.hint2
-            ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h2"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 2 · ${h2Label}：</b>${rich(g.hint2)}</div></div></div>`
+            ? `<div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:h2"><div class="smooth-fold-in"><div class="grd-fold-box"><b>提示 2 · ${h2Label}：</b>${prose(g.hint2)}</div></div></div>`
             : ""
         }
-        <div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:sol"><div class="smooth-fold-in"><div class="grd-fold-box is-sol"><div class="grd-fold-lbl">完整分步解析</div>${g.rubric.length ? `<div class="code-rubric" style="margin:6px 0 10px">${g.rubric.map((r) => `<span class="code-rchip">得分点：${esc(r)}</span>`).join("")}</div>` : ""}<div class="grd-sol-body">${paras(rich(g.ans))}</div>${g.pit ? `<div style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--lab-border-soft);color:var(--xa-mark)"><b>防坑叮嘱：</b>${rich(g.pit)}</div>` : ""}</div></div></div>
+        <div class="smooth-fold is-pop" data-gfold="${esc(g.id)}:sol"><div class="smooth-fold-in"><div class="grd-fold-box is-sol"><div class="grd-fold-lbl">完整分步解析</div>${g.rubric.length ? `<div class="code-rubric" style="margin:6px 0 10px">${g.rubric.map((r) => `<span class="code-rchip">得分点：${lines(r)}</span>`).join("")}</div>` : ""}<div class="grd-sol-body">${prose(g.ans)}</div>${g.pit ? `<div class="wall-pit"><b>容易踩的坑</b>${lines(g.pit)}</div>` : ""}</div></div></div>
       </article>`
     )
     .join("");
   const codingMeta = codingList.map((c, idx) => ({
     id: c.id || `code-${idx + 1}`,
-    title: c.title || `实战题 ${idx + 1}`,
+    title: c.title || `练习 ${idx + 1}`,
     sec: c.sec || examData.id || "",
     prompt: c.prompt || "",
     starter: c.starter || "",
@@ -521,7 +571,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
         <div style="font-size:14px;line-height:1.8;color:var(--ink)">${paras(rich(c.prompt))}</div>
         ${
           c.rubric.length
-            ? `<div class="code-rubric">${c.rubric.map((r) => `<span class="code-rchip">评分点：${esc(r)}</span>`).join("")}</div>`
+            ? `<div class="code-rubric">${c.rubric.map((r) => `<span class="code-rchip">评分点：${lines(r)}</span>`).join("")}</div>`
             : ""
         }
         <textarea class="code-ed" data-ced="${esc(c.id)}" spellcheck="false" aria-label="${esc(c.title)} 代码编辑框">${esc(c.starter)}</textarea>
@@ -531,9 +581,9 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
           <button type="button" class="lab-btn is-ghost" data-c-sol-toggle="${esc(c.id)}">核对参考代码</button>
           <button type="button" class="lab-btn is-ghost" data-c-reset="${esc(c.id)}">重置模板</button>
           <div class="code-grade-bar" role="group" aria-label="记录本题掌握状态">
-            <button type="button" class="code-st-btn" data-press data-cid="${esc(c.id)}" data-cgrade="pit">✕ 卡死</button>
+            <button type="button" class="code-st-btn" data-press data-cid="${esc(c.id)}" data-cgrade="pit">✕ 还不会</button>
             <button type="button" class="code-st-btn" data-press data-cid="${esc(c.id)}" data-cgrade="fuzzy">△ 看提示</button>
-            <button type="button" class="code-st-btn" data-press data-cid="${esc(c.id)}" data-cgrade="ok">✓ 独立写通</button>
+            <button type="button" class="code-st-btn" data-press data-cid="${esc(c.id)}" data-cgrade="ok">✓ 独立完成</button>
           </div>
         </div>
         ${
@@ -571,13 +621,13 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     .map(
       (c) => `<label class="ck-item" data-ck="${esc(c.id)}">
         <input type="checkbox" value="${esc(c.id)}">
-        <span style="font-size:13.5px;line-height:1.65;color:var(--ink)">${rich(c.text || "")}</span>
+        <span>${lines(c.text)}</span>
       </label>`
     )
     .join("");
 
   const busterTabs = (examData.busterTabs || [])
-    .map((t, i) => `<button type="button" class="${i === 0 ? "is-on" : ""}" data-bk="${esc(t.key)}">${esc(t.label)}</button>`)
+    .map((t, i) => `<button type="button" class="${i === 0 ? "is-on" : ""}" data-bk="${esc(t.key)}">${rich(t.label)}</button>`)
     .join("");
 
   const examJs = `
@@ -610,9 +660,9 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     if(window.__labSyncSlider) window.__labSyncSlider(b);
     var apply=function(){
       wallGrid.querySelectorAll(".wall-card").forEach(function(card){
-        ["formula","pit","sig"].forEach(function(part){
-          var el=card.querySelector('[data-part="'+part+'"]');
-          if(el) el.style.display=(mode==="all"||mode===part)?"":"none";
+        card.hidden=mode!=="all"&&!card.querySelector('[data-part="'+mode+'"]');
+        card.querySelectorAll("[data-part]").forEach(function(el){
+          el.hidden=mode!=="all"&&mode!==el.dataset.part;
         });
       });
     };
@@ -624,12 +674,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   var bGrid=document.getElementById("buster-grid");
   var firstBk=Object.keys(BUSTERS)[0]||"frac";
   function renderBuster(key, anim){
-    var list=BUSTERS[key]||BUSTERS[firstBk]||[];
-    var fill=function(){
-      bGrid.innerHTML=list.map(function(it){
-        return '<article class="buster-col"><h4>'+it.title+'</h4><div class="buster-fx">'+it.fx+'</div><p>'+it.desc+'</p><div class="buster-diff">'+it.diff+'</div></article>';
-      }).join("");
-    };
+    var fill=function(){bGrid.innerHTML=BUSTERS[key]||BUSTERS[firstBk]||"";};
     if(anim && window.__labSwap) window.__labSwap(bGrid,fill,{height:true});
     else fill();
   }
@@ -669,7 +714,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
           resEl.innerHTML=
             '<span class="dt-res-tag">'+r.tag+'</span>'+
             '<h3 style="margin:0;font:800 18px var(--round);color:var(--ink)">'+r.title+'</h3>'+
-            '<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)"><b>考场叮嘱：</b>'+r.tip+'</p>';
+            '<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)"><b>注意　</b>'+r.tip+'</p>';
         };
         if(window.__labSwap) window.__labSwap(resEl,fillRes,{height:true});
         else fillRes();
@@ -681,7 +726,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
   }
   document.getElementById("dt-reset").addEventListener("click",function(){
     showDt("root");
-    document.getElementById("dt-res").innerHTML='<span class="dt-res-tag">等待选择</span><p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">在左侧点选看到的特征，系统按黄金顺序锁定解法与避坑提示。</p>';
+    document.getElementById("dt-res").innerHTML='<span class="dt-res-tag">等待选择</span><p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">选出题目里的特征，查看解题思路和注意事项。</p>';
   });
   showDt("root");
 
@@ -739,7 +784,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     document.getElementById("weak-badge").textContent=String(weakList.length);
     var box=document.getElementById("weak-list");
     if(!weakList.length){
-      box.innerHTML='<div class="weak-item"><div class="weak-meta"><b>'+window.__labIcon("checkCircle")+' 当前薄弱清单已全部清零！</b>'+(triageEnabled()?'<small>可以回第 2 步再刷一轮 ${sprintSec} 秒判型检验手感。</small>':'')+'</div></div>';
+      box.innerHTML='<div class="weak-item"><div class="weak-meta"><b>'+window.__labIcon("checkCircle")+' 暂时没有待复习的题目。</b>'+(triageEnabled()?'<small>可以回到第 2 步再练一轮。</small>':'')+'</div></div>';
       return;
     }
     var ledger=window.LearnStore?.getLedger?.()||{};
@@ -748,11 +793,11 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
       var mastered=attempt && !w.pending && ledger[ledgerPrefix+w.id]?.state==="ok";
       // 本地记录只决定题号和状态。正文始终来自该卷编译的题库或推荐项。
       var q=attempt?questions.get(w.id):seeds.get(w.id);
-      var reason=attempt?(w.timedOut?"判型超时 — ":"判型选错 — ")+q.expHtml:q.reason;
+      var reason=attempt?(w.timedOut?"超时　":"选错　")+q.expHtml:q.reason;
       return '<div class="weak-item'+(w.fresh?" is-fresh":"")+'">'+
         '<div class="weak-meta">'+
           '<b>'+escTxt(q.sec)+' · '+(attempt?q.ansHtml:q.ans)+(!attempt?'（推荐）':mastered?'（已掌握）':'（待复盘）')+'</b>'+
-          '<small>'+reason+'</small>'+
+          '<div class="weak-reason">'+reason+'</div>'+
         '</div>'+
         '<button type="button" class="lab-btn is-ghost" data-del-weak="'+encodeURIComponent(w.id)+'">'+(attempt?'✓ 已掌握移除':'移除推荐')+'</button>'+
       '</div>';
@@ -858,7 +903,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     if(!canSprint()) return cancelSprint();
     if(qIdx>=Q.length){
       clearInterval(timer);locked=true;
-      stageEl.innerHTML='<div class="sprint-tag">本轮冲刺完成！</div><h3 style="margin:4px 0;font:800 22px var(--round)">答对 '+okCnt+' / '+Q.length+' 题</h3><div style="font-size:14px;color:var(--ink2)">所有错题已自动同步到「${3 + (hasCoding ? 1 : 0) + (hasGraded ? 1 : 0)}. 考前安检与薄弱闭环」。</div>';
+      stageEl.innerHTML='<div class="sprint-tag">本轮冲刺完成！</div><h3 style="margin:4px 0;font:800 22px var(--round)">答对 '+okCnt+' / '+Q.length+' 题</h3><div style="font-size:14px;color:var(--ink2)">所有错题已自动同步到「${3 + (hasCoding ? 1 : 0) + (hasGraded ? 1 : 0)}. 考前自检与错题」。</div>';
       chEl.innerHTML="";fbEl.classList.remove("on");
       fillEl.style.width="100%";barEl.classList.remove("is-hot");
       document.getElementById("sp-start").textContent="↻ 再来一轮";
@@ -867,7 +912,7 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     var item=Q[qIdx];
     locked=false;
     document.getElementById("sp-idx").textContent=(qIdx+1)+" / "+Q.length;
-    stageEl.innerHTML='<div class="sprint-tag">'+(item.promptHtml || ('识别第一招 · '+item.sec+' 考点'))+'</div>'+item.html;
+    stageEl.innerHTML='<div class="sprint-tag">'+(item.promptHtml || ('判断题型 · '+escTxt(item.sec)))+'</div>'+item.html;
     fbEl.classList.remove("on");
     chEl.innerHTML=item.optsHtml.map(function(o,idx){
       return '<button type="button" class="sprint-btn" data-press data-opt="'+idx+'">'+o+'</button>';
@@ -896,12 +941,12 @@ export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, 
     if(right){
       streak++;okCnt++;
       if(window.__labBurst && br && (br.width||br.height)) window.__labBurst(br.left+br.width/2, br.top+br.height/2, 8);
-      fbEl.innerHTML="<b>✓ 判型正确！</b> "+item.expHtml+' <button type="button" class="lab-btn is-accent" id="sp-next" style="margin-left:10px;padding:4px 12px">下一题 →</button>';
     }else{
       streak=0;
       addWeak(item, timedOut?"${sprintSec} 秒超时未判出":"判型选错");
-      fbEl.innerHTML="<b>"+(timedOut?window.__labIcon("clock")+" 超时了！":"✕ 判型偏差！")+"</b> 正解：<b>"+item.ansHtml+"</b>。"+item.expHtml+' <button type="button" class="lab-btn" id="sp-next" style="margin-left:10px;padding:4px 12px">下一题 →</button>';
     }
+    var result=right?"<b>✓ 回答正确</b>":"<b>"+(timedOut?window.__labIcon("clock")+" 超时了":"✕ 回答有误")+"</b> 正确答案是 <b>"+item.ansHtml+"</b>";
+    fbEl.innerHTML=result+'<div class="sp-exp">'+item.expHtml+'</div><button type="button" class="lab-btn'+(right?' is-accent':'')+'" id="sp-next">下一题 →</button>';
     document.getElementById("sp-streak").textContent=String(streak);
     document.getElementById("sp-ok").textContent=String(okCnt);
     fbEl.classList.add("on");
@@ -1324,19 +1369,19 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
     <div class="ea-crumb">
       <a href="${REL}index.html">学习空间</a><span>/</span>
       <a href="index.html">${esc(course.title)}</a><span>/</span>
-      <b>${esc(examData.shortTitle || "考前冲刺")}</b>
+      <b>${hrich(examData.shortTitle || "考前冲刺")}</b>
     </div>
-    <h1>${esc(examData.title)}</h1>
-    <p class="ea-sub">${rich(examData.subtitle || "")}</p>
+    <h1>${hrich(examData.title)}</h1>
+    <p class="ea-sub">${lines(examData.subtitle)}</p>
   </header>
 
   <div class="arena-nav-bar">
     <div class="arena-tabs" id="arena-tabs" data-slide-group data-slide-clip role="tablist" aria-label="考前冲刺阶段">
-      <button type="button" class="is-on" data-pane="p-wall" role="tab" aria-selected="true">1. 速览与易混拆雷</button>
+      <button type="button" class="is-on" data-pane="p-wall" role="tab" aria-selected="true">1. 考点与易混概念</button>
       <button type="button" data-pane="p-sprint" role="tab" aria-selected="false">2. 诊断树</button>
-      ${hasCoding ? `<button type="button" data-pane="p-coding" role="tab" aria-selected="false">3. 站内写码与批改 (${codingMeta.length})</button>` : ""}
+      ${hasCoding ? `<button type="button" data-pane="p-coding" role="tab" aria-selected="false">3. 编程练习与批改 (${codingMeta.length})</button>` : ""}
       ${hasGraded ? `<button type="button" data-pane="p-graded" role="tab" aria-selected="false">${hasCoding ? "4" : "3"}. L1–L3 分级盲测 (${gradedMeta.length})</button>` : ""}
-      <button type="button" data-pane="p-check" role="tab" aria-selected="false">${3 + (hasCoding ? 1 : 0) + (hasGraded ? 1 : 0)}. 考前安检与薄弱闭环 <span class="arena-badge" id="weak-badge">0</span></button>
+      <button type="button" data-pane="p-check" role="tab" aria-selected="false">${3 + (hasCoding ? 1 : 0) + (hasGraded ? 1 : 0)}. 考前自检与错题 <span class="arena-badge" id="weak-badge">0</span></button>
     </div>
     <a class="lab-btn is-ghost" href="index.html" style="padding:6px 12px;font-size:12.5px">← 回课程主页</a>
   </div>
@@ -1346,12 +1391,12 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">${esc(examData.wallKicker || "整章一页通览")}</div>
-          <h2>${esc(examData.wallTitle || "整章高频公式、考场坑与识别信号墙")}</h2>
+          <div class="lbl" style="margin-bottom:2px">${hrich(examData.wallKicker || "考点速览")}</div>
+          <h2>${hrich(examData.wallTitle || "高频考点")}</h2>
         </div>
         <div class="wall-seg" id="wall-seg" data-slide-group data-slide-clip>
           <button type="button" class="is-on" data-wf="all">全部维度</button>
-          <button type="button" data-wf="formula">${esc(examData.wallFormulaLabel || "只看核心公式")}</button>
+          <button type="button" data-wf="formula">${hrich(examData.wallFormulaLabel || (isBioCourse ? "只看核心机制" : hasCoding ? "只看代码" : "只看核心公式"))}</button>
           <button type="button" data-wf="pit">只看高频坑</button>
           <button type="button" data-wf="sig">只看识别信号</button>
         </div>
@@ -1362,8 +1407,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">易混题型同屏对照</div>
-          <h2>${esc(examData.busterTitle || "最容易在考场看走眼的「三胞胎」同屏拆雷")}</h2>
+          <div class="lbl" style="margin-bottom:2px">对比复习</div>
+          <h2>${hrich(examData.busterTitle || "易混概念对照")}</h2>
         </div>
         <div class="wall-seg" id="buster-seg" data-slide-group data-slide-clip>${busterTabs}</div>
       </div>
@@ -1376,8 +1421,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">两步交互式诊断树</div>
-          <h2>${esc(examData.dtTitle || "卡壳时先走 2 步诊断：我该拿这道积分怎么办？")}</h2>
+          <div class="lbl" style="margin-bottom:2px">选择题干线索</div>
+          <h2>${hrich(examData.dtTitle || "这道题可以从哪里入手？")}</h2>
         </div>
         <button type="button" class="lab-btn is-ghost" id="dt-reset">↺ 重新诊断</button>
       </div>
@@ -1388,7 +1433,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
         </div>
         <div class="dt-result" id="dt-res">
           <span class="dt-res-tag">等待选择</span>
-          <p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">在左侧点选你看到的特征，系统按黄金顺序帮你锁定最优解法与避坑提示。</p>
+          <p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">选出题目里的特征，查看解题思路和注意事项。</p>
         </div>
       </div>
     </section>
@@ -1397,8 +1442,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
     <section class="ar-sec" id="sp-panel" hidden>
       <div class="sprint-head">
         <div>
-          <div class="lbl" style="margin-bottom:2px">${sprintSec} 秒闪电判型 · 错题自动加入薄弱清单</div>
-          <h2 style="margin:0;font-size:20px">${sprintSec} 秒闪电判型冲刺（${sprintCompiled.length} 题混考）</h2>
+          <div class="lbl" style="margin-bottom:2px">限时练习</div>
+          <h2 style="margin:0;font-size:20px">每题 ${sprintSec} 秒，共 ${sprintCompiled.length} 题</h2>
         </div>
         <div class="sprint-stats">
           <span>进度 <b id="sp-idx">1 / ${sprintCompiled.length}</b></span>
@@ -1410,7 +1455,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       <div class="sprint-bar" id="sp-bar"><i id="sp-fill"></i></div>
       <div class="sprint-stage" id="sp-stage">
         <div class="sprint-tag">准备就绪 · 点击「开始计时」进入 ${sprintSec} 秒倒数判型</div>
-        <div style="font-size:14.5px;color:var(--ink2)">答错或超时的题目会自动写入薄弱闭环与双轨复盘台。</div>
+        <div style="font-size:14.5px;color:var(--ink2)">答错或超时的题目会加入错题清单和复盘台。</div>
       </div>
       <div class="sprint-choices" id="sp-choices"></div>
       <div class="sprint-fb" id="sp-fb"></div>
@@ -1425,7 +1470,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       <div class="ar-sec-hd">
         <div>
           <div class="lbl" style="margin-bottom:2px">闭卷手写代码训练 · 自动本地保存草稿</div>
-          <h2>站内写码实战与 Rubric 批改</h2>
+          <h2>编程练习与评分标准</h2>
         </div>
         <a class="lab-btn is-ghost" href="${REL}settings.html#ai" style="padding:5px 11px;font-size:12px">配置 BYOK 直连判分 →</a>
       </div>
@@ -1443,7 +1488,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       <div class="ar-sec-hd">
         <div>
           <div class="lbl" style="margin-bottom:2px">L1 基础 · L2 综合 · L3 拔高 · 错题直入复盘台</div>
-          <h2>分级盲测实战训练场</h2>
+          <h2>分级盲测</h2>
         </div>
         <span style="font:800 13px var(--sans);color:var(--ink2)" id="grd-count">当前显示 ${gradedMeta.length} / ${gradedMeta.length} 题</span>
       </div>
@@ -1471,8 +1516,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">来自第 2 步冲刺的自动追踪</div>
-          <h2>薄弱题型错题闭环清单</h2>
+          <div class="lbl" style="margin-bottom:2px">限时练习记录与推荐题目</div>
+          <h2>待复习的题目</h2>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="lab-btn is-accent" id="go-redrill" hidden>${IC("zap")} 回到第 2 步继续冲刺</button>
@@ -1486,7 +1531,7 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
       <div class="ar-sec-hd">
         <div>
           <div class="lbl" style="margin-bottom:2px">考前清单 · 本地自动保存</div>
-          <h2>进考场前 60 秒自检表</h2>
+          <h2>考前自检</h2>
         </div>
         <div style="font:800 13.5px var(--sans);color:var(--accent)" id="ck-stat">已完成 0 / ${(examData.checks || []).length}</div>
       </div>

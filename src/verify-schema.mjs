@@ -647,6 +647,23 @@ function validateContent(relPath, data, courseTerms) {
   });
 }
 
+function validateExamPoints(relPath, items, path) {
+  if (!Array.isArray(items)) {
+    fail(relPath, `${path} 必须是数组`);
+    return;
+  }
+  items.forEach((item, i) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      fail(relPath, `${path}[${i}] 必须是对象`);
+      return;
+    }
+    const { points } = item;
+    if (points !== undefined && (!Array.isArray(points) || !points.length || !points.every(isNonEmptyStr))) {
+      fail(relPath, `${path}[${i}].points 必须是非空数组，且每项都是非空字符串`);
+    }
+  });
+}
+
 function validateExam(relPath, data) {
   checkedExams++;
   if (!data || typeof data !== "object") {
@@ -658,6 +675,18 @@ function validateExam(relPath, data) {
   }
   if (!Array.isArray(data.wall) || data.wall.length === 0) {
     fail(relPath, "wall 必须是非空数组");
+  } else {
+    validateExamPoints(relPath, data.wall, "wall");
+  }
+  for (const [key, items] of Object.entries(data.busters || {})) {
+    validateExamPoints(relPath, items, `busters.${key}`);
+  }
+  // 旧卷迁移期间可显式预检，七份文案合入后改为默认执行。
+  if (process.env.LEARN_STRICT_EXAM_COPY === "1") {
+    const copy = JSON.stringify(data);
+    for (const word of BANNED_CRAM_WORDS) {
+      if (copy.includes(word)) fail(relPath, `冲刺页包含禁用教辅腔词汇「${word}」`);
+    }
   }
   if (!data.decisionTree || !data.decisionTree.root) {
     fail(relPath, "decisionTree 缺少 root 节点");

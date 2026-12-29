@@ -23,6 +23,8 @@ import os from "node:os";
 import { isDeepStrictEqual, promisify } from "node:util";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createMathRenderer } from "./core/render-math.mjs";
+import { buildExamArenaPage } from "./plugins/exam-arena.mjs";
 import { EYE_PALETTES, STORE_RUNTIME_JS } from "./core/store.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -1188,7 +1190,7 @@ async function verifyWave3(browser, engine) {
         await mapReady(page);
         test(await page.evaluate(id => {
           const m = window.__learnSkillMap, r = m.getNodeRect(id);
-          return r.left >= 0 && r.right <= innerWidth && r.top >= m.stats().curtain && r.bottom <= innerHeight &&
+          return r.left >= 0 && r.right <= innerWidth && r.top >= m.stats().safeTop && r.bottom <= innerHeight &&
             m.stats().selected === id && m.edges.some(e => e.hot && e.upstream) && m.edges.some(e => e.hot && !e.upstream);
         }, target.id), id + " / 搜索未飞向目标或未双向聚光");
         if (layout === "week") {
@@ -3408,20 +3410,22 @@ async function verifyResponsive(browser, engineName) {
     });
     check(engineName, m206FinalOk, "MATH 206 期末 L1-L3 分级盲测场抽题、防剧透折展或账本同步异常");
 
-    /* 6.5 全站 5 套考前冲刺公式墙（桌面 2 列宽卡）与易混三胞胎零横向滚动校验 */
+    /* 6.5 全站 7 套考前冲刺考点墙（桌面 2 列宽卡）与易混概念零横向滚动校验 */
     for (const exPath of [
       "/courses/math206/exam-midterm1.html",
       "/courses/math206/exam-final.html",
       "/courses/math105/exam-ch7.html",
       "/courses/cs201/exam-w1w2.html",
       "/courses/cs201/exam-final.html",
+      "/courses/biol110/exam-midterm.html",
+      "/courses/biol110/exam-final.html",
     ]) {
       await page.goto(`${baseUrl}${exPath}`, { waitUntil: "load" });
       const wallOk = await page.evaluate(() => {
         const cols = getComputedStyle(document.getElementById("wall-grid")).gridTemplateColumns.trim().split(/\s+/).length;
         const bad = [];
         const scan = (label) => {
-          [].slice.call(document.querySelectorAll(".wall-fx, .wall-fx .ea-code-pre, .buster-fx, .buster-fx .ea-code-pre")).forEach((el) => {
+          [].slice.call(document.querySelectorAll(".wall-fx, .buster-fx, .ea-example, .ea-example .ea-code-pre")).forEach((el) => {
             if (el.scrollWidth > el.clientWidth + 2) {
               bad.push(`${label}:${(el.textContent || "").trim().slice(0, 28)}(${el.scrollWidth}>${el.clientWidth})`);
             }
@@ -3860,7 +3864,7 @@ async function verifyM9Framing(browser, engine) {
             await page.tap(".sm-fit");
             await settled();
           }
-          // 两布局的首个可见标题均须避开渐隐区；用原分辨率局部截图验证字迹。
+          // 两布局的首个可见标题均须避开悬浮控件；用原分辨率局部截图验证字迹。
           const header = await page.evaluate(mode => {
             const m = window.__learnSkillMap;
             const group = m.groups.find(g => {
@@ -3870,10 +3874,10 @@ async function verifyM9Framing(browser, engine) {
             if (!group) return null;
             const { x, y, width } = m.getGroupRect(group.id);
             const clip = { x, y, width: Math.min(width, innerWidth - x), height: m.scale * (mode === "week" ? 68 : 30) };
-            return { clip, top: y, edge: m.stats().curtain, text: group.title };
+            return { clip, top: y, edge: m.stats().safeTop, text: group.title };
           }, mode);
           test(header && header.top >= header.edge && header.clip.y + header.clip.height < height - 76,
-            tag + " 组头进入幕布 " + JSON.stringify(header));
+            tag + " 组头进入悬浮控件区 " + JSON.stringify(header));
           if (header && header.clip.y > 0 && header.clip.y < height) {
             const data = await page.screenshot({ clip: header.clip });
             const contrast = await page.evaluate(async png => {
@@ -3926,8 +3930,8 @@ async function verifyM9Framing(browser, engine) {
             test(blankScale === before[0] && focused[0] > before[0], tag + " 组头热区错位");
             test(await page.evaluate(() => {
               const m = window.__learnSkillMap;
-              return m.getGroupRect(m.groups[0].id).y >= m.stats().curtain;
-            }), tag + " 聚焦后组头进入幕布");
+              return m.getGroupRect(m.groups[0].id).y >= m.stats().safeTop;
+            }), tag + " 聚焦后组头进入悬浮控件区");
           }
         }
       }
@@ -3998,7 +4002,7 @@ async function verifyM9(browser, engine) {
         const s = m.stats(), n = m.mode === "week" ? m.nodes[0] :
           m.nodes.find(node => {
             const r = m.getNodeRect(node.id);
-            return r.x >= 0 && r.right <= innerWidth && r.y >= s.curtain && r.bottom < innerHeight - 76;
+            return r.x >= 0 && r.right <= innerWidth && r.y >= s.safeTop && r.bottom < innerHeight - 76;
           }) || m.nodes[0];
         const r = m.getNodeRect(n.id);
         const middle = [r.x + r.width / 2, r.y + r.height / 2];
@@ -4033,7 +4037,7 @@ async function verifyM9(browser, engine) {
           document.querySelector(sel).getBoundingClientRect());
         const m = window.__learnSkillMap;
         const focus = m.mode === "tree" && m.nodes.map(n => m.getNodeRect(n.id)).find(r => r.x >= 0 && r.right <= innerWidth &&
-          r.y >= m.stats().curtain && r.bottom < innerHeight - 76);
+          r.y >= m.stats().safeTop && r.bottom < innerHeight - 76);
         ranges.push(focus || m.getNodeRect(m.nodes[0].id));
         return ranges.map(r => {
           const data = c.getImageData(r.x * d, r.y * d, r.width * d, r.height * d).data;
@@ -4136,28 +4140,27 @@ async function verifyM9(browser, engine) {
     const still = await mapStats(page);
     await page.waitForTimeout(260);
     test(!still.timer && (await mapStats(page)).frames === still.frames, "减动静置未休眠");
-    // Pan the entry card underneath the HUD. Its title must disappear into
-    // the painted background while content below the feather stays legible.
+    // 手动把首卡拖到悬浮控件背后。抽查画布本身，避免 DOM 的柔底误计入像素。
     const first = await mapCard(page, "biol110/w1/1.1").boundingBox();
     await page.mouse.move(190, 550);
     await page.mouse.down();
     await page.mouse.move(190, 550 - first.y + 4, { steps: 4 });
     await page.mouse.up();
-    const mask = await page.evaluate(async () => {
+    const underlay = await page.evaluate(async () => {
       await new Promise(requestAnimationFrame);
       const m = window.__learnSkillMap, c = document.querySelector(".sm-canvas");
-      const top = document.querySelector(".cp-head").getBoundingClientRect().bottom;
-      const { dpr, curtain } = m.stats(), r = m.getNodeRect("biol110/w1/1.1");
+      const { dpr, safeTop } = m.stats(), r = m.getNodeRect("biol110/w1/1.1");
       const pixels = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-      let leak = 0, detail = 0;
+      let title = 0, detail = 0;
       for (let i = 0; i < pixels.length; i += 4) {
-        const y = Math.floor(i / 4 / c.width) / dpr;
-        if (y < top) leak = Math.max(leak, Math.abs(pixels[i] - 11), Math.abs(pixels[i+1] - 15), Math.abs(pixels[i+2] - 32));
-        if (y > curtain && pixels[i] > 130) detail++;
+        if (pixels[i] <= 130) continue;
+        const x = (i / 4 % c.width) / dpr, y = Math.floor(i / 4 / c.width) / dpr;
+        if (y < 55 && x > r.left && x < r.right && y > r.top && y < r.bottom) title++;
+        if (y > safeTop) detail++;
       }
-      return { leak, detail, covered: r.top < 10 && r.bottom > 55 && curtain >= top + 47 };
+      return { title, detail, covered: r.top < 10 && r.bottom > 55 && !m.stats().selected };
     });
-    test(mask.covered && mask.leak <= 12 && mask.detail > 500, "手机羽化遮挡 " + JSON.stringify(mask));
+    test(underlay.covered && underlay.title > 100 && underlay.detail > 500, "手机首卡未贯穿顶部 " + JSON.stringify(underlay));
     const themes = await page.evaluate(async ids => {
       const bad = [];
       const m = window.__learnSkillMap;
@@ -4167,12 +4170,16 @@ async function verifyM9(browser, engine) {
         for (const id of ids) {
           window.__labSetPalette(id, null, null, { instant: true });
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-          const { colors, curtain, dpr } = m.stats();
-          const pixel = c.getImageData(4, 4, 1, 1).data;
-          // The clear left margin must keep its paper colour all the way
-          // through the transparent stop, including between gradient stops.
-          const strip = c.getImageData(0, Math.round((curtain - 8) * dpr), 45, 1).data;
-          const red = strip.filter((_, i) => i % 4 === 0).sort()[22];
+          const { colors, dpr, safeTop } = m.stats();
+          // 检测顶部和旧遮挡带下缘的纸色。取中位数排除网点，星空允许渐变。
+          const samples = [1, safeTop - 8].map(y => {
+            const strip = c.getImageData(0, Math.round(y * dpr), 45, 1).data;
+            return [0, 1, 2].map(k => strip.filter((_, i) => i % 4 === k).sort()[22]);
+          });
+          const blocked = [".site-brand", ".site-actions", ".cp-title", ".cp-dock"].every(selector => {
+            const el = document.querySelector(selector), r = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.left + 4, r.top + r.height / 2));
+          });
           const bg = getComputedStyle(document.body).getPropertyValue("--bg").trim();
           const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
           const luma = hex => rgb(hex).reduce((a, v, i) => {
@@ -4181,14 +4188,14 @@ async function verifyM9(browser, engine) {
           }, .05);
           const ratio = luma(colors.ink) / luma(colors.paper);
           if (colors.bg !== bg || colors.bold !== (style === "brutalist") || Math.max(ratio, 1 / ratio) < 4.5 ||
-              (!colors.astro && Math.abs(red - rgb(bg)[0]) > 3) ||
-              rgb(bg).some((v, i) => Math.abs(v - pixel[i]) > 3) || (id === "astrolabe" &&
+              !blocked || (!colors.astro && samples.some(pixel => rgb(bg).some((v, i) => Math.abs(v - pixel[i]) > 3))) ||
+              (id === "astrolabe" &&
               (colors.accent !== "#E8C782" || JSON.stringify(colors).toLowerCase().includes("#79c2d0")))) bad.push(style + "/" + id);
         }
       }
       return bad;
     }, EYE_PALETTES.map(p => p.id));
-    test(!themes.length, "双风格色盘幕布或对比度 " + themes);
+    test(!themes.length, "双风格色盘、胶囊命中或对比度 " + themes);
     await page.evaluate(() => {
       const lesson = document.querySelector('[data-sec="3.1"]');
       localStorage.setItem("learn.lastSection", JSON.stringify({ courseId: "biol110", sec: "3.1", courseRelHref: lesson.getAttribute("href") }));
@@ -5262,6 +5269,123 @@ async function verifyM12(browser, engine) {
   } finally { await page.close(); }
 }
 
+// 直接取浏览器混合后的颜色，计入浅染滑块和半透明徽章的叠色。
+async function verifyM13(browser, engine) {
+  const test = (ok, message) => check(engine, ok, "M13 " + message);
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.setDefaultTimeout(9000);
+  try {
+    for (const [width, height] of [[1280, 800], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(baseUrl + "/courses/biol110/index.html");
+      await page.click('[data-am="compact"]');
+      await page.waitForSelector(".cp-index.is-on");
+      const issues = await page.evaluate(async ids => {
+        const ctx = document.createElement("canvas").getContext("2d");
+        const luminance = (...layers) => {
+          ctx.clearRect(0, 0, 1, 1);
+          for (const color of layers) {
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, 1, 1);
+          }
+          return ctx.getImageData(0, 0, 1, 1).data.slice(0, 3).reduce((sum, value, i) => {
+            const x = value / 255;
+            return sum + [.2126, .7152, .0722][i] * (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+          }, .05);
+        };
+        const style = s => getComputedStyle(document.querySelector(s));
+        const issues = [], desktop = innerWidth >= 861;
+        for (const id of ids) {
+          window.__labSetPalette(id, null, null, { instant: true });
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const thumb = style(".vmap-jumps .lab-slider-thumb"), main = style(".cp-index.is-on");
+          const badge = style(".cp-index.is-on small"), sub = style(".cp-index.is-on span");
+          for (const item of desktop ? [main, badge, sub] : [main, badge]) {
+            const ratio = luminance(item.color) / luminance(thumb.backgroundColor, item.backgroundColor);
+            if (Math.max(ratio, 1 / ratio) < 4.5) issues.push([id, item.color, ratio]);
+          }
+          if (desktop && (thumb.borderRadius !== "12px" || main.borderLeftWidth !== "0px" ||
+              badge.borderRadius !== "6px" || thumb.borderTopWidth !== "1px" || sub.display === "none" ||
+              getComputedStyle(document.querySelector(".cp-index.is-on"), "::before").content !== "none"))
+            issues.push([id, "选中态"]);
+          if (!desktop && (sub.display !== "none" || parseFloat(thumb.borderRadius) < 30)) issues.push([id, "手机胶囊"]);
+          const bar = style(".site-bar");
+          if (bar.boxShadow !== "none" || bar.borderBottomColor !== "rgba(0, 0, 0, 0)" ||
+              (bar.backgroundImage !== "none") !== (id === "astrolabe")) issues.push([id, "静止顶栏"]);
+        }
+        return issues;
+      }, EYE_PALETTES.map(p => p.id));
+      test(!issues.length, width + " 色盘 " + JSON.stringify(issues));
+      for (const y of [8, 9, 8]) {
+        await page.evaluate(y => scrollTo(0, y), y);
+        await page.waitForFunction(on => {
+          const bar = document.querySelector(".site-bar");
+          return bar.classList.contains("is-scrolled") === on && (getComputedStyle(bar).boxShadow !== "none") === on;
+        }, y > 8);
+      }
+      test(await page.evaluate(() => {
+        document.documentElement.dataset.style = "brutalist";
+        const s = getComputedStyle(document.querySelector(".site-bar"));
+        return s.borderBottomWidth === "2px" && s.borderBottomStyle === "solid";
+      }), "新粗野顶栏描边");
+    }
+
+    // 合成试题覆盖旧卷没有的字段组合，不改动课程源文件。
+    const text = "**重点** 与 `x < y`", answer = text + "\n下一行\n\n第二段";
+    const item = { summary: "一句话", points: [text, "另一个要点"], fx: "x<y", code: "if (x < y) return Math.max(left.getValue(), right.getValue());" };
+    const examData = {
+      id: "preview", title: "测试", wall: [{ ...item, name: text, pit: text, sig: text }, { name: "旧卷", summary: "旧版正文" }],
+      busters: { a: [{ ...item, title: text, desc: text, diff: text }] }, busterTabs: [{ key: "a", label: text }],
+      decisionTree: { root: { q: text, opts: [{ label: text, res: { title: text, tip: text } }] } },
+      sprint: [{ id: "q", stem: text, opts: [text, "其他"], ansIdx: 0, exp: answer }],
+      graded: [{ id: "g", title: text, stem: answer, rubric: [text], ans: answer + "\n$$a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r=s$$", pit: text }],
+      checks: [{ id: "c", text }],
+    };
+    const css = file => fs.readFileSync(path.join(ROOT, "styleguide", file), "utf8");
+    const body = buildExamArenaPage({ course: { id: "biol110", title: "BIOL", archetype: "bio" }, examData,
+      math: createMathRenderer(), probesHtml: "", katexCss: css("katex-inline.css"),
+      baseCss: ["tokens.css", "base.css", "components.css", "controls.css", "style-presets.css"].map(css).join("\n") });
+    await page.route("**/exam-preview.html", route => route.fulfill({ contentType: "text/html; charset=utf-8", body }));
+    for (const [width, height, palette] of [[1280, 800, "paper"], [390, 844, "astrolabe"]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(baseUrl + "/courses/biol110/exam-preview.html");
+      const ok = await page.evaluate(palette => {
+        window.__labSetPalette(palette, null, null, { instant: true });
+        const el = sel => document.querySelector(sel);
+        const click = sel => el(sel).click();
+        const visible = sel => !!el(sel)?.getClientRects().length;
+        const formatted = sel => el(sel)?.querySelector("strong") && el(sel).querySelector("code.ic")?.textContent === "x < y";
+        const paragraphs = sel => el(sel)?.querySelectorAll("p").length === 2 && el(sel).querySelector("br");
+        if (document.documentElement.scrollWidth > innerWidth || !visible(".wall-fx .katex") ||
+            !visible(".wall-fx pre") || getComputedStyle(el(".wall-card:last-child .ea-bio-fx")).fontWeight !== "400") return false;
+        for (const mode of ["formula", "pit", "sig", "all"]) {
+          click('[data-wf="' + mode + '"]');
+          for (const sel of [".wall-points", ".wall-pit", ".wall-sig"]) {
+            if (visible(sel) !== (mode === "all" || el(sel).closest("[data-part]").dataset.part === mode)) return false;
+          }
+        }
+        if (el(".wall-fx pre").scrollWidth > el(".wall-fx pre").clientWidth + 2) return false;
+        click('[data-pane="p-graded"]');
+        if (document.documentElement.scrollWidth > innerWidth) return false;
+        click('[data-gfold-btn="g:sol"]');
+        if (document.documentElement.scrollWidth > innerWidth) return false;
+        click('[data-pane="p-sprint"]');
+        click(".dt-opt");
+        window.LearnStore.setPlugins({ triage: true });
+        click("#sp-start");
+        click('[data-opt="0"]');
+        return [".wall-points", ".wall-pit", ".wall-sig", ".buster-fx", ".buster-diff", ".ck-item", "#dt-res",
+          ".grd-sol-body", ".code-rchip", ".sp-exp"].every(formatted) && paragraphs(".grd-sol-body") && paragraphs(".sp-exp") &&
+          !/\*\*|`/.test(el(".ea-wrap").textContent);
+      }, palette);
+      test(ok, width + " 结构化要点、筛选或行内格式");
+    }
+    test(!errors.length, errors.join(" | "));
+  } finally { await page.close(); }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -5270,7 +5394,7 @@ async function runEngineSuite(engine) {
   const channel = engine === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
-  const stages = [verifyResponsive, verifyWave3, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
+  const stages = [verifyResponsive, verifyWave3, verifyM13, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
     verifyM9Framing, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   async function runStages(_, index) {
     const browser = await playwright[engine].launch({ headless: true, channel });

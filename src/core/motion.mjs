@@ -510,6 +510,18 @@ export const EARLY_MOTION_JS = `(${motionSettings.toString()})().hydrate();`;
 export const MOTION_JS = `
 (function(){
   const {MKEY,MPKEY,MODES,media,prefersReduced,getMode,getPrefs,hydrate}=(${motionSettings.toString()})();
+  const bar=document.querySelector(".site-bar");
+  if(bar){
+    let scrolled=false;
+    function syncTopbar(){
+      const next=window.scrollY>8;
+      if(next===scrolled) return;
+      scrolled=next;
+      bar.classList.toggle("is-scrolled",next);
+    }
+    syncTopbar();
+    window.addEventListener("scroll",syncTopbar,{passive:true});
+  }
   var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
   function syncMotion(){
     var state=hydrate(), m=state.mode;

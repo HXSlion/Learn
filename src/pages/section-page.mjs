@@ -380,6 +380,10 @@ const LESSON_GRAPH_CSS = `
   .lsm-canvas:focus-visible{outline:2px solid var(--orbit);outline-offset:-3px}
   .lsm-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .read-banner{pointer-events:none}
+  .read-banner > div:first-child{
+    background:color-mix(in srgb,var(--paper) 94%,transparent);border-radius:16px;
+    padding:10px 14px;margin:-10px -14px;pointer-events:auto;
+  }
   .read-banner :is(a,button,.lesson-dock-l){pointer-events:auto}
   .lsm-controls{
     position:absolute;bottom:0;left:0;display:flex;align-items:center;gap:2px;padding:4px;margin:0 4% max(16px,env(safe-area-inset-bottom));
@@ -661,7 +665,7 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     const changed = !ready || w !== view.w || h !== view.h || top !== head || bottom !== foot;
     const rebuild = !ready || (w < 720) !== (view.w < 720);
     view.w = w; view.h = h; top = head; bottom = foot;
-    renderer.resize(w, h, Math.max(0, top - 26));
+    renderer.resize(w, h);
     ready = true;
     if (rebuild) layout();
     else if (changed) fit(false);
@@ -728,7 +732,6 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
   function hit(point) {
-    if (point.y < top - 14) return -1;
     const x = (point.x - view.tx) / view.scale, y = (point.y - view.ty) / view.scale;
     return scene.nodes.findIndex(({ n }) => x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h);
   }
