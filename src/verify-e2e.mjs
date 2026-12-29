@@ -2169,9 +2169,16 @@ async function verifyM6(browser, engine) {
       new MutationObserver(() => window.draws++).observe(cv, { attributes: true, attributeFilter: ["width"] });
     });
     await page.waitForFunction(() => window.draws > 2);
-    const sampleMs = ci ? 400 : 1000;
     const measure = async (label, active) => {
-      await page.waitForTimeout(350);
+      // 视口和跨页签恢复都是异步的。等到新首帧，再独立检查后续至少两次重绘。
+      // 停绘仍按原来的等待时间和采样窗严格检查零次。
+      if (active) {
+        const before = await page.evaluate(() => window.draws);
+        await page.waitForFunction(n => window.draws > n, before, { timeout: 5000 });
+      } else {
+        await page.waitForTimeout(350);
+      }
+      const sampleMs = ci ? (active ? 800 : 400) : 1000;
       const count = await page.evaluate(async ms => {
         const start = window.draws;
         await new Promise(resolve => setTimeout(resolve, ms));
@@ -5004,16 +5011,21 @@ async function verifyM11(browser, engine) {
           return fill.apply(this, arguments);
         };
         const bounds = c.getBoundingClientRect();
-        for (const target of [.5, .51, .5, .49, .5]) {
+        // 穿插相邻倍率，确保五个 50% 样本都来自独立重绘。
+        for (const target of [.5, .51, .5, .49, .5, .51, .5, .49, .5]) {
+          const before = m.stats().frames;
           c.dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, deltaY: Math.log(m.scale / target) / .008,
             clientX: bounds.width / 2, clientY: bounds.y + bounds.height / 2, cancelable: true }));
           await new Promise(requestAnimationFrame);
-          if (Math.abs(m.scale - .5) < .001) samples.push(m.stats().duration);
+          const { frames, duration } = m.stats();
+          if (target === .5 && frames > before && Math.abs(m.scale - .5) < .001) samples.push(duration);
         }
-        return { headers, median: samples.sort((a,b) => a - b)[1] };
+        return { headers, count: samples.length, median: samples.sort((a, b) => a - b)[2] };
       });
       times.push(sample.median);
-      test(sample.headers.includes("本节终点") && sample.headers.every(h => h.length <= 28) && sample.median < 2,
+      // WebKit 的整数毫秒计时可能把略过 1 ms 的绘制记为 2 ms，只允许该边界值。
+      const timely = engine === "webkit" ? sample.median <= 2 : sample.median < 2;
+      test(sample.headers.includes("本节终点") && sample.headers.every(h => h.length <= 28) && sample.count === 5 && timely,
         id + " 终点顶标或 50% 绘制异常 " + JSON.stringify(sample).slice(0, 140));
     }
     console.log("  M11 " + JSON.stringify({ palettes: ids.length, sky, heights, terminals, medianMs50: times }));
