@@ -1993,6 +1993,37 @@ body.has-topbar{
   .site-ctx{display:none}
 }
 
+/* 课内导航随正文滚动，星图只在宽屏顶栏显示同一组链接。 */
+[data-gl-toggle]::after{content:"已关闭";font-weight:600;color:inherit}
+[data-gl-toggle][aria-pressed="true"]::after{content:"已开启"}
+.course-subnav{
+  display:flex;align-items:center;gap:4px;max-width:1120px;margin:0 auto;
+  padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+}
+.course-subnav::-webkit-scrollbar{display:none}
+.course-subnav a{
+  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border-radius:99px;padding:7px 14px;
+}
+.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav a:focus-visible{outline-offset:-2px}
+body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+@media(min-width:1024px){
+  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(max-width:600px){
+  .site-rev-lbl{display:none}
+  .site-actions .site-rev-btn{width:34px;padding-inline:0}
+  .course-subnav{padding-inline:12px}
+  .course-subnav a{padding-inline:18px}
+}
+@media(max-width:410px){
+  .site-actions [data-lab-theme] span{display:none}
+}
+@media print{.course-subnav{display:none!important}}
+
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
    - 两套与阅读、编程及限定配色完全正交的界面皮肤：
@@ -2050,7 +2081,7 @@ body.has-topbar{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-  body[data-cp-atlas] :is(.site-brand,.site-actions){
+  body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill){
     pointer-events:auto;border-radius:99px;border:1px solid var(--lab-border-soft);
     background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
   }
@@ -4645,6 +4676,8 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   .lesson-neighbors a{color:var(--accent)}
 }
 @media screen and (width < 720px){
+  body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
+  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
   body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
@@ -5500,6 +5533,15 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   border-bottom:1.5px dotted color-mix(in srgb,var(--accent) 72%,transparent);
   vertical-align:baseline;
 }
+.gl-anchor.is-auto{
+  display:inline;padding:0;margin:0;border-radius:2px;background:none;font:inherit;
+  letter-spacing:inherit;white-space:normal;text-align:inherit;border-bottom:1px dashed currentColor;
+}
+html[data-gl-hints="off"] .gl-anchor.is-auto{
+  appearance:none;pointer-events:none;color:inherit!important;-webkit-text-fill-color:currentColor;
+  background:none;border:0;opacity:1;cursor:text;
+}
+@media print{.gl-anchor.is-auto{color:inherit!important;border:none!important;background:none!important}}
 .gl-anchor.is-code{
   font:700 .88em/1.46 ui-monospace,SFMono-Regular,Menlo,monospace;
   padding:1px 7px;border:1px dashed color-mix(in srgb,var(--accent) 52%,transparent);
@@ -6004,6 +6046,18 @@ html[data-style="brutalist"] body.is-open-layout .term-content .gl-fold.is-open{
 .term-content :is(.bo-vdetail-en,.bo-jump-btn,.bo-vdetail-tier.is-core,.gl-scope.is-exam){
   color:color-mix(in srgb,var(--accent) 72%,var(--ink));
 }
+#gl-side-note{
+  position:sticky;top:0;z-index:3;margin:0 0 16px;width:100%;max-height:calc(100dvh - 136px);
+  overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--lab-border-soft);
+  border-radius:16px;background:var(--lab-surface);color:var(--ink);box-shadow:0 3px 10px #0001;
+}
+#gl-side-note .term-content{padding:0;max-height:none}
+#gl-side-note .bo-vdetail-def{font-size:14px}
+.gl-auto-detail{overflow-wrap:anywhere}
+.gl-auto-detail .bo-vdetail-hd{display:grid;gap:5px}
+.gl-auto-detail .bo-vdetail-en{font:800 18px/1.25 var(--round)}
+.gl-auto-detail .bo-vdetail-zh{font-size:15px}
+.gl-auto-detail .bo-vdetail-actions{gap:6px;flex-wrap:wrap}
 @media (width < 768px){
   html:has(.term-popup[open]){overflow:hidden;overscroll-behavior:none}
   .term-popup{
@@ -6024,7 +6078,13 @@ html[data-motion="off"] .term-popup::backdrop{transition:none}
 @media (prefers-reduced-motion:reduce){
   .term-popup,.term-popup::backdrop{transition:none}
 }
-@media print{.term-popup,.term-popup::backdrop{display:none!important}}
+body.is-focus .term-popup.is-auto-sheet::backdrop{background:rgba(12,15,32,.3)}
+body.is-focus .term-popup.is-auto-sheet{
+  inset:auto 0 0;margin:auto;width:min(560px,100%);max-height:46dvh;border-radius:22px 22px 0 0;
+}
+.is-auto-sheet::before{display:none}
+.is-auto-sheet .term-content{max-height:calc(46dvh - 28px)}
+@media print{#gl-side-note,.term-popup,.term-popup::backdrop{display:none!important}}
 .bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bo-dict-link{
   display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
@@ -6264,6 +6324,11 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
+  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
+  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
+    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
+  }
+  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -6437,7 +6502,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     return { mode, prefs };
   }
   return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
-})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
+})().hydrate();try{if(localStorage.getItem("learn.bilingualHints")==="off")document.documentElement.dataset.glHints="off";var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -6445,13 +6510,18 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
       <a class="site-brand" href="../../../../index.html"><span class="dot"></span><span>Learn</span></a>
       <button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">综合科学 · 生物学 §3.1</span><span class="site-ctx-short">§3.1 目录</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>
     </div>
+
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
+      <a class="lab-btn is-ghost site-rev-btn" href="../../../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
       <a class="lab-btn is-ghost" href="../../../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
     </div>
   </div>
 </header>
+<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+    <a href="../../index.html" aria-current="page">星图与目录</a><a href="../../glossary.html">双语词典</a><a href="../../exam-midterm.html">期中冲刺</a><a href="../../exam-final.html">期末冲刺</a>
+  </nav>
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -6565,6 +6635,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
 
+        <button type="button" class="switch-pill" data-gl-toggle aria-pressed="true">双语术语提示</button>
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
         <button type="button" class="switch-pill" data-reset-lesson>重学本节</button>
       </div>
@@ -6613,7 +6684,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>氧化还原（OIL RIG）与 NAD+ 电子摆渡车：一步步把高能电子安全卸下来</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">如果把一勺葡萄糖直接倒进烧杯里点火燃烧，化学方程式与细胞呼吸一模一样：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">C</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">12</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Energy</span></span></span></span></span>。这是一场典型的<strong>分解代谢（catabolic pathway）</strong>和<strong>放能反应（exergonic reaction）</strong>。但活细胞绝不能这么干——一瞬间把全部能量炸成热能，细胞里的酶早就变性报废了。演化的天才之处在于把这场剧烈燃烧拆成几十道温和的小台阶，让电子顺着阶梯一步步往下落，每落一步就把释放的自由能存进 <strong>ATP</strong> 这种通用能量硬币。</p></div><div class="on-para" data-on-para="1"><p class="on-p">要看懂后面整整两周的细胞呼吸和光合作用，先得把化学里的 <button type="button" class="gl-anchor" data-gl-key="b0-p1-oil_rig" data-press aria-haspopup="dialog" aria-expanded="false"><span>氧化还原反应（Redox Reactions）</span><i class="gl-plus" aria-hidden="true"></i></button> 彻底刻进直觉。在葡萄糖分子里，大量电子被碳原子和氢原子平分，离原子核较远、处于高势能状态；而氧气（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>）里的氧原子电负性极强，像一块超级磁铁死死拉住电子。只要电子从碳-氢键搬家到氧原子怀抱（生成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span></span></span></span>），势能骤降，就能释放出大量可用于合成 ATP 的能量！期末模拟卷第 4 题就考过最朴素的定义：<strong>一个分子变得更被氧化（more oxidized），本质上是它失去了电子（loses an electron）</strong>，而不是失去质子或改变形状。</p></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">如果把一勺葡萄糖直接倒进烧杯里点火燃烧，化学方程式与细胞呼吸一模一样：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">C</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">12</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Energy</span></span></span></span></span>。这是一场典型的<strong>分解代谢（<button type="button" class="gl-anchor is-auto" data-gl-auto="catabolic-pathway" aria-expanded="false" aria-haspopup="dialog">catabolic pathway</button>）</strong>和<strong>放能反应（<button type="button" class="gl-anchor is-auto" data-gl-auto="exergonic-reaction" aria-expanded="false" aria-haspopup="dialog">exergonic reaction</button>）</strong>。但活细胞绝不能这么干——一瞬间把全部能量炸成热能，细胞里的酶早就变性报废了。演化的天才之处在于把这场剧烈燃烧拆成几十道温和的小台阶，让电子顺着阶梯一步步往下落，每落一步就把释放的自由能存进 <strong>ATP</strong> 这种通用能量硬币。</p></div><div class="on-para" data-on-para="1"><p class="on-p">要看懂后面整整两周的细胞呼吸和光合作用，先得把化学里的 <button type="button" class="gl-anchor" data-gl-key="b0-p1-oil_rig" data-press aria-haspopup="dialog" aria-expanded="false"><span>氧化还原反应（Redox Reactions）</span><i class="gl-plus" aria-hidden="true"></i></button> 彻底刻进直觉。在葡萄糖分子里，大量电子被碳原子和氢原子平分，离原子核较远、处于高势能状态；而氧气（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>）里的氧原子电负性极强，像一块超级磁铁死死拉住电子。只要电子从碳-氢键搬家到氧原子怀抱（生成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span></span></span></span>），势能骤降，就能释放出大量可用于合成 ATP 的能量！期末模拟卷第 4 题就考过最朴素的定义：<strong>一个分子变得更被氧化（more oxidized），本质上是它失去了电子（loses an electron）</strong>，而不是失去质子或改变形状。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-oil_rig">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6626,7 +6697,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
                     <p>英文黄金口诀 <strong>OIL RIG</strong>：<strong>O</strong>xidation <strong>I</strong>s <strong>L</strong>oss of electrons（氧化 = 失电子），<strong>R</strong>eduction <strong>I</strong>s <strong>G</strong>ain of electrons（还原 = 得电子）。在细胞呼吸中，葡萄糖把电子交出去，是<strong>还原剂（reducing agent）</strong>，自身被<strong>氧化</strong>成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 抢走电子，是强<strong>氧化剂（oxidizing agent）</strong>，自身被<strong>还原</strong>成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span></span></span></span>。</p>
                   </div>
                 </div>
-              </div></div><div class="on-para" data-on-para="2"><p class="on-p">既然细胞不让葡萄糖直接撞上氧气，那谁来一趟趟替它搬运高能电子？答案是辅酶 <button type="button" class="gl-anchor" data-gl-key="b0-p2-nad_shuttle" data-press aria-haspopup="dialog" aria-expanded="false"><span>电子摆渡车 NAD+ / NADH</span><i class="gl-plus" aria-hidden="true"></i></button>。在糖酵解和柠檬酸循环里，<strong>脱氢酶（dehydrogenase）</strong>像一只精准的机械臂，从食物分子上摘下 <strong>2 个氢原子</strong>（即 <code class="ic">2 个电子 + 2 个质子 H+</code>），把其中 <code class="ic">2 个电子 + 1 个 H+</code> 稳稳装上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">NAD</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 变成满载高能电子的 <strong>NADH</strong>，剩下的 1 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 放进溶液。你可以把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">NAD</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 想象成空着货厢的电车，装满电子就变成 <strong>NADH</strong>（另一款同款摆渡车是 <strong>FAD → FADH2</strong>），拉着宝贵的高能电子奔向线粒体内膜去换取海量 ATP！</p></div><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="2"><p class="on-p">既然细胞不让葡萄糖直接撞上氧气，那谁来一趟趟替它搬运高能电子？答案是辅酶 <button type="button" class="gl-anchor" data-gl-key="b0-p2-nad_shuttle" data-press aria-haspopup="dialog" aria-expanded="false"><span>电子摆渡车 NAD+ / NADH</span><i class="gl-plus" aria-hidden="true"></i></button>。在糖酵解和柠檬酸循环里，<strong>脱氢酶（<button type="button" class="gl-anchor is-auto" data-gl-auto="dehydrogenase" aria-expanded="false" aria-haspopup="dialog">dehydrogenase</button>）</strong>像一只精准的机械臂，从食物分子上摘下 <strong>2 个氢原子</strong>（即 <code class="ic">2 个电子 + 2 个质子 H+</code>），把其中 <code class="ic">2 个电子 + 1 个 H+</code> 稳稳装上 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">NAD</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 变成满载高能电子的 <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="nadh" aria-expanded="false" aria-haspopup="dialog">NADH</button></strong>，剩下的 1 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 放进溶液。你可以把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">NAD</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 想象成空着货厢的电车，装满电子就变成 <strong>NADH</strong>（另一款同款摆渡车是 <strong>FAD → <button type="button" class="gl-anchor is-auto" data-gl-auto="fadh2" aria-expanded="false" aria-haspopup="dialog">FADH2</button></strong>），拉着宝贵的高能电子奔向线粒体内膜去换取海量 ATP！</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p2-nad_shuttle">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6705,7 +6776,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>不进线粒体、不要氧气、也不放一粒 CO2：6 碳糖劈成两半净赚 2 ATP</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">细胞呼吸的第一站叫<strong>糖酵解（glycolysis，字面意思就是「劈开糖」）</strong>，全程发生在<strong>细胞质溶胶（cytosol）</strong>里——它完全不需要线粒体，也不管外界有没有氧气（所以厌氧细菌和人类红细胞都能照常跑糖酵解）。整条 10 步流水线分成界限分明的上下半场：</p></div><div class="on-para" data-on-para="1"><p class="on-p">上半场叫<strong>能量投入期（Energy Investment Phase）</strong>：细胞像开店先垫付启动资金一样，先花掉 <strong>2 分子 ATP</strong> 把稳定的 6 碳葡萄糖磷酸化激活并劈成两半（两个 3 碳糖）。下半场叫<strong>能量回收期（Energy Payoff Phase）</strong>：这两段 3 碳骨架被氧化脱氢，靠<strong>底物水平磷酸化</strong>一口气赚回 <strong>4 分子 ATP</strong>，同时给 2 辆空车装上电子变成 <strong>2 NADH</strong>，并脱出 <strong>2 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span></span></span></span></strong>，最终剩下 <strong>2 分子丙酮酸（pyruvate，各含 3 个碳）</strong>。</p></div><div class="on-para" data-on-para="2"><p class="on-p">拿出账本算净账（记住考试全按 <strong>1 分子葡萄糖</strong>算！）：投入 2 ATP、收回 4 ATP，因此<strong>净产 2 ATP + 2 NADH + 2 丙酮酸 + 2 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span></span></span></span></strong>。这里藏着两个期中高频易错点：第一，<strong>糖酵解全程释放 0 分子 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></strong>——葡萄糖原本的 6 个碳原子一个没少，全部乖乖待在 2 个 3 碳丙酮酸里；第二，糖酵解的 2 ATP 只是开胃小菜，葡萄糖绝大部分化学能此刻依然封存在那 2 个丙酮酸和 2 个 NADH 里！</p></div>
+    <div class="on-para" data-on-para="0"><p class="on-p">细胞呼吸的第一站叫<strong>糖酵解（<button type="button" class="gl-anchor is-auto" data-gl-auto="glycolysis" aria-expanded="false" aria-haspopup="dialog">glycolysis</button>，字面意思就是「劈开糖」）</strong>，全程发生在<strong>细胞质溶胶（<button type="button" class="gl-anchor is-auto" data-gl-auto="cytosol" aria-expanded="false" aria-haspopup="dialog">cytosol</button>）</strong>里——它完全不需要线粒体，也不管外界有没有氧气（所以厌氧细菌和人类红细胞都能照常跑糖酵解）。整条 10 步流水线分成界限分明的上下半场：</p></div><div class="on-para" data-on-para="1"><p class="on-p">上半场叫<strong>能量投入期（Energy Investment Phase）</strong>：细胞像开店先垫付启动资金一样，先花掉 <strong>2 分子 ATP</strong> 把稳定的 6 碳葡萄糖磷酸化激活并劈成两半（两个 3 碳糖）。下半场叫<strong>能量回收期（Energy Payoff Phase）</strong>：这两段 3 碳骨架被氧化脱氢，靠<strong>底物水平磷酸化</strong>一口气赚回 <strong>4 分子 ATP</strong>，同时给 2 辆空车装上电子变成 <strong>2 NADH</strong>，并脱出 <strong>2 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span></span></span></span></strong>，最终剩下 <strong>2 分子丙酮酸（<button type="button" class="gl-anchor is-auto" data-gl-auto="pyruvate" aria-expanded="false" aria-haspopup="dialog">pyruvate</button>，各含 3 个碳）</strong>。</p></div><div class="on-para" data-on-para="2"><p class="on-p">拿出账本算净账（记住考试全按 <strong>1 分子葡萄糖</strong>算！）：投入 2 ATP、收回 4 ATP，因此<strong>净产 2 ATP + 2 NADH + 2 丙酮酸 + 2 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span></span></span></span></strong>。这里藏着两个期中高频易错点：第一，<strong>糖酵解全程释放 0 分子 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></strong>——葡萄糖原本的 6 个碳原子一个没少，全部乖乖待在 2 个 3 碳丙酮酸里；第二，糖酵解的 2 ATP 只是开胃小菜，葡萄糖绝大部分化学能此刻依然封存在那 2 个丙酮酸和 2 个 NADH 里！</p></div>
 
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6759,7 +6830,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>进门先「剪碳挂通行证」，再转两圈把 6 个碳彻底拆成 CO2 与满车电子</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">只要环境里有氧气，2 分子丙酮酸就会经主动运输穿过线粒体双层膜，进入<strong>线粒体基质（mitochondrial matrix）</strong>。在进入主循环前，<strong>丙酮酸脱氢酶（pyruvate dehydrogenase）</strong>这个多酶复合体会给每个 3 碳丙酮酸做一次「三步进门安检」——这叫<strong>丙酮酸氧化（Pyruvate Oxidation）</strong>：① 剪掉 1 个羧基，以 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></strong> 形式放出（这是呼吸过程<strong>第一次释放 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></strong>！）；② 剩下的 2 碳碎片被氧化，顺手把电子装给 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">NAD</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 产 1 个 <strong>NADH</strong>；③ 挂上含硫的<strong>辅酶 A（CoA）</strong>，制成高活性的 2 碳分子 <strong>乙酰辅酶 A（Acetyl CoA）</strong>。因为 1 个葡萄糖劈出了 <strong>2 个丙酮酸</strong>，这步总计产出：<strong>2 Acetyl CoA + 2 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> + 2 NADH</strong>，注意它<strong>不产一粒 ATP（0 ATP）</strong>！</p></div><div class="on-para" data-on-para="1"><p class="on-p">接着，2 分子乙酰 CoA 依次驶入同样位于<strong>线粒体基质</strong>的<strong>柠檬酸循环（Citric Acid Cycle，又称 Krebs Cycle）</strong>。每一圈的开场非常优雅：2 碳乙酰基甩掉 CoA，与循环里常驻的 4 碳分子<strong>草酰乙酸（oxaloacetate）</strong>牵手拼成 6 碳的<strong>柠檬酸（citrate）</strong>；随后经过 7 步连续酶促拆解，依次剪掉 <strong>2 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></strong>，重新变回 4 碳草酰乙酸迎接下一辆乙酰 CoA——所以才叫「循环」！每转 <strong>1 圈</strong>（消耗 1 个 Acetyl CoA），能收割 <code class="ic">1 ATP + 3 NADH + 1 FADH2 + 2 CO2</code>。</p></div><div class="on-para" data-on-para="2"><p class="on-p">但期末考题几乎总按 <strong>1 分子葡萄糖</strong>发问——<strong>千万记得乘以 2 圈</strong>！2 圈柠檬酸循环净产：<strong>2 ATP（底物水平磷酸化）+ 6 NADH + 2 FADH2 + 4 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></strong>。算算碳原子去向：丙酮酸氧化放的 <code class="ic">2 CO2</code> 加上柠檬酸循环放的 <code class="ic">4 CO2</code>，正好等于 <code class="ic">6 CO2</code>——至此，葡萄糖原本的 6 个碳已彻底拆解完毕！请牢记模拟卷第 21 题的终极结论：<strong>柠檬酸循环最大的能量成就，绝不是那区区 2 个 ATP，而是收割了海量高能电子载体（NADH 与 FADH2）</strong>。看下面两张图，把三站场所与精确数字一次印进脑海：</p></div>
+    <div class="on-para" data-on-para="0"><p class="on-p">只要环境里有氧气，2 分子丙酮酸就会经主动运输穿过线粒体双层膜，进入<strong>线粒体基质（<button type="button" class="gl-anchor is-auto" data-gl-auto="mitochondrial-matrix" aria-expanded="false" aria-haspopup="dialog">mitochondrial matrix</button>）</strong>。在进入主循环前，<strong>丙酮酸脱氢酶（pyruvate dehydrogenase）</strong>这个多酶复合体会给每个 3 碳丙酮酸做一次「三步进门安检」——这叫<strong>丙酮酸氧化（<button type="button" class="gl-anchor is-auto" data-gl-auto="pyruvate-oxidation" aria-expanded="false" aria-haspopup="dialog">Pyruvate Oxidation</button>）</strong>：① 剪掉 1 个羧基，以 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></strong> 形式放出（这是呼吸过程<strong>第一次释放 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></strong>！）；② 剩下的 2 碳碎片被氧化，顺手把电子装给 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8446em;"></span><span class="mord"><span class="mord text"><span class="mord">NAD</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8446em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span></span></span></span> 产 1 个 <strong>NADH</strong>；③ 挂上含硫的<strong>辅酶 A（CoA）</strong>，制成高活性的 2 碳分子 <strong>乙酰辅酶 A（<button type="button" class="gl-anchor is-auto" data-gl-auto="acetyl-coa" aria-expanded="false" aria-haspopup="dialog">Acetyl CoA</button>）</strong>。因为 1 个葡萄糖劈出了 <strong>2 个丙酮酸</strong>，这步总计产出：<strong>2 Acetyl CoA + 2 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> + 2 NADH</strong>，注意它<strong>不产一粒 ATP（0 ATP）</strong>！</p></div><div class="on-para" data-on-para="1"><p class="on-p">接着，2 分子乙酰 CoA 依次驶入同样位于<strong>线粒体基质</strong>的<strong>柠檬酸循环（Citric Acid Cycle，又称 <button type="button" class="gl-anchor is-auto" data-gl-auto="citric-acid-cycle-krebs-cycle" aria-expanded="false" aria-haspopup="dialog">Krebs Cycle</button>）</strong>。每一圈的开场非常优雅：2 碳乙酰基甩掉 CoA，与循环里常驻的 4 碳分子<strong>草酰乙酸（oxaloacetate）</strong>牵手拼成 6 碳的<strong>柠檬酸（citrate）</strong>；随后经过 7 步连续酶促拆解，依次剪掉 <strong>2 个 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></strong>，重新变回 4 碳草酰乙酸迎接下一辆乙酰 CoA——所以才叫「循环」！每转 <strong>1 圈</strong>（消耗 1 个 Acetyl CoA），能收割 <code class="ic">1 ATP + 3 NADH + 1 FADH2 + 2 CO2</code>。</p></div><div class="on-para" data-on-para="2"><p class="on-p">但期末考题几乎总按 <strong>1 分子葡萄糖</strong>发问——<strong>千万记得乘以 2 圈</strong>！2 圈柠檬酸循环净产：<strong>2 ATP（底物水平磷酸化）+ 6 NADH + 2 FADH2 + 4 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">CO</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></strong>。算算碳原子去向：丙酮酸氧化放的 <code class="ic">2 CO2</code> 加上柠檬酸循环放的 <code class="ic">4 CO2</code>，正好等于 <code class="ic">6 CO2</code>——至此，葡萄糖原本的 6 个碳已彻底拆解完毕！请牢记模拟卷第 21 题的终极结论：<strong>柠檬酸循环最大的能量成就，绝不是那区区 2 个 ATP，而是收割了海量高能电子载体（NADH 与 FADH2）</strong>。看下面两张图，把三站场所与精确数字一次印进脑海：</p></div>
 
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -7425,7 +7496,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-2" data-qplain="[Mock Exam 真题] A new drug strongly inhibits phosphoglucoisomerase, an enzyme in glycolysis. Why would this dru" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>3.</b> [Mock Exam 真题] A new drug strongly inhibits <strong>phosphoglucoisomerase</strong>, an enzyme in <strong>glycolysis</strong>. Why would this drug be unsafe as an antibiotic for treating bacterial infections in humans?</div>
+              <div class="drill-stem"><b>3.</b> [Mock Exam 真题] A new drug strongly inhibits <strong>phosphoglucoisomerase</strong>, an enzyme in <strong>glycolysis</strong>. Why would this drug be unsafe as an <button type="button" class="gl-anchor is-auto" data-gl-auto="antibiotic" aria-expanded="false" aria-haspopup="dialog">antibiotic</button> for treating bacterial infections in humans?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7475,7 +7546,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-3" data-qplain="For one molecule of glucose processed completely through glycolysis, pyruvate oxidation, and the citric acid c" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>4.</b> For <strong>one molecule of glucose</strong> processed completely through <strong>glycolysis, pyruvate oxidation, and the citric acid cycle</strong> (before oxidative phosphorylation), what are the <strong>total CO2</strong> and <strong>total net ATP</strong> produced so far?</div>
+              <div class="drill-stem"><b>4.</b> For <strong>one molecule of <button type="button" class="gl-anchor is-auto" data-gl-auto="glucose" aria-expanded="false" aria-haspopup="dialog">glucose</button></strong> processed completely through <strong>glycolysis, pyruvate oxidation, and the citric acid cycle</strong> (before <button type="button" class="gl-anchor is-auto" data-gl-auto="oxidative-phosphorylation" aria-expanded="false" aria-haspopup="dialog">oxidative phosphorylation</button>), what are the <strong>total CO2</strong> and <strong>total net ATP</strong> produced so far?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7525,7 +7596,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-4" data-qplain="[SAQ 英文踩分练习] Identify the exact cellular location of glycolysis, pyruvate oxidation, and the citric acid cycle" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>5.</b> [SAQ 英文踩分练习] Identify the exact <strong>cellular location</strong> of glycolysis, pyruvate oxidation, and the citric acid cycle in a eukaryotic cell, and state the <strong>net products per glucose</strong> of the citric acid cycle (2 turns).</div>
+              <div class="drill-stem"><b>5.</b> [SAQ 英文踩分练习] Identify the exact <strong>cellular location</strong> of glycolysis, pyruvate oxidation, and the citric acid cycle in a <button type="button" class="gl-anchor is-auto" data-gl-auto="eukaryotic-cell" aria-expanded="false" aria-haspopup="dialog">eukaryotic cell</button>, and state the <strong>net products per glucose</strong> of the citric acid cycle (2 turns).</div>
               <div class="drill-zh-wrap" data-drill-zh>
                 <button type="button" class="drill-zh-btn" data-drill-zh-btn aria-expanded="false">中文题意</button>
                 <div class="smooth-fold drill-zh-fold" data-drill-zh-fold>
@@ -8956,6 +9027,8 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    reviewPrefs:"learn.reviewPrefs.v1",
+    glossary:"learn.glossary.v1",
     notes:"learn.notes.v1",
     nodes:"learn.nodes.v1",
     overlay:"learn.overlay.v1",
@@ -10025,6 +10098,22 @@ window.__learnIcon=window.__labIcon=(function(){
       Object.keys(skillMiss).forEach(function(sk){if(skillMiss[sk]>=2) out.repeatSkills++;});
       return out;
     },
+    reviewDate:function(){return new Date().toLocaleDateString("sv-SE");},
+    getReviewPrefs:function(){
+      var p=readJson(KEYS.reviewPrefs,{dailyNewLimit:15,introducedByDate:{}});
+      if(![0,10,15,25].includes(p.dailyNewLimit)) p.dailyNewLimit=15;
+      var date=this.reviewDate(), list=p.introducedByDate?.[date];
+      p.introducedByDate=Array.isArray(list)?{[date]:[...new Set(list.filter(k=>typeof k==="string"))]}:{};
+      return p;
+    },
+    setReviewPrefs:function(p){
+      if(!plainObject(p) || ![0,10,15,25].includes(p.dailyNewLimit) || !plainObject(p.introducedByDate)) return {ok:false};
+      var date=this.reviewDate(), keys=p.introducedByDate[date]||[];
+      if(!Array.isArray(keys) || !keys.every(k=>typeof k==="string")) return {ok:false};
+      // 恢复备份也不能退回当日已用额度。跨日只保留当前本地日期。
+      var seen=new Set([...(this.getReviewPrefs().introducedByDate[date]||[]),...keys]);
+      return writeJson(KEYS.reviewPrefs,{dailyNewLimit:p.dailyNewLimit,introducedByDate:{[date]:[...seen]}});
+    },
     getMemoryMap:function(){return readMemoryMap();},
     previewMemoryInterval:function(prev,grade){return scheduleMemory(prev,grade,0).intervalDays;},
     gradeMemory:function(entry, grade){
@@ -10044,8 +10133,7 @@ window.__learnIcon=window.__labIcon=(function(){
         dueAt:sched.dueAt,
         updatedAt:now
       });
-      writeMemoryMap(map);
-      return map[key];
+      return writeMemoryMap(map).ok ? map[key] : null;
     },
     importMemory:function(incoming){
       if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
@@ -10072,6 +10160,22 @@ window.__learnIcon=window.__labIcon=(function(){
   var DAY_KEY="learn-last-day";
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
+  const hintKey="learn.bilingualHints";
+  function applyHints(on){
+    document.documentElement.dataset.glHints=on?"on":"off";
+    document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.setAttribute("aria-pressed",String(on)));
+    document.querySelectorAll("[data-gl-auto]").forEach(b=>{b.disabled=!on;b.inert=!on;});
+    if(!on) document.dispatchEvent(new Event("learn:hints-off"));
+  }
+  applyHints(document.documentElement.dataset.glHints!=="off");
+  document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.addEventListener("click",()=>{
+    const on=b.getAttribute("aria-pressed")!=="true";
+    applyHints(on);
+    try{localStorage.setItem(hintKey,on?"on":"off");}catch{window.__labToast?.("未能保存阅读偏好");}
+  }));
+  window.addEventListener("storage",e=>{
+    if(!e.key || e.key===hintKey) applyHints(e.newValue!=="off");
+  });
   var STYLE_KEY="learn-style";
   var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0B0F20","card":"#131830","accent":"#E8C782","pillBg":"#45395A","primary":"#E6C27A","onPrimary":"#171324","ink":"#F4EFE3","desc":"深靛夜空中，暖金细线串起北斗七星，伴你静心夜读"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
@@ -12222,6 +12326,7 @@ window.__learnIcon=window.__labIcon=(function(){
 })();
 </script>
 <script type="application/json" id="lesson-map-data">{"courseId":"biol110","id":"biol110/w3/3.1","nodeId":"respiration-redox","storageKey":"biol110::node-respiration-redox","ledgerKeys":["biol110/w3/3.1::d-1-0","biol110/w3/3.1::d-1-1","biol110/w3/3.1::d-1-2","biol110/w3/3.1::d-1-3","biol110/w3/3.1::d-1-4","biol110/exam-midterm::bio-sp-6","biol110/exam-midterm::bio-sp-7","biol110/exam-midterm::bio-mt-3"],"blocks":[{"id":"redox","blockIndices":[0],"kind":"concept","title":"氧化还原与电子载体"},{"id":"carbon","blockIndices":[1,2],"kind":"concept","title":"追踪葡萄糖的碳"},{"id":"yields","blockIndices":[3,4],"kind":"visual","title":"各阶段场所与产物"},{"id":"respiration-review","blockIndices":[5,6,7],"kind":"practice","title":"呼吸收支自测"}]}</script>
+<script type="application/json" id="learn-auto-gloss-data">[{"slug":"catabolic-pathway","en":"catabolic pathway","ph":"","zhHtml":"分解代谢通路（拆大分子放能）","defHtml":"把复杂有机物分解成简单分子并释放能量的代谢路径（细胞呼吸即典型分解放能通路）。","warnHtml":""},{"slug":"exergonic-reaction","en":"exergonic reaction","ph":"","zhHtml":"放能反应（自由能下降）","defHtml":"在给定条件下吉布斯自由能变化为负的反应。释放的自由能可通过反应偶联用于合成 ATP，反应本身仍可能需要跨越活化能垒。","warnHtml":""},{"slug":"dehydrogenase","en":"dehydrogenase","ph":"","zhHtml":"脱氢酶","defHtml":"催化底物脱氢并将电子交给受体的酶（enzyme）。以 NAD+ 为受体时，两个电子和一个质子随氢负离子转给 NAD+。","warnHtml":""},{"slug":"nadh","en":"NADH","ph":"","zhHtml":"还原型烟酰胺腺嘌呤二核苷酸","defHtml":"NAD+ 接受电子后生成的还原型辅酶，可向呼吸链等途径提供电子，重新氧化为 NAD+。","warnHtml":""},{"slug":"fadh2","en":"FADH2","ph":"","zhHtml":"还原型黄素腺嘌呤二核苷酸","defHtml":"FAD 接受两个电子和两个质子形成的还原型辅酶。在柠檬酸循环中，琥珀酸脱氢酶上的 FADH2 将电子传给泛醌。","warnHtml":""},{"slug":"glycolysis","en":"glycolysis","ph":"[ɡlaɪˈkɒlɪsɪs]","zhHtml":"糖酵解（胞质，6C→2丙酮酸）","defHtml":"在胞质溶胶中将一分子葡萄糖分解为两分子丙酮酸的十步通路，不直接消耗氧，净产两个 ATP 和两个 NADH（two NADH）。","warnHtml":""},{"slug":"cytosol","en":"cytosol","ph":"[ˈsaɪtəsɒl]","zhHtml":"细胞质溶胶（半流体胞液）","defHtml":"细胞内的水相部分，含有溶解的离子、蛋白质和小分子。许多代谢反应在这里发生。","warnHtml":""},{"slug":"pyruvate","en":"pyruvate","ph":"[paɪˈruːveɪt]","zhHtml":"丙酮酸（3 碳糖酵解终产物）","defHtml":"糖酵解生成的三碳有机酸的阴离子。在有氧呼吸中可经氧化脱羧生成乙酰辅酶 A，也可进入发酵途径。","warnHtml":""},{"slug":"mitochondrial-matrix","en":"mitochondrial matrix","ph":"","zhHtml":"线粒体基质（丙酮酸氧化与 CAC 场所）","defHtml":"线粒体内膜包围的水相空间，含有丙酮酸脱氢酶复合体和柠檬酸循环的大多数酶。","warnHtml":""},{"slug":"pyruvate-oxidation","en":"pyruvate oxidation","ph":"","zhHtml":"丙酮酸氧化（基质，释 2 CO2，0 ATP）","defHtml":"在原核胞质或真核线粒体基质中，丙酮酸脱氢酶将 2 分子丙酮酸转化为 2 Acetyl CoA、2 CO2 与 2 NADH（不直接产 ATP）。","warnHtml":""},{"slug":"acetyl-coa","en":"acetyl CoA","ph":"","zhHtml":"乙酰辅酶 A（2 碳燃料入口）","defHtml":"辅酶 A 通过高能硫酯键携带两碳乙酰基的分子。它把乙酰基交给草酰乙酸，启动柠檬酸循环。","warnHtml":""},{"slug":"citric-acid-cycle-krebs-cycle","en":"citric acid cycle (Krebs cycle)","ph":"","zhHtml":"柠檬酸循环","defHtml":"乙酰基进入后经一系列氧化和脱羧反应再生草酰乙酸的循环。每轮释放 2 CO2，生成 3 NADH、1 FADH2 及 1 ATP 或 GTP。","warnHtml":"最主要能量贡献是产生 NADH 和 FADH2，而非直接产 ATP！"},{"slug":"antibiotic","en":"antibiotic","ph":"","zhHtml":"抗生素","defHtml":"能抑制细菌生长或杀死细菌的药物。许多抗生素作用于肽聚糖合成或细菌核糖体，病毒缺少这些靶点。","warnHtml":""},{"slug":"glucose","en":"glucose","ph":"","zhHtml":"葡萄糖","defHtml":"一种六碳醛糖，是细胞呼吸的常用燃料，也是淀粉、糖原和纤维素的组成单元。","warnHtml":""},{"slug":"oxidative-phosphorylation","en":"oxidative phosphorylation","ph":"","zhHtml":"氧化磷酸化","defHtml":"把电子传递释放的能量转化为跨膜质子动力势，再由 ATP 合酶利用该势能将 ADP 和无机磷酸合成 ATP 的过程。","warnHtml":""},{"slug":"eukaryotic-cell","en":"eukaryotic cell","ph":"","zhHtml":"真核细胞（有核膜与膜细胞器）","defHtml":"真核细胞（真核域 Eukarya）拥有双层核膜包裹的细胞核（nucleus）与内质网、线粒体等多种膜包被细胞器。","warnHtml":""}]</script>
 <script>
 (function(){
   if(window.__labPanZoom) return;
@@ -13303,27 +13408,51 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 
   /* 单点释义与“全部展开”分离，后者仍使用原文中的可打印折展卡。 */
+  var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+  function speakTerm(raw){
+    if(!canSpeak || !raw) return;
+    try{
+      window.speechSynthesis.cancel();
+      var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+      if(!clean) return;
+      var u = new SpeechSynthesisUtterance(clean);
+      u.lang = "en-US";
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
   var activeTerm = null;
   var mobileTerm = matchMedia("(width < 768px)");
-  // 释义挂在 body。原文换页或进入打印时立即释放模态和焦点约束。
+  // 原文换页或进入打印时立即释放模态和焦点约束。
   function dismissTerm(){ if(activeTerm) activeTerm.close(false, true); }
   document.addEventListener("learn:read-mode", dismissTerm, true);
   document.addEventListener("learn:view", dismissTerm);
   window.addEventListener("beforeprint", dismissTerm);
+  document.addEventListener("learn:hints-off",function(){
+    if(activeTerm?.trigger.hasAttribute("data-gl-auto")) dismissTerm();
+  });
+  function presentation(trigger){
+    const auto=trigger.hasAttribute("data-gl-auto");
+    if(mobileTerm.matches || (auto && document.body.classList.contains("is-focus"))) return "sheet";
+    if(auto && innerWidth>=1100 && document.querySelector(".rail")?.offsetWidth) return "rail";
+    return "float";
+  }
   function openTerm(trigger, content, label){
     if(activeTerm){
       var same = activeTerm.trigger === trigger;
       activeTerm.close(false);
       if(same) return;
     }
-    var sheet = mobileTerm.matches;
+    const view=presentation(trigger), side=view==="rail", sheet=view==="sheet";
     var popup = document.createElement("dialog");
-    popup.className = "term-popup";
+    if(side) popup.id="gl-side-note";
+    else popup.className = "term-popup";
+    if(sheet && trigger.hasAttribute("data-gl-auto")) popup.classList.add("is-auto-sheet");
     popup.setAttribute("aria-label", label);
     popup.innerHTML = '<div class="term-grip" aria-hidden="true"></div><button type="button" class="term-close" aria-label="关闭释义">×</button><div class="term-content"></div>';
     var scroller = popup.querySelector(".term-content");
     scroller.appendChild(content);
-    var inline = trigger.hasAttribute("data-gl-key");
+    var inline = trigger.matches("[data-gl-key],[data-gl-auto]");
     var selected = inline ? "is-open" : "is-sel";
     var wasOpen = trigger.classList.contains(selected);
     var listeners = new AbortController();
@@ -13342,12 +13471,12 @@ window.__learnIcon=window.__labIcon=(function(){
         popup.remove();
         if(restore && trigger.isConnected && !activeTerm) trigger.focus({preventScroll:true});
       }
-      if(immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+      if(side || immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
       else setTimeout(finish, sheet ? 260 : 200);
     }
     function position(){
-      if(mobileTerm.matches !== sheet){ close(false, true); return; }
-      if(sheet) return;
+      if(presentation(trigger) !== view){ close(false, true); return; }
+      if(sheet || side) return;
       var r = trigger.getBoundingClientRect();
       var vw = document.documentElement.clientWidth, vh = window.innerHeight;
       // 深搜先触发 click，再滚向锚点。进入视口之后才因滚离而关闭。
@@ -13368,7 +13497,11 @@ window.__learnIcon=window.__labIcon=(function(){
     activeTerm = {trigger:trigger, close:close};
     trigger.classList.add(selected);
     trigger.setAttribute("aria-expanded","true");
-    document.body.appendChild(popup);
+    if(side){
+      const rail=document.querySelector(".rail");
+      rail.prepend(popup);
+      rail.scrollTop=0;
+    }else document.body.appendChild(popup);
     // 原生模态负责焦点约束。避免固定 body 改写 scrollY 和吸顶阶段栏。
     if(sheet) popup.showModal();
     else popup.show();
@@ -13395,7 +13528,10 @@ window.__learnIcon=window.__labIcon=(function(){
         start = null;
       });
     }else{
-      window.addEventListener("scroll", position, {signal:signal, passive:true});
+      if(!side) window.addEventListener("scroll", position, {signal:signal, passive:true});
+      document.addEventListener("click",function(e){
+        if(!popup.contains(e.target) && !trigger.contains(e.target) && e.target.closest("button,a,[role=button]")) close(false,true);
+      },{signal:signal,capture:true});
       document.addEventListener("pointerdown", function(e){
         if(!popup.contains(e.target) && !trigger.contains(e.target)) close(false);
       }, {signal:signal, capture:true});
@@ -13404,6 +13540,27 @@ window.__learnIcon=window.__labIcon=(function(){
       }, {signal:signal, capture:true});
     }
   }
+  const terms=JSON.parse(document.getElementById("learn-auto-gloss-data")?.textContent || "[]");
+  document.addEventListener("click",function(e){
+    const trigger=e.target.closest("[data-gl-auto]");
+    if(!trigger || trigger.disabled) return;
+    const term=terms.find(it=>it.slug===trigger.dataset.glAuto);
+    if(!term) return;
+    const detail=document.createElement("div");
+    detail.className="gl-auto-detail";
+    detail.innerHTML='<div class="bo-vdetail-hd"><strong class="bo-vdetail-en" lang="en"></strong>'+
+      '<span class="bo-vdetail-ph"></span><span class="bo-vdetail-zh">'+term.zhHtml+'</span></div>'+
+      '<div class="bo-vdetail-actions"><button type="button" class="bo-speak-btn">发音</button>'+
+      '<a class="bo-jump-btn" href="../../glossary.html#term-'+term.slug+'">跳词典 ↗</a></div>'+
+      (term.defHtml?'<p class="bo-vdetail-def">'+term.defHtml+'</p>':"")+
+      (term.warnHtml?'<div class="bo-vdetail-warn"><strong>易错提醒</strong> '+term.warnHtml+'</div>':"");
+    detail.querySelector("strong").textContent=term.en;
+    detail.querySelector(".bo-vdetail-ph").textContent=term.ph||"";
+    const speak=detail.querySelector("button");
+    speak.disabled=!canSpeak;
+    speak.onclick=()=>speakTerm(term.en);
+    openTerm(trigger,detail,term.en);
+  });
   function setGloss(key, open){
     var box = document.querySelector('[data-gl-box="'+key+'"]');
     var anc = document.querySelector('[data-gl-key="'+key+'"]');
@@ -13747,19 +13904,6 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
-    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
-    function speakTerm(raw){
-      if(!canSpeak || !raw) return;
-      try{
-        window.speechSynthesis.cancel();
-        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
-        if(!clean) return;
-        var u = new SpeechSynthesisUtterance(clean);
-        u.lang = "en-US";
-        u.rate = 0.94;
-        window.speechSynthesis.speak(u);
-      }catch(e){}
-    }
     function renderVDetail(card, idx){
       var it = vItems[idx];
       if(!it) return;

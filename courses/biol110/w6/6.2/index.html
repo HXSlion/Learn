@@ -1993,6 +1993,37 @@ body.has-topbar{
   .site-ctx{display:none}
 }
 
+/* 课内导航随正文滚动，星图只在宽屏顶栏显示同一组链接。 */
+[data-gl-toggle]::after{content:"已关闭";font-weight:600;color:inherit}
+[data-gl-toggle][aria-pressed="true"]::after{content:"已开启"}
+.course-subnav{
+  display:flex;align-items:center;gap:4px;max-width:1120px;margin:0 auto;
+  padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+}
+.course-subnav::-webkit-scrollbar{display:none}
+.course-subnav a{
+  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border-radius:99px;padding:7px 14px;
+}
+.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav a:focus-visible{outline-offset:-2px}
+body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+@media(min-width:1024px){
+  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(max-width:600px){
+  .site-rev-lbl{display:none}
+  .site-actions .site-rev-btn{width:34px;padding-inline:0}
+  .course-subnav{padding-inline:12px}
+  .course-subnav a{padding-inline:18px}
+}
+@media(max-width:410px){
+  .site-actions [data-lab-theme] span{display:none}
+}
+@media print{.course-subnav{display:none!important}}
+
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
    - 两套与阅读、编程及限定配色完全正交的界面皮肤：
@@ -2050,7 +2081,7 @@ body.has-topbar{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-  body[data-cp-atlas] :is(.site-brand,.site-actions){
+  body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill){
     pointer-events:auto;border-radius:99px;border:1px solid var(--lab-border-soft);
     background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
   }
@@ -4645,6 +4676,8 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   .lesson-neighbors a{color:var(--accent)}
 }
 @media screen and (width < 720px){
+  body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
+  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
   body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
@@ -5331,6 +5364,15 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   border-bottom:1.5px dotted color-mix(in srgb,var(--accent) 72%,transparent);
   vertical-align:baseline;
 }
+.gl-anchor.is-auto{
+  display:inline;padding:0;margin:0;border-radius:2px;background:none;font:inherit;
+  letter-spacing:inherit;white-space:normal;text-align:inherit;border-bottom:1px dashed currentColor;
+}
+html[data-gl-hints="off"] .gl-anchor.is-auto{
+  appearance:none;pointer-events:none;color:inherit!important;-webkit-text-fill-color:currentColor;
+  background:none;border:0;opacity:1;cursor:text;
+}
+@media print{.gl-anchor.is-auto{color:inherit!important;border:none!important;background:none!important}}
 .gl-anchor.is-code{
   font:700 .88em/1.46 ui-monospace,SFMono-Regular,Menlo,monospace;
   padding:1px 7px;border:1px dashed color-mix(in srgb,var(--accent) 52%,transparent);
@@ -5835,6 +5877,18 @@ html[data-style="brutalist"] body.is-open-layout .term-content .gl-fold.is-open{
 .term-content :is(.bo-vdetail-en,.bo-jump-btn,.bo-vdetail-tier.is-core,.gl-scope.is-exam){
   color:color-mix(in srgb,var(--accent) 72%,var(--ink));
 }
+#gl-side-note{
+  position:sticky;top:0;z-index:3;margin:0 0 16px;width:100%;max-height:calc(100dvh - 136px);
+  overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--lab-border-soft);
+  border-radius:16px;background:var(--lab-surface);color:var(--ink);box-shadow:0 3px 10px #0001;
+}
+#gl-side-note .term-content{padding:0;max-height:none}
+#gl-side-note .bo-vdetail-def{font-size:14px}
+.gl-auto-detail{overflow-wrap:anywhere}
+.gl-auto-detail .bo-vdetail-hd{display:grid;gap:5px}
+.gl-auto-detail .bo-vdetail-en{font:800 18px/1.25 var(--round)}
+.gl-auto-detail .bo-vdetail-zh{font-size:15px}
+.gl-auto-detail .bo-vdetail-actions{gap:6px;flex-wrap:wrap}
 @media (width < 768px){
   html:has(.term-popup[open]){overflow:hidden;overscroll-behavior:none}
   .term-popup{
@@ -5855,7 +5909,13 @@ html[data-motion="off"] .term-popup::backdrop{transition:none}
 @media (prefers-reduced-motion:reduce){
   .term-popup,.term-popup::backdrop{transition:none}
 }
-@media print{.term-popup,.term-popup::backdrop{display:none!important}}
+body.is-focus .term-popup.is-auto-sheet::backdrop{background:rgba(12,15,32,.3)}
+body.is-focus .term-popup.is-auto-sheet{
+  inset:auto 0 0;margin:auto;width:min(560px,100%);max-height:46dvh;border-radius:22px 22px 0 0;
+}
+.is-auto-sheet::before{display:none}
+.is-auto-sheet .term-content{max-height:calc(46dvh - 28px)}
+@media print{#gl-side-note,.term-popup,.term-popup::backdrop{display:none!important}}
 .bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bo-dict-link{
   display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
@@ -6095,6 +6155,11 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
+  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
+  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
+    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
+  }
+  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -6268,7 +6333,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     return { mode, prefs };
   }
   return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
-})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
+})().hydrate();try{if(localStorage.getItem("learn.bilingualHints")==="off")document.documentElement.dataset.glHints="off";var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -6276,13 +6341,18 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
       <a class="site-brand" href="../../../../index.html"><span class="dot"></span><span>Learn</span></a>
       <button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">综合科学 · 生物学 §6.2</span><span class="site-ctx-short">§6.2 目录</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>
     </div>
+
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
+      <a class="lab-btn is-ghost site-rev-btn" href="../../../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
       <a class="lab-btn is-ghost" href="../../../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
     </div>
   </div>
 </header>
+<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+    <a href="../../index.html" aria-current="page">星图与目录</a><a href="../../glossary.html">双语词典</a><a href="../../exam-midterm.html">期中冲刺</a><a href="../../exam-final.html">期末冲刺</a>
+  </nav>
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -6396,6 +6466,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
 
+        <button type="button" class="switch-pill" data-gl-toggle aria-pressed="true">双语术语提示</button>
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
         <button type="button" class="switch-pill" data-reset-lesson>重学本节</button>
       </div>
@@ -6444,7 +6515,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>分清读 DNA、查 mRNA 表达、以及「改 DNA 永久敲除」与「切 mRNA 瞬时沉默」</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">想把一段未知基因读出来或查它在哪个器官表达，现代分子工具箱按任务分清三条赛道：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>读 DNA 序列</strong>：</div></li></ol><ul class="on-ulist"><li><strong>桑格双脱氧测序（Sanger / dideoxy chain-termination sequencing）</strong>：反应里混入少量带荧光颜色的 <button type="button" class="gl-anchor" data-gl-key="b0-p0-ddntp_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>双脱氧核苷酸（ddNTP）</span><i class="gl-plus" aria-hidden="true"></i></button>——DNA 聚合酶一旦不小心掺进一枚 ddNTP，下游就再也接不上新核苷酸，链当场终止！把所有不同长度的终止片段按大小做毛细管电泳读颜色，就能逐字还原序列（读长较长、精度高，适合验证单个质粒克隆）。</li><li><strong>二代测序（NGS, Next-Generation Sequencing）</strong>：采用<strong>边合成边测序（sequencing by synthesis）</strong>，数百万条短片段（~300 nt）海量并行读取，速度极快、成本暴跌，让个人全基因组测序成为现实。</li></ul><ol class="on-list"><li><span class="on-list-num">2</span><div><strong>查基因表达（读 mRNA）</strong>：</div></li></ol><ul class="on-ulist"><li><strong>原位杂交（in situ hybridization）</strong>：用荧光核酸探针直接给完整胚胎/切片染色，一眼看出某 mRNA <strong>在空间哪个部位</strong>表达；</li><li><strong>RT-PCR</strong>（逆转录成 cDNA 再 PCR，定性查有没有表达）→ <strong>qRT-PCR</strong>（实时荧光定量，不用跑胶直接精确测单基因表达量）→ <strong>RNA-seq</strong>（基于 NGS 一次性量化成千上万个基因的表达全景，甚至无需预先知道基因组！）。</li></ul></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">想把一段未知基因读出来或查它在哪个器官表达，现代分子工具箱按任务分清三条赛道：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>读 DNA 序列</strong>：</div></li></ol><ul class="on-ulist"><li><strong>桑格双脱氧测序（Sanger / dideoxy <button type="button" class="gl-anchor is-auto" data-gl-auto="sanger-sequencing" aria-expanded="false" aria-haspopup="dialog">chain-termination sequencing</button>）</strong>：反应里混入少量带荧光颜色的 <button type="button" class="gl-anchor" data-gl-key="b0-p0-ddntp_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>双脱氧核苷酸（ddNTP）</span><i class="gl-plus" aria-hidden="true"></i></button>——DNA 聚合酶一旦不小心掺进一枚 <button type="button" class="gl-anchor is-auto" data-gl-auto="ddntp" aria-expanded="false" aria-haspopup="dialog">ddNTP</button>，下游就再也接不上新核苷酸，链当场终止！把所有不同长度的终止片段按大小做毛细管电泳读颜色，就能逐字还原序列（读长较长、精度高，适合验证单个质粒克隆）。</li><li><strong>二代测序（NGS, Next-Generation Sequencing）</strong>：采用<strong>边合成边测序（sequencing by synthesis）</strong>，数百万条短片段（~300 nt）海量并行读取，速度极快、成本暴跌，让个人全基因组测序成为现实。</li></ul><ol class="on-list"><li><span class="on-list-num">2</span><div><strong>查基因表达（读 mRNA）</strong>：</div></li></ol><ul class="on-ulist"><li><strong>原位杂交（in situ hybridization）</strong>：用荧光核酸探针直接给完整胚胎/切片染色，一眼看出某 mRNA <strong>在空间哪个部位</strong>表达；</li><li><strong><button type="button" class="gl-anchor is-auto" data-gl-auto="rt-pcr" aria-expanded="false" aria-haspopup="dialog">RT-PCR</button></strong>（逆转录成 <button type="button" class="gl-anchor is-auto" data-gl-auto="cdna" aria-expanded="false" aria-haspopup="dialog">cDNA</button> 再 <button type="button" class="gl-anchor is-auto" data-gl-auto="pcr" aria-expanded="false" aria-haspopup="dialog">PCR</button>，定性查有没有表达）→ <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="qrt-pcr" aria-expanded="false" aria-haspopup="dialog">qRT-PCR</button></strong>（实时荧光定量，不用跑胶直接精确测单基因表达量）→ <strong>RNA-seq</strong>（基于 NGS 一次性量化成千上万个基因的表达全景，甚至无需预先知道基因组！）。</li></ul></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p0-ddntp_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6457,7 +6528,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
                     <p>普通 DNA 原料 dNTP（脱氧核苷三磷酸）仅 2' 碳缺氧，3' 碳仍留着 <code class="ic">-OH</code> 钩子继续往下接链；<strong>ddNTP（双脱氧）把 3' 碳的 <code class="ic">-OH</code> 也拆掉了</strong>！它能正常配对掺进去，但一掺进去就没有 3'-OH 钩子了，整条新链瞬间卡停在那个碱基位置并亮出对应荧光色。</p>
                   </div>
                 </div>
-              </div></div><div class="on-para" data-on-para="1"><ol class="on-list"><li><span class="on-list-num">3</span><div><strong>研究基因功能（Practice Q41 & SAQ Q7c 核心对比！）</strong>：</div></li></ol><ul class="on-ulist"><li><strong>CRISPR-Cas9 基因编辑</strong>：源于细菌反制噬菌体的适应性防御系统。人工设计一段约 20 nt 的<strong>引导 RNA（guide RNA / sgRNA）</strong>，领着 <strong>Cas9 核酸酶</strong>精准定位目标基因（紧邻 <button type="button" class="gl-anchor is-extra" data-gl-key="b0-p1-pam_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>PAM 识别短序列（<code class="ic">5'-NGG-3'</code>）</span><i class="gl-plus" aria-hidden="true"></i></button>），直接把 <strong>DNA 双链切断</strong>！细胞用易错途径硬修时会产生随机插删，造成<strong>永久、可遗传的基因敲除（heritable knockout）</strong>；若同时提供正确 DNA 修复模板，还能把致病突变精准改回正常（如 2018 年起针对镰刀型贫血的 CRISPR 骨髓干细胞疗法，以及能让改造基因在野生种群超速扩散的<strong>基因驱动 gene drive</strong>）。</li><li><strong>RNAi（RNA 干扰）</strong>：导入合成双链 siRNA 降解目标 <strong>mRNA</strong> 或阻断翻译——<strong>绝不改写 DNA</strong>！因此一旦题目强调「需要<strong>DNA 编码、可稳定遗传给子代细胞</strong>的功能丧失」，答案必选 <strong>CRISPR-Cas9</strong>，绝不是瞬时的 RNAi！</li></ul></div><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="1"><ol class="on-list"><li><span class="on-list-num">3</span><div><strong>研究基因功能（Practice Q41 & SAQ Q7c 核心对比！）</strong>：</div></li></ol><ul class="on-ulist"><li><strong><button type="button" class="gl-anchor is-auto" data-gl-auto="crispr-cas9" aria-expanded="false" aria-haspopup="dialog">CRISPR-Cas9</button> 基因编辑</strong>：源于细菌反制噬菌体的适应性防御系统。人工设计一段约 20 nt 的<strong>引导 RNA（<button type="button" class="gl-anchor is-auto" data-gl-auto="guide-rna" aria-expanded="false" aria-haspopup="dialog">guide RNA</button> / sgRNA）</strong>，领着 <strong>Cas9 核酸酶</strong>精准定位目标基因（紧邻 <button type="button" class="gl-anchor is-extra" data-gl-key="b0-p1-pam_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>PAM 识别短序列（<code class="ic">5'-NGG-3'</code>）</span><i class="gl-plus" aria-hidden="true"></i></button>），直接把 <strong>DNA 双链切断</strong>！细胞用易错途径硬修时会产生随机插删，造成<strong>永久、可遗传的基因敲除（heritable knockout）</strong>；若同时提供正确 DNA 修复模板，还能把致病突变精准改回正常（如 2018 年起针对镰刀型贫血的 CRISPR 骨髓干细胞疗法，以及能让改造基因在野生种群超速扩散的<strong>基因驱动 gene drive</strong>）。</li><li><strong><button type="button" class="gl-anchor is-auto" data-gl-auto="rnai" aria-expanded="false" aria-haspopup="dialog">RNAi</button>（RNA 干扰）</strong>：导入合成双链 <button type="button" class="gl-anchor is-auto" data-gl-auto="sirna" aria-expanded="false" aria-haspopup="dialog">siRNA</button> 降解目标 <strong>mRNA</strong> 或阻断翻译——<strong>绝不改写 DNA</strong>！因此一旦题目强调「需要<strong>DNA 编码、可稳定遗传给子代细胞</strong>的功能丧失」，答案必选 <strong>CRISPR-Cas9</strong>，绝不是瞬时的 RNAi！</li></ul></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold is-extra" data-gl-box="b0-p1-pam_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6616,7 +6687,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>全能、多能、成体与 iPS 四级干细胞怎么排？为什么多莉羊效率那么低？</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">把 Ch19 后半段的医学与应用考点按逻辑一次收拢：</p><ul class="on-ulist"><li><strong>生物体克隆（Organismal cloning）</strong>：成熟植物细胞具<strong>全能性（totipotent）</strong>，单个根细胞去分化就能长出整株胡萝卜。动物体细胞则失去全能性，必须做<strong>体细胞核移植（nuclear transplantation）</strong>（如 1997 年克隆羊 <strong>Dolly</strong> 与克隆猫 <strong>CC</strong>），但克隆成功率极低且常伴发育缺陷，原因是高度分化的供体细胞核已经带满 DNA 甲基化等<strong>表观遗传重编程障碍</strong>（成年细胞核里大量基因已被甲基化沉默，放进卵细胞后很难全部彻底「洗白归零」）。</li><li><strong>干细胞潜能梯度</strong>：胚胎早期细胞<strong>全能（totipotent）</strong> → <strong>胚胎干细胞（ES cells）</strong>为<strong>多能（pluripotent</strong>，能变体内几乎任何细胞，但涉伦理争议）→ <strong>成体干细胞（adult stem cells）</strong>为<strong>专能/多向（multipotent</strong>，如骨髓造血干细胞只造血细胞）→ <strong>诱导多能干细胞（iPS cells</strong>，山中伸弥 & Gurdon 2012 诺奖）：向患者自身皮肤细胞转入 4 个主调控基因即可逆转为多能干细胞，可减少对胚胎的依赖，自体来源也有助于降低免疫排斥风险。（区分为治病造组织的<strong>治疗性克隆 therapeutic cloning</strong> vs 造完整婴儿的<strong>生殖性克隆 reproductive cloning</strong>）。</li><li><strong>基因医学与法医</strong>：<strong>基因治疗（gene therapy）</strong>最适合骨髓造血干细胞（持续分裂自更新；早期逆转录病毒随机插进原癌基因旁曾诱发白血病，如今向更精准的 CRISPR 演进）；靶向药 <strong>Imatinib（格列卫）</strong>精准抑制慢性粒细胞白血病（CML）异常酪氨酸激酶；<button type="button" class="gl-anchor" data-gl-key="b2-p0-gwas_str_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>GWAS（单碱基位点 SNPs）与法医 STR 基因指纹</span><i class="gl-plus" aria-hidden="true"></i></button>；农业端还有生物修复（bioremediation，用微生物清理油污重金属）与 <strong>C4 水稻计划</strong>。</li></ul></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">把 Ch19 后半段的医学与应用考点按逻辑一次收拢：</p><ul class="on-ulist"><li><strong>生物体克隆（Organismal cloning）</strong>：成熟植物细胞具<strong>全能性（<button type="button" class="gl-anchor is-auto" data-gl-auto="totipotent" aria-expanded="false" aria-haspopup="dialog">totipotent</button>）</strong>，单个根细胞去分化就能长出整株胡萝卜。动物体细胞则失去全能性，必须做<strong>体细胞核移植（nuclear transplantation）</strong>（如 1997 年克隆羊 <strong>Dolly</strong> 与克隆猫 <strong>CC</strong>），但克隆成功率极低且常伴发育缺陷，原因是高度分化的供体细胞核已经带满 DNA 甲基化等<strong>表观遗传重编程障碍</strong>（成年细胞核里大量基因已被甲基化沉默，放进卵细胞后很难全部彻底「洗白归零」）。</li><li><strong>干细胞潜能梯度</strong>：胚胎早期细胞<strong>全能（totipotent）</strong> → <strong>胚胎干细胞（ES cells）</strong>为<strong>多能（<button type="button" class="gl-anchor is-auto" data-gl-auto="pluripotent" aria-expanded="false" aria-haspopup="dialog">pluripotent</button></strong>，能变体内几乎任何细胞，但涉伦理争议）→ <strong>成体干细胞（adult stem cells）</strong>为<strong>专能/多向（multipotent</strong>，如骨髓造血干细胞只造血细胞）→ <strong>诱导多能干细胞（iPS cells</strong>，山中伸弥 & Gurdon 2012 诺奖）：向患者自身皮肤细胞转入 4 个主调控基因即可逆转为多能干细胞，可减少对胚胎的依赖，自体来源也有助于降低免疫排斥风险。（区分为治病造组织的<strong>治疗性克隆 therapeutic cloning</strong> vs 造完整婴儿的<strong>生殖性克隆 reproductive cloning</strong>）。</li><li><strong>基因医学与法医</strong>：<strong>基因治疗（gene therapy）</strong>最适合骨髓造血干细胞（持续分裂自更新；早期逆转录病毒随机插进原癌基因旁曾诱发白血病，如今向更精准的 CRISPR 演进）；靶向药 <strong>Imatinib（格列卫）</strong>精准抑制慢性粒细胞白血病（CML）异常酪氨酸激酶；<button type="button" class="gl-anchor" data-gl-key="b2-p0-gwas_str_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>GWAS（单碱基位点 SNPs）与法医 STR 基因指纹</span><i class="gl-plus" aria-hidden="true"></i></button>；农业端还有生物修复（bioremediation，用微生物清理油污重金属）与 <strong>C4 水稻计划</strong>。</li></ul></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b2-p0-gwas_str_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -7302,7 +7373,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <article class="drill-item" data-drill="d-1-0" data-qplain="[Practice Paper Q41 原题] A researcher wants to create a DNA-encoded, permanently heritable loss-of-function mut" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>1.</b> [Practice Paper Q41 原题] A researcher wants to create a <strong>DNA-encoded, permanently heritable loss-of-function</strong> mutation in a specific mouse gene. Which technique should be chosen?</div>
+              <div class="drill-stem"><b>1.</b> [Practice Paper Q41 原题] A researcher wants to create a <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="dna" aria-expanded="false" aria-haspopup="dialog">DNA</button>-encoded, permanently heritable loss-of-function</strong> mutation in a specific mouse <button type="button" class="gl-anchor is-auto" data-gl-auto="gene" aria-expanded="false" aria-haspopup="dialog">gene</button>. Which technique should be chosen?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7452,7 +7523,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-3" data-qplain="[Assignment 3 计算] A human mRNA has an annotated CDS from nucleotide 58 to 1524 (inclusive, ending with stop co" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>4.</b> [Assignment 3 计算] A human mRNA has an annotated <strong>CDS from nucleotide 58 to 1524</strong> (inclusive, ending with stop codon <code class="ic">TGA</code>). How many <strong>amino acids</strong> are in the translated polypeptide, and how must the <strong>reverse PCR primer</strong> be written?</div>
+              <div class="drill-stem"><b>4.</b> [Assignment 3 计算] A human mRNA has an annotated <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="coding-sequence" aria-expanded="false" aria-haspopup="dialog">CDS</button> from <button type="button" class="gl-anchor is-auto" data-gl-auto="nucleotide" aria-expanded="false" aria-haspopup="dialog">nucleotide</button> 58 to 1524</strong> (inclusive, ending with stop codon <code class="ic">TGA</code>). How many <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="amino-acid" aria-expanded="false" aria-haspopup="dialog">amino acids</button></strong> are in the translated <button type="button" class="gl-anchor is-auto" data-gl-auto="polypeptide" aria-expanded="false" aria-haspopup="dialog">polypeptide</button>, and how must the <strong>reverse PCR primer</strong> be written?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -8931,6 +9002,8 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    reviewPrefs:"learn.reviewPrefs.v1",
+    glossary:"learn.glossary.v1",
     notes:"learn.notes.v1",
     nodes:"learn.nodes.v1",
     overlay:"learn.overlay.v1",
@@ -10000,6 +10073,22 @@ window.__learnIcon=window.__labIcon=(function(){
       Object.keys(skillMiss).forEach(function(sk){if(skillMiss[sk]>=2) out.repeatSkills++;});
       return out;
     },
+    reviewDate:function(){return new Date().toLocaleDateString("sv-SE");},
+    getReviewPrefs:function(){
+      var p=readJson(KEYS.reviewPrefs,{dailyNewLimit:15,introducedByDate:{}});
+      if(![0,10,15,25].includes(p.dailyNewLimit)) p.dailyNewLimit=15;
+      var date=this.reviewDate(), list=p.introducedByDate?.[date];
+      p.introducedByDate=Array.isArray(list)?{[date]:[...new Set(list.filter(k=>typeof k==="string"))]}:{};
+      return p;
+    },
+    setReviewPrefs:function(p){
+      if(!plainObject(p) || ![0,10,15,25].includes(p.dailyNewLimit) || !plainObject(p.introducedByDate)) return {ok:false};
+      var date=this.reviewDate(), keys=p.introducedByDate[date]||[];
+      if(!Array.isArray(keys) || !keys.every(k=>typeof k==="string")) return {ok:false};
+      // 恢复备份也不能退回当日已用额度。跨日只保留当前本地日期。
+      var seen=new Set([...(this.getReviewPrefs().introducedByDate[date]||[]),...keys]);
+      return writeJson(KEYS.reviewPrefs,{dailyNewLimit:p.dailyNewLimit,introducedByDate:{[date]:[...seen]}});
+    },
     getMemoryMap:function(){return readMemoryMap();},
     previewMemoryInterval:function(prev,grade){return scheduleMemory(prev,grade,0).intervalDays;},
     gradeMemory:function(entry, grade){
@@ -10019,8 +10108,7 @@ window.__learnIcon=window.__labIcon=(function(){
         dueAt:sched.dueAt,
         updatedAt:now
       });
-      writeMemoryMap(map);
-      return map[key];
+      return writeMemoryMap(map).ok ? map[key] : null;
     },
     importMemory:function(incoming){
       if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
@@ -10047,6 +10135,22 @@ window.__learnIcon=window.__labIcon=(function(){
   var DAY_KEY="learn-last-day";
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
+  const hintKey="learn.bilingualHints";
+  function applyHints(on){
+    document.documentElement.dataset.glHints=on?"on":"off";
+    document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.setAttribute("aria-pressed",String(on)));
+    document.querySelectorAll("[data-gl-auto]").forEach(b=>{b.disabled=!on;b.inert=!on;});
+    if(!on) document.dispatchEvent(new Event("learn:hints-off"));
+  }
+  applyHints(document.documentElement.dataset.glHints!=="off");
+  document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.addEventListener("click",()=>{
+    const on=b.getAttribute("aria-pressed")!=="true";
+    applyHints(on);
+    try{localStorage.setItem(hintKey,on?"on":"off");}catch{window.__labToast?.("未能保存阅读偏好");}
+  }));
+  window.addEventListener("storage",e=>{
+    if(!e.key || e.key===hintKey) applyHints(e.newValue!=="off");
+  });
   var STYLE_KEY="learn-style";
   var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0B0F20","card":"#131830","accent":"#E8C782","pillBg":"#45395A","primary":"#E6C27A","onPrimary":"#171324","ink":"#F4EFE3","desc":"深靛夜空中，暖金细线串起北斗七星，伴你静心夜读"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
@@ -12197,6 +12301,7 @@ window.__learnIcon=window.__labIcon=(function(){
 })();
 </script>
 <script type="application/json" id="lesson-map-data">{"courseId":"biol110","id":"biol110/w6/6.2","nodeId":"sequencing-editing","storageKey":"biol110::node-sequencing-editing","ledgerKeys":["biol110/w6/6.2::d-1-0","biol110/w6/6.2::d-1-1","biol110/w6/6.2::d-1-2","biol110/w6/6.2::d-1-3","biol110/w6/6.2::d-1-4","biol110/exam-final::bio-fn-sp-11","biol110/exam-final::bio-fn-6","biol110/exam-final::bio-fn-7","biol110/exam-final::bio-fn-15"],"blocks":[{"id":"technology-map","blockIndices":[0,1],"kind":"visual","title":"测序、编辑与调控"},{"id":"stem-cells","blockIndices":[2],"kind":"concept","title":"干细胞与分化潜能"},{"id":"evidence","blockIndices":[3,4],"kind":"practice","title":"案例证据与结论"},{"id":"analysis-review","blockIndices":[5,6,7],"kind":"practice","title":"分子证据自测"}]}</script>
+<script type="application/json" id="learn-auto-gloss-data">[{"slug":"sanger-sequencing","en":"Sanger sequencing","ph":"","zhHtml":"桑格测序","defHtml":"利用双脱氧核苷酸终止 DNA 链延伸的测序方法。按片段长度依次读取末端碱基，就能推断新链序列。","warnHtml":""},{"slug":"ddntp","en":"ddNTP","ph":"","zhHtml":"双脱氧核苷三磷酸","defHtml":"糖环的 2′ 和 3′ 位都缺少羟基的核苷酸。掺入新链后，末端缺少形成下一个磷酸二酯键所需的 3′-OH。","warnHtml":""},{"slug":"rt-pcr","en":"RT-PCR","ph":"","zhHtml":"逆转录 PCR","defHtml":"把 RNA 逆转录为 cDNA 后再扩增的检测方法。检测到相应产物可作为样本中存在目标转录本的证据。","warnHtml":""},{"slug":"cdna","en":"cDNA","ph":"","zhHtml":"互补 DNA","defHtml":"以 RNA 为模板逆转录得到的 DNA。来自已完成剪接的成熟 mRNA 的 cDNA 保留相连的外显子及相应的非翻译区。","warnHtml":""},{"slug":"pcr","en":"PCR","ph":"","zhHtml":"聚合酶链式反应","defHtml":"在体外循环进行变性（denaturation）、退火（annealing）和延伸（extension）的 DNA 扩增反应。新链在下一轮也可充当模板。","warnHtml":""},{"slug":"qrt-pcr","en":"qRT-PCR","ph":"","zhHtml":"实时定量逆转录 PCR","defHtml":"逆转录后在扩增过程中追踪荧光信号，据此估算样本中目标 RNA 的起始量。","warnHtml":""},{"slug":"crispr-cas9","en":"CRISPR-Cas9","ph":"","zhHtml":"CRISPR-Cas9 基因编辑系统","defHtml":"由引导 RNA 识别互补序列、Cas9 核酸酶切割 DNA 的系统。修复产生的序列变化可能使基因失活，并随细胞分裂传递。","warnHtml":"基因敲除（knockout）指功能丧失，DNA 断裂本身并不保证发生敲除。"},{"slug":"guide-rna","en":"guide RNA","ph":"","zhHtml":"引导 RNA","defHtml":"通过碱基互补配对决定 Cas 蛋白识别哪段核酸的 RNA，是系统中负责序列识别的组分。","warnHtml":""},{"slug":"rnai","en":"RNAi","ph":"","zhHtml":"RNA 干扰","defHtml":"小 RNA 引导蛋白复合体识别互补的 mRNA，促进其降解或抑制翻译，从而降低表达量，靶基因的 DNA 序列保持不变。","warnHtml":""},{"slug":"sirna","en":"siRNA","ph":"","zhHtml":"小干扰 RNA","defHtml":"常由双链 RNA 加工产生的短 RNA，其引导链通过高度互补的碱基配对识别靶 RNA，促使效应复合物切割靶标。","warnHtml":""},{"slug":"totipotent","en":"totipotent","ph":"","zhHtml":"全能的","defHtml":"形容单个细胞具有发育成完整个体的潜能。在哺乳动物中，这还包括形成胚外组织的能力。","warnHtml":""},{"slug":"pluripotent","en":"pluripotent","ph":"","zhHtml":"多能的","defHtml":"形容细胞可分化为三个胚层的多种细胞，但通常无法独自形成发育成完整个体所需的全部胚外组织。","warnHtml":""},{"slug":"dna","en":"DNA","ph":"","zhHtml":"脱氧核糖核酸","defHtml":"细胞中长期储存遗传信息的核酸。通常两条反向平行的脱氧核苷酸链通过互补碱基配对形成双螺旋。","warnHtml":""},{"slug":"gene","en":"gene","ph":"","zhHtml":"基因","defHtml":"在细胞生物中，基因是能产生功能性 RNA 或蛋白质的 DNA 序列。不同细胞可以表达不同的基因（genes）。","warnHtml":""},{"slug":"coding-sequence","en":"coding sequence","ph":"","zhHtml":"编码序列","defHtml":"蛋白质编码转录本中由起始密码子至终止密码子界定的区段。按本节注释，最后一个密码子只终止翻译，不增加氨基酸。","warnHtml":""},{"slug":"nucleotide","en":"nucleotide","ph":"[ˈnjuːklɪətaɪd]","zhHtml":"核苷酸（磷酸 + 五碳糖 + 碱基）","defHtml":"核酸的单体，由磷酸基团（phosphate group）、五碳糖（脱氧核糖或核糖）和含氮碱基三部分组成。","warnHtml":""},{"slug":"amino-acid","en":"amino acid","ph":"[əˌmiːnəʊ ˈæsɪd]","zhHtml":"氨基酸（蛋白质的 20 种单体）","defHtml":"由中心 α-碳连着氨基（-NH2）、羧基（-COOH）、氢原子及各不相同的侧链 R 基组成的蛋白质基本单体。","warnHtml":""},{"slug":"polypeptide","en":"polypeptide","ph":"[ˌpɒlɪˈpeptaɪd]","zhHtml":"多肽链","defHtml":"氨基酸通过肽键依次连接成的链，具有 N 端和 C 端。整条链包括重复的主链和各个氨基酸的侧链。","warnHtml":""}]</script>
 <script>
 (function(){
   if(window.__labPanZoom) return;
@@ -13036,27 +13141,51 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 
   /* 单点释义与“全部展开”分离，后者仍使用原文中的可打印折展卡。 */
+  var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+  function speakTerm(raw){
+    if(!canSpeak || !raw) return;
+    try{
+      window.speechSynthesis.cancel();
+      var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+      if(!clean) return;
+      var u = new SpeechSynthesisUtterance(clean);
+      u.lang = "en-US";
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
   var activeTerm = null;
   var mobileTerm = matchMedia("(width < 768px)");
-  // 释义挂在 body。原文换页或进入打印时立即释放模态和焦点约束。
+  // 原文换页或进入打印时立即释放模态和焦点约束。
   function dismissTerm(){ if(activeTerm) activeTerm.close(false, true); }
   document.addEventListener("learn:read-mode", dismissTerm, true);
   document.addEventListener("learn:view", dismissTerm);
   window.addEventListener("beforeprint", dismissTerm);
+  document.addEventListener("learn:hints-off",function(){
+    if(activeTerm?.trigger.hasAttribute("data-gl-auto")) dismissTerm();
+  });
+  function presentation(trigger){
+    const auto=trigger.hasAttribute("data-gl-auto");
+    if(mobileTerm.matches || (auto && document.body.classList.contains("is-focus"))) return "sheet";
+    if(auto && innerWidth>=1100 && document.querySelector(".rail")?.offsetWidth) return "rail";
+    return "float";
+  }
   function openTerm(trigger, content, label){
     if(activeTerm){
       var same = activeTerm.trigger === trigger;
       activeTerm.close(false);
       if(same) return;
     }
-    var sheet = mobileTerm.matches;
+    const view=presentation(trigger), side=view==="rail", sheet=view==="sheet";
     var popup = document.createElement("dialog");
-    popup.className = "term-popup";
+    if(side) popup.id="gl-side-note";
+    else popup.className = "term-popup";
+    if(sheet && trigger.hasAttribute("data-gl-auto")) popup.classList.add("is-auto-sheet");
     popup.setAttribute("aria-label", label);
     popup.innerHTML = '<div class="term-grip" aria-hidden="true"></div><button type="button" class="term-close" aria-label="关闭释义">×</button><div class="term-content"></div>';
     var scroller = popup.querySelector(".term-content");
     scroller.appendChild(content);
-    var inline = trigger.hasAttribute("data-gl-key");
+    var inline = trigger.matches("[data-gl-key],[data-gl-auto]");
     var selected = inline ? "is-open" : "is-sel";
     var wasOpen = trigger.classList.contains(selected);
     var listeners = new AbortController();
@@ -13075,12 +13204,12 @@ window.__learnIcon=window.__labIcon=(function(){
         popup.remove();
         if(restore && trigger.isConnected && !activeTerm) trigger.focus({preventScroll:true});
       }
-      if(immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+      if(side || immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
       else setTimeout(finish, sheet ? 260 : 200);
     }
     function position(){
-      if(mobileTerm.matches !== sheet){ close(false, true); return; }
-      if(sheet) return;
+      if(presentation(trigger) !== view){ close(false, true); return; }
+      if(sheet || side) return;
       var r = trigger.getBoundingClientRect();
       var vw = document.documentElement.clientWidth, vh = window.innerHeight;
       // 深搜先触发 click，再滚向锚点。进入视口之后才因滚离而关闭。
@@ -13101,7 +13230,11 @@ window.__learnIcon=window.__labIcon=(function(){
     activeTerm = {trigger:trigger, close:close};
     trigger.classList.add(selected);
     trigger.setAttribute("aria-expanded","true");
-    document.body.appendChild(popup);
+    if(side){
+      const rail=document.querySelector(".rail");
+      rail.prepend(popup);
+      rail.scrollTop=0;
+    }else document.body.appendChild(popup);
     // 原生模态负责焦点约束。避免固定 body 改写 scrollY 和吸顶阶段栏。
     if(sheet) popup.showModal();
     else popup.show();
@@ -13128,7 +13261,10 @@ window.__learnIcon=window.__labIcon=(function(){
         start = null;
       });
     }else{
-      window.addEventListener("scroll", position, {signal:signal, passive:true});
+      if(!side) window.addEventListener("scroll", position, {signal:signal, passive:true});
+      document.addEventListener("click",function(e){
+        if(!popup.contains(e.target) && !trigger.contains(e.target) && e.target.closest("button,a,[role=button]")) close(false,true);
+      },{signal:signal,capture:true});
       document.addEventListener("pointerdown", function(e){
         if(!popup.contains(e.target) && !trigger.contains(e.target)) close(false);
       }, {signal:signal, capture:true});
@@ -13137,6 +13273,27 @@ window.__learnIcon=window.__labIcon=(function(){
       }, {signal:signal, capture:true});
     }
   }
+  const terms=JSON.parse(document.getElementById("learn-auto-gloss-data")?.textContent || "[]");
+  document.addEventListener("click",function(e){
+    const trigger=e.target.closest("[data-gl-auto]");
+    if(!trigger || trigger.disabled) return;
+    const term=terms.find(it=>it.slug===trigger.dataset.glAuto);
+    if(!term) return;
+    const detail=document.createElement("div");
+    detail.className="gl-auto-detail";
+    detail.innerHTML='<div class="bo-vdetail-hd"><strong class="bo-vdetail-en" lang="en"></strong>'+
+      '<span class="bo-vdetail-ph"></span><span class="bo-vdetail-zh">'+term.zhHtml+'</span></div>'+
+      '<div class="bo-vdetail-actions"><button type="button" class="bo-speak-btn">发音</button>'+
+      '<a class="bo-jump-btn" href="../../glossary.html#term-'+term.slug+'">跳词典 ↗</a></div>'+
+      (term.defHtml?'<p class="bo-vdetail-def">'+term.defHtml+'</p>':"")+
+      (term.warnHtml?'<div class="bo-vdetail-warn"><strong>易错提醒</strong> '+term.warnHtml+'</div>':"");
+    detail.querySelector("strong").textContent=term.en;
+    detail.querySelector(".bo-vdetail-ph").textContent=term.ph||"";
+    const speak=detail.querySelector("button");
+    speak.disabled=!canSpeak;
+    speak.onclick=()=>speakTerm(term.en);
+    openTerm(trigger,detail,term.en);
+  });
   function setGloss(key, open){
     var box = document.querySelector('[data-gl-box="'+key+'"]');
     var anc = document.querySelector('[data-gl-key="'+key+'"]');
@@ -13480,19 +13637,6 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
-    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
-    function speakTerm(raw){
-      if(!canSpeak || !raw) return;
-      try{
-        window.speechSynthesis.cancel();
-        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
-        if(!clean) return;
-        var u = new SpeechSynthesisUtterance(clean);
-        u.lang = "en-US";
-        u.rate = 0.94;
-        window.speechSynthesis.speak(u);
-      }catch(e){}
-    }
     function renderVDetail(card, idx){
       var it = vItems[idx];
       if(!it) return;

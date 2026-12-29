@@ -1993,6 +1993,37 @@ body.has-topbar{
   .site-ctx{display:none}
 }
 
+/* 课内导航随正文滚动，星图只在宽屏顶栏显示同一组链接。 */
+[data-gl-toggle]::after{content:"已关闭";font-weight:600;color:inherit}
+[data-gl-toggle][aria-pressed="true"]::after{content:"已开启"}
+.course-subnav{
+  display:flex;align-items:center;gap:4px;max-width:1120px;margin:0 auto;
+  padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+}
+.course-subnav::-webkit-scrollbar{display:none}
+.course-subnav a{
+  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border-radius:99px;padding:7px 14px;
+}
+.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav a:focus-visible{outline-offset:-2px}
+body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+@media(min-width:1024px){
+  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(max-width:600px){
+  .site-rev-lbl{display:none}
+  .site-actions .site-rev-btn{width:34px;padding-inline:0}
+  .course-subnav{padding-inline:12px}
+  .course-subnav a{padding-inline:18px}
+}
+@media(max-width:410px){
+  .site-actions [data-lab-theme] span{display:none}
+}
+@media print{.course-subnav{display:none!important}}
+
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
    - 两套与阅读、编程及限定配色完全正交的界面皮肤：
@@ -2050,7 +2081,7 @@ body.has-topbar{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-  body[data-cp-atlas] :is(.site-brand,.site-actions){
+  body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill){
     pointer-events:auto;border-radius:99px;border:1px solid var(--lab-border-soft);
     background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
   }
@@ -4645,6 +4676,8 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   .lesson-neighbors a{color:var(--accent)}
 }
 @media screen and (width < 720px){
+  body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
+  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
   body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
@@ -5500,6 +5533,15 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   border-bottom:1.5px dotted color-mix(in srgb,var(--accent) 72%,transparent);
   vertical-align:baseline;
 }
+.gl-anchor.is-auto{
+  display:inline;padding:0;margin:0;border-radius:2px;background:none;font:inherit;
+  letter-spacing:inherit;white-space:normal;text-align:inherit;border-bottom:1px dashed currentColor;
+}
+html[data-gl-hints="off"] .gl-anchor.is-auto{
+  appearance:none;pointer-events:none;color:inherit!important;-webkit-text-fill-color:currentColor;
+  background:none;border:0;opacity:1;cursor:text;
+}
+@media print{.gl-anchor.is-auto{color:inherit!important;border:none!important;background:none!important}}
 .gl-anchor.is-code{
   font:700 .88em/1.46 ui-monospace,SFMono-Regular,Menlo,monospace;
   padding:1px 7px;border:1px dashed color-mix(in srgb,var(--accent) 52%,transparent);
@@ -6004,6 +6046,18 @@ html[data-style="brutalist"] body.is-open-layout .term-content .gl-fold.is-open{
 .term-content :is(.bo-vdetail-en,.bo-jump-btn,.bo-vdetail-tier.is-core,.gl-scope.is-exam){
   color:color-mix(in srgb,var(--accent) 72%,var(--ink));
 }
+#gl-side-note{
+  position:sticky;top:0;z-index:3;margin:0 0 16px;width:100%;max-height:calc(100dvh - 136px);
+  overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--lab-border-soft);
+  border-radius:16px;background:var(--lab-surface);color:var(--ink);box-shadow:0 3px 10px #0001;
+}
+#gl-side-note .term-content{padding:0;max-height:none}
+#gl-side-note .bo-vdetail-def{font-size:14px}
+.gl-auto-detail{overflow-wrap:anywhere}
+.gl-auto-detail .bo-vdetail-hd{display:grid;gap:5px}
+.gl-auto-detail .bo-vdetail-en{font:800 18px/1.25 var(--round)}
+.gl-auto-detail .bo-vdetail-zh{font-size:15px}
+.gl-auto-detail .bo-vdetail-actions{gap:6px;flex-wrap:wrap}
 @media (width < 768px){
   html:has(.term-popup[open]){overflow:hidden;overscroll-behavior:none}
   .term-popup{
@@ -6024,7 +6078,13 @@ html[data-motion="off"] .term-popup::backdrop{transition:none}
 @media (prefers-reduced-motion:reduce){
   .term-popup,.term-popup::backdrop{transition:none}
 }
-@media print{.term-popup,.term-popup::backdrop{display:none!important}}
+body.is-focus .term-popup.is-auto-sheet::backdrop{background:rgba(12,15,32,.3)}
+body.is-focus .term-popup.is-auto-sheet{
+  inset:auto 0 0;margin:auto;width:min(560px,100%);max-height:46dvh;border-radius:22px 22px 0 0;
+}
+.is-auto-sheet::before{display:none}
+.is-auto-sheet .term-content{max-height:calc(46dvh - 28px)}
+@media print{#gl-side-note,.term-popup,.term-popup::backdrop{display:none!important}}
 .bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bo-dict-link{
   display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
@@ -6264,6 +6324,11 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
+  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
+  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
+    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
+  }
+  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -6437,7 +6502,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     return { mode, prefs };
   }
   return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
-})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
+})().hydrate();try{if(localStorage.getItem("learn.bilingualHints")==="off")document.documentElement.dataset.glHints="off";var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -6445,13 +6510,18 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
       <a class="site-brand" href="../../../../index.html"><span class="dot"></span><span>Learn</span></a>
       <button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">综合科学 · 生物学 §2.3</span><span class="site-ctx-short">§2.3 目录</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>
     </div>
+
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
+      <a class="lab-btn is-ghost site-rev-btn" href="../../../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
       <a class="lab-btn is-ghost" href="../../../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
     </div>
   </div>
 </header>
+<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+    <a href="../../index.html" aria-current="page">星图与目录</a><a href="../../glossary.html">双语词典</a><a href="../../exam-midterm.html">期中冲刺</a><a href="../../exam-final.html">期末冲刺</a>
+  </nav>
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -6565,6 +6635,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
 
+        <button type="button" class="switch-pill" data-gl-toggle aria-pressed="true">双语术语提示</button>
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
         <button type="button" class="switch-pill" data-reset-lesson>重学本节</button>
       </div>
@@ -6613,7 +6684,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>同一个激素信号，为什么在不同器官里触发截然不同的反应？</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">信号穿过多步级联来到终点站——<strong>细胞应答（Response）</strong>。细胞最终怎么干活，按反应地点与执行方式分成两条路线：<strong>胞质应答（Cytoplasmic Response）</strong>压根不等细胞核合成新蛋白，而是直接拨动胞质里现成蛋白的开关——比如把沉睡的糖原磷酸化酶叫醒开始拆糖原、拧开质膜上的离子通道、或者命令装满转运蛋白的囊泡上膜融合，因此<strong>起效极快</strong>（秒级甚至毫秒级）；<strong>核内应答（Nuclear Response）</strong>则是级联最后一棒钻进细胞核，唤醒或抑制<strong>转录因子（transcription factor）</strong>，开启或关闭特定基因的转录、改变细胞新制造哪些酶与结构蛋白，因此<strong>起效较慢但改造持久深远</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">当你遇到一只老虎、肾上腺素（epinephrine）一瞬间洒满全身血液时，一件极有意思的事发生了：<strong>一模一样的肾上腺素分子</strong>冲到肝脏，让肝细胞疯狂拆解糖原升血糖；冲到骨骼肌血管，让平滑肌舒张、把更多含氧血液送进双腿准备狂奔；冲到肠道血管，却偏偏让平滑肌收缩、暂时削减消化道供血！激素本身没变，为什么结局南辕北辙？这就是<strong>信号特异性（Signal Specificity）</strong>——决定细胞怎么反应的不是信号分子自带说明书，而是<strong>不同分化细胞各自表达的受体亚型与下游中继蛋白组合不同</strong>：骨骼肌和肝脏虽同用 β 受体但下游接力蛋白不同，肠道血管则干脆表达了另一种 α 受体。此外，不同通路之间还会发生<strong>分支（branching）</strong>与<strong>串扰（cross-talk）</strong>，让细胞能综合多条外界指令再做决定。</p></div><div class="on-para" data-on-para="2"><p class="on-p">如果说信号放大（amplification）解决了「音量够不够大」，那解决「传递够不够快、会不会串线」的功臣则是 <button type="button" class="gl-anchor" data-gl-key="b0-p2-scaffolding" data-press aria-haspopup="dialog" aria-expanded="false"><span>支架蛋白（Scaffolding Protein）</span><i class="gl-plus" aria-hidden="true"></i></button>。而在危机解除后，细胞还必须能利落关机——这就是<strong>信号终止（Signal Termination）</strong>：只要胞外激素浓度一回落，配体因可逆结合自然从受体松手，受体恢复静息态；紧接着 G 蛋白把 GTP 水解回 GDP、磷酸二酯酶（PDE）把 cAMP 拆成普通 AMP、蛋白磷酸酶把激酶上的磷酸基团逐一摘干净，整条生产线迅速归零，随时准备响应下一波新信号。若刺激持续存在，细胞也可能逐渐降低对它的反应，这叫<strong>脱敏（desensitization）</strong>。例如部分受体被内吞后，膜上能接收信号的受体就会减少。</p></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">信号穿过多步级联来到终点站——<strong>细胞应答（<button type="button" class="gl-anchor is-auto" data-gl-auto="response" aria-expanded="false" aria-haspopup="dialog">Response</button>）</strong>。细胞最终怎么干活，按反应地点与执行方式分成两条路线：<strong>胞质应答（<button type="button" class="gl-anchor is-auto" data-gl-auto="cytoplasmic-response" aria-expanded="false" aria-haspopup="dialog">Cytoplasmic Response</button>）</strong>压根不等细胞核合成新蛋白，而是直接拨动胞质里现成蛋白的开关——比如把沉睡的糖原磷酸化酶叫醒开始拆糖原、拧开质膜上的离子通道、或者命令装满转运蛋白的囊泡上膜融合，因此<strong>起效极快</strong>（秒级甚至毫秒级）；<strong>核内应答（<button type="button" class="gl-anchor is-auto" data-gl-auto="nuclear-response" aria-expanded="false" aria-haspopup="dialog">Nuclear Response</button>）</strong>则是级联最后一棒钻进细胞核，唤醒或抑制<strong>转录因子（<button type="button" class="gl-anchor is-auto" data-gl-auto="transcription-factor" aria-expanded="false" aria-haspopup="dialog">transcription factor</button>）</strong>，开启或关闭特定基因的转录、改变细胞新制造哪些酶与结构蛋白，因此<strong>起效较慢但改造持久深远</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">当你遇到一只老虎、肾上腺素（epinephrine）一瞬间洒满全身血液时，一件极有意思的事发生了：<strong>一模一样的肾上腺素分子</strong>冲到肝脏，让肝细胞疯狂拆解糖原升血糖；冲到骨骼肌血管，让平滑肌舒张、把更多含氧血液送进双腿准备狂奔；冲到肠道血管，却偏偏让平滑肌收缩、暂时削减消化道供血！激素本身没变，为什么结局南辕北辙？这就是<strong>信号特异性（<button type="button" class="gl-anchor is-auto" data-gl-auto="signal-specificity" aria-expanded="false" aria-haspopup="dialog">Signal Specificity</button>）</strong>——决定细胞怎么反应的不是信号分子自带说明书，而是<strong>不同分化细胞各自表达的受体亚型与下游中继蛋白组合不同</strong>：骨骼肌和肝脏虽同用 β 受体但下游接力蛋白不同，肠道血管则干脆表达了另一种 α 受体。此外，不同通路之间还会发生<strong>分支（branching）</strong>与<strong>串扰（cross-talk）</strong>，让细胞能综合多条外界指令再做决定。</p></div><div class="on-para" data-on-para="2"><p class="on-p">如果说信号放大（amplification）解决了「音量够不够大」，那解决「传递够不够快、会不会串线」的功臣则是 <button type="button" class="gl-anchor" data-gl-key="b0-p2-scaffolding" data-press aria-haspopup="dialog" aria-expanded="false"><span>支架蛋白（Scaffolding Protein）</span><i class="gl-plus" aria-hidden="true"></i></button>。而在危机解除后，细胞还必须能利落关机——这就是<strong>信号终止（<button type="button" class="gl-anchor is-auto" data-gl-auto="signal-termination" aria-expanded="false" aria-haspopup="dialog">Signal Termination</button>）</strong>：只要胞外激素浓度一回落，配体因可逆结合自然从受体松手，受体恢复静息态；紧接着 G 蛋白把 GTP 水解回 GDP、磷酸二酯酶（PDE）把 <button type="button" class="gl-anchor is-auto" data-gl-auto="camp" aria-expanded="false" aria-haspopup="dialog">cAMP</button> 拆成普通 AMP、蛋白磷酸酶把激酶上的磷酸基团逐一摘干净，整条生产线迅速归零，随时准备响应下一波新信号。若刺激持续存在，细胞也可能逐渐降低对它的反应，这叫<strong>脱敏（desensitization）</strong>。例如部分受体被内吞后，膜上能接收信号的受体就会减少。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p2-scaffolding">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6809,7 +6880,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>凋亡不是「被病毒毒死」，而是细胞为了保护整体主动打包销毁自己</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">当一个细胞被病毒感染、DNA 损伤严重到无法修复、内质网堆满错误折叠蛋白，或者胚胎发育中手指之间的蹼状细胞完成了历史使命，细胞会启动<strong>程序性细胞死亡——凋亡（apoptosis）</strong>。与意外撞伤导致的被动<strong>坏死（necrosis，细胞胀破、消化酶乱漏、引发剧烈炎症伤及无辜邻居）</strong>截然不同，凋亡是一场极度讲究礼貌的有序拆除：细胞内部激活专门的蛋白酶和核酸酶，把自身蛋白质和 DNA 细细切碎，再打包进一个个膜囊泡（凋亡小体），安静地交给清道夫细胞（scavenger cells）吞噬回收，从而减少消化酶外泄。</p></div><div class="on-para" data-on-para="1"><p class="on-p">请把 <button type="button" class="gl-anchor" data-gl-key="b2-p1-ced9" data-press aria-haspopup="dialog" aria-expanded="false"><span>Ced-9 刹车与 Ced-3 凋亡酶</span><i class="gl-plus" aria-hidden="true"></i></button> 的「双负得正（抑制一个刹车 = 启动凋亡）」逻辑刻牢——这是 Ch09 简答题和选择题最爱考的机制反转。正常生理下，细胞增殖与凋亡必须精准平衡：<strong>凋亡不足</strong>会让带 DNA 突变的危险细胞赖着不死，直接通向<strong>癌症（cancer）</strong>；反过来<strong>凋亡过度</strong>则会误杀宝贵的神经元，与<strong>帕金森病（Parkinson's）和阿尔茨海默病（Alzheimer's）</strong>等神经退行性疾病密切相关。</p></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">当一个细胞被病毒感染、DNA 损伤严重到无法修复、内质网堆满错误折叠蛋白，或者胚胎发育中手指之间的蹼状细胞完成了历史使命，细胞会启动<strong>程序性细胞死亡——凋亡（<button type="button" class="gl-anchor is-auto" data-gl-auto="apoptosis" aria-expanded="false" aria-haspopup="dialog">apoptosis</button>）</strong>。与意外撞伤导致的被动<strong>坏死（<button type="button" class="gl-anchor is-auto" data-gl-auto="necrosis" aria-expanded="false" aria-haspopup="dialog">necrosis</button>，细胞胀破、消化酶乱漏、引发剧烈炎症伤及无辜邻居）</strong>截然不同，凋亡是一场极度讲究礼貌的有序拆除：细胞内部激活专门的蛋白酶和核酸酶，把自身蛋白质和 DNA 细细切碎，再打包进一个个膜囊泡（凋亡小体），安静地交给清道夫细胞（scavenger cells）吞噬回收，从而减少消化酶外泄。</p></div><div class="on-para" data-on-para="1"><p class="on-p">请把 <button type="button" class="gl-anchor" data-gl-key="b2-p1-ced9" data-press aria-haspopup="dialog" aria-expanded="false"><span>Ced-9 刹车与 Ced-3 凋亡酶</span><i class="gl-plus" aria-hidden="true"></i></button> 的「双负得正（抑制一个刹车 = 启动凋亡）」逻辑刻牢——这是 Ch09 简答题和选择题最爱考的机制反转。正常生理下，细胞增殖与凋亡必须精准平衡：<strong>凋亡不足</strong>会让带 DNA 突变的危险细胞赖着不死，直接通向<strong>癌症（cancer）</strong>；反过来<strong>凋亡过度</strong>则会误杀宝贵的神经元，与<strong>帕金森病（Parkinson's）和阿尔茨海默病（Alzheimer's）</strong>等神经退行性疾病密切相关。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b2-p1-ced9">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6987,7 +7058,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>从胰腺 β 细胞胞吐，到肌肉细胞把 GLUT4 囊泡送上质膜——一步步走通完整生理闭环</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">学完 Ch01、Ch05、Ch07、Ch08 和 Ch09 后，最能检验你有没有把知识融会贯通的试金石，就是 DKU BIOL 110 第一次大作业（Assignment 1）的核心案例——<strong>胰岛素信号通路（Insulin Signaling Pathway）</strong>。想象你刚吃完一碗热腾腾的白米饭，淀粉被水解成大量葡萄糖吸收入血，血糖浓度瞬间攀升。胰腺里的<strong>胰岛 β 细胞（pancreatic islet beta cells）</strong>敏锐察觉到高血糖，立刻调动我们在 Ch07 学过的分泌快递线：早就用粗面内质网合成、高尔基体修饰好并装进分泌囊泡的<strong>胰岛素（insulin）</strong>，通过<strong>胞吐（exocytosis）</strong>排入血液，经<strong>内分泌（endocrine）</strong>路线随血流奔向全身的骨骼肌、脂肪组织和肝脏。</p></div><div class="on-para" data-on-para="1"><p class="on-p">胰岛素是一条水溶性的多肽蛋白激素，它压根穿不过靶细胞油乎乎的磷脂双分子层，因此它的「门铃」必须安在靶细胞质膜表面——这就是属于 <strong>RTK（受体酪氨酸激酶）</strong>家族的胰岛素受体。胰岛素一结合，受体的构象立刻重排，胞内侧的两个酪氨酸激酶结构域消耗 ATP 互相<strong>交叉自磷酸化（cross-autophosphorylation）</strong>，瞬间亮出一排带负电磷酸的停机坪。这些停机坪随即吸附并磷酸化胞内接头蛋白 <strong>IRS</strong>，一口气唤醒 <strong>PI3K → PIP3 → Akt</strong> 磷酸化级联——极微量的血中胰岛素被逐级放大，同时分叉下达两项快速的<strong>胞质应答（cytoplasmic responses）</strong>：</p></div><div class="on-para" data-on-para="2"><p class="on-p">第一路在骨骼肌和脂肪细胞里发号施令：平时安静停泊在胞质囊泡里的葡萄糖载体蛋白 <strong>GLUT4</strong>（注意是载体 carrier，靠易化扩散顺梯度吸糖，不花 ATP），接到 Akt 磷酸化信号后，装满 GLUT4 的囊泡立刻沿细胞骨架奔向质膜并与之融合！质膜上瞬间多出成倍的葡萄糖入口，血液里多余的葡萄糖哗哗涌入细胞；第二路则直接抑制刹车酶 GSK3，从而唤醒<strong>糖原合酶（glycogen synthase）</strong>，把涌进细胞的多余葡萄糖迅速聚合成高度分支的<strong>糖原（glycogen）</strong>存进肝细胞与肌细胞（肝细胞膜上常驻 GLUT2，主要靠促糖原合成与抑糖异生响应）。</p></div><div class="on-para" data-on-para="3"><p class="on-p">若受体激酶发生<strong>功能丧失突变（loss-of-function mutation）</strong>，即使胰岛素正常分泌，下游磷酸化也可能受阻。肌肉收缩仍能通过另一条路线促进 GLUT4 转位，这条<strong>代偿通路（compensatory pathway）</strong>能部分恢复摄糖。随着细胞大量吸糖，血糖浓度很快回落到稳态水平，胰腺 β 细胞随即减少分泌胰岛素，靶细胞内的蛋白磷酸酶逐一拆掉磷酸基团，膜上的 GLUT4 又通过胞吞收回胞内休眠——这正是 Ch01 讲的<strong>负反馈（negative feedback）</strong>。当血糖过低时，胰岛 α 细胞释放<strong>胰高血糖素（glucagon）</strong>，促进肝糖原分解，使血糖回升。再看两类糖尿病的分子区别：<strong>1 型糖尿病</strong>是上游断供（免疫系统误伤 β 细胞，造不出胰岛素）；<strong>2 型糖尿病</strong>则是靶细胞门口或中游失灵（<strong>胰岛素抵抗 insulin resistance</strong>——血里胰岛素不少，但 RTK 或下游级联反应迟钝，GLUT4 囊泡迟迟不肯上膜）。带着这条完整画面，点击下面流程图把每一站的考场关键词核对一遍：</p></div>
+    <div class="on-para" data-on-para="0"><p class="on-p">学完 Ch01、Ch05、Ch07、Ch08 和 Ch09 后，最能检验你有没有把知识融会贯通的试金石，就是 DKU BIOL 110 第一次大作业（Assignment 1）的核心案例——<strong>胰岛素信号通路（<button type="button" class="gl-anchor is-auto" data-gl-auto="insulin" aria-expanded="false" aria-haspopup="dialog">Insulin</button> Signaling Pathway）</strong>。想象你刚吃完一碗热腾腾的白米饭，淀粉被水解成大量葡萄糖吸收入血，血糖浓度瞬间攀升。胰腺里的<strong>胰岛 β 细胞（pancreatic islet beta cells）</strong>敏锐察觉到高血糖，立刻调动我们在 Ch07 学过的分泌快递线：早就用粗面内质网合成、高尔基体修饰好并装进分泌囊泡的<strong>胰岛素（insulin）</strong>，通过<strong>胞吐（<button type="button" class="gl-anchor is-auto" data-gl-auto="exocytosis" aria-expanded="false" aria-haspopup="dialog">exocytosis</button>）</strong>排入血液，经<strong>内分泌（endocrine）</strong>路线随血流奔向全身的骨骼肌、脂肪组织和肝脏。</p></div><div class="on-para" data-on-para="1"><p class="on-p">胰岛素是一条水溶性的多肽蛋白激素，它压根穿不过靶细胞油乎乎的磷脂双分子层，因此它的「门铃」必须安在靶细胞质膜表面——这就是属于 <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="rtk-receptor-tyrosine-kinase" aria-expanded="false" aria-haspopup="dialog">RTK</button>（受体酪氨酸激酶）</strong>家族的胰岛素受体。胰岛素一结合，受体的构象立刻重排，胞内侧的两个酪氨酸激酶结构域消耗 ATP 互相<strong>交叉自磷酸化（cross-autophosphorylation）</strong>，瞬间亮出一排带负电磷酸的停机坪。这些停机坪随即吸附并磷酸化胞内接头蛋白 <strong>IRS</strong>，一口气唤醒 <strong>PI3K → PIP3 → Akt</strong> 磷酸化级联——极微量的血中胰岛素被逐级放大，同时分叉下达两项快速的<strong>胞质应答（cytoplasmic responses）</strong>：</p></div><div class="on-para" data-on-para="2"><p class="on-p">第一路在骨骼肌和脂肪细胞里发号施令：平时安静停泊在胞质囊泡里的葡萄糖载体蛋白 <strong>GLUT4</strong>（注意是载体 carrier，靠易化扩散顺梯度吸糖，不花 ATP），接到 Akt 磷酸化信号后，装满 GLUT4 的囊泡立刻沿细胞骨架奔向质膜并与之融合！质膜上瞬间多出成倍的葡萄糖入口，血液里多余的葡萄糖哗哗涌入细胞；第二路则直接抑制刹车酶 GSK3，从而唤醒<strong>糖原合酶（glycogen synthase）</strong>，把涌进细胞的多余葡萄糖迅速聚合成高度分支的<strong>糖原（glycogen）</strong>存进肝细胞与肌细胞（肝细胞膜上常驻 GLUT2，主要靠促糖原合成与抑糖异生响应）。</p></div><div class="on-para" data-on-para="3"><p class="on-p">若受体激酶发生<strong>功能丧失突变（loss-of-function mutation）</strong>，即使胰岛素正常分泌，下游磷酸化也可能受阻。肌肉收缩仍能通过另一条路线促进 GLUT4 转位，这条<strong>代偿通路（compensatory pathway）</strong>能部分恢复摄糖。随着细胞大量吸糖，血糖浓度很快回落到稳态水平，胰腺 β 细胞随即减少分泌胰岛素，靶细胞内的蛋白磷酸酶逐一拆掉磷酸基团，膜上的 GLUT4 又通过胞吞收回胞内休眠——这正是 Ch01 讲的<strong>负反馈（negative feedback）</strong>。当血糖过低时，胰岛 α 细胞释放<strong>胰高血糖素（glucagon）</strong>，促进肝糖原分解，使血糖回升。再看两类糖尿病的分子区别：<strong>1 型糖尿病</strong>是上游断供（免疫系统误伤 β 细胞，造不出胰岛素）；<strong>2 型糖尿病</strong>则是靶细胞门口或中游失灵（<strong>胰岛素抵抗 insulin resistance</strong>——血里胰岛素不少，但 RTK 或下游级联反应迟钝，GLUT4 囊泡迟迟不肯上膜）。带着这条完整画面，点击下面流程图把每一站的考场关键词核对一遍：</p></div>
 
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -7579,7 +7650,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <article class="drill-item" data-drill="d-1-0" data-qplain="The hormone epinephrine causes glycogen breakdown in liver cells, yet causes smooth muscle cells in intestinal" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>1.</b> The hormone <strong>epinephrine</strong> causes glycogen breakdown in liver cells, yet causes smooth muscle cells in intestinal blood vessels to constrict and those in skeletal-muscle blood vessels to relax. What best explains these different responses?</div>
+              <div class="drill-stem"><b>1.</b> The hormone <strong>epinephrine</strong> causes <button type="button" class="gl-anchor is-auto" data-gl-auto="glycogen" aria-expanded="false" aria-haspopup="dialog">glycogen</button> breakdown in liver cells, yet causes smooth muscle cells in intestinal blood vessels to constrict and those in skeletal-muscle blood vessels to relax. What best explains these different responses?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7629,7 +7700,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-1" data-qplain="What is the primary function of a scaffolding protein in a signal transduction pathway?" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>2.</b> What is the primary function of a <strong>scaffolding protein</strong> in a signal transduction pathway?</div>
+              <div class="drill-stem"><b>2.</b> What is the primary function of a <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="scaffolding-protein" aria-expanded="false" aria-haspopup="dialog">scaffolding protein</button></strong> in a <button type="button" class="gl-anchor is-auto" data-gl-auto="signal-transduction-pathway" aria-expanded="false" aria-haspopup="dialog">signal transduction pathway</button>?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7679,7 +7750,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-2" data-qplain="In C. elegans, Ced-9 normally inhibits Ced-4, keeping Ced-3 (the main caspase) inactive. If a mutation complet" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>3.</b> In C. elegans, <strong>Ced-9</strong> normally inhibits <strong>Ced-4</strong>, keeping <strong>Ced-3</strong> (the main caspase) inactive. If a mutation completely <strong>destroys Ced-9 function</strong> in all cells, what is the expected phenotype?</div>
+              <div class="drill-stem"><b>3.</b> In C. elegans, <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="ced-9" aria-expanded="false" aria-haspopup="dialog">Ced-9</button></strong> normally inhibits <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="ced-4" aria-expanded="false" aria-haspopup="dialog">Ced-4</button></strong>, keeping <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="ced-3" aria-expanded="false" aria-haspopup="dialog">Ced-3</button></strong> (the main <button type="button" class="gl-anchor is-auto" data-gl-auto="caspase" aria-expanded="false" aria-haspopup="dialog">caspase</button>) inactive. If a mutation completely <strong>destroys Ced-9 function</strong> in all cells, what is the expected phenotype?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -9211,6 +9282,8 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    reviewPrefs:"learn.reviewPrefs.v1",
+    glossary:"learn.glossary.v1",
     notes:"learn.notes.v1",
     nodes:"learn.nodes.v1",
     overlay:"learn.overlay.v1",
@@ -10280,6 +10353,22 @@ window.__learnIcon=window.__labIcon=(function(){
       Object.keys(skillMiss).forEach(function(sk){if(skillMiss[sk]>=2) out.repeatSkills++;});
       return out;
     },
+    reviewDate:function(){return new Date().toLocaleDateString("sv-SE");},
+    getReviewPrefs:function(){
+      var p=readJson(KEYS.reviewPrefs,{dailyNewLimit:15,introducedByDate:{}});
+      if(![0,10,15,25].includes(p.dailyNewLimit)) p.dailyNewLimit=15;
+      var date=this.reviewDate(), list=p.introducedByDate?.[date];
+      p.introducedByDate=Array.isArray(list)?{[date]:[...new Set(list.filter(k=>typeof k==="string"))]}:{};
+      return p;
+    },
+    setReviewPrefs:function(p){
+      if(!plainObject(p) || ![0,10,15,25].includes(p.dailyNewLimit) || !plainObject(p.introducedByDate)) return {ok:false};
+      var date=this.reviewDate(), keys=p.introducedByDate[date]||[];
+      if(!Array.isArray(keys) || !keys.every(k=>typeof k==="string")) return {ok:false};
+      // 恢复备份也不能退回当日已用额度。跨日只保留当前本地日期。
+      var seen=new Set([...(this.getReviewPrefs().introducedByDate[date]||[]),...keys]);
+      return writeJson(KEYS.reviewPrefs,{dailyNewLimit:p.dailyNewLimit,introducedByDate:{[date]:[...seen]}});
+    },
     getMemoryMap:function(){return readMemoryMap();},
     previewMemoryInterval:function(prev,grade){return scheduleMemory(prev,grade,0).intervalDays;},
     gradeMemory:function(entry, grade){
@@ -10299,8 +10388,7 @@ window.__learnIcon=window.__labIcon=(function(){
         dueAt:sched.dueAt,
         updatedAt:now
       });
-      writeMemoryMap(map);
-      return map[key];
+      return writeMemoryMap(map).ok ? map[key] : null;
     },
     importMemory:function(incoming){
       if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
@@ -10327,6 +10415,22 @@ window.__learnIcon=window.__labIcon=(function(){
   var DAY_KEY="learn-last-day";
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
+  const hintKey="learn.bilingualHints";
+  function applyHints(on){
+    document.documentElement.dataset.glHints=on?"on":"off";
+    document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.setAttribute("aria-pressed",String(on)));
+    document.querySelectorAll("[data-gl-auto]").forEach(b=>{b.disabled=!on;b.inert=!on;});
+    if(!on) document.dispatchEvent(new Event("learn:hints-off"));
+  }
+  applyHints(document.documentElement.dataset.glHints!=="off");
+  document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.addEventListener("click",()=>{
+    const on=b.getAttribute("aria-pressed")!=="true";
+    applyHints(on);
+    try{localStorage.setItem(hintKey,on?"on":"off");}catch{window.__labToast?.("未能保存阅读偏好");}
+  }));
+  window.addEventListener("storage",e=>{
+    if(!e.key || e.key===hintKey) applyHints(e.newValue!=="off");
+  });
   var STYLE_KEY="learn-style";
   var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0B0F20","card":"#131830","accent":"#E8C782","pillBg":"#45395A","primary":"#E6C27A","onPrimary":"#171324","ink":"#F4EFE3","desc":"深靛夜空中，暖金细线串起北斗七星，伴你静心夜读"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
@@ -12477,6 +12581,7 @@ window.__learnIcon=window.__labIcon=(function(){
 })();
 </script>
 <script type="application/json" id="lesson-map-data">{"courseId":"biol110","id":"biol110/w2/2.3","nodeId":"signaling-response","storageKey":"biol110::node-signaling-response","ledgerKeys":["biol110/w2/2.3::d-1-0","biol110/w2/2.3::d-1-1","biol110/w2/2.3::d-1-2","biol110/w2/2.3::d-1-3","biol110/w2/2.3::d-1-4","biol110/exam-midterm::bio-sp-5","biol110/exam-midterm::bio-mt-10"],"blocks":[{"id":"specificity","blockIndices":[0,1],"kind":"concept","title":"应答为何因细胞而异"},{"id":"apoptosis","blockIndices":[2,3],"kind":"visual","title":"凋亡与坏死的区别"},{"id":"insulin","blockIndices":[4,5],"kind":"visual","title":"胰岛素与囊泡转运"},{"id":"disruption","blockIndices":[6],"kind":"practice","title":"推断信号中断的后果"},{"id":"response-review","blockIndices":[7,8,9],"kind":"practice","title":"细胞应答自测"}]}</script>
+<script type="application/json" id="learn-auto-gloss-data">[{"slug":"response","en":"response","ph":"","zhHtml":"细胞应答","defHtml":"细胞收到并传递信号后产生的具体变化，例如肝细胞加速分解糖原，或特定基因转录增加。","warnHtml":""},{"slug":"cytoplasmic-response","en":"cytoplasmic response","ph":"","zhHtml":"胞质应答（调节已有蛋白活性，起效快）","defHtml":"直接通过磷酸化等修饰调节胞质中已有酶活性、开关离子通道或驱动囊泡融合的应答，无需新合成蛋白，起效迅速。","warnHtml":""},{"slug":"nuclear-response","en":"nuclear response","ph":"","zhHtml":"核内应答（开关基因转录，慢而持久）","defHtml":"信号改变细胞核内特定基因的转录，常通过转录因子调节新蛋白的合成。相比直接调节已有酶，通常起效较慢。","warnHtml":""},{"slug":"transcription-factor","en":"transcription factor","ph":"","zhHtml":"转录因子","defHtml":"调节特定基因转录的蛋白质。活化的类固醇激素受体可结合 DNA 调控序列，改变基因表达（gene expression）。","warnHtml":""},{"slug":"signal-specificity","en":"signal specificity","ph":"","zhHtml":"信号特异性（由细胞蛋白组合决定）","defHtml":"细胞表达的受体与下游中继蛋白组合决定了它能识别哪些信号、如何应答。同一信号因此可引起不同应答（different responses）。","warnHtml":""},{"slug":"signal-termination","en":"signal termination","ph":"","zhHtml":"信号终止（配体解离、去磷酸化等）","defHtml":"胞外配体浓度回落后，经配体解离、G 蛋白水解 GTP、磷酸二酯酶降解 cAMP 及磷酸酶去磷酸化将通路恢复静息态。","warnHtml":""},{"slug":"camp","en":"cAMP","ph":"","zhHtml":"环磷酸腺苷","defHtml":"由 ATP 生成的环状核苷酸信号分子。在本节模型中，葡萄糖不足时其浓度上升，与 CAP 结合并增强转录。","warnHtml":""},{"slug":"apoptosis","en":"apoptosis","ph":"[ˌæpəpˈtəʊsɪs]","zhHtml":"细胞凋亡（程序性有序细胞死亡）","defHtml":"受调控的细胞死亡方式。细胞收缩，内容物被包入凋亡小体并由吞噬细胞清除，有助于防止酶外泄（preventing enzyme leakage）。","warnHtml":""},{"slug":"necrosis","en":"necrosis","ph":"","zhHtml":"细胞坏死","defHtml":"以细胞肿胀、质膜完整性丧失及内容物外泄为特征的细胞死亡，常引起邻近组织的炎症反应。","warnHtml":""},{"slug":"insulin","en":"insulin","ph":"","zhHtml":"胰岛素","defHtml":"血糖上升时由胰岛 β 细胞释放的肽类激素。它经受体酪氨酸激酶启动磷酸化级联（phosphorylation cascade），促进肌肉摄糖和糖原（glycogen）合成。","warnHtml":""},{"slug":"exocytosis","en":"exocytosis","ph":"[ˌeksəʊsaɪˈtəʊsɪs]","zhHtml":"胞吐","defHtml":"胞内囊泡与质膜融合，将囊泡腔内的物质释放到胞外，囊泡膜随之并入质膜。","warnHtml":""},{"slug":"rtk-receptor-tyrosine-kinase","en":"RTK (receptor tyrosine kinase)","ph":"","zhHtml":"受体酪氨酸激酶（二聚化自磷酸化）","defHtml":"胞内侧具有酪氨酸激酶活性的膜受体。典型 RTK 二聚体可相互磷酸化，为不同中继蛋白提供结合位点，同时启动多条通路（multiple pathways）。","warnHtml":""},{"slug":"glycogen","en":"glycogen","ph":"[ˈɡlaɪkəʊdʒən]","zhHtml":"动物糖原（高度分支，存肝与肌）","defHtml":"动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。","warnHtml":""},{"slug":"scaffolding-protein","en":"scaffolding protein","ph":"","zhHtml":"支架蛋白（组装同通路中继激酶提效）","defHtml":"将同一信号通路的多个中继蛋白固定在物理相邻位置的大型锚定蛋白，显著提高信号传递效率并减少误串扰。","warnHtml":""},{"slug":"signal-transduction-pathway","en":"signal transduction pathway","ph":"","zhHtml":"信号转导通路","defHtml":"受体感知信号后，通过一系列分子变化把信息传给效应分子的通路。例如肾上腺素可经 G 蛋白和 cAMP 促进糖原分解。","warnHtml":""},{"slug":"ced-9","en":"Ced-9","ph":"","zhHtml":"线虫抗凋亡蛋白","defHtml":"位于线粒体外膜、通过结合 Ced-4 阻止其激活 Ced-3 的蛋白质。死亡信号解除这一抑制。","warnHtml":""},{"slug":"ced-4","en":"Ced-4","ph":"","zhHtml":"线虫凋亡激活蛋白","defHtml":"受 Ced-9 抑制的接头蛋白。抑制解除后，它组装成复合物，促进 Ced-3 活化。","warnHtml":""},{"slug":"ced-3","en":"Ced-3","ph":"","zhHtml":"线虫凋亡蛋白酶","defHtml":"受 Ced-4 激活的半胱天冬酶，通过切割细胞内靶蛋白执行凋亡。","warnHtml":""},{"slug":"caspase","en":"caspase","ph":"","zhHtml":"半胱天冬酶（凋亡核心蛋白酶家族）","defHtml":"一类可在特定天冬氨酸残基之后切断蛋白质的半胱氨酸蛋白酶。凋亡时，执行型成员参与拆解细胞并间接激活核酸酶。","warnHtml":""}]</script>
 <script>
 (function(){
   if(window.__labPanZoom) return;
@@ -13558,27 +13663,51 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 
   /* 单点释义与“全部展开”分离，后者仍使用原文中的可打印折展卡。 */
+  var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+  function speakTerm(raw){
+    if(!canSpeak || !raw) return;
+    try{
+      window.speechSynthesis.cancel();
+      var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+      if(!clean) return;
+      var u = new SpeechSynthesisUtterance(clean);
+      u.lang = "en-US";
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
   var activeTerm = null;
   var mobileTerm = matchMedia("(width < 768px)");
-  // 释义挂在 body。原文换页或进入打印时立即释放模态和焦点约束。
+  // 原文换页或进入打印时立即释放模态和焦点约束。
   function dismissTerm(){ if(activeTerm) activeTerm.close(false, true); }
   document.addEventListener("learn:read-mode", dismissTerm, true);
   document.addEventListener("learn:view", dismissTerm);
   window.addEventListener("beforeprint", dismissTerm);
+  document.addEventListener("learn:hints-off",function(){
+    if(activeTerm?.trigger.hasAttribute("data-gl-auto")) dismissTerm();
+  });
+  function presentation(trigger){
+    const auto=trigger.hasAttribute("data-gl-auto");
+    if(mobileTerm.matches || (auto && document.body.classList.contains("is-focus"))) return "sheet";
+    if(auto && innerWidth>=1100 && document.querySelector(".rail")?.offsetWidth) return "rail";
+    return "float";
+  }
   function openTerm(trigger, content, label){
     if(activeTerm){
       var same = activeTerm.trigger === trigger;
       activeTerm.close(false);
       if(same) return;
     }
-    var sheet = mobileTerm.matches;
+    const view=presentation(trigger), side=view==="rail", sheet=view==="sheet";
     var popup = document.createElement("dialog");
-    popup.className = "term-popup";
+    if(side) popup.id="gl-side-note";
+    else popup.className = "term-popup";
+    if(sheet && trigger.hasAttribute("data-gl-auto")) popup.classList.add("is-auto-sheet");
     popup.setAttribute("aria-label", label);
     popup.innerHTML = '<div class="term-grip" aria-hidden="true"></div><button type="button" class="term-close" aria-label="关闭释义">×</button><div class="term-content"></div>';
     var scroller = popup.querySelector(".term-content");
     scroller.appendChild(content);
-    var inline = trigger.hasAttribute("data-gl-key");
+    var inline = trigger.matches("[data-gl-key],[data-gl-auto]");
     var selected = inline ? "is-open" : "is-sel";
     var wasOpen = trigger.classList.contains(selected);
     var listeners = new AbortController();
@@ -13597,12 +13726,12 @@ window.__learnIcon=window.__labIcon=(function(){
         popup.remove();
         if(restore && trigger.isConnected && !activeTerm) trigger.focus({preventScroll:true});
       }
-      if(immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+      if(side || immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
       else setTimeout(finish, sheet ? 260 : 200);
     }
     function position(){
-      if(mobileTerm.matches !== sheet){ close(false, true); return; }
-      if(sheet) return;
+      if(presentation(trigger) !== view){ close(false, true); return; }
+      if(sheet || side) return;
       var r = trigger.getBoundingClientRect();
       var vw = document.documentElement.clientWidth, vh = window.innerHeight;
       // 深搜先触发 click，再滚向锚点。进入视口之后才因滚离而关闭。
@@ -13623,7 +13752,11 @@ window.__learnIcon=window.__labIcon=(function(){
     activeTerm = {trigger:trigger, close:close};
     trigger.classList.add(selected);
     trigger.setAttribute("aria-expanded","true");
-    document.body.appendChild(popup);
+    if(side){
+      const rail=document.querySelector(".rail");
+      rail.prepend(popup);
+      rail.scrollTop=0;
+    }else document.body.appendChild(popup);
     // 原生模态负责焦点约束。避免固定 body 改写 scrollY 和吸顶阶段栏。
     if(sheet) popup.showModal();
     else popup.show();
@@ -13650,7 +13783,10 @@ window.__learnIcon=window.__labIcon=(function(){
         start = null;
       });
     }else{
-      window.addEventListener("scroll", position, {signal:signal, passive:true});
+      if(!side) window.addEventListener("scroll", position, {signal:signal, passive:true});
+      document.addEventListener("click",function(e){
+        if(!popup.contains(e.target) && !trigger.contains(e.target) && e.target.closest("button,a,[role=button]")) close(false,true);
+      },{signal:signal,capture:true});
       document.addEventListener("pointerdown", function(e){
         if(!popup.contains(e.target) && !trigger.contains(e.target)) close(false);
       }, {signal:signal, capture:true});
@@ -13659,6 +13795,27 @@ window.__learnIcon=window.__labIcon=(function(){
       }, {signal:signal, capture:true});
     }
   }
+  const terms=JSON.parse(document.getElementById("learn-auto-gloss-data")?.textContent || "[]");
+  document.addEventListener("click",function(e){
+    const trigger=e.target.closest("[data-gl-auto]");
+    if(!trigger || trigger.disabled) return;
+    const term=terms.find(it=>it.slug===trigger.dataset.glAuto);
+    if(!term) return;
+    const detail=document.createElement("div");
+    detail.className="gl-auto-detail";
+    detail.innerHTML='<div class="bo-vdetail-hd"><strong class="bo-vdetail-en" lang="en"></strong>'+
+      '<span class="bo-vdetail-ph"></span><span class="bo-vdetail-zh">'+term.zhHtml+'</span></div>'+
+      '<div class="bo-vdetail-actions"><button type="button" class="bo-speak-btn">发音</button>'+
+      '<a class="bo-jump-btn" href="../../glossary.html#term-'+term.slug+'">跳词典 ↗</a></div>'+
+      (term.defHtml?'<p class="bo-vdetail-def">'+term.defHtml+'</p>':"")+
+      (term.warnHtml?'<div class="bo-vdetail-warn"><strong>易错提醒</strong> '+term.warnHtml+'</div>':"");
+    detail.querySelector("strong").textContent=term.en;
+    detail.querySelector(".bo-vdetail-ph").textContent=term.ph||"";
+    const speak=detail.querySelector("button");
+    speak.disabled=!canSpeak;
+    speak.onclick=()=>speakTerm(term.en);
+    openTerm(trigger,detail,term.en);
+  });
   function setGloss(key, open){
     var box = document.querySelector('[data-gl-box="'+key+'"]');
     var anc = document.querySelector('[data-gl-key="'+key+'"]');
@@ -14002,19 +14159,6 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
-    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
-    function speakTerm(raw){
-      if(!canSpeak || !raw) return;
-      try{
-        window.speechSynthesis.cancel();
-        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
-        if(!clean) return;
-        var u = new SpeechSynthesisUtterance(clean);
-        u.lang = "en-US";
-        u.rate = 0.94;
-        window.speechSynthesis.speak(u);
-      }catch(e){}
-    }
     function renderVDetail(card, idx){
       var it = vItems[idx];
       if(!it) return;

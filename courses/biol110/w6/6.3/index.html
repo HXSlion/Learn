@@ -1993,6 +1993,37 @@ body.has-topbar{
   .site-ctx{display:none}
 }
 
+/* 课内导航随正文滚动，星图只在宽屏顶栏显示同一组链接。 */
+[data-gl-toggle]::after{content:"已关闭";font-weight:600;color:inherit}
+[data-gl-toggle][aria-pressed="true"]::after{content:"已开启"}
+.course-subnav{
+  display:flex;align-items:center;gap:4px;max-width:1120px;margin:0 auto;
+  padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+}
+.course-subnav::-webkit-scrollbar{display:none}
+.course-subnav a{
+  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border-radius:99px;padding:7px 14px;
+}
+.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav a:focus-visible{outline-offset:-2px}
+body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+@media(min-width:1024px){
+  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(max-width:600px){
+  .site-rev-lbl{display:none}
+  .site-actions .site-rev-btn{width:34px;padding-inline:0}
+  .course-subnav{padding-inline:12px}
+  .course-subnav a{padding-inline:18px}
+}
+@media(max-width:410px){
+  .site-actions [data-lab-theme] span{display:none}
+}
+@media print{.course-subnav{display:none!important}}
+
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
    - 两套与阅读、编程及限定配色完全正交的界面皮肤：
@@ -2050,7 +2081,7 @@ body.has-topbar{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-  body[data-cp-atlas] :is(.site-brand,.site-actions){
+  body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill){
     pointer-events:auto;border-radius:99px;border:1px solid var(--lab-border-soft);
     background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
   }
@@ -4645,6 +4676,8 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   .lesson-neighbors a{color:var(--accent)}
 }
 @media screen and (width < 720px){
+  body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
+  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
   body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
@@ -5331,6 +5364,15 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   border-bottom:1.5px dotted color-mix(in srgb,var(--accent) 72%,transparent);
   vertical-align:baseline;
 }
+.gl-anchor.is-auto{
+  display:inline;padding:0;margin:0;border-radius:2px;background:none;font:inherit;
+  letter-spacing:inherit;white-space:normal;text-align:inherit;border-bottom:1px dashed currentColor;
+}
+html[data-gl-hints="off"] .gl-anchor.is-auto{
+  appearance:none;pointer-events:none;color:inherit!important;-webkit-text-fill-color:currentColor;
+  background:none;border:0;opacity:1;cursor:text;
+}
+@media print{.gl-anchor.is-auto{color:inherit!important;border:none!important;background:none!important}}
 .gl-anchor.is-code{
   font:700 .88em/1.46 ui-monospace,SFMono-Regular,Menlo,monospace;
   padding:1px 7px;border:1px dashed color-mix(in srgb,var(--accent) 52%,transparent);
@@ -5835,6 +5877,18 @@ html[data-style="brutalist"] body.is-open-layout .term-content .gl-fold.is-open{
 .term-content :is(.bo-vdetail-en,.bo-jump-btn,.bo-vdetail-tier.is-core,.gl-scope.is-exam){
   color:color-mix(in srgb,var(--accent) 72%,var(--ink));
 }
+#gl-side-note{
+  position:sticky;top:0;z-index:3;margin:0 0 16px;width:100%;max-height:calc(100dvh - 136px);
+  overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--lab-border-soft);
+  border-radius:16px;background:var(--lab-surface);color:var(--ink);box-shadow:0 3px 10px #0001;
+}
+#gl-side-note .term-content{padding:0;max-height:none}
+#gl-side-note .bo-vdetail-def{font-size:14px}
+.gl-auto-detail{overflow-wrap:anywhere}
+.gl-auto-detail .bo-vdetail-hd{display:grid;gap:5px}
+.gl-auto-detail .bo-vdetail-en{font:800 18px/1.25 var(--round)}
+.gl-auto-detail .bo-vdetail-zh{font-size:15px}
+.gl-auto-detail .bo-vdetail-actions{gap:6px;flex-wrap:wrap}
 @media (width < 768px){
   html:has(.term-popup[open]){overflow:hidden;overscroll-behavior:none}
   .term-popup{
@@ -5855,7 +5909,13 @@ html[data-motion="off"] .term-popup::backdrop{transition:none}
 @media (prefers-reduced-motion:reduce){
   .term-popup,.term-popup::backdrop{transition:none}
 }
-@media print{.term-popup,.term-popup::backdrop{display:none!important}}
+body.is-focus .term-popup.is-auto-sheet::backdrop{background:rgba(12,15,32,.3)}
+body.is-focus .term-popup.is-auto-sheet{
+  inset:auto 0 0;margin:auto;width:min(560px,100%);max-height:46dvh;border-radius:22px 22px 0 0;
+}
+.is-auto-sheet::before{display:none}
+.is-auto-sheet .term-content{max-height:calc(46dvh - 28px)}
+@media print{#gl-side-note,.term-popup,.term-popup::backdrop{display:none!important}}
 .bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bo-dict-link{
   display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
@@ -6095,6 +6155,11 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
+  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
+  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
+    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
+  }
+  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -6268,7 +6333,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     return { mode, prefs };
   }
   return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
-})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
+})().hydrate();try{if(localStorage.getItem("learn.bilingualHints")==="off")document.documentElement.dataset.glHints="off";var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -6276,13 +6341,18 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
       <a class="site-brand" href="../../../../index.html"><span class="dot"></span><span>Learn</span></a>
       <button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">综合科学 · 生物学 §6.3</span><span class="site-ctx-short">§6.3 目录</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>
     </div>
+
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
+      <a class="lab-btn is-ghost site-rev-btn" href="../../../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
       <a class="lab-btn is-ghost" href="../../../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
     </div>
   </div>
 </header>
+<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+    <a href="../../index.html" aria-current="page">星图与目录</a><a href="../../glossary.html">双语词典</a><a href="../../exam-midterm.html">期中冲刺</a><a href="../../exam-final.html">期末冲刺</a>
+  </nav>
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -6396,6 +6466,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
 
+        <button type="button" class="switch-pill" data-gl-toggle aria-pressed="true">双语术语提示</button>
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
         <button type="button" class="switch-pill" data-reset-lesson>重学本节</button>
       </div>
@@ -6444,7 +6515,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>热激绝不是在「制造感受态」！拆解 42 °C 45 秒与 pUC19 的每一块零件</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">细菌从外界环境中直接摄取裸露外源 DNA 并获得新遗传性状的过程，叫<strong>细菌转化（bacterial transformation）</strong>。在 IB 2052 的 Lab 5 中，我们把经典质粒载体 <strong><code class="ic">pUC19</code></strong> 转入实验室安全菌株大肠杆菌 <strong><code class="ic">DH5α</code></strong>。动手前先拆掉 Lab Report 5 批改清单里的<strong>头号概念坑</strong>：<strong>42 °C 热激并没有「制造」感受态细胞！</strong>实验室发到你手里的 <code class="ic">100 µL DH5α</code> <strong>事先已经过 CaCl₂ 处理、本身就是<button type="button" class="gl-anchor" data-gl-key="b0-p0-competent_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>化学感受态细胞（Competent cells）</span><i class="gl-plus" aria-hidden="true"></i></button></strong>！拆成 <code class="ic">+ pUC19</code> 和 <code class="ic">− pUC19</code> 两管（各 <code class="ic">50 µL</code>，仅 <code class="ic">+</code> 管加 <code class="ic">10 µL pUC19</code>）后：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>冰浴 20 min</strong>：让带负电的 <code class="ic">pUC19</code> 在二价阳离子 <code class="ic">Ca²⁺</code> 搭桥辅助下紧贴带负电的细菌膜外侧；</div></li><li><span class="on-list-num">2</span><div><strong>42 °C 水浴精确热激 45 s → 立刻冰浴 2 min</strong>：短促热休克造成细胞膜内外热不平衡，<strong>短暂提高膜通透性</strong>让质粒滑入胞内，随即回冰稳住细胞膜；</div></li><li><span class="on-list-num">3</span><div><strong>加 <code class="ic">500 µL</code> 无抗生素 LB 营养液，37 °C 200 rpm 复苏 20 min</strong>：这一步生死攸关！刚吃进质粒的细菌还没来得及转录翻译出抗性酶，必须先在无氨苄青霉素的营养液里喘口气、<strong>把 <code class="ic">Ampᴿ</code> 抗性蛋白造出来</strong>，否则直接涂到 Amp 平板上会全军覆没！</div></li><li><span class="on-list-num">4</span><div><strong>各取 <code class="ic">100 µL</code> 用 6–10 颗无菌玻璃珠涂布，倒置（琼脂朝上防冷凝水滴落冲散菌落）37 °C 过夜培养</strong>。</div></li></ol></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">细菌从外界环境中直接摄取裸露外源 <button type="button" class="gl-anchor is-auto" data-gl-auto="dna" aria-expanded="false" aria-haspopup="dialog">DNA</button> 并获得新遗传性状的过程，叫<strong>细菌转化（<button type="button" class="gl-anchor is-auto" data-gl-auto="bacterial-transformation" aria-expanded="false" aria-haspopup="dialog">bacterial transformation</button>）</strong>。在 IB 2052 的 Lab 5 中，我们把经典质粒载体 <strong><code class="ic">pUC19</code></strong> 转入实验室安全菌株大肠杆菌 <strong><code class="ic">DH5α</code></strong>。动手前先拆掉 Lab Report 5 批改清单里的<strong>头号概念坑</strong>：<strong>42 °C 热激并没有「制造」感受态细胞！</strong>实验室发到你手里的 <code class="ic">100 µL DH5α</code> <strong>事先已经过 CaCl₂ 处理、本身就是<button type="button" class="gl-anchor" data-gl-key="b0-p0-competent_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>化学感受态细胞（Competent cells）</span><i class="gl-plus" aria-hidden="true"></i></button></strong>！拆成 <code class="ic">+ pUC19</code> 和 <code class="ic">− pUC19</code> 两管（各 <code class="ic">50 µL</code>，仅 <code class="ic">+</code> 管加 <code class="ic">10 µL pUC19</code>）后：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>冰浴 20 min</strong>：让带负电的 <code class="ic">pUC19</code> 在二价阳离子 <code class="ic">Ca²⁺</code> 搭桥辅助下紧贴带负电的细菌膜外侧；</div></li><li><span class="on-list-num">2</span><div><strong>42 °C 水浴精确热激 45 s → 立刻冰浴 2 min</strong>：短促热休克造成细胞膜内外热不平衡，<strong>短暂提高膜通透性</strong>让质粒滑入胞内，随即回冰稳住细胞膜；</div></li><li><span class="on-list-num">3</span><div><strong>加 <code class="ic">500 µL</code> 无抗生素 LB 营养液，37 °C 200 rpm 复苏 20 min</strong>：这一步生死攸关！刚吃进质粒的细菌还没来得及转录翻译出抗性酶，必须先在无氨苄青霉素的营养液里喘口气、<strong>把 <code class="ic">Ampᴿ</code> 抗性蛋白造出来</strong>，否则直接涂到 Amp 平板上会全军覆没！</div></li><li><span class="on-list-num">4</span><div><strong>各取 <code class="ic">100 µL</code> 用 6–10 颗无菌玻璃珠涂布，倒置（琼脂朝上防冷凝水滴落冲散菌落）37 °C 过夜培养</strong>。</div></li></ol></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p0-competent_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6457,7 +6528,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
                     <p>自然状态下大肠杆菌外膜带负电，会排斥同样带负电的 DNA，很难直接吞进质粒。用冰冷的 <strong>CaCl₂</strong> 预先浸泡后，带正电的 <code class="ic">Ca²⁺</code> 会中和表面负电荷并让细胞壁/膜变松软，使细菌处于「随时准备好迎接外源 DNA」的状态，即<strong>感受态</strong>；后续 42 °C 热激只是临门一脚把门推开 45 秒。</p>
                   </div>
                 </div>
-              </div></div><div class="on-para" data-on-para="1"><p class="on-p">为什么 <code class="ic">pUC19</code> 能同时实现「筛存活」与「筛空载/重组」？因为它环上精准设计了三个关键部件：</p><ul class="on-ulist"><li><strong><code class="ic">ori</code>（复制起点）</strong>：让质粒能在大肠杆菌内独立高拷贝复制；</li><li><strong><code class="ic">Ampᴿ</code>（氨苄青霉素抗性基因，本例的选择标记 selectable marker）</strong>：编码<button type="button" class="gl-anchor" data-gl-key="b0-p1-lactamase_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>β-内酰胺酶（β-lactamase）</span><i class="gl-plus" aria-hidden="true"></i></button>——保护细菌正常合成细胞壁从而在含 Amp 平板上存活！</li><li><strong><code class="ic">lacZα</code> 片段（内部嵌有<button type="button" class="gl-anchor is-extra" data-gl-key="b0-p1-mcs_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>多克隆位点（MCS / Polylinker）</span><i class="gl-plus" aria-hidden="true"></i></button>）</strong>：完整的 lacZ 编码 β-半乳糖苷酶，质粒上的 lacZα 只编码其中的 α 肽。先记准 Lab Report 5 修改清单的精准位置——外源基因插在 <strong><code class="ic">lacZα</code> 内部的 MCS</strong>（绝不是「插在 lacZ 后面」！）。完整空载 <code class="ic">pUC19</code> 的 <code class="ic">lacZα</code> 在人工诱导物 <strong><code class="ic">IPTG</code></strong>（不被细菌消耗掉的异乳糖类似物，能一直开启 <code class="ic">lac</code> 启动子）诱导下，与宿主 <code class="ic">DH5α</code> 互补拼出活性 <strong>β-半乳糖苷酶（β-galactosidase）</strong>，将培养基里的无色显色底物 <strong><code class="ic">X-gal</code></strong> 水解为<strong>不溶性蓝色色素</strong>（注意：菌落本身是细菌繁殖堆成的，只是蓝色色素来自 X-gal 水解！）。因此：</li><li><strong>蓝色菌落（Blue）</strong> 通常提示<strong>完整空载 <code class="ic">pUC19</code></strong>（<code class="ic">lacZα</code> 完好，非重组子）；</li><li><strong>白色菌落（White）</strong> 可能含有<strong>插入外源基因的重组质粒</strong>（插入片段打断了 <code class="ic">lacZα</code> 阅读框，产不出有活性的 β-半乳糖苷酶，即<strong>蓝白斑筛选 blue-white screening</strong>！）。</li></ul></div><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="1"><p class="on-p">为什么 <code class="ic">pUC19</code> 能同时实现「筛存活」与「筛空载/重组」？因为它环上精准设计了三个关键部件：</p><ul class="on-ulist"><li><strong><code class="ic">ori</code>（复制起点）</strong>：让质粒能在大肠杆菌内独立高拷贝复制；</li><li><strong><code class="ic">Ampᴿ</code>（氨苄青霉素抗性基因，本例的选择标记 <button type="button" class="gl-anchor is-auto" data-gl-auto="selectable-marker" aria-expanded="false" aria-haspopup="dialog">selectable marker</button>）</strong>：编码<button type="button" class="gl-anchor" data-gl-key="b0-p1-lactamase_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>β-内酰胺酶（β-lactamase）</span><i class="gl-plus" aria-hidden="true"></i></button>——保护细菌正常合成细胞壁从而在含 Amp 平板上存活！</li><li><strong><code class="ic">lacZα</code> 片段（内部嵌有<button type="button" class="gl-anchor is-extra" data-gl-key="b0-p1-mcs_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>多克隆位点（MCS / Polylinker）</span><i class="gl-plus" aria-hidden="true"></i></button>）</strong>：完整的 <button type="button" class="gl-anchor is-auto" data-gl-auto="lacz" aria-expanded="false" aria-haspopup="dialog">lacZ</button> 编码 β-半乳糖苷酶，质粒上的 lacZα 只编码其中的 α 肽。先记准 Lab Report 5 修改清单的精准位置——外源基因插在 <strong><code class="ic">lacZα</code> 内部的 <button type="button" class="gl-anchor is-auto" data-gl-auto="multiple-cloning-site" aria-expanded="false" aria-haspopup="dialog">MCS</button></strong>（绝不是「插在 lacZ 后面」！）。完整空载 <code class="ic">pUC19</code> 的 <code class="ic">lacZα</code> 在人工诱导物 <strong><code class="ic">IPTG</code></strong>（不被细菌消耗掉的异乳糖类似物，能一直开启 <code class="ic">lac</code> 启动子）诱导下，与宿主 <code class="ic">DH5α</code> 互补拼出活性 <strong>β-半乳糖苷酶（β-galactosidase）</strong>，将培养基里的无色显色底物 <strong><code class="ic">X-gal</code></strong> 水解为<strong>不溶性蓝色色素</strong>（注意：菌落本身是细菌繁殖堆成的，只是蓝色色素来自 <button type="button" class="gl-anchor is-auto" data-gl-auto="x-gal" aria-expanded="false" aria-haspopup="dialog">X-gal</button> 水解！）。因此：</li><li><strong>蓝色菌落（Blue）</strong> 通常提示<strong>完整空载 <code class="ic">pUC19</code></strong>（<code class="ic">lacZα</code> 完好，非重组子）；</li><li><strong>白色菌落（White）</strong> 可能含有<strong>插入外源基因的重组质粒</strong>（插入片段打断了 <code class="ic">lacZα</code> 阅读框，产不出有活性的 β-半乳糖苷酶，即<strong>蓝白斑筛选 <button type="button" class="gl-anchor is-auto" data-gl-auto="blue-white-screening" aria-expanded="false" aria-haspopup="dialog">blue-white screening</button></strong>！）。</li></ul></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-lactamase_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6483,7 +6554,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
                     <p>特意设计在 <code class="ic">lacZα</code> 基因内部的一小段「万能插座区」，密集排着十几种常用限制性内切酶的唯一切点。插进外源基因时只要选其中一两个切点下剪，既方便拼接，又能顺手把 <code class="ic">lacZα</code> 撑断，从而让重组菌落显白色与空载蓝菌落一眼区分！</p>
                   </div>
                 </div>
-              </div></div><div class="on-para" data-on-para="2"><p class="on-p">读图时把两个问题分开。<strong>阴性对照（negative selection control）</strong> Plate D 给出了 Plate C 的背景参照。污染（contamination）会干扰这组比较。蓝白斑则反映酶的活性，白色菌落只是候选重组子，颜色本身不能证明插入序列正确。</p></div>
+              </div></div><div class="on-para" data-on-para="2"><p class="on-p">读图时把两个问题分开。<strong>阴性对照（<button type="button" class="gl-anchor is-auto" data-gl-auto="negative-selection-control" aria-expanded="false" aria-haspopup="dialog">negative selection control</button>）</strong> Plate D 给出了 Plate C 的背景参照。污染（<button type="button" class="gl-anchor is-auto" data-gl-auto="contamination" aria-expanded="false" aria-haspopup="dialog">contamination</button>）会干扰这组比较。蓝白斑则反映酶的活性，白色菌落只是候选重组子，颜色本身不能证明插入序列正确。</p></div>
 
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -7097,7 +7168,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <article class="drill-item" data-drill="d-1-0" data-qplain="In Lab 5, what is the exact role of the 42 °C, 45-second heat shock and the subsequent 20-minute recovery in a" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>1.</b> In Lab 5, what is the <strong>exact role</strong> of the <strong>42 °C, 45-second heat shock</strong> and the subsequent <strong>20-minute recovery in antibiotic-free LB</strong>?</div>
+              <div class="drill-stem"><b>1.</b> In Lab 5, what is the <strong>exact role</strong> of the <strong>42 °C, 45-second <button type="button" class="gl-anchor is-auto" data-gl-auto="heat-shock" aria-expanded="false" aria-haspopup="dialog">heat shock</button></strong> and the subsequent <strong>20-minute recovery in <button type="button" class="gl-anchor is-auto" data-gl-auto="antibiotic" aria-expanded="false" aria-haspopup="dialog">antibiotic</button>-free LB</strong>?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7147,7 +7218,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-1" data-qplain="When cloning a foreign human cDNA fragment into the MCS inside `lacZα` of `pUC19` and plating on `LB/Amp/IPTG/" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>2.</b> When cloning a foreign human cDNA fragment into the <strong>MCS inside <code class="ic">lacZα</code></strong> of <code class="ic">pUC19</code> and plating on <strong><code class="ic">LB/Amp/IPTG/X-gal</code></strong>, which colonies contain the <strong>desired recombinant plasmid</strong>?</div>
+              <div class="drill-stem"><b>2.</b> When cloning a foreign human <button type="button" class="gl-anchor is-auto" data-gl-auto="cdna" aria-expanded="false" aria-haspopup="dialog">cDNA</button> fragment into the <strong>MCS inside <code class="ic">lacZα</code></strong> of <code class="ic">pUC19</code> and plating on <strong><code class="ic">LB/Amp/IPTG/X-gal</code></strong>, which colonies contain the <strong>desired recombinant <button type="button" class="gl-anchor is-auto" data-gl-auto="plasmid" aria-expanded="false" aria-haspopup="dialog">plasmid</button></strong>?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -8728,6 +8799,8 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    reviewPrefs:"learn.reviewPrefs.v1",
+    glossary:"learn.glossary.v1",
     notes:"learn.notes.v1",
     nodes:"learn.nodes.v1",
     overlay:"learn.overlay.v1",
@@ -9797,6 +9870,22 @@ window.__learnIcon=window.__labIcon=(function(){
       Object.keys(skillMiss).forEach(function(sk){if(skillMiss[sk]>=2) out.repeatSkills++;});
       return out;
     },
+    reviewDate:function(){return new Date().toLocaleDateString("sv-SE");},
+    getReviewPrefs:function(){
+      var p=readJson(KEYS.reviewPrefs,{dailyNewLimit:15,introducedByDate:{}});
+      if(![0,10,15,25].includes(p.dailyNewLimit)) p.dailyNewLimit=15;
+      var date=this.reviewDate(), list=p.introducedByDate?.[date];
+      p.introducedByDate=Array.isArray(list)?{[date]:[...new Set(list.filter(k=>typeof k==="string"))]}:{};
+      return p;
+    },
+    setReviewPrefs:function(p){
+      if(!plainObject(p) || ![0,10,15,25].includes(p.dailyNewLimit) || !plainObject(p.introducedByDate)) return {ok:false};
+      var date=this.reviewDate(), keys=p.introducedByDate[date]||[];
+      if(!Array.isArray(keys) || !keys.every(k=>typeof k==="string")) return {ok:false};
+      // 恢复备份也不能退回当日已用额度。跨日只保留当前本地日期。
+      var seen=new Set([...(this.getReviewPrefs().introducedByDate[date]||[]),...keys]);
+      return writeJson(KEYS.reviewPrefs,{dailyNewLimit:p.dailyNewLimit,introducedByDate:{[date]:[...seen]}});
+    },
     getMemoryMap:function(){return readMemoryMap();},
     previewMemoryInterval:function(prev,grade){return scheduleMemory(prev,grade,0).intervalDays;},
     gradeMemory:function(entry, grade){
@@ -9816,8 +9905,7 @@ window.__learnIcon=window.__labIcon=(function(){
         dueAt:sched.dueAt,
         updatedAt:now
       });
-      writeMemoryMap(map);
-      return map[key];
+      return writeMemoryMap(map).ok ? map[key] : null;
     },
     importMemory:function(incoming){
       if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
@@ -9844,6 +9932,22 @@ window.__learnIcon=window.__labIcon=(function(){
   var DAY_KEY="learn-last-day";
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
+  const hintKey="learn.bilingualHints";
+  function applyHints(on){
+    document.documentElement.dataset.glHints=on?"on":"off";
+    document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.setAttribute("aria-pressed",String(on)));
+    document.querySelectorAll("[data-gl-auto]").forEach(b=>{b.disabled=!on;b.inert=!on;});
+    if(!on) document.dispatchEvent(new Event("learn:hints-off"));
+  }
+  applyHints(document.documentElement.dataset.glHints!=="off");
+  document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.addEventListener("click",()=>{
+    const on=b.getAttribute("aria-pressed")!=="true";
+    applyHints(on);
+    try{localStorage.setItem(hintKey,on?"on":"off");}catch{window.__labToast?.("未能保存阅读偏好");}
+  }));
+  window.addEventListener("storage",e=>{
+    if(!e.key || e.key===hintKey) applyHints(e.newValue!=="off");
+  });
   var STYLE_KEY="learn-style";
   var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0B0F20","card":"#131830","accent":"#E8C782","pillBg":"#45395A","primary":"#E6C27A","onPrimary":"#171324","ink":"#F4EFE3","desc":"深靛夜空中，暖金细线串起北斗七星，伴你静心夜读"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
@@ -11994,6 +12098,7 @@ window.__learnIcon=window.__labIcon=(function(){
 })();
 </script>
 <script type="application/json" id="lesson-map-data">{"courseId":"biol110","id":"biol110/w6/6.3","nodeId":"lab5-transformation","storageKey":"biol110::node-lab5-transformation","ledgerKeys":["biol110/w6/6.3::d-1-0","biol110/w6/6.3::d-1-1","biol110/w6/6.3::d-1-2","biol110/w6/6.3::d-1-3","biol110/w6/6.3::d-1-4","biol110/exam-final::bio-fn-13"],"blocks":[{"id":"selection","blockIndices":[0],"kind":"concept","title":"选择与筛选的区别"},{"id":"phenotype","blockIndices":[1],"kind":"visual","title":"蓝白斑表型图"},{"id":"evidence","blockIndices":[2],"kind":"lab","title":"对照证据的含义"},{"id":"screening-review","blockIndices":[3,4,5],"kind":"practice","title":"表型判读自测"}]}</script>
+<script type="application/json" id="learn-auto-gloss-data">[{"slug":"dna","en":"DNA","ph":"","zhHtml":"脱氧核糖核酸","defHtml":"细胞中长期储存遗传信息的核酸。通常两条反向平行的脱氧核苷酸链通过互补碱基配对形成双螺旋。","warnHtml":""},{"slug":"bacterial-transformation","en":"bacterial transformation","ph":"","zhHtml":"细菌转化","defHtml":"细菌直接摄取环境中游离 DNA 的过程。若这段 DNA 在受体内稳定保留，就可能使后代获得新的遗传性状。","warnHtml":""},{"slug":"selectable-marker","en":"selectable marker","ph":"","zhHtml":"选择标记","defHtml":"能让携带者在特定选择条件下表现出生存或生长优势的遗传标记。它反映标记的存在，无法单独证明插入片段的身份。","warnHtml":""},{"slug":"lacz","en":"lacZ","ph":"","zhHtml":"乳糖操纵子中的结构基因","defHtml":"大肠杆菌中编码 β-半乳糖苷酶的基因。完整基因与质粒图中的 lacZα 片段在长度和编码能力上都有区别。","warnHtml":""},{"slug":"multiple-cloning-site","en":"multiple cloning site","ph":"","zhHtml":"多克隆位点","defHtml":"含有多个不同限制酶识别位点的短 DNA 区域。在本节载体图中，它位于 lacZα 片段内部。","warnHtml":""},{"slug":"x-gal","en":"X-gal","ph":"","zhHtml":"显色底物","defHtml":"可被 β-半乳糖苷酶水解的无色化合物，其水解产物经氧化、二聚形成不溶性蓝色色素。","warnHtml":""},{"slug":"blue-white-screening","en":"blue-white screening","ph":"","zhHtml":"蓝白斑筛选","defHtml":"利用 β-半乳糖苷酶活性造成的菌落颜色差异辨别候选重组子的筛查方法。白色提示活性缺失，无法单凭颜色确定插入序列。","warnHtml":""},{"slug":"negative-selection-control","en":"negative selection control","ph":"","zhHtml":"选择实验的阴性对照","defHtml":"缺少待检因素、预期不产生阳性信号的比较组。本例中 Plate D 提供解读 Plate C 生长现象所需的背景参照。","warnHtml":""},{"slug":"contamination","en":"contamination","ph":"","zhHtml":"污染","defHtml":"原本不属于样本的物质或微生物混入实验体系，导致观测信号可能来自样本以外的来源。","warnHtml":""},{"slug":"heat-shock","en":"heat shock","ph":"","zhHtml":"热激","defHtml":"温度突然升高对细胞产生的短暂刺激，可引起膜性质和细胞应激反应的变化。","warnHtml":""},{"slug":"antibiotic","en":"antibiotic","ph":"","zhHtml":"抗生素","defHtml":"能抑制细菌生长或杀死细菌的药物。许多抗生素作用于肽聚糖合成或细菌核糖体，病毒缺少这些靶点。","warnHtml":""},{"slug":"cdna","en":"cDNA","ph":"","zhHtml":"互补 DNA","defHtml":"以 RNA 为模板逆转录得到的 DNA。来自已完成剪接的成熟 mRNA 的 cDNA 保留相连的外显子及相应的非翻译区。","warnHtml":""},{"slug":"plasmid","en":"plasmid","ph":"","zhHtml":"质粒","defHtml":"能在宿主染色体之外独立复制的遗传分子，在细菌中常为小型环状双链 DNA。","warnHtml":"注意拼写，plastid 指叶绿体等质体。"}]</script>
 <script>
 (function(){
   if(window.__labPanZoom) return;
@@ -12833,27 +12938,51 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 
   /* 单点释义与“全部展开”分离，后者仍使用原文中的可打印折展卡。 */
+  var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+  function speakTerm(raw){
+    if(!canSpeak || !raw) return;
+    try{
+      window.speechSynthesis.cancel();
+      var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+      if(!clean) return;
+      var u = new SpeechSynthesisUtterance(clean);
+      u.lang = "en-US";
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
   var activeTerm = null;
   var mobileTerm = matchMedia("(width < 768px)");
-  // 释义挂在 body。原文换页或进入打印时立即释放模态和焦点约束。
+  // 原文换页或进入打印时立即释放模态和焦点约束。
   function dismissTerm(){ if(activeTerm) activeTerm.close(false, true); }
   document.addEventListener("learn:read-mode", dismissTerm, true);
   document.addEventListener("learn:view", dismissTerm);
   window.addEventListener("beforeprint", dismissTerm);
+  document.addEventListener("learn:hints-off",function(){
+    if(activeTerm?.trigger.hasAttribute("data-gl-auto")) dismissTerm();
+  });
+  function presentation(trigger){
+    const auto=trigger.hasAttribute("data-gl-auto");
+    if(mobileTerm.matches || (auto && document.body.classList.contains("is-focus"))) return "sheet";
+    if(auto && innerWidth>=1100 && document.querySelector(".rail")?.offsetWidth) return "rail";
+    return "float";
+  }
   function openTerm(trigger, content, label){
     if(activeTerm){
       var same = activeTerm.trigger === trigger;
       activeTerm.close(false);
       if(same) return;
     }
-    var sheet = mobileTerm.matches;
+    const view=presentation(trigger), side=view==="rail", sheet=view==="sheet";
     var popup = document.createElement("dialog");
-    popup.className = "term-popup";
+    if(side) popup.id="gl-side-note";
+    else popup.className = "term-popup";
+    if(sheet && trigger.hasAttribute("data-gl-auto")) popup.classList.add("is-auto-sheet");
     popup.setAttribute("aria-label", label);
     popup.innerHTML = '<div class="term-grip" aria-hidden="true"></div><button type="button" class="term-close" aria-label="关闭释义">×</button><div class="term-content"></div>';
     var scroller = popup.querySelector(".term-content");
     scroller.appendChild(content);
-    var inline = trigger.hasAttribute("data-gl-key");
+    var inline = trigger.matches("[data-gl-key],[data-gl-auto]");
     var selected = inline ? "is-open" : "is-sel";
     var wasOpen = trigger.classList.contains(selected);
     var listeners = new AbortController();
@@ -12872,12 +13001,12 @@ window.__learnIcon=window.__labIcon=(function(){
         popup.remove();
         if(restore && trigger.isConnected && !activeTerm) trigger.focus({preventScroll:true});
       }
-      if(immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+      if(side || immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
       else setTimeout(finish, sheet ? 260 : 200);
     }
     function position(){
-      if(mobileTerm.matches !== sheet){ close(false, true); return; }
-      if(sheet) return;
+      if(presentation(trigger) !== view){ close(false, true); return; }
+      if(sheet || side) return;
       var r = trigger.getBoundingClientRect();
       var vw = document.documentElement.clientWidth, vh = window.innerHeight;
       // 深搜先触发 click，再滚向锚点。进入视口之后才因滚离而关闭。
@@ -12898,7 +13027,11 @@ window.__learnIcon=window.__labIcon=(function(){
     activeTerm = {trigger:trigger, close:close};
     trigger.classList.add(selected);
     trigger.setAttribute("aria-expanded","true");
-    document.body.appendChild(popup);
+    if(side){
+      const rail=document.querySelector(".rail");
+      rail.prepend(popup);
+      rail.scrollTop=0;
+    }else document.body.appendChild(popup);
     // 原生模态负责焦点约束。避免固定 body 改写 scrollY 和吸顶阶段栏。
     if(sheet) popup.showModal();
     else popup.show();
@@ -12925,7 +13058,10 @@ window.__learnIcon=window.__labIcon=(function(){
         start = null;
       });
     }else{
-      window.addEventListener("scroll", position, {signal:signal, passive:true});
+      if(!side) window.addEventListener("scroll", position, {signal:signal, passive:true});
+      document.addEventListener("click",function(e){
+        if(!popup.contains(e.target) && !trigger.contains(e.target) && e.target.closest("button,a,[role=button]")) close(false,true);
+      },{signal:signal,capture:true});
       document.addEventListener("pointerdown", function(e){
         if(!popup.contains(e.target) && !trigger.contains(e.target)) close(false);
       }, {signal:signal, capture:true});
@@ -12934,6 +13070,27 @@ window.__learnIcon=window.__labIcon=(function(){
       }, {signal:signal, capture:true});
     }
   }
+  const terms=JSON.parse(document.getElementById("learn-auto-gloss-data")?.textContent || "[]");
+  document.addEventListener("click",function(e){
+    const trigger=e.target.closest("[data-gl-auto]");
+    if(!trigger || trigger.disabled) return;
+    const term=terms.find(it=>it.slug===trigger.dataset.glAuto);
+    if(!term) return;
+    const detail=document.createElement("div");
+    detail.className="gl-auto-detail";
+    detail.innerHTML='<div class="bo-vdetail-hd"><strong class="bo-vdetail-en" lang="en"></strong>'+
+      '<span class="bo-vdetail-ph"></span><span class="bo-vdetail-zh">'+term.zhHtml+'</span></div>'+
+      '<div class="bo-vdetail-actions"><button type="button" class="bo-speak-btn">发音</button>'+
+      '<a class="bo-jump-btn" href="../../glossary.html#term-'+term.slug+'">跳词典 ↗</a></div>'+
+      (term.defHtml?'<p class="bo-vdetail-def">'+term.defHtml+'</p>':"")+
+      (term.warnHtml?'<div class="bo-vdetail-warn"><strong>易错提醒</strong> '+term.warnHtml+'</div>':"");
+    detail.querySelector("strong").textContent=term.en;
+    detail.querySelector(".bo-vdetail-ph").textContent=term.ph||"";
+    const speak=detail.querySelector("button");
+    speak.disabled=!canSpeak;
+    speak.onclick=()=>speakTerm(term.en);
+    openTerm(trigger,detail,term.en);
+  });
   function setGloss(key, open){
     var box = document.querySelector('[data-gl-box="'+key+'"]');
     var anc = document.querySelector('[data-gl-key="'+key+'"]');
@@ -13277,19 +13434,6 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
-    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
-    function speakTerm(raw){
-      if(!canSpeak || !raw) return;
-      try{
-        window.speechSynthesis.cancel();
-        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
-        if(!clean) return;
-        var u = new SpeechSynthesisUtterance(clean);
-        u.lang = "en-US";
-        u.rate = 0.94;
-        window.speechSynthesis.speak(u);
-      }catch(e){}
-    }
     function renderVDetail(card, idx){
       var it = vItems[idx];
       if(!it) return;

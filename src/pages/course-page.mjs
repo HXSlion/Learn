@@ -1,5 +1,5 @@
 import { IC } from "../core/icons.mjs";
-import { siteTopbar } from "../core/chrome.mjs";
+import { siteTopbar, courseSubnav } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { PLUGINS_REGISTRY } from "../core/store.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
@@ -818,6 +818,7 @@ export function buildCoursePage({
 }) {
   const ex = examMeta || (examFilename && { file: examFilename, shortTitle: "考前冲刺" });
   const exams = examsList?.length ? examsList : ex ? [ex] : [];
+  const nav = { active: "course", exams, hasGlossary: !!glossaryMeta };
   const courseCap = courseCapabilities.find(c => c.courseId === course.id);
   if (!courseCap) throw new Error("缺少课程插件清单 " + course.id);
   const code = courseCap.code;
@@ -841,8 +842,9 @@ export function buildCoursePage({
 <style>${GLOBAL_SEARCH_CSS}</style>
 <style>${SKILL_MAP_CSS}${COURSE_PAGE_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
-${siteTopbar({ rel: REL, homeLabel: "← 学习空间" })}
+${siteTopbar({ rel: REL, homeLabel: "← 学习空间", middle: courseSubnav({ ...nav, pill: true }) })}
 <main class="cp-wrap">
+  ${courseSubnav(nav)}
   <header class="cp-head">
     <div class="cp-title">
       <div class="cp-line"><b>${esc(code)}</b>

@@ -206,7 +206,7 @@ function matchVariantsInEmphasizedText(text, variants) {
   return matchVariantsInText(emParts.join(" | "), variants);
 }
 
-const glossHash = (bi, pi, key) => `#card-${bi}~gl-b${bi}-p${pi}-${key}`;
+export const glossHash = (bi, pi, key) => `#card-${bi}~gl-b${bi}-p${pi}-${key}`;
 
 /**
  * 单一事实来源：将某条词库记录解析到本节学案最权威的教学锚点（零脆弱数字下标）

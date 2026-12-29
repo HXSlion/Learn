@@ -13,7 +13,8 @@ import { observatory, mountReadingSky, READING_SKY_JS } from "../core/observator
    ============================================================ */
 
 import { IC } from "../core/icons.mjs";
-import { siteTopbar } from "../core/chrome.mjs";
+import { autoGlossary } from "../core/auto-glossary.mjs";
+import { siteTopbar, courseSubnav } from "../core/chrome.mjs";
 import { inferArchetype } from "../core/archetypes.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
@@ -199,6 +200,8 @@ const MOBILE_TOOLS_CSS = `
   .lesson-neighbors a{color:var(--accent)}
 }
 @media screen and (width < 720px){
+  body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
+  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
   body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
@@ -341,6 +344,11 @@ const LESSON_GRAPH_CSS = `
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
+  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
+  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
+    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
+  }
+  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -1148,6 +1156,7 @@ export function renderSectionPage({
   sectionAsks = [],
   examsList = [],
   hasGlossary = false,
+  glossaryItems = [],
   lessonGraph = null,
   math,
   katexCss,
@@ -1393,6 +1402,7 @@ export function renderSectionPage({
     .filter(Boolean)
     .join("\n");
 
+  const annotated = autoGlossary(body, glossaryItems);
   const l3CssParts = [];
   const l3JsParts = [];
   if (hasAnatomy) {
@@ -1430,7 +1440,7 @@ export function renderSectionPage({
     l3CssParts.push(BIO_VISUALS_CSS);
     l3JsParts.push(BIO_VISUALS_JS);
   }
-  if (hasOpenNarrative) {
+  if (hasOpenNarrative || annotated.terms.length) {
     l3CssParts.push(OPEN_NARRATIVE_CSS);
     l3JsParts.push(OPEN_NARRATIVE_JS);
   }
@@ -1487,7 +1497,7 @@ export function renderSectionPage({
     ${prev ? `<a href="${REL}${esc(prev.href)}">← 上一节 §${esc(prev.id)}</a>` : "<span>上一节 —</span>"}
     ${next ? `<a href="${REL}${esc(next.href)}">下一节 §${esc(next.id)} →</a>` : "<span>已是最后一节</span>"}
   </nav>`;
-  const lessonBlocks = `<div id="lesson-blocks">\n${body}\n      </div>${neighbors}`;
+  const lessonBlocks = `<div id="lesson-blocks">\n${annotated.html}\n      </div>${neighbors}`;
   const lessonDock = `<div class="lesson-dock">
       ${lessonGraph ? `<div class="read-head">
         <button type="button" class="lab-btn is-ghost" data-read-close data-press>← 返回本节星图</button>
@@ -1514,6 +1524,7 @@ export function renderSectionPage({
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
         ${hasAsk ? `<button type="button" class="lab-btn is-accent" data-open-ask data-ask-slug="${esc(sectionAsks[0].slug)}" style="padding:6px 11px;font-size:12.5px">↳ AI 伴读</button>` : ""}
+        ${hasGlossary ? `<button type="button" class="switch-pill" data-gl-toggle aria-pressed="true">双语术语提示</button>` : ""}
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
         ${lessonGraph ? `<button type="button" class="switch-pill" data-reset-lesson>重学本节</button>` : ""}
       </div>
@@ -1545,6 +1556,7 @@ ${l3CssParts.length ? `<style>${l3CssParts.join("\n")}</style>` : ""}
 </head><body class="xa has-topbar has-side-drawer${isOpenLayout ? " is-open-layout" : ""}" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 ${siteTopbar({ rel: REL, ctx: `${course.title} §${section.id}`, ctxShort: `§${section.id} 目录`, ctxButton: true })}
+${courseSubnav({ rel: "../../", active: "course", hasGlossary, exams: examsList })}
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -1583,6 +1595,7 @@ ${probesHtml}
 <script>${THEME_RUNTIME_JS}</script>
 <script>${SECTION_PLUGINS_JS}</script>
 ${mapData}
+${annotated.terms.length ? `<script type="application/json" id="learn-auto-gloss-data">${JSON.stringify(annotated.terms).replace(/</g, "\\u003c")}</script>` : ""}
 ${l3JsParts.length ? `<script>${l3JsParts.join("\n")}</script>` : ""}
 </body></html>`;
 }
@@ -1598,6 +1611,7 @@ export function renderPlaceholderPage({ course, chapter, section, prev, next, ex
 <style>${GLOBAL_SEARCH_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${course.title} §${section.id}` })}
+${courseSubnav({ rel: "../../", active: "course", hasGlossary, exams: examsList })}
 <div class="app">
   ${sidebar(course, section.id, examsList, hasGlossary)}
   <main>

@@ -8,7 +8,7 @@
    ============================================================ */
 
 import { IC } from "../core/icons.mjs";
-import { siteTopbar } from "../core/chrome.mjs";
+import { siteTopbar, courseSubnav } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
@@ -429,7 +429,7 @@ const EXAM_ARENA_CSS = `
 }
 `;
 
-export function buildExamArenaPage({ course, examData, math, katexCss, baseCss, probesHtml }) {
+export function buildExamArenaPage({ course, examsList, hasGlossary, examId, examData, math, katexCss, baseCss, probesHtml }) {
   const { K, rich, hrich, paras } = math;
 
   // 先编译行内代码与公式，避免把其中的换行当成段落边界。
@@ -1504,6 +1504,7 @@ ${hasGraded ? `<style>${SCRATCHPAD_CSS}</style>` : ""}
 <style>${EXAM_ARENA_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
+${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
 <div class="ea-wrap">
   <header class="ea-head">
     <div class="ea-crumb">

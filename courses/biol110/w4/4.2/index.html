@@ -1993,6 +1993,37 @@ body.has-topbar{
   .site-ctx{display:none}
 }
 
+/* 课内导航随正文滚动，星图只在宽屏顶栏显示同一组链接。 */
+[data-gl-toggle]::after{content:"已关闭";font-weight:600;color:inherit}
+[data-gl-toggle][aria-pressed="true"]::after{content:"已开启"}
+.course-subnav{
+  display:flex;align-items:center;gap:4px;max-width:1120px;margin:0 auto;
+  padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+}
+.course-subnav::-webkit-scrollbar{display:none}
+.course-subnav a{
+  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border-radius:99px;padding:7px 14px;
+}
+.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav a:focus-visible{outline-offset:-2px}
+body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+@media(min-width:1024px){
+  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(max-width:600px){
+  .site-rev-lbl{display:none}
+  .site-actions .site-rev-btn{width:34px;padding-inline:0}
+  .course-subnav{padding-inline:12px}
+  .course-subnav a{padding-inline:18px}
+}
+@media(max-width:410px){
+  .site-actions [data-lab-theme] span{display:none}
+}
+@media print{.course-subnav{display:none!important}}
+
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
    - 两套与阅读、编程及限定配色完全正交的界面皮肤：
@@ -2050,7 +2081,7 @@ body.has-topbar{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-  body[data-cp-atlas] :is(.site-brand,.site-actions){
+  body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill){
     pointer-events:auto;border-radius:99px;border:1px solid var(--lab-border-soft);
     background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
   }
@@ -4645,6 +4676,8 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   .lesson-neighbors a{color:var(--accent)}
 }
 @media screen and (width < 720px){
+  body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
+  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
   body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
@@ -5013,6 +5046,15 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   border-bottom:1.5px dotted color-mix(in srgb,var(--accent) 72%,transparent);
   vertical-align:baseline;
 }
+.gl-anchor.is-auto{
+  display:inline;padding:0;margin:0;border-radius:2px;background:none;font:inherit;
+  letter-spacing:inherit;white-space:normal;text-align:inherit;border-bottom:1px dashed currentColor;
+}
+html[data-gl-hints="off"] .gl-anchor.is-auto{
+  appearance:none;pointer-events:none;color:inherit!important;-webkit-text-fill-color:currentColor;
+  background:none;border:0;opacity:1;cursor:text;
+}
+@media print{.gl-anchor.is-auto{color:inherit!important;border:none!important;background:none!important}}
 .gl-anchor.is-code{
   font:700 .88em/1.46 ui-monospace,SFMono-Regular,Menlo,monospace;
   padding:1px 7px;border:1px dashed color-mix(in srgb,var(--accent) 52%,transparent);
@@ -5517,6 +5559,18 @@ html[data-style="brutalist"] body.is-open-layout .term-content .gl-fold.is-open{
 .term-content :is(.bo-vdetail-en,.bo-jump-btn,.bo-vdetail-tier.is-core,.gl-scope.is-exam){
   color:color-mix(in srgb,var(--accent) 72%,var(--ink));
 }
+#gl-side-note{
+  position:sticky;top:0;z-index:3;margin:0 0 16px;width:100%;max-height:calc(100dvh - 136px);
+  overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--lab-border-soft);
+  border-radius:16px;background:var(--lab-surface);color:var(--ink);box-shadow:0 3px 10px #0001;
+}
+#gl-side-note .term-content{padding:0;max-height:none}
+#gl-side-note .bo-vdetail-def{font-size:14px}
+.gl-auto-detail{overflow-wrap:anywhere}
+.gl-auto-detail .bo-vdetail-hd{display:grid;gap:5px}
+.gl-auto-detail .bo-vdetail-en{font:800 18px/1.25 var(--round)}
+.gl-auto-detail .bo-vdetail-zh{font-size:15px}
+.gl-auto-detail .bo-vdetail-actions{gap:6px;flex-wrap:wrap}
 @media (width < 768px){
   html:has(.term-popup[open]){overflow:hidden;overscroll-behavior:none}
   .term-popup{
@@ -5537,7 +5591,13 @@ html[data-motion="off"] .term-popup::backdrop{transition:none}
 @media (prefers-reduced-motion:reduce){
   .term-popup,.term-popup::backdrop{transition:none}
 }
-@media print{.term-popup,.term-popup::backdrop{display:none!important}}
+body.is-focus .term-popup.is-auto-sheet::backdrop{background:rgba(12,15,32,.3)}
+body.is-focus .term-popup.is-auto-sheet{
+  inset:auto 0 0;margin:auto;width:min(560px,100%);max-height:46dvh;border-radius:22px 22px 0 0;
+}
+.is-auto-sheet::before{display:none}
+.is-auto-sheet .term-content{max-height:calc(46dvh - 28px)}
+@media print{#gl-side-note,.term-popup,.term-popup::backdrop{display:none!important}}
 .bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bo-dict-link{
   display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
@@ -5777,6 +5837,11 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
+  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
+  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
+    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
+  }
+  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -5950,7 +6015,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     return { mode, prefs };
   }
   return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
-})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
+})().hydrate();try{if(localStorage.getItem("learn.bilingualHints")==="off")document.documentElement.dataset.glHints="off";var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -5958,13 +6023,18 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
       <a class="site-brand" href="../../../../index.html"><span class="dot"></span><span>Learn</span></a>
       <button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">综合科学 · 生物学 §4.2</span><span class="site-ctx-short">§4.2 目录</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>
     </div>
+
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
+      <a class="lab-btn is-ghost site-rev-btn" href="../../../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
       <a class="lab-btn is-ghost" href="../../../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
     </div>
   </div>
 </header>
+<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+    <a href="../../index.html" aria-current="page">星图与目录</a><a href="../../glossary.html">双语词典</a><a href="../../exam-midterm.html">期中冲刺</a><a href="../../exam-final.html">期末冲刺</a>
+  </nav>
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -6078,6 +6148,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
 
+        <button type="button" class="switch-pill" data-gl-toggle aria-pressed="true">双语术语提示</button>
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
         <button type="button" class="switch-pill" data-reset-lesson>重学本节</button>
       </div>
@@ -6126,7 +6197,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>等位基因住在「同源染色体」上（绝不是姐妹染色单体！），减数 I 完美解释两大定律</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">孟德尔做豌豆杂交时严格区分两个词：像「花色」这种可遗传特征叫<strong>性状类别（character）</strong>，而「紫色 / 白色」这些具体变体叫<strong>表型特征（trait）</strong>。他先用连续自交确保亲代（P）是<strong>纯合真育种（true-breeding）</strong>，人工去雄（剪掉雄蕊）后跨株授粉得到子一代（F1），再让 F1 自交得到子二代（F2）。先排掉 Pearson 错题本第 5 题的第一个大坑：<strong>等位基因（alleles）是位于一对同源染色体（homologous chromosomes）同一基因座上的不同 DNA 版本——绝不是位于两条姐妹染色单体（sister chromatids）上</strong>（姐妹单体是 S 期刚抄出来的完全相同拷贝！）。</p></div><div class="on-para" data-on-para="1"><p class="on-p">把孟德尔两大定律直接挂回上节学的减数分裂 I，一切顺理成章：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>分离定律（Law of Segregation）</strong>：对应<strong>减数后期 I 同源染色体分离</strong>。杂合亲本 <code class="ic">Pp</code> 产配子时，两条同源染色体拆进不同配子，因此一半配子带 <code class="ic">P</code>、一半带 <code class="ic">p</code>。单性状杂合自交 <code class="ic">Pp × Pp</code> 产出基因型 <strong><code class="ic">1 PP : 2 Pp : 1 pp</code></strong>、表型 <strong><code class="ic">3 显性 : 1 隐性</code></strong>。那怎么知道一株表现显性的紫花是 <code class="ic">PP</code> 还是 <code class="ic">Pp</code>？永远做<button type="button" class="gl-anchor" data-gl-key="b0-p1-testcross_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>测交（Testcross，必配纯合隐性 <code class="ic">pp</code>）</span><i class="gl-plus" aria-hidden="true"></i></button>！（另外错题本 Q9 提醒：<code class="ic">AA × Aa</code> 后代 <strong>100% 表现显性表型</strong>，基因型是 <code class="ic">1/2 AA : 1/2 Aa</code>，绝不是全为纯合显性！）</div></li><li><span class="on-list-num">2</span><div><strong>自由组合定律（Law of Independent Assortment）</strong>：对应<strong>减数中期 I 各对同源染色体独立随机排布</strong>（前提：两基因位于<strong>不同染色体</strong>，或在同一染色体上相距极远）。双杂自交 <code class="ic">YyRr × YyRr</code> 得到经典 <strong><code class="ic">9 : 3 : 3 : 1</code></strong>。记住算多基因概率千万别傻画 64 格棋盘——拆成每个基因单独算，再用<strong>乘法法则（同时发生「且 AND」相乘）</strong>和<strong>加法法则（互斥路径「或 OR」相加）</strong>秒算！比如 <code class="ic">AaBbCc × AaBbCc</code> 生出 <code class="ic">aabbcc</code> 的概率，就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1/4</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1/4</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1/4</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/64</span></span></span></span>。</div></li></ol></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">孟德尔做豌豆杂交时严格区分两个词：像「花色」这种可遗传特征叫<strong>性状类别（character）</strong>，而「紫色 / 白色」这些具体变体叫<strong>表型特征（trait）</strong>。他先用连续自交确保亲代（P）是<strong>纯合真育种（true-breeding）</strong>，人工去雄（剪掉雄蕊）后跨株授粉得到子一代（F1），再让 F1 自交得到子二代（F2）。先排掉 Pearson 错题本第 5 题的第一个大坑：<strong>等位基因（<button type="button" class="gl-anchor is-auto" data-gl-auto="allele" aria-expanded="false" aria-haspopup="dialog">alleles</button>）是位于一对同源染色体（homologous chromosomes）同一基因座上的不同 DNA 版本——绝不是位于两条姐妹染色单体（<button type="button" class="gl-anchor is-auto" data-gl-auto="sister-chromatids" aria-expanded="false" aria-haspopup="dialog">sister chromatids</button>）上</strong>（姐妹单体是 S 期刚抄出来的完全相同拷贝！）。</p></div><div class="on-para" data-on-para="1"><p class="on-p">把孟德尔两大定律直接挂回上节学的减数分裂 I，一切顺理成章：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>分离定律（<button type="button" class="gl-anchor is-auto" data-gl-auto="law-of-segregation" aria-expanded="false" aria-haspopup="dialog">Law of Segregation</button>）</strong>：对应<strong>减数后期 I 同源染色体分离</strong>。杂合亲本 <code class="ic">Pp</code> 产配子时，两条同源染色体拆进不同配子，因此一半配子带 <code class="ic">P</code>、一半带 <code class="ic">p</code>。单性状杂合自交 <code class="ic">Pp × Pp</code> 产出基因型 <strong><code class="ic">1 PP : 2 Pp : 1 pp</code></strong>、表型 <strong><code class="ic">3 显性 : 1 隐性</code></strong>。那怎么知道一株表现显性的紫花是 <code class="ic">PP</code> 还是 <code class="ic">Pp</code>？永远做<button type="button" class="gl-anchor" data-gl-key="b0-p1-testcross_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>测交（Testcross，必配纯合隐性 <code class="ic">pp</code>）</span><i class="gl-plus" aria-hidden="true"></i></button>！（另外错题本 Q9 提醒：<code class="ic">AA × Aa</code> 后代 <strong>100% 表现显性表型</strong>，基因型是 <code class="ic">1/2 AA : 1/2 Aa</code>，绝不是全为纯合显性！）</div></li><li><span class="on-list-num">2</span><div><strong>自由组合定律（<button type="button" class="gl-anchor is-auto" data-gl-auto="law-of-independent-assortment" aria-expanded="false" aria-haspopup="dialog">Law of Independent Assortment</button>）</strong>：对应<strong>减数中期 I 各对同源染色体独立随机排布</strong>（前提：两基因位于<strong>不同染色体</strong>，或在同一染色体上相距极远）。双杂自交 <code class="ic">YyRr × YyRr</code> 得到经典 <strong><code class="ic">9 : 3 : 3 : 1</code></strong>。记住算多基因概率千万别傻画 64 格棋盘——拆成每个基因单独算，再用<strong>乘法法则（同时发生「且 AND」相乘）</strong>和<strong>加法法则（互斥路径「或 OR」相加）</strong>秒算！比如 <code class="ic">AaBbCc × AaBbCc</code> 生出 <code class="ic">aabbcc</code> 的概率，就是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1/4</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1/4</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1/4</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/64</span></span></span></span>。</div></li></ol></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-testcross_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6193,7 +6264,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>不完全显性、共显性、一因多效、上位性与多基因遗传：五兄弟一次分清！</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">自然界里绝大多数性状并不遵从非黑即白的完全显性。请把下面五个最容易考混的拓展模式彻底拆清：</p><ul class="on-ulist"><li><strong>不完全显性（Incomplete Dominance）</strong>：杂合子表型介于两纯合亲本正中间（红花 × 白花 → 粉红花），F2 表型比与基因型比完全一致，都是 <strong><code class="ic">1 : 2 : 1</code></strong>。</li><li><strong>共显性（Codominance）与复等位基因（Multiple Alleles）</strong>：两个等位基因在杂合子里<strong>同时各自完整表达</strong>，互不妥协。最经典的是人类 <strong>ABO 血型</strong>：有 3 个等位基因（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0358em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">i</span></span></span></span>），<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8413em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span></span></span></span></span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8413em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span></span></span></span></span></span></span></span> 彼此共显性（AB 型红细胞表面同时挂 A 和 B 两种糖链），两者均对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 完全显性（共 6 种基因型 → 4 种表型）。另外请破除一个直觉误区：<strong>显性 ≠ 常见！</strong> 人类<strong>多指症（polydactyly）</strong>由显性等位基因决定，但人群中发生率仅约 1/400。</li></ul></div><div class="on-para" data-on-para="1"><ul class="on-ulist"><li><strong>一因多效（Pleiotropy，1 基因 → 多症状）</strong>：单个基因发生突变，像多米诺骨牌一样同时引发全身多个看似无关的器官症状——例如囊性纤维化（CF）和镰刀型贫血（模拟卷第 25 题 & 错题本 Q26 原题！）。</li><li><button type="button" class="gl-anchor" data-gl-key="b1-p1-epistasis_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>上位性（Epistasis，一个基因掩盖另一基因）</span><i class="gl-plus" aria-hidden="true"></i></button>！</li><li><strong>多基因遗传（Polygenic Inheritance，多基因 → 1 个连续数量性状）</strong>：大量基因累加效应共同控制单一性状（如人类身高涉及 180+ 个基因、肤色、犰狳尾长），群体分布呈<strong>平滑连续的正态钟形曲线（quantitative character）</strong>；若再叠加环境营养与光照影响，合称<strong>多因素遗传（multifactorial）</strong>。千万别把连续正态分布错判成不完全显性（不完全显性产出离散分档，绝非连续钟形曲线！）。</li></ul></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">自然界里绝大多数性状并不遵从非黑即白的完全显性。请把下面五个最容易考混的拓展模式彻底拆清：</p><ul class="on-ulist"><li><strong>不完全显性（<button type="button" class="gl-anchor is-auto" data-gl-auto="incomplete-dominance" aria-expanded="false" aria-haspopup="dialog">Incomplete Dominance</button>）</strong>：杂合子表型介于两纯合亲本正中间（红花 × 白花 → 粉红花），F2 表型比与基因型比完全一致，都是 <strong><code class="ic">1 : 2 : 1</code></strong>。</li><li><strong>共显性（<button type="button" class="gl-anchor is-auto" data-gl-auto="codominance" aria-expanded="false" aria-haspopup="dialog">Codominance</button>）与复等位基因（Multiple Alleles）</strong>：两个等位基因在杂合子里<strong>同时各自完整表达</strong>，互不妥协。最经典的是人类 <strong>ABO 血型</strong>：有 3 个等位基因（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0358em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">i</span></span></span></span>），<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8413em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span></span></span></span></span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8413em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span></span></span></span></span></span></span></span> 彼此共显性（AB 型红细胞表面同时挂 A 和 B 两种糖链），两者均对 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 完全显性（共 6 种基因型 → 4 种表型）。另外请破除一个直觉误区：<strong>显性 ≠ 常见！</strong> 人类<strong>多指症（polydactyly）</strong>由显性等位基因决定，但人群中发生率仅约 1/400。</li></ul></div><div class="on-para" data-on-para="1"><ul class="on-ulist"><li><strong>一因多效（<button type="button" class="gl-anchor is-auto" data-gl-auto="pleiotropy" aria-expanded="false" aria-haspopup="dialog">Pleiotropy</button>，1 基因 → 多症状）</strong>：单个基因发生突变，像多米诺骨牌一样同时引发全身多个看似无关的器官症状——例如囊性纤维化（<button type="button" class="gl-anchor is-auto" data-gl-auto="cystic-fibrosis-cf" aria-expanded="false" aria-haspopup="dialog">CF</button>）和镰刀型贫血（模拟卷第 25 题 & 错题本 Q26 原题！）。</li><li><button type="button" class="gl-anchor" data-gl-key="b1-p1-epistasis_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>上位性（Epistasis，一个基因掩盖另一基因）</span><i class="gl-plus" aria-hidden="true"></i></button>！</li><li><strong>多基因遗传（<button type="button" class="gl-anchor is-auto" data-gl-auto="polygenic-inheritance" aria-expanded="false" aria-haspopup="dialog">Polygenic Inheritance</button>，多基因 → 1 个连续数量性状）</strong>：大量基因累加效应共同控制单一性状（如人类身高涉及 180+ 个基因、肤色、犰狳尾长），群体分布呈<strong>平滑连续的正态钟形曲线（quantitative character）</strong>；若再叠加环境营养与光照影响，合称<strong>多因素遗传（multifactorial）</strong>。千万别把连续正态分布错判成不完全显性（不完全显性产出离散分档，绝非连续钟形曲线！）。</li></ul></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b1-p1-epistasis_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6327,7 +6398,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>涂黑圆圈不是携带者！牢记 CF / Tay-Sachs / 镰刀贫血的分子配对与猫耳正反交</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">分析人类<strong>系谱图（pedigree）</strong>时先认准图标：<code class="ic">□</code> 代表男性，<code class="ic">○</code> 代表女性，<strong>实心涂黑代表患病个体（affected）</strong>（错题本 Q30 警报：实心圆圈是患病女性，<strong>绝不是携带者 carrier</strong>！携带者通常是空心或半涂黑）。核心推演法：如果<strong>一对健康无病父母生出患病孩子</strong>，该病必然是<strong>隐性遗传</strong>（父母必为杂合携带者）；期末模拟卷第 18 题考的反向推演也一样：美人尖（显性 <code class="ic">W</code>）父亲配无美人尖母亲（<code class="ic">ww</code>），怎么证明父亲是杂合 <code class="ic">Ww</code>？只要得知<strong>父亲的母亲没有美人尖（<code class="ic">ww</code>）</strong>，父亲必然从母亲那里继承了一个 <code class="ic">w</code>，铁板钉钉是 <code class="ic">Ww</code>！</p></div><div class="on-para" data-on-para="1"><p class="on-p">把 Campbell Ch14 四大高频人类遗传病的<strong>分子病因、显隐性与高发人群</strong>精准配对（错题本 Q34/Q36/Q44 三连失分重灾区！）：</p><ul class="on-ulist"><li><strong>囊性纤维化（Cystic Fibrosis, CF）</strong>：常染色体隐性，<strong>欧洲裔高发</strong>，病因是质膜<strong>氯离子通道转运蛋白（chloride-channel membrane transport protein）</strong>缺陷 → 肺部与胰腺黏液浓稠堵塞。</li><li><strong>泰-萨克斯病（Tay-Sachs Disease）</strong>：常染色体隐性（生化层面不完全显性），<strong>阿什肯纳兹犹太裔（Ashkenazic Jews）高发</strong>，病因是大脑<strong>脂质代谢酶（lipid-metabolizing enzyme）</strong>缺陷导致神经脂质堆积。</li><li><strong>镰刀型贫血（Sickle-Cell Disease）</strong>：常染色体隐性（分子共显性），<strong>非洲裔高发</strong>，病因是<strong>血红蛋白（hemoglobin）</strong>单个氨基酸替换；杂合子呈现<strong>杂合子优势（heterozygote advantage）</strong>——请务必记准 Pearson 原话：<strong>杂合子在感染疟疾时表现为「较低的寄生虫密度与减轻的症状（lower parasite densities and reduced symptoms）」，绝不能写成对疟疾「完全免疫（immunity）」！</strong></li><li><strong>显性遗传病</strong>：<strong>软骨发育不全侏儒症（Achondroplasia）</strong>；以及 <strong>亨廷顿舞蹈症（Huntington's disease）</strong>——它致命却没被自然选择淘汰，正因为它<strong>35–40 岁晚发</strong>，患者通常在发病前早已生育把致病基因传给了下一代！产前诊断分<strong>羊膜穿刺（amniocentesis，抽羊水，孕周较晚）</strong>和<strong>绒毛膜取样（CVS，取胎盘绒毛，孕周更早）</strong>；美国 2008 年 <strong>GINA 法案</strong>的作用是<strong>禁止（prohibits）</strong>医保与雇主搞基因歧视，<strong>绝不是强制要求</strong>做基因检测（错题本 Q45）！</li></ul></div><div class="on-para" data-on-para="2"><p class="on-p">最后直连 DKU <strong>Assignment 2（卷耳猫 vs 直耳猫实验设计）</strong>：如何用两代杂交同时测定（1）谁显谁隐、（2）基因在常染色体还是 X 染色体上？</p><ul class="on-ulist"><li><strong>测显隐</strong>：选纯合卷耳 × 纯合直耳，看 F1 全员表现哪种耳型即为显性，F1 自交 F2 验证 <code class="ic">3:1</code>。</li><li><strong>测常染色体 vs 伴 X（最关键一招！）</strong>：假设直耳 <code class="ic">A</code> 对卷耳 <code class="ic">a</code> 显性，刻意选择 <strong>隐性母本（卷耳雌 <code class="ic">aa</code> 或 <code class="ic">XaXa</code>） × 显性父本（直耳雄 <code class="ic">AA</code> 或 <code class="ic">XAY</code>）</strong>！若是常染色体，F1 男女全为直耳（<code class="ic">Aa</code>）；若是<strong>伴 X 隐性</strong>，母亲只给 <code class="ic">Xa</code>、父亲把 <code class="ic">XA</code> 全给女儿而把 <code class="ic">Y</code> 全给儿子——<strong>F1 瞬间出现鲜明的性别分化：100% 雌猫直耳（<code class="ic">XAXa</code>）、100% 雄猫卷耳（<code class="ic">XaY</code>）</strong>，一代即见分晓！</li></ul></div>
+    <div class="on-para" data-on-para="0"><p class="on-p">分析人类<strong>系谱图（pedigree）</strong>时先认准图标：<code class="ic">□</code> 代表男性，<code class="ic">○</code> 代表女性，<strong>实心涂黑代表患病个体（affected）</strong>（错题本 Q30 警报：实心圆圈是患病女性，<strong>绝不是携带者 carrier</strong>！携带者通常是空心或半涂黑）。核心推演法：如果<strong>一对健康无病父母生出患病孩子</strong>，该病必然是<strong>隐性遗传</strong>（父母必为杂合携带者）；期末模拟卷第 18 题考的反向推演也一样：美人尖（显性 <code class="ic">W</code>）父亲配无美人尖母亲（<code class="ic">ww</code>），怎么证明父亲是杂合 <code class="ic">Ww</code>？只要得知<strong>父亲的母亲没有美人尖（<code class="ic">ww</code>）</strong>，父亲必然从母亲那里继承了一个 <code class="ic">w</code>，铁板钉钉是 <code class="ic">Ww</code>！</p></div><div class="on-para" data-on-para="1"><p class="on-p">把 Campbell Ch14 四大高频人类遗传病的<strong>分子病因、显隐性与高发人群</strong>精准配对（错题本 Q34/Q36/Q44 三连失分重灾区！）：</p><ul class="on-ulist"><li><strong>囊性纤维化（Cystic Fibrosis, CF）</strong>：常染色体隐性，<strong>欧洲裔高发</strong>，病因是质膜<strong>氯离子通道转运蛋白（chloride-channel membrane transport protein）</strong>缺陷 → 肺部与胰腺黏液浓稠堵塞。</li><li><strong>泰-萨克斯病（<button type="button" class="gl-anchor is-auto" data-gl-auto="tay-sachs-disease" aria-expanded="false" aria-haspopup="dialog">Tay-Sachs Disease</button>）</strong>：常染色体隐性（生化层面不完全显性），<strong>阿什肯纳兹犹太裔（Ashkenazic Jews）高发</strong>，病因是大脑<strong>脂质代谢酶（<button type="button" class="gl-anchor is-auto" data-gl-auto="lipid" aria-expanded="false" aria-haspopup="dialog">lipid</button>-metabolizing enzyme）</strong>缺陷导致神经脂质堆积。</li><li><strong>镰刀型贫血（<button type="button" class="gl-anchor is-auto" data-gl-auto="sickle-cell-disease" aria-expanded="false" aria-haspopup="dialog">Sickle-Cell Disease</button>）</strong>：常染色体隐性（分子共显性），<strong>非洲裔高发</strong>，病因是<strong>血红蛋白（hemoglobin）</strong>单个氨基酸替换；杂合子呈现<strong>杂合子优势（heterozygote advantage）</strong>——请务必记准 Pearson 原话：<strong>杂合子在感染疟疾时表现为「较低的寄生虫密度与减轻的症状（lower parasite densities and reduced symptoms）」，绝不能写成对疟疾「完全免疫（immunity）」！</strong></li><li><strong>显性遗传病</strong>：<strong>软骨发育不全侏儒症（Achondroplasia）</strong>；以及 <strong>亨廷顿舞蹈症（Huntington's disease）</strong>——它致命却没被自然选择淘汰，正因为它<strong>35–40 岁晚发</strong>，患者通常在发病前早已生育把致病基因传给了下一代！产前诊断分<strong>羊膜穿刺（amniocentesis，抽羊水，孕周较晚）</strong>和<strong>绒毛膜取样（CVS，取胎盘绒毛，孕周更早）</strong>；美国 2008 年 <strong>GINA 法案</strong>的作用是<strong>禁止（prohibits）</strong>医保与雇主搞基因歧视，<strong>绝不是强制要求</strong>做基因检测（错题本 Q45）！</li></ul></div><div class="on-para" data-on-para="2"><p class="on-p">最后直连 DKU <strong>Assignment 2（卷耳猫 vs 直耳猫实验设计）</strong>：如何用两代杂交同时测定（1）谁显谁隐、（2）基因在常染色体还是 X 染色体上？</p><ul class="on-ulist"><li><strong>测显隐</strong>：选纯合卷耳 × 纯合直耳，看 F1 全员表现哪种耳型即为显性，F1 自交 F2 验证 <code class="ic">3:1</code>。</li><li><strong>测常染色体 vs 伴 X（最关键一招！）</strong>：假设直耳 <code class="ic">A</code> 对卷耳 <code class="ic">a</code> 显性，刻意选择 <strong>隐性母本（卷耳雌 <code class="ic">aa</code> 或 <code class="ic">XaXa</code>） × 显性父本（直耳雄 <code class="ic">AA</code> 或 <code class="ic">XAY</code>）</strong>！若是常染色体，F1 男女全为直耳（<code class="ic">Aa</code>）；若是<strong>伴 X 隐性</strong>，母亲只给 <code class="ic">Xa</code>、父亲把 <code class="ic">XA</code> 全给女儿而把 <code class="ic">Y</code> 全给儿子——<strong>F1 瞬间出现鲜明的性别分化：100% 雌猫直耳（<code class="ic">XAXa</code>）、100% 雄猫卷耳（<code class="ic">XaY</code>）</strong>，一代即见分晓！</li></ul></div>
 
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6991,7 +7062,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <article class="drill-item" data-drill="d-1-0" data-qplain="[Mock Exam 真题] When a single gene locus has more than one phenotypic effect on an organism, the gene is said t" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>1.</b> [Mock Exam 真题] When a <strong>single gene locus</strong> has <strong>more than one phenotypic effect</strong> on an organism, the gene is said to be ______.</div>
+              <div class="drill-stem"><b>1.</b> [Mock Exam 真题] When a <strong>single <button type="button" class="gl-anchor is-auto" data-gl-auto="gene" aria-expanded="false" aria-haspopup="dialog">gene</button> <button type="button" class="gl-anchor is-auto" data-gl-auto="locus" aria-expanded="false" aria-haspopup="dialog">locus</button></strong> has <strong>more than one phenotypic effect</strong> on an organism, the gene is said to be ______.</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7041,7 +7112,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-1" data-qplain="[Mock Exam 真题] Widow's peak is a dominant trait (`W`). A man with a widow's peak marries a woman without a wid" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>2.</b> [Mock Exam 真题] Widow's peak is a <strong>dominant</strong> trait (<code class="ic">W</code>). A man with a widow's peak marries a woman without a widow's peak (<code class="ic">ww</code>), and their son has a widow's peak (<code class="ic">Ww</code>). Which additional fact would <strong>prove</strong> that the father is <strong>heterozygous (<code class="ic">Ww</code>)</strong>?</div>
+              <div class="drill-stem"><b>2.</b> [Mock Exam 真题] Widow's peak is a <strong>dominant</strong> <button type="button" class="gl-anchor is-auto" data-gl-auto="trait" aria-expanded="false" aria-haspopup="dialog">trait</button> (<code class="ic">W</code>). A man with a widow's peak marries a woman without a widow's peak (<code class="ic">ww</code>), and their son has a widow's peak (<code class="ic">Ww</code>). Which additional fact would <strong>prove</strong> that the father is <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="heterozygous" aria-expanded="false" aria-haspopup="dialog">heterozygous</button> (<code class="ic">Ww</code>)</strong>?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7191,7 +7262,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-4" data-qplain="[SAQ / Assignment 2 实战] In cats, straight ears (`A`) are dominant to curled ears (`a`). Design a single cross " data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>5.</b> [SAQ / Assignment 2 实战] In cats, straight ears (<code class="ic">A</code>) are dominant to curled ears (<code class="ic">a</code>). Design a <strong>single cross</strong> between two true-breeding cats to determine whether this gene is <strong>autosomal</strong> or <strong>X-linked</strong>, and clearly state the <strong>expected F1 phenotypes</strong> under both hypotheses.</div>
+              <div class="drill-stem"><b>5.</b> [SAQ / Assignment 2 实战] In cats, straight ears (<code class="ic">A</code>) are dominant to curled ears (<code class="ic">a</code>). Design a <strong>single cross</strong> between two <button type="button" class="gl-anchor is-auto" data-gl-auto="true-breeding" aria-expanded="false" aria-haspopup="dialog">true-breeding</button> cats to determine whether this gene is <strong>autosomal</strong> or <strong>X-linked</strong>, and clearly state the <strong>expected F1 phenotypes</strong> under both hypotheses.</div>
               <div class="drill-zh-wrap" data-drill-zh>
                 <button type="button" class="drill-zh-btn" data-drill-zh-btn aria-expanded="false">中文题意</button>
                 <div class="smooth-fold drill-zh-fold" data-drill-zh-fold>
@@ -8633,6 +8704,8 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    reviewPrefs:"learn.reviewPrefs.v1",
+    glossary:"learn.glossary.v1",
     notes:"learn.notes.v1",
     nodes:"learn.nodes.v1",
     overlay:"learn.overlay.v1",
@@ -9702,6 +9775,22 @@ window.__learnIcon=window.__labIcon=(function(){
       Object.keys(skillMiss).forEach(function(sk){if(skillMiss[sk]>=2) out.repeatSkills++;});
       return out;
     },
+    reviewDate:function(){return new Date().toLocaleDateString("sv-SE");},
+    getReviewPrefs:function(){
+      var p=readJson(KEYS.reviewPrefs,{dailyNewLimit:15,introducedByDate:{}});
+      if(![0,10,15,25].includes(p.dailyNewLimit)) p.dailyNewLimit=15;
+      var date=this.reviewDate(), list=p.introducedByDate?.[date];
+      p.introducedByDate=Array.isArray(list)?{[date]:[...new Set(list.filter(k=>typeof k==="string"))]}:{};
+      return p;
+    },
+    setReviewPrefs:function(p){
+      if(!plainObject(p) || ![0,10,15,25].includes(p.dailyNewLimit) || !plainObject(p.introducedByDate)) return {ok:false};
+      var date=this.reviewDate(), keys=p.introducedByDate[date]||[];
+      if(!Array.isArray(keys) || !keys.every(k=>typeof k==="string")) return {ok:false};
+      // 恢复备份也不能退回当日已用额度。跨日只保留当前本地日期。
+      var seen=new Set([...(this.getReviewPrefs().introducedByDate[date]||[]),...keys]);
+      return writeJson(KEYS.reviewPrefs,{dailyNewLimit:p.dailyNewLimit,introducedByDate:{[date]:[...seen]}});
+    },
     getMemoryMap:function(){return readMemoryMap();},
     previewMemoryInterval:function(prev,grade){return scheduleMemory(prev,grade,0).intervalDays;},
     gradeMemory:function(entry, grade){
@@ -9721,8 +9810,7 @@ window.__learnIcon=window.__labIcon=(function(){
         dueAt:sched.dueAt,
         updatedAt:now
       });
-      writeMemoryMap(map);
-      return map[key];
+      return writeMemoryMap(map).ok ? map[key] : null;
     },
     importMemory:function(incoming){
       if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
@@ -9749,6 +9837,22 @@ window.__learnIcon=window.__labIcon=(function(){
   var DAY_KEY="learn-last-day";
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
+  const hintKey="learn.bilingualHints";
+  function applyHints(on){
+    document.documentElement.dataset.glHints=on?"on":"off";
+    document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.setAttribute("aria-pressed",String(on)));
+    document.querySelectorAll("[data-gl-auto]").forEach(b=>{b.disabled=!on;b.inert=!on;});
+    if(!on) document.dispatchEvent(new Event("learn:hints-off"));
+  }
+  applyHints(document.documentElement.dataset.glHints!=="off");
+  document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.addEventListener("click",()=>{
+    const on=b.getAttribute("aria-pressed")!=="true";
+    applyHints(on);
+    try{localStorage.setItem(hintKey,on?"on":"off");}catch{window.__labToast?.("未能保存阅读偏好");}
+  }));
+  window.addEventListener("storage",e=>{
+    if(!e.key || e.key===hintKey) applyHints(e.newValue!=="off");
+  });
   var STYLE_KEY="learn-style";
   var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0B0F20","card":"#131830","accent":"#E8C782","pillBg":"#45395A","primary":"#E6C27A","onPrimary":"#171324","ink":"#F4EFE3","desc":"深靛夜空中，暖金细线串起北斗七星，伴你静心夜读"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
@@ -11899,6 +12003,7 @@ window.__learnIcon=window.__labIcon=(function(){
 })();
 </script>
 <script type="application/json" id="lesson-map-data">{"courseId":"biol110","id":"biol110/w4/4.2","nodeId":"mendelian-inheritance","storageKey":"biol110::node-mendelian-inheritance","ledgerKeys":["biol110/w4/4.2::d-1-0","biol110/w4/4.2::d-1-1","biol110/w4/4.2::d-1-2","biol110/w4/4.2::d-1-3","biol110/w4/4.2::d-1-4","biol110/exam-midterm::bio-sp-13","biol110/exam-midterm::bio-mt-8","biol110/exam-midterm::bio-mt-11","biol110/exam-final::bio-fn-12"],"blocks":[{"id":"segregation","blockIndices":[0],"kind":"concept","title":"从配子推算后代"},{"id":"dominance","blockIndices":[1],"kind":"concept","title":"显性关系与基因互作"},{"id":"pedigrees","blockIndices":[2,3],"kind":"practice","title":"系谱判读与遗传案例"},{"id":"inheritance-review","blockIndices":[4,5,6],"kind":"practice","title":"遗传概率自测"}]}</script>
+<script type="application/json" id="learn-auto-gloss-data">[{"slug":"allele","en":"allele","ph":"","zhHtml":"等位基因","defHtml":"同一基因在同源染色体相同基因座上的不同 DNA 序列变体（如 P 与 p）。","warnHtml":"刚复制的姐妹染色单体通常携带同一版本。比较 P 与 p 时看一对同源染色体的对应基因座。"},{"slug":"sister-chromatids","en":"sister chromatids","ph":"","zhHtml":"姐妹染色单体（S 期复制后的相同拷贝）","defHtml":"同一条染色体在 S 期复制产生的一对拷贝，由黏连蛋白维系。有丝分裂后期两者分离（separate），各自成为独立的子染色体。","warnHtml":""},{"slug":"law-of-segregation","en":"Law of Segregation","ph":"","zhHtml":"分离定律","defHtml":"二倍体亲本的一对等位基因在形成配子时彼此分开，每个配子只获得其中一个。Pp 产生 P 与 p 配子的预期比例为 1∶1。","warnHtml":""},{"slug":"law-of-independent-assortment","en":"Law of Independent Assortment","ph":"","zhHtml":"自由组合定律","defHtml":"不同非连锁基因座的等位基因独立分入配子。两对性状均完全显性且互不影响时，双杂合子自交可得 9∶3∶3∶1 的表型比。","warnHtml":""},{"slug":"incomplete-dominance","en":"incomplete dominance","ph":"","zhHtml":"不完全显性","defHtml":"杂合子的表型介于两种纯合子之间。红花与白花金鱼草杂交产生粉红花，其自交后代红、粉、白预期为 1∶2∶1。","warnHtml":""},{"slug":"codominance","en":"codominance","ph":"","zhHtml":"共显性","defHtml":"杂合子的两个等位基因各自的表型都能被辨认，如 AB 型红细胞同时具有 A 和 B 抗原。","warnHtml":""},{"slug":"pleiotropy","en":"pleiotropy","ph":"","zhHtml":"一因多效","defHtml":"同一基因影响多个性状。例如镰状细胞病中的血红蛋白异常可同时影响红细胞形态和供氧能力。","warnHtml":""},{"slug":"cystic-fibrosis-cf","en":"cystic fibrosis (CF)","ph":"","zhHtml":"囊性纤维化","defHtml":"CFTR 氯离子（chloride）通道功能异常引起的常染色体隐性病。上皮细胞的盐和水运输受影响，气道等处黏液变稠。","warnHtml":""},{"slug":"polygenic-inheritance","en":"polygenic inheritance","ph":"","zhHtml":"多基因遗传","defHtml":"多个基因共同影响同一个性状。许多小效应相加可使身高等数量性状（quantitative traits）在群体中呈连续分布。","warnHtml":""},{"slug":"tay-sachs-disease","en":"Tay-Sachs disease","ph":"","zhHtml":"泰-萨克斯病","defHtml":"分解特定脂质的酶活性不足，导致脂质在神经细胞中积累的常染色体隐性病。杂合子通常无症状，酶活性介于两种纯合子之间。","warnHtml":""},{"slug":"lipid","en":"lipid","ph":"","zhHtml":"脂质（唯一非聚合物大分子类）","defHtml":"不形成重复单体长链的一类疏水生物大分子，核心成员包括脂肪（甘油三酯）、磷脂与类固醇。","warnHtml":"唯一不包含真正聚合物（polymer）的生物大分子家族！"},{"slug":"sickle-cell-disease","en":"sickle-cell disease","ph":"","zhHtml":"镰状细胞病","defHtml":"由异常血红蛋白（hemoglobin）引起的遗传病。低氧时镰状血红蛋白聚集，红细胞变形，易发生溶血和微血管阻塞。","warnHtml":""},{"slug":"gene","en":"gene","ph":"","zhHtml":"基因","defHtml":"在细胞生物中，基因是能产生功能性 RNA 或蛋白质的 DNA 序列。不同细胞可以表达不同的基因（genes）。","warnHtml":""},{"slug":"locus","en":"locus","ph":"","zhHtml":"基因座","defHtml":"基因或其他 DNA 序列在染色体上的特定位置。同源染色体的对应位置可携带不同等位基因。","warnHtml":""},{"slug":"trait","en":"trait","ph":"","zhHtml":"性状的具体表现","defHtml":"某一性状类别可观察到的一种变体，例如紫花和白花是花色的两种表现。","warnHtml":""},{"slug":"heterozygous","en":"heterozygous","ph":"","zhHtml":"杂合的","defHtml":"指同一基因座具有两个不同的等位基因，如 Pp。完全显性时杂合子呈显性表型。","warnHtml":""},{"slug":"true-breeding","en":"true-breeding","ph":"","zhHtml":"纯种的","defHtml":"指连续自交时后代在所研究性状上稳定保持亲本表现的品系，通常在相关基因座上纯合。","warnHtml":""}]</script>
 <script>
 (function(){
   var courseId=window.__LEARN_META?.courseId;
@@ -14201,27 +14306,51 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 
   /* 单点释义与“全部展开”分离，后者仍使用原文中的可打印折展卡。 */
+  var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+  function speakTerm(raw){
+    if(!canSpeak || !raw) return;
+    try{
+      window.speechSynthesis.cancel();
+      var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+      if(!clean) return;
+      var u = new SpeechSynthesisUtterance(clean);
+      u.lang = "en-US";
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
   var activeTerm = null;
   var mobileTerm = matchMedia("(width < 768px)");
-  // 释义挂在 body。原文换页或进入打印时立即释放模态和焦点约束。
+  // 原文换页或进入打印时立即释放模态和焦点约束。
   function dismissTerm(){ if(activeTerm) activeTerm.close(false, true); }
   document.addEventListener("learn:read-mode", dismissTerm, true);
   document.addEventListener("learn:view", dismissTerm);
   window.addEventListener("beforeprint", dismissTerm);
+  document.addEventListener("learn:hints-off",function(){
+    if(activeTerm?.trigger.hasAttribute("data-gl-auto")) dismissTerm();
+  });
+  function presentation(trigger){
+    const auto=trigger.hasAttribute("data-gl-auto");
+    if(mobileTerm.matches || (auto && document.body.classList.contains("is-focus"))) return "sheet";
+    if(auto && innerWidth>=1100 && document.querySelector(".rail")?.offsetWidth) return "rail";
+    return "float";
+  }
   function openTerm(trigger, content, label){
     if(activeTerm){
       var same = activeTerm.trigger === trigger;
       activeTerm.close(false);
       if(same) return;
     }
-    var sheet = mobileTerm.matches;
+    const view=presentation(trigger), side=view==="rail", sheet=view==="sheet";
     var popup = document.createElement("dialog");
-    popup.className = "term-popup";
+    if(side) popup.id="gl-side-note";
+    else popup.className = "term-popup";
+    if(sheet && trigger.hasAttribute("data-gl-auto")) popup.classList.add("is-auto-sheet");
     popup.setAttribute("aria-label", label);
     popup.innerHTML = '<div class="term-grip" aria-hidden="true"></div><button type="button" class="term-close" aria-label="关闭释义">×</button><div class="term-content"></div>';
     var scroller = popup.querySelector(".term-content");
     scroller.appendChild(content);
-    var inline = trigger.hasAttribute("data-gl-key");
+    var inline = trigger.matches("[data-gl-key],[data-gl-auto]");
     var selected = inline ? "is-open" : "is-sel";
     var wasOpen = trigger.classList.contains(selected);
     var listeners = new AbortController();
@@ -14240,12 +14369,12 @@ window.__learnIcon=window.__labIcon=(function(){
         popup.remove();
         if(restore && trigger.isConnected && !activeTerm) trigger.focus({preventScroll:true});
       }
-      if(immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+      if(side || immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
       else setTimeout(finish, sheet ? 260 : 200);
     }
     function position(){
-      if(mobileTerm.matches !== sheet){ close(false, true); return; }
-      if(sheet) return;
+      if(presentation(trigger) !== view){ close(false, true); return; }
+      if(sheet || side) return;
       var r = trigger.getBoundingClientRect();
       var vw = document.documentElement.clientWidth, vh = window.innerHeight;
       // 深搜先触发 click，再滚向锚点。进入视口之后才因滚离而关闭。
@@ -14266,7 +14395,11 @@ window.__learnIcon=window.__labIcon=(function(){
     activeTerm = {trigger:trigger, close:close};
     trigger.classList.add(selected);
     trigger.setAttribute("aria-expanded","true");
-    document.body.appendChild(popup);
+    if(side){
+      const rail=document.querySelector(".rail");
+      rail.prepend(popup);
+      rail.scrollTop=0;
+    }else document.body.appendChild(popup);
     // 原生模态负责焦点约束。避免固定 body 改写 scrollY 和吸顶阶段栏。
     if(sheet) popup.showModal();
     else popup.show();
@@ -14293,7 +14426,10 @@ window.__learnIcon=window.__labIcon=(function(){
         start = null;
       });
     }else{
-      window.addEventListener("scroll", position, {signal:signal, passive:true});
+      if(!side) window.addEventListener("scroll", position, {signal:signal, passive:true});
+      document.addEventListener("click",function(e){
+        if(!popup.contains(e.target) && !trigger.contains(e.target) && e.target.closest("button,a,[role=button]")) close(false,true);
+      },{signal:signal,capture:true});
       document.addEventListener("pointerdown", function(e){
         if(!popup.contains(e.target) && !trigger.contains(e.target)) close(false);
       }, {signal:signal, capture:true});
@@ -14302,6 +14438,27 @@ window.__learnIcon=window.__labIcon=(function(){
       }, {signal:signal, capture:true});
     }
   }
+  const terms=JSON.parse(document.getElementById("learn-auto-gloss-data")?.textContent || "[]");
+  document.addEventListener("click",function(e){
+    const trigger=e.target.closest("[data-gl-auto]");
+    if(!trigger || trigger.disabled) return;
+    const term=terms.find(it=>it.slug===trigger.dataset.glAuto);
+    if(!term) return;
+    const detail=document.createElement("div");
+    detail.className="gl-auto-detail";
+    detail.innerHTML='<div class="bo-vdetail-hd"><strong class="bo-vdetail-en" lang="en"></strong>'+
+      '<span class="bo-vdetail-ph"></span><span class="bo-vdetail-zh">'+term.zhHtml+'</span></div>'+
+      '<div class="bo-vdetail-actions"><button type="button" class="bo-speak-btn">发音</button>'+
+      '<a class="bo-jump-btn" href="../../glossary.html#term-'+term.slug+'">跳词典 ↗</a></div>'+
+      (term.defHtml?'<p class="bo-vdetail-def">'+term.defHtml+'</p>':"")+
+      (term.warnHtml?'<div class="bo-vdetail-warn"><strong>易错提醒</strong> '+term.warnHtml+'</div>':"");
+    detail.querySelector("strong").textContent=term.en;
+    detail.querySelector(".bo-vdetail-ph").textContent=term.ph||"";
+    const speak=detail.querySelector("button");
+    speak.disabled=!canSpeak;
+    speak.onclick=()=>speakTerm(term.en);
+    openTerm(trigger,detail,term.en);
+  });
   function setGloss(key, open){
     var box = document.querySelector('[data-gl-box="'+key+'"]');
     var anc = document.querySelector('[data-gl-key="'+key+'"]');
@@ -14645,19 +14802,6 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
-    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
-    function speakTerm(raw){
-      if(!canSpeak || !raw) return;
-      try{
-        window.speechSynthesis.cancel();
-        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
-        if(!clean) return;
-        var u = new SpeechSynthesisUtterance(clean);
-        u.lang = "en-US";
-        u.rate = 0.94;
-        window.speechSynthesis.speak(u);
-      }catch(e){}
-    }
     function renderVDetail(card, idx){
       var it = vItems[idx];
       if(!it) return;

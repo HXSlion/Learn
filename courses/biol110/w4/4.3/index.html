@@ -1993,6 +1993,37 @@ body.has-topbar{
   .site-ctx{display:none}
 }
 
+/* 课内导航随正文滚动，星图只在宽屏顶栏显示同一组链接。 */
+[data-gl-toggle]::after{content:"已关闭";font-weight:600;color:inherit}
+[data-gl-toggle][aria-pressed="true"]::after{content:"已开启"}
+.course-subnav{
+  display:flex;align-items:center;gap:4px;max-width:1120px;margin:0 auto;
+  padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+}
+.course-subnav::-webkit-scrollbar{display:none}
+.course-subnav a{
+  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border-radius:99px;padding:7px 14px;
+}
+.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav a:focus-visible{outline-offset:-2px}
+body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+@media(min-width:1024px){
+  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(max-width:600px){
+  .site-rev-lbl{display:none}
+  .site-actions .site-rev-btn{width:34px;padding-inline:0}
+  .course-subnav{padding-inline:12px}
+  .course-subnav a{padding-inline:18px}
+}
+@media(max-width:410px){
+  .site-actions [data-lab-theme] span{display:none}
+}
+@media print{.course-subnav{display:none!important}}
+
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
    - 两套与阅读、编程及限定配色完全正交的界面皮肤：
@@ -2050,7 +2081,7 @@ body.has-topbar{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-  body[data-cp-atlas] :is(.site-brand,.site-actions){
+  body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill){
     pointer-events:auto;border-radius:99px;border:1px solid var(--lab-border-soft);
     background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
   }
@@ -4645,6 +4676,8 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   .lesson-neighbors a{color:var(--accent)}
 }
 @media screen and (width < 720px){
+  body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
+  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
   body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
@@ -5331,6 +5364,15 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   border-bottom:1.5px dotted color-mix(in srgb,var(--accent) 72%,transparent);
   vertical-align:baseline;
 }
+.gl-anchor.is-auto{
+  display:inline;padding:0;margin:0;border-radius:2px;background:none;font:inherit;
+  letter-spacing:inherit;white-space:normal;text-align:inherit;border-bottom:1px dashed currentColor;
+}
+html[data-gl-hints="off"] .gl-anchor.is-auto{
+  appearance:none;pointer-events:none;color:inherit!important;-webkit-text-fill-color:currentColor;
+  background:none;border:0;opacity:1;cursor:text;
+}
+@media print{.gl-anchor.is-auto{color:inherit!important;border:none!important;background:none!important}}
 .gl-anchor.is-code{
   font:700 .88em/1.46 ui-monospace,SFMono-Regular,Menlo,monospace;
   padding:1px 7px;border:1px dashed color-mix(in srgb,var(--accent) 52%,transparent);
@@ -5835,6 +5877,18 @@ html[data-style="brutalist"] body.is-open-layout .term-content .gl-fold.is-open{
 .term-content :is(.bo-vdetail-en,.bo-jump-btn,.bo-vdetail-tier.is-core,.gl-scope.is-exam){
   color:color-mix(in srgb,var(--accent) 72%,var(--ink));
 }
+#gl-side-note{
+  position:sticky;top:0;z-index:3;margin:0 0 16px;width:100%;max-height:calc(100dvh - 136px);
+  overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--lab-border-soft);
+  border-radius:16px;background:var(--lab-surface);color:var(--ink);box-shadow:0 3px 10px #0001;
+}
+#gl-side-note .term-content{padding:0;max-height:none}
+#gl-side-note .bo-vdetail-def{font-size:14px}
+.gl-auto-detail{overflow-wrap:anywhere}
+.gl-auto-detail .bo-vdetail-hd{display:grid;gap:5px}
+.gl-auto-detail .bo-vdetail-en{font:800 18px/1.25 var(--round)}
+.gl-auto-detail .bo-vdetail-zh{font-size:15px}
+.gl-auto-detail .bo-vdetail-actions{gap:6px;flex-wrap:wrap}
 @media (width < 768px){
   html:has(.term-popup[open]){overflow:hidden;overscroll-behavior:none}
   .term-popup{
@@ -5855,7 +5909,13 @@ html[data-motion="off"] .term-popup::backdrop{transition:none}
 @media (prefers-reduced-motion:reduce){
   .term-popup,.term-popup::backdrop{transition:none}
 }
-@media print{.term-popup,.term-popup::backdrop{display:none!important}}
+body.is-focus .term-popup.is-auto-sheet::backdrop{background:rgba(12,15,32,.3)}
+body.is-focus .term-popup.is-auto-sheet{
+  inset:auto 0 0;margin:auto;width:min(560px,100%);max-height:46dvh;border-radius:22px 22px 0 0;
+}
+.is-auto-sheet::before{display:none}
+.is-auto-sheet .term-content{max-height:calc(46dvh - 28px)}
+@media print{#gl-side-note,.term-popup,.term-popup::backdrop{display:none!important}}
 .bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bo-dict-link{
   display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
@@ -6095,6 +6155,11 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
+  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
+  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
+    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
+  }
+  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -6268,7 +6333,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     return { mode, prefs };
   }
   return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
-})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
+})().hydrate();try{if(localStorage.getItem("learn.bilingualHints")==="off")document.documentElement.dataset.glHints="off";var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -6276,13 +6341,18 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
       <a class="site-brand" href="../../../../index.html"><span class="dot"></span><span>Learn</span></a>
       <button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">综合科学 · 生物学 §4.3</span><span class="site-ctx-short">§4.3 目录</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>
     </div>
+
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
+      <a class="lab-btn is-ghost site-rev-btn" href="../../../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
       <a class="lab-btn is-ghost" href="../../../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
     </div>
   </div>
 </header>
+<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+    <a href="../../index.html" aria-current="page">星图与目录</a><a href="../../glossary.html">双语词典</a><a href="../../exam-midterm.html">期中冲刺</a><a href="../../exam-final.html">期末冲刺</a>
+  </nav>
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -6396,6 +6466,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
 
+        <button type="button" class="switch-pill" data-gl-toggle aria-pressed="true">双语术语提示</button>
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
         <button type="button" class="switch-pill" data-reset-lesson>重学本节</button>
       </div>
@@ -6444,7 +6515,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>为什么父亲绝不会把伴 X 性状传给儿子？XIST 基因到底在「哪条」X 上表达？</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">孟德尔当年并不知道「遗传因子」就住在染色体上。把孟德尔定律和染色体行为焊在一起的，是摩尔根（T. H. Morgan）的<strong>染色体遗传理论（Chromosome Theory of Inheritance）</strong>。他选<strong>果蝇（Drosophila melanogaster）</strong>做模式生物极其聪明：繁殖周期仅 ~2 周、一胎上百只后代，而且体细胞只有 <strong>4 对清晰易辨的染色体</strong>。当他用罕见的白眼雄蝇配野生型（wild type）红眼雌蝇，F1 全为红眼；F1 互交得 F2 红白比 <code class="ic">3:1</code>，却惊现一个怪象——<strong>全部白眼果蝇竟然 100% 是雄蝇，一只白眼雌蝇都没有！</strong> 唯一解释就是眼色基因位于 <strong>X 染色体</strong>上，而 Y 染色体几乎不含对应基因。</p></div><div class="on-para" data-on-para="1"><p class="on-p">人类 X 染色体藏着约 <strong>1,100 个基因</strong>，短小的 Y 染色体只含约 <strong>78 个基因</strong>（编码仅 ~25 种蛋白），其中最关键的是<strong>SRY 基因（SRY gene）</strong>，其编码的转录因子通常会启动睾丸发育。因为男性只有 1 条 X，处于<strong>半合子（hemizygous）</strong>状态——只要那条 X 带隐性致病基因就会直接发病，因此<strong>伴 X 隐性病（红绿色盲、杜氏肌营养不良 DMD、血友病 hemophilia）男性发病率远高于女性</strong>！记住两条系谱判别铁规则：父亲的 X 100% 传给女儿、<strong>0% 传给儿子</strong>（儿子从父亲那儿拿的是 Y！）；反之，如果是<strong>伴 X 显性</strong>，患病父亲的所有女儿必 100% 患病、所有儿子 0% 受累。</p></div><div class="on-para" data-on-para="2"><p class="on-p">你可能会奇怪：女性有两条 X（约 1,100 个基因 × 2），男性只有一条，为什么女性不会因为基因剂量翻倍而紊乱？答案是哺乳动物演化的绝妙剂量补偿——<button type="button" class="gl-anchor" data-gl-key="b0-p2-xist_inact" data-press aria-haspopup="dialog" aria-expanded="false"><span>X 染色体失活（Barr Body & XIST）</span><i class="gl-plus" aria-hidden="true"></i></button>！</p></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">孟德尔当年并不知道「遗传因子」就住在染色体上。把孟德尔定律和染色体行为焊在一起的，是摩尔根（T. H. Morgan）的<strong>染色体遗传理论（<button type="button" class="gl-anchor is-auto" data-gl-auto="chromosome" aria-expanded="false" aria-haspopup="dialog">Chromosome</button> Theory of Inheritance）</strong>。他选<strong>果蝇（Drosophila melanogaster）</strong>做模式生物极其聪明：繁殖周期仅 ~2 周、一胎上百只后代，而且体细胞只有 <strong>4 对清晰易辨的染色体</strong>。当他用罕见的白眼雄蝇配野生型（<button type="button" class="gl-anchor is-auto" data-gl-auto="wild-type" aria-expanded="false" aria-haspopup="dialog">wild type</button>）红眼雌蝇，F1 全为红眼；F1 互交得 F2 红白比 <code class="ic">3:1</code>，却惊现一个怪象——<strong>全部白眼果蝇竟然 100% 是雄蝇，一只白眼雌蝇都没有！</strong> 唯一解释就是眼色基因位于 <strong>X 染色体</strong>上，而 Y 染色体几乎不含对应基因。</p></div><div class="on-para" data-on-para="1"><p class="on-p">人类 X 染色体藏着约 <strong>1,100 个基因</strong>，短小的 Y 染色体只含约 <strong>78 个基因</strong>（编码仅 ~25 种蛋白），其中最关键的是<strong>SRY 基因（SRY gene）</strong>，其编码的转录因子通常会启动睾丸发育。因为男性只有 1 条 X，处于<strong>半合子（<button type="button" class="gl-anchor is-auto" data-gl-auto="hemizygous" aria-expanded="false" aria-haspopup="dialog">hemizygous</button>）</strong>状态——只要那条 X 带隐性致病基因就会直接发病，因此<strong>伴 X 隐性病（红绿色盲、杜氏肌营养不良 DMD、血友病 hemophilia）男性发病率远高于女性</strong>！记住两条系谱判别铁规则：父亲的 X 100% 传给女儿、<strong>0% 传给儿子</strong>（儿子从父亲那儿拿的是 Y！）；反之，如果是<strong>伴 X 显性</strong>，患病父亲的所有女儿必 100% 患病、所有儿子 0% 受累。</p></div><div class="on-para" data-on-para="2"><p class="on-p">你可能会奇怪：女性有两条 X（约 1,100 个基因 × 2），男性只有一条，为什么女性不会因为基因剂量翻倍而紊乱？答案是哺乳动物演化的绝妙剂量补偿——<button type="button" class="gl-anchor" data-gl-key="b0-p2-xist_inact" data-press aria-haspopup="dialog" aria-expanded="false"><span>X 染色体失活（Barr Body & XIST）</span><i class="gl-plus" aria-hidden="true"></i></button>！</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p2-xist_inact">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6511,9 +6582,9 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>测交偏离 1:1:1:1 就是连锁！但为什么同一条染色体上的两个基因也可能算出 50% RF？</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">位于同一条染色体上、倾向于在减数分裂时「捆绑一起遗传」的基因叫<strong>连锁基因（linked genes）</strong>。摩尔根做果蝇体色（<code class="ic">b+/b</code>）和翅形（<code class="ic">vg+/vg</code>）双杂测交时，发现子代根本不是独立分配的 <code class="ic">1:1:1:1</code>，而是绝大部分长得和亲本一模一样（<strong>亲本型 parental types</strong>），只冒出约 <strong>17%</strong> 的新组合（<strong>重组型 recombinants</strong>）——这些重组型正来自减数前期 I 同源染色体之间的<strong>交叉互换（crossing over）</strong>！</p></div><div class="on-para" data-on-para="1"><p class="on-p">于是摩尔根的学生斯特蒂文特悟出了划时代的<strong>遗传作图（genetic mapping）</strong>思想：同一条染色体上两个基因离得越远，它们之间发生交叉互换的概率就越高！用实测的<strong>重组率（Recombination Frequency, RF）</strong>定义相对图距：
+    <div class="on-para" data-on-para="0"><p class="on-p">位于同一条染色体上、倾向于在减数分裂时「捆绑一起遗传」的基因叫<strong>连锁基因（<button type="button" class="gl-anchor is-auto" data-gl-auto="linked-genes" aria-expanded="false" aria-haspopup="dialog">linked genes</button>）</strong>。摩尔根做果蝇体色（<code class="ic">b+/b</code>）和翅形（<code class="ic">vg+/vg</code>）双杂测交时，发现子代根本不是独立分配的 <code class="ic">1:1:1:1</code>，而是绝大部分长得和亲本一模一样（<strong>亲本型 parental types</strong>），只冒出约 <strong>17%</strong> 的新组合（<strong>重组型 recombinants</strong>）——这些重组型正来自减数前期 I 同源染色体之间的<strong>交叉互换（<button type="button" class="gl-anchor is-auto" data-gl-auto="crossing-over" aria-expanded="false" aria-haspopup="dialog">crossing over</button>）</strong>！</p></div><div class="on-para" data-on-para="1"><p class="on-p">于是摩尔根的学生斯特蒂文特悟出了划时代的<strong>遗传作图（genetic mapping）</strong>思想：同一条染色体上两个基因离得越远，它们之间发生交叉互换的概率就越高！用实测的<strong>重组率（Recombination Frequency, <button type="button" class="gl-anchor is-auto" data-gl-auto="recombination-frequency-rf" aria-expanded="false" aria-haspopup="dialog">RF</button>）</strong>定义相对图距：
 <span class="fxblock"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">RF</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2173em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8723em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord cjk_fallback mtight">总后代数</span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord cjk_fallback mtight">重组型后代数</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">100%</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathbf">1</span><span class="mord text"><span class="mord"> map unit (centimorgan, cM)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathbf">1%</span><span class="mord text"><span class="mord"> RF</span></span></span></span></span></span></span>
-这里有两条期末必考的边界警示：① <strong>1 map unit 只是相对交换频率距离，绝不等于固定的碱基对（bp）物理长度</strong>（染色体不同区段交叉热点不均）；② <strong>重组率的最大上限永远卡在 50%！</strong> 因为当同一条染色体上的两个基因相距极远时，它们之间经常发生<strong>两次（偶数次）交叉互换</strong>，把换走的等位基因又换回亲本组合互相抵消，导致实测重组率趋近 50%——也就是说，<strong>同一条染色体上相距极远的基因在遗传表型上表现为「非连锁（genetically unlinked）」，单靠 <code class="ic">RF = 50%</code> 无法证明它们在不同染色体上！</strong></p></div>
+这里有两条期末必考的边界警示：① <strong>1 <button type="button" class="gl-anchor is-auto" data-gl-auto="map-unit" aria-expanded="false" aria-haspopup="dialog">map unit</button> 只是相对交换频率距离，绝不等于固定的碱基对（bp）物理长度</strong>（染色体不同区段交叉热点不均）；② <strong>重组率的最大上限永远卡在 50%！</strong> 因为当同一条染色体上的两个基因相距极远时，它们之间经常发生<strong>两次（偶数次）交叉互换</strong>，把换走的等位基因又换回亲本组合互相抵消，导致实测重组率趋近 50%——也就是说，<strong>同一条染色体上相距极远的基因在遗传表型上表现为「非连锁（genetically unlinked）」，单靠 <code class="ic">RF = 50%</code> 无法证明它们在不同染色体上！</strong></p></div>
 
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6616,7 +6687,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>减数 I 不分离全军覆没 vs 减数 II 剩一半正常；印记看亲本性别，线粒体只随妈妈！</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">如果减数分裂时纺锤丝拉拽失误，导致成对同源染色体（减数 I）或姐妹染色单体（减数 II）没分开，就叫<button type="button" class="gl-anchor" data-gl-key="b3-p0-nondisjunction_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>不分离（Nondisjunction）与非整倍体（Aneuploidy）</span><i class="gl-plus" aria-hidden="true"></i></button>——注意区分整个染色体组翻倍的<strong>多倍体（polyploidy：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord mathnormal">n</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">4</span><span class="mord mathnormal">n</span></span></span></span>，植物里极常见且比非整倍体耐受得多！）</strong>。请精准记住四大人体非整倍体综合征（模拟卷第 22 题原题！）：</p><ul class="on-ulist"><li><strong>唐氏综合征（Down Syndrome）</strong>：21 号染色体三体（<strong>trisomy 21</strong>，约 1/830，随母亲生育年龄升高风险陡增）；</li><li><strong>克氏综合征（Klinefelter Syndrome）</strong>：<strong><code class="ic">XXY</code></strong>（带 Y 故为<strong>男性</strong>，常伴睾丸发育不全、不育，源于减数分裂<strong>不分离</strong>！）；</li><li><strong>特纳综合征（Turner Syndrome）</strong>：<strong><code class="ic">X0</code></strong>（<strong>单体 X</strong>，无 Y 故为不育女性——这是<strong>人类唯一能够存活的单体非整倍体</strong>！）；</li><li><strong><code class="ic">XYY</code> 与 <code class="ic">XXX</code></strong>：一般表型接近正常（<code class="ic">XXX</code> 略增学习困难风险）。此外染色体断裂重接还会酿成四大结构畸变：<strong>缺失（deletion，如 5 号短臂缺失致猫叫综合征 cri du chat）</strong>、<strong>重复（duplication）</strong>、<strong>倒位（inversion）</strong>和<strong>易位（translocation，非同源染色体互换片段，如费城染色体致慢性粒细胞白血病 CML）</strong>。</li></ul></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">如果减数分裂时纺锤丝拉拽失误，导致成对同源染色体（减数 I）或姐妹染色单体（减数 II）没分开，就叫<button type="button" class="gl-anchor" data-gl-key="b3-p0-nondisjunction_gloss" data-press aria-haspopup="dialog" aria-expanded="false"><span>不分离（Nondisjunction）与非整倍体（Aneuploidy）</span><i class="gl-plus" aria-hidden="true"></i></button>——注意区分整个染色体组翻倍的<strong>多倍体（polyploidy：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord mathnormal">n</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">4</span><span class="mord mathnormal">n</span></span></span></span>，植物里极常见且比非整倍体耐受得多！）</strong>。请精准记住四大人体非整倍体综合征（模拟卷第 22 题原题！）：</p><ul class="on-ulist"><li><strong>唐氏综合征（Down Syndrome）</strong>：21 号染色体三体（<strong>trisomy 21</strong>，约 1/830，随母亲生育年龄升高风险陡增）；</li><li><strong>克氏综合征（<button type="button" class="gl-anchor is-auto" data-gl-auto="klinefelter-syndrome" aria-expanded="false" aria-haspopup="dialog">Klinefelter Syndrome</button>）</strong>：<strong><code class="ic">XXY</code></strong>（带 Y 故为<strong>男性</strong>，常伴睾丸发育不全、不育，源于减数分裂<strong>不分离</strong>！）；</li><li><strong>特纳综合征（<button type="button" class="gl-anchor is-auto" data-gl-auto="turner-syndrome" aria-expanded="false" aria-haspopup="dialog">Turner Syndrome</button>）</strong>：<strong><code class="ic">X0</code></strong>（<strong>单体 X</strong>，无 Y 故为不育女性——这是<strong>人类唯一能够存活的单体非整倍体</strong>！）；</li><li><strong><code class="ic">XYY</code> 与 <code class="ic">XXX</code></strong>：一般表型接近正常（<code class="ic">XXX</code> 略增学习困难风险）。此外染色体断裂重接还会酿成四大结构畸变：<strong>缺失（deletion，如 5 号短臂缺失致猫叫综合征 cri du chat）</strong>、<strong>重复（duplication）</strong>、<strong>倒位（inversion）</strong>和<strong>易位（<button type="button" class="gl-anchor is-auto" data-gl-auto="translocation" aria-expanded="false" aria-haspopup="dialog">translocation</button>，非同源染色体互换片段，如费城染色体致慢性粒细胞白血病 CML）</strong>。</li></ul></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b3-p0-nondisjunction_gloss">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6629,7 +6700,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
                     <p>纺锤丝拉错导致某对染色体没拆开，产生个别染色体多 1 条（<code class="ic">$n+1$</code>）或少 1 条（<code class="ic">$n-1$</code>）的异常配子；受精后形成 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>（三体 trisomy）</strong> 或 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>（单体 monosomy）</strong> 统称<strong>非整倍体（aneuploidy）</strong>。减数 I 出错让 4 个配子全军覆没，减数 II 出错还能保住 2 个正常配子！</p>
                   </div>
                 </div>
-              </div></div><div class="on-para" data-on-para="1"><p class="on-p">最后，有两类真实遗传现象连孟德尔定律和伴性规律都管不住（模拟卷第 9 题直接考了第二类！）：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>基因组印记（Genomic Imprinting）</strong>：绝大多数在常染色体上，靠 <strong>DNA 甲基化（methylation）</strong>在不改碱基序列的前提下给基因盖「沉默印章」，使得<strong>同一个基因只表达来自父亲或只表达来自母亲的那一份</strong>（例如小鼠生长因子基因 <strong><code class="ic">Igf2</code></strong> 只有<strong>父本</strong>等位基因表达，母本那份被甲基化沉默！）。</div></li><li><span class="on-list-num">2</span><div><strong>核外 / 胞质基因（Extranuclear / Cytoplasmic Genes）</strong>：<strong>线粒体和叶绿体</strong>都自带小型<strong>环状 DNA</strong>！受精时精子几乎只捐出一个细胞核，合子的细胞质和全部线粒体几乎 100% 来自巨大的卵细胞——因此人类线粒体基因和许多植物的叶绿体基因通常表现为<strong>母系遗传（maternal inheritance）</strong>，由线粒体突变引发的疾病（如线粒体肌病、Leber 遗传性视神经病变）专挑最烧 ATP 的肌肉与神经系统下手。<strong>母亲可将线粒体突变传给子女，但子女是否发病还与突变比例等因素有关</strong>！</div></li></ol></div>
+              </div></div><div class="on-para" data-on-para="1"><p class="on-p">最后，有两类真实遗传现象连孟德尔定律和伴性规律都管不住（模拟卷第 9 题直接考了第二类！）：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>基因组印记（<button type="button" class="gl-anchor is-auto" data-gl-auto="genomic-imprinting" aria-expanded="false" aria-haspopup="dialog">Genomic Imprinting</button>）</strong>：绝大多数在常染色体上，靠 <strong>DNA 甲基化（methylation）</strong>在不改碱基序列的前提下给基因盖「沉默印章」，使得<strong>同一个基因只表达来自父亲或只表达来自母亲的那一份</strong>（例如小鼠生长因子基因 <strong><code class="ic">Igf2</code></strong> 只有<strong>父本</strong>等位基因表达，母本那份被甲基化沉默！）。</div></li><li><span class="on-list-num">2</span><div><strong>核外 / 胞质基因（Extranuclear / Cytoplasmic Genes）</strong>：<strong>线粒体和叶绿体</strong>都自带小型<strong>环状 DNA</strong>！受精时精子几乎只捐出一个细胞核，合子的细胞质和全部线粒体几乎 100% 来自巨大的卵细胞——因此人类线粒体基因和许多植物的叶绿体基因通常表现为<strong>母系遗传（<button type="button" class="gl-anchor is-auto" data-gl-auto="maternal-inheritance" aria-expanded="false" aria-haspopup="dialog">maternal inheritance</button>）</strong>，由线粒体突变引发的疾病（如线粒体肌病、Leber 遗传性视神经病变）专挑最烧 ATP 的肌肉与神经系统下手。<strong>母亲可将线粒体突变传给子女，但子女是否发病还与突变比例等因素有关</strong>！</div></li></ol></div>
 
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -7160,7 +7231,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <article class="drill-item" data-drill="d-1-0" data-qplain="[Mock Exam 真题] Klinefelter syndrome (individuals with an `XXY` karyotype) is a direct result of which meiotic " data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>1.</b> [Mock Exam 真题] <strong>Klinefelter syndrome</strong> (individuals with an <strong><code class="ic">XXY</code></strong> karyotype) is a direct result of which meiotic error?</div>
+              <div class="drill-stem"><b>1.</b> [Mock Exam 真题] <strong>Klinefelter syndrome</strong> (individuals with an <strong><code class="ic">XXY</code></strong> <button type="button" class="gl-anchor is-auto" data-gl-auto="karyotype" aria-expanded="false" aria-haspopup="dialog">karyotype</button>) is a direct result of which meiotic error?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7210,7 +7281,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-1" data-qplain="[Mock Exam 真题] Which pair of organelles both contain extranuclear (cytoplasmic) genes carried on small circula" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>2.</b> [Mock Exam 真题] Which pair of organelles both contain <strong>extranuclear (cytoplasmic) genes</strong> carried on small <strong>circular DNA</strong> molecules and typically show <strong>maternal inheritance</strong>?</div>
+              <div class="drill-stem"><b>2.</b> [Mock Exam 真题] Which pair of <button type="button" class="gl-anchor is-auto" data-gl-auto="organelle" aria-expanded="false" aria-haspopup="dialog">organelles</button> both contain <strong>extranuclear (cytoplasmic) <button type="button" class="gl-anchor is-auto" data-gl-auto="gene" aria-expanded="false" aria-haspopup="dialog">genes</button></strong> carried on small <strong>circular <button type="button" class="gl-anchor is-auto" data-gl-auto="dna" aria-expanded="false" aria-haspopup="dialog">DNA</button></strong> molecules and typically show <strong>maternal inheritance</strong>?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7260,7 +7331,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-2" data-qplain="A man with X-linked recessive red-green color blindness (`X^c Y`) has children with a homozygous normal-vision" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>3.</b> A man with <strong>X-linked recessive red-green color blindness</strong> (<code class="ic">X^c Y</code>) has children with a homozygous normal-vision woman (<code class="ic">X^C X^C</code>). What is the probability that their <strong>son</strong> will inherit color blindness from his father?</div>
+              <div class="drill-stem"><b>3.</b> A man with <strong>X-linked recessive red-green color blindness</strong> (<code class="ic">X^c Y</code>) has children with a <button type="button" class="gl-anchor is-auto" data-gl-auto="homozygous" aria-expanded="false" aria-haspopup="dialog">homozygous</button> normal-vision woman (<code class="ic">X^C X^C</code>). What is the probability that their <strong>son</strong> will inherit color blindness from his father?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7310,7 +7381,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-3" data-qplain="In a fruit fly dihybrid testcross (`BbVv × bbvv`), 1,000 offspring are counted: `410` gray-normal, `410` black" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>4.</b> In a fruit fly dihybrid testcross (<code class="ic">BbVv × bbvv</code>), 1,000 offspring are counted: <code class="ic">410</code> gray-normal, <code class="ic">410</code> black-vestigial, <code class="ic">90</code> gray-vestigial, and <code class="ic">90</code> black-normal. What is the <strong>recombination frequency (RF)</strong> and <strong>map distance</strong> between genes <code class="ic">B</code> and <code class="ic">V</code>?</div>
+              <div class="drill-stem"><b>4.</b> In a fruit fly dihybrid <button type="button" class="gl-anchor is-auto" data-gl-auto="testcross" aria-expanded="false" aria-haspopup="dialog">testcross</button> (<code class="ic">BbVv × bbvv</code>), 1,000 offspring are counted: <code class="ic">410</code> gray-normal, <code class="ic">410</code> black-vestigial, <code class="ic">90</code> gray-vestigial, and <code class="ic">90</code> black-normal. What is the <strong>recombination frequency (RF)</strong> and <strong>map distance</strong> between genes <code class="ic">B</code> and <code class="ic">V</code>?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7360,7 +7431,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-4" data-qplain="[SAQ 英文踩分练习] Compare the four gametes produced when nondisjunction occurs in meiosis I versus meiosis II, and " data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>5.</b> [SAQ 英文踩分练习] Compare the <strong>four gametes</strong> produced when <strong>nondisjunction</strong> occurs in <strong>meiosis I</strong> versus <strong>meiosis II</strong>, and explain why two genes far apart on the <strong>same chromosome</strong> can still show a <strong>50% recombination frequency</strong>.</div>
+              <div class="drill-stem"><b>5.</b> [SAQ 英文踩分练习] Compare the <strong>four <button type="button" class="gl-anchor is-auto" data-gl-auto="gamete" aria-expanded="false" aria-haspopup="dialog">gametes</button></strong> produced when <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="nondisjunction" aria-expanded="false" aria-haspopup="dialog">nondisjunction</button></strong> occurs in <strong>meiosis I</strong> versus <strong>meiosis II</strong>, and explain why two genes far apart on the <strong>same chromosome</strong> can still show a <strong>50% recombination frequency</strong>.</div>
               <div class="drill-zh-wrap" data-drill-zh>
                 <button type="button" class="drill-zh-btn" data-drill-zh-btn aria-expanded="false">中文题意</button>
                 <div class="smooth-fold drill-zh-fold" data-drill-zh-fold>
@@ -8800,6 +8871,8 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    reviewPrefs:"learn.reviewPrefs.v1",
+    glossary:"learn.glossary.v1",
     notes:"learn.notes.v1",
     nodes:"learn.nodes.v1",
     overlay:"learn.overlay.v1",
@@ -9869,6 +9942,22 @@ window.__learnIcon=window.__labIcon=(function(){
       Object.keys(skillMiss).forEach(function(sk){if(skillMiss[sk]>=2) out.repeatSkills++;});
       return out;
     },
+    reviewDate:function(){return new Date().toLocaleDateString("sv-SE");},
+    getReviewPrefs:function(){
+      var p=readJson(KEYS.reviewPrefs,{dailyNewLimit:15,introducedByDate:{}});
+      if(![0,10,15,25].includes(p.dailyNewLimit)) p.dailyNewLimit=15;
+      var date=this.reviewDate(), list=p.introducedByDate?.[date];
+      p.introducedByDate=Array.isArray(list)?{[date]:[...new Set(list.filter(k=>typeof k==="string"))]}:{};
+      return p;
+    },
+    setReviewPrefs:function(p){
+      if(!plainObject(p) || ![0,10,15,25].includes(p.dailyNewLimit) || !plainObject(p.introducedByDate)) return {ok:false};
+      var date=this.reviewDate(), keys=p.introducedByDate[date]||[];
+      if(!Array.isArray(keys) || !keys.every(k=>typeof k==="string")) return {ok:false};
+      // 恢复备份也不能退回当日已用额度。跨日只保留当前本地日期。
+      var seen=new Set([...(this.getReviewPrefs().introducedByDate[date]||[]),...keys]);
+      return writeJson(KEYS.reviewPrefs,{dailyNewLimit:p.dailyNewLimit,introducedByDate:{[date]:[...seen]}});
+    },
     getMemoryMap:function(){return readMemoryMap();},
     previewMemoryInterval:function(prev,grade){return scheduleMemory(prev,grade,0).intervalDays;},
     gradeMemory:function(entry, grade){
@@ -9888,8 +9977,7 @@ window.__learnIcon=window.__labIcon=(function(){
         dueAt:sched.dueAt,
         updatedAt:now
       });
-      writeMemoryMap(map);
-      return map[key];
+      return writeMemoryMap(map).ok ? map[key] : null;
     },
     importMemory:function(incoming){
       if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
@@ -9916,6 +10004,22 @@ window.__learnIcon=window.__labIcon=(function(){
   var DAY_KEY="learn-last-day";
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
+  const hintKey="learn.bilingualHints";
+  function applyHints(on){
+    document.documentElement.dataset.glHints=on?"on":"off";
+    document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.setAttribute("aria-pressed",String(on)));
+    document.querySelectorAll("[data-gl-auto]").forEach(b=>{b.disabled=!on;b.inert=!on;});
+    if(!on) document.dispatchEvent(new Event("learn:hints-off"));
+  }
+  applyHints(document.documentElement.dataset.glHints!=="off");
+  document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.addEventListener("click",()=>{
+    const on=b.getAttribute("aria-pressed")!=="true";
+    applyHints(on);
+    try{localStorage.setItem(hintKey,on?"on":"off");}catch{window.__labToast?.("未能保存阅读偏好");}
+  }));
+  window.addEventListener("storage",e=>{
+    if(!e.key || e.key===hintKey) applyHints(e.newValue!=="off");
+  });
   var STYLE_KEY="learn-style";
   var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0B0F20","card":"#131830","accent":"#E8C782","pillBg":"#45395A","primary":"#E6C27A","onPrimary":"#171324","ink":"#F4EFE3","desc":"深靛夜空中，暖金细线串起北斗七星，伴你静心夜读"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
@@ -12066,6 +12170,7 @@ window.__learnIcon=window.__labIcon=(function(){
 })();
 </script>
 <script type="application/json" id="lesson-map-data">{"courseId":"biol110","id":"biol110/w4/4.3","nodeId":"chromosomal-inheritance","storageKey":"biol110::node-chromosomal-inheritance","ledgerKeys":["biol110/w4/4.3::d-1-0","biol110/w4/4.3::d-1-1","biol110/w4/4.3::d-1-2","biol110/w4/4.3::d-1-3","biol110/w4/4.3::d-1-4","biol110/exam-midterm::bio-sp-14","biol110/exam-midterm::bio-mt-9","biol110/exam-midterm::bio-mt-11","biol110/exam-final::bio-fn-12"],"blocks":[{"id":"sex-linkage","blockIndices":[0],"kind":"concept","title":"伴 X 遗传与失活"},{"id":"mapping","blockIndices":[1,2],"kind":"practice","title":"从测交数据推算图距"},{"id":"nondisjunction","blockIndices":[3,4],"kind":"visual","title":"不分离与染色体异常"},{"id":"linkage-review","blockIndices":[5,6,7],"kind":"practice","title":"染色体遗传自测"}]}</script>
+<script type="application/json" id="learn-auto-gloss-data">[{"slug":"chromosome","en":"chromosome","ph":"","zhHtml":"染色体","defHtml":"由一条连续 DNA 分子及相关蛋白质组成的遗传单位。复制后包含两条姐妹染色单体，分离前仍计为一条染色体。","warnHtml":""},{"slug":"wild-type","en":"wild type","ph":"","zhHtml":"野生型","defHtml":"在所研究的自然种群中作为比较基准的常见类型，例如果蝇的红眼表型。","warnHtml":""},{"slug":"hemizygous","en":"hemizygous","ph":"","zhHtml":"半合子的","defHtml":"二倍体个体在某一基因座只有一份拷贝。例如 XY 男性（males）的 X 染色体上许多基因在 Y 上没有对应拷贝，隐性等位基因也能表现。","warnHtml":""},{"slug":"linked-genes","en":"linked genes","ph":"","zhHtml":"连锁基因","defHtml":"位于同一染色体上且倾向共同遗传的基因。两者距离较近时，测交后代中的亲本型通常多于重组型。","warnHtml":""},{"slug":"crossing-over","en":"crossing over","ph":"","zhHtml":"交叉互换","defHtml":"减数前期 I 中，同源染色体的非姐妹染色单体交换相应 DNA 片段，使同一染色体上出现新的等位基因组合。","warnHtml":""},{"slug":"recombination-frequency-rf","en":"recombination frequency (RF)","ph":"","zhHtml":"重组率","defHtml":"测交子代中重组型所占的百分比。远距基因间的多次交换可恢复亲本组合，重组率趋近 50% 时表现为非连锁（unlinked）。","warnHtml":""},{"slug":"map-unit","en":"map unit","ph":"","zhHtml":"遗传图距单位","defHtml":"表示遗传距离的单位。对很短的染色体区间，1 个图距单位约对应 1% 的重组率。","warnHtml":""},{"slug":"klinefelter-syndrome","en":"Klinefelter syndrome","ph":"","zhHtml":"克氏综合征","defHtml":"典型核型为 47,XXY 的性染色体非整倍体综合征，常伴睾丸发育不全及生育力降低。","warnHtml":""},{"slug":"turner-syndrome","en":"Turner syndrome","ph":"","zhHtml":"特纳综合征","defHtml":"一条性染色体全部或部分缺失引起的综合征，典型核型为 45,X（X0），常伴身材矮小及卵巢功能不足。","warnHtml":""},{"slug":"translocation","en":"translocation","ph":"","zhHtml":"染色体易位","defHtml":"染色体片段转移到另一条非同源染色体上。两条非同源染色体相互交换片段称为相互易位。","warnHtml":""},{"slug":"genomic-imprinting","en":"genomic imprinting","ph":"","zhHtml":"基因组印记","defHtml":"某些基因的表达取决于等位基因来自父方还是母方。亲本特异的 DNA 甲基化等标记可使其中一份拷贝沉默。","warnHtml":""},{"slug":"maternal-inheritance","en":"maternal inheritance","ph":"","zhHtml":"母系遗传","defHtml":"某种遗传信息主要经母方传给后代的模式。例如人的线粒体通常来自卵细胞，母亲可将线粒体 DNA 传给儿子和女儿。","warnHtml":""},{"slug":"karyotype","en":"karyotype","ph":"","zhHtml":"核型","defHtml":"一个细胞的染色体数目与形态特征。按大小和着丝粒位置排列中期染色体的照片可用来检查数目异常。","warnHtml":""},{"slug":"organelle","en":"organelle","ph":"[ˌɔːɡəˈnel]","zhHtml":"细胞器（细胞内执行特定功能的亚细胞结构）","defHtml":"细胞内部承担特定生理功能的专门化结构组件（如线粒体、叶绿体、细胞核），位于组织层次的「分子 → 细胞器 → 细胞」。","warnHtml":""},{"slug":"gene","en":"gene","ph":"","zhHtml":"基因","defHtml":"在细胞生物中，基因是能产生功能性 RNA 或蛋白质的 DNA 序列。不同细胞可以表达不同的基因（genes）。","warnHtml":""},{"slug":"dna","en":"DNA","ph":"","zhHtml":"脱氧核糖核酸","defHtml":"细胞中长期储存遗传信息的核酸。通常两条反向平行的脱氧核苷酸链通过互补碱基配对形成双螺旋。","warnHtml":""},{"slug":"homozygous","en":"homozygous","ph":"","zhHtml":"纯合的","defHtml":"指二倍体个体在某一基因座的两个等位基因相同，如 PP 或 pp。","warnHtml":""},{"slug":"testcross","en":"testcross","ph":"","zhHtml":"测交","defHtml":"让显性表型的未知基因型个体与纯合隐性个体交配。若后代出现隐性表型，即可推断未知亲本携带隐性等位基因。","warnHtml":""},{"slug":"gamete","en":"gamete","ph":"","zhHtml":"配子","defHtml":"有性生殖中与另一配子融合形成合子的生殖细胞。人的精子和卵子各提供一套染色体。","warnHtml":""},{"slug":"nondisjunction","en":"nondisjunction","ph":"","zhHtml":"不分离","defHtml":"分裂时应分开的染色体未正常分离。减数 I 同源染色体不分离会影响全部四个产物，减数 II 只有一个细胞的姐妹染色单体不分离则仍有两个正常产物。","warnHtml":""}]</script>
 <script>
 (function(){
   if(window.__labPanZoom) return;
@@ -12905,27 +13010,51 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 
   /* 单点释义与“全部展开”分离，后者仍使用原文中的可打印折展卡。 */
+  var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+  function speakTerm(raw){
+    if(!canSpeak || !raw) return;
+    try{
+      window.speechSynthesis.cancel();
+      var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+      if(!clean) return;
+      var u = new SpeechSynthesisUtterance(clean);
+      u.lang = "en-US";
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
   var activeTerm = null;
   var mobileTerm = matchMedia("(width < 768px)");
-  // 释义挂在 body。原文换页或进入打印时立即释放模态和焦点约束。
+  // 原文换页或进入打印时立即释放模态和焦点约束。
   function dismissTerm(){ if(activeTerm) activeTerm.close(false, true); }
   document.addEventListener("learn:read-mode", dismissTerm, true);
   document.addEventListener("learn:view", dismissTerm);
   window.addEventListener("beforeprint", dismissTerm);
+  document.addEventListener("learn:hints-off",function(){
+    if(activeTerm?.trigger.hasAttribute("data-gl-auto")) dismissTerm();
+  });
+  function presentation(trigger){
+    const auto=trigger.hasAttribute("data-gl-auto");
+    if(mobileTerm.matches || (auto && document.body.classList.contains("is-focus"))) return "sheet";
+    if(auto && innerWidth>=1100 && document.querySelector(".rail")?.offsetWidth) return "rail";
+    return "float";
+  }
   function openTerm(trigger, content, label){
     if(activeTerm){
       var same = activeTerm.trigger === trigger;
       activeTerm.close(false);
       if(same) return;
     }
-    var sheet = mobileTerm.matches;
+    const view=presentation(trigger), side=view==="rail", sheet=view==="sheet";
     var popup = document.createElement("dialog");
-    popup.className = "term-popup";
+    if(side) popup.id="gl-side-note";
+    else popup.className = "term-popup";
+    if(sheet && trigger.hasAttribute("data-gl-auto")) popup.classList.add("is-auto-sheet");
     popup.setAttribute("aria-label", label);
     popup.innerHTML = '<div class="term-grip" aria-hidden="true"></div><button type="button" class="term-close" aria-label="关闭释义">×</button><div class="term-content"></div>';
     var scroller = popup.querySelector(".term-content");
     scroller.appendChild(content);
-    var inline = trigger.hasAttribute("data-gl-key");
+    var inline = trigger.matches("[data-gl-key],[data-gl-auto]");
     var selected = inline ? "is-open" : "is-sel";
     var wasOpen = trigger.classList.contains(selected);
     var listeners = new AbortController();
@@ -12944,12 +13073,12 @@ window.__learnIcon=window.__labIcon=(function(){
         popup.remove();
         if(restore && trigger.isConnected && !activeTerm) trigger.focus({preventScroll:true});
       }
-      if(immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+      if(side || immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
       else setTimeout(finish, sheet ? 260 : 200);
     }
     function position(){
-      if(mobileTerm.matches !== sheet){ close(false, true); return; }
-      if(sheet) return;
+      if(presentation(trigger) !== view){ close(false, true); return; }
+      if(sheet || side) return;
       var r = trigger.getBoundingClientRect();
       var vw = document.documentElement.clientWidth, vh = window.innerHeight;
       // 深搜先触发 click，再滚向锚点。进入视口之后才因滚离而关闭。
@@ -12970,7 +13099,11 @@ window.__learnIcon=window.__labIcon=(function(){
     activeTerm = {trigger:trigger, close:close};
     trigger.classList.add(selected);
     trigger.setAttribute("aria-expanded","true");
-    document.body.appendChild(popup);
+    if(side){
+      const rail=document.querySelector(".rail");
+      rail.prepend(popup);
+      rail.scrollTop=0;
+    }else document.body.appendChild(popup);
     // 原生模态负责焦点约束。避免固定 body 改写 scrollY 和吸顶阶段栏。
     if(sheet) popup.showModal();
     else popup.show();
@@ -12997,7 +13130,10 @@ window.__learnIcon=window.__labIcon=(function(){
         start = null;
       });
     }else{
-      window.addEventListener("scroll", position, {signal:signal, passive:true});
+      if(!side) window.addEventListener("scroll", position, {signal:signal, passive:true});
+      document.addEventListener("click",function(e){
+        if(!popup.contains(e.target) && !trigger.contains(e.target) && e.target.closest("button,a,[role=button]")) close(false,true);
+      },{signal:signal,capture:true});
       document.addEventListener("pointerdown", function(e){
         if(!popup.contains(e.target) && !trigger.contains(e.target)) close(false);
       }, {signal:signal, capture:true});
@@ -13006,6 +13142,27 @@ window.__learnIcon=window.__labIcon=(function(){
       }, {signal:signal, capture:true});
     }
   }
+  const terms=JSON.parse(document.getElementById("learn-auto-gloss-data")?.textContent || "[]");
+  document.addEventListener("click",function(e){
+    const trigger=e.target.closest("[data-gl-auto]");
+    if(!trigger || trigger.disabled) return;
+    const term=terms.find(it=>it.slug===trigger.dataset.glAuto);
+    if(!term) return;
+    const detail=document.createElement("div");
+    detail.className="gl-auto-detail";
+    detail.innerHTML='<div class="bo-vdetail-hd"><strong class="bo-vdetail-en" lang="en"></strong>'+
+      '<span class="bo-vdetail-ph"></span><span class="bo-vdetail-zh">'+term.zhHtml+'</span></div>'+
+      '<div class="bo-vdetail-actions"><button type="button" class="bo-speak-btn">发音</button>'+
+      '<a class="bo-jump-btn" href="../../glossary.html#term-'+term.slug+'">跳词典 ↗</a></div>'+
+      (term.defHtml?'<p class="bo-vdetail-def">'+term.defHtml+'</p>':"")+
+      (term.warnHtml?'<div class="bo-vdetail-warn"><strong>易错提醒</strong> '+term.warnHtml+'</div>':"");
+    detail.querySelector("strong").textContent=term.en;
+    detail.querySelector(".bo-vdetail-ph").textContent=term.ph||"";
+    const speak=detail.querySelector("button");
+    speak.disabled=!canSpeak;
+    speak.onclick=()=>speakTerm(term.en);
+    openTerm(trigger,detail,term.en);
+  });
   function setGloss(key, open){
     var box = document.querySelector('[data-gl-box="'+key+'"]');
     var anc = document.querySelector('[data-gl-key="'+key+'"]');
@@ -13349,19 +13506,6 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
-    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
-    function speakTerm(raw){
-      if(!canSpeak || !raw) return;
-      try{
-        window.speechSynthesis.cancel();
-        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
-        if(!clean) return;
-        var u = new SpeechSynthesisUtterance(clean);
-        u.lang = "en-US";
-        u.rate = 0.94;
-        window.speechSynthesis.speak(u);
-      }catch(e){}
-    }
     function renderVDetail(card, idx){
       var it = vItems[idx];
       if(!it) return;

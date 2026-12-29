@@ -31,7 +31,7 @@ import { buildPluginGuidePage } from "./pages/plugin-guide-page.mjs";
 import { buildReviewPage } from "./pages/review-page.mjs";
 import { buildCourseGlossaryPage } from "./pages/glossary-page.mjs";
 import { buildExamArenaPage } from "./plugins/exam-arena.mjs";
-import { aggregateCourseGlossary, collectGlossarySource, glossaryRecord, isCoreVocab, resolveTermAnchor, slugifyTerm } from "./core/vocab-utils.mjs";
+import { glossHash, aggregateCourseGlossary, collectGlossarySource, glossaryRecord, isCoreVocab, resolveTermAnchor, slugifyTerm } from "./core/vocab-utils.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -392,6 +392,7 @@ for (const course of courses) {
   const pendingPlaceholders = [];
   let builtCourseGlossary = null;
   const courseRawVocab = [];
+  const glossCards = new Map();
   const courseFlat = course.chapters.flatMap(ch => ch.sections.map(({ id }) => ({
     id, href: `courses/${course.id}/${ch.id}/${id}/index.html`,
   })));
@@ -467,6 +468,7 @@ for (const course of courses) {
               if (!it || !it.term || !it.def) return;
               memoryBank.push({
                 key: cardKey("term", slugifyTerm(it.term)),
+                termSlug: slugifyTerm(it.term),
                 courseId: course.id,
                 courseTitle: course.title,
                 secId: sec.id,
@@ -501,7 +503,7 @@ for (const course of courses) {
                 h: cardHref,
               });
             }
-            b.paragraphs.forEach((p) => {
+            b.paragraphs.forEach((p, pi) => {
               (p.glosses || []).forEach((g) => {
                 if (!g || !g.label || !g.body) return;
                 const isExtra = g.scope === "extra";
@@ -518,6 +520,7 @@ for (const course of courses) {
                     warnHtml: g.warn ? math.rich(g.warn) : "",
                     href: cardHref,
                   });
+                  glossCards.set(`${ch.id}/${sec.id}/index.html${glossHash(bIdx, pi, g.key)}`, memoryBank.at(-1));
                 }
                 searchIndex.push({
                   t: cleanSnippet(g.label, 72),
@@ -562,6 +565,7 @@ for (const course of courses) {
               if (!isCoreVocab(v) || !v.def) return;
               memoryBank.push({
                 key: cardKey("term", slugifyTerm(v.en)),
+                termSlug: slugifyTerm(v.en),
                 courseId: course.id,
                 courseTitle: course.title,
                 secId: sec.id,
@@ -583,6 +587,7 @@ for (const course of courses) {
               const anchor = resolveTermAnchor(members[0], content.blocks);
               memoryBank.push({
                 key: cardKey("term", slugifyTerm(group.en)),
+                termSlug: slugifyTerm(group.en),
                 legacyOnly: true,
                 courseId: course.id,
                 courseTitle: course.title,
@@ -704,6 +709,29 @@ for (const course of courses) {
     });
   }
 
+  // 词典仅关联已有卡，不新增卡或更改旧顺序键。
+  const sourcePath = path.join(cDir, "glossary-terms.json");
+  if (fs.existsSync(sourcePath)) {
+    const source = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
+    if (source.schemaVersion !== 1 || source.courseId !== course.id || !Array.isArray(source.entries) || !source.entries.length) {
+      throw new Error(`${sourcePath}: 需要 schemaVersion 1、匹配的 courseId 和非空 entries[]`);
+    }
+    courseRawVocab.push(...collectGlossarySource(source.entries, lessons));
+  }
+  const glossaryItems = aggregateCourseGlossary(courseRawVocab, math);
+  const hasGlossary = glossaryItems.length > 0;
+  // 独立词典的多个词头可能共用一张手工解释卡。按原文精确锚点关联，避免猜译中文标题。
+  if (fs.existsSync(sourcePath)) {
+    for (const { slug, appearances } of glossaryItems) {
+      for (const { href } of appearances) {
+        const card = glossCards.get(href);
+        if (!card) continue;
+        if (!card.termSlug) card.termSlug = slug;
+        else if (card.termSlug !== slug) (card.relatedSlugs ??= []).push(slug);
+      }
+    }
+  }
+
   /* 构建本课程下全部考前冲刺页（courses/<id>/exam-*.json -> exam-*.html） */
   for (const rec of examRecords) {
     const { outName, examId, examData } = rec;
@@ -778,7 +806,7 @@ for (const course of courses) {
       });
     });
     const html = buildExamArenaPage({
-      course,
+      course, examsList, hasGlossary, examId,
       examData,
       math,
       katexCss: KATEX_CSS,
@@ -806,17 +834,7 @@ for (const course of courses) {
     });
   }
 
-  // 独立词典只参与词典页和深搜。所有复盘卡及其顺序键已在上面的学案扫描中生成。
-  const sourcePath = path.join(cDir, "glossary-terms.json");
-  if (fs.existsSync(sourcePath)) {
-    const source = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
-    if (source.schemaVersion !== 1 || source.courseId !== course.id || !Array.isArray(source.entries) || !source.entries.length) {
-      throw new Error(`${sourcePath}: 需要 schemaVersion 1、匹配的 courseId 和非空 entries[]`);
-    }
-    courseRawVocab.push(...collectGlossarySource(source.entries, lessons));
-  }
-  if (courseRawVocab.length > 0) {
-    const glossaryItems = aggregateCourseGlossary(courseRawVocab, math);
+  if (hasGlossary) {
     // 词卡由离线 JS 动态插入，静态 HTML 检查无法看到其中未配对的公式分隔符。
     for (const it of glossaryItems) {
       const visible = [it.en, ...it.aka, it.ph, it.zhHtml, it.defHtml, it.warnHtml].join(" ")
@@ -852,7 +870,7 @@ for (const course of courses) {
     fs.writeFileSync(
       path.join(cDir, "glossary.html"),
       buildCourseGlossaryPage({
-        course,
+        course, examsList,
         glossaryItems,
         katexCss: KATEX_CSS,
         baseCss: BASE_CSS,
@@ -891,10 +909,15 @@ for (const course of courses) {
 
   // 侧栏沿用 hasGlossary 接口，和课程主页共用实际构建结果。
   const pageOptions = {
-    course, examsList, hasGlossary: Boolean(builtCourseGlossary),
+    course, examsList, hasGlossary, glossaryItems,
     katexCss: KATEX_CSS, baseCss: BASE_CSS, probesHtml: PROBES_HTML,
   };
   const { graphData, lessonGraphMap, courseBridges } = projectCourseGraph(cDir, course, lessons, examRecords);
+  for (const card of memoryBank) {
+    if (card.courseId !== course.id) continue;
+    card.lessonId = card.key.split("::")[0];
+    card.nodeKey = lessonGraphMap?.get(card.lessonId)?.storageKey;
+  }
   const slots = [];
   for (const { dir, lessonId, ...lesson } of lessons) {
     const lessonGraph = lessonGraphMap?.get(lessonId) ?? null;

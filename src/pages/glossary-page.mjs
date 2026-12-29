@@ -3,11 +3,11 @@
    - 构建期从 bioOutput.vocab 或课程词典源聚合去重，释义与提醒已用 KaTeX 排版
    - 默认按「核心精讲 × 课程顺序」呈现，附同义表达 aka、易错提醒与跨节溯源直达
    - 四态筛选（核心精讲 / 全部词 / 英汉衔接 / 生疏词）+ 中英同义瞬搜 + 遮盖快刷 + 离线朗读
-   - 本地生疏本存 learn.glossary.v1，独立闭环，不污染 review.html 间隔复盘状态机
+   - 本地生疏本存 learn.glossary.v1，复盘台只读标记，未来排程优先
    ============================================================ */
 
 import { IC } from "../core/icons.mjs";
-import { siteTopbar } from "../core/chrome.mjs";
+import { siteTopbar, courseSubnav } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
@@ -279,7 +279,7 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
 `;
 
 export function buildCourseGlossaryPage({
-  course,
+  course, examsList,
   glossaryItems,
   katexCss,
   baseCss,
@@ -688,6 +688,7 @@ export function buildCourseGlossaryPage({
 <style>${GLOSSARY_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${code} 双语术语词典`, ctxShort: "术语词典" })}
+${courseSubnav({ active: "glossary", hasGlossary: true, exams: examsList })}
 <div class="glp-wrap">
   <header class="glp-head">
     <div>

@@ -1993,6 +1993,37 @@ body.has-topbar{
   .site-ctx{display:none}
 }
 
+/* 课内导航随正文滚动，星图只在宽屏顶栏显示同一组链接。 */
+[data-gl-toggle]::after{content:"已关闭";font-weight:600;color:inherit}
+[data-gl-toggle][aria-pressed="true"]::after{content:"已开启"}
+.course-subnav{
+  display:flex;align-items:center;gap:4px;max-width:1120px;margin:0 auto;
+  padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+}
+.course-subnav::-webkit-scrollbar{display:none}
+.course-subnav a{
+  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border-radius:99px;padding:7px 14px;
+}
+.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav a:focus-visible{outline-offset:-2px}
+body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+@media(min-width:1024px){
+  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(max-width:600px){
+  .site-rev-lbl{display:none}
+  .site-actions .site-rev-btn{width:34px;padding-inline:0}
+  .course-subnav{padding-inline:12px}
+  .course-subnav a{padding-inline:18px}
+}
+@media(max-width:410px){
+  .site-actions [data-lab-theme] span{display:none}
+}
+@media print{.course-subnav{display:none!important}}
+
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
    - 两套与阅读、编程及限定配色完全正交的界面皮肤：
@@ -2050,7 +2081,7 @@ body.has-topbar{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-  body[data-cp-atlas] :is(.site-brand,.site-actions){
+  body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill){
     pointer-events:auto;border-radius:99px;border:1px solid var(--lab-border-soft);
     background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
   }
@@ -4645,6 +4676,8 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   .lesson-neighbors a{color:var(--accent)}
 }
 @media screen and (width < 720px){
+  body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
+  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
   body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
@@ -5500,6 +5533,15 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   border-bottom:1.5px dotted color-mix(in srgb,var(--accent) 72%,transparent);
   vertical-align:baseline;
 }
+.gl-anchor.is-auto{
+  display:inline;padding:0;margin:0;border-radius:2px;background:none;font:inherit;
+  letter-spacing:inherit;white-space:normal;text-align:inherit;border-bottom:1px dashed currentColor;
+}
+html[data-gl-hints="off"] .gl-anchor.is-auto{
+  appearance:none;pointer-events:none;color:inherit!important;-webkit-text-fill-color:currentColor;
+  background:none;border:0;opacity:1;cursor:text;
+}
+@media print{.gl-anchor.is-auto{color:inherit!important;border:none!important;background:none!important}}
 .gl-anchor.is-code{
   font:700 .88em/1.46 ui-monospace,SFMono-Regular,Menlo,monospace;
   padding:1px 7px;border:1px dashed color-mix(in srgb,var(--accent) 52%,transparent);
@@ -6004,6 +6046,18 @@ html[data-style="brutalist"] body.is-open-layout .term-content .gl-fold.is-open{
 .term-content :is(.bo-vdetail-en,.bo-jump-btn,.bo-vdetail-tier.is-core,.gl-scope.is-exam){
   color:color-mix(in srgb,var(--accent) 72%,var(--ink));
 }
+#gl-side-note{
+  position:sticky;top:0;z-index:3;margin:0 0 16px;width:100%;max-height:calc(100dvh - 136px);
+  overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--lab-border-soft);
+  border-radius:16px;background:var(--lab-surface);color:var(--ink);box-shadow:0 3px 10px #0001;
+}
+#gl-side-note .term-content{padding:0;max-height:none}
+#gl-side-note .bo-vdetail-def{font-size:14px}
+.gl-auto-detail{overflow-wrap:anywhere}
+.gl-auto-detail .bo-vdetail-hd{display:grid;gap:5px}
+.gl-auto-detail .bo-vdetail-en{font:800 18px/1.25 var(--round)}
+.gl-auto-detail .bo-vdetail-zh{font-size:15px}
+.gl-auto-detail .bo-vdetail-actions{gap:6px;flex-wrap:wrap}
 @media (width < 768px){
   html:has(.term-popup[open]){overflow:hidden;overscroll-behavior:none}
   .term-popup{
@@ -6024,7 +6078,13 @@ html[data-motion="off"] .term-popup::backdrop{transition:none}
 @media (prefers-reduced-motion:reduce){
   .term-popup,.term-popup::backdrop{transition:none}
 }
-@media print{.term-popup,.term-popup::backdrop{display:none!important}}
+body.is-focus .term-popup.is-auto-sheet::backdrop{background:rgba(12,15,32,.3)}
+body.is-focus .term-popup.is-auto-sheet{
+  inset:auto 0 0;margin:auto;width:min(560px,100%);max-height:46dvh;border-radius:22px 22px 0 0;
+}
+.is-auto-sheet::before{display:none}
+.is-auto-sheet .term-content{max-height:calc(46dvh - 28px)}
+@media print{#gl-side-note,.term-popup,.term-popup::backdrop{display:none!important}}
 .bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bo-dict-link{
   display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
@@ -6264,6 +6324,11 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
+  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
+  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
+    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
+  }
+  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -6437,7 +6502,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     return { mode, prefs };
   }
   return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
-})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
+})().hydrate();try{if(localStorage.getItem("learn.bilingualHints")==="off")document.documentElement.dataset.glHints="off";var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -6445,13 +6510,18 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
       <a class="site-brand" href="../../../../index.html"><span class="dot"></span><span>Learn</span></a>
       <button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">综合科学 · 生物学 §1.4</span><span class="site-ctx-short">§1.4 目录</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>
     </div>
+
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
+      <a class="lab-btn is-ghost site-rev-btn" href="../../../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
       <a class="lab-btn is-ghost" href="../../../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
     </div>
   </div>
 </header>
+<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+    <a href="../../index.html" aria-current="page">星图与目录</a><a href="../../glossary.html">双语词典</a><a href="../../exam-midterm.html">期中冲刺</a><a href="../../exam-final.html">期末冲刺</a>
+  </nav>
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -6565,6 +6635,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
 
+        <button type="button" class="switch-pill" data-gl-toggle aria-pressed="true">双语术语提示</button>
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
         <button type="button" class="switch-pill" data-reset-lesson>重学本节</button>
       </div>
@@ -6613,7 +6684,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>放大倍数再高，分辨率不够也只是把模糊变大；细胞太大会活活「饿死」</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">打开细胞地图前，先搞清生物学家怎么「看见」细胞器。<strong>光学显微镜（light microscope）</strong>用可见光穿透样本，好处是能看<strong>活细胞</strong>，但受可见光波长限制，<strong>分辨率（resolution，区分两个相邻点的最小距离）</strong>极限约 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0.2</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">μ</span><span class="mord text"><span class="mord">m</span></span></span></span></span>，看不清大多数细胞器细节；<strong>放大倍数（magnification）</strong>是像与实物的长度比，盲目提高它只会把糊掉的像拉大。想看清细胞器甚至大分子，必须上<strong>电子显微镜（electron microscope）</strong>——但样本需固定脱水，通常不能看活细胞。其中 <strong>TEM（透射电镜）</strong>穿透超薄切片看<strong>内部结构</strong>，<strong>SEM（扫描电镜）</strong>扫描镀金表面看<strong>三维表面形貌</strong>。若想把细胞器单独拆出来测功能，则用<strong>细胞分级离心（cell fractionation）</strong>：先低速把最重的细胞核沉下来，再逐级加速依次沉淀线粒体/叶绿体、膜碎片、最后超高速沉淀最小的核糖体。</p></div><div class="on-para" data-on-para="1"><p class="on-p">真核细胞（直径常为 10–100 µm）之所以能比原核细胞（1–5 µm）大出上千倍体积还不乱套，靠的是核心建筑哲学——<strong>区室化（compartmentalization）</strong>：内部生物膜把细胞切成一个个独立房间（organelles），让互不相容的化学反应同时开工（例如溶酶体内保持酸性 pH 消化废物，胞质保持中性安心合成蛋白），同时靠折叠内膜克服 <button type="button" class="gl-anchor" data-gl-key="b0-p1-sa_v" data-press aria-haspopup="dialog" aria-expanded="false"><span>表面积与体积比（SA/V Ratio）</span><i class="gl-plus" aria-hidden="true"></i></button> 瓶颈。</p></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">打开细胞地图前，先搞清生物学家怎么「看见」细胞器。<strong>光学显微镜（light microscope）</strong>用可见光穿透样本，好处是能看<strong>活细胞</strong>，但受可见光波长限制，<strong>分辨率（<button type="button" class="gl-anchor is-auto" data-gl-auto="resolution" aria-expanded="false" aria-haspopup="dialog">resolution</button>，区分两个相邻点的最小距离）</strong>极限约 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0.2</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">μ</span><span class="mord text"><span class="mord">m</span></span></span></span></span>，看不清大多数细胞器细节；<strong>放大倍数（<button type="button" class="gl-anchor is-auto" data-gl-auto="magnification" aria-expanded="false" aria-haspopup="dialog">magnification</button>）</strong>是像与实物的长度比，盲目提高它只会把糊掉的像拉大。想看清细胞器甚至大分子，必须上<strong>电子显微镜（electron microscope）</strong>——但样本需固定脱水，通常不能看活细胞。其中 <strong>TEM（透射电镜）</strong>穿透超薄切片看<strong>内部结构</strong>，<strong>SEM（扫描电镜）</strong>扫描镀金表面看<strong>三维表面形貌</strong>。若想把细胞器单独拆出来测功能，则用<strong>细胞分级离心（cell fractionation）</strong>：先低速把最重的细胞核沉下来，再逐级加速依次沉淀线粒体/叶绿体、膜碎片、最后超高速沉淀最小的核糖体。</p></div><div class="on-para" data-on-para="1"><p class="on-p">真核细胞（直径常为 10–100 µm）之所以能比原核细胞（1–5 µm）大出上千倍体积还不乱套，靠的是核心建筑哲学——<strong>区室化（<button type="button" class="gl-anchor is-auto" data-gl-auto="compartmentalization" aria-expanded="false" aria-haspopup="dialog">compartmentalization</button>）</strong>：内部生物膜把细胞切成一个个独立房间（organelles），让互不相容的化学反应同时开工（例如溶酶体内保持酸性 pH 消化废物，胞质保持中性安心合成蛋白），同时靠折叠内膜克服 <button type="button" class="gl-anchor" data-gl-key="b0-p1-sa_v" data-press aria-haspopup="dialog" aria-expanded="false"><span>表面积与体积比（SA/V Ratio）</span><i class="gl-plus" aria-hidden="true"></i></button> 瓶颈。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-sa_v">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6844,7 +6915,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>同一套核糖体，为什么有的漂在胞质里、有的死贴在粗面内质网上？</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p"><strong>细胞核（nucleus）</strong>藏着绝大部分基因，外包双层膜构成的<strong>核膜（nuclear envelope）</strong>（注意：每层膜本身都是磷脂双分子层，且外核膜直接与内质网膜相连！）。核膜上嵌着带<strong>核孔复合体（pore complex）</strong>的通道，严格把关 mRNA、核糖体亚基和蛋白质的进出；核膜内侧衬着蛋白网格<strong>核纤层（nuclear lamina）</strong>撑住核形。核内 DNA 与蛋白质缠成的松散复合物叫<strong>染色质（chromatin）</strong>，细胞准备分裂时才凝缩成条状<strong>染色体（chromosomes）</strong>。核内颜色最深的区域叫<strong>核仁（nucleolus）</strong>——它<strong>没有膜包裹</strong>，专门负责合成 <strong>rRNA</strong> 并组装核糖体大小亚基。</p></div><div class="on-para" data-on-para="1"><p class="on-p"><strong>核糖体（ribosome）</strong>由 rRNA 和蛋白质拼成，<strong>没有膜包被</strong>（所以原核真核都有！），是全细胞合成蛋白质的车间。请把 <button type="button" class="gl-anchor" data-gl-key="b2-p1-free_bound" data-press aria-haspopup="dialog" aria-expanded="false"><span>游离（Free）与附着（Bound）核糖体</span><i class="gl-plus" aria-hidden="true"></i></button> 的去向记牢——如果你看到考题问「胰腺细胞合成准备分泌到血液里的胰岛素，最先在哪个细胞器制造？」，答案必须是 <strong>bound ribosomes on the rough ER</strong>！</p></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p"><strong>细胞核（<button type="button" class="gl-anchor is-auto" data-gl-auto="nucleus" aria-expanded="false" aria-haspopup="dialog">nucleus</button>）</strong>藏着绝大部分基因，外包双层膜构成的<strong>核膜（<button type="button" class="gl-anchor is-auto" data-gl-auto="nuclear-envelope" aria-expanded="false" aria-haspopup="dialog">nuclear envelope</button>）</strong>（注意：每层膜本身都是磷脂双分子层，且外核膜直接与内质网膜相连！）。核膜上嵌着带<strong>核孔复合体（pore complex）</strong>的通道，严格把关 mRNA、核糖体亚基和蛋白质的进出；核膜内侧衬着蛋白网格<strong>核纤层（nuclear lamina）</strong>撑住核形。核内 DNA 与蛋白质缠成的松散复合物叫<strong>染色质（chromatin）</strong>，细胞准备分裂时才凝缩成条状<strong>染色体（chromosomes）</strong>。核内颜色最深的区域叫<strong>核仁（<button type="button" class="gl-anchor is-auto" data-gl-auto="nucleolus" aria-expanded="false" aria-haspopup="dialog">nucleolus</button>）</strong>——它<strong>没有膜包裹</strong>，专门负责合成 <strong>rRNA</strong> 并组装核糖体大小亚基。</p></div><div class="on-para" data-on-para="1"><p class="on-p"><strong>核糖体（<button type="button" class="gl-anchor is-auto" data-gl-auto="ribosome" aria-expanded="false" aria-haspopup="dialog">ribosome</button>）</strong>由 rRNA 和蛋白质拼成，<strong>没有膜包被</strong>（所以原核真核都有！），是全细胞合成蛋白质的车间。请把 <button type="button" class="gl-anchor" data-gl-key="b2-p1-free_bound" data-press aria-haspopup="dialog" aria-expanded="false"><span>游离（Free）与附着（Bound）核糖体</span><i class="gl-plus" aria-hidden="true"></i></button> 的去向记牢——如果你看到考题问「胰腺细胞合成准备分泌到血液里的胰岛素，最先在哪个细胞器制造？」，答案必须是 <strong>bound ribosomes on the <button type="button" class="gl-anchor is-auto" data-gl-auto="rough-er" aria-expanded="false" aria-haspopup="dialog">rough ER</button></strong>！</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b2-p1-free_bound">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6911,7 +6982,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>内膜系统怎么像无缝物流网一样，把刚织好的胰岛素安全送到细胞外？</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">真核细胞内部并不是几个互不来往的孤岛，<strong>内膜系统（Endomembrane System）</strong>的六大成员——核膜、内质网、高尔基体、溶酶体、液泡和质膜——本质上都由同源的磷脂双分子层搭成，彼此要么直接膜相连（如外核膜连着内质网），要么靠一个个像肥皂泡一样出芽、融合的<strong>膜囊泡（vesicles）</strong>频繁互换货物和膜材料。请一定注意谁<strong>不在</strong>这套物流网里：<strong>线粒体、叶绿体和过氧化物酶体都不属于内膜系统</strong>！</p></div><div class="on-para" data-on-para="1"><p class="on-p">现在我们跟着胰腺 β 细胞里一粒刚动工的<strong>胰岛素（insulin）</strong>走完出厂全程：因为它是要运出胞外的分泌蛋白，合成它的核糖体会停靠在<strong>粗面内质网（Rough ER）</strong>表面，一边合成肽链一边把它穿过膜孔送进内质网腔（ER lumen）。在腔内，新肽链迅速折叠并挂上短糖链标签变成<strong>糖蛋白（glycoprotein）</strong>；随后内质网膜向外鼓出一个小泡并掐断脱落，这就是装载货物的<strong>运输囊泡（transport vesicle）</strong>。粗面内质网同时也是全细胞的「膜工厂」，源源不断制造新磷脂和膜蛋白补充下游。</p></div><div class="on-para" data-on-para="2"><p class="on-p">运输囊泡沿着微管轨道来到<strong>高尔基体（Golgi apparatus）</strong>——这座由扁平膜囊（cisternae）叠成的城市分拣中心有明确的进出方向：<strong>顺面（cis face）</strong>面向内质网专门收货，囊泡直接融进膜里卸货；胰岛素一路穿过扁平囊时，上面的糖链被精准修剪、加工，并贴上写着最终地址的<strong>分选标签（sorting tag）</strong>；抵达面向质膜的<strong>反面（trans face）</strong>后，它被装进<strong>分泌囊泡（secretory vesicle）</strong>发车，最终移到细胞外缘与质膜融合，通过<strong>胞吐（exocytosis）</strong>把胰岛素精准投递进血液！</p></div><div class="on-para" data-on-para="3"><p class="on-p">同一套内膜体系里还有三位各有绝活的成员：<strong>光面内质网（Smooth ER）</strong>表面光秃秃没有核糖体，专职充当「油脂化工厂（合成磷脂与性激素等类固醇）、肝脏解毒室（给酒精和药物加羟基使其易溶于水排出）、以及肌肉细胞的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8873em;"></span><span class="mord"><span class="mord text"><span class="mord">Ca</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8873em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span><span class="mord mtight">+</span></span></span></span></span></span></span></span></span></span></span></span> 仓库」；<strong>溶酶体（lysosome，动物特色）</strong>由高尔基体装满酸性水解酶（pH ≈ 5）分选而出，既能融合食物泡执行吞噬消化（phagocytosis），又能通过<strong>自噬（autophagy）</strong>把衰老受损的线粒体拆成单体回收再利用；成熟植物细胞则靠占体积可达 90% 的<strong>中央液泡（central vacuole）</strong>储藏水和离子，靠<strong>膨压（turgor pressure）</strong>撑起挺拔的茎叶。带着这幅动态快递画面，再点击下面流程图逐站核对细节：</p></div>
+    <div class="on-para" data-on-para="0"><p class="on-p">真核细胞内部并不是几个互不来往的孤岛，<strong>内膜系统（<button type="button" class="gl-anchor is-auto" data-gl-auto="endomembrane-system" aria-expanded="false" aria-haspopup="dialog">Endomembrane System</button>）</strong>的六大成员——核膜、内质网、高尔基体、溶酶体、液泡和质膜——本质上都由同源的磷脂双分子层搭成，彼此要么直接膜相连（如外核膜连着内质网），要么靠一个个像肥皂泡一样出芽、融合的<strong>膜囊泡（vesicles）</strong>频繁互换货物和膜材料。请一定注意谁<strong>不在</strong>这套物流网里：<strong>线粒体、叶绿体和过氧化物酶体都不属于内膜系统</strong>！</p></div><div class="on-para" data-on-para="1"><p class="on-p">现在我们跟着胰腺 β 细胞里一粒刚动工的<strong>胰岛素（<button type="button" class="gl-anchor is-auto" data-gl-auto="insulin" aria-expanded="false" aria-haspopup="dialog">insulin</button>）</strong>走完出厂全程：因为它是要运出胞外的分泌蛋白，合成它的核糖体会停靠在<strong>粗面内质网（Rough ER）</strong>表面，一边合成肽链一边把它穿过膜孔送进内质网腔（ER lumen）。在腔内，新肽链迅速折叠并挂上短糖链标签变成<strong>糖蛋白（glycoprotein）</strong>；随后内质网膜向外鼓出一个小泡并掐断脱落，这就是装载货物的<strong>运输囊泡（transport vesicle）</strong>。粗面内质网同时也是全细胞的「膜工厂」，源源不断制造新磷脂和膜蛋白补充下游。</p></div><div class="on-para" data-on-para="2"><p class="on-p">运输囊泡沿着微管轨道来到<strong>高尔基体（<button type="button" class="gl-anchor is-auto" data-gl-auto="golgi-apparatus" aria-expanded="false" aria-haspopup="dialog">Golgi apparatus</button>）</strong>——这座由扁平膜囊（cisternae）叠成的城市分拣中心有明确的进出方向：<strong>顺面（cis face）</strong>面向内质网专门收货，囊泡直接融进膜里卸货；胰岛素一路穿过扁平囊时，上面的糖链被精准修剪、加工，并贴上写着最终地址的<strong>分选标签（sorting tag）</strong>；抵达面向质膜的<strong>反面（trans face）</strong>后，它被装进<strong>分泌囊泡（secretory vesicle）</strong>发车，最终移到细胞外缘与质膜融合，通过<strong>胞吐（<button type="button" class="gl-anchor is-auto" data-gl-auto="exocytosis" aria-expanded="false" aria-haspopup="dialog">exocytosis</button>）</strong>把胰岛素精准投递进血液！</p></div><div class="on-para" data-on-para="3"><p class="on-p">同一套内膜体系里还有三位各有绝活的成员：<strong>光面内质网（Smooth ER）</strong>表面光秃秃没有核糖体，专职充当「油脂化工厂（合成磷脂与性激素等类固醇）、肝脏解毒室（给酒精和药物加羟基使其易溶于水排出）、以及肌肉细胞的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8873em;"></span><span class="mord"><span class="mord text"><span class="mord">Ca</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8873em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span><span class="mord mtight">+</span></span></span></span></span></span></span></span></span></span></span></span> 仓库」；<strong>溶酶体（lysosome，动物特色）</strong>由高尔基体装满酸性水解酶（pH ≈ 5）分选而出，既能融合食物泡执行吞噬消化（phagocytosis），又能通过<strong>自噬（autophagy）</strong>把衰老受损的线粒体拆成单体回收再利用；成熟植物细胞则靠占体积可达 90% 的<strong>中央液泡（central vacuole）</strong>储藏水和离子，靠<strong>膨压（turgor pressure）</strong>撑起挺拔的茎叶。带着这幅动态快递画面，再点击下面流程图逐站核对细节：</p></div>
 
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -8203,7 +8274,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-2" data-qplain="Which of the following organelles is NOT part of the eukaryotic endomembrane system?" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>3.</b> Which of the following organelles is <strong>NOT</strong> part of the eukaryotic <strong>endomembrane system</strong>?</div>
+              <div class="drill-stem"><b>3.</b> Which of the following <button type="button" class="gl-anchor is-auto" data-gl-auto="organelle" aria-expanded="false" aria-haspopup="dialog">organelles</button> is <strong>NOT</strong> part of the eukaryotic <strong>endomembrane system</strong>?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -8253,7 +8324,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-3" data-qplain="A liver cell actively detoxifies alcohol and drugs and synthesizes steroid hormones. Which organelle would you" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>4.</b> A liver cell actively detoxifies alcohol and drugs and synthesizes steroid hormones. Which organelle would you expect to be especially abundant in this cell?</div>
+              <div class="drill-stem"><b>4.</b> A liver cell actively detoxifies alcohol and drugs and synthesizes <button type="button" class="gl-anchor is-auto" data-gl-auto="steroid-hormone" aria-expanded="false" aria-haspopup="dialog">steroid hormones</button>. Which organelle would you expect to be especially abundant in this cell?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -8303,7 +8374,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-4" data-qplain="[SAQ 英文踩分练习] List three pieces of evidence supporting the endosymbiont theory for the origin of mitochondria a" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>5.</b> [SAQ 英文踩分练习] List <strong>three pieces of evidence</strong> supporting the <strong>endosymbiont theory</strong> for the origin of mitochondria and chloroplasts.</div>
+              <div class="drill-stem"><b>5.</b> [SAQ 英文踩分练习] List <strong>three pieces of evidence</strong> supporting the <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="endosymbiont-theory" aria-expanded="false" aria-haspopup="dialog">endosymbiont theory</button></strong> for the origin of mitochondria and <button type="button" class="gl-anchor is-auto" data-gl-auto="chloroplast" aria-expanded="false" aria-haspopup="dialog">chloroplasts</button>.</div>
               <div class="drill-zh-wrap" data-drill-zh>
                 <button type="button" class="drill-zh-btn" data-drill-zh-btn aria-expanded="false">中文题意</button>
                 <div class="smooth-fold drill-zh-fold" data-drill-zh-fold>
@@ -9735,6 +9806,8 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    reviewPrefs:"learn.reviewPrefs.v1",
+    glossary:"learn.glossary.v1",
     notes:"learn.notes.v1",
     nodes:"learn.nodes.v1",
     overlay:"learn.overlay.v1",
@@ -10804,6 +10877,22 @@ window.__learnIcon=window.__labIcon=(function(){
       Object.keys(skillMiss).forEach(function(sk){if(skillMiss[sk]>=2) out.repeatSkills++;});
       return out;
     },
+    reviewDate:function(){return new Date().toLocaleDateString("sv-SE");},
+    getReviewPrefs:function(){
+      var p=readJson(KEYS.reviewPrefs,{dailyNewLimit:15,introducedByDate:{}});
+      if(![0,10,15,25].includes(p.dailyNewLimit)) p.dailyNewLimit=15;
+      var date=this.reviewDate(), list=p.introducedByDate?.[date];
+      p.introducedByDate=Array.isArray(list)?{[date]:[...new Set(list.filter(k=>typeof k==="string"))]}:{};
+      return p;
+    },
+    setReviewPrefs:function(p){
+      if(!plainObject(p) || ![0,10,15,25].includes(p.dailyNewLimit) || !plainObject(p.introducedByDate)) return {ok:false};
+      var date=this.reviewDate(), keys=p.introducedByDate[date]||[];
+      if(!Array.isArray(keys) || !keys.every(k=>typeof k==="string")) return {ok:false};
+      // 恢复备份也不能退回当日已用额度。跨日只保留当前本地日期。
+      var seen=new Set([...(this.getReviewPrefs().introducedByDate[date]||[]),...keys]);
+      return writeJson(KEYS.reviewPrefs,{dailyNewLimit:p.dailyNewLimit,introducedByDate:{[date]:[...seen]}});
+    },
     getMemoryMap:function(){return readMemoryMap();},
     previewMemoryInterval:function(prev,grade){return scheduleMemory(prev,grade,0).intervalDays;},
     gradeMemory:function(entry, grade){
@@ -10823,8 +10912,7 @@ window.__learnIcon=window.__labIcon=(function(){
         dueAt:sched.dueAt,
         updatedAt:now
       });
-      writeMemoryMap(map);
-      return map[key];
+      return writeMemoryMap(map).ok ? map[key] : null;
     },
     importMemory:function(incoming){
       if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
@@ -10851,6 +10939,22 @@ window.__learnIcon=window.__labIcon=(function(){
   var DAY_KEY="learn-last-day";
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
+  const hintKey="learn.bilingualHints";
+  function applyHints(on){
+    document.documentElement.dataset.glHints=on?"on":"off";
+    document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.setAttribute("aria-pressed",String(on)));
+    document.querySelectorAll("[data-gl-auto]").forEach(b=>{b.disabled=!on;b.inert=!on;});
+    if(!on) document.dispatchEvent(new Event("learn:hints-off"));
+  }
+  applyHints(document.documentElement.dataset.glHints!=="off");
+  document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.addEventListener("click",()=>{
+    const on=b.getAttribute("aria-pressed")!=="true";
+    applyHints(on);
+    try{localStorage.setItem(hintKey,on?"on":"off");}catch{window.__labToast?.("未能保存阅读偏好");}
+  }));
+  window.addEventListener("storage",e=>{
+    if(!e.key || e.key===hintKey) applyHints(e.newValue!=="off");
+  });
   var STYLE_KEY="learn-style";
   var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0B0F20","card":"#131830","accent":"#E8C782","pillBg":"#45395A","primary":"#E6C27A","onPrimary":"#171324","ink":"#F4EFE3","desc":"深靛夜空中，暖金细线串起北斗七星，伴你静心夜读"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
@@ -13001,6 +13105,7 @@ window.__learnIcon=window.__labIcon=(function(){
 })();
 </script>
 <script type="application/json" id="lesson-map-data">{"courseId":"biol110","id":"biol110/w1/1.4","nodeId":"cell-endomembrane","storageKey":"biol110::node-cell-endomembrane","ledgerKeys":["biol110/w1/1.4::d-1-0","biol110/w1/1.4::d-1-1","biol110/w1/1.4::d-1-2","biol110/w1/1.4::d-1-3","biol110/w1/1.4::d-1-4","biol110/exam-midterm::bio-sp-2"],"blocks":[{"id":"cell-map","blockIndices":[0,1],"kind":"visual","title":"细胞尺度与区室"},{"id":"secretion","blockIndices":[2,3,4],"kind":"visual","title":"追踪分泌蛋白"},{"id":"endosymbiosis","blockIndices":[5],"kind":"concept","title":"内共生的证据"},{"id":"cytoskeleton","blockIndices":[6,7,8,9],"kind":"visual","title":"骨架与胞间连接"},{"id":"organelles-review","blockIndices":[10,11,12],"kind":"practice","title":"细胞器分工自测"}]}</script>
+<script type="application/json" id="learn-auto-gloss-data">[{"slug":"resolution","en":"resolution","ph":"","zhHtml":"分辨率","defHtml":"显微镜分辨相邻两个点的能力，常用恰好能分辨的最小距离表示。这个距离越小，能看清的细节越多。","warnHtml":""},{"slug":"magnification","en":"magnification","ph":"","zhHtml":"放大倍数","defHtml":"图像的线性尺寸与实物对应尺寸之比。提高放大倍数可以让图像变大，能否分清相邻两点还取决于分辨率。","warnHtml":""},{"slug":"compartmentalization","en":"compartmentalization","ph":"","zhHtml":"区室化（内膜分隔互不相容反应）","defHtml":"真核细胞利用内部生物膜划分为不同微环境细胞器，使互不相容的代谢反应（如酸性溶酶体消化与中性胞质合成）得以同时高效进行。","warnHtml":""},{"slug":"nucleus","en":"nucleus","ph":"[ˈnjuːkliəs]","zhHtml":"细胞核","defHtml":"真核细胞存放绝大多数基因的双层膜指挥中心；核内 DNA 与蛋白质缠成的松散复合物叫染色质（chromatin），分裂时凝缩为染色体。","warnHtml":""},{"slug":"nuclear-envelope","en":"nuclear envelope","ph":"","zhHtml":"核膜","defHtml":"包裹细胞核的双层磷脂双分子层膜（外核膜与 ER 相连），嵌有把关物质进出的核孔复合体（pore complex），内侧由核纤层（nuclear lamina）支撑。","warnHtml":""},{"slug":"nucleolus","en":"nucleolus","ph":"[njuːˈkliːələs]","zhHtml":"核仁（无膜，合成 rRNA 与装核糖体）","defHtml":"细胞核内染色最深且\u003cstrong>无膜包被\u003c/strong>的区域，专门合成 rRNA 并将其与蛋白组装为核糖体大小亚基。","warnHtml":""},{"slug":"ribosome","en":"ribosome","ph":"[ˈraɪbəsəʊm]","zhHtml":"核糖体（游离 vs 附着分工）","defHtml":"无膜蛋白合成车间：结构完全相同的两类核糖体随时可互换——游离核糖体造胞质/核/线粒体蛋白，附着在粗面 ER 上的核糖体造分泌蛋白、膜蛋白与溶酶体酶。","warnHtml":""},{"slug":"rough-er","en":"rough ER","ph":"","zhHtml":"粗面内质网（分泌蛋白与膜工厂）","defHtml":"表面附着核糖体，负责合成、折叠与糖基化分泌蛋白和膜蛋白，同时源源不断制造新磷脂与膜蛋白补充下游膜系统。","warnHtml":""},{"slug":"endomembrane-system","en":"endomembrane system","ph":"","zhHtml":"内膜系统（细胞物流网）","defHtml":"由核膜、内质网、高尔基体、溶酶体、液泡和质膜组成的同源膜网络，靠直接相连或囊泡出芽融合传递膜与货物。","warnHtml":"线粒体、叶绿体与过氧化物酶体均\u003cstrong>不属于\u003c/strong>内膜系统！"},{"slug":"insulin","en":"insulin","ph":"","zhHtml":"胰岛素","defHtml":"血糖上升时由胰岛 β 细胞释放的肽类激素。它经受体酪氨酸激酶启动磷酸化级联（phosphorylation cascade），促进肌肉摄糖和糖原（glycogen）合成。","warnHtml":""},{"slug":"golgi-apparatus","en":"Golgi apparatus","ph":"[ˈɡɒldʒi]","zhHtml":"高尔基体（cis 进 → 修饰分选 → trans 出）","defHtml":"由扁平膜囊（cisternae）堆叠而成的分拣中心：顺面（cis）接收来自 ER 的运输囊泡，修饰糖链并贴分选标签后从反面（trans）打包发出。","warnHtml":""},{"slug":"exocytosis","en":"exocytosis","ph":"[ˌeksəʊsaɪˈtəʊsɪs]","zhHtml":"胞吐","defHtml":"胞内囊泡与质膜融合，将囊泡腔内的物质释放到胞外，囊泡膜随之并入质膜。","warnHtml":""},{"slug":"organelle","en":"organelle","ph":"[ˌɔːɡəˈnel]","zhHtml":"细胞器（细胞内执行特定功能的亚细胞结构）","defHtml":"细胞内部承担特定生理功能的专门化结构组件（如线粒体、叶绿体、细胞核），位于组织层次的「分子 → 细胞器 → 细胞」。","warnHtml":""},{"slug":"steroid-hormone","en":"steroid hormone","ph":"","zhHtml":"类固醇激素","defHtml":"由胆固醇衍生的脂溶性信号分子，如雌激素。它可穿过质膜并结合胞内受体。","warnHtml":""},{"slug":"endosymbiont-theory","en":"endosymbiont theory","ph":"","zhHtml":"内共生学说","defHtml":"解释线粒体与叶绿体起源于被祖先真核细胞吞入却未消化的好氧细菌和蓝细菌。","warnHtml":"四大铁证：双层膜（double membrane）、环状 DNA（circular DNA）、自主核糖体、一定程度自主生长分裂。"},{"slug":"chloroplast","en":"chloroplast","ph":"[ˈklɔːrəplɑːst]","zhHtml":"叶绿体","defHtml":"植物与藻类光合作用场所；内部堆叠含叶绿素的膜盘类囊体（thylakoids，叠成基粒 granum），外围液体为基质（stroma）。","warnHtml":""}]</script>
 <script>
 (function(){
   if(window.__labPanZoom) return;
@@ -14082,27 +14187,51 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 
   /* 单点释义与“全部展开”分离，后者仍使用原文中的可打印折展卡。 */
+  var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+  function speakTerm(raw){
+    if(!canSpeak || !raw) return;
+    try{
+      window.speechSynthesis.cancel();
+      var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+      if(!clean) return;
+      var u = new SpeechSynthesisUtterance(clean);
+      u.lang = "en-US";
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
   var activeTerm = null;
   var mobileTerm = matchMedia("(width < 768px)");
-  // 释义挂在 body。原文换页或进入打印时立即释放模态和焦点约束。
+  // 原文换页或进入打印时立即释放模态和焦点约束。
   function dismissTerm(){ if(activeTerm) activeTerm.close(false, true); }
   document.addEventListener("learn:read-mode", dismissTerm, true);
   document.addEventListener("learn:view", dismissTerm);
   window.addEventListener("beforeprint", dismissTerm);
+  document.addEventListener("learn:hints-off",function(){
+    if(activeTerm?.trigger.hasAttribute("data-gl-auto")) dismissTerm();
+  });
+  function presentation(trigger){
+    const auto=trigger.hasAttribute("data-gl-auto");
+    if(mobileTerm.matches || (auto && document.body.classList.contains("is-focus"))) return "sheet";
+    if(auto && innerWidth>=1100 && document.querySelector(".rail")?.offsetWidth) return "rail";
+    return "float";
+  }
   function openTerm(trigger, content, label){
     if(activeTerm){
       var same = activeTerm.trigger === trigger;
       activeTerm.close(false);
       if(same) return;
     }
-    var sheet = mobileTerm.matches;
+    const view=presentation(trigger), side=view==="rail", sheet=view==="sheet";
     var popup = document.createElement("dialog");
-    popup.className = "term-popup";
+    if(side) popup.id="gl-side-note";
+    else popup.className = "term-popup";
+    if(sheet && trigger.hasAttribute("data-gl-auto")) popup.classList.add("is-auto-sheet");
     popup.setAttribute("aria-label", label);
     popup.innerHTML = '<div class="term-grip" aria-hidden="true"></div><button type="button" class="term-close" aria-label="关闭释义">×</button><div class="term-content"></div>';
     var scroller = popup.querySelector(".term-content");
     scroller.appendChild(content);
-    var inline = trigger.hasAttribute("data-gl-key");
+    var inline = trigger.matches("[data-gl-key],[data-gl-auto]");
     var selected = inline ? "is-open" : "is-sel";
     var wasOpen = trigger.classList.contains(selected);
     var listeners = new AbortController();
@@ -14121,12 +14250,12 @@ window.__learnIcon=window.__labIcon=(function(){
         popup.remove();
         if(restore && trigger.isConnected && !activeTerm) trigger.focus({preventScroll:true});
       }
-      if(immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+      if(side || immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
       else setTimeout(finish, sheet ? 260 : 200);
     }
     function position(){
-      if(mobileTerm.matches !== sheet){ close(false, true); return; }
-      if(sheet) return;
+      if(presentation(trigger) !== view){ close(false, true); return; }
+      if(sheet || side) return;
       var r = trigger.getBoundingClientRect();
       var vw = document.documentElement.clientWidth, vh = window.innerHeight;
       // 深搜先触发 click，再滚向锚点。进入视口之后才因滚离而关闭。
@@ -14147,7 +14276,11 @@ window.__learnIcon=window.__labIcon=(function(){
     activeTerm = {trigger:trigger, close:close};
     trigger.classList.add(selected);
     trigger.setAttribute("aria-expanded","true");
-    document.body.appendChild(popup);
+    if(side){
+      const rail=document.querySelector(".rail");
+      rail.prepend(popup);
+      rail.scrollTop=0;
+    }else document.body.appendChild(popup);
     // 原生模态负责焦点约束。避免固定 body 改写 scrollY 和吸顶阶段栏。
     if(sheet) popup.showModal();
     else popup.show();
@@ -14174,7 +14307,10 @@ window.__learnIcon=window.__labIcon=(function(){
         start = null;
       });
     }else{
-      window.addEventListener("scroll", position, {signal:signal, passive:true});
+      if(!side) window.addEventListener("scroll", position, {signal:signal, passive:true});
+      document.addEventListener("click",function(e){
+        if(!popup.contains(e.target) && !trigger.contains(e.target) && e.target.closest("button,a,[role=button]")) close(false,true);
+      },{signal:signal,capture:true});
       document.addEventListener("pointerdown", function(e){
         if(!popup.contains(e.target) && !trigger.contains(e.target)) close(false);
       }, {signal:signal, capture:true});
@@ -14183,6 +14319,27 @@ window.__learnIcon=window.__labIcon=(function(){
       }, {signal:signal, capture:true});
     }
   }
+  const terms=JSON.parse(document.getElementById("learn-auto-gloss-data")?.textContent || "[]");
+  document.addEventListener("click",function(e){
+    const trigger=e.target.closest("[data-gl-auto]");
+    if(!trigger || trigger.disabled) return;
+    const term=terms.find(it=>it.slug===trigger.dataset.glAuto);
+    if(!term) return;
+    const detail=document.createElement("div");
+    detail.className="gl-auto-detail";
+    detail.innerHTML='<div class="bo-vdetail-hd"><strong class="bo-vdetail-en" lang="en"></strong>'+
+      '<span class="bo-vdetail-ph"></span><span class="bo-vdetail-zh">'+term.zhHtml+'</span></div>'+
+      '<div class="bo-vdetail-actions"><button type="button" class="bo-speak-btn">发音</button>'+
+      '<a class="bo-jump-btn" href="../../glossary.html#term-'+term.slug+'">跳词典 ↗</a></div>'+
+      (term.defHtml?'<p class="bo-vdetail-def">'+term.defHtml+'</p>':"")+
+      (term.warnHtml?'<div class="bo-vdetail-warn"><strong>易错提醒</strong> '+term.warnHtml+'</div>':"");
+    detail.querySelector("strong").textContent=term.en;
+    detail.querySelector(".bo-vdetail-ph").textContent=term.ph||"";
+    const speak=detail.querySelector("button");
+    speak.disabled=!canSpeak;
+    speak.onclick=()=>speakTerm(term.en);
+    openTerm(trigger,detail,term.en);
+  });
   function setGloss(key, open){
     var box = document.querySelector('[data-gl-box="'+key+'"]');
     var anc = document.querySelector('[data-gl-key="'+key+'"]');
@@ -14526,19 +14683,6 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
-    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
-    function speakTerm(raw){
-      if(!canSpeak || !raw) return;
-      try{
-        window.speechSynthesis.cancel();
-        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
-        if(!clean) return;
-        var u = new SpeechSynthesisUtterance(clean);
-        u.lang = "en-US";
-        u.rate = 0.94;
-        window.speechSynthesis.speak(u);
-      }catch(e){}
-    }
     function renderVDetail(card, idx){
       var it = vItems[idx];
       if(!it) return;

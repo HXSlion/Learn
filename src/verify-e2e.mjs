@@ -23,6 +23,7 @@ import os from "node:os";
 import { isDeepStrictEqual, promisify } from "node:util";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { autoGlossary } from "./core/auto-glossary.mjs";
 import { createMathRenderer } from "./core/render-math.mjs";
 import { buildExamArenaPage } from "./plugins/exam-arena.mjs";
 import { EYE_PALETTES, STORE_RUNTIME_JS } from "./core/store.mjs";
@@ -3105,6 +3106,14 @@ async function verifyResponsive(browser, engineName) {
       if (memTab) memTab.click();
       const leftOnMem = wrapEl ? wrapEl.getBoundingClientRect().left : 0;
       const noShiftOnTab = Math.abs(leftOnMem - leftBefore) < 0.5;
+      // 空白进度的词库不算到期。主动加入两张，第二张用来验证「重来」确实换卡。
+      for (const n of [0, 1]) {
+        document.querySelector('[data-mem-view="vault"]').click();
+        const picks = document.querySelectorAll("[data-mem-add]");
+        if (picks.length !== 912 - n || Number(document.querySelector("#kpi-mem").textContent) !== n) return false;
+        picks[0].click();
+      }
+      if (document.querySelector("#kpi-mem").textContent !== "2") return false;
       const memStageBefore = document.querySelector(".mem-stage");
       const firstMemTitle = (document.querySelector(".mem-front-title") || {}).textContent || "";
       const flipBtn = document.getElementById("mem-flip-btn");
@@ -3125,7 +3134,7 @@ async function verifyResponsive(browser, engineName) {
         noShiftOnExpand &&
         noShiftOnTab &&
         dueNum >= 1 &&
-        memNum >= 37 &&
+        memNum === 0 &&
         !!stageBefore &&
         hasWorkBox &&
         slidersReady &&
@@ -5858,6 +5867,8 @@ async function verifyM15(browser, engine) {
     // 第一张真实评分后，只让这张卡到期，确保第二次仍由界面执行评分。
     const bank = JSON.parse(fs.readFileSync(path.join(SERVE_ROOT, "review.html"), "utf8").match(/var MEM_BANK=(.+);/)[1]);
     const keys = bank.filter(c => !c.legacyOnly).map(c => c.key);
+    await click('[data-mem-view="vault"]');
+    await click('[data-mem-add="' + keys[0] + '"]');
     for (const days of [1, 3]) {
       await click("#mem-flip-btn");
       const good = page.locator('[data-mem-grade="good"]');
@@ -5882,6 +5893,164 @@ async function verifyM15(browser, engine) {
   }
 }
 
+async function verifyM16(browser, engine) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  ctx.setDefaultTimeout(12000);
+  ctx.setDefaultNavigationTimeout(45000);
+  const errors = [];
+  ctx.on("page", page => page.on("pageerror", err => errors.push(err.message)));
+  const page = await ctx.newPage();
+  const test = (ok, msg) => check(engine, ok, "M16 " + msg);
+  const go = file => page.goto(baseUrl + "/" + file);
+  const click = sel => page.locator(sel).first().click();
+  const phone = { width: 390, height: 844 };
+  const bio = "courses/biol110/";
+  const nav = ".course-subnav:visible";
+  const memory = '[data-rv-mode="memory"]';
+  const lesson = async id => {
+    await go(bio + id + "/index.html");
+    await click('[data-read-to="scroll"]');
+    await page.waitForSelector("#lesson-blocks");
+  };
+  async function checkNav(current, count = 4) {
+    test(await page.locator(nav).evaluate((el, [current, count]) => {
+      const links = [...el.querySelectorAll("a")], active = links.filter(a => a.ariaCurrent === "page" || a.getAttribute("aria-current") === "page");
+      const bar = document.querySelector(".site-bar"), rev = bar.querySelector(".site-actions [data-open-review]");
+      return links.length === count && active.length === 1 && active[0].href.endsWith(current) &&
+        links.every(a => a.offsetTop === links[0].offsetTop) && rev.offsetWidth > 0 &&
+        rev.href === location.origin + "/review.html" && bar.scrollWidth <= bar.clientWidth &&
+        document.documentElement.scrollWidth <= innerWidth && (innerWidth !== 390 ||
+          (rev.offsetWidth === 34 && !rev.querySelector("span").offsetWidth && bar.querySelector(".site-actions").getBoundingClientRect().right < 390));
+    }, [current, count]), current + " 顶栏、子导航或当前位置异常");
+  }
+  try {
+    await go(bio + "index.html");
+    await page.waitForSelector("body[data-cp-atlas] .cp-subnav-pill");
+    await checkNav(bio + "index.html");
+    test(await page.evaluate(() => {
+      const bar = document.querySelector(".site-bar"), pill = bar.querySelector(".site-bar-in > .cp-subnav-pill");
+      const style = getComputedStyle(bar), box = pill.getBoundingClientRect();
+      return bar.offsetHeight === 56 && box.top >= 0 && box.bottom <= bar.offsetHeight &&
+        getComputedStyle(pill).pointerEvents === "auto" && style.backgroundColor === "rgba(0, 0, 0, 0)" &&
+        style.boxShadow === "none" && !parseFloat(style.borderBottomWidth) && document.querySelector(".cp-head").children.length === 2;
+    }), "星图胶囊挤高或遮盖画布");
+    await click('[data-am="compact"]');
+    await checkNav(bio + "index.html");
+    await click(nav + ' a[href="glossary.html"]');
+    await checkNav("glossary.html");
+    await page.setViewportSize(phone);
+    await click(nav + ' a[href="exam-midterm.html"]');
+    await checkNav("exam-midterm.html");
+    await click(nav + ' a[href="index.html"]');
+    await click('[data-am="atlas"]');
+    await page.waitForFunction(() => window.__learnSkillMap?.getNodeRect("biol110/w1/1.1")?.width);
+    test(!await page.locator(nav).count() && await page.evaluate(() => {
+      const map = window.__learnSkillMap, y = map.getNodeRect("biol110/w1/1.1").y;
+      return map.stats().safeTop <= 210 && y >= map.stats().safeTop && y < 310 &&
+        document.querySelector(".site-bar").scrollWidth <= innerWidth;
+    }), "390px 星图安全区或首卡位置变化");
+    await go("courses/math105/exam-ch7.html");
+    await checkNav("exam-ch7.html", 3);
+    await lesson("w5/5.1");
+    await checkNav(bio + "index.html");
+    const stem = ".drill-stem [data-gl-auto]";
+    await click(stem);
+    test(await page.evaluate(() => {
+      const dlg = document.querySelector(".term-popup:modal"), box = dlg?.getBoundingClientRect();
+      return box && box.height <= innerHeight * .46 + 1 && Math.abs(box.bottom - innerHeight) < 1;
+    }), "手机英文题干未打开限高原生底抽屉");
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await lesson("w5/5.1");
+    const anchor = "#lesson-blocks [data-gl-auto]";
+    test(await page.evaluate(() => {
+      const all = [...document.querySelectorAll("[data-gl-auto]")], slugs = new Set(all.map(a => a.dataset.glAuto));
+      const terms = JSON.parse(document.getElementById("learn-auto-gloss-data").textContent);
+      return slugs.size === all.length && terms.length === all.length && terms.every(t => slugs.has(t.slug)) &&
+        all.some(a => a.closest(".on-p,.on-list,.on-ulist")) && all.some(a => a.closest(".drill-stem")) &&
+        all.every(a => !a.hasAttribute("title") && !a.parentElement.closest("a,button,pre,code,kbd,.katex,math,svg"));
+    }), "正文、题干首注或按节词条载荷错误");
+    const protectedHtml = '<p class="on-p" data-x="> DNA"><span class="katex"><span>DNA</span> DNA</span>' +
+      ["a","button","code","kbd","pre","math","script","style","svg"].map(t => "<"+t+">DNA</"+t+">").join("");
+    const fixture = autoGlossary(protectedHtml + "dna xDNA set DNA polymerases DNA DNA colonies</p>",
+      ["DNA", "DNA polymerase", "set", "colony"].map((en,i) => ({ en, slug: "t"+i })));
+    test(fixture.html.startsWith(protectedHtml + "dna xDNA set ") && fixture.terms.map(t => t.slug).join() === "t1,t0,t3",
+      "自动首注破坏保护节点、边界、复数、停用词或最长匹配");
+    await click(anchor);
+    test(await page.evaluate(() => {
+      const note = document.querySelector(".rail #gl-side-note[open]");
+      return note && note.getBoundingClientRect().left >= document.querySelector("main").getBoundingClientRect().right &&
+        note.querySelector(".bo-speak-btn") && !!note.querySelector('a[href*="glossary.html#term-"]');
+    }), "宽屏边注遮挡正文或缺少发音、词典跳转");
+    await page.keyboard.press("Escape");
+    test(!await page.isVisible("#gl-side-note"), "Esc 未关闭边注");
+    await lesson("w1/1.2");
+    for (const sel of [anchor, "[data-gl-key]"]) {
+      await click(sel);
+      test(await page.isVisible(sel === anchor ? "#gl-side-note" : ".term-popup"), sel + " 未打开");
+      await page.locator("[data-on-fold-btn]").first().evaluate(btn => btn.click());
+      test(!await page.isVisible("#gl-side-note,.term-popup"), "多问一句未关闭 " + sel);
+    }
+    await click("[data-gl-toggle]");
+    await page.reload();
+    test(await page.evaluate(() => document.documentElement.dataset.glHints === "off" &&
+      [...document.querySelectorAll("[data-gl-auto]")].every(b => b.disabled && getComputedStyle(b).pointerEvents === "none" &&
+        !parseFloat(getComputedStyle(b).borderBottomWidth))), "关闭提示后刷新仍可点击或残留虚线");
+    const other = await ctx.newPage();
+    await other.goto(baseUrl + "/settings.html");
+    await other.click('[data-tab="reading"]');
+    await other.click("[data-gl-toggle]");
+    await page.waitForSelector("html[data-gl-hints=on] [data-gl-auto]:enabled", { state: "attached" });
+    await other.close();
+
+    await page.evaluate(() => localStorage.clear());
+    await go("review.html");
+    await click(memory);
+    const counts = async (due, fresh) => test(await page.textContent("#kpi-mem") === String(due) &&
+      await page.textContent("#rv-mem-total") === "到期 " + due + " · 新卡 " + fresh, "快闪计数应为 " + due + "/" + fresh);
+    await counts(0, 0);
+    test(!await page.isVisible("#rv-tag-filters") && !await page.isVisible("#rv-blind-toggle") && !await page.isVisible(".mem-stage") &&
+      await page.inputValue("#mem-limit") === "15", "新用户快闪空态或筛选不符");
+    await click("[data-browse-vault]");
+    await click('[data-rv-course="biol110"]');
+    await click("[data-mem-add]");
+    await counts(1, 0);
+    test(await page.locator("#mem-back-fold").evaluate(b => b.inert), "翻面前可误评分");
+    await page.evaluate(() => {
+      localStorage.clear();
+      window.LearnStore.upsertNode("biol110::node-themes-inquiry", { status: "learning" });
+      window.LearnStore.upsertLedger({ key: "test::blind", state: "pit", skillId: "test", skillTitle: "§1.1 泄漏标题", courseId: "biol110" });
+    });
+    await page.reload();
+    const pill = '.rv-sk-pill:not([data-rv-skill="all"])';
+    test(await page.locator(pill).evaluate(b => b.textContent.includes("薄弱考点 1") &&
+      !/§|泄漏标题/.test([b.textContent,b.ariaLabel,b.dataset.tip].join())), "盲测提前显示章节名");
+    await click("#rv-blind-toggle");
+    test((await page.textContent(pill)).includes("§1.1 泄漏标题"), "退出盲测未恢复考点");
+    await click(memory);
+    await counts(0,15);
+    await page.selectOption("#mem-limit","10");
+    await counts(0,10);
+    await page.selectOption("#mem-limit","15");
+    for (let i = 0; i < 15; i++) {
+      await click("#mem-flip-btn");
+      await click('[data-mem-grade="good"]');
+      await page.waitForFunction(n => document.querySelector("#rv-mem-total").textContent.endsWith("新卡 " + n), 14 - i);
+    }
+    await page.reload();
+    await click(memory);
+    await counts(0,0);
+    test(!await page.isVisible(".mem-stage") && await page.evaluate(() =>
+      window.LearnStore.getReviewPrefs().introducedByDate[window.LearnStore.reviewDate()].length === 15), "刷新后第 16 张穿透配额");
+    await page.selectOption("#mem-limit","0");
+    await counts(0,13);
+    console.log("  M16 双层导航、三池队列与双语首注");
+  } finally {
+    test(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -5890,7 +6059,7 @@ async function runEngineSuite(engine) {
   const channel = engine === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
-  const stages = [verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
+  const stages = [verifyM16, verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
     verifyM9Framing, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   const serial = [verifyM9, verifyM10, verifyM11, verifyM12];
   // WebKit 多槽冷启动抢核时，§9.5 航图可能从缓入的 1px 直接跨过整段采样窗口。

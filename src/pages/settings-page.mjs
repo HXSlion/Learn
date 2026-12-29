@@ -590,6 +590,10 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 
           <div class="ctrl-rows">
             <div class="ctrl-row">
+              <div class="ctrl-row-l"><b>双语术语提示</b><p>在正文和自测题干中点按英文术语，查看译名和释义。</p></div>
+              <button type="button" class="lab-btn" data-gl-toggle aria-label="双语术语提示" aria-pressed="true">双语术语提示</button>
+            </div>
+            <div class="ctrl-row">
               <div class="ctrl-row-l"><b>字号</b></div>
               <div class="pill-group" id="rg-fs">
                 <button type="button" class="opt-pill" data-fs="14.5px">14.5px 紧凑</button>
@@ -1439,6 +1443,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       ...store.exportPluginsSnapshot(courseIds),
       ai:{model:store.getAiModel(),copyCfg:store.getCopyCfg(),byok:store.getAiByokSafe()},
       ledger:ledger.map,
+      reviewPrefs:store.getReviewPrefs(),
       memory:store.getMemoryMap?store.getMemoryMap():{},
       nodes:store.getNodeMap?store.getNodeMap():{},
       notes:store.getNotesMap(),
@@ -1524,7 +1529,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     try{
       var o=JSON.parse(document.getElementById("set-json-io").value);
       if(!o || typeof o!=="object" || Array.isArray(o)) throw new TypeError("Invalid backup");
-      var fields=["plugins","global","courses","theme","reading","motion","ai","ledger","memory","nodes","notes","overlays","examDates"];
+      var fields=["plugins","global","courses","theme","reading","motion","ai","ledger","memory","reviewPrefs","nodes","notes","overlays","examDates"];
       if(!fields.some(k=>o[k]) || fields.some(k=>k in o && (!o[k] || typeof o[k]!=="object" || Array.isArray(o[k])))) throw new TypeError("Invalid backup");
       var report=[];
       // 旧版只有 plugins，v2 同时带有真实默认值、纯净状态和逐课稀疏表。
@@ -1543,6 +1548,8 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         if(o.ai.byok) store.setAiByok({enabled:!!o.ai.byok.enabled,provider:o.ai.byok.provider||"deepseek",baseUrl:o.ai.byok.baseUrl||"",model:o.ai.byok.model||""});
       }
       var ledgerResult=o.ledger && store.importLedger ? store.importLedger(o.ledger) : null;
+      var prefsResult=o.reviewPrefs && store.setReviewPrefs(o.reviewPrefs);
+      if(prefsResult && !prefsResult.ok) report.push("每日新卡配额未恢复");
       var memoryResult=o.memory && store.importMemory(o.memory);
       if(memoryResult && !memoryResult.ok) report.push("记忆卡未恢复，请检查本地存储");
       var nodesResult=o.nodes!==undefined && store.importNodes ? store.importNodes(o.nodes) : null;
@@ -1564,7 +1571,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         if(!overlaysResult.ok) report.push("画布布局与便签未恢复，请检查备份格式和本地存储");
         else report.push("画布布局与便签更新 "+overlaysResult.changed+" 门课，跳过 "+overlaysResult.skipped+" 门课");
       }
-      if(!motionFailed && !datesFailed && ![pluginsResult,memoryResult,ledgerResult,nodesResult,notesResult,overlaysResult].some(r=>r && !r.ok)) recordBackup();
+      if(!motionFailed && !datesFailed && ![pluginsResult,prefsResult,memoryResult,ledgerResult,nodesResult,notesResult,overlaysResult].some(r=>r && !r.ok)) recordBackup();
       statusEl.textContent=report.join("，") || "已导入配置";
     }catch(err){statusEl.textContent="导入失败，请检查 JSON 格式和浏览器存储";}
     window.__learnToast(statusEl.textContent);

@@ -1993,6 +1993,37 @@ body.has-topbar{
   .site-ctx{display:none}
 }
 
+/* 课内导航随正文滚动，星图只在宽屏顶栏显示同一组链接。 */
+[data-gl-toggle]::after{content:"已关闭";font-weight:600;color:inherit}
+[data-gl-toggle][aria-pressed="true"]::after{content:"已开启"}
+.course-subnav{
+  display:flex;align-items:center;gap:4px;max-width:1120px;margin:0 auto;
+  padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+}
+.course-subnav::-webkit-scrollbar{display:none}
+.course-subnav a{
+  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border-radius:99px;padding:7px 14px;
+}
+.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav a:focus-visible{outline-offset:-2px}
+body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+@media(min-width:1024px){
+  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(max-width:600px){
+  .site-rev-lbl{display:none}
+  .site-actions .site-rev-btn{width:34px;padding-inline:0}
+  .course-subnav{padding-inline:12px}
+  .course-subnav a{padding-inline:18px}
+}
+@media(max-width:410px){
+  .site-actions [data-lab-theme] span{display:none}
+}
+@media print{.course-subnav{display:none!important}}
+
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
    - 两套与阅读、编程及限定配色完全正交的界面皮肤：
@@ -2050,7 +2081,7 @@ body.has-topbar{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-  body[data-cp-atlas] :is(.site-brand,.site-actions){
+  body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill){
     pointer-events:auto;border-radius:99px;border:1px solid var(--lab-border-soft);
     background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
   }
@@ -4645,6 +4676,8 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   .lesson-neighbors a{color:var(--accent)}
 }
 @media screen and (width < 720px){
+  body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
+  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
   body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
@@ -5500,6 +5533,15 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   border-bottom:1.5px dotted color-mix(in srgb,var(--accent) 72%,transparent);
   vertical-align:baseline;
 }
+.gl-anchor.is-auto{
+  display:inline;padding:0;margin:0;border-radius:2px;background:none;font:inherit;
+  letter-spacing:inherit;white-space:normal;text-align:inherit;border-bottom:1px dashed currentColor;
+}
+html[data-gl-hints="off"] .gl-anchor.is-auto{
+  appearance:none;pointer-events:none;color:inherit!important;-webkit-text-fill-color:currentColor;
+  background:none;border:0;opacity:1;cursor:text;
+}
+@media print{.gl-anchor.is-auto{color:inherit!important;border:none!important;background:none!important}}
 .gl-anchor.is-code{
   font:700 .88em/1.46 ui-monospace,SFMono-Regular,Menlo,monospace;
   padding:1px 7px;border:1px dashed color-mix(in srgb,var(--accent) 52%,transparent);
@@ -6004,6 +6046,18 @@ html[data-style="brutalist"] body.is-open-layout .term-content .gl-fold.is-open{
 .term-content :is(.bo-vdetail-en,.bo-jump-btn,.bo-vdetail-tier.is-core,.gl-scope.is-exam){
   color:color-mix(in srgb,var(--accent) 72%,var(--ink));
 }
+#gl-side-note{
+  position:sticky;top:0;z-index:3;margin:0 0 16px;width:100%;max-height:calc(100dvh - 136px);
+  overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--lab-border-soft);
+  border-radius:16px;background:var(--lab-surface);color:var(--ink);box-shadow:0 3px 10px #0001;
+}
+#gl-side-note .term-content{padding:0;max-height:none}
+#gl-side-note .bo-vdetail-def{font-size:14px}
+.gl-auto-detail{overflow-wrap:anywhere}
+.gl-auto-detail .bo-vdetail-hd{display:grid;gap:5px}
+.gl-auto-detail .bo-vdetail-en{font:800 18px/1.25 var(--round)}
+.gl-auto-detail .bo-vdetail-zh{font-size:15px}
+.gl-auto-detail .bo-vdetail-actions{gap:6px;flex-wrap:wrap}
 @media (width < 768px){
   html:has(.term-popup[open]){overflow:hidden;overscroll-behavior:none}
   .term-popup{
@@ -6024,7 +6078,13 @@ html[data-motion="off"] .term-popup::backdrop{transition:none}
 @media (prefers-reduced-motion:reduce){
   .term-popup,.term-popup::backdrop{transition:none}
 }
-@media print{.term-popup,.term-popup::backdrop{display:none!important}}
+body.is-focus .term-popup.is-auto-sheet::backdrop{background:rgba(12,15,32,.3)}
+body.is-focus .term-popup.is-auto-sheet{
+  inset:auto 0 0;margin:auto;width:min(560px,100%);max-height:46dvh;border-radius:22px 22px 0 0;
+}
+.is-auto-sheet::before{display:none}
+.is-auto-sheet .term-content{max-height:calc(46dvh - 28px)}
+@media print{#gl-side-note,.term-popup,.term-popup::backdrop{display:none!important}}
 .bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bo-dict-link{
   display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
@@ -6264,6 +6324,11 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
+  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
+  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
+    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
+  }
+  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -6437,7 +6502,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     return { mode, prefs };
   }
   return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
-})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
+})().hydrate();try{if(localStorage.getItem("learn.bilingualHints")==="off")document.documentElement.dataset.glHints="off";var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -6445,13 +6510,18 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
       <a class="site-brand" href="../../../../index.html"><span class="dot"></span><span>Learn</span></a>
       <button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">综合科学 · 生物学 §1.3</span><span class="site-ctx-short">§1.3 目录</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>
     </div>
+
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
+      <a class="lab-btn is-ghost site-rev-btn" href="../../../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
       <a class="lab-btn is-ghost" href="../../../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
     </div>
   </div>
 </header>
+<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+    <a href="../../index.html" aria-current="page">星图与目录</a><a href="../../glossary.html">双语词典</a><a href="../../exam-midterm.html">期中冲刺</a><a href="../../exam-final.html">期末冲刺</a>
+  </nav>
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -6565,6 +6635,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
 
+        <button type="button" class="switch-pill" data-gl-toggle aria-pressed="true">双语术语提示</button>
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
         <button type="button" class="switch-pill" data-reset-lesson>重学本节</button>
       </div>
@@ -6613,7 +6684,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>20 种氨基酸只有 R 基不同，却决定了整条肽链如何自我折叠</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">如果说 DNA 是写在总部里的设计图纸，那<strong>蛋白质（proteins）</strong>就是把图纸变成现实的全部施工队——它们占绝大多数细胞干重的 50% 以上，包揽了催化（<strong>enzymes</strong>）、防御（antibodies）、储存（seed proteins）、运输（<strong>hemoglobin</strong>）、细胞通讯（receptors）、运动（actin & myosin）和结构支撑（<strong>collagen</strong>）等几乎全部活计。每一种功能都依赖蛋白质独特的三维立体形状，能像钥匙配锁孔一样精准识别并结合特定目标分子。</p></div><div class="on-para" data-on-para="1"><p class="on-p">所有蛋白质都由同一套 20 种 <button type="button" class="gl-anchor" data-gl-key="b0-p1-amino_acid" data-press aria-haspopup="dialog" aria-expanded="false"><span>氨基酸（Amino Acid）</span><i class="gl-plus" aria-hidden="true"></i></button> 拼成。两个氨基酸通过脱水缩合，把前一个的羧基与后一个的氨基连成一条共价<strong>肽键（peptide bond）</strong>；成百上千个氨基酸首尾串成一条不分支的<strong>多肽链（polypeptide）</strong>。请特别留意方向性：整条多肽链一端露出游离氨基，叫 <strong>N-端（N-terminus）</strong>；另一端露出游离羧基，叫 <strong>C-端（C-terminus）</strong>。而且考试很爱区分两个词：<strong>polypeptide</strong> 指化学意义上的氨基酸长链，<strong>protein</strong> 才指精确折叠好、真正具备生物学功能的成品（它可能由 1 条链折成，也可能像血红蛋白那样由 4 条链拼装而成）。</p></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">如果说 <button type="button" class="gl-anchor is-auto" data-gl-auto="dna" aria-expanded="false" aria-haspopup="dialog">DNA</button> 是写在总部里的设计图纸，那<strong>蛋白质（proteins）</strong>就是把图纸变成现实的全部施工队——它们占绝大多数细胞干重的 50% 以上，包揽了催化（<strong>enzymes</strong>）、防御（<button type="button" class="gl-anchor is-auto" data-gl-auto="antibody" aria-expanded="false" aria-haspopup="dialog">antibodies</button>）、储存（seed proteins）、运输（<strong>hemoglobin</strong>）、细胞通讯（receptors）、运动（actin & myosin）和结构支撑（<strong>collagen</strong>）等几乎全部活计。每一种功能都依赖蛋白质独特的三维立体形状，能像钥匙配锁孔一样精准识别并结合特定目标分子。</p></div><div class="on-para" data-on-para="1"><p class="on-p">所有蛋白质都由同一套 20 种 <button type="button" class="gl-anchor" data-gl-key="b0-p1-amino_acid" data-press aria-haspopup="dialog" aria-expanded="false"><span>氨基酸（Amino Acid）</span><i class="gl-plus" aria-hidden="true"></i></button> 拼成。两个氨基酸通过脱水缩合，把前一个的羧基与后一个的氨基连成一条共价<strong>肽键（<button type="button" class="gl-anchor is-auto" data-gl-auto="peptide-bond" aria-expanded="false" aria-haspopup="dialog">peptide bond</button>）</strong>；成百上千个氨基酸首尾串成一条不分支的<strong>多肽链（polypeptide）</strong>。请特别留意方向性：整条多肽链一端露出游离氨基，叫 <strong>N-端（N-terminus）</strong>；另一端露出游离羧基，叫 <strong>C-端（C-terminus）</strong>。而且考试很爱区分两个词：<strong>polypeptide</strong> 指化学意义上的氨基酸长链，<strong>protein</strong> 才指精确折叠好、真正具备生物学功能的成品（它可能由 1 条链折成，也可能像血红蛋白那样由 4 条链拼装而成）。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-amino_acid">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6692,7 +6763,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>一条刚出厂的氨基酸长丝，怎么凭自身化学力一步步折出四级结构？</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">理解蛋白质折叠最好的办法，是跟着一条刚从核糖体吐出来的崭新多肽链，按时间顺序看它如何完成四步变形。第一步是<strong>一级结构（Primary Structure）</strong>——由基因 DNA 直接指定的氨基酸线性排列顺序，相邻氨基酸之间靠牢不可破的共价肽键（peptide bonds）串在一起。千万别小看这串「字母表」：人体血红蛋白 β 亚基全长 146 个氨基酸，只要第 6 位上一个带负电的亲水<strong>谷氨酸（Glu）</strong>错换成了非极性疏水的<strong>缬氨酸（Val）</strong>，脱氧后的血红蛋白表面就会多出一块黏糊糊的疏水补丁，分子彼此粘成硬纤维棒，把柔韧的圆盘红细胞拉成脆弱的镰刀——这就是经典的<strong>镰刀型贫血（sickle-cell disease）</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">多肽链刚串出来，甚至还没顾上管侧链 R 基长什么样，主链骨架（polypeptide backbone）自己就先动起来了——这就是<strong>二级结构（Secondary Structure）</strong>。因为多肽主链上周期性重复着带部分负电的羰基氧（<code class="ic">C=O</code>）和带部分正电的氨基氢（<code class="ic">N-H</code>），它们会在局部自动拉起一排排氢键：同一段链每隔 4 个氨基酸拉一下，就会卷成弹簧般的 <strong>α 螺旋（alpha helix）</strong>；相邻两段主链并排拉手，则会折成手风琴似的 <strong>β 折叠片（beta pleated sheet）</strong>。请把这句刻进直觉里：<strong>二级结构的氢键全部来自主链骨架，跟侧链 R 基一丁点关系都没有！</strong></p></div><div class="on-para" data-on-para="2"><p class="on-p">真正把这条带螺旋和折叠片的丝带揉成独特三维机器的，是第三步——<strong>三级结构（Tertiary Structure）</strong>，主角全换成了五花八门的<strong>侧链 R 基</strong>。活细胞内部是水环境：那些怕水的非极性 R 基会像油滴躲水一样，立刻集体往分子正中心蜷缩抱团（<strong>疏水相互作用 hydrophobic interaction</strong>，再靠紧密贴合的范德华力稳住），而亲水带电的 R 基顺势翻到外表面和水分子相处；与此同时，极性 R 基之间拉起氢键，带正负电荷的 R 基拉起离子键；如果折叠把两个半胱氨酸（cysteine）拉近，它们侧链上的<strong>巯基（sulfhydryl group，–SH）</strong>就有机会经氧化形成共价的<strong>二硫键（disulfide bridge, <code class="ic">-S-S-</code>）</strong>当金属铆钉。这四股 R 基作用力合力定型了单条肽链的最终三维构象。</p></div><div class="on-para" data-on-para="3"><p class="on-p">最后，如果一项任务单靠一条多肽链扛不下来，细胞就会把两条或更多条已经各自折好的独立多肽链（称作<strong>亚基 subunits</strong>）拼装成团队——这就是<strong>四级结构（Quaternary Structure）</strong>。例如支撑皮肤和肌腱的<strong>胶原蛋白（collagen）</strong>把 3 条螺旋链像麻绳一样拧成超强抗拉钢索；搬运氧气的<strong>血红蛋白（hemoglobin）</strong>把 2 条 α 链和 2 条 β 链共 4 个亚基扣在一起协同抓取氧气。如果一个功能蛋白只有 1 条肽链，它的结构就止步于三级。看清这四步物理动作后，下面这张 3D 折叠剖面与交互导图就一目了然了：</p></div>
+    <div class="on-para" data-on-para="0"><p class="on-p">理解蛋白质折叠最好的办法，是跟着一条刚从核糖体吐出来的崭新多肽链，按时间顺序看它如何完成四步变形。第一步是<strong>一级结构（<button type="button" class="gl-anchor is-auto" data-gl-auto="primary-structure" aria-expanded="false" aria-haspopup="dialog">Primary Structure</button>）</strong>——由基因 DNA 直接指定的氨基酸线性排列顺序，相邻氨基酸之间靠牢不可破的共价肽键（peptide bonds）串在一起。千万别小看这串「字母表」：人体血红蛋白 β 亚基全长 146 个氨基酸，只要第 6 位上一个带负电的亲水<strong>谷氨酸（Glu）</strong>错换成了非极性疏水的<strong>缬氨酸（Val）</strong>，脱氧后的血红蛋白表面就会多出一块黏糊糊的疏水补丁，分子彼此粘成硬纤维棒，把柔韧的圆盘红细胞拉成脆弱的镰刀——这就是经典的<strong>镰刀型贫血（<button type="button" class="gl-anchor is-auto" data-gl-auto="sickle-cell-disease" aria-expanded="false" aria-haspopup="dialog">sickle-cell disease</button>）</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">多肽链刚串出来，甚至还没顾上管侧链 R 基长什么样，主链骨架（polypeptide backbone）自己就先动起来了——这就是<strong>二级结构（<button type="button" class="gl-anchor is-auto" data-gl-auto="secondary-structure" aria-expanded="false" aria-haspopup="dialog">Secondary Structure</button>）</strong>。因为多肽主链上周期性重复着带部分负电的羰基氧（<code class="ic">C=O</code>）和带部分正电的氨基氢（<code class="ic">N-H</code>），它们会在局部自动拉起一排排氢键：同一段链每隔 4 个氨基酸拉一下，就会卷成弹簧般的 <strong>α 螺旋（alpha helix）</strong>；相邻两段主链并排拉手，则会折成手风琴似的 <strong>β 折叠片（beta pleated sheet）</strong>。请把这句刻进直觉里：<strong>二级结构的氢键全部来自主链骨架，跟侧链 R 基一丁点关系都没有！</strong></p></div><div class="on-para" data-on-para="2"><p class="on-p">真正把这条带螺旋和折叠片的丝带揉成独特三维机器的，是第三步——<strong>三级结构（<button type="button" class="gl-anchor is-auto" data-gl-auto="tertiary-structure" aria-expanded="false" aria-haspopup="dialog">Tertiary Structure</button>）</strong>，主角全换成了五花八门的<strong>侧链 R 基</strong>。活细胞内部是水环境：那些怕水的非极性 R 基会像油滴躲水一样，立刻集体往分子正中心蜷缩抱团（<strong>疏水相互作用 hydrophobic interaction</strong>，再靠紧密贴合的范德华力稳住），而亲水带电的 R 基顺势翻到外表面和水分子相处；与此同时，极性 R 基之间拉起氢键，带正负电荷的 R 基拉起离子键；如果折叠把两个半胱氨酸（cysteine）拉近，它们侧链上的<strong>巯基（sulfhydryl group，–SH）</strong>就有机会经氧化形成共价的<strong>二硫键（<button type="button" class="gl-anchor is-auto" data-gl-auto="disulfide-bridge" aria-expanded="false" aria-haspopup="dialog">disulfide bridge</button>, <code class="ic">-S-S-</code>）</strong>当金属铆钉。这四股 R 基作用力合力定型了单条肽链的最终三维构象。</p></div><div class="on-para" data-on-para="3"><p class="on-p">最后，如果一项任务单靠一条多肽链扛不下来，细胞就会把两条或更多条已经各自折好的独立多肽链（称作<strong>亚基 subunits</strong>）拼装成团队——这就是<strong>四级结构（<button type="button" class="gl-anchor is-auto" data-gl-auto="quaternary-structure" aria-expanded="false" aria-haspopup="dialog">Quaternary Structure</button>）</strong>。例如支撑皮肤和肌腱的<strong>胶原蛋白（collagen）</strong>把 3 条螺旋链像麻绳一样拧成超强抗拉钢索；搬运氧气的<strong>血红蛋白（hemoglobin）</strong>把 2 条 α 链和 2 条 β 链共 4 个亚基扣在一起协同抓取氧气。如果一个功能蛋白只有 1 条肽链，它的结构就止步于三级。看清这四步物理动作后，下面这张 3D 折叠剖面与交互导图就一目了然了：</p></div>
 
   </section>
     <div class="smooth-fold m-dock-fold" data-m-dock-fold>
@@ -6992,7 +7063,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>煮熟的鸡蛋为什么变不回蛋清？折叠出错的细胞防线是什么？</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">维持二级、三级和四级结构的大多是氢键、疏水作用、离子键这类<strong>弱非共价相互作用</strong>。一旦细胞外环境的<strong>温度过高、pH 偏离、盐浓度剧变</strong>或接触有机溶剂，这些弱作用就会散架，蛋白质展开失去原本的三维构象与生物活性——这个过程叫<strong>变性（denaturation）</strong>。注意一个必考细节：变性破坏的是高级立体构象，<strong>并没有切断一级结构的肽键</strong>。在试管中如果条件温和且没有聚集，撤掉变性因素后部分小蛋白还能自发复性（renaturation）；但煮鸡蛋时，展开的卵清蛋白暴露出内部疏水区并彼此缠结成固体块，就再也变不回来了。</p></div><div class="on-para" data-on-para="1"><p class="on-p">在拥挤不堪的活细胞内部，刚合成出来的多肽很容易还没折好就和邻居粘成有毒聚集体（像阿尔茨海默病、帕金森病里的错误折叠蛋白）。为此细胞演化出了 <button type="button" class="gl-anchor" data-gl-key="b4-p1-chaperonin" data-press aria-haspopup="dialog" aria-expanded="false"><span>分子伴侣（Chaperonin）</span><i class="gl-plus" aria-hidden="true"></i></button> 帮高风险蛋白保驾护航——但请留意，<strong>并非所有蛋白都需要分子伴侣</strong>，很多小蛋白凭自身氨基酸序列的热力学倾向就能自发折叠到位。</p></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">维持二级、三级和四级结构的大多是氢键、疏水作用、离子键这类<strong>弱非共价相互作用</strong>。一旦细胞外环境的<strong>温度过高、pH 偏离、盐浓度剧变</strong>或接触有机溶剂，这些弱作用就会散架，蛋白质展开失去原本的三维构象与生物活性——这个过程叫<strong>变性（<button type="button" class="gl-anchor is-auto" data-gl-auto="denaturation" aria-expanded="false" aria-haspopup="dialog">denaturation</button>）</strong>。注意一个必考细节：变性破坏的是高级立体构象，<strong>并没有切断一级结构的肽键</strong>。在试管中如果条件温和且没有聚集，撤掉变性因素后部分小蛋白还能自发复性（renaturation）；但煮鸡蛋时，展开的卵清蛋白暴露出内部疏水区并彼此缠结成固体块，就再也变不回来了。</p></div><div class="on-para" data-on-para="1"><p class="on-p">在拥挤不堪的活细胞内部，刚合成出来的多肽很容易还没折好就和邻居粘成有毒聚集体（像阿尔茨海默病、帕金森病里的错误折叠蛋白）。为此细胞演化出了 <button type="button" class="gl-anchor" data-gl-key="b4-p1-chaperonin" data-press aria-haspopup="dialog" aria-expanded="false"><span>分子伴侣（Chaperonin）</span><i class="gl-plus" aria-hidden="true"></i></button> 帮高风险蛋白保驾护航——但请留意，<strong>并非所有蛋白都需要分子伴侣</strong>，很多小蛋白凭自身氨基酸序列的热力学倾向就能自发折叠到位。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b4-p1-chaperonin">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -7197,7 +7268,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>5' 端和 3' 端到底指碳环上的哪两位？为什么 DNA 比 RNA 更稳？</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">氨基酸的排列顺序并不是随机抽签，而是严格照着<strong>核酸（nucleic acids）</strong>上的指令抄出来的。核酸分为两大家族：<strong>脱氧核糖核酸（DNA）</strong>负责长期存储与跨代传递遗传信息；<strong>核糖核酸（RNA）</strong>负责把 DNA 指令转运出来并直接执行基因表达（mRNA 传信、tRNA 搬运氨基酸、rRNA 搭起核糖体催化核心）。两者共同的单体叫<strong>核苷酸（nucleotide）</strong>，由三件套组成：<strong>磷酸基团（phosphate group）</strong> + <strong>五碳糖（pentose：DNA 是脱氧核糖 deoxyribose，RNA 是核糖 ribose）</strong> + <strong>含氮碱基（nitrogenous base）</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">核苷酸通过 <button type="button" class="gl-anchor" data-gl-key="b6-p1-phosphodiester" data-press aria-haspopup="dialog" aria-expanded="false"><span>磷酸二酯键（Phosphodiester Linkage）</span><i class="gl-plus" aria-hidden="true"></i></button> 串成长链时，磷酸与五碳糖交替在外构成带负电的骨架，碱基像梯子横档一样伸向内侧。DNA 分子由<strong>两条</strong>多核苷酸链绕中心轴盘旋成<strong>双螺旋（double helix）</strong>，而且两条链的 <code class="ic">5' → 3'</code> 走向正好相反——这叫<strong>反向平行（antiparallel）</strong>，就像双向车道一样一条从上往下、一条从下往上。后续 Ch16 讲 DNA 复制为什么分前导链和后随链，根源就在这里！</p></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">氨基酸的排列顺序并不是随机抽签，而是严格照着<strong>核酸（nucleic acids）</strong>上的指令抄出来的。核酸分为两大家族：<strong>脱氧核糖核酸（DNA）</strong>负责长期存储与跨代传递遗传信息；<strong>核糖核酸（RNA）</strong>负责把 DNA 指令转运出来并直接执行基因表达（mRNA 传信、tRNA 搬运氨基酸、rRNA 搭起核糖体催化核心）。两者共同的单体叫<strong>核苷酸（<button type="button" class="gl-anchor is-auto" data-gl-auto="nucleotide" aria-expanded="false" aria-haspopup="dialog">nucleotide</button>）</strong>，由三件套组成：<strong>磷酸基团（phosphate group）</strong> + <strong>五碳糖（pentose：DNA 是脱氧核糖 deoxyribose，RNA 是核糖 ribose）</strong> + <strong>含氮碱基（nitrogenous base）</strong>。</p></div><div class="on-para" data-on-para="1"><p class="on-p">核苷酸通过 <button type="button" class="gl-anchor" data-gl-key="b6-p1-phosphodiester" data-press aria-haspopup="dialog" aria-expanded="false"><span>磷酸二酯键（Phosphodiester Linkage）</span><i class="gl-plus" aria-hidden="true"></i></button> 串成长链时，磷酸与五碳糖交替在外构成带负电的骨架，碱基像梯子横档一样伸向内侧。DNA 分子由<strong>两条</strong>多核苷酸链绕中心轴盘旋成<strong>双螺旋（double helix）</strong>，而且两条链的 <code class="ic">5' → 3'</code> 走向正好相反——这叫<strong>反向平行（<button type="button" class="gl-anchor is-auto" data-gl-auto="antiparallel" aria-expanded="false" aria-haspopup="dialog">antiparallel</button>）</strong>，就像双向车道一样一条从上往下、一条从下往上。后续 Ch16 讲 DNA 复制为什么分前导链和后随链，根源就在这里！</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b6-p1-phosphodiester">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -7944,7 +8015,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <article class="drill-item" data-drill="d-1-0" data-qplain="Which level of protein structure is stabilized primarily by hydrogen bonds along the polypeptide backbone (ind" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>1.</b> Which level of protein structure is stabilized primarily by <strong>hydrogen bonds along the polypeptide backbone</strong> (independent of R groups)?</div>
+              <div class="drill-stem"><b>1.</b> Which level of protein structure is stabilized primarily by <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="hydrogen-bond" aria-expanded="false" aria-haspopup="dialog">hydrogen bonds</button> along the <button type="button" class="gl-anchor is-auto" data-gl-auto="polypeptide-backbone" aria-expanded="false" aria-haspopup="dialog">polypeptide backbone</button></strong> (independent of <button type="button" class="gl-anchor is-auto" data-gl-auto="r-group" aria-expanded="false" aria-haspopup="dialog">R groups</button>)?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -8144,7 +8215,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-4" data-qplain="[SAQ 英文踩分练习] List three structural differences between DNA and RNA, and write the complementary DNA strand (wi" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>5.</b> [SAQ 英文踩分练习] List three structural differences between <strong>DNA</strong> and <strong>RNA</strong>, and write the complementary DNA strand (with 5' and 3' labels) for <code class="ic">5'-A T G C C A-3'</code>.</div>
+              <div class="drill-stem"><b>5.</b> [SAQ 英文踩分练习] List three structural differences between <strong>DNA</strong> and <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="rna" aria-expanded="false" aria-haspopup="dialog">RNA</button></strong>, and write the <button type="button" class="gl-anchor is-auto" data-gl-auto="cdna" aria-expanded="false" aria-haspopup="dialog">complementary DNA</button> strand (with 5' and 3' labels) for <code class="ic">5'-A T G C C A-3'</code>.</div>
               <div class="drill-zh-wrap" data-drill-zh>
                 <button type="button" class="drill-zh-btn" data-drill-zh-btn aria-expanded="false">中文题意</button>
                 <div class="smooth-fold drill-zh-fold" data-drill-zh-fold>
@@ -9580,6 +9651,8 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    reviewPrefs:"learn.reviewPrefs.v1",
+    glossary:"learn.glossary.v1",
     notes:"learn.notes.v1",
     nodes:"learn.nodes.v1",
     overlay:"learn.overlay.v1",
@@ -10649,6 +10722,22 @@ window.__learnIcon=window.__labIcon=(function(){
       Object.keys(skillMiss).forEach(function(sk){if(skillMiss[sk]>=2) out.repeatSkills++;});
       return out;
     },
+    reviewDate:function(){return new Date().toLocaleDateString("sv-SE");},
+    getReviewPrefs:function(){
+      var p=readJson(KEYS.reviewPrefs,{dailyNewLimit:15,introducedByDate:{}});
+      if(![0,10,15,25].includes(p.dailyNewLimit)) p.dailyNewLimit=15;
+      var date=this.reviewDate(), list=p.introducedByDate?.[date];
+      p.introducedByDate=Array.isArray(list)?{[date]:[...new Set(list.filter(k=>typeof k==="string"))]}:{};
+      return p;
+    },
+    setReviewPrefs:function(p){
+      if(!plainObject(p) || ![0,10,15,25].includes(p.dailyNewLimit) || !plainObject(p.introducedByDate)) return {ok:false};
+      var date=this.reviewDate(), keys=p.introducedByDate[date]||[];
+      if(!Array.isArray(keys) || !keys.every(k=>typeof k==="string")) return {ok:false};
+      // 恢复备份也不能退回当日已用额度。跨日只保留当前本地日期。
+      var seen=new Set([...(this.getReviewPrefs().introducedByDate[date]||[]),...keys]);
+      return writeJson(KEYS.reviewPrefs,{dailyNewLimit:p.dailyNewLimit,introducedByDate:{[date]:[...seen]}});
+    },
     getMemoryMap:function(){return readMemoryMap();},
     previewMemoryInterval:function(prev,grade){return scheduleMemory(prev,grade,0).intervalDays;},
     gradeMemory:function(entry, grade){
@@ -10668,8 +10757,7 @@ window.__learnIcon=window.__labIcon=(function(){
         dueAt:sched.dueAt,
         updatedAt:now
       });
-      writeMemoryMap(map);
-      return map[key];
+      return writeMemoryMap(map).ok ? map[key] : null;
     },
     importMemory:function(incoming){
       if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
@@ -10696,6 +10784,22 @@ window.__learnIcon=window.__labIcon=(function(){
   var DAY_KEY="learn-last-day";
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
+  const hintKey="learn.bilingualHints";
+  function applyHints(on){
+    document.documentElement.dataset.glHints=on?"on":"off";
+    document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.setAttribute("aria-pressed",String(on)));
+    document.querySelectorAll("[data-gl-auto]").forEach(b=>{b.disabled=!on;b.inert=!on;});
+    if(!on) document.dispatchEvent(new Event("learn:hints-off"));
+  }
+  applyHints(document.documentElement.dataset.glHints!=="off");
+  document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.addEventListener("click",()=>{
+    const on=b.getAttribute("aria-pressed")!=="true";
+    applyHints(on);
+    try{localStorage.setItem(hintKey,on?"on":"off");}catch{window.__labToast?.("未能保存阅读偏好");}
+  }));
+  window.addEventListener("storage",e=>{
+    if(!e.key || e.key===hintKey) applyHints(e.newValue!=="off");
+  });
   var STYLE_KEY="learn-style";
   var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0B0F20","card":"#131830","accent":"#E8C782","pillBg":"#45395A","primary":"#E6C27A","onPrimary":"#171324","ink":"#F4EFE3","desc":"深靛夜空中，暖金细线串起北斗七星，伴你静心夜读"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
@@ -12846,6 +12950,7 @@ window.__learnIcon=window.__labIcon=(function(){
 })();
 </script>
 <script type="application/json" id="lesson-map-data">{"courseId":"biol110","id":"biol110/w1/1.3","nodeId":"proteins-nucleic","storageKey":"biol110::node-proteins-nucleic","ledgerKeys":["biol110/w1/1.3::d-1-0","biol110/w1/1.3::d-1-1","biol110/w1/1.3::d-1-2","biol110/w1/1.3::d-1-3","biol110/w1/1.3::d-1-4","biol110/exam-midterm::bio-sp-1"],"blocks":[{"id":"side-chains","blockIndices":[0,1],"kind":"concept","title":"侧链与肽链折叠"},{"id":"folding","blockIndices":[2,3],"kind":"visual","title":"四级结构的作用力"},{"id":"denaturation","blockIndices":[4],"kind":"concept","title":"变性与错误折叠"},{"id":"polarity","blockIndices":[5,6,7],"kind":"visual","title":"核酸方向与稳定性"},{"id":"molecules-review","blockIndices":[8,9,10],"kind":"practice","title":"蛋白质与核酸自测"}]}</script>
+<script type="application/json" id="learn-auto-gloss-data">[{"slug":"dna","en":"DNA","ph":"","zhHtml":"脱氧核糖核酸","defHtml":"细胞中长期储存遗传信息的核酸。通常两条反向平行的脱氧核苷酸链通过互补碱基配对形成双螺旋。","warnHtml":""},{"slug":"antibody","en":"antibody","ph":"","zhHtml":"抗体","defHtml":"能特异性结合抗原的免疫球蛋白。典型单体由两条重链和两条轻链组成，可变区参与结合表位，恒定区影响效应功能。","warnHtml":""},{"slug":"peptide-bond","en":"peptide bond","ph":"","zhHtml":"肽键（氨基酸间共价键）","defHtml":"两个氨基酸的羧基与氨基经脱水缩合形成的共价键，串起具 N-端到 C-端方向性的多肽链。","warnHtml":"常规高温或 pH 变性（denaturation）不会打断共价肽键！"},{"slug":"primary-structure","en":"primary structure","ph":"","zhHtml":"一级结构（氨基酸线性序列）","defHtml":"由基因 DNA 直接决定的氨基酸线性排列顺序（N-端 → C-端）；单点替换（如镰刀型贫血第 6 位 Glu→Val）就可能引发后续折叠崩盘。","warnHtml":""},{"slug":"sickle-cell-disease","en":"sickle-cell disease","ph":"","zhHtml":"镰状细胞病","defHtml":"由异常血红蛋白（hemoglobin）引起的遗传病。低氧时镰状血红蛋白聚集，红细胞变形，易发生溶血和微血管阻塞。","warnHtml":""},{"slug":"secondary-structure","en":"secondary structure","ph":"","zhHtml":"二级结构（主链骨架氢键：α/β）","defHtml":"由多肽主链骨架（polypeptide backbone）上 C=O 与 N-H 之间的氢键维系的局部折叠，包括 α-helix 和 β-pleated sheet。","warnHtml":"完全与 R 基无关！只要考到 R 基就不是二级结构。"},{"slug":"tertiary-structure","en":"tertiary structure","ph":"","zhHtml":"三级结构（R 基作用力决定的三维构象）","defHtml":"单条多肽链因侧链 R 基间疏水作用、范德华力、氢键、离子键和共价链内二硫键（disulfide bridge）形成的整体三维构象。","warnHtml":""},{"slug":"disulfide-bridge","en":"disulfide bridge","ph":"","zhHtml":"二硫键（半胱氨酸间共价交联）","defHtml":"两个半胱氨酸（cysteine）侧链巯基（-SH）氧化脱氢形成的共价 -S-S- 键；链内二硫键稳固三级结构，链间二硫键稳固四级结构。","warnHtml":""},{"slug":"quaternary-structure","en":"quaternary structure","ph":"","zhHtml":"四级结构（多条亚基组装）","defHtml":"两条或更多条多肽亚基（subunits）组装成功能蛋白的整体架构（例：hemoglobin 四聚体、collagen 三螺旋）；单条肽链蛋白无四级结构。","warnHtml":""},{"slug":"denaturation","en":"denaturation","ph":"","zhHtml":"变性","defHtml":"蛋白质天然空间结构受到破坏、常导致活性丧失的过程。本课 80 °C 高温会破坏酶的三级结构（tertiary structure），低温时速率降低则主要因分子动能（kinetic energy）减小。","warnHtml":""},{"slug":"nucleotide","en":"nucleotide","ph":"[ˈnjuːklɪətaɪd]","zhHtml":"核苷酸（磷酸 + 五碳糖 + 碱基）","defHtml":"核酸的单体，由磷酸基团（phosphate group）、五碳糖（脱氧核糖或核糖）和含氮碱基三部分组成。","warnHtml":""},{"slug":"antiparallel","en":"antiparallel","ph":"[ˌæntɪˈpærəˌlel]","zhHtml":"反向平行的（5'→3' 方向相反）","defHtml":"DNA 双螺旋的两条糖-磷酸骨架 5'→3' 方向彼此相反的排列方式（一条 5'→3'，另一条 3'→5'）。","warnHtml":""},{"slug":"hydrogen-bond","en":"hydrogen bond","ph":"","zhHtml":"氢键","defHtml":"与氧或氮等电负性较强的原子相连的氢和另一电负性原子间的吸引作用。多肽主链间的氢键（hydrogen bonds）稳定 α 螺旋和 β 折叠片。","warnHtml":""},{"slug":"polypeptide-backbone","en":"polypeptide backbone","ph":"","zhHtml":"多肽主链","defHtml":"多肽中由氮、α 碳和羰基碳依次重复构成的骨架。主链上的 C=O 和 N-H 可形成稳定二级结构的氢键。","warnHtml":""},{"slug":"r-group","en":"R group","ph":"","zhHtml":"R 基 / 侧链","defHtml":"20 种氨基酸彼此唯一不同的可变侧链基团，按化学性质分非极性疏水、极性亲水与带电三类，主导蛋白质三级折叠。","warnHtml":""},{"slug":"rna","en":"RNA","ph":"","zhHtml":"核糖核酸","defHtml":"由核糖核苷酸组成的核酸，通常为单链。不同 RNA 分别参与传递遗传信息、转运氨基酸或构成核糖体。","warnHtml":""},{"slug":"cdna","en":"cDNA","ph":"","zhHtml":"互补 DNA","defHtml":"以 RNA 为模板逆转录得到的 DNA。来自已完成剪接的成熟 mRNA 的 cDNA 保留相连的外显子及相应的非翻译区。","warnHtml":""}]</script>
 <script>
 (function(){
   if(window.__labPanZoom) return;
@@ -13927,27 +14032,51 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 
   /* 单点释义与“全部展开”分离，后者仍使用原文中的可打印折展卡。 */
+  var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+  function speakTerm(raw){
+    if(!canSpeak || !raw) return;
+    try{
+      window.speechSynthesis.cancel();
+      var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+      if(!clean) return;
+      var u = new SpeechSynthesisUtterance(clean);
+      u.lang = "en-US";
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
   var activeTerm = null;
   var mobileTerm = matchMedia("(width < 768px)");
-  // 释义挂在 body。原文换页或进入打印时立即释放模态和焦点约束。
+  // 原文换页或进入打印时立即释放模态和焦点约束。
   function dismissTerm(){ if(activeTerm) activeTerm.close(false, true); }
   document.addEventListener("learn:read-mode", dismissTerm, true);
   document.addEventListener("learn:view", dismissTerm);
   window.addEventListener("beforeprint", dismissTerm);
+  document.addEventListener("learn:hints-off",function(){
+    if(activeTerm?.trigger.hasAttribute("data-gl-auto")) dismissTerm();
+  });
+  function presentation(trigger){
+    const auto=trigger.hasAttribute("data-gl-auto");
+    if(mobileTerm.matches || (auto && document.body.classList.contains("is-focus"))) return "sheet";
+    if(auto && innerWidth>=1100 && document.querySelector(".rail")?.offsetWidth) return "rail";
+    return "float";
+  }
   function openTerm(trigger, content, label){
     if(activeTerm){
       var same = activeTerm.trigger === trigger;
       activeTerm.close(false);
       if(same) return;
     }
-    var sheet = mobileTerm.matches;
+    const view=presentation(trigger), side=view==="rail", sheet=view==="sheet";
     var popup = document.createElement("dialog");
-    popup.className = "term-popup";
+    if(side) popup.id="gl-side-note";
+    else popup.className = "term-popup";
+    if(sheet && trigger.hasAttribute("data-gl-auto")) popup.classList.add("is-auto-sheet");
     popup.setAttribute("aria-label", label);
     popup.innerHTML = '<div class="term-grip" aria-hidden="true"></div><button type="button" class="term-close" aria-label="关闭释义">×</button><div class="term-content"></div>';
     var scroller = popup.querySelector(".term-content");
     scroller.appendChild(content);
-    var inline = trigger.hasAttribute("data-gl-key");
+    var inline = trigger.matches("[data-gl-key],[data-gl-auto]");
     var selected = inline ? "is-open" : "is-sel";
     var wasOpen = trigger.classList.contains(selected);
     var listeners = new AbortController();
@@ -13966,12 +14095,12 @@ window.__learnIcon=window.__labIcon=(function(){
         popup.remove();
         if(restore && trigger.isConnected && !activeTerm) trigger.focus({preventScroll:true});
       }
-      if(immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+      if(side || immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
       else setTimeout(finish, sheet ? 260 : 200);
     }
     function position(){
-      if(mobileTerm.matches !== sheet){ close(false, true); return; }
-      if(sheet) return;
+      if(presentation(trigger) !== view){ close(false, true); return; }
+      if(sheet || side) return;
       var r = trigger.getBoundingClientRect();
       var vw = document.documentElement.clientWidth, vh = window.innerHeight;
       // 深搜先触发 click，再滚向锚点。进入视口之后才因滚离而关闭。
@@ -13992,7 +14121,11 @@ window.__learnIcon=window.__labIcon=(function(){
     activeTerm = {trigger:trigger, close:close};
     trigger.classList.add(selected);
     trigger.setAttribute("aria-expanded","true");
-    document.body.appendChild(popup);
+    if(side){
+      const rail=document.querySelector(".rail");
+      rail.prepend(popup);
+      rail.scrollTop=0;
+    }else document.body.appendChild(popup);
     // 原生模态负责焦点约束。避免固定 body 改写 scrollY 和吸顶阶段栏。
     if(sheet) popup.showModal();
     else popup.show();
@@ -14019,7 +14152,10 @@ window.__learnIcon=window.__labIcon=(function(){
         start = null;
       });
     }else{
-      window.addEventListener("scroll", position, {signal:signal, passive:true});
+      if(!side) window.addEventListener("scroll", position, {signal:signal, passive:true});
+      document.addEventListener("click",function(e){
+        if(!popup.contains(e.target) && !trigger.contains(e.target) && e.target.closest("button,a,[role=button]")) close(false,true);
+      },{signal:signal,capture:true});
       document.addEventListener("pointerdown", function(e){
         if(!popup.contains(e.target) && !trigger.contains(e.target)) close(false);
       }, {signal:signal, capture:true});
@@ -14028,6 +14164,27 @@ window.__learnIcon=window.__labIcon=(function(){
       }, {signal:signal, capture:true});
     }
   }
+  const terms=JSON.parse(document.getElementById("learn-auto-gloss-data")?.textContent || "[]");
+  document.addEventListener("click",function(e){
+    const trigger=e.target.closest("[data-gl-auto]");
+    if(!trigger || trigger.disabled) return;
+    const term=terms.find(it=>it.slug===trigger.dataset.glAuto);
+    if(!term) return;
+    const detail=document.createElement("div");
+    detail.className="gl-auto-detail";
+    detail.innerHTML='<div class="bo-vdetail-hd"><strong class="bo-vdetail-en" lang="en"></strong>'+
+      '<span class="bo-vdetail-ph"></span><span class="bo-vdetail-zh">'+term.zhHtml+'</span></div>'+
+      '<div class="bo-vdetail-actions"><button type="button" class="bo-speak-btn">发音</button>'+
+      '<a class="bo-jump-btn" href="../../glossary.html#term-'+term.slug+'">跳词典 ↗</a></div>'+
+      (term.defHtml?'<p class="bo-vdetail-def">'+term.defHtml+'</p>':"")+
+      (term.warnHtml?'<div class="bo-vdetail-warn"><strong>易错提醒</strong> '+term.warnHtml+'</div>':"");
+    detail.querySelector("strong").textContent=term.en;
+    detail.querySelector(".bo-vdetail-ph").textContent=term.ph||"";
+    const speak=detail.querySelector("button");
+    speak.disabled=!canSpeak;
+    speak.onclick=()=>speakTerm(term.en);
+    openTerm(trigger,detail,term.en);
+  });
   function setGloss(key, open){
     var box = document.querySelector('[data-gl-box="'+key+'"]');
     var anc = document.querySelector('[data-gl-key="'+key+'"]');
@@ -14371,19 +14528,6 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
-    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
-    function speakTerm(raw){
-      if(!canSpeak || !raw) return;
-      try{
-        window.speechSynthesis.cancel();
-        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
-        if(!clean) return;
-        var u = new SpeechSynthesisUtterance(clean);
-        u.lang = "en-US";
-        u.rate = 0.94;
-        window.speechSynthesis.speak(u);
-      }catch(e){}
-    }
     function renderVDetail(card, idx){
       var it = vItems[idx];
       if(!it) return;

@@ -1993,6 +1993,37 @@ body.has-topbar{
   .site-ctx{display:none}
 }
 
+/* 课内导航随正文滚动，星图只在宽屏顶栏显示同一组链接。 */
+[data-gl-toggle]::after{content:"已关闭";font-weight:600;color:inherit}
+[data-gl-toggle][aria-pressed="true"]::after{content:"已开启"}
+.course-subnav{
+  display:flex;align-items:center;gap:4px;max-width:1120px;margin:0 auto;
+  padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+}
+.course-subnav::-webkit-scrollbar{display:none}
+.course-subnav a{
+  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border-radius:99px;padding:7px 14px;
+}
+.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav a:focus-visible{outline-offset:-2px}
+body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+@media(min-width:1024px){
+  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(max-width:600px){
+  .site-rev-lbl{display:none}
+  .site-actions .site-rev-btn{width:34px;padding-inline:0}
+  .course-subnav{padding-inline:12px}
+  .course-subnav a{padding-inline:18px}
+}
+@media(max-width:410px){
+  .site-actions [data-lab-theme] span{display:none}
+}
+@media print{.course-subnav{display:none!important}}
+
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
    - 两套与阅读、编程及限定配色完全正交的界面皮肤：
@@ -2050,7 +2081,7 @@ body.has-topbar{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-  body[data-cp-atlas] :is(.site-brand,.site-actions){
+  body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill){
     pointer-events:auto;border-radius:99px;border:1px solid var(--lab-border-soft);
     background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
   }
@@ -4645,6 +4676,8 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   .lesson-neighbors a{color:var(--accent)}
 }
 @media screen and (width < 720px){
+  body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
+  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
   body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
@@ -5331,6 +5364,15 @@ body.is-open-layout .tip .lbl{color:var(--on-accent)!important;opacity:.88}
   border-bottom:1.5px dotted color-mix(in srgb,var(--accent) 72%,transparent);
   vertical-align:baseline;
 }
+.gl-anchor.is-auto{
+  display:inline;padding:0;margin:0;border-radius:2px;background:none;font:inherit;
+  letter-spacing:inherit;white-space:normal;text-align:inherit;border-bottom:1px dashed currentColor;
+}
+html[data-gl-hints="off"] .gl-anchor.is-auto{
+  appearance:none;pointer-events:none;color:inherit!important;-webkit-text-fill-color:currentColor;
+  background:none;border:0;opacity:1;cursor:text;
+}
+@media print{.gl-anchor.is-auto{color:inherit!important;border:none!important;background:none!important}}
 .gl-anchor.is-code{
   font:700 .88em/1.46 ui-monospace,SFMono-Regular,Menlo,monospace;
   padding:1px 7px;border:1px dashed color-mix(in srgb,var(--accent) 52%,transparent);
@@ -5835,6 +5877,18 @@ html[data-style="brutalist"] body.is-open-layout .term-content .gl-fold.is-open{
 .term-content :is(.bo-vdetail-en,.bo-jump-btn,.bo-vdetail-tier.is-core,.gl-scope.is-exam){
   color:color-mix(in srgb,var(--accent) 72%,var(--ink));
 }
+#gl-side-note{
+  position:sticky;top:0;z-index:3;margin:0 0 16px;width:100%;max-height:calc(100dvh - 136px);
+  overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--lab-border-soft);
+  border-radius:16px;background:var(--lab-surface);color:var(--ink);box-shadow:0 3px 10px #0001;
+}
+#gl-side-note .term-content{padding:0;max-height:none}
+#gl-side-note .bo-vdetail-def{font-size:14px}
+.gl-auto-detail{overflow-wrap:anywhere}
+.gl-auto-detail .bo-vdetail-hd{display:grid;gap:5px}
+.gl-auto-detail .bo-vdetail-en{font:800 18px/1.25 var(--round)}
+.gl-auto-detail .bo-vdetail-zh{font-size:15px}
+.gl-auto-detail .bo-vdetail-actions{gap:6px;flex-wrap:wrap}
 @media (width < 768px){
   html:has(.term-popup[open]){overflow:hidden;overscroll-behavior:none}
   .term-popup{
@@ -5855,7 +5909,13 @@ html[data-motion="off"] .term-popup::backdrop{transition:none}
 @media (prefers-reduced-motion:reduce){
   .term-popup,.term-popup::backdrop{transition:none}
 }
-@media print{.term-popup,.term-popup::backdrop{display:none!important}}
+body.is-focus .term-popup.is-auto-sheet::backdrop{background:rgba(12,15,32,.3)}
+body.is-focus .term-popup.is-auto-sheet{
+  inset:auto 0 0;margin:auto;width:min(560px,100%);max-height:46dvh;border-radius:22px 22px 0 0;
+}
+.is-auto-sheet::before{display:none}
+.is-auto-sheet .term-content{max-height:calc(46dvh - 28px)}
+@media print{#gl-side-note,.term-popup,.term-popup::backdrop{display:none!important}}
 .bo-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bo-dict-link{
   display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
@@ -6095,6 +6155,11 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
+  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
+  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
+    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
+  }
+  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -6268,7 +6333,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     return { mode, prefs };
   }
   return { MKEY, MPKEY, MODES, media, prefersReduced, getMode, getPrefs, hydrate };
-})().hydrate();try{var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
+})().hydrate();try{if(localStorage.getItem("learn.bilingualHints")==="off")document.documentElement.dataset.glHints="off";var st=localStorage.getItem("learn-style");document.documentElement.setAttribute("data-style",st==="brutalist"?"brutalist":"editorial");var p=localStorage.getItem("learn-palette");var t=localStorage.getItem("learn-theme");var ns=["rose","nord","dusk","everforest","tokyo","plum","oled-obsidian","github-dark","astrolabe"];if(!p)p=t==="night"?(localStorage.getItem("learn-last-night")||"rose"):(localStorage.getItem("learn-last-day")||"paper");document.body.setAttribute("data-palette",p);if(ns.indexOf(p)>=0||(!localStorage.getItem("learn-palette")&&t==="night"))document.body.classList.add("xa-night");var rd=JSON.parse(localStorage.getItem("learn-reading")||"null");if(rd){if(rd.fs)document.documentElement.style.setProperty("--read-fs",rd.fs);if(rd.w)document.documentElement.style.setProperty("--read-max",rd.w);if(rd.lh)document.documentElement.style.setProperty("--read-lh",rd.lh);}}catch(e){}</script>
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
 <header class="site-bar">
   <div class="site-bar-in">
@@ -6276,13 +6341,18 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
       <a class="site-brand" href="../../../../index.html"><span class="dot"></span><span>Learn</span></a>
       <button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">综合科学 · 生物学 §1.2</span><span class="site-ctx-short">§1.2 目录</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>
     </div>
+
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
+      <a class="lab-btn is-ghost site-rev-btn" href="../../../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
       <a class="lab-btn is-ghost" href="../../../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
     </div>
   </div>
 </header>
+<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+    <a href="../../index.html" aria-current="page">星图与目录</a><a href="../../glossary.html">双语词典</a><a href="../../exam-midterm.html">期中冲刺</a><a href="../../exam-final.html">期末冲刺</a>
+  </nav>
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -6396,6 +6466,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <button type="button" class="lab-btn is-ghost redsheet-ctrl" id="btn-hide-all" style="display:none;padding:6px 9px">重盖</button>
         <span class="cloze-counter redsheet-ctrl" id="cloze-counter" style="display:none"></span>
 
+        <button type="button" class="switch-pill" data-gl-toggle aria-pressed="true">双语术语提示</button>
         <button type="button" class="switch-pill is-focus-btn" id="btn-focus" aria-pressed="false">◎ 专注居中</button>
         <button type="button" class="switch-pill" data-reset-lesson>重学本节</button>
       </div>
@@ -6444,7 +6515,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>三大聚合物共用同一套「脱水拼、加水拆」反应，唯一例外是脂质</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">活细胞里有成千上万种形态迥异的大分子（macromolecules），按化学家族分只有四大类：<strong>碳水化合物（carbohydrates）</strong>、<strong>脂质（lipids）</strong>、<strong>蛋白质（proteins）</strong>和<strong>核酸（nucleic acids）</strong>。先记住全章第一个必考反直觉点：其中只有碳水化合物里的<strong>多糖</strong>、蛋白质和核酸是由相似重复积木（<strong>单体 monomer</strong>）串成的真正<strong>聚合物（polymer）</strong>；<strong>脂质（lipids）是唯一不包含聚合物的大分子类别</strong>——它由甘油、脂肪酸或稠合四环等不同零件拼成，没有首尾重复的单体链。</p></div><div class="on-para" data-on-para="1"><p class="on-p">虽然糖、蛋白、核酸的单体长得完全不同，细胞拼装和拆解它们用的却是同一对可逆化学动作：把单体连成聚合物叫 <button type="button" class="gl-anchor" data-gl-key="b0-p1-condensation" data-press aria-haspopup="dialog" aria-expanded="false"><span>脱水缩合（Dehydration Reaction）</span><i class="gl-plus" aria-hidden="true"></i></button>，需要专门的酶催化且消耗能量；反过来，消化食物时把长链切回小分子单体叫 <button type="button" class="gl-anchor" data-gl-key="b0-p1-hydrolysis" data-press aria-haspopup="dialog" aria-expanded="false"><span>水解反应（Hydrolysis）</span><i class="gl-plus" aria-hidden="true"></i></button>——也就是把水分子重新掰成 <code class="ic">-H</code> 和 <code class="ic">-OH</code> 塞回断裂处。每拼 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 个单体成一条链，形成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 个共价键并脱去 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 分子水；反过来彻底水解它，也刚好消耗 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 分子水。</p></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">活细胞里有成千上万种形态迥异的大分子（<button type="button" class="gl-anchor is-auto" data-gl-auto="macromolecule" aria-expanded="false" aria-haspopup="dialog">macromolecules</button>），按化学家族分只有四大类：<strong>碳水化合物（<button type="button" class="gl-anchor is-auto" data-gl-auto="carbohydrate" aria-expanded="false" aria-haspopup="dialog">carbohydrates</button>）</strong>、<strong>脂质（<button type="button" class="gl-anchor is-auto" data-gl-auto="lipid" aria-expanded="false" aria-haspopup="dialog">lipids</button>）</strong>、<strong>蛋白质（proteins）</strong>和<strong>核酸（<button type="button" class="gl-anchor is-auto" data-gl-auto="nucleic-acid" aria-expanded="false" aria-haspopup="dialog">nucleic acids</button>）</strong>。先记住全章第一个必考反直觉点：其中只有碳水化合物里的<strong>多糖</strong>、蛋白质和核酸是由相似重复积木（<strong>单体 monomer</strong>）串成的真正<strong>聚合物（polymer）</strong>；<strong>脂质（lipids）是唯一不包含聚合物的大分子类别</strong>——它由甘油、脂肪酸或稠合四环等不同零件拼成，没有首尾重复的单体链。</p></div><div class="on-para" data-on-para="1"><p class="on-p">虽然糖、蛋白、核酸的单体长得完全不同，细胞拼装和拆解它们用的却是同一对可逆化学动作：把单体连成聚合物叫 <button type="button" class="gl-anchor" data-gl-key="b0-p1-condensation" data-press aria-haspopup="dialog" aria-expanded="false"><span>脱水缩合（Dehydration Reaction）</span><i class="gl-plus" aria-hidden="true"></i></button>，需要专门的酶催化且消耗能量；反过来，消化食物时把长链切回小分子单体叫 <button type="button" class="gl-anchor" data-gl-key="b0-p1-hydrolysis" data-press aria-haspopup="dialog" aria-expanded="false"><span>水解反应（Hydrolysis）</span><i class="gl-plus" aria-hidden="true"></i></button>——也就是把水分子重新掰成 <code class="ic">-H</code> 和 <code class="ic">-OH</code> 塞回断裂处。每拼 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 个单体成一条链，形成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 个共价键并脱去 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 分子水；反过来彻底水解它，也刚好消耗 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 分子水。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b0-p1-condensation">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6536,7 +6607,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <h2>为什么淀粉能当粮食，同样由葡萄糖拼成的纤维素却成了硬木头？</h2>
       </div>
     </div>
-    <div class="on-para" data-on-para="0"><p class="on-p">碳水化合物从最小单元<strong>单糖（monosaccharides）</strong>起步，通式接近 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord text"><span class="mord">CH</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，最核心的代表是细胞燃料<strong>葡萄糖（glucose，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">C</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">12</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>）</strong>。分类按两把尺子：一是碳骨架碳数（三碳 triose、五碳 pentose 如核糖、六碳 hexose 如葡萄糖/果糖/半乳糖），二是羰基（carbonyl group, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=O</span></span></span></span></span>）的位置——在碳链末端叫<strong>醛糖（aldose，如 glucose）</strong>，在碳链中间叫<strong>酮糖（ketose，如 fructose）</strong>。在水溶液中，五碳和六碳单糖大多会自动首尾相接卷成环状（ring form）。</p></div><div class="on-para" data-on-para="1"><p class="on-p">两个单糖通过<strong>糖苷键（glycosidic linkage）</strong>连成<strong>二糖（disaccharide）</strong>：麦芽糖（maltose = 2 分子 glucose）、蔗糖（sucrose = glucose + fructose，植物韧皮部运输糖的常见形态）、乳糖（lactose = glucose + galactose，注意 Lab 4 会专门测乳糖酶分解它）。当成百上千个单糖连成<strong>多糖（polysaccharide）</strong>时，功能立刻分化为<strong>储能（storage）</strong>与<strong>结构支撑（structural）</strong>两大阵营，而决定命运的开关正是 <button type="button" class="gl-anchor" data-gl-key="b1-p1-alpha_beta" data-press aria-haspopup="dialog" aria-expanded="false"><span><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>-葡萄糖与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span>-葡萄糖</span><i class="gl-plus" aria-hidden="true"></i></button>。</p></div><div class="gl-stack">
+    <div class="on-para" data-on-para="0"><p class="on-p">碳水化合物从最小单元<strong>单糖（monosaccharides）</strong>起步，通式接近 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord text"><span class="mord">CH</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">O</span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，最核心的代表是细胞燃料<strong>葡萄糖（glucose，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">C</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">H</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">12</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord text"><span class="mord">O</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>）</strong>。分类按两把尺子：一是碳骨架碳数（三碳 triose、五碳 pentose 如核糖、六碳 hexose 如葡萄糖/果糖/半乳糖），二是羰基（carbonyl group, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C=O</span></span></span></span></span>）的位置——在碳链末端叫<strong>醛糖（aldose，如 glucose）</strong>，在碳链中间叫<strong>酮糖（ketose，如 fructose）</strong>。在水溶液中，五碳和六碳单糖大多会自动首尾相接卷成环状（ring form）。</p></div><div class="on-para" data-on-para="1"><p class="on-p">两个单糖通过<strong>糖苷键（<button type="button" class="gl-anchor is-auto" data-gl-auto="glycosidic-linkage" aria-expanded="false" aria-haspopup="dialog">glycosidic linkage</button>）</strong>连成<strong>二糖（disaccharide）</strong>：麦芽糖（maltose = 2 分子 glucose）、蔗糖（sucrose = glucose + fructose，植物韧皮部运输糖的常见形态）、乳糖（lactose = glucose + galactose，注意 Lab 4 会专门测乳糖酶分解它）。当成百上千个单糖连成<strong>多糖（polysaccharide）</strong>时，功能立刻分化为<strong>储能（storage）</strong>与<strong>结构支撑（structural）</strong>两大阵营，而决定命运的开关正是 <button type="button" class="gl-anchor" data-gl-key="b1-p1-alpha_beta" data-press aria-haspopup="dialog" aria-expanded="false"><span><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>-葡萄糖与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span>-葡萄糖</span><i class="gl-plus" aria-hidden="true"></i></button>。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b1-p1-alpha_beta">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6549,7 +6620,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
                     <p>D-葡萄糖在水溶液中关环时，1 号碳上的羟基（<code class="ic">-OH</code>）可以朝环平面下方（相对 6 号碳 <code class="ic">-CH2OH</code> 位于异侧，称 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 构型</strong>），也可以朝环平面上方（与 <code class="ic">-CH2OH</code> 同侧，称 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 构型</strong>）。这个碳成键后的构型决定它形成的是 α 糖苷键（alpha-glycosidic linkage）还是 β 糖苷键（beta-glycosidic linkage），进而影响多糖链的形状。</p>
                   </div>
                 </div>
-              </div></div><div class="on-para" data-on-para="2"><p class="on-p">用 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>-葡萄糖</strong> 拼出的多糖（植物的<strong>淀粉 starch</strong>，包括以 α-1,4 键相连的直链淀粉（amylose）和带有 α-1,6 分支点的支链淀粉（amylopectin），以及储存在动物肝脏与肌肉中的 <button type="button" class="gl-anchor" data-gl-key="b1-p2-glycogen_branch" data-press aria-haspopup="dialog" aria-expanded="false"><span>糖原（Glycogen）高度分支</span><i class="gl-plus" aria-hidden="true"></i></button>），链条自然卷曲成松散的<strong>螺旋（helix）</strong>，而且人类消化酶的活性位点恰好能卡住 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 糖苷键把它们水解供能。但换成 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span>-葡萄糖</strong> 拼出的植物细胞壁成分<strong>纤维素（cellulose）</strong>时，每个葡萄糖单体都必须相对前一个翻转 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6741em;"></span><span class="mord">18</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6741em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∘</span></span></span></span></span></span></span></span></span></span></span>，整条链拉得笔直且零分支；相邻的直链之间靠密密麻麻的<strong>氢键（hydrogen bonds）</strong>抱成粗壮的微纤丝（microfibrils），抗拉强度惊人。人体消化酶根本认不出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 糖苷键，所以纤维素只能作为膳食纤维（insoluble fiber）穿肠而过，只有牛和白蚁靠肠道共生微生物才能消化它。另一种结构多糖是<strong>几丁质（chitin）</strong>，存在于节肢动物外骨骼和真菌细胞壁中，特点是它的葡萄糖单体上多接了一个含<strong>氮（nitrogen）</strong>的侧基。</p></div><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="2"><p class="on-p">用 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>-葡萄糖</strong> 拼出的多糖（植物的<strong>淀粉 starch</strong>，包括以 α-1,4 键相连的直链淀粉（amylose）和带有 α-1,6 分支点的支链淀粉（amylopectin），以及储存在动物肝脏与肌肉中的 <button type="button" class="gl-anchor" data-gl-key="b1-p2-glycogen_branch" data-press aria-haspopup="dialog" aria-expanded="false"><span>糖原（Glycogen）高度分支</span><i class="gl-plus" aria-hidden="true"></i></button>），链条自然卷曲成松散的<strong>螺旋（helix）</strong>，而且人类消化酶的活性位点恰好能卡住 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 糖苷键把它们水解供能。但换成 <strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span>-葡萄糖</strong> 拼出的植物细胞壁成分<strong>纤维素（<button type="button" class="gl-anchor is-auto" data-gl-auto="cellulose" aria-expanded="false" aria-haspopup="dialog">cellulose</button>）</strong>时，每个葡萄糖单体都必须相对前一个翻转 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6741em;"></span><span class="mord">18</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6741em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∘</span></span></span></span></span></span></span></span></span></span></span>，整条链拉得笔直且零分支；相邻的直链之间靠密密麻麻的<strong>氢键（hydrogen bonds）</strong>抱成粗壮的微纤丝（microfibrils），抗拉强度惊人。人体消化酶根本认不出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 糖苷键，所以纤维素只能作为膳食纤维（insoluble fiber）穿肠而过，只有牛和白蚁靠肠道共生微生物才能消化它。另一种结构多糖是<strong>几丁质（<button type="button" class="gl-anchor is-auto" data-gl-auto="chitin" aria-expanded="false" aria-haspopup="dialog">chitin</button>）</strong>，存在于节肢动物外骨骼和真菌细胞壁中，特点是它的葡萄糖单体上多接了一个含<strong>氮（nitrogen）</strong>的侧基。</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b1-p2-glycogen_branch">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -6815,7 +6886,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
                     <p>氧原子电负性远高于氢，把共用电子强烈拉向自己，使水分子带明显正负局部电荷，能彼此拉起氢键；而碳与氢电负性几乎相等，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">C-H</span></span></span></span></span> 键电子均匀分布、没有局部电荷，水分子抓不住它。模拟卷第 3 题明确考了：磷脂脂肪酸尾链疏水，是因为 <strong>they have no charges to which water molecules can adhere</strong>。</p>
                   </div>
                 </div>
-              </div></div><div class="on-para" data-on-para="1"><p class="on-p">生物学里最重要的三类脂质，各自承担完全不同的任务：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>脂肪（Fats / Triacylglycerols，甘油三酯）</strong>：由 1 分子三碳<strong>甘油（glycerol）</strong> + 3 条长链<strong>脂肪酸（fatty acids）</strong>经 3 次脱水缩合形成 3 条<strong>酯键（ester linkages）</strong>拼成。因为碳氢键极多、含氧少，每克脂肪氧化释放的能量是糖类的两倍以上，非常适合长期储能、缓冲脏器（cushion）与保暖（insulate）。</div></li><li><span class="on-list-num">2</span><div><strong>磷脂（Phospholipids）</strong>：把脂肪里的第 3 条脂肪酸换成一个带负电的<strong>磷酸基团（phosphate group，常再接一个如胆碱 choline 的小极性基团）</strong>！这一下造就了生命史上最重要的<strong>两亲分子（amphipathic molecule）</strong>——一头亲水（hydrophilic head）、两条尾巴疏水（hydrophobic tails）。把磷脂倒进水里，它不需要任何酶就能自发头朝水、尾对尾拼成<strong>磷脂双分子层（phospholipid bilayer）</strong>，也就是所有细胞膜的骨架。</div></li><li><span class="on-list-num">3</span><div><strong>类固醇（Steroids）</strong>：完全不含脂肪酸，骨架是<strong>四个稠合碳环（four fused rings）</strong>。最著名的代表是<strong>胆固醇（cholesterol）</strong>——它既是动物细胞膜流动性的双向缓冲器（§2.1 细讲），也是合成雌激素、睾酮等类固醇激素的前体。</div></li></ol></div><div class="on-para" data-on-para="2"><p class="on-p">对比饱和脂肪与不饱和脂肪时，别只背「固态/液态」，要把分子几何因果连起来：相同碳链长度下，饱和甘油三酯因为没有双键、挂载了<strong>更多的氢原子</strong>且碳链笔直，分子间范德华力贴合紧密；而不饱和脂肪酸的 <button type="button" class="gl-anchor" data-gl-key="b4-p2-cis_trans" data-press aria-haspopup="dialog" aria-expanded="false"><span>顺式双键折弯（cis-kink）</span><i class="gl-plus" aria-hidden="true"></i></button> 硬生生把相邻分子撑开。这个几何直觉下一周讲细胞膜耐寒适应时会直接复用！</p></div><div class="gl-stack">
+              </div></div><div class="on-para" data-on-para="1"><p class="on-p">生物学里最重要的三类脂质，各自承担完全不同的任务：</p><ol class="on-list"><li><span class="on-list-num">1</span><div><strong>脂肪（Fats / Triacylglycerols，甘油三酯）</strong>：由 1 分子三碳<strong>甘油（glycerol）</strong> + 3 条长链<strong>脂肪酸（fatty acids）</strong>经 3 次脱水缩合形成 3 条<strong>酯键（<button type="button" class="gl-anchor is-auto" data-gl-auto="ester-linkage" aria-expanded="false" aria-haspopup="dialog">ester linkages</button>）</strong>拼成。因为碳氢键极多、含氧少，每克脂肪氧化释放的能量是糖类的两倍以上，非常适合长期储能、缓冲脏器（cushion）与保暖（insulate）。</div></li><li><span class="on-list-num">2</span><div><strong>磷脂（<button type="button" class="gl-anchor is-auto" data-gl-auto="phospholipid" aria-expanded="false" aria-haspopup="dialog">Phospholipids</button>）</strong>：把脂肪里的第 3 条脂肪酸换成一个带负电的<strong>磷酸基团（phosphate group，常再接一个如胆碱 choline 的小极性基团）</strong>！这一下造就了生命史上最重要的<strong>两亲分子（<button type="button" class="gl-anchor is-auto" data-gl-auto="amphipathic" aria-expanded="false" aria-haspopup="dialog">amphipathic</button> molecule）</strong>——一头亲水（hydrophilic head）、两条尾巴疏水（hydrophobic tails）。把磷脂倒进水里，它不需要任何酶就能自发头朝水、尾对尾拼成<strong>磷脂双分子层（phospholipid bilayer）</strong>，也就是所有细胞膜的骨架。</div></li><li><span class="on-list-num">3</span><div><strong>类固醇（<button type="button" class="gl-anchor is-auto" data-gl-auto="steroid" aria-expanded="false" aria-haspopup="dialog">Steroids</button>）</strong>：完全不含脂肪酸，骨架是<strong>四个稠合碳环（four fused rings）</strong>。最著名的代表是<strong>胆固醇（<button type="button" class="gl-anchor is-auto" data-gl-auto="cholesterol" aria-expanded="false" aria-haspopup="dialog">cholesterol</button>）</strong>——它既是动物细胞膜流动性的双向缓冲器（§2.1 细讲），也是合成雌激素、睾酮等类固醇激素的前体。</div></li></ol></div><div class="on-para" data-on-para="2"><p class="on-p">对比饱和脂肪与不饱和脂肪时，别只背「固态/液态」，要把分子几何因果连起来：相同碳链长度下，饱和甘油三酯因为没有双键、挂载了<strong>更多的氢原子</strong>且碳链笔直，分子间范德华力贴合紧密；而不饱和脂肪酸的 <button type="button" class="gl-anchor" data-gl-key="b4-p2-cis_trans" data-press aria-haspopup="dialog" aria-expanded="false"><span>顺式双键折弯（cis-kink）</span><i class="gl-plus" aria-hidden="true"></i></button> 硬生生把相邻分子撑开。这个几何直觉下一周讲细胞膜耐寒适应时会直接复用！</p></div><div class="gl-stack">
               <div class="smooth-fold is-card-fold gl-fold" data-gl-box="b4-p2-cis_trans">
                 <div class="smooth-fold-in">
                   <div class="gl-card-inner">
@@ -7518,7 +7589,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <article class="drill-item" data-drill="d-1-0" data-qplain="[Mock Exam 真题] Nutritionally, saturated triacylglycerols are considered less healthful than unsaturated triacy" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>1.</b> [Mock Exam 真题] Nutritionally, <strong>saturated triacylglycerols</strong> are considered less healthful than unsaturated triacylglycerols. What is the difference between them?</div>
+              <div class="drill-stem"><b>1.</b> [Mock Exam 真题] Nutritionally, <strong>saturated <button type="button" class="gl-anchor is-auto" data-gl-auto="triacylglycerol" aria-expanded="false" aria-haspopup="dialog">triacylglycerols</button></strong> are considered less healthful than unsaturated triacylglycerols. What is the difference between them?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7568,7 +7639,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-1" data-qplain="[Mock Exam 真题] The fatty acid tails of a phospholipid are ______ because they ______." data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>2.</b> [Mock Exam 真题] The fatty acid tails of a <strong>phospholipid</strong> are ______ because they ______.</div>
+              <div class="drill-stem"><b>2.</b> [Mock Exam 真题] The <button type="button" class="gl-anchor is-auto" data-gl-auto="fatty-acid" aria-expanded="false" aria-haspopup="dialog">fatty acid</button> tails of a <strong>phospholipid</strong> are ______ because they ______.</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7618,7 +7689,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-2" data-qplain="[Mock Exam 真题] Some lipids are formed when fatty acids are linked to glycerol. These subunits are linked toget" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>3.</b> [Mock Exam 真题] Some lipids are formed when fatty acids are linked to glycerol. These subunits are linked together by ______.</div>
+              <div class="drill-stem"><b>3.</b> [Mock Exam 真题] Some lipids are formed when fatty acids are linked to <button type="button" class="gl-anchor is-auto" data-gl-auto="glycerol" aria-expanded="false" aria-haspopup="dialog">glycerol</button>. These <button type="button" class="gl-anchor is-auto" data-gl-auto="subunit" aria-expanded="false" aria-haspopup="dialog">subunits</button> are linked together by ______.</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7668,7 +7739,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-3" data-qplain="Which of the following classes of biological molecules does NOT include true polymers built from repeating mon" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>4.</b> Which of the following classes of biological molecules does <strong>NOT</strong> include true polymers built from repeating monomers?</div>
+              <div class="drill-stem"><b>4.</b> Which of the following classes of biological molecules does <strong>NOT</strong> include true <button type="button" class="gl-anchor is-auto" data-gl-auto="polymer" aria-expanded="false" aria-haspopup="dialog">polymers</button> built from repeating <button type="button" class="gl-anchor is-auto" data-gl-auto="monomer" aria-expanded="false" aria-haspopup="dialog">monomers</button>?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -7718,7 +7789,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </article><article class="drill-item" data-drill="d-1-4" data-qplain="Why can humans readily digest starch and glycogen, yet cannot digest cellulose, even though all three are poly" data-state="none">
           <div class="drill-row">
             <div class="drill-q">
-              <div class="drill-stem"><b>5.</b> Why can humans readily digest <strong>starch</strong> and <strong>glycogen</strong>, yet cannot digest <strong>cellulose</strong>, even though all three are polymers of glucose?</div>
+              <div class="drill-stem"><b>5.</b> Why can humans readily digest <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="starch" aria-expanded="false" aria-haspopup="dialog">starch</button></strong> and <strong><button type="button" class="gl-anchor is-auto" data-gl-auto="glycogen" aria-expanded="false" aria-haspopup="dialog">glycogen</button></strong>, yet cannot digest <strong>cellulose</strong>, even though all three are polymers of <button type="button" class="gl-anchor is-auto" data-gl-auto="glucose" aria-expanded="false" aria-haspopup="dialog">glucose</button>?</div>
 
             </div>
             <div class="stamp-group" role="group" aria-label="解题过程判定">
@@ -9160,6 +9231,8 @@ window.__learnIcon=window.__labIcon=(function(){
     aiByok:"learn-ai-byok-v1",
     ledger:"learn.ledger.v1",
     memory:"learn.memory.v1",
+    reviewPrefs:"learn.reviewPrefs.v1",
+    glossary:"learn.glossary.v1",
     notes:"learn.notes.v1",
     nodes:"learn.nodes.v1",
     overlay:"learn.overlay.v1",
@@ -10229,6 +10302,22 @@ window.__learnIcon=window.__labIcon=(function(){
       Object.keys(skillMiss).forEach(function(sk){if(skillMiss[sk]>=2) out.repeatSkills++;});
       return out;
     },
+    reviewDate:function(){return new Date().toLocaleDateString("sv-SE");},
+    getReviewPrefs:function(){
+      var p=readJson(KEYS.reviewPrefs,{dailyNewLimit:15,introducedByDate:{}});
+      if(![0,10,15,25].includes(p.dailyNewLimit)) p.dailyNewLimit=15;
+      var date=this.reviewDate(), list=p.introducedByDate?.[date];
+      p.introducedByDate=Array.isArray(list)?{[date]:[...new Set(list.filter(k=>typeof k==="string"))]}:{};
+      return p;
+    },
+    setReviewPrefs:function(p){
+      if(!plainObject(p) || ![0,10,15,25].includes(p.dailyNewLimit) || !plainObject(p.introducedByDate)) return {ok:false};
+      var date=this.reviewDate(), keys=p.introducedByDate[date]||[];
+      if(!Array.isArray(keys) || !keys.every(k=>typeof k==="string")) return {ok:false};
+      // 恢复备份也不能退回当日已用额度。跨日只保留当前本地日期。
+      var seen=new Set([...(this.getReviewPrefs().introducedByDate[date]||[]),...keys]);
+      return writeJson(KEYS.reviewPrefs,{dailyNewLimit:p.dailyNewLimit,introducedByDate:{[date]:[...seen]}});
+    },
     getMemoryMap:function(){return readMemoryMap();},
     previewMemoryInterval:function(prev,grade){return scheduleMemory(prev,grade,0).intervalDays;},
     gradeMemory:function(entry, grade){
@@ -10248,8 +10337,7 @@ window.__learnIcon=window.__labIcon=(function(){
         dueAt:sched.dueAt,
         updatedAt:now
       });
-      writeMemoryMap(map);
-      return map[key];
+      return writeMemoryMap(map).ok ? map[key] : null;
     },
     importMemory:function(incoming){
       if(!incoming || typeof incoming!=="object" || Array.isArray(incoming)) return;
@@ -10276,6 +10364,22 @@ window.__learnIcon=window.__labIcon=(function(){
   var DAY_KEY="learn-last-day";
   var NIGHT_KEY="learn-last-night";
   var READ_KEY="learn-reading";
+  const hintKey="learn.bilingualHints";
+  function applyHints(on){
+    document.documentElement.dataset.glHints=on?"on":"off";
+    document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.setAttribute("aria-pressed",String(on)));
+    document.querySelectorAll("[data-gl-auto]").forEach(b=>{b.disabled=!on;b.inert=!on;});
+    if(!on) document.dispatchEvent(new Event("learn:hints-off"));
+  }
+  applyHints(document.documentElement.dataset.glHints!=="off");
+  document.querySelectorAll("[data-gl-toggle]").forEach(b=>b.addEventListener("click",()=>{
+    const on=b.getAttribute("aria-pressed")!=="true";
+    applyHints(on);
+    try{localStorage.setItem(hintKey,on?"on":"off");}catch{window.__labToast?.("未能保存阅读偏好");}
+  }));
+  window.addEventListener("storage",e=>{
+    if(!e.key || e.key===hintKey) applyHints(e.newValue!=="off");
+  });
   var STYLE_KEY="learn-style";
   var PALS=[{"id":"paper","name":"暖米宣纸","mode":"day","cat":"reading","bg":"#FFF7E8","card":"#FFFFFF","accent":"#15776F","pillBg":"#15776F","primary":"#C8461E","onPrimary":"#FFFFFF","ink":"#1D1B3A","desc":"Learn 默认温润宣纸，高对比度日常精读"},{"id":"sage","name":"豆沙护眼绿","mode":"day","cat":"reading","bg":"#ECF4EC","card":"#F7FBF6","accent":"#1B6B53","pillBg":"#1B6B53","primary":"#B95416","onPrimary":"#FFFFFF","ink":"#162B22","desc":"低蓝光 Kindle 护眼豆绿，久看推导最松弛"},{"id":"sepia","name":"羊皮暖褐","mode":"day","cat":"reading","bg":"#F4EAD5","card":"#FBF6EA","accent":"#8A4F1E","pillBg":"#8A4F1E","primary":"#B24A1A","onPrimary":"#FFFFFF","ink":"#332517","desc":"Apple Books / Solarized 暖纸，强光防眩光"},{"id":"mist","name":"晴空雾蓝","mode":"day","cat":"reading","bg":"#EEF3F8","card":"#FAFCFF","accent":"#2457A6","pillBg":"#2457A6","primary":"#BD4626","onPrimary":"#FFFFFF","ink":"#172538","desc":"瑞士平面清爽雾蓝纸面，理工推导利落通透"},{"id":"blossom","name":"樱雾和纸","mode":"day","cat":"reading","bg":"#FAF1F3","card":"#FFFAFB","accent":"#963856","pillBg":"#963856","primary":"#B0522A","onPrimary":"#FFFFFF","ink":"#341D26","desc":"低饱和日系和纸淡樱配梅子墨色，温柔不刺眼"},{"id":"slate","name":"墨水银灰","mode":"day","cat":"reading","bg":"#F0F2F4","card":"#FFFFFF","accent":"#334E68","pillBg":"#334E68","primary":"#B54326","onPrimary":"#FFFFFF","ink":"#1C232B","desc":"极简 E-Ink 无色偏中性银灰，沉浸刷题专享"},{"id":"ayu-light","name":"Ayu 清爽白","mode":"day","cat":"code","bg":"#F7F8FA","card":"#FFFFFF","accent":"#2268A6","pillBg":"#2268A6","primary":"#B85212","onPrimary":"#FFFFFF","ink":"#1F242A","syn":["#D1641A","#2268A6","#5E8A00","#8250DF"],"desc":"GitHub / Ayu 纯净中性代码白，正文克制、代码块多色利落"},{"id":"catppuccin-latte","name":"Catppuccin 拿铁","mode":"day","cat":"code","bg":"#EFF1F5","card":"#FCFDFE","accent":"#1E66F5","pillBg":"#1E66F5","primary":"#C44909","onPrimary":"#FFFFFF","ink":"#303446","syn":["#8839EF","#1E66F5","#40A02B","#DF8E1D"],"desc":"温和浅灰蓝拿铁开发色盘，中性行内代码久看不累"},{"id":"rose","name":"暮紫夜读","mode":"night","cat":"reading","bg":"#12101A","card":"#221E2E","accent":"#B69BD9","pillBg":"#4A3A70","primary":"#E3A45E","onPrimary":"#181320","ink":"#D8D1C0","desc":"Rosé Pine 柔紫暗夜，主站经典夜读方案"},{"id":"nord","name":"极地蓝灰","mode":"night","cat":"reading","bg":"#1A202B","card":"#242B39","accent":"#7EC3D6","pillBg":"#2C5C72","primary":"#E08B63","onPrimary":"#141821","ink":"#DCE2EE","desc":"Nord / Catppuccin 冷静石板蓝，理工夜间最舒适"},{"id":"dusk","name":"暖炭琥珀","mode":"night","cat":"reading","bg":"#181512","card":"#241F1B","accent":"#E0A463","pillBg":"#66421E","primary":"#E0875E","onPrimary":"#181310","ink":"#E2D8C8","desc":"极低蓝光暖炭黑 + 琥珀墨色，深夜关灯专享"},{"id":"everforest","name":"松林苔夜","mode":"night","cat":"reading","bg":"#1A211D","card":"#232C27","accent":"#83C092","pillBg":"#2B5940","primary":"#E69875","onPrimary":"#161D19","ink":"#DFDAC8","desc":"Everforest 柔和苔藓深绿暗夜，久读温和零疲劳"},{"id":"tokyo","name":"东京深靛","mode":"night","cat":"reading","bg":"#161A28","card":"#1F2538","accent":"#7AA2F7","pillBg":"#2C4882","primary":"#F08A7B","onPrimary":"#141724","ink":"#DCE3F5","desc":"Tokyo Night Storm 清透深海靛蓝，公式层次分明"},{"id":"plum","name":"绯樱暮夜","mode":"night","cat":"reading","bg":"#1C1418","card":"#271C22","accent":"#E096A8","pillBg":"#6E2F46","primary":"#E5B567","onPrimary":"#1C1418","ink":"#EAE0E3","desc":"复古梅子绒暗夜配雾玫瑰墨色，与樱雾和纸成对"},{"id":"oled-obsidian","name":"OLED 曜石纯黑","mode":"night","cat":"code","bg":"#07080B","card":"#111319","accent":"#7EB6FF","pillBg":"#224B85","primary":"#F09362","onPrimary":"#0D0F14","ink":"#ECEFF4","syn":["#C792EA","#82AAFF","#C3E88D","#7FDBCA"],"desc":"近纯黑 OLED 极客深邃暗底，微浮深炭面板配锐利多色代码"},{"id":"github-dark","name":"GitHub 深黑极客","mode":"night","cat":"code","bg":"#0D1117","card":"#161B22","accent":"#58A6FF","pillBg":"#1F5599","primary":"#F78166","onPrimary":"#0D1117","ink":"#E6EDF3","syn":["#FF7B72","#79C0FF","#A5D6FF","#D2A8FF"],"desc":"GitHub Dark 经典超深碳黑开发界面，久刷 CS 干净通透"},{"id":"astrolabe","name":"天文星盘","mode":"night","cat":"special","bg":"#0B0F20","card":"#131830","accent":"#E8C782","pillBg":"#45395A","primary":"#E6C27A","onPrimary":"#171324","ink":"#F4EFE3","desc":"深靛夜空中，暖金细线串起北斗七星，伴你静心夜读"}];
   var STYLES=[{"id":"editorial","name":"柔和出版","en":"EDITORIAL","desc":"1.5px 柔边、轻弥散影与克制留白，长时间精读最安静顺眼"},{"id":"brutalist","name":"新粗野纸感","en":"NEO-BRUTALIST","desc":"2px 实墨描边与实体硬投影，保留早期印刷手账般的按压爽感"}];
@@ -12426,6 +12530,7 @@ window.__learnIcon=window.__labIcon=(function(){
 })();
 </script>
 <script type="application/json" id="lesson-map-data">{"courseId":"biol110","id":"biol110/w1/1.2","nodeId":"carbs-lipids","storageKey":"biol110::node-carbs-lipids","ledgerKeys":["biol110/w1/1.2::d-1-0","biol110/w1/1.2::d-1-1","biol110/w1/1.2::d-1-2","biol110/w1/1.2::d-1-3","biol110/w1/1.2::d-1-4","biol110/exam-midterm::bio-mt-1","biol110/exam-final::bio-fn-11"],"blocks":[{"id":"polymers","blockIndices":[0,1],"kind":"concept","title":"脱水缩合与水解"},{"id":"glycosidic-bonds","blockIndices":[2,3],"kind":"visual","title":"读图辨认多糖构型"},{"id":"amphipathic","blockIndices":[4,5],"kind":"concept","title":"脂质结构与疏水效应"},{"id":"structure-review","blockIndices":[6,7,8],"kind":"practice","title":"结构与功能自测"}]}</script>
+<script type="application/json" id="learn-auto-gloss-data">[{"slug":"macromolecule","en":"macromolecule","ph":"[ˌmækrəʊˈmɒləkjuːl]","zhHtml":"生物大分子","defHtml":"由成百上千原子共价连接而成的巨大生物分子，包括碳水化合物、脂质、蛋白质与核酸四大类。","warnHtml":""},{"slug":"carbohydrate","en":"carbohydrate","ph":"","zhHtml":"碳水化合物（糖类）","defHtml":"由碳、氢、氧按近似 (CH2O)n 比例组成的能源与建材大分子，包括单糖、二糖与多糖。","warnHtml":""},{"slug":"lipid","en":"lipid","ph":"","zhHtml":"脂质（唯一非聚合物大分子类）","defHtml":"不形成重复单体长链的一类疏水生物大分子，核心成员包括脂肪（甘油三酯）、磷脂与类固醇。","warnHtml":"唯一不包含真正聚合物（polymer）的生物大分子家族！"},{"slug":"nucleic-acid","en":"nucleic acid","ph":"","zhHtml":"核酸（DNA 与 RNA）","defHtml":"存储、传递并执行遗传信息的多核苷酸聚合物，包括脱氧核糖核酸（DNA）和核糖核酸（RNA）两大类。","warnHtml":""},{"slug":"glycosidic-linkage","en":"glycosidic linkage","ph":"","zhHtml":"糖苷键（α / β 构型）","defHtml":"糖的异头碳与另一基团形成的共价键，连接两个单糖时可具有 α 或 β 构型。人体能消化淀粉，却缺少切开纤维素 β-1,4 键的酶。","warnHtml":""},{"slug":"cellulose","en":"cellulose","ph":"[ˈseljuləʊs]","zhHtml":"纤维素（β-1,4 直链，植物细胞壁）","defHtml":"植物细胞壁中的 β-葡萄糖直链结构多糖，相邻链靠氢键聚成强韧微纤丝，人类消化酶无法水解。","warnHtml":""},{"slug":"chitin","en":"chitin","ph":"[ˈkaɪtɪn]","zhHtml":"几丁质（含氮结构多糖）","defHtml":"节肢动物外骨骼和真菌细胞壁中的含氮结构多糖（常考与纤维素的区别：单体带含氮侧基）。","warnHtml":""},{"slug":"ester-linkage","en":"ester linkage","ph":"","zhHtml":"酯键（连甘油与脂肪酸）","defHtml":"连接甘油的羟基与脂肪酸羧基的共价键，三条脂肪酸经三个酯键接在甘油上构成甘油三酯（triacylglycerol）。","warnHtml":"别和糖苷键（glycosidic）或肽键（peptide）混淆！"},{"slug":"phospholipid","en":"phospholipid","ph":"","zhHtml":"磷脂（两亲分子、细胞膜骨架）","defHtml":"由 1 分子甘油、2 条疏水脂肪酸尾与 1 个亲水磷酸头构成的脂质，入水后自发组装成磷脂双分子层（bilayer）。","warnHtml":""},{"slug":"amphipathic","en":"amphipathic","ph":"[ˌæmfɪˈpæθɪk]","zhHtml":"两亲性的（亲水头 + 疏水尾）","defHtml":"同一分子同时拥有亲水区（hydrophilic）和疏水区（hydrophobic），如磷脂和多数跨膜蛋白；磷脂入水后因此自发拼成双分子层。","warnHtml":""},{"slug":"steroid","en":"steroid","ph":"","zhHtml":"类固醇","defHtml":"以四个稠合碳环为共同骨架的一类脂质，环上连接的不同基团使其具有不同功能。","warnHtml":""},{"slug":"cholesterol","en":"cholesterol","ph":"[kəˈlestərɒl]","zhHtml":"胆固醇（高温限动、低温防凝缓冲器）","defHtml":"动物细胞膜中的固醇。温暖时通过限制磷脂运动（restraining phospholipid movement）降低流动性，低温时阻碍脂肪酸尾紧密排列。","warnHtml":""},{"slug":"triacylglycerol","en":"triacylglycerol","ph":"","zhHtml":"甘油三酯（脂肪：1 甘油 + 3 脂肪酸）","defHtml":"由 1 分子甘油与 3 条脂肪酸经酯键连成的中性脂肪，是生物体长期高密度储能与保暖的主要分子。","warnHtml":""},{"slug":"fatty-acid","en":"fatty acid","ph":"","zhHtml":"脂肪酸","defHtml":"一端为羧基（-COOH）、其余为长链非极性烃尾（C-H 链）的分子，决定脂肪的饱和度与物理状态。","warnHtml":""},{"slug":"glycerol","en":"glycerol","ph":"[ˈɡlɪsərɒl]","zhHtml":"甘油（三碳三羟基醇）","defHtml":"含三个碳原子、每个碳各带一个羟基（-OH）的小分子醇，充当拼装脂肪与磷脂的骨架。","warnHtml":""},{"slug":"subunit","en":"subunit","ph":"","zhHtml":"亚基","defHtml":"在多亚基蛋白质中，参与组装的一条多肽链。例如成人主要血红蛋白的四条链就是四个亚基。","warnHtml":""},{"slug":"polymer","en":"polymer","ph":"[ˈpɒlɪmə]","zhHtml":"聚合物（重复单体串成的长链）","defHtml":"由大量相同或相似小分子积木（单体）通过共价键首尾串联形成的长链大分子（多糖、蛋白、核酸属此类）。","warnHtml":""},{"slug":"monomer","en":"monomer","ph":"[ˈmɒnəmə]","zhHtml":"单体（构成聚合物的基本积木）","defHtml":"可重复连接形成聚合物的小分子单元（如单糖之于多糖、氨基酸之于多肽、核苷酸之于核酸）。","warnHtml":""},{"slug":"starch","en":"starch","ph":"","zhHtml":"植物淀粉（直链 / 支链）","defHtml":"植物用来储存能量的 α-葡萄糖多糖，包含无分支的直链淀粉（amylose）与分支的支链淀粉（amylopectin）。","warnHtml":""},{"slug":"glycogen","en":"glycogen","ph":"[ˈɡlaɪkəʊdʒən]","zhHtml":"动物糖原（高度分支，存肝与肌）","defHtml":"动物储存在肝脏和肌肉细胞中的高度分支 α-葡萄糖储能多糖，分支末端多，方便剧烈运动时快速切出葡萄糖供能。","warnHtml":""},{"slug":"glucose","en":"glucose","ph":"","zhHtml":"葡萄糖","defHtml":"一种六碳醛糖，是细胞呼吸的常用燃料，也是淀粉、糖原和纤维素的组成单元。","warnHtml":""}]</script>
 <script>
 (function(){
   if(window.__labPanZoom) return;
@@ -13265,27 +13370,51 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 
   /* 单点释义与“全部展开”分离，后者仍使用原文中的可打印折展卡。 */
+  var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
+  function speakTerm(raw){
+    if(!canSpeak || !raw) return;
+    try{
+      window.speechSynthesis.cancel();
+      var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+      if(!clean) return;
+      var u = new SpeechSynthesisUtterance(clean);
+      u.lang = "en-US";
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
   var activeTerm = null;
   var mobileTerm = matchMedia("(width < 768px)");
-  // 释义挂在 body。原文换页或进入打印时立即释放模态和焦点约束。
+  // 原文换页或进入打印时立即释放模态和焦点约束。
   function dismissTerm(){ if(activeTerm) activeTerm.close(false, true); }
   document.addEventListener("learn:read-mode", dismissTerm, true);
   document.addEventListener("learn:view", dismissTerm);
   window.addEventListener("beforeprint", dismissTerm);
+  document.addEventListener("learn:hints-off",function(){
+    if(activeTerm?.trigger.hasAttribute("data-gl-auto")) dismissTerm();
+  });
+  function presentation(trigger){
+    const auto=trigger.hasAttribute("data-gl-auto");
+    if(mobileTerm.matches || (auto && document.body.classList.contains("is-focus"))) return "sheet";
+    if(auto && innerWidth>=1100 && document.querySelector(".rail")?.offsetWidth) return "rail";
+    return "float";
+  }
   function openTerm(trigger, content, label){
     if(activeTerm){
       var same = activeTerm.trigger === trigger;
       activeTerm.close(false);
       if(same) return;
     }
-    var sheet = mobileTerm.matches;
+    const view=presentation(trigger), side=view==="rail", sheet=view==="sheet";
     var popup = document.createElement("dialog");
-    popup.className = "term-popup";
+    if(side) popup.id="gl-side-note";
+    else popup.className = "term-popup";
+    if(sheet && trigger.hasAttribute("data-gl-auto")) popup.classList.add("is-auto-sheet");
     popup.setAttribute("aria-label", label);
     popup.innerHTML = '<div class="term-grip" aria-hidden="true"></div><button type="button" class="term-close" aria-label="关闭释义">×</button><div class="term-content"></div>';
     var scroller = popup.querySelector(".term-content");
     scroller.appendChild(content);
-    var inline = trigger.hasAttribute("data-gl-key");
+    var inline = trigger.matches("[data-gl-key],[data-gl-auto]");
     var selected = inline ? "is-open" : "is-sel";
     var wasOpen = trigger.classList.contains(selected);
     var listeners = new AbortController();
@@ -13304,12 +13433,12 @@ window.__learnIcon=window.__labIcon=(function(){
         popup.remove();
         if(restore && trigger.isConnected && !activeTerm) trigger.focus({preventScroll:true});
       }
-      if(immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+      if(side || immediate || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
       else setTimeout(finish, sheet ? 260 : 200);
     }
     function position(){
-      if(mobileTerm.matches !== sheet){ close(false, true); return; }
-      if(sheet) return;
+      if(presentation(trigger) !== view){ close(false, true); return; }
+      if(sheet || side) return;
       var r = trigger.getBoundingClientRect();
       var vw = document.documentElement.clientWidth, vh = window.innerHeight;
       // 深搜先触发 click，再滚向锚点。进入视口之后才因滚离而关闭。
@@ -13330,7 +13459,11 @@ window.__learnIcon=window.__labIcon=(function(){
     activeTerm = {trigger:trigger, close:close};
     trigger.classList.add(selected);
     trigger.setAttribute("aria-expanded","true");
-    document.body.appendChild(popup);
+    if(side){
+      const rail=document.querySelector(".rail");
+      rail.prepend(popup);
+      rail.scrollTop=0;
+    }else document.body.appendChild(popup);
     // 原生模态负责焦点约束。避免固定 body 改写 scrollY 和吸顶阶段栏。
     if(sheet) popup.showModal();
     else popup.show();
@@ -13357,7 +13490,10 @@ window.__learnIcon=window.__labIcon=(function(){
         start = null;
       });
     }else{
-      window.addEventListener("scroll", position, {signal:signal, passive:true});
+      if(!side) window.addEventListener("scroll", position, {signal:signal, passive:true});
+      document.addEventListener("click",function(e){
+        if(!popup.contains(e.target) && !trigger.contains(e.target) && e.target.closest("button,a,[role=button]")) close(false,true);
+      },{signal:signal,capture:true});
       document.addEventListener("pointerdown", function(e){
         if(!popup.contains(e.target) && !trigger.contains(e.target)) close(false);
       }, {signal:signal, capture:true});
@@ -13366,6 +13502,27 @@ window.__learnIcon=window.__labIcon=(function(){
       }, {signal:signal, capture:true});
     }
   }
+  const terms=JSON.parse(document.getElementById("learn-auto-gloss-data")?.textContent || "[]");
+  document.addEventListener("click",function(e){
+    const trigger=e.target.closest("[data-gl-auto]");
+    if(!trigger || trigger.disabled) return;
+    const term=terms.find(it=>it.slug===trigger.dataset.glAuto);
+    if(!term) return;
+    const detail=document.createElement("div");
+    detail.className="gl-auto-detail";
+    detail.innerHTML='<div class="bo-vdetail-hd"><strong class="bo-vdetail-en" lang="en"></strong>'+
+      '<span class="bo-vdetail-ph"></span><span class="bo-vdetail-zh">'+term.zhHtml+'</span></div>'+
+      '<div class="bo-vdetail-actions"><button type="button" class="bo-speak-btn">发音</button>'+
+      '<a class="bo-jump-btn" href="../../glossary.html#term-'+term.slug+'">跳词典 ↗</a></div>'+
+      (term.defHtml?'<p class="bo-vdetail-def">'+term.defHtml+'</p>':"")+
+      (term.warnHtml?'<div class="bo-vdetail-warn"><strong>易错提醒</strong> '+term.warnHtml+'</div>':"");
+    detail.querySelector("strong").textContent=term.en;
+    detail.querySelector(".bo-vdetail-ph").textContent=term.ph||"";
+    const speak=detail.querySelector("button");
+    speak.disabled=!canSpeak;
+    speak.onclick=()=>speakTerm(term.en);
+    openTerm(trigger,detail,term.en);
+  });
   function setGloss(key, open){
     var box = document.querySelector('[data-gl-box="'+key+'"]');
     var anc = document.querySelector('[data-gl-key="'+key+'"]');
@@ -13709,19 +13866,6 @@ window.__learnIcon=window.__labIcon=(function(){
     var vItems = [];
     if(vDataEl){ try { vItems = JSON.parse(vDataEl.textContent || "[]"); } catch(e) {} }
 
-    var canSpeak = !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function");
-    function speakTerm(raw){
-      if(!canSpeak || !raw) return;
-      try{
-        window.speechSynthesis.cancel();
-        var clean = String(raw).split("/")[0].replace(/\([^)]*\)/g, "").trim();
-        if(!clean) return;
-        var u = new SpeechSynthesisUtterance(clean);
-        u.lang = "en-US";
-        u.rate = 0.94;
-        window.speechSynthesis.speak(u);
-      }catch(e){}
-    }
     function renderVDetail(card, idx){
       var it = vItems[idx];
       if(!it) return;

@@ -301,6 +301,13 @@ const REVIEW_CSS = `
 .rv-a4-sheet pre code{background:transparent!important;border:0!important;padding:0!important}
 
 /* ── 4. 术语与定理快闪（独立记忆轨 FSRS） ── */
+.rv-wrap [hidden]{display:none!important}
+.mem-toolbar,.mem-vault-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0}
+.mem-toolbar{color:var(--ink2);font:700 13px var(--sans);margin-bottom:6px}
+.mem-toolbar select{background:var(--lab-surface);color:var(--ink);font:inherit;padding:6px;border:1px solid var(--lab-border-soft);border-radius:8px}
+.mem-vault-row{border-bottom:1px solid var(--lab-border-soft);font:600 15px/1.65 var(--sans)}
+.mem-vault-row>div{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.mem-vault-row small{color:var(--ink2)}
 .mem-stage{
   max-width:740px;margin:0 auto;
   background:var(--lab-surface);border:2px solid var(--line);border-radius:20px;
@@ -379,7 +386,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       <button type="button" class="is-on" data-rv-mode="queue">考点重测台</button>
       <button type="button" data-rv-mode="list">错因与微教训</button>
       <button type="button" data-rv-mode="a4">A4 错题急救单</button>
-      <button type="button" data-rv-mode="memory">术语/定理快闪 (<span id="rv-mem-total">${memoryBank.filter((m) => !m.legacyOnly).length}</span>)</button>
+      <button type="button" data-rv-mode="memory">快闪 · <span id="rv-mem-total">到期 0 · 新卡 0</span></button>
     </div>
     <div class="rv-rand-pill" id="rv-rand-pill">
       <span id="rv-rand-txt"></span>
@@ -411,7 +418,17 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   </section>
   <section class="rv-pane" id="rv-pane-list"></section>
   <section class="rv-pane" id="rv-pane-a4"></section>
-  <section class="rv-pane" id="rv-pane-memory"></section>
+  <section class="rv-pane" id="rv-pane-memory">
+    <div class="mem-toolbar">
+      <div class="rv-seg is-sm" data-slide-group role="group" aria-label="快闪范围">
+        <button type="button" data-mem-view="today" class="is-on">今日队列</button>
+        <button type="button" data-mem-view="vault">全站词库 (<span id="mem-vault-count"></span>)</button>
+      </div>
+      <span id="mem-backlog"></span>
+      <label>每日新卡 <select id="mem-limit"><option>10</option><option selected>15</option><option>25</option><option value="0">不限</option></select></label>
+    </div>
+    <div id="mem-content"></div>
+  </section>
 </div>`;
 
   const pageJs = `
@@ -561,27 +578,35 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     return recs;
   }
 
-  function getMemoryDueList(){
-    var mMap=(window.LearnStore&&window.LearnStore.getMemoryMap)?window.LearnStore.getMemoryMap():{};
-    var now=Date.now();
-    // 旧版对照题只为已有进度的用户保留。新用户复习拆分后的独立词条。
-    var active=MEM_BANK.filter(function(m){return !m.legacyOnly || mMap[m.key];});
-    var pool=active.filter(function(m){return courseFilter==="all" || m.courseId===courseFilter;});
-    var due=pool.filter(function(m){
-      var rec=mMap[m.key];
-      return !rec || !rec.dueAt || rec.dueAt<=now || rec.grade==="again";
-    });
-    due.sort(function(a,b){
-      var da=memDeferOrder[a.key]||0;
-      var db=memDeferOrder[b.key]||0;
-      if(da!==db) return da-db;
-      var ra=mMap[a.key], rb=mMap[b.key];
-      var pa=!ra?1:(ra.grade==="again"?0:2);
-      var pb=!rb?1:(rb.grade==="again"?0:2);
-      if(pa!==pb) return pa-pb;
-      return Number(ra&&ra.dueAt||0)-Number(rb&&rb.dueAt||0);
-    });
-    return {all:pool,due:due,map:mMap,total:active.length};
+  var memoryView="today";
+  function getMemoryBuckets(){
+    const store=window.LearnStore, map=store.getMemoryMap(), nodes=store.getNodeMap();
+    const prefs=store.getReviewPrefs(), date=store.reviewDate();
+    const introduced=new Set(prefs.introducedByDate[date]||[]);
+    let weak={};
+    try{weak=JSON.parse(localStorage.getItem(store.KEYS.glossary))||{};}catch{}
+    const now=Date.now(), due=[], unlockedNew=[], vault=[];
+    let unlockedBacklog=0;
+    const room=prefs.dailyNewLimit ? Math.max(0,prefs.dailyNewLimit-introduced.size) : Infinity;
+    for(const card of MEM_BANK){
+      const rec=map[card.key];
+      if((card.legacyOnly && !rec) || (courseFilter!=="all" && card.courseId!==courseFilter)) continue;
+      const marked=slug=>!!weak[card.courseId+"::"+slug];
+      if(rec ? (!rec.dueAt || rec.dueAt<=now || rec.grade==="again") :
+        (card.termSlug && (marked(card.termSlug) || card.relatedSlugs?.some(marked)))){
+        due.push(card);
+        continue;
+      }
+      // 浏览索引覆盖所有非到期卡。排队时只从中选出点亮节点下的未学卡。
+      vault.push(card);
+      const node=nodes[card.nodeKey];
+      if(rec || introduced.has(card.key) || !node || node.deletedAt!=null || node.status==="unvisited") continue;
+      if(unlockedNew.length<room) unlockedNew.push(card);
+      else unlockedBacklog++;
+    }
+    const queue=due.concat(unlockedNew);
+    queue.sort((a,b)=>(memDeferOrder[a.key]||0)-(memDeferOrder[b.key]||0));
+    return {due,unlockedNew,unlockedBacklog,vault,queue,map,prefs,date};
   }
 
   function fmtDue(r){
@@ -604,12 +629,12 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     var st=window.LearnStore&&window.LearnStore.getLedgerStats
       ? window.LearnStore.getLedgerStats(courseFilter==="all"?"":courseFilter)
       : {total:0,dueNow:0,pit:0,fuzzy:0,ok:0,repeatSkills:0};
-    var memInfo=getMemoryDueList();
+    var memInfo=getMemoryBuckets();
     document.getElementById("kpi-due").textContent=String(st.dueNow);
     document.getElementById("kpi-repeat").textContent=String(st.repeatSkills||0);
     document.getElementById("kpi-ok").textContent=String(st.ok);
     document.getElementById("kpi-mem").textContent=String(memInfo.due.length);
-    document.getElementById("rv-mem-total").textContent=String(memInfo.total);
+    document.getElementById("rv-mem-total").textContent="到期 "+memInfo.due.length+" · 新卡 "+memInfo.unlockedNew.length;
     var rp=document.getElementById("rv-rand-pill");
     var rt=document.getElementById("rv-rand-txt");
     if(rp && rt){
@@ -656,10 +681,10 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     host.innerHTML='<div class="rv-skill-bar"><span class="rv-flbl">薄弱考点</span>'+
       '<div class="rv-skill-track" data-drag-scroll data-scroll-fade>'+
         '<button type="button" class="rv-sk-pill'+(skillFilter==="all"?" is-on":"")+'" data-press data-rv-skill="all">全部</button>'+
-        skills.slice(0,10).map(function(sk){
+        skills.slice(0,10).map(function(sk,index){
           var rep=sk.misses>=2;
           return '<button type="button" class="rv-sk-pill'+(rep?" is-repeat":"")+(skillFilter===sk.id?" is-on":"")+'" data-press data-rv-skill="'+escHtml(sk.id)+'">'+
-            (rep?"! ":"")+escHtml(sk.title)+' <em>'+sk.count+'</em>'+
+            (blindMode?"薄弱考点 "+(index+1)+" · "+sk.count+" 题":(rep?"! ":"")+escHtml(sk.title)+' <em>'+sk.count+'</em>')+
           '</button>';
         }).join("")+
       '</div></div>';
@@ -957,31 +982,39 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   function syncMemFlipInPlace(){
     var fold=document.getElementById("mem-back-fold");
     var btn=document.getElementById("mem-flip-btn");
-    if(fold) fold.classList.toggle("is-open",memFlipped);
+    if(fold){fold.inert=!memFlipped;fold.classList.toggle("is-open",memFlipped);}
     if(btn) btn.textContent=memFlipped?"收起背面":"翻看公式与前提";
   }
 
   function renderMemoryPane(forceRebuild){
-    var el=document.getElementById("rv-pane-memory");
-    var info=getMemoryDueList();
-    if(!info.all.length){
-      renderedMemKey="__NONE__";
-      el.innerHTML='<div class="rv-empty lab-swap-in"><h3>当前课程暂无术语或定理卡</h3><p>带有核心公式前提或术语定义的学案，会自动把记忆卡汇入此处。</p></div>';
+    const el=document.getElementById("mem-content"), info=getMemoryBuckets();
+    const browsing=memoryView==="vault";
+    document.getElementById("mem-vault-count").textContent=info.vault.length;
+    document.getElementById("mem-limit").value=info.prefs.dailyNewLimit;
+    document.getElementById("mem-backlog").textContent=info.unlockedBacklog ? "另有 "+info.unlockedBacklog+" 张待安排" : "";
+    document.querySelectorAll("[data-mem-view]").forEach(b=>{
+      const on=b.dataset.memView===memoryView;
+      b.setAttribute("aria-pressed",String(on));
+      b.classList.toggle("is-on",on);
+    });
+    window.__labSyncSlider?.(document.querySelector(".mem-toolbar .rv-seg"));
+    if(browsing || !info.queue.length){
+      memKey=null; memFlipped=false; renderedMemKey="";
+      if(browsing){
+        el.innerHTML=info.vault.map(card=>'<div class="mem-vault-row"><div><small>'+escHtml(card.courseTitle+" §"+card.secId)+'</small><div>'+card.titleHtml+'</div></div>'+
+          '<button type="button" class="lab-btn" data-mem-add="'+escHtml(card.key)+'">加入今日复习</button></div>').join("") ||
+          '<div class="rv-empty">本课暂无可添加的卡片</div>';
+      }else{
+        el.innerHTML='<div class="rv-empty lab-swap-in"><h3>今天没有待复习的卡片</h3>'+
+          '<p>完成任意小节即可解锁新卡，也可以从全站词库挑选术语。</p>'+
+          '<button type="button" class="lab-btn is-accent" data-browse-vault>浏览全站词库</button></div>';
+      }
       return;
     }
-    if(!info.due.length){
-      memKey=null;
-      renderedMemKey="__DONE__";
-      el.innerHTML='<div class="rv-empty lab-swap-in">'+
-        '<h3>今日到期快闪已刷完</h3>'+
-        '<p>共 '+info.all.length+' 张卡片均已排入间隔计划。</p>'+
-        '<button type="button" class="lab-btn is-accent" id="mem-review-all">'+window.__learnIcon("refresh")+' 提前随机复习 1 张</button>'+
-      '</div>';
-      return;
-    }
-    var card=info.due.find(function(x){return x.key===memKey;})||info.due[0];
+    var card=info.queue.find(x=>x.key===memKey)||info.queue[0];
     if(memKey!==card.key){memKey=card.key;memFlipped=false;}
     if(!forceRebuild && renderedMemKey===card.key && el.querySelector(".mem-stage")){
+      el.querySelector(".mem-remaining").textContent="待复习 "+info.queue.length+" 张";
       syncMemFlipInPlace();
       return;
     }
@@ -996,16 +1029,16 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     el.innerHTML='<article class="mem-stage '+mAnim+'">'+
       '<div class="rv-card-top">'+
         '<div class="rv-card-meta">'+
-          '<span class="rv-badge is-due">原子记忆轨</span>'+
+          '<span class="rv-badge is-due">'+(info.unlockedNew.includes(card)?"今日新卡":"到期复习")+'</span>'+
           '<span class="rv-badge">'+escHtml(card.courseTitle+" §"+card.secId)+'</span>'+
-          '<span style="font:700 12px var(--sans);color:var(--ink2)">待刷 '+info.due.length+' / '+info.all.length+' 张</span>'+
+          '<span class="mem-remaining" style="font:700 12px var(--sans);color:var(--ink2)">待复习 '+info.queue.length+' 张</span>'+
         '</div>'+
         '<a class="lab-btn is-ghost" href="'+card.href+'" style="padding:5px 10px;font-size:12px">原学案 →</a>'+
       '</div>'+
       '<div class="lbl" style="margin-bottom:2px">'+escHtml(card.label||"定理与前提")+'</div>'+
       '<h2 class="mem-front-title">'+card.titleHtml+'</h2>'+
       '<div><button type="button" class="lab-btn is-accent" id="mem-flip-btn">翻看公式与前提</button></div>'+
-      '<div class="smooth-fold rv-fold" id="mem-back-fold">'+
+      '<div class="smooth-fold rv-fold" id="mem-back-fold" inert>'+
         '<div class="smooth-fold-in">'+
           '<div class="mem-back">'+
             (card.formulaHtml?'<div style="overflow-x:auto">'+card.formulaHtml+'</div>':'')+
@@ -1033,6 +1066,8 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   function renderAll(opts){
     var o=opts||{};
     updateKPIs();
+    document.getElementById("rv-tag-filters").hidden=mode==="memory";
+    document.getElementById("rv-blind-toggle").hidden=mode==="memory";
     document.querySelectorAll("#rv-course-seg [data-rv-course]").forEach(function(b){
       b.classList.toggle("is-on",b.getAttribute("data-rv-course")===courseFilter);
     });
@@ -1088,6 +1123,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   });
   document.getElementById("rv-blind-toggle").addEventListener("click",function(){
     blindMode=!blindMode;
+    renderSkillStrip();
     var bBtn=document.getElementById("rv-blind-toggle");
     if(bBtn){
       bBtn.setAttribute("aria-pressed",blindMode?"true":"false");
@@ -1298,22 +1334,32 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       syncMemFlipInPlace();
       return;
     }
-    if(e.target.closest&&e.target.closest("#mem-review-all")){
-      var pool=getMemoryDueList().all;
-      if(pool.length){
-        var pick=pool[Math.floor(Math.random()*pool.length)];
-        if(window.LearnStore && window.LearnStore.gradeMemory) window.LearnStore.gradeMemory(pick,"again");
-        memKey=pick.key;memFlipped=false;renderedMemKey="";renderAll({forceRebuild:true});
-      }
+    const view=e.target.closest("[data-mem-view],[data-browse-vault]");
+    if(view){
+      memoryView=view.dataset.memView||"vault";
+      renderMemoryPane();
+      return;
+    }
+    const add=e.target.closest("[data-mem-add]");
+    if(add){
+      const pick=getMemoryBuckets().vault.find(card=>card.key===add.dataset.memAdd);
+      if(!pick || !window.LearnStore.gradeMemory(pick,"again")) return window.__learnToast?.("未能加入，请检查本地存储");
+      memoryView="today"; memKey=pick.key; memFlipped=false;
+      renderAll({forceRebuild:true});
       return;
     }
     var mg=e.target.closest&&e.target.closest("[data-mem-grade]");
-    if(mg && memKey && window.LearnStore && window.LearnStore.gradeMemory){
+    if(mg && memFlipped && memKey && window.LearnStore && window.LearnStore.gradeMemory){
       var g=mg.getAttribute("data-mem-grade");
       var mCard=MEM_BANK.find(function(x){return x.key===memKey;});
       var rect=mg.getBoundingClientRect();
       var curMemEl=document.querySelector("#rv-pane-memory .mem-stage");
-      if(mCard) window.LearnStore.gradeMemory(mCard,g);
+      const info=getMemoryBuckets();
+      if(!mCard || !window.LearnStore.gradeMemory(mCard,g)) return window.__learnToast?.("评分未保存，请检查本地存储");
+      if(info.unlockedNew.includes(mCard)){
+        (info.prefs.introducedByDate[info.date]??=[]).push(memKey);
+        if(!window.LearnStore.setReviewPrefs(info.prefs).ok) window.__learnToast?.("新卡配额未保存");
+      }
       if(g==="again"){
         memDeferOrder[memKey]=++memDeferSeq;
       }else{
@@ -1325,8 +1371,8 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       animateCardExit(curMemEl,g==="again"?"left":"right",function(){
         nextMemAnim="rv-card-enter";
         renderAll({forceRebuild:true});
-        var afterInfo=getMemoryDueList();
-        if(g==="again" && afterInfo.due.length===1 && afterInfo.due[0].key===prevMemKey && window.__learnToast){
+        var afterInfo=getMemoryBuckets();
+        if(g==="again" && afterInfo.queue.length===1 && afterInfo.queue[0].key===prevMemKey && window.__learnToast){
           window.__learnToast("仅剩最后 1 张未记牢，再巩固一遍");
         }else if(g==="again" && window.__learnToast){
           window.__learnToast("已排到本轮队尾，稍后重现");
@@ -1335,9 +1381,17 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     }
   });
 
+  document.getElementById("mem-limit").addEventListener("change",function(){
+    const prefs=window.LearnStore.getReviewPrefs();
+    prefs.dailyNewLimit=Number(this.value);
+    if(!window.LearnStore.setReviewPrefs(prefs).ok) window.__learnToast?.("新卡配额未保存");
+    renderAll();
+  });
   window.addEventListener("storage",function(event){
-    if(mode==="memory" && (!event.key || event.key===window.LearnStore.KEYS.memory)){
-      renderMemoryPane(true);
+    const k=window.LearnStore.KEYS;
+    if(!event.key || [k.memory,k.nodes,k.reviewPrefs,k.glossary].includes(event.key)){
+      updateKPIs();
+      if(mode==="memory") renderMemoryPane(true);
     }
   });
   hydrateFromDrills();
@@ -1366,7 +1420,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
 </head>
 <body class="xa has-topbar" data-rel="">
 ${EARLY_HYDRATE_SCRIPT}
-${siteTopbar({ rel: "", ctx: "双轨复盘台" })}
+${siteTopbar({ rel: "", ctx: "双轨复盘台", active: "review" })}
 ${body}
 ${siteSearchMount("")}
 ${docOverflowScript}

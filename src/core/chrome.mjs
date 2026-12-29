@@ -1,12 +1,13 @@
 /* ============================================================
    Learn · 全局简洁中性顶栏（Site Chrome）
    - 所有主站页面共享同一套顶部栏结构与相对路径规则（100% 离线 file:// 兼容）
-   - 仅保留日常高频功能：回首页 + 当前页位置 + 白昼/夜读切换 + 设置入口
+   - 顶栏仅放全局操作，课程内的目录、词典和考试共用一条导航
    ============================================================ */
 
 import { IC } from "./icons.mjs";
 
-export function siteTopbar({ rel = "", ctx = "", ctxShort = "", ctxButton = false, active = "", showSearch = true, homeLabel = "" } = {}) {
+export function siteTopbar({ rel = "", ctx = "", ctxShort = "", ctxButton = false, active = "", showSearch = true, homeLabel = "", middle = "" } = {}) {
+  const isReview = active === "review";
   const isSettings = active === "settings";
   const searchBtn = showSearch
     ? `<button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索">${IC("search")}<span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>`
@@ -22,11 +23,29 @@ export function siteTopbar({ rel = "", ctx = "", ctxShort = "", ctxButton = fals
       <a class="site-brand" href="${rel}index.html"><span class="dot"></span><span>Learn</span>${homeLabel ? `<span class="site-home">${homeLabel}</span>` : ""}</a>
       ${ctxHtml}
     </div>
+${middle}
     <div class="site-actions">
       ${searchBtn}
+      <a class="lab-btn is-ghost site-rev-btn${isReview ? " is-cur-set" : ""}" href="${rel}review.html" data-open-review${isReview ? ' aria-current="page"' : ""} aria-label="复盘台">${IC("target")}<span class="site-rev-lbl">复盘</span></a>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false">${IC("moon")}<span>夜读</span></button>
       <a class="lab-btn is-ghost${isSettings ? " is-cur-set" : ""}" href="${rel}settings.html" data-open-settings aria-label="设置">${IC("settings")}<span class="site-set-lbl">设置</span></a>
     </div>
   </div>
 </header>`;
+}
+
+function examLabel({ shortTitle }) {
+  if (shortTitle.includes("期中")) return "期中冲刺";
+  if (shortTitle.includes("期末")) return "期末冲刺";
+  if (shortTitle.includes("闭卷")) return shortTitle.split("复习")[0];
+  return shortTitle.replace(/第 (.+) 章考前复习/, (_, chapters) => "Ch" + chapters.replaceAll(" ", "") + " 冲刺");
+}
+
+export function courseSubnav({ rel = "", active, hasGlossary, exams = [], pill = false }) {
+  const links = [["course", "index.html", "星图与目录"]];
+  if (hasGlossary) links.push(["glossary", "glossary.html", "双语词典"]);
+  for (const ex of exams) links.push([ex.id, ex.file, examLabel(ex)]);
+  return `<nav class="course-subnav${pill ? " cp-subnav-pill" : ""}" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+    ${links.map(([id, file, label]) => `<a href="${rel}${file}"${active === id ? ' aria-current="page"' : ""}>${label.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</a>`).join("")}
+  </nav>`;
 }
