@@ -6467,9 +6467,11 @@ async function verifyM18(browser, engine) {
     test(exportedPublicJson.length > 20 && !exportedPublicJson.includes("learn-with-ai"),
       "公开模式设置页导出备份未过滤 learn-with-ai 私有记录");
 
-    // 3. 用隔离临时目录与固定测试数据构建临时 _local_private 站点
+    // 3. 用隔离临时目录与固定测试数据构建临时 _local_private 站点（含精写开放叙事样板 + 草稿样板）
     const conceptsDir = path.join(hubDir, "curated-course", "concepts");
+    const lessonsDir = path.join(hubDir, "curated-course", "lessons");
     fs.mkdirSync(conceptsDir, { recursive: true });
+    fs.mkdirSync(lessonsDir, { recursive: true });
     const fixtureLedger = {
       version: 1,
       course_id: "learn-with-ai",
@@ -6546,6 +6548,124 @@ async function verifyM18(browser, engine) {
     fs.writeFileSync(
       path.join(conceptsDir, "single-writer-isolation.md"),
       "# 单一写入者与隔离分支（Single-Writer Isolation）\n\n## 核心工程直觉\n共享主线仅保留单一合入通道，其他改动在隔离工作树准备。\n",
+      "utf8"
+    );
+    const fixtureAuthoredLesson = {
+      meta: {
+        layout: "open",
+        title: "黑板模式与单一写入者：多代理共享事实的边界",
+        titleEn: "Blackboard Pattern & Single-Writer Boundary",
+        dek: "为什么不能让十个会话直接改写同一份共享文档？通过公共黑板、单一写入者与拉取提炼厘清边界。",
+        minutes: 16,
+        drills: 2,
+        prereq: "基础 Python（字典、列表与文件读写）",
+      },
+      blocks: [
+        {
+          type: "narrative",
+          label: "01 · 先理解痛点",
+          title: "为什么多会话直接推送很快失控？",
+          paragraphs: [
+            {
+              text: "多窗口协作时，如果每个代理都直接修改同一个全局字典 `config`，很快会产生覆盖冲突。此时需要一块结构清晰的 {{blackboard}}，由单一职责方定期整理。",
+              glosses: [
+                {
+                  key: "blackboard",
+                  inline: "公共黑板（Blackboard）",
+                  label: "黑板模式：共享唯一透明真相源",
+                  body: "各模块不再两两私下传话，而是共同面对一块字段清晰的结构化共享区，按需查阅已确认的长期规则。",
+                },
+              ],
+            },
+            {
+              text: "配合 {{singleWriter}} 纪律，业务窗口专注干活且仅读取黑板，只由唯一管理方低频审核写入。",
+              glosses: [
+                {
+                  key: "singleWriter",
+                  inline: "单一写入者（Single Writer）",
+                  label: "单一写入者：把修改权收归唯一把关角色",
+                  body: "高价值共享资源只允许唯一把关角色更新，其他会话只读真相或投递线索，消除并发覆盖与风格漂移。",
+                },
+              ],
+            },
+          ],
+          curiosities: [
+            {
+              q: "多问一句：既然原始聊天记录都在硬盘里，为什么还要维护黑板？",
+              a: "原始记录混杂大量试错与过时草稿，直接塞入上下文既消耗额度又误导模型；黑板只保留高密度长期结论。",
+            },
+          ],
+        },
+        {
+          type: "diagram",
+          label: "01B · 架构对照图",
+          title: "业务只读与单一写入者拉取路径（点击节点查看机制）",
+          nodes: [
+            { id: "workers", col: 0, row: 0, title: "业务会话", sub: "仅读取黑板", tone: "accent", detail: "业务代理只读公共黑板，避免并发改写。" },
+            { id: "curator", col: 1, row: 0, title: "单一管理方", sub: "低频拉取提炼", tone: "warn", detail: "按周期筛出高信号线索并归并去噪。" },
+            { id: "board", col: 2, row: 0, title: "公共黑板", sub: "唯一长期真相", tone: "accent", detail: "保持精简与高信噪比，只留会影响未来决策的规则。" },
+          ],
+          edges: [
+            { from: "workers", to: "curator", label: "高信号线索" },
+            { from: "curator", to: "board", label: "唯一写入" },
+            { from: "board", to: "workers", label: "按需只读" },
+          ],
+        },
+        {
+          type: "table",
+          label: "02 · 三层存储速查",
+          title: "原始历史、事件索引与公共黑板边界",
+          head: ["存储层级", "存放内容", "写入主体"],
+          rows: [
+            ["原始历史", "完整会话与工具输出", "客户端自动记录"],
+            ["公共黑板", "确认架构决策与边界规则", "单一管理方审核写入"],
+          ],
+        },
+        {
+          type: "drill",
+          label: "03 · 工程判断自测",
+          title: "检验你能否在多代理场景划分黑板边界",
+          items: [
+            {
+              q: "开放三个业务窗口同时直接写入公共黑板，最先暴露什么风险？",
+              a: "会立刻暴露并发写入覆盖和过程流水噪音稀释核心决策两类风险。",
+            },
+            {
+              q: "为什么旧决策失效时标记为已替代，而不是直接删光历史？",
+              a: "标记已替代并移出活跃索引，既能保住演变线索避免反复踩坑，又能控住活跃篇幅。",
+            },
+          ],
+        },
+        {
+          type: "recap",
+          label: "04 · 动手前核对",
+          title: "用好黑板模式的 2 条准则",
+          items: [
+            "黑板只保存经过筛选的长期决策与边界，不推送日常过程流水。",
+            "坚持单一写入者与低频拉取提炼，过时条目及时标记为已替代。",
+          ],
+        },
+      ],
+      memory: [
+        {
+          key: "concept-blackboard-pattern-core",
+          tag: "多代理架构核心概念",
+          prompt: "为什么多代理协作要用公共黑板替代两两传话？",
+          answer: "公共黑板提供唯一透明的高密度真相源，避免两两传话造成信息失真。",
+          blockIndex: 0,
+        },
+        {
+          key: "concept-blackboard-pattern-pull",
+          tag: "黑板治理机制",
+          prompt: "为什么黑板优先采用单一写入者配合拉取提炼？",
+          answer: "避免多窗口并发覆盖与过程噪音稀释，保持长期规则的高信噪比。",
+          blockIndex: 2,
+        },
+      ],
+    };
+    fs.writeFileSync(
+      path.join(lessonsDir, "blackboard-pattern.json"),
+      JSON.stringify(fixtureAuthoredLesson, null, 2) + "\n",
       "utf8"
     );
 
@@ -6668,21 +6788,124 @@ async function verifyM18(browser, engine) {
     await page.locator('#cp-layout [data-mode="week"]').click();
     await mapReady(page);
 
-    // 6. 概念阅读页（概念块、导航、零 Markdown 泄漏）
-    await page.goto(privUrl + "/courses/learn-with-ai/ch1/1.1/index.html");
-    const secCheck = await page.evaluate(() => {
-      const blocks = document.querySelectorAll("#lesson-blocks .card");
-      const navLinks = document.querySelectorAll("aside a, nav a");
+    // 6. 精写开放叙事学案页（桌面 1440x900 节内星图/顺读切换 + gloss + curiosities + diagram + drill + recap）
+    await page.goto(privUrl + "/courses/learn-with-ai/ch2/2.1/index.html");
+    await lessonReady(page);
+    const mapInit = await page.evaluate(() => ({
+      mode: document.getElementById("mv-scroll")?.dataset.readMode || "",
+      nodeCount: window.__learnLessonMap?.nodes?.length || 0,
+      isOpenLayout: document.body.classList.contains("is-open-layout"),
+    }));
+    test(mapInit.isOpenLayout && mapInit.mode === "starmap" && mapInit.nodeCount === 4,
+      "精写开放叙事学案节内星图初始化异常: " + JSON.stringify(mapInit));
+
+    await lessonCard(page, 0).click();
+    await page.waitForFunction(() => document.getElementById("mv-scroll")?.dataset.readMode === "node");
+    const focusVisible = await page.evaluate(() =>
+      [...document.querySelectorAll("#lesson-blocks > .edge-unit")].filter(u => !u.classList.contains("is-read-hidden")).length
+    );
+    test(focusVisible === 2, "点击 01/01B 节内星图块组后精读应展示 2 个原块，实测=" + focusVisible);
+    await page.locator("[data-read-close]").click();
+    await lessonReady(page);
+
+    await page.locator('[data-read-to="scroll"]').click();
+    await page.waitForFunction(() => document.getElementById("mv-scroll")?.dataset.readMode === "scroll");
+
+    const openCheck = await page.evaluate(() => {
+      const legacyCount = document.querySelectorAll("#lesson-blocks .tip, #lesson-blocks ol.steps").length;
+      const narrativeCount = document.querySelectorAll("#lesson-blocks .on-sec").length;
+      const inlineCode = [...document.querySelectorAll("#lesson-blocks code.ic")].map(el => el.textContent.trim());
+      const recapItems = document.querySelectorAll("#lesson-blocks .card.recap li").length;
       const text = document.querySelector("#lesson-blocks")?.innerText || "";
       const leakedMd = /\*\*.+?\*\*|`[^`\n]+`/.test(text);
       const overflow = document.documentElement.scrollWidth - window.innerWidth;
-      return { blockCount: blocks.length, navCount: navLinks.length, leakedMd, overflow };
+      return { legacyCount, narrativeCount, inlineCode, recapItems, leakedMd, overflow };
     });
-    test(secCheck.blockCount >= 3 && secCheck.navCount >= 2, "概念阅读页块数或导航异常: " + JSON.stringify(secCheck));
-    test(!secCheck.leakedMd, "概念阅读页存在 Markdown 语法泄漏");
-    test(secCheck.overflow <= 1, "概念阅读页存在水平溢出: " + secCheck.overflow);
+    test(openCheck.narrativeCount >= 1 && openCheck.legacyCount === 0, "精写学案应为开放叙事且无古早厚框块: " + JSON.stringify(openCheck));
+    test(openCheck.inlineCode.includes("config"), "精写学案行内代码 `config` 未正确渲染: " + JSON.stringify(openCheck.inlineCode));
+    test(openCheck.recapItems >= 2, "精写学案 recap 要点数量异常: " + openCheck.recapItems);
+    test(!openCheck.leakedMd, "精写学案存在 Markdown 语法泄漏");
+    test(openCheck.overflow <= 1, "精写学案桌面端存在水平溢出: " + openCheck.overflow);
 
-    // 7. 复盘台 review.html：Learn with AI 筛选 + 稳定内容寻址 FSRS 卡片键（非 ::mem-）
+    // 行内 gloss 点击展开
+    await page.locator("[data-gl-key]").first().click();
+    await page.waitForSelector("dialog.term-popup.is-visible");
+    const glossBody = await page.locator("dialog.term-popup.is-visible").innerText();
+    test(glossBody.includes("黑板模式"), "点击行内 gloss 未展示释义浮层内容");
+    await page.locator("dialog.term-popup.is-visible .term-close").click();
+    await page.waitForFunction(() => !document.querySelector("dialog.term-popup"));
+
+    // 多问一句 curiosities 折叠展开
+    const curBtn = page.locator("[data-on-fold-btn]").first();
+    await curBtn.click();
+    const curOpen = await curBtn.evaluate(b => b.getAttribute("aria-expanded") === "true" && b.closest("[data-on-fold]")?.classList.contains("is-open"));
+    test(curOpen, "点击多问一句未能展开补充内容");
+
+    // diagram 节点点击查看机制详情
+    await page.locator("[data-dg-node]").first().click();
+    const dgOpen = await page.evaluate(() => {
+      const fold = document.querySelector("[data-dg-fold]");
+      const detail = document.querySelector("[data-dg-detail]")?.innerText.trim() || "";
+      return !!fold && fold.classList.contains("is-open") && detail.length > 6;
+    });
+    test(dgOpen, "点击 diagram 节点未展开机制详情");
+
+    // drill 自测展开答案
+    const drillBtn = page.locator("[data-drill-ans-btn]").first();
+    await drillBtn.click();
+    const drillOpen = await drillBtn.evaluate(b => b.getAttribute("aria-expanded") === "true" && b.closest("[data-drill-ans]")?.classList.contains("is-open"));
+    test(drillOpen, "点击 drill 核对答案未能展开解析");
+
+    // 切回节内星图
+    await page.locator('[data-read-to="starmap"]').click();
+    await lessonReady(page);
+
+    // 6b. 手机 390x844 精写学案交互实测（默认顺读 + gloss 底抽屉 + curiosities + diagram + drill + 零横滚）
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(privUrl + "/courses/learn-with-ai/ch2/2.1/index.html");
+    await page.waitForFunction(() => document.getElementById("mv-scroll")?.dataset.readMode === "scroll");
+    await page.locator("[data-gl-key]").first().click();
+    await page.waitForSelector("dialog.term-popup.is-visible");
+    await page.locator("dialog.term-popup.is-visible .term-close").click();
+    await page.waitForFunction(() => !document.querySelector("dialog.term-popup"));
+    await page.locator("[data-on-fold-btn]").first().click();
+    await page.locator("[data-dg-node]").first().click();
+    await page.locator("[data-drill-ans-btn]").first().click();
+    const mobLesson = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      leakedMd: /\*\*.+?\*\*|`[^`\n]+`/.test(document.querySelector("#lesson-blocks")?.innerText || ""),
+      dgOpen: !!document.querySelector("[data-dg-fold].is-open"),
+      drillOpen: !!document.querySelector("[data-drill-ans].is-open"),
+    }));
+    test(mobLesson.dgOpen && mobLesson.drillOpen, "手机 390px 精写学案 diagram 或 drill 交互失败: " + JSON.stringify(mobLesson));
+    test(!mobLesson.leakedMd && mobLesson.overflow <= 1, "手机 390px 精写学案存在 Markdown 泄漏或横向溢出: " + JSON.stringify(mobLesson));
+
+    // 6c. 尚未精写的草稿概念页（极简开放叙事 + 草稿提示 + 无旧厚框卡片）
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(privUrl + "/courses/learn-with-ai/ch1/1.1/index.html");
+    await page.waitForSelector("#mv-scroll");
+    const draftMode = await page.evaluate(() => document.getElementById("mv-scroll")?.dataset.readMode || "");
+    if (draftMode !== "scroll") {
+      await lessonReady(page);
+      await page.locator('[data-read-to="scroll"]').click();
+      await page.waitForFunction(() => document.getElementById("mv-scroll")?.dataset.readMode === "scroll");
+    }
+    const draftCheck = await page.evaluate(() => {
+      const isOpenLayout = document.body.classList.contains("is-open-layout");
+      const narrativeCount = document.querySelectorAll("#lesson-blocks .on-sec").length;
+      const legacyCount = document.querySelectorAll("#lesson-blocks .tip, #lesson-blocks .card.recap, #lesson-blocks ol.steps, #lesson-blocks .card").length;
+      const text = document.querySelector("main")?.innerText || "";
+      const hasNotice = text.includes("原始素材草稿，等待策展精写");
+      const leakedMd = /\*\*.+?\*\*|`[^`\n]+`/.test(document.querySelector("#lesson-blocks")?.innerText || "");
+      const overflow = document.documentElement.scrollWidth - window.innerWidth;
+      return { isOpenLayout, narrativeCount, legacyCount, hasNotice, leakedMd, overflow };
+    });
+    test(draftCheck.isOpenLayout && draftCheck.narrativeCount >= 2 && draftCheck.legacyCount === 0,
+      "草稿概念应采用极简开放叙事且不含旧厚框卡片: " + JSON.stringify(draftCheck));
+    test(draftCheck.hasNotice, "草稿概念页缺少「原始素材草稿，等待策展精写」提示");
+    test(!draftCheck.leakedMd && draftCheck.overflow <= 1, "草稿概念页存在 Markdown 泄漏或横向溢出: " + JSON.stringify(draftCheck));
+
+    // 7. 复盘台 review.html：Learn with AI 筛选 + 稳定内容寻址 FSRS 卡片键（concept-<cid>-* / gloss-*，零 ::mem-）
     await page.goto(privUrl + "/review.html");
     const revFilter = page.locator('#rv-course-seg [data-rv-course="learn-with-ai"]');
     test(await revFilter.isVisible(), "复盘台缺少 Learn with AI 课程筛选按钮");
@@ -6693,22 +6916,28 @@ async function verifyM18(browser, engine) {
     const cardKeys = await page.evaluate(() =>
       [...document.querySelectorAll("[data-mem-add]")].map(b => b.getAttribute("data-mem-add"))
     );
-    test(cardKeys.length === 3, "复盘台 Learn with AI 记忆卡数量异常: " + JSON.stringify(cardKeys));
+    test(cardKeys.length === 6, "复盘台 Learn with AI 记忆卡数量异常（期望 6 张）: " + JSON.stringify(cardKeys));
     test(
-      cardKeys.every(k => /^learn-with-ai\/.+::concept-[a-z0-9-]+-core$/.test(k) && !k.includes("::mem-")),
+      cardKeys.every(k => /^learn-with-ai\/.+::(?:concept-[a-z0-9-]+|gloss-[a-zA-Z0-9_-]+)$/.test(k) && !k.includes("::mem-")),
       "Learn with AI 记忆卡未使用稳定内容寻址键: " + JSON.stringify(cardKeys)
+    );
+    test(
+      cardKeys.some(k => k.endsWith("::concept-blackboard-pattern-core")) &&
+      cardKeys.some(k => k.endsWith("::concept-blackboard-pattern-pull")) &&
+      cardKeys.some(k => k.endsWith("::concept-progressive-disclosure-core")),
+      "复盘台缺少精写学案或草稿概念的稳定内容寻址记忆键: " + JSON.stringify(cardKeys)
     );
     await page.locator("[data-mem-add]").first().click();
     await page.locator("#mem-flip-btn").click();
     await page.locator('[data-mem-grade="good"]').click();
     const storedStableKey = await page.evaluate(() => {
       const m = JSON.parse(localStorage.getItem("learn.memory.v1") || "{}");
-      return Object.keys(m).some(k => /^learn-with-ai\/.+::concept-[a-z0-9-]+-core$/.test(k));
+      return Object.keys(m).some(k => /^learn-with-ai\/.+::(?:concept-[a-z0-9-]+|gloss-[a-zA-Z0-9_-]+)$/.test(k) && !k.includes("::mem-"));
     });
     test(storedStableKey, "复盘台评分后未写入稳定内容寻址 FSRS 卡片键");
 
     test(!notFound.length, "存在 404 资源请求: " + notFound.join(", "));
-    console.log("  M18 公开零污染、本地私有首页、Learn with AI 星图/阅读页与内容寻址 FSRS 回归");
+    console.log("  M18/M19 公开零污染、开放叙事精写学案与草稿、星图双端交互及内容寻址 FSRS 回归");
   } finally {
     if (privServer) await new Promise(r => privServer.close(r));
     fs.rmSync(tmpRoot, { recursive: true, force: true });

@@ -1,14 +1,19 @@
 /**
  * Learn with AI · 本地私有课程只读适配器（纯内存合成，绝不向仓库 courses/ 写入私有文件）
  *
- * 从本地知识黑板（concept-ledger.json + curated-course/concepts/*.md）只读读取数据，
- * 确定性合成完整的 Learn 课程结构（course + graph + contentsMap），
- * 复用现有单视口 Canvas 星图引擎、节内 2D 概念星图与内容寻址 FSRS 复盘卡。
+ * 三层解耦渲染架构：
+ *   1. 优先读取 <hubDir>/curated-course/lessons/<concept_id>.json 精写开放叙事学案，
+ *      完整保留 layout: "open" 与现代交互组件（narrative / glosses / curiosities / diagram /
+ *      codeDissect / table / drill / recap 等），自动补齐构建上下文、节内 2D 概念星图
+ *      blockGroups / blockFingerprint 与稳定内容寻址 FSRS 记忆键。
+ *   2. 尚未精写的概念以极简 layout: "open" 开放叙事草稿呈现原始素材与跨项目案例记录，
+ *      彻底清除旧版 tip / why / steps / recap 厚框卡片与写死类比套话。
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { blockFingerprint } from "../verify-graph.mjs";
-import { DOMAIN_META, VALID_DOMAINS, guidanceFor, hubPaths, slugifyConceptId, todayStr } from "./hub-core.mjs";
+import { blockFingerprint, validateGraph } from "../verify-graph.mjs";
+import { DOMAIN_META, VALID_DOMAINS, hubPaths, slugifyConceptId, todayStr } from "./hub-core.mjs";
 
 const BANNED_WORD_REPLACEMENTS = [
   [/锁死/g, "固定"],
@@ -30,6 +35,31 @@ const BANNED_WORD_REPLACEMENTS = [
   [/抓手/g, "切入点"],
 ];
 
+const BANNED_CRAM_WORDS = ["锁死", "铁律", "秒杀", "神技", "核武器", "毒瘤", "封神", "一表通杀", "压轴"];
+const BANNED_HOLLOW_NAMES = ["诊疗室", "工作台", "试演", "深挖", "基线", "三层抽屉"];
+const LEAKED_PRESET_SLUG_RE =
+  /\b(?:bio-(?:membrane|punnett|dogma|operon|plate|cell-cutaway)|prob-(?:bayes|binom|normal))\b/;
+
+const LEGACY_THICK_BLOCK_TYPES = new Set(["tip", "why", "steps", "pit", "pitlist", "goals"]);
+const MODERN_OPEN_BLOCK_TYPES = new Set([
+  "narrative",
+  "diagram",
+  "codeDissect",
+  "table",
+  "drill",
+  "recap",
+  "code",
+  "trace",
+  "formula",
+  "premiseTest",
+  "proofSteps",
+  "redPen",
+  "labControl",
+  "bioVisual",
+  "bioOutput",
+  "glossary",
+]);
+
 const STAGE_LABELS = {
   unseen: "未接触",
   introduced: "初次接触",
@@ -38,18 +68,28 @@ const STAGE_LABELS = {
   mastered: "已掌握",
 };
 
-const DOMAIN_PYTHON_ANALOGIES = {
-  "ai-engineering":
-    "就像写大一 Python 程序时，先把高频查询整理成小字典再按需读大文件，避免一次把整份数据塞进内存。",
-  "agent-orchestration":
-    "就像把一个大 Python 脚本拆成几个职责单一的函数，彼此通过明确的数据结构交换状态，而不是互相改全局变量。",
-  "software-architecture":
-    "就像把 Python 里的输入读取、计算逻辑和结果保存拆成独立模块，通过队列或清晰接口衔接，改动一处不会牵连全局。",
-  "dev-workflow":
-    "就像写 Python 作业时先在副本里跑通测试，确认每条断言都过关后再覆盖提交版，避免把半成品混进最终文件。",
-  "project-management":
-    "就像动笔写 Python 大作业前先列出输入、输出和检查清单，按阶段先跑通最小版本再逐步补齐功能。",
+const KIND_DEFAULT_TITLES = {
+  concept: "核心叙事与机制",
+  visual: "结构关系图解",
+  code: "代码拆解与推演",
+  interaction: "互动检验与辨析",
+  lab: "实验对照与排查",
+  practice: "工程判断自测",
+  review: "要点复核与总结",
 };
+
+const DRAFT_NOTICE = "原始素材草稿，等待策展精写";
+
+function isNonEmptyStr(v) {
+  return typeof v === "string" && v.trim().length > 0;
+}
+
+function visualLen(s) {
+  return [...String(s || "")].reduce(
+    (acc, ch) => acc + (/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? 1.8 : 1),
+    0
+  );
+}
 
 function sanitizeProse(raw) {
   let s = String(raw ?? "");
@@ -59,9 +99,10 @@ function sanitizeProse(raw) {
   s = s.replace(/\$/g, "＄");
   // 防止纯文本里出现裸 LaTeX 命令样式的反斜杠
   s = s.replace(/\\([a-zA-Z]{2,})/g, "/$1");
-  // 清理零散未配对的反引号或星号，避免触发 verify.py Markdown 泄漏检查
+  // 清理零散未配对的反引号或星号，避免触发 verify.py Markdown 泄漏检查与 render-math 单星号拦截
   s = s.replace(/`+/g, "");
   s = s.replace(/\*\*/g, "");
+  s = s.replace(/\*/g, "");
   return s.replace(/\s+/g, " ").trim();
 }
 
@@ -81,7 +122,7 @@ function endSentence(raw) {
 
 function splitBilingualName(rawName, cid) {
   const clean = sanitizeStrictText(rawName || cid);
-  const m = clean.match(/^(.+?)[（(]([A-Za-z0-9][A-Za-z0-9\s/_-]*)[)）]$/);
+  const m = clean.match(/^(.+?)[（(]([A-Za-z0-9][A-Za-z0-9\s/_&-]*)[)）]$/);
   if (m) {
     return { zh: m[1].trim(), en: m[2].trim() };
   }
@@ -92,6 +133,12 @@ function clampTitle(text, maxChars = 20) {
   const chars = [...String(text || "").trim()];
   if (chars.length <= maxChars) return chars.join("");
   return chars.slice(0, maxChars - 1).join("") + "…";
+}
+
+function makeShortTitle(fullTitle, fallback) {
+  const base = String(fullTitle || fallback || "").trim();
+  const lead = base.split(/[：:]/)[0].trim() || base;
+  return clampTitle(lead, 20);
 }
 
 function parseConceptMarkdown(mdText) {
@@ -114,7 +161,10 @@ function parseConceptMarkdown(mdText) {
     if (/^###\s+案例/.test(line)) {
       section = "cases";
       const meta = line.replace(/^###\s+案例[（(]?/, "").replace(/[)）]\s*$/, "");
-      const parts = meta.split(/\s*[·|]\s*/).map((x) => sanitizeProse(x)).filter(Boolean);
+      const parts = meta
+        .split(/\s*[·|]\s*/)
+        .map((x) => sanitizeProse(x))
+        .filter(Boolean);
       curCase = {
         project: parts[0] || "本地项目",
         date: parts[1] || "",
@@ -152,6 +202,635 @@ function sortOrderKey(concept) {
 function makeNodeId(cid) {
   const slug = slugifyConceptId(cid);
   return /^[a-z0-9]/.test(slug) ? slug : `c-${slug}`;
+}
+
+export function countLessonDrills(blocks) {
+  if (!Array.isArray(blocks)) return 0;
+  return blocks.reduce((sum, b) => {
+    if (b && b.type === "drill" && Array.isArray(b.items)) {
+      return sum + b.items.length;
+    }
+    return sum;
+  }, 0);
+}
+
+function inferBlockKind(block) {
+  const t = block?.type;
+  if (t === "drill") return "practice";
+  if (t === "recap" || t === "glossary" || t === "bioOutput") return "review";
+  if (t === "diagram" || t === "bioVisual") return "visual";
+  if (t === "code" || t === "codeDissect" || t === "trace") return "code";
+  if (t === "labControl") return "lab";
+  if (t === "premiseTest" || t === "proofSteps" || t === "redPen") return "interaction";
+  return "concept";
+}
+
+function parseNumberedLabel(label) {
+  const raw = String(label || "").trim();
+  if (!raw) return null;
+  const m = raw.match(/^(?:第\s*)?(\d+)([A-Za-z])?(?:\s*[·:：\-—.\s]\s*(.*))?$/);
+  if (!m) return null;
+  return {
+    num: String(Number(m[1])).padStart(2, "0"),
+    suffix: (m[2] || "").toUpperCase(),
+    tail: (m[3] || "").trim(),
+  };
+}
+
+/**
+ * 按章节序号前缀（如 01/01B、02/02B）或连续语义类型自动切分节内 2D 概念星图块组，
+ * 同步计算与 src/verify-graph.mjs 完全一致的 blockFingerprint。
+ */
+export function buildBlockGroups(blocks) {
+  if (!Array.isArray(blocks) || !blocks.length) return [];
+  const groups = [];
+  const usedIds = new Set();
+  const kindCounts = Object.create(null);
+
+  const uniqueId = (base) => {
+    const clean = String(base || "blk").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "blk";
+    let candidate = /^[a-zA-Z0-9]/.test(clean) ? clean : `g-${clean}`;
+    if (!usedIds.has(candidate)) {
+      usedIds.add(candidate);
+      return candidate;
+    }
+    let k = 2;
+    while (usedIds.has(`${candidate}-${k}`)) k++;
+    candidate = `${candidate}-${k}`;
+    usedIds.add(candidate);
+    return candidate;
+  };
+
+  blocks.forEach((block, idx) => {
+    const kind = inferBlockKind(block);
+    const parsed = parseNumberedLabel(block?.label);
+    const fp = blockFingerprint(block);
+    const prev = groups.at(-1);
+
+    if (parsed) {
+      if (prev && prev._numKey === parsed.num) {
+        prev.blockIndices.push(idx);
+        prev.fingerprints.push(fp);
+        return;
+      }
+      const rawTitle = parsed.tail || block?.title || block?.docTitle || KIND_DEFAULT_TITLES[kind] || "核心内容";
+      groups.push({
+        id: uniqueId(`sec-${parsed.num}`),
+        title: clampTitle(sanitizeStrictText(rawTitle) || KIND_DEFAULT_TITLES[kind], 18),
+        kind,
+        blockIndices: [idx],
+        fingerprints: [fp],
+        _numKey: parsed.num,
+      });
+      return;
+    }
+
+    if (prev && !prev._numKey && prev.kind === kind) {
+      prev.blockIndices.push(idx);
+      prev.fingerprints.push(fp);
+      return;
+    }
+
+    kindCounts[kind] = (kindCounts[kind] || 0) + 1;
+    const rawTitle = block?.label || block?.title || block?.docTitle || KIND_DEFAULT_TITLES[kind] || "核心内容";
+    groups.push({
+      id: uniqueId(`${kind}-${kindCounts[kind]}`),
+      title: clampTitle(sanitizeStrictText(rawTitle) || KIND_DEFAULT_TITLES[kind], 18),
+      kind,
+      blockIndices: [idx],
+      fingerprints: [fp],
+      _numKey: null,
+    });
+  });
+
+  return groups.map(({ _numKey, ...g }) => g);
+}
+
+function normalizeLessonMemory(rawMemory, cid, blocks, fallback) {
+  const prefix = `concept-${cid}-`;
+  const maxIdx = Math.max(0, (Array.isArray(blocks) ? blocks.length : 1) - 1);
+  const usedKeys = new Set();
+  const normalized = [];
+
+  if (Array.isArray(rawMemory)) {
+    for (const mc of rawMemory) {
+      if (!mc || typeof mc !== "object" || !isNonEmptyStr(mc.prompt)) continue;
+      let key = isNonEmptyStr(mc.key) ? mc.key.trim() : "";
+      if (!key || !key.startsWith(prefix) || key.includes("::mem-") || !/^concept-[a-z0-9-]+$/.test(key)) {
+        const rawSuffix = key
+          ? key.replace(/^concept-/, "").replace(new RegExp(`^${cid}-`), "")
+          : isNonEmptyStr(mc.id)
+            ? mc.id
+            : slugifyConceptId(mc.prompt);
+        const cleanSuffix = slugifyConceptId(rawSuffix || "core");
+        key = `${prefix}${cleanSuffix}`;
+      }
+      if (usedKeys.has(key)) {
+        const h = crypto.createHash("sha256").update(mc.prompt, "utf8").digest("hex").slice(0, 6);
+        key = `${key}-${h}`;
+      }
+      usedKeys.add(key);
+
+      const rawIdx = mc.blockIndex;
+      const clampedIdx = Number.isInteger(rawIdx) ? Math.max(0, Math.min(maxIdx, rawIdx)) : 0;
+      const item = {
+        key,
+        tag: isNonEmptyStr(mc.tag) ? mc.tag.trim() : "核心概念",
+        prompt: mc.prompt.trim(),
+        answer: isNonEmptyStr(mc.answer) ? mc.answer.trim() : fallback.answer,
+        blockIndex: clampedIdx,
+      };
+      if (isNonEmptyStr(mc.warn)) item.warn = mc.warn.trim();
+      if (isNonEmptyStr(mc.latex)) item.latex = mc.latex.trim();
+      normalized.push(item);
+    }
+  }
+
+  if (!normalized.length) {
+    normalized.push({
+      key: `${prefix}core`,
+      tag: fallback.tag || "核心概念",
+      prompt: fallback.prompt,
+      answer: fallback.answer,
+      warn: fallback.warn,
+      blockIndex: 0,
+    });
+  }
+
+  return normalized;
+}
+
+function readAuthoredLesson(lessonPath) {
+  if (!fs.existsSync(lessonPath) || !fs.statSync(lessonPath).isFile()) {
+    return null;
+  }
+  const raw = JSON.parse(fs.readFileSync(lessonPath, "utf8").replace(/^\uFEFF/, ""));
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.blocks) || raw.blocks.length === 0) {
+    throw new Error(`精写学案 JSON 结构无效（缺少非空 blocks[]）: ${lessonPath}`);
+  }
+  return raw;
+}
+
+function buildDraftOpenNarrative({
+  cid,
+  chId,
+  secId,
+  cleanTitle,
+  titleEn,
+  intuition,
+  parsed,
+  stageLabel,
+  exposures,
+  contextsText,
+  prereq,
+}) {
+  const caseParagraphs = parsed.cases.length
+    ? parsed.cases.map((cs, idx) => {
+        const labelParts = [cs.project, cs.date].filter(Boolean).join("，");
+        const descParts = [
+          cs.scene ? `场景：${endSentence(cs.scene)}` : "",
+          cs.detail ? `经过：${endSentence(cs.detail)}` : "",
+          cs.point ? `要点：${endSentence(cs.point)}` : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        return {
+          text: `案例 ${idx + 1}（${labelParts || contextsText}）：${descParts || endSentence(intuition)}`,
+          glosses: [],
+        };
+      })
+    : [
+        {
+          text: `案例记录（${contextsText}）：我在真实实践里记录了这个概念：${endSentence(intuition)}`,
+          glosses: [],
+        },
+      ];
+
+  const blocks = [
+    {
+      type: "narrative",
+      label: `01 ${DRAFT_NOTICE}`,
+      title: "核心素材要点",
+      paragraphs: [
+        {
+          text: `本节目前为${DRAFT_NOTICE}。原始素材整理自 ${contextsText}（当前阶段：${stageLabel}，累计记录 ${exposures} 次）。`,
+          glosses: [],
+        },
+        {
+          text: endSentence(intuition),
+          glosses: [],
+        },
+      ],
+    },
+    {
+      type: "narrative",
+      label: "02 跨项目案例记录",
+      title: "真实项目里的原始记录",
+      paragraphs: caseParagraphs,
+    },
+  ];
+
+  const dek = `${DRAFT_NOTICE}。${endSentence(intuition)}`;
+  const minutes = Math.min(20, 6 + caseParagraphs.length * 3);
+
+  const memory = [
+    {
+      key: `concept-${cid}-core`,
+      tag: "原始素材草稿",
+      prompt: `在真实工程场景中，「${cleanTitle}」要解决什么核心问题？`,
+      answer: endSentence(intuition),
+      warn: `${DRAFT_NOTICE}。已在 ${contextsText} 记录 ${exposures} 次（${stageLabel}）。`,
+      blockIndex: 0,
+    },
+  ];
+
+  const content = {
+    course: "learn-with-ai",
+    chapter: chId,
+    section: secId,
+    meta: {
+      course: "learn-with-ai",
+      chapter: chId,
+      section: secId,
+      layout: "open",
+      title: cleanTitle,
+      titleEn,
+      dek,
+      minutes,
+      drills: 0,
+      prereq,
+    },
+    blocks,
+    memory,
+  };
+
+  return content;
+}
+
+/**
+ * 校验单节开放叙事学案（复用 src/verify-schema.mjs 同等口径 + M19 开放叙事与 FSRS 稳定键硬标准）。
+ * 返回错误消息字符串数组（空数组表示完全通过）。
+ */
+export function validateOpenNarrativeLesson(relPath, content, conceptId, { lessonStatus = "authored" } = {}) {
+  const errors = [];
+  const fail = (msg) => errors.push(`[${relPath}] ${msg}`);
+
+  if (!content || typeof content !== "object") {
+    fail("根节点必须是 JSON 对象");
+    return errors;
+  }
+
+  const m = content.meta;
+  if (!m || typeof m !== "object") {
+    fail("缺少 meta 对象");
+    return errors;
+  }
+  if (m.layout !== "open") {
+    fail(`meta.layout 必须为 "open"（当前为 ${JSON.stringify(m.layout)}）`);
+  }
+  if (m.course !== "learn-with-ai") {
+    fail(`meta.course 必须为 "learn-with-ai"（当前为 ${JSON.stringify(m.course)}）`);
+  }
+  if (!isNonEmptyStr(m.chapter) || !isNonEmptyStr(m.section)) {
+    fail("meta.chapter 与 meta.section 必须为非空字符串");
+  }
+  if (!isNonEmptyStr(m.title)) {
+    fail("缺少必填字段 meta.title");
+  }
+  if (typeof m.minutes !== "number" || !Number.isFinite(m.minutes) || m.minutes <= 0 || m.minutes > 40) {
+    fail(`开放叙事学案 meta.minutes 须在 1..40 范围内（当前 ${m.minutes}）`);
+  }
+
+  if (!Array.isArray(content.blocks) || content.blocks.length === 0) {
+    fail("blocks 必须是非空数组");
+    return errors;
+  }
+
+  const rawText = JSON.stringify({ meta: m, blocks: content.blocks });
+  for (const w of BANNED_CRAM_WORDS) {
+    if (rawText.includes(w)) fail(`违反写作宪法：包含禁用教辅腔词汇「${w}」`);
+  }
+  for (const w of BANNED_HOLLOW_NAMES) {
+    if (rawText.includes(w)) fail(`违反命名规范：包含禁用空泛花哨词「${w}」`);
+  }
+  const visibleCopy = JSON.stringify({
+    meta: m,
+    blocks: content.blocks.map((bk) => {
+      const { preset: _p, image: _im, ...rest } = bk || {};
+      return rest;
+    }),
+  });
+  const slugHit = visibleCopy.match(LEAKED_PRESET_SLUG_RE);
+  if (slugHit) {
+    fail(`违反读者体验规范：学生可见文案中泄露内部组件 ID「${slugHit[0]}」`);
+  }
+
+  const expectedDrills = countLessonDrills(content.blocks);
+  if (m.drills !== expectedDrills) {
+    fail(`meta.drills (${m.drills}) 与 blocks 中 drill 题项总数 (${expectedDrills}) 不一致`);
+  }
+
+  if (lessonStatus === "draft_material") {
+    const nonNarrative = content.blocks.filter((b) => b?.type !== "narrative").map((b) => b?.type);
+    if (nonNarrative.length) {
+      fail(`未精写草稿概念仅允许使用极简 narrative 块，检测到额外块型: ${nonNarrative.join(", ")}`);
+    }
+    const draftCopy = `${m.dek || ""}\n${content.blocks.map((b) => `${b.label || ""} ${b.title || ""}`).join("\n")}`;
+    if (!draftCopy.includes(DRAFT_NOTICE)) {
+      fail(`未精写草稿概念必须清晰标明「${DRAFT_NOTICE}」`);
+    }
+  }
+
+  const lessonGlossKeys = new Set();
+
+  content.blocks.forEach((b, idx) => {
+    const tag = `blocks[${idx}]`;
+    if (!b || typeof b !== "object" || !isNonEmptyStr(b.type)) {
+      fail(`${tag} 缺少有效 type`);
+      return;
+    }
+    if (LEGACY_THICK_BLOCK_TYPES.has(b.type)) {
+      fail(`${tag} 禁止使用古早厚框块类型 "${b.type}"`);
+      return;
+    }
+    if (!MODERN_OPEN_BLOCK_TYPES.has(b.type)) {
+      fail(`${tag} 未知或非现代开放叙事块类型 "${b.type}"`);
+      return;
+    }
+
+    switch (b.type) {
+      case "narrative": {
+        if (!Array.isArray(b.paragraphs) || b.paragraphs.length === 0) {
+          fail(`${tag} (narrative) 缺少非空 paragraphs[]`);
+          break;
+        }
+        b.paragraphs.forEach((p, pi) => {
+          if (!p || !isNonEmptyStr(p.text)) {
+            fail(`${tag}.paragraphs[${pi}] 缺少 text`);
+            return;
+          }
+          const glosses = Array.isArray(p.glosses) ? p.glosses : [];
+          if (glosses.length > 2) {
+            fail(`${tag}.paragraphs[${pi}] 行内夹注超过 2 处（当前 ${glosses.length} 处）`);
+          }
+          const codeSpans = p.text.match(/`[^`\n]+`/g) || [];
+          if (codeSpans.some((cs) => /\{\{\w+\}\}/.test(cs))) {
+            fail(`${tag}.paragraphs[${pi}] 行内词块 {{key}} 禁止嵌套在反引号代码内`);
+          }
+          const definedKeys = new Set();
+          glosses.forEach((g, gi) => {
+            if (!g || !isNonEmptyStr(g.key) || !isNonEmptyStr(g.label) || !isNonEmptyStr(g.body)) {
+              fail(`${tag}.paragraphs[${pi}].glosses[${gi}] 缺少 key/label/body`);
+              return;
+            }
+            if (g.scope !== undefined && g.scope !== "exam" && g.scope !== "extra") {
+              fail(`${tag}.paragraphs[${pi}].glosses[${gi}] scope 仅允许 "exam" 或 "extra"`);
+            }
+            if (lessonGlossKeys.has(g.key)) {
+              fail(`${tag}.paragraphs[${pi}].glosses[${gi}] 重复 gloss key "${g.key}"（会引起复盘卡键冲突）`);
+            }
+            lessonGlossKeys.add(g.key);
+            definedKeys.add(g.key);
+          });
+          const usedKeys = new Set([...String(p.text).matchAll(/\{\{(\w+)\}\}/g)].map((mt) => mt[1]));
+          for (const uk of usedKeys) {
+            if (!definedKeys.has(uk)) {
+              fail(`${tag}.paragraphs[${pi}] 引用了未在本段定义的 {{${uk}}}`);
+            }
+          }
+          for (const dk of definedKeys) {
+            if (!usedKeys.has(dk)) {
+              fail(`${tag}.paragraphs[${pi}] 定义了未在本段引用的 gloss "${dk}"`);
+            }
+          }
+        });
+        if (Array.isArray(b.curiosities)) {
+          b.curiosities.forEach((c, ci) => {
+            if (!c || !isNonEmptyStr(c.q) || !isNonEmptyStr(c.a)) {
+              fail(`${tag}.curiosities[${ci}] 缺少 q 或 a`);
+            }
+          });
+        }
+        break;
+      }
+      case "diagram": {
+        if (!Array.isArray(b.nodes) || b.nodes.length === 0) {
+          fail(`${tag} (diagram) 缺少非空 nodes[]`);
+          break;
+        }
+        const nodeIds = new Set();
+        b.nodes.forEach((n, ni) => {
+          if (!n || !isNonEmptyStr(n.id) || !isNonEmptyStr(n.title)) {
+            fail(`${tag}.nodes[${ni}] 缺少 id/title`);
+            return;
+          }
+          if (nodeIds.has(n.id)) fail(`${tag}.nodes 重复 id "${n.id}"`);
+          nodeIds.add(n.id);
+          if (typeof n.col !== "number" || typeof n.row !== "number") {
+            fail(`${tag}.nodes[${ni}] 缺少数值坐标 col/row`);
+          }
+          if (visualLen(n.title) > 38) {
+            fail(`${tag}.nodes[${ni}] title 过长（"${n.title}"）`);
+          }
+          if (n.sub && visualLen(n.sub) > 52) {
+            fail(`${tag}.nodes[${ni}] sub 过长（"${n.sub}"）`);
+          }
+        });
+        (b.edges || []).forEach((ed, ei) => {
+          if (!ed || !nodeIds.has(ed.from) || !nodeIds.has(ed.to)) {
+            fail(`${tag}.edges[${ei}] 引用了不存在的节点 (${ed?.from} -> ${ed?.to})`);
+          }
+        });
+        const minCol = Math.min(...b.nodes.map((n) => Number(n.col || 0)));
+        const minRow = Math.min(...b.nodes.map((n) => Number(n.row || 0)));
+        if (minCol > 0 || minRow > 0) {
+          fail(`${tag} (diagram) 坐标应从 0 开始（当前最小 col=${minCol}, row=${minRow}）`);
+        }
+        break;
+      }
+      case "table": {
+        if (!Array.isArray(b.head) || b.head.length === 0 || !Array.isArray(b.rows) || b.rows.length === 0) {
+          fail(`${tag} (table) 缺少非空 head[] 或 rows[][]`);
+        } else {
+          b.rows.forEach((r, ri) => {
+            if (!Array.isArray(r) || r.length !== b.head.length) {
+              fail(`${tag}.rows[${ri}] 列数与 head(${b.head.length}) 不一致`);
+            }
+          });
+        }
+        break;
+      }
+      case "drill": {
+        if (!Array.isArray(b.items) || b.items.length === 0) {
+          fail(`${tag} (drill) 缺少非空 items[]`);
+        } else {
+          b.items.forEach((it, ii) => {
+            if (!it || !isNonEmptyStr(it.q) || !isNonEmptyStr(it.a)) {
+              fail(`${tag}.items[${ii}] 缺少 q/a`);
+            }
+          });
+        }
+        break;
+      }
+      case "recap": {
+        if (!Array.isArray(b.items) || b.items.length === 0 || !b.items.every(isNonEmptyStr)) {
+          fail(`${tag} (recap) 缺少非空字符串数组 items[]`);
+        }
+        break;
+      }
+      case "codeDissect": {
+        if (!Array.isArray(b.lines) || b.lines.length === 0 || !Array.isArray(b.tokens) || b.tokens.length === 0) {
+          fail(`${tag} (codeDissect) 缺少非空 lines[] 或 tokens[]`);
+        } else {
+          b.tokens.forEach((t, ti) => {
+            if (!t || !isNonEmptyStr(t.id) || !isNonEmptyStr(t.code) || !isNonEmptyStr(t.short) || !isNonEmptyStr(t.why)) {
+              fail(`${tag}.tokens[${ti}] 缺少 id/code/short/why`);
+            }
+          });
+        }
+        break;
+      }
+      case "code": {
+        if (!isNonEmptyStr(b.code)) fail(`${tag} (code) 缺少 code`);
+        break;
+      }
+      case "trace": {
+        if (!isNonEmptyStr(b.code) || !Array.isArray(b.steps) || b.steps.length === 0) {
+          fail(`${tag} (trace) 缺少 code 或 steps[]`);
+        }
+        break;
+      }
+      case "glossary": {
+        if (!Array.isArray(b.items) || b.items.length === 0) {
+          fail(`${tag} (glossary) 缺少非空 items[]`);
+        }
+        break;
+      }
+      case "formula": {
+        if (!isNonEmptyStr(b.title) || (!isNonEmptyStr(b.latex) && !isNonEmptyStr(b.text))) {
+          fail(`${tag} (formula) 缺少 title 或 latex/text`);
+        }
+        break;
+      }
+      case "premiseTest": {
+        if ((!Array.isArray(b.axioms) || !b.axioms.length) && (!Array.isArray(b.trials) || !b.trials.length)) {
+          fail(`${tag} (premiseTest) 至少需包含 axioms[] 或 trials[]`);
+        }
+        break;
+      }
+      case "proofSteps": {
+        if (!Array.isArray(b.steps) || !b.steps.length) {
+          fail(`${tag} (proofSteps) 缺少非空 steps[]`);
+        }
+        break;
+      }
+      case "redPen": {
+        if (!Array.isArray(b.lines) || !b.lines.some((l) => l && l.bug)) {
+          fail(`${tag} (redPen) 缺少包含 bug 的 lines[]`);
+        }
+        break;
+      }
+      case "labControl": {
+        if (!Array.isArray(b.groups) || b.groups.length < 2) {
+          fail(`${tag} (labControl) 至少需包含 2 个 groups[]`);
+        }
+        break;
+      }
+      case "bioVisual": {
+        if (!isNonEmptyStr(b.preset)) fail(`${tag} (bioVisual) 缺少 preset`);
+        break;
+      }
+    }
+  });
+
+  if (!Array.isArray(content.memory) || content.memory.length === 0) {
+    fail("memory[] 必须至少包含 1 张稳定内容寻址记忆卡");
+  } else {
+    const keyPrefix = conceptId ? `concept-${conceptId}-` : "concept-";
+    const seenKeys = new Set();
+    content.memory.forEach((mc, mi) => {
+      if (!mc || typeof mc !== "object") {
+        fail(`memory[${mi}] 必须是对象`);
+        return;
+      }
+      if (!isNonEmptyStr(mc.key)) {
+        fail(`memory[${mi}] 缺少稳定键 key`);
+      } else {
+        if (!mc.key.startsWith(keyPrefix) || mc.key.includes("::mem-") || !/^concept-[a-z0-9-]+$/.test(mc.key)) {
+          fail(`memory[${mi}].key ("${mc.key}") 必须以 "${keyPrefix}" 开头且禁止顺序 ::mem- 键`);
+        }
+        if (seenKeys.has(mc.key)) {
+          fail(`memory[${mi}].key ("${mc.key}") 重复`);
+        }
+        seenKeys.add(mc.key);
+      }
+      if (!isNonEmptyStr(mc.prompt) || !isNonEmptyStr(mc.answer)) {
+        fail(`memory[${mi}] 缺少 prompt 或 answer`);
+      }
+      if (!Number.isInteger(mc.blockIndex) || mc.blockIndex < 0 || mc.blockIndex >= content.blocks.length) {
+        fail(`memory[${mi}].blockIndex (${mc.blockIndex}) 越界 0..${content.blocks.length - 1}`);
+      }
+    });
+  }
+
+  return errors;
+}
+
+/**
+ * 对 loadPrivateCourseFromHub() 返回的完整内存课程包执行开放叙事 Schema + 知识图谱双门禁校验。
+ */
+export function validatePrivateCoursePackage(pkg) {
+  const errors = [];
+  if (!pkg || !pkg.course || !pkg.graph || !(pkg.contentsMap instanceof Map)) {
+    return {
+      ok: false,
+      authoredCount: 0,
+      draftCount: 0,
+      totalLessons: 0,
+      errors: ["私有课程包结构缺失（需要 course / graph / contentsMap）"],
+    };
+  }
+
+  const shortContents = new Map();
+  let authoredCount = 0;
+  let draftCount = 0;
+
+  for (const ch of pkg.course.chapters || []) {
+    for (const sec of ch.sections || []) {
+      const lessonId = `${pkg.course.id}/${ch.id}/${sec.id}`;
+      const content = pkg.contentsMap.get(lessonId);
+      if (!content) {
+        errors.push(`[${lessonId}] 缺少内存学案 content`);
+        continue;
+      }
+      shortContents.set(`${ch.id}/${sec.id}`, content);
+      if (sec.lessonStatus === "authored") authoredCount++;
+      else draftCount++;
+
+      const lessonErrors = validateOpenNarrativeLesson(
+        `${lessonId} (${sec.conceptId || sec.id})`,
+        content,
+        sec.conceptId || "",
+        { lessonStatus: sec.lessonStatus || "draft_material" }
+      );
+      errors.push(...lessonErrors);
+    }
+  }
+
+  const graphErrors = validateGraph(
+    pkg.graph,
+    { course: pkg.course, contents: shortContents, exams: new Map() },
+    `${pkg.course.id}/graph.json`
+  );
+  errors.push(...graphErrors);
+
+  return {
+    ok: errors.length === 0,
+    authoredCount,
+    draftCount,
+    totalLessons: authoredCount + draftCount,
+    errors,
+  };
 }
 
 /**
@@ -210,138 +889,103 @@ export function loadPrivateCourseFromHub(hubRoot) {
       const cid = rec.id;
       const secId = `${domIdx + 1}.${j + 1}`;
       const lessonId = `learn-with-ai/${chId}/${secId}`;
-      const { zh: cleanTitle, en: titleEn } = splitBilingualName(rec.name, cid);
+      const { zh: cleanTitle, en: fallbackTitleEn } = splitBilingualName(rec.name, cid);
       const stageLabel = STAGE_LABELS[rec.stage] || "学习中";
       const exposures = Number(rec.exposures || 1);
       const contexts = Array.isArray(rec.seen_contexts) && rec.seen_contexts.length ? rec.seen_contexts : ["本地项目"];
       const contextsText = contexts.map((x) => sanitizeProse(x)).join("、");
+      const fallbackPrereq = j > 0 ? `§${domIdx + 1}.${j} ${sections[j - 1].title}` : meta.shortTitle;
 
       const mdPath = path.join(paths.conceptsDir, `${cid}.md`);
       const parsed = fs.existsSync(mdPath)
         ? parseConceptMarkdown(fs.readFileSync(mdPath, "utf8"))
         : { intuition: "", cases: [] };
-
       const intuition = sanitizeStrictText(parsed.intuition || rec.summary || cleanTitle);
-      const guidance = sanitizeStrictText(guidanceFor(rec));
-      const analogy = DOMAIN_PYTHON_ANALOGIES[dom] || DOMAIN_PYTHON_ANALOGIES["ai-engineering"];
 
-      const caseSteps = parsed.cases.length
-        ? parsed.cases.map((cs, idx) => {
-            const labelParts = [cs.project, cs.date].filter(Boolean).join("，");
-            const descParts = [
-              cs.scene ? `场景：${endSentence(cs.scene)}` : "",
-              cs.detail ? `经过：${endSentence(cs.detail)}` : "",
-              cs.point ? `要点：${endSentence(cs.point)}` : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-            return {
-              b: `案例 ${idx + 1}（${labelParts || "本地实践"}）`,
-              text: descParts || endSentence(intuition),
-            };
-          })
-        : [
-            {
-              b: `案例 1（${contextsText}）`,
-              text: `我在 ${contextsText} 中遇到并整理了这个概念：${endSentence(intuition)}`,
-            },
-          ];
+      const lessonJsonPath = path.join(paths.lessonsDir, `${cid}.json`);
+      const authored = readAuthoredLesson(lessonJsonPath);
+      const isAuthored = Boolean(authored);
 
-      const blocks = [
-        {
-          type: "tip",
-          label: "核心工程直觉",
-          text: `我在 ${contextsText} 的真实实践里总结出这条核心思路：${endSentence(intuition)} 目前处于「${stageLabel}」阶段，累计复现 ${exposures} 次。`,
-        },
-        {
-          type: "why",
-          label: "从 Python 出发理解",
-          title: `为什么工程里需要「${cleanTitle}」`,
-          text: `我把「${cleanTitle}」类比成大一 Python 编程里的常见做法：${analogy}`,
-          sub: `学习进度提示：${guidance}`,
-        },
-        {
-          type: "steps",
-          label: "跨项目真实案例演进",
-          title: "真实项目里的落地经过",
-          steps: caseSteps,
-        },
-        {
-          type: "recap",
-          label: "一页速记",
-          title: "下次动手前先核对",
-          items: [
-            `核心原则：${intuition}`,
-            `已验证项目：${contextsText}（阶段：${stageLabel}，复现 ${exposures} 次）`,
-            `迁移提醒：${analogy}`,
-          ],
-        },
-      ];
+      let content;
+      if (authored) {
+        const rawMeta = authored.meta && typeof authored.meta === "object" ? authored.meta : {};
+        const blocks = authored.blocks;
+        const totalDrills = countLessonDrills(blocks);
+        const metaTitle = isNonEmptyStr(rawMeta.title) ? rawMeta.title.trim() : cleanTitle;
+        const metaTitleEn = isNonEmptyStr(rawMeta.titleEn) ? rawMeta.titleEn.trim() : fallbackTitleEn;
+        const metaDek = isNonEmptyStr(rawMeta.dek) ? rawMeta.dek.trim() : endSentence(intuition);
+        const metaMinutes =
+          typeof rawMeta.minutes === "number" && Number.isFinite(rawMeta.minutes) && rawMeta.minutes > 0
+            ? Math.min(40, Math.round(rawMeta.minutes))
+            : Math.min(30, Math.max(10, blocks.length * 4));
+        const metaPrereq = isNonEmptyStr(rawMeta.prereq) ? rawMeta.prereq.trim() : fallbackPrereq;
 
-      // 结构化 FSRS 记忆卡：基于 conceptId 的稳定内容寻址键，避免随概念增删漂移
-      const memory = [
-        {
-          key: `concept-${cid}-core`,
-          tag: "AI 工程核心概念",
-          prompt: `在真实工程场景中，为什么需要「${cleanTitle}」？请说明核心直觉与 Python 类比。`,
-          answer: `${intuition} 类比理解：${analogy}`,
-          warn: `已在 ${contextsText} 复现 ${exposures} 次（${stageLabel}）。复用前先核对当前项目的真实约束与边界。`,
-          blockIndex: 0,
-        },
-      ];
+        const memory = normalizeLessonMemory(authored.memory, cid, blocks, {
+          tag: "核心概念",
+          prompt: `用自己的话说明「${metaTitle}」要解决的核心问题与边界。`,
+          answer: metaDek,
+          warn: `已在 ${contextsText} 实践（${stageLabel}，累计 ${exposures} 次）。复用前先核对当前项目的真实约束。`,
+        });
 
-      const content = {
-        course: "learn-with-ai",
-        chapter: chId,
-        section: secId,
-        meta: {
-          title: cleanTitle,
-          titleEn,
-          dek: intuition,
-          minutes: Math.min(30, 8 + caseSteps.length * 4),
-          drills: 0,
-          prereq: j > 0 ? `§${domIdx + 1}.${j} ${sections[j - 1].title}` : meta.shortTitle,
-        },
-        blocks,
-        memory,
-      };
+        const { meta: _m, blocks: _b, memory: _mem, ...extraTopLevel } = authored;
+        content = {
+          ...extraTopLevel,
+          course: "learn-with-ai",
+          chapter: chId,
+          section: secId,
+          meta: {
+            ...rawMeta,
+            course: "learn-with-ai",
+            chapter: chId,
+            section: secId,
+            layout: "open",
+            title: metaTitle,
+            titleEn: metaTitleEn,
+            dek: metaDek,
+            minutes: metaMinutes,
+            drills: totalDrills,
+            prereq: metaPrereq,
+          },
+          blocks,
+          memory,
+        };
+      } else {
+        content = buildDraftOpenNarrative({
+          cid,
+          chId,
+          secId,
+          cleanTitle,
+          titleEn: fallbackTitleEn,
+          intuition,
+          parsed,
+          stageLabel,
+          exposures,
+          contextsText,
+          prereq: fallbackPrereq,
+        });
+      }
+
+      const secTitle = content.meta.title;
+      const secTitleEn = content.meta.titleEn || fallbackTitleEn;
+      const secDek = content.meta.dek || endSentence(intuition);
+      const secMinutes = content.meta.minutes;
+      const secDrills = content.meta.drills;
+      const blockGroups = buildBlockGroups(content.blocks);
 
       sections.push({
         id: secId,
-        title: cleanTitle,
-        titleEn,
+        title: secTitle,
+        titleEn: secTitleEn,
+        dek: secDek,
         conceptId: cid,
-        minutes: content.meta.minutes,
-        drills: 0,
+        minutes: secMinutes,
+        drills: secDrills,
+        lessonStatus: isAuthored ? "authored" : "draft_material",
         status: "published",
         visibility: "local_private",
       });
 
       contentsMap.set(lessonId, content);
-
-      const blockGroups = [
-        {
-          id: "intuition",
-          title: "核心直觉与类比",
-          kind: "concept",
-          blockIndices: [0, 1],
-          fingerprints: [blockFingerprint(blocks[0]), blockFingerprint(blocks[1])],
-        },
-        {
-          id: "cases",
-          title: "跨项目案例演进",
-          kind: "case",
-          blockIndices: [2],
-          fingerprints: [blockFingerprint(blocks[2])],
-        },
-        {
-          id: "recap",
-          title: "实践速记与复核",
-          kind: "recap",
-          blockIndices: [3],
-          fingerprints: [blockFingerprint(blocks[3])],
-        },
-      ];
 
       nodes.push({
         id: lessonId,
@@ -350,12 +994,12 @@ export function loadPrivateCourseFromHub(hubRoot) {
         chapterId: chId,
         groupId: gId,
         kind: "lesson",
-        shortTitle: clampTitle(cleanTitle, 20),
-        subtitle: `${stageLabel}，复现 ${exposures} 次`,
-        summary: intuition,
-        tags: [dom, rec.stage || "introduced"],
+        shortTitle: makeShortTitle(secTitle, cleanTitle),
+        subtitle: isAuthored ? `精写学案，${secMinutes} 分钟` : `素材草稿，${stageLabel}`,
+        summary: secDek,
+        tags: [dom, rec.stage || "introduced", isAuthored ? "authored" : "draft-material"],
         blocks: blockGroups,
-        evidence: { examRefs: [], requiredDrill: false },
+        evidence: { examRefs: [], requiredDrill: secDrills > 0 },
       });
 
       if (j === 0) {

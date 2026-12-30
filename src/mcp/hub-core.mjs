@@ -135,6 +135,7 @@ export function hubPaths(hubRoot) {
     inboxPath: path.join(base, "inbox.jsonl"),
     courseDir: path.join(base, "curated-course"),
     conceptsDir: path.join(base, "curated-course", "concepts"),
+    lessonsDir: path.join(base, "curated-course", "lessons"),
     manifestPath: path.join(base, "curated-course", "course.json"),
     lockPath: path.join(base, ".hub.lock"),
   };
@@ -232,6 +233,7 @@ export function withHubLock(hubRoot, fn) {
 export function ensureHub(hubRoot) {
   const paths = hubPaths(hubRoot);
   fs.mkdirSync(paths.conceptsDir, { recursive: true });
+  fs.mkdirSync(paths.lessonsDir, { recursive: true });
   if (!fs.existsSync(paths.ledgerPath)) {
     const initLedger = {
       version: 1,
@@ -453,16 +455,22 @@ function writeCourseManifest(ledger, paths) {
     const rows = byDomain.get(dom) || [];
     if (!rows.length) return;
     const meta = DOMAIN_META[dom];
-    const sections = rows.map((r, j) => ({
-      id: `${idx}.${j + 1}`,
-      title: r.name,
-      conceptId: r.id,
-      stage: r.stage,
-      contexts: r.seen_contexts,
-      path: `concepts/${r.id}.md`,
-      status: "draft",
-      visibility: r.visibility || "local_private",
-    }));
+    const sections = rows.map((r, j) => {
+      const lessonFile = path.join(paths.lessonsDir, `${r.id}.json`);
+      const hasLesson = fs.existsSync(lessonFile) && fs.statSync(lessonFile).isFile();
+      return {
+        id: `${idx}.${j + 1}`,
+        title: r.name,
+        conceptId: r.id,
+        stage: r.stage,
+        contexts: r.seen_contexts,
+        path: `concepts/${r.id}.md`,
+        lessonPath: hasLesson ? `lessons/${r.id}.json` : null,
+        lessonStatus: hasLesson ? "authored" : "draft_material",
+        status: hasLesson ? "published" : "draft",
+        visibility: r.visibility || "local_private",
+      };
+    });
     chapters.push({
       id: meta.chapterId,
       title: meta.title,
@@ -559,10 +567,8 @@ export function curateCourse(hubRoot) {
     if (curatedCount > 0) {
       writeInboxLines(paths.inboxPath, items);
       saveLedger(ledger, hubRoot);
-      writeCourseManifest(ledger, paths);
-    } else if (!fs.existsSync(paths.manifestPath)) {
-      writeCourseManifest(ledger, paths);
     }
+    writeCourseManifest(ledger, paths);
 
     return {
       curated: curatedCount,
@@ -580,6 +586,7 @@ export function exportCheck(hubRoot) {
   const paths = hubPaths(hubRoot);
   const ledger = readLedgerReadOnly(hubRoot);
   const blockers = [];
+  const scannedLessonFiles = new Set();
 
   for (const [cid, c] of Object.entries(ledger.concepts || {})) {
     if ((c.visibility || "local_private") !== "redacted_public") {
@@ -602,7 +609,7 @@ export function exportCheck(hubRoot) {
       });
     }
     const cfile = path.join(paths.conceptsDir, `${cid}.md`);
-    if (fs.existsSync(cfile)) {
+    if (fs.existsSync(cfile) && fs.statSync(cfile).isFile()) {
       const txt = fs.readFileSync(cfile, "utf8");
       if (LOCAL_PATH_RE.test(txt)) {
         blockers.push({
@@ -614,6 +621,51 @@ export function exportCheck(hubRoot) {
         blockers.push({
           concept: cid,
           reason: "正文包含疑似密钥片段，禁止导出",
+        });
+      }
+    }
+    const lessonName = `${cid}.json`;
+    const lfile = path.join(paths.lessonsDir, lessonName);
+    if (fs.existsSync(lfile) && fs.statSync(lfile).isFile()) {
+      scannedLessonFiles.add(lessonName);
+      const ltxt = fs.readFileSync(lfile, "utf8");
+      if (LOCAL_PATH_RE.test(ltxt)) {
+        blockers.push({
+          concept: cid,
+          reason: "精写学案 JSON 包含本机绝对路径，导出前需脱敏",
+        });
+      }
+      if (SECRET_RE.test(ltxt)) {
+        blockers.push({
+          concept: cid,
+          reason: "精写学案 JSON 包含疑似密钥片段，禁止导出",
+        });
+      }
+    }
+  }
+
+  // 全量扫描 curated-course/lessons/*.json，防止未登记在账本中的孤立精写文件漏检
+  if (fs.existsSync(paths.lessonsDir) && fs.statSync(paths.lessonsDir).isDirectory()) {
+    const lessonFiles = fs
+      .readdirSync(paths.lessonsDir)
+      .filter((f) => f.toLowerCase().endsWith(".json"))
+      .sort();
+    for (const fname of lessonFiles) {
+      if (scannedLessonFiles.has(fname)) continue;
+      const fullPath = path.join(paths.lessonsDir, fname);
+      if (!fs.statSync(fullPath).isFile()) continue;
+      const orphanId = fname.replace(/\.json$/i, "");
+      const ltxt = fs.readFileSync(fullPath, "utf8");
+      if (LOCAL_PATH_RE.test(ltxt)) {
+        blockers.push({
+          concept: orphanId,
+          reason: "精写学案 JSON（孤立文件）包含本机绝对路径，导出前需脱敏",
+        });
+      }
+      if (SECRET_RE.test(ltxt)) {
+        blockers.push({
+          concept: orphanId,
+          reason: "精写学案 JSON（孤立文件）包含疑似密钥片段，禁止导出",
         });
       }
     }
@@ -638,10 +690,15 @@ export function hubStatus(hubRoot) {
   const multiCtx = Object.values(concepts).filter(
     (c) => Array.isArray(c.seen_contexts) && c.seen_contexts.length >= 2
   ).length;
+  const authoredLessons = Object.keys(concepts).filter((cid) => {
+    const p = path.join(paths.lessonsDir, `${cid}.json`);
+    return fs.existsSync(p) && fs.statSync(p).isFile();
+  }).length;
   return {
     hub_root: paths.base.replace(/\\/g, "/"),
     visibility_default: ledger.visibility_default || "local_private",
     total_concepts: Object.keys(concepts).length,
+    authored_lessons: authoredLessons,
     cross_project_concepts: multiCtx,
     pending_inbox: pending,
     curated_notes: items.length - pending,

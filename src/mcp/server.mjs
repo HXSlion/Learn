@@ -86,7 +86,7 @@ const TOOLS = [
   {
     name: "export_check",
     description:
-      "公开导出前的隐私脱敏拦截核查：扫描概念账本与全部概念正文，检测 local_private、本机绝对路径与疑似密钥。",
+      "公开导出前的隐私脱敏拦截核查：扫描概念账本、概念正文与全部 curated-course/lessons/*.json 精写学案，检测 local_private、本机绝对路径与疑似密钥。",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -95,7 +95,7 @@ const TOOLS = [
   },
   {
     name: "hub_status",
-    description: "只读查看本地私有知识黑板概览统计（概念总数、跨项目概念数、待策展与已策展记录数）。",
+    description: "只读查看本地私有知识黑板概览统计（概念总数、已精写学案数、跨项目概念数、待策展与已策展记录数）。",
     inputSchema: {
       type: "object",
       additionalProperties: false,

@@ -37,3 +37,36 @@
 - **为何不在仓库 `courses/learn-with-ai/` 落盘生成源文件**：落盘极易被误 `git add` 进公开提交；纯内存只读合成配合 `_local_private/` 忽略目录，将私有源码彻底留在仓库之外。
 - **为何在公开页面模板中避免出现私有文案字面量**：即便运行时分支不渲染，HTML/JS 中的残留字面量既会造成信息暴露也会与静态隐私门禁冲突；按构建态 `hasPrivateCourses` 条件生成模板可让公开产物零残留且门禁零例外白名单。
 - **为何拒绝顺序键 `::mem-N`**：随着策展不断新增概念和案例，顺序键会导致所有既有概念的 FSRS 复习间隔整体错位（三阶长期数据腐烂）；内容寻址键配合创建时间稳定排序可在跨年持续累积中保持排期稳定。
+
+---
+
+## ADR #25（2026-12 M19：Learn with AI 三层解耦与开放叙事精写学案适配层升级）
+
+- **状态**：accepted
+- **日期**：2026-12-31
+
+### 背景与问题
+M18 跑通了本地私有黑板与零依赖 MCP 服务，但 `src/mcp/curated-adapter.mjs` 仍直接把收件箱里的简短素材硬套进旧版 `tip`、`why`、`steps`、`recap` 四张厚框卡片，并混入五句写死的领域类比套话。这种做法违背《Learn 写作宪法》，既无法承载行内夹注、多问一句、可点击关系图与工程自测，也让日常编码代理与精写学案的职责互相牵扯。
+
+### 最终决定
+1. **三层物理职责解耦（对齐上游 ADR-0005 与 `learn_hub.py`）**：
+   - 采集层继续由业务代理轻量写入 `inbox.jsonl` 并归并到 `curated-course/concepts/<cid>.md`；
+   - 精写层在本地私有目录新增 `curated-course/lessons/<concept_id>.json`，按 Learn 写作宪法独立撰写 `layout: "open"` 现代开放叙事学案；
+   - 渲染适配层 `src/mcp/curated-adapter.mjs` 只读挂载本地黑板，优先加载精写学案并原样保留全部现代组件（`narrative`、`glosses`、`curiosities`、`diagram`、`codeDissect`、`table`、`drill`、`recap` 等）。
+2. **构建上下文、节内 2D 星图与内容寻址 FSRS 自动补齐**：
+   - 加载精写学案时自动补齐 `meta.course`、`meta.chapter`、`meta.section`、`meta.layout = "open"` 与按实际题项统计的 `meta.drills`，同步 `minutes`、`dek`、`titleEn` 与 `lessonStatus: "authored"` 到课程索引和课程星图节点；
+   - 按章节序号前缀（如 `01` 与 `01B`）或连续语义类型自动生成 `blockGroups` 与 `blockFingerprint`，使精写学案与草稿概念原生接入节内 2D 概念星图和精读切换；
+   - 保留精写学案自带的 `concept-<cid>-*` 稳定记忆卡并校验 `blockIndex` 边界，缺省时自动兜底生成 1 张 `concept-<cid>-core` 核心记忆卡，禁止回退到 `::mem-` 顺序键。
+3. **清除古早厚框兜底与写死类比**：
+   - 删除旧版 `tip` / `why` / `steps` / `recap` 合成代码与 `DOMAIN_PYTHON_ANALOGIES` 写死套话；
+   - 尚未精写的概念降级为极简 `layout: "open"` 开放叙事草稿，仅用干净的 `narrative` 段落呈现原始要点与跨项目案例记录，并在 `meta.dek` 与区块标签明示「原始素材草稿，等待策展精写」。
+4. **隐私门禁与状态契约同步**：
+   - `src/mcp/hub-core.mjs` 同步创建 `curated-course/lessons/`、`writeCourseManifest()` 输出 `lessonPath` / `lessonStatus` / `status`、`hubStatus()` 新增 `authored_lessons` 计数；
+   - `exportCheck()` 同步全量扫描 `curated-course/lessons/*.json`（含未登记账本的孤立文件），拦截本机绝对路径与疑似密钥；
+   - `src/mcp/verify-mcp.mjs` 与 `src/verify-e2e.mjs`（`verifyM18`）同步升级为覆盖精写开放叙事交互、极简草稿降级、孤立文件隐私拦截与开放叙事 Schema 负例的双引擎回归门禁。
+
+### 二阶与三阶权衡（及淘汰方案）
+- **为何淘汰代码字符串拼接自动生成长学案**：三行短素材无法通过模板凭空扩展出符合写作宪法的机制深讲与自测题，强行拼接只会制造重复套话与厚框噪音；显式区分「已精写开放叙事」与「极简素材草稿」可保持真实信息密度。
+- **为何在 `exportCheck` 中额外观测未登记的孤立 `lessons/*.json`**：手工撰写的精写草稿可能先落盘再入账，只按账本键循环会在脱敏检查中漏掉孤立文件；按目录全量扫描彻底堵住这一盲区。
+- **回归依据（`verifyM18` 断言更新）**：原 M18 仅校验 3 张草稿 `-core` 卡键；升级后隔离样板同时包含 1 节精写开放叙事（2 张 `concept-blackboard-pattern-*` 卡 + 2 张 `gloss-*` 卡）与 2 节极简草稿（2 张 `concept-*-core` 卡），故将复盘卡校验升级为覆盖 6 张内容寻址键（严格禁止 `::mem-`）并新增节内星图切换、行内 `gloss`、多问一句、`diagram` 节点、`drill` 展开及草稿去厚框断言。
+
