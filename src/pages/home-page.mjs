@@ -539,9 +539,9 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .ex-copy{grid-area:auto;max-width:100%}
   .ex-dial-card{justify-self:start}
   .v-step{display:none}
-  .vernier-scale{margin:0 6px 8px}
-  .vernier-bay{padding:12px 12px 14px}
-  .v-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 6px 8px 6px;gap:8px}
+  .vernier-bay{--v-inset:6px;padding:12px 12px 14px}
+  .vernier-scale{margin:0 var(--v-inset) 8px}
+  .v-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px var(--v-inset) 8px var(--v-inset);gap:8px}
   .v-pill{flex:initial;min-width:0;gap:7px;padding:10px 8px}
   .v-pill-extra{display:none}
   .v-pill-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:13px}
@@ -779,6 +779,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
           var cnt=coursesInFolder(f.id).length;
           return '<button type="button" class="band-pill'+(activeBand===f.id?" is-on":"")+'" data-band="'+f.id+'"><i style="--band:'+fCol(f)+'"></i>'+escH(f.name)+' ('+cnt+')</button>';
         }).join("");
+      if(bandEl.__syncScrollFade) bandEl.__syncScrollFade();
     }else{
       bandEl.querySelectorAll("[data-band]").forEach(function(b){
         b.classList.toggle("is-on",b.getAttribute("data-band")===activeBand);
@@ -821,6 +822,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
         '</div>';
       }
       railEl.innerHTML=pillsHtml;
+      if(railEl.__syncScrollFade) railEl.__syncScrollFade();
     }else{
       railEl.querySelectorAll("[data-cid]").forEach(function(btn){
         var on=btn.getAttribute("data-cid")===c.id;

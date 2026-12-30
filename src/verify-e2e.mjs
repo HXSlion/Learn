@@ -6168,22 +6168,47 @@ async function verifyM17(browser, engine) {
     }), "首页弹窗未清除 scrollbar-gutter 露边");
     await page.keyboard.press("Escape");
 
-    // 2. 首页手机 390px：刻意保留的 DNA 淡背景完好无损（P1-8 不动）、#vernier-scale 右对齐、筛选条渐隐
+    // 2. 首页手机 390px：刻意保留的 DNA 淡背景完好无损（P1-8 不动）、#vernier-scale 左右对齐、筛选条首帧即显渐隐
     await page.setViewportSize(phone);
     await go("index.html");
-    test(await page.evaluate(() => {
+    const mobHome = await page.evaluate(() => {
       const canvas = document.querySelector("#ex-canvas");
       const illus = document.querySelector(".ex-illustration");
       const cBox = canvas?.getBoundingClientRect();
       const scBox = document.querySelector("#vernier-scale")?.getBoundingClientRect();
-      const pillBox = document.querySelector(".v-pill")?.getBoundingClientRect();
+      const pills = [...document.querySelectorAll(".v-pill")];
+      const pillBox = pills[0]?.getBoundingClientRect();
+      const row1 = pillBox ? pills.filter(p => Math.abs(p.getBoundingClientRect().top - pillBox.top) <= 2) : [];
+      const rightPillBox = row1.length ? row1[row1.length - 1].getBoundingClientRect() : null;
       const bp = document.querySelector("#band-pills");
       const bpSt = bp ? getComputedStyle(bp) : null;
-      const hasFade = bpSt && (/gradient/i.test(bpSt.maskImage || "") || /gradient/i.test(bpSt.webkitMaskImage || ""));
-      return cBox && cBox.width > 100 && cBox.height > 100 && illus && getComputedStyle(illus).position === "absolute" &&
-        scBox && pillBox && Math.abs(scBox.left - pillBox.left) <= 1.5 && hasFade &&
-        document.documentElement.scrollWidth <= innerWidth;
-    }), "首页 390px 装饰画布受损、游标未对齐或筛选渐隐缺失");
+      const hasFade = !!(bpSt && (/gradient/i.test(bpSt.maskImage || "") || /gradient/i.test(bpSt.webkitMaskImage || "")));
+      const bpOverflow = !!(bp && bp.scrollWidth > bp.clientWidth + 4);
+      return {
+        cW: cBox ? Math.round(cBox.width * 10) / 10 : 0,
+        cH: cBox ? Math.round(cBox.height * 10) / 10 : 0,
+        illusPos: illus ? getComputedStyle(illus).position : null,
+        scL: scBox ? Math.round(scBox.left * 10) / 10 : null,
+        scR: scBox ? Math.round(scBox.right * 10) / 10 : null,
+        pL: pillBox ? Math.round(pillBox.left * 10) / 10 : null,
+        pR: rightPillBox ? Math.round(rightPillBox.right * 10) / 10 : null,
+        bpSW: bp?.scrollWidth ?? 0,
+        bpCW: bp?.clientWidth ?? 0,
+        bpOverflow,
+        hasR: !!bp?.classList.contains("has-r"),
+        hasFade,
+        docSW: document.documentElement.scrollWidth,
+        iw: innerWidth,
+      };
+    });
+    test(
+      mobHome.cW > 100 && mobHome.cH > 100 && mobHome.illusPos === "absolute" &&
+      mobHome.scL !== null && mobHome.pL !== null && Math.abs(mobHome.scL - mobHome.pL) <= 1.5 &&
+      mobHome.scR !== null && mobHome.pR !== null && Math.abs(mobHome.scR - mobHome.pR) <= 1.5 &&
+      mobHome.bpOverflow && mobHome.hasR && mobHome.hasFade &&
+      mobHome.docSW <= mobHome.iw,
+      "首页 390px 装饰画布受损、游标未对齐或筛选渐隐缺失 " + JSON.stringify(mobHome)
+    );
 
     // 3. 学案顺读（白昼 + rose 夜读）：唯一非空 h1、零左侧粗竖条、对比度 >= 4.5:1、触控高度、吸顶不透字、白昼双语开关非橙红
     await page.setViewportSize({ width: 1440, height: 900 });
