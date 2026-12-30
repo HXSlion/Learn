@@ -1,3 +1,5 @@
+> 归档提示：当前权威工程与协作入口已统一至根目录 `AGENTS.md` 与 `docs/learn-preferences.md`，本文件仅保留作历史记录。
+
 # ORCA_HANDOFF.md — Learn 项目交接文档
 
 > 交接时间：2026-12-26 · 目标主机：`DESKTOP-U7GFNOO`

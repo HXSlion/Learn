@@ -1,3 +1,5 @@
+> 归档提示：当前权威工程与协作入口已统一至根目录 `AGENTS.md` 与 `docs/learn-preferences.md`，本文件仅保留作历史记录。
+
 # 跨 Agent 协作规范（Orca Worktree）
 
 **2026-12-06** · 引入 Orca 后的硬规则。违反这些规则会导致改动互相覆盖。
