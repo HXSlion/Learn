@@ -125,6 +125,36 @@ function check(engine, cond, msg) {
   }
 }
 
+// 同一份备份连续导入时，旧提示可能与新提示相同。只接收本次操作结束后的反馈。
+async function waitForBackupImport(page, trigger = () => page.click("#btn-json-import")) {
+  const previous = await page.getAttribute("#import-result", "data-import-id");
+  await trigger();
+  await page.waitForFunction(last => {
+    const result = document.getElementById("import-result");
+    return result.getAttribute("data-import-id") !== last && result.getAttribute("aria-busy") === "false" &&
+      !document.getElementById("btn-json-import").disabled && !!result.textContent.trim();
+  }, previous);
+  return page.textContent("#import-result");
+}
+
+// 等待排队期间只检查中间状态。先释放锁，外层才能等待导入完成。
+async function withNotesBlocked(page, action) {
+  const locked = await page.evaluate(() => {
+    if (!navigator.locks?.query) return false;
+    return new Promise((ready, reject) => {
+      navigator.locks.request("learn.notes.v1", () => new Promise(release => {
+        window.releaseNotes = release;
+        ready(true);
+      })).catch(reject);
+    });
+  });
+  try {
+    await action(locked);
+  } finally {
+    if (locked) await page.evaluate(() => { window.releaseNotes(); delete window.releaseNotes; });
+  }
+}
+
 // 独立上下文，确保插件、课程进度与主题不受旧用例的本地存储影响。
 // Canvas tests only read the probe. All actions still enter through the browser.
 const mapReady = page => page.waitForFunction(() => {
@@ -634,7 +664,7 @@ async function verifyPersistence(browser, engine) {
     await a.click('[data-tab="data"]');
     const restore = async data => {
       await a.fill("#set-json-io", JSON.stringify(data));
-      await a.click("#btn-json-import");
+      await waitForBackupImport(a);
       return a.locator(".lab-toast").textContent();
     };
     const summary = await restore({ nodes: { [key]: backup }, reading: { fs: "<i>sample</i>" } });
@@ -1266,7 +1296,17 @@ async function verifyWave3(browser, engine) {
     await click("#btn-json-export");
     const backup = JSON.parse(await page.inputValue("#set-json-io")).overlays;
     await page.evaluate(() => localStorage.removeItem("learn.overlay.v1"));
-    await click("#btn-json-import");
+    await waitForBackupImport(page, () => withNotesBlocked(page, async locked => {
+      await click("#btn-json-import");
+      if (locked) {
+        test(await page.evaluate(() => {
+          const status = document.getElementById("import-result");
+          return status.getAttribute("aria-busy") === "true" && !status.textContent.includes("已恢复") &&
+            document.getElementById("btn-json-import").disabled && document.getElementById("btn-json-file").disabled &&
+            Object.keys(window.LearnStore.getOverlayMap()).length === 4;
+        }), "等待批注锁时覆盖层尚未写入、提前报告成功或允许重复导入");
+      }
+    }));
     test(Object.keys(backup).length === 4 && await page.evaluate(expected =>
       JSON.stringify(window.LearnStore.getOverlayMap()) === JSON.stringify(expected), backup), "设置页覆盖层 JSON 往返失败");
 
@@ -1567,8 +1607,7 @@ async function verifyBlindReview(browser, engine) {
     const settings = await open(baseUrl + "/settings.html#data");
     const restore = async data => {
       await settings.fill("#set-json-io", JSON.stringify(data));
-      await settings.click("#btn-json-import");
-      return settings.textContent("#import-result");
+      return waitForBackupImport(settings);
     };
     const lesson = "math105/ch2/2.2", key = lesson + "::mem-1";
     const old = {
@@ -1683,7 +1722,9 @@ async function verifyBlindReview(browser, engine) {
         "异常时间戳或坐标覆盖有效记录 " + JSON.stringify({ bad, status, expected: merged.disk, actual }));
     }
     await settings.fill("#set-json-io", JSON.stringify({ overlays: { biol110: rec } }));
-    await Promise.all([settings.evaluate(() => document.querySelector("#btn-json-import").click()), save(b, "new second")]);
+    await waitForBackupImport(settings, () => Promise.all([
+      settings.evaluate(() => document.querySelector("#btn-json-import").click()), save(b, "new second"),
+    ]));
     const combined = await converge(pages, map => map.biol110?.notes[bio] === "imported" &&
       map.biol110.notes[second] === "new second", 200);
     test(!combined.timeout, "导入与并发保存未合并 " + JSON.stringify(combined));
@@ -1804,8 +1845,7 @@ async function verifyLiveUpdates(browser, engine) {
   };
   const restore = async data => {
     await b.fill("#set-json-io", JSON.stringify(data));
-    await b.click("#btn-json-import");
-    return b.textContent("#import-result");
+    return waitForBackupImport(b);
   };
   const notes = () => a.evaluate(id => JSON.parse(localStorage.getItem("learn.notes.v1"))[id], lesson);
   const overlay = () => a.evaluate(() => JSON.parse(localStorage.getItem("learn.overlay.v1")));
@@ -1844,23 +1884,13 @@ async function verifyLiveUpdates(browser, engine) {
       "新版本,外部追加,待提交", lesson);
     test((await notes())[7].notes.join() === "新版本,外部追加,待提交", "同块更新覆盖外部追加内容");
     // 同时阻塞两端的写请求，确保测试覆盖实际竞争，不靠点击恰好落在 200ms 动画内。
-    const locked = await b.evaluate(() => {
-      if (!navigator.locks?.query) return false;
-      return new Promise(ready => {
-        navigator.locks.request("learn.notes.v1", () => new Promise(release => {
-          window.releaseNotes = release;
-          ready(true);
-        }));
-      });
-    });
-    try {
+    await waitForBackupImport(b, () => withNotesBlocked(b, async locked => {
       await unit(7).locator('[data-del="0"]').click();
-      await restore({ notes: { [lesson]: { 6: { notes: ["删除期间追加"] } } } });
+      await b.fill("#set-json-io", JSON.stringify({ notes: { [lesson]: { 6: { notes: ["删除期间追加"] } } } }));
+      await b.click("#btn-json-import");
       if (locked) await b.waitForFunction(async () =>
         (await navigator.locks.query()).pending.filter(l => l.name === "learn.notes.v1").length === 2);
-    } finally {
-      if (locked) await b.evaluate(() => window.releaseNotes());
-    }
+    }));
     for (const page of [a, b]) {
       await page.waitForFunction(id => JSON.parse(localStorage.getItem("learn.notes.v1"))[id][7].notes.join() ===
         "外部追加,待提交,删除期间追加", lesson);
@@ -2317,7 +2347,7 @@ async function verifyM6(browser, engine) {
       backup.courses.math105.scratch && backup.motion.prefs.ambient, "v2 备份丢失分课设置");
     const restore = async data => {
       await settings.fill("#set-json-io", JSON.stringify(data));
-      await click("#btn-json-import");
+      await waitForBackupImport(settings);
     };
     await restore({ version: 1, plugins: { figure: false } });
     const v1 = await snapshot();
@@ -5882,7 +5912,8 @@ async function verifyM15(browser, engine) {
       localStorage.removeItem("learn.lastBackupAt");
       window.LearnStore.setPlugins({ figure: false });
     });
-    await page.setInputFiles("#set-json-file", { name: "backup.json", mimeType: "application/json", buffer });
+    await waitForBackupImport(page, () =>
+      page.setInputFiles("#set-json-file", { name: "backup.json", mimeType: "application/json", buffer }));
     await page.waitForFunction(() => localStorage.getItem("learn.lastBackupAt"));
     test(await page.evaluate(({ bio, old }) => {
       const s = window.LearnStore;
@@ -6407,7 +6438,7 @@ async function verifyM17(browser, engine) {
 
     await click('[data-tab="data"]');
     await page.fill("#set-json-io", "{invalid json");
-    await click("#btn-json-import");
+    await waitForBackupImport(page);
     test(await page.evaluate(() => {
       const toast = document.querySelector(".lab-toast");
       const res = document.querySelector("#import-result");
@@ -6417,7 +6448,7 @@ async function verifyM17(browser, engine) {
     }), "设置页非法 JSON 未触发警示态 Toast 或 role=alert");
 
     await page.fill("#set-json-io", '{"unrelated": 1}');
-    await click("#btn-json-import");
+    await waitForBackupImport(page);
     test(await page.evaluate(() => {
       const res = document.querySelector("#import-result");
       return res && res.classList.contains("is-error") && res.getAttribute("role") === "alert" &&

@@ -1556,19 +1556,40 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   document.getElementById("btn-json-export").addEventListener("click",function(){exportBackup(false);});
   document.getElementById("btn-json-download").addEventListener("click",function(){exportBackup(true);});
   var fileInput=document.getElementById("set-json-file");
+  var backupText=document.getElementById("set-json-io");
+  var importButton=document.getElementById("btn-json-import");
+  var backupButtons=importButton.parentElement.querySelectorAll("button");
+  var importId=0;
   document.getElementById("btn-json-file").addEventListener("click",function(){fileInput.click();});
-  fileInput.addEventListener("change",async function(){
+  fileInput.addEventListener("change",function(){
     var file=fileInput.files[0];
-    if(!file) return;
     fileInput.value="";
-    try{
-      document.getElementById("set-json-io").value=await file.text();
-      restoreBackup();
-    }catch(err){setImportFeedback("读取文件失败，请重新选择备份文件。",true,true);}
+    if(file) restoreBackup(file);
   });
-  document.getElementById("btn-json-import").addEventListener("click",restoreBackup);
-  async function restoreBackup(){
-    var rawText=(document.getElementById("set-json-io").value||"").trim();
+  importButton.addEventListener("click",function(){restoreBackup();});
+
+  // 文件读取和批注写入共用一次恢复操作。相同备份的反馈可能完全相同，完成序号只在收尾时递增。
+  async function restoreBackup(file){
+    if(importButton.disabled) return;
+    backupButtons.forEach(function(button){button.disabled=true;});
+    backupText.readOnly=true;
+    statusEl.setAttribute("aria-busy","true");
+    setImportFeedback("正在恢复备份",false,false);
+    try{
+      if(file){
+        try{backupText.value=await file.text();}
+        catch(err){setImportFeedback("读取文件失败，请重新选择备份文件。",true,true);return;}
+      }
+      await applyBackup(backupText.value.trim());
+    }finally{
+      backupText.readOnly=false;
+      backupButtons.forEach(function(button){button.disabled=false;});
+      statusEl.setAttribute("aria-busy","false");
+      statusEl.dataset.importId=String(++importId);
+    }
+  }
+
+  async function applyBackup(rawText){
     var o;
     if(!rawText){
       setImportFeedback("JSON 语法格式错误：输入框为空，请先粘贴完整备份内容或选择备份文件。",true,true);
@@ -1608,15 +1629,18 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       var memoryResult=o.memory && store.importMemory(o.memory);
       if(memoryResult && !memoryResult.ok) report.push("记忆卡未恢复，请检查本地存储");
       var nodesResult=o.nodes!==undefined && store.importNodes ? store.importNodes(o.nodes) : null;
-      var notesResult=o.notes!==undefined
-        ? await store.withNotesLock(function(){return store.importNotes(o.notes);})
-        : null;
       var overlaysResult=o.overlays!==undefined ? store.importOverlays(o.overlays) : null;
       var datesFailed=false;
       if(o.examDates && store.setExamDate){
         datesFailed=Object.keys(o.examDates).map(function(cid){return store.setExamDate(cid,o.examDates[cid]);})
           .some(function(result){return !result?.ok;});
         if(datesFailed) report.push("部分考试日期未恢复，请检查本地存储");
+      }
+      // 独立字段先完成同步写入。锁只保护批注，全部处理结束后再刷新界面和备份时间。
+      var notesResult=null;
+      if(o.notes!==undefined){
+        try{notesResult=await store.withNotesLock(function(){return store.importNotes(o.notes);});}
+        catch(err){notesResult={ok:false};}
       }
       renderAll();
       if(ledgerResult && !ledgerResult.ok) report.push("账本未恢复，请检查原数据和本地存储");
