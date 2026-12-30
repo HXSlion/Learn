@@ -13,7 +13,7 @@ export const GLOBAL_SEARCH_CSS = `
   gap:6px;padding:6px 10px!important;font-size:12.5px!important;
 }
 .site-kbd{
-  font:800 10.5px/1 ui-monospace,monospace;
+  font:800 11px/1 ui-monospace,monospace;
   padding:2px 5px;border-radius:5px;
   border:1.5px solid var(--lab-border-soft);
   background:var(--lab-surface-2);color:var(--ink2);
@@ -38,7 +38,7 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
   flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
   font:700 15px var(--sans);outline:none;
 }
-.gs-head input::placeholder{color:var(--ink2);opacity:.72}
+.gs-head input::placeholder{color:var(--ink2);opacity:1}
 .gs-filters{
   display:flex;align-items:center;gap:6px;padding:8px 14px;
   border-bottom:1.5px dashed var(--lab-border-soft);

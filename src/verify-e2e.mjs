@@ -6051,6 +6051,334 @@ async function verifyM16(browser, engine) {
   }
 }
 
+async function verifyM17(browser, engine) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  ctx.setDefaultTimeout(12000);
+  ctx.setDefaultNavigationTimeout(45000);
+  const errors = [];
+  const notFound = [];
+  ctx.on("page", p => {
+    p.on("pageerror", err => errors.push(err.message));
+    p.on("response", res => { if (res.status() === 404) notFound.push(res.url()); });
+  });
+  const page = await ctx.newPage();
+  const test = (ok, msg) => check(engine, ok, "M17 " + msg);
+  const go = file => page.goto(baseUrl + "/" + file);
+  const click = sel => page.locator(sel).first().click();
+  const phone = { width: 390, height: 844 };
+
+  // 页面内 WCAG 相对亮度与对比度计算器
+  const contrastHelper = `
+    function parseRgb(str) {
+      const m = String(str || "").match(/rgba?\\((\\d+(?:\\.\\d+)?),\\s*(\\d+(?:\\.\\d+)?),\\s*(\\d+(?:\\.\\d+)?)(?:,\\s*(\\d+(?:\\.\\d+)?))?\\)/);
+      return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null;
+    }
+    function blend(fg, bg) {
+      const a = fg[3];
+      return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a), 1];
+    }
+    function effectiveBg(el) {
+      const layers = [];
+      let cur = el;
+      while (cur && cur.nodeType === 1) {
+        const c = parseRgb(getComputedStyle(cur).backgroundColor);
+        if (c && c[3] > 0) layers.push(c);
+        cur = cur.parentElement;
+      }
+      let out = [255, 255, 255, 1];
+      for (let i = layers.length - 1; i >= 0; i--) out = blend(layers[i], out);
+      return out;
+    }
+    function lum(rgb) {
+      const f = v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+    }
+    function ratio(fg, bg) {
+      const c = fg[3] < 1 ? blend(fg, bg) : fg;
+      const l1 = lum(c), l2 = lum(bg);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+    function elContrast(el, pseudo) {
+      const st = getComputedStyle(el, pseudo || null);
+      const fg = parseRgb(st.color);
+      if (!fg) return 0;
+      fg[3] *= parseFloat(st.opacity || "1");
+      return ratio(fg, effectiveBg(el));
+    }
+  `;
+
+  async function checkLandmarksAndHeadings(label) {
+    const res = await page.evaluate(() => {
+      const mains = document.querySelectorAll("main#main-content");
+      const skip = document.querySelector('a.skip-link[href="#main-content"]');
+      const icon = document.querySelector('link[rel="icon"][href^="data:image/svg+xml"]');
+      const allH1 = [...document.querySelectorAll("h1")];
+      const emptyH1 = allH1.filter(h => !h.textContent.trim()).length;
+      const visH1 = allH1.filter(h => {
+        if (h.closest("[hidden],[inert]")) return false;
+        const st = getComputedStyle(h);
+        return st.display !== "none" && st.visibility !== "hidden" && h.getBoundingClientRect().width > 0;
+      }).length;
+      const mainEl = mains[0];
+      const visHeadings = mainEl ? [...mainEl.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter(h => {
+        if (h.closest("[hidden],[inert],[popover]:not(:popover-open),dialog:not([open])")) return false;
+        const st = getComputedStyle(h);
+        return st.display !== "none" && st.visibility !== "hidden" && h.getBoundingClientRect().height > 0;
+      }).map(h => +h.tagName.slice(1)) : [];
+      let skipped = false;
+      for (let i = 1; i < visHeadings.length; i++) {
+        if (visHeadings[i] > visHeadings[i - 1] + 1) skipped = true;
+      }
+      return { mains: mains.length, hasSkip: !!skip, hasIcon: !!icon, emptyH1, visH1, skipped, visHeadings };
+    });
+    test(res.mains === 1 && res.hasSkip && res.hasIcon, label + " 缺 <main id=main-content>、跳过导航或内联 SVG 图标");
+    test(res.emptyH1 === 0 && res.visH1 === 1 && !res.skipped,
+      `${label} 标题层级异常 (emptyH1=${res.emptyH1}, visH1=${res.visH1}, seq=${res.visHeadings.join(",")})`);
+  }
+
+  try {
+    // 1. 首页桌面：无伪极客编号/水印、CS 201 不截断、#v-next 对齐、弹窗遮罩无 scrollbar-gutter 露边、字号 >= 11px
+    await go("index.html");
+    await checkLandmarksAndHeadings("index.html");
+    test(await page.evaluate(() => {
+      const txt = document.body.innerText;
+      const noGeek = !/DIR\s*01|NEW\s*\/\/\s*FOLDER|3\s*FOLDERS\s*4\s*COURSES/i.test(txt) &&
+        !document.querySelector("#hf-coord, .ex-ghost-no");
+      const pills = [...document.querySelectorAll(".v-pill")];
+      const csPill = pills.find(p => p.textContent.includes("CS 201"));
+      const csName = csPill?.querySelector(".v-pill-name");
+      const noTrunc = csName && csName.scrollWidth <= csName.clientWidth + 1;
+      const nextBtn = document.querySelector("#v-next");
+      const refPill = pills[1] || pills[0];
+      const nextMid = nextBtn.getBoundingClientRect().top + nextBtn.getBoundingClientRect().height / 2;
+      const pillMid = refPill.getBoundingClientRect().top + refPill.getBoundingClientRect().height / 2;
+      const aligned = Math.abs(nextMid - pillMid) <= 1.2;
+      const minFonts = [".v-mini-ring span", ".v-pill-code", ".ex-dial-meta small", ".site-kbd"].every(sel => {
+        const el = document.querySelector(sel);
+        return !el || parseFloat(getComputedStyle(el).fontSize) >= 11;
+      });
+      return noGeek && noTrunc && aligned && minFonts;
+    }), "首页桌面去编号、CS 201 防截断、#v-next 对齐或字号 >= 11px 不达标");
+
+    await click("#btn-new-folder-a");
+    test(await page.evaluate(() => {
+      const dlg = document.querySelector("#fld-dlg");
+      return dlg?.open && document.documentElement.classList.contains("is-modal-open") &&
+        getComputedStyle(document.documentElement).scrollbarGutter === "auto";
+    }), "首页弹窗未清除 scrollbar-gutter 露边");
+    await page.keyboard.press("Escape");
+
+    // 2. 首页手机 390px：刻意保留的 DNA 淡背景完好无损（P1-8 不动）、#vernier-scale 右对齐、筛选条渐隐
+    await page.setViewportSize(phone);
+    await go("index.html");
+    test(await page.evaluate(() => {
+      const canvas = document.querySelector("#ex-canvas");
+      const illus = document.querySelector(".ex-illustration");
+      const cBox = canvas?.getBoundingClientRect();
+      const scBox = document.querySelector("#vernier-scale")?.getBoundingClientRect();
+      const pillBox = document.querySelector(".v-pill")?.getBoundingClientRect();
+      const bp = document.querySelector("#band-pills");
+      const bpSt = bp ? getComputedStyle(bp) : null;
+      const hasFade = bpSt && (/gradient/i.test(bpSt.maskImage || "") || /gradient/i.test(bpSt.webkitMaskImage || ""));
+      return cBox && cBox.width > 100 && cBox.height > 100 && illus && getComputedStyle(illus).position === "absolute" &&
+        scBox && pillBox && Math.abs(scBox.left - pillBox.left) <= 1.5 && hasFade &&
+        document.documentElement.scrollWidth <= innerWidth;
+    }), "首页 390px 装饰画布受损、游标未对齐或筛选渐隐缺失");
+
+    // 3. 学案顺读（白昼 + rose 夜读）：唯一非空 h1、零左侧粗竖条、对比度 >= 4.5:1、触控高度、吸顶不透字、白昼双语开关非橙红
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await go("courses/biol110/w1/1.1/index.html");
+    await click('[data-read-to="scroll"]');
+    await page.waitForSelector("#lesson-blocks");
+    await checkLandmarksAndHeadings("biol110/w1/1.1");
+    test(await page.evaluate(new Function(`
+      ${contrastHelper}
+      const readMap = document.querySelector("a.read-map");
+      const treeCur = document.querySelector(".tree .cur a");
+      const treeBefore = treeCur ? getComputedStyle(treeCur, "::before") : null;
+      const noTreeBar = !treeBefore || treeBefore.content === "none" || parseFloat(treeBefore.width || "0") === 0;
+      const gold = document.querySelector(".bo-gold");
+      const noGoldBar = !gold || parseFloat(getComputedStyle(gold).borderLeftWidth) <= 1.5;
+      const toggle = document.querySelector('[data-gl-toggle][aria-pressed="true"]');
+      const toggleBg = toggle ? parseRgb(getComputedStyle(toggle).backgroundColor) : null;
+      // 白昼态强调青绿：G/B 不应是红橙（R 显著大于 G 且 G < 100）
+      const notCrimson = toggleBg && !(toggleBg[0] > 180 && toggleBg[1] < 95);
+      const enEl = document.querySelector("main > .en");
+      const enCr = enEl ? elContrast(enEl) : 5;
+      const examTag = document.querySelector("span.gl-scope.is-exam");
+      const examCr = examTag ? elContrast(examTag) : 5;
+      const vcore = document.querySelector(".bo-vcore");
+      const vcoreOk = !vcore || parseFloat(getComputedStyle(vcore).fontSize) >= 11;
+      return readMap && readMap.getBoundingClientRect().height >= 23.5 &&
+        noTreeBar && noGoldBar && notCrimson && enCr >= 4.5 && examCr >= 4.5 && vcoreOk;
+    `)), "学案白昼态触控高度、抽屉/金句去竖条、双语开关色相或对比度不达标");
+
+    // 切到 rose 夜读验证 --ink2 与全局搜索 placeholder 对比度 >= 4.5:1
+    await page.evaluate(() => {
+      document.body.classList.add("xa-night");
+      document.documentElement.dataset.theme = "night";
+      document.documentElement.dataset.palette = "rose";
+    });
+    await click("[data-open-search]");
+    await page.waitForSelector(".gs-head input");
+    test(await page.evaluate(new Function(`
+      ${contrastHelper}
+      const kbd = document.querySelector(".site-kbd");
+      const kbdCr = kbd ? elContrast(kbd) : 5;
+      const inp = document.querySelector(".gs-head input");
+      const phCr = inp ? elContrast(inp, "::placeholder") : 5;
+      return kbdCr >= 4.5 && phCr >= 4.5;
+    `)), "rose 夜读 --ink2 或全局搜索 placeholder 对比度低于 4.5:1");
+    await page.keyboard.press("Escape");
+
+    // 学案手机 390px：.gl-anchor / .gl-close / .stamp-btn 触控与对齐、吸顶阶段条贴合顶栏
+    await page.setViewportSize(phone);
+    await go("courses/biol110/w1/1.1/index.html");
+    await page.waitForSelector("#lesson-blocks");
+    const glAnchor = page.locator("#lesson-blocks .gl-anchor").first();
+    await glAnchor.scrollIntoViewIfNeeded();
+    await glAnchor.click();
+    await page.waitForSelector(".term-popup:modal .term-close");
+    test(await page.evaluate(() => {
+      const popupClose = document.querySelector(".term-popup:modal .term-close");
+      const glClose = document.querySelector(".gl-close");
+      const glCloseMinH = glClose ? parseFloat(getComputedStyle(glClose).minHeight) : 34;
+      const a = document.querySelector("#lesson-blocks .gl-anchor");
+      const bar = document.querySelector(".mob-stage-bar");
+      const topbarH = document.querySelector(".site-bar")?.getBoundingClientRect().height || 50;
+      const barTop = bar ? parseFloat(getComputedStyle(bar).top) : topbarH;
+      const stampBtns = [...document.querySelectorAll(".drill-item .stamp-btn")];
+      const firstDrill = document.querySelector(".drill-item");
+      const lastStamp = firstDrill?.querySelector(".stamp-group .stamp-btn:last-child");
+      const opt = firstDrill?.querySelector(".drill-opt");
+      const stampAligned = !lastStamp || !opt ||
+        Math.abs(lastStamp.getBoundingClientRect().right - opt.getBoundingClientRect().right) <= 1.2;
+      const stampTall = !stampBtns.length || stampBtns[0].getBoundingClientRect().height >= 32;
+      return popupClose.getBoundingClientRect().height >= 28 &&
+        glCloseMinH >= 34 &&
+        a.getBoundingClientRect().height >= 23.5 &&
+        Math.abs(barTop - topbarH) <= 1 && stampAligned && stampTall;
+    }), "学案手机 390px 触控高度、吸顶进度条位置或印章右缘对齐不达标");
+    await page.keyboard.press("Escape");
+
+    // 4. 词典手机 390px：零左侧粗竖条、单一清除按钮 >= 36px、触控热区 >= 24/32px
+    await go("courses/biol110/glossary.html");
+    await checkLandmarksAndHeadings("biol110/glossary.html");
+    await page.fill("#glp-q", "DNA");
+    test(await page.evaluate(() => {
+      const warn = document.querySelector(".glp-warn");
+      const noWarnBar = !warn || parseFloat(getComputedStyle(warn).borderLeftWidth) <= 1.5;
+      const tierBtn = document.querySelector("#glp-tier-seg button");
+      const icoBtn = document.querySelector(".glp-ico-btn");
+      const secLink = document.querySelector(".glp-sec-link");
+      const clearBtn = document.querySelector("#glp-clear");
+      const tierTag = document.querySelector(".glp-tier.is-core");
+      const hasCancelHide = [...document.styleSheets].some(ss => {
+        try { return [...ss.cssRules].some(r => /webkit-search-cancel-button/.test(r.cssText) && /display:\s*none/.test(r.cssText)); }
+        catch { return false; }
+      });
+      return noWarnBar && hasCancelHide &&
+        clearBtn.getBoundingClientRect().height >= 35 &&
+        tierBtn.getBoundingClientRect().height >= 32 &&
+        (!icoBtn || icoBtn.getBoundingClientRect().height >= 32) &&
+        (!secLink || secLink.getBoundingClientRect().height >= 24) &&
+        (!tierTag || parseFloat(getComputedStyle(tierTag).fontSize) >= 11) &&
+        document.documentElement.scrollWidth <= innerWidth;
+    }), "词典 390px 左侧竖条、单清除按钮、触控高度或字号不达标");
+
+    // 5. CS 201 期末冲刺（桌面 1440px + 手机 390px）：单行导航、共心圆角、代码行号与注释对比度 >= 4.5:1、触控热区
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await go("courses/cs201/exam-final.html");
+    await checkLandmarksAndHeadings("cs201/exam-final.html");
+    test(await page.evaluate(new Function(`
+      ${contrastHelper}
+      const tabs = [...document.querySelectorAll("#arena-tabs button")];
+      const singleRow = tabs.length >= 4 && tabs.every(b => Math.abs(b.offsetTop - tabs[0].offsetTop) <= 1);
+      const navBar = document.querySelector(".arena-nav-bar");
+      const tabsBox = document.querySelector("#arena-tabs");
+      const outerR = parseFloat(getComputedStyle(navBar).borderTopLeftRadius);
+      const pad = parseFloat(getComputedStyle(navBar).paddingTop);
+      const innerR = parseFloat(getComputedStyle(tabsBox).borderTopLeftRadius);
+      const concentric = Math.abs((outerR - pad) - innerR) <= 1;
+      const cbNo = document.querySelector(".cb-no");
+      const tkCm = document.querySelector(".tk-cm");
+      const tkFn = document.querySelector(".tk-fn");
+      const crOk = (!cbNo || elContrast(cbNo) >= 4.5) && (!tkCm || elContrast(tkCm) >= 4.5) && (!tkFn || elContrast(tkFn) >= 4.5);
+      return singleRow && concentric && crOk;
+    `)), "CS 201 期末冲刺桌面单行导航、共心圆角或代码对比度不达标");
+
+    await page.setViewportSize(phone);
+    await go("courses/cs201/exam-final.html");
+    test(await page.evaluate(() => {
+      const ws = document.querySelector(".wall-sec");
+      const cr = document.querySelector(".ea-crumb a");
+      return (!ws || ws.getBoundingClientRect().height >= 24) &&
+        (!cr || cr.getBoundingClientRect().height >= 24) &&
+        document.documentElement.scrollWidth <= innerWidth;
+    }), "冲刺页 390px 触控高度或横向溢出异常");
+
+    // 6. 复盘台（解锁新卡态）：三处计数口径统一且手机端不孤行折行
+    await page.evaluate(() => {
+      localStorage.clear();
+      window.LearnStore.upsertNode("biol110::node-themes-inquiry", { status: "learning" });
+    });
+    await go("review.html");
+    await checkLandmarksAndHeadings("review.html");
+    await click('[data-rv-mode="memory"]');
+    test(await page.evaluate(() => {
+      const kpi = document.querySelector("#kpi-mem")?.textContent.trim();
+      const sub = document.querySelector("#kpi-mem-sub")?.textContent.trim() || "";
+      const tot = document.querySelector("#rv-mem-total")?.textContent.trim();
+      const rem = document.querySelector(".mem-remaining")?.textContent.trim() || "";
+      const chip = document.querySelector(".rv-seg.is-sm button");
+      const modeBtns = [...document.querySelectorAll("#rv-mode-seg button")];
+      const noOrphan = modeBtns.length === 4 && modeBtns.every(b => b.getBoundingClientRect().height >= 34);
+      return kpi === "0" && sub.includes("15") && tot === "到期 0 · 新卡 15" &&
+        rem.includes("本轮队列 15 张") && rem.includes("到期 0") && rem.includes("新卡 15") &&
+        !rem.includes("待复习") && (!chip || chip.getBoundingClientRect().height >= 32) && noOrphan &&
+        document.documentElement.scrollWidth <= innerWidth;
+    }), "复盘台三处计数口径或 390px 触控排布异常");
+
+    // 7. 设置页：非法 JSON 触发警示色 Toast + role="alert" + 恢复建议、侧栏与色盘预览对比度 >= 4.5:1
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await go("settings.html");
+    await checkLandmarksAndHeadings("settings.html");
+    test(await page.evaluate(new Function(`
+      ${contrastHelper}
+      const sub = document.querySelector(".set-nav-sub");
+      const subCr = sub ? elContrast(sub) : 5;
+      const codeSpans = [...document.querySelectorAll(".pal-mini-code span")].slice(0, 12);
+      const codeOk = codeSpans.every(s => elContrast(s) >= 4.5);
+      return subCr >= 4.5 && codeOk;
+    `)), "设置页侧栏副文字或色盘代码预览对比度低于 4.5:1");
+
+    await click('[data-tab="data"]');
+    await page.fill("#set-json-io", "{invalid json");
+    await click("#btn-json-import");
+    test(await page.evaluate(() => {
+      const toast = document.querySelector(".lab-toast");
+      const res = document.querySelector("#import-result");
+      return toast && toast.classList.contains("is-error") && toast.getAttribute("role") === "alert" &&
+        res && res.classList.contains("is-error") && res.getAttribute("role") === "alert" &&
+        /JSON 语法/.test(res.textContent) && toast.textContent.trim() === res.textContent.trim();
+    }), "设置页非法 JSON 未触发警示态 Toast 或 role=alert");
+
+    await page.fill("#set-json-io", '{"unrelated": 1}');
+    await click("#btn-json-import");
+    test(await page.evaluate(() => {
+      const res = document.querySelector("#import-result");
+      return res && res.classList.contains("is-error") && res.getAttribute("role") === "alert" &&
+        /备份字段/.test(res.textContent);
+    }), "设置页未区分缺失备份字段错误");
+
+    test(!notFound.length, "存在 404 资源请求: " + notFound.join(", "));
+    console.log("  M17 对比度、触控对齐、无竖条、计数统一、错误警示与无 404 回归");
+  } finally {
+    test(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -6059,7 +6387,7 @@ async function runEngineSuite(engine) {
   const channel = engine === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
-  const stages = [verifyM16, verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
+  const stages = [verifyM17, verifyM16, verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
     verifyM9Framing, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   const serial = [verifyM9, verifyM10, verifyM11, verifyM12];
   // WebKit 多槽冷启动抢核时，§9.5 航图可能从缓入的 1px 直接跨过整段采样窗口。

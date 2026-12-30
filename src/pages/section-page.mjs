@@ -14,7 +14,7 @@ import { observatory, mountReadingSky, READING_SKY_JS } from "../core/observator
 
 import { IC } from "../core/icons.mjs";
 import { autoGlossary } from "../core/auto-glossary.mjs";
-import { siteTopbar, courseSubnav } from "../core/chrome.mjs";
+import { siteTopbar, courseSubnav, SITE_FAVICON } from "../core/chrome.mjs";
 import { inferArchetype } from "../core/archetypes.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
@@ -154,10 +154,10 @@ function sidebar(course, curId, examsList = [], hasGlossary = false) {
 }
 
 function rail(course, prev, next, stages, totalDrills) {
-  const link = sec => sec ? `<a class="read-map" href="${REL}${esc(sec.href)}">§${esc(sec.id)}</a>` : "—";
+  const link = sec => sec ? `<a class="read-map" href="${REL}${esc(sec.href)}">§${esc(sec.id)}</a>` : "暂无";
   const stageBox = stages.length
     ? `<div class="box">
-      <h4>认知阶段航图</h4>
+      <h2 class="rail-hd">认知阶段航图</h2>
       <ul class="stage-list" id="stage-list-desk" data-slide-group>${renderStageListItems(stages)}</ul>
     </div>`
     : "";
@@ -165,8 +165,8 @@ function rail(course, prev, next, stages, totalDrills) {
   const drillBox = totalDrills > 0
     ? `<div class="box">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px">
-        <h4 style="margin:0">本节自测</h4>
-        <a href="${REL}review.html?course=${course.id}" style="font:800 11.5px var(--sans);color:var(--accent);text-decoration:none">复盘台 →</a>
+        <h2 class="rail-hd" style="margin:0">本节自测</h2>
+        <a href="${REL}review.html?course=${course.id}" style="font:800 11.5px var(--sans);color:var(--accent-ink,var(--accent));text-decoration:none">复盘台 →</a>
       </div>
       <div class="row"><span>✓ 已掌握</span><b id="rail-drill-ok" style="color:var(--accent)">0 / ${totalDrills}</b></div>
       <div class="row"><span>! 踩坑待复盘</span><b id="rail-drill-pit" style="color:var(--xa-mark)">0</b></div>
@@ -175,7 +175,7 @@ function rail(course, prev, next, stages, totalDrills) {
 
   return `<aside class="rail" aria-label="本节导航与进度">
     <div class="box">
-      <h4>本节阅读进度</h4>
+      <h2 class="rail-hd">本节阅读进度</h2>
       <div class="rail-pct">
         <strong id="rail-pct-num">0%</strong>
         <span id="rail-rem">开始阅读</span>
@@ -184,7 +184,7 @@ function rail(course, prev, next, stages, totalDrills) {
     </div>
     ${stageBox}
     ${drillBox}
-    <div class="box"><h4>章节跳转</h4>
+    <div class="box"><h2 class="rail-hd">章节跳转</h2>
       <div class="row"><span>上一节</span><b>${link(prev)}</b></div>
       <div class="row"><span>下一节</span><b>${link(next)}</b></div></div>
     ${next ? `<a class="nextbtn" href="${REL}${next.href}">进入下一节 →</a>` : `<span class="nextbtn" style="opacity:.45;cursor:default">已是最后一节</span>`}
@@ -309,7 +309,8 @@ const LESSON_GRAPH_CSS = `
 /* 导航和搜索会立即测量正文，转场不改变内容坐标。 */
 @keyframes read-appear{from{opacity:.32}to{opacity:1}}
 #mv-scroll[data-read-mode].is-on{animation-name:read-appear}
-.read-map{color:var(--accent);font:800 13px/1.5 var(--sans);text-decoration:none}
+.read-map{display:inline-flex;align-items:center;min-height:24px;padding-block:2px;color:var(--accent-ink,var(--accent));font:800 13px/1.4 var(--sans);text-decoration:none}
+.crumb .read-map{font-size:inherit}
 .read-map:hover{text-decoration:underline}
 .lesson-progress{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
 .lesson-progress button{background:none;border:0;padding:4px 0;color:var(--accent);cursor:pointer;font:700 13px/1.5 var(--sans);text-align:left;text-decoration:underline}
@@ -322,7 +323,7 @@ const LESSON_GRAPH_CSS = `
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
 }
 .read-head,.read-step,#lesson-starmap-stage,[data-crossbridge-box][hidden]{display:none}
-.read-head h1{font:800 19px/1.4 var(--round);letter-spacing:0;margin:0;outline:none}
+.read-head-title{font:800 19px/1.4 var(--round);letter-spacing:0;margin:0;outline:none}
 .read-position{margin-right:8px;white-space:nowrap;color:var(--accent)}
 .read-step{margin-top:40px;padding:28px 0;border-top:1px solid var(--lab-border-soft);overflow-anchor:none}
 .read-step .lab-btn{min-height:50px;padding:12px 18px;white-space:normal;line-height:1.55}
@@ -385,7 +386,7 @@ const LESSON_GRAPH_CSS = `
   @media(min-width:1001px){.read-banner h1{text-wrap:balance}}
   .read-count{
     display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:99px;
-    color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--lab-surface));
+    color:var(--accent-ink,var(--accent));background:color-mix(in srgb,var(--accent) 9%,var(--lab-surface));
   }
   .read-count::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
   main:has(#mv-scroll.is-on[data-read-mode="starmap"]) > .lesson-dock{display:none}
@@ -455,7 +456,7 @@ const LESSON_GRAPH_CSS = `
     .read-banner{gap:9px;flex-direction:column;padding:12px 4% 0}
     .read-banner h1{margin:6px 0;font-size:21px}
     .read-head{gap:8px;flex-basis:100%}
-    .read-head h1{font-size:17px}
+    .read-head-title{font-size:17px}
     .read-step .lab-btn{width:100%}
   }
 }
@@ -884,7 +885,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks, ledgerKeys 
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
   const tools = dock.querySelector(".lesson-dock-l");
-  const heading = dock.querySelector(".read-head h1");
+  const heading = dock.querySelector(".read-head-title");
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
   const mapView = installCanvas(stage, blocks, exits, openNode, createRenderer, observatory, mountReadingSky);
@@ -1494,14 +1495,14 @@ export function renderSectionPage({
     : "";
 
   const neighbors = `<nav class="lesson-neighbors" aria-label="按课程顺序阅读">
-    ${prev ? `<a href="${REL}${esc(prev.href)}">← 上一节 §${esc(prev.id)}</a>` : "<span>上一节 —</span>"}
+    ${prev ? `<a href="${REL}${esc(prev.href)}">← 上一节 §${esc(prev.id)}</a>` : "<span>已是第一节</span>"}
     ${next ? `<a href="${REL}${esc(next.href)}">下一节 §${esc(next.id)} →</a>` : "<span>已是最后一节</span>"}
   </nav>`;
   const lessonBlocks = `<div id="lesson-blocks">\n${annotated.html}\n      </div>${neighbors}`;
   const lessonDock = `<div class="lesson-dock">
       ${lessonGraph ? `<div class="read-head">
         <button type="button" class="lab-btn is-ghost" data-read-close data-press>← 返回本节星图</button>
-        <h1 tabindex="-1"><span class="read-position"></span><span class="read-title"></span></h1>
+        <h2 class="read-head-title" tabindex="-1"><span class="read-position"></span><span class="read-title"></span></h2>
       </div>` : ""}
       <div class="lesson-dock-l">
         ${lessonGraph ? `<div class="read-guide mv-seg" data-slide-group data-slide-clip role="group" aria-label="本节阅读模式">
@@ -1547,6 +1548,7 @@ export function renderSectionPage({
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(m.title)} ${esc(course.title)}</title>
+${SITE_FAVICON}
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
@@ -1567,8 +1569,8 @@ ${courseSubnav({ rel: "../../", active: "course", hasGlossary, exams: examsList 
 <div class="side-drawer-bd" id="side-drawer-bd" aria-hidden="true"></div>
 <div class="app">
   ${sidebar(course, section.id, examsList, hasGlossary)}
-  <main>
-    <div class="crumb">${lessonGraph ? `<a class="read-map" href="${esc(lessonGraph.courseMapHref)}">← 课程星图</a><span>/</span>` : ""}<a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
+  <main id="main-content">
+    <div class="crumb">${lessonGraph ? `<a class="read-map" href="${esc(lessonGraph.courseMapHref)}">← 课程星图</a><span>/</span>` : ""}<a href="../../index.html" style="color:var(--accent-ink,var(--accent));text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
     <h1>${esc(m.title)}</h1>
     <div class="en xa-latin">${section.id} ${m.titleEn}</div>
     <p class="dek">${rich(m.dek)}</p>
@@ -1605,6 +1607,7 @@ export function renderPlaceholderPage({ course, chapter, section, prev, next, ex
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(section.title)} ${esc(course.title)}</title>
+${SITE_FAVICON}
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
@@ -1614,8 +1617,8 @@ ${siteTopbar({ rel: REL, ctx: `${course.title} §${section.id}` })}
 ${courseSubnav({ rel: "../../", active: "course", hasGlossary, exams: examsList })}
 <div class="app">
   ${sidebar(course, section.id, examsList, hasGlossary)}
-  <main>
-    <div class="crumb"><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
+  <main id="main-content">
+    <div class="crumb"><a href="../../index.html" style="color:var(--accent-ink,var(--accent));text-decoration:none;font-weight:800">${esc(course.title)}</a><span>/</span><span>${esc(chapter.title)}</span><span>/</span><b>${section.id}</b></div>
     <h1>${esc(section.title)}</h1>
     <div class="en">${section.id} ${section.titleEn || ""}</div>
     <p class="dek">这一节还在制作中。</p>

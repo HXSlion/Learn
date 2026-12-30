@@ -124,13 +124,19 @@ ${STORE_RUNTIME_JS}
       b.setAttribute("aria-pressed",match?"true":"false");
     });
   }
-  window.__learnToast=window.__labToast=function(msg){
+  window.__learnToast=window.__labToast=function(msg, variant){
     var t=document.querySelector(".lab-toast");
     if(!t){t=document.createElement("div");t.className="lab-toast";document.body.appendChild(t);}
+    var isErr=variant==="error";
+    var isWarn=variant==="warn";
+    t.classList.toggle("is-error",isErr);
+    t.classList.toggle("is-warn",isWarn);
+    t.setAttribute("role",isErr?"alert":"status");
+    t.setAttribute("aria-live",isErr?"assertive":"polite");
     t.textContent=msg;
     t.classList.add("on");
     clearTimeout(t._h);
-    t._h=setTimeout(function(){t.classList.remove("on");},1800);
+    t._h=setTimeout(function(){t.classList.remove("on");},isErr?3200:1800);
   };
 
   var activeVt=null;

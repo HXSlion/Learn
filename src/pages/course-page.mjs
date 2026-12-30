@@ -1,5 +1,5 @@
 import { IC } from "../core/icons.mjs";
-import { siteTopbar, courseSubnav } from "../core/chrome.mjs";
+import { siteTopbar, courseSubnav, SITE_FAVICON } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { PLUGINS_REGISTRY } from "../core/store.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
@@ -836,6 +836,7 @@ export function buildCoursePage({
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(course.title)} 课程主页 Learn</title>
+${SITE_FAVICON}
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
@@ -843,7 +844,7 @@ export function buildCoursePage({
 <style>${SKILL_MAP_CSS}${COURSE_PAGE_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, homeLabel: "← 学习空间", middle: courseSubnav({ ...nav, pill: true }) })}
-<main class="cp-wrap">
+<main class="cp-wrap" id="main-content">
   ${courseSubnav(nav)}
   <header class="cp-head">
     <div class="cp-title">

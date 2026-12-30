@@ -182,7 +182,7 @@ export const FORMULA_ANATOMY_CSS = `
 }
 [popover].peek-card:popover-open{opacity:1;transform:translateY(0) scale(1)}
 [popover].peek-card::backdrop{background:rgba(18,16,26,.28)}
-.peek-card h4{font:800 16px/1.4 var(--round);margin:0 0 8px}
+.peek-card h3,.peek-card h4{font:800 16px/1.4 var(--round);margin:0 0 8px}
 .peek-card p{margin:8px 0 0;font-size:13.5px;line-height:1.75;color:var(--ink2)}
 .peek-card .pk-fx{padding:10px 12px;border-radius:10px;background:var(--lab-surface-2);border:1.5px solid var(--lab-border-soft);text-align:center;overflow-x:auto}
 
@@ -230,7 +230,7 @@ export function renderFormulaAnatomy(data, { K, rich }) {
       .map(
         (pk, idx) => `<div id="peek-pop-${idx}" popover="auto" class="peek-card">
           <div class="lbl">${esc(pk.kicker || "前置速查")}</div>
-          <h4>${rich(pk.title || "")}</h4>
+          <h3>${rich(pk.title || "")}</h3>
           ${pk.latex ? `<div class="pk-fx">${K(pk.latex, true)}</div>` : ""}
           <p>${rich(pk.desc || "")}</p>
         </div>`

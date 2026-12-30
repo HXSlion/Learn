@@ -8,7 +8,7 @@
    ============================================================ */
 
 import { IC } from "../core/icons.mjs";
-import { siteTopbar, courseSubnav } from "../core/chrome.mjs";
+import { siteTopbar, courseSubnav, SITE_FAVICON } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
@@ -87,28 +87,31 @@ const EXAM_ARENA_CSS = `
   .a4-check{break-inside:avoid;padding-left:1.3em;text-indent:-1.3em}
 }
 .ea-wrap{hanging-punctuation:none;max-width:1100px;margin:0 auto;padding:24px 24px 88px}
-.ea-head{margin-bottom:20px}
+.ea-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.ea-head-main{min-width:0;flex:1 1 360px}
+.ea-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:0 0 auto}
 .ea-crumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font:800 12.5px var(--sans);color:var(--ink2)}
-.ea-crumb a{color:var(--accent);text-decoration:none}
+.ea-crumb a{display:inline-flex;align-items:center;min-height:24px;padding-block:2px;color:var(--accent-ink,var(--accent));text-decoration:none}
 .ea-crumb a:hover{text-decoration:underline}
 .ea-head h1{margin:0 0 8px;font:800 clamp(24px,4vw,34px)/1.22 var(--round);color:var(--ink)}
 .ea-sub{margin:0;font-size:14.5px;line-height:1.8;color:var(--ink2);max-width:68ch;text-wrap:pretty}
 
 .arena-nav-bar{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  background:var(--lab-surface);border:2px solid var(--line);border-radius:16px;
-  padding:12px 16px;box-shadow:var(--shadow);margin-bottom:22px;
+  display:flex;align-items:center;gap:8px;
+  background:var(--lab-surface);border:2px solid var(--line);border-radius:20px;
+  padding:8px;box-shadow:var(--shadow);margin-bottom:22px;
 }
 .arena-tabs{
-  display:inline-flex;padding:4px;gap:4px;flex-wrap:wrap;
-  border:2px solid var(--line);border-radius:14px;background:var(--lab-surface-2);
-  --thumb-bg:var(--accent);--thumb-r:10px;
+  display:flex;width:100%;padding:4px;gap:4px;flex-wrap:nowrap;
+  border:2px solid var(--line);border-radius:12px;background:var(--lab-surface-2);
+  --thumb-bg:var(--accent);--thumb-r:8px;
 }
 .xa-night .arena-tabs{--thumb-bg:var(--night-pill-bg,var(--accent-deep))}
 .arena-tabs button{
-  border:0;border-radius:10px;background:transparent;
-  color:var(--ink2);font:800 13.5px/1.2 var(--sans);padding:9px 14px;cursor:pointer;
-  display:inline-flex;align-items:center;gap:7px;transition:color var(--dur-fast);
+  flex:1 1 auto;justify-content:center;white-space:nowrap;
+  border:0;border-radius:8px;background:transparent;
+  color:var(--ink2);font:800 13px/1.2 var(--sans);padding:9px 10px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;transition:color var(--dur-fast);
 }
 .arena-tabs button.is-on{color:var(--on-accent)}
 .arena-badge{
@@ -130,6 +133,7 @@ const EXAM_ARENA_CSS = `
   margin-bottom:16px;
 }
 .ar-sec-hd h2{margin:0;font:800 20px/1.3 var(--round);color:var(--ink)}
+.ar-sec-sub{margin:4px 0 0;font:600 13px/1.55 var(--sans);color:var(--ink2)}
 
 .wall-seg{
   display:inline-flex;padding:3px;gap:2px;flex-wrap:wrap;
@@ -152,8 +156,9 @@ const EXAM_ARENA_CSS = `
 .wall-card:hover{transform:translate(-1px,-2px);box-shadow:3px 4px 0 var(--line)}
 .wall-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .wall-sec{
-  font:800 11.5px var(--sans);padding:2px 8px;border-radius:999px;border:1.5px solid var(--line);
-  background:var(--lab-surface);color:var(--accent);text-decoration:none;white-space:nowrap;flex:none;
+  display:inline-flex;align-items:center;min-height:26px;
+  font:800 11.5px var(--sans);padding:3px 9px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--lab-surface);color:var(--accent-ink,var(--accent));text-decoration:none;white-space:nowrap;flex:none;
 }
 .wall-sec:hover{background:var(--primary-bg)}
 .wall-card h3{margin:0;font:750 17px/1.45 var(--round);color:var(--ink)}
@@ -193,7 +198,7 @@ const EXAM_ARENA_CSS = `
   background:var(--lab-surface-2);border:2px solid var(--line);border-radius:14px;
   padding:18px 16px;display:flex;flex-direction:column;gap:14px;min-width:0;
 }
-.buster-col h4{margin:0;font:750 16px/1.45 var(--round);color:var(--ink)}
+.buster-col h3,.buster-col h4{margin:0;font:750 16px/1.45 var(--round);color:var(--ink)}
 .buster-fx .katex-display{margin:0;font-size:.92em}
 .buster-fx .ea-example{padding:10px}
 .buster-diff{margin-top:auto;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 9%,var(--lab-surface))}
@@ -413,11 +418,15 @@ const EXAM_ARENA_CSS = `
 @media (max-width:760px){
   .wall-grid{grid-template-columns:minmax(0,1fr)}
 }
+@media (max-width:720px){
+  .ea-crumb a{min-height:32px;padding:4px 4px}
+  .wall-sec{min-height:32px;padding:5px 10px}
+}
 @media (max-width:640px){
   .ea-wrap{padding:14px 14px 72px}
-  .arena-nav-bar{padding:10px}
-  .arena-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
-  .arena-tabs button{justify-content:center;font-size:12.5px;padding:10px 4px;line-height:1.45}
+  .arena-nav-bar{padding:8px;border-radius:20px}
+  .arena-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;border-radius:12px}
+  .arena-tabs button{justify-content:center;font-size:12.5px;padding:10px 4px;line-height:1.45;white-space:normal}
   .arena-tabs button:last-child:nth-of-type(odd){grid-column:1/-1}
   .ar-sec{padding:16px 14px}
   .wall-card,.buster-col,.grd-card{padding:14px}
@@ -466,7 +475,7 @@ export function buildExamArenaPage({ course, examsList, hasGlossary, examId, exa
   const bustersCompiled = Object.create(null);
   for (const [bk, list] of Object.entries(examData.busters || {})) {
     bustersCompiled[bk] = list.map(it => `<article class="buster-col">
-      <h4>${hrich(it.title)}</h4>
+      <h3>${hrich(it.title)}</h3>
       <div class="buster-fx">${coreContent(it)}</div>
       ${it.desc ? `<div class="buster-desc">${lines(it.desc)}</div>` : ""}
       ${it.diff ? `<div class="buster-diff"><b>核心区别</b>${lines(it.diff)}</div>` : ""}
@@ -1495,6 +1504,7 @@ ${item.pit ? `    <div><strong>易错　</strong>${lines(item.pit)}</div>` : ""}
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(examData.title)} · ${esc(course.title)} · Learn</title>
+${SITE_FAVICON}
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
@@ -1505,15 +1515,21 @@ ${hasGraded ? `<style>${SCRATCHPAD_CSS}</style>` : ""}
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
 ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
-<div class="ea-wrap">
+<main class="ea-wrap" id="main-content">
   <header class="ea-head">
-    <div class="ea-crumb">
-      <a href="${REL}index.html">学习空间</a><span>/</span>
-      <a href="index.html">${esc(course.title)}</a><span>/</span>
-      <b>${hrich(examData.shortTitle || "考前冲刺")}</b>
+    <div class="ea-head-main">
+      <div class="ea-crumb">
+        <a href="${REL}index.html">学习空间</a><span>/</span>
+        <a href="index.html">${esc(course.title)}</a><span>/</span>
+        <b>${hrich(examData.shortTitle || "考前冲刺")}</b>
+      </div>
+      <h1>${hrich(examData.title)}</h1>
+      <p class="ea-sub">${lines(examData.subtitle)}</p>
     </div>
-    <h1>${hrich(examData.title)}</h1>
-    <p class="ea-sub">${lines(examData.subtitle)}</p>
+    <div class="ea-head-acts">
+      <button type="button" class="lab-btn is-ghost arena-print" id="arena-print">${IC("printer")} 打印 A4 速记单</button>
+      <a class="lab-btn is-ghost" href="index.html">← 回课程主页</a>
+    </div>
   </header>
 
   <div class="arena-nav-bar">
@@ -1524,8 +1540,6 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
       ${hasGraded ? `<button type="button" data-pane="p-graded" role="tab" aria-selected="false">${hasCoding ? "4" : "3"}. L1–L3 分级盲测 (${gradedMeta.length})</button>` : ""}
       <button type="button" data-pane="p-check" role="tab" aria-selected="false">${3 + (hasCoding ? 1 : 0) + (hasGraded ? 1 : 0)}. 考前自检与错题 <span class="arena-badge" id="weak-badge">0</span></button>
     </div>
-    <button type="button" class="lab-btn is-ghost arena-print" id="arena-print">${IC("printer")} 打印 A4 速记单</button>
-    <a class="lab-btn is-ghost" href="index.html" style="padding:6px 12px;font-size:12.5px">← 回课程主页</a>
   </div>
 
   <!-- PANE 1 -->
@@ -1533,8 +1547,8 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">${hrich(examData.wallKicker || "考点速览")}</div>
           <h2>${hrich(examData.wallTitle || "高频考点")}</h2>
+          ${examData.wallKicker ? `<p class="ar-sec-sub">${hrich(examData.wallKicker)}</p>` : ""}
         </div>
         <div class="wall-seg" id="wall-seg" data-slide-group data-slide-clip>
           <button type="button" class="is-on" data-wf="all">全部维度</button>
@@ -1549,7 +1563,6 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">对比复习</div>
           <h2>${hrich(examData.busterTitle || "易混概念对照")}</h2>
         </div>
         <div class="wall-seg" id="buster-seg" data-slide-group data-slide-clip>${busterTabs}</div>
@@ -1563,8 +1576,8 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">选择题干线索</div>
           <h2>${hrich(examData.dtTitle || "这道题可以从哪里入手？")}</h2>
+          <p class="ar-sec-sub">按题干线索一步步锁定方法</p>
         </div>
         <button type="button" class="lab-btn is-ghost" id="dt-reset">↺ 重新诊断</button>
       </div>
@@ -1587,7 +1600,6 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
     <section class="ar-sec" id="sp-panel" hidden>
       <div class="sprint-head">
         <div>
-          <div class="lbl" style="margin-bottom:2px">限时练习</div>
           <h2 style="margin:0;font-size:20px">每题 ${sprintSec} 秒，共 ${sprintCompiled.length} 题</h2>
         </div>
         <div class="sprint-stats">
@@ -1614,8 +1626,8 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">闭卷手写代码训练 · 自动本地保存草稿</div>
           <h2>编程练习与评分标准</h2>
+          <p class="ar-sec-sub">闭卷手写代码训练，草稿自动保存在本机</p>
         </div>
         <a class="lab-btn is-ghost" href="${REL}settings.html#ai" style="padding:5px 11px;font-size:12px">配置 BYOK 直连判分 →</a>
       </div>
@@ -1632,8 +1644,8 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">L1 基础 · L2 综合 · L3 拔高 · 错题直入复盘台</div>
           <h2>分级盲测</h2>
+          <p class="ar-sec-sub">L1 基础、L2 综合与 L3 拔高，错题自动进入复盘台</p>
         </div>
         <span style="font:800 13px var(--sans);color:var(--ink2)" id="grd-count">当前显示 ${gradedMeta.length} / ${gradedMeta.length} 题</span>
       </div>
@@ -1661,8 +1673,8 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">本卷错题与推荐题目</div>
           <h2>待复习的题目</h2>
+          <p class="ar-sec-sub">汇总本卷错题与推荐题目</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="lab-btn is-accent" id="go-redrill" hidden>${IC("zap")} 回到第 2 步继续冲刺</button>
@@ -1676,8 +1688,8 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
     <section class="ar-sec">
       <div class="ar-sec-hd">
         <div>
-          <div class="lbl" style="margin-bottom:2px">考前清单 · 本地自动保存</div>
           <h2>考前自检</h2>
+          <p class="ar-sec-sub">勾选进度自动保存在本机</p>
         </div>
         <div style="font:800 13.5px var(--sans);color:var(--accent)" id="ck-stat">已完成 0 / ${(examData.checks || []).length}</div>
       </div>
@@ -1685,7 +1697,7 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
       <div class="ck-grid" id="ck-grid">${checksHtml}</div>
     </section>
   </div>
-</div>
+</main>
 ${printSheet}
 ${siteSearchMount(REL)}
 ${probesHtml}

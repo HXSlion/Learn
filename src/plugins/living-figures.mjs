@@ -1219,7 +1219,7 @@ export const LIVING_FIGURES_JS = `
       root.querySelector("[data-pb-h-val]").textContent=(pH*100).toFixed(1)+"%";
       root.querySelector("[data-pb-tp-val]").textContent=(pTP*100).toFixed(0)+"%";
       root.querySelector("[data-pb-fp-val]").textContent=(pFP*100).toFixed(0)+"%";
-      root.querySelector("[data-pb-post]").textContent=(post*100).toFixed(1)+"%  ("+(pH>0?(post/pH).toFixed(1):"—")+"× 先验)";
+      root.querySelector("[data-pb-post]").textContent=(post*100).toFixed(1)+"%  ("+(pH>0?(post/pH).toFixed(1):"0")+"× 先验)";
       root.querySelector("[data-pb-a1]").textContent=a1.toFixed(4);
       root.querySelector("[data-pb-a2]").textContent=a2.toFixed(4);
 
@@ -2961,7 +2961,7 @@ export const LIVING_FIGURES_JS = `
         ctx.fillText(st.level===2?"大量多顺反子 mRNA ↑↑":"极少量基础 mRNA ↓", w/2, Math.min(h-12, polY+26));
       }else{
         ctx.fillStyle=c.primary; ctx.font=(narrow?"800 10.5px":"800 12px")+" system-ui,sans-serif"; ctx.textAlign="center";
-        ctx.fillText("✕ 前方被 Operator 阻遏蛋白拦停 — 无 mRNA 合成", w/2, Math.min(h-12, polY+28));
+        ctx.fillText("✕ 前方被 Operator 阻遏蛋白拦停，无 mRNA 合成", w/2, Math.min(h-12, polY+28));
       }
     }
 

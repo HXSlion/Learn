@@ -610,7 +610,7 @@ for (const course of courses) {
                 label: "英文生物学术词块",
                 titleHtml: math.rich(`用英文生物表达写出：${ck.zh}`),
                 formulaHtml: "",
-                bodyHtml: math.rich(`**${ck.en}**` + (ck.ex ? ` — ${ck.ex}` : "") + (ck.exZh ? `（${ck.exZh}）` : "")),
+                bodyHtml: math.rich(`**${ck.en}**` + (ck.ex ? `：${ck.ex}` : "") + (ck.exZh ? `（${ck.exZh}）` : "")),
                 warnHtml: "",
                 href: cardHref,
               });

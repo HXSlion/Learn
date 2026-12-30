@@ -109,10 +109,14 @@ export const DRILL_STAMPS_CSS = `
 .stamp-btn[data-val="pit"].is-on{background:var(--xa-mark);color:#fff}
 .xa-night .stamp-btn[data-val="ok"].is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
 .xa-night .stamp-btn[data-val="pit"].is-on{background:#C87D28;color:#12101A}
+@media (max-width:720px){
+  .stamp-group{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .stamp-btn{min-height:34px;padding:6px 4px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+}
 
 .drill-stamp-seal{
   position:absolute;right:14px;bottom:9px;pointer-events:none;
-  font:800 10.5px/1 var(--sans);letter-spacing:.14em;padding:3px 7px;
+  font:800 11px/1 var(--sans);letter-spacing:.14em;padding:3px 7px;
   border:2px solid currentColor;border-radius:6px;transform:rotate(-5deg);opacity:0;
 }
 .drill-stamp-seal:empty,

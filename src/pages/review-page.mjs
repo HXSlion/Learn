@@ -9,7 +9,7 @@
 
 import { IC } from "../core/icons.mjs";
 import { ERROR_TAGS } from "../core/archetypes.mjs";
-import { siteTopbar } from "../core/chrome.mjs";
+import { siteTopbar, SITE_FAVICON } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
 import { SCRATCHPAD_CSS, SCRATCHPAD_JS } from "../plugins/scratchpad.mjs";
@@ -35,6 +35,8 @@ const REVIEW_CSS = `
 }
 .rv-kpi small{font:800 12px var(--sans);color:var(--ink2)}
 .rv-kpi b{font:800 26px/1.15 var(--round);color:var(--ink);font-variant-numeric:tabular-nums}
+.rv-kpi-sub{font:700 11.5px/1.35 var(--sans);color:var(--accent-ink,var(--accent))}
+.rv-kpi-sub:empty{display:none}
 .rv-kpi.is-due b{color:var(--primary)}
 .rv-kpi.is-pit b{color:var(--xa-mark)}
 .rv-kpi.is-ok b{color:var(--accent)}
@@ -58,7 +60,7 @@ const REVIEW_CSS = `
   -webkit-user-select:none;user-select:none;
   transition:color var(--dur-fast) var(--ease-out);
 }
-.rv-seg.is-sm button{font-size:12px;padding:4px 10px;border-radius:7px}
+.rv-seg.is-sm button{font-size:12px;padding:5px 10px;min-height:28px;border-radius:7px}
 .rv-seg button:hover{color:var(--ink)}
 .rv-seg button.is-on{color:var(--on-accent)}
 
@@ -114,7 +116,7 @@ const REVIEW_CSS = `
 .rv-sk-pill.is-repeat{border-color:var(--xa-mark);background:var(--primary-bg)}
 .rv-sk-pill.is-on{background:var(--accent);color:var(--on-accent);box-shadow:2px 2px 0 var(--line)}
 .xa-night .rv-sk-pill.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
-.rv-sk-pill em{font-style:normal;font:800 10.5px ui-monospace,monospace;opacity:.85}
+.rv-sk-pill em{font-style:normal;font:800 11px ui-monospace,monospace;opacity:.85}
 
 /* ── 1. 考点重测台 ── */
 .rv-stage{
@@ -188,7 +190,7 @@ const REVIEW_CSS = `
   padding:14px 16px;border:2px solid var(--accent);border-radius:14px;
   background:var(--bg);font-size:.95em;line-height:1.85;color:var(--ink);
 }
-.rv-variant-box h4{margin:0 0 8px;display:flex;align-items:center;gap:6px;font:800 13.5px var(--round);color:var(--accent)}
+.rv-variant-box h2,.rv-variant-box h4{margin:0 0 8px;display:flex;align-items:center;gap:6px;font:800 13.5px var(--round);color:var(--accent)}
 
 .rv-diag-strip{
   display:flex;flex-direction:column;gap:9px;margin-top:14px;
@@ -233,7 +235,7 @@ const REVIEW_CSS = `
   text-align:center;padding:34px 20px;border:2px dashed var(--lab-border-soft);
   border-radius:18px;background:var(--lab-surface);
 }
-.rv-empty h3{margin:0 0 8px;font:800 18px var(--round);color:var(--ink)}
+.rv-empty h2,.rv-empty h3{margin:0 0 8px;font:800 18px var(--round);color:var(--ink)}
 .rv-empty p{margin:0 auto 16px;max-width:460px;font-size:13.5px;line-height:1.7;color:var(--ink2)}
 
 /* ── 2. 错因诊断与微教训清单 ── */
@@ -242,7 +244,7 @@ const REVIEW_CSS = `
   background:var(--lab-surface);border:2px solid var(--line);border-radius:18px;
   box-shadow:var(--shadow);padding:16px 18px;display:flex;flex-direction:column;gap:12px;
 }
-.rv-diag-box h3{margin:0;font:800 15px var(--round);color:var(--ink)}
+.rv-diag-box h2,.rv-diag-box h3{margin:0;font:800 15px var(--round);color:var(--ink)}
 .rv-dbar-row{display:flex;flex-direction:column;gap:5px}
 .rv-dbar-top{display:flex;justify-content:space-between;font:700 12.5px var(--sans);color:var(--ink)}
 .rv-dbar-top b{font-family:ui-monospace,monospace;color:var(--xa-mark)}
@@ -341,6 +343,14 @@ const REVIEW_CSS = `
   .rv-diag-grid{grid-template-columns:minmax(0,1fr)}
   .rv-a4-cols{column-count:1}
 }
+@media (max-width:720px){
+  .rv-seg.is-sm{gap:6px;padding:4px}
+  .rv-seg.is-sm button{min-height:34px;padding:6px 11px;font-size:12.5px}
+  .rv-chip{min-height:34px;padding:6px 12px}
+  #rv-mode-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:4px}
+  #rv-mode-seg button{min-height:36px;padding:7px 6px;font-size:12px;text-align:center;justify-content:center}
+  .rv-bar{padding:8px 10px}
+}
 @media (max-width:560px){
   .rv-wrap{padding:16px 14px 72px}
   .rv-stage,.mem-stage{padding:16px 14px}
@@ -362,7 +372,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     title: c.title,
   }));
 
-  const body = `<div class="rv-wrap">
+  const body = `<main class="rv-wrap" id="main-content">
   <header class="rv-head">
     <div class="rv-head-l">
       <h1>考点错题与双轨复盘台</h1>
@@ -378,7 +388,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     <div class="rv-kpi is-due"><small>待重测错题</small><b id="kpi-due">0</b></div>
     <div class="rv-kpi is-pit"><small>惯犯考点（错 ≥2 次）</small><b id="kpi-repeat">0</b></div>
     <div class="rv-kpi is-ok"><small>已独立做通</small><b id="kpi-ok">0</b></div>
-    <div class="rv-kpi"><small>到期快闪</small><b id="kpi-mem">0</b></div>
+    <div class="rv-kpi"><small>到期快闪</small><b id="kpi-mem">0</b><span class="rv-kpi-sub" id="kpi-mem-sub"></span></div>
   </section>
 
   <div class="rv-bar">
@@ -429,7 +439,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     </div>
     <div id="mem-content"></div>
   </section>
-</div>`;
+</main>`;
 
   const pageJs = `
 (function(){
@@ -634,6 +644,8 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     document.getElementById("kpi-repeat").textContent=String(st.repeatSkills||0);
     document.getElementById("kpi-ok").textContent=String(st.ok);
     document.getElementById("kpi-mem").textContent=String(memInfo.due.length);
+    var memSub=document.getElementById("kpi-mem-sub");
+    if(memSub) memSub.textContent=memInfo.unlockedNew.length>0?("今日另有 "+memInfo.unlockedNew.length+" 张新卡可学"):"";
     document.getElementById("rv-mem-total").textContent="到期 "+memInfo.due.length+" · 新卡 "+memInfo.unlockedNew.length;
     var rp=document.getElementById("rv-rand-pill");
     var rt=document.getElementById("rv-rand-txt");
@@ -794,7 +806,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       if(renderedQueueKey!=="__EMPTY__" || forceRebuild){
         renderedQueueKey="__EMPTY__";
         host.innerHTML='<div class="rv-empty lab-swap-in">'+
-          '<h3>当前没有待重测错题</h3>'+
+          '<h2>当前没有待重测错题</h2>'+
           '<p>你在学案自测或考前判型里标为「卡死/卡步」的题会自动汇总到这里。也可以立刻盲抽 5 题做一次不看章节名的摸底。</p>'+
           '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'+
             '<button type="button" class="lab-btn is-accent" data-rv-start-rand>'+window.__learnIcon("zap")+' 盲抽 5 题综合摸底</button>'+
@@ -867,7 +879,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       '<div class="smooth-fold rv-fold" id="rv-var-fold">'+
         '<div class="smooth-fold-in">'+
           '<div class="rv-variant-box">'+
-            '<h4>'+window.__learnIcon("sparkles")+' 同考点换壳变式题</h4>'+
+            '<h2>'+window.__learnIcon("sparkles")+' 同考点换壳变式题</h2>'+
             '<div id="rv-var-body"></div>'+
           '</div>'+
         '</div>'+
@@ -911,7 +923,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       logic:"近期高发「推理/边界」：每道错题补 1 条「落笔前必查前提」微教训。",
       slip:"近期高发「手滑/审题」：交卷前强制做 10 秒边界值或特值验算。"
     };
-    var diagHtml='<aside class="rv-diag-box"><h3>错因分布</h3>'+
+    var diagHtml='<aside class="rv-diag-box"><h2>错因分布</h2>'+
       TAGS.map(function(tg){
         var n=st.byTag[tg.id]||0;
         var pct=Math.round(n/denom*100);
@@ -946,7 +958,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
             '</div>'+
           '</article>';
         }).join("")+'</div>'
-      : '<div class="rv-empty lab-swap-in"><h3>暂无解题记录</h3><p>在学案自测或考前判型里标过状态后，这里会按考点和错因自动汇总。</p></div>';
+      : '<div class="rv-empty lab-swap-in"><h2>暂无解题记录</h2><p>在学案自测或考前判型里标过状态后，这里会按考点和错因自动汇总。</p></div>';
 
     el.innerHTML='<div class="rv-diag-grid">'+diagHtml+listHtml+'</div>';
   }
@@ -957,7 +969,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       return r.state!=="ok" || (Number(r.missCount||0)>=2 && Number(r.cleanStreak||0)<2);
     });
     if(!weak.length){
-      el.innerHTML='<div class="rv-empty lab-swap-in"><h3>当前没有未通关错题</h3><p>标为「卡死/错解」「看提示/卡步」以及尚未消红的惯犯题，会自动排入双栏 A4 考前急救单。</p></div>';
+      el.innerHTML='<div class="rv-empty lab-swap-in"><h2>当前没有未通关错题</h2><p>标为「卡死/错解」「看提示/卡步」以及尚未消红的惯犯题，会自动排入双栏 A4 考前急救单。</p></div>';
       return;
     }
     var today=new Date().toISOString().slice(0,10);
@@ -1005,7 +1017,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
           '<button type="button" class="lab-btn" data-mem-add="'+escHtml(card.key)+'">加入今日复习</button></div>').join("") ||
           '<div class="rv-empty">本课暂无可添加的卡片</div>';
       }else{
-        el.innerHTML='<div class="rv-empty lab-swap-in"><h3>今天没有待复习的卡片</h3>'+
+        el.innerHTML='<div class="rv-empty lab-swap-in"><h2>今天没有待复习的卡片</h2>'+
           '<p>完成任意小节即可解锁新卡，也可以从全站词库挑选术语。</p>'+
           '<button type="button" class="lab-btn is-accent" data-browse-vault>浏览全站词库</button></div>';
       }
@@ -1013,8 +1025,9 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     }
     var card=info.queue.find(x=>x.key===memKey)||info.queue[0];
     if(memKey!==card.key){memKey=card.key;memFlipped=false;}
+    var queueLabel="本轮队列 "+info.queue.length+" 张（到期 "+info.due.length+" · 新卡 "+info.unlockedNew.length+"）";
     if(!forceRebuild && renderedMemKey===card.key && el.querySelector(".mem-stage")){
-      el.querySelector(".mem-remaining").textContent="待复习 "+info.queue.length+" 张";
+      el.querySelector(".mem-remaining").textContent=queueLabel;
       syncMemFlipInPlace();
       return;
     }
@@ -1031,7 +1044,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
         '<div class="rv-card-meta">'+
           '<span class="rv-badge is-due">'+(info.unlockedNew.includes(card)?"今日新卡":"到期复习")+'</span>'+
           '<span class="rv-badge">'+escHtml(card.courseTitle+" §"+card.secId)+'</span>'+
-          '<span class="mem-remaining" style="font:700 12px var(--sans);color:var(--ink2)">待复习 '+info.queue.length+' 张</span>'+
+          '<span class="mem-remaining" style="font:700 12px var(--sans);color:var(--ink2)">'+queueLabel+'</span>'+
         '</div>'+
         '<a class="lab-btn is-ghost" href="'+card.href+'" style="padding:5px 10px;font-size:12px">原学案 →</a>'+
       '</div>'+
@@ -1408,6 +1421,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>考点错题与双轨复盘台 Learn</title>
+${SITE_FAVICON}
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}

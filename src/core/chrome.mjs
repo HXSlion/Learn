@@ -6,6 +6,8 @@
 
 import { IC } from "./icons.mjs";
 
+export const SITE_FAVICON = `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFF7E8'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%2315776F' stroke='%231D1B3A' stroke-width='2.5'/%3E%3Ccircle cx='21' cy='11' r='3.5' fill='%23C8461E'/%3E%3C/svg%3E">`;
+
 export function siteTopbar({ rel = "", ctx = "", ctxShort = "", ctxButton = false, active = "", showSearch = true, homeLabel = "", middle = "" } = {}) {
   const isReview = active === "review";
   const isSettings = active === "settings";
@@ -17,7 +19,8 @@ export function siteTopbar({ rel = "", ctx = "", ctxShort = "", ctxButton = fals
       ? `<button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">${ctx}</span><span class="site-ctx-short">${ctxShort || ctx}</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>`
       : `<span class="site-ctx">${ctx}</span>`
     : "";
-  return `<header class="site-bar">
+  return `<a class="skip-link" href="#main-content">跳到正文</a>
+<header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
       <a class="site-brand" href="${rel}index.html"><span class="dot"></span><span>Learn</span>${homeLabel ? `<span class="site-home">${homeLabel}</span>` : ""}</a>

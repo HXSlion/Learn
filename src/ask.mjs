@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import katex from "katex";
-import { siteTopbar } from "./core/chrome.mjs";
+import { siteTopbar, SITE_FAVICON } from "./core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "./core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "./core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "./core/theme.mjs";
@@ -247,6 +247,7 @@ function render(raw) {
 
   return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    SITE_FAVICON +
     "<title>" + esc(data.title) + " · " + esc(a.section || "") + "</title>" +
     "<style>" + KATEX_CSS + "</style><style>" + CSS + "</style><style>" + MOTION_CSS + "</style><style>" + GLOBAL_SEARCH_CSS + "</style><style>" + PAGE_CSS + "</style>" +
     '</head><body class="xa has-topbar" data-rel="../../../../../">' + EARLY_HYDRATE_SCRIPT +

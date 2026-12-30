@@ -141,10 +141,10 @@ body.is-focus .rail{display:none!important}
   box-shadow:2px 2px 0 var(--line);white-space:nowrap;
 }
 .switch-pill:hover{background:var(--primary-bg);transform:translateY(-1px)}
-.switch-pill[aria-pressed="true"]{background:var(--xa-mark);color:#fff}
-.xa-night .switch-pill[aria-pressed="true"]{background:#C87D28;color:#12101A}
-.switch-pill.is-focus-btn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
-.xa-night .switch-pill.is-focus-btn[aria-pressed="true"]{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
+.switch-pill[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.xa-night .switch-pill[aria-pressed="true"]{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
+.switch-pill.redsheet-ctrl[aria-pressed="true"]{background:var(--xa-mark);color:#fff}
+.xa-night .switch-pill.redsheet-ctrl[aria-pressed="true"]{background:#C87D28;color:#12101A}
 
 /* 右栏阶段航图（桌面） */
 .rail-pct{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:7px}
@@ -179,14 +179,18 @@ body.is-focus .rail{display:none!important}
 .stage-list li.is-cur a{color:var(--ink);font-weight:800}
 .stage-list li.is-cur a i{background:var(--primary);transform:scale(1.24)}
 
-/* 移动/平板/折叠 53px 吸顶阶段条：外框 2px 硬描边保真，内轨 data-scroll-fade 双向羽化 */
+/* 移动/平板/折叠 53px 吸顶阶段条：紧贴顶栏下沿 + 实底防透字掩蔽层 */
 .mob-stage-bar{
   display:none;
-  position:sticky;top:calc(var(--topbar-h,56px) + 6px);z-index:35;
+  position:sticky;top:var(--topbar-h,56px);z-index:35;
   align-items:center;gap:10px;height:50px;
   background:var(--lab-surface);border:2px solid var(--line);border-radius:14px;
   padding:4px 8px 4px 12px;margin-bottom:16px;
   box-shadow:3px 3px 0 var(--line);
+}
+.mob-stage-bar::before{
+  content:"";position:absolute;left:-14px;right:-14px;top:-8px;height:24px;
+  background:var(--bg);z-index:-1;pointer-events:none;
 }
 .mob-stage-pct{
   flex:0 0 auto;padding-right:10px;border-right:1.5px solid var(--lab-border-soft);

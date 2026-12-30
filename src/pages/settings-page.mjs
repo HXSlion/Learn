@@ -8,7 +8,7 @@
 import { courseProgressNodes } from "./course-page.mjs";
 import { IC } from "../core/icons.mjs";
 import { EYE_PALETTES, STYLE_PRESETS, PLUGINS_REGISTRY, AI_BYOK_PRESETS } from "../core/store.mjs";
-import { siteTopbar } from "../core/chrome.mjs";
+import { siteTopbar, SITE_FAVICON } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
@@ -90,7 +90,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   box-shadow:2px 2px 0 var(--ink);
 }
 .set-nav-ico{width:20px;display:inline-flex;justify-content:center;flex:0 0 auto}
-.set-nav-sub{margin-left:auto;font:700 11px ui-monospace,monospace;opacity:.68}
+.set-nav-sub{margin-left:auto;font:700 11px ui-monospace,monospace;color:var(--ink2)}
 
 .set-main{display:flex;flex-direction:column;gap:16px;min-width:0;padding-top:0;max-width:none}
 .set-pane{display:none;flex-direction:column;gap:16px}
@@ -228,7 +228,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 }
 .xa-night .style-card.is-on .st-badge{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
 .st-desc{font-size:12.5px;line-height:1.55;color:var(--ink2)}
-.pal-desc{font-size:12px;line-height:1.5;color:var(--p-ink);opacity:.78}
+.pal-desc{font-size:12px;line-height:1.5;color:var(--p-ink);opacity:.88}
 
 /* ── 2. 阅读排版 ── */
 .ctrl-rows{display:flex;flex-direction:column;gap:10px}
@@ -285,6 +285,17 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 #pane-motion .sw-row small,#pane-plugins .sw-row small{margin-top:4px}
 .set-feedback{font:700 13px/1.6 var(--sans);color:var(--ink);overflow-wrap:anywhere}
 .set-feedback:empty{display:none}
+.set-feedback.is-error{
+  padding:10px 14px;border-radius:11px;
+  background:color-mix(in srgb,#B5322A 9%,var(--lab-surface));
+  border:1.5px solid color-mix(in srgb,#B5322A 44%,var(--lab-border-soft));
+  color:color-mix(in srgb,#991B1B 82%,var(--ink));
+}
+.xa-night .set-feedback.is-error{
+  background:color-mix(in srgb,#EB6F92 14%,var(--lab-surface));
+  border-color:color-mix(in srgb,#EB6F92 52%,var(--lab-border-soft));
+  color:#FFD6DF;
+}
 
 .sw-row{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -358,7 +369,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 .pl-row-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .pl-row-top b{font:800 14.5px var(--round);color:var(--ink)}
 .pl-ltag{
-  font:800 10.5px/1 ui-monospace,monospace;padding:3px 6px;border-radius:6px;
+  font:800 11px/1 ui-monospace,monospace;padding:3px 6px;border-radius:6px;
   border:1.5px solid var(--line);background:var(--lab-surface);color:var(--ink);
 }
 .pl-ltag.t-l1{background:var(--lab-surface-3);color:var(--ink2)}
@@ -510,13 +521,13 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         <button type="button" class="set-nav-btn is-on" data-tab="theme" role="tab" aria-selected="true"><span class="set-nav-ico">${IC("palette")}</span><span>主题与风格</span></button>
         <button type="button" class="set-nav-btn" data-tab="reading" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("type")}</span><span>阅读排版</span></button>
         <button type="button" class="set-nav-btn" data-tab="motion" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("sparkles")}</span><span>动效手感</span></button>
-        <button type="button" class="set-nav-btn" data-tab="plugins" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("puzzle")}</span><span>插件管理</span><span class="set-nav-sub" id="nav-pl-cnt">—/${PLUGINS_REGISTRY.length}</span></button>
+        <button type="button" class="set-nav-btn" data-tab="plugins" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("puzzle")}</span><span>插件管理</span><span class="set-nav-sub" id="nav-pl-cnt">0/${PLUGINS_REGISTRY.length}</span></button>
         <button type="button" class="set-nav-btn" data-tab="ai" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("message")}</span><span>AI 模板</span></button>
         <button type="button" class="set-nav-btn" data-tab="data" role="tab" aria-selected="false"><span class="set-nav-ico">${IC("database")}</span><span>数据备份</span></button>
       </div>
     </aside>
 
-    <main class="set-main">
+    <main class="set-main" id="main-content">
       <!-- 1. 主题与风格 -->
       <section class="set-pane is-on" id="pane-theme">
         <article class="set-card">
@@ -1479,16 +1490,22 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     }));
   }
   var statusEl=document.getElementById("import-result");
+  function setImportFeedback(msg, isError, toast){
+    statusEl.textContent=msg;
+    statusEl.classList.toggle("is-error",!!isError);
+    statusEl.setAttribute("role",isError?"alert":"status");
+    if(toast) window.__learnToast(msg,isError?"error":undefined);
+  }
   async function exportBackup(download){
     var txt;
     try{
       txt=JSON.stringify(buildSnapshot(),null,2);
     }catch(err){
-      statusEl.textContent="未能生成完整备份，请检查本地插件数据和存储权限。";
+      setImportFeedback("未能生成完整备份，请检查本地插件数据和存储权限。",true,true);
       return;
     }
     document.getElementById("set-json-io").value=txt;
-    statusEl.textContent="";
+    setImportFeedback("",false,false);
     if(download){
       var url;
       try{
@@ -1498,8 +1515,8 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         a.download="learn-backup-"+new Date().toLocaleDateString("sv-SE")+".json";
         a.click();
         recordBackup();
-        statusEl.textContent="已生成 "+a.download;
-      }catch(err){statusEl.textContent="无法下载，请复制下方 JSON。";}
+        setImportFeedback("已生成 "+a.download,false,false);
+      }catch(err){setImportFeedback("无法下载，请复制下方 JSON。",true,true);}
       finally{if(url) setTimeout(function(){URL.revokeObjectURL(url);},1000);}
       return;
     }
@@ -1522,15 +1539,28 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     try{
       document.getElementById("set-json-io").value=await file.text();
       restoreBackup();
-    }catch(err){statusEl.textContent="读取文件失败，请重新选择备份。";}
+    }catch(err){setImportFeedback("读取文件失败，请重新选择备份文件。",true,true);}
   });
   document.getElementById("btn-json-import").addEventListener("click",restoreBackup);
   function restoreBackup(){
+    var rawText=(document.getElementById("set-json-io").value||"").trim();
+    var o;
+    if(!rawText){
+      setImportFeedback("JSON 语法格式错误：输入框为空，请先粘贴完整备份内容或选择备份文件。",true,true);
+      return;
+    }
     try{
-      var o=JSON.parse(document.getElementById("set-json-io").value);
-      if(!o || typeof o!=="object" || Array.isArray(o)) throw new TypeError("Invalid backup");
-      var fields=["plugins","global","courses","theme","reading","motion","ai","ledger","memory","reviewPrefs","nodes","notes","overlays","examDates"];
-      if(!fields.some(k=>o[k]) || fields.some(k=>k in o && (!o[k] || typeof o[k]!=="object" || Array.isArray(o[k])))) throw new TypeError("Invalid backup");
+      o=JSON.parse(rawText);
+    }catch(err){
+      setImportFeedback("JSON 语法格式错误，请检查引号、括号与逗号是否成对完整，再重新粘贴。",true,true);
+      return;
+    }
+    var fields=["plugins","global","courses","theme","reading","motion","ai","ledger","memory","reviewPrefs","nodes","notes","overlays","examDates"];
+    if(!o || typeof o!=="object" || Array.isArray(o) || !fields.some(k=>o[k]) || fields.some(k=>k in o && (!o[k] || typeof o[k]!=="object" || Array.isArray(o[k])))){
+      setImportFeedback("未识别到有效备份字段，请确认内容是从本站导出的 Learn 备份文件。",true,true);
+      return;
+    }
+    try{
       var report=[];
       // 旧版只有 plugins，v2 同时带有真实默认值、纯净状态和逐课稀疏表。
       if(o.plugins!==undefined || o.version!==undefined || o.courses!==undefined){
@@ -1555,8 +1585,9 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       var nodesResult=o.nodes!==undefined && store.importNodes ? store.importNodes(o.nodes) : null;
       var notesResult=o.notes!==undefined ? store.importNotes(o.notes) : null;
       var overlaysResult=o.overlays!==undefined ? store.importOverlays(o.overlays) : null;
+      var datesFailed=false;
       if(o.examDates && store.setExamDate){
-        var datesFailed=Object.keys(o.examDates).map(function(cid){return store.setExamDate(cid,o.examDates[cid]);})
+        datesFailed=Object.keys(o.examDates).map(function(cid){return store.setExamDate(cid,o.examDates[cid]);})
           .some(function(result){return !result?.ok;});
         if(datesFailed) report.push("部分考试日期未恢复，请检查本地存储");
       }
@@ -1571,10 +1602,13 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
         if(!overlaysResult.ok) report.push("画布布局与便签未恢复，请检查备份格式和本地存储");
         else report.push("画布布局与便签更新 "+overlaysResult.changed+" 门课，跳过 "+overlaysResult.skipped+" 门课");
       }
-      if(!motionFailed && !datesFailed && ![pluginsResult,prefsResult,memoryResult,ledgerResult,nodesResult,notesResult,overlaysResult].some(r=>r && !r.ok)) recordBackup();
-      statusEl.textContent=report.join("，") || "已导入配置";
-    }catch(err){statusEl.textContent="导入失败，请检查 JSON 格式和浏览器存储";}
-    window.__learnToast(statusEl.textContent);
+      var hasFail=!!(motionFailed || datesFailed || [pluginsResult,prefsResult,memoryResult,ledgerResult,nodesResult,notesResult,overlaysResult].some(r=>r && !r.ok));
+      if(!hasFail) recordBackup();
+      setImportFeedback(report.join("，") || "已导入配置",hasFail,true);
+    }catch(err){
+      var isQuota=err && (err.name==="QuotaExceededError" || err.name==="NS_ERROR_DOM_QUOTA_REACHED" || /quota|storage/i.test(String(err.message||"")));
+      setImportFeedback(isQuota?"浏览器存储空间不足，请清理部分站点数据后重试。":"导入失败，请检查浏览器存储权限并重试。",true,true);
+    }
   }
   var resetArmed=false, resetTimer=null;
   document.getElementById("btn-factory-reset").addEventListener("click",function(e){
@@ -1638,6 +1672,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>设置 Learn</title>
+${SITE_FAVICON}
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>

@@ -238,9 +238,8 @@ html[data-style="brutalist"] .m-dock:has(.m-composer:focus-within){
 
 .m-note{
   position:relative;
-  background:var(--lab-surface);
-  border:1px solid var(--lab-border-soft);
-  border-left:3px solid var(--xa-mark);
+  background:color-mix(in srgb,var(--xa-mark) 4%,var(--lab-surface));
+  border:1px solid color-mix(in srgb,var(--xa-mark) 24%,var(--lab-border-soft));
   border-radius:10px;padding:8px 11px;
   font-size:13.5px;line-height:1.72;color:var(--ink);
   opacity:1;transform:translateY(0) scale(1);
@@ -300,7 +299,7 @@ html[data-style="brutalist"] .m-dock:has(.m-composer:focus-within){
   border:0;border-radius:0;
   background:transparent;color:var(--ink);font:13.5px/1.68 var(--sans);
 }
-.m-composer textarea::placeholder{color:var(--ink2);opacity:.66}
+.m-composer textarea::placeholder{color:var(--ink2);opacity:1}
 .m-composer textarea:focus{outline:none}
 .m-composer-foot{
   display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
@@ -330,7 +329,7 @@ html[data-style="brutalist"] .m-dock:has(.m-composer:focus-within){
 }
 
 @media (max-width:860px){
-  .ear-trigger:not(.is-quiet-dot){right:-10px;width:22px;height:52px;font-size:10.5px;box-shadow:2px 2px 0 var(--line)}
+  .ear-trigger:not(.is-quiet-dot){right:-10px;width:24px;height:52px;font-size:11px;box-shadow:2px 2px 0 var(--line)}
   .ear-trigger.is-quiet-dot{opacity:.66}
   .m-note-acts{opacity:1}
 }
@@ -338,9 +337,9 @@ html[data-style="brutalist"] .m-dock:has(.m-composer:focus-within){
   .ear-host.is-quiet-host{--ear-safe-r:34px}
   .ear-trigger.is-quiet-dot{right:10px;top:10px;width:26px;height:26px;font-size:14px}
   .ear-popover{top:40px;right:10px}
-  .ear-host.is-quiet-host:not(.on-sec):not(.on-premise-wrap) > .ear-star-pill{left:14px;top:-9px;font-size:10.5px;padding:1.5px 8px}
+  .ear-host.is-quiet-host:not(.on-sec):not(.on-premise-wrap) > .ear-star-pill{left:14px;top:-9px;font-size:11px;padding:2px 8px}
   .on-sec.ear-host.is-quiet-host > .ear-star-pill,
-  .on-premise-wrap.ear-host.is-quiet-host > .ear-star-pill{right:34px;top:1px;font-size:10px;padding:1.5px 7px}
+  .on-premise-wrap.ear-host.is-quiet-host > .ear-star-pill{right:34px;top:1px;font-size:11px;padding:2px 7px}
   .m-composer-hint{display:none}
 }
 @media print{

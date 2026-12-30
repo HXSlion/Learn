@@ -430,6 +430,12 @@ body.is-modal-open{
   overflow:hidden!important;
   overscroll-behavior:none!important;
 }
+html.is-modal-open{
+  scrollbar-gutter:auto!important;
+}
+html.is-modal-open .site-bar{
+  right:var(--lab-sbw,0px);
+}
 @keyframes lab-dlg-in{
   from{opacity:0;transform:translateY(14px) scale(.965)}
   to{opacity:1;transform:translateY(0) scale(1)}
@@ -454,6 +460,8 @@ dialog.lab-dlg[open]::backdrop{
   background:rgba(18,16,26,.50);
   -webkit-backdrop-filter:blur(3px);
   backdrop-filter:blur(3px);
+  overflow:hidden;
+  overscroll-behavior:contain;
   animation:lab-bd-in 260ms var(--ease-out) both;
 }
 dialog.lab-dlg.is-closing{
@@ -522,7 +530,7 @@ export const MOTION_JS = `
     syncTopbar();
     window.addEventListener("scroll",syncTopbar,{passive:true});
   }
-  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"— 无动效"};
+  var MLABELS={snappy:"✦ 灵动",gentle:"○ 柔和",off:"无动效"};
   function syncMotion(){
     var state=hydrate(), m=state.mode;
     if(m==="off"){
@@ -1257,7 +1265,9 @@ export const MOTION_JS = `
       if(scrollLockCount>1) return;
       savedScrollY=window.scrollY||window.pageYOffset||0;
       var bodyW=document.body.getBoundingClientRect().width;
+      var sbw=Math.max(0,Math.round(window.innerWidth-bodyW));
       savedPadR=document.body.style.paddingRight||"";
+      document.documentElement.style.setProperty("--lab-sbw",sbw+"px");
       document.documentElement.classList.add("is-modal-open");
       document.body.classList.add("is-modal-open");
       document.body.style.position="fixed";
@@ -1271,6 +1281,7 @@ export const MOTION_JS = `
       if(scrollLockCount>0) return;
       document.documentElement.classList.remove("is-modal-open");
       document.body.classList.remove("is-modal-open");
+      document.documentElement.style.removeProperty("--lab-sbw");
       document.body.style.position="";
       document.body.style.top="";
       document.body.style.left="";

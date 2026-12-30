@@ -7,7 +7,7 @@
    ============================================================ */
 
 import { IC } from "../core/icons.mjs";
-import { siteTopbar, courseSubnav } from "../core/chrome.mjs";
+import { siteTopbar, courseSubnav, SITE_FAVICON } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
@@ -30,7 +30,7 @@ html[data-style="brutalist"] .glp-head{border-bottom:2px dashed var(--line-hair)
   display:flex;align-items:center;gap:6px;flex-wrap:wrap;
   font:700 12.5px var(--sans);color:var(--ink2);margin-bottom:8px;
 }
-.glp-crumb a{color:var(--accent);text-decoration:none;font-weight:800}
+.glp-crumb a{display:inline-flex;align-items:center;min-height:24px;color:var(--accent-ink,var(--accent));text-decoration:none;font-weight:800}
 .glp-crumb a:hover{text-decoration:underline}
 .glp-head h1{margin:0 0 6px;font:800 clamp(24px,3.2vw,34px)/1.2 var(--round);color:var(--ink)}
 .glp-head p{margin:0;font-size:14px;line-height:1.7;color:var(--ink2);max-width:48em}
@@ -71,11 +71,12 @@ html[data-style="brutalist"] .glp-search{border:2px solid var(--line)}
   font:600 14px/1.35 var(--sans);
 }
 .glp-search input:focus{outline:none}
-.glp-search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
-.glp-search input::placeholder{color:var(--ink2);opacity:.72}
+.glp-search input::-webkit-search-cancel-button{display:none;-webkit-appearance:none;appearance:none}
+.glp-search input::placeholder{color:var(--ink2);opacity:1}
 .glp-clear{
   border:1px solid var(--lab-border-soft);background:var(--lab-surface);color:var(--ink);cursor:pointer;
-  font:800 11.5px/1.2 var(--sans);padding:3px 8px;border-radius:999px;display:none;flex:0 0 auto;
+  font:800 12px/1.2 var(--sans);min-height:36px;min-width:36px;padding:6px 12px;border-radius:999px;
+  display:none;align-items:center;justify-content:center;flex:0 0 auto;
   transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
 }
 .glp-clear.is-show{display:inline-flex;animation:lab-pop-in var(--dur-micro,140ms) var(--ease-apple) both}
@@ -100,7 +101,7 @@ html[data-style="brutalist"] .glp-seg{border:2px solid var(--line)}
   transition:color var(--dur-fast) var(--ease-out);
 }
 .glp-seg button:hover{color:var(--ink)}
-.glp-seg button.is-on{color:var(--accent)}
+.glp-seg button.is-on{color:var(--accent-ink,var(--accent))}
 
 .glp-weeks{
   display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;
@@ -116,7 +117,7 @@ html[data-style="brutalist"] .glp-seg{border:2px solid var(--line)}
 }
 .glp-wk:hover{border-color:var(--accent);color:var(--ink)}
 .glp-wk.is-on{
-  border-color:var(--accent);background:var(--accent-soft);color:var(--accent);
+  border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink,var(--accent));
 }
 html[data-style="brutalist"] .glp-wk{border:2px solid var(--line)}
 
@@ -160,24 +161,24 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
   border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
 }
 .glp-ph{
-  font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);opacity:.85;
+  font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);
   border-radius:5px;transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
 }
 .glp-tier{
-  font:800 10.5px/1.15 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
+  font:800 11px/1.2 var(--sans);padding:2px 7px;border-radius:999px;white-space:nowrap;
 }
-.glp-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);color:var(--accent)}
+.glp-tier.is-core{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);color:var(--accent-ink,var(--accent))}
 .glp-tier.is-bridge{background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);color:var(--ink2)}
 .glp-aka{
   font:600 11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);
   overflow-wrap:anywhere;border-radius:5px;
   transition:color var(--dur-swap,200ms) var(--ease-apple),background-color var(--dur-swap,200ms) var(--ease-apple);
 }
-.glp-card-acts{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}
+.glp-card-acts{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
 .glp-ico-btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:3px;
-  padding:4px 8px;border-radius:999px;border:1px solid var(--lab-border-soft);
-  background:var(--lab-surface-2);color:var(--ink2);font:700 11px/1.2 var(--sans);
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:28px;padding:4px 9px;border-radius:999px;border:1px solid var(--lab-border-soft);
+  background:var(--lab-surface-2);color:var(--ink2);font:700 11.5px/1.2 var(--sans);
   cursor:pointer;-webkit-user-select:none;user-select:none;white-space:nowrap;
   transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
 }
@@ -196,22 +197,32 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
   transition:opacity var(--dur-swap,200ms) var(--ease-apple);
 }
 .glp-warn{
-  padding:6px 10px;border-radius:9px;background:var(--primary-bg);
-  border-left:3px solid var(--primary);font-size:12.3px;line-height:1.6;color:var(--primary-ink);
+  --warm:#ce8529;
+  padding:8px 11px;border-radius:10px;
+  background:color-mix(in srgb,var(--warm) 8%,var(--lab-surface));
+  border:1px solid color-mix(in srgb,var(--warm) 26%,var(--lab-border-soft));
+  font-size:12.5px;line-height:1.65;color:var(--ink);
 }
+.glp-warn strong:first-child{
+  display:inline-block;margin-right:6px;padding:1px 7px;border-radius:6px;
+  background:color-mix(in srgb,var(--warm) 15%,transparent);
+  color:color-mix(in srgb,#914809 65%,var(--ink));
+  font:700 11.5px/1.45 var(--sans);
+}
+.xa-night .glp-warn strong:first-child{color:#ffda9f}
 .glp-foot{
   margin-top:auto;padding-top:6px;border-top:1px dashed color-mix(in srgb,var(--lab-border-soft) 75%,transparent);
   display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
 }
-.glp-trail{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.glp-trail{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .glp-sec-link{
-  display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:3px;min-height:26px;padding:3px 9px;border-radius:999px;
   border:1px solid var(--lab-border-soft);background:var(--lab-surface-2);
   color:var(--ink2);font:700 11px/1.3 var(--sans);text-decoration:none;
   transition:border-color var(--dur-fast),color var(--dur-fast),background-color var(--dur-fast);
 }
-.glp-sec-link:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-.glp-sec-link.is-core-app{border-color:color-mix(in srgb,var(--accent) 34%,var(--lab-border-soft));color:var(--accent)}
+.glp-sec-link:hover{border-color:var(--accent);color:var(--accent-ink,var(--accent));background:var(--accent-soft)}
+.glp-sec-link.is-core-app{border-color:color-mix(in srgb,var(--accent) 34%,var(--lab-border-soft));color:var(--accent-ink,var(--accent))}
 .glp-peek-hint{display:none;font:700 11px var(--sans);color:var(--ink2);opacity:.78}
 
 /* 遮罩快刷模式（点击任意词卡即可掀开/重盖，防剧透） */
@@ -226,7 +237,7 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
   border-radius:6px;-webkit-user-select:none;user-select:none;transition:none;
 }
 .glp-list[data-mask="zh"] .glp-card:not(.is-peek) .glp-def *,
-.glp-list[data-mask="zh"] .glp-card:not(.is-peek) .glp-warn *{color:transparent!important}
+.glp-list[data-mask="zh"] .glp-card:not(.is-peek) .glp-warn *{color:transparent!important;background:transparent!important}
 .glp-list[data-mask="en"] .glp-card:not(.is-peek) .glp-en,
 .glp-list[data-mask="en"] .glp-card:not(.is-peek) .glp-ph,
 .glp-list[data-mask="en"] .glp-card:not(.is-peek) .glp-aka{
@@ -270,11 +281,13 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
   .glp-search input{font-size:16px}
   .glp-card{padding:12px 13px;scroll-margin-top:calc(var(--topbar-h) + 56px)}
   .glp-seg{max-width:100%}
-  .glp-seg button{padding:5px 7px;font-size:11px}
+  .glp-seg button{min-height:34px;padding:6px 8px;font-size:11.5px}
   #glp-tier-seg{width:100%;justify-content:space-between;flex-wrap:nowrap}
-  #glp-tier-seg button{flex:1 1 auto;padding:5px 4px;font-size:11px;text-align:center}
-  .glp-weeks{flex-wrap:wrap;overflow-x:visible;gap:5px}
-  .glp-wk{padding:4px 9px;font-size:11.5px}
+  #glp-tier-seg button{flex:1 1 auto;min-height:34px;padding:6px 3px;font-size:11px;text-align:center}
+  .glp-weeks{flex-wrap:wrap;overflow-x:visible;gap:6px}
+  .glp-wk{min-height:32px;padding:5px 10px;font-size:11.5px}
+  .glp-ico-btn{min-height:34px;padding:6px 10px;font-size:11.5px}
+  .glp-sec-link{min-height:32px;padding:5px 10px;font-size:11.5px}
 }
 `;
 
@@ -436,7 +449,7 @@ export function buildCourseGlossaryPage({
       '</div>'+
       '<div class="glp-zh">'+it.zhHtml+'</div>'+
       '<p class="glp-def">'+(it.defHtml || (it.zhHtml+'。'))+'</p>'+
-      (it.warnHtml?'<div class="glp-warn"><strong>易错提醒：</strong>'+it.warnHtml+'</div>':'')+
+      (it.warnHtml?'<div class="glp-warn"><strong>易错提醒</strong>'+it.warnHtml+'</div>':'')+
       '<div class="glp-foot">'+
         '<div class="glp-trail">'+trailHtml+'</div>'+
         '<span class="glp-peek-hint">点卡片掀开</span>'+
@@ -472,7 +485,7 @@ export function buildCourseGlossaryPage({
       }
       if(!filtered.length){
         var emptyTxt=state.tier==="weak"
-          ? "你还没有标记生疏词——浏览词条时点右上角「生疏」，考前即可在这里集中快刷。"
+          ? "你还没有标记生疏词。浏览词条时点右上角「生疏」，考前即可在这里集中快刷。"
           : "当前筛选条件下没有匹配词条，试试切换到「全部词」或清空搜索词。";
         listEl.innerHTML='<div class="glp-empty">'+emptyTxt+'</div>';
         return;
@@ -681,6 +694,7 @@ export function buildCourseGlossaryPage({
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(course.title)} 双语术语词典 Learn</title>
+${SITE_FAVICON}
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
@@ -689,7 +703,7 @@ export function buildCourseGlossaryPage({
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${code} 双语术语词典`, ctxShort: "术语词典" })}
 ${courseSubnav({ active: "glossary", hasGlossary: true, exams: examsList })}
-<div class="glp-wrap">
+<main class="glp-wrap" id="main-content">
   <header class="glp-head">
     <div>
       <div class="glp-crumb">
@@ -759,8 +773,8 @@ ${courseSubnav({ active: "glossary", hasGlossary: true, exams: examsList })}
   </section>
 
   <div class="glp-stat"><span id="glp-stat-txt"></span></div>
-  <main class="glp-list" id="glp-list" data-mask="none"></main>
-</div>
+  <div class="glp-list" id="glp-list" data-mask="none"></div>
+</main>
 ${siteSearchMount(REL)}
 ${docOverflowScript}
 <script src="glossary-data.js"></script>

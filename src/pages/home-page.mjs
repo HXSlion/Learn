@@ -9,7 +9,7 @@
 import { courseProgressNodes } from "./course-page.mjs";
 import { NODE_MASTERY_JS } from "../core/node-mastery.mjs";
 import { IC } from "../core/icons.mjs";
-import { siteTopbar } from "../core/chrome.mjs";
+import { siteTopbar, SITE_FAVICON } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
@@ -143,11 +143,6 @@ const HOME_CSS = `
 }
 .hf-brand-group{display:flex;align-items:center;gap:12px;margin-right:auto}
 .hf-title{font:800 17.5px/1 var(--round);color:var(--ink)}
-.hf-coord{
-  font:800 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
-  letter-spacing:.1em;color:var(--ink2);padding:4px 8px;
-  border:1.5px solid var(--lab-border-soft);border-radius:6px;background:var(--lab-surface-2);
-}
 
 .view-switch{
   display:inline-flex;padding:3px;gap:2px;
@@ -191,13 +186,8 @@ const HOME_CSS = `
   display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px 24px;align-items:end;
   margin:18px 0 8px;
 }
-.ex-ghost-no{
-  position:absolute;left:-6px;top:-40px;z-index:-1;
-  font:800 clamp(92px,12vw,146px)/1 var(--round);letter-spacing:-.05em;color:var(--ink);opacity:.06;pointer-events:none;
-}
-.xa-night .ex-ghost-no{opacity:.09}
 .ex-copy{grid-area:1/1/3/2;display:flex;flex-direction:column;gap:9px;max-width:540px}
-.ex-kicker{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font:800 12px ui-monospace,monospace;color:var(--accent);letter-spacing:.08em}
+.ex-meta-row{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font:800 12px ui-monospace,monospace;color:var(--accent-ink,var(--accent));letter-spacing:.08em}
 .ex-folder-tag{
   display:inline-flex;align-items:center;gap:5px;
   padding:2px 8px;border-radius:999px;border:1.5px solid var(--line);
@@ -239,7 +229,7 @@ const HOME_CSS = `
 .ex-ring-bg{fill:none;stroke:var(--lab-border-soft);stroke-width:6}
 .ex-ring-fg{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 320ms var(--ease-apple)}
 .ex-ring-val{position:absolute;inset:0;display:grid;place-items:center;font:800 15px/1 ui-monospace,monospace;color:var(--ink)}
-.ex-dial-meta small{display:block;font:800 10.5px ui-monospace,monospace;letter-spacing:.08em;color:var(--ink2);margin-bottom:3px}
+.ex-dial-meta small{display:block;font:800 11px ui-monospace,monospace;letter-spacing:.08em;color:var(--ink2);margin-bottom:3px}
 .ex-dial-meta b{display:block;font:800 15px/1.3 var(--round);color:var(--ink)}
 .ex-dial-meta span{font:700 12px var(--sans);color:var(--accent)}
 
@@ -310,7 +300,7 @@ const HOME_CSS = `
 
 .vernier-strip{display:flex;align-items:stretch;gap:9px}
 .v-step{
-  flex:0 0 36px;border:2px solid var(--line);border-radius:12px;
+  flex:0 0 36px;margin-block:8px;border:2px solid var(--line);border-radius:12px;
   background:var(--lab-surface);color:var(--ink);font:800 16px/1 var(--round);
   cursor:pointer;display:grid;place-items:center;box-shadow:2px 2px 0 var(--line);
 }
@@ -323,14 +313,14 @@ const HOME_CSS = `
   overflow-x:auto;overscroll-behavior-x:contain;
   -webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;
   scroll-snap-type:x proximity;scroll-behavior:smooth;
-  scrollbar-width:none;padding:7px 10px 10px 6px;
+  scrollbar-width:none;padding:8px 10px 8px 6px;
 }
 .v-pills::-webkit-scrollbar{display:none}
 .v-pill{
-  flex:0 1 280px;min-width:170px;text-align:left;scroll-snap-align:center;
-  padding:10px 12px;border:2px solid var(--lab-border-soft);border-radius:14px;
+  flex:1 0 auto;min-width:184px;text-align:left;scroll-snap-align:center;
+  padding:9px 11px;border:2px solid var(--lab-border-soft);border-radius:14px;
   background:var(--lab-surface);color:var(--ink2);cursor:pointer;
-  display:flex;align-items:center;gap:9px;text-decoration:none;
+  display:flex;align-items:center;gap:8px;text-decoration:none;
   transition:border-color 200ms,background 200ms,box-shadow 200ms,transform 220ms var(--ease-spring);
 }
 .v-pill:hover{border-color:var(--line);color:var(--ink);transform:translateY(-2px)}
@@ -345,22 +335,22 @@ const HOME_CSS = `
 }
 .v-pill.is-slot .v-pill-name{white-space:normal;overflow:visible;text-overflow:clip;font-weight:700;color:var(--ink2)}
 .v-pill.is-slot:hover{transform:none;border-color:var(--lab-border-soft);color:var(--ink2)}
-.v-mini-ring{position:relative;width:28px;height:28px;flex:0 0 auto}
-.v-mini-ring svg{width:28px;height:28px;transform:rotate(-90deg)}
+.v-mini-ring{position:relative;width:32px;height:32px;flex:0 0 auto}
+.v-mini-ring svg{width:32px;height:32px;transform:rotate(-90deg)}
 .v-mini-ring circle.bg{fill:none;stroke:var(--lab-border-soft);stroke-width:3}
 .v-mini-ring circle.fg{fill:none;stroke:var(--tc,var(--accent));stroke-width:3;stroke-linecap:round}
 [data-palette="astrolabe"] .v-mini-ring circle.fg{stroke:var(--astro-mist)}
 [data-palette="astrolabe"] .v-pill.is-on circle.fg{stroke:var(--astro-gold)}
 [data-palette="astrolabe"] .band-pill i{background:var(--astro-mist)}
 [data-palette="astrolabe"] :is(.folder-box:not(.is-new),.dossier)::before{background:var(--night-pill-bg)}
-.v-mini-ring span{position:absolute;inset:0;display:grid;place-items:center;font:800 9px/1 ui-monospace,monospace;color:var(--ink)}
+.v-mini-ring span{position:absolute;inset:0;display:grid;place-items:center;font:800 11px/1 ui-monospace,monospace;color:var(--ink)}
 .v-pill-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
-.v-pill-code{font:800 10px/1 ui-monospace,monospace;letter-spacing:.08em;color:var(--ink2)}
-.v-pill.is-on .v-pill-code{color:var(--accent)}
-.v-pill-name{font:800 13.5px/1.2 var(--round);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-pill-code{font:800 11px/1 ui-monospace,monospace;letter-spacing:.06em;color:var(--ink2)}
+.v-pill.is-on .v-pill-code{color:var(--accent-ink,var(--accent))}
+.v-pill-name{font:800 13px/1.2 var(--round);color:var(--ink);white-space:nowrap}
 .v-pill-extra{
-  display:inline-flex;flex:0 0 auto;font:800 11px ui-monospace,monospace;color:var(--accent);
-  padding:3px 8px;border-radius:999px;background:var(--lab-surface-2);border:1.5px solid var(--line);
+  display:inline-flex;flex:0 0 auto;font:800 11px ui-monospace,monospace;color:var(--accent-ink,var(--accent));
+  padding:2px 7px;border-radius:999px;background:var(--lab-surface-2);border:1.5px solid var(--line);
 }
 
 /* ── 视图 C：文件夹墙 ── */
@@ -479,7 +469,7 @@ const HOME_CSS = `
 }
 .dossier:hover{transform:translate(-1px,-3px);box-shadow:6px 7px 0 var(--line)}
 .dos-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-right:18px}
-.dos-en{font:800 10.5px/1 ui-monospace,monospace;letter-spacing:.12em;color:var(--ink2);margin-bottom:4px}
+.dos-en{font:800 11px/1 ui-monospace,monospace;letter-spacing:.12em;color:var(--ink2);margin-bottom:4px}
 .dos-name{margin:0;font:800 21px/1.2 var(--round);color:var(--ink)}
 .dos-motif{
   width:62px;height:50px;flex:0 0 auto;border-radius:10px;
@@ -516,7 +506,7 @@ const HOME_CSS = `
 }
 .hf-review{display:inline-flex;align-items:center;gap:5px;min-height:32px;font:700 13px var(--sans);text-decoration:none;color:var(--accent)}
 .hf-review:hover{text-decoration:underline}
-#ex-hud-code,.hf-coord{display:inline-flex;gap:12px}
+#ex-hud-code{display:inline-flex;gap:12px}
 #ex-hud-code span+span{color:var(--ink2)}
 
 /* ── ⌘K 全局搜索 & 新建文件夹弹层 ── */
@@ -537,7 +527,7 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
 .cmd-row small{font:800 11.5px var(--sans);color:var(--accent);flex:0 0 auto}
 
 .fld-hd{padding:14px 18px;border-bottom:2px solid var(--line);background:var(--lab-surface-2);display:flex;align-items:center;justify-content:space-between}
-.fld-hd h3{margin:0;font:800 17px var(--round);display:inline-flex;align-items:center;gap:7px}
+.fld-hd h2,.fld-hd h3{margin:0;font:800 17px var(--round);display:inline-flex;align-items:center;gap:7px}
 .fld-body{padding:16px 18px;display:flex;flex-direction:column;gap:13px}
 .fld-input{width:100%;padding:9px 12px;border:2px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);font:700 14px var(--sans)}
 .fld-cks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -545,19 +535,24 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
 .fld-ck input{accent-color:var(--accent);width:15px;height:15px}
 
 @media (max-width:860px){
-  .ex-ghost-no{display:none}
   .ex-main{grid-template-columns:minmax(0,1fr);gap:16px}
   .ex-copy{grid-area:auto;max-width:100%}
   .ex-dial-card{justify-self:start}
   .v-step{display:none}
-  .vernier-scale{margin:0 4px 8px}
+  .vernier-scale{margin:0 6px 8px}
   .vernier-bay{padding:12px 12px 14px}
-  .v-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 6px 8px 4px;gap:8px}
-  .v-pill{min-width:0;gap:7px;padding:10px 8px}
+  .v-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 6px 8px 6px;gap:8px}
+  .v-pill{flex:initial;min-width:0;gap:7px;padding:10px 8px}
   .v-pill-extra{display:none}
   .v-pill-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:13px}
-  .band-pills.has-r{mask-image:linear-gradient(to right,#000 calc(100% - 38px),transparent)}
-  .band-pills.has-l.has-r{mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 38px),transparent)}
+  .band-pills.has-r{
+    -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 54px),rgba(0,0,0,.35) calc(100% - 18px),transparent);
+    mask-image:linear-gradient(to right,#000 calc(100% - 54px),rgba(0,0,0,.35) calc(100% - 18px),transparent);
+  }
+  .band-pills.has-l.has-r{
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 54px),rgba(0,0,0,.35) calc(100% - 18px),transparent);
+    mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 54px),rgba(0,0,0,.35) calc(100% - 18px),transparent);
+  }
 }
 @media (max-width:640px){
   .home-wrap{padding:14px 14px 72px}
@@ -566,7 +561,7 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .hf-brand-group{order:1;margin-right:auto}
   .view-switch{order:2;width:100%;display:grid;grid-template-columns:1fr 1fr}
   .view-switch button{padding:7px 9px;font-size:12.5px;text-align:center}
-  .hf-coord,#band-stat{display:none}
+  #band-stat{display:none}
   .band-bar{flex-wrap:wrap;gap:7px}
   .band-pills-wrap{flex:1 0 100%}
   /* 延续早期展台的三段透光率。背景只在右上方显影，不占文流，也不截获操作。 */
@@ -578,9 +573,8 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   }
   .ex-illustration canvas{inset:50% 0 auto auto;width:68%;height:auto;aspect-ratio:15/8;transform:translateY(-50%)}
   .ex-copy{position:relative;isolation:isolate;min-width:0;margin-top:18px}
-  .ex-ghost-no{display:block}
   .ex-dial-card{display:none}
-  .ex-kicker{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+  .ex-meta-row{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
   .ex-title-wrap{flex-direction:column;align-items:flex-start;gap:4px;width:100%}
   .ex-title{font-size:clamp(24px,6.4vw,30px);line-height:1.18;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ex-en{font-size:11px;letter-spacing:.12em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -715,8 +709,6 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var bayEl=preserveBay?document.querySelector(".vernier-bay"):null;
     var bayTopBefore=bayEl?bayEl.getBoundingClientRect().top:null;
     var folders=allFolders();
-    var coord=document.getElementById("hf-coord");
-    if(coord) coord.innerHTML="<span>"+folders.length+" FOLDERS</span><span>"+BASE_COURSES.length+" COURSE"+(BASE_COURSES.length>1?"S":"")+"</span>";
     var list=currentList();
     var c=currentCourse();
     if(!c) return;
@@ -732,9 +724,8 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var copyEl=document.getElementById("ex-copy");
     var vtId=String(c.id||"").replace(/[^a-zA-Z0-9_-]/g,"-");
     copyEl.innerHTML=
-      '<div class="ex-ghost-no" aria-hidden="true">'+c.idx+'</div>'+
-      '<div class="ex-kicker"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+escH(fld.name)+'</span><span>'+c.code+'</span>'+'</div>'+
       '<div class="ex-title-wrap"><h1 class="ex-title" style="view-transition-name:vt-ct-'+vtId+'">'+c.name+'</h1><span class="ex-en">'+c.en+'</span></div>'+
+      '<div class="ex-meta-row"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+escH(fld.name)+'</span><span>'+c.code+'</span></div>'+
       '<p class="ex-tagline">'+c.tagline+'</p>'+
       '<div class="ex-last-pill"><span>'+prog.prefix+'</span><b>'+escH(prog.lastSec)+'</b></div>'+
       '<div class="ex-cta-row">'+
@@ -802,7 +793,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     if(prevB) prevB.classList.toggle("is-hidden",!multi);
     if(nextB) nextB.classList.toggle("is-hidden",!multi);
 
-    var MINI_C=2*Math.PI*11;
+    var MINI_C=2*Math.PI*13;
     var railEl=document.getElementById("ex-rail");
     var nextRailKey=list.map(function(item){return item.id+":"+progress.get(item.id).doneCount;}).join("|")+"|"+(isNight()?"n":"d");
     if(nextRailKey!==lastRailKey){
@@ -814,7 +805,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
         var mOff=MINI_C*(1-ip.fraction);
         return '<button type="button" class="v-pill'+(on?" is-on":"")+(railChanged && animateSwap?" is-enter":"")+'" role="tab" aria-selected="'+(on?"true":"false")+'" aria-label="'+escH(item.code+" "+item.name+" 已掌握 "+ip.doneCount+"/"+ip.total)+'" data-cid="'+item.id+'" style="--tc:'+cMain(item)+';--vi:'+ii+'">'+
           '<div class="v-mini-ring">'+
-            '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="bg" cx="14" cy="14" r="11"></circle><circle class="fg" cx="14" cy="14" r="11" stroke-dasharray="'+MINI_C.toFixed(1)+'" stroke-dashoffset="'+mOff.toFixed(1)+'"></circle></svg>'+
+            '<svg viewBox="0 0 32 32" aria-hidden="true"><circle class="bg" cx="16" cy="16" r="13"></circle><circle class="fg" cx="16" cy="16" r="13" stroke-dasharray="'+MINI_C.toFixed(1)+'" stroke-dashoffset="'+mOff.toFixed(1)+'"></circle></svg>'+
             '<span>'+item.idx+'</span>'+
           '</div>'+
           '<div class="v-pill-txt">'+
@@ -870,7 +861,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     return '<div class="binder-grid">'+list.map(function(c,ci){
       var fld=folderOf(c);
       var prog=progress.get(c.id);
-      return '<a class="dossier" data-cid="'+c.id+'" href="'+c.courseHref+'" data-tab="'+c.idx+' '+c.code+' '+escH(fld.name)+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
+      return '<a class="dossier" data-cid="'+c.id+'" href="'+c.courseHref+'" data-tab="'+c.code+' '+escH(fld.name)+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
         '<div class="dos-top">'+
           '<div><div class="dos-en">'+c.en+'</div><h3 class="dos-name">'+c.name+'</h3></div>'+
           '<div class="dos-motif">'+c.svgMotif+'</div>'+
@@ -913,7 +904,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     stEl.innerHTML='<div class="folder-grid">'+
       folders.map(function(f,idx){
         var list=coursesInFolder(f.id);
-        return '<button type="button" class="folder-box" data-open-folder="'+f.id+'" data-ftab="DIR 0'+(idx+1)+' // '+(f.en||"CUSTOM")+'" style="--fc:'+fCol(f)+';--bi:'+idx+'">'+
+        return '<button type="button" class="folder-box" data-open-folder="'+f.id+'" data-ftab="'+escH(f.name)+'" style="--fc:'+fCol(f)+';--bi:'+idx+'">'+
           '<div class="fb-top">'+
             '<div><h3>'+window.__labIcon("folder")+' '+escH(f.name)+'</h3><p>'+(f.desc||"自定义课程分组文件夹")+'</p></div>'+
             '<span class="fb-cnt">'+list.length+' 门课</span>'+
@@ -922,7 +913,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
           '<div class="fb-foot"><small style="color:var(--ink2)">共 '+list.reduce(function(a,c){return a+c.totalCount;},0)+' 节学案</small><span>打开档案盒 →</span></div>'+
         '</button>';
       }).join("")+
-      '<button type="button" class="folder-box is-new" id="btn-new-folder-box" data-ftab="NEW // FOLDER">'+
+      '<button type="button" class="folder-box is-new" id="btn-new-folder-box" data-ftab="新建分组">'+
         '<b style="font:800 18px var(--round);color:var(--ink)">＋ 新建课程文件夹</b>'+
         '<span style="font-size:13px;color:var(--ink2)">按学科、学期或考试目标自由分组</span>'+
       '</button>'+
@@ -1127,6 +1118,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Learn 我的学习空间</title>
+${SITE_FAVICON}
 <style>${katexCss}</style>
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
@@ -1134,12 +1126,11 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
 <style>${HOME_CSS}</style>
 </head><body class="xa has-topbar" data-rel="">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: "", ctx: "多课程空间" })}
-<div class="home-wrap">
+<main class="home-wrap" id="main-content">
   <div class="home-frame">
     <div class="hf-top">
       <div class="hf-brand-group">
         <span class="hf-title">课程工作台</span>
-        <span class="hf-coord" id="hf-coord"></span>
         <a class="hf-review" href="review.html">${IC("target")}复盘</a>
       </div>
       <div class="view-switch" id="view-switch" data-slide-group role="tablist" aria-label="切换主页视图模式">
@@ -1209,12 +1200,12 @@ ${siteTopbar({ rel: "", ctx: "多课程空间" })}
     </div>
     <a class="lab-btn is-accent" href="review.html" style="padding:6px 13px;font-size:12.5px">立即进入复盘台 →</a>
   </div>
-</div>
+</main>
 
 <!-- 新建自定义文件夹 -->
 <dialog class="fld-dlg lab-dlg" id="fld-dlg" aria-labelledby="fld-title">
   <div class="fld-hd">
-    <h3>${IC("folder")} <span id="fld-title">新建课程文件夹</span></h3>
+    <h2>${IC("folder")} <span id="fld-title">新建课程文件夹</span></h2>
     <button type="button" class="lab-btn is-ghost" id="close-fld" style="padding:4px 9px">✕</button>
   </div>
   <form class="fld-body" id="fld-form">

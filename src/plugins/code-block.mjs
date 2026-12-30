@@ -175,7 +175,7 @@ export const CODE_BLOCK_CSS = `
 }
 .cb-no{
   width:38px;flex:0 0 38px;text-align:right;padding-right:12px;
-  color:var(--ink2);opacity:.55;-webkit-user-select:none;user-select:none;
+  color:var(--ink2);-webkit-user-select:none;user-select:none;
   font-variant-numeric:tabular-nums;
 }
 .cb-tx{white-space:pre;flex:1}
@@ -187,7 +187,7 @@ export const CODE_BLOCK_CSS = `
 .tk-str{color:var(--syn-str,#2E7D32)}
 .tk-num{color:var(--syn-num,var(--xa-mark));font-weight:700}
 .tk-ann{color:var(--syn-ann,var(--xa-mark));font-style:italic}
-.tk-cm{color:var(--syn-cm,var(--ink2));opacity:.78;font-style:italic}
+.tk-cm{color:var(--syn-cm,var(--ink2));font-style:italic}
 
 .cb-note{
   margin:10px 0 0;padding:9px 12px;border-radius:10px;

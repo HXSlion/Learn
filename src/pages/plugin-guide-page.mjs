@@ -7,7 +7,7 @@
 
 import { IC } from "../core/icons.mjs";
 import { PLUGINS_REGISTRY, PLUGIN_DETAILS } from "../core/store.mjs";
-import { siteTopbar } from "../core/chrome.mjs";
+import { siteTopbar, SITE_FAVICON } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
@@ -109,7 +109,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
 .sim-pill-hd{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .sim-pill-hd b{font:800 13px var(--round);color:var(--ink)}
 .sim-st{
-  font:800 10.5px/1 var(--sans);padding:3px 7px;border-radius:999px;white-space:nowrap;
+  font:800 11px/1 var(--sans);padding:3px 7px;border-radius:999px;white-space:nowrap;
   border:1.5px solid var(--line);
 }
 .sim-st.st-live{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
@@ -180,7 +180,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
 `;
 
   const body = `
-<div class="pg-wrap">
+<main class="pg-wrap" id="main-content">
   <section class="pg-top m-reveal">
     <div>
       <div class="pg-top-l">
@@ -304,14 +304,14 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
               <td data-col="cond" data-label="使用条件"><span class="pg-tag ${d.needsGen ? "is-gen" : "is-free"}">${conditions[p.id] || "需学案生成"}</span></td>
               <td data-col="fb" data-label="缺数据时"><span>${fallback[p.id] || d.fallback}</span></td>
               <td data-col="off" data-label="离线可用" style="white-space:nowrap"><span>${p.id === "ask" ? "记录离线可读" : d.offline}</span></td>
-              <td data-col="st" data-label="当前开关" class="pg-cur-st" style="white-space:nowrap">—</td>
+              <td data-col="st" data-label="当前开关" class="pg-cur-st" style="white-space:nowrap">待载入</td>
             </tr>`;
           }).join("")}
         </tbody>
       </table>
     </div>
   </section>
-</div>`;
+</main>`;
 
   const pageJs = `
 (function(){
@@ -389,6 +389,7 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>插件分类与注意事项 Learn</title>
+${SITE_FAVICON}
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>

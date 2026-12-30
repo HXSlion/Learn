@@ -2291,8 +2291,8 @@ export function renderBioVisualBlock(b, { rich, hrich }) {
   return `<section class="bv-card" data-bv-root data-bv-title="${esc(titlePlain)}">
     <div class="bv-head">
       <div class="bv-head-main">
-        <div class="on-kicker">${esc(b.label || "双语科学图解")}</div>
         <h3>${inlineFmt(titlePlain)}</h3>
+        <div class="on-sub-tag">${esc(b.label || "双语科学图解")}</div>
       </div>
       <div class="bv-head-acts">
         ${hasSciMasks ? `<button type="button" class="bv-mask-btn" data-bv-mask-toggle data-press aria-pressed="false" aria-label="遮住图中关键分子与数值进行主动回忆自测">
