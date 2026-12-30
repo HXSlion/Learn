@@ -9,6 +9,7 @@
  * 用法：node src/verify-formal.mjs
  */
 import fs from "node:fs";
+import { createScrollClock } from "./core/motion.mjs";
 import { LIVING_CANVAS_JS } from "./core/living-canvas.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -237,6 +238,20 @@ assert(mvSrc.includes("display:table!important") && mvSrc.includes("display:tabl
 assert(mvSrc.includes("@page{") && mvSrc.includes("overflow:visible!important"), "multiview-print.mjs @media print 必须声明 @page A4 与 overflow:visible 防印出滚动条");
 assert(!mvSrc.includes('class="a4-foot"'), "multiview-print.mjs 不得输出无意义 .a4-foot 页脚（会造成单页 A4 溢出空第 2 页）");
 assert(fs.existsSync(path.join(ROOT, "styleguide/vendor/html2canvas.min.js")), "缺少离线图片导出依赖 styleguide/vendor/html2canvas.min.js");
+// Actions 52834641023：§9.5 第四阶段的第 3 帧到第 4 帧间隔 682 ms。
+for (const duration of [550, 820]) {
+  const progress = createScrollClock(duration, true);
+  const times = [0, 47, 78, 760, 908].map(progress);
+  assert(times[0] === 0 && times[2] === 78 / duration, "航图首帧或正常帧计时错误");
+  assert(times[3] === 128 / duration && times[4] === 178 / duration, "航图长帧跳过中程或补算停顿");
+  const remaining = duration - 178;
+  for (let t = 16; t < remaining; t += 16) {
+    assert(progress(908 + t) === (178 + t) / duration, "航图长帧后未恢复正常步进");
+  }
+  assert(progress(908 + remaining) === 1, "航图长帧后不能完成");
+  const fixed = createScrollClock(duration, false);
+  assert(fixed(0) === 0 && fixed(duration) === 1, "定点滚动不应延长");
+}
 const motionSrc = fs.readFileSync(path.join(ROOT, "src/core/motion.mjs"), "utf8");
 for (const tok of ["__labLockScroll", "__labOpenDialog", "__labCloseDialog", "lab-dlg-in", "lab-dlg-out", ".smooth-fold > .smooth-fold-in > :last-child", ".smooth-fold.is-pop > .smooth-fold-in"]) {
   assert(motionSrc.includes(tok), `motion.mjs 缺少全局弹层锁屏/动效或折展防裁切锚点: ${tok}`);

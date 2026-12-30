@@ -515,6 +515,19 @@ function motionSettings() {
 
 export const EARLY_MOTION_JS = `(${motionSettings.toString()})().hydrate();`;
 
+// 航图逐帧追踪移动锚点。每帧最多推进 50 ms（20 帧/秒），避免恢复时跨过整段阅读路径。
+// 固定坐标滚动仍按实际时间推进，保持与聚焦、面板切换的时长一致。
+export function createScrollClock(duration, trackingAnchor) {
+  const maxStep = trackingAnchor ? 50 : Infinity;
+  let previous, elapsed = 0;
+  return now => {
+    const delta = now - (previous ?? now);
+    previous = now;
+    elapsed += Math.max(0, Math.min(delta, maxStep));
+    return Math.min(1, elapsed / duration);
+  };
+}
+
 export const MOTION_JS = `
 (function(){
   const {MKEY,MPKEY,MODES,media,prefersReduced,getMode,getPrefs,hydrate}=(${motionSettings.toString()})();
@@ -943,6 +956,7 @@ export const MOTION_JS = `
   };
 
   /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 四次缓入缓出） ── */
+  ${createScrollClock.toString()}
   var scrollRaf=0, trackingAnchor=false;
   function finishLabScroll(){
     scrollRaf=0;
@@ -984,11 +998,10 @@ export const MOTION_JS = `
     }
     var autoDur=Math.round(Math.min(820,550+Math.sqrt(dist)*(mode==="gentle"?5:4)));
     var dur=(opts&&opts.duration)?Math.max(320,Math.min(1200,opts.duration)):autoDur;
-    var t0=0;
+    var progress=createScrollClock(dur,dynamic);
     function ease(p){return p<0.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2;}
     function step(now){
-      if(!t0) t0=now;
-      var p=Math.min(1,(now-t0)/dur);
+      var p=progress(now);
       // 只重测当前锚点。最后一帧也以最新布局为准，不留下异步回拉。
       if(dynamic) dest=destination();
       if(dest===null){finishLabScroll();return;}
