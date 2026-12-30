@@ -6404,6 +6404,319 @@ async function verifyM17(browser, engine) {
   }
 }
 
+async function verifyM18(browser, engine) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  ctx.setDefaultTimeout(15000);
+  ctx.setDefaultNavigationTimeout(45000);
+  const errors = [];
+  const notFound = [];
+  ctx.on("page", p => {
+    p.on("pageerror", err => errors.push(err.message));
+    p.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+    p.on("response", res => { if (res.status() === 404) notFound.push(res.url()); });
+  });
+  const test = (ok, msg) => check(engine, ok, "M18 " + msg);
+  const page = await ctx.newPage();
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), `learn-m18-e2e-${engine}-`));
+  const hubDir = path.join(tmpRoot, "hub");
+  const privSiteDir = path.join(tmpRoot, "site");
+  let privServer = null;
+
+  try {
+    // 1. 验证公开 _site/ 首页仅包含 4 门公开课，零私有分组与零 learn-with-ai 痕迹
+    await page.goto(baseUrl + "/index.html");
+    const pubHome = await page.evaluate(() => {
+      const courseIds = [...document.querySelectorAll(".v-pill[data-cid]")].map(el => el.dataset.cid);
+      const bands = [...document.querySelectorAll("[data-band]")].map(el => ({
+        id: el.getAttribute("data-band"),
+        text: el.textContent.trim(),
+      }));
+      const html = document.documentElement.outerHTML;
+      return {
+        courseIds,
+        hasPrivateBand: bands.some(b => b.id === "private" || b.text.includes("本地私有")),
+        hasPrivateLeak: /learn-with-ai|local_private|仅本地可见/i.test(html),
+      };
+    });
+    test(pubHome.courseIds.length === 4 && !pubHome.courseIds.includes("learn-with-ai"),
+      "公开首页课程数量异常: " + JSON.stringify(pubHome.courseIds));
+    test(!pubHome.hasPrivateBand, "公开首页不应显示本地私有分组");
+    test(!pubHome.hasPrivateLeak, "公开首页 HTML 存在私有标识或角标泄漏");
+
+    // 2. 验证公开 settings.html 导出备份默认过滤私有课程键
+    await page.goto(baseUrl + "/settings.html");
+    await page.evaluate(() => {
+      const mem = JSON.parse(localStorage.getItem("learn.memory.v1") || "{}");
+      mem["learn-with-ai/ch1/1.1::concept-progressive-disclosure-core"] = {
+        key: "learn-with-ai/ch1/1.1::concept-progressive-disclosure-core",
+        courseId: "learn-with-ai", grade: "good", reps: 1, ease: 2.5, intervalDays: 1,
+        dueAt: Date.now() + 86400000, updatedAt: Date.now(),
+      };
+      localStorage.setItem("learn.memory.v1", JSON.stringify(mem));
+      const nodes = JSON.parse(localStorage.getItem("learn.nodes.v1") || "{}");
+      nodes["learn-with-ai::node-progressive-disclosure"] = {
+        key: "learn-with-ai::node-progressive-disclosure", courseId: "learn-with-ai",
+        nodeId: "progressive-disclosure", status: "learning", completedBlocks: ["intuition"],
+        visitedAt: Date.now(), updatedAt: Date.now(),
+      };
+      localStorage.setItem("learn.nodes.v1", JSON.stringify(nodes));
+    });
+    await page.locator('[data-tab="data"]').click();
+    await page.locator("#btn-json-export").click();
+    const exportedPublicJson = await page.inputValue("#set-json-io");
+    test(exportedPublicJson.length > 20 && !exportedPublicJson.includes("learn-with-ai"),
+      "公开模式设置页导出备份未过滤 learn-with-ai 私有记录");
+
+    // 3. 用隔离临时目录与固定测试数据构建临时 _local_private 站点
+    const conceptsDir = path.join(hubDir, "curated-course", "concepts");
+    fs.mkdirSync(conceptsDir, { recursive: true });
+    const fixtureLedger = {
+      version: 1,
+      course_id: "learn-with-ai",
+      course_title: "Learn with AI",
+      visibility_default: "local_private",
+      updated_at: "2026-12-30T12:00:00+08:00",
+      concepts: {
+        "progressive-disclosure": {
+          id: "progressive-disclosure",
+          name: "渐进式披露（Progressive Disclosure）",
+          domain: "ai-engineering",
+          stage: "applied",
+          exposures: 2,
+          seen_contexts: ["Workflow-RSI", "Learn"],
+          last_taught: "2026-12-30",
+          visibility: "local_private",
+          summary: "先把高频检索压成极小索引，再按需读取详细正文。",
+          note_ids: ["NOTE-20261230030001-aa11bb", "NOTE-20261230040001-cc22dd"],
+        },
+        "blackboard-pattern": {
+          id: "blackboard-pattern",
+          name: "黑板模式（Blackboard Pattern）",
+          domain: "agent-orchestration",
+          stage: "introduced",
+          exposures: 1,
+          seen_contexts: ["Workflow-RSI"],
+          last_taught: "2026-12-30",
+          visibility: "local_private",
+          summary: "多个代理共同读写同一份结构化知识区，减少网状传话。",
+          note_ids: ["NOTE-20261230031001-ee33ff"],
+        },
+        "single-writer-isolation": {
+          id: "single-writer-isolation",
+          name: "单一写入者与隔离分支（Single-Writer Isolation）",
+          domain: "dev-workflow",
+          stage: "introduced",
+          exposures: 1,
+          seen_contexts: ["Learn"],
+          last_taught: "2026-12-30",
+          visibility: "local_private",
+          summary: "共享主线仅保留单一合入通道，其他改动在隔离工作树准备。",
+          note_ids: ["NOTE-20261230032001-112233"],
+        },
+      },
+    };
+    fs.writeFileSync(path.join(hubDir, "concept-ledger.json"), JSON.stringify(fixtureLedger, null, 2) + "\n", "utf8");
+    fs.writeFileSync(
+      path.join(conceptsDir, "progressive-disclosure.md"),
+      [
+        "# 渐进式披露（Progressive Disclosure）",
+        "",
+        "## 核心工程直觉",
+        "先把高频检索压成极小索引，再按需读取详细正文。",
+        "",
+        "## 跨项目真实案例演进",
+        "",
+        "### 案例（Workflow-RSI · 2026-12-30 · NOTE-20261230030001-aa11bb）",
+        "- 场景：建立轻索引层",
+        "- 经过：按关键词只返回概念掌握阶段，避免一次灌入整门课。",
+        "- 要点：先把高频检索压成极小索引，再按需读取详细正文。",
+        "",
+        "### 案例（Learn · 2026-12-30 · NOTE-20261230040001-cc22dd）",
+        "- 场景：在 MCP 协议层裁剪输出字段",
+        "- 经过：限制 query_concepts 仅返回极简字段，保证上下文可控。",
+        "- 要点：在接口层强制限制字段，比人工约定更可靠。",
+      ].join("\n") + "\n",
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(conceptsDir, "blackboard-pattern.md"),
+      "# 黑板模式（Blackboard Pattern）\n\n## 核心工程直觉\n多个代理共同读写同一份结构化知识区，减少网状传话。\n",
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(conceptsDir, "single-writer-isolation.md"),
+      "# 单一写入者与隔离分支（Single-Writer Isolation）\n\n## 核心工程直觉\n共享主线仅保留单一合入通道，其他改动在隔离工作树准备。\n",
+      "utf8"
+    );
+
+    const execFileAsync = promisify(execFile);
+    await execFileAsync(
+      process.execPath,
+      [path.join(ROOT, "src", "build.mjs"), "--include-private", "--out-dir", privSiteDir, "--hub", hubDir],
+      { cwd: ROOT }
+    );
+
+    const privUrl = await new Promise((resolve) => {
+      privServer = http.createServer((req, res) => {
+        const cleanUrl = (req.url || "/").split("?")[0].split("#")[0];
+        let rel = decodeURIComponent(cleanUrl).replace(/^\/+/, "");
+        if (!rel || rel.endsWith("/")) rel += "index.html";
+        const filePath = path.resolve(privSiteDir, rel);
+        if (rel === "favicon.ico" && !fs.existsSync(filePath)) {
+          res.writeHead(204);
+          res.end();
+          return;
+        }
+        if (!filePath.startsWith(privSiteDir + path.sep) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+          res.writeHead(404);
+          res.end("Not Found");
+          return;
+        }
+        const ext = path.extname(filePath).toLowerCase();
+        res.setHeader("Content-Type", MIME[ext] || "application/octet-stream");
+        fs.createReadStream(filePath).pipe(res);
+      });
+      privServer.listen(0, "127.0.0.1", () => {
+        resolve(`http://127.0.0.1:${privServer.address().port}`);
+      });
+    });
+
+    // 4. 私有预览首页：桌面 1440x900 与手机 390x844
+    await page.goto(privUrl + "/index.html");
+    const deskHome = await page.evaluate(() => {
+      const cids = [...document.querySelectorAll(".v-pill[data-cid]")].map(el => el.dataset.cid);
+      const privBand = document.querySelector('[data-band="private"]');
+      const privBadges = [...document.querySelectorAll(".private-pill")].map(el => el.textContent.trim());
+      const overflow = document.documentElement.scrollWidth - window.innerWidth;
+      return {
+        cids,
+        hasPrivateBand: !!privBand && privBand.textContent.includes("本地私有"),
+        hasBadge: privBadges.includes("仅本地可见"),
+        overflow,
+      };
+    });
+    test(deskHome.cids.length === 5 && deskHome.cids.includes("learn-with-ai"),
+      "私有首页未并列展示 4 门公开课与 Learn with AI: " + JSON.stringify(deskHome.cids));
+    test(deskHome.hasPrivateBand && deskHome.hasBadge, "私有首页桌面缺少「本地私有」分组或「仅本地可见」角标");
+    test(deskHome.overflow <= 1, "私有首页桌面存在水平溢出: " + deskHome.overflow);
+
+    await page.locator('[data-band="private"]').click();
+    const afterBand = await page.evaluate(() => ({
+      title: document.querySelector(".ex-title")?.textContent.trim(),
+      badge: document.querySelector(".ex-meta-row .private-pill")?.textContent.trim(),
+    }));
+    test(afterBand.title === "Learn with AI" && afterBand.badge === "仅本地可见",
+      "切换本地私有分组后展台未显示 Learn with AI 与仅本地可见角标");
+
+    await page.locator('[data-view="c"]').click();
+    const wallOk = await page.evaluate(() => {
+      const box = document.querySelector('.folder-box[data-open-folder="private"]');
+      return !!box && box.textContent.includes("本地私有") && box.textContent.includes("仅本地可见");
+    });
+    test(wallOk, "私有首页文件夹墙缺少本地私有档案盒与仅本地可见角标");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(privUrl + "/index.html");
+    const mobHome = await page.evaluate(() => {
+      const privBand = document.querySelector('[data-band="private"]');
+      const overflow = document.documentElement.scrollWidth - window.innerWidth;
+      const badge = document.querySelector('.v-pill[data-cid="learn-with-ai"] .private-pill');
+      return {
+        hasPrivateBand: !!privBand && privBand.textContent.includes("本地私有"),
+        hasBadge: !!badge && badge.textContent.trim() === "仅本地可见",
+        overflow,
+      };
+    });
+    test(mobHome.hasPrivateBand && mobHome.hasBadge, "私有首页手机端缺少本地私有分组或角标");
+    test(mobHome.overflow <= 1, "私有首页手机端存在水平溢出: " + mobHome.overflow);
+
+    // 5. Learn with AI 课程星图（节点绘制、点击预览、切换周次与知识树）
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(privUrl + "/courses/learn-with-ai/index.html");
+    await mapReady(page);
+    const mapState = await page.evaluate(() => {
+      const m = window.__learnSkillMap;
+      const canvas = document.querySelector("#skill-map-host canvas");
+      const badge = document.querySelector(".cp-private-badge")?.textContent.trim();
+      const firstId = m?.nodes?.[0]?.id || "";
+      const rect = firstId ? m.getNodeRect(firstId) : null;
+      return {
+        nodeCount: m?.nodes?.length || 0,
+        edgeCount: m?.edges?.length || 0,
+        canvasOk: !!canvas && canvas.width > 0 && canvas.height > 0,
+        badge,
+        firstId,
+        rect,
+      };
+    });
+    test(mapState.nodeCount === 3 && mapState.edgeCount >= 2 && mapState.canvasOk,
+      "Learn with AI 星图节点、连线或画布异常: " + JSON.stringify(mapState));
+    test(mapState.badge === "仅本地可见", "Learn with AI 课程主页缺少仅本地可见角标");
+
+    if (mapState.rect) {
+      await page.mouse.click(mapState.rect.x + mapState.rect.width / 2, mapState.rect.y + mapState.rect.height / 2);
+      await page.waitForSelector("#skill-map-host .sm-preview.sm-visible");
+      const previewOk = await page.evaluate(() => {
+        const pv = document.querySelector("#skill-map-host .sm-preview.sm-visible");
+        return !!pv && !!pv.querySelector(".sm-open");
+      });
+      test(previewOk, "点击 Learn with AI 星图节点后未展示预览与进入链接");
+    }
+
+    await page.locator('#cp-layout [data-mode="tree"]').click();
+    await mapReady(page);
+    await page.locator('#cp-layout [data-mode="week"]').click();
+    await mapReady(page);
+
+    // 6. 概念阅读页（概念块、导航、零 Markdown 泄漏）
+    await page.goto(privUrl + "/courses/learn-with-ai/ch1/1.1/index.html");
+    const secCheck = await page.evaluate(() => {
+      const blocks = document.querySelectorAll("#lesson-blocks .card");
+      const navLinks = document.querySelectorAll("aside a, nav a");
+      const text = document.querySelector("#lesson-blocks")?.innerText || "";
+      const leakedMd = /\*\*.+?\*\*|`[^`\n]+`/.test(text);
+      const overflow = document.documentElement.scrollWidth - window.innerWidth;
+      return { blockCount: blocks.length, navCount: navLinks.length, leakedMd, overflow };
+    });
+    test(secCheck.blockCount >= 3 && secCheck.navCount >= 2, "概念阅读页块数或导航异常: " + JSON.stringify(secCheck));
+    test(!secCheck.leakedMd, "概念阅读页存在 Markdown 语法泄漏");
+    test(secCheck.overflow <= 1, "概念阅读页存在水平溢出: " + secCheck.overflow);
+
+    // 7. 复盘台 review.html：Learn with AI 筛选 + 稳定内容寻址 FSRS 卡片键（非 ::mem-）
+    await page.goto(privUrl + "/review.html");
+    const revFilter = page.locator('#rv-course-seg [data-rv-course="learn-with-ai"]');
+    test(await revFilter.isVisible(), "复盘台缺少 Learn with AI 课程筛选按钮");
+    test((await revFilter.textContent()).includes("仅本地可见"), "复盘台 Learn with AI 筛选按钮缺少仅本地可见角标");
+    await revFilter.click();
+    await page.locator('#rv-mode-seg [data-rv-mode="memory"]').click();
+    await page.locator('[data-mem-view="vault"]').click();
+    const cardKeys = await page.evaluate(() =>
+      [...document.querySelectorAll("[data-mem-add]")].map(b => b.getAttribute("data-mem-add"))
+    );
+    test(cardKeys.length === 3, "复盘台 Learn with AI 记忆卡数量异常: " + JSON.stringify(cardKeys));
+    test(
+      cardKeys.every(k => /^learn-with-ai\/.+::concept-[a-z0-9-]+-core$/.test(k) && !k.includes("::mem-")),
+      "Learn with AI 记忆卡未使用稳定内容寻址键: " + JSON.stringify(cardKeys)
+    );
+    await page.locator("[data-mem-add]").first().click();
+    await page.locator("#mem-flip-btn").click();
+    await page.locator('[data-mem-grade="good"]').click();
+    const storedStableKey = await page.evaluate(() => {
+      const m = JSON.parse(localStorage.getItem("learn.memory.v1") || "{}");
+      return Object.keys(m).some(k => /^learn-with-ai\/.+::concept-[a-z0-9-]+-core$/.test(k));
+    });
+    test(storedStableKey, "复盘台评分后未写入稳定内容寻址 FSRS 卡片键");
+
+    test(!notFound.length, "存在 404 资源请求: " + notFound.join(", "));
+    console.log("  M18 公开零污染、本地私有首页、Learn with AI 星图/阅读页与内容寻址 FSRS 回归");
+  } finally {
+    if (privServer) await new Promise(r => privServer.close(r));
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+    test(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -6412,7 +6725,7 @@ async function runEngineSuite(engine) {
   const channel = engine === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
-  const stages = [verifyM17, verifyM16, verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
+  const stages = [verifyM18, verifyM17, verifyM16, verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
     verifyM9Framing, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   const serial = [verifyM9, verifyM10, verifyM11, verifyM12];
   // WebKit 多槽冷启动抢核时，§9.5 航图可能从缓入的 1px 直接跨过整段采样窗口。

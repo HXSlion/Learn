@@ -44,7 +44,7 @@ function pluginCourseRow(course) {
   </div>`;
 }
 
-export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScript, courseCapabilities }) {
+export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScript, courseCapabilities, hasPrivateCourses = false }) {
   const recommended = PLUGINS_REGISTRY.map(p => p.id).filter(id => id !== "ask");
   const dayReadPals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "reading");
   const dayCodePals = EYE_PALETTES.filter((p) => p.mode === "day" && p.cat === "code");
@@ -1445,7 +1445,17 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   function buildSnapshot(){
     var ledger=store.getLedgerResult();
     if(!ledger.ok) throw ledger.error;
-    return {
+    var allowAllCourses=${hasPrivateCourses ? "true" : "false"};
+    var allowCourse=function(cid){return allowAllCourses || !cid || courseIds.indexOf(cid)>=0;};
+    var filterMap=function(map, getCid){
+      var out={};
+      Object.keys(map||{}).forEach(function(k){
+        var v=map[k];
+        if(allowCourse(getCid(k,v))) out[k]=v;
+      });
+      return out;
+    };
+    var snap={
       schema:"learn.preferences.v2",
       exportedAt:new Date().toISOString(),
       theme:{mode:api.getMode(),dayDefault:api.getDayDefault(),nightDefault:api.getNightDefault(),style:api.getStyle?api.getStyle():"editorial"},
@@ -1461,6 +1471,21 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       overlays:store.getOverlayMap(),
       examDates:store.getExamDates?store.getExamDates():{}
     };
+    if(!allowAllCourses){
+      snap.courses=filterMap(snap.courses,function(k){return k;});
+      snap.ledger=filterMap(snap.ledger,function(k,v){return (v&&v.courseId)||String(k).split("/")[0];});
+      snap.memory=filterMap(snap.memory,function(k,v){return (v&&v.courseId)||String(k).split("/")[0];});
+      snap.nodes=filterMap(snap.nodes,function(k,v){return (v&&v.courseId)||String(k).split("::")[0];});
+      snap.notes=filterMap(snap.notes,function(k){return String(k).split("/")[0];});
+      snap.overlays=filterMap(snap.overlays,function(k){return k;});
+      snap.examDates=filterMap(snap.examDates,function(k){return k;});
+      var intro={};
+      Object.keys(snap.reviewPrefs.introducedByDate||{}).forEach(function(d){
+        intro[d]=(snap.reviewPrefs.introducedByDate[d]||[]).filter(function(k){return allowCourse(String(k).split("/")[0]);});
+      });
+      snap.reviewPrefs={dailyNewLimit:snap.reviewPrefs.dailyNewLimit,introducedByDate:intro};
+    }
+    return snap;
   }
   function renderDataSnapshot(){
     // 摘要只读需要的字段。损坏的单课键不应中断设置页初始化。

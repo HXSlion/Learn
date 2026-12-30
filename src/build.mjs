@@ -19,7 +19,9 @@ import { fileURLToPath } from "node:url";
 import { createMathRenderer } from "./core/render-math.mjs";
 import { EYE_PALETTES } from "./core/store.mjs";
 import { layoutBothModes } from "./core/graph-layout.mjs";
-import { verifyCourseGraph } from "./verify-graph.mjs";
+import { validateGraph, verifyCourseGraph } from "./verify-graph.mjs";
+import { loadPrivateCourseFromHub } from "./mcp/curated-adapter.mjs";
+import { resolveHubRoot } from "./mcp/hub-core.mjs";
 import { MOTION_CSS, MOTION_JS } from "./core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "./core/theme.mjs";
 import { siteTopbar } from "./core/chrome.mjs";
@@ -36,7 +38,61 @@ import { glossHash, aggregateCourseGlossary, collectGlossarySource, glossaryReco
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const SG = path.join(ROOT, "styleguide");
-const ONLY = process.argv[2] || null;
+
+function parseCliArgs(argv) {
+  let only = null;
+  let includePrivate = false;
+  let outDir = "";
+  let hubDir = "";
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--include-private") {
+      includePrivate = true;
+    } else if (a === "--out-dir" && argv[i + 1]) {
+      outDir = argv[++i];
+    } else if (a.startsWith("--out-dir=")) {
+      outDir = a.slice("--out-dir=".length);
+    } else if (a === "--hub" && argv[i + 1]) {
+      hubDir = argv[++i];
+    } else if (a.startsWith("--hub=")) {
+      hubDir = a.slice("--hub=".length);
+    } else if (!a.startsWith("-") && !only) {
+      only = a;
+    }
+  }
+  if (includePrivate && !outDir) {
+    outDir = "_local_private";
+  }
+  const outRoot = outDir ? path.resolve(ROOT, outDir) : ROOT;
+  if (includePrivate && outRoot === ROOT) {
+    throw new Error("禁止在 --include-private 模式下直接覆盖仓库根目录，请指定独立的 --out-dir（例如 _local_private）");
+  }
+  return { only, includePrivate, outRoot, hubDir };
+}
+
+const { only: ONLY, includePrivate: INCLUDE_PRIVATE, outRoot: OUT_ROOT, hubDir: HUB_ARG } = parseCliArgs(process.argv.slice(2));
+const ISOLATED_OUT = OUT_ROOT !== ROOT;
+
+function copyDirRecursive(src, dst, filterFn = null) {
+  if (!fs.existsSync(src)) return;
+  fs.mkdirSync(dst, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const srcPath = path.join(src, entry.name);
+    const dstPath = path.join(dst, entry.name);
+    if (filterFn && !filterFn(srcPath, entry)) continue;
+    if (entry.isDirectory()) {
+      copyDirRecursive(srcPath, dstPath, filterFn);
+    } else if (entry.isFile()) {
+      fs.copyFileSync(srcPath, dstPath);
+    }
+  }
+}
+
+if (ISOLATED_OUT && INCLUDE_PRIVATE) {
+  fs.rmSync(OUT_ROOT, { recursive: true, force: true });
+  fs.mkdirSync(OUT_ROOT, { recursive: true });
+  copyDirRecursive(SG, path.join(OUT_ROOT, "styleguide"), (_, entry) => entry.name !== "page-settings.json");
+}
 
 // ── 样式分层 + 内联字体（含全站双风格预设引擎 style-presets.css） ──
 const BASE_CSS = ["tokens.css", "base.css", "components.css", "controls.css", "style-presets.css"]
@@ -131,6 +187,7 @@ const asksForSection = (courseId, chId, secId) =>
 // ── 主流程 ──
 const math = createMathRenderer();
 const coursesDir = path.join(ROOT, "courses");
+const outCoursesDir = path.join(OUT_ROOT, "courses");
 const courseIds = fs.readdirSync(coursesDir).filter((d) => {
   if (d.startsWith("_")) return false;
   if (ONLY && d !== ONLY) return false;
@@ -138,13 +195,32 @@ const courseIds = fs.readdirSync(coursesDir).filter((d) => {
 });
 
 const courses = [];
+const virtualCourses = new Map();
 const flat = [];
 let built = 0;
 let placeholders = 0;
 
 for (const cid of courseIds) {
   const course = JSON.parse(fs.readFileSync(path.join(coursesDir, cid, "course.json"), "utf8"));
+  // 公开构建硬过滤任何非公开课程，防止误放进 courses/ 的私有课程进入公开产物。
+  if (!INCLUDE_PRIVATE && course.visibility && course.visibility !== "public") {
+    continue;
+  }
   courses.push(course);
+}
+
+if (INCLUDE_PRIVATE && (!ONLY || ONLY === "learn-with-ai")) {
+  const resolvedHub = resolveHubRoot({ hubDir: HUB_ARG });
+  const synthetic = loadPrivateCourseFromHub(resolvedHub);
+  if (synthetic) {
+    courses.push(synthetic.course);
+    virtualCourses.set(synthetic.course.id, synthetic);
+  } else {
+    console.warn(`⚠ 未在本地黑板发现可构建概念（${resolvedHub}），跳过 Learn with AI`);
+  }
+}
+
+for (const course of courses) {
   for (const ch of course.chapters) {
     ch.sections.forEach((sec) => {
       flat.push({
@@ -249,15 +325,24 @@ const cleanSnippet = (s, max = 96) =>
     .slice(0, max);
 
 // 只投影已生成的实际题键与卡键。章节号、标题和题目的 sec 提示都不能代替证据归属。
-function projectCourseGraph(cDir, course, lessons, examRecords) {
+function projectCourseGraph(cDir, course, lessons, examRecords, inMemoryGraph = null) {
   const file = path.join(cDir, "graph.json");
-  if (!fs.existsSync(file)) return { graphData: null, lessonGraphMap: null };
+  if (!inMemoryGraph && !fs.existsSync(file)) return { graphData: null, lessonGraphMap: null };
   const contents = new Map(lessons.map(({ lessonId, content }) => [lessonId, content]));
   const exams = new Map(examRecords.map(({ examId, examData }) => [examId, examData]));
-  const errors = verifyCourseGraph(cDir, course, contents, exams);
-  if (errors.length) throw new Error(errors.join("\n"));
-
-  const graphJson = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+  let graphJson;
+  if (inMemoryGraph) {
+    const shortContents = new Map(
+      lessons.map(({ chapter, section, content }) => [`${chapter.id}/${section.id}`, content])
+    );
+    const errors = validateGraph(inMemoryGraph, { course, contents: shortContents, exams }, `${course.id}/graph.json`);
+    if (errors.length) throw new Error(errors.join("\n"));
+    graphJson = inMemoryGraph;
+  } else {
+    const errors = verifyCourseGraph(cDir, course, contents, exams);
+    if (errors.length) throw new Error(errors.join("\n"));
+    graphJson = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+  }
   const { schemaVersion, courseId, title } = graphJson;
   const layouts = layoutBothModes(graphJson);
   const { groups, nodes, edges, exams: markers, width, height } = layouts.week;
@@ -347,13 +432,24 @@ for (const course of courses) {
     h: `courses/${course.id}/index.html`,
   });
   /* 学案侧边目录与课程页共用考卷元数据。 */
+  const syntheticCourse = virtualCourses.get(course.id) || null;
   const cDir = path.join(coursesDir, course.id);
+  const outCDir = path.join(outCoursesDir, course.id);
+  fs.mkdirSync(outCDir, { recursive: true });
+  if (ISOLATED_OUT && !syntheticCourse) {
+    const srcAssets = path.join(cDir, "assets");
+    if (fs.existsSync(srcAssets)) {
+      copyDirRecursive(srcAssets, path.join(outCDir, "assets"));
+    }
+  }
   const lastChapterId = course.chapters[course.chapters.length - 1]?.id || "";
   const examRank = (f) => (/final/i.test(f) ? 1 : 0);
-  const examFiles = fs
-    .readdirSync(cDir)
-    .filter((f) => /^exam-.*\.json$/i.test(f))
-    .sort((a, b) => examRank(a) - examRank(b) || a.localeCompare(b));
+  const examFiles = !syntheticCourse && fs.existsSync(cDir)
+    ? fs
+        .readdirSync(cDir)
+        .filter((f) => /^exam-.*\.json$/i.test(f))
+        .sort((a, b) => examRank(a) - examRank(b) || a.localeCompare(b))
+    : [];
   const examRecords = examFiles.map((ef) => {
     const outName = ef.replace(/\.json$/i, ".html");
     const examData = JSON.parse(fs.readFileSync(path.join(cDir, ef), "utf8"));
@@ -400,17 +496,30 @@ for (const course of courses) {
 
   for (const ch of course.chapters) {
     ch.sections.forEach((sec) => {
-      const dir = path.join(coursesDir, course.id, ch.id, sec.id);
-      const cPath = path.join(dir, "content.json");
+      const lessonId = `${course.id}/${ch.id}/${sec.id}`;
+      const srcDir = path.join(coursesDir, course.id, ch.id, sec.id);
+      const outDir = path.join(outCoursesDir, course.id, ch.id, sec.id);
+      const cPath = path.join(srcDir, "content.json");
       const prev = courseFlat[sectionIndex - 1] ?? null;
       const next = courseFlat[sectionIndex + 1] ?? null;
       sectionIndex++;
       const sectionAsks = asksForSection(course.id, ch.id, sec.id);
 
-      fs.mkdirSync(dir, { recursive: true });
+      fs.mkdirSync(outDir, { recursive: true });
+      if (ISOLATED_OUT && !syntheticCourse) {
+        const srcAskDir = path.join(srcDir, "ask");
+        if (fs.existsSync(srcAskDir)) {
+          copyDirRecursive(srcAskDir, path.join(outDir, "ask"));
+        }
+      }
 
-      if (fs.existsSync(cPath)) {
-        const content = JSON.parse(fs.readFileSync(cPath, "utf8"));
+      const content = syntheticCourse
+        ? syntheticCourse.contentsMap.get(lessonId) || null
+        : fs.existsSync(cPath)
+          ? JSON.parse(fs.readFileSync(cPath, "utf8"))
+          : null;
+
+      if (content) {
         math.auditText(course, ch, sec, content);
         const kwParts = [
           content.meta?.dek || "",
@@ -436,10 +545,33 @@ for (const course of courses) {
         let dBlkIdx = 0;
         let mCardIdx = 0;
         const memoryPrefix = `${course.id}/${ch.id}/${sec.id}::`;
-        // 其他课程的既有顺序键保持不变。BIOL 110 的概念、术语和词块按内容独立命名。
-        const cardKey = (kind, id) => course.id === "biol110" || (course.id === "math105" && kind === "gloss")
-          ? `${memoryPrefix}${kind}-${id}`
-          : `${memoryPrefix}mem-${++mCardIdx}`;
+        // 其他课程的既有顺序键保持不变。BIOL 110 与 Learn with AI 启用基于内容身份的稳定键。
+        const cardKey = (kind, id, explicitKey = "") => {
+          if (explicitKey) return `${memoryPrefix}${explicitKey}`;
+          if (course.id === "learn-with-ai") return `${memoryPrefix}${kind}-${id}`;
+          if (course.id === "biol110" || (course.id === "math105" && kind === "gloss")) {
+            return `${memoryPrefix}${kind}-${id}`;
+          }
+          return `${memoryPrefix}mem-${++mCardIdx}`;
+        };
+        if (Array.isArray(content.memory)) {
+          content.memory.forEach((mc) => {
+            if (!mc || typeof mc.prompt !== "string" || mc.prompt.trim().length < 6) return;
+            const bRefIdx = Number.isInteger(mc.blockIndex) ? mc.blockIndex : 0;
+            memoryBank.push({
+              key: cardKey("concept", mc.id || slugifyTerm(mc.prompt), mc.key || ""),
+              courseId: course.id,
+              courseTitle: course.title,
+              secId: sec.id,
+              label: cleanSnippet(mc.tag || "核心概念", 28),
+              titleHtml: math.rich(mc.prompt.trim()),
+              formulaHtml: mc.latex ? math.K(mc.latex, true) : "",
+              bodyHtml: mc.answer ? math.rich(mc.answer) : "",
+              warnHtml: mc.warn ? math.rich(mc.warn) : "",
+              href: `${secHref}#card-${bRefIdx}`,
+            });
+          });
+        }
         (content.blocks || []).forEach((b, bIdx) => {
           const cardHref = `${secHref}#card-${bIdx}`;
           /* 单一真相源记忆接口：通道 1 — 任意块显式声明 memory.prompt */
@@ -450,7 +582,7 @@ for (const course of courses) {
               !b.memory.answer && b.text ? math.rich(b.text) : "",
             ].filter(Boolean).join("");
             memoryBank.push({
-              key: cardKey("prompt", slugifyTerm(b.memory.prompt)),
+              key: cardKey("prompt", slugifyTerm(b.memory.prompt), b.memory.key || ""),
               courseId: course.id,
               courseTitle: course.title,
               secId: sec.id,
@@ -695,7 +827,7 @@ for (const course of courses) {
           }
         });
 
-        lessons.push({ dir, lessonId: `${course.id}/${ch.id}/${sec.id}`, chapter: ch, section: sec, content, prev, next, sectionAsks });
+        lessons.push({ dir: outDir, lessonId, chapter: ch, section: sec, content, prev, next, sectionAsks });
         const f = flat.find((x) => x.courseId === course.id && x.section.id === sec.id);
         if (f) {
           f.hasContent = true;
@@ -703,7 +835,7 @@ for (const course of courses) {
         }
         built++;
       } else {
-        pendingPlaceholders.push({ dir, chapter: ch, section: sec, prev, next });
+        pendingPlaceholders.push({ dir: outDir, chapter: ch, section: sec, prev, next });
         placeholders++;
       }
     });
@@ -711,7 +843,7 @@ for (const course of courses) {
 
   // 词典仅关联已有卡，不新增卡或更改旧顺序键。
   const sourcePath = path.join(cDir, "glossary-terms.json");
-  if (fs.existsSync(sourcePath)) {
+  if (!syntheticCourse && fs.existsSync(sourcePath)) {
     const source = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
     if (source.schemaVersion !== 1 || source.courseId !== course.id || !Array.isArray(source.entries) || !source.entries.length) {
       throw new Error(`${sourcePath}: 需要 schemaVersion 1、匹配的 courseId 和非空 entries[]`);
@@ -814,7 +946,7 @@ for (const course of courses) {
       probesHtml: PROBES_HTML,
     });
     if (rec.meta.hasGraded && html.includes('class="grd-scratch-host"')) scratchExams++;
-    fs.writeFileSync(path.join(cDir, outName), html);
+    fs.writeFileSync(path.join(outCDir, outName), html);
     examCount++;
   }
 
@@ -864,11 +996,11 @@ for (const course of courses) {
       searchBlob: it.searchBlob,
     }));
     fs.writeFileSync(
-      path.join(cDir, "glossary-data.js"),
+      path.join(outCDir, "glossary-data.js"),
       `window.__LEARN_GLOSSARY_DATA=${JSON.stringify(glossaryDataPayload).replace(/</g, "\\u003c")};\n`
     );
     fs.writeFileSync(
-      path.join(cDir, "glossary.html"),
+      path.join(outCDir, "glossary.html"),
       buildCourseGlossaryPage({
         course, examsList,
         glossaryItems,
@@ -912,7 +1044,13 @@ for (const course of courses) {
     course, examsList, hasGlossary, glossaryItems,
     katexCss: KATEX_CSS, baseCss: BASE_CSS, probesHtml: PROBES_HTML,
   };
-  const { graphData, lessonGraphMap, courseBridges } = projectCourseGraph(cDir, course, lessons, examRecords);
+  const { graphData, lessonGraphMap, courseBridges } = projectCourseGraph(
+    cDir,
+    course,
+    lessons,
+    examRecords,
+    syntheticCourse?.graph || null
+  );
   for (const card of memoryBank) {
     if (card.courseId !== course.id) continue;
     card.lessonId = card.key.split("::")[0];
@@ -936,7 +1074,7 @@ for (const course of courses) {
 
   /* 构建静态课程主页（courses/<id>/index.html） */
   courseCapabilities.push(summarizeCapabilities(course, courseCode, slots, examsList, scratchExams));
-  coursePages.push({ cDir, course, examMeta: firstExamMeta, examsList, glossaryMeta: builtCourseGlossary, graphData, courseBridges });
+  coursePages.push({ cDir: outCDir, course, examMeta: firstExamMeta, examsList, glossaryMeta: builtCourseGlossary, graphData, courseBridges });
 }
 
 // 三个入口共用完整清单，避免课程遍历顺序影响可见能力。
@@ -961,28 +1099,32 @@ searchIndex.push(
 const memoryKeys = new Set();
 for (const { key } of memoryBank) {
   if (memoryKeys.has(key)) throw new Error(`复盘卡片键冲突: ${key}`);
-  if (key.startsWith("biol110/") && key.includes("::mem-")) throw new Error(`禁止复用旧顺序键: ${key}`);
+  if ((key.startsWith("biol110/") || key.startsWith("learn-with-ai/")) && key.includes("::mem-")) {
+    throw new Error(`禁止复用旧顺序键: ${key}`);
+  }
   memoryKeys.add(key);
 }
 
+const hasPrivateCourses = courses.some((c) => c.visibility === "local_private");
+
 fs.writeFileSync(
-  path.join(ROOT, "search-index.js"),
+  path.join(OUT_ROOT, "search-index.js"),
   `window.__LEARN_SEARCH_INDEX=${JSON.stringify(searchIndex)};try{document.dispatchEvent(new CustomEvent("learn:search-ready"));}catch(e){}\n`
 );
 fs.writeFileSync(
-  path.join(ROOT, "review.html"),
-  buildReviewPage({ courses, practiceBank, memoryBank, katexCss: KATEX_CSS, baseCss: BASE_CSS, docOverflowScript: DOC_OVERFLOW })
+  path.join(OUT_ROOT, "review.html"),
+  buildReviewPage({ courses, practiceBank, memoryBank, katexCss: KATEX_CSS, baseCss: BASE_CSS, docOverflowScript: DOC_OVERFLOW, hasPrivateCourses })
 );
 fs.writeFileSync(
-  path.join(ROOT, "index.html"),
-  buildHomePage({ courses, flat, examByCourse, katexCss: KATEX_CSS, baseCss: BASE_CSS, probesHtml: PROBES_HTML })
+  path.join(OUT_ROOT, "index.html"),
+  buildHomePage({ courses, flat, examByCourse, katexCss: KATEX_CSS, baseCss: BASE_CSS, probesHtml: PROBES_HTML, hasPrivateCourses })
 );
 fs.writeFileSync(
-  path.join(ROOT, "settings.html"),
-  buildSettingsPage({ katexCss: KATEX_CSS, baseCss: BASE_CSS, K: math.K, rich: math.rich, docOverflowScript: DOC_OVERFLOW, courseCapabilities })
+  path.join(OUT_ROOT, "settings.html"),
+  buildSettingsPage({ katexCss: KATEX_CSS, baseCss: BASE_CSS, K: math.K, rich: math.rich, docOverflowScript: DOC_OVERFLOW, courseCapabilities, hasPrivateCourses })
 );
 fs.writeFileSync(
-  path.join(ROOT, "plugin-guide.html"),
+  path.join(OUT_ROOT, "plugin-guide.html"),
   buildPluginGuidePage({ baseCss: BASE_CSS, docOverflowScript: DOC_OVERFLOW, sampleLessonHref: sampleHref, courseCapabilities })
 );
 

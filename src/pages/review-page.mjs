@@ -365,12 +365,18 @@ const REVIEW_CSS = `
 }
 `;
 
-export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, baseCss, docOverflowScript }) {
+export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, baseCss, docOverflowScript, hasPrivateCourses = false }) {
   const courseList = courses.map((c) => ({
     id: c.id,
     code: String(c.code || c.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2"),
     title: c.title,
+    ...(c.visibility === "local_private" ? { isPrivate: true } : {}),
   }));
+  const privateReviewCss = hasPrivateCourses
+    ? `.rv-private-badge{display:inline-flex;align-items:center;margin-left:5px;padding:1px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line-hair));background:color-mix(in srgb,var(--accent) 11%,var(--lab-surface));color:var(--accent-ink,var(--accent));font:700 11px/1.3 var(--sans);white-space:nowrap}
+.rv-seg button.is-on .rv-private-badge{background:color-mix(in srgb,var(--on-accent) 16%,transparent);border-color:color-mix(in srgb,var(--on-accent) 42%,transparent);color:var(--on-accent)}`
+    : "";
+  const privateReviewBadge = hasPrivateCourses ? '<span class="rv-private-badge">仅本地可见</span>' : "";
 
   const body = `<main class="rv-wrap" id="main-content">
   <header class="rv-head">
@@ -409,7 +415,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
       <span class="rv-flbl">课程</span>
       <div class="rv-seg is-sm" id="rv-course-seg" data-slide-group data-slide-clip role="group" aria-label="按课程筛选">
         <button type="button" class="is-on" data-rv-course="all">全部课程</button>
-        ${courseList.map((c) => `<button type="button" data-rv-course="${c.id}">${c.code} ${c.title}</button>`).join("")}
+        ${courseList.map((c) => `<button type="button" data-rv-course="${c.id}">${c.code} ${c.title}${c.isPrivate ? privateReviewBadge : ""}</button>`).join("")}
       </div>
       <button type="button" class="rv-chip is-on" id="rv-blind-toggle" data-press aria-pressed="true" data-tip="遮住章节标题，模拟考场独立判型" style="margin-left:auto">${IC("eyeOff")} 隐藏章节名</button>
     </div>
@@ -1430,7 +1436,7 @@ ${SITE_FAVICON}
 </style>
 <style>${GLOBAL_SEARCH_CSS}</style>
 <style>${SCRATCHPAD_CSS}</style>
-<style>${REVIEW_CSS}</style>
+<style>${REVIEW_CSS}${privateReviewCss}</style>
 </head>
 <body class="xa has-topbar" data-rel="">
 ${EARLY_HYDRATE_SCRIPT}

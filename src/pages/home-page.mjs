@@ -87,6 +87,7 @@ function buildCourseModel(courses, flat, examByCourse) {
       totalCount,
       readyCount,
       chapterCount: c.chapters.length,
+      ...(c.visibility === "local_private" ? { isPrivate: true } : {}),
     };
   });
 
@@ -587,8 +588,23 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
 }
 `;
 
-export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, probesHtml }) {
+export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, probesHtml, hasPrivateCourses = false }) {
   const { courseList, defaultFolders, searchPool } = buildCourseModel(courses, flat, examByCourse);
+  const privateBadgeCss = hasPrivateCourses
+    ? `
+.private-pill{
+  display:inline-flex;align-items:center;align-self:flex-start;flex:0 0 auto;
+  padding:2px 8px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line-hair));
+  background:color-mix(in srgb,var(--accent) 11%,var(--lab-surface));
+  color:var(--accent-ink,var(--accent));
+  font:700 11px/1.35 var(--sans);white-space:nowrap;
+}
+.v-pill-txt .private-pill{margin-top:2px}
+.dos-meta-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+`
+    : "";
+  const privateBadgeHtml = hasPrivateCourses ? '<span class="private-pill">仅本地可见</span>' : "";
   const homeJs = `
 (function(){
   ${NODE_MASTERY_JS}
@@ -596,6 +612,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
   var BASE_COURSES=${JSON.stringify(courseList).replaceAll("<","\\u003c")};
   var BASE_FOLDERS=${JSON.stringify(defaultFolders)};
   var SEARCH=${JSON.stringify(searchPool)};
+  var PRIVATE_BADGE=${JSON.stringify(privateBadgeHtml)};
   var VIEW_KEY="learn-home-view-ac";
   var FLD_KEY="learn-custom-folders-v1";
 
@@ -725,7 +742,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     var vtId=String(c.id||"").replace(/[^a-zA-Z0-9_-]/g,"-");
     copyEl.innerHTML=
       '<div class="ex-title-wrap"><h1 class="ex-title" style="view-transition-name:vt-ct-'+vtId+'">'+c.name+'</h1><span class="ex-en">'+c.en+'</span></div>'+
-      '<div class="ex-meta-row"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+escH(fld.name)+'</span><span>'+c.code+'</span></div>'+
+      '<div class="ex-meta-row"><span class="ex-folder-tag">'+window.__labIcon("folder")+' '+escH(fld.name)+'</span><span>'+c.code+'</span>'+(c.isPrivate&&PRIVATE_BADGE?PRIVATE_BADGE:'')+'</div>'+
       '<p class="ex-tagline">'+c.tagline+'</p>'+
       '<div class="ex-last-pill"><span>'+prog.prefix+'</span><b>'+escH(prog.lastSec)+'</b></div>'+
       '<div class="ex-cta-row">'+
@@ -812,6 +829,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
           '<div class="v-pill-txt">'+
             '<span class="v-pill-code">'+item.code+'</span>'+
             '<span class="v-pill-name">'+item.name+'</span>'+
+            (item.isPrivate&&PRIVATE_BADGE?PRIVATE_BADGE:'')+
           '</div>'+
           '<span class="v-pill-extra">'+ip.pct+"%"+'</span>'+
         '</button>';
@@ -865,7 +883,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       var prog=progress.get(c.id);
       return '<a class="dossier" data-cid="'+c.id+'" href="'+c.courseHref+'" data-tab="'+c.code+' '+escH(fld.name)+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
         '<div class="dos-top">'+
-          '<div><div class="dos-en">'+c.en+'</div><h3 class="dos-name">'+c.name+'</h3></div>'+
+          '<div>'+(c.isPrivate&&PRIVATE_BADGE?'<div class="dos-meta-badges"><div class="dos-en" style="margin-bottom:0">'+c.en+'</div>'+PRIVATE_BADGE+'</div>':'<div class="dos-en">'+c.en+'</div>')+'<h3 class="dos-name">'+c.name+'</h3></div>'+
           '<div class="dos-motif">'+c.svgMotif+'</div>'+
         '</div>'+
         '<div class="dos-last">'+prog.prefix+'<b>'+escH(prog.lastSec)+'</b></div>'+
@@ -911,6 +929,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
             '<div><h3>'+window.__labIcon("folder")+' '+escH(f.name)+'</h3><p>'+(f.desc||"自定义课程分组文件夹")+'</p></div>'+
             '<span class="fb-cnt">'+list.length+' 门课</span>'+
           '</div>'+
+          (f.isPrivate&&PRIVATE_BADGE?'<div class="dos-meta-badges">'+PRIVATE_BADGE+'</div>':'')+
           '<div class="fb-chips">'+list.map(function(c){return '<span class="fb-chip">'+c.code+' '+c.name+'</span>';}).join("")+'</div>'+
           '<div class="fb-foot"><small style="color:var(--ink2)">共 '+list.reduce(function(a,c){return a+c.totalCount;},0)+' 节学案</small><span>打开档案盒 →</span></div>'+
         '</button>';
@@ -1125,7 +1144,7 @@ ${SITE_FAVICON}
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
-<style>${HOME_CSS}</style>
+<style>${HOME_CSS}${privateBadgeCss}</style>
 </head><body class="xa has-topbar" data-rel="">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: "", ctx: "多课程空间" })}
 <main class="home-wrap" id="main-content">

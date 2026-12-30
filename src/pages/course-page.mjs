@@ -832,6 +832,10 @@ export function buildCoursePage({
     const targetCourseTitle = target ? [target.code, target.title].filter(Boolean).join(" ") : bridge.targetCourseTitle;
     return { ...bridge, targetCourseTitle };
   });
+  const isPrivateCourse = course.visibility === "local_private";
+  const privateCourseCss = isPrivateCourse
+    ? `.cp-private-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 34%,var(--hair));background:var(--tint);color:var(--hud-ink);font:700 11.5px/1.3 var(--sans);white-space:nowrap}`
+    : "";
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -841,7 +845,7 @@ ${SITE_FAVICON}
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
-<style>${SKILL_MAP_CSS}${COURSE_PAGE_CSS}</style>
+<style>${SKILL_MAP_CSS}${COURSE_PAGE_CSS}${privateCourseCss}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, homeLabel: "← 学习空间", middle: courseSubnav({ ...nav, pill: true }) })}
 <main class="cp-wrap" id="main-content">
@@ -849,7 +853,7 @@ ${siteTopbar({ rel: REL, homeLabel: "← 学习空间", middle: courseSubnav({ .
   <header class="cp-head">
     <div class="cp-title">
       <div class="cp-line"><b>${esc(code)}</b>
-        <h1 style="view-transition-name:vt-ct-${String(course.id).replace(/[^a-zA-Z0-9_-]/g, "-")}">${esc(course.title)}</h1>
+        <h1 style="view-transition-name:vt-ct-${String(course.id).replace(/[^a-zA-Z0-9_-]/g, "-")}">${esc(course.title)}</h1>${isPrivateCourse ? '<span class="cp-private-badge">仅本地可见</span>' : ""}
       </div>
       <div class="cp-controls"><span class="cp-tag" id="cp-progress" aria-live="polite"></span><a class="ah-resume-card" id="cp-resume" hidden></a></div>
     </div>
