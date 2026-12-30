@@ -317,11 +317,15 @@ function normalizeLessonMemory(rawMemory, cid, blocks, fallback) {
       if (!mc || typeof mc !== "object" || !isNonEmptyStr(mc.prompt)) continue;
       let key = isNonEmptyStr(mc.key) ? mc.key.trim() : "";
       if (!key || !key.startsWith(prefix) || key.includes("::mem-") || !/^concept-[a-z0-9-]+$/.test(key)) {
-        const rawSuffix = key
-          ? key.replace(/^concept-/, "").replace(new RegExp(`^${cid}-`), "")
-          : isNonEmptyStr(mc.id)
-            ? mc.id
-            : slugifyConceptId(mc.prompt);
+        let rawSuffix = "";
+        if (key) {
+          const stripped = key.startsWith("concept-") ? key.slice("concept-".length) : key;
+          rawSuffix = stripped.startsWith(`${cid}-`) ? stripped.slice(cid.length + 1) : stripped;
+        } else if (isNonEmptyStr(mc.id)) {
+          rawSuffix = mc.id;
+        } else {
+          rawSuffix = slugifyConceptId(mc.prompt);
+        }
         const cleanSuffix = slugifyConceptId(rawSuffix || "core");
         key = `${prefix}${cleanSuffix}`;
       }
@@ -915,8 +919,8 @@ export function loadPrivateCourseFromHub(hubRoot) {
         const metaTitleEn = isNonEmptyStr(rawMeta.titleEn) ? rawMeta.titleEn.trim() : fallbackTitleEn;
         const metaDek = isNonEmptyStr(rawMeta.dek) ? rawMeta.dek.trim() : endSentence(intuition);
         const metaMinutes =
-          typeof rawMeta.minutes === "number" && Number.isFinite(rawMeta.minutes) && rawMeta.minutes > 0
-            ? Math.min(40, Math.round(rawMeta.minutes))
+          typeof rawMeta.minutes === "number" && Number.isFinite(rawMeta.minutes)
+            ? rawMeta.minutes
             : Math.min(30, Math.max(10, blocks.length * 4));
         const metaPrereq = isNonEmptyStr(rawMeta.prereq) ? rawMeta.prereq.trim() : fallbackPrereq;
 

@@ -60,7 +60,7 @@ const RULES = [
   {
     id: "local-path",
     label: "本机绝对路径",
-    regex: /(?:[A-Za-z]:[/\\](?:Users|HXS-lab|dku|个人视频项目)[^\s`'"<>）)]*|(?<![A-Za-z0-9._-])\/Users\/[^\s`'"<>）)]*)/,
+    regex: /(?:[A-Za-z]:(?:\/|\\{1,2})(?:Users|HXS-lab|dku|个人视频项目)[^\s`'"<>）)]*|(?<![A-Za-z0-9._-])\/Users\/[^\s`'"<>）)]*)/,
   },
   {
     id: "secret-token",
@@ -197,14 +197,30 @@ function runSelfTest() {
     const r2 = scanSiteDir(case2);
     assert.ok(r2.violations.some((v) => v.rule === "private-course"), "自证失败：未拦截 search-index.js 私有索引泄漏");
 
-    // 反例 3：本机绝对路径（Windows + POSIX）
+    // 反例 3：本机绝对路径（Windows 单斜杠/反斜杠、JSON 转义双反斜杠与 POSIX）
     const case3 = path.join(tmpBase, "case3-local-path");
     fs.mkdirSync(case3, { recursive: true });
     const winLeak = ["D:", "HXS-lab", "Workflow-RSI", "local", "secret.json"].join("/");
     const posixLeak = ["", "Users", "alice", "private-notes.md"].join("/");
     fs.writeFileSync(path.join(case3, "index.html"), `<p>${winLeak}</p>\n<p>${posixLeak}</p>\n`, "utf8");
+    const jsonEscapedLeaks = JSON.stringify(
+      {
+        ref: ["C:", "Users", "alice", "secret.txt"].join("\\"),
+        hub: ["D:", "HXS-lab", "Workflow-RSI", "local", "secret.json"].join("\\"),
+      },
+      null,
+      2
+    );
+    fs.writeFileSync(path.join(case3, "search-index.js"), `window.__TEST=${jsonEscapedLeaks};\n`, "utf8");
     const r3 = scanSiteDir(case3);
-    assert.ok(r3.violations.filter((v) => v.rule === "local-path").length >= 2, "自证失败：未同时拦截 Windows 与 POSIX 本机路径");
+    assert.ok(
+      r3.violations.filter((v) => v.rule === "local-path" && v.file === "index.html").length >= 2,
+      "自证失败：未同时拦截 HTML 中的 Windows 与 POSIX 本机路径"
+    );
+    assert.ok(
+      r3.violations.filter((v) => v.rule === "local-path" && v.file === "search-index.js").length >= 2,
+      "自证失败：未拦截 JSON 序列化转义后的 Windows 双反斜杠本机路径"
+    );
 
     // 反例 4：疑似密钥
     const case4 = path.join(tmpBase, "case4-secret");

@@ -553,6 +553,17 @@ async function run() {
     assert.equal(validatePrivateCoursePackage(pkgNoMem).ok, true);
     fs.writeFileSync(authoredLessonPath, JSON.stringify(authoredLessonObj, null, 2) + "\n", "utf8");
 
+    // 验证精写学案超出 40 分钟上限时不被静默截断，且会被开放叙事 Schema 校验拦下
+    const overMinLesson = structuredClone(authoredLessonObj);
+    overMinLesson.meta.minutes = 45;
+    fs.writeFileSync(authoredLessonPath, JSON.stringify(overMinLesson, null, 2) + "\n", "utf8");
+    const pkgOverMin = loadPrivateCourseFromHub(tmpRoot);
+    assert.equal(pkgOverMin.contentsMap.get("learn-with-ai/ch2/2.1").meta.minutes, 45);
+    const overMinRes = validatePrivateCoursePackage(pkgOverMin);
+    assert.equal(overMinRes.ok, false, "精写学案 minutes=45 不应被静默截断，须触发 Schema 校验失败");
+    assert.ok(overMinRes.errors.some((e) => e.includes("meta.minutes")));
+    fs.writeFileSync(authoredLessonPath, JSON.stringify(authoredLessonObj, null, 2) + "\n", "utf8");
+
     // 开放叙事校验器负例自证
     testOpenNarrativeValidatorNegatives();
 
@@ -581,17 +592,28 @@ async function run() {
     assert.equal(chkPosixPath.data.safe_for_public_pages, false, "未拦截 concepts/*.md POSIX /Users/ 路径");
     fs.writeFileSync(mdPath, origMd, "utf8");
 
-    // 注入本机路径到 lessons/blackboard-pattern.json 验证阻断
+    // 注入本机路径（含正斜杠与 JSON.stringify 转义双反斜杠 Windows 路径）到 lessons/blackboard-pattern.json 验证阻断
     const origLessonTxt = fs.readFileSync(authoredLessonPath, "utf8");
-    const leakLessonPath = structuredClone(authoredLessonObj);
-    leakLessonPath.meta.dek = `路径泄露测试：${["D:", "HXS-lab", "Workflow-RSI", "local", "secret.json"].join("/")}`;
-    fs.writeFileSync(authoredLessonPath, JSON.stringify(leakLessonPath, null, 2) + "\n", "utf8");
-    const chkLessonPath = await client.callTool("export_check", {});
-    assert.equal(chkLessonPath.data.safe_for_public_pages, false, "未拦截 lessons/*.json 本机绝对路径");
-    assert.ok(
-      chkLessonPath.data.blockers.some((b) => b.concept === "blackboard-pattern" && /精写学案 JSON/.test(b.reason)),
-      `lessons/*.json 路径阻断原因不清晰: ${JSON.stringify(chkLessonPath.data.blockers)}`
-    );
+    const lessonPathLeakCases = [
+      ["D:", "HXS-lab", "Workflow-RSI", "local", "secret.json"].join("/"),
+      ["C:", "Users", "Alice", "file.txt"].join("\\"),
+      ["D:", "HXS-lab", "Workflow-RSI", "secret.json"].join("\\"),
+    ];
+    for (const leakedWin of lessonPathLeakCases) {
+      const leakLessonPath = structuredClone(authoredLessonObj);
+      leakLessonPath.meta.dek = `路径泄露测试：${leakedWin}`;
+      const serialized = JSON.stringify(leakLessonPath, null, 2) + "\n";
+      if (leakedWin.includes("\\")) {
+        assert.ok(serialized.includes("\\\\"), "JSON.stringify 应将 Windows 反斜杠转义为双反斜杠");
+      }
+      fs.writeFileSync(authoredLessonPath, serialized, "utf8");
+      const chkLessonPath = await client.callTool("export_check", {});
+      assert.equal(chkLessonPath.data.safe_for_public_pages, false, `未拦截 lessons/*.json 本机路径: ${leakedWin}`);
+      assert.ok(
+        chkLessonPath.data.blockers.some((b) => b.concept === "blackboard-pattern" && /精写学案 JSON.*本机绝对路径/.test(b.reason)),
+        `lessons/*.json 路径阻断原因不清晰: ${JSON.stringify(chkLessonPath.data.blockers)}`
+      );
+    }
 
     // 注入疑似密钥到 lessons/blackboard-pattern.json 验证阻断
     const leakLessonSecret = structuredClone(authoredLessonObj);

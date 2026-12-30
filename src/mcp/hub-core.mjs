@@ -76,7 +76,7 @@ export const SECRET_RE =
   /(?:sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xoxb-[A-Za-z0-9-]{10,})/i;
 
 export const LOCAL_PATH_RE =
-  /(?:[A-Za-z]:[/\\](?:Users|HXS-lab|dku|个人视频项目)[^\s`'"）)]*|(?<![A-Za-z0-9._-])\/(?:Users|home)\/[^\s`'"）)]*)/;
+  /(?:[A-Za-z]:(?:\/|\\{1,2})(?:Users|HXS-lab|dku|个人视频项目)[^\s`'"）)]*|(?<![A-Za-z0-9._-])\/(?:Users|home)\/[^\s`'"）)]*)/;
 
 const LOCK_STALE_MS = 15_000;
 const LOCK_WAIT_MAX_MS = 5_000;
