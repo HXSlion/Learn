@@ -102,6 +102,12 @@ export function createLessonNotes(index, storage, key, notify) {
     } catch (error) { return { ok: false, error }; }
   }
   return {
+    // 所有课程共用一个存储键。两个页面须在同一把锁内重新读取、合并并写回。
+    // 保留原同步方法供离线迁移和内存校验使用。
+    withNotesLock(write) {
+      const locks = globalThis.navigator?.locks;
+      return locks ? locks.request(key, write) : write();
+    },
     getNotesMap() { try { return read(); } catch { return {}; } },
     importNotes,
     // Never write a tab's cached lesson back over a newly restored backup.

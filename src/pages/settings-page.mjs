@@ -1567,7 +1567,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
     }catch(err){setImportFeedback("读取文件失败，请重新选择备份文件。",true,true);}
   });
   document.getElementById("btn-json-import").addEventListener("click",restoreBackup);
-  function restoreBackup(){
+  async function restoreBackup(){
     var rawText=(document.getElementById("set-json-io").value||"").trim();
     var o;
     if(!rawText){
@@ -1608,7 +1608,9 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
       var memoryResult=o.memory && store.importMemory(o.memory);
       if(memoryResult && !memoryResult.ok) report.push("记忆卡未恢复，请检查本地存储");
       var nodesResult=o.nodes!==undefined && store.importNodes ? store.importNodes(o.nodes) : null;
-      var notesResult=o.notes!==undefined ? store.importNotes(o.notes) : null;
+      var notesResult=o.notes!==undefined
+        ? await store.withNotesLock(function(){return store.importNotes(o.notes);})
+        : null;
       var overlaysResult=o.overlays!==undefined ? store.importOverlays(o.overlays) : null;
       var datesFailed=false;
       if(o.examDates && store.setExamDate){

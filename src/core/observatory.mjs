@@ -17,7 +17,16 @@ export function observatory(sky, uid, reading = false) {
   function tile({ item: root, w, h }, name, seconds = 0, delay = 0) {
     const id = uid + "-" + name;
     const pattern = svg(root, "pattern", { id, width: w, height: h, patternUnits: "userSpaceOnUse" });
-    const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
+    const fill = "url(#" + id + ")";
+    // 阅读页中央由遮罩完全遮挡。只绘制两侧可见部分，共用原点、渐隐和星烁时钟。
+    const field = reading ? svg(root, "g", { fill }) : svg(root, "rect", { width: "100%", height: "100%", fill });
+    if (reading) {
+      const width = "max(0px, calc(50% - var(--clear-half)))";
+      svg(field, "rect", { height: "100%" }).style.width = width;
+      const right = svg(field, "rect", { height: "100%" });
+      right.style.width = width;
+      right.style.x = "calc(50% + var(--clear-half))";
+    }
     if (seconds) {
       field.classList.add("sm-twinkle");
       pulses.push({ field, period: seconds * 1000, phase: delay * 1000 });

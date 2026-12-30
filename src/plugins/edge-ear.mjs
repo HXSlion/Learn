@@ -555,8 +555,14 @@ export const EDGE_EAR_JS = `
     var starBtn=unit.querySelector('[data-ear-act="star"]');
     if(!card || !ear || !popover) return;
 
-    function update(edit){
-      var latest=store.updateLessonNote(LESSON_ID,idx,edit);
+    async function update(edit){
+      var latest;
+      try{
+        latest=await store.withNotesLock(function(){return store.updateLessonNote(LESSON_ID,idx,edit);});
+      }catch(err){
+        window.__learnToast?.("批注未保存，请检查存储权限","error");
+        return false;
+      }
       if(!latest) return false;
       syncLesson(latest);
       return latest[idx];
@@ -592,15 +598,17 @@ export const EDGE_EAR_JS = `
         '</div>';
       var eta=editForm.querySelector("textarea");
       eta.value=orig;
-      var applyEdit=function(){
+      var applyEdit=async function(){
+        if(eta.readOnly) return;
         var next=eta.value.trim();
         if(!next){renderUnit(noteEl);return;}
         var conflict=false;
-        if(!update(function(rec){
+        eta.readOnly=true;
+        if(!await update(function(rec){
           // A remote edit or deletion can change what this index refers to.
           if(rec.notes[ni]===orig) rec.notes[ni]=next;
           else {conflict=true;rec.notes.push(next);}
-        })) return;
+        })){eta.readOnly=false;return;}
         renderUnit(noteEl);
         if(window.__learnToast) window.__learnToast(conflict?"原批注已变更，修改已另存为新批注":"批注已更新");
       };
@@ -735,8 +743,8 @@ export const EDGE_EAR_JS = `
     }
 
     if(starBtn){
-      starBtn.addEventListener("click",function(){
-        var rec=update(function(latest){latest.starred=!latest.starred;});
+      starBtn.addEventListener("click",async function(){
+        var rec=await update(function(latest){latest.starred=!latest.starred;});
         if(!rec) return;
         window.dispatchEvent(new CustomEvent("learn:notes",{detail:{lessonId:LESSON_ID}}));
         var r=starBtn.getBoundingClientRect();
@@ -746,10 +754,13 @@ export const EDGE_EAR_JS = `
     }
 
     if(form && compFold && ta){
-      var submitNote=function(){
+      var submitNote=async function(){
         var v=ta.value.trim();
-        if(!v) return;
-        if(!update(function(rec){rec.notes.push(v);rec.collapsed=false;})) return;
+        if(!v || ta.readOnly) return;
+        ta.readOnly=true;
+        var saved=await update(function(rec){rec.notes.push(v);rec.collapsed=false;});
+        ta.readOnly=false;
+        if(!saved) return;
         ta.value="";
         closeComposer();
         if(window.__learnToast) window.__learnToast("批注已贴到卡片下方");
@@ -776,12 +787,13 @@ export const EDGE_EAR_JS = `
         var ni=Number(d.getAttribute("data-del"));
         var original=noteEl.querySelector("p").textContent;
         noteEl.classList.add("is-leaving");
-        setTimeout(function(){
-          noteEl.classList.remove("is-leaving");
-          if(!update(function(rec){
+        // 退场动画不占用锁。提交删除时再核对原文，保留期间导入的批注。
+        setTimeout(async function(){
+          if(!await update(function(rec){
             if(rec.notes[ni]!==original) return false;
             rec.notes.splice(ni,1);
           })) syncLesson(store.getNotesMap()[LESSON_ID]||{});
+          noteEl.classList.remove("is-leaving");
         },200);
       });
       listEl.addEventListener("dblclick",function(e){

@@ -1825,6 +1825,7 @@ async function verifyLiveUpdates(browser, engine) {
     test(await draft.inputValue() === "待提交" && await unit(7).locator(".m-note p").textContent() === "main example 1" &&
       (await a.textContent(".ear-archive")).includes("removed chapter"), "恢复后批注、星标、旧版归档或草稿未同步");
     await ear(8, "star");
+    await unit(8).locator(".ear-host.is-starred").waitFor();
     const saved = await notes();
     test(saved.$edition === 2 && saved[7]?.starred && saved[7].notes[0] === "main example 1" &&
       saved[8]?.starred && saved[0]?.notes.join() === "A,B" && Object.keys(saved.$legacy || {}).join() === "0,1,11" &&
@@ -1837,11 +1838,36 @@ async function verifyLiveUpdates(browser, engine) {
     test(await editing.inputValue() === "新版本" && await draft.inputValue() === "待提交", "外部追加丢失编辑内容");
     await editing.press("Control+Enter");
     await draft.press("Control+Enter");
+    // Web Locks 异步授予写权限。先确认两次提交已落盘且设置页已收到，再启动下一组并发操作。
+    await unit(7).getByText("待提交", { exact: true }).waitFor();
+    await b.waitForFunction(id => JSON.parse(localStorage.getItem("learn.notes.v1"))?.[id]?.[7]?.notes.join() ===
+      "新版本,外部追加,待提交", lesson);
     test((await notes())[7].notes.join() === "新版本,外部追加,待提交", "同块更新覆盖外部追加内容");
-    await unit(7).locator('[data-del="0"]').click();
-    await restore({ notes: { [lesson]: { 6: { notes: ["删除期间追加"] } } } });
-    await a.waitForFunction(id => JSON.parse(localStorage.getItem("learn.notes.v1"))[id][7].notes.join() ===
-      "外部追加,待提交,删除期间追加", lesson);
+    // 同时阻塞两端的写请求，确保测试覆盖实际竞争，不靠点击恰好落在 200ms 动画内。
+    const locked = await b.evaluate(() => {
+      if (!navigator.locks?.query) return false;
+      return new Promise(ready => {
+        navigator.locks.request("learn.notes.v1", () => new Promise(release => {
+          window.releaseNotes = release;
+          ready(true);
+        }));
+      });
+    });
+    try {
+      await unit(7).locator('[data-del="0"]').click();
+      await restore({ notes: { [lesson]: { 6: { notes: ["删除期间追加"] } } } });
+      if (locked) await b.waitForFunction(async () =>
+        (await navigator.locks.query()).pending.filter(l => l.name === "learn.notes.v1").length === 2);
+    } finally {
+      if (locked) await b.evaluate(() => window.releaseNotes());
+    }
+    for (const page of [a, b]) {
+      await page.waitForFunction(id => JSON.parse(localStorage.getItem("learn.notes.v1"))[id][7].notes.join() ===
+        "外部追加,待提交,删除期间追加", lesson);
+    }
+    await unit(7).getByText("删除期间追加", { exact: true }).waitFor();
+    test((await unit(7).locator(".m-note p").allTextContents()).join() === "外部追加,待提交,删除期间追加",
+      "删除与导入后，界面批注和存储不一致");
     await b.evaluate(() => localStorage.removeItem("learn.notes.v1"));
     await a.waitForSelector(".ear-archive", { state: "detached" });
     await restore({ notes: { [lesson]: { 6: { starred: true } } } });
@@ -1849,6 +1875,7 @@ async function verifyLiveUpdates(browser, engine) {
     await ear(7, "note");
     await draft.fill("精简备份新增");
     await draft.press("Control+Enter");
+    await unit(7).getByText("精简备份新增", { exact: true }).waitFor();
     const slim = (await notes())[7];
     test(slim.starred && slim.notes.join() === "精简备份新增", "仅星标备份不能新增批注");
     console.log("  已检验 Store 行尾、无刷新恢复后标星、归档与草稿同步、同块编辑删除、仅星标备份");
