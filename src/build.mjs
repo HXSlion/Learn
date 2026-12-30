@@ -20,7 +20,7 @@ import { createMathRenderer } from "./core/render-math.mjs";
 import { EYE_PALETTES } from "./core/store.mjs";
 import { layoutBothModes } from "./core/graph-layout.mjs";
 import { validateGraph, verifyCourseGraph } from "./verify-graph.mjs";
-import { loadPrivateCourseFromHub } from "./mcp/curated-adapter.mjs";
+import { loadPrivateCourseFromHub, validateOpenNarrativeLesson } from "./mcp/curated-adapter.mjs";
 import { resolveHubRoot } from "./mcp/hub-core.mjs";
 import { MOTION_CSS, MOTION_JS } from "./core/motion.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "./core/theme.mjs";
@@ -213,6 +213,10 @@ if (INCLUDE_PRIVATE && (!ONLY || ONLY === "learn-with-ai")) {
   const resolvedHub = resolveHubRoot({ hubDir: HUB_ARG });
   const synthetic = loadPrivateCourseFromHub(resolvedHub);
   if (synthetic) {
+    for (const node of synthetic.graph.nodes) {
+      const errors = validateOpenNarrativeLesson(node.id, synthetic.contentsMap.get(node.id), node.nodeId);
+      if (errors.length) throw new Error(errors.join("\n"));
+    }
     courses.push(synthetic.course);
     virtualCourses.set(synthetic.course.id, synthetic);
   } else {
@@ -679,6 +683,11 @@ for (const course of courses) {
               });
             });
           } else if (b.type === "bioOutput") {
+            const biology = course.id === "biol110";
+            const termLabel = biology ? "生物核心术语精讲" : "核心工程英语术语";
+            const termPrompt = word => biology
+              ? `术语「${word}」的准确定义与考场要点是什么？`
+              : `工程术语「${word}」的准确含义与适用场景是什么？`;
             const title = cleanSnippet(b.title || b.label || "术语精讲与全英表达训练", 72);
             searchIndex.push({
               t: title,
@@ -701,8 +710,8 @@ for (const course of courses) {
                 courseId: course.id,
                 courseTitle: course.title,
                 secId: sec.id,
-                label: "生物核心术语精讲",
-                titleHtml: math.rich(`术语「${v.en}${v.zh ? `（${v.zh}）` : ""}」的准确定义与考场要点是什么？`),
+                label: termLabel,
+                titleHtml: math.rich(termPrompt(v.en + (v.zh ? `（${v.zh}）` : ""))),
                 formulaHtml: "",
                 bodyHtml: math.rich(v.def),
                 warnHtml: v.warn ? math.rich(v.warn) : "",
@@ -724,8 +733,8 @@ for (const course of courses) {
                 courseId: course.id,
                 courseTitle: course.title,
                 secId: sec.id,
-                label: "生物核心术语精讲",
-                titleHtml: math.rich(`术语「${group.en}（${group.zh}）」的准确定义与考场要点是什么？`),
+                label: termLabel,
+                titleHtml: math.rich(termPrompt(`${group.en}（${group.zh}）`)),
                 formulaHtml: "",
                 bodyHtml: members.map((v) => math.rich(`**${v.en}** · ${v.def}`)).join("<br>"),
                 warnHtml: "",
@@ -739,8 +748,8 @@ for (const course of courses) {
                 courseId: course.id,
                 courseTitle: course.title,
                 secId: sec.id,
-                label: "英文生物学术词块",
-                titleHtml: math.rich(`用英文生物表达写出：${ck.zh}`),
+                label: biology ? "英文生物学术词块" : "工程英语高频词块",
+                titleHtml: math.rich(biology ? `用英文生物表达写出：${ck.zh}` : `用英文工程表达写出：${ck.zh}`),
                 formulaHtml: "",
                 bodyHtml: math.rich(`**${ck.en}**` + (ck.ex ? `：${ck.ex}` : "") + (ck.exZh ? `（${ck.exZh}）` : "")),
                 warnHtml: "",

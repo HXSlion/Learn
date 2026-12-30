@@ -23,6 +23,7 @@ import os from "node:os";
 import { isDeepStrictEqual, promisify } from "node:util";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { writeSpineFixture } from "./mcp/m20-fixture.mjs";
 import { autoGlossary } from "./core/auto-glossary.mjs";
 import { createMathRenderer } from "./core/render-math.mjs";
 import { buildExamArenaPage } from "./plugins/exam-arena.mjs";
@@ -6404,6 +6405,73 @@ async function verifyM17(browser, engine) {
   }
 }
 
+// 复用 M18 的临时服务器，独立构建单课站点，避免跨课复盘数据掩盖文案泄漏。
+async function verifyM20(ctx, tmpRoot, privSiteDir, privUrl, test) {
+  const hub = path.join(tmpRoot, "spine-hub");
+  const site = path.join(privSiteDir, "spine");
+  const fixture = writeSpineFixture(hub);
+  await promisify(execFile)(process.execPath,
+    [path.join(ROOT, "src", "build.mjs"), "--include-private", "learn-with-ai", "--out-dir", site, "--hub", hub],
+    { cwd: ROOT });
+  const root = privUrl + "/spine", course = root + "/courses/learn-with-ai";
+  for (const width of [1440, 390]) {
+    const page = await ctx.newPage();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto(course + "/index.html");
+    if (await page.locator("#pane-ledger").isVisible()) await page.locator('[data-am="atlas"]').click();
+    await mapReady(page);
+    const map = await page.evaluate(() => {
+      const m = window.__learnSkillMap;
+      return [m.groups.length, m.groups[0].count, m.nodes.length, m.edges.map(e => e.label)];
+    });
+    test(isDeepStrictEqual(map, [6, "尚待沉淀", 3, ["衡量命中率"]]), "M20 课程分组或因果连线异常 " + JSON.stringify(map));
+    await page.goto(course + "/ch2/2.1/index.html");
+    if (await page.locator("#mv-scroll").getAttribute("data-read-mode") !== "starmap") {
+      await page.locator('[data-read-to="starmap"]').click();
+    }
+    await lessonReady(page);
+    const labels = await page.evaluate(() => window.__learnLessonMap.edges.filter(e => e.label).map(e => e.label));
+    test(isDeepStrictEqual(labels, fixture.lessonEdges.map(e => e.label)), "M20 节内过渡标签异常");
+    await page.locator('[data-read-to="scroll"]').click();
+    const authority = await page.locator(".lesson-authority").innerText();
+    test(["工程社区常用", "示例手册", "Cache", "每年复核", "说明实际测量条件"].every(t => authority.includes(t)), "M20 权威性信息不全");
+    const toggle = page.locator(".history-toggle");
+    const fold = page.locator(".history-fold");
+    test(await page.locator(".history-table").first().locator("tbody tr").count() === 2 &&
+      await fold.evaluate(el => el.offsetHeight === 0 && getComputedStyle(el).transitionProperty.includes("grid-template-rows")),
+      "M20 表格应默认展示两条并复用平滑折叠");
+    await toggle.click();
+    await page.waitForFunction(() => {
+      const el = document.querySelector(".history-fold");
+      return el.offsetHeight > 0 && el.offsetHeight >= el.firstElementChild.scrollHeight - 1;
+    });
+    test(await toggle.getAttribute("aria-expanded") === "true", "M20 展开状态错误");
+    await toggle.press("Enter");
+    await page.waitForFunction(() => document.querySelector(".history-fold").offsetHeight === 0);
+    await page.emulateMedia({ media: "print" });
+    test(await fold.evaluate(el => el.offsetHeight > 0) && !await toggle.isVisible(), "M20 打印未展开历史");
+    await page.emulateMedia({ media: "screen" });
+    test(await page.locator("[data-bo-tab]").count() === 3, "M20 英语标签缺失");
+    for (const key of ["chunks", "write", "vocab"]) {
+      await page.locator(`[data-bo-tab="${key}"]`).click();
+      await page.locator(`[data-bo-pane="${key}"].is-on`).waitFor();
+    }
+    test(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "M20 学案横向溢出");
+    await page.locator(".bo-dict-link").click();
+    await page.waitForURL(course + "/glossary.html");
+    await page.locator("#term-cache").waitFor();
+    test(!(await page.content()).includes("生物"), "M20 词典出现跨学科文案");
+    await page.close();
+  }
+  const page = await ctx.newPage();
+  await page.goto(root + "/review.html");
+  const html = await page.content();
+  test(!html.includes("生物") && ["核心工程英语术语", "工程英语高频词块", "工程术语「", "用英文工程表达写出", "::term-cache", "::chunk-cache-results"]
+    .every(t => html.includes(t)), "M20 单课复盘标签、提示语或稳定键错误");
+  console.log("  M20 六环节、权威性、历史折展与打印、节内过渡、英语训练和复盘");
+}
+
 async function verifyM18(browser, engine) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   ctx.setDefaultTimeout(15000);
@@ -6936,6 +7004,7 @@ async function verifyM18(browser, engine) {
     });
     test(storedStableKey, "复盘台评分后未写入稳定内容寻址 FSRS 卡片键");
 
+    await verifyM20(ctx, tmpRoot, privSiteDir, privUrl, test);
     test(!notFound.length, "存在 404 资源请求: " + notFound.join(", "));
     console.log("  M18/M19 公开零污染、开放叙事精写学案与草稿、星图双端交互及内容寻址 FSRS 回归");
   } finally {

@@ -136,6 +136,7 @@ export function hubPaths(hubRoot) {
     courseDir: path.join(base, "curated-course"),
     conceptsDir: path.join(base, "curated-course", "concepts"),
     lessonsDir: path.join(base, "curated-course", "lessons"),
+    courseMapPath: path.join(base, "curated-course", "course-map.json"),
     manifestPath: path.join(base, "curated-course", "course.json"),
     lockPath: path.join(base, ".hub.lock"),
   };
@@ -587,6 +588,12 @@ export function exportCheck(hubRoot) {
   const ledger = readLedgerReadOnly(hubRoot);
   const blockers = [];
   const scannedLessonFiles = new Set();
+  if (fs.existsSync(paths.courseMapPath)) {
+    const raw = fs.readFileSync(paths.courseMapPath, "utf8");
+    for (const [pattern, issue] of [[LOCAL_PATH_RE, "本机绝对路径"], [SECRET_RE, "疑似密钥"]]) {
+      if (pattern.test(raw)) blockers.push({ concept: "course-map", reason: `course-map.json 包含${issue}，导出前需脱敏` });
+    }
+  }
 
   for (const [cid, c] of Object.entries(ledger.concepts || {})) {
     if ((c.visibility || "local_private") !== "redacted_public") {

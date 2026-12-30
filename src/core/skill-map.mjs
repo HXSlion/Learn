@@ -107,7 +107,7 @@ export function createMapRenderer(canvas, lesson = false) {
     });
     const face = read("sans");
     fonts = { title: "750 17px " + face, sub: "500 12px " + face, meta: "700 12px " + face,
-      group: "750 18px " + face, code: "800 13px " + face, mark: "800 29px " + face,
+      group: "750 18px " + face, transition: "650 15px " + face, code: "800 13px " + face, mark: "800 29px " + face,
       exam: "700 14px " + face };
     card = box(0, 0, cardW, height, bold ? 4 : 14);
     // Cool through warm, keeping every wash inside the current palette.
@@ -335,7 +335,8 @@ export function createMapRenderer(canvas, lesson = false) {
     text(g.mark, g.x + 16, g.y + 39, fonts.mark, accent, 59);
     ctx.globalAlpha = fade;
     text(g.title, g.x + 84, g.y + 39, fonts.group, ink, g.w - 148);
-    text(g.count, g.x + g.w - 48, g.y + 39, fonts.code, muted, 38);
+    if (g.members.length) text(g.count, g.x + g.w - 48, g.y + 39, fonts.code, muted, 38);
+    else text(g.count, g.x + 84, g.y + 74, fonts.group, muted, g.w - 100);
   }
   function wire(link, fade) {
     const { accent, upstream, muted, paper, ink, astro } = colors;
@@ -343,6 +344,17 @@ export function createMapRenderer(canvas, lesson = false) {
     const tone = link.upstream ? upstream : accent;
     ctx.globalAlpha = fade * link.opacity;
     stroke(path, hot || link.lit ? tone : muted, hot ? 3.1 : link.quiet ? 1.1 : edge.type === "prereq" ? 2.2 : 1.35);
+    if (edge.lines) {
+      const { x, y } = edge.labelPos;
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = paper;
+      ctx.fill(link.tag);
+      ctx.textAlign = "center";
+      edge.lines.forEach((line, i) => text(line, x, y + (i - (edge.lines.length - 1) / 2) * 20,
+        fonts.transition, ink, 202));
+      ctx.textAlign = "left";
+      return;
+    }
     if (!hot) return;
     if (astro || lesson) {
       ctx.setLineDash([2, 57]);
@@ -805,8 +817,10 @@ function installSkillMap(createRenderer) {
     const layouts = { ...graphData.layouts };
     const metadata = new Map((graphData.nodes || layouts.week.nodes).map(n => [n.id, n]));
     const hueByGroup = new Map(layouts.week.groups.map((g, i) => [g.id, i]));
+    const stages = layouts.week.groups.every(g => /^stage\d+-/.test(g.id));
     const groupLabels = new Map(layouts.week.groups.map(g => {
       const id = g.chapterId || g.id;
+      if (stages) return [g.id, "第" + (g.order + 1) + "步"];
       return [g.id, id.replace(/^w(?=[0-9])/, "W").replace(/^ch(?=[0-9])/, "Ch")];
     }));
     let mode = (opts.layoutMode ?? opts.overlay?.layoutMode) === "tree" ? "tree" : "week";
@@ -832,7 +846,7 @@ function installSkillMap(createRenderer) {
     modes.setAttribute("data-slide-clip", "");
     modes.setAttribute("role", "group");
     modes.setAttribute("aria-label", "画布布局");
-    const unit = layouts.week.groups.every(g => g.id.startsWith("ch")) ? "章节" : "周次";
+    const unit = stages ? "环节" : layouts.week.groups.every(g => g.id.startsWith("ch")) ? "章节" : "周次";
     for (const [key, name] of [["week", unit + "流图"], ["tree", "知识树"]]) {
       const control = button(modes, "sm-mode", name, () => setLayoutMode(key));
       control.dataset.mode = key;
@@ -957,7 +971,7 @@ function installSkillMap(createRenderer) {
       // Some courses have an extra short tributary. Label the root and the
       // two largest forks, without changing the graph or rerouting any edge.
       const forks = layout.branches.slice(1).sort((a, b) => b.members.length - a.members.length).slice(0, 2);
-      const branches = layout.branches.filter((b, i) => !i || forks.includes(b)).map((b, i) => ({ id: b.id, ...b.anchor, w: 228, h: 30,
+      const branches = stages ? [] : layout.branches.filter((b, i) => !i || forks.includes(b)).map((b, i) => ({ id: b.id, ...b.anchor, w: 228, h: 30,
         title: "0" + (i + 1) + "  /  " + b.title }));
       const exams = layout.exams.map(renderer.prepareExam);
       // Chapters live on the cards. The three stage washes follow horizontal
@@ -1089,7 +1103,7 @@ function installSkillMap(createRenderer) {
         item.progress = total ? done + "/" + total : states[item.state];
       }
       for (const g of scene.groups) {
-        g.count = g.members.filter(m => m.state === "mastered").length + "/" + g.members.length;
+        g.count = !g.members.length ? "尚待沉淀" : g.members.filter(m => m.state === "mastered").length + "/" + g.members.length;
       }
       refreshFog();
       highlight();
@@ -1850,7 +1864,7 @@ function installSkillMap(createRenderer) {
         }));
       },
       get edges() { return edges.map(({ edge, hot, opacity, upstream }) =>
-        ({ id: edge.id, path: edge.path, type: edge.type, hot, opacity, upstream })); },
+        ({ id: edge.id, path: edge.path, type: edge.type, label: edge.label, from: edge.from, to: edge.to, hot, opacity, upstream })); },
       stats: () => ({ ...renderer.stats(), safeTop: hudTop + 48, ambient, paused, pending: !!raf, timer: !!timer, animating: !!tween,
         selected, cursor, hovered, hoveredExam, flight: !!scene.previous, progress: scene.progress }),
     });

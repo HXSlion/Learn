@@ -17,7 +17,7 @@ Learn MCP 是零外部依赖的本地标准 stdio JSON-RPC 2.0 服务，用于�
 | `query_concepts` | `{ keywords: string[] }` | 只读检索概念掌握阶段。仅返回 `course_id`、`total_concepts_in_ledger`、`matched[]`（`id`, `name`, `domain`, `stage`, `exposures`, `seen_contexts`, `last_taught`, `guidance`）与 `unseen[]`，禁止返回正文。 |
 | `submit_teaching_note` | `{ project, domain, concept_id, concept_name, title, case_summary, takeaway, visibility?, source_files? }` | 校验五大合法领域、可见性（默认 `local_private`）与疑似密钥后，原子追加至 `inbox.jsonl`。 |
 | `curate_course` | `{}` | 批量消费 `pending` 记录，按合并优先更新 `concept-ledger.json`、单概念正文 `curated-course/concepts/<cid>.md` 与 `curated-course/course.json`（同步检测 `lessons/<cid>.json` 并写入 `lessonPath`、`lessonStatus`、`status`）。 |
-| `export_check` | `{}` | 只读扫描账本、全部概念文档与全部 `curated-course/lessons/*.json`（含孤立文件），拦截所有 `local_private`、本机绝对路径与疑似密钥，返回 `{ safe_for_public_pages, blocker_count, blockers[] }`。 |
+| `export_check` | `{}` | 只读扫描账本、可选的 `curated-course/course-map.json`、全部概念文档与全部 `curated-course/lessons/*.json`（含孤立文件），拦截所有 `local_private`、本机绝对路径与疑似密钥，返回 `{ safe_for_public_pages, blocker_count, blockers[] }`。 |
 | `hub_status` | `{}` | 只读查看黑板概览（概念总数、`authored_lessons` 已精写学案数、跨项目概念数、待策展与已策展记录数）。 |
 
 合法领域枚举：`ai-engineering`、`agent-orchestration`、`software-architecture`、`dev-workflow`、`project-management`。
@@ -71,3 +71,31 @@ node src/mcp/verify-mcp.mjs --validate-hub "<learn-hub-dir>"
 # 公开产物隐私红线扫描与 4 类负例自证
 npm run verify:privacy
 ```
+
+## 6. 六环节课程与单概念学案（M20）
+
+在黑板的 `curated-course/` 目录保存可选的 `course-map.json`。公开构建不读取黑板。私有构建只读取源数据，所有页面均输出到单独目录。单独核查工程英语文案时，可以只构建一门课。
+
+```bash
+npm run build:private -- learn-with-ai --hub "<learn-hub-dir>" --out-dir "<temporary-dir>/_local_private"
+```
+
+完整私有站点的复盘台还包含四门公开课。检查某门课程时，按照 `courseId` 筛选记忆卡。单课构建可直接检查整个 `review.html`。
+
+### 主图如何选择概念
+
+- `stages[]` 按 `order` 排序。每项包含 `id`、`chapterId`、`title`、`shortTitle`、`subtitle` 和 `tone`。六个环节都在环节流图和目录中保留。空环节显示「尚待沉淀」，不生成学案、进度键或连线。知识树只展示实际学案，用步骤编号标明归属。
+- `conceptStages` 将概念 ID 映射到环节 ID。同环节的概念按映射表的声明顺序编排。没有映射的概念和 `projectSpecificNotes[].conceptId` 标记的专项笔记留在账本中。重新排序会改变章节地址，已有内容宜保持顺序并追加新概念。
+- `edges[]` 的 `from` 和 `to` 采用概念 ID。只有两端都出现在主图时才会生成连线。每条边保留 `type`、`label` 和可选的 `reason`。没有地图文件时沿用旧版领域分组和顺序连线。
+- `export_check` 独立检查整份地图，包含未进入课程的说明文字。命中本机路径或疑似密钥时，阻断原因包含文件名和问题类型，不回显敏感内容。
+
+### 学案字段
+
+| 字段 | 用途 |
+| --- | --- |
+| `authority` | `tier` 可选 `classic`、`community`、`emerging`、`local`。提供 `tierLabel`、`origin`、`standardTerms[]`、`shelfLife` 和 `externalUse`。顺读和首个节点精读都会展示出处与对外使用提示。 |
+| `lessonEdges[]` | 通过 `from`、`to` 和 `label` 说明概念之间的过渡。同一序号的连续块归入一组，例如 01 与 01B 对应 `sec-01`。省略字段时沿用顺序连线。 |
+| `table` | 设置 `collapsible: true` 后按原始顺序显示前 `initialRows` 行，默认两行。最新记录应当排在前面。可用 `collapseLabel` 指定历史记录名称。打印自动展示全部行。 |
+| `bioOutput` | 可选 `subtitle`。精写学案至少提供 3 个词和 2 个词块。整句练习 `sentences` 允许省略或提供 0 至 4 句。没有整句时只展示两个标签。每个词的 `ref` 必须命中本节内容，例如 `gl:key`、`node:id` 或仅在一个段落出现的 `para:短语`。 |
+
+正文伴读优先保留手工夹注。工程学案还会匹配本节至少三个汉字的中文词名。核心词和词块使用 `term-<slug>` 与 `chunk-<slug>` 作为记忆卡键后缀。单课规则由 `src/mcp/curated-adapter.mjs` 校验，公开课沿用原有校验标准。

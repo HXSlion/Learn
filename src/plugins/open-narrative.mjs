@@ -942,7 +942,7 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 }
 `;
 
-export function renderNarrativeBlock(b, blockIdx, { rich, hrich }) {
+export function renderNarrativeBlock(b, blockIdx, { rich, hrich, railGlosses = false }) {
   const parasHtml = (b.paragraphs || [])
     .map((p, pi) => {
       const gMap = {};
@@ -964,7 +964,7 @@ export function renderNarrativeBlock(b, blockIdx, { rich, hrich }) {
           const label = g ? g.inline || g.label : key;
           const isCode = !!(g && g.isCode);
           const isExtra = !!(g && g.scope === "extra");
-          const btn = `<button type="button" class="gl-anchor${isCode ? " is-code" : ""}${isExtra ? " is-extra" : ""}" data-gl-key="${esc(uid)}" data-press aria-haspopup="dialog" aria-expanded="false"><span>${isCode ? esc(label) : hrich(label)}</span><i class="gl-plus" aria-hidden="true"></i></button>`;
+          const btn = `<button type="button" class="gl-anchor${isCode ? " is-code" : ""}${isExtra ? " is-extra" : ""}" data-gl-key="${esc(uid)}"${railGlosses ? " data-gl-rail" : ""} data-press aria-haspopup="dialog" aria-expanded="false"><span>${isCode ? esc(label) : hrich(label)}</span><i class="gl-plus" aria-hidden="true"></i></button>`;
           out = out.replace(`⟦GL:${idx}⟧`, btn);
         });
         return out;
@@ -1426,6 +1426,65 @@ export function renderLabControlBlock(b, { rich, hrich }) {
   </section>`;
 }
 
+export const HISTORY_CSS = `
+.card .history-table{table-layout:fixed;min-width:0}
+.card .history-table :is(th,td){white-space:normal;overflow-wrap:anywhere}
+.history-fold > .smooth-fold-in{padding:0}
+@media(min-width:861px){.history-fold .history-table{border-top:1px solid var(--line-soft)}}
+.history-toggle{display:block;margin:6px auto 0;padding:9px 14px;font:700 14px/1.5 var(--sans);
+  color:var(--accent-ink);background:var(--accent-soft);border:0;border-radius:12px;cursor:pointer}
+@media print{
+  .history-toggle{display:none}
+  .history-fold.smooth-fold{grid-template-rows:1fr;opacity:1;transition:none}
+  .history-fold > .smooth-fold-in,.card:has(.history-table) .tablewrap{overflow:visible}
+  .edge-unit:has(.history-table),.card:has(.history-table){break-inside:auto}
+  .history-table tr{break-inside:avoid}
+}
+`;
+
+export const HISTORY_JS = `
+document.querySelectorAll(".history-toggle").forEach(button => {
+  const fold = document.getElementById(button.getAttribute("aria-controls"));
+  button.addEventListener("click", () => {
+    const open = fold.classList.toggle("is-open");
+    fold.inert = !open;
+    button.setAttribute("aria-expanded", String(open));
+    button.textContent = open ? button.dataset.close : button.dataset.open;
+  });
+});
+`;
+
+export function renderTableBlock(b, index, { rich, hrich }) {
+  const initial = b.initialRows ?? 2;
+  const fold = b.collapsible === true && initial > 0 && b.rows.length > initial;
+  const label = b.collapseLabel || "历史记录";
+  const open = `展开全部${label}（共 ${b.rows.length} ${label.endsWith("足迹") ? "次" : "条"}）`;
+  const id = "history-" + index;
+  const rows = list => list.map(row => `<tr>${row.map((cell, i) => {
+    const heading = String(b.head[i] || "").replace(/\$([^$]*)\$/g, "$1");
+    return `<td data-label="${fold ? esc(heading) : heading}">${rich(cell)}</td>`;
+  }).join("")}</tr>`).join("");
+  return `<section class="card">
+      <div class="lbl">${rich(b.label || "对照表")}</div>
+      ${b.title ? `<h2>${hrich(b.title)}</h2>` : ""}
+      ${b.text ? `<p class="sub" style="margin-bottom:14px">${rich(b.text)}</p>` : ""}
+      <div class="tablewrap">
+        <table${fold ? ' class="history-table"' : ""}>
+          <thead><tr>${b.head.map((h) => `<th>${hrich(h)}</th>`).join("")}</tr></thead>
+          <tbody>${rows(fold ? b.rows.slice(0, initial) : b.rows)}</tbody>
+        </table>
+      </div>${fold ? `
+      <div class="smooth-fold history-fold" id="${id}" inert>
+        <div class="smooth-fold-in"><div class="tablewrap">
+          <table class="history-table" aria-label="${esc(label)}"><tbody>${rows(b.rows.slice(initial))}</tbody></table>
+        </div></div>
+      </div>
+      <button type="button" class="history-toggle" aria-controls="${id}" aria-expanded="false"
+        data-open="${esc(open)}" data-close="收起${esc(label)}">${esc(open)}</button>` : ""}
+      ${b.note ? `<p class="sub" style="margin-top:12px">${rich(b.note)}</p>` : ""}
+    </section>`;
+}
+
 export function renderBioOutputBlock(b, { rich, hrich, glossaryHref = "", blocks = [] }) {
   const inlineFmt = hrich || rich;
   const vocab = Array.isArray(b.vocab) ? b.vocab : [];
@@ -1490,16 +1549,16 @@ export function renderBioOutputBlock(b, { rich, hrich, glossaryHref = "", blocks
   <section class="bo-card" data-bo-root>
     <div class="bo-head">
       <div>
-        <h3>${inlineFmt(b.title || "词汇精讲 · 学术词块 · 三阶整句造句")}</h3>
+        <h3>${inlineFmt(b.title || (sentences.length ? "词汇精讲 · 学术词块 · 三阶整句造句" : "词汇精讲与词块"))}</h3>
         ${b.label ? `<div class="on-sub-tag">${esc(b.label)}</div>` : ""}
-        <p class="bo-sub">把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。</p>
+        <p class="bo-sub">${b.subtitle ? inlineFmt(b.subtitle) : "把本节高频术语释义与英文输出合二为一：点选词卡看深度原理精讲，再练动宾词块与考场整句因果表达。"}</p>
       </div>
       <div class="bo-head-acts">
         ${glossaryHref ? `<a class="bo-dict-link" href="${esc(glossaryHref)}" data-press>${IC("book")}<span>本课词典 ↗</span></a>` : ""}
         <div class="on-mini-seg" data-bo-tabseg data-slide-group data-slide-clip role="tablist" aria-label="切换英文表达训练模式">
           <button type="button" class="is-on" data-bo-tab="vocab" data-press role="tab" aria-selected="true">词库与精讲 (${vocab.length})</button>
           <button type="button" data-bo-tab="chunks" data-press role="tab" aria-selected="false">词块 (${chunks.length})</button>
-          <button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (${sentences.length})</button>
+          ${sentences.length ? `<button type="button" data-bo-tab="write" data-press role="tab" aria-selected="false">整句造句 (${sentences.length})</button>` : ""}
         </div>
       </div>
     </div>
@@ -1532,7 +1591,7 @@ export function renderBioOutputBlock(b, { rich, hrich, glossaryHref = "", blocks
       <div class="bo-cgrid" data-bo-cgrid data-mask="none">${chunksHtml}</div>
     </div>
 
-    <div class="bo-pane" data-bo-pane="write">
+    ${sentences.length ? `<div class="bo-pane" data-bo-pane="write">
       <div class="bo-bar">
         <div class="bo-snav" data-bo-snav data-slide-group data-slide-clip>
           ${sentPayload.map((_, si) => `<button type="button" class="bo-chip${si === 0 ? " is-on" : ""}" data-bo-si="${si}">句 ${si + 1}</button>`).join("")}
@@ -1545,7 +1604,7 @@ export function renderBioOutputBlock(b, { rich, hrich, glossaryHref = "", blocks
       </div>
       <div class="bo-sbox" data-bo-stage></div>
       <script type="application/json" data-bo-sdata>${JSON.stringify(sentPayload).replace(/</g, "\\u003c")}</script>
-    </div>
+    </div>` : ""}
   </section>`.replace(/^[ \t]+$/gm, "");
 }
 
@@ -1617,7 +1676,7 @@ export const OPEN_NARRATIVE_JS = `
     if(activeTerm?.trigger.hasAttribute("data-gl-auto")) dismissTerm();
   });
   function presentation(trigger){
-    const auto=trigger.hasAttribute("data-gl-auto");
+    const auto=trigger.matches("[data-gl-auto],[data-gl-rail]");
     if(mobileTerm.matches || (auto && document.body.classList.contains("is-focus"))) return "sheet";
     if(auto && innerWidth>=1100 && document.querySelector(".rail")?.offsetWidth) return "rail";
     return "float";

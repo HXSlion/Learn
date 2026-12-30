@@ -8,6 +8,9 @@ const empty = new Set("area base br col embed hr img input link meta param sourc
 function dictionary(items) {
   const entries = new Map();
   for (const item of items) {
+    if (item.inlineZh && /^[\u4e00-\u9fff]{3,}$/.test(item.inlineZh)) {
+      entries.set(item.inlineZh, { form: item.inlineZh, item });
+    }
     for (const raw of [item.en, ...(item.aka || [])]) {
       const word = raw.trim().replace(/\s+/g, " ");
       if (!/^[A-Za-z][A-Za-z0-9 .'+’–-]*$/.test(word) || word.length < 2 || stop.has(word.toLowerCase())) continue;

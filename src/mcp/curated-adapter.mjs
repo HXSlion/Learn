@@ -9,6 +9,7 @@
  *   2. 尚未精写的概念以极简 layout: "open" 开放叙事草稿呈现原始素材与跨项目案例记录，
  *      彻底清除旧版 tip / why / steps / recap 厚框卡片与写死类比套话。
  */
+import { resolveTermAnchor } from "../core/vocab-utils.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -545,6 +546,23 @@ export function validateOpenNarrativeLesson(relPath, content, conceptId, { lesso
     }
   }
 
+  if (content.authority !== undefined) {
+    const a = content.authority;
+    if (!["classic", "community", "emerging", "local"].includes(a?.tier) ||
+        ![a.tierLabel, a.origin, a.shelfLife, a.externalUse].every(isNonEmptyStr) ||
+        !Array.isArray(a.standardTerms) || !a.standardTerms.length || !a.standardTerms.every(isNonEmptyStr)) {
+      fail("authority 缺少有效等级、出处、检索词、保质期或对外使用提示");
+    }
+  }
+  if (content.lessonEdges !== undefined) {
+    const ids = new Set(buildBlockGroups(content.blocks).map(group => group.id));
+    if (!Array.isArray(content.lessonEdges)) fail("lessonEdges 必须为数组");
+    else content.lessonEdges.forEach((edge, i) => {
+      if (!ids.has(edge?.from) || !ids.has(edge?.to) || edge.from === edge.to || !isNonEmptyStr(edge.label)) {
+        fail(`lessonEdges[${i}] 需要有效且不同的块组 ID 和过渡说明`);
+      }
+    });
+  }
   const lessonGlossKeys = new Set();
 
   content.blocks.forEach((b, idx) => {
@@ -652,7 +670,28 @@ export function validateOpenNarrativeLesson(relPath, content, conceptId, { lesso
         }
         break;
       }
+      case "bioOutput": {
+        for (const [field, min] of [["vocab", 3], ["chunks", 2], ["sentences", 0]]) {
+          const items = b[field];
+          if (field === "sentences" && items === undefined) continue;
+          if (!Array.isArray(items) || items.length < min || (field === "sentences" && items.length > 4)) {
+            fail(`${tag}.${field} 需要${min ? "至少 " + min : "0 至 4"} 项`);
+            continue;
+          }
+          items.forEach((item, i) => {
+            const at = `${tag}.${field}[${i}]`;
+            if (!isNonEmptyStr(item?.en) || !isNonEmptyStr(item?.zh)) fail(at + " 缺少 en/zh");
+            if (field !== "vocab") return;
+            const anchor = isNonEmptyStr(item?.ref) && resolveTermAnchor(item, content.blocks);
+            if (!anchor?.hash) fail(at + ".ref " + (anchor?.refError || "未命中本节正文"));
+          });
+        }
+        break;
+      }
       case "table": {
+        if (b.collapsible && b.initialRows !== undefined && (!Number.isInteger(b.initialRows) || b.initialRows < 1)) {
+          fail(tag + ".initialRows 必须是正整数");
+        }
         if (!Array.isArray(b.head) || b.head.length === 0 || !Array.isArray(b.rows) || b.rows.length === 0) {
           fail(`${tag} (table) 缺少非空 head[] 或 rows[][]`);
         } else {
@@ -854,11 +893,32 @@ export function loadPrivateCourseFromHub(hubRoot) {
     return null;
   }
 
-  const byDomain = new Map();
+  const map = fs.existsSync(paths.courseMapPath)
+    ? JSON.parse(fs.readFileSync(paths.courseMapPath, "utf8").replace(/^\uFEFF/, ""))
+    : null;
+  if (map && (!Array.isArray(map.stages) || map.stages.length !== 6 || !map.conceptStages || !Array.isArray(map.edges))) {
+    throw new Error("course-map.json 需要六个 stages、conceptStages 和 edges[]");
+  }
+  const stages = map ? [...map.stages].sort((a, b) => a.order - b.order)
+    : VALID_DOMAINS.map((id, i) => ({ ...DOMAIN_META[id], id, chapterId: `ch${i + 1}` }));
+  const specific = new Set(map?.projectSpecificNotes?.map(note => note.conceptId));
+  const buckets = new Map(stages.map(stage => [stage.id, []]));
+  const lessonIds = new Map();
   for (const [cid, rec] of entries) {
     const dom = VALID_DOMAINS.includes(rec.domain) ? rec.domain : "ai-engineering";
-    if (!byDomain.has(dom)) byDomain.set(dom, []);
-    byDomain.get(dom).push({ ...rec, id: rec.id || cid, domain: dom });
+    const id = rec.id || cid;
+    if (specific.has(id)) continue;
+    const bucket = buckets.get(map ? map.conceptStages[id] : dom);
+    if (bucket) bucket.push({ ...rec, id, domain: dom });
+  }
+  if (![...buckets.values()].some(list => list.length)) return null;
+  const sequence = new Map(Object.keys(map?.conceptStages || {}).map((id, i) => [id, i]));
+  const compare = map
+    ? (a, b) => sequence.get(a.id) - sequence.get(b.id)
+    : (a, b) => sortOrderKey(a).localeCompare(sortOrderKey(b));
+  // 未收录的概念仍留在账本中，等待策展归类。
+  for (const list of buckets.values()) {
+    list.sort(compare);
   }
 
   const chapters = [];
@@ -869,21 +929,18 @@ export function loadPrivateCourseFromHub(hubRoot) {
   const chapterFirstNodes = [];
   let groupOrder = 0;
 
-  VALID_DOMAINS.forEach((dom, domIdx) => {
-    const list = byDomain.get(dom) || [];
-    if (!list.length) return;
-    list.sort((a, b) => sortOrderKey(a).localeCompare(sortOrderKey(b)));
-
-    const meta = DOMAIN_META[dom];
-    const chId = `ch${domIdx + 1}`;
-    const gId = `g-${chId}`;
+  stages.forEach((meta, domIdx) => {
+    const list = buckets.get(meta.id);
+    if (!map && !list.length) return;
+    const chId = meta.chapterId;
+    const gId = map ? meta.id : `g-${chId}`;
     const sections = [];
     let prevNodeId = null;
 
     groups.push({
       id: gId,
       chapterId: chId,
-      title: meta.shortTitle,
+      title: map ? (meta.shortTitle || meta.title).replace(/^\d+[.、]\s*/, "") : meta.shortTitle,
       subtitle: meta.subtitle,
       order: groupOrder++,
       tone: meta.tone,
@@ -898,7 +955,7 @@ export function loadPrivateCourseFromHub(hubRoot) {
       const exposures = Number(rec.exposures || 1);
       const contexts = Array.isArray(rec.seen_contexts) && rec.seen_contexts.length ? rec.seen_contexts : ["本地项目"];
       const contextsText = contexts.map((x) => sanitizeProse(x)).join("、");
-      const fallbackPrereq = j > 0 ? `§${domIdx + 1}.${j} ${sections[j - 1].title}` : meta.shortTitle;
+      const fallbackPrereq = !map && j > 0 ? `§${domIdx + 1}.${j} ${sections[j - 1].title}` : meta.shortTitle || meta.title;
 
       const mdPath = path.join(paths.conceptsDir, `${cid}.md`);
       const parsed = fs.existsSync(mdPath)
@@ -1001,15 +1058,16 @@ export function loadPrivateCourseFromHub(hubRoot) {
         shortTitle: makeShortTitle(secTitle, cleanTitle),
         subtitle: isAuthored ? `精写学案，${secMinutes} 分钟` : `素材草稿，${stageLabel}`,
         summary: secDek,
-        tags: [dom, rec.stage || "introduced", isAuthored ? "authored" : "draft-material"],
+        tags: [rec.domain, rec.stage || "introduced", isAuthored ? "authored" : "draft-material"],
         blocks: blockGroups,
         evidence: { examRefs: [], requiredDrill: secDrills > 0 },
       });
 
-      if (j === 0) {
+      lessonIds.set(cid, lessonId);
+      if (!map && j === 0) {
         chapterFirstNodes.push(lessonId);
       }
-      if (prevNodeId) {
+      if (!map && prevNodeId) {
         edges.push({
           id: `e-intra-${chId}-${j}`,
           from: prevNodeId,
@@ -1030,7 +1088,16 @@ export function loadPrivateCourseFromHub(hubRoot) {
     });
   });
 
-  // 跨领域递进连线：保证 DAG 无环且星图周次/知识树布局连贯
+  // 显式图谱只连接两端均已收录的概念。旧版领域分组才生成顺序边。
+  if (map) {
+    for (const [i, edge] of map.edges.entries()) {
+      const from = lessonIds.get(edge.from), to = lessonIds.get(edge.to);
+      if (from && to) edges.push({
+        id: `cause-${i + 1}`, from, to, type: edge.type, label: edge.label, reason: edge.reason || edge.label,
+      });
+    }
+  }
+
   for (let i = 0; i < chapterFirstNodes.length - 1; i++) {
     edges.push({
       id: `e-domain-${i + 1}`,

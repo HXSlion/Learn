@@ -299,6 +299,10 @@ export function buildCourseGlossaryPage({
   docOverflowScript,
 }) {
   const REL = "../../";
+  // Windows WebKit 在课程画布/学案跳转到私有词典时可能因跨文档快照崩溃。
+  // 只让 WebKit 退出私有词典的跨文档转场。Chromium 两端需要保持一致的转场声明。
+  const navigation = course.visibility === "local_private"
+    ? "@supports (-webkit-hyphens:auto){@view-transition{navigation:none}}" : "";
   const code = String(course.code || course.id).toUpperCase().replace(/^([A-Z]+)(\d)/, "$1 $2");
   const coreCount = glossaryItems.filter((x) => x.tier === "core").length;
   const bridgeCount = glossaryItems.length - coreCount;
@@ -699,7 +703,7 @@ ${SITE_FAVICON}
 <style>${baseCss}</style>
 <style>${MOTION_CSS}</style>
 <style>${GLOBAL_SEARCH_CSS}</style>
-<style>${GLOSSARY_CSS}</style>
+<style>${GLOSSARY_CSS}${navigation}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${code} 双语术语词典`, ctxShort: "术语词典" })}
 ${courseSubnav({ active: "glossary", hasGlossary: true, exams: examsList })}

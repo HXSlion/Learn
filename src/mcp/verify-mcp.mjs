@@ -6,6 +6,9 @@
  *   node src/mcp/verify-mcp.mjs
  *   node src/mcp/verify-mcp.mjs --validate-hub <hubDir>   # 额外只读校验指定本地知识黑板
  */
+import { writeSpineFixture } from "./m20-fixture.mjs";
+import { exportCheck } from "./hub-core.mjs";
+import { renderTableBlock, renderBioOutputBlock } from "../plugins/open-narrative.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -287,6 +290,55 @@ function testOpenNarrativeValidatorNegatives() {
   const memErrs = validateOpenNarrativeLesson("neg/mem", badMem, "demo");
   assert.ok(memErrs.some((e) => e.includes("禁止顺序 ::mem- 键")));
   assert.ok(memErrs.some((e) => e.includes("blockIndex")));
+}
+
+function verifySpine(root) {
+  const fixture = writeSpineFixture(root);
+  const pkg = loadPrivateCourseFromHub(root);
+  assert.deepEqual(validatePrivateCoursePackage(pkg).errors, []);
+  assert.deepEqual(pkg.course.chapters.map(ch => ch.sections.length), [0, 2, 0, 1, 0, 0]);
+  assert.equal(pkg.graph.groups.length, 6);
+  assert.deepEqual(pkg.graph.nodes.map(n => n.nodeId), ["cache", "latency", "metrics"]);
+  assert.deepEqual(pkg.graph.edges.map(e => [e.from, e.to, e.type, e.label]),
+    [["learn-with-ai/ch2/2.1", "learn-with-ai/ch4/4.1", "prereq", "衡量命中率"]]);
+  const lesson = pkg.contentsMap.get("learn-with-ai/ch2/2.1");
+  assert.deepEqual(lesson.authority, fixture.authority);
+  assert.deepEqual(lesson.lessonEdges, fixture.lessonEdges);
+  const format = { rich: v => v, hrich: v => v };
+  const table = lesson.blocks[2];
+  const html = renderTableBlock(table, 2, format);
+  assert.equal(html.match(/<table/g).length, 2);
+  assert.match(html, /aria-controls="history-2" aria-expanded="false"/);
+  assert.doesNotMatch(renderTableBlock({ ...table, initialRows: 3 }, 2, format), /history-fold/);
+  for (const sentences of [[], undefined]) {
+    const block = { ...lesson.blocks[3], sentences };
+    assert.deepEqual(validateOpenNarrativeLesson("compact", { ...lesson, blocks: [...lesson.blocks.slice(0, 3), block] }, "cache"), []);
+    assert.doesNotMatch(renderBioOutputBlock(block, format), /data-bo-(tab|pane)="write"/);
+  }
+  for (const [field, mutate] of [
+    ["authority", l => l.authority.tier = "unknown"],
+    ["lessonEdges", l => l.lessonEdges[0].to = "sec-99"],
+    ["initialRows", l => l.blocks[2].initialRows = 0],
+    ["vocab", l => l.blocks[3].vocab.pop()],
+    ["chunks", l => l.blocks[3].chunks.pop()],
+    ["sentences", l => l.blocks[3].sentences = Array(5).fill({ zh: "测试", en: "test" })],
+    ...["", "gl:missing", "node:unknown", "para:缺少"].map(ref => [".ref", l => l.blocks[3].vocab[0].ref = ref]),
+  ]) {
+    const bad = structuredClone(lesson);
+    mutate(bad);
+    assert.ok(validateOpenNarrativeLesson("invalid", bad, "cache").some(e => e.includes(field)), field);
+  }
+  assert.equal(exportCheck(root).safe_for_public_pages, true);
+  for (const sep of ["/", "\\", "\\\\"]) {
+    const file = path.join(root, "curated-course", "course-map.json");
+    fs.writeFileSync(file, ["C:", "Users", "Example"].join(sep) + " sk-" + "FakeTokenForTesting");
+    const result = exportCheck(root);
+    assert.equal(result.safe_for_public_pages, false);
+    for (const issue of ["本机绝对路径", "密钥"]) {
+      assert.ok(result.blockers.some(b => b.reason.includes("course-map.json") && b.reason.includes(issue)));
+    }
+  }
+  console.log("✔ M20 六环节、专项过滤、因果边、权威性、折叠表、精简英语与 course-map 隐私负例");
 }
 
 function validateRealHubReadOnly(hubDir) {
@@ -652,6 +704,7 @@ async function run() {
 
     console.log("✔ MCP stdio 契约、lessons 隐私门禁、开放叙事 Schema 与草稿降级校验全部通过");
 
+    verifySpine(path.join(tmpRoot, "spine"));
     if (validateHub) {
       validateRealHubReadOnly(validateHub);
     }

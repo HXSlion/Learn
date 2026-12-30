@@ -26,6 +26,10 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
     const coverage = capabilities.get(courseId);
     return coverage ? [{ ...ex, courseId, coverage }] : [];
   });
+  if (!examples.length && courseCapabilities.length) {
+    const { code, courseId, plugins } = courseCapabilities[0];
+    examples.push({ name: code, courseId, coverage: plugins, features: [], href: sampleLessonHref, note: "课程学案" });
+  }
   const sample = examples.find((e) => e.href === sampleLessonHref) || examples[0];
   const conditions = { scaffold: "有例题", scratch: "有手写区", ask: "有追问记录", triage: "考卷有判型题", redsheet: "精读视图", crossbridge: "有跨课桥且已安装目标课程" };
   const fallback = {

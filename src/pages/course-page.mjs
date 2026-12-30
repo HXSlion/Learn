@@ -382,7 +382,8 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     }
     chapters.forEach((chapter, i) => {
       const count = chapter.querySelectorAll('[data-state="mastered"]').length;
-      links[i].querySelector("small").textContent = count + "/" + chapter.querySelectorAll(".cp-entry").length;
+      const total = chapter.querySelectorAll(".cp-entry").length;
+      links[i].querySelector("small").textContent = total ? count + "/" + total : "尚待沉淀";
     });
   }
 
@@ -772,10 +773,10 @@ function renderCatalog(course, graph, exams, bridges) {
   const index = [], sections = [];
   for (const ch of course.chapters) {
     const anchor = "chapter-" + ch.id;
-    const no = ch.title.match(/^第\s*\d+\s*[周章]/)?.[0] || ch.id;
-    const title = ch.title.replace(/^第\s*\d+\s*[周章]\s*/, "");
+    const no = ch.title.match(/^第\s*\d+\s*[周章步]/)?.[0] || ch.id;
+    const title = ch.title.replace(/^第\s*\d+\s*[周章步]\s*/, "");
     index.push(`<a class="cp-index" href="#${esc(anchor)}" aria-label="${esc(ch.title)}">
-      ${esc(no)}<small>0/${ch.sections.length}</small><span>${esc(title)}</span></a>`);
+      ${esc(no)}<small>${ch.sections.length ? "0/" + ch.sections.length : "尚待沉淀"}</small><span>${esc(title)}</span></a>`);
     const cards = ch.sections.map(s => {
       const rel = ch.id + "/" + s.id;
       const id = course.id + "/" + rel;
@@ -801,7 +802,7 @@ function renderCatalog(course, graph, exams, bridges) {
       cards.push(`<a class="l-exam-row" href="${esc(ex.file)}">${IC("zap")} ${esc(ex.shortTitle)}</a>`);
     }
     sections.push(`<section class="cp-chapter" id="${esc(anchor)}">
-      <h2><span>${esc(no)}</span>${esc(title)}</h2>${cards.join("\n")}
+      <h2><span>${esc(no)}</span>${esc(title)}</h2>${cards.length ? cards.join("\n") : "<p>尚待沉淀</p>"}
     </section>`);
   }
   return `<div class="cp-catalog" id="pane-ledger" hidden>

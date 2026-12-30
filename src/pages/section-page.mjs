@@ -68,7 +68,7 @@ import {
   renderProofStepsBlock,
   renderRedPenBlock,
   renderLabControlBlock,
-  renderBioOutputBlock,
+  renderBioOutputBlock, renderTableBlock, HISTORY_CSS, HISTORY_JS,
 } from "../plugins/open-narrative.mjs";
 
 const REL = "../../../../";
@@ -304,6 +304,38 @@ const SECTION_PLUGINS_JS = [
   RED_SHEET_JS,
   MULTIVIEW_JS,
 ].join("\n");
+
+const AUTHORITY_CSS = `
+.lesson-authority{margin:8px 0 30px;padding:16px 0 18px;border-block:1px solid var(--line-soft);
+  font:500 14px/1.75 var(--sans);color:var(--ink);background:var(--bg);overflow-wrap:anywhere}
+.lesson-authority h2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 12px;
+  font:800 17px/1.5 var(--round);color:inherit}
+.lesson-authority .authority-tier{padding:3px 10px;border-radius:12px;font:700 13px/1.6 var(--sans);
+  background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:inherit}
+.lesson-authority dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 18px;margin:0}
+.lesson-authority dt{font-weight:700}
+.lesson-authority dd{margin:0}
+.lesson-authority dd:last-child{font-weight:650}
+@media(max-width:600px){
+  .lesson-authority dl{display:block}
+  .lesson-authority dt:not(:first-child){margin-top:10px}
+}
+@media print{
+  .lesson-authority{break-inside:avoid;color:var(--ink);background:transparent}
+}
+`;
+
+function renderAuthority(a) {
+  return `<section class="lesson-authority" data-host-idx="0" data-tier="${esc(a.tier)}">
+    <h2>概念权威性校验<span class="authority-tier">${esc(a.tierLabel)}</span></h2>
+    <dl>
+      <dt>出处</dt><dd>${esc(a.origin)}</dd>
+      <dt>标准检索词</dt><dd>${a.standardTerms.map(esc).join("、")}</dd>
+      <dt>适用期限</dt><dd>${esc(a.shelfLife)}</dd>
+      <dt>对外与简历使用</dt><dd>${esc(a.externalUse)}</dd>
+    </dl>
+  </section>`;
+}
 
 const LESSON_GRAPH_CSS = `
 /* 导航和搜索会立即测量正文，转场不改变内容坐标。 */
@@ -555,7 +587,9 @@ function renderLessonGraph({ chapterId, blocks, courseMapHref, nextHops = [], cr
 }
 
 // 只投影概念块与当前启用的出口。正文和原生链接留在顺读/精读的原位置。
-function installLessonCanvas(stage, blocks, exits, open, createRenderer, observatory, mountReadingSky) {
+function installLessonCanvas(stage, blocks, exits, open, createRenderer, observatory, mountReadingSky, lessonEdges) {
+  const index = new Map(blocks.map((b, i) => [b.id, i]));
+  const transitions = lessonEdges?.map(e => ({ from: index.get(e.from), to: index.get(e.to), label: e.label }));
   const pane = stage.closest("#mv-scroll");
   const canvas = stage.querySelector(".lsm-canvas");
   const banner = stage.querySelector(".read-banner");
@@ -601,11 +635,17 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     const compact = view.w < 720;
     const hops = [...exits.querySelectorAll(".read-hop")].filter(a => !a.closest("[data-crossbridge-box][hidden]"));
     const count = blocks.length;
+    const staircase = transitions && !compact && count === 4;
     const cols = compact ? 1 : Math.min(3, count);
     const positions = count === 4 ? [[0, 0], [1, -1], [1, 1], [2, 0]] :
       count === 5 ? [[0, -1], [0, 1], [1, 0], [2, -1], [2, 1]] : null;
     width = cols * 306 + 228;
     height = 110 + Math.max(compact ? (count - 1) * 164 : 204, (hops.length - 1) * 146);
+    // 四节点采用阶梯布局，给过渡文字留出两行。窄屏收成单列。
+    if (transitions) {
+      width = (staircase ? 2 * 462 : 0) + 306 + 228;
+      height = 110 + Math.max(staircase ? 222 : (count - 1) * 204, (hops.length - 1) * 146);
+    }
     scene.edges = [];
     scene.nodes = [];
     function add(x, y, id, code, shortTitle, subtitle, link) {
@@ -617,19 +657,42 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     blocks.forEach((block, i) => {
       const [column, row] = compact ? [0, (i - (count - 1) / 2) * 164] :
         positions ? [positions[i][0], positions[i][1] * 102] : [Math.floor(i * cols / count), i % 2 ? -102 : 102];
-      add(column * 306, (height - 110) / 2 + row, block.id,
+      const x = !transitions ? column * 306 : staircase ? Math.ceil(i / 2) * 462 : 0;
+      const offset = !transitions ? row : staircase ? (i < 2 ? -111 : 111) : (i - (count - 1) / 2) * 204;
+      add(x, (height - 110) / 2 + offset, block.id,
         String(i + 1).padStart(2, "0") + "   " + (kinds[block.kind] || "概念"), block.title, block.blockIndices.length + " 个内容块");
     });
     hops.forEach((a, i) => {
       const title = a.querySelector("b").textContent;
       const label = a.querySelector("span")?.textContent?.trim();
       const code = (a.dataset.exitGroup || label || "本节终点").slice(0, 28);
-      add(cols * 306, (height - 110) / 2 + (i - (hops.length - 1) / 2) * 146, a.href,
+      add(width - 228, (height - 110) / 2 + (i - (hops.length - 1) / 2) * 146, a.href,
         code, title, label, a);
     });
-    for (let to = 1; to < scene.nodes.length; to++) {
-      const from = Math.min(to, count) - 1;
+    const links = transitions ? [...transitions] : [];
+    for (let to = transitions ? count : 1; to < scene.nodes.length; to++) {
+      links.push({ from: Math.min(to, count) - 1, to });
+    }
+    for (const { from, to, label } of links) {
       const a = scene.nodes[from].n, b = scene.nodes[to].n;
+      if (label) {
+        const horizontal = a.x !== b.x;
+        const dx = horizontal ? Math.sign(b.x - a.x) * 114 : 0;
+        const dy = horizontal ? 0 : Math.sign(b.y - a.y) * 55;
+        const x = a.x + 114 + dx, y = a.y + 55 + dy, u = b.x + 114 - dx, v = b.y + 55 - dy;
+        const cx = (x + u) / 2, cy = (y + v) / 2;
+        const chars = [...label];
+        const perLine = Math.ceil(chars.length / Math.ceil(chars.length / 13));
+        const lines = [];
+        for (let i = 0; i < chars.length; i += perLine) lines.push(chars.slice(i, i + perLine).join(""));
+        const h = 20 * lines.length + 10;
+        const d = `M${x} ${y} L${u} ${v}`;
+        scene.edges.push({ from, to, d, path: new Path2D(d), edge: { type: "prereq", label, lines, labelPos: { x: cx, y: cy } },
+          tag: renderer.box(cx - 106, cy - h / 2, 212, h, 10),
+          x: Math.min(x, u, cx - 106), y: Math.min(y, v, cy - h / 2),
+          w: Math.max(212, Math.abs(x - u)), h: Math.max(h, Math.abs(y - v)) });
+        continue;
+      }
       const x = a.x + a.w, y = a.y + 55, u = b.x, v = b.y + 55;
       const mid = u > x ? (x + u) / 2 : (y + v) / 2;
       const d = `M${x} ${y} ` + (u > x
@@ -871,7 +934,7 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     getNodeRect: i => i >= 0 && i < blocks.length ? project(i) : null,
     getExitRect: i => i >= 0 ? project(blocks.length + i) : null,
     get nodes() { return blocks.map(({ id, title }) => ({ id, title, lit: lit.has(id) })); },
-    get edges() { return scene.edges.map(({ from, to, d, hot, upstream }) => ({ from, to, d, hot, upstream })); },
+    get edges() { return scene.edges.map(({ from, to, d, hot, upstream, edge }) => ({ from, to, d, hot, upstream, label: edge.label })); },
     get exits() { return scene.nodes.slice(blocks.length).map(({ href, code, bridge }) => ({ href, code, bridge })); },
     stats: () => ({ ...renderer.stats(), selected, hovered, ambient, paused: !active, pending: !!raf,
       timer: !!timer, animating: !!tween, edges: scene.edges.length, hot: scene.edges.filter(e => e.hot).length }),
@@ -880,7 +943,7 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
 }
 
 // 只在有图学案中内联。概念块使用稳定 id，正文、搜索和纸耳始终使用原始下标。
-function initLessonGraph({ courseId, id, nodeId, storageKey, blocks, ledgerKeys }, installCanvas, createRenderer, observatory, mountReadingSky) {
+function initLessonGraph({ courseId, id, nodeId, storageKey, blocks, ledgerKeys, lessonEdges }, installCanvas, createRenderer, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -888,7 +951,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks, ledgerKeys 
   const heading = dock.querySelector(".read-head-title");
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
-  const mapView = installCanvas(stage, blocks, exits, openNode, createRenderer, observatory, mountReadingSky);
+  const mapView = installCanvas(stage, blocks, exits, openNode, createRenderer, observatory, mountReadingSky, lessonEdges);
   const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
   const next = sheet.querySelector("[data-read-next]");
@@ -1319,28 +1382,7 @@ export function renderSectionPage({
       return renderDrillBlock(b, ++drillCounter, { rich, hrich });
     },
 
-    table: (b) => `<section class="card">
-      <div class="lbl">${rich(b.label || "对照表")}</div>
-      ${b.title ? `<h2>${hrich(b.title)}</h2>` : ""}
-      ${b.text ? `<p class="sub" style="margin-bottom:14px">${rich(b.text)}</p>` : ""}
-      <div class="tablewrap">
-        <table>
-          <thead><tr>${b.head.map((h) => `<th>${hrich(h)}</th>`).join("")}</tr></thead>
-          <tbody>${b.rows
-            .map(
-              (r) =>
-                `<tr>${r
-                  .map((c, ci) => {
-                    const rawLabel = String(b.head[ci] || "").replace(/\$([^$]*)\$/g, "$1");
-                    return `<td data-label="${rawLabel}">${rich(c)}</td>`;
-                  })
-                  .join("")}</tr>`
-            )
-            .join("")}</tbody>
-        </table>
-      </div>
-      ${b.note ? `<p class="sub" style="margin-top:12px">${rich(b.note)}</p>` : ""}
-    </section>`,
+    table: (b, i) => renderTableBlock(b, i, { rich, hrich }),
 
     recap: (b) => `<section class="card recap">
       <div class="lbl">${rich(b.label || "一页速记")}</div>
@@ -1367,7 +1409,7 @@ export function renderSectionPage({
     code: (b) => renderCodeBlock(b, { rich, hrich }),
     trace: (b) => renderTraceStepper(b, ++traceCounter, { rich, hrich }),
     diagram: (b) => renderDiagramBlock(b, ++diagramCounter, { rich, hrich }),
-    narrative: (b, idx) => renderNarrativeBlock(b, idx, { rich, hrich }),
+    narrative: (b, idx) => renderNarrativeBlock(b, idx, { rich, hrich, railGlosses: course.id === "learn-with-ai" && hasGlossary }),
     codeDissect: (b) => renderCodeDissectBlock(b, { rich, hrich }),
     premiseTest: (b) => renderPremiseTestBlock(b, { K, rich, hrich }),
     proofSteps: (b) => renderProofStepsBlock(b, { rich, hrich }),
@@ -1403,9 +1445,19 @@ export function renderSectionPage({
     .filter(Boolean)
     .join("\n");
 
-  const annotated = autoGlossary(body, glossaryItems);
+  // 工程学案常用中文叙述。只为本节词汇匹配中文全称，跳过既有夹注与代码。
+  const inlineItems = course.id === "learn-with-ai"
+    ? glossaryItems.filter(it => it.appearances.some(a => a.secId === section.id && a.chId === chapter.id))
+        .map(it => ({ ...it, inlineZh: it.zhRaw.split("（")[0] }))
+    : glossaryItems;
+  const annotated = autoGlossary(body, inlineItems);
   const l3CssParts = [];
   const l3JsParts = [];
+  if (content.authority) l3CssParts.push(AUTHORITY_CSS);
+  if (content.blocks.some(b => b.type === "table" && b.collapsible && b.rows.length > (b.initialRows ?? 2))) {
+    l3CssParts.push(HISTORY_CSS);
+    l3JsParts.push(HISTORY_JS);
+  }
   if (hasAnatomy) {
     l3CssParts.push(FORMULA_ANATOMY_CSS);
     l3JsParts.push(FORMULA_ANATOMY_JS);
@@ -1450,6 +1502,7 @@ export function renderSectionPage({
   if (lessonGraph) {
     const { courseId, id, nodeId, storageKey, blocks } = lessonGraph;
     const data = { courseId, id, nodeId, storageKey, ledgerKeys: lessonGraph.ledgerKeys, blocks: blocks.map(({ id, blockIndices, kind, title }) => ({ id, blockIndices, kind, title })) };
+    if (content.lessonEdges) data.lessonEdges = content.lessonEdges;
     mapData = `<script type="application/json" id="lesson-map-data">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
     l3CssParts.push(LESSON_GRAPH_CSS);
     l3JsParts.push(`(${initLessonGraph.toString()})(JSON.parse(document.getElementById("lesson-map-data").textContent), ${installLessonCanvas.toString()}, ${createMapRenderer.toString()}, ${observatory.toString()}, ${mountReadingSky.toString()});`);
@@ -1498,7 +1551,7 @@ export function renderSectionPage({
     ${prev ? `<a href="${REL}${esc(prev.href)}">← 上一节 §${esc(prev.id)}</a>` : "<span>已是第一节</span>"}
     ${next ? `<a href="${REL}${esc(next.href)}">下一节 §${esc(next.id)} →</a>` : "<span>已是最后一节</span>"}
   </nav>`;
-  const lessonBlocks = `<div id="lesson-blocks">\n${annotated.html}\n      </div>${neighbors}`;
+  const lessonBlocks = `<div id="lesson-blocks">\n${content.authority ? renderAuthority(content.authority) : ""}${annotated.html}\n      </div>${neighbors}`;
   const lessonDock = `<div class="lesson-dock">
       ${lessonGraph ? `<div class="read-head">
         <button type="button" class="lab-btn is-ghost" data-read-close data-press>← 返回本节星图</button>
