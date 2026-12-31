@@ -7637,27 +7637,46 @@ async function verifyM22(browser, engine) {
     await page.evaluate(() => { document.documentElement.dataset.style = "editorial"; });
 
     // 6. F: 全站无框轻量 × 关闭按钮（含手机热区 >= 40px / 桌面 >= 36px，保留筛选「完成」）
-    const checkCloseBtn = (sel, minSize, label) => page.evaluate(({ sel, minSize }) => {
-      const btn = document.querySelector(sel);
-      if (!btn) return { ok: false, reason: "missing" };
-      const s = getComputedStyle(btn), r = btn.getBoundingClientRect();
-      const text = btn.textContent.trim();
-      return {
-        ok: parseFloat(s.borderTopWidth) === 0 && s.boxShadow === "none" && s.backgroundColor === "rgba(0, 0, 0, 0)" &&
-          text === "" && !!btn.querySelector("svg") && !!btn.getAttribute("aria-label") &&
-          r.width >= minSize - 0.5 && r.height >= minSize - 0.5,
-        border: s.borderTopWidth, shadow: s.boxShadow, bg: s.backgroundColor, text, w: r.width, h: r.height, aria: btn.getAttribute("aria-label"),
-      };
-    }, { sel, minSize }).then(res => test(res.ok, "F " + label + " 轻量关闭钮异常 " + JSON.stringify(res)));
+    // 统一等待弹层/抽屉达到稳态（readySel 生效、祖先无未完成动画、且祖先变换矩阵无未收敛缩放），
+    // 避免 rAF 延迟或过渡中段误测 scale(<1) 的瞬态包围盒；若生产代码永久停在 scale(<1) 则会超时拦截。
+    const waitSettled = (sel, readySel = sel) => page.waitForFunction(({ sel, readySel }) => {
+      const ready = document.querySelector(readySel);
+      const el = document.querySelector(sel);
+      if (!ready || !el) return false;
+      for (let cur = el; cur && cur !== document.documentElement; cur = cur.parentElement) {
+        if (cur.getAnimations().some(a => a.playState !== "finished")) return false;
+        const t = getComputedStyle(cur).transform;
+        if (t && t !== "none") {
+          const m = new DOMMatrixReadOnly(t);
+          if (Math.abs(m.a - 1) > 1e-3 || Math.abs(m.d - 1) > 1e-3 || Math.abs(m.b) > 1e-3 || Math.abs(m.c) > 1e-3) return false;
+        }
+      }
+      return true;
+    }, { sel, readySel });
+    const checkCloseBtn = async (sel, minSize, label, readySel = sel) => {
+      await waitSettled(sel, readySel);
+      const res = await page.evaluate(({ sel, minSize }) => {
+        const btn = document.querySelector(sel);
+        if (!btn) return { ok: false, reason: "missing" };
+        const s = getComputedStyle(btn), r = btn.getBoundingClientRect();
+        const text = btn.textContent.trim();
+        return {
+          ok: parseFloat(s.borderTopWidth) === 0 && s.boxShadow === "none" && s.backgroundColor === "rgba(0, 0, 0, 0)" &&
+            text === "" && !!btn.querySelector("svg") && !!btn.getAttribute("aria-label") &&
+            r.width >= minSize - 0.5 && r.height >= minSize - 0.5,
+          border: s.borderTopWidth, shadow: s.boxShadow, bg: s.backgroundColor, text, w: r.width, h: r.height, aria: btn.getAttribute("aria-label"),
+        };
+      }, { sel, minSize });
+      test(res.ok, "F " + label + " 轻量关闭钮异常 " + JSON.stringify(res));
+    };
 
     await page.click("#btn-topbar-toc");
     await page.waitForSelector("body.is-side-open");
-    await checkCloseBtn("#btn-side-close", 40, "手机目录抽屉");
+    await checkCloseBtn("#btn-side-close", 40, "手机目录抽屉", "body.is-side-open #course-side-drawer");
     await page.click("#btn-side-close");
 
     await page.click("[data-open-search]");
-    await page.waitForSelector("#learn-gsearch-dlg[open]");
-    await page.waitForFunction(() => document.getElementById("learn-gsearch-dlg")?.getAnimations().every(a => a.playState === "finished"));
+    await waitSettled("#learn-gsearch-close", "#learn-gsearch-dlg[open]");
     await page.fill("#learn-gsearch-in", "递归");
     const inpBox = await page.locator("#learn-gsearch-in").boundingBox();
     const tailPng = (await page.screenshot({
@@ -7686,7 +7705,7 @@ async function verifyM22(browser, engine) {
     }, tailPng);
     test(cancelCheck.hasRule && cancelCheck.inkPixels === 0,
       "F 全局搜索输入后仍出现原生 search cancel 图标（双叉） " + JSON.stringify(cancelCheck));
-    await checkCloseBtn("#learn-gsearch-close", 40, "手机全局搜索");
+    await checkCloseBtn("#learn-gsearch-close", 40, "手机全局搜索", "#learn-gsearch-dlg[open]");
     await page.click("#learn-gsearch-close");
     await page.waitForSelector("#learn-gsearch-dlg", { state: "hidden" });
 
@@ -7697,8 +7716,7 @@ async function verifyM22(browser, engine) {
     await page.keyboard.press("/");
     await page.fill(".sm-search input", "1.1");
     await page.press(".sm-search input", "Enter");
-    await page.waitForSelector(".sm-preview.sm-visible");
-    await page.waitForFunction(() => document.querySelector(".sm-preview")?.getAnimations().every(a => a.playState === "finished"));
+    await waitSettled(".sm-preview .sm-close", ".sm-preview.sm-visible");
     test(await page.evaluate(() => {
       const r = document.querySelector(".sm-preview .sm-close").getBoundingClientRect();
       return r.width >= 35.5 && r.height >= 35.5;
@@ -7715,24 +7733,19 @@ async function verifyM22(browser, engine) {
     await go("index.html");
     await page.click('[data-view="c"]');
     await page.click("#btn-new-folder-c");
-    await page.waitForSelector("#fld-dlg[open]");
-    await page.waitForFunction(() => document.getElementById("fld-dlg")?.getAnimations().every(a => a.playState === "finished"));
-    await checkCloseBtn("#close-fld", 36, "桌面首页文件夹弹窗");
+    await checkCloseBtn("#close-fld", 36, "桌面首页文件夹弹窗", "#fld-dlg[open]");
     await page.click("#close-fld");
 
     await go("courses/math105/ch7/7.1/index.html");
     if (await page.isVisible(".lsm-canvas")) await page.click('[data-read-to="scroll"]');
     await page.click("[data-open-ask]");
-    await page.waitForSelector("#ask-drawer.is-open");
-    await checkCloseBtn("#close-ask", 36, "桌面 AI 伴读抽屉");
+    await checkCloseBtn("#close-ask", 36, "桌面 AI 伴读抽屉", "#ask-drawer.is-open");
     await page.click("#close-ask");
 
     await go("courses/biol110/w1/1.3/index.html");
     if (await page.isVisible(".lsm-canvas")) await page.click('[data-read-to="scroll"]');
     await page.locator("[data-bv-zoom]").first().click();
-    await page.waitForSelector(".bv-modal");
-    await page.waitForFunction(() => document.querySelector(".bv-modal-panel")?.getAnimations().every(a => a.playState === "finished"));
-    await checkCloseBtn("[data-bvm-close]", 36, "桌面活图弹窗");
+    await checkCloseBtn("[data-bvm-close]", 36, "桌面活图弹窗", ".bv-modal.is-open");
     await page.click("[data-bvm-close]");
 
     console.log("  M22 选中原位锚定 / 平摊三态顶栏 0px 位移(max=" + maxShift.toFixed(2) + "px) / 仪轨铭牌 / 顺读去壳 / 全站轻量 × 关闭钮");
