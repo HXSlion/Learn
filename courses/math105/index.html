@@ -2020,7 +2020,7 @@ body.has-topbar{
 }
 .course-subnav::-webkit-scrollbar{display:none}
 .course-subnav a{
-  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border:1px solid transparent;flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
   border-radius:99px;padding:7px 14px;
 }
 .course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
@@ -2028,8 +2028,21 @@ body.has-topbar{
 .course-subnav a:focus-visible{outline-offset:-2px}
 body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
 @media(min-width:1024px){
-  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .course-subnav:not(.cp-subnav-pill){display:none}
+  .site-bar-in:has(.cp-subnav-pill){
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  }
+  .site-bar-in:has(.cp-subnav-pill) .site-actions{justify-self:end}
+  .site-bar-in .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
   .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(min-width:1024px) and (max-width:1240px){
+  .site-bar-in:has(.cp-subnav-pill) :is(.site-kbd,.site-search-lbl,.site-set-lbl){display:none}
+  .site-bar-in .cp-subnav-pill a{padding-inline:8px}
+}
+@media(max-width:1023px){
+  .course-subnav{padding-block:4px}
+  .course-subnav a{display:inline-flex;align-items:center;min-height:40px}
 }
 @media(max-width:600px){
   .site-rev-lbl{display:none}
@@ -2044,6 +2057,27 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   .site-actions [data-lab-theme] span{display:none}
 }
 @media print{.course-subnav{display:none!important}}
+
+/* 手机筛选抽屉沿用原生 dialog 的键盘焦点和全站减动效规则。 */
+.lab-btn.filter-trigger{display:none}
+.filter-sheet{
+  position:fixed;inset:auto 0 0;width:min(100%,620px);max-width:none;max-height:85dvh;
+  margin:0 auto;padding:14px 16px max(18px,env(safe-area-inset-bottom));overflow:auto;
+  color:var(--ink);background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  border-radius:22px 22px 0 0;transform-origin:bottom center;
+}
+.filter-heading{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.filter-heading strong{margin-right:auto}
+@media screen and (max-width:1023px){
+  .lab-btn.filter-trigger{display:inline-flex;flex:none;align-items:center;justify-content:center;white-space:nowrap}
+  .filter-sheet button,.lab-btn.filter-trigger{min-height:40px;font-size:13px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  @keyframes filter-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg[open]{animation:filter-rise 240ms var(--ease-out)}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg.is-closing{animation:filter-rise 200ms var(--ease-apple) reverse both!important}
+}
+@media print{.filter-sheet,.lab-btn.filter-trigger{display:none!important}}
 
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
@@ -2195,20 +2229,9 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
     color:var(--on-accent);
   }
   html:not([data-style="brutalist"]) .lab-btn.is-accent,
-  html:not([data-style="brutalist"]) .opt-pill.is-on,
-  html:not([data-style="brutalist"]) .gs-chip.is-on,
-  html:not([data-style="brutalist"]) .ah-sw.is-on,
-  html:not([data-style="brutalist"]) .rv-chip.is-on,
-  html:not([data-style="brutalist"]) .rv-sk-pill.is-on,
-  html:not([data-style="brutalist"]) .rv-tbtn.is-on,
-  html:not([data-style="brutalist"]) .switch-pill[aria-pressed="true"]{
+  html:not([data-style="brutalist"]) .ah-sw.is-on{
     border-color:transparent;
     box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 22%,transparent);
-  }
-  html:not([data-style="brutalist"]) .band-pill.is-on{
-    border-width:1.5px;
-    border-color:var(--accent);
-    box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 16%,transparent);
   }
   html:not([data-style="brutalist"]) .band-pill.is-new{
     border-style:dashed;
@@ -2694,8 +2717,6 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   }
 
   /* ── 考前冲刺 / 双轨复盘台 / 设置中心 / 插件说明 ── */
-  html:not([data-style="brutalist"]) .arena-nav-bar,
-  html:not([data-style="brutalist"]) .ar-sec,
   html:not([data-style="brutalist"]) .wall-card,
   html:not([data-style="brutalist"]) .buster-col,
   html:not([data-style="brutalist"]) .dt-box,
@@ -2921,6 +2942,30 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   html[data-style="brutalist"] body.is-open-layout .on-nv-btn{
     border-color:var(--line);
   }
+}
+
+/* 导航与开关的选中态。滑块自己绘制底色，文字保持在独立的前景层。 */
+@media screen{
+  body.xa{
+    --selection-bg:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));
+    --selection-line:color-mix(in srgb,var(--accent) 42%,var(--lab-surface));
+  }
+  body.xa-night{--selection-bg:color-mix(in srgb,var(--accent) 15%,var(--lab-surface))}
+  body.xa [data-slide-group] > .lab-slider-thumb{
+    --thumb-bg:var(--selection-bg);--thumb-border:1px solid var(--selection-line);--thumb-shadow:none;
+  }
+  body.xa [data-slide-group] > .is-on{
+    color:var(--ink);background:var(--selection-bg);box-shadow:inset 0 0 0 1px var(--selection-line);
+  }
+  body.xa [data-slide-group] > .is-on :is(.katex,.rv-private-badge,.arena-badge){color:inherit}
+  body.xa :is(.site-ctx-btn[aria-expanded="true"],.course-subnav a[aria-current],.switch-pill[aria-pressed="true"],
+      [data-gl-toggle][aria-pressed="true"],.cp-panel button[aria-pressed="true"],.set-nav-btn.is-on,.band-pill.is-on,
+      .v-pill.is-on,.opt-pill.is-on,.mp-mini-seg button.is-on,.gs-chip.is-on,.cs-pill.is-on,.tool-chip.is-on,
+      .fig-chip-btn.is-on,.err-tag-btn.is-on,.tr-blind-btn.is-on,.on-tok.is-on,.on-pf-tag.is-on,
+      .rv-chip.is-on,.rv-sk-pill.is-on,.rv-tbtn.is-on,.glp-wk.is-on,.glp-ico-btn.is-weak-on,.code-st-btn.is-on,.grd-hint-btn.is-on){
+    color:var(--ink);background:var(--selection-bg);border:1px solid var(--selection-line);box-shadow:none;
+  }
+  body.xa .is-on :is(.arena-badge,.rv-private-badge),body.xa .cs-pill.is-on b{color:var(--ink);background:var(--lab-surface);border-color:var(--selection-line)}
 }
 </style>
 <style>
@@ -3735,7 +3780,6 @@ body.has-topbar main.cp-wrap{
   position:relative;min-height:36px;padding:0 12px;border-radius:99px;
 }
 .cp-dock button:not(.is-on,[aria-pressed="true"]):enabled:hover,.cp-trigger[aria-expanded="true"],.cp-menu a:hover{background:var(--tint);color:var(--hud-ink)}
-.cp-dock .is-on,.cp-dock .cp-panel button[aria-pressed="true"]{color:var(--on-accent);background:var(--action)}
 .cp-trigger::after{content:"▾";display:inline-block;margin-left:6px;transition:transform 160ms var(--ease-apple)}
 .cp-trigger[aria-expanded="true"]::after{transform:rotate(180deg)}
 .cp-trigger[data-mark]::before{
@@ -3826,22 +3870,14 @@ body.has-topbar main.cp-wrap{
 .cp-index span{grid-column:1/-1;color:var(--ink2);font-weight:500}
 .cp-index small{font:700 12px/1.4 ui-monospace,monospace}
 .cp-index:hover{background:var(--tint);color:var(--accent)}
-.cp-index[aria-current]{background:var(--action);color:var(--on-accent)}
 .cp-index[aria-current] span{color:inherit}
 @media(min-width:861px){
   .vmap-jumps{
-    --thumb-r:12px;--index-tint:10%;--index-bg:color-mix(in srgb,var(--accent) var(--index-tint),var(--lab-surface));
-    --index-ink:color-mix(in srgb,var(--accent) 40%,var(--ink));
-  }
-  .xa-night .vmap-jumps{--index-tint:15%}
-  /* 在滑块自身设置令牌，避免继承夜间通用的实色胶囊。 */
-  .vmap-jumps > .lab-slider-thumb{
-    --thumb-bg:var(--index-bg);--thumb-border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);
-    --thumb-shadow:0 1px 3px color-mix(in srgb,var(--ink) 5%,transparent);
+    --thumb-r:12px;--index-ink:color-mix(in srgb,var(--accent) 40%,var(--ink));
   }
   .cp-index{border-radius:var(--thumb-r);gap:5px 8px;padding:12px 16px}
   .cp-index small{padding:1px 7px;border:1px solid transparent;border-radius:6px;color:var(--ink2);font-weight:600}
-  .cp-index.is-on{background:var(--index-bg);color:var(--index-ink);font-weight:800}
+  .cp-index.is-on{font-weight:800}
   .cp-index.is-on small{
     background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--index-ink);
     border-color:color-mix(in srgb,var(--accent) 26%,transparent);
@@ -3891,6 +3927,8 @@ body.has-topbar main.cp-wrap{
 }
 @media(max-width:860px){
   html:has([data-course-view="catalog"]){scrollbar-gutter:auto}
+  body.has-topbar main.cp-wrap[data-course-view="catalog"]{--hud-top:var(--nav-h)}
+  [data-course-view="catalog"] .cp-head{position:relative;top:auto}
   .cp-catalog{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:0}
   /* 分隔线独立于内层轨道的左右遮罩。 */
   .cp-index-rail{
@@ -3899,11 +3937,12 @@ body.has-topbar main.cp-wrap{
   }
   .vmap-jumps[data-slide-group]{
     top:0;flex-direction:row;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
-    padding-block:8px;padding-inline:var(--gutter);scroll-padding-inline:var(--gutter);
+    padding-block:3px;padding-inline:var(--gutter);scroll-padding-inline:var(--gutter);
   }
-  .cp-index{flex:none;display:flex;gap:8px;padding:9px 14px;border-radius:30px}
+  .cp-index{flex:none;display:flex;gap:8px;padding:8px 14px;min-height:40px;border-radius:30px}
   .cp-index span{display:none}
-  .cp-chapter{scroll-margin-top:calc(var(--hud-top) + 76px)}
+  .cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock .cp-trigger{min-height:40px}
+  .cp-chapter{scroll-margin-top:calc(var(--hud-top) + 60px)}
 }
 @media(max-width:780px){
   body.has-topbar{--cp-gutter:12px}
@@ -3912,7 +3951,7 @@ body.has-topbar main.cp-wrap{
   .cp-title h1{font-size:clamp(16px,4.5vw,20px)}
   .cp-dock{align-self:end}
   .cp-wrap .cp-panel{font-size:13px}
-  .cp-tag,.cp-controls a{font-size:11px;padding:5px 8px}
+  .cp-tag,.cp-controls a{font-size:12px;padding:5px 8px}
   #skill-map-host .sm-actions{bottom:14px;gap:1px;padding:4px}
   #skill-map-host .sm-mini{bottom:14px;width:min(24vw,106px)}
   #skill-map-host .sm-actions button{min-width:30px;min-height:34px;padding-inline:5px}
@@ -3952,14 +3991,14 @@ body.has-topbar main.cp-wrap{
   }
 }
 @media(max-width:550px){
-  .cp-wrap[data-course-view="map"] .cp-head{gap:4px;padding-block:2px 4px}
-  .cp-wrap[data-course-view="map"] .cp-title{gap:3px;padding:5px 10px}
+  .cp-wrap[data-course-view="map"] .cp-head{gap:4px;padding-block:2px 0}
+  .cp-wrap[data-course-view="map"] .cp-title{gap:3px;padding:4px 10px}
   .cp-wrap[data-course-view="map"] .cp-title h1{font-size:16px}
   .cp-wrap[data-course-view="map"] .cp-dock{padding-block:2px}
   .cp-wrap[data-course-view="map"] .cp-controls>*{padding-block:4px}
   .cp-trigger::after{margin-left:3px}
-  .cp-meta{gap:6px 8px;font-size:11.5px}
-  .cp-chip{font-size:11px}
+  .cp-meta{gap:6px 8px;font-size:12px}
+  .cp-chip{font-size:12px}
 }
 @media(max-width:370px){
   #skill-map-host .sm-actions .sm-switch{display:none}
@@ -4003,7 +4042,7 @@ body.has-topbar main.cp-wrap{
       <a class="site-brand" href="../../index.html"><span class="dot"></span><span>Learn</span><span class="site-home">← 学习空间</span></a>
 
     </div>
-<nav class="course-subnav cp-subnav-pill" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+<nav class="course-subnav cp-subnav-pill" data-drag-scroll data-scroll-fade aria-label="课程导航">
     <a href="index.html" aria-current="page">星图与目录</a><a href="glossary.html">双语词典</a><a href="exam-ch7.html">Ch7&amp;9 冲刺</a>
   </nav>
     <div class="site-actions">
@@ -4015,7 +4054,7 @@ body.has-topbar main.cp-wrap{
   </div>
 </header>
 <main class="cp-wrap" id="main-content">
-  <nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+  <nav class="course-subnav" data-drag-scroll data-scroll-fade aria-label="课程导航">
     <a href="index.html" aria-current="page">星图与目录</a><a href="glossary.html">双语词典</a><a href="exam-ch7.html">Ch7&amp;9 冲刺</a>
   </nav>
   <header class="cp-head">
@@ -5225,6 +5264,16 @@ document.addEventListener("DOMContentLoaded",function(){
   };
 
   /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 四次缓入缓出） ── */
+  function createScrollClock(duration, trackingAnchor) {
+  const maxStep = trackingAnchor ? 50 : Infinity;
+  let previous, elapsed = 0;
+  return now => {
+    const delta = now - (previous ?? now);
+    previous = now;
+    elapsed += Math.max(0, Math.min(delta, maxStep));
+    return Math.min(1, elapsed / duration);
+  };
+}
   var scrollRaf=0, trackingAnchor=false;
   function finishLabScroll(){
     scrollRaf=0;
@@ -5266,11 +5315,10 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     var autoDur=Math.round(Math.min(820,550+Math.sqrt(dist)*(mode==="gentle"?5:4)));
     var dur=(opts&&opts.duration)?Math.max(320,Math.min(1200,opts.duration)):autoDur;
-    var t0=0;
+    var progress=createScrollClock(dur,dynamic);
     function ease(p){return p<0.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2;}
     function step(now){
-      if(!t0) t0=now;
-      var p=Math.min(1,(now-t0)/dur);
+      var p=progress(now);
       // 只重测当前锚点。最后一帧也以最新布局为准，不留下异步回拉。
       if(dynamic) dest=destination();
       if(dest===null){finishLabScroll();return;}
@@ -6040,6 +6088,12 @@ window.__learnIcon=window.__labIcon=(function(){
     } catch (error) { return { ok: false, error }; }
   }
   return {
+    // 所有课程共用一个存储键。两个页面须在同一把锁内重新读取、合并并写回。
+    // 保留原同步方法供离线迁移和内存校验使用。
+    withNotesLock(write) {
+      const locks = globalThis.navigator?.locks;
+      return locks ? locks.request(key, write) : write();
+    },
     getNotesMap() { try { return read(); } catch { return {}; } },
     importNotes,
     // Never write a tab's cached lesson back over a newly restored backup.
@@ -7316,8 +7370,10 @@ window.__learnIcon=window.__labIcon=(function(){
     const layouts = { ...graphData.layouts };
     const metadata = new Map((graphData.nodes || layouts.week.nodes).map(n => [n.id, n]));
     const hueByGroup = new Map(layouts.week.groups.map((g, i) => [g.id, i]));
+    const stages = layouts.week.groups.every(g => /^stage\d+-/.test(g.id));
     const groupLabels = new Map(layouts.week.groups.map(g => {
       const id = g.chapterId || g.id;
+      if (stages) return [g.id, "第" + (g.order + 1) + "步"];
       return [g.id, id.replace(/^w(?=[0-9])/, "W").replace(/^ch(?=[0-9])/, "Ch")];
     }));
     let mode = (opts.layoutMode ?? opts.overlay?.layoutMode) === "tree" ? "tree" : "week";
@@ -7343,7 +7399,7 @@ window.__learnIcon=window.__labIcon=(function(){
     modes.setAttribute("data-slide-clip", "");
     modes.setAttribute("role", "group");
     modes.setAttribute("aria-label", "画布布局");
-    const unit = layouts.week.groups.every(g => g.id.startsWith("ch")) ? "章节" : "周次";
+    const unit = stages ? "环节" : layouts.week.groups.every(g => g.id.startsWith("ch")) ? "章节" : "周次";
     for (const [key, name] of [["week", unit + "流图"], ["tree", "知识树"]]) {
       const control = button(modes, "sm-mode", name, () => setLayoutMode(key));
       control.dataset.mode = key;
@@ -7468,7 +7524,7 @@ window.__learnIcon=window.__labIcon=(function(){
       // Some courses have an extra short tributary. Label the root and the
       // two largest forks, without changing the graph or rerouting any edge.
       const forks = layout.branches.slice(1).sort((a, b) => b.members.length - a.members.length).slice(0, 2);
-      const branches = layout.branches.filter((b, i) => !i || forks.includes(b)).map((b, i) => ({ id: b.id, ...b.anchor, w: 228, h: 30,
+      const branches = stages ? [] : layout.branches.filter((b, i) => !i || forks.includes(b)).map((b, i) => ({ id: b.id, ...b.anchor, w: 228, h: 30,
         title: "0" + (i + 1) + "  /  " + b.title }));
       const exams = layout.exams.map(renderer.prepareExam);
       // Chapters live on the cards. The three stage washes follow horizontal
@@ -7600,7 +7656,7 @@ window.__learnIcon=window.__labIcon=(function(){
         item.progress = total ? done + "/" + total : states[item.state];
       }
       for (const g of scene.groups) {
-        g.count = g.members.filter(m => m.state === "mastered").length + "/" + g.members.length;
+        g.count = !g.members.length ? "尚待沉淀" : g.members.filter(m => m.state === "mastered").length + "/" + g.members.length;
       }
       refreshFog();
       highlight();
@@ -8361,7 +8417,7 @@ window.__learnIcon=window.__labIcon=(function(){
         }));
       },
       get edges() { return edges.map(({ edge, hot, opacity, upstream }) =>
-        ({ id: edge.id, path: edge.path, type: edge.type, hot, opacity, upstream })); },
+        ({ id: edge.id, path: edge.path, type: edge.type, label: edge.label, from: edge.from, to: edge.to, hot, opacity, upstream })); },
       stats: () => ({ ...renderer.stats(), safeTop: hudTop + 48, ambient, paused, pending: !!raf, timer: !!timer, animating: !!tween,
         selected, cursor, hovered, hoveredExam, flight: !!scene.previous, progress: scene.progress }),
     });
@@ -8507,7 +8563,7 @@ window.__learnIcon=window.__labIcon=(function(){
     });
     const face = read("sans");
     fonts = { title: "750 17px " + face, sub: "500 12px " + face, meta: "700 12px " + face,
-      group: "750 18px " + face, code: "800 13px " + face, mark: "800 29px " + face,
+      group: "750 18px " + face, transition: "650 15px " + face, code: "800 13px " + face, mark: "800 29px " + face,
       exam: "700 14px " + face };
     card = box(0, 0, cardW, height, bold ? 4 : 14);
     // Cool through warm, keeping every wash inside the current palette.
@@ -8735,7 +8791,8 @@ window.__learnIcon=window.__labIcon=(function(){
     text(g.mark, g.x + 16, g.y + 39, fonts.mark, accent, 59);
     ctx.globalAlpha = fade;
     text(g.title, g.x + 84, g.y + 39, fonts.group, ink, g.w - 148);
-    text(g.count, g.x + g.w - 48, g.y + 39, fonts.code, muted, 38);
+    if (g.members.length) text(g.count, g.x + g.w - 48, g.y + 39, fonts.code, muted, 38);
+    else text(g.count, g.x + 84, g.y + 74, fonts.group, muted, g.w - 100);
   }
   function wire(link, fade) {
     const { accent, upstream, muted, paper, ink, astro } = colors;
@@ -8743,6 +8800,17 @@ window.__learnIcon=window.__labIcon=(function(){
     const tone = link.upstream ? upstream : accent;
     ctx.globalAlpha = fade * link.opacity;
     stroke(path, hot || link.lit ? tone : muted, hot ? 3.1 : link.quiet ? 1.1 : edge.type === "prereq" ? 2.2 : 1.35);
+    if (edge.lines) {
+      const { x, y } = edge.labelPos;
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = paper;
+      ctx.fill(link.tag);
+      ctx.textAlign = "center";
+      edge.lines.forEach((line, i) => text(line, x, y + (i - (edge.lines.length - 1) / 2) * 20,
+        fonts.transition, ink, 202));
+      ctx.textAlign = "left";
+      return;
+    }
     if (!hot) return;
     if (astro || lesson) {
       ctx.setLineDash([2, 57]);
@@ -9055,7 +9123,8 @@ window.__learnIcon=window.__labIcon=(function(){
     }
     chapters.forEach((chapter, i) => {
       const count = chapter.querySelectorAll('[data-state="mastered"]').length;
-      links[i].querySelector("small").textContent = count + "/" + chapter.querySelectorAll(".cp-entry").length;
+      const total = chapter.querySelectorAll(".cp-entry").length;
+      links[i].querySelector("small").textContent = total ? count + "/" + total : "尚待沉淀";
     });
   }
 

@@ -1,5 +1,5 @@
 /* ============================================================
-   Learn · 多课程空间首页生成器（Root Home Page -> index.html）
+   Learn · 学习空间首页生成器（Root Home Page -> index.html）
    - 严禁虚构占位课程：只扫描真实 courses/*\/course.json（跳过 _template）
    - N = 1 单课自然舒展，N > 1 自动启用游标刻度与左右切课轨
    - 视图 A（动态学科展台）↔ 视图 C（文件夹档案墙），支持自定义文件夹 + ⌘K 全局搜索
@@ -256,19 +256,11 @@ const HOME_CSS = `
   display:inline-flex;align-items:center;gap:6px;padding:5px 11px;
   border:1.5px solid var(--line);border-radius:999px;
   background:var(--lab-surface);color:var(--ink2);font:800 12px var(--sans);cursor:pointer;
-  transition:all var(--dur-fast);
+  transition:background-color var(--dur-fast),color var(--dur-fast),border-color var(--dur-fast);
 }
 .band-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .band-pill i{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--band)}
 .band-pill:hover{background:var(--primary-bg);color:var(--ink)}
-.band-pill.is-on{
-  background:var(--accent-soft);border:2px solid var(--accent);color:var(--accent-deep);
-  box-shadow:2px 2px 0 var(--accent);
-}
-.xa-night .band-pill.is-on{
-  background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent);
-  box-shadow:2px 2px 0 var(--line);
-}
 .band-pill.is-new{border-style:dashed;background:transparent}
 .band-pill.is-new:hover{border-style:solid;background:var(--primary-bg);color:var(--primary-ink)}
 
@@ -345,6 +337,7 @@ const HOME_CSS = `
 [data-palette="astrolabe"] .band-pill i{background:var(--astro-mist)}
 [data-palette="astrolabe"] :is(.folder-box:not(.is-new),.dossier)::before{background:var(--night-pill-bg)}
 .v-mini-ring span{position:absolute;inset:0;display:grid;place-items:center;font:800 11px/1 ui-monospace,monospace;color:var(--ink)}
+.v-mastery{display:none}
 .v-pill-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
 .v-pill-code{font:800 11px/1 ui-monospace,monospace;letter-spacing:.06em;color:var(--ink2)}
 .v-pill.is-on .v-pill-code{color:var(--accent-ink,var(--accent))}
@@ -505,8 +498,6 @@ const HOME_CSS = `
   font:800 11.5px/1 var(--sans);padding:5px 9px;border-radius:999px;
   background:var(--primary);color:var(--on-primary,#fff);border:1.5px solid var(--line);
 }
-.hf-review{display:inline-flex;align-items:center;gap:5px;min-height:32px;font:700 13px var(--sans);text-decoration:none;color:var(--accent)}
-.hf-review:hover{text-decoration:underline}
 #ex-hud-code{display:inline-flex;gap:12px}
 #ex-hud-code span+span{color:var(--ink2)}
 
@@ -545,7 +536,11 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .v-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px var(--v-inset) 8px var(--v-inset);gap:8px}
   .v-pill{flex:initial;min-width:0;gap:7px;padding:10px 8px}
   .v-pill-extra{display:none}
-  .v-pill-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:13px}
+  .v-pill-code,.v-mastery,.v-mini-ring span{font-size:12px}
+  .v-pill-name span{display:inline-block;max-width:100%}
+  .v-mastery{display:block;font-weight:500;color:var(--ink2)}
+  .band-pill,.view-switch button{min-height:40px}
+  .v-pill-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;text-wrap:balance;font-size:13px}
   .band-pills.has-r{
     -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 54px),rgba(0,0,0,.35) calc(100% - 18px),transparent);
     mask-image:linear-gradient(to right,#000 calc(100% - 54px),rgba(0,0,0,.35) calc(100% - 18px),transparent);
@@ -578,7 +573,7 @@ dialog.cmd-dlg::backdrop, dialog.fld-dlg::backdrop{background:rgba(18,16,26,.46)
   .ex-meta-row{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
   .ex-title-wrap{flex-direction:column;align-items:flex-start;gap:4px;width:100%}
   .ex-title{font-size:clamp(24px,6.4vw,30px);line-height:1.18;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ex-en{font-size:11px;letter-spacing:.12em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ex-en{font-size:12px;letter-spacing:.12em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ex-tagline{font-size:14px;line-height:1.68;min-height:calc(1.68em * 2)}
   .ex-cta-row{flex-wrap:nowrap;gap:8px}
   .ex-cta-primary{padding:11px 15px;font-size:13.5px;white-space:nowrap}
@@ -746,7 +741,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       '<p class="ex-tagline">'+c.tagline+'</p>'+
       '<div class="ex-last-pill"><span>'+prog.prefix+'</span><b>'+escH(prog.lastSec)+'</b></div>'+
       '<div class="ex-cta-row">'+
-        '<a class="ex-cta-primary" href="'+c.courseHref+'">进入课程空间 →</a>'+
+        '<a class="ex-cta-primary" href="'+c.courseHref+'">进入学习 →</a>'+
         '<a class="lab-btn" href="'+prog.lastHref+'" style="padding:11px 16px;font-size:13.5px">'+prog.action+'</a>'+
       '</div>';
 
@@ -828,7 +823,8 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
           '</div>'+
           '<div class="v-pill-txt">'+
             '<span class="v-pill-code">'+item.code+'</span>'+
-            '<span class="v-pill-name">'+item.name+'</span>'+
+            '<span class="v-pill-name">'+escH(item.name).split(/\\s*·\\s*/).map(phrase=>"<span>"+phrase+"</span>").join(" ")+'</span>'+
+            '<span class="v-mastery">已掌握 '+ip.doneCount+'/'+ip.total+'</span>'+
             (item.isPrivate&&PRIVATE_BADGE?PRIVATE_BADGE:'')+
           '</div>'+
           '<span class="v-pill-extra">'+ip.pct+"%"+'</span>'+
@@ -1146,13 +1142,12 @@ ${SITE_FAVICON}
 <style>${GLOBAL_SEARCH_CSS}</style>
 <style>${HOME_CSS}${privateBadgeCss}</style>
 </head><body class="xa has-topbar" data-rel="">${EARLY_HYDRATE_SCRIPT}
-${siteTopbar({ rel: "", ctx: "多课程空间" })}
+${siteTopbar({ rel: "", ctx: "学习空间" })}
 <main class="home-wrap" id="main-content">
   <div class="home-frame">
     <div class="hf-top">
       <div class="hf-brand-group">
-        <span class="hf-title">课程工作台</span>
-        <a class="hf-review" href="review.html">${IC("target")}复盘</a>
+        <span class="hf-title">学习空间</span>
       </div>
       <div class="view-switch" id="view-switch" data-slide-group role="tablist" aria-label="切换主页视图模式">
         <button type="button" class="is-on" data-view="a" role="tab" aria-selected="true">✦ 学科展台</button>

@@ -7,11 +7,11 @@
 export const READING_FLOW_CSS = `
 @media screen{
   body:not(:has(#mv-scroll.is-on[data-read-mode="scroll"])) :is(.scroll-ribbon-wrap,.mob-stage-bar,.rail){display:none!important}
-  .mob-stage-bar.is-node-track{display:flex}
+  body.is-focus .mob-stage-bar{display:flex}
   .is-node-track ~ #mv-scroll [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h,56px) + 72px)}
 }
 .scroll-ribbon-wrap{
-  position:fixed;left:0;right:0;top:var(--topbar-h,56px);height:5px;z-index:79;
+  position:fixed;left:0;right:0;top:var(--topbar-h,56px);height:5px;transform:translateY(-100%);z-index:81;
   background:var(--lab-surface-3);border-bottom:1.5px solid var(--line);
   pointer-events:none;
 }
@@ -104,6 +104,13 @@ body.has-side-drawer.is-side-open .side{transform:translate3d(0,0,0)}
   padding:2px 4px 11px;margin-bottom:8px;border-bottom:1px solid var(--lab-border-soft);
 }
 body.has-side-drawer .side-drawer-hd{display:flex}
+.course-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 16px}
+.course-shortcuts a{
+  display:grid;place-items:center;min-height:40px;padding:4px;border-radius:10px;
+  color:var(--ink);font:700 13px/1.4 var(--sans);text-decoration:none;
+  background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);
+}
+.course-shortcuts a:is(:focus-visible,:hover){border-color:var(--accent);background:var(--accent-soft)}
 .side-drawer-hd span{font:800 13.5px var(--round);color:var(--ink)}
 .side-drawer-close{
   border:1.5px solid var(--lab-border-soft);border-radius:8px;background:var(--lab-surface-2);
@@ -179,7 +186,7 @@ body.is-focus .rail{display:none!important}
 .stage-list li.is-cur a{color:var(--ink);font-weight:800}
 .stage-list li.is-cur a i{background:var(--primary);transform:scale(1.24)}
 
-/* 移动/平板/折叠 53px 吸顶阶段条：紧贴顶栏下沿 + 实底防透字掩蔽层 */
+/* 移动/平板/折叠 53px 吸顶阶段条：紧贴顶栏下沿 + 实底防透字 */
 .mob-stage-bar{
   display:none;
   position:sticky;top:var(--topbar-h,56px);z-index:35;
@@ -187,10 +194,6 @@ body.is-focus .rail{display:none!important}
   background:var(--lab-surface);border:2px solid var(--line);border-radius:14px;
   padding:4px 8px 4px 12px;margin-bottom:16px;
   box-shadow:3px 3px 0 var(--line);
-}
-.mob-stage-bar::before{
-  content:"";position:absolute;left:-14px;right:-14px;top:-8px;height:24px;
-  background:var(--bg);z-index:-1;pointer-events:none;
 }
 .mob-stage-pct{
   flex:0 0 auto;padding-right:10px;border-right:1.5px solid var(--lab-border-soft);
@@ -226,11 +229,11 @@ body.is-focus .rail{display:none!important}
   body.has-side-drawer .app{grid-template-columns:minmax(0,var(--read-max,760px));justify-content:center;padding:0 24px}
   body.has-side-drawer .app > main{grid-column:1}
   .mob-stage-bar{display:flex}
-  body.is-focus .mob-stage-bar{display:flex}
   [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h,56px) + 70px)}
 }
 @media screen and (max-width:860px){
   .side-edge-zone{display:none!important}
+  .side-drawer-close{min-height:40px}
   body.has-side-drawer .app{padding:0 18px}
   /* 移动端 / 触屏：Apple Books 式底部圆角目录面板，绝不与 iOS 左缘返回冲突 */
   body.has-side-drawer .side{
@@ -251,6 +254,7 @@ body.is-focus .rail{display:none!important}
 }
 @media (hover:none){
   .side-edge-zone{display:none!important}
+  .side-drawer-close{min-height:40px}
 }
 `;
 
@@ -483,21 +487,22 @@ export const READING_FLOW_JS = `
   var sheetGrab=document.getElementById("side-sheet-grab");
 
   function setSideDrawer(open){
+    if(open) sideTrigger=document.activeElement===handleBtn ? handleBtn : topTocBtn;
     document.body.classList.toggle("is-side-open",open);
     if(edgeZone) edgeZone.classList.remove("is-peek");
     if(handleBtn && document.activeElement===handleBtn) handleBtn.blur();
     if(topTocBtn) topTocBtn.setAttribute("aria-expanded",open?"true":"false");
     if(handleBtn) handleBtn.setAttribute("aria-expanded",open?"true":"false");
     if(window.__labLockScroll) window.__labLockScroll(open);
-    if(open && sideEl){
-      var cur=sideEl.querySelector(".tree .cur");
-      if(cur){
-        setTimeout(function(){
-          sideEl.scrollTop=Math.max(0,cur.offsetTop-sideEl.clientHeight/2+cur.offsetHeight/2);
-        },60);
-      }
-    }
+    if(!sideEl) return;
+    sideEl.inert=!open;
+    if(open){
+      sideEl.scrollTop=0;
+      sideClose.focus({preventScroll:true});
+    }else if(sideTrigger) sideTrigger.focus({preventScroll:true});
   }
+  var sideTrigger;
+  if(sideEl && topTocBtn) sideEl.inert=true;
   function toggleSideDrawer(){
     setSideDrawer(!document.body.classList.contains("is-side-open"));
   }

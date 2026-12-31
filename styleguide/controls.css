@@ -217,7 +217,7 @@ body.has-topbar{
 }
 .course-subnav::-webkit-scrollbar{display:none}
 .course-subnav a{
-  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border:1px solid transparent;flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
   border-radius:99px;padding:7px 14px;
 }
 .course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
@@ -225,8 +225,21 @@ body.has-topbar{
 .course-subnav a:focus-visible{outline-offset:-2px}
 body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
 @media(min-width:1024px){
-  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .course-subnav:not(.cp-subnav-pill){display:none}
+  .site-bar-in:has(.cp-subnav-pill){
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  }
+  .site-bar-in:has(.cp-subnav-pill) .site-actions{justify-self:end}
+  .site-bar-in .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
   .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(min-width:1024px) and (max-width:1240px){
+  .site-bar-in:has(.cp-subnav-pill) :is(.site-kbd,.site-search-lbl,.site-set-lbl){display:none}
+  .site-bar-in .cp-subnav-pill a{padding-inline:8px}
+}
+@media(max-width:1023px){
+  .course-subnav{padding-block:4px}
+  .course-subnav a{display:inline-flex;align-items:center;min-height:40px}
 }
 @media(max-width:600px){
   .site-rev-lbl{display:none}
@@ -241,3 +254,24 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   .site-actions [data-lab-theme] span{display:none}
 }
 @media print{.course-subnav{display:none!important}}
+
+/* 手机筛选抽屉沿用原生 dialog 的键盘焦点和全站减动效规则。 */
+.lab-btn.filter-trigger{display:none}
+.filter-sheet{
+  position:fixed;inset:auto 0 0;width:min(100%,620px);max-width:none;max-height:85dvh;
+  margin:0 auto;padding:14px 16px max(18px,env(safe-area-inset-bottom));overflow:auto;
+  color:var(--ink);background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  border-radius:22px 22px 0 0;transform-origin:bottom center;
+}
+.filter-heading{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.filter-heading strong{margin-right:auto}
+@media screen and (max-width:1023px){
+  .lab-btn.filter-trigger{display:inline-flex;flex:none;align-items:center;justify-content:center;white-space:nowrap}
+  .filter-sheet button,.lab-btn.filter-trigger{min-height:40px;font-size:13px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  @keyframes filter-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg[open]{animation:filter-rise 240ms var(--ease-out)}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg.is-closing{animation:filter-rise 200ms var(--ease-apple) reverse both!important}
+}
+@media print{.filter-sheet,.lab-btn.filter-trigger{display:none!important}}

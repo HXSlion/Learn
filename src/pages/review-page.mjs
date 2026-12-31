@@ -9,7 +9,7 @@
 
 import { IC } from "../core/icons.mjs";
 import { ERROR_TAGS } from "../core/archetypes.mjs";
-import { siteTopbar, SITE_FAVICON } from "../core/chrome.mjs";
+import { FILTER_SHEET, installFilterSheet, siteTopbar, SITE_FAVICON } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { AI_CLIENT_RUNTIME_JS } from "../core/ai-client.mjs";
 import { SCRATCHPAD_CSS, SCRATCHPAD_JS } from "../plugins/scratchpad.mjs";
@@ -91,9 +91,6 @@ const REVIEW_CSS = `
   cursor:pointer;-webkit-user-select:none;user-select:none;
 }
 .rv-chip:hover{background:var(--primary-bg);color:var(--ink);transform:translateY(-1px)}
-.rv-chip.is-on{background:var(--accent);color:var(--on-accent);box-shadow:2px 2px 0 var(--line)}
-.xa-night .rv-chip.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent);color:var(--on-accent)}
-
 .rv-pane{display:none}
 .rv-pane.is-on{display:block;animation:lab-swap-in 240ms var(--ease-fold) both}
 
@@ -114,8 +111,6 @@ const REVIEW_CSS = `
 }
 .rv-sk-pill:hover{background:var(--primary-bg);transform:translateY(-1px)}
 .rv-sk-pill.is-repeat{border-color:var(--xa-mark);background:var(--primary-bg)}
-.rv-sk-pill.is-on{background:var(--accent);color:var(--on-accent);box-shadow:2px 2px 0 var(--line)}
-.xa-night .rv-sk-pill.is-on{background:var(--night-pill-bg,var(--accent-deep));border-color:var(--accent)}
 .rv-sk-pill em{font-style:normal;font:800 11px ui-monospace,monospace;opacity:.85}
 
 /* ── 1. 考点重测台 ── */
@@ -203,8 +198,6 @@ const REVIEW_CSS = `
   -webkit-user-select:none;user-select:none;
 }
 .rv-tbtn:hover{background:var(--primary-bg);color:var(--ink);transform:translateY(-1px)}
-.rv-tbtn.is-on{background:var(--xa-mark);color:#fff;box-shadow:1.5px 1.5px 0 var(--line)}
-.xa-night .rv-tbtn.is-on{background:#C87D28;color:#12101A}
 
 .rv-takeaway-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rv-takeaway-row input{
@@ -343,13 +336,27 @@ const REVIEW_CSS = `
   .rv-diag-grid{grid-template-columns:minmax(0,1fr)}
   .rv-a4-cols{column-count:1}
 }
-@media (max-width:720px){
-  .rv-seg.is-sm{gap:6px;padding:4px}
-  .rv-seg.is-sm button{min-height:34px;padding:6px 11px;font-size:12.5px}
-  .rv-chip{min-height:34px;padding:6px 12px}
-  #rv-mode-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:4px}
-  #rv-mode-seg button{min-height:36px;padding:7px 6px;font-size:12px;text-align:center;justify-content:center}
-  .rv-bar{padding:8px 10px}
+#rv-mem-total{display:inline-block;font-size:12px;margin-left:4px}
+@media screen and (max-width:1023px){
+  .rv-head{align-items:center;margin-bottom:10px;gap:6px;padding:0;border:0}
+  .rv-head h1{font-size:22px;margin:0}
+  .rv-head p,.rv-head-acts a{display:none}
+  .rv-head .lab-btn{min-height:40px}
+  .rv-kpis{gap:4px 12px;margin-bottom:10px;padding-block:7px;border-block:1px solid var(--lab-border-soft)}
+  body.xa .rv-wrap :is(.rv-kpi,.rv-bar,.rv-filters){
+    background:none;padding:0;border:0;box-shadow:none;border-radius:0;
+  }
+  .rv-wrap .rv-kpi{display:flex;flex-direction:row;align-items:baseline;gap:4px;flex-wrap:wrap}
+  .rv-wrap .rv-kpi b{font-size:17px;color:var(--ink)}
+  .rv-kpi-sub{font-size:12px}
+  .rv-seg.is-sm{max-width:100%;gap:4px;padding:4px}
+  .rv-seg.is-sm button,.rv-chip{min-height:40px;padding:6px 10px;font-size:12px;white-space:normal}
+  #rv-mode-seg{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;border-radius:99px;--thumb-r:99px}
+  #rv-mode-seg button{flex:none;min-height:40px;padding:7px 12px;font-size:13px;border-radius:99px}
+  .rv-wrap .rv-bar{margin-bottom:6px}
+  .rv-wrap .filter-trigger{width:100%;margin-bottom:12px}
+  .rv-frow{flex-direction:column;align-items:start}
+  .rv-wrap .rv-filters{gap:16px;margin-bottom:0}
 }
 @media (max-width:560px){
   .rv-wrap{padding:16px 14px 72px}
@@ -381,28 +388,28 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
   const body = `<main class="rv-wrap" id="main-content">
   <header class="rv-head">
     <div class="rv-head-l">
-      <h1>考点错题与双轨复盘台</h1>
+      <h1>复盘台</h1>
       <p>错题按考点变式重测，公式与定理独立做间隔快闪。</p>
     </div>
     <div class="rv-head-acts">
-      <button type="button" class="lab-btn" id="rv-random-5">${IC("zap")} 盲抽 5 题综合摸底</button>
+      <button type="button" class="lab-btn" id="rv-random-5">随机抽取 5 题</button>
       <a class="lab-btn is-ghost" href="index.html">← 返回首页</a>
     </div>
   </header>
 
   <section class="rv-kpis" aria-label="双轨复盘概览">
     <div class="rv-kpi is-due"><small>待重测错题</small><b id="kpi-due">0</b></div>
-    <div class="rv-kpi is-pit"><small>惯犯考点（错 ≥2 次）</small><b id="kpi-repeat">0</b></div>
+    <div class="rv-kpi is-pit"><small>重复出错考点</small><b id="kpi-repeat">0</b></div>
     <div class="rv-kpi is-ok"><small>已独立做通</small><b id="kpi-ok">0</b></div>
     <div class="rv-kpi"><small>到期快闪</small><b id="kpi-mem">0</b><span class="rv-kpi-sub" id="kpi-mem-sub"></span></div>
   </section>
 
   <div class="rv-bar">
-    <div class="rv-seg" id="rv-mode-seg" data-slide-group data-slide-clip role="tablist" aria-label="切换复盘轨道">
+    <div class="rv-seg" id="rv-mode-seg" data-drag-scroll data-scroll-fade data-slide-group data-slide-clip role="tablist" aria-label="切换复盘轨道">
       <button type="button" class="is-on" data-rv-mode="queue">考点重测台</button>
       <button type="button" data-rv-mode="list">错因与微教训</button>
       <button type="button" data-rv-mode="a4">A4 错题急救单</button>
-      <button type="button" data-rv-mode="memory">快闪 · <span id="rv-mem-total">到期 0 · 新卡 0</span></button>
+      <button type="button" data-rv-mode="memory">快闪 <span id="rv-mem-total">到期 0　新卡 0</span></button>
     </div>
     <div class="rv-rand-pill" id="rv-rand-pill">
       <span id="rv-rand-txt"></span>
@@ -410,7 +417,8 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     </div>
   </div>
 
-  <div class="rv-filters">
+  ${FILTER_SHEET}
+  <div class="rv-filters" data-filters>
     <div class="rv-frow" id="rv-course-filters">
       <span class="rv-flbl">课程</span>
       <div class="rv-seg is-sm" id="rv-course-seg" data-slide-group data-slide-clip role="group" aria-label="按课程筛选">
@@ -652,7 +660,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     document.getElementById("kpi-mem").textContent=String(memInfo.due.length);
     var memSub=document.getElementById("kpi-mem-sub");
     if(memSub) memSub.textContent=memInfo.unlockedNew.length>0?("今日另有 "+memInfo.unlockedNew.length+" 张新卡可学"):"";
-    document.getElementById("rv-mem-total").textContent="到期 "+memInfo.due.length+" · 新卡 "+memInfo.unlockedNew.length;
+    document.getElementById("rv-mem-total").textContent="到期 "+memInfo.due.length+"　新卡 "+memInfo.unlockedNew.length;
     var rp=document.getElementById("rv-rand-pill");
     var rt=document.getElementById("rv-rand-txt");
     if(rp && rt){
@@ -702,7 +710,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
         skills.slice(0,10).map(function(sk,index){
           var rep=sk.misses>=2;
           return '<button type="button" class="rv-sk-pill'+(rep?" is-repeat":"")+(skillFilter===sk.id?" is-on":"")+'" data-press data-rv-skill="'+escHtml(sk.id)+'">'+
-            (blindMode?"薄弱考点 "+(index+1)+" · "+sk.count+" 题":(rep?"! ":"")+escHtml(sk.title)+' <em>'+sk.count+'</em>')+
+            (blindMode?"薄弱考点 "+(index+1)+"　"+sk.count+" 题":(rep?"! ":"")+escHtml(sk.title)+' <em>'+sk.count+'</em>')+
           '</button>';
         }).join("")+
       '</div></div>';
@@ -1031,7 +1039,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     }
     var card=info.queue.find(x=>x.key===memKey)||info.queue[0];
     if(memKey!==card.key){memKey=card.key;memFlipped=false;}
-    var queueLabel="本轮队列 "+info.queue.length+" 张（到期 "+info.due.length+" · 新卡 "+info.unlockedNew.length+"）";
+    var queueLabel="本轮队列 "+info.queue.length+" 张（到期 "+info.due.length+"　新卡 "+info.unlockedNew.length+"）";
     if(!forceRebuild && renderedMemKey===card.key && el.querySelector(".mem-stage")){
       el.querySelector(".mem-remaining").textContent=queueLabel;
       syncMemFlipInPlace();
@@ -1082,9 +1090,16 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     });
   }
 
+  document.querySelector("[data-filter-reset]").addEventListener("click",function(){
+    tagFilter="all";
+    blindMode=true;
+    document.querySelector('[data-rv-course="all"]').click();
+  });
   function renderAll(opts){
     var o=opts||{};
     updateKPIs();
+    const count=Number(courseFilter!=="all")+Number(mode!=="memory" && tagFilter!=="all");
+    document.querySelector(".filter-trigger").textContent="筛选"+(count?" "+count:"")+" ▾";
     document.getElementById("rv-tag-filters").hidden=mode==="memory";
     document.getElementById("rv-blind-toggle").hidden=mode==="memory";
     document.querySelectorAll("#rv-course-seg [data-rv-course]").forEach(function(b){
@@ -1426,7 +1441,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>考点错题与双轨复盘台 Learn</title>
+<title>复盘台 Learn</title>
 ${SITE_FAVICON}
 <style>${katexCss}</style>
 <style>${baseCss}</style>
@@ -1445,6 +1460,7 @@ ${body}
 ${siteSearchMount("")}
 ${docOverflowScript}
 <script>${MOTION_JS}</script>
+<script>(${installFilterSheet})();</script>
 <script>${THEME_RUNTIME_JS}</script>
 <script>${AI_CLIENT_RUNTIME_JS}</script>
 <script>${SCRATCHPAD_JS}</script>

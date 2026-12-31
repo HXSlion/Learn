@@ -225,7 +225,6 @@ export const LIVING_FIGURES_CSS = `
   touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   transition:color var(--dur-fast);
 }
-.fig-seg button.is-on{color:var(--on-accent)!important}
 .fig-legend{display:flex;gap:12px;flex-wrap:wrap;font:700 12px var(--sans);color:var(--ink2);margin-top:8px}
 .fig-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 

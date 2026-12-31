@@ -110,13 +110,6 @@ const askBadge = (rawList) => {
 };
 
 function sidebar(course, curId, examsList = [], hasGlossary = false) {
-  const lastChId = course.chapters[course.chapters.length - 1]?.id || "";
-  const examsByAfter = new Map();
-  for (const ex of examsList || []) {
-    const anchor = ex.afterChapter && course.chapters.some((c) => c.id === ex.afterChapter) ? ex.afterChapter : lastChId;
-    if (!examsByAfter.has(anchor)) examsByAfter.set(anchor, []);
-    examsByAfter.get(anchor).push(ex);
-  }
   const groups = course.chapters
     .map((ch) => {
       const items = ch.sections
@@ -125,30 +118,18 @@ function sidebar(course, curId, examsList = [], hasGlossary = false) {
           return `<li${cur}><a href="${REL}courses/${course.id}/${ch.id}/${s.id}/index.html">${s.id} ${esc(s.title)}</a></li>`;
         })
         .join("\n        ");
-      const chExams = examsByAfter.get(ch.id) || [];
-      const examHtml = chExams.length
-        ? `\n      <ul class="tree tree-exams">\n        ${chExams
-            .map(
-              (ex) =>
-                `<li class="tree-exam"><a href="${REL}courses/${course.id}/${esc(ex.file)}">${IC("zap")}<span>${esc(ex.shortTitle)}</span></a></li>`
-            )
-            .join("\n        ")}\n      </ul>`
-        : "";
       return `<div class="grp">${ch.title}</div>
       <ul class="tree">
         ${items}
-      </ul>${examHtml}`;
+      </ul>`;
     })
     .join("\n      ");
-
-  const glossaryItem = hasGlossary
-    ? `\n    <ul class="tree tree-exams" style="margin-bottom:10px">\n      <li class="tree-exam"><a href="${REL}courses/${course.id}/glossary.html">${IC("book")}<span>本课双语术语词典</span></a></li>\n    </ul>`
-    : "";
 
   return `<aside class="side" id="course-side-drawer">
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
-    <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">${esc(course.title)} ↗</a></div>${glossaryItem}
+    <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">${esc(course.title)} ↗</a></div>
+    ${courseSubnav({ rel: "../../", hasGlossary, exams: examsList, drawer: true })}
     ${groups}
   </aside>`;
 }
@@ -199,22 +180,21 @@ const MOBILE_TOOLS_CSS = `
   .lesson-neighbors > *{font:700 14px/1.6 var(--sans);padding:10px 0;color:var(--ink2)}
   .lesson-neighbors a{color:var(--accent)}
 }
-@media screen and (width < 720px){
+@media screen and (max-width:720px){
   body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
-  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
-  body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
-  body.xa .app main > .dek{margin-bottom:12px;line-height:1.55;font-size:.96em}
+  body.xa .app main > .en{margin-bottom:6px;line-height:1.3;font-size:14px}
+  body.xa .app main > .dek{margin-bottom:8px;line-height:1.5;font-size:15px}
   body.xa .app main > .mob-stage-bar{margin-bottom:10px}
-  body.xa .app main > .meta{gap:6px;margin-bottom:12px}
-  body.xa .app main > .meta .pill{padding:3px 8px;font-size:12px}
+  body.xa .app main > .meta{gap:4px 14px;margin-bottom:10px}
+  body.xa .app main > .meta .pill{padding:0;font-size:13px;background:none;border:0;box-shadow:none;color:var(--ink2)}
   body.xa .app main > .lesson-dock{padding:6px;gap:5px;margin-bottom:12px}
   .lesson-dock-l{position:relative;width:100%;gap:4px}
   body:not(.mv-alt) .lesson-dock-l{flex-wrap:nowrap;align-items:center;justify-content:space-between}
   .lesson-dock-l .mv-seg{gap:1px;padding:2px;min-width:0}
-  .lesson-dock-l .mv-seg button{padding:4px clamp(4px,1.55vw,10px);min-height:30px;font-size:12px}
-  body:not(.mv-alt) .lesson-dock-l .lesson-tools{display:inline-flex;min-height:36px;align-items:center;
+  .lesson-dock-l .mv-seg button{padding:4px clamp(4px,1.55vw,10px);min-height:40px;font-size:12px}
+  body:not(.mv-alt) .lesson-dock-l .lesson-tools{display:inline-flex;min-height:40px;align-items:center;
     justify-content:center;padding:5px 8px;white-space:nowrap;font-size:12px}
   .lesson-tools[aria-expanded="true"]{color:var(--accent);background:var(--accent-soft)}
   .lesson-dock-l .lesson-dock-r{
@@ -224,15 +204,15 @@ const MOBILE_TOOLS_CSS = `
     background:var(--lab-surface);box-shadow:0 8px 28px #080d2826;transform-origin:top right;
   }
   .lesson-dock-l .lesson-dock-r[hidden],body:not(.mv-alt) .lesson-dock-l .mv-seg:has([data-mv-view]){display:none}
-  .lesson-dock-r > button{justify-content:flex-start;min-height:36px;font-size:13px}
+  .lesson-dock-r > button{justify-content:flex-start;min-height:40px;font-size:13px}
   .lesson-dock-r [data-mv-view]{color:var(--ink);background:var(--lab-surface-2);
     border:1px solid var(--lab-border-soft);border-radius:10px;font:700 13px var(--sans);text-align:left;padding:6px 12px}
   .read-banner .lesson-dock-r > :not([data-mv-view],[data-reset-lesson]){display:none!important}
   .lesson-dock-l:has(.lesson-tools[aria-expanded="true"]){z-index:26}
 }
 @media screen and (max-width:365px){
-  .lesson-dock-l .mv-seg button{padding-inline:3px;font-size:11px}
-  body:not(.mv-alt) .lesson-dock-l .lesson-tools{padding-inline:5px;font-size:11px}
+  .lesson-dock-l .mv-seg button{padding-inline:3px;font-size:12px}
+  body:not(.mv-alt) .lesson-dock-l .lesson-tools{padding-inline:5px;font-size:12px}
 }
 `;
 
@@ -245,7 +225,7 @@ function installMobileTools() {
   const print = left.querySelector('[data-mv-view="print"]');
   const views = print.parentElement;
   const actions = [...views.querySelectorAll('[data-mv-view]:not([data-mv-view="scroll"])')];
-  const small = matchMedia("(width < 720px)");
+  const small = matchMedia("(max-width:720px)");
   const expanded = () => trigger.getAttribute("aria-expanded") === "true";
   function toggle(open) {
     trigger.setAttribute("aria-expanded", String(open));
@@ -377,11 +357,6 @@ const LESSON_GRAPH_CSS = `
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
-  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
-  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
-    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
-  }
-  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -412,19 +387,31 @@ const LESSON_GRAPH_CSS = `
     min-height:min-content;
     background:var(--bg);
   }
-  .read-banner{padding:clamp(16px,4vh,48px) 4% 0;display:flex;justify-content:space-between;align-items:start;gap:24px}
-  .read-trail{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--ink2);font:600 13px/1.5 var(--sans)}
-  .read-banner h1{font-size:clamp(24px,2.45vw,38px);margin:12px 0;letter-spacing:-.02em}
-  @media(min-width:1001px){.read-banner h1{text-wrap:balance}}
-  .read-count{
-    display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:99px;
-    color:var(--accent-ink,var(--accent));background:color-mix(in srgb,var(--accent) 9%,var(--lab-surface));
+  .read-banner{
+    padding:12px 3% 0;display:flex;justify-content:space-between;align-items:center;
+    gap:18px;pointer-events:none;
   }
-  .read-count::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .read-banner > div:first-child{
+    display:flex;align-items:center;gap:12px;min-width:0;padding:0 12px;position:relative;
+    background:color-mix(in srgb,var(--paper) 88%,transparent);border-radius:15px;
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);pointer-events:auto;
+  }
+  .read-banner .read-map{flex:none;font:700 13px var(--sans)}
+  .read-banner h1{min-width:0;margin:0;font-size:clamp(16px,1.45vw,22px);letter-spacing:-.02em}
+  [data-map-title]{
+    display:block;width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+    color:inherit;border:0;background:none;font:inherit;text-align:left;cursor:pointer;padding:8px 0;min-height:40px;
+  }
+  [data-map-title][aria-expanded="true"]{white-space:normal;overflow-wrap:anywhere}
+  .read-count{color:var(--ink);font:700 14px/1.4 var(--sans);font-variant-numeric:tabular-nums}
+  .read-banner .lesson-progress{flex:none}
+  .read-banner [data-light-all]{font-size:12px;white-space:nowrap}
+  .read-banner .lesson-progress:has([data-light-all]:not([hidden])) .read-count{display:none}
+  .read-sheet .lesson-progress:has(button[hidden]){display:none}
   main:has(#mv-scroll.is-on[data-read-mode="starmap"]) > .lesson-dock{display:none}
   .read-banner .lesson-dock-l{flex:none;max-width:100%;align-items:flex-start}
   #lesson-starmap-stage .mv-seg{background:var(--paper)}
-  #lesson-starmap-stage .mv-seg button{min-height:32px}
+  @media(min-width:721px){#lesson-starmap-stage .mv-seg button{min-height:32px}}
   .lsm-canvas{
     position:absolute;inset:0;width:100%;height:100%;z-index:-1;
     touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:grab;
@@ -432,26 +419,21 @@ const LESSON_GRAPH_CSS = `
   .lsm-canvas:active{cursor:grabbing}
   .lsm-canvas:focus-visible{outline:2px solid var(--orbit);outline-offset:-3px}
   .lsm-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .read-banner{pointer-events:none}
-  .read-banner > div:first-child{
-    background:color-mix(in srgb,var(--paper) 94%,transparent);border-radius:16px;
-    padding:10px 14px;margin:-10px -14px;pointer-events:auto;
-  }
   .read-banner :is(a,button,.lesson-dock-l){pointer-events:auto}
   .lsm-controls{
-    position:absolute;bottom:0;left:0;display:flex;align-items:center;gap:2px;padding:4px;margin:0 4% max(16px,env(safe-area-inset-bottom));
+    position:absolute;bottom:0;left:0;display:flex;align-items:center;gap:2px;padding:0;margin:0 3% max(8px,env(safe-area-inset-bottom));
     background:var(--paper);border:1px solid var(--trace);border-radius:14px;box-shadow:0 3px 12px #13253e12;
     color:var(--ink);font:700 13px/1 var(--sans);font-variant-numeric:tabular-nums;
   }
   .lsm-controls output{min-width:5ch;text-align:center}
   .lsm-controls button{
-    min-width:38px;min-height:38px;padding:0 9px;border:0;border-radius:10px;background:transparent;
+    min-width:40px;min-height:34px;padding:0 9px;border:0;border-radius:10px;background:transparent;
     color:inherit;cursor:pointer;font:inherit;touch-action:manipulation;
   }
   .lsm-controls button:not([data-lsm="fit"]){font-size:20px}
   .lsm-controls button:is(:hover,:focus-visible){color:var(--orbit);background:var(--glow)}
   @media(pointer:coarse){
-    .lsm-controls button{min-width:44px;min-height:44px}
+    .lsm-controls button{min-width:44px;min-height:36px}
   }
   [data-read-mode="starmap"] .read-exits{display:none}
   /* 精读工具条随文滚走，不在固定顶栏下方叠加第二层遮挡。 */
@@ -470,7 +452,7 @@ const LESSON_GRAPH_CSS = `
   [data-read-mode="node"] .read-step{display:flex}
   [data-read-mode="node"] .read-exits[hidden]{display:none}
   [data-read-mode="node"] :is(.edge-unit,[data-host-idx],h2,.fx){scroll-margin-top:calc(var(--topbar-h,56px) + 24px)}
-  html[data-style="brutalist"] :is(.read-hop,.read-count){
+  html[data-style="brutalist"] .read-hop{
     border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);border-radius:8px;
   }
   [data-palette="astrolabe"] [data-read-mode="starmap"] #lesson-starmap-stage{
@@ -485,8 +467,12 @@ const LESSON_GRAPH_CSS = `
     .read-banner .mv-seg button{padding-inline:8px}
   }
   @media(max-width:720px){
-    .read-banner{gap:9px;flex-direction:column;padding:12px 4% 0}
-    .read-banner h1{margin:6px 0;font-size:21px}
+    .read-banner{gap:5px;flex-direction:column;padding:6px 3% 0;align-items:stretch}
+    .read-banner > div:first-child{gap:10px;justify-content:space-between}
+    .read-banner .read-map{display:none}
+    .read-banner h1{font-size:16px}
+    .read-banner .read-guide button{min-width:64px}
+    .lesson-dock-l .read-guide button{min-width:54px}
     .read-head{gap:8px;flex-basis:100%}
     .read-head-title{font-size:17px}
     .read-step .lab-btn{width:100%}
@@ -528,10 +514,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
 
 function renderLessonGraph({ chapterId, blocks, courseMapHref, nextHops = [], crossBridges = [] }, lessonBlocks, title, trail) {
   const unit = chapterId.startsWith("w") ? "周" : "章";
-  const progress = `<div class="lesson-progress">
-    <span class="read-count" aria-live="polite">内容块点亮 0/${blocks.length}</span>
-    <button type="button" data-light-all hidden>本节自测已全通，一键点亮全部内容块</button>
-  </div>`;
+  const lightAll = `<button type="button" data-light-all hidden aria-label="本节自测已全部通过，点亮全部内容块">全部点亮</button>`;
   const group = (title, hops) => hops.length ? `
         <div><small>${title}</small>
         <div class="read-links">${hops.map((hop) =>
@@ -558,9 +541,12 @@ function renderLessonGraph({ chapterId, blocks, courseMapHref, nextHops = [], cr
         <span class="lsm-live" aria-live="polite"></span>
         <header class="read-banner">
           <div>
-            <div class="read-trail"><a class="read-map" href="${esc(courseMapHref)}">← 课程星图</a><span>${esc(trail)}</span></div>
-            <h1>${esc(title)}</h1>
-            ${progress}
+            <a class="read-map" href="${esc(courseMapHref)}" aria-label="返回课程星图">← 课程星图</a>
+            <h1><button type="button" aria-expanded="false" data-map-title>${esc(trail)} ${esc(title)}</button></h1>
+            <div class="lesson-progress">
+              <span class="read-count" aria-live="polite">0/${blocks.length}</span>
+              ${lightAll}
+            </div>
           </div>
         </header>
         <div class="lsm-controls" data-pz-ignore role="group" aria-label="星图缩放">
@@ -571,7 +557,7 @@ function renderLessonGraph({ chapterId, blocks, courseMapHref, nextHops = [], cr
         </div>
       </section>
       <div class="read-sheet">
-        ${progress}
+        <div class="lesson-progress">${lightAll}</div>
         ${lessonBlocks}
         <div class="read-step">
           <button type="button" class="lab-btn is-ghost" data-read-return data-press>✓ 点亮并退回本节星图</button>
@@ -593,6 +579,12 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
   const pane = stage.closest("#mv-scroll");
   const canvas = stage.querySelector(".lsm-canvas");
   const banner = stage.querySelector(".read-banner");
+  const titleButton = banner.querySelector("[data-map-title]");
+  titleButton.addEventListener("click", () => {
+    window.__labSwap(titleButton, () => {
+      titleButton.setAttribute("aria-expanded", String(titleButton.getAttribute("aria-expanded") !== "true"));
+    }, { height: true, fade: false });
+  });
   const controls = stage.querySelector(".lsm-controls");
   const percent = controls.querySelector("output").firstChild;
   const live = stage.querySelector(".lsm-live");
@@ -716,8 +708,11 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
   }
   function fit(smooth) {
     const space = view.h - top - bottom;
-    const scale = clamp(Math.min((view.w - 32) / (width + 64), (space - 28) / height), .45, 1.15);
-    move({ scale, tx: (view.w - scale * width) / 2, ty: top + (space - height * scale) / 2 }, smooth);
+    // 窄屏单列的回折线最多向外延伸 40 个逻辑像素，出口右侧无需预留折线。
+    const compact = view.w < 720;
+    const scale = clamp(Math.min((view.w - (compact ? 16 : 32)) / (width + (compact ? 40 : 64)),
+      (space - (compact ? 8 : 28)) / height), .45, 1.15);
+    move({ scale, tx: (view.w - scale * (width - (compact ? 40 : 0))) / 2, ty: top + (space - height * scale) / 2 }, smooth);
   }
   function zoom(x, y, factor, smooth = false) {
     const from = smooth && tween ? tween.next : view;
@@ -752,7 +747,7 @@ function installLessonCanvas(stage, blocks, exits, open, createRenderer, observa
     if (!active) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    const head = banner.offsetHeight + 14, foot = controls.offsetHeight + 20;
+    const head = banner.offsetHeight + 8, foot = canvas.clientHeight - controls.offsetTop + 6;
     const changed = !ready || w !== view.w || h !== view.h || top !== head || bottom !== foot;
     const rebuild = !ready || (w < 720) !== (view.w < 720);
     view.w = w; view.h = h; top = head; bottom = foot;
@@ -983,10 +978,12 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks, ledgerKeys,
     const count = blocks.filter(block => done.has(block.id)).length;
     const ledger = store.getLedger();
     const ok = drillKeys.filter(key => ledger[key]?.state === "ok").length;
-    const tests = drillKeys.length ? " · 自测掌握 " + ok + "/" + drillKeys.length : "";
-    pane.querySelectorAll(".read-count").forEach(el => {
-      el.textContent = "内容块点亮 " + count + "/" + blocks.length + tests;
-    });
+    const fraction = count + "/" + blocks.length;
+    const tests = drillKeys.length ? "，自测掌握 " + ok + "/" + drillKeys.length : "";
+    for (const el of document.querySelectorAll(".read-count,[data-read-progress]")) {
+      el.textContent = (stage.contains(el) ? "" : "已点亮 ") + fraction;
+      el.setAttribute("aria-label", "已点亮 " + fraction + tests);
+    }
     const canLight = drillKeys.length > 0 && ok === drillKeys.length && count < blocks.length;
     pane.querySelectorAll("[data-light-all]").forEach(btn => { btn.hidden = !canLight; });
     mapView.progress(done);
@@ -1200,7 +1197,7 @@ function initLessonGraph({ courseId, id, nodeId, storageKey, blocks, ledgerKeys,
 
   const requested = new URLSearchParams(location.search).get("node");
   const index = blocks.findIndex(block => block.id === requested);
-  let scroll = matchMedia("(width < 720px)").matches;
+  let scroll = matchMedia("(max-width:720px)").matches;
   try { scroll ||= localStorage.getItem("learn-read-mode") === "scroll"; } catch {}
   refreshProgress();
   if (/^#card-\d+/.test(location.hash)) show("scroll", -1, true);
@@ -1230,8 +1227,7 @@ export function renderSectionPage({
   const { K, rich, hrich, paras, blockText } = math;
   const m = content.meta;
   const { stages, anchorByBlockIdx } = deriveStages(content.blocks || [], inferArchetype(course), lessonGraph?.blocks);
-  const chapterLabel = chapter.title.match(/^第\s*\d+\s*[周章]/)?.[0] || chapter.title;
-  const trail = `${course.title} ${chapterLabel} §${section.id}`;
+  const trail = `§${section.id}`;
 
   const hasAnatomy = Boolean(content.formulaAnatomy || content.liateLab);
   const hasFigure = Boolean(content.livingFigure && content.livingFigure.preset);
@@ -1559,8 +1555,8 @@ export function renderSectionPage({
       </div>` : ""}
       <div class="lesson-dock-l">
         ${lessonGraph ? `<div class="read-guide mv-seg" data-slide-group data-slide-clip role="group" aria-label="本节阅读模式">
-          <button type="button" data-read-to="starmap" aria-pressed="false">节内星图</button>
-          <button type="button" class="is-on" data-read-to="scroll" aria-pressed="true">整节顺读</button>
+          <button type="button" data-read-to="starmap" aria-pressed="false">星图</button>
+          <button type="button" class="is-on" data-read-to="scroll" aria-pressed="true">顺读</button>
         </div>` : ""}
         <div class="mv-seg${lessonGraph ? " lesson-views" : ""}" data-slide-group role="group" aria-label="切换学习视图">
           <button type="button" class="is-on" data-mv-view="scroll">${lessonGraph ? "返回学案" : "精读长卷"}</button>
@@ -1610,8 +1606,7 @@ ${SITE_FAVICON}
 ${l3CssParts.length ? `<style>${l3CssParts.join("\n")}</style>` : ""}
 </head><body class="xa has-topbar has-side-drawer${isOpenLayout ? " is-open-layout" : ""}" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 <div class="scroll-ribbon-wrap" aria-hidden="true"><div class="scroll-ribbon" id="scroll-ribbon"></div></div>
-${siteTopbar({ rel: REL, ctx: `${course.title} §${section.id}`, ctxShort: `§${section.id} 目录`, ctxButton: true })}
-${courseSubnav({ rel: "../../", active: "course", hasGlossary, exams: examsList })}
+${siteTopbar({ rel: REL, ctx: `${course.title} §${section.id} 目录`, ctxShort: `§${section.id} 目录`, ctxButton: true })}
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -1628,8 +1623,9 @@ ${courseSubnav({ rel: "../../", active: "course", hasGlossary, exams: examsList 
     <div class="en xa-latin">${section.id} ${m.titleEn}</div>
     <p class="dek">${rich(m.dek)}</p>
     <div class="meta">
-      <span class="pill hi">${m.minutes ?? section.minutes ?? 60} 分钟</span>
+      <span class="pill">${m.minutes ?? section.minutes ?? 60} 分钟</span>
       <span class="pill">${m.drills ?? section.drills ?? totalDrills} 道自测</span>
+      ${lessonGraph ? `<span class="pill" data-read-progress aria-live="polite">已点亮 0/${lessonGraph.blocks.length}</span>` : ""}
       ${m.prereq ? `<span class="pill">前置：${esc(m.prereq)}</span>` : ""}
     </div>
     ${mobStageBar}
@@ -1640,7 +1636,7 @@ ${courseSubnav({ rel: "../../", active: "course", hasGlossary, exams: examsList 
     ${deckPane}
     <section class="mv-pane" id="mv-print">${a4Html}</section>
   </main>
-  ${rail(course, prev, next, lessonGraph ? [] : stages, totalDrills)}
+  ${rail(course, prev, next, stages, totalDrills)}
 </div>
 ${askDrawerHtml}
 ${siteSearchMount(REL)}
@@ -1667,7 +1663,6 @@ ${SITE_FAVICON}
 <style>${GLOBAL_SEARCH_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
 ${siteTopbar({ rel: REL, ctx: `${course.title} §${section.id}` })}
-${courseSubnav({ rel: "../../", active: "course", hasGlossary, exams: examsList })}
 <div class="app">
   ${sidebar(course, section.id, examsList, hasGlossary)}
   <main id="main-content">

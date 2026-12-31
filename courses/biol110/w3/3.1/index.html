@@ -2020,7 +2020,7 @@ body.has-topbar{
 }
 .course-subnav::-webkit-scrollbar{display:none}
 .course-subnav a{
-  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border:1px solid transparent;flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
   border-radius:99px;padding:7px 14px;
 }
 .course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
@@ -2028,8 +2028,21 @@ body.has-topbar{
 .course-subnav a:focus-visible{outline-offset:-2px}
 body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
 @media(min-width:1024px){
-  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .course-subnav:not(.cp-subnav-pill){display:none}
+  .site-bar-in:has(.cp-subnav-pill){
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  }
+  .site-bar-in:has(.cp-subnav-pill) .site-actions{justify-self:end}
+  .site-bar-in .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
   .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(min-width:1024px) and (max-width:1240px){
+  .site-bar-in:has(.cp-subnav-pill) :is(.site-kbd,.site-search-lbl,.site-set-lbl){display:none}
+  .site-bar-in .cp-subnav-pill a{padding-inline:8px}
+}
+@media(max-width:1023px){
+  .course-subnav{padding-block:4px}
+  .course-subnav a{display:inline-flex;align-items:center;min-height:40px}
 }
 @media(max-width:600px){
   .site-rev-lbl{display:none}
@@ -2044,6 +2057,27 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   .site-actions [data-lab-theme] span{display:none}
 }
 @media print{.course-subnav{display:none!important}}
+
+/* 手机筛选抽屉沿用原生 dialog 的键盘焦点和全站减动效规则。 */
+.lab-btn.filter-trigger{display:none}
+.filter-sheet{
+  position:fixed;inset:auto 0 0;width:min(100%,620px);max-width:none;max-height:85dvh;
+  margin:0 auto;padding:14px 16px max(18px,env(safe-area-inset-bottom));overflow:auto;
+  color:var(--ink);background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  border-radius:22px 22px 0 0;transform-origin:bottom center;
+}
+.filter-heading{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.filter-heading strong{margin-right:auto}
+@media screen and (max-width:1023px){
+  .lab-btn.filter-trigger{display:inline-flex;flex:none;align-items:center;justify-content:center;white-space:nowrap}
+  .filter-sheet button,.lab-btn.filter-trigger{min-height:40px;font-size:13px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  @keyframes filter-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg[open]{animation:filter-rise 240ms var(--ease-out)}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg.is-closing{animation:filter-rise 200ms var(--ease-apple) reverse both!important}
+}
+@media print{.filter-sheet,.lab-btn.filter-trigger{display:none!important}}
 
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
@@ -2195,20 +2229,9 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
     color:var(--on-accent);
   }
   html:not([data-style="brutalist"]) .lab-btn.is-accent,
-  html:not([data-style="brutalist"]) .opt-pill.is-on,
-  html:not([data-style="brutalist"]) .gs-chip.is-on,
-  html:not([data-style="brutalist"]) .ah-sw.is-on,
-  html:not([data-style="brutalist"]) .rv-chip.is-on,
-  html:not([data-style="brutalist"]) .rv-sk-pill.is-on,
-  html:not([data-style="brutalist"]) .rv-tbtn.is-on,
-  html:not([data-style="brutalist"]) .switch-pill[aria-pressed="true"]{
+  html:not([data-style="brutalist"]) .ah-sw.is-on{
     border-color:transparent;
     box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 22%,transparent);
-  }
-  html:not([data-style="brutalist"]) .band-pill.is-on{
-    border-width:1.5px;
-    border-color:var(--accent);
-    box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 16%,transparent);
   }
   html:not([data-style="brutalist"]) .band-pill.is-new{
     border-style:dashed;
@@ -2694,8 +2717,6 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   }
 
   /* ── 考前冲刺 / 双轨复盘台 / 设置中心 / 插件说明 ── */
-  html:not([data-style="brutalist"]) .arena-nav-bar,
-  html:not([data-style="brutalist"]) .ar-sec,
   html:not([data-style="brutalist"]) .wall-card,
   html:not([data-style="brutalist"]) .buster-col,
   html:not([data-style="brutalist"]) .dt-box,
@@ -2921,6 +2942,30 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   html[data-style="brutalist"] body.is-open-layout .on-nv-btn{
     border-color:var(--line);
   }
+}
+
+/* 导航与开关的选中态。滑块自己绘制底色，文字保持在独立的前景层。 */
+@media screen{
+  body.xa{
+    --selection-bg:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));
+    --selection-line:color-mix(in srgb,var(--accent) 42%,var(--lab-surface));
+  }
+  body.xa-night{--selection-bg:color-mix(in srgb,var(--accent) 15%,var(--lab-surface))}
+  body.xa [data-slide-group] > .lab-slider-thumb{
+    --thumb-bg:var(--selection-bg);--thumb-border:1px solid var(--selection-line);--thumb-shadow:none;
+  }
+  body.xa [data-slide-group] > .is-on{
+    color:var(--ink);background:var(--selection-bg);box-shadow:inset 0 0 0 1px var(--selection-line);
+  }
+  body.xa [data-slide-group] > .is-on :is(.katex,.rv-private-badge,.arena-badge){color:inherit}
+  body.xa :is(.site-ctx-btn[aria-expanded="true"],.course-subnav a[aria-current],.switch-pill[aria-pressed="true"],
+      [data-gl-toggle][aria-pressed="true"],.cp-panel button[aria-pressed="true"],.set-nav-btn.is-on,.band-pill.is-on,
+      .v-pill.is-on,.opt-pill.is-on,.mp-mini-seg button.is-on,.gs-chip.is-on,.cs-pill.is-on,.tool-chip.is-on,
+      .fig-chip-btn.is-on,.err-tag-btn.is-on,.tr-blind-btn.is-on,.on-tok.is-on,.on-pf-tag.is-on,
+      .rv-chip.is-on,.rv-sk-pill.is-on,.rv-tbtn.is-on,.glp-wk.is-on,.glp-ico-btn.is-weak-on,.code-st-btn.is-on,.grd-hint-btn.is-on){
+    color:var(--ink);background:var(--selection-bg);border:1px solid var(--selection-line);box-shadow:none;
+  }
+  body.xa .is-on :is(.arena-badge,.rv-private-badge),body.xa .cs-pill.is-on b{color:var(--ink);background:var(--lab-surface);border-color:var(--selection-line)}
 }
 </style>
 <style>
@@ -4208,11 +4253,11 @@ body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-w
 
 @media screen{
   body:not(:has(#mv-scroll.is-on[data-read-mode="scroll"])) :is(.scroll-ribbon-wrap,.mob-stage-bar,.rail){display:none!important}
-  .mob-stage-bar.is-node-track{display:flex}
+  body.is-focus .mob-stage-bar{display:flex}
   .is-node-track ~ #mv-scroll [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h,56px) + 72px)}
 }
 .scroll-ribbon-wrap{
-  position:fixed;left:0;right:0;top:var(--topbar-h,56px);height:5px;z-index:79;
+  position:fixed;left:0;right:0;top:var(--topbar-h,56px);height:5px;transform:translateY(-100%);z-index:81;
   background:var(--lab-surface-3);border-bottom:1.5px solid var(--line);
   pointer-events:none;
 }
@@ -4305,6 +4350,13 @@ body.has-side-drawer.is-side-open .side{transform:translate3d(0,0,0)}
   padding:2px 4px 11px;margin-bottom:8px;border-bottom:1px solid var(--lab-border-soft);
 }
 body.has-side-drawer .side-drawer-hd{display:flex}
+.course-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 16px}
+.course-shortcuts a{
+  display:grid;place-items:center;min-height:40px;padding:4px;border-radius:10px;
+  color:var(--ink);font:700 13px/1.4 var(--sans);text-decoration:none;
+  background:var(--lab-surface-2);border:1px solid var(--lab-border-soft);
+}
+.course-shortcuts a:is(:focus-visible,:hover){border-color:var(--accent);background:var(--accent-soft)}
 .side-drawer-hd span{font:800 13.5px var(--round);color:var(--ink)}
 .side-drawer-close{
   border:1.5px solid var(--lab-border-soft);border-radius:8px;background:var(--lab-surface-2);
@@ -4380,7 +4432,7 @@ body.is-focus .rail{display:none!important}
 .stage-list li.is-cur a{color:var(--ink);font-weight:800}
 .stage-list li.is-cur a i{background:var(--primary);transform:scale(1.24)}
 
-/* 移动/平板/折叠 53px 吸顶阶段条：紧贴顶栏下沿 + 实底防透字掩蔽层 */
+/* 移动/平板/折叠 53px 吸顶阶段条：紧贴顶栏下沿 + 实底防透字 */
 .mob-stage-bar{
   display:none;
   position:sticky;top:var(--topbar-h,56px);z-index:35;
@@ -4388,10 +4440,6 @@ body.is-focus .rail{display:none!important}
   background:var(--lab-surface);border:2px solid var(--line);border-radius:14px;
   padding:4px 8px 4px 12px;margin-bottom:16px;
   box-shadow:3px 3px 0 var(--line);
-}
-.mob-stage-bar::before{
-  content:"";position:absolute;left:-14px;right:-14px;top:-8px;height:24px;
-  background:var(--bg);z-index:-1;pointer-events:none;
 }
 .mob-stage-pct{
   flex:0 0 auto;padding-right:10px;border-right:1.5px solid var(--lab-border-soft);
@@ -4427,11 +4475,11 @@ body.is-focus .rail{display:none!important}
   body.has-side-drawer .app{grid-template-columns:minmax(0,var(--read-max,760px));justify-content:center;padding:0 24px}
   body.has-side-drawer .app > main{grid-column:1}
   .mob-stage-bar{display:flex}
-  body.is-focus .mob-stage-bar{display:flex}
   [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h,56px) + 70px)}
 }
 @media screen and (max-width:860px){
   .side-edge-zone{display:none!important}
+  .side-drawer-close{min-height:40px}
   body.has-side-drawer .app{padding:0 18px}
   /* 移动端 / 触屏：Apple Books 式底部圆角目录面板，绝不与 iOS 左缘返回冲突 */
   body.has-side-drawer .side{
@@ -4452,6 +4500,7 @@ body.is-focus .rail{display:none!important}
 }
 @media (hover:none){
   .side-edge-zone{display:none!important}
+  .side-drawer-close{min-height:40px}
 }
 
 
@@ -4715,22 +4764,21 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
   .lesson-neighbors > *{font:700 14px/1.6 var(--sans);padding:10px 0;color:var(--ink2)}
   .lesson-neighbors a{color:var(--accent)}
 }
-@media screen and (width < 720px){
+@media screen and (max-width:720px){
   body.xa.has-topbar.has-side-drawer .app main{padding-top:4px}
-  body.has-side-drawer>.course-subnav{padding-block:4px}
   body.xa .app main > .crumb{margin-bottom:8px;gap:4px;line-height:1.4}
   body.xa .app main > h1{margin-block:4px 6px;line-height:1.24}
-  body.xa .app main > .en{margin-bottom:9px;line-height:1.35}
-  body.xa .app main > .dek{margin-bottom:12px;line-height:1.55;font-size:.96em}
+  body.xa .app main > .en{margin-bottom:6px;line-height:1.3;font-size:14px}
+  body.xa .app main > .dek{margin-bottom:8px;line-height:1.5;font-size:15px}
   body.xa .app main > .mob-stage-bar{margin-bottom:10px}
-  body.xa .app main > .meta{gap:6px;margin-bottom:12px}
-  body.xa .app main > .meta .pill{padding:3px 8px;font-size:12px}
+  body.xa .app main > .meta{gap:4px 14px;margin-bottom:10px}
+  body.xa .app main > .meta .pill{padding:0;font-size:13px;background:none;border:0;box-shadow:none;color:var(--ink2)}
   body.xa .app main > .lesson-dock{padding:6px;gap:5px;margin-bottom:12px}
   .lesson-dock-l{position:relative;width:100%;gap:4px}
   body:not(.mv-alt) .lesson-dock-l{flex-wrap:nowrap;align-items:center;justify-content:space-between}
   .lesson-dock-l .mv-seg{gap:1px;padding:2px;min-width:0}
-  .lesson-dock-l .mv-seg button{padding:4px clamp(4px,1.55vw,10px);min-height:30px;font-size:12px}
-  body:not(.mv-alt) .lesson-dock-l .lesson-tools{display:inline-flex;min-height:36px;align-items:center;
+  .lesson-dock-l .mv-seg button{padding:4px clamp(4px,1.55vw,10px);min-height:40px;font-size:12px}
+  body:not(.mv-alt) .lesson-dock-l .lesson-tools{display:inline-flex;min-height:40px;align-items:center;
     justify-content:center;padding:5px 8px;white-space:nowrap;font-size:12px}
   .lesson-tools[aria-expanded="true"]{color:var(--accent);background:var(--accent-soft)}
   .lesson-dock-l .lesson-dock-r{
@@ -4740,15 +4788,15 @@ dialog.a4-img-dlg::backdrop{background:rgba(18,16,26,.54)}
     background:var(--lab-surface);box-shadow:0 8px 28px #080d2826;transform-origin:top right;
   }
   .lesson-dock-l .lesson-dock-r[hidden],body:not(.mv-alt) .lesson-dock-l .mv-seg:has([data-mv-view]){display:none}
-  .lesson-dock-r > button{justify-content:flex-start;min-height:36px;font-size:13px}
+  .lesson-dock-r > button{justify-content:flex-start;min-height:40px;font-size:13px}
   .lesson-dock-r [data-mv-view]{color:var(--ink);background:var(--lab-surface-2);
     border:1px solid var(--lab-border-soft);border-radius:10px;font:700 13px var(--sans);text-align:left;padding:6px 12px}
   .read-banner .lesson-dock-r > :not([data-mv-view],[data-reset-lesson]){display:none!important}
   .lesson-dock-l:has(.lesson-tools[aria-expanded="true"]){z-index:26}
 }
 @media screen and (max-width:365px){
-  .lesson-dock-l .mv-seg button{padding-inline:3px;font-size:11px}
-  body:not(.mv-alt) .lesson-dock-l .lesson-tools{padding-inline:5px;font-size:11px}
+  .lesson-dock-l .mv-seg button{padding-inline:3px;font-size:12px}
+  body:not(.mv-alt) .lesson-dock-l .lesson-tools{padding-inline:5px;font-size:12px}
 }
 </style>
 <style>
@@ -6377,11 +6425,6 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
 .read-hop:hover{border-color:var(--accent)}
 @media screen{
   /* 星图与精读独占导航以下的整页。工具坞和出口按需换位，正文从不搬动。 */
-  /* 节内星图复用标题上方留白，画布仍从全局顶栏底边开始。 */
-  body:has(#mv-scroll.is-on[data-read-mode="starmap"])>.course-subnav{
-    position:relative;z-index:1;height:42px;margin:0 0 -42px;max-width:none;padding:4px 4%;
-  }
-  #lesson-starmap-stage .read-banner{padding-top:54px}
   html:has(#mv-scroll.is-on[data-read-mode="starmap"]){scrollbar-gutter:auto}
   body.has-side-drawer .app:has(#mv-scroll.is-on:not([data-read-mode="scroll"])){
     max-width:none;padding:0;grid-template-columns:minmax(0,1fr)!important;
@@ -6412,19 +6455,31 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     min-height:min-content;
     background:var(--bg);
   }
-  .read-banner{padding:clamp(16px,4vh,48px) 4% 0;display:flex;justify-content:space-between;align-items:start;gap:24px}
-  .read-trail{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--ink2);font:600 13px/1.5 var(--sans)}
-  .read-banner h1{font-size:clamp(24px,2.45vw,38px);margin:12px 0;letter-spacing:-.02em}
-  @media(min-width:1001px){.read-banner h1{text-wrap:balance}}
-  .read-count{
-    display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:99px;
-    color:var(--accent-ink,var(--accent));background:color-mix(in srgb,var(--accent) 9%,var(--lab-surface));
+  .read-banner{
+    padding:12px 3% 0;display:flex;justify-content:space-between;align-items:center;
+    gap:18px;pointer-events:none;
   }
-  .read-count::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .read-banner > div:first-child{
+    display:flex;align-items:center;gap:12px;min-width:0;padding:0 12px;position:relative;
+    background:color-mix(in srgb,var(--paper) 88%,transparent);border-radius:15px;
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);pointer-events:auto;
+  }
+  .read-banner .read-map{flex:none;font:700 13px var(--sans)}
+  .read-banner h1{min-width:0;margin:0;font-size:clamp(16px,1.45vw,22px);letter-spacing:-.02em}
+  [data-map-title]{
+    display:block;width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+    color:inherit;border:0;background:none;font:inherit;text-align:left;cursor:pointer;padding:8px 0;min-height:40px;
+  }
+  [data-map-title][aria-expanded="true"]{white-space:normal;overflow-wrap:anywhere}
+  .read-count{color:var(--ink);font:700 14px/1.4 var(--sans);font-variant-numeric:tabular-nums}
+  .read-banner .lesson-progress{flex:none}
+  .read-banner [data-light-all]{font-size:12px;white-space:nowrap}
+  .read-banner .lesson-progress:has([data-light-all]:not([hidden])) .read-count{display:none}
+  .read-sheet .lesson-progress:has(button[hidden]){display:none}
   main:has(#mv-scroll.is-on[data-read-mode="starmap"]) > .lesson-dock{display:none}
   .read-banner .lesson-dock-l{flex:none;max-width:100%;align-items:flex-start}
   #lesson-starmap-stage .mv-seg{background:var(--paper)}
-  #lesson-starmap-stage .mv-seg button{min-height:32px}
+  @media(min-width:721px){#lesson-starmap-stage .mv-seg button{min-height:32px}}
   .lsm-canvas{
     position:absolute;inset:0;width:100%;height:100%;z-index:-1;
     touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:grab;
@@ -6432,26 +6487,21 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
   .lsm-canvas:active{cursor:grabbing}
   .lsm-canvas:focus-visible{outline:2px solid var(--orbit);outline-offset:-3px}
   .lsm-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .read-banner{pointer-events:none}
-  .read-banner > div:first-child{
-    background:color-mix(in srgb,var(--paper) 94%,transparent);border-radius:16px;
-    padding:10px 14px;margin:-10px -14px;pointer-events:auto;
-  }
   .read-banner :is(a,button,.lesson-dock-l){pointer-events:auto}
   .lsm-controls{
-    position:absolute;bottom:0;left:0;display:flex;align-items:center;gap:2px;padding:4px;margin:0 4% max(16px,env(safe-area-inset-bottom));
+    position:absolute;bottom:0;left:0;display:flex;align-items:center;gap:2px;padding:0;margin:0 3% max(8px,env(safe-area-inset-bottom));
     background:var(--paper);border:1px solid var(--trace);border-radius:14px;box-shadow:0 3px 12px #13253e12;
     color:var(--ink);font:700 13px/1 var(--sans);font-variant-numeric:tabular-nums;
   }
   .lsm-controls output{min-width:5ch;text-align:center}
   .lsm-controls button{
-    min-width:38px;min-height:38px;padding:0 9px;border:0;border-radius:10px;background:transparent;
+    min-width:40px;min-height:34px;padding:0 9px;border:0;border-radius:10px;background:transparent;
     color:inherit;cursor:pointer;font:inherit;touch-action:manipulation;
   }
   .lsm-controls button:not([data-lsm="fit"]){font-size:20px}
   .lsm-controls button:is(:hover,:focus-visible){color:var(--orbit);background:var(--glow)}
   @media(pointer:coarse){
-    .lsm-controls button{min-width:44px;min-height:44px}
+    .lsm-controls button{min-width:44px;min-height:36px}
   }
   [data-read-mode="starmap"] .read-exits{display:none}
   /* 精读工具条随文滚走，不在固定顶栏下方叠加第二层遮挡。 */
@@ -6470,7 +6520,7 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
   [data-read-mode="node"] .read-step{display:flex}
   [data-read-mode="node"] .read-exits[hidden]{display:none}
   [data-read-mode="node"] :is(.edge-unit,[data-host-idx],h2,.fx){scroll-margin-top:calc(var(--topbar-h,56px) + 24px)}
-  html[data-style="brutalist"] :is(.read-hop,.read-count){
+  html[data-style="brutalist"] .read-hop{
     border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);border-radius:8px;
   }
   [data-palette="astrolabe"] [data-read-mode="starmap"] #lesson-starmap-stage{
@@ -6485,8 +6535,12 @@ html[data-style="brutalist"] .bo-dict-link{border:2px solid var(--line)}
     .read-banner .mv-seg button{padding-inline:8px}
   }
   @media(max-width:720px){
-    .read-banner{gap:9px;flex-direction:column;padding:12px 4% 0}
-    .read-banner h1{margin:6px 0;font-size:21px}
+    .read-banner{gap:5px;flex-direction:column;padding:6px 3% 0;align-items:stretch}
+    .read-banner > div:first-child{gap:10px;justify-content:space-between}
+    .read-banner .read-map{display:none}
+    .read-banner h1{font-size:16px}
+    .read-banner .read-guide button{min-width:64px}
+    .lesson-dock-l .read-guide button{min-width:54px}
     .read-head{gap:8px;flex-basis:100%}
     .read-head-title{font-size:17px}
     .read-step .lab-btn{width:100%}
@@ -6562,7 +6616,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
   <div class="site-bar-in">
     <div class="site-bar-l">
       <a class="site-brand" href="../../../../index.html"><span class="dot"></span><span>Learn</span></a>
-      <button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">综合科学 · 生物学 §3.1</span><span class="site-ctx-short">§3.1 目录</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>
+      <button type="button" class="site-ctx-btn" id="btn-topbar-toc" aria-expanded="false" aria-controls="course-side-drawer" aria-label="打开课程目录" data-press><span class="site-ctx-full">综合科学 · 生物学 §3.1 目录</span><span class="site-ctx-short">§3.1 目录</span><span class="site-ctx-chev" aria-hidden="true">▾</span></button>
     </div>
 
     <div class="site-actions">
@@ -6573,9 +6627,6 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     </div>
   </div>
 </header>
-<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
-    <a href="../../index.html" aria-current="page">星图与目录</a><a href="../../glossary.html">双语词典</a><a href="../../exam-midterm.html">期中冲刺</a><a href="../../exam-final.html">期末冲刺</a>
-  </nav>
 <div class="side-edge-zone" id="side-edge-zone">
   <button type="button" class="side-handle" id="btn-side-handle" aria-label="展开课程目录" aria-expanded="false" aria-controls="course-side-drawer">
     <span class="side-handle-bar" aria-hidden="true"></span>
@@ -6589,9 +6640,9 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">综合科学 · 生物学 ↗</a></div>
-    <ul class="tree tree-exams" style="margin-bottom:10px">
-      <li class="tree-exam"><a href="../../../../courses/biol110/glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg><span>本课双语术语词典</span></a></li>
-    </ul>
+    <nav class="course-shortcuts" aria-label="课程导航">
+    <a href="../../index.html">星图与目录</a><a href="../../glossary.html">双语词典</a><a href="../../exam-midterm.html">期中冲刺</a><a href="../../exam-final.html">期末冲刺</a>
+  </nav>
     <div class="grp">第 1 周 生命主题、生物大分子与细胞结构</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w1/1.1/index.html">1.1 生命科学的五大主题与科学方法</a></li>
@@ -6621,9 +6672,6 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <li><a href="../../../../courses/biol110/w4/4.3/index.html">4.3 染色体遗传基础：伴性遗传、连锁作图与不分离异常</a></li>
         <li><a href="../../../../courses/biol110/w4/4.4/index.html">4.4 Lab 3 专题：光学显微镜、大蒜根尖有丝分裂与分裂指数</a></li>
       </ul>
-      <ul class="tree tree-exams">
-        <li class="tree-exam"><a href="../../../../courses/biol110/exam-midterm.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg><span>W1–W4 期中复习（12 盲测 + 15 快判）</span></a></li>
-      </ul>
       <div class="grp">第 5 周 DNA 复制、中心法则、基因表达调控与 Lab 4</div>
       <ul class="tree">
         <li><a href="../../../../courses/biol110/w5/5.1/index.html">5.1 DNA 结构与半保留复制：前导链、后随链与错配修复</a></li>
@@ -6645,9 +6693,6 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <li><a href="../../../../courses/biol110/w7/7.3/index.html">7.3 植物信号与行为：五大植物激素与光周期开花</a></li>
         <li><a href="../../../../courses/biol110/w7/7.4/index.html">7.4 动物抗感染防御：固有免疫、适应性免疫与二次应答</a></li>
       </ul>
-      <ul class="tree tree-exams">
-        <li class="tree-exam"><a href="../../../../courses/biol110/exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg><span>期末全书复习（15 盲测 + 18 快判）</span></a></li>
-      </ul>
   </aside>
   <main id="main-content">
     <div class="crumb"><a class="read-map" href="../../index.html">← 课程星图</a><span>/</span><a href="../../index.html" style="color:var(--accent-ink,var(--accent));text-decoration:none;font-weight:800">综合科学 · 生物学</a><span>/</span><span>第 3 周 细胞呼吸、光合作用、有丝分裂与 Lab 2</span><span>/</span><b>3.1</b></div>
@@ -6655,8 +6700,9 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
     <div class="en xa-latin">3.1 Ch10 (Part 1) · Redox (OIL RIG), Glycolysis & Citric Acid Cycle</div>
     <p class="dek">同样是把一分子葡萄糖彻底烧成二氧化碳和水，篝火一秒就把细胞烧成灰，活细胞却能把能量温柔地装进 ~32 个 ATP 里。秘密就在「分步夺走电子」——这一节把氧化还原、糖酵解、丙酮酸氧化与柠檬酸循环的场所和账单彻底算清。</p>
     <div class="meta">
-      <span class="pill hi">28 分钟</span>
+      <span class="pill">28 分钟</span>
       <span class="pill">5 道自测</span>
+      <span class="pill" data-read-progress aria-live="polite">已点亮 0/4</span>
 
     </div>
     <nav class="mob-stage-bar is-node-track" aria-label="本节阶段航图">
@@ -6670,8 +6716,8 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
       </div>
       <div class="lesson-dock-l">
         <div class="read-guide mv-seg" data-slide-group data-slide-clip role="group" aria-label="本节阅读模式">
-          <button type="button" data-read-to="starmap" aria-pressed="false">节内星图</button>
-          <button type="button" class="is-on" data-read-to="scroll" aria-pressed="true">整节顺读</button>
+          <button type="button" data-read-to="starmap" aria-pressed="false">星图</button>
+          <button type="button" class="is-on" data-read-to="scroll" aria-pressed="true">顺读</button>
         </div>
         <div class="mv-seg lesson-views" data-slide-group role="group" aria-label="切换学习视图">
           <button type="button" class="is-on" data-mv-view="scroll">返回学案</button>
@@ -6701,12 +6747,12 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         <span class="lsm-live" aria-live="polite"></span>
         <header class="read-banner">
           <div>
-            <div class="read-trail"><a class="read-map" href="../../index.html">← 课程星图</a><span>综合科学 · 生物学 第 3 周 §3.1</span></div>
-            <h1>细胞呼吸（上）：氧化还原、糖酵解与柠檬酸循环</h1>
+            <a class="read-map" href="../../index.html" aria-label="返回课程星图">← 课程星图</a>
+            <h1><button type="button" aria-expanded="false" data-map-title>§3.1 细胞呼吸（上）：氧化还原、糖酵解与柠檬酸循环</button></h1>
             <div class="lesson-progress">
-    <span class="read-count" aria-live="polite">内容块点亮 0/4</span>
-    <button type="button" data-light-all hidden>本节自测已全通，一键点亮全部内容块</button>
-  </div>
+              <span class="read-count" aria-live="polite">0/4</span>
+              <button type="button" data-light-all hidden aria-label="本节自测已全部通过，点亮全部内容块">全部点亮</button>
+            </div>
           </div>
         </header>
         <div class="lsm-controls" data-pz-ignore role="group" aria-label="星图缩放">
@@ -6717,10 +6763,7 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
         </div>
       </section>
       <div class="read-sheet">
-        <div class="lesson-progress">
-    <span class="read-count" aria-live="polite">内容块点亮 0/4</span>
-    <button type="button" data-light-all hidden>本节自测已全通，一键点亮全部内容块</button>
-  </div>
+        <div class="lesson-progress"><button type="button" data-light-all hidden aria-label="本节自测已全部通过，点亮全部内容块">全部点亮</button></div>
         <div id="lesson-blocks">
 <div class="edge-unit" data-idx="0" id="st-node-1" data-stage-anchor="st-node-1">
   <div class="edge-grid">
@@ -7829,7 +7872,10 @@ html[data-motion="off"] :is(#lesson-starmap-stage,#lesson-starmap-stage *){anima
       </div>
       <div class="xa-prog"><i id="rail-bar"></i><i class="rest"></i></div>
     </div>
-
+    <div class="box">
+      <h2 class="rail-hd">认知阶段航图</h2>
+      <ul class="stage-list" id="stage-list-desk" data-slide-group><li class="is-cur"><a href="#st-node-1" data-stage-target="st-node-1" aria-current="location"><i></i><span>01 氧化还原与电子载体</span></a></li><li><a href="#st-node-2" data-stage-target="st-node-2"><i></i><span>02 追踪葡萄糖的碳</span></a></li><li><a href="#st-node-3" data-stage-target="st-node-3"><i></i><span>03 各阶段场所与产物</span></a></li><li><a href="#st-node-4" data-stage-target="st-node-4"><i></i><span>04 呼吸收支自测</span></a></li></ul>
+    </div>
     <div class="box">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px">
         <h2 class="rail-hd" style="margin:0">本节自测</h2>
@@ -8648,6 +8694,16 @@ document.addEventListener("DOMContentLoaded",function(){
   };
 
   /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 四次缓入缓出） ── */
+  function createScrollClock(duration, trackingAnchor) {
+  const maxStep = trackingAnchor ? 50 : Infinity;
+  let previous, elapsed = 0;
+  return now => {
+    const delta = now - (previous ?? now);
+    previous = now;
+    elapsed += Math.max(0, Math.min(delta, maxStep));
+    return Math.min(1, elapsed / duration);
+  };
+}
   var scrollRaf=0, trackingAnchor=false;
   function finishLabScroll(){
     scrollRaf=0;
@@ -8689,11 +8745,10 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     var autoDur=Math.round(Math.min(820,550+Math.sqrt(dist)*(mode==="gentle"?5:4)));
     var dur=(opts&&opts.duration)?Math.max(320,Math.min(1200,opts.duration)):autoDur;
-    var t0=0;
+    var progress=createScrollClock(dur,dynamic);
     function ease(p){return p<0.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2;}
     function step(now){
-      if(!t0) t0=now;
-      var p=Math.min(1,(now-t0)/dur);
+      var p=progress(now);
       // 只重测当前锚点。最后一帧也以最新布局为准，不留下异步回拉。
       if(dynamic) dest=destination();
       if(dest===null){finishLabScroll();return;}
@@ -9463,6 +9518,12 @@ window.__learnIcon=window.__labIcon=(function(){
     } catch (error) { return { ok: false, error }; }
   }
   return {
+    // 所有课程共用一个存储键。两个页面须在同一把锁内重新读取、合并并写回。
+    // 保留原同步方法供离线迁移和内存校验使用。
+    withNotesLock(write) {
+      const locks = globalThis.navigator?.locks;
+      return locks ? locks.request(key, write) : write();
+    },
     getNotesMap() { try { return read(); } catch { return {}; } },
     importNotes,
     // Never write a tab's cached lesson back over a newly restored backup.
@@ -10681,8 +10742,14 @@ window.__learnIcon=window.__labIcon=(function(){
     var starBtn=unit.querySelector('[data-ear-act="star"]');
     if(!card || !ear || !popover) return;
 
-    function update(edit){
-      var latest=store.updateLessonNote(LESSON_ID,idx,edit);
+    async function update(edit){
+      var latest;
+      try{
+        latest=await store.withNotesLock(function(){return store.updateLessonNote(LESSON_ID,idx,edit);});
+      }catch(err){
+        window.__learnToast?.("批注未保存，请检查存储权限","error");
+        return false;
+      }
       if(!latest) return false;
       syncLesson(latest);
       return latest[idx];
@@ -10718,15 +10785,17 @@ window.__learnIcon=window.__labIcon=(function(){
         '</div>';
       var eta=editForm.querySelector("textarea");
       eta.value=orig;
-      var applyEdit=function(){
+      var applyEdit=async function(){
+        if(eta.readOnly) return;
         var next=eta.value.trim();
         if(!next){renderUnit(noteEl);return;}
         var conflict=false;
-        if(!update(function(rec){
+        eta.readOnly=true;
+        if(!await update(function(rec){
           // A remote edit or deletion can change what this index refers to.
           if(rec.notes[ni]===orig) rec.notes[ni]=next;
           else {conflict=true;rec.notes.push(next);}
-        })) return;
+        })){eta.readOnly=false;return;}
         renderUnit(noteEl);
         if(window.__learnToast) window.__learnToast(conflict?"原批注已变更，修改已另存为新批注":"批注已更新");
       };
@@ -10861,8 +10930,8 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     if(starBtn){
-      starBtn.addEventListener("click",function(){
-        var rec=update(function(latest){latest.starred=!latest.starred;});
+      starBtn.addEventListener("click",async function(){
+        var rec=await update(function(latest){latest.starred=!latest.starred;});
         if(!rec) return;
         window.dispatchEvent(new CustomEvent("learn:notes",{detail:{lessonId:LESSON_ID}}));
         var r=starBtn.getBoundingClientRect();
@@ -10872,10 +10941,13 @@ window.__learnIcon=window.__labIcon=(function(){
     }
 
     if(form && compFold && ta){
-      var submitNote=function(){
+      var submitNote=async function(){
         var v=ta.value.trim();
-        if(!v) return;
-        if(!update(function(rec){rec.notes.push(v);rec.collapsed=false;})) return;
+        if(!v || ta.readOnly) return;
+        ta.readOnly=true;
+        var saved=await update(function(rec){rec.notes.push(v);rec.collapsed=false;});
+        ta.readOnly=false;
+        if(!saved) return;
         ta.value="";
         closeComposer();
         if(window.__learnToast) window.__learnToast("批注已贴到卡片下方");
@@ -10902,12 +10974,13 @@ window.__learnIcon=window.__labIcon=(function(){
         var ni=Number(d.getAttribute("data-del"));
         var original=noteEl.querySelector("p").textContent;
         noteEl.classList.add("is-leaving");
-        setTimeout(function(){
-          noteEl.classList.remove("is-leaving");
-          if(!update(function(rec){
+        // 退场动画不占用锁。提交删除时再核对原文，保留期间导入的批注。
+        setTimeout(async function(){
+          if(!await update(function(rec){
             if(rec.notes[ni]!==original) return false;
             rec.notes.splice(ni,1);
           })) syncLesson(store.getNotesMap()[LESSON_ID]||{});
+          noteEl.classList.remove("is-leaving");
         },200);
       });
       listEl.addEventListener("dblclick",function(e){
@@ -11858,21 +11931,22 @@ window.__learnIcon=window.__labIcon=(function(){
   var sheetGrab=document.getElementById("side-sheet-grab");
 
   function setSideDrawer(open){
+    if(open) sideTrigger=document.activeElement===handleBtn ? handleBtn : topTocBtn;
     document.body.classList.toggle("is-side-open",open);
     if(edgeZone) edgeZone.classList.remove("is-peek");
     if(handleBtn && document.activeElement===handleBtn) handleBtn.blur();
     if(topTocBtn) topTocBtn.setAttribute("aria-expanded",open?"true":"false");
     if(handleBtn) handleBtn.setAttribute("aria-expanded",open?"true":"false");
     if(window.__labLockScroll) window.__labLockScroll(open);
-    if(open && sideEl){
-      var cur=sideEl.querySelector(".tree .cur");
-      if(cur){
-        setTimeout(function(){
-          sideEl.scrollTop=Math.max(0,cur.offsetTop-sideEl.clientHeight/2+cur.offsetHeight/2);
-        },60);
-      }
-    }
+    if(!sideEl) return;
+    sideEl.inert=!open;
+    if(open){
+      sideEl.scrollTop=0;
+      sideClose.focus({preventScroll:true});
+    }else if(sideTrigger) sideTrigger.focus({preventScroll:true});
   }
+  var sideTrigger;
+  if(sideEl && topTocBtn) sideEl.inert=true;
   function toggleSideDrawer(){
     setSideDrawer(!document.body.classList.contains("is-side-open"));
   }
@@ -13496,7 +13570,7 @@ window.__learnIcon=window.__labIcon=(function(){
     if(activeTerm?.trigger.hasAttribute("data-gl-auto")) dismissTerm();
   });
   function presentation(trigger){
-    const auto=trigger.hasAttribute("data-gl-auto");
+    const auto=trigger.matches("[data-gl-auto],[data-gl-rail]");
     if(mobileTerm.matches || (auto && document.body.classList.contains("is-focus"))) return "sheet";
     if(auto && innerWidth>=1100 && document.querySelector(".rail")?.offsetWidth) return "rail";
     return "float";
@@ -14208,7 +14282,7 @@ window.__learnIcon=window.__labIcon=(function(){
   });
 })();
 
-(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks, ledgerKeys }, installCanvas, createRenderer, observatory, mountReadingSky) {
+(function initLessonGraph({ courseId, id, nodeId, storageKey, blocks, ledgerKeys, lessonEdges }, installCanvas, createRenderer, observatory, mountReadingSky) {
   const pane = document.getElementById("mv-scroll");
   const content = document.getElementById("lesson-blocks");
   const dock = document.querySelector(".lesson-dock");
@@ -14216,7 +14290,7 @@ window.__learnIcon=window.__labIcon=(function(){
   const heading = dock.querySelector(".read-head-title");
   const stage = pane.querySelector("#lesson-starmap-stage");
   const exits = pane.querySelector(".read-exits");
-  const mapView = installCanvas(stage, blocks, exits, openNode, createRenderer, observatory, mountReadingSky);
+  const mapView = installCanvas(stage, blocks, exits, openNode, createRenderer, observatory, mountReadingSky, lessonEdges);
   const modes = tools.querySelectorAll("[data-read-to]");
   const sheet = pane.querySelector(".read-sheet");
   const next = sheet.querySelector("[data-read-next]");
@@ -14248,10 +14322,12 @@ window.__learnIcon=window.__labIcon=(function(){
     const count = blocks.filter(block => done.has(block.id)).length;
     const ledger = store.getLedger();
     const ok = drillKeys.filter(key => ledger[key]?.state === "ok").length;
-    const tests = drillKeys.length ? " · 自测掌握 " + ok + "/" + drillKeys.length : "";
-    pane.querySelectorAll(".read-count").forEach(el => {
-      el.textContent = "内容块点亮 " + count + "/" + blocks.length + tests;
-    });
+    const fraction = count + "/" + blocks.length;
+    const tests = drillKeys.length ? "，自测掌握 " + ok + "/" + drillKeys.length : "";
+    for (const el of document.querySelectorAll(".read-count,[data-read-progress]")) {
+      el.textContent = (stage.contains(el) ? "" : "已点亮 ") + fraction;
+      el.setAttribute("aria-label", "已点亮 " + fraction + tests);
+    }
     const canLight = drillKeys.length > 0 && ok === drillKeys.length && count < blocks.length;
     pane.querySelectorAll("[data-light-all]").forEach(btn => { btn.hidden = !canLight; });
     mapView.progress(done);
@@ -14465,17 +14541,25 @@ window.__learnIcon=window.__labIcon=(function(){
 
   const requested = new URLSearchParams(location.search).get("node");
   const index = blocks.findIndex(block => block.id === requested);
-  let scroll = matchMedia("(width < 720px)").matches;
+  let scroll = matchMedia("(max-width:720px)").matches;
   try { scroll ||= localStorage.getItem("learn-read-mode") === "scroll"; } catch {}
   refreshProgress();
   if (/^#card-\d+/.test(location.hash)) show("scroll", -1, true);
   else if (index >= 0) openNode(index);
   else show(scroll ? "scroll" : "starmap", -1, true);
   store.upsertNode(storageKey, { visitedAt: Date.now() });
-})(JSON.parse(document.getElementById("lesson-map-data").textContent), function installLessonCanvas(stage, blocks, exits, open, createRenderer, observatory, mountReadingSky) {
+})(JSON.parse(document.getElementById("lesson-map-data").textContent), function installLessonCanvas(stage, blocks, exits, open, createRenderer, observatory, mountReadingSky, lessonEdges) {
+  const index = new Map(blocks.map((b, i) => [b.id, i]));
+  const transitions = lessonEdges?.map(e => ({ from: index.get(e.from), to: index.get(e.to), label: e.label }));
   const pane = stage.closest("#mv-scroll");
   const canvas = stage.querySelector(".lsm-canvas");
   const banner = stage.querySelector(".read-banner");
+  const titleButton = banner.querySelector("[data-map-title]");
+  titleButton.addEventListener("click", () => {
+    window.__labSwap(titleButton, () => {
+      titleButton.setAttribute("aria-expanded", String(titleButton.getAttribute("aria-expanded") !== "true"));
+    }, { height: true, fade: false });
+  });
   const controls = stage.querySelector(".lsm-controls");
   const percent = controls.querySelector("output").firstChild;
   const live = stage.querySelector(".lsm-live");
@@ -14518,11 +14602,17 @@ window.__learnIcon=window.__labIcon=(function(){
     const compact = view.w < 720;
     const hops = [...exits.querySelectorAll(".read-hop")].filter(a => !a.closest("[data-crossbridge-box][hidden]"));
     const count = blocks.length;
+    const staircase = transitions && !compact && count === 4;
     const cols = compact ? 1 : Math.min(3, count);
     const positions = count === 4 ? [[0, 0], [1, -1], [1, 1], [2, 0]] :
       count === 5 ? [[0, -1], [0, 1], [1, 0], [2, -1], [2, 1]] : null;
     width = cols * 306 + 228;
     height = 110 + Math.max(compact ? (count - 1) * 164 : 204, (hops.length - 1) * 146);
+    // 四节点采用阶梯布局，给过渡文字留出两行。窄屏收成单列。
+    if (transitions) {
+      width = (staircase ? 2 * 462 : 0) + 306 + 228;
+      height = 110 + Math.max(staircase ? 222 : (count - 1) * 204, (hops.length - 1) * 146);
+    }
     scene.edges = [];
     scene.nodes = [];
     function add(x, y, id, code, shortTitle, subtitle, link) {
@@ -14534,19 +14624,42 @@ window.__learnIcon=window.__labIcon=(function(){
     blocks.forEach((block, i) => {
       const [column, row] = compact ? [0, (i - (count - 1) / 2) * 164] :
         positions ? [positions[i][0], positions[i][1] * 102] : [Math.floor(i * cols / count), i % 2 ? -102 : 102];
-      add(column * 306, (height - 110) / 2 + row, block.id,
+      const x = !transitions ? column * 306 : staircase ? Math.ceil(i / 2) * 462 : 0;
+      const offset = !transitions ? row : staircase ? (i < 2 ? -111 : 111) : (i - (count - 1) / 2) * 204;
+      add(x, (height - 110) / 2 + offset, block.id,
         String(i + 1).padStart(2, "0") + "   " + (kinds[block.kind] || "概念"), block.title, block.blockIndices.length + " 个内容块");
     });
     hops.forEach((a, i) => {
       const title = a.querySelector("b").textContent;
       const label = a.querySelector("span")?.textContent?.trim();
       const code = (a.dataset.exitGroup || label || "本节终点").slice(0, 28);
-      add(cols * 306, (height - 110) / 2 + (i - (hops.length - 1) / 2) * 146, a.href,
+      add(width - 228, (height - 110) / 2 + (i - (hops.length - 1) / 2) * 146, a.href,
         code, title, label, a);
     });
-    for (let to = 1; to < scene.nodes.length; to++) {
-      const from = Math.min(to, count) - 1;
+    const links = transitions ? [...transitions] : [];
+    for (let to = transitions ? count : 1; to < scene.nodes.length; to++) {
+      links.push({ from: Math.min(to, count) - 1, to });
+    }
+    for (const { from, to, label } of links) {
       const a = scene.nodes[from].n, b = scene.nodes[to].n;
+      if (label) {
+        const horizontal = a.x !== b.x;
+        const dx = horizontal ? Math.sign(b.x - a.x) * 114 : 0;
+        const dy = horizontal ? 0 : Math.sign(b.y - a.y) * 55;
+        const x = a.x + 114 + dx, y = a.y + 55 + dy, u = b.x + 114 - dx, v = b.y + 55 - dy;
+        const cx = (x + u) / 2, cy = (y + v) / 2;
+        const chars = [...label];
+        const perLine = Math.ceil(chars.length / Math.ceil(chars.length / 13));
+        const lines = [];
+        for (let i = 0; i < chars.length; i += perLine) lines.push(chars.slice(i, i + perLine).join(""));
+        const h = 20 * lines.length + 10;
+        const d = `M${x} ${y} L${u} ${v}`;
+        scene.edges.push({ from, to, d, path: new Path2D(d), edge: { type: "prereq", label, lines, labelPos: { x: cx, y: cy } },
+          tag: renderer.box(cx - 106, cy - h / 2, 212, h, 10),
+          x: Math.min(x, u, cx - 106), y: Math.min(y, v, cy - h / 2),
+          w: Math.max(212, Math.abs(x - u)), h: Math.max(h, Math.abs(y - v)) });
+        continue;
+      }
       const x = a.x + a.w, y = a.y + 55, u = b.x, v = b.y + 55;
       const mid = u > x ? (x + u) / 2 : (y + v) / 2;
       const d = `M${x} ${y} ` + (u > x
@@ -14570,8 +14683,11 @@ window.__learnIcon=window.__labIcon=(function(){
   }
   function fit(smooth) {
     const space = view.h - top - bottom;
-    const scale = clamp(Math.min((view.w - 32) / (width + 64), (space - 28) / height), .45, 1.15);
-    move({ scale, tx: (view.w - scale * width) / 2, ty: top + (space - height * scale) / 2 }, smooth);
+    // 窄屏单列的回折线最多向外延伸 40 个逻辑像素，出口右侧无需预留折线。
+    const compact = view.w < 720;
+    const scale = clamp(Math.min((view.w - (compact ? 16 : 32)) / (width + (compact ? 40 : 64)),
+      (space - (compact ? 8 : 28)) / height), .45, 1.15);
+    move({ scale, tx: (view.w - scale * (width - (compact ? 40 : 0))) / 2, ty: top + (space - height * scale) / 2 }, smooth);
   }
   function zoom(x, y, factor, smooth = false) {
     const from = smooth && tween ? tween.next : view;
@@ -14606,7 +14722,7 @@ window.__learnIcon=window.__labIcon=(function(){
     if (!active) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    const head = banner.offsetHeight + 14, foot = controls.offsetHeight + 20;
+    const head = banner.offsetHeight + 8, foot = canvas.clientHeight - controls.offsetTop + 6;
     const changed = !ready || w !== view.w || h !== view.h || top !== head || bottom !== foot;
     const rebuild = !ready || (w < 720) !== (view.w < 720);
     view.w = w; view.h = h; top = head; bottom = foot;
@@ -14788,7 +14904,7 @@ window.__learnIcon=window.__labIcon=(function(){
     getNodeRect: i => i >= 0 && i < blocks.length ? project(i) : null,
     getExitRect: i => i >= 0 ? project(blocks.length + i) : null,
     get nodes() { return blocks.map(({ id, title }) => ({ id, title, lit: lit.has(id) })); },
-    get edges() { return scene.edges.map(({ from, to, d, hot, upstream }) => ({ from, to, d, hot, upstream })); },
+    get edges() { return scene.edges.map(({ from, to, d, hot, upstream, edge }) => ({ from, to, d, hot, upstream, label: edge.label })); },
     get exits() { return scene.nodes.slice(blocks.length).map(({ href, code, bridge }) => ({ href, code, bridge })); },
     stats: () => ({ ...renderer.stats(), selected, hovered, ambient, paused: !active, pending: !!raf,
       timer: !!timer, animating: !!tween, edges: scene.edges.length, hot: scene.edges.filter(e => e.hot).length }),
@@ -14901,7 +15017,7 @@ window.__learnIcon=window.__labIcon=(function(){
     });
     const face = read("sans");
     fonts = { title: "750 17px " + face, sub: "500 12px " + face, meta: "700 12px " + face,
-      group: "750 18px " + face, code: "800 13px " + face, mark: "800 29px " + face,
+      group: "750 18px " + face, transition: "650 15px " + face, code: "800 13px " + face, mark: "800 29px " + face,
       exam: "700 14px " + face };
     card = box(0, 0, cardW, height, bold ? 4 : 14);
     // Cool through warm, keeping every wash inside the current palette.
@@ -15129,7 +15245,8 @@ window.__learnIcon=window.__labIcon=(function(){
     text(g.mark, g.x + 16, g.y + 39, fonts.mark, accent, 59);
     ctx.globalAlpha = fade;
     text(g.title, g.x + 84, g.y + 39, fonts.group, ink, g.w - 148);
-    text(g.count, g.x + g.w - 48, g.y + 39, fonts.code, muted, 38);
+    if (g.members.length) text(g.count, g.x + g.w - 48, g.y + 39, fonts.code, muted, 38);
+    else text(g.count, g.x + 84, g.y + 74, fonts.group, muted, g.w - 100);
   }
   function wire(link, fade) {
     const { accent, upstream, muted, paper, ink, astro } = colors;
@@ -15137,6 +15254,17 @@ window.__learnIcon=window.__labIcon=(function(){
     const tone = link.upstream ? upstream : accent;
     ctx.globalAlpha = fade * link.opacity;
     stroke(path, hot || link.lit ? tone : muted, hot ? 3.1 : link.quiet ? 1.1 : edge.type === "prereq" ? 2.2 : 1.35);
+    if (edge.lines) {
+      const { x, y } = edge.labelPos;
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = paper;
+      ctx.fill(link.tag);
+      ctx.textAlign = "center";
+      edge.lines.forEach((line, i) => text(line, x, y + (i - (edge.lines.length - 1) / 2) * 20,
+        fonts.transition, ink, 202));
+      ctx.textAlign = "left";
+      return;
+    }
     if (!hot) return;
     if (astro || lesson) {
       ctx.setLineDash([2, 57]);
@@ -15382,7 +15510,16 @@ window.__learnIcon=window.__labIcon=(function(){
   function tile({ item: root, w, h }, name, seconds = 0, delay = 0) {
     const id = uid + "-" + name;
     const pattern = svg(root, "pattern", { id, width: w, height: h, patternUnits: "userSpaceOnUse" });
-    const field = svg(root, "rect", { width: "100%", height: "100%", fill: "url(#" + id + ")" });
+    const fill = "url(#" + id + ")";
+    // 阅读页中央由遮罩完全遮挡。只绘制两侧可见部分，共用原点、渐隐和星烁时钟。
+    const field = reading ? svg(root, "g", { fill }) : svg(root, "rect", { width: "100%", height: "100%", fill });
+    if (reading) {
+      const width = "max(0px, calc(50% - var(--clear-half)))";
+      svg(field, "rect", { height: "100%" }).style.width = width;
+      const right = svg(field, "rect", { height: "100%" });
+      right.style.width = width;
+      right.style.x = "calc(50% + var(--clear-half))";
+    }
     if (seconds) {
       field.classList.add("sm-twinkle");
       pulses.push({ field, period: seconds * 1000, phase: delay * 1000 });
@@ -15655,7 +15792,7 @@ window.__learnIcon=window.__labIcon=(function(){
   const print = left.querySelector('[data-mv-view="print"]');
   const views = print.parentElement;
   const actions = [...views.querySelectorAll('[data-mv-view]:not([data-mv-view="scroll"])')];
-  const small = matchMedia("(width < 720px)");
+  const small = matchMedia("(max-width:720px)");
   const expanded = () => trigger.getAttribute("aria-expanded") === "true";
   function toggle(open) {
     trigger.setAttribute("aria-expanded", String(open));

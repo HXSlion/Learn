@@ -7,7 +7,7 @@
    ============================================================ */
 
 import { IC } from "../core/icons.mjs";
-import { siteTopbar, courseSubnav, SITE_FAVICON } from "../core/chrome.mjs";
+import { FILTER_SHEET, installFilterSheet, siteTopbar, courseSubnav, SITE_FAVICON } from "../core/chrome.mjs";
 import { GLOBAL_SEARCH_CSS, siteSearchMount } from "../core/search.mjs";
 import { EARLY_HYDRATE_SCRIPT, THEME_RUNTIME_JS } from "../core/theme.mjs";
 import { MOTION_CSS, MOTION_JS } from "../core/motion.mjs";
@@ -33,29 +33,18 @@ html[data-style="brutalist"] .glp-head{border-bottom:2px dashed var(--line-hair)
 .glp-crumb a{display:inline-flex;align-items:center;min-height:24px;color:var(--accent-ink,var(--accent));text-decoration:none;font-weight:800}
 .glp-crumb a:hover{text-decoration:underline}
 .glp-head h1{margin:0 0 6px;font:800 clamp(24px,3.2vw,34px)/1.2 var(--round);color:var(--ink)}
-.glp-head p{margin:0;font-size:14px;line-height:1.7;color:var(--ink2);max-width:48em}
 .glp-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
-.glp-kpis{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px;
-}
-.glp-kpi{
-  background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);border-radius:15px;
-  padding:12px 15px;display:flex;flex-direction:column;gap:3px;
-}
-html[data-style="brutalist"] .glp-kpi{border:2px solid var(--line);box-shadow:3px 3px 0 var(--line)}
-.glp-kpi small{font:800 12px var(--sans);color:var(--ink2)}
-.glp-kpi b{font:800 24px/1.15 var(--round);color:var(--ink);font-variant-numeric:tabular-nums}
-.glp-kpi.is-core b{color:var(--accent)}
-.glp-kpi.is-weak b{color:var(--primary)}
-
+#glp-count{font:700 13px var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums}
 .glp-toolbar{
-  display:flex;flex-direction:column;gap:10px;
-  background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);
-  border-radius:16px;padding:13px 15px;margin-bottom:14px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;
+  margin-bottom:14px;
 }
-html[data-style="brutalist"] .glp-toolbar{border:2px solid var(--line);box-shadow:var(--shadow)}
-.glp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.glp-query,.glp-filters{display:contents}
+#glp-tier-seg{grid-area:1/2/2/4;justify-self:end}
+#glp-mask-seg{grid-area:2/3}
+.glp-weeks{grid-area:2/1}
+#glp-sort-seg{grid-area:2/2}
 .glp-search{
   flex:1 1 240px;min-width:0;display:flex;align-items:center;gap:8px;
   padding:8px 12px;border-radius:12px;border:1.5px solid var(--lab-border-soft);
@@ -105,7 +94,7 @@ html[data-style="brutalist"] .glp-seg{border:2px solid var(--line)}
 
 .glp-weeks{
   display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;
-  padding:5px 2px;
+  padding:5px 0;
 }
 .glp-weeks::-webkit-scrollbar{display:none}
 .glp-wk{
@@ -115,16 +104,12 @@ html[data-style="brutalist"] .glp-seg{border:2px solid var(--line)}
   -webkit-user-select:none;user-select:none;
   transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
 }
+.glp-wk:focus-visible{outline-offset:-2px}
 .glp-wk:hover{border-color:var(--accent);color:var(--ink)}
 .glp-wk.is-on{
   border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink,var(--accent));
 }
 html[data-style="brutalist"] .glp-wk{border:2px solid var(--line)}
-
-.glp-stat{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
-  margin:0 2px 12px;font:700 12.5px var(--sans);color:var(--ink2);
-}
 
 .glp-group{margin-bottom:22px}
 .glp-group-hd{
@@ -257,37 +242,39 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
 }
 
 @media (max-width:820px){
-  .glp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .glp-grid{grid-template-columns:minmax(0,1fr)}
 }
-@media (max-width:600px){
-  .glp-wrap{padding:12px 14px 72px}
-  .glp-head{padding:0;margin-bottom:8px;border:0;gap:6px}
-  .glp-head h1{font-size:18px;margin:0}
-  .glp-crumb,.glp-head p{display:none}
-  .glp-head-acts .lab-btn{font-size:12px;padding:6px 9px}
-  .glp-kpis{display:flex;gap:0;align-items:center;white-space:nowrap;margin:8px 0}
-  .glp-kpis .glp-kpi,html[data-style="brutalist"] .glp-kpi{
-    padding:0;border:0;box-shadow:none;background:none;flex-direction:row;align-items:baseline;gap:3px;
+@media (max-width:1023px){
+  .glp-wrap{padding:2px 14px 72px}
+  .glp-head,html[data-style="brutalist"] .glp-head{
+    padding:0;margin:0;gap:4px;align-items:center;flex-wrap:nowrap;border:0;
   }
-  .glp-kpi b{font-size:14px}
-  .glp-kpi small{font-size:0;order:1}
-  .glp-kpi small::after{content:attr(data-short);font-size:12px}
-  .glp-kpi+.glp-kpi::before{content:"·";margin:0 clamp(1px,1vw,6px);color:var(--ink2)}
-  /* 仅搜索框随页面吸顶，筛选项和周次随内容滚走。 */
-  .glp-toolbar,.glp-toolbar>.glp-row:first-child{display:contents}
-  .glp-toolbar>.glp-row:last-child{margin:10px 0}
-  .glp-search{position:sticky;top:var(--topbar-h);z-index:5;margin-bottom:10px;background:var(--lab-surface)}
+  .glp-head h1{font-size:clamp(15px,4.5vw,21px);margin:0;white-space:nowrap}
+  .glp-crumb{display:none}
+  .glp-head-acts .lab-btn{min-height:40px;font-size:12px;padding:6px 9px;white-space:nowrap}
+  .glp-toolbar{display:contents}
+  .glp-query{
+    position:sticky;top:var(--topbar-h);z-index:5;padding:6px 0;display:flex;align-items:center;
+    gap:8px;background:var(--bg);
+  }
+  .glp-search{padding:1px 8px;min-height:42px;gap:5px;background:var(--lab-surface)}
   .glp-search input{font-size:16px}
-  .glp-card{padding:12px 13px;scroll-margin-top:calc(var(--topbar-h) + 56px)}
-  .glp-seg{max-width:100%}
-  .glp-seg button{min-height:34px;padding:6px 8px;font-size:11.5px}
-  #glp-tier-seg{width:100%;justify-content:space-between;flex-wrap:nowrap}
-  #glp-tier-seg button{flex:1 1 auto;min-height:34px;padding:6px 3px;font-size:11px;text-align:center}
-  .glp-weeks{flex-wrap:wrap;overflow-x:visible;gap:6px}
-  .glp-wk{min-height:32px;padding:5px 10px;font-size:11.5px}
-  .glp-ico-btn{min-height:34px;padding:6px 10px;font-size:11.5px}
-  .glp-sec-link{min-height:32px;padding:5px 10px;font-size:11.5px}
+  .glp-filters{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .glp-filters button:focus-visible{outline-offset:-2px}
+  .glp-filters .glp-seg::before{grid-column:1/-1;content:attr(aria-label);font:700 13px var(--sans);color:var(--ink2)}
+  #glp-mask-seg,#glp-tier-seg,#glp-sort-seg,.glp-weeks{grid-area:auto;width:100%}
+  #glp-mask-seg{margin-bottom:8px;flex-wrap:nowrap;padding:2px}
+  #glp-mask-seg button,#glp-sort-seg button{flex:1 1 0}
+  .glp-seg button,.glp-wk{min-height:40px;padding:6px 8px;font-size:13px}
+  #glp-tier-seg,#glp-sort-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;gap:6px;background:none;border:0;border-radius:0}
+  .glp-filters .glp-seg button{background:var(--lab-surface-2)}
+  .glp-weeks{flex-wrap:nowrap;overflow-x:auto}
+  .glp-card{padding:11px 12px;gap:5px;scroll-margin-top:calc(var(--topbar-h) + 60px)}
+  .glp-group-hd{margin-bottom:5px;padding-bottom:3px}
+  .glp-group-hd h2{font-size:15px}
+  .glp-ico-btn,.glp-sec-link{min-height:40px;padding:5px 8px;font-size:12px}
+  .glp-tier,.glp-clear{font-size:12px}
+  .glp-clear{min-height:40px}
 }
 `;
 
@@ -308,7 +295,6 @@ export function buildCourseGlossaryPage({
   const bridgeCount = glossaryItems.length - coreCount;
 
   const appearances = glossaryItems.flatMap((it) => it.appearances);
-  const sectionCount = new Set(appearances.map((a) => a.secId)).size;
   const covered = new Set(appearances.map((a) => a.chId));
   const chapters = course.chapters.filter((ch) => covered.has(ch.id)).map(({ id, title }) => ({
     id, title, short: id.toUpperCase().replace(/^CH(?=\d)/, "Ch"),
@@ -406,15 +392,12 @@ export function buildCourseGlossaryPage({
   }
 
   var listEl=document.getElementById("glp-list");
-  var statEl=document.getElementById("glp-stat-txt");
   var qInp=document.getElementById("glp-q");
   var qClear=document.getElementById("glp-clear");
-  var kpiWeak=document.getElementById("kpi-weak");
   var weakTabBtn=document.querySelector('[data-glp-tier="weak"]');
 
   function syncWeakCounts(){
     var wn=countWeak();
-    if(kpiWeak) kpiWeak.textContent=String(wn);
     if(weakTabBtn) weakTabBtn.textContent="生疏词 ("+wn+")";
   }
 
@@ -481,12 +464,9 @@ export function buildCourseGlossaryPage({
       return true;
     });
 
+    document.getElementById("glp-count").textContent=filtered.length+"/"+ITEMS.length;
     var paint=function(){
       listEl.setAttribute("data-mask",state.mask);
-      if(statEl){
-        var modeTxt=state.tier==="core"?"核心精讲":(state.tier==="bridge"?"英汉衔接":(state.tier==="weak"?"生疏词本":"全部词条"));
-        statEl.textContent="当前显示 "+filtered.length+" / "+ITEMS.length+" 词，"+modeTxt+(state.mask!=="none"?"，点击卡片掀开答案":"");
-      }
       if(!filtered.length){
         var emptyTxt=state.tier==="weak"
           ? "你还没有标记生疏词。浏览词条时点右上角「生疏」，考前即可在这里集中快刷。"
@@ -570,17 +550,21 @@ export function buildCourseGlossaryPage({
     saveViewState(false);
     listEl.setAttribute("data-mask",state.mask);
     listEl.querySelectorAll(".glp-card.is-peek").forEach(function(c){c.classList.remove("is-peek");});
-    if(statEl){
-      var modeTxt=state.tier==="core"?"核心精讲":(state.tier==="bridge"?"英汉衔接":(state.tier==="weak"?"生疏词本":"全部词条"));
-      var cnt=listEl.querySelectorAll(".glp-card").length;
-      statEl.textContent="当前显示 "+cnt+" / "+ITEMS.length+" 词，"+modeTxt+(state.mask!=="none"?"，点击卡片掀开答案":"");
-    }
   });
   document.getElementById("glp-weeks").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-glp-wk]");
     if(!b) return;
     state.week=b.getAttribute("data-glp-wk");
     document.querySelectorAll("#glp-weeks [data-glp-wk]").forEach(function(x){x.classList.toggle("is-on",x===b);});
+    saveViewState(false);
+    render(true);
+  });
+  document.querySelector("[data-filter-reset]").addEventListener("click",function(){
+    state.tier="core";state.week="all";state.sort="week";
+    syncSeg("glp-tier-seg","data-glp-tier",state.tier,false);
+    syncSeg("glp-sort-seg","data-glp-sort",state.sort,false);
+    syncSeg("glp-weeks","data-glp-wk",state.week,false);
+    window.__labScrollLeft(document.getElementById("glp-weeks"),0,200);
     saveViewState(false);
     render(true);
   });
@@ -662,7 +646,7 @@ export function buildCourseGlossaryPage({
     render(false);
     var el=document.getElementById(h);
     if(el){
-      var ty=Math.max(0,el.getBoundingClientRect().top+window.scrollY-88);
+      var ty=Math.max(0,el.getBoundingClientRect().top+window.scrollY-Math.max(88,parseFloat(getComputedStyle(el).scrollMarginTop)||0));
       if(window.__labScrollTo) window.__labScrollTo(ty,{duration:380});
       else window.scrollTo(0,ty);
       el.classList.add("is-flash");
@@ -694,6 +678,7 @@ export function buildCourseGlossaryPage({
 })();
 `;
 
+  const nav = { active: "glossary", hasGlossary: true, exams: examsList };
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -705,8 +690,8 @@ ${SITE_FAVICON}
 <style>${GLOBAL_SEARCH_CSS}</style>
 <style>${GLOSSARY_CSS}${navigation}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
-${siteTopbar({ rel: REL, ctx: `${code} 双语术语词典`, ctxShort: "术语词典" })}
-${courseSubnav({ active: "glossary", hasGlossary: true, exams: examsList })}
+${siteTopbar({ rel: REL, homeLabel: "← 学习空间", middle: courseSubnav({ ...nav, pill: true }) })}
+${courseSubnav(nav)}
 <main class="glp-wrap" id="main-content">
   <header class="glp-head">
     <div>
@@ -715,74 +700,52 @@ ${courseSubnav({ active: "glossary", hasGlossary: true, exams: examsList })}
         <a href="index.html">${esc(course.title)}</a><span>/</span>
         <b>双语术语词典</b>
       </div>
-      <h1>${esc(code)} 双语术语词典</h1>
-      <p>收录《${esc(course.title)}》${chapters.length} ${weekly ? "周" : "章"}、${sectionCount} 节学案的术语。先看<strong>核心精讲词</strong>，也可切换到<strong>英汉衔接词</strong>或<strong>全部词</strong>。点击词条下方的节号，可回到原文。</p>
+      <h1>${esc(code)} 术语词典 <span id="glp-count" aria-live="polite"></span></h1>
     </div>
     <div class="glp-head-acts">
-      <a class="lab-btn" href="index.html" data-press>← 返回课程主页</a>
-      <a class="lab-btn is-accent" href="${REL}review.html?course=${esc(course.id)}" data-press>${IC("target")} 概念快闪复盘</a>
+      <a class="lab-btn is-accent" href="${REL}review.html?course=${esc(course.id)}" data-press>快闪复盘</a>
     </div>
   </header>
 
-  <section class="glp-kpis" aria-label="词典概览">
-    <div class="glp-kpi">
-      <small data-short="词">去重总词条</small>
-      <b>${glossaryItems.length}</b>
-    </div>
-    <div class="glp-kpi is-core">
-      <small data-short="精讲">核心概念精讲</small>
-      <b>${coreCount}</b>
-    </div>
-    <div class="glp-kpi">
-      <small data-short="衔接">英汉衔接必备</small>
-      <b>${bridgeCount}</b>
-    </div>
-    <div class="glp-kpi is-weak">
-      <small data-short="生疏">我标为生疏</small>
-      <b id="kpi-weak">0</b>
-    </div>
-  </section>
-
   <section class="glp-toolbar" aria-label="词典筛选与检索">
-    <div class="glp-row">
+    <div class="glp-query">
       <div class="glp-search">
         <span style="color:var(--ink2);display:inline-flex">${IC("search")}</span>
-        <input type="search" id="glp-q" placeholder="搜英文、中文、同义词或节号…" aria-label="搜索双语术语">
+        <input type="search" id="glp-q" placeholder="搜索中英文或节号" aria-label="搜索双语术语">
         <button type="button" class="glp-clear" id="glp-clear">清空</button>
       </div>
+      ${FILTER_SHEET}
+    </div>
+    <div class="glp-filters" data-filters>
       <div class="glp-seg" id="glp-tier-seg" data-slide-group data-slide-clip role="tablist" aria-label="按词条分层筛选">
         <button type="button" class="is-on" data-glp-tier="core" role="tab" aria-selected="true">核心精讲 (${coreCount})</button>
         <button type="button" data-glp-tier="all" role="tab" aria-selected="false">全部词 (${glossaryItems.length})</button>
         <button type="button" data-glp-tier="bridge" role="tab" aria-selected="false">英汉衔接 (${bridgeCount})</button>
         <button type="button" data-glp-tier="weak" role="tab" aria-selected="false">生疏词 (0)</button>
       </div>
-    </div>
-    <div class="glp-row">
       <div class="glp-weeks" id="glp-weeks" data-drag-scroll data-scroll-fade role="group" aria-label="按${unit}筛选">
         <button type="button" class="glp-wk is-on" data-glp-wk="all">全部${unit}</button>
         ${chapters.map((w) => `<button type="button" class="glp-wk" data-glp-wk="${esc(w.id)}">${esc(w.short)}</button>`).join("")}
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <div class="glp-seg" id="glp-sort-seg" data-slide-group data-slide-clip role="group" aria-label="排序方式">
-          <button type="button" class="is-on" data-glp-sort="week">按${unit}</button>
-          <button type="button" data-glp-sort="az">A–Z</button>
-        </div>
-        <div class="glp-seg" id="glp-mask-seg" data-slide-group data-slide-clip role="group" aria-label="自测遮挡">
-          <button type="button" class="is-on" data-glp-mask="none">双语全显</button>
-          <button type="button" data-glp-mask="zh">遮中文</button>
-          <button type="button" data-glp-mask="en">遮英文</button>
-        </div>
+      <div class="glp-seg" id="glp-sort-seg" data-slide-group data-slide-clip role="group" aria-label="排序方式">
+        <button type="button" class="is-on" data-glp-sort="week">按${unit}</button>
+        <button type="button" data-glp-sort="az">按字母 A–Z</button>
       </div>
+    </div>
+    <div class="glp-seg" id="glp-mask-seg" data-slide-group data-slide-clip role="group" aria-label="自测遮挡">
+        <button type="button" class="is-on" data-glp-mask="none">双语全显</button>
+        <button type="button" data-glp-mask="zh">遮中文</button>
+        <button type="button" data-glp-mask="en">遮英文</button>
     </div>
   </section>
 
-  <div class="glp-stat"><span id="glp-stat-txt"></span></div>
   <div class="glp-list" id="glp-list" data-mask="none"></div>
 </main>
 ${siteSearchMount(REL)}
 ${docOverflowScript}
 <script src="glossary-data.js"></script>
 <script>${MOTION_JS}</script>
+<script>(${installFilterSheet})();</script>
 <script>${THEME_RUNTIME_JS}</script>
 <script>${clientJs}</script>
 </body></html>`;

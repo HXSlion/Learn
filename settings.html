@@ -2022,7 +2022,7 @@ body.has-topbar{
 }
 .course-subnav::-webkit-scrollbar{display:none}
 .course-subnav a{
-  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border:1px solid transparent;flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
   border-radius:99px;padding:7px 14px;
 }
 .course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
@@ -2030,8 +2030,21 @@ body.has-topbar{
 .course-subnav a:focus-visible{outline-offset:-2px}
 body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
 @media(min-width:1024px){
-  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .course-subnav:not(.cp-subnav-pill){display:none}
+  .site-bar-in:has(.cp-subnav-pill){
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  }
+  .site-bar-in:has(.cp-subnav-pill) .site-actions{justify-self:end}
+  .site-bar-in .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
   .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(min-width:1024px) and (max-width:1240px){
+  .site-bar-in:has(.cp-subnav-pill) :is(.site-kbd,.site-search-lbl,.site-set-lbl){display:none}
+  .site-bar-in .cp-subnav-pill a{padding-inline:8px}
+}
+@media(max-width:1023px){
+  .course-subnav{padding-block:4px}
+  .course-subnav a{display:inline-flex;align-items:center;min-height:40px}
 }
 @media(max-width:600px){
   .site-rev-lbl{display:none}
@@ -2046,6 +2059,27 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   .site-actions [data-lab-theme] span{display:none}
 }
 @media print{.course-subnav{display:none!important}}
+
+/* 手机筛选抽屉沿用原生 dialog 的键盘焦点和全站减动效规则。 */
+.lab-btn.filter-trigger{display:none}
+.filter-sheet{
+  position:fixed;inset:auto 0 0;width:min(100%,620px);max-width:none;max-height:85dvh;
+  margin:0 auto;padding:14px 16px max(18px,env(safe-area-inset-bottom));overflow:auto;
+  color:var(--ink);background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  border-radius:22px 22px 0 0;transform-origin:bottom center;
+}
+.filter-heading{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.filter-heading strong{margin-right:auto}
+@media screen and (max-width:1023px){
+  .lab-btn.filter-trigger{display:inline-flex;flex:none;align-items:center;justify-content:center;white-space:nowrap}
+  .filter-sheet button,.lab-btn.filter-trigger{min-height:40px;font-size:13px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  @keyframes filter-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg[open]{animation:filter-rise 240ms var(--ease-out)}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg.is-closing{animation:filter-rise 200ms var(--ease-apple) reverse both!important}
+}
+@media print{.filter-sheet,.lab-btn.filter-trigger{display:none!important}}
 
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
@@ -2197,20 +2231,9 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
     color:var(--on-accent);
   }
   html:not([data-style="brutalist"]) .lab-btn.is-accent,
-  html:not([data-style="brutalist"]) .opt-pill.is-on,
-  html:not([data-style="brutalist"]) .gs-chip.is-on,
-  html:not([data-style="brutalist"]) .ah-sw.is-on,
-  html:not([data-style="brutalist"]) .rv-chip.is-on,
-  html:not([data-style="brutalist"]) .rv-sk-pill.is-on,
-  html:not([data-style="brutalist"]) .rv-tbtn.is-on,
-  html:not([data-style="brutalist"]) .switch-pill[aria-pressed="true"]{
+  html:not([data-style="brutalist"]) .ah-sw.is-on{
     border-color:transparent;
     box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 22%,transparent);
-  }
-  html:not([data-style="brutalist"]) .band-pill.is-on{
-    border-width:1.5px;
-    border-color:var(--accent);
-    box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 16%,transparent);
   }
   html:not([data-style="brutalist"]) .band-pill.is-new{
     border-style:dashed;
@@ -2696,8 +2719,6 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   }
 
   /* ── 考前冲刺 / 双轨复盘台 / 设置中心 / 插件说明 ── */
-  html:not([data-style="brutalist"]) .arena-nav-bar,
-  html:not([data-style="brutalist"]) .ar-sec,
   html:not([data-style="brutalist"]) .wall-card,
   html:not([data-style="brutalist"]) .buster-col,
   html:not([data-style="brutalist"]) .dt-box,
@@ -2923,6 +2944,30 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   html[data-style="brutalist"] body.is-open-layout .on-nv-btn{
     border-color:var(--line);
   }
+}
+
+/* 导航与开关的选中态。滑块自己绘制底色，文字保持在独立的前景层。 */
+@media screen{
+  body.xa{
+    --selection-bg:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));
+    --selection-line:color-mix(in srgb,var(--accent) 42%,var(--lab-surface));
+  }
+  body.xa-night{--selection-bg:color-mix(in srgb,var(--accent) 15%,var(--lab-surface))}
+  body.xa [data-slide-group] > .lab-slider-thumb{
+    --thumb-bg:var(--selection-bg);--thumb-border:1px solid var(--selection-line);--thumb-shadow:none;
+  }
+  body.xa [data-slide-group] > .is-on{
+    color:var(--ink);background:var(--selection-bg);box-shadow:inset 0 0 0 1px var(--selection-line);
+  }
+  body.xa [data-slide-group] > .is-on :is(.katex,.rv-private-badge,.arena-badge){color:inherit}
+  body.xa :is(.site-ctx-btn[aria-expanded="true"],.course-subnav a[aria-current],.switch-pill[aria-pressed="true"],
+      [data-gl-toggle][aria-pressed="true"],.cp-panel button[aria-pressed="true"],.set-nav-btn.is-on,.band-pill.is-on,
+      .v-pill.is-on,.opt-pill.is-on,.mp-mini-seg button.is-on,.gs-chip.is-on,.cs-pill.is-on,.tool-chip.is-on,
+      .fig-chip-btn.is-on,.err-tag-btn.is-on,.tr-blind-btn.is-on,.on-tok.is-on,.on-pf-tag.is-on,
+      .rv-chip.is-on,.rv-sk-pill.is-on,.rv-tbtn.is-on,.glp-wk.is-on,.glp-ico-btn.is-weak-on,.code-st-btn.is-on,.grd-hint-btn.is-on){
+    color:var(--ink);background:var(--selection-bg);border:1px solid var(--selection-line);box-shadow:none;
+  }
+  body.xa .is-on :is(.arena-badge,.rv-private-badge),body.xa .cs-pill.is-on b{color:var(--ink);background:var(--lab-surface);border-color:var(--selection-line)}
 }
 </style>
 <style>
@@ -3547,7 +3592,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   box-shadow:2px 2px 0 var(--ink);
 }
 .set-nav-ico{width:20px;display:inline-flex;justify-content:center;flex:0 0 auto}
-.set-nav-sub{margin-left:auto;font:700 11px ui-monospace,monospace;color:var(--ink2)}
+.set-nav-sub{margin-left:auto;font:700 12px ui-monospace,monospace;color:var(--ink2)}
 
 .set-main{display:flex;flex-direction:column;gap:16px;min-width:0;padding-top:0;max-width:none}
 .set-pane{display:none;flex-direction:column;gap:16px}
@@ -3931,7 +3976,7 @@ html[data-style="brutalist"] .edge-unit.is-search-hit > .fig-card{
   .set-nav{position:static;padding:4px 6px}
   .set-nav-track{flex-direction:row;overflow-x:auto;scrollbar-width:none;padding:6px 10px 7px 6px}
   .set-nav-track::-webkit-scrollbar{display:none}
-  .set-nav-btn{width:auto;flex:0 0 auto;white-space:nowrap;padding:7px 11px}
+  .set-nav-btn{width:auto;min-height:40px;flex:0 0 auto;white-space:nowrap;padding:7px 11px}
   .set-nav-sub{display:none}
   .theme-pair-grid,.style-pair-grid,.motion-tier-grid,.data-kv-grid{grid-template-columns:minmax(0,1fr)}
 }
@@ -5602,6 +5647,16 @@ document.addEventListener("DOMContentLoaded",function(){
   };
 
   /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 四次缓入缓出） ── */
+  function createScrollClock(duration, trackingAnchor) {
+  const maxStep = trackingAnchor ? 50 : Infinity;
+  let previous, elapsed = 0;
+  return now => {
+    const delta = now - (previous ?? now);
+    previous = now;
+    elapsed += Math.max(0, Math.min(delta, maxStep));
+    return Math.min(1, elapsed / duration);
+  };
+}
   var scrollRaf=0, trackingAnchor=false;
   function finishLabScroll(){
     scrollRaf=0;
@@ -5643,11 +5698,10 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     var autoDur=Math.round(Math.min(820,550+Math.sqrt(dist)*(mode==="gentle"?5:4)));
     var dur=(opts&&opts.duration)?Math.max(320,Math.min(1200,opts.duration)):autoDur;
-    var t0=0;
+    var progress=createScrollClock(dur,dynamic);
     function ease(p){return p<0.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2;}
     function step(now){
-      if(!t0) t0=now;
-      var p=Math.min(1,(now-t0)/dur);
+      var p=progress(now);
       // 只重测当前锚点。最后一帧也以最新布局为准，不留下异步回拉。
       if(dynamic) dest=destination();
       if(dest===null){finishLabScroll();return;}
@@ -6417,6 +6471,12 @@ window.__learnIcon=window.__labIcon=(function(){
     } catch (error) { return { ok: false, error }; }
   }
   return {
+    // 所有课程共用一个存储键。两个页面须在同一把锁内重新读取、合并并写回。
+    // 保留原同步方法供离线迁移和内存校验使用。
+    withNotesLock(write) {
+      const locks = globalThis.navigator?.locks;
+      return locks ? locks.request(key, write) : write();
+    },
     getNotesMap() { try { return read(); } catch { return {}; } },
     importNotes,
     // Never write a tab's cached lesson back over a newly restored backup.
@@ -8221,19 +8281,40 @@ window.__learnIcon=window.__labIcon=(function(){
   document.getElementById("btn-json-export").addEventListener("click",function(){exportBackup(false);});
   document.getElementById("btn-json-download").addEventListener("click",function(){exportBackup(true);});
   var fileInput=document.getElementById("set-json-file");
+  var backupText=document.getElementById("set-json-io");
+  var importButton=document.getElementById("btn-json-import");
+  var backupButtons=importButton.parentElement.querySelectorAll("button");
+  var importId=0;
   document.getElementById("btn-json-file").addEventListener("click",function(){fileInput.click();});
-  fileInput.addEventListener("change",async function(){
+  fileInput.addEventListener("change",function(){
     var file=fileInput.files[0];
-    if(!file) return;
     fileInput.value="";
-    try{
-      document.getElementById("set-json-io").value=await file.text();
-      restoreBackup();
-    }catch(err){setImportFeedback("读取文件失败，请重新选择备份文件。",true,true);}
+    if(file) restoreBackup(file);
   });
-  document.getElementById("btn-json-import").addEventListener("click",restoreBackup);
-  function restoreBackup(){
-    var rawText=(document.getElementById("set-json-io").value||"").trim();
+  importButton.addEventListener("click",function(){restoreBackup();});
+
+  // 文件读取和批注写入共用一次恢复操作。相同备份的反馈可能完全相同，完成序号只在收尾时递增。
+  async function restoreBackup(file){
+    if(importButton.disabled) return;
+    backupButtons.forEach(function(button){button.disabled=true;});
+    backupText.readOnly=true;
+    statusEl.setAttribute("aria-busy","true");
+    setImportFeedback("正在恢复备份",false,false);
+    try{
+      if(file){
+        try{backupText.value=await file.text();}
+        catch(err){setImportFeedback("读取文件失败，请重新选择备份文件。",true,true);return;}
+      }
+      await applyBackup(backupText.value.trim());
+    }finally{
+      backupText.readOnly=false;
+      backupButtons.forEach(function(button){button.disabled=false;});
+      statusEl.setAttribute("aria-busy","false");
+      statusEl.dataset.importId=String(++importId);
+    }
+  }
+
+  async function applyBackup(rawText){
     var o;
     if(!rawText){
       setImportFeedback("JSON 语法格式错误：输入框为空，请先粘贴完整备份内容或选择备份文件。",true,true);
@@ -8273,13 +8354,18 @@ window.__learnIcon=window.__labIcon=(function(){
       var memoryResult=o.memory && store.importMemory(o.memory);
       if(memoryResult && !memoryResult.ok) report.push("记忆卡未恢复，请检查本地存储");
       var nodesResult=o.nodes!==undefined && store.importNodes ? store.importNodes(o.nodes) : null;
-      var notesResult=o.notes!==undefined ? store.importNotes(o.notes) : null;
       var overlaysResult=o.overlays!==undefined ? store.importOverlays(o.overlays) : null;
       var datesFailed=false;
       if(o.examDates && store.setExamDate){
         datesFailed=Object.keys(o.examDates).map(function(cid){return store.setExamDate(cid,o.examDates[cid]);})
           .some(function(result){return !result?.ok;});
         if(datesFailed) report.push("部分考试日期未恢复，请检查本地存储");
+      }
+      // 独立字段先完成同步写入。锁只保护批注，全部处理结束后再刷新界面和备份时间。
+      var notesResult=null;
+      if(o.notes!==undefined){
+        try{notesResult=await store.withNotesLock(function(){return store.importNotes(o.notes);});}
+        catch(err){notesResult={ok:false};}
       }
       renderAll();
       if(ledgerResult && !ledgerResult.ok) report.push("账本未恢复，请检查原数据和本地存储");

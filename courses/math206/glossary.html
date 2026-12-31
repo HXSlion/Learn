@@ -2020,7 +2020,7 @@ body.has-topbar{
 }
 .course-subnav::-webkit-scrollbar{display:none}
 .course-subnav a{
-  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border:1px solid transparent;flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
   border-radius:99px;padding:7px 14px;
 }
 .course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
@@ -2028,8 +2028,21 @@ body.has-topbar{
 .course-subnav a:focus-visible{outline-offset:-2px}
 body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
 @media(min-width:1024px){
-  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .course-subnav:not(.cp-subnav-pill){display:none}
+  .site-bar-in:has(.cp-subnav-pill){
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  }
+  .site-bar-in:has(.cp-subnav-pill) .site-actions{justify-self:end}
+  .site-bar-in .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
   .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(min-width:1024px) and (max-width:1240px){
+  .site-bar-in:has(.cp-subnav-pill) :is(.site-kbd,.site-search-lbl,.site-set-lbl){display:none}
+  .site-bar-in .cp-subnav-pill a{padding-inline:8px}
+}
+@media(max-width:1023px){
+  .course-subnav{padding-block:4px}
+  .course-subnav a{display:inline-flex;align-items:center;min-height:40px}
 }
 @media(max-width:600px){
   .site-rev-lbl{display:none}
@@ -2044,6 +2057,27 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   .site-actions [data-lab-theme] span{display:none}
 }
 @media print{.course-subnav{display:none!important}}
+
+/* 手机筛选抽屉沿用原生 dialog 的键盘焦点和全站减动效规则。 */
+.lab-btn.filter-trigger{display:none}
+.filter-sheet{
+  position:fixed;inset:auto 0 0;width:min(100%,620px);max-width:none;max-height:85dvh;
+  margin:0 auto;padding:14px 16px max(18px,env(safe-area-inset-bottom));overflow:auto;
+  color:var(--ink);background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  border-radius:22px 22px 0 0;transform-origin:bottom center;
+}
+.filter-heading{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.filter-heading strong{margin-right:auto}
+@media screen and (max-width:1023px){
+  .lab-btn.filter-trigger{display:inline-flex;flex:none;align-items:center;justify-content:center;white-space:nowrap}
+  .filter-sheet button,.lab-btn.filter-trigger{min-height:40px;font-size:13px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  @keyframes filter-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg[open]{animation:filter-rise 240ms var(--ease-out)}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg.is-closing{animation:filter-rise 200ms var(--ease-apple) reverse both!important}
+}
+@media print{.filter-sheet,.lab-btn.filter-trigger{display:none!important}}
 
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
@@ -2195,20 +2229,9 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
     color:var(--on-accent);
   }
   html:not([data-style="brutalist"]) .lab-btn.is-accent,
-  html:not([data-style="brutalist"]) .opt-pill.is-on,
-  html:not([data-style="brutalist"]) .gs-chip.is-on,
-  html:not([data-style="brutalist"]) .ah-sw.is-on,
-  html:not([data-style="brutalist"]) .rv-chip.is-on,
-  html:not([data-style="brutalist"]) .rv-sk-pill.is-on,
-  html:not([data-style="brutalist"]) .rv-tbtn.is-on,
-  html:not([data-style="brutalist"]) .switch-pill[aria-pressed="true"]{
+  html:not([data-style="brutalist"]) .ah-sw.is-on{
     border-color:transparent;
     box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 22%,transparent);
-  }
-  html:not([data-style="brutalist"]) .band-pill.is-on{
-    border-width:1.5px;
-    border-color:var(--accent);
-    box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 16%,transparent);
   }
   html:not([data-style="brutalist"]) .band-pill.is-new{
     border-style:dashed;
@@ -2694,8 +2717,6 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   }
 
   /* ── 考前冲刺 / 双轨复盘台 / 设置中心 / 插件说明 ── */
-  html:not([data-style="brutalist"]) .arena-nav-bar,
-  html:not([data-style="brutalist"]) .ar-sec,
   html:not([data-style="brutalist"]) .wall-card,
   html:not([data-style="brutalist"]) .buster-col,
   html:not([data-style="brutalist"]) .dt-box,
@@ -2921,6 +2942,30 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   html[data-style="brutalist"] body.is-open-layout .on-nv-btn{
     border-color:var(--line);
   }
+}
+
+/* 导航与开关的选中态。滑块自己绘制底色，文字保持在独立的前景层。 */
+@media screen{
+  body.xa{
+    --selection-bg:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));
+    --selection-line:color-mix(in srgb,var(--accent) 42%,var(--lab-surface));
+  }
+  body.xa-night{--selection-bg:color-mix(in srgb,var(--accent) 15%,var(--lab-surface))}
+  body.xa [data-slide-group] > .lab-slider-thumb{
+    --thumb-bg:var(--selection-bg);--thumb-border:1px solid var(--selection-line);--thumb-shadow:none;
+  }
+  body.xa [data-slide-group] > .is-on{
+    color:var(--ink);background:var(--selection-bg);box-shadow:inset 0 0 0 1px var(--selection-line);
+  }
+  body.xa [data-slide-group] > .is-on :is(.katex,.rv-private-badge,.arena-badge){color:inherit}
+  body.xa :is(.site-ctx-btn[aria-expanded="true"],.course-subnav a[aria-current],.switch-pill[aria-pressed="true"],
+      [data-gl-toggle][aria-pressed="true"],.cp-panel button[aria-pressed="true"],.set-nav-btn.is-on,.band-pill.is-on,
+      .v-pill.is-on,.opt-pill.is-on,.mp-mini-seg button.is-on,.gs-chip.is-on,.cs-pill.is-on,.tool-chip.is-on,
+      .fig-chip-btn.is-on,.err-tag-btn.is-on,.tr-blind-btn.is-on,.on-tok.is-on,.on-pf-tag.is-on,
+      .rv-chip.is-on,.rv-sk-pill.is-on,.rv-tbtn.is-on,.glp-wk.is-on,.glp-ico-btn.is-weak-on,.code-st-btn.is-on,.grd-hint-btn.is-on){
+    color:var(--ink);background:var(--selection-bg);border:1px solid var(--selection-line);box-shadow:none;
+  }
+  body.xa .is-on :is(.arena-badge,.rv-private-badge),body.xa .cs-pill.is-on b{color:var(--ink);background:var(--lab-surface);border-color:var(--selection-line)}
 }
 </style>
 <style>
@@ -3523,29 +3568,18 @@ html[data-style="brutalist"] .glp-head{border-bottom:2px dashed var(--line-hair)
 .glp-crumb a{display:inline-flex;align-items:center;min-height:24px;color:var(--accent-ink,var(--accent));text-decoration:none;font-weight:800}
 .glp-crumb a:hover{text-decoration:underline}
 .glp-head h1{margin:0 0 6px;font:800 clamp(24px,3.2vw,34px)/1.2 var(--round);color:var(--ink)}
-.glp-head p{margin:0;font-size:14px;line-height:1.7;color:var(--ink2);max-width:48em}
 .glp-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
-.glp-kpis{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px;
-}
-.glp-kpi{
-  background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);border-radius:15px;
-  padding:12px 15px;display:flex;flex-direction:column;gap:3px;
-}
-html[data-style="brutalist"] .glp-kpi{border:2px solid var(--line);box-shadow:3px 3px 0 var(--line)}
-.glp-kpi small{font:800 12px var(--sans);color:var(--ink2)}
-.glp-kpi b{font:800 24px/1.15 var(--round);color:var(--ink);font-variant-numeric:tabular-nums}
-.glp-kpi.is-core b{color:var(--accent)}
-.glp-kpi.is-weak b{color:var(--primary)}
-
+#glp-count{font:700 13px var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums}
 .glp-toolbar{
-  display:flex;flex-direction:column;gap:10px;
-  background:var(--lab-surface);border:1.5px solid var(--lab-border-soft);
-  border-radius:16px;padding:13px 15px;margin-bottom:14px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;
+  margin-bottom:14px;
 }
-html[data-style="brutalist"] .glp-toolbar{border:2px solid var(--line);box-shadow:var(--shadow)}
-.glp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.glp-query,.glp-filters{display:contents}
+#glp-tier-seg{grid-area:1/2/2/4;justify-self:end}
+#glp-mask-seg{grid-area:2/3}
+.glp-weeks{grid-area:2/1}
+#glp-sort-seg{grid-area:2/2}
 .glp-search{
   flex:1 1 240px;min-width:0;display:flex;align-items:center;gap:8px;
   padding:8px 12px;border-radius:12px;border:1.5px solid var(--lab-border-soft);
@@ -3595,7 +3629,7 @@ html[data-style="brutalist"] .glp-seg{border:2px solid var(--line)}
 
 .glp-weeks{
   display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;
-  padding:5px 2px;
+  padding:5px 0;
 }
 .glp-weeks::-webkit-scrollbar{display:none}
 .glp-wk{
@@ -3605,16 +3639,12 @@ html[data-style="brutalist"] .glp-seg{border:2px solid var(--line)}
   -webkit-user-select:none;user-select:none;
   transition:border-color var(--dur-fast),background-color var(--dur-fast),color var(--dur-fast);
 }
+.glp-wk:focus-visible{outline-offset:-2px}
 .glp-wk:hover{border-color:var(--accent);color:var(--ink)}
 .glp-wk.is-on{
   border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink,var(--accent));
 }
 html[data-style="brutalist"] .glp-wk{border:2px solid var(--line)}
-
-.glp-stat{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
-  margin:0 2px 12px;font:700 12.5px var(--sans);color:var(--ink2);
-}
 
 .glp-group{margin-bottom:22px}
 .glp-group-hd{
@@ -3747,37 +3777,39 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
 }
 
 @media (max-width:820px){
-  .glp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .glp-grid{grid-template-columns:minmax(0,1fr)}
 }
-@media (max-width:600px){
-  .glp-wrap{padding:12px 14px 72px}
-  .glp-head{padding:0;margin-bottom:8px;border:0;gap:6px}
-  .glp-head h1{font-size:18px;margin:0}
-  .glp-crumb,.glp-head p{display:none}
-  .glp-head-acts .lab-btn{font-size:12px;padding:6px 9px}
-  .glp-kpis{display:flex;gap:0;align-items:center;white-space:nowrap;margin:8px 0}
-  .glp-kpis .glp-kpi,html[data-style="brutalist"] .glp-kpi{
-    padding:0;border:0;box-shadow:none;background:none;flex-direction:row;align-items:baseline;gap:3px;
+@media (max-width:1023px){
+  .glp-wrap{padding:2px 14px 72px}
+  .glp-head,html[data-style="brutalist"] .glp-head{
+    padding:0;margin:0;gap:4px;align-items:center;flex-wrap:nowrap;border:0;
   }
-  .glp-kpi b{font-size:14px}
-  .glp-kpi small{font-size:0;order:1}
-  .glp-kpi small::after{content:attr(data-short);font-size:12px}
-  .glp-kpi+.glp-kpi::before{content:"·";margin:0 clamp(1px,1vw,6px);color:var(--ink2)}
-  /* 仅搜索框随页面吸顶，筛选项和周次随内容滚走。 */
-  .glp-toolbar,.glp-toolbar>.glp-row:first-child{display:contents}
-  .glp-toolbar>.glp-row:last-child{margin:10px 0}
-  .glp-search{position:sticky;top:var(--topbar-h);z-index:5;margin-bottom:10px;background:var(--lab-surface)}
+  .glp-head h1{font-size:clamp(15px,4.5vw,21px);margin:0;white-space:nowrap}
+  .glp-crumb{display:none}
+  .glp-head-acts .lab-btn{min-height:40px;font-size:12px;padding:6px 9px;white-space:nowrap}
+  .glp-toolbar{display:contents}
+  .glp-query{
+    position:sticky;top:var(--topbar-h);z-index:5;padding:6px 0;display:flex;align-items:center;
+    gap:8px;background:var(--bg);
+  }
+  .glp-search{padding:1px 8px;min-height:42px;gap:5px;background:var(--lab-surface)}
   .glp-search input{font-size:16px}
-  .glp-card{padding:12px 13px;scroll-margin-top:calc(var(--topbar-h) + 56px)}
-  .glp-seg{max-width:100%}
-  .glp-seg button{min-height:34px;padding:6px 8px;font-size:11.5px}
-  #glp-tier-seg{width:100%;justify-content:space-between;flex-wrap:nowrap}
-  #glp-tier-seg button{flex:1 1 auto;min-height:34px;padding:6px 3px;font-size:11px;text-align:center}
-  .glp-weeks{flex-wrap:wrap;overflow-x:visible;gap:6px}
-  .glp-wk{min-height:32px;padding:5px 10px;font-size:11.5px}
-  .glp-ico-btn{min-height:34px;padding:6px 10px;font-size:11.5px}
-  .glp-sec-link{min-height:32px;padding:5px 10px;font-size:11.5px}
+  .glp-filters{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .glp-filters button:focus-visible{outline-offset:-2px}
+  .glp-filters .glp-seg::before{grid-column:1/-1;content:attr(aria-label);font:700 13px var(--sans);color:var(--ink2)}
+  #glp-mask-seg,#glp-tier-seg,#glp-sort-seg,.glp-weeks{grid-area:auto;width:100%}
+  #glp-mask-seg{margin-bottom:8px;flex-wrap:nowrap;padding:2px}
+  #glp-mask-seg button,#glp-sort-seg button{flex:1 1 0}
+  .glp-seg button,.glp-wk{min-height:40px;padding:6px 8px;font-size:13px}
+  #glp-tier-seg,#glp-sort-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;gap:6px;background:none;border:0;border-radius:0}
+  .glp-filters .glp-seg button{background:var(--lab-surface-2)}
+  .glp-weeks{flex-wrap:nowrap;overflow-x:auto}
+  .glp-card{padding:11px 12px;gap:5px;scroll-margin-top:calc(var(--topbar-h) + 60px)}
+  .glp-group-hd{margin-bottom:5px;padding-bottom:3px}
+  .glp-group-hd h2{font-size:15px}
+  .glp-ico-btn,.glp-sec-link{min-height:40px;padding:5px 8px;font-size:12px}
+  .glp-tier,.glp-clear{font-size:12px}
+  .glp-clear{min-height:40px}
 }
 </style>
 </head><body class="xa has-topbar" data-rel="../../"><script>(function motionSettings() {
@@ -3815,10 +3847,12 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
 <header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
-      <a class="site-brand" href="../../index.html"><span class="dot"></span><span>Learn</span></a>
-      <span class="site-ctx">MATH 206 双语术语词典</span>
-    </div>
+      <a class="site-brand" href="../../index.html"><span class="dot"></span><span>Learn</span><span class="site-home">← 学习空间</span></a>
 
+    </div>
+<nav class="course-subnav cp-subnav-pill" data-drag-scroll data-scroll-fade aria-label="课程导航">
+    <a href="index.html">星图与目录</a><a href="glossary.html" aria-current="page">双语词典</a><a href="exam-midterm1.html">期中冲刺</a><a href="exam-final.html">期末冲刺</a>
+  </nav>
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
       <a class="lab-btn is-ghost site-rev-btn" href="../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
@@ -3827,7 +3861,7 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
     </div>
   </div>
 </header>
-<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+<nav class="course-subnav" data-drag-scroll data-scroll-fade aria-label="课程导航">
     <a href="index.html">星图与目录</a><a href="glossary.html" aria-current="page">双语词典</a><a href="exam-midterm1.html">期中冲刺</a><a href="exam-final.html">期末冲刺</a>
   </nav>
 <main class="glp-wrap" id="main-content">
@@ -3838,68 +3872,52 @@ html[data-style="brutalist"] .glp-card.is-weak{border-color:var(--primary)}
         <a href="index.html">概率与统计</a><span>/</span>
         <b>双语术语词典</b>
       </div>
-      <h1>MATH 206 双语术语词典</h1>
-      <p>收录《概率与统计》8 周、29 节学案的术语。先看<strong>核心精讲词</strong>，也可切换到<strong>英汉衔接词</strong>或<strong>全部词</strong>。点击词条下方的节号，可回到原文。</p>
+      <h1>MATH 206 术语词典 <span id="glp-count" aria-live="polite"></span></h1>
     </div>
     <div class="glp-head-acts">
-      <a class="lab-btn" href="index.html" data-press>← 返回课程主页</a>
-      <a class="lab-btn is-accent" href="../../review.html?course=math206" data-press><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg> 概念快闪复盘</a>
+      <a class="lab-btn is-accent" href="../../review.html?course=math206" data-press>快闪复盘</a>
     </div>
   </header>
 
-  <section class="glp-kpis" aria-label="词典概览">
-    <div class="glp-kpi">
-      <small data-short="词">去重总词条</small>
-      <b>210</b>
-    </div>
-    <div class="glp-kpi is-core">
-      <small data-short="精讲">核心概念精讲</small>
-      <b>139</b>
-    </div>
-    <div class="glp-kpi">
-      <small data-short="衔接">英汉衔接必备</small>
-      <b>71</b>
-    </div>
-    <div class="glp-kpi is-weak">
-      <small data-short="生疏">我标为生疏</small>
-      <b id="kpi-weak">0</b>
-    </div>
-  </section>
-
   <section class="glp-toolbar" aria-label="词典筛选与检索">
-    <div class="glp-row">
+    <div class="glp-query">
       <div class="glp-search">
         <span style="color:var(--ink2);display:inline-flex"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span>
-        <input type="search" id="glp-q" placeholder="搜英文、中文、同义词或节号…" aria-label="搜索双语术语">
+        <input type="search" id="glp-q" placeholder="搜索中英文或节号" aria-label="搜索双语术语">
         <button type="button" class="glp-clear" id="glp-clear">清空</button>
       </div>
+      <button type="button" class="lab-btn filter-trigger" aria-haspopup="dialog" aria-controls="filter-sheet">筛选 ▾</button>
+  <dialog class="filter-sheet" id="filter-sheet" aria-label="筛选">
+    <div class="filter-heading">
+      <strong>筛选</strong>
+      <button type="button" class="lab-btn is-ghost" data-filter-reset>重置</button>
+      <button type="button" class="lab-btn" data-filter-done>完成</button>
+    </div>
+  </dialog>
+    </div>
+    <div class="glp-filters" data-filters>
       <div class="glp-seg" id="glp-tier-seg" data-slide-group data-slide-clip role="tablist" aria-label="按词条分层筛选">
         <button type="button" class="is-on" data-glp-tier="core" role="tab" aria-selected="true">核心精讲 (139)</button>
         <button type="button" data-glp-tier="all" role="tab" aria-selected="false">全部词 (210)</button>
         <button type="button" data-glp-tier="bridge" role="tab" aria-selected="false">英汉衔接 (71)</button>
         <button type="button" data-glp-tier="weak" role="tab" aria-selected="false">生疏词 (0)</button>
       </div>
-    </div>
-    <div class="glp-row">
       <div class="glp-weeks" id="glp-weeks" data-drag-scroll data-scroll-fade role="group" aria-label="按周次筛选">
         <button type="button" class="glp-wk is-on" data-glp-wk="all">全部周次</button>
         <button type="button" class="glp-wk" data-glp-wk="w0">W0</button><button type="button" class="glp-wk" data-glp-wk="w1">W1</button><button type="button" class="glp-wk" data-glp-wk="w2">W2</button><button type="button" class="glp-wk" data-glp-wk="w3">W3</button><button type="button" class="glp-wk" data-glp-wk="w4">W4</button><button type="button" class="glp-wk" data-glp-wk="w5">W5</button><button type="button" class="glp-wk" data-glp-wk="w6">W6</button><button type="button" class="glp-wk" data-glp-wk="w7">W7</button>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <div class="glp-seg" id="glp-sort-seg" data-slide-group data-slide-clip role="group" aria-label="排序方式">
-          <button type="button" class="is-on" data-glp-sort="week">按周次</button>
-          <button type="button" data-glp-sort="az">A–Z</button>
-        </div>
-        <div class="glp-seg" id="glp-mask-seg" data-slide-group data-slide-clip role="group" aria-label="自测遮挡">
-          <button type="button" class="is-on" data-glp-mask="none">双语全显</button>
-          <button type="button" data-glp-mask="zh">遮中文</button>
-          <button type="button" data-glp-mask="en">遮英文</button>
-        </div>
+      <div class="glp-seg" id="glp-sort-seg" data-slide-group data-slide-clip role="group" aria-label="排序方式">
+        <button type="button" class="is-on" data-glp-sort="week">按周次</button>
+        <button type="button" data-glp-sort="az">按字母 A–Z</button>
       </div>
+    </div>
+    <div class="glp-seg" id="glp-mask-seg" data-slide-group data-slide-clip role="group" aria-label="自测遮挡">
+        <button type="button" class="is-on" data-glp-mask="none">双语全显</button>
+        <button type="button" data-glp-mask="zh">遮中文</button>
+        <button type="button" data-glp-mask="en">遮英文</button>
     </div>
   </section>
 
-  <div class="glp-stat"><span id="glp-stat-txt"></span></div>
   <div class="glp-list" id="glp-list" data-mask="none"></div>
 </main>
 <dialog class="gsearch-dlg lab-dlg" id="learn-gsearch-dlg" aria-label="全站深度搜索">
@@ -4672,6 +4690,16 @@ document.addEventListener("DOMContentLoaded",function(){
   };
 
   /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 四次缓入缓出） ── */
+  function createScrollClock(duration, trackingAnchor) {
+  const maxStep = trackingAnchor ? 50 : Infinity;
+  let previous, elapsed = 0;
+  return now => {
+    const delta = now - (previous ?? now);
+    previous = now;
+    elapsed += Math.max(0, Math.min(delta, maxStep));
+    return Math.min(1, elapsed / duration);
+  };
+}
   var scrollRaf=0, trackingAnchor=false;
   function finishLabScroll(){
     scrollRaf=0;
@@ -4713,11 +4741,10 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     var autoDur=Math.round(Math.min(820,550+Math.sqrt(dist)*(mode==="gentle"?5:4)));
     var dur=(opts&&opts.duration)?Math.max(320,Math.min(1200,opts.duration)):autoDur;
-    var t0=0;
+    var progress=createScrollClock(dur,dynamic);
     function ease(p){return p<0.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2;}
     function step(now){
-      if(!t0) t0=now;
-      var p=Math.min(1,(now-t0)/dur);
+      var p=progress(now);
       // 只重测当前锚点。最后一帧也以最新布局为准，不留下异步回拉。
       if(dynamic) dest=destination();
       if(dest===null){finishLabScroll();return;}
@@ -5080,6 +5107,36 @@ document.addEventListener("DOMContentLoaded",function(){
   };
 })();
 </script>
+<script>(function installFilterSheet() {
+  const sheet = document.getElementById("filter-sheet");
+  const filters = document.querySelector("[data-filters]");
+  const home = document.createComment("inline filters");
+  filters.before(home);
+  const trigger = document.querySelector(".filter-trigger");
+  const narrow = matchMedia("(max-width:1023px)");
+  function place() {
+    if (narrow.matches) sheet.append(filters);
+    else {
+      if (sheet.open) sheet.close();
+      home.after(filters);
+    }
+  }
+  narrow.addEventListener("change", place);
+  place();
+  trigger.addEventListener("click", () => {
+    window.__labOpenDialog(sheet);
+    window.__labSyncScrollFades(sheet);
+    filters.querySelectorAll("[data-slide-group]").forEach(group => window.__labSyncSlider(group, true));
+  });
+  sheet.addEventListener("close", () => {
+    if (narrow.matches) trigger.focus({ preventScroll: true });
+  });
+  sheet.addEventListener("click", event => {
+    const rect = sheet.getBoundingClientRect();
+    const backdrop = event.target === sheet && (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right);
+    if (backdrop || event.target.closest("[data-filter-done]")) window.__labCloseDialog(sheet);
+  });
+})();</script>
 <script>
 
 window.__learnIcon=window.__labIcon=(function(){
@@ -5487,6 +5544,12 @@ window.__learnIcon=window.__labIcon=(function(){
     } catch (error) { return { ok: false, error }; }
   }
   return {
+    // 所有课程共用一个存储键。两个页面须在同一把锁内重新读取、合并并写回。
+    // 保留原同步方法供离线迁移和内存校验使用。
+    withNotesLock(write) {
+      const locks = globalThis.navigator?.locks;
+      return locks ? locks.request(key, write) : write();
+    },
     getNotesMap() { try { return read(); } catch { return {}; } },
     importNotes,
     // Never write a tab's cached lesson back over a newly restored backup.
@@ -6653,15 +6716,12 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   var listEl=document.getElementById("glp-list");
-  var statEl=document.getElementById("glp-stat-txt");
   var qInp=document.getElementById("glp-q");
   var qClear=document.getElementById("glp-clear");
-  var kpiWeak=document.getElementById("kpi-weak");
   var weakTabBtn=document.querySelector('[data-glp-tier="weak"]');
 
   function syncWeakCounts(){
     var wn=countWeak();
-    if(kpiWeak) kpiWeak.textContent=String(wn);
     if(weakTabBtn) weakTabBtn.textContent="生疏词 ("+wn+")";
   }
 
@@ -6728,12 +6788,9 @@ window.__learnIcon=window.__labIcon=(function(){
       return true;
     });
 
+    document.getElementById("glp-count").textContent=filtered.length+"/"+ITEMS.length;
     var paint=function(){
       listEl.setAttribute("data-mask",state.mask);
-      if(statEl){
-        var modeTxt=state.tier==="core"?"核心精讲":(state.tier==="bridge"?"英汉衔接":(state.tier==="weak"?"生疏词本":"全部词条"));
-        statEl.textContent="当前显示 "+filtered.length+" / "+ITEMS.length+" 词，"+modeTxt+(state.mask!=="none"?"，点击卡片掀开答案":"");
-      }
       if(!filtered.length){
         var emptyTxt=state.tier==="weak"
           ? "你还没有标记生疏词。浏览词条时点右上角「生疏」，考前即可在这里集中快刷。"
@@ -6817,17 +6874,21 @@ window.__learnIcon=window.__labIcon=(function(){
     saveViewState(false);
     listEl.setAttribute("data-mask",state.mask);
     listEl.querySelectorAll(".glp-card.is-peek").forEach(function(c){c.classList.remove("is-peek");});
-    if(statEl){
-      var modeTxt=state.tier==="core"?"核心精讲":(state.tier==="bridge"?"英汉衔接":(state.tier==="weak"?"生疏词本":"全部词条"));
-      var cnt=listEl.querySelectorAll(".glp-card").length;
-      statEl.textContent="当前显示 "+cnt+" / "+ITEMS.length+" 词，"+modeTxt+(state.mask!=="none"?"，点击卡片掀开答案":"");
-    }
   });
   document.getElementById("glp-weeks").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-glp-wk]");
     if(!b) return;
     state.week=b.getAttribute("data-glp-wk");
     document.querySelectorAll("#glp-weeks [data-glp-wk]").forEach(function(x){x.classList.toggle("is-on",x===b);});
+    saveViewState(false);
+    render(true);
+  });
+  document.querySelector("[data-filter-reset]").addEventListener("click",function(){
+    state.tier="core";state.week="all";state.sort="week";
+    syncSeg("glp-tier-seg","data-glp-tier",state.tier,false);
+    syncSeg("glp-sort-seg","data-glp-sort",state.sort,false);
+    syncSeg("glp-weeks","data-glp-wk",state.week,false);
+    window.__labScrollLeft(document.getElementById("glp-weeks"),0,200);
     saveViewState(false);
     render(true);
   });
@@ -6909,7 +6970,7 @@ window.__learnIcon=window.__labIcon=(function(){
     render(false);
     var el=document.getElementById(h);
     if(el){
-      var ty=Math.max(0,el.getBoundingClientRect().top+window.scrollY-88);
+      var ty=Math.max(0,el.getBoundingClientRect().top+window.scrollY-Math.max(88,parseFloat(getComputedStyle(el).scrollMarginTop)||0));
       if(window.__labScrollTo) window.__labScrollTo(ty,{duration:380});
       else window.scrollTo(0,ty);
       el.classList.add("is-flash");

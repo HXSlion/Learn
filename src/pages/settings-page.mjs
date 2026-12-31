@@ -90,7 +90,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   box-shadow:2px 2px 0 var(--ink);
 }
 .set-nav-ico{width:20px;display:inline-flex;justify-content:center;flex:0 0 auto}
-.set-nav-sub{margin-left:auto;font:700 11px ui-monospace,monospace;color:var(--ink2)}
+.set-nav-sub{margin-left:auto;font:700 12px ui-monospace,monospace;color:var(--ink2)}
 
 .set-main{display:flex;flex-direction:column;gap:16px;min-width:0;padding-top:0;max-width:none}
 .set-pane{display:none;flex-direction:column;gap:16px}
@@ -474,7 +474,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   .set-nav{position:static;padding:4px 6px}
   .set-nav-track{flex-direction:row;overflow-x:auto;scrollbar-width:none;padding:6px 10px 7px 6px}
   .set-nav-track::-webkit-scrollbar{display:none}
-  .set-nav-btn{width:auto;flex:0 0 auto;white-space:nowrap;padding:7px 11px}
+  .set-nav-btn{width:auto;min-height:40px;flex:0 0 auto;white-space:nowrap;padding:7px 11px}
   .set-nav-sub{display:none}
   .theme-pair-grid,.style-pair-grid,.motion-tier-grid,.data-kv-grid{grid-template-columns:minmax(0,1fr)}
 }

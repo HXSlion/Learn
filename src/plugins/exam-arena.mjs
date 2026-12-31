@@ -98,8 +98,7 @@ const EXAM_ARENA_CSS = `
 
 .arena-nav-bar{
   display:flex;align-items:center;gap:8px;
-  background:var(--lab-surface);border:2px solid var(--line);border-radius:20px;
-  padding:8px;box-shadow:var(--shadow);margin-bottom:22px;
+  border-radius:12px;margin-bottom:18px;
 }
 .arena-tabs{
   display:flex;width:100%;padding:4px;gap:4px;flex-wrap:nowrap;
@@ -124,10 +123,7 @@ const EXAM_ARENA_CSS = `
 .arena-pane{display:none}
 .arena-pane.is-on{display:block;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 
-.ar-sec{
-  background:var(--lab-surface);border:2px solid var(--line);border-radius:var(--r-lg);
-  box-shadow:var(--shadow);padding:22px 24px;margin-bottom:22px;
-}
+.ar-sec{padding:16px 0 0;margin-bottom:22px;border-top:1px solid var(--lab-border-soft)}
 .ar-sec-hd{
   display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;
   margin-bottom:16px;
@@ -419,21 +415,29 @@ const EXAM_ARENA_CSS = `
   .wall-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:720px){
-  .ea-crumb a{min-height:32px;padding:4px 4px}
+  .ea-head{gap:8px;margin-bottom:12px}
+  .ea-head .arena-print{min-height:40px}
+  .arena-badge{font-size:12px}
+  .ea-crumb{margin-bottom:4px;gap:4px}
+  .ea-crumb a{min-height:32px;padding:4px}
+  .ea-sub{font-size:14px;line-height:1.5}
+  .ea-wrap .arena-tabs,.ea-wrap .wall-seg{
+    display:flex;flex-wrap:nowrap;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;
+    border-radius:99px;--thumb-r:99px;
+  }
+  .ea-wrap :is(.arena-tabs,.wall-seg) button{
+    flex:none;white-space:nowrap;min-height:40px;padding:8px 12px;border-radius:99px;font-size:13px;
+  }
+  .ar-sec-hd{gap:8px;margin-bottom:10px}
+  .arena-nav-bar{margin-bottom:12px}
+  .ar-sec{padding-top:12px}
   .wall-sec{min-height:32px;padding:5px 10px}
 }
 @media (max-width:640px){
   .ea-wrap{padding:14px 14px 72px}
-  .arena-nav-bar{padding:8px;border-radius:20px}
-  .arena-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;border-radius:12px}
-  .arena-tabs button{justify-content:center;font-size:12.5px;padding:10px 4px;line-height:1.45;white-space:normal}
-  .arena-tabs button:last-child:nth-of-type(odd){grid-column:1/-1}
-  .ar-sec{padding:16px 14px}
   .wall-card,.buster-col,.grd-card{padding:14px}
   .ea-example{padding:10px}
   .ea-code-pre .cb-no{flex-basis:26px;padding-right:8px}
-  #wall-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
-  #wall-seg button{padding:9px 4px}
   .wall-fx .katex-display{font-size:.86em}
 }
 `;
@@ -1500,6 +1504,7 @@ ${item.pit ? `    <div><strong>易错　</strong>${lines(item.pit)}</div>` : ""}
 })();
 `;
 
+  const nav = { active: examId, hasGlossary, exams: examsList };
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1513,8 +1518,8 @@ ${SITE_FAVICON}
 ${hasGraded ? `<style>${SCRATCHPAD_CSS}</style>` : ""}
 <style>${EXAM_ARENA_CSS}</style>
 </head><body class="xa has-topbar" data-rel="${REL}">${EARLY_HYDRATE_SCRIPT}
-${siteTopbar({ rel: REL, ctx: `${course.title} · 考前冲刺` })}
-${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
+${siteTopbar({ rel: REL, homeLabel: "← 学习空间", middle: courseSubnav({ ...nav, pill: true }) })}
+${courseSubnav(nav)}
 <main class="ea-wrap" id="main-content">
   <header class="ea-head">
     <div class="ea-head-main">
@@ -1528,12 +1533,11 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
     </div>
     <div class="ea-head-acts">
       <button type="button" class="lab-btn is-ghost arena-print" id="arena-print">${IC("printer")} 打印 A4 速记单</button>
-      <a class="lab-btn is-ghost" href="index.html">← 回课程主页</a>
     </div>
   </header>
 
   <div class="arena-nav-bar">
-    <div class="arena-tabs" id="arena-tabs" data-slide-group data-slide-clip role="tablist" aria-label="考前冲刺阶段">
+    <div class="arena-tabs" id="arena-tabs" data-scroll-fade data-drag-scroll data-slide-group data-slide-clip role="tablist" aria-label="考前冲刺阶段">
       <button type="button" class="is-on" data-pane="p-wall" role="tab" aria-selected="true">1. 考点与易混概念</button>
       <button type="button" data-pane="p-sprint" role="tab" aria-selected="false">2. 诊断树</button>
       ${hasCoding ? `<button type="button" data-pane="p-coding" role="tab" aria-selected="false">3. 编程练习与批改 (${codingMeta.length})</button>` : ""}
@@ -1550,7 +1554,7 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
           <h2>${hrich(examData.wallTitle || "高频考点")}</h2>
           ${examData.wallKicker ? `<p class="ar-sec-sub">${hrich(examData.wallKicker)}</p>` : ""}
         </div>
-        <div class="wall-seg" id="wall-seg" data-slide-group data-slide-clip>
+        <div class="wall-seg" id="wall-seg" data-scroll-fade data-drag-scroll data-slide-group data-slide-clip>
           <button type="button" class="is-on" data-wf="all">全部维度</button>
           <button type="button" data-wf="formula">${hrich(examData.wallFormulaLabel || (isBioCourse ? "只看核心机制" : hasCoding ? "只看代码" : "只看核心公式"))}</button>
           <button type="button" data-wf="pit">只看高频坑</button>
@@ -1565,7 +1569,7 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
         <div>
           <h2>${hrich(examData.busterTitle || "易混概念对照")}</h2>
         </div>
-        <div class="wall-seg" id="buster-seg" data-slide-group data-slide-clip>${busterTabs}</div>
+        <div class="wall-seg" id="buster-seg" data-scroll-fade data-drag-scroll data-slide-group data-slide-clip>${busterTabs}</div>
       </div>
       <div class="buster-grid" id="buster-grid"></div>
     </section>
@@ -1650,7 +1654,7 @@ ${courseSubnav({ active: examId, hasGlossary, exams: examsList })}
         <span style="font:800 13px var(--sans);color:var(--ink2)" id="grd-count">当前显示 ${gradedMeta.length} / ${gradedMeta.length} 题</span>
       </div>
       <div class="grd-bar">
-        <div class="wall-seg" id="grd-lvl-seg" data-slide-group data-slide-clip role="group" aria-label="按难度筛选">
+        <div class="wall-seg" id="grd-lvl-seg" data-scroll-fade data-drag-scroll data-slide-group data-slide-clip role="group" aria-label="按难度筛选">
           <button type="button" class="is-on" data-press data-glvl="ALL">全部 (${gradedMeta.length})</button>
           <button type="button" data-press data-glvl="L1">L1 基础</button>
           <button type="button" data-press data-glvl="L2">L2 综合</button>

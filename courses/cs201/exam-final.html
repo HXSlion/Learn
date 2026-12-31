@@ -2020,7 +2020,7 @@ body.has-topbar{
 }
 .course-subnav::-webkit-scrollbar{display:none}
 .course-subnav a{
-  flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
+  border:1px solid transparent;flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
   border-radius:99px;padding:7px 14px;
 }
 .course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
@@ -2028,8 +2028,21 @@ body.has-topbar{
 .course-subnav a:focus-visible{outline-offset:-2px}
 body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
 @media(min-width:1024px){
-  body[data-cp-atlas] .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
+  .course-subnav:not(.cp-subnav-pill){display:none}
+  .site-bar-in:has(.cp-subnav-pill){
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  }
+  .site-bar-in:has(.cp-subnav-pill) .site-actions{justify-self:end}
+  .site-bar-in .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
   .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+}
+@media(min-width:1024px) and (max-width:1240px){
+  .site-bar-in:has(.cp-subnav-pill) :is(.site-kbd,.site-search-lbl,.site-set-lbl){display:none}
+  .site-bar-in .cp-subnav-pill a{padding-inline:8px}
+}
+@media(max-width:1023px){
+  .course-subnav{padding-block:4px}
+  .course-subnav a{display:inline-flex;align-items:center;min-height:40px}
 }
 @media(max-width:600px){
   .site-rev-lbl{display:none}
@@ -2044,6 +2057,27 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   .site-actions [data-lab-theme] span{display:none}
 }
 @media print{.course-subnav{display:none!important}}
+
+/* 手机筛选抽屉沿用原生 dialog 的键盘焦点和全站减动效规则。 */
+.lab-btn.filter-trigger{display:none}
+.filter-sheet{
+  position:fixed;inset:auto 0 0;width:min(100%,620px);max-width:none;max-height:85dvh;
+  margin:0 auto;padding:14px 16px max(18px,env(safe-area-inset-bottom));overflow:auto;
+  color:var(--ink);background:var(--lab-surface);border:1px solid var(--lab-border-soft);
+  border-radius:22px 22px 0 0;transform-origin:bottom center;
+}
+.filter-heading{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.filter-heading strong{margin-right:auto}
+@media screen and (max-width:1023px){
+  .lab-btn.filter-trigger{display:inline-flex;flex:none;align-items:center;justify-content:center;white-space:nowrap}
+  .filter-sheet button,.lab-btn.filter-trigger{min-height:40px;font-size:13px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  @keyframes filter-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg[open]{animation:filter-rise 240ms var(--ease-out)}
+  html:not([data-motion="off"]) dialog.filter-sheet.lab-dlg.is-closing{animation:filter-rise 200ms var(--ease-apple) reverse both!important}
+}
+@media print{.filter-sheet,.lab-btn.filter-trigger{display:none!important}}
 
 /* ============================================================
    Learn · 全站界面风格引擎（Style Presets Engine）
@@ -2195,20 +2229,9 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
     color:var(--on-accent);
   }
   html:not([data-style="brutalist"]) .lab-btn.is-accent,
-  html:not([data-style="brutalist"]) .opt-pill.is-on,
-  html:not([data-style="brutalist"]) .gs-chip.is-on,
-  html:not([data-style="brutalist"]) .ah-sw.is-on,
-  html:not([data-style="brutalist"]) .rv-chip.is-on,
-  html:not([data-style="brutalist"]) .rv-sk-pill.is-on,
-  html:not([data-style="brutalist"]) .rv-tbtn.is-on,
-  html:not([data-style="brutalist"]) .switch-pill[aria-pressed="true"]{
+  html:not([data-style="brutalist"]) .ah-sw.is-on{
     border-color:transparent;
     box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 22%,transparent);
-  }
-  html:not([data-style="brutalist"]) .band-pill.is-on{
-    border-width:1.5px;
-    border-color:var(--accent);
-    box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 16%,transparent);
   }
   html:not([data-style="brutalist"]) .band-pill.is-new{
     border-style:dashed;
@@ -2694,8 +2717,6 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   }
 
   /* ── 考前冲刺 / 双轨复盘台 / 设置中心 / 插件说明 ── */
-  html:not([data-style="brutalist"]) .arena-nav-bar,
-  html:not([data-style="brutalist"]) .ar-sec,
   html:not([data-style="brutalist"]) .wall-card,
   html:not([data-style="brutalist"]) .buster-col,
   html:not([data-style="brutalist"]) .dt-box,
@@ -2921,6 +2942,30 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   html[data-style="brutalist"] body.is-open-layout .on-nv-btn{
     border-color:var(--line);
   }
+}
+
+/* 导航与开关的选中态。滑块自己绘制底色，文字保持在独立的前景层。 */
+@media screen{
+  body.xa{
+    --selection-bg:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));
+    --selection-line:color-mix(in srgb,var(--accent) 42%,var(--lab-surface));
+  }
+  body.xa-night{--selection-bg:color-mix(in srgb,var(--accent) 15%,var(--lab-surface))}
+  body.xa [data-slide-group] > .lab-slider-thumb{
+    --thumb-bg:var(--selection-bg);--thumb-border:1px solid var(--selection-line);--thumb-shadow:none;
+  }
+  body.xa [data-slide-group] > .is-on{
+    color:var(--ink);background:var(--selection-bg);box-shadow:inset 0 0 0 1px var(--selection-line);
+  }
+  body.xa [data-slide-group] > .is-on :is(.katex,.rv-private-badge,.arena-badge){color:inherit}
+  body.xa :is(.site-ctx-btn[aria-expanded="true"],.course-subnav a[aria-current],.switch-pill[aria-pressed="true"],
+      [data-gl-toggle][aria-pressed="true"],.cp-panel button[aria-pressed="true"],.set-nav-btn.is-on,.band-pill.is-on,
+      .v-pill.is-on,.opt-pill.is-on,.mp-mini-seg button.is-on,.gs-chip.is-on,.cs-pill.is-on,.tool-chip.is-on,
+      .fig-chip-btn.is-on,.err-tag-btn.is-on,.tr-blind-btn.is-on,.on-tok.is-on,.on-pf-tag.is-on,
+      .rv-chip.is-on,.rv-sk-pill.is-on,.rv-tbtn.is-on,.glp-wk.is-on,.glp-ico-btn.is-weak-on,.code-st-btn.is-on,.grd-hint-btn.is-on){
+    color:var(--ink);background:var(--selection-bg);border:1px solid var(--selection-line);box-shadow:none;
+  }
+  body.xa .is-on :is(.arena-badge,.rv-private-badge),body.xa .cs-pill.is-on b{color:var(--ink);background:var(--lab-surface);border-color:var(--selection-line)}
 }
 </style>
 <style>
@@ -3706,8 +3751,7 @@ body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-w
 
 .arena-nav-bar{
   display:flex;align-items:center;gap:8px;
-  background:var(--lab-surface);border:2px solid var(--line);border-radius:20px;
-  padding:8px;box-shadow:var(--shadow);margin-bottom:22px;
+  border-radius:12px;margin-bottom:18px;
 }
 .arena-tabs{
   display:flex;width:100%;padding:4px;gap:4px;flex-wrap:nowrap;
@@ -3732,10 +3776,7 @@ body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-w
 .arena-pane{display:none}
 .arena-pane.is-on{display:block;animation:lab-swap-in var(--dur-swap,200ms) var(--ease-apple) both}
 
-.ar-sec{
-  background:var(--lab-surface);border:2px solid var(--line);border-radius:var(--r-lg);
-  box-shadow:var(--shadow);padding:22px 24px;margin-bottom:22px;
-}
+.ar-sec{padding:16px 0 0;margin-bottom:22px;border-top:1px solid var(--lab-border-soft)}
 .ar-sec-hd{
   display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;
   margin-bottom:16px;
@@ -4027,21 +4068,29 @@ body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-w
   .wall-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:720px){
-  .ea-crumb a{min-height:32px;padding:4px 4px}
+  .ea-head{gap:8px;margin-bottom:12px}
+  .ea-head .arena-print{min-height:40px}
+  .arena-badge{font-size:12px}
+  .ea-crumb{margin-bottom:4px;gap:4px}
+  .ea-crumb a{min-height:32px;padding:4px}
+  .ea-sub{font-size:14px;line-height:1.5}
+  .ea-wrap .arena-tabs,.ea-wrap .wall-seg{
+    display:flex;flex-wrap:nowrap;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;
+    border-radius:99px;--thumb-r:99px;
+  }
+  .ea-wrap :is(.arena-tabs,.wall-seg) button{
+    flex:none;white-space:nowrap;min-height:40px;padding:8px 12px;border-radius:99px;font-size:13px;
+  }
+  .ar-sec-hd{gap:8px;margin-bottom:10px}
+  .arena-nav-bar{margin-bottom:12px}
+  .ar-sec{padding-top:12px}
   .wall-sec{min-height:32px;padding:5px 10px}
 }
 @media (max-width:640px){
   .ea-wrap{padding:14px 14px 72px}
-  .arena-nav-bar{padding:8px;border-radius:20px}
-  .arena-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;border-radius:12px}
-  .arena-tabs button{justify-content:center;font-size:12.5px;padding:10px 4px;line-height:1.45;white-space:normal}
-  .arena-tabs button:last-child:nth-of-type(odd){grid-column:1/-1}
-  .ar-sec{padding:16px 14px}
   .wall-card,.buster-col,.grd-card{padding:14px}
   .ea-example{padding:10px}
   .ea-code-pre .cb-no{flex-basis:26px;padding-right:8px}
-  #wall-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
-  #wall-seg button{padding:9px 4px}
   .wall-fx .katex-display{font-size:.86em}
 }
 </style>
@@ -4080,10 +4129,12 @@ body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-w
 <header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
-      <a class="site-brand" href="../../index.html"><span class="dot"></span><span>Learn</span></a>
-      <span class="site-ctx">编程与数据结构（Java） · 考前冲刺</span>
-    </div>
+      <a class="site-brand" href="../../index.html"><span class="dot"></span><span>Learn</span><span class="site-home">← 学习空间</span></a>
 
+    </div>
+<nav class="course-subnav cp-subnav-pill" data-drag-scroll data-scroll-fade aria-label="课程导航">
+    <a href="index.html">星图与目录</a><a href="glossary.html">双语词典</a><a href="exam-w1w2.html">W1–W2 闭卷</a><a href="exam-final.html" aria-current="page">期末冲刺</a>
+  </nav>
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
       <a class="lab-btn is-ghost site-rev-btn" href="../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
@@ -4092,7 +4143,7 @@ body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-w
     </div>
   </div>
 </header>
-<nav class="course-subnav" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+<nav class="course-subnav" data-drag-scroll data-scroll-fade aria-label="课程导航">
     <a href="index.html">星图与目录</a><a href="glossary.html">双语词典</a><a href="exam-w1w2.html">W1–W2 闭卷</a><a href="exam-final.html" aria-current="page">期末冲刺</a>
   </nav>
 <main class="ea-wrap" id="main-content">
@@ -4108,12 +4159,11 @@ body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-w
     </div>
     <div class="ea-head-acts">
       <button type="button" class="lab-btn is-ghost arena-print" id="arena-print"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7" rx="1"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg> 打印 A4 速记单</button>
-      <a class="lab-btn is-ghost" href="index.html">← 回课程主页</a>
     </div>
   </header>
 
   <div class="arena-nav-bar">
-    <div class="arena-tabs" id="arena-tabs" data-slide-group data-slide-clip role="tablist" aria-label="考前冲刺阶段">
+    <div class="arena-tabs" id="arena-tabs" data-scroll-fade data-drag-scroll data-slide-group data-slide-clip role="tablist" aria-label="考前冲刺阶段">
       <button type="button" class="is-on" data-pane="p-wall" role="tab" aria-selected="true">1. 考点与易混概念</button>
       <button type="button" data-pane="p-sprint" role="tab" aria-selected="false">2. 诊断树</button>
       <button type="button" data-pane="p-coding" role="tab" aria-selected="false">3. 编程练习与批改 (10)</button>
@@ -4130,7 +4180,7 @@ body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-w
           <h2>从递归、复杂度到链表、树、堆与哈希表：8 个期末核心考点</h2>
           <p class="ar-sec-sub">W3–W7 考点速览（覆盖 3.1–7.3）</p>
         </div>
-        <div class="wall-seg" id="wall-seg" data-slide-group data-slide-clip>
+        <div class="wall-seg" id="wall-seg" data-scroll-fade data-drag-scroll data-slide-group data-slide-clip>
           <button type="button" class="is-on" data-wf="all">全部维度</button>
           <button type="button" data-wf="formula">关键代码</button>
           <button type="button" data-wf="pit">只看高频坑</button>
@@ -4209,7 +4259,7 @@ body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-w
         <div>
           <h2>最容易选混的 3 组数据结构对照</h2>
         </div>
-        <div class="wall-seg" id="buster-seg" data-slide-group data-slide-clip><button type="button" class="is-on" data-bk="lin">ArrayList / 双向链表 / 循环队列</button><button type="button" class="" data-bk="tree">普通 BST / 二叉堆 / AVL 树</button><button type="button" class="" data-bk="map">HashMap / TreeMap / PriorityQueue</button></div>
+        <div class="wall-seg" id="buster-seg" data-scroll-fade data-drag-scroll data-slide-group data-slide-clip><button type="button" class="is-on" data-bk="lin">ArrayList / 双向链表 / 循环队列</button><button type="button" class="" data-bk="tree">普通 BST / 二叉堆 / AVL 树</button><button type="button" class="" data-bk="map">HashMap / TreeMap / PriorityQueue</button></div>
       </div>
       <div class="buster-grid" id="buster-grid"></div>
     </section>
@@ -4798,7 +4848,7 @@ private Node rebalance(Node n) {
         <span style="font:800 13px var(--sans);color:var(--ink2)" id="grd-count">当前显示 15 / 15 题</span>
       </div>
       <div class="grd-bar">
-        <div class="wall-seg" id="grd-lvl-seg" data-slide-group data-slide-clip role="group" aria-label="按难度筛选">
+        <div class="wall-seg" id="grd-lvl-seg" data-scroll-fade data-drag-scroll data-slide-group data-slide-clip role="group" aria-label="按难度筛选">
           <button type="button" class="is-on" data-press data-glvl="ALL">全部 (15)</button>
           <button type="button" data-press data-glvl="L1">L1 基础</button>
           <button type="button" data-press data-glvl="L2">L2 综合</button>
@@ -6214,6 +6264,16 @@ document.addEventListener("DOMContentLoaded",function(){
   };
 
   /* ── 4.5 跨内核统一时间驱动平滑滚动（距离自适应 + 四次缓入缓出） ── */
+  function createScrollClock(duration, trackingAnchor) {
+  const maxStep = trackingAnchor ? 50 : Infinity;
+  let previous, elapsed = 0;
+  return now => {
+    const delta = now - (previous ?? now);
+    previous = now;
+    elapsed += Math.max(0, Math.min(delta, maxStep));
+    return Math.min(1, elapsed / duration);
+  };
+}
   var scrollRaf=0, trackingAnchor=false;
   function finishLabScroll(){
     scrollRaf=0;
@@ -6255,11 +6315,10 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     var autoDur=Math.round(Math.min(820,550+Math.sqrt(dist)*(mode==="gentle"?5:4)));
     var dur=(opts&&opts.duration)?Math.max(320,Math.min(1200,opts.duration)):autoDur;
-    var t0=0;
+    var progress=createScrollClock(dur,dynamic);
     function ease(p){return p<0.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2;}
     function step(now){
-      if(!t0) t0=now;
-      var p=Math.min(1,(now-t0)/dur);
+      var p=progress(now);
       // 只重测当前锚点。最后一帧也以最新布局为准，不留下异步回拉。
       if(dynamic) dest=destination();
       if(dest===null){finishLabScroll();return;}
@@ -7029,6 +7088,12 @@ window.__learnIcon=window.__labIcon=(function(){
     } catch (error) { return { ok: false, error }; }
   }
   return {
+    // 所有课程共用一个存储键。两个页面须在同一把锁内重新读取、合并并写回。
+    // 保留原同步方法供离线迁移和内存校验使用。
+    withNotesLock(write) {
+      const locks = globalThis.navigator?.locks;
+      return locks ? locks.request(key, write) : write();
+    },
     getNotesMap() { try { return read(); } catch { return {}; } },
     importNotes,
     // Never write a tab's cached lesson back over a newly restored backup.

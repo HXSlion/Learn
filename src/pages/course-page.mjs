@@ -66,7 +66,6 @@ body.has-topbar main.cp-wrap{
   position:relative;min-height:36px;padding:0 12px;border-radius:99px;
 }
 .cp-dock button:not(.is-on,[aria-pressed="true"]):enabled:hover,.cp-trigger[aria-expanded="true"],.cp-menu a:hover{background:var(--tint);color:var(--hud-ink)}
-.cp-dock .is-on,.cp-dock .cp-panel button[aria-pressed="true"]{color:var(--on-accent);background:var(--action)}
 .cp-trigger::after{content:"▾";display:inline-block;margin-left:6px;transition:transform 160ms var(--ease-apple)}
 .cp-trigger[aria-expanded="true"]::after{transform:rotate(180deg)}
 .cp-trigger[data-mark]::before{
@@ -157,22 +156,14 @@ body.has-topbar main.cp-wrap{
 .cp-index span{grid-column:1/-1;color:var(--ink2);font-weight:500}
 .cp-index small{font:700 12px/1.4 ui-monospace,monospace}
 .cp-index:hover{background:var(--tint);color:var(--accent)}
-.cp-index[aria-current]{background:var(--action);color:var(--on-accent)}
 .cp-index[aria-current] span{color:inherit}
 @media(min-width:861px){
   .vmap-jumps{
-    --thumb-r:12px;--index-tint:10%;--index-bg:color-mix(in srgb,var(--accent) var(--index-tint),var(--lab-surface));
-    --index-ink:color-mix(in srgb,var(--accent) 40%,var(--ink));
-  }
-  .xa-night .vmap-jumps{--index-tint:15%}
-  /* 在滑块自身设置令牌，避免继承夜间通用的实色胶囊。 */
-  .vmap-jumps > .lab-slider-thumb{
-    --thumb-bg:var(--index-bg);--thumb-border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);
-    --thumb-shadow:0 1px 3px color-mix(in srgb,var(--ink) 5%,transparent);
+    --thumb-r:12px;--index-ink:color-mix(in srgb,var(--accent) 40%,var(--ink));
   }
   .cp-index{border-radius:var(--thumb-r);gap:5px 8px;padding:12px 16px}
   .cp-index small{padding:1px 7px;border:1px solid transparent;border-radius:6px;color:var(--ink2);font-weight:600}
-  .cp-index.is-on{background:var(--index-bg);color:var(--index-ink);font-weight:800}
+  .cp-index.is-on{font-weight:800}
   .cp-index.is-on small{
     background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--index-ink);
     border-color:color-mix(in srgb,var(--accent) 26%,transparent);
@@ -222,6 +213,8 @@ body.has-topbar main.cp-wrap{
 }
 @media(max-width:860px){
   html:has([data-course-view="catalog"]){scrollbar-gutter:auto}
+  body.has-topbar main.cp-wrap[data-course-view="catalog"]{--hud-top:var(--nav-h)}
+  [data-course-view="catalog"] .cp-head{position:relative;top:auto}
   .cp-catalog{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:0}
   /* 分隔线独立于内层轨道的左右遮罩。 */
   .cp-index-rail{
@@ -230,11 +223,12 @@ body.has-topbar main.cp-wrap{
   }
   .vmap-jumps[data-slide-group]{
     top:0;flex-direction:row;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
-    padding-block:8px;padding-inline:var(--gutter);scroll-padding-inline:var(--gutter);
+    padding-block:3px;padding-inline:var(--gutter);scroll-padding-inline:var(--gutter);
   }
-  .cp-index{flex:none;display:flex;gap:8px;padding:9px 14px;border-radius:30px}
+  .cp-index{flex:none;display:flex;gap:8px;padding:8px 14px;min-height:40px;border-radius:30px}
   .cp-index span{display:none}
-  .cp-chapter{scroll-margin-top:calc(var(--hud-top) + 76px)}
+  .cp-dock :is(.atlas-mode,.sm-modes)>button,.cp-dock .cp-trigger{min-height:40px}
+  .cp-chapter{scroll-margin-top:calc(var(--hud-top) + 60px)}
 }
 @media(max-width:780px){
   body.has-topbar{--cp-gutter:12px}
@@ -243,7 +237,7 @@ body.has-topbar main.cp-wrap{
   .cp-title h1{font-size:clamp(16px,4.5vw,20px)}
   .cp-dock{align-self:end}
   .cp-wrap .cp-panel{font-size:13px}
-  .cp-tag,.cp-controls a{font-size:11px;padding:5px 8px}
+  .cp-tag,.cp-controls a{font-size:12px;padding:5px 8px}
   #skill-map-host .sm-actions{bottom:14px;gap:1px;padding:4px}
   #skill-map-host .sm-mini{bottom:14px;width:min(24vw,106px)}
   #skill-map-host .sm-actions button{min-width:30px;min-height:34px;padding-inline:5px}
@@ -283,14 +277,14 @@ body.has-topbar main.cp-wrap{
   }
 }
 @media(max-width:550px){
-  .cp-wrap[data-course-view="map"] .cp-head{gap:4px;padding-block:2px 4px}
-  .cp-wrap[data-course-view="map"] .cp-title{gap:3px;padding:5px 10px}
+  .cp-wrap[data-course-view="map"] .cp-head{gap:4px;padding-block:2px 0}
+  .cp-wrap[data-course-view="map"] .cp-title{gap:3px;padding:4px 10px}
   .cp-wrap[data-course-view="map"] .cp-title h1{font-size:16px}
   .cp-wrap[data-course-view="map"] .cp-dock{padding-block:2px}
   .cp-wrap[data-course-view="map"] .cp-controls>*{padding-block:4px}
   .cp-trigger::after{margin-left:3px}
-  .cp-meta{gap:6px 8px;font-size:11.5px}
-  .cp-chip{font-size:11px}
+  .cp-meta{gap:6px 8px;font-size:12px}
+  .cp-chip{font-size:12px}
 }
 @media(max-width:370px){
   #skill-map-host .sm-actions .sm-switch{display:none}

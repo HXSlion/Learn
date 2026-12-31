@@ -937,7 +937,8 @@ async function verifyMapAndReader(browser, engine) {
   const mode = async name => test(await page.evaluate(name => {
     const shown = sel => !!document.querySelector(sel)?.getClientRects().length;
     return document.querySelector("#mv-scroll").dataset.readMode === name &&
-      [".scroll-ribbon-wrap", ".mob-stage-bar", "#mob-pct-num", ".rail"].every(sel => shown(sel) === (name === "scroll")) &&
+      [".scroll-ribbon-wrap", ".rail", "#stage-list-desk"].every(sel => shown(sel) === (name === "scroll")) &&
+      !shown(".mob-stage-bar") && !shown("#mob-pct-num") &&
       shown("#lesson-starmap-stage") === (name === "starmap") && shown(".read-sheet") === (name !== "starmap");
   }, name), name + " 正文、百分比或阶段航图显隐异常");
   try {
@@ -1057,7 +1058,7 @@ async function verifyMapAndReader(browser, engine) {
     test(await page.evaluate(() => {
       const rect = sel => document.querySelector(sel).getBoundingClientRect();
       const stage = rect("#lesson-starmap-stage"), head = rect(".read-banner h1"), tools = rect(".read-banner .lesson-dock-l");
-      const buttons = [...document.querySelectorAll(".read-banner button")].filter(n => n.offsetWidth);
+      const buttons = [...document.querySelectorAll(".read-banner .lesson-dock-l button")].filter(n => n.offsetWidth);
       return stage.left === 0 && stage.width >= innerWidth - 1 && stage.bottom >= innerHeight - 1 &&
         Math.abs(stage.top - rect(".site-bar").bottom) < 1 && head.left < innerWidth * .12 && head.top < innerHeight / 4 &&
         tools.right > innerWidth * .88 && tools.top < innerHeight / 4 &&
@@ -1446,9 +1447,11 @@ async function verifyWave3(browser, engine) {
       console.log("  " + id + " · DOM 解析 " + anchors.parsed + "/" + anchors.lessons + " 节 · " +
         anchors.terms + " 词 · 正文链接 " + anchors.total + " · 深搜链接 " + anchors.deep + " · DOM 未命中 " + anchors.misses.length);
       const mark = page.locator("[data-glp-weak]").first();
-      test(await page.textContent("#kpi-weak") === "0", id + " 生疏词串课");
+      const weakTab = page.locator('[data-glp-tier="weak"]');
+      test(await weakTab.textContent() === "生疏词 (0)", id + " 生疏词串课");
       const slug = await mark.getAttribute("data-glp-weak");
       await mark.click();
+      test(await weakTab.textContent() === "生疏词 (1)", id + " 生疏词数量未同步");
       test(await page.evaluate(key => !!JSON.parse(localStorage.getItem("learn.glossary.v1"))[key], id + "::" + slug),
         id + " 生疏词未按课程写入");
       const link = page.locator(".glp-sec-link").first();
@@ -3329,7 +3332,8 @@ async function verifyResponsive(browser, engineName) {
     /* 5. MATH 206 概率统计：首页复盘入口 + §0.0热身 + 3 个概率几何活画布 + L1-L3 分级盲测场 */
     await page.goto(`${baseUrl}/index.html`, { waitUntil: "load" });
     check(engineName, !await page.locator(".home-quick,.hq-card,#hq-exam").count() &&
-      await page.isVisible('.hf-top a[href="review.html"]'), "首页应移除三卡并保留独立复盘入口");
+      !await page.locator('.hf-top a[href="review.html"]').count() &&
+      await page.isVisible('.site-bar a[href="review.html"]'), "首页应移除三卡与重复复盘入口，保留顶栏复盘");
 
     await page.goto(`${baseUrl}/courses/math206/index.html`, { waitUntil: "load" });
     const m206CourseOk = await page.evaluate(() => {
@@ -3354,7 +3358,7 @@ async function verifyResponsive(browser, engineName) {
 
     await page.goto(`${baseUrl}/courses/math206/w1/1.1/index.html`, { waitUntil: "load" });
     const m206SideExamOk = await page.evaluate(() => {
-      const links = [].slice.call(document.querySelectorAll("#course-side-drawer .tree-exam a[href*='exam-']")).map((a) => a.getAttribute("href") || "");
+      const links = [].slice.call(document.querySelectorAll("#course-side-drawer .course-shortcuts a[href*='exam-']")).map((a) => a.getAttribute("href") || "");
       return links.length === 2 && links[0].includes("exam-midterm1.html") && links[1].includes("exam-final.html");
     });
     check(engineName, m206SideExamOk, "MATH 206 学案侧边目录缺少期中/期末冲刺入口");
@@ -4347,7 +4351,7 @@ async function verifyM7(browser, engine) {
   const shown = sel => page.isVisible(sel);
   try {
     await go("/index.html");
-    test(!await shown("#home-review-bar") && await shown('.hf-review[href="review.html"]'), "空账本入口异常");
+    test(!await shown("#home-review-bar") && !await shown(".hf-review") && await shown('.site-bar [data-open-review][href="review.html"]'), "空账本入口异常");
     await page.evaluate(() => window.LearnStore.upsertLedger({
       key: "biol110/exam-final::bio-fn-sp-2", kind: "triage", state: "pit",
     }));
@@ -4559,7 +4563,8 @@ async function verifyM7(browser, engine) {
           end();
           resolve();
         }, { once: true }));
-        document.querySelector('#stage-list-mob [data-stage-target="st-node-' + target + '"]').click();
+        document.querySelector(innerWidth > 1180 ? "#stage-list-desk" : "#stage-list-mob")
+          .querySelector('[data-stage-target="st-node-' + target + '"]').click();
         if (result.starts !== result.positions.length + 1) break;
         await done;
         await frame();
@@ -4619,8 +4624,9 @@ async function verifyReviewEntry(browser, engine) {
       await page.evaluate(() => document.fonts.ready);
       await Promise.all([
         page.waitForURL("**/review.html", { waitUntil: "load" }),
-        page.click(".hf-review"),
+        page.click(".site-bar [data-open-review]"),
       ]);
+      if (width < 1024) await page.click(".filter-trigger");
       await page.waitForSelector("#rv-course-seg");
       await page.click('#rv-course-seg [data-rv-course="biol110"]');
       check(engine, await page.isVisible('#rv-course-seg [data-rv-course="biol110"].is-on'),
@@ -4673,10 +4679,10 @@ async function verifyMovingStage(browser, engine) {
         // 切回第一阶段会另起 340ms 横向动画。390px 下旧坐标可在折展
         // 的 100ms 内滑到第一阶段，导致第二阶段根本收不到 click。
         await page.waitForFunction(() => {
-          const list = document.querySelector("#stage-list-mob");
+          const list = document.querySelector(innerWidth > 1180 ? "#stage-list-desk" : "#stage-list-mob");
           return !list._hScrollRaf && list.querySelector('[aria-current="location"]')?.dataset.stageTarget === "st-node-1";
         }, null, { timeout: 8000 });
-        const stage = page.locator('#stage-list-mob [data-stage-target="st-node-2"]');
+        const stage = page.locator('[data-stage-target="st-node-2"]:visible');
         await stage.evaluate((a, toggling) => {
           const f = document.querySelector("#lesson-blocks [data-on-fold-btn]");
           const probe = window.stageProbe = {};
@@ -4715,9 +4721,10 @@ async function verifyMovingStage(browser, engine) {
         const result = await page.evaluate(() => {
           const el = document.querySelector('[data-stage-anchor="st-node-2"]');
           const top = el.getBoundingClientRect().top;
-          return { ...window.stageProbe, top, bar: document.querySelector(".mob-stage-bar").getBoundingClientRect().bottom,
+          return { ...window.stageProbe, top, bar: document.querySelector(innerWidth > 1180 ? ".site-bar" : ".mob-stage-bar").getBoundingClientRect().bottom,
             delta: top + scrollY - window.stageProbe.initial, gap: top - parseFloat(getComputedStyle(el).scrollMarginTop),
-            current: document.querySelector('#stage-list-mob [aria-current="location"]')?.dataset.stageTarget };
+            current: document.querySelector(innerWidth > 1180 ? "#stage-list-desk" : "#stage-list-mob")
+              .querySelector('[aria-current="location"]')?.dataset.stageTarget };
         });
         if (toggling) test(result.delay > 0 && result.expanded === String(action === "展开"), action + " 未实际切换折展");
         if (action === "打断") {
@@ -5089,17 +5096,26 @@ async function verifyM11(browser, engine) {
     await page.hover('[data-mv-view="deck"]');
     const poor = await page.evaluate(async ids => {
       const bad = [];
-      const lum = css => css.match(/\d+/g).slice(0, 3).reduce((sum, s, i) => {
-        const v = +s / 255;
-        return sum + [.2126,.7152,.0722][i] * (v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
-      }, .05);
+      // color-mix 可能序列化为 color(srgb ...)。以实际色值计算亮暗两种方向的对比度。
+      const ctx = document.createElement("canvas").getContext("2d");
+      const lum = css => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = css;
+        ctx.fillRect(0, 0, 1, 1);
+        const pixel = ctx.getImageData(0, 0, 1, 1).data;
+        if (pixel[3] !== 255) return NaN;
+        return pixel.slice(0, 3).reduce((sum, c, i) => {
+          const v = c / 255;
+          return sum + [.2126,.7152,.0722][i] * (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+        }, .05);
+      };
       const button = document.querySelector(".lesson-views .is-on");
       const thumb = document.querySelector(".lesson-views .lab-slider-thumb");
       for (const id of ids) {
         window.__labSetPalette(id, null, null, { instant: true });
         await new Promise(requestAnimationFrame);
         const ratio = lum(getComputedStyle(button).color) / lum(getComputedStyle(thumb).backgroundColor);
-        if (!button.matches(":hover") || ratio < 4.5) bad.push([id, ratio]);
+        if (!button.matches(":hover") || !Number.isFinite(ratio) || Math.max(ratio, 1 / ratio) < 4.5) bad.push([id, ratio]);
       }
       return bad;
     }, ids);
@@ -5773,7 +5789,8 @@ async function verifyM15(browser, engine) {
 
     await go("courses/biol110/glossary.html");
     const search = page.locator(".glp-search");
-    test((await search.boundingBox()).y < 210 && (await page.locator(".glp-kpis").boundingBox()).height < 44, "词典首屏拥挤");
+    test((await search.boundingBox()).y < 210 && !await page.locator(".glp-kpis").count() &&
+      await page.textContent("#glp-count") === "409/733", "词典首屏拥挤");
     await page.evaluate(() => window.scrollTo(0, 900));
     await page.waitForFunction(() => scrollY > 500);
     const y = (await search.boundingBox()).y;
@@ -6011,7 +6028,7 @@ async function verifyM16(browser, engine) {
     await go("courses/math105/exam-ch7.html");
     await checkNav("exam-ch7.html", 3);
     await lesson("w5/5.1");
-    await checkNav(bio + "index.html");
+    test(!await page.locator(nav).count() && await page.isVisible("#btn-topbar-toc"), "学案应由目录抽屉提供课程导航");
     const stem = ".drill-stem [data-gl-auto]";
     await click(stem);
     test(await page.evaluate(() => {
@@ -6066,7 +6083,7 @@ async function verifyM16(browser, engine) {
     await go("review.html");
     await click(memory);
     const counts = async (due, fresh) => test(await page.textContent("#kpi-mem") === String(due) &&
-      await page.textContent("#rv-mem-total") === "到期 " + due + " · 新卡 " + fresh, "快闪计数应为 " + due + "/" + fresh);
+      await page.textContent("#rv-mem-total") === "到期 " + due + "　新卡 " + fresh, "快闪计数应为 " + due + "/" + fresh);
     await counts(0, 0);
     test(!await page.isVisible("#rv-tag-filters") && !await page.isVisible("#rv-blind-toggle") && !await page.isVisible(".mem-stage") &&
       await page.inputValue("#mem-limit") === "15", "新用户快闪空态或筛选不符");
@@ -6284,9 +6301,15 @@ async function verifyM17(browser, engine) {
       const gold = document.querySelector(".bo-gold");
       const noGoldBar = !gold || parseFloat(getComputedStyle(gold).borderLeftWidth) <= 1.5;
       const toggle = document.querySelector('[data-gl-toggle][aria-pressed="true"]');
-      const toggleBg = toggle ? parseRgb(getComputedStyle(toggle).backgroundColor) : null;
+      // color-mix 的计算值可为 color(srgb ...)，由浏览器归一化成实际像素。
+      const pixel = document.createElement("canvas").getContext("2d");
+      if (toggle) {
+        pixel.fillStyle = getComputedStyle(toggle).backgroundColor;
+        pixel.fillRect(0, 0, 1, 1);
+      }
+      const toggleBg = toggle && pixel.getImageData(0, 0, 1, 1).data;
       // 白昼态强调青绿：G/B 不应是红橙（R 显著大于 G 且 G < 100）
-      const notCrimson = toggleBg && !(toggleBg[0] > 180 && toggleBg[1] < 95);
+      const notCrimson = toggleBg && toggleBg[3] > 0 && !(toggleBg[0] > 180 && toggleBg[1] < 95);
       const enEl = document.querySelector("main > .en");
       const enCr = enEl ? elContrast(enEl) : 5;
       const examTag = document.querySelector("span.gl-scope.is-exam");
@@ -6349,6 +6372,7 @@ async function verifyM17(browser, engine) {
     await go("courses/biol110/glossary.html");
     await checkLandmarksAndHeadings("biol110/glossary.html");
     await page.fill("#glp-q", "DNA");
+    await click(".filter-trigger");
     test(await page.evaluate(() => {
       const warn = document.querySelector(".glp-warn");
       const noWarnBar = !warn || parseFloat(getComputedStyle(warn).borderLeftWidth) <= 1.5;
@@ -6409,6 +6433,7 @@ async function verifyM17(browser, engine) {
     await go("review.html");
     await checkLandmarksAndHeadings("review.html");
     await click('[data-rv-mode="memory"]');
+    await click(".filter-trigger");
     test(await page.evaluate(() => {
       const kpi = document.querySelector("#kpi-mem")?.textContent.trim();
       const sub = document.querySelector("#kpi-mem-sub")?.textContent.trim() || "";
@@ -6417,7 +6442,7 @@ async function verifyM17(browser, engine) {
       const chip = document.querySelector(".rv-seg.is-sm button");
       const modeBtns = [...document.querySelectorAll("#rv-mode-seg button")];
       const noOrphan = modeBtns.length === 4 && modeBtns.every(b => b.getBoundingClientRect().height >= 34);
-      return kpi === "0" && sub.includes("15") && tot === "到期 0 · 新卡 15" &&
+      return kpi === "0" && sub.includes("15") && tot === "到期 0　新卡 15" &&
         rem.includes("本轮队列 15 张") && rem.includes("到期 0") && rem.includes("新卡 15") &&
         !rem.includes("待复习") && (!chip || chip.getBoundingClientRect().height >= 32) && noOrphan &&
         document.documentElement.scrollWidth <= innerWidth;
@@ -7073,6 +7098,227 @@ async function verifyM18(browser, engine) {
   }
 }
 
+async function verifyM21(browser, engine) {
+  const phone = { width: 390, height: 844 };
+  const page = await browser.newPage({ viewport: phone, reducedMotion: "reduce" });
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  const test = (ok, msg) => check(engine, ok, "M21 " + msg);
+  const go = async file => {
+    await page.goto(baseUrl + "/" + file);
+    await page.evaluate(() => document.fonts.ready);
+  };
+  const bio = "courses/biol110/", cs = "courses/cs201/w1/1.1/index.html";
+  const scroll = y => page.evaluate(async y => {
+    window.scrollTo(0, y);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }, y);
+  const bar = async sticky => test(await page.evaluate(sticky => {
+    const el = document.querySelector(".mob-stage-bar"), css = getComputedStyle(el);
+    const rect = el.getBoundingClientRect(), ribbon = document.querySelector(".scroll-ribbon-wrap").getBoundingClientRect();
+    const top = document.querySelector(".site-bar").getBoundingClientRect().bottom;
+    return getComputedStyle(el, "::before").content === "none" && css.backgroundColor !== "rgba(0, 0, 0, 0)" &&
+      parseFloat(css.borderTopWidth) > 0 && parseFloat(css.borderTopLeftRadius) > 0 && rect.height >= 40 &&
+      rect.bottom <= innerHeight && ribbon.height > 0 && ribbon.bottom <= rect.top && Math.abs(ribbon.bottom - top) <= 1 &&
+      el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + 1)) &&
+      (sticky ? scrollY > 500 && Math.abs(rect.top - top) <= 1 : !scrollY && rect.top > top);
+  }, sticky), (sticky ? "吸顶" : "静态") + "阶段条遮挡、截断或彩条错位");
+  async function paletteCheck(selectors) {
+    const result = await page.evaluate(({ selectors, ids }) => {
+      const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      const rgb = color => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data];
+      };
+      const lum = rgba => rgba.slice(0, 3).reduce((sum, c, i) => {
+        const x = c / 255;
+        return sum + [.2126, .7152, .0722][i] * (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+      }, .05);
+      const issues = [];
+      let min = Infinity;
+      const probe = document.body.appendChild(document.createElement("span"));
+      for (const style of ["editorial", "brutalist"]) {
+        document.documentElement.dataset.style = style;
+        for (const id of ids) {
+          window.__labSetPalette(id, null, null, { instant: true });
+          const tint = document.body.classList.contains("xa-night") ? 15 : 10;
+          probe.style.backgroundColor = "color-mix(in srgb,var(--accent) " + tint + "%,var(--lab-surface))";
+          const expected = rgb(getComputedStyle(probe).backgroundColor);
+          for (const selector of selectors) {
+            const label = document.querySelector(selector);
+            const surface = label?.parentElement.querySelector(":scope > .lab-slider-thumb") || label;
+            if (!label?.offsetWidth || !surface?.offsetWidth) {
+              issues.push([style, id, selector, "未显示"]);
+              continue;
+            }
+            const css = getComputedStyle(surface), bg = rgb(css.backgroundColor);
+            const ratio = lum(rgb(getComputedStyle(label).color)) / lum(bg);
+            const contrast = Math.max(ratio, 1 / ratio);
+            min = Math.min(min, contrast);
+            if (document.body.dataset.palette !== id || contrast < 4.5 || bg.some((c, i) => Math.abs(c - expected[i]) > 1) ||
+                parseFloat(css.borderTopWidth) < 1 || parseFloat(css.borderTopWidth) > 1.5)
+              issues.push([style, id, selector, contrast, css.backgroundColor, css.borderTopWidth]);
+          }
+        }
+      }
+      probe.remove();
+      document.documentElement.dataset.style = "editorial";
+      window.__labSetPalette("paper", null, null, { instant: true });
+      return { issues, min };
+    }, { selectors, ids: EYE_PALETTES.map(p => p.id) });
+    test(EYE_PALETTES.length === 17 && !result.issues.length, "选中态 " + JSON.stringify(result.issues.slice(0, 4)));
+    console.log("  M21 " + selectors.join(" ") + " 最低对比度 " + result.min.toFixed(2));
+  }
+  try {
+    await go(cs);
+    await bar(false);
+    test(await page.locator("#lesson-blocks .on-p").first().evaluate(el => el.getBoundingClientRect().top +
+      3 * parseFloat(getComputedStyle(el).lineHeight) <= innerHeight), "顺读首屏未显示开篇正文");
+    await scroll(900);
+    await bar(true);
+    await scroll(0);
+    await page.click('[data-read-to="starmap"]');
+    for (const height of [844, 640]) {
+      await page.setViewportSize({ width: 390, height });
+      // 等浏览器交付本次视口的 ResizeObserver，再读取画布变换。
+      await scroll(0);
+      await lessonReady(page);
+      const stats = await page.evaluate(() => {
+        const map = window.__learnLessonMap;
+        const hud = document.querySelector(".read-banner").getBoundingClientRect();
+        const zoom = document.querySelector(".lsm-controls").getBoundingClientRect();
+        const nodes = [...map.nodes.map((_, i) => map.getNodeRect(i)), ...map.exits.map((_, i) => map.getExitRect(i))];
+        return { hud: hud.height, zoom: zoom.height, scale: map.scale, clear: nodes.every(r =>
+          r.top >= hud.bottom && r.bottom <= zoom.top && r.left >= 0 && r.right <= innerWidth) };
+      });
+      test(stats.hud <= 105 && stats.zoom <= 42 && stats.scale >= (height === 640 ? .58 : .65) && stats.clear,
+        height + "px 节内星图 " + JSON.stringify(stats));
+    }
+    const title = page.locator("[data-map-title]");
+    test(await title.evaluate(el => el.scrollWidth > el.clientWidth), "长标题未单行截断");
+    await title.click();
+    test(await title.evaluate(el => el.ariaExpanded === "true" && el.scrollWidth <= el.clientWidth + 1 &&
+      el.textContent.includes(document.querySelector("main > h1").textContent)), "展开标题缺失全称");
+    for (const [file, count] of [[cs, 4], [bio + "w1/1.1/index.html", 4],
+      ["courses/math206/w1/1.1/index.html", 4], ["courses/math105/ch7/7.1/index.html", 3]]) {
+      if (file !== cs) await go(file);
+      test(!await page.isVisible(".course-subnav"), file + " 学案仍有副导航");
+      await page.locator("#btn-topbar-toc").press("Enter");
+      test(await page.locator(".course-shortcuts a").evaluateAll((links, n) => links.length === n &&
+        links.every(a => a.offsetWidth && a.getBoundingClientRect().bottom <= innerHeight) &&
+        new Set(links.map(a => a.href)).size === n && links[0].href.endsWith("/index.html") &&
+        links[1].href.endsWith("/glossary.html") && links.slice(2).every(a => a.href.includes("/exam-")), count),
+        file + " 快捷入口不完整");
+      await page.keyboard.press("Escape");
+      test(await page.evaluate(() => document.activeElement.id === "btn-topbar-toc" &&
+        !document.body.classList.contains("is-side-open")), file + " 关闭目录未回焦");
+    }
+    await page.setViewportSize(phone);
+    await go(bio + "glossary.html");
+    test(await page.evaluate(() => {
+      const btn = document.querySelector(".filter-trigger"), first = document.querySelector(".glp-card");
+      const masks = [...document.querySelectorAll("[data-glp-mask]")];
+      return first.getBoundingClientRect().top <= 285 && btn.offsetWidth && btn.textContent.trim() === "筛选 ▾" &&
+        masks.length === 3 && masks.every(b => b.offsetWidth && b.offsetTop === masks[0].offsetTop &&
+          b.offsetHeight >= 40 && parseFloat(getComputedStyle(b).fontSize) >= 12);
+    }), "词典首卡、筛选文案或遮盖切换异常");
+    await page.click(".filter-trigger");
+    test(await page.evaluate(() => {
+      const dialog = document.querySelector("#filter-sheet:modal"), weeks = [...document.querySelectorAll("[data-glp-wk]")];
+      return dialog && Math.abs(dialog.getBoundingClientRect().bottom - innerHeight) < 1 &&
+        weeks.every(b => b.offsetTop === weeks[0].offsetTop);
+    }), "底部抽屉或周次横轨异常");
+    for (const sel of ['[data-glp-tier="bridge"]', '[data-glp-wk="w1"]', '[data-glp-sort="az"]', "[data-filter-done]"])
+      await page.click(sel);
+    await page.waitForSelector("#filter-sheet", { state: "hidden" });
+    test(await page.evaluate(() => {
+      const expected = window.__LEARN_GLOSSARY_DATA.filter(t => t.tier === "bridge" && t.appearances.some(a => a.chId === "w1"));
+      const cards = [...document.querySelectorAll(".glp-card")];
+      return cards.length && cards.length === expected.length && cards.every(c => expected.some(t => t.slug === c.dataset.termSlug)) &&
+        [...document.querySelectorAll(".glp-group-hd h2")].every(h => /^[A-Z#]$/.test(h.textContent));
+    }), "分层、周次或字母排序未应用");
+    await page.click(".filter-trigger");
+    await page.click("[data-filter-reset]");
+    await page.keyboard.press("Escape");
+    test(await page.textContent("#glp-count") === "409/733" && !await page.isVisible("#filter-sheet"), "词典重置或 Esc 异常");
+    await scroll(900);
+    const search = await page.locator("#glp-q").boundingBox();
+    test(search.y >= 0 && search.y < 80, "词典搜索未吸顶");
+    await go(bio + "index.html");
+    await page.click('[data-am="compact"]');
+    await scroll(600);
+    test(await page.evaluate(() => {
+      const rail = document.querySelector(".vmap-jumps").getBoundingClientRect();
+      return scrollY >= 599 && rail.bottom <= 100 && Math.abs(rail.top - document.querySelector(".site-bar").getBoundingClientRect().bottom) <= 1 &&
+        document.querySelector(".cp-head").getBoundingClientRect().bottom < 0;
+    }), "手机目录未释放吸顶空间");
+    await go("review.html");
+    test(await page.isVisible("#rv-pane-queue") && (await page.locator("#rv-pane-queue").boundingBox()).y <= 380, "复盘队列首屏位置");
+    await page.click(".filter-trigger");
+    await page.click('[data-rv-course="cs201"]');
+    await page.mouse.click(10, 60);
+    test(!await page.isVisible("#filter-sheet") && (await page.textContent(".filter-trigger")).includes("1"), "复盘筛选提示或遮罩关闭异常");
+    await go("index.html");
+    test(await page.evaluate(() => {
+      const c = document.querySelector("#ex-canvas"), a = c.getBoundingClientRect();
+      const b = document.querySelector(".ex-title").getBoundingClientRect();
+      return c.offsetWidth > 100 && c.offsetHeight > 100 && getComputedStyle(c).visibility === "visible" &&
+        a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    }), "首页 DNA 未保留在标题背后");
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await go(cs);
+    if (await page.isVisible(".lsm-canvas")) await page.click('[data-read-to="scroll"]');
+    test(!await page.isVisible(".mob-stage-bar") && await page.isVisible(".rail") &&
+      !await page.isVisible(".course-subnav"), "桌面学案重复导航");
+    await paletteCheck([".read-guide .is-on", "[data-gl-toggle]"]);
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await scroll(0);
+    await bar(false);
+    await scroll(900);
+    await bar(true);
+    for (const [file, selectors] of [
+      ["index.html", [".atlas-mode .is-on", ".cp-index.is-on"]],
+      ["glossary.html", ["#glp-tier-seg .is-on", "#glp-mask-seg .is-on", ".glp-wk.is-on"]],
+      ["exam-midterm.html", ["#arena-tabs .is-on", "#wall-seg .is-on"]],
+    ]) {
+      await go(bio + file);
+      if (file === "index.html") await page.click('[data-am="compact"]');
+      for (const width of [1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        test(await page.evaluate(() => {
+          const bar = document.querySelector(".site-bar"), nav = bar.querySelector(".course-subnav");
+          const rect = nav?.getBoundingClientRect();
+          return rect?.width > 0 && bar.offsetHeight <= 58 && rect.top >= 0 && rect.bottom <= bar.offsetHeight &&
+            [...document.querySelectorAll(".course-subnav")].filter(n => n.offsetWidth).length === 1 &&
+            bar.querySelector(".site-bar-l").getBoundingClientRect().right <= rect.left &&
+            bar.querySelector(".site-actions").getBoundingClientRect().left >= rect.right &&
+            nav.scrollWidth <= nav.clientWidth + 1 && [...nav.children].every(a => a.offsetTop === nav.firstElementChild.offsetTop);
+        }), width + " " + file + " 顶栏碰撞或换行");
+      }
+      await paletteCheck([".course-subnav.cp-subnav-pill a[aria-current]", ...selectors]);
+    }
+    await go("review.html");
+    await paletteCheck(["#rv-mode-seg .is-on", "#rv-course-seg .is-on", "#rv-tag-seg .is-on", "#rv-blind-toggle"]);
+    for (const [file, selector] of [
+      ["courses/biol110/w2/2.1/index.html", ".fig-seg .is-on"],
+      ["courses/cs201/w1/1.2/index.html", ".cb-seg .is-on"],
+      ["settings.html", "#set-mode-seg .is-on"],
+      ["index.html", "#view-switch .is-on"],
+    ]) {
+      await go(file);
+      if (await page.isVisible(".lsm-canvas")) await page.click('[data-read-to="scroll"]');
+      await paletteCheck([selector]);
+    }
+  } finally {
+    test(!errors.length, errors.join(" | "));
+    await page.close();
+  }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -7081,7 +7327,7 @@ async function runEngineSuite(engine) {
   const channel = engine === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
-  const stages = [verifyM18, verifyM17, verifyM16, verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
+  const stages = [verifyM21, verifyM18, verifyM17, verifyM16, verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
     verifyM9Framing, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   const serial = [verifyM9, verifyM10, verifyM11, verifyM12];
   // WebKit 多槽冷启动抢核时，§9.5 航图可能从缓入的 1px 直接跨过整段采样窗口。

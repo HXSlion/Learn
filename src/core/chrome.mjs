@@ -24,7 +24,7 @@ export function siteTopbar({ rel = "", ctx = "", ctxShort = "", ctxButton = fals
   <div class="site-bar-in">
     <div class="site-bar-l">
       <a class="site-brand" href="${rel}index.html"><span class="dot"></span><span>Learn</span>${homeLabel ? `<span class="site-home">${homeLabel}</span>` : ""}</a>
-      ${ctxHtml}
+${ctxHtml ? "      " + ctxHtml : ""}
     </div>
 ${middle}
     <div class="site-actions">
@@ -44,11 +44,54 @@ function examLabel({ shortTitle }) {
   return shortTitle.replace(/第 (.+) 章考前复习/, (_, chapters) => "Ch" + chapters.replaceAll(" ", "") + " 冲刺");
 }
 
-export function courseSubnav({ rel = "", active, hasGlossary, exams = [], pill = false }) {
+export function courseSubnav({ rel = "", active, hasGlossary, exams = [], pill = false, drawer = false }) {
   const links = [["course", "index.html", "星图与目录"]];
   if (hasGlossary) links.push(["glossary", "glossary.html", "双语词典"]);
   for (const ex of exams) links.push([ex.id, ex.file, examLabel(ex)]);
-  return `<nav class="course-subnav${pill ? " cp-subnav-pill" : ""}" aria-label="课程导航" data-drag-scroll data-scroll-fade>
+  const slot = drawer ? 'class="course-shortcuts"' :
+    `class="course-subnav${pill ? " cp-subnav-pill" : ""}" data-drag-scroll data-scroll-fade`;
+  return `<nav ${slot} aria-label="课程导航">
     ${links.map(([id, file, label]) => `<a href="${rel}${file}"${active === id ? ' aria-current="page"' : ""}>${label.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</a>`).join("")}
   </nav>`;
+}
+
+// 同一组筛选控件跨断点搬移，保留事件、选项、滑块与横向滚动位置。
+export const FILTER_SHEET = `<button type="button" class="lab-btn filter-trigger" aria-haspopup="dialog" aria-controls="filter-sheet">筛选 ▾</button>
+  <dialog class="filter-sheet" id="filter-sheet" aria-label="筛选">
+    <div class="filter-heading">
+      <strong>筛选</strong>
+      <button type="button" class="lab-btn is-ghost" data-filter-reset>重置</button>
+      <button type="button" class="lab-btn" data-filter-done>完成</button>
+    </div>
+  </dialog>`;
+
+export function installFilterSheet() {
+  const sheet = document.getElementById("filter-sheet");
+  const filters = document.querySelector("[data-filters]");
+  const home = document.createComment("inline filters");
+  filters.before(home);
+  const trigger = document.querySelector(".filter-trigger");
+  const narrow = matchMedia("(max-width:1023px)");
+  function place() {
+    if (narrow.matches) sheet.append(filters);
+    else {
+      if (sheet.open) sheet.close();
+      home.after(filters);
+    }
+  }
+  narrow.addEventListener("change", place);
+  place();
+  trigger.addEventListener("click", () => {
+    window.__labOpenDialog(sheet);
+    window.__labSyncScrollFades(sheet);
+    filters.querySelectorAll("[data-slide-group]").forEach(group => window.__labSyncSlider(group, true));
+  });
+  sheet.addEventListener("close", () => {
+    if (narrow.matches) trigger.focus({ preventScroll: true });
+  });
+  sheet.addEventListener("click", event => {
+    const rect = sheet.getBoundingClientRect();
+    const backdrop = event.target === sheet && (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right);
+    if (backdrop || event.target.closest("[data-filter-done]")) window.__labCloseDialog(sheet);
+  });
 }
