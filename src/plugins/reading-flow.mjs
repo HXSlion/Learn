@@ -228,7 +228,6 @@ body.is-focus .rail{display:none!important}
 }
 @media screen and (max-width:860px){
   .side-edge-zone{display:none!important}
-  .side-drawer-close{min-height:40px}
   body.has-side-drawer .app{padding:0 18px}
   /* 移动端 / 触屏：Apple Books 式底部圆角目录面板，绝不与 iOS 左缘返回冲突 */
   body.has-side-drawer .side{
@@ -249,7 +248,6 @@ body.is-focus .rail{display:none!important}
 }
 @media (hover:none){
   .side-edge-zone{display:none!important}
-  .side-drawer-close{min-height:40px}
 }
 `;
 

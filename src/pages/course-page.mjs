@@ -190,6 +190,7 @@ body.has-topbar main.cp-wrap{
   position:fixed;inset:var(--nav-h) 0 0 0;z-index:1;
   overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--bg);
 }
+#pane-ledger:focus{outline:none}
 .cp-catalog-in{
   position:relative;max-width:1150px;margin:0 auto;
   display:grid;grid-template-columns:246px minmax(0,780px);gap:clamp(30px,5vw,72px);
@@ -337,6 +338,10 @@ body.has-topbar main.cp-wrap{
 }
 @media(max-width:370px){
   #skill-map-host .sm-actions .sm-switch{display:none}
+  #skill-map-host .sm-actions .sm-fog[aria-checked="true"]{
+    background:var(--selection-bg,var(--tint));color:var(--ink);
+    box-shadow:inset 0 0 0 1px var(--selection-line,var(--accent));
+  }
 }
 `;
 
@@ -626,6 +631,28 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     jump(i);
   }));
   catalog.addEventListener("scroll", markChapter, { passive: true });
+  window.addEventListener("keydown", event => {
+    if (catalog.hidden || catalog.inert || panelTrigger || event.defaultPrevented || event.isComposing ||
+        event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog[open]")) return;
+    const t = event.target;
+    if (t && t.closest && t.closest("input,textarea,select,[contenteditable]")) return;
+    const key = event.key;
+    const isSpace = key === " ";
+    if (isSpace) {
+      if (t !== document.body && t !== document.documentElement && t !== catalog) return;
+    } else if (!["PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"].includes(key)) {
+      return;
+    }
+    const pageStep = Math.max(120, Math.round(catalog.clientHeight * 0.85));
+    const dest = key === "Home" ? 0
+      : key === "End" ? catalog.scrollHeight - catalog.clientHeight
+      : catalog.scrollTop + (key === "PageDown" || (isSpace && !event.shiftKey) ? pageStep
+        : key === "PageUp" || (isSpace && event.shiftKey) ? -pageStep
+        : key === "ArrowDown" ? 64 : -64);
+    event.preventDefault();
+    catalog.scrollTop = Math.max(0, Math.min(catalog.scrollHeight - catalog.clientHeight, dest));
+    markChapter();
+  });
   window.addEventListener("resize", () => {
     placeViewSwitch();
     placeHead(root.dataset.courseView === "map");
@@ -918,7 +945,7 @@ function renderCatalog(course, graph, exams, bridges) {
       <h2><span>${esc(no)}</span>${esc(title)}</h2>${cards.length ? cards.join("\n") : "<p>尚待沉淀</p>"}
     </section>`);
   }
-  return `<div class="cp-catalog" id="pane-ledger" hidden>
+  return `<div class="cp-catalog" id="pane-ledger" tabindex="-1" hidden>
     <div class="cp-catalog-in">
       <div class="cp-index-rail">
         <nav class="vmap-jumps" aria-label="章节索引" data-drag-scroll data-scroll-fade data-slide-group data-slide-clip>${index.join("\n")}</nav>
@@ -955,7 +982,7 @@ export function buildCoursePage({
   const isStages = weekGroups.length > 0 && weekGroups.every(g => /^stage\d+-/.test(g.id));
   const mapUnit = isStages ? "环节" : weekGroups.length > 0 && weekGroups.every(g => g.id.startsWith("ch")) ? "章节" : "周次";
   const topbarViewSwitch = `<div class="cp-topbar-slot" id="cp-topbar-slot">
-      <div class="cp-view-switch" id="cp-view-switch" role="group" data-slide-group data-slide-clip aria-label="课程视图">
+      <div class="cp-view-switch" id="cp-view-switch" role="group" data-slide-group data-slide-clip aria-label="课程视图"${graphData ? "" : " hidden"}>
         <button type="button" class="sm-mode" data-cp-view="week" data-mode="week" data-am="atlas" aria-label="${mapUnit}流图" aria-controls="pane-atlas" aria-pressed="false"${graphData ? "" : " hidden"}>${mapUnit}<span class="cp-long">流图</span></button>
         <button type="button" class="sm-mode" data-cp-view="tree" data-mode="tree" aria-label="知识树" aria-controls="pane-atlas" aria-pressed="false"${graphData ? "" : " hidden"}>知识树</button>
         <button type="button" data-cp-view="catalog" data-am="compact" aria-label="章节目录" aria-controls="pane-ledger" aria-pressed="false"><span class="cp-long">章节</span>目录</button>

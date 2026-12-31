@@ -7399,7 +7399,7 @@ async function verifyM22(browser, engine) {
       const drift = Math.hypot(afterPin.cx - beforePin.cx, afterPin.cy - beforePin.cy);
       const scaleDiff = Math.abs(afterPin.scale - beforePin.scale);
       test(afterPin.mode === nextMode && afterPin.selected === targetId && afterPin.open &&
-        afterPin.memo === "M22原位锚定草稿" && scaleDiff < 1e-4 && afterPin.clearOfPreview &&
+        afterPin.memo === "M22原位锚定草稿" && scaleDiff < 1e-4 && afterPin.clearOfPreview && afterPin.clearOfHud &&
         (!beforePin.clearOfPreview || drift <= 2),
         "A 切换 " + nextMode + " 焦点保持/原位锚定/防遮挡异常 " + JSON.stringify({ drift, scaleDiff, beforePin, afterPin }));
     }
@@ -7459,9 +7459,14 @@ async function verifyM22(browser, engine) {
     }
     test(maxShift <= 0.5, "C 顶栏三态与标题卡水平位移超过 0.5px: " + maxShift.toFixed(3));
 
-    // 打印态还原 #pane-ledger 静态流
+    // 打印态还原 #pane-ledger 静态流 + 键盘 PageDown / Home 滚动独立目录容器
     await page.click('#cp-view-switch [data-cp-view="catalog"]');
     await page.waitForSelector("#pane-atlas[hidden]", { state: "attached" });
+    await page.keyboard.press("PageDown");
+    const kbDown = await page.evaluate(() => ({ top: document.getElementById("pane-ledger").scrollTop, winY: scrollY }));
+    test(kbDown.top > 0 && kbDown.winY === 0, "C 切入章节目录后直接按 PageDown 未滚动 #pane-ledger " + JSON.stringify(kbDown));
+    await page.keyboard.press("Home");
+    test(await page.evaluate(() => document.getElementById("pane-ledger").scrollTop === 0), "C 目录按 Home 未回到顶部");
     await page.emulateMedia({ media: "print" });
     test(await page.evaluate(() => {
       const s = getComputedStyle(document.getElementById("pane-ledger"));
@@ -7549,6 +7554,25 @@ async function verifyM22(browser, engine) {
         });
         test(mob.singleRow && mob.labels.join() === "周次,知识树,目录,更多" && mob.noOverflow && mob.noCollide && mob.safeTop <= 210,
           "B/D 手机 " + vp.width + " " + cid + " 布局或安全区异常 " + JSON.stringify(mob));
+        if (vp.width === 360) {
+          await page.click(".sm-fog");
+          await page.mouse.move(1, 1);
+          const fog360 = await page.evaluate(() => {
+            const btn = document.querySelector("#skill-map-host .sm-actions .sm-fog");
+            const sw = btn?.querySelector(".sm-switch");
+            const bs = getComputedStyle(btn);
+            return {
+              checked: btn?.getAttribute("aria-checked"),
+              swDisplay: sw ? getComputedStyle(sw).display : "",
+              bg: bs.backgroundColor,
+              shadow: bs.boxShadow,
+            };
+          });
+          test(fog360.checked === "true" && fog360.swDisplay === "none" &&
+            fog360.bg !== "rgba(0, 0, 0, 0)" && fog360.shadow !== "none",
+            "B 360px 迷雾按钮开启缺少视觉激活反馈 " + JSON.stringify(fog360));
+          await page.click(".sm-fog");
+        }
       }
     }
     await page.setViewportSize({ width: 390, height: 844 });
@@ -7596,6 +7620,21 @@ async function verifyM22(browser, engine) {
         d.h <= 46 && d.toolsH >= 40 && d.toolsShadow === "none" && d.segMinH >= 40,
         "E 手机顺读 .lesson-dock (" + style + ") 样式或高度异常 " + JSON.stringify(d));
     }
+    // P1 #1: brutalist 开放布局下点击 .lesson-tools 展开态仍须呈现激活底色与边框
+    await page.evaluate(() => { document.documentElement.dataset.style = "brutalist"; });
+    await page.mouse.move(1, 1);
+    const toolsBefore = await page.evaluate(() => getComputedStyle(document.querySelector(".lesson-tools")).backgroundColor);
+    await page.click(".lesson-tools");
+    await page.mouse.move(1, 1);
+    const toolsExpanded = await page.evaluate(() => {
+      const el = document.querySelector(".lesson-tools"), s = getComputedStyle(el);
+      return { expanded: el.getAttribute("aria-expanded"), bg: s.backgroundColor, borderColor: s.borderTopColor };
+    });
+    test(toolsExpanded.expanded === "true" && toolsExpanded.bg !== "rgba(0, 0, 0, 0)" &&
+      toolsExpanded.bg !== toolsBefore && toolsExpanded.borderColor !== "rgba(0, 0, 0, 0)",
+      "E brutalist 开放布局手机工具按钮展开态失去高亮 " + JSON.stringify({ toolsBefore, toolsExpanded }));
+    await page.click(".lesson-tools");
+    await page.evaluate(() => { document.documentElement.dataset.style = "editorial"; });
 
     // 6. F: 全站无框轻量 × 关闭按钮（含手机热区 >= 40px / 桌面 >= 36px，保留筛选「完成」）
     const checkCloseBtn = (sel, minSize, label) => page.evaluate(({ sel, minSize }) => {
@@ -7619,6 +7658,34 @@ async function verifyM22(browser, engine) {
     await page.click("[data-open-search]");
     await page.waitForSelector("#learn-gsearch-dlg[open]");
     await page.waitForFunction(() => document.getElementById("learn-gsearch-dlg")?.getAnimations().every(a => a.playState === "finished"));
+    await page.fill("#learn-gsearch-in", "递归");
+    const inpBox = await page.locator("#learn-gsearch-in").boundingBox();
+    const tailPng = (await page.screenshot({
+      clip: { x: Math.floor(inpBox.x + inpBox.width - 20), y: Math.floor(inpBox.y), width: 20, height: Math.max(10, Math.floor(inpBox.height)) },
+    })).toString("base64");
+    const cancelCheck = await page.evaluate(async png => {
+      const hasRule = [...document.styleSheets].some(ss => {
+        try {
+          return [...ss.cssRules].some(r => r.selectorText?.includes("#learn-gsearch-in::-webkit-search-cancel-button") && r.style.display === "none");
+        } catch { return false; }
+      });
+      const img = new Image();
+      img.src = "data:image/png;base64," + png;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.width; c.height = img.height;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const d = ctx.getImageData(0, 0, c.width, c.height).data;
+      const bg = [d[0], d[1], d[2]];
+      let inkPixels = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) > 24) inkPixels++;
+      }
+      return { hasRule, inkPixels };
+    }, tailPng);
+    test(cancelCheck.hasRule && cancelCheck.inkPixels === 0,
+      "F 全局搜索输入后仍出现原生 search cancel 图标（双叉） " + JSON.stringify(cancelCheck));
     await checkCloseBtn("#learn-gsearch-close", 40, "手机全局搜索");
     await page.click("#learn-gsearch-close");
     await page.waitForSelector("#learn-gsearch-dlg", { state: "hidden" });

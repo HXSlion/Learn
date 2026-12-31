@@ -38,6 +38,7 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
   flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
   font:700 15px var(--sans);outline:none;
 }
+#learn-gsearch-in::-webkit-search-cancel-button{display:none;-webkit-appearance:none;appearance:none}
 .gs-head input::placeholder{color:var(--ink2);opacity:1}
 .gs-filters{
   display:flex;align-items:center;gap:6px;padding:8px 14px;

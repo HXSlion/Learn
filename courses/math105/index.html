@@ -2967,12 +2967,10 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
     border-color:var(--line);
   }
   @media screen and (max-width:720px){
-    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock,
-    html[data-style="brutalist"] body.xa.is-open-layout:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock{
+    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock{
       background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin-bottom:12px;
     }
-    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools,
-    html[data-style="brutalist"] body.xa.is-open-layout:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools{
+    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools{
       background:transparent;border:1px solid transparent;box-shadow:none;color:var(--ink2);
       border-radius:999px;padding:0 10px;min-height:40px;font-weight:750;
     }
@@ -3511,6 +3509,7 @@ dialog.gsearch-dlg::backdrop{background:rgba(18,16,26,.46)}
   flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
   font:700 15px var(--sans);outline:none;
 }
+#learn-gsearch-in::-webkit-search-cancel-button{display:none;-webkit-appearance:none;appearance:none}
 .gs-head input::placeholder{color:var(--ink2);opacity:1}
 .gs-filters{
   display:flex;align-items:center;gap:6px;padding:8px 14px;
@@ -3945,6 +3944,7 @@ body.has-topbar main.cp-wrap{
   position:fixed;inset:var(--nav-h) 0 0 0;z-index:1;
   overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--bg);
 }
+#pane-ledger:focus{outline:none}
 .cp-catalog-in{
   position:relative;max-width:1150px;margin:0 auto;
   display:grid;grid-template-columns:246px minmax(0,780px);gap:clamp(30px,5vw,72px);
@@ -4092,6 +4092,10 @@ body.has-topbar main.cp-wrap{
 }
 @media(max-width:370px){
   #skill-map-host .sm-actions .sm-switch{display:none}
+  #skill-map-host .sm-actions .sm-fog[aria-checked="true"]{
+    background:var(--selection-bg,var(--tint));color:var(--ink);
+    box-shadow:inset 0 0 0 1px var(--selection-line,var(--accent));
+  }
 }
 </style>
 </head><body class="xa has-topbar" data-rel="../../"><script>(function motionSettings() {
@@ -4218,7 +4222,7 @@ body.has-topbar main.cp-wrap{
       <nav class="cp-tree-exams" aria-label="考前冲刺"><a href="exam-ch7.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>第 7 &amp; 9 章考前冲刺</a></nav>
     </section>
   </div>
-  <div class="cp-catalog" id="pane-ledger" hidden>
+  <div class="cp-catalog" id="pane-ledger" tabindex="-1" hidden>
     <div class="cp-catalog-in">
       <div class="cp-index-rail">
         <nav class="vmap-jumps" aria-label="章节索引" data-drag-scroll data-scroll-fade data-slide-group data-slide-clip><a class="cp-index" href="#chapter-ch2" aria-label="第 2 章 极限（期末复习）">
@@ -9469,6 +9473,28 @@ window.__learnIcon=window.__labIcon=(function(){
     jump(i);
   }));
   catalog.addEventListener("scroll", markChapter, { passive: true });
+  window.addEventListener("keydown", event => {
+    if (catalog.hidden || catalog.inert || panelTrigger || event.defaultPrevented || event.isComposing ||
+        event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog[open]")) return;
+    const t = event.target;
+    if (t && t.closest && t.closest("input,textarea,select,[contenteditable]")) return;
+    const key = event.key;
+    const isSpace = key === " ";
+    if (isSpace) {
+      if (t !== document.body && t !== document.documentElement && t !== catalog) return;
+    } else if (!["PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"].includes(key)) {
+      return;
+    }
+    const pageStep = Math.max(120, Math.round(catalog.clientHeight * 0.85));
+    const dest = key === "Home" ? 0
+      : key === "End" ? catalog.scrollHeight - catalog.clientHeight
+      : catalog.scrollTop + (key === "PageDown" || (isSpace && !event.shiftKey) ? pageStep
+        : key === "PageUp" || (isSpace && event.shiftKey) ? -pageStep
+        : key === "ArrowDown" ? 64 : -64);
+    event.preventDefault();
+    catalog.scrollTop = Math.max(0, Math.min(catalog.scrollHeight - catalog.clientHeight, dest));
+    markChapter();
+  });
   window.addEventListener("resize", () => {
     placeViewSwitch();
     placeHead(root.dataset.courseView === "map");
