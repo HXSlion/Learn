@@ -1222,7 +1222,7 @@ ${siteTopbar({ rel: "", ctx: "学习空间" })}
 <dialog class="fld-dlg lab-dlg" id="fld-dlg" aria-labelledby="fld-title">
   <div class="fld-hd">
     <h2>${IC("folder")} <span id="fld-title">新建课程文件夹</span></h2>
-    <button type="button" class="lab-btn is-ghost" id="close-fld" style="padding:4px 9px">✕</button>
+    <button type="button" class="ui-close-btn" id="close-fld" aria-label="关闭弹窗"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
   </div>
   <form class="fld-body" id="fld-form">
     <div>

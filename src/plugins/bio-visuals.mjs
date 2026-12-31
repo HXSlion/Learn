@@ -2442,7 +2442,7 @@ export const BIO_VISUALS_JS = `
                 '<span class="bv-modal-pct" data-bvm-pct>100%</span>' +
                 '<button type="button" class="bv-modal-btn" data-bvm-in aria-label="放大">+</button>' +
                 '<button type="button" class="bv-modal-btn" data-bvm-fit>适应</button>' +
-                '<button type="button" class="bv-modal-btn" data-bvm-close>关闭</button>' +
+                '<button type="button" class="ui-close-btn" data-bvm-close aria-label="关闭图解弹窗"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>' +
               '</div>' +
             '</div>' +
             '<div class="bv-modal-hud" data-bvm-hud></div>' +

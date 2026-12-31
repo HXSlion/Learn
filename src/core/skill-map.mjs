@@ -719,7 +719,7 @@ export const SKILL_MAP_CSS = `
   .sm-preview .sm-row .sm-details{display:block;margin-left:auto;color:var(--accent);font:700 12px var(--sans);padding:6px;white-space:nowrap}
   .sm-map .sm-preview .sm-fold{margin:0;padding:0;min-width:30px;font-size:0}
   .sm-map .sm-fold::after{content:"⇥";font-size:16px}
-  .sm-map .sm-preview .sm-close{padding:0;min-width:32px}
+  .sm-map .sm-preview .sm-close{padding:0;min-width:36px;min-height:36px}
   .sm-preview .sm-brief{display:flex;align-items:center;gap:10px;flex:none}
   .sm-brief>div{min-width:0;flex:1}
   .sm-brief strong{font-size:17px}
@@ -841,19 +841,17 @@ function installSkillMap(createRenderer) {
     const map = el(hostEl, "sm-map", null, "section");
     map.setAttribute("aria-label", graphData.title || "技能树");
     const hud = el(map, "sm-hud", null, "div");
-    const modes = el(hud, "sm-modes");
-    modes.setAttribute("data-slide-group", "");
-    modes.setAttribute("data-slide-clip", "");
-    modes.setAttribute("role", "group");
-    modes.setAttribute("aria-label", "画布布局");
-    const unit = stages ? "环节" : layouts.week.groups.every(g => g.id.startsWith("ch")) ? "章节" : "周次";
-    for (const [key, name] of [["week", unit + "流图"], ["tree", "知识树"]]) {
-      const control = button(modes, "sm-mode", name, () => setLayoutMode(key));
-      control.dataset.mode = key;
-      if (opts.hud && key === "week") {
-        control.setAttribute("aria-label", name);
-        control.textContent = unit;
-        el(control, "sm-long", "流图");
+    let modes = null;
+    if (!opts.hud) {
+      modes = el(hud, "sm-modes");
+      modes.setAttribute("data-slide-group", "");
+      modes.setAttribute("data-slide-clip", "");
+      modes.setAttribute("role", "group");
+      modes.setAttribute("aria-label", "画布布局");
+      const unit = stages ? "环节" : layouts.week.groups.every(g => g.id.startsWith("ch")) ? "章节" : "周次";
+      for (const [key, name] of [["week", unit + "流图"], ["tree", "知识树"]]) {
+        const control = button(modes, "sm-mode", name, () => setLayoutMode(key));
+        control.dataset.mode = key;
       }
     }
     const tools = el(hud, "sm-tools");
@@ -868,15 +866,18 @@ function installSkillMap(createRenderer) {
     for (const [key, name] of Object.entries(scopes)) {
       button(filters, "sm-filter", name, () => setExamFilter(key)).dataset.scope = key;
     }
+    const actions = el(hud, "sm-actions");
+    const toggle = button(actions, "sm-fog", "", () => setFog(!fog));
+    toggle.setAttribute("aria-label", "闯关迷雾");
+    toggle.setAttribute("role", "switch");
+    toggle.append(el(toggle, "sm-switch"));
+    el(toggle, "sm-long", "闯关");
+    toggle.append("迷雾");
     if (opts.hud) {
-      opts.hud.layout.append(modes);
       opts.hud.filter.prepend(filters);
       opts.hud.filter.append(tools);
+      if (opts.hud.trigger) actions.prepend(opts.hud.trigger, opts.hud.filter);
     }
-    const actions = el(hud, "sm-actions");
-    const toggle = button(actions, "sm-fog", "闯关迷雾", () => setFog(!fog));
-    toggle.setAttribute("role", "switch");
-    toggle.prepend(el(toggle, "sm-switch"));
     button(actions, "sm-zoom", "缩小", () => zoomBy(1 / 1.3), "minus");
     const scaleText = el(actions, "sm-scale");
     button(actions, "sm-zoom", "放大", () => zoomBy(1.3), "plus");
@@ -942,28 +943,43 @@ function installSkillMap(createRenderer) {
         return;
       }
       const previous = scene, from = snapshot();
+      const nextLayout = layouts[nextMode];
+      const keepSelected = !!(previous && selected && nextLayout.nodes.some(d => d.id === selected));
+      let anchor = null;
+      if (keepSelected) {
+        const prevN = previous.nodes.get(selected)?.n;
+        if (prevN) {
+          anchor = {
+            sx: from.tx + midX(prevN) * from.scale,
+            sy: from.ty + midY(prevN) * from.scale,
+          };
+        }
+      }
       const now = performance.now();
       const fly = ready && !paused && !document.hidden && !reduced() && !scene.previous && now - lastSwitch >= 260;
       if (scene) lastSwitch = now;
       if (scene) {
-        closePreview(false);
+        if (!keepSelected) closePreview(false);
         pointers.clear();
         hovered = hoveredExam = keyboard = null;
         canvas.style.cursor = "";
       }
       mode = nextMode;
-      const layout = layouts[mode];
+      const layout = nextLayout;
       width = layout.width;
       height = layout.height;
       map.dataset.layout = mode;
-      for (const btn of modes.querySelectorAll("[data-mode]")) {
-        btn.classList.toggle("is-on", btn.dataset.mode === mode);
-        btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
+      if (modes) {
+        for (const btn of modes.querySelectorAll("[data-mode]")) {
+          btn.classList.toggle("is-on", btn.dataset.mode === mode);
+          btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
+        }
+        // The physical slider reads offsets. Defer it past the layout-control
+        // style change, keeping the animation itself free of DOM measurements.
+        if (previous) requestAnimationFrame(() => window.__labSyncSlider?.(modes));
+        else window.__labSyncSlider?.(modes, true);
       }
-      // The physical slider reads offsets. Defer it past the layout-control
-      // style change, keeping the animation itself free of DOM measurements.
-      if (scene) requestAnimationFrame(() => window.__labSyncSlider?.(modes));
-      else window.__labSyncSlider?.(modes, true);
+      opts.hud?.onModeSync?.(mode, !!previous);
       nodes = new Map();
       edges = [];
       const groups = layout.groups.map((g, hue) => ({ ...g, hue, mark: groupLabels.get(g.id),
@@ -1015,7 +1031,40 @@ function installSkillMap(createRenderer) {
       syncMiniBase();
       if (ready) {
         lastCamera = null;
-        const next = framing(false);
+        let next;
+        if (keepSelected && anchor && nodes.has(selected)) {
+          const newN = nodes.get(selected).n;
+          const nextScale = from.scale;
+          const pad = 12;
+          let safeLeft = pad, safeRight = view.w - pad;
+          let safeTop = hudTop + 16, safeBottom = view.h - bottom - pad;
+          if (preview.classList.contains("sm-visible") && !preview.classList.contains("sm-folded")) {
+            const pr = preview.getBoundingClientRect();
+            const mr = stage.getBoundingClientRect();
+            if (pr.width > 0 && pr.height > 0) {
+              if (view.w >= 720) {
+                if (preview.classList.contains("sm-left")) safeLeft = Math.max(safeLeft, (pr.right - mr.left) + pad);
+                else safeRight = Math.min(safeRight, (pr.left - mr.left) - pad);
+              } else {
+                safeBottom = Math.min(view.h - pad, (pr.top - mr.top) - pad);
+              }
+            }
+          }
+          const halfW = (newN.w * nextScale) / 2, halfH = (newN.h * nextScale) / 2;
+          const targetSx = safeLeft + halfW <= safeRight - halfW
+            ? clamp(anchor.sx, safeLeft + halfW, safeRight - halfW)
+            : (safeLeft + safeRight) / 2;
+          const targetSy = safeTop + halfH <= safeBottom - halfH
+            ? clamp(anchor.sy, safeTop + halfH, safeBottom - halfH)
+            : (safeTop + safeBottom) / 2;
+          next = {
+            scale: nextScale,
+            tx: targetSx - midX(newN) * nextScale,
+            ty: targetSy - midY(newN) * nextScale,
+          };
+        } else {
+          next = framing(false);
+        }
         if (fly) {
           tween = { start: performance.now(), from, next, flight: true };
           scene.previous = previous;
@@ -1870,7 +1919,7 @@ function installSkillMap(createRenderer) {
     });
     window.__learnSkillMap = probe;
     const controller = {
-      updateMastery, setOverlay, setBridges, focusNode,
+      updateMastery, setOverlay, setLayoutMode, setBridges, focusNode,
       getCameraState: () => ({ ...(tween?.flight ? tween.next : snapshot()), narrow: view.w < 720 }),
       dismissSearch() { finder.hidden = true; },
       foldPreview() { foldPreview(true); },
@@ -1892,7 +1941,7 @@ function installSkillMap(createRenderer) {
         document.removeEventListener("keydown", shortcuts, true);
         document.removeEventListener("keydown", onKey);
         if (window.__learnSkillMap === probe) delete window.__learnSkillMap;
-        modes.remove();
+        modes?.remove();
         filters.remove();
         tools.remove();
         map.remove();

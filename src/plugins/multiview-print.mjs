@@ -553,7 +553,7 @@ export const MULTIVIEW_JS = `
           '<div class="a4-img-acts">'+
             '<button type="button" class="lab-btn is-accent" id="a4-img-share" style="display:none;padding:5px 11px;font-size:12.5px">存入相册 / 分享 / 存文件</button>'+
             '<a class="lab-btn" id="a4-img-dl" style="padding:5px 11px;font-size:12.5px;text-decoration:none">下载 PNG</a>'+
-            '<button type="button" class="lab-btn is-ghost" id="a4-img-close" style="padding:5px 10px;font-size:12.5px">关闭</button>'+
+            '<button type="button" class="ui-close-btn" id="a4-img-close" aria-label="关闭大图预览"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>'+
           '</div>'+
         '</div>'+
         '<div class="a4-img-body">'+

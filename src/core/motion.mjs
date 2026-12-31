@@ -979,20 +979,24 @@ export const MOTION_JS = `
   },true);
   window.__labScrollTo=function(targetY, opts){
     cancelLabScroll();
+    var scroller=opts&&opts.container;
     var dynamic=typeof targetY==="function";
+    function getY(){return scroller?scroller.scrollTop:(window.scrollY||window.pageYOffset||0);}
+    function setY(v){if(scroller) scroller.scrollTop=v; else window.scrollTo(0,v);}
+    function maxY(){return scroller?Math.max(0,scroller.scrollHeight-scroller.clientHeight):Math.max(0,document.documentElement.scrollHeight-window.innerHeight);}
     function destination(){
       var y=dynamic?targetY():targetY;
       if(dynamic && !Number.isFinite(y)) return null;
       var raw=Math.max(0,Number(y)||0);
-      return opts&&opts.allowGrow?raw:Math.min(Math.max(0,document.documentElement.scrollHeight-window.innerHeight),raw);
+      return opts&&opts.allowGrow?raw:Math.min(maxY(),raw);
     }
     var dest=destination();
     if(dest===null) return 0;
-    var startY=window.scrollY||window.pageYOffset||0;
+    var startY=getY();
     var dist=Math.abs(dest-startY);
     var mode=getMode();
     if(mode==="off" || prefersReduced() || (!dynamic && dist<2)){
-      window.scrollTo(0,dest);
+      setY(dest);
       if(opts&&opts.onComplete) opts.onComplete();
       return 0;
     }
@@ -1005,7 +1009,7 @@ export const MOTION_JS = `
       // 只重测当前锚点。最后一帧也以最新布局为准，不留下异步回拉。
       if(dynamic) dest=destination();
       if(dest===null){finishLabScroll();return;}
-      window.scrollTo(0,p===1?dest:startY+(dest-startY)*ease(p));
+      setY(p===1?dest:startY+(dest-startY)*ease(p));
       if(p<1) scrollRaf=requestAnimationFrame(step);
       else{
         if(opts&&opts.onComplete) opts.onComplete();

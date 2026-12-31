@@ -2060,7 +2060,8 @@ async function verifyM6(browser, engine) {
               !rect("#cp-resume").width || !rect(".cp-title h1").width || !rect("#cp-more").width || !rect("#cp-filter-btn").width || rect("#cp-tools").width || rect("#cp-filter").width ||
               document.documentElement.scrollWidth > innerWidth || Math.abs(map.top) > 1 ||
               map.left > 1 || map.width < innerWidth - 1 || Math.abs(map.bottom - innerHeight) > 1) issues.push("全屏与标题");
-          const sels = [".cp-title", ".atlas-mode", ".sm-modes", "#cp-filter-btn", "#cp-more", ".sm-actions", ".sm-mini"];
+          const sels = [".cp-title", "#cp-view-switch", "#cp-more", ".sm-actions", ".sm-mini"];
+          if (!document.querySelector(".sm-actions #cp-filter-btn")) issues.push("filter-not-in-actions");
           for (const [i, sel] of sels.entries()) {
             const a = rect(sel);
             if (!a.width || a.left < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) issues.push(sel);
@@ -2083,11 +2084,11 @@ async function verifyM6(browser, engine) {
               await document.fonts.ready;
               const failures = [];
               const dock = document.querySelector(".cp-dock");
-              const tabs = dock.querySelector(".atlas-mode"), links = dock.querySelector("#cp-more");
+              const tabs = dock.querySelector("#cp-view-switch"), links = dock.querySelector("#cp-more");
               if (document.documentElement.scrollWidth > innerWidth || dock.scrollWidth > dock.clientWidth ||
                   tabs.scrollWidth > tabs.clientWidth || tabs.getBoundingClientRect().right > links.getBoundingClientRect().left)
                 failures.push("工具坞横溢");
-              for (const button of dock.querySelectorAll(".atlas-mode button,.sm-modes button,.cp-trigger")) {
+              for (const button of dock.querySelectorAll("#cp-view-switch button,.cp-trigger")) {
                 const bounds = button.parentElement.getBoundingClientRect();
                 const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
                 while (walker.nextNode()) {
@@ -2124,7 +2125,7 @@ async function verifyM6(browser, engine) {
             (innerWidth <= 860 || rail.right < cards[0].left) &&
             cards.every((r, i) => !i || r.top - cards[i - 1].bottom >= 13 && Math.abs(r.left - cards[0].left) < 1);
         }), width + " 目录索引、单列间距或横溢");
-        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.evaluate(() => { document.getElementById("pane-ledger").scrollTop = 0; });
         await page.click('[data-am="atlas"]');
       }
       await page.setViewportSize({ width: 1280, height: 800 });
@@ -3946,7 +3947,7 @@ async function verifyM9Framing(browser, engine) {
               Math.abs(before[2] - zoomed[2] - 29) < 1, tag + " 未实际缩放平移");
             await page.click('[data-am="compact"]');
             await page.waitForSelector("#pane-atlas[hidden]", { state: "attached" });
-            await page.click('[data-am="atlas"]');
+            await page.click('[data-mode="' + mode + '"]');
             await settled();
             const after = await page.evaluate(camera);
             const delta = before.map((v, i) => Math.abs(v - after[i]));
@@ -4463,7 +4464,7 @@ async function verifyM7(browser, engine) {
     await switchView("compact");
     const paused = await mapStats(page);
     test(paused.paused && !paused.pending && !paused.timer, "目录转场完成后未暂停画布");
-    const y = await page.evaluate(() => { window.scrollTo(0, 760); return scrollY; });
+    const y = await page.evaluate(() => { const l = document.getElementById("pane-ledger"); l.scrollTop = 760; return l.scrollTop; });
     await page.waitForTimeout(200);
     test((await mapStats(page)).frames === paused.frames, "隐藏画布未停止");
     await switchView("atlas");
@@ -4471,7 +4472,7 @@ async function verifyM7(browser, engine) {
     test(await page.evaluate(camera => Object.entries(camera).every(([key, value]) =>
       Math.abs(window.__learnSkillMap.camera[key] - value) < .01), savedCamera), "目录往返丢失相机");
     await switchView("compact");
-    test(y > 0 && await page.evaluate(y => Math.abs(scrollY - y) <= 1, y), "目录阅读位置丢失");
+    test(y > 0 && await page.evaluate(y => Math.abs(document.getElementById("pane-ledger").scrollTop - y) <= 1, y), "目录阅读位置丢失");
     console.log("  M7 课程星图横缝像素占比 " + seams.join(" / ") + "，HUD 与 220ms 转场及目录定位已检查");
 
     const lesson = "/courses/biol110/w3/3.1/index.html";
@@ -5025,23 +5026,30 @@ async function verifyM11(browser, engine) {
     test(hidden, "页面隐藏后星穹仍在运行");
     await page.click('.sm-zoom[aria-label="放大"]');
     await mapReady(page);
-    const id = "biol110/w3/3.1";
-    await mapCard(page, id).click();
-    const before = await mapCard(page, id).boundingBox();
+    // M22: 无选中节点时切换周次/知识树仍飞入全览安全区；选中节点时改为原位锚定并保留倍率与预览卡。
     for (const mode of ["tree", "week"]) {
-      const event = await slide('[data-mode="' + mode + '"]', ".sm-modes");
+      const event = await slide('[data-mode="' + mode + '"]', "#cp-view-switch");
       await mapReady(page);
       const view = await readOverview(page);
-      test(event.flight && overviewFits(view), mode + " 未飞入全览安全区 " + JSON.stringify(view));
-      if (mode === "tree") {
-        // 重演旧算法：沿用缩放前的选中卡片中心与宽度，必须被同一个判据拒绝。
-        const after = await mapCard(page, id).boundingBox(), ratio = before.width / after.width;
-        const old = { ...view.world, left: before.x + (view.world.left - after.x) * ratio,
-          right: before.x + (view.world.right - after.x) * ratio,
-          y: before.y + (view.world.y - after.y) * ratio, height: view.world.height * ratio };
-        test(!overviewFits({ ...view, world: old }), "错误接受了保留原倍率的裁切布局");
-      }
+      test(event.flight && overviewFits(view), mode + " 无选中切换未飞入全览安全区 " + JSON.stringify(view));
     }
+    await page.click('.sm-zoom[aria-label="放大"]');
+    await mapReady(page);
+    const id = "biol110/w3/3.1";
+    await mapCard(page, id).click();
+    const pinnedBefore = await page.evaluate(() => ({ scale: window.__learnSkillMap.scale }));
+    for (const mode of ["tree", "week"]) {
+      const event = await slide('[data-mode="' + mode + '"]', "#cp-view-switch");
+      await mapReady(page);
+      const pinnedAfter = await page.evaluate(() => ({
+        scale: window.__learnSkillMap.scale,
+        selected: window.__learnSkillMap.stats().selected,
+        open: !!document.querySelector(".sm-preview.sm-visible"),
+      }));
+      test(event.flight && pinnedAfter.selected === id && pinnedAfter.open &&
+        Math.abs(pinnedAfter.scale - pinnedBefore.scale) < 1e-4, mode + " 选中切换未保持原倍率与预览 " + JSON.stringify(pinnedAfter));
+    }
+    await page.keyboard.press("Escape");
     await panel("#cp-filter-btn", "#cp-filter");
     await panel("#cp-more", "#cp-tools");
     await page.click("#cp-more");
@@ -5181,9 +5189,12 @@ async function verifyM12(browser, engine) {
     await page.click('[data-am="compact"]');
     const nav = page.locator("#pane-ledger .vmap-jumps[data-scroll-fade][data-slide-clip]");
     await nav.waitFor();
-    test(!await page.isVisible(".sm-modes") && !await page.isVisible("#cp-filter-btn"), "目录残留画布操作");
+    test(!await page.isVisible(".sm-actions") && !await page.isVisible("#cp-filter-btn"), "目录残留画布操作");
     for (const first of [true, false, true]) {
-      await page.evaluate(first => scrollTo(0, first ? 0 : document.documentElement.scrollHeight), first);
+      await page.evaluate(first => {
+        const ledger = document.getElementById("pane-ledger");
+        ledger.scrollTop = first ? 0 : ledger.scrollHeight;
+      }, first);
       await page.waitForFunction(first => {
         const el = document.querySelector(".vmap-jumps"), links = el.querySelectorAll(".cp-index");
         return links[first ? 0 : links.length - 1].matches("[aria-current]") &&
@@ -5205,7 +5216,7 @@ async function verifyM12(browser, engine) {
     await page.waitForFunction(() => window.__learnSkillMap.stats().ambient);
     const hud = await page.evaluate(async () => {
       const box = s => document.querySelector(s).getBoundingClientRect();
-      const dock = box(".cp-dock"), modes = box(".sm-modes"), trigger = box("#cp-filter-btn");
+      const dock = box(".cp-dock"), actions = box(".sm-actions"), mini = box(".sm-mini"), trigger = box("#cp-filter-btn");
       const top = [...document.querySelectorAll(".cp-dock button")].filter(b => {
         const r = b.getBoundingClientRect();
         return r.width && r.top >= dock.top && r.bottom <= dock.bottom;
@@ -5221,11 +5232,10 @@ async function verifyM12(browser, engine) {
       const open = await toggle(), rect = box("#cp-filter");
       const origin = parseFloat(getComputedStyle(p).transformOrigin.split(" ")[1]);
       const close = await toggle();
-      return { top, lower: modes.top > innerHeight / 2 && modes.right <= trigger.left &&
-          modes.bottom < Math.min(box(".sm-actions").top, box(".sm-mini").top),
+      return { top, lower: trigger.top > innerHeight / 2 && !!document.querySelector(".sm-actions #cp-filter-btn") && actions.right < mini.left,
         up: open && close && p.hidden && rect.bottom < trigger.top && rect.top >= dock.bottom && Math.abs(origin - rect.height) < 1 };
     });
-    test(hud.top.join() === "星图,目录,更多" && hud.lower && hud.up, "手机控件分槽或筛选 " + JSON.stringify(hud));
+    test(hud.top.join() === "周次,知识树,目录,更多" && hud.lower && hud.up, "手机控件分槽或筛选 " + JSON.stringify(hud));
     await page.keyboard.press("/");
     await page.fill(".sm-search input", "0.0");
     await page.press(".sm-search input", "Enter");
@@ -5235,7 +5245,7 @@ async function verifyM12(browser, engine) {
       await page.waitForFunction(() => !document.querySelector(".sm-preview").getAnimations().length);
       test(await page.evaluate(() => {
         const peek = document.querySelector(".sm-preview").getBoundingClientRect();
-        return [".sm-modes", "#cp-filter-btn", ".sm-actions", ".sm-mini"].every(sel =>
+        return ["#cp-filter-btn", ".sm-actions", ".sm-mini"].every(sel =>
           peek.bottom < document.querySelector(sel).getBoundingClientRect().top);
       }), "预览压住画布控件 details=" + details);
     }
@@ -5479,7 +5489,7 @@ async function verifyM13(browser, engine) {
       }, EYE_PALETTES.map(p => p.id));
       test(!issues.length, width + " 色盘 " + JSON.stringify(issues));
       for (const y of [8, 9, 8]) {
-        await page.evaluate(y => scrollTo(0, y), y);
+        await page.evaluate(y => { document.getElementById("pane-ledger").scrollTop = y; }, y);
         await page.waitForFunction(on => {
           const bar = document.querySelector(".site-bar");
           return bar.classList.contains("is-scrolled") === on && (getComputedStyle(bar).boxShadow !== "none") === on;
@@ -5720,7 +5730,7 @@ async function verifyM14(browser, engine) {
     test(await links.evaluateAll(links => !window.__learnSkillMap.exams.length && links.length === 2 && links.every(a => {
       const r = a.getBoundingClientRect();
       return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top > document.querySelector(".cp-dock").getBoundingClientRect().bottom &&
-        r.bottom < document.querySelector(".sm-modes").getBoundingClientRect().top;
+        r.bottom < document.querySelector(".sm-actions").getBoundingClientRect().top;
     })), "手机知识树冲刺入口遮挡");
     await links.filter({ hasText: "期中冲刺" }).click();
     await page.waitForURL("**/exam-midterm.html");
@@ -5802,12 +5812,12 @@ async function verifyM15(browser, engine) {
     await page.fill(".sm-search input", "1.1");
     await page.press(".sm-search input", "Enter");
     await page.waitForSelector(".sm-preview.sm-visible");
-    const controls = ".sm-actions,.sm-mini,.cp-map-tools";
+    const controls = ".sm-actions,.sm-mini";
     await page.waitForFunction(sel => [...document.querySelectorAll(sel)].every(e => getComputedStyle(e).visibility === "hidden"), controls);
     test(await page.evaluate(() => Math.abs(document.querySelector(".sm-preview").getBoundingClientRect().bottom - innerHeight + 12) < 2),
       "手机预览未释放底部空间");
     await click(".sm-fold");
-    test(await page.locator(controls).evaluateAll(els => els.length === 3 && els.every(e => getComputedStyle(e).visibility === "visible")),
+    test(await page.locator(controls).evaluateAll(els => els.length === 2 && els.every(e => getComputedStyle(e).visibility === "visible")),
       "收起预览未恢复工具");
 
     await page.setViewportSize({ width: 834, height: 1112 });
@@ -6001,18 +6011,18 @@ async function verifyM16(browser, engine) {
   }
   try {
     await go(bio + "index.html");
-    await page.waitForSelector("body[data-cp-atlas] .cp-subnav-pill");
-    await checkNav(bio + "index.html");
+    await page.waitForSelector("body[data-cp-atlas] #cp-topbar-slot #cp-view-switch");
     test(await page.evaluate(() => {
-      const bar = document.querySelector(".site-bar"), pill = bar.querySelector(".site-bar-in > .cp-subnav-pill");
+      const bar = document.querySelector(".site-bar"), pill = bar.querySelector("#cp-topbar-slot #cp-view-switch");
       const style = getComputedStyle(bar), box = pill.getBoundingClientRect();
       return bar.offsetHeight === 56 && box.top >= 0 && box.bottom <= bar.offsetHeight &&
         getComputedStyle(pill).pointerEvents === "auto" && style.backgroundColor === "rgba(0, 0, 0, 0)" &&
-        style.boxShadow === "none" && !parseFloat(style.borderBottomWidth) && document.querySelector(".cp-head").children.length === 2;
-    }), "星图胶囊挤高或遮盖画布");
+        style.boxShadow === "none" && !parseFloat(style.borderBottomWidth) && document.querySelector(".cp-head").children.length === 2 &&
+        !document.querySelector(".course-subnav");
+    }), "星图顶栏三态胶囊挤高或遮盖画布");
     await click('[data-am="compact"]');
-    await checkNav(bio + "index.html");
-    await click(nav + ' a[href="glossary.html"]');
+    await click("#cp-more");
+    await click('#cp-tools a[href="glossary.html"]');
     await checkNav("glossary.html");
     await page.setViewportSize(phone);
     await click(nav + ' a[href="exam-midterm.html"]');
@@ -6934,9 +6944,9 @@ async function verifyM18(browser, engine) {
       test(previewOk, "点击 Learn with AI 星图节点后未展示预览与进入链接");
     }
 
-    await page.locator('#cp-layout [data-mode="tree"]').click();
+    await page.locator('#cp-view-switch [data-mode="tree"]').click();
     await mapReady(page);
-    await page.locator('#cp-layout [data-mode="week"]').click();
+    await page.locator('#cp-view-switch [data-mode="week"]').click();
     await mapReady(page);
 
     // 6. 精写开放叙事学案页（桌面 1440x900 节内星图/顺读切换 + gloss + curiosities + diagram + drill + recap）
@@ -7249,10 +7259,15 @@ async function verifyM21(browser, engine) {
     test(search.y >= 0 && search.y < 80, "词典搜索未吸顶");
     await go(bio + "index.html");
     await page.click('[data-am="compact"]');
-    await scroll(600);
+    await page.evaluate(async () => {
+      document.getElementById("pane-ledger").scrollTop = 600;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
     test(await page.evaluate(() => {
+      const ledger = document.getElementById("pane-ledger");
       const rail = document.querySelector(".vmap-jumps").getBoundingClientRect();
-      return scrollY >= 599 && rail.bottom <= 100 && Math.abs(rail.top - document.querySelector(".site-bar").getBoundingClientRect().bottom) <= 1 &&
+      return ledger.scrollTop >= 599 && scrollY === 0 && rail.bottom <= 100 &&
+        Math.abs(rail.top - document.querySelector(".site-bar").getBoundingClientRect().bottom) <= 1 &&
         document.querySelector(".cp-head").getBoundingClientRect().bottom < 0;
     }), "手机目录未释放吸顶空间");
     await go("review.html");
@@ -7281,7 +7296,7 @@ async function verifyM21(browser, engine) {
     await scroll(900);
     await bar(true);
     for (const [file, selectors] of [
-      ["index.html", [".atlas-mode .is-on", ".cp-index.is-on"]],
+      ["index.html", [".cp-view-switch .is-on", ".cp-index.is-on"]],
       ["glossary.html", ["#glp-tier-seg .is-on", "#glp-mask-seg .is-on", ".glp-wk.is-on"]],
       ["exam-midterm.html", ["#arena-tabs .is-on", "#wall-seg .is-on"]],
     ]) {
@@ -7289,17 +7304,19 @@ async function verifyM21(browser, engine) {
       if (file === "index.html") await page.click('[data-am="compact"]');
       for (const width of [1024, 1280, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        test(await page.evaluate(() => {
-          const bar = document.querySelector(".site-bar"), nav = bar.querySelector(".course-subnav");
+        test(await page.evaluate(isCourse => {
+          const bar = document.querySelector(".site-bar");
+          const nav = bar.querySelector(isCourse ? "#cp-topbar-slot #cp-view-switch" : ".course-subnav");
           const rect = nav?.getBoundingClientRect();
+          const kids = [...(nav?.children || [])].filter(c => !c.classList.contains("lab-slider-thumb"));
           return rect?.width > 0 && bar.offsetHeight <= 58 && rect.top >= 0 && rect.bottom <= bar.offsetHeight &&
-            [...document.querySelectorAll(".course-subnav")].filter(n => n.offsetWidth).length === 1 &&
+            (isCourse || [...document.querySelectorAll(".course-subnav")].filter(n => n.offsetWidth).length === 1) &&
             bar.querySelector(".site-bar-l").getBoundingClientRect().right <= rect.left &&
             bar.querySelector(".site-actions").getBoundingClientRect().left >= rect.right &&
-            nav.scrollWidth <= nav.clientWidth + 1 && [...nav.children].every(a => a.offsetTop === nav.firstElementChild.offsetTop);
-        }), width + " " + file + " 顶栏碰撞或换行");
+            nav.scrollWidth <= nav.clientWidth + 1 && kids.every(a => a.offsetTop === kids[0].offsetTop);
+        }, file === "index.html"), width + " " + file + " 顶栏碰撞或换行");
       }
-      await paletteCheck([".course-subnav.cp-subnav-pill a[aria-current]", ...selectors]);
+      await paletteCheck(file === "index.html" ? selectors : [".course-subnav.cp-subnav-pill a[aria-current]", ...selectors]);
     }
     await go("review.html");
     await paletteCheck(["#rv-mode-seg .is-on", "#rv-course-seg .is-on", "#rv-tag-seg .is-on", "#rv-blind-toggle"]);
@@ -7319,6 +7336,345 @@ async function verifyM21(browser, engine) {
   }
 }
 
+async function verifyM22(browser, engine) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
+  ctx.setDefaultTimeout(12000);
+  ctx.setDefaultNavigationTimeout(45000);
+  const errors = [];
+  ctx.on("page", p => {
+    p.on("pageerror", e => errors.push(p.url() + " " + e.message));
+    p.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  });
+  const page = await ctx.newPage();
+  const test = (ok, msg) => check(engine, ok, "M22 " + msg);
+  const go = async file => {
+    await page.goto(baseUrl + "/" + file);
+    await page.evaluate(() => document.fonts.ready);
+  };
+  try {
+    // 1. A: 选中节点原位锚定 + 预览卡/备忘草稿保持 + 无选中回全览
+    await go("courses/biol110/index.html");
+    await page.evaluate(() => {
+      window.__labSetPalette("astrolabe", null, null, { instant: true });
+      window.__labSetMotion("snappy");
+    });
+    await mapReady(page);
+    await page.click('.sm-zoom[aria-label="放大"]');
+    await mapReady(page);
+    const targetId = "biol110/w2/2.1";
+    await mapCard(page, targetId).click();
+    await page.waitForSelector(".sm-preview.sm-visible .sm-memo");
+    await page.fill(".sm-preview .sm-memo", "M22原位锚定草稿");
+    const snap = () => page.evaluate(id => {
+      const m = window.__learnSkillMap;
+      const r = m.getNodeRect(id);
+      const pv = document.querySelector(".sm-preview");
+      const pr = pv?.getBoundingClientRect();
+      const memo = pv?.querySelector(".sm-memo")?.value;
+      const bar = document.querySelector(".site-bar").getBoundingClientRect();
+      const head = document.querySelector(".cp-head").getBoundingClientRect();
+      const actions = document.querySelector(".sm-actions").getBoundingClientRect();
+      const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      return {
+        mode: m.mode,
+        scale: m.scale,
+        selected: m.stats().selected,
+        open: !!pv?.classList.contains("sm-visible") && !pv.classList.contains("sm-folded"),
+        memo,
+        cx: r.left + r.width / 2,
+        cy: r.top + r.height / 2,
+        rect: r,
+        clearOfPreview: !pr || !overlap(r, pr),
+        clearOfHud: r.top >= bar.bottom && !overlap(r, actions) && r.top >= head.top,
+      };
+    }, targetId);
+    const beforePin = await snap();
+    test(beforePin.selected === targetId && beforePin.open && beforePin.memo === "M22原位锚定草稿",
+      "A 初始选中与预览准备失败 " + JSON.stringify(beforePin));
+    for (const nextMode of ["tree", "week"]) {
+      await page.click('#cp-view-switch [data-mode="' + nextMode + '"]');
+      await mapReady(page);
+      const afterPin = await snap();
+      const drift = Math.hypot(afterPin.cx - beforePin.cx, afterPin.cy - beforePin.cy);
+      const scaleDiff = Math.abs(afterPin.scale - beforePin.scale);
+      test(afterPin.mode === nextMode && afterPin.selected === targetId && afterPin.open &&
+        afterPin.memo === "M22原位锚定草稿" && scaleDiff < 1e-4 && afterPin.clearOfPreview &&
+        (!beforePin.clearOfPreview || drift <= 2),
+        "A 切换 " + nextMode + " 焦点保持/原位锚定/防遮挡异常 " + JSON.stringify({ drift, scaleDiff, beforePin, afterPin }));
+    }
+    // 取消选中后切换仍回全览
+    await page.keyboard.press("Escape");
+    await page.waitForSelector(".sm-preview.sm-visible", { state: "hidden" });
+    await page.click('.sm-zoom[aria-label="放大"]');
+    await mapReady(page);
+    await page.click('#cp-view-switch [data-mode="tree"]');
+    await mapReady(page);
+    test(overviewFits(await readOverview(page)), "A 无选中切知识树未回全览");
+    await page.click('#cp-view-switch [data-mode="week"]');
+    await mapReady(page);
+
+    // 2. B + C: 桌面平摊三态顶栏、筛选在底栏、0.0px 零跳变、星图全宽零右侧留白条
+    const desktopB = await page.evaluate(() => {
+      const slot = document.querySelector(".site-bar-in #cp-topbar-slot #cp-view-switch");
+      const labels = [...(slot?.querySelectorAll("button[data-cp-view]") || [])].map(b => b.textContent.trim());
+      const dockButtons = [...document.querySelectorAll(".cp-head .cp-dock > button")].filter(b => b.offsetWidth).map(b => b.id);
+      const filterInActions = !!document.querySelector("#skill-map-host .sm-actions #cp-filter-btn");
+      const mapRect = document.querySelector(".sm-map").getBoundingClientRect();
+      return {
+        labels,
+        noLegacyNested: !document.querySelector("#atlas-mode") && !document.querySelector("#cp-layout"),
+        dockButtons,
+        filterInActions,
+        fullWidth: Math.abs(mapRect.width - innerWidth) <= 0.5 && Math.abs(mapRect.left) <= 0.5,
+      };
+    });
+    test(desktopB.labels.join() === "周次流图,知识树,章节目录" && desktopB.noLegacyNested &&
+      desktopB.dockButtons.join() === "cp-more" && desktopB.filterInActions && desktopB.fullWidth,
+      "B/C 桌面平摊顶栏、极简右侧或星图全宽异常 " + JSON.stringify(desktopB));
+    await page.click("#cp-more");
+    test(await page.evaluate(() => {
+      const tools = document.querySelector("#cp-tools");
+      return !tools.hidden && !!tools.querySelector('a[href="glossary.html"]') &&
+        !!tools.querySelector('a[href="exam-midterm.html"]') && !!tools.querySelector('a[href="exam-final.html"]') &&
+        !!tools.querySelector('a[href*="review.html"]') && !!tools.querySelector('[aria-controls="cp-plugins"]');
+    }), "B #cp-tools 课程工具入口不完整");
+    await page.keyboard.press("Escape");
+
+    const measureX = () => page.evaluate(() => ({
+      buttons: [...document.querySelectorAll("#cp-view-switch button[data-cp-view]")].map(b => b.getBoundingClientRect().x),
+      titleX: document.querySelector(".cp-title").getBoundingClientRect().x,
+      filterVisible: document.querySelector("#cp-filter-btn")?.offsetWidth > 0,
+    }));
+    const baseX = await measureX();
+    let maxShift = 0;
+    for (const view of ["tree", "catalog", "week", "catalog", "tree", "week"]) {
+      await page.click('#cp-view-switch [data-cp-view="' + view + '"]');
+      if (view === "catalog") await page.waitForSelector("#pane-atlas[hidden]", { state: "attached" });
+      else await mapReady(page);
+      const cur = await measureX();
+      const shifts = [Math.abs(cur.titleX - baseX.titleX), ...cur.buttons.map((x, i) => Math.abs(x - baseX.buttons[i]))];
+      maxShift = Math.max(maxShift, ...shifts);
+      test(cur.filterVisible === (view !== "catalog"), "B 筛选按钮在 " + view + " 显隐异常");
+    }
+    test(maxShift <= 0.5, "C 顶栏三态与标题卡水平位移超过 0.5px: " + maxShift.toFixed(3));
+
+    // 打印态还原 #pane-ledger 静态流
+    await page.click('#cp-view-switch [data-cp-view="catalog"]');
+    await page.waitForSelector("#pane-atlas[hidden]", { state: "attached" });
+    await page.emulateMedia({ media: "print" });
+    test(await page.evaluate(() => {
+      const s = getComputedStyle(document.getElementById("pane-ledger"));
+      return s.position === "static" && s.overflowY === "visible";
+    }), "C 打印态未还原目录静态布局");
+    await page.emulateMedia({ media: "screen" });
+    await page.click('#cp-view-switch [data-cp-view="week"]');
+    await mapReady(page);
+
+    // math105 单位动态适配（章节流图）
+    await go("courses/math105/index.html");
+    test((await page.locator("#cp-view-switch button[data-cp-view]").allTextContents()).map(t => t.trim()).join() === "章节流图,知识树,章节目录",
+      "B math105 未动态适配章节流图");
+
+    // 3. D: 四课方案 A 仪轨铭牌 + 17 色盘对比度
+    for (const [id, code] of [["biol110", "BIOL 110"], ["cs201", "CS 201"], ["math105", "MATH 105"], ["math206", "MATH 206"]]) {
+      await go("courses/" + id + "/index.html");
+      await mapReady(page);
+      const plate = await page.evaluate(code => {
+        const line = document.querySelector(".cp-title .cp-line");
+        const b = line?.querySelector("b")?.textContent.trim();
+        const prog = document.getElementById("cp-progress");
+        const ps = getComputedStyle(prog);
+        const controls = [...document.querySelectorAll(".cp-controls > *")].filter(el => el.offsetWidth);
+        const hasSep = !!document.querySelector(".cp-title h1 .cp-title-sep");
+        return {
+          codeOk: b === code,
+          progInLine: !!line?.contains(prog),
+          progBorderless: parseFloat(ps.borderTopWidth) === 0 && ps.backgroundColor === "rgba(0, 0, 0, 0)",
+          singleCta: controls.length === 1 && controls[0].id === "cp-resume",
+          hasSep,
+        };
+      }, code);
+      test(plate.codeOk && plate.progInLine && plate.progBorderless && plate.singleCta && (id !== "biol110" || plate.hasSep),
+        "D " + id + " 方案 A 仪轨铭牌结构异常 " + JSON.stringify(plate));
+    }
+    await go("courses/biol110/index.html");
+    await mapReady(page);
+    const titleContrast = await page.evaluate(ids => {
+      const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      const rgb = color => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data];
+      };
+      const lum = rgba => rgba.slice(0, 3).reduce((sum, c, i) => {
+        const x = c / 255;
+        return sum + [.2126, .7152, .0722][i] * (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+      }, .05);
+      const bad = [];
+      for (const id of ids) {
+        window.__labSetPalette(id, null, null, { instant: true });
+        const bg = rgb(getComputedStyle(document.querySelector(".cp-title")).backgroundColor);
+        for (const sel of [".cp-line b", "#cp-progress", ".cp-title h1"]) {
+          const fg = rgb(getComputedStyle(document.querySelector(sel)).color);
+          const r = lum(fg) / lum(bg), ratio = Math.max(r, 1 / r);
+          if (ratio < 4.5) bad.push([id, sel, ratio.toFixed(2)]);
+        }
+      }
+      window.__labSetPalette("paper", null, null, { instant: true });
+      return bad;
+    }, EYE_PALETTES.map(p => p.id));
+    test(!titleContrast.length, "D 17 色盘标题卡对比度低于 4.5:1 " + JSON.stringify(titleContrast));
+
+    // 4. B + C + D 手机端（390×844 & 360×800）
+    for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 800 }]) {
+      await page.setViewportSize(vp);
+      for (const cid of vp.width === 390 ? ["biol110", "cs201"] : ["biol110"]) {
+        await go("courses/" + cid + "/index.html");
+        await page.click('[data-am="atlas"]');
+        await mapReady(page);
+        const mob = await page.evaluate(() => {
+          const dock = document.querySelector(".cp-dock");
+          const btns = [...dock.querySelectorAll("button")].filter(b => b.offsetWidth);
+          const actions = document.querySelector(".sm-actions").getBoundingClientRect();
+          const mini = document.querySelector(".sm-mini").getBoundingClientRect();
+          return {
+            singleRow: btns.every(b => Math.abs(b.getBoundingClientRect().top - btns[0].getBoundingClientRect().top) <= 2),
+            labels: btns.map(b => b.innerText.trim()),
+            noOverflow: document.documentElement.scrollWidth <= innerWidth,
+            noCollide: actions.right < mini.left && actions.left >= 0 && mini.right <= innerWidth + 1,
+            safeTop: window.__learnSkillMap.stats().safeTop,
+          };
+        });
+        test(mob.singleRow && mob.labels.join() === "周次,知识树,目录,更多" && mob.noOverflow && mob.noCollide && mob.safeTop <= 210,
+          "B/D 手机 " + vp.width + " " + cid + " 布局或安全区异常 " + JSON.stringify(mob));
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('[data-am="compact"]');
+    await page.waitForSelector("#pane-atlas[hidden]", { state: "attached" });
+    await page.evaluate(async () => {
+      document.getElementById("pane-ledger").scrollTop = 640;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    test(await page.evaluate(() => {
+      const l = document.getElementById("pane-ledger");
+      const bar = document.querySelector(".site-bar").getBoundingClientRect();
+      const rail = document.querySelector(".vmap-jumps").getBoundingClientRect();
+      return scrollY === 0 && l.scrollTop >= 639 && rail.bottom <= 100 && Math.abs(rail.top - bar.bottom) <= 1;
+    }), "C 手机目录独立滚动或吸顶总高超标");
+
+    // 5. E: 手机学案顺读 .lesson-dock 去外层厚壳（editorial + brutalist）
+    await go("courses/biol110/w1/1.1/index.html");
+    const dockRes = await page.evaluate(() => {
+      const out = {};
+      for (const style of ["editorial", "brutalist"]) {
+        document.documentElement.dataset.style = style;
+        const dock = document.querySelector(".lesson-dock");
+        const ds = getComputedStyle(dock);
+        const tools = document.querySelector(".lesson-tools");
+        const ts = getComputedStyle(tools);
+        const segBtns = [...document.querySelectorAll(".lesson-dock-l .read-guide button")];
+        out[style] = {
+          bg: ds.backgroundColor,
+          border: parseFloat(ds.borderTopWidth),
+          shadow: ds.boxShadow,
+          pad: parseFloat(ds.paddingTop),
+          h: dock.getBoundingClientRect().height,
+          toolsH: tools.getBoundingClientRect().height,
+          toolsShadow: ts.boxShadow,
+          segMinH: Math.min(...segBtns.map(b => b.getBoundingClientRect().height)),
+        };
+      }
+      document.documentElement.dataset.style = "editorial";
+      return out;
+    });
+    for (const style of ["editorial", "brutalist"]) {
+      const d = dockRes[style];
+      test(d.bg === "rgba(0, 0, 0, 0)" && d.border === 0 && d.shadow === "none" && d.pad === 0 &&
+        d.h <= 46 && d.toolsH >= 40 && d.toolsShadow === "none" && d.segMinH >= 40,
+        "E 手机顺读 .lesson-dock (" + style + ") 样式或高度异常 " + JSON.stringify(d));
+    }
+
+    // 6. F: 全站无框轻量 × 关闭按钮（含手机热区 >= 40px / 桌面 >= 36px，保留筛选「完成」）
+    const checkCloseBtn = (sel, minSize, label) => page.evaluate(({ sel, minSize }) => {
+      const btn = document.querySelector(sel);
+      if (!btn) return { ok: false, reason: "missing" };
+      const s = getComputedStyle(btn), r = btn.getBoundingClientRect();
+      const text = btn.textContent.trim();
+      return {
+        ok: parseFloat(s.borderTopWidth) === 0 && s.boxShadow === "none" && s.backgroundColor === "rgba(0, 0, 0, 0)" &&
+          text === "" && !!btn.querySelector("svg") && !!btn.getAttribute("aria-label") &&
+          r.width >= minSize - 0.5 && r.height >= minSize - 0.5,
+        border: s.borderTopWidth, shadow: s.boxShadow, bg: s.backgroundColor, text, w: r.width, h: r.height, aria: btn.getAttribute("aria-label"),
+      };
+    }, { sel, minSize }).then(res => test(res.ok, "F " + label + " 轻量关闭钮异常 " + JSON.stringify(res)));
+
+    await page.click("#btn-topbar-toc");
+    await page.waitForSelector("body.is-side-open");
+    await checkCloseBtn("#btn-side-close", 40, "手机目录抽屉");
+    await page.click("#btn-side-close");
+
+    await page.click("[data-open-search]");
+    await page.waitForSelector("#learn-gsearch-dlg[open]");
+    await page.waitForFunction(() => document.getElementById("learn-gsearch-dlg")?.getAnimations().every(a => a.playState === "finished"));
+    await checkCloseBtn("#learn-gsearch-close", 40, "手机全局搜索");
+    await page.click("#learn-gsearch-close");
+    await page.waitForSelector("#learn-gsearch-dlg", { state: "hidden" });
+
+    // 星图预览 .sm-close 手机端 >= 36px
+    await go("courses/biol110/index.html");
+    await page.click('[data-am="atlas"]');
+    await mapReady(page);
+    await page.keyboard.press("/");
+    await page.fill(".sm-search input", "1.1");
+    await page.press(".sm-search input", "Enter");
+    await page.waitForSelector(".sm-preview.sm-visible");
+    await page.waitForFunction(() => document.querySelector(".sm-preview")?.getAnimations().every(a => a.playState === "finished"));
+    test(await page.evaluate(() => {
+      const r = document.querySelector(".sm-preview .sm-close").getBoundingClientRect();
+      return r.width >= 35.5 && r.height >= 35.5;
+    }), "F 手机星图预览 .sm-close 尺寸小于 36px");
+
+    // 保留筛选抽屉「完成」按钮不变
+    await go("courses/biol110/glossary.html");
+    await page.click(".filter-trigger");
+    test((await page.textContent("[data-filter-done]")).trim() === "完成", "F 筛选抽屉完成按钮被误改");
+    await page.click("[data-filter-done]");
+
+    // 桌面端检查 #close-ask, #close-fld, [data-bvm-close]
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await go("index.html");
+    await page.click('[data-view="c"]');
+    await page.click("#btn-new-folder-c");
+    await page.waitForSelector("#fld-dlg[open]");
+    await page.waitForFunction(() => document.getElementById("fld-dlg")?.getAnimations().every(a => a.playState === "finished"));
+    await checkCloseBtn("#close-fld", 36, "桌面首页文件夹弹窗");
+    await page.click("#close-fld");
+
+    await go("courses/math105/ch7/7.1/index.html");
+    if (await page.isVisible(".lsm-canvas")) await page.click('[data-read-to="scroll"]');
+    await page.click("[data-open-ask]");
+    await page.waitForSelector("#ask-drawer.is-open");
+    await checkCloseBtn("#close-ask", 36, "桌面 AI 伴读抽屉");
+    await page.click("#close-ask");
+
+    await go("courses/biol110/w1/1.3/index.html");
+    if (await page.isVisible(".lsm-canvas")) await page.click('[data-read-to="scroll"]');
+    await page.locator("[data-bv-zoom]").first().click();
+    await page.waitForSelector(".bv-modal");
+    await page.waitForFunction(() => document.querySelector(".bv-modal-panel")?.getAnimations().every(a => a.playState === "finished"));
+    await checkCloseBtn("[data-bvm-close]", 36, "桌面活图弹窗");
+    await page.click("[data-bvm-close]");
+
+    console.log("  M22 选中原位锚定 / 平摊三态顶栏 0px 位移(max=" + maxShift.toFixed(2) + "px) / 仪轨铭牌 / 顺读去壳 / 全站轻量 × 关闭钮");
+  } finally {
+    test(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -7327,7 +7683,7 @@ async function runEngineSuite(engine) {
   const channel = engine === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
-  const stages = [verifyM21, verifyM18, verifyM17, verifyM16, verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
+  const stages = [verifyM22, verifyM21, verifyM18, verifyM17, verifyM16, verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
     verifyM9Framing, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   const serial = [verifyM9, verifyM10, verifyM11, verifyM12];
   // WebKit 多槽冷启动抢核时，§9.5 航图可能从缓入的 1px 直接跨过整段采样窗口。

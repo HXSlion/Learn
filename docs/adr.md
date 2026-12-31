@@ -127,3 +127,15 @@ M18 跑通了本地私有黑板与零依赖 MCP 服务，但 `src/mcp/curated-ad
 **节内星图与首屏。** 星图顶部的浮动操作区显示标题、点亮数和阅读模式。标题可以展开。`installLessonCanvas` 根据实际操作区高度和底部缩放条位置重新取景。窄屏单列仅在回折线一侧预留 40 个逻辑像素，保留手势缩放下限和原有节点尺寸。顺读把点亮数与用时、自测数量并列。手机词典保留搜索和三态遮盖，复盘台保留主标签。两页共用 `installFilterSheet`，跨断点搬移原有控件，避免重复状态、事件和滑块。原生对话框沿用全站滚动锁、退场和减动效逻辑。冲刺页去除外层卡框，打印仍使用独立的 A4 布局。
 
 **主题与验证。** `styleguide/style-presets.css` 将选中态底色和细边框交给滑块绘制。白昼和夜读分别使用 10% 和 15% 主题色混合表面色，文字使用正文墨色。单独按钮沿用同一配色。这样既能区分选项和主行动，也避免夜读的实色滑块覆盖浅染底。`src/verify-e2e.mjs` 的 `verifyM21` 在两个风格预设和 17 套色盘下读取真实颜色。浏览器可能把混色结果表示成小数形式的 `color(srgb ...)`，因此使用画布转换为 RGB，并按较亮值除以较暗值计算对比度。保留 4.5∶1 下限、手机首页标题与 DNA 重叠、双引擎滚动精度和打印门禁。反例回放重新加入遮罩、挪低彩条、恢复桌面横轨、改用实心选中态和隐藏 DNA，均触发相应断言。
+
+## ADR #28（2026-12 M22 课程星图焦点保持、平摊导航与轻量控件）
+
+**问题。** 课程页此前存在两层嵌套切换（星图/目录与周次/知识树分离），桌面顶栏仍承载跨页副导航胶囊；切换周次流图与知识树时强行关闭信息卡并退回全览，打断用户对照阅读；目录与星图切换时因根文档滚动条出现与顶栏宽度改写产生明显水平跳变；课程标题卡双肥胶囊并排抢重心；手机顺读工具条存在三层套壳；全站 7 处抽屉与弹层关闭按钮混用粗框文字（收起/关闭/ESC）。
+
+**选中节点原位锚定。** `src/core/skill-map.mjs` 的 `setOverlay` 在目标布局仍包含当前 `selected` 节点时保留 `selected`、`active`、`cursor`、预览卡展开或边签折叠状态以及未保存的备忘草稿，重建拓扑后原地刷新关联信息并继承当前缩放倍率 `nextScale = from.scale`。在 `interpolate(0)` 改动坐标前读取选中节点的实时屏幕中心 `(anchorSx, anchorSy)`（兼容连续快速切换中段插值），扣除顶部 HUD、底栏与已展开侧栏/底部抽屉后将目标屏幕中心夹紧至安全可视区 `(targetSx, targetSy)`，推算 `tx = targetSx - newCx * nextScale`、`ty = targetSy - newCy * nextScale`。由于节点位移与相机共用同一三次缓动且缩放恒定，未被安全区微调的选中节点在 260 ms 飞行期间像素级锁定原位；未选中节点切换仍沿用 `framing(false)` 全览过渡，不破坏无选中全览预期。
+
+**平摊三态切换与独立滚动零跳变。** `src/pages/course-page.mjs` 移除课程页 `.course-subnav` 顶栏胶囊与旧 `#atlas-mode` / `#cp-layout` 二级嵌套，改用单一 `#cp-view-switch`（桌面 `>= 1024px` 驻留 `.site-bar-in` 中央，`< 1024px` 搬移至 `.cp-dock` 与 `#cp-more` 同行平摊），按课程分组单位动态显示周次流图、章节流图或环节流图，词典与冲刺页继续保留 `courseSubnav` 保证跨页直达。`#cp-filter-btn` 与向上弹出的 `#cp-filter` 移入 `.sm-actions`，随画布显隐并在窄屏将「闯关迷雾」缩为「迷雾」避让缩略图。根文档在课程页屏幕态锁定 `overflow: hidden; scrollbar-gutter: auto` 消除星图右侧 15 px 留白条，统一 `.site-bar-in` 与 `.cp-head` 水平几何；目录迁入顶栏下方的独立固定滚动容器 `#pane-ledger`（`position: fixed; inset: var(--nav-h) 0 0 0; overflow-y: auto`），`src/core/motion.mjs` 的 `__labScrollTo` 支持 `opts.container` 承接目录平滑跳转与滚顶阴影，移动端目录态将 `.cp-head` 迁入 `#pane-ledger` 首部使其随文滚出视口、保持永久吸顶高度 `<= 100px`，打印态还原静态完整输出。
+
+**仪轨铭牌、顺读去壳与轻量关闭键。** `.cp-title` 改为三层仪轨铭牌（等宽课号与无框进度同行眉标、克制字号与弱化斜杠主标题、唯一主行动按钮），手机端在 `<= 550px` 紧凑成双行以守住 `safeTop <= 210px`。手机顺读 `.lesson-dock` 在 `editorial` 与 `brutalist` 双风格下精准限定 `body:not(.mv-alt) main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock` 去掉外层底色、边框与阴影并压低总高至 `<= 46px`，同时保持 `>= 40px` 触控热区且不影响星图态与精读态。`styleguide/controls.css` 沉淀 `.ui-close-btn` 无框 `×` 图标按钮（桌面 36 px、手机/粗指针 40 px），全站 7 处抽屉与弹层关闭键统一接入，星图 `.sm-close` 手机端升至 36 px，筛选抽屉「完成」按钮与行内「收起」保持不变。
+
+**二阶影响与验证。** 同步更新 `src/verify-e2e.mjs` 中依赖旧 `#atlas-mode` / `#cp-layout` / `window.scrollY` / 课程页 `.course-subnav` 与 M11 选中切布局退全览的既有断言（不放宽任何性能、帧率、对比度与 1 px 精度阈值），新增双引擎常驻阶段 `verifyM22` 覆盖全部六项改造并通过反例回放验证。

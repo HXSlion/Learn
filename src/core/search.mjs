@@ -128,7 +128,7 @@ export function renderGlobalSearchModal() {
   <div class="gs-head">
     ${IC("search")}
     <input id="learn-gsearch-in" type="search" autocomplete="off" placeholder="搜课程、章节、公式、避坑、例题或自测…">
-    <button type="button" class="lab-btn is-ghost" id="learn-gsearch-close" style="padding:4px 9px;font-size:12px">ESC</button>
+    <button type="button" class="ui-close-btn" id="learn-gsearch-close" aria-label="关闭搜索"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
   </div>
   <div class="gs-filters" id="learn-gsearch-filters" role="group" aria-label="按内容类型筛选">
     <button type="button" class="gs-chip is-on" data-gs-cat="all">全部</button>

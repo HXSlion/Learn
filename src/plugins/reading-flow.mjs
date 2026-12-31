@@ -112,11 +112,6 @@ body.has-side-drawer .side-drawer-hd{display:flex}
 }
 .course-shortcuts a:is(:focus-visible,:hover){border-color:var(--accent);background:var(--accent-soft)}
 .side-drawer-hd span{font:800 13.5px var(--round);color:var(--ink)}
-.side-drawer-close{
-  border:1.5px solid var(--lab-border-soft);border-radius:8px;background:var(--lab-surface-2);
-  color:var(--ink2);font:700 12px var(--sans);padding:4px 9px;cursor:pointer;
-}
-.side-drawer-close:hover{border-color:var(--line);color:var(--ink)}
 .side-drawer-bd{
   position:fixed;inset:var(--topbar-h,56px) 0 0 0;z-index:95;
   background:rgba(16,18,28,.28);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);

@@ -127,7 +127,7 @@ function sidebar(course, curId, examsList = [], hasGlossary = false) {
 
   return `<aside class="side" id="course-side-drawer">
     <div class="side-sheet-grab" id="side-sheet-grab" aria-hidden="true"><i></i></div>
-    <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close" id="btn-side-close" data-press>收起 ×</button></div>
+    <div class="side-drawer-hd"><span>课程目录</span><button type="button" class="side-drawer-close ui-close-btn" id="btn-side-close" aria-label="关闭课程目录" data-press><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
     <div class="grp" style="margin-top:0"><a href="../../index.html" style="color:inherit;text-decoration:none">${esc(course.title)} ↗</a></div>
     ${courseSubnav({ rel: "../../", hasGlossary, exams: examsList, drawer: true })}
     ${groups}
@@ -192,10 +192,10 @@ const MOBILE_TOOLS_CSS = `
   body.xa .app main > .lesson-dock{padding:6px;gap:5px;margin-bottom:12px}
   .lesson-dock-l{position:relative;width:100%;gap:4px}
   body:not(.mv-alt) .lesson-dock-l{flex-wrap:nowrap;align-items:center;justify-content:space-between}
-  .lesson-dock-l .mv-seg{gap:1px;padding:2px;min-width:0}
-  .lesson-dock-l .mv-seg button{padding:4px clamp(4px,1.55vw,10px);min-height:40px;font-size:12px}
+  .lesson-dock-l .mv-seg{gap:1px;padding:1px;border-width:1px;min-width:0}
+  .lesson-dock-l .mv-seg button{padding:0 clamp(8px,2.2vw,12px);min-height:40px;font-size:12.5px;line-height:1}
   body:not(.mv-alt) .lesson-dock-l .lesson-tools{display:inline-flex;min-height:40px;align-items:center;
-    justify-content:center;padding:5px 8px;white-space:nowrap;font-size:12px}
+    justify-content:center;padding:0 10px;white-space:nowrap;font-size:12.5px}
   .lesson-tools[aria-expanded="true"]{color:var(--accent);background:var(--accent-soft)}
   .lesson-dock-l .lesson-dock-r{
     display:grid;position:absolute;right:0;top:calc(100% + 7px);z-index:25;

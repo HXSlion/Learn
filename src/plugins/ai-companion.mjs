@@ -300,7 +300,7 @@ export function renderAiCompanionDrawer(askPayloads, { K }) {
       </div>
       <div class="ask-d-acts">
         <a class="lab-btn is-ghost" id="ask-full-link" href="${esc(first.href)}" style="padding:5px 9px;font-size:12px">全页 ↗</a>
-        <button type="button" class="lab-btn is-ghost" id="close-ask" style="padding:5px 9px;font-size:12px">✕ 收起</button>
+        <button type="button" class="ui-close-btn" id="close-ask" aria-label="关闭 AI 伴读"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
       </div>
     </div>
     <div class="ask-sessions" id="ask-sessions" data-drag-scroll data-scroll-fade></div>
