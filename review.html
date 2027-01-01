@@ -1926,10 +1926,12 @@ body.has-topbar{
   display:flex;align-items:center;gap:12px;min-width:0;
 }
 .site-brand{
+  appearance:none;border:0;background:none;cursor:pointer;
   display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;
   font:800 18px/1 var(--round);color:var(--ink);text-decoration:none;
   letter-spacing:-.02em;padding:6px 0;
 }
+[role="link"][data-href]{cursor:pointer}
 .site-brand .dot{width:12px;height:12px;transition:transform var(--dur-spring,420ms) var(--ease-bounce,ease)}
 .site-brand:hover .dot{transform:scale(1.2)}
 .site-ctx{
@@ -2021,39 +2023,57 @@ body.has-topbar{
   padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
 }
 .course-subnav::-webkit-scrollbar{display:none}
-.course-subnav a{
+.course-subnav :is(a,button){
+  appearance:none;background:none;cursor:pointer;
   border:1px solid transparent;flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
   border-radius:99px;padding:7px 14px;
 }
-.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
-.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
-.course-subnav a:focus-visible{outline-offset:-2px}
+.course-subnav :is(a,button):hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav :is(a,button)[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav :is(a,button):focus-visible{outline-offset:-2px}
 body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+.cp-topbar-slot{display:none;align-items:center;justify-content:center;min-width:0}
+.cp-view-switch{
+  display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  border:1px solid var(--lab-border-soft);background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
+  --thumb-bg:var(--night-pill-bg,var(--accent));--thumb-r:999px;white-space:nowrap;pointer-events:auto;
+}
+.cp-view-switch > button{
+  appearance:none;border:0;background:none;color:var(--ink2);cursor:pointer;
+  position:relative;min-height:32px;padding:0 12px;border-radius:999px;
+  font:700 12.5px/1 var(--sans);white-space:nowrap;
+}
+.cp-view-switch > button:not(.is-on,[aria-pressed="true"]):hover{
+  background:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));color:color-mix(in srgb,var(--accent) 70%,var(--ink));
+}
+.cp-view-switch > button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cp-topbar-slot .lab-slider-thumb{will-change:auto;transition-property:transform,opacity}
 @media(min-width:1024px){
+  .cp-topbar-slot{display:flex}
   .course-subnav:not(.cp-subnav-pill){display:none}
   .site-bar-in:has(.cp-subnav-pill,.cp-topbar-slot){
     display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
   }
   .site-bar-in:has(.cp-subnav-pill,.cp-topbar-slot) .site-actions{justify-self:end}
   .site-bar-in .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
-  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+  .cp-subnav-pill :is(a,button){padding:7px 10px;font-size:12px}
 }
 @media(min-width:1024px) and (max-width:1240px){
   .site-bar-in:has(.cp-subnav-pill,.cp-topbar-slot) :is(.site-kbd,.site-search-lbl,.site-set-lbl){display:none}
-  .site-bar-in .cp-subnav-pill a{padding-inline:8px}
+  .site-bar-in .cp-subnav-pill :is(a,button){padding-inline:8px}
 }
 @media(max-width:1023px){
   .course-subnav{padding-block:4px}
-  .course-subnav a{display:inline-flex;align-items:center;min-height:40px}
+  .course-subnav :is(a,button){display:inline-flex;align-items:center;min-height:40px}
 }
 @media(max-width:600px){
   .site-rev-lbl{display:none}
   .site-actions .site-rev-btn{width:34px;padding-inline:0}
   .course-subnav{padding-inline:12px}
-  .course-subnav a{padding-inline:18px}
+  .course-subnav :is(a,button){padding-inline:18px}
 }
 @media(max-width:420px){
-  .course-subnav a{padding-inline:12px}
+  .course-subnav :is(a,button){padding-inline:12px}
 }
 @media(max-width:410px){
   .site-actions [data-lab-theme] span{display:none}
@@ -2158,9 +2178,9 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   @media(prefers-reduced-motion:reduce){
     html:not([data-style="brutalist"]) body:not([data-cp-atlas]) .site-bar{transition:none}
   }
-  /* 画布上仅胶囊接收点击，其余区域可拖拽和缩放。 */
+  /* 画布上仅胶囊接收点击，其余区域可拖拽和缩放。显式置透明边色杜绝退画布时 border-color 从 currentColor 闪线。 */
   body[data-cp-atlas] .site-bar{
-    background:none;border:0;box-shadow:none;pointer-events:none;
+    background:none;border:0;border-bottom-color:transparent;box-shadow:none;pointer-events:none;
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill,.cp-view-switch){
@@ -2175,7 +2195,7 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   body[data-cp-atlas] .site-brand{padding:9px 14px}
   body[data-cp-atlas] .site-actions{gap:2px;padding:3px}
   html body[data-cp-atlas] .site-bar .site-actions .lab-btn{
-    background:transparent;border:0;border-radius:99px;box-shadow:none;color:var(--ink);min-height:32px;
+    background:transparent;border:0;border-color:transparent;border-radius:99px;box-shadow:none;color:var(--ink);min-height:32px;
   }
   html body[data-cp-atlas] .site-bar .site-actions .lab-btn:hover{background:var(--lab-surface-3)}
   html:not([data-style="brutalist"]) .site-brand .dot,
@@ -2968,19 +2988,22 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   html[data-style="brutalist"] body.is-open-layout .on-nv-btn{
     border-color:var(--line);
   }
-  @media screen and (max-width:720px){
+  html[data-style="brutalist"] .lesson-hub-btn,
+  html[data-style="brutalist"] .lesson-hub-panel,
+  html[data-style="brutalist"] .cloze-mini-bar{
+    border:2px solid var(--line);
+    background:var(--lab-surface);
+    box-shadow:3px 3px 0 var(--line);
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  html[data-style="brutalist"] .cp-view-switch{
+    border:2px solid var(--line);
+    background:var(--lab-surface);
+    box-shadow:2px 2px 0 var(--line);
+  }
+  @media screen and (max-width:1023px){
     html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock{
       background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin-bottom:12px;
-    }
-    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools{
-      background:transparent;border:1px solid transparent;box-shadow:none;color:var(--ink2);
-      border-radius:999px;padding:0 10px;min-height:40px;font-weight:750;
-    }
-    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools:hover{
-      background:var(--lab-surface-2);color:var(--ink);transform:none;
-    }
-    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools[aria-expanded="true"]{
-      background:var(--selection-bg,var(--accent-soft));border-color:var(--selection-line,var(--accent));color:var(--ink);
     }
   }
 }
@@ -2999,8 +3022,8 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
     color:var(--ink);background:var(--selection-bg);box-shadow:inset 0 0 0 1px var(--selection-line);
   }
   body.xa [data-slide-group] > .is-on :is(.katex,.rv-private-badge,.arena-badge){color:inherit}
-  body.xa :is(.site-ctx-btn[aria-expanded="true"],.course-subnav a[aria-current],.switch-pill[aria-pressed="true"],
-      [data-gl-toggle][aria-pressed="true"],.cp-panel button[aria-pressed="true"],.set-nav-btn.is-on,.band-pill.is-on,
+  body.xa :is(.site-ctx-btn[aria-expanded="true"],.course-subnav :is(a,button)[aria-current],.switch-pill[aria-pressed="true"],
+      .lhub-item[aria-pressed="true"],[data-gl-toggle][aria-pressed="true"],.cp-panel button[aria-pressed="true"],.set-nav-btn.is-on,.band-pill.is-on,
       .v-pill.is-on,.opt-pill.is-on,.mp-mini-seg button.is-on,.gs-chip.is-on,.cs-pill.is-on,.tool-chip.is-on,
       .fig-chip-btn.is-on,.err-tag-btn.is-on,.tr-blind-btn.is-on,.on-tok.is-on,.on-pf-tag.is-on,
       .rv-chip.is-on,.rv-sk-pill.is-on,.rv-tbtn.is-on,.glp-wk.is-on,.glp-ico-btn.is-weak-on,.code-st-btn.is-on,.grd-hint-btn.is-on){
@@ -4081,15 +4104,15 @@ body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-w
 <header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
-      <a class="site-brand" href="index.html"><span class="dot"></span><span>Learn</span></a>
+      <button type="button" class="site-brand" data-href="index.html" aria-label="Learn 首页"><span class="dot"></span><span>Learn</span></button>
       <span class="site-ctx">双轨复盘台</span>
     </div>
 
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
-      <a class="lab-btn is-ghost site-rev-btn is-cur-set" href="review.html" data-open-review aria-current="page" aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
+      <button type="button" class="lab-btn is-ghost site-rev-btn is-cur-set" data-href="review.html" data-open-review aria-current="page" aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></button>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
-      <a class="lab-btn is-ghost" href="settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
+      <button type="button" class="lab-btn is-ghost" data-href="settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></button>
     </div>
   </div>
 </header>
@@ -4101,7 +4124,7 @@ body.pl-no-scratch :is([data-scratch-toggle],.scratch-wrap,.scratch-fold,[data-w
     </div>
     <div class="rv-head-acts">
       <button type="button" class="lab-btn" id="rv-random-5">随机抽取 5 题</button>
-      <a class="lab-btn is-ghost" href="index.html">← 返回首页</a>
+      <button type="button" class="lab-btn is-ghost" data-href="index.html">← 返回首页</button>
     </div>
   </header>
 
@@ -4566,7 +4589,12 @@ document.addEventListener("DOMContentLoaded",function(){
     return dest.origin===location.origin && dest.pathname.endsWith("/review.html");
   }
   window.addEventListener("pageswap",function(e){
-    if(e.viewTransition && opensReview(e.activation?.entry?.url)) e.viewTransition.skipTransition();
+    if(e.viewTransition && (opensReview(e.activation?.entry?.url) || document.querySelector('#mv-scroll.is-on[data-read-mode="starmap"]'))){
+      e.viewTransition.ready?.catch(function(){});
+      e.viewTransition.finished?.catch(function(){});
+      e.viewTransition.updateCallbackDone?.catch(function(){});
+      e.viewTransition.skipTransition();
+    }
   });
   if(window.navigation){
     var reviewOptOut;
@@ -5357,6 +5385,58 @@ document.addEventListener("DOMContentLoaded",function(){
       if(dlg._labLocked){dlg._labLocked=false;window.__labLockScroll(false);}
     },200);
   };
+
+  /* ── 10. Tier 1 [data-href] 无悬停 URL 预览统一导航器（保留修饰键新标签与键盘 Enter/Space） ── */
+  function resolveDataHref(el, target){
+    if(!el) return "";
+    if(el.hasAttribute("disabled") || el.getAttribute("aria-disabled")==="true") return "";
+    if(target && target!==el){
+      var nested=target.closest && target.closest("button,a,input,select,textarea,summary,[data-no-card-nav]");
+      if(nested && nested!==el && el.contains(nested)) return "";
+    }
+    return el.getAttribute("data-href") || "";
+  }
+  function navigateDataHref(url, newTab){
+    if(!url) return;
+    if(newTab) window.open(url, "_blank", "noopener");
+    else window.location.assign(url);
+  }
+  document.addEventListener("click",function(e){
+    if(e.defaultPrevented || e.button!==0) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    if(el.hasAttribute("data-open-settings") && !/settings.html$/i.test(location.pathname) && !/plugin-guide.html$/i.test(location.pathname)){
+      try{sessionStorage.setItem("learn-settings-return",location.href);}catch(err){}
+    }
+    if(url.charAt(0)==="#" && window.__learnJumpToAnchor){
+      e.preventDefault();
+      try{history.replaceState(null,"",url);}catch(err){}
+      window.__learnJumpToAnchor(url,false);
+      return;
+    }
+    navigateDataHref(url, !!(e.ctrlKey || e.metaKey || e.shiftKey));
+  });
+  document.addEventListener("auxclick",function(e){
+    if(e.defaultPrevented || e.button!==1) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    e.preventDefault();
+    navigateDataHref(url, true);
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.defaultPrevented || e.isComposing || e.altKey) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A" || el.tagName==="BUTTON") return;
+    if(e.key!=="Enter" && e.key!==" ") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    e.preventDefault();
+    navigateDataHref(url, !!(e.ctrlKey || e.metaKey || e.shiftKey));
+  });
 })();
 </script>
 <script>(function installFilterSheet() {
@@ -7691,7 +7771,7 @@ window.__learnIcon=window.__labIcon=(function(){
           '<p>你在学案自测或考前判型里标为「卡死/卡步」的题会自动汇总到这里。也可以立刻盲抽 5 题做一次不看章节名的摸底。</p>'+
           '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'+
             '<button type="button" class="lab-btn is-accent" data-rv-start-rand>'+window.__learnIcon("zap")+' 盲抽 5 题综合摸底</button>'+
-            '<a class="lab-btn is-ghost" href="index.html">返回首页</a>'+
+            '<button type="button" class="lab-btn is-ghost" data-href="index.html">返回首页</button>'+
           '</div>'+
         '</div>';
       }
@@ -7720,7 +7800,7 @@ window.__learnIcon=window.__labIcon=(function(){
           '<span class="rv-badge" id="rv-ctx-badge"></span>'+
           '<span style="font:700 12px var(--sans);color:var(--ink2)" id="rv-q-rem">剩余 '+ctx.q.length+' 题</span>'+
         '</div>'+
-        (item.href?'<a class="lab-btn is-ghost rv-src-link" id="rv-top-src-link" href="'+item.href+'" style="padding:5px 10px;font-size:12px">原学案 →</a>':'')+
+        (item.href?'<button type="button" class="lab-btn is-ghost rv-src-link" id="rv-top-src-link" data-href="'+item.href+'" style="padding:5px 10px;font-size:12px">原学案 →</button>':'')+
       '</div>'+
       '<div class="rv-q">'+(item.qHtml||escHtml(item.qPlain)||"（题干缺失）")+'</div>'+
       '<div class="rv-work-area">'+
@@ -7829,7 +7909,7 @@ window.__learnIcon=window.__labIcon=(function(){
                 '<span class="rv-badge">'+(r.courseTitle||"")+' '+escHtml(r.skillTitle||("§"+(r.secId||"")))+'</span>'+
                 (tg?'<span class="rv-badge is-pit">'+tg.label+'</span>':'')+
               '</div>'+
-              (r.href?'<a class="lab-btn is-ghost" href="'+r.href+'" style="padding:4px 9px;font-size:12px">原学案 →</a>':'')+
+              (r.href?'<button type="button" class="lab-btn is-ghost" data-href="'+r.href+'" style="padding:4px 9px;font-size:12px">原学案 →</button>':'')+
             '</div>'+
             '<div class="rv-item-q">'+(r.qHtml||escHtml(r.qPlain)||"")+'</div>'+
             (r.takeaway?'<div class="rv-item-rule">教训：'+escHtml(r.takeaway)+'</div>':'')+
@@ -7927,7 +8007,7 @@ window.__learnIcon=window.__labIcon=(function(){
           '<span class="rv-badge">'+escHtml(card.courseTitle+" §"+card.secId)+'</span>'+
           '<span class="mem-remaining" style="font:700 12px var(--sans);color:var(--ink2)">'+queueLabel+'</span>'+
         '</div>'+
-        '<a class="lab-btn is-ghost" href="'+card.href+'" style="padding:5px 10px;font-size:12px">原学案 →</a>'+
+        '<button type="button" class="lab-btn is-ghost" data-href="'+card.href+'" style="padding:5px 10px;font-size:12px">原学案 →</button>'+
       '</div>'+
       '<div class="lbl" style="margin-bottom:2px">'+escHtml(card.label||"定理与前提")+'</div>'+
       '<h2 class="mem-front-title">'+card.titleHtml+'</h2>'+

@@ -7,8 +7,14 @@
 export const READING_FLOW_CSS = `
 @media screen{
   body:not(:has(#mv-scroll.is-on[data-read-mode="scroll"])) :is(.scroll-ribbon-wrap,.mob-stage-bar,.rail){display:none!important}
+  body:not(:has(#mv-scroll.is-on[data-read-mode="scroll"])) #btn-focus{display:none!important}
   body.is-focus .mob-stage-bar{display:flex}
   .is-node-track ~ #mv-scroll [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h,56px) + 72px)}
+  body.has-topbar .rail{
+    max-height:calc(100vh - var(--topbar-h,56px) - 88px);
+    max-height:calc(100dvh - var(--topbar-h,56px) - 88px);
+    overflow-y:auto;padding-bottom:16px;
+  }
 }
 .scroll-ribbon-wrap{
   position:fixed;left:0;right:0;top:var(--topbar-h,56px);height:5px;transform:translateY(-100%);z-index:81;
@@ -224,6 +230,7 @@ body.is-focus .rail{display:none!important}
   body.has-side-drawer .app{grid-template-columns:minmax(0,var(--read-max,760px));justify-content:center;padding:0 24px}
   body.has-side-drawer .app > main{grid-column:1}
   .mob-stage-bar{display:flex}
+  #btn-focus{display:none!important}
   [data-stage-anchor]{scroll-margin-top:calc(var(--topbar-h,56px) + 70px)}
 }
 @media screen and (max-width:860px){
@@ -463,7 +470,10 @@ export const READING_FLOW_JS = `
       var mutate=function(){
         var on=document.body.classList.toggle("is-focus");
         btnFocus.setAttribute("aria-pressed",on?"true":"false");
-        btnFocus.textContent=on?"◎ 恢复双侧栏":"◎ 专注居中";
+        var st=btnFocus.querySelector(".lhub-state");
+        if(st) st.textContent=on?"已开启":"已关闭";
+        else btnFocus.textContent=on?"◎ 恢复双侧栏":"◎ 专注居中";
+        document.dispatchEvent(new Event("learn:hub-sync"));
       };
       if(window.__labFlip) window.__labFlip([mainEl],mutate,{duration:420});
       else mutate();

@@ -1924,10 +1924,12 @@ body.has-topbar{
   display:flex;align-items:center;gap:12px;min-width:0;
 }
 .site-brand{
+  appearance:none;border:0;background:none;cursor:pointer;
   display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;
   font:800 18px/1 var(--round);color:var(--ink);text-decoration:none;
   letter-spacing:-.02em;padding:6px 0;
 }
+[role="link"][data-href]{cursor:pointer}
 .site-brand .dot{width:12px;height:12px;transition:transform var(--dur-spring,420ms) var(--ease-bounce,ease)}
 .site-brand:hover .dot{transform:scale(1.2)}
 .site-ctx{
@@ -2019,39 +2021,57 @@ body.has-topbar{
   padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
 }
 .course-subnav::-webkit-scrollbar{display:none}
-.course-subnav a{
+.course-subnav :is(a,button){
+  appearance:none;background:none;cursor:pointer;
   border:1px solid transparent;flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
   border-radius:99px;padding:7px 14px;
 }
-.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
-.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
-.course-subnav a:focus-visible{outline-offset:-2px}
+.course-subnav :is(a,button):hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav :is(a,button)[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav :is(a,button):focus-visible{outline-offset:-2px}
 body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+.cp-topbar-slot{display:none;align-items:center;justify-content:center;min-width:0}
+.cp-view-switch{
+  display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  border:1px solid var(--lab-border-soft);background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
+  --thumb-bg:var(--night-pill-bg,var(--accent));--thumb-r:999px;white-space:nowrap;pointer-events:auto;
+}
+.cp-view-switch > button{
+  appearance:none;border:0;background:none;color:var(--ink2);cursor:pointer;
+  position:relative;min-height:32px;padding:0 12px;border-radius:999px;
+  font:700 12.5px/1 var(--sans);white-space:nowrap;
+}
+.cp-view-switch > button:not(.is-on,[aria-pressed="true"]):hover{
+  background:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));color:color-mix(in srgb,var(--accent) 70%,var(--ink));
+}
+.cp-view-switch > button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cp-topbar-slot .lab-slider-thumb{will-change:auto;transition-property:transform,opacity}
 @media(min-width:1024px){
+  .cp-topbar-slot{display:flex}
   .course-subnav:not(.cp-subnav-pill){display:none}
   .site-bar-in:has(.cp-subnav-pill,.cp-topbar-slot){
     display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
   }
   .site-bar-in:has(.cp-subnav-pill,.cp-topbar-slot) .site-actions{justify-self:end}
   .site-bar-in .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
-  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+  .cp-subnav-pill :is(a,button){padding:7px 10px;font-size:12px}
 }
 @media(min-width:1024px) and (max-width:1240px){
   .site-bar-in:has(.cp-subnav-pill,.cp-topbar-slot) :is(.site-kbd,.site-search-lbl,.site-set-lbl){display:none}
-  .site-bar-in .cp-subnav-pill a{padding-inline:8px}
+  .site-bar-in .cp-subnav-pill :is(a,button){padding-inline:8px}
 }
 @media(max-width:1023px){
   .course-subnav{padding-block:4px}
-  .course-subnav a{display:inline-flex;align-items:center;min-height:40px}
+  .course-subnav :is(a,button){display:inline-flex;align-items:center;min-height:40px}
 }
 @media(max-width:600px){
   .site-rev-lbl{display:none}
   .site-actions .site-rev-btn{width:34px;padding-inline:0}
   .course-subnav{padding-inline:12px}
-  .course-subnav a{padding-inline:18px}
+  .course-subnav :is(a,button){padding-inline:18px}
 }
 @media(max-width:420px){
-  .course-subnav a{padding-inline:12px}
+  .course-subnav :is(a,button){padding-inline:12px}
 }
 @media(max-width:410px){
   .site-actions [data-lab-theme] span{display:none}
@@ -2156,9 +2176,9 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   @media(prefers-reduced-motion:reduce){
     html:not([data-style="brutalist"]) body:not([data-cp-atlas]) .site-bar{transition:none}
   }
-  /* 画布上仅胶囊接收点击，其余区域可拖拽和缩放。 */
+  /* 画布上仅胶囊接收点击，其余区域可拖拽和缩放。显式置透明边色杜绝退画布时 border-color 从 currentColor 闪线。 */
   body[data-cp-atlas] .site-bar{
-    background:none;border:0;box-shadow:none;pointer-events:none;
+    background:none;border:0;border-bottom-color:transparent;box-shadow:none;pointer-events:none;
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill,.cp-view-switch){
@@ -2173,7 +2193,7 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   body[data-cp-atlas] .site-brand{padding:9px 14px}
   body[data-cp-atlas] .site-actions{gap:2px;padding:3px}
   html body[data-cp-atlas] .site-bar .site-actions .lab-btn{
-    background:transparent;border:0;border-radius:99px;box-shadow:none;color:var(--ink);min-height:32px;
+    background:transparent;border:0;border-color:transparent;border-radius:99px;box-shadow:none;color:var(--ink);min-height:32px;
   }
   html body[data-cp-atlas] .site-bar .site-actions .lab-btn:hover{background:var(--lab-surface-3)}
   html:not([data-style="brutalist"]) .site-brand .dot,
@@ -2966,19 +2986,22 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   html[data-style="brutalist"] body.is-open-layout .on-nv-btn{
     border-color:var(--line);
   }
-  @media screen and (max-width:720px){
+  html[data-style="brutalist"] .lesson-hub-btn,
+  html[data-style="brutalist"] .lesson-hub-panel,
+  html[data-style="brutalist"] .cloze-mini-bar{
+    border:2px solid var(--line);
+    background:var(--lab-surface);
+    box-shadow:3px 3px 0 var(--line);
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  html[data-style="brutalist"] .cp-view-switch{
+    border:2px solid var(--line);
+    background:var(--lab-surface);
+    box-shadow:2px 2px 0 var(--line);
+  }
+  @media screen and (max-width:1023px){
     html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock{
       background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin-bottom:12px;
-    }
-    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools{
-      background:transparent;border:1px solid transparent;box-shadow:none;color:var(--ink2);
-      border-radius:999px;padding:0 10px;min-height:40px;font-weight:750;
-    }
-    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools:hover{
-      background:var(--lab-surface-2);color:var(--ink);transform:none;
-    }
-    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools[aria-expanded="true"]{
-      background:var(--selection-bg,var(--accent-soft));border-color:var(--selection-line,var(--accent));color:var(--ink);
     }
   }
 }
@@ -2997,8 +3020,8 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
     color:var(--ink);background:var(--selection-bg);box-shadow:inset 0 0 0 1px var(--selection-line);
   }
   body.xa [data-slide-group] > .is-on :is(.katex,.rv-private-badge,.arena-badge){color:inherit}
-  body.xa :is(.site-ctx-btn[aria-expanded="true"],.course-subnav a[aria-current],.switch-pill[aria-pressed="true"],
-      [data-gl-toggle][aria-pressed="true"],.cp-panel button[aria-pressed="true"],.set-nav-btn.is-on,.band-pill.is-on,
+  body.xa :is(.site-ctx-btn[aria-expanded="true"],.course-subnav :is(a,button)[aria-current],.switch-pill[aria-pressed="true"],
+      .lhub-item[aria-pressed="true"],[data-gl-toggle][aria-pressed="true"],.cp-panel button[aria-pressed="true"],.set-nav-btn.is-on,.band-pill.is-on,
       .v-pill.is-on,.opt-pill.is-on,.mp-mini-seg button.is-on,.gs-chip.is-on,.cs-pill.is-on,.tool-chip.is-on,
       .fig-chip-btn.is-on,.err-tag-btn.is-on,.tr-blind-btn.is-on,.on-tok.is-on,.on-pf-tag.is-on,
       .rv-chip.is-on,.rv-sk-pill.is-on,.rv-tbtn.is-on,.glp-wk.is-on,.glp-ico-btn.is-weak-on,.code-st-btn.is-on,.grd-hint-btn.is-on){
@@ -3781,24 +3804,6 @@ html[data-motion="off"] .sm-map,html[data-motion="off"] .sm-map *,html[data-moti
 }
 body.has-topbar{--nav-h:var(--topbar-h,56px);--cp-gutter:clamp(12px,2.5vw,42px)}
 body.has-topbar .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-.cp-topbar-slot{display:none;align-items:center;justify-content:center;min-width:0}
-@media(min-width:1024px){
-  .cp-topbar-slot{display:flex}
-}
-.cp-view-switch{
-  display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
-  border:1px solid var(--lab-border-soft);background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
-  --thumb-bg:var(--action);--thumb-r:999px;white-space:nowrap;pointer-events:auto;
-}
-.cp-view-switch > button{
-  appearance:none;border:0;background:none;color:var(--ink2);cursor:pointer;
-  position:relative;min-height:32px;padding:0 12px;border-radius:999px;
-  font:700 12.5px/1 var(--sans);white-space:nowrap;
-}
-.cp-view-switch > button:not(.is-on,[aria-pressed="true"]):hover{
-  background:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));color:color-mix(in srgb,var(--accent) 70%,var(--ink));
-}
-.cp-view-switch > button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 body.has-topbar main.cp-wrap{
   --gutter:var(--cp-gutter);--tint:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));
   --hud-top:calc(var(--nav-h) + var(--head-h,110px));--hud-bottom:90px;
@@ -3836,12 +3841,12 @@ body.has-topbar main.cp-wrap{
 .cp-title h1{margin:0;font:750 clamp(17px,1.35vw,20px)/1.28 var(--round);letter-spacing:-.02em;color:var(--ink)}
 .cp-title-sep{display:inline-block;margin:0 .32em;font-weight:400;font-size:.82em;color:var(--ink2);opacity:.55}
 .cp-controls{font:650 12.5px/1.3 var(--sans)}
-.cp-controls a,.cp-state,.cp-chip,.cp-tier{
+.cp-controls :is(a,button),.cp-state,.cp-chip,.cp-tier{
   display:inline-flex;gap:6px;align-items:center;color:var(--accent);font-weight:700;background:var(--tint);padding:6px 13px;border-radius:999px;
 }
 .cp-state::before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
-.cp-controls a,.cp-controls a:hover{color:var(--on-accent);background:var(--action)}
-.cp-controls a:hover{box-shadow:var(--lift)}
+.cp-controls :is(a,button),.cp-controls :is(a,button):hover{color:var(--on-accent);background:var(--action)}
+.cp-controls :is(a,button):hover{box-shadow:var(--lift)}
 .cp-dock{position:relative;font:700 13px/1.3 var(--sans);white-space:nowrap;gap:6px}
 .cp-dock,.cp-wrap .sm-actions,[data-course-view="map"] .cp-title{
   border:1px solid var(--hair);border-radius:999px;padding:5px;background:var(--paper);box-shadow:var(--lift);
@@ -3855,7 +3860,7 @@ body.has-topbar main.cp-wrap{
 .cp-dock .cp-view-switch > button,.cp-dock .cp-trigger{
   position:relative;min-height:36px;padding:0 12px;border-radius:99px;font-size:13px;
 }
-.cp-dock button:not(.is-on,[aria-pressed="true"]):enabled:hover,.cp-trigger[aria-expanded="true"],.cp-menu a:hover{background:var(--tint);color:var(--hud-ink)}
+.cp-dock button:not(.is-on,[aria-pressed="true"]):enabled:hover,.cp-trigger[aria-expanded="true"],.cp-menu :is(a,button):hover{background:var(--tint);color:var(--hud-ink)}
 .cp-trigger{position:relative}
 .cp-trigger::after{content:"▾";display:inline-block;margin-left:5px;transition:transform 160ms var(--ease-apple)}
 .cp-trigger[aria-expanded="true"]::after{transform:rotate(180deg)}
@@ -3885,14 +3890,14 @@ body.has-topbar main.cp-wrap{
 .cp-panel .sm-filter{min-height:34px;flex:1;border-radius:99px;white-space:nowrap}
 .cp-tree-exams{display:none}
 .sm-map[data-layout="tree"] #cp-filter .cp-tree-exams{display:block}
-.cp-tree-exams a{display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:42px;border-radius:12px;color:var(--primary-ink);text-decoration:none}
-.cp-tree-exams a:is(:hover,:focus-visible){background:var(--lab-surface-2)}
-.cp-tree-exams a::after{content:"↗";margin-left:auto}
+.cp-tree-exams :is(a,button){width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:42px;border-radius:12px;color:var(--primary-ink);text-decoration:none}
+.cp-tree-exams :is(a,button):is(:hover,:focus-visible){background:var(--lab-surface-2)}
+.cp-tree-exams :is(a,button)::after{content:"↗";margin-left:auto}
 .cp-tree-exams svg{width:16px;height:16px}
 #cp-exams:not(:empty){margin-block:4px;padding-block:4px;border-block:1px solid var(--hair)}
-#cp-exams a{font-weight:600}
+#cp-exams :is(a,button){font-weight:600}
 .cp-panel .cp-back{color:var(--hud-ink);margin-bottom:10px;padding:6px}
-.cp-row a:hover{text-decoration:underline}
+.cp-row :is(a,button):hover{text-decoration:underline}
 .cp-row{justify-content:space-between;line-height:1.5}
 .cp-row h2{font:800 18px/1.4 var(--round);margin:0 0 2px}
 .cp-row>a,.cp-row>button{color:var(--hud-ink);padding:6px}
@@ -3938,8 +3943,8 @@ body.has-topbar main.cp-wrap{
 #skill-map-host .sm-search{right:var(--gutter);z-index:7}
 #skill-map-host .sm-fit{gap:4px}
 
-/* 独立全视口内层滚动目录容器：顶栏与星图零水平跳变。 */
-[data-course-view="catalog"] .cp-head{background:var(--bg)}
+/* 独立全视口内层滚动目录容器：目录态头部随正文自然上滚，无顶部纯色遮挡。 */
+[data-course-view="catalog"] .cp-head{position:relative;top:auto;left:auto;right:auto;background:none}
 #pane-ledger{
   position:fixed;inset:var(--nav-h) 0 0 0;z-index:1;
   overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--bg);
@@ -3949,13 +3954,13 @@ body.has-topbar main.cp-wrap{
   position:relative;max-width:1150px;margin:0 auto;
   display:grid;grid-template-columns:246px minmax(0,780px);gap:clamp(30px,5vw,72px);
   align-items:start;justify-content:space-between;
-  padding:calc(var(--head-h,110px) + 16px) var(--gutter) 12vh;
+  padding:16px var(--gutter) 12vh;
 }
 .cp-index-rail{display:contents}
 .vmap-jumps[data-slide-group]{position:sticky;overflow:auto}
 .vmap-jumps{
   --thumb-bg:var(--action);--thumb-r:999px;
-  top:calc(var(--head-h,110px) + 16px);max-height:calc(100dvh - var(--hud-top) - 36px);
+  top:16px;max-height:calc(100dvh - var(--nav-h) - 36px);
   padding:6px;display:flex;flex-direction:column;gap:6px;overflow:auto;scrollbar-width:thin;
 }
 .cp-index{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:12px 22px;border-radius:999px;font:700 13px/1.6 var(--sans)}
@@ -3977,7 +3982,7 @@ body.has-topbar main.cp-wrap{
   .cp-index.is-on span{color:var(--ink)}
 }
 .cp-flow{min-width:0;overflow-wrap:anywhere}
-.cp-chapter{display:grid;gap:20px;scroll-margin-top:calc(var(--head-h,110px) + 16px)}
+.cp-chapter{display:grid;gap:20px;scroll-margin-top:16px}
 .cp-chapter+.cp-chapter{margin-top:64px}
 .cp-chapter h2{margin:0 0 6px;font:800 clamp(22px,2vw,28px)/1.48 var(--round);text-wrap:balance}
 .cp-chapter h2 span{display:flex;align-items:center;gap:16px;font:750 13px/1.8 var(--sans);color:var(--accent);margin-bottom:8px;letter-spacing:.12em}
@@ -3988,6 +3993,7 @@ body.has-topbar main.cp-wrap{
 .cp-relearn{position:absolute;right:16px;bottom:18px}
 .cp-relearn:hover,.sm-preview .sm-relearn:hover{color:var(--accent);text-decoration:underline}
 .cp-entry,.l-exam-row{
+  cursor:pointer;width:100%;text-align:left;
   padding:26px clamp(22px,3vw,36px);border:1px solid var(--hair);border-radius:18px;background:var(--paper);box-shadow:var(--lift);
   transition:border-color 180ms,box-shadow 180ms;
 }
@@ -4034,7 +4040,7 @@ body.has-topbar main.cp-wrap{
   .cp-title h1{font-size:clamp(16px,4.2vw,19px)}
   .cp-dock{align-self:end}
   .cp-wrap .cp-panel{font-size:13px}
-  .cp-controls a{font-size:12px;padding:5px 10px}
+  .cp-controls :is(a,button){font-size:12px;padding:5px 10px}
   #skill-map-host .sm-actions{bottom:14px;gap:1px;padding:4px}
   #skill-map-host .sm-mini{bottom:14px;width:min(24vw,106px)}
   #skill-map-host .sm-actions button{min-width:28px;min-height:34px;padding-inline:5px}
@@ -4081,7 +4087,7 @@ body.has-topbar main.cp-wrap{
   .cp-title-body{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;width:100%}
   .cp-title h1{font-size:15px;line-height:1.22;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .cp-controls{flex:none}
-  .cp-controls a{font-size:11.5px;padding:3px 9px}
+  .cp-controls :is(a,button){font-size:11.5px;padding:3px 9px}
   .cp-wrap[data-course-view="map"] .cp-head{gap:3px;padding:0 var(--gutter) 0}
   .cp-wrap[data-course-view="map"] .cp-title{gap:2px;padding:4px 10px}
   .cp-wrap[data-course-view="map"] .cp-dock{padding:1px 3px}
@@ -4133,7 +4139,7 @@ body.has-topbar main.cp-wrap{
 <header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
-      <a class="site-brand" href="../../index.html"><span class="dot"></span><span>Learn</span><span class="site-home">← 学习空间</span></a>
+      <button type="button" class="site-brand" data-href="../../index.html" aria-label="Learn 首页"><span class="dot"></span><span>Learn</span><span class="site-home">← 学习空间</span></button>
 
     </div>
 <div class="cp-topbar-slot" id="cp-topbar-slot">
@@ -4145,9 +4151,9 @@ body.has-topbar main.cp-wrap{
     </div>
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
-      <a class="lab-btn is-ghost site-rev-btn" href="../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
+      <button type="button" class="lab-btn is-ghost site-rev-btn" data-href="../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></button>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
-      <a class="lab-btn is-ghost" href="../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
+      <button type="button" class="lab-btn is-ghost" data-href="../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></button>
     </div>
   </div>
 </header>
@@ -4160,21 +4166,21 @@ body.has-topbar main.cp-wrap{
       </div>
       <div class="cp-title-body">
         <h1 style="view-transition-name:vt-ct-math206">概率与统计</h1>
-        <div class="cp-controls"><a class="ah-resume-card" id="cp-resume" hidden></a></div>
+        <div class="cp-controls"><button type="button" class="ah-resume-card" id="cp-resume" hidden></button></div>
       </div>
     </div>
     <div class="cp-dock">
       <button type="button" class="cp-trigger" id="cp-more" aria-label="更多工具" aria-controls="cp-tools" aria-expanded="false">更多<span class="cp-long">工具</span></button>
       <nav class="cp-panel cp-menu cp-links" id="cp-tools" aria-label="课程工具" hidden tabindex="-1">
-        <a href="glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>双语术语词典</a>
-        <a href="../../review.html?course=math206"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>分课复盘<small id="cp-rev-badge"></small></a>
-        <div id="cp-exams"><a href="exam-midterm1.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W1–W3 期中复习（18 题）</a><a href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W4–W7 期末复习（18 题）</a></div>
+        <button type="button" data-href="glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>双语术语词典</button>
+        <button type="button" data-href="../../review.html?course=math206"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>分课复盘<small id="cp-rev-badge"></small></button>
+        <div id="cp-exams"><button type="button" data-href="exam-midterm1.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W1–W3 期中复习（18 题）</button><button type="button" data-href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W4–W7 期末复习（18 题）</button></div>
         <button type="button" aria-expanded="false" aria-controls="cp-plugins"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z"/></svg>本课插件<small id="r-pl-cnt"></small> →</button>
       </nav>
       <section class="cp-panel" id="cp-plugins" aria-labelledby="cp-pl-heading" tabindex="-1" hidden>
     <button type="button" class="cp-back" id="cp-back">← 更多工具</button>
     <div class="cp-row"><div><h2 id="cp-pl-heading">本课插件开关</h2><small>配备 7/8，仅影响本课程</small></div>
-      <a href="../../settings.html">全局设置 →</a>
+      <button type="button" data-href="../../settings.html" data-open-settings>全局设置 →</button>
     </div>
     <div class="cp-row" id="cp-pure" hidden>全局纯净模式已暂停所有插件<button type="button" id="cp-unmute">关闭全局纯净模式</button></div>
     <div class="cp-row cp-base"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg> L1 基础阅读<span>常开锁定</span></div>
@@ -4211,7 +4217,7 @@ body.has-topbar main.cp-wrap{
       <i aria-hidden="true"></i>
     </button></div>
     <div id="cp-error" role="alert"></div>
-    <div class="cp-row"><a href="../../plugin-guide.html">插件分级说明 →</a></div>
+    <div class="cp-row"><button type="button" data-href="../../plugin-guide.html">插件分级说明 →</button></div>
   </section>
     </div>
   </header>
@@ -4219,7 +4225,7 @@ body.has-topbar main.cp-wrap{
     <div id="skill-map-host"></div>
     <button type="button" class="cp-trigger" id="cp-filter-btn" aria-controls="cp-filter" aria-expanded="false">筛选</button>
     <section class="cp-panel" id="cp-filter" aria-label="筛选与画布操作" tabindex="-1" hidden>
-      <nav class="cp-tree-exams" aria-label="考前冲刺"><a href="exam-midterm1.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W1–W3 期中冲刺</a><a href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W4–W7 期末冲刺</a></nav>
+      <nav class="cp-tree-exams" aria-label="考前冲刺"><button type="button" data-href="exam-midterm1.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W1–W3 期中冲刺</button><button type="button" data-href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W4–W7 期末冲刺</button></nav>
     </section>
   </div>
   <div class="cp-catalog" id="pane-ledger" tabindex="-1" hidden>
@@ -4243,7 +4249,7 @@ body.has-topbar main.cp-wrap{
       第 7 周<small>0/3</small><span>贝叶斯推断与 Poisson 过程应用</span></a></nav>
       </div>
       <div class="cp-flow" id="ledger-groups"><section class="cp-chapter" id="chapter-w0">
-      <h2><span>第 0 周</span>零基础热身、中英符号桥与级数工具包</h2><div class="cp-card"><a class="cp-entry" href="w0/0.0/index.html" data-sec="0.0" data-lesson="math206/w0/0.0" data-published="true">
+      <h2><span>第 0 周</span>零基础热身、中英符号桥与级数工具包</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w0/0.0/index.html" data-sec="0.0" data-lesson="math206/w0/0.0" data-published="true">
         <h3><span>§0.0</span>高中计数、集合运算与中英符号桥</h3>
         <p>把“至少一个”写成并集或“一个也没有”的补集。再判断顺序是否重要、能否重复，选出对应的计数方法。</p>
         <div class="cp-meta">
@@ -4254,10 +4260,10 @@ body.has-topbar main.cp-wrap{
 
           <span class="cp-chip cp-bridge">跨课桥</span>
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w0/0.0" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w0/0.1/index.html" data-sec="0.1" data-lesson="math206/w0/0.1" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w0/0.1/index.html" data-sec="0.1" data-lesson="math206/w0/0.1" data-published="true">
         <h3><span>§0.1</span>高中概率主线全唤醒：条件、全概率、贝叶斯与三大分布</h3>
         <p>沿树状图把各条路径的概率相加，再看其中一条占多大比例。给结果赋值后，用期望和方差描述中心与波动。</p>
         <div class="cp-meta">
@@ -4268,10 +4274,10 @@ body.has-topbar main.cp-wrap{
 
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w0/0.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w0/0.2/index.html" data-sec="0.2" data-lesson="math206/w0/0.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w0/0.2/index.html" data-sec="0.2" data-lesson="math206/w0/0.2" data-published="true">
         <h3><span>§0.2</span>大学概率新工具箱：示性函数、无穷级数与常用微积分</h3>
         <p>示性函数让区间外的权重归零。对无限多个取值求和时，先找准首项和公比，再验证收敛条件。</p>
         <div class="cp-meta">
@@ -4282,12 +4288,12 @@ body.has-topbar main.cp-wrap{
 
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w0/0.2" hidden>重学本节</button>
       </div>
     </section>
 <section class="cp-chapter" id="chapter-w1">
-      <h2><span>第 1 周</span>概率模型、条件概率、Bayes 与独立性</h2><div class="cp-card"><a class="cp-entry" href="w1/1.1/index.html" data-sec="1.1" data-lesson="math206/w1/1.1" data-published="true">
+      <h2><span>第 1 周</span>概率模型、条件概率、Bayes 与独立性</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w1/1.1/index.html" data-sec="1.1" data-lesson="math206/w1/1.1" data-published="true">
         <h3><span>§1.1</span>样本空间与 Kolmogorov 三条公理</h3>
         <p>把并集拆成互斥的事件，才能直接相加。结合非负性与总概率为一，推出补集公式、单调性和容斥公式。</p>
         <div class="cp-meta">
@@ -4298,10 +4304,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w1/1.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w1/1.2/index.html" data-sec="1.2" data-lesson="math206/w1/1.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w1/1.2/index.html" data-sec="1.2" data-lesson="math206/w1/1.2" data-published="true">
         <h3><span>§1.2</span>有限等可能、几何概型与可数无穷样本模型</h3>
         <p>等可能时可以数点，均匀落点时可以比面积。若结果有可数无穷多个，就让所有点的权重之和等于一，反求归一化常数。</p>
         <div class="cp-meta">
@@ -4312,10 +4318,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w1/1.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w1/1.3/index.html" data-sec="1.3" data-lesson="math206/w1/1.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w1/1.3/index.html" data-sec="1.3" data-lesson="math206/w1/1.3" data-published="true">
         <h3><span>§1.3</span>条件概率与全概率公式</h3>
         <p>把样本空间限制在已知事件内，重新计算各部分的占比。若来源互斥且穷尽，先沿每条路径相乘，再把路径概率相加。</p>
         <div class="cp-meta">
@@ -4326,10 +4332,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
           <span class="cp-chip cp-bridge">跨课桥</span>
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w1/1.3" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w1/1.4/index.html" data-sec="1.4" data-lesson="math206/w1/1.4" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w1/1.4/index.html" data-sec="1.4" data-lesson="math206/w1/1.4" data-published="true">
         <h3><span>§1.4</span>Bayes 定理与后验更新</h3>
         <p>检测阳性可能来自真阳性或假阳性。把真阳性概率除以两条路径的概率之和，就得到阳性者中真正患病的比例。</p>
         <div class="cp-meta">
@@ -4340,10 +4346,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w1/1.4" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w1/1.5/index.html" data-sec="1.5" data-lesson="math206/w1/1.5" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w1/1.5/index.html" data-sec="1.5" data-lesson="math206/w1/1.5" data-published="true">
         <h3><span>§1.5</span>事件独立性：互斥 vs 独立、两两独立 vs 相互独立</h3>
         <p>互斥要求交集为空，独立要求交集概率等于概率之积。三个事件即使两两独立，还须核对三重交集才能判定相互独立。</p>
         <div class="cp-meta">
@@ -4354,12 +4360,12 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w1/1.5" hidden>重学本节</button>
       </div>
     </section>
 <section class="cp-chapter" id="chapter-w2">
-      <h2><span>第 2 周</span>离散随机变量、函数折叠与核心离散分布族</h2><div class="cp-card"><a class="cp-entry" href="w2/2.1/index.html" data-sec="2.1" data-lesson="math206/w2/2.1" data-published="true">
+      <h2><span>第 2 周</span>离散随机变量、函数折叠与核心离散分布族</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w2/2.1/index.html" data-sec="2.1" data-lesson="math206/w2/2.1" data-published="true">
         <h3><span>§2.1</span>随机变量、值域 Range 与离散分布 PMF</h3>
         <p>把样本点映射到实数后，同一数值可能来自多个结果。加总这些结果的概率得到 PMF，再用示性函数筛出目标集合。</p>
         <div class="cp-meta">
@@ -4370,10 +4376,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w2/2.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w2/2.2/index.html" data-sec="2.2" data-lesson="math206/w2/2.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w2/2.2/index.html" data-sec="2.2" data-lesson="math206/w2/2.2" data-published="true">
         <h3><span>§2.2</span>离散随机变量的函数变换与非单调折叠</h3>
         <p>求绝对值变换后的点概率时，先反解可能的原值。折点只能计一次，落在原值域之外的解要剔除。</p>
         <div class="cp-meta">
@@ -4384,10 +4390,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w2/2.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w2/2.3/index.html" data-sec="2.3" data-lesson="math206/w2/2.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w2/2.3/index.html" data-sec="2.3" data-lesson="math206/w2/2.3" data-published="true">
         <h3><span>§2.3</span>同源离散分布族：Bernoulli、Binomial、Geometric 与负二项</h3>
         <p>固定试验次数，成功数服从二项分布。若等到第 r 次成功才停止，末次必须成功，只能在此前安排其余 r−1 次成功。</p>
         <div class="cp-meta">
@@ -4398,12 +4404,12 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
           <span class="cp-chip cp-bridge">跨课桥</span>
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w2/2.3" hidden>重学本节</button>
       </div>
     </section>
 <section class="cp-chapter" id="chapter-w3">
-      <h2><span>第 3 周</span>期望、方差、MGF 与连续/联合分布</h2><div class="cp-card"><a class="cp-entry" href="w3/3.1/index.html" data-sec="3.1" data-lesson="math206/w3/3.1" data-published="true">
+      <h2><span>第 3 周</span>期望、方差、MGF 与连续/联合分布</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w3/3.1/index.html" data-sec="3.1" data-lesson="math206/w3/3.1" data-published="true">
         <h3><span>§3.1</span>离散期望、公平定价、LOTUS 与方差</h3>
         <p>公平票价等于平均奖金。用原变量的概率给奖金函数加权，就能直接求期望，再用二阶矩减去均值的平方求方差。</p>
         <div class="cp-meta">
@@ -4414,10 +4420,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w3/3.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w3/3.2/index.html" data-sec="3.2" data-lesson="math206/w3/3.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w3/3.2/index.html" data-sec="3.2" data-lesson="math206/w3/3.2" data-published="true">
         <h3><span>§3.2</span>无穷级数期望收敛与矩母函数（MGF）</h3>
         <p>点概率之和为一，乘上取值后却可能求和发散。若矩母函数在零点附近有限，在零点取一阶、二阶导数就能得到前两阶原点矩。</p>
         <div class="cp-meta">
@@ -4428,10 +4434,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w3/3.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w3/3.3/index.html" data-sec="3.3" data-lesson="math206/w3/3.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w3/3.3/index.html" data-sec="3.3" data-lesson="math206/w3/3.3" data-published="true">
         <h3><span>§3.3</span>连续随机变量、PDF/CDF 与一维连续变换</h3>
         <p>区间概率等于密度曲线下的面积。求变换后的分布时，先把累积事件译回原变量的区间，写出分段 CDF 后再求导。</p>
         <div class="cp-meta">
@@ -4442,10 +4448,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
           <span class="cp-chip cp-bridge">跨课桥</span>
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w3/3.3" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w3/3.4/index.html" data-sec="3.4" data-lesson="math206/w3/3.4" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w3/3.4/index.html" data-sec="3.4" data-lesson="math206/w3/3.4" data-published="true">
         <h3><span>§3.4</span>经典连续分布：Uniform、Exponential 无记忆性与 Normal 标准化</h3>
         <p>指数等待时间的尾概率具有乘法性质，已等多久不改变剩余等待的分布。正态变量减去均值再除以标准差，就能共用一张概率表。</p>
         <div class="cp-meta">
@@ -4456,10 +4462,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
           <span class="cp-chip cp-bridge">跨课桥</span>
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w3/3.4" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w3/3.5/index.html" data-sec="3.5" data-lesson="math206/w3/3.5" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w3/3.5/index.html" data-sec="3.5" data-lesson="math206/w3/3.5" data-published="true">
         <h3><span>§3.5</span>连续期望、方差与反常积分收敛</h3>
         <p>用密度给取值及其平方加权积分。帕累托分布的尾指数大于一才有有限均值，大于二才有有限方差。</p>
         <div class="cp-meta">
@@ -4470,10 +4476,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w3/3.5" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w3/3.6/index.html" data-sec="3.6" data-lesson="math206/w3/3.6" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w3/3.6/index.html" data-sec="3.6" data-lesson="math206/w3/3.6" data-published="true">
         <h3><span>§3.6</span>联合分布、边际分布、条件分布与随机变量独立性</h3>
         <p>沿一个变量求和或积分，得到另一个变量的边际分布。固定一维后把截面归一化，观察条件分布是否随固定值改变。</p>
         <div class="cp-meta">
@@ -4484,13 +4490,13 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w3/3.6" hidden>重学本节</button>
       </div>
-<a class="l-exam-row" href="exam-midterm1.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> W1–W3 期中复习（18 题）</a>
+<button type="button" class="l-exam-row" data-href="exam-midterm1.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> W1–W3 期中复习（18 题）</button>
     </section>
 <section class="cp-chapter" id="chapter-w4">
-      <h2><span>第 4 周</span>独立和、不等式与极限定理（WLLN / CLT）</h2><div class="cp-card"><a class="cp-entry" href="w4/4.1/index.html" data-sec="4.1" data-lesson="math206/w4/4.1" data-published="true">
+      <h2><span>第 4 周</span>独立和、不等式与极限定理（WLLN / CLT）</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w4/4.1/index.html" data-sec="4.1" data-lesson="math206/w4/4.1" data-published="true">
         <h3><span>§4.1</span>独立随机变量之和、方差可加性与协方差直觉</h3>
         <p>展开和的方差会多出两倍协方差。独立时这一项为零，但零协方差不能保证独立。求独立和的完整密度还要做卷积。</p>
         <div class="cp-meta">
@@ -4501,10 +4507,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w4/4.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w4/4.2/index.html" data-sec="4.2" data-lesson="math206/w4/4.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w4/4.2/index.html" data-sec="4.2" data-lesson="math206/w4/4.2" data-published="true">
         <h3><span>§4.2</span>Markov 与 Chebyshev 不等式：无分布假设下的尾部上界</h3>
         <p>非负变量的均值限制它超过正阈值的概率。把马尔可夫不等式用于离均差的平方，就能用方差控制双侧偏离概率。</p>
         <div class="cp-meta">
@@ -4515,10 +4521,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w4/4.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w4/4.3/index.html" data-sec="4.3" data-lesson="math206/w4/4.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w4/4.3/index.html" data-sec="4.3" data-lesson="math206/w4/4.3" data-published="true">
         <h3><span>§4.3</span>依概率收敛、弱大数定律（WLLN）与 Monte Carlo 样本量设计</h3>
         <p>独立同分布且方差有限时，样本均值的方差随样本量按 1/n 缩小。给定任意正的误差限，切比雪夫上界因此趋于零。</p>
         <div class="cp-meta">
@@ -4529,10 +4535,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w4/4.3" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w4/4.4/index.html" data-sec="4.4" data-lesson="math206/w4/4.4" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w4/4.4/index.html" data-sec="4.4" data-lesson="math206/w4/4.4" data-published="true">
         <h3><span>§4.4</span>中心极限定理（CLT）与大样本正态近似实战</h3>
         <p>独立同分布且方差为有限正数时，样本均值减去真均值再除以标准误，所得分布趋近标准正态。由此可以近似计算总误差越界的概率。</p>
         <div class="cp-meta">
@@ -4543,12 +4549,12 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w4/4.4" hidden>重学本节</button>
       </div>
     </section>
 <section class="cp-chapter" id="chapter-w5">
-      <h2><span>第 5 周</span>统计推断（I）：点估计、MLE 与假设检验</h2><div class="cp-card"><a class="cp-entry" href="w5/5.1/index.html" data-sec="5.1" data-lesson="math206/w5/5.1" data-published="true">
+      <h2><span>第 5 周</span>统计推断（I）：点估计、MLE 与假设检验</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w5/5.1/index.html" data-sec="5.1" data-lesson="math206/w5/5.1" data-published="true">
         <h3><span>§5.1</span>统计模型与点估计量：无偏性（Bias）、MSE 与一致性</h3>
         <p>把估计误差拆成随机波动与系统偏差，均方误差就等于方差加偏差平方。再看样本增加时，估计量是否依概率趋近参数。</p>
         <div class="cp-meta">
@@ -4559,10 +4565,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w5/5.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w5/5.2/index.html" data-sec="5.2" data-lesson="math206/w5/5.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w5/5.2/index.html" data-sec="5.2" data-lesson="math206/w5/5.2" data-published="true">
         <h3><span>§5.2</span>似然函数与极大似然估计（MLE 与边界反例）</h3>
         <p>固定样本后，比较不同参数下的联合概率或密度。若参数决定支撑域，先由观测值限定可行范围，再比较内部与边界上的似然。</p>
         <div class="cp-meta">
@@ -4573,10 +4579,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w5/5.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w5/5.3/index.html" data-sec="5.3" data-lesson="math206/w5/5.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w5/5.3/index.html" data-sec="5.3" data-lesson="math206/w5/5.3" data-published="true">
         <h3><span>§5.3</span>假设检验框架、两类错误与样本均值分类直觉</h3>
         <p>固定拒绝域，在原假设下算误拒概率，在备择假设下算检验功效。移动同一条判决线，观察两类错误怎样此消彼长。</p>
         <div class="cp-meta">
@@ -4587,12 +4593,12 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w5/5.3" hidden>重学本节</button>
       </div>
     </section>
 <section class="cp-chapter" id="chapter-w6">
-      <h2><span>第 6 周</span>统计推断（II）：置信区间与线性回归</h2><div class="cp-card"><a class="cp-entry" href="w6/6.1/index.html" data-sec="6.1" data-lesson="math206/w6/6.1" data-published="true">
+      <h2><span>第 6 周</span>统计推断（II）：置信区间与线性回归</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w6/6.1/index.html" data-sec="6.1" data-lesson="math206/w6/6.1" data-published="true">
         <h3><span>§6.1</span>置信区间：随机套圈直觉、枢轴量与大样本比例区间</h3>
         <p>让枢轴量落在两个分位数之间，再解出参数的上下限。重复抽样时，区间随样本移动，置信水平描述长期覆盖真值的比例。</p>
         <div class="cp-meta">
@@ -4603,10 +4609,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w6/6.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w6/6.2/index.html" data-sec="6.2" data-lesson="math206/w6/6.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w6/6.2/index.html" data-sec="6.2" data-lesson="math206/w6/6.2" data-published="true">
         <h3><span>§6.2</span>简单线性回归：OLS 推导、协方差视角、高斯 MLE 等价与 R²</h3>
         <p>最小化残差平方和得到正规方程。含截距时，残差与拟合值正交，总离差平方和可分成回归与残差两部分，前者占比就是 R²。</p>
         <div class="cp-meta">
@@ -4617,12 +4623,12 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w6/6.2" hidden>重学本节</button>
       </div>
     </section>
 <section class="cp-chapter" id="chapter-w7">
-      <h2><span>第 7 周</span>贝叶斯推断与 Poisson 过程应用</h2><div class="cp-card"><a class="cp-entry" href="w7/7.1/index.html" data-sec="7.1" data-lesson="math206/w7/7.1" data-published="true">
+      <h2><span>第 7 周</span>贝叶斯推断与 Poisson 过程应用</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w7/7.1/index.html" data-sec="7.1" data-lesson="math206/w7/7.1" data-published="true">
         <h3><span>§7.1</span>贝叶斯推断：先验分布、似然更新、后验密度与 MAP</h3>
         <p>用似然给先验重新加权，归一化后得到后验密度。后验均值是给定数据时参数的条件期望，MAP 则取密度最高处的参数值。</p>
         <div class="cp-meta">
@@ -4633,10 +4639,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w7/7.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w7/7.2/index.html" data-sec="7.2" data-lesson="math206/w7/7.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w7/7.2/index.html" data-sec="7.2" data-lesson="math206/w7/7.2" data-published="true">
         <h3><span>§7.2</span>时间离散化极限与 Poisson 分布</h3>
         <p>把时间窗分成越来越多的独立小段，每段成功概率按比例缩小。保持预期总次数不变，二项计数的分布就趋近泊松分布。</p>
         <div class="cp-meta">
@@ -4647,10 +4653,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w7/7.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w7/7.3/index.html" data-sec="7.3" data-lesson="math206/w7/7.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w7/7.3/index.html" data-sec="7.3" data-lesson="math206/w7/7.3" data-published="true">
         <h3><span>§7.3</span>Poisson 过程、Exponential 等待时间对偶与全学期总串联</h3>
         <p>在齐次泊松过程中，首次到达晚于 t 等价于前 t 个时间单位内零次到达。零次概率就是等待时间的生存函数，因此平均等待时间等于速率的倒数。</p>
         <div class="cp-meta">
@@ -4661,10 +4667,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="math206/w7/7.3" hidden>重学本节</button>
       </div>
-<a class="l-exam-row" href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> W4–W7 期末复习（18 题）</a>
+<button type="button" class="l-exam-row" data-href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> W4–W7 期末复习（18 题）</button>
     </section></div>
     </div>
   </div>
@@ -5099,7 +5105,12 @@ document.addEventListener("DOMContentLoaded",function(){
     return dest.origin===location.origin && dest.pathname.endsWith("/review.html");
   }
   window.addEventListener("pageswap",function(e){
-    if(e.viewTransition && opensReview(e.activation?.entry?.url)) e.viewTransition.skipTransition();
+    if(e.viewTransition && (opensReview(e.activation?.entry?.url) || document.querySelector('#mv-scroll.is-on[data-read-mode="starmap"]'))){
+      e.viewTransition.ready?.catch(function(){});
+      e.viewTransition.finished?.catch(function(){});
+      e.viewTransition.updateCallbackDone?.catch(function(){});
+      e.viewTransition.skipTransition();
+    }
   });
   if(window.navigation){
     var reviewOptOut;
@@ -5890,6 +5901,58 @@ document.addEventListener("DOMContentLoaded",function(){
       if(dlg._labLocked){dlg._labLocked=false;window.__labLockScroll(false);}
     },200);
   };
+
+  /* ── 10. Tier 1 [data-href] 无悬停 URL 预览统一导航器（保留修饰键新标签与键盘 Enter/Space） ── */
+  function resolveDataHref(el, target){
+    if(!el) return "";
+    if(el.hasAttribute("disabled") || el.getAttribute("aria-disabled")==="true") return "";
+    if(target && target!==el){
+      var nested=target.closest && target.closest("button,a,input,select,textarea,summary,[data-no-card-nav]");
+      if(nested && nested!==el && el.contains(nested)) return "";
+    }
+    return el.getAttribute("data-href") || "";
+  }
+  function navigateDataHref(url, newTab){
+    if(!url) return;
+    if(newTab) window.open(url, "_blank", "noopener");
+    else window.location.assign(url);
+  }
+  document.addEventListener("click",function(e){
+    if(e.defaultPrevented || e.button!==0) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    if(el.hasAttribute("data-open-settings") && !/settings.html$/i.test(location.pathname) && !/plugin-guide.html$/i.test(location.pathname)){
+      try{sessionStorage.setItem("learn-settings-return",location.href);}catch(err){}
+    }
+    if(url.charAt(0)==="#" && window.__learnJumpToAnchor){
+      e.preventDefault();
+      try{history.replaceState(null,"",url);}catch(err){}
+      window.__learnJumpToAnchor(url,false);
+      return;
+    }
+    navigateDataHref(url, !!(e.ctrlKey || e.metaKey || e.shiftKey));
+  });
+  document.addEventListener("auxclick",function(e){
+    if(e.defaultPrevented || e.button!==1) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    e.preventDefault();
+    navigateDataHref(url, true);
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.defaultPrevented || e.isComposing || e.altKey) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A" || el.tagName==="BUTTON") return;
+    if(e.key!=="Enter" && e.key!==" ") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    e.preventDefault();
+    navigateDataHref(url, !!(e.ctrlKey || e.metaKey || e.shiftKey));
+  });
 })();
 </script>
 <script>
@@ -9338,7 +9401,7 @@ window.__learnIcon=window.__labIcon=(function(){
     window.__labSyncSlider?.(viewSwitch, true);
   }
   function placeHead(isMap) {
-    if (!isMap && narrowCatalog.matches) {
+    if (!isMap) {
       if (head.parentElement !== catalog) catalog.prepend(head);
     } else if (head.parentElement !== root) {
       root.prepend(head);
@@ -9368,13 +9431,13 @@ window.__learnIcon=window.__labIcon=(function(){
     let last;
     try { last = JSON.parse(localStorage.getItem("learn.lastSection")); } catch {}
     const previous = last?.courseId === COURSE.id && published.find(a =>
-      a.dataset.sec === last.sec && a.getAttribute("href") === last.courseRelHref);
+      a.dataset.sec === last.sec && a.getAttribute("data-href") === last.courseRelHref);
     const link = byId("cp-resume");
     const entry = previous || published[0];
     resumeId = entry?.dataset.lesson;
     link.hidden = !entry;
     if (!entry) return;
-    link.href = entry.getAttribute("href");
+    link.setAttribute("data-href", entry.getAttribute("data-href"));
     link.textContent = (previous ? "继续上次 §" + entry.dataset.sec : "从 §" + entry.dataset.sec + " 开始") + " →";
   }
 
@@ -9666,7 +9729,7 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   // 目录在独立内层容器 #pane-ledger 滚动，星图以全视口固定坐标系绘制，切换零水平跳变。
-  let generation = 0, animations = [];
+  let generation = 0, animations = [], snapRaf = 0;
   function measureHead() {
     root.style.setProperty("--head-h", head.offsetHeight + "px");
   }
@@ -9692,8 +9755,18 @@ window.__learnIcon=window.__labIcon=(function(){
       window.__labScrollTo(catalog.scrollTop, { container: catalog }); // 取消未完成的章节跳转。
     }
     root.dataset.courseView = isMap ? "map" : "catalog";
-    if (isMap) document.body.dataset.cpAtlas = "1";
-    else delete document.body.dataset.cpAtlas;
+    const wasAtlas = document.body.hasAttribute("data-cp-atlas");
+    if (wasAtlas !== isMap) {
+      if (snapRaf) { cancelAnimationFrame(snapRaf); snapRaf = 0; }
+      document.documentElement.classList.add("is-theme-snap");
+      if (isMap) document.body.dataset.cpAtlas = "1";
+      else delete document.body.dataset.cpAtlas;
+      void document.documentElement.offsetWidth;
+      snapRaf = requestAnimationFrame(() => {
+        snapRaf = 0;
+        document.documentElement.classList.remove("is-theme-snap");
+      });
+    }
     placeHead(isMap);
     outgoing.inert = true;
     incoming.hidden = incoming.inert = false;
@@ -9729,7 +9802,7 @@ window.__learnIcon=window.__labIcon=(function(){
       if (trigger && (document.activeElement === trigger || document.activeElement === document.body)) {
         const box = !isMap && catalogFocus?.getBoundingClientRect();
         const cRect = catalog.getBoundingClientRect();
-        const topBound = narrowCatalog.matches ? cRect.top : head.getBoundingClientRect().bottom;
+        const topBound = cRect.top;
         const visible = box && box.top >= topBound && box.bottom <= cRect.bottom;
         (visible ? catalogFocus : trigger).focus({ preventScroll: true });
       }

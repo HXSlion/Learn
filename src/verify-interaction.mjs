@@ -97,7 +97,7 @@ for (const p of pages) {
   // 节内横轨已由视口画布替代。检查构建结果中的真实控件、数据与焦点边界。
   const expected = graphNodes.get(p);
   if (expected || h.includes('id="lesson-starmap-stage"')) {
-    const hops = [...h.matchAll(/<a class="read-hop"([^>]*)>/g)];
+    const hops = [...h.matchAll(/<(?:a|button)[^>]*class="read-hop"([^>]*)>/g)];
     if (!hops.length || hops.some(([, attrs]) => !/data-exit-group="[^"]{1,28}"/.test(attrs)) ||
         h.includes("a.parentElement.previousElementSibling"))
       bad(rel + " 节内出口缺少独立短标签");
@@ -207,7 +207,7 @@ for (const course of fs.readdirSync(path.join(ROOT, "courses"))) {
         new Function("window", fs.readFileSync(glData, "utf8"))(target);
         const terms = target.__LEARN_GLOSSARY_DATA;
         if (course === "biol110" && terms.length !== 733) bad("BIOL 110 词典应有 733 词");
-        if (!fs.readFileSync(path.join(cdir, "index.html"), "utf8").includes('href="glossary.html"'))
+        if (!/(?:data-)?href="glossary\.html"/.test(fs.readFileSync(path.join(cdir, "index.html"), "utf8")))
           bad(course + " 主页词典入口缺失");
         for (const term of terms) {
           const href = `courses/${course}/glossary.html#term-${term.slug}`;

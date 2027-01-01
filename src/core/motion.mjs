@@ -584,7 +584,12 @@ export const MOTION_JS = `
     return dest.origin===location.origin && dest.pathname.endsWith("/review.html");
   }
   window.addEventListener("pageswap",function(e){
-    if(e.viewTransition && opensReview(e.activation?.entry?.url)) e.viewTransition.skipTransition();
+    if(e.viewTransition && (opensReview(e.activation?.entry?.url) || document.querySelector('#mv-scroll.is-on[data-read-mode="starmap"]'))){
+      e.viewTransition.ready?.catch(function(){});
+      e.viewTransition.finished?.catch(function(){});
+      e.viewTransition.updateCallbackDone?.catch(function(){});
+      e.viewTransition.skipTransition();
+    }
   });
   if(window.navigation){
     var reviewOptOut;
@@ -1366,5 +1371,57 @@ export const MOTION_JS = `
       if(dlg._labLocked){dlg._labLocked=false;window.__labLockScroll(false);}
     },200);
   };
+
+  /* ── 10. Tier 1 [data-href] 无悬停 URL 预览统一导航器（保留修饰键新标签与键盘 Enter/Space） ── */
+  function resolveDataHref(el, target){
+    if(!el) return "";
+    if(el.hasAttribute("disabled") || el.getAttribute("aria-disabled")==="true") return "";
+    if(target && target!==el){
+      var nested=target.closest && target.closest("button,a,input,select,textarea,summary,[data-no-card-nav]");
+      if(nested && nested!==el && el.contains(nested)) return "";
+    }
+    return el.getAttribute("data-href") || "";
+  }
+  function navigateDataHref(url, newTab){
+    if(!url) return;
+    if(newTab) window.open(url, "_blank", "noopener");
+    else window.location.assign(url);
+  }
+  document.addEventListener("click",function(e){
+    if(e.defaultPrevented || e.button!==0) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    if(el.hasAttribute("data-open-settings") && !/settings\.html$/i.test(location.pathname) && !/plugin-guide\.html$/i.test(location.pathname)){
+      try{sessionStorage.setItem("learn-settings-return",location.href);}catch(err){}
+    }
+    if(url.charAt(0)==="#" && window.__learnJumpToAnchor){
+      e.preventDefault();
+      try{history.replaceState(null,"",url);}catch(err){}
+      window.__learnJumpToAnchor(url,false);
+      return;
+    }
+    navigateDataHref(url, !!(e.ctrlKey || e.metaKey || e.shiftKey));
+  });
+  document.addEventListener("auxclick",function(e){
+    if(e.defaultPrevented || e.button!==1) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    e.preventDefault();
+    navigateDataHref(url, true);
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.defaultPrevented || e.isComposing || e.altKey) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A" || el.tagName==="BUTTON") return;
+    if(e.key!=="Enter" && e.key!==" ") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    e.preventDefault();
+    navigateDataHref(url, !!(e.ctrlKey || e.metaKey || e.shiftKey));
+  });
 })();
 `;

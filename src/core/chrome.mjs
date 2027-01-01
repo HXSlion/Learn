@@ -23,15 +23,15 @@ export function siteTopbar({ rel = "", ctx = "", ctxShort = "", ctxButton = fals
 <header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
-      <a class="site-brand" href="${rel}index.html"><span class="dot"></span><span>Learn</span>${homeLabel ? `<span class="site-home">${homeLabel}</span>` : ""}</a>
+      <button type="button" class="site-brand" data-href="${rel}index.html" aria-label="Learn 首页"><span class="dot"></span><span>Learn</span>${homeLabel ? `<span class="site-home">${homeLabel}</span>` : ""}</button>
 ${ctxHtml ? "      " + ctxHtml : ""}
     </div>
 ${middle}
     <div class="site-actions">
       ${searchBtn}
-      <a class="lab-btn is-ghost site-rev-btn${isReview ? " is-cur-set" : ""}" href="${rel}review.html" data-open-review${isReview ? ' aria-current="page"' : ""} aria-label="复盘台">${IC("target")}<span class="site-rev-lbl">复盘</span></a>
+      <button type="button" class="lab-btn is-ghost site-rev-btn${isReview ? " is-cur-set" : ""}" data-href="${rel}review.html" data-open-review${isReview ? ' aria-current="page"' : ""} aria-label="复盘台">${IC("target")}<span class="site-rev-lbl">复盘</span></button>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false">${IC("moon")}<span>夜读</span></button>
-      <a class="lab-btn is-ghost${isSettings ? " is-cur-set" : ""}" href="${rel}settings.html" data-open-settings aria-label="设置">${IC("settings")}<span class="site-set-lbl">设置</span></a>
+      <button type="button" class="lab-btn is-ghost${isSettings ? " is-cur-set" : ""}" data-href="${rel}settings.html" data-open-settings aria-label="设置">${IC("settings")}<span class="site-set-lbl">设置</span></button>
     </div>
   </div>
 </header>`;
@@ -51,7 +51,13 @@ export function courseSubnav({ rel = "", active, hasGlossary, exams = [], pill =
   const slot = drawer ? 'class="course-shortcuts"' :
     `class="course-subnav${pill ? " cp-subnav-pill" : ""}" data-drag-scroll data-scroll-fade`;
   return `<nav ${slot} aria-label="课程导航">
-    ${links.map(([id, file, label]) => `<a href="${rel}${file}"${active === id ? ' aria-current="page"' : ""}>${label.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</a>`).join("")}
+    ${links.map(([id, file, label]) => {
+      const text = label.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+      const cur = active === id ? ' aria-current="page"' : "";
+      return drawer
+        ? `<a href="${rel}${file}"${cur}>${text}</a>`
+        : `<button type="button" data-href="${rel}${file}"${cur}>${text}</button>`;
+    }).join("")}
   </nav>`;
 }
 

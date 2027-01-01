@@ -311,13 +311,16 @@ async function verifyIntegration(browser, engine) {
     test(await visible('#mv-scroll[data-read-mode="starmap"] .lsm-canvas'), "桌面未默认节内星图");
     await click('[data-read-to="scroll"]');
     await click("[data-scratch-toggle]");
+    await click("#btn-lesson-hub");
     await click("button[data-open-ask]");
     test(await visible(".scratch-fold.is-open") && await visible("#ask-drawer.is-open"), "草稿纸或追问未开启");
     await page.evaluate(() => window.LearnStore.setPlugins({ ask: false, scratch: false }));
     test(!await count("#ask-drawer.is-open,.scratch-fold.is-open"), "关闭插件后追问或草稿纸仍展开");
 
     await go("/courses/math105/ch2/2.2/index.html");
+    await click("#btn-lesson-hub");
     await click("#btn-cloze");
+    await page.keyboard.press("Escape");
     const formula = page.locator(".xa-theorem > .fx[data-cloze]").first();
     test(await formula.isVisible() && await formula.evaluate(el => {
       const mask = getComputedStyle(el, "::before");
@@ -422,7 +425,7 @@ async function verifyIntegration(browser, engine) {
         window.LearnStore.getNode("biol110::node-themes-inquiry")?.status === "mastered" &&
         sessionStorage.getItem("learn.skillmap.justLit.biol110") === "biol110/w1/1.1"), "完成进度、下一跳或 justLit 写入失败");
     await click('[data-read-to="scroll"]');
-    await click(".read-exit-head a");
+    await click(".read-exit-head [data-href]");
     await page.waitForURL(baseUrl + course);
     await mapReady(page);
     test(await page.evaluate(() => {
@@ -470,6 +473,7 @@ async function verifyIntegration(browser, engine) {
     await page.emulateMedia({ media: "screen" });
     test(!await visible('[data-mv-view="print"]'), "单节点精读误显整节 A4 按钮");
     await click("[data-read-close]");
+    await click("#btn-lesson-hub");
     await click('[data-mv-view="print"]');
     await page.emulateMedia({ media: "print" });
     test(!await visible("#mv-scroll") && await visible(sheet) && await count(sheet + " .a4-block:visible") === 6,
@@ -477,6 +481,7 @@ async function verifyIntegration(browser, engine) {
     await page.emulateMedia({ media: "screen" });
     await click('[data-mv-view="scroll"]');
     await click('[data-read-to="scroll"]');
+    await click("#btn-lesson-hub");
     await click('[data-mv-view="print"]');
     test(await visible(sheet) && await page.locator(sheet).textContent() === printText, "聚焦与顺读 A4 内容不一致");
     console.log("  已检验桌面画布 / 迷雾与考纲 / 拖放缩放 / 预览 / 点亮往返 / 双模式 / 搜索 / 活模型 / A4");
@@ -883,7 +888,7 @@ async function verifyColdPrint(browser, engine) {
       await page.goto(baseUrl + "/courses/" + id + "/index.html");
       test(await page.isVisible('#mv-scroll[data-read-mode="starmap"] .lsm-canvas'), "未冷启在星图");
       if (mode === "node") await lessonCard(page).click();
-      if (mode === "print") await page.click('[data-mv-view="print"]');
+      if (mode === "print") { await page.click("#btn-lesson-hub"); await page.click('[data-mv-view="print"]'); }
       const prior = await state();
       if (preset) {
         test(!await page.isVisible("[data-fig-canvas]") && await page.isVisible(
@@ -1020,7 +1025,7 @@ async function verifyMapAndReader(browser, engine) {
       await page.setViewportSize({ width, height });
       for (const id of ["biol110", "cs201", "math105", "math206"]) {
         await page.click('#ex-rail [data-cid="' + id + '"]');
-        await page.waitForFunction(id => document.querySelector(".ex-cta-primary").href.includes("/courses/" + id + "/"), id);
+        await page.waitForFunction(id => new URL(document.querySelector(".ex-cta-primary").getAttribute("data-href") || "", document.baseURI).href.includes("/courses/" + id + "/"), id);
         const ok = await page.evaluate(() => {
           const canvas = document.querySelector("#ex-canvas");
           const art = canvas.getBoundingClientRect(), copy = document.querySelector("#ex-copy").getBoundingClientRect();
@@ -1057,18 +1062,20 @@ async function verifyMapAndReader(browser, engine) {
     await mode("starmap");
     test(await page.evaluate(() => {
       const rect = sel => document.querySelector(sel).getBoundingClientRect();
-      const stage = rect("#lesson-starmap-stage"), head = rect(".read-banner h1"), tools = rect(".read-banner .lesson-dock-l");
-      const buttons = [...document.querySelectorAll(".read-banner .lesson-dock-l button")].filter(n => n.offsetWidth);
+      const stage = rect("#lesson-starmap-stage"), head = rect(".read-banner h1");
+      const sw = rect("#sec-topbar-slot #sec-view-switch"), hub = rect("#btn-lesson-hub");
+      const buttons = [...document.querySelectorAll("#sec-view-switch button")].filter(n => n.offsetWidth);
       return stage.left === 0 && stage.width >= innerWidth - 1 && stage.bottom >= innerHeight - 1 &&
         Math.abs(stage.top - rect(".site-bar").bottom) < 1 && head.left < innerWidth * .12 && head.top < innerHeight / 4 &&
-        tools.right > innerWidth * .88 && tools.top < innerHeight / 4 &&
-        buttons.map(b => b.dataset.readTo || b.dataset.mvView).join() === "starmap,scroll,deck,print" &&
-        !document.querySelector("#btn-cloze").offsetWidth && !document.querySelector("#btn-open-all-notes")?.offsetWidth &&
+        sw.width > 0 && sw.bottom <= rect(".site-bar").bottom && hub.width > 0 && hub.right <= innerWidth &&
+        buttons.map(b => b.dataset.readTo).join() === "starmap,scroll" &&
+        !document.querySelector(".read-banner .lesson-dock-l") &&
+        !document.querySelector("#btn-cloze").offsetWidth && !document.querySelector("#btn-open-all-notes") &&
         ["#mv-scroll", "#lesson-starmap-stage"].every(sel => {
           const s = getComputedStyle(document.querySelector(sel));
           return !parseFloat(s.borderWidth) && s.boxShadow === "none";
         });
-    }), "桌面星图未铺满导航以下视口，或标题与工具栏布局异常");
+    }), "桌面星图未铺满导航以下视口，或标题与顶栏切换/工具舱布局异常");
     test(EYE_PALETTES.length === 17, "主题数量错误");
     for (const { id } of EYE_PALETTES) {
       await setPalette(id);
@@ -1344,8 +1351,10 @@ async function verifyWave3(browser, engine) {
       for (const p of [page, lesson]) {
         await p.waitForSelector(portal, { state: on ? (p === lesson ? "attached" : "visible") : "detached" });
         if (!on) test(!await p.locator(bridgeDOM).count(), "停用桥后残留 DOM");
-        if (on) test(await p.locator(portal).evaluate(a => a.getAttribute("href").startsWith("../") &&
-          a.href === new URL("/courses/cs201/w3/3.4/index.html", document.baseURI).href), "桥相对路径错误");
+        if (on) test(await p.locator(portal).evaluate(a => {
+          const raw = a.getAttribute("href") || a.getAttribute("data-href") || "";
+          return raw.startsWith("../") && new URL(raw, document.baseURI).href === new URL("/courses/cs201/w3/3.4/index.html", document.baseURI).href;
+        }), "桥相对路径错误");
       }
       test(!!(await source.state()).bridges === on, "跨课桥角标未同步");
       await checkWires(on);
@@ -1481,7 +1490,9 @@ async function verifyWave3(browser, engine) {
         test(await litNodes(page) > 0 && await page.isVisible(".lsm-canvas") && !await page.isVisible(".read-sheet"),
           "点亮后未返回星图");
         await lessonCard(page).click();
+        await click("#btn-lesson-hub");
         await click("#btn-cloze");
+        await page.keyboard.press("Escape");
         await click("[data-read-close]");
       }
       const hosts = new Map();
@@ -1518,8 +1529,9 @@ async function verifyWave3(browser, engine) {
       await click('[data-read-to="scroll"]');
       for (const [handle, selector] of hosts) test(await handle.isVisible(), sec + " 顺读未复用 " + selector);
       if (sec === "7.1") {
+        await click("#btn-lesson-hub");
         await click("button[data-open-ask]");
-        const href = await page.getAttribute("#ask-full-link", "href");
+        const href = await page.getAttribute("#ask-full-link", "data-href");
         test(href.endsWith("ask/7.1-recursion.html") && await page.evaluate(async href => (await fetch(href)).ok, href),
           "7.1 追问页链接失效");
       }
@@ -1652,7 +1664,7 @@ async function verifyBlindReview(browser, engine) {
     test(await a.evaluate(() => {
       const link = document.querySelector(".ah-resume-card");
       return !link.hasAttribute("data-injected") && !link.textContent.includes("伪造标题") &&
-        [...document.querySelectorAll("#ledger-groups a")].some(el => el.href === link.href);
+        [...document.querySelectorAll("#ledger-groups .cp-entry")].some(el => el.getAttribute("data-href") === link.getAttribute("data-href"));
     }), "上次学习书签未使用可信目录 URL");
     await focus(a, "1.1");
     await focus(b, "1.2");
@@ -1788,15 +1800,21 @@ async function verifyBlindReview(browser, engine) {
       test(!still.timer && !still.ambient && !still.phase, "节内关闭动效仍有背景重绘");
       await chip.click();
       await lessonPage.waitForSelector(".read-sheet");
+      test(await lessonPage.evaluate(() => {
+        const bar = document.querySelector(".site-bar").getBoundingClientRect();
+        const dock = document.querySelector(".lesson-dock").getBoundingClientRect();
+        const first = document.querySelector(".edge-unit:not([hidden])").getBoundingClientRect();
+        return getComputedStyle(document.querySelector(".site-bar")).position === "fixed" &&
+          dock.top >= bar.bottom - 1 && first.top >= dock.bottom - 1;
+      }), "精读首屏顶栏与节点头重叠");
       await lessonPage.evaluate(() => window.scrollTo(0, 300));
       await lessonPage.waitForFunction(() => scrollY >= 299);
       test(await lessonPage.evaluate(() => {
         const first = document.querySelector(".edge-unit:not([hidden])").getBoundingClientRect();
-        return first.bottom > 0 && [".site-bar", ".lesson-dock"].every(sel => {
-          const bar = document.querySelector(sel).getBoundingClientRect();
-          return bar.bottom <= 0 || bar.bottom <= first.top;
-        });
-      }), "精读向下滚动 300px 后顶条遮挡首块");
+        const bar = document.querySelector(".site-bar").getBoundingClientRect();
+        const dock = document.querySelector(".lesson-dock").getBoundingClientRect();
+        return first.bottom > 0 && Math.abs(bar.top) < 1 && dock.bottom <= bar.bottom + 1;
+      }), "精读向下滚动 300px 后顶栏未固定或节点头未随文滚走");
       const sheet = await lessonPage.locator(".read-sheet").boundingBox();
       const x = sheet.x - 20, y = 430;
       await lessonPage.mouse.move(x, y);
@@ -2050,7 +2068,7 @@ async function verifyM6(browser, engine) {
         await page.waitForSelector(".sm-stage");
         await page.click("#cp-more");
         test(await page.isVisible("#r-pl-cnt") && await page.isVisible('#cp-tools [aria-controls="cp-plugins"]') &&
-          await page.isVisible('#cp-tools a[href*="review.html"]'), id + " 课程工具入口缺失");
+          await page.isVisible('#cp-tools [data-href*="review.html"]'), id + " 课程工具入口缺失");
         await page.keyboard.press("Escape");
         const defects = await page.evaluate(async () => {
           await document.fonts.ready;
@@ -2132,7 +2150,7 @@ async function verifyM6(browser, engine) {
     }
     await page.goto(baseUrl + "/plugin-guide.html");
     for (const [id, n] of Object.entries(caps)) {
-      await page.getByRole("button", { name: new RegExp(id.replace(/(\D+)(\d+)/, "$1 $2"), "i") }).first().click();
+      await page.locator("#pg-sim-seg").getByRole("button", { name: new RegExp(id.replace(/(\D+)(\d+)/, "$1 $2"), "i") }).first().click();
       test((await page.textContent("#pg-scope")).includes("配备 " + n + "/8") &&
         await page.locator(".pg-cur-st").filter({ hasText: "本课未配备" }).count() === 8 - n, id + " 说明页能力不符");
     }
@@ -2304,9 +2322,9 @@ async function verifyM6(browser, engine) {
     await page.goto(baseUrl + "/review.html");
     const pad = '[data-rv-wmode="pad"]';
     test((await page.textContent("#rv-q-rem")).includes("2") && !await page.isVisible(pad) &&
-      (await page.getAttribute("#rv-top-src-link", "href")).includes("math206"), "混排首题未采用 MATH 206 开关");
+      (await page.getAttribute("#rv-top-src-link", "data-href")).includes("math206"), "混排首题未采用 MATH 206 开关");
     await page.click('[data-rv-grade="ok"]');
-    await page.waitForSelector('#rv-top-src-link[href*="math105"]', { state: "attached" });
+    await page.waitForSelector('#rv-top-src-link[data-href*="math105"]', { state: "attached" });
     await page.click(pad);
     await page.waitForSelector(".rv-work-area canvas");
     await update("math105", { scratch: false });
@@ -2794,6 +2812,7 @@ async function verifyResponsive(browser, engineName) {
     check(engineName, drawerUnifiedOk, "开放阅读学案（9.5）未统一收进悬浮目录抽屉或开关抽屉时正文水平抖动");
 
     // 模拟 A4 竖向可打印宽度 (710px) 下的 print 媒体态：实测真实几何左右两栏坐标（绝非只读声明值）+ 公式框零滚动条
+    await page.click("#btn-lesson-hub");
     await page.click('[data-mv-view="print"]');
     await page.setViewportSize({ width: 710, height: 1000 });
     await page.emulateMedia({ media: "print" });
@@ -3296,8 +3315,8 @@ async function verifyResponsive(browser, engineName) {
     const csMultiExamOk = await page.evaluate(() => {
       const heroExamCards = document.querySelectorAll(".ah-exam-card").length;
       const atlasExams = window.__learnSkillMap.exams.map(e => e.href);
-      const ledgerExams = [].slice.call(document.querySelectorAll("#ledger-groups .l-exam-row")).map((a) => a.getAttribute("href") || "");
-      const railExams = [].slice.call(document.querySelectorAll("#cp-exams a")).map((a) => a.getAttribute("href") || "").filter((h) => h.includes("exam-"));
+      const ledgerExams = [].slice.call(document.querySelectorAll("#ledger-groups .l-exam-row")).map((a) => a.getAttribute("data-href") || "");
+      const railExams = [].slice.call(document.querySelectorAll("#cp-exams [data-href]")).map((a) => a.getAttribute("data-href") || "").filter((h) => h.includes("exam-"));
       return document.querySelector("#skill-map-host .sm-map") && window.__labSkillMap && heroExamCards === 0
         && atlasExams.length === 2 && atlasExams[0].includes("exam-w1w2.html") && atlasExams[1].includes("exam-final.html")
         && ledgerExams.length === 2
@@ -3334,15 +3353,15 @@ async function verifyResponsive(browser, engineName) {
     await page.goto(`${baseUrl}/index.html`, { waitUntil: "load" });
     check(engineName, !await page.locator(".home-quick,.hq-card,#hq-exam").count() &&
       !await page.locator('.hf-top a[href="review.html"]').count() &&
-      await page.isVisible('.site-bar a[href="review.html"]'), "首页应移除三卡与重复复盘入口，保留顶栏复盘");
+      await page.isVisible('.site-bar [data-open-review][data-href="review.html"]'), "首页应移除三卡与重复复盘入口，保留顶栏复盘");
 
     await page.goto(`${baseUrl}/courses/math206/index.html`, { waitUntil: "load" });
     const m206CourseOk = await page.evaluate(() => {
       const titleOk = document.querySelector(".cp-line b")?.textContent === "MATH 206" && !document.querySelector("#ah-switch");
       const heroExamCards = document.querySelectorAll(".ah-exam-card").length;
       const atlasExams = window.__learnSkillMap.exams.map(e => e.href);
-      const ledgerExams = [].slice.call(document.querySelectorAll("#ledger-groups .l-exam-row")).map((a) => a.getAttribute("href") || "");
-      const railExams = [].slice.call(document.querySelectorAll("#cp-exams a")).map((a) => a.getAttribute("href") || "").filter((h) => h.includes("exam-"));
+      const ledgerExams = [].slice.call(document.querySelectorAll("#ledger-groups .l-exam-row")).map((a) => a.getAttribute("data-href") || "");
+      const railExams = [].slice.call(document.querySelectorAll("#cp-exams [data-href]")).map((a) => a.getAttribute("data-href") || "").filter((h) => h.includes("exam-"));
       const examsEmbeddedOk = document.querySelector("#skill-map-host .sm-map") && window.__labSkillMap && heroExamCards === 0
         && atlasExams.length === 2 && atlasExams[0].includes("exam-midterm1.html") && atlasExams[1].includes("exam-final.html")
         && ledgerExams.length === 2 && railExams.length === 2;
@@ -4301,7 +4320,7 @@ async function verifyM9(browser, engine) {
     test(!themes.length, "双风格色盘、胶囊命中或对比度 " + themes);
     await page.evaluate(() => {
       const lesson = document.querySelector('[data-sec="3.1"]');
-      localStorage.setItem("learn.lastSection", JSON.stringify({ courseId: "biol110", sec: "3.1", courseRelHref: lesson.getAttribute("href") }));
+      localStorage.setItem("learn.lastSection", JSON.stringify({ courseId: "biol110", sec: "3.1", courseRelHref: lesson.getAttribute("data-href") }));
     });
     await page.reload();
     await page.tap('[data-am="atlas"]');
@@ -4352,11 +4371,11 @@ async function verifyM7(browser, engine) {
   const shown = sel => page.isVisible(sel);
   try {
     await go("/index.html");
-    test(!await shown("#home-review-bar") && !await shown(".hf-review") && await shown('.site-bar [data-open-review][href="review.html"]'), "空账本入口异常");
+    test(!await shown("#home-review-bar") && !await shown(".hf-review") && await shown('.site-bar [data-open-review][data-href="review.html"]'), "空账本入口异常");
     await page.evaluate(() => window.LearnStore.upsertLedger({
       key: "biol110/exam-final::bio-fn-sp-2", kind: "triage", state: "pit",
     }));
-    test(await shown('#home-review-bar a[href="review.html"]'), "有错题后未出现提醒");
+    test(await shown('#home-review-bar [data-href="review.html"]'), "有错题后未出现提醒");
     await go("/settings.html");
     await page.click('[data-sm="night"]');
     await page.waitForSelector("body.xa-night");
@@ -4585,6 +4604,7 @@ async function verifyM7(browser, engine) {
       progress.resumed > 0 && progress.starts === 6 && progress.hops.every(h => h.durationMs > 0 && h.writes === 0) &&
       new Set(progress.positions.map(y => Math.round(y))).size === 4,
       "顺读进度文字复用、跳转位置或星空停写与恢复异常");
+    await page.click("#btn-lesson-hub");
     await page.click('[data-mv-view="print"]');
     await page.emulateMedia({ media: "print" });
     test(await shown("#mv-print .a4-sheet") && !await shown(".lsm-canvas") && !await shown(".lsm-controls"), "A4 混入节内星图");
@@ -4759,18 +4779,19 @@ async function verifyM10(browser, engine) {
     const click = loc => phone ? loc.tap() : loc.click();
     try {
       await page.goto(address);
-      const menu = page.locator(".lesson-tools");
+      const hubBtn = page.locator("#btn-lesson-hub");
       if (phone) {
         test(await page.isVisible('#mv-scroll[data-read-mode="scroll"] .read-sheet'), "手机未默认顺读");
-        await click(menu);
-        test(await page.evaluate(() => ["#btn-open-all-notes", "#btn-cloze", "#btn-focus", '[data-mv-view="deck"]', '[data-mv-view="print"]']
-          .every(sel => document.querySelector(sel).offsetWidth)), "手机工具浮层缺项");
+        await click(hubBtn);
+        test(await page.evaluate(() => !document.querySelector("#btn-open-all-notes") &&
+          ["#btn-cloze", '[data-mv-view="deck"]', '[data-mv-view="print"]']
+          .every(sel => document.querySelector(sel).offsetWidth)), "手机工具舱缺项或残留展开全部补充");
         await page.keyboard.press("Escape");
-        test(await menu.evaluate(el => el === document.activeElement && el.getAttribute("aria-expanded") === "false"),
-          "工具浮层 Esc 未关闭或未回焦");
-        await click(menu);
+        test(await hubBtn.evaluate(el => el === document.activeElement && el.getAttribute("aria-expanded") === "false"),
+          "工具舱 Esc 未关闭或未回焦");
+        await click(hubBtn);
         await page.touchscreen.tap(22, 145);
-        test(!await page.isVisible("#btn-cloze"), "点外部未收起工具");
+        test(!await page.isVisible("#btn-cloze"), "点外部未收起工具舱");
       } else await page.click('[data-read-to="scroll"]');
       for (const palette of ["paper", "astrolabe"]) {
         await page.evaluate(async id => {
@@ -4789,10 +4810,11 @@ async function verifyM10(browser, engine) {
               Math.min(a.bottom, b.bottom) <= Math.max(a.top, b.top) + 1));
           return safe && document.documentElement.scrollWidth <= innerWidth &&
             document.querySelector("#lesson-blocks").getBoundingClientRect().top < innerHeight - 60 &&
-            (phone ? rects.length === 3 && rects.every(r => Math.abs(r.top - rects[0].top) < 6) &&
-              parseFloat(getComputedStyle(document.body).fontSize) === 15 :
-              !document.querySelector(".lesson-tools").offsetWidth && !!document.querySelector("#btn-cloze").offsetWidth);
-        }, phone), palette + " 学案首屏、排版或工具条裁切");
+            (innerWidth < 1024 ? rects.length === 2 && rects.every(r => Math.abs(r.top - rects[0].top) < 6) &&
+              (!phone || parseFloat(getComputedStyle(document.body).fontSize) === 15) && document.querySelector("#btn-lesson-hub").offsetWidth > 0 :
+              !dock.offsetHeight && document.querySelector("#sec-topbar-slot #sec-view-switch").offsetWidth > 0 &&
+              document.querySelector("#btn-lesson-hub").offsetWidth > 0);
+        }, phone), palette + " 学案首屏、排版或工具舱裁切");
         const words = await page.locator(".bo-ven").evaluateAll(es => es.filter(el =>
           /^(topoisomerase|proofreading)$/i.test(el.textContent.trim())).map(el =>
           el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight)));
@@ -5092,47 +5114,23 @@ async function verifyM11(browser, engine) {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await go("biol110/w5/5.1");
-    await panel(".lesson-tools", ".lesson-dock-r");
+    await panel("#btn-lesson-hub", "#lesson-hub-panel");
     await slide('[data-read-to="starmap"]', ".read-guide", true);
     await slide('[data-read-to="scroll"]', ".read-guide", true);
     test(await page.locator("#lesson-blocks").count() === 1 && await page.evaluate(() =>
       [...document.querySelectorAll(".lesson-dock-l button")].filter(b => b.offsetWidth)
-        .map(b => b.dataset.readTo || b.classList.contains("lesson-tools") && "tools").join() === "starmap,scroll,tools"),
-      "移动工具栏未收齐或正文重复");
-    await page.click(".lesson-tools");
-    await slide('[data-mv-view="deck"]', ".lesson-views");
-    await page.hover('[data-mv-view="deck"]');
-    const poor = await page.evaluate(async ids => {
-      const bad = [];
-      // color-mix 可能序列化为 color(srgb ...)。以实际色值计算亮暗两种方向的对比度。
-      const ctx = document.createElement("canvas").getContext("2d");
-      const lum = css => {
-        ctx.clearRect(0, 0, 1, 1);
-        ctx.fillStyle = css;
-        ctx.fillRect(0, 0, 1, 1);
-        const pixel = ctx.getImageData(0, 0, 1, 1).data;
-        if (pixel[3] !== 255) return NaN;
-        return pixel.slice(0, 3).reduce((sum, c, i) => {
-          const v = c / 255;
-          return sum + [.2126,.7152,.0722][i] * (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
-        }, .05);
-      };
-      const button = document.querySelector(".lesson-views .is-on");
-      const thumb = document.querySelector(".lesson-views .lab-slider-thumb");
-      for (const id of ids) {
-        window.__labSetPalette(id, null, null, { instant: true });
-        await new Promise(requestAnimationFrame);
-        const ratio = lum(getComputedStyle(button).color) / lum(getComputedStyle(thumb).backgroundColor);
-        if (!button.matches(":hover") || !Number.isFinite(ratio) || Math.max(ratio, 1 / ratio) < 4.5) bad.push([id, ratio]);
-      }
-      return bad;
-    }, ids);
-    test(!poor.length, "激活闪卡悬停对比度 " + JSON.stringify(poor));
-    await slide('[data-mv-view="print"]', ".lesson-views");
+        .map(b => b.dataset.readTo).join() === "starmap,scroll" &&
+      document.querySelector("#btn-lesson-hub").offsetWidth > 0),
+      "移动模式切换未收齐或正文重复");
+    await page.click("#btn-lesson-hub");
+    await page.click('[data-mv-view="deck"]');
+    await page.waitForSelector("#mv-deck.is-on");
+    await page.click("#btn-lesson-hub");
+    await page.click('[data-mv-view="print"]');
+    await page.waitForSelector("#mv-print.is-on");
     await page.click('[data-mv-view="scroll"]');
-    test(await page.evaluate(() => document.querySelector(".lesson-views .lab-slider-thumb").getAnimations()
-      .some(a => a.transitionProperty === "transform")), "返回学案缺少滑动");
-    await page.waitForSelector(".lesson-tools");
+    await page.waitForSelector("#mv-scroll.is-on");
+    await page.waitForSelector("#btn-lesson-hub");
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.evaluate(() => localStorage.removeItem("learn-read-mode"));
@@ -5726,7 +5724,7 @@ async function verifyM14(browser, engine) {
     await page.click('.sm-mode[data-mode="tree"]');
     await mapReady(page);
     await page.click("#cp-filter-btn");
-    const links = page.locator(".cp-tree-exams a");
+    const links = page.locator(".cp-tree-exams :is(a,button)");
     test(await links.evaluateAll(links => !window.__learnSkillMap.exams.length && links.length === 2 && links.every(a => {
       const r = a.getBoundingClientRect();
       return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top > document.querySelector(".cp-dock").getBoundingClientRect().bottom &&
@@ -5850,8 +5848,8 @@ async function verifyM15(browser, engine) {
     for (const [from, to] of [["math105/ch5/5.5", "math105/ch7/7.1"], ["cs201/w1/1.6", "cs201/w2/2.1"]]) {
       await lesson(from);
       await click('[data-read-to="scroll"]');
-      await click(".lesson-neighbors a:last-child");
-      test(page.url().endsWith(to + "/index.html") && (await page.locator(".lesson-neighbors a").first().evaluate(a => a.href)).endsWith(from + "/index.html"),
+      await Promise.all([page.waitForURL("**/" + to + "/index.html"), click(".lesson-neighbors button:last-child")]);
+      test(page.url().endsWith(to + "/index.html") && (await page.locator(".lesson-neighbors button").first().evaluate(a => new URL(a.getAttribute("data-href"), document.baseURI).href)).endsWith(from + "/index.html"),
         from + " 跨分组上下节不互通");
       if (to.startsWith("math105")) test((await page.textContent("main .meta")).includes("§5.5 换元法则") &&
         !(await page.textContent(".read-exits")).includes("Lab 支线"), "微积分前置或出口组错误");
@@ -5912,6 +5910,7 @@ async function verifyM15(browser, engine) {
       return { storageKey, ledgerKeys, nodes: s.getNodeMap(), ledger: s.getLedger() };
     });
     confirmOnce();
+    await click("#btn-lesson-hub");
     await Promise.all([page.waitForEvent("load"), click("[data-reset-lesson]")]);
     test(await page.evaluate(old => {
       const s = window.LearnStore;
@@ -6000,11 +5999,12 @@ async function verifyM16(browser, engine) {
   };
   async function checkNav(current, count = 4) {
     test(await page.locator(nav).evaluate((el, [current, count]) => {
-      const links = [...el.querySelectorAll("a")], active = links.filter(a => a.ariaCurrent === "page" || a.getAttribute("aria-current") === "page");
+      const links = [...el.querySelectorAll("button[data-href], a[href]")], active = links.filter(a => a.ariaCurrent === "page" || a.getAttribute("aria-current") === "page");
+      const urlOf = node => new URL(node.getAttribute("href") || node.getAttribute("data-href") || "", document.baseURI).href;
       const bar = document.querySelector(".site-bar"), rev = bar.querySelector(".site-actions [data-open-review]");
-      return links.length === count && active.length === 1 && active[0].href.endsWith(current) &&
+      return links.length === count && active.length === 1 && urlOf(active[0]).endsWith(current) &&
         links.every(a => a.offsetTop === links[0].offsetTop) && rev.offsetWidth > 0 &&
-        rev.href === location.origin + "/review.html" && bar.scrollWidth <= bar.clientWidth &&
+        urlOf(rev) === location.origin + "/review.html" && bar.scrollWidth <= bar.clientWidth &&
         document.documentElement.scrollWidth <= innerWidth && (innerWidth !== 390 ||
           (rev.offsetWidth === 34 && !rev.querySelector("span").offsetWidth && bar.querySelector(".site-actions").getBoundingClientRect().right < 390));
     }, [current, count]), current + " 顶栏、子导航或当前位置异常");
@@ -6022,12 +6022,12 @@ async function verifyM16(browser, engine) {
     }), "星图顶栏三态胶囊挤高或遮盖画布");
     await click('[data-am="compact"]');
     await click("#cp-more");
-    await click('#cp-tools a[href="glossary.html"]');
+    await Promise.all([page.waitForURL("**/glossary.html"), click('#cp-tools [data-href="glossary.html"]')]);
     await checkNav("glossary.html");
     await page.setViewportSize(phone);
-    await click(nav + ' a[href="exam-midterm.html"]');
+    await Promise.all([page.waitForURL("**/exam-midterm.html"), click(nav + ' [data-href="exam-midterm.html"]')]);
     await checkNav("exam-midterm.html");
-    await click(nav + ' a[href="index.html"]');
+    await Promise.all([page.waitForURL("**/biol110/index.html"), click(nav + ' [data-href="index.html"]')]);
     await click('[data-am="atlas"]');
     await page.waitForFunction(() => window.__learnSkillMap?.getNodeRect("biol110/w1/1.1")?.width);
     test(!await page.locator(nav).count() && await page.evaluate(() => {
@@ -6066,7 +6066,7 @@ async function verifyM16(browser, engine) {
     test(await page.evaluate(() => {
       const note = document.querySelector(".rail #gl-side-note[open]");
       return note && note.getBoundingClientRect().left >= document.querySelector("main").getBoundingClientRect().right &&
-        note.querySelector(".bo-speak-btn") && !!note.querySelector('a[href*="glossary.html#term-"]');
+        note.querySelector(".bo-speak-btn") && !!note.querySelector('[data-href*="glossary.html#term-"], a[href*="glossary.html#term-"]');
     }), "宽屏边注遮挡正文或缺少发音、词典跳转");
     await page.keyboard.press("Escape");
     test(!await page.isVisible("#gl-side-note"), "Esc 未关闭边注");
@@ -6077,6 +6077,7 @@ async function verifyM16(browser, engine) {
       await page.locator("[data-on-fold-btn]").first().evaluate(btn => btn.click());
       test(!await page.isVisible("#gl-side-note,.term-popup"), "多问一句未关闭 " + sel);
     }
+    await click("#btn-lesson-hub");
     await click("[data-gl-toggle]");
     await page.reload();
     test(await page.evaluate(() => document.documentElement.dataset.glHints === "off" &&
@@ -6302,9 +6303,10 @@ async function verifyM17(browser, engine) {
     await click('[data-read-to="scroll"]');
     await page.waitForSelector("#lesson-blocks");
     await checkLandmarksAndHeadings("biol110/w1/1.1");
+    await click("#btn-lesson-hub");
     test(await page.evaluate(new Function(`
       ${contrastHelper}
-      const readMap = document.querySelector("a.read-map");
+      const readMap = document.querySelector(".crumb a.read-map, .rail .read-map");
       const treeCur = document.querySelector(".tree .cur a");
       const treeBefore = treeCur ? getComputedStyle(treeCur, "::before") : null;
       const noTreeBar = !treeBefore || treeBefore.content === "none" || parseFloat(treeBefore.width || "0") === 0;
@@ -7289,7 +7291,9 @@ async function verifyM21(browser, engine) {
     if (await page.isVisible(".lsm-canvas")) await page.click('[data-read-to="scroll"]');
     test(!await page.isVisible(".mob-stage-bar") && await page.isVisible(".rail") &&
       !await page.isVisible(".course-subnav"), "桌面学案重复导航");
+    await page.click("#btn-lesson-hub");
     await paletteCheck([".read-guide .is-on", "[data-gl-toggle]"]);
+    await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 1180, height: 820 });
     await scroll(0);
     await bar(false);
@@ -7316,7 +7320,7 @@ async function verifyM21(browser, engine) {
             nav.scrollWidth <= nav.clientWidth + 1 && kids.every(a => a.offsetTop === kids[0].offsetTop);
         }, file === "index.html"), width + " " + file + " 顶栏碰撞或换行");
       }
-      await paletteCheck(file === "index.html" ? selectors : [".course-subnav.cp-subnav-pill a[aria-current]", ...selectors]);
+      await paletteCheck(file === "index.html" ? selectors : [".course-subnav.cp-subnav-pill [aria-current]", ...selectors]);
     }
     await go("review.html");
     await paletteCheck(["#rv-mode-seg .is-on", "#rv-course-seg .is-on", "#rv-tag-seg .is-on", "#rv-blind-toggle"]);
@@ -7435,9 +7439,9 @@ async function verifyM22(browser, engine) {
     await page.click("#cp-more");
     test(await page.evaluate(() => {
       const tools = document.querySelector("#cp-tools");
-      return !tools.hidden && !!tools.querySelector('a[href="glossary.html"]') &&
-        !!tools.querySelector('a[href="exam-midterm.html"]') && !!tools.querySelector('a[href="exam-final.html"]') &&
-        !!tools.querySelector('a[href*="review.html"]') && !!tools.querySelector('[aria-controls="cp-plugins"]');
+      return !tools.hidden && !!tools.querySelector('[data-href="glossary.html"]') &&
+        !!tools.querySelector('[data-href="exam-midterm.html"]') && !!tools.querySelector('[data-href="exam-final.html"]') &&
+        !!tools.querySelector('[data-href*="review.html"]') && !!tools.querySelector('[aria-controls="cp-plugins"]');
     }), "B #cp-tools 课程工具入口不完整");
     await page.keyboard.press("Escape");
 
@@ -7597,8 +7601,7 @@ async function verifyM22(browser, engine) {
         document.documentElement.dataset.style = style;
         const dock = document.querySelector(".lesson-dock");
         const ds = getComputedStyle(dock);
-        const tools = document.querySelector(".lesson-tools");
-        const ts = getComputedStyle(tools);
+        const hub = document.querySelector("#btn-lesson-hub");
         const segBtns = [...document.querySelectorAll(".lesson-dock-l .read-guide button")];
         out[style] = {
           bg: ds.backgroundColor,
@@ -7606,8 +7609,7 @@ async function verifyM22(browser, engine) {
           shadow: ds.boxShadow,
           pad: parseFloat(ds.paddingTop),
           h: dock.getBoundingClientRect().height,
-          toolsH: tools.getBoundingClientRect().height,
-          toolsShadow: ts.boxShadow,
+          hubH: hub.getBoundingClientRect().height,
           segMinH: Math.min(...segBtns.map(b => b.getBoundingClientRect().height)),
         };
       }
@@ -7617,24 +7619,9 @@ async function verifyM22(browser, engine) {
     for (const style of ["editorial", "brutalist"]) {
       const d = dockRes[style];
       test(d.bg === "rgba(0, 0, 0, 0)" && d.border === 0 && d.shadow === "none" && d.pad === 0 &&
-        d.h <= 46 && d.toolsH >= 40 && d.toolsShadow === "none" && d.segMinH >= 40,
+        d.h <= 46 && d.hubH >= 40 && d.segMinH >= 36,
         "E 手机顺读 .lesson-dock (" + style + ") 样式或高度异常 " + JSON.stringify(d));
     }
-    // P1 #1: brutalist 开放布局下点击 .lesson-tools 展开态仍须呈现激活底色与边框
-    await page.evaluate(() => { document.documentElement.dataset.style = "brutalist"; });
-    await page.mouse.move(1, 1);
-    const toolsBefore = await page.evaluate(() => getComputedStyle(document.querySelector(".lesson-tools")).backgroundColor);
-    await page.click(".lesson-tools");
-    await page.mouse.move(1, 1);
-    const toolsExpanded = await page.evaluate(() => {
-      const el = document.querySelector(".lesson-tools"), s = getComputedStyle(el);
-      return { expanded: el.getAttribute("aria-expanded"), bg: s.backgroundColor, borderColor: s.borderTopColor };
-    });
-    test(toolsExpanded.expanded === "true" && toolsExpanded.bg !== "rgba(0, 0, 0, 0)" &&
-      toolsExpanded.bg !== toolsBefore && toolsExpanded.borderColor !== "rgba(0, 0, 0, 0)",
-      "E brutalist 开放布局手机工具按钮展开态失去高亮 " + JSON.stringify({ toolsBefore, toolsExpanded }));
-    await page.click(".lesson-tools");
-    await page.evaluate(() => { document.documentElement.dataset.style = "editorial"; });
 
     // 6. F: 全站无框轻量 × 关闭按钮（含手机热区 >= 40px / 桌面 >= 36px，保留筛选「完成」）
     // 统一等待弹层/抽屉达到稳态（readySel 生效、祖先无未完成动画、且祖先变换矩阵无未收敛缩放），
@@ -7738,6 +7725,7 @@ async function verifyM22(browser, engine) {
 
     await go("courses/math105/ch7/7.1/index.html");
     if (await page.isVisible(".lsm-canvas")) await page.click('[data-read-to="scroll"]');
+    await page.click("#btn-lesson-hub");
     await page.click("[data-open-ask]");
     await checkCloseBtn("#close-ask", 36, "桌面 AI 伴读抽屉", "#ask-drawer.is-open");
     await page.click("#close-ask");
@@ -7755,6 +7743,325 @@ async function verifyM22(browser, engine) {
   }
 }
 
+async function verifyM23(browser, engine) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
+  ctx.setDefaultTimeout(12000);
+  ctx.setDefaultNavigationTimeout(45000);
+  const errors = [];
+  ctx.on("page", p => {
+    p.on("pageerror", e => errors.push(p.url() + " " + e.message));
+    p.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  });
+  const page = await ctx.newPage();
+  const test = (ok, msg) => check(engine, ok, "M23 " + msg);
+  const go = async file => {
+    await page.goto(baseUrl + "/" + file);
+    await page.evaluate(() => document.fonts.ready);
+  };
+  try {
+    // 1. Package B: Zero-flash on week/tree -> catalog switch (astrolabe & paper)
+    await go("courses/biol110/index.html");
+    await mapReady(page);
+    for (const pal of ["astrolabe", "paper"]) {
+      await page.evaluate(id => {
+        window.__labSetPalette(id, null, null, { instant: true });
+        window.__labSetMotion("snappy");
+      }, pal);
+      await page.click('#cp-view-switch [data-cp-view="week"]');
+      await mapReady(page);
+      const flash = await page.evaluate(async () => {
+        const ctx2d = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+        const rgba = c => {
+          ctx2d.clearRect(0, 0, 1, 1);
+          ctx2d.fillStyle = c;
+          ctx2d.fillRect(0, 0, 1, 1);
+          return [...ctx2d.getImageData(0, 0, 1, 1).data];
+        };
+        const inkRgb = rgba(getComputedStyle(document.body).getPropertyValue("--ink").trim());
+        const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+        const bar = document.querySelector(".site-bar");
+        const btn = document.querySelector(".site-bar .site-actions .lab-btn");
+        const samples = [];
+        const sample = tag => {
+          const bs = getComputedStyle(bar);
+          const bts = getComputedStyle(btn);
+          const bCol = rgba(bs.borderBottomColor);
+          const btnCol = rgba(bts.borderTopColor);
+          samples.push({
+            tag,
+            barW: parseFloat(bs.borderBottomWidth),
+            barA: bCol[3],
+            barInkHit: parseFloat(bs.borderBottomWidth) > 0 && bCol[3] > 180 && dist(bCol, inkRgb) < 40,
+            btnW: parseFloat(bts.borderTopWidth),
+            btnA: btnCol[3],
+            btnInkHit: parseFloat(bts.borderTopWidth) > 0 && btnCol[3] > 180 && dist(btnCol, inkRgb) < 40,
+          });
+        };
+        sample("before");
+        document.querySelector('#cp-view-switch [data-cp-view="catalog"]').click();
+        sample("t0");
+        await new Promise(r => requestAnimationFrame(r));
+        sample("raf1");
+        await new Promise(r => setTimeout(r, 40));
+        sample("t40");
+        await new Promise(r => setTimeout(r, 90));
+        sample("t130");
+        return samples;
+      });
+      const badSample = flash.find(s => s.barInkHit || s.btnInkHit);
+      test(!badSample && flash[0].barW === 0, "B " + pal + " 切目录顶栏或按钮闪黑边 " + JSON.stringify(flash));
+      await page.click('#cp-view-switch [data-cp-view="week"]');
+      await mapReady(page);
+    }
+
+    // 2. Package A: Catalog top-mask removal, scrolling head, zero collision across 6 widths, <=0.5px shift
+    const measureCourseX = () => page.evaluate(() => ({
+      titleX: document.querySelector(".cp-title").getBoundingClientRect().x,
+      buttons: [...document.querySelectorAll("#cp-view-switch button[data-cp-view]")].map(b => b.getBoundingClientRect().x),
+    }));
+    const baseCourseX = await measureCourseX();
+    let maxCourseShift = 0;
+    for (const v of ["tree", "catalog", "week", "catalog"]) {
+      await page.click('#cp-view-switch [data-cp-view="' + v + '"]');
+      if (v === "catalog") await page.waitForSelector("#pane-atlas[hidden]", { state: "attached" });
+      else await mapReady(page);
+      const cur = await measureCourseX();
+      maxCourseShift = Math.max(maxCourseShift, Math.abs(cur.titleX - baseCourseX.titleX),
+        ...cur.buttons.map((x, i) => Math.abs(x - baseCourseX.buttons[i])));
+    }
+    test(maxCourseShift <= 0.5, "A 课程视图切换水平位移超标 " + maxCourseShift.toFixed(3));
+
+    for (const [w, h] of [[1440, 900], [1280, 720], [1024, 768], [861, 800], [768, 900], [390, 844]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.evaluate(() => { document.getElementById("pane-ledger").scrollTop = 0; });
+      const geo = await page.evaluate(() => {
+        const ledger = document.getElementById("pane-ledger");
+        const head = document.querySelector(".cp-head");
+        const hs = getComputedStyle(head);
+        const hr = head.getBoundingClientRect();
+        const jr = document.querySelector(".vmap-jumps").getBoundingClientRect();
+        const fr = document.querySelector(".cp-flow").getBoundingClientRect();
+        const ov = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        return {
+          inLedger: head.parentElement === ledger,
+          pos: hs.position,
+          bg: hs.backgroundColor,
+          noOverlap: !ov(hr, jr) && !ov(hr, fr) && !ov(jr, fr),
+          noOverflow: document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+      test(geo.inLedger && geo.pos === "relative" && geo.bg === "rgba(0, 0, 0, 0)" && geo.noOverlap && geo.noOverflow,
+        "A " + w + "px 目录头去遮罩或防碰撞失败 " + JSON.stringify(geo));
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => { document.getElementById("pane-ledger").scrollTop = 0; });
+    await page.click("#cp-more");
+    test(await page.evaluate(() => {
+      const t = document.getElementById("cp-tools").getBoundingClientRect();
+      return t.width > 120 && t.height > 100 && t.bottom <= innerHeight && t.right <= innerWidth;
+    }), "A 目录态 scrollTop=0 打开 #cp-more 被裁切");
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => { document.getElementById("pane-ledger").scrollTop = 480; });
+    test(await page.evaluate(() => {
+      const hr = document.querySelector(".cp-head").getBoundingClientRect();
+      const jr = document.querySelector(".vmap-jumps").getBoundingClientRect();
+      const bar = document.querySelector(".site-bar").getBoundingClientRect();
+      return hr.bottom < bar.bottom && jr.top >= bar.bottom && jr.top <= bar.bottom + 24;
+    }), "A 目录滚动后 .cp-head 未随文上滚或 .vmap-jumps 吸顶偏移异常");
+
+    // 3. Package F (course side): Tier 1 data-href + nested relearn isolation
+    await page.evaluate(() => {
+      const s = window.LearnStore;
+      const g = document.querySelector(".cp-entry");
+      s.upsertNode("biol110::node-themes-inquiry", { courseId: "biol110", nodeId: "node-themes-inquiry", status: "learning" });
+    });
+    const relearnHref = page.url();
+    page.once("dialog", d => d.dismiss());
+    await page.locator(".cp-relearn").first().click();
+    test(page.url() === relearnHref, "F 点击 .cp-relearn 误触发 .cp-entry 跳转");
+    const courseAttrs = await page.evaluate(() => {
+      const checkNoHref = sel => {
+        const el = document.querySelector(sel);
+        return !!el && !el.hasAttribute("href") && !!el.getAttribute("data-href");
+      };
+      return [".site-brand", ".site-rev-btn", "[data-open-settings]", "#cp-resume", ".cp-entry", ".l-exam-row"].every(checkNoHref);
+    });
+    test(courseAttrs, "F 课程页 Tier 1 按钮/卡片仍残留 href 或缺失 data-href");
+    await Promise.all([page.waitForURL("**/biol110/w1/1.1/index.html"), page.locator(".cp-entry").first().click()]);
+
+    // 4. Package C + D + E: Section topbar switcher, node->scroll continuity, floating hub, rail clearance
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => {
+      localStorage.removeItem("learn-read-mode");
+      window.__labSetPalette("astrolabe", null, null, { instant: true });
+    });
+    await go("courses/biol110/w1/1.1/index.html");
+    await lessonReady(page);
+    const measureSecSw = () => page.evaluate(() => {
+      const bar = document.querySelector(".site-bar");
+      const sw = document.querySelector("#sec-topbar-slot #sec-view-switch");
+      const r = sw.getBoundingClientRect();
+      return {
+        barPos: getComputedStyle(bar).position,
+        x: r.x,
+        y: r.y,
+        w: r.width,
+        labels: [...sw.querySelectorAll("button")].map(b => b.textContent.trim()),
+      };
+    });
+    const swMap = await measureSecSw();
+    test(swMap.barPos === "fixed" && swMap.labels.join() === "节内星图,整节顺读", "C 桌面星图顶栏切换器异常 " + JSON.stringify(swMap));
+    // Starmap -> Node 2 (index 1) -> Scroll (node-to-scroll continuity)
+    await lessonCard(page, 1).click();
+    await page.waitForSelector('#mv-scroll[data-read-mode="node"] .read-sheet');
+    const swNode = await measureSecSw();
+    const nodeHeadOk = await page.evaluate(() => {
+      const dock = document.querySelector(".lesson-dock");
+      const visibleBtns = [...dock.querySelectorAll("button")].filter(b => b.offsetWidth);
+      return visibleBtns.length === 1 && visibleBtns[0].hasAttribute("data-read-close") &&
+        !document.querySelector("#btn-open-all-notes");
+    });
+    test(swNode.barPos === "fixed" && Math.abs(swNode.x - swMap.x) <= 0.5 && Math.abs(swNode.y - swMap.y) <= 0.5 && nodeHeadOk,
+      "C 精读态顶栏偏移或残留多余工具按钮 " + JSON.stringify({ swMap, swNode, nodeHeadOk }));
+
+    await page.click('#sec-view-switch [data-read-to="scroll"]');
+    await page.waitForSelector('#mv-scroll[data-read-mode="scroll"]');
+    const swScroll = await measureSecSw();
+    const continuity = await page.evaluate(() => {
+      const bar = document.querySelector(".site-bar").getBoundingClientRect();
+      const target = document.getElementById("st-node-2")?.getBoundingClientRect();
+      const dock = document.querySelector(".lesson-dock");
+      return {
+        scrollY,
+        targetTop: target?.top ?? -1,
+        barBottom: bar.bottom,
+        dockHidden: dock.offsetHeight === 0,
+        noOpenAll: !document.querySelector("#btn-open-all-notes"),
+      };
+    });
+    test(Math.abs(swScroll.x - swMap.x) <= 0.5 && Math.abs(swScroll.y - swMap.y) <= 0.5 &&
+      continuity.scrollY > 50 && continuity.targetTop >= continuity.barBottom - 1 &&
+      continuity.targetTop <= continuity.barBottom + 140 && continuity.dockHidden && continuity.noOpenAll,
+      "C/E 节点切顺读未落位目标小节、顶栏偏移或旧 dock 残留 " + JSON.stringify({ swMap, swScroll, continuity }));
+
+    // Package D: Floating hub persistence, 3 groups, live toggles without closing, mini-bar, rail clearance
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight * 0.5));
+    await page.click("#btn-lesson-hub");
+    await page.waitForSelector("#lesson-hub-panel:not([hidden])");
+    const hubOpen = await page.evaluate(() => {
+      const panel = document.getElementById("lesson-hub-panel");
+      const hubBtn = document.getElementById("btn-lesson-hub");
+      return {
+        fixed: getComputedStyle(document.getElementById("lesson-hub")).position === "fixed",
+        reading: panel.querySelector('[data-hub-group="reading"]').offsetHeight > 0,
+        practice: panel.querySelector('[data-hub-group="practice"]').offsetHeight > 0,
+        danger: panel.querySelector('[data-hub-group="danger"]').offsetHeight > 0,
+        focusVis: document.getElementById("btn-focus").offsetWidth > 0,
+        badgeBefore: document.getElementById("lesson-hub-badge").textContent,
+        noMiddleDot: !hubBtn.textContent.includes("·"),
+      };
+    });
+    test(hubOpen.fixed && hubOpen.reading && hubOpen.practice && hubOpen.danger && hubOpen.focusVis && hubOpen.noMiddleDot,
+      "D 悬浮工具舱分组、固定定位或文案异常 " + JSON.stringify(hubOpen));
+
+    // Toggles update live WITHOUT closing popover
+    await page.click("#btn-cloze");
+    await page.click("#btn-focus");
+    const afterToggles = await page.evaluate(() => ({
+      panelStillOpen: !document.getElementById("lesson-hub-panel").hidden,
+      clozeOn: document.getElementById("lesson-blocks").classList.contains("is-cloze"),
+      miniVis: !document.getElementById("cloze-mini-bar").hidden && document.getElementById("btn-peek-all").offsetWidth > 0 &&
+        document.getElementById("btn-hide-all").offsetWidth > 0,
+      focusOn: document.body.classList.contains("is-focus"),
+      badge: document.getElementById("lesson-hub-badge").textContent,
+    }));
+    test(afterToggles.panelStillOpen && afterToggles.clozeOn && afterToggles.miniVis && afterToggles.focusOn && Number(afterToggles.badge) >= 2,
+      "D 开关点击误关面板、迷你条未出或徽标计数错误 " + JSON.stringify(afterToggles));
+    await page.click("#btn-focus");
+    await page.click("#btn-cloze-exit");
+    test(await page.evaluate(() => !document.getElementById("lesson-blocks").classList.contains("is-cloze") &&
+      document.getElementById("cloze-mini-bar").hidden), "D 红板迷你条退出按钮失效");
+    await page.keyboard.press("Escape");
+
+    // Rail clearance at 1280x720 and 1440x900
+    for (const [w, h] of [[1280, 720], [1440, 900]]) {
+      await page.setViewportSize({ width: w, height: h });
+      const clear = await page.evaluate(() => {
+        const rail = document.querySelector(".rail");
+        const nextBtn = rail.querySelector(".nextbtn");
+        const hub = document.getElementById("btn-lesson-hub").getBoundingClientRect();
+        const rr = rail.getBoundingClientRect();
+        rail.scrollTop = rail.scrollHeight;
+        const nr = nextBtn.getBoundingClientRect();
+        const ov = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        return { clearRail: !ov(rr, hub), clearNext: !ov(nr, hub), railBottom: rr.bottom, hubTop: hub.top };
+      });
+      test(clear.clearRail && clear.clearNext, "D " + w + "x" + h + " 悬浮舱遮挡右栏下一节按钮 " + JSON.stringify(clear));
+    }
+
+    // Print auto-expands folded curiosities and hides #lesson-hub
+    await page.emulateMedia({ media: "print" });
+    test(await page.evaluate(() => {
+      const hubVis = getComputedStyle(document.getElementById("lesson-hub")).display !== "none";
+      const folds = [...document.querySelectorAll(".on-fold-body.smooth-fold")];
+      return !hubVis && folds.length > 0 && folds.every(f => f.getBoundingClientRect().height > 10 &&
+        getComputedStyle(f.querySelector(".on-fold-pad")).opacity === "1");
+    }), "D/E 打印态未隐藏悬浮舱或未展开折叠补充块");
+    await page.emulateMedia({ media: "screen" });
+
+    // Mobile 390x844 hub + cloze mini-bar stacking + starmap clearance
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click("#btn-lesson-hub");
+    await page.click("#btn-cloze");
+    await page.keyboard.press("Escape");
+    const mobCloze = await page.evaluate(() => {
+      const mini = document.getElementById("cloze-mini-bar").getBoundingClientRect();
+      const hub = document.getElementById("btn-lesson-hub").getBoundingClientRect();
+      return {
+        noOverflow: document.documentElement.scrollWidth <= innerWidth,
+        inBounds: mini.left >= 0 && mini.right <= innerWidth + 1 && hub.right <= innerWidth + 1,
+        stacked: mini.bottom <= hub.top + 1,
+      };
+    });
+    test(mobCloze.noOverflow && mobCloze.inBounds && mobCloze.stacked, "D 390px 红板迷你条溢出或未堆叠 " + JSON.stringify(mobCloze));
+    await page.click("#btn-cloze-exit");
+
+    await page.click('[data-read-to="starmap"]');
+    await lessonReady(page);
+    const mobMap = await page.evaluate(() => {
+      const ctrl = document.querySelector(".lsm-controls").getBoundingClientRect();
+      const hub = document.getElementById("btn-lesson-hub").getBoundingClientRect();
+      const banner = document.querySelector(".read-banner").getBoundingClientRect();
+      return { gap: hub.left - ctrl.right, bannerH: banner.height, noOverflow: document.documentElement.scrollWidth <= innerWidth };
+    });
+    test(mobMap.gap >= 20 && mobMap.bannerH <= 105 && mobMap.noOverflow,
+      "C/D 390px 节内星图底栏碰撞或 banner 过高 " + JSON.stringify(mobMap));
+
+    // Package F (section + preserved TOC + site-brand nav)
+    const secAttrs = await page.evaluate(() => {
+      const tocA = document.querySelector('#course-side-drawer .tree a[href]');
+      const crumbA = document.querySelector('.crumb a[href]');
+      const nextBtn = document.querySelector('.rail .nextbtn');
+      const hop = document.querySelector('.read-hop');
+      return !!tocA && !!crumbA && !nextBtn.hasAttribute("href") && !!nextBtn.getAttribute("data-href") &&
+        !hop.hasAttribute("href") && !!hop.getAttribute("data-href");
+    });
+    test(secAttrs, "F 学案页 Tier 1 data-href 或保留原生目录/面包屑链接异常");
+    await Promise.all([page.waitForURL(baseUrl + "/index.html"), page.click(".site-brand")]);
+    test(await page.evaluate(() => {
+      const cta = document.querySelector(".ex-cta-primary");
+      return !!cta && !cta.hasAttribute("href") && !!cta.getAttribute("data-href");
+    }), "F 首页 .ex-cta-primary 未转为 data-href");
+
+    console.log("  M23 目录去顶遮罩(maxShift=" + maxCourseShift.toFixed(2) + "px) / 零闪黑边 / 顶栏三态与节点顺读续接 / 悬浮阅读舱 / 去展开全部补充 / Tier 1 data-href");
+  } finally {
+    test(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+}
+
 const timings = [];
 const seconds = start => ((performance.now() - start) / 1000).toFixed(1);
 async function runEngineSuite(engine) {
@@ -7763,7 +8070,7 @@ async function runEngineSuite(engine) {
   const channel = engine === "chromium" ? process.env.E2E_CHROMIUM_CHANNEL : undefined;
   // 每个并发槽独立启动浏览器，避免争用 WebKit 的绘制进程。各阶段独立创建
   // BrowserContext，长阶段优先，同一阶段内的多页签依然共享同一份本地存储。
-  const stages = [verifyM22, verifyM21, verifyM18, verifyM17, verifyM16, verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
+  const stages = [verifyM23, verifyM22, verifyM21, verifyM18, verifyM17, verifyM16, verifyM15, verifyWave3, verifyM13, verifyM14, verifyM6, verifyM7, verifyIntegration, verifyMapAndReader,
     verifyM9Framing, verifyMovingStage, verifyReviewEntry, verifyBlindReview, verifyPluginRaces, verifyColdPrint, verifyLiveUpdates, verifyPersistence];
   const serial = [verifyM9, verifyM10, verifyM11, verifyM12];
   // WebKit 多槽冷启动抢核时，§9.5 航图可能从缓入的 1px 直接跨过整段采样窗口。

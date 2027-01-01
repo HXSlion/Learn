@@ -703,7 +703,7 @@ ${courseSubnav(nav)}
       <h1>${esc(code)} 术语词典 <span id="glp-count" aria-live="polite"></span></h1>
     </div>
     <div class="glp-head-acts">
-      <a class="lab-btn is-accent" href="${REL}review.html?course=${esc(course.id)}" data-press>快闪复盘</a>
+      <button type="button" class="lab-btn is-accent" data-href="${REL}review.html?course=${esc(course.id)}" data-press>快闪复盘</button>
     </div>
   </header>
 

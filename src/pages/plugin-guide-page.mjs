@@ -188,12 +188,12 @@ export function buildPluginGuidePage({ baseCss, docOverflowScript, sampleLessonH
   <section class="pg-top m-reveal">
     <div>
       <div class="pg-top-l">
-        <a class="lab-btn" href="settings.html#plugins">← 返回插件管理</a>
+        <button type="button" class="lab-btn" data-href="settings.html#plugins">← 返回插件管理</button>
         <h1>插件分类与注意事项</h1>
       </div>
       <p class="pg-sub">各课默认沿用全局设置。单独调整一门课后，以本课设置为准。开启全局纯净会暂停所有可选插件，退出后恢复各课原有设置。</p>
     </div>
-    <a class="lab-btn is-accent" href="${sample.href}">${IC("book")} 进入 ${sample.name} →</a>
+    <button type="button" class="lab-btn is-accent" data-href="${sample.href}">${IC("book")} 进入 ${sample.name} →</button>
   </section>
 
   <section class="pg-sec m-reveal">

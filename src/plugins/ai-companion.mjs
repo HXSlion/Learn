@@ -299,7 +299,7 @@ export function renderAiCompanionDrawer(askPayloads, { K }) {
         <h3 id="ask-d-title">${esc(first.title)}</h3>
       </div>
       <div class="ask-d-acts">
-        <a class="lab-btn is-ghost" id="ask-full-link" href="${esc(first.href)}" style="padding:5px 9px;font-size:12px">全页 ↗</a>
+        <button type="button" class="lab-btn is-ghost" id="ask-full-link" data-href="${esc(first.href)}" style="padding:5px 9px;font-size:12px">全页 ↗</button>
         <button type="button" class="ui-close-btn" id="close-ask" aria-label="关闭 AI 伴读"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
       </div>
     </div>
@@ -429,7 +429,7 @@ export const AI_COMPANION_JS = `
     var sess=item.sessions[curSessIdx]||item.sessions[0];
     kickerEl.textContent="锚定卡片 · "+(item.anchorLabel||"本节");
     titleEl.textContent=item.title;
-    fullLink.setAttribute("href",item.href);
+    fullLink.setAttribute("data-href",item.href);
     if(sess.originHref){
       originLink.setAttribute("href",sess.originHref);
       originLink.style.display="inline";

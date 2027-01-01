@@ -61,7 +61,7 @@ def check(p, need_probe=True, light=False):
 
     dead = 0
     h_noscript = re.sub(r'<script[\s\S]*?</script>', '', h)
-    for m in re.finditer(r'href="([^"#][^"]*)"', h_noscript):
+    for m in re.finditer(r'(?<![\w-])(?:data-)?href="([^"#][^"]*)"', h_noscript):
         u = m.group(1)
         if u.startswith(('http', 'mailto', 'data:')): continue
         # 锚点（#palette）与查询串是页内定位，去掉后才是要检查的文件路径

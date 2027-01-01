@@ -211,6 +211,7 @@ const HOME_CSS = `
 .ex-last-pill b{color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ex-cta-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
 .ex-cta-primary{
+  cursor:pointer;
   display:inline-flex;align-items:center;gap:10px;padding:12px 21px;
   border:2px solid var(--line);border-radius:14px;
   background:var(--accent);color:var(--on-accent);
@@ -442,7 +443,7 @@ const HOME_CSS = `
   column-gap:22px;row-gap:52px;padding-top:32px;
 }
 .dossier{
-  --fc:#15776F;
+  --fc:#15776F;cursor:pointer;
   position:relative;display:flex;flex-direction:column;gap:12px;
   text-decoration:none;color:inherit;
   background:var(--lab-surface);border:2px solid var(--line);
@@ -741,8 +742,8 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
       '<p class="ex-tagline">'+c.tagline+'</p>'+
       '<div class="ex-last-pill"><span>'+prog.prefix+'</span><b>'+escH(prog.lastSec)+'</b></div>'+
       '<div class="ex-cta-row">'+
-        '<a class="ex-cta-primary" href="'+c.courseHref+'">进入学习 →</a>'+
-        '<a class="lab-btn" href="'+prog.lastHref+'" style="padding:11px 16px;font-size:13.5px">'+prog.action+'</a>'+
+        '<button type="button" class="ex-cta-primary" data-href="'+c.courseHref+'">进入学习 →</button>'+
+        '<button type="button" class="lab-btn" data-href="'+prog.lastHref+'" style="padding:11px 16px;font-size:13.5px">'+prog.action+'</button>'+
       '</div>';
 
     var offset=CIRC*(1-prog.fraction);
@@ -877,7 +878,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
     return '<div class="binder-grid">'+list.map(function(c,ci){
       var fld=folderOf(c);
       var prog=progress.get(c.id);
-      return '<a class="dossier" data-cid="'+c.id+'" href="'+c.courseHref+'" data-tab="'+c.code+' '+escH(fld.name)+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
+      return '<article class="dossier" role="link" tabindex="0" data-cid="'+c.id+'" data-href="'+c.courseHref+'" data-tab="'+c.code+' '+escH(fld.name)+'" style="--fc:'+cMain(c)+';--bi:'+ci+'">'+
         '<div class="dos-top">'+
           '<div>'+(c.isPrivate&&PRIVATE_BADGE?'<div class="dos-meta-badges"><div class="dos-en" style="margin-bottom:0">'+c.en+'</div>'+PRIVATE_BADGE+'</div>':'<div class="dos-en">'+c.en+'</div>')+'<h3 class="dos-name">'+c.name+'</h3></div>'+
           '<div class="dos-motif">'+c.svgMotif+'</div>'+
@@ -885,7 +886,7 @@ export function buildHomePage({ courses, flat, examByCourse, katexCss, baseCss, 
         '<div class="dos-last">'+prog.prefix+'<b>'+escH(prog.lastSec)+'</b></div>'+
         '<div class="dos-prog-row"><div class="dos-bar"><i style="width:'+prog.pct+'%"></i></div><span class="dos-pct">'+prog.pct+"%"+'</span></div>'+
         '<div class="dos-foot"><small>'+c.readyCount+' / '+c.totalCount+' 节，'+c.chapterCount+' 章</small><span>进入课程主页 →</span></div>'+
-      '</a>';
+      '</article>';
     }).join("")+'</div>';
   }
 
@@ -1214,7 +1215,7 @@ ${siteTopbar({ rel: "", ctx: "学习空间" })}
       <span class="hrb-badge" id="hrb-badge">到期 0 题</span>
       <span id="hrb-txt">跨课薄弱点账本已同步</span>
     </div>
-    <a class="lab-btn is-accent" href="review.html" style="padding:6px 13px;font-size:12.5px">立即进入复盘台 →</a>
+    <button type="button" class="lab-btn is-accent" data-href="review.html" style="padding:6px 13px;font-size:12.5px">立即进入复盘台 →</button>
   </div>
 </main>
 

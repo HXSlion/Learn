@@ -1924,10 +1924,12 @@ body.has-topbar{
   display:flex;align-items:center;gap:12px;min-width:0;
 }
 .site-brand{
+  appearance:none;border:0;background:none;cursor:pointer;
   display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;
   font:800 18px/1 var(--round);color:var(--ink);text-decoration:none;
   letter-spacing:-.02em;padding:6px 0;
 }
+[role="link"][data-href]{cursor:pointer}
 .site-brand .dot{width:12px;height:12px;transition:transform var(--dur-spring,420ms) var(--ease-bounce,ease)}
 .site-brand:hover .dot{transform:scale(1.2)}
 .site-ctx{
@@ -2019,39 +2021,57 @@ body.has-topbar{
   padding:8px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
 }
 .course-subnav::-webkit-scrollbar{display:none}
-.course-subnav a{
+.course-subnav :is(a,button){
+  appearance:none;background:none;cursor:pointer;
   border:1px solid transparent;flex:none;text-decoration:none;color:var(--ink2);font:700 13px/1.4 var(--sans);
   border-radius:99px;padding:7px 14px;
 }
-.course-subnav a:hover{background:var(--lab-surface-2);color:var(--ink)}
-.course-subnav a[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
-.course-subnav a:focus-visible{outline-offset:-2px}
+.course-subnav :is(a,button):hover{background:var(--lab-surface-2);color:var(--ink)}
+.course-subnav :is(a,button)[aria-current]{color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--accent-soft)}
+.course-subnav :is(a,button):focus-visible{outline-offset:-2px}
 body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{display:none}
+.cp-topbar-slot{display:none;align-items:center;justify-content:center;min-width:0}
+.cp-view-switch{
+  display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  border:1px solid var(--lab-border-soft);background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
+  --thumb-bg:var(--night-pill-bg,var(--accent));--thumb-r:999px;white-space:nowrap;pointer-events:auto;
+}
+.cp-view-switch > button{
+  appearance:none;border:0;background:none;color:var(--ink2);cursor:pointer;
+  position:relative;min-height:32px;padding:0 12px;border-radius:999px;
+  font:700 12.5px/1 var(--sans);white-space:nowrap;
+}
+.cp-view-switch > button:not(.is-on,[aria-pressed="true"]):hover{
+  background:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));color:color-mix(in srgb,var(--accent) 70%,var(--ink));
+}
+.cp-view-switch > button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cp-topbar-slot .lab-slider-thumb{will-change:auto;transition-property:transform,opacity}
 @media(min-width:1024px){
+  .cp-topbar-slot{display:flex}
   .course-subnav:not(.cp-subnav-pill){display:none}
   .site-bar-in:has(.cp-subnav-pill,.cp-topbar-slot){
     display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
   }
   .site-bar-in:has(.cp-subnav-pill,.cp-topbar-slot) .site-actions{justify-self:end}
   .site-bar-in .cp-subnav-pill{display:flex;min-width:0;padding:3px;gap:1px}
-  .cp-subnav-pill a{padding:7px 10px;font-size:12px}
+  .cp-subnav-pill :is(a,button){padding:7px 10px;font-size:12px}
 }
 @media(min-width:1024px) and (max-width:1240px){
   .site-bar-in:has(.cp-subnav-pill,.cp-topbar-slot) :is(.site-kbd,.site-search-lbl,.site-set-lbl){display:none}
-  .site-bar-in .cp-subnav-pill a{padding-inline:8px}
+  .site-bar-in .cp-subnav-pill :is(a,button){padding-inline:8px}
 }
 @media(max-width:1023px){
   .course-subnav{padding-block:4px}
-  .course-subnav a{display:inline-flex;align-items:center;min-height:40px}
+  .course-subnav :is(a,button){display:inline-flex;align-items:center;min-height:40px}
 }
 @media(max-width:600px){
   .site-rev-lbl{display:none}
   .site-actions .site-rev-btn{width:34px;padding-inline:0}
   .course-subnav{padding-inline:12px}
-  .course-subnav a{padding-inline:18px}
+  .course-subnav :is(a,button){padding-inline:18px}
 }
 @media(max-width:420px){
-  .course-subnav a{padding-inline:12px}
+  .course-subnav :is(a,button){padding-inline:12px}
 }
 @media(max-width:410px){
   .site-actions [data-lab-theme] span{display:none}
@@ -2156,9 +2176,9 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   @media(prefers-reduced-motion:reduce){
     html:not([data-style="brutalist"]) body:not([data-cp-atlas]) .site-bar{transition:none}
   }
-  /* 画布上仅胶囊接收点击，其余区域可拖拽和缩放。 */
+  /* 画布上仅胶囊接收点击，其余区域可拖拽和缩放。显式置透明边色杜绝退画布时 border-color 从 currentColor 闪线。 */
   body[data-cp-atlas] .site-bar{
-    background:none;border:0;box-shadow:none;pointer-events:none;
+    background:none;border:0;border-bottom-color:transparent;box-shadow:none;pointer-events:none;
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
   body[data-cp-atlas] :is(.site-brand,.site-actions,.cp-subnav-pill,.cp-view-switch){
@@ -2173,7 +2193,7 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   body[data-cp-atlas] .site-brand{padding:9px 14px}
   body[data-cp-atlas] .site-actions{gap:2px;padding:3px}
   html body[data-cp-atlas] .site-bar .site-actions .lab-btn{
-    background:transparent;border:0;border-radius:99px;box-shadow:none;color:var(--ink);min-height:32px;
+    background:transparent;border:0;border-color:transparent;border-radius:99px;box-shadow:none;color:var(--ink);min-height:32px;
   }
   html body[data-cp-atlas] .site-bar .site-actions .lab-btn:hover{background:var(--lab-surface-3)}
   html:not([data-style="brutalist"]) .site-brand .dot,
@@ -2966,19 +2986,22 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
   html[data-style="brutalist"] body.is-open-layout .on-nv-btn{
     border-color:var(--line);
   }
-  @media screen and (max-width:720px){
+  html[data-style="brutalist"] .lesson-hub-btn,
+  html[data-style="brutalist"] .lesson-hub-panel,
+  html[data-style="brutalist"] .cloze-mini-bar{
+    border:2px solid var(--line);
+    background:var(--lab-surface);
+    box-shadow:3px 3px 0 var(--line);
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  html[data-style="brutalist"] .cp-view-switch{
+    border:2px solid var(--line);
+    background:var(--lab-surface);
+    box-shadow:2px 2px 0 var(--line);
+  }
+  @media screen and (max-width:1023px){
     html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock{
       background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin-bottom:12px;
-    }
-    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools{
-      background:transparent;border:1px solid transparent;box-shadow:none;color:var(--ink2);
-      border-radius:999px;padding:0 10px;min-height:40px;font-weight:750;
-    }
-    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools:hover{
-      background:var(--lab-surface-2);color:var(--ink);transform:none;
-    }
-    html body.xa:not(.mv-alt) .app > main:has(#mv-scroll.is-on[data-read-mode="scroll"]) > .lesson-dock .lesson-tools[aria-expanded="true"]{
-      background:var(--selection-bg,var(--accent-soft));border-color:var(--selection-line,var(--accent));color:var(--ink);
     }
   }
 }
@@ -2997,8 +3020,8 @@ body[data-cp-atlas] .cp-wrap>.course-subnav,.course-subnav.cp-subnav-pill{displa
     color:var(--ink);background:var(--selection-bg);box-shadow:inset 0 0 0 1px var(--selection-line);
   }
   body.xa [data-slide-group] > .is-on :is(.katex,.rv-private-badge,.arena-badge){color:inherit}
-  body.xa :is(.site-ctx-btn[aria-expanded="true"],.course-subnav a[aria-current],.switch-pill[aria-pressed="true"],
-      [data-gl-toggle][aria-pressed="true"],.cp-panel button[aria-pressed="true"],.set-nav-btn.is-on,.band-pill.is-on,
+  body.xa :is(.site-ctx-btn[aria-expanded="true"],.course-subnav :is(a,button)[aria-current],.switch-pill[aria-pressed="true"],
+      .lhub-item[aria-pressed="true"],[data-gl-toggle][aria-pressed="true"],.cp-panel button[aria-pressed="true"],.set-nav-btn.is-on,.band-pill.is-on,
       .v-pill.is-on,.opt-pill.is-on,.mp-mini-seg button.is-on,.gs-chip.is-on,.cs-pill.is-on,.tool-chip.is-on,
       .fig-chip-btn.is-on,.err-tag-btn.is-on,.tr-blind-btn.is-on,.on-tok.is-on,.on-pf-tag.is-on,
       .rv-chip.is-on,.rv-sk-pill.is-on,.rv-tbtn.is-on,.glp-wk.is-on,.glp-ico-btn.is-weak-on,.code-st-btn.is-on,.grd-hint-btn.is-on){
@@ -3781,24 +3804,6 @@ html[data-motion="off"] .sm-map,html[data-motion="off"] .sm-map *,html[data-moti
 }
 body.has-topbar{--nav-h:var(--topbar-h,56px);--cp-gutter:clamp(12px,2.5vw,42px)}
 body.has-topbar .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-.cp-topbar-slot{display:none;align-items:center;justify-content:center;min-width:0}
-@media(min-width:1024px){
-  .cp-topbar-slot{display:flex}
-}
-.cp-view-switch{
-  display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
-  border:1px solid var(--lab-border-soft);background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
-  --thumb-bg:var(--action);--thumb-r:999px;white-space:nowrap;pointer-events:auto;
-}
-.cp-view-switch > button{
-  appearance:none;border:0;background:none;color:var(--ink2);cursor:pointer;
-  position:relative;min-height:32px;padding:0 12px;border-radius:999px;
-  font:700 12.5px/1 var(--sans);white-space:nowrap;
-}
-.cp-view-switch > button:not(.is-on,[aria-pressed="true"]):hover{
-  background:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));color:color-mix(in srgb,var(--accent) 70%,var(--ink));
-}
-.cp-view-switch > button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 body.has-topbar main.cp-wrap{
   --gutter:var(--cp-gutter);--tint:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));
   --hud-top:calc(var(--nav-h) + var(--head-h,110px));--hud-bottom:90px;
@@ -3836,12 +3841,12 @@ body.has-topbar main.cp-wrap{
 .cp-title h1{margin:0;font:750 clamp(17px,1.35vw,20px)/1.28 var(--round);letter-spacing:-.02em;color:var(--ink)}
 .cp-title-sep{display:inline-block;margin:0 .32em;font-weight:400;font-size:.82em;color:var(--ink2);opacity:.55}
 .cp-controls{font:650 12.5px/1.3 var(--sans)}
-.cp-controls a,.cp-state,.cp-chip,.cp-tier{
+.cp-controls :is(a,button),.cp-state,.cp-chip,.cp-tier{
   display:inline-flex;gap:6px;align-items:center;color:var(--accent);font-weight:700;background:var(--tint);padding:6px 13px;border-radius:999px;
 }
 .cp-state::before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
-.cp-controls a,.cp-controls a:hover{color:var(--on-accent);background:var(--action)}
-.cp-controls a:hover{box-shadow:var(--lift)}
+.cp-controls :is(a,button),.cp-controls :is(a,button):hover{color:var(--on-accent);background:var(--action)}
+.cp-controls :is(a,button):hover{box-shadow:var(--lift)}
 .cp-dock{position:relative;font:700 13px/1.3 var(--sans);white-space:nowrap;gap:6px}
 .cp-dock,.cp-wrap .sm-actions,[data-course-view="map"] .cp-title{
   border:1px solid var(--hair);border-radius:999px;padding:5px;background:var(--paper);box-shadow:var(--lift);
@@ -3855,7 +3860,7 @@ body.has-topbar main.cp-wrap{
 .cp-dock .cp-view-switch > button,.cp-dock .cp-trigger{
   position:relative;min-height:36px;padding:0 12px;border-radius:99px;font-size:13px;
 }
-.cp-dock button:not(.is-on,[aria-pressed="true"]):enabled:hover,.cp-trigger[aria-expanded="true"],.cp-menu a:hover{background:var(--tint);color:var(--hud-ink)}
+.cp-dock button:not(.is-on,[aria-pressed="true"]):enabled:hover,.cp-trigger[aria-expanded="true"],.cp-menu :is(a,button):hover{background:var(--tint);color:var(--hud-ink)}
 .cp-trigger{position:relative}
 .cp-trigger::after{content:"▾";display:inline-block;margin-left:5px;transition:transform 160ms var(--ease-apple)}
 .cp-trigger[aria-expanded="true"]::after{transform:rotate(180deg)}
@@ -3885,14 +3890,14 @@ body.has-topbar main.cp-wrap{
 .cp-panel .sm-filter{min-height:34px;flex:1;border-radius:99px;white-space:nowrap}
 .cp-tree-exams{display:none}
 .sm-map[data-layout="tree"] #cp-filter .cp-tree-exams{display:block}
-.cp-tree-exams a{display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:42px;border-radius:12px;color:var(--primary-ink);text-decoration:none}
-.cp-tree-exams a:is(:hover,:focus-visible){background:var(--lab-surface-2)}
-.cp-tree-exams a::after{content:"↗";margin-left:auto}
+.cp-tree-exams :is(a,button){width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:42px;border-radius:12px;color:var(--primary-ink);text-decoration:none}
+.cp-tree-exams :is(a,button):is(:hover,:focus-visible){background:var(--lab-surface-2)}
+.cp-tree-exams :is(a,button)::after{content:"↗";margin-left:auto}
 .cp-tree-exams svg{width:16px;height:16px}
 #cp-exams:not(:empty){margin-block:4px;padding-block:4px;border-block:1px solid var(--hair)}
-#cp-exams a{font-weight:600}
+#cp-exams :is(a,button){font-weight:600}
 .cp-panel .cp-back{color:var(--hud-ink);margin-bottom:10px;padding:6px}
-.cp-row a:hover{text-decoration:underline}
+.cp-row :is(a,button):hover{text-decoration:underline}
 .cp-row{justify-content:space-between;line-height:1.5}
 .cp-row h2{font:800 18px/1.4 var(--round);margin:0 0 2px}
 .cp-row>a,.cp-row>button{color:var(--hud-ink);padding:6px}
@@ -3938,8 +3943,8 @@ body.has-topbar main.cp-wrap{
 #skill-map-host .sm-search{right:var(--gutter);z-index:7}
 #skill-map-host .sm-fit{gap:4px}
 
-/* 独立全视口内层滚动目录容器：顶栏与星图零水平跳变。 */
-[data-course-view="catalog"] .cp-head{background:var(--bg)}
+/* 独立全视口内层滚动目录容器：目录态头部随正文自然上滚，无顶部纯色遮挡。 */
+[data-course-view="catalog"] .cp-head{position:relative;top:auto;left:auto;right:auto;background:none}
 #pane-ledger{
   position:fixed;inset:var(--nav-h) 0 0 0;z-index:1;
   overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--bg);
@@ -3949,13 +3954,13 @@ body.has-topbar main.cp-wrap{
   position:relative;max-width:1150px;margin:0 auto;
   display:grid;grid-template-columns:246px minmax(0,780px);gap:clamp(30px,5vw,72px);
   align-items:start;justify-content:space-between;
-  padding:calc(var(--head-h,110px) + 16px) var(--gutter) 12vh;
+  padding:16px var(--gutter) 12vh;
 }
 .cp-index-rail{display:contents}
 .vmap-jumps[data-slide-group]{position:sticky;overflow:auto}
 .vmap-jumps{
   --thumb-bg:var(--action);--thumb-r:999px;
-  top:calc(var(--head-h,110px) + 16px);max-height:calc(100dvh - var(--hud-top) - 36px);
+  top:16px;max-height:calc(100dvh - var(--nav-h) - 36px);
   padding:6px;display:flex;flex-direction:column;gap:6px;overflow:auto;scrollbar-width:thin;
 }
 .cp-index{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:12px 22px;border-radius:999px;font:700 13px/1.6 var(--sans)}
@@ -3977,7 +3982,7 @@ body.has-topbar main.cp-wrap{
   .cp-index.is-on span{color:var(--ink)}
 }
 .cp-flow{min-width:0;overflow-wrap:anywhere}
-.cp-chapter{display:grid;gap:20px;scroll-margin-top:calc(var(--head-h,110px) + 16px)}
+.cp-chapter{display:grid;gap:20px;scroll-margin-top:16px}
 .cp-chapter+.cp-chapter{margin-top:64px}
 .cp-chapter h2{margin:0 0 6px;font:800 clamp(22px,2vw,28px)/1.48 var(--round);text-wrap:balance}
 .cp-chapter h2 span{display:flex;align-items:center;gap:16px;font:750 13px/1.8 var(--sans);color:var(--accent);margin-bottom:8px;letter-spacing:.12em}
@@ -3988,6 +3993,7 @@ body.has-topbar main.cp-wrap{
 .cp-relearn{position:absolute;right:16px;bottom:18px}
 .cp-relearn:hover,.sm-preview .sm-relearn:hover{color:var(--accent);text-decoration:underline}
 .cp-entry,.l-exam-row{
+  cursor:pointer;width:100%;text-align:left;
   padding:26px clamp(22px,3vw,36px);border:1px solid var(--hair);border-radius:18px;background:var(--paper);box-shadow:var(--lift);
   transition:border-color 180ms,box-shadow 180ms;
 }
@@ -4034,7 +4040,7 @@ body.has-topbar main.cp-wrap{
   .cp-title h1{font-size:clamp(16px,4.2vw,19px)}
   .cp-dock{align-self:end}
   .cp-wrap .cp-panel{font-size:13px}
-  .cp-controls a{font-size:12px;padding:5px 10px}
+  .cp-controls :is(a,button){font-size:12px;padding:5px 10px}
   #skill-map-host .sm-actions{bottom:14px;gap:1px;padding:4px}
   #skill-map-host .sm-mini{bottom:14px;width:min(24vw,106px)}
   #skill-map-host .sm-actions button{min-width:28px;min-height:34px;padding-inline:5px}
@@ -4081,7 +4087,7 @@ body.has-topbar main.cp-wrap{
   .cp-title-body{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;width:100%}
   .cp-title h1{font-size:15px;line-height:1.22;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .cp-controls{flex:none}
-  .cp-controls a{font-size:11.5px;padding:3px 9px}
+  .cp-controls :is(a,button){font-size:11.5px;padding:3px 9px}
   .cp-wrap[data-course-view="map"] .cp-head{gap:3px;padding:0 var(--gutter) 0}
   .cp-wrap[data-course-view="map"] .cp-title{gap:2px;padding:4px 10px}
   .cp-wrap[data-course-view="map"] .cp-dock{padding:1px 3px}
@@ -4133,7 +4139,7 @@ body.has-topbar main.cp-wrap{
 <header class="site-bar">
   <div class="site-bar-in">
     <div class="site-bar-l">
-      <a class="site-brand" href="../../index.html"><span class="dot"></span><span>Learn</span><span class="site-home">← 学习空间</span></a>
+      <button type="button" class="site-brand" data-href="../../index.html" aria-label="Learn 首页"><span class="dot"></span><span>Learn</span><span class="site-home">← 学习空间</span></button>
 
     </div>
 <div class="cp-topbar-slot" id="cp-topbar-slot">
@@ -4145,9 +4151,9 @@ body.has-topbar main.cp-wrap{
     </div>
     <div class="site-actions">
       <button type="button" class="lab-btn is-ghost site-search-btn" data-open-search aria-label="全局搜索"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="site-search-lbl">搜索</span><kbd class="site-kbd">⌘K</kbd></button>
-      <a class="lab-btn is-ghost site-rev-btn" href="../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></a>
+      <button type="button" class="lab-btn is-ghost site-rev-btn" data-href="../../review.html" data-open-review aria-label="复盘台"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span class="site-rev-lbl">复盘</span></button>
       <button type="button" class="lab-btn" data-lab-theme aria-pressed="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></svg><span>夜读</span></button>
-      <a class="lab-btn is-ghost" href="../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></a>
+      <button type="button" class="lab-btn is-ghost" data-href="../../settings.html" data-open-settings aria-label="设置"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="site-set-lbl">设置</span></button>
     </div>
   </div>
 </header>
@@ -4160,21 +4166,21 @@ body.has-topbar main.cp-wrap{
       </div>
       <div class="cp-title-body">
         <h1 style="view-transition-name:vt-ct-biol110">综合科学<span class="cp-title-sep" aria-hidden="true">/</span>生物学</h1>
-        <div class="cp-controls"><a class="ah-resume-card" id="cp-resume" hidden></a></div>
+        <div class="cp-controls"><button type="button" class="ah-resume-card" id="cp-resume" hidden></button></div>
       </div>
     </div>
     <div class="cp-dock">
       <button type="button" class="cp-trigger" id="cp-more" aria-label="更多工具" aria-controls="cp-tools" aria-expanded="false">更多<span class="cp-long">工具</span></button>
       <nav class="cp-panel cp-menu cp-links" id="cp-tools" aria-label="课程工具" hidden tabindex="-1">
-        <a href="glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>双语术语词典</a>
-        <a href="../../review.html?course=biol110"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>分课复盘<small id="cp-rev-badge"></small></a>
-        <div id="cp-exams"><a href="exam-midterm.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W1–W4 期中复习（12 盲测 + 15 快判）</a><a href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>期末全书复习（15 盲测 + 18 快判）</a></div>
+        <button type="button" data-href="glossary.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>双语术语词典</button>
+        <button type="button" data-href="../../review.html?course=biol110"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>分课复盘<small id="cp-rev-badge"></small></button>
+        <div id="cp-exams"><button type="button" data-href="exam-midterm.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>W1–W4 期中复习（12 盲测 + 15 快判）</button><button type="button" data-href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>期末全书复习（15 盲测 + 18 快判）</button></div>
         <button type="button" aria-expanded="false" aria-controls="cp-plugins"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h1a2 2 0 1 0 0-4h-1V6a1 1 0 0 0-1-1h-4V4Z"/></svg>本课插件<small id="r-pl-cnt"></small> →</button>
       </nav>
       <section class="cp-panel" id="cp-plugins" aria-labelledby="cp-pl-heading" tabindex="-1" hidden>
     <button type="button" class="cp-back" id="cp-back">← 更多工具</button>
     <div class="cp-row"><div><h2 id="cp-pl-heading">本课插件开关</h2><small>配备 5/8，仅影响本课程</small></div>
-      <a href="../../settings.html">全局设置 →</a>
+      <button type="button" data-href="../../settings.html" data-open-settings>全局设置 →</button>
     </div>
     <div class="cp-row" id="cp-pure" hidden>全局纯净模式已暂停所有插件<button type="button" id="cp-unmute">关闭全局纯净模式</button></div>
     <div class="cp-row cp-base"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg> L1 基础阅读<span>常开锁定</span></div>
@@ -4211,7 +4217,7 @@ body.has-topbar main.cp-wrap{
       <i aria-hidden="true"></i>
     </button></div>
     <div id="cp-error" role="alert"></div>
-    <div class="cp-row"><a href="../../plugin-guide.html">插件分级说明 →</a></div>
+    <div class="cp-row"><button type="button" data-href="../../plugin-guide.html">插件分级说明 →</button></div>
   </section>
     </div>
   </header>
@@ -4219,7 +4225,7 @@ body.has-topbar main.cp-wrap{
     <div id="skill-map-host"></div>
     <button type="button" class="cp-trigger" id="cp-filter-btn" aria-controls="cp-filter" aria-expanded="false">筛选</button>
     <section class="cp-panel" id="cp-filter" aria-label="筛选与画布操作" tabindex="-1" hidden>
-      <nav class="cp-tree-exams" aria-label="考前冲刺"><a href="exam-midterm.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>期中冲刺</a><a href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>期末冲刺</a></nav>
+      <nav class="cp-tree-exams" aria-label="考前冲刺"><button type="button" data-href="exam-midterm.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>期中冲刺</button><button type="button" data-href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>期末冲刺</button></nav>
     </section>
   </div>
   <div class="cp-catalog" id="pane-ledger" tabindex="-1" hidden>
@@ -4241,7 +4247,7 @@ body.has-topbar main.cp-wrap{
       第 7 周<small>0/4</small><span>病毒、原核生物、植物信号与动物免疫</span></a></nav>
       </div>
       <div class="cp-flow" id="ledger-groups"><section class="cp-chapter" id="chapter-w1">
-      <h2><span>第 1 周</span>生命主题、生物大分子与细胞结构</h2><div class="cp-card"><a class="cp-entry" href="w1/1.1/index.html" data-sec="1.1" data-lesson="biol110/w1/1.1" data-published="true">
+      <h2><span>第 1 周</span>生命主题、生物大分子与细胞结构</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w1/1.1/index.html" data-sec="1.1" data-lesson="biol110/w1/1.1" data-published="true">
         <h3><span>§1.1</span>生命科学的五大主题与科学方法</h3>
         <p>从细胞到生态系统，用五大主题组织观察。以自然选择为例，分清哪些是观察，哪些是推论，哪些预测可以检验。</p>
         <div class="cp-meta">
@@ -4252,10 +4258,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
           <span class="cp-chip cp-bridge">跨课桥</span>
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w1/1.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w1/1.2/index.html" data-sec="1.2" data-lesson="biol110/w1/1.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w1/1.2/index.html" data-sec="1.2" data-lesson="biol110/w1/1.2" data-published="true">
         <h3><span>§1.2</span>生物大分子（上）：脱水缩合、碳水化合物与脂质</h3>
         <p>同样是葡萄糖，为什么能组成性质迥异的淀粉和纤维素？从连接方式解释多糖的功能，再用磷脂的两亲性解释膜的形成。</p>
         <div class="cp-meta">
@@ -4266,10 +4272,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w1/1.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w1/1.3/index.html" data-sec="1.3" data-lesson="biol110/w1/1.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w1/1.3/index.html" data-sec="1.3" data-lesson="biol110/w1/1.3" data-published="true">
         <h3><span>§1.3</span>生物大分子（下）：蛋白质四级折叠与核酸方向性</h3>
         <p>从氨基酸侧链解释蛋白质为何能折成特定形状，再沿核酸骨架辨认两端。两类分子的结构分别关系到酶的活性和遗传信息的复制。</p>
         <div class="cp-meta">
@@ -4280,10 +4286,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w1/1.3" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w1/1.4/index.html" data-sec="1.4" data-lesson="biol110/w1/1.4" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w1/1.4/index.html" data-sec="1.4" data-lesson="biol110/w1/1.4" data-published="true">
         <h3><span>§1.4</span>细胞结构与内膜系统：原核/真核边界与分泌快递线</h3>
         <p>先辨认细胞内的区室，再跟踪分泌蛋白从核糖体到细胞外的路线。根据运输中断的位置，推断受影响的细胞结构。</p>
         <div class="cp-meta">
@@ -4294,12 +4300,12 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w1/1.4" hidden>重学本节</button>
       </div>
     </section>
 <section class="cp-chapter" id="chapter-w2">
-      <h2><span>第 2 周</span>细胞膜运输、细胞信号传导与 Lab 1</h2><div class="cp-card"><a class="cp-entry" href="w2/2.1/index.html" data-sec="2.1" data-lesson="biol110/w2/2.1" data-published="true">
+      <h2><span>第 2 周</span>细胞膜运输、细胞信号传导与 Lab 1</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w2/2.1/index.html" data-sec="2.1" data-lesson="biol110/w2/2.1" data-published="true">
         <h3><span>§2.1</span>细胞膜：流动镶嵌模型、渗透压与跨膜运输</h3>
         <p>从膜的选择透过性判断水的净流向，再根据梯度和能量来源区分运输方式。质子梯度还会出现在呼吸和光合作用中。</p>
         <div class="cp-meta">
@@ -4310,10 +4316,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w2/2.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w2/2.2/index.html" data-sec="2.2" data-lesson="biol110/w2/2.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w2/2.2/index.html" data-sec="2.2" data-lesson="biol110/w2/2.2" data-published="true">
         <h3><span>§2.2</span>细胞信号传导（上）：三类膜受体与第二信使级联</h3>
         <p>胞外信号如何引起胞内变化？从配体的性质判断受体位置，沿两条第二信使通路找出信号放大的环节。</p>
         <div class="cp-meta">
@@ -4324,10 +4330,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w2/2.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w2/2.3/index.html" data-sec="2.3" data-lesson="biol110/w2/2.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w2/2.3/index.html" data-sec="2.3" data-lesson="biol110/w2/2.3" data-published="true">
         <h3><span>§2.3</span>细胞信号传导（下）：应答特异性、凋亡与胰岛素通路</h3>
         <p>比较不同细胞对同一信号的反应，再用胰岛素和凋亡通路解释信号如何改变葡萄糖摄取或细胞命运。</p>
         <div class="cp-meta">
@@ -4338,10 +4344,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w2/2.3" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w2/2.4/index.html" data-sec="2.4" data-lesson="biol110/w2/2.4" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w2/2.4/index.html" data-sec="2.4" data-lesson="biol110/w2/2.4" data-published="true">
         <h3><span>§2.4</span>Lab 1 专题：实验安全、微量移液器校准与误差分析</h3>
         <p>把科学方法用在一组重复测量上。从均值与分散程度区分准确度和精密度，说明数据能支持怎样的结论。</p>
         <div class="cp-meta">
@@ -4352,12 +4358,12 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w2/2.4" hidden>重学本节</button>
       </div>
     </section>
 <section class="cp-chapter" id="chapter-w3">
-      <h2><span>第 3 周</span>细胞呼吸、光合作用、有丝分裂与 Lab 2</h2><div class="cp-card"><a class="cp-entry" href="w3/3.1/index.html" data-sec="3.1" data-lesson="biol110/w3/3.1" data-published="true">
+      <h2><span>第 3 周</span>细胞呼吸、光合作用、有丝分裂与 Lab 2</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w3/3.1/index.html" data-sec="3.1" data-lesson="biol110/w3/3.1" data-published="true">
         <h3><span>§3.1</span>细胞呼吸（上）：氧化还原、糖酵解与柠檬酸循环</h3>
         <p>跟踪葡萄糖中的碳和电子，区分哪些步骤释放二氧化碳，哪些步骤产生还原型电子载体。这些载体把电子送往呼吸链。</p>
         <div class="cp-meta">
@@ -4368,10 +4374,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w3/3.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w3/3.2/index.html" data-sec="3.2" data-lesson="biol110/w3/3.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w3/3.2/index.html" data-sec="3.2" data-lesson="biol110/w3/3.2" data-published="true">
         <h3><span>§3.2</span>细胞呼吸（下）：氧化磷酸化、化学渗透与无氧发酵</h3>
         <p>沿线粒体内膜区分电子传递、质子回流和 ATP 合成。再看发酵如何再生 NAD⁺，让糖酵解得以继续。</p>
         <div class="cp-meta">
@@ -4382,10 +4388,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w3/3.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w3/3.3/index.html" data-sec="3.3" data-lesson="biol110/w3/3.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w3/3.3/index.html" data-sec="3.3" data-lesson="biol110/w3/3.3" data-published="true">
         <h3><span>§3.3</span>光合作用：光反应、卡尔文循环与 C3/C4/CAM</h3>
         <p>把呼吸中的化学渗透原理带到叶绿体，追踪光反应如何为碳固定供能。比较 C₄ 和 CAM 植物如何在空间或时间上分隔固碳过程。</p>
         <div class="cp-meta">
@@ -4396,10 +4402,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w3/3.3" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w3/3.4/index.html" data-sec="3.4" data-lesson="biol110/w3/3.4" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w3/3.4/index.html" data-sec="3.4" data-lesson="biol110/w3/3.4" data-published="true">
         <h3><span>§3.4</span>细胞周期与有丝分裂：分子检查点与癌变逻辑</h3>
         <p>沿细胞周期分别记录染色体数和 DNA 含量，再用检查点解释细胞何时能进入下一阶段。这是比较两类分裂的起点。</p>
         <div class="cp-meta">
@@ -4410,10 +4416,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w3/3.4" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w3/3.5/index.html" data-sec="3.5" data-lesson="biol110/w3/3.5" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w3/3.5/index.html" data-sec="3.5" data-lesson="biol110/w3/3.5" data-published="true">
         <h3><span>§3.5</span>Lab 2 专题：紫外分光光度计、标准曲线与茚三酮显色</h3>
         <p>把氨基酸的化学性质与显色联系起来。读标准曲线时，判断吸光度对应的浓度是否在可信范围内。</p>
         <div class="cp-meta">
@@ -4424,12 +4430,12 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w3/3.5" hidden>重学本节</button>
       </div>
     </section>
 <section class="cp-chapter" id="chapter-w4">
-      <h2><span>第 4 周</span>减数分裂、孟德尔遗传、连锁作图与 Lab 3</h2><div class="cp-card"><a class="cp-entry" href="w4/4.1/index.html" data-sec="4.1" data-lesson="biol110/w4/4.1" data-published="true">
+      <h2><span>第 4 周</span>减数分裂、孟德尔遗传、连锁作图与 Lab 3</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w4/4.1/index.html" data-sec="4.1" data-lesson="biol110/w4/4.1" data-published="true">
         <h3><span>§4.1</span>有性生活史与减数分裂：三大特有事件与遗传变异</h3>
         <p>以有丝分裂为参照，辨认两次减数分裂分别分开的结构。用交换和独立分配解释配子的遗传差异。</p>
         <div class="cp-meta">
@@ -4440,10 +4446,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w4/4.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w4/4.2/index.html" data-sec="4.2" data-lesson="biol110/w4/4.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w4/4.2/index.html" data-sec="4.2" data-lesson="biol110/w4/4.2" data-published="true">
         <h3><span>§4.2</span>孟德尔遗传学：两大定律、概率法则与非孟德尔拓展</h3>
         <p>根据减数分裂中的染色体行为计算配子概率，推算后代的性状比例。再用显性关系和基因互作解释比例为何变化。</p>
         <div class="cp-meta">
@@ -4454,10 +4460,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
           <span class="cp-chip cp-bridge">跨课桥</span>
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w4/4.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w4/4.3/index.html" data-sec="4.3" data-lesson="biol110/w4/4.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w4/4.3/index.html" data-sec="4.3" data-lesson="biol110/w4/4.3" data-published="true">
         <h3><span>§4.3</span>染色体遗传基础：伴性遗传、连锁作图与不分离异常</h3>
         <p>当后代比例偏离独立分配的预期时，检查基因所在的染色体。用重组率估计图距，用配子类型判断不分离发生的阶段。</p>
         <div class="cp-meta">
@@ -4468,10 +4474,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
           <span class="cp-chip cp-bridge">跨课桥</span>
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w4/4.3" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w4/4.4/index.html" data-sec="4.4" data-lesson="biol110/w4/4.4" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w4/4.4/index.html" data-sec="4.4" data-lesson="biol110/w4/4.4" data-published="true">
         <h3><span>§4.4</span>Lab 3 专题：光学显微镜、大蒜根尖有丝分裂与分裂指数</h3>
         <p>把有丝分裂示意图与根尖视野中的染色体形态对应起来。根据各期细胞计数计算分裂指数，说明取样对结果的影响。</p>
         <div class="cp-meta">
@@ -4482,13 +4488,13 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期中、期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w4/4.4" hidden>重学本节</button>
       </div>
-<a class="l-exam-row" href="exam-midterm.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> W1–W4 期中复习（12 盲测 + 15 快判）</a>
+<button type="button" class="l-exam-row" data-href="exam-midterm.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> W1–W4 期中复习（12 盲测 + 15 快判）</button>
     </section>
 <section class="cp-chapter" id="chapter-w5">
-      <h2><span>第 5 周</span>DNA 复制、中心法则、基因表达调控与 Lab 4</h2><div class="cp-card"><a class="cp-entry" href="w5/5.1/index.html" data-sec="5.1" data-lesson="biol110/w5/5.1" data-published="true">
+      <h2><span>第 5 周</span>DNA 复制、中心法则、基因表达调控与 Lab 4</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w5/5.1/index.html" data-sec="5.1" data-lesson="biol110/w5/5.1" data-published="true">
         <h3><span>§5.1</span>DNA 结构与半保留复制：前导链、后随链与错配修复</h3>
         <p>从经典实验读出半保留复制的证据，再用核酸链的方向解释为什么复制叉两侧的合成方式不同。</p>
         <div class="cp-meta">
@@ -4499,10 +4505,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w5/5.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w5/5.2/index.html" data-sec="5.2" data-lesson="biol110/w5/5.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w5/5.2/index.html" data-sec="5.2" data-lesson="biol110/w5/5.2" data-published="true">
         <h3><span>§5.2</span>基因表达：转录、真核 RNA 加工与核糖体翻译</h3>
         <p>沿 DNA、RNA 和多肽之间的信息流，区分模板链与编码链。把剪接和密码子读法联系起来，判断序列变化可能影响哪一步。</p>
         <div class="cp-meta">
@@ -4513,10 +4519,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w5/5.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w5/5.3/index.html" data-sec="5.3" data-lesson="biol110/w5/5.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w5/5.3/index.html" data-sec="5.3" data-lesson="biol110/w5/5.3" data-published="true">
         <h3><span>§5.3</span>原核基因表达调控：lac 与 trp 操纵子机制</h3>
         <p>用转录调控解释细菌如何响应营养变化。对照两类操纵子，区分解除阻遏和增强转录各自的作用。</p>
         <div class="cp-meta">
@@ -4527,10 +4533,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w5/5.3" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w5/5.4/index.html" data-sec="5.4" data-lesson="biol110/w5/5.4" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w5/5.4/index.html" data-sec="5.4" data-lesson="biol110/w5/5.4" data-published="true">
         <h3><span>§5.4</span>真核基因表达调控、表观遗传与癌症分子基础</h3>
         <p>同一套 DNA 如何产生不同类型的细胞？沿染色质、转录和 RNA 调控寻找差异，再对照促生长信号过强和抑癌功能受损的后果。</p>
         <div class="cp-meta">
@@ -4541,10 +4547,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w5/5.4" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w5/5.5/index.html" data-sec="5.5" data-lesson="biol110/w5/5.5" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w5/5.5/index.html" data-sec="5.5" data-lesson="biol110/w5/5.5" data-published="true">
         <h3><span>§5.5</span>Lab 4 专题：乳糖酶动力学、温度/pH 效应与酶学对照设计</h3>
         <p>用乳糖水解的速率衡量酶活性。结合反应曲线和对照数据，解释温度或酸碱度变化对酶活性的影响。</p>
         <div class="cp-meta">
@@ -4555,12 +4561,12 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
           <span class="cp-chip cp-bridge">跨课桥</span>
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w5/5.5" hidden>重学本节</button>
       </div>
     </section>
 <section class="cp-chapter" id="chapter-w6">
-      <h2><span>第 6 周</span>DNA 技术、基因编辑与 Lab 5 细菌转化</h2><div class="cp-card"><a class="cp-entry" href="w6/6.1/index.html" data-sec="6.1" data-lesson="biol110/w6/6.1" data-published="true">
+      <h2><span>第 6 周</span>DNA 技术、基因编辑与 Lab 5 细菌转化</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w6/6.1/index.html" data-sec="6.1" data-lesson="biol110/w6/6.1" data-published="true">
         <h3><span>§6.1</span>DNA 克隆与基础技术：限制酶、质粒、PCR 与凝胶电泳</h3>
         <p>从 DNA 复制延伸到分子技术，区分克隆、扩增与片段分离各自的用途。读图时辨认每种证据能支持的结论。</p>
         <div class="cp-meta">
@@ -4571,10 +4577,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w6/6.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w6/6.2/index.html" data-sec="6.2" data-lesson="biol110/w6/6.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w6/6.2/index.html" data-sec="6.2" data-lesson="biol110/w6/6.2" data-published="true">
         <h3><span>§6.2</span>测序、CRISPR-Cas9 基因编辑与分子实验设计</h3>
         <p>比较读取序列、改变序列与调节表达这三个问题。在干细胞和课程案例中，区分已有证据与仍需验证的解释。</p>
         <div class="cp-meta">
@@ -4585,10 +4591,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w6/6.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w6/6.3/index.html" data-sec="6.3" data-lesson="biol110/w6/6.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w6/6.3/index.html" data-sec="6.3" data-lesson="biol110/w6/6.3" data-published="true">
         <h3><span>§6.3</span>Lab 5 专题：大肠杆菌转化、pUC19 筛选与蓝白斑对照排错</h3>
         <p>把质粒遗传和基因表达联系起来，区分选择与筛选各自提供的信息。结合对照图判断表型能支持哪些结论。</p>
         <div class="cp-meta">
@@ -4599,12 +4605,12 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w6/6.3" hidden>重学本节</button>
       </div>
     </section>
 <section class="cp-chapter" id="chapter-w7">
-      <h2><span>第 7 周</span>病毒、原核生物、植物信号与动物免疫</h2><div class="cp-card"><a class="cp-entry" href="w7/7.1/index.html" data-sec="7.1" data-lesson="biol110/w7/7.1" data-published="true">
+      <h2><span>第 7 周</span>病毒、原核生物、植物信号与动物免疫</h2><div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w7/7.1/index.html" data-sec="7.1" data-lesson="biol110/w7/7.1" data-published="true">
         <h3><span>§7.1</span>病毒学入门：裂解/溶原循环、逆转录病毒与疫苗</h3>
         <p>从病毒缺少的细胞结构解释它对宿主的依赖。比较不同循环中病毒遗传物质的去向，再看逆转录如何改变信息流的方向。</p>
         <div class="cp-meta">
@@ -4615,10 +4621,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w7/7.1" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w7/7.2/index.html" data-sec="7.2" data-lesson="biol110/w7/7.2" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w7/7.2/index.html" data-sec="7.2" data-lesson="biol110/w7/7.2" data-published="true">
         <h3><span>§7.2</span>原核生物：细胞壁、水平基因转移与代谢多样性</h3>
         <p>从细胞壁结构辨认原核生物的差异，区分亲代遗传与水平基因转移。再把代谢多样性与生态系统中的物质循环联系起来。</p>
         <div class="cp-meta">
@@ -4629,10 +4635,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w7/7.2" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w7/7.3/index.html" data-sec="7.3" data-lesson="biol110/w7/7.3" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w7/7.3/index.html" data-sec="7.3" data-lesson="biol110/w7/7.3" data-published="true">
         <h3><span>§7.3</span>植物信号与行为：五大植物激素与光周期开花</h3>
         <p>把细胞信号转导放到整株植物中，解释激素如何影响生长。根据光照记录判断连续黑暗时间，预测开花反应。</p>
         <div class="cp-meta">
@@ -4643,10 +4649,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w7/7.3" hidden>重学本节</button>
       </div>
-<div class="cp-card"><a class="cp-entry" href="w7/7.4/index.html" data-sec="7.4" data-lesson="biol110/w7/7.4" data-published="true">
+<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="w7/7.4/index.html" data-sec="7.4" data-lesson="biol110/w7/7.4" data-published="true">
         <h3><span>§7.4</span>动物抗感染防御：固有免疫、适应性免疫与二次应答</h3>
         <p>沿抗原呈递追踪固有免疫和适应性免疫的衔接，区分抗体和细胞杀伤的作用。再用记忆细胞解释二次应答曲线。</p>
         <div class="cp-meta">
@@ -4657,10 +4663,10 @@ body.has-topbar main.cp-wrap{
           <span class="cp-chip">期末</span>
 
         </div>
-      </a>
+      </article>
       <button type="button" class="cp-relearn" data-reset-lesson="biol110/w7/7.4" hidden>重学本节</button>
       </div>
-<a class="l-exam-row" href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> 期末全书复习（15 盲测 + 18 快判）</a>
+<button type="button" class="l-exam-row" data-href="exam-final.html"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> 期末全书复习（15 盲测 + 18 快判）</button>
     </section></div>
     </div>
   </div>
@@ -5095,7 +5101,12 @@ document.addEventListener("DOMContentLoaded",function(){
     return dest.origin===location.origin && dest.pathname.endsWith("/review.html");
   }
   window.addEventListener("pageswap",function(e){
-    if(e.viewTransition && opensReview(e.activation?.entry?.url)) e.viewTransition.skipTransition();
+    if(e.viewTransition && (opensReview(e.activation?.entry?.url) || document.querySelector('#mv-scroll.is-on[data-read-mode="starmap"]'))){
+      e.viewTransition.ready?.catch(function(){});
+      e.viewTransition.finished?.catch(function(){});
+      e.viewTransition.updateCallbackDone?.catch(function(){});
+      e.viewTransition.skipTransition();
+    }
   });
   if(window.navigation){
     var reviewOptOut;
@@ -5886,6 +5897,58 @@ document.addEventListener("DOMContentLoaded",function(){
       if(dlg._labLocked){dlg._labLocked=false;window.__labLockScroll(false);}
     },200);
   };
+
+  /* ── 10. Tier 1 [data-href] 无悬停 URL 预览统一导航器（保留修饰键新标签与键盘 Enter/Space） ── */
+  function resolveDataHref(el, target){
+    if(!el) return "";
+    if(el.hasAttribute("disabled") || el.getAttribute("aria-disabled")==="true") return "";
+    if(target && target!==el){
+      var nested=target.closest && target.closest("button,a,input,select,textarea,summary,[data-no-card-nav]");
+      if(nested && nested!==el && el.contains(nested)) return "";
+    }
+    return el.getAttribute("data-href") || "";
+  }
+  function navigateDataHref(url, newTab){
+    if(!url) return;
+    if(newTab) window.open(url, "_blank", "noopener");
+    else window.location.assign(url);
+  }
+  document.addEventListener("click",function(e){
+    if(e.defaultPrevented || e.button!==0) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    if(el.hasAttribute("data-open-settings") && !/settings.html$/i.test(location.pathname) && !/plugin-guide.html$/i.test(location.pathname)){
+      try{sessionStorage.setItem("learn-settings-return",location.href);}catch(err){}
+    }
+    if(url.charAt(0)==="#" && window.__learnJumpToAnchor){
+      e.preventDefault();
+      try{history.replaceState(null,"",url);}catch(err){}
+      window.__learnJumpToAnchor(url,false);
+      return;
+    }
+    navigateDataHref(url, !!(e.ctrlKey || e.metaKey || e.shiftKey));
+  });
+  document.addEventListener("auxclick",function(e){
+    if(e.defaultPrevented || e.button!==1) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    e.preventDefault();
+    navigateDataHref(url, true);
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.defaultPrevented || e.isComposing || e.altKey) return;
+    var el=e.target && e.target.closest && e.target.closest("[data-href]");
+    if(!el || el.tagName==="A" || el.tagName==="BUTTON") return;
+    if(e.key!=="Enter" && e.key!==" ") return;
+    var url=resolveDataHref(el, e.target);
+    if(!url) return;
+    e.preventDefault();
+    navigateDataHref(url, !!(e.ctrlKey || e.metaKey || e.shiftKey));
+  });
 })();
 </script>
 <script>
@@ -9334,7 +9397,7 @@ window.__learnIcon=window.__labIcon=(function(){
     window.__labSyncSlider?.(viewSwitch, true);
   }
   function placeHead(isMap) {
-    if (!isMap && narrowCatalog.matches) {
+    if (!isMap) {
       if (head.parentElement !== catalog) catalog.prepend(head);
     } else if (head.parentElement !== root) {
       root.prepend(head);
@@ -9364,13 +9427,13 @@ window.__learnIcon=window.__labIcon=(function(){
     let last;
     try { last = JSON.parse(localStorage.getItem("learn.lastSection")); } catch {}
     const previous = last?.courseId === COURSE.id && published.find(a =>
-      a.dataset.sec === last.sec && a.getAttribute("href") === last.courseRelHref);
+      a.dataset.sec === last.sec && a.getAttribute("data-href") === last.courseRelHref);
     const link = byId("cp-resume");
     const entry = previous || published[0];
     resumeId = entry?.dataset.lesson;
     link.hidden = !entry;
     if (!entry) return;
-    link.href = entry.getAttribute("href");
+    link.setAttribute("data-href", entry.getAttribute("data-href"));
     link.textContent = (previous ? "继续上次 §" + entry.dataset.sec : "从 §" + entry.dataset.sec + " 开始") + " →";
   }
 
@@ -9662,7 +9725,7 @@ window.__learnIcon=window.__labIcon=(function(){
   }
 
   // 目录在独立内层容器 #pane-ledger 滚动，星图以全视口固定坐标系绘制，切换零水平跳变。
-  let generation = 0, animations = [];
+  let generation = 0, animations = [], snapRaf = 0;
   function measureHead() {
     root.style.setProperty("--head-h", head.offsetHeight + "px");
   }
@@ -9688,8 +9751,18 @@ window.__learnIcon=window.__labIcon=(function(){
       window.__labScrollTo(catalog.scrollTop, { container: catalog }); // 取消未完成的章节跳转。
     }
     root.dataset.courseView = isMap ? "map" : "catalog";
-    if (isMap) document.body.dataset.cpAtlas = "1";
-    else delete document.body.dataset.cpAtlas;
+    const wasAtlas = document.body.hasAttribute("data-cp-atlas");
+    if (wasAtlas !== isMap) {
+      if (snapRaf) { cancelAnimationFrame(snapRaf); snapRaf = 0; }
+      document.documentElement.classList.add("is-theme-snap");
+      if (isMap) document.body.dataset.cpAtlas = "1";
+      else delete document.body.dataset.cpAtlas;
+      void document.documentElement.offsetWidth;
+      snapRaf = requestAnimationFrame(() => {
+        snapRaf = 0;
+        document.documentElement.classList.remove("is-theme-snap");
+      });
+    }
     placeHead(isMap);
     outgoing.inert = true;
     incoming.hidden = incoming.inert = false;
@@ -9725,7 +9798,7 @@ window.__learnIcon=window.__labIcon=(function(){
       if (trigger && (document.activeElement === trigger || document.activeElement === document.body)) {
         const box = !isMap && catalogFocus?.getBoundingClientRect();
         const cRect = catalog.getBoundingClientRect();
-        const topBound = narrowCatalog.matches ? cRect.top : head.getBoundingClientRect().bottom;
+        const topBound = cRect.top;
         const visible = box && box.top >= topBound && box.bottom <= cRect.bottom;
         (visible ? catalogFocus : trigger).focus({ preventScroll: true });
       }

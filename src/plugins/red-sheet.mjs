@@ -6,7 +6,10 @@
    ============================================================ */
 
 export const RED_SHEET_CSS = `
-body.pl-no-redsheet .redsheet-ctrl{display:none!important}
+body.pl-no-redsheet .redsheet-ctrl,
+body.pl-no-redsheet #cloze-mini-bar,
+body.mv-alt #cloze-mini-bar,
+body:has(#mv-scroll.is-on[data-read-mode="starmap"]) #cloze-mini-bar{display:none!important}
 .cloze-counter{font:800 12px var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums}
 
 #lesson-blocks.is-cloze strong[data-cloze]{
@@ -73,6 +76,8 @@ export const RED_SHEET_JS = `
   var btnCloze=document.getElementById("btn-cloze");
   var btnPeekAll=document.getElementById("btn-peek-all");
   var btnHideAll=document.getElementById("btn-hide-all");
+  var btnClozeExit=document.getElementById("btn-cloze-exit");
+  var miniBar=document.getElementById("cloze-mini-bar");
   var counter=document.getElementById("cloze-counter");
   if(!host || !btnCloze) return;
 
@@ -131,15 +136,28 @@ export const RED_SHEET_JS = `
     observer.disconnect();
     host.classList.toggle("is-cloze",on);
     btnCloze.setAttribute("aria-pressed",on?"true":"false");
-    btnCloze.innerHTML=(window.__learnIcon?window.__learnIcon("eyeOff"):"")+(on?" 退出红板盲背":" 红板盲背");
-    if(btnPeekAll) btnPeekAll.style.display=on?"inline-flex":"none";
-    if(btnHideAll) btnHideAll.style.display=on?"inline-flex":"none";
+    var st=btnCloze.querySelector(".lhub-state");
+    if(st){
+      st.textContent=on?"已开启":"已关闭";
+    }else{
+      btnCloze.innerHTML=(window.__learnIcon?window.__learnIcon("eyeOff"):"")+(on?" 退出红板盲背":" 红板盲背");
+    }
+    if(miniBar){
+      miniBar.hidden=!on;
+    }else{
+      if(btnPeekAll) btnPeekAll.style.display=on?"inline-flex":"none";
+      if(btnHideAll) btnHideAll.style.display=on?"inline-flex":"none";
+    }
     if(on){
       observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","hidden","aria-hidden","style","inert"]});
       observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
       if(!restoring && window.__learnToast) window.__learnToast("已覆上红胶片，点击任意遮挡撕膜检验");
+    }else{
+      var toast=document.querySelector(".lab-toast.on");
+      if(toast && toast.textContent && toast.textContent.indexOf("红胶片")>=0) toast.classList.remove("on");
     }
     syncTargets();
+    document.dispatchEvent(new Event("learn:hub-sync"));
   }
   var courseId=window.__LEARN_META?.courseId;
   var suspended=null;
@@ -161,6 +179,11 @@ export const RED_SHEET_JS = `
   btnCloze.addEventListener("click",function(){
     if(!btnCloze.disabled) setCloze(!host.classList.contains("is-cloze"));
   });
+  if(btnClozeExit){
+    btnClozeExit.addEventListener("click",function(){
+      if(host.classList.contains("is-cloze")) setCloze(false);
+    });
+  }
   function refreshRedSheet(){syncRedSheet(window.LearnStore.getPlugins(courseId));}
   document.addEventListener("learn:view",refreshRedSheet);
   window.LearnStore.watchPlugins(courseId,syncRedSheet);

@@ -393,7 +393,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
     </div>
     <div class="rv-head-acts">
       <button type="button" class="lab-btn" id="rv-random-5">随机抽取 5 题</button>
-      <a class="lab-btn is-ghost" href="index.html">← 返回首页</a>
+      <button type="button" class="lab-btn is-ghost" data-href="index.html">← 返回首页</button>
     </div>
   </header>
 
@@ -824,7 +824,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
           '<p>你在学案自测或考前判型里标为「卡死/卡步」的题会自动汇总到这里。也可以立刻盲抽 5 题做一次不看章节名的摸底。</p>'+
           '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'+
             '<button type="button" class="lab-btn is-accent" data-rv-start-rand>'+window.__learnIcon("zap")+' 盲抽 5 题综合摸底</button>'+
-            '<a class="lab-btn is-ghost" href="index.html">返回首页</a>'+
+            '<button type="button" class="lab-btn is-ghost" data-href="index.html">返回首页</button>'+
           '</div>'+
         '</div>';
       }
@@ -853,7 +853,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
           '<span class="rv-badge" id="rv-ctx-badge"></span>'+
           '<span style="font:700 12px var(--sans);color:var(--ink2)" id="rv-q-rem">剩余 '+ctx.q.length+' 题</span>'+
         '</div>'+
-        (item.href?'<a class="lab-btn is-ghost rv-src-link" id="rv-top-src-link" href="'+item.href+'" style="padding:5px 10px;font-size:12px">原学案 →</a>':'')+
+        (item.href?'<button type="button" class="lab-btn is-ghost rv-src-link" id="rv-top-src-link" data-href="'+item.href+'" style="padding:5px 10px;font-size:12px">原学案 →</button>':'')+
       '</div>'+
       '<div class="rv-q">'+(item.qHtml||escHtml(item.qPlain)||"（题干缺失）")+'</div>'+
       '<div class="rv-work-area">'+
@@ -962,7 +962,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
                 '<span class="rv-badge">'+(r.courseTitle||"")+' '+escHtml(r.skillTitle||("§"+(r.secId||"")))+'</span>'+
                 (tg?'<span class="rv-badge is-pit">'+tg.label+'</span>':'')+
               '</div>'+
-              (r.href?'<a class="lab-btn is-ghost" href="'+r.href+'" style="padding:4px 9px;font-size:12px">原学案 →</a>':'')+
+              (r.href?'<button type="button" class="lab-btn is-ghost" data-href="'+r.href+'" style="padding:4px 9px;font-size:12px">原学案 →</button>':'')+
             '</div>'+
             '<div class="rv-item-q">'+(r.qHtml||escHtml(r.qPlain)||"")+'</div>'+
             (r.takeaway?'<div class="rv-item-rule">教训：'+escHtml(r.takeaway)+'</div>':'')+
@@ -1060,7 +1060,7 @@ export function buildReviewPage({ courses, practiceBank, memoryBank, katexCss, b
           '<span class="rv-badge">'+escHtml(card.courseTitle+" §"+card.secId)+'</span>'+
           '<span class="mem-remaining" style="font:700 12px var(--sans);color:var(--ink2)">'+queueLabel+'</span>'+
         '</div>'+
-        '<a class="lab-btn is-ghost" href="'+card.href+'" style="padding:5px 10px;font-size:12px">原学案 →</a>'+
+        '<button type="button" class="lab-btn is-ghost" data-href="'+card.href+'" style="padding:5px 10px;font-size:12px">原学案 →</button>'+
       '</div>'+
       '<div class="lbl" style="margin-bottom:2px">'+escHtml(card.label||"定理与前提")+'</div>'+
       '<h2 class="mem-front-title">'+card.titleHtml+'</h2>'+

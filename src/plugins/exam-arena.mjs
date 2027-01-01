@@ -1633,7 +1633,7 @@ ${courseSubnav(nav)}
           <h2>编程练习与评分标准</h2>
           <p class="ar-sec-sub">闭卷手写代码训练，草稿自动保存在本机</p>
         </div>
-        <a class="lab-btn is-ghost" href="${REL}settings.html#ai" style="padding:5px 11px;font-size:12px">配置 BYOK 直连判分 →</a>
+        <button type="button" class="lab-btn is-ghost" data-href="${REL}settings.html#ai" style="padding:5px 11px;font-size:12px">配置 BYOK 直连判分 →</button>
       </div>
       <div class="code-prob-list">${codingHtml}</div>
     </section>
@@ -1683,7 +1683,7 @@ ${courseSubnav(nav)}
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="lab-btn is-accent" id="go-redrill" hidden>${IC("zap")} 回到第 2 步继续冲刺</button>
           <button type="button" class="lab-btn is-ghost" id="clear-weak">清空已掌握项</button>
-          <a class="lab-btn is-ghost" href="${REL}review.html?course=${esc(course.id)}">复盘台 →</a>
+          <button type="button" class="lab-btn is-ghost" data-href="${REL}review.html?course=${esc(course.id)}">复盘台 →</button>
         </div>
       </div>
       <div class="weak-list" id="weak-list"></div>

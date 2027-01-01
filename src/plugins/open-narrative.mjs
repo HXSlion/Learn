@@ -259,7 +259,11 @@ html[data-gl-hints="off"] .gl-anchor.is-auto{
 .on-fold.is-open{border-color:color-mix(in srgb,var(--accent) 36%,var(--lab-border-soft))}
 /* 粗野风沿用 style-presets 的内描边和外投影。 */
 html[data-style="brutalist"] body.is-open-layout .on-fold{border:0}
-@media print{.on-fold{contain:none}}
+@media print{
+  .on-fold{contain:none}
+  .on-fold-body.smooth-fold{grid-template-rows:1fr;opacity:1;transition:none}
+  .on-fold-body .on-fold-pad{opacity:1;transform:none;transition:none}
+}
 .on-fold-btn{
   width:100%;text-align:left;border:0;background:transparent;cursor:pointer;
   display:flex;align-items:center;gap:10px;padding:11px 16px;min-height:44px;
@@ -1795,7 +1799,7 @@ export const OPEN_NARRATIVE_JS = `
     detail.innerHTML='<div class="bo-vdetail-hd"><strong class="bo-vdetail-en" lang="en"></strong>'+
       '<span class="bo-vdetail-ph"></span><span class="bo-vdetail-zh">'+term.zhHtml+'</span></div>'+
       '<div class="bo-vdetail-actions"><button type="button" class="bo-speak-btn">发音</button>'+
-      '<a class="bo-jump-btn" href="../../glossary.html#term-'+term.slug+'">跳词典 ↗</a></div>'+
+      '<button type="button" class="bo-jump-btn" data-href="../../glossary.html#term-'+term.slug+'">跳词典 ↗</button></div>'+
       (term.defHtml?'<p class="bo-vdetail-def">'+term.defHtml+'</p>':"")+
       (term.warnHtml?'<div class="bo-vdetail-warn"><strong>易错提醒</strong> '+term.warnHtml+'</div>':"");
     detail.querySelector("strong").textContent=term.en;
@@ -1830,23 +1834,6 @@ export const OPEN_NARRATIVE_JS = `
     var cls = e.target.closest("[data-gl-close]");
     if(cls) setGloss(cls.getAttribute("data-gl-close"), false);
   });
-
-  /* ── 3. 页首轻按钮：展开全部补充 / 收起全部补充 ── */
-  var allBtn = document.getElementById("btn-open-all-notes");
-  var allOpen = false;
-  if(allBtn){
-    allBtn.addEventListener("click", function(){
-      allOpen = !allOpen;
-      allBtn.setAttribute("aria-pressed", allOpen ? "true" : "false");
-      allBtn.textContent = allOpen ? "收起全部补充" : "展开全部补充";
-      document.querySelectorAll("[data-gl-key]").forEach(function(a){
-        setGloss(a.getAttribute("data-gl-key"), allOpen);
-      });
-      document.querySelectorAll("[data-deep-fold]").forEach(function(f){
-        syncOnFold(f, allOpen);
-      });
-    });
-  }
 
   /* ── 4. 课程目录抽屉交互已统一迁至 reading-flow.mjs，全站 65 节学案共享 ── */
 
@@ -2159,7 +2146,7 @@ export const OPEN_NARRATIVE_JS = `
         ? '<button type="button" class="bo-speak-btn" data-bo-speak="' + escHtml(it.enRaw || "") + '" aria-label="朗读英文">' + volIco + '<span>发音</span></button>'
         : "";
       var jumpHtml = it.anchorHash
-        ? '<a class="bo-jump-btn" href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" title="' + escHtml(it.anchorLabel || "定位讲解") + '" data-press>↑ 正文</a>'
+        ? '<button type="button" class="bo-jump-btn" data-href="' + escHtml(it.anchorHash) + '" data-bo-jump="' + escHtml(it.anchorHash) + '" aria-label="' + escHtml(it.anchorLabel || "定位讲解") + '" data-press>↑ 正文</button>'
         : "";
       var detail = document.createElement("div");
       detail.setAttribute("data-bo-vdetail", "");

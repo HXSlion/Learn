@@ -27,24 +27,6 @@ const COURSE_PAGE_CSS = `
 }
 body.has-topbar{--nav-h:var(--topbar-h,56px);--cp-gutter:clamp(12px,2.5vw,42px)}
 body.has-topbar .site-bar-in{max-width:none;padding-inline:var(--cp-gutter)}
-.cp-topbar-slot{display:none;align-items:center;justify-content:center;min-width:0}
-@media(min-width:1024px){
-  .cp-topbar-slot{display:flex}
-}
-.cp-view-switch{
-  display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
-  border:1px solid var(--lab-border-soft);background:color-mix(in srgb,var(--lab-surface) 94%,transparent);
-  --thumb-bg:var(--action);--thumb-r:999px;white-space:nowrap;pointer-events:auto;
-}
-.cp-view-switch > button{
-  appearance:none;border:0;background:none;color:var(--ink2);cursor:pointer;
-  position:relative;min-height:32px;padding:0 12px;border-radius:999px;
-  font:700 12.5px/1 var(--sans);white-space:nowrap;
-}
-.cp-view-switch > button:not(.is-on,[aria-pressed="true"]):hover{
-  background:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));color:color-mix(in srgb,var(--accent) 70%,var(--ink));
-}
-.cp-view-switch > button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 body.has-topbar main.cp-wrap{
   --gutter:var(--cp-gutter);--tint:color-mix(in srgb,var(--accent) 10%,var(--lab-surface));
   --hud-top:calc(var(--nav-h) + var(--head-h,110px));--hud-bottom:90px;
@@ -82,12 +64,12 @@ body.has-topbar main.cp-wrap{
 .cp-title h1{margin:0;font:750 clamp(17px,1.35vw,20px)/1.28 var(--round);letter-spacing:-.02em;color:var(--ink)}
 .cp-title-sep{display:inline-block;margin:0 .32em;font-weight:400;font-size:.82em;color:var(--ink2);opacity:.55}
 .cp-controls{font:650 12.5px/1.3 var(--sans)}
-.cp-controls a,.cp-state,.cp-chip,.cp-tier{
+.cp-controls :is(a,button),.cp-state,.cp-chip,.cp-tier{
   display:inline-flex;gap:6px;align-items:center;color:var(--accent);font-weight:700;background:var(--tint);padding:6px 13px;border-radius:999px;
 }
 .cp-state::before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
-.cp-controls a,.cp-controls a:hover{color:var(--on-accent);background:var(--action)}
-.cp-controls a:hover{box-shadow:var(--lift)}
+.cp-controls :is(a,button),.cp-controls :is(a,button):hover{color:var(--on-accent);background:var(--action)}
+.cp-controls :is(a,button):hover{box-shadow:var(--lift)}
 .cp-dock{position:relative;font:700 13px/1.3 var(--sans);white-space:nowrap;gap:6px}
 .cp-dock,.cp-wrap .sm-actions,[data-course-view="map"] .cp-title{
   border:1px solid var(--hair);border-radius:999px;padding:5px;background:var(--paper);box-shadow:var(--lift);
@@ -101,7 +83,7 @@ body.has-topbar main.cp-wrap{
 .cp-dock .cp-view-switch > button,.cp-dock .cp-trigger{
   position:relative;min-height:36px;padding:0 12px;border-radius:99px;font-size:13px;
 }
-.cp-dock button:not(.is-on,[aria-pressed="true"]):enabled:hover,.cp-trigger[aria-expanded="true"],.cp-menu a:hover{background:var(--tint);color:var(--hud-ink)}
+.cp-dock button:not(.is-on,[aria-pressed="true"]):enabled:hover,.cp-trigger[aria-expanded="true"],.cp-menu :is(a,button):hover{background:var(--tint);color:var(--hud-ink)}
 .cp-trigger{position:relative}
 .cp-trigger::after{content:"▾";display:inline-block;margin-left:5px;transition:transform 160ms var(--ease-apple)}
 .cp-trigger[aria-expanded="true"]::after{transform:rotate(180deg)}
@@ -131,14 +113,14 @@ body.has-topbar main.cp-wrap{
 .cp-panel .sm-filter{min-height:34px;flex:1;border-radius:99px;white-space:nowrap}
 .cp-tree-exams{display:none}
 .sm-map[data-layout="tree"] #cp-filter .cp-tree-exams{display:block}
-.cp-tree-exams a{display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:42px;border-radius:12px;color:var(--primary-ink);text-decoration:none}
-.cp-tree-exams a:is(:hover,:focus-visible){background:var(--lab-surface-2)}
-.cp-tree-exams a::after{content:"↗";margin-left:auto}
+.cp-tree-exams :is(a,button){width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:42px;border-radius:12px;color:var(--primary-ink);text-decoration:none}
+.cp-tree-exams :is(a,button):is(:hover,:focus-visible){background:var(--lab-surface-2)}
+.cp-tree-exams :is(a,button)::after{content:"↗";margin-left:auto}
 .cp-tree-exams svg{width:16px;height:16px}
 #cp-exams:not(:empty){margin-block:4px;padding-block:4px;border-block:1px solid var(--hair)}
-#cp-exams a{font-weight:600}
+#cp-exams :is(a,button){font-weight:600}
 .cp-panel .cp-back{color:var(--hud-ink);margin-bottom:10px;padding:6px}
-.cp-row a:hover{text-decoration:underline}
+.cp-row :is(a,button):hover{text-decoration:underline}
 .cp-row{justify-content:space-between;line-height:1.5}
 .cp-row h2{font:800 18px/1.4 var(--round);margin:0 0 2px}
 .cp-row>a,.cp-row>button{color:var(--hud-ink);padding:6px}
@@ -184,8 +166,8 @@ body.has-topbar main.cp-wrap{
 #skill-map-host .sm-search{right:var(--gutter);z-index:7}
 #skill-map-host .sm-fit{gap:4px}
 
-/* 独立全视口内层滚动目录容器：顶栏与星图零水平跳变。 */
-[data-course-view="catalog"] .cp-head{background:var(--bg)}
+/* 独立全视口内层滚动目录容器：目录态头部随正文自然上滚，无顶部纯色遮挡。 */
+[data-course-view="catalog"] .cp-head{position:relative;top:auto;left:auto;right:auto;background:none}
 #pane-ledger{
   position:fixed;inset:var(--nav-h) 0 0 0;z-index:1;
   overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--bg);
@@ -195,13 +177,13 @@ body.has-topbar main.cp-wrap{
   position:relative;max-width:1150px;margin:0 auto;
   display:grid;grid-template-columns:246px minmax(0,780px);gap:clamp(30px,5vw,72px);
   align-items:start;justify-content:space-between;
-  padding:calc(var(--head-h,110px) + 16px) var(--gutter) 12vh;
+  padding:16px var(--gutter) 12vh;
 }
 .cp-index-rail{display:contents}
 .vmap-jumps[data-slide-group]{position:sticky;overflow:auto}
 .vmap-jumps{
   --thumb-bg:var(--action);--thumb-r:999px;
-  top:calc(var(--head-h,110px) + 16px);max-height:calc(100dvh - var(--hud-top) - 36px);
+  top:16px;max-height:calc(100dvh - var(--nav-h) - 36px);
   padding:6px;display:flex;flex-direction:column;gap:6px;overflow:auto;scrollbar-width:thin;
 }
 .cp-index{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:12px 22px;border-radius:999px;font:700 13px/1.6 var(--sans)}
@@ -223,7 +205,7 @@ body.has-topbar main.cp-wrap{
   .cp-index.is-on span{color:var(--ink)}
 }
 .cp-flow{min-width:0;overflow-wrap:anywhere}
-.cp-chapter{display:grid;gap:20px;scroll-margin-top:calc(var(--head-h,110px) + 16px)}
+.cp-chapter{display:grid;gap:20px;scroll-margin-top:16px}
 .cp-chapter+.cp-chapter{margin-top:64px}
 .cp-chapter h2{margin:0 0 6px;font:800 clamp(22px,2vw,28px)/1.48 var(--round);text-wrap:balance}
 .cp-chapter h2 span{display:flex;align-items:center;gap:16px;font:750 13px/1.8 var(--sans);color:var(--accent);margin-bottom:8px;letter-spacing:.12em}
@@ -234,6 +216,7 @@ body.has-topbar main.cp-wrap{
 .cp-relearn{position:absolute;right:16px;bottom:18px}
 .cp-relearn:hover,.sm-preview .sm-relearn:hover{color:var(--accent);text-decoration:underline}
 .cp-entry,.l-exam-row{
+  cursor:pointer;width:100%;text-align:left;
   padding:26px clamp(22px,3vw,36px);border:1px solid var(--hair);border-radius:18px;background:var(--paper);box-shadow:var(--lift);
   transition:border-color 180ms,box-shadow 180ms;
 }
@@ -280,7 +263,7 @@ body.has-topbar main.cp-wrap{
   .cp-title h1{font-size:clamp(16px,4.2vw,19px)}
   .cp-dock{align-self:end}
   .cp-wrap .cp-panel{font-size:13px}
-  .cp-controls a{font-size:12px;padding:5px 10px}
+  .cp-controls :is(a,button){font-size:12px;padding:5px 10px}
   #skill-map-host .sm-actions{bottom:14px;gap:1px;padding:4px}
   #skill-map-host .sm-mini{bottom:14px;width:min(24vw,106px)}
   #skill-map-host .sm-actions button{min-width:28px;min-height:34px;padding-inline:5px}
@@ -327,7 +310,7 @@ body.has-topbar main.cp-wrap{
   .cp-title-body{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;width:100%}
   .cp-title h1{font-size:15px;line-height:1.22;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .cp-controls{flex:none}
-  .cp-controls a{font-size:11.5px;padding:3px 9px}
+  .cp-controls :is(a,button){font-size:11.5px;padding:3px 9px}
   .cp-wrap[data-course-view="map"] .cp-head{gap:3px;padding:0 var(--gutter) 0}
   .cp-wrap[data-course-view="map"] .cp-title{gap:2px;padding:4px 10px}
   .cp-wrap[data-course-view="map"] .cp-dock{padding:1px 3px}
@@ -385,7 +368,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     window.__labSyncSlider?.(viewSwitch, true);
   }
   function placeHead(isMap) {
-    if (!isMap && narrowCatalog.matches) {
+    if (!isMap) {
       if (head.parentElement !== catalog) catalog.prepend(head);
     } else if (head.parentElement !== root) {
       root.prepend(head);
@@ -415,13 +398,13 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     let last;
     try { last = JSON.parse(localStorage.getItem("learn.lastSection")); } catch {}
     const previous = last?.courseId === COURSE.id && published.find(a =>
-      a.dataset.sec === last.sec && a.getAttribute("href") === last.courseRelHref);
+      a.dataset.sec === last.sec && a.getAttribute("data-href") === last.courseRelHref);
     const link = byId("cp-resume");
     const entry = previous || published[0];
     resumeId = entry?.dataset.lesson;
     link.hidden = !entry;
     if (!entry) return;
-    link.href = entry.getAttribute("href");
+    link.setAttribute("data-href", entry.getAttribute("data-href"));
     link.textContent = (previous ? "继续上次 §" + entry.dataset.sec : "从 §" + entry.dataset.sec + " 开始") + " →";
   }
 
@@ -713,7 +696,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
   }
 
   // 目录在独立内层容器 #pane-ledger 滚动，星图以全视口固定坐标系绘制，切换零水平跳变。
-  let generation = 0, animations = [];
+  let generation = 0, animations = [], snapRaf = 0;
   function measureHead() {
     root.style.setProperty("--head-h", head.offsetHeight + "px");
   }
@@ -739,8 +722,18 @@ function installCoursePage(COURSE, graphData, courseBridges) {
       window.__labScrollTo(catalog.scrollTop, { container: catalog }); // 取消未完成的章节跳转。
     }
     root.dataset.courseView = isMap ? "map" : "catalog";
-    if (isMap) document.body.dataset.cpAtlas = "1";
-    else delete document.body.dataset.cpAtlas;
+    const wasAtlas = document.body.hasAttribute("data-cp-atlas");
+    if (wasAtlas !== isMap) {
+      if (snapRaf) { cancelAnimationFrame(snapRaf); snapRaf = 0; }
+      document.documentElement.classList.add("is-theme-snap");
+      if (isMap) document.body.dataset.cpAtlas = "1";
+      else delete document.body.dataset.cpAtlas;
+      void document.documentElement.offsetWidth;
+      snapRaf = requestAnimationFrame(() => {
+        snapRaf = 0;
+        document.documentElement.classList.remove("is-theme-snap");
+      });
+    }
     placeHead(isMap);
     outgoing.inert = true;
     incoming.hidden = incoming.inert = false;
@@ -776,7 +769,7 @@ function installCoursePage(COURSE, graphData, courseBridges) {
       if (trigger && (document.activeElement === trigger || document.activeElement === document.body)) {
         const box = !isMap && catalogFocus?.getBoundingClientRect();
         const cRect = catalog.getBoundingClientRect();
-        const topBound = narrowCatalog.matches ? cRect.top : head.getBoundingClientRect().bottom;
+        const topBound = cRect.top;
         const visible = box && box.top >= topBound && box.bottom <= cRect.bottom;
         (visible ? catalogFocus : trigger).focus({ preventScroll: true });
       }
@@ -896,13 +889,13 @@ function pluginPanel(courseCap) {
   return `<section class="cp-panel" id="cp-plugins" aria-labelledby="cp-pl-heading" tabindex="-1" hidden>
     <button type="button" class="cp-back" id="cp-back">← 更多工具</button>
     <div class="cp-row"><div><h2 id="cp-pl-heading">本课插件开关</h2><small>配备 ${count}/${PLUGINS_REGISTRY.length}，仅影响本课程</small></div>
-      <a href="${REL}settings.html">全局设置 →</a>
+      <button type="button" data-href="${REL}settings.html" data-open-settings>全局设置 →</button>
     </div>
     <div class="cp-row" id="cp-pure" hidden>全局纯净模式已暂停所有插件<button type="button" id="cp-unmute">关闭全局纯净模式</button></div>
     <div class="cp-row cp-base">${IC("lock")} L1 基础阅读<span>常开锁定</span></div>
     <div id="r-pl-list">${rows.join("\n")}</div>
     <div id="cp-error" role="alert"></div>
-    <div class="cp-row"><a href="${REL}plugin-guide.html">插件分级说明 →</a></div>
+    <div class="cp-row"><button type="button" data-href="${REL}plugin-guide.html">插件分级说明 →</button></div>
   </section>`;
 }
 
@@ -923,7 +916,7 @@ function renderCatalog(course, graph, exams, bridges) {
       const node = nodes.get(id);
       const scope = (node?.examScope || []).map(key =>
         ({ midterm: "期中", final: "期末" })[key] || scopes.get(key) || key);
-      return `<div class="cp-card"><a class="cp-entry" href="${esc(rel)}/index.html" data-sec="${esc(s.id)}" data-lesson="${esc(id)}" data-published="${s.status === "published"}">
+      return `<div class="cp-card"><article class="cp-entry" role="link" tabindex="0" data-href="${esc(rel)}/index.html" data-sec="${esc(s.id)}" data-lesson="${esc(id)}" data-published="${s.status === "published"}">
         <h3><span>§${esc(s.id)}</span>${esc(s.title)}</h3>
         <p>${esc(node?.summary || s.titleEn)}</p>
         <div class="cp-meta">
@@ -934,12 +927,12 @@ function renderCatalog(course, graph, exams, bridges) {
           ${scope.length ? `<span class="cp-chip">${esc(scope.join("、"))}</span>` : ""}
           ${targets.has(id) ? '<span class="cp-chip cp-bridge">跨课桥</span>' : ""}
         </div>
-      </a>
+      </article>
       ${node ? `<button type="button" class="cp-relearn" data-reset-lesson="${esc(id)}" hidden>重学本节</button>` : ""}
       </div>`;
     });
     for (const ex of exams.filter(ex => ex.afterChapter === ch.id)) {
-      cards.push(`<a class="l-exam-row" href="${esc(ex.file)}">${IC("zap")} ${esc(ex.shortTitle)}</a>`);
+      cards.push(`<button type="button" class="l-exam-row" data-href="${esc(ex.file)}">${IC("zap")} ${esc(ex.shortTitle)}</button>`);
     }
     sections.push(`<section class="cp-chapter" id="${esc(anchor)}">
       <h2><span>${esc(no)}</span>${esc(title)}</h2>${cards.length ? cards.join("\n") : "<p>尚待沉淀</p>"}
@@ -1013,15 +1006,15 @@ ${siteTopbar({ rel: REL, homeLabel: "← 学习空间", middle: topbarViewSwitch
       </div>
       <div class="cp-title-body">
         <h1 style="view-transition-name:vt-ct-${String(course.id).replace(/[^a-zA-Z0-9_-]/g, "-")}">${formatCourseTitle(course.title)}</h1>
-        <div class="cp-controls"><a class="ah-resume-card" id="cp-resume" hidden></a></div>
+        <div class="cp-controls"><button type="button" class="ah-resume-card" id="cp-resume" hidden></button></div>
       </div>
     </div>
     <div class="cp-dock">
       <button type="button" class="cp-trigger" id="cp-more" aria-label="更多工具" aria-controls="cp-tools" aria-expanded="false">更多<span class="cp-long">工具</span></button>
       <nav class="cp-panel cp-menu cp-links" id="cp-tools" aria-label="课程工具" hidden tabindex="-1">
-        ${glossaryMeta ? `<a href="${esc(glossaryMeta.file)}">${IC("book")}双语术语词典</a>` : ""}
-        <a href="${REL}review.html?course=${esc(course.id)}">${IC("target")}分课复盘<small id="cp-rev-badge"></small></a>
-        <div id="cp-exams">${exams.map(e => `<a href="${esc(e.file)}">${IC("zap")}${esc(e.shortTitle)}</a>`).join("")}</div>
+        ${glossaryMeta ? `<button type="button" data-href="${esc(glossaryMeta.file)}">${IC("book")}双语术语词典</button>` : ""}
+        <button type="button" data-href="${REL}review.html?course=${esc(course.id)}">${IC("target")}分课复盘<small id="cp-rev-badge"></small></button>
+        <div id="cp-exams">${exams.map(e => `<button type="button" data-href="${esc(e.file)}">${IC("zap")}${esc(e.shortTitle)}</button>`).join("")}</div>
         <button type="button" aria-expanded="false" aria-controls="cp-plugins">${IC("puzzle")}本课插件<small id="r-pl-cnt"></small> →</button>
       </nav>
       ${pluginPanel(courseCap)}
@@ -1032,7 +1025,7 @@ ${siteTopbar({ rel: REL, homeLabel: "← 学习空间", middle: topbarViewSwitch
     <button type="button" class="cp-trigger" id="cp-filter-btn" aria-controls="cp-filter" aria-expanded="false">筛选</button>
     <section class="cp-panel" id="cp-filter" aria-label="筛选与画布操作" tabindex="-1" hidden>
       <nav class="cp-tree-exams" aria-label="考前冲刺">${(graphData?.exams || []).map(e =>
-        `<a href="${esc(e.href)}">${IC("zap")}${esc(e.title)}</a>`).join("")}</nav>
+        `<button type="button" data-href="${esc(e.href)}">${IC("zap")}${esc(e.title)}</button>`).join("")}</nav>
     </section>
   </div>
   ${renderCatalog(course, graphData, exams, courseBridges)}

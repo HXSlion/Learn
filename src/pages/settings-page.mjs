@@ -509,7 +509,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
 <div class="set-wrap">
   <section class="set-top m-reveal">
     <div class="set-top-l">
-      <a class="lab-btn" href="index.html" id="set-back-btn">← 返回</a>
+      <button type="button" class="lab-btn" data-href="index.html" id="set-back-btn">← 返回</button>
       <h1>设置</h1>
     </div>
     <div class="set-pair-pill" id="set-pair-pill"></div>
@@ -720,7 +720,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
               <p>新课和未单独设置的插件会跟随这里的选择。已有的单课设置会保留。</p>
               <p id="pl-paused" hidden>纯净模式已开启。下方显示保存的预设，关闭纯净模式后生效。</p>
             </div>
-            <a class="lab-btn is-ghost" href="plugin-guide.html">${IC("info")} 插件说明 →</a>
+            <button type="button" class="lab-btn is-ghost" data-href="plugin-guide.html">${IC("info")} 插件说明 →</button>
           </div>
 
           <div class="pl-toolbar">
@@ -897,7 +897,7 @@ export function buildSettingsPage({ katexCss, baseCss, K, rich, docOverflowScrip
   var backBtn=document.getElementById("set-back-btn");
   try{
     var ret=sessionStorage.getItem("learn-settings-return");
-    if(ret && !/settings\.html$/i.test(ret) && !/plugin-guide\.html$/i.test(ret)) backBtn.href=ret;
+    if(ret && !/settings\.html$/i.test(ret) && !/plugin-guide\.html$/i.test(ret)) backBtn.setAttribute("data-href",ret);
   }catch(e){}
 
   var nav=document.getElementById("set-nav");
