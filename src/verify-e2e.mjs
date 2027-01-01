@@ -7593,16 +7593,30 @@ async function verifyM22(browser, engine) {
       return scrollY === 0 && l.scrollTop >= 639 && rail.bottom <= 100 && Math.abs(rail.top - bar.bottom) <= 1;
     }), "C 手机目录独立滚动或吸顶总高超标");
 
-    // 5. E: 手机学案顺读 .lesson-dock 去外层厚壳（editorial + brutalist）
+    // 5. E: 手机学案顺读 .lesson-dock 去外层厚壳与悬浮舱展开态（editorial + brutalist）
     await go("courses/biol110/w1/1.1/index.html");
     const dockRes = await page.evaluate(() => {
       const out = {};
+      document.documentElement.classList.add("is-theme-snap");
       for (const style of ["editorial", "brutalist"]) {
         document.documentElement.dataset.style = style;
         const dock = document.querySelector(".lesson-dock");
         const ds = getComputedStyle(dock);
         const hub = document.querySelector("#btn-lesson-hub");
+        const panel = document.querySelector("#lesson-hub-panel");
+        const restBg = getComputedStyle(hub).backgroundColor;
         const segBtns = [...document.querySelectorAll(".lesson-dock-l .read-guide button")];
+        hub.click();
+        const ps = getComputedStyle(panel);
+        const expBg = getComputedStyle(hub).backgroundColor;
+        const exp = {
+          panelVis: !panel.hidden && panel.getBoundingClientRect().height > 80,
+          panelBorder: parseFloat(ps.borderTopWidth),
+          panelShadow: ps.boxShadow,
+          bgChanged: expBg !== restBg,
+          noOverflow: document.documentElement.scrollWidth <= innerWidth,
+        };
+        hub.click();
         out[style] = {
           bg: ds.backgroundColor,
           border: parseFloat(ds.borderTopWidth),
@@ -7611,16 +7625,20 @@ async function verifyM22(browser, engine) {
           h: dock.getBoundingClientRect().height,
           hubH: hub.getBoundingClientRect().height,
           segMinH: Math.min(...segBtns.map(b => b.getBoundingClientRect().height)),
+          exp,
         };
       }
       document.documentElement.dataset.style = "editorial";
+      document.documentElement.classList.remove("is-theme-snap");
       return out;
     });
     for (const style of ["editorial", "brutalist"]) {
       const d = dockRes[style];
+      const expOk = d.exp.panelVis && d.exp.noOverflow && d.exp.bgChanged &&
+        (style !== "brutalist" || (d.exp.panelBorder === 2 && d.exp.panelShadow !== "none"));
       test(d.bg === "rgba(0, 0, 0, 0)" && d.border === 0 && d.shadow === "none" && d.pad === 0 &&
-        d.h <= 46 && d.hubH >= 40 && d.segMinH >= 36,
-        "E 手机顺读 .lesson-dock (" + style + ") 样式或高度异常 " + JSON.stringify(d));
+        d.h <= 46 && d.hubH >= 40 && d.segMinH >= 40 && expOk,
+        "E 手机顺读 .lesson-dock (" + style + ") 样式、高度或展开态异常 " + JSON.stringify(d));
     }
 
     // 6. F: 全站无框轻量 × 关闭按钮（含手机热区 >= 40px / 桌面 >= 36px，保留筛选「完成」）
@@ -7853,8 +7871,31 @@ async function verifyM23(browser, engine) {
       });
       test(geo.inLedger && geo.pos === "relative" && geo.bg === "rgba(0, 0, 0, 0)" && geo.noOverlap && geo.noOverflow,
         "A " + w + "px 目录头去遮罩或防碰撞失败 " + JSON.stringify(geo));
+      if (w === 768) {
+        const brutDock = await page.evaluate(() => {
+          document.documentElement.dataset.style = "brutalist";
+          const s = getComputedStyle(document.querySelector(".cp-dock .cp-view-switch"));
+          const res = { borderTop: parseFloat(s.borderTopWidth), shadow: s.boxShadow };
+          document.documentElement.dataset.style = "editorial";
+          return res;
+        });
+        test(brutDock.borderTop === 0 && brutDock.shadow === "none",
+          "P1-3 brutalist <1024px .cp-dock .cp-view-switch 出现双边框 " + JSON.stringify(brutDock));
+      }
     }
     await page.setViewportSize({ width: 1440, height: 900 });
+    // Brutalist rapid week <-> catalog zero lingering is-theme-snap
+    const snapClean = await page.evaluate(async () => {
+      document.documentElement.dataset.style = "brutalist";
+      for (const v of ["week", "catalog", "tree", "catalog", "week", "catalog"]) {
+        document.querySelector('#cp-view-switch [data-cp-view="' + v + '"]').click();
+      }
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const stuck = document.documentElement.classList.contains("is-theme-snap");
+      document.documentElement.dataset.style = "editorial";
+      return !stuck;
+    });
+    test(snapClean, "B brutalist 快速连切视图后残留 is-theme-snap");
     await page.evaluate(() => { document.getElementById("pane-ledger").scrollTop = 0; });
     await page.click("#cp-more");
     test(await page.evaluate(() => {
@@ -7888,7 +7929,9 @@ async function verifyM23(browser, engine) {
       return [".site-brand", ".site-rev-btn", "[data-open-settings]", "#cp-resume", ".cp-entry", ".l-exam-row"].every(checkNoHref);
     });
     test(courseAttrs, "F 课程页 Tier 1 按钮/卡片仍残留 href 或缺失 data-href");
-    await Promise.all([page.waitForURL("**/biol110/w1/1.1/index.html"), page.locator(".cp-entry").first().click()]);
+    // Keyboard Enter on role="link" card navigates cleanly
+    await page.locator(".cp-entry").first().focus();
+    await Promise.all([page.waitForURL("**/biol110/w1/1.1/index.html"), page.keyboard.press("Enter")]);
 
     // 4. Package C + D + E: Section topbar switcher, node->scroll continuity, floating hub, rail clearance
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -7945,8 +7988,73 @@ async function verifyM23(browser, engine) {
       continuity.targetTop <= continuity.barBottom + 140 && continuity.dockHidden && continuity.noOpenAll,
       "C/E 节点切顺读未落位目标小节、顶栏偏移或旧 dock 残留 " + JSON.stringify({ swMap, swScroll, continuity }));
 
-    // Package D: Floating hub persistence, 3 groups, live toggles without closing, mini-bar, rail clearance
+    // P1-1 desktop is-focus: node -> scroll lands cleanly below stuck .mob-stage-bar and highlights active node
+    await page.click("#btn-lesson-hub");
+    await page.click("#btn-focus");
+    await page.keyboard.press("Escape");
+    await page.click('#sec-view-switch [data-read-to="starmap"]');
+    await lessonReady(page);
+    await lessonCard(page, 1).click();
+    await page.waitForSelector('#mv-scroll[data-read-mode="node"] .read-sheet');
+    await page.click('#sec-view-switch [data-read-to="scroll"]');
+    await page.waitForSelector('#mv-scroll[data-read-mode="scroll"]');
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const focusCont = await page.evaluate(() => {
+      const bar = document.querySelector(".site-bar").getBoundingClientRect();
+      const mobBar = document.querySelector(".mob-stage-bar").getBoundingClientRect();
+      const target = document.getElementById("st-node-2").getBoundingClientRect();
+      const cur = document.querySelector("#stage-list-mob li.is-cur a")?.dataset.stageTarget;
+      return { targetTop: target.top, stuckBottom: bar.bottom + mobBar.height, cur, isFocus: document.body.classList.contains("is-focus") };
+    });
+    test(focusCont.isFocus && focusCont.cur === "st-node-2" &&
+      focusCont.targetTop >= focusCont.stuckBottom - 1 && focusCont.targetTop <= focusCont.stuckBottom + 48,
+      "P1-1 桌面专注居中模式节点切顺读落位或阶段高亮错误 " + JSON.stringify(focusCont));
+    await page.click("#btn-lesson-hub");
+    await page.click("#btn-focus");
+    await page.keyboard.press("Escape");
+
+    // Package D: Floating hub keyboard Tab order, ARIA, hover/expanded in astrolabe & brutalist, live toggles, mini-bar, rail clearance
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight * 0.5));
+    const hubStyleCheck = await page.evaluate(() => {
+      const btn = document.getElementById("btn-lesson-hub");
+      const out = {};
+      document.documentElement.classList.add("is-theme-snap");
+      for (const st of ["editorial", "brutalist"]) {
+        document.documentElement.dataset.style = st;
+        const s0 = getComputedStyle(btn);
+        const rest = { bg: s0.backgroundColor, border: s0.borderTopColor, bw: parseFloat(s0.borderTopWidth) };
+        btn.click();
+        const s1 = getComputedStyle(btn);
+        const exp = { bg: s1.backgroundColor, border: s1.borderTopColor, bw: parseFloat(s1.borderTopWidth) };
+        btn.click();
+        out[st] = { rest, exp, changed: rest.bg !== exp.bg || rest.border !== exp.border };
+      }
+      document.documentElement.dataset.style = "editorial";
+      document.documentElement.classList.remove("is-theme-snap");
+      return { out, hasPopup: btn.hasAttribute("aria-haspopup") };
+    });
+    test(!hubStyleCheck.hasPopup && hubStyleCheck.out.editorial.changed &&
+      hubStyleCheck.out.brutalist.changed && hubStyleCheck.out.brutalist.exp.bw === 2,
+      "P2-1/P2-3 astrolabe/brutalist 工具舱展开反馈或 aria-haspopup 异常 " + JSON.stringify(hubStyleCheck));
+
+    await page.focus("#btn-lesson-hub");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#lesson-hub-panel:not([hidden])");
+    const tabFocusedPanel = await page.evaluate(() => document.activeElement?.id === "lesson-hub-panel");
+    await page.keyboard.press("Tab");
+    const tabInPanel = await page.evaluate(() => ({
+      inPanel: document.getElementById("lesson-hub-panel").contains(document.activeElement),
+      tag: document.activeElement?.tagName,
+      id: document.activeElement?.id,
+    }));
+    test(tabFocusedPanel && tabInPanel.inPanel && tabInPanel.tag === "BUTTON",
+      "P1-2 工具舱展开后向前 Tab 未进入面板按钮 " + JSON.stringify({ tabFocusedPanel, tabInPanel }));
+    // Outside focusin closes hub cleanly
+    await page.evaluate(() => document.querySelector(".site-brand").focus());
+    test(await page.evaluate(() => document.getElementById("btn-lesson-hub").getAttribute("aria-expanded") === "false"),
+      "P1-2 焦点移出工具舱后 aria-expanded 未复位");
+    await page.waitForSelector("#lesson-hub-panel", { state: "hidden" });
+
     await page.click("#btn-lesson-hub");
     await page.waitForSelector("#lesson-hub-panel:not([hidden])");
     const hubOpen = await page.evaluate(() => {
@@ -7968,16 +8076,21 @@ async function verifyM23(browser, engine) {
     // Toggles update live WITHOUT closing popover
     await page.click("#btn-cloze");
     await page.click("#btn-focus");
-    const afterToggles = await page.evaluate(() => ({
-      panelStillOpen: !document.getElementById("lesson-hub-panel").hidden,
-      clozeOn: document.getElementById("lesson-blocks").classList.contains("is-cloze"),
-      miniVis: !document.getElementById("cloze-mini-bar").hidden && document.getElementById("btn-peek-all").offsetWidth > 0 &&
-        document.getElementById("btn-hide-all").offsetWidth > 0,
-      focusOn: document.body.classList.contains("is-focus"),
-      badge: document.getElementById("lesson-hub-badge").textContent,
-    }));
-    test(afterToggles.panelStillOpen && afterToggles.clozeOn && afterToggles.miniVis && afterToggles.focusOn && Number(afterToggles.badge) >= 2,
-      "D 开关点击误关面板、迷你条未出或徽标计数错误 " + JSON.stringify(afterToggles));
+    const afterToggles = await page.evaluate(() => {
+      const ex = document.getElementById("btn-cloze-exit").getBoundingClientRect();
+      return {
+        panelStillOpen: !document.getElementById("lesson-hub-panel").hidden,
+        clozeOn: document.getElementById("lesson-blocks").classList.contains("is-cloze"),
+        miniVis: !document.getElementById("cloze-mini-bar").hidden && document.getElementById("btn-peek-all").offsetWidth > 0 &&
+          document.getElementById("btn-hide-all").offsetWidth > 0,
+        exitDesktopOk: ex.width >= 35.5 && ex.height >= 35.5,
+        focusOn: document.body.classList.contains("is-focus"),
+        badge: document.getElementById("lesson-hub-badge").textContent,
+      };
+    });
+    test(afterToggles.panelStillOpen && afterToggles.clozeOn && afterToggles.miniVis && afterToggles.exitDesktopOk &&
+      afterToggles.focusOn && Number(afterToggles.badge) >= 2,
+      "D 开关点击误关面板、迷你条/关闭键尺寸或徽标计数错误 " + JSON.stringify(afterToggles));
     await page.click("#btn-focus");
     await page.click("#btn-cloze-exit");
     test(await page.evaluate(() => !document.getElementById("lesson-blocks").classList.contains("is-cloze") &&
@@ -8011,22 +8124,64 @@ async function verifyM23(browser, engine) {
     }), "D/E 打印态未隐藏悬浮舱或未展开折叠补充块");
     await page.emulateMedia({ media: "screen" });
 
-    // Mobile 390x844 hub + cloze mini-bar stacking + starmap clearance
+    // Mobile 390x844 & 360x740: node->scroll landing + .mob-stage-bar highlight, cloze mini-bar stacking + 40px close in brutalist+astrolabe, .mv-alt-bar, starmap clearance
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('[data-read-to="starmap"]');
+    await lessonReady(page);
+    await lessonCard(page, 1).click();
+    await page.waitForSelector('#mv-scroll[data-read-mode="node"] .read-sheet');
+    await page.click('#sec-view-switch [data-read-to="scroll"]');
+    await page.waitForSelector('#mv-scroll[data-read-mode="scroll"]');
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const mobCont = await page.evaluate(() => {
+      const bar = document.querySelector(".site-bar").getBoundingClientRect();
+      const mobBar = document.querySelector(".mob-stage-bar").getBoundingClientRect();
+      const target = document.getElementById("st-node-2").getBoundingClientRect();
+      const cur = document.querySelector("#stage-list-mob li.is-cur a")?.dataset.stageTarget;
+      return { targetTop: target.top, stuckBottom: bar.bottom + mobBar.height, cur };
+    });
+    test(mobCont.cur === "st-node-2" && mobCont.targetTop >= mobCont.stuckBottom - 1 && mobCont.targetTop <= mobCont.stuckBottom + 48,
+      "P1-1 390px 手机节点切顺读未落位或阶段高亮错误 " + JSON.stringify(mobCont));
+
+    await page.click("#btn-lesson-hub");
+    await page.click('[data-mv-view="print"]');
+    await page.waitForSelector("body.mv-alt");
+    const altMob = await page.evaluate(() => {
+      const bar = document.querySelector(".mv-alt-bar");
+      const back = bar.querySelector('[data-mv-view="scroll"]').getBoundingClientRect();
+      const prt = document.getElementById("btn-do-print").getBoundingClientRect();
+      return {
+        vis: bar.offsetHeight > 0 && back.width > 50 && prt.width > 50,
+        noOverflow: document.documentElement.scrollWidth <= innerWidth,
+      };
+    });
+    test(altMob.vis && altMob.noOverflow, "C 390px .mv-alt-bar 异常或溢出 " + JSON.stringify(altMob));
+    await page.click('.mv-alt-bar [data-mv-view="scroll"]');
+    await page.waitForSelector("body:not(.mv-alt)");
+
+    await page.evaluate(() => { document.documentElement.dataset.style = "brutalist"; });
     await page.click("#btn-lesson-hub");
     await page.click("#btn-cloze");
     await page.keyboard.press("Escape");
-    const mobCloze = await page.evaluate(() => {
-      const mini = document.getElementById("cloze-mini-bar").getBoundingClientRect();
-      const hub = document.getElementById("btn-lesson-hub").getBoundingClientRect();
-      return {
-        noOverflow: document.documentElement.scrollWidth <= innerWidth,
-        inBounds: mini.left >= 0 && mini.right <= innerWidth + 1 && hub.right <= innerWidth + 1,
-        stacked: mini.bottom <= hub.top + 1,
-      };
-    });
-    test(mobCloze.noOverflow && mobCloze.inBounds && mobCloze.stacked, "D 390px 红板迷你条溢出或未堆叠 " + JSON.stringify(mobCloze));
+    for (const [mw, mh] of [[390, 844], [360, 740]]) {
+      await page.setViewportSize({ width: mw, height: mh });
+      const mobCloze = await page.evaluate(() => {
+        const mini = document.getElementById("cloze-mini-bar").getBoundingClientRect();
+        const hub = document.getElementById("btn-lesson-hub").getBoundingClientRect();
+        const ex = document.getElementById("btn-cloze-exit").getBoundingClientRect();
+        return {
+          noOverflow: document.documentElement.scrollWidth <= innerWidth,
+          inBounds: mini.left >= 0 && mini.right <= innerWidth + 1 && hub.right <= innerWidth + 1,
+          stacked: mini.bottom <= hub.top + 1,
+          exitMobOk: ex.width >= 39.5 && ex.height >= 39.5,
+        };
+      });
+      test(mobCloze.noOverflow && mobCloze.inBounds && mobCloze.stacked && mobCloze.exitMobOk,
+        "D " + mw + "px brutalist+astrolabe 红板迷你条溢出、未堆叠或退出钮小于 40px " + JSON.stringify(mobCloze));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.click("#btn-cloze-exit");
+    await page.evaluate(() => { document.documentElement.dataset.style = "editorial"; });
 
     await page.click('[data-read-to="starmap"]');
     await lessonReady(page);

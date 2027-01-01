@@ -240,7 +240,6 @@ body.has-topbar main.cp-wrap{
 }
 @media(max-width:860px){
   body.has-topbar main.cp-wrap[data-course-view="catalog"]{--hud-top:var(--nav-h)}
-  [data-course-view="catalog"] .cp-head{position:relative;top:auto;left:auto;right:auto}
   .cp-catalog-in{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:0}
   /* 分隔线独立于内层轨道的左右遮罩。 */
   .cp-index-rail{
@@ -345,7 +344,6 @@ function installCoursePage(COURSE, graphData, courseBridges) {
   const pluginsButton = root.querySelector('[aria-controls="cp-plugins"]');
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const desktopNav = matchMedia("(min-width: 1024px)");
-  const narrowCatalog = matchMedia("(max-width: 860px)");
   const catalog = byId("pane-ledger");
   const mobile = matchMedia("(max-width: 719px)");
   const rail = catalog.querySelector(".vmap-jumps");
@@ -643,7 +641,6 @@ function installCoursePage(COURSE, graphData, courseBridges) {
     if (!catalog.hidden) window.__labSyncSlider(rail, true);
   });
   desktopNav.addEventListener("change", placeViewSwitch);
-  narrowCatalog.addEventListener("change", () => placeHead(root.dataset.courseView === "map"));
 
   function save() {
     clearTimeout(saveTimer);

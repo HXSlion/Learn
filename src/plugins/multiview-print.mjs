@@ -489,6 +489,7 @@ export const MULTIVIEW_JS = `
         if(p) p.classList.toggle("is-on",id===v);
       });
       document.body.classList.toggle("mv-alt",v!=="scroll");
+      if(v!=="scroll") window.scrollTo({top:0,behavior:"instant"});
       document.dispatchEvent(new CustomEvent("learn:view",{detail:v}));
       if(printBtn) printBtn.style.display=v==="print"?"inline-flex":"none";
       if(exportImgBtn) exportImgBtn.style.display=v==="print"?"inline-flex":"none";
